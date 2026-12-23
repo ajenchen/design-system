@@ -18,7 +18,7 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li><StoryLink kind="Design System/Components/SortableList/展示" name="專案檢視清單">切換專案檢視</StoryLink>時，保留整列點擊，把手只負責排序。</li>
           <li>只需調整<StoryLink kind="Design System/Components/SortableList/展示" name="看板欄位順序">看板欄位順序</StoryLink>時，點名稱不觸發動作。</li>
-          <li>還要逐列<StoryLink kind="Design System/Components/SortableList/展示" name="帶後綴的列">顯示或隱藏</StoryLink>時，把按鈕放在列尾，排序仍用把手。</li>
+          <li>還要逐列顯示或隱藏時，把按鈕放在<StoryLink kind="Design System/Patterns/Item Anatomy" name="列後面的三個位置">列尾</StoryLink>，排序仍用把手。點按鈕不會觸發整列的動作。</li>
         </TutorialList>
       </UsageSection>
 

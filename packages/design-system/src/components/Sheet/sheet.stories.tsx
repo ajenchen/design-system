@@ -32,86 +32,6 @@ export default meta
 type Story = StoryObj
 
 /**
- * 側板裡的表單走 `useFormValidation`(2026-10-01;form-validation.spec.md 可執行層):改過的欄位第一下 Esc 回復、第二下才關側板
- * (keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」);沒有表單引擎的 `<Input>` 沒有「原值」可回復,Esc 直接關 ——
- * DS 自己的表單範例因此一律接 hook,預覽看到的就是裁示的行為。沒有 `<form>`:footer 鈕 `onClick={() => void form.handleSubmit()}`(規則 8b 的寫法)。
- * 送出成功 → Toast 再關閉(form-validation.spec.md「Submit 成功宣告」;user 2026-10-01 逐字「…然後送出成功跳提示」,文案是 AI 依 toast.spec 句型擬的)。
- * 每次打開那一刻 `reset()`(AI 推導):建立表單回到空白、更新表單回到最後存下的值;關閉當下不清,收起動畫期間欄位不會先閃掉。
- */
-function CreateProjectSheet() {
-  const [open, setOpen] = useState(false)
-  const form = useFormValidation({
-    initialValues: { name: '', description: '' },
-    validate: { name: (v) => (String(v).trim() ? undefined : '專案名稱必填') },
-    onSubmit: () => {
-      toast({ variant: 'success', title: '專案已建立' })
-      setOpen(false)
-    },
-  })
-  const handleOpenChange = (next: boolean) => {
-    if (next) form.reset()
-    setOpen(next)
-  }
-  return (
-    <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetTrigger asChild>
-        {/* 單獨的觸發鈕一律 tertiary(story-rules.md「按鈕 variant 的選擇」;主要動作在側板 footer) */}
-        <Button variant="tertiary">建立新專案</Button>
-      </SheetTrigger>
-      <SheetContent side="right" width={512} className="flex flex-col">
-        <SheetHeader>
-          <SheetTitle>建立新專案</SheetTitle>
-        </SheetHeader>
-        {/* Field-to-field gap = `--layout-space-loose`:form 用 `flex-col gap-*` 單值,保守選 loose
-            讓「非 fw ↔ 非 fw」Input↔Input 合規(規則 3 per-transition 原意 loose);
-            fw-adjacent 的微 tight 視覺損失 < 非 fw-adjacent 的 loose 破壞。
-            詳 `layoutSpace.spec.md` 規則 3 caveat。 */}
-        <SheetBody className="flex flex-col gap-[var(--layout-space-loose)]">
-          <Field required invalid={!!form.errors.name}>
-            <FieldLabel>專案名稱</FieldLabel>
-            <Input placeholder="例:Q2 產品路線圖" {...form.getInputProps('name')} />
-            <FieldError>{form.errors.name}</FieldError>
-          </Field>
-          <Field>
-            <FieldLabel>描述</FieldLabel>
-            <Textarea placeholder="簡述此專案的目標與範圍" rows={4} {...form.getInputProps('description')} />
-            <FieldDescription>選填,可在建立後補上</FieldDescription>
-          </Field>
-          {/* 多選場景:初始成員權限(專案建立流程的典型多選欄位)
-              label 明確是「多選權限」;若要做「開 / 關通知」這種 binary toggle,用 Switch 不用 CheckboxGroup。 */}
-          <Field>
-            <FieldLabel>初始成員權限</FieldLabel>
-            <FieldDescription>可勾選多項,所有成員預設獲得這些權限</FieldDescription>
-            <CheckboxGroup>
-              <Checkbox defaultChecked label="檢視專案內容" />
-              <Checkbox defaultChecked label="新增與編輯任務" />
-              <Checkbox label="管理成員與設定" />
-            </CheckboxGroup>
-          </Field>
-        </SheetBody>
-        <SheetFooter>
-          <SheetClose asChild>
-            <Button variant="tertiary">取消</Button>
-          </SheetClose>
-          <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>建立專案</Button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
-  )
-}
-
-export const CreateProjectRight: Story = {
-  name: '建立新專案（右側滑入）',
-  // Toast 的 Toaster:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個)
-  render: () => (
-    <>
-      <Toaster />
-      <CreateProjectSheet />
-    </>
-  ),
-}
-
-/**
  * 更新表單(同上接 hook):沒改不能存(form-validation.spec.md「Submit Button 狀態」更新列),Esc 第一下回復改過的欄位、第二下才關。
  * 送出成功 → Toast 再關閉;存下的值成為新的比對基準,下次打開(`reset()`)就是存下的值。
  */
@@ -196,10 +116,95 @@ function EditUserSheet() {
 
 export const EditUserRight: Story = {
   name: '編輯成員詳情（右側滑入）',
+  parameters: {
+    docs: { description: { story: '改過資料才能按「儲存變更」。存完面板關閉並跳出通知，標題和按鈕也換成新名字。把 Email 改成 ada@ 再儲存，錯誤會留在欄位下方。這時按第一下 Esc 只還原欄位，第二下才關閉面板。' } },
+  },
   render: () => (
     <>
       <Toaster />
       <EditUserSheet />
+    </>
+  ),
+}
+
+/**
+ * 側板裡的表單走 `useFormValidation`(2026-10-01;form-validation.spec.md 可執行層):改過的欄位第一下 Esc 回復、第二下才關側板
+ * (keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」);沒有表單引擎的 `<Input>` 沒有「原值」可回復,Esc 直接關 ——
+ * DS 自己的表單範例因此一律接 hook,預覽看到的就是裁示的行為。沒有 `<form>`:footer 鈕 `onClick={() => void form.handleSubmit()}`(規則 8b 的寫法)。
+ * 送出成功 → Toast 再關閉(form-validation.spec.md「Submit 成功宣告」;user 2026-10-01 逐字「…然後送出成功跳提示」,文案是 AI 依 toast.spec 句型擬的)。
+ * 每次打開那一刻 `reset()`(AI 推導):建立表單回到空白、更新表單回到最後存下的值;關閉當下不清,收起動畫期間欄位不會先閃掉。
+ */
+function CreateProjectSheet() {
+  const [open, setOpen] = useState(false)
+  const form = useFormValidation({
+    initialValues: { name: '', description: '' },
+    validate: { name: (v) => (String(v).trim() ? undefined : '專案名稱必填') },
+    onSubmit: () => {
+      toast({ variant: 'success', title: '專案已建立' })
+      setOpen(false)
+    },
+  })
+  const handleOpenChange = (next: boolean) => {
+    if (next) form.reset()
+    setOpen(next)
+  }
+  return (
+    <Sheet open={open} onOpenChange={handleOpenChange}>
+      <SheetTrigger asChild>
+        {/* 單獨的觸發鈕一律 tertiary(story-rules.md「按鈕 variant 的選擇」;主要動作在側板 footer) */}
+        <Button variant="tertiary">建立新專案</Button>
+      </SheetTrigger>
+      <SheetContent side="right" width={512} className="flex flex-col">
+        <SheetHeader>
+          <SheetTitle>建立新專案</SheetTitle>
+        </SheetHeader>
+        {/* Field-to-field gap = `--layout-space-loose`:form 用 `flex-col gap-*` 單值,保守選 loose
+            讓「非 fw ↔ 非 fw」Input↔Input 合規(規則 3 per-transition 原意 loose);
+            fw-adjacent 的微 tight 視覺損失 < 非 fw-adjacent 的 loose 破壞。
+            詳 `layoutSpace.spec.md` 規則 3 caveat。 */}
+        <SheetBody className="flex flex-col gap-[var(--layout-space-loose)]">
+          <Field required invalid={!!form.errors.name}>
+            <FieldLabel>專案名稱</FieldLabel>
+            <Input placeholder="例:Q2 產品路線圖" {...form.getInputProps('name')} />
+            <FieldError>{form.errors.name}</FieldError>
+          </Field>
+          <Field>
+            <FieldLabel>描述</FieldLabel>
+            <Textarea placeholder="簡述此專案的目標與範圍" rows={4} {...form.getInputProps('description')} />
+            <FieldDescription>選填,可在建立後補上</FieldDescription>
+          </Field>
+          {/* 多選場景:初始成員權限(專案建立流程的典型多選欄位)
+              label 明確是「多選權限」;若要做「開 / 關通知」這種 binary toggle,用 Switch 不用 CheckboxGroup。 */}
+          <Field>
+            <FieldLabel>初始成員權限</FieldLabel>
+            <FieldDescription>可勾選多項,所有成員預設獲得這些權限</FieldDescription>
+            <CheckboxGroup>
+              <Checkbox defaultChecked label="檢視專案內容" />
+              <Checkbox defaultChecked label="新增與編輯任務" />
+              <Checkbox label="管理成員與設定" />
+            </CheckboxGroup>
+          </Field>
+        </SheetBody>
+        <SheetFooter>
+          <SheetClose asChild>
+            <Button variant="tertiary">取消</Button>
+          </SheetClose>
+          <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>建立專案</Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+// 只給檢查看(test-only):填的時候不用對照清單的新增表單,公開範例在 Dialog 展示「表單」(sheet.spec.md「Sheet vs Dialog 的分界」)
+export const CreateProjectRight: Story = {
+  name: '建立新專案（右側滑入）',
+  tags: ['test-only'],
+  // Toast 的 Toaster:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個)
+  render: () => (
+    <>
+      <Toaster />
+      <CreateProjectSheet />
     </>
   ),
 }

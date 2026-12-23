@@ -15,7 +15,7 @@ import {
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DocTable, DocText, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Sheet/設計規格',
@@ -72,7 +72,7 @@ export const Overview: Story = {
         <DocTable aria-label="Sheet 屬性表">
             <thead><tr><Th>屬性</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
-              <tr><Td mono>side</Td><Td mono>'right'</Td><Td mono>'right'</Td><Td>預設從右側滑入，產品可直接省略</Td></tr>
+              <tr><Td mono>side</Td><Td mono>'right'</Td><Td mono>'right'</Td><Td>只能從右側滑入，詳情和編輯面板都用這個方向，可以省略不寫</Td></tr>
               <tr><Td mono>width</Td><Td mono>number</Td><Td>依畫布寬度</Td><Td>面板寬度，單位為像素</Td></tr>
               <tr><Td mono>portalContainer</Td><Td mono>HTMLElement | null</Td><Td mono>document.body</Td><Td>掛載面板與遮罩的容器</Td></tr>
               <tr><Td mono>open / onOpenChange</Td><Td mono>boolean / (o) =&gt; void</Td><Td mono>—</Td><Td>在 <code>Sheet</code> 上控制開關</Td></tr>
@@ -94,14 +94,6 @@ interface InspectorArgs {
 
 export const Inspector: Story = {
   name: '元件檢閱器',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '切換寬度或底部操作列，再按「開啟任務詳情」比較面板。',
-      },
-    },
-  },
   args: {
     width: 'default',
     showFooter: true,
@@ -116,34 +108,15 @@ export const Inspector: Story = {
   },
   render: (args) => {
     const { width, showFooter } = args as InspectorArgs
-    return <TaskDetailSheet width={width === 'default' ? undefined : width} showFooter={showFooter} />
+    return (
+      <ExampleSection
+        title="切換寬度與底部操作列"
+        description={<>在 Controls 切換，再按「開啟任務詳情」比較面板。內文太長時只捲動中間，標題和操作列不動，見 Dialog 的<StoryLink kind="Design System/Components/Dialog/展示" name="長內容">長內容</StoryLink>。</>}
+      >
+        <TaskDetailSheet width={width === 'default' ? undefined : width} showFooter={showFooter} />
+      </ExampleSection>
+    )
   },
-}
-
-export const SideMatrix: Story = {
-  name: '滑入方向',
-  render: () => (
-    <ExampleSection title="從右側滑入" description={<><code>side</code> 預設為 right。產品的詳情與編輯面板都沿用此方向。</>}>
-      <Sheet>
-        <SheetTrigger asChild>
-          <Button variant="tertiary">查看第一季財報</Button>
-        </SheetTrigger>
-        <SheetContent side="right">
-          <SheetHeader>
-            <SheetTitle>Q1 財報</SheetTitle>
-          </SheetHeader>
-          <SheetBody>
-            <p className="text-body text-fg-secondary">本季營收新臺幣 4,820 萬元，較上季成長 12%，毛利率為 38.5%。</p>
-          </SheetBody>
-          <SheetFooter>
-            <SheetClose asChild>
-              <Button variant="primary" onClick={() => toast({ variant: 'success', title: '已送交財務複核' })}>送交複核</Button>
-            </SheetClose>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
-    </ExampleSection>
-  ),
 }
 
 export const ColorMatrix: Story = {
@@ -204,8 +177,7 @@ export const Accessibility = {
   render: () => (
     <ExampleSection title="無障礙設計" paragraph>
       <DocText>面板使用對話框語意，請用 SheetTitle 提供可見的標題。開啟時焦點移入面板，Tab 和 Shift+Tab 在面板內循環。</DocText>
-      <DocText>按 Esc 一次只關閉最上層。也可按關閉按鈕或點擊遮罩。關閉後焦點回到觸發按鈕。</DocText>
-      <DocText>文字對比至少 4.5:1，介面元素至少 3:1。</DocText>
+      <DocText>按 Esc 一次只關閉最上層。欄位改過時，第一下先還原欄位，第二下才關閉面板。也可按關閉按鈕或點擊遮罩。關閉後焦點回到觸發按鈕。</DocText>
     </ExampleSection>
   ),
 }

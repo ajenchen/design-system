@@ -75,20 +75,6 @@ const NOTION_NAV = [
 
 // ── Stories ───────────────────────────────────────────────────────────────────
 
-// 外層捲動的表格只給檢查量:產品裡的表格讓 DataTable 自己捲(scroll-area.spec.md「何時用」)
-export const VerticalIssueList: Story = {
-  tags: ['test-only'],
-  name: '垂直捲動 — Linear 議題清單',
-  render: () => (
-    <div className="max-w-xl">
-      {/* 議題清單直接用 DataTable(稽核 M090:原本每一列都是手刻 div + 手刻狀態圓點);捲動由外層 ScrollArea 擁有 */}
-      <ScrollArea className="h-[320px] border border-border rounded-md">
-        <DataTable columns={ISSUE_COLUMNS} data={LINEAR_ISSUES} getRowId={(issue) => issue.id} maxHeight="none" bordered={false} />
-      </ScrollArea>
-    </div>
-  ),
-}
-
 export const SidebarNav: Story = {
   name: '側欄導覽',
   parameters: { docs: { description: { story: '按 Tab 移到「團隊空間」，再用方向鍵往下，側欄會捲到畫面外的頁面。按 Enter 才會切換頁面。' } } },
@@ -121,6 +107,20 @@ export const SidebarNav: Story = {
       </div>
     )
   },
+}
+
+// 外層捲動的表格只給檢查量:產品裡的表格讓 DataTable 自己捲(scroll-area.spec.md「何時用」)
+export const VerticalIssueList: Story = {
+  tags: ['test-only'],
+  name: '垂直捲動 — Linear 議題清單',
+  render: () => (
+    <div className="max-w-xl">
+      {/* 議題清單直接用 DataTable(稽核 M090:原本每一列都是手刻 div + 手刻狀態圓點);捲動由外層 ScrollArea 擁有 */}
+      <ScrollArea className="h-[320px] border border-border rounded-md">
+        <DataTable columns={ISSUE_COLUMNS} data={LINEAR_ISSUES} getRowId={(issue) => issue.id} maxHeight="none" bordered={false} />
+      </ScrollArea>
+    </div>
+  ),
 }
 
 export const HorizontalProductTable: Story = {
