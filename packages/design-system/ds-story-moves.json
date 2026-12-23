@@ -144,7 +144,12 @@
       "tokens/density/density.stories.tsx#PageLayout": "tokens/density/density.stories.tsx#Overview",
       "components/Tabs/tabs.anatomy.stories.tsx#OverflowMatrix": "components/Tabs/tabs.stories.tsx#OverflowMenu",
       "components/Tabs/tabs.anatomy.stories.tsx#SpacingTokens": "components/Tabs/tabs.anatomy.stories.tsx#SizeMatrix",
-      "components/Tabs/tabs.principles.stories.tsx#TriggerSlots": "components/Tabs/tabs.principles.stories.tsx#UsageGuidance"
+      "components/Tabs/tabs.principles.stories.tsx#TriggerSlots": "components/Tabs/tabs.principles.stories.tsx#UsageGuidance",
+      "components/Select/select.stories.tsx#InDataTable": "components/DataTable/data-table.anatomy.stories.tsx#ColumnTypes",
+      "components/Select/select.principles.stories.tsx#DisplayModeRule": "components/Select/select.principles.stories.tsx#UsageGuidance",
+      "components/SegmentedControl/segmented-control.anatomy.stories.tsx#FullWidthMatrix": "components/SegmentedControl/segmented-control.anatomy.stories.tsx#SizeMatrix",
+      "components/SegmentedControl/segmented-control.principles.stories.tsx#FullWidthRule": "components/SegmentedControl/segmented-control.principles.stories.tsx#UsageGuidance",
+      "components/SegmentedControl/segmented-control.principles.stories.tsx#IconOnlyRule": "components/SegmentedControl/segmented-control.principles.stories.tsx#UsageGuidance"
     }
   }
 }

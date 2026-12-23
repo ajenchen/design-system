@@ -11,7 +11,7 @@ import { AlignLeft, AlignCenter, AlignRight, List, LayoutGrid, Calendar } from '
 import { SegmentedControl, SegmentedControlItem } from './segmented-control'
 import { Badge } from '@/design-system/components/Badge/badge'
 import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<React.ComponentProps<typeof SegmentedControl> & { iconOnly?: boolean }> = {
   title: 'Design System/Components/SegmentedControl/設計規格',
@@ -65,9 +65,6 @@ export const Overview: Story = {
 
 export const Inspector: Story = {
   name: '元件檢閱器',
-  parameters: {
-    docs: { description: { story: '切換選取值、尺寸和寬度，查看同一組選項的排列。' } },
-  },
   args: {
     size: 'md',
     value: 'board',
@@ -89,23 +86,28 @@ export const Inspector: Story = {
   render: function SegmentedControlInspector(args) {
     const [, updateArgs] = useArgs<{ value: string }>()
     return (
-      <div className="max-w-md">
-        <SegmentedControl {...args} aria-label="檢視模式" onValueChange={(value) => updateArgs({ value })}>
-          {args.iconOnly ? (
-            <>
-              <SegmentedControlItem value="list" startIcon={List} aria-label="清單" />
-              <SegmentedControlItem value="board" startIcon={LayoutGrid} aria-label="看板" />
-              <SegmentedControlItem value="calendar" startIcon={Calendar} aria-label="行事曆" />
-            </>
-          ) : (
-            <>
-              <SegmentedControlItem value="list">清單</SegmentedControlItem>
-              <SegmentedControlItem value="board">看板</SegmentedControlItem>
-              <SegmentedControlItem value="calendar">行事曆</SegmentedControlItem>
-            </>
-          )}
-        </SegmentedControl>
-      </div>
+      <ExampleSection
+        title="元件檢閱器"
+        description={<>切換選取值、尺寸、寬度和純圖示，查看同一組選項的排列。高度、字級和四種模式跟輸入欄位共用，對照見 Field 的<StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">設計規格</StoryLink>。</>}
+      >
+        <div className="max-w-md">
+          <SegmentedControl {...args} aria-label="檢視模式" onValueChange={(value) => updateArgs({ value })}>
+            {args.iconOnly ? (
+              <>
+                <SegmentedControlItem value="list" startIcon={List} aria-label="清單" />
+                <SegmentedControlItem value="board" startIcon={LayoutGrid} aria-label="看板" />
+                <SegmentedControlItem value="calendar" startIcon={Calendar} aria-label="行事曆" />
+              </>
+            ) : (
+              <>
+                <SegmentedControlItem value="list">清單</SegmentedControlItem>
+                <SegmentedControlItem value="board">看板</SegmentedControlItem>
+                <SegmentedControlItem value="calendar">行事曆</SegmentedControlItem>
+              </>
+            )}
+          </SegmentedControl>
+        </div>
+      </ExampleSection>
     )
   },
 }
@@ -113,29 +115,53 @@ export const Inspector: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <ExampleSection title="四種尺寸與欄位高度">
-      <DocTable>
-          <thead><tr><Th>Size</Th><Th>Token</Th><Th>Padding</Th><Th>字體</Th><Th>Icon</Th></tr></thead>
-          <tbody>
-            <tr><Td mono>xs</Td><Td mono>--field-height-xs(固定)</Td><Td mono>px-2</Td><Td mono>text-caption</Td><Td mono>16</Td></tr>
-            <tr><Td mono>sm</Td><Td mono>--field-height-sm</Td><Td mono>px-3</Td><Td mono>text-body</Td><Td mono>16</Td></tr>
-            <tr><Td mono>md ★default</Td><Td mono>--field-height-md</Td><Td mono>px-3</Td><Td mono>text-body</Td><Td mono>16</Td></tr>
-            <tr><Td mono>lg</Td><Td mono>--field-height-lg</Td><Td mono>px-3</Td><Td mono>text-body-lg</Td><Td mono>20</Td></tr>
-          </tbody>
-        </DocTable>
-      <div className="flex flex-col gap-4">
-        {(['xs', 'sm', 'md', 'lg'] as const).map(size => (
-          <div key={size} className="flex items-center gap-4">
-            <SpecLabel mono className="w-14">{size}</SpecLabel>
-            <SegmentedControl size={size} defaultValue="a">
-              <SegmentedControlItem value="a">日</SegmentedControlItem>
-              <SegmentedControlItem value="b">週</SegmentedControlItem>
-              <SegmentedControlItem value="c">月</SegmentedControlItem>
-            </SegmentedControl>
-          </div>
-        ))}
-      </div>
-    </ExampleSection>
+    <ExampleStack>
+      <ExampleSection title="四種尺寸" description="sm、md、lg 的高度和字級跟輸入欄位相同。xs 留給空間很小的工具列，以純圖示為主。選項有文字時從 sm 開始選。">
+        <DocTable>
+            <thead><tr><Th>屬性</Th><Th>xs</Th><Th>sm / md ★default / lg</Th></tr></thead>
+            <tbody>
+              <tr><Td>高度</Td><Td mono>--field-height-xs(固定)</Td><Td>跟輸入欄位相同，隨密度切換</Td></tr>
+              <tr><Td>字級</Td><Td mono>text-caption</Td><Td>跟輸入欄位相同</Td></tr>
+              <tr><Td>左右內距</Td><Td mono>px-2</Td><Td mono>px-3</Td></tr>
+              <tr><Td>圖示、文字和計數之間</Td><Td mono>gap-0</Td><Td mono>gap-1</Td></tr>
+              <tr><Td>純圖示</Td><Td>正方形，沒有內距</Td><Td>正方形，沒有內距</Td></tr>
+            </tbody>
+          </DocTable>
+        <div className="flex flex-col gap-4">
+          {(['xs', 'sm', 'md', 'lg'] as const).map(size => (
+            <div key={size} className="flex items-center gap-4">
+              <SpecLabel mono className="w-14">{size}</SpecLabel>
+              <SegmentedControl iconOnly size={size} defaultValue="left" aria-label={`文字對齊 ${size}`}>
+                <SegmentedControlItem value="left" startIcon={AlignLeft} aria-label="靠左" />
+                <SegmentedControlItem value="center" startIcon={AlignCenter} aria-label="置中" />
+                <SegmentedControlItem value="right" startIcon={AlignRight} aria-label="靠右" />
+              </SegmentedControl>
+              {size !== 'xs' && (
+                <SegmentedControl size={size} defaultValue="a" aria-label={`統計期間 ${size}`}>
+                  <SegmentedControlItem value="a">日</SegmentedControlItem>
+                  <SegmentedControlItem value="b">週</SegmentedControlItem>
+                  <SegmentedControlItem value="c">月</SegmentedControlItem>
+                </SegmentedControl>
+              )}
+            </div>
+          ))}
+        </div>
+      </ExampleSection>
+
+      <ExampleSection title="內容寬度與等分寬度" description={<>上方為預設的 <code>hug</code>，各項依文字決定寬度。下方的 <code>fill</code> 將同一行平均分配給各項。</>}>
+        <div className="flex flex-col gap-3 max-w-md">
+          {(['hug', 'fill'] as const).map(width => (
+            <div key={width} className="border border-dashed border-divider rounded-md p-[var(--layout-space-loose)]">
+              <SegmentedControl aria-label="工作狀態" defaultValue="all" width={width}>
+                <SegmentedControlItem value="all">全部</SegmentedControlItem>
+                <SegmentedControlItem value="active">進行中</SegmentedControlItem>
+                <SegmentedControlItem value="done">已完成</SegmentedControlItem>
+              </SegmentedControl>
+            </div>
+          ))}
+        </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -150,6 +176,7 @@ export const StateBehavior: Story = {
               <tr><Td>Unselected</Td><Td><TokenCell token="--surface" display="bg-surface" /></Td><Td><TokenCell token="--fg-secondary" display="text-fg-secondary" /></Td><Td><TokenCell token="--border" display="border-border" /></Td><Td>—</Td></tr>
               <tr><Td>Hover unselected</Td><Td><TokenCell token="--surface" display="bg-surface(不變)" /></Td><Td><TokenCell token="--foreground" display="text-foreground" /></Td><Td><TokenCell token="--border-hover" display="border-border-hover" /></Td><Td mono>z-[5](hover 邊框浮上)</Td></tr>
               <tr><Td>Selected</Td><Td><TokenCell token="--surface" display="bg-surface" /></Td><Td><TokenCell token="--primary" display="text-primary" /></Td><Td><TokenCell token="--primary" display="border-primary" /></Td><Td mono>z-10(浮在相鄰 item border 上)</Td></tr>
+              <tr><Td>Hover selected</Td><Td><TokenCell token="--surface" display="bg-surface(不變)" /></Td><Td><TokenCell token="--primary-hover" display="text-primary-hover" /></Td><Td><TokenCell token="--primary-hover" display="border-primary-hover" /></Td><Td mono>z-10(同 Selected)</Td></tr>
               <tr><Td>Disabled</Td><Td mono>bg-surface(不變)</Td><Td mono>text-fg-disabled</Td><Td mono>border-border(不變,hover 鎖定)</Td><Td>—</Td></tr>
             </tbody>
           </DocTable>
@@ -186,27 +213,11 @@ export const StateBehavior: Story = {
   ),
 }
 
-export const FullWidthMatrix: Story = {
-  name: '寬度模式',
-  render: () => (
-    <ExampleSection title="內容寬度與等分寬度" description={<>上方為預設的 <code>hug</code>，各項依文字決定寬度。下方的 <code>fill</code> 將同一行平均分配給各項。</>}>
-      <div className="flex flex-col gap-3 max-w-md">
-        {(['hug', 'fill'] as const).map(width => (
-          <div key={width} className="border border-dashed border-divider rounded-md p-[var(--layout-space-loose)]">
-            <SegmentedControl aria-label="工作狀態" defaultValue="all" width={width}>
-              <SegmentedControlItem value="all">全部</SegmentedControlItem>
-              <SegmentedControlItem value="active">進行中</SegmentedControlItem>
-              <SegmentedControlItem value="done">已完成</SegmentedControlItem>
-            </SegmentedControl>
-          </div>
-        ))}
-      </div>
-    </ExampleSection>
-  ),
-}
-
+// 量測用:overlay-story-contract-invariant.mjs(提示跟名稱同字)與 agent-message-overflow-invariant.mjs(純圖示的選中色)都開這一則。
+// 讀者看「尺寸對照表」的純圖示那一欄,以及設計原則「使用指引」。
 export const IconOnlyMatrix: Story = {
   name: '純圖示（群組層）',
+  tags: ['test-only'],
   render: () => (
     <ExampleSection title="整組設為純圖示" description={<>在群組設定 <code>iconOnly</code>。每項都要提供 <code>aria-label</code>，同時作為讀屏名稱和提示文字。</>}>
       <div className="flex flex-col gap-4">

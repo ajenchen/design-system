@@ -122,11 +122,6 @@
       "reason": "【B 單盒結構,看起來一樣】差 1–2 共 622 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 230 → 241、幾何 129、class 111、style 58、像素 628、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
     },
     {
-      "key": "stories|design-system-components-select-展示--in-data-table",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 1568 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 233 → 242、幾何 136、class 124、style 72、像素 1574、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
-    },
-    {
       "key": "stories|design-system-components-sidebar-展示--group-action",
       "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-634 ChromeHeader 上方 1px 抵回底線",
       "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【B 單盒結構,看起來一樣】差 1–2 共 1300 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 320 → 327、幾何 139、class 119、style 69、像素 1306、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變。(二)【BL-634】bl634 包(基底 = 整合 cd291fa6c):chrome-header.tsx 單列與 leadingRail 兩種模式加 pt-px —— 頁首總高(md 48 / lg 56)照舊含 1px 底線,上方 1px 內距抵回底線那 1px,置中格 47 → 46、內容往下 0.5px 落到整數像素(28px 鈕上緣 9.5 → 10、24px 標題 11.5 → 12;header-canonical.spec.md「3. Vertical rhythm」),頁首總高、底線位置與相鄰對齊不變。這一則有Sidebar 頂列(SidebarHeader)。實量(參考 = main 2f991b841 乾淨建置 → 候選 = 本包乾淨建置,同一台機器,套本檔的寫法替換;--set=stories,stories-lg):元素 320、幾何 10、class 2、style 0、像素 0;class 樣本 2 筆裡 2 筆是 ChromeHeader 多一條 pt-px、幾何樣本 4 筆裡 4 筆是頁首內容 .50 → .00(往下 0.5px)。這一則在整合 cd291fa6c 之前沒有任何宣告、整合 CI 的像素基準閘這一則沒變,差異都來自本包 【併筆說明】兩段的實量照原樣保留,各是那一包對它自己的參考建置量的,不是兩件改動一起對 main 的合計(2026-12-18 表格 B 包合進整合分支 4450eba5c 時併筆)"

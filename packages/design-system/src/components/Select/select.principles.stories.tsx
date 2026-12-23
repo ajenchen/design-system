@@ -43,7 +43,7 @@ export const UsageGuidance: Story = {
         <TutorialRule title="只選一項，清單短時直接選" note="名稱本身要能辨識，避免只靠圖示或顏色。">
           <Select aria-label="商品主分類" options={categoryOptions} defaultValue="electronics" />
         </TutorialRule>
-        <TutorialRule title="名稱相似時，讓人用編號找" note={<>輸入 B17 找出台中倉。也可試試<StoryLink kind="Design System/Components/Select/展示" name="搜尋">用關鍵字找出貨國家</StoryLink>。</>}>
+        <TutorialRule title="名稱相似時，讓人用編號找" note={<>輸入 B17 找出台中倉。名稱是編號或代碼時，選項再少也開搜尋。其他清單看數量，5 項以內不開，6 到 50 項建議開，超過 50 項一定要開。也可試試<StoryLink kind="Design System/Components/Select/展示" name="搜尋">用關鍵字找出貨國家</StoryLink>。</>}>
           <Select
             aria-label="出貨倉"
             searchable
@@ -55,6 +55,13 @@ export const UsageGuidance: Story = {
             placeholder="選擇出貨倉…"
           />
         </TutorialRule>
+        <TutorialRule title="要一眼找出缺貨商品時，改用彩色標籤" note="預設用純文字，和其他欄位一起讀。狀態要靠顏色掃過時才換成標籤，文字仍須說清楚狀態，標籤前省去重複的狀態圖示。">
+          <Select aria-label="庫存狀態" display="tag" options={statusOptions} defaultValue="out_of_stock" />
+        </TutorialRule>
+        <TutorialList>
+          <li>這一欄可以留空，才給<StoryLink kind="Design System/Components/Select/展示" name="可清除">清除鈕</StoryLink>。每一筆都要有值的欄位不給，例如任務狀態。</li>
+          <li>選項由使用者慢慢累積時，例如標籤或專案名稱，讓人<StoryLink kind="Design System/Components/Select/展示" name="建立新選項">直接建立新選項</StoryLink>。狀態、角色、國家這種固定清單不開放。</li>
+        </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
         <TutorialList>
@@ -88,31 +95,6 @@ export const UsageGuidance: Story = {
       </UsageSection>
     </TutorialPage>
   ),
-}
-
-export const DisplayModeRule: Story = {
-  name: '顯示模式選擇',
-  render: () => {
-    const [category, setCategory] = React.useState('electronics')
-    const [status, setStatus] = React.useState('in_stock')
-    return (
-      <TutorialPage>
-        <TutorialRule
-          title="分類名稱已足夠辨識時，用純文字"
-          note="預設顯示選項文字，讓商品分類和其他欄位一起閱讀。"
-        >
-          <Select aria-label="商品分類" options={categoryOptions} value={category} onChange={setCategory} />
-        </TutorialRule>
-
-        <TutorialRule
-          title="需要快速找出缺貨商品時，用彩色標籤"
-          note="顏色輔助掃讀，文字仍須說清楚狀態。標籤前省去重複的狀態圖示。"
-        >
-          <Select aria-label="庫存狀態" display="tag" options={statusOptions} value={status} onChange={setStatus} />
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
 }
 
 export const ImmediateVsSubmitRule: Story = {
