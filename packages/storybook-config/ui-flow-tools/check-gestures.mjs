@@ -1328,13 +1328,16 @@ try {
           pane.evaluate(
             async (el, { x, y }) => {
               let worst = 0
+              let traded = false
               for (let i = 0, still = 0; i < 200 && still < 6; i++) {
                 await new Promise(requestAnimationFrame)
                 still = el.dataset.animating ? 0 : still + 1
                 // A number moves over to its text once that unfolds. Its dot slides under the
-                // pointer instead, and must be there when all is still.
+                // pointer instead, and so does the number on the way back. Whichever is there
+                // when all is still must be under the pointer.
                 const dot = el.querySelector('[data-notes=text]') && window.pointed.closest('.uf-pin')
-                if (dot && still < 6) continue
+                traded ||= !!dot
+                if (traded && still < 6) continue
                 // The overview cuts titles short, so the letter may be gone. Its heading stays.
                 const heading = el.querySelector('[data-overview=true]') && window.pointed.closest('h3')
                 const r = (dot || heading || window.pointed).getBoundingClientRect()
