@@ -163,33 +163,40 @@ function SprintReply() {
   )
 }
 
+/** 門面那一則的場景;`historyOpen` = 一進來就展開歷史(AgentPanelHeader `defaultHistoryOpen`) */
+function TaskAssistantScene({ historyOpen }: { historyOpen: boolean }) {
+  const [busy, setBusy] = React.useState(true)
+  const demo = useAgentDemo({
+    ...demoScene('c1', {
+      messages: [
+        { role: 'user', content: '哪些待辦最緊急？幫我標出時間衝突的項目。' },
+        { role: 'agent', content: <SprintReply />, copyText: SPRINT_REPLY },
+      ],
+    }),
+  })
+  return (
+    <BusyContext.Provider value={busy}>
+      <PanelFrame logoState={busy ? 'think' : 'still'}>
+        {({ close, logoState }) => (
+          <AgentPanel onClose={close}>
+            <AgentPanelHeader {...demo.header} logoState={logoState} defaultHistoryOpen={historyOpen} onClose={close} />
+            <DemoConversation messages={demo.messages} />
+            <AgentPromptInput {...demo.prompt} busy={busy} onStop={() => { setBusy(false); demo.setThinking('c1', false) }} />
+          </AgentPanel>
+        )}
+      </PanelFrame>
+    </BusyContext.Provider>
+  )
+}
+
 /** 按「停止生成」中斷回覆，展開「思考過程」查看已完成的步驟。點標題搜尋、改名或刪除先前的對話。按「+」開新對話，送出第一則訊息前不能再開下一個。 */
-export const TaskAssistant: Story = {
+export const TaskAssistant: StoryObj<{ historyOpen: boolean }> = {
   name: '任務助理完整對話',
-  render: function TaskAssistantStory() {
-    const [busy, setBusy] = React.useState(true)
-    const demo = useAgentDemo({
-      ...demoScene('c1', {
-        messages: [
-          { role: 'user', content: '哪些待辦最緊急？幫我標出時間衝突的項目。' },
-          { role: 'agent', content: <SprintReply />, copyText: SPRINT_REPLY },
-        ],
-      }),
-    })
-    return (
-      <BusyContext.Provider value={busy}>
-        <PanelFrame logoState={busy ? 'think' : 'still'}>
-          {({ close, logoState }) => (
-            <AgentPanel onClose={close}>
-              <AgentPanelHeader {...demo.header} logoState={logoState} onClose={close} />
-              <DemoConversation messages={demo.messages} />
-              <AgentPromptInput {...demo.prompt} busy={busy} onStop={() => { setBusy(false); demo.setThinking('c1', false) }} />
-            </AgentPanel>
-          )}
-        </PanelFrame>
-      </BusyContext.Provider>
-    )
-  },
+  args: { historyOpen: false },
+  argTypes: { historyOpen: { name: '進來就展開歷史', control: 'boolean' } },
+  parameters: { controls: { include: ['進來就展開歷史'] } },
+  // 換一種就重新掛載:歷史一開始開不開只在掛載時讀一次
+  render: ({ historyOpen }) => <TaskAssistantScene key={String(historyOpen)} historyOpen={historyOpen} />,
 }
 
 /**
@@ -227,7 +234,13 @@ export const LongContentContract: Story = {
 }
 
 const FILE_DELETED_REASON = '檔案已被擁有者刪除,無法開啟'
-function AttachmentsScene({ fileDeleted }: { fileDeleted?: boolean }) {
+const RATING_OFF_REASON = '工作區管理員已關閉回覆評分'
+/** 評分關閉時的讚 / 倒讚(AgentToolbar `actionStates`):停用並說明原因,複製照常可按 */
+const RATING_OFF_STATES = {
+  like: { disabled: true, disabledReason: RATING_OFF_REASON },
+  dislike: { disabled: true, disabledReason: RATING_OFF_REASON },
+}
+function AttachmentsScene({ fileDeleted, ratingOff }: { fileDeleted: boolean; ratingOff: boolean }) {
   const demo = useAgentDemo({
     ...demoScene('c1', {
       messages: [
@@ -267,7 +280,7 @@ function AttachmentsScene({ fileDeleted }: { fileDeleted?: boolean }) {
                   role={message.role}
                   attachments={message.attachments}
                   onAttachmentClick={(attachment) => toast({ title: `開啟「${attachment.label}」` })}
-                  toolbar={message.copyText !== undefined ? <AgentToolbar {...toolbarActions(message.copyText)} /> : undefined}
+                  toolbar={message.copyText !== undefined ? <AgentToolbar {...toolbarActions(message.copyText)} actionStates={ratingOff ? RATING_OFF_STATES : undefined} /> : undefined}
                 >
                   {message.content}
                 </AgentMessage>
@@ -281,21 +294,23 @@ function AttachmentsScene({ fileDeleted }: { fileDeleted?: boolean }) {
   )
 }
 
-/** 已送出的附件可點選查看，這裡用通知模擬開啟。輸入盒內的附件還能移除，展開剩餘附件即可逐一處理。檔案被擁有者刪除後，附件留在訊息裡，停用並說明原因。 */
-export const Attachments: StoryObj<{ fileDeleted: boolean }> = {
+/** 已送出的附件可點選查看，這裡用通知模擬開啟。輸入盒內的附件還能移除，展開剩餘附件即可逐一處理。檔案被擁有者刪除後，附件留在訊息裡，停用並說明原因。工作區關閉評分時，讚與倒讚也這樣處理，複製仍可使用。 */
+export const Attachments: StoryObj<{ fileDeleted: boolean; ratingOff: boolean }> = {
   name: '附件:氣泡內與輸入盒溢出',
-  args: { fileDeleted: false },
-  argTypes: { fileDeleted: { name: '排程規則已被刪除', control: 'boolean' } },
-  parameters: { controls: { include: ['排程規則已被刪除'] } },
+  args: { fileDeleted: false, ratingOff: false },
+  argTypes: {
+    fileDeleted: { name: '排程規則已被刪除', control: 'boolean' },
+    ratingOff: { name: '評分已關閉', control: 'boolean' },
+  },
+  parameters: { controls: { include: ['排程規則已被刪除', '評分已關閉'] } },
   // 換一種狀態就重新掛載:示範對話的初始訊息只讀一次
-  render: ({ fileDeleted }) => <AttachmentsScene key={String(fileDeleted)} fileDeleted={fileDeleted} />,
+  render: ({ fileDeleted, ratingOff }) => <AttachmentsScene key={`${fileDeleted}|${ratingOff}`} fileDeleted={fileDeleted} ratingOff={ratingOff} />,
 }
 
 // 個別停用並說明原因(2026-12-04,BL-185;下游回報「讚 / 倒讚、AI 附件標籤、名片的 Chat / 通話 / View more 不能單獨停用或加提示」;
 // 規則 keyboard-model-canonical.md「單獨的按鈕與 assist chip」)。閘 scripts/gates/browser/disabled-reason-invariant.mjs BTN-* / CHIP-*。
-const RATING_OFF_REASON = '工作區管理員已關閉回覆評分'
 const CHURN_REPLY = '第三季流失 18 家客戶，其中 11 家在續約前一週提出客訴。營收報表已刪除，這份統計只用了客戶名單。'
-// 只供量測(disabled-reason-invariant.mjs 量停用的評分鈕與附件):讀者在「附件:氣泡內與輸入盒溢出」切換「排程規則已被刪除」
+// 只供量測(disabled-reason-invariant.mjs 量停用的評分鈕與附件):讀者在「附件:氣泡內與輸入盒溢出」切換「評分已關閉」與「排程規則已被刪除」
 export const DisabledWithReason: Story = {
   name: '停用評分與失效附件(說明原因)',
   tags: ['test-only'],
@@ -343,10 +358,7 @@ export const DisabledWithReason: Story = {
                         onCopy={() => toast({ title: '已複製回覆' })}
                         onLike={() => toast({ title: '已送出評分' })}
                         onDislike={() => toast({ title: '已送出評分' })}
-                        actionStates={{
-                          like: { disabled: true, disabledReason: RATING_OFF_REASON },
-                          dislike: { disabled: true, disabledReason: RATING_OFF_REASON },
-                        }}
+                        actionStates={RATING_OFF_STATES}
                       />
                     )}
                   >
@@ -430,7 +442,7 @@ export const ReplyProse: Story = {
 }
 
 /** 輸入關鍵字尋找對話。用上下鍵選取結果，游標在字尾時按向右鍵，就能改名或刪除。 */
-// 只供量測(hover-reveal、overlay-story-contract、virtual-cursor 三支檢查與視覺標準圖要一打開就看得到歷史浮層):讀者在「任務助理完整對話」點標題打開
+// 只供量測(hover-reveal、overlay-story-contract、virtual-cursor 三支檢查與視覺標準圖要一打開就看得到歷史浮層):讀者在「任務助理完整對話」點標題打開,或切換「進來就展開歷史」
 export const HistoryOpen: Story = {
   name: '歷史浮層開啟',
   tags: ['test-only'],
@@ -767,7 +779,7 @@ export const Fab: Story = {
 }
 
 /** 按「思考 3 秒」觀察標誌加速旋轉，然後減速停回原位。 */
-// 只供量測(agent-logo-continuity-invariant.mjs 逐格量起步與減速):讀者在「入口鈕」送出問題看同一段動作
+// 只供量測(agent-logo-continuity-invariant.mjs 逐格量起步與減速):讀者在「入口鈕」送出問題看同一段動作,三種狀態在設計規格「入口鈕:位置與狀態」
 export const LogoThinkStop: Story = {
   name: '標誌:思考起步與減速停止',
   tags: ['test-only'],
@@ -1390,7 +1402,7 @@ export const UrlRegistryDemoFabProbe: Story = {
 // 英文介面(2026-11-26,產品 canary 回報 C19):產品在 app 根包一次 I18nProvider,訊息工具列三顆鈕的名稱與提示換成英文;
 // 沒給的 key 照舊中文(lib/i18n/README.md「Fallback chain」)。
 const AGENT_TOOLBAR_EN = { 'agent-panel': { copy: 'Copy', like: 'Helpful', dislike: 'Not helpful' } }
-// 只供互動測試(產品字表換成英文後三顆鈕的名稱):讀者看介面語言的通用說明
+// 只供互動測試(產品字表換成英文後三顆鈕的名稱):讀者看設計規格「元件檢閱器」的 I18nProvider 那一列
 export const ToolbarI18n: Story = {
   name: '英文介面的訊息工具列',
   tags: ['test-only'],

@@ -4,7 +4,7 @@
 import { Fragment } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { Calendar, type CalendarEvent, type CalendarEventDetail } from './calendar'
+import { Calendar, type CalendarEvent, type CalendarEventDetail, type CalendarProps } from './calendar'
 import { CalendarDemo } from './_calendar-demo'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 import { CATEGORICAL_HUES, type CategoricalColor } from '@/design-system/tokens/categorical-color'
@@ -94,12 +94,14 @@ const OVERVIEW_PROPS: [string, string][] = [
   ['loading', '載入時在格內顯示骨架，預設關閉。'],
   ['hideWeekends / showWeekNumbers', '隱藏週末或顯示左側週數，兩者預設都關閉。'],
   ['moreListMaxHeight', '「+N」清單最多顯示九列半，只能調低。'],
-  ['locale / weekStartsOn', '語系預設為 zh-TW。每週第一天依語系決定，也可單獨指定。'],
-  ['eventTimeFormat', '開始時間依語系顯示，繁中預設採 12 小時制。'],
-  ['eventDateFormat', '詳情和跨日議程的日期格式預設沿用 DatePicker 與目前語系。'],
-  ['labels', '自訂讀屏和浮層文字。例如 labels.more 決定如何念出未顯示的事件數。'],
+  ['locale / weekStartsOn', '語系預設為 zh-TW，決定月份、星期與日期的寫法。每週第一天依語系決定，也可單獨指定。'],
+  ['todayLabel / createLabel', '工具列「今天」與「新事件」的字。locale 不會改這些字，換語言時要一起傳。'],
+  ['prevAriaLabel / nextAriaLabel / navAriaLabel', '前後箭頭與導覽區的讀屏名稱，換語言時一起傳。'],
+  ['labels', '其餘的讀屏和浮層文字。例如 labels.more 決定如何念出未顯示的事件數。'],
+  ['eventTimeFormat', '開始時間依語系顯示，繁中預設採 12 小時制。產品統一用 24 小時制時傳這個。'],
+  ['eventDateFormat', '詳情和跨日議程的日期格式預設沿用 DatePicker 與目前語系。各語系都要寫成 2026/07/15 時傳這個。'],
   ['moreLabel', '決定畫面上如何顯示剩餘的事件數，預設為「+N」。'],
-  ['views / view / defaultView / onViewChange', '預設只顯示月曆。提供兩種以上檢視才會出現切換按鈕。'],
+  ['views / view / defaultView / onViewChange', '預設只顯示月曆。提供兩種以上檢視才會出現切換按鈕。還沒開放的檢視傳 disabled 與 disabledReason，先停用並說明原因。'],
   ['scrollTime / agendaDayCount', '週與日檢視預設捲到 07:00，議程預設列出 7 天。'],
 ]
 
@@ -139,10 +141,21 @@ export const Overview: Story = {
 }
 
 // ── 2. 元件檢閱器 ────────────────────────────────────────────────────────────
+// 工具列的字元件不從 locale 推(calendar-props.tsx `todayLabel` 那一段),由使用端傳。檢閱器換語系時一起傳,讀者看得到要換的是哪幾個字;
+// 控制面板自己填了就以填的為準。
+const TOOLBAR_WORDS: Record<string, Pick<CalendarProps, 'todayLabel' | 'createLabel'>> = {
+  'en-US': { todayLabel: 'Today', createLabel: 'New event' },
+  'en-GB': { todayLabel: 'Today', createLabel: 'New event' },
+  'en-IL': { todayLabel: 'Today', createLabel: 'New event' },
+  'ja-JP': { todayLabel: '今日', createLabel: '新しい予定' },
+}
+/** 平台規定每個語系都寫 2026/07/15(給 DatePicker 的同一份 `format`) */
+const PLATFORM_DATE = { format: (date: Date) => `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}` }
+const TIME_24H: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+
 export const Inspector: Story = {
   name: '元件檢閱器',
   parameters: {
-    docs: { description: { story: '切換 views 比較工具列，選兩種以上才會顯示檢視切換。週與日可設定起始時刻，議程可調整列出的天數。' } },
     layout: 'fullscreen',
   },
   // weekStartsOn 預設不傳 = 從語系推(zh-TW / en-US / ja-JP / en-IL 週日、en-GB 週一;calendar.spec.md「資料語意」週起始日【WS(定)】)。
@@ -174,6 +187,11 @@ export const Inspector: Story = {
     // 帶 mapping(數字對數字):沒有 mapping 時 Storybook 依元件型別轉換網址參數(?args=weekStartsOn:1),這個聯集型別轉不過去、整個參數被丟掉(實測)
     weekStartsOn: { control: { type: 'select', labels: WEEK_START_LABELS }, options: WEEK_START_OPTIONS, mapping: Object.fromEntries(WEEK_START_OPTIONS.map((n) => [n, n])) },
     locale: { control: 'select', options: ['en-US', 'en-GB', 'en-IL', 'zh-TW', 'ja-JP'] },
+    todayLabel: { control: 'text' },
+    createLabel: { control: 'text' },
+    // 值是物件與函式:用代號選,mapping 換成真的值
+    eventTimeFormat: { control: { type: 'radio', labels: { h23: '24 小時制' } }, options: ['h23'], mapping: { h23: TIME_24H } },
+    eventDateFormat: { control: { type: 'radio', labels: { platform: '一律 2026/07/15' } }, options: ['platform'], mapping: { platform: PLATFORM_DATE } },
     hideWeekends: { control: 'boolean' },
     showWeekNumbers: { control: 'boolean' },
     loading: { control: 'boolean' },
@@ -198,6 +216,10 @@ export const Inspector: Story = {
         events={args.events}
         weekStartsOn={args.weekStartsOn}
         locale={args.locale}
+        todayLabel={args.todayLabel || TOOLBAR_WORDS[args.locale ?? LOCALE]?.todayLabel}
+        createLabel={args.createLabel || TOOLBAR_WORDS[args.locale ?? LOCALE]?.createLabel}
+        eventTimeFormat={args.eventTimeFormat}
+        eventDateFormat={args.eventDateFormat}
         titleAs={args.titleAs}
         hideWeekends={args.hideWeekends}
         showWeekNumbers={args.showWeekNumbers}

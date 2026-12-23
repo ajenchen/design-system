@@ -11,7 +11,7 @@
  * @gate-contract
  *   保證: (1) 靜態:DS 原始碼(.ts / .tsx)裡每個 `var(--x)` 的 --x 只要是 DS 樣式 `@theme` 區塊宣告的主題變數,compileDsCss 編出的 CSS
  *         就有 `--x:` 宣告(量測頁與真實建置同一份變數);(2) 瀏覽器:量測頁(DS 原始碼打包進空白頁 + compileDsCss)與 Storybook
- *         (Avatar 展示「備援顯示」)量同一顆沒照片的圓形頭像(size 40、無 alt),頭像本體的 computed border-radius 相等。
+ *         (Avatar 展示「頭像內容與缺少資料時的顯示」)量同一顆沒照片的圓形頭像(size 40、無 alt),頭像本體的 computed border-radius 相等。
  *   紅: 任一主題變數沒被產出 → 指名變數與原始碼出處,exit 1;兩邊圓角不相等 → 印兩邊的值,exit 1。
  *       --selftest(對照組):compileDsCss 以修前的候選法(cssVars: false)重編 —— 靜態那一層必須紅、而且指名 --radius-full;
  *       用修前 CSS 的量測頁對 Storybook 量同一顆頭像必須紅(修前 0px ≠ 9999px);用現行 CSS 必須綠。
@@ -34,7 +34,7 @@ const SELFTEST = process.argv.includes('--selftest')
 const STATIC = process.argv.find((a) => a.startsWith('--static='))?.slice('--static='.length) ?? null
 // 量具真的在讀的錨:BL-394 那一顆變數必須同時被解析成主題變數、也在原始碼的 var() 引用裡讀到(讀不到 = 解析壞了,儀器失效)
 const ANCHOR_VAR = '--radius-full'
-const STORY = { title: 'Design System/Components/Avatar/展示', name: '備援顯示' }
+const STORY = { title: 'Design System/Components/Avatar/展示', name: '頭像內容與缺少資料時的顯示' }
 const AVATAR_SEL = '[data-avatar-size="40"]'
 
 /** DS 樣式(.css)裡 `@theme` 區塊(含 inline / static)宣告的變數名 */

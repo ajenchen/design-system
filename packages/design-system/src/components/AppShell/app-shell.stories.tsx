@@ -56,7 +56,7 @@ const meta: Meta<typeof AppShell> = {
 }
 export default meta
 // 示範用的控制項:同一頁換一個條件就看得到差別的,做成控制項、不另開一則(story-rules.md「範例最高準則」)
-type DemoArgs = { composer?: boolean; reason?: UnreachableReason; viewport?: 'full' | 'narrow' }
+type DemoArgs = { composer?: boolean; reason?: UnreachableReason; viewport?: 'full' | 'narrow'; noSelection?: boolean }
 type Story = StoryObj<React.ComponentProps<typeof AppShell> & DemoArgs>
 
 // Helpers(AcmeSidebar / PageHeader / WorkspaceBrand / UserFooter / MAIN_NAV / navLabel)從 ./_demo-helpers
@@ -257,15 +257,19 @@ function PrimarySidebarIssueTracker({ initialSelected }: { initialSelected: Issu
 
 export const PrimarySidebar: Story = {
   name: '主側欄佈局 — Linear 式議題追蹤',
+  args: { noSelection: false },
+  argTypes: { noSelection: { name: '還沒選議題', control: 'boolean' } },
   parameters: {
-    docs: { description: { story: '按任一列的「詳情」，在右側查看議題。左側導覽維持原位。進頁面時還沒有選議題，面板開著也只放一句提示，靠面板上緣。' } },
+    controls: { include: ['還沒選議題'] },
+    docs: { description: { story: '按任一列的「詳情」，在右側查看議題。左側導覽維持原位。還沒選議題時，面板開著也只放一句提示，靠面板上緣。' } },
   },
-  render: () => <PrimarySidebarIssueTracker initialSelected={ISSUES[0]} />,
+  // 換一種就重新掛載:一開始選了哪一筆只在掛載時讀一次
+  render: ({ noSelection }) => <PrimarySidebarIssueTracker key={String(noSelection)} initialSelected={noSelection ? null : ISSUES[0]} />,
 }
 
 // 右側面板開著、還沒選議題(BL-392):面板主體只放一個 Empty、不傳 placement → DS 擺成靠上、上下各 2 × bottom
 // (empty.spec.md「垂直定位」:面板下緣是視窗底、不算邊 → 無框;layoutSpace.css「其他 DS 容器」)。閘:scripts/gates/browser/header-first-gap-invariant.mjs 的 appshell-aside-empty-top
-// 只供量測(header-first-gap-invariant.mjs 量空狀態靠上):讀者看「主側欄佈局」的說明
+// 只供量測(header-first-gap-invariant.mjs 量空狀態靠上):讀者在「主側欄佈局」切換「還沒選議題」
 export const AsideNothingSelected: Story = {
   name: '右側面板還沒選議題',
   tags: ['test-only'],

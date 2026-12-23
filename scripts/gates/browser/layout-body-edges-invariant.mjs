@@ -2357,7 +2357,7 @@ async function selftestBrowser(browser, server, ex) {
     // π 手寫、沒有標記的一串條目認得出:OverlaySurface 三段式的主體換成三筆「檔名 + 移除鈕」、筆距 tight(後面接 footer)→ 容器給 48;新判法紅「一串同樣的條目…應 tight」、
     //   舊判法綠;容器底改成 tight(= 筆距)→ 新判法綠
     // ρ 一般表單欄位 + footer 不被誤判:同一個主體換成三個「標籤 + 輸入框」、筆距 loose(後面接 footer)→ 新判法不認成清單 / 一串條目,照一般元素 48、綠;
-    //   勾選群組(選項列貼列、有內距、但在容器左右內距裡)→ 不認成清單、綠。勾選群組用 DS 真的 CheckboxGroup 標記:從 Checkbox 展示「直式群組」(md 那一組)
+    //   勾選群組(選項列貼列、有內距、但在容器左右內距裡)→ 不認成清單、綠。勾選群組用 DS 真的 CheckboxGroup 標記:從 Checkbox 展示「一組可複選的項目」(md 那一組)
     //   複製下來、拿掉帶說明的那一列(同高的兩列),放進同一個主體。2026-11-29 前直接量 Popover 設計原則「依狀態篩選」的勾選群組 —— 那一則改用 DS 清單元件
     //   (overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列」;待辦 BL-030「自我測試 ρ 的對照組要換」),全 DS 已沒有浮層裡的勾選群組可量
     const STATUS_STORY = 'design-system-components-popover-展示--open-snapshot'
@@ -2375,7 +2375,7 @@ async function selftestBrowser(browser, server, ex) {
       for (const k of [...c.children]) if ((k.textContent ?? '').includes('桌椅')) k.remove() // 帶說明的那一列比較高,拿掉 → 剩同高的兩列
       return c.children.length >= 2 ? c.outerHTML : null
     })
-    if (!GROUP) problems.push(`ρ:Checkbox 展示「直式群組」找不到 md 那一組 CheckboxGroup(role=group、aria-label=商品類別)或剩不到兩列 —— 對照組的夾具壞了`)
+    if (!GROUP) problems.push(`ρ:Checkbox 展示「一組可複選的項目」找不到 md 那一組 CheckboxGroup(role=group、aria-label=商品類別)或剩不到兩列 —— 對照組的夾具壞了`)
     const btn = '<button type="button" aria-label="移除" style="width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor"/></svg></button>'
     const SERIES = `<div style="display:flex;flex-direction:column;gap:var(--layout-space-tight)">${['設計稿-v3.fig', '需求規格.pdf', '客戶名單.csv'].map((f) => `<div style="display:flex;align-items:center;justify-content:space-between"><span>${f}</span>${btn}</div>`).join('')}</div>`
     const FORM = `<div style="display:flex;flex-direction:column;gap:var(--layout-space-loose)">${['專案名稱', '負責人', '截止日'].map((l, i) => `<div style="display:flex;flex-direction:column;gap:4px"><label for="lbe-f${i}">${l}</label><input id="lbe-f${i}" style="height:32px;border:1px solid #8c8c8c;border-radius:6px"></div>`).join('')}</div>`

@@ -206,7 +206,7 @@ export const Overview = {
                 ['danger', 'boolean', 'false', '套用紅色，與 variant 正交'],
                 ['pressed', 'boolean', '—', 'Toggle 按下狀態（aria-pressed + data-state），僅 secondary/tertiary/text 有視覺效果'],
                 ['pressedTone', "'emphasis'|'neutral'", "'emphasis'", 'pressed 視覺色調:emphasis 藍底 / neutral 灰底,context 決定'],
-                ['size', "'xs'|'sm'|'md'|'lg'", "'md'", 'xs 固定 24px，只放圖示，用在編輯器工具列與列內操作（表格列、檔案列、卡片裡的 ⋯ / 刪除）。sm、md、lg 跟 Field 同高'],
+                ['size', "'xs'|'sm'|'md'|'lg'", "'md'", 'xs 固定 24px，主要放圖示，用在編輯器工具列與列內操作（表格列、檔案列、卡片裡的 ⋯ / 刪除）。sm、md、lg 跟 Field 同高'],
                 ['startIcon', 'LucideIcon', '—', '左側 icon，loading 時替換為 spinner'],
                 ['endIcon', 'LucideIcon', '—', '右側 icon（方向指示，如 ChevronDown）'],
                 ['badge', 'ReactNode', '—', '右側 badge（通知計數）'],

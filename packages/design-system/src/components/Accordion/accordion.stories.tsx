@@ -28,27 +28,6 @@ const meta: Meta<typeof Accordion> = {
 export default meta
 type Story = StoryObj<typeof Accordion>
 
-// 只供量測(focus-indicator-invariants.mjs 量標題的焦點框、open-close-motion 量開合):讀者在「FAQ 常見問題」關掉「可以全部收起」看同一件事
-export const Default: Story = {
-  name: '退款方式始終展開一段',
-  tags: ['test-only'],
-  parameters: { docs: { description: { story: '退款只能走一種管道。切換付款方式後，畫面只保留該方式的入帳時間。' } } },
-  render: () => (
-    <div className="max-w-[480px]">
-      <Accordion type="single" defaultValue="card">
-        <AccordionItem value="card">
-          <AccordionTrigger>信用卡退款</AccordionTrigger>
-          <AccordionContent>款項將退回原卡，通常在 5 至 10 個工作天內入帳。</AccordionContent>
-        </AccordionItem>
-        <AccordionItem value="transfer">
-          <AccordionTrigger>銀行轉帳退款</AccordionTrigger>
-          <AccordionContent>確認收款帳號後，款項會在 3 個工作天內匯入。</AccordionContent>
-        </AccordionItem>
-      </Accordion>
-    </div>
-  ),
-}
-
 // ── FAQ(single + collapsible)—— SaaS 說明頁 / 定價頁類 ─────────
 
 export const FAQ: StoryObj<{ collapsible: boolean }> = {
@@ -80,6 +59,27 @@ export const FAQ: StoryObj<{ collapsible: boolean }> = {
           <AccordionContent>
             取消後保留 90 天，期滿將永久刪除。請在期限內匯出資料。
           </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    </div>
+  ),
+}
+
+// 只供量測(focus-indicator-invariants.mjs 量標題的焦點框、open-close-motion 量開合):讀者在「FAQ 常見問題」關掉「可以全部收起」看同一件事
+export const Default: Story = {
+  name: '退款方式始終展開一段',
+  tags: ['test-only'],
+  parameters: { docs: { description: { story: '退款只能走一種管道。切換付款方式後，畫面只保留該方式的入帳時間。' } } },
+  render: () => (
+    <div className="max-w-[480px]">
+      <Accordion type="single" defaultValue="card">
+        <AccordionItem value="card">
+          <AccordionTrigger>信用卡退款</AccordionTrigger>
+          <AccordionContent>款項將退回原卡，通常在 5 至 10 個工作天內入帳。</AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="transfer">
+          <AccordionTrigger>銀行轉帳退款</AccordionTrigger>
+          <AccordionContent>確認收款帳號後，款項會在 3 個工作天內匯入。</AccordionContent>
         </AccordionItem>
       </Accordion>
     </div>

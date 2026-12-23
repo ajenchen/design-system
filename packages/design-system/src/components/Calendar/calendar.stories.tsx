@@ -24,6 +24,7 @@ import {
   type CalendarEvent,
   type CalendarEventSource,
   type CalendarLabels,
+  type CalendarProps,
 } from './calendar'
 import { cn } from '@/lib/utils'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -72,6 +73,7 @@ type DemoArgs = {
   frame?: 'flush' | 'framed'
   readOnlyDates?: boolean
   eventDateFormat?: DateFormatOptions
+  weekComingSoon?: boolean
 }
 type Story = StoryObj<DemoArgs>
 const customTileActivated = fn()
@@ -158,6 +160,8 @@ const teamEvents: CalendarEvent[] = [
 // —— 欄寬放不下時讓出一道放「+N」(calendar-views.spec.md「重疊與「+N」」);全天列有發布週長條與請假;週四晚上的資料庫遷移值班過夜到週五凌晨(分兩天畫)。
 const viewsNow = new Date(2026, 6, 15, 10, 20)
 const ALL_VIEWS = ['day', 'week', 'month', 'agenda'] as const
+/** 週檢視還沒開放:停用並說明原因,位置留著(calendar-views.spec.md「API」`views`) */
+const VIEWS_WEEK_LATER: CalendarProps['views'] = ['day', { view: 'week', disabled: true, disabledReason: '即將推出' }, 'month', 'agenda']
 const weekEvents: CalendarEvent[] = [
   { id: 'w1', title: 'v2.0 發布週', start: `${thisMonth}-13`, end: `${thisMonth}-18`, color: 'blue', allDay: true, categoryId: 'meeting' },
   { id: 'w2', title: '王小明請假', start: `${thisMonth}-16`, end: `${thisMonth}-17`, color: 'yellow', allDay: true, categoryId: 'leave' },
@@ -190,17 +194,21 @@ const weekEvents: CalendarEvent[] = [
  */
 export const TeamWeekView: Story = {
   name: '團隊行事曆:切換日、週、月、議程',
+  args: { weekComingSoon: false },
+  argTypes: { weekComingSoon: { name: '週檢視還沒開放', control: 'boolean' } },
   parameters: {
+    controls: { include: ['週檢視還沒開放'] },
     docs: {
       description: {
         story:
-          '週三 9:30 有四場會議重疊。週檢視的欄寬放不下時，按「+N」查看同時段的事件。切到「日」，重疊的會議有更多空間並排。切到「議程」，從今天起依序列出七天內的行程，跳過沒有事件的日子。',
+          '週三 9:30 有四場會議重疊。週檢視的欄寬放不下時，按「+N」查看同時段的事件。切到「日」，重疊的會議有更多空間並排。切到「議程」，從今天起依序列出七天內的行程，跳過沒有事件的日子。某種檢視還沒開放時先停用，滑過或聚焦會說明原因。',
       },
     },
   },
-  render: () => (
+  render: ({ weekComingSoon }) => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
-      <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={ALL_VIEWS} defaultView="week" />
+      {/* 換一種就重新掛載:一開始停在哪個檢視只在掛載時讀一次;週檢視停用時停在日檢視 */}
+      <CalendarDemo key={String(weekComingSoon)} defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={weekComingSoon ? VIEWS_WEEK_LATER : ALL_VIEWS} defaultView={weekComingSoon ? 'day' : 'week'} />
     </div>
   ),
 }
@@ -1338,7 +1346,7 @@ export const SourceStripWeekBaselineProbe: Story = {
 /**
  * 檢視先開一種、其他擺出來停用並說明原因(BL-096;下游 Tasks 行事曆先只有月檢視)
  */
-// 只供量測(disabled-reason-invariant.mjs 量停用檢視的說明):讀者看設計原則「使用指引」未開放的檢視那一條
+// 只供量測(disabled-reason-invariant.mjs 量停用檢視的說明):讀者在「團隊行事曆:切換日、週、月、議程」切換「週檢視還沒開放」,何時這樣做看設計原則「使用指引」
 export const ViewsComingSoon: Story = {
   name: '檢視先開一種:週 / 日即將推出',
   tags: ['test-only'],
@@ -1546,7 +1554,7 @@ function PlatformDateFormatCalendar({ eventDateFormat }: { eventDateFormat?: Dat
 /**
  * 英文介面、平台統一日期寫法 — 產品是英文介面,但平台規定日期一律 2026/07/15(BL-069 / BL-095 產品回報的情境)
  */
-// 只供量測(calendar-month-invariant.mjs  DF1 / DF2 量兩種日期寫法):讀者在設計規格「元件總覽」查 eventDateFormat,「元件檢閱器」切換語系
+// 只供量測(calendar-month-invariant.mjs  DF1 / DF2 量兩種日期寫法):讀者在設計規格「元件檢閱器」切換語系與日期寫法,參數在「元件總覽」
 export const EnglishUiPlatformDateFormat: Story = {
   name: '英文介面、平台統一日期寫法',
   tags: ['test-only'],

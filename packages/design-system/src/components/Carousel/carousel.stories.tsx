@@ -38,43 +38,6 @@ const PRODUCT_NAME = LAPTOP_NAME
 
 // ── Stories ─────────────────────────────────────────────────────────────────
 
-// 兩則的情境說明放 docs(之前印在畫布上方);圖上的字用 on-emphasis(壓在照片 + 深色漸層上的白字),不用 text-white / opacity-*
-// 只供量測(視覺標準圖、test-devmode-visual.mjs):讀者看設計原則「箭頭與指示點如何顯示」,同一組城市照片、同樣循環播放
-export const HomepageHeroBanner = {
-  name: '首頁主視覺橫幅',
-  tags: ['test-only'],
-  parameters: {
-    docs: { description: { story: '移入指標或用 Tab 聚焦箭頭。瀏覽完四個推薦城市後，按下一張會回到第一個城市。' } },
-  },
-  render: () => (
-    <div className="max-w-[960px]">
-      <Carousel aria-label="推薦目的地" opts={{ loop: true }}>
-        <CarouselContent>
-          {heroBanners.map((b) => (
-            <CarouselItem key={b.city}>
-              <div
-                // @layout-space-magic-ok: 主視覺圖上文字離圖邊 32px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-                className="relative h-[360px] rounded-md overflow-hidden flex items-end p-8 bg-cover bg-center"
-                style={{ backgroundImage: photoUnderText(b.image) }}
-              >
-                {/* @layout-space-magic-ok: 主視覺圖上小字 ↔ 城市名 ↔ 標語各 4px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 是各一個 mb-1,同值) */}
-                <div className="text-on-emphasis relative z-10 flex flex-col gap-1">
-                  <div className="text-caption font-medium">推薦目的地</div>
-                  <div className="text-h2 font-bold">{b.city}</div>
-                  <div className="text-body-lg">{b.tagline}</div>
-                </div>
-              </div>
-            </CarouselItem>
-          ))}
-        </CarouselContent>
-        <CarouselPrevious />
-        <CarouselNext />
-        <CarouselDots />
-      </Carousel>
-    </div>
-  ),
-}
-
 export const ProductImageGallery = {
   name: '商品圖片輪播',
   parameters: {
@@ -110,6 +73,43 @@ export const ProductImageGallery = {
         {/* 頁面上的主要動作用預設 md(之前 sm 且按了沒反應);按下跳通知 */}
         <Button variant="primary" onClick={() => toast({ variant: 'success', title: '已加入購物車', description: `${PRODUCT_NAME} × 1` })}>加入購物車</Button>
       </div>
+    </div>
+  ),
+}
+
+// 兩則的情境說明放 docs(之前印在畫布上方);圖上的字用 on-emphasis(壓在照片 + 深色漸層上的白字),不用 text-white / opacity-*
+// 只供量測(視覺標準圖、test-devmode-visual.mjs):讀者看設計原則「箭頭與指示點如何顯示」,同一組城市照片、同樣循環播放
+export const HomepageHeroBanner = {
+  name: '首頁主視覺橫幅',
+  tags: ['test-only'],
+  parameters: {
+    docs: { description: { story: '移入指標或用 Tab 聚焦箭頭。瀏覽完四個推薦城市後，按下一張會回到第一個城市。' } },
+  },
+  render: () => (
+    <div className="max-w-[960px]">
+      <Carousel aria-label="推薦目的地" opts={{ loop: true }}>
+        <CarouselContent>
+          {heroBanners.map((b) => (
+            <CarouselItem key={b.city}>
+              <div
+                // @layout-space-magic-ok: 主視覺圖上文字離圖邊 32px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
+                className="relative h-[360px] rounded-md overflow-hidden flex items-end p-8 bg-cover bg-center"
+                style={{ backgroundImage: photoUnderText(b.image) }}
+              >
+                {/* @layout-space-magic-ok: 主視覺圖上小字 ↔ 城市名 ↔ 標語各 4px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 是各一個 mb-1,同值) */}
+                <div className="text-on-emphasis relative z-10 flex flex-col gap-1">
+                  <div className="text-caption font-medium">推薦目的地</div>
+                  <div className="text-h2 font-bold">{b.city}</div>
+                  <div className="text-body-lg">{b.tagline}</div>
+                </div>
+              </div>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+        <CarouselPrevious />
+        <CarouselNext />
+        <CarouselDots />
+      </Carousel>
     </div>
   ),
 }

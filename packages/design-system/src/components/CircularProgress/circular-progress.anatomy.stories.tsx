@@ -1,4 +1,4 @@
-// @anatomy-rationale:
+// @anatomy-rationale: 複查 2026-12-23
 //   Inspector N/A — size 為自由 number prop,互動決策點少(僅 value / size /
 //     affix);每個 prop 的效果在 Overview 的表,放進儲存格與整頁的樣子在展示。
 //   ColorMatrix N/A — arc 預設固定 text-info;consumer 傳 className="text-current"

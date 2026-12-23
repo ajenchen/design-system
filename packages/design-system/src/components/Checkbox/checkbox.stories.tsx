@@ -22,31 +22,6 @@ export default meta
 type DemoArgs = { orientation?: 'vertical' | 'horizontal' }
 type Story = StoryObj<DemoArgs>
 
-// 只供量測(field-view-typography、layer-order 等檢查與 ci.yml 直接開這一則量四種模式):讀者看 Field 的四種模式對照,勾選框的顏色在設計規格「元件檢閱器」切
-export const Modes: Story = {
-  name: '四模式',
-  tags: ['test-only'],
-  parameters: {
-    docs: { description: { story: '同一筆同意紀錄，檢視時只顯示勾或叉。獨立的唯讀項保留原色，停用時則變灰。' } },
-  },
-  render: () => (
-    <ExampleStack className="max-w-sm">
-      <ExampleSection title="edit">
-        <Checkbox defaultChecked label="我同意服務條款" />
-      </ExampleSection>
-      <ExampleSection title="view">
-        <Checkbox mode="view" checked aria-label="已同意服務條款" />
-      </ExampleSection>
-      <ExampleSection title="readonly">
-        <Checkbox readOnly checked label="我同意服務條款" />
-      </ExampleSection>
-      <ExampleSection title="disabled">
-        <Checkbox disabled checked label="我同意服務條款" />
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
 export const States: Story = {
   name: '全選與部分勾選',
   parameters: {
@@ -76,6 +51,31 @@ export const States: Story = {
       </CheckboxGroup>
     )
   },
+}
+
+// 只供量測(field-view-typography、layer-order 等檢查與 ci.yml 直接開這一則量四種模式):讀者看 Field 的四種模式對照,勾選框的顏色在設計規格「元件檢閱器」切
+export const Modes: Story = {
+  name: '四模式',
+  tags: ['test-only'],
+  parameters: {
+    docs: { description: { story: '同一筆同意紀錄，檢視時只顯示勾或叉。獨立的唯讀項保留原色，停用時則變灰。' } },
+  },
+  render: () => (
+    <ExampleStack className="max-w-sm">
+      <ExampleSection title="edit">
+        <Checkbox defaultChecked label="我同意服務條款" />
+      </ExampleSection>
+      <ExampleSection title="view">
+        <Checkbox mode="view" checked aria-label="已同意服務條款" />
+      </ExampleSection>
+      <ExampleSection title="readonly">
+        <Checkbox readOnly checked label="我同意服務條款" />
+      </ExampleSection>
+      <ExampleSection title="disabled">
+        <Checkbox disabled checked label="我同意服務條款" />
+      </ExampleSection>
+    </ExampleStack>
+  ),
 }
 
 export const VerticalGroup: Story = {

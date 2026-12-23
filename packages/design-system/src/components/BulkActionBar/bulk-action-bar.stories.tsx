@@ -26,37 +26,6 @@ type Story = StoryObj<DemoArgs>
 
 const READ_MAIL = ['mail-1', 'mail-2', 'mail-3']
 
-// BL-452 已把 hiddenByFilter / labels.hiddenSuffix 整個拿掉。選取數量一律用總數，篩選結果不另計。
-// 只供量測(measure-action-dividers.mjs 量清除鈕與動作的間距):讀者看「表格的批次操作」
-export const Default: Story = {
-  name: '選取與清除郵件',
-  tags: ['test-only'],
-  render: () => {
-    const [selected, setSelected] = useState(true)
-    const clear = () => setSelected(false)
-    const archive = () => {
-      clear()
-      toast({ variant: 'success', title: `已封存 ${READ_MAIL.length} 封郵件` })
-    }
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <Checkbox checked={selected} onCheckedChange={(checked) => setSelected(checked === true)} label="選取所有已讀郵件（3 封）" />
-        <BulkActionBar
-          selection={selected ? READ_MAIL : []}
-          onClearSelection={clear}
-          actions={
-            <>
-              <Button variant="tertiary" size="md" startIcon={Download} onClick={() => toast({ title: `正在下載 ${READ_MAIL.length} 封郵件` })}>下載</Button>
-              <Button variant="tertiary" size="md" startIcon={Archive} onClick={archive}>封存</Button>
-            </>
-          }
-        />
-        <Toaster />
-      </div>
-    )
-  },
-}
-
 interface Issue { id: string; title: string; assignee: string }
 const ISSUES: Issue[] = [
   { id: 'WEB-218', title: '結帳頁在手機上看不到折扣碼欄位', assignee: '林怡君' },
@@ -103,6 +72,37 @@ export const CollapsesWhenNarrow: Story = {
               <Button variant="tertiary" size="md" startIcon={Download} onClick={() => toast({ title: `正在下載 ${selection.length} 個議題` })}>下載</Button>
               <Button variant="tertiary" size="md" startIcon={Archive} onClick={run('封存')}>封存</Button>
               <Button variant="tertiary" size="md" startIcon={Trash2} disabled disabledReason="只有專案管理員可以刪除議題">刪除</Button>
+            </>
+          }
+        />
+        <Toaster />
+      </div>
+    )
+  },
+}
+
+// BL-452 已把 hiddenByFilter / labels.hiddenSuffix 整個拿掉。選取數量一律用總數，篩選結果不另計。
+// 只供量測(measure-action-dividers.mjs 量清除鈕與動作的間距):讀者看「表格的批次操作」
+export const Default: Story = {
+  name: '選取與清除郵件',
+  tags: ['test-only'],
+  render: () => {
+    const [selected, setSelected] = useState(true)
+    const clear = () => setSelected(false)
+    const archive = () => {
+      clear()
+      toast({ variant: 'success', title: `已封存 ${READ_MAIL.length} 封郵件` })
+    }
+    return (
+      <div className="flex flex-col gap-[var(--layout-space-tight)]">
+        <Checkbox checked={selected} onCheckedChange={(checked) => setSelected(checked === true)} label="選取所有已讀郵件（3 封）" />
+        <BulkActionBar
+          selection={selected ? READ_MAIL : []}
+          onClearSelection={clear}
+          actions={
+            <>
+              <Button variant="tertiary" size="md" startIcon={Download} onClick={() => toast({ title: `正在下載 ${READ_MAIL.length} 封郵件` })}>下載</Button>
+              <Button variant="tertiary" size="md" startIcon={Archive} onClick={archive}>封存</Button>
             </>
           }
         />

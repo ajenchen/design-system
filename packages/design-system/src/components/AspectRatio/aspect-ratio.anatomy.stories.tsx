@@ -1,4 +1,4 @@
-// @anatomy-rationale:
+// @anatomy-rationale: 複查 2026-12-23
 //   ColorMatrix N/A — AspectRatio 是 pure layout primitive,bg / radius 由
 //     consumer 透過 className 決定,本身無色彩 token。
 //   SizeMatrix N/A — 寬度由父層決定、高度由 ratio 算出;非離散 size tier。
