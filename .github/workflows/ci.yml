@@ -136,7 +136,7 @@ jobs:
 
   build-reference-artifact:
     # DataTable 要比 main 的三個 job(逐像素基準六片、verify-browser-datatable 的 b 格、-pinned)共用這一份參考 Storybook:建一次、各自下載。
-    # 它在共用建置之後不到兩分鐘就好,後兩個 job 不會因此晚開始。建的是當下的 origin/main,各 job 放回時核對它就是合併基底:main 中途前進就對不上,那一步紅,重跑即可。
+    # 它在共用建置之後不到兩分鐘就好,後兩個 job 不會因此晚開始。建的是合併基底(git merge-base HEAD origin/main),各 job 放回時用同一個算法核對:main 在這一輪中途前進,兩邊還是同一個 commit。
     # 三個都沒選到的那一輪:job 照樣成功、每一步都略過。條件不寫在 job 的 if —— fan-in 把沒被 ci-scope 點名的 skipped 判紅。
     name: Build reference artifact(main Storybook,shared by the pixel baseline shards)
     runs-on: ubuntu-24.04
@@ -150,7 +150,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
-          # 參考建置要 origin/main 那一個 commit 的樹
+          # 參考建置要算合併基底、要那一個 commit 的樹
           fetch-depth: 0
 
       - name: Setup Node
@@ -168,8 +168,8 @@ jobs:
         if: env.REFERENCE_WANTED == 'true'
         run: |
           set -euo pipefail
-          REF_SHA="$(git rev-parse origin/main)"
-          echo "reference = $REF_SHA"
+          REF_SHA="$(git merge-base HEAD origin/main)"
+          echo "reference = merge base $REF_SHA"
           git worktree add tmp/ref-src "$REF_SHA"
           # lock 相同就共用候選已驗證的 node_modules(symlink),不再第二次安裝與稽核:不然 main 的供應鏈閘一紅,連修它的 PR 都過不了這一步,
           # 而 main 只能經 PR 修 —— 自鎖(#153 第一輪)。lock 不同(候選改了相依)才走受管的 bootstrap 重裝參考樹。

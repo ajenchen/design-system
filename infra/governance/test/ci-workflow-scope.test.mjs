@@ -478,6 +478,8 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.deepEqual(ref.env, { REFERENCE_WANTED: `\${{ ${REFERENCE_CONSUMERS.map((id) => `contains(fromJSON(needs.ci-scope.outputs.run), '${id}')`).join(' || ')} }}` })
     assert.ok(ref.steps.every((step) => step.if === "env.REFERENCE_WANTED == 'true'"), '每一步都只在選到要參考建置的 job 時跑')
     assert.equal(ref.steps.filter((step) => String(step.run ?? '').includes('git worktree add tmp/ref-src')).length, 1)
+    // 建的 commit 與下面放回時核對的 commit 用同一個算法。建的那一步改問 origin/main 的話,main 在這一輪中途前進,下載的三個 job 就對不上而紅
+    assert.deepEqual(ref.steps.flatMap((step) => String(step.run ?? '').match(/(?<=^REF_SHA=").+(?="$)/gm) ?? []), ['$(git merge-base HEAD origin/main)'], '參考版要建合併基底那一個 commit')
     assert.equal(ref.steps.at(-2).run.trim(), 'node scripts/lib/browser-build-artifact.mjs --pack-reference="$RUNNER_TEMP/reference-storybook"')
     const upload = ref.steps.at(-1).with
     assert.deepEqual([upload.name, upload.path, upload['if-no-files-found']], ['reference-storybook', '${{ runner.temp }}/reference-storybook', 'error'])
