@@ -126,9 +126,13 @@ export const pointerFocusGuard = {
  * 回傳有沒有真的聚焦(元素不收焦點 = false)。
  */
 export function focusFromPointer(el: HTMLElement): boolean {
-  el.focus()
-  if (!el.matches(':focus')) return false
+  // 先掛再聚焦:聚焦那一刻就在讀它的也算得到(提示只在看得見的焦點才開,`components/Tooltip/tooltip.tsx` `matchesFocusVisible`)
   el.setAttribute(POINTER_FOCUS_ATTR, '')
+  el.focus()
+  if (!el.matches(':focus')) {
+    el.removeAttribute(POINTER_FOCUS_ATTR)
+    return false
+  }
   const clear = () => {
     el.removeAttribute(POINTER_FOCUS_ATTR)
     el.removeEventListener('keydown', onKeyDown, true)

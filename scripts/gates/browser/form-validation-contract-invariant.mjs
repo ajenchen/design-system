@@ -20,7 +20,7 @@
  *        form-validation.spec.md 的規則 1 / 2 / 4 / 5 / 6 / 7 / 8 動作 —— 用真鍵盤、真滑鼠、觸控在欄位同名的幾張表單上逐條走
  *        (每一列見下方「判定表」):錯誤會顯示也會清掉、Escape 回原值、送出失敗時焦點只落在被送出那張表的第一個錯誤、
  *        打了不合法的值直接按下方的按鈕時,錯誤長出來不會把這一下 click 推離那顆按鈕;原生拖曳之後「按著」不會卡住。
- *   紅: 任一條不符 → 逐條點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個修掉的根因(三十八個:hook 十三個 + 欄位自己的值與錯誤三個 + 一個 Field 放一組控件七個 + 對話框 / 送出鈕焦點 / Toast 十五個,見下方
+ *   紅: 任一條不符 → 逐條點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個修掉的根因(三十九個:hook 十三個 + 欄位自己的值與錯誤三個 + 一個 Field 放一組控件八個 + 對話框 / 送出鈕焦點 / Toast 十五個,見下方
  *        「突變」與 MUTANTS),每個突變都必須**剛好**紅它負責的那幾條(多紅少紅都算量具不可信),契約列每一條都要被某個突變弄紅過。
  *   綠: 現行 hook 每條都量到且符合,且對照列(C2 剛掛載就空送出看得到錯誤、C3 第一張表的焦點搬家、
  *        C5 只清被編輯那欄、C6 改成仍不合法再離開錯誤回來、C9 reset 清空、C8b / C8c 那一下送出真的有跑驗證)
@@ -70,7 +70,7 @@
  *   G-own-name 自帶 aria-label 的四種觸發欄位 / 輸入框 → 名稱是自己的,不被欄位標籤蓋掉;
  *   G-takeover 第一個控件卸載 → 第二個接手 Field 的 id,點標籤焦點到它;
  *   G-cell 表格放在 Field 裡 → 格子裡的控件不拿 Field 的 id 與標籤,格子後面的輸入框才是第一個;
- *   G-label-focus 第一個控件不是原生元素(下面 FIRSTS;編輯、唯讀、停用)→ 滑鼠點標籤焦點就在它上面、選單沒開、帶指標焦點記號(不畫鍵盤焦點框);停用的不動;勾選框點一下只切一次;
+ *   G-label-focus 第一個控件不是原生元素(下面 FIRSTS;編輯、唯讀、停用)→ 滑鼠點標籤焦點就在它上面、選單與提示都沒開、帶指標焦點記號(不畫鍵盤焦點框);停用的不動;勾選框點一下只切一次;
  *   G-label-own-click 產品給標籤的 onClick 只跑一次、焦點照交;它擋了預設 → 不交;
  *   R9-busy 忙碌鈕本身(不經 hook 的最小表單,只接 loading;hook 的重入防護與 submitDisabled 會掩蓋 Button 的 loading 路徑)用滑鼠按下 →
  *     忙碌期間焦點仍在它上面、aria-busy、原生 disabled=false;同一張表的欄位裡按 Enter(隱含送出)與再按一次都不送出(submit 事件 1 次、
@@ -106,7 +106,7 @@
  * 三則 story 各拿掉 toast() → T-update / T-create / T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
  * 送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;
  * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 → G-one-id;不讓下一個接手 → G-takeover;不看自帶名稱 → G-own-name;格子也算 Field 的控件 → G-cell;
- * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
+ * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
  * Dialog「表單」拿掉 toast() / 打開時不 reset() → T-dialog;Sheet「編輯成員詳情」拿掉 toast() / 「建立新專案」打開時不 reset() → T-sheet。
  *
  * ── 為什麼測 hook 本身、不測 story ──
@@ -125,7 +125,7 @@
  *
  * 用法:
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs                 判定(現行原始碼)
- *   node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest      對照組(三十八個單一根因突變,各自必須剛好紅該紅的)
+ *   node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest      對照組(三十九個單一根因突變,各自必須剛好紅該紅的)
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --only=<突變 id>[,<id>…]   除錯用:只跑這幾個(不算 selftest 通過)
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs --hook=<路徑>   只換 hook 原始碼(例:修正前的版本),判定表不變
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs --root=<dir>    改量另一棵原始碼(例:git archive 出來的修改前基準樹)
@@ -168,7 +168,7 @@ const HOOK_OVERRIDE = process.argv.find((a) => a.startsWith('--hook='))?.slice('
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').filter(Boolean) ?? null
 const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 4) || 4)
 
-// ─── 三十八個單一根因突變 + 一個乾淨對照(clean: true,expectRed 空 = 必須全綠)(--selftest;`file` 相對 packages/design-system/src,省略 = hook)──────────
+// ─── 三十九個單一根因突變 + 一個乾淨對照(clean: true,expectRed 空 = 必須全綠)(--selftest;`file` 相對 packages/design-system/src,省略 = hook)──────────
 // 錨點找不到 = 原始碼改了、突變沒套上 → 儀器失效(不得讓「沒突變」看起來像「突變也綠」)。
 
 /**
@@ -454,6 +454,13 @@ const MUTANTS = [
     file: 'components/Field/field.tsx',
     expectRed: ['G-label-focus', 'G-label-own-click'],
     apply: (src) => replaceOnce(src, /(if \(!control \|\| control\.getAttribute\('aria-disabled'\) === 'true') \|\| focusFromPointer\(control\)\) return/, '$1) return\n  if (focusFromPointer(control)) return control.click()'),
+  },
+  {
+    id: 'tooltip-opens-on-pointer-focus',
+    what: '提示不認指標焦點記號(點有網址的 LinkInput 標籤,鉛筆的提示跟著跳出來)',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['G-label-focus'],
+    apply: (src) => replaceOnce(src, /el\.matches\(':focus-visible:not\(\[data-pointer-focus\]\)'\)/, "el.matches(':focus-visible')"),
   },
   {
     id: 'label-ignores-prevent-default',
@@ -742,7 +749,7 @@ const SECONDS = {
 const FIRSTS = {
   Select: <Select options={CODES} />, Combobox: <Combobox options={CODES} />, PeoplePicker: <PeoplePicker people={[]} />,
   DatePicker: <DatePicker />, DateRange: <DatePicker.Range />, TimePicker: <TimePicker />, NumberInput: <NumberInput defaultValue={3} />,
-  Checkbox: <Checkbox />, Switch: <Switch />,
+  Checkbox: <Checkbox />, Switch: <Switch />, LinkValue: <LinkInput value="https://acme.com" onChange={() => {}} />,
 }
 function FieldLabelClicks() {
   window.__labelClicks = window.__labelClicks ?? { own: 0, prevented: 0 }
@@ -843,7 +850,7 @@ const GROUP_SECONDS = [
   ['DatePicker', 'combobox'], ['TimePicker', 'combobox'], ['PeoplePicker', 'combobox'], ['Checkbox', 'checkbox'], ['Switch', 'switch'], ['FileUpload', 'button', ' 附上照片'],
 ]
 /** 點標籤那一列的第一個控件(同 harness 的 FIRSTS) */
-const LABEL_FIRSTS = ['Select', 'Combobox', 'PeoplePicker', 'DatePicker', 'DateRange', 'TimePicker', 'NumberInput', 'Checkbox', 'Switch']
+const LABEL_FIRSTS = ['Select', 'Combobox', 'PeoplePicker', 'DatePicker', 'DateRange', 'TimePicker', 'NumberInput', 'Checkbox', 'Switch', 'LinkValue']
 const GROUP_ROLES = new Set(['textbox', 'combobox', 'checkbox', 'switch', 'button'])
 const UPDATE = '專案設定'
 const CREATE = '建立專案'
@@ -1330,15 +1337,15 @@ async function runChecks(page) {
       const box = document.querySelector(`[data-label="${key}"]`), control = document.getElementById(box.querySelector('label').htmlFor), at = document.activeElement
       return {
         on: at === document.body ? 'body' : at === control ? 'control' : control?.contains(at) && at === control.querySelector('button, input') ? 'first-inside' : `別處 ${at.tagName}`,
-        open: document.querySelectorAll('[aria-expanded="true"]').length, pointer: at.hasAttribute('data-pointer-focus'),
+        open: document.querySelectorAll('[aria-expanded="true"], [role="tooltip"]').length, pointer: at.hasAttribute('data-pointer-focus'),
         checked: control?.getAttribute('aria-checked') ?? null,
       }
     }, id)
   }
-  // 停用的不收焦點;唯讀的人員選擇器(空的、沒有頭像)與日期區間裡面沒有收焦點的元素
+  // 停用的不收焦點;唯讀的人員選擇器與連結,`id` 掛的外框不收焦點、裡面也沒有按鈕或輸入框
   const labelWant = (mode, kind) => {
-    if (mode === 'disabled' || (mode === 'readonly' && kind === 'PeoplePicker')) return 'body'
-    return kind === 'DateRange' && mode === 'edit' ? 'first-inside' : 'control'
+    if (mode === 'disabled' || (mode === 'readonly' && ['PeoplePicker', 'LinkValue'].includes(kind))) return 'body'
+    return ['DateRange', 'LinkValue'].includes(kind) && mode === 'edit' ? 'first-inside' : 'control'
   }
   const wrongLabels = []
   for (const mode of ['edit', 'readonly', 'disabled']) for (const kind of LABEL_FIRSTS) {
@@ -1347,7 +1354,7 @@ async function runChecks(page) {
     const toggled = kind === 'Checkbox' || kind === 'Switch' ? String(mode === 'edit') : null
     if (got.on !== want || got.open !== 0 || got.checked !== toggled || (want !== 'body' && !native && !got.pointer)) wrongLabels.push({ mode, kind, want, ...got })
   }
-  check('G-label-focus', 'contract', `滑鼠點標籤 → 焦點在第一個控件(${LABEL_FIRSTS.length} 種 × 編輯、唯讀),選單沒開、不畫鍵盤焦點框;停用的不動;勾選只切一次`, wrongLabels.length === 0, wrongLabels)
+  check('G-label-focus', 'contract', `滑鼠點標籤 → 焦點在第一個控件(${LABEL_FIRSTS.length} 種 × 編輯、唯讀),選單與提示沒開、不畫鍵盤焦點框;停用的不動;勾選只切一次`, wrongLabels.length === 0, wrongLabels)
   const own = await clickLabel('own'), prevented = await clickLabel('prevented')
   const labelClicks = await page.evaluate(() => window.__labelClicks)
   check('G-label-own-click', 'contract', '產品給標籤的 onClick 只跑一次、焦點照交;它擋了預設 → 不交',
