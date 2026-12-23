@@ -978,7 +978,7 @@ export const DeleteHandoff: Story = {
     // 刪掉最後一個節點「員工手冊」:沒有列可以接 → 樹本身(沒接住就是 body,下一次 Tab 要從整頁開頭重來)
     const tree = canvas.getByRole('treegrid', { name: '知識庫' })
     await userEvent.keyboard('{ArrowRight}{Enter}')
-    await waitFor(() => expect(canvasElement.querySelector('[data-tree-row]')).toBeNull())
+    await waitFor(() => expect(tree.querySelector('[data-tree-row]')).toBeNull())
     await waitFor(() => expect(tree).toHaveFocus())
     // 樹只在這一刻接得住焦點:往前 Tab 到樹後面,樹不留在 Tab 路上
     await userEvent.tab()
