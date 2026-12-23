@@ -119,6 +119,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import postcss from 'postcss'
 import ts from 'typescript'
+import { utilityBase } from '../../lib/class-token.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { DOC_HEADING_LEVELS, documentHeadingSpec } from '../../lib/doc-heading-zones.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
@@ -159,19 +160,6 @@ const STYLE_MARGIN = /^margin/
 const STYLE_PAGE_SPACING = /^(?:margin|padding|gap|rowgap|columngap)/
 const CLASS_HELPERS = /^(?:cn|clsx|classnames|cx|twMerge)$/
 const LOOSE_TIMES_TWO = /calc\(\s*var\(\s*--layout-space-loose\s*\)\s*\*\s*2\s*\)|calc\(\s*2\s*\*\s*var\(\s*--layout-space-loose\s*\)\s*\)/
-
-/** 一個 class token 去掉 variant 前綴(`sm:` / `hover:` / `*:` / `[&>*+*]:`,方括號 / 圓括號裡的冒號不算)與 important 記號後的本體 */
-export function utilityBase(token) {
-  let depth = 0
-  let cut = 0
-  for (let i = 0; i < token.length; i++) {
-    const ch = token[i]
-    if (ch === '[' || ch === '(') depth++
-    else if (ch === ']' || ch === ')') depth--
-    else if (ch === ':' && depth === 0) cut = i + 1
-  }
-  return token.slice(cut).replace(/^!/, '').replace(/!$/, '')
-}
 
 /** 一筆命中 */
 const hit = (rule, file, sf, node, message) => {

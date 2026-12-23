@@ -117,7 +117,7 @@ const ButtonDivider = React.forwardRef<HTMLDivElement, ButtonDividerProps>(
         role={decorative ? 'none' : 'separator'}
         aria-orientation={decorative ? undefined : orientation}
         data-orientation={orientation}
-        // 穩定標記:讓像素量測(scripts/gates/browser/measure-action-dividers.mjs)只鎖 action region 群組線,
+        // 穩定標記:讓像素量測(scripts/gates/browser/overlay-header-actions-invariant.mjs)只鎖 action region 群組線,
         // 不會誤抓版面切分家族(DataTable 欄界 / 欄寬把手 / Steps connector — 那些不適用本幾何)。
         data-action-divider=""
         className={cn(

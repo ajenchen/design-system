@@ -5,7 +5,7 @@
  *   保證: DataTable 虛擬捲動的列高估計跟著表格所在那一區的密度走 —— 掛載之後,表格的祖先(html 以外的中間層)只寫 data-ui-size、
  *         或才加上 data-density,虛擬高度那一層的總高必須等於「列數 × 畫出來的列高」(容許 1px;數字都是當場量的,閘裡不寫死 40 / 48 / 10000)。
  *         依據 = data-table.tsx「estimate 預設 size-aware 對齊 token」那一段的註解(估計值讀表身實際生效的 --table-row-{size};
- *         2026-11-12 c78b35e1 起盯整份文件的 data-density 與 data-ui-size)。出處 = 稽核 R7-03 / 第四批審查第 7 條;
+ *         2026-11-12 c78b35e1 起盯整份文件的 data-density 與 data-ui-size)。出處 = MASTER-TODO A7 ③(稽核 R7-03 / 第四批審查第 7 條);
  *         **user 沒有逐字講過這一件,「列高估計要跟著區塊密度更新」這句規則是【AI 推導】**(規格句住 data-table.spec.md「二、高度模式」)。
  *           M  掛載後(整頁標準密度、什麼都還沒動;每一趟動手前各量一次):總高 = 列數 × 列高;
  *           C  區塊只寫 data-ui-size="lg"(寫在 #storybook-root;html 仍是 data-density="md"):總高 = 列數 × 新的列高;

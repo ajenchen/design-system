@@ -479,3 +479,4 @@ N/A(action trigger,無資料層)。
 - `tabs.spec.md`
 - `tag.spec.md`
 - `tooltip.spec.md`
+- `uiSize.spec.md`

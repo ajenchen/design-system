@@ -5030,10 +5030,13 @@ await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展�
  * 螢幕閱讀器使用者被告知這是靜態表格、不會知道要按方向鍵,而且瀏覽模式會把方向鍵攔去朗讀。
  * 反過來也不能一律 grid —— 非 spreadsheet 的儲存格不可聚焦,宣稱 grid 會讓 AT 進入
  * 它提供不了的互動模式,比宣稱 table 更糟。
- * 這條閘守「兩者同源」:grid ⇒ 全部 gridcell、table ⇒ 全部 cell,不得混用。 */
+ * 這條閘守「兩者同源」:grid ⇒ 全部 gridcell、table ⇒ 全部 cell,不得混用。
+ * 行為也要對得上宣稱:焦點在表格根節點時按方向鍵,grid ⇒ 長出格游標、table ⇒ 一個都沒有(沒有游標,就沒有「列游標沒有指示」的問題)。
+ * 勾選模式另開一則:它的根節點也是 Tab 停靠點(I30),最容易被順手接上方向鍵。 */
 for (const [storyId, expectRole] of [
   ['design-system-components-datatable-展示--inline-edit-with-spreadsheet-overlay', 'grid'],
   ['design-system-components-datatable-展示--inline-edit', 'table'],
+  ['design-system-components-datatable-展示--selection-keyboard-and-shift', 'table'],
 ]) {
   await loadStory(`${BASE}/iframe.html?id=${storyId}&viewMode=story`, '[role="row"]')
   const r = await page.evaluate(() => {
@@ -5047,6 +5050,11 @@ for (const [storyId, expectRole] of [
   record('I29', `${short} 儲存格 role 與根節點同源(不得混用)`,
     expectRole === 'grid' ? (r.gridcells > 0 && r.cells === 0) : (r.cells > 0 && r.gridcells === 0),
     `cell=${r.cells} gridcell=${r.gridcells}`)
+  await page.focus('[role="table"],[role="grid"]')
+  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowRight']) await page.keyboard.press(key)
+  await untilSettled(page) // 等游標格的選取框畫出來
+  const cursors = await page.evaluate(() => document.querySelectorAll('[data-selected-cell-id], [aria-selected="true"], [role="table"][aria-activedescendant], [role="grid"][aria-activedescendant]').length)
+  record('I29', `${short} 按方向鍵${expectRole === 'grid' ? '長出格游標' : '不長出格游標'}`, expectRole === 'grid' ? cursors > 0 : cursors === 0, `游標 ${cursors} 個`)
 }
 
 /* ── I30:表格根節點的焦點框 —— 鍵盤要畫、滑鼠不准畫(2026-09-07)──────────────

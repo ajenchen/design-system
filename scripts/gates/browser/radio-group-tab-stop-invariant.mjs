@@ -26,7 +26,7 @@
  *
  * ── 為什麼有這支 ──
  *
- * 2026-11-04 n6(決策卡清除選取)審查時實按發現:RadioGroup 每個圓各是一個 Tab 停留點,三個圓 Tab 三下才出得去。
+ * 2026-11-04 n6(決策卡清除選取)審查時實按發現:RadioGroup 每個圓各是一個 Tab 停留點,三個圓 Tab 三下才出得去(修法 53e47a62,這支閘同包新建)。
  * 根因在 radio-group.tsx 的 RadioGroupItem 寫 `tabIndex={effectiveReadonly ? -1 : undefined}`:Radix RadioGroup 把
  * 這個 prop 放進 Radio(子元素),外層 RovingFocusGroup.Item 以 asChild(Slot)合併 —— Slot 合併時**子元素的 prop 蓋掉
  * slot 的 prop**,於是 roving 給的 `tabIndex: isCurrentTabStop ? 0 : -1`(@radix-ui/react-roving-focus 1.1.11

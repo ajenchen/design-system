@@ -39,7 +39,7 @@
 //   紅: --selftest 判定表:修前形狀(選單開著、指標離開 → 0)、一直亮(指標關掉後仍 1)、Esc 後焦點沒回 ⋯、Esc 後焦點在 ⋯ 卻藏起來、量不到,各必紅;
 //       第二題:開著沒維持(拿掉 item-anatomy.tsx 那兩條 class 的形狀)、就地展開誤套、關掉後沒恢復、滑過看不出差別、沒打開、少一顆,各必紅;
 //       天然對照組 = 830ff4b6 的建置(SUFFIX_HOVER_REVEAL_BY_GROUP 還沒有開著那一條)主判定 H1 兩格紅;
-//       meta-test scripts/tests/gates/browser/test-hover-reveal-open-menu-invariant.mjs 兩面都跑。
+//       現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 修後建置必綠;先等 story 裡的 ⋯ 本身(openStory waitFor)、選單 data-state=open 且位置連續 3 格不變再量;
 //       關掉後等選單節點卸載(收起動畫播完)再量,不在動畫中途量;量的是 computed opacity 與 activeElement / :focus-visible
 //       (靜態樣式,hover 回饋不做過渡),重跑結果相同;等不到元素 = 儀器失效(exit 1)。

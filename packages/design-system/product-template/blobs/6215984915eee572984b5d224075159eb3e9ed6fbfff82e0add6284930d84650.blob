@@ -5,7 +5,7 @@
 //
 // 此 story 是 DS canonical `button.stories.tsx#IconOnly` 的「忠實複製 replica」— 層 3 identity diff
 // 的明確 opt-in(檔頭第 1 行 mode 標記 = pixel;此註解刻意不重寫可被 regex 解析的標記字面,對齊 App.tsx 慣例)。
-// CI(composition-fidelity.yml)對「DS 端原 story」
+// CI(ci.yml 的 verify-browser-tree-navigation)對「DS 端原 story」
 // vs「本 replica 在 consumer 環境 render」做 pixel + DOM dual-track diff:
 //   - 抓 consumer 環境組裝 drift(CSS aggregator 漏載 / Tailwind utility 沒生成 / token 沒 resolve /
 //     published package 與 DS HEAD render 偏移)— 這正是 2026-05-27「byte-identity 不夠,要 visual diff」初衷

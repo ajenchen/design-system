@@ -99,7 +99,7 @@ TSX_CONTENT="${TSX_CONTENT:-}"
 
 WARNINGS=""
 
-# Pattern 1: spec 寫「固定 h-NN」/「h-NN 寫死」/「h-NN 硬寫」keyword,而 tsx 完全不含這個 class
+# Pattern 1: spec 寫「固定 h-NN」/「寫死 h-NN」/「硬寫 h-NN」(字在前面才認),而 tsx 完全不含這個 class
 #   同一句只報一次(正式入口的 payload 可能把同一段文字同時放在 content 與 new_string)
 PHRASES=$(printf '%s\n' "${NEW_CONTENT:-}" | grep -oE '(固定|寫死|硬寫|hardcode)[[:space:]]+h-[0-9]+' | awk '!seen[$0]++' || true)
 if [ -n "$PHRASES" ]; then

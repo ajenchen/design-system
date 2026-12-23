@@ -272,7 +272,8 @@ const ROWS = [
     return (files.get('src/a.ts') === 'export const gap = 8\n' && order.length === 2 && out.results[0].red === true && out.results[1].measured === false && verdict.verdict === 'unmeasured') || JSON.stringify({ out, verdict, order })
   }],
   ['突變組跨不跨得過去(靜態):沒匯出 / 沒守門 → 量不到;都有 → importable', (m) => {
-    const roles = { runsByStep: new Map([['Gate step', ['node scripts/x-invariant.mjs\nnpm run --silent test:y']], ['Dup', ['node scripts/a.mjs', 'node scripts/b.mjs']]]) }
+    const roles = { runsByStep: new Map([['Gate step', ['node scripts/x-invariant.mjs\nnpm run --silent test:y']], ['Dup', ['node scripts/a.mjs', 'node scripts/b.mjs']],
+      ['Meta A', ['node scripts/lib/gate-selftest-meta.mjs scripts/x-invariant.mjs\nnode scripts/y-invariant.mjs']], ['Meta B', ['node scripts/lib/gate-selftest-meta.mjs scripts/z.mjs']]]) }
     const packageScripts = { 'test:y': 'node scripts/y-invariant.mjs && node scripts/z.mjs' }
     const texts = { 'scripts/x-invariant.mjs': 'export const MUTANTS = []\nif (isDirectRun(import.meta.url)) {}', 'scripts/y-invariant.mjs': 'export const MUTANTS = []\nif (isDirectRun(import.meta.url)) {}', 'scripts/z.mjs': 'export const MUTANTS = []' }
     const get = (readScript) => m.stepMutantSource({ step: 'Job › Gate step', roles, packageScripts, readScript })
@@ -280,8 +281,11 @@ const ROWS = [
     const unguarded = get((path) => texts[path] ?? null)
     const missing = get((path) => (path === 'scripts/z.mjs' ? 'const x = 1' : texts[path] ?? null))
     const dup = m.stepMutantSource({ step: 'Job › Dup', roles, packageScripts, readScript: () => '' })
+    // 叫共用跑法點名閘:算那支閘,不算共用跑法自己;兩步點名不同的閘也不會因為入口同名被當成共用前提拿掉
+    const viaMeta = [undefined, 'Job › Meta B'].map((sharedWith) => m.stepMutantSource({ step: 'Job › Meta A', sharedWith, roles, packageScripts, readScript: (path) => texts[path] ?? null }))
     return (guarded.state === 'importable' && guarded.scripts.length === 3 && unguarded.state === 'unmeasured' && /守門/.test(unguarded.reason)
-      && missing.state === 'unmeasured' && /沒有匯出 MUTANTS/.test(missing.reason) && dup.state === 'unmeasured') || JSON.stringify({ guarded, unguarded, missing, dup })
+      && missing.state === 'unmeasured' && /沒有匯出 MUTANTS/.test(missing.reason) && dup.state === 'unmeasured'
+      && viaMeta.every((step) => step.scripts?.join() === 'scripts/x-invariant.mjs,scripts/y-invariant.mjs')) || JSON.stringify({ guarded, unguarded, missing, dup, viaMeta })
   }],
   // ── BL-482:身分、被取代的 run、取消連帶紅、條件跳過、路由 job、反例(重疊這一側);零捕獲那一側在下面的 ZERO_ROWS ──
   ['matrix 格名後綴 (a) / (b) 是同一個 job:B 在 (a) 紅一次、在 (b) 紅一次 → 合成一步,a=2 候選', (m) => {

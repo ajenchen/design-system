@@ -76,7 +76,7 @@
 //       Z3 另以現行 file-item.tsx 改回 0.1.0-beta.158 的寫法(拿掉 style 解構、style 只寫自己的)必紅兩處、現行檔 0 筆;
 //       修前的建置(94439a2f 以前)FP 必紅 —— 列左右留白 0;--control 在真建置上把錨點釘到 (0,0) → P / K 必紅;24a0b4ff 的建置 TS 必紅;
 //       修前的建置(a715c2b9、0.1.0-beta.160 都是)B 必紅 —— 定位後放開就中,升版只是讓「按下立刻放開」也落在定位後;
-//       meta-test scripts/tests/gates/browser/test-context-menu-invariant.mjs 兩面都跑。
+//       現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 現行建置必綠;每個情境重開 story、先等元素本身(openStory waitFor)與選單 data-state=open 再量,長按等 800ms(> 700ms 門檻)後才判,
 //       量的是 getBoundingClientRect 的像素與 activeElement,重跑結果相同;等不到元素 = 儀器失效(exit 1),不算通過。
 

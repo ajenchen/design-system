@@ -1350,7 +1350,7 @@
     },
     {
       "path": "apps/template/src/CompositionFidelityReplica.stories.tsx",
-      "sha256": "9e2220b5bbaa4c81a6765e03a4454c964f1fc47be1172966f90b563db1b1b783",
+      "sha256": "6215984915eee572984b5d224075159eb3e9ed6fbfff82e0add6284930d84650",
       "mode": "644"
     },
     {
@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "7abab4e8043afb651765f1616491ddd7ee9e5602c518c120beeae24196d03bd6",
+      "sha256": "5b2adadf9a5ab4d89a0327c34b3fadfd7e59f014c2453c4d12585d3eb7cea938",
       "mode": "644"
     },
     {
@@ -1615,7 +1615,7 @@
     },
     {
       "path": "scripts/lib/consumer-control-plane-policy.mjs",
-      "sha256": "41ad03d32fef6be3af27ab9bcadd4e169f35a5b2873388cc1e2377895bb21159",
+      "sha256": "55929035ea710e9ffd5651a046087e05b33d86f3f73c309badf6d4afba9e3e4e",
       "mode": "644"
     },
     {
@@ -1640,7 +1640,7 @@
     },
     {
       "path": "scripts/lib/launch-browser.mjs",
-      "sha256": "64b2f4f7ac7e976c93212f8748d10eafc281866d344f51ce5cd2be80fd10b3d0",
+      "sha256": "ca62c70a0aa4b43a6611fbd2331063ded59de25db2560deca3faab77934493be",
       "mode": "644"
     },
     {

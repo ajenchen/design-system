@@ -178,6 +178,42 @@
   outline-offset: -2px;
 }
 
+/* 浮層陰影自己一層(2026-12-23)
+   為什麼:陰影往外暈 32–48px,滑鼠停在旁邊的內容上,常常就落在陰影底下。陰影跟接指標的本體同一層時,瀏覽器判不出
+   這一格要捲誰,每次開始捲都要等主執行緒(頁面忙 1.2 秒就等 1.2 秒)。拆成自己一層、不接指標,就直接捲。
+   什麼時候拆:上一層是浮層的定位外框(Radix 的外框,或自己標 `data-shadow-apart` 的定位框)才拆 —— 以那個框為準,才不會
+   被本體的 overflow 裁掉。直接套在一般元素上照舊畫在本體上。
+   開合那 150ms 本體有 transform,會改以本體為準而被裁掉,所以那段時間由本體自己畫(overlay-own-shadow),畫面不變。
+   用 `will-change: opacity`,不用 transform(分數倍率時線會落到別的裝置像素)。底色與 2px 內縮照抄本體,圓角邊才接得起來。 */
+@utility elevation-200-apart {
+  box-shadow: var(--elevation-200);
+  :is([data-radix-popper-content-wrapper], [data-shadow-apart]) > & {
+    box-shadow: none;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      box-sizing: border-box;
+      padding: 2px;
+      border-radius: inherit;
+      background-color: inherit;
+      background-clip: content-box;
+      box-shadow: var(--elevation-200);
+      pointer-events: none;
+      will-change: opacity;
+    }
+    /* 選擇器重複兩次:要贏過動畫工具類自己的 data-state 條件 */
+    @media (prefers-reduced-motion: no-preference) {
+      &:not([data-state='closed']):not([data-state='closed']) { animation-name: overlay-enter, overlay-own-shadow; }
+      &[data-state='closed'][data-state='closed'] { animation-name: overlay-exit, overlay-own-shadow; }
+    }
+  }
+}
+@keyframes overlay-own-shadow {
+  from, to { box-shadow: var(--elevation-200); }
+}
+
 /* 焦點框(填色元素上的內描邊)—— 第三種幾何,只給**底色就是主色**的元素(DateGrid 的選中日 / 區間端點、SplitButton 主色樣式的兩半)。
  *
  * SSOT:`ds-canonical/references/focus-canonical.md`「問題二」→「填色元素上的內描邊」(2026-09-23 user 拍板)。

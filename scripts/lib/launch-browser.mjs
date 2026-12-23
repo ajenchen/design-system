@@ -893,7 +893,7 @@ export async function waitForImages(target, options = {}) {
 //
 // **為什麼有這個**(2026-09-25):同一天四支閘各自長出一份「等 story 真的畫完」——
 // focus-geometry-browser-audit(loadStory)、overflow-indicator-containment(settleAndProbe)、
-// 舊的欄位尺寸對照工具(shot 裡的四步等待,2026-12-22 由 state-compare.mjs 接手)、field-view-typography-invariant(gotoStory + waitForFunction)。
+// 舊的欄位尺寸對照工具(shot 裡的四步等待,2026-12-22 由 state-compare.mjs 接手)、量檢視態字級的那一支(gotoStory + waitForFunction,2026-12-23 併進 field-view-font-size-invariant)。
 // 四份判準各不相同(有的看 render phase、有的看 DOM 靜止幾毫秒、有的看影格、有的只看元素出現),
 // 修一份其他三份不會跟著好 —— 正是 M17 禁止的平行實作。現在收成這一支,四支閘都呼叫它。
 //

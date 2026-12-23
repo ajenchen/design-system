@@ -211,6 +211,7 @@
         "scripts/lib/gate-meta-test-inventory.mjs",
         "scripts/lib/provider-lifecycle.mjs",
         "scripts/lib/script-placement.mjs",
+        "scripts/lib/source-comments.mjs",
         "scripts/test-fixtures/transitive-execution/"
       ],
       "sourceResolvers": [],
@@ -441,8 +442,7 @@
         "template/ds-product-template/tmp/"
       ],
       "outputs": [
-        "generated/governance/audit-coverage-matrix.json",
-        "generated/governance/governance-counters.json"
+        "generated/governance/audit-coverage-matrix.json"
       ],
       "outputResolvers": [],
       "sourceOutputOverlaps": []

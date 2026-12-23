@@ -55,7 +55,7 @@ import {
 } from '../lib/provider-hook-output-transport.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 
-export { buildProviderDiscoveryPolicy, buildProviderLifecycle, projectProviderNativeEvent, resolveProviderMaterializer } from '../lib/provider-contract-validation.mjs'
+export { buildProviderDiscoveryPolicy, projectProviderNativeEvent, resolveProviderMaterializer } from '../lib/provider-contract-validation.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const REGISTRY_PATH = join(ROOT, 'packages/governance/canonical/providers.json')
