@@ -35,8 +35,6 @@ export const TAG_ROW_CONTAINER_CLASS = 'relative isolate'
  * 由 `useOverflowCount` 直接寫在 DOM 上(與 Tag 的 `hidden` 同一批、同一個 task),不經 React —— 收不收、幾個,一次定案。
  */
 const OVERFLOW_MEASURE_ATTR = 'data-overflow-measure'
-/** 可用寬交給 Tag 當上限的變數:Tag 的值 --tag-max-inline-size(tag.spec.md;2026-11-15 前叫 --combobox-tag-area-inline-size,稽核 P17) */
-const TAG_MAX_INLINE_SIZE = '--tag-max-inline-size'
 // 寬度比較的容差 FIT_EPSILON_PX 與「收起幾個」的決定 decideCollapsedCount 住在 hooks/use-overflow-items.ts(2026-11-27 H31 抽出,
 // 公開的工具列收合 useOverflowCollapse 用同一份,M17)
 
@@ -82,7 +80,7 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
   const countNode = countText && countText.nodeType === Node.TEXT_NODE ? countText as Text : null
   const before = {
     hidden: tags.map((el) => el.hidden), measuring: indicator?.hasAttribute(OVERFLOW_MEASURE_ATTR) ?? false, text: countNode?.data ?? '',
-    maxInlineSize: container.style.getPropertyValue(TAG_MAX_INLINE_SIZE), minInlineSize: container.style.minInlineSize,
+    maxInlineSize: container.style.getPropertyValue('--tag-max-inline-size'), minInlineSize: container.style.minInlineSize,
   }
   let contentW = 0, available = 0, reserveW = 0, reserve = 0, frameParentW = -1, count = totalCount
   const tagW = new Map<Element, number>()
@@ -97,7 +95,7 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
     /** 寫 ①:攤開 —— 全部 Tag 顯示、「+N」轉量尺(不佔位)並寫成全部收起時的數字(最壞情況,「+N」的寬下限要用它)、Tag 寬上限變數拿掉 ——
      *  這一刻的版面與上一次決定無關 */
     unfold() {
-      container.style.removeProperty(TAG_MAX_INLINE_SIZE)
+      container.style.removeProperty('--tag-max-inline-size')
       showTags(list, totalCount, totalCount)
       if (countNode) countNode.data = `+${totalCount}`
     },
@@ -157,7 +155,8 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
       showTags(list, count, totalCount)
       // 2026-05-18 Round 5:可用寬以 CSS 變數交給 Tag 當上限(explicit length,避開 CSS Sizing 3 §5.2.1 cyclic percentage);
       // 有欄位內搜尋框時扣掉它的位:一顆長 Tag 截斷在搜尋框前面,不把它擠出去(只有一顆、它自己就比可用寬還寬時才真的起作用)。
-      container.style.setProperty(TAG_MAX_INLINE_SIZE, `${Math.max(0, available - reserve)}px`)
+      // 名字:Tag 的值 --tag-max-inline-size(tag.spec.md;2026-11-15 前叫 --combobox-tag-area-inline-size,稽核 P17)
+      container.style.setProperty('--tag-max-inline-size', `${Math.max(0, available - reserve)}px`)
       // (2026-05-18 Round 5 曾在這裡加「最後一顆看得見的 Tag 右緣超出容器就再收一顆」的保險,防整數 / 小數混用的進位誤差。
       //  可用寬與 Tag 寬改成同一種小數單位之後,算式本身就是版面:不再需要事後量一次 —— 拿掉它也少一次強制版面。)
       // 2026-09-08:標籤列是 `flex-1 min-w-0`,容器夠窄時它會被壓到 0 寬,而「+N」在裁切容器內、會一起被裁掉 ——
@@ -182,7 +181,7 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
       tags.forEach((el, i) => { el.hidden = before.hidden[i] })
       indicator?.toggleAttribute(OVERFLOW_MEASURE_ATTR, before.measuring)
       if (countNode) countNode.data = before.text
-      container.style.setProperty(TAG_MAX_INLINE_SIZE, before.maxInlineSize) // 原本沒有時是空字串 = 移除
+      container.style.setProperty('--tag-max-inline-size', before.maxInlineSize) // 原本沒有時是空字串 = 移除
       container.style.minInlineSize = before.minInlineSize
     },
   }
