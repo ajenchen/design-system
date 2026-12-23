@@ -33,6 +33,8 @@
 
 兩種都不是的一排東西(頁面導覽連結、頁碼列 `Pagination`、對話框底部的按鈕)每個各自一站。
 
+**快捷鍵要顯示在那個東西上(選單項用 `shortcut`),不能只寫在說明頁**【AI 依 APG 推導】:「The primary means of making functions and their shortcuts discoverable is by making the target elements focusable and revealing key assignments on the element itself.」(<https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/>)。
+
 兩種並存時按鍵不同,是因為一段是 N 個元件、另一段是 1 個元件。但收成一站要同時成立兩件事,少一個就不收:
 
 - **使用者已經認得這個 pattern**。自己發明的群組不收。WinUI:「Assign single tab stop to familiar UI patterns」(<https://learn.microsoft.com/en-us/windows/apps/design/input/keyboard-interactions>)。
