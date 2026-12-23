@@ -82,6 +82,22 @@ const LAYERS: Record<string, ReactNode> = {
       </PopoverContent>
     </Popover>
   ),
+  // 外層浮層的清單裡再開一個:內層邊緣外側打到的是外層的清單
+  'nested-list': (
+    <Popover open>
+      <PopoverTrigger id="anchor">篩選</PopoverTrigger>
+      <PopoverContent id="outer" aria-label="篩選">
+        <div id="own" style={{ height: 240, overflowY: 'auto' }}>
+          {NOTES.slice(0, 2).map((n) => <div key={n} style={text}>{n}</div>)}
+          <Popover open>
+            <PopoverTrigger>狀態</PopoverTrigger>
+            <PopoverContent id="layer" width="hug" aria-label="狀態">{short}</PopoverContent>
+          </Popover>
+          {NOTES.slice(2).map((n) => <div key={n} style={text}>{n}</div>)}
+        </div>
+      </PopoverContent>
+    </Popover>
+  ),
   'popover-modal': (
     <Popover open modal>
       <PopoverTrigger id="anchor">篩選</PopoverTrigger>
@@ -117,7 +133,9 @@ const LAYERS: Record<string, ReactNode> = {
 
 const [place, layer] = kase.split(':')
 const pane = <Pane>{LAYERS[layer]}</Pane>
-createRoot(document.getElementById('fixture-root')!).render(
+const root = createRoot(document.getElementById('fixture-root')!)
+Object.assign(window, { unmountFixture: () => root.unmount() })
+root.render(
   place === 'dialog'
     ? <Dialog open><DialogContent aria-describedby={undefined}><DialogTitle>逾時調查</DialogTitle>{pane}</DialogContent></Dialog>
     : <div style={{ width: 640 }}>{pane}</div>,

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// meta-test for overlay-scroll-handoff-invariant —— 現況必綠 + 對照組(--selftest 十二種破法各自只讓指定的格紅)。
+// meta-test for overlay-scroll-handoff-invariant —— 現況必綠 + 對照組(--selftest 十五種破法各自只讓指定的格紅)。
 // 需要已 build 的 storybook-static(夾具的樣式取它的 preview CSS)。
 // 跑法與判準的單一實作住在 scripts/lib/gate-selftest-meta.mjs(略過只認閘印出的缺前置 / 環境標記,INSTRUMENT-FAIL 一律紅)。
 import { runGateSelftestMeta } from '../../../lib/gate-selftest-meta.mjs'

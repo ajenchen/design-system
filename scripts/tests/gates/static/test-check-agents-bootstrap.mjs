@@ -149,6 +149,14 @@ try {
   const note = 'packages/design-system/ds-canonical/rules/note.md'
   write(note, `${boundaryLine.replace(/^\*\*Human-only boundaries\*\*/, '要交給人的只有這些')}\n`)
   expect('A8 規則檔抄一份 human-only 清單、沒引用 → 紅', false)
+  // 打包輸出(gitignore)裡有同一段字 → 不算;同一段字在旁邊的正本程式裡 → 照紅
+  const handCopied = `// ${boundaryLine.replace(/^\*\*Human-only boundaries\*\*/, '要交給人的只有這些')}\n`
+  write(note, '本檔沒有清單。\n')
+  write('scripts/.gate-bundles/bundle.mjs', handCopied)
+  expect('A8 scripts/.gate-bundles 的打包輸出 → 不掃、綠', true)
+  write('scripts/gates/static/bundle.mjs', handCopied)
+  expect('A8 同一段字在 scripts/gates 的正本裡 → 紅', false)
+  write('scripts/gates/static/bundle.mjs', '// 沒有清單\n')
   write(note, `${boundaryLine.replace(/^\*\*Human-only boundaries\*\*/, '要交給人的只有這些')}(見 AGENTS.md#canonical-decision-authority)\n`)
   expect('A8 同一份清單附上 SSOT 出處 → 綠', true)
   write(note, `可以交給 user 的:${ids.slice(0, 2).join('、')}。\n`)

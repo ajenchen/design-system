@@ -57,13 +57,16 @@ export function registerOverlayLayer(node: Element, anchor: () => Element | null
   const record: LayerRecord = { node, anchor, order }
   layers.set(node, record)
   // 浮層自己沒得捲 → 捲動交給錨點所在的捲動區(登記過的每一種浮層都要,所以接在登記這裡)
-  if (node instanceof HTMLElement) attachOverlayScrollHandoff(node, anchor)
+  const releaseScroll = node instanceof HTMLElement ? attachOverlayScrollHandoff(node, anchor) : null
   const doc = node.ownerDocument
   if (doc && !listenedDocuments.has(doc)) {
     listenedDocuments.add(doc)
     doc.addEventListener('pointerdown', rememberPress, true)
   }
-  return () => { if (layers.get(node) === record) layers.delete(node) }
+  return () => {
+    if (layers.get(node) === record) layers.delete(node)
+    releaseScroll?.()
+  }
 }
 
 /** 含有這個節點的已登記浮層中最內層那一個(浮層 DOM 互相包住時取最深的) */

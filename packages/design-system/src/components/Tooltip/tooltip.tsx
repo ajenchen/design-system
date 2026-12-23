@@ -639,13 +639,15 @@ const TooltipContentImpl = React.forwardRef<
   })
   const attachPlacement = overlayPlacement.attach
   const placement = overlayPlacement.placement
+  const releaseScrollRef = React.useRef<(() => void) | null>(null)
   const contentRef = React.useCallback((node: HTMLDivElement | null) => {
     contentNodeRef.current = node
     densityRef(node)
     attachAnchorVisibility(node)
     attachPlacement(node)
     // 提示不登記進浮層疊(不收點擊、不參與 Esc 的層序),捲動交接在這裡自己接
-    if (node) attachOverlayScrollHandoff(node, () => regionSourceNode(registry))
+    releaseScrollRef.current?.()
+    releaseScrollRef.current = node ? attachOverlayScrollHandoff(node, () => regionSourceNode(registry)) : null
     if (node) compareWithTriggerName()
   }, [densityRef, attachAnchorVisibility, attachPlacement, compareWithTriggerName, registry])
   React.useLayoutEffect(compareWithTriggerName)

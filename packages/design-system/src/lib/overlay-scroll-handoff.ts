@@ -16,7 +16,7 @@
  * 2. 浮層自己沒得捲 → 從錨點往外找第一個「這個方向還捲得動」的捲動區捲它;錨點住在另一層浮層裡就接著從那一層的錨點往外找。
  *    找不到 → 不接手,照瀏覽器原本的走(接到文件)。
  * 3. **使用者把指標移到那個捲動區上也捲不了的,不替他捲**:`inert`、`pointer-events: none`(模態浮層的背景)。
- * 4. 同一次手勢捲到底不換到更外面的捲動區(同瀏覽器的捲動鎖定,scroll latching)。
+ * 4. 指標在浮層上:同一次手勢捲到底不換到更外面的捲動區(同瀏覽器的捲動鎖定,scroll latching)。第 7 條那一圈沒有這個鎖定,到底就接著捲外面那個。
  * 5. 內容根掛 `data-scroll-handoff="off"` → 不接手(右鍵選單:錨點是視窗上的一點,在外面捲動就收起)。
  * 6. 觸控落在自己管手勢的元件(`touch-action: none`,例:滑桿、拖曳把手)→ 不接手。
  * 7. 指標在浮層**邊緣外側一圈**、事件打到的是底下的內容 → 由這裡捲底下那個捲動區,不交給瀏覽器(原因見 `EDGE_PX`)。
@@ -52,29 +52,33 @@ function trackGestures(doc: Document): void {
   }, { capture: true, passive: true })
 }
 
-/** 每份文件目前開著的浮層的定位框;空了就把監聽拿掉(非 passive 的 wheel 監聽會讓整頁的捲動等主執行緒,不能一直掛著) */
-const openBoxes = new WeakMap<Document, Map<HTMLElement, HTMLElement>>()
+/**
+ * 每份文件目前開著的浮層:定位框 → 內容根。關掉就拿掉,空了連監聽一起拿掉:非 passive 的 wheel 監聽會讓獨立的一下滾輪等主執行緒
+ * (連續滑動從第二下起交回瀏覽器),沒有浮層開著時不能留著。
+ */
+const openBoxes = new WeakMap<Document, { boxes: Map<HTMLElement, HTMLElement>; stop: () => void }>()
 
-/** 邊緣外側那一圈(EDGE_PX):事件打到底下的內容 → 捲從那裡往外第一個捲得動的,跟瀏覽器本來該做的一樣 */
-function trackEdges(box: HTMLElement, root: HTMLElement): void {
+/** 邊緣外側那一圈(EDGE_PX):事件打到底下的內容(頁面,或外層浮層)→ 捲從那裡往外第一個捲得動的,跟瀏覽器本來該做的一樣。回傳拿掉這一個的函式 */
+function trackEdges(box: HTMLElement, root: HTMLElement): () => void {
   const doc = box.ownerDocument
-  const known = openBoxes.get(doc)
-  if (known) { known.set(box, root); return }
-  const boxes = new Map([[box, root]])
-  openBoxes.set(doc, boxes)
+  const opened = openBoxes.get(doc) ?? listenEdges(doc)
+  opened.boxes.set(box, root)
+  return () => {
+    opened.boxes.delete(box)
+    if (!opened.boxes.size) opened.stop()
+  }
+}
+
+function listenEdges(doc: Document) {
+  const boxes = new Map<HTMLElement, HTMLElement>()
   const onWheel = (event: WheelEvent) => {
-    for (const open of boxes.keys()) if (!open.isConnected) boxes.delete(open)
-    if (!boxes.size) {
-      doc.removeEventListener('wheel', onWheel)
-      openBoxes.delete(doc)
-      return
-    }
     const { target, clientX: x, clientY: y } = event
-    if (event.defaultPrevented || !event.cancelable || event.ctrlKey || !(target instanceof Element)) return
+    // 停在 ScrollArea 的捲軸上:由 Radix 自己捲,沒有「瀏覽器找錯對象」這回事
+    if (event.defaultPrevented || !event.cancelable || event.ctrlKey || !(target instanceof Element) || onScrollbar(target)) return
     let near = false
     for (const [open, content] of boxes) {
-      if (open.contains(target)) return
-      if (isOff(content)) continue
+      // 只看疊在這個目標上面的浮層:浮層依開啟順序接在 body 最後,文件順序在目標後面、又不包著它的才是
+      if (open.contains(target) || !(target.compareDocumentPosition(open) & Node.DOCUMENT_POSITION_FOLLOWING) || isOff(content)) continue
       const rect = open.getBoundingClientRect()
       near ||= x > rect.left - EDGE_PX && x < rect.right + EDGE_PX && y > rect.top - EDGE_PX && y < rect.bottom + EDGE_PX
     }
@@ -92,6 +96,9 @@ function trackEdges(box: HTMLElement, root: HTMLElement): void {
     }
   }
   doc.addEventListener('wheel', onWheel, { passive: false })
+  const opened = { boxes, stop: () => { doc.removeEventListener('wheel', onWheel); openBoxes.delete(doc) } }
+  openBoxes.set(doc, opened)
+  return opened
 }
 
 /** 這一下主要往哪個方向、多少(原始單位) */
@@ -131,8 +138,17 @@ const containsOverscroll = (el: Element, axis: Axis) => {
   return (axis === 'y' ? style.overscrollBehaviorY : style.overscrollBehaviorX) !== 'auto'
 }
 
-/** 停在 ScrollArea 的捲軸上 = 停在它的 viewport 上:捲軸是 viewport 的兄弟不是祖先,而且 Radix 自己會把捲軸上的滾輪轉給 viewport(不留給它就兩邊一起動) */
+/** 停在 ScrollArea 的捲軸上 = 停在它的 viewport 上:捲軸是 viewport 的兄弟,不是祖先 */
 const scrollerAt = (node: Element): Element => node.querySelector(':scope > [data-radix-scroll-area-viewport]') ?? node
+
+/** 目標在 ScrollArea 的捲軸(不是 viewport)裡 */
+function onScrollbar(target: Element): boolean {
+  for (let el: Element | null = target; el; el = el.parentElement) {
+    if (el.hasAttribute('data-radix-scroll-area-viewport')) return false
+    if (scrollerAt(el) !== el) return true
+  }
+  return false
+}
 
 /** 指標到浮層根(含)之間,這一下是不是該留給浮層自己的捲動區 */
 function scrollsItself(target: Element, root: Element, axis: Axis, delta: number): boolean {
@@ -175,14 +191,14 @@ const listenedBox = (root: HTMLElement): HTMLElement => {
   return parent?.hasAttribute('data-radix-popper-content-wrapper') ? parent : root
 }
 
-/** 掛在浮層內容根上;同一個節點可以重複呼叫(只更新錨點)。 */
-export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Element | null): void {
+/** 掛在浮層內容根上;同一個節點可以重複呼叫(只更新錨點)。浮層卸載時呼叫回傳的函式。 */
+export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Element | null): () => void {
   const known = anchors.has(root)
   anchors.set(root, anchor)
   const box = listenedBox(root)
   trackGestures(root.ownerDocument)
-  trackEdges(box, root)
-  if (known) return
+  const release = trackEdges(box, root)
+  if (known) return release
 
   let wheel: { scroller: Element; axis: Axis; at: number } | null = null
   box.addEventListener('wheel', (event) => {
@@ -200,6 +216,8 @@ export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Elem
     if (!latched && !startedOutside && scrollsItself(event.target, root, axis, raw)) return
     wheel = { scroller, axis, at: event.timeStamp }
     event.preventDefault()
+    // Radix 在 document 上把捲軸上的滾輪轉給它的 viewport,而且不看 defaultPrevented → 接手了就別讓它也收到(不然兩邊同一下一起動)
+    if (onScrollbar(event.target)) event.stopPropagation()
     scrollAxis(scroller, axis, raw * wheelUnit(event, scroller, axis))
   }, { passive: false })
 
@@ -233,6 +251,7 @@ export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Elem
   const endTouch = () => { touch = null }
   box.addEventListener('touchend', endTouch, { passive: true })
   box.addEventListener('touchcancel', endTouch, { passive: true })
+  return release
 }
 
 /** 手指落在自己管手勢的元件上(touch-action 不繼承,瀏覽器沿祖先取交集 → 逐層看) */

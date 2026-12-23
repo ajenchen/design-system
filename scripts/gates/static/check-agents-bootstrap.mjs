@@ -526,7 +526,8 @@ if (fs.existsSync(DS_CANONICAL)) {
     }
     return out
   }
-  const corpus = walk(ROOT).filter((rel) => TEXT.test(rel) && INCLUDE.some((re) => re.test(rel)) && !EXCLUDE.some((re) => re.test(rel)) && !SSOT_FILES.has(rel))
+  // scripts/.gate-bundles 是 gitignore 的打包輸出(把 Storybook 等第三方程式一起打進去),不是正本;別支閘先跑過就會在,不收(同 owner-claims-invariant 的 CITE_SKIP_DIRS)
+  const corpus = walk(ROOT).filter((rel) => !rel.startsWith('scripts/.gate-bundles/') && TEXT.test(rel) && INCLUDE.some((re) => re.test(rel)) && !EXCLUDE.some((re) => re.test(rel)) && !SSOT_FILES.has(rel))
   const blockLines = ssot.refLines
   for (const rel of corpus) {
     const skip = rel === 'AGENTS.md' ? (i) => blockLines.has(i + 1) : undefined

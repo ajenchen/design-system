@@ -420,7 +420,12 @@ try {
     check('waitForStoryRender 的前置:管理介面開得起來', false, short(base.error.message))
   } else {
     const frame = base.value.frame
-    const switchTo = (id) => frame.evaluate((target) => { location.href = target }, `iframe.html?id=${encodeURIComponent(id)}&viewMode=story`).catch(() => {})
+    // 等 iframe 真的換頁才回來:前一則停在錯誤頁時,慢機器上還沒換頁就開始等,讀到的是前一則的錯誤(2026-12-23 CI 紅一次)
+    const switchTo = async (id) => {
+      const moved = page.waitForEvent('framenavigated', { predicate: (f) => f === frame })
+      await frame.evaluate((target) => { location.href = target }, `iframe.html?id=${encodeURIComponent(id)}&viewMode=story`).catch(() => {})
+      await moved
+    }
     let frameNavigations = 0
     const countNavigations = (f) => { if (f === frame) frameNavigations++ }
     page.on('framenavigated', countNavigations)
@@ -444,7 +449,7 @@ try {
         && noId && noTarget,
       `重新載入=${reloaded.ok ? `成功(frame 導覽 ${frameNavigations} 次,畫面${reloadedShown ? '是' : '不是'}第二次載入)` : short(reloaded.error.message)};`
       + `別的 story=${wrong.ok ? '成功(錯)' : wrong.error.kind};404=${blockedWait.ok ? '成功(錯)' : blockedWait.error.failedRequests.join(',') || blockedWait.error.kind};`
-      + `不存在的 id=${missingWait.ok ? '成功(錯)' : missingWait.error.kind};TypeError=${noId}/${noTarget}`)
+      + `不存在的 id=${missingWait.ok ? '成功(錯)' : `${missingWait.error.kind}(${short(missingWait.error.storybookError)})`};TypeError=${noId}/${noTarget}`)
   }
 
   // ── settleAfterInteraction:互動之後等靜止(2026-09-25,待辦總帳 C5)──────────────────────────────
