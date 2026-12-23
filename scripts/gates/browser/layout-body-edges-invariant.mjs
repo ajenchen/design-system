@@ -128,7 +128,7 @@
  *         β2 點了只換畫面(行事曆切到「議程」)也量得到換出來的分區,只點檢視那幾顆、沒有任何一顆打開浮層;對照組不量換出來的 → 議程那筆登記對不到、判過期;
  *           拿掉那筆登記 → 紅「第一列離上緣 0px」(換出來的分區真的有判);
  *         標記造假兩種(Sidebar 群組改標 bounded、表格外框改標 unbounded)→ 標記檢查紅;表格的外框線畫在自己最上層(::after),另量那一圈,線寬設 0 → 量不到、不紅。
- *   分片(--shard=i/n,i 從 0 起;CI 兩格 0/2、1/2):story id 依字碼穩定排序後取模。每片照常判(量測、標記、0 個容器 / 0 則 story = 儀器失效);
+ *   分片(--shard=i/n,i 從 0 起;CI 分幾格看 ci.yml 的 matrix):story id 依字碼穩定排序後取模。每片照常判(量測、標記、0 個容器 / 0 則 story = 儀器失效);
  *         例外帳「只准變少」與 --selftest 只在第 0 片做(--selftest 帶非 0 片直接略過、印出來);過期:整筆對到的 story 都在這一片的由這一片判,
  *         跨片的由第 0 片到別片的 story 逐則補量(md、lg,對到就停)判,stories 是 * 的跨片登記分片時不判過期(不分片的完整跑才判,印出來)。
  *   用法: node scripts/gates/browser/layout-body-edges-invariant.mjs [--static=<storybook-static>] [--concurrency=4] [--limit=N] [--only=<id,id>] [--shard=i/n] [--dump=<json>] [--selftest]
@@ -2724,7 +2724,7 @@ if (isDirectRun(import.meta.url)) {
   const ex = loaded.data
   const SHARD = parseShard(SHARD_ARG)
   if (SHARD.error) { console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${SHARD.error}`); process.exit(2) }
-  // --selftest 只在第 1 片做(兩片都做 = 同一組對照組跑兩次;CI 兩格都帶 --shard)
+  // --selftest 只在第 0 片做(每片都做 = 同一組對照組跑好幾次;CI 每一格都帶 --shard)
   if (SELFTEST && SHARD.i !== 0) { console.log(`· ${GATE_NAME} selftest:分片 ${SHARD.i}/${SHARD.n} 不跑(只在第 0 片做)`); process.exit(0) }
   if (SELFTEST) {
     const tableProblems = [...selftestTable(), ...await selftestRetry()]
