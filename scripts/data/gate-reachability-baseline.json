@@ -34,7 +34,7 @@
   "ruleCoveragePending": {
     "packages/design-system/ds-canonical/references/spec-rules.md": 4,
     "packages/design-system/ds-canonical/references/ui-dev-rules.md": 4,
-    "packages/design-system/ds-canonical/rules/README.md": 4,
+    "packages/design-system/ds-canonical/rules/README.md": 1,
     "packages/design-system/ds-canonical/skills/bug-fix-rhythm/SKILL.md": 4,
     "packages/design-system/ds-canonical/skills/canonical-reviewer/SKILL.md": 4,
     "packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md": 4,

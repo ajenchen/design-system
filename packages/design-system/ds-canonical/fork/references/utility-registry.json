@@ -670,7 +670,7 @@
         "border-input"
       ],
       "rationale": "shadcn compat alias 不聯動 DS dark mode。改用 direct token(--surface-raised / --fg-muted / --error 等)",
-      "rationale_path": "AGENTS.md `# 失敗記憶索引`「shadcn compat alias 回流」列"
+      "rationale_path": "packages/design-system/ds-canonical/rules/ui-development.md「Tailwind 5 條核心」第 4 條"
     }
   },
   "primitive_color_as_utility": {

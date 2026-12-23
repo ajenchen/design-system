@@ -3935,7 +3935,7 @@
     {
       "schemaVersion": 1,
       "file": "references/utility-registry.json",
-      "sha256": "ff0466ed371c661391e33b5c122eb82d8aade7347c4f58f89767302e4f901931",
+      "sha256": "8bdc42a93eca9268fe5b76953ebeddc4d55dd5fb3dd2e78e59c78c05943d0e43",
       "source": "packages/design-system/src/tokens/utility-registry.json",
       "classification": null,
       "destination": null
