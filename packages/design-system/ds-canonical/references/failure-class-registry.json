@@ -1865,7 +1865,6 @@
      "test-interaction-ladder-invariant.mjs",
      "test-layer-order-invariant.mjs",
      "test-layout-body-edges-invariant.mjs",
-     "test-layout-space-story-coherence.mjs",
      "test-link-input-clear-invariant.mjs",
      "test-link-input-error-text-invariant.mjs",
      "test-menu-message-row-invariant.mjs",
