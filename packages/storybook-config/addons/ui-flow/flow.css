@@ -340,7 +340,17 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   height: 21px;
   max-width: 42.5%;
   font-size: var(--font-caption-size);
-  overflow: hidden;
+  overflow-x: clip;
+}
+/* The low title of the overview leaves 21 pixels. Reach up into the empty space
+   above it for a target of 24. */
+.uf-world[data-overview='true'] .uf-frame a.uf-play {
+  position: relative;
+}
+.uf-world[data-overview='true'] .uf-frame a.uf-play::after {
+  content: '';
+  position: absolute;
+  inset: -3px 0 0;
 }
 .uf-world[data-overview='true'] .uf-frame h3 span {
   max-width: 0;

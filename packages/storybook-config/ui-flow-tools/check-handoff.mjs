@@ -197,23 +197,27 @@ try {
       const childToggle = child.getByRole('switch', { name: 'DS Devmode' })
       assert.equal(await childToggle.getAttribute('aria-checked'), 'false', '分頁預設可操作原型')
       const alone = async () => {
-        await child.locator('[data-ds-opening]').waitFor({ state: 'detached' })
         assert.equal(await p.locator('#storybook-explorer-menu').count(), 1, '一般的分頁應有目錄，否則下一項量不到東西')
         assert.equal(await child.locator('#storybook-explorer-menu').count(), 0, '不應列出其他範例')
         assert.equal(await child.getByRole('button', { name: 'Show sidebar' }).count(), 0, '不應有叫回目錄的按鈕')
       }
       await alone()
       if (tryInspect) {
-        // Watch every notice from the first node on. It belongs around the
-        // example. Inside, the steps would read its words as the product's own.
+        // It opens like any story. Once Storybook's own spinner is gone, nothing
+        // may cover the example, not even while the steps are still running.
         await child.addInitScript(() => {
-          const seen = (window.__opening = [])
-          const stage = () => {
-            const now = document.querySelector('[data-ds-opening]')?.dataset.dsOpening ?? ''
-            if (now === (seen.at(-1)?.stage ?? '')) return
-            seen.push({ stage: now, at: performance.now() })
+          if (window !== window.top) return
+          window.covered = []
+          const look = () => {
+            const frame = document.getElementById('storybook-preview-iframe')
+            const box = frame?.getBoundingClientRect()
+            if (box?.width && !document.getElementById('preview-loader')) {
+              const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+              window.covered.push(top === frame ? '' : top?.outerHTML.slice(0, 120))
+            }
+            requestAnimationFrame(look)
           }
-          new MutationObserver(stage).observe(document, { childList: true, subtree: true, attributes: true })
+          requestAnimationFrame(look)
         })
         // Links from before only folded the list away.
         const again = new URL(child.url())
@@ -224,19 +228,15 @@ try {
         const reopened = await (await child.waitForSelector('#storybook-preview-iframe')).contentFrame()
         await waitForStory(reopened, '[data-flow-ready="' + graph.start + '"]', 21000)
         await alone()
-        // The notice says that it takes longer after 6 seconds, on a machine this
-        // slow. Never before, and never later than that.
-        const notices = await child.evaluate(() => window.__opening)
-        const took = notices.at(-1).at - notices[0].at
-        console.log('重播到定位', Math.round(took), 'ms')
-        const late = notices.some(({ stage }) => stage === 'slow')
-        assert.deepEqual(
-          notices.map(({ stage }) => stage),
-          late ? ['opening', 'slow', ''] : ['opening', ''],
-          '開啟時要有提示，到了就收掉',
-        )
-        assert(late ? took >= 6000 : took < 6500, '載入較久的說明出現得不是時候：' + Math.round(took) + ' ms')
-        assert.deepEqual(await reopened.evaluate(() => window.__opening), [], '提示不可混進產品頁面')
+        const covered = await child.evaluate(() => window.covered)
+        assert(covered.length > 0, '沒有量到原型上方有沒有東西')
+        assert.deepEqual([...new Set(covered)], [''], '原型上方不應另外蓋東西')
+        // Storybook's keys for the next story would leave this one without a way back.
+        await child.evaluate(() => {
+          window.left = 0
+          window.__STORYBOOK_ADDONS_CHANNEL__.on('setCurrentStory', () => window.left++)
+        })
+        for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp']) await child.keyboard.press('Alt+' + key)
         await child.keyboard.press('Alt+s')
         await alone()
         await childToggle.click()
@@ -244,6 +244,27 @@ try {
         assert.equal(await childToggle.getAttribute('aria-checked'), 'true')
         assert.equal(await toggle.getAttribute('aria-checked'), 'false', '原型分頁不得切換畫布的檢閱模式')
         await childToggle.click()
+        assert.equal(await child.evaluate(() => window.left), 0, '快速鍵不應換到別的範例')
+        assert.equal(new URL(child.url()).searchParams.get('path'), '/story/' + id)
+        // A phone gets the desktop screen of the canvas as a whole, laid out like there.
+        const shown = () =>
+          child.evaluate(() => {
+            const el = document.getElementById('storybook-preview-iframe')
+            const { x, y, width, height } = el.getBoundingClientRect()
+            const pane = document.getElementById('storybook-preview-wrapper').getBoundingClientRect()
+            const inside = x >= pane.x - 0.5 && y >= pane.y - 0.5 && x + width <= pane.right + 0.5 && y + height <= pane.bottom + 0.5
+            return { layout: [el.offsetWidth, el.offsetHeight], width, height, pane: [pane.width, pane.height], inside }
+          })
+        const wide = await shown()
+        assert.deepEqual([wide.width, wide.height], wide.pane, '桌機視窗應照 Storybook 原本的大小')
+        await child.setViewportSize({ width: 402, height: 677 })
+        await child.goto(again.href)
+        const small = await (await child.waitForSelector('#storybook-preview-iframe')).contentFrame()
+        await waitForStory(small, '[data-flow-ready="' + graph.start + '"]', 21000)
+        const phone = await shown()
+        console.log('手機外開', phone)
+        assert.deepEqual(phone.layout, [data.width, data.height], '手機應照流程取景的尺寸排版')
+        assert(phone.inside && (phone.width > phone.pane[0] - 1 || phone.height > phone.pane[1] - 1), '手機應看得到整張畫面')
       }
     } finally {
       await child.close()
@@ -655,10 +676,51 @@ try {
   await lens.waitFor({ state: 'detached' })
   await embedded.first().waitFor({ state: 'detached' })
   await checkNotes()
+  await checkPageZoom()
   assert.equal(opened, 3, '檢閱模式不應另開分頁')
   assert.equal(p.context().pages().length, 1)
   assert.deepEqual(errors, [])
   console.log('PASS', checked.size, 'states · same Storybook story')
+
+  // 按住 Ctrl 轉滾輪，畫布上縮放畫布，其他地方照瀏覽器放大網頁。觸控板捏合也帶 Ctrl，但沒有人按著，
+  // 在哪裡都不該放大網頁。瀏覽器放不放大，看頁面有沒有攔下這一下。
+  async function checkPageZoom() {
+    const places = {
+      側欄: [p.locator('#storybook-explorer-menu'), false],
+      面板: [p.locator('#storybook-panel-root'), false],
+      流程工具列: [main.locator('.uf-toolbar'), false],
+      畫布: [pane, true],
+    }
+    for (const [name, [place, own]] of Object.entries(places)) {
+      const caught = async (turn) => {
+        await place.evaluate((el) => {
+          const view = el.ownerDocument.defaultView
+          view.caught = new Promise((resolve) =>
+            view.addEventListener('wheel', (e) => resolve(e.defaultPrevented), { once: true, passive: true }),
+          )
+        })
+        await turn()
+        return place.evaluate((el) => el.ownerDocument.defaultView.caught)
+      }
+      const box = await place.boundingBox()
+      const at = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + Math.min(box.height, 600) / 2) }
+      await p.mouse.move(at.x, at.y)
+      await p.keyboard.down('Control')
+      const held = await caught(() => p.mouse.wheel(0, -100))
+      await p.keyboard.up('Control')
+      assert.equal(held, own, name + (own ? '按住 Ctrl 轉滾輪應縮放畫布，不放大網頁' : '按住 Ctrl 轉滾輪應照瀏覽器放大網頁'))
+      const pinched = await caught(() =>
+        place.evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          const spot = { clientX: r.x + r.width / 2, clientY: r.y + Math.min(r.height, 600) / 2 }
+          const e = { ...spot, deltaY: -3.2, wheelDeltaY: 120, ctrlKey: true, bubbles: true, cancelable: true }
+          el.dispatchEvent(new WheelEvent('wheel', e))
+        }),
+      )
+      assert.equal(pinched, true, name + '的觸控板捏合不應放大網頁')
+    }
+    console.log('PASS 按住 Ctrl 轉滾輪，只有畫布攔下，', Object.keys(places).slice(0, -1).join('、'), '照瀏覽器放大網頁')
+  }
 
   // 點備註要選到它說的那個元素，面板同時讀得到全部備註。用鍵盤走一遍，不必先看到記號。
   async function checkNotes() {

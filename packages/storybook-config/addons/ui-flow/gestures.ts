@@ -22,6 +22,12 @@ const stepBy = (steps: number) => Math.min(steps * 0.36, 0.22 + steps * 0.03, 0.
 // A browser that paints 30 times a second reports at once what one with 60
 // reports in two. Notches this close together, in milliseconds, count as one.
 const oneNotch = 30
+// What the browser counts for each pixel that fingers scroll. Chromium counts 1
+// on Linux and for the touchpads of Windows, 120 for every 53 on ChromeOS, and
+// 3 on a Mac, like Safari. Zooming the page divides both sides alike.
+const perPixel = [1, 120 / 53, 3]
+// The smallest whole notch, in pixels: that of Linux with the page at 500%.
+const wholeNotch = 24
 
 // How far the view still has to go. Each sample adds to it and every paint
 // covers a share, critically damped, so motion neither stops between two
@@ -108,7 +114,8 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
     beat = 0,
     force = 0,
     direct = false,
-    notched = false,
+    sure = false,
+    whole = 0,
     notch = { since: -Infinity, way: 0, steps: 0, by: 0 },
     ctrl = false,
     zooming = false
@@ -407,10 +414,16 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
   }
   // The canvas shares the page with a toolbar, a panel and the manager around
   // it. A pinch that starts on one of them would enlarge the page itself, and
-  // canvas and tools no longer fit the window. Leave the way back open.
+  // canvas and tools no longer fit the window. Leave the way back open. With
+  // Ctrl really held the reader asks the browser for a larger page. Only the
+  // canvas takes that for itself, below. The page may not have heard of the key,
+  // but no pinch grows by two thirds within one sample, as a notch does.
   const owner = host?.id === 'storybook-preview-iframe' ? window.parent : undefined
   const keepPage = (e: Event) => {
-    if (e.type === 'wheel' && !(e as WheelEvent).ctrlKey) return
+    if (e.type === 'wheel') {
+      const { ctrlKey, deltaX, deltaY } = e as WheelEvent
+      if (!ctrlKey || ctrl || Math.hypot(deltaX, deltaY) >= 50) return
+    }
     if (((owner ?? window).visualViewport?.scale ?? 1) < 1.01) e.preventDefault()
   }
   for (const part of owner ? [window, owner] : [window])
@@ -466,14 +479,29 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
         dy = e.deltaY * unit
       // One late sample does not turn a trackpad into a wheel.
       const since = e.timeStamp - last > 200 ? Infinity : e.timeStamp - last
-      // Fingers count one or three for every pixel. The steps of a wheel count in units
-      // of their own, which differ by mouse, system and browser. One such step
-      // tells for the whole turn, however fast it spins. A pinch counts like a
-      // wheel too and claims Ctrl, though nobody holds that key.
+      // A wheel counts in steps of its own. Mostly they fit none of the counts
+      // of fingers, and one such step tells for the whole turn, however fast it
+      // spins. A pinch does the same and claims Ctrl, though nobody holds it.
       const { wheelDelta = 0 } = e as WheelEvent & { wheelDelta?: number }
       const count = Math.abs(wheelDelta)
-      const own = [1, 3].every((per) => Math.abs(count - per * Math.abs(e.deltaY || e.deltaX)) > 3)
-      notched = (since < Infinity && notched) || (wheelDelta !== 0 && own && (!e.ctrlKey || ctrl))
+      const moved = Math.abs(e.deltaY || e.deltaX)
+      if (since === Infinity) {
+        sure = false
+        whole = 0
+      }
+      // Some wheels do count like fingers: 120 for 120 pixels on Linux, 120 for 40
+      // on a Windows screen at 250%. Nor does the page hear of a held key while the
+      // address bar has the focus. But a wheel begins with a whole notch and goes
+      // on in multiples of it. Fingers begin small, or soon break that rule.
+      if (count && (!e.ctrlKey || ctrl) && perPixel.every((per) => Math.abs(count - per * moved) > 1.5)) sure = true
+      else if (count && since === Infinity && moved >= wholeNotch) whole = moved
+      else if (whole) {
+        // The first event may hold two notches at once.
+        const times = Math.max(moved / whole, whole / moved)
+        const fits = moved >= wholeNotch && Math.abs(times - Math.round(times)) < 0.01
+        whole = fits ? Math.min(whole, moved) : 0
+      }
+      const notched = sure || whole > 0
       // A busy machine delivers unevenly, so what began as fingers stays fingers.
       const limit = Math.max(direct ? 45 : 25, beat * 1.5)
       direct = !notched && since < Infinity && Math.min(gap, since) <= limit
