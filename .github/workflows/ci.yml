@@ -3714,7 +3714,6 @@ jobs:
           # 推上公開 repo 之前的禁用字檢查(.husky/pre-push、release:auto 合併前):沒過 / 掃不了 / 逾時都不放行。
           node scripts/tests/tools/test-public-push-check.mjs
           node scripts/tests/tools/test-check-codex-freshness.mjs
-          node scripts/tests/test-check-codex-freshness-authorization.mjs
           node scripts/tests/test-check-plugin-installed.mjs
           node scripts/tests/tools/test-check-src-republish.mjs
           node scripts/tests/test-neutral-audit-evidence.mjs

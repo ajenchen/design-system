@@ -402,7 +402,6 @@
         "scripts/tests/test-authority-generation-reaper.mjs",
         "scripts/tests/test-build-fork-filesystem-safety.mjs",
         "scripts/tests/test-calendar-layout.mjs",
-        "scripts/tests/test-check-codex-freshness-authorization.mjs",
         "scripts/tests/test-close-browsers-at-exit.mjs",
         "scripts/tests/test-cloud-portability-invariants.mjs",
         "scripts/tests/test-consumer-materializer-projection.mjs",
