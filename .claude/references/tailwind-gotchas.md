@@ -61,7 +61,7 @@ Tailwind v4 的 vite plugin 預設也掃 `.md` / `.spec.md` 等文件;文件裡�
 
 **規則**:沒在 `@theme` 註冊的 token,class 一律寫任意值形式 `px-[var(--layout-space-loose)]`(換成要用的那個 token 名);要用具名形式,先在 `@theme` 註冊。
 **曾發生的 bug**(2026-06-05):ResizeHandle 範例手寫 `px-loose`,欄標題文字貼左邊界、沒有左間距。
-**機械閘**:`scripts/gates/static/layout-space-utility-invariant.mjs`(DS repo 專用,掃 `packages/design-system/src` 的 className 字串;消費端照本段規則寫)。
+**機械閘**:ESLint 規則 `design-system/no-undefined-tailwind-utility`(DS repo 跑 `npm run check:react-hooks`,`eslint.config.mjs` 的 `alwaysClass` 認這四個字尾,單字常數也判;消費端由 `governance:check` 的 GOV-UNDEFINED-UTILITY-001 判 class 裡的字)。
 
 ## 何時可以 / 不可以用 Tailwind utility
 

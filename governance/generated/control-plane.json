@@ -27,12 +27,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c562374405384a77198e4a35872c2b34da3b57ad642bc140b9f96e5ec4547590",
+      "hash": "sha256:21ac3518a61d0ffc4dff706b52315989612f7ca7aca3cff46011bec6b4bbf763",
       "id": "audit-rubric",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md",
-      "size": 57075,
+      "size": 57131,
       "type": "file"
     },
     {
@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 33,
-      "hash": "sha256:598eb3bf32c1b1462d653555314092133435151e0336b8ebdda3f3db73c1d86b",
+      "hash": "sha256:2ea59f9a9975bbbeb03f4191feb5b979cd451b6004178d7f0c50333cfd41106a",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 156,
-      "hash": "sha256:5f64c6accb743781ca6d2075cb3832885796c5427c0efbf92e767115f30754cf",
+      "hash": "sha256:7592e17b3da37a88187b4bccea98283bfe2cb5e380cd18770aeeec84a556798f",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2568,7 +2568,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 20,
-      "hash": "sha256:2c867b3439bea68732443dc64100be37fa4ae77027b0090799f1b4114e8a8480",
+      "hash": "sha256:1a3cec88c1a52d4c0bbd3f2565cbc6b5bd4b27270a1a69440b68a8f030737cbb",
       "id": "provider-neutral-memory",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2590,7 +2590,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 91,
-      "hash": "sha256:9688a0ca678df8213378df5a95ea1c2030c2287814905d2e446bda1d575aa0e1",
+      "hash": "sha256:fb3fe829132d47d397d8e9d0428f00d720ae0888fd0b074c4767cc628e7ac024",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2875,7 +2875,7 @@
         "scripts/generated/"
       ],
       "files": 999,
-      "hash": "sha256:32880a316b1280e7f220adcf2e7dcb329ba1d7f41c275e597cdfe0a9acc62544",
+      "hash": "sha256:03935a841e880c92191c7473449948b3faa876792fe08f5ace615f853771095b",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3255,10 +3255,10 @@
           "targetDigest": "sha256:901247242e03f4ca95c52b8e46ff237ed0b9ae354bcf3a0abcc0ecfae949878c"
         },
         {
-          "expectedTargetDigest": "sha256:38947302d44c7921a989930ccf5afe5d6d611bea00cd83b50f10f3a5d5cbc9e8",
+          "expectedTargetDigest": "sha256:283fbec73ded2bb792924d856444030094e25d5e3ede63c9ba61ecb356f65490",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:b06afb55b5cdea7d5ed966ca5547a1340e67c02d34956a79e4865a400c8c5869",
-          "targetDigest": "sha256:38947302d44c7921a989930ccf5afe5d6d611bea00cd83b50f10f3a5d5cbc9e8"
+          "sourceDigest": "sha256:9c677bb152a1a56450a8de5fedd391b1a09b41b1c02ab19b55c2e890d89cfd8d",
+          "targetDigest": "sha256:283fbec73ded2bb792924d856444030094e25d5e3ede63c9ba61ecb356f65490"
         },
         {
           "expectedTargetDigest": "sha256:45f2105200c60c7ff0106092437cbbaba2aa8146b0d2c9927e401ea8f5c5f96e",
@@ -3494,10 +3494,10 @@
           "targetDigest": "sha256:ade384813eccc8781e67863d5a6239cb23f63a675837fa74e705d08074c3a6c3"
         },
         {
-          "expectedTargetDigest": "sha256:1c33b52dfca4a2b8e131812a3441d0afe46e1e7d4648dbcdc812c78fbf2dbd6d",
+          "expectedTargetDigest": "sha256:62892b92d0ae7f257eab5408335c9a7edc0162a50c0edbd86d3b22de2b2716d7",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:b06afb55b5cdea7d5ed966ca5547a1340e67c02d34956a79e4865a400c8c5869",
-          "targetDigest": "sha256:1c33b52dfca4a2b8e131812a3441d0afe46e1e7d4648dbcdc812c78fbf2dbd6d"
+          "sourceDigest": "sha256:9c677bb152a1a56450a8de5fedd391b1a09b41b1c02ab19b55c2e890d89cfd8d",
+          "targetDigest": "sha256:62892b92d0ae7f257eab5408335c9a7edc0162a50c0edbd86d3b22de2b2716d7"
         },
         {
           "expectedTargetDigest": "sha256:f31ad75f071984ddeb8444516d798373a14e823af9b0ba4bc78137c13bead8fe",
