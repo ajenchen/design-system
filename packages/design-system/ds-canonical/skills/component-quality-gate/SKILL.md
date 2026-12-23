@@ -13,6 +13,7 @@ description: Pre-merge gate for a new or heavily refactored design-system compon
 
 - 新元件要合入,或既有元件的變體、尺寸、token、結構大改。
 - `/design-system-audit` 查到某個元件不合清單,修完要驗。
+- 送 code review 之前自己先審一次。
 
 改錯字、修單一 bug 不跑這一關。
 

@@ -10,7 +10,7 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「元件
 照順序問【這個順序是 AI 推導 2026-12-23】:
 
 1. **真的要開 prop 嗎?** 只在深色底才需要的外觀不開:那塊容器標 `data-theme="dark"`,顏色 token 自己換(`../../src/tokens/color/color.spec.md`「Nested Theme」);實心色底上的字用 `--on-emphasis` 那一組(同檔)。跟著檔位一起變的尺寸也不開:交給 `size`。
-2. **DS 已經有同一件事的名字嗎?** 有、而且合「角色 → 名字的形狀」表的形狀才照抄;不合形狀的既有名字(表前列的那幾個)不照抄,照表取。外部各家怎麼叫,DS 沒有時才參考。
+2. **DS 已經有同一件事的名字嗎?** 有、而且合「角色 → 名字的形狀」表的形狀才照抄;不合形狀的既有名字(表前列的那幾個)不照抄,照表取(這裡比的是形狀;三重 test 第 (1) 題比的是用字)。外部各家怎麼叫,DS 沒有時才參考。
 3. **它是哪一種角色?** 查「角色 → 名字的形狀」表。
 4. **填進去的字是不是已經指別的東西?** 查「已經有固定意思的字」表,撞到就換字。
 5. 過 `naming-conventions.md`「三重 test(全過才採納)」,同一個 commit 登記變更帳本(下方「相容政策」)。
@@ -52,7 +52,7 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「元件
 
 ## 關閉 / 移除類 callback canonical(按語意分層,不合併)
 
-各有語意,不可替換:
+各有語意,不可替換(`onSkip`、`onDelete` 加東西,以及表下各條,是照現行公開參數歸納的【AI 推導 2026-12-23】):
 
 | Callback | 語意 | 例(不是全部) |
 |----------|------|---------|
@@ -97,7 +97,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 
 | 形態 | 判定 | 改用 / 對齊 |
 |------|------|-----------|
-| **ReactNode 內容插槽 prop**(`prefix?: ReactNode`)| ❌ **禁** — 位置名不傳達放什麼 | 內容描述名:`startIcon`/`endIcon`(icon)、`avatar`、`endContent`(放任何節點)。只放行內動作鈕、給設定由 DS 畫(`InlineActionConfig`)→ 欄位叫 `endAction`(Input、NumberInput),清單列叫 `inlineActions`。對齊 Material `startIcon`/`endIcon` |
+| **ReactNode 內容插槽 prop**(`prefix?: ReactNode`)| ❌ **禁** — 位置名不傳達放什麼 | 內容描述名:`startIcon`/`endIcon`(icon)、`avatar`、`endContent`(放任何節點)。只放行內動作鈕、給設定由 DS 畫(`InlineActionConfig`)→ 欄位叫 `endAction`(Input、NumberInput),清單列叫 `inlineActions`【AI 推導 2026-12-23】。對齊 Material `startIcon`/`endIcon` |
 | **值格式 affix 字串 prop**(`prefix?: string`)| ✅ **允許** — 黏在值上的貨幣/單位符號,屬格式化非插槽 | `NumberInput.prefix='$'`/`suffix='kg'`。對齊 Ant `InputNumber.prefix` |
 | **結構 anatomy 詞彙 / 內部原語 / CSS 變數**(`ItemPrefix`/`ItemSuffix`、`--item-prefix-slot`、`data-prefix-type`、spec 的 `[prefix][content][suffix]` 骨架)| ✅ **允許** — 位置就是結構槽的身分(類比 CSS `::before`/`::after`),非 consumer 內容 prop | item-anatomy SSOT(`item-anatomy.spec.md`)|
 
@@ -113,15 +113,15 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 | 寬怎麼長(撐滿 / 跟內容 / 固定) | `width` | `'fill'`(撐滿容器)\|`'hug'`(跟內容)\|數字(px,固定寬)—— **每個元件只列自己支援的值**。Dialog 收寬度檔名或數字:平常就是那麼寬,螢幕放不下才往內縮(`../../src/components/Dialog/dialog.spec.md`「寬度檔位」) | `<Select width={160}>`、`<Button width="fill">`、`<Input width="hug">`、`<DialogContent width="lg">` |
 | 高怎麼長 | `height` | 同上(Dialog:`'fill' \| 'hug'`;Textarea:只有 `'fill'` = 撐滿所在 flex 直欄剩下的高度,`../../src/components/Textarea/textarea.spec.md`「Rows / 高度控制」)。產品自己做的控件要同一個行為 → 根出口的 hook `useFieldFillHeight()`,不是參數(`../../src/components/Field/field.spec.md`「產品自己寫的控件怎麼撐滿剩下的高度」) | `<DialogContent height="hug">`、`<Textarea height="fill">` |
 | 表格一行內容的列有多高(標準列高) | `standardRowHeight` | 數字(px)。它可以調得比該檔矮,所以不是下限、不叫 `minRowHeight`。怎麼算 → `../../src/components/DataTable/data-table.spec.md`「四、行高模式」 | `<DataTable standardRowHeight={56}>` |
-| 上下限 | `minWidth` / `maxWidth` / `minHeight` / `maxHeight` | 數字(px);只有最大高另收 CSS 字串(`'none'` = 沒有上限)。`minWidth` 只能把元件自己的下限往上拉(第 8 條) | `<DataTable maxHeight={400}>`、`maxHeight="none"` |
+| 上下限 | `minWidth` / `maxWidth` / `minHeight` / `maxHeight` | 數字(px);需要 CSS 單位或關鍵字時另收字串(現在只有最大高:`'none'` = 沒有上限)。`minWidth` 只能把元件自己的下限往上拉(第 8 條) | `<DataTable maxHeight={400}>`、`maxHeight="none"` |
 | 大小檔位(跟密度一起變的高度 / 字級 / 內距) | `size` | `'sm' \| 'md' \| 'lg'`(Button / SegmentedControl 多一檔 `xs`) | `<Select size="sm">` |
-| 子部位的寬 | `<部位>Width`;同一個寬度寫在哪個元件上都用同一個名字 | 數字(px);只有 `labelWidth` 另收 CSS 長度字串(比例寬) | Field / FieldGroup 的 `labelWidth` |
+| 子部位的寬 | `<部位>Width`;同一個寬度寫在哪個元件上都用同一個名字 | 數字(px);需要比例寬時另收 CSS 長度字串(現在只有 `labelWidth`) | Field / FieldGroup 的 `labelWidth` |
 | 子部位的下限 | `<部位>MinWidth` | 數字(px)。**第 8 條的例外**:傳入值就是有效下限、可以比預設小;不傳 = 元件給的預設值。理由:這種部位再窄也畫得出來、只是截斷(例:標題),這個下限只是「縮到多窄就開始收別的零件」的界線,越小越好、各處可以不同(`../../src/patterns/action-bar/action-bar.spec.md` 第七節「下限」列)。依據:user 2026-12-04 D13 原話(問句)「…標題這種東西的最小寬度感覺就是因地制宜，但預設可以 160,要改都可以改？應該是這樣？」 | `<Calendar titleMinWidth={120}>`(預設 128) |
 | 使用者可拖寬的面板 | `widthRange`(能拖的範圍)/ `defaultWidth`(起始寬)/ `width`(受控;只有 AgentPanel 有) | `widthRange` = `{ min, initial, max }`(px),上下限就寫在這裡,這三個元件沒有 `minWidth` / `maxWidth`;另外兩個是數字(px) | Sidebar / AppShellAside / AgentPanel |
 
 **規則**:
 1. **撐滿 / 跟內容只准用 `width="fill"` / `width="hug"`**。禁止 `fullWidth` / `block` / `autoWidth` / `autoHeight` / `fluid` / `stretch` / `shouldFitContainer` 這類同義名(外部各家的名字,M23:DS 已有 canonical 就不採外部名)。
-2. **數字一律是 px**。另收 CSS 字串的只有 `labelWidth`(`"30%"`)與最大高(`maxHeight="100%"`);`width`、`minWidth`、`maxWidth` 不收(`maxWidth="40rem"` 不行)。rem 固定寬(跟使用者字級縮放)沒有參數管道,刻意要 rem 的地方用 class(DataTable 篩選列兩格,`field-control-group.spec.md`「禁止事項」末條)。
+2. **數字一律是 px**。只有需要比例或 CSS 關鍵字的地方才另收字串,現在是 `labelWidth`(`"30%"`)與最大高(`maxHeight="100%"`);`width`、`minWidth`、`maxWidth` 不收(`maxWidth="40rem"` 不行)。rem 固定寬(跟使用者字級縮放)沒有參數管道,刻意要 rem 的地方用 class(DataTable 篩選列兩格,`field-control-group.spec.md`「禁止事項」末條)。
 3. **名字要說行為**:是上限就叫 `max*`,不叫 `height` / `width`(浮層的 `width` 不算上限:Dialog、Sheet、Popover 平常就是那麼寬,螢幕放不下才內縮);`fill` 只表示「永遠撐滿」,「依內容、上限是格子」不能叫 `fill`。
 4. **`size` 只表示檔位**,不得拿來當寬度或長度。**只管寬的檔位放在 `width`、不另開 `size`**(Dialog;user 2026-11-15 回「其他的部分照你建議我沒有意見」採納):一個元件只有一個寬度參數,檔名與數字是同一個軸上的值。例外(已存在,不擴張):正方形媒體的 `size` = 邊長 px(Avatar / CircularProgress / AgentLogo;Avatar 另收 `'fill'`)。資料欄位與複合字不受這條管(`FileInfo.size` 位元組、`pageSize` / `maxSize` 是數量 / 位元組)。DataTable 欄定義用 `meta.width` 不用 TanStack `size`,理由同。
 5. **改名 / 移除照下方「相容政策」**,不留舊名。舊名與新寫法的對照在變更帳本(`../../ds-changes.json` 的 `0.1.0-beta.149` 與 `0.1.0-beta.160` 兩節),本檔不抄。
@@ -144,7 +144,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 
 ## 逐列函式(表格依列取值的參數;2026-12-04 登記)
 
-一律 `get` + `Row` + 取的東西,收 `row: TData`(原始資料);欄定義裡的也一樣(`meta.getRowHref(row)`)。回布林照同一型,寫成 `getRow` + 動詞片語(`getRowCanDrag`);`isRowSelectable` 是更早的既有名,不擴張。單位不是列就換掉 `Row`(SortableList `getItemName`)。
+一律 `get` + `Row` + 取的東西,收 `row: TData`(原始資料);欄定義裡的也一樣(`meta.getRowHref(row)`)。回布林照同一型,寫成 `getRow` + 動詞片語(`getRowCanDrag`);`isRowSelectable` 是更早的既有名,不擴張。單位不是列就換掉 `Row`(SortableList `getItemName`)【AI 推導 2026-12-23】。
 
 規格都在 `../../src/components/DataTable/data-table.spec.md`;`getRowId` / `getRowAriaLabel` / `getRowOptions` / `getRowHref` 的三重 test 在同檔「H7 / H9 / H12 / BL-150 新公開名的命名三重 test」。其餘:
 
@@ -196,7 +196,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 | 第二行行尾 | `descriptionLineEndContent` | 同名 |
 | 列尾(整列的最右邊) | 沒有參數,放進 `ItemSuffix` | `endContent`;`DropdownMenuItem` 由 `badge` / `endIcon` / `shortcut` 組成 |
 
-間距參數用 CSS 屬性的名字,前面加它管的那一層,值是 CSS 長度字串(內距常是 `var(--item-px)` 這類 token,所以不收數字):`ItemContent` 的 `rowPaddingEnd`(列的右內距;只管結尾那一邊,不叫 `px`)、`ItemSuffix` 的 `rowColumnGap`(這一列的列距;不叫 `gap`,分不出是哪一層)。什麼時候傳 → `row-suffix.spec.md`「列的右端後綴與內容的最小距離」。`data-item-slot`、`data-prefix-align` 是給樣式與量測認位置的 DOM 記號,產品不讀、不寫。
+間距參數【AI 推導 2026-12-23】用 CSS 屬性的名字,前面加它管的那一層,值是 CSS 長度字串(內距常是 `var(--item-px)` 這類 token,所以不收數字):`ItemContent` 的 `rowPaddingEnd`(列的右內距;只管結尾那一邊,不叫 `px`)、`ItemSuffix` 的 `rowColumnGap`(這一列的列距;不叫 `gap`,分不出是哪一層)。什麼時候傳 → `row-suffix.spec.md`「列的右端後綴與內容的最小距離」。`data-item-slot`、`data-prefix-align` 是給樣式與量測認位置的 DOM 記號,產品不讀、不寫。
 
 ## 常用 icon canonical
 
@@ -206,7 +206,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 | 中間省略了一段(Breadcrumb 路徑、Pagination 頁碼)| `MoreHorizontal` | 只給「沿著方向省略」,不當更多動作 |
 | 關閉(Close / Dismiss)| `X` | ❌ `XCircle`(error status,語義衝突) |
 | 返回上一層(子頁返回)| `ArrowLeft` | ❌ `ChevronLeft`(上一筆 / 上一頁 / 捲動箭頭 = 同一層裡移動,不是回上一層) |
-| 結果:成功 / 完成(通知、上傳、進度) | `CircleCheck` | — |
+| 結果:成功 / 完成(通知、上傳、進度) | `CircleCheck`(`CircularProgress` 完成時也可以用 `Check`,見它的規格) | — |
 | 結果:失敗 / 錯誤 | `XCircle` | — |
 | 勾選、是 / 否(勾選框、開關、布林值、步驟的節點) | `Check`(否或失敗的那一格用 `X`)【跟上兩列的分法是 AI 推導:從現有元件歸納】 | — |
 | 警告 / 提醒 | `TriangleAlert` | — |

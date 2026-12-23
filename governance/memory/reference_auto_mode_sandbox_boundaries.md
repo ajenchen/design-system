@@ -52,7 +52,7 @@ originSessionId: 1920833e-4609-44e2-b985-811901d75155
 - **開 clone 後第一件事**:`node scripts/tools/setup-governance-hooks.mjs`(`merge-point.mjs` 派工開的副本已自動裝)。要驗 hook 真的有跑:提交只改一個輸入檔,`git show --stat HEAD` 必須同時帶出 `governance/control-plane.lock.json`。
 - 提交一律 `git add` 後**不帶路徑**的 `git commit`(帶路徑的部分提交會讓 pre-commit 卡在 index 鎖,見 historical-bugs.md)。
 - **generate 與 commit 一律在沒有未追蹤檔的 clone 裡做**:快照把 `scripts/**` 整棵樹(含未追蹤檔)算進去,殘留一個探針檔就是本機 `governance:check` 綠、CI 乾淨 checkout 紅。清不掉(`rm` 會被擋)就再 clone 一份乾淨的。
-- generate 與 commit 可能超過 10 分鐘,一律 `run_in_background`;跑的期間**整個 repo 都不能碰**(否則「canonical source changed while staging」要重來),要改的先寫在 scratchpad。半成品 output 由下一次 generate 收乾淨;build graph journal 死鎖先跑 `--recover`,禁手刪。
+- generate 與 commit 可能超過 10 分鐘,一律 `run_in_background`;generate 期間**不改 canonical 檔**、commit 期間**整個 repo 都不碰**(否則「canonical source changed while staging」要重來),要改的先寫在 scratchpad。半成品 output 由下一次 generate 收乾淨;build graph journal 死鎖先跑 `--recover`,禁手刪。
 
 ## 六、發版與工具傳輸:症狀 → 已建成的解(原 `feedback_anti_self_lock_release_transport.md`,2026-10-07 併入)
 
@@ -76,7 +76,7 @@ originSessionId: 1920833e-4609-44e2-b985-811901d75155
 | user 把指示寫在 artifact comment(非對話訊息)→ 無 exact target 綁定 | 寫入閘的判定只讀對話裡 user 的訊息,comment 是工具結果:**已知缺口**,要 user 在對話重述 exact target;不拿 thread id 當核准證據,也不用 `git apply` / `patch` / `git am` 套補丁(同一個閘照樣擋) |
 | **瀏覽器與量測** | |
 | 沙箱 Playwright `chromium.launch` SIGTRAP | 本機 sandbox 起不了瀏覽器;截圖/互動驗證走 Chrome MCP(`python3 -m http.server` 起 storybook-static),真實影格(rAF)只信 CI Playwright |
-| Chrome MCP 分頁在背景(`document.hidden=true`):「state 變了但寬度/位置沒變」、click 落空、timer 節流到 1s | CSS animation/transition 凍結 = 假陰性。主 session 先 `tabs_create_mcp` 開專屬分頁並永遠帶 tabId(子代理共用同一個分頁群,會搶走前景);量測前 `screenshot` 把分頁帶到前景,或讀 `style.width` 而非 rect、用 `el.click()`。**SMIL 動畫**:先輪詢 `getStartTime()` 不丟例外,再 `svg.pauseAnimations()` + `svg.setCurrentTime(begin+dt)` 取樣。長流程寫進 `window.__x` 再另一次呼叫讀回(CDP 45s 逾時)。靜態幾何(rect/computed style)不受影響 |
+| Chrome MCP 分頁在背景(`document.hidden=true`):「state 變了但寬度/位置沒變」、click 落空、timer 節流到 1s | CSS animation/transition 凍結 = 假陰性。主 session 先 `tabs_create_mcp` 開專屬分頁並永遠帶 tabId(子代理共用同一個分頁群,會搶走前景;要點擊或看動畫的量測,等它們跑完再做);量測前 `screenshot` 把分頁帶到前景,或讀 `style.width` 而非 rect、用 `el.click()`。**SMIL 動畫**:先輪詢 `getStartTime()` 不丟例外,再 `svg.pauseAnimations()` + `svg.setCurrentTime(begin+dt)` 取樣。長流程寫進 `window.__x` 再另一次呼叫讀回(CDP 45s 逾時)。靜態幾何(rect/computed style)不受影響 |
 | Storybook dev server 在沙箱吐 `EMFILE: too many open files, watch`(ulimit 無效)→ 改動不進 module graph,看到舊碼 | 每輪驗證前用**新埠**重開,量測前 `curl <server>/<module path> \| grep <新符號>` 確認真的是新碼;靜態 build 只在收尾用 |
 | **CI 與傳訊** | |
 | hook 測試本機全綠、CI Linux 紅(分支相關案例) | CI 的 `git init` 預設分支是 master,本機是 main;fixture 要顯式 `git switch -c main`,本機用 `HOME=$TMPDIR/fakehome` + `init.defaultBranch master` 重現。**push 後必讀 PR checks,預覽站綠 ≠ CI 綠** |

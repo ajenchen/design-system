@@ -65,7 +65,7 @@ Scan repository authority `governance/memory/*.md`(禁止以 `~/.claude/**` 或 
 - 檔與索引對不上(orphan / broken pointer)由 `node scripts/tools/validate-memory-contract.mjs` 判,CI 會紅,不人工重查
 - **Planning 狀態**(2026-11-17 改判法):以 `node scripts/tools/validate-planning-registry.mjs` 為準 —— 每份 planning 都要登記在 `governance/planning/registry.json` 並有 status;只檢查 `status: active` 的計畫有沒有入口指標(MEMORY.md「Project (active work)」或 AGENTS 導航)。舊判法(逐檔拿檔名去 memory 搜)會把已登記的 reference / completed 文件誤報成孤兒(2026-11-17 實測 48 份裡 44 份誤報)。
 
-- **只靠記得的規則**:規則只寫在 memory、待辦原話或程式註解,規格與規則檔裡沒有 → 寫進該在的家(照 `rule-placement.md`),原處改成指標。查法:memory 每一檔、近期待辦的使用者原話,逐條問「不看這裡的人做得對嗎」
+- **只靠記得的規則**:規則只寫在 memory、待辦原話或程式註解,規格與規則檔裡沒有 → 寫進該在的家(照 `rule-placement.md`),原處改成指標。查法:memory 每一檔、近期待辦的使用者原話,逐條問「不看這裡的人做得對嗎」【AI 推導 2026-12-23】
 
 **Output**:stale / orphan / broken pointer / 只靠記得的規則 四類清單
 

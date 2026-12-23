@@ -129,7 +129,7 @@ Phase 0 只建表、不判決。只讀一份規格就判,一定漏掉跨規格�
    - 某 spec rationale 跟 tsx 實作不符 → P1 矛盾(spec 過時或 tsx 錯)
 2. 每個 P0 矛盾 flag 前驗是否為 documented deviation:
    - 一份寫明自己是另一份那條規則的例外,也寫了理由 → deviation ✓,不報
-   - 兩份各寫各的規定與理由,沒有一份說自己是例外 → 仍是矛盾,照上方分權表「跨 spec 矛盾 兩邊都有 rationale」那一列
+   - 兩份各寫各的規定與理由,沒有一份說自己是例外 → 仍是矛盾,照上方分權表「跨 spec 矛盾 兩邊都有 rationale」那一列【AI 推導 2026-12-23】
 ```
 
 ### D6d 完整性 scan

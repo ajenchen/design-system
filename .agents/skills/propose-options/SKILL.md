@@ -27,7 +27,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 - 寫「Option A / B / C」「選 A / B」「3 個方向」這類列表,或「c. d. e.」候選清單
 - 寫「建議做」「該做」「提議」
 - 寫「你同意我就做 X」這類提案
-- 選項底下還有子選項:每一層各跑一次;疊到 3 層以上,先把題目重整再列
+- 選項底下還有子選項:每一層各跑一次;疊到 3 層以上,AI 先把題目重整再列【AI 推導 2026-12-23】
 
 **不跑**:
 - user 已明說要做 X → 直接做
@@ -119,7 +119,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 **禁止**:「DS canonical 規定 X」/「spec 寫 Y」/「per 規範 Z」沒 cite;「per memory」也不算 cite(memory 不是 SSOT,需指向 spec.md / code)。
 
 ### 選項題的最後一則訊息必自包含
-**規則**:要 user 拍板選項的那一則完整回覆(推播後那一句、被擋後的更正不算),必須**完整重述每個選項的人話說明 + 建議 + 理由**,禁止「選 (a) 還是 (b)」引用前文 — 手機 app 會摺疊訊息中段(tool call 之間的文字),user 只看得到最後一條。
+**規則**:要 user 拍板選項的那一則完整回覆(推播後那一句、被擋後的更正不算,但要寫明選項在上一則),必須**完整重述每個選項的人話說明 + 建議 + 理由**,禁止「選 (a) 還是 (b)」引用前文 — 手機 app 會摺疊訊息中段(tool call 之間的文字),user 只看得到最後一條。
 
 ### 網址獨立成行
 **規則**:任何 URL 一律單獨一行、行內只有 URL 本身;說明文字放上一行或下一行。Markdown link 形式 `[文字](url)` 也行,但裸 URL 絕不與其他字元同行。
@@ -192,7 +192,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 ## Self-improvement capture
 
-user 仍質疑提案品質 → 找出該抓沒抓到的是哪一題,改那一題的判準(本檔;跨題的改 `packages/design-system/ds-canonical/rules/meta-patterns.md` M18)。
+用完自問一次有沒有哪一題該抓沒抓到;user 仍質疑提案品質 → 一定要找出該抓沒抓到的是哪一題,改那一題的判準(本檔;跨題的改 `packages/design-system/ds-canonical/rules/meta-patterns.md` M18)。
 
 ## 機械面
 

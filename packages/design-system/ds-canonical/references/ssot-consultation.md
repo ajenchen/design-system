@@ -1,6 +1,6 @@
 # SSOT 消費 canonical — 哪件事的正本在哪
 
-AGENTS.md `# SSOT 消費 canonical` 與 meta-patterns M29 用的對照表。動版面、元件或 token 之前,先在這裡找到正本去讀;表上沒有 → grep `*.spec.md` 找,找到後加一列。
+AGENTS.md `# SSOT 消費 canonical` 與 meta-patterns M29 用的對照表。動版面、元件或 token 之前,先在這裡找到正本去讀;表上沒有 → grep `*.spec.md` 找,找到後加一列。大改一輪結束,逐列核對跟正本還一致,不一致以正本為準。
 
 ## 視覺決策 → 必查清單(完整)
 
@@ -29,7 +29,7 @@ AGENTS.md `# SSOT 消費 canonical` 與 meta-patterns M29 用的對照表。動�
 | **拖曳** | `references/drag-canonical.md` + `lib/drag-visual.ts` | 落點線與拖曳影像只用共用模組,元件不另造 | 播報:`scripts/gates/browser/drag-announcement-invariant.mjs`(DS repo 專用) |
 | **滑過時變不變、點得到的範圍多大** | `references/hit-area-canonical.md`「滑過原則」 | 滑鼠停在哪裡只要有變化,在那裡按下去就要打到它 | 各元件自己的瀏覽器檢查(例:`scripts/gates/browser/agent-fab-hit-area-invariant.mjs`,DS repo 專用) |
 | **鍵盤游標:誰能移動、長什麼樣** | `references/focus-canonical.md` | 規則一管誰能移動,規則二管長什麼樣 | `scripts/gates/static/focus-geometry-invariant.mjs`(DS repo 專用)、`scripts/gates/browser/virtual-cursor-modality-invariant.mjs`(DS repo 專用) |
-| **一串東西怎麼用鍵盤走、浮層的 Tab 與 Esc、刪掉一項之後焦點去哪** | `references/keyboard-model-canonical.md`(先看最上面的對照表) | 預設每個可操作的東西各一站;要收成一站先過它的兩個理由 | `scripts/gates/static/composite-role-keyboard-invariant.mjs`(DS repo 專用)、`scripts/gates/browser/escape-and-focus-contract-invariant.mjs`(DS repo 專用) |
+| **一串東西怎麼用鍵盤走、浮層的 Tab 與 Esc、刪掉一項之後焦點去哪** | `references/keyboard-model-canonical.md`(先看最上面的對照表) | 預設每個可操作的東西各一站;兩種理由符合一種才收成一站 | `scripts/gates/static/composite-role-keyboard-invariant.mjs`(DS repo 專用)、`scripts/gates/browser/escape-and-focus-contract-invariant.mjs`(DS repo 專用) |
 | **要告訴使用者一件事,用哪一種**(Alert / Toast / Empty / 欄位錯誤文字 / Dialog) | `components/Alert/alert.spec.md`「與 Toast / Notice 的分界」 | 由上往下問,第一個「是」就用那一種 | — |
 | **疊放順序(z-index)** | `tokens/elevation/elevation.spec.md`「疊放順序」 | 全 DS 唯一一張層級表 | `scripts/gates/browser/layer-order-invariant.mjs`(DS repo 專用) |
 | **AppShell 四區版面**(Menu / Main / Right panel / AI agent:誰並排、誰浮層、誰暫藏、可拉上限) | `components/AppShell/app-shell.spec.md`「版面規則(Menu / Main / Right panel / AI agent)」+ 可執行版 `components/AppShell/layout-model.ts` | 依 Right panel → AI agent → Menu 安排已開啟的面板,每次只看最小寬,見同段「3. 誰並排 —— 放得下就並排,沒有任何固定門檻」;所有並排面板都拉到上限時 Main 剛好剩最小寬(依據是 user 2026-10-14 的版面規格,逐字稿 DS repo 專用:`governance/planning/2026-10-14-app-shell-layout-user-spec.md`) | DS repo 專用:`scripts/tests/test-app-shell-layout-model.mjs`、`scripts/gates/browser/app-shell-layout-invariant.mjs` |

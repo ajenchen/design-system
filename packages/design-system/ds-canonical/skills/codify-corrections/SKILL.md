@@ -56,7 +56,7 @@ description: 把累積的 user 糾正紀錄(user-corrections.jsonl)去重、分�
 ### Phase 1.5 — Authority classification + triage receipt
 
 每一條都要分進四類之一,把各類條數寫成收據(放 `$GOVERNANCE_STATE_DIR`,不 commit):
-- **P0**:既有記憶或 spec 理由的明確修改;user 已經說定改哪一條、改成什麼的規格規則也算 → 直接改
+- **P0**:既有記憶或 spec 理由的明確修改;user 已經說定改哪一條、改成什麼的規格規則也算(共同 bootstrap `canonical-decision-authority` 區塊:講明對象與做法就是核准)→ 直接改
 - **P1**:新建記憶檔、spec 理由新增一段 → 對照證據看過再改;內容會改產品／UI／UX SSOT 就重新分類
 - **P2E**:新 M-row、治理規則意思的改動 → 過 Gate 3 再改
 - **P2H**:要 user 決定的 → 題目備妥就先送,其餘照做不等(`propose-options`「給 user 的決策頁」)
@@ -71,7 +71,7 @@ description: 把累積的 user 糾正紀錄(user-corrections.jsonl)去重、分�
 
 ### Gate 3 — P2 新 M-row(動 canonical substantive)
 
-先備齊:這一組糾正的原始樣本、擬寫的字、世界級對照(≥ 3 家,M8)、被它吸收而可刪的 M-row / 案例 / 記憶(M10)。P2E 備齊就直接改 `packages/design-system/ds-canonical/rules/meta-patterns.md`;P2H 等 user 決定方向才改。各供應方的檢視檔由產生器產生,禁止反向手改。
+先備齊:這一組糾正的原始樣本、擬寫的字、世界級對照(≥ 3 家,M8)、被它吸收而可刪的 M-row / 案例 / 記憶(M10)。P2E 備齊、相關檢查跑過就直接改 `packages/design-system/ds-canonical/rules/meta-patterns.md`;P2H 等 user 決定方向才改。各供應方的檢視檔由產生器產生,禁止反向手改。
 
 ### Phase 3 — Archive processed entries
 

@@ -23,7 +23,7 @@ originSessionId: b1e3fe19-f71f-4828-b483-cf3fe2323f47
    **user 指定算力時照字面,優先於本條**(不自行升降檔;對照表與 2026-12-01 原話 → `feedback_orchestration_verify_before_scale.md`「品質是前提」第 2 條)。
 4. **沒成功就停**:codex 沒有正常回話(額度、認證、空輸出、錯誤、傳輸不通)→ 停掉那一次諮詢 + PushNotification 通知 user,其他事照做(依據 = `AGENTS.md`「Independent second opinion」:拿不到 peer 只標 `REVIEW-BLOCKED`,不阻擋其他事);**禁把空輸出當 0-findings**。錨 2026-07-10 user:「codex 額度不足你會知道嗎?應通知你,你要通知我讓我處理」。
 5. **大 brief 死局**:6+ 軸 DISCUSS-ONLY 大 brief 會燒光 budget 零產出(2026-05-29 r1-r4 錨)→ 只允許「拆 N 個 single-axis focused brief 並行 + 禁寫 plan、直接輸出 verdict」,**不允許降 effort 省成本**。
-6. Visual audit MCP 需要 bypass 旗標,而它現在被擋(見 A)→ 這條路停用,要用先回報。
+6. Visual audit MCP 需要 bypass 旗標,而它現在被擋(見 A)→ 要用先回報。能跑的時候:sequential MCP 禁 batch `browser_run_code_unsafe`;截圖移出 repo root。
 
 ## C. Dual-track 紀律(M31)
 

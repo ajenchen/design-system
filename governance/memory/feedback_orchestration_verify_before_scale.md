@@ -13,8 +13,8 @@ metadata:
 - 量具 / 閘量不到東西 = 儀器失效,不准讀成通過;上線前先證明它該紅會紅。
 - 子代理回報、相依條件、待辦一律給全文路徑,不嵌截斷字串。
 - 同時跑會跑整串檢查的代理有全機上限,看負載再開;上限與負載門檻的數值見交接 state/schedule.json 的 settings(本檔不抄數字)。「交接」= 派工單指到的當批交接資料夾,在 `tmp/` 底下、不進版控,所以 repo 裡查不到這個檔。沒有這個檔就只看負載:1 分鐘負載到核心數 × 2 就不再派。派工前由 `packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh` 照這個順序量,超過就擋。
-- 要交給 user 決定的項目,先逐項對照 `AGENTS.md#canonical-decision-authority` 的集合(含 Human-only boundaries)與發版同意、「# 自主執行 canonical」分權表(security / dependency / supply chain / CI = AUTO),標出類別;不在 ASK 類 = 自主處理,只寫進 commit / PR 說明 / 交接。「新、高風險、沒先例」不等於要問 user;子代理建議「交 user」也要先過這一關(2026-11-18 SEC1 誤列 user 決策項,user:「我又要決定什麼？確定按照工作流程是我要決定的？」)。
-- 其餘各有正本,本檔不重述:對 user 講的數字怎麼取 → `propose-options` SKILL「送出前四問」;多包工作的步驟與輪數、修補幾輪算不收斂、推送前後的檢查 → `rules/work-process.md`;shell 陷阱 → `AGENTS.md`「失敗記憶索引」工具靜默陷阱列,另外管線的結束碼先存檔再判;被權限 / 分類器擋下 → `rules/meta-patterns.md` M36(b'') 與 `reference_auto_mode_sandbox_boundaries.md` 第三節。交接資料夾只放當批的狀態(例如上面 settings 的數值),不是流程規則或工具的來源。
+- 要交給 user 決定的項目,先逐項對照 `AGENTS.md#canonical-decision-authority` 的集合(含 Human-only boundaries)與發版同意(security / dependency / supply chain / CI 屬那一段的「其餘工程」= AUTO),標出類別;不在 ASK 類 = 自主處理,只寫進 commit / PR 說明 / 交接。「新、高風險、沒先例」不等於要問 user;子代理建議「交 user」也要先過這一關(2026-11-18 SEC1 誤列 user 決策項,user:「我又要決定什麼？確定按照工作流程是我要決定的？」)。
+- 其餘各有正本,本檔不重述:對 user 講的數字怎麼取 → `propose-options` SKILL「送出前四問」;多包工作的步驟與輪數、修補幾輪算不收斂、推送前後的檢查 → `rules/work-process.md`(當批的停線輪數見交接 state/schedule.json 的 settings);shell 陷阱 → `AGENTS.md`「失敗記憶索引」工具靜默陷阱列,另外管線的結束碼先存檔再判;被權限 / 分類器擋下 → `rules/meta-patterns.md` M36(b'') 與 `reference_auto_mode_sandbox_boundaries.md` 第三節。交接資料夾只放當批的狀態(例如上面 settings 的數值),不是流程規則或工具的來源。
 
 ## 交接常備與額度(2026-11-25 加)
 

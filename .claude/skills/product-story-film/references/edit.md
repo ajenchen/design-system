@@ -33,6 +33,8 @@
 4. 跑 `node scripts/lint.cjs`，要 0 個 error。
 5. 出定格檢查：`PORT=5190 node scripts/stills.cjs stills 1.0 5.3 …`，排成大圖逐張看。
 6. 匯出 cue：`node scripts/cues.cjs out/cues.json`，會印出總格數。
+
+還沒有用另一種類型的產品從頭實跑過一支片。
 7. 聲音：見 sound.md。
 8. 算圖：`node scripts/render.cjs out/r`，然後跑 `bash scripts/mux.sh out/r out/mix.wav out/film.mp4 out/film.srt`。只想看某一段時，用 `bash scripts/clip.sh <開始秒> <結束秒> out/clip.mp4`。
 9. 驗收：見 qc.md。
@@ -142,7 +144,7 @@ error 一定要修好；警告逐條看，標了「當成錯誤」的也要修�
 | scroll without split（警告） | 捲動式交叉淡化沒有用 `split` | — | 「有殘影不順暢」 |
 | scrollFx slow underneath（警告） | scrollFx 期間，底下的播放太慢，又沒有設定 `chrome` | 0.9 倍 | 轉圈標誌被拉成慢動作 |
 | uneven 1x（警告） | 平均 0.95–1.05 倍速的地方，有原始格被跳過或重複 | 步進 +1 | 「思考時的動畫瘋癲」：有轉圈圖示、光掃文字的段落，這個警告要當成錯誤 |
-| playback fast（警告） | 沒有滑鼠游標時的快轉。只有畫面靜止、沒有轉圈的等待才可以快轉 | 3 倍 | — |
+| playback fast（警告） | 沒有滑鼠游標時的快轉，例如等 AI 回答；畫面上有轉圈或光掃文字時不快轉 | 3 倍 | — |
 | dissolve shorter than 0.15 s／longer than 0.35 s（警告） | 原地淡入淡出的長度 | 9–21 格 | 太短像硬切，太長會變成殘影。局部變化和大範圍變化各要多長，見 quality-bar.md「鏡頭與連續性」；`filmcheck.py jumps` 會量每一處是哪一種 |
 | live animation stops／runs backwards／jumps ahead／plays too fast（error） | 畫面上有轉圈、影片或閃爍的游標時，它顯示的原始時間：停住（轉圈、影片 3 格以上，游標 30 格以上）、倒退、一格跳過 6 格以上、6 格平均超過 1.4 倍 | 見左 | 2026-12-01「轉圈的動畫, focus 時會閃爍的游標，動畫在影片中就會變得非常奇怪,看起來很像是壞掉的樣子」 |
 | live animation does not play at 1x（警告，只看轉圈和影片） | 6 格平均不在 0.95–1.05 倍 | 1 倍 | 同上 |

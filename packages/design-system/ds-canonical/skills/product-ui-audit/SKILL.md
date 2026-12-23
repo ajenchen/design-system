@@ -7,11 +7,11 @@ description: Audit product UI code (not the design system itself) for correct de
 
 # Product UI Audit — 產品畫面有沒有用對 DS
 
-查「使用 DS 的那一邊」的程式:產品 app、原型、功能頁。DS 自己的規格、token、元件歸 `/design-system-audit`。只是要補 story 就直接補。不查業務邏輯對不對,也不取代程式審查。
+查「使用 DS 的那一邊」的程式:產品 app、原型、功能頁。DS 自己的規格、token、元件歸 `/design-system-audit`。只是要補 story 就直接補。送 PR 之前也自己先跑一次。不查業務邏輯對不對,也不取代程式審查。
 
 ## 同一個問題誰報
 
-同一個問題幾支稽核都看得到時,只由一支報,其他支寫一行指過去。照順序問,第一個「是」就由那一支報:
+同一個問題幾支稽核都看得到時,只由一支報,其他支寫一行指過去。照順序問,第一個「是」就由那一支報【順序是 AI 推導 2026-12-23】:
 
 | 順序 | 問 | 誰報 |
 |---|---|---|
@@ -113,6 +113,7 @@ description: Audit product UI code (not the design system itself) for correct de
 2. 第一層:`npm run visual-audit -- --urls=<網址,用逗號隔開>`,有 story 就用 `--scope=component:<名稱>`(DS repo 專用;使用端跑 `npm run audit:a11y`,再用自己的瀏覽器把每個網址截成圖)。
 3. 第二層:`/visual-audit` 讀第一層的截圖與結果。
 4. 對比或幾何斷言不過 = P0,看圖判斷的照嚴重度分。有 P0 就先修,不給人看。
+5. 從頭到尾只用鍵盤走完整個流程(`/ux-audit`),給人看之前必做。
 
 ## References
 

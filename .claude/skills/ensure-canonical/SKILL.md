@@ -114,7 +114,7 @@ Substantive 動議: <工程 → evidence/review/rollback；產品 UI/UX 真取�
 
 每層分批 commit:
 1. 規則或 spec 先改
-2. Hook:寫好、測試至少一放一擋、登記進 `packages/design-system/ds-canonical/hooks/registrations.json`
+2. Hook:寫好、測試至少一放一擋【AI 推導 2026-12-23】、登記進 `packages/design-system/ds-canonical/hooks/registrations.json`
 3. Skill:流程加一步。新元件或範例的判準有變時,確認照 `/new-component` Phase 5 做的人讀得到新判準(那一步會執行 `/story-writing`,判準寫在那裡就讀得到);操作步驟也變了才同步修改流程。
 4. 稽核維度:加到 `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md`
 5. 既有違規:全庫搜出來一次修完,看前後畫面

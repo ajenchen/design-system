@@ -44,7 +44,7 @@ bash scripts/mux.sh out/r out/mix.wav out/film.mp4 out/film.srt
 
 - 時間點來自剪輯匯出的 cue 和每一句實際的音檔長度，所以和混音對得上。每句顯示到唸完後 0.25 秒，會跟下一句重疊時就提早結束。
 - 剪輯用到的旁白 id 在 `narration.json` 找不到時會直接停下來，不會少一句。
-- 字幕做成可開關的軌道，預設不顯示。只有負責人要社群靜音版時，才另外燒一份，燒完抽一格看有沒有缺字、擋到畫面：
+- 字幕做成可開關的軌道，預設不顯示。只有負責人要社群靜音版時，才另外燒一份，燒完抽一格看有沒有缺字、擋到畫面【AI 推導 2026-12-23】：
   ```
   ffmpeg -y -i out/film.mp4 -vf "subtitles=out/film.srt" -sn -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -c:a copy -movflags +faststart out/film-social.mp4
   ```

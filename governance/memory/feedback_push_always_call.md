@@ -4,7 +4,7 @@ description: User 2026-05-17 拍板「通知都先強制推,等到我覺得不�
 type: feedback
 originSessionId: a689a78e-f264-4c1f-b881-0859a7a12135
 ---
-**Rule**:每個有意義 turn 結尾(完成 fix / 跑 audit / 報告 milestone / 等 user 決策)**必 call** `PushNotification`。只有 registry／adapter 沒宣告或 runtime 不提供(怎麼算 → 下面「機器怎麼判」)才不 call、不 warn、不 block,receipt 記 `notification: unobserved-capability`,正常完成 turn。
+**Rule**:每個有意義 turn 結尾(完成 fix / 跑 audit / 報告 milestone / 等 user 決策)**必 call** `PushNotification`。只有 registry／adapter 沒宣告、runtime 不提供、或證明不了有沒有(怎麼算 → 下面「機器怎麼判」)才不 call、不 warn、不 block,receipt 記 `notification: unobserved-capability`,正常完成 turn。
 
 **Why**:User 在 iPhone 用 Claude Code Remote Control,要 desktop 工作完成的即時通知。有 capability 時 tool 本身的「terminal has focus → Not sent」是 harness 層級判斷,**不是 AI 該自己 suppress**；但 provider-neutral workflow 不能假設每個 agent/runtime 都有同名 tool。
 
