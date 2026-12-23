@@ -35,10 +35,9 @@ const trustedPublisher = readFileSync('scripts/tools/release-npm-publish.mjs', '
 const trustedGithubPublisher = readFileSync('scripts/tools/release-github-release.mjs', 'utf8')
 const trustedOrchestrator = readFileSync('scripts/tools/release-orchestrator.mjs', 'utf8')
 const base = {
-  '.github/workflows/ci.yml': 'on:\n  pull_request:\njobs:\n  test:\n    steps:\n      - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n        with:\n          persist-credentials: false\n      - run: npm ci --ignore-scripts\n      - run: npm audit signatures\n      - run: npm audit --audit-level=high\n      - run: npm run --silent test:governance-harnesses\n',
+  '.github/workflows/ci.yml': 'on:\n  pull_request:\njobs:\n  test:\n    steps:\n      - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n        with:\n          persist-credentials: false\n      - run: npm ci --ignore-scripts\n      - run: npm audit signatures\n      - run: npm audit --audit-level=high\n      - run: npm run --silent test:governance-harnesses\n      - run: |\n          node scripts/gates/browser/composition-fidelity-visual-diff.mjs --selftest\n          node scripts/gates/browser/composition-fidelity-visual-diff.mjs \\\n            --consumer-root=apps/template \\\n            --require-mappings\n',
   '.github/workflows/a11y-and-size.yml': 'on:\n  pull_request:\njobs: {}\n',
   '.github/workflows/visual-regression.yml': 'on:\n  pull_request:\njobs: {}\n',
-  '.github/workflows/composition-fidelity.yml': 'on:\n  pull_request:\njobs:\n  composition:\n    steps:\n      - run: node scripts/gates/browser/composition-fidelity-visual-diff.mjs --require-mappings\n',
   '.github/workflows/packaging-canary.yml': 'on:\n  pull_request:\njobs:\n  packaging:\n    steps:\n      - run: node scripts/tests/test-fork-governance.mjs\n',
   'template/ds-product-template/.github/workflows/audit.yml': 'on:\n  pull_request:\n    branches: [main]\njobs:\n  audit:\n    name: Verify consumer\n    runs-on: ubuntu-24.04\n    steps:\n      - run: npm ci --ignore-scripts\n      - run: npm run typecheck\n      - run: npm run lint:imports\n      - run: npm run build\n',
 }
@@ -809,6 +808,23 @@ test('rejects reintroduction of the retired consumer governance anchor', () => {
     [path]: 'on:\n  pull_request_target:\njobs: {}\n',
   }
   assert.ok(audit(sources).some((finding) => finding.file === path && finding.rule === 'WF-RETIRED-CONSUMER-ANCHOR'))
+})
+
+test('composition fidelity must run in CI and may not pass with zero mappings', () => {
+  const file = '.github/workflows/ci.yml'
+  const nonVacuous = (ci) => audit({ ...base, [file]: ci }).filter(({ rule }) => rule === 'WF-NONVACUOUS').map((finding) => finding.file)
+  const compare = /\n +node scripts\/gates\/browser\/composition-fidelity-visual-diff\.mjs \\\n +--consumer-root=apps\/template \\\n +--require-mappings/
+  assert.deepEqual(nonVacuous(base[file]), [])
+  for (const [why, broken] of [
+    ['旗標拿掉', base[file].replace(/ \\\n +--require-mappings/, '')],
+    ['旗標只剩在註解', base[file].replace(/ \\\n +--require-mappings/, '\n          # --require-mappings')],
+    ['旗標關掉', base[file].replace('--require-mappings', '--require-mappings=false')],
+    ['比對整條拿掉,只剩對照組', base[file].replace(compare, '')],
+    ['多一次沒帶旗標的比對', base[file].replace(compare, (run) => `${run}\n          node scripts/gates/browser/composition-fidelity-visual-diff.mjs --consumer-root=apps/template`)],
+  ]) {
+    assert.notEqual(broken, base[file], why)
+    assert.deepEqual(nonVacuous(broken), [file], why)
+  }
 })
 
 test('rejects path-filtered required pull request workflow', () => {

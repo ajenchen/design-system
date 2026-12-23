@@ -1632,7 +1632,7 @@ jobs:
 
       # 2026-10-14(SM6):產品樣板裡的 Button「純圖示」忠實複製品 vs DS 正式 story,像素 + DOM 雙軌比對。原本只在每週四的
       # Composition Fidelity 排程跑 —— 903ef551 改了 DS story 的版面、樣板複製品沒跟上,這個比對不在 PR CI 裡,合併後隔週才會紅。
-      # 指令與 composition-fidelity.yml(2026-12-07 起只剩手動,排程退場)逐字相同(同一份 storybook build 已含樣板 story);本機約 5 秒,這個 job 預估 7–8 分(上限 15)。2026-12-06 起只在第 b 格跑(見 job 檔頭)。
+      # 同一份 storybook build 已含樣板 story;本機約 5 秒,這個 job 預估 7–8 分(上限 15)。只在第 b 格跑(見 job 檔頭)。失敗時下一步上傳兩邊的圖與差異圖。
       - name: Composition fidelity —— 樣板複製品 vs DS canonical(像素 + DOM)
         if: matrix.part == 'b'
         run: |
@@ -1644,6 +1644,20 @@ jobs:
             --consumer-root=apps/template \
             --require-mappings \
             --threshold-pct=0.5
+
+      - name: Upload composition fidelity diff images on failure
+        if: failure() && matrix.part == 'b'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: composition-fidelity-artifacts
+          path: |
+            .git/governance-runtime/evidence/visual/composition-fidelity/baseline/
+            .git/governance-runtime/evidence/visual/composition-fidelity/consumer/
+            .git/governance-runtime/evidence/visual/composition-fidelity/diff/
+            .git/governance-runtime/evidence/visual/composition-fidelity/report.json
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
 
   verify-browser-overlay:
     name: Verify browser(overlay + theme gates)

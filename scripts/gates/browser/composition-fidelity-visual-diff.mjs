@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/ds-canonical/references/composition-fidelity.md#機制三層 「僅「忠實複製 replica」或「同 story 跨版本回歸」才比 render identity」
+// @implements packages/design-system/ds-canonical/references/composition-fidelity.md#層 3 用法 「一組可執行的對照都沒有或標記寫壞 → exit 2」
 /**
  * composition-fidelity-visual-diff.mjs
  *
@@ -116,7 +117,7 @@ if (args.selftest) {
 
 // v2 (2026-05-27 M31 synthesis Step 5):G1-G5 fixes + 2 enhancements
 // G1 hardcoded id → parse storybook-static/index.json 動態 derive
-// G2 no CI gate → consumed by .github/workflows/composition-fidelity.yml
+// G2 no CI gate → 每個 PR 都跑:.github/workflows/ci.yml「Composition fidelity」,失敗時上傳兩邊的圖與差異圖
 // G3 only scan App.tsx → glob *.stories.tsx + *.tsx for @story-baseline
 // G4 0.5% pixel threshold too lax → per-mapping @composition-fidelity-threshold: override
 // G5 no viewport/theme/density normalize → force common before screenshot
