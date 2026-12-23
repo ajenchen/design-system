@@ -27,7 +27,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:e81a5824085a1ed77ba63989585d2284e838507df036ff730c18c75d4dfb1cc4` |
 | canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:db05dbb2d433cea881507c85f7b769009057014dcc45f761b7d5069085b1eb2c` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:44439f8cd42e156136404dcfbdc1e33e3e190f0ef21b888d36c7399407a46e5f` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:ec15bd4a1b36993f4bffe60937e4fe7acab7b21c7b540387bd6d6eaa96157c4d` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:1bd43bf5ccc0c20f382200682ef5a6c022c57ee5a010bfae456c80058d6a6808` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:d2f652439bba99e4d8ea880ee44f41daff409c731a1d1f26c398839b5a1ef158` |
 | canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:b7c2953e3e730a90df14de1d261476bbef342c5d5c65d87ed3193dbe26567b72` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
@@ -289,7 +289,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-lifecycle-validator | `scripts/lib/provider-lifecycle.mjs` | `sha256:b32166f916dda54a07556690c3a058eae0fdc2182bbc093d67bc9b296e314a30` |
 | provider-neutral-benchmark-policy | `governance/benchmarks` | `sha256:60687ee4256209ffc58339137c24f6adb2c80f1924de81984c38cb1bb2a760ad` |
 | provider-neutral-consumer-receipts | `governance/consumer-receipts` | `sha256:c0fdd108422caa7d7d89970c2b9e69f567ec51b1cffb9899f6278b8431bdcc67` |
-| provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:17d14af72ee3f9bdd52f9e9814f2e29bccf8a8a45e465f004b61ad4d1994ac91` |
+| provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:496436af9d2d7a8f47b73106433b4c2499010e081342712ad6bafff8c00cf1ff` |
 | provider-neutral-memory | `governance/memory` | `sha256:6ba6519ecfe570dfd6b806b7a2f7fd0f751bd0ab215d744154d98f4025d55bc1` |
 | provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:112524fb944e44e845a2ff5e542e64ad2bf50c209ddad965e9a777895355f3ac` |
 | provider-neutral-planning-ledger | `governance/planning` | `sha256:9688a0ca678df8213378df5a95ea1c2030c2287814905d2e446bda1d575aa0e1` |

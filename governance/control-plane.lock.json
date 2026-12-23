@@ -10,7 +10,7 @@
   "contractDigest": "sha256:5fdaa766eefacc54090e4ddbc93f3f7ba573d05507f06981df50e12ed8b71ae5",
   "files": [
     {
-      "hash": "sha256:70b45ca353122458eabee8b6003acad7287ef09d13599682656681f440c8d61b",
+      "hash": "sha256:49e99d3d01f3a32de1969cc3bcf7c9752333145a1ddec2c1ff96699eb56c9236",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55563,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d7afd1d93e8a70c6c3e201e284955ed43bfc16c2ffc4c58d7eb2b008c44e2130",
+      "hash": "sha256:a2019235e7105e2527fd1fbc35f243143e9b358528d0b6626da3558b98c54e2a",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 134565,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:72cf0380f12e3d144127131904e5643d56f78e79a1de27a4db1b865db524c999",
+  "inputDigest": "sha256:b90bcb53c0832e08fc158038f17a7cebf5b13134683fcc328ae57415eb4bf928",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:2f31e627b0b74b25384e18b38f94b1fbe786225288ee4ec1e64f70c9bd39c875",
+  "snapshotDigest": "sha256:69f88eb916cd390a93d5401fa163401770f68411e276fc9f09f6dd91ffe6137b",
   "sources": [
     {
       "hash": "sha256:d450abc7dd2dce9bb24849ab8e2862560ae9dab3e205cf7b4ef75609e64a3893",
@@ -699,7 +699,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 30,
-      "hash": "sha256:ec15bd4a1b36993f4bffe60937e4fe7acab7b21c7b540387bd6d6eaa96157c4d",
+      "hash": "sha256:1bd43bf5ccc0c20f382200682ef5a6c022c57ee5a010bfae456c80058d6a6808",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3101,7 +3101,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 1,
-      "hash": "sha256:17d14af72ee3f9bdd52f9e9814f2e29bccf8a8a45e465f004b61ad4d1994ac91",
+      "hash": "sha256:496436af9d2d7a8f47b73106433b4c2499010e081342712ad6bafff8c00cf1ff",
       "id": "provider-neutral-defense-verdicts",
       "mode": "0755",
       "ownerRepo": "design-system",

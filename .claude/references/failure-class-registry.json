@@ -4159,9 +4159,6 @@
   "scripts/tests/test-audit-consumer-a11y.mjs": {
    "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
   },
-  "scripts/tests/gates/static/test-audit-content-quality.mjs": {
-   "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
-  },
   "scripts/tests/gates/static/test-audit-gate-meta-test-coverage.mjs": {
    "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
   },
