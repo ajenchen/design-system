@@ -1,5 +1,5 @@
 // @anatomy-rationale:
-//   ColorMatrix N/A — 欄位外框的顏色見 Field 設計規格「色彩對照表」,選單列見 Menu 設計規格「色彩對照表」;本元件沒有自己的顏色(people-picker.spec.md §A 繼承表)。
+//   ColorMatrix N/A — 欄位外框的顏色見 Field 設計規格「色彩對照表」,選單列見 DropdownMenu 設計規格「色彩對照表」;本元件沒有自己的顏色(people-picker.spec.md §A 繼承表)。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { useState, type ComponentProps } from 'react'
