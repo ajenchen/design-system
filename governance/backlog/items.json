@@ -47997,7 +47997,7 @@
       "kind": "user-directed",
       "status": "open",
       "order": 175,
-      "orderReason": "排 0.1.0-beta.169(user 原話「ds發版之後順便把 workspace 的 ds package 也版更」:本來就是 168 發布之後才做的事,不能排在 168 裡)",
+      "orderReason": "排 0.1.0-beta.169(user 原話「ds發版之後順便把 workspace 的 ds package 也版更」)。延後理由(發布後):要等 0.1.0-beta.168 發布並讀回,產品範本庫才裝得到",
       "rootCause": "downstream-upgrade-and-release-after-ds",
       "goalLink": {
         "block": "quality",
@@ -48534,7 +48534,7 @@
         "block": "quality",
         "component": "quality-design"
       },
-      "orderReason": "排 0.1.0-beta.169。①:欄寬約 122px 時才會遇到,打字的位置被標籤擠出欄位;要先訂標籤最窄多寬,這版不動",
+      "orderReason": "排 0.1.0-beta.168。①:欄位約 122px、只選一顆時,打的字被標籤擠出欄位看不到;照現有規格就知道怎麼修,不往後排",
       "suggestion": "先訂標籤最窄多寬,再讓只有一顆時照多顆的規則讓位給打的字;人員選擇、附件列、表格格子共用同一層,一起看",
       "evidence": [
         "多顆時照「打的字的寬 + 插入點」留位,放不下的收成 +N;只有一顆時不走這條",
@@ -49077,21 +49077,23 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "①",
+      "valueGate": "recordOnly",
       "title": "檢視器的圖片載入失敗時,畫面沒有任何說明",
       "rootCause": "image-renderer-has-no-load-error-state",
       "goalLink": {
         "block": "quality",
         "component": "quality-design"
       },
-      "orderReason": "排 0.1.0-beta.169。①:使用者只看到破圖示與檔名,不知道是壞掉還是還沒好。要先選樣子,不趕進 0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.169:要使用者選樣子或規則,這一版維持現在,附圖再問。① 不符:規格沒有定圖片載入失敗的樣子,兩份規格說法還相反,要先選。② 不符:沒有檢查紅。③ 不符:使用者沒有提過這一件",
       "suggestion": "用檢視器裡「不能預覽」已經在用的版面(圖示 + 檔名 + 一句說明),字用「圖片載入失敗。請下載後檢視。」;不能下載時只留前半句。附圖給使用者選",
       "evidence": [
         "修前瀏覽器實測:404 的圖片畫出 102×21px 的破圖示與檔名,縮放照樣寫 100%",
         "兩份規格說法不同:file-viewer.spec.md 寫未來可用 Fallback 兜底(空狀態的版面),empty.spec.md 寫失敗不准用空狀態、要用 Alert + 重試",
-        "DS 沒有現成的字,兩種做法都要新增一句可換的字(中英文)"
+        "DS 沒有現成的字,兩種做法都要新增一句可換的字(中英文)",
+        "DS 既有立場:packages/design-system/src/components/FileViewer/file-viewer.spec.md:308(圖片載入失敗這一版不處理)、packages/design-system/src/components/Empty/empty.spec.md:42(失敗用提示加重試,不用空狀態)。為什麼收斂不了:照前者的方向會畫成「不能預覽」那個版面,照後者會在檔案位置放一則提示加重試鈕,兩種畫面不同"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "askUser": true
     },
     {
       "id": "BL-958",
@@ -49105,7 +49107,7 @@
         "block": "quality",
         "component": "quality-classes"
       },
-      "orderReason": "排 0.1.0-beta.169。①:選項超過一頁就選不到後面的",
+      "orderReason": "排 0.1.0-beta.168。①:並存的對話框開著時,旁邊下拉的選項超過一頁就選不到後面的;照現有規格就知道怎麼修,不往後排",
       "suggestion": "讓並存的捲動鎖把旁邊那一區開出來的浮層也算進去;修好後拿掉 dialog.spec.md「並存」裡寫明的限制",
       "evidence": [
         "瀏覽器實測(40 個選項):對話框開著時滾四格,清單捲了 0;對話框沒開時同一份清單捲了 400",
@@ -49125,7 +49127,7 @@
         "block": "quality",
         "component": "quality-classes"
       },
-      "orderReason": "排 0.1.0-beta.169。①:系統固定勾著、不能點掉的成員會不見。規格沒寫,要先定",
+      "orderReason": "排 0.1.0-beta.168。①:「取消全選」把停用、不能點掉的已選選項一起清掉;跟全選不會選到停用的不對稱;照現有規格就知道怎麼修,不往後排",
       "suggestion": "取消全選時留下停用而已選的,跟全選不會選到停用的選項對稱",
       "evidence": [
         "瀏覽器實測:三個已選、其中一個停用,按「取消全選」後值是空的",
@@ -49145,7 +49147,7 @@
         "block": "quality",
         "component": "quality-classes"
       },
-      "orderReason": "排 0.1.0-beta.169。①:跟可評分的停用不一樣;規格沒說唯讀的值算不算,要先定",
+      "orderReason": "排 0.1.0-beta.168。①:查過規則,唯讀的評分用一般箭頭是對的,規格少一句;照現有規格就知道怎麼修,不往後排",
       "suggestion": "先定唯讀的值停用時要不要禁止游標;要的話跟可評分的同一個做法",
       "evidence": [
         "瀏覽器實測:唯讀停用是一般箭頭(整顆不接指標),可評分停用與停用按鈕都是禁止游標",
@@ -49158,20 +49160,22 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "①",
+      "valueGate": "recordOnly",
       "title": "併排欄位組裡,停用的下拉與停用的按鈕畫法跟停用的輸入框不同",
       "rootCause": "field-group-disabled-member-selector-misses-select-and-button",
       "goalLink": {
         "block": "quality",
         "component": "quality-design"
       },
-      "orderReason": "排 0.1.0-beta.169。①:同一排停用的格子長得不一樣;改了畫面會變,要先定",
+      "orderReason": "排 0.1.0-beta.169:要使用者選樣子或規則,這一版維持現在,附圖再問。① 不符:規格寫明這個畫法要先由使用者決定。② 不符:沒有檢查紅。③ 不符:使用者沒有提過這一件",
       "suggestion": "停用的成員一律放最底層、用同一個不透明的框色",
       "evidence": [
         "瀏覽器實測:停用的輸入框層級恆為 0;停用的下拉是 2,滑過還會抬到 3",
-        "停用的按鈕框色是半透明的,停用的輸入框是不透明的"
+        "停用的按鈕框色是半透明的,停用的輸入框是不透明的",
+        "DS 既有立場:packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md:173(統一停用成員的畫法會改畫面,先由使用者決定)。為什麼收斂不了:照現在停用的下拉與按鈕跟停用的輸入框框線深淺不同;統一之後併排的停用欄位框線會變,規格把這個決定留給使用者"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "askUser": true
     },
     {
       "id": "BL-962",
@@ -49185,7 +49189,7 @@
         "block": "quality",
         "component": "quality-classes"
       },
-      "orderReason": "排 0.1.0-beta.169。①:那個標記不屬於這種角色,無障礙檢查會報。DS 內沒有這種用法",
+      "orderReason": "排 0.1.0-beta.168。①:可打勾的選單列多帶一個不屬於它的讀屏標記,無障礙檢查會報;照現有規格就知道怎麼修,不往後排",
       "suggestion": "role 不是 option 時不輸出 aria-selected,或在規格寫明 switchIndicator 只給 DropdownMenu 用",
       "evidence": [
         "瀏覽器實測:role=\"menuitemcheckbox\" 同時帶 aria-checked 與 aria-selected"
@@ -49197,14 +49201,14 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "①",
+      "valueGate": "recordOnly",
       "title": "檢視器可換的文字「尚無說明」永遠不會出現",
       "rootCause": "viewer-readonly-description-label-unused",
       "goalLink": {
         "block": "quality",
         "component": "quality-classes"
       },
-      "orderReason": "排 0.1.0-beta.169。①:產品翻譯了一句畫面上看不到的字",
+      "orderReason": "排 0.1.0-beta.169。① 不符:畫面正確(唯讀的空值全設計系統一律顯示「-」),只是多一句用不到的可換文字;對外的參數要使用者說退場才拿掉。② 不符:沒有檢查紅。③ 不符:使用者沒有提過這一件",
       "suggestion": "拿掉 descriptionPlaceholderReadOnly(唯讀空值全 DS 一律顯示「-」),升版說明寫一句",
       "evidence": [
         "瀏覽器實測:唯讀、沒有說明時面板顯示「-」,找不到「尚無說明」"
@@ -49216,14 +49220,14 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "valueGate": "①",
+      "valueGate": "recordOnly",
       "title": "CommandEmptyStatus 的 loading 參數沒有人傳",
       "rootCause": "command-empty-status-loading-never-passed",
       "goalLink": {
         "block": "quality",
         "component": "quality-classes"
       },
-      "orderReason": "排 0.1.0-beta.169。①:讀程式的人以為載入中有另外處理;使用者看不到差別",
+      "orderReason": "排 0.1.0-beta.169。① 不符:使用者看不到差別,只是多一個沒人傳的參數;對外的參數要使用者說退場才拿掉。② 不符:沒有檢查紅。③ 不符:使用者沒有提過這一件",
       "suggestion": "拿掉這個參數",
       "evidence": [
         "讀程式確認:唯一的呼叫(command.tsx 的 Command 根)只傳 text;載入中由 CommandLoading 自己報讀"
@@ -49343,12 +49347,12 @@
       "askUser": true,
       "title": "13 個會改到畫面或操作的選擇,附圖給使用者選(規格組 4 題、指引組 9 題併成一項)",
       "rootCause": "visual-choice-not-decided-in-spec",
-      "valueGate": "①",
+      "valueGate": "recordOnly",
       "goalLink": {
         "block": "quality",
         "component": "quality-design"
       },
-      "orderReason": "排 0.1.0-beta.169:選了都會改到看得見的畫面或操作;0.1.0-beta.168 維持現在的樣子,不是發版前的題目",
+      "orderReason": "排 0.1.0-beta.169:要使用者選樣子或規則,這一版維持現在,附圖再問。① 不符:13 處照現行規格畫,沒有畫錯,是兩種寫法要選哪一種。② 不符:沒有檢查紅。③ 不符:使用者沒有提過這一件",
       "suggestion": "一題附一張現在與改後的對照圖再問。(1) 同一頁有表格與表單都出錯:甲 = 表格改用表單那個較深的錯誤字色;乙 = 維持現在兩種顏色。建議甲。(2) 欄位是紅框、選單關著,用鍵盤走過去:甲 = 錯誤狀態另外畫出焦點;乙 = 維持現在看不出來。建議甲。(3) 月曆欄寬 61 到約 100,有時段的事件只看得到時間:甲 = 門檻提高到約 107,先拿掉時間留標題(星期縮成一字也會提早);乙 = 維持。建議甲。(4) 主區旁邊開著代理面板時,並存的對話框:甲 = 維持現在,在扣掉面板後的範圍置中;乙 = 在整個視窗置中。建議甲。(5) 步驟條目前那一步不能點,鍵盤走到時畫不畫焦點框。現在的樣子(畫)跟使用者 2026-09-07 的原話字面相反,排第一題:甲 = 不畫,跟原話字面一致;乙 = 照畫,登記成例外;焦點留在原地,不畫就看不出自己在哪。建議乙。(6) 點樹狀清單列上的按鈕(⋯),那一列要不要也變成選取:甲 = 不選取,跟檔案列、表格一樣;乙 = 維持會選取。建議甲。(7) 分段按鈕的焦點框畫在外面還是裡面:甲 = 改成裡面,跟同樣緊貼的分裂按鈕一樣;乙 = 維持外面,登記成例外。建議甲。(8) 檔案檢視器的說明欄打到一半按 Esc:甲 = 第一下先回到原本的說明,第二下才關;乙 = 維持整個關掉、打的字不存。建議甲。(9) 停用的圖表、地圖,滑過去要不要出現禁止符號:甲 = 要,跟其他停用的東西一樣;乙 = 不要,寫成例外。建議甲。(10) 頁面清單每一列的左右留白:甲 = 一律跟頁首對齊(寬鬆密度 24);乙 = 固定 16 與跟密度變兩種都准。建議甲。(11) 進度跑完、失敗用哪顆圖示:甲 = 照圖示表,圈起來的勾與叉,範例一起改;乙 = 維持範例現在的單勾。建議甲。(12) 一般圖示有沒有 24 這個大小:甲 = 拿掉,品牌標誌寫成例外;乙 = 留著。建議甲。(13) 整頁載入失敗(500)長什麼樣:先畫兩三種再選。先問第 (5) 題:只有它跟使用者的原話相反",
       "evidence": [
         "DS 既有立場:packages/design-system/src/components/DataTable/data-table.spec.md:716(表格格子的錯誤訊息用 text-error)、packages/design-system/src/tokens/color/color.spec.md:396(表單欄位的錯誤字色)。為什麼收斂不了:兩份規格各寫各的,照哪一份另一邊的畫面都會變",
@@ -49399,7 +49403,7 @@
         "block": "quality",
         "component": "quality-design"
       },
-      "orderReason": "排 0.1.0-beta.169。①:產品會照範例抄;三處改了都看得見,不趕進 0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168。①:三處範例跟規格寫的不一樣,產品會照範例抄;照現有規格就知道怎麼修,不往後排",
       "suggestion": "三處都照規格改,改完附前後圖給使用者看。(1) 「移到垃圾桶」的確認鈕改成一般主按鈕,紅底留給救不回來的刪除。(2) 頁籤那一則寫明「沒有側欄時」,並改用大號。(3) 看板的進行中、等待中圖示改用 `text-info`,跟其他元件在白底用的同一階",
       "evidence": [
         "packages/design-system/src/stories-helpers/examples/demo-actions.tsx:111(確認框最後一顆一律紅底,30 天內救得回來的「移到垃圾桶」也用它)。規格:packages/design-system/src/components/Button/button.spec.md:225(紅底主按鈕 = 立即且不可逆)",
@@ -49420,7 +49424,7 @@
         "block": "quality",
         "component": "quality-design"
       },
-      "orderReason": "排 0.1.0-beta.169。①:使用者看到兩顆永遠按不動的鈕;規格已寫只有一張時不要放外側,0.1.0-beta.168 先避開",
+      "orderReason": "排 0.1.0-beta.168。①:圖片輪播只有一張時,外側還留著兩顆永遠按不動的箭頭;照現有規格就知道怎麼修,不往後排",
       "suggestion": "只有一張時,外側的空位與兩顆箭頭一起收掉,跟疊在圖上的箭頭一樣,產品不用自己分情況。收掉後,規格「只有一張時不傳 `outside`」那句一起拿掉。畫面會變,附前後圖",
       "evidence": [
         "packages/design-system/src/components/Carousel/carousel.tsx:195(箭頭在外側時固定讓出左右空位)、:352、:405(兩顆箭頭到端點只變停用,不看有幾張)",
@@ -49435,18 +49439,20 @@
       "status": "open",
       "title": "側欄與樹狀清單的單一列沒有「處理中」的樣子,猜不到結果的操作進行中沒有東西可看",
       "rootCause": "row-has-no-busy-look",
-      "valueGate": "①",
+      "valueGate": "recordOnly",
       "goalLink": {
         "block": "quality",
         "component": "quality-design"
       },
-      "orderReason": "排 0.1.0-beta.169。①:在列上按了「重新同步」這類操作,看不出正在做;要先選樣子,不趕進 0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.169:要使用者選樣子或規則,這一版維持現在,附圖再問。① 不符:沒有畫錯,是還沒有「處理中」這種列的樣子,要先選。② 不符:沒有檢查紅。③ 不符:使用者沒有提過這一件",
       "suggestion": "先畫一到兩種樣子給使用者選,兩個元件用同一種。例:列首圖示換成轉圈,或列尾放一顆小轉圈。定了之後,規格裡「已知缺口」那句改成做法",
       "evidence": [
         "packages/design-system/src/patterns/element-anatomy/inline-action.spec.md:31(寫明這兩處還沒有現成的「處理中」列樣子)",
-        "packages/design-system/src/components/Sidebar/sidebar.tsx、packages/design-system/src/components/TreeView/tree-view.tsx(單一列沒有表示處理中的參數)"
+        "packages/design-system/src/components/Sidebar/sidebar.tsx、packages/design-system/src/components/TreeView/tree-view.tsx(單一列沒有表示處理中的參數)",
+        "DS 既有立場:packages/design-system/src/patterns/element-anatomy/inline-action.spec.md:31(操作要等時由宿主那一列表示進行中,單一列還沒有現成的樣子)。為什麼收斂不了:列首圖示換成轉圈、或列尾放一顆小轉圈,兩種畫面都說得通,規格沒有選"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "askUser": true
     },
     {
       "id": "BL-971",
@@ -49627,12 +49633,12 @@
       "askUser": true,
       "title": "新建表單送出成功後,送出鈕還能再按,同一份資料會送兩次",
       "rootCause": "create-form-submit-stays-enabled-after-success",
-      "valueGate": "①",
+      "valueGate": "recordOnly",
       "goalLink": {
         "block": "quality",
         "component": "quality-design"
       },
-      "orderReason": "排 0.1.0-beta.169:要改的是「新建一律可按」這條規則,這一版只整理範例,先不動行為",
+      "orderReason": "排 0.1.0-beta.169:要使用者選樣子或規則,這一版維持現在,附圖再問。① 不符:照現行規格「新建一律可按」做的,要不要改規則由使用者選。② 不符:沒有檢查紅。③ 不符:使用者沒有提過這一件",
       "suggestion": "建議:新建表單送出成功、之後一個字都沒改時,送出鈕也停用,跟更新表單「沒改就不用存」同一條;改了任一欄或呼叫 reset() 就恢復。改在 use-form-validation.ts 的 submitDisabled 一處,全部表單一起生效,form-validation.spec.md「Submit Button 狀態」同步補一列。另一種:規則不動,只把評分範例改成 intent: 'update'(評分送出後可以改),產品自己的表單仍要各自處理。選哪一種會改變看得到的行為,要問 user",
       "evidence": [
         "DS 既有立場:packages/design-system/src/components/Field/form-validation.spec.md:15(新建表單一律可按)、packages/design-system/src/components/Field/form-validation.spec.md:28(只有更新表單送出成功後算沒改)。為什麼收斂不了:規格講的都是送出之前,沒講新建送出成功之後;停用的話,送完那顆按鈕會變灰,不停用的話,再按一次就會重送並多跳一則通知",
@@ -49650,12 +49656,12 @@
       "askUser": true,
       "title": "視窗很矮時,滑過開的人員名片中段只露出 48px,狀態與欄位幾乎看不到",
       "rootCause": "fixed-header-and-footer-starve-scroll-body-in-short-window",
-      "valueGate": "①",
+      "valueGate": "recordOnly",
       "goalLink": {
         "block": "quality",
         "component": "quality-design"
       },
-      "orderReason": "排 0.1.0-beta.169:只有視窗高約 480px 以下才看得到,改法會動到浮層「頭尾永遠在畫面上」的規則",
+      "orderReason": "排 0.1.0-beta.169:要使用者選樣子或規則,這一版維持現在,附圖再問。① 不符:照現行規格「頭尾永遠在畫面上」做的,視窗高約 480px 以下才看得到,要不要改規則由使用者選。② 不符:沒有檢查紅。③ 不符:使用者沒有提過這一件",
       "suggestion": "建議:可用高放不下「頭 + 尾 + 中段至少兩列」時,整張一起捲,頭尾不再固定;放得下時照舊只捲中段。寫進 overlay-surface.spec.md「Viewport-aware scroll chain invariant」,名片、Popover、HoverCard 用同一條;先量 Popover 有沒有同樣的情形再定範圍。這會改變矮視窗的樣子,要問 user",
       "evidence": [
         "DS 既有立場:packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md:309(視窗太小時頭尾永遠看得到、中段自己捲)、packages/design-system/src/components/ProfileCard/profile-card.spec.md:138(過長時中段捲動)。為什麼收斂不了:照這條規則,視窗高 360px 時頭尾幾乎佔滿、中段只剩 48px;改成整張一起捲,中段看得完,但頭像與「查看更多」會捲出畫面",
@@ -49672,12 +49678,12 @@
       "askUser": true,
       "title": "選單的選項抓失敗時該顯示什麼,規格沒寫;現在跟「沒有選項」長得一樣",
       "rootCause": "picker-load-failure-state-undefined",
-      "valueGate": "①",
+      "valueGate": "recordOnly",
       "goalLink": {
         "block": "quality",
         "component": "quality-design"
       },
-      "orderReason": "排 0.1.0-beta.169:要新增一個看得見的狀態,先對過標竿再給 user 選",
+      "orderReason": "排 0.1.0-beta.169:要使用者選樣子或規則,這一版維持現在,附圖再問。① 不符:規格沒有定失敗要不要在選單裡顯示,是新增一種狀態,要先選。② 不符:沒有檢查紅。③ 不符:使用者沒有提過這一件",
       "suggestion": "建議:SelectMenu 的清單狀態表多一列「抓失敗」,用現有的訊息列顯示失敗的字,旁邊一顆「重試」;Select、Combobox、PeoplePicker 共用這一份,字與重試的動作由產品給。開工前先查三家標竿怎麼做,再把兩種樣子畫出來問 user",
       "evidence": [
         "DS 既有立場:packages/design-system/src/components/SelectMenu/select-menu.spec.md:226(抓完是 0 筆就顯示「沒有選項」)、packages/design-system/src/components/Calendar/calendar.spec.md:416(月曆的載入失敗由產品在外面放 Alert)。為什麼收斂不了:選單已經自己顯示載入中與沒有選項,失敗要不要比照有兩種畫面 —— 清單裡多一列「載入失敗」加「重試」,或照月曆由產品在欄位下方寫錯誤字、清單仍顯示「沒有選項」",
