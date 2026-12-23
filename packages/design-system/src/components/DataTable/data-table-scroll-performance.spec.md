@@ -1,5 +1,5 @@
 # DataTable 捲動效能設計原則(虛擬捲動 / 預掛緩衝 / 列殼 / 捲動中的 hover;獨立 SSOT)
-> **現行規則**:上下各預掛固定 10 列(「預掛緩衝」現況段;`overscan` 傳小於 10 沒有作用)、捲動零空白、同時只有一列有滑過底色(「指標底下那一列永遠有 hover 反應」)、快速捲動時新列先畫輕量版、捲動開始就收起人員名片。自適應緩衝與列殼已停用,下面標了停用的段落是紀錄。
+> **現行規則**:還沒捲過時上下各預掛 `overscan` 列(預設 5),開始捲就補到至少 10 列,捲得比重畫快時只在捲動方向掛 2 列(「預掛緩衝」現況段、「捲得比重畫快時不多掛」)、捲動零空白、同時只有一列有滑過底色(「指標底下那一列永遠有 hover 反應」)、快速捲動時新列先畫輕量版、捲動開始就收起人員名片。自適應緩衝與列殼已停用,下面標了停用的段落是紀錄。
 
 > **本 spec 是 DataTable 捲動效能的獨立 SSOT**(2026-09-27 從 `data-table.spec.md` 抽出「預掛緩衝(overscan)— 隨機器能力自適應」與「六之三、Runtime perf budget canonical」兩段,避免單一 spec 超過 800 行硬上限(1016 行,待辦總帳 N19 / OE9);內容零改動,只加本檔頭與檔尾指標)。三區域架構 / 六之二 Column 寬度 API + 不變條件 / 捲軸 canonical 仍住 `./data-table.spec.md`,缺陷登記住 `./data-table-known-defects.spec.md`;程式碼對應 `data-table.tsx`(虛擬化、`decideShell`(列殼,2026-09-16 起停用,見「快速捲動的列殼」段首)、`syncHoverUnderPointer`、`setHoveredRow`、`rowDragScrollLatch`);機械閘 `scripts/gates/browser/data-table-fast-scroll.mjs` / `data-table-scroll-cost.mjs` / `data-table-scroll-perception.mjs` / `data-table-overscan-adaptive-invariant.mjs` / `data-table-row-cache-deps-invariant.mjs` / `data-table-hover-exclusivity-invariant.mjs` / `data-table-row-under-pointer-invariant.mjs` / `runtime-perf-datatable.mjs`。
 >
@@ -428,7 +428,7 @@ A/A 那份量不到或兩份參考機制不同 → 地板只看 ref。
 
 - `bordered={false}` 沒有外框那一圈可以蓋四角,維持圓角裁切,捲動開始仍回主執行緒一次。這個設定只用在資料量極少、不會溢出的展示型表格(data-table.spec.md「六、外框規則」),不在快速捲動的情境裡。
 - 表格外面的容器自己是「圓角 + 裁切」時(使用端把表格放進這樣的卡片、對話框),同樣每次回主執行緒 —— 表格管不到外層;閘紅的時候會把那一層指名出來。
-- 四個角的畫法換了(原本是邊框 + 圓角裁切,現在是最上層疊一圈),每個角有 2–3 個像素與原本差 1–8 階(放大才看得出來);底下墊的底只認最近一層不透明底與它上面最近一層 `bg-surface`,與黏住的面板同一個限制(data-table.spec.md「Header」底色那段的已知限制)。
+- 四個角的畫法換了(原本是邊框 + 圓角裁切,現在是最上層疊一圈),每個角有 2–3 個像素與原本差 1–8 階(放大才看得出來);底下墊的底與黏住的面板同一套、同樣的限制(data-table.spec.md「Header」底色那段)。
 
 **閘**:`scripts/gates/browser/data-table-scroll-cost.mjs` S0 —— 兩則範例各送 6 格滾輪(每格等捲動位置真的變了才送下一格),追蹤裡 PostingHitTestToMainThread 事件必須 0 筆;滾輪沒捲動、或追蹤裡沒有 6 次捲動開始 = 儀器失效,不當成通過。每一趟另跑對照組(注入「圓角 + `overflow: hidden`」),必須量到回主執行緒,量不到 = 這支閘看不見它要防的事,同樣紅;另一組對照把直的浮動捲軸那一層拿掉,也必須量到。 S0b —— 在內嵌頁裡把滑鼠真的停到列上、等把手亮了再滾 4 次,一樣必須 0 筆;捲動盒的底必須是不透明純色;兩個對照組(把手併回外框那一層、拿掉捲動盒的底)任一抓不到 = 紅。頂層頁面量不出 S0b 這件事(把手併回去也是 0 筆),所以一定要在內嵌頁裡量。S0b 每一次都等捲軸收起、畫面靜止才滾下一次,看不到浮動捲軸那一條;那一條由 S0 的連續滾動量。
 
