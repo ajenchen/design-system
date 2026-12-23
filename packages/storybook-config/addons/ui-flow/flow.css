@@ -335,15 +335,17 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   font-size: var(--font-body-size);
   font-weight: 550;
 }
-/* A counter-scaled title must not cover the next link in the row. */
+/* A counter-scaled title must not cover the next link in the row. Its line is
+   21 pixels high. The three above it are empty and belong to the button too,
+   which needs 24 to press. */
 .uf-world[data-overview='true'] .uf-frame h3 {
-  height: 21px;
+  box-sizing: border-box;
+  height: 24px;
+  padding-top: 3px;
   max-width: 42.5%;
   font-size: var(--font-caption-size);
-  overflow-x: clip;
+  overflow: hidden;
 }
-/* The low title of the overview leaves 21 pixels. Reach up into the empty space
-   above it for a target of 24. */
 .uf-world[data-overview='true'] .uf-frame a.uf-play {
   position: relative;
 }
