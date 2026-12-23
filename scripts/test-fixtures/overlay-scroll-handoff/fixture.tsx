@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/design-system/components/D
 const kase = new URLSearchParams(window.location.search).get('case') ?? ''
 const NOTES = Array.from({ length: 40 }, (_, i) => `第 ${i + 1} 週:結帳逾時率、重試次數與付款供應商回應時間。`)
 const text = { padding: 12, width: 220 } as const
+const para = { marginBlock: '0 var(--layout-space-loose)' } as const
 
 /**
  * 捲動區:錨點在第三段,前後都有內容可捲。
@@ -23,10 +24,10 @@ const text = { padding: 12, width: 220 } as const
  */
 function Pane({ children }: { children: ReactNode }) {
   return (
-    <div id="pane" style={{ height: 420, overflowY: 'auto', padding: 16, backgroundColor: 'var(--surface-raised)' }}>
-      {NOTES.slice(0, 2).map((n) => <p key={n} style={{ margin: '0 0 16px' }}>{n}</p>)}
+    <div id="pane" style={{ height: 420, overflowY: 'auto', padding: 'var(--layout-space-loose)', backgroundColor: 'var(--surface-raised)' }}>
+      {NOTES.slice(0, 2).map((n) => <p key={n} style={para}>{n}</p>)}
       {children}
-      {NOTES.slice(2).map((n) => <p key={n} style={{ margin: '0 0 16px' }}>{n}</p>)}
+      {NOTES.slice(2).map((n) => <p key={n} style={para}>{n}</p>)}
     </div>
   )
 }
@@ -40,7 +41,7 @@ function SelectionLayer({ children }: { children: ReactNode }) {
   })
   return (
     <>
-      <p id="anchor" ref={paragraph} style={{ margin: '0 0 16px' }}>選取的這一段</p>
+      <p id="anchor" ref={paragraph} style={para}>選取的這一段</p>
       <Popover open>
         <PopoverAnchor virtualRef={anchor} />
         <PopoverContent id="layer" align="start" width="hug" aria-label="編輯選取的文字" onOpenAutoFocus={(e) => e.preventDefault()}>{children}</PopoverContent>
