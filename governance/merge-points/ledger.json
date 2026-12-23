@@ -37694,6 +37694,398 @@
           ]
         }
       }
+    },
+    {
+      "id": "168-mp-next20",
+      "at": "2026-12-23T09:26:04.602Z",
+      "version": "0.1.0-beta.168",
+      "head": "446e64dc619204f009b230e42dca97841cad22da",
+      "covers": [
+        "8b0a31097ab753f67e8c462b19dddc17dddabfe3",
+        "cc9684a83d874e29acded03ae5991928fd7a7cb6",
+        "e7e60340f14e51f3607ed9b6e4e4a89414e71198",
+        "64f92acee8ae10d29d114e3b8dfe0514db554b63",
+        "679e90f8935c7b3cb5da0d5d68c4412fb89038fc",
+        "19f3a7cddb6cb1f21738b0620238819157a0a9bf",
+        "c344471ee81ed7e2c9a9cb562d5dd634ae3e1e86",
+        "11ac5c71417f9657b36397a2c6845eccc7f64d01"
+      ],
+      "packages": [
+        {
+          "name": "table-speed",
+          "agents": [
+            "aa7d4e9ce65777117"
+          ],
+          "tokens": {
+            "input": 254,
+            "output": 137121,
+            "cacheRead": 29454008,
+            "cacheWrite": 2805645,
+            "total": 32397028,
+            "fresh": 2943020
+          },
+          "wallMinutes": 136.55,
+          "roles": {
+            "implement": 0,
+            "review": 1
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 0,
+              "total": 0,
+              "models": []
+            },
+            "review": {
+              "fresh": 2943020,
+              "total": 32397028,
+              "models": []
+            }
+          },
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 3,
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "overlay-scroll-2",
+          "agents": [
+            "a9ce72939d3f74d97"
+          ],
+          "tokens": {
+            "input": 86,
+            "output": 68989,
+            "cacheRead": 8623815,
+            "cacheWrite": 568475,
+            "total": 9261365,
+            "fresh": 637550
+          },
+          "wallMinutes": 53.97,
+          "roles": {
+            "implement": 0,
+            "review": 1
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 0,
+              "total": 0,
+              "models": []
+            },
+            "review": {
+              "fresh": 637550,
+              "total": 9261365,
+              "models": []
+            }
+          },
+          "split": null,
+          "backlog": [
+            "BL-895"
+          ],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 3,
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "overlay-x-menu-zoom",
+          "agents": [
+            "a07b10eea20613b7f",
+            "a232706fd93ea3aa4",
+            "a6350fa0130085388",
+            "a84901e4dd2888c90",
+            "ac73ba3856be487a9",
+            "adc7d45404c4a663b",
+            "aed16f8d1271e9b0a",
+            "afe488133d6ed91e2"
+          ],
+          "tokens": {
+            "input": 534,
+            "output": 345998,
+            "cacheRead": 54613609,
+            "cacheWrite": 3825973,
+            "total": 58786114,
+            "fresh": 4172505
+          },
+          "wallMinutes": 190.91,
+          "roles": {
+            "implement": 6,
+            "review": 2
+          },
+          "perRole": {
+            "implement": {
+              "fresh": 2603692,
+              "total": 30457799,
+              "models": []
+            },
+            "review": {
+              "fresh": 1568813,
+              "total": 28328315,
+              "models": []
+            }
+          },
+          "split": null,
+          "backlog": [
+            "BL-044",
+            "BL-084",
+            "BL-128",
+            "BL-146",
+            "BL-248",
+            "BL-401"
+          ],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": [
+            "budget"
+          ],
+          "requiredFixes": 10,
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 9557,
+          "output": 4379077,
+          "cacheRead": 1354612606,
+          "cacheWrite": 37105698,
+          "total": 1396106938,
+          "fresh": 41494332
+        },
+        "since": null,
+        "until": null,
+        "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+        "models": [],
+        "stops": {
+          "untagged": {
+            "blocks": 2,
+            "amended": 0,
+            "acted": 2,
+            "rewordOnly": 0,
+            "noReply": 0,
+            "fresh": 20160769
+          }
+        },
+        "preToolStops": {}
+      },
+      "coordinatorAgents": [
+        "a38c21ab06e1db24c",
+        "a40d92852c8d9cd46",
+        "a4755af406b2ce2f7",
+        "a7cfd153569c4af51",
+        "a83e50efc6f820dd1",
+        "ab414f869bf80ce42",
+        "aed88cc8173852c1a",
+        "af83d85c6e02525d1"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 13831,
+        "toolCalls": 21305,
+        "contextTokens": 3799843861,
+        "over300kTokens": 207679868,
+        "subagentContextTokens": 2408116000,
+        "fixedLoad": {
+          "at": "2026-12-23T09:17:25.974Z",
+          "files": [
+            "~/design-system/CLAUDE.md",
+            "~/design-system/AGENTS.md",
+            "~/design-system/.claude/rules/meta-patterns.md",
+            "~/design-system/.claude/rules/work-process.md",
+            "~/workspace/CLAUDE.md",
+            "~/workspace/AGENTS.md"
+          ],
+          "instructionsChars": 68288,
+          "instructionsCjk": 13604,
+          "skillListingChars": 28574,
+          "skillListingCjk": 1144,
+          "estTokens": 59401
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": {
+          "calls": 338,
+          "p50Ms": 10,
+          "p90Ms": 23,
+          "byEvent": {
+            "SessionStart": {
+              "calls": 338,
+              "p50Ms": 10,
+              "p90Ms": 23
+            }
+          }
+        },
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": [
+            "51288865852"
+          ],
+          "wallMinutes": 31.37,
+          "machineMinutes": 788.92,
+          "jobs": {
+            "build-browser-artifact": 2.22,
+            "build-reference-artifact": 2.35,
+            "container-closed-git": 1.83,
+            "governance-control-plane": 5.08,
+            "hooks-ci-replay": 21.48,
+            "hooks-linux": 14.52,
+            "pack-release-candidate": 2.58,
+            "verify-authority-candidate": 1.15,
+            "verify-browser-a11y": 22.17,
+            "verify-browser-agent": 24.07,
+            "verify-browser-calendar-month": 39.6,
+            "verify-browser-control-groups": 21.08,
+            "verify-browser-cursor": 4.55,
+            "verify-browser-datatable": 15.15,
+            "verify-browser-datatable-baseline": 33.35,
+            "verify-browser-datatable-dpr2": 12.65,
+            "verify-browser-datatable-handles": 22.08,
+            "verify-browser-datatable-perception": 13.4,
+            "verify-browser-datatable-pinned": 14.57,
+            "verify-browser-datepicker-range-underline": 6.07,
+            "verify-browser-doc-headings": 20.93,
+            "verify-browser-escape-focus-control": 31.07,
+            "verify-browser-field-dialog-steps": 14.4,
+            "verify-browser-field-edges": 9.77,
+            "verify-browser-film": 13.88,
+            "verify-browser-focus-inputs": 25.1,
+            "verify-browser-footer-gutter": 8.77,
+            "verify-browser-horizontal-overflow": 6.23,
+            "verify-browser-interaction": 15.45,
+            "verify-browser-layout": 17.62,
+            "verify-browser-layout-edges": 43.73,
+            "verify-browser-nested-dismiss": 66.68,
+            "verify-browser-overlay": 13.45,
+            "verify-browser-overlay-rows": 4.95,
+            "verify-browser-overlay-rows-control": 7.6,
+            "verify-browser-range-latest": 19.97,
+            "verify-browser-searchable-fields": 50.28,
+            "verify-browser-searchable-menu-focus": 16.48,
+            "verify-browser-select-all": 13.68,
+            "verify-browser-sidebar-keyboard": 8.88,
+            "verify-browser-sweeps": 13.9,
+            "verify-browser-tree-navigation": 11.63,
+            "verify-fresh-consumer": 12.33,
+            "verify-nightly-harness-for-changes": 42.93,
+            "verify-static": 17.8
+          },
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next19"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "51288865852",
+        "firstReadback": "failure",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [
+            {
+              "id": "51288865852",
+              "sha": "446e64dc619204f009b230e42dca97841cad22da",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ],
+          "shas": [
+            "446e64dc619204f009b230e42dca97841cad22da",
+            "030d6dda5094111df21be7239df8f51ed547340d",
+            "18959a16969f8de5729f3d7a538948425377eb9d"
+          ],
+          "closed": true,
+          "earlier": [
+            {
+              "id": "51237959843",
+              "sha": "6c8cdae65b0bec4016cf8cc4ecc92092dc9a84ba",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "51244577210",
+              "sha": "50817a10336a6efbf7eae4825032ecda24d1dd58",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "51255247397",
+              "sha": "6046c8cd6ca7ac7e794b59e7e6a6569f0cbcb6d5",
+              "attempts": 1,
+              "conclusion": "failure"
+            },
+            {
+              "id": "51277671287",
+              "sha": "d1c3fbf4cbde5395c97aec979ba518c61413269d",
+              "attempts": 1,
+              "conclusion": "failure"
+            }
+          ]
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [
+            {
+              "job": "full-suite",
+              "jobName": "Full suite(合併前 exact head 全套)",
+              "step": "Every job of the full suite must have succeeded"
+            },
+            {
+              "job": "governance-control-plane",
+              "jobName": "Governance control plane(套件測試 + provider-neutral 殘留)",
+              "step": "Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"
+            },
+            {
+              "job": "verify-browser-datatable",
+              "jobName": "Verify browser(DataTable pixel gates) (a)",
+              "step": "DataTable pixel invariants (browser)"
+            },
+            {
+              "job": "verify-browser-overlay",
+              "jobName": "Verify browser(overlay + theme gates) (a)",
+              "step": "Overlay and theme invariants (browser)"
+            },
+            {
+              "job": "verify",
+              "jobName": "Verify(tsc + tests + compile + build)",
+              "step": "Every verify job must have succeeded"
+            }
+          ]
+        }
+      }
     }
   ],
   "alignments": [
@@ -45273,6 +45665,661 @@
             "reason": "../newcomp/newcomp.md:沒寫「做多 N 處」"
           },
           "at": "2026-12-22T05:56:24.515Z"
+        },
+        {
+          "pkg": "overlay-scroll-2",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "不適用",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "滿足",
+            "G9": "滿足",
+            "G10": "不適用",
+            "G11": "滿足",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足",
+            "G19": "滿足",
+            "G20": "不適用"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 1,
+            "c": 1,
+            "derived": [
+              {
+                "decision": "浮層自己的清單到底後接著捲後面的內容",
+                "item": "BL-895",
+                "shown": "還沒:發版前最後一則回覆講給他聽(只有操作行為,沒有畫面)"
+              }
+            ]
+          },
+          "derivedShown": [
+            {
+              "pkg": "audit-final",
+              "decision": "畫面看得到:浮層打開時焦點落在清單(修前落在底部按鈕)。改前改後 visual/7a-list-focus.png",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 16 張,圖「打開只有清單的視窗：停在清單，以前停在「取消」」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "audit-final",
+              "decision": "畫面看得到:日期打完,框裡換回顯示寫法(打 2026-4-2 → 2026/04/02;修前停在 2026-4-2)。改前改後 visual/7a-typed-date.png",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 15 張,圖「打「2026-4-2」再按 Enter」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "audit-final",
+              "decision": "畫面看得到:表頭選單不列篩選面板選不到的欄",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 10 張,圖「「提醒時間」的選單，少了「依此欄篩選」」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "audit-final",
+              "decision": "畫面看得到:單獨的圓形 +N 是完整的圓(修前第二顆起左邊缺一塊)。改前改後 visual/7a-plus-n.png",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 7 張,圖「單獨的「+N」是完整的圓」;他有意見,照他說的改完,新成品頁再給他看過",
+              "quote": "成品我都看完了，還要多久發版",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T02:00:35.845Z(新成品頁版本 1797990618-bde3 上只留一則、沒有對這一件提意見;user 親口,逐字)"
+            },
+            {
+              "pkg": "audit-final",
+              "decision": "畫面看得到:手機寬度下時間欄排在月曆下面(修前在右邊、被切掉)。改前改後 visual/8-date-time-narrow.png",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 15 張,圖「手機寬度」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "devmode",
+              "decision": "等待約 0.4 秒後才顯示提示",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 20 張,圖「開發檢視：右邊那句「正在載入設計系統元件名稱…」」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "doc-words",
+              "decision": "三則範例的內容換了:行內提醒五則變一則加按鈕、商品圖三張變兩張加一張還沒載入、通知偏好四個選項變兩個",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 19 張,圖「行內提醒」、「商品圖」、「通知偏好」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "ui-flow-notes",
+              "decision": "縮小時只留編號,放大才展開文字",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 20 張,圖「流程畫布縮小：只有編號」、「流程畫布放大：編號展開成文字」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "浮層裡沒寫尺寸的輸入框和按鈕矮一號",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 1 張,圖「按鈕打開的浮層」",
+              "quote": "可以",
+              "ref": "看圖頁第三版的留言 2026-12-22T23:56:43Z(thread a24bbb8c;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "滑出小卡裡沒寫尺寸的輸入框和按鈕矮一號",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 1 張,圖「滑過名稱跳出的小卡」;他有意見,照他說的改完,新成品頁再給他看過",
+              "quote": "成品我都看完了，還要多久發版",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T02:00:35.845Z(新成品頁版本 1797990618-bde3 上只留一則、沒有對這一件提意見;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "表格「欄位顯示」面板的搜尋框矮一號",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 1 張,圖「表格的「欄位顯示」：只有搜尋框變矮」",
+              "quote": "可以",
+              "ref": "看圖頁第三版的留言 2026-12-22T23:56:50Z(thread 1ddf45d0;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "標頭裡沒寫尺寸的輸入框和按鈕矮一號",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 1 張,圖「標頭裡的搜尋框和「新增」」",
+              "quote": "可以",
+              "ref": "看圖頁第三版的留言 2026-12-22T23:56:56Z(thread 4c00b692;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "滑過一列時,時間和未讀數讓位給操作鈕",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 2 張,圖「第一列是滑過的樣子」",
+              "quote": "可以",
+              "ref": "看圖頁第三版的留言 2026-12-22T23:57:03Z(thread 001cac4f;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "右側面板的標題離按鈕更遠",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 3 張,圖「右側面板的標題」",
+              "quote": "可以",
+              "ref": "看圖頁第三版的留言 2026-12-22T23:58:30Z(thread 93af20ba;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "附件欄位不能改時只剩檔案清單,沒檔案就一槓",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 4 張,圖「附件，不能改」",
+              "quote": "可以",
+              "ref": "看圖頁第三版的留言 2026-12-22T23:58:40Z(thread 83a515d6;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "必填的附件欄位沒放檔案時虛線框變紅",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 5 張,圖「必填的附件沒放檔案」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "不能改的密碼只畫固定八個圓點",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 4 張,圖「密碼，不能改」",
+              "quote": "可以",
+              "ref": "看圖頁第三版的留言 2026-12-22T23:58:47Z(thread 74987129;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "日期打錯時框變紅",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 5 張,圖「打了不存在的日期」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "空的唯讀期間只剩一槓",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 4 張,圖「還沒填的期間，不能改」",
+              "quote": "可以",
+              "ref": "看圖頁第三版的留言 2026-12-22T23:58:51Z(thread 690f4e26;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "滑桿和分段按鈕不能改時,值外面畫灰框",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 4 張,圖「滑桿和分段按鈕，不能改」",
+              "quote": "可以",
+              "ref": "看圖頁第三版的留言 2026-12-22T23:58:57Z(thread 131d8a19;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "側欄分組標題太長時截成一行",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 3 張,圖「側欄的分組標題」",
+              "quote": "可以",
+              "ref": "看圖頁第三版的留言 2026-12-22T23:58:34Z(thread 3101d01b;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "大尺寸欄位裡的勾選框、開關、圓鈕跟著變大",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 6 張,圖「大尺寸的欄位」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "頭像的狀態點往內靠到圓邊上",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 7 張,圖「狀態點的位置，四種大小」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "名片上狀態文字往右移 6",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 7 張,圖「名片：「線上」兩個字往右 6」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "分頁和籤條一路捲到下拉鈕旁邊",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 8 張,圖「上面是分頁，下面是籤條」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "列裡的小按鈕,自己的選單開著時一直有淡底色",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 9 張,圖「右上角的「⋯」，選單開著」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "深色模式的格線跟外框一樣暗",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 9 張,圖「深色模式的格線」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "停用的選單列,右邊的字不再特別淡",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 9 張,圖「停用的兩列，看右邊的字」;他有意見,照他說的改完,新成品頁再給他看過",
+              "quote": "成品我都看完了，還要多久發版",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T02:00:35.845Z(新成品頁版本 1797990618-bde3 上只留一則、沒有對這一件提意見;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "只勾一部分又不能改時,叉改成橫槓",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 6 張,圖「只勾一部分，不能改」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "停用欄位裡又寫了唯讀的勾選和開關,畫成停用的樣子",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 6 張,圖「停用，又設成不能改」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "提問卡的面板太矮時,題目和關閉鈕留在上面",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 17 張,圖「AI 提問卡太矮時，題目和關閉鈕留在上面」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "批次操作列放不下時,從最後一顆開始收進「⋮」",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 12 張,圖「寬度不夠的批次操作」;他有意見,照他說的改完,新成品頁再給他看過",
+              "quote": "成品我都看完了，還要多久發版",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T02:00:35.845Z(新成品頁版本 1797990618-bde3 上只留一則、沒有對這一件提意見;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "表格載入中的灰條由表格自己畫",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 12 張,圖「表格載入中」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "詳情列的標籤和內容重新對齊",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 13 張,圖「上半是左右排，下半是上下排」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "檔案檢視器滾一格只放大一點",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 14 張,圖「滾輪滾一格之後」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "檔案檢視器選了「符合寬度」再換下一個檔,回到整張",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 14 張,圖「選「符合寬度」，馬上換下一個檔」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "檔案檢視器到最後一個檔時,箭頭留著、變停用",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 14 張,圖「最後一個檔，右邊的箭頭」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "檔案檢視器縮放的下拉鈕多一個提示",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 14 張,圖「滑過縮放的下拉鈕」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "在對話框裡拖曳一列,拖著的影子不再被切掉",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 11 張,圖「在視窗裡拖第一列」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "清單列的頭像換大一號時,列跟著變高",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 2 張,圖「頭像換大一號」;他有意見,照他說的改完,新成品頁再給他看過",
+              "quote": "成品我都看完了，還要多久發版",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T02:00:35.845Z(新成品頁版本 1797990618-bde3 上只留一則、沒有對這一件提意見;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "頭像、星星放進一段文字時不再撐高那一行",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 7 張,圖「頭像、星星放進文字」;他有意見,照他說的改完,新成品頁再給他看過",
+              "quote": "成品我都看完了，還要多久發版",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T02:00:35.845Z(新成品頁版本 1797990618-bde3 上只留一則、沒有對這一件提意見;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "滑到下一列時,上一列的拖曳把手直接消失",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 11 張,圖「剛從第一列滑到第二列」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "左右兩半的按鈕:外框由哪一半畫、寬度不撐開",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 18 張,圖「左右兩半的按鈕：放在直的版面裡不會被拉寬」、「中間那條線只畫一次，深色模式才不會比外框亮」;他有意見,照他說的改完,新成品頁再給他看過",
+              "quote": "成品我都看完了，還要多久發版",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T02:00:35.845Z(新成品頁版本 1797990618-bde3 上只留一則、沒有對這一件提意見;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "寬度容器旁邊那一欄怎麼放",
+              "shown": "看不到:這條規定撤回了,寬度容器只包主內容,旁邊那一欄怎麼放由產品定",
+              "ref": "packages/design-system/src/components/WidthContainer/width-container.spec.md「內容旁有目錄、說明欄」"
+            },
+            {
+              "pkg": "shown",
+              "decision": "並排面板打開後,焦點直接進輸入框",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 16 張,圖「打開旁邊的面板：直接停在輸入框」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "已經存好的時間欄篩選條件看得到欄名,但不能新選",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 10 張,圖「篩選時選欄位，少了「提醒時間」」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "關掉議程詳情後,焦點回到那一則;那一則不在了就給下一則",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 16 張,圖「看完一則再關掉：回到那一則；那一則不在了就給下一則」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "shown",
+              "decision": "時間選單裡不能選現在時,寫「現在的時間不可選」",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 15 張,圖「只能選上班時間，現在是凌晨 3:10」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "audit2-delta",
+              "decision": "規格沒寫、這一包自己定的四處:關掉議程詳情後的焦點順序(calendar-views.spec.md)、「現在的時間不可選」這句字(time-picker.spec.md)、決策卡放不下時選項區自己捲(agent-decision-card.spec.md)、同名的人每一位都要給 id(people-picker.spec.md);四處規格都標了 AI 推導",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 15、16、17 張,圖「只能選上班時間，現在是凌晨 3:10」、「看完一則再關掉：回到那一則；那一則不在了就給下一則」、「AI 提問卡太矮時，題目和關閉鈕留在上面」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "audit3",
+              "decision": "並排面板打開後焦點進輸入框,同浮層形態(前一版規格寫並排不移焦,這一包改的)",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 16 張,圖「打開旁邊的面板：直接停在輸入框」(同一張圖,audit3 那一包也記過這一件)",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "audit3",
+              "decision": "部分勾選在唯讀與檢視畫橫槓,同可以改時的符號(規格那一句是這一包寫的)",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 6 張,圖「只勾一部分，不能改」(同一張圖,audit3 那一包也記過這一件)",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "audit3",
+              "decision": "已存的時間欄條件看得到欄名,但不能新選",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 10 張,圖「篩選時選欄位，少了「提醒時間」」(同一張圖,audit3 那一包也記過這一件)",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "bl872",
+              "decision": "Calendar 範例維持最小寬 480、橫向捲",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 22 張,圖「手機寬度」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "devmode-ux",
+              "decision": "等待約 0.4 秒後才顯示提示",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 20 張,圖「開發檢視：右邊那句「正在載入設計系統元件名稱…」」(同一張圖,devmode-ux 那一包也記過這一件)",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "first-pick",
+              "decision": "面板從空的變成有內容時,先出現名稱與尺寸,其餘屬性下一格補上",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 20 張,圖「第一次點選的瞬間：名稱和尺寸」、「下一瞬間：其餘補上」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "landing-spec",
+              "decision": "自己選的縮放比例不被重算、點內容不關檢視器",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 14 張,圖「放大到 100%，再打開資訊面板」、「開著合約，點一下內文之後：以前整個關掉」;他有意見,照他說的改完,新成品頁再給他看過",
+              "quote": "成品我都看完了，還要多久發版",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T02:00:35.845Z(新成品頁版本 1797990618-bde3 上只留一則、沒有對這一件提意見;user 親口,逐字)"
+            },
+            {
+              "pkg": "newcomp",
+              "decision": "整組的寬等於兩半的寬,直向容器裡不撐開",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 18 張,圖「左右兩半的按鈕：放在直的版面裡不會被拉寬」;他有意見,照他說的改完,新成品頁再給他看過",
+              "quote": "成品我都看完了，還要多久發版",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T02:00:35.845Z(新成品頁版本 1797990618-bde3 上只留一則、沒有對這一件提意見;user 親口,逐字)"
+            },
+            {
+              "pkg": "small5",
+              "decision": "「此刻」停用時附的那句原因",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 15 張,圖「只能選上班時間，現在是凌晨 3:10」(同一張圖,small5 那一包也記過這一件)",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "spec4",
+              "decision": "自己選的縮放比例不被重算、點內容不關檢視器",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 14 張,圖「放大到 100%，再打開資訊面板」、「開著合約，點一下內文之後：以前整個關掉」(同一張圖,spec4 那一包也記過這一件);他有意見,照他說的改完,新成品頁再給他看過",
+              "quote": "成品我都看完了，還要多久發版",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T02:00:35.845Z(新成品頁版本 1797990618-bde3 上只留一則、沒有對這一件提意見;user 親口,逐字)"
+            },
+            {
+              "pkg": "split",
+              "decision": "選單以整組為基準、最窄 = max(180, 整組寬)",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 18 張,圖「左右兩半的按鈕比較窄：選單最窄 180」、「左右兩半的按鈕比較寬：選單跟整組一樣寬」;他有意見,照他說的改完,新成品頁再給他看過",
+              "quote": "成品我都看完了，還要多久發版",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T02:00:35.845Z(新成品頁版本 1797990618-bde3 上只留一則、沒有對這一件提意見;user 親口,逐字)"
+            },
+            {
+              "pkg": "table",
+              "decision": "選單與 Popover 剛打開就按在外面也算;Dialog / Sheet 不補",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 21 張,圖「在第一個檔案按右鍵，再到第二個按右鍵，馬上點旁邊空白處」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "ui",
+              "decision": "行尾沒寫顏色的元素跟著弱化色",
+              "shown": "看過:確認頁「這一版 AI 定的畫面，請你看過」第 9 張,圖「選單右邊的人數」",
+              "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+              "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:17:02Z(看圖頁第三版上這一張沒有留言;user 親口,逐字)"
+            },
+            {
+              "pkg": "rules",
+              "decision": "空狀態範例卡片的左右內距改照版面間距",
+              "shown": "看不到:電腦寬度下兩版一樣；只有手機寬度時，範例裡的說明文字換行位置不同。那是說明頁的排版，不是元件",
+              "ref": "commit dff44af01"
+            },
+            {
+              "pkg": "shown",
+              "decision": "表格寬度貼內容時,總寬少 3",
+              "shown": "看不到:每一欄少 1、整張少 3（385 變 382）；文字、行數、列高都沒變，並排也看不出來",
+              "ref": "commit 0a3d41cbf"
+            },
+            {
+              "pkg": "shown",
+              "decision": "表格靠上對齊、標題換兩行時,第一行跟同列對齊",
+              "shown": "看不到:只移動 1 到 2。要疊起來比才看得到",
+              "ref": "commit 7d4008ea3"
+            },
+            {
+              "pkg": "shown",
+              "decision": "檔案檢視器縮圖列的非圖片檔往下半格",
+              "shown": "看不到:只移動 0.5，比一條線還細",
+              "ref": "commit 5cc68c3f9"
+            },
+            {
+              "pkg": "shown",
+              "decision": "藏著時打開、之後才露出來的面板不搶焦點",
+              "shown": "看不到:上一版本來就不搶焦點，畫面和鍵盤位置都跟上一版一樣；這條是把行為寫清楚並加測試",
+              "ref": "commit 4a3addb1d"
+            }
+          ],
+          "consumerImpact": {
+            "files": 12,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "state-compare-21.json",
+                "diffs": 0,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 3,
+            "tokens": 1500000,
+            "metric": "fresh",
+            "wallMinutes": 90,
+            "governanceSharePercent": 30,
+            "source": "協調者收件時的估計,不是使用者給的上限"
+          },
+          "usage": {
+            "unmeasured": "第二版在合併預備機、核對在本機代理,花費各自在那邊的對話紀錄;這一台只收件與修三條"
+          },
+          "returns": {
+            "count": 2
+          },
+          "review": {
+            "reports": 1,
+            "overreach": null,
+            "reason": "~/ws-handoff/docs/platform/briefs/b168/reviews/overlay-scroll-2.md:「做多 N 處」寫了 2 行(一份報告只寫一行)"
+          },
+          "at": "2026-12-23T09:26:13.185Z"
+        },
+        {
+          "pkg": "overlay-x-menu-zoom",
+          "goals": {
+            "G1": "滿足",
+            "G2": "滿足",
+            "G3": "滿足",
+            "G4": "滿足",
+            "G5": "滿足",
+            "G6": "不適用",
+            "G7": "滿足",
+            "G8": "滿足",
+            "G9": "滿足",
+            "G10": "滿足",
+            "G11": "滿足",
+            "G12": "滿足",
+            "G13": "不適用",
+            "G14": "滿足",
+            "G15": "不適用",
+            "G16": "滿足",
+            "G17": "不適用",
+            "G18": "滿足",
+            "G19": "滿足",
+            "G20": "滿足"
+          },
+          "items": {},
+          "basis": {
+            "a": 0,
+            "b": 0,
+            "c": 10,
+            "derived": [
+              {
+                "decision": "錨定浮層的定位外殼在每一種螢幕上都自己一層",
+                "item": "BL-895",
+                "shown": "看過:使用者 2026-12-23T07:00Z 在 Mac 1 倍螢幕上試正常版,「都捲得動，確保這是有找到root cause追根究柢乾淨、高效可以一勞永逸的解法」;1 倍 Windows 上字邊緣的差別另外講給他聽"
+              },
+              {
+                "decision": "浮層左緣、上緣外側不到 1px 時由程式接手捲動",
+                "item": "BL-895",
+                "shown": "看不到:只影響那條線上捲不捲得動,畫面不變"
+              },
+              {
+                "decision": "頭像移除鈕用淺灰底、深色 ×、× 10px",
+                "item": "BL-897",
+                "shown": "看過:建議頁上 × 的三種樣子並排圖,使用者 2026-12-23T06:32:15Z 留言「照你建議」"
+              },
+              {
+                "decision": "浮動鈕按右鍵,選單對齊它自己;檔案列、表格列、卡片照舊開在滑鼠旁",
+                "item": "BL-898",
+                "shown": "看過:「7 個已經改了的畫面，請你看一下」第 7 件的改前改後圖,使用者 2026-12-23T07:54:15Z 留言「都可以」"
+              },
+              {
+                "decision": "從畫布標題開出的分頁先收起側欄,工具列留著",
+                "item": "BL-809",
+                "shown": "還沒:從畫布標題開出的分頁,左邊側欄先收起、左上角有按鈕叫回"
+              },
+              {
+                "decision": "不再把畫布當成貼圖,每一格都直接繪製",
+                "item": "BL-809",
+                "shown": "還沒:縮放停下後文字不再挪一下、不再從糊變清楚"
+              },
+              {
+                "decision": "一格滾輪在約 150 毫秒內滑完,連著轉就接續不停",
+                "item": "BL-809",
+                "shown": "還沒:滾輪一格的縮放變成連續滑動"
+              },
+              {
+                "decision": "縮放與捲動都平順接續;用多久來一筆分辨滑鼠和觸控板;捏合和手指 1:1,Mac 滑鼠慢轉一格約放大 4%",
+                "item": "BL-809",
+                "shown": "還沒:縮放與捲動一直在動、捏合跟手指 1:1、Mac 滑鼠慢轉一格約放大 4%"
+              },
+              {
+                "decision": "跨過顯示細節的門檻時,標題平順讓位、標籤淡入 0.16 秒;系統設定減少動態時不做",
+                "item": "BL-809",
+                "shown": "還沒:縮放跨過顯示細節的門檻時,標題平順讓位、標籤淡入"
+              },
+              {
+                "decision": "縮放途中收起備註提示",
+                "item": "BL-809",
+                "shown": "還沒:縮放途中備註提示不跳出來"
+              }
+            ]
+          },
+          "consumerImpact": {
+            "files": 37,
+            "unmeasured": false
+          },
+          "stateCompare": {
+            "required": true,
+            "submitted": true,
+            "receipts": [
+              {
+                "path": "state-compare-23.json",
+                "diffs": 204,
+                "unexplained": 0
+              }
+            ]
+          },
+          "budget": {
+            "agents": 4,
+            "tokens": 3000000,
+            "metric": "fresh",
+            "wallMinutes": 240,
+            "governanceSharePercent": 30,
+            "source": "協調者收件時的估計,不是使用者給的上限"
+          },
+          "usage": {
+            "unmeasured": "縮放在 Dev Mode 那台、浮層根因在合併預備機、核對在本機代理,花費各自在那邊的對話紀錄"
+          },
+          "returns": {
+            "count": 3
+          },
+          "review": {
+            "reports": 1,
+            "overreach": 0
+          },
+          "at": "2026-12-23T09:26:13.185Z"
         },
         {
           "pkg": "page",

@@ -190,7 +190,8 @@
         "2026-12-04 e51caaaec:lib/i18n README 鍵清單補 calendar.goToWeek()(i18n-label-catalog 0)",
         "2026-12-04 PR #187 CI「overlay nested dismiss」第 0/5 片紅:efde52360 週數格整格 onClick 的略過判斷與日期格逐字相同,calendar-outside-dismiss 閘 month-cell-no-skip 突變錨點命中 2 次 → INSTRUMENT-FAIL。ci3 d4217e21d 錨點帶下一行 dayStopOf(e.currentTarget) 只認日期格;修前 1 / 修後 0,突變照舊紅月檢視 5 列。週數格整格點擊另由 calendar-month-invariant WN6-cell 量。",
         "2026-12-05 夜:0.1.0-beta.160 協調者派出 BL-004 剩下三件(複本 b160-cal,另兩位做時區 / 跨天拖研究),user 說暫緩後全部停止;複本工作樹 0 改動、0 commit,研究沒有成果檔,沒有半成品",
-        "2026-12-19 協調者全掃該做卻沒排 168 的項(第 61 輪 2041c8cab 的 commit 訊息點名):本項維持暫緩不排 168,依據是 blockedReason 裡 user 原話「這可以放入暫緩等我說開始才開始」"
+        "2026-12-19 協調者全掃該做卻沒排 168 的項(第 61 輪 2041c8cab 的 commit 訊息點名):本項維持暫緩不排 168,依據是 blockedReason 裡 user 原話「這可以放入暫緩等我說開始才開始」",
+        "2026-12-23 補給使用者看圖(https://claude.ai/artifact/WF1WSCk9mWKCHyeb157fu4 第 6 件):週與日檢視:全天區最多 3 列、整點實線半點虛線、滑過空白時段不變色。他 07:54:15Z 在頁首留言「都可以」(討論串 14afab7b-55db-42db-bd36-6e3a22174997)"
       ],
       "parts": [
         {
@@ -4476,7 +4477,8 @@
         "packages/design-system/src/components/DataTable/data-table.tsx:4956 showDragHandle 只給 depth 0;:4940 註解寫子列機制已在",
         "ds-canonical/references/drag-canonical.md:13「合法 target 與 position 是各元件業務語意」、:118 Future-reserved「DataTable nested row 的 cross-parent/inside reparent … 必先更新 DataTable spec/API」",
         "workspace 2026-11-29 深夜回報(轉述 owner 同意「DS 只開機制、合法由消費者判斷」的分工,逐字原文 tmp/work-2026-11-25-backup/notes/consumer-feedback/2026-11-29-workspace-datatable-nested-row-drag.md)",
-        "2026-12-04 0.1.0-beta.160(wp/dtint):子列把手開關 enableSubRowDrag、判斷回呼 canDropRow + 寫回回呼 onRowMove(位置含 inside;onRowReorder 維持 before / after)、子孫循環防護與原位判斷(DataTable/lib/row-move.ts,拖曳與選單共用)、放進去 = 整列 dropIndicatorInside 底色(上 25% / 中 50% / 下 25%,展開有子列的列沒有「之後」)、列選單「上移 / 下移 / 移到…」(公開 DataTableRowMoveItems;沒傳 rowActions 時 DS 自動補 ⋯)、播報 movedToParent、表格被模態對話框蓋住時把手收起(BL-099 只認 inert,模態對話框設的是 aria-hidden;T8);規格 data-table.spec.md Row drag「樹狀搬移」「點得到的替代路徑」、drag-canonical.md 能力矩陣與 Future-reserved、props-naming.md「列的搬移」;閘 data-table-invariants.mjs TP + T0–T8(各附對照組),test-data-table-invariants.mjs ㉘(弄壞會紅且指名)"
+        "2026-12-04 0.1.0-beta.160(wp/dtint):子列把手開關 enableSubRowDrag、判斷回呼 canDropRow + 寫回回呼 onRowMove(位置含 inside;onRowReorder 維持 before / after)、子孫循環防護與原位判斷(DataTable/lib/row-move.ts,拖曳與選單共用)、放進去 = 整列 dropIndicatorInside 底色(上 25% / 中 50% / 下 25%,展開有子列的列沒有「之後」)、列選單「上移 / 下移 / 移到…」(公開 DataTableRowMoveItems;沒傳 rowActions 時 DS 自動補 ⋯)、播報 movedToParent、表格被模態對話框蓋住時把手收起(BL-099 只認 inert,模態對話框設的是 aria-hidden;T8);規格 data-table.spec.md Row drag「樹狀搬移」「點得到的替代路徑」、drag-canonical.md 能力矩陣與 Future-reserved、props-naming.md「列的搬移」;閘 data-table-invariants.mjs TP + T0–T8(各附對照組),test-data-table-invariants.mjs ㉘(弄壞會紅且指名)",
+        "2026-12-23 補給使用者看圖(https://claude.ai/artifact/WF1WSCk9mWKCHyeb157fu4 第 5 件):可拖曳的表格列尾多一顆 ⋮。他 07:54:15Z 在頁首留言「都可以」(討論串 14afab7b-55db-42db-bd36-6e3a22174997)"
       ],
       "valueGate": "③",
       "suggestion": "0.1.0-beta.160(2026-12-02 由 159 改排)(2026-12-02 改排:158 額度與時程用在表格列高 / 拖曳落點修正 BL-159 / 172 / 175–177 / 180,本項沒做;159 接在 BL-177 落點重寫之後 —— 跨上層落點要用 BL-177 的「指標底下畫面上看得到的列」判定;表格調整照 user 規則先交 Fable 框架。原排 158(2026-12-01 研究定案,不用問 user;research-158-decisions-interaction-2026-12-01.md):兩個選填開關(子列把手、跨上層 / 放進某列底下)照原計畫;鍵盤 / 點得到的替代路徑 = 列的選單加「移到…」開小視窗選新上層與位置(上層下拉只列產品判斷回呼允許的、排除自己與子孫,位置預設最後),加上規格已有的上移 / 下移;不做鍵盤拾起與縮排快捷鍵(Atlassian 明文不建議方向鍵);列沒有 ⋯ 選單時的放法依 BL-029;小視窗長相是 AI 推導,做完給 user 看預覽;新公開名過三重 test、閘 + 對照組、帳本 added",
@@ -5567,7 +5569,8 @@
         "2026-12-01 完成(0.1.0-beta.158):packages/design-system/src/lib/i18n/en-us.ts EN_US_LABELS(43 componentKey、422 鍵,satisfies I18nLabelCatalog,不再有待定鍵)+ 運算子覆蓋表 packages/design-system/src/lib/i18n/en-us-filter-operators.json(30 鍵 → AG Grid release-36.3.0 advancedFilter 鍵 / 行號 / 原文;例外 2 個:operatorHasAllOf「is all of」、operatorIsRelative「is within」;日期不晚於 / 不早於 = AG Grid 原字 <= / >=)+ 閘 scripts/i18n-en-us-labels-invariant.mjs OP-AG(對照組:改一個字 / 多一個沒列的例外 / 覆蓋表與原文不符各自紅);中文預設 data-table-filter-labels.ts where / and / or =「當 / 且 / 或」、date-picker.tsx rangeStart/End(DateTime)Placeholder =「開始日期 / 結束日期」【後兩者協調者依證據收斂判定:MUI X zhTW 且 / 或;Ant zh_TW rangePlaceholder、MUI X zhTW startDate / endDate】",
         "2026-12-01 進度(0.1.0-beta.158):packages/design-system/src/lib/i18n/en-us.ts EN_US_LABELS(43 componentKey、392 鍵,D1–D5 照建議)+ EN_US_PENDING_KEYS(data-table-filter-panel 29 個運算子鍵);閘 scripts/i18n-en-us-labels-invariant.mjs(+ meta-test,CI 靜態步)。剩:(a) 運算子一手查證 —— MUI X v9.18.1 localeTextConstants 缺 between / relative / has all of / has none of / 布林述語;AG Grid release-36.3.0 en-US advancedFilter* 缺 has all of、相對日期是逐區間運算子、日期不晚於 / 不早於只有符號;Airtable 缺 starts / ends with、between、布林述語;HubSpot 缺布林述語、日期屬性沒有 on or before / after;(b) 篩選面板中文預設混英文 Where / And / Or(data-table-filter-labels.ts),MUI X zhTW 且 / 或、AG Grid zh-TW 和 / 或,兩家都沒有 Where;(c) DatePicker.Range 端點名 DS 預設是英文 Start date / End date(+ date time),Ant zh_TW rangePlaceholder ['開始日期','結束日期']、MUI X zhTW startDate / endDate 開始日期 / 結束日期;「選了值後讀屏念不到日期」已當 a11y bug 修(端點名 + 值)",
         "2026-12-01 Q9 是「確保」:落地要有機械檢查 —— 運算子英文字逐字取自同一家(覆蓋表證明種類 ⊇ DS),不得混用多家;Q7 / Q8 / Q10 / Q11 user 沒留言,照建議【AI 解讀,user 未逐題表態】",
-        "tmp/work-2026-11-25-backup/notes/decisions/research-158-decisions-english-strings-2026-12-01.md 第 0、2 節:D1 六份寫作規範五份句首大寫(Microsoft、Carbon、Atlassian、Material 3、Fluent 2),Apple 每字大寫;D2 dnd-kit 念 id、react-beautiful-dnd 只念位置、MUI X / React Aria 念名稱,DS TreeView 已是名稱 + 位置(tree-view.tsx:162);D3 影響 51 處、filter-operators.ts:43 有一份沒人用的 labelEn;D4 影響 8 處;D5 Microsoft「Avoid please」"
+        "tmp/work-2026-11-25-backup/notes/decisions/research-158-decisions-english-strings-2026-12-01.md 第 0、2 節:D1 六份寫作規範五份句首大寫(Microsoft、Carbon、Atlassian、Material 3、Fluent 2),Apple 每字大寫;D2 dnd-kit 念 id、react-beautiful-dnd 只念位置、MUI X / React Aria 念名稱,DS TreeView 已是名稱 + 位置(tree-view.tsx:162);D3 影響 51 處、filter-operators.ts:43 有一份沒人用的 labelEn;D4 影響 8 處;D5 Microsoft「Avoid please」",
+        "2026-12-23 補給使用者看圖(https://claude.ai/artifact/WF1WSCk9mWKCHyeb157fu4 第 1 件):「且、或、開始日期、結束日期」四個詞。他 07:54:15Z 在頁首留言「都可以」(討論串 14afab7b-55db-42db-bd36-6e3a22174997)"
       ],
       "source": [
         {
@@ -6002,7 +6005,8 @@
         "agent-panel.tsx:1143-1155 附件用 <Chip variant=\"assist\"> 直接放 attachment.label;packages/design-system/src/components/Chip/chip.tsx:131 標籤 `<span className=\"px-1\">` 沒有截斷 / 最寬",
         "chip.spec.md 沒有長標籤規則(grep 截斷 / truncate 0 筆)",
         "下游原文第 14 條(consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md:23)",
-        "下游原文:tmp/work-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 14 條"
+        "下游原文:tmp/work-2026-11-25-backup/notes/consumer-feedback/2026-12-01-workspace-06-bl-mapping-request.md 第 14 條",
+        "2026-12-23 補給使用者看圖(https://claude.ai/artifact/WF1WSCk9mWKCHyeb157fu4 第 2 件):附件長檔名最寬到訊息框、尾巴變成「…」。他 07:54:15Z 在頁首留言「都可以」(討論串 14afab7b-55db-42db-bd36-6e3a22174997)"
       ],
       "doneRef": "0.1.0-beta.158"
     },
@@ -8882,7 +8886,8 @@
         "合回點 4 合併後:packages/design-system/src/components/PeoplePicker/person-display.tsx:442 'bg-surface-strong text-on-emphasis hover:bg-surface-strong-hover';packages/design-system/src/tokens/color/semantic.css:214「--on-emphasis = 白字,用於白字對比「不低於綠色」的飽和色底」;person-display.tsx:408 的註解 2026-12-04 已拿掉「確保飽和色底對比」(misc 第 2 項只改註解、不改值)",
         "2026-12-11 協調者核對 triage-ro-B 列的「要 user 選」:semantic.css:190「2026-05-07 v15.15 user 拍板 final」同行沒有原話;git 全部歷史(git log --all -S surface-strong 最早 4c867134 2026-05-08;--grep v15.15 只有 1d0ae38b)只找到 person-display.tsx:410 / :427 的「v15.15 user-confirmed」,講的是移除徽章的位置(top -1px / right -1px),同樣沒有原話 → 依 meta-patterns M36(a) 標 AI 推導,不構成 user 定過的畫面(work-process 第 1 點不觸發)。修法由既有原則 color.spec.md「實心底字色原則」推出唯一答案 → 不是產品真取捨。user 2026-12-11 原話(逐字):「你看有什麼「真的確定」要我決策的趕快列出來弄成成品讓我決策，如果都沒有就算了」",
         "0.1.0-beta.162 work/pptoken a5296ec7:PeoplePicker 頭像移除鈕的 × 由 text-on-emphasis(白)改 text-on-emphasis-dark(深),底色 bg-surface-strong / hover:bg-surface-strong-hover 不動(person-display.tsx:442;依據註解 :408 / :441)。依 color.spec.md「實心底字色原則」補「中性 step-6 實心底同樣適用」並標 AI 推導、附 Carbon / Polaris / Material 三家一手對照(淺灰實心底都配深 ×,三家沒有反對)(color.spec.md:418);深字用例 :416、消費者清單 :424(寫明 I4 只掃類別色、不涵蓋這一處);semantic.css:190「user 拍板 final」查無原話改標 AI 推導、:191 / :192 / :215 同步;utils.ts:41 註解、scripts/hover-own-pair-invariant.mjs:628 自測抄的那一行同步。",
-        "量測(Playwright 讀按鈕 computed background-color / color,前景在 canvas 疊到底色上換 sRGB 再算 WCAG 相對亮度比):淺色靜止 #BFBFBF 白 1.84 → 深 9.17、× 滑過 #8C8C8C 白 3.36 → 深 5.43;深色靜止 #737373 白 4.74 → 深 3.98、× 滑過 #A6A6A6 白 2.43 → 深 7.22。截圖 notes/b162/shots/pptoken-multi-{亮,暗}[-滑過×]-{改前,改後}.png(PeoplePicker 展示「多人」,滑過第一顆頭像,deviceScaleFactor 4)。已提交的視覺基準圖沒有一張拍到 ×(靜止時 opacity-0;visual-assertions 15 個互動情境沒有 PeoplePicker),改前 / 改後兩份建置逐像素比見報告。"
+        "量測(Playwright 讀按鈕 computed background-color / color,前景在 canvas 疊到底色上換 sRGB 再算 WCAG 相對亮度比):淺色靜止 #BFBFBF 白 1.84 → 深 9.17、× 滑過 #8C8C8C 白 3.36 → 深 5.43;深色靜止 #737373 白 4.74 → 深 3.98、× 滑過 #A6A6A6 白 2.43 → 深 7.22。截圖 notes/b162/shots/pptoken-multi-{亮,暗}[-滑過×]-{改前,改後}.png(PeoplePicker 展示「多人」,滑過第一顆頭像,deviceScaleFactor 4)。已提交的視覺基準圖沒有一張拍到 ×(靜止時 opacity-0;visual-assertions 15 個互動情境沒有 PeoplePicker),改前 / 改後兩份建置逐像素比見報告。",
+        "2026-12-23 更正:深色 × 那次判「不是真取捨、不問 user」是錯的 —— 畫面看得出差別,當時沒有給他看。他看過對照圖後改選淺灰底、深色 ×、10px(BL-897);`--surface-strong` 的值不動,DS 元件目前沒有在用"
       ],
       "suggestion": "協調者 2026-12-11 判定(不問 user):乙 —— PeoplePicker 頭像移除鈕的 × 改 --on-emphasis-dark,底色 --surface-strong 不動。依據 tokens/color/color.spec.md「實心底字色原則」:step-6 實心底上白字對比低於綠色就用 --on-emphasis-dark;--surface-strong = neutral-6-opaque(semantic.css:198,深色同值 :487)就是 step-6 實心底,白 × 淺色靜止只有約 1.84:1,低於 WCAG 2.2 SC 1.4.11 非文字對比 3:1(https://www.w3.org/TR/WCAG22/#non-text-contrast)。最近的同目的正本優先(meta-patterns M23(d))。實作時照 M26 補三家一手對照(移除鈕前景色怎麼配淺灰實心底);三家若一致反對再改列 user 決策。color.spec.md 那條原則補寫「中性 step-6 實心底同樣適用」;person-display.tsx 與 semantic.css:190 的 surface-strong 註解同步;改完畫面變化走第 4 步截圖給 user 看",
       "doneRef": "0.1.0-beta.162"
@@ -17590,7 +17595,8 @@
         "item-anatomy「列後面的三個位置」對話 / 通知面板搜不到時實測:搜尋框底 → 空狀態內容頂 96、空狀態內容底 → 卡片框 112(work/searchfix)。對照:分享名單(DialogBody)清空時底 = 96(layoutSpace.css「靠上的狀態」)。",
         "做法(work/rows 49d8b585;AI 推導,報告第 4 段「AI 自定、給 user 看一眼」):規格寫明自己寫的卡片怎麼寫,不新增 DS 卡片零件 —— empty.spec.md:114「自己寫的有框卡片裡,靠上的空狀態是最後一塊」:空狀態出現時卡片的底內距寫 0(p-[var(--layout-space-loose)] 再加 pb-0),空狀態底 → 卡片框 = 2 × --layout-space-bottom,同 DS 主體;:84 與 :120 兩處「內距是框自己的,照常寫」改成指向這一條例外。範例 item-anatomy.stories.tsx:1965 / :2019 對話 / 通知面板搜不到時卡片加 pb-0。不新增零件的依據:DS 沒有卡片元件(header-canonical.spec.md「何時不用」)、layoutSpace.spec.md 不抽通用主體零件;目標值 96 的依據:規則 4「同一段距離只由一層給」與 empty.spec.md:113 DS 主體同一條。",
         "世界級(2026-12-10 讀原始碼,網址寫在 empty.spec.md:114):PatternFly empty-state.scss 與 card.scss、Polaris EmptyState.tsx(paddingBlockEnd 1600)與 Card.tsx(padding 400)、shadcn card.tsx(py-6)—— 三家卡片與空狀態各自帶上下內距、疊在一起不扣;本 DS 照自己的規則 4 不疊(M23:DS 內既有規則優先於外部對照)。",
-        "閘(擴既有 scripts/header-first-gap-invariant.mjs「空狀態上方是別的內容」):加兩格 card-search-no-results-conversation / -notification(輸入搜不到的字、量內容底 → 卡片框);兩面對照:修前建置(ds162 storybook-static,卡片沒寫 pb-0)主跑 exit 1,四處紅在「卡片框 112(標準)/ 120(寬鬆)應 96」;修後建置主跑 exit 0(三格:96 / 96 / 卡片框 96);--selftest exit 0((e) ④ 卡片底內距改回 loose → 紅在「卡片框」、還原綠)。"
+        "閘(擴既有 scripts/header-first-gap-invariant.mjs「空狀態上方是別的內容」):加兩格 card-search-no-results-conversation / -notification(輸入搜不到的字、量內容底 → 卡片框);兩面對照:修前建置(ds162 storybook-static,卡片沒寫 pb-0)主跑 exit 1,四處紅在「卡片框 112(標準)/ 120(寬鬆)應 96」;修後建置主跑 exit 0(三格:96 / 96 / 卡片框 96);--selftest exit 0((e) ④ 卡片底內距改回 loose → 紅在「卡片框」、還原綠)。",
+        "2026-12-23 補給使用者看圖(https://claude.ai/artifact/WF1WSCk9mWKCHyeb157fu4 第 4 件):產品自己做的有框卡片裡空狀態上下都是 96。他 07:54:15Z 在頁首留言「都可以」(討論串 14afab7b-55db-42db-bd36-6e3a22174997)"
       ],
       "verifiedAt": "84eb821f7",
       "doneRef": "0.1.0-beta.162"
@@ -37389,6 +37395,38 @@
           "goal": {
             "notTaken": "同 source[1]"
           }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "此外下一層是有辦法不顯示storybook的sidebar的其他範例也不顯示storybook的sidebar嗎？\n此外當初有測試過畫布的縮放的順暢度以及體驗嗎？例如以游標為anchor進行縮放時，整個體驗是否流暢滑順？是否畫面流暢不閃動之類的？",
+          "ref": "session b982087c-d420-56c2-8028-92a83c51aeef 2026-12-23T02:45:41Z(在 Dev Mode 那台;同一則的其他句不在這裡;轉述,user 親口,逐字)",
+          "goal": {
+            "notTaken": "Dev Mode 與流程畫布這個產品功能的操作手感,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "我在下一層還是可以看到storybook的sidebar的其他範例啊，這個無解？",
+          "ref": "session b982087c-d420-56c2-8028-92a83c51aeef 2026-12-23T03:37:53Z(在 Dev Mode 那台;同一則的其他句不在這裡;轉述,user 親口,逐字)",
+          "goal": {
+            "notTaken": "Dev Mode 與流程畫布這個產品功能的操作手感,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "我覺得目前整個縮放過程有點像是先跳去了錯誤的地方又校正回正確的地方的感覺，所以縮放過程會一直跳動，我說的正確嗎？查證，並確認root cause",
+          "ref": "session b982087c-d420-56c2-8028-92a83c51aeef 2026-12-23T03:40:21Z(在 Dev Mode 那台;同一則的其他句不在這裡;轉述,user 親口,逐字)",
+          "goal": {
+            "notTaken": "Dev Mode 與流程畫布這個產品功能的操作手感,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "我要縮放應該是要以我游標為中心進行縮放，然後確保整個縮放過程包括用cmd +中鍵或是用觸控板都是順暢、絲滑且不會跳動且不會閃動\n而且用中鍵捲動畫布也要確保順暢不跳動且合理吧？\nFigma的體驗不就是很可以參考的對象嗎？",
+          "ref": "session b982087c-d420-56c2-8028-92a83c51aeef 2026-12-23T05:24:27Z(在 Dev Mode 那台;同一則的其他句不在這裡;轉述,user 親口,逐字)",
+          "goal": {
+            "notTaken": "Dev Mode 與流程畫布這個產品功能的操作手感,不是長期目標"
+          }
         }
       ],
       "suggestion": "合回後讀一次 PR CI 的 verify-browser-cursor 時間:流程畫布檢查讓這個 job 估約 13.5 分(上限 15)。超過就搬到較空的 job。Figma Dev Mode 有、我們沒有的七項(含看到並複製元件用法程式碼):使用者 2026-12-22 決定不做,除非他主動要求。",
@@ -37412,7 +37450,18 @@
         "輸入框自己包的提示觸發器不再搶走名稱:devmode:test 在 6e2e09166 是 11/12,修後 12/12。外層沒有替元素多加樣式時,名稱給寫這個元素的元件;按鈕接手連結仍標按鈕,單元測試兩面都守。側欄「帳號與設定」的期望值因此由 DropdownMenuTrigger 改成 SidebarMenuButton",
         "第一次點選(分支 pkg/b168-first-pick):畫布的畫面與連線用 useMemo 記住,只在內容改變時才算;工具列與畫布只看 Dev Mode 開或關,釘住時不再多算一次;觸發點在檢閱時改用樣式隱藏;面板只有從空的變成有內容時先出現名稱與尺寸,其餘屬性下一格補上。剩下的在 BL-809 草稿的新項「慢電腦上的流程畫布」",
         "新舊交錯再量(DS 測試流程「管理訂單」,每次重開瀏覽器後第一次點選,從放開滑鼠算起,每格 3 輪共 9 次,單位毫秒,中間值與最小到最大)。降速 4 倍、全新瀏覽器:選取框 386(252–735)→230(146–329),面板 738(494–1462)→472(284–582)。降速 4 倍、這個瀏覽器用過 Dev Mode:選取框 438(324–458)→324(253–395),面板 466(344–878)→349(272–509)。四格都變快約 25% 到 40%,但中間值都沒有達到 0.2 秒。開發途中單獨量過一輪(各 5 次,沒有和舊版交錯):選取框 182 與 192、面板 342 與 207。那時機器較閒,不能當成結果;以交錯的數字為準。第一次點選的數字量在 d87057af7;之後的 e254c8785 只改第二次以後,第一次的寫法效果相同,沒有重量。第二次以後的點選(e254c8785 對 f2bbee455,降速 4 倍,新舊交錯各 24 次):面板 164(133–224)→143(120–192)。屬性區每次重畫的遍數與舊版相同:流程連點三次 1、1、1,滑過 1、1",
-        "檢查:17 條真實流程的 canvas、gestures、handoff 共 51 項在 7e4df3249 上 0 失敗;e254c8785 改到右側面板,用到面板的 handoff 17 條在它上面重跑,0 失敗(取景沿用前一次,取景程式沒有改)。在 e254c8785 上:devmode:test 15/15、governance:check、狀態比對 236 格全同。DS 測試流程的 tokens 與單元測試 249 項在 7e4df3249 上全過。新檢查「點選後畫布圖片不重算」:舊建置 5 張全被抓到,新建置 0 張。無障礙掃描沒有重跑,這一包沒有改到文字、顏色或標籤"
+        "檢查:17 條真實流程的 canvas、gestures、handoff 共 51 項在 7e4df3249 上 0 失敗;e254c8785 改到右側面板,用到面板的 handoff 17 條在它上面重跑,0 失敗(取景沿用前一次,取景程式沒有改)。在 e254c8785 上:devmode:test 15/15、governance:check、狀態比對 236 格全同。DS 測試流程的 tokens 與單元測試 249 項在 7e4df3249 上全過。新檢查「點選後畫布圖片不重算」:舊建置 5 張全被抓到,新建置 0 張。無障礙掃描沒有重跑,這一包沒有改到文字、顏色或標籤",
+        "縮放手感(分支 pkg/b168-zoom-feel;使用者 2026-12-23 問:以游標為中心縮放是否流暢、會不會閃,以及從畫布開出的那一層能不能不顯示其他範例的側欄):使用者同日再問:縮放像是先跳到錯的地方再校正,查證並確認原因。查到兩個原因並修好:一,畫布被當成一張貼圖,每次停頓才重畫,文字會再挪將近 1px 並從糊變清楚;改成每一格都直接照當下倍率繪製。二,滾輪每一格先快後停,而且螢幕縮放 125% 以上時一格滾輪在單一畫面內跳完;改成連續滑行,連著轉不會停。清晰圖先解碼好才換上,不再閃一格空白;縮放途中備註提示不跳出來;從畫布標題開出的分頁先收起側欄,重新整理、捷徑失敗自動重開也一樣,按左上角按鈕叫回",
+        "一般電腦每格中間值 17 毫秒、前 5% 慢的格子 17–23 毫秒,和前一版相同;同一次執行交錯量。⌘+滾輪慢轉與捲動慢轉:前一版 60 格有 50 格停住,現在 0 格。降速 4 倍時,捏合放大到同樣 2.69 倍:停住的格子由約 40 格中 17–20 格降為約 34 格中 9–11 格,但前 5% 慢的格子由 42–64 毫秒變成 67–90 毫秒,主要是放大經過 62% 時重新排版一次,仍列在慢電腦的待辦",
+        "產品 17 條真實流程的版面、手勢、交接共 51 項,在最後提交上全部通過;重跑時抓到一個真的問題並修好:電腦忙時 Mac 滑鼠被認成觸控板,同樣轉一段只放大到該有的六成,新檢查在改前會紅。DS 測試流程 devmode:test 15/15、單元測試、governance:check 都在最後提交上通過;一般範例 236 張狀態比對全同",
+        "第四、五個提交照使用者的 Mac 重做:十一種輸入(一般滑鼠三種格距、Mac 滑鼠兩種轉速、捏合、兩指滑、三種捲動、電腦很忙時的 Mac 滑鼠)逐格檢查,在前一版上會紅。沒有真的 Mac、滑鼠與觸控板可測,也沒有和 Figma 並排",
+        "核對抓到 4 條必修已改:滾輪監聽的登記、縮放檢查的固定等待理由、備註線的粗細、「放大停下後和原圖一樣清楚」那一格。最後一格連兩次紅是量法的錯:檢查攔截請求時瀏覽器會停用快取,先解碼好的圖換上時又要重抓;改成不攔截再量,拿掉解碼照樣會紅",
+        "第二版再抓到 2 條必修已改:Mac 滑鼠轉快(每筆間隔短於 25 毫秒)被當成觸控板,縮放量掉到不到一半;兩指捲到一半才按 ⌘ 常常繼續捲。各補一格檢查,修前的建置正好只紅這兩格",
+        "同族併入(overlay-x-menu-zoom 原佔號 BL-NEW-6):流程畫布縮放與開出的分頁還有幾個小地方",
+        "同族建議(overlay-x-menu-zoom):(1) 連線的粗細等縮放停下才校正,途中看得出變粗;(2) 分辨滑鼠與觸控板的門檻 32 兩頭都有誤判的裝置;(3) 網址留著流程的記號時,別的範例重新整理後側欄也會先收起;(4) Windows 滑鼠轉很快時,單一畫面最多跳 22.7%(先前 15%);⌘ 加兩指起手很快時,起頭跳 8.8%(先前 3.6%);(5) 捲動停下後,滑過的藍框要動一下滑鼠才回來;(6) 降速 4 倍的電腦上,捏合較慢的格子由 42–64 變 67–90 毫秒",
+        "packages/storybook-config/addons/ui-flow/viewport.ts",
+        "packages/storybook-config/addons/ui-flow/gestures.ts",
+        "packages/storybook-config/addons/ds-devmode/manager.tsx"
       ],
       "quoteCoverage": [
         {
@@ -37546,6 +37595,178 @@
           "sentence": "第4題少的那七項目，除非我有主動親口要求，否則都先不做，我有要求的反而是跟 task app ui flow story... session溝通過的備註功能",
           "state": "open",
           "reason": "「第4題少的那七項目，除非我有主動親口要求，否則都先不做，我有要求的反而是跟 task app ui flow story... session溝通過的備註功能」:同上一句。接手 BL-809(本項,排 0.1.0-beta.168、該做的項)"
+        },
+        {
+          "source": 4,
+          "sentence": "此外下一層是有辦法不顯示storybook的sidebar的其他範例也不顯示storybook的sidebar嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/storyUrl.ts:19",
+              "anchor": "url.searchParams.set('nav', 'false')"
+            }
+          ],
+          "reason": "「下一層是有辦法不顯示storybook的sidebar的其他範例」:從畫布標題開出的分頁先收起側欄,左上角的按鈕叫回",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):106 個畫面從畫布開,側欄都收好"
+          }
+        },
+        {
+          "source": 4,
+          "sentence": "此外當初有測試過畫布的縮放的順暢度以及體驗嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/ui-flow-tools/check-gestures.mjs:511",
+              "anchor": "// What the browser reports: milliseconds after the previous sample"
+            }
+          ],
+          "reason": "「當初有測試過畫布的縮放的順暢度以及體驗嗎」:當初沒有逐格量;補了逐格檢查",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):十一種輸入逐格量"
+          }
+        },
+        {
+          "source": 4,
+          "sentence": "例如以游標為anchor進行縮放時，整個體驗是否流暢滑順？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/gestures.ts:21",
+              "anchor": "// How far the view still has to go."
+            },
+            {
+              "at": "packages/storybook-config/addons/ui-flow/viewport.ts:64",
+              "anchor": "Paint every frame at its real scale."
+            }
+          ],
+          "reason": "「以游標為anchor進行縮放時，整個體驗是否流暢滑順」:游標指著的那一點偏移不到 0.1px,連續不停",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):滾輪慢轉 60 格有 50 格停住 → 0"
+          }
+        },
+        {
+          "source": 4,
+          "sentence": "是否畫面流暢不閃動之類的？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/viewport.ts:64",
+              "anchor": "Paint every frame at its real scale."
+            }
+          ],
+          "reason": "「是否畫面流暢不閃動」:清晰圖先解碼好才換上",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):換圖不再閃一格空白"
+          }
+        },
+        {
+          "source": 5,
+          "sentence": "我在下一層還是可以看到storybook的sidebar的其他範例啊，這個無解？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/storyUrl.ts:19",
+              "anchor": "url.searchParams.set('nav', 'false')"
+            }
+          ],
+          "reason": "「我在下一層還是可以看到storybook的sidebar的其他範例啊，這個無解」:有解;重新整理、捷徑失敗自動重開時側欄也收著",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):同上一句的檢查"
+          }
+        },
+        {
+          "source": 6,
+          "sentence": "我覺得目前整個縮放過程有點像是先跳去了錯誤的地方又校正回正確的地方的感覺，所以縮放過程會一直跳動，我說的正確嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/viewport.ts:64",
+              "anchor": "Paint every frame at its real scale."
+            }
+          ],
+          "reason": "「先跳去了錯誤的地方又校正回正確的地方的感覺」:說得對;畫布被當成一張貼圖,停頓才重畫,文字再挪將近 1px",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):停頓前後文字的位移沒有超過 0.35px"
+          }
+        },
+        {
+          "source": 6,
+          "sentence": "查證，並確認root cause",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/viewport.ts:64",
+              "anchor": "Paint every frame at its real scale."
+            },
+            {
+              "at": "packages/storybook-config/addons/ui-flow/gestures.ts:21",
+              "anchor": "// How far the view still has to go."
+            }
+          ],
+          "reason": "「查證，並確認root cause」:兩個原因 —— 貼圖重畫,以及滾輪每一格先快後停",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):原因寫在 evidence"
+          }
+        },
+        {
+          "source": 7,
+          "sentence": "我要縮放應該是要以我游標為中心進行縮放，然後確保整個縮放過程包括用cmd +中鍵或是用觸控板都是順暢、絲滑且不會跳動且不會閃動",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/gestures.ts:21",
+              "anchor": "// How far the view still has to go."
+            }
+          ],
+          "reason": "「我要縮放應該是要以我游標為中心進行縮放」「包括用cmd +中鍵或是用觸控板都是順暢、絲滑」:照 Mac 滑鼠與觸控板的實際輸入重做,捏合跟手指 1:1",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):Mac 滑鼠兩種轉速、捏合、兩指滑都逐格量;沒有真的 Mac 可測"
+          }
+        },
+        {
+          "source": 7,
+          "sentence": "而且用中鍵捲動畫布也要確保順暢不跳動且合理吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/gestures.ts:21",
+              "anchor": "// How far the view still has to go."
+            },
+            {
+              "at": "packages/storybook-config/ui-flow-tools/check-gestures.mjs:511",
+              "anchor": "// What the browser reports: milliseconds after the previous sample"
+            }
+          ],
+          "reason": "「用中鍵捲動畫布也要確保順暢不跳動且合理」:捲動和縮放走同一條路,連著轉就不停",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):捲動三種輸入逐格量"
+          }
+        },
+        {
+          "source": 7,
+          "sentence": "Figma的體驗不就是很可以參考的對象嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/gestures.ts:21",
+              "anchor": "// How far the view still has to go."
+            }
+          ],
+          "reason": "「Figma的體驗不就是很可以參考的對象嗎」:照它的手感做;沒有並排實測,不說一樣",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):沒做的那一半寫明"
+          }
         }
       ],
       "verifiedAt": "2f991b841"
@@ -38547,6 +38768,14 @@
           "goal": {
             "notTaken": "同 source[1],範例頁的文字樣式這一件事"
           }
+        },
+        {
+          "date": "2026-12-22",
+          "quote": "全ds套用workspace 文件樣式做完了嗎？圖一看起來沒有套用",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T23:37:01.654Z(附一張說明頁截圖;user 親口,逐字)",
+          "goal": {
+            "notTaken": "追問同一件工作的進度,目標已在前面幾句"
+          }
         }
       ],
       "suggestion": "① 統一重拍視覺基準;② 給 user 看成品圖,說明「其他範例」那行標題拿掉與表格換樣式兩件事。兩件都完才結項",
@@ -38699,6 +38928,38 @@
           "review": {
             "verdict": "做到",
             "by": "規格核對代理"
+          }
+        },
+        {
+          "source": 5,
+          "sentence": "全ds套用workspace 文件樣式做完了嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/stories-helpers/examples/section-heading.tsx:33",
+              "anchor": "export const useSectionLevel"
+            }
+          ],
+          "reason": "「全ds套用workspace 文件樣式做完了嗎？」:當時還沒,漏的是標題層級與操作說明;同一批補完,標題只留一套寫法",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(看圖頁那一批的逐則複驗,2026-12-23):標題只留一套,說明頁逐則開過"
+          }
+        },
+        {
+          "source": 5,
+          "sentence": "圖一看起來沒有套用",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/static/story-layer-drift-invariant.mjs:183",
+              "anchor": "2026-12-22:步驟那一則的操作說明貼在最後一步底下"
+            }
+          ],
+          "reason": "「圖一看起來沒有套用」:那一頁的操作說明被當成圖說,改成內文放在範例上面,檢查會擋",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(看圖頁那一批的逐則複驗,2026-12-23):那一頁改後開過"
           }
         }
       ],
@@ -42818,7 +43079,9 @@
         "2026-12-22 核對找到兩條能讓清單少掉、使用者卻沒看過的路,都補了:同一個包名再交一份,沒寫到的件照留(各帶原本的時間,別包清掉的也不會被蓋回去);清單上是還沒的改成看不到,要帶改回去的 commit 或正本逐字句、一件一句,重交時直接改 basis 也擋。拿掉任一段 → merge-point --selftest 紅",
         "2026-12-22 第一批:掃完整個 0.1.0-beta.168 的 36 件加後來合進來的,還要給使用者看 53 件;他回過的(分隔線、名片一律有「查看更多」、行尾字級、badge 放列尾、狀態點上限、尋找欄、行事曆新增來源)不列或改成看過;帶連結的按鈕那件照他 2026-12-11 定的三種連結修(button.spec.md「連結的三種樣子」),不算推的。47 個舊包只存了個數,找得到草稿的已撈回,其餘靠整版掃過補",
         "2026-12-22 derived77 包:只存個數的 47 個舊包、77 個決定,24 包的草稿在 GitHub 上找得到,補回 37 個(governance/merge-points/ledger.json 的 basis.derived):12 個看得到、還沒給使用者看過,25 個看不到。清單由 55 件變 67 件,其中 7 件跟確認頁既有的卡是同一個畫面、5 件不在卡上(檔案檢視器自己選的比例與點內容不關 2 件、分割按鈕的選單寬、浮層剛打開就按外面、選單列右邊沒寫顏色的元素變淡)",
-        "2026-12-22 derived77 包:另外 23 包共 40 個,草稿只在別處、GitHub 上找不到,理由寫在 basis.derivedUnmeasured;scripts/lib/defense-health.mjs countOnlyPackages 把查過補不回來的跟沒記的分開印,並寫明裡面有沒有還沒看過的畫面量不到。拿掉分開的那一段 → test-defense-health 的 G-33 與 BL-862 兩條紅"
+        "2026-12-22 derived77 包:另外 23 包共 40 個,草稿只在別處、GitHub 上找不到,理由寫在 basis.derivedUnmeasured;scripts/lib/defense-health.mjs countOnlyPackages 把查過補不回來的跟沒記的分開印,並寫明裡面有沒有還沒看過的畫面量不到。拿掉分開的那一段 → test-defense-health 的 G-33 與 BL-862 兩條紅",
+        "2026-12-23 清查 0.1.0-beta.146 到 167(這份清單只管 168,以前的不會補):沒問過使用者、現在還在的看得見改動確定 5 件(頭像 ×、浮動鈕右鍵選單的位置、樹狀清單拖曳塊圓角、滑桿高度、檔案拖放區標籤對齊、勾選清單大頭像其中 5 處,後兩件同一版);8 件待確認裡 3 件查無給過他看(篩選的「且 / 或」、Chip 長文字截斷、下拉清單最高 312)、3 件列過但他沒留言、2 件不用再問",
+        "2026-12-23 補給使用者看圖(https://claude.ai/artifact/WF1WSCk9mWKCHyeb157fu4 第 3 件):下拉清單最高 312,最後一列露出一半。他 07:54:15Z 在頁首留言「都可以」(討論串 14afab7b-55db-42db-bd36-6e3a22174997)。這一頁一次補完先前查出來沒給他看過、或列過但他沒回的 6 件"
       ],
       "source": [
         {
@@ -42827,6 +43090,14 @@
           "ref": "檢視頁上的留言 2026-12-22T15:50:29Z(thread f251ef87,user 逐字)",
           "goal": {
             "notTaken": "問一條線的高度與為什麼沒被抓到,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "你把多選人員輸入框內的avatar stack 的avatar右上角的那個delete的x改成黑色的有問過我嗎？還有多少類似問題？",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T05:49:31.142Z(對話;user 親口,逐字)",
+          "goal": {
+            "notTaken": "追問一次漏給他看的改動,目標已在同一項"
           }
         }
       ],
@@ -42878,6 +43149,38 @@
             }
           ],
           "reason": "「root cause?」→ 不放上頁沒問依據、推的決定沒寫給他看過沒有,兩處都補了檢查;沒給他看過的現在彙成一張清單,release:status 逐件列,不是 0 就不能發版"
+        },
+        {
+          "source": 1,
+          "sentence": "你把多選人員輸入框內的avatar stack 的avatar右上角的那個delete的x改成黑色的有問過我嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:427",
+              "anchor": "function AvatarDismissOverlay("
+            }
+          ],
+          "reason": "「有問過我嗎」:沒有。那次把使用者講類別色的話套到灰底,就當成規格推得出答案;他看過圖後重選,改在同一版(BL-897)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):按鈕的底與 × 照他選的那張圖"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "還有多少類似問題？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/lib/defense-health.mjs:775",
+              "anchor": "export function derivedShownList("
+            }
+          ],
+          "reason": "「還有多少類似問題？」:清查 0.1.0-beta.146 到 167,確定 5 件現在還在、8 件待確認;他看過圖之後 2 件照他選的改、其餘維持。這一版起每一版的件數由這張清單直接列,不必再問",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):數字與逐件寫在 evidence;這張清單量不到的三條路另開 BL-899,不算在這一句"
+          }
         }
       ],
       "verifiedAt": "2f991b841"
@@ -44267,7 +44570,7 @@
         {
           "date": "2026-12-23",
           "quote": "你原本給我看的圖根本讓人以為他是badge不是這種溢出客製化的tag\n所以我才會認為他要改得跟badge一樣\n但現在我才知道原來他是客製化的溢出 tag 那就應該維持正圓啊\n且頂多就是到9+，不會再多了，這個我們不是有定義嗎？為何會漂移？？？root cuase???",
-          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:28:55Z(看過前後對照圖之後;user 親口,逐字)",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:26:34.094Z(看過前後對照圖之後;user 親口,逐字)",
           "goal": {
             "notTaken": "單一題目的取捨,不是長期目標"
           }
@@ -44275,9 +44578,17 @@
         {
           "date": "2026-12-23",
           "quote": "因為你在沒有溢出的時候就用他，你確定這樣做是合理嗎？？？root cause????",
-          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:28:55Z(同一則訊息後半;user 親口,逐字)",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:26:34.094Z(同一則訊息後半;user 親口,逐字)",
           "goal": {
             "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "誰會跟你搭配頭像溢出的tag??到底為何會這樣亂用元件？？？？？root cause",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:30:59.989Z(看「已讀 / 尚未讀」那張圖;同一則前半另有一句說那個範例不切實際;user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一範例的糾正,目標已在同一項"
           }
         }
       ],
@@ -44470,6 +44781,54 @@
             }
           ],
           "reason": "「root cause????」:圖只拍零件、沒拍它出現的情境;寫在 evidence"
+        },
+        {
+          "source": 3,
+          "sentence": "誰會跟你搭配頭像溢出的tag??",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md:92",
+              "anchor": "**前面一定有東西**"
+            }
+          ],
+          "reason": "「誰會跟你搭配頭像溢出的tag??」:+N 只接在頭像或標籤後面;已讀 / 尚未讀的數量改用 Badge",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(看圖頁那一批的逐則複驗,2026-12-23):分頁的數量改用 Badge,單獨擺 +N 會紅"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "到底為何會這樣亂用元件？？？？？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md:92",
+              "anchor": "**前面一定有東西**"
+            }
+          ],
+          "reason": "「到底為何會這樣亂用元件？？？？？」:規格只寫樣子、沒寫什麼時候不能用;補「前面一定有東西」並加檢查",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(看圖頁那一批的逐則複驗,2026-12-23):規格與檢查都在"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "root cause",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md:92",
+              "anchor": "**前面一定有東西**"
+            }
+          ],
+          "reason": "「root cause」:同上一句,原因寫在 evidence",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(看圖頁那一批的逐則複驗,2026-12-23):原因寫在 evidence"
+          }
         }
       ]
     },
@@ -44491,7 +44850,7 @@
         {
           "date": "2026-12-23",
           "quote": "真實設計不會有人在sidebar放那麼多種類的badge好嗎？？？？？\n到底要我講幾次？？？？\n按照工作規範我們的範例不就是要務實貼近現實且是我們建議的用法嗎？？？",
-          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:30:59Z(看側欄三張圖;同一則另有一句說長的區塊小標不切實際;user 親口,逐字)",
+          "ref": "session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-23T00:28:55.296Z(看側欄三張圖;同一則另有一句說長的區塊小標不切實際;user 親口,逐字)",
           "goal": {
             "notTaken": "單一題目的取捨,不是長期目標"
           }
@@ -44830,6 +45189,62 @@
           "goal": {
             "notTaken": "單一題目的回報與修法,不是長期目標"
           }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "還是會卡住啊，你到底有重現跟發現 root cause嗎？你要可以重現才知道怎麼修到好吧？",
+          "ref": "session 01HSRtrD4MnNqRBGhDCnP6pg 2026-12-23T03:54:45Z(在合併預備機那台;轉述,協調者讀過原始訊息,user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的回報與修法,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "我說的問題是在選取字之後就發生了，不用等到點擊edit with ai",
+          "ref": "session 01HSRtrD4MnNqRBGhDCnP6pg 2026-12-23T04:02:11Z(在合併預備機那台;轉述,協調者讀過原始訊息,user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的回報與修法,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "但反正有找到的問題都確保有找到root cause一起解決",
+          "ref": "session 01HSRtrD4MnNqRBGhDCnP6pg 2026-12-23T04:03:50Z(在合併預備機那台;轉述,協調者讀過原始訊息,user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的回報與修法,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "還是會卡住啊，到底會不會是包在 ui flow那個客製化的header底下的問題啊",
+          "ref": "session 01HSRtrD4MnNqRBGhDCnP6pg 2026-12-23T05:46:11Z(在合併預備機那台試用時;轉述,user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的回報與修法,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "都一樣，而且我發現只要在編輯下選取文字也會影響旁邊一般資訊的捲動,root cause到底是啥？",
+          "ref": "session 01HSRtrD4MnNqRBGhDCnP6pg 2026-12-23T05:52:55Z(在合併預備機那台試用時;轉述,user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的回報與修法,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "我做完了，這個root cause跟表格現在也是捲動卡動的問題的ｒｏｏｔ cause是否有相關？另一個session目前也在處理捲動問題",
+          "ref": "session 01HSRtrD4MnNqRBGhDCnP6pg 2026-12-23T06:37Z(在合併預備機那台試用時;轉述,user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的回報與修法,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "都捲得動，確保這是有找到root cause追根究柢乾淨、高效可以一勞永逸的解法",
+          "ref": "session 01HSRtrD4MnNqRBGhDCnP6pg 2026-12-23T07:00Z(在合併預備機那台試用時;轉述,user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的回報與修法,不是長期目標"
+          }
         }
       ],
       "suggestion": "由 DS 的浮層統一接手,產品不用改程式:滾輪與手指都算;浮層自己有清單可捲、背景被擋住、右鍵選單、自己管手勢的零件都維持原樣",
@@ -44838,7 +45253,20 @@
         "根因:浮層畫在 document.body 底下,瀏覽器的捲動接不到它貼著的那一塊;在對話框裡時還會被捲動鎖擋掉。選字後的小條跟著選取移動,捲 30–60px 就跑到滑鼠底下,內容就停住。0.1.0-beta.167 就有,不是這一版造成的",
         "量測:產品的流程畫布原型換上修正後的設計系統、產品程式沒改,選字後原地捲 0 → 240(修前停在 30 或 60);手指在小浮層上滑 240 → 321(修前不動)",
         "沒量到:Safari、Firefox、真手機;手指放開後沒有慣性滑行",
-        "同一個產品畫面,釘在欄底的留言框上滾輪也沒反應,是另一個原因(留言框不在捲動區裡),由產品自己修"
+        "同一個產品畫面,釘在欄底的留言框上滾輪也沒反應,是另一個原因(留言框不在捲動區裡),由產品自己修",
+        "第一版漏了:指標落在小浮層的圓角或邊緣外不到 1px 時,瀏覽器把滾輪事件給底下的內容、捲動卻找上浮層,浮層不動,之後每一下都卡在同一點。隨機選字後小步捲,第一版 143 次卡 7 次,第二版 279 次 0 次",
+        "行為改變:浮層自己的清單捲到底後,接著捲後面的內容(原本到底就停);清單宣告 overscroll-behavior: contain 就不外流",
+        "核對者再抓三條並修好:捲軸上背景與清單一起動、巢狀浮層內層邊緣外側捲不動、關掉的浮層沒有馬上放掉監聽;檢查 28 格、15 種弄壞法",
+        "第三次根因(使用者的 Mac,devicePixelRatio 1,Chrome 156):有圓角的錨定浮層開著、定位外殼沒有自己的合成圖層時,底下的捲動區完全不捲。同一台交錯重複五次測試:原樣 0,外殼加 will-change: transform 兩次都捲滿 1302px;拿掉焦點、陰影、層級、捲動盒加底色都沒用。floating-ui 只在 devicePixelRatio >= 1.5 時寫這個值",
+        "沒查到底:Chrome 內部為什麼因此不捲;Linux 的 Chrome 重現不了,所以檢查量的是外殼有沒有那個值,不是捲動本身",
+        "中間那一版的補捲(瀏覽器沒捲就由程式補)在實機出手 8 次、有 7 次多捲 96 到 321px → 拿掉。整份文件的滾輪監聽改成只聽不擋;只剩浮層左緣、上緣外側不到 1px 的那條線由程式接手,最多少第一下",
+        "代價:1 倍的 Windows 螢幕上,浮層裡的字邊緣會改用灰階平滑;沒有在 Windows 上並排看過。沒量到:Safari、Firefox、真手機",
+        "核對抓到的必修已改:停在浮層左緣外側那條線、停一下再連續滾,同一下被兩支監聽各捲一次(真視窗滾 960 捲了 1680);已擋下的就不再捲,檢查多一格",
+        "同族併入(overlay-x-menu-zoom 原佔號 BL-NEW-8):浮層旁邊的捲動還有四個小地方",
+        "同族建議(overlay-x-menu-zoom):(1) DatePicker 選時間時,整份文件有一支會擋的滾輪監聽(Radix 捲軸自己掛的);(2) 浮層蓋在自己處理滾輪的元件邊緣時,接手可能跟它一起動(讀程式推得,沒實測);(3) 分頁範例按右鍵開的選單對齊分頁左緣,按 ⋯ 開的對齊 ⋯,兩個位置差 40px;(4) 停在浮層邊緣那條線上由程式接手時,內層捲到底會在同一次手勢換到外層(讀程式推得,沒實測)",
+        "packages/design-system/src/lib/overlay-scroll-handoff.ts",
+        "packages/design-system/src/components/DatePicker/date-picker.tsx",
+        "packages/design-system/src/components/Tabs/tabs.stories.tsx"
       ],
       "quoteCoverage": [
         {
@@ -44847,11 +45275,15 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:136",
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:145",
               "anchor": "**指標停在浮層上捲動、浮層自己沒得捲時,捲的是錨點所在的捲動區**"
             }
           ],
-          "reason": "「Workspace task任務詳情似乎有一個bug,我在rich text editor區塊用滑鼠中鍵捲動的時候沒有反應，離開該區塊就可以捲」:重現後查到是選字後的小浮層擋住滾輪,照規則改成捲它貼著的那一塊"
+          "reason": "「Workspace task任務詳情似乎有一個bug,我在rich text editor區塊用滑鼠中鍵捲動的時候沒有反應，離開該區塊就可以捲」:重現後查到是選字後的小浮層擋住滾輪,照規則改成捲它貼著的那一塊",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與這兩版的實作,2026-12-23 核對兩輪、最後複驗):滾輪在選字後的描述上原地捲得動;沒量到 Safari、Firefox、真手機、產品真畫面"
+          }
         },
         {
           "source": 1,
@@ -44859,15 +45291,19 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:136",
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:145",
               "anchor": "**指標停在浮層上捲動、浮層自己沒得捲時,捲的是錨點所在的捲動區**"
             },
             {
-              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:146",
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:159",
               "anchor": "**為什麼要 DS 自己接**"
             }
           ],
-          "reason": "「等等，我感覺可能是選取文字後出現 edit with ai 造成的，在這種情況就無法捲動」:查證成立,原因寫進規格"
+          "reason": "「等等，我感覺可能是選取文字後出現 edit with ai 造成的，在這種情況就無法捲動」:查證成立,原因寫進規格",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與這兩版的實作,2026-12-23 核對兩輪、最後複驗):選字後的小條不再擋住捲動,原因寫在規格"
+          }
         },
         {
           "source": 2,
@@ -44875,17 +45311,510 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:146",
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:159",
               "anchor": "**為什麼要 DS 自己接**"
             },
             {
-              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:136",
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:145",
               "anchor": "**指標停在浮層上捲動、浮層自己沒得捲時,捲的是錨點所在的捲動區**"
             }
           ],
-          "reason": "「確認知道root cause然後追根究底解決」:在浮層的共用登記處修,四種浮層一次解決"
+          "reason": "「確認知道root cause然後追根究底解決」:在浮層的共用登記處修,四種浮層一次解決",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與這兩版的實作,2026-12-23 核對兩輪、最後複驗):前一輪抓到的 3 條必修已修並複驗:捲軸上不再兩邊一起動、巢狀浮層四邊都捲得動、浮層開關 100 次監聽數與節點數不變"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "還是會卡住啊，你到底有重現跟發現 root cause嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:145",
+              "anchor": "**指標停在浮層上捲動、浮層自己沒得捲時,捲的是錨點所在的捲動區**"
+            },
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:159",
+              "anchor": "**為什麼要 DS 自己接**"
+            }
+          ],
+          "reason": "「還是會卡住啊」:重現到了 —— 指標落在小浮層的圓角或邊緣外不到 1px 時,瀏覽器把事件給底下、捲動卻找上浮層,之後每一下都卡在同一點",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與這兩版的實作,2026-12-23 核對兩輪、最後複驗):邊緣差不到 1px 的根因重現過;單層、兩層、三層都沒有卡點"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "你要可以重現才知道怎麼修到好吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:145",
+              "anchor": "**指標停在浮層上捲動、浮層自己沒得捲時,捲的是錨點所在的捲動區**"
+            },
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:159",
+              "anchor": "**為什麼要 DS 自己接**"
+            }
+          ],
+          "reason": "「你要可以重現才知道怎麼修到好吧？」:隨機選字後小步捲重現,第一版 143 次卡 7 次;連圓角與邊緣外側一起接手的第二版 279 次 0 次",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與這兩版的實作,2026-12-23 核對兩輪、最後複驗):重現的情境都放進檢查,弄壞就紅"
+          }
+        },
+        {
+          "source": 4,
+          "sentence": "我說的問題是在選取字之後就發生了，不用等到點擊edit with ai",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:145",
+              "anchor": "**指標停在浮層上捲動、浮層自己沒得捲時,捲的是錨點所在的捲動區**"
+            },
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:159",
+              "anchor": "**為什麼要 DS 自己接**"
+            }
+          ],
+          "reason": "「我說的問題是在選取字之後就發生了」:只選字、不點開的情況單獨隨機重跑,第二版沒有再卡",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與這兩版的實作,2026-12-23 核對兩輪、最後複驗):不必點開,小條出現時就捲得動;圓角與邊緣外側都涵蓋"
+          }
+        },
+        {
+          "source": 5,
+          "sentence": "但反正有找到的問題都確保有找到root cause一起解決",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:145",
+              "anchor": "**指標停在浮層上捲動、浮層自己沒得捲時,捲的是錨點所在的捲動區**"
+            },
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:159",
+              "anchor": "**為什麼要 DS 自己接**"
+            }
+          ],
+          "reason": "「但反正有找到的問題都確保有找到root cause一起解決」:清單到底接著捲後面、捲動中途浮層移過來不搶、巢狀浮層與捲軸上的邊角都在同一支修完",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與這兩版的實作,2026-12-23 核對兩輪、最後複驗):找到的每一條都修在共用的那一支,不是逐個元件補;做多 0 處"
+          }
+        },
+        {
+          "source": 6,
+          "sentence": "還是會卡住啊，到底會不會是包在 ui flow那個客製化的header底下的問題啊",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:137",
+              "anchor": "**錨定浮層的定位外殼一律自己一層合成圖層("
+            },
+            {
+              "at": "packages/design-system/src/styles/base.css:113",
+              "anchor": "[data-radix-popper-content-wrapper] {"
+            }
+          ],
+          "reason": "「還是會卡住啊，到底會不會是包在 ui flow那個客製化的header底下」:不是;同一頁拿掉那個頁首一樣卡。卡在浮層的定位外殼在 1 倍螢幕上沒有自己的圖層",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):外殼那一條涵蓋四種浮層"
+          }
+        },
+        {
+          "source": 7,
+          "sentence": "都一樣，而且我發現只要在編輯下選取文字也會影響旁邊一般資訊的捲動,root cause到底是啥？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:137",
+              "anchor": "**錨定浮層的定位外殼一律自己一層合成圖層("
+            },
+            {
+              "at": "packages/design-system/src/styles/base.css:113",
+              "anchor": "[data-radix-popper-content-wrapper] {"
+            }
+          ],
+          "reason": "「都一樣，而且我發現只要在編輯下選取文字也會影響旁邊一般資訊的捲動」:兩欄一起停,所以不是「指標停在浮層上」那一種;浮層開著時整個底下都不捲,換成另一條修法",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):兩欄都不經過指標停在哪裡的判斷"
+          }
+        },
+        {
+          "source": 8,
+          "sentence": "我做完了，這個root cause跟表格現在也是捲動卡動的問題的ｒｏｏｔ cause是否有相關？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:145",
+              "anchor": "**指標停在浮層上捲動、浮層自己沒得捲時,捲的是錨點所在的捲動區**"
+            }
+          ],
+          "reason": "「這個root cause跟表格現在也是捲動卡動的問題的ｒｏｏｔ cause是否有相關」:可能同源、沒有證實。確定的是另一件:前兩版把會擋的滾輪監聽掛在整份文件上,拖慢了表格,已拿掉",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):整份文件沒有會擋的監聽,檢查 R-free"
+          }
+        },
+        {
+          "source": 8,
+          "sentence": "另一個session目前也在處理捲動問題",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:145",
+              "anchor": "**指標停在浮層上捲動、浮層自己沒得捲時,捲的是錨點所在的捲動區**"
+            }
+          ],
+          "reason": "「另一個session目前也在處理捲動問題」:兩台已對過,浮層由這一包、表格由表格包",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):兩包沒有改同一段程式"
+          }
+        },
+        {
+          "source": 9,
+          "sentence": "都捲得動，確保這是有找到root cause追根究柢乾淨、高效可以一勞永逸的解法",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:137",
+              "anchor": "**錨定浮層的定位外殼一律自己一層合成圖層("
+            },
+            {
+              "at": "packages/design-system/src/styles/base.css:113",
+              "anchor": "[data-radix-popper-content-wrapper] {"
+            },
+            {
+              "at": "packages/design-system/src/tokens/elevation/elevation.spec.md:145",
+              "anchor": "**指標停在浮層上捲動、浮層自己沒得捲時,捲的是錨點所在的捲動區**"
+            }
+          ],
+          "reason": "「都捲得動」= 使用者在 Mac 1 倍螢幕確認;「追根究柢乾淨、高效可以一勞永逸」:一條樣式涵蓋四種浮層,不逐個元件補;會多捲的補捲程式拿掉。Chrome 內部為什麼因此不捲沒有查到底",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):一處樣式、一處規格、一支檢查"
+          }
         }
       ]
+    },
+    {
+      "id": "BL-896",
+      "oldIds": [],
+      "title": "Mac 深色主題下,多行輸入框自動隱藏的捲軸滑塊會是黑的,不是系統的白",
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "translucent-white-fill-flips-overlay-scrollbar",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-similar"
+      },
+      "orderReason": "排 0.1.0-beta.169(0.1.0-beta.167 就有,不是這一版改壞的;DataTable 的同一種問題這一版已修)",
+      "suggestion": "多行輸入框深色的底是半透明白(--surface = 8% 白),直接塗在會捲動的元素上時,Chromium 用底色的亮度決定自動隱藏捲軸的黑白,就選了黑色。改法兩種先實測再選:底色塗在外框、會捲的那一層不塗;或底色用背景圖層畫。先在 Mac 的 Chrome 上重現,再全掃其他「自己塗半透明底又自己捲」的元件",
+      "evidence": [
+        "2026-12-23 修 DataTable 捲軸時查到(packages/design-system/src/components/DataTable/data-table.css「自動隱藏的捲軸不墊底」那一段)",
+        "packages/design-system/src/components/Textarea/textarea.tsx 的一般外框把 bg-surface 塗在 textarea 自己身上;semantic.css 深色的 --surface 是 --white-a08",
+        "沒量到:沒有 Mac 實機,由程式與瀏覽器規則推出"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-897",
+      "oldIds": [],
+      "title": "多選人員欄位頭像右上角的移除鈕:淺灰底、深色 ×,圓底一樣大、× 小一號",
+      "kind": "user-directed",
+      "status": "in-progress",
+      "order": 159,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-23 在建議頁上的留言:「照你建議」)",
+      "rootCause": "avatar-dismiss-look-not-asked",
+      "goalLink": {
+        "none": "元件畫面的取捨,由 user 選;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "source": [
+        {
+          "date": "2026-12-23",
+          "quote": "多選人員輸入框內的avatar stack 的avatar右上角的那個delete的x\n看要不要嘗試一下灰底黑字的版本\n然後底可能可以選淺一點的\n然後那個x的灰底還是維持一樣的面積，但看x需不需要調小\n整體看怎樣比較符合ds一致的設計語言，查證一下給我建議表和圖解",
+          "ref": "轉述自協調者對話檔的佇列記錄 2026-12-23T05:59:41.174Z(user 送出後卡在佇列、沒有進到對話;user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "quote": "照你建議",
+          "ref": "轉述自成品頁 https://claude.ai/artifact/LjL411Jz3TKoTyF35HQWA1 的留言 2026-12-23T06:32:15Z(回應 × 的三種樣子;user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        }
+      ],
+      "suggestion": "底用 `--secondary` / 滑過 `--secondary-hover`,墊一層 `--surface-raised` 免得透出底下的照片;× 用一般文字色;`--surface-strong` 的值不改,因為產品自己有在用",
+      "evidence": [
+        "found-by/user-followup",
+        "跟使用者看過的那張圖逐像素比:淺色與深色、靜止與滑過,差超過 8 / 255 的像素是 0",
+        "原本改的是 `--surface-strong` 的值,檢查抓到會連帶改到產品的分組底色,所以改用既有的兩層灰"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "多選人員輸入框內的avatar stack 的avatar右上角的那個delete的x",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:427",
+              "anchor": "function AvatarDismissOverlay("
+            },
+            {
+              "at": "packages/design-system/src/tokens/color/color.spec.md:797",
+              "anchor": "PeoplePicker 頭像移除鈕(墊在 `--surface-raised` 上"
+            }
+          ],
+          "reason": "「多選人員輸入框內的avatar stack 的avatar右上角的那個delete的x」:就是頭像移除鈕",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):改的是這一顆"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "看要不要嘗試一下灰底黑字的版本",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:427",
+              "anchor": "function AvatarDismissOverlay("
+            },
+            {
+              "at": "packages/design-system/src/tokens/color/color.spec.md:797",
+              "anchor": "PeoplePicker 頭像移除鈕(墊在 `--surface-raised` 上"
+            }
+          ],
+          "reason": "「看要不要嘗試一下灰底黑字的版本」:淺灰底配深色 ×",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):底與 × 都換了"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "然後底可能可以選淺一點的",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:427",
+              "anchor": "function AvatarDismissOverlay("
+            },
+            {
+              "at": "packages/design-system/src/tokens/color/color.spec.md:797",
+              "anchor": "PeoplePicker 頭像移除鈕(墊在 `--surface-raised` 上"
+            }
+          ],
+          "reason": "「然後底可能可以選淺一點的」:跟同一排的「+N」同一組灰",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):靜止與滑過各一階"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "然後那個x的灰底還是維持一樣的面積，但看x需不需要調小",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:427",
+              "anchor": "function AvatarDismissOverlay("
+            },
+            {
+              "at": "packages/design-system/src/tokens/color/color.spec.md:797",
+              "anchor": "PeoplePicker 頭像移除鈕(墊在 `--surface-raised` 上"
+            }
+          ],
+          "reason": "「然後那個x的灰底還是維持一樣的面積，但看x需不需要調小」:圓底 12px 不變,× 由 12 改 10",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):面積沒變"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "整體看怎樣比較符合ds一致的設計語言，查證一下給我建議表和圖解",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:427",
+              "anchor": "function AvatarDismissOverlay("
+            },
+            {
+              "at": "packages/design-system/src/tokens/color/color.spec.md:797",
+              "anchor": "PeoplePicker 頭像移除鈕(墊在 `--surface-raised` 上"
+            }
+          ],
+          "reason": "「整體看怎樣比較符合ds一致的設計語言，查證一下給我建議表和圖解」:做成建議頁,三種並排,他選建議的那一種",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):頁面的圖與成品一致"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:427",
+              "anchor": "function AvatarDismissOverlay("
+            },
+            {
+              "at": "packages/design-system/src/tokens/color/color.spec.md:797",
+              "anchor": "PeoplePicker 頭像移除鈕(墊在 `--surface-raised` 上"
+            }
+          ],
+          "reason": "「照你建議」:建議的是甲(淺灰底、深色 ×、× 10px)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):三個值都照甲"
+          }
+        }
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-898",
+      "oldIds": [],
+      "title": "右鍵選單可以對齊被按的那個元件:浮動鈕、分頁、頂列圖示按右鍵,選單開在它自己下方,不是滑鼠旁邊",
+      "kind": "user-directed",
+      "status": "in-progress",
+      "order": 160,
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-23 在建議頁上的留言:「但也是可以跟 tab item 一樣定義點擊右鍵的話選單可以跟點擊左鍵是相同的長法吧？」)",
+      "rootCause": "context-menu-only-opens-at-pointer",
+      "goalLink": {
+        "none": "元件操作行為的取捨;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "source": [
+        {
+          "date": "2026-12-23",
+          "quote": "但也是可以跟 tab item 一樣定義點擊右鍵的話選單可以跟點擊左鍵是相同的長法吧？",
+          "ref": "轉述自成品頁 https://claude.ai/artifact/LjL411Jz3TKoTyF35HQWA1 的留言 2026-12-23T06:34:39Z(問句,由協調者解讀成要這樣做;user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        }
+      ],
+      "suggestion": "`ContextMenuTrigger` 加 `anchor=\"trigger\"`,擺放規則跟左鍵選單同一份;浮動鈕內建改用。檔案列、表格列、卡片這種大面積的維持開在滑鼠旁。產品升級時分頁與頂列圖示各加一個屬性",
+      "evidence": [
+        "found-by/user-followup",
+        "分頁左鍵的選單由 ⋯ 打開、對齊 ⋯;右鍵對齊分頁左緣,兩者差 40px",
+        "檢查 scripts/gates/browser/context-menu-invariant.mjs 加一格與 3 種弄壞法"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "但也是可以跟 tab item 一樣定義點擊右鍵的話選單可以跟點擊左鍵是相同的長法吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/ContextMenu/context-menu.spec.md:87",
+              "anchor": "**`anchor=\"trigger\"`**"
+            },
+            {
+              "at": "packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md:117",
+              "anchor": "`anchor=\"trigger\"`:右鍵、長按"
+            }
+          ],
+          "reason": "「點擊右鍵的話選單可以跟點擊左鍵是相同的長法」:選單對齊那個元件自己,上下左右與間距照左鍵選單",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對代理(沒參與實作,2026-12-23):浮動鈕內建、其他由使用端選"
+          }
+        }
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-899",
+      "oldIds": [],
+      "title": "看得見的改動沒給使用者看過,還有三條路漏得掉:變更帳本沒寫理由照樣發、待辦寫了「給 user 看」沒人追、「看過」沒記是哪一張圖",
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "shown-list-relies-on-self-report",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "takeover",
+        "component": "take-page"
+      },
+      "orderReason": "排 0.1.0-beta.169(這一版已逐件清過,漏的是以後的版本;單獨改檢查會讓最後候選再等一輪)",
+      "suggestion": "擴 BL-862 既有的清單與發版停點,不另開檢查:(1) 變更帳本有畫面改動又沒寫免列理由 → 要對得到檢視頁上的一張圖;(2) 待辦寫了要給使用者看 → 有看過的紀錄才能標完成;(3)「看過」要記哪一頁、哪一張圖,總括的一句只算沒反對;(4) 把使用者的原則套到他沒講過的類別,一律列要給他看",
+      "evidence": [
+        "清查報告 2026-12-23:0.1.0-beta.162 的變更帳本 138 條有 116 條沒寫免列理由照樣發版,163 到 167 全部沒寫",
+        "頭像 × 的待辦自己寫了「改完截圖給 user 看」,沒有檢查去追",
+        "這一版清單上「看過」的 61 件裡,40 件引的是同一句總括的話"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-900",
+      "oldIds": [],
+      "title": "`--surface-strong` / `--surface-strong-hover` 在設計系統裡已沒有元件使用,只剩產品在用:評估留或收掉",
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "token-without-ds-consumer",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "sustainable",
+        "component": "sus-checks"
+      },
+      "orderReason": "排 0.1.0-beta.169(這一版值不動,產品不受影響)",
+      "suggestion": "先查各產品用在哪裡、有沒有語意更準的既有色票;有就照相容政策給遷移方式再收掉,沒有就把用途寫清楚",
+      "evidence": [
+        "產品 Message Center 用它混 40% / 60% 當分組底色",
+        "2026-12-23 頭像移除鈕改用 `--secondary` 後,設計系統元件裡沒有使用者"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-901",
+      "oldIds": [],
+      "title": "從畫布標題開出的分頁:等待提示放在範例頁裡,還是搬到 Storybook 外框",
+      "kind": "user-decision",
+      "scope": "product-ui-ux-decision",
+      "status": "open",
+      "order": 161,
+      "orderReason": "排 0.1.0-beta.168(等 user 選哪一種;三種都實測過)",
+      "rootCause": "opening-cover-lives-inside-story-page",
+      "goalLink": {
+        "none": "Dev Mode 與流程畫布的操作;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "source": [
+        {
+          "date": "2026-12-23",
+          "quote": "如果完全不做下一層設計，點了標題就直接外開原始範例的storybook連結，完完全全高保真不污染範例，這樣的做法你覺得如何？",
+          "ref": "session b982087c-d420-56c2-8028-92a83c51aeef 2026-12-23T07:10:27Z(在 Dev Mode 那台;同一則的其他句不在這裡;轉述,user 親口,逐字)",
+          "goal": {
+            "notTaken": "單一題目的提問,他說還沒有定見"
+          }
+        }
+      ],
+      "suggestion": "三種:(1) 維持現在,提示與截圖蓋在範例頁裡;(2) 完全不加,約 2 秒看得到畫面自己在動,中途點到會壞;(3) 建議:提示放到 Storybook 外框,範例頁裡什麼都不加",
+      "evidence": [
+        "found-by/user-followup",
+        "106 個畫面有 89 個要自動操作 1 到 6 步才會到;17 條流程實測:現在 17 個都沒事、完全不加 17 個壞 6 個、提示放外框 17 個都沒事",
+        "畫布不會因此變快:畫布開好後沒有載入任何產品程式"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "如果完全不做下一層設計，點了標題就直接外開原始範例的storybook連結，完完全全高保真不污染範例，這樣的做法你覺得如何？",
+          "state": "open",
+          "reason": "「如果完全不做下一層設計，點了標題就直接外開原始範」:三種做法都實測過、回答過他,等他選。接手 BL-901(本項)"
+        }
+      ],
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [
@@ -47505,6 +48434,125 @@
       "at": "2026-12-22T14:34",
       "quote": "你有回答我剛剛的問題嗎",
       "reason": "追問上一題有沒有回答;14:57 完整重答一次",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-22T00:37:04.512Z",
+      "quote": "禁用字的比對規則是什麼可以說明一下嗎，想確認我們認知有沒有一樣",
+      "reason": "提問,當場回答:00:37Z 起說明比對規則",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-22T00:39:18.619Z",
+      "quote": "會檢查開頭是小寫t緊接大寫字母的私人或是不知名的專有名詞嗎",
+      "reason": "提問,當場回答:00:39Z 說明",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-22T04:20:14.951Z",
+      "quote": "「這台的八個批次過去 15 分鐘都有進度,目前瓶頸是這台的 CPU(4 核負載到 11),所以我先把已合併的部分推上去,讓 GitHub 先跑完整檢查。」開新的session不會更有效率？",
+      "reason": "提問,當場回答:當下回覆並加開機器",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-22T15:28:45.307Z",
+      "quote": "好奇問一下，我們workspace repo的product ui audit那相關技能也因為這次的檢查改善而改善，對嗎？因為本來就有SSOT？",
+      "reason": "問 workspace 的產品稽核技能有沒有跟著變好;當場查證後回答,沒有新的要做的事",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-22T16:48:46.504Z",
+      "quote": "我還有26%額度,到明天發版應該綽綽有餘？",
+      "reason": "提問,當場回答:16:50Z 回:照現在速度不夠,已減速,先留 6% 給發版",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-22T16:54:44.819Z",
+      "quote": "確定有按照工作規範在確保產出品質如期完整完美為前提，盡可能地加速且不浪費token且最有效率嗎？",
+      "reason": "提問,當場回答:16:55Z 回:品質有做到、省 token 與效率沒做好,列出浪費處與已改的做法",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-22T17:54:33.524Z",
+      "quote": "還有22% 應該綽綽有餘？\n\n我其實隨時都可以交接給100%的帳號繼續任務\n但接下來的八小時我要去睡覺了，所以你看要怎麼安排\n跑得完就繼續跑",
+      "reason": "提問,當場回答:17:58Z 回:夠用但不算綽綽有餘;八小時內繼續跑、留 6% 給發版;進度一直推 GitHub,隨時可換帳號;發版等他說",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-23T02:00:35.845Z",
+      "quote": "成品我都看完了，還要多久發版",
+      "reason": "提問,當場回答:回:估台灣 12:30–13:30 可以請你決定,說「發版」後 1–2 小時;這是問句,不是發版同意",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-23T02:05:46.841Z",
+      "quote": "全速前進啊 到底還有什麼要等那麼久？這已經是最快的？",
+      "reason": "提問,當場回答:回:剩下的是 GitHub 檢查的時間,修正先做好一次推",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-23T02:15:32.621Z",
+      "quote": "確認一下，新的workspace總覽都已經換成在workspace上的範例了對嗎？workspace那個repo應該有做過這件事",
+      "reason": "提問,當場回答:回:9 個產品都換了;「平台」「沙盒」沒換,是 AI 在 PR #201 自訂的例外",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-23T02:19:03.025Z",
+      "quote": "曾經有一個workspace repo分支把總覽改成「在workspace裡」範例，查證，肯定有，這個改動最後跑去哪裡了？遺漏了還是又被改壞？還有多少類似情況？",
+      "reason": "提問,當場查證後回答:那條分支的改動已併進產品主線、沒有遺漏;其他分支有沒有同類情況,逐條比對的結果在 BL-887",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-23T03:21:16.635Z",
+      "quote": "還有要我決策的嗎",
+      "reason": "提問,當場回答:回:只剩一題,要不要開 workspace 的 PR;發版要等檢查全過",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-23T00:17:02.877Z",
+      "quote": "我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨",
+      "reason": "處理結果就是這份草稿的 derivedShown:沒留言的逐件記成看過(BL-862)",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-23T02:04:38.913Z",
+      "quote": "你要如何全速前進？現在所有人都在等表格？是否表格那個太笨？",
+      "reason": "提問,當場回答:各台分工與瓶頸;投入程度照工作內容分配(BL-892)",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-23T05:01:23.539Z",
+      "quote": "「要不要我開一個 workspace 的 PR。」為何要問我這個？",
+      "reason": "提問,當場回答:雲端環境規則是沒明說就不能自己開 PR,內容沒有要選的;接著回「開」,產品那個 PR 照做(留言框那一半寫在 BL-895 的 evidence)",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-23T06:03:26.186Z",
+      "quote": "看我佇列的訊息",
+      "reason": "叫我去讀卡在佇列的那一則;那一則是 BL-897 的 source",
+      "goal": false
+    },
+    {
+      "session": "9c62b6bd-febe-5ed4-8478-9465f992cc2c",
+      "at": "2026-12-23T06:15:43.902Z",
+      "quote": "我想要把edit with Ai的那個選單的 Ask xxx的選項前面的 ai logo換成送出按鈕，然後選單輸入框右邊的向上按鈕的icon也要換成同樣的，反正就是換icon",
+      "reason": "產品任務詳情的選單,做在產品的 PR,不改 DS 元件",
       "goal": false
     }
   ]
