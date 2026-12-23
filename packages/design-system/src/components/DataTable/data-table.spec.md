@@ -609,7 +609,7 @@ interface DataTableFilterPanelProps<TData> {
 
 **定義**:凡「值裡有導航 / 開啟目標」的型別(url、title(可開啟的文字欄,見本段末);未來 parent / email / file / relation 同類;LinkInput 只收網址,信箱不會變成它的連結,所以 email 型要自己畫連結,並在下面那三支登記「這一格有沒有可開的目標」),一律繼承下面四條 —— 新型別只在上表登記一行,禁逐型別重刻。表格裡的判斷只問 `./lib/navigate-valued.ts` 三支,`./data-table.tsx` 不寫 `colType === 'url'` / `'title'`【AI 推導】:`isNavigateValuedType`(是不是這一類)、`cellHasOpenTarget`(這一格此刻有沒有可開的目標)、`cellDrawsNavigateShell`(畫不畫「值 + 鉛筆」外殼)。後兩題答案不同:網址格沒有連結也畫外殼,title 沒有目標就不畫。
 1. **點的規則**(上方「格的主要動作:整格是點擊範圍」的第一個實例;依據 user 2026-11-06 原話「照①乙②b」,回覆決策頁 n8;能不能編輯都一樣):**格裡鉛筆以外點了開連結**,滑過整格出網址底線 + 手形(滑過有變化的範圍 = 點擊範圍,`../../../ds-canonical/references/hit-area-canonical.md`「控件的懸停回饋形狀 ≡ 命中區」)。所以**有連結的網址格不是「點格即編輯」的格**:點格不進編輯,能編輯的格鉛筆 = 滑鼠唯一的編輯入口(第 3 條)。
-   - **滑過的淺框跟著「能不能編輯」走,不跟「點了做什麼」走**:淺框 = 「這格可以編輯」(`../Field/field.spec.md` L4;user 2026-11-10 原話見 `../../../ds-canonical/references/hit-area-canonical.md` 五「網址框」例)—— 能編輯的格出淺框,同時有網址底線 + 手形、鉛筆以外點了照樣開連結;不能編輯的格不出(同唯讀 LinkInput)。
+   - **滑過的淺框跟著「能不能編輯」走,不跟「點了做什麼」走**:淺框 = 「這格可以編輯」(`../Field/field.spec.md` L4;user 2026-11-10 原話見 `../LinkInput/link-input.spec.md`「Link 狀態」)—— 能編輯的格出淺框,同時有網址底線 + 手形、鉛筆以外點了照樣開連結;不能編輯的格不出(同唯讀 LinkInput)。
    - **試算表模式第一下仍只選格**(不然沒辦法只選這一格去複製 / 框選):沒選中時只有網址文字是連結,選中後再點才整格開(能編輯的格也是開連結、不進編輯)。**沒有連結可開時**(空值 / 不是網址):可編輯的格照其他可編輯格(滑過淺框、點格進編輯,試算表再點一次進編輯;按著拖過字再放開是選字,不算點一下),不能編輯的格沒有反應【AI 推導,同一條 user 原則:框裡沒有連結時,最常用的就是填網址】。
    - 實作:`cell-registry.tsx` UrlCell 傳 `linkHitAreaFromHost`(延伸連結,`../LinkInput/link-input.spec.md`「Link 狀態」),`data-table.tsx` 用 LinkInput 的 `isLinkInputValueLinkable`(與畫不畫連結同一支判斷)把有連結的格排出點格即編輯。範例:「就地編輯」「就地編輯 + 試算表浮層」的網址欄,PRD-004(供應商網址由採購部維護)不能編輯。
 2. **鍵盤**:一般模式下格本身**不是** Tab 停靠點(其他可編輯格是),鍵盤走格裡的連結(Enter 開)與 Pencil(進編輯)—— 同 LinkInput「外框本身不是 tab stop,鍵盤走 Pencil」(`../LinkInput/link-input.spec.md` A11y 段)。試算表模式格游標停在這格時 Enter / F2 = 焦點進到格裡的連結(不是進編輯),Tab 到 Pencil,F2 / Esc 回格導覽(下方鍵盤段)
@@ -791,17 +791,15 @@ DataTable 是 composite multi-section 元件,**不套 SizeMatrix / StateBehavior
 | `showSelectAll` | 照抄 SelectMenu `showSelectAll`(`../SelectMenu/select-menu.spec.md`「API 命名紀錄」)—— 同一個概念同一個字;PrimeReact DataTable(https://github.com/primefaces/primereact/blob/2e8d7ab65e0a4ada086584350986bac849f08f9e/components/lib/datatable/datatable.d.ts#L1501-L1504 )、Primer SelectPanel(https://github.com/primer/react/blob/657b86cfa4bce61eff6298df759de5f4a627f5b6/packages/react/src/SelectPanel/SelectPanel.tsx#L176-L181 )同名 | `hideSelectAll`(Ant Design Table,https://github.com/ant-design/ant-design/blob/73c2238e55f35ca33ab4f585edc75624acf70253/components/table/index.en-US.md#L289 ):DS 已有同義的 `showSelectAll`;`enableSelectAll`(`material-react-table`,https://github.com/KevinVandy/material-react-table/blob/60080592eaefd57f53abec383f449fa7d59168a0/apps/material-react-table-docs/pages/docs/guides/row-selection.mdx#L188 ):`enable*`(`enableColumnMenu` / `enableMultiSort`)開關的是整個功能,這裡多選照舊、只收全選 |
 | `meta.getRowHref`、`meta.ariaLabel`、`apiRef` / `DataTableApi`、I18nProvider `boolean-value` | 依列取值一律 `getRow…`(`getRowOptions(row)`、`getRowId`)、連結網址叫 `href`;`ariaLabel` 是 DOM 自己的屬性名(https://developer.mozilla.org/en-US/docs/Web/API/Element/ariaLabel );`apiRef` 同 MUI X(https://mui.com/x/react-data-grid/api-object/ );componentKey = 模組名 kebab-case | 沒有另外的候選 |
 
-**驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
-
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `bulk-action-bar.spec.md`
 - `calendar-views.spec.md`
-- `calendar.spec.md`
 - `carousel.spec.md`
 - `checkbox.spec.md`
+- `circular-progress.spec.md`
 - `context-menu.spec.md`
 - `data-table-known-defects.spec.md`
 - `data-table-scroll-performance.spec.md`
@@ -811,10 +809,7 @@ DataTable 是 composite multi-section 元件,**不套 SizeMatrix / StateBehavior
 - `field.spec.md`
 - `filter-operators.spec.md`
 - `header-canonical.spec.md`
-- `item-anatomy.spec.md`
-- `layoutSpace.spec.md`
 - `link-input.spec.md`
-- `opacity.spec.md`
 - `pagination.spec.md`
 - `popover.spec.md`
 - `scroll-area.spec.md`

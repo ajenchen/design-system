@@ -74,9 +74,7 @@ Button、Input、Checkbox/Radio SelectionItem 等互動元件。
 3. 位置:必須在 spec 的「尺寸」主章節之下(不是埋在「何時不用」或「禁止事項」等其他章節)
 
 **現有已遵循此格式的元件**:Chip(本檔上表已寫)/ Checkbox(RadioGroup 同它)/ Switch / Textarea / Rating(2026-04-21 批次補齊,三欄格式;Rating 2026-09-27 改寫為「為什麼不完全對齊 `--field-height-*`」)。Slider 的理由是 `slider.spec.md`「一種視覺,多種容器尺寸」段的散文,沒有用這個子標題(2026-09-27 核對)。
-**需補齊 rationale 段的元件**:(無 — Phase 2 已全部補齊)。未來新增偏離 field-height 的元件 → 必須按本格式寫(三欄格式為本 spec 約定,非機械 enforce;`/design-system-audit` 僅經 audit-prompts 通用 rationale-grep + Rule B density flag 間接把關)。
-
-**audit hook 未來擴展**:若 cva `defaultVariants.size` 不是 `md`,或 `size` variants 的數值不命中 `--field-height-*`,hook 可要求 spec.md 必有符合格式的 rationale 段,否則 block merge(列為 post-Phase-2 可考慮加上的 mechanical gate)。
+新增偏離 field-height 的元件 → 必須按本格式寫(三欄格式為本 spec 約定,非機械 enforce;`/design-system-audit` 僅經 audit-prompts 通用 rationale-grep + Rule B density flag 間接把關)。
 
 #### 為什麼必須共享 default
 
@@ -109,7 +107,7 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 |-------|-----|------|
 | `--field-px` | 0.75rem (12px) | form-context field 左右內距 SSOT;固定不隨 size / density |
 
-**Tag 盒高**:標籤高 `--tag-height-*` 是 Tag 自己的值(元件的值),2026-11-11 搬到 `components/Tag/tag.css`(user 2026-11-10 token「2甲」第二批;名字與值都沒變)。每一檔的值、讀者與程式對照常數 → `components/Tag/tag.spec.md`「尺寸」(沒有 Tailwind 轉接名,`h-tag-*` 2026-12-06 刪除);分類與住處 → `tokens/token-registry.json`。本檔不再重述。
+**Tag 盒高**:`--tag-height-*` 是 Tag 自己的值,住 `components/Tag/tag.css`;每一檔的值、讀者與程式對照常數 → `components/Tag/tag.spec.md`「尺寸」。
 
 **消費者**:`Input` / `NumberInput` / `Select` / `Combobox` / `DatePicker` / `TimePicker` / `LinkInput` / `Textarea`(經 `fieldWrapperStyles` cva `px-[var(--field-px)]`)+ `PeoplePicker`(form-context inject `!px-[var(--field-px)]`)+ tag 模式右緣 re-assert(`paddingRight: var(--field-px)`,Select / Combobox readonly + edit)。
 
@@ -141,15 +139,15 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 | `--field-border-width` | 1px | 欄位外框寬,不隨 size / density。欄位家族的框**直接讀它畫**(`../../components/Field/field-wrapper.tsx` `fieldWrapperStyles`、Textarea、InlineEdit 靜止外框),所以它是「框有多寬」的原因,不是旁邊另抄的一份數字 |
 | `--field-bleed` | `calc(var(--field-border-width) + var(--field-px))` = 13px | **框內字線**:欄位框外緣到框裡第一個字的距離。同一個距離三種用法 —— 標籤在上時,就地編輯的框往左右各外伸這麼多,字落在標籤左緣(`../../components/InlineEdit/inline-edit.spec.md`「對齊盒」;可編輯標題列的讓位同一顆,`../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「可編輯標題的標題列」);標籤在左的閱讀情境裡,沒有框的值(開關、單一勾選框)往右內縮這麼多,落在同一欄框內的字線上(`../../components/Field/field.spec.md`「閱讀情境」);DataTable 篩選面板的 Where / 唯讀 And / Or 文字標籤左內距也是它,字落在同一欄 And/Or 下拉框內的字線上(`../../components/DataTable/data-table.spec.md`「四、UI canonical」第一點) |
 
-**替框寬補位的算式都讀 `--field-border-width`**,不寫死 1px / 2px:本檔 `--field-control-py-*`、`--field-bleed`;`fieldTagInsetX` / `fieldTagInsetY`、`fieldViewGeometry` 的高度下限(`field-wrapper.tsx`);DataTable `--table-cell-py`(`components/DataTable/data-table.css`);Textarea 行數上限;InlineEdit 命中區與 LinkInput 延伸區多蓋的一圈;併排欄位組的重疊(`FieldControlGroup`)。欄位家族的框不准寫裸 `border` 這類寫死寬度的樣式,閘 `scripts/gates/browser/reading-context-invariant.mjs` 靜態段(B1 / B2)與瀏覽器段 G9(畫出來的框寬 = 這顆、`--field-bleed` 公式、標題讓位解出來 = `--field-bleed`)。**分類**:兩顆都是共用刻度(Field 家族各元件、DataTable、浮層標題列都讀;第二個讀者見上表),`--field-bleed` 由公式組成,住 `uiSize.css`「衍生值」段在每個換密度的元素上重算。**產品不讀**(`../token-registry.json` `product: no`):它們是欄位內部的幾何,產品要對齊用 `--field-px` / `--field-height-*` 與元件本身(下方「產品對齊用」的 12 顆不變)。
+**替框寬補位的算式都讀 `--field-border-width`**,不寫死 1px / 2px:本檔 `--field-control-py-*`、`--field-bleed`;`fieldTagInsetX` / `fieldTagInsetY`、`fieldViewGeometry` 的高度下限(`field-wrapper.tsx`);DataTable 的第一行盒 `--table-first-line`(格子上下內距 `--table-cell-py` 由它算出,`components/DataTable/data-table.css`);Textarea 行數上限;InlineEdit 命中區與 LinkInput 延伸區多蓋的一圈;併排欄位組的重疊(`FieldControlGroup`)。欄位家族的框不准寫裸 `border` 這類寫死寬度的樣式,閘 `scripts/gates/browser/reading-context-invariant.mjs` 靜態段(B1 / B2)與瀏覽器段 G9(畫出來的框寬 = 這顆、`--field-bleed` 公式、標題讓位解出來 = `--field-bleed`)。**分類**:兩顆都是共用刻度(Field 家族各元件、DataTable、浮層標題列都讀;第二個讀者見上表),`--field-bleed` 由公式組成,住 `uiSize.css`「衍生值」段在每個換密度的元素上重算。**產品不讀**(`../token-registry.json` `product: no`):它們是欄位內部的幾何,產品要對齊用 `--field-px` / `--field-height-*` 與元件本身(下方「產品對齊用」的 12 顆不變)。
 
 ## Stack Gap(2026-09-27 抽 token,M17;同日抽的頭像重疊量 2026-11-15 起說明住 Avatar 規格)
 
 | Token | 值 | 用法 |
 |-------|-----|------|
-| `--stack-gap` | 2px | 「疊在一起的兩樣東西」之間的縫,全 DS 同一個值:全域焦點框往外畫的間隙(`styles/base.css` `:focus-visible` outline-offset)、頭像堆疊 / 狀態圓點 / 計數徽章 / 移除 × 的挖空縫(`avatar.tsx`)、上傳列進度條與焦點框之間的縫(`file-item.tsx`)、步驟條外圈與圓之間的縫(`steps.tsx`)。抽 token 前是 6 處字面值 |
+| `--stack-gap` | 2px | 「疊在一起的兩樣東西」之間的縫,全 DS 同一個值:全域焦點框往外畫的間隙(`styles/base.css` `:focus-visible` outline-offset)、頭像堆疊 / 狀態圓點 / 計數徽章 / 移除 × 的挖空縫(`avatar.tsx`)、上傳列進度條與焦點框之間的縫(`file-item.tsx`)、步驟條外圈與圓之間的縫(`steps.tsx`)、分頁左右給焦點框留的位置(`tabs.tsx`)|
 
-**分類**:`--stack-gap` 是共用刻度(不屬於任何一個元件,所以不帶元件名)。頭像重疊量是頭像的值(選人元件讀它是為了把頭像疊起來,沒有頭像就沒有重疊量),值、用法、住處都在 `../../components/Avatar/avatar.spec.md`「頭像堆疊(疊在一起時)」段(2026-11-15 從本表搬去,稽核 P15;分類表該列 `spec` 同日改指那份)。要不要開 token 的門檻只住 `../token-system.spec.md` 判斷流程第 0 題,本檔不重述。**JS 雙生**:遮罩與 outline 內距要用數字算,所以各有一份 JS 常數(`tokens/uiSize/stack-gap.ts` `STACK_GAP_PX`、`avatar.tsx` `AVATAR_STACK_OVERLAP_PX`),由 `scripts/tools/token-twin-invariant.mjs` 機械鎖住兩邊相等(只改一邊 CI 會紅)。**設計理由**(縫為何 2px、為何挖空不畫外圈)只住 `components/Avatar/avatar.spec.md`「頭像堆疊(疊在一起時)」段,本檔不重述。
+**分類**:`--stack-gap` 是共用刻度(不屬於任何一個元件,所以不帶元件名)。頭像重疊量是頭像的值,值、用法、住處,以及縫為何 2px、為何挖空不畫外圈,都只住 `../../components/Avatar/avatar.spec.md`「頭像堆疊(疊在一起時)」。要不要開 token 的門檻只住 `../token-system.spec.md` 判斷流程第 0 題。**JS 雙生**:遮罩與 outline 內距要用數字算,所以各有一份 JS 常數(`tokens/uiSize/stack-gap.ts` `STACK_GAP_PX`、`avatar.tsx` `AVATAR_STACK_OVERLAP_PX`),由 `scripts/tools/token-twin-invariant.mjs` 機械鎖住兩邊相等(只改一邊 CI 會紅)。
 
 ## Field Control Vertical Padding 與 Tree Indent(2026-11-11 補進規格)
 
@@ -162,7 +160,7 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 
 ## 產品對齊用(讀來對齊、不可覆寫)
 
-本檔的共用刻度 —— 控制項高度 `--field-height-*`(4 顆)、上下內距 `--field-control-py-*`(3 顆)、左右內距 `--field-px`、堆疊間距 `--stack-gap`、樹狀縮排 `--tree-indent-*`(3 顆),共 12 顆,加上外框標頭高 `--chrome-header-height`(見下方「Chrome Header Height」)—— 產品可以**讀**來讓自己排的東西跟 DS 元件對齊:同高、文字起點在同一條線、跟著同一份密度切換。產品**不覆寫**(要換尺寸用元件的 `size` 參數),也**不拿來自己刻輸入框**(要輸入框就用 `Input` / `Select`)。依據:user 2026-11-10 token 第 5 題「5甲」。誰可以讀,唯一一份資料是 `../token-registry.json` 各列 `product`;原本寄住本檔的 14 顆元件的值 2026-11-11 已全部搬到主人資料夾,不在這 12 顆裡(標籤高、頭像重疊量產品不讀;表格列高產品可讀與否看 `components/DataTable/data-table.spec.md` 與分類表那一列)。
+本檔的共用刻度 —— 控制項高度 `--field-height-*`(4 顆)、上下內距 `--field-control-py-*`(3 顆)、左右內距 `--field-px`、堆疊間距 `--stack-gap`、樹狀縮排 `--tree-indent-*`(3 顆),共 12 顆,加上外框標頭高 `--chrome-header-height`(見下方「Chrome Header Height」)—— 產品可以**讀**來讓自己排的東西跟 DS 元件對齊:同高、文字起點在同一條線、跟著同一份密度切換。產品**不覆寫**(要換尺寸用元件的 `size` 參數),也**不拿來自己刻輸入框**(要輸入框就用 `Input` / `Select`)。依據:user 2026-11-10 token 第 5 題「5甲」。誰可以讀,唯一一份資料是 `../token-registry.json` 各列 `product`(元件自己的值不在這 12 顆裡,例:標籤高、頭像重疊量產品不讀;表格列高看 `components/DataTable/data-table.spec.md`)。
 
 範例(產品的權限條件面板:自己排的條件文字「這個角色是」接在 DS `Select` 旁邊;讀 `--field-height-sm` 當最小高度、內容垂直置中,才會跟 `size="sm"` 的選單同高,換密度兩邊一起變):
 
@@ -177,20 +175,13 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 
 ## Table Row
 
-表格列高 `--table-row-*` 是 DataTable 自己的值(元件的值),2026-11-11 搬到 `components/DataTable/data-table.css`(user 2026-11-10 token「2甲」第四批;名字與每一檔密度的值都沒變)。每一檔的值、Tailwind `h-table-row-*` 寫法、產品可讀來對齊的範圍 → `components/DataTable/data-table.spec.md`「一、Table Size」;分類與住處 → `tokens/token-registry.json`。本檔不再重述。
+表格列高 `--table-row-*` 是 DataTable 自己的值,住 `components/DataTable/data-table.css`;每一檔的值、Tailwind `h-table-row-*` 寫法、產品可讀來對齊的範圍 → `components/DataTable/data-table.spec.md`「一、Table Size」。
 
 ---
 
 ## 元件尺寸對應系統
 
-**`field-height-lg` 是尺寸切換點。** xs/sm/md 用同一組內部尺寸，lg 切換到較大的一組。
-
-| | xs / sm / md | **lg** |
-|---|---|---|
-| **Field 高度** | 24 / 28 / 32px | **36px** |
-| **Icon 尺寸** | 16px | **20px** |
-| **Checkbox / Radio** | sm/md (16px) | **lg (20px)** |
-| **字體** | text-body (14px) | **text-body-lg (16px)** |
+**`field-height-lg` 是尺寸切換點。** xs/sm/md 用同一組內部尺寸(圖示、勾選框 / 單選鈕、字體),lg 切換到較大的一組:兩組的值見下方「Icon 尺寸 Tier」,高度見「Field Height」。
 
 ### 子元件補齊原則
 
@@ -212,8 +203,8 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 
 | 元件引用 | Icon | 控件（Checkbox/Radio） | 字體 |
 |---|---|---|---|
-| `field-height-xs / sm / md` | 16px | 16px（內部 icon 12px） | text-body |
-| `field-height-lg` | 20px | 20px（內部 icon 16px） | text-body-lg |
+| `field-height-xs / sm / md` | 16px | 16px（內部 icon 12px） | text-body(14px) |
+| `field-height-lg` | 20px | 20px（內部 icon 16px） | text-body-lg(16px) |
 
 這是離散的兩組配對，不存在中間值，不需要公式推導。判斷依據是元件自身的 size prop 對應到哪個 field-height token，與全域 density 設定無關（density 只負責等比放大 field-height 的 px 值）。
 
@@ -255,7 +246,7 @@ Tag 有自己的尺寸定義（見 `tag.spec.md`），與 Field 的配對透過 
 
 ## Tab Height
 
-分頁高 `--tab-height-*` 是 Tabs 自己的值(元件的值),2026-11-11 搬到 `components/Tabs/tabs.css`(user 2026-11-10 token「2甲」第一批;名字與每一檔密度的值都沒變)。每一檔的值、為什麼獨立於 `--field-height-*` 與 `--table-row-*`、lg 為什麼寫成 `var(--chrome-header-height)` → `components/Tabs/tabs.spec.md`「Size」;分類與住處 → `tokens/token-registry.json`。本檔不再重述。
+分頁高 `--tab-height-*` 是 Tabs 自己的值,住 `components/Tabs/tabs.css`;每一檔的值、為什麼獨立於 `--field-height-*` 與 `--table-row-*`、lg 為什麼寫成 `var(--chrome-header-height)` → `components/Tabs/tabs.spec.md`「Size」。
 
 ## Chrome Header Height
 
@@ -265,7 +256,7 @@ Tag 有自己的尺寸定義（見 `tag.spec.md`），與 Field 的配對透過 
 
 | Token | md | lg | 消費者 |
 |-------|----|----|--------|
-| `--chrome-header-height` | 48px | 56px | 讀這個變數的:Sidebar header、主內容 page header、app top bar、**Chrome family ChromeHeader primitive**(`patterns/header-canonical/chrome-header.tsx`,Sidebar / FileViewer Toolbar+InfoPanel 消費)。**不讀、只是等值**:Dialog / Sheet header(SurfaceHeader padding-based 公式自然閉合 48/56,無 min-h 強鎖)。**不等值**:Popover / Coachmark header 45(版面間距鎖 md,`../density/density.spec.md`「Tier alignment」)、Sidebar footer 隨內容(`../../components/Sidebar/sidebar.spec.md`「Chrome header / footer 高度」)。2026-12-11 前本列把 Popover / Coachmark 與 Sidebar footer 也列成這個高度(BL-380 M-13)|
+| `--chrome-header-height` | 48px | 56px | 讀這個變數的:Sidebar header、主內容 page header、app top bar、**Chrome family ChromeHeader primitive**(`patterns/header-canonical/chrome-header.tsx`,Sidebar / FileViewer Toolbar+InfoPanel 消費)。**不讀、只是等值**:Dialog / Sheet header(SurfaceHeader padding-based 公式自然閉合 48/56,無 min-h 強鎖)。**不等值**:Popover / Coachmark header 45(版面間距鎖 md,`../density/density.spec.md`「Tier alignment」)、Sidebar footer 隨內容(`../../components/Sidebar/sidebar.spec.md`「Chrome header / footer 高度」) |
 
 ### Canonical 意圖(AR47,2026-04-21)
 
@@ -276,28 +267,21 @@ Tag 有自己的尺寸定義（見 `tag.spec.md`），與 Field 的配對透過 
 | `<header className="h-16">`(64px 硬寫) | `<ChromeHeader>`(高度已內建) |
 | Sidebar 48、top bar 56、page header 64(跨元件不一致) | 全部 `--chrome-header-height`(md=48 / lg=56),density 自動聯動 |
 
-**產品可讀(對齊用)、不可覆寫**:產品頁首用 `ChromeHeader`(高度已內建,跟側欄頂部同高;手刻會被檢查擋下);別的東西要跟它對齊時可以讀這顆,不改它的值。分類表該列 `product: "read"`。來源:本段 2026-04-21 的 canonical 本來就給了產品寫法;2026-11-10 token 決策頁(AI 寫給 user 的題目)第 5 題附註寫明「照本段登記成產品可讀、要改成不給讀說一聲即可」,user 當天的回覆沒有提到標頭高 —— 視為未推翻(AI 推導,不是 user 拍板)。
+**產品可讀(對齊用)、不可覆寫**:產品頁首用 `ChromeHeader`(高度已內建,跟側欄頂部同高;手刻會被檢查擋下);別的東西要跟它對齊時可以讀這顆,不改它的值。分類表該列 `product: "read"`【AI 推導:2026-11-10 token 決策頁第 5 題附註寫明「照本段登記成產品可讀、要改成不給讀說一聲即可」,user 當天的回覆沒有提到標頭高,不是 user 拍板】。
 
-**跟哪一軸切換(照現行程式記錄,不是新規定)**:外框標頭高跟**控制項大小這一軸**走 —— 切換它的是 `data-ui-size`,以及兩軸便捷開關 `data-density`(同一個元素同時帶 `data-ui-size` 時只看 `data-ui-size`);**版面間距那一軸 `data-layout-space` 不切換它**(`uiSize.css` 寬鬆密度段與鎖回標準密度段的選擇器)。lg 分頁高 `--tab-height-lg` 寫成 `var(--chrome-header-height)`(`components/Tabs/tabs.css`「衍生值」段),所以跟著同一軸。浮層標頭(`patterns/overlay-surface` 的 SurfaceHeader)不讀這顆,高度 = 最高的子元素 + 上下各一個 `--layout-space-tight`(`overlay-surface.tsx` 檔頭「Padding-based sizing」),上下內距跟**版面間距那一軸**走 —— 兩軸同檔時兩者相等(48 / 56),兩軸不同檔時不相等。兩種標頭各照各的軸算,住處 = `../density/density.spec.md`「標頭高各跟哪一軸」(稽核 R7-09 第 (2) 點),本段不重述。【AI 推導 2026-11-15:照現行程式行為寫下,user 沒有決定過哪一軸;2026-12-06 與 density.spec.md 對齊,原本這裡寫「還沒有人定過」與該段矛盾,BL-266】
+**跟哪一軸切換**:外框標頭高跟**控制項大小這一軸**走 —— 切換它的是 `data-ui-size`,以及兩軸便捷開關 `data-density`(同一個元素同時帶 `data-ui-size` 時只看 `data-ui-size`);**版面間距那一軸 `data-layout-space` 不切換它**(`uiSize.css` 寬鬆密度段與鎖回標準密度段的選擇器)。lg 分頁高 `--tab-height-lg` 寫成 `var(--chrome-header-height)`(`components/Tabs/tabs.css`「衍生值」段),跟著同一軸。浮層標頭(SurfaceHeader)不讀這顆、跟版面間距那一軸走;兩種標頭為什麼不同軸、兩軸不同檔時各多高 → `../density/density.spec.md`「標頭高各跟哪一軸」。
 
 ### 為什麼 48 跟 56 是「同一個 token 不同密度」不是不一致
 
-**讀者常見誤解**:「Sidebar header 48px 但 XXX 56px → 沒共用?」
-**正解**:48 / 56 都是**同一個 `--chrome-header-height` token**,只是 **density mode 不同**:
-- 在 `<html data-density="md">`(預設)下 token resolve 到 48px
-- 在 `<html data-density="lg">` 下 token resolve 到 56px
-- 切換 density 時**整個 app 所有 chrome 高度同步變化**,不會有「Sidebar 48 但 top bar 56」的狀況
-- 若同時看到 48 與 56,**兩個消費者必須在不同 density context 下渲染**(例如 app 主區 md、某個工具區 lg) — 這是刻意的 density context 切換,不是 bug
+48 / 56 都是**同一個 `--chrome-header-height` token**,只是密度不同:標準密度 48、寬鬆密度 56,切換密度時整個 app 的 chrome 高度一起變。
 
-**驗證法**:在 DevTools 看兩個「似乎不一致」的 header,它們祖先 `html[data-density]` 值是否相同?
-- 相同 → 真有 bug,硬寫了數字繞過 token
-- 不同 → 其中一個元件在 density-override 情境,行為正確
+同時看到 48 與 56 時,看兩個標頭各自往外找、最近一層寫了 `data-ui-size` 或 `data-density` 的祖先(往外找的順序見 `../density/density.spec.md`「同一個元素帶兩種屬性」):
+- 控制項大小同一檔 → 真有 bug,硬寫了數字繞過 token
+- 不同檔 → 其中一個在局部換密度的區塊裡(例如 app 主區標準、某個工具區寬鬆),行為正確
 
-**為什麼 48 不 56 / 64**:
-- Material App Bar 56dp(mobile)/ 64dp(desktop);Airbnb 主站 header 80px;Shopify 64px <!-- @benchmark-unverified -->
-- 本 DS 選 **48px @ md / 56px @ lg** 取「密集工具型產品」的下限(Linear / Figma / Notion 主 chrome 40-52px),給主內容區留更多 vertical space
+**為什麼是 48 / 56**(我們的做法,理由寫在這裡):
+- 取「密集工具型產品」的下限,給主內容區留更多 vertical space;兩個值都落在 8px 格線上,容得下 md 按鈕與上下呼吸空間
 - 跟 lg 按鈕與欄位的高度(標準 36 / 寬鬆 40)拉出視覺 hierarchy — chrome 高於任何 row control,但不壓迫內容
-- Density lg 模式下 56px 對齊 Material 桌面 app bar 的舒適呼吸 <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL -->
 
 ### Chrome header 選型 canonical
 
@@ -307,7 +291,7 @@ Tag 有自己的尺寸定義（見 `tag.spec.md`），與 Field 的配對透過 
 
 ## Chrome 左右 inline padding
 
-→ SSOT `tokens/layoutSpace/layoutSpace.spec.md`「規則 6:Chrome 水平左右 padding(規則 1 specialization)」(統一 `--layout-space-loose`,M8 8 家世界級對照 + 禁止事項)。
+→ SSOT `tokens/layoutSpace/layoutSpace.spec.md`「規則 6:Chrome 水平左右 padding(規則 1 specialization)」(統一 `--layout-space-loose`,含理由與禁止事項)。
 
 ---
 
@@ -340,27 +324,12 @@ className={cn(
 
 ### 為什麼選 padding-free 派(2026-04-25 從 padding-formula 派切換)
 
-**舊 padding-formula 派的問題**:
-- `(field-height - icon)/2` 沒扣 `border 2px` → SVG 被 flex `min-w-0` 擠成 width<intrinsic 的不對稱(2026-04-25 user 在 Safari mobile 從 DS Devmode 抓到 14×16 bug)
-- 4 個 size 各自 hard-code icon-size magic number(16/20)與 border 2px → M17 SSOT violation
-- 公式須在每 host 重複(Button + SegmentedControl + 任何新 host)→ Rule-of-3 風險
-
-**Padding-free 派的優勢**:
-- `aspect-square` 從 `h-field-X` 計算 width,無 magic number
-- `p-0` + flex-center → SVG 自動置中,無公式
-- Border 厚度由 `border-box` 自然吸收(width 不被影響)
-- 對齊 **Polaris / Atlassian** 的 iconOnly idiom(2/4 家世界級派,另 2 家 Material/Ant 用 padding-based 屬不同設計取捨) <!-- @benchmark-unverified: see frontmatter benchmark list for canonical DS source URL -->
+- `(field-height - icon)/2` 這類公式容易漏扣上下左右的框(2px)→ 圖示被 flex `min-w-0` 擠成不對稱(2026-04-25 實際出過 14×16);每一檔 size、每個 host 都要各抄一份圖示尺寸與框寬(M17)
+- 零內距派由 `aspect-square` 從 `h-field-X` 推出寬、`p-0` + flex 置中,框寬由 `border-box` 吸收 —— 沒有數字要維護
 
 ### 各 size 的 icon-size
 
-| Size | Icon size | 備註 |
-|------|-----------|------|
-| xs | 16px | 統一規則(2026-05-18 retire 過去 SegmentedControl xs=14 例外);對齊本檔「Icon 尺寸 Tier」段 |
-| sm | 16px | |
-| md | 16px | |
-| lg | 20px | lg 切換到大 icon tier |
-
-icon-size 仍由 host(JS 常數 `ICON_SIZE` 或元件自管)透過 Lucide `size={iconSize}` prop 控,不走 CSS。
+照本檔「Icon 尺寸 Tier」:xs / sm / md = 16px、lg = 20px,沒有例外。icon-size 由 host(JS 常數 `ICON_SIZE` 或元件自管)透過 Lucide `size={iconSize}` prop 控,不走 CSS。
 
 ### 適用元件
 
@@ -394,7 +363,7 @@ const ICON_ONLY_PX = {
 
 ## Tailwind Bridge
 
-透過 `@theme inline` 橋接到 Tailwind spacing(元件的值的轉接名跟著本尊住主人的樣式檔,例:`h-table-row-*` 在 `components/DataTable/data-table.css`)。本檔共用刻度有轉接名的是 `h-field-*` 與 `h-tree-indent-*`(產品可讀,整組開)。哪些值開轉接名的規則住 `tokens/token-system.spec.md`「擺放」;分頁高 `h-tab-*` 2026-11-15 刪除(分頁高是 Tabs 自己的值、產品不讀,轉接名不該對外開,見 `components/Tabs/tabs.spec.md`「Size」),標籤高 `h-tag-*` 2026-12-06 刪除(同理,見 `components/Tag/tag.spec.md`「尺寸」):
+透過 `@theme inline` 橋接到 Tailwind spacing(元件的值的轉接名跟著本尊住主人的樣式檔,例:`h-table-row-*` 在 `components/DataTable/data-table.css`)。本檔共用刻度有轉接名的是 `h-field-*` 與 `h-tree-indent-*`(產品可讀,整組開)。哪些值開轉接名的規則住 `tokens/token-system.spec.md`「擺放」;分頁高、標籤高是元件自己的值、產品不讀,所以沒有轉接名(`components/Tabs/tabs.spec.md`「Size」、`components/Tag/tag.spec.md`「尺寸」):
 
 ```tsx
 <div className="h-field-md" />       /* = var(--field-height-md) */
@@ -404,14 +373,14 @@ const ICON_ONLY_PX = {
 
 初始狀態在 `index.html` 設定 `<html data-density="md">`;動態切換 `document.documentElement.setAttribute('data-density', 'lg')`。
 
+本檔搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/uiSize.md`。
+
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `app-shell.spec.md`
 - `breadcrumb.spec.md`
-- `button.spec.md`
-- `field-controls.spec.md`
 - `header-canonical.spec.md`
 - `info-tooltip.spec.md`
 - `overlay-chrome-sizing.spec.md`

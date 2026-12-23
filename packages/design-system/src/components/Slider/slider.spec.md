@@ -29,7 +29,7 @@ benchmark:
 
 **數值範圍選取器**——基於 Radix Slider primitive,橋接設計系統 token。
 
-> 命名:`Slider`(沿用 Radix / shadcn / Material 慣例:shadcn [slider.tsx#L5](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/slider.tsx#L5)、[#L62](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/slider.tsx#L62);Material Web [slider.ts#L37-L38](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/slider/slider.ts#L37-L38))。
+> 命名沿用 [shadcn](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/slider.tsx#L62) 與 [Material Web](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/slider/slider.ts#L37-L38) 的 `Slider`。
 
 ---
 
@@ -66,7 +66,7 @@ benchmark:
 
 **track / thumb 是單一視覺規格**(track 4px、thumb 16px、邊框 2px,皆不隨 `size` 變):thumb 是位置指示器，必須夠大才容易捕捉；等比縮小會直接降低命中率。因此 `size` 只調整容器與 Field 的對齊高度，thumb / track 保留同一操作量體。
 
-`size?: 'sm' | 'md' | 'lg'`(預設 `md`)**只控 root 容器外高 `h-field-*`**,內部視覺 `flex items-center` 垂直置中——Slider 丟進 `Field` 與 Input / Select / NumberInput 並排時對齊 field-height tier(否則一排 sm field 混一個 md 高 slider,rhythm 會崩),同時保持「一種尺寸,任何 context 長得都一樣」;API 與其他 field 元件一致(都有 `size`),消費者不需特別記「Slider 沒有 size」。
+`size?: 'sm' | 'md' | 'lg'`(預設 `md`)**只控 root 容器外高 `h-field-*`**,內部垂直置中:放進 `Field` 與 Input / Select / NumberInput 並排時對齊同一級 field-height,滑桿自己在任何地方都長得一樣。
 
 ---
 
@@ -76,17 +76,17 @@ benchmark:
 |---|---|---|
 | **Track** 厚度 | 4px | — |
 | **Track** 底色 rest | `bg-secondary` | `--secondary`(neutral-3,跟 Tag neutral / Badge low 同級「微淡可辨」)|
-| **Track** 底色 disabled | `bg-disabled` | `--bg-disabled`(neutral-2,元件停用狀態色;2026-09-25 由 `bg-muted` 改,理由見下方「為什麼 Track 底色維持灰色凹槽身分」段)|
+| **Track** 底色 disabled | `bg-disabled` | `--bg-disabled`(neutral-2,元件停用狀態色;理由見下方「為什麼 Track 底色維持「灰色凹槽」身分」段)|
 | **Range** 填滿色 rest | `bg-primary` | `--primary` |
 | **Range** 填滿色 disabled | `bg-border`(neutral-5)| `--border` |
 | **Thumb** 直徑 | 16px | — |
-| **Thumb** 底色 rest | `bg-on-emphasis`(白,深淺主題不反轉;對齊 Switch thumb / Radix Themes / iOS) | `--on-emphasis` |
-| **Thumb** 底色 disabled | `bg-canvas`(不透明頁面背景色,沉回背景;= Radix disabled thumb gray-1 同款) | `--canvas` |
+| **Thumb** 底色 rest | `bg-on-emphasis`(白,深淺主題不反轉;同 Switch thumb) | `--on-emphasis` |
+| **Thumb** 底色 disabled | `bg-canvas`(不透明頁面背景色,沉回背景) | `--canvas` |
 | **Thumb** 邊框 rest | 2px,色 = Range rest 同 token | `--primary` |
 | **Thumb** 邊框 disabled | `border-border`(= Range disabled 同色)| `--border` |
 | **Thumb** hover | border 升 hover 階(light mode 淺一階 lift,= Button primary hover 邏輯)+ 陰影 `--elevation-100` | `--primary-hover` |
 | **Thumb** active(按壓拖曳) | border 深一階 `primary-active`(= Button active 邏輯)+ 陰影 `--elevation-200` | `--primary-active` |
-| **Thumb** focus | 全域外描邊(`styles/base.css` `:focus-visible`,往外 2px;元件不寫 `outline-none`、不寫 `focus-visible:border-*`);**只在鍵盤聚焦時畫** —— 指標按軌道 / 把手時 Radix 自己 focus() 把手,把手掛 `lib/pointer-focus-guard.ts` 的 `pointerFocusGuard`,按著指標時落下的焦點不畫框(2026-12-01,BL-106;`ds-canonical/references/focus-canonical.md` 第三個差異;閘 `scripts/gates/browser/pointer-focus-ring-inventory.mjs`)| `--ring` |
+| **Thumb** focus | 全域外描邊(`styles/base.css` `:focus-visible`,往外 2px;元件不寫 `outline-none`、不寫 `focus-visible:border-*`);**只在鍵盤聚焦時畫**,指標按軌道 / 把手時不畫(把手掛 `lib/pointer-focus-guard.ts` 的 `pointerFocusGuard`;`ds-canonical/references/focus-canonical.md` 第三個差異;閘 `scripts/gates/browser/pointer-focus-ring-inventory.mjs`)| `--ring` |
 | **Disabled cursor** | `cursor-not-allowed` + hover 陰影關閉 | — |
 
 ### 為什麼 thumb 是**白底 + 邊框**,不是**實心 primary**
@@ -95,22 +95,22 @@ benchmark:
 
 ### 為什麼 Track 底色維持「灰色凹槽」身分,不跟 enabled state 變動
 
-Track 的視覺角色是「可滑動範圍的凹槽底線」,語意不因 enabled / disabled 改變——rest `bg-secondary`(neutral-3)、disabled 退一階 `bg-disabled`(neutral-2),都在最淡 subtle bg 層級、凹槽身分不變(disable 時 Range / Thumb border 同步降級 primary → border)。**停用底用 `--bg-disabled` 不用 `--muted`(2026-09-25,待辦總帳 C2 / R12 W3)**:這層底只在元件停用時出現,是元件的停用狀態色;owner 取 `../../tokens/color/color.spec.md`「Static Subtle Background」段的邊界句「component disabled bg 不走 muted」(`--muted` 是靜態非互動 surface 的 token,例如 Skeleton)。兩者同值 neutral-2,畫面零變化。semantic token 優先、不直接引 primitive;**若覺得 track 在 white canvas 上太淡**,那是 `--secondary` / `--bg-disabled` 的系統級議題,不是在 Slider 裡用 primitive 繞過的理由。
+Track 是「可滑動範圍」的凹槽底線,語意不因 enabled / disabled 改變:rest `bg-secondary`(neutral-3)、停用退一階 `bg-disabled`(neutral-2),都在最淡的底色層級。停用底用 `--bg-disabled` 不用 `--muted`:它是元件的停用狀態色,`--muted` 是靜態非互動 surface 的 token(`../../tokens/color/color.spec.md`「Static Subtle Background」)。**若覺得 track 在 white canvas 上太淡**,那是 token 的系統級議題,不在 Slider 裡用 primitive 繞過。
 
 ### Range 色 ↔ Thumb border 色的綁定規則
 
-Range 填滿色和 Thumb border 色**永遠是同一個 token**:
+Range 填滿色和 Thumb border 色在**靜止與停用**時是同一個 token:
 
 | State | Range bg | Thumb border | 共享 token |
 |---|---|---|---|
 | Rest | `bg-primary` | `border-primary` | `--primary` |
 | Disabled | `bg-border` | `border-border` | `--border` |
 
-**為什麼綁在一起**:thumb 是 range 的端點標記、border 是 range 的視覺延續(物理滑桿 handle 屬於軌道的 mental model;呈現見 principles `ThumbBindingRule`)。**強制規則**:改 Range 任一 state 色必同步 Thumb border,不許漂移。
+**為什麼綁在一起**:thumb 是 range 的端點標記、border 是 range 的視覺延續(呈現見 principles `ThumbBindingRule`)。**強制規則**:改其中一個的靜止或停用色,必同步另一個。hover 與按壓拖曳只換 Thumb border,Range 不動(見下一段)。
 
 ### 為什麼 hover / active 用陰影不用色變
 
-Slider 不是 button——它是「當前位置指示器」,底色不該動(動了會暗示是另一個狀態);「不用色變」指 thumb 底色與 range 填色;thumb border 仍有同色相變化:hover 升 hover 階(淺一階 lift;鍵盤聚焦不換邊框色,畫外描邊)、按壓拖曳深至 `primary-active`(見視覺規格表;2026-07-06 兩處修正原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。陰影只提供深度與拖曳回饋，對齊 `elevation.spec.md` 的 `--elevation-100` / `--elevation-200`，不改寫數值 state 的色彩。
+把手是「當前位置指示器」,底色一動會被讀成另一個狀態,所以 thumb 底色與 range 填色都不變。只有 thumb border 有同色相變化:hover 升 hover 階(淺一階 lift)、按壓拖曳深至 `primary-active`;鍵盤聚焦不換邊框色,畫外描邊。深度與拖曳回饋交給陰影(`elevation.spec.md` 的 `--elevation-100` / `--elevation-200`)。
 
 ---
 
@@ -132,7 +132,7 @@ Slider 不是 button——它是「當前位置指示器」,底色不該動(動�
 ```
 
 - **不支援 vertical**:`orientation` 已自型別排除(`slider.tsx` `Omit<..., 'orientation'>`);DS 尚無垂直變體,未來真有需求再擴充。
-- **`value` / `defaultValue` 必為非空陣列**:至少一個元素(`[single]` 或 `[min, max]` range)。傳空陣列 `[]` 時 Radix 無對應值會隱藏 thumb,留下沒有可操作 thumb 的空軌道 → `slider.tsx` 正規化為 `[min]`(`min` 未傳時為 `0`),保證至少一個坐落在 `min` 的可操作 thumb。省略值(不傳 `value` / `defaultValue`)時走 Radix 預設單 thumb。
+- **`value` / `defaultValue` 必為非空陣列**(`[single]` 或 `[min, max]` range):傳空陣列 `[]` 時 `slider.tsx` 正規化為 `[min]`(`min` 未傳時為 `0`),保證至少一個可操作的 thumb。兩個都不傳時走 Radix 預設單 thumb。
 
 ### Range mode(雙 thumb)
 
@@ -156,55 +156,55 @@ Slider 不是 button——它是「當前位置指示器」,底色不該動(動�
 </Field>
 ```
 
-在 Field 裡不寫 `size` 就跟著 Field 的 size 走(`useResolvedFieldSize(size, 'md')`,同 Switch / Checkbox;解析序見 `../Field/field-controls.spec.md`「Field context cascade — SSOT」size 列),外高與同一 Field 的 Input / Select / NumberInput 對齊同一級 field-height;明寫 `size` 以 prop 為準。2026-12-10(BL-381 M-02)前 Slider 只看自己的 prop,放進 sm / lg 的 Field 仍是 md 高。
+在 Field 裡不寫 `size` 就跟著 Field 的 size 走(同 Switch / Checkbox;解析序見 `../Field/field-controls.spec.md`「Field context cascade — SSOT」size 列),外高與同一 Field 的 Input / Select / NumberInput 對齊同一級 field-height;明寫 `size` 以 prop 為準。
 
 ---
 
 ## States
 
-| State | 視覺 | 觸發 |
-|---|---|---|
-| Rest | track `bg-secondary`,range `bg-primary`,thumb `bg-on-emphasis + border-primary` | 預設 |
-| Hover(thumb) | thumb border 升 hover 階 `primary-hover` + 加 `--elevation-100` 陰影 | 滑鼠 hover 在 thumb 上 |
-| Active(拖曳中) | border 深一階 `primary-active` + 加 `--elevation-200` 陰影 | 按住拖曳 |
-| Focus | thumb 全域外描邊(往外 2px `--ring`);hover 的陰影/邊框階變是另一個獨立通道 | 鍵盤 Tab 聚焦 |
-| Disabled | 灰階降級:range `bg-border`、thumb `border-border`(= range 同 token)、thumb bg 沉回 `bg-canvas`(不透明背景色)、`cursor-not-allowed`、hover 陰影關閉 | `disabled` prop 或 Field context disabled |
+各狀態的顏色與陰影見「視覺規格」表,這裡只寫什麼時候進入:
 
-**Focus 為什麼不用邊框換階**:把手平常就是藍邊,聚焦若只換成 `primary-hover`,兩色對比僅 1.46:1(淺)/ 1.33:1(深)、而且與 hover 同色,鍵盤使用者分不出「我在這裡」與「滑鼠經過」;所以讓全域外描邊畫上去。2026-09-07 訂正原文(含同日修的 thumb `tabIndex=-1` 不能用鍵盤)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
+| State | 觸發 |
+|---|---|
+| Hover(thumb) | 滑鼠 hover 在 thumb 上 |
+| Active(拖曳中) | 按住拖曳 |
+| Focus | 鍵盤 Tab 聚焦;與 hover 的陰影 / 邊框階變是兩個獨立通道,可以同時存在 |
+| Disabled | `disabled` prop 或 Field context disabled |
 
-**Mode / readonly / dark mode / density** 詳見 `../Field/field-controls.spec.md`(Slider 作為 Field 家族整合時繼承其 canonical;semantic token 自動處理 dark mode,無需元件內特殊 handling)。
+**Focus 為什麼不用邊框換階**:把手平常就是藍邊,聚焦若只換成 `primary-hover`,兩色對比僅 1.46:1(淺)/ 1.33:1(深)、而且與 hover 同色,鍵盤使用者分不出「我在這裡」與「滑鼠經過」;所以讓全域外描邊畫上去。
+
+**Mode / readonly / dark mode / density** 照 `../Field/field-controls.spec.md`;Slider 自己的唯讀與純顯示見下方「Readonly 與 View」。
 
 ### Disabled 視覺階層(三階,不是四階)
 
-`track(bg-disabled, n-2)< range = thumb border(border, n-5)< text(n-7+)`——Range 與 Thumb border 刻意同 token 不拆階(見綁定規則);thumb fill(rest 白 / disabled canvas)與 range fill 對比、位置由 range 長度段決定;text 永遠最上層。
+`track(bg-disabled, n-2)< range = thumb border(border, n-5)< text(n-7+)`——Range 與 Thumb border 刻意同 token 不拆階(見綁定規則);text 永遠最上層。
 
 ### 為什麼 range disabled 用 `--border` 不用 `--fg-disabled`
 
-`--fg-disabled` 是「disabled 文字前景」語意,拿來當 bg = fg token 混用當 bg 的 smell(偶然 work 只因 neutral-6 深度剛好)。`--border`(neutral-5)語意對(視覺分隔家族、非文字元素不借 fg)、可同時作 Thumb 的 border-color(綁定規則的前提)、與 fg-disabled 解耦。詳 `tokens/color/color.spec.md`「fg token 不可當 bg 用」節。
+`--fg-disabled` 是停用文字的顏色,不拿來當 bg(`tokens/color/color.spec.md`「fg token 不可當 bg 用」);`--border`(neutral-5)屬於視覺分隔家族,而且能同時當 Thumb 的邊框色(綁定規則的前提)。
 
 ---
 
 ## Disabled 策略
 
-**Slider 用灰階不用 opacity**(判準與各元件屬哪一派的唯一住處:`../../tokens/color/color.spec.md`「兩種 disabled 策略:何時用哪個」)。Disabled slider 要傳達的兩件事——thumb 位置、range 長度——**完全不依賴顏色**(灰階後 x 座標與填滿佔比一模一樣),失去藍色零資訊損失。
+**Slider 用灰階不用 opacity**(判準與各元件屬哪一派的唯一住處:`../../tokens/color/color.spec.md`「兩種 disabled 策略:何時用哪個」)。停用的滑桿要傳達的兩件事——thumb 位置、range 長度——**完全不依賴顏色**,換成灰階後一模一樣。
 
 ### 為什麼不直接套 opacity
 
-Opacity 會同時削弱 track、range、thumb 與邊框，讓元件所有層級一起沉沒；而本 DS 已有明確的 disabled semantic tokens。Slider 跟 Button / Checkbox / Input 使用灰階 swap，保留 thumb 位置與 range 長度的結構對比，也避免「灰階後再整體透明」的雙重降級。
+Opacity 會讓 track、range、thumb 與邊框一起沉沒。灰階 swap 之後再疊 opacity 也不行:兩次降級,整個 slider 褪色過度。
 
 ### 常見錯誤(避免)
 
-**不要把 thumb 的 disabled bg 改成 `bg-muted` 或 `bg-disabled`**——`--muted` 和 `--bg-disabled` 在這個系統都等於 `var(--color-neutral-2)`,同一個顏色,也就是 track 停用底的顏色。Thumb 用它會跟 track 完全融色,只剩 border 可見,失去 thumb 形狀辨識(真實踩過的 bug)。Disabled 用 **`bg-canvas`**(不透明頁面背景色,與 track 停用底不同值且隔 n-5 邊框,不融色)。2026-06-12 補:rest 態原為 `bg-surface`,但 `--surface` 深色 = 8% 白半透明 → thumb 在深色變破洞且 track 穿透,故改 `bg-on-emphasis`(固定白不反轉)。
-
-**不要同時套 opacity + 灰階 swap**——兩個策略互斥,同時用會導致「灰階 swap 後再打 opacity 一層」,視覺雙重降級,整個 slider 褪色過度。選一條路走到底。
+- **不要把 thumb 的 disabled bg 改成 `bg-muted` 或 `bg-disabled`**:兩者都等於 neutral-2,就是 track 停用底的顏色,thumb 會融進 track、只剩邊框。用 **`bg-canvas`**。
+- **不要把 thumb 的 rest bg 改成 `bg-surface`**:`--surface` 在深色是 8% 白半透明,thumb 會破洞、露出底下的 track。用 `bg-on-emphasis`。
 
 ### 無 Error state
 
-Slider 沒有獨立的 error 視覺——拖曳選值本身不太會「無效」。如果業務邏輯需要限制範圍,用 `min` / `max` 直接限制使用者能拖到的範圍,不要讓他拖到再報錯。
+Slider 沒有獨立的 error 視覺——拖曳選值本身不太會「無效」。業務邏輯要限制範圍時,用 `min` / `max` 直接限制使用者能拖到的範圍,不要讓他拖到再報錯。在 `<Field>` 裡仍有錯誤時,由 FieldError 顯示文字、`aria-invalid` 接在 thumb 上,軌道與把手不變紅。
 
 ### 無 Loading state(N/A)
 
-Slider 是**同步輸入 primitive**,thumb 上不加 spinner。值本身即為當前狀態,沒有「載入中的值」這種中間態。若資料尚未就緒(例如初始範圍要等 API 回),loading 由父層或 `Field` 擁有(在 Field 層顯示 skeleton / spinner),Slider 本身只在值到位後渲染——不在 thumb / track 疊加載入視覺。
+Slider 是**同步輸入 primitive**,沒有「載入中的值」。資料尚未就緒(例如初始範圍要等 API 回)時,載入畫面由父層或 `Field` 擁有,值到位後才渲染 Slider;不在 thumb / track 疊加載入視覺。
 
 ### Readonly 與 View(僅 Field cascade,無獨立 prop)
 
@@ -222,39 +222,27 @@ Slider 沒有獨立的 `readOnly` prop;放進 `<Field mode="readonly">` 或 `<Fi
 - **Home / End**:跳到 `min` / `max`
 - **Tab**:在多個 thumb 間切換焦點(range mode);停用時 thumb 不佔 Tab 停留點
 
-無需額外實作,Radix Slider primitive 已經全部處理。
-
 ---
 
 ## 常見誤解
 
-- 「Slider 可以當計數器」——錯。Slider 傳達 position(在哪裡),計數(多少)用 NumberInput(見「何時不用」)
 - 「兩個選項可以用 Range mode」——錯。Range 是連續值區間(value = [start, end]),二元 / 布林選擇用 Switch / SegmentedControl
-- 「Slider 的 focus 用邊框升 hover 階就夠、不加外描邊」——錯(2026-09-07 撤回的舊例外;理由見「States」表下方「Focus 為什麼不用邊框換階」)
 
 ---
 
 ## Do / Don't
 
-✅ **Do**
-- 用 Slider 選「連續」或「密集離散」的數值
-- Range mode 用於範圍選取(價格、日期、分數)
-- 搭配顯示值(旁邊放同步的 NumberInput 或數值文字)讓使用者知道精確數字
-- 用 Field 包裝時把 `size` 寫在 Field 上,Slider 跟著走(不必在 Slider 上重寫一次)
-
-❌ **Don't**
-- 用 Slider 選離散少量選項(用 SegmentedControl / RadioGroup)
-- 用 Slider 表達「多/少」的 boolean(用 Switch)
-- 硬寫 thumb / track 尺寸——單一視覺規格,跟 size 無關
-- 用實心 primary thumb(thumb fill 與 range fill 使用同一 token → 失去位置辨識語意)
-- thumb hover-fill 切換色(破壞「這是位置指示器」的 mental model,hover 應透過陰影表達而非色變)
-- 給 Slider 加 error 紅色——用 min/max 限制輸入範圍,不讓錯誤發生
+- ✅ 在 `<Field>` 裡把 `size` 寫在 Field 上,Slider 跟著走
+- ❌ 不硬寫 thumb / track 尺寸(見「一種視覺,多種容器尺寸」)
+- ❌ 不用實心 primary thumb(見「為什麼 thumb 是**白底 + 邊框**,不是**實心 primary**」)
+- ❌ hover 不換 thumb 底色(見「為什麼 hover / active 用陰影不用色變」)
+- ❌ 不給 Slider 加 error 紅色(見「無 Error state」)
 
 ---
 
 ## Inspector 用途
 
-Inspector 提供 `min` / `max` / `step` / `defaultValue` × `size` 即時調整(track / thumb 視覺固定,只有容器外高隨 size 變);色彩綁定 / 鍵盤等 side-by-side 對照題由各 matrix story 覆蓋。對應 anatomy story:`Overview` + `Inspector` + `ColorMatrix` + `SizeMatrix` + `StateBehavior` + 元件特有 `ColorBindingRule` + `KeyboardMatrix` + `Accessibility`。
+Inspector 提供 `min` / `max` / `step` / `defaultValue` × `size` 即時調整;色彩綁定、鍵盤等對照題由各 matrix story 覆蓋。對應 anatomy story:`Overview` + `Inspector` + `ColorMatrix` + `SizeMatrix` + `StateBehavior` + 元件特有 `ColorBindingRule` + `KeyboardMatrix` + `Accessibility`。
 
 ---
 
@@ -267,6 +255,7 @@ Inspector 提供 `min` / `max` / `step` / `defaultValue` × `size` 即時調整(
 - `../../tokens/color/color.spec.md` — Primary / bg-disabled / fg-disabled token
 - `../Field/field.spec.md` — Field 容器整合規則
 - Radix Slider primitive API — `@radix-ui/react-slider`
+- 搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/slider.md`
 
 ## A11y 預設
 
@@ -282,17 +271,12 @@ Inspector 提供 `min` / `max` / `step` / `defaultValue` × `size` 即時調整(
 
 閘:`scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)。
 
-**Keyboard 行為**:完整鍵盤對照見上方「鍵盤操作(Radix 原生,免手工)」節,不重複列。
-
-**Focus**:Radix primitive 自管 focus / restoration;thumb 鍵盤聚焦的外描邊見「States」表與其下「Focus 為什麼不用邊框換階」。
-
-**驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
+**Focus**:Radix primitive 自管 focus / restoration;thumb 鍵盤聚焦的外描邊見「視覺規格」表與「States」的「Focus 為什麼不用邊框換階」。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `elevation.spec.md`
-- `field-controls.spec.md`
 - `number-input.spec.md`
 - `rating.spec.md`

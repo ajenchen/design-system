@@ -14,9 +14,9 @@ ScrollArea 是**跨 OS 視覺一致的自訂捲動容器**——用 overlay 捲�
 
 **Layout Family**:非上述 family — self-contained primitive(純捲動容器,無 slot 結構)。
 
-**實作基礎**:基於 Radix ScrollArea primitive(shadcn 包裝結構,https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/scroll-area.tsx#L5-L13)——由 Radix 處理 viewport / scrollbar / thumb 的 pointer 拖曳與 overflow-detection,本 DS 橋接 token(scrollbar 寬度、thumb bg、hover 反饋)與 a11y 行為(Viewport 捲得動時 `tabIndex={0}`、放得下時不掛(預設,2026-12-01 BL-042)+ `viewportTabIndex={-1}` 雙 tab-stop opt-out + `viewportTabIndex={null}` ARIA composite wrapper opt-out + DS focus ring;Radix 不處理 keyboard,亦不自動標 Viewport focusable)。
+**實作基礎**:基於 Radix ScrollArea primitive(shadcn 包裝結構,https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/scroll-area.tsx#L5-L13)——由 Radix 處理 viewport / scrollbar / thumb 的 pointer 拖曳與 overflow-detection,本 DS 橋接 token(scrollbar 寬度、thumb bg、hover 反饋)與 a11y 行為(鍵盤停點、焦點框、名稱,見「A11y 預設」)。
 
-**實作取向**:本元件包裝既有 scroll-area primitive，目的是統一跨 OS 的捲軸視覺，並避免寬內容 / Sheet / Dialog 在 always-visible scrollbar 環境中被吃掉內容寬度(DataTable 中央捲動區不用本元件,見「何時用」例外)。
+**實作取向**:本元件包裝既有 scroll-area primitive，目的是統一跨 OS 的捲軸視覺，並避免寬內容 / Sheet / Dialog 在 always-visible scrollbar 環境中被吃掉內容寬度。
 
 ---
 
@@ -29,7 +29,7 @@ Native scrollbar 跨 OS 不一致:
 | macOS | Overlay——不吃寬度,預設隱藏,捲動時浮出 |
 | Windows / Linux | Always-visible——永遠吃 ~15–17px 寬度 |
 
-**結果**:同一個 DataTable 橫向捲動、Sheet / Dialog 內容垂直捲動在 macOS 視覺對齊,在 Windows 右側被 scrollbar 吃 17px 跑版。「Left pinned + Row Actions」的 DataTable 截圖即是此類已觀察的跨 OS bug。
+**結果**:Sheet / Dialog 內容垂直捲動、寬內容橫向捲動時,在 macOS 視覺對齊,在 Windows 右側被 scrollbar 吃 17px 跑版。
 
 ScrollArea 用 Radix 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、指標在捲動區上時浮出**(含用滾輪捲動;只用鍵盤捲動時不浮出,內容照樣捲動 —— 預設 `type="hover"` 只聽 pointerenter / pointerleave,見 `@radix-ui/react-scroll-area` 的 `ScrollAreaScrollbarHover`)。
 
@@ -37,7 +37,7 @@ ScrollArea 用 Radix 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、
 
 ## 何時用
 
-- **寬內容橫向捲動**——內容寬於容器的一般場景(寬表格類 demo、程式碼區塊等)。**例外:DataTable 表身捲動盒不用 ScrollArea**——走 native `overflow: auto` 單一捲動盒(表頭與每列三條 lane 都在盒裡)+ 兩條原生代理捲軸(2026-12-14 BL-011 起;結構對照的標竿與一手原始碼出處只住 `../DataTable/data-table.spec.md`「標竿」節,本檔不重述;2026-12-13 第 2 步是單一直向捲動盒 + 原生代理水平捲軸,更早是 native `overflow-x-auto` + JS scrollLeft 同步)(pinned column 結構需求,理由見 `data-table.spec.md`「捲軸(pinned header / column + scroll canonical)」節;2026-06-12 收斂跨 spec 張力,以已實作且有 rationale 的 DataTable 側為準)。分頁列不捲動、不用 ScrollArea(`pagination.spec.md`「為什麼不捲」;2026-09-10 撤銷的「例外二」原文 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
+- **寬內容橫向捲動**——內容寬於容器的一般場景(寬表格類 demo、程式碼區塊等)。**例外:DataTable 表身捲動盒不用 ScrollArea**——走 native `overflow: auto` 單一捲動盒(表頭與每列三條 lane 都在盒裡)+ 兩條原生代理捲軸,因為釘選欄的結構需要;理由住 `../DataTable/data-table.spec.md`「捲軸(pinned header / column + scroll canonical)」,標竿與一手出處住同檔「標竿」節。分頁列不捲動、不用 ScrollArea(`pagination.spec.md`「為什麼不捲」)
 - **Sheet / Dialog body 垂直捲動**——內容可能超出容器高度
 - **Sidebar nav 長列表**——導覽項目多於可見高度
 - **任何「內容可能溢出容器」且「跨 OS 視覺必須一致」的 sub-region**
@@ -46,7 +46,7 @@ ScrollArea 用 Radix 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 全頁捲動 | 瀏覽器原生捲動:有 AppShell 的頁面 = Main 自帶的原生捲動、不捲 body(`../AppShell/app-shell.spec.md`「Scroll ownership」);沒有 AppShell 的頁面 = document scroll | ScrollArea 是 sub-region 元件,document 層級保持 native 更符合 OS 慣例 |
+| 全頁捲動 | 瀏覽器原生捲動:有 AppShell 的頁面 = Main 自帶的原生捲動、不捲 body(`../AppShell/app-shell.spec.md`「Scroll ownership」);沒有 AppShell 的頁面 = document scroll | ScrollArea 是 sub-region 元件,document 層級保持 native 更符合 OS 慣例,也不破壞瀏覽器的頁面捲動語意與恢復位置 |
 | 單行 truncate | `text-overflow: ellipsis` | 不需要實際捲動,純截斷視覺處理 |
 | 極短內容 | 不包任何 wrapper | 內容不會溢出 → ScrollArea 是視覺噪音 |
 | 固定高度但內容永遠不溢出的容器 | 一般 `<div>` | ScrollArea 額外 overhead 無收益 |
@@ -59,15 +59,13 @@ ScrollArea 用 Radix 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、
 | **Document native scroll** | Native scroll 用 OS scrollbar;ScrollArea 用 Radix overlay scrollbar | sub-region container,非全頁 |
 | **AspectRatio** | AspectRatio 鎖比例不 scroll;ScrollArea 允許溢出 scroll | 內容可能 overflow 容器需 scroll |
 
-本 DS 只在有明確邊界的 sub-region 使用 ScrollArea，document 級捲動保留 native，避免破壞瀏覽器的頁面捲動語意與恢復位置。
-
 ---
 
 ## Orientation
 
 - **`vertical`**(預設)——垂直捲動(長清單、Sheet body)
 - **`horizontal`**——水平捲動(寬表格、Tag 溢出列)
-- **同時垂直 + 水平**——大型寬內容雙向(例:寬表格類 demo;DataTable 中央捲動區不用本元件,見「何時用」例外)(wrapper `<ScrollArea>` 已內建一個 vertical `<ScrollBar>`,consumer 只需再渲染一個 `<ScrollBar orientation="horizontal">`)
+- **同時垂直 + 水平**——大型寬內容雙向(例:寬表格類 demo;wrapper `<ScrollArea>` 已內建一個 vertical `<ScrollBar>`,consumer 只需再渲染一個 `<ScrollBar orientation="horizontal">`)
 
 ## 捲動區撐到邊界(留白放進捲動內容)
 
@@ -84,22 +82,20 @@ ScrollArea 用 Radix 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、
 
 **怎麼判**:沿捲動軸,從捲動區的邊往外看,碰到的第一個邊界(畫得出來的邊:面板邊、分隔線、固定的標頭 / 頁尾)要直接貼著捲動區;中間隔著 ≥ 2px 的空白 = 留白放錯層。跟捲動區同一條邊的裁切層(例:ScrollArea 根層的 `overflow-hidden`)不算邊界。畫得出來的線若停在容器內距(不貼邊的放法,例:分頁列單獨放在有內距的容器裡,灰線停在內距那一條),邊界是那條線的端點,不是容器框線 —— 線外的容器內距不算放錯層的留白(2026-12-18 BL-651;`../Tabs/tabs.spec.md`「溢出模式的捲動區撐到邊、兩端內距放進捲動內容」)。閘 `scripts/gates/browser/board-scroll-edge-invariant.mjs` 的「捲動區到邊」那一段照這條量。
 
-**由來**:workspace Docs 切換 space 選單中間那段捲動清單,被兩條自帶 `my-2` 的 DropdownMenuSeparator 夾住,8px 落在捲動區外(組法見 `../DropdownMenu/dropdown-menu.spec.md`「上下固定、中間一段捲動」);同一個病還有 FileViewer 縮圖列、頁首裡 menu 模式的分頁列(BL-632 修)與看板(BL-354 修)。
+**最容易放錯的一種**:捲動清單被兩條自帶上下外距(`my-2`)的分隔線夾住,8px 就落在捲動區外 → 組法見 `../DropdownMenu/dropdown-menu.spec.md`「上下固定、中間一段捲動」。
 
 ## 視覺 token
 
 | 元素 | Token | 值 |
 |------|-------|----|
-| Scrollbar 寬度 | 固定 10px(`w-2.5` / `h-2.5`;ScrollArea 自繪的 Radix 拇指) | 跨 size 不變——scrollbar 是功能性元件,不隨內容尺寸變化。**不含 DataTable**(原生捲軸,見下段) |
+| Scrollbar 寬度 | 固定 10px(`w-2.5` / `h-2.5`;ScrollArea 自繪的 Radix 拇指) | 跨 size、跨密度都不變——scrollbar 是「捲動機制」不是「內容尺寸」,不對齊內容字級。**不含 DataTable**(原生捲軸,見下段) |
 | Thumb 邊緣 inset | 1px(實作細節見 `.tsx`) | thumb 與容器邊緣保留 1px 視覺 inset,不貼死邊界 |
 | Track | 透明(無 bg) | overlay 浮層,不搶視覺 |
-| Thumb bg | `--scrollbar-thumb` → hover `--scrollbar-thumb-hover`(semantic alias,resolves to `--border` / `--border-hover` = neutral-5/-6) | 靜態時低存在感,hover 加深反饋可抓握。2026-05-09 抽 SSOT alias(DataTable 是原生捲軸,2026-12-23 起不吃這組),避免 thumb 視覺未來演化時誤動 Field/Input/Checkbox border |
+| Thumb bg | `--scrollbar-thumb` → hover `--scrollbar-thumb-hover`(semantic alias,resolves to `--border` / `--border-hover` = neutral-5/-6) | 靜態時低存在感,hover 加深反饋可抓握。獨立成別名,滑塊外觀日後改動才不會誤動 Field/Input/Checkbox border(DataTable 是原生捲軸,2026-12-23 起不吃這組) |
 | Thumb radius | `rounded-full` | 圓形 thumb 在垂直／水平方向都保持同一端點幾何 |
-| 過渡 | 無(滑塊 hover 加深即時) | hover 回饋不做過渡(`../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」)。2026-12-12 前這列寫 `transition-colors`,程式掛在捲軸本體上、沒有會變的顏色,沒有作用(稽核 L-31) |
+| 過渡 | 無(滑塊 hover 加深即時) | hover 回饋不做過渡(`../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」) |
 
-**Scrollbar 寬度固定 10px 不隨 size 變**:不同 size 的元件(sm/md/lg Button 等 ScrollArea 消費者)都消費同一個 10px scrollbar;scrollbar 是「捲動機制」不是「內容尺寸」,不需要對齊 content 字級。
-
-**DataTable 不在這個 10px 之內**(2026-09-05 / 09-11 兩次更正的原句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段):它不用 ScrollArea,走**原生捲軸**。`data-table.css` 先宣告 `scrollbar-width: thin`,再用 `@supports selector(::-webkit-scrollbar)` 在 Chromium 上重設回 `auto`(2026-09-08 撤回 0374642a 時恢復 main 既有設定)—— 所以 **Chrome / Edge 吃的是瀏覽器預設寬度**(macOS classic 15px、Windows 17px、overlay 模式 0),**只有 Firefox 拿到 `thin`**。實際寬度不寫死在任何地方,由 `measureScrollbarGutters` 每次量。顏色在所有瀏覽器都是 `auto`,由 `color-scheme` 決定,不與 ScrollArea 共用 token;thumb 寬度與 radius 在 Chromium 皆不可控。不用 `::-webkit-scrollbar` 湊成 10px 的理由見 `data-table.spec.md` 缺陷表 H(裸 `::-webkit-scrollbar` 會把 overlay 捲軸強制變成佔版面的 classic 捲軸)。
+**DataTable 不在這個 10px 之內**:它不用 ScrollArea,走**原生捲軸**。`data-table.css` 先宣告 `scrollbar-width: thin`,再用 `@supports selector(::-webkit-scrollbar)` 在 Chromium 上重設回 `auto` —— 所以 **Chrome / Edge 吃的是瀏覽器預設寬度**(macOS classic 15px、Windows 17px、overlay 模式 0),**只有 Firefox 拿到 `thin`**。實際寬度不寫死在任何地方,由 `measureScrollbarGutters` 每次量。顏色在所有瀏覽器都是 `auto`,由 `color-scheme` 決定,不與 ScrollArea 共用 token;thumb 寬度與 radius 在 Chromium 皆不可控。不用 `::-webkit-scrollbar` 湊成 10px 的理由見 `../DataTable/data-table-known-defects.spec.md`「六之二之一、兩容器架構的已知缺陷清單」H 列(裸 `::-webkit-scrollbar` 會把 overlay 捲軸強制變成佔版面的 classic 捲軸)。
 
 ---
 
@@ -118,13 +114,18 @@ ScrollArea 用 Radix 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、
 
 Radix primitive + 本 DS a11y 橋接:
 
-- **鍵盤捲動**:不傳 `viewportTabIndex` 時,**內容真的放不下(任一軸捲得動,差 1px 以內當放得下)才**在 Viewport 加 `tabIndex={0}` 使其可被鍵盤聚焦(Radix 不自動把 scroll container 標 focusable,Safari 尤其需要;此即 axe `scrollable-region-focusable` fix),**放得下時不掛 tabindex、不多一個 Tab 停點**;viewport 或內容尺寸一變就重量(`scroll-area.tsx` `useViewportOverflows`,2026-12-01 BL-042,修前一律 0 → DialogBody / SheetBody / AgentPanel 新對話 / FileViewer 不支援的檔案一般尺寸也多一站)。依據:W3C ACT 規則「Scrollable content can be reached with sequential focus navigation」只適用捲動距離 > 0 的元素(<https://www.w3.org/WAI/standards-guidelines/act/rules/0ssw9k/> Applicability:「the element has a vertical scroll distance greater than the computed top or bottom padding of the element」);Chrome 132 起捲動容器在沒有可聚焦子元素時自動可聚焦(<https://developer.chrome.com/blog/keyboard-focusable-scrollers>:「scrollers are keyboard focusable by default if they have no keyboard focusable children」);Adrian Roselli 指出寫死的 tabindex 在區域還不會捲時就生效、讀屏多一段說明(<https://adrianroselli.com/2022/06/keyboard-only-scrolling-areas.html>)。要「不論捲不捲得動都是停點」才明傳 `0`。聚焦後 `ArrowUp/Down/Left/Right` / `PageUp/Down` / `Home/End` 捲動為瀏覽器原生行為,非 Radix 提供。**`viewportTabIndex={-1}` opt-out(2026-07-14)**:內容已有自帶 focusable + 鍵盤處理的元素(如 TimePicker `role="listbox"` `tabIndex={0}`)時傳 `-1`,消除「Viewport+內容雙 tab stop、焦點落 Viewport 時方向鍵觸發原生捲動非元件行為」;axe 由內部 focusable 內容滿足。**`viewportTabIndex={null}` composite opt-out(2026-07-31)**:ScrollArea 被 `role="menu"` 等 ARIA composite 當純結構 wrapper、鍵盤與 focus 由其 item family own 時,完全省略 viewport `tabindex`;`-1` 仍會留下 `div[tabindex]`,不能滿足 composite 的 required-children 結構
+- **鍵盤捲動**:不傳 `viewportTabIndex` 時,**內容真的放不下(任一軸捲得動,差 1px 以內當放得下)才**在 Viewport 加 `tabIndex={0}` 使其可被鍵盤聚焦(Radix 不自動把 scroll container 標 focusable,Safari 尤其需要;此即 axe `scrollable-region-focusable` fix),**放得下時不掛 tabindex、不多一個 Tab 停點**;viewport 或內容尺寸一變就重量(`scroll-area.tsx` `useViewportOverflows`)。聚焦後 `ArrowUp/Down/Left/Right` / `PageUp/Down` / `Home/End` 捲動為瀏覽器原生行為,非 Radix 提供。明傳 `viewportTabIndex` 只有三種情況:
+  - `{0}`:要「不論捲不捲得動都是停點」。
+  - `{-1}`:內容已有自帶 focusable + 鍵盤處理的元素(如 TimePicker `role="listbox"` `tabIndex={0}`)→ 消除「Viewport+內容雙 tab stop、焦點落 Viewport 時方向鍵觸發原生捲動非元件行為」;axe 由內部 focusable 內容滿足。
+  - `{null}`:ScrollArea 被 `role="menu"` 等 ARIA composite 當純結構 wrapper、鍵盤與 focus 由其 item family own → 完全省略 viewport `tabindex`;`-1` 仍會留下 `div[tabindex]`,不能滿足 composite 的 required-children 結構。
+  - 依據:W3C ACT 規則「Scrollable content can be reached with sequential focus navigation」只適用捲動距離 > 0 的元素(<https://www.w3.org/WAI/standards-guidelines/act/rules/0ssw9k/> Applicability:「the element has a vertical scroll distance greater than the computed top or bottom padding of the element」);Chrome 132 起捲動容器在沒有可聚焦子元素時自動可聚焦(<https://developer.chrome.com/blog/keyboard-focusable-scrollers>:「scrollers are keyboard focusable by default if they have no keyboard focusable children」);Adrian Roselli 指出寫死的 tabindex 在區域還不會捲時就生效、讀屏多一段說明(<https://adrianroselli.com/2022/06/keyboard-only-scrolling-areas.html>)。
 - **Focus 可見**:聚焦的 Viewport 顯示 DS 焦點框(`focus-visible:focus-ring-inset`,往內 2px),非瀏覽器原生 focus ring(`scroll-area.tsx` Viewport 的 class)。框另在 Root 上疊一層與 Viewport 同形同大的框圖層(Root 的 `::after`,疊在捲動內容上面;Viewport `isolate` 把捲動內容收成一層),四邊每一點都畫得出來 —— 框只畫在 Viewport 自己身上時,捲動內容裡有定位的東西(DataTable 的格與黏頂表頭、`relative` 的列)畫在它上面,框缺一段(2026-12-16 BL-510;幾何不變,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」)。內距請放在內容上、不放在 ScrollArea 本身:本身有內距時框圖層畫在外框內緣,與 Viewport 的框分成兩圈
 - **Scrollbar 非 tab stop**:scrollbar thumb 不搶焦點,使用鍵盤的使用者透過 viewport 捲動(Radix 內建)
 - **Pointer 支援**:thumb 可拖曳,track 可 click-to-jump(Radix 內建)(例外:Sidebar 收成細列時軌道不接指標、只有 thumb 接,`../Sidebar/sidebar.spec.md`「收起後的寬」)
 - **捲軸疊在捲動內容上面**:捲軸浮出時畫在所有捲動內容上面:內容裡黏頂、帶 z 值的列(看板範例的欄頭列)也在它底下,滑塊整條拖得到 —— 與原生捲軸相同【AI 推導 2026-12-17:上一條框圖層把捲動內容收成一層(Viewport `isolate`)的連帶結果;在那之前這種列會蓋掉直捲軸最上面那一段。閘 `scripts/gates/browser/board-scroll-edge-invariant.mjs` 量得到(headerUnderBar),只印不擋】。Root 自己不自成疊放脈絡:捲軸的 z 值要能跟 Root 外面的鄰居比(側欄直捲軸疊在調寬把手上面,`../../tokens/elevation/elevation.spec.md`「疊放順序」第 1 列;閘 `scripts/gates/browser/sidebar-handle-scrollbar-hit-invariant.mjs`)
-
-本元件已內建 `tabIndex`(預設 = 捲得動時 0、放得下時不掛;`viewportTabIndex={-1}` / `{null}` 依上述兩種 owner 情境 opt-out;閘 `scripts/gates/browser/scroll-area-tab-stop-invariant.mjs`)+ focus ring(滿足 axe `scrollable-region-focusable`)。但 Viewport 預設**無 `role` / accessible name**——**若 scroll 區域有具體語意(如「留言列表」「程式碼區塊」),consumer 應提供 `aria-label`**(或 `aria-labelledby`),否則 SR 只報「可捲動區域」無內容描述;純視覺裝飾容器可省略。**名稱直接傳給 `<ScrollArea aria-label="…">`**:元件把它跟 `role="region"` 一起掛在真正捲動、會聚焦的 Viewport 上,只在捲得動時掛,放得下時兩者都不掛(不是捲動區,不多一個地標);不用自己寫 `role`。明傳 region 以外的 `role` 時,`role` 與名稱照原樣留在根層【AI 推導 2026-12-22 BL-781,修前名稱落在根層的一般 div:沒有角色的 div 不准有名稱(<https://www.w3.org/TR/wai-aria-1.2/#generic>),而且鍵盤停的是 Viewport、念不到。世界級:Primer `ScrollableRegion` 捲得動時才在捲動元素上同時給 `role="region"`、名稱、`tabIndex={0}`(<https://github.com/primer/react/blob/main/packages/react/src/ScrollableRegion/ScrollableRegion.tsx>);Mantine 以 `viewportProps` 傳給捲動元素(<https://github.com/mantinedev/mantine/blob/master/packages/@mantine/core/src/components/ScrollArea/ScrollArea.tsx>);Radix 的 Viewport 本身收 div 屬性(<https://github.com/radix-ui/primitives/blob/main/packages/react/scroll-area/src/scroll-area.tsx>);shadcn 只展在根層(<https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/scroll-area.tsx>)、不採】。(本段 2026-05-31 / 09-05 / 09-24 等更正原句 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
+- **名稱與角色**:捲動區有具體語意(如「留言列表」「程式碼區塊」)時,consumer 應給名稱,直接傳給 `<ScrollArea aria-label="…">`(或 `aria-labelledby`),不用自己寫 `role`:元件把它跟 `role="region"` 一起掛在真正捲動、會聚焦的 Viewport 上,只在捲得動時掛,放得下時兩者都不掛(不是捲動區,不多一個地標)。沒給名稱時,讀屏只報「可捲動區域」、沒有內容描述;純視覺裝飾容器可省略。明傳 region 以外的 `role` 時,`role` 與名稱照原樣留在根層。
+  - 為什麼掛在 Viewport【AI 推導 2026-12-22 BL-781】:沒有角色的 div 不准有名稱(<https://www.w3.org/TR/wai-aria-1.2/#generic>),而且鍵盤停的是 Viewport,名稱掛在根層念不到。世界級:Primer `ScrollableRegion` 捲得動時才在捲動元素上同時給 `role="region"`、名稱、`tabIndex={0}`(<https://github.com/primer/react/blob/main/packages/react/src/ScrollableRegion/ScrollableRegion.tsx>);Mantine 以 `viewportProps` 傳給捲動元素(<https://github.com/mantinedev/mantine/blob/master/packages/@mantine/core/src/components/ScrollArea/ScrollArea.tsx>);Radix 的 Viewport 本身收 div 屬性(<https://github.com/radix-ui/primitives/blob/main/packages/react/scroll-area/src/scroll-area.tsx>);shadcn 只展在根層(<https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/scroll-area.tsx>)、不採。
+- **閘**:停點、焦點框、名稱掛在哪一層 = `scripts/gates/browser/scroll-area-tab-stop-invariant.mjs`。
 
 ---
 
@@ -135,12 +136,11 @@ Radix primitive + 本 DS a11y 橋接:
   `scrollbar-color` 重設回 `auto`,所以 Chrome / Edge 的捲軸配色**完全由 `color-scheme` 決定**。
   Firefox 原本還吃這組 token(深色滑塊灰階 100、軌道半透明),2026-12-23 起同樣是 `auto`(使用者:「我看mac上的dark mode thumb 是白的，但你的成品是黑的」),
   閘 `scripts/gates/browser/data-table-scrollbar-color.mjs` S4 / S5。
-  DS 原本從沒宣告過 `color-scheme`(計算值 `normal`)→ dark mode 下瀏覽器照樣畫亮色捲軸
-  (user 2026-09-12 截圖)。現在 `tokens/color/semantic.css` 在 `:root, [data-theme]` 宣告 `color-scheme: light`、
-  在 `[data-theme="dark"]` 宣告 `color-scheme: dark`,巢狀 theme 邊界一併翻。
+  `tokens/color/semantic.css` 在 `:root, [data-theme]` 宣告 `color-scheme: light`、
+  在 `[data-theme="dark"]` 宣告 `color-scheme: dark`,巢狀 theme 邊界一併翻(沒宣告時,瀏覽器在 dark mode 照樣畫亮色捲軸)。
   機械閘 `scripts/gates/browser/color-scheme-invariant.mjs`(C1 計算值 = theme / C1b 巢狀邊界 / C2 用原生控制項當觀測器
   確認**瀏覽器真的照做**,不只驗宣告存在)。
-- **Density**:scrollbar 寬度不受 density 影響(功能性 primitive,不隨 field-height / layout-space 放大縮小)
+- **Density**:scrollbar 寬度不隨密度變(見「視覺 token」寬度列)
 - **Disabled**:ScrollArea 無互動狀態——內容是否可操作由 consumer 決定,captured 容器本身不 disable
 - **Empty**:內容為空時 scrollbar 不顯示(Radix 自動偵測 overflow,無溢出 → scrollbar 隱藏)
 - **Loading**:ScrollArea 只提供捲動能力，不擁有內容 loading；Skeleton / CircularProgress 由 consumer 放在 viewport 內容內。
@@ -159,7 +159,7 @@ ScrollArea 是**捲動容器 primitive**,本身**無互動狀態**(見「邊界�
 
 Radix Viewport 內建 wrapper `min-width:100%; display:table`——這是**水平捲動的 min-content 溢出機制**,但對「垂直捲動容器內的多欄 flex 佈局」是陷阱:內容以 max-content 佈局突破 100% 寬(WM 兩欄 dialog 右欄被裁 33px 實證)。垂直捲動場景 opt-in `fillX` prop 中和為 block/w-full;**水平捲動勿開**。DialogBody 已預設開啟。
 
-**`fillY`(2026-11-27,產品 canary 回報 H10)**:同一個包層的高只跟內容一樣高,捲動區裡的內容少時,下面那一截不屬於任何元素 —— 對話框主體裡單獨放一個 `Empty` 就沒辦法在可視區正中(`../Empty/empty.spec.md`「垂直定位」有框 → 垂直置中)。`fillY` 把包層改成單格 grid、至少撐滿可視高(`min-height: 100%`;只有 min-height 時 grid 仍把 auto 列撐到那個高,CSS Grid「Stretch auto Tracks」<https://www.w3.org/TR/css-grid-1/#algo-stretch>),裡面那一層被拉到同高;內容比可視區高時照常長高、照常捲,內容仍從頂端排起,其他畫面不變。`DialogBody` / `SheetBody` 預設開啟(內層另加 `min-h-full`);**水平捲動勿開**(同 `fillX`)。兩個都開時包層取 grid、寬度照 `fillX`(`minmax(0, 1fr)` 一欄)。
+**`fillY`**:同一個包層的高只跟內容一樣高,捲動區裡的內容少時,下面那一截不屬於任何元素 —— 對話框主體裡單獨放一個 `Empty` 就沒辦法在可視區正中(`../Empty/empty.spec.md`「垂直定位」有框 → 垂直置中)。`fillY` 把包層改成單格 grid、至少撐滿可視高(`min-height: 100%`;只有 min-height 時 grid 仍把 auto 列撐到那個高,CSS Grid「Stretch auto Tracks」<https://www.w3.org/TR/css-grid-1/#algo-stretch>),裡面那一層被拉到同高;內容比可視區高時照常長高、照常捲,內容仍從頂端排起,其他畫面不變。`DialogBody` / `SheetBody` 預設開啟(內層另加 `min-h-full`);**水平捲動勿開**(同 `fillX`)。兩個都開時包層取 grid、寬度照 `fillX`(`minmax(0, 1fr)` 一欄)。
 
 ## 相關
 
@@ -169,15 +169,14 @@ Radix Viewport 內建 wrapper `min-width:100%; display:table`——這是**水�
 - `../Sidebar/sidebar.spec.md` — nav 長列表捲動
 - `../Separator/separator.spec.md` — 分隔線規則(ScrollArea 與 Separator 分屬不同 primitive)
 - Radix ScrollArea — `@radix-ui/react-scroll-area`
+- 搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/scroll-area.md`
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
-- `app-shell.spec.md`
 - `coachmark.spec.md`
 - `dialog.spec.md`
-- `dropdown-menu.spec.md`
 - `file-viewer.spec.md`
 - `overlay-surface.spec.md`
 - `sidebar.spec.md`
