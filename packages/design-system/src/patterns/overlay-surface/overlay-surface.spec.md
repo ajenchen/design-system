@@ -425,7 +425,7 @@ border-l border-divider">`)/ Atlassian [`modal-dialog/examples/101-full-height-i
 (`TearsheetShell.js` 先建 `ModalHeader`、之後才在 `__body` 裡放 `__influencer`;
 <https://cdn.jsdelivr.net/npm/@carbon/ibm-products@2.104.0/es/components/Tearsheet/TearsheetShell.js>)。
 
-**範例**:`../../components/Dialog/dialog.stories.tsx#ExtraLargeSettings`(「超大檔位:兩欄個人設定」)。
+**範例**:`../../components/Dialog/dialog.stories.tsx#SettingsSubPage`(「個人設定」)。
 **閘**:`scripts/gates/browser/overlay-story-contract-invariant.mjs` R21–R24 量兩則兩欄範例(本節的設定類與上方的工作項詳情類)—— 標題列跨全寬、× 在標題列右端、
 兩欄各自捲動、這兩則的右欄用寫法 (b)、沒有標頭,每列各有拆掉修法的對照組。
 

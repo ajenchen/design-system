@@ -306,7 +306,7 @@ SMIL keySplines 無法消費 CSS var,`agent-panel-logo.tsx` 的 `EXIT` 是共用
 
 - 決策完成後在對話流中的靜態回執:`border-border rounded-md`;問題=fg-secondary、
   答案=foreground。無互動。只用在**送出**;決策卡**取消**時沒有答案可列,對話只記一行取消(`./agent-decision-card.spec.md`「接 AI 的產品端」第 3 點;
-  展示頁「決策回執」兩種都畫,2026-11-15)。
+  test-only 範例「決策回執」兩種都畫,2026-11-15)。
 
 ### 附:歷史浮層(消費現成,不新增公開元件)
 

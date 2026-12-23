@@ -159,7 +159,7 @@ H3 `hug` 真的隨內容長高而 `fill` 不隨內容變、H4 `maxHeight` 只能
 **選檔規則**:一件 → `sm`;多件疊成一欄 → `md`;有一件很寬 → `lg`;兩欄 → `xl`。**內容不得橫向捲動,放不下往上一檔**。
 - 確認框沒有獨立元件,走 `width="sm"`;確認文字超過兩句或帶欄位時升 `md`。疊在別的對話框上的確認框(「禁止事項」第一條收窄後允許的那種)也用 `sm`。
 - `xl` 不放長流程:超過 3 步或接近全螢幕的流程照「禁止事項」改獨立頁面。
-- 範例:展示頁「大檔位:對話框裡放表格」「超大檔位:兩欄記錄詳情」「超大檔位:兩欄個人設定」;確認框、一欄表單散在展示與設計原則頁。設定對話框(左分類導覽 + 右內容,標題列與 × 跨全寬)的版面規則不在本檔:見 `../../patterns/overlay-surface/overlay-surface.spec.md`「兩欄 dialog 組合 canonical」的「左導覽 + 右內容」。
+- 範例:展示頁「開著換寬度:新增事件或任務」「超大檔位:兩欄記錄詳情」「個人設定」;確認框、一欄表單散在展示與設計原則頁。設定對話框(左分類導覽 + 右內容,標題列與 × 跨全寬)的版面規則不在本檔:見 `../../patterns/overlay-surface/overlay-surface.spec.md`「兩欄 dialog 組合 canonical」的「左導覽 + 右內容」。
 
 **最大寬、四邊 48、沒有下限**:檔位與數字都是**最大寬** —— 實際寬 = min(檔位或數字, 所在區塊寬 − 2 × `--layout-space-viewport-inset`(48))。窄了往內縮、四邊至少 48;**沒有下限**(過小值不擋,內容溢出走 body 捲動,由 consumer 自負)。所在區塊是誰、高度怎麼吃同一條留白,見「Viewport Inset」。各檔開始內縮的視窗寬:sm < 496、md < 576、lg < 736、xl < 1056;1024 寬的筆電上 xl = 928(近乎滿版),視窗 ≥ 1056 時停在 960;375 寬時每一檔都是 279【AI 推導 2026-11-15,公式換算】。窄螢幕照 DS 既有的四邊 48,不另搬 90vw、也不依斷點換形態(`../AppShell/app-shell.spec.md` 不依固定視窗寬切換形態)。
 
@@ -388,7 +388,7 @@ Consumer 必須保留 `<DialogTitle>`——即使視覺不顯示，也要用 `Vi
 
 ## anatomy story 結構
 
-Dialog 是 modal 浮層元件,關鍵決策維度是 `width`(寬度檔位 sm 400 / md 480 / lg 640 / xl 960,見「寬度檔位」)× `height`(fill / hug)× open/close 行為。設計規格頁只放表格(登記簿 A32「dialog 的設計規格的範例給我拿掉」;Inspector N/A,理由寫在 anatomy 檔頭),開起來的樣子在展示頁(含「大檔位:對話框裡放表格」「超大檔位:兩欄記錄詳情」)。
+Dialog 是 modal 浮層元件,關鍵決策維度是 `width`(寬度檔位 sm 400 / md 480 / lg 640 / xl 960,見「寬度檔位」)× `height`(fill / hug)× open/close 行為。設計規格頁只放表格(登記簿 A32「dialog 的設計規格的範例給我拿掉」;Inspector N/A,理由寫在 anatomy 檔頭),開起來的樣子在展示頁(含「開著換寬度:新增事件或任務」「超大檔位:兩欄記錄詳情」)。
 
 對應 anatomy story:`Overview`(Props 速查)+ `SizeMatrix`(四檔寬度表)+ `StateBehavior` + `ColorMatrix` + `Accessibility`。
 
