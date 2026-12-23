@@ -167,8 +167,8 @@ const ScrollBar = React.forwardRef<
     {...props}
     asChild={false}
   >
-    {/* Thumb 用 scrollbar-thumb / -hover semantic alias(2026-05-09 抽 SSOT,跟 DataTable 原生捲軸的 scrollbar-color
-         共享 token;DataTable 沒有自繪捲軸,scroll-area.spec.md「視覺 token」Thumb bg 列)。Token 值仍 = `--border` / `--border-hover`(neutral-5/-6)— 世界級 SaaS
+    {/* Thumb 用 scrollbar-thumb / -hover semantic alias(2026-05-09 抽 SSOT;DataTable 是原生捲軸、
+         不吃這組,scroll-area.spec.md「視覺 token」Thumb bg 列)。Token 值仍 = `--border` / `--border-hover`(neutral-5/-6)— 世界級 SaaS
          scrollbar thumb 要「很淡、幾乎看不見,hover 略深」。
          前身直接 `bg-border` borrowing(2026-04 ship)→ semantic alias 收斂 SSOT(避免 thumb 視覺
          未來演化時誤動 Field/Input/Checkbox border 視覺)。 */}

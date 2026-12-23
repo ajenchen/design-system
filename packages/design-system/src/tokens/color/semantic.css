@@ -174,9 +174,9 @@
 
   /* `color-scheme` 告訴瀏覽器「這塊區域是亮版還暗版」,決定**它自己畫的東西**的配色:
      原生捲軸、表單控制項的預設外觀、以及沒被覆蓋時的畫布底色。
-     這不是裝飾 —— DataTable 走的是**原生捲軸**(`data-table.css` 在 Chromium 上把 `scrollbar-color`
-     重設回 `auto`,理由見該檔:裸 `::-webkit-scrollbar` 會把 overlay 捲軸強制變成佔版面的捲軸),
-     所以 Chrome 完全不看我們的 `--scrollbar-*` token,只看這個屬性。
+     這不是裝飾 —— DataTable 走的是**原生捲軸**(`data-table.css` 把 `scrollbar-color`
+     設回 `auto`,理由見該檔:裸 `::-webkit-scrollbar` 會把 overlay 捲軸強制變成佔版面的捲軸),
+     所以瀏覽器完全不看我們的 `--scrollbar-*` token,只看這個屬性。
      少了它,`color-scheme` 的計算值是 `normal` → dark mode 下瀏覽器照樣畫**亮色捲軸**
      (2026-09-12 user 截圖:dark 表格右側一條亮色捲軸)。
      宣告在 `:root, [data-theme]` 而不是只在 `:root`,巢狀 theme 邊界才會一起翻。 */
@@ -429,7 +429,7 @@
   --secondary-hover:      var(--color-neutral-4);
   --secondary-active:     var(--color-neutral-5);
 
-  /* Scrollbar — Lane / chrome / thumb(2026-05-09 抽 SSOT,DataTable fake + ScrollArea 共享)
+  /* Scrollbar — Lane / chrome / thumb(2026-05-09 抽 SSOT;消費者是 ScrollArea。DataTable 是原生捲軸,顏色由 color-scheme 決定,2026-12-23 起 Firefox 也是,--scrollbar-track 現在沒有元件讀)
      Track 用 --muted(靜態 lane,非 disabled 元件 bg);Thumb 用 --border(中性低對比 chrome)。
      對齊 shadcn ScrollArea(thumb=bg-border)/ MUI X DataGrid scrollbar slot / AG Grid grid theme tokens。
      避免直接借 --bg-disabled(color.spec.md「Disabled 狀態」語意 drift;原本寫的行號指標已移到別段,改指段名,r1b OTH-02 同族)— bg-disabled 是互動元件 disabled bg,跟 scrollbar lane 不同。

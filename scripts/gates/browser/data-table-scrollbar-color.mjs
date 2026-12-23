@@ -12,6 +12,8 @@
  *   S1 暗色的軌道顏色 ≠ 亮色的軌道顏色(證明 color-scheme 真的生效,不是只寫在 CSS 裡)
  *   S2 交會方塊 == 垂直軌道(同色才不會出現那塊突兀的方塊)
  *   S3 兩個主題都要真的量到 15px 的佔位捲軸(量不到就不是「通過」,是沒驗到)
+ *   S4 滑塊與軌道 == 同一頁、同一個主題下一個普通的原生捲動元素(2026-12-23,使用者回報「mac 上的 dark mode thumb 是白的,但你的成品是黑的」:
+ *      S1–S3 只看軌道與交會方塊,滑塊從來沒量過)
  *
  * **能看到原生捲軸的關鍵**:拿掉 Playwright headless 預設的 `--hide-scrollbars`。
  * 不可以注入 `::-webkit-scrollbar` 去逼出捲軸 —— 那會建立自繪捲軸,把要觀測的原生配色換掉
@@ -23,10 +25,15 @@
  * 交會方塊元素不在時取到的是露出來的表格底色,S2 照樣紅。2026-12-17 前這支閘量的是捲動盒自己的捲軸,在單盒結構上恆為 0px,
  * S3 紅、S1 / S2 完全沒量(整合分支 cc2a6314b、9c0f193de 兩輪都紅在這裡);同時右下角真的露出表格底色(淺色 255 對軌道 250、深色 29 對 43)。
  *
- * 對照組 `--selftest`(兩組,各自只准紅在它該紅的那一條):
+ *   S5 data-table.css 裡每一條 `scrollbar-color` 都是 `auto`(2026-12-23):Firefox 不吃 `@supports selector(::-webkit-scrollbar)`,它走的那一條在
+ *      這支閘用的 Chromium 上看不到、量不到像素,只能讀原始碼。修前它是 `--border` / `--muted`:深色滑塊灰階 100、軌道半透明
+ *
+ * 對照組 `--selftest`(四組,各自只准紅在它該紅的那一條):
  *   (甲) 強制 `color-scheme: light` 於暗色主題 → S1 必須紅(捲軸沒跟著主題翻);
  *   (乙) 把交會方塊藏起來(= 2026-12-17 修前的形狀)→ 暗色的 S2 必須紅(29 對 43)、S1 / S3 不紅;亮色那一條差 5 階(255 對 250),
- *       在 S2 的容許差 6 以內,紅不紅都不算答錯(容許差是為了原生捲軸的邊緣取樣,沒有為這個對照組改)。
+ *       在 S2 的容許差 6 以內,紅不紅都不算答錯(容許差是為了原生捲軸的邊緣取樣,沒有為這個對照組改);
+ *   (丙) 直捲軸改成自訂色(黑滑塊)→ 兩個主題的 S4 都必須紅(軌道也跟著換色,S1 / S2 紅不紅不算答錯);
+ *   (丁) 原始碼換回修前的自訂色 → S5 必須紅(只讀字,不開瀏覽器)。
  *
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
  * Storybook 回報渲染完成(含 play)+ render-health + 捲動區 `[data-datatable-hscroll]` 本身出現 → 切 theme(beforeSettle)
@@ -36,11 +43,13 @@
  *
  *   node scripts/gates/browser/data-table-scrollbar-color.mjs [--build=<dir>] [--selftest]
  */
+import { readFileSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
-import { launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -63,11 +72,21 @@ let instrumentFailure = null
 const SABOTAGE_CSS = {
   scheme: ':root,[data-theme]{color-scheme:light !important}',
   corner: '[data-datatable-scroll-corner]{display:none !important}',
+  thumb: '[data-datatable-vscroll-proxy]{scrollbar-color:rgb(0,0,0) rgb(120,120,120) !important}',
+}
+
+/** S5:列出不是 auto 的 scrollbar-color 宣告(註解先剝掉) */
+const TABLE_CSS = readFileSync(join(REPO, 'packages/design-system/src/components/DataTable/data-table.css'), 'utf8')
+const ownColors = (css) => [...maskComments(css, { kind: 'css' }).matchAll(/scrollbar-color\s*:\s*([^;}]+)/g)].map((m) => m[1].trim())
+const checkSource = (css) => {
+  const all = ownColors(css), own = all.filter((v) => v !== 'auto'), ok = all.length > 0 && own.length === 0
+  console.log(`${ok ? '✓' : '✗'} S5 捲軸顏色在每個瀏覽器都交給 color-scheme(含 Firefox 那一條) | ${all.length} 條宣告${own.length ? `,自訂色:${own.join('、')}` : ',全部 auto'}`)
+  return ok ? [] : ['S5']
 }
 
 /**
  * 兩個主題各量一次。
- * @param {null | 'scheme' | 'corner'} sabotage
+ * @param {null | 'scheme' | 'corner' | 'thumb'} sabotage
  * @returns {Promise<string[]>} 紅掉的條目代號(S1 / S2-light / S2-dark / S3-light / S3-dark)
  */
 async function measure(sabotage) {
@@ -112,6 +131,16 @@ async function measure(sabotage) {
     ck(`S3-${theme}`, `S3 ${theme}:真的量到佔位捲軸(否則下面全是空轉)`, info.v > 0 && info.hb > 0, `垂直 ${info.v}px / 水平 ${info.hb}px、color-scheme=${info.cs}`)
     if (!(info.v > 0 && info.hb > 0)) { await browser.close(); continue }
 
+    // S4 的對照:同一頁裡一個什麼都沒設的原生捲動元素(滑塊在最上面),與直捲軸同樣取滑塊起點與軌道
+    await page.evaluate(() => {
+      document.querySelector('[data-datatable-hscroll]').scrollTop = 0
+      const n = document.createElement('div')
+      n.id = 'native-scroller'
+      n.style.cssText = 'position:fixed;left:0;top:0;width:60px;height:300px;overflow-y:scroll;z-index:9999'
+      n.innerHTML = '<div style="height:900px"></div>'
+      document.body.append(n)
+    })
+    await untilSettled(page, '插入對照的捲動元素', { pendingTimers: false }) // 只插一個靜態元素、捲回頂端,沒有計時器要等
     const png = PNG.sync.read(await page.screenshot())
     const vx = info.vp.x + info.vp.w - Math.ceil(info.v / 2)
     const hy = info.hp.y + info.hp.h - Math.ceil(info.hb / 2)
@@ -119,6 +148,9 @@ async function measure(sabotage) {
     const hTrack = px(png, info.hp.x + Math.round(info.hp.w * 0.9), hy)
     const corner = px(png, vx, hy)
     seen[theme] = { vTrack, hTrack, corner }
+    const nx = 60 - Math.ceil(info.v / 2)
+    const thumb = px(png, vx, info.vp.y + 22), nThumb = px(png, nx, 40), nTrack = px(png, nx, 260)
+    ck(`S4-${theme}`, `S4 ${theme}:滑塊與軌道跟同一頁的原生捲動元素同色`, same(thumb, nThumb) && same(vTrack, nTrack) && !same(nThumb, nTrack), `滑塊 ${show(thumb)} / 原生 ${show(nThumb)};軌道 ${show(vTrack)} / 原生 ${show(nTrack)}`)
     ck(`S2-${theme}`, `S2 ${theme}:右下交會方塊與垂直軌道同色`, same(corner, vTrack), `交會 ${show(corner)} / 垂直軌道 ${show(vTrack)} / 水平軌道 ${show(hTrack)}${info.corner ? '' : ' / 交會方塊元素不在'}`)
     await browser.close()
   }
@@ -147,6 +179,7 @@ try {
     const CONTROLS = [
       { sabotage: 'scheme', name: '甲 強制 color-scheme:light', want: ['S1'], may: [] },
       { sabotage: 'corner', name: '乙 交會方塊藏起來(修前的形狀)', want: ['S2-dark'], may: ['S2-light'] },
+      { sabotage: 'thumb', name: '丙 直捲軸改成自訂色', want: ['S4-light', 'S4-dark'], may: ['S1', 'S2-light', 'S2-dark'] },
     ]
     for (const c of CONTROLS) {
       console.log(`\n── 對照組 ${c.name} ──`)
@@ -156,11 +189,17 @@ try {
       console.log(`${ok ? '✓' : '✗'} 對照組 ${c.name}:應紅 ${c.want.join('、')}${c.may.length ? `(${c.may.join('、')} 紅不紅都可)` : ''} / 實際紅 ${red.join('、') || '(沒有)'}`)
       if (!ok) exitCode = 1
     }
-    if (!instrumentFailure) console.log(exitCode ? '\n✗ 對照組:量具該紅的沒紅,或紅錯了條' : '\n✓ 對照組:兩組都只紅在該紅的那一條(量具有效)')
-  } else {
-    const red = await measure(null)
     if (!instrumentFailure) {
-      console.log(red.length ? `\n✗ ${red.length} 項未通過` : '\n✓ 捲軸跟著主題翻,交會方塊與軌道同色')
+      console.log('\n── 對照組 丁 原始碼換回修前的自訂色 ──')
+      const ok = checkSource(TABLE_CSS.replace(/scrollbar-color:\s*auto/, 'scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track)')).length === 1
+      console.log(`${ok ? '✓' : '✗'} 對照組 丁:應紅 S5 / 實際${ok ? '紅 S5' : '沒紅'}`)
+      if (!ok) exitCode = 1
+    }
+    if (!instrumentFailure) console.log(exitCode ? '\n✗ 對照組:量具該紅的沒紅,或紅錯了條' : '\n✓ 對照組:四組都只紅在該紅的那一條(量具有效)')
+  } else {
+    const red = [...await measure(null), ...checkSource(TABLE_CSS)]
+    if (!instrumentFailure) {
+      console.log(red.length ? `\n✗ ${red.length} 項未通過` : '\n✓ 捲軸跟著主題翻,交會方塊與軌道同色,滑塊與原生同色')
       exitCode = red.length ? 1 : 0
     }
   }

@@ -2832,7 +2832,7 @@ function DataTableInner<TData extends RowData>(
     if (el) el.style.height = `${vScrollContentHRef.current}px`
   }, [])
   /** 單盒結構:直向代理捲軸(AG `fakeVScrollComp`,aria-hidden)。 */
-  const vProxyRef = React.useRef<HTMLDivElement>(null)
+  const vProxyRef = React.useRef<HTMLDivElement | null>(null)
   /** 兩條代理捲軸與捲動盒:我們上次替那一邊寫的位置(讀回的實際值);使用者把那一邊捲到別處之後 = null(判法見下方 `isOwnScroll`)。 */
   const syncedScrollRef = React.useRef<Record<'proxyX' | 'proxyY' | 'boxY', number | null>>({ proxyX: null, proxyY: null, boxY: null })
   /** 單盒結構:捲動區的 Tab 停點(Tab 順序與焦點框同 main:表頭控件 → 列勾選框 → 捲動區)。 */
@@ -2879,6 +2879,20 @@ function DataTableInner<TData extends RowData>(
         scrollStopRingRef.current?.removeAttribute('data-visible')
       }
     }, 0)
+  }, [])
+  /**
+   * 按捲軸 → 焦點照原生捲軸的規則:捲動區是停點就交給它(↓ / PageDown / → 接著捲整張表),沒有停點(試算表模式)就留在原處。
+   * 原生捲軸長在捲動盒上,瀏覽器本來就這樣給(Chromium `mouse_event_manager.cc` `HandleMouseFocus`:點捲軸只在有可聚焦的祖先時才換焦點);
+   * 代理是另一個元素而且 `tabIndex={-1}`(不進 Tab 順序),不攔的話焦點落在 `aria-hidden` 的代理上,只剩自己那一軸的鍵有反應。
+   * `preventDefault` 只擋預設聚焦,拖滑塊、點軌道照舊(瀏覽器把捲軸的按下另外處理)。
+   */
+  const onProxyMouseDown = React.useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    const stop = scrollStopRef.current
+    if (!stop || e.button !== 0) return
+    stop.focus({ preventScroll: true })
+    stop.setAttribute(POINTER_FOCUS_ATTR, '') // 滑鼠給的焦點不畫框,同 focusScrollStopOnCellPointer
+    scrollStopRingRef.current?.removeAttribute('data-visible')
   }, [])
   /** Center body 的內容寬(已扣掉垂直捲軸)—— 欄寬分配的唯一輸入。 */
   const [centerBodyWidth, setCenterBodyWidth] = useMeasuredState<number>(0)
@@ -3485,6 +3499,7 @@ function DataTableInner<TData extends RowData>(
   // 表頭在捲動盒裡黏頂,虛擬化器的可視高含表頭那一段:最下面有幾列其實在可視窗下緣之外(被表頭頂下去),它們本來就是緩衝,從緩衝裡扣掉。
   const rowsBelowFold = Math.floor(agHeaderH / Math.max(1, resolvedEstimate))
   const laneRangeExtractor = React.useMemo(() => (range: { startIndex: number; endIndex: number; overscan: number; count: number }) => {
+    void scrollingNow // 只用來在停捲時換掉這個函式(TanStack 才會當場重算);捲動中的值一律從 ref 讀最新的
     const S = shellRef.current
     const lead = !S.scrolling ? range.overscan : outrunNow ? Math.min(range.overscan, SCROLL_OUTRUN_ROW_BUFFER) : Math.max(range.overscan, SCROLL_LEAD_ROW_BUFFER)
     const down = S.aheadDir >= 0
@@ -3951,7 +3966,7 @@ function DataTableInner<TData extends RowData>(
     syncedScrollRef.current[side] = null
     return false
   }, [])
-  const hProxyRef = React.useRef<HTMLDivElement>(null)
+  const hProxyRef = React.useRef<HTMLDivElement | null>(null)
   /** 空表時的中間區(列區只有一列空狀態);有資料時的列在 rowsContainerRef(renderLaneBody)。 */
   const centerPanelRef = React.useRef<HTMLDivElement>(null)
   const rowsContainerRef = React.useRef<HTMLDivElement>(null)
@@ -3965,15 +3980,15 @@ function DataTableInner<TData extends RowData>(
    * 或指標正按著它拖時才出現、才接 —— 照 AG Grid 37.0.0 `.ag-apple-scrollbar`:平常 `opacity:0; visibility:hidden`,
    * 那一軸 bodyScroll 時加 `ag-scrollbar-scrolling`、停一段時間拿掉(ag-grid-community@37.0.0 dist/package/main.esm.mjs
    * 第 11331–11375 行 `addActiveListenerToggles` / `onScrollStart` / `onScrollEnd`;CSS 同檔核心樣式 `.ag-body-horizontal-scroll,.ag-body-vertical-scroll`)。
-   * 那一版另外在滑鼠移進捲軸時加 `ag-scrollbar-active`;`visibility:hidden` 的元素收不到移入事件,所以只在它已經出現(正在捲)時才有作用 ——
-   * 這裡用「按著拖」涵蓋同一件事。直接寫屬性,不經 React(捲動時不重畫表格)。傳統捲軸(佔版面)不受影響。
+   * 滑鼠停在已經出現的捲軸上時不收(AG 的 `ag-scrollbar-active`;macOS 原生捲軸也是,Chromium `ui/native_theme/scrollbar_animator_mac.cc`
+   * `MouseDidEnter`)—— 收了的話,捲完再移過去按,會按到底下的格子。直接寫屬性,不經 React(捲動時不重畫表格)。傳統捲軸(佔版面)不受影響。
    */
-  const overlayProxyStateRef = React.useRef({ x: { scrolling: false, timer: 0 }, y: { scrolling: false, timer: 0 }, pressed: null as 'x' | 'y' | null })
+  const overlayProxyStateRef = React.useRef({ x: { scrolling: false, timer: 0 }, y: { scrolling: false, timer: 0 }, pressed: null as 'x' | 'y' | null, hovered: null as HTMLElement | null })
   const syncOverlayProxy = React.useCallback((axis: 'x' | 'y') => {
     const p = axis === 'x' ? hProxyRef.current : vProxyRef.current
     if (!p || !p.hasAttribute('data-overlay')) return
     const s = overlayProxyStateRef.current
-    const on = s[axis].scrolling || s.pressed === axis
+    const on = s[axis].scrolling || s.pressed === axis || s.hovered === p
     if (on !== p.hasAttribute('data-active')) p.toggleAttribute('data-active', on)
   }, [])
   const markOverlayProxyScrolling = React.useCallback((axis: 'x' | 'y') => {
@@ -3985,6 +4000,10 @@ function DataTableInner<TData extends RowData>(
     a.timer = window.setTimeout(() => { a.scrolling = false; syncOverlayProxy(axis) }, OVERLAY_SCROLL_ACTIVE_MS)
   }, [syncOverlayProxy])
   React.useEffect(() => () => { const s = overlayProxyStateRef.current; window.clearTimeout(s.x.timer); window.clearTimeout(s.y.timer) }, [])
+  const onOverlayProxyHover = (axis: 'x' | 'y') => (e: React.PointerEvent<HTMLElement>) => {
+    overlayProxyStateRef.current.hovered = e.type === 'pointerenter' ? e.currentTarget : null
+    syncOverlayProxy(axis)
+  }
   // 按著代理拖:放開(pointerup / pointercancel)或下一次沒按鍵的指標移動才算結束 —— 原生捲軸拖曳時瀏覽器不一定把放開送給頁面,
   // 只等 pointerup 會讓代理一直接指標、擋住表身邊緣的點擊。
   const onOverlayProxyPointerDown = (axis: 'x' | 'y') => () => {
@@ -4053,7 +4072,41 @@ function DataTableInner<TData extends RowData>(
     writeScroll(cb, 'y', p.scrollTop)
     syncedScrollRef.current.boxY = cb.scrollTop
   }, [writeScroll, isOwnScroll])
-  // (單盒結構:滾輪 / 觸控橫滑不再轉發 —— 表頭、釘選 lane、中間區都在同一個 `overflow:auto` 捲動盒裡,直 / 橫都由瀏覽器原生捲;
+  /**
+   * 滑鼠停在捲軸上滾**另一個方向**:代理是捲動盒的兄弟、只捲得動自己那一軸,另一軸瀏覽器會往上找祖先,找不到這張表 —— 不帶就是完全不動
+   * (原生捲軸長在捲動盒上,兩個方向都捲得動)。只在另一軸真的有量、捲動盒那一軸也還捲得動時接手,其餘(自己那一軸、已經到底、Ctrl 縮放)
+   * 照舊由瀏覽器處理,捲到底再捲就輪到頁面。原生監聽 + `passive: false`:React 的 `onWheel` 是 passive,擋不掉頁面一起捲。
+   * 只掛在捲軸這幾塊,不掛外層 —— 掛外層會讓表身上的每一次滾輪都等主執行緒。`own` = 自己捲得動的那一軸(直捲軸上方那一段沒有)。
+   * 橫向捲到底:捲動盒是 `overscroll-x-contain`(不觸發瀏覽器的上一頁),這裡以橫滑為主時同樣攔下。
+   */
+  const [hProxyBind, vProxyBind, vStartBind] = React.useMemo(() => {
+    const bind = (own: 'x' | 'y' | null, ref?: React.MutableRefObject<HTMLDivElement | null>) => {
+      let off: (() => void) | null = null
+      return (el: HTMLDivElement | null) => {
+        off?.()
+        off = null
+        if (ref) ref.current = el
+        if (!el) return
+        const onWheel = (e: WheelEvent) => {
+          const cb = centerBodyRef.current
+          if (!cb || e.ctrlKey) return
+          const shifted = e.shiftKey && e.deltaX === 0
+          const dx = shifted ? e.deltaY : e.deltaX
+          const dy = shifted ? 0 : e.deltaY
+          const maxX = cb.scrollWidth - cb.clientWidth
+          const canX = maxX > 1 && dx !== 0 && (Math.abs(dx) > Math.abs(dy) || (dx < 0 ? cb.scrollLeft > 0 : cb.scrollLeft < maxX - 1))
+          const canY = dy < 0 ? cb.scrollTop > 0 : dy > 0 && cb.scrollTop < cb.scrollHeight - cb.clientHeight - 1
+          if (!((own !== 'x' && canX) || (own !== 'y' && canY))) return
+          e.preventDefault()
+          cb.scrollBy({ left: dx, top: dy, behavior: 'instant' })
+        }
+        el.addEventListener('wheel', onWheel, { passive: false })
+        off = () => el.removeEventListener('wheel', onWheel)
+      }
+    }
+    return [bind('x', hProxyRef), bind('y', vProxyRef), bind(null)]
+  }, [])
+  // (單盒結構:表身上的滾輪 / 觸控橫滑不再轉發 —— 表頭、釘選 lane、中間區都在同一個 `overflow:auto` 捲動盒裡,直 / 橫都由瀏覽器原生捲;
   // 原本的 `makeBindWheelForward` / `onHeaderScroll` / `onSecondaryScroll` 隨表頭自己的捲動盒與面板一起退場。)
 
   // ── Phase 9 Issue 1 fix(2026-05-10):range cells lifted compute + Set ────
@@ -6720,7 +6773,9 @@ function DataTableInner<TData extends RowData>(
         {hasLeft && (
           <div data-datatable-panel="left" className="dtStickyLane" style={{ position: 'sticky', left: 0, zIndex: 3, width: leftWidth, flex: '0 0 auto' }}>{panelRows('left', leftCols, L)}</div>
         )}
-        <div data-datatable-panel="center" className="relative" style={{ flex: '1 0 auto', minWidth: centerColsWidth + vT }}>{panelRows('center', centerCols, C)}</div>
+        {/* 中間 lane 自成堆疊層:裡面再高的層級(編輯格的 z-10)都留在 lane 裡,橫捲到釘選 lane(z 3)底下時蓋得住 ——
+            2026-12-23 前沒有這層,選中 / 編輯中的格浮在釘選欄上面(以前三區各自裁切,擋得住)。 */}
+        <div data-datatable-panel="center" className="relative" style={{ isolation: 'isolate', flex: '1 0 auto', minWidth: centerColsWidth + vT }}>{panelRows('center', centerCols, C)}</div>
         {hasRight && (
           <div data-datatable-panel="right" className="dtStickyLane" style={{ position: 'sticky', right: vT, zIndex: 3, width: rightWidth, flex: '0 0 auto' }}>{panelRows('right', rightCols, R)}</div>
         )}
@@ -7237,18 +7292,21 @@ function DataTableInner<TData extends RowData>(
             寬 = 整表寬扣掉直捲軸,跨過左右釘選區、不分段;內層寬 = 捲動盒內容寬,所以可捲範圍與捲動盒相同。拖曳、點軌道、外觀都是瀏覽器原生的。
             `aria-hidden` + `tabIndex={-1}`:鍵盤捲動走捲動區的 Tab 停點與格游標,這條只給指標用。
             傳統捲軸(厚度 > 0)排在表身下方佔版面;overlay 捲軸(厚度 0,macOS 預設)疊在表身底部 16px(AG `INVISIBLE_SCROLLBAR_SIZE = 16`),
-            平常看不見也不接指標,正在橫捲或正被拖時才出現(markOverlayProxyScrolling / onOverlayProxyPointerDown,AG `.ag-apple-scrollbar`)。 */}
+            平常看不見也不接指標,正在橫捲、滑鼠停在上面或正被拖時才接(syncOverlayProxy,AG `.ag-apple-scrollbar`)。 */}
         {hasHOverflow && (
           <div
-            ref={hProxyRef}
+            ref={hProxyBind}
             aria-hidden
             tabIndex={-1}
             data-datatable-hscroll-proxy=""
             {...(hScrollThickness === 0 ? { 'data-overlay': '' } : {})}
-            className={cn('overflow-x-scroll overflow-y-hidden', hScrollThickness === 0 && 'absolute bottom-0 left-0 z-[2]')} // @native-overflow-ok: DataTable 原生橫向代理捲軸,scroll-area.spec.md「何時用」DataTable 例外
+            className={cn('overflow-x-scroll overflow-y-hidden overscroll-x-contain', hScrollThickness === 0 && 'absolute bottom-0 left-0 z-[2]')} // @native-overflow-ok: DataTable 原生橫向代理捲軸,scroll-area.spec.md「何時用」DataTable 例外
             style={{ width: `calc(100% - ${vScrollbarSpacer}px)`, height: hScrollThickness === 0 ? OVERLAY_HSCROLL_PX : hScrollThickness }}
             onScroll={onHProxyScroll}
+            onMouseDown={onProxyMouseDown}
             onPointerDown={hScrollThickness === 0 ? onOverlayProxyPointerDown('x') : undefined}
+            onPointerEnter={hScrollThickness === 0 ? onOverlayProxyHover('x') : undefined}
+            onPointerLeave={hScrollThickness === 0 ? onOverlayProxyHover('x') : undefined}
           >
             <div style={{ width: (isEmpty ? leftWidth + centerColsWidth + rightWidth : (hasLeft ? leftWidth : 0) + centerColsWidth + (hasRight ? rightWidth : 0)) + vScrollbarSpacer, height: 1 }} />
           </div>
@@ -7274,15 +7332,18 @@ function DataTableInner<TData extends RowData>(
           <div aria-hidden className="pointer-events-none absolute right-0 top-0 z-[2] flex flex-col" style={{ width: hScrollThickness || OVERLAY_HSCROLL_PX, bottom: proxyInFlowH }}>
             {/* 表頭那一段(AG start-spacer):傳統捲軸時是一塊不透明的表頭底色(data-table.css `[data-datatable-vscroll-start]`,
                 底下是表頭本身,半透明的 HEADER_PANEL 會疊成兩層、比表頭深),接指標 = 擋住底下被它蓋住的表頭那一條 */}
-            <div data-datatable-vscroll-start={hScrollThickness > 0 ? '' : undefined} className="shrink-0" style={{ height: agHeaderH, pointerEvents: hScrollThickness > 0 ? 'auto' : 'none' }} />
+            <div ref={vStartBind} data-datatable-vscroll-start={hScrollThickness > 0 ? '' : undefined} className="shrink-0" style={{ height: agHeaderH, pointerEvents: hScrollThickness > 0 ? 'auto' : 'none' }} />
             <div
-              ref={vProxyRef}
+              ref={vProxyBind}
               tabIndex={-1}
               data-datatable-vscroll-proxy=""
               {...(hScrollThickness === 0 ? { 'data-overlay': '' } : {})}
-              className="pointer-events-auto min-h-0 flex-1 overflow-y-scroll overflow-x-hidden" // @native-overflow-ok: DataTable 原生直向代理捲軸,scroll-area.spec.md「何時用」DataTable 例外
+              className={cn('pointer-events-auto min-h-0 flex-1 overflow-y-scroll overflow-x-hidden', hasHOverflow && 'overscroll-x-contain')} // @native-overflow-ok: DataTable 原生直向代理捲軸,scroll-area.spec.md「何時用」DataTable 例外
               onScroll={onVProxyScroll}
+              onMouseDown={onProxyMouseDown}
               onPointerDown={hScrollThickness === 0 ? onOverlayProxyPointerDown('y') : undefined}
+              onPointerEnter={hScrollThickness === 0 ? onOverlayProxyHover('y') : undefined}
+              onPointerLeave={hScrollThickness === 0 ? onOverlayProxyHover('y') : undefined}
             >
               <div ref={vProxyContentRef} style={{ width: 1 }} />
             </div>
