@@ -157,7 +157,7 @@ export const OverflowScroll: Story = {
 
 export const OverflowMenu: Story = {
   name: '放不下時用選單或捲動',
-  parameters: { docs: { description: { story: '分頁一列放不下時，不換行，也不縮小字。兩種做法都會把選到的分頁捲到看得見的地方，依使用者怎麼找分頁挑一種。' } } },
+  parameters: { docs: { description: { story: '分頁一列放不下時，不換行，也不縮小字。兩種做法都會把選到的分頁捲到中間，最前和最後幾頁則靠邊停。依使用者怎麼找分頁挑一種。' } } },
   // 2026-05-18 加:narrow 320px container + 8 tabs 強制觸發 → 右側出現 ⌄ navigator(OverflowMenuTriggerButton),DropdownMenu 列全部 tab 快速跳轉;全 trigger 仍在捲動容器內可見。
   // 選單版排第一:board-scroll-edge、overflow-reveal-selected 量頁面上第一個捲動區。
   render: () => (

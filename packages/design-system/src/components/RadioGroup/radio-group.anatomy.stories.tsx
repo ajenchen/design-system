@@ -80,7 +80,7 @@ export const Overview = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="群組與選項" description="RadioGroup 管理目前的選擇。每個 RadioGroupItem 提供一個值、標籤與選填說明。">
+      <ExampleSection title="群組與選項" description={<>RadioGroup 管理目前的選擇。每個 RadioGroupItem 提供一個值、標籤與選填說明，標籤前還能放圖示（<code>icon</code>）或頭像（<code>avatar</code>），兩者擇一。</>}>
         {/* Anatomy diagram */}
         <div className="flex gap-8 max-md:flex-wrap">
           {/* RadioGroupItem standalone */}

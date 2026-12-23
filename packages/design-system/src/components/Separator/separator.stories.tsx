@@ -87,7 +87,8 @@ export const BetweenSections: Story = {
           <DescriptionItem label="Email">ada.chen@example.com</DescriptionItem>
         </DescriptionList>
       </div>
-      <Separator decorative={false} />
+      {/* 兩區各有標題 → 線只是視覺(separator.spec.md「A11y 預設」判斷),用預設的 decorative */}
+      <Separator />
       <div>
         <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">團隊資訊</h3>
         <DescriptionList cols={1}>
