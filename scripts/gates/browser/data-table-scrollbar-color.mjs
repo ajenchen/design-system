@@ -31,8 +31,10 @@
  *   S5 data-table.css 裡每一條 `scrollbar-color` 都是 `auto`(2026-12-23):Firefox 不吃 `@supports selector(::-webkit-scrollbar)`,它走的那一條在
  *      這支閘用的 Chromium 上看不到、量不到像素,只能讀原始碼。修前它是 `--border` / `--muted`:深色滑塊灰階 100、軌道半透明
  *
- *   S6 暗色主題,表格放在不同底色的容器裡(頁面、灰底、灰底裡的卡片、自訂底色、自訂底色且開著換主題),表身、左釘選欄、表頭的底色
- *      == 拿掉表格自己墊的實底後看到的顏色(= 容器的顏色上疊半透明的 --surface)。2026-12-23:捲動盒墊了實底之後只認得頁面、卡片、浮層,
+ *   S6 暗色主題,表格放在不同底色的容器裡(頁面、灰底、灰底裡的卡片、自訂底色、開著換主題、開著換底色、漸層底由產品宣告 `--dt-underlay`),
+ *      表身、左右釘選欄、表頭(含直捲軸上方那一格)的底色 == 拿掉表格自己墊的實底後看到的顏色(= 容器的顏色上疊半透明的 --surface);
+ *      橫捲一段之後釘選欄與表頭的顏色不變(底下的內容沒有透出來);捲動盒的底是不透明純色(透明底在 1 倍螢幕不交給合成器,S0b 的條件)。
+ *      2026-12-23:捲動盒墊了實底之後只認得頁面、卡片、浮層,
  *      灰底容器裡的表身由灰階 47 變成 30,跟容器同色;靜止截圖只從那之後起算,所以沒抓到
  *
  * 對照組 `--selftest`(五組,各自只准紅在它該紅的那一條):
@@ -172,17 +174,19 @@ async function measure(sabotage) {
   return red
 }
 
-/** S6 的容器:表格的外一層(再外一層)換底色,在範例掛上之前就寫好;`later` = 掛上時是亮色,開著才換成暗色 */
+/** S6 的容器:表格的外一層(再外一層)換底色,在範例掛上之前就寫好;`later` = 掛上時是亮色,開著才換成暗色;`restyle` = 掛上之後才改容器的 style */
 const HOLDER = 'div:has(> [data-data-table-outer])'
 const GROUNDS = [
   { id: '頁面', css: '' },
   { id: '灰底', css: `${HOLDER}{background:var(--muted) !important}` },
   { id: '灰底裡的卡片', css: `div:has(> div > [data-data-table-outer]){background:var(--muted) !important} ${HOLDER}{background:var(--surface) !important}` },
   { id: '自訂底色', css: `${HOLDER}{background:#2a3f5f !important}` },
+  { id: '開著換底色', css: '', restyle: '#2a3f5f' },
+  { id: '漸層底,產品宣告實底', css: `${HOLDER}{background:linear-gradient(#2a3f5f,#2a3f5f) !important;--dt-underlay:#2a3f5f}` },
   { id: '自訂底色,開著換主題', css: `[data-theme="dark"] ${HOLDER}{background:#5f2a3f !important}`, later: true },
 ]
 /** 拿掉表格自己墊的實底,只留根節點那層半透明的 --surface 與表頭那層 --muted:捲在最前面時底下沒有別的東西,看到的就是該有的顏色 */
-const BARE_CSS = `[data-datatable-hscroll], .dtScrollBackdrop, .dtHeaderBand, .dtStickyLane { background: none !important; box-shadow: none !important }
+const BARE_CSS = `[data-datatable-hscroll], .dtScrollBackdrop, .dtHeaderBand, .dtStickyLane, [data-datatable-vscroll-proxy], [data-datatable-vscroll-start] { background: none !important; box-shadow: none !important }
 [data-datatable-header-panel].dtStickyLane { background: var(--muted) !important }`
 const FIXED_CSS = '[data-data-table-outer]{--dt-underlay:var(--canvas) !important;--dt-underlay-tint:none !important;--dt-underlay-tint-color:transparent !important}'
 
@@ -190,7 +194,7 @@ const FIXED_CSS = '[data-data-table-outer]{--dt-underlay:var(--canvas) !importan
 async function measureGrounds(sabotage) {
   const red = []
   for (const ground of GROUNDS) {
-    const browser = await launchBrowser()
+    const browser = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'] }) // 直捲軸要佔位,才量得到它上方那一格
     try {
       const page = await browser.newPage({ viewport: { width: 1200, height: 700 }, deviceScaleFactor: 1 })
       await page.addInitScript((css) => {
@@ -200,11 +204,16 @@ async function measureGrounds(sabotage) {
       }, ground.css + (sabotage ? FIXED_CSS : ''))
       await openStory(page, `${base}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story${ground.later ? '' : '&globals=theme:dark'}`, {
         waitFor: '[data-cell-id]',
-        beforeSettle: (p) => p.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark')),
+        beforeSettle: (p) => p.evaluate(async (color) => {
+          document.documentElement.setAttribute('data-theme', 'dark')
+          if (!color) return
+          for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done)) // 換主題那一次先算完,這一次只換底色
+          document.querySelector('[data-data-table-outer]').parentElement.style.background = color
+        }, ground.restyle ?? ''),
         settleFrames: 10,
         notFound: server.notFound,
       })
-      // 三個點都取格子左上角內距裡的空白
+      // 每個點都取格子左上角內距裡的空白;直捲軸上方那一格取正中央
       const at = await page.evaluate(() => {
         const corner = (el) => { const r = el?.getBoundingClientRect(); return r && { x: Math.round(r.x) + 3, y: Math.round(r.y) + 4 } }
         const cells = (sel) => [...document.querySelectorAll(sel)]
@@ -214,16 +223,33 @@ async function measureGrounds(sabotage) {
           左釘選欄: corner(cells(`${row} [data-datatable-panel="left"] [data-cell-id]`)[0]),
           表頭: corner(cells('[data-datatable-header-panel="center"] [role="columnheader"]')[1]),
           左釘選表頭: corner(cells('[data-datatable-header-panel="left"] [role="columnheader"]')[0]),
+          右釘選欄: corner(cells(`${row} [data-datatable-panel="right"] [data-cell-id], ${row} [data-datatable-panel="right"]`)[0]),
+          直捲軸上方: (() => {
+            const bar = document.querySelector('[data-datatable-vscroll-proxy]')?.getBoundingClientRect()
+            const head = document.querySelector('[data-datatable-header-panel="center"]')?.getBoundingClientRect()
+            return bar?.width && head ? { x: Math.round(bar.x + bar.width / 2), y: Math.round(head.y + head.height / 2) } : null
+          })(),
         }
       })
       const seen = PNG.sync.read(await page.screenshot())
+      const boxColor = await page.evaluate(() => {
+        const box = document.querySelector('[data-datatable-hscroll]')
+        const color = getComputedStyle(box).backgroundColor
+        box.scrollLeft = 137
+        return color
+      })
+      await untilSettled(page, '橫捲一段', { pendingTimers: false })
+      const scrolled = PNG.sync.read(await page.screenshot())
+      await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollLeft = 0 })
       await page.addStyleTag({ content: BARE_CSS })
       await untilSettled(page, '拿掉實底', { pendingTimers: false }) // 只換底色,沒有計時器要等
       const want = PNG.sync.read(await page.screenshot())
       const rows = Object.entries(at).map(([name, p]) => ({ name, p, got: p && px(seen, p.x, p.y), exp: p && px(want, p.x, p.y) }))
       const missing = rows.filter((r) => !r.p).map((r) => r.name)
-      const ok = !missing.length && rows.every((r) => same(r.got, r.exp, 2))
-      console.log(`${ok ? '✓' : '✗'} S6 暗色、${ground.id}:表格的底色 = 容器的顏色上疊一層 surface | ${missing.length ? `找不到 ${missing.join('、')}` : rows.map((r) => `${r.name} ${show(r.got)} / 該是 ${show(r.exp)}`).join(';')}`)
+      const leaks = rows.filter((r) => r.p && !['表身', '表頭'].includes(r.name) && !same(px(scrolled, r.p.x, r.p.y), r.got, 2)).map((r) => r.name)
+      const solid = !/^rgba|\//.test(boxColor)
+      const ok = !missing.length && !leaks.length && solid && rows.every((r) => same(r.got, r.exp, 2))
+      console.log(`${ok ? '✓' : '✗'} S6 暗色、${ground.id}:表格的底色 = 容器的顏色上疊一層 surface | ${missing.length ? `找不到 ${missing.join('、')}` : rows.map((r) => `${r.name} ${show(r.got)} / 該是 ${show(r.exp)}`).join(';')}${leaks.length ? `;橫捲後變色 ${leaks.join('、')}` : ''}${solid ? '' : `;捲動盒的底是透明的 ${boxColor}`}`)
       if (!ok) red.push(ground.id)
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
