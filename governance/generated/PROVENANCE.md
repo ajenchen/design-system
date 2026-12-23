@@ -187,9 +187,9 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-build-graph-schema | `scripts/schemas/governance-build-graph.schema.json` | `sha256:3c48bf6cdeaa28dbdebc1d1c9e85093f5263e863b9a83deb07d16f1d75136598` |
 | governance-build-graph-tests | `scripts/tests/gates/static/test-governance-build-graph.mjs` | `sha256:93aad702d6742f83f5542e5081024c8e3707c06a03f6b137d0f0e73197c2b84e` |
 | governance-control-plane-clis | `infra/governance/bin/` | `sha256:2b372576645841bb55ea9beb933a90d174f8a53b137bb4ff0a124485ea4d066f` |
-| governance-control-plane-libraries | `infra/governance/lib/` | `sha256:491f415b12bc1efb5fc8886ed52606547a959a8ed93b8c23619a4b363d8e220c` |
+| governance-control-plane-libraries | `infra/governance/lib/` | `sha256:f61e8a0c91557b0f52673948ba25c5220fcfbc4f59f9a3546e8f55eea5c625f6` |
 | governance-control-plane-schemas | `infra/governance/schemas/` | `sha256:6eb6763632634a83665de9aa11f10985d7667ed9252617ffa26a9672d0c35861` |
-| governance-control-plane-tests | `infra/governance/test/` | `sha256:2ff714ad2292eb63dfe395f47e1b1703a4335ce19345a4b92dfe1542c1c3c123` |
+| governance-control-plane-tests | `infra/governance/test/` | `sha256:7db320fb0a920f6a7c2af2b7c423bba878f01cdb3bcdb2cc428bee49ee747e00` |
 | governance-counter-metadata | `generated/governance/governance-counters.json` | `sha256:6519b870bba001afd8bc975662e61ac9d66ed73bf57e40a13594a67fd26513a4` |
 | governance-fleet-inventory | `infra/governance/inventory/` | `sha256:e010996f4d03655f6110103b3eadb53237416dce99c2b33f24a6f67704628839` |
 | governance-github-desired-state | `infra/governance/desired/` | `sha256:fe610176e424c370977ac625c878ce95e8bce0c80eff66e4f8847123ee01d030` |
