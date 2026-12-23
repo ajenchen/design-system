@@ -10,7 +10,7 @@
   "contractDigest": "sha256:45bcac6c260b223692c27492acd95df08d7c280a713670b313110c8678b88b43",
   "files": [
     {
-      "hash": "sha256:5488374b7529531b88b3db033bd3428aa78a94643b4edb0d2a7e179963f765c3",
+      "hash": "sha256:feb34429c50499429c5be54e5ef4bc9f0790399435403f76fd8d006305622d1d",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 56101,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:973103d64b6a253b82fbb9b07a45704bfef9cae897691a52d5e2bb47fef6127b",
+      "hash": "sha256:fbf97bde8f1a37cd48752ea2c031b276e5061dbcf793f27f07e3debc12a99d3d",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 135554,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:5a2059f2fb095b34843300ed4198a542ce850aae147ef3e5e17a181c4aa71d2c",
+  "inputDigest": "sha256:83020b19b4a7717e52c298d93b79a135800edda255055895aa27f203fd442a3c",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:ccddc6e8e4593bc8799afa589357427fa7e0e894ac9f34efc297c9d587fb825b",
+  "snapshotDigest": "sha256:8ba7a132e01ce0792c666fc1405655dc68a122411243c6e22ee3439d4f530053",
   "sources": [
     {
       "hash": "sha256:d450abc7dd2dce9bb24849ab8e2862560ae9dab3e205cf7b4ef75609e64a3893",
@@ -699,7 +699,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 30,
-      "hash": "sha256:c108a0462f4a1cf9b7f0133e0e00325978a6f13aa69ad2d3990019186fa042f1",
+      "hash": "sha256:e99235b719a1346496c530f8b92e5596507bbeb9ef4598ccd06f98ac75ad60d4",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3161,7 +3161,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 91,
-      "hash": "sha256:dcd141b5e9c66750d22d20d82ca452a01e6882293250453cb611e9b0a0366ac2",
+      "hash": "sha256:9688a0ca678df8213378df5a95ea1c2030c2287814905d2e446bda1d575aa0e1",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3446,7 +3446,7 @@
         "scripts/generated/"
       ],
       "files": 1014,
-      "hash": "sha256:8381a01d22e89ad1a50a94135dc14776fe32ba3865b27088edf31de0eec6c71b",
+      "hash": "sha256:6c32c94abf24a8031f27152d40bf046a7203d043a76d587ec7071e4cc0261b89",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
