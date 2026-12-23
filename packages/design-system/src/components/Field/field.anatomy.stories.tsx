@@ -394,7 +394,7 @@ export const StateBehavior: Story = {
           <Field disabled>
             <FieldLabel>結算幣別</FieldLabel>
             <Input defaultValue="新臺幣" />
-            <FieldDescription>已有付款紀錄，不能再更換幣別</FieldDescription>
+            <FieldDescription>先選好收款帳戶，才能更換幣別</FieldDescription>
           </Field>
         </div>
       </ExampleSection>

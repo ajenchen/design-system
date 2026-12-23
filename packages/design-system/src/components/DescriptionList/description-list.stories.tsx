@@ -60,7 +60,7 @@ export const DetailPanel: Story = {
 // divided 走 args,閘用 `&args=divided:!false` 量不分隔的那一面(M5 疊加)。
 export const TicketDetail: Story = {
   name: '工單詳情',
-  parameters: { docs: { description: { story: '橫排時，標籤對齊內容的第一行。關閉分隔線，對照多行文字、頭像和標籤的起點。' } } },
+  parameters: { docs: { description: { story: '橫排時，標籤對齊內容的第一行。在 Controls 關閉分隔線，對照多行文字、頭像和標籤的起點。' } } },
   args: { divided: true },
   argTypes: { divided: { name: '分隔線', control: 'boolean' } },
   render: (args) => (

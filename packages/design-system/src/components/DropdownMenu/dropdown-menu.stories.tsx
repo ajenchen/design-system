@@ -191,7 +191,7 @@ const NestedSubMenuDemo = () => (
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuSeparator />
-        <DropdownMenuItem startIcon={Trash2} className="text-error" onSelect={() => toast({ variant: 'success', title: '工作項目已刪除', action: { label: '復原', onClick: () => toast({ title: '已復原工作項目' }) } })}>刪除</DropdownMenuItem>
+        <DropdownMenuItem startIcon={Trash2} onSelect={() => toast({ variant: 'success', title: '工作項目已刪除', action: { label: '復原', onClick: () => toast({ title: '已復原工作項目' }) } })}>刪除</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
     <Button variant="tertiary" startIcon={Share2} onClick={fn().mockName('開啟分享設定')}>分享</Button>

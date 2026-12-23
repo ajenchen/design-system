@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { FileViewer, type FileInfo } from './file-viewer'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DocPre, DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
@@ -161,6 +162,7 @@ export const Overview: Story = {
 
 export const Inspector: Story = {
   name: '元件檢閱器',
+  decorators: [(Story) => (<><Story /><Toaster /></>)],
   render: () => {
     const [showFilmstrip, setShowFilmstrip] = React.useState(true)
     const [readOnly, setReadOnly] = React.useState(false)
@@ -197,6 +199,8 @@ export const Inspector: Story = {
               }
               open={open}
               onOpenChange={setOpen}
+              // 照片在別的網域 → 必須自己接(file-viewer.spec.md「右 Action」);範例用通知代替
+              onDownload={(file) => { toast({ title: `已開始下載 ${file.name}` }) }}
               showFilmstrip={showFilmstrip}
               readOnly={readOnly}
               allowDownload={allowDownload}
