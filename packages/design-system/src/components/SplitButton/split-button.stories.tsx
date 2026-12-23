@@ -1,10 +1,9 @@
 // @story-baseline: patterns/header-canonical/header-canonical.stories.tsx#SingleRow — 清單標題列(ChromeHeader + 標題 + 右側 sm 按鈕)
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
-import { Bold, CalendarClock, FileSpreadsheet, FileText, Highlighter, Italic, LayoutTemplate, List, ListOrdered, Plus, Underline, Upload, type LucideIcon } from 'lucide-react'
+import { Bold, CalendarClock, Highlighter, Italic, LayoutTemplate, List, ListOrdered, Plus, Underline, Upload, type LucideIcon } from 'lucide-react'
 import { SplitButton } from './split-button'
 import { Button } from '@/design-system/components/Button/button'
-import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import {
   DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -83,40 +82,6 @@ export const OpenSnapshot: Story = {
   name: '開啟狀態',
   tags: ['test-only'],
   render: () => <TaskListDemo defaultOpen />,
-}
-
-/** 報表的匯出:最常用的格式放主鈕,其他格式放選單;一般輔助動作用 tertiary */
-function ExportDemo() {
-  const [last, setLast] = React.useState<string | null>(null)
-  return (
-    <div className="flex flex-col gap-[var(--layout-space-tight)]">
-      <ButtonGroup>
-        <Button variant="tertiary">篩選</Button>
-        <SplitButton
-          startIcon={FileSpreadsheet}
-          onClick={() => setLast('Excel')}
-          menuLabel="其他匯出格式"
-          menu={
-            <>
-              <DropdownMenuItem startIcon={FileText} onSelect={() => setLast('PDF')}>匯出 PDF</DropdownMenuItem>
-              <DropdownMenuItem startIcon={FileText} onSelect={() => setLast('CSV')}>匯出 CSV</DropdownMenuItem>
-            </>
-          }
-        >
-          匯出 Excel
-        </SplitButton>
-      </ButtonGroup>
-      <p className="text-body text-fg-secondary" aria-live="polite">{last ? `已匯出 ${last}:2026 年 11 月營收報表` : '尚未匯出'}</p>
-    </div>
-  )
-}
-
-export const ExportReport: Story = {
-  name: '匯出報表',
-  render: () => <ExportDemo />,
-  parameters: {
-    docs: { description: { story: '沒有指定 variant 時是 tertiary，和旁邊的一般按鈕同一等級。' } },
-  },
 }
 
 const MARK_COLORS = ['黃色', '綠色', '粉紅色']

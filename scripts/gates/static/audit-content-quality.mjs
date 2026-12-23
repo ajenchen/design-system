@@ -365,10 +365,6 @@ const HAND_WRITTEN_TABLE_SCROLL = /<div\b(?=[^>]*\boverflow-(?:x-)?(?:auto|scrol
 // 判法:把該行裡每個白名單片段挖掉後,還剩舊用字 → 紅。
 const RETIRED_DENSITY_WORDING = /一般密度|大密度/g;
 export const RETIRED_DENSITY_ALLOW = Object.freeze([
-  // user 2026-11-28 否定時的逐字原話(引的是當時 AI 寫的舊句)
-  { file: 'packages/design-system/src/components/Field/field-group.spec.md', quote: '列距從 16(大密度 24)改成 12(大密度 16)' },
-  // calendar.spec.md 記錄 2026-11-28 前本段的舊寫法(更正紀錄,不是現行說法)
-  { file: 'packages/design-system/src/components/Calendar/calendar.spec.md', quote: '把大檔寫成「T1 甲大密度' },
   // density.spec.md 說明為什麼退役「大密度」(歷史說明)
   { file: 'packages/design-system/src/tokens/density/density.spec.md', quote: '「大密度」字面讀起來是更擠' },
 ]);

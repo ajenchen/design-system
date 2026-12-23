@@ -9,37 +9,30 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ExternalLink, Calendar } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from './hover-card'
-import { Avatar, AVATAR_STACK_CLASS, AVATAR_STACK_ITEM_CLASS, avatarStackItemStyle } from '@/design-system/components/Avatar/avatar'
+import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Button } from '@/design-system/components/Button/button'
-import { OverflowIndicator } from '@/design-system/components/OverflowIndicator/overflow-indicator'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
+import { SAMPLE_PEOPLE, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
 import { demoNavigate } from '@/design-system/stories-helpers/scene/demo-actions'
-import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { DocText } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/HoverCard/展示',
-  tags: ['!dev'],
+  tags: ['!dev'], // 內部元件不進側欄:產品拿不到它,讀者看設計原則和用到它的元件頁
   parameters: {
     layout: 'padded',
-    docs: {
-      description: {
-        component:
-          '滑過或聚焦時預覽名片、文件或被收起的清單。卡內的按鈕只能用滑鼠操作，若要讓鍵盤也能進入浮層，請用 Popover。',
-      },
-    },
   },
 }
 export default meta
 type Story = StoryObj
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Story 1:人員頭像 + ProfileCard(亮色樣式,最常見)
+   人員頭像 + ProfileCard(亮色樣式)—— 測試專用:讀者看 ProfileCard 展示「懸停展開 ProfileCard」;這一則留給 visual-assertions.json 的基準圖,
+   scripts/gates/browser/overlay-story-contract-invariant.mjs 也在這裡量亮色卡的陰影。
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const PersonProfileCard: Story = {
   name: '人員頭像 ProfileCard',
+  tags: ['test-only'],
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xl">
       {/* @layout-space-magic-ok: 行內「Reviewer:」標籤 ↔ 頭像值 12px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
@@ -61,7 +54,7 @@ export const PersonProfileCard: Story = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Story 2:連結預覽(亮色樣式 + 自訂內容)
+   連結預覽(亮色樣式 + 自訂內容)
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const documentUrl = 'https://wiki.example.com/platform-team/q2-okr-roadmap'
@@ -129,93 +122,5 @@ export const LinkPreview: Story = {
         。
       </p>
     </div>
-  ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   Story 3:溢出清單(深色 tooltip 樣式)
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-export const OverflowList: Story = {
-  name: '溢出清單',
-  render: () => {
-    const people = [
-      { name: 'Ada Chen', account: 'ADACHEN', employeeNumber: '1048217', role: 'Design Engineer', color: 'indigo' as const, avatarUrl: demoPersonPhoto('Ada Chen', 64) },
-      { name: '張美真', account: 'MEIZHEN', employeeNumber: '1051302', role: 'Product Manager', color: 'magenta' as const, avatarUrl: demoPersonPhoto('張美真', 64) },
-      { name: '林伯彥', account: 'BOYAN', employeeNumber: '1062145', role: 'Backend Engineer', color: 'green' as const, avatarUrl: demoPersonPhoto('林伯彥', 64) },
-      { name: '黃怡君', account: 'YIJUN', employeeNumber: '1070388', role: 'QA Engineer', color: 'turquoise' as const, avatarUrl: demoPersonPhoto('黃怡君', 64) },
-      { name: '王文彬', account: 'WENBIN', employeeNumber: '1074920', role: 'Data Analyst', color: 'purple' as const, avatarUrl: demoPersonPhoto('王文彬', 64) },
-      { name: '李思妤', account: 'SIYU', employeeNumber: '1081536', role: 'UX Researcher', color: 'yellow' as const, avatarUrl: demoPersonPhoto('李思妤', 64) },
-    ]
-    const visible = people.slice(0, 3)
-    const hidden = people.slice(3)
-    // 人員頭像一律 hover 出 ProfileCard(avatar.spec.md「Avatar HoverCard 原則」,無例外);名片走全 DS 同一支建構器(person-card.tsx),
-    // 副標 = {部門}｜{ID}｜{員工編號}、三顆預設動作有反應(2026-10-28 前「傳訊息 / 語音通話」沒接線、「查看更多」接空函式)
-    const personCard = (p: (typeof people)[number]) =>
-      samplePersonCard({
-        name: p.name,
-        avatarSrc: p.avatarUrl,
-        subtitle: `${p.role}｜${p.account}｜${p.employeeNumber}`,
-        id: p.account,
-        employeeNumber: p.employeeNumber,
-        status: 'online',
-        statusMessage: '本週在台北辦公室',
-      })
-    return (
-      <ExampleGroup className="max-w-md">
-        <ExampleCaption>
-          參與審查的成員
-        </ExampleCaption>
-        {/* 消費元件本身(OverflowIndicator 的深色清單外殼、+N 觸發點)與 Avatar 的堆疊 SSOT
-            (avatar.spec.md「頭像堆疊(疊在一起時)」),同 OverflowIndicator 展示頁「人員頭像疊合與 +N」,不手刻外殼 */}
-        <div className={`flex items-center ${AVATAR_STACK_CLASS}`}>
-          {visible.map((p, i) => (
-            <span key={p.name} className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(i, visible.length + 1)}>
-              <Avatar src={p.avatarUrl} alt={p.name} color={p.color} size={24} stacked hoverCard={personCard(p)} />
-            </span>
-          ))}
-          <span className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(visible.length, visible.length + 1)}>
-            <OverflowIndicator count={hidden.length} shape="circle" size="md">
-              {/* @layout-space-magic-ok: +N 浮層內人員列之間 4px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
-              <div className="flex flex-col gap-1 min-w-[160px] text-caption">
-                {hidden.map((p) => (
-                  // @layout-space-magic-ok: 人員列內 頭像 ↔ 姓名 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d))
-                  <div key={p.name} className="flex items-center gap-2">
-                    <Avatar src={p.avatarUrl} alt={p.name} color={p.color} size={20} hoverCard={personCard(p)} />
-                    <span>{p.name}</span>
-                  </div>
-                ))}
-              </div>
-            </OverflowIndicator>
-          </span>
-        </div>
-      </ExampleGroup>
-    )
-  },
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   Story 4:開啟 / 關閉延遲
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-// 2026-10-28(稽核 M017):原本三格(頭像 / 按鈕「查看位置」/ 連結「PR #1,234」)—— 後兩格的內容沒有 DS 元件或規格依據,拿掉,只留頭像與延遲說明;
-// 頭像那格走同一份名錄與建構器。延遲數值的出處:tokens/motion/motion.ts 的 MOTION_DELAY_RICH_MS / MOTION_DELAY_CLOSE_MS。
-export const TriggerShowcase: Story = {
-  name: '觸發延遲',
-  render: () => (
-    <ExampleGroup className="max-w-xl">
-      <DocText>
-        先快速移過頭像，再停留片刻。名片在 0.7 秒後展開，移開後有 0.2 秒能移進卡片。
-      </DocText>
-      <div>
-        <Avatar
-          src={SAMPLE_PEOPLE.ada.avatarSrc}
-          alt={SAMPLE_PEOPLE.ada.name}
-          color="indigo"
-          size={32}
-          hoverCard={samplePersonCard(SAMPLE_PEOPLE.ada)}
-        />
-      </div>
-    </ExampleGroup>
   ),
 }

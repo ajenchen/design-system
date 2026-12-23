@@ -3,9 +3,9 @@ import { useState, useEffect, type ComponentProps } from 'react'
 import { Combobox } from './combobox'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Tag } from '@/design-system/components/Tag/tag'
-import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { CATEGORY_OPTIONS_WITH_CLOTHING as categoryOptions } from '@/design-system/stories-helpers/data/product-catalog'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -161,10 +161,17 @@ export const Overview = {
                 ['wrap', 'boolean', 'false', '標籤換行，欄位隨內容增高'],
                 ['clearable', 'boolean', 'false', '有值或欄位內有搜尋文字時，顯示清除按鈕'],
                 ['loading', 'boolean', 'false', '讀取、驗證或儲存目前值時，欄位顯示進度與 aria-busy'],
-                ['optionsLoading', 'boolean', 'false', '讀取選項時，清單內顯示載入提示'],
-                ['suggestions', 'ComboboxOption[]', '—', '遠端搜尋尚未輸入時顯示的建議項目'],
+                ['minWidth', 'number', '—', '欄位比選項窄時，拉高選單的最小寬度（px），只能往上調'],
                 ['searchable', 'boolean', 'false', '開啟搜尋，位置由 searchIn 決定'],
                 ['searchIn', "'menu' | 'trigger'", "'menu'", 'menu 在選單內搜尋，勾選後保留關鍵字。trigger 在欄位內搜尋，勾選後清空關鍵字'],
+                ['searchPlaceholder', 'string', "'搜尋…'", '搜尋框的提示文字'],
+                ['onSearchChange', '(value: string) => void', '—', '搜尋文字改變時呼叫，清空也會呼叫'],
+                ['filterOption', 'boolean', 'true', '選項由伺服器篩好時設為 false，元件不再自己篩'],
+                ['suggestions', 'ComboboxOption[]', '—', '遠端搜尋尚未輸入時顯示的建議項目'],
+                ['optionsLoading', 'boolean', 'false', '讀取選項時，清單內顯示載入提示'],
+                ['creatable', 'boolean', 'false', '可以新增選項。輸入文字且沒有完全同名的選項時，清單多一列「直接使用…」'],
+                ['onCreate', '(value: string) => void', '—', '按下新增那一列時，傳出輸入的文字'],
+                ['createLabel', '(query: string) => string', '—', '改寫新增那一列的文字'],
                 ['placeholder', 'string', '—', '未選取時的提示文字，預設為「選擇…」'],
                 ['disabled', 'boolean', 'false', '未指定 mode 時套用停用樣式'],
               ].map(([p, t, d, desc]) => (
@@ -172,6 +179,7 @@ export const Overview = {
               ))}
             </tbody>
           </DocTable>
+        <DocText>選項在伺服器上時，<code>onSearchChange</code>、<code>filterOption</code>、<code>suggestions</code> 和 <code>optionsLoading</code> 一起用，單選與多選相同，畫面見 Select 的<StoryLink kind="Design System/Components/Select/展示" name="從伺服器搜尋">從伺服器搜尋</StoryLink>。</DocText>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -181,12 +189,16 @@ export const Overview = {
    2. 元件檢閱器
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/** 搜尋框在哪裡:不搜尋 / 選單裡 / 欄位裡(`searchable` + `searchIn`) */
+type SearchKey = 'off' | 'menu' | 'trigger'
+
 const InspectorInner = () => {
   const [mode, setMode] = useState<ModeKey>('edit')
   const [size, setSize] = useState<SizeKey>('md')
   const [error, setError] = useState(false)
   const [wrap, setWrap] = useState(false)
   const [clearable, setClearable] = useState(false)
+  const [search, setSearch] = useState<SearchKey>('off')
   const [value, setValue] = useState<string[]>(['electronics', 'food', 'lifestyle'])
 
   const isEdit = mode === 'edit'
@@ -239,6 +251,14 @@ const InspectorInner = () => {
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
+          <SpecLabel className="w-16 shrink-0">SearchIn</SpecLabel>
+          <SegmentedControl size="sm" aria-label="SearchIn" value={search} onValueChange={(v) => setSearch(v as SearchKey)}>
+            <SegmentedControlItem value="off">off</SegmentedControlItem>
+            <SegmentedControlItem value="menu">menu</SegmentedControlItem>
+            <SegmentedControlItem value="trigger">trigger</SegmentedControlItem>
+          </SegmentedControl>
+        </div>
+        <div className="flex items-center gap-2">
           <SpecLabel className="w-16 shrink-0">Value</SpecLabel>
           {/* 「有值 (3)」再點一次 = 還原成 3 筆(預覽裡移除過 tag 時);已選中項再點不會觸發 onValueChange(spec「點擊已選中 item:不取消選取」),故另掛 onClick */}
           <SegmentedControl size="sm" aria-label="Value" value={value.length > 0 ? 'filled' : 'empty'} onValueChange={(v) => setValue(v === 'filled' ? ['electronics', 'food', 'lifestyle'] : [])}>
@@ -259,6 +279,9 @@ const InspectorInner = () => {
               error={error}
               wrap={wrap}
               clearable={clearable}
+              searchable={search !== 'off'}
+              searchIn={search === 'trigger' ? 'trigger' : 'menu'}
+              searchPlaceholder="搜尋分類"
               options={categoryOptions}
               value={value}
               onChange={setValue}
@@ -363,7 +386,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="切換模式、尺寸和換行設定，對照實際欄位與標籤間距。">
+    <ExampleSection title="元件檢閱器" description={<>切換模式、尺寸、換行和搜尋位置，對照實際欄位與標籤間距。高度、外框顏色與模式是所有輸入欄位共用的，顏色見 <StoryLink kind="Design System/Components/Field/設計規格" name="色彩對照表">Field 色彩對照表</StoryLink>，四種模式怎麼選看 <StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}>
       <InspectorInner />
     </ExampleSection>
   ),
@@ -375,93 +398,22 @@ export const Inspector = {
 
 export const ColorMatrix = {
   name: '色彩對照表',
-  render: () => {
-    const editStates: StateKey[] = ['default', 'hover', 'focus', 'disabled']
-    return (
-      <ExampleStack>
-        <ExampleSection title="各模式的欄位色彩" description="橫向比較預設、滑入與聚焦時的顏色。切換主題時色票同步更新。">
-          {/* edit mode */}
-        </ExampleSection>
-        <ExampleSection title="edit 模式">
-          <DocTable>
-              <thead><tr><Th>State</Th>{editStates.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
-              <tbody>
-                <tr>
-                  <Td mono>normal</Td>
-                  {editStates.map((st) => (
-                    <Td key={st} className="min-w-[180px]">
-                      <LiveCombobox
-                        options={categoryOptions}
-                        value={['electronics', 'food']}
-                        size="sm"
-                        disabled={st === 'disabled'}
-                        aria-label={`產品分類(${st})`}
-                      />
-                      <TokenAnnotation colors={st === 'disabled' ? TOKEN_MAP.disabled.default : TOKEN_MAP.edit[st]} />
-                    </Td>
-                  ))}
-                </tr>
-                <tr>
-                  <Td mono>error</Td>
-                  {editStates.map((st) => (
-                    <Td key={st} className="min-w-[180px]">
-                      <LiveCombobox
-                        options={categoryOptions}
-                        value={['electronics', 'food']}
-                        size="sm"
-                        error={st !== 'disabled'}
-                        disabled={st === 'disabled'}
-                        aria-label={`產品分類(錯誤態、${st})`}
-                      />
-                      <TokenAnnotation colors={st === 'disabled' ? TOKEN_MAP.disabled.default : ERROR_COLORS[st]} />
-                    </Td>
-                  ))}
-                </tr>
-              </tbody>
-            </DocTable>
-        </ExampleSection>
-
-        {/* readonly & disabled */}
-        <ExampleSection title="readonly / disabled">
-          <DocTable>
-              <thead><tr><Th>Mode</Th><Th>有值</Th><Th>空值</Th><Th>Token</Th></tr></thead>
-              <tbody>
-                {(['readonly', 'disabled'] as const).map((m) => (
-                  <tr key={m}>
-                    <Td mono>{m}</Td>
-                    <Td className="min-w-[180px]">
-                      <Combobox mode={m} options={categoryOptions} value={['electronics', 'food']} size="sm" aria-label={`產品分類(${m})`} />
-                    </Td>
-                    <Td className="min-w-[160px]">
-                      <Combobox mode={m} options={categoryOptions} value={[]} size="sm" aria-label={`產品分類(${m}、空值)`} />
-                    </Td>
-                    <Td className="min-w-[160px]">
-                      <TokenAnnotation colors={TOKEN_MAP[m].default} />
-                    </Td>
-                  </tr>
-                ))}
-              </tbody>
-            </DocTable>
-        </ExampleSection>
-
-        {/* Tag colors in disabled mode */}
-        <ExampleSection title="disabled 模式的 Tag 色彩" description={<>disabled 時 Tag 使用 bg-disabled (neutral-2) + text-fg-disabled (neutral-6)，原本的顏色完全移除。</>}>
-          <div className="flex items-center gap-4">
-            <div className="flex flex-col gap-1 items-start">
-              <SpecLabel>正常 Tag</SpecLabel>
-              <Tag size="sm">Electronics</Tag>
-            </div>
-            <SpecLabel>vs</SpecLabel>
-            <div className="flex flex-col gap-1 items-start">
-              <SpecLabel>disabled Tag</SpecLabel>
-              {/* aria-disabled:這顆畫的是「停用中的 Tag」,明告 inactive 才不會被 axe 當一般文字誤報 color-contrast(2026-09-29,待辦總帳 OE21) */}
-              <Tag size="sm" className="bg-disabled text-fg-disabled" aria-disabled="true">Electronics</Tag>
-            </div>
-          </div>
-        </ExampleSection>
-      </ExampleStack>
-    )
-  },
+  render: () => (
+    <ExampleSection title="disabled 模式的 Tag 色彩" description={<>disabled 時 Tag 使用 bg-disabled (neutral-2) + text-fg-disabled (neutral-6)，原本的顏色完全移除。外框、文字與圖示的顏色和其他輸入欄位相同，切換「元件檢閱器」即可查看。</>}>
+      <div className="flex items-center gap-4">
+        <div className="flex flex-col gap-1 items-start">
+          <SpecLabel>正常 Tag</SpecLabel>
+          <Tag size="sm">Electronics</Tag>
+        </div>
+        <SpecLabel>vs</SpecLabel>
+        <div className="flex flex-col gap-1 items-start">
+          <SpecLabel>disabled Tag</SpecLabel>
+          {/* aria-disabled:這顆畫的是「停用中的 Tag」,明告 inactive 才不會被 axe 當一般文字誤報 color-contrast(2026-09-29,待辦總帳 OE21) */}
+          <Tag size="sm" className="bg-disabled text-fg-disabled" aria-disabled="true">Electronics</Tag>
+        </div>
+      </div>
+    </ExampleSection>
+  ),
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -472,7 +424,7 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Size Token 對照" description="每個 size 對應的 token 一覽。tagPadding 用 calc() 計算確保 Tag 四邊等距——公式為 (field-height − 2px 邊框 − tag-height) / 2，sm/md 3px、lg 5px。Tag 間距固定 4px。">
+      <ExampleSection title="標籤的尺寸與內距" description="標籤在欄位裡四邊等距。tagPadding 用 calc() 計算，公式為 (field-height − 2px 邊框 − tag-height) / 2，sm/md 3px、lg 5px。Tag 間距固定 4px。">
         {/* Token comparison table */}
         <DocTable>
             <thead><tr>
@@ -480,15 +432,6 @@ export const SizeMatrix = {
               {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
             </tr></thead>
             <tbody>
-              <tr>
-                <Td>高度</Td>
-                {SIZES.map((sz) => (
-                  <Td key={sz} mono>
-                    <div className="text-fg-secondary">{SIZE_SPECS[sz].heightToken}</div>
-                    <SpecLabel as="div">{SIZE_SPECS[sz].height}</SpecLabel>
-                  </Td>
-                ))}
-              </tr>
               <tr>
                 <Td>Tag 尺寸</Td>
                 {SIZES.map((sz) => (
@@ -508,37 +451,11 @@ export const SizeMatrix = {
                 ))}
               </tr>
               <tr>
-                <Td>右側內距</Td>
-                {SIZES.map((sz) => (
-                  <Td key={sz} mono>
-                    <div className="text-fg-secondary">paddingRight</div>
-                    <SpecLabel as="div">var(--field-px) (12px)</SpecLabel>
-                  </Td>
-                ))}
-              </tr>
-              <tr>
                 <Td>Tag 間距</Td>
                 {SIZES.map((sz) => (
                   <Td key={sz} mono>
                     <div className="text-fg-secondary">GAP</div>
                     <SpecLabel as="div">{SIZE_SPECS[sz].tagGap}</SpecLabel>
-                  </Td>
-                ))}
-              </tr>
-              <tr>
-                <Td>字體</Td>
-                {SIZES.map((sz) => (
-                  <Td key={sz} mono>
-                    <div className="text-fg-secondary">{SIZE_SPECS[sz].fontToken}</div>
-                    <SpecLabel as="div">{SIZE_SPECS[sz].font}</SpecLabel>
-                  </Td>
-                ))}
-              </tr>
-              <tr>
-                <Td>Icon 尺寸</Td>
-                {SIZES.map((sz) => (
-                  <Td key={sz} mono>
-                    <SpecLabel as="div">{SIZE_SPECS[sz].icon}px</SpecLabel>
                   </Td>
                 ))}
               </tr>
@@ -568,17 +485,6 @@ export const SizeMatrix = {
         </div>
       </ExampleSection>
 
-      {/* Visual preview — readonly */}
-      <ExampleSection title="預覽 — 各尺寸 readonly">
-        <div className="flex flex-col gap-3">
-          {SIZES.map((sz) => (
-            <div key={sz} className="flex items-center gap-3">
-              <Combobox mode="readonly" size={sz} options={categoryOptions} value={['electronics', 'food']} width={256} aria-label={`商品分類(readonly ${sz} 範例)`} />
-              <SpecLabel mono>size=&quot;{sz}&quot;</SpecLabel>
-            </div>
-          ))}
-        </div>
-      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -593,7 +499,6 @@ export const StateBehavior = {
     const allValues = ['electronics', 'furniture', 'food', 'lifestyle', 'clothing']
     const [overflowV, setOverflowV] = useState(allValues)
     const [wrapV, setWrapV] = useState(allValues)
-    const [clearV, setClearV] = useState(['electronics', 'food', 'lifestyle'])
     const [dismissV, setDismissV] = useState(['electronics', 'food', 'lifestyle'])
 
     return (
@@ -610,7 +515,7 @@ export const StateBehavior = {
         </ExampleSection>
 
         {/* Overflow readonly */}
-        <ExampleSection title="唯讀時的溢出" description="指向 +N 仍能查看收起的標籤，但無法移除。">
+        <ExampleSection title="唯讀時的溢出" description="指向 +N 仍能查看收起的標籤，但無法移除。停用時同樣沒有移除與清除按鈕。">
           <div className="w-64">
             <Combobox
               mode="readonly"
@@ -622,7 +527,7 @@ export const StateBehavior = {
         </ExampleSection>
 
         {/* Wrap mode */}
-        <ExampleSection title="換行（wrap）" description="全部標籤都可見，右側按鈕與第一行標籤對齊。調整左側選項可同步檢查唯讀外觀。">
+        <ExampleSection title="換行（wrap）" description="全部標籤都可見，右側按鈕與第一行標籤對齊。調整左側選項可同步檢查唯讀外觀。在欄位內搜尋時，搜尋框接在最後一個標籤後面，字放不下才換到下一列。">
           <div className="flex flex-wrap gap-6">
             <div className="flex flex-col gap-1">
               <SpecLabel>edit wrap</SpecLabel>
@@ -651,20 +556,7 @@ export const StateBehavior = {
           </div>
         </ExampleSection>
 
-        <ExampleSection title="清除全部（clearable）" description="按欄位右側的 × 清空選項和搜尋字。若清單已展開，清除後會保持開啟並反白第一列。">
-          <div className="flex items-center gap-4">
-            <Combobox
-              options={categoryOptions}
-              value={clearV}
-              onChange={setClearV}
-              clearable
-              width={256}
-              aria-label="產品分類(清除全部範例)"
-            />
-          </div>
-        </ExampleSection>
-
-        <ExampleSection title="逐項移除" description="按標籤上的 ×，或在清單中取消勾選。移除按鈕原本有焦點時，焦點先移到下一個可見的移除按鈕，沒有下一個才移到前一個。最後一個移除後回到欄位。">
+        <ExampleSection title="逐項移除" description="按標籤上的 ×，或在清單中取消勾選。設定 clearable 可一次清空。移除按鈕原本有焦點時，焦點先移到下一個可見的移除按鈕，沒有下一個才移到前一個。最後一個移除後回到欄位。標籤不能改名或拖曳排序。">
           <div className="flex items-center gap-4">
             <Combobox
               options={categoryOptions}
@@ -686,11 +578,11 @@ export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
     <ExampleSection title="無障礙設計" paragraph>
-      <DocText><b>鍵盤操作</b>　Tab 聚焦欄位，↑ / ↓ 移動反白，Enter 切換勾選，Esc 關閉清單。可搜尋時直接打字會展開清單。</DocText>
+      <DocText><b>鍵盤操作</b>　Tab 聚焦欄位，↑ / ↓ 移動反白，Enter 切換勾選。清單開著時，Esc 只關閉清單，不改已選項目。欄位接了表單驗證又改過值時，清單關著按 Esc 會先回復成表單打開時的選擇，在對話框裡再按一次才關閉對話框。可搜尋時直接打字會展開清單。</DocText>
       <DocText><b>選單內搜尋</b>　預設 searchIn="menu"，觸發區標記 aria-haspopup="dialog"。展開後 Tab 和 Shift+Tab 在搜尋框、清單與全選按鈕之間循環。關閉搜尋功能時略過搜尋框。</DocText>
       <DocText><b>欄位內搜尋</b>　searchIn="trigger" 時，觸發區標記 aria-haspopup="listbox"。焦點留在欄位，Tab 依文件順序移動。欄位是最後一個可聚焦元素時，Tab 可進入浮層。</DocText>
       <DocText><b>選取</b>　按 Enter 或點選後，焦點留在搜尋框。aria-activedescendant 指向反白的選項，欄位內搜尋框與欄位共用讀屏名稱。</DocText>
-      <DocText><b>移除</b>　欄位內沒有搜尋字時，按 Backspace 移除最後一個值，讀屏會朗讀移除訊息。其他模式要先關閉清單並聚焦欄位。浮層搜尋框中的 Backspace 只刪文字。</DocText>
+      <DocText><b>移除</b>　欄位內沒有搜尋字時，按 Backspace 移除最後一個值，讀屏會朗讀移除訊息。不能在欄位裡打字時，要先關閉清單並聚焦欄位。浮層搜尋框中的 Backspace 只刪文字。</DocText>
     </ExampleSection>
   ),
 }

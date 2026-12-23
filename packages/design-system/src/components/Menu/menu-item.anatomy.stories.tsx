@@ -6,6 +6,8 @@ import { useState, useEffect } from 'react'
 import { Mail, Bell, FileText } from 'lucide-react'
 import { MenuItem, MenuGroup } from './menu-item'
 import { AVATAR_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
+import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
@@ -16,7 +18,7 @@ import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-syste
 
 const meta: Meta = {
   title: 'Design System/Internal/Menu/設計規格',
-  tags: ['!dev'],
+  tags: ['!dev'], // 內部元件不進側欄:產品拿不到它,讀者看設計原則和用到它的元件頁
   parameters: { layout: 'padded' },
 }
 export default meta
@@ -219,6 +221,7 @@ export const Overview = {
                 ['descriptionLineEndContent', 'ReactNode', '—', '說明首行的行尾，有 description 才顯示。右緣與 tag 對齊'],
                 ['disabled', 'boolean', 'false', '停用時保留頭像原色，其餘見色彩對照表'],
                 ['header', 'boolean', 'false', '群組標題，不能選取，滑過時不變色'],
+                ['message', 'boolean', 'false', '訊息列，不是選項：沒有選項、找不到或載入中。畫面見色彩對照表'],
                 ['size', "'sm' | 'md' | 'lg'", "'md'", '尺寸，對齊 field-height token'],
                 ['endContent', 'ReactNode', '—', '列尾操作或提示，高度上限 24 px'],
                 ['switchIndicator', 'boolean', 'false', '列尾開關，跟著整列切換'],
@@ -574,6 +577,17 @@ export const ColorMatrix = {
         </div>
       </div>
     </ExampleSection>
+
+    <ExampleSection title="Message（訊息列）" description="沒有選項、找不到或載入中時，用 message 放一句話。高度和一般選項一樣，文字置中、用 fg-muted，不能選，也不會被鍵盤走到。載入中時，把轉圈放進 startContent。">
+      <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
+        <MenuContainer width={260}><MenuGroup>
+          <MenuItem role="presentation" size="md" message>沒有人員</MenuItem>
+        </MenuGroup></MenuContainer>
+        <MenuContainer width={260}><MenuGroup>
+          <MenuItem role="presentation" size="md" message startContent={<CircularProgress size={ICON_SIZE.md} />}>載入選項中</MenuItem>
+        </MenuGroup></MenuContainer>
+      </div>
+    </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -664,25 +678,42 @@ export const SizeMatrix = {
           {SIZES.map((sz) => (
             <div key={sz} className="flex flex-col gap-1">
               <SpecLabel mono>{sz}{sz === 'md' ? '（預設）' : ''}</SpecLabel>
-              <MenuContainer width={380}>
-                <MenuGroup>
-                  <MenuItem role="presentation" size={sz} startIcon={Mail} description="每日摘要信件">
-                    電子郵件通知
-                  </MenuItem>
-                  <MenuItem role="presentation" size={sz} avatar={{ src: demoPersonPhoto('Alice Chen', 48), alt: "Alice", color: "indigo" as const, hoverCard: aliceCard(demoPersonPhoto('Alice Chen', 128)) }}>
-                    Alice Chen
-                  </MenuItem>
-                  <MenuItem role="presentation" size={sz} avatar={{ src: demoPersonPhoto('Bob Wang', 48), alt: "Bob", color: "magenta" as const, hoverCard: bobWangCard(demoPersonPhoto('Bob Wang', 128)) }} description="工程部門">
-                    Bob Wang
-                  </MenuItem>
-                  <MenuItem role="presentation" size={sz} checkbox checked={true} startIcon={Bell}>
-                    推播通知
-                  </MenuItem>
-                  <MenuItem role="presentation" size={sz} tag={<Tag size={sz} color="neutral">Admin</Tag>}>
-                    權限標記
-                  </MenuItem>
-                </MenuGroup>
-              </MenuContainer>
+              {/* 三份各自獨立的選單:同一份選單只用一種頭像(menu-item.spec.md「avatar 尺寸推導」),大小頭像不放在同一份裡 */}
+              <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
+                <MenuContainer width={260}>
+                  <MenuGroup>
+                    <MenuItem role="presentation" size={sz} startIcon={Mail} description="每日摘要信件">
+                      電子郵件通知
+                    </MenuItem>
+                    <MenuItem role="presentation" size={sz} checkbox checked={true} startIcon={Bell}>
+                      推播通知
+                    </MenuItem>
+                    <MenuItem role="presentation" size={sz} tag={<Tag size={sz} color="neutral">Admin</Tag>}>
+                      權限標記
+                    </MenuItem>
+                  </MenuGroup>
+                </MenuContainer>
+                <MenuContainer width={260}>
+                  <MenuGroup>
+                    <MenuItem role="presentation" size={sz} avatar={{ src: demoPersonPhoto('Alice Chen', 48), alt: "Alice", color: "indigo" as const, hoverCard: aliceCard(demoPersonPhoto('Alice Chen', 128)) }}>
+                      Alice Chen
+                    </MenuItem>
+                    <MenuItem role="presentation" size={sz} avatar={{ src: demoPersonPhoto('Bob Wang', 48), alt: "Bob", color: "magenta" as const, hoverCard: bobWangCard(demoPersonPhoto('Bob Wang', 128)) }}>
+                      Bob Wang
+                    </MenuItem>
+                  </MenuGroup>
+                </MenuContainer>
+                <MenuContainer width={260}>
+                  <MenuGroup>
+                    <MenuItem role="presentation" size={sz} avatar={{ src: demoPersonPhoto('Alice Chen', 64), alt: "Alice", color: "indigo" as const, hoverCard: aliceCard(demoPersonPhoto('Alice Chen', 128)) }} description="設計部門">
+                      Alice Chen
+                    </MenuItem>
+                    <MenuItem role="presentation" size={sz} avatar={{ src: demoPersonPhoto('Bob Wang', 64), alt: "Bob", color: "magenta" as const, hoverCard: bobWangCard(demoPersonPhoto('Bob Wang', 128)) }} description="工程部門">
+                      Bob Wang
+                    </MenuItem>
+                  </MenuGroup>
+                </MenuContainer>
+              </div>
             </div>
           ))}
         </div>

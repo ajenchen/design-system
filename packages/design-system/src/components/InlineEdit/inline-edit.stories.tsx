@@ -58,14 +58,51 @@ export const TaskTitle: Story = {
   },
 }
 
+/* ── 真實業務:工作項目詳情欄位 ──
+   狀態一列示範型別化的檢視:view 態的 Tag **不是** InlineEdit 自刻,而是 `<Select mode="view" display="tag">`
+   —— 「select 值 → Tag」的格式化 SSOT 住在 Select 的 view mode(= DataTable 格子消費的同一份)。
+   view 與 edit 用同一個 Select、只切 mode,格式零分歧。 */
+const STATUS_OPTIONS: SelectOption[] = [
+  { value: 'todo', label: '待處理', tagVariant: 'neutral' },
+  { value: 'in-progress', label: '進行中', tagVariant: 'blue' },
+  { value: 'in-review', label: '審查中', tagVariant: 'yellow' },
+  { value: 'done', label: '已完成', tagVariant: 'green' },
+]
+
 // 標籤換到上方時 Field 會改變子節點層級，已儲存的資料由表單持有。
 function TaskMetadata({ orientation }: { orientation: 'horizontal' | 'vertical' }) {
+  const [status, setStatus] = React.useState('in-progress')
   const [owner, setOwner] = React.useState('林怡文')
   const [notes, setNotes] = React.useState('')
   return (
     <div className="w-[440px] max-w-full rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
       <h2 className="mb-[var(--layout-space-loose)] text-h6 font-medium text-foreground">結帳流程測試</h2>
       <FieldGroup labelWidth={128}>
+        <Field orientation={orientation}>
+          <FieldLabel>狀態</FieldLabel>
+          <InlineEdit<string>
+            value={status}
+            onCommit={setStatus}
+            label="狀態"
+            size="sm"
+            renderRead={(v) => <Select mode="view" display="tag" size="sm" value={v} options={STATUS_OPTIONS} />}
+            // 進編輯就開好選單,選好即提交、回到檢視
+            renderEdit={(p) => (
+              <Select
+                display="tag"
+                size="sm"
+                value={p.value}
+                aria-label={p['aria-label']}
+                options={STATUS_OPTIONS}
+                defaultOpen
+                onChange={(next) => {
+                  p.onChange(next as string)
+                  p.commit()
+                }}
+              />
+            )}
+          />
+        </Field>
         <Field orientation={orientation}>
           <FieldLabel>負責人</FieldLabel>
           <InlineEdit value={owner} onCommit={setOwner} label="負責人" />
@@ -89,7 +126,7 @@ export const MetadataFields: StoryObj<{ orientation: 'horizontal' | 'vertical' }
       control: { type: 'radio', labels: { horizontal: '左側', vertical: '上方' } },
     },
   },
-  parameters: { docs: { description: { story: '修改負責人後移到備註，前一欄會先儲存。備註按 Enter 換行，按 Ctrl + Enter 或 ⌘ + Enter 儲存。' } } },
+  parameters: { docs: { description: { story: '狀態選好就儲存。修改負責人後移到備註，前一欄會先儲存。備註按 Enter 換行，按 Ctrl + Enter 或 ⌘ + Enter 儲存。標籤改到上方時，內容與標籤左緣對齊。' } } },
   render: ({ orientation }) => <TaskMetadata orientation={orientation} />,
 }
 
@@ -142,64 +179,6 @@ export const States: Story = {
       .querySelector('[data-testid="inline-edit-edit-row"]')
       ?.querySelector('button')
     if (editBtn) await userEvent.click(editBtn)
-  },
-}
-
-/* ── 真實業務:工作項目 Status 就地編輯(型別化 view = Tag)──
-   SSOT 示範:view 態的 Tag **不是** InlineEdit 自刻,而是渲染 `<Select mode="view" display="tag">`
-   —— 「select 值 → Tag」的格式化 SSOT 住在 Select 的 view mode(= DataTable 格子消費的同一份)。
-   view 與 edit 用同一個 Select、只切 mode,格式零分歧。 */
-const STATUS_OPTIONS: SelectOption[] = [
-  { value: 'todo', label: '待處理', tagVariant: 'neutral' },
-  { value: 'in-progress', label: '進行中', tagVariant: 'blue' },
-  { value: 'in-review', label: '審查中', tagVariant: 'yellow' },
-  { value: 'done', label: '已完成', tagVariant: 'green' },
-]
-
-// 架構理由(移出 story name,per story-rules.md name 必人話):view 態顯示為 Tag,SSOT = Select
-// 的 view mode —— InlineEdit 委派 Select 控件,view 態消費 Select 的 view 呈現(標籤/色點)。
-export const SelectTagField: Story = {
-  name: '變更任務狀態',
-  parameters: { docs: { description: { story: '點一下狀態標籤，選取新狀態後立即儲存。標籤的文字和顏色來自同一份選單選項。' } } },
-  render: () => {
-    const [status, setStatus] = React.useState('in-progress')
-    return (
-      <Field
-        orientation="horizontal"
-        labelWidth="128px"
-        className="w-[440px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]"
-      >
-        <FieldLabel>狀態</FieldLabel>
-        <InlineEdit<string>
-          value={status}
-          onCommit={setStatus}
-          label="狀態"
-          size="sm"
-          // view:Select 的 view mode 輸出 Tag(格式化 SSOT 住在 Select,InlineEdit 不自刻)。
-          // Tag **盒子左緣**對齊同欄其他純文字值(horizontal Field:值落內容欄左緣 + field-px,
-          // 不用 -mx),tag 文字被 pill 內距自然縮排 —— 對齊 Meegle 實測
-          // (PIL 量測 2026-07-10:Meegle pill box=值左緣、text 縮排 ~8px@1x)。**不做 text outdent**。
-          renderRead={(v) => (
-            <Select mode="view" display="tag" size="sm" value={v} options={STATUS_OPTIONS} />
-          )}
-          // edit:同一個 Select 切 edit mode + 立即開選單;選完即 commit 回 view
-          renderEdit={(p) => (
-            <Select
-              display="tag"
-              size="sm"
-              value={p.value}
-              aria-label={p['aria-label']}
-              options={STATUS_OPTIONS}
-              defaultOpen
-              onChange={(next) => {
-                p.onChange(next as string)
-                p.commit()
-              }}
-            />
-          )}
-        />
-      </Field>
-    )
   },
 }
 

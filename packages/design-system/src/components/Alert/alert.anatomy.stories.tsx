@@ -30,7 +30,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="通知結構" description="標題單行顯示，補充說明可以換行。圖示、操作與關閉按鈕都對齊標題。">
+      <ExampleSection title="通知結構" description="標題只有一行，放不下就截斷，句尾的連結也會一起被截掉，所以整句要短。補充說明可以換行。圖示、操作與關閉按鈕都對齊標題。">
         {/* 展示含右上角 × 的完整結構(× 只在傳 onDismiss 時渲染) */}
         <DismissibleAlert
           variant="warning"
@@ -46,7 +46,7 @@ export const Overview: Story = {
               {[
                 ['variant', "'neutral' | 'info' | 'success' | 'warning' | 'error'", "'neutral'", '決定圖示、色彩與朗讀優先順序'],
                 ['appearance', "'subtle' | 'solid'", "'subtle'", '淺底或實心底色'],
-                ['placement', "'inline' | 'fixed'", "'inline'", '內嵌或頁首橫幅'],
+                ['placement', "'inline' | 'fixed'", "'inline'", '內嵌有圓角（rounded-md，4px）和 1px 邊框，左右內距固定 16px（--notice-px）。頁首橫幅沒有圓角和邊框，左右內距跟著密度變（--layout-space-loose）'],
                 ['icon', 'LucideIcon', '照 variant', '替換預設圖示，保留原色'],
                 ['title', 'ReactNode', '必填', '主要訊息。句中動作用 Button variant="link" inline'],
                 ['description', 'ReactNode', '—', '補充說明'],
@@ -65,13 +65,6 @@ export const Overview: Story = {
 
 export const Inspector: InspectorStory = {
   name: '元件檢閱器',
-  parameters: {
-    docs: {
-      description: {
-        story: '切換外觀和位置，觀察邊框與圓角的變化。關閉後調整任一設定即可再顯示。',
-      },
-    },
-  },
   args: {
     variant: 'warning',
     appearance: 'subtle',
@@ -101,7 +94,11 @@ export const Inspector: InspectorStory = {
     dismissible: { control: 'boolean', description: '提供 onDismiss 時可顯示關閉按鈕' },
   },
   // × 只在傳 onDismiss 時渲染;這裡由 DismissibleAlert 接上「按下就移除」,切任何 control 會重新掛上(key)
-  render: (args) => <DismissibleAlert key={[args.variant, args.appearance, args.placement, args.title, args.description, String(args.dismissible)].join('|')} {...args} />,
+  render: (args) => (
+    <ExampleSection title="元件檢閱器" description={<>切換 <code>appearance</code> 和 <code>placement</code>，比較邊框與圓角。關閉後改任一設定，通知就會再出現。</>}>
+      <DismissibleAlert key={[args.variant, args.appearance, args.placement, args.title, args.description, String(args.dismissible)].join('|')} {...args} />
+    </ExampleSection>
+  ),
 }
 
 export const ColorMatrix: Story = {
@@ -142,8 +139,10 @@ export const ColorMatrix: Story = {
   ),
 }
 
+// 只供量測(row-suffix-first-line-invariant.mjs 量兩種位置的圖示對齊第一行):讀者在「元件檢閱器」切換 placement,數字在「元件總覽」的 Props 速查
 export const PlacementMatrix: Story = {
   name: '出現位置（內嵌 vs 固定）',
+  tags: ['test-only'],
   render: () => (
     <ExampleStack>
       <ExampleSection
@@ -168,7 +167,7 @@ export const StateBehavior: Story = {
     <ExampleStack>
       <ExampleSection
         title="關閉通知"
-        description={<>傳入 <code>onDismiss</code> 才有關閉按鈕。按下後由頁面移除通知。需要保留時，省略回呼或將 <code>dismissible</code> 設為 false。</>}
+        description={<>傳入 <code>onDismiss</code> 才有關閉按鈕。按下後由頁面移除通知。需要保留時，省略回呼或將 <code>dismissible</code> 設為 false。按鈕出現後一直可按，沒有停用狀態，要避免重複觸發，由頁面在回呼裡擋掉。</>}
       >
         <DismissibleAlert variant="info" title="新版本已上線，重新整理後即可使用" />
       </ExampleSection>
@@ -178,6 +177,7 @@ export const StateBehavior: Story = {
             <tbody>
               <tr><Td>default</Td><Td>關閉按鈕 24 × 24px，圖示 16px</Td><Td mono>text-fg-muted</Td></tr>
               <tr><Td>hover</Td><Td>顯示底色並加深圖示</Td><Td mono>bg-neutral-hover / text-fg-secondary</Td></tr>
+              <tr><Td>active</Td><Td>按住時，底色再明顯一階</Td><Td mono>bg-neutral-active / text-fg-secondary</Td></tr>
               <tr><Td>focus</Td><Td>鍵盤聚焦時顯示外框</Td><Td mono>outline: 2px solid var(--ring) / outline-offset: 2px</Td></tr>
               <tr><Td>solid</Td><Td>圖示顏色依通知的內容主題切換</Td><Td mono>text-fg-muted → text-fg-secondary</Td></tr>
             </tbody>

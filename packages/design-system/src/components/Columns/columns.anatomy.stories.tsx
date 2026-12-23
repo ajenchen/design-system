@@ -1,7 +1,7 @@
 // @anatomy-rationale:(依據 columns.spec.md)
 //   ColorMatrix N/A — Columns 本身不畫任何東西(沒有底色、邊框),沒有 color token。
 //   SizeMatrix N/A — 每塊下限 240 與間距 loose 是 DS 的值,不是元件檔位;loose 跟密度走。
-//     版面關係由元件特有的 WidthStates(剛好門檻、比下限還窄)涵蓋;門檻少 1px 看互動檢視(元件檢閱器)。
+//     版面關係(剛好門檻、少 1px、比單欄下限還窄)在互動檢視(元件檢閱器)切換寬度看。
 //   StateBehavior N/A — 非互動容器,沒有 hover / focus / active / disabled。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -100,7 +100,7 @@ export const Overview: Story = {
     <ExampleStack>
       <ExampleSection
         title="結構"
-        description={<>並排時每欄至少 {MIN}px，中間留 <code>--layout-space-loose</code>。空間不足時，每組各占一行，垂直間距與原本的欄距相同。</>}
+        description={<>並排時每欄至少 {MIN}px，中間留 <code>--layout-space-loose</code>。並排時兩組等高，矮的會被撐高，不想撐高的那一組加 <code>self-start</code>。空間不足時，每組各占一行，垂直間距與原本的欄距相同。</>}
       >
         <Region width="720px">通知設定</Region>
       </ExampleSection>
@@ -122,6 +122,7 @@ export const Overview: Story = {
 // 門檻 = 2 × 每塊下限 + loose(值從 lib/content-block-width.ts 與 token 來,不寫死 496)
 const THRESHOLD = `calc(${2 * MIN}px + var(--layout-space-loose))`
 const REGION_PRESETS = [
+  { key: 'tiny', label: '窄面板 200', width: '200px' },
   { key: 'panel', label: '右側面板 360', width: '360px' },
   { key: 'below', label: '門檻 − 1', width: `calc(${2 * MIN}px + var(--layout-space-loose) - 1px)` },
   { key: 'threshold', label: '剛好門檻', width: THRESHOLD },
@@ -130,7 +131,7 @@ const REGION_PRESETS = [
 
 function InspectorDemo() {
   const [preset, setPreset] = React.useState('main')
-  const current = REGION_PRESETS.find((p) => p.key === preset) ?? REGION_PRESETS[3]
+  const current = REGION_PRESETS.find((p) => p.key === preset) ?? REGION_PRESETS[REGION_PRESETS.length - 1]
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       <WideFigure aria-label="容器寬度的切換">
@@ -146,7 +147,7 @@ function InspectorDemo() {
 export const Inspector: Story = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="切換容器寬度" description="從「剛好門檻」切到「門檻 − 1」，看少了 1px 如何改變欄數。切換密度時，間距和門檻會一起改變。">
+    <ExampleSection title="切換容器寬度" description="從「剛好門檻」切到「門檻 − 1」，看少了 1px 如何改變欄數。比單欄下限還窄時，每組會繼續縮小，不會出現水平捲動。切換密度時，間距和門檻會一起改變。">
       <InspectorDemo />
     </ExampleSection>
   ),
@@ -156,8 +157,10 @@ export const Inspector: Story = {
 
 // ── 寬窄對照(元件特有;spec「七個情境」與「狀態疊加」)───────────────────────────
 
+// 只供量測(視覺標準圖):讀者在「元件檢閱器」切換容器寬度
 export const WidthStates: Story = {
   name: '寬窄對照',
+  tags: ['test-only'],
   render: () => (
     <ExampleStack>
       <ExampleSection title="剛好放得下兩欄" description="並排門檻等於兩欄最小寬度加上欄距。標準密度為 496px，寬鬆密度為 504px。">

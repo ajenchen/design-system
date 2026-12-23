@@ -2,9 +2,9 @@ import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { InlineEdit } from './inline-edit'
-import { Field, FieldLabel } from '@/design-system/components/Field/field'
-import { DocDetails, DocTable, DocText, ExampleSection, ExampleStack, Td, Th, TutorialList, TutorialPage } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Field, FieldGroup, FieldLabel } from '@/design-system/components/Field/field'
+import { DocTable, DocText, ExampleSection, ExampleStack, Td, Th, TutorialList, TutorialPage } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { SpecLabel, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 // 就地編輯無 disabled 態的世界級對照(cite,per M22):
 //   MUI X isCellEditable/cellMode https://mui.com/x/react-data-grid/editing/
 //   AG Grid editable https://www.ag-grid.com/react-data-grid/cell-editing/
@@ -39,9 +39,14 @@ function Stateful({ value: initial, ...props }: Omit<React.ComponentProps<typeof
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <ExampleSection title="閱讀與編輯" description="移到標題上會出現底色，點一下就切換成輸入框。相同尺寸的文字和輸入框共用高度與內距，切換時文字起點保持一致。">
-      <Stateful value="第三季營運報告" label="報告標題" />
-    </ExampleSection>
+    <ExampleStack>
+      <ExampleSection title="閱讀與編輯" description="移到標題上會出現底色，點一下就切換成輸入框。相同尺寸的文字和輸入框共用高度與內距，切換時文字起點保持一致。">
+        <Stateful value="第三季營運報告" label="報告標題" />
+      </ExampleSection>
+      <ExampleSection title="屬性">
+        <PropertyTable />
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -64,19 +69,14 @@ export const Inspector: StoryObj<InspectorArgs> = {
   render: function InspectorRender(args) {
     const [, updateArgs] = useArgs<InspectorArgs>()
     return (
-      <ExampleStack>
-        <ExampleSection
-          title="任務摘要"
-          description={!args.editable ? '目前僅供閱讀。開啟「允許編輯」後即可修改。' : args.multiline
-            ? '按 Enter 換行，移出欄位儲存，按 Esc 取消。'
-            : '點一下修改。按 Enter 儲存，按 Esc 取消。清空內容可查看提示。'}
-        >
-          <InlineEdit {...args} label="任務摘要" placeholder="加上摘要…" onCommit={value => updateArgs({ value })} />
-        </ExampleSection>
-        <DocDetails summary="查看全部屬性與預設值">
-          <PropertyTable />
-        </DocDetails>
-      </ExampleStack>
+      <ExampleSection
+        title="任務摘要"
+        description={!args.editable ? '目前僅供閱讀。開啟「允許編輯」後即可修改。' : args.multiline
+          ? '按 Enter 換行，移出欄位儲存，按 Esc 取消。'
+          : '點一下修改。按 Enter 儲存，按 Esc 取消。清空內容可查看提示。'}
+      >
+        <InlineEdit {...args} label="任務摘要" placeholder="加上摘要…" onCommit={value => updateArgs({ value })} />
+      </ExampleSection>
     )
   },
 }
@@ -86,7 +86,7 @@ function PropertyTable() {
     <DocTable aria-label="InlineEdit 屬性表">
         <thead>
           <tr>
-            <Th>Prop</Th>
+            <Th>屬性</Th>
             <Th>型別</Th>
             <Th>預設</Th>
             <Th>說明</Th>
@@ -94,12 +94,12 @@ function PropertyTable() {
         </thead>
         <tbody>
           <PropRow name="value" type="T" def="—" desc="目前顯示的值，也是開始編輯時的草稿。" />
-          <PropRow name="onCommit" type="(next: T) => void" def="—" desc="提交時若草稿有變更，將新值交給外層更新。" />
+          <PropRow name="onCommit" type="(next: T) => void" def="—" desc="提交時若草稿有變更，將新值交給外層更新。這裡不檢查內容，需要檢查時由外層決定要不要更新。" />
           <PropRow name="editable" type="boolean" def="true" desc="設為 false 只顯示內容，移除編輯入口。" />
-          <PropRow name="placeholder" type="string" def="—" desc="空字串、null 或空陣列都會直接顯示提示，略過 renderRead。" />
+          <PropRow name="placeholder" type="string" def="—" desc="可以編輯時，空字串、null 或空陣列都會直接顯示提示，略過 renderRead。不能編輯時改顯示「-」。" />
           <PropRow name="renderRead" type="(v: T) => ReactNode" def="String(value)" desc="格式化時使用對應元件的 view 模式，例如顯示狀態的 Select。" />
           <PropRow name="renderEdit" type="(p) => ReactNode" def="Input / Textarea" desc="非字串值須提供編輯元件，並接上草稿值、更新方法和無障礙名稱。" />
-          <PropRow name="multiline" type="boolean" def="false" desc="保留換行，預設用 Textarea 編輯。" />
+          <PropRow name="multiline" type="boolean" def="false" desc="保留換行，預設用 Textarea 編輯。沒有開啟時，單行放不下的字以省略號截斷，滑過可看全文。" />
           <PropRow name="editMaxRows" type="number" def="不限" desc="多行編輯時超過此行數就改用捲動。" />
           <PropRow name="as" type="'span'|'h1'..'h6'|'p'|'div'" def="'span'" desc="閱讀時的 HTML 元素，標題依文件層級設定。" />
           <PropRow name="size" type="'sm'|'md'|'lg'" def="sm" desc="優先使用指定尺寸，未指定則繼承 Field。" />
@@ -114,8 +114,11 @@ export const ColorMatrix: Story = {
   render: () => (
     <TutorialPage>
       <DocText>
-        檢視時滑過只改底色，鍵盤聚焦才顯示邊框。編輯時沿用對應欄位的色彩。
+        檢視時滑過只改底色，鍵盤聚焦才顯示邊框。編輯時沿用對應欄位的色彩。滑過下方的標題，再按 Tab 比較兩者。
       </DocText>
+      <div className="max-w-md">
+        <Stateful value="第三季營運報告" label="報告標題" />
+      </div>
       <DocTable aria-label="InlineEdit 色彩表">
           <thead>
             <tr>
@@ -123,11 +126,12 @@ export const ColorMatrix: Story = {
             </tr>
           </thead>
           <tbody>
-            <tr><Td mono>view</Td><Td mono>transparent</Td><Td mono>transparent</Td><Td mono>--foreground</Td></tr>
-            <tr><Td mono>view:hover</Td><Td mono>--neutral-hover</Td><Td mono>transparent</Td><Td mono>--foreground</Td></tr>
-            <tr><Td mono>view:focus-visible</Td><Td mono>transparent</Td><Td mono>--primary</Td><Td mono>--foreground</Td></tr>
-            <tr><Td mono>editable=false</Td><Td mono>transparent</Td><Td mono>transparent</Td><Td mono>--foreground</Td></tr>
-            <tr><Td mono>edit</Td><Td mono>--surface</Td><Td mono>--border / --primary focus</Td><Td mono>--foreground</Td></tr>
+            <tr><Td mono>view</Td><Td><TokenCell token="transparent" /></Td><Td><TokenCell token="transparent" /></Td><Td><TokenCell token="--foreground" /></Td></tr>
+            <tr><Td mono>view:hover</Td><Td><TokenCell token="--neutral-hover" /></Td><Td><TokenCell token="transparent" /></Td><Td><TokenCell token="--foreground" /></Td></tr>
+            <tr><Td mono>view:focus-visible</Td><Td><TokenCell token="transparent" /></Td><Td><TokenCell token="--primary" /></Td><Td><TokenCell token="--foreground" /></Td></tr>
+            <tr><Td mono>editable=false</Td><Td><TokenCell token="transparent" /></Td><Td><TokenCell token="transparent" /></Td><Td><TokenCell token="--foreground" /></Td></tr>
+            <tr><Td mono>edit</Td><Td><TokenCell token="--surface" /></Td><Td><TokenCell token="--border" /></Td><Td><TokenCell token="--foreground" /></Td></tr>
+            <tr><Td mono>edit:focus</Td><Td><TokenCell token="--surface" /></Td><Td><TokenCell token="--primary" /></Td><Td><TokenCell token="--foreground" /></Td></tr>
           </tbody>
         </DocTable>
     </TutorialPage>
@@ -168,40 +172,24 @@ export const SizeMatrix: Story = {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <ExampleStack className="max-w-md">
-      <ExampleSection title="提交與取消" description="修改備註後按 Esc，確認原值還在。再改一次，點到下一欄，這次會提交新值。">
-        <Stateful value="週三前確認出貨日期" label="出貨備註" />
-      </ExampleSection>
+    <ExampleStack className="max-w-md">{/* width-container-allow: 有說明文字的範例排版欄(ExampleStack / ExampleSection 疊好幾段範例,靠左對齊說明) */}
       <ExampleSection title="空值" description="沒有內容時顯示提示。填寫後清空再按 Enter，可回到提示文字。">
         <Stateful value="" label="負責人" placeholder="指派負責人…" />
       </ExampleSection>
+      <ExampleSection title="不能修改" description="關閉編輯後，滑過沒有底色，Tab 也會略過。沒有內容時顯示短橫線，不顯示填寫提示。">
+        <FieldGroup labelWidth={96}>
+          <Field orientation="horizontal">
+            <FieldLabel>任務編號</FieldLabel>
+            <Stateful value="PROJ-482" label="任務編號" editable={false} />
+          </Field>
+          <Field orientation="horizontal">
+            <FieldLabel>結案備註</FieldLabel>
+            <Stateful value="" label="結案備註" placeholder="新增結案備註…" editable={false} />
+          </Field>
+        </FieldGroup>
+      </ExampleSection>
     </ExampleStack>
   ),
-}
-
-// auto-sm 雙通道：Field 對直接 child 同步偵測 `fieldPreferredSize`；wrapper / memo / HOC
-// 遮蔽 static 時，InlineEdit 掛載後主動註冊偏好，Field 控件槽隨即跟上。顯式 size 優先。
-function CascadeDemo() {
-  const [title, setTitle] = React.useState('修正 Safari 偶爾無法完成結帳的問題')
-  const [owner, setOwner] = React.useState('')
-  return (
-    <div className="w-[420px] max-w-full rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
-      {/* Field 偵測 InlineEdit 靜態 fieldPreferredSize='sm' → 未指定 size 自動收 sm;
-          vertical orientation → InlineEdit -mx 讓 view 值落 FieldLabel 同左緣 */}
-      <Field className="mb-4">
-        <FieldLabel>任務標題</FieldLabel>
-        <InlineEdit value={title} onCommit={setTitle} label="任務標題" />
-      </Field>
-      <Field>
-        <FieldLabel>負責人</FieldLabel>
-        <InlineEdit value={owner} onCommit={setOwner} label="負責人" placeholder="指派…" />
-      </Field>
-    </div>
-  )
-}
-export const InFieldCascade: Story = {
-  name: '垂直欄位的尺寸與左緣對齊',
-  render: () => <CascadeDemo />,
 }
 
 export const Accessibility: Story = {

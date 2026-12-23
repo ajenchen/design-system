@@ -254,7 +254,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 
 SegmentedControl 只有「選中 / 未選」兩種 **state**、沒有強調層級 variant,逐 variant 列色的 ColorMatrix 不適用;狀態色由 `StateBehavior` 覆蓋。
 
-對應 anatomy story:`Overview` + `Inspector`(Controls 即時切 `size` × `width` × `iconOnly`)+ `SizeMatrix` + `StateBehavior` + 元件特有 `FullWidthMatrix` + `IconOnlyMatrix` + `Accessibility`。
+對應 anatomy story:`Overview` + `Inspector`(Controls 即時切 `size` × `width` × `iconOnly`)+ `SizeMatrix`(四種尺寸與兩種寬度)+ `StateBehavior` + `Accessibility`;`IconOnlyMatrix` 是只給瀏覽器檢查用的底稿(test-only)。
 
 ---
 

@@ -18,8 +18,8 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <DocText>需要對照原清單時，讓詳情固定從右側開啟。關掉面板後才能操作清單。</DocText>
-        <TutorialRule title="只讀詳情可以省略頁尾" note="標題固定在上方，內容太長時只捲動中間。">
+        <DocText>要一邊看清單、一邊查看或修改其中一筆時，用 Sheet 從右側打開。清單看得到，關掉面板才能操作。</DocText>
+        <TutorialRule title="只讀詳情可以省略頁尾" note="看完按右上角的關閉按鈕或 Esc 離開，不用再放一顆「確定」。">
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="tertiary">查看任務詳情</Button>
@@ -34,15 +34,16 @@ export const UsageGuidance: Story = {
             </SheetContent>
           </Sheet>
         </TutorialRule>
-        <DocText>需要送出時，在頁尾左側放取消、右側放主要動作。<StoryLink kind="Design System/Components/Sheet/展示" name="建立新專案（右側滑入）">建立專案</StoryLink>可先送出再補正，<StoryLink kind="Design System/Components/Sheet/展示" name="編輯成員詳情（右側滑入）">編輯成員</StoryLink>則改過資料才能儲存。</DocText>
+        <DocText>需要送出時，在頁尾左側放取消、右側放主要動作，例如<StoryLink kind="Design System/Components/Sheet/展示" name="編輯成員詳情（右側滑入）">編輯成員</StoryLink>。存完關閉面板，用 Toast 告知結果。</DocText>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <DocText>流程有多個步驟或需要再開一層面板時，改用獨立頁面。只想告知儲存結果時，用 Toast。</DocText>
+        <DocText>開著時還要能操作清單，改用頁面裡<StoryLink kind="Design System/Components/AppShell/展示" name="主側欄佈局 — Linear 式議題追蹤">並排的右側面板</StoryLink>。流程有多個步驟或要再開一層面板，改用獨立頁面。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>
           <li>就近調整少量選項，用 Popover，例如<StoryLink kind="Design System/Components/Popover/展示" name="篩選面板">篩選狀態</StoryLink>。</li>
           <li>只需要做一次重要決定，用 Dialog，例如<StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">確認刪除範圍</StoryLink>。</li>
+          <li>新增資料、填的時候不用對照清單，用 Dialog，例如<StoryLink kind="Design System/Components/Dialog/展示" name="表單">建立專案</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
     </TutorialPage>

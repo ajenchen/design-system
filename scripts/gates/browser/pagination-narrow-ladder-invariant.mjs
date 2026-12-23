@@ -2,7 +2,7 @@
 /**
  * pagination-narrow-ladder-invariant — Pagination 窄容器階梯的機械驗證(pagination.spec.md「窄容器階梯」)。
  *
- * 載入 storybook-static 的「窄容器階梯」story —— 它把同一份分頁列放進五個固定寬度的容器,
+ * 載入 storybook-static 的「容器變窄時先收什麼」story —— 它把同一份分頁列放進五個固定寬度的容器,
  * 所以每一份都在**掛載時**由 layout effect 收斂到自己的階,不依賴 ResizeObserver
  * (背景分頁不送 RO callback,靠 RO 的驗證在很多環境會是空轉)。
  *
@@ -16,8 +16,8 @@
  *   P4 階梯真的有動:五個容器至少要走過 3 個不同的階,否則這條閘是空轉
  *      (全部同一階時 P1/P2/P3 恆真,測不到東西)。
  *   P5 收斂不抖:同一份量兩次(中間隔一個 rAF)結果必須相同 —— 抓「量測 → setState → 再量 → 又改」的來回跳。
- *   P6 每頁筆數選單依內容寬、不截字(pagination.spec.md「完整形態」,2026-12-20 BL-751):「換字(多語介面)」story 的英 / 德 / 日三份
- *      與「窄容器階梯」裡還帶每頁筆數選單的那幾份(預設字「N 筆/頁」),觸發鈕裡會裁字的元素(overflow 不是 visible)
+ *   P6 每頁筆數選單依內容寬、不截字(pagination.spec.md「完整形態」,2026-12-20 BL-751):「不同語系的筆數格式」story 的英 / 德 / 日三份
+ *      與「容器變窄時先收什麼」裡還帶每頁筆數選單的那幾份(預設字「N 筆/頁」),觸發鈕裡會裁字的元素(overflow 不是 visible)
  *      `scrollWidth` 都不得大於 `clientWidth`、觸發鈕本身也不得溢出 —— 量的是字被裁掉沒有,不是「有沒有 hug class」。
  *      量不到(換字那一份不到 3 個選單、或某個選單裡沒有會裁字的元素)= 這格沒有能力看到截字,紅並寫明是量不到。
  *      修前寫死 `w-28`(7rem = 112px):英文「20 per page」、德文「20 Einträge pro Seite」、日文「20 件 / ページ」被省略號吃掉。
@@ -50,7 +50,7 @@ const ROOT = join(__dirname, '../../..')
 const staticDirArg = process.argv.find((a) => a.startsWith('--static-dir='))?.slice('--static-dir='.length)
   ?? (process.argv.includes('--static-dir') ? process.argv[process.argv.indexOf('--static-dir') + 1] : null)
 const STATIC = resolve(staticDirArg ?? join(ROOT, 'storybook-static'))
-const STORY_ID = 'design-system-components-pagination-展示--narrow-ladder'
+const STORY_ID = 'design-system-components-pagination-設計規格--narrow-ladder'
 // P6 的換字範例(英 / 德 / 日三份產品字表,每份都帶每頁筆數選單)
 const LOCALIZED_STORY_ID = 'design-system-components-pagination-展示--localized-page-size'
 // P6 對照組 = 修前的寫死寬 `w-28`(Tailwind 的 7rem);選單根 = 分頁列裡第一個帶 data-field-mode 的欄位外框

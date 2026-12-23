@@ -143,7 +143,7 @@ export const Overview = {
                 ['status', "'online' | 'busy' | 'do-not-disturb' | 'away' | 'offline'", '—', '在線狀態點（presence），顯示在右下角；五種狀態各一個形狀（綠底白勾 / 實心 / 忙碌色加白橫槓 / 黃底深色時鐘 / 灰色空心圈加叉）；可與 badgeCount（右上）並存'],
                 ['badgeCount', 'number', '—', '未讀 / 通知計數 badge，顯示在右上角（消費 Badge critical，>99 顯示 99+）；可與 status（右下）並存'],
                 ['hoverCard', 'ReactNode', '—', 'hover 時彈出的內容（如 ProfileCard），person avatar 預設必帶'],
-                ['stacked', 'boolean', 'false', '放在頭像堆疊裡：前面有看得見的頭像時，重疊處挖空 + 2px 縫（露出真正的背景，不透色）；詳 Avatar 規格「頭像堆疊(疊在一起時)」'],
+                ['stacked', 'boolean', 'false', '放在頭像堆疊裡：前面有看得見的頭像時，重疊處挖空 + 2px 縫（露出真正的背景，不透色）'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -646,9 +646,9 @@ export const Accessibility = {
   render: () => (
     <ExampleSection title="無障礙設計" paragraph>
       <TutorialList>
-        <li>用 <code>alt</code> 提供姓名、組織或專案名稱。旁邊已寫出同一個名字時，才使用空字串。</li>
+        <li>用 <code>alt</code> 提供姓名、組織或專案名稱。旁邊已寫出同一個名字、不想重複朗讀時，才使用空字串。空字串沒有首字可用，圖片失效時會變成通用人像。</li>
         <li>狀態點不會單獨朗讀。請把狀態寫入 <code>alt</code>，例如「陳冠霖（線上）」。未讀數由元件另行提供，不用重複填寫。</li>
-        <li>帶名片的頭像可以用 Tab 聚焦並開啟預覽。頭像保留圖像語意，Enter 和空白鍵不會切換名片。</li>
+        <li>帶名片的頭像可以用 Tab 聚焦並開啟預覽。頭像保留圖像語意，Enter 和空白鍵不會切換名片。鍵盤按不到名片裡的按鈕，聊天和通話要在名片外另放入口。</li>
       </TutorialList>
     </ExampleSection>
   ),

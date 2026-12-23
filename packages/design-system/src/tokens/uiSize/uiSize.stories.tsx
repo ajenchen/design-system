@@ -1,4 +1,4 @@
-// @story-baseline: tokens/density/density.stories.tsx#UISize — token bar 展示慣例同源;本頁展示 size-tier 軸(xs/sm/md/lg + icon 兩 tier),density md/lg 軸在 Tokens/Density 不重複
+// @story-baseline: tokens/density/density.stories.tsx#Overview — 整頁換密度的樣子在那一頁;各尺寸的 token 與兩種密度下量到的高度只列在本檔
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Download } from 'lucide-react'
@@ -68,7 +68,7 @@ export const Overview: Story = {
       {/* 兩張表寬 = 原本的整頁 max-w-3xl(頁根不再自訂寬,BA-tutorial-width) */}
       <TutorialSection title="按鈕與輸入框高度">
         <DocText>
-          一般表單預設用 md。核取方塊、開關和評分只佔內容高度，放進欄位時由欄位決定列高。下表採標準密度，另見<StoryLink kind="Design System/Tokens/Density" name="UI 尺寸">兩種密度對照</StoryLink>。
+          一般表單預設用 md。核取方塊、開關和評分只佔內容高度，放進欄位時由欄位決定列高。下表採標準密度，另見<StoryLink kind="Design System/Tokens/UiSize" name="產品對齊用的共用尺寸">兩種密度對照</StoryLink>。
         </DocText>
         <div data-ui-size="md" className="max-w-3xl">
           <HeightRow token="--field-height-xs" px="24px" usage="最小高度，切換密度時維持不變" />
@@ -134,6 +134,11 @@ const ALIGNMENT_FAMILIES: AlignmentFamily[] = [
     title: '輸入框高度',
     use: '讓同尺寸的按鈕、輸入框和自訂內容等高。',
     tokens: [{ token: '--field-height-xs' }, { token: '--field-height-sm' }, { token: '--field-height-md' }, { token: '--field-height-lg' }],
+  },
+  {
+    title: '表格列高',
+    use: '讓自己排的「新增」列與同尺寸的表格列等高。',
+    tokens: [{ token: '--table-row-sm' }, { token: '--table-row-md' }, { token: '--table-row-lg' }],
   },
   {
     title: '上下內距',

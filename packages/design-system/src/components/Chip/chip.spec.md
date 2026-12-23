@@ -231,7 +231,7 @@ Chip 的 overflow 處理有三種模式(細節見「Overflow 三種模式」;該
 
 ## 設計規格 story 結構
 
-Chip 的決策維度 = selection type(`single` / `multiple`)× layout(`wrap` / `scroll` / `menu`)× overflow,由 `Inspector`、`SelectionMatrix`、`LayoutMatrix` 覆蓋;`ColorMatrix` 展示 default / hover / selected / disabled 的 bg / border / text / icon token(值照「State」表)。
+Chip 的決策維度 = selection type(`single` / `multiple`)× layout(`wrap` / `scroll` / `menu`)× overflow,由 `Inspector` 與設計原則 `LayoutRule` 覆蓋;`ColorMatrix` 展示 default / hover / selected / disabled 的 bg / border / text / icon token(值照「State」表)。
 
 ---
 

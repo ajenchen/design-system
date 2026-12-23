@@ -151,7 +151,7 @@ try {
   const P = 'design-system-components-dialog-展示'
   const tryOpen = async (id) => { try { return { r: await open(id) } } catch (error) { recordInstrument(id, error); return { instrument: true } } }
   const shortOpen = await tryOpen(`${P}--destructive`)     // 確認刪除:一句話 → hug
-  const longOpen = await tryOpen(`${P}--long-content`)     // 長內容:30 筆 → fill
+  const longOpen = await tryOpen(`${P}--resize-while-open`)     // 新增事件:只有幾個欄位 → fill
   const short = shortOpen.r ?? null, longC = longOpen.r ?? null
   const h1to4 = !shortOpen.instrument && !longOpen.instrument   // 儀器失效時 H1–H4 一條都不判(沒量到 ≠ 產品壞)
   if (h1to4) {
@@ -165,7 +165,7 @@ try {
     ck(`H2 上限 = 視窗高 − inset×2 = ${AVAILABLE}px,且 < 視窗高 ${VH}px`,
        Math.abs(capPx - AVAILABLE) <= 1 && capPx < VH && longC.maxHpx === capPx, `量到 ${capPx}px(hug)/ ${longC.maxHpx}px(fill);式子 ${short.maxH}`)
     ck('H3 hug 真的隨內容長高(確認框遠矮於上限)', short.h < AVAILABLE * 0.6, `確認框 ${short.h}px vs 上限 ${AVAILABLE}px`)
-    ck('H3 fill 不隨內容變(長內容 = 上限)', Math.abs(longC.h - AVAILABLE) <= 2, `長內容 ${longC.h}px`)
+    ck('H3 fill 不隨內容變(幾個欄位的表單 = 上限)', Math.abs(longC.h - AVAILABLE) <= 2, `新增事件 ${longC.h}px`)
     ck('H2 兩種模式都沒有溢出視窗', short.top >= 0 && short.bottom <= VH && longC.top >= 0 && longC.bottom <= VH,
        JSON.stringify({ hug: [short.top, short.bottom], fill: [longC.top, longC.bottom] }))
   }

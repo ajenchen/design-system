@@ -486,7 +486,7 @@ if (CHECK) {
     ck('D docs 頁頂層文件沒有可見的 dialog(修前 4 個)', d.rendered && d.dialogs === 0, `dialogs=${d.dialogs} fixedOpen=${d.fixedOpen} rendered=${d.rendered}`)
     // 期望的 iframe 數照 Dialog 展示原始碼算(預設開著、非 test-only、帶隔離參數的 story 數):2026-10-28 D2 甲(user「不要給我一進頁就開著」)
     // 之後展示全部改成按了才開 → 0 則、0 個 iframe 才對;原本寫死「≥ 1」等於把「Dialog docs 一定有預設開著的 story」當成要保證的性質(M37)。
-    // 隔離機制本身仍由下方 AppShell / AgentPanel 展示 docs(預設開著 AI agent,≥ 2 / ≥ 1 個 iframe)與上一條「頂層 0 個 dialog」把關。
+    // 隔離機制本身仍由下方 AppShell 展示 docs(預設開著 AI agent,≥ 2 個 iframe)與上一條「頂層 0 個 dialog」把關。
     const expectIframes = docsIsolatedCount(readFileSync(join(REPO, 'packages/design-system/src/components/Dialog/dialog.stories.tsx'), 'utf8'))
     ck(`D docs 頁預設開啟的 story 都用 iframe 隔離(原始碼算出 ${expectIframes} 則;不是沒渲染)`, d.iframes === expectIframes, `iframes=${d.iframes} expected=${expectIframes}`)
     // meta layout:'centered' 會把隔離的 iframe 縮成內建 300px(對話框被擠到 204px);openOverlayParameters 用 padded 撐滿
@@ -503,7 +503,7 @@ if (CHECK) {
   // 兩個寬度:1440 = 常見桌機;1180 = 1440 螢幕扣掉 Storybook 側欄(docs 欄更窄)。
   for (const width of [1440, 1180]) {
     await page.setViewportSize({ width, height: 800 })
-    for (const [label, id, minIframes] of [['AppShell 展示', 'design-system-components-appshell-展示--docs', 2], ['AgentPanel 展示', 'design-system-components-agentpanel-展示--docs', 1]]) {
+    for (const [label, id, minIframes] of [['AppShell 展示', 'design-system-components-appshell-展示--docs', 2], ['AgentPanel 展示', 'design-system-components-agentpanel-展示--docs', 0]]) {
       const { probe: d } = await open(story(id, 'docs'), {
         storybook: false,
         waitFor: () => {
@@ -529,7 +529,8 @@ if (CHECK) {
       ck(`D ${label} docs(${width}):頂層文件沒有被 story 設成 inert、標題可操作、焦點沒被拉進 inline story`,
         d.rendered && d.inert === 0 && !d.titleInert && !d.focusInInlineStory,
         `inert=${d.inert} titleInert=${d.titleInert} focusInInlineStory=${d.focusInInlineStory} active=${d.active} iframes=${d.iframes}`)
-      ck(`D ${label} docs(${width}):預設開著 AI agent 的 story 各自進 iframe(≥ ${minIframes})`, d.iframes >= minIframes, `iframes=${d.iframes}`)
+      // 0 = 這一頁現在沒有「預設開著 AI agent」的公開範例(2026-12-23 歷史浮層、未存檔兩則改成只供量測,docs 頁不列);上一句照量整頁沒被設成 inert
+      if (minIframes) ck(`D ${label} docs(${width}):預設開著 AI agent 的 story 各自進 iframe(≥ ${minIframes})`, d.iframes >= minIframes, `iframes=${d.iframes}`)
     }
   }
   await page.setViewportSize({ width: 1280, height: 800 })

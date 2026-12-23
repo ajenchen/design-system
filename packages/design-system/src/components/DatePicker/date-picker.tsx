@@ -53,7 +53,7 @@ import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { DEFAULT_DATE_LOCALE, resolveWeekStartsOn, type WeekStartsOn } from '@/design-system/lib/date-locale'
 import { FIELD_TRIGGER_OWN_CLICK, fieldClickToggles, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { POINTER_FOCUS_ATTR, pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
-import { resolveI18nLabels, useI18n, useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
+import { resolveI18nLabels, useI18n, type I18nTranslate } from '@/design-system/lib/i18n/i18n-context'
 
 // ── Format ──────────────────────────────────────────────────────────────────
 
@@ -70,7 +70,7 @@ export interface DateFormatOptions {
   locale?: string
   /**
    * 日期段的寫法(函式):收到那一天的 `Date`,回日期段的字 —— 給語系沒有的寫法用,例英文介面、平台規定日期一律 `2026/07/15`:
-   * 傳一支回「年 / 兩位數月 / 兩位數日」的函式,配 `locale="en-US"`(範例:Calendar 展示「英文介面、平台統一日期寫法」)。
+   * 傳一支回「年 / 兩位數月 / 兩位數日」的函式,配 `locale="en-US"`(範例:Calendar 設計規格「元件檢閱器」切 eventDateFormat)。
    * **只寫日期段**:`showTime` 的時間段、日期與時間之間的字(en-US「, 」)、`DatePicker.Range` 合併顯示的區間連接字(en-US「 – 」)仍照 `locale` 交給 Intl,
    * 與沒給時同一套(不會因為借別的語系的日期寫法,連接字跟著變成「至」—— BL-095);給了它,`formatOptions` 只剩時間欄位有作用。
    * 可打字時(`typeable`)打進去的字照既有解析(`YYYY-MM-DD` / `YYYY/MM/DD` / 瀏覽器解析),不拿這支函式反解;它寫出來的字沒改就失焦 = 值不變。
@@ -488,8 +488,8 @@ export interface DatePickerProps
   disabledDate?: (date: Date) => boolean
   /**
    * 面板上的字(Partial 傳入、與 DS 預設合併;寫法同 Calendar / Pagination 的 `labels`):面板的讀屏名稱 `panelLabel` / `rangePanelLabel`,
-   * 與日期時間面板的「此刻」在今天不可選時停用,滑過 / 聚焦顯示的原因 `nowDisabledReason`(date-picker.spec.md「不可選日期」);
-   * 面板底的鈕 `now` / `confirm` / `close`、清除鈕的讀屏名稱 `clear` / `clearRange`。每個鍵也讀 I18nProvider `date-picker.<鍵>`(這裡的值 → I18nProvider → 預設)。
+   * 與面板左下那顆鈕在今天不可選時停用,滑過 / 聚焦顯示的原因 `nowDisabledReason`(date-picker.spec.md「不可選日期」);
+   * 面板底的鈕 `today` / `now` / `confirm` / `close`、清除鈕的讀屏名稱 `clear` / `clearRange`。每個鍵也讀 I18nProvider `date-picker.<鍵>`(這裡的值 → I18nProvider → 預設)。
    */
   labels?: Partial<DatePickerLabels>
 }
@@ -503,9 +503,11 @@ export interface DatePickerLabels {
   panelLabel: string
   /** DatePicker.Range 面板的讀屏名稱。預設「日期區間選擇」(與 0.1.0-beta.153 寫死的字相同) */
   rangePanelLabel: string
-  /** 「此刻」停用時的原因(今天被 `disabledDate` 排除;區間另含順序不合)。預設「今天不可選」【AI 推導,隨 0.1.0-beta.154 審核圖給 user 看】 */
+  /** 面板左下那顆鈕(「今天」/「此刻」)停用時的原因(今天被 `disabledDate` 排除;區間另含順序不合)。預設「今天不可選」【AI 推導,隨 0.1.0-beta.154 審核圖給 user 看】 */
   nowDisabledReason: string
-  /** 面板底「此刻」鈕的字。預設「此刻」(與 0.1.0-beta.158 前寫死的字相同;同 TimePicker `time-picker.now`) */
+  /** 只選日期時,面板左下那顆鈕的字。預設「今天」。沒給這個鍵、只給了 `now` 時用 `now` */
+  today: string
+  /** 帶時間時,面板左下那顆鈕的字。預設「此刻」(同 TimePicker `time-picker.now`) */
   now: string
   /** 面板底「確定」鈕的字(需要確認時)。預設「確定」(同上;同 TimePicker `time-picker.confirm`) */
   confirm: string
@@ -539,6 +541,7 @@ const DEFAULT_DATE_PICKER_LABELS: DatePickerLabels = {
   panelLabel: '日期選擇',
   rangePanelLabel: '日期區間選擇',
   nowDisabledReason: '今天不可選',
+  today: '今天',
   now: '此刻',
   confirm: '確定',
   close: '關閉',
@@ -555,6 +558,16 @@ const DEFAULT_DATE_PICKER_LABELS: DatePickerLabels = {
   rangeStartDateTimePlaceholder: '開始日期',
   rangeEndDateTimePlaceholder: '結束日期',
   rangeEndpointValue: (endpoint, value) => `${endpoint},${value}`,
+}
+
+/**
+ * 單日與 Range 共用的取字:逐鍵 `labels` prop → I18nProvider `date-picker.*` → 預設。`today` 多一層:產品只給了 `now`(prop 或字表)就用它的
+ * —— 這顆鈕在 0.1.0-beta.168 前不分有沒有時間都讀 `now`,已經換過字的產品不會冒出沒翻的「今天」(date-picker.spec.md 底部 footer 那條)。
+ */
+function resolveDatePickerLabels(t: I18nTranslate, own?: Partial<DatePickerLabels>): DatePickerLabels {
+  const labels = resolveI18nLabels(t, 'date-picker', DEFAULT_DATE_PICKER_LABELS, own)
+  const today = own?.today ?? own?.now ?? t('date-picker', 'today', t('date-picker', 'now', DEFAULT_DATE_PICKER_LABELS.today))
+  return { ...labels, today }
 }
 
 // Trigger uses `<div role="combobox" tabIndex={...}>` instead of `<button>` —
@@ -814,11 +827,11 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       const now = showTime ? nowIsoDateTime({ minuteStep, secondStep, showSeconds }) : dateToIso(new Date())
       commitDraft(now)
     }
-    // 「此刻」:今天不可選(disabledDate)時停用(日期時間面板 = user 2026-11-28 定案,BL-027;不帶時間的需確認面板是同一顆鈕、同一個停用規則
+    // 面板左下那顆鈕:今天不可選(disabledDate)時停用(帶時間的「此刻」= user 2026-11-28 定案,BL-027;只選日期的「今天」是同一顆鈕、同一個停用規則
     // —— tooltip.spec.md「觸發點是停用的控件」,修前會把不可選的今天寫進值)
     const todayUnavailable = Boolean(disabledDate?.(new Date()))
     // 面板與欄位上的字:labels prop → I18nProvider `date-picker.*` → 預設(hook 在上方 early return 之前取 t,這裡只解析)
-    const labels: DatePickerLabels = resolveI18nLabels(t, 'date-picker', DEFAULT_DATE_PICKER_LABELS, labelsOverride)
+    const labels = resolveDatePickerLabels(t, labelsOverride)
 
     // 觸發欄位的點擊(規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」;preventDefault = Radix 不跑自己的開關):
     // 按在一鍵清空 × 上不開關浮層(× 不擋冒泡 —— BL-214,擋了別的浮層「點外面關閉」會失效 —— 由這裡略過);
@@ -1082,12 +1095,12 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
               // 左右內距**覆寫**成 `px-[var(--item-px,var(--field-px))]` = DateGrid 每張月曆左右內距同一個運算式(下一行 className),
               // footer 按鈕因此跟第一欄日期格對齊。判準與數值不在這裡重述:date-picker.spec.md 底部 footer 那條
               //(「左右內距覆寫成 12px」)、date-grid.spec.md「Spacing canonical」、overlay-surface.spec.md「要對齊誰」。
-              // 「此刻」加 mr-auto 把後面 button 推右。
+              // 左邊那顆加 mr-auto 把後面 button 推右;有時間寫「此刻」,只選日期寫「今天」。
               // 2026-07-05 D4:gate 由 `showTime` 改 `(showTime || needConfirm)` 對齊 Range(本檔 `DatePickerRange` 的 footer 同一條 gate)—
               // date-only `needConfirm` 時 onSelect 只寫 draft 且不關 popover,footer「確定」是唯一
               // commit 路徑,原 gate 漏渲 footer = draft 永遠無法 commit 的死路。
               <SurfaceFooter className="px-[var(--item-px,var(--field-px))]">
-                <NowButton unavailable={todayUnavailable} label={labels.now} reason={labels.nowDisabledReason} onNow={handleNow} />
+                <NowButton unavailable={todayUnavailable} label={showTime ? labels.now : labels.today} reason={labels.nowDisabledReason} onNow={handleNow} />
                 {needConfirm ? (
                   <Button variant="primary" size="sm" onClick={handleConfirm} disabled={!draft}>{labels.confirm}</Button>
                 ) : (
@@ -1200,7 +1213,7 @@ export interface DatePickerRangeProps
   /** 不可選的日期(同單日 DatePicker 的 `disabledDate`,2026-11-26 C33):起訖兩端都不能落在回 `true` 的那天;
    *  與「順序不合」(選結束日時早於開始日)任一成立就不可選。 */
   disabledDate?: (date: Date) => boolean
-  /** 面板上的字(同單日 DatePicker 的 `labels`;Range 用到面板讀屏名稱 `rangePanelLabel` 與「此刻」停用時的原因 `nowDisabledReason`)。 */
+  /** 面板上的字(同單日 DatePicker 的 `labels`;Range 用到面板讀屏名稱 `rangePanelLabel`、「今天」鈕 `today` 與它停用時的原因 `nowDisabledReason`)。 */
   labels?: Partial<DatePickerLabels>
 }
 
@@ -1255,9 +1268,10 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     const needConfirm = needConfirmProp ?? showTime
     // 日曆面週起始日:同單日 DatePicker(date-picker.spec.md「週起始日」)
     const resolvedWeekStartsOn = React.useMemo(() => resolveWeekStartsOn(locale, weekStartsOn), [locale, weekStartsOn])
-    // 面板上的字:同單日 DatePicker(面板讀屏名稱 rangePanelLabel、「此刻」停用原因 nowDisabledReason、面板底的鈕、清除鈕 clearRange、
+    // 面板上的字:同單日 DatePicker(面板讀屏名稱 rangePanelLabel、「今天」停用原因 nowDisabledReason、面板底的鈕、清除鈕 clearRange、
     // 兩端的預設提示字 range*Placeholder;labels prop → I18nProvider `date-picker.*` → 預設)
-    const labels: DatePickerLabels = useI18nLabels('date-picker', DEFAULT_DATE_PICKER_LABELS, labelsOverride)
+    const { t } = useI18n()
+    const labels = React.useMemo(() => resolveDatePickerLabels(t, labelsOverride), [t, labelsOverride])
     // 兩端的提示字(也是兩顆端點鈕的讀屏名稱):consumer 的 placeholder 最優先;沒傳 = labels / I18nProvider 的那一組(預設「開始日期 / 結束日期」)
     const resolvedPlaceholder: [string, string] = placeholder ?? (
       showTime ? [labels.rangeStartDateTimePlaceholder, labels.rangeEndDateTimePlaceholder] : [labels.rangeStartPlaceholder, labels.rangeEndPlaceholder]
@@ -1821,11 +1835,11 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
             // Footer 消費 SurfaceFooter SSOT(border-t + py-tight);左右內距覆寫成跟單日 footer 同一個運算式(下一行 className),
             // 理由見單日 DatePicker 的 footer 註解(date-picker.spec.md 底部 footer 那條、overlay-surface.spec.md「要對齊誰」)。
             // showTime Range 無「此刻」→ 只有 確定 走 justify-end。
-            // date-only Range needConfirm:左 此刻(mr-auto)+ 右 確定。
+            // date-only Range needConfirm:左 今天(mr-auto)+ 右 確定。
             <SurfaceFooter className="px-[var(--item-px,var(--field-px))]">
               {!showTime && (
                 // 今天不可選時停用,同單日那一顆;區間的「不可選」與日期格同一支判斷(順序不合也算,否則寫出起晚於迄)
-                <NowButton unavailable={isDayDisabled(new Date())} label={labels.now} reason={labels.nowDisabledReason} onNow={handleNow} />
+                <NowButton unavailable={isDayDisabled(new Date())} label={labels.today} reason={labels.nowDisabledReason} onNow={handleNow} />
               )}
               {needConfirm ? (
                 <Button

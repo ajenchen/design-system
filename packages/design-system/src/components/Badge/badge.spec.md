@@ -291,7 +291,7 @@ Badge 預設 `role="status"`:數字改變時讀屏自動念出來。外層自己
 
 Badge 不能互動,沒有 hover / focus / active / selected / disabled;依附的元件(Button / Nav Item)才有自己的狀態。數字改變是資料更新,不是狀態切換。
 
-對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix` + `SizeMatrix` + `Accessibility`。
+對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix` + `Accessibility`。
 
 ---
 

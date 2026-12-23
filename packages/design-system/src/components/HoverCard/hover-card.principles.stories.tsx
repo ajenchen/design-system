@@ -1,6 +1,6 @@
-// @principles-rationale: Merged WhenToUse + VsTooltipRule + NotForCriticalInfoRule
+// @principles-rationale: 複查 2026-12-23 — Merged WhenToUse + VsTooltipRule + NotForCriticalInfoRule
 // into a single `UsageGuidance` story (3 sections) per 2026-04-26 user mandate to
-// consolidate decision-related stories. PureBehaviorPrimitiveRule kept as separate principle.
+// consolidate decision-related stories. 「視覺由使用方決定」看設計規格 VisualVariants,不另開一則。
 // @story-trait-allow: missing-opensnapshot — 同 hover-card.stories.tsx 檔頭 rationale:
 // 原則頁多個 inline hover demo,forced defaultOpen 會多張浮層互疊;open-state 快照由
 // consumer canonical(ProfileCard / OverflowIndicator)的 OpenSnapshot 涵蓋。
@@ -71,9 +71,16 @@ export const UsageGuidance: Story = {
             </HoverCardContent>
           </HoverCard>
         </TriggerRule>
+        <TutorialList>
+          <li>HoverCard 只管開關、定位和動畫，外框由內容決定。名片跟著主題，疊放頭像的 +N 清單固定深色，見<StoryLink kind="Design System/Internal/HoverCard/設計規格" name="使用方的兩種常見視覺">兩種外框</StoryLink>。</li>
+        </TutorialList>
       </UsageSection>
 
       <UsageSection kind="whenNot">
+        <TutorialList>
+          <li>必須知道的事直接寫在畫面上，例如今天會自動作廢。卡片裡最多再說一次。</li>
+          <li>還沒有資料的對象不掛卡片，免得打開是空的。</li>
+        </TutorialList>
         {/* 理由換成桌機事實(F8 甲:不拿觸控當理由,登記簿 C27 / C28)。反例照稽核 M019 改寫、不拿掉:按下去就直接刪除 → primary + danger
             (button.spec.md「danger prop — 語意意圖」,BL-890),卡片內容用 DS 的 ItemContent、不再手刻紅框;
             按下去照反例的情境直接刪掉、跳 Toast(登記簿 A16:看得到的按鈕都要能動)—— 警告只在滑過的卡裡,沒停下來看的人就這樣刪了 */}
@@ -98,7 +105,7 @@ export const UsageGuidance: Story = {
           note="Tooltip 只放一句話。HoverCard 可讓滑鼠移進卡片操作。若鍵盤也必須能進入浮層，改用 Popover。"
         >
           {/* 兩組「範例在上、說明在下」並排:靠下對齊,兩則說明才在同一條線上(範例高度不同:頭像 32px、欄位標籤一行字)。
-              2026-10-20 前 items-center → 說明差 9.5px(獨立驗證 OV-13;說明在上的並排則靠上對齊,見 hover-card.stories TriggerShowcase) */}
+              2026-10-20 前 items-center → 說明差 9.5px(獨立驗證 OV-13;說明在上的並排則靠上對齊,見 overlay-story-contract-invariant.mjs 的 R3) */}
           <div className="flex items-end gap-[var(--layout-space-loose)]">
             <ExampleGroup align="start">
               <Avatar
@@ -118,22 +125,6 @@ export const UsageGuidance: Story = {
           </div>
         </TutorialRule>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const PureBehaviorPrimitiveRule: Story = {
-  name: '純行為元件——視覺由使用方決定',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule title="人員預覽沿用名片的寬度與內距" note={<>把 ProfileCard 傳給 Avatar 的 <code>hoverCard</code>，不用另設外框。滑過頭像查看效果。</>}>
-        <Avatar src={SAMPLE_PEOPLE.ada.avatarSrc} alt={SAMPLE_PEOPLE.ada.name} size={40} hoverCard={samplePersonCard(SAMPLE_PEOPLE.ada)} />
-      </TutorialRule>
-      <TutorialList>
-        <li>HoverCard 處理開關、定位與動畫。內容的外觀取決於用途。</li>
-        <li>要展開疊放頭像末端的 <StoryLink kind="Design System/Internal/HoverCard/展示" name="溢出清單">+N 人員清單</StoryLink>，用 OverflowIndicator 的深色底。</li>
-      </TutorialList>
-      <StoryLink kind="Design System/Internal/HoverCard/設計規格" name="使用方的兩種常見視覺">比較名片與清單的樣式</StoryLink>
     </TutorialPage>
   ),
 }

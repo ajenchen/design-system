@@ -25,7 +25,7 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li>工作完成才表示成功。<StoryLink kind="Design System/Components/ProgressBar/展示" name="批次任務進度">整批匯入</StoryLink>中斷時，保留最後比例並說明原因。</li>
           <li>查看<StoryLink kind="Design System/Components/ProgressBar/展示" name="DataTable 儲存格內進度">各專案的配額</StoryLink>時，100% 代表空間用盡。達到警示門檻時用 Alert 說明如何清理。</li>
-          <li><StoryLink kind="Design System/Components/ProgressBar/設計規格" name="進度條右側的內容">右側</StoryLink>可放百分比、取消按鈕或結果圖示。附近已有讀數就省略百分比。</li>
+          <li><StoryLink kind="Design System/Components/ProgressBar/設計規格" name="元件檢閱器">右側</StoryLink>可放百分比、取消按鈕或結果圖示。附近已有讀數就省略百分比。</li>
         </TutorialList>
       </UsageSection>
 

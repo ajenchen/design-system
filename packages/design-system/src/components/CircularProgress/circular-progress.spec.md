@@ -200,16 +200,16 @@ Track 色鎖 `var(--secondary)`(= neutral-3,與 ProgressBar track 一致)。
 
 ---
 
-## 為何僅保留 Overview + 兩 consumer context + Accessibility stories
+## 為何僅保留 Overview + Accessibility stories
 
 它只有一個會變的地方(有沒有 `value`),所以:
 
-- **無 Inspector**:`UsageInButton` / `UsageInline` 已經示範兩態。
+- **無 Inspector**:有沒有 `value` 兩態,看展示層與 Button、Select 的展示。
 - **ColorMatrix N/A**:弧固定 `text-info`(或跟著外層的字色)、底軌固定 `var(--secondary)`,不隨狀態變色。
-- **SizeMatrix N/A**:`size` 是任意數字,由容器決定;`UsageInButton` / `UsageInline` 示範 16 / 20 / 24,48 見展示層 `FullScreenOverlay`。
+- **SizeMatrix N/A**:`size` 是任意數字,由容器決定;`Overview` 的 `size` 那一列寫出 16 / 20 / 24,48 見展示層 `FullScreenOverlay`。
 - **無 StateBehavior**:不能互動,唯一會變的是 `value`。
 
-對應 anatomy story:`Overview` + `UsageInButton` + `UsageInline` + `Accessibility`(story-rules 6-canonical)。
+對應 anatomy story:`Overview` + `Accessibility`(story-rules 6-canonical)。
 
 ---
 

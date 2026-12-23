@@ -29,11 +29,11 @@ export const UsageGuidance: Story = {
         <UsageSection kind="when">
           <TutorialRule
             title="用兩個把手調整預算範圍"
-            note="選取價格區間時，兩個把手分別代表最低價與最高價。想縮小範圍，只要把兩端往內移。"
+            note="選取價格區間時，兩個把手分別代表最低價與最高價。想縮小範圍，只要把兩端往內移。這裡保留至少 500 元的差距，兩端不會疊在一起。"
           >
             <Field>
               <FieldLabel>價格範圍</FieldLabel>
-              <Slider value={price} onValueChange={setPrice} min={0} max={10000} step={100} aria-label="價格範圍" />
+              <Slider value={price} onValueChange={setPrice} min={0} max={10000} step={100} minStepsBetweenThumbs={5} />
               <FieldDescription>NT${price[0]?.toLocaleString('zh-TW')} 至 NT${price[1]?.toLocaleString('zh-TW')}</FieldDescription>
             </Field>
           </TutorialRule>
@@ -62,8 +62,10 @@ export const UsageGuidance: Story = {
   },
 }
 
+// 量測用:row-suffix-first-line-invariant.mjs 量下半段四個開關對齊小標那一行。讀者看設計規格 StateBehavior。
 export const PositionAsStateRule: Story = {
   name: '停用後如何辨認目前的值',
+  tags: ['test-only'],
   render: () => (
     <TutorialPage>
       <TutorialRule
@@ -108,20 +110,6 @@ export const PositionAsStateRule: Story = {
             <Switch disabled aria-label="啟用（停用、關）" />
           </div>
         </div>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const ThumbBindingRule: Story = {
-  name: '辨認範圍的兩端',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="兩端靠近時仍要看得出上下限"
-        note={<>試著<StoryLink kind="Design System/Components/Slider/設計規格" name="區間填色與把手邊框">滑過兩端</StoryLink>，再<StoryLink kind="Design System/Components/Slider/設計規格" name="狀態行為">按住拖曳</StoryLink>。陰影標出操作中的把手，同色邊框標出區間兩端。下方保留 10 分的最小間距，避免兩端重疊。</>}
-      >
-        <Slider defaultValue={[30, 70]} minStepsBetweenThumbs={10} aria-label="分數範圍" />
       </TutorialRule>
     </TutorialPage>
   ),

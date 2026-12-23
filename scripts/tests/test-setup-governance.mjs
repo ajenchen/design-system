@@ -3250,6 +3250,14 @@ test('consumer UI rules catch hand-made controls and leave composed ones alone (
     ['<FieldLabel>收件人<span>＊</span></FieldLabel>', 'label-required-star'],
     ['<div className="flex gap-2"><Button variant="primary">存</Button><Button variant="primary">送出</Button></div>', 'primary-per-action'],
   ]) assert.deepEqual(rules(body), [rule], body)
+  // 有理由才保留:同一行或上一行的註解;沒寫理由、隔一行、寫在檔頭、寫成字串都照樣報
+  for (const [body, rule] of [['<input type="text" />', 'raw-input'], ['<div className="fixed inset-0" role="dialog" aria-label="投影" />', 'raw-dialog']]) {
+    const why = '{/* @ds-misuse-allow: 瀏覽器真全螢幕,Dialog 沒有這個尺寸 */}'
+    assert.deepEqual(rules(`\n${why}\n${body}`), [], `有理由:${rule}`)
+    for (const [label, text] of [['沒寫理由', `\n{/* @ds-misuse-allow: */}\n${body}`], ['隔一行', `\n${why}\n<hr />\n${body}`], ['寫成畫面文字', `\n<p>@ds-misuse-allow: 瀏覽器真全螢幕,Dialog 沒有這個尺寸</p>\n${body}`]])
+      assert.deepEqual(rules(text), [rule], `${label}:${rule}`)
+    assert.deepEqual(rules(body, '// @ds-misuse-allow: 整個檔都不檢查的理由\n' + head), [rule], `寫在檔頭:${rule}`)
+  }
   for (const body of [
     '<div onClick={(e) => e.stopPropagation()}>說明</div>',
     '<h2 tabIndex={-1}>收件資料</h2>',

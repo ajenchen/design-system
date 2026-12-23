@@ -40,7 +40,7 @@ export const ReadonlyVsDisabledRule: Story = {
   name: '唯讀與停用',
   render: () => (
     <TutorialPage>
-      <TutorialRule title="唯讀時，重點是看清目前設定" note="管理員代為設定時，保留開關原色，並說明誰能變更。">
+      <TutorialRule title="唯讀時，重點是看清目前設定" note="管理員代為設定時，保留開關原色，並說明誰能變更。設定列裡的 Checkbox 和 RadioGroup 也這樣做。放進 Field 的唯讀欄位則改用灰底框。">
         <Switch readOnly defaultChecked label="雙重驗證" description="由管理員統一開啟" />
       </TutorialRule>
       <TutorialRule title="停用時，說明何時可以操作" note="缺少必要條件時，淡化開關並指出下一步。">

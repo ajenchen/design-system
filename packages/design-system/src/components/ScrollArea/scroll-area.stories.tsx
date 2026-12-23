@@ -1,4 +1,4 @@
-// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#AlignmentRule
+// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#ColumnTypes
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import React from 'react'
@@ -30,7 +30,7 @@ type Story = StoryObj
 
 // ── Data ──────────────────────────────────────────────────────────────────────
 // 稽核 L094 / M090:議題 / PR 改成一般產品的真實內容(原本全是這套 DS 自己的 bug);狀態欄改用 DataTable 的 select 欄 + Tag
-//(column-types.ts `display: 'tag'`),不再手刻圓點 + inline 色;商品表與設計規格 / 設計原則頁共用 stories-helpers 那一份。
+//(column-types.ts `display: 'tag'`),不再手刻圓點 + inline 色;商品表用 stories-helpers 那一份。
 
 // 議題追蹤工具式 issue list
 const LINEAR_ISSUES: Array<{ id: string; title: string; status: string }> = [
@@ -73,95 +73,11 @@ const NOTION_NAV = [
   { section: '共享', items: ['產品手冊', '品牌規範', '客戶訪談', '競品分析', '媒體資料包'] },
 ]
 
-// ── DataTable columns ─────────────────────────────────────────────────────────
-// 消費真 <DataTable>(per data-table.spec.md「簡單展示也用 DataTable」:不維護第二個靜態 Table 元件)。
-// ScrollArea 包 maxHeight="none" DataTable = scroll-area.spec.md「Orientation」段 canonical 組合:
-// 捲動完全由 ScrollArea own(DataTable 無高度約束 + min-w-max 不啟內部捲軸)。
-
-interface PullRequest {
-  id: string
-  title: string
-  author: string
-  reviewer: string
-  base: string
-  compare: string
-  checks: string
-  additions: number
-  deletions: number
-}
-
-const PR_SAMPLES = [
-  { title: 'feat: 結帳頁支援 Apple Pay', branch: 'feat/checkout-apple-pay' },
-  { title: 'fix: 匯出 CSV 中文欄名亂碼', branch: 'fix/csv-utf8-bom' },
-  { title: 'refactor: 抽出訂單金額計算的共用函式', branch: 'refactor/order-total' },
-  { title: 'docs: 補上 Webhook 重送機制說明', branch: 'docs/webhook-retry' },
-  { title: 'fix: 搜尋翻頁後保留排序', branch: 'fix/search-sort-persist' },
-  { title: 'feat: 邀請成員時可以指定預設角色', branch: 'feat/invite-default-role' },
-]
-
-const PR_AUTHORS = ['@alice-chen', '@bob-liu', '@carol-wang', '@david-kuo', '@eve-lin', '@frank-ho']
-
-// CI 檢查結果:大多數通過,每 6 筆有 1 筆失敗、1 筆還在跑(value 是資料裡的鍵,不上畫面;畫面上的字與表頭用中文 —— 2026-11-21 前是英文,稽核 PV2 驗證 J-e1478e1ab2)
-const PR_CHECKS = ['passing', 'passing', 'failing', 'passing', 'pending', 'passing']
-
-const PULL_REQUESTS: PullRequest[] = Array.from({ length: 18 }, (_, i) => ({
-  id: `#${4210 - i}`,
-  title: PR_SAMPLES[i % PR_SAMPLES.length].title,
-  author: PR_AUTHORS[i % PR_AUTHORS.length],
-  reviewer: `${PR_AUTHORS[(i + 1) % PR_AUTHORS.length]}, ${PR_AUTHORS[(i + 2) % PR_AUTHORS.length]}`,
-  base: 'main',
-  compare: PR_SAMPLES[i % PR_SAMPLES.length].branch,
-  checks: PR_CHECKS[i % PR_CHECKS.length],
-  additions: 128 + i * 7,
-  deletions: 24 + i * 3,
-}))
-
-const CHECK_OPTIONS: SelectOption[] = [
-  { value: 'passing', label: '12 / 12 通過', tagVariant: 'green' },
-  { value: 'failing', label: '1 項失敗', tagVariant: 'red' },
-  { value: 'pending', label: '執行中', tagVariant: 'yellow' },
-]
-
-const prCol = createDataTableColumnHelper<PullRequest>()
-
-const PR_COLUMNS = [
-  prCol.accessor('id', { header: '#', meta: { type: 'string', width: 90 } }),
-  prCol.accessor('title', { header: '標題', meta: { type: 'string', width: 360 } }),
-  prCol.accessor('author', { header: '作者', meta: { type: 'string', width: 130 } }),
-  prCol.accessor('reviewer', { header: '審查者', meta: { type: 'string', width: 190 } }),
-  prCol.accessor('base', { header: '目標分支', meta: { type: 'string', width: 90 } }),
-  prCol.accessor('compare', { header: '來源分支', meta: { type: 'string', width: 200 } }),
-  prCol.accessor('checks', { header: '檢查', meta: { type: 'select', options: CHECK_OPTIONS, display: 'tag', width: 160 } }),
-  prCol.accessor('additions', {
-    header: '新增行數',
-    meta: { width: 110, align: 'right' },
-    cell: (info) => <span className="text-success">+{info.getValue()}</span>,
-  }),
-  prCol.accessor('deletions', {
-    header: '刪除行數',
-    meta: { width: 110, align: 'right' },
-    cell: (info) => <span className="text-error">-{info.getValue()}</span>,
-  }),
-]
-
 // ── Stories ───────────────────────────────────────────────────────────────────
 
-export const VerticalIssueList: Story = {
-  name: '垂直捲動 — Linear 議題清單',
-  parameters: { docs: { description: { story: '捲動議題清單，觀察表頭和資料列如何一起移動。' } } },
-  render: () => (
-    <div className="max-w-xl">
-      {/* 議題清單直接用 DataTable(稽核 M090:原本每一列都是手刻 div + 手刻狀態圓點);捲動由外層 ScrollArea 擁有 */}
-      <ScrollArea className="h-[320px] border border-border rounded-md">
-        <DataTable columns={ISSUE_COLUMNS} data={LINEAR_ISSUES} getRowId={(issue) => issue.id} maxHeight="none" bordered={false} />
-      </ScrollArea>
-    </div>
-  ),
-}
-
 export const SidebarNav: Story = {
-  name: '垂直捲動 — Notion 側欄導覽',
-  parameters: { docs: { description: { story: '用方向鍵切換頁面，觀察側欄如何捲到選取項目。' } } },
+  name: '側欄導覽',
+  parameters: { docs: { description: { story: '按 Tab 移到「團隊空間」，再用方向鍵往下，側欄會捲到畫面外的頁面。按 Enter 才會切換頁面。' } } },
   render: function SidebarNavStory() {
     const [activeId, setActiveId] = React.useState('工程知識庫')
     return (
@@ -193,29 +109,28 @@ export const SidebarNav: Story = {
   },
 }
 
-export const HorizontalProductTable: Story = {
-  name: '水平捲動 — Stripe 寬欄位商品表',
-  parameters: { docs: { description: { story: '向右捲到商品表末端，查看每項商品的銷售狀態。' } } },
+// 外層捲動的表格只給檢查量:產品裡的表格讓 DataTable 自己捲(scroll-area.spec.md「何時用」)
+export const VerticalIssueList: Story = {
+  tags: ['test-only'],
+  name: '垂直捲動 — Linear 議題清單',
   render: () => (
-    <div className="max-w-[640px]">
-      <ScrollArea className="border border-border rounded-md">
-        <div className="min-w-max">
-          <DataTable columns={PRODUCT_COLUMNS} data={STRIPE_PRODUCTS} getRowId={(p) => p.sku} maxHeight="none" bordered={false} />
-        </div>
-        <ScrollBar orientation="horizontal" />
+    <div className="max-w-xl">
+      {/* 議題清單直接用 DataTable(稽核 M090:原本每一列都是手刻 div + 手刻狀態圓點);捲動由外層 ScrollArea 擁有 */}
+      <ScrollArea className="h-[320px] border border-border rounded-md">
+        <DataTable columns={ISSUE_COLUMNS} data={LINEAR_ISSUES} getRowId={(issue) => issue.id} maxHeight="none" bordered={false} />
       </ScrollArea>
     </div>
   ),
 }
 
-export const BothDirections: Story = {
-  name: '雙向捲動 — GitHub PR 大型檢閱表',
-  parameters: { docs: { description: { story: '上下捲動尋找合併請求，再向右捲動查看檢查結果。' } } },
+export const HorizontalProductTable: Story = {
+  tags: ['test-only'],
+  name: '水平捲動 — Stripe 寬欄位商品表',
   render: () => (
-    <div className="max-w-[560px]">
-      <ScrollArea className="h-[280px] border border-border rounded-md">
+    <div className="max-w-[640px]">
+      <ScrollArea className="border border-border rounded-md">
         <div className="min-w-max">
-          <DataTable columns={PR_COLUMNS} data={PULL_REQUESTS} getRowId={(pr) => pr.id} maxHeight="none" bordered={false} />
+          <DataTable columns={PRODUCT_COLUMNS} data={STRIPE_PRODUCTS} getRowId={(p) => p.sku} maxHeight="none" bordered={false} />
         </div>
         <ScrollBar orientation="horizontal" />
       </ScrollArea>

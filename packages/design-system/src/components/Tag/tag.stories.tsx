@@ -2,8 +2,8 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within } from 'storybook/test'
 import { Tag } from './tag'
-import { Avatar } from '@/design-system/components/Avatar/avatar'
-import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
+import { Button } from '@/design-system/components/Button/button'
+import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<typeof Tag> = {
@@ -22,44 +22,35 @@ const meta: Meta<typeof Tag> = {
 export default meta
 type Story = StoryObj<typeof Tag>
 
-/* ── Avatar ── */
-// 人員頭像一律帶名片(avatar.spec.md「Avatar HoverCard 原則」;稽核 M072):照 PeoplePicker 的寫法傳 <Avatar size={16} hoverCard>,名片用 story 共用樣本
-export const WithAvatar: Story = {
-  name: '頭像',
-  parameters: { docs: { description: { story: '滑過頭像查看名片。保留姓名，照片相似時也能分辨成員。' } } },
-  render: () => (
-    // @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own)
-    <div className="flex flex-wrap gap-1">
-      <Tag color="neutral" avatar={
-        <Avatar size={16} src={demoPersonPhoto('Alice Chen', 32)} alt="Alice Chen" hoverCard={samplePersonCard(SAMPLE_PEOPLE.alice)} />
-      }>
-        Alice Chen
-      </Tag>
-      <Tag color="neutral" avatar={
-        <Avatar size={16} src={demoPersonPhoto('Bob Lin', 32)} alt="Bob Lin" hoverCard={samplePersonCard(SAMPLE_PEOPLE.bob)} />
-      }>
-        Bob Lin
-      </Tag>
+/* ── Dismiss ── */
+const PRODUCT_CATEGORIES = ['電子產品', '廚房與餐廚用品的收納與整理配件', '食品']
+
+function ProductCategories() {
+  const [categories, setCategories] = React.useState(PRODUCT_CATEGORIES)
+  const listRef = React.useRef<HTMLDivElement>(null)
+  const restoreRef = React.useRef<HTMLButtonElement>(null)
+  // 移除前先交出焦點:下一個標籤的 × → 上一個 → 「還原」(keyboard-model-canonical.md「鍵盤移除接力」)
+  const remove = (name: string) => {
+    focusAfterCollectionRemoval(listRef.current, { fallback: restoreRef.current })
+    setCategories((prev) => prev.filter((x) => x !== name))
+  }
+  return (
+    <div className="flex items-center gap-[var(--layout-space-tight)]">
+      {/* @layout-space-magic-ok: Tag ↔ Tag gap 4px(tag.spec.md「圓角與間距」,元件 spec own)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
+      <div ref={listRef} role="group" aria-label="商品分類" className="flex flex-wrap gap-1">
+        {categories.map((name) => (
+          <Tag key={name} color="neutral" onRemove={() => remove(name)}>{name}</Tag>
+        ))}
+      </div>
+      <Button ref={restoreRef} variant="text" size="sm" onClick={() => setCategories(PRODUCT_CATEGORIES)}>還原</Button>
     </div>
-  ),
+  )
 }
 
-/* ── Dismiss ── */
 export const Dismissable: Story = {
   name: '可移除',
-  render: () => {
-    const [tags, setTags] = React.useState(['電子產品', '家具', '食品'])
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        {/* @layout-space-magic-ok: Tag ↔ Tag gap 4px(tag.spec.md「圓角與間距」,元件 spec own)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
-        <div className="flex flex-wrap gap-1">
-          {tags.map(t => (
-            <Tag key={t} color="neutral" onRemove={() => setTags(prev => prev.filter(x => x !== t))}>{t}</Tag>
-          ))}
-        </div>
-      </div>
-    )
-  },
+  parameters: { docs: { description: { story: '按 × 移除商品的分類。名稱太長被截斷時，× 仍留在尾端。用鍵盤移除時，焦點接到下一個標籤的 ×，可以連續移除，全部移除後停在「還原」。' } } },
+  render: () => <ProductCategories />,
 }
 
 // neutral subtle Tag 是 beta.97 校正的 neutral host 分支:

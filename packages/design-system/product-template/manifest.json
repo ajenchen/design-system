@@ -1405,7 +1405,7 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "a29823034ef55851582a0ce3dd46b455db29cf4eae1ec456a0fb3f8e8c17c021",
+      "sha256": "b1f2b88c2313e9c8d4fcf7e89b5b0df4fa5bb0a1b279baa6fbd32e3d6b89bbbc",
       "mode": "644"
     },
     {
@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "5b2adadf9a5ab4d89a0327c34b3fadfd7e59f014c2453c4d12585d3eb7cea938",
+      "sha256": "ea9881bed7b8509b19ec76d54e94fe9d366858baf953c6bc188d3e694de7f81b",
       "mode": "644"
     },
     {
@@ -1730,7 +1730,7 @@
     },
     {
       "path": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "923ca3c8f3244bf8f8634ace821adf450c07208c9241d6994d248c4d9475b8a7",
+      "sha256": "b4d40827f93542328c97c806b7b1a44d5cb1535f31fbf45ad9611302d2f2d4d4",
       "mode": "644"
     },
     {

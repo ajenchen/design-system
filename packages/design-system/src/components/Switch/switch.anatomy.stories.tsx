@@ -40,7 +40,7 @@ export const Overview: Story = {
                 ['checked / defaultChecked', 'boolean', '—', '目前值或初始值'],
                 ['onCheckedChange', '(checked: boolean) => void', '—', '切換時回傳新的開關值'],
                 ['label', 'ReactNode', '—', '設定名稱，放在 Field 內時由 FieldLabel 提供'],
-                ['description', 'ReactNode', '—', '名稱下方的說明'],
+                ['description', 'ReactNode', '—', '名稱下方的說明，放在 Field 內時由 FieldDescription 提供'],
                 ['disabled', 'boolean', 'false', '停用操作並降低不透明度'],
                 ['readOnly', 'boolean', 'false', '獨立使用時保留原色，Field 內顯示灰框與勾或叉'],
               ].map(([p, t, d, desc]) => (
@@ -55,13 +55,6 @@ export const Overview: Story = {
 
 export const Inspector: InspectorStory = {
   name: '元件檢閱器',
-  parameters: {
-    docs: {
-      description: {
-        story: '在 Controls 切換尺寸和模式，檢查標籤與開關排列。',
-      },
-    },
-  },
   args: {
     size: 'md',
     defaultChecked: true,
@@ -88,7 +81,14 @@ export const Inspector: InspectorStory = {
     description: { control: 'text', description: '補充說明，需搭配名稱' },
   },
   // 自帶標題的開關是一整列(開關在列尾),限寬才不會被拉到畫布最右邊(同展示「搭配標籤」)
-  render: (args) => <div className="max-w-sm"><Switch {...args} /></div>,
+  render: (args) => (
+    <ExampleSection
+      title="元件檢閱器"
+      description={<>在 Controls 切換尺寸和模式。填了 <code>label</code> 就是一整列設定：開關靠右、對齊標題那一行，點整列都能切換。多列相疊時，列距用 <code>--layout-space-loose</code>。四種模式是欄位共用的，對照見<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}
+    >
+      <div className="max-w-sm"><Switch {...args} /></div>
+    </ExampleSection>
+  ),
 }
 
 export const SizeMatrix: Story = {
@@ -123,31 +123,41 @@ export const SizeMatrix: Story = {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <ExampleSection title="視覺狀態對照" description={<>滑鼠移過時，關閉與開啟分別用 <code>bg-border-hover</code> 和 <code>bg-primary-hover</code>。唯讀與停用時不變色。<StoryLink kind="Design System/Components/Switch/展示" name="搭配標籤">試著關閉通知，查看保留的偏好</StoryLink></>}>
+    <ExampleStack>
+      <ExampleSection title="視覺狀態對照" description={<>滑鼠移過時，關閉與開啟分別用 <code>bg-border-hover</code> 和 <code>bg-primary-hover</code>。唯讀與停用時不變色。<StoryLink kind="Design System/Components/Switch/展示" name="搭配標籤">試著關閉通知，查看保留的偏好</StoryLink></>}>
         <DocTable>
-            <thead><tr><Th>State</Th><Th>Track</Th><Th>Thumb</Th><Th>Check icon</Th></tr></thead>
-            <tbody>
-              <tr><Td>OFF</Td><Td><TokenCell token="--border" display="bg-border(neutral-5)" /></Td><Td><TokenCell token="--border" display="白色 + 2px border-border" /></Td><Td>—</Td></tr>
-              <tr><Td>ON</Td><Td><TokenCell token="--primary" display="bg-primary" /></Td><Td><TokenCell token="--primary" display="白色 + 2px primary border" /></Td><Td><TokenCell token="--primary" display="primary check" /></Td></tr>
-              <tr><Td>Disabled OFF</Td><Td>opacity-disabled 套於整體</Td><Td>同 OFF(顏色保留)</Td><Td>—</Td></tr>
-              <tr><Td>Disabled ON</Td><Td>opacity-disabled 套於整體</Td><Td>同 ON(顏色保留)</Td><Td>同 ON</Td></tr>
-              <tr><Td>Readonly(standalone)</Td><Td>正常顏色</Td><Td>正常視覺</Td><Td>視 on/off</Td></tr>
-            </tbody>
-          </DocTable>
-        <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
+          <thead><tr><Th>State</Th><Th>Track</Th><Th>Thumb</Th><Th>Check icon</Th></tr></thead>
+          <tbody>
+            <tr><Td>OFF</Td><Td><TokenCell token="--border" display="bg-border(neutral-5)" /></Td><Td>白色，外圈 2px 透出軌道色</Td><Td>—</Td></tr>
+            <tr><Td>ON</Td><Td><TokenCell token="--primary" display="bg-primary" /></Td><Td>白色，外圈 2px 透出軌道色</Td><Td><TokenCell token="--primary" display="primary check" /></Td></tr>
+            <tr><Td>Disabled OFF</Td><Td>opacity-disabled 套於整體</Td><Td>同 OFF(顏色保留)</Td><Td>—</Td></tr>
+            <tr><Td>Disabled ON</Td><Td>opacity-disabled 套於整體</Td><Td>同 ON(顏色保留)</Td><Td>同 ON</Td></tr>
+            <tr><Td>Readonly(standalone)</Td><Td>正常顏色</Td><Td>正常視覺</Td><Td>視 on/off</Td></tr>
+          </tbody>
+        </DocTable>
+      </ExampleSection>
+      <ExampleStack className="max-w-sm">
+        <ExampleSection title="可以切換">
           <Switch defaultChecked label="訂單狀態通知" />
           <Switch label="到貨提醒" />
+        </ExampleSection>
+        <ExampleSection title="唯讀">
           <Switch readOnly defaultChecked label="登入提醒" />
           <Switch readOnly label="行銷通知" />
+        </ExampleSection>
+        <ExampleSection title="停用">
           <Switch disabled defaultChecked label="安全性通知" />
           <Switch disabled label="簡訊通知" />
-        </div>
-    </ExampleSection>
+        </ExampleSection>
+      </ExampleStack>
+    </ExampleStack>
   ),
 }
 
+// 量測用:row-suffix-first-line-invariant.mjs 量三列的開關對齊標題那一行。讀者看展示 WithLabel 與本頁 Inspector。
 export const LabelIntegration: Story = {
   name: '內建標籤與說明',
+  tags: ['test-only'],
   render: () => (
     <ExampleStack>
       <ExampleSection title="獨立的設定列" description={<>傳入 <code>label</code> 和選填的 <code>description</code>，開關靠右對齊第一行，點整列都能切換。獨立設定列之間用 <code>--layout-space-loose</code>。</>}>

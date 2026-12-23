@@ -1,10 +1,10 @@
-// @anatomy-rationale:
-//   StateBehavior 集中在 ColorMatrix 的狀態用色與 ModeMatrix 的編輯、檢視、唯讀、停用和輸入錯誤範例。
-//   共用欄位狀態見 textarea.spec.md「為何無 StateBehavior」。
+// @anatomy-rationale: 規則主人 = textarea.spec.md(2026-12-23 複查)
+//   StateBehavior N/A — 聚焦、錯誤、唯讀、停用跟所有輸入欄位相同,看 Field 規格 StateBehavior 與 Field 展示 ValueInsteadOfControl;多行唯讀保留底色是 Textarea 自己的,在設計原則 ReadonlyRule。
+//   ColorMatrix N/A — 各狀態的底色、邊框、文字色跟所有輸入欄位相同,看 Field 規格 ColorMatrix。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Textarea } from './textarea'
-import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { Input } from '@/design-system/components/Input/input'
+import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -37,7 +37,7 @@ export const Overview: Story = {
                 ['maxLength', 'number', '—', '可輸入的字數上限'],
                 ['showCount', 'boolean', 'false', '在說明列右側顯示字數'],
                 ['allowOverLimit', 'boolean', 'false', '允許超過上限，離開欄位時顯示超出字數'],
-                ['placeholder', 'string', '—', '空值提示'],
+                ['placeholder', 'string', '—', '可以編輯時的提示字。檢視、唯讀和停用時不顯示，沒有值就顯示「-」'],
                 ['error', 'boolean', 'false', '錯誤邊框與 aria-invalid'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
@@ -51,16 +51,13 @@ export const Overview: Story = {
 
 export const Inspector: Story = {
   name: '元件檢閱器',
-  parameters: {
-    docs: { description: { story: '在 Controls 調整 `rows` 和 `size` 比較行數與內距。切換 `mode` 查看外觀，開啟 `error` 查看錯誤框。' } },
-  },
   args: {
     mode: 'edit',
     size: 'md',
     rows: 3,
     error: false,
     placeholder: '請填寫審查意見…',
-    defaultValue: '',
+    defaultValue: '第二頁的金額跟合約不符，請確認。\n附件三缺少簽名頁。',
     'aria-label': '審查意見',
   },
   argTypes: {
@@ -72,31 +69,40 @@ export const Inspector: Story = {
     defaultValue: { control: 'text' },
   },
   render: (args) => (
-    <div className="max-w-md">
+    <ExampleSection
+      className="max-w-md"
+      description={<>切換 <code>mode</code>，看同一段兩行文字怎麼呈現。字級、外框色和四種模式跟其他輸入欄位相同，對照見 <StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">Field 設計規格</StoryLink>。</>}
+    >
       <Textarea {...args} />
-    </div>
+    </ExampleSection>
   ),
 }
 
+// 只講 Textarea 自己的上下內距;字級、左右內距跟所有輸入欄位相同(Field 規格 SizeMatrix)
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack className="max-w-md">
       <ExampleSection
-        title="固定三行，對照實際內距。"
-        description={<>左右都用 <code>--field-px</code>，上下依尺寸調整。小和標準尺寸共用字級，輸入高度仍有差異。</>}
+        title="一行時跟同尺寸的 Input 等高"
+        description="Textarea 的高度由行數決定，尺寸只改字級和上下內距。上下內距剛好讓只有一行的 Textarea 跟旁邊的 Input 一樣高。這裡縮成一行只是為了對照，只填一行字時用 Input。"
       />
       {(['sm', 'md', 'lg'] as const).map((size) => (
-        <ExampleSection key={size} title={`${size} · ${size === 'lg' ? 'text-body-lg（16 px）' : 'text-body（14 px）'}`} description={<>上下內距 <code>--field-control-py-{size}</code></>}>
-          <Textarea size={size} rows={3} placeholder="請填寫審查意見…" aria-label={`審查意見（${size}）`} />
+        <ExampleSection key={size} title={size} description={<>上下內距 <code>--field-control-py-{size}</code></>}>
+          <div className="flex items-start gap-3">
+            <Input size={size} placeholder="合約編號" aria-label={`合約編號（${size}）`} />
+            <Textarea size={size} rows={1} placeholder="審查意見" aria-label={`審查意見（${size}）`} />
+          </div>
         </ExampleSection>
       ))}
     </ExampleStack>
   ),
 }
 
+// 量測依據 readonly-focus-pointer-invariant.mjs;讀者看 Field 展示 ValueInsteadOfControl,或在 Inspector 切 mode
 export const ModeMatrix: Story = {
   name: '模式對照（編輯 / 展示 / 唯讀 / 停用）',
+  tags: ['test-only'],
   render: () => (
     <ExampleStack className="max-w-md">
       <ExampleSection title="編輯（edit，預設）">
@@ -142,115 +148,22 @@ export const ModeMatrix: Story = {
   ),
 }
 
-export const ColorMatrix: Story = {
-  name: '色彩對照表',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="各狀態色彩" description={<>聚焦以邊框換色表示。欄位有錯誤時，聚焦仍保留 <code>--error</code> 邊框。</>}>
-        <DocTable>
-            <thead>
-              <tr>
-                <Th>狀態</Th>
-                <Th>底色</Th>
-                <Th>邊框</Th>
-                <Th>文字</Th>
-                <Th>空值提示</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <Td mono>edit default</Td>
-                <Td><TokenCell token="--surface" display="surface" /></Td>
-                <Td><TokenCell token="--border" display="border" /></Td>
-                <Td><TokenCell token="--foreground" display="foreground" /></Td>
-                <Td><TokenCell token="--fg-muted" display="fg-muted" /></Td>
-              </tr>
-              <tr>
-                <Td mono>edit focus</Td>
-                <Td><TokenCell token="--surface" display="surface" /></Td>
-                <Td><TokenCell token="--primary" display="primary" /></Td>
-                <Td><TokenCell token="--foreground" display="foreground" /></Td>
-                <Td><TokenCell token="--fg-muted" display="fg-muted" /></Td>
-              </tr>
-              <tr>
-                <Td mono>view</Td>
-                <Td>透明</Td>
-                <Td>透明</Td>
-                <Td><TokenCell token="--foreground" display="foreground" /></Td>
-                <Td>空值顯示「-」</Td>
-              </tr>
-              <tr>
-                <Td mono>readonly</Td>
-                <Td><TokenCell token="--bg-readonly" display="bg-readonly" /></Td>
-                <Td>透明，鍵盤聚焦用 primary</Td>
-                <Td><TokenCell token="--foreground" display="foreground" /></Td>
-                <Td>—</Td>
-              </tr>
-              <tr>
-                <Td mono>disabled</Td>
-                <Td><TokenCell token="--bg-disabled" display="bg-disabled" /></Td>
-                <Td>透明</Td>
-                <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
-                <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
-              </tr>
-              <tr>
-                <Td mono>error</Td>
-                <Td><TokenCell token="--surface" display="surface" /></Td>
-                <Td><TokenCell token="--error" display="error" /></Td>
-                <Td><TokenCell token="--foreground" display="foreground" /></Td>
-                <Td><TokenCell token="--fg-muted" display="fg-muted" /></Td>
-              </tr>
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-
-      <ExampleSection title="實際外觀">
-        <div className="grid grid-cols-1 gap-4 max-w-md">
-          <ExampleGroup>
-            <SpecLabel as="div" mono>edit default</SpecLabel>
-            <Textarea rows={2} placeholder="開始輸入..." aria-label="意見（預設狀態）" />
-          </ExampleGroup>
-          <ExampleGroup>
-            <SpecLabel as="div" mono>readonly</SpecLabel>
-            <Textarea mode="readonly" rows={2} defaultValue="已送出的意見 — 謝謝您的回饋" aria-label="意見（唯讀狀態）" />
-          </ExampleGroup>
-          <ExampleGroup>
-            <SpecLabel as="div" mono>disabled</SpecLabel>
-            <Textarea mode="disabled" rows={2} defaultValue="建議在第一次登入時，示範如何建立專案。" aria-label="意見（停用狀態）" />
-          </ExampleGroup>
-          <ExampleGroup>
-            <SpecLabel as="div" mono>error</SpecLabel>
-            <Textarea error rows={2} defaultValue="資料不全" aria-label="退件原因（錯誤狀態）" />
-          </ExampleGroup>
-        </div>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
 export const RowsResizeMatrix: Story = {
   name: '行數與縮放',
   render: () => (
     <ExampleStack className="max-w-md">
-      <ExampleSection title="初始行數" description={<><code>rows</code> 決定一開始能看到幾行。一般表單可從右下角垂直調整高度，<code>min-height</code> 可限制最小高度。</>}>
-        <div className="flex flex-col gap-3">
-          <ExampleGroup>
-            <SpecLabel as="div" mono>rows=2</SpecLabel>
-            <Textarea rows={2} placeholder="短留言..." aria-label="短留言（兩行）" />
-          </ExampleGroup>
-          <ExampleGroup>
-            <SpecLabel as="div" mono>rows=3(預設)</SpecLabel>
-            <Textarea rows={3} placeholder="詳細描述..." aria-label="詳細描述（三行）" />
-          </ExampleGroup>
-        </div>
+      <ExampleSection title="固定行數" description={<><code>rows</code> 決定一開始看得到幾行。拖曳右下角可以改高度，要限制最矮就加 <code>min-h-*</code>。</>}>
+        <Textarea rows={2} placeholder="短留言…" aria-label="短留言（兩行）" />
       </ExampleSection>
 
-      <ExampleSection title="自動調整高度" paragraph>
-        <TutorialList>
-          <li><code>autoSize</code> 依內容增高。設定 <code>maxRows</code> 後，超過行數就改為捲動。</li>
-          <li><StoryLink kind="Design System/Components/Textarea/展示" name="撐滿對話框的高度">撐滿對話框</StoryLink>用 <code>height="fill"</code>，優先於 <code>autoSize</code>。輸入區最少保留 <code>rows</code> 行，右下角沒有拖曳把手。</li>
-        </TutorialList>
+      <ExampleSection title="跟著內容長高" description={<>在最後一行按 Enter 繼續寫。<code>autoSize</code> 讓框跟著長高，到 <code>maxRows</code> 行後改在框內捲動。</>}>
+        <Textarea autoSize={{ maxRows: 5 }} defaultValue={'確認會議室\n寄出議程\n準備投影片'} aria-label="會前待辦（最多五行）" />
       </ExampleSection>
+
+      <ExampleSection
+        title="撐滿容器"
+        description={<>對話框裡的大量文字用 <code>height="fill"</code> <StoryLink kind="Design System/Components/Textarea/展示" name="撐滿對話框的高度">撐滿剩下的高度</StoryLink>，優先於 <code>autoSize</code>。最少保留 <code>rows</code> 行，右下角沒有拖曳把手。</>}
+      />
     </ExampleStack>
   ),
 }

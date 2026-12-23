@@ -6,12 +6,13 @@ import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { SimulatedBrowser } from '@/design-system/stories-helpers/scene/simulated-browser'
 // 設計稿按鈕用 PenTool:lucide-react 1.x 移除了所有品牌圖示(BL-195 升 1.x,原本用的品牌圖示已不存在)
 import { Paperclip, Camera, PenTool } from 'lucide-react'
 
 /**
- * FileViewer 展示——真實業務場景(工單附件 / 文件配圖 / 設計稿審閱 / 郵件附件 / 活動相集)。
+ * FileViewer 展示——真實業務場景(工單附件 / 文件配圖 / 設計稿審閱 / 不支援的檔案)。
  * 設計規則詳見 `file-viewer.spec.md`。
  *
  * 展示情境都用 picsum.photos 真實圖片 + 真實業務文案,避免 placeholder 與
@@ -23,7 +24,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
-    docs: { description: { component: '需要全螢幕檢視或放大細節時，用 FileViewer。只要在頁面上列出附件時，用 FileItem。' } },
+    docs: { description: { component: '需要全螢幕檢視或放大細節時，用 FileViewer。只要在頁面上列出附件時，用 FileItem。範例中照片的下載以通知模擬。' } },
   },
 }
 export default meta
@@ -32,6 +33,9 @@ type Story = StoryObj
 // 真實圖源:picsum.photos 可直連(seed 讓圖片固定)
 const img = (seed: string, w = 1200, h = 800) =>
   `https://picsum.photos/seed/${seed}/${w}/${h}`
+
+// 照片在別的網域 → 必須自己接 onDownload(file-viewer.spec.md「右 Action」);預設做法只會另開分頁。範例沒有真的檔案可存,跳通知代替(同 FileItem 範例)。
+const startDownload = (file: FileInfo) => { toast({ title: `已開始下載 ${file.name}` }) }
 
 // ── Story 1:工單附件檢視(商品頁圖片與說明欄)─────────────────────────
 
@@ -59,6 +63,7 @@ export const JiraAttachments: Story = {
 
     return (
       <>
+        <Toaster />
         <Button
           variant="tertiary"
           startIcon={Paperclip}
@@ -73,6 +78,7 @@ export const JiraAttachments: Story = {
           files={files}
           open={open}
           onOpenChange={setOpen}
+          onDownload={startDownload}
           index={index}
           onIndexChange={setIndex}
           onDescriptionChange={handleDescriptionChange}
@@ -86,15 +92,15 @@ export const JiraAttachments: Story = {
 // ── Story 2:文件頁面內多張配圖預覽 ──────────────────────────────────────
 
 const notionInlinePics: FileInfo[] = [
-  { id: 'notion-1', url: img('demo-1100', 1600, 900), name: '秋日林道.jpg', mimeType: 'image/jpeg', size: 892_000 },
-  { id: 'notion-2', url: img('demo-1764', 1600, 900), name: '雪地極光.jpg', mimeType: 'image/jpeg', size: 532_000 },
-  { id: 'notion-3', url: img('demo-114', 1600, 900), name: '里斯本電車.jpg', mimeType: 'image/jpeg', size: 744_000 },
+  { id: 'notion-1', url: img('demo-1100', 1600, 900), name: '秋日林道.jpg', mimeType: 'image/jpeg', size: 892_000, description: '第一章開頭，放在標題下方。' },
+  { id: 'notion-2', url: img('demo-1764', 1600, 900), name: '雪地極光.jpg', mimeType: 'image/jpeg', size: 532_000, description: '第二章的跨頁圖，左側留給內文。' },
+  { id: 'notion-3', url: img('demo-114', 1600, 900), name: '里斯本電車.jpg', mimeType: 'image/jpeg', size: 744_000, description: '第三章附圖，圖說寫拍攝地點。' },
 ]
 
 export const NotionGallery: Story = {
   name: '從清單開啟指定配圖',
   parameters: {
-    docs: { description: { story: '從清單點選第二張配圖，檢視器就從第二張開始。也能點縮圖直接跳到另一張。' } },
+    docs: { description: { story: '從清單點選第二張配圖，檢視器就從第二張開始。點縮圖可以直接跳到另一張。按 I 可以選取、複製說明，但不能修改。' } },
   },
   render: () => {
     const [open, setOpen] = React.useState(false)
@@ -102,6 +108,7 @@ export const NotionGallery: Story = {
 
     return (
       <>
+        <Toaster />
         {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md「List wrapper canonical(多 item 間距)」 Rich + surface=form 那一列 gap-2) */}
         <div className="flex flex-col gap-2 w-full max-w-md">
           {notionInlinePics.map((f, i) => (
@@ -122,6 +129,7 @@ export const NotionGallery: Story = {
           files={notionInlinePics}
           open={open}
           onOpenChange={setOpen}
+          onDownload={startDownload}
           index={index}
           onIndexChange={setIndex}
           readOnly
@@ -160,6 +168,7 @@ export const FigmaDesignReview: Story = {
 
     return (
       <>
+        <Toaster />
         <Button variant="tertiary" startIcon={PenTool} onClick={() => setOpen(true)}>
           檢視夏季專刊封面
         </Button>
@@ -167,6 +176,7 @@ export const FigmaDesignReview: Story = {
           files={figmaDesignFile}
           open={open}
           onOpenChange={setOpen}
+          onDownload={startDownload}
           readOnly
         />
       </>
@@ -181,8 +191,10 @@ const gmailAttachments: FileInfo[] = [
   { id: 'gmail-2', url: img('demo-1959'), name: '筆電左前方.jpg', mimeType: 'image/jpeg', size: 312_000, description: '備選角度，供封面排版時參考。' },
 ]
 
+// 量測依據:scripts/data/visual-assertions.json 的截圖;讀者看的在「從清單開啟指定配圖」和設計原則「使用指引」。
 export const GmailAttachmentPreview: Story = {
   name: '逐張查看唯讀附件',
+  tags: ['test-only'],
   parameters: {
     docs: { description: { story: '寄件人提供唯讀附件，不顯示縮圖時仍可用方向鍵換檔。按 I 後可以選取、複製說明，無法修改。' } },
   },
@@ -216,8 +228,10 @@ const eventPhotos: FileInfo[] = Array.from({ length: 6 }, (_, i) => ({
   size: 1_200_000 + i * 80_000,
 }))
 
+// 量測依據:scripts/gates/browser 的 overflow-reveal-selected、board-scroll-edge、focus-indicator 量縮圖列;讀者看的在「核對工單附件與回報人」。
 export const EventPhotosCollection: Story = {
   name: '活動相集 — 縮圖膠卷展開',
+  tags: ['test-only'],
   parameters: {
     docs: { description: { story: '用縮圖挑一張攝影展入選作品，按 I 補上說明。離開欄位後，這次修改會保留到頁面重新整理。' } },
   },

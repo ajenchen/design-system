@@ -140,8 +140,8 @@ export const Overview: Story = {
     <TutorialPage>
       <TutorialSection title="標準（md）與寬鬆（lg）間距">
         <div className="max-w-3xl">
-          <SpaceRow utility="--layout-space-tight" mdValue="12px" lgValue="16px" usage="標頭上下留白、配合使用的元素之間" />
-          <SpaceRow utility="--layout-space-loose" mdValue="16px" lgValue="24px" usage="容器左右留白、並列欄位之間" />
+          <SpaceRow utility="--layout-space-tight" mdValue="12px" lgValue="16px" usage="標頭上下留白、配合使用的元素之間，例如切換和它控制的圖" />
+          <SpaceRow utility="--layout-space-loose" mdValue="16px" lgValue="24px" usage="容器左右留白、並列欄位之間；最後一欄到按鈕列留兩倍" />
           <SpaceRow utility="--layout-space-bottom" mdValue="48px" lgValue="48px" usage="內容區最後一個一般元素到下緣" />
           <SpaceRow utility="--layout-space-viewport-inset" mdValue="48px" lgValue="48px" usage="浮層外框與視窗邊緣的安全距離" />
         </div>

@@ -1,6 +1,7 @@
 // @anatomy-exempt: anatomy 參考用靜態 props / 責任 / 色彩對照表（純文件,非互動資料表格,不需 DataTable runtime）
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
+import { Search, X } from 'lucide-react'
 import { Field, FieldLabel, FieldDescription, FieldError, FieldGroup, useFieldState, fieldChromeVariants } from './field'
 import { cn } from '@/lib/utils'
 import { Input } from '@/design-system/components/Input/input'
@@ -11,7 +12,7 @@ import { Switch } from '@/design-system/components/Switch/switch'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -25,7 +26,10 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="欄位結構" description="每欄有標籤和輸入區，可加上說明或錯誤訊息。Field 負責排列和傳遞狀態，輸入元件負責顯示與格式化值。">
+      <ExampleSection
+        title="欄位結構"
+        description={<>每欄有標籤和輸入區，可加上說明或錯誤訊息。只影響這一欄的動作放在<StoryLink kind="Design System/Components/Field/展示" name="標籤行的次要動作">標籤列右端</StoryLink>。Field 負責排列和傳遞狀態，輸入元件負責顯示與格式化值。</>}
+      >
         <div className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-xl bg-muted/20">
           <FieldGroup>
             <Field required>
@@ -94,14 +98,6 @@ interface InspectorArgs {
 
 export const Inspector: Story = {
   name: '元件檢閱器',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '調整 `orientation` 與 `labelWidth` 比較排列。開啟 `invalid` 查看邊框和錯誤訊息。',
-      },
-    },
-  },
   args: {
     orientation: 'vertical',
     size: 'md',
@@ -139,25 +135,30 @@ export const Inspector: Story = {
   render: (args) => {
     const { orientation, size, mode, required, invalid, disabled, labelWidth } = args as InspectorArgs
     return (
-      <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-xl">
-        <Field
-          orientation={orientation}
-          size={size}
-          mode={mode}
-          required={required}
-          invalid={invalid}
-          disabled={disabled}
-          labelWidth={orientation === 'horizontal' ? labelWidth : undefined}
-        >
-          <FieldLabel>電子郵件</FieldLabel>
-          <Input type="email" defaultValue={invalid ? 'invalid-email@' : 'ada@example.com'} />
-          {invalid ? (
-            <FieldError>請輸入有效的電子郵件地址</FieldError>
-          ) : (
-            <FieldDescription>我們不會公開您的電子郵件</FieldDescription>
-          )}
-        </Field>
-      </div>
+      <ExampleSection
+        title="元件檢閱器"
+        description={<>調整 <code>orientation</code> 與 <code>labelWidth</code> 比較排列。開啟 <code>invalid</code> 查看邊框和錯誤訊息。</>}
+      >
+        <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-xl">
+          <Field
+            orientation={orientation}
+            size={size}
+            mode={mode}
+            required={required}
+            invalid={invalid}
+            disabled={disabled}
+            labelWidth={orientation === 'horizontal' ? labelWidth : undefined}
+          >
+            <FieldLabel>電子郵件</FieldLabel>
+            <Input type="email" defaultValue={invalid ? 'invalid-email@' : 'ada@example.com'} />
+            {invalid ? (
+              <FieldError>請輸入有效的電子郵件地址</FieldError>
+            ) : (
+              <FieldDescription>我們不會公開您的電子郵件</FieldDescription>
+            )}
+          </Field>
+        </div>
+      </ExampleSection>
     )
   },
 }
@@ -166,7 +167,10 @@ export const OrientationMatrix: Story = {
   name: '方向與控制元件對照',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="垂直排列（預設）" description="標籤在輸入區上方，兩者相隔 4 px。">
+      <ExampleSection
+        title="垂直排列（預設）"
+        description={<>標籤在輸入區上方，兩者相隔 4 px。欄位之間用 <code>--layout-space-loose</code> 隔開，密度 md 為 16 px，lg 為 24 px。</>}
+      >
         <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2 max-w-4xl">
           <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
             <FieldGroup>
@@ -197,13 +201,18 @@ export const OrientationMatrix: Story = {
 
       <ExampleSection
         title="水平排列"
-        description={<>標籤在輸入區左側，預設依內容決定寬度。用 <code>FieldGroup</code> 的 <code>labelWidth</code> 對齊整組欄位。</>}
+        description={<>標籤在輸入區左側，兩者相隔 12 px。說明和錯誤訊息對齊輸入框，不放到標籤下方。用 <code>FieldGroup</code> 的 <code>labelWidth</code> 對齊整組欄位。切換後立刻生效的設定用開關，跟表單一起送出的用勾選框。</>}
       >
         <div className="border border-dashed border-divider rounded-md p-[var(--layout-space-loose)] max-w-2xl">
           <FieldGroup labelWidth={120}>
             <Field orientation="horizontal" required>
               <FieldLabel>電子郵件</FieldLabel>
               <Input type="email" defaultValue="user@example.com" />
+            </Field>
+            <Field orientation="horizontal" invalid>
+              <FieldLabel>公司網址</FieldLabel>
+              <Input defaultValue="acme" />
+              <FieldError>請輸入完整網址，例如 https://acme.com</FieldError>
             </Field>
             <Field orientation="horizontal">
               <FieldLabel>時區</FieldLabel>
@@ -216,7 +225,7 @@ export const OrientationMatrix: Story = {
               />
             </Field>
             <Field orientation="horizontal">
-              <FieldLabel>訂閱電子報</FieldLabel>
+              <FieldLabel>自動儲存</FieldLabel>
               {/* 混合表單(Input/Select 同列)= Form-edit 情境 → Switch 跟其他控件同起點
                   (switch.spec.md「設定列 vs 水平 Field」;2026-10-21 起是預設,不再需要 ml-0 覆寫) */}
               <Switch defaultChecked />
@@ -235,13 +244,87 @@ export const OrientationMatrix: Story = {
   ),
 }
 
+// ── 輸入框的尺寸與色彩:Input / NumberInput / LinkInput / DatePicker 等欄位共用同一份外框(field-wrapper.tsx),數值只在這裡對照 ──
+
+function SearchField(props: Omit<React.ComponentProps<typeof Input>, 'value' | 'onChange' | 'defaultValue' | 'startIcon' | 'endAction'>) {
+  const [value, setValue] = React.useState('無線耳機')
+  return (
+    <Input
+      {...props}
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+      startIcon={Search}
+      endAction={value ? { icon: X, label: '清除', onClick: () => setValue('') } : undefined}
+    />
+  )
+}
+
+/** 兩種密度各畫一份真的輸入框,高度是量到的,不是另抄的數字。 */
+function MeasuredSearchField({ density, size }: { density: 'md' | 'lg'; size: 'sm' | 'md' | 'lg' }) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const [height, setHeight] = React.useState<number>()
+  React.useLayoutEffect(() => {
+    const box = ref.current?.firstElementChild
+    if (box) setHeight(Math.round(box.getBoundingClientRect().height))
+  }, [density, size])
+  return (
+    <div data-density={density} className="flex flex-col gap-1">
+      <div ref={ref}><SearchField size={size} width={176} aria-label={`搜尋商品（密度 ${density}、尺寸 ${size}）`} /></div>
+      <SpecLabel mono>{height === undefined ? '' : `${height} px`}</SpecLabel>
+    </div>
+  )
+}
+
+const CONTROL_SIZES = ['sm', 'md', 'lg'] as const
+const CONTROL_SIZE_ROWS: { label: string; cells: Record<(typeof CONTROL_SIZES)[number], [token: string | undefined, value: string | undefined]> }[] = [
+  { label: '高度', cells: { sm: ['--field-height-sm', undefined], md: ['--field-height-md', undefined], lg: ['--field-height-lg', undefined] } },
+  { label: '左右內距', cells: { sm: ['--field-px', '12 px'], md: ['--field-px', '12 px'], lg: ['--field-px', '12 px'] } },
+  { label: '元素間距', cells: { sm: ['gap-2', '8 px'], md: ['gap-2', '8 px'], lg: ['gap-2', '8 px'] } },
+  { label: '字級', cells: { sm: ['text-body', '14 px'], md: ['text-body', '14 px'], lg: ['text-body-lg', '16 px'] } },
+  { label: '圖示', cells: { sm: [undefined, '16 px'], md: [undefined, '16 px'], lg: [undefined, '20 px'] } },
+  { label: '尾端操作的底色直徑', cells: { sm: [undefined, '18 px'], md: [undefined, '18 px'], lg: [undefined, '22 px'] } },
+]
+
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
+      <ExampleSection title="輸入框" description="輸入欄位和同尺寸的按鈕等高。前兩列分別用密度 md 和 lg 畫出真的輸入框，下方是量到的高度。其他數值不隨密度改變。">
+        <DocTable aria-label="輸入框尺寸對照表">
+          <thead>
+            <tr>
+              <Th>屬性</Th>
+              {CONTROL_SIZES.map((size) => <Th key={size}>{size}{size === 'md' ? '（預設）' : ''}</Th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {(['md', 'lg'] as const).map((density) => (
+              <tr key={density}>
+                <Td>密度 {density}</Td>
+                {CONTROL_SIZES.map((size) => <Td key={size}><MeasuredSearchField density={density} size={size} /></Td>)}
+              </tr>
+            ))}
+            {CONTROL_SIZE_ROWS.map(({ label, cells }) => (
+              <tr key={label}>
+                <Td>{label}</Td>
+                {CONTROL_SIZES.map((size) => {
+                  const [token, value] = cells[size]
+                  return (
+                    <Td key={size} mono>
+                      {token && <div>{token}</div>}
+                      {value && <SpecLabel as="div" mono>{value}</SpecLabel>}
+                    </Td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </DocTable>
+      </ExampleSection>
+
       <ExampleSection
-        title="輸入區最小高度"
-        description={<><code>--field-height-*</code> 在密度 md 下依序為 28、32、36 px，密度 lg 下為 32、36、40 px。輸入框填滿單行高度，開關和勾選框保留自己的尺寸並垂直置中。</>}
+        title="放進表單欄位"
+        description="尺寸只在 Field 設定一次，裡面的輸入元件會跟著改。開關不會撐到輸入框的高度，只垂直置中。標籤、說明和錯誤訊息固定 14 px。"
       >
         <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-3">
           {(['sm', 'md', 'lg'] as const).map(size => (
@@ -262,6 +345,10 @@ export const SizeMatrix: Story = {
                     options={[{ value: 'tw', label: '台北' }]}
                     defaultValue="tw"
                   />
+                </Field>
+                <Field size={size}>
+                  <FieldLabel>開啟通知</FieldLabel>
+                  <Switch defaultChecked />
                 </Field>
               </FieldGroup>
             </ExampleGroup>
@@ -302,65 +389,94 @@ export const StateBehavior: Story = {
         </div>
       </ExampleSection>
 
-      <ExampleSection title="停用（disabled）" description="整欄無法修改，標籤、輸入區和說明一起變淡。">
+      <ExampleSection title="停用（disabled）" description="整欄無法修改，標籤、輸入區和說明一起變淡。停用原因寫在說明文字，不要只放在滑過才看得到的提示裡。">
         <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
           <Field disabled>
-            <FieldLabel>方案升級</FieldLabel>
-            <Input defaultValue="Pro 方案" />
-            <FieldDescription>目前方案不可手動修改</FieldDescription>
+            <FieldLabel>結算幣別</FieldLabel>
+            <Input defaultValue="新臺幣" />
+            <FieldDescription>先選好收款帳戶，才能更換幣別</FieldDescription>
           </Field>
-        </div>
-      </ExampleSection>
-
-      <ExampleSection
-        title="唯讀（readonly）"
-        description={<>輸入框維持原高，底色改為 <code>--bg-readonly</code>。有值時可用鍵盤聚焦並複製。</>}
-      >
-        <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
-          <Field mode="readonly">
-            <FieldLabel>註冊時間</FieldLabel>
-            <Input defaultValue="2026-04-18 10:35" />
-          </Field>
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="水平排列的必填欄位（md）">
-        <div className="border border-dashed border-divider rounded-md p-[var(--layout-space-loose)] max-w-2xl">
-          <FieldGroup labelWidth={120}>
-            <Field orientation="horizontal" required size="md">
-              <FieldLabel>姓名</FieldLabel>
-              <Input defaultValue="Ada Chen" />
-            </Field>
-            <Field orientation="horizontal" size="md">
-              <FieldLabel>電子郵件</FieldLabel>
-              <Input type="email" defaultValue="user@example.com" />
-            </Field>
-            <Field orientation="horizontal" size="md" invalid>
-              <FieldLabel>公司網址</FieldLabel>
-              <Input defaultValue="not-a-url" />
-              <FieldError>請輸入完整網址(包含 https://)</FieldError>
-            </Field>
-          </FieldGroup>
         </div>
       </ExampleSection>
     </ExampleStack>
   ),
 }
 
+const CONTROL_COLOR_ROWS = [
+  { state: 'default', bg: '--surface', text: '--foreground', border: '--border', icon: '--fg-muted', props: {} },
+  { state: 'hover', bg: '--surface', text: '--foreground', border: '--border-hover', icon: '--fg-muted', props: {} },
+  { state: 'focus', bg: '--surface', text: '--foreground', border: '--primary', icon: '--fg-muted', props: {} },
+  { state: 'error', bg: '--surface', text: '--foreground', border: '--error', icon: '--fg-muted', props: { error: true } },
+  { state: 'error:hover', bg: '--surface', text: '--foreground', border: '--error-hover', icon: '--fg-muted', props: { error: true } },
+  { state: 'readonly', bg: '--bg-readonly', text: '--foreground', border: 'transparent', icon: '--fg-muted', props: { mode: 'readonly' } },
+  { state: 'disabled', bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent', icon: '--fg-disabled', props: { mode: 'disabled' } },
+] as const
+
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
       <ExampleSection
-        title="表單色彩"
+        title="輸入框"
+        description={<>滑過 hover 列、聚焦 focus 列，對照右側的邊框色。有錯誤時聚焦，邊框維持 <code>--error</code>。唯讀欄位用鍵盤聚焦時，邊框轉為 <code>--primary</code>。提示文字和圖示同色。</>}
+      >
+        <DocTable aria-label="輸入框色彩對照表" align="middle">
+          <thead>
+            <tr>
+              <Th>狀態</Th>
+              <Th>預覽</Th>
+              <Th>底色</Th>
+              <Th>文字</Th>
+              <Th>邊框</Th>
+              <Th>圖示</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {CONTROL_COLOR_ROWS.map(({ state, bg, text, border, icon, props }) => (
+              <tr key={state}>
+                <Td mono>{state}</Td>
+                <Td><SearchField {...props} width={176} aria-label={`搜尋商品（${state}）`} /></Td>
+                <Td><TokenCell token={bg} /></Td>
+                <Td><TokenCell token={text} /></Td>
+                <Td><TokenCell token={border} /></Td>
+                <Td><TokenCell token={icon} /></Td>
+              </tr>
+            ))}
+          </tbody>
+        </DocTable>
+      </ExampleSection>
+
+      <ExampleSection title="尾端操作" description="例如清除和顯示密碼。唯讀與停用時不顯示。">
+        <DocTable aria-label="尾端操作色彩對照表">
+          <thead><tr><Th>元素</Th><Th>default</Th><Th>hover</Th><Th>active</Th></tr></thead>
+          <tbody>
+            <tr>
+              <Td>圖示</Td>
+              <Td><TokenCell token="--fg-muted" /></Td>
+              <Td><TokenCell token="--fg-secondary" /></Td>
+              <Td><TokenCell token="--fg-secondary" /></Td>
+            </tr>
+            <tr>
+              <Td>底色</Td>
+              <Td><TokenCell token="transparent" /></Td>
+              <Td><TokenCell token="--neutral-hover" /></Td>
+              <Td><TokenCell token="--neutral-active" /></Td>
+            </tr>
+          </tbody>
+        </DocTable>
+      </ExampleSection>
+
+      <ExampleSection
+        title="標籤和訊息"
         description={<>一般表單的標籤用 <code>--foreground</code>。整組欄位含就地編輯或 Field 設為 <code>mode="view"</code> 時，標籤改用 <code>--fg-secondary</code>。</>}
       >
-        <DocTable>
+        <DocTable aria-label="標籤和訊息色彩對照表">
             <thead>
               <tr>
                 <Th>元素</Th>
                 <Th>預設</Th>
                 <Th>錯誤</Th>
+                <Th>唯讀</Th>
                 <Th>停用</Th>
               </tr>
             </thead>
@@ -368,17 +484,20 @@ export const ColorMatrix: Story = {
               <tr>
                 <Td mono>FieldLabel</Td>
                 <Td><TokenCell token="--foreground" display="foreground" /></Td>
-                <Td><TokenCell token="--foreground" display="foreground(不變)" /></Td>
+                <Td><TokenCell token="--foreground" display="foreground" /></Td>
+                <Td><TokenCell token="--foreground" display="foreground" /></Td>
                 <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
               </tr>
               <tr>
                 <Td mono>必填星號</Td>
                 <Td><TokenCell token="--fg-muted" display="fg-muted" /></Td>
-                <Td><TokenCell token="--fg-muted" display="fg-muted(不變)" /></Td>
+                <Td><TokenCell token="--fg-muted" display="fg-muted" /></Td>
+                <Td><TokenCell token="--fg-muted" display="fg-muted" /></Td>
                 <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
               </tr>
               <tr>
                 <Td mono>FieldDescription</Td>
+                <Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td>
                 <Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td>
                 <Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td>
                 <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
@@ -387,112 +506,11 @@ export const ColorMatrix: Story = {
                 <Td mono>FieldError</Td>
                 <Td>無訊息時隱藏</Td>
                 <Td><TokenCell token="--error-text" display="error-text" /></Td>
+                <Td>無訊息時隱藏</Td>
                 <Td><TokenCell token="--error-text" display="error-text" /></Td>
-              </tr>
-              <tr>
-                <Td>輸入框邊框</Td>
-                <Td><TokenCell token="--border" display="border" /></Td>
-                <Td><TokenCell token="--error" display="error(border)" /></Td>
-                <Td>透明</Td>
-              </tr>
-              <tr>
-                <Td>輸入框底色</Td>
-                <Td><TokenCell token="--surface" display="surface" /></Td>
-                <Td><TokenCell token="--surface" display="surface" /></Td>
-                <Td><TokenCell token="--bg-disabled" display="bg-disabled" /></Td>
               </tr>
             </tbody>
           </DocTable>
-      </ExampleSection>
-
-      <ExampleSection title="欄位對照">
-        <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2 max-w-4xl">
-          <ExampleGroup>
-            <SpecLabel as="div" mono>default</SpecLabel>
-            <Field>
-              <FieldLabel>電子郵件</FieldLabel>
-              <Input type="email" placeholder="name@example.com" />
-              <FieldDescription>我們不會公開您的電子郵件</FieldDescription>
-            </Field>
-          </ExampleGroup>
-          <ExampleGroup>
-            <SpecLabel as="div" mono>required</SpecLabel>
-            <Field required>
-              <FieldLabel>姓名</FieldLabel>
-              <Input placeholder="請輸入姓名" />
-              <FieldDescription>本欄位為必填(label 前有星號 *)</FieldDescription>
-            </Field>
-          </ExampleGroup>
-          <ExampleGroup>
-            <SpecLabel as="div" mono>invalid</SpecLabel>
-            <Field invalid>
-              <FieldLabel>Email</FieldLabel>
-              <Input type="email" defaultValue="invalid@" />
-              <FieldError>請輸入有效的電子郵件地址</FieldError>
-            </Field>
-          </ExampleGroup>
-          <ExampleGroup>
-            <SpecLabel as="div" mono>disabled</SpecLabel>
-            <Field disabled>
-              <FieldLabel>方案</FieldLabel>
-              <Input defaultValue="Pro 方案" />
-              <FieldDescription>目前方案不可手動修改</FieldDescription>
-            </Field>
-          </ExampleGroup>
-        </div>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-export const FieldGroupBehavior: Story = {
-  name: 'FieldGroup — 多 Field 堆疊',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection
-        title="欄位間距"
-        description={<><code>FieldGroup</code> 用 <code>--layout-space-loose</code> 控制欄位間距，密度 md 為 16 px，lg 為 24 px。</>}
-      >
-        <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2 max-w-4xl">
-          <ExampleGroup className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
-            <SpecLabel as="div" mono>垂直排列</SpecLabel>
-            <FieldGroup>
-              <Field required>
-                <FieldLabel>姓名</FieldLabel>
-                <Input placeholder="請輸入姓名" />
-              </Field>
-              <Field required>
-                <FieldLabel>電子郵件</FieldLabel>
-                <Input type="email" placeholder="name@example.com" />
-              </Field>
-              <Field>
-                <FieldLabel>公司</FieldLabel>
-                <Input placeholder="選填" />
-              </Field>
-            </FieldGroup>
-          </ExampleGroup>
-          <ExampleGroup className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
-            <SpecLabel as="div" mono>水平排列</SpecLabel>
-            {/* labelWidth:同表單 horizontal Field 必統一 label 寬(field-group.spec.md「FieldGroup labelWidth cascade」;硬規則在 field.spec.md「horizontal」)*/}
-            <FieldGroup labelWidth={120}>
-              <Field orientation="horizontal" required>
-                <FieldLabel>姓名</FieldLabel>
-                <Input placeholder="請輸入姓名" />
-              </Field>
-              <Field orientation="horizontal">
-                <FieldLabel>電子郵件</FieldLabel>
-                <Input type="email" placeholder="name@example.com" />
-              </Field>
-              <Field orientation="horizontal">
-                <FieldLabel>時區</FieldLabel>
-                <Select
-                  options={[{ value: 'tw', label: '台北 (UTC+8)' }]}
-                  defaultValue="tw"
-                />
-              </Field>
-            </FieldGroup>
-          </ExampleGroup>
-        </div>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -564,7 +582,7 @@ export const Accessibility = {
       <li>Tab 依序移到可操作的元件。點標籤可聚焦對應的輸入框，標籤旁的說明與動作可獨立操作。</li>
       <li>Enter 和 Escape 的行為由輸入元件或表單決定。展開選單時，先按 Escape 收起選單。</li>
       <li>有外框的輸入元件聚焦時，1 px 邊框轉為主色。唯讀時只在鍵盤聚焦時變色。</li>
-      <li>錯誤訊息用 <code>role="alert"</code> 播報。文字對比至少 4.5:1，介面元素至少 3:1。</li>
+      <li>錯誤訊息用 <code>role="alert"</code> 播報。</li>
     </TutorialList>
   ),
 }

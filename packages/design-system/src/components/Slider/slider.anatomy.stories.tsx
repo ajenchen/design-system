@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Slider } from './slider'
 import { useState } from 'react'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
@@ -47,9 +47,6 @@ export const Overview: Story = {
 
 export const Inspector: StoryObj<typeof Slider> = {
   name: '元件檢閱器',
-  parameters: {
-    docs: { description: { story: '把 defaultValue 改成 [20, 80] 查看區間，再調整 step 並按方向鍵比較每次移動的距離。' } },
-  },
   args: {
     'aria-label': '音量',
     defaultValue: [60],
@@ -71,7 +68,12 @@ export const Inspector: StoryObj<typeof Slider> = {
     disabled: { control: 'boolean' },
   },
   render: (args) => (
-    <Slider key={JSON.stringify(args.defaultValue)} {...args} className="max-w-md" />
+    <ExampleSection
+      title="元件檢閱器"
+      description={<>把 defaultValue 改成 [20, 80] 查看區間，再調整 step 並按方向鍵比較每次移動的距離。放進唯讀或純顯示的 Field 時，滑桿只顯示數值，對照見<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}
+    >
+      <Slider key={JSON.stringify(args.defaultValue)} {...args} className="max-w-md" />
+    </ExampleSection>
   ),
 }
 
@@ -92,7 +94,7 @@ export const ColorMatrix: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <ExampleSection title="容器高度" description="size 決定容器高度，方便與同尺寸的欄位並排。三種尺寸的軌道厚度都是 4px，把手直徑 16px，邊框 2px。" className="max-w-md">
+    <ExampleSection title="容器高度" description="size 只改變容器高度，依序為 h-field-sm、h-field-md 和 h-field-lg，方便與同尺寸的欄位並排。三種尺寸的軌道厚度都是 4px，把手直徑 16px，邊框 2px。" className="max-w-md">
       {(['sm', 'md', 'lg'] as const).map(size => (
         <div key={size} className="flex items-center gap-3 px-[var(--layout-space-loose)] border border-dashed border-divider rounded-md">
           <SpecLabel mono className="w-8">{size}</SpecLabel>
@@ -107,57 +109,41 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack className="max-w-md">
-      <ExampleSection title="滑過與拖曳" description="滑過把手時，邊框和陰影分別使用 --primary-hover 和 --elevation-100。按住拖曳時換成 --primary-active 和 --elevation-200。">
-        <Slider defaultValue={[50]} aria-label="音量" />
-      </ExampleSection>
-      <ExampleSection title="停用" description="把手位置仍然可見。滑過時不顯示陰影，也無法拖動。">
-        <Slider defaultValue={[50]} disabled aria-label="音量（停用）" />
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-export const ColorBindingRule: Story = {
-  name: '區間填色與把手邊框',
-  render: () => (
-    <ExampleStack className="max-w-md">
-      <ExampleSection title="一般區間" description="靜止時，把手邊框和選取區間同色。將滑鼠移到其中一端，只有該把手的邊框變色，區間填色保持不變。">
+      <ExampleSection title="滑過與拖曳" description={<>靜止時，把手邊框和選取區間同色。將滑鼠移到其中一端，只有那個把手的邊框改用 <code>--primary-hover</code>，並加上 <code>--elevation-100</code> 的陰影。按住拖曳時換成 <code>--primary-active</code> 和 <code>--elevation-200</code>。區間填色不變。</>}>
         <Slider defaultValue={[20, 80]} aria-label="價格區間" />
       </ExampleSection>
-      <ExampleSection title="停用區間" description="把手邊框與區間一起變灰。把手底色改用不透明的頁面背景色，避免透出下方軌道。">
+      <ExampleSection title="停用" description="顏色變灰，仍能從把手位置和填色長度看出目前的值。把手底色改用不透明的頁面背景色，避免透出下方軌道。滑過時不顯示陰影，也無法拖動。">
         <Slider defaultValue={[20, 80]} disabled aria-label="價格區間（停用）" />
       </ExampleSection>
     </ExampleStack>
   ),
 }
 
-export const KeyboardMatrix: Story = {
-  name: '鍵盤步階',
+export const Accessibility: Story = {
+  name: '無障礙與鍵盤',
   render: () => {
     const [volume, setVolume] = useState([50])
     return (
-      <ExampleSection title="每次調整 5 個百分點" description="按 Tab 移到把手，先按一次左方向鍵，再按 Page Up。音量會從 50% 變成 45%，接著升到 95%。" className="max-w-md">
-        <ExampleGroup>
-          <Slider value={volume} onValueChange={setVolume} step={5} aria-label="音量" />
-          <ExampleCaption>音量 {volume[0]}%</ExampleCaption>
-        </ExampleGroup>
-        <TutorialList>
-          <li>← 或 ↓ 減少一步，→ 或 ↑ 增加一步。</li>
-          <li>Page Down 或 Page Up 一次減少或增加十步。</li>
-          <li>Home 跳到最小值，End 跳到最大值。</li>
-        </TutorialList>
-      </ExampleSection>
+      <ExampleStack>
+        <ExampleSection title="每次調整 5 個百分點" description="按 Tab 移到把手，先按一次左方向鍵，再按 Page Up。音量會從 50% 變成 45%，接著升到 95%。" className="max-w-md">
+          <ExampleGroup>
+            <Slider value={volume} onValueChange={setVolume} step={5} aria-label="音量" />
+            <ExampleCaption>音量 {volume[0]}%</ExampleCaption>
+          </ExampleGroup>
+          <TutorialList>
+            <li>← 或 ↓ 減少一步，→ 或 ↑ 增加一步。</li>
+            <li>Page Down 或 Page Up 一次減少或增加十步。</li>
+            <li>Home 跳到最小值，End 跳到最大值。</li>
+          </TutorialList>
+        </ExampleSection>
+        <ExampleSection title="名稱與焦點" paragraph>
+          <TutorialList>
+            <li>獨立使用時以 <code>aria-label</code> 標明用途。在 Field 裡可由 FieldLabel 提供名稱。</li>
+            <li>區間的兩個把手都具有 <code>role="slider"</code>。傳入「價格」作為 aria-label 時，兩端分別命名為「價格 (1)」和「價格 (2)」。放在 Field 裡時，兩端是欄位標籤加上「最小」和「最大」。</li>
+            <li>按 Tab 依序移到兩個把手，用 Shift + Tab 返回。鍵盤焦點以 <code>--ring</code> 標示，與滑鼠滑過的陰影分開。</li>
+          </TutorialList>
+        </ExampleSection>
+      </ExampleStack>
     )
   },
-}
-
-export const Accessibility = {
-  name: '無障礙與鍵盤',
-  render: () => (
-    <TutorialList>
-      <li>獨立使用時以 <code>aria-label</code> 標明用途。在 Field 裡可由 FieldLabel 提供名稱。</li>
-      <li>區間的兩個把手都具有 <code>role="slider"</code>。傳入「價格」作為 aria-label 時，兩端分別命名為「價格 (1)」和「價格 (2)」。放在 Field 裡時，兩端是欄位標籤加上「最小」和「最大」。</li>
-      <li>按 Tab 依序移到兩個把手，用 Shift + Tab 返回。鍵盤焦點以 <code>--ring</code> 標示，與滑鼠滑過的陰影分開。</li>
-    </TutorialList>
-  ),
 }

@@ -304,7 +304,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon。箭頭本身就是共用
 
 **打字跳位**:焦點移到**下一個**名字以該字開頭的可見列(從目前這一列的下一列往後找,到底繞回第一列;折疊大小寫)。1 秒內連打多個字 = 以整串比對(「fr」→ Frontend);連打同一個字母而沒有名字以「bb」開頭時,退回在同字母的列之間輪流。`Space` 不算(它是選取)。依據 W3C APG Tree View(<https://www.w3.org/WAI/ARIA/apg/patterns/treeview/>)與 `ds-canonical/references/keyboard-model-canonical.md` 五條判準第 2 條;1 秒的累積窗與同字母退回是 AI 推導。
 
-**列被刪掉時焦點接力**:consumer 從資料裡拿掉節點時,焦點若在那一列、它的按鈕、或從它打開的 ⋯ 選單 / 確認框裡,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」,以畫面順序的可見列計(下一個可能是頂層節點、上一個可能就是父節點)。收合中的分支不算候選(整段子樹一起卸載,落點是收合的那個父節點)。刪到一個不剩 → 落在樹本身;產品清空後另外畫空狀態的,自己把焦點放到空狀態的主要動作,樹不搶。**不接力的兩種**:那一列只是搬到別層(⋯ 選單的移入 / 移出),或產品自己用 `focusAfterCollectionRemoval` 指定了落點。範例與驗證 = `tree-view.stories.tsx`「刪除後焦點接力」。
+**列被刪掉時焦點接力**:consumer 從資料裡拿掉節點時,焦點若在那一列、它的按鈕、或從它打開的 ⋯ 選單 / 確認框裡,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」,以畫面順序的可見列計(下一個可能是頂層節點、上一個可能就是父節點)。收合中的分支不算候選(整段子樹一起卸載,落點是收合的那個父節點)。刪到一個不剩 → 落在樹本身;產品清空後另外畫空狀態的,自己把焦點放到空狀態的主要動作,樹不搶。**不接力的兩種**:那一列只是搬到別層(⋯ 選單的移入 / 移出),或產品自己用 `focusAfterCollectionRemoval` 指定了落點。test-only 範例與驗證 = `tree-view.stories.tsx`「刪除後焦點接力」。
 
 焦點在**列上的按鈕**上:`→` / `←` 換下一顆 / 上一顆(最後一顆再按 `→` 不動,第一顆再按 `←` 回到這一列);`↑` / `↓` 回到上 / 下一列、`Home` / `End` 到第一 / 最後一列,會開選單的按鈕也一樣(開選單用 `Enter` / `Space`);`Enter` / `Space` = 按鈕自己的動作;`Tab` / `Shift+Tab` 一下就離開整棵樹。跟側欄、檔案清單同一張表,正本與決定來源 = `../../../ds-canonical/references/keyboard-model-canonical.md`「列上有小按鈕的一串」(user 2026-09-25 拍板)。
 
@@ -527,7 +527,7 @@ TreeItem props slots(consumer 決定 node 視覺):
 
 ## Anatomy story 涵蓋
 
-關鍵決策維度是 selection × expanded × indent × size × context(`'sidebar'` / `'menu'`)。`Inspector` 用 Controls 即時切換 size / context / selectionMode / expandOnSelect / stepNavigation;`Overview`、`SizeMatrix`、`ColorMatrix`、元件特有的 `IndentMatrix`(縮排規則)、`StateBehavior`(selected 與 expanded 是兩件事)、`KeyboardMatrix`、`Accessibility` 以靜態矩陣呈現。單節點看不出樹形,所以範例一律用多層巢狀的真實資料。
+關鍵決策維度是 selection × expanded × indent × size × context(`'sidebar'` / `'menu'`)。`Inspector` 用 Controls 即時切換 size / context / selectionMode / expandOnSelect / stepNavigation;`Overview`、`SizeMatrix`(含縮排)、`ColorMatrix`、`StateBehavior`(selected 與 expanded 是兩件事)、`Accessibility`(含按鍵表)以靜態矩陣呈現。單節點看不出樹形,所以範例一律用多層巢狀的真實資料。
 
 ---
 

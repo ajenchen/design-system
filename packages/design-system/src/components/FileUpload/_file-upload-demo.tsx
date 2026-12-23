@@ -41,7 +41,7 @@ export function RejectedAlert({ rejected, limit }: { rejected: { names: string[]
 export function LiveFileUpload({ limit, ...props }: Omit<React.ComponentProps<typeof FileUpload>, 'files' | 'onUpload' | 'onRemove' | 'onReject'> & { limit?: string }) {
   const demo = useDemoFiles({ single: !props.multiple })
   return (
-    <div className="flex flex-col gap-[var(--layout-space-tight)]">
+    <div className="flex w-full flex-col gap-[var(--layout-space-tight)]">
       <FileUpload {...props} files={demo.files} fileListMode="compact" onUpload={demo.onUpload} onRemove={demo.onRemove} onReject={demo.onReject} />
       <RejectedAlert rejected={demo.rejected} limit={limit ?? '大小'} />
     </div>

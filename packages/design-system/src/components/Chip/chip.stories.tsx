@@ -5,6 +5,7 @@ import { Badge } from '@/design-system/components/Badge/badge'
 import { AgentMessage } from '@/design-system/components/AgentPanel/agent-panel'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import type { FileInfo } from '@/design-system/components/FileViewer/file-viewer-types'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
 
 const meta: Meta<typeof ChipGroup> = {
   title: 'Design System/Components/Chip/展示',
@@ -22,7 +23,8 @@ type Story = StoryObj<typeof ChipGroup>
 // ── Default ──────────────────────────────────────────────────────────────────
 
 export const Default: Story = {
-  name: '預設',
+  name: '多選',
+  parameters: { docs: { description: { story: '文章可以同時符合多個分類。再按一次就取消，也能一個都不選。' } } },
   render: () => {
     const [value, setValue] = useState<string[]>(['TypeScript'])
     return (
@@ -60,8 +62,10 @@ const KB_CATEGORIES = [
   ['case', '客戶案例'], ['security', '資安通報'], ['hr', '人資公告'], ['finance', '財務報表'],
 ] as const
 
+// 只供量測(dropdown-menu-keyboard-invariant.mjs 量單選選單的鍵盤):讀者看設計原則「超出處理:換行 vs 捲動 vs 選單」
 export const SingleSelectionMenu: Story = {
   name: '單選:放不下時的選單',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '試著從右側選單選取最末一個分類。選單會收起，選取的分類會捲到可見位置。' } } },
   render: () => {
     const [value, setValue] = useState('design')
@@ -83,10 +87,13 @@ const ATTACHMENTS: FileInfo[] = [
   { id: 'rules', url: 'https://picsum.photos/seed/schedule-rules/1200/800', name: '排程規則.md', mimeType: 'text/markdown', size: 3_200 },
 ]
 
+// 附件在別的網域 → 必須自己接 onDownload(file-viewer.spec.md「右 Action」);預設做法只會另開分頁。範例沒有真的檔案可存,跳通知代替(同 FileViewer 範例)。
+const startDownload = (file: FileInfo) => { toast({ title: `已開始下載 ${file.name}` }) }
+
 export const AssistAttachments: Story = {
   name: '按鈕語意附件',
   parameters: {
-    docs: { description: { story: '按一下附件即可預覽檔案，沒有選取狀態。' } },
+    docs: { description: { story: '按一下附件即可預覽檔案，沒有選取狀態。下載以通知模擬。' } },
   },
   render: () => {
     const [open, setOpen] = useState(false)
@@ -103,7 +110,8 @@ export const AssistAttachments: Story = {
         >
           把這份待辦按優先級重排,衝突的排程幫我標出來。
         </AgentMessage>
-        <FileViewer files={ATTACHMENTS} open={open} onOpenChange={setOpen} index={index} onIndexChange={setIndex} />
+        <FileViewer files={ATTACHMENTS} open={open} onOpenChange={setOpen} index={index} onIndexChange={setIndex} onDownload={startDownload} />
+        <Toaster />
       </div>
     )
   },

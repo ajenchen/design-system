@@ -3,8 +3,10 @@
 //     px-4 py-3、icon 16px),不提供 size prop——通知是跨 density 一致的訊息
 //     載體。Toast 本身無尺寸決策,
 //     由 sonner Provider 控制 viewport position 與 stacking。
+import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { toast, Toaster } from './toast'
+import { RotateCcw } from 'lucide-react'
+import { toast, Toaster, ToastSurface } from './toast'
 import { Button } from '@/design-system/components/Button/button'
 import { useInverseTheme } from '@/design-system/components/Notice/notice'
 import { DocTable, Swatch, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
@@ -18,11 +20,22 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
+/** 三層容器的靜態樣本:跟 toast() 畫的是同一個外殼。按 × 會收起,收起後可以再叫出來 */
+function LayeredToastSample() {
+  const [shown, setShown] = useState(true)
+  if (!shown) return <Button variant="tertiary" size="sm" startIcon={RotateCcw} onClick={() => setShown(true)}>再顯示一次</Button>
+  return (
+    <div className="w-[360px] max-w-full">
+      <ToastSurface variant="success" title="報表已匯出" description="「第三季營收.csv」已下載到這部裝置" onDismiss={() => setShown(false)} />
+    </div>
+  )
+}
+
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="觸發通知" description={<>在應用程式根層放一個 <code>{'<Toaster />'}</code>。操作完成後呼叫 <code>toast()</code>，預設在視窗右下角顯示。</>}>
+      <ExampleSection title="觸發通知" description={<>在應用程式根層放一個 <code>{'<Toaster />'}</code>。操作完成後呼叫 <code>toast()</code>，預設在視窗右下角顯示，寬 360px。視窗窄到 600px 以下時改成滿寬。它對齊整個視窗，不會避開側邊面板。</>}>
         <Button variant="tertiary" onClick={() => toast({ variant: 'success', title: '專案已儲存', description: '變更已同步至雲端' })}>
           儲存專案
         </Button>
@@ -44,6 +57,18 @@ export const Overview: Story = {
             </tbody>
           </DocTable>
       </ExampleSection>
+
+      <ExampleSection title="三層容器" description="陰影在最外層、跟著頁面主題，亮色頁面上的深色通知才不會出現過重的陰影。">
+        <LayeredToastSample />
+        <DocTable>
+            <thead><tr><Th>層</Th><Th>Class</Th><Th>作用</Th></tr></thead>
+            <tbody>
+              <tr><Td>1. 陰影</Td><Td mono>rounded-lg + elevation-200</Td><Td>依頁面主題決定陰影</Td></tr>
+              <tr><Td>2. 底色（對照表的 outer）</Td><Td mono>bg-&#123;color&#125;</Td><Td>藍、黃、橘底色依頁面主題決定</Td></tr>
+              <tr><Td>3. 內容（對照表的 inner）</Td><Td mono>data-theme + text-foreground</Td><Td>依內容主題決定圖示與文字顏色</Td></tr>
+            </tbody>
+          </DocTable>
+      </ExampleSection>
       <Toaster />
     </ExampleStack>
   ),
@@ -61,14 +86,6 @@ interface InspectorArgs {
 
 export const Inspector: Story = {
   name: '元件檢閱器',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '調整參數後按「顯示通知」，查看右下角的預覽。',
-      },
-    },
-  },
   args: {
     variant: 'success',
     title: '已刪除 3 則訊息',
@@ -93,7 +110,7 @@ export const Inspector: Story = {
   render: (args) => {
     const { variant, title, description, duration, withAction } = args as InspectorArgs
     return (
-      <div className="flex flex-col gap-3">
+      <ExampleSection title="調整通知" description="在 Controls 換語意、文字、停留時間或拿掉動作，再按「顯示通知」，看右下角的結果。">
         <Button
           variant="tertiary"
           onClick={() =>
@@ -114,25 +131,9 @@ export const Inspector: Story = {
           顯示通知
         </Button>
         <Toaster />
-      </div>
+      </ExampleSection>
     )
   },
-}
-
-export const ContainerArchitecture: Story = {
-  name: '容器三層架構',
-  render: () => (
-    <ExampleSection title="陰影跟著頁面，文字配合底色" description="把陰影放在最外層，可避免亮色頁面上的深色通知套用過重的陰影。">
-        <DocTable>
-            <thead><tr><Th>Layer</Th><Th>Class</Th><Th>作用</Th></tr></thead>
-            <tbody>
-              <tr><Td>1. Shadow wrapper</Td><Td mono>rounded-lg + elevation-200</Td><Td>依頁面主題決定陰影</Td></tr>
-              <tr><Td>2. Bg layer</Td><Td mono>bg-&#123;color&#125;</Td><Td>藍、黃、橘底色依頁面主題決定</Td></tr>
-              <tr><Td>3. Theme layer</Td><Td mono>data-theme + text-foreground</Td><Td>依內容主題決定圖示與文字顏色</Td></tr>
-            </tbody>
-          </DocTable>
-    </ExampleSection>
-  ),
 }
 
 // neutral / success 的底色取自跟頁面相反的主題(toast.tsx 的 inverseTheme):只有色塊放進相反主題,才是通知實際的顏色
@@ -193,30 +194,28 @@ export const StateBehavior: Story = {
             <tbody>
               <tr><Td mono>進場</Td><Td mono>toast()</Td><Td>由下往上滑入 + fade-in + stacking shift</Td><Td mono>~400ms(sonner 內建)</Td></tr>
               <tr><Td mono>自動關閉</Td><Td><code>duration</code> 到期</Td><Td>fade-out + 往下滑出</Td><Td mono>duration ?? (action ? 10000 : 4000) ms</Td></tr>
-              <tr><Td mono>手動 dismiss</Td><Td>X button / 向右滑動</Td><Td>立即 fade-out。按 X 往下滑出，向右滑動則往右滑出</Td><Td mono>滑動 ≥ 45px 或速度夠快(velocity {'>'} 0.11)</Td></tr>
+              <tr><Td mono>手動 dismiss</Td><Td>X button / 向右或向下滑動</Td><Td>立即 fade-out。按 X 或向下滑動會往下滑出，向右滑動則往右滑出</Td><Td mono>滑動 ≥ 45px 或速度夠快(velocity {'>'} 0.11)</Td></tr>
               <tr><Td mono>Pause on hover</Td><Td>Hover 任一 toast</Td><Td>暫停倒數，移開後繼續</Td><Td mono>sonner 預設開啟</Td></tr>
             </tbody>
           </DocTable>
       </ExampleSection>
 
-      <ExampleSection title="多則通知堆疊" description="每秒送出一則，共四則。預設只顯示最近三則，滑鼠移入可展開這三則，最舊的一則仍會隱藏。">
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="tertiary"
-            onClick={() => {
-              // 通知內容寫真實的同步情境;「第幾則、什麼時候進來」的說明放在下方說明文字,不寫進通知本身(稽核 L085)
-              toast({ variant: 'info', title: '開始同步工作區', description: '正在下載 128 個檔案的最新版本' })
-              setTimeout(() => toast({ variant: 'success', title: '設計稿已上傳', description: '「首頁改版 v3.fig」已加入專案' }), 1000)
-              setTimeout(() => toast({ variant: 'warning', title: '網路速度偏慢', description: '上傳可能需要較長時間' }), 2000)
-              setTimeout(() => toast({ variant: 'error', title: '部分檔案上傳逾時', description: '2 個檔案沒有上傳成功' }), 3000)
-            }}
-          >
-            同步工作區
-          </Button>
-        </div>
+      <ExampleSection title="多則通知堆疊" description="四件不相關的事，每秒傳來一則。畫面只留最近三則，滑鼠移入可展開這三則。第四則傳來時，最早的核准請求就被藏起來，很容易錯過，所以待辦清單也要有同一筆。">
+        {/* 四則各是不同的工作:同一件工作的多個結果要合成一則(toast.spec.md「禁止事項」) */}
+        <Button
+          variant="tertiary"
+          onClick={() => {
+            toast({ variant: 'info', title: 'Alice Chen 請你核准請款單', action: { label: '查看', onClick: () => toast({ title: '已開啟請款單 PO-2381' }) } })
+            setTimeout(() => toast({ variant: 'success', title: '專案已儲存' }), 1000)
+            setTimeout(() => toast({ title: '連結已複製到剪貼簿' }), 2000)
+            setTimeout(() => toast({ variant: 'success', title: '報表已匯出', description: '「Q3 營收報表.csv」已下載' }), 3000)
+          }}
+        >
+          依序收到四則通知
+        </Button>
       </ExampleSection>
 
-      <ExampleSection title="拖曳關閉" description="拖曳右下角的通知，未達關閉門檻時會彈回原位。">
+      <ExampleSection title="拖曳關閉" description="把右下角的通知往右或往下拖，就會關閉。拖得不夠遠會彈回原位。">
         <Button
           variant="tertiary"
           onClick={() => toast({ variant: 'neutral', title: '報表已匯出', description: '「Q3 營收報表.csv」已下載' })}

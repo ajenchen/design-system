@@ -1,15 +1,10 @@
-// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#AlignmentRule
-// @anatomy-rationale:
-//   StateBehavior represented as OrientationBehavior — ScrollArea 是 OS chrome
-//     類功能性 primitive,thumb 唯一狀態(default / hover)已於 ColorMatrix 展示。
-//     真正的行為差異是 orientation(vertical / horizontal / both)與 type(hover /
-//     scroll / always / auto)顯示時機,由 OrientationBehavior(5.)涵蓋。
+// @anatomy-rationale: (2026-12-23 複查)
+//   SizeMatrix N/A — 捲軸只有一種厚度、沒有尺寸可選,10px 與內距寫在 Inspector 的說明與部位表。
+//   StateBehavior N/A — 沒有可以切換的狀態:滑塊變深在 ColorMatrix,捲動方向與捲軸何時出現在 OrientationBehavior。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ScrollArea, ScrollBar } from './scroll-area'
-import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { DocTable, DocText, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { STRIPE_PRODUCTS, PRODUCT_COLUMNS } from '@/design-system/stories-helpers/data/stripe-products'
 
 const meta: Meta = {
   title: 'Design System/Components/ScrollArea/設計規格',
@@ -36,15 +31,21 @@ const PreviewList = () => (
   </div>
 )
 
-// 寬欄位商品表 — 水平捲動 demo 內容,消費真 DataTable(per data-table.spec.md「簡單展示也用 DataTable」;
-// 對齊展示頁 HorizontalProductTable 同模式)。maxHeight="none" + min-w-max:DataTable 無高度約束、不啟內部捲軸,
-// 捲動完全由外層 ScrollArea own。資料與欄位 = stories-helpers 共用的那一份。
-
-const WideTable = () => (
-  <div className="min-w-max">
-    <DataTable columns={PRODUCT_COLUMNS} data={STRIPE_PRODUCTS} getRowId={(p) => p.sku} maxHeight="none" bordered={false} />
-  </div>
-)
+// 匯入記錄:每行不換行、往右長,行數也超過高度 → 同一區上下左右都能捲(scroll-area.spec.md「何時用」寬內容:程式碼區塊等)。
+// 不用表格示範:表格由 DataTable 自己捲,外面不套 ScrollArea。
+const IMPORT_LOG = [
+  '09:12:03  開始匯入 customers-2026-q2.csv，共 1,250 筆',
+  '09:12:04  第 18 筆略過：電子郵件 lin.yating@example 格式不完整，請補上完整地址後重新匯入這一筆',
+  '09:12:04  第 42 筆已更新：陳小明，聯絡時間由上午改為下午，地址維持不變',
+  '09:12:05  第 97 筆略過：客戶編號 C-20418 重複，已保留 2026-03-12 建立的那一筆資料',
+  '09:12:06  第 133 筆已新增：王俊傑，負責業務為黃怡君，來源為 2026 春季商展名單',
+  '09:12:07  第 208 筆略過：統一編號只有七碼，請補上最後一碼後重新匯入這一筆',
+  '09:12:08  第 251 筆已更新：張美真，會員等級由一般改為金卡，生效日為 2026-04-01',
+  '09:12:09  第 366 筆已新增：林雅婷，負責業務為陳俊宇，來源為官網聯絡表單',
+  '09:12:11  第 512 筆略過：產業欄位「軟體/服務」無法辨識，請改成系統清單裡的名稱',
+  '09:12:14  第 804 筆已更新：李思妤，帳單週期由每月改為每季，下次請款日為 2026-07-01',
+  '09:12:18  完成：新增 936 筆、更新 298 筆、略過 16 筆',
+]
 
 /* ═══════════════════════════════════════════════════════════════════════════
    1. 元件總覽
@@ -68,6 +69,7 @@ export const Overview: Story = {
                 ['fillX', 'boolean', '未開啟', '讓內容符合可視區寬度，適用於垂直捲動的多欄版面。'],
                 ['fillY', 'boolean', '未開啟', '內容短時至少撐滿可視高度。需要水平捲動時，fillX 和 fillY 都不要開。'],
                 ['viewportTabIndex', '0 | -1 | null', '依溢出情況', '控制鍵盤能否聚焦在可視區。'],
+                ['aria-label / aria-labelledby', 'string', '—', '捲動區的名稱，例如「留言列表」。內容放不下、可以捲動時才會生效。'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -96,18 +98,19 @@ export const Overview: Story = {
 export const Inspector: Story = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="捲軸與滑塊" description="將指標移入清單，試著拖曳右側滑塊。滑塊會立刻變深，清單文字維持原位。">
+    <ExampleSection title="捲軸與滑塊" description="將指標移入清單，右側會浮出捲軸，文字不會被推開。可以拖曳滑塊，或按 Tab 聚焦後用方向鍵捲動。兩個方向的捲軸都固定 10px，不隨內容字級或頁面密度改變。">
       <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
         <ScrollArea className="h-[200px] w-[320px] max-w-full border border-border rounded-md bg-surface">
           <PreviewList />
         </ScrollArea>
         <DocTable>
-          <thead><tr><Th>部位</Th><Th>樣式</Th></tr></thead>
+          <thead><tr><Th>部位</Th><Th>尺寸</Th><Th>樣式</Th></tr></thead>
           <tbody>
-            <tr><Td>可視區</Td><Td mono>flex-1 min-h-0 w-full rounded-[inherit]</Td></tr>
-            <tr><Td>垂直捲軸</Td><Td mono>w-2.5 border-l border-l-transparent p-[1px]</Td></tr>
-            <tr><Td>滑塊</Td><Td mono>rounded-full</Td></tr>
-            <tr><Td>鍵盤焦點</Td><Td mono>focus-visible:focus-ring-inset</Td></tr>
+            <tr><Td>可視區</Td><Td>填滿外框</Td><Td mono>flex-1 min-h-0 w-full rounded-[inherit]</Td></tr>
+            <tr><Td>垂直捲軸</Td><Td>寬 10px</Td><Td mono>w-2.5 border-l border-l-transparent</Td></tr>
+            <tr><Td>滑塊與軌道邊緣的內距</Td><Td>1px</Td><Td mono>p-[1px]</Td></tr>
+            <tr><Td>滑塊端點</Td><Td>全圓角</Td><Td mono>rounded-full</Td></tr>
+            <tr><Td>鍵盤焦點框</Td><Td>往內 2px</Td><Td mono>focus-visible:focus-ring-inset</Td></tr>
           </tbody>
         </DocTable>
       </div>
@@ -139,30 +142,13 @@ export const ColorMatrix: Story = {
   ),
 }
 
-export const SizeMatrix: Story = {
-  name: '尺寸對照表',
-  render: () => (
-    <ExampleSection title="捲軸尺寸" description="兩個方向的捲軸厚度都固定為 10px，不隨內容字級或頁面密度改變。">
-      <DocTable>
-          <thead><tr><Th>部位</Th><Th>尺寸</Th><Th>樣式</Th></tr></thead>
-          <tbody>
-            <tr><Td>垂直捲軸</Td><Td>寬 10px</Td><Td mono>w-2.5</Td></tr>
-            <tr><Td>水平捲軸</Td><Td>高 10px</Td><Td mono>h-2.5</Td></tr>
-            <tr><Td>滑塊與軌道邊緣的內距</Td><Td>1px</Td><Td mono>p-[1px]</Td></tr>
-            <tr><Td>滑塊端點</Td><Td>全圓角</Td><Td mono>rounded-full</Td></tr>
-          </tbody>
-        </DocTable>
-    </ExampleSection>
-  ),
-}
-
 export const OrientationBehavior: Story = {
   name: '方向行為',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="同一個區域內雙向捲動" description={<>ScrollArea 內建垂直捲軸。加入 <code>&lt;ScrollBar orientation="horizontal" /&gt;</code> 可左右捲動，再限制高度即可上下捲動。</>}>
-        <ScrollArea className="h-[220px] w-[460px] max-w-full border border-border rounded-md bg-surface">
-          <WideTable />
+      <ExampleSection title="同一個區域內雙向捲動" description={<>ScrollArea 內建垂直捲軸，限制高度即可上下捲動。內容不能換行時，例如記錄或程式碼，再加入 <code>&lt;ScrollBar orientation="horizontal" /&gt;</code> 就能左右捲動。</>}>
+        <ScrollArea aria-label="匯入記錄" className="h-[180px] w-[460px] max-w-full border border-border rounded-md bg-surface">
+          <pre className="m-0 w-max px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] font-mono text-body">{IMPORT_LOG.join('\n')}</pre>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
       </ExampleSection>
@@ -189,7 +175,7 @@ export const Accessibility = {
   render: () => (
     <ExampleSection title="無障礙設計" paragraph>
       <DocText>任一方向溢出超過 1px 時，可視區預設加入 Tab 順序。聚焦後會出現向內 2px 的焦點框，可用方向鍵、Page Up、Page Down、Home 和 End 捲動。滑塊不另占一個焦點，滑鼠可拖曳滑塊或點選軌道。</DocText>
-      <DocText>若內容已有鍵盤導覽，可用 <code>viewportTabIndex=&#123;-1&#125;</code> 略過可視區。由外層複合元件管理焦點時，可用 <code>null</code> 省略此屬性。具名區域應在對應的語意容器提供 <code>aria-label</code>。</DocText>
+      <DocText>若內容已有鍵盤導覽，可用 <code>viewportTabIndex=&#123;-1&#125;</code> 略過可視區。由外層複合元件管理焦點時，可用 <code>null</code> 省略此屬性。有名稱的區域（例如「留言列表」）直接在 ScrollArea 設定 <code>aria-label</code>，可以捲動時會連同 <code>role="region"</code> 一起生效。</DocText>
     </ExampleSection>
   ),
 }

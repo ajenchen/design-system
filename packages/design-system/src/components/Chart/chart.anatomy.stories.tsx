@@ -128,14 +128,6 @@ interface InspectorArgs {
 
 export const Inspector: Story = {
   name: '元件檢閱器',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '長條圖、折線圖與面積圖使用同一份訪問量資料。圓餅圖改用訂閱方案人數，沒有座標網格。切換提示標記，查看圓點、實線與虛線的差別。',
-      },
-    },
-  },
   args: {
     type: 'bar',
     showLegend: true,
@@ -159,54 +151,56 @@ export const Inspector: Story = {
   render: (args) => {
     const { type, showLegend, showGrid, tooltipIndicator } = args as InspectorArgs
     return (
-      <ExampleGroup className="max-w-2xl">
-        {type === 'pie' && <ExampleCaption>{subscriptionData.map(({ tier, users }) => `${subscriptionConfig[tier].label} ${users} 人`).join('、')}</ExampleCaption>}
-        <ChartContainer config={type === 'pie' ? subscriptionConfig : visitorConfig}>
-          {type === 'bar' ? (
-            <BarChart accessibilityLayer data={visitorData}>
-              {showGrid && <CartesianGrid vertical={false} />}
-              <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
-              <YAxis tickLine={false} axisLine={false} />
-              <ChartTooltip content={<ChartTooltipContent indicator={tooltipIndicator} />} />
-              {showLegend && <ChartLegend content={<ChartLegendContent />} />}
-              <Bar dataKey="desktop" fill="var(--color-desktop)" radius={4} />
-              <Bar dataKey="mobile" fill="var(--color-mobile)" radius={4} />
-            </BarChart>
-          ) : type === 'line' ? (
-            <LineChart accessibilityLayer data={visitorData}>
-              {showGrid && <CartesianGrid vertical={false} />}
-              <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
-              <YAxis tickLine={false} axisLine={false} />
-              <ChartTooltip content={<ChartTooltipContent indicator={tooltipIndicator} />} />
-              {showLegend && <ChartLegend content={<ChartLegendContent />} />}
-              <Line dataKey="desktop" type="monotone" stroke="var(--color-desktop)" strokeWidth={2} dot={false} />
-              <Line dataKey="mobile" type="monotone" stroke="var(--color-mobile)" strokeWidth={2} strokeDasharray="4 4" dot={false} />
-            </LineChart>
-          ) : type === 'area' ? (
-            <AreaChart accessibilityLayer data={visitorData}>
-              {showGrid && <CartesianGrid vertical={false} />}
-              <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
-              <YAxis tickLine={false} axisLine={false} />
-              <ChartTooltip content={<ChartTooltipContent indicator={tooltipIndicator} />} />
-              {showLegend && <ChartLegend content={<ChartLegendContent />} />}
-              <Area dataKey="desktop" type="monotone" stroke="var(--color-desktop)" fill="var(--color-desktop)" fillOpacity={AREA_FILL_OPACITY} strokeWidth={AREA_STROKE_WIDTH} stackId="visitors" />
-              <Area dataKey="mobile" type="monotone" stroke="var(--color-mobile)" fill="var(--color-mobile)" fillOpacity={AREA_FILL_OPACITY} strokeWidth={AREA_STROKE_WIDTH} stackId="visitors" />
-            </AreaChart>
-          ) : (
-            <PieChart>
-              <ChartTooltip content={<ChartTooltipContent hideLabel nameKey="tier" indicator={tooltipIndicator} />} />
-              <Pie animationBegin={PIE_ANIMATION_BEGIN} data={subscriptionData} dataKey="users" nameKey="tier" innerRadius={40} strokeWidth={2} />
-              {showLegend && <ChartLegend content={<ChartLegendContent nameKey="tier" />} />}
-            </PieChart>
-          )}
-        </ChartContainer>
-      </ExampleGroup>
+      <ExampleSection title="元件檢閱器" description="長條圖、折線圖與面積圖用同一份訪問量，圓餅圖改用訂閱方案人數，沒有座標網格。滑過圖表，比較圓點、實線與虛線三種標記。">
+        <ExampleGroup className="max-w-2xl">
+          {type === 'pie' && <ExampleCaption>{subscriptionData.map(({ tier, users }) => `${subscriptionConfig[tier].label} ${users} 人`).join('、')}</ExampleCaption>}
+          <ChartContainer config={type === 'pie' ? subscriptionConfig : visitorConfig}>
+            {type === 'bar' ? (
+              <BarChart accessibilityLayer data={visitorData}>
+                {showGrid && <CartesianGrid vertical={false} />}
+                <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
+                <YAxis tickLine={false} axisLine={false} />
+                <ChartTooltip content={<ChartTooltipContent indicator={tooltipIndicator} />} />
+                {showLegend && <ChartLegend content={<ChartLegendContent />} />}
+                <Bar dataKey="desktop" fill="var(--color-desktop)" radius={4} />
+                <Bar dataKey="mobile" fill="var(--color-mobile)" radius={4} />
+              </BarChart>
+            ) : type === 'line' ? (
+              <LineChart accessibilityLayer data={visitorData}>
+                {showGrid && <CartesianGrid vertical={false} />}
+                <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
+                <YAxis tickLine={false} axisLine={false} />
+                <ChartTooltip content={<ChartTooltipContent indicator={tooltipIndicator} />} />
+                {showLegend && <ChartLegend content={<ChartLegendContent />} />}
+                <Line dataKey="desktop" type="monotone" stroke="var(--color-desktop)" strokeWidth={2} dot={false} />
+                <Line dataKey="mobile" type="monotone" stroke="var(--color-mobile)" strokeWidth={2} strokeDasharray="4 4" dot={false} />
+              </LineChart>
+            ) : type === 'area' ? (
+              <AreaChart accessibilityLayer data={visitorData}>
+                {showGrid && <CartesianGrid vertical={false} />}
+                <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
+                <YAxis tickLine={false} axisLine={false} />
+                <ChartTooltip content={<ChartTooltipContent indicator={tooltipIndicator} />} />
+                {showLegend && <ChartLegend content={<ChartLegendContent />} />}
+                <Area dataKey="desktop" type="monotone" stroke="var(--color-desktop)" fill="var(--color-desktop)" fillOpacity={AREA_FILL_OPACITY} strokeWidth={AREA_STROKE_WIDTH} stackId="visitors" />
+                <Area dataKey="mobile" type="monotone" stroke="var(--color-mobile)" fill="var(--color-mobile)" fillOpacity={AREA_FILL_OPACITY} strokeWidth={AREA_STROKE_WIDTH} stackId="visitors" />
+              </AreaChart>
+            ) : (
+              <PieChart>
+                <ChartTooltip content={<ChartTooltipContent hideLabel nameKey="tier" indicator={tooltipIndicator} />} />
+                <Pie animationBegin={PIE_ANIMATION_BEGIN} data={subscriptionData} dataKey="users" nameKey="tier" innerRadius={40} strokeWidth={2} />
+                {showLegend && <ChartLegend content={<ChartLegendContent nameKey="tier" />} />}
+              </PieChart>
+            )}
+          </ChartContainer>
+        </ExampleGroup>
+      </ExampleSection>
     )
   },
 }
 
-export const CategoryTokens: Story = {
-  name: '類別配色設計變數',
+export const ColorMatrix: Story = {
+  name: '色彩對照表',
   render: () => (
     <ExampleStack>
       <ExampleSection title="五種系列色" description="使用圖表專屬色，避免按鈕等互動元件換色時改變資料系列的意義。">
@@ -221,14 +215,6 @@ export const CategoryTokens: Story = {
             </tbody>
           </DocTable>
       </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-export const ColorMatrix: Story = {
-  name: '色彩對照表',
-  render: () => (
-    <ExampleStack>
       <ExampleSection title="座標、提示與圖例" description="長條圖以色帶標示指向的區域，折線圖則顯示一條比網格更深的線。">
         <DocTable>
             <thead><tr><Th>區塊</Th><Th>Token / utility</Th><Th>說明</Th></tr></thead>

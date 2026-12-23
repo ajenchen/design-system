@@ -1,25 +1,23 @@
-// @anatomy-rationale:
+// @anatomy-rationale: 複查 2026-12-23
 //   Inspector N/A — size 為自由 number prop,互動決策點少(僅 value / size /
-//     affix),由 Overview + UsageInButton + UsageInline 三個 consumer-context
-//     story 直接示範比建 inspector 更實用。
+//     affix);每個 prop 的效果在 Overview 的表,放進儲存格與整頁的樣子在展示。
 //   ColorMatrix N/A — arc 預設固定 text-info;consumer 傳 className="text-current"
 //     才繼承 host(如 Button loading),無 own variant × state 色彩;不會隨狀態變色
 //     (完成 / 失敗由 consumer swap 整個元件,見 spec「不設 status prop」)。
 //   SizeMatrix N/A — size 為自由 number,Button / Input 等 consumer 內部依規
-//     則程式化縮放(field iconSize),由 UsageInButton / UsageInline 涵蓋。
+//     則程式化縮放(field iconSize);各處用幾 px 在 Overview 的 size 那一列。
 //   StateBehavior N/A — 無 hover / focus / active 狀態(載入中是唯一狀態)。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { CircularProgress } from './circular-progress'
-import { Button } from '@/design-system/components/Button/button'
-import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 /**
  * CircularProgress 是整個設計系統「圓形進度」的單一來源——同時支援兩種模式:
  * 不傳 value 時是旋轉的載入動畫(indeterminate),傳了 value 時是固定弧長的
  * 進度圈(determinate,有底圈 + 進度弧)。
  *
- * 這頁只放四個範例:元件總覽、在 Button 載入狀態內、行內使用、無障礙。
+ * 這頁只放兩個範例:元件總覽、無障礙。按鈕與欄位裡的載入各看 Button、Select 的展示。
  * 沒有另外做尺寸對照、顏色對照、互動狀態等示範,原因是:
  * - 尺寸是自由數值(非 sm/md/lg 階),由 Button / Input 等容器內部依規則自動縮放,
  *   範例裡直接示範比列舉一堆尺寸更實用。
@@ -51,7 +49,7 @@ export const Overview: Story = {
             <tbody>
               {[
                 ['value', 'number (0-100)', '—', '有值時圓弧顯示完成比例，省略時四分之一圓弧旋轉'],
-                ['size', 'number', '24', '直徑，以像素計'],
+                ['size', 'number', '24', '直徑，以像素計。儲存格與 sm、md 欄位用 16，lg 欄位用 20，整頁等待用 48'],
                 ['label', 'string', '—', '右側文字繼承外層字級，顏色為 text-fg-muted'],
                 ['affix', "'value' | ReactNode", '—', '有進度值時，右側可顯示百分比或自訂內容'],
                 ['className', 'string', '—', '使用 text-current 繼承外層文字顏色'],
@@ -60,41 +58,6 @@ export const Overview: Story = {
               ))}
             </tbody>
           </DocTable>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-export const UsageInButton: Story = {
-  name: '按鈕載入狀態',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection
-        title="文字與純圖示按鈕"
-        description={<>Button 設定 <code>loading</code> 後，圓弧沿用按鈕的圖示尺寸和文字顏色。純圖示按鈕要提供可朗讀的名稱。</>}
-      >
-        <div className="flex items-center gap-3">
-          <Button variant="primary" loading>儲存變更</Button>
-          <Button variant="tertiary" size="md" iconOnly loading aria-label="重新整理中" />
-        </div>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-export const UsageInline: Story = {
-  name: '行內使用',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="儲存格與輸入欄" paragraph>
-        <DocText>
-          <StoryLink kind="Design System/Components/CircularProgress/展示" name="儲存格局部載入">同步中的檔案</StoryLink>用 16px 圓環搭配文字。
-          <StoryLink kind="Design System/Components/CircularProgress/展示" name="欄位內載入">搜尋欄</StoryLink>設定 <code>loading</code> 後，圓環會自動靠右，取代尾端操作。欄位尺寸 sm、md 用 16px，lg 用 20px。
-        </DocText>
-      </ExampleSection>
-
-      <ExampleSection title="顯示百分比" description={<>設定 <code>affix="value"</code> 後，圓弧右側會顯示完成比例。</>}>
-        <CircularProgress value={60} affix="value" aria-label="報表下載進度" />
       </ExampleSection>
     </ExampleStack>
   ),

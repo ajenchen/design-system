@@ -27,123 +27,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="步驟結構" description={<>每個 <code>StepItem</code> 都要有 <code>StepLabel</code>。需要補充細節時加上 <code>StepDescription</code>。垂直排列可在目前步驟下方顯示 <code>StepContent</code>。</>}>
-        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-2xl">
-          <Steps aria-label="結帳進度" readOnly value="shipping" completedValues={['cart', 'payment']}>
-            <StepItem value="cart"><StepLabel>購物車</StepLabel></StepItem>
-            <StepItem value="payment"><StepLabel>付款資訊</StepLabel></StepItem>
-            <StepItem value="shipping"><StepLabel>配送方式</StepLabel><StepDescription>當前步驟</StepDescription></StepItem>
-            <StepItem value="review"><StepLabel>確認訂單</StepLabel></StepItem>
-            <StepItem value="done"><StepLabel>完成</StepLabel></StepItem>
-          </Steps>
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="Props 速查">
-        <DocTable>
-            <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
-            <tbody>
-              {[
-                ['Steps', '', '', ''],
-                ['  value', 'string', '—', '目前步驟，點選可前往的步驟也會同步。'],
-                ['  completedValues', 'string[]', '[]', '已完成的步驟 values'],
-                ['  errorValues', 'string[]', '[]', '錯誤的步驟 values'],
-                ['  size', "'sm' | 'md' | 'lg'", "'md'", 'indicator / 字體 tier'],
-                ['  orientation', "'horizontal' | 'vertical'", "'vertical'", '步驟排列方向'],
-                ['  linear', 'boolean', 'true', 'true=僅能順序前進 / false=任意可達步驟可點'],
-                ['  readOnly', 'boolean', 'false', '純追蹤:每一步都不可點(只顯示進度)'],
-                ['  onValueChange', '(value: string) => void', '—', '點擊可達步驟時觸發,回傳該步驟 value'],
-                ['StepItem', '', '', ''],
-                ['  value', 'string', '必填', '唯一識別碼'],
-                ['  state', "'error'", '—', '覆寫狀態(僅支援 error;一般狀態由 Steps 的 value / completedValues 推導)'],
-                ['  disabled', 'boolean', 'false', '停用該步驟(不可點)'],
-                ['  <StepLabel>', 'children', '必填', '步驟名稱(以子元件傳入,非 prop)'],
-                ['  <StepDescription>', 'children', '—', '描述(以子元件傳入,vertical 模式常用)'],
-              ].map(([p, t, d, desc]) => (
-                <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
-              ))}
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-export const Inspector: Story = {
-  name: '元件檢閱器',
-  parameters: {
-    docs: { description: { story: '設定目前步驟，切換排列和尺寸。關閉 linear 後，試著跳到後面的步驟。' } },
-  },
-  args: {
-    value: 'shipping',
-    completedValues: ['cart', 'payment'],
-    errorValues: [],
-    size: 'md',
-    orientation: 'vertical',
-    linear: true,
-    readOnly: false,
-  },
-  argTypes: {
-    value: {
-      control: 'radio',
-      options: ['cart', 'payment', 'shipping', 'review', 'done'],
-      description: '目前步驟，點選可前往的步驟也會同步。',
-    },
-    completedValues: {
-      control: 'object',
-      description: '已完成步驟，例如 ["cart", "payment"]。',
-    },
-    errorValues: {
-      control: 'object',
-      description: '出錯的步驟，例如 ["payment"]。',
-    },
-    size: { control: 'radio', options: ['sm', 'md', 'lg'] },
-    orientation: { control: 'radio', options: ['vertical', 'horizontal'] },
-    linear: {
-      control: 'boolean',
-      description: '開啟時須依序前進，關閉後可跳步。',
-    },
-    readOnly: {
-      control: 'boolean',
-      description: '開啟後只能查看進度，無法點選步驟。',
-    },
-  },
-  render: function StepsInspector(args) {
-    const [, updateArgs] = useArgs<{ value: string }>()
-    return <InspectorSteps {...args} onValueChange={(value) => updateArgs({ value })} />
-  },
-}
-
-function InspectorSteps(args: ComponentProps<typeof Steps>) {
-  return (
-    <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-2xl">
-      <Steps aria-label="結帳進度" {...args}>
-        <StepItem value="cart"><StepLabel>購物車</StepLabel><StepDescription>3 件商品,合計 NT$ 2,490</StepDescription></StepItem>
-        <StepItem value="payment"><StepLabel>付款資訊</StepLabel><StepDescription>信用卡 / ATM / LINE Pay</StepDescription></StepItem>
-        <StepItem value="shipping"><StepLabel>配送方式</StepLabel><StepDescription>宅配 2-3 個工作天</StepDescription></StepItem>
-        <StepItem value="review"><StepLabel>確認訂單</StepLabel><StepDescription>檢視並送出</StepDescription></StepItem>
-        <StepItem value="done"><StepLabel>完成</StepLabel></StepItem>
-      </Steps>
-    </div>
-  )
-}
-
-export const OrientationMatrix: Story = {
-  name: '方向',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="水平排列" description="結帳時將進度放在上方，表單內容另行排列。">
-        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-2xl">
-          <Steps aria-label="結帳進度" readOnly orientation="horizontal" value="payment" completedValues={['cart']}>
-            <StepItem value="cart"><StepLabel>購物車</StepLabel></StepItem>
-            <StepItem value="payment"><StepLabel>付款</StepLabel></StepItem>
-            <StepItem value="shipping"><StepLabel>配送</StepLabel></StepItem>
-            <StepItem value="done"><StepLabel>完成</StepLabel></StepItem>
-          </Steps>
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="垂直排列（預設）" description="在目前步驟下方顯示要複製到 DNS 的兩個值。本例為唯讀，使用者可以複製設定，無法切換步驟。">
+      <ExampleSection title="步驟結構" description={<>每個 <code>StepItem</code> 都要有 <code>StepLabel</code>，需要補充細節時加上 <code>StepDescription</code>。垂直排列可在目前步驟下方顯示 <code>StepContent</code>，例如要複製到 DNS 的兩個值。本例為唯讀，可以複製設定，無法切換步驟。</>}>
         <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
           <Steps orientation="vertical" readOnly value="dns" completedValues={['keys']} aria-label="DKIM 設定進度">
             <StepItem value="keys"><StepLabel>產生 DKIM 金鑰</StepLabel><StepDescription>為 mail.acme.example 產生 2048-bit 金鑰對</StepDescription></StepItem>
@@ -164,19 +48,108 @@ export const OrientationMatrix: Story = {
                 </FieldGroup>
               </StepContent>
             </StepItem>
-            <StepItem value="verify"><StepLabel>開始驗證</StepLabel><StepDescription>DNS 生效(最長 48 小時)後回來按驗證</StepDescription></StepItem>
+            <StepItem value="verify"><StepLabel>開始驗證</StepLabel><StepDescription>DNS 生效（最長 48 小時）後回來按驗證</StepDescription></StepItem>
           </Steps>
         </div>
       </ExampleSection>
+
+      <ExampleSection title="Props 速查">
+        <DocTable>
+            <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
+            <tbody>
+              {[
+                ['Steps', '', '', ''],
+                ['  value', 'string', '—', '目前步驟，搭配 onValueChange 更新'],
+                ['  defaultValue', 'string', '—', '由元件自己記住目前步驟時的起點'],
+                ['  completedValues', 'string[]', '[]', '已完成的步驟'],
+                ['  errorValues', 'string[]', '[]', '出錯的步驟，優先於已完成'],
+                ['  size', "'sm' | 'md' | 'lg'", "'md'", '指示點與文字的大小'],
+                ['  orientation', "'horizontal' | 'vertical'", "'vertical'", '步驟排列方向'],
+                ['  linear', 'boolean', 'true', '開啟時依序前進，關閉後可跳到任何未停用的步驟'],
+                ['  readOnly', 'boolean', 'false', '只顯示進度，每一步都不能點'],
+                ['  onValueChange', '(value: string) => void', '—', '點選可前往的步驟時觸發，回傳那一步的 value'],
+                ['StepItem', '', '', ''],
+                ['  value', 'string', '必填', '唯一識別碼'],
+                ['  state', "'error'", '—', '直接把這一步標成錯誤，一般用 errorValues 就好'],
+                ['  disabled', 'boolean', 'false', '停用這一步'],
+                ['  <StepLabel>', 'children', '必填', '步驟名稱'],
+                ['  <StepDescription>', 'children', '—', '補充說明'],
+                ['  <StepContent>', 'children', '—', '只在目前步驟顯示，水平排列時不顯示'],
+              ].map(([p, t, d, desc], i) => (
+                <tr key={i}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
+              ))}
+            </tbody>
+          </DocTable>
+      </ExampleSection>
     </ExampleStack>
   ),
+}
+
+export const Inspector: Story = {
+  name: '元件檢閱器',
+  args: {
+    value: 'payment',
+    completedValues: ['cart', 'shipping'],
+    errorValues: [],
+    size: 'md',
+    orientation: 'vertical',
+    linear: true,
+    readOnly: false,
+  },
+  argTypes: {
+    value: {
+      control: 'radio',
+      options: ['cart', 'shipping', 'payment', 'review', 'done'],
+      description: '目前步驟，點選可前往的步驟也會同步。',
+    },
+    completedValues: {
+      control: 'object',
+      description: '已完成步驟，例如 ["cart", "shipping"]。',
+    },
+    errorValues: {
+      control: 'object',
+      description: '出錯的步驟，例如 ["payment"]。',
+    },
+    size: { control: 'radio', options: ['sm', 'md', 'lg'] },
+    orientation: { control: 'radio', options: ['vertical', 'horizontal'] },
+    linear: {
+      control: 'boolean',
+      description: '開啟時須依序前進，關閉後可跳步。',
+    },
+    readOnly: {
+      control: 'boolean',
+      description: '開啟後只能查看進度，無法點選步驟。',
+    },
+  },
+  render: function StepsInspector(args) {
+    const [, updateArgs] = useArgs<{ value: string }>()
+    return (
+      <ExampleSection title="元件檢閱器" description={<>設定目前步驟，切換排列和尺寸。關閉 <code>linear</code> 後，試著跳到後面的步驟。</>}>
+        <InspectorSteps {...args} onValueChange={(value) => updateArgs({ value })} />
+      </ExampleSection>
+    )
+  },
+}
+
+function InspectorSteps(args: ComponentProps<typeof Steps>) {
+  return (
+    <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-2xl">
+      <Steps aria-label="結帳進度" {...args}>
+        <StepItem value="cart"><StepLabel>購物車</StepLabel><StepDescription>3 件商品，合計 NT$ 2,490</StepDescription></StepItem>
+        <StepItem value="shipping"><StepLabel>配送方式</StepLabel><StepDescription>宅配 2-3 個工作天</StepDescription></StepItem>
+        <StepItem value="payment"><StepLabel>付款資訊</StepLabel><StepDescription>信用卡 / ATM / LINE Pay</StepDescription></StepItem>
+        <StepItem value="review"><StepLabel>確認訂單</StepLabel><StepDescription>檢視並送出</StepDescription></StepItem>
+        <StepItem value="done"><StepLabel>完成</StepLabel></StepItem>
+      </Steps>
+    </div>
+  )
 }
 
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="指示點、標題與連接線" description="下表以預設的循序模式、中尺寸為例。錯誤優先於已完成，兩者都優先於目前步驟的一般樣式。">
+      <ExampleSection title="指示點、標題與連接線" description="下表為中、大尺寸。小尺寸只有圓點，目前和可前往的步驟是空心圓點。錯誤優先於已完成，兩者都優先於目前步驟的一般樣式。目前步驟的標題加深，另加一圈外環，指示點的底色不變。">
         <DocTable>
             <thead>
               <tr>
@@ -184,6 +157,7 @@ export const ColorMatrix: Story = {
                 <Th>Indicator bg</Th>
                 <Th>Indicator icon/text</Th>
                 <Th>Label</Th>
+                <Th>目前步驟的外環</Th>
                 <Th>通往下一步的連接線</Th>
               </tr>
             </thead>
@@ -193,6 +167,7 @@ export const ColorMatrix: Story = {
                 <Td><TokenCell token="--info" /></Td>
                 <Td><TokenCell token="--on-emphasis" display="白色 Check icon" /></Td>
                 <Td><TokenCell token="--fg-secondary" /></Td>
+                <Td><TokenCell token="--info-hover" /></Td>
                 <Td><TokenCell token="--info" display="bg-info" /></Td>
               </tr>
               <tr>
@@ -200,6 +175,15 @@ export const ColorMatrix: Story = {
                 <Td><TokenCell token="--info" /></Td>
                 <Td><TokenCell token="--on-emphasis" display="白色數字" /></Td>
                 <Td><TokenCell token="--foreground" /></Td>
+                <Td><TokenCell token="--info-hover" /></Td>
+                <Td><TokenCell token="--border" display="bg-border" /></Td>
+              </tr>
+              <tr>
+                <Td mono>reachable(可前往)</Td>
+                <Td><TokenCell token="--info" /></Td>
+                <Td><TokenCell token="--on-emphasis" display="白色數字" /></Td>
+                <Td><TokenCell token="--fg-secondary" /></Td>
+                <Td>—</Td>
                 <Td><TokenCell token="--border" display="bg-border" /></Td>
               </tr>
               <tr>
@@ -207,6 +191,7 @@ export const ColorMatrix: Story = {
                 <Td><TokenCell token="--muted" display="filled muted" /></Td>
                 <Td><TokenCell token="--fg-disabled" display="fg-disabled 數字" /></Td>
                 <Td><TokenCell token="--fg-secondary" /></Td>
+                <Td>—</Td>
                 <Td><TokenCell token="--border" display="bg-border" /></Td>
               </tr>
               <tr>
@@ -214,19 +199,44 @@ export const ColorMatrix: Story = {
                 <Td><TokenCell token="--error" /></Td>
                 <Td><TokenCell token="--on-emphasis" display="白色 X icon" /></Td>
                 <Td><TokenCell token="--error-text" /></Td>
+                <Td><TokenCell token="--error-hover" /></Td>
                 <Td><TokenCell token="--border" display="bg-border" /></Td>
+              </tr>
+              <tr>
+                <Td mono>current, linear=false</Td>
+                <Td><TokenCell token="--secondary" /></Td>
+                <Td><TokenCell token="--foreground" display="foreground 數字" /></Td>
+                <Td><TokenCell token="--foreground" /></Td>
+                <Td><TokenCell token="--border-hover" /></Td>
+                <Td><TokenCell token="--border" display="bg-border" /></Td>
+              </tr>
+              <tr>
+                <Td mono>upcoming, linear=false</Td>
+                <Td><TokenCell token="--secondary" /></Td>
+                <Td><TokenCell token="--foreground" display="foreground 數字" /></Td>
+                <Td><TokenCell token="--fg-secondary" /></Td>
+                <Td>—</Td>
+                <Td><TokenCell token="--border" display="bg-border" /></Td>
+              </tr>
+              <tr>
+                <Td mono>disabled</Td>
+                <Td mono>opacity-disabled</Td>
+                <Td mono>opacity-disabled</Td>
+                <Td><TokenCell token="--fg-disabled" /></Td>
+                <Td>—</Td>
+                <Td>依原本的狀態</Td>
               </tr>
             </tbody>
           </DocTable>
       </ExampleSection>
 
-      <ExampleSection title="付款失敗" description="錯誤的步驟以紅色標示。只有已完成的購物車步驟會接出藍線。">
+      <ExampleSection title="同一條流程的四種狀態" description="公司資料送審後被退回，標成錯誤。目前正在填收款帳戶。只有已完成的電子信箱會接出藍線。">
         <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-2xl">
-          <Steps aria-label="結帳進度" readOnly value="shipping" completedValues={['cart']} errorValues={['payment']}>
-            <StepItem value="cart"><StepLabel>購物車</StepLabel></StepItem>
-            <StepItem value="payment"><StepLabel>付款失敗</StepLabel><StepDescription>信用卡驗證未通過</StepDescription></StepItem>
-            <StepItem value="shipping"><StepLabel>配送方式</StepLabel></StepItem>
-            <StepItem value="review"><StepLabel>確認訂單</StepLabel></StepItem>
+          <Steps aria-label="商家開通進度" readOnly value="bank" completedValues={['email']} errorValues={['company']}>
+            <StepItem value="email"><StepLabel>驗證電子信箱</StepLabel></StepItem>
+            <StepItem value="company"><StepLabel>公司資料</StepLabel><StepDescription>查不到營業登記號碼，請重新填寫。</StepDescription></StepItem>
+            <StepItem value="bank"><StepLabel>收款帳戶</StepLabel></StepItem>
+            <StepItem value="launch"><StepLabel>啟用收款</StepLabel></StepItem>
           </Steps>
         </div>
       </ExampleSection>
@@ -237,7 +247,20 @@ export const ColorMatrix: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <ExampleSection title="三種 Size" description="小尺寸在 24px 的排版空間內顯示 8px 圓點。中、大尺寸分別為 24px 與 32px，可顯示數字或圖示。可點擊範圍涵蓋整列標題。">
+    <ExampleStack>
+      <ExampleSection title="三種 Size" description="小尺寸只有圓點，看不出是第幾步。可以點的步驟，整列標題和說明都能點，不只指示點。">
+        <DocTable>
+            <thead><tr><Th>Size</Th><Th>指示點</Th><Th>圖示</Th><Th>數字與標題</Th><Th>說明</Th><Th>用在哪裡</Th></tr></thead>
+            <tbody>
+              {[
+                ['sm', '8px 圓點，佔 24px 寬', '—', 'text-body', 'text-caption', '側欄或空間緊湊的次要進度'],
+                ['md ★default', '24px', '16px', 'text-body', 'text-caption', '結帳、註冊和一般設定流程'],
+                ['lg', '32px', '20px', 'text-body-lg', 'text-body', '身分驗證這類重要申請，寬度不到 480px 時改用 md'],
+              ].map(([size, dot, icon, label, desc, use]) => (
+                <tr key={size}><Td mono>{size}</Td><Td>{dot}</Td><Td>{icon}</Td><Td mono>{label}</Td><Td mono>{desc}</Td><Td>{use}</Td></tr>
+              ))}
+            </tbody>
+          </DocTable>
         <div className="flex flex-col gap-4">
           {(['sm', 'md', 'lg'] as const).map(size => (
             <ExampleGroup key={size} className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
@@ -250,12 +273,26 @@ export const SizeMatrix: Story = {
             </ExampleGroup>
           ))}
         </div>
-    </ExampleSection>
+      </ExampleSection>
+
+      <ExampleSection title="標題與指示點對齊" description="各尺寸都以第一行標題的中線對齊指示點，說明的行數不影響位置。">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
+          <Steps aria-label="商家開通進度" readOnly orientation="vertical" value="b" completedValues={['a']}>
+            <StepItem value="a"><StepLabel>驗證電子信箱</StepLabel></StepItem>
+            <StepItem value="b">
+              <StepLabel>完善公司資料</StepLabel>
+              <StepDescription>準備營業登記號碼、負責人身分證明和收款銀行帳戶，審核通過後即可收款。</StepDescription>
+            </StepItem>
+            <StepItem value="c"><StepLabel>啟用收款</StepLabel></StepItem>
+          </Steps>
+        </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   狀態行為 — 進度流轉 / linear / 出錯中斷
+   狀態行為 — 進度流轉 / linear / 付款失敗
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const CHECKOUT_STEPS = [
@@ -268,8 +305,13 @@ const CHECKOUT_STEPS = [
 
 const ProgressFlow = () => {
   const [idx, setIdx] = useState(1)
+  const [completedCount, setCompletedCount] = useState(1)
   const current = CHECKOUT_STEPS[idx]!.value
-  const completed = CHECKOUT_STEPS.slice(0, idx).map((s) => s.value)
+  const completed = CHECKOUT_STEPS.slice(0, completedCount).map((s) => s.value)
+  const goNext = () => {
+    setCompletedCount((n) => Math.max(n, idx + 1))
+    setIdx(idx + 1)
+  }
   return (
     <div className="flex flex-col gap-3 min-w-[340px]">
       <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
@@ -284,10 +326,10 @@ const ProgressFlow = () => {
       {/* 2026-10-20 XF-01:同一組動作 = ButtonGroup(鈕距由群組擁有,原本手寫 flex gap-2);這一列沒有標題 → 靠左、primary 最左
           (action-bar.spec.md「對齊方向的決定」/「全局排序」,與 Steps 展示同一個排法;原本上一步在左) */}
       <ButtonGroup>
-        <Button variant="primary" size="sm" disabled={idx >= CHECKOUT_STEPS.length - 1} onClick={() => setIdx((i) => Math.min(CHECKOUT_STEPS.length - 1, i + 1))}>
+        <Button variant="primary" size="sm" disabled={idx >= CHECKOUT_STEPS.length - 1} onClick={goNext}>
           下一步
         </Button>
-        <Button variant="tertiary" size="sm" disabled={idx === 0} onClick={() => setIdx((i) => Math.max(0, i - 1))}>
+        <Button variant="tertiary" size="sm" disabled={idx === 0} onClick={() => setIdx(idx - 1)}>
           上一步
         </Button>
       </ButtonGroup>
@@ -328,13 +370,15 @@ const LinearVsNonlinear = () => {
   )
 }
 
-const ErrorInterrupt = () => {
+const PaymentFailed = () => {
+  const [value, setValue] = useState('payment')
   return (
-    <div className="border border-border rounded-md p-[var(--layout-space-loose)] min-w-[300px]">
-      <Steps aria-label="結帳進度" readOnly value="payment" completedValues={['cart', 'shipping']} errorValues={['payment']} orientation="horizontal">
+    <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
+      <Steps aria-label="結帳進度" value={value} onValueChange={setValue} completedValues={['cart', 'shipping']} errorValues={['payment']}>
         {CHECKOUT_STEPS.slice(0, 4).map((s) => (
           <StepItem key={s.value} value={s.value}>
             <StepLabel>{s.label}</StepLabel>
+            {s.value === 'payment' && <StepDescription>信用卡授權失敗，請確認卡號與有效期限。</StepDescription>}
           </StepItem>
         ))}
       </Steps>
@@ -346,7 +390,7 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="進度流轉" description="按「下一步」，配送資訊會標為完成，通往付款的線變藍。此例按「上一步」時會依所在位置重新計算完成清單。">
+      <ExampleSection title="進度流轉" description="按「下一步」，配送資訊會標為完成，通往付款的線變藍。按「上一步」只移動目前步驟，完成紀錄留著。">
         <ProgressFlow />
       </ExampleSection>
 
@@ -354,28 +398,10 @@ export const StateBehavior: Story = {
         <LinearVsNonlinear />
       </ExampleSection>
 
-      <ExampleSection title="出錯中斷流程" description={<>把付款加入 <code>errorValues</code>，標題和外環會一起變紅。由表單決定何時清除錯誤並繼續。</>}>
-        <ErrorInterrupt />
+      <ExampleSection title="付款失敗時保留哪些進度" description={<>把付款加入 <code>errorValues</code>，那一步的指示點、標題和外環一起變紅，前面的勾號留著。點「購物車」再回到「付款」，外環跟著移動，錯誤標記還在，由表單決定何時清除。改過的資料要重新驗證時，才把那一步從 <code>completedValues</code> 移除。</>}>
+        <PaymentFailed />
       </ExampleSection>
     </ExampleStack>
-  ),
-}
-
-export const IndentAlignment: Story = {
-  name: '指示點與標題對齊',
-  render: () => (
-    <ExampleSection title="標題與指示點對齊" description="各尺寸都以第一行標題的中線對齊指示點，說明的行數不影響位置。">
-        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
-          <Steps aria-label="商家開通進度" readOnly orientation="vertical" value="b" completedValues={['a']}>
-            <StepItem value="a"><StepLabel>驗證電子信箱</StepLabel></StepItem>
-            <StepItem value="b">
-              <StepLabel>完善公司資料</StepLabel>
-              <StepDescription>準備營業登記號碼、負責人身分證明和收款銀行帳戶，審核通過後即可收款。</StepDescription>
-            </StepItem>
-            <StepItem value="c"><StepLabel>啟用收款</StepLabel></StepItem>
-          </Steps>
-        </div>
-    </ExampleSection>
   ),
 }
 

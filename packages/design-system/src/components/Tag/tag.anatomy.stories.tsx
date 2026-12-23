@@ -4,11 +4,12 @@
 //     ——沒有 hover / focus / active state,
 //     唯一 interactive 部位是 onRemove button,其狀態色彩集中於 ColorMatrix 比拆 5. 直觀。
 import type { Meta } from '@storybook/react-vite'
-import { useState, type ComponentProps } from 'react'
+import { useRef, useState, type ComponentProps } from 'react'
 import { Hash } from 'lucide-react'
 import { Tag } from './tag'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
+import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import {
   CATEGORICAL_HUES,
   CAT_SUBTLE_TOKENS,
@@ -16,7 +17,7 @@ import {
   type CategoricalColor,
   type CategoricalHue,
 } from '@/design-system/tokens/categorical-color'
-import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS, DocText } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -58,24 +59,6 @@ const TOKEN_MAP: Record<SolidSpec, Record<VariantKey, ColorSpec>> = {
   },
 }
 
-// categorical 色相描述(裝飾性分類,非語意狀態)。2026-06-04 修:移除「red=錯誤/危險」等
-// 語意框架(red = 品牌紅 hue 25,跟語意 --error〔= deep-orange〕無關),改純色相 + primitive 指向。
-const VARIANT_DESC: Record<VariantKey, string> = {
-  neutral:       '通用分類、草稿、無特定語義(secondary 底)',
-  blue:          'categorical 色相（--color-blue-*）',
-  green:         'categorical 色相（--color-green-*）',
-  'deep-orange': 'categorical 色相（--color-deep-orange-*，hue 38）',
-  yellow:        'categorical 色相（--color-yellow-*，淺底深字）',
-  red:           'categorical 色相（--color-red-*，品牌紅家族 hue 25；≠ 語意 --error）',
-  orange:        'categorical 色相（--color-orange-*）',
-  amber:         'categorical 色相（--color-amber-*，淺底深字）',
-  lime:          'categorical 色相（--color-lime-*）',
-  turquoise:     'categorical 色相（--color-turquoise-*）',
-  indigo:        'categorical 色相（--color-indigo-*）',
-  purple:        'categorical 色相（--color-purple-*）',
-  magenta:       'categorical 色相（--color-magenta-*）',
-}
-
 interface SizeSpec {
   height: string
   tagPx: string; tagPxVal: number
@@ -92,10 +75,15 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
 }
 
 
-// 對照表裡的可移除樣本:按 × 真的移除(F-S2「畫面上看得到的按鈕都要能動」),重新整理頁面回來
+// 對照表裡的可移除樣本:按 × 真的移除(F-S2「畫面上看得到的按鈕都要能動」),重新整理頁面回來。
+// 移除前把焦點交給同一張表的下一個 ×(keyboard-model-canonical.md「鍵盤移除接力」)
 function RemovableSample({ children, ...rest }: Omit<ComponentProps<typeof Tag>, 'onRemove'>) {
   const [shown, setShown] = useState(true)
-  return shown ? <Tag {...rest} onRemove={() => setShown(false)}>{children}</Tag> : null
+  const remove = () => {
+    focusAfterCollectionRemoval(document.activeElement?.closest('table') ?? null, { fallback: null })
+    setShown(false)
+  }
+  return shown ? <Tag {...rest} onRemove={remove}>{children}</Tag> : null
 }
 
 
@@ -125,7 +113,13 @@ export const Overview = {
   render: () => (
     <ExampleStack>
       {/* Anatomy */}
-      <ExampleSection title="結構（Anatomy）" description="文字前可放圖示或頭像，兩者擇一。傳入 onRemove 時，尾端顯示移除鈕。">
+      <ExampleSection title="結構（Anatomy）" description={<>文字前可放圖示或頭像，兩者擇一。傳入 <code>onRemove</code> 時，尾端顯示移除鈕。</>}>
+        {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」 同範疇 spec-own) */}
+        <div className="flex flex-wrap items-center gap-1">
+          <Tag>客服信箱</Tag>
+          <Tag color="blue" icon={Hash}>付款問題</Tag>
+          <Tag color="red" solid>緊急</Tag>
+        </div>
         <div className="flex gap-8 max-md:flex-wrap">
           {/* Text only */}
           <div className="flex flex-col gap-2 items-start">
@@ -157,19 +151,6 @@ export const Overview = {
               ))}
             </div>
           </div>
-        </div>
-        <DocText>內部由左右 tag padding 包住內容；prefix 可放 icon 或 avatar，中間是具水平文字內距的 label，最後可放 dismiss action。</DocText>
-      </ExampleSection>
-
-      {/* Variant catalog */}
-      <ExampleSection title="Variant 一覽" description={<>以色名命名（色名即色相），語義由消費端內容與上下文決定。12 個色相直接消費 primitive token（<code>{"--color-{hue}-*"}</code>），不對應語義 token。neutral 不是色相，底色用 <code>--secondary</code>，文字用 <code>--foreground</code>。</>} paragraph>
-        <div className="flex flex-col gap-2">
-          {VARIANTS.map((v) => (
-            <div key={v} className="flex items-center gap-4">
-              <div className="w-28 shrink-0"><Tag color={v}>Design</Tag></div>
-              <SpecLabel>{VARIANT_DESC[v]}</SpecLabel>
-            </div>
-          ))}
         </div>
       </ExampleSection>
 
@@ -207,6 +188,13 @@ const InspectorInner = () => {
   const [withIcon, setWithIcon] = useState(false)
   const [withDismiss, setWithDismiss] = useState(false)
   const [solid, setSolid] = useState(false)
+  const previewRef = useRef<HTMLDivElement>(null)
+  const dismissOffRef = useRef<HTMLButtonElement>(null)
+  // 按預覽裡的 × = 關掉移除鈕:× 跟著消失,焦點交回上面「Dismiss」的 off
+  const removeDismiss = () => {
+    focusAfterCollectionRemoval(previewRef.current, { fallback: dismissOffRef.current })
+    setWithDismiss(false)
+  }
 
   const colors = TOKEN_MAP[solid ? 'solid' : 'subtle'][variant]
   const s = SIZE_SPECS[size]
@@ -240,7 +228,7 @@ const InspectorInner = () => {
         <div className="flex items-center gap-2">
           <SpecLabel className="w-16 shrink-0">Dismiss</SpecLabel>
           <SegmentedControl size="sm" aria-label="Dismiss" value={withDismiss ? 'on' : 'off'} onValueChange={(v) => setWithDismiss(v === 'on')}>
-            <SegmentedControlItem value="off">off</SegmentedControlItem>
+            <SegmentedControlItem ref={dismissOffRef} value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
           </SegmentedControl>
         </div>
@@ -257,12 +245,12 @@ const InspectorInner = () => {
       <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[340px]">
-          <div className="p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider flex items-center justify-center">
+          <div ref={previewRef} className="p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider flex items-center justify-center">
             <Tag
               color={variant}
               size={size}
               icon={withIcon ? Hash : undefined}
-              onRemove={withDismiss ? () => {} : undefined}
+              onRemove={withDismiss ? removeDismiss : undefined}
               solid={solid}
             >
               設計
@@ -356,7 +344,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="切換色相、尺寸或移除鈕，查看對應的色彩與間距。">
+    <ExampleSection title="元件檢閱器" description="切換色相、尺寸或移除鈕，查看對應的色彩與間距。按預覽裡的 × 會把移除鈕關掉。">
       <InspectorInner />
     </ExampleSection>
   ),

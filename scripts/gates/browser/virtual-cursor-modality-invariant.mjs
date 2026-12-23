@@ -720,8 +720,8 @@ const DISABLED_TARGETS = [
     items: '[cmdk-item]', nav: CMDK_NAV, disabled: '[cmdk-item][aria-disabled="true"]:not([data-disabled-reason])', cursorAttr: '[data-selected="true"]', truly: CMDK.truly },
   { name: 'Command 滑到停用項(有原因的停用)', id: 'design-system-internal-command-展示--disabled-under-pointer', focusFirst: 'input[cmdk-input]', cmdk: true,
     items: '[cmdk-item]', nav: CMDK_NAV, disabled: '[cmdk-item][data-disabled-reason]', cursorAttr: '[data-selected="true"]', truly: CMDK.truly },
-  { name: 'DropdownMenu 勾選項(一般停用,對照組)', id: 'design-system-components-dropdownmenu-展示--checkbox-items', trigger: 'button[aria-haspopup="menu"]:not([disabled])',
-    items: RADIX_ITEM, nav: RADIX_NAV, disabled: '[role^="menuitem"][data-disabled]:not([aria-describedby])', cursorAttr: '[data-highlighted]', truly: ':scope[data-never]' },
+  { name: 'DropdownMenu 單選(一般停用,對照組)', id: 'design-system-components-dropdownmenu-展示--radio-items', trigger: 'button[aria-haspopup="menu"]:not([disabled])',
+    items: RADIX_ITEM, nav: RADIX_NAV, disabled: '[role^="menuitem"][data-disabled]:not([aria-describedby])', cursorAttr: '[data-highlighted]', truly: RADIX.truly },
   // 這則範例的 play 自己打開選單(dropdown-menu.stories.tsx SwitchItems):等選單項本身出現,不再點觸發器(再點一次會把它關掉)
   { name: 'DropdownMenu 開關項(有原因的停用,對照組)', id: 'design-system-components-dropdownmenu-展示--switch-items', trigger: 'button[aria-haspopup="menu"]:not([disabled])', openedByPlay: true, onDisabledOk: true,
     items: RADIX_ITEM, nav: RADIX_NAV, disabled: '[role^="menuitem"][data-disabled][aria-describedby]', cursorAttr: '[data-highlighted]', truly: ':scope[data-never]' },

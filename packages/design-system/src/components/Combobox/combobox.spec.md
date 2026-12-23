@@ -155,7 +155,7 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 - MUI Autocomplete 不同:輸入框 `width: 0`、`minWidth: 30`(<https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/Autocomplete/Autocomplete.js#L112-L115>)、`flexGrow: 1`(同檔 <https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/Autocomplete/Autocomplete.js#L192-L196>)—— 固定下限,這一列剩不到 30px 時同樣會自己換到一列空白。本 DS 取前兩家。
 - 換到下一列時字從哪裡開始(AI 推導,照世界級的做法寫):Ant 的輸入框換列後從那一列的起點開始,只有它是整個欄位第一格時才另加內距(<https://github.com/ant-design/ant-design/blob/bde03c864b2e9feb7f86f86d8a4b4451f8aefa6a/components/select/style/select-input-multiple.ts#L88-L91>);react-select 的輸入框是值容器(`display: flex`、`flexWrap: 'wrap'`,<https://github.com/JedWatson/react-select/blob/052e864b4990a67c4ee416851c34d1eb7b58267b/packages/react-select/src/components/containers.tsx#L90-L93>)裡的一般項目,只帶自己的外距 `baseUnit / 2`(<https://github.com/JedWatson/react-select/blob/052e864b4990a67c4ee416851c34d1eb7b58267b/packages/react-select/src/components/Input.tsx#L53-L60>),換列後同樣從列首排起。空值時(沒有 Tag)欄位內距退回 `--field-px`,提示字的左緣與不可搜尋的欄位相同(見「邊界案例」Empty)。
 
-範例:`combobox.stories.tsx`「欄位內搜尋 × 換行」、`../PeoplePicker/people-picker.stories.tsx`「多人 × 欄位內搜尋」;`scripts/data/visual-assertions.json` 量 Tag 與搜尋框等高、列距 4px、搜尋框不單獨佔一列。2026-09-30 前的固定下限(`min-w-[60px]`)為什麼不行,逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」。
+範例:`combobox.anatomy.stories.tsx`「元件檢閱器」同時切 Wrap 與 SearchIn=trigger;`scripts/data/visual-assertions.json` 量 Tag 與搜尋框等高、列距 4px、搜尋框不單獨佔一列。2026-09-30 前的固定下限(`min-w-[60px]`)為什麼不行,逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」。
 
 ---
 
@@ -184,7 +184,7 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 
 - **清單的高度上限(`maxHeight`,2026-11-24)**:預設半列原則(最後一列切在半列),傳 `maxHeight`(數字 px 或字串)取代預設、不超出可用高;轉給 SelectMenu(`../SelectMenu/select-menu.spec.md`「清單的高度上限」)。
 - **選項上千個、開得慢(`virtualScroll`)**:預設關;開了只把看得到的選項放進 DOM,取捨住 `../SelectMenu/select-menu.spec.md`「長清單只畫看得到的列」。
-- **分組(`groups`)與浮層最小寬度(`minWidth`)**:兩個都原樣轉給 SelectMenu。`groups` 與選項的 `group` 欄位配對,何時分組、標題與分隔線照 `../SelectMenu/select-menu.spec.md`「分組（group）」;`minWidth` 只能把下限往上拉(有效下限 = max(觸發欄位寬, 15rem, minWidth)),照同檔「視覺 vs 語意」。範例:`combobox.stories.tsx`「分組與浮層寬度」。
+- **分組(`groups`)與浮層最小寬度(`minWidth`)**:兩個都原樣轉給 SelectMenu。`groups` 與選項的 `group` 欄位配對,何時分組、標題與分隔線照 `../SelectMenu/select-menu.spec.md`「分組（group）」;`minWidth` 只能把下限往上拉(有效下限 = max(觸發欄位寬, 15rem, minWidth)),照同檔「視覺 vs 語意」。範例:`../Select/select.stories.tsx`「搜尋分組選項」。
 - **Disabled**:Field SSOT own(`Field/field-controls.spec.md`)。trigger / tag dismiss / 搜尋 input 全部 disabled,token 走 M24 state precedence(`text-fg-disabled`);已選 Tag 的 dismiss X 自動隱藏(見「readonly / disabled 的 Tag」段)。
 - **Loading**:見「Loading」段。
 - **Empty(no search results)**:清單只剩一列 `emptyText`(未傳時「沒有選項」)——只在真的沒有任何可選時;遠端搜尋還沒打字是建議群組或「輸入關鍵字搜尋」提示列(`../SelectMenu/select-menu.spec.md`「Empty state」「Suggestions」)。

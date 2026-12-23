@@ -23,12 +23,12 @@ import {
   CalendarViewSwitch,
   type CalendarEvent,
   type CalendarEventSource,
-  type CalendarLabels,
+  type CalendarProps,
 } from './calendar'
 import { cn } from '@/lib/utils'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { SelectMenu, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
-import { CalendarDemo, TASK_STATUSES } from './_calendar-demo'
+import { CalendarDemo, ENGLISH_CALENDAR_LABELS, TASK_STATUSES } from './_calendar-demo'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { Button } from '@/design-system/components/Button/button'
 import { AppShell } from '@/design-system/components/AppShell/app-shell'
@@ -62,7 +62,19 @@ const meta: Meta<typeof Calendar> = {
 }
 export default meta
 
-type Story = StoryObj<typeof Calendar>
+// 示範用的控制項:同一個月曆換一個條件就看得到差別的,做成控制項、不另開一則(story-rules.md「範例最高準則」)
+type DemoArgs = {
+  customerViewOnly?: boolean
+  taskDetail?: 'builtIn' | 'product'
+  viewport?: 'full' | 'narrow'
+  createEntry?: 'toolbar' | 'header'
+  createOnDate?: boolean
+  frame?: 'flush' | 'framed'
+  readOnlyDates?: boolean
+  eventDateFormat?: DateFormatOptions
+  weekComingSoon?: boolean
+}
+type Story = StoryObj<DemoArgs>
 const customTileActivated = fn()
 // 日期格二擇一、事件方塊三擇一:可點就接回調(型別層必填;事件方塊是 eventDetail 內建詳情或 onEventClick),不可點就寫 readOnlyDates / readOnlyEvents
 //(calendar.spec.md「日期格與事件方塊:可點或唯讀」;M23(f):不拿「有沒有傳」當渲染閘)。
@@ -87,20 +99,31 @@ const LOCALE = 'zh-TW'
 /**
  * 團隊行事曆
  * 本月會議 / deadline / 休假,多事件類型用 color 區隔。
+ * 事件能開到哪一層由產品逐筆決定:可改(預設)、只能看(`eventDetail.isEditable` 回 false;控制面板「客戶會議只能看」)、只做標記(單筆 `readOnly`,公司創立紀念日)。
  */
 export const TeamCalendar: Story = {
   name: '團隊行事曆',
+  args: { customerViewOnly: false },
+  argTypes: { customerViewOnly: { name: '客戶會議只能看', control: 'boolean' } },
   parameters: {
+    controls: { include: ['客戶會議只能看'] },
     docs: {
       description: {
         story:
-          '比較 7 月 7 日的設計審查、20 至 22 日的休假和 3 日的公司紀念日。會議可開啟詳情修改，休假以長條跨日顯示，紀念日只做標記。',
+          '比較 7 月 7 日的設計審查、20 至 22 日的休假和 3 日的公司紀念日。會議可開啟詳情修改，休假以長條跨日顯示，紀念日只做標記。客戶會議若由業務部共享、你沒有修改權限，開啟「客戶會議只能看」，詳情照開，欄位不能改。',
       },
     },
   },
-  render: () => (
+  render: ({ customerViewOnly }) => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
-      <CalendarDemo defaultReferenceDate={now} today={now} events={teamEvents} locale={LOCALE} categories={TEAM_CATEGORIES} />
+      <CalendarDemo
+        defaultReferenceDate={now}
+        today={now}
+        events={teamEvents}
+        locale={LOCALE}
+        categories={TEAM_CATEGORIES}
+        isEditable={(event) => !(customerViewOnly && event.categoryId === 'customer')}
+      />
     </div>
   ),
 }
@@ -136,6 +159,8 @@ const teamEvents: CalendarEvent[] = [
 // —— 欄寬放不下時讓出一道放「+N」(calendar-views.spec.md「重疊與「+N」」);全天列有發布週長條與請假;週四晚上的資料庫遷移值班過夜到週五凌晨(分兩天畫)。
 const viewsNow = new Date(2026, 6, 15, 10, 20)
 const ALL_VIEWS = ['day', 'week', 'month', 'agenda'] as const
+/** 週檢視還沒開放:停用並說明原因,位置留著(calendar-views.spec.md「API」`views`) */
+const VIEWS_WEEK_LATER: CalendarProps['views'] = ['day', { view: 'week', disabled: true, disabledReason: '即將推出' }, 'month', 'agenda']
 const weekEvents: CalendarEvent[] = [
   { id: 'w1', title: 'v2.0 發布週', start: `${thisMonth}-13`, end: `${thisMonth}-18`, color: 'blue', allDay: true, categoryId: 'meeting' },
   { id: 'w2', title: '王小明請假', start: `${thisMonth}-16`, end: `${thisMonth}-17`, color: 'yellow', allDay: true, categoryId: 'leave' },
@@ -167,18 +192,22 @@ const weekEvents: CalendarEvent[] = [
  * 週檢視 — 一週的時段安排與衝突(calendar-views.spec.md「週 / 日檢視」)。
  */
 export const TeamWeekView: Story = {
-  name: '團隊行事曆:週檢視',
+  name: '團隊行事曆:切換日、週、月、議程',
+  args: { weekComingSoon: false },
+  argTypes: { weekComingSoon: { name: '週檢視還沒開放', control: 'boolean' } },
   parameters: {
+    controls: { include: ['週檢視還沒開放'] },
     docs: {
       description: {
         story:
-          '週三 9:30 有四場會議重疊。欄寬放不下時，按「+N」查看同時段的事件。捲動時間格時，星期和全天事件留在上方。',
+          '週三 9:30 有四場會議重疊。週檢視的欄寬放不下時，按「+N」查看同時段的事件。切到「日」，重疊的會議有更多空間並排。切到「議程」，從今天起依序列出七天內的行程，跳過沒有事件的日子。某種檢視還沒開放時先停用，滑過或聚焦會說明原因。',
       },
     },
   },
-  render: () => (
+  render: ({ weekComingSoon }) => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
-      <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={ALL_VIEWS} defaultView="week" />
+      {/* 換一種就重新掛載:一開始停在哪個檢視只在掛載時讀一次;週檢視停用時停在日檢視 */}
+      <CalendarDemo key={String(weekComingSoon)} defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={weekComingSoon ? VIEWS_WEEK_LATER : ALL_VIEWS} defaultView={weekComingSoon ? 'day' : 'week'} />
     </div>
   ),
 }
@@ -186,8 +215,10 @@ export const TeamWeekView: Story = {
 /**
  * 日檢視 — 單日的時段細節(只有一欄的週檢視)。
  */
+// 只供量測(calendar-month-invariant.mjs、calendar-detail-viewport-invariant.mjs 直接開日檢視):讀者在「團隊行事曆:切換日、週、月、議程」按「日」看同一份資料
 export const TeamDayView: Story = {
   name: '團隊行事曆:日檢視',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: {
@@ -206,8 +237,10 @@ export const TeamDayView: Story = {
 /**
  * 議程 — 依時間順序列出接下來 7 天的事件,讀得到完整標題(calendar-views.spec.md「議程」)。
  */
+// 只供量測(calendar-month-invariant.mjs 直接開議程):讀者在「團隊行事曆:切換日、週、月、議程」按「議程」看同一份資料
 export const TeamAgendaView: Story = {
   name: '團隊行事曆:議程',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: {
@@ -235,8 +268,10 @@ const sharedEvents: CalendarEvent[] = [
   { id: 'sales1', title: '宏達工業季度回顧', start: `${thisMonth}-16T14:00`, end: `${thisMonth}-16T15:30`, color: 'orange', categoryId: 'customer', location: '宏達工業 桃園廠', description: '業務部主持:回顧 Q2 出貨與下一季報價,產品團隊列席回答結帳流程的問題。', metadata: { calendar: SALES_CALENDAR } },
   { id: 'sales2', title: '經銷商年度大會', start: `${thisMonth}-22`, end: `${thisMonth}-24`, color: 'orange', allDay: true, categoryId: 'customer', location: '台北國際會議中心', metadata: { calendar: SALES_CALENDAR } },
 ]
+// 只供量測(calendar-month-invariant.mjs、calendar-detail-viewport-invariant.mjs):讀者在「團隊行事曆」切換「客戶會議只能看」
 export const SharedViewOnlyEvents: Story = {
   name: '團隊行事曆:共享進來的事件只能看',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: {
@@ -262,8 +297,18 @@ export const SharedViewOnlyEvents: Story = {
 /**
  * 任務用內建詳情 — 同一個月曆裡放任務與會議,兩種都開內建詳情;任務只留需要的內建欄位(`eventDetail.fields` 依事件挑),
  * 截止日 / 負責人 / 狀態用 `renderExtra` 接在同一組欄位下面(calendar.spec.md「事件詳情浮層」挑欄位;BL-353,user 2026-12-08「詳情的部分照你建議選a讓產品挑要顯示哪些」)。
- * 2026-12-08 前這一則是「產品自己的詳情」(手刻浮層只放標題與日期);產品自己處理點擊的示範見「任務與會議同一個月曆(依事件開不同詳情)」。
+ * 控制面板「點任務時」切到產品的對話框 = 依事件分流(`shouldOpenDetail` 回 false 的那幾筆交給 `onEventClick`;calendar.spec.md「日期格與事件方塊:可點或唯讀」)。
  */
+// 任務 = 全天、畫在截止日那一天、一律紫色(產品用顏色區分類型;metadata.kind 記類型,產品依它分流);會議 = 有時段。
+// 紫色淡底上的字對比 ≥ 4.5(淡底 step-7 的字有 5 個色相不到 4.5,calendar.spec.md「驗證」已知例外 (1)【維持 U10】;同「行事曆頁」的取法)
+const mixedEvents: CalendarEvent[] = [
+  { id: 'mx1', title: '交付結帳頁設計稿', start: `${thisMonth}-08`, end: `${thisMonth}-09`, color: 'purple', allDay: true, description: '桌機與手機兩版,含付款失敗的錯誤畫面。', metadata: { kind: 'task', assignee: '陳美玲', status: 'in-progress' } },
+  { id: 'mx2', title: '設計審查', start: `${thisMonth}-09T10:00`, end: `${thisMonth}-09T11:00`, color: 'blue', location: '3F 大會議室' },
+  { id: 'mx3', title: '金流串接測試', start: `${thisMonth}-14`, end: `${thisMonth}-15`, color: 'purple', allDay: true, metadata: { kind: 'task', assignee: '王小明', status: 'todo' } },
+  { id: 'mx4', title: '每週站會', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T10:00`, color: 'blue' },
+  { id: 'mx5', title: '上線前審查', start: `${thisMonth}-27T14:00`, end: `${thisMonth}-27T15:00`, color: 'red', location: '線上會議' },
+  { id: 'mx6', title: '更新說明中心文章', start: `${thisMonth}-27`, end: `${thisMonth}-28`, color: 'purple', allDay: true, metadata: { kind: 'task', assignee: '我', status: 'todo' } },
+]
 // 任務只留標題與說明:任務沒有起訖、只有截止日,地點 / 類別也用不到;會議回 undefined = 全部內建欄位
 const taskDetailFields = (event: CalendarEvent) => (event.metadata?.kind === 'task' ? (['title', 'description'] as const) : undefined)
 // 任務截止日 = 畫在月曆上的那一天(全天、end 不含 → 寫成隔天)
@@ -306,25 +351,37 @@ function TaskExtraFields({ event, update }: { event: CalendarEvent; update: (pat
   )
 }
 export const TaskBuiltInDetail: Story = {
-  name: '任務用內建詳情:只留需要的欄位、再加自己的欄位',
+  name: '任務用內建詳情，會議同一個月曆',
+  args: { taskDetail: 'builtIn' },
+  argTypes: {
+    taskDetail: {
+      name: '點任務時',
+      control: { type: 'radio', labels: { builtIn: '開內建詳情，欄位自己挑', product: '開產品的任務對話框' } },
+      options: ['builtIn', 'product'],
+    },
+  },
   parameters: {
+    controls: { include: ['點任務時'] },
     docs: {
       description: {
         story:
-          '點紫色任務可改截止日、負責人和狀態。再點會議，對照同一個詳情面板如何改列起訖時間、地點和類別。',
+          '點紫色任務可改截止日、負責人和狀態。再點會議，同一個詳情面板改列起訖時間、地點和類別。專案本來就有任務對話框時，把「點任務時」切成開產品的對話框，會議仍在月曆裡直接改。',
       },
     },
   },
-  render: () => (
+  render: ({ taskDetail }) => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <CalendarDemo
+        // 換一種詳情就重新掛載:開著的詳情不留到另一種
+        key={taskDetail}
         defaultReferenceDate={now}
         today={now}
         events={mixedEvents}
         locale={LOCALE}
         noun="任務"
-        detailFields={taskDetailFields}
-        renderExtra={(event, update) => (event.metadata?.kind === 'task' ? <TaskExtraFields event={event} update={update} /> : null)}
+        {...(taskDetail === 'product'
+          ? { productDetailFor: (event: CalendarEvent) => event.metadata?.kind === 'task' }
+          : { detailFields: taskDetailFields, renderExtra: (event: CalendarEvent, update: (patch: Partial<CalendarEvent>) => void) => (event.metadata?.kind === 'task' ? <TaskExtraFields event={event} update={update} /> : null) })}
       />
     </div>
   ),
@@ -349,7 +406,7 @@ export const LaunchWeek: Story = {
     docs: {
       description: {
         story:
-          '上線日有六件事。日期格放不下時，按「+N」列出當天所有事件，再選一筆查看詳情。',
+          '上線日有六件事。日期格放不下時，按「+N」列出當天所有事件，再選一筆查看詳情。清單留在原處，按一次 Esc 回到清單看下一筆，再按一次才回到月曆。',
       },
     },
   },
@@ -383,8 +440,10 @@ export const LaunchWeek: Story = {
  * 季度規劃 — 跨週、跨月的長條
  * 多天的工作畫成一條橫跨多格的長條:跨過週六 / 週日換週時切成兩段,第二段起重複標題;延續到下個月的那一段在月底那一端直角(還沒結束)。
  */
+// 只供量測(calendar-month-invariant.mjs 量跨週切段與圓角):讀者在設計規格「色彩對照表」查切段規則、「元件檢閱器」看跨週末的長條
 export const QuarterPlanning: Story = {
   name: '季度規劃(跨週長條)',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: {
@@ -415,8 +474,10 @@ export const QuarterPlanning: Story = {
  * 排內容走右上角「新事件」,日子本身不能點來新增 → `readOnlyDates`(格子不是點擊目標、游標是箭頭、日期數字不是按鈕);
  * 已排好的內容點了開內建詳情(`eventDetail`)。
  */
+// 只供量測(calendar-month-invariant.mjs 與視覺基準):讀者在「行事曆頁:填滿主畫面或留外框」把「點日期新增」關掉看同一種分工
 export const ContentPublishingSchedule: Story = {
   name: '內容發佈月曆',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '電子報只記錄發送時刻，產品發表則占滿一天。點事件可看詳情，點空白日期不會新增。' } } },
   render: () => {
     // 五種內容各一色;唯一的全天長條(產品發表)用淡底上字對比 ≥ 4.5 的色相(淡底 step-7 的字有 5 個色相不到 4.5,calendar.spec.md 維持清單 U10)
@@ -440,8 +501,10 @@ export const ContentPublishingSchedule: Story = {
  * 客服排班 — 只看工作日(`hideWeekends`)
  * 客服中心週一到週五有人值班,週末轉給外包待命;排班主管只看工作日,週六、週日兩欄不畫,一週五欄、每格比較寬。
  */
+// 只供量測(calendar-month-invariant.mjs 量隱藏週末):讀者在設計規格「元件檢閱器」切換 hideWeekends
 export const CustomerSupportWeekdays: Story = {
   name: '客服排班(只看工作日)',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: {
@@ -476,8 +539,10 @@ export const CustomerSupportWeekdays: Story = {
  * 生產排程 — 用週次溝通(`showWeekNumbers`)
  * 工廠的出貨與保養都說「第 29 週」:左側週數欄讓排程人員對得上 ERP 的週次。
  */
+// 只供量測(calendar-month-invariant.mjs 量週次欄):讀者在設計規格「元件檢閱器」切換 showWeekNumbers
 export const ManufacturingWeekNumbers: Story = {
   name: '生產排程(週次)',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: {
@@ -508,8 +573,10 @@ export const ManufacturingWeekNumbers: Story = {
  * 切換月份時載入 — 事件還在向後端要(`loading`)
  * 團隊行事曆按 › 換到下一個月,那個月的事件還沒回來:格子與日期照畫,每格一條骨架。
  */
+// 只供量測(calendar-month-invariant.mjs 量載入骨架):讀者在設計規格「元件檢閱器」切換 loading
 export const LoadingWhileSwitchingMonth: Story = {
   name: '切換月份時載入',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: {
@@ -587,8 +654,10 @@ function CalendarPage({ frameWidth, headerActions, flush = true, columns = false
  * 窄視窗(分割畫面)— 同一種行事曆頁,瀏覽器視窗拉窄到 440、跟別的視窗並排
  * 月曆照樣佔滿主區;欄寬不到 60,月曆只縮內容、不換版面。
  */
+// 只供量測(calendar-month-invariant.mjs 量窄欄):讀者在「行事曆頁:填滿主畫面或留外框」切換「視窗」
 export const NarrowWindow: Story = {
   name: '窄視窗(分割畫面)',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: {
@@ -621,95 +690,69 @@ export const NarrowWindow: Story = {
   },
 }
 
+// 門市排班:早班 / 晚班(有時段)與盤點日(全天,end 不含 → 隔天)。全天長條用淡底上字對比 ≥ 4.5 的色相
+//(淡底 step-7 的字有 5 個色相不到 4.5,calendar.spec.md「驗證」已知例外 (1)【維持 U10】;同「內容發佈月曆」的取法)
+const shiftEvents: CalendarEvent[] = [
+  { id: 's1', title: '早班:王小明', start: `${thisMonth}-06T08:00`, end: `${thisMonth}-06T16:00`, color: 'blue' },
+  { id: 's2', title: '晚班:林佳穎', start: `${thisMonth}-06T16:00`, end: `${thisMonth}-06T23:00`, color: 'purple' },
+  { id: 's3', title: '早班:陳志豪', start: `${thisMonth}-14T08:00`, end: `${thisMonth}-14T16:00`, color: 'blue' },
+  { id: 's4', title: '季度盤點', start: `${thisMonth}-24`, end: `${thisMonth}-25`, color: 'turquoise', allDay: true },
+]
 /**
- * 填滿主畫面:貼邊擺法(`flush`;貼邊一定不畫外框,calendar.spec.md「外殼」【FRAME-FLUSH(定)】)。
- * 排班頁的主畫面只放這一個月曆、而且填滿:格子區左右下貼齊主畫面的邊,容器的邊就是捲動範圍的邊,外面再一圈框是多的。
+ * 排班頁的主畫面只放這一個月曆:貼邊擺法(`flush`;貼邊一定不畫外框,calendar.spec.md「外殼」【FRAME-FLUSH(定)】)——
+ * 格子區左右下貼齊主畫面的邊,容器的邊就是捲動範圍的邊,外面再一圈框是多的。
+ * 窄視窗 = 同一頁在分割畫面(寬度與標題下限的理由見 NarrowWindow);新增入口在頁首 = 工具列不畫「新事件」(`hideCreate`【維持 U1】),
+ * 同一畫面不放兩顆主按鈕,頁首的「建立」打開同一個新增對話框。
  */
-export const FillMainAreaBorderless: Story = {
-  name: '填滿主畫面(貼邊、不加外框)',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '行事曆獨占主畫面時，讓格線貼齊左右和底部，工具列仍與頁首對齊。若旁邊還有其他內容，保留外框標示捲動範圍。',
-      },
-    },
-  },
-  render: () => {
-    // 門市排班:早班 / 晚班(有時段)與盤點日(全天,end 不含 → 隔天)。全天長條用淡底上字對比 ≥ 4.5 的色相
-    //(淡底 step-7 的字有 5 個色相不到 4.5,calendar.spec.md「驗證」已知例外 (1)【維持 U10】;同「內容發佈月曆」的取法)
-    const events: CalendarEvent[] = [
-      { id: 's1', title: '早班:王小明', start: `${thisMonth}-06T08:00`, end: `${thisMonth}-06T16:00`, color: 'blue' },
-      { id: 's2', title: '晚班:林佳穎', start: `${thisMonth}-06T16:00`, end: `${thisMonth}-06T23:00`, color: 'purple' },
-      { id: 's3', title: '早班:陳志豪', start: `${thisMonth}-14T08:00`, end: `${thisMonth}-14T16:00`, color: 'blue' },
-      { id: 's4', title: '季度盤點', start: `${thisMonth}-24`, end: `${thisMonth}-25`, color: 'turquoise', allDay: true },
-    ]
-    return (
-      <CalendarPage>
-        {() => <CalendarDemo flush defaultReferenceDate={now} today={now} events={events} locale={LOCALE} noun="班次" />}
-      </CalendarPage>
-    )
-  },
-}
-
-/**
- * 新增入口在頁首 — 頁面標頭已有整個產品共用的主按鈕「建立」,月曆工具列就不畫「新事件」(`hideCreate`;calendar.spec.md「日期格與事件方塊:可點或唯讀」
- * 「新事件」那條【維持 U1】)。同一畫面不放兩顆主按鈕;頁首的「建立」打開同一個新增對話框,點日子新增照舊。
- */
-function CreateFromPageHeaderDemo({ readOnlyDates }: { readOnlyDates?: boolean }) {
+function ShiftCalendarPage({ viewport, frame, createEntry, createOnDate }: Pick<DemoArgs, 'viewport' | 'frame' | 'createEntry' | 'createOnDate'>) {
   const createRef = React.useRef<(() => void) | null>(null)
+  const narrow = viewport === 'narrow'
+  const flush = frame !== 'framed'
+  const createInHeader = createEntry === 'header'
   return (
-    // 不貼邊(預設、有框):主區左右下 loose、上 tight(calendar.spec.md「外殼」四周距離)
-    <CalendarPage flush={false} headerActions={<Button variant="primary" size="sm" startIcon={Plus} onClick={() => createRef.current?.()}>建立</Button>}>
-      {() => <CalendarDemo defaultReferenceDate={now} today={now} events={[]} locale={LOCALE} hideCreate createRef={createRef} readOnlyDates={readOnlyDates} />}
+    <CalendarPage
+      frameWidth={narrow ? 440 : undefined}
+      mainMinWidth={narrow ? 360 : undefined}
+      flush={flush}
+      headerActions={createInHeader ? <Button variant="primary" size="sm" startIcon={Plus} onClick={() => createRef.current?.()}>建立</Button> : undefined}
+    >
+      {(portalContainer) => (
+        <CalendarDemo
+          flush={flush}
+          defaultReferenceDate={now}
+          today={now}
+          events={shiftEvents}
+          locale={LOCALE}
+          noun="班次"
+          titleMinWidth={narrow ? 96 : undefined}
+          portalContainer={portalContainer ?? undefined}
+          hideCreate={createInHeader}
+          createRef={createRef}
+          readOnlyDates={!createOnDate}
+        />
+      )}
     </CalendarPage>
   )
 }
-export const CreateFromPageHeader: Story = {
-  name: '從頁首建立第一筆事件',
-  args: { readOnlyDates: false },
-  parameters: {
-    controls: { include: ['readOnlyDates'] },
-    docs: { description: { story: '空月曆可從頁首「建立」或點日期新增，工具列不再重複提供入口。開啟 readOnlyDates 後只能從頁首新增，仍可點事件查看詳情。' } },
+export const FillMainAreaBorderless: Story = {
+  name: '行事曆頁:填滿主畫面或留外框',
+  args: { viewport: 'full', frame: 'flush', createEntry: 'toolbar', createOnDate: true },
+  argTypes: {
+    viewport: { name: '視窗', control: { type: 'radio', labels: { full: '整個視窗', narrow: '分割畫面的窄視窗' } }, options: ['full', 'narrow'] },
+    frame: { name: '月曆四周', control: { type: 'radio', labels: { flush: '貼齊主畫面', framed: '留外框' } }, options: ['flush', 'framed'] },
+    createEntry: { name: '新增入口', control: { type: 'radio', labels: { toolbar: '月曆工具列', header: '頁首' } }, options: ['toolbar', 'header'] },
+    createOnDate: { name: '點日期新增', control: 'boolean' },
   },
-  render: ({ readOnlyDates }) => <CreateFromPageHeaderDemo readOnlyDates={readOnlyDates} />,
-}
-
-/**
- * 依事件開不同的詳情 — 同一個月曆裡放任務與會議:點任務由產品自己處理(開產品的任務對話框,標準 DS Dialog),點會議開內建詳情
- *(`shouldOpenDetail` 回 false 的那幾筆交給 `onEventClick`;calendar.spec.md「日期格與事件方塊:可點或唯讀」)。
- */
-// 任務 = 全天、畫在截止日那一天、一律紫色(產品用顏色區分類型;metadata.kind 記類型,產品依它分流);會議 = 有時段。
-// 紫色淡底上的字對比 ≥ 4.5(淡底 step-7 的字有 5 個色相不到 4.5,calendar.spec.md「驗證」已知例外 (1)【維持 U10】;同「填滿主畫面」的取法)
-const mixedEvents: CalendarEvent[] = [
-  { id: 'mx1', title: '交付結帳頁設計稿', start: `${thisMonth}-08`, end: `${thisMonth}-09`, color: 'purple', allDay: true, description: '桌機與手機兩版,含付款失敗的錯誤畫面。', metadata: { kind: 'task', assignee: '陳美玲', status: 'in-progress' } },
-  { id: 'mx2', title: '設計審查', start: `${thisMonth}-09T10:00`, end: `${thisMonth}-09T11:00`, color: 'blue', location: '3F 大會議室' },
-  { id: 'mx3', title: '金流串接測試', start: `${thisMonth}-14`, end: `${thisMonth}-15`, color: 'purple', allDay: true, metadata: { kind: 'task', assignee: '王小明', status: 'todo' } },
-  { id: 'mx4', title: '每週站會', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T10:00`, color: 'blue' },
-  { id: 'mx5', title: '上線前審查', start: `${thisMonth}-27T14:00`, end: `${thisMonth}-27T15:00`, color: 'red', location: '線上會議' },
-  { id: 'mx6', title: '更新說明中心文章', start: `${thisMonth}-27`, end: `${thisMonth}-28`, color: 'purple', allDay: true, metadata: { kind: 'task', assignee: '我', status: 'todo' } },
-]
-export const TasksAndMeetingsMixedDetail: Story = {
-  name: '任務與會議同一個月曆(依事件開不同詳情)',
   parameters: {
+    controls: { include: ['視窗', '月曆四周', '新增入口', '點日期新增'] },
     docs: {
       description: {
         story:
-          '會議在月曆中直接修改，任務則開啟專案的任務對話框。兩種事件可以共用月曆，各自保留原有的編輯方式。',
+          '行事曆獨占主畫面時，格線貼齊左右和底部，工具列仍與頁首對齊。旁邊還有其他內容時，保留外框標示捲動範圍。視窗換成窄的，欄寬不超過 60px，星期縮成一字，事件省去開始時間。頁首已有「建立」時，工具列不重複放按鈕。只准從按鈕新增時，關掉「點日期新增」，事件仍可點開。',
       },
     },
   },
-  render: () => (
-    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
-      <CalendarDemo
-        defaultReferenceDate={now}
-        today={now}
-        events={mixedEvents}
-        locale={LOCALE}
-        productDetailFor={(event) => event.metadata?.kind === 'task'}
-      />
-    </div>
-  ),
+  render: ({ viewport, frame, createEntry, createOnDate }) => <ShiftCalendarPage viewport={viewport} frame={frame} createEntry={createEntry} createOnDate={createOnDate} />,
 }
 
 // ── 工具列由產品自己組、來源、檢視先開一種(0.1.0-beta.158;calendar-parts.spec.md;BL-137 / BL-112 / BL-127 / BL-096 / BL-018)──────────
@@ -1036,7 +1079,7 @@ export const WorkspaceEventSources: Story = {
     docs: {
       description: {
         story:
-          '打開「來源」，取消勾選 Orion 專案任務，看看哪些事件消失。綠色條代表任務來源，全天事件的底色還能區分類別，例如紅底的「v2.0 上線」。選單末尾可加入其他行事曆。',
+          '打開「來源」，取消勾選 Orion 專案任務，看看哪些事件消失。綠色條代表任務來源，全天事件的底色還能區分類別，例如紅底的「v2.0 上線」。建立事件時只記來源，不要把來源的顏色抄進事件，事件自己的顏色優先，抄了以後來源換色就不會跟著變。',
       },
     },
   },
@@ -1302,8 +1345,10 @@ export const SourceStripWeekBaselineProbe: Story = {
 /**
  * 檢視先開一種、其他擺出來停用並說明原因(BL-096;下游 Tasks 行事曆先只有月檢視)
  */
+// 只供量測(disabled-reason-invariant.mjs 量停用檢視的說明):讀者在「團隊行事曆:切換日、週、月、議程」切換「週檢視還沒開放」,何時這樣做看設計原則「使用指引」
 export const ViewsComingSoon: Story = {
   name: '檢視先開一種:週 / 日即將推出',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: {
@@ -1389,7 +1434,7 @@ export const TicketTiles: Story = {
 
 /**
  * 預設排法 = 用零件照預設順序組起來(test-only,給 scripts/gates/browser/calendar-toolbar-parts-invariant.mjs 比對):
- * 同一組資料,一則不傳 `toolbar`(團隊行事曆:週檢視),這一則傳零件組的預設排法 —— 兩邊的工具列 DOM 與每個零件的位置必須一模一樣。
+ * 同一組資料,一則不傳 `toolbar`(TeamWeekView),這一則傳零件組的預設排法 —— 兩邊的工具列 DOM 與每個零件的位置必須一模一樣。
  */
 export const ToolbarPartsDefaultComposition: Story = {
   name: '工具列零件組成預設排法',
@@ -1469,7 +1514,7 @@ function PlatformDateFormatCalendar({ eventDateFormat }: { eventDateFormat?: Dat
         locale="en-US"
         eventTimeFormat={PLATFORM_TIME_FORMAT}
         eventDateFormat={eventDateFormat}
-        labels={ENGLISH_LABELS}
+        labels={ENGLISH_CALENDAR_LABELS}
         prevAriaLabel="Previous month"
         nextAriaLabel="Next month"
         navAriaLabel="Month navigation"
@@ -1508,8 +1553,10 @@ function PlatformDateFormatCalendar({ eventDateFormat }: { eventDateFormat?: Dat
 /**
  * 英文介面、平台統一日期寫法 — 產品是英文介面,但平台規定日期一律 2026/07/15(BL-069 / BL-095 產品回報的情境)
  */
+// 只供量測(calendar-month-invariant.mjs  DF1 / DF2 量兩種日期寫法):讀者在設計規格「元件檢閱器」切換語系與日期寫法,參數在「元件總覽」
 export const EnglishUiPlatformDateFormat: Story = {
   name: '英文介面、平台統一日期寫法',
+  tags: ['test-only'],
   // eventDateFormat 放在 args:控制面板拿掉它就看得到沒傳時的寫法(en-US「07/15/2026」);閘 calendar-month-invariant DF1 / DF2 兩種都量,
   // 「畫面沒有中文」另由 scripts/tools/date-segment-format-invariant.mjs 在原始碼層量(同一個寫法函式)
   args: { eventDateFormat: PLATFORM_DATE_FORMAT },
@@ -1699,54 +1746,6 @@ export const DetailChangeLog: Story = {
 // 已有個別參數的字串(‹ › / 月份導覽 / 今天 / 新事件)照用那些參數。play 斷言覆寫真的生效、沒有一句預設中文漏出來;
 // scripts/gates/browser/calendar-month-invariant.mjs 也開這一則量(對照組:把名稱改回預設中文 → 紅)。
 // 同一則也是 `eventTimeFormat` 的夾具:英文產品要 24 小時制(10:00,不是 en-US 預設的 10:00 AM;calendar.spec.md「資料語意」時間顯示「eventTimeFormat 可覆寫」)。
-const ENGLISH_LABELS: CalendarLabels = {
-  grid: (monthTitle) => `Calendar, ${monthTitle}`,
-  day: (fullDate, count) => `${fullDate}, ${count} ${count === 1 ? 'event' : 'events'}`,
-  todayPrefix: 'Today, ',
-  weekNumberHeader: 'W',
-  weekNumber: (week) => `Week ${week}`,
-  event: (title, when, allDay) => `${title}, ${when}${allDay ? ', all day' : ''}`,
-  more: (fullDate, count) => `${fullDate}, ${count} more ${count === 1 ? 'event' : 'events'}`,
-  moreListClose: 'Close',
-  // 事件詳情的字(這一則用 onEventClick、不開內建詳情;CalendarLabels 是整份型別,英文產品照樣要給)
-  detailClose: 'Close',
-  detailTitle: 'Title',
-  detailStart: 'Start',
-  detailEnd: 'End',
-  detailErrorEndBeforeStart: 'End can’t be before start',
-  detailAllDay: 'All day',
-  detailLocation: 'Location',
-  detailLocationPlaceholder: 'Add location…',
-  detailDescription: 'Description',
-  detailDescriptionPlaceholder: 'Add description…',
-  detailCategory: 'Category',
-  detailCategoryPlaceholder: 'Choose a category…',
-  // 週 / 日 / 議程的字(2026-11-28 第二段加;這一則只開月檢視,CalendarLabels 是整份型別,英文產品照樣要給)
-  viewMonth: 'Month',
-  viewWeek: 'Week',
-  viewDay: 'Day',
-  viewAgenda: 'Agenda',
-  viewSwitch: 'View',
-  weekPrev: 'Previous week',
-  weekNext: 'Next week',
-  dayPrev: 'Previous day',
-  dayNext: 'Next day',
-  agendaPrev: (days) => `Previous ${days} days`,
-  agendaNext: (days) => `Next ${days} days`,
-  viewNav: (viewName) => `${viewName} navigation`,
-  weekGrid: (title) => `Week calendar, ${title}`,
-  dayGrid: (title) => `Day calendar, ${title}`,
-  agenda: (title) => `Agenda, ${title}`,
-  slot: (fullDate, time) => `${fullDate} ${time}`,
-  allDay: 'All day',
-  allDayCell: (fullDate, count) => `${fullDate}, all day, ${count} ${count === 1 ? 'event' : 'events'}`,
-  goToDay: (fullDate) => `${fullDate}, open day view`,
-  goToWeek: (week) => `Week ${week}, open week view`,
-  agendaEmpty: 'No events',
-  viewSwitchMenu: (viewName) => `${viewName}, View`,
-  toolbarMore: 'More actions',
-  toolbar: 'Calendar toolbar',
-}
 const ENGLISH_EVENTS: CalendarEvent[] = [
   { id: 'en1', title: 'Design review', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue' },
   // 長條用字與淡底對比 ≥ 4.5 的色相(green 長條的字 3.71,不在範例新增 color-contrast 違規;同「內容發佈月曆」的選色)
@@ -1764,7 +1763,7 @@ export const EnglishLabelsOverride: Story = {
         events={ENGLISH_EVENTS}
         locale="en-US"
         eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }}
-        labels={ENGLISH_LABELS}
+        labels={ENGLISH_CALENDAR_LABELS}
         prevAriaLabel="Previous month"
         nextAriaLabel="Next month"
         navAriaLabel="Month navigation"

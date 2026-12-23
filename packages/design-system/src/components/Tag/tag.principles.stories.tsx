@@ -1,9 +1,10 @@
-// @principles-rationale: UsageGuidance merges WhenToUse + Vs*Rule into single 使用指引 story per refactor task (2026-04-26)
+// @principles-rationale: UsageGuidance merges WhenToUse + Vs*Rule + 顏色不代表語意 into single 使用指引 story (2026-12-23 複查)
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Tag as TagIcon } from 'lucide-react'
 import { Tag } from './tag'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -24,8 +25,29 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <TutorialList>
           <li>用文字標示文章分類或工單狀態。只有能變更的項目才提供<StoryLink kind="Design System/Components/Tag/展示" name="可移除">移除鈕</StoryLink>，按鈕名稱要包含項目名稱。</li>
-          <li>已選成員可以<StoryLink kind="Design System/Components/Tag/展示" name="頭像">在姓名前加頭像</StoryLink>。長名稱<StoryLink kind="Design System/Components/Tag/展示" name="截斷 + Tooltip">截斷後可查看全文</StoryLink>。</li>
+          <li>已選成員可以<StoryLink kind="Design System/Components/Tag/設計原則" name="圖示與頭像的使用">在姓名前加頭像</StoryLink>。長名稱<StoryLink kind="Design System/Components/Tag/展示" name="截斷 + Tooltip">截斷後可查看全文</StoryLink>。</li>
         </TutorialList>
+        <TutorialRule title="顏色幫忙找，意思寫成文字" note="同樣是紅色，在部門清單是行銷部，在工單是已封鎖。拿掉顏色，光看文字也要分得出來。">
+          <ExampleGroup>
+            <ExampleCaption>部門</ExampleCaption>
+            {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」 同範疇 spec-own) */}
+            <div className="flex items-center gap-1 flex-wrap">
+              {/* 真實分類:部門標籤 —— 紅色是「行銷部」、綠色是「財務部」,跟狀態好壞無關(稽核 L063) */}
+              <Tag color="red">行銷部</Tag>
+              <Tag color="green">財務部</Tag>
+              <Tag color="blue">工程部</Tag>
+            </div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <ExampleCaption>工單</ExampleCaption>
+            {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
+            <div className="flex items-center gap-1 flex-wrap">
+              <Tag color="red">已封鎖</Tag>
+              <Tag color="green">已完成</Tag>
+              <Tag color="yellow">待審核</Tag>
+            </div>
+          </ExampleGroup>
+        </TutorialRule>
       </UsageSection>
 
       <UsageSection kind="whenNot">
@@ -41,38 +63,6 @@ export const UsageGuidance: Story = {
           <li>角落只需顯示數量或新訊息圓點，用 Badge，避免標籤遮住圖示。</li>
         </TutorialList>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const VariantNotSemanticRule: Story = {
-  name: '變體色彩不代表語意',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="用顏色協助找分類"
-        note="同一份部門清單中，紅色可代表行銷部、綠色可代表財務部。顏色本身不表示工作成果。"
-      >
-        {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
-        <div className="flex items-center gap-1 flex-wrap">
-          {/* 真實分類:部門標籤 —— 紅色是「行銷部」、綠色是「財務部」,跟狀態好壞無關(稽核 L063) */}
-          <Tag color="red">行銷部</Tag>
-          <Tag color="green">財務部</Tag>
-          <Tag color="blue">工程部</Tag>
-        </div>
-      </TutorialRule>
-
-      <TutorialRule
-        title="用文字說明狀態"
-        note="拿掉顏色，讀者也應能判斷工作是否完成。"
-      >
-        {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
-        <div className="flex items-center gap-1">
-          <Tag color="red">已封鎖</Tag>
-          <Tag color="green">已完成</Tag>
-          <Tag color="yellow">待審核</Tag>
-        </div>
-      </TutorialRule>
     </TutorialPage>
   ),
 }
@@ -124,7 +114,7 @@ export const IconRule: Story = {
 
       <TutorialRule
         title="人員用頭像"
-        note="圖示和頭像共用文字前方的位置，只選一種。即使圖片載入失敗，仍要能從姓名辨識成員。"
+        note="圖示和頭像共用文字前方的位置，只選一種。滑過頭像查看名片。即使圖片載入失敗，仍要能從姓名辨識成員。"
       >
         {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
         <div className="flex items-center gap-1 flex-wrap">

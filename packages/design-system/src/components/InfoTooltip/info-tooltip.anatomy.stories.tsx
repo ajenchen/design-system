@@ -22,8 +22,8 @@ export const Overview: Story = {
     <ExampleStack>
       <ExampleSection title="圖示位置" description={<>標題與圖示並排置中，由外層的 <code>gap-1</code> 留出 4px。圖示本身沒有外距。</>}>
         <span className="inline-flex items-center gap-1">
-          <span className="text-body text-foreground">帳單收件信箱</span>
-          <InfoTooltip info="每月帳單與付款收據會寄到這個信箱" />
+          <span className="text-body text-foreground">帳單資訊</span>
+          <InfoTooltip info="每月 1 日結算上個月的用量" />
         </span>
       </ExampleSection>
 
@@ -87,7 +87,7 @@ export const Accessibility: Story = {
             <tr><Td>元素</Td><Td>{'<button type="button">'} 可用 Tab 聚焦</Td></tr>
             <tr><Td>聚焦</Td><Td>Tab 聚焦時顯示說明，Esc 收起</Td></tr>
             <tr><Td>讀屏名稱</Td><Td>aria-label 取自 info，圖示設為 aria-hidden，開啟時不重複朗讀</Td></tr>
-            <tr><Td>點擊</Td><Td>只收起說明</Td></tr>
+            <tr><Td>點擊或按 Enter</Td><Td>只收起說明，不做別的事</Td></tr>
             <tr><Td>標籤</Td><Td>按鈕放在 <code>{'<label>'}</code> 外，避免干擾標籤對應的控制項</Td></tr>
           </tbody>
         </DocTable>

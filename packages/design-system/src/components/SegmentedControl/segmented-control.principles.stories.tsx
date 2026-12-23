@@ -1,13 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import {
-  List, LayoutGrid, Calendar,
-} from 'lucide-react'
+import { AlignCenter, AlignLeft, AlignRight, Calendar, LayoutGrid, List } from 'lucide-react'
 import { SegmentedControl, SegmentedControlItem } from './segmented-control'
 import { Button } from '@/design-system/components/Button/button'
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
-import { Badge } from '@/design-system/components/Badge/badge'
-import { ButtonDivider, ButtonGroup } from '@/design-system/components/Button/button-group'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -29,31 +24,6 @@ const REVENUE_SUMMARY: Record<string, string> = {
   day: '今日營收 NT$ 18,240 · 較昨日 +3%',
   week: '本週營收 NT$ 128,400 · 較上週 +8%',
   month: '本月營收 NT$ 512,900 · 較上月 −2%',
-}
-
-// 撐滿(width="fill")的小容器情境:真的 Dialog,裡面的分段控制撐滿寬
-function ReportPeriodDialog() {
-  const [open, setOpen] = useState(false)
-  const [range, setRange] = useState('day')
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button variant="tertiary">設定報表週期</Button></DialogTrigger>
-      <DialogContent height="hug" width="sm">
-        <DialogHeader><DialogTitle>報表週期</DialogTitle></DialogHeader>
-        <DialogBody>
-          <SegmentedControl value={range} onValueChange={(v) => v && setRange(v)} width="fill" aria-label="報表週期">
-            <SegmentedControlItem value="day">日</SegmentedControlItem>
-            <SegmentedControlItem value="week">週</SegmentedControlItem>
-            <SegmentedControlItem value="month">月</SegmentedControlItem>
-          </SegmentedControl>
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose>
-          <DialogClose asChild><Button variant="primary">套用</Button></DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
 }
 
 // 二元開關的正確做法本身也要能按:按一下在「釘選 / 已釘選」之間切換(F-S2「畫面上看得到的按鈕都要能動」)
@@ -84,6 +54,31 @@ export const UsageGuidance: Story = {
               <p className="text-body text-foreground">{REVENUE_SUMMARY[period]}</p>
             </ExampleGroup>
           </TutorialRule>
+          <TutorialRule
+            title="整組圖示都好認，才只放圖示"
+            note="只要有一個不好認，就整組加上文字。格狀圖示可能代表看板，也可能代表圖庫。"
+          >
+            <ExampleGroup>
+              <ExampleCaption>文字對齊，滑過或聚焦時顯示名稱</ExampleCaption>
+              <SegmentedControl aria-label="文字對齊" defaultValue="left" iconOnly>
+                <SegmentedControlItem value="left" startIcon={AlignLeft} aria-label="靠左" />
+                <SegmentedControlItem value="center" startIcon={AlignCenter} aria-label="置中" />
+                <SegmentedControlItem value="right" startIcon={AlignRight} aria-label="靠右" />
+              </SegmentedControl>
+            </ExampleGroup>
+            <ExampleGroup>
+              <ExampleCaption>檢視方式，圖示旁直接寫名稱</ExampleCaption>
+              <SegmentedControl aria-label="檢視模式" defaultValue="list">
+                <SegmentedControlItem value="list" startIcon={List}>清單</SegmentedControlItem>
+                <SegmentedControlItem value="board" startIcon={LayoutGrid}>看板</SegmentedControlItem>
+                <SegmentedControlItem value="calendar" startIcon={Calendar}>行事曆</SegmentedControlItem>
+              </SegmentedControl>
+            </ExampleGroup>
+          </TutorialRule>
+          <TutorialList>
+            <li>數量會影響選擇時才加上計數，例如先看有幾件工作進行中，再決定要不要查看明細。</li>
+            <li>獨占一行時<StoryLink kind="Design System/Components/SegmentedControl/設計規格" name="尺寸對照表">平均分配寬度</StoryLink>，例如對話框裡的報表週期。同一行還有「今天」這類按鈕時，依內容決定寬度。</li>
+          </TutorialList>
         </UsageSection>
 
         <UsageSection kind="whenNot">
@@ -107,89 +102,3 @@ export const UsageGuidance: Story = {
     )
   },
 }
-
-
-// ── iconOnly ─────────────────────────────────────────────────────────────────
-
-export const IconOnlyRule: Story = {
-  name: '整組選項都能只用圖示嗎？',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="只要有一個圖示不易辨認，就整組加上文字"
-        note="同樣的格狀圖示可能代表看板或圖庫。保留名稱能讓人直接分辨。"
-      >
-        <ExampleGroup>
-          <ExampleCaption>熟悉的工具可只顯示圖示，滑過或聚焦會顯示名稱。</ExampleCaption>
-          <SegmentedControl aria-label="檢視模式" defaultValue="list" iconOnly>
-            <SegmentedControlItem value="list" startIcon={List} aria-label="清單" />
-            <SegmentedControlItem value="board" startIcon={LayoutGrid} aria-label="看板" />
-            <SegmentedControlItem value="calendar" startIcon={Calendar} aria-label="行事曆" />
-          </SegmentedControl>
-        </ExampleGroup>
-        <ExampleGroup>
-          <ExampleCaption>加上文字，直接說明每種檢視方式。</ExampleCaption>
-          <SegmentedControl aria-label="檢視模式" defaultValue="list">
-            <SegmentedControlItem value="list" startIcon={List}>清單</SegmentedControlItem>
-            <SegmentedControlItem value="board" startIcon={LayoutGrid}>看板</SegmentedControlItem>
-            <SegmentedControlItem value="calendar" startIcon={Calendar}>行事曆</SegmentedControlItem>
-          </SegmentedControl>
-        </ExampleGroup>
-      </TutorialRule>
-
-      <TutorialRule
-        title="數量會影響選擇時，才加上計數"
-        note="檢查進度時，先看有幾件工作進行中，再決定要不要查看明細。"
-      >
-        <SegmentedControl aria-label="工作狀態" defaultValue="all">
-          <SegmentedControlItem value="all" badge={<Badge count={12} />}>全部</SegmentedControlItem>
-          <SegmentedControlItem value="active" badge={<Badge count={3} />}>進行中</SegmentedControlItem>
-          <SegmentedControlItem value="done" badge={<Badge count={9} />}>已完成</SegmentedControlItem>
-        </SegmentedControl>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-// ── 寬度模式(width;2026-11-15 前叫 fullWidth)──────────────────────────────────
-
-export const FullWidthRule: Story = {
-  name: '撐滿的適用情境',
-  render: () => <FullWidthRuleDemo />,
-}
-
-function FullWidthRuleDemo() {
-  const [toolbarRange, setToolbarRange] = useState('week')
-  return (
-    <TutorialPage>
-      <TutorialRule
-        title="獨占一行就等分，與其他操作並排就依內容決定寬度"
-        note="對話框裡的週期選項可以用滿整行。同行有「今天」按鈕時，要留出按鈕的空間。"
-      >
-        <ExampleGroup align="start">
-          {/* 真的 Dialog(稽核 M075:Dialog 情境放真的 Dialog,不手畫一個像 Dialog 的框) */}
-          <ReportPeriodDialog />
-        </ExampleGroup>
-
-        <ExampleGroup>
-          {/* 工具列外框(chrome 內距)+ 控件 / 分隔線之間交給 ButtonGroup(action region 8px 槽距的主人,action-bar.spec.md「分隔線幾何」),
-              不手刻槽距 */}
-          <div className="px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] border border-border rounded-md">
-            <ButtonGroup>
-              <span className="text-caption text-fg-muted">報表週期</span>
-              <SegmentedControl aria-label="報表週期" value={toolbarRange} onValueChange={(v) => v && setToolbarRange(v)} size="sm">
-                <SegmentedControlItem value="day">日</SegmentedControlItem>
-                <SegmentedControlItem value="week">週</SegmentedControlItem>
-                <SegmentedControlItem value="month">月</SegmentedControlItem>
-              </SegmentedControl>
-              <ButtonDivider />
-              {/* 真實的工具列按鈕(稽核 M075):「今天」把檢視切回日 */}
-              <Button variant="tertiary" size="sm" onClick={() => setToolbarRange('day')}>今天</Button>
-            </ButtonGroup>
-          </div>
-        </ExampleGroup>
-      </TutorialRule>
-    </TutorialPage>
-  )
-}
-

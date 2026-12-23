@@ -24,11 +24,12 @@ import { SwitchThumbCheck, switchThumbClass, switchThumbStyle, switchVariants } 
  *   lg:    track 24×48, thumb 24, 白色圓 20, check 16（= checkbox lg）
  *
  * ── 視覺狀態 ──
- *   OFF: track border (neutral-5), thumb 白色 + 2px border-border(neutral-5,與 OFF track 同色)無 check
- *   ON:  track primary, thumb 白色 + 2px primary border + primary check icon
+ *   OFF: track bg-border(neutral-5), thumb 白色圓、無 check
+ *   ON:  track primary, thumb 白色圓 + primary check icon
+ *   thumb 外圈 2px 是透明框(露出底下的 track),不另外上色 — 見 switch.spec.md「thumb 外圈恆等於 track」
  *   disabled: opacity-disabled（整體透明度）
  *   readOnly(standalone): 視覺同一般態，但 pointer-events-none + aria-readonly
- *   readOnly(Field 內): 渲染 readonly 灰框 + 勾/叉 icon(2026-06-12 拍板,= Input readonly 同視覺語言)
+ *   readOnly(Field 內): 渲染 readonly 灰框 + 勾/叉 icon(2026-06-12 起,AI 推導;= Input readonly 同視覺語言)
  *
  * ── label / description / readOnly ──
  * Switch 可以透過 `label` 和 `description` props 在元件內直接渲染一整列設定列(標題 + 說明在左、開關在列尾),
@@ -231,7 +232,7 @@ const Switch = React.forwardRef<
       )
     }
 
-    // ── mode='readonly' in Field(2026-06-12 拍板「灰框 + 勾/叉」,與 Checkbox 同款;2026-07-09 glyph → Check/X icon)──
+    // ── mode='readonly' in Field(2026-06-12 起「灰框 + 勾/叉」,AI 推導,與 Checkbox 同款;2026-07-09 glyph → Check/X icon)──
     // Field 內 readonly boolean = fieldWrapperStyles readonly 灰框(= Input readonly 同源)
     // + 勾/叉 icon 值語言;standalone readOnly(settings list)維持原樣鎖互動。詳 checkbox.tsx 同段註解。
     if (effectiveReadOnly && insideField) {

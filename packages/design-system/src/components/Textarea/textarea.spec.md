@@ -147,9 +147,9 @@ sm 與 md 字級相同(都是 `text-body`),**上下內距不同**:各自讀同�
 
 Textarea 是 **Field Controls family 的多行變體**,共用規則由 `../Field/field-controls.spec.md` own:
 
-- **無 StateBehavior**:Textarea 的互動狀態(focus ring / invalid / disabled / readonly)完全繼承 Field Controls SSOT(`field-controls.spec.md`「Mode — 表單三態 (view 見下方 View 段)」),無 Textarea 特有的 state 行為。重寫 StateBehavior = 與 Field family 漂移風險——改由 `ColorMatrix`(各 mode × state 色彩 token)+ `ModeMatrix`(edit / readonly / disabled / error 視覺對照)涵蓋。
+- **無 StateBehavior**:Textarea 的互動狀態(focus ring / invalid / disabled / readonly)完全繼承 Field Controls SSOT(`field-controls.spec.md`「Mode — 表單三態 (view 見下方 View 段)」),無 Textarea 特有的 state 行為。重寫 StateBehavior = 與 Field family 漂移風險——狀態看 Field 規格 `StateBehavior`、四種模式看 Field 展示 `ValueInsteadOfControl`、各狀態用色看 Field 規格 `ColorMatrix`;要自己切用本元件 `Inspector` 的 mode / error。
 
-對應 anatomy story:`Overview` + `Inspector` + `SizeMatrix` + `ModeMatrix`(edit/readonly/disabled continuation of Field) + `ColorMatrix` + 元件特有 `RowsResizeMatrix` + `Accessibility`。
+對應 anatomy story:`Overview` + `Inspector` + `SizeMatrix`(只列上下內距,並排證明一行時跟 Input 等高) + 元件特有 `RowsResizeMatrix` + `Accessibility`;`ModeMatrix` 是只給檢查用的底稿(test-only)。
 
 ---
 

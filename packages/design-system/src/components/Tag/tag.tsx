@@ -244,7 +244,7 @@ function TagInner(
   )
 
   // 永遠 wrap Tooltip、以 open 控制可見(對齊 truncated-text.spec.md「`open` 控制而非條件 wrap(canonical)」與禁止事項的條件 wrap 那條
-  // + useTruncated 家族;tooltip.principles.stories.tsx#NeedsTooltipRule「只有名稱顯示不全時才補全文」由 open={false} 機械保證)。
+  // + useTruncated 家族;tooltip.principles.stories.tsx#UsageGuidance「只有名稱顯示不全時才補全文」由 open={false} 機械保證)。
   // 未截斷 open={false} → tooltip 靜默(TooltipTrigger asChild 只把 handler/data-state 合併到 tag div,零多餘 DOM、
   // 視覺與裸 tag 等價,pixel-identical)。always-wrap 保 tag div 生命週期穩定 → isTruncated false→true 不 remount:
   // 先前條件-wrap(未截斷回裸 tag / 截斷才 wrap)切換 JSX 樹會 remount tag div,但 useTruncated deps=[children] 未變

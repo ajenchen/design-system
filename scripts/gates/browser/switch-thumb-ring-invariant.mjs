@@ -186,6 +186,8 @@ for (const id of ids) {
     await untilSettled(page)
     let measurable = 0
     for (const el of await page.locator('[role="switch"]').all()) {
+      // 先捲到看得見的地方再量:裁切範圍在視窗外,page.screenshot 會直接丟錯、整支沒有結果(Field「尺寸對照表」的 Switch 在 1004px,視窗高 900)
+      await el.evaluate((n) => n.scrollIntoView({ block: 'center' }))
       const geo = await el.evaluate(GEO)
       if (!geo) continue
       measurable += 1

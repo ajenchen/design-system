@@ -252,8 +252,11 @@ function DataTableFilterPanelInner<TData extends RowData>({
   //   Two states clearly separated:
   //     (a) Initial mount with empty value → auto-add 1 empty row(讓 user 看到 row shape,不必先點 CTA)
   //     (b) User explicitly deletes all → empty CTA only(無 row,respect user intent)
+  // 這一段與下面 prefill 都是 layout effect(2026-12-23):補的那一列要在畫面第一次出現、Popover 給打開焦點之前就在,焦點才落在第一列的
+  // 「篩選欄位」(popover.spec.md「A11y 預設」開啟焦點)。用 useEffect 時列晚一輪才畫,第一次打開焦點落在「加篩選」,關掉再開才對。
+  // 兩段要同一種:只改這一段的話,補的空白列會先拿到焦點、再被帶入的那一列換掉。
   const initialMountDoneRef = React.useRef(false)
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (initialMountDoneRef.current) return
     initialMountDoneRef.current = true
     if (!filterableColumns.some((c) => canPickColumn(c))) return
@@ -268,7 +271,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
   }, [filterableColumns.length])
 
   // Prefill from cell ⌄ menu「Filter by this」
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (!prefilledColumnId) return
     const colInfo = filterableColumns.find((c) => c.id === prefilledColumnId)
     if (colInfo && canPickColumn(colInfo) && canAddCondition) {

@@ -13,7 +13,6 @@ import {
   Star,
   Archive,
   GitBranch,
-  Terminal,
   Hash,
   Link,
   BellOff,
@@ -38,17 +37,12 @@ import { pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { useCursorMover } from '@/design-system/hooks/use-input-modality'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/Command/展示',
   parameters: {
     layout: 'padded',
-    docs: {
-      description: {
-        component:
-          '讓使用者打字縮小範圍，用鍵盤開啟文件、跳到頻道或執行指令。表單需要留下選取值時，單選用 Select，多選用 Combobox。',
-      },
-    },
   },
 }
 
@@ -70,10 +64,12 @@ function InlineFrame({ children }: { children: ReactNode }) {
 const openPage = fn().mockName('前往')
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Story 1:全域指令面板(Cmd+K)— 在產品任何位置叫出,搜尋後跳頁或直接執行動作
+   全域指令面板(Cmd+K)— 在產品任何位置叫出,搜尋後跳頁或直接執行動作
    ═══════════════════════════════════════════════════════════════════════════ */
+// 每一項選了都先關面板、再看得到結果:換頁的記到 Actions 面板;做完就沒有畫面可看的(封存)跳 Toast,可以復原
 const PaletteDemo = () => {
   const [open, setOpen] = useState(false)
+  const run = (command: () => void) => () => { setOpen(false); command() }
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
@@ -94,34 +90,34 @@ const PaletteDemo = () => {
         <CommandEmpty>沒有結果</CommandEmpty>
         <CommandList>
           <CommandGroup heading="最近開啟">
-            <CommandItem startIcon={FileText} description="上次開啟:2 天前" onSelect={() => setOpen(false)}>PRD:多工作區切換 v2</CommandItem>
-            <CommandItem startIcon={FileText} description="上次開啟:3 天前" onSelect={() => setOpen(false)}>Q2 OKR roadmap</CommandItem>
-            <CommandItem startIcon={Folder} description="上次開啟:今天" onSelect={() => setOpen(false)}>Platform / 監控</CommandItem>
+            <CommandItem startIcon={FileText} description="上次開啟:2 天前" onSelect={run(() => openPage('PRD:多工作區切換 v2'))}>PRD:多工作區切換 v2</CommandItem>
+            <CommandItem startIcon={FileText} description="上次開啟:3 天前" onSelect={run(() => openPage('Q2 OKR roadmap'))}>Q2 OKR roadmap</CommandItem>
+            <CommandItem startIcon={Folder} description="上次開啟:今天" onSelect={run(() => openPage('Platform / 監控'))}>Platform / 監控</CommandItem>
           </CommandGroup>
           <CommandGroup heading="快速動作">
-            <CommandItem startIcon={Plus} shortcut="⌘N" onSelect={() => setOpen(false)}>建立 issue</CommandItem>
-            <CommandItem startIcon={GitBranch} shortcut="⌘B" onSelect={() => setOpen(false)}>切換分支…</CommandItem>
-            <CommandItem startIcon={Terminal} shortcut="⌃`" onSelect={() => setOpen(false)}>開啟終端機</CommandItem>
+            <CommandItem startIcon={Plus} shortcut="⌘N" onSelect={run(() => openPage('新 issue'))}>建立 issue</CommandItem>
+            <CommandItem startIcon={GitBranch} shortcut="⌘B" onSelect={run(() => openPage('分支清單'))}>切換分支…</CommandItem>
+            <CommandItem startIcon={Archive} onSelect={run(() => toast({ variant: 'success', title: '已封存這個 issue', action: { label: '復原', onClick: () => toast({ title: '已復原 issue' }) } }))}>封存這個 issue</CommandItem>
           </CommandGroup>
           <CommandGroup heading="帳號">
-            <CommandItem startIcon={User} onSelect={() => setOpen(false)}>個人資料</CommandItem>
-            <CommandItem startIcon={Settings} shortcut="⌘," onSelect={() => setOpen(false)}>偏好設定</CommandItem>
-            <CommandItem startIcon={LogOut} onSelect={() => setOpen(false)}>登出</CommandItem>
+            <CommandItem startIcon={User} onSelect={run(() => openPage('個人資料'))}>個人資料</CommandItem>
+            <CommandItem startIcon={Settings} shortcut="⌘," onSelect={run(() => openPage('偏好設定'))}>偏好設定</CommandItem>
+            <CommandItem startIcon={LogOut} onSelect={run(() => openPage('登入頁'))}>登出</CommandItem>
           </CommandGroup>
         </CommandList>
       </CommandDialog>
+      <Toaster />
     </div>
   )
 }
 
 export const CommandPalette: Story = {
   name: '全域指令面板',
-  parameters: { docs: { description: { story: '按 ⌘K、Ctrl+K 或畫面上的按鈕，輸入「監控」找專案，或輸入「設定」找動作。' } } },
   render: () => <PaletteDemo />,
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Story 2:嵌在頁面裡的清單(不在 Dialog 內)—— 次要用法,必須自帶邊框容器(spec「禁止事項」)
+   嵌在頁面裡的清單(不在 Dialog 內)—— 次要用法,必須自帶邊框容器(spec「禁止事項」)
    ═══════════════════════════════════════════════════════════════════════════ */
 // 選項要多到需要打字找(門檻:select-menu.spec.md「何時開搜尋」)
 const CHANNELS: { name: string; members: number }[] = [
@@ -137,26 +133,28 @@ const CHANNELS: { name: string; members: number }[] = [
 
 export const InlineCommand: Story = {
   name: '行內搜尋清單',
-  parameters: { docs: { description: { story: '輸入 office，找出台北和東京辦公室的頻道。按上下鍵移動，按 Enter 選取。' } } },
   render: () => (
-    <InlineFrame>
-      <Command label="搜尋頻道">
-        <CommandInput placeholder="搜尋頻道…" />
-        <CommandEmpty>沒有符合的頻道</CommandEmpty>
-        <CommandList>
-          <CommandGroup heading="所有頻道">
-            {CHANNELS.map((c) => (
-              <CommandItem key={c.name} startIcon={Hash} description={`${c.members} 位成員`} onSelect={() => openPage(`#${c.name}`)}>{c.name}</CommandItem>
-            ))}
-          </CommandGroup>
-        </CommandList>
-      </Command>
-    </InlineFrame>
+    <ExampleSection description="輸入 office，找出台北和東京辦公室的頻道。按上下鍵移動，按 Enter 選取。找不到時關鍵字會留著，改幾個字就能再找。">
+      <InlineFrame>
+        <Command label="搜尋頻道">
+          <CommandInput placeholder="搜尋頻道…" />
+          <CommandEmpty>沒有符合的頻道</CommandEmpty>
+          <CommandList>
+            <CommandGroup heading="所有頻道">
+              {CHANNELS.map((c) => (
+                <CommandItem key={c.name} startIcon={Hash} description={`${c.members} 位成員`} onSelect={() => openPage(`#${c.name}`)}>{c.name}</CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </InlineFrame>
+    </ExampleSection>
   ),
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Story 2b:跳到對話 —— 選項的名字後面與第二行行尾(BL-370)
+   跳到對話 —— 選項的名字後面與第二行行尾(BL-370)。測試專用:同一種列加上封存鈕的版本就是下面的「對話列的封存鈕」,讀者看那一則;
+   這一則給 row-suffix-first-line-invariant.mjs 量沒有列尾操作時的行尾。
    ═══════════════════════════════════════════════════════════════════════════ */
 // 位置照 row-suffix.spec.md「列後面的東西:三個位置」「一翻兩瞪眼:這樣東西放哪」:時間每一列都有、要上下比較 → 第一行行尾(`tag`,第 3 題);
 // 未讀數第一行塞不下 → 第二行行尾(`descriptionLineEndContent`,同題);「外部」只有部分人有、補充這個名字 → 名字後面(`labelEndContent`,第 4 題)。
@@ -170,6 +168,7 @@ const RECENT_CONVERSATIONS: { name: DemoPersonName; preview: string; time: strin
 ]
 
 export const ConversationSwitcher: Story = {
+  tags: ['test-only'],
   name: '跳到對話',
   parameters: { docs: { description: { story: '輸入姓名或訊息內容找到對話。按 Enter 開啟，選項右側分別顯示時間和未讀數。' } } },
   render: () => (
@@ -203,7 +202,7 @@ export const ConversationSwitcher: Story = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Story 2c:對話列滑過才出現的封存鈕 —— 行尾讓位給列尾(成組切換,BL-370)
+   對話列滑過才出現的封存鈕 —— 行尾讓位給列尾(成組切換,BL-370)
    ═══════════════════════════════════════════════════════════════════════════ */
 // 位置照 row-suffix.spec.md「一條限制:行尾和列尾不以不同的基準同時出現」倒數第二列:大頭像 + 預覽兩行的列,時間 / 未讀數在行尾(對自己那一行),
 // 封存鈕在列尾(跟頭像那條線、在兩行中間)—— 兩者不同高,不同時出現:滑過那一列、或鍵盤 → 走進那一列時封存鈕出現、行尾藏起。
@@ -268,8 +267,11 @@ function ConversationRowActionsDemo() {
 
 export const ConversationRowActions: Story = {
   name: '對話列的封存鈕',
-  parameters: { docs: { description: { story: '反白一列後，按兩次右方向鍵，依序移到頭像名片和封存鈕。滑過也會顯示封存鈕，暫時隱藏的時間和未讀數仍可朗讀。封存後可在通知中復原。' } } },
-  render: () => <ConversationRowActionsDemo />,
+  render: () => (
+    <ExampleSection description="反白一列後，按兩次右方向鍵，依序移到頭像名片和封存鈕。滑過也會顯示封存鈕，暫時隱藏的時間和未讀數仍可朗讀。封存後可在通知中復原。">
+      <ConversationRowActionsDemo />
+    </ExampleSection>
+  ),
 }
 
 // 只給量測閘用(test-only):小圖示的選項有 `tag`(未讀數,第一行行尾)、列尾又是一顆滑過才出現的鈕 —— 列尾在第一行、和行尾並存,不藏行尾;
@@ -321,7 +323,8 @@ export const ChannelRowActionsProbe: Story = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Story 3:純動作指令(選中立即執行,不保留 form value)
+   純動作指令(選中立即執行,不保留 form value)。測試專用:讀者看「全域指令面板」,同樣是選了就執行、可以復原;
+   這一則給 menu-message-row-invariant.mjs 量搜到 0 筆時的訊息列。
    ═══════════════════════════════════════════════════════════════════════════ */
 // 每一項選了都有看得到的結果:做完的事跳 Toast、要換頁的記到 Actions 面板;不在畫面上另寫「已執行」字樣
 const ActionCommandDemo = () => (
@@ -349,13 +352,14 @@ const ActionCommandDemo = () => (
 )
 
 export const ActionCommand: Story = {
+  tags: ['test-only'],
   name: '純動作指令',
   parameters: { docs: { description: { story: '搜尋「封存」並執行，接著可在通知中按「復原」。' } } },
   render: () => <ActionCommandDemo />,
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Story 4:無結果(搜尋字預設就打到 0 筆,不用點擊就看得到訊息列)
+   無結果(搜尋字預設就打到 0 筆)。測試專用:讀者在「行內搜尋清單」打一個找不到的字就看得到;這一則給 menu-message-row-invariant.mjs 量。
    ═══════════════════════════════════════════════════════════════════════════ */
 // @story-history: EmptyState(要 user 自己輸入「zzz」才看得到空狀態)retired 2026-09-08 → NoResults
 //   (M15:stakeholder 看得到的狀態必須有不用點擊就看得到的 story;搜尋字預設就命中 0 筆)。
@@ -381,15 +385,18 @@ const NoResultsDemo = () => {
 }
 
 export const NoResults: Story = {
+  tags: ['test-only'],
   name: '無結果狀態',
   parameters: { docs: { description: { story: '目前工作區沒有「行銷活動」。把搜尋詞改成「設計」，即可找到設計系統專案。' } } },
   render: () => <NoResultsDemo />,
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Story 5:載入中(首次開啟:清單裡一列載入訊息列;搜尋列不轉圈)
+   載入中(首次開啟:清單裡一列載入訊息列;搜尋列不轉圈)。測試專用:選單訊息列的共同規則由 SelectMenu 展示「選項狀態」示範;
+   這一則給 menu-message-row-invariant.mjs 量。
    ═══════════════════════════════════════════════════════════════════════════ */
 export const LoadingFirstOpen: Story = {
+  tags: ['test-only'],
   name: '載入中(首次開啟)',
   parameters: { docs: { description: { story: '首次載入專案時，搜尋框仍可輸入。載入提示只出現在清單中。' } } },
   render: () => (

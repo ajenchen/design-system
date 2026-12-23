@@ -1,11 +1,10 @@
-// @principles-rationale: 依 tabs.spec.md，UsageGuidance 說明切換、尺寸與溢出，TriggerSlots 比較圖示和計數。
+// @principles-rationale: 依 tabs.spec.md，UsageGuidance 說明切換、尺寸、溢出、圖示與計數。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { Users, Settings, Bell, Search, Filter } from 'lucide-react'
+import { Search, Filter } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { Badge } from '@/design-system/components/Badge/badge'
 import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
 import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -26,12 +25,13 @@ const TutorialRule = createTutorialRule({ examples: true })
  * 左邊搜尋、右邊「只看未完成」切換鈕(button.spec.md「pressed(toggle)」那一例)與清單 / 看板切換。
  * 幾何消費 DataToolbar(action-bar 的「左搜尋 / 右操作」);action-bar.spec.md「❌ 操作列被包上邊框」→ 不加外框。
  * 這裡是單獨一則範例、下面沒有表格,工具列自帶的 chrome 內距(用來對齊表格左右緣)用不到 → p-0,左緣對齊上方說明字。
+ * 連搜尋框的下限都放不下時(手機寬度)由使用方決定 → 這裡讓按鈕換到第二行(flex-wrap),頁面才不必左右捲。
  */
 function TaskListToolbar() {
   const [onlyOpen, setOnlyOpen] = React.useState(false)
   return (
     <DataToolbar
-      className="w-[560px] p-0"
+      className="w-full max-w-[560px] flex-wrap p-0"
       search={<Input size="sm" placeholder="搜尋任務" aria-label="搜尋任務" startIcon={Search} />}
     >
       <Button variant="tertiary" size="sm" startIcon={Filter} pressed={onlyOpen} onClick={() => setOnlyOpen((v) => !v)}>
@@ -52,10 +52,11 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <DocText>留在同一頁，切換各自有完整內容的區域。<StoryLink kind="Design System/Components/Tabs/設計規格" name="尺寸對照表">選擇分頁高度</StoryLink>時，頁首或對話框內用小尺寸，整列取代頁首時用大尺寸。中尺寸留給特殊需求。</DocText>
+        <DocText>留在同一頁，切換各自有完整內容的區域。頁首、對話框和主內容區都用小尺寸，整列取代頁首時用大尺寸，見<StoryLink kind="Design System/Components/Tabs/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>。</DocText>
         <TutorialList>
-          <li>按順序瀏覽相鄰分頁，用<StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — 水平捲動">水平捲動</StoryLink>。</li>
-          <li>知道分頁名稱、想直接跳過去，用<StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — ⌄ 導覽選單">導覽選單</StoryLink>。</li>
+          <li>分頁名稱維持一行全文，不縮成「…」也不折行。放不下時<StoryLink kind="Design System/Components/Tabs/展示" name="放不下時用選單或捲動">用選單或捲動</StoryLink>：要直接跳到某一頁用選單，按順序瀏覽相鄰幾頁用捲動。</li>
+          <li>圖示用來說明分頁的內容，整組都加或全部省略。別用下載、刪除這類容易被當成操作的圖示。</li>
+          <li>沒選到的分頁也會顯示計數，方便先看數量再決定要不要切換。計數要多醒目，見<StoryLink kind="Design System/Components/Badge/設計原則" name="預設低強度,有理由才升級">Badge 的強度怎麼選</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
 
@@ -110,7 +111,7 @@ export const UsageGuidance: Story = {
 
         <TutorialRule
           title="只改變同一份資料的顯示方式，用 SegmentedControl"
-          note="清單和看板共用任務搜尋與篩選條件。付款方式等會隨表單送出的選項也用 SegmentedControl。"
+          note="清單和看板共用任務搜尋與篩選條件。只有名稱、會隨表單送出的選項也用 SegmentedControl，例如付款方式。"
         >
           <TaskListToolbar />
         </TutorialRule>
@@ -136,45 +137,4 @@ export const UsageGuidance: Story = {
     await assertControlledPanelExists('關於我們')
     await assertControlledPanelExists('首頁')
   },
-}
-
-// ── Trigger 結構 ──────────────────────────────────────────────────────────────
-
-export const TriggerSlots: Story = {
-  name: '觸發位置插槽使用',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="圖示說明分頁內容"
-        note="同一組分頁統一加上圖示或全部省略。避免用下載、刪除這類容易被當成操作的圖示。"
-      >
-        <Tabs defaultValue="a">
-          <TabsList>
-            <TabsTrigger value="a" startIcon={Users}>成員</TabsTrigger>
-            <TabsTrigger value="b" startIcon={Settings}>設定</TabsTrigger>
-            <TabsTrigger value="c" startIcon={Bell}>通知</TabsTrigger>
-          </TabsList>
-          <TabsContent value="a" className="text-body text-fg-secondary">成員名單與角色權限管理</TabsContent>
-          <TabsContent value="b" className="text-body text-fg-secondary">專案設定（一般、權限、整合）</TabsContent>
-          <TabsContent value="c" className="text-body text-fg-secondary">通知偏好與訂閱範圍</TabsContent>
-        </Tabs>
-      </TutorialRule>
-
-      <TutorialRule
-        title="未選取時也顯示計數"
-        note="讀者可以先看未讀數量，再決定要不要切換。一般總數用低強調，需要處理的待辦用高強調。"
-      >
-        <Tabs defaultValue="inbox">
-          <TabsList>
-            <TabsTrigger value="inbox">收件匣</TabsTrigger>
-            <TabsTrigger value="unread" badge={<Badge count={12} />}>未讀</TabsTrigger>
-            <TabsTrigger value="starred" badge={<Badge count={3} />}>星標</TabsTrigger>
-          </TabsList>
-          <TabsContent value="inbox" className="text-body text-fg-secondary">收件匣的所有訊息（依時間排序）</TabsContent>
-          <TabsContent value="unread" className="text-body text-fg-secondary">12 則未讀訊息</TabsContent>
-          <TabsContent value="starred" className="text-body text-fg-secondary">3 則星標訊息</TabsContent>
-        </Tabs>
-      </TutorialRule>
-    </TutorialPage>
-  ),
 }

@@ -10,7 +10,7 @@ const meta: Meta = {
     layout: 'padded',
     docs: {
       description: {
-        component: '停用時，若要讓整個元件一起變淡，使用 `opacity-disabled`。只想調整背景或文字時，分別使用停用色，兩種做法擇一。',
+        component: '停用時，若要讓整個元件一起變淡，使用 `opacity-disabled`。只想調整背景或文字時，分別使用停用色，兩種做法擇一。還能操作的內容不降透明度，狀態用標籤或文字色表達，只有拖曳時和表格重新整理時例外。',
       },
     },
   },

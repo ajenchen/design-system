@@ -16,12 +16,14 @@ export const UsageGuidance: StoryObj = {
           <li>需要邊看資料邊追問時，例如先查出貨延遲原因，再請代理分倉統計。</li>
           <li>需要決定下一步時，在對話底部顯示決策卡，送出後保留答案。</li>
           <li>面板收起後，<StoryLink kind="Design System/Components/AgentPanel/展示" name="入口鈕">入口鈕</StoryLink>在處理中旋轉，有新回覆時顯示光圈。啟用「減少動態效果」後，保留進度文字。</li>
+          <li>入口鈕不會自己讓開，右下角常有送出或分頁時，設 <code>{'defaultPlacement={AGENT_FAB_DOCK_BOTTOM}'}</code> 讓它一開始就貼著右緣。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
         <TutorialList>
           <li>只要指出功能位置或說明按鈕用途，用 Coachmark 或 Tooltip。</li>
           <li>對話本身就是主要工作時，給它完整頁面。</li>
+          <li>簡訊預覽等不是代理對話的畫面，不借用代理的訊息氣泡，它帶著代理的語意和進場動畫。設計系統沒有通用氣泡，由產品自己組。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="siblings">
@@ -44,6 +46,7 @@ export const ContentGuidelines: StoryObj = {
         <li>單選把建議放第一個並預選。「建議」標記和最後的「其他」輸入格由元件補上。涉及署名、安全、法律或不可逆操作時，用 <code>noDefault</code> 留給使用者決定，並寫清楚後果。</li>
         <li>可以同時採用多個答案時才用 <code>multiSelect</code>，例如同步到多個管道。複選不預選。</li>
         <li>不回答也能繼續才設為 <code>optional</code>。<StoryLink kind="Design System/Components/AgentPanel/展示" name="決策卡選填題">清除封面選擇</StoryLink>可保留原稿。選「其他」就要填寫內容。</li>
+        <li>面板太矮、放不下整張卡時，題目和按鈕留在原位，只有選項區自己捲動。</li>
         <li>按 × 或在卡內按 Esc 會取消整張卡，前面答過的題目也不送出。記錄取消後，等使用者傳來下一則訊息再繼續。</li>
       </TutorialList>
     </TutorialPage>

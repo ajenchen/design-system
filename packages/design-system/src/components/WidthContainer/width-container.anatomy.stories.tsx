@@ -1,7 +1,7 @@
-// @anatomy-rationale:(依據 width-container.spec.md)
+// @anatomy-rationale:(依據 packages/design-system/src/components/WidthContainer/width-container.spec.md;2026-12-23 複查)
 //   ColorMatrix N/A — WidthContainer 本身不畫任何東西(沒有底色、邊框),沒有 color token。
 //   SizeMatrix N/A — 唯一的尺寸是使用端給的 maxWidth 數字,loose 跟密度走;不是元件檔位。
-//     版面關係由元件特有的 WidthStates(寬於 / 等於 / 窄於門檻 + 沒有最大寬)涵蓋。
+//     版面關係在 Inspector 切換(寬於 / 等於 / 窄於門檻 + 不設上限)。
 //   StateBehavior N/A — 非互動容器,沒有 hover / focus / active / disabled。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -114,20 +114,22 @@ const THRESHOLD_WIDTH = 'calc(480px + 2 * var(--layout-space-loose) + 2px)' // +
 const PANEL_WIDTH = '360px'
 
 const REGION_PRESETS = [
-  { key: 'panel', label: '右側面板 360', width: PANEL_WIDTH },
-  { key: 'threshold', label: '剛好門檻', width: THRESHOLD_WIDTH },
-  { key: 'main', label: '主區 800', width: '800px' },
+  { key: 'panel', label: '面板 360', width: PANEL_WIDTH, maxWidth: 480 },
+  { key: 'threshold', label: '剛好門檻', width: THRESHOLD_WIDTH, maxWidth: 480 },
+  { key: 'main', label: '主區 800', width: '800px', maxWidth: 480 },
+  { key: 'unlimited', label: '不設上限', width: '800px', maxWidth: null },
 ]
 
 function InspectorDemo() {
   const [preset, setPreset] = React.useState('main')
   const current = REGION_PRESETS.find((p) => p.key === preset) ?? REGION_PRESETS[2]
+  // key:兩個 800 同寬,換選項時要重新掛上,量到的數字才會更新
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       <SegmentedControl size="sm" aria-label="區塊寬" value={preset} onValueChange={setPreset}>
         {REGION_PRESETS.map((p) => <SegmentedControlItem key={p.key} value={p.key}>{p.label}</SegmentedControlItem>)}
       </SegmentedControl>
-      <Region width={current.width} maxWidth={480}>{current.label}</Region>
+      <Region key={current.key} width={current.width} maxWidth={current.maxWidth}>{current.label}</Region>
     </div>
   )
 }
@@ -135,7 +137,7 @@ function InspectorDemo() {
 export const Inspector: Story = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="切換區塊寬度" description="表單上限為 480px。切到「剛好門檻」後改變密度，觀察兩側內距如何影響容器所需的最小寬度。虛線框左右各占 1px，量測值已扣除框線。">
+    <ExampleSection title="切換區塊寬度" description="表單上限為 480px。主區較寬時，多出的空間左右平分。面板較窄時，表單跟著縮，兩側內距不變。切到「剛好門檻」後改變密度，觀察兩側內距如何影響容器所需的最小寬度。切到「不設上限」，800px 寬的主區裡，表單會用滿兩側內距之間的空間。虛線框左右各占 1px，量測值已扣除框線。">
       <InspectorDemo />
     </ExampleSection>
   ),
@@ -143,10 +145,11 @@ export const Inspector: Story = {
 
 // NOTE: 本元件無 ColorMatrix / SizeMatrix / StateBehavior —— rationale 見 width-container.spec.md「為何無 ColorMatrix / SizeMatrix / StateBehavior」。
 
-// ── 寬窄對照(元件特有;spec「狀態疊加」表的四列)──────────────────────────────
+// ── 寬窄對照(四種情況一次畫出來給瀏覽器檢查量;讀者在 Inspector 切換)──────────────
 
 export const WidthStates: Story = {
   name: '寬窄對照',
+  tags: ['test-only'],
   render: () => (
     <ExampleStack>
       <ExampleSection title="設定上限" description="表單最多寬 480px。容器更寬時，額外空間平均分到左右兩側。">

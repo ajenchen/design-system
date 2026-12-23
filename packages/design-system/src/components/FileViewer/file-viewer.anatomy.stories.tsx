@@ -3,8 +3,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { FileViewer, type FileInfo } from './file-viewer'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DocPre, DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -109,8 +110,8 @@ export const Overview: Story = {
                 ['readOnly', 'boolean', 'false', '說明可選取和複製，不能修改。'],
                 ['showFilmstrip', 'boolean', 'false', '開啟後，至少有兩個檔案才會顯示縮圖列。'],
                 ['allowDownload', 'boolean', 'true', '是否顯示工具列的下載按鈕。'],
-                ['onDownload', '(file: FileInfo) => void', '—', '自訂下載方式，跨網域下載時使用。'],
-                ['labels', 'FileViewerLabels', 'DEFAULT_LABELS', '可逐項覆寫按鈕與欄位提示。未指定時沿用 I18nProvider 或預設文字。'],
+                ['onDownload', '(file: FileInfo) => void', '—', '自訂下載方式。檔案放在別的網域時一定要傳，否則按下載只會另開分頁。'],
+                ['labels', 'FileViewerLabels', 'DEFAULT_LABELS', <>可逐項覆寫按鈕與欄位提示。未指定時沿用 <StoryLink kind="Design System/Components/Pagination/展示" name="換成其他語言">I18nProvider</StoryLink> 或預設文字。</>],
               ] as const).map(([p, t, d, desc]) => (
                 <tr key={p}>
                   <Td mono>{p}</Td>
@@ -161,6 +162,7 @@ export const Overview: Story = {
 
 export const Inspector: Story = {
   name: '元件檢閱器',
+  decorators: [(Story) => (<><Story /><Toaster /></>)],
   render: () => {
     const [showFilmstrip, setShowFilmstrip] = React.useState(true)
     const [readOnly, setReadOnly] = React.useState(false)
@@ -197,6 +199,8 @@ export const Inspector: Story = {
               }
               open={open}
               onOpenChange={setOpen}
+              // 照片在別的網域 → 必須自己接(file-viewer.spec.md「右 Action」);範例用通知代替
+              onDownload={(file) => { toast({ title: `已開始下載 ${file.name}` }) }}
               showFilmstrip={showFilmstrip}
               readOnly={readOnly}
               allowDownload={allowDownload}
@@ -490,6 +494,11 @@ export const StateBehavior: Story = {
                 <Td mono>最小與最大值</Td>
                 <Td>超出範圍時限制在 10% 至 400% 之間。</Td>
               </tr>
+              <tr>
+                <Td>檢視區變小</Td>
+                <Td mono>開啟資訊面板或調整視窗</Td>
+                <Td>自己調過比例，就維持原本的比例和位置。沒調過，就重新縮到整張都看得見。</Td>
+              </tr>
             </tbody>
           </DocTable>
       </ExampleSection>
@@ -512,12 +521,12 @@ export const StateBehavior: Story = {
               <tr>
                 <Td>縮圖列</Td>
                 <Td mono>showFilmstrip && files.length &gt; 1</Td>
-                <Td>單檔自動隱藏。</Td>
+                <Td>單檔自動隱藏。放不下時可以左右捲動，換檔後目前的縮圖會捲到中間。</Td>
               </tr>
               <tr>
                 <Td>換檔箭頭</Td>
                 <Td mono>files.length &gt; 1</Td>
-                <Td>第一張隱藏往前箭頭，最後一張隱藏往後箭頭。</Td>
+                <Td>指標移動時出現，停住 2.5 秒就淡出。第一張沒有往前箭頭，最後一張沒有往後箭頭。</Td>
               </tr>
               <tr>
                 <Td>下載按鈕</Td>
@@ -596,6 +605,35 @@ export const StateBehavior: Story = {
           </DocTable>
       </ExampleSection>
 
+      <ExampleSection title="關閉與再次開啟">
+        <DocTable>
+            <thead>
+              <tr>
+                <Th>情況</Th>
+                <Th>觸發</Th>
+                <Th>結果</Th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <Td>關閉</Td>
+                <Td>Esc、關閉按鈕、點圖片以外的暗色處</Td>
+                <Td>點圖片、選取文字或拖曳圖片都不會關閉。</Td>
+              </tr>
+              <tr>
+                <Td>說明還沒存</Td>
+                <Td>在說明欄按 Esc</Td>
+                <Td>檢視器會直接關閉，這次修改不會存。先移開焦點再關。</Td>
+              </tr>
+              <tr>
+                <Td>再次開啟</Td>
+                <Td>關閉後再打開</Td>
+                <Td>資訊面板維持上次的開合，圖片重新縮到整張都看得見。</Td>
+              </tr>
+            </tbody>
+          </DocTable>
+      </ExampleSection>
+
       <ExampleSection title="載入、空清單與錯誤">
         <DocTable>
             <thead>
@@ -624,7 +662,7 @@ export const StateBehavior: Story = {
               <tr>
                 <Td>不支援的檔案類型</Td>
                 <Td>FallbackRenderer</Td>
-                <Td>顯示檔名及下載提示。</Td>
+                <Td>顯示檔名及下載提示。沒有下載按鈕時，只說無法預覽。</Td>
               </tr>
             </tbody>
           </DocTable>

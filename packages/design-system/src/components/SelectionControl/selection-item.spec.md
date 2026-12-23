@@ -53,7 +53,7 @@ Checkbox 和 Radio 只差形狀與指示器;對齊、上下內距、截行、停
 - `flex items-start gap-2`:控件與內容對齊第一行。控件包在一行高的格子裡、跟第一行文字置中;標籤有好幾行時仍停在第一行,不跳到中間。
 - 標籤與說明隔 2px(`../../patterns/element-anatomy/item-anatomy.spec.md`「兩種閱讀模式」)。
 - **例外:頭像 + 說明**:
-  - 頭像用大的,控件與頭像一起對「標籤 + 說明」的中間 —— 兩者是同一個視覺單元(`selection-item.tsx` `useBlock`;設計規格頁「圖示和頭像對齊哪一行」)。
+  - 頭像用大的,控件與頭像一起對「標籤 + 說明」的中間 —— 兩者是同一個視覺單元(`selection-item.tsx` `useBlock`;設計規格頁「尺寸對照表」的「圖示和頭像對齊哪一行」)。
   - 大頭像多大,照 `../../patterns/element-anatomy/item-anatomy.spec.md`「Avatar 尺寸選擇」依 `readingMode` 查:預設閱讀(選項的說明多半是要讀的句子);說明是辨認用的短資料時傳 `readingMode="scanning"`。
   - 同一個 CheckboxGroup / RadioGroup 裡任一列有頭像 + 說明 → 整組都用大頭像;沒有說明的那幾列,控件與名字對頭像中間、列跟著頭像長高(同一節「同一份選單 / 名單只用一種頭像」)。
 
@@ -132,7 +132,7 @@ Checkbox、RadioGroup、Switch 都照這一段;各自的色彩表與開關軌道
 
 ## 為何無 ColorMatrix / StateBehavior
 
-SelectionItem 只處理排版與上下內距,自己沒有底色、框線、滑過與選中;有回應的是傳進來的控件,色彩與狀態展示在 Checkbox / RadioGroup 的設計規格頁。它唯一的狀態是 `disabled`(見「停用」),`Inspector` 已足夠展示。設計規格頁 = `Overview` / `Inspector` / `SizeMatrix` + `PrefixAlignment`(圖示與頭像對哪一行)。
+SelectionItem 只處理排版與上下內距,自己沒有底色、框線、滑過與選中;有回應的是傳進來的控件,色彩與狀態展示在 Checkbox / RadioGroup 的設計規格頁。它唯一的狀態是 `disabled`(見「停用」),`Inspector` 已足夠展示。設計規格頁 = `Overview` / `Inspector` / `SizeMatrix`(含圖示與頭像對哪一行)。
 
 ---
 

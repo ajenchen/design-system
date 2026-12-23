@@ -1,11 +1,15 @@
 // M22 retrofit DONE 2026-05-03 v11(spec.md SSOT bears full citations; stories cite via spec.md ref line 15)
+// @story-trait-rationale: isInputLike -> EmployeeShiftSchedule — 下班選得比上班早，按「儲存」後該欄變紅並說明原因，改選時間就收掉。(2026-12-23)
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ArrowRight } from 'lucide-react'
 import { expect, userEvent, within } from 'storybook/test'
 import { TimePicker } from './time-picker'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
-import { Field, FieldLabel, FieldError, FieldGroup } from '@/design-system/components/Field/field'
+import { Field, FieldLabel, FieldDescription, FieldError, FieldGroup, useFormValidation } from '@/design-system/components/Field/field'
+import { Button } from '@/design-system/components/Button/button'
+import { ButtonGroup } from '@/design-system/components/Button/button-group'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
 
@@ -33,30 +37,9 @@ function LiveTimePicker({ value: initial, ...rest }: React.ComponentProps<typeof
   return <TimePicker {...rest} value={value} onChange={setValue} />
 }
 
-/* ── 四模式 ── */
-export const Modes: Story = {
-  name: '四模式',
-  render: () => (
-    <ExampleStack className="w-80">
-      <ExampleSection title="edit" description="預約中，可調整">
-        <LiveTimePicker value="14:30" aria-label="會議開始時間" />
-      </ExampleSection>
-      <ExampleSection title="view" description="行程摘要">
-        <TimePicker mode="view" value="14:30" aria-label="會議開始時間" />
-      </ExampleSection>
-      <ExampleSection title="readonly" description="已確認，僅供查閱">
-        <TimePicker mode="readonly" value="14:30" aria-label="會議開始時間" />
-      </ExampleSection>
-      <ExampleSection title="disabled" description="已取消，停用">
-        <TimePicker mode="disabled" value="14:30" aria-label="會議開始時間" />
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
 export const MeetingSlot: Story = {
   name: '會議時段',
-  parameters: { layout: 'fullscreen', docs: { description: { story: '預約會議室時，以 15 分鐘為單位安排起訖時間。' } } },
+  parameters: { layout: 'fullscreen', docs: { description: { story: '會議室每 15 分鐘開放一個時段，分鐘欄只有 00、15、30、45。開始和結束各自調整。' } } },
   render: () => {
     const [start, setStart] = React.useState<string>('09:00')
     const [end, setEnd] = React.useState<string>('10:00')
@@ -99,44 +82,88 @@ export const ShopBusinessHours: Story = {
   },
 }
 
-export const EventTimestamp: Story = {
-  name: '事件發生時間',
-  parameters: { docs: { description: { story: '比對伺服器紀錄時，可選到秒。' } } },
-  render: () => {
-    const [time, setTime] = React.useState<string>('14:35:22')
-    return (
-      <Field>
-        <FieldLabel>事件發生時間</FieldLabel>
-        <TimePicker value={time} onChange={setTime} showSeconds clearable />
-      </Field>
-    )
-  },
+// 下班要晚於上班:兩欄一起看才知道,送出時才判(form-validation.spec.md 規則 9);改選那一欄就收掉錯誤(規則 5)。
+// 調整既有班次 = 更新表單:沒改就不用存,「儲存」停用(form-validation.spec.md「Submit Button 狀態」)
+function ShiftForm({ disabled = false }: { disabled?: boolean }) {
+  const form = useFormValidation({
+    initialValues: { start: '09:00', end: '18:00' },
+    intent: 'update',
+    onSubmit: ({ start, end }) => {
+      if (end <= start) return { end: '下班時間要晚於上班時間' }
+      toast({ variant: 'success', title: '班次已儲存' })
+    },
+  })
+  const shiftTime = { minuteStep: 5, disabledTime: () => ({ disabledHours: [0, 1, 2, 3, 4, 5] }) } as const
+  return (
+    <form onSubmit={form.handleSubmit} aria-label="調整班次">
+      <FieldGroup>
+        <Field disabled={disabled}>
+          <FieldLabel>上班時間</FieldLabel>
+          <TimePicker {...shiftTime} {...form.getInputProps('start')} />
+        </Field>
+        <Field disabled={disabled} invalid={!!form.errors.end}>
+          <FieldLabel>下班時間</FieldLabel>
+          <TimePicker {...shiftTime} {...form.getInputProps('end')} />
+          {disabled && <FieldDescription>班次已取消，上下班時間先保留</FieldDescription>}
+          <FieldError>{form.errors.end}</FieldError>
+        </Field>
+      </FieldGroup>
+      {/* 欄位 → 表單按鈕列 = loose × 2(layoutSpace.spec.md 規則 3「組 ↔ 組」);取消的班次沒有東西可存,不放按鈕 */}
+      {!disabled && (
+        <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
+          <Button type="submit" variant="primary" loading={form.isSubmitting} disabled={form.submitDisabled}>儲存</Button>
+        </ButtonGroup>
+      )}
+    </form>
+  )
 }
 
 export const EmployeeShiftSchedule: Story = {
   name: '調整或取消班次',
   args: { disabled: false },
   parameters: {
+    layout: 'fullscreen',
     controls: { include: ['disabled'] },
-    docs: { description: { story: '最早可選 06:00，每次調整 5 分鐘。選好後開啟 disabled 模擬取消班次，時間會保留。' } },
+    docs: { description: { story: '06:00 以前不能選，這段時間打開面板，「此刻」也不能按。把下班改得比上班早，按「儲存」才會報錯，重選下班時間就收掉。開啟 disabled 模擬取消班次，時間會保留。' } },
   },
   render: ({ disabled }) => (
-    <Field>
-      <FieldLabel>{disabled ? '上班時間（班次已取消）' : '上班時間'}</FieldLabel>
-      <LiveTimePicker
-        value="09:00"
-        disabled={disabled}
-        minuteStep={5}
-        disabledTime={() => ({ disabledHours: [0, 1, 2, 3, 4, 5] })}
-      />
-    </Field>
+    <>
+      <Toaster />
+      <WidthContainer maxWidth={320} data-layout-body="hug">
+        <ShiftForm disabled={disabled} />
+      </WidthContainer>
+    </>
   ),
 }
 
+// 量測依據 field-open-border-invariant.mjs, readonly-focus-pointer-invariant.mjs, virtual-cursor-modality-invariant.mjs,
+// field-view-typography-invariant.mjs;讀者看 Field 展示 ValueInsteadOfControl(四種模式是輸入欄位共用的)
+export const Modes: Story = {
+  name: '四模式',
+  tags: ['test-only'],
+  render: () => (
+    <ExampleStack className="w-80">
+      <ExampleSection title="edit" description="預約中，可調整">
+        <LiveTimePicker value="14:30" aria-label="會議開始時間" />
+      </ExampleSection>
+      <ExampleSection title="view" description="行程摘要">
+        <TimePicker mode="view" value="14:30" aria-label="會議開始時間" />
+      </ExampleSection>
+      <ExampleSection title="readonly" description="已確認，僅供查閱">
+        <TimePicker mode="readonly" value="14:30" aria-label="會議開始時間" />
+      </ExampleSection>
+      <ExampleSection title="disabled" description="已取消，停用">
+        <TimePicker mode="disabled" value="14:30" aria-label="會議開始時間" />
+      </ExampleSection>
+    </ExampleStack>
+  ),
+}
+
+// 量測依據 field-open-border-invariant.mjs(要一則載入時就有錯的時間欄位);讀者看 EmployeeShiftSchedule
 export const WithError: Story = {
   name: '驗證錯誤',
+  tags: ['test-only'],
   // 只示範錯誤長相:固定 invalid + 固定錯誤字,不隨值變(稽核 L008:隨值即時切換 = 邊打邊驗,違反 form-validation.spec.md「Blur 時驗證」)
-  parameters: { docs: { description: { story: '此處固定顯示漏填時的提示。表單在離開欄位或送出時驗證。' } } },
   render: () => {
     const [time, setTime] = React.useState<string>('')
     return (

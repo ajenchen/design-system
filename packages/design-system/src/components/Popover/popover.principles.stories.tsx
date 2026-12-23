@@ -133,18 +133,20 @@ export const UsageGuidance: Story = {
         <TutorialRule title="條件需要多種控制項" note="即使每次修改都立即生效，若要組合欄位、運算條件與輸入值，仍需要面板。">
           <AdvancedFilterPopover />
         </TutorialRule>
+        <DocText>勾了就生效時不放「套用」。表格的<StoryLink kind="Design System/Components/DataTable/展示" name="欄位顯示面板 — 各種狀態">欄位顯示</StoryLink>還能拖曳排序，所以用面板。只有幾個勾選框時，改用 DropdownMenu 的<StoryLink kind="Design System/Components/DropdownMenu/展示" name="勾選項">勾選項</StoryLink>。</DocText>
       </UsageSection>
 
       <UsageSection kind="whenNot">
         <TutorialList>
-          <li>滑過就能讀到的一句補充說明用 Tooltip。要預覽名片或文件用 HoverCard。</li>
+          <li>滑過就能讀到的一句補充說明用 Tooltip，人員名片用 <StoryLink kind="Design System/Components/ProfileCard/展示" name="懸停展開 ProfileCard">ProfileCard</StoryLink>，連結或文件的預覽用 HoverCard。</li>
           <li>表單欄位只需要選值時，用 Select 或 Combobox。</li>
+          <li>面板裡還要再開一層才放得下時，改用 Dialog 或 Sheet。</li>
         </TutorialList>
       </UsageSection>
 
       <UsageSection kind="siblings">
         <TutorialList>
-          <li>必須先<StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">確認刪除</StoryLink>或取消才能繼續，用 Dialog。</li>
+          <li>面板不遮住背景，點到旁邊就收起。必須先<StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">確認刪除</StoryLink>或取消才能繼續時，用 Dialog，背景會被遮罩擋住。</li>
           <li><StoryLink kind="Design System/Components/DropdownMenu/展示" name="基本">選一個動作立即執行</StoryLink>，用 DropdownMenu。選項清單還需要搜尋或底部按鈕時，用 SelectMenu。</li>
         </TutorialList>
       </UsageSection>
@@ -152,8 +154,10 @@ export const UsageGuidance: Story = {
   ),
 }
 
+// 量測依據:scripts/gates/browser/layout-body-edges-invariant.mjs(「欄位顯示」面板);讀者看「使用指引」。
 export const VisualAlignmentRule: Story = {
   name: '和對話框比較遮罩與間距',
+  tags: ['test-only'],
   render: () => (
     <TutorialPage>
       <TutorialRule

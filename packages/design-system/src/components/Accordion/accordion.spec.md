@@ -79,7 +79,7 @@ Accordion 是**垂直堆疊、可收合的多區塊容器**——每個 item 由
 
 **為什麼 hover 不用底線**:shadcn 預設 trigger 帶 `hover:underline`(<https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/accordion.tsx#L37>),但 trigger 是就地展開本頁區塊、不是跳轉,不借用連結的底線訊號。改用文字色 tint 弱化仍保留可點擊提示 —— 完全不變色會讓使用者不確定能否點擊,「失去可點擊提示」的風險大於「被誤以為是 link」。
 
-完整 class / token 對照見 anatomy story(`ColorMatrix` + `SizeMatrix`)。
+完整 class / token 對照見 anatomy story(`ColorMatrix` + `Inspector`)。
 
 ---
 

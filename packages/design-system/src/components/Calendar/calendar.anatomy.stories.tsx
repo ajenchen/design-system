@@ -4,8 +4,8 @@
 import { Fragment } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { Calendar, type CalendarEvent, type CalendarEventDetail } from './calendar'
-import { CalendarDemo } from './_calendar-demo'
+import { Calendar, type CalendarEvent, type CalendarEventDetail, type CalendarProps } from './calendar'
+import { CalendarDemo, ENGLISH_CALENDAR_LABELS } from './_calendar-demo'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 import { CATEGORICAL_HUES, type CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
@@ -94,12 +94,15 @@ const OVERVIEW_PROPS: [string, string][] = [
   ['loading', '載入時在格內顯示骨架，預設關閉。'],
   ['hideWeekends / showWeekNumbers', '隱藏週末或顯示左側週數，兩者預設都關閉。'],
   ['moreListMaxHeight', '「+N」清單最多顯示九列半，只能調低。'],
-  ['locale / weekStartsOn', '語系預設為 zh-TW。每週第一天依語系決定，也可單獨指定。'],
-  ['eventTimeFormat', '開始時間依語系顯示，繁中預設採 12 小時制。'],
-  ['eventDateFormat', '詳情和跨日議程的日期格式預設沿用 DatePicker 與目前語系。'],
-  ['labels', '自訂讀屏和浮層文字。例如 labels.more 決定如何念出未顯示的事件數。'],
+  ['defaultReferenceDate / referenceDate / onReferenceDateChange', '一開始停在哪個月，預設今天。要跟側欄小月曆同步時，改由外部控制。'],
+  ['locale / weekStartsOn', '語系預設為 zh-TW，決定月份、星期與日期的寫法。每週第一天依語系決定，也可單獨指定。'],
+  ['todayLabel / createLabel', '工具列「今天」與「新事件」的字。locale 不會改這些字，換語言時要一起傳。'],
+  ['prevAriaLabel / nextAriaLabel / navAriaLabel', '前後箭頭與導覽區的讀屏名稱，換語言時一起傳。'],
+  ['labels', '其餘的介面文字，例如檢視名稱、詳情欄位名稱，以及讀屏念出的事件數。到元件檢閱器把 locale 換成 en-US，看整套英文字。'],
+  ['eventTimeFormat', '開始時間依語系顯示，繁中預設採 12 小時制。產品統一用 24 小時制時傳這個。'],
+  ['eventDateFormat', '詳情和跨日議程的日期格式預設沿用 DatePicker 與目前語系。各語系都要寫成 2026/07/15 時傳這個。'],
   ['moreLabel', '決定畫面上如何顯示剩餘的事件數，預設為「+N」。'],
-  ['views / view / defaultView / onViewChange', '預設只顯示月曆。提供兩種以上檢視才會出現切換按鈕。'],
+  ['views / view / defaultView / onViewChange', '預設只顯示月曆。提供兩種以上檢視才會出現切換按鈕。還沒開放的檢視傳 disabled 與 disabledReason，先停用並說明原因。'],
   ['scrollTime / agendaDayCount', '週與日檢視預設捲到 07:00，議程預設列出 7 天。'],
 ]
 
@@ -139,10 +142,21 @@ export const Overview: Story = {
 }
 
 // ── 2. 元件檢閱器 ────────────────────────────────────────────────────────────
+// 介面文字元件不從 locale 推(calendar-props.tsx `todayLabel`、`labels` 那兩段),由使用端傳。檢閱器換語系時一起傳,讀者看得到要換的是哪些字:
+// 工具列兩顆鈕四個語系都有,檢視名稱與詳情欄位(`labels`)示範英文那一份。控制面板自己填了就以填的為準。
+const TOOLBAR_WORDS: Record<string, Pick<CalendarProps, 'todayLabel' | 'createLabel'>> = {
+  'en-US': { todayLabel: 'Today', createLabel: 'New event' },
+  'en-GB': { todayLabel: 'Today', createLabel: 'New event' },
+  'en-IL': { todayLabel: 'Today', createLabel: 'New event' },
+  'ja-JP': { todayLabel: '今日', createLabel: '新しい予定' },
+}
+/** 平台規定每個語系都寫 2026/07/15(給 DatePicker 的同一份 `format`) */
+const PLATFORM_DATE = { format: (date: Date) => `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}` }
+const TIME_24H: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+
 export const Inspector: Story = {
   name: '元件檢閱器',
   parameters: {
-    docs: { description: { story: '切換 views 比較工具列，選兩種以上才會顯示檢視切換。週與日可設定起始時刻，議程可調整列出的天數。' } },
     layout: 'fullscreen',
   },
   // weekStartsOn 預設不傳 = 從語系推(zh-TW / en-US / ja-JP / en-IL 週日、en-GB 週一;calendar.spec.md「資料語意」週起始日【WS(定)】)。
@@ -174,6 +188,11 @@ export const Inspector: Story = {
     // 帶 mapping(數字對數字):沒有 mapping 時 Storybook 依元件型別轉換網址參數(?args=weekStartsOn:1),這個聯集型別轉不過去、整個參數被丟掉(實測)
     weekStartsOn: { control: { type: 'select', labels: WEEK_START_LABELS }, options: WEEK_START_OPTIONS, mapping: Object.fromEntries(WEEK_START_OPTIONS.map((n) => [n, n])) },
     locale: { control: 'select', options: ['en-US', 'en-GB', 'en-IL', 'zh-TW', 'ja-JP'] },
+    todayLabel: { control: 'text' },
+    createLabel: { control: 'text' },
+    // 值是物件與函式:用代號選,mapping 換成真的值
+    eventTimeFormat: { control: { type: 'radio', labels: { h23: '24 小時制' } }, options: ['h23'], mapping: { h23: TIME_24H } },
+    eventDateFormat: { control: { type: 'radio', labels: { platform: '一律 2026/07/15' } }, options: ['platform'], mapping: { platform: PLATFORM_DATE } },
     hideWeekends: { control: 'boolean' },
     showWeekNumbers: { control: 'boolean' },
     loading: { control: 'boolean' },
@@ -198,6 +217,11 @@ export const Inspector: Story = {
         events={args.events}
         weekStartsOn={args.weekStartsOn}
         locale={args.locale}
+        todayLabel={args.todayLabel || TOOLBAR_WORDS[args.locale ?? LOCALE]?.todayLabel}
+        createLabel={args.createLabel || TOOLBAR_WORDS[args.locale ?? LOCALE]?.createLabel}
+        labels={args.locale?.startsWith('en') ? ENGLISH_CALENDAR_LABELS : undefined}
+        eventTimeFormat={args.eventTimeFormat}
+        eventDateFormat={args.eventDateFormat}
         titleAs={args.titleAs}
         hideWeekends={args.hideWeekends}
         showWeekNumbers={args.showWeekNumbers}
@@ -331,12 +355,12 @@ export const ColorMatrix: Story = {
                 <tr>
                   <Td>全天與跨日長條</Td>
                   <Td mono><TokenLines lines={BAR_EVENT_CLASS_GUIDE} /></Td>
-                  <Td>類別淡底（第 1 階）配同色深字（第 7 階），不帶色條，排在有時段的事件之前。文字左右內距各 8，外層與文字各 4。多日事件畫成一條橫跨多格的長條。換週時切段，第二段起重複標題，切開的那一端是直角。沒寫 <code>allDay</code>、只有日期的事件也算全天。有時段但滿 24 小時的事件也畫成長條，第一段標題前加開始時間。色名對應同名的 <code>--color-{'{hue}'}-*</code>，例如 red 對 <code>--color-red-*</code>，orange 對 <code>--color-orange-*</code>。</Td>
+                  <Td>類別淡底（第 1 階）配同色深字（第 7 階），排在有時段的事件之前。事件屬於某個來源時，文字前多一條來源色的色條，其他事件沒有色條。文字左右內距各 8，外層與文字各 4。多日事件畫成一條橫跨多格的長條。換週時切段，第二段起重複標題，切開的那一端是直角。沒寫 <code>allDay</code>、只有日期的事件也算全天。有時段但滿 24 小時的事件也畫成長條，第一段標題前加開始時間。色名對應同名的 <code>--color-{'{hue}'}-*</code>，例如 red 對 <code>--color-red-*</code>，orange 對 <code>--color-orange-*</code>。</Td>
                 </tr>
                 <tr>
                   <Td>有時段事件（未滿 24 小時）</Td>
                   <Td mono><TokenLines lines={TIMED_EVENT_CLASS_GUIDE} /></Td>
-                  <Td>沒有底色。左側色條寬 2，離左、上、下各 2，與標題間隔 4。開始時間用 <code>text-fg-secondary</code>，標題用 <code>text-foreground</code>。時間格式照語系（zh-TW「上午10:00」），可用 <code>eventTimeFormat</code> 更換。欄寬 60 以下時不寫時間。圓角在滑過與聚焦時才看得見。</Td>
+                  <Td>在月檢視沒有底色。左側色條寬 2，離左、上、下各 2，與標題間隔 4。開始時間用 <code>text-fg-secondary</code>，標題用 <code>text-foreground</code>。時間格式照語系（zh-TW「上午10:00」），可用 <code>eventTimeFormat</code> 更換。欄寬 60 以下時不寫時間。圓角在滑過與聚焦時才看得見。</Td>
                 </tr>
                 <tr>
                   <Td>neutral（不屬於任何類別）</Td>
@@ -377,6 +401,8 @@ export const StateBehavior: Story = {
           <li>月曆以實心圓標出今天。相鄰月份的淡色日期仍可點選，點空白處觸發 <code>onDateClick</code>。</li>
           <li>移入跨日長條，底色改用同色系第 2 階。移入有時段的事件，底色改用 <code>--neutral-hover</code>。日期格本身不變色。</li>
           <li>日期格與事件可分別設為<StoryLink kind="Design System/Components/Calendar/設計原則" name="唯讀的日期格與事件">唯讀</StoryLink>，工具列仍可新增。</li>
+          <li>「+N」清單以那一格為中心展開，碰到視窗邊緣就推回，留 8px。標題列固定，最多露出九列半，其餘在清單裡捲動。</li>
+          <li>詳情寬 360px，開在事件右側，放不下就翻到左側。從清單打開時，清單留著，那一列維持醒目。Esc 先關詳情，再關清單。</li>
         </TutorialList>
       </div>
       <div className="flex-1 min-h-0">
@@ -418,8 +444,10 @@ const conferenceEvents: CalendarEvent[] = [
   { id: 'c13', title: '媒體專訪', start: `${thisMonth}-23T10:00`, end: `${thisMonth}-23T11:00`, color: 'purple' },
 ]
 
+// 只供量測(calendar-month-invariant.mjs 量「+N」清單的位置、寬高與捲動):讀者在展示「產品上線週」點開,數值寫在「狀態行為」
 export const MoreListOpen: Story = {
   name: '狀態行為:「+N」清單開著',
+  tags: ['test-only'],
   render: () => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
       <div data-story-notes>
@@ -477,8 +505,10 @@ const DETAIL_CATEGORIES = [
   { id: 'customer', name: '客戶會議', color: 'orange' },
 ] as const satisfies readonly { id: string; name: string; color: CalendarEvent['color'] }[]
 
+// 只供量測(calendar-month-invariant.mjs、layout-body-edges-invariant.mjs 量詳情的位置與內距):讀者在展示「團隊行事曆」點事件,數值寫在「狀態行為」
 export const DetailOpen: Story = {
   name: '狀態行為:事件詳情開著',
+  tags: ['test-only'],
   render: () => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
       <div data-story-notes>
@@ -536,8 +566,10 @@ void [
 ]
 
 // ── 5d. 狀態行為:從「+N」清單開詳情(清單留著、詳情開在旁邊)──────────────────────────────────────
+// 只供量測(calendar-month-invariant.mjs 量兩層並存與 Esc 順序):讀者在展示「產品上線週」從清單點一筆
 export const DetailFromMoreList: Story = {
   name: '狀態行為:從清單開詳情',
+  tags: ['test-only'],
   render: () => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
       <div data-story-notes>
@@ -588,16 +620,11 @@ const lateNightEvents: CalendarEvent[] = [
   { id: 'n8', title: '週末巡檢', start: lateDay(18, '21:00'), end: lateDay(18, '22:00'), color: 'blue' },
 ]
 
+// 只供量測(calendar-month-invariant.mjs 量近午夜短事件的位置與高度):極端時刻,不是一般讀者的情境。
+// 短事件至少占半小時:7 月 16 日的日報截止時間是 23:55 → 週檢視在午夜線下多留 25 分鐘的高度;日檢視只算當天超出的部分。
 export const LateNightShortEvents: Story = {
   name: '狀態行為:近午夜的短事件',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '短事件至少占半小時。7 月 16 日的日報截止時間是 23:55，因此週檢視會在午夜線下多留 25 分鐘的高度。切到日檢視，只計算當天超出的部分。',
-      },
-    },
-  },
+  tags: ['test-only'],
   args: { flush: false, defaultView: 'week' },
   argTypes: {
     flush: { control: 'boolean' },

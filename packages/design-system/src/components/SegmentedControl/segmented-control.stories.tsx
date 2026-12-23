@@ -1,7 +1,6 @@
 // @story-history: 6 stories(Default/WithStartIcon/WithBadge/IconOnly/FullWidth/Disabled)
-// 2026-05-17 retire per audit Dim 24:跟 anatomy.stories.tsx 4 個 matrix
-// (Overview/IconOnlyMatrix/FullWidthMatrix/StateBehavior)完全 trait-grid 重複,無 unique teaching。
-// 真實業務情境靠 principles.stories.tsx 的 UsageGuidance / IconOnlyRule / FullWidthRule;
+// 2026-05-17 retire per audit Dim 24:跟 anatomy.stories.tsx(Overview / SizeMatrix / StateBehavior)
+// 完全 trait-grid 重複,無 unique teaching。真實業務情境靠 principles.stories.tsx 的 UsageGuidance;
 // trait matrix 靠 anatomy.stories.tsx;本檔保留 1 典型「任務管理工具的檢視切換(清單 / 看板 / 時間軸)」入口情境。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'

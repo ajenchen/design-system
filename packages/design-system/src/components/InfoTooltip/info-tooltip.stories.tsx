@@ -21,6 +21,11 @@ type Story = StoryObj<typeof InfoTooltip>
 // 圖示與標題並列，避免讀屏把說明當成標題的一部分。
 export const SectionHeading: Story = {
   name: '區塊標題旁',
+  parameters: {
+    docs: {
+      description: { story: '滑過或按 Tab 停在 ⓘ 上，可以看到結算日。帳單寄給誰會影響要不要開，所以直接寫在開關下方。' },
+    },
+  },
   render: () => (
     <div className="flex max-w-md flex-col gap-[var(--layout-space-tight)]">
       <div className="inline-flex items-center gap-1">
@@ -33,8 +38,10 @@ export const SectionHeading: Story = {
 }
 
 // 單一數值旁:儀表板的用量卡片,ⓘ 說明數字怎麼算(一句話;要兩句以上改寫在卡片說明裡,spec「何時不用」)。
+// 量測依據:scripts/data/visual-assertions.json(滑過的提示)、scripts/tools/state-compare.mjs;讀者看設計原則「使用指引」。
 export const MetricLabel: Story = {
   name: '數值標籤旁',
+  tags: ['test-only'],
   render: () => (
     <div className="flex w-64 flex-col rounded-md border border-border px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
       {/* 文字 ↔ ⓘ 4px:同 FieldLabel 那一行的行內寫法(span inline-flex gap-1,layoutSpace 的行內微距) */}

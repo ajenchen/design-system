@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Bell, Inbox, Archive, FileText, MessageSquare } from 'lucide-react'
+import { Bell, ChevronDown, Inbox, Archive, FileText, MessageSquare } from 'lucide-react'
 import { Badge } from './badge'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster } from '@/design-system/components/Toast/toast'
@@ -10,7 +10,7 @@ import { DemoMenu, type DemoMenuEntry } from '@/design-system/stories-helpers/ex
 const meta: Meta = {
   title: 'Design System/Components/Badge/設計原則',
   parameters: { layout: 'padded' },
-  // Toaster 是 app 層 Provider(toast.spec.md:consumer 在 app root 放一次)—— 放在 story 外層(同 toast.principles.stories.tsx)
+  // Toaster 是 app 層 Provider(toast.spec.md:consumer 在 app root 放一次)—— 放在 story 外層(同 tooltip.principles.stories.tsx)
   decorators: [(Story) => (<><Story /><Toaster /></>)],
 }
 export default meta
@@ -29,10 +29,9 @@ const NOTIFICATIONS: CountEntry[] = [
   { label: '「官網改版」的截止日改為 11/15', description: '1 小時前' },
   { label: '李建宏把「首頁輪播圖更新」指派給你', description: '昨天' },
 ]
-const ERRORS: CountEntry[] = [
-  { label: '客戶名單匯入失敗', description: '第 12 列的 Email 格式不正確' },
-  { label: '發票 INV-2026-0412 寄送失敗', description: '收件信箱已停用' },
-  { label: '每日備份未完成', description: '儲存空間不足' },
+const TODOS: CountEntry[] = [
+  { label: '審核「官網改版」設計稿', description: '今天到期' },
+  { label: '回覆客戶報價單', description: '明天到期' },
 ]
 const ARCHIVED: CountEntry[] = [
   { label: '2026 Q2 營收報告', description: '7 月 3 日封存' },
@@ -119,16 +118,17 @@ export const DefaultLowRule: Story = {
       </TutorialRule>
 
       <TutorialRule
-        title="❌ 把 passive count 當 critical（封存總數）"
-        note="已封存郵件只在整理時才需要查看。若和未讀私訊同色，兩者看起來會一樣急。"
+        title="別為了深色底而把一般計數標成緊急"
+        note="深色主按鈕上只有 critical 看得清楚。封存總數只在整理時查看，先檢查按鈕是否需要這麼突出，再決定數字的強度。"
       >
-        {/* @layout-space-magic-ok: 圖示 ↔ 文字 ↔ 計數 8px = badge.spec.md「2. Inline（跟 label 並列）」範例 `flex items-center gap-2` */}
-        <div className="flex items-center gap-2">
-          <Archive size={16} />
-          <span className="text-body">封存</span>
-          <Badge count={128} variant="critical" />
-        </div>
-        <ExampleCaption warn>封存的 128 封郵件用 low 即可。</ExampleCaption>
+        <CountMenu title="封存 · 128 封" entries={ARCHIVED}>
+          <Button variant="primary" startIcon={Archive} badge={<Badge count={128} variant="critical" />}>封存</Button>
+        </CountMenu>
+        <ExampleCaption warn>❌ 兩層強調，讓總數看起來需要立即處理。</ExampleCaption>
+        <CountMenu title="封存 · 128 封" entries={ARCHIVED}>
+          <Button variant="tertiary" startIcon={Archive} badge={<Badge count={128} variant="low" />}>封存</Button>
+        </CountMenu>
+        <ExampleCaption>✅ 改用 tertiary，計數就能維持 low。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
@@ -140,100 +140,13 @@ export const DefaultLowRule: Story = {
   ),
 }
 
-export const ContrastFloorRule: Story = {
-  name: '容器對比下限',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="先判斷急迫性，再檢查底色"
-        note="淺底按鈕能容納四種強度，實際用哪一種取決於內容。深色主按鈕上只用 critical，其他三種看不清楚。"
-      >
-        {/* 稽核 M014:拿掉「Case 1 / 2 / 3」序號(A10),每列的情境寫在它的說明裡 */}
-        <div className="flex items-center gap-[var(--layout-space-tight)]">
-          <CountMenu title="通知 · 3 則" entries={NOTIFICATIONS}>
-            <Button
-              variant="tertiary"
-              size="sm"
-              iconOnly
-              startIcon={Bell}
-              aria-label="通知 (3)"
-              overlayBadge={<Badge count={3} variant="high" />}
-            />
-          </CountMenu>
-          <ExampleCaption>工作通知需要留意，用 high。</ExampleCaption>
-        </div>
-        <div className="flex items-center gap-[var(--layout-space-tight)]">
-          <CountMenu title="錯誤 · 5 則" entries={ERRORS}>
-            <Button
-              variant="tertiary"
-              size="sm"
-              iconOnly
-              startIcon={Bell}
-              aria-label="錯誤 (5)"
-              overlayBadge={<Badge count={5} variant="critical" />}
-            />
-          </CountMenu>
-          <ExampleCaption>錯誤會阻擋下一步，用 critical。</ExampleCaption>
-        </div>
-      </TutorialRule>
-      <TutorialRule title="別為了深色底而把一般計數標成緊急" note="封存數量只是參考資料。如果底色讓數字看不清楚，先檢查按鈕是否需要這麼突出。">
-        <CountMenu title="封存 · 128 封" entries={ARCHIVED}>
-          <Button variant="primary" startIcon={Archive} badge={<Badge count={128} variant="critical" />}>封存</Button>
-        </CountMenu>
-        <ExampleCaption warn>❌ 兩層強調，讓總數看起來需要立即處理。</ExampleCaption>
-        <CountMenu title="封存 · 128 封" entries={ARCHIVED}>
-          <Button variant="tertiary" startIcon={Archive} badge={<Badge count={128} variant="low" />}>封存</Button>
-        </CountMenu>
-        <ExampleCaption>✅ 改用 tertiary，計數就能維持 low。</ExampleCaption>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const AccessibilityRule: Story = {
-  name: '無障礙必備',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="讀出按鈕用途和未讀數量"
-        note="把「通知，3 則未讀」寫進按鈕的 aria-label，讓使用者知道數字代表什麼。"
-      >
-        <CountMenu title="通知 · 3 則未讀" entries={NOTIFICATIONS}>
-          <Button
-            variant="tertiary"
-            size="sm"
-            iconOnly
-            startIcon={Bell}
-            aria-label="通知 (3 則未讀)"
-            overlayBadge={<Badge count={3} variant="critical" />}
-          />
-        </CountMenu>
-      </TutorialRule>
-
-      <TutorialRule
-        title="讓圓點的意義不靠顏色也能辨識"
-        note="圓點沒有文字，要提供 aria-label。旁邊也寫出發生什麼事，讓看不出色差的人能分辨急迫程度。"
-      >
-        <div className="flex items-center gap-[var(--layout-space-tight)]">
-          <Badge dot variant="critical" aria-label="付款異常" />
-          <span className="text-body">付款失敗，請更新信用卡</span>
-        </div>
-        <div className="flex items-center gap-[var(--layout-space-tight)]">
-          <Badge dot variant="high" aria-label="功能更新" />
-          <span className="text-body">新增每月帳單下載</span>
-        </div>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
 export const PlacementRule: Story = {
   name: '三種放置模式',
   render: () => (
     <TutorialPage>
       <TutorialRule
         title="純圖示按鈕疊在圖示右上角"
-        note="用 overlayBadge 對齊圖示。有文字的按鈕改用 badge，讓數字緊接在文字後。"
+        note="用 overlayBadge 對齊圖示。有文字的按鈕改用 badge，讓數字緊接在文字後，展開箭頭排在最後。"
       >
         <CountMenu title="通知 · 3 則" entries={NOTIFICATIONS}>
           <Button
@@ -244,6 +157,9 @@ export const PlacementRule: Story = {
             aria-label="通知 (3)"
             overlayBadge={<Badge count={3} variant="critical" />}
           />
+        </CountMenu>
+        <CountMenu title="待辦 · 2 件" entries={TODOS}>
+          <Button variant="tertiary" size="sm" badge={<Badge count={2} variant="high" />} endIcon={ChevronDown}>待辦</Button>
         </CountMenu>
       </TutorialRule>
 

@@ -5,6 +5,8 @@ import { InfoTooltip } from '@/design-system/components/InfoTooltip/info-tooltip
 import { cn } from '@/lib/utils'
 import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { focusFromPointer } from '@/design-system/lib/pointer-focus-guard'
+import { isOwnPointerTarget } from '@/design-system/lib/pointer-press'
 // (本行原是 Tooltip 的 import;2026-11-27 標籤旁的 ⓘ 改用公開元件 InfoTooltip,這一行保留成註解,別處以行號引用本檔不位移)
 
 /**
@@ -482,6 +484,25 @@ export interface FieldLabelProps extends React.LabelHTMLAttributes<HTMLLabelElem
   info?: string
 }
 
+/**
+ * 點標籤時,把焦點交給瀏覽器不會自己交的控件(規則 field.spec.md「一個 Field 放一組控件」)。
+ *
+ * `<label for>` 只替瀏覽器可標示的元素(button / input / select / textarea …,https://html.spec.whatwg.org/multipage/forms.html#category-label)給焦點。
+ * DS 的觸發欄位是 `<div role="combobox">`(Select / Combobox / PeoplePicker / DatePicker / TimePicker)、日期區間的 `id` 在外框上 ——
+ * `for` 指得到,點了卻什麼都不發生,焦點留在 body。`label.control` 有值 = 瀏覽器自己會交,這裡不碰(勾選框點一下還是只切一次)。
+ * 只給焦點、不替它點:選單不打開。控件本身不收焦點(日期區間的外框)→ 給裡面第一個可標示的元素,同 HTML 對沒寫 `for` 的 label 的取法。
+ * 同一個做法:React Aria(https://unpkg.com/react-aria@3.54.0/dist/private/select/useSelect.mjs `labelProps.onClick` → `ref.current?.focus()`)、
+ * MUI(https://unpkg.com/@mui/material@9.6.0/Select/SelectInput.js:325–342,點標籤 → `displayRef.current.focus()`)、
+ * Base UI(https://unpkg.com/@base-ui/react@1.10.0/internals/labelable-provider/useLabel.mjs `focusControl`)。
+ */
+function focusLabelledControl(label: HTMLLabelElement, pressed: EventTarget): void {
+  if (label.control || !(pressed instanceof Element) || isOwnPointerTarget(label, pressed)) return
+  const control = label.ownerDocument.getElementById(label.htmlFor)
+  if (!control || control.getAttribute('aria-disabled') === 'true' || focusFromPointer(control)) return
+  const inner = control.querySelector<HTMLElement>(':is(button, input, select, textarea):enabled')
+  if (inner) focusFromPointer(inner)
+}
+
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
   ({ className, required: requiredProp, info, htmlFor: htmlForProp, style, children, ...props }, ref) => {
@@ -553,6 +574,11 @@ const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
       // axe 對無 aria-disabled 的 fg-disabled 文字誤報 color-contrast — deep-audit 抓 8 筆)
       'aria-disabled': disabled || undefined,
       ...props,
+      // 使用端自己的 onClick 先跑;它擋了預設 = 這一下不要瀏覽器的標籤行為,也就不交焦點
+      onClick: (e: React.MouseEvent<HTMLLabelElement>) => {
+        props.onClick?.(e)
+        if (!isViewMode && !disabled && !e.defaultPrevented) focusLabelledControl(e.currentTarget, e.target)
+      },
     }
     // 外層只轉「點在空白處」的那一下(= 自己、那層 inline-flex,有次要動作時再加標籤行那一層);label.click() 走瀏覽器原生的 label 行為。
     // 點在 <label>、ⓘ、次要動作上的不轉(各自有自己的行為)

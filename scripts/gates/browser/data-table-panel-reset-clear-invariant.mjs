@@ -9,6 +9,7 @@
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「多選、多人清空後的值是 `[]`,跟從沒填過一樣 —— `is_not_set` 找得到、`is_set` 不列出」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「條件的值選了又全部取消(`[]`)= 沒填,照本段第一條 pass-through」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「**空白的數字格不是 0**:`equals` / `gt` / `gte` / `lt` / `lte` 都不列出它」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「這一列在面板第一次畫出來時就在,打開的焦點落在它的「篩選欄位」」
  * @gate-contract
  *   保證: DataTable 排序面板(`DataTableSortManager`)與篩選面板(`DataTableFilterPanel`)的「恢復預設」與「清除全部」照
  *        `packages/design-system/src/components/DataTable/data-table.spec.md` L4「Header 恢復預設 / 清除全部」:
@@ -52,6 +53,9 @@
  *            (排序 = 第一列拖曳把手、篩選 = 第一列欄位下拉),不是標題列。量 document.activeElement。
  *            修前:欄位顯示面板落清單第一列的拖曳把手、排序 / 篩選落標題列「恢復預設」(面板用裸 SurfaceBody,Popover 找不到 body、改按全內容順序挑)——
  *            三個突變(vis-search-outside-body / sort-body-unmarked / filter-body-unmarked)各把一處改回修前,剛好紅它那一列。
+ *            篩選面板沒有條件時第一次打開(2026-12-23;平面、進階分組、由儲存格帶入欄位):焦點 = 自動補上的第一列的「篩選欄位」,而且只對外送出一次 onChange
+ *            (帶入欄位另有一次)、值剛好一條條件。修前補那一列晚一輪才畫,焦點落在「加篩選」(突變 filter-first-row-late);只改補列、不改帶入欄位,
+ *            焦點會落在馬上被換掉的那一列(突變 filter-prefill-late)。
  *        (8) 刪掉**一條**(2026-12-22;data-table.spec.md L4「Trash / 刪除」,順序的 owner = keyboard-model-canonical.md「鍵盤移除接力」):鍵盤按一條的刪除鈕 →
  *            焦點 = 下一條的刪除鈕 → 沒有下一條 = 上一條的 → 刪光 = 「加排序 / 加篩選」(按下那一刻停用也一樣);巢狀:只在同一個群組裡接,群組刪光 =
  *            那個群組的「加入巢狀篩選」;移除空群組 → 下一個群組的刪除鈕(空群組 = 「移除空群組」)→ 上一個 → 「加入群組」。都不是 body。
@@ -117,6 +121,8 @@ const FILTER = 'components/DataTable/data-table-filter-panel.tsx'
 const HOOK = 'components/DataTable/lib/panel-bulk-action.tsx'
 const VIS = 'components/DataTable/data-table-column-visibility-panel.tsx'
 const WIDTH_LIB = 'components/DataTable/lib/panel-width.ts'
+const FILTER_FIRST_ROW = /(const initialMountDoneRef = React\.useRef\(false\)\n  )React\.useLayoutEffect(\(\(\) => \{)/
+const FILTER_PREFILL = /(\/\/ Prefill from cell [^\n]*\n  )React\.useLayoutEffect(\(\(\) => \{)/
 const FILTER_ROW_MIN = /return `min\(\$\{panelFloor\} - 2 \* var\(--layout-space-loose\), max\(0px, .*?\* 9999\)\)`/
 const POPOVER = 'components/Popover/popover.tsx'
 // 2026-12-04(BL-078)起欄位顯示面板的每一列 = 公開的 SortableListItem:拖曳把手與鎖定欄分支住在這支(排序面板同一份)
@@ -617,6 +623,20 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, PANEL_BODY_OPEN, '<PopoverBody$1 data-popover-body={undefined} className="flex flex-col gap-[var(--layout-space-tight)]">'),
   },
   {
+    id: 'filter-first-row-late',
+    what: '篩選面板修前:沒有條件時,第一列與帶入欄位的那一列都在打開之後才補(useEffect)→ 第一次打開焦點落在「加篩選」',
+    file: FILTER,
+    expectRed: ['filter-first-landing', 'filter-first-nested-landing', 'filter-first-prefill-landing'],
+    apply: (src) => replaceOnce(replaceOnce(src, FILTER_FIRST_ROW, '$1React.useEffect$2'), FILTER_PREFILL, '$1React.useEffect$2'),
+  },
+  {
+    id: 'filter-prefill-late',
+    what: '只有第一列及時補、帶入欄位的那一列還是晚一輪 → 焦點先落在空白列,再被換掉',
+    file: FILTER,
+    expectRed: ['filter-first-prefill-landing'],
+    apply: (src) => replaceOnce(src, FILTER_PREFILL, '$1React.useEffect$2'),
+  },
+  {
     id: 'filter-body-unmarked',
     what: '篩選面板修前:body 是裸 SurfaceBody(沒有 data-popover-body)→ 打開落在標題列「恢復預設」',
     file: FILTER,
@@ -792,6 +812,10 @@ const SCENES = {
   'filter-nodefault': { panel: 'filter', value: MODIFIED_FILTER },
   // 空樹 + maxConditions=0:初次掛載不自動加空列 = 真的沒有東西可清
   'filter-empty':     { panel: 'filter', value: EMPTY_FILTER, def: SAVED_FILTER, maxConditions: 0 },
+  // (7) 沒有條件時第一次打開:面板自己補第一列(平面、進階分組;另一則由儲存格 ⌄ 帶入欄位)
+  'filter-first':         { panel: 'filter', value: EMPTY_FILTER },
+  'filter-first-nested':  { panel: 'filter', value: { ...EMPTY_FILTER, mode: 'nested' } },
+  'filter-first-prefill': { panel: 'filter', value: EMPTY_FILTER, prefill: 'category' },
   // 之前存下來、用了只有時間的欄的條件
   'filter-saved-time': { panel: 'filter', value: { mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: 'c0', field: 'standup', op: 'is_set', value: '' }] } },
   'filter-off':       { panel: 'filter', value: MODIFIED_FILTER, clearable: false },
@@ -867,6 +891,9 @@ function Panel({ scene }) {
   const [order, setOrder] = React.useState(s.order ?? (s.cols || VIS_COLS).map((c) => c.id))
   window.__value = () => JSON.stringify(value)
   window.__order = () => JSON.stringify(order)
+  const [prefill, setPrefill] = React.useState(s.prefill)
+  const sent = React.useRef(0)
+  window.__sent = () => sent.current
   const extra = { ...(s.clearable === false ? { clearable: false } : {}), ...(s.w || {}) }
   if (s.panel === 'plain') {
     return (
@@ -886,7 +913,8 @@ function Panel({ scene }) {
       columnOrder={order} onColumnOrderChange={setOrder} defaultVisibility={s.def} defaultColumnOrder={s.defOrder} lockedIds={s.locked} labels={s.labels} {...(s.w || {})} />
   }
   if (s.panel === 'sort') return <DataTableSortManager columns={SORT_COLS} sorting={value} onSortingChange={setValue} defaultSorting={s.def} labels={s.labels} {...extra} />
-  return <DataTableFilterPanel columns={s.cols || FILTER_COLS} value={value} onChange={setValue} defaultValue={s.def} maxConditions={s.maxConditions} {...extra} />
+  return <DataTableFilterPanel columns={s.cols || FILTER_COLS} value={value} onChange={(next) => { sent.current += 1; setValue(next) }} defaultValue={s.def} maxConditions={s.maxConditions}
+    prefilledColumnId={prefill} onPrefillConsumed={() => setPrefill(undefined)} {...extra} />
 }
 
 function App() {
@@ -1572,6 +1600,19 @@ async function runChecks(page) {
     if (!landing) throw new InstrumentError(`(7) 場景 ${sc} 量不到落點(scene-host 不在)`)
     // 只判落點:「恢復預設」在不在由 (1)–(5) 那幾列判 —— 這一列若也要求它在,把它藏起來的突變會連帶紅這一列(selftest 抓到,2026-12-10)
     check(id, 'contract', title, landing.where === want, { reset: ready.reset, ...landing })
+  }
+  // 沒有條件時第一次打開:焦點在自動補上的第一列;對外送出的次數不因此變多
+  for (const [sc, id, sends, fields, title] of [
+    ['filter-first', 'filter-first-landing', 1, [''], '篩選面板沒有條件、第一次打開 → 焦點在自動補上的第一列「篩選欄位」(修前落在「加篩選」)'],
+    ['filter-first-nested', 'filter-first-nested-landing', 1, [''], '進階分組沒有條件、第一次打開 → 焦點在第一個群組第一列的「篩選欄位」'],
+    ['filter-first-prefill', 'filter-first-prefill-landing', 2, ['category'], '由儲存格帶入欄位、第一次打開 → 焦點在帶入的那一列「篩選欄位」'],
+  ]) {
+    await scene(sc)
+    const landing = await page.evaluate(() => window.__probeLanding())
+    if (!landing) throw new InstrumentError(`(7) 場景 ${sc} 量不到落點(scene-host 不在)`)
+    const { sent, value } = await page.evaluate(() => ({ sent: window.__sent(), value: JSON.parse(window.__value()) }))
+    const got = value.children.flatMap((c) => (c.kind === 'group' ? c.children : [c])).map((c) => c.field)
+    check(id, 'contract', title, landing.where === 'body-first' && sent === sends && JSON.stringify(got) === JSON.stringify(fields), { sent, fields: got, ...landing })
   }
   // ── (10) 只有時間的欄不進欄位清單 ──
   {

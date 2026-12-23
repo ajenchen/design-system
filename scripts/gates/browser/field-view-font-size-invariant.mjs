@@ -11,7 +11,8 @@
  *        canonical」);值是 Tag 時照 Tag 自己的 size(SPEC.tags)。量哪些元件住在 COMPONENTS(有 `showDisplayEndIcon` 的兩值都量),每個 × sm / md / lg ×
  *        有值 / 空值;可以不放在 Field 裡用的,單獨用也量(RadioGroup 單獨用時字級只有一層,2026-09-15,user 抓 RadioGroup 四模式的 view 字比選項大
  *        就在那條路上);同一批元件**編輯態**的值文字也等於同一個規格值,所以檢視 = 編輯(RadioGroup 的編輯態 = 選中那個選項的字)。
- *        展示頁的「四模式」範例(MODES_STORIES)原樣從原始碼畫出來:檢視段的值 = 編輯段的值 —— 範例另外蓋掉元件的字級,只有這幾列會紅。
+ *        展示頁的「四模式」範例(MODES_STORIES)原樣從原始碼畫出來,連同範例頁自己的樣式(.storybook/storybook.css):檢視段的值 = 編輯段的值 ——
+ *        範例或範例頁的樣式另外蓋掉元件的字級,只有這幾列會紅。
  *        Checkbox / Switch 的檢視與唯讀只有圖示、沒有文字。
  *        Field 裡的檢視態放在兩種外層裡量:頁面預設(= body 的字級,住在 base.css、吃 `--font-body-size`,
  *        現為 14px;使用者實際看到的情形)與故意設成 23px 的外層 —— 值的字級是元件自己給的,不是從外面繼承的(規格值剛好等於頁面預設的
@@ -136,7 +137,7 @@ const readModes = () => [['view', '清單顯示'], ['edit', '編輯分類']].map
   return { text: '(找不到)' }
 })
 const modesExit = booleanExit || await runSourceRows({
-  name: 'field-view-modes', harness: MODES_HARNESS, selftest: SELFTEST,
+  name: 'field-view-modes', harness: MODES_HARNESS, selftest: SELFTEST, styles: '.storybook/storybook.css',
   rows: MODES_STORIES.map((file) => ({ id: `modes-${storyKey(file)}`, group: 'modes', show: storyKey(file), what: '「四模式」範例:檢視段的值 = 編輯段的值', run: async ({ page }) => {
     const [view, edit] = await page.evaluate(readModes)
     return [Boolean(view.size) && view.size === edit.size, `檢視「${view.text}」${view.size};編輯「${edit.text}」${edit.size}`]
@@ -144,6 +145,7 @@ const modesExit = booleanExit || await runSourceRows({
   mutants: [
     { id: 'example-view-own-size', group: 'modes', what: '範例的檢視段另外蓋了字級', file: 'stories-helpers/examples/tutorial-page.tsx', red: MODES_STORIES.map((file) => `modes-${storyKey(file)}`),
       apply: (s) => replaceOnce(s, /\{contentBlocks\(children\)\}<\/DocumentLevelProvider>/, "{title === 'view' || title === '清單顯示' ? <div data-big=\"\"><style>{'[data-big] * { font-size: 23px }'}</style>{contentBlocks(children)}</div> : contentBlocks(children)}</DocumentLevelProvider>") },
+    { id: 'page-style-on-example-text', group: 'modes', what: '範例頁的樣式把範例裡的 span 放大(輸入框與選項的字不是 span,兩段就不一樣大)', css: '\n[data-example-section] span { font-size: var(--font-body-lg-size); }\n', red: ['modes-input', 'modes-numberinput', 'modes-radiogroup'] },
     { id: 'view-title-renamed', group: 'modes', what: '範例的檢視段標題改了名,找不到那一段(沒量到不算相等)', file: 'components/Combobox/combobox.stories.tsx', red: ['modes-combobox'],
       apply: (s) => replaceOnce(s, /<ExampleSection title="清單顯示">/, '<ExampleSection title="分類">') },
   ],

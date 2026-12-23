@@ -2,7 +2,8 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { DatePicker } from './date-picker'
-import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
+import { Field, FieldLabel, FieldError, FieldGroup } from '@/design-system/components/Field/field'
+import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
@@ -36,15 +37,18 @@ function LiveDatePickerRange({ value: initial, ...rest }: React.ComponentProps<t
 /* ── 基本用法 ── */
 export const Default: Story = {
   name: '設定專案截止日',
-  args: { clearable: false, size: 'md' },
-  argTypes: { size: { options: ['sm', 'md', 'lg'], control: 'inline-radio' } },
-  parameters: {
-    controls: { include: ['clearable', 'size'] },
-    docs: { description: { story: '在 Controls 開啟 clearable 可清除期限，切換 size 可比較欄位大小。' } },
+  args: { mode: 'edit', clearable: false, size: 'md' },
+  argTypes: {
+    mode: { options: ['edit', 'view', 'readonly', 'disabled'], control: 'inline-radio' },
+    size: { options: ['sm', 'md', 'lg'], control: 'inline-radio' },
   },
-  render: ({ clearable, size }) => (
+  parameters: {
+    controls: { include: ['mode', 'clearable', 'size'] },
+    docs: { description: { story: '選好日期就套用並關閉月曆。在 Controls 切換 mode，比較可編輯、純顯示、唯讀與停用。開啟 clearable 可清除期限，切換 size 可比較欄位大小。' } },
+  },
+  render: ({ mode, clearable, size }) => (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
-      <LiveDatePicker value="2026-04-02" size={size} clearable={clearable} aria-label="專案截止日" />
+      <LiveDatePicker mode={mode} value="2026-04-02" size={size} clearable={clearable} aria-label="專案截止日" />
     </div>
   ),
 }
@@ -52,7 +56,7 @@ export const Default: Story = {
 /* ── 可直接輸入日期 ── */
 export const TypedInput: Story = {
   name: '可直接輸入日期',
-  parameters: { docs: { description: { story: '按 Enter 或離開欄位時檢查格式。也可點月曆圖示選日期。' } } },
+  parameters: { docs: { description: { story: '預設只能從月曆選日期，要不要開放直接輸入由產品依情境決定。記得日期的人可以直接打，要對照星期就點圖示開月曆。按 Enter 或離開欄位才檢查，少了年份或日期不存在就標成錯誤，原文留著讓人修改，按 Esc 回到原本的日期。' } } },
   render: () => {
     const [value, setValue] = React.useState('2026-04-02')
     const [showTimeValue, setShowTimeValue] = React.useState('2026-04-02T14:30:00')
@@ -62,20 +66,20 @@ export const TypedInput: Story = {
           <ExampleCaption>
             到期日可輸入 2026-04-02 或 2026/04/02。
           </ExampleCaption>
-          <DatePicker typeable value={value} onChange={setValue} />
+          <DatePicker typeable value={value} onChange={setValue} aria-label="到期日" />
         </ExampleGroup>
         <ExampleGroup>
           <ExampleCaption>
             預約時間可輸入 2026-04-02 14:30，也可照欄位顯示的格式輸入。
           </ExampleCaption>
-          <DatePicker typeable showTime value={showTimeValue} onChange={setShowTimeValue} />
+          <DatePicker typeable showTime value={showTimeValue} onChange={setShowTimeValue} aria-label="預約時間" />
         </ExampleGroup>
       </div>
     )
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const input = canvas.getByRole('combobox', { name: 'YYYY/MM/DD' })
+    const input = canvas.getByRole('combobox', { name: '到期日' })
     const visualWrapper = input.parentElement
 
     // Closed popup 尚未掛載：真 combobox 與純視覺 wrapper 都不得留下懸空 IDREF。
@@ -91,9 +95,10 @@ export const TypedInput: Story = {
   },
 }
 
-/* ── 四模式 ── */
+// 量測依據:readonly-focus-pointer-invariant、field-view-typography-invariant、field-text-left-edge;讀者看的在「設定專案截止日」的 mode 與設計規格「元件總覽」。
 export const Modes: Story = {
   name: '四模式',
+  tags: ['test-only'],
   render: () => (
     <ExampleStack className="max-w-xs">
       <ExampleSection title="edit" description="申請中，可改假期">
@@ -132,7 +137,7 @@ export const TypedClearable: Story = {
 /* ── DatePicker.Range — 區間選擇(2026-04-21 新增)── */
 export const RangePicker: Story = {
   name: '訂機票與住宿的起訖日期',
-  parameters: { docs: { description: { story: '點出發日查看灰底連起的已選日期。住宿日期從空白開始，先選入住日再選退房日。' } } },
+  parameters: { docs: { description: { story: '兩端都有日期時，改哪一端都是選完就套用並關閉。住宿日期從空白開始，選好入住日會換到退房日，選好退房日才關閉。灰底是目前的日期，滑過另一天出現的藍框是改完後的日期。框外還有灰底，代表那幾天會被移除。' } } },
   render: () => {
     const [range, setRange] = React.useState<[string | null, string | null]>(['2026-04-15', '2026-04-20'])
     return (
@@ -159,24 +164,32 @@ export const RangePicker: Story = {
 /* ── 錯誤狀態(form validation 表現)── */
 export const WithError: Story = {
   name: '錯誤狀態',
-  parameters: { docs: { description: { story: '以下固定顯示送出出差申請時的三種錯誤。' } } },
-  render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-xs">
-      <ExampleGroup>
-        <ExampleCaption>
-          出發日須晚於申請日（4 月 2 日）
-        </ExampleCaption>
-        <LiveDatePicker error value="2026-04-02" />
-      </ExampleGroup>
-      <LiveDatePicker error value={null} placeholder="請填寫出發日期" />
-      <ExampleGroup>
-        <ExampleCaption>
-          出差天數超過 14 天，請縮短行程。
-        </ExampleCaption>
-        <LiveDatePickerRange error value={['2026-04-01', '2026-04-20']} placeholder={['出發日期', '返回日期']} />
-      </ExampleGroup>
-    </div>
-  ),
+  parameters: {
+    layout: 'fullscreen',
+    docs: { description: { story: '畫面是按下送出後的結果：沒通過的欄位變紅，原因寫在欄位下方。改了日期，錯誤會先消失，下次送出再檢查。同一天的結束時間早於開始時間，月曆不會擋，要在送出時檢查。' } },
+  },
+  render: () => {
+    const [departure, setDeparture] = React.useState('')
+    const [departureError, setDepartureError] = React.useState('請選擇出發日期')
+    const [visit, setVisit] = React.useState<[string | null, string | null]>(['2026-04-15T15:00:00', '2026-04-15T10:00:00'])
+    const [visitError, setVisitError] = React.useState('結束時間要晚於開始時間')
+    return (
+      <WidthContainer maxWidth={448} data-layout-body="hug">
+        <FieldGroup>
+          <Field required invalid={departureError !== ''}>
+            <FieldLabel>出發日期</FieldLabel>
+            <DatePicker value={departure} onChange={(next) => { setDeparture(next); setDepartureError('') }} />
+            <FieldError>{departureError}</FieldError>
+          </Field>
+          <Field invalid={visitError !== ''}>
+            <FieldLabel>客戶拜訪時間</FieldLabel>
+            <DatePicker.Range showTime value={visit} onChange={(next) => { setVisit(next); setVisitError('') }} />
+            <FieldError>{visitError}</FieldError>
+          </Field>
+        </FieldGroup>
+      </WidthContainer>
+    )
+  },
 }
 
 /* ── OpenSnapshot stories(M15 visual-audit):共用 play helper 點開 trigger 讓 popover 留在畫面上 ── */
@@ -200,11 +213,11 @@ export const ShowTimePopoverOpen: Story = {
   argTypes: { minuteStep: { options: [1, 15], control: 'inline-radio' } },
   parameters: {
     controls: { include: ['minuteStep', 'clearable'] },
-    docs: { description: { story: '選日期和時間後按「確定」，也可以按「此刻」。手機寬度下，時間欄排在月曆下面。若每 15 分鐘接受一次預約，把 minuteStep 設為 15。' } },
+    docs: { description: { story: '選好日期和時間，再按「確定」套用。按「此刻」會填入現在的日期和時間，仍要按「確定」。欄位還是空的時候，只選日期會帶入 00:00。手機寬度下，時間欄排在月曆下面。若每 15 分鐘接受一次預約，把 minuteStep 設為 15。' } },
   },
-  render: ({ minuteStep, clearable }) => (
-    // @layout-space-magic-ok: 畫布沿用 ec7466f5 的 480px 留白，讓展開的月曆下緣留在畫面內。
-    <div className="pb-[480px]">
+  render: ({ minuteStep, clearable }, { viewMode }) => (
+    // @layout-space-magic-ok: 畫布沿用 ec7466f5 的 480px 留白，讓展開的月曆下緣留在畫面內。文件頁不會展開月曆，不留白。
+    <div className={viewMode === 'docs' ? undefined : 'pb-[480px]'}>
       <LiveDatePicker key={minuteStep} showTime minuteStep={minuteStep} value="2026-04-15T14:30:00" clearable={clearable} aria-label="會議開始時間" className="max-w-xs" />
     </div>
   ),
@@ -215,16 +228,16 @@ export const ShowTimePopoverOpen: Story = {
 export const NeedConfirmDateOnlyOpen: Story = {
   name: '確認合約生效日',
   parameters: { docs: { description: { story: '合約生效日會影響計費。選好後先核對日期，再按「確定」套用。' } } },
-  render: () => {
+  render: (_, { viewMode }) => {
     const [effectiveDate, setEffectiveDate] = React.useState('2026-08-01')
     return (
-      // @layout-space-magic-ok: 展開快照在欄位下方保留 420px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(ec7466f5 同值,原寫法 style paddingBottom: 420)
-      <ExampleGroup className="max-w-xs pb-[420px]">
+      // @layout-space-magic-ok: 展開快照在欄位下方保留 420px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(ec7466f5 同值,原寫法 style paddingBottom: 420)。文件頁不會展開月曆,不留白
+      <ExampleGroup className={viewMode === 'docs' ? 'max-w-xs' : 'max-w-xs pb-[420px]'}>
         <ExampleCaption>
           合約生效日
         </ExampleCaption>
         {/* 不在欄位下方放「已提交值」讀數:產品裡提交的值就在欄位本身(與 DateGrid 範例同一條,user 2026-11-27 確認頁「不可能會在元件內出現吧？」) */}
-        <DatePicker needConfirm value={effectiveDate} onChange={setEffectiveDate} />
+        <DatePicker needConfirm value={effectiveDate} onChange={setEffectiveDate} aria-label="合約生效日" />
       </ExampleGroup>
     )
   },
@@ -232,7 +245,7 @@ export const NeedConfirmDateOnlyOpen: Story = {
 }
 
 /* ── 不可選日期(disabledDate,2026-11-26 產品 canary 回報 C33)── */
-// 門市維修預約:週末與 12/25(行憲紀念日)不開放。不可選的日子照 date-grid.spec.md「Disabled day」畫成灰底圓圈 + 淺灰字、點不動;
+// 門市維修預約:週末、12/25(行憲紀念日)與今天(盤點)不開放。不可選的日子照 date-grid.spec.md「Disabled day」畫成灰底圓圈 + 淺灰字、點不動;
 // 欄位可打字,打進不可選的日期比照解析失敗(date-picker.spec.md「不可選日期」)。
 const STORE_CLOSED_DATES = new Set(['2026-12-25'])
 const isStoreClosed = (date: Date) => {
@@ -240,14 +253,26 @@ const isStoreClosed = (date: Date) => {
   const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
   return day === 0 || day === 6 || STORE_CLOSED_DATES.has(iso)
 }
+const isToday = (date: Date) => date.toDateString() === new Date().toDateString() // @nondeterministic-ok: 「今天」就是被測的性質(元件用真實今天判斷「此刻」);「此刻」在任何日期都停用,截圖不隨日期變(2026-11-28 新增;date-picker.spec.md「不可選日期」BL-027 那一條)
 export const DisabledDates: Story = {
   name: '不可選日期:門市維修預約',
-  parameters: { docs: { description: { story: '週末和 12 月 25 日無法點選。若直接輸入休息日，欄位會標出錯誤並保留原文供修改。' } } },
-  render: () => (
-    // @layout-space-magic-ok: 展開快照在欄位下方保留 420px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 與「確認合約生效日」同一個畫布留白值,規格沒寫這個值、不由 AI 補進規格(F-S7;2026-11-26 新增,C33 範例)
-    <ExampleGroup className="max-w-xs pb-[420px]">
-      <ExampleCaption>預約到店維修(週末與 12/25 不開放)</ExampleCaption>
-      <LiveDatePicker typeable value="2026-12-08" disabledDate={isStoreClosed} aria-label="預約日期" />
+  args: { showTime: false },
+  parameters: {
+    controls: { include: ['showTime'] },
+    docs: { description: { story: '週末、12 月 25 日和今天（盤點）不能選。直接輸入這些日子，欄位會標成錯誤並保留原文。開啟 showTime，面板裡的「此刻」也會停用，滑過就能看到原因。選期間時，只有開始和結束不能落在這些日子，中間可以包含。' } },
+  },
+  render: ({ showTime }, { viewMode }) => (
+    // @layout-space-magic-ok: 展開快照在欄位下方保留 480px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 與「選擇會議開始時間」同一個畫布留白值,規格沒寫這個值、不由 AI 補進規格(F-S7;2026-11-26 新增,C33 範例)。文件頁不會展開月曆,不留白
+    <ExampleGroup className={viewMode === 'docs' ? 'max-w-xs' : 'max-w-xs pb-[480px]'}>
+      <ExampleCaption>預約到店維修（週末、12/25 與今天不開放）</ExampleCaption>
+      <LiveDatePicker
+        key={String(showTime)}
+        typeable
+        showTime={showTime}
+        value={showTime ? '2026-12-08T10:00:00' : '2026-12-08'}
+        disabledDate={(date) => isStoreClosed(date) || isToday(date)}
+        aria-label="預約日期"
+      />
     </ExampleGroup>
   ),
   // 斷言 disabledDate 真的生效(C33):週六 12/5、週日 12/6、12/25 不可選,週一 12/7 可選;打進 2026-12-25 → 標錯、保留打的字。
@@ -280,9 +305,10 @@ export const DisabledDates: Story = {
 /* ── 「此刻」停用:今天不可選(BL-027,user 2026-11-28 定案)── */
 // 預約到店時間:門市今天盤點、暫停預約 → 今天不可選,日期時間面板底的「此刻」停用,滑過 / 聚焦說明原因(date-picker.spec.md「不可選日期」)。
 // 只排除「今天」這一天:值釘在固定日期(月曆停在 2026 年 12 月),畫面除了今天那一格(本來就跟其他月曆範例一樣看當天)都不隨日期變
-const isToday = (date: Date) => date.toDateString() === new Date().toDateString() // @nondeterministic-ok: 「今天」就是被測的性質(元件用真實今天判斷「此刻」);「此刻」在任何日期都停用,截圖不隨日期變(2026-11-28 新增;date-picker.spec.md「不可選日期」BL-027 那一條)
+// 量測依據:這則的 play(「此刻」停用、按了值不變、滑過出現原因),TimePicker 的「此刻」鈕也以這則為基準;讀者看的在「不可選日期:門市維修預約」的 showTime。
 export const NowUnavailable: Story = {
   name: '「此刻」停用:門市今天盤點',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '今天不可預約，因此「此刻」也會停用。移入滑鼠或用鍵盤聚焦，便能查看原因。' } } },
   render: () => (
     // @layout-space-magic-ok: 展開快照在欄位下方保留 480px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 與「選擇會議開始時間」同一個畫布留白值,規格沒寫這個值、不由 AI 補進規格(F-S7;2026-11-28 新增,範例出處 date-picker.spec.md「不可選日期」BL-027 那一條)
@@ -318,16 +344,16 @@ export const ShowTimeRangePopoverOpen: Story = {
   argTypes: { minuteStep: { options: [1, 15], control: 'inline-radio' } },
   parameters: {
     controls: { include: ['minuteStep', 'clearable'] },
-    docs: { description: { story: '依序選擇活動開始和結束時間，按「確定」套用。手機寬度下，時間欄排在月曆下面。將 minuteStep 設為 15 可改為每 15 分鐘一格。' } },
+    docs: { description: { story: '先選開始的日期和時間，按「確定」換到結束。再選結束的日期和時間，按「確定」才套用。藍底是正在改的那一端，滑過另一天出現的藍框是改完後的期間。手機寬度下，時間欄排在月曆下面。將 minuteStep 設為 15 可改為每 15 分鐘一格。' } },
   },
-  render: ({ minuteStep, clearable }) => {
+  render: ({ minuteStep, clearable }, { viewMode }) => {
     const [range, setRange] = React.useState<[string | null, string | null]>([
       '2026-04-15T09:00:00',
       '2026-04-20T18:00:00',
     ])
     return (
-      // @layout-space-magic-ok: 展開快照在欄位下方保留 480px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(ec7466f5 同值,原寫法 style paddingBottom: 480)
-      <div className="pb-[480px]">
+      // @layout-space-magic-ok: 展開快照在欄位下方保留 480px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(ec7466f5 同值,原寫法 style paddingBottom: 480)。文件頁不會展開月曆,不留白
+      <div className={viewMode === 'docs' ? undefined : 'pb-[480px]'}>
         <DatePicker.Range
           showTime
           minuteStep={minuteStep}
@@ -345,7 +371,7 @@ export const ShowTimeRangePopoverOpen: Story = {
 
 /* ── 區間預覽(2026-09-23 user 拍板):滑鼠停在哪一天,就框出「點下去會變成」的區間 ──
    規則表與原話:date-picker.spec.md「區間預覽」;畫法:DateGrid RANGE_PREVIEW_CLASSNAMES。
-   三則各教一個狀態(延長 / 縮小 / 重選開始日);play 只開對應那一端並標記停留目標,真實 CSS :hover 由
+   三則各量一個狀態(延長 / 縮小 / 重選開始日),讀者看的在「訂機票與住宿的起訖日期」;play 只開對應那一端並標記停留目標,真實 CSS :hover 由
    visual-audit 的 Playwright 在截圖前建立;幾何由 scripts/gates/browser/datepicker-range-preview.mjs 逐格量。 */
 const rangePreviewPlay = (which: 'start' | 'end', hoverDay: string) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
   const triggers = canvasElement.querySelectorAll<HTMLButtonElement>('button[aria-haspopup="dialog"]')
@@ -369,62 +395,41 @@ const rangePreviewPlay = (which: 'start' | 'end', hoverDay: string) => async ({ 
   await userEvent.hover(target!)
 }
 
-const RangePreviewCanvas = ({ inDocs = false }: { inDocs?: boolean }) => {
+const RangePreviewCanvas = () => {
   const [range, setRange] = React.useState<[string | null, string | null]>(['2026-05-04', '2026-05-12'])
-  const picker = <DatePicker.Range value={range} onChange={setRange} className="max-w-md" />
-  if (inDocs) return picker
   return (
     // @layout-space-magic-ok: 展開快照在欄位下方保留 480px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(ec7466f5 同值,原寫法 style paddingBottom: 480)
     <div className="pb-[480px]">
-      {picker}
+      <DatePicker.Range value={range} onChange={setRange} className="max-w-md" />
     </div>
   )
 }
 
-const renderRangePreview: Story['render'] = (_, { viewMode }) => <RangePreviewCanvas inDocs={viewMode === 'docs'} />
-
+// 量測依據:datepicker-range-preview 與畫面基準;讀者看的在「訂機票與住宿的起訖日期」。
 export const RangePreviewExtend: Story = {
   name: '範圍預覽｜延後結束',
-  parameters: { docs: { previewGroup: '更改日期範圍', description: { story: '原訂 5/4 至 5/12。將結束日移到 5/20，預覽框會延伸到原本灰底以外。' } } },
-  render: renderRangePreview,
+  tags: ['test-only'],
+  parameters: { docs: { description: { story: '原訂 5/4 至 5/12。將結束日移到 5/20，預覽框會延伸到原本灰底以外。' } } },
+  render: () => <RangePreviewCanvas />,
   play: rangePreviewPlay('end', '2026-05-20'),
 }
 
+// 量測依據:datepicker-range-preview 與畫面基準;讀者看的在「訂機票與住宿的起訖日期」。
 export const RangePreviewShrink: Story = {
   name: '範圍預覽｜提早結束',
-  parameters: { docs: { previewGroup: '更改日期範圍', description: { story: '把結束日移到 5/7。框外仍有灰底的 5/8 至 5/12，就是縮短後會移除的日期。' } } },
-  render: renderRangePreview,
+  tags: ['test-only'],
+  parameters: { docs: { description: { story: '把結束日移到 5/7。框外仍有灰底的 5/8 至 5/12，就是縮短後會移除的日期。' } } },
+  render: () => <RangePreviewCanvas />,
   play: rangePreviewPlay('end', '2026-05-07'),
 }
 
+// 量測依據:datepicker-range-preview 與畫面基準;讀者看的在「訂機票與住宿的起訖日期」。
 export const RangePreviewStart: Story = {
   name: '範圍預覽｜更改開始日',
-  parameters: { docs: { previewGroup: '更改日期範圍', description: { story: '把開始日移到 5/1，結束日仍是 5/12。結束日之後的日期無法選取，也不會出現預覽框。' } } },
-  render: renderRangePreview,
+  tags: ['test-only'],
+  parameters: { docs: { description: { story: '把開始日移到 5/1，結束日仍是 5/12。結束日之後的日期無法選取，也不會出現預覽框。' } } },
+  render: () => <RangePreviewCanvas />,
   play: rangePreviewPlay('start', '2026-05-01'),
-}
-
-/* ── View（DataTable cell 用）── */
-export const View: Story = {
-  name: '不同語系的日期格式',
-  render: () => (
-    // 「標籤 → 唯讀值」一列一組 = DescriptionList(story-rules.md「整頁情境」「key/value 用 DescriptionList」);列距與標籤 ↔ 值的距離都由它擁有
-    <DescriptionList orientation="horizontal" className="max-w-sm">
-      <DescriptionItem label="預設格式">
-        <DatePicker mode="view" value="2026-04-02" />
-      </DescriptionItem>
-      <DescriptionItem label="美式英文日期">
-        {/* 明寫 en-US:元件預設語系 2026-11-24 起是 zh-TW,不寫會跟下一列「中文日期」一模一樣 */}
-        <DatePicker mode="view" value="2026-04-02" locale="en-US" formatOptions={{ year: 'numeric', month: 'long', day: 'numeric' }} />
-      </DescriptionItem>
-      <DescriptionItem label="中文日期">
-        <DatePicker mode="view" value="2026-04-02" locale="zh-TW" formatOptions={{ year: 'numeric', month: 'long', day: 'numeric' }} />
-      </DescriptionItem>
-      <DescriptionItem label="尚未填寫">
-        <DatePicker mode="view" value={null} />
-      </DescriptionItem>
-    </DescriptionList>
-  ),
 }
 
 // 量測依據 field-text-left-edge-inventory.json

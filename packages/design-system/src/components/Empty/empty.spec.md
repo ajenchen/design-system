@@ -73,7 +73,7 @@ Empty **外面**的上下(上下留白、置中或靠上)也由 DS 擺,消費端
 - **Title**:body-lg + medium 字重 / foreground 色(主要閱讀重量)
 - **Description**:字級跟 `RowSizeContext` 對齊——standalone(無 context,fallback `md`)或 `sm`/`md` row 子樹 = body tier(14px);渲染在 `lg` 的 `RowSizeContext` 子樹內時自動升 body-lg(16px),跟那一區的字級對齊(實際放 Empty 的地方:DataTable、FileViewer、FileUpload、看板,見「現有消費者」)。色彩條件式:有 title / action 時走 **`fg-secondary`**(次要閱讀色,與 title 形成主次層級);孤身 description(無 title / action)時走 **`fg-muted` placeholder 等級色**(跟 input placeholder 同色,提示「這裡暫時沒內容」);disabled context 時走 `fg-disabled`
 
-完整 slot / gap / typography 的 class 與 px 對照見 anatomy `Overview`(Slot 與 Spacing)+ `SlotCombinations`(Slot 間距規則)stories。
+完整 slot / gap / typography 的 class 與 px 對照見 anatomy `Overview`(Slot 與 Spacing)story。
 
 ## 文字不限寬
 
@@ -111,7 +111,7 @@ Empty 自己水平居中;**上下的位置也由 DS 擺**:照下面的判準和�
 
 - **表格**:空狀態放進 DataTable 的 `emptyState`,表格自己擺:空狀態格上下各 `--layout-space-bottom`(「現有消費者」DataTable 那一列)。
 - **對話框 / 側滑面板的主體只有空狀態**:不用寫 class,由 `layoutSpace.css` 擺。
-  - 主體至少撐滿看得到的高,Empty 在看得到的範圍正中、上下同值(範例 Dialog、Sheet 展示「主體只有空狀態」)。兩種設定對話框一樣算:**標頭內含分頁**的某一頁只放一個 Empty(沒選中的分頁是藏起來的,不算);**左導覽 + 右內容**的右欄只放一個 Empty,右欄的 ScrollArea 要 `fillY` + 內層 `min-h-full`(`../../patterns/overlay-surface/overlay-surface.spec.md`「Body overflow canonical」模板)。
+  - 主體至少撐滿看得到的高,Empty 在看得到的範圍正中、上下同值(test-only 範例 Dialog、Sheet「主體只有空狀態」)。兩種設定對話框一樣算:**標頭內含分頁**的某一頁只放一個 Empty(沒選中的分頁是藏起來的,不算);**左導覽 + 右內容**的右欄只放一個 Empty,右欄的 ScrollArea 要 `fillY` + 內層 `min-h-full`(`../../patterns/overlay-surface/overlay-surface.spec.md`「Body overflow canonical」模板)。
   - `height="hug"` 的對話框跟內容一樣高、沒有多出來的空間 → 主體上下內距各 `--layout-space-bottom`(`layoutSpace.css`「跟著內容高的對話框」)。
   - **沒有底部列的側滑面板**(`SheetContent` 裡沒有 `SheetFooter`)→ 主體上下內距歸 0、Empty 上下各 `calc(var(--layout-space-bottom) * 2)`(`layoutSpace.css`「側滑面板沒有底部列」)。
   - 整個表單的儲存 / 還原這類按鈕放 `DialogFooter` 或該欄欄底,不是 Empty 的動作(`../Dialog/dialog.spec.md`「Footer 按鈕」)。
@@ -176,7 +176,7 @@ Empty 自己水平居中;**上下的位置也由 DS 擺**:照下面的判準和�
 
 世界級:Atlassian EmptyState 把整頁與錯誤頁放進同一個空狀態元件([usage](https://atlassian.design/components/empty-state/usage)「An empty state can appear as a full screen message or within panels, tables, and other containers.」「Some error messages, such as not found errors, may also fit this component layout.」);Adobe Spectrum IllustratedMessage 同樣兼顧空狀態與錯誤頁([IllustratedMessage](https://react-spectrum.adobe.com/react-spectrum/IllustratedMessage.html)「An IllustratedMessage displays an illustration and a message, usually for an empty state or an error page.」,範例「Error 404: Page not found」「Error 403: Access not allowed」);皆 2026-11-26 讀回。
 
-範例:AppShell 展示「整頁 404 — 打開已刪除的專案連結」「整頁 403 — 沒有權限的私人專案」(`../AppShell/app-shell.stories.tsx#UnreachablePageShell`;組法 = 同檔 `FullPageState`:`<Empty titleAs="h1" title description action className="px-[var(--layout-space-loose)]" />`,直接當主內容區唯一的內容)。閘:`scripts/gates/browser/header-first-gap-invariant.mjs` 的 `appshell-full-page-404` / `appshell-full-page-403`(全域標頭底 → 狀態頂 = 2 × `--layout-space-bottom`、頁面唯一的 h1 = 狀態標題、有動作)。
+範例:AppShell 展示「整頁打不開 — 已刪除或沒有權限」(`../AppShell/app-shell.stories.tsx#UnreachablePageShell`;組法 = 同檔 `FullPageState`:`<Empty titleAs="h1" title description action className="px-[var(--layout-space-loose)]" />`,直接當主內容區唯一的內容)。閘:`scripts/gates/browser/header-first-gap-invariant.mjs` 的 `appshell-full-page-404` / `appshell-full-page-403`(全域標頭底 → 狀態頂 = 2 × `--layout-space-bottom`、頁面唯一的 h1 = 狀態標題、有動作)。
 
 ## 邊界案例
 
@@ -284,7 +284,7 @@ Empty 是 **pure layout primitive**(排列 icon / title / description / action �
 
 **Inspector**:提供互動切換式 Inspector(右側 Controls 面板切換 icon / title / description / action),讓 consumer 即時查看 Empty 在不同 slot 組合下的呈現——slot 組合(description only → full)是 Empty 唯一的關鍵決策。
 
-對應 anatomy story:`Overview` + `Inspector`(互動切換)+ `Accessibility` + 元件特有 `ScenarioMatrix`(常見業務場景)+ 元件特有 `SlotCombinations`(slot 組合對照)。
+對應 anatomy story:`Overview` + `Inspector`(互動切換)+ `Accessibility` + 元件特有 `ScenarioMatrix`(上下位置)。
 
 ---
 

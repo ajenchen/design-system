@@ -40,23 +40,25 @@
  *      灰底容器裡的表身由灰階 47 變成 30,跟容器同色;靜止截圖只從那之後起算,所以沒抓到。
  *      漸層底而產品沒有宣告:沒有單一顏色可墊,要跟放在頁面上一模一樣(data-table.spec.md「Header」底色那段;透出漸層會讓黏住的部分透明)
  *
- * 對照組 `--selftest`(七組,各自只准紅在它該紅的那一條):
+ * 對照組(七組,各自只准紅在它該紅的那一條)。`--with-selftest` = 判定與對照組一次跑完,CI 用這個:同一頁先量現況、再加上弄壞的樣式量第二次,
+ * 不為每一組重開頁面(2026-12-23 前判定開 11 次頁、對照組另開 25 次,GitHub 上 246 秒 + 656 秒;現在一共 14 次)。
+ * 只有 (己) 要在頁面載入之前動手腳,另開頁;它只量會受影響的那三種容器(掛上之後底色才變的),其餘六種從頭到尾沒有變色,有沒有攔都一樣:
  *   (甲) 強制 `color-scheme: light` 於暗色主題 → S1 必須紅(捲軸沒跟著主題翻);
  *   (乙) 把交會方塊藏起來(= 2026-12-17 修前的形狀)→ 暗色的 S2 必須紅(29 對 43)、S1 / S3 不紅;亮色那一條差 5 階(255 對 250),
  *       在 S2 的容許差 6 以內,紅不紅都不算答錯(容許差是為了原生捲軸的邊緣取樣,沒有為這個對照組改);
  *   (丙) 直捲軸改成自訂色(黑滑塊)→ 兩個主題的 S4 都必須紅(軌道也跟著換色,S1 / S2 紅不紅不算答錯);
  *   (丁) 原始碼換回修前的自訂色 → S5 必須紅(只讀字,不開瀏覽器);
  *   (戊) 實底寫死成頁面底色(= 修前)→ S6 除了該是頁面顏色的那兩種(頁面、漸層底沒有宣告)以外,每一種容器都必須紅;
- *   (己) 漸變一開始就把 `transitionrun` 攔下來(= 只在漸變走完時看)→ S6 只有「漸變到一半」紅;
+ *   (己) 漸變一開始就把 `transitionrun` 攔下來(= 只在漸變走完時看)→ 掛上之後底色才變的三種裡,S6 只有「漸變到一半」紅;
  *   (庚) 實底換成漸層裡的顏色(= 跟著漸層走)→ S6「漸層底,產品沒有宣告」必須紅。
  *
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
  * Storybook 回報渲染完成(含 play)+ render-health + 捲動區 `[data-datatable-hscroll]` 本身出現 → 切 theme(beforeSettle)
  * → 字型 → 版面連續 10 影格無 DOM 變動、也沒有進行中的有限長度動畫(切 theme 引起的 transition 也算在內),才量像素。
  * 取代原本「load + 等捲動區出現 + 固定睡 1200ms」:1200ms 同時代理「表格量完欄寬」與「顏色過渡走完」兩件事,慢的機器上兩件都不保證。
- * 開不起來 = 儀器失效:點名 story、附同源 404、exit 2 —— 不是產品裁決,`--selftest` 下也不算「對照組如預期紅」。
+ * 開不起來 = 儀器失效:點名 story、附同源 404、exit 2 —— 不是產品裁決,對照組下也不算「如預期紅」。
  *
- *   node scripts/gates/browser/data-table-scrollbar-color.mjs [--build=<dir>] [--selftest]
+ *   node scripts/gates/browser/data-table-scrollbar-color.mjs [--build=<dir>] [--with-selftest]
  */
 import { readFileSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
@@ -69,7 +71,8 @@ import { maskComments } from '../../lib/source-comments.mjs'
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const BUILD = resolve(arg('build', join(REPO, 'storybook-static')))
-const SELFTEST = process.argv.includes('--selftest')
+// `--selftest` 是同一件事的舊寫法:對照組的紅要有同一頁的綠才算數,所以兩種都先量現況
+const SELFTEST = process.argv.includes('--with-selftest') || process.argv.includes('--selftest')
 const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'
 
 const px = (png, x, y) => { const i = (png.width * y + x) << 2; return [png.data[i], png.data[i + 1], png.data[i + 2]] }
@@ -99,84 +102,100 @@ const checkSource = (css) => {
   return ok ? [] : ['S5']
 }
 
-/**
- * 兩個主題各量一次。
- * @param {null | 'scheme' | 'corner' | 'thumb'} sabotage
- * @returns {Promise<string[]>} 紅掉的條目代號(S1 / S2-light / S2-dark / S3-light / S3-dark)
- */
-async function measure(sabotage) {
+/** S1–S4 的判定:兩個主題各一次量測 → 紅掉的條目代號(S1 / S2-light / S2-dark / S3-light …) */
+function judge(shots) {
   const red = []
   const ck = (id, n, ok, d = '') => { console.log(`${ok ? '✓' : '✗'} ${n}${d ? ' | ' + d : ''}`); if (!ok) red.push(id) }
   const seen = {}
+  for (const theme of ['light', 'dark']) {
+    const m = shots[theme]
+    ck(`S3-${theme}`, `S3 ${theme}:真的量到佔位捲軸(否則下面全是空轉)`, m.v > 0 && m.hb > 0, `垂直 ${m.v}px / 水平 ${m.hb}px、color-scheme=${m.cs}`)
+    if (!m.at) continue
+    const { vTrack, hTrack, corner, thumb, nThumb, nTrack } = m.at
+    seen[theme] = m.at
+    ck(`S4-${theme}`, `S4 ${theme}:滑塊與軌道跟同一頁的原生捲動元素同色`, same(thumb, nThumb) && same(vTrack, nTrack) && !same(nThumb, nTrack), `滑塊 ${show(thumb)} / 原生 ${show(nThumb)};軌道 ${show(vTrack)} / 原生 ${show(nTrack)}`)
+    ck(`S2-${theme}`, `S2 ${theme}:右下交會方塊與垂直軌道同色`, same(corner, vTrack), `交會 ${show(corner)} / 垂直軌道 ${show(vTrack)} / 水平軌道 ${show(hTrack)}${m.corner ? '' : ' / 交會方塊元素不在'}`)
+  }
+  if (seen.light && seen.dark) {
+    ck('S1', 'S1 暗色的軌道顏色 ≠ 亮色的軌道顏色(color-scheme 真的生效)',
+      !same(seen.light.vTrack, seen.dark.vTrack, 10), `亮 ${show(seen.light.vTrack)} / 暗 ${show(seen.dark.vTrack)}`)
+  } else { ck('S1', 'S1 兩個主題都有量到', false, '缺其中一個') }
+  return red
+}
+
+/** 這一頁現在的樣子:捲軸厚度與每一個取樣點的顏色(厚度是 0 就沒有點可取,at = null) */
+async function shoot(page) {
+  const info = await page.evaluate(() => {
+    const rect = (el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) } }
+    const vp = document.querySelector('[data-datatable-vscroll-proxy]')
+    const hp = document.querySelector('[data-datatable-hscroll-proxy]')
+    return {
+      vp: vp ? rect(vp) : null, hp: hp ? rect(hp) : null,
+      v: vp ? vp.offsetWidth - vp.clientWidth : 0, hb: hp ? hp.offsetHeight - hp.clientHeight : 0,
+      corner: !!document.querySelector('[data-datatable-scroll-corner]')?.getClientRects().length,
+      cs: getComputedStyle(document.documentElement).colorScheme,
+    }
+  })
+  if (!(info.v > 0 && info.hb > 0)) return { ...info, at: null }
+  const png = PNG.sync.read(await page.screenshot())
+  const vx = info.vp.x + info.vp.w - Math.ceil(info.v / 2)
+  const hy = info.hp.y + info.hp.h - Math.ceil(info.hb / 2)
+  const nx = 60 - Math.ceil(info.v / 2)
+  return { ...info, at: {
+    vTrack: px(png, vx, info.vp.y + Math.round(info.vp.h * 0.8)), hTrack: px(png, info.hp.x + Math.round(info.hp.w * 0.9), hy), corner: px(png, vx, hy),
+    thumb: px(png, vx, info.vp.y + 22), nThumb: px(png, nx, 40), nTrack: px(png, nx, 260),
+  } }
+}
+
+/** 加一段樣式、等畫面靜止、做完事再拿掉:對照組的弄壞只在這段時間裡存在 */
+async function withCss(page, css, what, work, settle = (label) => untilSettled(page, label, { pendingTimers: false })) {
+  const tag = await page.addStyleTag({ content: css })
+  await settle(what)
+  const out = await work()
+  await tag.evaluate((el) => el.remove())
+  await settle(`${what}拿掉`)
+  return out
+}
+
+/**
+ * 兩個主題各開一頁;每一頁先量現況,對照組模式再逐一套上弄壞的樣式、各量一次。
+ * @returns {Promise<Record<string, { light: object, dark: object }>>} 現況在 `now`,其餘以弄壞的名字為鍵
+ */
+async function measureThemes() {
+  const shots = { now: {}, ...(SELFTEST ? Object.fromEntries(Object.keys(SABOTAGE_CSS).map((k) => [k, {}])) : {}) }
   for (const theme of ['light', 'dark']) {
     // `--single-process` 下一個 browser 只能一個 context,所以每個主題重開一次(沙箱參數由 launchBrowser 統一給)。
     const browser = await launchBrowser({
       ignoreDefaultArgs: ['--hide-scrollbars'], // ← 沒有這行就永遠是 0px 浮動捲軸,量不到任何顏色
     })
-    const page = await browser.newPage({ viewport: { width: 1200, height: 700 }, deviceScaleFactor: 1 })
     try {
+      const page = await browser.newPage({ viewport: { width: 1200, height: 700 }, deviceScaleFactor: 1 })
       await openStory(page, `${base}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, {
         waitFor: '[data-datatable-hscroll]',
-        // 切 theme(與對照組的強制樣式)放在靜止判定之前:它引起的顏色過渡與重排也要等到靜止才量
-        beforeSettle: async (p) => {
-          await p.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme)
-          if (sabotage) await p.addStyleTag({ content: SABOTAGE_CSS[sabotage] })
-        },
+        // 切 theme 放在靜止判定之前:它引起的顏色過渡與重排也要等到靜止才量
+        beforeSettle: (p) => p.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme),
         settleFrames: 10,
         notFound: server.notFound,
       })
+      // S4 的對照:同一頁裡一個什麼都沒設的原生捲動元素(滑塊在最上面),與直捲軸同樣取滑塊起點與軌道
+      await page.evaluate(() => {
+        document.querySelector('[data-datatable-hscroll]').scrollTop = 0
+        const n = document.createElement('div')
+        n.id = 'native-scroller'
+        n.style.cssText = 'position:fixed;left:0;top:0;width:60px;height:300px;overflow-y:scroll;z-index:9999'
+        n.innerHTML = '<div style="height:900px"></div>'
+        document.body.append(n)
+      })
+      await untilSettled(page, '插入對照的捲動元素', { pendingTimers: false }) // 只插一個靜態元素、捲回頂端,沒有計時器要等
+      shots.now[theme] = await shoot(page)
+      if (SELFTEST) for (const [name, css] of Object.entries(SABOTAGE_CSS)) shots[name][theme] = await withCss(page, css, `對照組 ${name}`, () => shoot(page))
     } catch (error) {
-      await browser.close()
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailure = error
-      break
-    }
-
-    const info = await page.evaluate(() => {
-      const rect = (el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) } }
-      const vp = document.querySelector('[data-datatable-vscroll-proxy]')
-      const hp = document.querySelector('[data-datatable-hscroll-proxy]')
-      return {
-        vp: vp ? rect(vp) : null, hp: hp ? rect(hp) : null,
-        v: vp ? vp.offsetWidth - vp.clientWidth : 0, hb: hp ? hp.offsetHeight - hp.clientHeight : 0,
-        corner: !!document.querySelector('[data-datatable-scroll-corner]')?.getClientRects().length,
-        cs: getComputedStyle(document.documentElement).colorScheme,
-      }
-    })
-    ck(`S3-${theme}`, `S3 ${theme}:真的量到佔位捲軸(否則下面全是空轉)`, info.v > 0 && info.hb > 0, `垂直 ${info.v}px / 水平 ${info.hb}px、color-scheme=${info.cs}`)
-    if (!(info.v > 0 && info.hb > 0)) { await browser.close(); continue }
-
-    // S4 的對照:同一頁裡一個什麼都沒設的原生捲動元素(滑塊在最上面),與直捲軸同樣取滑塊起點與軌道
-    await page.evaluate(() => {
-      document.querySelector('[data-datatable-hscroll]').scrollTop = 0
-      const n = document.createElement('div')
-      n.id = 'native-scroller'
-      n.style.cssText = 'position:fixed;left:0;top:0;width:60px;height:300px;overflow-y:scroll;z-index:9999'
-      n.innerHTML = '<div style="height:900px"></div>'
-      document.body.append(n)
-    })
-    await untilSettled(page, '插入對照的捲動元素', { pendingTimers: false }) // 只插一個靜態元素、捲回頂端,沒有計時器要等
-    const png = PNG.sync.read(await page.screenshot())
-    const vx = info.vp.x + info.vp.w - Math.ceil(info.v / 2)
-    const hy = info.hp.y + info.hp.h - Math.ceil(info.hb / 2)
-    const vTrack = px(png, vx, info.vp.y + Math.round(info.vp.h * 0.8))
-    const hTrack = px(png, info.hp.x + Math.round(info.hp.w * 0.9), hy)
-    const corner = px(png, vx, hy)
-    seen[theme] = { vTrack, hTrack, corner }
-    const nx = 60 - Math.ceil(info.v / 2)
-    const thumb = px(png, vx, info.vp.y + 22), nThumb = px(png, nx, 40), nTrack = px(png, nx, 260)
-    ck(`S4-${theme}`, `S4 ${theme}:滑塊與軌道跟同一頁的原生捲動元素同色`, same(thumb, nThumb) && same(vTrack, nTrack) && !same(nThumb, nTrack), `滑塊 ${show(thumb)} / 原生 ${show(nThumb)};軌道 ${show(vTrack)} / 原生 ${show(nTrack)}`)
-    ck(`S2-${theme}`, `S2 ${theme}:右下交會方塊與垂直軌道同色`, same(corner, vTrack), `交會 ${show(corner)} / 垂直軌道 ${show(vTrack)} / 水平軌道 ${show(hTrack)}${info.corner ? '' : ' / 交會方塊元素不在'}`)
-    await browser.close()
+      return shots
+    } finally { await browser.close() }
   }
-  // 儀器失效時不判 S1:少一個主題的量測不能當成「顏色沒翻」(沒量到 ≠ 沒問題,結尾另以 exit 2 紅)
-  if (!instrumentFailure) {
-    if (seen.light && seen.dark) {
-      ck('S1', 'S1 暗色的軌道顏色 ≠ 亮色的軌道顏色(color-scheme 真的生效)',
-        !same(seen.light.vTrack, seen.dark.vTrack, 10), `亮 ${show(seen.light.vTrack)} / 暗 ${show(seen.dark.vTrack)}`)
-    } else { ck('S1', 'S1 兩個主題都有量到', false, '缺其中一個') }
-  }
-  return red
+  return shots
 }
 
 /** S6 的容器:表格的外一層(再外一層)換底色,在範例掛上之前就寫好;`later` = 掛上時是亮色,開著才換成暗色;`restyle` = 掛上之後才改容器的 style;
@@ -204,17 +223,44 @@ const othersSettled = async (page) => {
   }, null, { timeout: 10_000 }).catch(() => { throw new StoryRenderInstrumentError({ storyId: STORY, kind: 'wait-for-timeout', reason: 'S6「漸變到一半」:其他動畫 10 秒內沒有停' }) })
   await page.evaluate(async () => { for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done)) })
 }
-const FIXED_CSS = '[data-data-table-outer]{--dt-underlay:var(--canvas) !important;--dt-underlay-tint:none !important;--dt-underlay-tint-color:transparent !important}'
+/** S6 的對照組樣式,套在量完現況的同一頁上:`only` = 只有這一種容器 */
+const GROUND_SABOTAGE = {
+  戊: { css: '[data-data-table-outer]{--dt-underlay:var(--canvas) !important;--dt-underlay-tint:none !important;--dt-underlay-tint-color:transparent !important}' },
+  庚: { css: '[data-data-table-outer]{--dt-underlay:#8a3f5f !important}', only: '漸層底,產品沒有宣告' },
+}
 
-const GRADIENT_CSS = '[data-data-table-outer]{--dt-underlay:#8a3f5f !important}'
+/** 這一頁現在的樣子:停在最前面一張、橫捲一段之後一張、捲動盒的底色;量完捲回最前面 */
+async function shootGround(page, quiet) {
+  const seen = PNG.sync.read(await page.screenshot())
+  const boxColor = await page.evaluate(() => {
+    const box = document.querySelector('[data-datatable-hscroll]')
+    const color = getComputedStyle(box).backgroundColor
+    box.scrollLeft = 137
+    return color
+  })
+  await quiet('橫捲一段')
+  const scrolled = PNG.sync.read(await page.screenshot())
+  await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollLeft = 0 })
+  return { seen, scrolled, boxColor }
+}
+
+function judgeGround(ground, at, { seen, scrolled, boxColor }, want) {
+  const rows = Object.entries(at).map(([name, p]) => ({ name, p, got: p && px(seen, p.x, p.y), exp: p && px(want, p.x, p.y) }))
+  const missing = rows.filter((r) => !r.p).map((r) => r.name)
+  const leaks = rows.filter((r) => r.p && !['表身', '表頭'].includes(r.name) && !same(px(scrolled, r.p.x, r.p.y), r.got, 2)).map((r) => r.name)
+  const solid = !/^rgba|\//.test(boxColor)
+  const ok = !missing.length && !leaks.length && solid && rows.every((r) => same(r.got, r.exp, 2))
+  return { ok, line: `${ok ? '✓' : '✗'} S6 暗色、${ground.id}:表格的底色 = ${ground.pageLike ? '放在頁面上時的底色' : '容器的顏色上疊一層 surface'} | ${missing.length ? `找不到 ${missing.join('、')}` : rows.map((r) => `${r.name} ${show(r.got)} / 該是 ${show(r.exp)}`).join(';')}${leaks.length ? `;橫捲後變色 ${leaks.join('、')}` : ''}${solid ? '' : `;捲動盒的底是透明的 ${boxColor}`}` }
+}
 
 /**
- * @param {{ css?: string, blockRun?: boolean, only?: string }} [sabotage] 對照組:加一段樣式 / 攔下 transitionrun / 只量一種容器
- * @returns {Promise<string[]>} 紅掉的容器
+ * 每一種容器開一頁;先量現況,`sabotage` 再逐一套上去量第二次。
+ * @param {{ grounds?: object[], blockRun?: boolean, sabotage?: Record<string, { css: string, only?: string }> }} [options] blockRun = 載入前就攔下 transitionrun
+ * @returns {Promise<Record<string, { id: string, ok: boolean, line: string }[]>>} 現況在 `now`,其餘以對照組的名字為鍵
  */
-async function measureGrounds(sabotage = {}) {
-  const red = []
-  for (const ground of GROUNDS.filter((g) => !sabotage.only || g.id === sabotage.only)) {
+async function measureGrounds({ grounds = GROUNDS, blockRun = false, sabotage = {} } = {}) {
+  const results = { now: [], ...Object.fromEntries(Object.keys(sabotage).map((k) => [k, []])) }
+  for (const ground of grounds) {
     const browser = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'] }) // 直捲軸要佔位,才量得到它上方那一格
     try {
       const page = await browser.newPage({ viewport: { width: 1200, height: 700 }, deviceScaleFactor: 1 })
@@ -222,8 +268,8 @@ async function measureGrounds(sabotage = {}) {
         const style = document.createElement('style'); style.textContent = css
         const put = () => { if (document.documentElement) document.documentElement.append(style); else requestAnimationFrame(put) }
         put()
-      }, ground.css + (sabotage.css ?? ''))
-      if (sabotage.blockRun) await page.addInitScript(() => document.addEventListener('transitionrun', (e) => e.stopImmediatePropagation(), true))
+      }, ground.css)
+      if (blockRun) await page.addInitScript(() => document.addEventListener('transitionrun', (e) => e.stopImmediatePropagation(), true))
       await openStory(page, `${base}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story${ground.later ? '' : '&globals=theme:dark'}`, {
         waitFor: '[data-cell-id]',
         // 漸變那一種等範例靜止之後才換主題:它要走十萬秒,等不到靜止
@@ -266,33 +312,20 @@ async function measureGrounds(sabotage = {}) {
           })(),
         }
       })
-      const seen = PNG.sync.read(await page.screenshot())
-      const boxColor = await page.evaluate(() => {
-        const box = document.querySelector('[data-datatable-hscroll]')
-        const color = getComputedStyle(box).backgroundColor
-        box.scrollLeft = 137
-        return color
-      })
-      await quiet('橫捲一段')
-      const scrolled = PNG.sync.read(await page.screenshot())
-      await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollLeft = 0 })
-      await page.addStyleTag({ content: BARE_CSS + (ground.pageLike ? `html ${HOLDER}{background:none !important}` : '') })
-      await quiet('拿掉實底')
-      const want = PNG.sync.read(await page.screenshot())
-      const rows = Object.entries(at).map(([name, p]) => ({ name, p, got: p && px(seen, p.x, p.y), exp: p && px(want, p.x, p.y) }))
-      const missing = rows.filter((r) => !r.p).map((r) => r.name)
-      const leaks = rows.filter((r) => r.p && !['表身', '表頭'].includes(r.name) && !same(px(scrolled, r.p.x, r.p.y), r.got, 2)).map((r) => r.name)
-      const solid = !/^rgba|\//.test(boxColor)
-      const ok = !missing.length && !leaks.length && solid && rows.every((r) => same(r.got, r.exp, 2))
-      console.log(`${ok ? '✓' : '✗'} S6 暗色、${ground.id}:表格的底色 = ${ground.pageLike ? '放在頁面上時的底色' : '容器的顏色上疊一層 surface'} | ${missing.length ? `找不到 ${missing.join('、')}` : rows.map((r) => `${r.name} ${show(r.got)} / 該是 ${show(r.exp)}`).join(';')}${leaks.length ? `;橫捲後變色 ${leaks.join('、')}` : ''}${solid ? '' : `;捲動盒的底是透明的 ${boxColor}`}`)
-      if (!ok) red.push(ground.id)
+      const put = (key, shot) => results[key].push({ id: ground.id, ...judgeGround(ground, at, shot, want) })
+      const now = await shootGround(page, quiet)
+      const want = await withCss(page, BARE_CSS + (ground.pageLike ? `html ${HOLDER}{background:none !important}` : ''), '拿掉實底', async () => PNG.sync.read(await page.screenshot()), quiet)
+      put('now', now)
+      for (const [name, { css, only }] of Object.entries(sabotage)) {
+        if (!only || only === ground.id) put(name, await withCss(page, css, `對照組 ${name}`, () => shootGround(page, quiet), quiet))
+      }
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailure = error
-      return red
+      return results
     } finally { await browser.close() }
   }
-  return red
+  return results
 }
 
 const instrumentExit = () => {
@@ -305,50 +338,43 @@ const sameSet = (a, b) => a.length === b.length && [...a].sort().join('|') === [
 
 let exitCode = 0
 try {
-  if (SELFTEST) {
+  const themes = await measureThemes()
+  const grounds = instrumentFailure ? null : await measureGrounds({ sabotage: SELFTEST ? GROUND_SABOTAGE : {} })
+  // 儀器失效時不判:少一個主題的量測不能當成「顏色沒翻」(沒量到 ≠ 沒問題,結尾另以 exit 2 紅)
+  if (!instrumentFailure) {
+    const red = [...judge(themes.now), ...checkSource(TABLE_CSS)]
+    for (const g of grounds.now) { console.log(g.line); if (!g.ok) red.push(`S6 ${g.id}`) }
+    console.log(red.length ? `\n✗ ${red.length} 項未通過` : '\n✓ 捲軸跟著主題翻,交會方塊與軌道同色,滑塊與原生同色;表格在各種底色的容器裡都不變色')
+    exitCode = red.length ? 1 : 0
+  }
+  if (SELFTEST && !instrumentFailure) {
     // 每一組只准紅在它該紅的那一條:多紅、少紅都算量具答錯
-    const CONTROLS = [
-      { sabotage: 'scheme', name: '甲 強制 color-scheme:light', want: ['S1'], may: [] },
-      { sabotage: 'corner', name: '乙 交會方塊藏起來(修前的形狀)', want: ['S2-dark'], may: ['S2-light'] },
-      { sabotage: 'thumb', name: '丙 直捲軸改成自訂色', want: ['S4-light', 'S4-dark'], may: ['S1', 'S2-light', 'S2-dark'] },
-    ]
-    for (const c of CONTROLS) {
-      console.log(`\n── 對照組 ${c.name} ──`)
-      const red = await measure(c.sabotage)
-      if (instrumentFailure) break
-      const ok = sameSet(red.filter((id) => !c.may.includes(id)), c.want)
-      console.log(`${ok ? '✓' : '✗'} 對照組 ${c.name}:應紅 ${c.want.join('、')}${c.may.length ? `(${c.may.join('、')} 紅不紅都可)` : ''} / 實際紅 ${red.join('、') || '(沒有)'}`)
+    const settle = (name, red, want, may = []) => {
+      const ok = sameSet(red.filter((id) => !may.includes(id)), want)
+      console.log(`${ok ? '✓' : '✗'} 對照組 ${name}:應紅 ${want.join('、')}${may.length ? `(${may.join('、')} 紅不紅都可)` : ''} / 實際紅 ${red.join('、') || '(沒有)'}`)
       if (!ok) exitCode = 1
+      return ok
     }
+    const redOf = (rows) => { for (const r of rows) console.log(r.line); return rows.filter((r) => !r.ok).map((r) => r.id) }
+    const title = (name) => console.log(`\n── 對照組 ${name} ──`)
+    const right = []
+    for (const [key, name, want, may] of [
+      ['scheme', '甲 強制 color-scheme:light', ['S1'], []],
+      ['corner', '乙 交會方塊藏起來(修前的形狀)', ['S2-dark'], ['S2-light']],
+      ['thumb', '丙 直捲軸改成自訂色', ['S4-light', 'S4-dark'], ['S1', 'S2-light', 'S2-dark']],
+    ]) { title(name); right.push(settle(name, judge(themes[key]), want, may)) }
+    title('丁 原始碼換回修前的自訂色')
+    // 只換宣告那一行:註解裡也寫了同一串字,換到註解等於沒弄壞
+    right.push(settle('丁', checkSource(TABLE_CSS.replace(/^(\s*)scrollbar-color:\s*auto;/m, '$1scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);')), ['S5']))
+    title('戊 實底寫死成頁面底色(修前)')
+    right.push(settle('戊', redOf(grounds.戊), GROUNDS.filter((g) => g.id !== '頁面' && !g.pageLike).map((g) => g.id)))
+    title('己 只在漸變走完時看')
+    const blocked = await measureGrounds({ grounds: GROUNDS.filter((g) => g.later || g.restyle), blockRun: true })
     if (!instrumentFailure) {
-      console.log('\n── 對照組 丁 原始碼換回修前的自訂色 ──')
-      // 只換宣告那一行:註解裡也寫了同一串字,換到註解等於沒弄壞
-      const ok = checkSource(TABLE_CSS.replace(/^(\s*)scrollbar-color:\s*auto;/m, '$1scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);')).length === 1
-      console.log(`${ok ? '✓' : '✗'} 對照組 丁:應紅 S5 / 實際${ok ? '紅 S5' : '沒紅'}`)
-      if (!ok) exitCode = 1
-    }
-    if (!instrumentFailure) {
-      console.log('\n── 對照組 戊 實底寫死成頁面底色(修前)──')
-      const red = await measureGrounds({ css: FIXED_CSS }), want = GROUNDS.filter((g) => g.id !== '頁面' && !g.pageLike).map((g) => g.id)
-      const ok = sameSet(red, want)
-      if (!instrumentFailure) console.log(`${ok ? '✓' : '✗'} 對照組 戊:應紅 ${want.join('、')} / 實際紅 ${red.join('、') || '(沒有)'}`)
-      if (!ok) exitCode = 1
-    }
-    for (const [name, sabotage, want] of [['己 只在漸變走完時看', { blockRun: true }, '漸變到一半'], ['庚 實底跟著漸層的顏色走', { css: GRADIENT_CSS, only: '漸層底,產品沒有宣告' }, '漸層底,產品沒有宣告']]) {
-      if (instrumentFailure) break
-      console.log(`\n── 對照組 ${name} ──`)
-      const red = await measureGrounds(sabotage)
-      if (instrumentFailure) break
-      const ok = sameSet(red, [want])
-      console.log(`${ok ? '✓' : '✗'} 對照組 ${name.slice(0, 1)}:應紅 ${want} / 實際紅 ${red.join('、') || '(沒有)'}`)
-      if (!ok) exitCode = 1
-    }
-    if (!instrumentFailure) console.log(exitCode ? '\n✗ 對照組:量具該紅的沒紅,或紅錯了條' : '\n✓ 對照組:七組都只紅在該紅的那一條(量具有效)')
-  } else {
-    const red = [...await measure(null), ...checkSource(TABLE_CSS), ...(instrumentFailure ? [] : await measureGrounds()).map((id) => `S6 ${id}`)]
-    if (!instrumentFailure) {
-      console.log(red.length ? `\n✗ ${red.length} 項未通過` : '\n✓ 捲軸跟著主題翻,交會方塊與軌道同色,滑塊與原生同色;表格在各種底色的容器裡都不變色')
-      exitCode = red.length ? 1 : 0
+      right.push(settle('己', redOf(blocked.now), ['漸變到一半']))
+      title('庚 實底跟著漸層的顏色走')
+      right.push(settle('庚', redOf(grounds.庚), ['漸層底,產品沒有宣告']))
+      console.log(right.every(Boolean) ? '\n✓ 對照組:七組都只紅在該紅的那一條(量具有效)' : '\n✗ 對照組:量具該紅的沒紅,或紅錯了條')
     }
   }
 } finally { await server.stop() }

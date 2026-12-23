@@ -13,7 +13,7 @@ import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
  * SplitButton 設計規格 —— 四型的接縫、箭頭鈕的寬、選單以整組為基準。
@@ -131,19 +131,46 @@ const KINDS: { kind: Kind; label: string }[] = [
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <ExampleSection
-      title="四型的組成"
-      description="主鈕與箭頭鈕都是 Button。交接處兩邊直角、外側維持 Button 圓角。primary 兩半之間空 1；secondary / tertiary 貼齊、共用一條框；只有圖示的 text 型貼齊，箭頭鈕寬同箭頭。"
-    >
-      <div className="grid grid-cols-2 gap-[var(--layout-space-loose)] sm:grid-cols-4">
-        {KINDS.map(({ kind, label }) => (
-          <div key={kind} className="flex flex-col gap-2">
-            <SpecLabel mono>{label}</SpecLabel>
-            <KindCell kind={kind} />
-          </div>
-        ))}
-      </div>
-    </ExampleSection>
+    <ExampleStack>
+      <ExampleSection
+        title="四型的組成"
+        description="主鈕與箭頭鈕都是 Button。交接處兩邊直角、外側維持 Button 圓角。primary 兩半之間空 1；secondary / tertiary 貼齊、共用一條框；只有圖示的 text 型貼齊，箭頭鈕寬同箭頭。"
+      >
+        <div className="grid grid-cols-2 gap-[var(--layout-space-loose)] sm:grid-cols-4">
+          {KINDS.map(({ kind, label }) => (
+            <div key={kind} className="flex flex-col gap-2">
+              <SpecLabel mono>{label}</SpecLabel>
+              <KindCell kind={kind} />
+            </div>
+          ))}
+        </div>
+      </ExampleSection>
+
+      <ExampleSection title="Props 速查">
+        <DocTable aria-label="SplitButton 屬性表">
+          <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
+          <tbody>
+            {[
+              ['children', 'ReactNode', '必填（有字的三型）', '主鈕的字，寫最常用的那個做法'],
+              ['onClick', '(event) => void', '—', '按主鈕才執行。箭頭只開選單'],
+              ['menu', 'ReactNode', '必填', '選單內容，放 DropdownMenuItem 等選單項目'],
+              ['menuLabel', 'string', "'更多選項'", '箭頭鈕的名稱，滑過會顯示，讀屏也會念。寫出這組選單是什麼，例如「更多建立方式」'],
+              ['variant', "'primary' | 'secondary' | 'tertiary' | 'text'", "'tertiary'", "只有圖示時固定是 'text'"],
+              ['iconOnly', 'boolean', 'false', '只有圖示的那一型，要一起傳 startIcon 和 aria-label'],
+              ['startIcon', 'LucideIcon', '—', '主鈕左側的圖示'],
+              ['aria-label', 'string', '必填（只有圖示時）', '主鈕的名稱，滑過會顯示，讀屏也會念'],
+              ['size', "'xs' | 'sm' | 'md' | 'lg'", "'md'", '沒有傳時，先跟著所在的欄位或區域'],
+              ['disabled', 'boolean', 'false', '兩半一起停用，不能只停一半'],
+              ['disabledReason', 'string', '—', '停用的原因，滑過任一半都看得到'],
+              ['open / defaultOpen', 'boolean', '—', '由外部控制選單開關，或一開始就打開。都不傳時元件自己管'],
+              ['onOpenChange', '(open: boolean) => void', '—', '選單打開或關上時呼叫'],
+            ].map(([p, t, d, desc]) => (
+              <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
+            ))}
+          </tbody>
+        </DocTable>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -172,7 +199,7 @@ function InspectorDemo() {
 export const Inspector: Story = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="切換型別與尺寸" description="切到 text 看箭頭鈕寬度縮成箭頭本身；切 secondary / tertiary 看交接處共用一條框。按箭頭鈕打開選單，選單從整組的起點對齊。">
+    <ExampleSection title="切換型別與尺寸" description={<>切到 text 看箭頭鈕寬度縮成箭頭本身；切 secondary / tertiary 看交接處共用一條框。按箭頭鈕打開選單，選單從整組的起點對齊。兩半的高度、字級和顏色都是 Button 的，到 Button 的<StoryLink kind="Design System/Components/Button/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>對照。</>}>
       <InspectorDemo />
     </ExampleSection>
   ),
@@ -230,8 +257,10 @@ function MenuAnchorDemo({ label, icon: Icon }: { label: string; icon: typeof Plu
   )
 }
 
+// 量測用:split-button-invariant 用短字與長字各量一次選單的位置和寬。讀者看展示「建立任務」的說明。
 export const MenuAnchor: Story = {
   name: '選單基準',
+  tags: ['test-only'],
   render: () => (
     <ExampleSection
       title="選單以整組為基準"
@@ -294,6 +323,7 @@ export const Accessibility: Story = {
         <li>箭頭鈕有 <code>aria-haspopup="menu"</code> 與 <code>aria-expanded</code>；主鈕沒有。</li>
         <li>只有圖示的主鈕念 <code>aria-label</code>，箭頭鈕念 <code>menuLabel</code>；滑過時顯示同一句提示。</li>
         <li>在箭頭鈕按 Enter、空白鍵或 ↓ 開選單，焦點到第一項；Esc 關選單，焦點回箭頭鈕。</li>
+        <li>整組停用並寫了原因時，兩半都停得到，滑過或聚焦會顯示原因。按了不執行，也不開選單。</li>
       </TutorialList>
     </ExampleSection>
   ),

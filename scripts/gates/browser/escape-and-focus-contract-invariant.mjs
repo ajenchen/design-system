@@ -2089,7 +2089,7 @@ function FooterLandingScene({ kind }) {
 // F-open-landing-roving(2026-12-05,b160 misc 規格核對 M1;dialog.spec.md「A11y 預設」開啟落點):Dialog body 第一個控件是 roving 複合元件
 // (RadioGroup / SegmentedControl / Tabs —— Radix roving focus:還沒聚焦過的群組裡每一項都是 tabindex=-1,Tab 路上那一站是群組本身)。
 // 選中的那一項刻意不是第一項:4bb42b4c1 前的選擇器落第一項、4bb42b4c1 整組跳過(落到下一欄,只有群組時落頁尾「取消」),兩種錯都量得出來。
-// 三種形狀:單選後面接文字欄(匯出報表)、只有分段按鈕(排程報表的週期 = segmented-control.principles.stories.tsx ReportPeriodDialog 的形狀)、
+// 三種形狀:單選後面接文字欄(匯出報表)、只有分段按鈕(對話框裡只有一組報表週期)、
 // 分頁(專案設定,選中分頁的內容裡有輸入框)。
 // F-open-landing-list / N-list-keys(2026-12-22;command.spec.md「A11y 預設」沒有搜尋框的清單):勾選清單放在 Popover / Dialog / Sheet 裡、沒有搜尋框。
 // search = 對照:有搜尋框時焦點在搜尋框,清單不另佔一站。
