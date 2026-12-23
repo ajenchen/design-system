@@ -44,7 +44,7 @@
  * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#互動模型（view ↔ edit 二態 canonical;hover 是 view 子態） 「點的是別的欄位時,輸入框等焦點落到那一欄才換回 view(`../../lib/focus-landing.ts`;失焦當下就換,放在 Dialog 裡焦點會落到對話框外框)」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「焦點在常駐區域內時的 Esc 也不關對話框,留給那一區的控件;焦點回到這一層再按才關」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「AI agent 的入口鈕除外:面板收起後焦點在它上面,按了照舊關這一層」
- * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「focus 只認看得見的焦點(`:focus-visible`):滑鼠關掉對話框後由程式還回來的焦點、滑鼠點下去的焦點都不開卡」
+ * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「focus 只認看得見的焦點(`:focus-visible`):滑鼠關掉對話框後由程式還回來的焦點、滑鼠點下去的焦點都不開卡;卡片已經開著時點觸發點,卡片留著;手指點一下拿到的焦點照開」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#分組（group） 「`group` 對不到任何一個 key 的選項跟沒填一樣:列在最前面、沒有標題那一組」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract(2026-05-12 Stream C — Selected renderer / Placeholder vocabulary / Cell surface) 「`Combobox.tagRenderer` / `renderHiddenTag` 4 mode 全接,只有 edit 收得到 `onRemove`」
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#元件封裝慣例例外說明(稽核第 9 維) 「`ref` 與剩餘 DOM attrs `...props` 都落在**當前 mode 的 root wrapper**」
@@ -207,6 +207,7 @@
  *   S-breadcrumb-fragment  用 Fragment 包的 BreadcrumbItem 每一層都在、超過上限照樣收進 ⋯(修前整段消失)
  *   E-coexist-launcher-esc 同一種畫面、焦點在常駐區的 AI agent 入口鈕按 Esc → 照舊關(面板收起後交給露出來的那一層)
  *   E-coexist-aside-esc    不擋背景的 Dialog / FileViewer 開著、焦點在旁邊常駐區的輸入框按 Esc → 不關、焦點留在原處;焦點回到浮層裡再按才關(修前直接關掉)
+ *   F-hovercard-press      卡片開著時點觸發點 → 卡片留著;同一下打開對話框 → 對話框上面沒有卡片;手指點一下 → 開卡
  *   F-hovercard-return     觸發點同時是對話框的開啟鈕:滑鼠開、滑鼠點 × 關 → 開著時與關掉後卡片都不自己跳出來;鍵盤 Esc 關掉、焦點還回來 → 照開
  *   S-group-unmatched      選項的 group 對不到任何分組 → 照樣列出來(歸到沒有標題的那一組);看得到的 = 「全選」選得到的
  *   S-tag-renderer-modes   Combobox 的 tagRenderer 在可編輯 / 唯讀 / 停用 / 純顯示都畫得出來;只有可編輯收得到 onRemove
@@ -1286,7 +1287,21 @@ const MUTANTS = [
     what: 'HoverCard 的觸發點拿到任何焦點都開卡(2026-12-23 前:滑鼠關掉對話框、焦點還回來就跳卡)',
     file: 'components/HoverCard/hover-card.tsx',
     expectRed: ['F-hovercard-return'],
-    apply: (src) => replaceOnce(src, /if \(!matchesFocusVisible\(event\.currentTarget\)\) hideFromRadixOpen\(event\)/, ''),
+    apply: (src) => replaceOnce(src, /if \(!focusFromPress\.current && !matchesFocusVisible\(event\.currentTarget\)\) hideFromRadixOpen\(event\)/, ''),
+  },
+  {
+    id: 'hovercard-press-dismisses',
+    what: '卡片開著時點觸發點,卡片被收掉(唯讀欄位的 +N 清單讀到一半不見)',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['F-hovercard-press'],
+    apply: (src) => replaceOnce(src, / \|\| event\.currentTarget\.getAttribute\("data-state"\) === "open"/, ''),
+  },
+  {
+    id: 'hovercard-tap-closed',
+    what: '手指點一下觸發點不開卡(手機上點頭像、點 +N 沒反應)',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['F-hovercard-press'],
+    apply: (src) => replaceOnce(src, /event\.pointerType !== "mouse" \|\| /, ''),
   },
   {
     id: 'group-unmatched-dropped',
@@ -2666,6 +2681,10 @@ function HoverCardReturnScene() {
       <HoverCard>
         <HoverCardTrigger asChild><DialogTrigger asChild><button type="button" data-open>王小明</button></DialogTrigger></HoverCardTrigger>
         <HoverCardContent className={HOVER_CARD_SURFACE_CLASS}><div data-card>設計部</div></HoverCardContent>
+      </HoverCard>
+      <HoverCard>
+        <HoverCardTrigger asChild><button type="button" data-plain>林怡君</button></HoverCardTrigger>
+        <HoverCardContent className={HOVER_CARD_SURFACE_CLASS}><div data-card-plain>行銷部</div></HoverCardContent>
       </HoverCard>
       <DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>編輯成員</DialogTitle></DialogHeader><DialogBody>王小明</DialogBody></DialogContent>
     </Dialog>
@@ -4706,6 +4725,32 @@ async function runChecks(page, only) {
   })
 
   await part(async () => {
+  // ── F-hovercard-press(卡片開著時點觸發點;hover-card.spec.md「A11y 預設」)──
+  await scene('hoverCardReturn')
+  await page.hover('[data-plain]'); await waitSel('[data-card-plain]', '滑過沒開卡')
+  await d.click('[data-plain]'); await page.waitForTimeout(1500)
+  const plain = await page.evaluate(() => !!document.querySelector('[data-card-plain]'))
+  await page.mouse.move(2, 700)
+  await scene('hoverCardReturn')
+  await page.hover('[data-open]'); await waitSel('[data-card]', '滑過沒開卡')
+  await d.click('[data-open]'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await page.waitForTimeout(1500)
+  const overDialog = await page.evaluate(() => !!document.querySelector('[data-card]'))
+  await scene('hoverCardReturn')
+  const at = await page.locator('[data-plain]').boundingBox()
+  const touch = await page.context().newCDPSession(page)
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x + at.width / 2, y: at.y + at.height / 2 }] })
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await page.waitForFunction(() => !!document.activeElement?.matches('[data-plain]'), null, { timeout: 1500 }).catch(() => {})
+  const tapFocused = await page.evaluate(() => !!document.activeElement?.matches('[data-plain]'))
+  await page.waitForTimeout(1500)
+  const tapped = await page.evaluate(() => !!document.querySelector('[data-card-plain]'))
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+  await touch.detach()
+  needs(tapFocused, '手指點一下沒讓觸發點拿到焦點(量不到這一條)', { tapFocused, tapped })
+  check('F-hovercard-press', 'contract', '卡片開著時點觸發點 → 卡片留著;同一下打開對話框 → 對話框上面沒有卡片;手指點一下 → 開卡',
+    plain && !overDialog && tapped, { plain, overDialog, tapped })
+
   // ── F-hovercard-return(不是鍵盤給的焦點不開卡;hover-card.spec.md「A11y 預設」)──
   // 「沒有跳出來」要等過開啟延遲才算數:等 1.5 秒(卡片延遲的兩倍以上);同一場的鍵盤那一輪證明這個等法等得到卡
   const CARD = '[data-card]'

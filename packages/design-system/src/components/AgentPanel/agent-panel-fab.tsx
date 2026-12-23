@@ -148,8 +148,7 @@ const AgentFab = React.forwardRef<HTMLButtonElement, AgentFabProps>(
         {/* 漸層環畫在 button 自己身上(2px padding),整個看得見的圓 = 可點區域;環若做在外層 span,外圈 2px 就會是死區。 */}
         <button
           ref={ref}
-          type="button"
-          {...ESCAPE_PASS_PROPS}
+          type="button" {...ESCAPE_PASS_PROPS}
           aria-label={ariaLabel ?? t('agent-panel', 'fabOpen', '開啟智慧代理')}
           className={cn(
             'inline-flex size-10 cursor-pointer items-center justify-center rounded-full border-none p-[2px]',
@@ -725,13 +724,11 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
                   那是把**多**當成修正,使用者要的是相等。
 
                   **貼邊鈕壓在別人的捲軸上時,鈕贏**(同日 user 拍板:「按鈕是蓋在表格上,
-                  fab 通常也都是 z index 最上面的東西」)。實測貼邊鈕與 DataTable 垂直捲軸重疊約 11px,
-                  在重疊區以真實滑鼠點擊 → 面板開啟、`scrollTop` 不變。
+                  fab 通常也都是 z index 最上面的東西」)。實測貼邊鈕與 DataTable 垂直捲軸重疊約 11px,在重疊區以真實滑鼠點擊 → 面板開啟、`scrollTop` 不變。
                   注意 `document.elementFromPoint` **看不到原生捲軸**,這一條只能用真實指標事件驗。選單對齊這顆鈕、不開在指標旁(user 2026-12-23;context-menu.spec.md「開在哪裡」)。 */}
               <ContextMenuTrigger asChild anchor="trigger">
               <button
-                type="button"
-                {...ESCAPE_PASS_PROPS}
+                type="button" {...ESCAPE_PASS_PROPS}
                 className={cn(
                   // touch-none:觸控上不讓瀏覽器把 pointerdown 解讀成捲動(同 resize-handle canonical),否則拖曳在手機不可用。
                   // **寫上 `spec.radius`,讓命中形狀 = 可視形狀**(2026-09-04 user 拍板:

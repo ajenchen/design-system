@@ -63,16 +63,30 @@ const HoverCard = ({ openDelay = MOTION_DELAY_RICH_MS, closeDelay = MOTION_DELAY
 // 不是鍵盤給的焦點不開卡(規則同 Tooltip,tooltip.spec.md「A11y 預設」「程式搬來的焦點不顯示」):Radix 的 onFocus 一律排開啟 ——
 // 滑鼠關掉對話框、焦點還給觸發點時卡片自己跳出來;滑鼠點下去的聚焦又多排一次,蓋掉滑過那一次的計時編號(react-hover-card handleOpen 不清舊的),
 // 離開時取消不到,卡片會在剛打開的對話框上面冒出來。鍵盤 Tab / Esc 還回來的焦點(:focus-visible)照開,滑過照開。
+// 兩種點下去的聚焦放行(focusFromPress):手指點 —— 手機上點一下就是靠這次聚焦開卡;卡片開著時用滑鼠點觸發點 —— Radix 先當成點外面收掉,
+// 再靠跟著來的聚焦開回來,擋了讀到一半的 +N 清單就不見。
 const HoverCardTrigger = React.forwardRef<
   React.ElementRef<typeof HoverCardPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof HoverCardPrimitive.Trigger>
->(({ onFocus, onPointerEnter, onPointerLeave, ...props }, ref) => {
+>(({ onFocus, onPointerDown, onMouseDown, onPointerEnter, onPointerLeave, ...props }, ref) => {
   const composedRef = useRegisterOverlayNode("hover-card", "trigger", ref)
+  const pressMayOpen = React.useRef(false)
+  const focusFromPress = React.useRef(false)
   return (
     <HoverCardPrimitive.Trigger
       ref={composedRef}
       {...props}
-      onFocus={(event) => { onFocus?.(event); if (!matchesFocusVisible(event.currentTarget)) hideFromRadixOpen(event) }}
+      onPointerDown={(event) => {
+        onPointerDown?.(event)
+        pressMayOpen.current = event.pointerType !== "mouse" || event.currentTarget.getAttribute("data-state") === "open"
+      }}
+      onMouseDown={(event) => {
+        onMouseDown?.(event)
+        // 聚焦緊接在 mousedown 之後、同一輪事件裡(手指點也會補送 mousedown);過了這一輪就不算,免得連之後程式還回來的焦點也放行
+        focusFromPress.current = pressMayOpen.current
+        setTimeout(() => { focusFromPress.current = false })
+      }}
+      onFocus={(event) => { onFocus?.(event); if (!focusFromPress.current && !matchesFocusVisible(event.currentTarget)) hideFromRadixOpen(event) }}
       onPointerEnter={(event) => { onPointerEnter?.(event); treatTouchAsHover(event) }}
       onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}
     />
