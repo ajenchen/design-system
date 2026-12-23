@@ -10,7 +10,7 @@
   "contractDigest": "sha256:5fdaa766eefacc54090e4ddbc93f3f7ba573d05507f06981df50e12ed8b71ae5",
   "files": [
     {
-      "hash": "sha256:97116d254f1b4a84bfd1a6fcf5d468229445e59d9525718ae7ca0d67670bd1fb",
+      "hash": "sha256:16e76c76853fb7e116c3d94aac9923d9344ab1a7283a42e7d97e0fac3234b636",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55563,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:56e2bfaca0ca8ae3e9223ce24a3f0ae68eeea51da1a75104290550505c71df13",
+      "hash": "sha256:0bec030f7bbcf44b1ea0c69e3f6a2f525cb4788157dba6cea72b1ac195a86c4c",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 134567,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:d7daa5f8aa038af95180a1ed32ea820c4ab9be510f904db9fcbcc8c3ea749493",
+  "inputDigest": "sha256:d3cedc619e8093f8654dcf590b5dc1d840e850f199a2969da0ac27c79ec6a2d6",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:e62701d8b349116fbc2b95a2550f361b313e88dc115d4cd3a1da2c2769863310",
+  "snapshotDigest": "sha256:2097d19c282cb7412d412eb11fbd4731f0124b060df39c4b196ee5058d71ad54",
   "sources": [
     {
       "hash": "sha256:d450abc7dd2dce9bb24849ab8e2862560ae9dab3e205cf7b4ef75609e64a3893",
@@ -1026,12 +1026,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f1c32d2a5c61ba317d40bd3a4ef81888e115c5356f1bd22783e0931ee30152d0",
+      "hash": "sha256:68df6fa809613cd6e7b7491ba7cc0015cceffaedd2b6737194d35fff78ca6584",
       "id": "deep-audit-deterministic-plan-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/deep-audit-deterministic-plan.mjs",
-      "size": 13412,
+      "size": 12976,
       "type": "file"
     },
     {
@@ -1053,12 +1053,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e6d373a77962b43c8482f4cfcb75b4015bc2d65e09db56d8668b4a47a50560b8",
+      "hash": "sha256:0e4a1a43853eb79deb70b99dc5fdacd30f42956310e4c4b226c9b3e8de7d1edd",
       "id": "deep-audit-deterministic-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/tools/test-run-deterministic-deep-audit.mjs",
-      "size": 34230,
+      "size": 35038,
       "type": "file"
     },
     {
@@ -1098,12 +1098,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:60fe1c1e71d7501bd1d2c712232d3d8d2e7fa620f0ae5a8530ae5f76cf8b9d74",
+      "hash": "sha256:f42481a07b9d3a50b8ec2acfa4550173a22eef68549c12af11b01a96548ca95e",
       "id": "deep-audit-hook-evidence-plan-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/hook-evidence-plan.mjs",
-      "size": 12947,
+      "size": 13287,
       "type": "file"
     },
     {
@@ -1116,21 +1116,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:df9e038fb80ebecb67bb247cba22e73262ce653d765d2f36e28ccd354780c191",
+      "hash": "sha256:ba1a6a198c24a2d0df40484ebc2a4b490fbd9f67110867b0f2999ebf9251368c",
       "id": "deep-audit-hook-evidence-plan-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/lib/test-hook-evidence-plan.mjs",
-      "size": 3463,
+      "size": 5225,
       "type": "file"
     },
     {
-      "hash": "sha256:0ad75bdb3c66f63ab4f8a75a656339953311c0d94fad4e4e60f496c49356cc69",
+      "hash": "sha256:41b493db9d08ea7906975219574ab03e6c4aed13a30982173cf8241b5bea2e50",
       "id": "deep-audit-hook-evidence-producer",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/produce-hook-enforced-evidence.mjs",
-      "size": 30756,
+      "size": 29908,
       "type": "file"
     },
     {
@@ -3418,8 +3418,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 1013,
-      "hash": "sha256:be312b27b6717f5fadf67ae3d5ddcfc9463d7191fa741c2054e2ad8272529ade",
+      "files": 1014,
+      "hash": "sha256:660c69a2dcd09ac4dd737cce4c66bb639c4a515a96af812b854b18f6a4a1770f",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
