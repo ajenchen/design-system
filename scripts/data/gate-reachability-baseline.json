@@ -28,11 +28,8 @@
   "hooksWithoutCiCopy": [],
   "humanRowsWithoutDueCount": 0,
   "humanRowsWithoutDue": [],
-  "unsourcedThresholdsCount": 2,
-  "unsourcedThresholds": [
-    "open-close-motion-invariant.mjs:SHADOW_GAP_MS=50",
-    "open-close-motion-invariant.mjs:SHADOW_TOLERANCE=0.22"
-  ],
+  "unsourcedThresholdsCount": 0,
+  "unsourcedThresholds": [],
   "ruleCoveragePendingCount": 85,
   "ruleCoveragePending": {
     "packages/design-system/ds-canonical/rules/README.md": 1,
