@@ -404,22 +404,13 @@ export function ownSection(text, file, anchor) {
 export const AUTO_MAINTAINED_HEADING = /^被引用\(auto-maintained/
 
 /**
- * (h)反方向:規則檔每一段的覆蓋。單位 = 標題自己的文字(到下一個任何級的標題,扣掉 M-rule 列)、每一列 M-rule。
+ * 反方向的單位與它的著落((h) 沒著落的段、(k) 改到就要判、半守句數共用這一份,不各算一次)。
+ * 單位 = 標題自己的文字(到下一個任何級標題,扣掉 M-rule 列)/ 每一列 M-rule;own = 單位自己的文字(同 ownSection)。
  * 標題單位由「宣告 / textOnly 指到它或它的上層標題」覆蓋;M-rule 列只由指到那一列的覆蓋(上層標題不代表每一條 M-rule 都有實作)。
  * @param {{ file: string, section?: string }[]} ruleFiles
  * @param {(path:string)=>string|null} read
  * @param {Set<string>} coveredRefs  宣告的 ref(`檔#定位`;宣告上層標題 = 涵蓋底下各段;子段改到時 (k) 一樣列出宣告上層的實作)
  * @param {Set<string>} textOnlyRefs  textOnlyRules 的 ref —— 只涵蓋它指的那一段自己(sha 只綁該段自己的文字,不能替底下新增的段作保)
- * @returns {{ units: {ref, file, kind}[], uncovered: string[] }}
- */
-export function ruleCoverage(ruleFiles, read, coveredRefs, textOnlyRefs = new Set()) {
-  const { units, missing } = ruleUnits(ruleFiles, read, coveredRefs, textOnlyRefs)
-  return { units: units.map(({ ref, file, kind }) => ({ ref, file, kind })), uncovered: [...missing, ...units.filter((u) => !u.by).map((u) => u.ref)] }
-}
-
-/**
- * 反方向的單位與它的著落(ruleCoverage、(k) 改到就要判、半守句數共用這一份,不各算一次)。
- * 單位 = 標題自己的文字(到下一個任何級標題,扣掉 M-rule 列)/ 每一列 M-rule;own = 單位自己的文字(同 ownSection)。
  * by = 'implements'(有宣告實作它或它的上層標題;列只認指到那一列的)/ 'textOnly'(textOnlyRefs 指到這一段自己)/ null(沒著落)。
  * 沒有本文的標題不是單位(沒有字要著落),另放 bare:本文被清空的段、底下整段被拿掉的上層靠它找得到人判(changedRuleUnits)。
  * @returns {{ units: { ref, file, kind, start, ownEnd, own, by }[], bare: units 同形(只有 heading), missing: string[] }}

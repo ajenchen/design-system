@@ -48,6 +48,7 @@ import { existsSync, lstatSync, readFileSync, readlinkSync, statSync } from 'nod
 import { basename, dirname, join, posix, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { GENERATED_OUTPUT_IGNORE_PATH } from '../../lib/governance-protected-roots.mjs'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const POLICY_PATH = resolve(SCRIPT_DIR, '../../../packages/design-system/ds-canonical/references/repository-hygiene-policy.json')
@@ -534,7 +535,6 @@ async function loadInformationArchitecture(root) {
 }
 
 /** R11(BL-495):repo 根 .ignore 必須逐字等於分類檔推出的生成輸出清單(governance-protected-roots.mjs renderGeneratedOutputIgnore);讀不到 = 紅(純函式,expected 由呼叫端給) */
-const GENERATED_OUTPUT_IGNORE_PATH = '.ignore'
 export function generatedOutputIgnoreViolations(root, expected) {
   const file = join(root, GENERATED_OUTPUT_IGNORE_PATH)
   const actual = existsSync(file) ? readFileSync(file, 'utf8') : null

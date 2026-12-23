@@ -344,13 +344,6 @@ export function buildProviderDiscoveryPolicy(registry) {
   return { schemaVersion: 1, ...policy }
 }
 
-export function buildProviderLifecycle(registry) {
-  return {
-    schemaVersion: 1,
-    retiredProviders: structuredClone(registry.canonical.retiredProviders || []),
-  }
-}
-
 // This function is the one semantic implementation used by both the development Ajv validator
 // and the dependency-free clean-plugin facade. Keeping it free of filesystem/package imports makes
 // cross-record behavior identical in every runtime instead of relying on mutation-test sampling.

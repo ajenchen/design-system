@@ -19,7 +19,7 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { load as loadYaml } from 'js-yaml'
 import { stripCommentLines } from './script-placement.mjs'
-export { stripCommentLines, stripCodeCommentLines } from './script-placement.mjs'
+export { stripCodeCommentLines } from './script-placement.mjs'
 
 // 腳本住 scripts/ 第一層或分類子資料夾(gates/browser、tools、tests/gates/static…;scripts/lib/script-placement.mjs);身分 = 檔名(同名不准重複),只取檔名
 export const SCRIPT_PATH_SOURCE = String.raw`scripts\/(?:(?:gates|tools|generators|data|tests)(?:\/[a-z]+)*\/)?([A-Za-z0-9._-]+\.mjs)\b`
