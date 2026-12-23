@@ -212,7 +212,7 @@ jobs:
     # 上限 15 分、分 a / b 兩格:一格跑全部時跑滿 15 分被取消(PR #190,run 49024810131)。再逼近上限就再拆平行,不調高 timeout-minutes
     #(release-orchestrator.mjs「CI 時間餘裕」)。
     # 第 b 格只跑「焦點與拖曳(靜態)」:最重的一步,慢機器 7.5 分;全是靜態閘,不讀 storybook-static、不用 tsc 產物,所以能單獨一格。
-    # 第 a 格跑其餘每一步。估慢機器第 a 格約 10 分、第 b 格約 9 分(含準備)。
+    # 第 a 格跑其餘每一步。估慢機器第 a 格約 10 分、第 b 格約 9.5 分(含準備)。
     strategy:
       fail-fast: false
       matrix:
@@ -448,6 +448,44 @@ jobs:
           npm run test:date-range-format
           # 日期段寫法函式(BL-095;date-picker.spec.md「格式化」、calendar.spec.md「事件詳情浮層」):英文介面用「2026/07/15」寫法時,畫面與讀屏不得夾中文。
           node scripts/tests/tools/test-date-segment-format-invariant.mjs
+          # 以下都不進瀏覽器(純函式判定表與讀原始碼的閘),所以在這裡跑:紅得早,也不佔瀏覽器 job 的時間。改壞版 / 對照組見各檔檔頭。
+          # 快速捲動閘的判定政策:拿真實 CI 數字當判定表。
+          node scripts/tests/lib/test-fast-scroll-gate-policy.mjs
+          # AppShell 四區版面模型(待辦總帳 Q5):user 2026-10-14 規格寫的每一個數字例子,並檢查呼叫端真的用這個模型、不是平行實作。
+          # 頁面真的照模型排由 scripts/gates/browser/app-shell-layout-invariant.mjs 驗(verify-browser-interaction)。
+          npm run test:app-shell-layout-model
+          # 列 / 表頭元素快取的依賴完整性(TypeScript 語法樹):epochDeps 漏一個就是「舊列拿到過期資料」(2026-09-08 I2 抓到漏 resolvedWidths;腳本檔頭)。
+          node scripts/gates/static/data-table-row-cache-deps-invariant.mjs
+          # 欄寬分配的「撞上限凍結 → 重分配」在任何 story 都走不到(腳本檔頭),只靠瀏覽器斷言等於零證據。
+          # 瀏覽器 job 直接呼叫 .mjs、不走 `npm run test:datatable-invariants`,所以要自己列一行(2026-09-04 抓到它因此從沒在 CI 跑過)。
+          node scripts/tests/test-distribute-column-widths.mjs
+          # 「哪幾列正在編輯」的判定表:I39 的 story 分不出反函式與前綴代理,只有這支分得出(腳本檔頭)。
+          node scripts/tests/test-data-table-editing-rows.mjs --selftest
+          # 「捲得比重畫快」的判定表:瀏覽器閘(預掛緩衝閘 A7)只走得到「進入 / 不進入 / 停下」三格,門檻附近來回那類序列只有這支分得出。
+          node scripts/tests/test-data-table-scroll-outrun.mjs --selftest
+          # 捲動效能「標竿目標」的判定表:對照表工具 scripts/tools/data-table-benchmark-table.mjs 的「達標 / 未達標 / 沒量到」只有這一份判定。
+          node scripts/tests/lib/test-scroll-benchmark-target.mjs --selftest
+          # CDP Tracing 摘要 lib 的判定表:快速捲動閘 --trace 與感知閘送幀缺口診斷都靠它歸因,算錯 = 紅的當下指錯執行緒。
+          node scripts/tests/lib/test-cdp-trace-summary.mjs --selftest
+          # 列 hover 延遲的判定政策:表裡是真實 CI 數字,含 2026-09-20 誤紅的那一格與「拿掉全盲資訊就會重現誤紅」的對照組。
+          npm run test:hover-latency-policy
+          # DataTable I31 區間格 × 列滑過(待辦總帳 C12⑦ / K16):產品沒釘住 / 儀器看不到 / 真的釘住三種分得開;I31 本身在 data-table-invariants.mjs(同一支 lib)。
+          npm run test:data-table-range-hover
+          # 表頭多重排序的狀態轉移判定表(data-table.spec.md「Multi-sort header」列);真瀏覽器那支 test:data-table-multi-sort 在 verify-browser-datatable-handles。
+          npm run test:data-table-sort-cycle
+          # DatePicker.Range 區間預覽。
+          npm run test:range-preview
+          # TreeView 鍵盤路線(待辦總帳 B9 路線乙):→ 收著先展開、展開後進列上按鈕、Tab 一下離開;並檢查 tree-view.tsx 真的呼叫這支判定。
+          npm run test:tree-keyboard-route
+          # TreeView 步驟導覽樹(待辦總帳 T1–T5):點大步驟的文字會換位置 → 去那裡並只展開,什麼都不會變 → 開合。
+          npm run test:tree-step-navigation
+          # 「列上有小按鈕的一串」共用鍵盤判定(側欄 / 檔案清單 / 樹 / Command 同一份;待辦總帳〇節「按鍵規則合併」)。
+          npm run test:roving-list-keyboard
+          # 入口鈕拖曳磁吸的純函式單測:指標拖出視窗右緣那種座標,沒有 story 或瀏覽器閘造得出來(2026-09-05 稽核抓到;見腳本檔頭)。
+          node --test scripts/tests/test-agent-fab-drag-zones.mjs
+          # 欄位元件不分裝置:原始碼不得再長出觸控專用的第二條路(錨:2026-08-05 PeoplePicker 在手機上掉回純文字);
+          # 觸控下真的長什麼樣由 test:combobox-single-path 量(verify-browser-field-edges)。
+          node scripts/tests/test-native-custom-renderer-parity.mjs
 
       - name: Registered test scripts nothing was running
         if: matrix.part == 'a'
@@ -749,7 +787,7 @@ jobs:
     # DataTable 的表格閘(a 格)與快速捲動比值閘(b 格)。
     # 拆兩格:合在一格遇到慢機器會撞 25 分上限 —— PR #187 ab585208(2026-12-05,run 47528992749)跑滿被取消,每一步都比前兩輪慢約三成
     #(準備 5 分 38 秒、表格閘那段 10 分 04 秒),沒有加量重跑;正常時 18.7 / 21.4 分。切法照那一輪的時間戳:
-    # a = 單測 + data-table-invariants + 欄間線 + 捲軸可見 + 捲動成本(10–12 分,不需要參考建置);b = 快速捲動比值閘三步 + 列快取相依(9 分以上)。
+    # a = data-table-invariants + 欄間線 + 捲軸可見 + 捲動成本(10–12 分,不需要參考建置);b = 快速捲動比值閘三步(9 分以上)。
     # 估每格(含準備)慢機器 16–19 分;a 格改成同時跑之前是 13.1 分(2026-12-22)。
     # 超時就拆格,不調高上限(infra/governance/test/ci-workflow-scope.test.mjs);被上限砍掉的那一輪不是品質訊號。
     timeout-minutes: 25
@@ -814,18 +852,6 @@ jobs:
       - name: DataTable pixel invariants (browser)
         if: matrix.part == 'a'
         run: |
-          # 欄寬分配的「撞上限凍結 → 重分配」在任何 story 都走不到(腳本檔頭),只靠下面的瀏覽器斷言等於零證據。
-          # 這裡直接呼叫 .mjs、不走 `npm run test:datatable-invariants`,所以要自己列一行(2026-09-04 抓到它因此從沒在 CI 跑過)。
-          node scripts/tests/test-distribute-column-widths.mjs
-          # 「哪幾列正在編輯」的判定表:I39 的 story 分不出反函式與前綴代理,只有這支分得出(腳本檔頭)。
-          node scripts/tests/test-data-table-editing-rows.mjs --selftest
-          # 「捲得比重畫快」的判定表:瀏覽器閘(預掛緩衝閘 A7)只走得到「進入 / 不進入 / 停下」三格,門檻附近來回那類序列只有這支分得出。
-          node scripts/tests/test-data-table-scroll-outrun.mjs --selftest
-          # 捲動效能「標竿目標」的判定表:對照表工具 scripts/tools/data-table-benchmark-table.mjs 的「達標 / 未達標 / 沒量到」只有這一份判定。
-          node scripts/tests/lib/test-scroll-benchmark-target.mjs --selftest
-          node scripts/tests/lib/test-fast-scroll-gate-policy.mjs
-          # CDP Tracing 摘要 lib 的判定表:快速捲動閘 --trace 與感知閘送幀缺口診斷都靠它歸因,算錯 = 紅的當下指錯執行緒。
-          node scripts/tests/lib/test-cdp-trace-summary.mjs --selftest
           # 量時間的那支先單獨跑完(不能跟別的瀏覽器搶處理器),標記之後三支才同時跑(規則:scripts/lib/ci-parallel-lines.mjs)。
           node scripts/gates/browser/data-table-scroll-cost.mjs
           # ci-parallel: 3
@@ -874,8 +900,6 @@ jobs:
           # runner 指紋(可經 --inject-runs 原樣重算判定),由本 job 末的 datatable-fast-scroll artifact 保存。
           # 釘選區的滾輪路徑在 verify-browser-datatable-pinned,CDP 追蹤(--trace)也只在那一步開(那裡計分):gesture / mouse 的追蹤只是診斷,
           # 每一步多 2 趟(CI 一趟 6 或 36 秒),時間讓給 A/A。
-          # 列 / 表頭元素快取的依賴完整性(靜態,TypeScript 語法樹):epochDeps 漏一個就是「舊列拿到過期資料」(2026-09-08 I2 抓到漏 resolvedWidths;腳本檔頭)。
-          node scripts/gates/static/data-table-row-cache-deps-invariant.mjs
 
       - name: Preserve DataTable fast-scroll evidence
         # 比值紅的當下要看得到每趟數字與 A/A 欄;沒有 artifact 就只剩 log(2026-11-06 擋下 Q2b 的那一跑就是)。
@@ -1052,7 +1076,7 @@ jobs:
           retention-days: 14
 
   verify-browser-datatable-perception:
-    # DataTable 的 hover / 預掛緩衝 / 感知閘,加上幾支不進瀏覽器的判定表。自己一個 job:跟 verify-browser-datatable 放一起會撞 25 分上限(8b1137c7 被砍過)。
+    # DataTable 的 hover / 預掛緩衝 / 感知閘。自己一個 job:跟 verify-browser-datatable 放一起會撞 25 分上限(8b1137c7 被砍過)。
     # 不需要參考建置(main):所有斷言都是絕對門檻或自帶對照組,不做「同 job 交錯比 main」。
     # 主步驟 14.9 分(run 51074009080,2026-12-22 改成同時跑之前)。兩支「按預算放」的對照組(虛擬游標模態、useFormValidation 契約)
     # 在 verify-browser-control-groups:放在這裡時 p90 23.0 分,佔上限 92%(2026-10-14,待辦總帳 G10)。
@@ -1112,23 +1136,6 @@ jobs:
           # 同一時間最多一列 hover(2026-09-16 user:「捲動之後很容易會出現一個畫面同時有兩筆 row 呈現 hover」);
           # 手勢要用 CDP 合成捲動:滾輪製造不出那段落差 = 假綠(腳本檔頭)。
           npm run test:data-table-hover-exclusivity
-          # 以下都是不進瀏覽器的純函式判定表(改壞版 / 對照組見各檔檔頭)。
-          # 列 hover 延遲的判定政策:表裡是真實 CI 數字,含 2026-09-20 誤紅的那一格與「拿掉全盲資訊就會重現誤紅」的對照組。
-          npm run test:hover-latency-policy
-          # DatePicker.Range 區間預覽。
-          npm run test:range-preview
-          # TreeView 鍵盤路線(待辦總帳 B9 路線乙):→ 收著先展開、展開後進列上按鈕、Tab 一下離開;並檢查 tree-view.tsx 真的呼叫這支判定。
-          npm run test:tree-keyboard-route
-          # TreeView 步驟導覽樹(待辦總帳 T1–T5):點大步驟的文字會換位置 → 去那裡並只展開,什麼都不會變 → 開合。
-          npm run test:tree-step-navigation
-          # 「列上有小按鈕的一串」共用鍵盤判定(側欄 / 檔案清單 / 樹 / Command 同一份;待辦總帳〇節「按鍵規則合併」)。
-          npm run test:roving-list-keyboard
-          # AppShell 四區版面模型(待辦總帳 Q5):user 2026-10-14 規格寫的每一個數字例子,並檢查呼叫端真的用這個模型、不是平行實作。
-          # 頁面真的照模型排由 scripts/gates/browser/app-shell-layout-invariant.mjs 驗(verify-browser-interaction)。
-          npm run test:app-shell-layout-model
-          # DataTable I31 區間格 × 列滑過(待辦總帳 C12⑦ / K16):產品沒釘住 / 儀器看不到 / 真的釘住三種分得開;
-          # I31 本身在 data-table-invariants.mjs(同一支 lib,量之前先跑這張表)。
-          npm run test:data-table-range-hover
 
       - name: Preserve DataTable scroll perception evidence
         if: always()
@@ -1218,7 +1225,7 @@ jobs:
     # DataTable 的把手、表頭排序、修飾鍵點擊與 dpr1 感知迴圈。跟 verify-browser-datatable-perception 分開跑:那裡的對照組逾時照子行程最多重試次數推導
     # (scripts/lib/scroll-perception-budget.mjs),最壞情況再加這一批會撞 25 分上限。
     # 兩格照實測耗時切、不照支數,不調高上限(BL-046;不拆時 main a40acfca run 46263205935 跑 23.4 分 = 上限 94%)。2026-11-29 本機逐支秒數(CI ≈ 本機 2.6 倍):
-    #   a = 多重排序 188 + 排序判定表 1 + dpr1 感知迴圈 52(CI 上另有重試)= 241 秒,CI 估約 10–11 分;
+    #   a = 多重排序 188 + dpr1 感知迴圈 52(CI 上另有重試)= 240 秒,CI 估約 10–11 分;
     #   b = 表頭捲動同步 66 + Shift+點擊 55 + 欄型排序 43 + 把手 dpr2 三趟 31 + 可視帶 23 + 列高估計 20 + 釘選 resize 10 = 248 秒,CI 估約 11 分。
     name: Verify browser(DataTable handles + dpr1 perception)
     runs-on: ubuntu-24.04
@@ -1299,8 +1306,7 @@ jobs:
           # 感知迴圈必須排在這一步最後:截止之後只留得下 bursts + wheel 兩支與上傳,不能再接別的閘。
           export DT_PERCEPTION_DEADLINE_EPOCH=$(( $(date +%s) + 19 * 60 ))
           # 多重排序表頭「箭頭 + 順位數字」+ Shift+點擊(user 2026-10-30 規格 + 2026-11-11 R16 兩態 / 選單定案,data-table.spec.md「Multi-sort header」列):
-          # sort-cycle = 判定表(純函式),multi-sort = 真瀏覽器(狀態轉移、長相、⌄ 選單、鍵盤、讀屏、與排序面板同步);破法清單見兩支檔頭。
-          npm run test:data-table-sort-cycle
+          # 真瀏覽器量狀態轉移、長相、⌄ 選單、鍵盤、讀屏、與排序面板同步;破法清單見檔頭。判定表 test:data-table-sort-cycle 在 verify-static。
           npm run test:data-table-multi-sort
           # 這裡只跑 dpr1;dpr2 那一組在 verify-browser-datatable-dpr2。內容延遲只在 dpr1 斷言(runner 上穩定 0),理由寫在那個 job 檔頭。
           for dpr in 1; do
@@ -1845,7 +1851,7 @@ jobs:
     # 擋 AgentPanel 家族、AppShell 四區版面、選單鍵盤、停用原因、月曆標頭與左欄、分頁列的回歸。
     # 上限 25:15 分時 10.8–13.0 分都成功,接著一次 15.2 分被取消(2026-09-21)。逾時在 GitHub 上是 cancelled = 那一輪沒有裁決,發布閘只能 fail closed。
     # timeout 是執行時間預算、不是正確性門檻(真的卡死照樣抓得到);再長就拆格或搬閘,不調高。
-    # 兩格照逐支實測切(秒):a = AgentPanel 家族 566、拖曳單測 8(run 46661381967);
+    # 兩格照逐支實測切(秒):a = AgentPanel 家族 566(run 46661381967);
     # b = AppShell 218、選單鍵盤 58、停用原因 139、月曆標頭 42、左欄對齊 10、分頁列 32(run 47496013765)。
     # 搬走的不要搬回來,兩批都曾把這個 job 撞滿 25 分被取消:
     #   行事曆工具列零件(706 秒)在 verify-browser-calendar-month 第 0 片;留在 b 格時 25.3 分(BL-261,run 47501827662)。
@@ -1890,13 +1896,11 @@ jobs:
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
 
-      - name: AgentPanel family invariants + entry-button drag unit test (browser)
+      - name: AgentPanel family invariants (browser)
         if: matrix.part == 'a'
         run: |
           # AgentPanel 家族的閘一起跑(清單見 package.json 的別名):這一族有過兩支沒有任何地方跑(2026-09-03 稽核抓到)。
           npm run test:agent-panel-invariants
-          # 入口鈕拖曳磁吸的純函式單測:指標拖出視窗右緣那種座標,沒有 story 或瀏覽器閘造得出來(2026-09-05 稽核抓到;見腳本檔頭)。
-          node --test scripts/tests/test-agent-fab-drag-zones.mjs
 
       - name: AppShell, menu keyboard, disabled reason, calendar header and pagination invariants (browser)
         if: matrix.part == 'b'
