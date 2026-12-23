@@ -775,7 +775,7 @@ async function runShadow(m, { broken = '', rounds = 3 } = {}) {
       const v = list.map((q) => q[1]), one = (tally[kind] ??= { rounds: 0, frames: 0, bad: [] })
       one.rounds++; one.frames += v.length
       const turns = turnsOf(v), deepest = Math.max(...v)
-      if (turns > allowed || deepest > 1 + SHADOW_TOLERANCE) one.bad.push(`${turns > allowed ? '忽然不見又回來' : '疊成兩份'} ${v.filter((x, i) => !i || Math.abs(x - v[i - 1]) > 0.01).map((x) => x.toFixed(2)).join(' ')}`)
+      if (turns > allowed || deepest > 1 + SHADOW_TOLERANCE) one.bad.push(`${deepest > 1 + SHADOW_TOLERANCE ? '疊成兩份' : '忽然不見又回來'} ${v.filter((x, i) => !i || Math.abs(x - v[i - 1]) > 0.01).map((x) => x.toFixed(2)).join(' ')}`)
     }
     const gaps = []
     for (let i = 0; i < rounds; i++) {
