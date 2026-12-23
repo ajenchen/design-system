@@ -6519,6 +6519,8 @@ function i61Measure(scope) {
   await patch({ ...ONE, 'PRD-004:t_number': '格式不正確', 'PRD-002:t_number': '數量不可小於 0', 'PRD-003:t_number': '數量必填' })
   m = await said('4 格有錯')
   check('之後一次又多兩格:不再各自打斷,唸「4 格有錯」', m.errors === 4 && m.added.length === 0 && m.region === '4 格有錯', m)
+  // 通過的也印:對照組要看得到「只有一格出錯」還是綠的(test-data-table-invariants.mjs)
+  console.log([...passes, ...failures].filter((l) => l.includes(' I62 | ')).join('\n'))
 }
 
 // ── I42:名片(portal)上的點擊不算點儲存格(2026-11-26,workspace F 組 F1)──────────────────────────────
