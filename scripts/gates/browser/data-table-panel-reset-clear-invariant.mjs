@@ -947,7 +947,8 @@ window.__probeWidth = () => {
 /** 篩選面板的每一條條件:捲到最右、把那一列捲進畫面,量值欄多寬、值欄與刪除鈕的正中間點到的是不是自己、刪除鈕有沒有跑出群組的灰底 */
 window.__probeFilterRows = () => {
   const host = document.getElementById('scene-host')
-  const body = host?.querySelector('[data-popover-body]')
+  // 不靠 data-popover-body 找:有一個突變就是拿掉那個標記(filter-body-unmarked),靠它會變成量不到、不是紅
+  const body = host?.querySelector('[data-slot="surface-body"]')
   if (!body) return null
   const hitsSelf = (el) => {
     const b = el.getBoundingClientRect()

@@ -322,7 +322,8 @@ try {
     }
     if (!instrumentFailure) {
       console.log('\n── 對照組 丁 原始碼換回修前的自訂色 ──')
-      const ok = checkSource(TABLE_CSS.replace(/scrollbar-color:\s*auto/, 'scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track)')).length === 1
+      // 只換宣告那一行:註解裡也寫了同一串字,換到註解等於沒弄壞
+      const ok = checkSource(TABLE_CSS.replace(/^(\s*)scrollbar-color:\s*auto;/m, '$1scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);')).length === 1
       console.log(`${ok ? '✓' : '✗'} 對照組 丁:應紅 S5 / 實際${ok ? '紅 S5' : '沒紅'}`)
       if (!ok) exitCode = 1
     }
