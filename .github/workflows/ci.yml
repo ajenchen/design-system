@@ -39,7 +39,7 @@ jobs:
   # 依改動選 job(BL-340):不選的話,只改待辦 JSON 也整套重跑。用本機同一份對照(scripts/gates/static/ci-steps-for-changes.mjs --scope,不另寫第二份)
   # 算出這次要跑哪些瀏覽器 job(needs: ci-scope + if: contains(...run, '<自己>'));治理類 job 每次都跑。
   # 草稿 PR:每個瀏覽器 job 跟它自己上一次 success 的狀態比。正式 PR、草稿轉正式 = 合併前那一輪(mode pre-merge):跟 main 最新比這個 PR 的全部改動,
-  # 略過的 job 要在 main 那一輪綠(scripts/lib/ci-full-suite.mjs)。push 到 main、手動一律全套;改到哪些檔會升成全套、沒有可比的狀態時跟誰比,
+  # release:auto 合併前用同一份選法重算,並要略過的 job 在 main 那一輪綠(scripts/lib/ci-full-suite.mjs)。push 到 main、手動一律全套;改到哪些檔會升成全套、沒有可比的狀態時跟誰比,
   # 見 ci-steps-for-changes.mjs 的 selectJobs 與 ciScopeInputs 說明。
   # 必過的 Verify 逐個判:略過的必須正好是這裡點名的、結果是 skipped,其餘必須 success。
   ci-scope:
@@ -3487,7 +3487,7 @@ jobs:
     # 發布前從「本 commit 打包好的 npm 套件」建全新專案(BL-220,user 2026-12-03「要確保 npm package 也能正常建置等價環境」)。
     # 跑共用安裝驗證 scripts/lib/registry-install-runner.mjs(產品與設計系統同一支;模式、對照組、真斷網做法、限制都在它的檔頭)。
     # 四格 = 兩種環境(一般網路 https-open / 只經 http registry、此外斷網 http-closed;BL-541)× 全新 / 升級,每格各自的 check run。
-    # 實測每格 1.8–4.1 分(0.1.0-beta.164 還是八格時,main run 49452203349;四格的估值在 BL-525),上限 25 分。
+    # 實測(0.1.0-beta.164 八格,main run 49452203349):每格 1.8–4.1 分、合計 24.3 分;現在四格的估值在 BL-525,上限 25 分。
     # job 名不能加長:matrix 會在後面接「 (<mode>, <round>)」,整串超過 97 bytes 會被 GitHub 截短、兩格截成同名,release:auto 就判不出全套
     #(scripts/lib/ci-full-suite.mjs GITHUB_JOB_NAME_MAX_BYTES;BL-514)。
     name: Verify fresh consumer(packed release → setup:all → build)
