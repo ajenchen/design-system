@@ -10,7 +10,7 @@
   "contractDigest": "sha256:45bcac6c260b223692c27492acd95df08d7c280a713670b313110c8678b88b43",
   "files": [
     {
-      "hash": "sha256:7789141e03aefb2ab5704b8342f4bbcc6309cd6459325dcc9b57e4d3e12fbd4f",
+      "hash": "sha256:b3ea47e4ce3ada1341f0220072a9162a613288b8439a773bdd1fa741777123a4",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 56101,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c628045d97e87eecd1536211302ac91cb0d2f6e7432313b3e883b2c4b79d6359",
+      "hash": "sha256:46d1da63cb4c0bd19465a5c518452bc6ff55c2067d24e82c83ba8d85db50f5cc",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 135554,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:d56e15e3bc0357438d63b5a09d770b9b695ae3ed9d83cc2ee48a14687ff07401",
+  "inputDigest": "sha256:6f6d6d52696007eeba99d237c404385e4472f5bf3518b683e15ebc84978267f9",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:24e1b566c94011bdffe818bcabb5890c7f12a7d367fe5fba384632200fced8dc",
+  "snapshotDigest": "sha256:2159c2b177138f28e038ac56a7b6e1f401b1a6cb64d5cd3b6c212ccfa48b9e7f",
   "sources": [
     {
       "hash": "sha256:d450abc7dd2dce9bb24849ab8e2862560ae9dab3e205cf7b4ef75609e64a3893",
@@ -2786,21 +2786,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:10a3b3bfe63eb379cc18e74a8d2633ad1a0633c61c3ed9fb8ccbd077237979bf",
+      "hash": "sha256:c0e2e78c9794970bac873679f144aaebdd8f8d2ab533aa0c17dcfda8e502ab5f",
       "id": "privileged-change-adversarial-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-privileged-change-authorization.mjs",
-      "size": 33533,
+      "size": 30722,
       "type": "file"
     },
     {
-      "hash": "sha256:dd436abf7680248dc9dba7b954813e313739ce7ad87d00a59732ba92c2c95719",
+      "hash": "sha256:2e7dd5b305afb1d589d748a397ec08f5ab652328794f682210f2980196e5a42f",
       "id": "privileged-change-verifier",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/verify-privileged-change.mjs",
-      "size": 22457,
+      "size": 20830,
       "type": "file"
     },
     {
@@ -3446,7 +3446,7 @@
         "scripts/generated/"
       ],
       "files": 1014,
-      "hash": "sha256:46056173f3cf3cf85392f48367725f33db920f9e497c528f3e509d1a6578c086",
+      "hash": "sha256:fab75bebe37e243e8ab560957ec42c2b3dd9f7d11cd0c1835bf5e5f50baa0244",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

@@ -255,8 +255,8 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | plugin-alias-generator-tests | `scripts/tests/generators/test-sync-plugin-aliases.mjs` | `sha256:6b8d148a900a108e9417cc8ee06ae000dd5b4c3156502b13422851daf3cc57f7` |
 | plugin-alias-registry | `packages/governance/canonical/plugin-aliases.json` | `sha256:6ac910565beeefe7ccf906caaa8e22046dc5c78b082f608fded6496891bf2ea1` |
 | plugin-alias-registry-schema | `packages/governance/canonical/schemas/plugin-aliases.schema.json` | `sha256:1f35693c713d23d54ed177cde1e1ab649ecd7febc0aee84cb175e88b85a80334` |
-| privileged-change-adversarial-tests | `scripts/tests/test-privileged-change-authorization.mjs` | `sha256:10a3b3bfe63eb379cc18e74a8d2633ad1a0633c61c3ed9fb8ccbd077237979bf` |
-| privileged-change-verifier | `scripts/gates/static/verify-privileged-change.mjs` | `sha256:dd436abf7680248dc9dba7b954813e313739ce7ad87d00a59732ba92c2c95719` |
+| privileged-change-adversarial-tests | `scripts/tests/test-privileged-change-authorization.mjs` | `sha256:c0e2e78c9794970bac873679f144aaebdd8f8d2ab533aa0c17dcfda8e502ab5f` |
+| privileged-change-verifier | `scripts/gates/static/verify-privileged-change.mjs` | `sha256:2e7dd5b305afb1d589d748a397ec08f5ab652328794f682210f2980196e5a42f` |
 | privileged-trust-root-policy | `infra/governance/privileged-trust-roots.json` | `sha256:67f8d17aa28b37baa36c4a05c134895eab96e45851159de147faf0b125040106` |
 | privileged-trust-root-schema | `infra/governance/schemas/privileged-trust-roots.schema.json` | `sha256:b5df3c7a3e1c0deafb04bd4d585159d6d8eaf47b661e32c395c507122102bbc1` |
 | product-independent-review-launcher | `packages/design-system/ds-canonical/templates/product-launchers/independent-review.mjs` | `sha256:94a6c891efccf389dbc5cf9f6505b8b85bfc759fe500e81589d934fbf16dc9cc` |
@@ -326,7 +326,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:08e4d2a094a7f3e1bac92fbad96ecd1f4cf54501bbed95a27ae768eb44304827` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:0e2cf6c6ee2b03ca15a61f346aec4ab7ea20096a9a91cc5d7a0ae87c35caf0ec` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:bab38130fd195c8bb260fcfc0e924d7f53f5e79e14e489147113b62fb6396cda` |
-| repository-automation-corpus | `scripts` | `sha256:46056173f3cf3cf85392f48367725f33db920f9e497c528f3e509d1a6578c086` |
+| repository-automation-corpus | `scripts` | `sha256:fab75bebe37e243e8ab560957ec42c2b3dd9f7d11cd0c1835bf5e5f50baa0244` |
 | repository-ignore-boundary | `.gitignore` | `sha256:bce0640208138660a8bd367b881b5fa0051edd0f1b6227832522e55ed6c53151` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |
