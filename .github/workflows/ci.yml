@@ -1734,8 +1734,8 @@ jobs:
           # 整頁主題切換(BL-358;color.spec.md「主題」):切換當下沒有顏色過渡;宣告自管主題的範例不被工具列蓋掉。
           node scripts/gates/browser/theme-switch-invariant.mjs --selftest
           node scripts/gates/browser/theme-switch-invariant.mjs
-          node scripts/gates/browser/data-table-scrollbar-color.mjs --selftest
-          node scripts/gates/browser/data-table-scrollbar-color.mjs
+          # 判定與對照組同一趟:每一頁先量現況,再套上弄壞的樣式量第二次。
+          node scripts/gates/browser/data-table-scrollbar-color.mjs --with-selftest
           # 表單欄位垂直間距 = --layout-space-loose、不開放逐一選檔(閱讀情境的組也照量)。靜態掃原始碼 + 瀏覽器量三種 story;為什麼不全掃見腳本檔頭。
           node scripts/gates/browser/form-gap-token-invariant.mjs --selftest
           node scripts/gates/browser/form-gap-token-invariant.mjs

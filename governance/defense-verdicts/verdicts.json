@@ -887,19 +887,6 @@
     },
     {
       "kind": "overlap",
-      "key": "Verify browser(overlay + theme gates) › Overlay and theme invariants (browser, part b)",
-      "verdict": "keep",
-      "reason": "使用者 2026-12-22 同意留。弄壞對照:開關圓點多一圈白邊 → 這一步紅,表格手感、最新依賴、Esc 與焦點(只跑第 1 片)、換文字四步沒有因此紅,表格像素比對也會紅(部分重疊);表單欄位間距縮一級 → 這一步紅,表格像素比對抽 24 項都相同",
-      "window": {
-        "prs": 3,
-        "runs": 179
-      },
-      "commit": "5a42f149e6cabbbbb4747dda158fac8c2973114d",
-      "fingerprint": "f945c05f08b0c811",
-      "at": "2026-12-22T16:53:00.278Z"
-    },
-    {
-      "kind": "overlap",
       "key": "Verify browser(range-latest dependencies) › Source-harness gates on range-latest dependencies (browser)",
       "verdict": "keep",
       "reason": "使用者 2026-12-22 同意留。弄壞對照:通知不認領 Esc → 這一步紅,「沒人跑的登記測試」36 條全綠;只有這一步用使用端會裝到的最新依賴跑",
@@ -1443,6 +1430,19 @@
       "commit": "6ee7a4cd5f6e98e39d53bda1f0e1a5fe915f3cc6",
       "fingerprint": "43eb815e27bb1c91",
       "at": "2026-12-23T20:10:59.893Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(overlay + theme gates) › Overlay and theme invariants (browser, part b)",
+      "verdict": "keep",
+      "reason": "使用者 2026-12-22 同意留。弄壞對照:開關圓點多一圈白邊 → 這一步紅,表格手感、最新依賴、Esc 與焦點(只跑第 1 片)、換文字四步沒有因此紅,表格像素比對也會紅(部分重疊);表單欄位間距縮一級 → 這一步紅,表格像素比對抽 24 項都相同。2026-12-23 這一步只改一行:表格捲軸顏色的判定與對照組合成一趟,量的東西與會紅的條目都沒少(現況 17 列新舊逐字相同,七組對照都只紅在該紅的那一條),上面的弄壞對照照舊",
+      "window": {
+        "prs": 3,
+        "runs": 179
+      },
+      "commit": "eec6c660c790aa6189e8e9045839bbfbe6159095",
+      "fingerprint": "f04b57ab83acb1c4",
+      "at": "2026-12-23T21:02:20.121Z"
     }
   ]
 }
