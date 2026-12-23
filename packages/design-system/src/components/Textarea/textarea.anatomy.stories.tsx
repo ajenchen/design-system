@@ -37,7 +37,7 @@ export const Overview: Story = {
                 ['maxLength', 'number', '—', '可輸入的字數上限'],
                 ['showCount', 'boolean', 'false', '在說明列右側顯示字數'],
                 ['allowOverLimit', 'boolean', 'false', '允許超過上限，離開欄位時顯示超出字數'],
-                ['placeholder', 'string', '—', '空值提示'],
+                ['placeholder', 'string', '—', '可以編輯時的提示字。檢視、唯讀和停用時不顯示，沒有值就顯示「-」'],
                 ['error', 'boolean', 'false', '錯誤邊框與 aria-invalid'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
@@ -85,7 +85,7 @@ export const SizeMatrix: Story = {
     <ExampleStack className="max-w-md">
       <ExampleSection
         title="一行時跟同尺寸的 Input 等高"
-        description="Textarea 的高度由行數決定，尺寸只改字級和上下內距。上下內距剛好讓只有一行的 Textarea 跟旁邊的 Input 一樣高。"
+        description="Textarea 的高度由行數決定，尺寸只改字級和上下內距。上下內距剛好讓只有一行的 Textarea 跟旁邊的 Input 一樣高。這裡縮成一行只是為了對照，只填一行字時用 Input。"
       />
       {(['sm', 'md', 'lg'] as const).map((size) => (
         <ExampleSection key={size} title={size} description={<>上下內距 <code>--field-control-py-{size}</code></>}>

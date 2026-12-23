@@ -116,7 +116,7 @@ function InviteMemberForm() {
 export const SettingsPageAndPanel: Story = {
   name: '設定頁與面板共用表單寬度',
   parameters: {
-    docs: { description: { story: '主區和「邀請成員」面板的表單都以 640px 為上限。拖曳面板邊緣，觀察表單縮窄時兩側的留白。' } },
+    docs: { description: { story: '主區和「邀請成員」面板的表單都以 640px 為上限。關掉面板，主區變寬，表單停在 640px 並置中。視窗夠寬時拖曳面板邊緣，表單跟著縮放，兩側留白不變。' } },
   },
   render: function SettingsPageAndPanelStory() {
     const [activeId, setActiveId] = React.useState<string>('settings')

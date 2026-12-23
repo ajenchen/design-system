@@ -26,7 +26,7 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="whenNot">
-        <DocText>資料只有一層時，用清單就能列出所有項目。需要比較訂單金額、日期等欄位時，改用 DataTable。</DocText>
+        <DocText>資料只有一層、以後也不會再分時，用清單就能列出所有項目。需要比較訂單金額、日期等欄位時，改用 DataTable。</DocText>
       </UsageSection>
 
       <UsageSection kind="siblings">

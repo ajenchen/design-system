@@ -78,7 +78,7 @@ export const Overview: Story = {
               ['value', 'string | null', '—', '「09:00」，選到秒時是「09:00:00」'],
               ['minuteStep', '1 | 5 | 10 | 15 | 30', '1', '分鐘欄每隔幾分鐘一格'],
               ['showSeconds', 'boolean', 'false', '面板多一欄秒，欄位也寫到秒'],
-              ['disabledTime', '(parts) => { disabledHours?, … }', '—', '不能選的時、分、秒變灰，仍列在原位'],
+              ['disabledTime', '(parts) => { disabledHours?, … }', '—', '不能選的時、分、秒變灰，仍列在原位。小時填 0–23'],
               ['clearable', 'boolean', 'false', '允許留空時才開啟'],
               ['locale', 'string', "'zh-TW'", '決定 12 或 24 小時制，以及欄位和面板的寫法'],
             ].map(([name, type, fallback, desc]) => (
@@ -245,7 +245,7 @@ export const Accessibility: Story = {
       </ExampleSection>
       <ExampleSection title="鍵盤操作" paragraph>
         <TutorialList>
-          <li>按 Enter、空白鍵或向下鍵開啟面板。按 Esc 關閉並回到欄位。</li>
+          <li>按 Enter、空白鍵或向下鍵開啟面板。按 Esc 關閉並回到欄位，已選的時間會留著。</li>
           <li>Tab 和 Shift+Tab 在時、分、秒與上下午之間移動，略過未顯示的欄位。</li>
           <li>上下鍵選值。Home 和 End 跳到本欄首尾可用值。每次選取都會更新時間，按「確定」只關閉面板。</li>
         </TutorialList>

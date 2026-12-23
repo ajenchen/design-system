@@ -284,7 +284,13 @@
       "components/PeoplePicker/people-picker.anatomy.stories.tsx#PersonValueType": "components/PeoplePicker/people-picker.anatomy.stories.tsx#Overview",
       "components/PeoplePicker/people-picker.principles.stories.tsx#EmptyStateRule": "components/PeoplePicker/people-picker.principles.stories.tsx#UsageGuidance",
       "components/PeoplePicker/people-picker.principles.stories.tsx#SingleVsMultiRule": "components/PeoplePicker/people-picker.principles.stories.tsx#UsageGuidance",
-      "components/PeoplePicker/people-picker.stories.tsx#Clearable": "components/PeoplePicker/people-picker.stories.tsx#Multi"
+      "components/PeoplePicker/people-picker.stories.tsx#Clearable": "components/PeoplePicker/people-picker.stories.tsx#Multi",
+      "components/Tooltip/tooltip.anatomy.stories.tsx#PlacementReference": "components/Tooltip/tooltip.anatomy.stories.tsx#Inspector",
+      "components/Tooltip/tooltip.principles.stories.tsx#NeedsTooltipRule": "components/Tooltip/tooltip.principles.stories.tsx#UsageGuidance",
+      "components/ProfileCard/profile-card.anatomy.stories.tsx#HoverCardIntegration": "components/ProfileCard/profile-card.stories.tsx#Default",
+      "components/ProfileCard/profile-card.principles.stories.tsx#TriggerContextRule": "components/ProfileCard/profile-card.principles.stories.tsx#UsageGuidance",
+      "components/ProfileCard/profile-card.principles.stories.tsx#FixedWidthRule": "components/ProfileCard/profile-card.stories.tsx#Default",
+      "components/ProfileCard/profile-card.principles.stories.tsx#SectionRule": "components/ProfileCard/profile-card.anatomy.stories.tsx#StateBehavior"
     }
   }
 }
