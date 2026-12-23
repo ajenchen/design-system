@@ -707,12 +707,80 @@ try {
   await embedded.first().waitFor({ state: 'detached' })
   await checkNotes()
   await checkPageZoom()
+  await checkLoadingHold()
   await checkLoadingZoom()
   assert.equal(opened, 3, '檢閱模式不應另開分頁')
   assert.equal(p.context().pages().length, 1)
   assert.deepEqual(errors, [])
   console.log('PASS', checked.size, 'states · same Storybook story')
 
+  // 畫布還沒出來時，Storybook 的外框可能蓋在預覽上面，滾輪會落在其中一個。每報一個載入階段，就問兩個視窗
+  // 攔不攔 Ctrl 加滾輪，不靠剛好滾到那一刻。換掉的範例晚到的結束不算數，重選同一則也不能一直攔著。
+  async function checkLoadingHold() {
+    const page = await localPage(b, url, { viewport: { width: 1820, height: 1030 }, locale: 'zh-TW' }, errors)
+    await page.addInitScript(() => {
+      if (window === top) return
+      let channel, latest
+      const held = (part) => {
+        const el = part.document.querySelector('#storybook-preview-iframe') ?? part.document.documentElement
+        const { left, top: y } = el.getBoundingClientRect()
+        const at = { clientX: Math.max(0, left) + 5, clientY: Math.max(0, y) + 5 }
+        const turn = new part.WheelEvent('wheel', { deltaY: -100, ctrlKey: true, bubbles: true, cancelable: true, view: part, ...at })
+        return !part.document.documentElement.dispatchEvent(turn)
+      }
+      const hear = (story, phase, up) =>
+        // 等所有人都聽到這個階段之後再問。
+        queueMicrotask(() => (top.phases ??= []).push({ story, phase, up, manager: held(top), preview: held(window) }))
+      Object.defineProperty(window, '__STORYBOOK_ADDONS_CHANNEL__', {
+        configurable: true,
+        get: () => channel,
+        set(own) {
+          channel = own
+          own.on('storyRenderPhaseChanged', ({ newPhase, renderId, storyId }) => {
+            if (newPhase === 'preparing') latest = { renderId, up: false }
+            else if (renderId === latest?.renderId) latest.up = !['loading', 'beforeEach', 'rendering'].includes(newPhase)
+            hear(storyId, newPhase, !!latest?.up)
+          })
+          own.on('storyUnchanged', (id) => {
+            latest = { up: true }
+            hear(id, '沒變', true)
+          })
+        },
+      })
+    })
+    await page.goto(manager.href)
+    const canvas = page.frameLocator('#storybook-preview-iframe').locator('.uf-scroll')
+    await canvas.waitFor()
+    const emit = (...events) =>
+      page.evaluate(async (events) => {
+        const { __STORYBOOK_ADDONS_CHANNEL__: channel } = document.getElementById('storybook-preview-iframe').contentWindow
+        for (const event of events) {
+          channel.emit(...event)
+          await 0
+        }
+      }, events)
+    const heard = async (name, last, done) => {
+      await page.waitForFunction(([last, done]) => window.phases?.some((p) => p.story === last && p.phase === done), [last, done])
+      const phases = await page.evaluate(() => window.phases.splice(0))
+      const wrong = phases.find(({ up, manager, preview }) => manager === up || preview === up)
+      const { story, phase, up, manager: outer } = wrong ?? {}
+      assert.equal(wrong, undefined, `${name}，${story} 報 ${phase} 時，${outer === up ? '外框' : '預覽'}${up ? '還攔著' : '沒有攔'} Ctrl 加滾輪`)
+      return phases.length
+    }
+    let count = await heard('第一次開', id, 'finished')
+    await emit(['setCurrentStory', { storyId: id, viewMode: 'story' }])
+    count += await heard('重選同一則', id, '沒變')
+    // 很快換三次時 Storybook 真的會照這個順序報。
+    const order = [
+      [1, 'preparing'], [1, 'loading'], [1, 'rendering'], [2, 'preparing'], [3, 'preparing'], [1, 'playing'], [2, 'aborted'],
+      [1, 'completing'], [3, 'loading'], [1, 'aborted'], [3, 'rendering'], [3, 'playing'], [1, 'finished'], [3, 'last'],
+    ]
+    await emit(...order.map(([renderId, newPhase]) => ['storyRenderPhaseChanged', { renderId, newPhase, storyId: '第 ' + renderId + ' 則' }]))
+    count += await heard('很快換三次', '第 3 則', 'last')
+    await page.waitForLoadState('networkidle')
+    await page.close()
+    console.log('PASS 載入時外框與預覽都攔 Ctrl 加滾輪，出來後都放手', count, '個階段')
+  }
   // 畫布還在載入時，在畫布的位置按住 Ctrl 轉滾輪也不放大網頁。有一格沒攔到，瀏覽器這一輪就不再問網頁，
   // 畫布出來之後還會一路放大。側欄照樣放大網頁。
   async function checkLoadingZoom() {
