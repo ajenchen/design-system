@@ -4,7 +4,7 @@
 // ── 消費的 SSOT ──
 // - 分類色:../../tokens/categorical-color.ts CAT_SOLID_TOKENS —— 類型方塊的底與前景
 // - 圖示尺寸:../../patterns/element-anatomy/item-anatomy.tsx ICON_SIZE(16 / 16 / 20)
-// - 語意文字色:text-info-text / text-fg-muted(color.spec.md 用途表)
+// - 圖示色:text-info(站在白底、灰底上的狀態圖示,color.spec.md「文字色 Step 原則」)/ text-fg-muted
 // - 完成的實心圓:--success(Alert / ProgressBar 實心成功同一個底)+ --on-emphasis(實心勾選框同一個前景)
 // - 自繪圖示:createLucideIcon(同 ../AgentPanel/agent-panel.tsx StopFilled 的做法)
 // - Tag 顏色值:../Select/select.tsx SelectOption['tagVariant']
@@ -20,7 +20,7 @@ import type { Member, Priority, Status, StatusCategory, WorkItemType } from './_
 
 interface StatusVisual {
   icon: LucideIcon
-  /** 線稿圖示的顏色 = 語意文字色(進行中 info-text,其餘 fg-muted);完成的實心圓自帶顏色,這裡留空 */
+  /** 線稿圖示的顏色(進行中 info,其餘 fg-muted);完成的實心圓自帶顏色,這裡留空 */
   colorClass: string
 }
 
@@ -34,12 +34,12 @@ const CircleCheckSolid = createLucideIcon('CircleCheckSolid', [
 ])
 
 /** 進行中 = 半圈實線、半圈虛點的勾(lucide CircleFadingCheck;user 2026-12-05 指定換掉 CircleDot) */
-const STARTED_VISUAL: StatusVisual = { icon: CircleFadingCheck, colorClass: 'text-info-text' }
+const STARTED_VISUAL: StatusVisual = { icon: CircleFadingCheck, colorClass: 'text-info' }
 const DONE_VISUAL: StatusVisual = { icon: CircleCheckSolid, colorClass: '' }
 
 const STATUS_VISUAL_BY_NAME: Record<string, StatusVisual> = {
   'To do': { icon: CircleDashed, colorClass: 'text-fg-muted' },
-  Pending: { icon: RefreshCw, colorClass: 'text-info-text' },
+  Pending: { icon: RefreshCw, colorClass: 'text-info' },
   'In progress': STARTED_VISUAL,
   Completed: DONE_VISUAL,
   Cancelled: { icon: CircleX, colorClass: 'text-fg-muted' },

@@ -92,20 +92,16 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <TutorialRule
           title="每一頁處理不同工作，用 Tabs"
-          note="出貨、顧客分群和商品管理各有自己的篩選條件與操作。"
+          note="沒有側欄、主功能不到 3 個時，用大尺寸的 Tabs 當主導覽。訂單和顧客各有自己的篩選條件與操作。主功能有 3 個以上，改用側欄。"
         >
           <Tabs defaultValue="orders">
-            <TabsList>
+            <TabsList size="lg">
               {/* 2026-07-04:同組 startIcon 全有或全無(spec 禁止事項)— 原 顧客/設定 混用 icon 已移除 */}
               <TabsTrigger value="orders">訂單</TabsTrigger>
               <TabsTrigger value="customers">顧客</TabsTrigger>
-              <TabsTrigger value="products">產品</TabsTrigger>
-              <TabsTrigger value="settings">設定</TabsTrigger>
             </TabsList>
             <TabsContent value="orders" className="text-body text-fg-muted">1,284 筆訂單 · 篩選「待出貨」· 批次列印出貨單</TabsContent>
             <TabsContent value="customers" className="text-body text-fg-muted">顧客名單、分群標籤與生命週期價值</TabsContent>
-            <TabsContent value="products" className="text-body text-fg-muted">商品目錄、庫存與上下架狀態</TabsContent>
-            <TabsContent value="settings" className="text-body text-fg-muted">商店設定：金流、物流、稅率</TabsContent>
           </Tabs>
         </TutorialRule>
 

@@ -357,9 +357,11 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     // 互動節點內時傳 role="presentation":外層 primitive 是唯一 ARIA owner(aria-checked /
     // aria-disabled 由外層宣告)。presentation 節點不得掛 ARIA state(axe aria-prohibited-attr
     // + 內外雙重宣告)→ 同步抑制 role="option" 與 aria-selected / aria-disabled 預設;
-    // data-selected / data-disabled 保留(純樣式 hook,非 ARIA)。正規 listbox option 用法
-    //(不傳 role)與 select-all row(role="checkbox")不受影響。
+    // data-selected / data-disabled 保留(純樣式 hook,非 ARIA)。正規 listbox option 用法(不傳 role)不受影響。
     const isPresentation = props.role === 'presentation'
+    // aria-selected 只在自己是選項時掛:換成別的角色(例:role="menuitemcheckbox")時「已選」由那個角色自己的屬性說
+    // (aria-checked,consumer 傳),再掛 aria-selected 是那個角色不收的屬性(axe aria-allowed-attr)。
+    const isOption = (props.role ?? 'option') === 'option'
     // 點了會不會有反應(2026-10-27,稽核 M040;user D17「如果row不能被點擊就不會有hover底色吧？」、FileItem 2026-09-25 同一條已改):
     // 自己是選項(role=option)或傳了 onClick → 有手指游標與滑過底色;role="presentation" 又沒有 onClick → 不是被巢在選單裡,
     // 就是 Avatar / Separator / item-anatomy 展示頁的靜態預覽 —— 前者的滑過與游標由外層畫(DropdownMenu / CommandItem 都把本節點
@@ -375,7 +377,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       <div
         ref={ref}
         role={isPresentation ? 'presentation' : 'option'}
-        aria-selected={isPresentation ? undefined : selected || (checked === true) || undefined}
+        aria-selected={isOption ? selected || (checked === true) || undefined : undefined}
         aria-disabled={isPresentation ? undefined : disabled || undefined}
         data-selected={selected ? '' : undefined}
         data-disabled={disabled ? '' : undefined}

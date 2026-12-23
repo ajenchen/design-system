@@ -68,6 +68,13 @@
 //   9. story 名稱讀者看不懂:內部代號、佔位文字、整個英文、夾了不是元件名或品牌的英文、驗證備註、CSS 術語。
 //  10. 手寫的表格捲動區:`overflow-x-auto` 包 `<table>` → 改用 ScrollArea + 橫向 ScrollBar(BL-780;停點由元件量)。
 //      9、10 原是 audit-story-quality.mjs(2026-05-23),2026-12-23 併進來。
+//  11. 範例的做法跟規格相反(BL-968)。範圍 = src 底下的 story 檔、`_*.tsx` 示範檔與 stories-helpers,三種:
+//      a. 救得回來的刪除(文案提到垃圾桶,或「可以…還原 / 復原」)確認鈕用紅底主按鈕:`<ConfirmAction>` 沒寫 `danger={false}`、
+//         或 `<Button variant="primary" danger>` 的字就是移到垃圾桶。紅底留給救不回來的(button.spec.md「danger prop — 語意意圖」)。
+//      b. 狀態圖示用了字的顏色:同一個物件有 `icon` 又有 `text-{狀態}-text`,而且沒有同色淡底(`-subtle`)。白底、灰底上用 `text-{狀態}`
+//         (color.spec.md「文字色 Step 原則」)。
+//      c. 拿主功能(訂單 / 顧客 / 產品 / 商品)當頁籤:要在說明寫「沒有側欄」、用 `size="lg"`、不到 3 個;標題是 ❌ 的反例不算
+//         (tabs.spec.md「何時不用」、sidebar.spec.md「何時不用」)。
 //
 // Usage from Stop hook: `node scripts/gates/static/audit-content-quality.mjs --check` (silent if OK, warn if drift).
 
@@ -262,6 +269,69 @@ function findCopyToastSuccess(file, content) {
         const variant = variantInit === undefined ? 'success' : literalText(variantInit);
         if (variant === 'success' && isClipboardCopyTitle(title)) record(node, title, variantInit === undefined ? 'DemoMenu { done }(沒給 doneVariant = success)' : "DemoMenu { doneVariant: 'success' }");
       }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return hits;
+}
+// Detects 11:範例的做法跟規格相反(說明見檔頭)
+const RECOVERABLE = /垃圾桶|可以.{0,8}(?:還原|復原)/;
+const STATUS_TEXT_COLOR = /(?:^|\s)text-(?:info|success|warning|error)-text(?:\s|$)/;
+const MAIN_FEATURES = new Set(['訂單', '顧客', '產品', '商品']);
+const jsxOpening = node => (ts.isJsxElement(node) ? node.openingElement : ts.isJsxSelfClosingElement(node) ? node : null);
+const jsxTag = node => { const opening = jsxOpening(node); return opening && ts.isIdentifier(opening.tagName) ? opening.tagName.text : null; };
+const jsxProp = (node, name) => jsxOpening(node).attributes.properties.find(a => ts.isJsxAttribute(a) && a.name.getText() === name);
+/** 屬性裡看得到的字:字串、模板,或 JSX 片段裡的文字 */
+const jsxPropText = (node, name) => {
+  const init = jsxProp(node, name)?.initializer;
+  if (!init) return '';
+  return literalText(ts.isJsxExpression(init) ? init.expression : init) ?? jsxText(init);
+};
+function jsxText(node) {
+  if (ts.isJsxText(node)) return node.text;
+  let text = '';
+  ts.forEachChild(node, child => { if (!ts.isJsxAttributes(child)) text += jsxText(child); });
+  return text;
+}
+/** 布林屬性是不是開著:沒寫 = false、只寫名字 = true、`={false}` = false,其他運算式當開著 */
+const jsxFlag = (node, name) => {
+  const attribute = jsxProp(node, name);
+  if (!attribute) return false;
+  const init = attribute.initializer;
+  return !(init && ts.isJsxExpression(init) && init.expression?.kind === ts.SyntaxKind.FalseKeyword);
+};
+function findAgainstSpecExamples(file, content) {
+  const sourceFile = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const hits = [];
+  const record = (node, issue) => hits.push({ line: sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1, issue });
+  const visit = node => {
+    const tag = jsxTag(node);
+    if (tag === 'ConfirmAction' && RECOVERABLE.test(['title', 'body', 'confirmLabel'].map(name => jsxPropText(node, name)).join('\n'))
+      && (!jsxProp(node, 'danger') || jsxFlag(node, 'danger'))) record(node, '救得回來的刪除,確認鈕要是一般主按鈕:加 danger={false}');
+    if (tag === 'Button' && jsxPropText(node, 'variant') === 'primary' && jsxFlag(node, 'danger') && RECOVERABLE.test(jsxText(node) + jsxPropText(node, 'aria-label'))) {
+      record(node, '救得回來的刪除用了紅底主按鈕:拿掉 danger');
+    }
+    if (tag === 'TabsList') {
+      const labels = [];
+      const collect = child => { if (jsxTag(child) === 'TabsTrigger') labels.push(jsxText(child).trim()); else ts.forEachChild(child, collect); };
+      ts.forEachChild(node, collect);
+      if (labels.filter(label => MAIN_FEATURES.has(label)).length >= 2) {
+        let rule = node.parent;
+        while (rule && jsxTag(rule) !== 'TutorialRule') rule = rule.parent;
+        if (!rule || !jsxPropText(rule, 'title').startsWith('❌')) {
+          const missing = [
+            jsxPropText(node, 'size') !== 'lg' && '用 size="lg"',
+            labels.length > 2 && `主功能不到 3 個(現在 ${labels.length} 個;3 個以上用側欄)`,
+            !/沒有側欄/.test(rule ? jsxPropText(rule, 'note') + jsxPropText(rule, 'title') : '') && '在說明寫「沒有側欄」',
+          ].filter(Boolean);
+          if (missing.length) record(node, `主功能當頁籤,要${missing.join('、')}`);
+        }
+      }
+    }
+    if (ts.isObjectLiteralExpression(node) && objectProperty(node, 'icon') !== undefined) {
+      const classes = node.properties.filter(ts.isPropertyAssignment).map(p => literalText(p.initializer) ?? '');
+      if (classes.some(text => STATUS_TEXT_COLOR.test(text)) && !classes.some(text => /-subtle\b/.test(text))) record(node, '狀態圖示用了字的顏色:白底、灰底上改 text-{狀態}(拿掉結尾的 -text)');
     }
     ts.forEachChild(node, visit);
   };
@@ -649,6 +719,7 @@ const violations = {
   retiredDensityWording: [], // 「一般密度 / 大密度」舊用字(Detects 8,2026-12-11 BL-165)
   storyName: [],           // story 名稱讀者看不懂(Detects 9)
   tableScroll: [],         // 手寫的表格捲動區(Detects 10,BL-780)
+  againstSpec: [],         // 範例的做法跟規格相反(Detects 11,BL-968)
 };
 let autoFixed = 0;
 
@@ -1158,6 +1229,15 @@ for (const file of walkTsx(join(STORIES_DIR, 'stories-helpers'))) {
   for (const hit of findCopyToastSuccess(file, readFileSync(file, 'utf-8'))) violations.copyToastSuccess.push({ file, ...hit });
 }
 
+// Detects 11:story 檔、`_*.tsx` 示範檔、stories-helpers 一起掃。0 個檔 = 量具失效,不讀成通過。
+let exampleFilesScanned = 0;
+for (const file of walkTsx(STORIES_DIR)) {
+  if (!file.endsWith('.stories.tsx') && !basename(file).startsWith('_') && !file.includes('/stories-helpers/')) continue;
+  exampleFilesScanned++;
+  for (const hit of findAgainstSpecExamples(file, readFileSync(file, 'utf-8'))) violations.againstSpec.push({ file, ...hit });
+}
+if (exampleFilesScanned === 0) violations.againstSpec.push({ file: STORIES_DIR, line: 0, issue: '掃到 0 個檔(量具失效)' });
+
 // Detects 8:規格 / story / 元件原始碼的退役密度用字(BL-165)。先數掃到幾個檔,0 個 = 量具失效,不讀成通過。
 let densityScanned = 0;
 for (const file of walkDensityScope(STORIES_DIR)) {
@@ -1317,6 +1397,11 @@ if (violations.copyToastSuccess.length > 0) {
   console.log(`\n[P0] 複製到剪貼簿的 Toast 用了 success(toast.spec.md 變體表 neutral 例「已複製到剪貼簿」;toast.stories.tsx「複製類一律 neutral」): ${violations.copyToastSuccess.length}`);
   console.log(`  改成 variant: 'neutral' / done(title, 'neutral') / DemoMenu 項加 doneVariant: 'neutral'`);
   violations.copyToastSuccess.slice(0, 20).forEach(v => console.log(`  • ${v.file}:${v.line} ${v.how}「${v.title}」`));
+}
+
+if (violations.againstSpec.length > 0) {
+  console.log(`\n[P0] 範例的做法跟規格相反(檔頭 Detects 11): ${violations.againstSpec.length}`);
+  violations.againstSpec.forEach(v => console.log(`  • ${v.file}:${v.line} ${v.issue}`));
 }
 
 if (violations.linkTo.length > 0) {
