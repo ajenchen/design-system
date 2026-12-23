@@ -135,7 +135,7 @@ export interface SelectProps
   clearable?: boolean
   display?: 'plain' | 'tag'
   startIcon?: LucideIcon
-  /** 啟用搜尋（desktop 時 field 變 input，打字即篩選） */
+  /** 啟用搜尋（打開時框裡換成搜尋輸入框，打字即篩選） */
   searchable?: boolean
   /**
    * 選單清單的高度上限(轉給 SelectMenu → CommandList,2026-11-24 總帳 C9):實際上限 = min(可用高, 此值),傳再大也不超出可用高;

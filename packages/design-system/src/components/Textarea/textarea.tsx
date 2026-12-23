@@ -19,7 +19,7 @@ import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatom
  * 不同於 Input：
  *   - 沒有固定 field-height（高度由 rows 或 min-h 決定）
  *   - 沒有 startIcon / endAction（textarea 慣例不放 icon）
- *   - readonly 呈現保留邊框與 padding，只改底色，讓多行文字有合理閱讀區
+ *   - readonly 保留 padding、填上 bg-readonly 底色，不畫邊框（同 Input readonly），讓多行文字有清楚的閱讀區
  *   - view 渲染 <div> + white-space:pre-wrap 保留多行文本
  *
  * ── Padding 規則 ───────────────────────────────────────────────────────

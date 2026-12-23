@@ -19,8 +19,8 @@ import { cn } from '@/lib/utils'
  * 指標在捲動區上時浮現(含滾輪捲動;只用鍵盤捲動時不浮現 —— Radix type="hover" 只聽 pointerenter / pointerleave)。
  *
  * ── 何時用 ──
- * - 寬內容橫向捲動(寬表格類 demo / 程式碼區塊;例外:DataTable 中央捲動區走 native
- *   overflow-x-auto + scrollLeft 同步,不用 ScrollArea — 見 scroll-area.spec.md「何時用」)
+ * - 寬內容橫向捲動(寬表格類 demo / 程式碼區塊;例外:DataTable 表身走 native 單一捲動盒
+ *   + 兩條原生代理捲軸,不用 ScrollArea — 見 scroll-area.spec.md「何時用」)
  * - Sheet / Dialog 垂直內容捲動(body 太長)
  * - Sidebar nav 長列表
  * - 任何「內容可能溢出容器」且「跨 OS 視覺必須一致」的場景

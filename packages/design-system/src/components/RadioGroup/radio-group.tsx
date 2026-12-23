@@ -157,7 +157,7 @@ const RadioGroup = React.forwardRef<
     )
   }
 
-  // ── mode='readonly' in Field(2026-06-12 user 拍板,與 Checkbox/Switch 灰框模型一致)──
+  // ── mode='readonly' in Field(2026-06-12 起,AI 推導;與 Checkbox/Switch 灰框模型一致)──
   // Field 內 readonly 單選 = fieldWrapperStyles readonly 灰框 + 選中項 label 文字
   // (= Select readonly 同款呈現:同為「單選資料」,鎖定時呈現一致)。
   // standalone readonly(無 Field)維持原樣鎖互動(ReadonlyContext 路徑)。
