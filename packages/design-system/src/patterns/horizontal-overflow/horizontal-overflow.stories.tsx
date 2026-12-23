@@ -92,7 +92,7 @@ export const ScrollMode: Story = {
   name: '捲動模式',
   render: () => (
     <ExampleSection
-      description={<>淡出的邊緣表示還有縮圖。按箭頭捲動約八成寬度，到底後該側箭頭消失。看<StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — 水平捲動">分頁捲動</StoryLink>。</>}
+      description={<>淡出的邊緣表示還有縮圖。按箭頭捲動約八成寬度，到底後該側箭頭消失。看<StoryLink kind="Design System/Components/Tabs/展示" name="放不下時用選單或捲動">分頁捲動</StoryLink>。</>}
     >
       <div className="max-w-[480px]"><FilmstripScrollDemo /></div>
     </ExampleSection>
@@ -109,7 +109,7 @@ export const MenuMode: Story = {
   render: () => (
     // 選單預設展開、往下長:說明放在觸發鈕上方才不被蓋住
     <ExampleSection
-      description={<>用選單一次查看所有分頁。要試著切換，請看<StoryLink kind="Design System/Components/Tabs/展示" name="溢出處理 — ⌄ 導覽選單">分頁導覽選單</StoryLink>。</>}
+      description={<>用選單一次查看所有分頁。要試著切換，請看<StoryLink kind="Design System/Components/Tabs/展示" name="放不下時用選單或捲動">分頁導覽選單</StoryLink>。</>}
     >
       <div>
         <DropdownMenu defaultOpen>

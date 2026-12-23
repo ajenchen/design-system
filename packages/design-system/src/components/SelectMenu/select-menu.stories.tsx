@@ -9,6 +9,7 @@ import { ChevronDown, Settings, Tag as TagIcon } from 'lucide-react'
 import { SelectMenu } from './select-menu'
 import { Button } from '@/design-system/components/Button/button'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 // 2026-12-03 BL-213 起公開(按鈕觸發時直接用):tags 由 '!dev'(內部元件不進側欄)改 'autodocs',同其他公開元件的展示頁
 const meta: Meta<typeof SelectMenu> = {
@@ -167,25 +168,85 @@ const deployTargetOptions = [
   { value: 'production', label: '正式環境', description: '使用者實際連線的環境', disabled: true, disabledReason: '凍結期間不開放部署' },
 ]
 
+// 部署設定的四個欄位。部署環境排第一:virtual-cursor-modality-invariant 用第一個欄位量「滑過停用列」。
+const releaseOptions = [
+  { value: '4.18.0', label: '4.18.0', description: '今天 10:20 建置，尚未部署' },
+  { value: '4.17.2', label: '4.17.2', description: '目前在預備環境' },
+  { value: '4.17.1', label: '4.17.1', description: '目前在正式環境' },
+]
+
+const releaseIssueOptions = [
+  { value: '2381', label: '#2381 登入頁在平板上跑版' },
+  { value: '2397', label: '#2397 登入後沒有回到原本的頁面' },
+  { value: '2402', label: '#2402 匯出的報表缺少小計' },
+]
+
+/** 選項在伺服器上:打開或打字時才去拿,`delay` 毫秒後回來(選項載入的指示只在清單裡,select-menu.spec.md「Loading」) */
+function useServerOptions<T>(delay: number) {
+  const [options, setOptions] = useState<T[]>([])
+  const [loading, setLoading] = useState(false)
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const request = (result: T[] | null) => {
+    if (timer.current) clearTimeout(timer.current)
+    if (!result) { setOptions([]); setLoading(false); return }
+    setLoading(true)
+    timer.current = setTimeout(() => { setOptions(result); setLoading(false) }, delay)
+  }
+  return { options, loading, request }
+}
+
 const OptionStatesDemo = () => {
   const [value, setValue] = React.useState<string>('staging')
+  const releases = useServerOptions<(typeof releaseOptions)[number]>(2000)
+  const issues = useServerOptions<(typeof releaseIssueOptions)[number]>(800)
   return (
-    <ExampleGroup className="max-w-xs">
-      <ExampleCaption>部署環境（移到正式環境查看停用原因）</ExampleCaption>
-      <Select
-        options={deployTargetOptions}
-        value={value}
-        onChange={setValue}
-        searchable
-        placeholder="選擇部署環境…"
-        aria-label="部署環境"
-      />
-    </ExampleGroup>
+    <ExampleStack>
+      <ExampleSection title="不能選的選項寫出原因" description="滑過「正式環境」，或用方向鍵移到那一列，右側會說明為什麼不能選。">
+        <div className="max-w-xs">
+          <Select options={deployTargetOptions} value={value} onChange={setValue} searchable placeholder="選擇部署環境…" aria-label="部署環境" />
+        </div>
+      </ExampleSection>
+      <ExampleSection title="選項還在讀取" description="第一次打開時，清單裡先顯示「載入選項中」。版本回來後，同一份清單直接換成選項。">
+        <div className="max-w-xs">
+          <Select
+            options={releases.options}
+            optionsLoading={releases.loading}
+            onOpenChange={(open) => { if (open && releases.options.length === 0) releases.request(releaseOptions) }}
+            defaultValue={null}
+            placeholder="選擇版本…"
+            aria-label="部署版本"
+          />
+        </div>
+      </ExampleSection>
+      <ExampleSection title="一個選項都沒有" description="還沒有人建立部署範本，打開只有一列「沒有選項」。這句話可以換，選人員時寫的是「沒有人員」。">
+        <div className="max-w-xs">
+          <Select options={[]} defaultValue={null} placeholder="選擇部署範本…" aria-label="部署範本" />
+        </div>
+      </ExampleSection>
+      <ExampleSection title="要先打字才去找" description="工單太多，打開時先請人「輸入關鍵字搜尋」。輸入「登入」會找到兩張。找不到時才顯示「沒有選項」。">
+        <div className="max-w-xs">
+          <Select
+            options={issues.options}
+            optionsLoading={issues.loading}
+            onSearchChange={(q) => {
+              const keyword = q.trim()
+              issues.request(keyword ? releaseIssueOptions.filter((issue) => issue.label.includes(keyword)) : null)
+            }}
+            filterOption={false}
+            searchable
+            defaultValue={null}
+            placeholder="選擇相關工單…"
+            aria-label="相關工單"
+          />
+        </div>
+      </ExampleSection>
+    </ExampleStack>
   )
 }
 
 export const OptionStates: StoryObj = {
   name: '選項狀態',
+  parameters: { docs: { description: { story: '清單裡暫時沒有東西可選時，用一列字說明是哪一種情況。Select、Combobox 和 PeoplePicker 打開的清單都照這樣寫。' } } },
   render: () => <OptionStatesDemo />,
 }
 

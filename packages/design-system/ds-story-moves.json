@@ -141,7 +141,10 @@
       "patterns/resize-handle/resize-handle.stories.tsx#Disabled": "patterns/resize-handle/resize-handle.stories.tsx#Default",
       "patterns/resize-handle/resize-handle.stories.tsx#WithMax": "patterns/resize-handle/resize-handle.stories.tsx#Default",
       "tokens/density/density.stories.tsx#LayoutSpace": "tokens/layoutSpace/layoutSpace.stories.tsx#Overview",
-      "tokens/density/density.stories.tsx#PageLayout": "tokens/density/density.stories.tsx#Overview"
+      "tokens/density/density.stories.tsx#PageLayout": "tokens/density/density.stories.tsx#Overview",
+      "components/Tabs/tabs.anatomy.stories.tsx#OverflowMatrix": "components/Tabs/tabs.stories.tsx#OverflowMenu",
+      "components/Tabs/tabs.anatomy.stories.tsx#SpacingTokens": "components/Tabs/tabs.anatomy.stories.tsx#SizeMatrix",
+      "components/Tabs/tabs.principles.stories.tsx#TriggerSlots": "components/Tabs/tabs.principles.stories.tsx#UsageGuidance"
     }
   }
 }
