@@ -49,7 +49,6 @@
     "scripts/gates/browser/tag-field-vertical-inset.mjs",
     "scripts/tests/test-authority-generation-reaper.mjs",
     "scripts/tests/lib/test-claude-permission-policy.mjs",
-    "scripts/tests/test-consumer-pr-merge-evidence.mjs",
     "scripts/tests/gates/browser/test-data-table-scroll-perception.mjs",
     "scripts/tests/test-devmode-geometry-invariant.mjs",
     "scripts/tests/test-distribute-column-widths.mjs",
