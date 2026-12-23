@@ -16,7 +16,7 @@
  *       prepareStableScreenshot 之後轉圈(CSS 動畫或 SVG SMIL)相隔 350ms 的兩張不同、清快取後縮小顯示的圖畫成空白;圖片就緒又呼叫 decode() —— 任一成立即紅。
  *       對照組:不帶 pendingTimers 的同一題 5 次內可達「提示還沒出現」、沒先準備的轉圈(CSS / SMIL 各一)兩張不同、把 decode() 放回的副本被靜態查抓到
  *   綠: 正常 story 必須成功;圖晚 2.5 秒到、CSS 背景圖晚 2 秒到、版面長完才掛上的晚到圖、互動後才掛上的圖都必須等到(關掉 images 的對照量到還沒載完);
- *       RFC 保留名稱與同源 404 照拍(列在 deterministicFailures)、視窗外 lazy 圖不等;示範圖主機預設換成同尺寸本機合成圖(321×123);story 檔故意晚 3 秒才到(同一段固定睡 600ms 必然看不到)、play 1.5 秒後才把焦點移走、渲染完成後版面還要長 45 個影格、允許 afterEach 時卡在 afterEach 的 story、管理介面 iframe 裡的 story、preview 靜止但管理介面還要重畫 45 個影格、preview 等待途中自己重新載入一次,都必須等到並成功 —— 全部是本機造的合成 Storybook 頁(startA11yStaticServer 供檔 + page.route 攔截),判定只看訊號本身、與機器快慢無關;有 storybook-static 時另在真實建置上驗同樣三題(真實 story 成功、不存在的 id、被擋的 story 檔)。同檔另驗同一支 lib 的指標落點(2026-10-01):ownSurfacePosition 必須點在觸發欄位自己的表面(不在 Tag / 頭像 / 按鈕 / Radix 觸發點上)、整格被蓋住回 ok:false,parkPointer 必須停在沒有滑過反應的位置 —— 合成頁與真實建置(PeoplePicker「多人 × 欄位內搜尋」第 3 格正中央是頭像)兩面:舊點法(點正中央、指標留在原地)必須重現「名片卡蓋住下一格」,helper 必須讓下一格點得到
+ *       RFC 保留名稱與同源 404 照拍(列在 deterministicFailures)、視窗外 lazy 圖不等;示範圖主機預設換成同尺寸本機合成圖(321×123);story 檔故意晚 3 秒才到(同一段固定睡 600ms 必然看不到)、play 1.5 秒後才把焦點移走、渲染完成後版面還要長 45 個影格、允許 afterEach 時卡在 afterEach 的 story、管理介面 iframe 裡的 story、preview 靜止但管理介面還要重畫 45 個影格、preview 等待途中自己重新載入一次,都必須等到並成功 —— 全部是本機造的合成 Storybook 頁(startA11yStaticServer 供檔 + page.route 攔截),判定只看訊號本身、與機器快慢無關;有 storybook-static 時另在真實建置上驗同樣三題(真實 story 成功、不存在的 id、被擋的 story 檔)。同檔另驗同一支 lib 的指標落點(2026-10-01):ownSurfacePosition 必須點在觸發欄位自己的表面(不在 Tag / 頭像 / 按鈕 / Radix 觸發點上)、整格被蓋住回 ok:false,parkPointer 必須停在沒有滑過反應的位置 —— 合成頁與真實建置(PeoplePicker「多人 × 欄位內搜尋」第 3 格正中央是頭像)兩面:指標停在正中央、或點完留在原地就開下一則,必須重現「名片卡打開、蓋住下一格」;停在 ownSurfacePosition 給的點一樣久、或先 parkPointer 再開,必須不開、下一格點得到
  *
  * 為什麼有這支(2026-09-25):四支閘各自長出一份「等 story 真的畫完」,收斂成 openStory 之後,
  * 原本散在各閘 selftest 裡驗「等待本身」的對照組(focus-geometry 的不存在 id / 刪 chunk、overflow 的晚到 +N /
@@ -765,8 +765,8 @@ try {
 
   // ── ownSurfacePosition + parkPointer:點觸發欄位自己的表面、開關後指標停到中性位置(2026-10-01)──────────────
   // 取代全掃閘「點正中央、點完指標留在原地」的代理(M37)。合成頁照真的形狀造:第一格觸發欄位的正中央是一顆 Tag 頭像,
-  // 滑過 / 聚焦頭像就開一張卡(同 Radix HoverCard 的觸發),卡片蓋住第二格。兩面都要成立:
-  //   (a) 舊寫法(handle.click() 點正中央、指標留在原地)→ 卡片打開、第二格的 trial click 失敗(= overlay-footer-gutter 在「多人 × 欄位內搜尋」紅的形狀);
+  // 指標停在頭像上就開一張卡(同名片卡,只差這裡不等開啟延遲;滑鼠點下去的焦點不開),卡片蓋住第二格。兩面都要成立:
+  //   (a) 舊寫法(handle.click() 點正中央、指標留在原地)→ 指標停在頭像上、卡片打開,第二格的 trial click 失敗(= overlay-footer-gutter 在「多人 × 欄位內搜尋」紅的形狀);
   //   (b) helper:ownSurfacePosition 找到的點不在 Tag / 頭像 / 按鈕 / Radix 觸發點上,按下去開的是欄位自己的選單、卡片沒開;
   //       parkPointer 停的位置沒有滑過反應;之後第二格點得到。
   //   (c) 整格被遮罩蓋住 → ok:false(呼叫端當「被蓋住」計數,不得退回正中央);(d) 右下角有會滑過反應的東西 → parkPointer 換下一個候選;
@@ -788,7 +788,6 @@ try {
         const avatar = document.getElementById('avatar')
         const openCard = () => { if (document.getElementById('card')) return; const c = document.createElement('div'); c.id = 'card'; c.style.cssText = 'position:absolute;left:30px;top:80px;width:340px;height:100px;background:#333'; document.body.appendChild(c) }
         avatar.addEventListener('pointerenter', openCard)
-        avatar.addEventListener('focus', openCard)
         for (const id of ['t1', 't2']) document.getElementById(id).addEventListener('click', (e) => { if (e.target.closest('#avatar, button')) return; document.getElementById(id).dataset.opened = String(Number(document.getElementById(id).dataset.opened || 0) + 1) })
       })()
       </script></body></html>`
@@ -1155,38 +1154,69 @@ try {
           offState?.feature === false && offState.booted === false && onState?.feature === true && onState.booted === true && switchRejected,
           `預設=${JSON.stringify(offState)};storybookHighlight:true=${JSON.stringify(onState)};換模式 TypeError=${switchRejected}`)
       }
-      // ownSurfacePosition + parkPointer 的真實對照(2026-10-01):PeoplePicker「多人 × 欄位內搜尋」第 3 格的正中央是「Eric Tsai」Tag 的頭像 ——
-      // 全掃閘(overlay-footer-gutter / select-all-footer)舊的點法在這一則紅過。舊點法必須重現「名片卡打開、蓋住第 4 格」,helper 必須讓第 4 格點得到、開得起來。
-      // 前提(正中央真的落在頭像上)不成立 = 這組對照失去牙齒,照樣紅 —— 換一則正中央落在頭像上的觸發欄位,不准默默放行。
+      // ownSurfacePosition + parkPointer 的真實對照(2026-10-01;重現法 2026-12-23 換過):PeoplePicker「多人 × 欄位內搜尋」第 3 格的正中央是
+      // 「Eric Tsai」Tag 的頭像 —— 全掃閘(overlay-footer-gutter / select-all-footer)點正中央的寫法在這一則紅過。當時滑鼠點下去就開名片卡;
+      // 現在點下去的焦點不開(hover-card.spec.md「Keyboard 行為」),會開的是**指標停在頭像上**超過開啟延遲。兩組對照,每組兩面只差一件事:
+      //   停:指標停在正中央 → 卡片打開、蓋住第 4 格;停在 ownSurfacePosition 給的點 → 一樣久也不開、第 4 格點得到。
+      //   留:點完正中央、按 Esc、接著開下一則(全掃閘就是同一個分頁一則接一則;這裡重開同一則)→ 頭像剛好在指標底下,卡片自己打開、
+      //       蓋住第 4 格;開下一則之前先 parkPointer → 一樣久也不開、第 4 格點得到。
+      // 另外照全掃閘的完整走法走一遍:點自己的表面開的是選單,關掉、停到中性位置之後,第 4 格點得到也開得起來。
+      // 前提(正中央真的落在頭像上)不成立 = 這兩組對照失去牙齒,照樣紅 —— 換一則正中央落在頭像上的觸發欄位,不准默默放行。
       {
         const id = 'design-system-components-peoplepicker-展示--multi-inline-search'
+        // 開啟延遲讀它唯一的住處;「不開」要看滿三倍,免得慢機器上晚開的卡被讀成沒開
+        const cardDelay = Number(/export const MOTION_DELAY_RICH_MS = (\d+)/u.exec(readFileSync(join(ROOT, 'packages/design-system/src/tokens/motion/motion.ts'), 'utf8'))?.[1])
         const covered = (h) => h.click({ trial: true, timeout: 2_000 }).then(() => false, () => true)
-        const hoverCardShown = () => page.waitForFunction(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper]')]
-          .some((w) => !w.querySelector('[cmdk-root]') && w.getBoundingClientRect().height > 60), null, { timeout: 5_000, polling: 'raf' }).then(() => true, () => false)
-        const openAndGrab = async () => {
-          // 導覽不會移動指標:上一次停在頭像上的指標,在新載入的同一則 story 上照樣停在頭像上 → 先停到中性位置再開始(兩面同一個起點)
-          await page.mouse.move(1, 1)
+        const hoverCardShown = (timeout = 5_000) => page.waitForFunction(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper]')]
+          .some((w) => !w.querySelector('[cmdk-root]') && w.getBoundingClientRect().height > 60), null, { timeout, polling: 'raf' }).then(() => true, () => false)
+        // 開這一則、不碰指標:導覽不會移動指標,上一次停在哪,新載入的頁面上就還在哪
+        const openNext = async () => {
           await openStory(page, `${real.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, { settleFrames: 10, notFound: real.notFound })
-          await parkPointer(page)
-          await settleAfterInteraction(page, { frames: 10 })
           const handles = await page.locator('[role="combobox"]:visible').elementHandles()
           return { third: handles[2], fourth: handles[3] }
+        }
+        // 每一面的起點相同:先把上一面留下的指標移到中性位置
+        const openAndGrab = async () => {
+          await page.mouse.move(1, 1)
+          const fields = await openNext()
+          await parkPointer(page)
+          await settleAfterInteraction(page, { frames: 10 })
+          return fields
+        }
+        const clickCenterThenEscape = async (field) => {
+          await field.click({ timeout: 10_000 })
+          await settleAfterInteraction(page, { frames: 10 })
+          await page.keyboard.press('Escape')
+          await settleAfterInteraction(page, { frames: 10 })
         }
         if (!index.entries[id]) {
           check(`真實建置:指標落點對照組的 story ${id} 存在`, false, 'index.json 裡找不到 —— 這組對照失效,要換一則正中央落在頭像上的觸發欄位')
         } else {
-          // 舊點法:點正中央、指標留在原地
-          const old = await openAndGrab()
-          const centerOnAvatar = await old.third.evaluate((el) => { el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[data-avatar-size]') })
-          await old.third.click({ timeout: 10_000 })
-          await settleAfterInteraction(page, { frames: 10 })
-          await page.keyboard.press('Escape')
-          await settleAfterInteraction(page, { frames: 10 })
-          const oldCard = await hoverCardShown()
-          const oldCovered = await covered(old.fourth)
-          // helper:點自己的表面、開關之後把指標停到中性位置
+          // 停在正中央
+          const rest = await openAndGrab()
+          const centerOnAvatar = await rest.third.evaluate((el) => { el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[data-avatar-size]') })
+          await rest.third.hover({ timeout: 10_000 })
+          const restCard = await hoverCardShown()
+          const restCovered = await covered(rest.fourth)
+          // 停在自己的表面,一樣久
+          const own = await openAndGrab()
+          const at = await ownSurfacePosition(own.third)
+          if (at.ok) await own.third.hover({ position: at.position, timeout: 10_000 })
+          const ownCard = await hoverCardShown(cardDelay * 3)
+          const ownCovered = await covered(own.fourth)
+          // 留在原地就開下一則
+          await clickCenterThenEscape((await openAndGrab()).third)
+          const left = await openNext()
+          const leftCard = await hoverCardShown()
+          const leftCovered = await covered(left.fourth)
+          // 先停到中性位置再開下一則
+          await clickCenterThenEscape((await openAndGrab()).third)
+          await parkPointer(page)
+          const parked = await openNext()
+          const parkedCard = await hoverCardShown(cardDelay * 3)
+          const parkedCovered = await covered(parked.fourth)
+          // 全掃閘的完整走法
           const neu = await openAndGrab()
-          const at = await ownSurfacePosition(neu.third)
           if (at.ok) await neu.third.click({ position: at.position, timeout: 10_000 })
           await settleAfterInteraction(page, { frames: 10 })
           const thirdOpened = await neu.third.getAttribute('aria-expanded')
@@ -1201,10 +1231,13 @@ try {
           await settleAfterInteraction(page, { frames: 10 })
           const fourthOpened = await neu.fourth.getAttribute('aria-expanded')
           await page.keyboard.press('Escape')
-          check('真實建置:正中央落在 Tag 頭像的觸發欄位 —— 舊點法開了名片卡、蓋住下一格;ownSurfacePosition + parkPointer 開的是選單、下一格點得到也開得起來',
-            centerOnAvatar && oldCard && oldCovered && at.ok && thirdOpened === 'true' && !newCovered && at4.ok && fourthOpened === 'true',
-            `前提(正中央是頭像)=${centerOnAvatar};舊:名片卡=${oldCard} 第 4 格被蓋=${oldCovered};`
-            + `helper:第 3 格${at.ok ? `點在 ${at.hit}、開了=${thirdOpened}` : `ok:false(${at.why})`} 第 4 格被蓋=${newCovered} 開了=${fourthOpened}`)
+          check('真實建置:正中央落在 Tag 頭像的觸發欄位 —— 指標停在正中央、或點完留在原地就開下一則,名片卡打開、蓋住下一格;ownSurfacePosition 給的點停一樣久、或先 parkPointer 再開,都不開、下一格點得到;照完整走法開的是選單、下一格開得起來',
+            cardDelay > 0 && centerOnAvatar && restCard && restCovered && leftCard && leftCovered
+              && at.ok && !ownCard && !ownCovered && !parkedCard && !parkedCovered
+              && thirdOpened === 'true' && !newCovered && at4.ok && fourthOpened === 'true',
+            `前提(正中央是頭像)=${centerOnAvatar}、開啟延遲=${cardDelay}ms;停在正中央:名片卡=${restCard} 第 4 格被蓋=${restCovered};留在原地:名片卡=${leftCard} 被蓋=${leftCovered};`
+            + `停在${at.ok ? `自己的表面(${at.hit})` : `—— ok:false(${at.why})`}:名片卡=${ownCard} 被蓋=${ownCovered};先 parkPointer:名片卡=${parkedCard} 被蓋=${parkedCovered};`
+            + `完整走法:第 3 格開了=${thirdOpened} 第 4 格被蓋=${newCovered} 開了=${fourthOpened}`)
         }
       }
     } finally { await real.stop() }
