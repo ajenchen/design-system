@@ -10,7 +10,7 @@
   "contractDigest": "sha256:45bcac6c260b223692c27492acd95df08d7c280a713670b313110c8678b88b43",
   "files": [
     {
-      "hash": "sha256:e12b7398ed3284693ff0b0faa5c9c15b5d3d39b749b71688a4c87385ed00f51a",
+      "hash": "sha256:1240561266711b7af515fd715159eeaf26d062b230fb6849ea6345c5a275a4d4",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 56101,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2705e47d9864ed8e6cd01a275a8068ee385a4f62c5e2492e6764cbd22e5a91f9",
+      "hash": "sha256:556419082f9f7bc8f1f09452a43680bb741a3584e6d3a6016dc15bc7eda23c27",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 135554,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:89f1ba8b58c5f49fcf6777d15d878712ed0021f250c547d66baeb2c187fc17a1",
+  "inputDigest": "sha256:cfffe50c5208d75fe111d7e14143419a790930dd420dc173a28e1a84a683686e",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -550,7 +550,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:c2a695322bbbc886e029abf3f8e229f4dbb0f47183e0c2c522bf676a1be884d9",
+  "snapshotDigest": "sha256:783f3c84b9ce27ce9250643b7688379906c46b80beca54f07769eca0ac3f88da",
   "sources": [
     {
       "hash": "sha256:d450abc7dd2dce9bb24849ab8e2862560ae9dab3e205cf7b4ef75609e64a3893",
@@ -2059,7 +2059,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 20,
-      "hash": "sha256:0c7c5d5b40b2565a3c971eede8181166f0ec0823bd555f6dede16e96672d8209",
+      "hash": "sha256:e7e61661a8475b209ce7cb079d3a7cecbb8cc364fa91ccca86ac34452dcd5707",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2177,7 +2177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:58a42e2b1431faf4a9fe416de4b3e5f970729066bc93d700cb5b6e542401c9c8",
+      "hash": "sha256:2ff714ad2292eb63dfe395f47e1b1703a4335ce19345a4b92dfe1542c1c3c123",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3446,7 +3446,7 @@
         "scripts/generated/"
       ],
       "files": 1014,
-      "hash": "sha256:85b0dccc06ab4017ddd79afa80c8c6c2b48507f0d362775470fd8751189e681a",
+      "hash": "sha256:46056173f3cf3cf85392f48367725f33db920f9e497c528f3e509d1a6578c086",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

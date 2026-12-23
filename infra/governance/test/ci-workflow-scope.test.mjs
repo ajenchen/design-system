@@ -853,6 +853,43 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   assert.doesNotMatch(withoutAllowedVisualAudit, /setup:playwright|setup:provider-cli|test:governance-harnesses|test-governance-build-graph|@qijenchen\/governance test|storybook-smoke-test|visual-audit/)
 })
 
+/**
+ * `--check` 比的是「提交的檔」。同一個 job 裡先跑過會重寫它的產生器再 `--check`,就是拿剛寫好的跟自己比,永遠綠。
+ * 回傳先重寫才比的產生器(npm 別名展開後照執行順序看;重寫 = 同一支腳本不帶任何旗標跑)。重生之後要驗的,用 git diff 比。
+ */
+function checkedAfterRewrite(job, npmScripts) {
+  const expand = (line, depth = 0) => line.split(/&&|\|\||;/).flatMap((part) => {
+    const alias = /^\s*npm run (?:--silent )?([\w:.-]+)/.exec(part)?.[1]
+    return typeof npmScripts[alias] === 'string' && depth < 6 ? expand(npmScripts[alias], depth + 1) : [part]
+  })
+  const rewritten = new Set()
+  const problems = []
+  for (const command of job.steps.flatMap((step) => commandLines(step.run)).flatMap((line) => expand(line))) {
+    const file = /\bnode (scripts\/\S+\.mjs)/.exec(command)?.[1]
+    if (!file) continue
+    if (/\s--check\b/.test(command)) { if (rewritten.has(file)) problems.push(file) }
+    else if (!/\s--\S/.test(command)) rewritten.add(file)
+  }
+  return problems
+}
+
+test('產生檔先比提交的那一份、才准重寫:llms.txt 的 --check 排在 build-storybook 之前(兩面:排回後面要被抓到)', () => {
+  const npmScripts = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts
+  let jobs = 0
+  for (const file of readdirSync(resolve(ROOT, '.github/workflows')).filter((name) => name.endsWith('.yml'))) {
+    for (const [key, job] of Object.entries(loadYaml(readWorkflow(file)).jobs ?? {})) {
+      if (!job.steps) continue
+      jobs += 1
+      assert.deepEqual(checkedAfterRewrite(job, npmScripts), [], `${file} ${key}:先重寫了產生檔才 --check,提交的檔過期也不會紅 —— 把 --check 移到重寫之前,或改用 git diff 比`)
+    }
+  }
+  assert.ok(jobs > 40, `只讀到 ${jobs} 個 job(讀法壞了)`)
+  const lines = commandLines(loadYaml(readWorkflow('ci.yml')).jobs['verify-static'].steps.find((step) => step.name === 'Verify the shipped Storybook manifest').run)
+  assert.ok(lines.includes('npm run check:llms-txt') && lines.includes('npm run build-storybook'), 'verify-static 要同時有 check:llms-txt 與 build-storybook(沒有就沒在守)')
+  const moved = [...lines.filter((line) => line !== 'npm run check:llms-txt'), 'npm run check:llms-txt'].join('\n')
+  assert.deepEqual(checkedAfterRewrite({ steps: [{ run: moved }] }, npmScripts), ['scripts/gates/static/gen-llms-txt.mjs'], '對照組:排回建置之後 → 指名那一支')
+})
+
 for (const name of [
   'a11y-and-size.yml',
   'visual-regression.yml',

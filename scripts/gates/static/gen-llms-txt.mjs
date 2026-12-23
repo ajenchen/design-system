@@ -21,7 +21,7 @@
  * sizes.when/禁止事項)。**禁手維護**;內容**不含版號**:這兩個檔只隨 npm 包出貨,包的版號就是它們的版號,
  * 再抄一份進檔裡等於同一個值兩個住所,而且每次 bump 都要重生(2026-09-29 之前就是這樣過期了 14 個版)。
  *
- * Run:`npm run build-storybook` 鏈尾自動重生(同 ds-story-manifest);ci.yml verify-static 跑 `--check`。
+ * Run:`npm run build-storybook` 鏈尾自動重生(同 ds-story-manifest);ci.yml verify-static 在建置之前跑 `--check`(建置之後比的是剛重寫的檔,永遠綠)。
  */
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname, basename } from 'node:path'
