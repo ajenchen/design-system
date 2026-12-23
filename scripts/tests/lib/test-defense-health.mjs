@@ -1222,6 +1222,29 @@ test('BL-719 (2) 逐句判定(goalReviewVerdicts):每句滿足 → 綠;判部分
   assert.deepEqual(goalKeysOf(goalCoverageHealth({ head: goalSheet({ review: { version: '0.1.0-beta.167' } }), version: GV, reviewBase: freshBase, backlogItems: backlog, deferralCorpus: [] }), backlog), [`defense-health/goal-review/version-${GV}`])
 })
 
+test('BL-719 (2) 逐句判定收 user 原話同意延後:判部分、接手項帶真原話延後且登記在缺口表 → 綠(counts 照實仍是部分);假原話 / 依賴 / 沒登記成缺口 / 同句另一項沒做完 / 語料讀不到 → 照紅', () => {
+  const quote = '這一項下一版再做沒關係'
+  const deferred = { id: 'BL-71', title: 't', status: 'open', orderReason: `排 0.1.0-beta.169;延後理由(user 原話):「${quote}」(出處:BL-90 source[0])` }
+  const gaps = [{ id: 'G-01', block: 'speed', backlog: ['BL-71'] }]
+  const run = ({ items = ['BL-71'], item = deferred, corpus = [quote], sheetGaps = gaps, extra = [] } = {}) => goalReviewVerdicts({
+    head: goalSheet({ gaps: sheetGaps, review: { base: SHA, verdicts: [{ goal: 'G1', verdict: '滿足' }, { goal: 'G2', verdict: '部分', items }] } }),
+    version: GV, backlogItems: [item, ...extra], corpusTexts: corpus,
+  })
+  const ok = run()
+  assert.deepEqual(ok.unmet, [], '真原話延後 → 綠')
+  assert.deepEqual(ok.deferred, ['BL-71'])
+  assert.deepEqual(ok.counts, { 滿足: 1, 部分: 1, 違反: 0 }, '延後不算成滿足')
+  assert.equal(run({ corpus: [] }).unmet.length, 1, '假原話 → 紅')
+  assert.equal(run({ corpus: null }).unmet.length, 1, '語料讀不到 → 照紅,不放行')
+  assert.equal(run({ sheetGaps: [{ id: 'G-01', block: 'speed', backlog: ['BL-72'] }] }).unmet.length, 1, '沒登記成缺口 → 紅')
+  assert.equal(run({ item: { ...deferred, orderReason: '排 0.1.0-beta.169;延後理由(依賴):BL-720 先做' }, extra: [{ id: 'BL-720', status: 'open' }] }).unmet.length, 1, '依賴不是 user 同意 → 紅')
+  assert.equal(run({ item: { ...deferred, orderReason: `排 ${GV}` } }).unmet.length, 1, '還排這一版、沒做完 → 紅')
+  const mixed = run({ items: ['BL-71', 'BL-81'], extra: [{ id: 'BL-81', status: 'open', orderReason: `排 ${GV}` }] })
+  assert.equal(mixed.unmet.length, 1, '同一句還有沒做完的項 → 紅')
+  assert.match(mixed.unmet[0].reason, /BL-81/)
+  assert.doesNotMatch(mixed.unmet[0].reason, /BL-71/, '只點名沒做完的那一項')
+})
+
 test('BL-719 (2) 缺口接手項(goalGapHandover,延後判法重用 schedule-deferral.mjs):這一版 done → 綠;沒做完 → 紅;user 原話延後(原話在語料裡)→ 綠;假原話 / 依賴 / human-only / 沒理由 → 紅;語料讀不到 → 量不到', () => {
   const quote = '這一項下一版再做沒關係'
   const gaps = [{ id: 'G-01', block: 'speed', backlog: ['BL-71'] }]

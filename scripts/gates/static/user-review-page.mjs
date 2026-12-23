@@ -1262,7 +1262,7 @@ export const FIGURES_PER_ITEM = 4
 export const REVIEW_IMAGE_DIR = 'img'
 /**
  * 卡片與決策題的圖拍的是哪一則範例(這一版 Storybook 建置的 index.json entries)。回 { label } 或 { problem }。
- * 只給自動檢查用的(test-only)、不在建置裡的(自己另做的畫面)都不算正式範例(BL-889)。
+ * 只給自動檢查用的(test-only)、側欄看不到的(標了 !dev,建置的 tags 沒有 dev:內部零件的範例)、不在建置裡的(自己另做的畫面)都不算正式範例(BL-889)。
  */
 export function exampleOf(entries, id) {
   if (!id) return { problem: '沒寫拍的是哪一則範例(story: "<範例 id>")—— 另外做的畫面不能給 user 看' }
@@ -1270,6 +1270,7 @@ export function exampleOf(entries, id) {
   const e = entries[id]
   if (!e || e.type !== 'story') return { problem: `「${id}」不在這一版的 Storybook —— 圖只從正式範例拍,拍不到就不放圖` }
   if ((e.tags ?? []).includes('test-only')) return { problem: `「${id}」是只給自動檢查用的畫面,不是範例 —— 換一則讀者看得到的,拍不到就不放圖` }
+  if (!(e.tags ?? []).includes('dev')) return { problem: `「${id}」不在側欄(內部零件的範例,讀者找不到)—— 換一則用到它的公開元件範例` }
   return { label: `${String(e.title).split('/').slice(-2)[0]}「${e.name}」` }
 }
 export const imageAsset = (bytes) => ({ src: `${REVIEW_IMAGE_DIR}/${createHash('sha256').update(bytes).digest('hex')}.png`, bytes })
@@ -3411,7 +3412,7 @@ function selftest() {
     const files = { 'a.png': A, 'b.png': B, 'same.png': A, 'wide.png': framedCrop(A, { x: 0, y: 0, w: 20, h: 20 }) }
     const items = [{ id: 'X', candidates: [{ type: 'file', path: TSX }] }, { id: 'Y', candidates: [{ type: 'spec', path: 'packages/design-system/src/components/Tag/tag.spec.md' }] }]
     const S = 'x-components-tag-展示--default'
-    const stories = { [S]: { type: 'story', title: 'X/Components/Tag/展示', name: '預設', tags: ['dev'] }, 'x--probe': { type: 'story', title: 'X/Components/Tag/展示', name: '量測', tags: ['test-only'] } }
+    const stories = { [S]: { type: 'story', title: 'X/Components/Tag/展示', name: '預設', tags: ['dev'] }, 'x--probe': { type: 'story', title: 'X/Components/Tag/展示', name: '量測', tags: ['test-only'] }, 'x--internal': { type: 'story', title: 'X/Internal/Menu/展示', name: '內部零件', tags: ['test', 'manifest'] } }
     const good = { id: 'c1', items: ['X'], title: '標籤的叉叉變大', where: '標籤,有叉叉的那一種', now: '叉叉 12', change: '叉叉 16', why: '跟其他行尾圖示一樣大', shots: [{ story: S, before: 'a.png', after: 'b.png', caption: '同一個範例' }], source: ['tag.spec.md:12'], basis: { said: B1, quote: '高度改成 28 就對了' } }
     // 依據判定用正本那一支(cardJudge),看得見 / 上一版有沒有 / 標準圖這三件由各格指定
     const by = (id) => cardJudge({ ctx: ctx({ commitsTouching: () => [{ sha: 'a'.repeat(40), date: '2026-12-07T15:00', message: `高度(${id})` }] }) })
@@ -3425,6 +3426,7 @@ function selftest() {
     red(make({ shots: [{ ...good.shots[0], story: undefined }] }), '沒寫拍的是哪一則範例', '沒寫範例(另外做的畫面)→ 紅')
     red(make({ shots: [{ ...good.shots[0], story: 'x--gone' }] }), '不在這一版的 Storybook', '範例不在建置裡 → 紅')
     red(make({ shots: [{ ...good.shots[0], story: 'x--probe' }] }), '只給自動檢查用', '拿自動檢查用的畫面當範例 → 紅')
+    red(make({ shots: [{ ...good.shots[0], story: 'x--internal' }] }), '不在側欄', '側欄看不到的內部範例 → 紅')
     red(make({}, { stories: null }), '沒寫 storybook', '沒帶建置 → 查不出,紅')
     red(make({ change: '' }), '要寫「現在」和「改成」', '沒寫改成 → 紅')
     red(make({ where: '' }), '沒寫在哪裡看', '沒寫位置 → 紅')

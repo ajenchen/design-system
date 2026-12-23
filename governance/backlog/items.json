@@ -32520,7 +32520,8 @@
         "同族併入(goal 原佔號 BL-NEW-1):每版覆蓋核對「跑過的證據」(goalReviewRun)讀這一版合回點紀錄裡任何一個 goal-review 包,不綁「產出最終紀錄那一次」:最終 head 的核對沒記進合回點紀錄時,舊的那一包照樣算跑過(v24 起不再比模型,只剩這一個讀數)",
         "同族建議(goal):goalReviewRun 只收合回點紀錄裡 head 是 review.base 後代(或等於它)的那一筆合回點裡的 goal-review 包(readDefenseHealth 用 git merge-base --is-ancestor <review.base> <merge.head> 判,純函式收一個判斷式);沒有 → unmeasured/goal-review-model/<版號>(點名不能放行)。判定表加「舊的 goal-review 包、基準在之後 → 量不到」兩面",
         "2026-12-20 0.1.0-beta.168 goal 包同族逐一判(基底 6824384a1):scripts/lib/defense-health.mjs goalReviewRun 以 merge?.version === version 收這一版所有 goal-review 包,defenseFindings 只看 run.found(v24 BL-753 ① 已拿掉模型比對,work-process.md 版本紀錄 v24「每版目標覆蓋核對不指定模型(拿掉 reviewerModel)」);168 的那一包在 168-mp55(head c99f1a2f6),基準 921df5f5 之後若在最終 head 重做而沒記合回點,「核對跑過的證據」仍讀 168-mp55 那一包 → 過",
-        "2026-12-22 缺口預清(底 f92ef7e18):22 列逐列判,做完的 10 列刪掉並補手段,留 12 列:G-04、G-05、G-09、G-14、G-17、G-21、G-22、G-23、G-28、G-30、G-33、G-35,各缺哪一件寫在 goal-coverage.json 的 gaps。最後候選上還要再判一次差額,並寫 review"
+        "2026-12-22 缺口預清(底 f92ef7e18):22 列逐列判,做完的 10 列刪掉並補手段,留 12 列:G-04、G-05、G-09、G-14、G-17、G-21、G-22、G-23、G-28、G-30、G-33、G-35,各缺哪一件寫在 goal-coverage.json 的 gaps。最後候選上還要再判一次差額,並寫 review",
+        "2026-12-23 目標核對指出:缺口表收 user 同意的延後、逐句判定不收,同一個 user 決定兩支判得不一樣。已改:goalReviewVerdicts 與 goalGapHandover 共用同一支判法(handoverStates);判「部分」的句指到的項,這一版做完、或有合格的 user 原話延後而且登記在缺口表,才放行;判定照實仍寫部分、不算滿足。對照組:假原話、依賴理由、沒登記成缺口、同句另一項沒做完、語料讀不到,五種照紅"
       ],
       "source": [
         {
@@ -44021,7 +44022,8 @@
         "根因:看圖頁 58 張圖有 47 張是為了示範某個狀態另外做的畫面。範例規範只管正式範例,沒有人照規範看過這些畫面,產生器也不問圖從哪裡來",
         "同一批留言另有四張也是同一個原因:批次操作的按鈕沒用 tertiary、滑過名稱的小卡沒有內距、匯出報表的卡片上方沒用 tight、檔案檢視器的底頁沒設計過",
         "對照組:沒寫範例、範例不在建置裡、拿自動檢查用的畫面、沒帶建置,四種都紅;好的一張綠,圖旁印「範例：Tag「預設」」(user-review-page.mjs --selftest)",
-        "2026-12-23 在對話裡直接附的前後對照圖又犯一次(已讀 / 尚未讀後面接「+N」,是手寫的測試畫面;user 指出已讀未讀該用 Badge):附在對話裡的圖也只從正式範例拍"
+        "2026-12-23 在對話裡直接附的前後對照圖又犯一次(已讀 / 尚未讀後面接「+N」,是手寫的測試畫面;user 指出已讀未讀該用 Badge):附在對話裡的圖也只從正式範例拍",
+        "2026-12-23 目標核對指出:標 !dev、不在側欄的內部零件範例也放行(HoverCard、Menu、Notice、OverflowIndicator、SelectionItem 共 24 則)。已改:user-review-page.mjs exampleOf 要求建置的 tags 有 dev,對照組「側欄看不到的內部範例 → 紅」,selftest 44/44"
       ],
       "quoteCoverage": [
         {
