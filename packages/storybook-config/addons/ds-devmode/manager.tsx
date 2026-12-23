@@ -13,7 +13,6 @@ import { ADDON_ID, PANEL_ID, TOOL_ID, EVENTS, type DevmodeMode } from './constan
 import { inspectionState, type InspectionState } from './panel-state'
 import { DsDevmodePanel } from './Panel'
 import { ThemeTool, THEME_ADDON_ID, THEME_TOOL_ID } from './ThemeTool'
-import { Opening } from './Opening'
 
 // `test-only` is a visibility role, not a Storybook removal tag: keep probes in
 // index.json/direct URLs for automation while omitting them from reader navigation.
@@ -32,11 +31,22 @@ addons.setConfig({
 // from before used `nav`, which only folds the list away. Storybook drops
 // `panel` from the address once it has read it, so restate it for a reload.
 const address = new URL(window.location.href)
-const alone = address.searchParams.has('uf')
-if (alone) {
+if (address.searchParams.has('uf')) {
   address.searchParams.delete('nav')
   address.searchParams.set('singleStory', 'true')
   if (!address.searchParams.has('panel')) address.searchParams.set('panel', 'false')
+  // The states were captured on a desktop screen, which is what the design
+  // system is laid out for. On a phone the product would be squeezed until the
+  // steps no longer find their controls. Keep the size of the capture there and
+  // let the reader scroll. Storybook would still flatten it to the window.
+  const globals = (address.searchParams.get('globals') ?? '').split(';').filter(Boolean)
+  const small = window.innerWidth < 1024 || window.innerHeight < 600
+  if (small && !globals.some((one) => one.startsWith('viewport.'))) {
+    address.searchParams.set('globals', [...globals, 'viewport.value:1440-900'].join(';'))
+  }
+  const keep = document.createElement('style')
+  keep.textContent = '#storybook-preview-wrapper [data-scale] { flex-shrink: 0 }'
+  document.head.append(keep)
   window.history.replaceState(window.history.state, '', address)
 }
 
@@ -87,11 +97,6 @@ const ToolbarButton: React.FC<{ session: InspectionState }> = ({ session }) => {
 
 addons.register(ADDON_ID, api => {
   const session = inspectionState(api)
-  if (alone)
-    addons.add(ADDON_ID + '/opening', {
-      type: types.PREVIEW,
-      render: ({ children }) => <Opening>{children}</Opening>,
-    })
   addons.add(TOOL_ID, {
     type: types.TOOL,
     title: 'DS Devmode',

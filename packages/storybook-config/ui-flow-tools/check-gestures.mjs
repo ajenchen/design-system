@@ -581,8 +581,23 @@ try {
     Array(7).fill([80, 0, notch]),
     'ctrlKey',
   ])
+  // Recorded with a real wheel. These count one or three for every pixel, as fingers do.
+  // The last one turns while the address bar has the focus and nobody hears of the key.
+  const alike = Object.entries({
+    Linux: [120, 120],
+    'Linux，網頁 110%': [109, 109],
+    'Linux，網頁 250%': [48, 48],
+    'Windows，螢幕 250%': [40, 120],
+    焦點在網址列: [100, 120, true],
+  }).map(([where, [notch, unit, unheard]]) => [
+    '一般滑鼠（' + where + '）',
+    Array(7).fill([80, 0, notch, unit]),
+    'ctrlKey',
+    { unit, unheard },
+  ])
   const devices = [
     ...notches,
+    ...alike,
     ['Mac 滑鼠慢轉', Array(6).fill([110, 0, 4]), 'metaKey'],
     ['Mac 滑鼠一般轉', spin.map((n) => [60, 0, 4 * n]), 'metaKey'],
     // A fast spin arrives closer together than fingers do, yet stays a wheel.
@@ -591,6 +606,8 @@ try {
     ['Mac 滑鼠實錄', recorded, 'metaKey'],
     ['Mac 滑鼠實錄，螢幕快一倍', halved, 'metaKey'],
     ['觸控板捏合', push(30, 4).map((v) => [frame, 0, v]), 'ctrlKey', { fingers: true }],
+    // A busy page hears the first samples as one, large like a notch. Small ones follow.
+    ['電腦剛忙完的觸控板捏合', [36, ...push(20, 4)].map((v) => [frame, 0, v]), 'ctrlKey', { fingers: true }],
     // The key is let go while the page still coasts. That tail must not turn into a pan.
     [
       '觸控板兩指滑',
@@ -602,13 +619,13 @@ try {
     ['Mac 滑鼠捲動', spin.map((n) => [60, 0, 4 * n])],
     ['觸控板兩指捲動', [...push(16, 30), ...coast(24, 20)].map((v) => [frame, v / 3, v]), '', { fingers: true }],
   ]
-  for (const [name, samples, key, { fingers, hold = Infinity, busy = 0 } = {}] of devices)
+  for (const [name, samples, key, { fingers, hold = Infinity, busy = 0, unit: whole = 120, unheard } = {}] of devices)
     await test(name + (key ? '縮放' : '') + '：連續、跟手、不倒退，游標下的位置不動', async ({ page, box }) => {
       const a = await box()
       const at = { x: Math.round(a.x + a.width * 0.4), y: Math.round(a.y + a.height * 0.45) }
       await page.mouse.move(at.x, at.y)
       // A pinch claims Ctrl without the key. A wheel zooms with the key held.
-      const held = key === 'ctrlKey' && !fingers
+      const held = key === 'ctrlKey' && !fingers && !unheard
       if (held) await page.keyboard.down('Control')
       const run = await page.evaluate(
         async ({ at, samples, key, fingers, hold, busy }) => {
@@ -699,8 +716,8 @@ try {
       const steps = samples.reduce((all, [wait, , , count = 120]) => {
         const one = all.at(-1)
         if (one && one.time + wait < 30)
-          Object.assign(one, { time: one.time + wait, steps: one.steps + count / 120 })
-        else all.push({ time: 0, steps: count / 120 })
+          Object.assign(one, { time: one.time + wait, steps: one.steps + count / whole })
+        else all.push({ time: 0, steps: count / whole })
         return all
       }, [])
       const wanted = !key
@@ -1122,6 +1139,7 @@ try {
   // on one must keep it under the pointer, not the plane that lies behind it.
   await test('指著標題、編號或動作縮放，指著的東西留在游標下', async ({ page, pane, button }) => {
     const labels = { 流程標題: '.uf-summary h2', 畫面標題: '.uf-frame h3 .uf-title', 編號: '.uf-pin .uf-number', 動作: '.uf-action' }
+    const pointed = new Set()
     for (const [name, selector] of Object.entries(labels))
       for (const view of ['全圖', '原尺寸']) {
         await button(view).click()
@@ -1130,7 +1148,7 @@ try {
           // Titles make room for their numbers in a short transition of its own.
           await Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished))
         })
-        const at = await pane.evaluate((el, selector) => {
+        const find = () => pane.evaluate((el, selector) => {
           const v = el.getBoundingClientRect()
           for (const label of el.querySelectorAll(selector)) {
             const r = label.getBoundingClientRect()
@@ -1145,7 +1163,19 @@ try {
             return { x, y }
           }
         }, selector)
-        if (!at) continue
+        let at = await find()
+        // Focus brings a label into view that lies outside the canvas.
+        const offscreen = pane.locator(selector).first()
+        if (!at && view === '原尺寸' && (await offscreen.count())) {
+          await offscreen.evaluate((el) => (el.closest('button,a') ?? el.querySelector('button,a'))?.focus())
+          await pane.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+          at = await find()
+        }
+        if (!at) {
+          console.log(view, name, '畫布上看不到，沒有量')
+          continue
+        }
+        pointed.add(name)
         await page.mouse.move(at.x, at.y)
         const away = () =>
           pane.evaluate(
@@ -1177,6 +1207,27 @@ try {
         }
         await page.keyboard.up('Control')
       }
+    for (const [name, selector] of Object.entries(labels))
+      assert(pointed.has(name) || !(await pane.locator(selector).count()), '沒有量到任何' + name)
+  })
+  await test('按住 Ctrl 在畫布外轉滾輪留給瀏覽器，沒按住的捏合不放大網頁', async ({ page }) => {
+    const bar = await page.locator('.uf-toolbar').boundingBox()
+    await page.mouse.move(bar.x + bar.width / 2, bar.y + 2)
+    const kept = (deltaY = -10) =>
+      page
+        .locator('.uf-toolbar')
+        .evaluate(
+          (el, deltaY) =>
+            !el.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, deltaY, bubbles: true, cancelable: true })),
+          deltaY,
+        )
+    assert(await kept(), '捏合會放大整個網頁')
+    await page.keyboard.down('Control')
+    const taken = await kept()
+    await page.keyboard.up('Control')
+    assert(!taken, '按住 Ctrl 也放大不了網頁')
+    assert(!(await kept(-100)), '焦點在網址列時，按住 Ctrl 轉滾輪也放大不了網頁')
+    assert(await kept(), '放開 Ctrl 後，捏合會放大整個網頁')
   })
   await test('全圖收起的說明文字不當成標籤', async ({ page, pane, box, button }) => {
     await button('全圖').click()
@@ -1315,7 +1366,7 @@ try {
   })
   for (const touch of [false, true]) {
     await test(
-      (touch ? '輕觸' : '點擊') + '標題只開一個 Storybook 分頁，返回保留視野',
+      (touch ? '輕觸' : '按') + '外開按鈕只開一個 Storybook 分頁，返回保留視野',
       async ({ page, box }) => {
         const context = page.context()
         // Catch input leaking through the opening click into the product.

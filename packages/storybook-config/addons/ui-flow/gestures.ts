@@ -22,6 +22,8 @@ const stepBy = (steps: number) => Math.min(steps * 0.36, 0.22 + steps * 0.03, 0.
 // A browser that paints 30 times a second reports at once what one with 60
 // reports in two. Notches this close together, in milliseconds, count as one.
 const oneNotch = 30
+// No finger starts with this many pixels at once.
+const wholeStep = 30
 
 // How far the view still has to go. Each sample adds to it and every paint
 // covers a share, critically damped, so motion neither stops between two
@@ -108,7 +110,8 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
     beat = 0,
     force = 0,
     direct = false,
-    notched = false,
+    sure = false,
+    whole = 0,
     notch = { since: -Infinity, way: 0, steps: 0, by: 0 },
     ctrl = false,
     zooming = false
@@ -407,10 +410,14 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
   }
   // The canvas shares the page with a toolbar, a panel and the manager around
   // it. A pinch that starts on one of them would enlarge the page itself, and
-  // canvas and tools no longer fit the window. Leave the way back open.
+  // canvas and tools no longer fit the window. Leave the way back open. With the
+  // key really held, the reader asks for larger text there and gets it.
   const owner = host?.id === 'storybook-preview-iframe' ? window.parent : undefined
   const keepPage = (e: Event) => {
-    if (e.type === 'wheel' && !(e as WheelEvent).ctrlKey) return
+    if (e.type === 'wheel') {
+      const { ctrlKey, deltaX, deltaY } = e as WheelEvent
+      if (!ctrlKey || ctrl || Math.hypot(deltaX, deltaY) >= wholeStep) return
+    }
     if (((owner ?? window).visualViewport?.scale ?? 1) < 1.01) e.preventDefault()
   }
   for (const part of owner ? [window, owner] : [window])
@@ -473,14 +480,24 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
       const { wheelDelta = 0 } = e as WheelEvent & { wheelDelta?: number }
       const count = Math.abs(wheelDelta)
       const own = [1, 3].every((per) => Math.abs(count - per * Math.abs(e.deltaY || e.deltaX)) > 3)
-      notched = (since < Infinity && notched) || (wheelDelta !== 0 && own && (!e.ctrlKey || ctrl))
+      sure = (since < Infinity && sure) || (wheelDelta !== 0 && own && (!e.ctrlKey || ctrl))
+      // Some wheels count exactly like fingers: 120 for 120 pixels on Linux, 48 for 48
+      // once the browser is at 250%, 120 for 40 on a Windows screen at 250%. Nor does
+      // the page hear of a held key while the address bar has the focus. But a wheel
+      // starts with a whole step, and all that follows are multiples of it. Fingers
+      // start small, or soon get there, and never repeat themselves.
+      const size = Math.hypot(dx, dy)
+      const fits = (a: number, b: number) => Math.abs(a - Math.max(1, Math.round(a / b)) * b) <= 2
+      if (size < wholeStep) whole = 0
+      else if (since === Infinity) whole = size
+      else if (whole) whole = fits(size, whole) || fits(whole, size) ? Math.min(whole, size) : 0
+      const notched = sure || whole > 0
       // A busy machine delivers unevenly, so what began as fingers stays fingers.
       const limit = Math.max(direct ? 45 : 25, beat * 1.5)
       direct = !notched && since < Infinity && Math.min(gap, since) <= limit
       // Once the fingers lift, a trackpad keeps sending shrinking samples.
       // Letting go of the key meanwhile must not turn that zoom into a pan.
       // Pressing it always zooms, also in the middle of a pan.
-      const size = Math.hypot(dx, dy)
       const coasting = direct && size <= force * 1.2
       const zoom = e.ctrlKey || e.metaKey || (coasting && zooming)
       if (zoom ? !dy : !size) return
@@ -514,10 +531,10 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
         const amount = Math.abs(dy)
         const sign = -Math.sign(dy)
         let by = e.ctrlKey || !direct ? pinchBy(amount) : slideBy(amount)
-        if (notched && count) {
+        if (notched) {
           if (e.timeStamp - notch.since >= oneNotch || notch.way !== sign)
             notch = { since: e.timeStamp, way: sign, steps: 0, by: 0 }
-          notch.steps += count / 120
+          notch.steps += sure ? count / 120 : size / whole
           by = stepBy(notch.steps) - notch.by
           notch.by += by
         }

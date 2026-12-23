@@ -197,24 +197,12 @@ try {
       const childToggle = child.getByRole('switch', { name: 'DS Devmode' })
       assert.equal(await childToggle.getAttribute('aria-checked'), 'false', '分頁預設可操作原型')
       const alone = async () => {
-        await child.locator('[data-ds-opening]').waitFor({ state: 'detached' })
         assert.equal(await p.locator('#storybook-explorer-menu').count(), 1, '一般的分頁應有目錄，否則下一項量不到東西')
         assert.equal(await child.locator('#storybook-explorer-menu').count(), 0, '不應列出其他範例')
         assert.equal(await child.getByRole('button', { name: 'Show sidebar' }).count(), 0, '不應有叫回目錄的按鈕')
       }
       await alone()
       if (tryInspect) {
-        // Watch every notice from the first node on. It belongs around the
-        // example. Inside, the steps would read its words as the product's own.
-        await child.addInitScript(() => {
-          const seen = (window.__opening = [])
-          const stage = () => {
-            const now = document.querySelector('[data-ds-opening]')?.dataset.dsOpening ?? ''
-            if (now === (seen.at(-1)?.stage ?? '')) return
-            seen.push({ stage: now, at: performance.now() })
-          }
-          new MutationObserver(stage).observe(document, { childList: true, subtree: true, attributes: true })
-        })
         // Links from before only folded the list away.
         const again = new URL(child.url())
         again.searchParams.delete('singleStory')
@@ -224,19 +212,6 @@ try {
         const reopened = await (await child.waitForSelector('#storybook-preview-iframe')).contentFrame()
         await waitForStory(reopened, '[data-flow-ready="' + graph.start + '"]', 21000)
         await alone()
-        // The notice says that it takes longer after 6 seconds, on a machine this
-        // slow. Never before, and never later than that.
-        const notices = await child.evaluate(() => window.__opening)
-        const took = notices.at(-1).at - notices[0].at
-        console.log('重播到定位', Math.round(took), 'ms')
-        const late = notices.some(({ stage }) => stage === 'slow')
-        assert.deepEqual(
-          notices.map(({ stage }) => stage),
-          late ? ['opening', 'slow', ''] : ['opening', ''],
-          '開啟時要有提示，到了就收掉',
-        )
-        assert(late ? took >= 6000 : took < 6500, '載入較久的說明出現得不是時候：' + Math.round(took) + ' ms')
-        assert.deepEqual(await reopened.evaluate(() => window.__opening), [], '提示不可混進產品頁面')
         await child.keyboard.press('Alt+s')
         await alone()
         await childToggle.click()
@@ -276,6 +251,46 @@ try {
   assert.equal(opened, 2)
   console.log('PASS 鍵盤與滑鼠各開一個原型分頁，返回保留視野與焦點')
   assert.deepEqual(specs, [], '一般瀏覽不應下載檢閱資料')
+  // The steps need the room they were captured in, and so does the product.
+  // A phone gets the same screen to scroll over, not a squeezed one.
+  const states = Object.keys(graph.nodes)
+  const small = []
+  await Promise.all(
+    [0, 1, 2].map(async (lane) => {
+      const phone = await localPage(
+        b,
+        url,
+        { viewport: { width: 402, height: 677 }, hasTouch: true, isMobile: true, locale: 'zh-TW' },
+        errors,
+      )
+      for (let i = lane; i < states.length; i += 3) {
+        const link = new URL(manager)
+        const args = { path: '/story/' + id, args: 'node:' + states[i], singleStory: 'true', uf: 'play' }
+        for (const [name, value] of Object.entries(args)) link.searchParams.set(name, value)
+        await phone.goto(link.href)
+        try {
+          const host = await phone.waitForSelector('#storybook-preview-iframe')
+          const frame = await host.contentFrame()
+          await waitForStory(frame, '[data-flow-ready="' + states[i] + '"]', 21000)
+          const size = await host.evaluate((el) => [el.clientWidth, el.clientHeight])
+          assert.deepEqual(size, [data.width, data.height], '沒有照取景尺寸開')
+          // The far corner must be within reach, and answer to a finger.
+          const seen = await host.evaluate(async (el) => {
+            el.scrollIntoView({ block: 'end', inline: 'end' })
+            await new Promise(requestAnimationFrame)
+            const r = el.getBoundingClientRect()
+            return document.elementFromPoint(Math.min(r.right, innerWidth) - 24, Math.min(r.bottom, innerHeight) - 90) === el && r.right < innerWidth + 24
+          })
+          assert(seen, '捲不到畫面的右下角')
+        } catch (error) {
+          small.push(states[i] + '：' + error.message.split('\n')[0])
+        }
+      }
+      await phone.close()
+    }),
+  )
+  assert.deepEqual(small, [], '手機開不到指定畫面')
+  console.log('PASS 手機尺寸開啟', states.length, '個狀態，都到得了，也捲得到右下角')
   // Hit the visible centre of a trigger without enabling Dev Mode first.
   // The dot and wire must pass the click through to the source image.
   const marker = pane.locator('.uf-dot:not(.uf-key)').first()
