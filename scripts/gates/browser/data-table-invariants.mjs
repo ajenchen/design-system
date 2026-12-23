@@ -3211,7 +3211,7 @@ for (const [label, extra] of [['無右區', {}], ['有列操作', { actions: 2 }
   console.log([...passes, ...failures].filter((l) => l.includes(' I59 | ')).join('\n'))
 }
 
-// ── 測試用的較寬字型(I60 / I15「字型晚到」共用;2026-12-14 BL-512 / BL-513)──────────────────────────────
+// ── 測試用的較寬字型(I63 / I15「字型晚到」共用;2026-12-14 BL-512 / BL-513)──────────────────────────────
 // DS 不出貨的字:Storybook 自帶的 Nunito Sans(node_modules/storybook;建置 Storybook 本來就裝)經 FontFace 的 sizeAdjust 放大 150% ——
 // 比任何平台的備用字都寬,不靠這台機器裝了哪些字(回報的情境是「字型較寬」,寬多少不重要,重要的是放不下)。
 // 由 page.route 供應(網址每次不同,不吃快取):wideFont.hold 是 Promise 時攔住不給 = 「表格畫好之後才載入」。
@@ -3262,7 +3262,7 @@ const fontProbeInit = (family, cols, install) => {
 // 同一支 installWideFont 原文串進初始化腳本(不抄第二份)
 await page.addInitScript({ content: `(${fontProbeInit})(${JSON.stringify(WIDE_FONT_FAMILY)}, ${JSON.stringify(['c_fnel'])}, ${installWideFont})` })
 
-// ── I60(2026-12-14,BL-512):自訂格的 cell 寫成函式、回傳純文字 / 數字 —— 照純文字單行截斷 + 截斷才出提示 ──────────────
+// ── I63(2026-12-14,BL-512):自訂格的 cell 寫成函式、回傳純文字 / 數字 —— 照純文字單行截斷 + 截斷才出提示 ──────────────
 // 規則:data-table.spec.md「十一、Cell 單行截斷原則」的「使用端自訂 cell」與「十一之一」bypass 那句:判斷看 cell 函式的**回傳值**
 //   (字串 / 數字 → TruncatedText;元素 → 使用端自己排版、不包)。修前看的是 flexRender 的結果,而 flexRender 對任何函式都包成元素
 //   → 函式型 cell(含只寫 accessor 時 TanStack 的預設 cell)永不截斷,較寬的字型下「2026/11/23 09:20」在 148 寬的欄換成兩行、整列撐高(workspace 回報)。
@@ -3277,9 +3277,9 @@ await page.addInitScript({ content: `(${fontProbeInit})(${JSON.stringify(WIDE_FO
 //   見交付回報);同一輪另注入 white-space: normal → ① 必紅(量具抓得到換行)。
 // 「回傳元素的既有自訂格逐像素不變」不在這裡量:CI 的 DataTable 逐像素基準閘(scripts/tools/data-table-baseline-invariant.mjs)逐則比,沒宣告的範例一則都不能變。
 {
-  const I60_CUT = ['c_fnstr', 'c_fnnum', 'c_acc']
-  const I60_COLS = [...I60_CUT, 'c_fnel']
-  const cfg = { size: 'md', cols: I60_COLS, rows: 'single', rowCount: 3, width: 1400, colWidth: 148 }
+  const I63_CUT = ['c_fnstr', 'c_fnnum', 'c_acc']
+  const I63_COLS = [...I63_CUT, 'c_fnel']
+  const cfg = { size: 'md', cols: I63_COLS, rows: 'single', rowCount: 3, width: 1400, colWidth: 148 }
   // 排成一行時的寬 vs 格子內容盒(儀器;跟 DataTable 怎麼包無關:另放一個同字型、不換行的探針量)
   const overflowProbe = (cols) => page.evaluate((cols) => cols.map((col) => {
     const cells = [...document.querySelectorAll(`[data-first-line-fixture] :is([role="cell"],[role="gridcell"])[data-column-id="${col}"]`)]
@@ -3296,11 +3296,11 @@ await page.addInitScript({ content: `(${fontProbeInit})(${JSON.stringify(WIDE_FO
     })
   }).flat(), cols)
   await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index="1"]')
-  if (!WIDE_FONT_BYTES) record('I60', '儀器(測試字型)', false, WIDE_FONT_MISSING)
+  if (!WIDE_FONT_BYTES) record('I63', '儀器(測試字型)', false, WIDE_FONT_MISSING)
   else {
-    const loaded = await page.evaluate(installWideFont, { family: WIDE_FONT_FAMILY, cols: I60_COLS, wait: true })
+    const loaded = await page.evaluate(installWideFont, { family: WIDE_FONT_FAMILY, cols: I63_COLS, wait: true })
     await settleAfterInteraction(page); await settleAfterInteraction(page)
-    const probe = await overflowProbe(I60_CUT)
+    const probe = await overflowProbe(I63_CUT)
     const narrow = probe.filter((p) => Math.abs(p.width - 148) > 1)
     const fits = probe.filter((p) => !(p.one > p.content + 1))
     const notWide = probe.filter((p) => !p.family.includes(WIDE_FONT_FAMILY))
@@ -3309,20 +3309,20 @@ await page.addInitScript({ content: `(${fontProbeInit})(${JSON.stringify(WIDE_FO
       : notWide.length ? `測試字型沒套上:${notWide.map((p) => `${p.col} 用 ${p.family}`).join('、')}`
       : narrow.length ? `欄寬不是 148:${narrow.map((p) => `${p.col}=${p.width}`).join('、')}`
       : fits.length ? `字排成一行放得下(窄得不夠,量不到截斷):${fits.map((p) => `${p.col} 一行 ${p.one} ≤ 內容盒 ${p.content}`).join('、')}` : ''
-    if (instrument) record('I60', '儀器(測試字型載入且套上、欄寬 148、字排成一行放不下)', false, `儀器失效:${instrument}`)
+    if (instrument) record('I63', '儀器(測試字型載入且套上、欄寬 148、字排成一行放不下)', false, `儀器失效:${instrument}`)
     else {
-      const m = await measureNarrowCells(I60_CUT)
-      for (const col of I60_CUT) {
+      const m = await measureNarrowCells(I63_CUT)
+      for (const col of I63_CUT) {
         const mine = m.cells.filter((c) => c.col === col)
         const bad = mine.filter((c) => c.issues.length || c.truncated === 0)
-        record('I60', `① ${col}(${col === 'c_acc' ? '只寫 accessorKey、沒寫 cell = TanStack 預設 cell' : col === 'c_fnstr' ? 'cell 回傳字串' : 'cell 回傳數字'}、沒有 meta.type、較寬的字):單行、被截的字有省略號、不硬裁不溢出(${mine.length} 格,被截 ${mine.reduce((s, c) => s + c.truncated, 0)} 段)`,
+        record('I63', `① ${col}(${col === 'c_acc' ? '只寫 accessorKey、沒寫 cell = TanStack 預設 cell' : col === 'c_fnstr' ? 'cell 回傳字串' : 'cell 回傳數字'}、沒有 meta.type、較寬的字):單行、被截的字有省略號、不硬裁不溢出(${mine.length} 格,被截 ${mine.reduce((s, c) => s + c.truncated, 0)} 段)`,
           mine.length === 3 && bad.length === 0, mine.length !== 3 ? `量到 ${mine.length} 格` : bad.slice(0, 2).map((c) => `列 ${c.row}:${c.issues.slice(0, 3).join(';') || '放不下卻沒被截(字超出卻沒有省略號層)'}`).join(' | '))
       }
       // ② 被截才出提示:滑過 c_fnstr 第一格 → 提示內容 = 完整值
       const target = page.locator('[data-first-line-fixture] [role="row"][data-row-index="0"] :is([role="cell"],[role="gridcell"])[data-column-id="c_fnstr"]').first()
       await target.hover()
       const tip = await page.waitForFunction(() => document.querySelector('[role="tooltip"]')?.textContent?.trim() || null, null, { timeout: 4000 }).then((h) => h.jsonValue()).catch(() => null)
-      record('I60', `② c_fnstr 被截的那一格滑過出現完整值的提示(實得 ${tip == null ? '沒有提示' : `「${tip}」`})`, tip === '2026/11/23 09:20')
+      record('I63', `② c_fnstr 被截的那一格滑過出現完整值的提示(實得 ${tip == null ? '沒有提示' : `「${tip}」`})`, tip === '2026/11/23 09:20')
       await page.mouse.move(0, 0)
       await settleAfterInteraction(page)
       // ③ 回傳元素的格不替它截斷:同一段字照使用端的排版換行(c_fnel 每一格兩行以上)
@@ -3336,19 +3336,19 @@ await page.addInitScript({ content: `(${fontProbeInit})(${JSON.stringify(WIDE_FO
         }
         return lines
       }))
-      record('I60', `③ c_fnel(cell 回傳元素、同一段字):DataTable 不替它截斷,照使用端的排版換行(每一格行數 ${el.join(' / ') || '沒量到'})`, el.length === 3 && el.every((n) => n >= 2))
+      record('I63', `③ c_fnel(cell 回傳元素、同一段字):DataTable 不替它截斷,照使用端的排版換行(每一格行數 ${el.join(' / ') || '沒量到'})`, el.length === 3 && el.every((n) => n >= 2))
       // 對照組:允許換行 → ① 的量具必須量到 c_fnstr 換行
       const tag = await page.addStyleTag({ content: '[data-first-line-fixture] [data-column-id="c_fnstr"] *{white-space:normal!important}' })
       await settleAfterInteraction(page)
       const broken = await measureNarrowCells(['c_fnstr'])
       const flagged = (broken.cells ?? []).filter((c) => c.issues.some((s) => /換成 \d+ 行/.test(s))).length
-      record('I60', `對照組|c_fnstr 允許換行(white-space: normal):① 量到換行的格 > 0(實得 ${flagged})`, flagged > 0, broken.err ?? '')
+      record('I63', `對照組|c_fnstr 允許換行(white-space: normal):① 量到換行的格 > 0(實得 ${flagged})`, flagged > 0, broken.err ?? '')
       await tag.evaluate((n) => n.remove())
       await settleAfterInteraction(page)
     }
   }
-  console.log('\n--- I60 cell 回傳純文字的自訂格單行截斷(BL-512)---')
-  console.log([...passes, ...failures].filter((l) => l.includes(' I60 | ')).join('\n'))
+  console.log('\n--- I63 cell 回傳純文字的自訂格單行截斷(BL-512)---')
+  console.log([...passes, ...failures].filter((l) => l.includes(' I63 | ')).join('\n'))
 }
 
 // ── I1–I4 擴(2026-11-28,BL-045):自動行高進入編輯,第一行不位移、列高不變 —— 12 種可進編輯的註冊格 × 單行列 / 多行列 × 三尺寸 ──
