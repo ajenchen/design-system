@@ -82,7 +82,7 @@ user 2026-12-01(逐字):「我覺得應該是要跟表格一樣可以組，然�
 - 停用的項目照畫在檢視切換裡、不能切過去;有原因的方向鍵停得到、滑過與聚焦出 Tooltip(上方)、讀屏念得到原因 —— 規則住 `../SegmentedControl/segmented-control.spec.md`「狀態 › disabled」。
 - 「只開一種檢視時不畫切換」(「工具列」檢視切換條)**數的是全部的項目、含停用的**:月 + 停用的日 / 週 = 3 項,照畫【AI 推導,研究 BL-096 第 9 條】。
 - `defaultView` 的預設見 `./calendar-views.spec.md`「API」預設檢視;`view` / `defaultView` 指到停用的項目 → 開發期警告、畫同一條規則的預設檢視(停用項不得是目前的值,同 SegmentedControl 契約)。停用的項目一樣照「日 → 週 → 月、議程最後」排(同檔「API」`views` 的順序)。週檢視星期列的日期鈕只在日檢視沒停用時才是按鈕。
-- 範例「檢視先開一種:週 / 日即將推出」;機械 `scripts/gates/browser/disabled-reason-invariant.mjs` CAL-*。
+- 範例:展示「團隊行事曆:切換日、週、月、議程」的控制項「週檢視還沒開放」;機械 `scripts/gates/browser/disabled-reason-invariant.mjs` CAL-*。
 
 ## 導覽小月曆(BL-182)
 
