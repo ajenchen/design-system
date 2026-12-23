@@ -313,8 +313,9 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
 }
 .uf-app a.uf-play {
   flex: none;
+  width: 24px;
   height: 100%;
-  padding: 0 5px;
+  padding: 0;
   color: var(--uf-dim);
   -webkit-user-drag: none;
 }
@@ -335,12 +336,26 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   font-size: var(--font-body-size);
   font-weight: 550;
 }
-/* A counter-scaled title must not cover the next link in the row. */
+/* A counter-scaled title must not cover the next link in the row. Its line is
+   21 pixels high, at the bottom. The three above it are empty and belong to
+   the button too, which needs 24 to press. */
 .uf-world[data-overview='true'] .uf-frame h3 {
-  height: 21px;
+  height: 24px;
+  align-items: flex-end;
   max-width: 42.5%;
   font-size: var(--font-caption-size);
   overflow: hidden;
+}
+.uf-world[data-overview='true'] .uf-frame h3 > * {
+  height: 21px;
+}
+.uf-world[data-overview='true'] .uf-frame a.uf-play {
+  position: relative;
+}
+.uf-world[data-overview='true'] .uf-frame a.uf-play::after {
+  content: '';
+  position: absolute;
+  inset: -3px 0 0;
 }
 .uf-world[data-overview='true'] .uf-frame h3 span {
   max-width: 0;

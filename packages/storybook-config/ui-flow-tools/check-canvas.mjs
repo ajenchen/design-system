@@ -40,6 +40,7 @@ try {
     await returns.click()
   }
   const tasks = graph.journeys.filter((j) => !j.branchOf)
+  let pressed = 0
   for (const width of [1440, 1180, 980, 860, 768, 390, 320]) {
     await p.setViewportSize({ width, height: width < 600 ? 844 : 935 })
     await get('全圖').click()
@@ -56,6 +57,22 @@ try {
         .map((item) => item.dataset.step)
     })
     assert.deepEqual(overview, [], width + ' 全圖必須能看見每一張畫面')
+    // From far away the whole title shrinks, its button too. Until then the
+    // button is as wide as it ever gets, and must be tall enough to press.
+    const targets = await p.locator('.uf-scroll').evaluate((el) =>
+      Array.from(el.querySelectorAll('a.uf-play')).flatMap((link) => {
+        const r = link.getBoundingClientRect()
+        if (r.width < 23.9) return []
+        const x = r.left + r.width / 2
+        const mine = (y) => link.contains(document.elementFromPoint(x, y))
+        let [top, bottom] = [r.top + r.height / 2, r.top + r.height / 2]
+        while (mine(top - 0.5)) top -= 0.5
+        while (mine(bottom + 0.5)) bottom += 0.5
+        return [bottom - top]
+      }),
+    )
+    pressed += targets.length
+    assert(Math.min(24, ...targets) > 23.4, width + ' 全圖的外開按鈕太矮：' + Math.min(...targets))
     for (const t of tasks) {
       await p.getByRole('navigation').getByRole('button', { name: t.title, exact: true }).click()
       await settle(p)
@@ -69,6 +86,8 @@ try {
     }
     await checkGeometry(width)
   }
+
+  console.log(pressed ? '全圖的外開按鈕量了 ' + pressed + ' 個' : '全圖的外開按鈕都隨標題縮小，沒有量')
 
   // Centering a destination can leave the previous task visible above
   // it. Wait for the scroll handler and then exercise Fit on that route.

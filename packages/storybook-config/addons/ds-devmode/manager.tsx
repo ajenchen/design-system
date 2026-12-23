@@ -13,7 +13,7 @@ import { ADDON_ID, PANEL_ID, TOOL_ID, EVENTS, type DevmodeMode } from './constan
 import { inspectionState, type InspectionState } from './panel-state'
 import { DsDevmodePanel } from './Panel'
 import { ThemeTool, THEME_ADDON_ID, THEME_TOOL_ID } from './ThemeTool'
-import { Opening } from './Opening'
+import { WholeScreen } from './WholeScreen'
 
 // `test-only` is a visibility role, not a Storybook removal tag: keep probes in
 // index.json/direct URLs for automation while omitting them from reader navigation.
@@ -29,14 +29,16 @@ addons.setConfig({
 
 // A state opened from the canvas is read on its own. Storybook has a mode for a
 // single story, without a list and without a button that brings it back. Links
-// from before used `nav`, which only folds the list away. Storybook drops
-// `panel` from the address once it has read it, so restate it for a reload.
+// from before used `nav`, which only folds the list away. Its shortcuts would
+// still move on to another story, with no list to come back by. Storybook drops
+// `panel` and `shortcuts` from the address once read, so restate them for a reload.
 const address = new URL(window.location.href)
 const alone = address.searchParams.has('uf')
 if (alone) {
   address.searchParams.delete('nav')
   address.searchParams.set('singleStory', 'true')
-  if (!address.searchParams.has('panel')) address.searchParams.set('panel', 'false')
+  for (const name of ['panel', 'shortcuts'])
+    if (!address.searchParams.has(name)) address.searchParams.set(name, 'false')
   window.history.replaceState(window.history.state, '', address)
 }
 
@@ -88,9 +90,9 @@ const ToolbarButton: React.FC<{ session: InspectionState }> = ({ session }) => {
 addons.register(ADDON_ID, api => {
   const session = inspectionState(api)
   if (alone)
-    addons.add(ADDON_ID + '/opening', {
+    addons.add(ADDON_ID + '/whole-screen', {
       type: types.PREVIEW,
-      render: ({ children }) => <Opening>{children}</Opening>,
+      render: ({ children }) => <WholeScreen>{children}</WholeScreen>,
     })
   addons.add(TOOL_ID, {
     type: types.TOOL,
