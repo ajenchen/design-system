@@ -48,7 +48,7 @@ const Choice = ({ caption, label, children }: { caption: string; label: string; 
 export const RowContent: Story = {
   name: '名稱旁要放什麼',
   render: () => (
-    <ExampleSection description="先問讀者只看名稱認不認得出來。認不出來，才多放一樣能分辨的東西。同一份選單用同一種做法，文字才會從同一條線開始。">
+    <ExampleSection description="先問讀者只看名稱認不認得出來。認不出來，才多放一樣能分辨的東西。同一組選項用同一種做法，文字才會從同一條線開始。">
       <CaptionedExamples layout="wrap">
         <Choice caption="看名稱就懂，只放名稱" label="信箱">
           <MenuItem role="presentation">收件匣</MenuItem>

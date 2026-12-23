@@ -19,11 +19,6 @@ const meta: Meta = {
   title: 'Design System/Internal Patterns/Horizontal Overflow',
   parameters: {
     layout: 'padded',
-    docs: {
-      description: {
-        component: '一列縮圖放不下時，讓讀者左右捲動。這裡示範元件內部的組合方式，產品頁可直接使用 Tabs 或 Chip。',
-      },
-    },
   },
 }
 
@@ -85,7 +80,7 @@ export const ScrollMode: Story = {
   name: '捲動模式',
   render: () => (
     <ExampleSection
-      description={<>淡出的邊緣表示還有縮圖。按箭頭捲動約八成寬度，到底後該側箭頭消失。看<StoryLink kind="Design System/Components/Tabs/展示" name="放不下時用選單或捲動">分頁捲動</StoryLink>。</>}
+      description={<>淡出的邊緣表示還有縮圖。按箭頭捲動約八成寬度，到底後該側箭頭消失。要讓人直接跳到某一項，改放 <code>OverflowMenuTriggerButton</code> 開選單，兩種做法看 <StoryLink kind="Design System/Components/Tabs/展示" name="放不下時用選單或捲動">Tabs 的對照</StoryLink>。產品頁直接用 Tabs 或 Chip，不必自己組。</>}
     >
       <div className="max-w-[480px]"><FilmstripScrollDemo /></div>
     </ExampleSection>

@@ -23,11 +23,6 @@ const meta: Meta = {
   title: 'Design System/Internal Patterns/Overlay Surface',
   parameters: {
     layout: 'padded',
-    docs: {
-      description: {
-        component: '浮層分為標題、內容和操作列。這裡示範共用結構，實際組裝請用各元件提供的標題與內容區。',
-      },
-    },
   },
 }
 

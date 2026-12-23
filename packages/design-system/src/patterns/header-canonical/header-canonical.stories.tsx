@@ -40,7 +40,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '依內容選單列或雙列標頭。第二列只放分頁，這一頁在做什麼寫在內容最上方。分頁多到一列放不下時，要用選單還是捲動看 Tabs 的展示。' } },
+    docs: { description: { component: '依內容選單列或雙列標頭，單列的樣子看 [Action Bar 的標題列](?path=/story/design-system-patterns-action-bar--dividers)。第二列只放分頁，這一頁在做什麼寫在內容最上方。分頁多到一列放不下時，用選單還是捲動看 [Tabs 的對照](?path=/story/design-system-components-tabs-展示--overflow-menu)。' } },
   },
 }
 export default meta

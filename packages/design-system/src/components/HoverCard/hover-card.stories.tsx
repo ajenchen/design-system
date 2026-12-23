@@ -20,12 +20,6 @@ const meta: Meta = {
   tags: ['!dev'],
   parameters: {
     layout: 'padded',
-    docs: {
-      description: {
-        component:
-          '滑過或聚焦時預覽名片、文件或被收起的清單。卡內的按鈕只能用滑鼠操作，若要讓鍵盤也能進入浮層，請用 Popover。',
-      },
-    },
   },
 }
 export default meta

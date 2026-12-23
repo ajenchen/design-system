@@ -420,7 +420,6 @@ const InspectorInner = () => {
             <PropRow label="Radius"><TkVal token="rounded-md" value="4px" /></PropRow>
             <PropRow label="Border"><TkVal token="border" value="1px solid" /></PropRow>
             <PropRow label="Focus"><TkVal token="border-primary" value="1px — 無 ring" /></PropRow>
-            <PropRow label="Transition"><TkVal token="transition-colors" value="150ms" /></PropRow>
             {isEdit && (
               <PropRow label="Popup"><TkVal token="<Popover align='start'>" value="w-auto p-0" /></PropRow>
             )}

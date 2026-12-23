@@ -11,12 +11,6 @@ const meta: Meta<typeof Notice> = {
   tags: ['!dev'],
   parameters: {
     layout: 'padded',
-    docs: {
-      description: {
-        component:
-          'Alert 和 Toast 共用 Notice。下方示範通知裡同時有動作和關閉按鈕時怎麼排，完成後改用 Toast 回報結果。',
-      },
-    },
   },
 }
 export default meta

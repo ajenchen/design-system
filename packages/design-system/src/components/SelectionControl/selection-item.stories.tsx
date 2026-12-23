@@ -14,12 +14,6 @@ const meta: Meta<typeof SelectionItem> = {
   tags: ['!dev'],
   parameters: {
     layout: 'padded',
-    docs: {
-      description: {
-        component:
-          'SelectionItem 負責排列單選和複選項目的文字、圖示及頭像。產品頁面透過 Checkbox 或 RadioGroupItem 使用，讓標籤與選項自動連結。',
-      },
-    },
   },
 }
 export default meta

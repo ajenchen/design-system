@@ -43,12 +43,6 @@ const meta: Meta = {
   title: 'Design System/Internal/Command/展示',
   parameters: {
     layout: 'padded',
-    docs: {
-      description: {
-        component:
-          '讓使用者打字縮小範圍，用鍵盤開啟文件、跳到頻道或執行指令。表單需要留下選取值時，單選用 Select，多選用 Combobox。',
-      },
-    },
   },
 }
 

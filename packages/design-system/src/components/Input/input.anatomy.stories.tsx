@@ -327,7 +327,6 @@ const InspectorInner = () => {
             <PropRow label="圓角"><TkVal token="rounded-md" value="4px" /></PropRow>
             <PropRow label="邊框"><TkVal token="border" value="1px solid" /></PropRow>
             <PropRow label="聚焦"><TkVal token="border-primary" value="1px — 無外框（readonly 同樣是 1px 邊框轉主色,WCAG 2.4.7）" /></PropRow>
-            <PropRow label="Transition"><TkVal token="transition-colors" value="150ms" /></PropRow>
           </div>
         </div>
       </div>

@@ -13,7 +13,7 @@ const meta: Meta<typeof ResizeHandle> = {
   component: ResizeHandle,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '拖曳欄位或面板邊緣調整大小。用 Tab 聚焦把手後，按哪個方向鍵，邊線就往哪移，所以右側面板的左緣按左鍵會變寬。對話框和側邊面板不能拖邊調整，改選固定寬度。' } },
+    docs: { description: { component: '拖曳欄位或面板邊緣調整大小。用 Tab 聚焦把手後，按哪個方向鍵，邊線就往哪移，所以右側面板的左緣按左鍵會變寬。對話框和 Sheet 不能拖邊調整，改選固定寬度。' } },
   },
 }
 export default meta

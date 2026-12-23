@@ -26,12 +26,6 @@ const meta: Meta<typeof OverflowIndicator> = {
   tags: ['!dev'],
   parameters: {
     layout: 'padded',
-    docs: {
-      description: {
-        component:
-          '用 +N 表示一列中還有幾項未顯示。滑過或聚焦數字即可預覽，若需要從中選取，改用選單。',
-      },
-    },
   },
 }
 export default meta
