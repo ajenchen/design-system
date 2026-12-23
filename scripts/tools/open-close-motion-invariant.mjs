@@ -696,7 +696,9 @@ async function runResize(mode) {
 }
 
 // ── P:陰影自己一層的浮層,開合時每一張畫面都有陰影、而且只有一份(elevation.spec.md「浮層共用樣式」、styles/base.css)──────────
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「至少要晚 50 毫秒(60Hz 的三格),在兩者之間(位置是 AI 推導)」
 const SHADOW_GAP_MS = 50 // 三格
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「差超過 0.22 才算壞,在兩者之間(位置是 AI 推導)」
 const SHADOW_TOLERANCE = 0.22 // 停穩時陰影量的 22%:位移 8px 會讓量的那一塊差一點;整個不見 = 100%、疊兩份 = 60% 以上
 const SHADOWS = [
   { key: 'Tooltip 的陰影', story: 'design-system-components-tooltip-展示--default', trigger: '#storybook-root [data-state]', body: '[data-radix-popper-content-wrapper] > *', openDelay: 0, view: { width: 460, height: 560 } },
