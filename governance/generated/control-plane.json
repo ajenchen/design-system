@@ -891,12 +891,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:8bd6daf1af0a4ac412c56ed45e9e64d659e2849f19d190e788f2132bee15b7ff",
+      "hash": "sha256:6c80dc8edf8b1a38d88570e025984fa859b8027532c60cb9acfa561d883446c1",
       "id": "exact-fork-governance-builder",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/generators/build-fork-governance.mjs",
-      "size": 167221,
+      "size": 167321,
       "type": "file"
     },
     {
@@ -2875,7 +2875,7 @@
         "scripts/generated/"
       ],
       "files": 1014,
-      "hash": "sha256:660c69a2dcd09ac4dd737cce4c66bb639c4a515a96af812b854b18f6a4a1770f",
+      "hash": "sha256:96b30d3504949b3e182335312b8821ce0ed54bf8c87b790abd232f5fd6451fa8",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
