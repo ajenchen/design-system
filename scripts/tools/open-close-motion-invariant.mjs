@@ -62,10 +62,10 @@
  *      (不透明度 / transform / 高度)不同 —— 只看「有沒有跑」會被「跑了但起點變數沒設」騙過
  *   C1 / C2 (有箭頭的成員)收起 / 打開動畫開始的那一刻,箭頭旋轉過渡的時長與曲線 = 目標動畫的時長與曲線
  *
- *   P1 進場時,本體與它的 ::before 上除了進場那一支,其餘動畫都要比進場晚 ≥ SHADOW_GAP_MS 結束(沒有別的動畫 = 沒有換手,也算過)
+ *   P1 進場時,本體與它的 ::before 上除了進場那一支,其餘動畫都要比進場多跑至少一個進場的長度(沒有別的動畫 = 沒有換手,也算過)
  *   P2 每一張合成好的畫面(CDP screencast,不是 rAF 取樣:位移在合成執行緒上跑,主執行緒看到的樣式跟螢幕上差一兩格)量本體邊外的陰影:
- *      開 / 關只能一路變深 / 變淺,剛開就關、關到一半再開只能轉向一次,而且不得比停穩時深。陰影在這一頁放大成四面都黑(只改顏色),
- *      不然決策卡上緣只差 0.1 階、量不出來
+ *      開 / 關只能一路變深 / 變淺,剛開就關、關到一半再開只能轉向一次,而且不得比停穩時深。陰影的值在這一頁換成四面都黑的一團(畫法與時間不動),
+ *      不然決策卡上緣只差 0.1 階、量不出來。每一輪重新載入、頁面裡不做每幀的事 —— 每幀輪詢會把差的那一兩格抹平,會閃的也量成不閃
  *
  * story 開不起來 / 前提不成立 = 儀器失效(exit 2,點名成員),不是產品裁決,selftest 也不算「對照組抓到了」。
  *
@@ -75,7 +75,7 @@
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, exitOnBrowserLaunchFailure } from '../lib/launch-browser.mjs'
+import { launchBrowser, openStory, untilSettled, StoryRenderInstrumentError, requireFreshStorybookBuild, exitOnBrowserLaunchFailure } from '../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
 import { PNG } from 'pngjs'
 
@@ -696,8 +696,9 @@ async function runResize(mode) {
 }
 
 // ── P:陰影自己一層的浮層,開合時每一張畫面都有陰影、而且只有一份(elevation.spec.md「浮層共用樣式」、styles/base.css)──────────
-const SHADOW_GAP_MS = 50 // 三格
-const SHADOW_TOLERANCE = 0.22 // 停穩時陰影量的 22%:位移 8px 會讓量的那一塊差一點;整個不見 = 100%、疊兩份 = 60% 以上
+// 停穩時的陰影量 = 1
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「容差 0.1 在兩者之間(位置是 AI 推導)」
+const SHADOW_TOLERANCE = 0.1
 const SHADOWS = [
   { key: 'Tooltip 的陰影', story: 'design-system-components-tooltip-展示--default', trigger: '#storybook-root [data-state]', body: '[data-radix-popper-content-wrapper] > *', openDelay: 0, view: { width: 460, height: 560 } },
   { key: 'HoverCard 的陰影', story: 'design-system-internal-hovercard-展示--person-profile-card', trigger: '#storybook-root [data-state]', body: '[data-radix-popper-content-wrapper] > *', openDelay: 700, view: { width: 460, height: 560 } },
@@ -719,101 +720,140 @@ function turnsOf(values) {
   }
   return turns
 }
+// 頁面裡只用事件通知,不每幀輪詢:每幀都有事做時,主執行緒跟合成執行緒差的那一兩格會被抹平,會閃的也量不到。
+// 所以這一則自己開一個瀏覽器(launch-browser.mjs 的瀏覽器是單一行程,放不下第二頁),不用上面 INSTRUMENT 那一頁(它每幀取樣)。
+const SHADOW_WATCH = () => {
+  const spans = (window.__shadowSpans = {})
+  addEventListener('animationstart', (e) => {
+    if (!e.animationName.startsWith('overlay-') || e.animationName.includes('exit')) return
+    const mine = e.target.getAnimations({ subtree: true }).find((a) => a.animationName === e.animationName && a.effect.target === e.target && (a.effect.pseudoElement ?? '') === e.pseudoElement)
+    if (mine) spans[e.animationName + e.pseudoElement] = mine.effect.getComputedTiming().endTime
+  }, true)
+  window.__shadowUntil = ([selector, state]) => new Promise((ok, no) => {
+    const reached = () => {
+      const el = document.querySelector(selector)
+      if (state === 'open') return !!el && el.dataset.state !== 'closed' && !el.style.animation
+      return !el || (state === 'closed' && el.dataset.state === 'closed')
+    }
+    if (reached()) return ok()
+    const late = setTimeout(() => no(new Error(`8 秒內沒有等到 ${state}`)), 8_000)
+    const watch = new MutationObserver(() => { if (reached()) { clearTimeout(late); watch.disconnect(); ok() } })
+    watch.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state', 'style'] })
+  })
+}
 async function runShadow(m, { broken = '', rounds = 3 } = {}) {
   const tag = `[${m.key}${broken ? `・${broken}` : ''}]`
-  let cdp
-  try {
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await page.setViewportSize(m.view)
-    await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(m.story)}&viewMode=story`, { settleFrames: 5, notFound: server.notFound, label: `${m.key}(${m.story})` })
-    await page.evaluate(() => { window.__handoffDelay = 0 })
-    await page.addStyleTag({ content: `*, *::before { --elevation-200: 0 0 24px rgb(0 0 0 / .9) !important } ${SHADOW_BREAKS[broken] ?? ''}` })
-    const raf = { polling: 'raf', timeout: 8_000 }
-    const opened = () => page.waitForFunction((s) => { const e = document.querySelector(s); return !!e && e.dataset.state !== 'closed' && !e.style.animation }, m.body, raf)
-    const closing = () => page.waitForFunction((s) => { const e = document.querySelector(s); return !e || e.dataset.state === 'closed' }, m.body, raf)
-    const gone = () => page.waitForFunction((s) => !document.querySelector(s), m.body, raf)
-    const off = [m.view.width - 8, m.view.height - 8]
-    let at
-    // 離開要分幾步:Radix 要看到滑鼠真的離開觸發點與內容之間那一塊才關
-    const leave = async () => { for (let i = 1; i <= 5; i++) { await page.mouse.move(at[0] + ((off[0] - at[0]) * i) / 5, at[1] + ((off[1] - at[1]) * i) / 5); await sleep(14) } }
-    const enter = () => page.mouse.move(at[0], at[1], { steps: 3 })
-    // 決策卡沒有觸發點:拿出來再放回去 = 重新進場(CSS 動畫重播),不改元件狀態
-    const remount = () => page.evaluate((s) => new Promise((ok) => { const box = document.querySelector(s).parentNode, home = box.parentNode; box.remove(); requestAnimationFrame(() => requestAnimationFrame(() => { home.append(box); ok() })) }), m.body)
-    if (m.trigger) {
-      await page.keyboard.press('Escape'); await page.mouse.move(...off); await gone()
-      at = await page.evaluate((s) => { const r = [...document.querySelectorAll(s)].find((e) => e.checkVisibility()).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }, m.trigger)
-      await enter()
+  const own = await launchBrowser()
+  const tab = await own.newPage({ viewport: m.view })
+  const until = (state) => tab.evaluate((q) => window.__shadowUntil(q), [m.body, state])
+  const off = [m.view.width - 8, m.view.height - 8]
+  let at, zone, rest, ground
+  const enter = () => tab.mouse.move(at[0], at[1], { steps: 3 })
+  // 離開要分幾步:Radix 要看到滑鼠真的離開觸發點與內容之間那一塊才關
+  const leave = async () => {
+    for (let i = 1; i <= 5; i++) {
+      await tab.mouse.move(at[0] + ((off[0] - at[0]) * i) / 5, at[1] + ((off[1] - at[1]) * i) / 5)
+      await sleep(14) // 固定等待:輸入節奏
     }
-    await opened(); await sleep(700)
-    const box = await page.evaluate((s) => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, top: r.top, bottom: r.bottom, side: e.dataset.side ?? 'top' } }, m.body)
-    const zone = { x: Math.round(box.x) - 15, y: Math.round(box.side === 'top' ? box.top - 15 : box.bottom + 3), w: 30, h: 12 }
-    const light = (data) => { const g = PNG.sync.read(data); let sum = 0; for (let y = zone.y; y < zone.y + zone.h; y++) for (let x = zone.x; x < zone.x + zone.w; x++) { const i = (y * g.width + x) * 4; sum += g.data[i] + g.data[i + 1] + g.data[i + 2] } return sum / (zone.w * zone.h * 3) }
-    const rest = light(await page.screenshot())
-    if (m.trigger) { await leave(); await gone() } else await page.evaluate((s) => { document.querySelector(s).parentNode.style.visibility = 'hidden' }, m.body)
-    await sleep(120)
-    const ground = light(await page.screenshot())
-    if (!m.trigger) await page.evaluate((s) => { document.querySelector(s).parentNode.style.visibility = '' }, m.body)
-    if (ground - rest < 15) return instrument.push(`${tag} P0 停穩時陰影只比底暗 ${(ground - rest).toFixed(1)} 階 —— 量錯地方`)
-    // 進場時,本體與 ::before 上每一支動畫什麼時候結束
-    await page.evaluate((s) => {
-      const ends = (window.__shadowEnds = new Map())
-      const look = () => { for (const a of document.querySelector(s)?.getAnimations({ subtree: true }) ?? []) { const e = document.querySelector(s); if (a.effect?.target === e && a.startTime !== null && a.animationName && !/exit/.test(a.animationName)) ends.set(`${a.animationName}${a.effect.pseudoElement ?? ''}`, a.startTime + a.effect.getComputedTiming().endTime) } requestAnimationFrame(look) }
-      look()
-    }, m.body)
-    cdp = await page.context().newCDPSession(page)
-    let frames = []
-    cdp.on('Page.screencastFrame', (e) => { cdp.send('Page.screencastFrameAck', { sessionId: e.sessionId }).catch(() => null); frames.push([e.metadata.timestamp * 1000, e.data]) })
+  }
+  const settled = () => sleep(480) // 固定等待:被驗的時間窗(進場 0.15 秒 + 換手前再 0.15 秒,多留一點);不能輪詢,見上
+  const now = () => tab.evaluate(() => performance.timeOrigin + performance.now())
+  const light = (png) => {
+    const g = PNG.sync.read(png)
+    let sum = 0
+    for (let y = zone.y; y < zone.y + zone.h; y++) for (let x = zone.x; x < zone.x + zone.w; x++) { const i = (y * g.width + x) * 4; sum += g.data[i] + g.data[i + 1] + g.data[i + 2] }
+    return sum / (zone.w * zone.h * 3)
+  }
+  try {
+    await tab.addInitScript(SHADOW_WATCH)
+    const cdp = await tab.context().newCDPSession(tab)
+    let frames = [], first = null
+    cdp.on('Page.screencastFrame', (e) => {
+      cdp.send('Page.screencastFrameAck', { sessionId: e.sessionId }).catch(() => null)
+      frames.push({ t: e.metadata.timestamp * 1000, data: e.data }); first?.()
+    })
     const record = async (act) => {
       frames = []
-      await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 }); await sleep(80)
-      const mark = await act(); await sleep(60); await cdp.send('Page.stopScreencast')
-      return { mark, list: frames.map(([t, d]) => [t, (ground - light(Buffer.from(d, 'base64'))) / (ground - rest)]) }
+      const started = new Promise((ok) => { first = ok })
+      await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 }); await started
+      const mark = await act()
+      await sleep(60) // 固定等待:最後幾張畫面比動作晚到
+      await cdp.send('Page.stopScreencast')
+      return { mark, list: frames.sort((a, b) => a.t - b.t) } // 壓圖是平行做的,送到的先後不一定是畫的先後
     }
-    const now = () => page.evaluate(() => performance.timeOrigin + performance.now())
+    // 決策卡沒有觸發點:拿出來再放回去 = 重新進場(CSS 動畫重播),不改元件狀態
+    const remount = () => tab.evaluate((s) => new Promise((ok) => { const box = document.querySelector(s).parentNode, home = box.parentNode; box.remove(); requestAnimationFrame(() => requestAnimationFrame(() => { home.append(box); ok() })) }), m.body)
     const tally = {}
     const judge = (kind, list, allowed) => {
-      const v = list.map((q) => q[1]), one = (tally[kind] ??= { rounds: 0, frames: 0, bad: [] })
-      one.rounds++; one.frames += v.length
-      const turns = turnsOf(v), deepest = Math.max(...v)
-      if (turns > allowed || deepest > 1 + SHADOW_TOLERANCE) one.bad.push(`${deepest > 1 + SHADOW_TOLERANCE ? '疊成兩份' : '忽然不見又回來'} ${v.filter((x, i) => !i || Math.abs(x - v[i - 1]) > 0.01).map((x) => x.toFixed(2)).join(' ')}`)
+      const v = list.map((f) => (ground - light(Buffer.from(f.data, 'base64'))) / (ground - rest)), one = (tally[kind] ??= { rounds: 0, frames: 0, lightest: 1, bad: [] })
+      one.rounds++; one.frames += v.length; one.lightest = Math.min(one.lightest, ...v)
+      const deepest = Math.max(...v)
+      if (turnsOf(v) > allowed || deepest > 1 + SHADOW_TOLERANCE) one.bad.push(`${deepest > 1 + SHADOW_TOLERANCE ? '疊成兩份' : '忽然不見又回來'} ${v.filter((x, i) => !i || Math.abs(x - v[i - 1]) > 0.01).map((x) => x.toFixed(2)).join(' ')}`)
     }
-    const gaps = []
+    const handoffs = []
     for (let i = 0; i < rounds; i++) {
-      await page.evaluate(() => window.__shadowEnds.clear())
-      const open = await record(async () => { if (m.trigger) await enter(); else await remount(); await opened(); await sleep(560); const t = await now(); if (m.trigger) { await leave(); await gone() } return t })
-      const ends = Object.fromEntries(await page.evaluate(() => [...window.__shadowEnds]))
-      const from = m.trigger ? 0 : Math.max(0, open.list.findIndex((q) => q[1] < 0.1))
-      judge('打開', open.list.slice(from).filter((q) => q[0] <= open.mark), 0)
-      if (!ends['overlay-enter']) return instrument.push(`${tag} P1 沒看到進場動畫 overlay-enter`)
-      gaps.push(...Object.entries(ends).filter(([k]) => k !== 'overlay-enter').map(([k, t]) => [k, Math.round(t - ends['overlay-enter'])]))
-      if (!m.trigger || broken) { if (m.trigger) await sleep(320); continue }
-      judge('關閉', open.list.filter((q) => q[0] >= open.mark - 40), 0)
-      await sleep(320)
-      // 剛開就關:按 Esc,落點涵蓋進場中、進場後換手前、換手後
-      const after = [60, 180, 290][i % 3]
-      judge('剛開就關', (await record(async () => { await enter(); await opened(); await sleep(after); await page.keyboard.press('Escape'); await gone() })).list, 1)
-      await leave(); await sleep(320)
-      // 關到一半再開:Tooltip 剛關掉時移回去會立刻開;HoverCard 有開啟延遲,先移回去、在延遲到期前一點按 Esc
-      const re = await record(async () => {
-        await enter(); await opened(); await sleep(420); const t = await now()
-        if (m.openDelay) { await page.mouse.move(at[0], off[1]); await sleep(20); await enter(); await sleep(m.openDelay - 90); await page.keyboard.press('Escape') } else { await leave(); await closing(); await sleep([20, 60, 95][i % 3]); await enter() }
-        await sleep(650); return t
+      // 每一輪重新載入:同一頁第二次打開起,兩條執行緒的起點多半對齊,會閃的也量不到
+      await openStory(tab, `${server.origin}/iframe.html?id=${encodeURIComponent(m.story)}&viewMode=story`, { settleFrames: 5, notFound: server.notFound, label: `${m.key}(${m.story})` })
+      await tab.addStyleTag({ content: `*, *::before { --elevation-200: 0 0 24px rgb(0 0 0 / .9) !important } ${SHADOW_BREAKS[broken] ?? ''}` })
+      if (m.trigger) { await tab.keyboard.press('Escape'); await tab.mouse.move(...off); await until('gone') }
+      await untilSettled(tab, '換上看得清楚的陰影', { pendingTimers: false })
+      at = m.trigger && await tab.evaluate((s) => { const r = [...document.querySelectorAll(s)].find((e) => e.checkVisibility()).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }, m.trigger)
+      const open = await record(async () => { await (m.trigger ? enter() : remount()); await until('open'); await settled(); return now() })
+      if (!zone) {
+        const box = await tab.evaluate((s) => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, top: r.top, bottom: r.bottom, side: e.dataset.side ?? 'top' } }, m.body)
+        zone = { x: Math.round(box.x) - 15, y: Math.round(box.side === 'top' ? box.top - 15 : box.bottom + 3), w: 30, h: 12 }
+        rest = light(await tab.screenshot())
+      }
+      const close = m.trigger ? await record(async () => { await leave(); await until('gone') }) : await tab.evaluate((s) => { document.querySelector(s).parentNode.style.visibility = 'hidden' }, m.body)
+      ground ??= light(await tab.screenshot())
+      if (ground - rest < 15) return instrument.push(`${tag} P0 停穩時陰影只比底暗 ${(ground - rest).toFixed(1)} 階 —— 量錯地方`)
+      const spans = await tab.evaluate(() => window.__shadowSpans), enterMs = spans['overlay-enter']
+      if (!enterMs) return instrument.push(`${tag} P1 沒看到進場動畫 overlay-enter`)
+      handoffs.push(...Object.entries(spans).filter(([k]) => k !== 'overlay-enter').map(([name, ms]) => ({ name, ms, enterMs })))
+      // 決策卡是先拿掉再放回來:從底色那一張開始看
+      const from = m.trigger ? 0 : open.list.findIndex((f) => ground - light(Buffer.from(f.data, 'base64')) < (ground - rest) / 10)
+      judge('打開', open.list.slice(Math.max(0, from)), 0)
+      if (!m.trigger) continue
+      judge('關閉', close.list, 0)
+      if (broken) continue
+      await sleep(320) // 固定等待:提示關掉 0.3 秒內再碰會立刻打開,等過了才是一般的打開
+      const quick = await record(async () => {
+        await enter(); await until('open')
+        await sleep([60, 180, 290][i % 3]) // 固定等待:被驗的時機(進場中、進場後換手前、換手後)
+        await tab.keyboard.press('Escape'); await until('gone')
       })
-      const seg = re.list.filter((q) => q[0] >= re.mark - 20)
-      if (seg.some((q) => q[1] < 0.75)) judge('關到一半再開', seg, 1)
-      await leave(); await gone().catch(() => null); await sleep(320)
+      judge('剛開就關', quick.list, 1)
+      await leave()
+      await sleep(320) // 固定等待:同上
+      // 關到一半再開:Tooltip 剛關掉時移回去會立刻開;HoverCard 有開啟延遲,先移回去、在延遲到期前一點按 Esc
+      const again = await record(async () => {
+        await enter(); await until('open'); await settled()
+        const mark = await now()
+        if (m.openDelay) {
+          await tab.mouse.move(at[0], off[1]); await enter()
+          await sleep(m.openDelay - 90) // 固定等待:被驗的時機(開啟延遲到期前 0.09 秒關)
+          await tab.keyboard.press('Escape'); await until('closed')
+        } else {
+          await leave(); await until('closed')
+          await sleep([20, 60, 95][i % 3]) // 固定等待:被驗的時機(收起動畫走到一半)
+          await enter()
+        }
+        await until('open'); await settled()
+        return mark
+      })
+      judge('關到一半再開', again.list.filter((f) => f.t >= again.mark), 1)
     }
-    const early = gaps.filter(([, g]) => g < SHADOW_GAP_MS)
-    ck(`P1${tag} 陰影換手排在進場結束 ≥ ${SHADOW_GAP_MS}ms 之後`, early.length === 0, gaps.length ? [...new Set(gaps.map(([k, g]) => `${k} 晚 ${g}ms`))].join('、') : '進場時沒有別的動畫(不換手)')
-    if (!broken && (tally.打開?.frames ?? 0) < rounds * 5) return instrument.push(`${tag} P2 打開 ${rounds} 次只收到 ${tally.打開?.frames ?? 0} 張畫面,判不出來`)
+    const early = handoffs.filter((h) => h.ms < 2 * h.enterMs)
+    ck(`P1${tag} 陰影比進場晚至少一個動畫的長度才換手`, early.length === 0, handoffs.length ? [...new Set(handoffs.map((h) => `${h.name} ${h.ms}ms、進場 ${h.enterMs}ms`))].join('、') : '進場時沒有別的動畫(不換手)')
+    if (!broken && tally.打開.frames < rounds * 5) return instrument.push(`${tag} P2 打開 ${rounds} 次只收到 ${tally.打開.frames} 張畫面,判不出來`)
+    if (tally.關到一半再開?.lightest > 0.75) return instrument.push(`${tag} P2 關到一半再開:陰影最淺只到 ${tally.關到一半再開.lightest.toFixed(2)},沒有真的關到一半`)
     const bad = Object.entries(tally).flatMap(([k, o]) => o.bad.map((b) => `${k} ${b}`))
     ck(`P2${tag} 每一張畫面都有陰影、而且只有一份`, bad.length === 0, bad.length ? bad.slice(0, 2).join(' / ') : Object.entries(tally).map(([k, o]) => `${k} ${o.rounds} 次 ${o.frames} 張`).join('、'))
   } catch (error) {
     if (error instanceof StoryRenderInstrumentError) instrument.push(`${tag} ${error.message}`)
     else instrument.push(`${tag} P 操作失敗:${String(error?.message || error).split('\n')[0]}`)
   } finally {
-    await cdp?.detach().catch(() => null)
-    await page.setViewportSize({ width: 1280, height: 900 }).catch(() => null)
+    await own.close().catch(() => null)
   }
 }
 

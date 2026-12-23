@@ -548,10 +548,11 @@ export function apartShadow(el: Element): string | undefined {
   if (content !== 'none' && opacity !== '0' && position === 'absolute' && inset === '0px' && boxShadow !== 'none') return boxShadow
 }
 
-// Name its token from the rule that draws it, only when the element turned its own shadow off.
+// Name its token from the rule that draws it, only when the element turned its own shadow off,
+// or draws that same shadow itself for now (while the overlay opens or closes).
 function apartShadowVar(el: Element, rules: MatchedStyle[], decls: Map<string, AuthorDecl>): SourceVar | undefined {
-  const resolved = decls.get('box-shadow')?.rawValue === 'none' && apartShadow(el)
-  if (!resolved) return
+  const resolved = decls.has('box-shadow') && apartShadow(el)
+  if (!resolved || !['none', resolved].includes(getComputedStyle(el).boxShadow)) return
   const drawn = rules
     .filter(({ fromSelector, style }) =>
       style.getPropertyValue('box-shadow') &&
