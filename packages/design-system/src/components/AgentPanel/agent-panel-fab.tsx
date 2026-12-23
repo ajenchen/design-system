@@ -639,13 +639,9 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
 
     const dragging = drag !== null
     return (
-      // 入口鈕整層包在一個與舞台等大的 clip 圖層裡。
-      // 為什麼:招喚光圈畫在按鈕**外面** 2px、hover 又放大 1.04,鈕貼齊舞台右緣時這些裝飾會凸出去
-      // → 文件被撐寬 → 視窗長出水平捲軸 → clientWidth 少 15 → 連鎖再長出垂直捲軸
-      // (2026-09-03 實測:拖到右緣時 scrollWidth−clientWidth 由 0 變 12,兩根捲軸一起出現,放開還留著;
-      //  溢出元素就是 FabGlow 的 `absolute left-1/2 top-1/2 -translate-*`)。
-      // `overflow-clip` 只裁不捲:它不會變成捲動容器、也不會成為 fixed 的包含塊,所以裝飾在邊緣被切掉
-      // (那正是視覺上該有的樣子 —— 光圈被視窗邊緣切一半),而且**任何狀態都不可能再長出捲軸**。
+      // 入口鈕整層包在一個與舞台等大的 clip 圖層裡:招喚光圈(FabGlow)畫在鈕外 2px、hover 又放大 1.04,鈕貼齊舞台右緣時會凸出去,
+      // 把文件撐寬、連鎖長出兩根捲軸(2026-09-03 實測:拖到右緣時 scrollWidth−clientWidth 由 0 變 12,放開還留著)。
+      // `overflow-clip` 只裁不捲:不會變成捲動容器、也不會成為 fixed 的包含塊,任何狀態都長不出捲軸;光圈被視窗邊緣切一半正是該有的樣子。
       // 圖層自己 `pointer-events-none`,按鈕仍是 `pointer-events-auto`,命中不受影響。
       // `will-change: opacity`(2026-12-23):這一層蓋滿整塊,不自己一層的話瀏覽器會把旁邊接指標的東西併進來,每次開始捲都要等主執行緒
       // (focus-canonical.md「看不見的框圖層」)。下面放鈕的外框也自己一層,鈕才不會併回這一層。不用「自己 invisible、裡面 visible」:讀屏快照會整塊略過,入口鈕就不見了。

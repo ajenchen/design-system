@@ -2400,9 +2400,11 @@ const perRowErrorVerdict = (m0, m1, m2) => {
   for (const [density, x, want, warns] of [['lg', 36, 44, false], ['lg', 32, 40, false], ['lg', 30, 40, true], [null, 32, 32, false], [null, 30, 32, true]]) {
     const s = await collect({ size: 'md', hug: false, cols: ['t_string'], rows: 'single', rowCount: 2, standardRowHeight: x, label: 'Approvals', ...(density ? { density } : {}) })
     const hs = heightsOf(s.m)
+    // 同一張表的同一則只算一次(同產品稽核 evaluateDsDevWarnings):掛載後密度訊號會再讀一次、印同一句
+    const codes = JSON.stringify([...new Set((s.records ?? []).map((r) => JSON.stringify([r.code, r.subject])))].map((r) => JSON.parse(r)))
     const wantCodes = warns ? [['datatable/standard-row-height-below-min', 'Approvals']] : []
-    record('I50', `提醒|standardRowHeight ${x}${density ? '、寬鬆密度' : ''}:列高 ${want},${warns ? '被夾到下限 → 印一則 datatable/standard-row-height-below-min' : '沒被夾 → 0 則'}(得 ${s.records ? codesOf(s) : '沒有收集器'};列高 ${hs.join('/')})`,
-      !!s.records && hs.length === 2 && hs.every((h) => Math.abs(h - want) <= 0.5) && codesOf(s) === JSON.stringify(wantCodes), !s.records ? noCollector : JSON.stringify(s.records))
+    record('I50', `提醒|standardRowHeight ${x}${density ? '、寬鬆密度' : ''}:列高 ${want},${warns ? '被夾到下限 → 印一則 datatable/standard-row-height-below-min' : '沒被夾 → 0 則'}(得 ${s.records ? codes : '沒有收集器'};列高 ${hs.join('/')})`,
+      !!s.records && hs.length === 2 && hs.every((h) => Math.abs(h - want) <= 0.5) && codes === JSON.stringify(wantCodes), !s.records ? noCollector : JSON.stringify(s.records))
   }
   // 消費端判定兩面(scripts/audit-consumer-a11y.mjs 同一支 parseDsDevWarningClaims + evaluateDsDevWarnings;認領檔一行 = 代號 | 哪一個 | 理由)
   const CLAIM = 'datatable/middle-row-height-varies | Approvals | 擁有者決定置中:事由換行的那幾列往下漂是已知代價'
@@ -6443,7 +6445,8 @@ function i61Measure(scope) {
 
 // ── I62:格子錯誤怎麼唸 —— 一次只有一格 → 那一格 `role="alert"`;一次好幾格 → 只由 polite 區唸一句「N 格有錯」────────
 // 規格 data-table.spec.md「Cell errors」;實作 lib/cell-error-announcement.tsx。畫面不變,所以只量讀屏讀得到的東西:
-//   哪幾則訊息掛 `alert`(掛載當下與換錯誤之後新掛上的都算)、播報區的字、每一格的 aria-describedby 是否仍指向自己的訊息。
+//   哪幾則訊息掛 `alert`(掛載當下與換錯誤之後新掛上的都算)、播報區的字、每一格的 aria-describedby 是否仍指向自己的訊息;
+//   以及表格前面只多一個不佔位的節點(多一個,使用端用相鄰選取器調間距的地方就整張表位移)。
 // 修前:一次出現幾格就掛幾個 alert。對照組:test-data-table-invariants.mjs 在建置複本把 alert 全掛回去 → 「一次好幾格」必紅。
 {
   const ERRS = { 'PRD-001:t_number': '數量必填', 'PRD-002:t_number': '數量不可小於 0', 'PRD-003:t_number': '格式不正確' }
@@ -6476,6 +6479,16 @@ function i61Measure(scope) {
   let m = await said('3 格有錯')
   check('一次出現好幾格(載入就有 3 格):沒有一格掛 alert,polite 區唸「3 格有錯」,每一格仍指向自己的訊息',
     m.errors === 3 && m.alerts.length === 0 && m.region === '3 格有錯' && m.live === 'polite' && m.described, m)
+  const before = await page.evaluate(() => {
+    const regions = [...document.querySelectorAll('[data-first-line-fixture] :is([data-sort-live-region], [data-cell-error-live-region])')]
+    const row = document.querySelector('[data-first-line-fixture] [role="row"]')
+    let root = row
+    while (root && !regions.some((r) => root.parentElement.contains(r))) root = root.parentElement
+    const hidden = []
+    for (let e = root?.previousElementSibling; e && getComputedStyle(e).position === 'absolute'; e = e.previousElementSibling) hidden.push(e.className)
+    return { regions: regions.length, hidden, inTable: regions.some((r) => r.closest('[role="table"], [role="grid"]')) }
+  })
+  check('排序與格子錯誤兩個播報區都在,表格前面只多一個不佔位的節點', before.regions === 2 && before.hidden.length === 1 && !before.inTable, before)
   await patch({ ...ERRS, 'PRD-002:t_number': '數量不可大於 999' })
   m = await read()
   check('好幾格之後只換一格的訊息:只唸那一格', m.errors === 3 && m.added.join() === '數量不可大於 999' && m.alerts.join() === '數量不可大於 999', m)
