@@ -46,7 +46,7 @@ export const Overview: Story = {
               {[
                 ['variant', "'neutral' | 'info' | 'success' | 'warning' | 'error'", "'neutral'", '決定圖示、色彩與朗讀優先順序'],
                 ['appearance', "'subtle' | 'solid'", "'subtle'", '淺底或實心底色'],
-                ['placement', "'inline' | 'fixed'", "'inline'", '內嵌有圓角和 1px 邊框，左右內距固定 16px。頁首橫幅沒有圓角和邊框，左右內距跟著密度變'],
+                ['placement', "'inline' | 'fixed'", "'inline'", '內嵌有圓角（rounded-md，4px）和 1px 邊框，左右內距固定 16px（--notice-px）。頁首橫幅沒有圓角和邊框，左右內距跟著密度變（--layout-space-loose）'],
                 ['icon', 'LucideIcon', '照 variant', '替換預設圖示，保留原色'],
                 ['title', 'ReactNode', '必填', '主要訊息。句中動作用 Button variant="link" inline'],
                 ['description', 'ReactNode', '—', '補充說明'],
@@ -177,6 +177,7 @@ export const StateBehavior: Story = {
             <tbody>
               <tr><Td>default</Td><Td>關閉按鈕 24 × 24px，圖示 16px</Td><Td mono>text-fg-muted</Td></tr>
               <tr><Td>hover</Td><Td>顯示底色並加深圖示</Td><Td mono>bg-neutral-hover / text-fg-secondary</Td></tr>
+              <tr><Td>active</Td><Td>按住時，底色再明顯一階</Td><Td mono>bg-neutral-active / text-fg-secondary</Td></tr>
               <tr><Td>focus</Td><Td>鍵盤聚焦時顯示外框</Td><Td mono>outline: 2px solid var(--ring) / outline-offset: 2px</Td></tr>
               <tr><Td>solid</Td><Td>圖示顏色依通知的內容主題切換</Td><Td mono>text-fg-muted → text-fg-secondary</Td></tr>
             </tbody>
