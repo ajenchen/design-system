@@ -647,7 +647,10 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
       // `overflow-clip` 只裁不捲:它不會變成捲動容器、也不會成為 fixed 的包含塊,所以裝飾在邊緣被切掉
       // (那正是視覺上該有的樣子 —— 光圈被視窗邊緣切一半),而且**任何狀態都不可能再長出捲軸**。
       // 圖層自己 `pointer-events-none`,按鈕仍是 `pointer-events-auto`,命中不受影響。
-      <div className="pointer-events-none invisible absolute inset-0 overflow-clip *:visible">
+      // `will-change: opacity`(2026-12-23):這一層蓋滿整塊,不自己一層的話瀏覽器會把旁邊接指標的東西併進來,每次開始捲都要等主執行緒
+      // (focus-canonical.md「看不見的框圖層」)。下面放鈕的外框也自己一層,鈕才不會併回這一層。不用「自己 invisible、裡面 visible」:讀屏快照會整塊略過,入口鈕就不見了。
+      // `z-20`:有了 will-change 就自成疊放層,裡面的 z 出不去,所以把鈕原本對外的 z 掛在這裡。
+      <div className="pointer-events-none absolute inset-0 z-20 overflow-clip will-change-[opacity]">
         {/* 磁吸區底色:矩形直接來自區域表(邏輯與視覺同一份);淡入淡出 150ms、減動作直接落定;不攔指標。 */}
         {SNAP_ZONES.map((zone, i) => {
           const r = zone.rect(stage)
@@ -679,7 +682,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
             // (實測:hover 鈕中心 → tooltip 開;往左移 6px → 命中的是底下的表格、tooltip 仍開著;點下去面板不開)。
             // 殼是 `right` 錨定的,寬度縮到內容大小時右緣一樣不動,形態過渡(40→28)照樣不會凸出舞台,
             // 所以固定 40 這件事本來就沒有必要 —— 拿掉之後「殼 = 鈕」,不可能再有看不見的死區。
-            'group/dock pointer-events-none absolute z-20 flex w-fit justify-end',
+            'group/dock pointer-events-none absolute z-20 flex w-fit justify-end will-change-[opacity]',
             // 落點修正 / 飛回家 250ms + enter;拖曳中跟指標不過渡。
             ready && !dragging && !reflowing && !reduced &&
               'transition-[right,top] duration-[var(--motion-duration-surface)] ease-[var(--motion-easing-enter)]',
