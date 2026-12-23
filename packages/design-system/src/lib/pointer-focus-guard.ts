@@ -133,6 +133,8 @@ export function focusFromPointer(el: HTMLElement): boolean {
     el.removeAttribute(POINTER_FOCUS_ATTR)
     return false
   }
+  // 再掛一次:自己掛了 `pointerFocusGuard` 的控件(日期區間兩端)聚焦時重判,剛用過鍵盤就把記號拿掉
+  el.setAttribute(POINTER_FOCUS_ATTR, '')
   const clear = () => {
     el.removeAttribute(POINTER_FOCUS_ATTR)
     el.removeEventListener('keydown', onKeyDown, true)

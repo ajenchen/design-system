@@ -1326,6 +1326,8 @@ async function runChecks(page) {
   // ═══ 點標籤,焦點到第一個控件(field.spec.md 同名段)═══
   await view(page, 'field-label', '[data-label="prevented"]')
   const clickLabel = async (id) => {
+    // 先按一下鍵盤:剛用過鍵盤時,瀏覽器把程式給的焦點也判成 :focus-visible —— 框與提示要靠指標焦點記號擋,沒有這一步量不到
+    await page.keyboard.press('Tab')
     await page.evaluate(() => document.activeElement?.blur?.())
     // 真滑鼠點座標:停用欄位的標籤帶 aria-disabled,locator.click() 會一直等它變可用
     const text = page.locator(`[data-label="${id}"] label`)
