@@ -2085,6 +2085,7 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/src/components/SelectionControl/selection-item.spec.md#為何無 ColorMatrix / StateBehavior","sha":"20090c91711a","reason":"只把規格頁的範例名稱改成現在的名稱;整段在說明規格頁為什麼不開色彩與狀態兩頁,仍只有文字,有沒有必備章節由 check-three-layer-stories 判"},
   {"ref":"packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出","sha":"2d8a395d7b4b","rest":true,"reason":"「表格格子裡的列一起量」「格子的寬 = 欄寬、不隨內容變,所以先把每一格都攤開、一次讀完、最後才一起收」「表格以外的欄位可以依內容寬並排、互相影響,照舊一個一個照順序決定」只改量的先後,看得見幾顆不變;兩支檢查量的是畫出來的結果(tag-overflow-room 含 DataTable 標籤格 RDM-101 / RDM-105 與依內容寬欄位),判定不用改"},
   {"ref":"packages/design-system/src/components/Tabs/tabs.spec.md#Variant","sha":"cb21576afe39","reason":"2026-12-23 只把「2026-07-06 拍板」更正成「AI 推導：原標「拍板」，查無 user 原話」,規則沒變;「未來若需要「填色型」或「pill 型」tabs」先評估語意,是產品判斷,AI 仍要照做"},
   {"ref":"packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#對齊既有設計語言","sha":"6b69e4ea0c58","reason":"2026-12-23 只把「自 2026-07-06 拍板起用」更正成「原記拍板,查無原話 —— 2026-12-19 改標 AI 推導」,規則沒變;分軌(瞬時用 hover 階、持續選中用 base)要看是哪一種狀態,寫元件時 AI 仍要照做"},
@@ -3039,7 +3040,7 @@
   {"ref":"packages/design-system/src/components/Pagination/pagination.spec.md#禁止事項","sha":"8cc0b02f59ee","reason":"文字收斂:改後「**與虛擬滾動並用、在 DataTable 下方自行手排**(見」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Pagination/pagination.spec.md#Loading / 空值","sha":"fd4fe028a258","reason":"文字收斂:只刪重述或過期的字;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md#相關","sha":"81cf31b9970f","reason":"文字收斂:改後「(在 `PeoplePicker` 裡)」;沒有新增可機器判的數值,行為照程式現況"},
-  {"ref":"packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md#為何無 ColorMatrix / StateBehavior","sha":"f6d88425e14d","reason":"文字收斂:改後「neutral,見上方」;沒有新增可機器判的數值,行為照程式現況"},
+  {"ref":"packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md#為何無 ColorMatrix / StateBehavior","sha":"c8d021bae641","reason":"只把規格頁的範例名稱改成現在的名稱;整段在說明規格頁為什麼不開色彩與狀態兩頁,仍只有文字,有沒有必備章節由 check-three-layer-stories 判"},
   {"ref":"packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md#何時用 / 何時不用","sha":"e96d85643820","reason":"文字收斂:改後「| 人員選擇器 +N（多人時是頭像堆疊）| `PeoplePicke」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#邊界案例","sha":"c091651eaa6e","reason":"文字收斂:改後「pdownMenu / Command / SelectMenu 帶 `disabledRea」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Menu/menu-item.spec.md#消費者","sha":"cb0f70ecbddd","reason":"文字收斂:改後「`message`);指令面板 = `CommandDialog`」;沒有新增可機器判的數值,行為照程式現況"},
@@ -3484,7 +3485,7 @@
   {"ref":"packages/design-system/src/components/TimePicker/time-picker.spec.md#常見誤解","sha":"8fdd6fe08184","reason":"文字收斂:只刪重述或過期的字;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/TimePicker/time-picker.spec.md#欄內 item 狀態(對齊 SelectMenu canonical,**非 DatePicker**)","sha":"63c5d8447a8a","reason":"文字收斂:改後「elected`)。日期選中用藍底的理由見 `../DatePicker/dat」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/TimePicker/time-picker.spec.md#何時不用","sha":"b43e5c647c6f","reason":"只把沒附來源的「Ant idiom」拿掉,改指「外部做法與來源見 date-picker.spec」;什麼時候改用哪個元件要讀需求,仍只有文字"},
-  {"ref":"packages/design-system/src/components/Tabs/tabs.spec.md#Anatomy story 結構","sha":"15d4531cf0cd","reason":"文字收斂:改後「是設計決策題,需並排比較,Inspector 單」;沒有新增可機器判的數值,行為照程式現況"},
+  {"ref":"packages/design-system/src/components/Tabs/tabs.spec.md#Anatomy story 結構","sha":"8f4ac72d95d2","reason":"放不下的做法改到展示頁並排操作、間距併進尺寸對照表,所以改了規格頁的範例名稱;整段只在說明規格頁留哪幾則,仍只有文字,有沒有必備章節由 check-three-layer-stories 判"},
   {"ref":"packages/design-system/src/components/Tabs/tabs.spec.md#補充邊界案例","sha":"4f77c919eda3","reason":"文字收斂:改後「density**:深色由語意色處理;高度跟密度走(`--tab-heigh」;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Steps/steps.spec.md#Size 的何時用 / 不用","sha":"6db6a37e9102","reason":"文字收斂:只刪重述或過期的字;沒有新增可機器判的數值,行為照程式現況"},
   {"ref":"packages/design-system/src/components/Steps/steps-state-visuals.spec.md#為什麼藍色只跟 completedValues 走,不跟 value 走","sha":"632c6663daa1","reason":"文字收斂:改後「upcoming(中性底)」;沒有新增可機器判的數值,行為照程式現況"},

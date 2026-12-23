@@ -114,7 +114,7 @@ export const VisualVariants: Story = {
           <Tag>王怡君</Tag>
           <OverflowIndicator count={3} shape="tag" size="md">
             {/* 清單內容照正規用法直排、每人一列(overflow-indicator.stories.tsx「人員頭像疊合與 +N」同一個寫法) */}
-            {/* @layout-space-magic-ok: +N 浮層內人員列之間 4px = 已發布版「溢出清單」同一份清單的值(F-S8),規格沒寫(放行章 (d)) */}
+            {/* @layout-space-magic-ok: +N 浮層內人員列之間 4px = 已發布版「溢出清單」同一份清單的值(F-S8),規格沒寫(放行章 (d);複查 2026-12-23) */}
             <div className="flex flex-col gap-1 min-w-[160px] text-caption">
               {['林思妤', '陳柏宇', 'Aisha Khan'].map((name) => (
                 <span key={name}>{name}</span>

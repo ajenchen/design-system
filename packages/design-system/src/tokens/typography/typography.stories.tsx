@@ -37,7 +37,7 @@ function TypeRow({ utility, meta, sample }: { utility: string; meta: string; sam
 
 function WeightRow({ cls, weight, sample }: { cls: string; weight: string; sample: string }) {
   return (
-    // @layout-space-magic-ok: 字重表同質列 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),與字級表同一列距
+    // @layout-space-magic-ok: 字重表同質列 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),與字級表同一列距(複查 2026-12-23)
     <div className="grid items-baseline gap-x-6 gap-y-1 border-b border-border py-4 last:border-0"
       style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))' }}>
       <div>

@@ -1,4 +1,4 @@
-// @principles-rationale: Merged WhenToUse + VsTooltipRule + NotForCriticalInfoRule
+// @principles-rationale: 複查 2026-12-23 — Merged WhenToUse + VsTooltipRule + NotForCriticalInfoRule
 // into a single `UsageGuidance` story (3 sections) per 2026-04-26 user mandate to
 // consolidate decision-related stories. 「視覺由使用方決定」看設計規格 VisualVariants,不另開一則。
 // @story-trait-allow: missing-opensnapshot — 同 hover-card.stories.tsx 檔頭 rationale:

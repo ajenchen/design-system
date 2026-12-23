@@ -1,4 +1,4 @@
-// @anatomy-rationale:
+// @anatomy-rationale: 複查 2026-12-23
 //   ColorMatrix represented as SizeMatrix — Trigger pill 色彩由 shape 決定
 //     (circle = bg-secondary、tag = tagVariants neutral —— 兩者同一顆 --secondary),非獨立色彩變體。
 //     SizeMatrix 第一段已對照 shape × size × 底色 token。HoverCard

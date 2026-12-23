@@ -1,4 +1,4 @@
-// @anatomy-rationale:
+// @anatomy-rationale: 複查 2026-12-23
 //   ColorMatrix represented as SizeMatrix — SelectionItem 是 layout
 //     primitive,本身無色彩變體;label / description 色彩繼承 foreground /
 //     fg-secondary,disabled 統一 fg-disabled。實際視覺決策面向是 prefix 對齊

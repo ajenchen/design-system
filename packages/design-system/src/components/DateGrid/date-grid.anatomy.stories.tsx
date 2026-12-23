@@ -1,4 +1,4 @@
-// @anatomy-rationale:
+// @anatomy-rationale: 複查 2026-12-23
 //   Inspector N/A — 月曆沒有可切換的外觀設定(選法、並排月數、語系都由呼叫端固定),原本那頁的尺寸、字級與狀態色
 //     就是下面「尺寸對照表」和「色彩對照表」的同一份資料,留一份。
 import type { Meta } from '@storybook/react-vite'
