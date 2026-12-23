@@ -1894,12 +1894,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:acadf9a2e8c51930d7a3b5a002445ef0b637d7e1960faa9b21258d3456df8be9",
+      "hash": "sha256:14576be820596fef405188b35a4226f064985429b7bea7b486569758225072fd",
       "id": "governance-precommit-entrypoint",
       "mode": "0755",
       "ownerRepo": "design-system",
       "path": ".husky/pre-commit",
-      "size": 1946,
+      "size": 2035,
       "type": "file"
     },
     {

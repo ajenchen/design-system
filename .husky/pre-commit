@@ -11,11 +11,11 @@ node scripts/gates/static/governance-build-graph.mjs --precommit || exit 1
 
 # DataTable invariants(data-table.spec.md L4 不變條件:width / edit-stability / Field-fills-cell)只提醒、不在本機跑(BL-742,0.1.0-beta.168):
 # 它要瀏覽器與跟上 HEAD 的 storybook 建置,提交前改過的檔一定比建置新,等於每筆提交重建一次。照 rules/work-process.md「本機檢查」
-# 要瀏覽器的交 PR CI —— verify-browser-datatable 跑同一組;改到下面三支檔時依改動選 job 一定選它,
+# 要瀏覽器的交 PR CI —— verify-browser-datatable 跑要瀏覽器的三條、verify-static 跑另外兩條;改到下面三支檔時依改動選 job 一定選前者(後者每個 PR 都跑),
 # scripts/tests/gates/static/test-ci-steps-for-changes.mjs(九)逐條驗(precommitHandoffProblems)。沒有 CI 時照提醒在本機跑。
 CHANGED_DATATABLE=$(git diff --cached --name-only | grep -E "DataTable/(data-table\.tsx|cell-registry\.tsx|column-types\.ts)$" || true)
 if [ -n "$CHANGED_DATATABLE" ]; then
   echo "→ DataTable 核心檔有改:$(echo "$CHANGED_DATATABLE" | tr '\n' ' ')"
-  echo "  DataTable invariants(npm run test:datatable-invariants)交 PR CI 的 verify-browser-datatable 跑,本機不跑。"
+  echo "  DataTable invariants(npm run test:datatable-invariants)交 PR CI 的 verify-browser-datatable 與 verify-static 跑,本機不跑。"
   echo "  沒有 CI 時本機先跑:npm run build-storybook && npm run test:datatable-invariants"
 fi
