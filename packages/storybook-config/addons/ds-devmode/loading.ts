@@ -13,6 +13,8 @@ declare global {
 function holdPage() {
   const opt = { capture: true, passive: false }
   const stop = (e: WheelEvent) => {
+    // Storybook's own pages, such as its settings, show no story and wait for none.
+    if (new URLSearchParams(location.search).get('path')?.startsWith('/settings/')) return
     // Beside the preview the reader asks the browser for a larger page.
     const box = e.view === window && document.getElementById('storybook-preview-iframe')?.getBoundingClientRect()
     const beside =

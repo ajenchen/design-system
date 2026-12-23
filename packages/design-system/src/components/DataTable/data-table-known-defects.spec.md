@@ -27,8 +27,8 @@
 |---|---|---|---|---|---|
 | **D** | 用了 TanStack 的欄位群組(`columns: [...]` 巢狀) | 不支援:表頭整列空白,跟表身對不上。型別會擋;用 `as never` / `any` 繞過的,開發期印一則 `datatable/grouped-columns`(正式建置沒有) | 攤平成一層。欄陣列標 `DataTableColumnDef<Row>[]`;標成 `ColumnDef<Row>[]` 也會被擋,那一型包含群組 | 多層表頭要處理跨欄合併,以及它跟釘選、拖欄寬、虛擬捲動的交互,是一個功能、不是一個修補 | 要做多層表頭時,當新功能做 |
 | **I** | `dir="rtl"` | DS 從未支援由右到左(`packages/design-system/README.md` 相容矩陣「Document direction:LTR only」),會變怎樣沒有驗證過 | 不要把 `dir="rtl"` 當成已支援 | 是整個 DS 的範圍,不是這張表的缺陷 | DS 決定支援時。寫死左右的地方:表頭凍結線 `.dtPanelBoundaryLeft` / `.dtPanelBoundaryRight`、列區凍結線 `.dtLeftBoundary` / `.dtRightBoundary`;`dir="rtl"` 的檢查現在一條都沒有 |
-| **J** | 瀏覽器縮放 110%、螢幕倍率 1.25 / 1.5 | 寬度用整數量(`offsetWidth` / `clientWidth`),殘差實測 ≤ 0.33px,看不到 | 不需要 | 改用 `getBoundingClientRect()` 更糟:縮放時它與 `clientWidth` 不同座標系,會算錯(`./data-table.spec.md` 六之二) | 不重談 |
-| **U** | 正在編輯一格時去拖欄寬把手,不論拖哪一欄 | 不結算、不退出編輯:打到一半的內容留著,編輯框隨欄寬變形,放開後仍在編輯 | 不需要;這是刻意的 | 拖欄寬時保住編輯內容比中途結算合理,也與 DS 其他拖曳把手一致。把手按下時擋掉預設動作,焦點沒有離開編輯框(`../../patterns/resize-handle/resize-handle.tsx`) | 不重談 |
+| **J** | 瀏覽器縮放 110%、螢幕倍率 1.25 / 1.5 | 寬度用整數量(`offsetWidth` / `clientWidth`),殘差實測 ≤ 0.33px,看不到 | 不需要 | 改用 `getBoundingClientRect()` 更糟:縮放時它與 `clientWidth` 不同座標系,會算錯(`./data-table.spec.md` 六之二) | 目前不修 |
+| **U** | 正在編輯一格時去拖欄寬把手,不論拖哪一欄 | 不結算、不退出編輯:打到一半的內容留著,編輯框隨欄寬變形,放開後仍在編輯 | 不需要;這是刻意的 | 拖欄寬時保住編輯內容比中途結算合理,也與 DS 其他拖曳把手一致。把手按下時擋掉預設動作,焦點沒有離開編輯框(`../../patterns/resize-handle/resize-handle.tsx`) | 目前不修 |
 | 操作欄的寬 | 有 `rowActions` 的表 | 右釘選面板的寬是量表頭得到的;其他釘選面板的寬 = 欄寬總和,算出來的 | 不需要 | `rowActions` 是產品給的任意內容,沒有宣告寬 | `rowActions` 有宣告寬的那一天 |
 
 **還沒有檢查守著的地方**(改到這些要自己在真的瀏覽器量;綠燈不代表它們沒壞)
@@ -84,6 +84,7 @@
 | 對話框裡,指標在釘選欄、表頭上按 Shift + 滾輪會橫捲 | 對話框的背景鎖會把它當直向擋掉,所以由表格自己橫捲 | B11 |
 | 開著的選單,它的格子捲到釘選欄底下就跟著藏 | 浮層把「被黏住的東西蓋住」也算看不到 | B9 |
 | 滑鼠停在列上,捲動不卡 | 列首把手、直捲軸頂端那一塊各自一層,捲動盒墊不透明的底(`./data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」) | `data-table-scroll-cost.mjs` S0b、S0c |
+| 有外殼與 AI 入口鈕的頁面,停在表格上一滾不卡一下 | 表格外框那一圈自己一層;外殼主欄的焦點框圖層、入口鈕外面的裁切框平常 `invisible`;三處要一起改(`./data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」) | `data-table-scroll-cost.mjs` S0d、S0e |
 | 快速捲動,前緣不閃空白 | 骨架底整條不動,掛著的列底下墊一塊不透明的底。**還在**的情況見上方「還在的缺陷」 | `data-table-scroll-cost.mjs` S7 |
 | 沒有人在拖時,捲動不重跑整張表 | 拖曳中列才向拖曳容器登記,容器與內容分開更新 | `data-table-scroll-cost.mjs` R7 |
 | 捲軸的顏色跟系統一樣,Firefox 也是 | 全部交給 `color-scheme` | `data-table-scrollbar-color.mjs` S4 / S5 |

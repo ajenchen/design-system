@@ -175,7 +175,9 @@ async function pan(page, x, y, button, key) {
 try {
   // The hand moves once every 16 milliseconds. A busy machine hears of some of it late,
   // here one or two samples around the turn. The way back still leads to the start.
+  // So it does when the hand itself rests, which leaves the picture time to arrive.
   const late = [{}, { 12: 60 }, { 12: 250 }, { 11: 60, 12: 60 }, { 11: 250, 12: 60 }]
+  late.push({ 11: 250, 12: 60, rests: true }, { 12: 250, rests: true })
   await test(
     '跨全圖和細節的縮放只移動畫布，來回保持錨點',
     async ({ page, image, button }) => {
@@ -201,17 +203,22 @@ try {
           let due = performance.now()
           for (let i = 0; i < 24; i++) {
             const grow = i < 12
+            if (wait.rests && wait[i]) due = performance.now()
+            due += wait[i] ?? 16
+            while (wait.rests && performance.now() < due) await frame()
             const { x, y } = point(anchors[(grow ? i : 23 - i) % 2])
             const r = img.getBoundingClientRect()
             const event = new WheelEvent('wheel', {
               clientX: x,
               clientY: y,
               deltaY: grow ? -25 : 25,
+              // What Chromium counts for a pinch.
+              wheelDeltaY: wait.rests ? (grow ? 120 : -120) : 0,
               ctrlKey: true,
               bubbles: true,
               cancelable: true,
             })
-            Object.defineProperty(event, 'timeStamp', { value: (due += wait[i] ?? 16) })
+            Object.defineProperty(event, 'timeStamp', { value: due })
             pane.dispatchEvent(event)
             await frame()
             const next = img.getBoundingClientRect()
@@ -849,6 +856,33 @@ try {
     console.log('每格或每次放大，網頁 67% / 100% / 110% / 125% / 150% / 200% / 300% / 500%')
     for (const [name, row] of Object.entries(table)) console.log(' ', name, row.join(' / '))
   })
+  // Some companies run the browser on another machine and send only its pictures. The page
+  // there keeps the width of its window, however far the reader enlarged what they see.
+  await test('瀏覽器跑在別台電腦、只傳畫面回來，本機放大到 150% 一格也放大約四分之一', async ({ page, button, box }) => {
+    await enlarge(page, 1)
+    const table = {}
+    for (const [name, reading] of readings) {
+      // Elsewhere a notch counts just like fingers do, and nothing tells them apart.
+      if (['Windows 滑鼠，螢幕 250%', 'Linux 滑鼠', '舊版 Linux 滑鼠'].includes(name)) continue
+      for (const enlarged of [1, 1.1, 1.25, 1.5]) {
+        await button('全圖').click()
+        const a = await box()
+        const at = { x: Math.round(a.x + a.width / 2), y: Math.round(a.y + a.height / 2) }
+        await page.mouse.move(at.x, at.y)
+        const heard = !reading.unheard && !reading.pinch
+        if (heard) await page.keyboard.down('Control')
+        const percent = 100 * (Math.exp(await zoomedBy(page, at, reading, enlarged)) - 1)
+        if (heard) await page.keyboard.up('Control')
+        ;(table[name] ??= []).push(percent.toFixed(1) + '%')
+        const where = name + '，本機 ' + Math.round(100 * enlarged) + '%'
+        const wanted = 100 * (Math.exp((reading.delta / enlarged) * 0.01) - 1)
+        if (reading.fingers) assert(Math.abs(percent - wanted) < 0.1, where + '，每次放大 ' + percent.toFixed(2) + '%')
+        else assert(percent > 28 && percent < 29, where + '，一格放大 ' + percent.toFixed(1) + '%')
+      }
+    }
+    console.log('只傳畫面回來，每格或每次放大，本機 100% / 110% / 125% / 150%')
+    for (const [name, row] of Object.entries(table)) console.log(' ', name, row.join(' / '))
+  })
   // Within the page of another site the canvas cannot tell how far the reader enlarged it.
   await test('嵌在別的網頁裡，網頁 100% 到 150% 一格也放大約四分之一', async ({ page }) => {
     await page.evaluate((url) => {
@@ -1294,14 +1328,19 @@ try {
           pane.evaluate(
             async (el, { x, y }) => {
               let worst = 0
+              let traded = false
               for (let i = 0, still = 0; i < 200 && still < 6; i++) {
                 await new Promise(requestAnimationFrame)
                 still = el.dataset.animating ? 0 : still + 1
-                // A number moves over to its text once that unfolds.
-                if (window.pointed.matches('.uf-number') && el.querySelector('[data-notes=text]')) continue
+                // A number moves over to its text once that unfolds. Its dot slides under the
+                // pointer instead, and so does the number on the way back. Whichever is there
+                // when all is still must be under the pointer.
+                const dot = el.querySelector('[data-notes=text]') && window.pointed.closest('.uf-pin')
+                traded ||= !!dot
+                if (traded && still < 6) continue
                 // The overview cuts titles short, so the letter may be gone. Its heading stays.
                 const heading = el.querySelector('[data-overview=true]') && window.pointed.closest('h3')
-                const r = (heading || window.pointed).getBoundingClientRect()
+                const r = (dot || heading || window.pointed).getBoundingClientRect()
                 worst = Math.max(worst, r.left - x, x - r.right, r.top - y, y - r.bottom)
               }
               return worst
@@ -1310,11 +1349,6 @@ try {
           )
         await page.keyboard.down('Control')
         for (const step of [-100, 100]) {
-          // Its text now lies beside the number, which is no longer pointed at.
-          if (name === '編號' && step > 0 && (await pane.locator('[data-notes=text]').count())) {
-            console.log('略過', view + '的編號縮小，文字已在編號旁展開')
-            break
-          }
           const moved = away()
           for (let i = 0; i < 9; i++) await page.mouse.wheel(0, step)
           const px = await moved

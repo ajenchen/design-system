@@ -147,6 +147,14 @@ Material 3 的滑過底色與焦點框是兩個元素;有格游標的六家日�
 | 什麼時候畫(會搶反白的浮層選單,cmdk / Radix) | 反白是鍵盤搬的 → `focus-ring-inset`;滑鼠搬的 → `bg-neutral-hover` | 規則二「反白來歷」;同一支閘 D 段 |
 | 游標**不**帶什麼 | 不帶底色、不帶邊框變色、不帶文字變色 | 「一個項目只有一個指示器」;與選中 / hover 怎麼疊看規則二的疊加表 |
 
+### 看不見的框圖層(2026-12-23)【AI 推導 2026-12-23,依同機實測】
+
+**蓋滿一塊、不接指標的框圖層,平常要看不見的就 `invisible`、要畫框時才 `visible`;一直看得見的要自己一個合成層,用 `will-change: opacity`,不用 `transform`(分數倍率時線會落到別的裝置像素)。**
+沒有顏色不等於看不見:瀏覽器照樣記一塊滿版的範圍,旁邊接指標的小東西一併進來,就判不出要捲哪一個盒,那一頁每次開始捲都要等主執行緒。
+同一條也管只用來裁切或定位的滿版容器(自己 `invisible`、直接子代 `visible`)。框的樣子與出現時機不變。
+目前照做的:ScrollArea、AppShell 主欄、SurfaceBody 的 `::after`,入口鈕外面的裁切框(`agent-panel-fab.tsx`),分頁列上方放動作的那一層(`tabs.tsx`),DataTable 外框那一圈;AppShell 並存定位框本來就自己一層。Storybook 外殼自己的地標焦點框,由 `packages/storybook-config` 的 `managerHead` 藏起來。
+原因與數字 → `../../src/components/DataTable/data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」;閘 `scripts/gates/browser/data-table-scroll-cost.mjs` S0d、S0e、S0f(Storybook 外殼)。
+
 ## 現行盤點(2026-09-06 實測)
 
 當時數出來的結論:底色語彙(`bg-neutral-hover` 等)橫跨全 DS 上百處,所以它只能表達「滑鼠在這裡」與「選中」,不能再借給鍵盤游標當第三個意義。

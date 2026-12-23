@@ -218,6 +218,8 @@
    內容盒至少跟捲動盒一樣高:列不滿一頁時,下面那段也要有同一層。 */
 [data-datatable-hscroll] {
   background-color: var(--dt-underlay, var(--canvas));
+  /* 直接要瀏覽器給捲動盒自己一層。只靠「底色不透明」不夠:分數倍率下盒子的邊落在半個裝置像素,底色差一格沒蓋滿,瀏覽器就不給。 */
+  will-change: scroll-position;
 }
 .dtScrollBackdrop {
   min-height: 100%;
@@ -384,6 +386,9 @@
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-underlay, var(--canvas));
   outline: inherit;
   outline-offset: inherit;
+  /* 自己一個合成層:這一圈蓋滿整張表、不接指標,瀏覽器會把相鄰的小東西併進來;併進來的只要接指標,合成執行緒就判不出要捲哪一個盒,
+     每次開始捲都要等主執行緒。用 opacity 不用 transform:transform 會讓分數倍率的線落到不同的裝置像素。 */
+  will-change: opacity;
 }
 /* 捲動區的焦點框(data-table.tsx `.dtScrollStopRing`):捲動區的 Tab 停點在捲動盒裡、0 大小,框畫在盒外同 main 中間捲動區的位置,
    只在停點 :focus-visible 時出現(停點的 focus / blur / keydown 標 data-visible;不用 :has(),見 data-table.tsx scrollStopRingRef)。 */
