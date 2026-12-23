@@ -1330,3 +1330,58 @@ export const LayersOutsideMenu: Story = {
   tags: ['test-only'],
   render: () => <MenuLayersShell outside />,
 }
+
+// 真實產品頁的組合(2026-12-23;test-only 夾具):外殼 + 撐滿的長表格 + 收起的 AI 入口鈕 + 右側面板。只放一張表的範例看不出
+// 「看不見的滿版框把旁邊接指標的小東西併成一層」這件事 —— 少一樣都是好的,湊在一起每個捲動區開始捲都要等主執行緒。
+// 規則 → focus-canonical.md「看不見的框圖層」;閘:scripts/gates/browser/data-table-scroll-cost.mjs S0e(直接掛這一則)
+const LONG_ISSUES: Issue[] = Array.from({ length: 200 }, (_, i) => ({ ...ISSUES[i % ISSUES.length], id: `ENG-${2000 - i}` }))
+
+// 側欄的專案與右側面板的留言都放長一點,視窗開矮時三個區塊都捲得動
+const LONG_PROJECTS = { label: '所有專案', items: Array.from({ length: 16 }, (_, i) => ({ id: `project-${i + 1}`, label: `第 ${i + 1} 季改版` })) }
+const LONG_COMMENTS = Array.from({ length: 12 }, (_, i) => ({ id: i, author: ISSUES[i % ISSUES.length].assignee, text: ['已重現,正在查原因', '修正送審中', '測試環境確認過了'][i % 3] }))
+
+export const LongTableWithAgentEntry: Story = {
+  name: '長表格與收起的任務助理(量測用)',
+  tags: ['test-only'],
+  parameters: { chromatic: { disableSnapshot: true } },
+  render: function LongTableWithAgentEntryStory() {
+    const demo = useAgentDemo({ sessions: [{ id: 'triage', title: '本週 P0 議題整理', group: '今天', messages: [{ role: 'user', content: '這週還有哪些 P0 沒處理完?' }] }] })
+    const [activeId, setActiveId] = React.useState<string>('inbox')
+    const [asideOpen, setAsideOpen] = React.useState(true)
+    return (
+      <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
+        <AppShell
+          layout="primary-sidebar"
+          mainMinWidth={MAIN_MIN_WIDTH}
+          sidebar={<AcmeSidebar projects={LONG_PROJECTS} />}
+          header={<PageHeader title={navLabel(activeId)} />}
+          aside={
+            <AppShellAside title={LONG_ISSUES[0].id} contentType="issue-detail" widthRange={ISSUE_DETAIL_WIDTH}>
+              <IssueDetail issue={LONG_ISSUES[0]} />
+              <div className="flex flex-col gap-[var(--layout-space-loose)] p-[var(--layout-space-loose)]">
+                {LONG_COMMENTS.map((c) => <ItemContent key={c.id} label={c.author} description={c.text} />)}
+              </div>
+            </AppShellAside>
+          }
+          asideOpen={asideOpen}
+          onAsideOpenChange={setAsideOpen}
+          agent={
+            <AgentPanelDock defaultOpen={false} logoState="still">
+              {({ close, logoState }) => (
+                <AgentPanel onClose={close}>
+                  <AgentPanelHeader {...demo.header} logoState={logoState} onClose={close} />
+                  <DemoConversation messages={demo.messages} />
+                  <AgentPromptInput {...demo.prompt} placeholder="問我或指派工作…" />
+                </AgentPanel>
+              )}
+            </AgentPanelDock>
+          }
+        >
+          <div className="h-full min-h-0 bg-canvas p-[var(--layout-space-loose)]">
+            <DataTable columns={ISSUE_COLUMNS as any} data={LONG_ISSUES} maxHeight="100%" bordered getRowId={(row: Issue) => row.id} />
+          </div>
+        </AppShell>
+      </SidebarProvider>
+    )
+  },
+}
