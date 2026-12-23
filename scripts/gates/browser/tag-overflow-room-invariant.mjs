@@ -402,32 +402,36 @@ export function storyCandidates(index) {
     }
     return { local: true, path: null }
   }
-  const memo = new Map()
-  const reaches = (file, stack) => {
-    if (file === target) return true
-    if (memo.has(file)) return memo.get(file)
-    if (stack.has(file) || !/\.(tsx?|jsx?|mjs)$/.test(file)) return false
-    stack.add(file)
-    let hit = false
-    for (const { fileName } of ts.preProcessFile(readFileSync(file, 'utf8'), true, true).importedFiles) {
-      const r = resolveSpec(file, fileName)
-      if (!r.local) continue
-      if (!r.path) throw new InstrumentError(`找 story 上界時解析不到 ${file.slice(ROOT.length + 1)} 的 import「${fileName}」(對照表缺這種寫法,上界不可信)`)
-      if (reaches(r.path, stack)) { hit = true; break }
-    }
-    stack.delete(file)
-    // 只快取「走得到」;走不到的結果可能是被正在走的環截斷的,不能當定論
-    if (hit) memo.set(file, true)
-    return hit
+  // 每個檔只讀一次:先從全部 story 往下走出 import 圖,再從目標反過來找誰走得到。以前是逐則往下找、走不到的不快取(環會截斷),
+  // 圖一大就一直重走同一批檔 —— 開第一頁之前先燒掉好幾分鐘 CPU
+  const importers = new Map([[target, []]])
+  const queue = []
+  const visit = (file) => {
+    if (importers.has(file)) return
+    importers.set(file, [])
+    queue.push(file)
   }
-  const out = []
+  const stories = []
   for (const entry of Object.values(index.entries)) {
     if (entry.type !== 'story') continue
     const file = resolve(ROOT, entry.importPath)
     if (!existsSync(file)) throw new InstrumentError(`index.json 的 ${entry.id} 指向不存在的檔 ${entry.importPath}(建置與工作樹不同版)`)
-    if (reaches(file, new Set())) out.push(entry.id)
+    stories.push({ id: entry.id, file })
+    visit(file)
   }
-  return out.sort()
+  for (let file = queue.pop(); file; file = queue.pop()) {
+    if (!/\.(tsx?|jsx?|mjs)$/.test(file)) continue
+    for (const { fileName } of ts.preProcessFile(readFileSync(file, 'utf8'), true, true).importedFiles) {
+      const r = resolveSpec(file, fileName)
+      if (!r.local) continue
+      if (!r.path) throw new InstrumentError(`找 story 上界時解析不到 ${file.slice(ROOT.length + 1)} 的 import「${fileName}」(對照表缺這種寫法,上界不可信)`)
+      visit(r.path)
+      importers.get(r.path).push(file)
+    }
+  }
+  const reached = new Set([target])
+  for (const file of reached) for (const from of importers.get(file)) reached.add(from)
+  return stories.filter((s) => reached.has(s.file)).map((s) => s.id).sort()
 }
 
 /** 改容器寬、每一格畫面都判:寬度掃描(SWEEP)與依內容寬父層來回(HUG_RESIZE)共用。回傳 findings 與看到的狀態 */
