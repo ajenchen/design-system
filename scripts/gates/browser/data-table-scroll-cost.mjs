@@ -21,6 +21,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒(2026-12-17,BL-011)【AI 推導 2026-12-17,依同機實測】 「**直捲軸頂端那一塊:接指標的是疊在外框之上、自己一個合成層的透明一片**」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒(2026-12-17,BL-011)【AI 推導 2026-12-17,依同機實測】 「螢幕倍率 0.9 / 1 / 1.1 / 1.33 / 1.5 各開一個佔寬捲軸的瀏覽器,滑鼠停在列上滾 3 次,每個倍率都必須 0 筆」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一列一列捲 24 步,骨架底重畫的磚 ≤ 40 塊,而且每個面板掛著的列底下都有一塊不透明的底剛好蓋住骨架底」 value:BED_TILE_BUDGET
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「截圖的表身不准有任何一帶(40px)露出底色」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**直的那條浮動捲軸自己一個合成層**」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**捲動盒自己有不透明的純色底**(`data-table.css` `[data-datatable-hscroll]` 的 `background-color`;2026-12-23)」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**外框那一圈自己一個合成層**」
@@ -57,6 +58,8 @@
  *        對照組(陰影畫回本體上)任一個量不到 = 紅,--selftest 車道也紅。
  *        S7:一列一列捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        對照組(每一步改骨架底的高度)量不到超標 = 紅,--selftest 車道也紅。
+ *        一次滾 6,000px,任何一張截圖的表身有一整帶(40px)露出底色 → 紅;沒捲到、沒有截圖 = 儀器失效(紅);
+ *        兩個對照組(藏掉墊底的骨架、上面那幾帶的底蓋到邊)任一個看不到露底色 = 紅,--selftest 車道也紅。
  *        S1:原本掛著的列裡有節點被增刪、或單次樣式重算超過 300 個元素、或新換進來的列掛上之後裡面又有節點被增刪(= 先畫輕量版、停下再換成完整版;
  *        2026-12-19 加)→ 紅;捲動盒沒動 / 沒看到新節點 / 追蹤裡沒有樣式重算 = 儀器失效(紅);
  *        S1 三個對照組(根節點加回 :has() 規則必須量到超標;捲動時在舊列裡加減一個節點必須數得到;把「慢速捲動新列直接畫完整版」關掉必須數得到新列被換)
@@ -110,6 +113,7 @@ import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTim
 import { INSTRUMENT_FAIL_MARKER } from '../../lib/browser-gate-markers.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { startTrace } from '../../lib/cdp-trace-summary.mjs'
+import { dtVisibleBand } from '../../lib/data-table-visible-band.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const STATIC = process.env.DT_STATIC || join(REPO, 'storybook-static')
@@ -439,7 +443,8 @@ const bedRasterProbe = async (page, browser, { wiggle = false } = {}) => {
   try {
     const step = (y, h) => page.evaluate(({ y, h }) => {
       document.querySelector('[data-datatable-hscroll]').scrollTop = y
-      if (h != null) for (const b of document.querySelectorAll('[data-row-shell-band]')) b.style.height = `${b.parentElement.offsetHeight - h}px`
+      // 只改跟著內容捲的那幾帶;墊底的那一塊被撐高就黏不住,會讓下一項「前緣露底色」誤紅
+      if (h != null) for (const b of document.querySelectorAll('[data-row-shell-band]:not([data-row-shell-band="under"])')) { b.dataset.probeHeight ??= b.style.height; b.style.height = `${b.parentElement.offsetHeight - h}px` }
     }, { y, h })
     const pitch = await page.evaluate(() => document.querySelector('[data-datatable-panel="center"] [data-row-index]').getBoundingClientRect().height)
     await step(100 * pitch, null); await untilSettled(page)
@@ -449,10 +454,60 @@ const bedRasterProbe = async (page, browser, { wiggle = false } = {}) => {
     const events = await tracer.stop()
     const moved = (await page.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollTop)) - start
     return { tiles: events.filter((e) => e.name === 'RasterTask').length, moved, want: BED_STEPS * pitch }
-  } finally { await style.evaluate((n) => n.remove()).catch(() => {}) }
+  } finally {
+    await style.evaluate((n) => { n.remove(); for (const b of document.querySelectorAll('[data-probe-height]')) { b.style.height = b.dataset.probeHeight; delete b.dataset.probeHeight } }).catch(() => {})
+  }
+}
+// 前緣那一排磚還沒畫好的那一張,要看得到墊底的骨架(2026-12-24)。一次滾很遠(遠超過瀏覽器預先畫的範圍),合成器先捲過去、整條骨架還沒畫好:
+// 每一張截圖的表身(釘選欄與中央)切成 40px 一帶(= 一列高,骨架底每一帶至少有一條列底線或色條),整帶一個墨跡點都沒有 = 露出底色。
+// 對照組兩個,都必須看得到露底色:藏掉墊底的那一塊;上面那幾帶的底左右不讓 1px(整層都不透明時,瀏覽器把沒畫好的磚直接填成底色,墊底的看不到)。
+const EDGE_JUMPS = 6
+const EDGE_JUMP_PX = 6000
+const EDGE_CONTROLS = { '藏掉墊底的骨架': '[data-row-shell-band="under"]{visibility:hidden !important}', '上面那幾帶的底蓋到邊': '[data-row-shell-band] > .dtMountedGround{left:0 !important;right:0 !important}' }
+const leadingEdgeProbe = async (page, css = '') => {
+  const style = css ? await page.addStyleTag({ content: css }) : null
+  const cdp = await page.context().newCDPSession(page), shots = []
+  cdp.on('Page.screencastFrame', ({ data, sessionId }) => { shots.push(data); cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}) })
+  try {
+    const top = () => page.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollTop)
+    await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop = 0 }); await untilSettled(page)
+    const band = await page.evaluate(dtVisibleBand, 0)
+    const at = { x: (band.centerLeft + band.centerRight) / 2, y: (band.top + band.bottom) / 2 }
+    await page.mouse.move(at.x, at.y); await untilSettled(page)
+    await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 })
+    let moved = 0
+    for (let i = 0; i < EDGE_JUMPS; i++) {
+      const from = await top()
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...at, deltaX: 0, deltaY: i % 2 ? -EDGE_JUMP_PX : EDGE_JUMP_PX })
+      if (await page.waitForFunction((prev) => Math.abs(document.querySelector('[data-datatable-hscroll]').scrollTop - prev) > 3000, from, { timeout: 5000, polling: 'raf' }).then(() => true).catch(() => false)) moved++
+      await untilSettled(page)
+    }
+    await cdp.send('Page.stopScreencast')
+    const bare = await page.evaluate(async ({ shots, band }) => {
+      const lanes = [[band.left, band.centerLeft], [band.centerLeft, band.centerRight], [band.centerRight, band.right]].filter(([a, b]) => b - a >= 16)
+      const out = []
+      for (const data of shots) {
+        const img = new Image(); img.src = `data:image/png;base64,${data}`; await img.decode()
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height
+        const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0)
+        const k = img.width / innerWidth; let bare = 0
+        for (const [a, b] of lanes) for (let y = band.top; y + 40 <= band.bottom; y += 40) {
+          // 左右各讓 4px:欄間線與凍結邊界線由別的層畫,沒畫好時照樣在
+          const w = Math.round((b - a - 8) * k), h = Math.round(40 * k), d = g.getImageData(Math.round((a + 4) * k), Math.round(y * k), w, h).data
+          let ink = 0
+          for (let i = 0; i < d.length; i += 4) if (Math.min(d[i], d[i + 1], d[i + 2]) < 250) ink++
+          if (!ink) bare++
+        }
+        out.push(bare)
+      }
+      return out
+    }, { shots, band })
+    return { moved, shots: shots.length, bare: bare.filter((n) => n > 0).length, worst: Math.max(0, ...bare) }
+  } finally { await cdp.detach().catch(() => {}); if (style) await style.evaluate((n) => n.remove()).catch(() => {}) }
 }
 /** 已掛載的列底下那一塊不透明的底:每個面板各一塊,上下緣 = 掛著的第一列 / 最後一列,疊在骨架底上面、列下面 */
-const mountedGround = (page) => page.evaluate(() => {
+const FILL_MIN_WIDTH = 20000 // 40 欄 × 500px
+const mountedGround = (page) => page.evaluate((FILL_MIN_WIDTH) => {
   const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
   return [...document.querySelectorAll('[data-datatable-rows] > [data-datatable-panel]')].map((lane) => {
     const side = lane.getAttribute('data-datatable-panel'), kids = [...lane.children]
@@ -463,9 +518,11 @@ const mountedGround = (page) => page.evaluate(() => {
     const off = Math.max(Math.abs(box.top - Math.min(...edges.map((e) => e.top))), Math.abs(box.bottom - Math.max(...edges.map((e) => e.bottom))), Math.abs(box.width - lane.clientWidth))
     const order = kids.findIndex((k) => k.hasAttribute('data-row-shell-band')) < kids.indexOf(cover) && kids.indexOf(cover) < kids.indexOf(rows[0])
     const alpha = c.getImageData(0, 0, 1, 1).data[3]
-    return { side, why: off > 0.5 ? `上下緣或寬差 ${off.toFixed(1)}px` : !order ? '順序不是 骨架底 → 蓋片 → 列' : alpha !== 255 ? '底不是不透明' : '' }
+    // 底的上面兩層用內陰影從四邊往內填:填的厚度不能跟著視窗大小走,否則很寬的表橫捲到中間、整條骨架又很高時,中間只剩最底那層顏色(2026-12-24)
+    const fill = Math.min(...[...lane.querySelectorAll('.dtMountedGround')].map((g) => Math.min(...[...getComputedStyle(g).boxShadow.matchAll(/ (\S+)px inset/gu)].map((m) => 2 * Number(m[1])))))
+    return { side, why: !(fill >= FILL_MIN_WIDTH) ? `底只填得滿 ${fill}px 寬(要 ≥ ${FILL_MIN_WIDTH})` : off > 0.5 ? `上下緣或寬差 ${off.toFixed(1)}px` : !order ? '順序不是 骨架底 → 蓋片 → 列' : alpha !== 255 ? '底不是不透明' : '' }
   })
-})
+}, FILL_MIN_WIDTH)
 
 // ── S1 鍵盤捲一列只動換進來的那一列(2026-12-17,BL-011;data-table-scroll-performance.spec.md 六之三「鍵盤捲一列只動換進來的那一列」)──
 // 試算表模式按方向鍵把格游標移出可視範圍,每按一下 = 一次「開始捲 + 停下」。量兩件事,都是那個性質本身:
@@ -1061,6 +1118,17 @@ try {
         const ctrlOk = ctrl.tiles > BED_TILE_BUDGET
         console.log(`${ctrlOk ? '✓' : '✗'} S7 對照組(每一步把骨架底的高度改一列):重畫 ${ctrl.tiles} 塊(要 > ${BED_TILE_BUDGET};量不到 = 這條的綠燈不構成證據)`)
         if (!ctrlOk) { failed++; controlBad++ }
+      }
+      const edge = await leadingEdgeProbe(page)
+      if (edge.moved < EDGE_JUMPS || !edge.shots) instrument('S7', `:一次滾 ${EDGE_JUMP_PX}px 要動 ${EDGE_JUMPS} 次、實際 ${edge.moved} 次,截圖 ${edge.shots} 張 —— 沒量到前緣`)
+      else {
+        if (edge.bare) failed++
+        console.log(`${edge.bare ? '✗' : '✓'} S7 前緣的磚還沒畫好時看到的是骨架:一次滾 ${EDGE_JUMP_PX}px × ${EDGE_JUMPS},${edge.shots} 張截圖裡露出底色 ${edge.bare} 張(要 0;最多 ${edge.worst} 帶)`)
+        for (const [what, css] of Object.entries(EDGE_CONTROLS)) {
+          const ctrl = await leadingEdgeProbe(page, css)
+          console.log(`${ctrl.bare ? '✓' : '✗'} S7 對照組(${what}):${ctrl.shots} 張截圖裡露出底色 ${ctrl.bare} 張(要 > 0;量不到 = 上一條的綠燈不構成證據)`)
+          if (!ctrl.bare) { failed++; controlBad++ }
+        }
       }
       const bad = lanes.filter((l) => l.why)
       if (bad.length || !lanes.length) failed++

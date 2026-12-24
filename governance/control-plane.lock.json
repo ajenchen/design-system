@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:47842f9e445e3a3eb064ad07bd563e3ef6750876bca4d1f5518d024b7662ee65",
+      "hash": "sha256:3fd50b17b62a4656d505a0a7ff6f4b32a6b7a91064e59db45e922923677384b8",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:4d4a6893b97be1629d0c81a75743c2045162f4fb0130ee709f297f369333125c",
+      "hash": "sha256:c3c0b703da14816c265beb1b87acbfdd05d7828227c64907874a9e55c0cfd2db",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132576,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:bcfbfca168404ef4af6a0902296cdc57e76c961da58be5b5d6bec2bed45ff79d",
+  "inputDigest": "sha256:d22b807e9a5d1d2fa8a186fb5cfcc4775a99080e58c54b90732f966e8e91f813",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:c206874df31f32e39bb7328b5df07dd4b940fffc6afed8c040316029b5449526",
+  "snapshotDigest": "sha256:9f0f7a1b7b41f9f9f8f0db48c5105b8615e42eb67550ce6cb75f9aac1982aabd",
   "sources": [
     {
       "hash": "sha256:a77806f9c7bef41e77e8e79a4b322a1f06170fba639a6b026a87b02f571b2bf9",
@@ -3093,7 +3093,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 91,
-      "hash": "sha256:b80baed9a31e4e1fa28544d948fafa96cc91a65f9c94427866358cf103d3b3f8",
+      "hash": "sha256:9646db3434ca54007232723590ed546673181a6335b92a25f9c17582372bc3e0",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3378,7 +3378,7 @@
         "scripts/generated/"
       ],
       "files": 863,
-      "hash": "sha256:103b9c24d33dad1cef5eb09a7f42b28354d2a9c4bc740a7520dda3cebe5b9a37",
+      "hash": "sha256:170092f2e72e1539a56741799273dfe9fff3e65ebb9faedf4f1b9897abe8494b",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

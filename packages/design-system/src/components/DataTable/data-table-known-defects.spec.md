@@ -16,7 +16,7 @@
 
 | 現象 | 什麼情況會遇到 | 影響 | 繞法 | 為什麼還沒修 | 下一步 |
 |---|---|---|---|---|---|
-| 快速捲動時前緣先白一張,下一張才是骨架底 | 畫面一次跳太遠:關掉平滑捲動的電腦,或滾輪在主執行緒忙時被扣著一次放行。有列長高的表,骨架底仍分上下兩塊,也還會遇到。手勢剛開始、還沒換過列時偶爾缺一塊磚 | 閃一格,內容不會錯,停手就正常。關掉平滑捲動時 8 趟有 4 趟閃 1–2 張;平滑捲動開著(系統預設)用真滾輪,三種速度 120 趟都是 0 張 | 開著系統的平滑捲動;產品沒有參數可調 | 瀏覽器先把畫面捲過去,那一塊還沒畫好;做法與數字住 `./data-table-scroll-performance.spec.md`「已知殘留」 | 沒有登記;不變差由 `data-table-scroll-cost.mjs` S7 守 |
+| 快速捲動時,骨架的列線前後對不齊 | 滾得很快、最前緣那幾列還沒畫好的時候 | 那一排看到的是墊底的骨架,跟上面那一段的列線差幾像素,停一兩張畫面;內容不會錯,停手就正常 | 不用;產品沒有參數可調 | 瀏覽器先把畫面捲過去,前緣還沒畫好;做法與數字住 `./data-table-scroll-performance.spec.md`「已知殘留」 | 沒有登記;不變差由 `data-table-scroll-cost.mjs` S7 守 |
 | 捲動時,自動隱藏的捲軸滑塊沒有跟著浮出來 | macOS 以外把捲軸設成自動隱藏(少數 Windows / Android 設定、Linux 測試旗標) | 看不到捲到哪裡;捲動本身正常 | 指標移到捲軸上就出現;Windows 預設的常駐捲軸沒有這個問題 | Chromium 只有 macOS 的捲軸動畫會為「程式寫入的捲動」顯示滑塊(`mac_scrollbar_animator_impl.mm`),DS 改不到 | 沒有登記 |
 | 兩條捲軸各有一半看不到(**未結**:2026-09-08 使用者在 Windows Chrome 回報;之後捲軸結構換過,現在還會不會,沒有記載) | Windows;Chrome 版本、系統縮放、瀏覽器縮放、哪張表都還不知道 | 捲軸看不全、不好拖 | 沒有 | Mac 模擬重現不了,原因沒有定論。當時改了兩處:Chromium 的捲軸回到瀏覽器預設的寬與顏色;補上填滿高度時漏扣的外框邊框 2px | 要 Windows 的截圖與左邊缺的環境資料;模擬 Windows 幾何的裁切由 `scripts/gates/browser/data-table-scrollbar-visibility.mjs` 守 |
 
@@ -86,7 +86,7 @@
 | 開著的選單,它的格子捲到釘選欄底下就跟著藏 | 浮層把「被黏住的東西蓋住」也算看不到 | B9 |
 | 滑鼠停在列上,捲動不卡 | 列首把手、直捲軸頂端那一塊各自一層,捲動盒墊不透明的底(`./data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」) | `data-table-scroll-cost.mjs` S0b、S0c |
 | 有外殼與 AI 入口鈕的頁面,停在表格上一滾不卡一下 | 表格外框那一圈、入口鈕外面的裁切框與鈕各自一層;外殼主欄的焦點框圖層平常 `invisible`;三處要一起改(`./data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」) | `data-table-scroll-cost.mjs` S0d、S0e |
-| 快速捲動,前緣不閃空白 | 骨架底整條不動,掛著的列底下墊一塊不透明的底。**還在**的情況見上方「還在的缺陷」 | `data-table-scroll-cost.mjs` S7 |
+| 快速捲動,前緣不閃空白 | 骨架底整條不動,掛著的列底下墊一塊不透明的底;最底下再墊一塊黏在可視範圍上的骨架,前緣還沒畫好時看到的是它 | `data-table-scroll-cost.mjs` S7 |
 | 沒有人在拖時,捲動不重跑整張表 | 拖曳中列才向拖曳容器登記,容器與內容分開更新 | `data-table-scroll-cost.mjs` R7 |
 | 捲軸的顏色跟系統一樣,Firefox 也是 | 全部交給 `color-scheme` | `data-table-scrollbar-color.mjs` S4 / S5 |
 
