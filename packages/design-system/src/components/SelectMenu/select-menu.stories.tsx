@@ -218,6 +218,9 @@ export const OptionStates: StoryObj = {
 const LoadErrorProbe = () => {
   const [retried, setRetried] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState<string | null>(null)
+  // 「關聯工單」:打得到工單的字就列出來,關鍵字空白或找不到的字才失敗
+  const [query, setQuery] = useState('')
+  const found = query ? releaseIssueOptions.filter(({ label }) => label.includes(query)) : []
   const cell = (key: string, field: (state: { optionsError: { onRetry: () => void }; optionsLoading: boolean }) => React.ReactNode) => (
     <div className="max-w-xs" data-probe={key} data-retried={retried[key] ?? 0}>
       {field({ optionsLoading: loading === key, optionsError: { onRetry: () => { setRetried((r) => ({ ...r, [key]: (r[key] ?? 0) + 1 })); setLoading(key) } } })}
@@ -232,7 +235,7 @@ const LoadErrorProbe = () => {
       {cell('button', (s) => <SelectMenu options={[]} searchable aria-label="倉庫" {...s}><Button variant="tertiary" size="sm" endIcon={ChevronDown}>倉庫</Button></SelectMenu>)}
       {cell('people', (s) => <PeoplePicker value={null} people={[]} aria-label="指派人員" {...s} />)}
       <div className="max-w-xs" data-probe="kept"><Select options={releaseOptions} defaultValue={null} aria-label="部署版本" optionsError={{ onRetry: () => {} }} /></div>
-      <div className="max-w-xs" data-probe="suggested"><Select options={[]} suggestions={releaseIssueOptions} searchable filterOption={false} defaultValue={null} aria-label="關聯工單" optionsError={{ onRetry: () => {} }} /></div>
+      <div className="max-w-xs" data-probe="suggested"><Select options={found} suggestions={releaseIssueOptions} searchable filterOption={false} onSearchChange={setQuery} defaultValue={null} aria-label="關聯工單" optionsError={found.length ? undefined : { onRetry: () => {} }} /></div>
       <div className="max-w-xs" data-probe="message"><Select options={[]} defaultValue={null} aria-label="貨架" optionsError={{ onRetry: () => {}, message: '沒有網路連線' }} /></div>
       <div className="max-w-xs" data-probe="empty"><Select options={[]} defaultValue={null} aria-label="部署範本" /></div>
     </ExampleStack>
