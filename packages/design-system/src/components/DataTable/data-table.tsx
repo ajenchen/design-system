@@ -4208,6 +4208,7 @@ function DataTableInner<TData extends RowData>(
    * 滑鼠停在釘選欄(左 / 右面板)上時在捲動盒標 `data-pinned-pointer`:滾輪捲到頂或底不帶動外面的頁面,跟 beta.167 一樣(規則與理由在 data-table.css)。
    * - 只認滑鼠 —— 手指每滑一次都重新決定要捲誰,沒有「被外面那層佔住」的問題,到底照舊輪到頁面。
    * - 只管滾輪 —— 同一條樣式連鍵盤也擋(焦點在釘選欄的勾選框、到底後按 PageDown,頁面不動),所以按著鍵的時候拿掉、放開再標回來。
+   *   按著鍵切去別的視窗(Cmd+Tab)收不到放開,視窗失去焦點也算放開。
    * - 直接改屬性、不進 React state:滑鼠進出一次不該重畫整張表。用原生事件:React 的 `onPointerLeave` 把從釘選欄開出去的選單也算在裡面,
    *   滑鼠移進選單不算離開,選單在滑鼠底下關掉時標記就留在表上。面板拿掉時(取消釘選)不會有離開事件,在這裡清掉。
    */
@@ -4219,16 +4220,18 @@ function DataTableInner<TData extends RowData>(
         off = null
         if (!el) return
         const mark = (on: boolean) => { centerBodyRef.current?.toggleAttribute('data-pinned-pointer', on) }
-        const onKey = (e: KeyboardEvent) => mark(e.type === 'keyup')
+        const onKey = (e: Event) => mark(e.type !== 'keydown')
         const leave = () => {
           window.removeEventListener('keydown', onKey, true)
           window.removeEventListener('keyup', onKey, true)
+          window.removeEventListener('blur', onKey)
           mark(false)
         }
         const enter = (e: PointerEvent) => {
           if (e.pointerType !== 'mouse') return
           window.addEventListener('keydown', onKey, true)
           window.addEventListener('keyup', onKey, true)
+          window.addEventListener('blur', onKey)
           mark(true)
         }
         el.addEventListener('pointerenter', enter)
@@ -7097,9 +7100,10 @@ function DataTableInner<TData extends RowData>(
     if (!cb) return
     const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
     if (dir) {
-      if (maxScrollXRef.current <= 0) return
+      const x = Math.min(maxScrollXRef.current, Math.max(0, scrollXRef.current + dir * KEYBOARD_HSCROLL_PX))
+      if (Math.abs(x - scrollXRef.current) < 1) return
       e.preventDefault()
-      applyScrollX(scrollXRef.current + dir * KEYBOARD_HSCROLL_PX)
+      applyScrollX(x)
       return
     }
     const page = Math.max(KEYBOARD_HSCROLL_PX, cb.clientHeight - agHeaderH - KEYBOARD_HSCROLL_PX)
@@ -7107,9 +7111,11 @@ function DataTableInner<TData extends RowData>(
     const dy = e.key === 'ArrowDown' ? KEYBOARD_HSCROLL_PX : e.key === 'ArrowUp' ? -KEYBOARD_HSCROLL_PX
       : e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey) ? page : e.key === 'PageUp' || (e.key === ' ' && e.shiftKey) ? -page
         : e.key === 'End' ? maxY : e.key === 'Home' ? -maxY : 0
-    if (!dy || maxY <= 0) return
+    const y = Math.min(maxY, Math.max(0, cb.scrollTop + dy))
+    // 已經到底(頂、最左、最右)就不攔:交給瀏覽器接著捲外面的頁面,跟聚焦在原生捲動區上一樣(beta.167)
+    if (!dy || Math.abs(y - cb.scrollTop) < 1) return
     e.preventDefault()
-    cb.scrollTop = Math.min(maxY, Math.max(0, cb.scrollTop + dy))
+    cb.scrollTop = y
   }
 
   // Single mode 用 RadioGroup wrap 整 table(Radix RadioGroup 用 context 傳遞 value/onValueChange;它的根不是 Tab 停點,BL-366)

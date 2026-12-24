@@ -80,7 +80,9 @@
  *         把手一捲就藏起來,停手後指標不動再滾一次也要捲。表還沒到底時外層頁面一點都不動;拖著的兩種另外停在半個像素上再滾一次
  *         (影子左上角貼著指標,差半個像素瀏覽器就判成停在影子旁邊,2026-12-23),再各拖到表格外面滾一次。零件清單用掃的核對:表格外框裡每隔 5px 打一點,打不到捲動盒、也不是上面這幾種零件的,指名紅(新零件不會漏)
  *     B14 停在釘選欄上捲到底(頂)再同方向滾,外面的頁面不動,馬上往回滾表格就動;移到中間欄、從釘選欄打開的選單關掉後、焦點在釘選欄的控件上按 PageDown,到底都照舊輪到頁面;
- *         直向沒得捲的表格,停在釘選欄上滾,整頁照常捲。修前(2026-12-24):到底後頁面跟著捲,往回滾也是頁面在動,表格要停半秒或移動滑鼠才動
+ *         按著鍵切去別的視窗(收不到放開)再回來,滑鼠沒動,規則還在;直向沒得捲的表格,停在釘選欄上滾,整頁照常捲。修前(2026-12-24):到底後頁面跟著捲,往回滾也是頁面在動,表格要停半秒或移動滑鼠才動
+ *     B15 焦點在捲動區停點,捲到底、頂、最右、最左之後再按同方向的鍵(方向鍵、PageUp / PageDown、空白鍵、Home / End 共 10 種),頁面接著捲;還沒到邊緣時只捲表格、一下 40px。
+ *         修前(2026-12-24):到了邊緣按鍵還是被表格攔下,頁面不動(beta.167 會動)
  *   `--only=proxy` 只跑這一段。
  *
  * `--selftest`:不改產品,在頁面注入兩種破法,各自必須讓對應斷言變紅(儀器先證明它會紅,M32):
@@ -832,6 +834,8 @@ const PROXY_SABOTAGE = {
   pinned: { css: '[data-datatable-hscroll]{overscroll-behavior-y:auto !important}' },
   left: { events: ['pointerleave'], sel: '[data-datatable-panel]' },
   contain: { css: '[data-datatable-hscroll]{overscroll-behavior-y:contain !important}' },
+  // 到了邊緣按鍵還是攔下(修前)/ 還沒到邊緣就不攔,瀏覽器跟著再捲一次
+  eat: { key: 'eat' }, twice: { key: 'pass' },
   touch: { css: '[data-datatable-vscroll-proxy][data-active],[data-datatable-hscroll-proxy][data-active]{pointer-events:auto !important}' },
 }
 const PROXY_SEL = '[data-datatable-hscroll-proxy],[data-datatable-vscroll-proxy],[data-datatable-vscroll-start],[data-datatable-vscroll-start-hit]'
@@ -873,10 +877,12 @@ async function runProxyLane(page, name, { touch = false } = {}) {
       // 也看 relatedTarget:React 的「進入」是從旁邊那個元素的 pointerout 算出來的
       const block = (e) => { if ([e.target, e.relatedTarget].some((n) => n instanceof Element && n.closest(sel))) e.stopImmediatePropagation() }
       for (const type of s.events ?? []) window.addEventListener(type, block, true)
+      const key = (e) => { if (s.key === 'eat') e.preventDefault(); else e.preventDefault = () => {} }
+      if (s.key) window.addEventListener('keydown', key, true)
       const style = document.createElement('style'); style.textContent = s.css ?? ''; document.head.append(style)
       if (s.drop) for (const el of document.querySelectorAll(s.drop[0])) el.removeAttribute(s.drop[1])
       if (s.stealFocus) window.addEventListener('mousedown', () => setTimeout(() => document.querySelector('[data-datatable-scroll-stop]')?.focus({ preventScroll: true }), 0), true)
-      window.__proxySabotage = () => { for (const type of s.events ?? []) window.removeEventListener(type, block, true); style.remove() }
+      window.__proxySabotage = () => { for (const type of s.events ?? []) window.removeEventListener(type, block, true); window.removeEventListener('keydown', key, true); style.remove() }
     }, [PROXY_SABOTAGE[key], PROXY_SABOTAGE[key].sel ?? PROXY_SEL])
   }
   const mid = { x: (g.left.r + (g.right?.l ?? g.box.r)) / 2, y: (g.header.b + g.box.b) / 2 }
@@ -1018,10 +1024,11 @@ async function runProxyLane(page, name, { touch = false } = {}) {
     /** 表格捲到底(頂)之後,同一串滾輪再往前 240px、接著往回 240px:回傳 [頁面最多被帶動多少, 表格往回動了多少]。
      *  用 CDP 的連續手勢:`mouse.wheel` 每一格自成一串,瀏覽器每次重新決定捲誰,量不到「同一串留在頁面那一層」 */
     const cdp = await page.context().newCDPSession(page)
-    const turn = async (pt, sign) => {
+    const turn = async (pt, sign, meanwhile) => {
       await page.evaluate(() => scrollTo(0, 200)); await boxTo(page, 0, sign > 0 ? 1e7 : 0)
       const x = Math.round(pt.x), y = Math.round(pt.y)
       await page.mouse.move(x, y - 20); await page.mouse.move(x, y)
+      await meanwhile?.()
       await page.waitForTimeout(700) // 固定等待:同上,讓這一段是新的一串
       const a = await boxAt(page)
       await page.evaluate(() => { window.__b14 = 0; window.onscroll = () => { window.__b14 = Math.max(window.__b14, Math.abs(scrollY - 200)) } })
@@ -1034,6 +1041,9 @@ async function runProxyLane(page, name, { touch = false } = {}) {
     for (const [k, r] of [['左釘選欄', g.left], ['右釘選欄', g.right]]) for (const [end, sign] of [['底', 1], ['頂', -1]]) turns.push([`${k}捲到${end}`, ...(await turn(pinnedAt(r), sign))])
     check(`B14 ${lane}:停在釘選欄上捲到底(頂)再滾,頁面不動`, turns.every(([, out]) => out === 0), turns.map(([k, out]) => `${k} ${out}px`).join('、'))
     check(`B14 ${lane}:停在釘選欄上捲到底(頂),往回滾表格馬上動`, turns.every(([, , back]) => back > 200), turns.map(([k, , back]) => `${k} ${back}px`).join('、'))
+    const [out, back] = await turn(pinnedAt(g.left), 1, async () => { await page.keyboard.down('Meta'); await page.evaluate(() => window.dispatchEvent(new Event('blur'))) })
+    await page.keyboard.up('Meta')
+    check(`B14 ${lane}:停在釘選欄上按著 Cmd 切去別的視窗再回來,規則還在`, out === 0 && back > 200, `頁面動了 ${out}px、往回滾表格動了 ${back}px`)
     await sabotage('left')
     const [moved] = await turn(mid, 1)
     check(`B14 ${lane}:從釘選欄移到中間欄,捲到底照舊輪到頁面`, moved > 150, `頁面動了 ${moved}px`)
@@ -1064,6 +1074,31 @@ async function runProxyLane(page, name, { touch = false } = {}) {
       check(`B14 ${lane}:焦點在釘選欄的控件上,捲到底後按 PageDown 照舊輪到頁面`, went > 200, `頁面動了 ${went}px`)
     }
     await page.evaluate(() => scrollTo(0, 0))
+  }
+  // B15:與捲軸佔不佔版面無關,只在一條 lane 量
+  if (name === 'overlay') {
+    /** 表格捲到 (x, y)、頁面停在四邊都還能捲的位置,焦點在停點上按一下 key:回傳 [表格往前動了多少, 頁面往前動了多少](sign:往哪一邊算往前;chains:頁面該動,等到它動了再讀) */
+    const tap = async (key, x, y, sign, chains) => {
+      await boxTo(page, x, y)
+      await page.evaluate(() => { scrollTo(150, 200); document.querySelector('[data-datatable-scroll-stop]').focus({ preventScroll: true }) })
+      const a = await boxAt(page), p = await pageAt()
+      await page.keyboard.press(key)
+      const z = await boxSettled(page)
+      if (chains) await page.waitForFunction(([x, y]) => Math.abs(scrollX - x) + Math.abs(scrollY - y) > 30, [p.x, p.y], { timeout: 800 }).catch(() => {})
+      const q = await pageAt()
+      return [(z.x - a.x + z.y - a.y) * sign, (q.x - p.x + q.y - p.y) * sign]
+    }
+    await sabotage('eat')
+    const edge = []
+    for (const [label, x, y, sign, keys] of [['底', 200, 1e7, 1, ['ArrowDown', 'PageDown', 'Space', 'End']], ['頂', 200, 0, -1, ['ArrowUp', 'PageUp', 'Shift+Space', 'Home']], ['最右', 1e7, 300, 1, ['ArrowRight']], ['最左', 0, 300, -1, ['ArrowLeft']]]) {
+      for (const key of keys) edge.push([`${label} ${key}`, ...(await tap(key, x, y, sign, true))])
+    }
+    check(`B15 ${lane}:捲到邊緣再按同方向的鍵,頁面接著捲(${edge.length} 種)`, edge.every(([, box, out]) => box === 0 && out > 30), edge.map(([k, box, out]) => `${k} ${out}px${box ? `(表格動了 ${box}px)` : ''}`).join('、'))
+    await sabotage('twice')
+    const inside = []
+    for (const key of ['ArrowDown', 'ArrowRight']) inside.push([key, ...(await tap(key, 200, 300, 1))])
+    check(`B15 ${lane}:還沒到邊緣時只捲表格、一下 40px`, inside.every(([, box, out]) => Math.abs(box - 40) <= 1 && out === 0), inside.map(([k, box, out]) => `${k} 表格 ${box}px、頁面 ${out}px`).join('、'))
+    await page.evaluate(() => { document.activeElement?.blur(); scrollTo(0, 0) })
   }
   await page.evaluate(() => { document.getElementById('b13-pad').remove(); document.getElementById('b13-style').remove() })
   // B7 / B5
@@ -1321,5 +1356,5 @@ if (instrumentFail) {
 }
 console.log(failCount
   ? `\n✗ ${failCount} 項未通過`
-  : `\n✓ ${SELFTEST ? '對照組:拿掉裁切 / 表頭偏 3px / 注入錯值 / 表頭改回 auto / 攔下轉發 / 表頭一律吞滾輪 / 拿掉捲動區停點 / 攔下根節點讓位 / RadioGroup 根改回停點 / 關掉代理捲軸與釘選欄的各項修法時 H1–H3、T1–T3、A1–A5、B1–B14 如預期變紅(儀器有效)' : '表頭 / 表身兩種捲軸幾何下逐影格對齊;transform 祖先下版面量測不變;表頭不是捲動區、表頭上橫滑照樣捲;勾選表的捲動區鍵盤到得了、表頭控件走得到、Shift+Tab 走得出,全通過'}`)
+  : `\n✓ ${SELFTEST ? '對照組:拿掉裁切 / 表頭偏 3px / 注入錯值 / 表頭改回 auto / 攔下轉發 / 表頭一律吞滾輪 / 拿掉捲動區停點 / 攔下根節點讓位 / RadioGroup 根改回停點 / 關掉代理捲軸與釘選欄的各項修法時 H1–H3、T1–T3、A1–A5、B1–B15 如預期變紅(儀器有效)' : '表頭 / 表身兩種捲軸幾何下逐影格對齊;transform 祖先下版面量測不變;表頭不是捲動區、表頭上橫滑照樣捲;勾選表的捲動區鍵盤到得了、表頭控件走得到、Shift+Tab 走得出,全通過'}`)
 process.exit(failCount ? 1 : 0)
