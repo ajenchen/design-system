@@ -1,11 +1,10 @@
-// @anatomy-rationale:
+// @anatomy-rationale: (2026-12-24 複查)
+//   Inspector N/A — 尺寸、純圖示、寬度已經並排在 SizeMatrix,停用在 StateBehavior;沒有別頁看不到的值。
 //   ColorMatrix represented as StateBehavior「視覺狀態對照」段 — SegmentedControl
 //     不分 variant 色彩(全 DS 統一 surface / fg-secondary unselected,primary
 //     selected),色彩變化僅由 state 驅動。State 色彩矩陣(unselected / hover /
 //     selected / disabled × bg / text / border / z-index)已由 StateBehavior(5.)
 //     完整對照,獨立 ColorMatrix 會與 StateBehavior 重複。
-import * as React from 'react'
-import { useArgs } from 'storybook/preview-api'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AlignLeft, AlignCenter, AlignRight, List, LayoutGrid, Calendar } from 'lucide-react'
 import { SegmentedControl, SegmentedControlItem } from './segmented-control'
@@ -13,7 +12,7 @@ import { Badge } from '@/design-system/components/Badge/badge'
 import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
-const meta: Meta<React.ComponentProps<typeof SegmentedControl> & { iconOnly?: boolean }> = {
+const meta: Meta = {
   title: 'Design System/Components/SegmentedControl/設計規格',
   parameters: { layout: 'padded' },
 }
@@ -63,60 +62,11 @@ export const Overview: Story = {
   ),
 }
 
-export const Inspector: Story = {
-  name: '元件檢閱器',
-  args: {
-    size: 'md',
-    value: 'board',
-    width: 'hug',
-    iconOnly: false,
-    disabled: false,
-  },
-  argTypes: {
-    size: { control: 'radio', options: ['xs', 'sm', 'md', 'lg'] },
-    value: {
-      control: 'radio',
-      options: ['list', 'board', 'calendar'],
-      description: '目前檢視，點選下方項目也會同步。',
-    },
-    width: { control: 'inline-radio', options: ['hug', 'fill'], description: 'hug 按內容決定寬度，fill 等分整行。' },
-    iconOnly: { control: 'boolean', description: '整組改為只顯示圖示。' },
-    disabled: { control: 'boolean' },
-  },
-  render: function SegmentedControlInspector(args) {
-    const [, updateArgs] = useArgs<{ value: string }>()
-    return (
-      <ExampleSection
-        title="元件檢閱器"
-        description={<>切換選取值、尺寸、寬度和純圖示，查看同一組選項的排列。高度、字級和四種模式跟輸入欄位共用，對照見 Field 的<StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">設計規格</StoryLink>。</>}
-      >
-        <div className="max-w-md">
-          <SegmentedControl {...args} aria-label="檢視模式" onValueChange={(value) => updateArgs({ value })}>
-            {args.iconOnly ? (
-              <>
-                <SegmentedControlItem value="list" startIcon={List} aria-label="清單" />
-                <SegmentedControlItem value="board" startIcon={LayoutGrid} aria-label="看板" />
-                <SegmentedControlItem value="calendar" startIcon={Calendar} aria-label="行事曆" />
-              </>
-            ) : (
-              <>
-                <SegmentedControlItem value="list">清單</SegmentedControlItem>
-                <SegmentedControlItem value="board">看板</SegmentedControlItem>
-                <SegmentedControlItem value="calendar">行事曆</SegmentedControlItem>
-              </>
-            )}
-          </SegmentedControl>
-        </div>
-      </ExampleSection>
-    )
-  },
-}
-
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="四種尺寸" description="sm、md、lg 的高度和字級跟輸入欄位相同。xs 留給空間很小的工具列，以純圖示為主。選項有文字時從 sm 開始選。">
+      <ExampleSection title="四種尺寸" description={<>sm、md、lg 的高度和字級跟輸入欄位相同，數值看 Field 的<StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>。xs 留給空間很小的工具列，以純圖示為主。選項有文字時從 sm 開始選。</>}>
         <DocTable>
             <thead><tr><Th>屬性</Th><Th>xs</Th><Th>sm / md ★default / lg</Th></tr></thead>
             <tbody>
@@ -169,7 +119,7 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="視覺狀態對照">
+      <ExampleSection title="視覺狀態對照" description="相鄰邊框重疊 1px，只有最外側兩端保留圓角。選中的框和鍵盤焦點框都不會被旁邊的選項蓋住。">
         <DocTable>
             <thead><tr><Th>State</Th><Th>Bg</Th><Th>Text</Th><Th>Border</Th><Th>Z-index</Th></tr></thead>
             <tbody>
@@ -177,6 +127,7 @@ export const StateBehavior: Story = {
               <tr><Td>Hover unselected</Td><Td><TokenCell token="--surface" display="bg-surface(不變)" /></Td><Td><TokenCell token="--foreground" display="text-foreground" /></Td><Td><TokenCell token="--border-hover" display="border-border-hover" /></Td><Td mono>z-[5](hover 邊框浮上)</Td></tr>
               <tr><Td>Selected</Td><Td><TokenCell token="--surface" display="bg-surface" /></Td><Td><TokenCell token="--primary" display="text-primary" /></Td><Td><TokenCell token="--primary" display="border-primary" /></Td><Td mono>z-10(浮在相鄰 item border 上)</Td></tr>
               <tr><Td>Hover selected</Td><Td><TokenCell token="--surface" display="bg-surface(不變)" /></Td><Td><TokenCell token="--primary-hover" display="text-primary-hover" /></Td><Td><TokenCell token="--primary-hover" display="border-primary-hover" /></Td><Td mono>z-10(同 Selected)</Td></tr>
+              <tr><Td>Keyboard focus</Td><Td mono>不變</Td><Td mono>不變</Td><Td><TokenCell token="--ring" display="outline 2px --ring,往外 2px" /></Td><Td mono>z-20(選中的維持 z-10)</Td></tr>
               <tr><Td>Disabled</Td><Td mono>bg-surface(不變)</Td><Td mono>text-fg-disabled</Td><Td mono>border-border(不變,hover 鎖定)</Td><Td>—</Td></tr>
             </tbody>
           </DocTable>
@@ -207,8 +158,6 @@ export const StateBehavior: Story = {
           </div>
         </div>
       </ExampleSection>
-
-      <ExampleSection title="相鄰選項的邊框" description="相鄰邊框重疊 1px，選中項目的邊框置頂。只有最外側兩端保留圓角。" />
     </ExampleStack>
   ),
 }
@@ -255,7 +204,6 @@ export const Accessibility = {
         <li>在 Toolbar 內，左右鍵沿工具列移動，上下鍵在組內循環。</li>
         <li>停用選項時，同時設 <code>disabled</code> 和 <code>disabledReason</code>。這樣的選項能聚焦並讀出原因，但不能選取。只設 <code>disabled</code> 的選項會被略過。</li>
       </TutorialList>
-      <DocText>鍵盤焦點框向外延伸 2px，並以 <code>focus-visible:z-20</code> 顯示在相鄰選項上方。</DocText>
     </ExampleSection>
   ),
 }

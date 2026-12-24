@@ -9,7 +9,7 @@ import { CalendarDemo, ENGLISH_CALENDAR_LABELS } from './_calendar-demo'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 import { CATEGORICAL_HUES, type CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<typeof Calendar> = {
   title: 'Design System/Components/Calendar/設計規格',
@@ -73,17 +73,17 @@ const WEEK_START_LABELS: Record<string, string> = { 0: '0 週日', 1: '1 週一'
 const WEEK_START_OPTIONS = [0, 1, 2, 3, 4, 5, 6]
 
 // ── 1. 元件總覽 ────────────────────────────────────────────────────────────────
-// 部位與參數速查照 calendar.spec.md「月檢視 › Anatomy」與「API(第一段)」;浮層兩個部位點了才出現,畫面在「狀態行為」那幾則
+// 部位與參數速查照 calendar.spec.md「月檢視 › Anatomy」與「API(第一段)」;詳情點了才出現,怎麼打開寫在「狀態行為」
 const OVERVIEW_PARTS: [string, string][] = [
   ['工具列', '左側換月，右側切換檢視或新增事件。工具列與月曆之間用緊密間距。'],
-  ['外框', '圍住星期與日期。開啟 flush 時貼齊左右和下緣，只保留格線。'],
   ['星期', '名稱置中，只畫底線。空間不足時縮成一個字。'],
   ['週數', '可選的左欄寬 33px，週數與日期同樣放在 24px 方框內。'],
   ['日期', '左上角的方框為 24 × 24px。今天有實心底，每月首日加上月份。'],
   ['全天事件', '跨日長條使用淡底，換週時切開，切口保留直角。'],
   ['時段事件', '依序顯示類別色條、灰色開始時間和標題，不填底色。'],
   ['更多事件', '日期格放不下時，末列改為同高的「+N」。按下可看當天清單。'],
-  ['詳情', '點事件開啟。展開後的清單與詳情見「狀態行為」。'],
+  ['外框', '圍住星期與日期。開啟 flush 時貼齊左右和下緣，只保留格線。'],
+  ['詳情', '點事件開啟，見「狀態行為」。'],
 ]
 const OVERVIEW_PROPS: [string, string][] = [
   ['events', '提供事件清單。每筆的結束時間 end 不包含在事件範圍內。'],
@@ -109,20 +109,13 @@ const OVERVIEW_PROPS: [string, string][] = [
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    // 外層 = 沒有頁首的內容區(body):上下由容器照 layoutSpace.spec.md 自己判 —— 頂規則 2(第一個是月曆工具列的按鈕與右欄小標 → tight);
-    // 底規則 4:最後一塊是右欄的說明表(一般元素,比左欄月曆長)→ 撐滿的容器底 bottom 48【AI 推導 2026-11-29:照規則落地,修前四邊手寫 loose】
-    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex max-lg:flex-col gap-[var(--layout-space-loose)]">
-      <div className="flex-1 min-w-0 max-lg:h-full max-lg:flex-none">
-        <CalendarDemo events={sampleEvents} defaultReferenceDate={now} today={now} locale={LOCALE} />
-      </div>
-      {/* 右欄不設捲動:捲動區沒有可聚焦的東西時鍵盤捲不到(axe scrollable-region-focusable),內容比視窗高就整頁捲 */}
-      <ExampleStack className="w-full lg:w-80 shrink-0 wrap-anywhere">
-        <ExampleSection title="部位">
+    <div className="p-[var(--layout-space-loose)] bg-canvas">
+      <ExampleStack>
+        <ExampleSection title="部位" description={<>畫面見<StoryLink kind="Design System/Components/Calendar/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>，各項設定都能切換。</>}>
           <DocTable>
+            <thead><tr><Th>部位</Th><Th>說明</Th></tr></thead>
             <tbody>
-              {OVERVIEW_PARTS.map(([part, note]) => (
-                <tr key={part}><Td className="whitespace-nowrap">{part}</Td><Td>{note}</Td></tr>
-              ))}
+              {OVERVIEW_PARTS.map(([part, note]) => <tr key={part}><Td className="whitespace-nowrap">{part}</Td><Td>{note}</Td></tr>)}
             </tbody>
           </DocTable>
         </ExampleSection>
@@ -130,7 +123,7 @@ export const Overview: Story = {
           <TutorialList>
             {OVERVIEW_PROPS.map(([prop, note]) => (
               <li key={prop}>
-                {/* 一個名稱一段 code:名稱不斷行,連著寫會凸出 320 寬的右欄 */}
+                {/* 一個名稱一段 code:名稱不斷行,連著寫會凸出窄畫面 */}
                 {prop.split(' / ').map((name, i) => <Fragment key={name}>{i > 0 && ' / '}<code>{name}</code></Fragment>)} {note}
               </li>
             ))}
@@ -396,22 +389,36 @@ export const ColorMatrix: Story = {
 }
 
 // ── 5. 狀態行為 ─────────────────────────────────────────────────────────────
+const STATES: [action: string, change: React.ReactNode, restore: string][] = [
+  ['按「+N」', '以那一格為中心展開當天清單，碰到視窗邊緣就推回，留 8px。標題列固定，最多露出九列半，其餘在清單裡捲動。', '按 Esc 或點清單外面'],
+  ['按事件', '詳情寬 360px，開在事件右側，放不下就翻到左側。事件維持滑過時的底色。', '按 Esc、× 或點詳情外面'],
+  ['在清單裡按事件', '詳情開在清單旁邊，清單留著，那一列維持醒目。', 'Esc 先關詳情，再關清單'],
+  ['按日期格的空白處', <>觸發 <code>onDateClick</code>。相鄰月份的淡色日期也一樣。</>, '由產品決定'],
+]
+
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas flex flex-col gap-2">
-      <div data-story-notes>
-        <TutorialList>
-          <li>月曆以實心圓標出今天。相鄰月份的淡色日期仍可點選，點空白處觸發 <code>onDateClick</code>。</li>
-          <li>移入跨日長條，底色改用同色系第 2 階。移入有時段的事件，底色改用 <code>--neutral-hover</code>。日期格本身不變色。</li>
-          <li>日期格與事件可分別設為唯讀，工具列仍可新增。</li>
-          <li>「+N」清單以那一格為中心展開，碰到視窗邊緣就推回，留 8px。標題列固定，最多露出九列半，其餘在清單裡捲動。</li>
-          <li>詳情寬 360px，開在事件右側，放不下就翻到左側。從清單打開時，清單留著，那一列維持醒目。Esc 先關詳情，再關清單。</li>
-        </TutorialList>
-      </div>
-      <div className="flex-1 min-h-0">
-        <CalendarDemo events={sampleEvents} defaultReferenceDate={now} today={now} locale={LOCALE} />
-      </div>
+    <div className="p-[var(--layout-space-loose)]">
+      <ExampleSection title="按下去會開出什麼" description={<>到展示的<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:切換日、週、月、議程">團隊行事曆</StoryLink>切到「月」操作。滑過與唯讀的樣子見<StoryLink kind="Design System/Components/Calendar/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>}>
+        <DocTable>
+          <thead><tr><Th>動作</Th><Th>變化</Th><Th>怎麼恢復</Th></tr></thead>
+          <tbody>
+            {STATES.map(([action, change, restore]) => <tr key={action}><Td>{action}</Td><Td>{change}</Td><Td>{restore}</Td></tr>)}
+          </tbody>
+        </DocTable>
+      </ExampleSection>
+    </div>
+  ),
+}
+
+// 只供自動檢查(play:今天的標示、換月再回到今天):讀者在「元件檢閱器」操作
+export const MonthNavigation: Story = {
+  name: '狀態行為:換月再回到今天',
+  tags: ['test-only'],
+  render: () => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <CalendarDemo events={[]} defaultReferenceDate={now} today={now} locale={LOCALE} />
     </div>
   ),
   play: async ({ canvasElement }) => {

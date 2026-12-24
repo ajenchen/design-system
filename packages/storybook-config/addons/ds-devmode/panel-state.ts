@@ -15,9 +15,18 @@ export function inspectionState(api: API) {
   const empty = { payload: null, status: '' }
   let state: Snapshot = { ...empty, mode: 'off', pickMode: 'component', selection: 0 }
   const listeners = new Set<() => void>()
-  function update(patch: Partial<Snapshot>) {
-    state = { ...state, ...patch }
+  // One pick sends its mode, a loading status and its result back to back.
+  // Give the result a moment to arrive, so the panel draws once, not per message.
+  let waiting = 0
+  function notify() {
+    window.clearTimeout(waiting)
+    waiting = 0
     listeners.forEach(fn => fn())
+  }
+  function update(patch: Partial<Snapshot>, soon = false) {
+    state = { ...state, ...patch }
+    if (!soon) notify()
+    else waiting ||= window.setTimeout(notify, 30)
   }
   function reveal() {
     if (!api.getIsPanelShown()) api.togglePanel(true)
@@ -26,7 +35,7 @@ export function inspectionState(api: API) {
   api.on(EVENTS.TOGGLE, (mode: DevmodeMode) => {
     if (mode === state.mode) return
     if (mode !== 'off' && state.mode === 'off') reveal()
-    update(mode === 'off' ? { ...empty, mode, pickMode: 'component' } : { mode })
+    update(mode === 'off' ? { ...empty, mode, pickMode: 'component' } : { mode }, mode !== 'off')
   })
   // Hover, resize and distance updates also emit INSPECT. Only an explicit
   // selection should bring the panel back or reset the reader's scroll.
@@ -39,7 +48,7 @@ export function inspectionState(api: API) {
     document.querySelector<HTMLButtonElement>(
       'button[aria-label="Open addon panel"][aria-expanded="false"]',
     )?.click()
-    update({ ...empty, selection: state.selection + 1, status: status ?? '' })
+    update({ ...empty, selection: state.selection + 1, status: status ?? '' }, true)
   })
   api.on(EVENTS.INSPECT, (payload: InspectPayload) => {
     if (state.mode !== 'off') update({ payload, status: '' })

@@ -80,7 +80,7 @@ export const Overview = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="群組與選項" description={<>RadioGroup 管理目前的選擇。每個 RadioGroupItem 提供一個值、標籤與選填說明，標籤前還能放圖示（<code>icon</code>）或頭像（<code>avatar</code>），兩者擇一。</>}>
+      <ExampleSection title="群組與選項" description={<>RadioGroup 管理目前的選擇。每個 RadioGroupItem 都要放在 RadioGroup 裡，提供一個值、標籤與選填說明，標籤前還能放圖示（<code>icon</code>）或頭像（<code>avatar</code>），兩者擇一。</>}>
         {/* Anatomy diagram */}
         <div className="flex gap-8 max-md:flex-wrap">
           {/* RadioGroupItem standalone */}
@@ -145,23 +145,6 @@ export const Overview = {
                 ['id', 'string', '—', '搭配 SelectionItem 的 htmlFor'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
-              ))}
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-
-      {/* Checkbox vs Radio comparison */}
-      <ExampleSection title="多選與單選的辨識方式">
-        <DocTable>
-            <thead><tr><Th>項目</Th><Th>Checkbox</Th><Th>Radio</Th></tr></thead>
-            <tbody>
-              {[
-                ['形狀', 'rounded-md（方）', 'rounded-full（圓）'],
-                ['指示器', 'Check icon（白色）', 'Filled dot（互動色）'],
-                ['語意', '各自勾選', '互斥選擇（單選）'],
-                ['容器', '可獨立使用', '必須在 RadioGroup 內'],
-              ].map(([label, cb, radio]) => (
-                <tr key={label}><Td>{label}</Td><Td mono>{cb}</Td><Td mono>{radio}</Td></tr>
               ))}
             </tbody>
           </DocTable>
@@ -443,10 +426,6 @@ export const SizeMatrix = {
               </tr>
             </tbody>
           </DocTable>
-
-        {/* Visual preview */}
-      </ExampleSection>
-      <ExampleSection title="預覽">
         <div className="flex gap-8 max-md:flex-wrap">
           {SIZES.map((sz) => (
             <div key={sz} className="flex flex-col gap-2">
@@ -454,7 +433,7 @@ export const SizeMatrix = {
               <RadioGroup aria-label="摘要頻率" defaultValue="a">
                 <RadioGroupItem size={sz} value="a" label="即時" />
                 <RadioGroupItem size={sz} value="b" label="每日摘要" description="每天晚上 9 點寄一次" />
-                <RadioGroupItem size={sz} value="c" label="每週摘要" disabled />
+                <RadioGroupItem size={sz} value="c" label="每週摘要" />
               </RadioGroup>
             </div>
           ))}

@@ -10,13 +10,12 @@
 //   OverflowIndicator)各自的 OpenSnapshot 涵蓋。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from './hover-card'
-import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { OverflowIndicator } from '@/design-system/components/OverflowIndicator/overflow-indicator'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { SAMPLE_PEOPLE, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
 import { demoNavigate } from '@/design-system/stories-helpers/scene/demo-actions'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/HoverCard/設計規格',
@@ -29,21 +28,6 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="觸發點與卡片" description="滑過或聚焦頭像即可預覽名片。卡片由 ProfileCard 排版，HoverCard 負責顯示與定位。">
-        {/* 人員頭像一律走 Avatar 的 hoverCard(avatar.spec.md「Avatar HoverCard 原則」;頭像因此可用 Tab 聚焦開卡),
-            內容是真的 ProfileCard(預設動作 + 查看更多,avatar.spec.md「onViewMore 為 hover context 必含」)—— 2026-10-20 前這裡是手刻的
-            ItemContent 卡、頭像不可聚焦(獨立驗證 OV-06 / OV-V02) */}
-        <div className="flex items-center gap-6">
-          {/* 名片走全 DS 同一支建構器與同一份人員名錄(stories-helpers/scene/person-card.tsx;2026-10-28 前自組一張、動作接空函式) */}
-          <Avatar
-            src={SAMPLE_PEOPLE.ada.avatarSrc}
-            alt={SAMPLE_PEOPLE.ada.name}
-            size={40}
-            hoverCard={samplePersonCard(SAMPLE_PEOPLE.ada)}
-          />
-        </div>
-      </ExampleSection>
-
       <ExampleSection title="定位與動畫">
         <DocTable>
             <thead><tr><Th>職責</Th><Th>實作</Th></tr></thead>
@@ -55,7 +39,7 @@ export const Overview: Story = {
           </DocTable>
       </ExampleSection>
 
-      <ExampleSection title="Props 速查">
+      <ExampleSection title="Props 速查" description={<>滑過或聚焦觸發點時顯示卡片。HoverCard 只負責顯示與定位，內容由使用方提供，打開來的樣子見<StoryLink kind="Design System/Internal/HoverCard/設計規格" name="使用方的兩種常見視覺">使用方的兩種常見視覺</StoryLink>。</>}>
         <DocTable>
             <thead><tr><Th>元件</Th><Th>主要 Props</Th></tr></thead>
             <tbody>

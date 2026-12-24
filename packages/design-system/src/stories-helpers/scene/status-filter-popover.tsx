@@ -15,7 +15,7 @@ import { Command, CommandList, CommandGroup, CommandItem } from '@/design-system
 /**
  * 「依狀態篩選」浮層 —— 範例裡要拿一個篩選浮層當示意時,一律用這一份(2026-11-29)。
  *
- * 消費者:Popover 展示「篩選面板」與 test-only「開啟狀態」、設計規格「元件總覽」「元件檢閱器」、設計原則「使用指引」,
+ * 消費者:Popover 展示「篩選面板」與 test-only「開啟狀態」、設計規格「元件檢閱器」、設計原則「使用指引」,
  * 以及 Coachmark / Sheet 設計原則裡拿來對照的 Popover。2026-11-29 前同一種「標頭 + 勾選項 + 清除 / 套用」在這些地方各抄一份
  * (設計規格寫成「依類型篩選」、設計原則與 Coachmark / Sheet 用勾選群組自組),user 在審核頁:
  * 「到底為何要展示那麼長這樣的範例？完全都是一模一樣只有內容不同而已欸」。

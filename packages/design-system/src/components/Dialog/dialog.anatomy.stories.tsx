@@ -26,9 +26,9 @@ export const Overview: Story = {
         <DocTable>
             <thead><tr><Th>區塊</Th><Th>CSS</Th><Th>用途</Th></tr></thead>
             <tbody>
-              <tr><Td mono>DialogHeader</Td><Td mono>border-b, px-loose py-tight</Td><Td>左側顯示標題，右側放操作與關閉鈕。</Td></tr>
-              <tr><Td mono>DialogBody</Td><Td mono>ScrollArea (flex-1 min-h-0), px-loose</Td><Td>主體獨立捲動。上下留白由 <code>data-layout-body="fill"</code> 按內容決定。</Td></tr>
-              <tr><Td mono>DialogFooter</Td><Td mono>border-t, px-loose py-tight</Td><Td>操作按鈕靠右，間距為 <code>gap-2</code>。</Td></tr>
+              <tr><Td mono>DialogHeader</Td><Td mono>border-b</Td><Td>左側顯示標題，右側放操作與關閉鈕。</Td></tr>
+              <tr><Td mono>DialogBody</Td><Td mono>ScrollArea (flex-1 min-h-0)</Td><Td>主體獨立捲動。上下留白由 <code>data-layout-body="fill"</code> 按內容決定。</Td></tr>
+              <tr><Td mono>DialogFooter</Td><Td mono>border-t</Td><Td>操作按鈕靠右。</Td></tr>
               <tr><Td mono>DialogPaneHeader</Td><Td mono>同 DialogHeader</Td><Td>單欄標頭含 DialogPaneTitle，可加右側操作（actions）或下方分頁（tabsSlot）。closable 的 × 只關閉該欄，onBack 在標題前加返回鈕。該欄只有標題、沒有操作或分頁時，也可以改用跟著內容捲動的文字標題。</Td></tr>
             </tbody>
           </DocTable>

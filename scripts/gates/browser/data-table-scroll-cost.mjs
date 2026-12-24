@@ -22,6 +22,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒(2026-12-17,BL-011)【AI 推導 2026-12-17,依同機實測】 「螢幕倍率 0.9 / 1 / 1.1 / 1.33 / 1.5 各開一個佔寬捲軸的瀏覽器,滑鼠停在列上滾 3 次,每個倍率都必須 0 筆」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一列一列捲 24 步,骨架底重畫的磚 ≤ 40 塊,而且每個面板掛著的列底下都有一塊不透明的底剛好蓋住骨架底」 value:BED_TILE_BUDGET
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「截圖的表身不准有任何一帶(40px)露出底色」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「捲動時的骨架,色條長短每 7 列一輪」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**直的那條浮動捲軸自己一個合成層**」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**捲動盒自己有不透明的純色底**(`data-table.css` `[data-datatable-hscroll]` 的 `background-color`;2026-12-23)」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**外框那一圈自己一個合成層**」
@@ -60,6 +61,7 @@
  *        對照組(每一步改骨架底的高度)量不到超標 = 紅,--selftest 車道也紅。
  *        一次滾 6,000px,任何一張截圖的表身有一整帶(40px)露出底色 → 紅;沒捲到、沒有截圖 = 儀器失效(紅);
  *        兩個對照組(藏掉墊底的骨架、上面那幾帶的底蓋到邊)任一個看不到露底色 = 紅,--selftest 車道也紅。
+ *        一次跳 1–12 列(7 除外),只看骨架的截圖跟跳之前完全相同 → 紅;沒捲到位 = 儀器失效(紅);對照組(每一列改回一樣長)量不到相同 = 紅,--selftest 車道也紅。
  *        S1:原本掛著的列裡有節點被增刪、或單次樣式重算超過 300 個元素、或新換進來的列掛上之後裡面又有節點被增刪(= 先畫輕量版、停下再換成完整版;
  *        2026-12-19 加)→ 紅;捲動盒沒動 / 沒看到新節點 / 追蹤裡沒有樣式重算 = 儀器失效(紅);
  *        S1 三個對照組(根節點加回 :has() 規則必須量到超標;捲動時在舊列裡加減一個節點必須數得到;把「慢速捲動新列直接畫完整版」關掉必須數得到新列被換)
@@ -457,6 +459,28 @@ const bedRasterProbe = async (page, browser, { wiggle = false } = {}) => {
   } finally {
     await style.evaluate((n) => { n.remove(); for (const b of document.querySelectorAll('[data-probe-height]')) { b.style.height = b.dataset.probeHeight; delete b.dataset.probeHeight } }).catch(() => {})
   }
+}
+// 滾整數列時骨架看得出在動(2026-12-24;data-table-scroll-performance.spec.md「捲動時的骨架,色條長短每 7 列一輪」)。
+// 關掉平滑捲動的電腦,一格滾輪剛好跳整數列;骨架每一列一樣長的話,前後兩張完全相同,看起來像停住。
+// 把列藏起來只看骨架,從同一個位置各跳 1–12 列(7 列一輪,跳 7 本來就一樣,不判),截圖不得跟跳之前那一張相同。
+// 對照組:把每一列改回一樣長,跳 3 列必須量得到「相同」。
+const STEP_ROWS = [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12]
+const evenBarsCss = (pitch) => `[data-skeleton-group^="short-"]{display:none !important}[data-skeleton-group^="data-"] line{stroke-dasharray:12px ${pitch - 12}px !important;stroke-dashoffset:-${(pitch - 12) / 2}px !important}`
+const wholeRowStepProbe = async (page, { even = false, steps = STEP_ROWS } = {}) => {
+  const pitch = await page.evaluate(() => document.querySelector('[data-datatable-panel="center"] [data-row-index]').getBoundingClientRect().height)
+  const style = await page.addStyleTag({ content: BED_ONLY_CSS + (even ? evenBarsCss(pitch) : '') })
+  try {
+    const band = await page.evaluate(dtVisibleBand, 0)
+    const clip = { x: Math.ceil(band.left) + 4, y: Math.ceil(band.top), width: Math.floor(band.centerRight - band.left) - 8, height: Math.floor(band.bottom - band.top) }
+    const at = async (row) => {
+      const got = await page.evaluate((y) => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollTop = y; return box.scrollTop }, row * pitch)
+      await untilSettled(page)
+      return { ok: Math.abs(got - row * pitch) <= 1, shot: (await page.screenshot({ clip })).toString('base64') }
+    }
+    const from = await at(100), same = []; let moved = from.ok ? 1 : 0
+    for (const n of steps) { const to = await at(100 + n); if (to.ok) moved++; if (to.shot === from.shot) same.push(n) }
+    return { moved, want: steps.length + 1, same }
+  } finally { await style.evaluate((n) => n.remove()).catch(() => {}) }
 }
 // 前緣那一排磚還沒畫好的那一張,要看得到墊底的骨架(2026-12-24)。一次滾很遠(遠超過瀏覽器預先畫的範圍),合成器先捲過去、整條骨架還沒畫好:
 // 每一張截圖的表身(釘選欄與中央)切成 40px 一帶(= 一列高,骨架底每一帶至少有一條列底線或色條),整帶一個墨跡點都沒有 = 露出底色。
@@ -1118,6 +1142,14 @@ try {
         const ctrlOk = ctrl.tiles > BED_TILE_BUDGET
         console.log(`${ctrlOk ? '✓' : '✗'} S7 對照組(每一步把骨架底的高度改一列):重畫 ${ctrl.tiles} 塊(要 > ${BED_TILE_BUDGET};量不到 = 這條的綠燈不構成證據)`)
         if (!ctrlOk) { failed++; controlBad++ }
+      }
+      const step = await wholeRowStepProbe(page), stepCtrl = await wholeRowStepProbe(page, { even: true, steps: [3] })
+      if (step.moved < step.want || stepCtrl.moved < stepCtrl.want) instrument('S7', `:跳整數列要到 ${step.want} 個位置、實際 ${step.moved} 個 —— 沒量到`)
+      else {
+        if (step.same.length) failed++
+        console.log(`${step.same.length ? '✗' : '✓'} S7 滾整數列時骨架看得出在動:跳 ${STEP_ROWS.join('、')} 列,跟跳之前完全相同的 ${step.same.length} 種${step.same.length ? `(${step.same.join('、')} 列)` : ''}(要 0)`)
+        console.log(`${stepCtrl.same.length ? '✓' : '✗'} S7 對照組(每一列改回一樣長):跳 3 列${stepCtrl.same.length ? '完全相同' : '不同'}(要相同;量不到 = 上一條的綠燈不構成證據)`)
+        if (!stepCtrl.same.length) { failed++; controlBad++ }
       }
       const edge = await leadingEdgeProbe(page)
       if (edge.moved < EDGE_JUMPS || !edge.shots) instrument('S7', `:一次滾 ${EDGE_JUMP_PX}px 要動 ${EDGE_JUMPS} 次、實際 ${edge.moved} 次,截圖 ${edge.shots} 張 —— 沒量到前緣`)

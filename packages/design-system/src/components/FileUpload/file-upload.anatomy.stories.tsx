@@ -116,15 +116,8 @@ export const Inspector: Story = {
               <MockDropzone state={state} />
             </ExampleGroup>
             <ExampleGroup>
-              <SpecLabel as="div">Layout + Token 藍圖</SpecLabel>
+              <SpecLabel as="div">隨狀態改變的 token</SpecLabel>
               <SpecLabel as="div" tone="foreground" mono className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] flex flex-col gap-1">
-                <div>wrapper: p-[var(--layout-space-loose)] rounded-md border-2 border-dashed</div>
-                <div>default children: &lt;Empty icon={'{Upload}'} title description /&gt;</div>
-                <div>&nbsp;&nbsp;icon: Avatar 48px neutral (via Empty)</div>
-                <div>&nbsp;&nbsp;title: text-body-lg font-medium (via Empty)</div>
-                <div>&nbsp;&nbsp;description: text-body (via Empty)</div>
-                <div>&nbsp;&nbsp;gaps: mb-4 / --item-gap-label-desc-reading-lg (via Empty)</div>
-                <hr className="my-2 border-divider" />
                 <div className="flex items-center gap-1.5 max-md:flex-wrap">
                   bg: <TokenCell token={state === 'disabled' ? '--bg-disabled' : '--surface'} />
                   <SpecLabel mono>(hover/drag-over 底維持 surface,不變)</SpecLabel>
@@ -158,12 +151,15 @@ export const Inspector: Story = {
 
         <ExampleSection title="拖放區尺寸" description="寬度與最小高度由外層決定，四周內距隨密度改變。">
           <DocTable>
-            <thead><tr><Th>項目</Th><Th>尺寸</Th></tr></thead>
+            <thead><tr><Th>項目</Th><Th>Token</Th><Th>尺寸</Th></tr></thead>
             <tbody>
-              <tr><Td>四周內距</Td><Td>標準密度 16 px，寬鬆密度 24 px</Td></tr>
-              <tr><Td>圓角</Td><Td>4 px</Td></tr>
-              <tr><Td>框線</Td><Td>2 px 虛線</Td></tr>
-              <tr><Td>圖示、標題與說明</Td><Td>沿用 Empty 的尺寸</Td></tr>
+              <tr><Td>四周內距</Td><Td mono>--layout-space-loose</Td><Td>標準密度 16 px，寬鬆密度 24 px</Td></tr>
+              <tr><Td>圓角</Td><Td mono>rounded-md</Td><Td>4 px</Td></tr>
+              <tr><Td>框線</Td><Td mono>border-2 border-dashed</Td><Td>2 px 虛線</Td></tr>
+              <tr><Td>圖示</Td><Td mono>Avatar neutral</Td><Td>48 px，沿用 Empty</Td></tr>
+              <tr><Td>標題</Td><Td mono>text-body-lg font-medium</Td><Td>沿用 Empty</Td></tr>
+              <tr><Td>說明</Td><Td mono>text-body</Td><Td>沿用 Empty</Td></tr>
+              <tr><Td>圖示到標題、標題到說明</Td><Td mono>mb-4 / --item-gap-label-desc-reading-lg</Td><Td>沿用 Empty</Td></tr>
             </tbody>
           </DocTable>
         </ExampleSection>
@@ -330,12 +326,8 @@ export const StateBehavior: Story = {
           </DocTable>
       </ExampleSection>
 
-      <ExampleSection title="停用、唯讀與出錯" description="停用或正在處理時，拖曳、點擊、鍵盤和外部按鈕都不能開啟選檔視窗。外層 Field 設成唯讀時，只留檔案清單，不能移除，下載這類列上動作照常可用。沒有檔案就顯示「-」。出錯時拖放區的虛線變紅，按鈕不變色，原因寫在欄位下方。">
-        <div className="flex max-w-lg flex-col gap-[var(--layout-space-loose)]">{/* width-container-allow: 只展示單一欄位的四種狀態(各自獨立,不是一張表單),欄寬是文件排版 */}
-          <Field disabled>
-            <FieldLabel>合約附件（停用）</FieldLabel>
-            <FileUpload />
-          </Field>
+      <ExampleSection title="停用、唯讀與出錯" description={<>停用或正在處理時，拖曳、點擊、鍵盤和外部按鈕都不能開啟選檔視窗，停用的樣子見<StoryLink kind="Design System/Components/FileUpload/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>。外層 Field 設成唯讀時，只留檔案清單，不能移除，下載這類列上動作照常可用。沒有檔案就顯示「-」。出錯時拖放區的虛線變紅，按鈕不變色，原因寫在欄位下方。</>}>
+        <div className="flex max-w-lg flex-col gap-[var(--layout-space-loose)]">{/* width-container-allow: 只展示單一欄位的不同狀態(各自獨立,不是一張表單),欄寬是文件排版 */}
           <Field mode="readonly">
             <FieldLabel>已簽署的合約（唯讀）</FieldLabel>
             <FileUpload files={SIGNED_CONTRACT} />

@@ -4,7 +4,7 @@
 //   StateBehavior N/A — 只有出現與消失:方向、換邊與動畫在 Inspector 切 side 就看得到,首次等待與連續查看寫在 Overview「連續查看提示」。
 import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
-import { Download, Settings } from 'lucide-react'
+import { Settings } from 'lucide-react'
 import { fn } from 'storybook/test'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 import { Button } from '../Button/button'
@@ -46,46 +46,30 @@ export const Overview = {
     <ExampleStack>
       {/* Anatomy */}
       <ExampleSection title="觸發點與提示" description='TooltipTrigger 指定觸發點，sideOffset 控制間距。TooltipContent 以 data-theme="dark" 讓子元素配合深色背景。'>
-        <div className="flex gap-8 items-start">
-          {/* Anatomy diagram */}
-          <div className="flex flex-col items-center gap-0">
-            {/* Content */}
-            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2">
-              {[
-                { name: 'Content', color: 'info' },
-              ].map((s) => (
-                <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
-                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
-              ))}
-            </div>
-            {/* sideOffset */}
-            <div className="flex flex-col items-center py-1">
-              <SpecLabel mono>sideOffset 8px</SpecLabel>
-              <div className="w-px h-3 bg-divider" />
-            </div>
-            {/* Trigger */}
-            <ExampleGroup align="center">
-              <div className="inline-flex items-center border-2 border-dashed rounded-md px-3 py-2"
-                style={{ borderColor: 'var(--success)' }}>
-                <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
-                  style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>Trigger</span>
-              </div>
-              <SpecLabel mono>asChild — 套用至子元件</SpecLabel>
-            </ExampleGroup>
+        <div className="flex flex-col items-center gap-0 w-fit">
+          {/* Content */}
+          <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2">
+            {[
+              { name: 'Content', color: 'info' },
+            ].map((s) => (
+              <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
+                style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
+            ))}
           </div>
-
-          {/* Live example */}
-          <div className="flex flex-col gap-2 items-start">
-            <SpecLabel strong>即時預覽</SpecLabel>
-            {/* 觸發點是一個真的動作(按了記到 Actions 面板),Tooltip 補一句非必要的說明;只給資訊的 ⓘ 改用 FieldLabel info(tooltip.principles「使用指引」) */}
-            <Tooltip defaultOpen>
-              <TooltipTrigger asChild>
-                <Button variant="tertiary" startIcon={Download} size="sm" onClick={fn().mockName('下載對帳單')}>下載對帳單</Button>
-              </TooltipTrigger>
-              {/* 預設打開:放右側,不蓋住上方的「即時預覽」標籤與說明 */}
-              <TooltipContent side="right">PDF 格式，含本月全部撥款紀錄</TooltipContent>
-            </Tooltip>
+          {/* sideOffset */}
+          <div className="flex flex-col items-center py-1">
+            <SpecLabel mono>sideOffset 8px</SpecLabel>
+            <div className="w-px h-3 bg-divider" />
           </div>
+          {/* Trigger */}
+          <ExampleGroup align="center">
+            <div className="inline-flex items-center border-2 border-dashed rounded-md px-3 py-2"
+              style={{ borderColor: 'var(--success)' }}>
+              <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
+                style={{ borderColor: 'var(--success)', backgroundColor: 'var(--success-subtle)', color: 'var(--success-text)' }}>Trigger</span>
+            </div>
+            <SpecLabel mono>asChild — 套用至子元件</SpecLabel>
+          </ExampleGroup>
         </div>
       </ExampleSection>
 

@@ -1,5 +1,5 @@
 // @overlay-open-skip: 2026-12-11 BL-026 —— Sheet 是模態浮層:讀者看的 story 一律按了才開,開著的畫面集中在 test-only「開啟狀態」
-// (story-rules.md「預設開啟的模態浮層 story」),本頁「元件總覽」「元件檢閱器」的任務詳情側板因此只放觸發鈕。開著的 Header / Body / Footer
+// (story-rules.md「預設開啟的模態浮層 story」),本頁「元件檢閱器」的任務詳情側板因此只放觸發鈕。開著的 Header / Body / Footer
 // 由 sheet.stories.tsx 的 test-only「開啟狀態」(defaultOpen)拍;本頁的結構與 token 由表格與說明文字承擔。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
@@ -27,7 +27,7 @@ export default meta
 type Story = StoryObj
 
 /**
- * 元件總覽與元件檢閱器共用的任務詳情側板(同一份內容,不抄兩次)。
+ * 元件檢閱器的任務詳情側板。
  * 內容唯讀 → footer 不放「儲存」;「標記為已解決」按下 = 跳 Toast 再關閉,「關閉」= SheetClose。
  * 畫面上不放副標(SheetDescription 還沒定義,sheet.spec.md「A11y 預設」)。
  */
@@ -65,9 +65,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="側滑面板結構" description="SheetHeader 放標題與關閉按鈕，SheetBody 處理捲動，SheetFooter 放固定操作。">
-        <TaskDetailSheet />
-      </ExampleSection>
+      <ExampleSection title="側滑面板結構" description="SheetHeader 放標題與關閉按鈕，SheetBody 處理捲動，SheetFooter 放固定操作。" />
       <ExampleSection title="屬性速查">
         <DocTable aria-label="Sheet 屬性表">
             <thead><tr><Th>屬性</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>

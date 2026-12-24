@@ -81,8 +81,8 @@ function NotificationSettings() {
  * - description = 「職稱｜ID｜員工編號」(full-width 「｜」separator;世界級成員卡以職稱辨識工作身份)
  */
 const MEMBER_ROLES = ['Design', 'Engineering', 'Product', 'Research'] as const
-// 照片走照片名冊(stories-helpers/data/people.ts):26 人同一支檔,26 張臉互不重複(閘 demo-people-roster-invariant)。
-// 2026-11-15 前 30 人;名冊重篩後合格的臉只剩 29 張,拿掉 Peggy Qin;2026-11-17 再剔除 3 張 → 剩 26 張,拿掉 Mark Tseng / Sophia Fei / Tom Liang
+// 照片走照片名冊(stories-helpers/data/people.ts):同一支檔裡不同人不共用臉(閘 demo-people-roster-invariant),合格的臉只有 26 張 —— 這份清單 25 人,另一張給「設定」對話框的候選人 Emma Yang。
+// 2026-11-15 前 30 人;名冊重篩後合格的臉只剩 29 張,拿掉 Peggy Qin;2026-11-17 再剔除 3 張 → 剩 26 張,拿掉 Mark Tseng / Sophia Fei / Tom Liang;2026-12-24 本檔多了 Emma Yang → 拿掉同一張臉的 Elena Xu
 // (理由見 people.ts DEMO_FACE_UNUSABLE 檔頭;清單只需「長到要捲」,不讓人改顯示縮寫)
 const MEMBERS: { name: DemoPersonName; empId: string; empNum: string }[] = [
   { name: 'Alan Chen', empId: 'D-0042', empNum: 'EMP-1001' },
@@ -110,7 +110,6 @@ const MEMBERS: { name: DemoPersonName; empId: string; empNum: string }[] = [
   { name: 'Brad Fan', empId: 'E-0207', empNum: 'EMP-1027' },
   { name: 'Cathy Miao', empId: 'M-0102', empNum: 'EMP-1028' },
   { name: 'Derek Qu', empId: 'D-0140', empNum: 'EMP-1029' },
-  { name: 'Elena Xu', empId: 'E-0318', empNum: 'EMP-1030' },
 ]
 
 // 名片的狀態與狀態訊息成對(線上卻寫「休假中」是自相矛盾,profile-card.spec.md「Status 區」;2026-10-20 前四種狀態全用同一句 OOO,獨立驗證 OV-V01)
@@ -246,7 +245,7 @@ export const WithForm = {
   ),
 }
 
-// 「長內容」的「查看成員」。名單打開後不會增減 → hug(spec「高度軸」判準);26 人比畫面高,外框停在上限、由主體捲動。
+// 「長內容」的「查看成員」。名單打開後不會增減 → hug(spec「高度軸」判準);25 人比畫面高,外框停在上限、由主體捲動。
 // initiallyOpen 只給 test-only「長內容:開啟狀態」用:視覺基準 dialog-long-content 驗的是撐滿 + 主體捲動,所以那一則維持 fill。
 // 讀者看的「長內容」不傳 = 按了才開(D2 甲)。同一支元件兩處共用,寫法同 stories-helpers/scene/status-filter-popover.tsx 的 StatusFilterPopover。
 // 參數不叫 defaultOpen:dialog-coexistence-invariant 的靜態段會把 `defaultOpen={defaultOpen}` 右邊那個字讀成「預設開著」,
@@ -265,7 +264,7 @@ function LongMemberListDialog({ initiallyOpen = false }: { initiallyOpen?: boole
             wrapper 自帶 `py-2`(menu group 8px breathing)+ item 自帶 `px-loose`(前緣對齊 header 標題)。
             上下:清單外框標 data-layout-region="unbounded",body 頂與底由容器自己判成 0(layoutSpace.css;2026-11-27 起頂部也自判,不再寫 !pt-0 / !pb-0)。
             成員列不可點,沒有 hover 底色(overlay-surface.spec.md:底色有無不是 List-as-region 的判定條件)。
-            26 筆(MEMBERS 全名冊)超出 viewport → body 區捲動,標題列與頁尾留在原位。 */}
+            25 筆(MEMBERS 全名冊)超出 viewport → body 區捲動,標題列與頁尾留在原位。 */}
         <DialogBody className="!px-0">
           {/* List-as-region 清單外框上下 8px 由清單自己帶(overlay-surface.spec.md「List-as-region in overlay body」判定條件「list outer wrapper 自帶 `py-2`」;規格登記的寫法 overlay-list-region,間距分類器認得,不需豁免) */}
           <div role="list" data-layout-region="unbounded" className="flex flex-col py-2">

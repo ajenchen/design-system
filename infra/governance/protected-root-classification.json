@@ -1516,15 +1516,6 @@
         "expiresOn": "2027-06-05"
       },
       {
-        "id": "datatable-row-virtualizer-shell",
-        "kind": "orphan",
-        "paths": [
-          "packages/design-system/src/components/DataTable/lib/use-row-virtualizer.ts"
-        ],
-        "disposition": "0.1.0-beta.168 表格 B 一個已撤掉的實驗留下的空殼(只有 export {},沒有任何檔引用、不是公開出口);實作的那個 session 刪檔被權限規則擋下,所以留著並登記在這裡,到期前由有權限的人刪掉檔案並拿掉這一筆(待辦:tbl 包草稿的「空殼待刪」那一項)",
-        "expiresOn": "2027-01-15"
-      },
-      {
         "id": "ds-package-generated-payloads",
         "kind": "mixed",
         "paths": [

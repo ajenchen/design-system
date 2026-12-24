@@ -78,7 +78,8 @@ export const RANGE_LATEST_LANE = [
   { gate: 'inner-click-outside-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent'], strict: true },
   { gate: 'overlay-cover-anchor-invariant.mjs', args: [], strict: true },
   { gate: 'overlay-placement-invariant.mjs', args: [], strict: true },
-  { gate: 'overlay-nested-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent'], strict: true },
+  // 基準 + 三個版本相依突變,各走全部列:兩條 lane 在 CI 要 569 秒(2026-12-24,每支上限 600),四條一輪走完
+  { gate: 'overlay-nested-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent', '--lanes=4'], strict: true },
   { gate: 'data-table-click-outside-invariant.mjs', args: [], strict: true },
   { gate: 'bulk-action-bar-overflow-invariant.mjs', args: [], strict: true },
   { gate: 'data-table-panel-reset-clear-invariant.mjs', args: [], strict: true },
@@ -118,7 +119,7 @@ export const NOT_IN_LANE = {
 }
 
 /** 只跟「對照組怎麼跑」有關的參數:使用端開發模式那一趟不帶 */
-const SELFTEST_ARGS = new Set(['--selftest', '--version-dependent'])
+const SELFTEST_ARGS = new Set(['--selftest', '--version-dependent', '--lanes=4'])
 /** 使用端開發模式那一趟。選段參數(`--source` / `--sortable-only`)要照帶 —— 少了它,閘會去跑要 storybook 建置的主段(CI run 51017998333 四支 MISSING-BUILD) */
 export const strictRuns = (lane = RANGE_LATEST_LANE) => lane.filter((g) => g.strict === true)
   .map(({ gate, args }) => ({ gate, args: [...args.filter((a) => !SELFTEST_ARGS.has(a)), '--react19-strict'] }))

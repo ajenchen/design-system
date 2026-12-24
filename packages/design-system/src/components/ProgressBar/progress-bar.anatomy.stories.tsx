@@ -80,7 +80,7 @@ export const Overview = {
 
 const InspectorInner = () => {
   const [status, setStatus] = useState<StatusKey>('inProgress')
-  const [affix, setAffix] = useState<AffixKey>('value')
+  const [affix, setAffix] = useState<AffixKey>('none') // 一開始 = 元件預設:右側沒有內容
   const [value, setValue] = useState(45)
   const [cancelled, setCancelled] = useState(false) // 按過取消鈕;改任一項設定就重來
 
@@ -132,15 +132,9 @@ const InspectorInner = () => {
               : <ProgressBar value={value} status={status} affix={affixNode} aria-label="即時預覽進度" />}
           </div>
 
-          <DocText>
-            {cancelled
-              ? '改任一項設定，進度條就會回來。'
-              : hasAffix
-                ? '先扣除右側內容和間距，再依剩餘寬度計算進度。'
-                : affix === 'status-icon'
-                  ? '進行中沒有狀態圖示，軌道會占滿整行。'
-                  : '軌道占滿整行。'}
-          </DocText>
+          {(cancelled || (affix === 'status-icon' && !hasIcon)) && (
+            <DocText>{cancelled ? '改任一項設定，進度條就會回來。' : '進行中沒有狀態圖示，軌道會占滿整行。'}</DocText>
+          )}
         </div>
 
         {/* Right: inspect panel */}
@@ -171,10 +165,9 @@ const InspectorInner = () => {
           </div>
 
           <div className="px-4 py-1 pb-3">
-            <PropGroupTitle>樣式與朗讀</PropGroupTitle>
+            <PropGroupTitle>樣式</PropGroupTitle>
             <PropRow label="圓角">rounded-full（軌道與填色）</PropRow>
             <PropRow label="過渡動畫">寬度與顏色 300ms，偏好減少動態效果時取消</PropRow>
-            <PropRow label="朗讀">role=progressbar · aria-valuenow={value}</PropRow>
             {affix === 'value' && (
               <PropRow label="百分比">四捨五入為整數 · text-caption · tabular-nums · text-foreground</PropRow>
             )}

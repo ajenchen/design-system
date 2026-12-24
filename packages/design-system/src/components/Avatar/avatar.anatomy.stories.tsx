@@ -1,8 +1,6 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
-// @anatomy-rationale:
-//   StateBehavior 涵蓋 fallback chain(src 失敗 → icon → alt 首字 → User icon)
-//   與 status presence dot 五態(online / busy / do-not-disturb / away / offline),屬資料載入的視覺降級而非互動狀態。
-//   2026-12-20 複查:StateBehavior(本檔 export const StateBehavior)仍只講 fallback 鏈與五態 presence,理由成立。
+// @anatomy-rationale: (2026-12-24 複查)
+//   StateBehavior 只講在線狀態的五種點。圖片失效時換成什麼,跟「元件總覽」的顯示順序是同一件事,寫在那裡。
 import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { Building2, Folder, Globe } from 'lucide-react'
@@ -23,9 +21,9 @@ import { DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZO
 
 // 量測頁的人員頭像也帶名片(avatar.spec.md「Avatar HoverCard 原則」適用範圍無例外;登記簿 B21「我說所有」):名片讀共用名錄,
 // 名片裡的頭像與觸發點是同一張臉(或同樣沒有圖)。實體頭像(icon / 組織)照 avatar.spec.md「Avatar HoverCard 原則」的例外第一條不接;沒有任何身分資料的頭像
-// (Fallback chain 最後一列「無 src 無 alt」)沒有人可以接名片,維持原樣。2026-10-28 前本頁人員頭像都沒接名片(稽核 MO-L002)。
+// (「顯示什麼內容」最後一格「都沒有」)沒有人可以接名片,維持原樣。2026-10-28 前本頁人員頭像都沒接名片(稽核 MO-L002)。
 // 照片一律走照片名冊(stories-helpers/data/people.ts;觸發點網址取顯示尺寸 ×2,名片用名錄自己那一份);2026-11-15 前本頁寫死 `?u=` 照片(A14)。
-const { ada, alice, bob, carol } = SAMPLE_PEOPLE
+const { ada, alice, bob } = SAMPLE_PEOPLE
 
 const meta: Meta = {
   title: 'Design System/Components/Avatar/設計規格',
@@ -90,12 +88,13 @@ export const Overview = {
   render: () => (
     <ExampleStack>
       {/* Anatomy - Three Modes */}
-      <ExampleSection title="三種內容模式" description="同時提供多種內容時，依序採用圖片、圖示、姓名首字。">
+      <ExampleSection title="顯示什麼內容" description="由左到右依序採用，圖片載入失敗也照這個順序往下換。即使已有照片，仍要提供 alt；最後一種通用圖示無法辨識身分。">
         <div className="flex gap-8 max-md:flex-wrap">
           {([
             { mode: 'Image', desc: '有 src → 圖片填滿容器', el: <Avatar size={48} src={demoPersonPhoto('Alice Chen', 96)} alt={alice.name} hoverCard={samplePersonCard(alice)} /> },
             { mode: 'Icon', desc: '有 icon → Icon 在底色背景', el: <Avatar size={48} icon={Building2} color="blue" alt="Acme Inc" shape="square" /> },
             { mode: 'Text', desc: '有 alt → 首字大寫', el: <Avatar size={48} alt={bob.name} color="purple" hoverCard={samplePersonCard({ ...bob, avatarSrc: undefined })} /> },
+            { mode: 'Fallback', desc: '都沒有 → 通用人像', el: <Avatar size={48} /> },
           ] as const).map(({ mode, desc, el }) => (
             <div key={mode} className="flex flex-col gap-3 items-center">
               <div className="flex items-center justify-center w-[80px] h-[80px] rounded-md border-2 border-dashed border-primary/30">
@@ -584,42 +583,6 @@ export const StateBehavior = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <ExampleSection
-        title="圖片失效時的顯示順序"
-        description="即使已有照片，仍要提供 alt。缺少姓名時顯示的通用圖示無法辨識身分。"
-      >
-      {/* 刻意示範 fallback chain:失敗 URL / 無 src 各列**必須**維持原樣(降級行為規格,
-          2026-07-08 demo 人像真實化 sweep 豁免保留;ColorMatrix / SizeMatrix 的 Text 列同理 —
-          color / text-mode 軸只在無圖時可見) */}
-      <DocTable align="middle">
-          <thead><tr><Th>來源</Th><Th>渲染</Th><Th>條件</Th></tr></thead>
-          <tbody>
-            <tr>
-              <Td mono>src 載入成功</Td>
-              <Td><Avatar size={32} src={demoPersonPhoto('Alice Chen', 64)} alt={alice.name} hoverCard={samplePersonCard(alice)} /></Td>
-              <Td>{'有 src + 載入成功 → 圖片'}</Td>
-            </tr>
-            {/* icon 這一列代表組織(Building2):alt 寫組織名、方形(avatar.spec.md「人用 circle,東西用 square」)。
-                2026-11-21 前 alt 寫人名 "Bob"、圓形 —— 讀屏唸人名,畫面卻是大樓(A75 ①) */}
-            <tr>
-              <Td mono>src 失敗 → icon</Td>
-              <Td><Avatar size={32} src="https://invalid.local/x.jpg" alt="Acme Inc" icon={Building2} color="blue" shape="square" /></Td>
-              <Td>{'有 icon prop → 圖片失敗時顯示 icon'}</Td>
-            </tr>
-            <tr>
-              <Td mono>src 失敗 → alt 首字</Td>
-              <Td><Avatar size={32} src="https://invalid.local/y.jpg" alt={carol.name} color="purple" hoverCard={samplePersonCard({ ...carol, avatarSrc: undefined })} /></Td>
-              <Td>{'無 icon → 取 alt 第一個字大寫'}</Td>
-            </tr>
-            <tr>
-              <Td mono>無 src 無 alt</Td>
-              <Td><Avatar size={32} /></Td>
-              <Td>{'最終 fallback → 預設 User icon(neutral 底色)'}</Td>
-            </tr>
-          </tbody>
-        </DocTable>
-      </ExampleSection>
-
       <ExampleSection
         title="在線狀態"
         description={<>右下角的狀態點使用頭像直徑的 28%，介於 8 至 28 px。各狀態以形狀和顏色區分，色值見 <StoryLink kind="Design System/Components/ProfileCard/設計規格" name="色彩對照表">ProfileCard 色彩對照表</StoryLink>。</>}

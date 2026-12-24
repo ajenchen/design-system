@@ -17,6 +17,7 @@ import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { Button } from '@/design-system/components/Button/button'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { useLinkDraftSync } from './use-link-draft-sync'
+import { toWebUrl } from './link-url'
 import { editSettleKeyProps } from '@/design-system/components/Field/field-edit-keys'
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'
 import { FieldError } from '@/design-system/components/Field/field'
@@ -24,55 +25,13 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { keepFocusOnPointerPress } from '@/design-system/lib/pointer-press'
 import { afterFocusLands } from '@/design-system/lib/focus-landing'
 import { isWithinCompositeField } from '@/design-system/lib/composite-field-focus'
+import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
 import { escapeLayerProps, isEscapeTakenElsewhere } from '@/design-system/lib/overlay-escape'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
-// ── URL Validation ──────────────────────────────────────────────────────────
-
-function isHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value)
-    return url.protocol === 'http:' || url.protocol === 'https:'
-  } catch {
-    return false
-  }
-}
-
-/** 沒寫協定、但看起來就是網址:主機名由「標籤.標籤…頂級網域(2 個字母以上)」組成,可帶 :埠號與路徑 / 查詢 / 錨點;不含空白與 @(信箱不算網址) */
-const LOOKS_LIKE_WEB_ADDRESS = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}(?::\d{1,5})?(?:[/?#]\S*)?$/i
-
-/**
- * 「頂級網域」要是真的頂級網域(link-input.spec.md「驗證」):主機名結尾是下面這些檔案副檔名的字是檔名(`report.pdf`、`invoice-2026.xlsx`、`node.js`),
- * 不是網址 —— 這些副檔名沒有一個是頂級網域(IANA 頂級網域清單 2026-11-03 版逐一查過)。副檔名剛好也是頂級網域的(`.md`、`.zip`、`.ai` …)不在這裡。
- */
-const FILE_EXTENSIONS_NOT_TLD = new Set([
-  'pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'rtf', 'txt', 'key', 'numbers', 'pages',
-  'json', 'xml', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf', 'log', 'lock', 'env',
-  'html', 'htm', 'css', 'scss', 'less', 'js', 'mjs', 'cjs', 'jsx', 'ts', 'tsx', 'vue', 'php', 'rb', 'go', 'kt', 'swift', 'cpp', 'cs', 'sql',
-  'png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'bmp', 'ico', 'tif', 'tiff', 'heic', 'psd', 'sketch', 'fig',
-  'avi', 'mkv', 'wav', 'flac', 'mpeg', 'rar', 'tar', 'gz', 'tgz', 'dmg', 'exe', 'msi', 'apk', 'ipa', 'iso', 'bak', 'tmp',
-])
-
-/**
- * 網址值 → 可以安全點的網頁網址(link-input.spec.md「驗證」;F2 乙,2026-10-21 確認頁):
- * 已經是 http(s) 網址 → 原樣;沒寫協定、看起來像網址(`www.acme.com`、`acme.com/pricing`)→ 補 `https://`;
- * 其他(`javascript:` / `data:` / `mailto:` / `ftp:` 等別的協定、信箱、中間有空白的字、檔名 `report.pdf`)→ null,永遠不會變成 href。
- * 顯示(唯讀 / 檢視 / 表格連結格)與編輯模式的驗證、提交都經這一支。
- */
-function toWebUrl(value: string): string | null {
-  const v = value.trim()
-  if (!v || /\s/.test(v)) return null
-  if (isHttpUrl(v)) return v
-  if (!LOOKS_LIKE_WEB_ADDRESS.test(v)) return null
-  const host = v.split(/[:/?#]/, 1)[0]
-  if (FILE_EXTENSIONS_NOT_TLD.has(host.slice(host.lastIndexOf('.') + 1).toLowerCase())) return null
-  const candidate = `https://${v}`
-  return isHttpUrl(candidate) ? candidate : null
-}
-
 /**
  * 網址不合法時框下那一行的預設字(2026-11-22,user 11-22 確認頁拍板丙;link-input.spec.md「驗證」「錯誤說明」)。
- * 句型照 DS 既有的「請輸入…」;例子用沒寫 https:// 的寫法,因為沒寫協定也收(上方 toWebUrl 自動補)。使用端用 `errorText` 或 I18nProvider `link-input.errorText` 換字。
+ * 句型照 DS 既有的「請輸入…」;例子用沒寫 https:// 的寫法,因為沒寫協定也收(link-url.ts `toWebUrl` 自動補)。使用端用 `errorText` 或 I18nProvider `link-input.errorText` 換字。
  */
 const LINK_INPUT_DEFAULT_ERROR_TEXT = '請輸入網址,例如 acme.com' // i18n-allow: DS default validation message(同 FieldError 範例句型「請輸入…」)
 
@@ -419,6 +378,12 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     const [editing, setEditing] = React.useState(false)
     const [localValue, setLocalValue] = React.useState(value ?? '')
     const [localError, setLocalError] = React.useState(false)
+    // 指標按著時離開的:紅框與說明等這一下按完才出現(link-input.spec.md「驗證」第 1 點 = form-validation.spec.md 規則 2;同表單 hook、字數上限)。當場出現的話,
+    // 多出來的那一行把下面的按鈕往下推,放開時指標已經不在按鈕上,這一下就落空(BL-1026)。延後的只有畫面:判定(localError)、
+    // onInvalidChange 照舊當場 —— 送出鈕的 click 要知道這格不合法,外部換值與 Esc 也照「已經打錯」處理
+    const [errorHeld, setErrorHeld] = React.useState(false)
+    const errorShown = localError && !errorHeld
+    const releaseErrorRef = React.useRef<(() => void) | null>(null)
     const inputRef = React.useRef<HTMLInputElement | null>(null)
     const pencilRef = React.useRef<HTMLButtonElement | null>(null)
     // 草稿跟外部值同步、鍵盤結算後焦點去哪(use-link-draft-sync.ts)
@@ -429,7 +394,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // 包在 Field 裡 → 交給 Field 的錯誤區畫(Field/field-context.ts registerControlError:同 FieldError 的位置、長相、id;
     // 使用端自己的 <FieldError> 有字時 Field 只畫使用端那行)。單獨用 → 自己在框下畫一個 FieldError(間距同 Field 的 gap-1)。
     // 表格格(naked)不畫:格的錯誤由表格自己顯示(DataTable/data-table.spec.md cellErrors)。
-    const errorLineText = isEditable && localError && resolvedVariant !== 'naked' ? (errorText || t('link-input', 'errorText', LINK_INPUT_DEFAULT_ERROR_TEXT)) : null
+    const errorLineText = isEditable && errorShown && resolvedVariant !== 'naked' ? (errorText || t('link-input', 'errorText', LINK_INPUT_DEFAULT_ERROR_TEXT)) : null
     const registerControlError = fieldCtx?.registerControlError
     const standaloneErrorId = `${React.useId()}-error`
     // 這行字的 id:Field 裡 = Field 的 errorId(那一行由 Field 畫;使用端的字勝出時同一個 id 指的是使用端那行),單獨用 = 自己那行
@@ -455,6 +420,20 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // 2026-05-16 audit codex Round 6:capture rAF + cancel on unmount(defensive hygiene)
     const focusRafIdRef = React.useRef<number>(0)
     React.useEffect(() => () => { if (focusRafIdRef.current) cancelAnimationFrame(focusRafIdRef.current) }, [])
+
+    // 可編輯時才掛整頁的按壓追蹤(lib/press-settle.ts;有宿主掛著才監聽,引用計數)
+    React.useEffect(() => (isEditable ? retainPressTracking() : undefined), [isEditable])
+    React.useEffect(() => () => { if (releaseErrorRef.current) cancelAfterPress(releaseErrorRef.current) }, [])
+    /** 離開欄位那一刻指標還按著 → 先不畫錯誤,這一下按完一定畫出來 —— 焦點回到這一格也畫:送出鈕擋下後常把焦點放回來,不畫就只看到「按了沒反應」。
+     *  錯誤本來就在畫面上(離開過、點回來沒改字)→ 不收起來:那一行一消失,下面的按鈕往上跳,一樣點空 */
+    const holdErrorWhilePressed = () => {
+      if (localError || !isPointerPressed()) return
+      if (releaseErrorRef.current) cancelAfterPress(releaseErrorRef.current)
+      const release = () => { releaseErrorRef.current = null; setErrorHeld(false) }
+      releaseErrorRef.current = release
+      setErrorHeld(true)
+      runAfterPress(release)
+    }
 
     // ── mode='view' ─────────────────────────────────────────────────────
     // 純展示:無 input chrome / 無 hover affordance;編輯入口只有宿主給 `viewEditAction` 時才有(下方)。
@@ -516,7 +495,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
 
     const hasValidValue = !!value && toWebUrl(value) != null
     const showLink = isEditable && hasValidValue && !editing && !localError
-    const error = fieldInvalid || localError
+    const error = fieldInvalid || errorShown
 
     const handleEdit = () => {
       setEditing(true)
@@ -560,7 +539,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     const leaveField = (e: React.FocusEvent<HTMLElement>) => {
       // 自己離開欄位 = 焦點有去處;先前那一下 Enter / Esc 的歸還作廢,不把焦點搶回鉛筆
       returnFocusRef.current = false
-      settleDraft(e.relatedTarget)
+      if (!settleDraft(e.relatedTarget)) holdErrorWhilePressed()
       const input = inputRef.current
       if (!onBlurProp) return
       if (!input || e.currentTarget === input) { onBlurProp(e as React.FocusEvent<HTMLInputElement>); return }

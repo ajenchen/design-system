@@ -88,7 +88,7 @@ LinkInput 是 **URL 的**輸入與顯示元件。外觀基於 Input，但 value 
 
 遵循 Field 共用驗證標準（blur validation）：
 
-1. **blur 時驗證**——使用者離開 field 時才檢查格式
+1. **blur 時驗證**——使用者離開 field 時才檢查格式。滑鼠按下 / 觸控點一下別的東西而離開時,**紅框與說明等這一下按完才出現**(`../Field/form-validation.spec.md` 規則 2:當場出現會把下方的按鈕推走,這一下就點空);判定與 `onInvalidChange` 仍是離開當下,送出鈕的 click 才知道這格不合法。送出鈕擋下後把焦點放回這一格,紅框與說明照樣出現
 2. **開始打字時清除 error**——輸入任一字元即移除錯誤狀態(Escape 還原原值亦清除);單純重新 focus 不清除
 3. **Enter 提交**——結算草稿(等同離開 field 的驗證):合法 → 提交、切回連結狀態,焦點給鉛筆;網址無效 → 紅框、**焦點留在輸入框**;清空 → 清值、留在輸入框。走 `../Field/field-edit-keys.ts` `editSettleKeyProps`(全 DS 就地編輯鍵盤結算 SSOT:IME guard + preventDefault —— 不擋預設,同一下 Enter 的 keypress 會落到剛聚焦的鉛筆上把編輯重開),焦點在 commit 之後、只在真的掉了才搬;網址無效那一下沒有離開編輯,之後使用者自己點去別處就照他點的,不把焦點拉回鉛筆
 4. **Escape 取消編輯**——回復原值，不觸發驗證;焦點給鉛筆(同 `../InlineEdit/inline-edit.spec.md`「退出 edit 態(focus 分流)」)。**正在編輯、或有打了還沒存的字,是焦點所在控件自己的一層**(`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」):放在 Dialog / Sheet 裡第一下 Esc 只取消、浮層不關,第二下才關;consumer 自己接在 `onKeyDown` 的 Esc 也排在它後面,下一下才輪到
@@ -106,7 +106,7 @@ LinkInput 自帶一行預設說明,使用端可以換字、也收得到驗證結
 - **長相與位置**:Field 家族的 `<FieldError>`(`text-body`、`text-error-text`、`role="alert"`)。**包在 `<Field>` 裡** = 交給 Field 的錯誤區畫(`../Field/field-context.ts` `registerControlError`):位置在說明文字(`FieldDescription`)下面、id = Field 的 `errorId`,跟使用端自己寫的 `<FieldError>` 同位置同長相;**單獨用** = 框下 4px(= Field 欄內的 `gap-1`;框與說明包在同一層,放進有 gap 的容器裡也是 4px)
 - **跟使用端的錯誤誰優先**:包在 Field 裡、使用端自己的 `<FieldError>` 有字時,只畫使用端那行(一個欄位只有一行錯誤);沒字(`<FieldError>{errors.link}</FieldError>` 而 `errors.link` 是空的)才畫 LinkInput 這行。紅框照舊(任一方有錯就紅)
 - **讀屏**:輸入框 `aria-invalid`,`aria-describedby` 加上這一行的 id(聚焦就念得到;WCAG 3.3.1),`aria-errormessage` 照 Field 家族指到同一行;這行出現時 `role="alert"` 播報
-- **驗證結果回呼 `onInvalidChange(invalid, draft)`**:上面「何時出現」那一態有變時呼叫 —— 變成不合法 → `true`;打字、按 ×、Esc、結算成合法或空白 → `false`。`draft` 是當下框裡的字。用途:表單層要知道這格現在不合法(擋送出)、或要自己寫一段更完整的說明放進 `<FieldError>`(這時 Field 只畫使用端那行)
+- **驗證結果回呼 `onInvalidChange(invalid, draft)`**:上面「何時出現」那一態有變時呼叫(按著指標離開時在離開當下就呼叫,不等紅框)—— 變成不合法 → `true`;打字、按 ×、Esc、結算成合法或空白 → `false`。`draft` 是當下框裡的字。用途:表單層要知道這格現在不合法(擋送出)、或要自己寫一段更完整的說明放進 `<FieldError>`(這時 Field 只畫使用端那行)
 - **範例**:展示頁「錯誤說明」(離開欄位後出現預設字)。網址格式沒問題、按下儲存才查出的錯是上面的「使用端給的錯」:包在 `<Field invalid>` 裡、字放 `<FieldError>`,樣子看 Field 展示頁「建立與更新時的表單驗證」
 
 ### 可清除(clearable)

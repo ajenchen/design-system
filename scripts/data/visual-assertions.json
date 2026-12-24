@@ -443,7 +443,7 @@
       "file": "accordion-faq.png"
     },
     {
-      "id": "design-system-components-appshell-設計規格--overview",
+      "id": "design-system-components-appshell-設計規格--shell-snapshot",
       "file": "appshell-overview.png"
     },
     {
@@ -953,21 +953,6 @@
           "symmetric": "horizontal",
           "expected": 16,
           "rationale": "width-container.spec.md「版面規則」:多出來的留白是置中的外距,不是內距。"
-        }
-      ]
-    },
-    {
-      "id": "design-system-components-widthcontainer-展示--popover-body-open",
-      "file": "widthcontainer-popover-body-open.png",
-      "rationale": "WidthContainer(BL-757):浮層主體裡的最大寬(開啟狀態;test-only)。",
-      "assertions": [
-        {
-          "name": "浮層主體已給 loose,WidthContainer 不再多加一層",
-          "type": "padding4Sided",
-          "selector": "[data-width-container]",
-          "symmetric": "horizontal",
-          "expected": 0,
-          "rationale": "width-container.spec.md「版面規則」浮層 body 那一條(BL-630);浮層主體漏設 --width-container-px 時這裡會變 16。"
         }
       ]
     },

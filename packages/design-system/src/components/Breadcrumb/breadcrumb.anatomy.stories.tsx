@@ -10,16 +10,9 @@ import {
   BreadcrumbLink,
   BreadcrumbPage,
   BreadcrumbSeparator,
-  BreadcrumbEllipsis,
 } from './breadcrumb'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 type InspectorArgs = {
@@ -39,43 +32,27 @@ export default meta
 type Story = StoryObj
 type InspectorStory = StoryObj<InspectorArgs>
 
+const PARTS: readonly (readonly [part: React.ReactNode, note: React.ReactNode])[] = [
+  [<code>BreadcrumbLink</code>, <>可點擊的上層與中層，輸出 <code>{'<a>'}</code>。沒有 href 時只顯示文字，輸出 <code>{'<span>'}</code>。</>],
+  [<code>BreadcrumbSeparator</code>, <>分隔箭頭，輸出 <code>{'<li role="presentation">'}</code>。</>],
+  [<code>BreadcrumbEllipsis</code>, <>中間層過多時出現的省略按鈕，輸出 <code>{'<button type="button">'}</code>。</>],
+  [<code>BreadcrumbPage</code>, <>目前頁面，固定在最後，不可點擊，輸出 <code>{'<span role="link" aria-disabled="true" aria-current="page">'}</code>。</>],
+  [<code>Breadcrumb</code>, <>最外層的導覽區，輸出 <code>{'<nav aria-label="麵包屑">'}</code>。</>],
+  [<code>BreadcrumbList</code>, <>排成一列的清單，輸出 <code>{'<ol>'}</code>。</>],
+  [<code>BreadcrumbItem</code>, <>每一層包一個，輸出 <code>{'<li>'}</code>。</>],
+]
+
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <ExampleStack>
-      <ExampleSection title="結構" description={<>上層用連結，末項顯示目前頁面。可傳入 <code>items</code> 陣列，或逐項組合下列元件。</>}>
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink href="#">專案</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbLink href="#">Q1 行銷活動</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>電子報設計</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-      </ExampleSection>
-
-      <ExampleSection title="結構元件">
-        <DocTable>
-            <thead><tr><Th>元件</Th><Th>作用</Th><Th>HTML</Th></tr></thead>
-            <tbody>
-              <tr><Td mono>Breadcrumb</Td><Td>外層 nav,aria-label="麵包屑"</Td><Td mono>&lt;nav&gt;</Td></tr>
-              <tr><Td mono>BreadcrumbList</Td><Td>flex 容器</Td><Td mono>&lt;ol&gt;</Td></tr>
-              <tr><Td mono>BreadcrumbItem</Td><Td>單一層級</Td><Td mono>&lt;li&gt;</Td></tr>
-              <tr><Td mono>BreadcrumbLink</Td><Td>可點擊的上層 / 中層；沒有 href 時只顯示文字</Td><Td mono>&lt;a&gt;；沒有 href 為 &lt;span&gt;</Td></tr>
-              <tr><Td mono>BreadcrumbPage</Td><Td>當前頁(最末項,不可點擊)</Td><Td mono>&lt;span role="link" aria-disabled="true" aria-current="page"&gt;</Td></tr>
-              <tr><Td mono>BreadcrumbSeparator</Td><Td>ChevronRight 分隔符</Td><Td mono>&lt;li role="presentation"&gt;</Td></tr>
-              <tr><Td mono>BreadcrumbEllipsis</Td><Td>中間層過多時可點擊展開的省略符</Td><Td mono>&lt;button type="button"&gt;</Td></tr>
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-    </ExampleStack>
+    <ExampleSection title="部位" description={<>上層用連結，末項顯示目前頁面。可傳入 <code>items</code> 陣列，或逐項組合下列元件。畫面見<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>。</>}>
+      <DocTable>
+        <thead><tr><Th>元件</Th><Th>說明</Th></tr></thead>
+        <tbody>
+          {PARTS.map(([part, note], index) => <tr key={index}><Td className="whitespace-nowrap">{part}</Td><Td>{note}</Td></tr>)}
+        </tbody>
+      </DocTable>
+    </ExampleSection>
   ),
 }
 
@@ -144,7 +121,6 @@ export const Inspector: InspectorStory = {
   },
 }
 
-// @overlay-open-skip: 這一則看的是路徑列靜態與滑過的顏色;摺疊選單打開的樣子由 breadcrumb.stories.tsx 的 IntegrateRouterLinkAutoCollapse(play 打開選單)與 dropdown-menu.stories.tsx 的 OpenSnapshot 負責
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
@@ -193,47 +169,6 @@ export const ColorMatrix: Story = {
           </DocTable>
       </ExampleSection>
 
-      <ExampleSection title="視覺對照">
-        <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
-          <Breadcrumb>
-            <BreadcrumbList size="md">
-              <BreadcrumbItem>
-                <BreadcrumbLink href="#">團隊空間</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink href="#">行銷 OKR Q2</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                {/* ⋯ 點得開:列出被收起的中間層級(稽核 L029)。選單項照元件自己收合時的做法渲染成連結
-                    (breadcrumb.tsx 自動收合的選單項 = `<a href>`、不攔點擊),目的地跟這一則其他節點一樣是 href="#" */}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <BreadcrumbEllipsis />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start">
-                    <DropdownMenuItem asChild>
-                      <a href="#">成長行銷</a>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <a href="#">電子郵件</a>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink href="#">Email 再行銷</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbPage>5 月電子報 A/B 測試</BreadcrumbPage>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-        </div>
-      </ExampleSection>
     </ExampleStack>
   ),
 }

@@ -1,3 +1,5 @@
+// @anatomy-rationale: (2026-12-24 複查)
+//   StateBehavior N/A — 到首尾、循環與只有一張時的變化,都在「元件檢閱器」用開關切換。
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
@@ -11,7 +13,7 @@ import {
 import { CITY_PHOTOS, demoPhoto, photoUnderText } from './_carousel-demo'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Carousel/設計規格',
@@ -45,39 +47,26 @@ const SampleSlide = ({ label, image, height = 240 }: { label: string; image: str
    1. 元件總覽
    ═══════════════════════════════════════════════════════════════════════════ */
 
+const PARTS: readonly (readonly [part: React.ReactNode, note: React.ReactNode])[] = [
+  [<code>CarouselItem</code>, <>一張投影片，預設占滿可視寬度。<code>basis-full · pl-4</code></>],
+  [<code>CarouselPrevious</code>, <>左箭頭，疊在圖片上時，移入指標或鍵盤聚焦才顯示。<code>absolute left-3 top-1/2</code></>],
+  [<code>CarouselNext</code>, <>右箭頭，顯示條件相同。<code>absolute right-3 top-1/2</code></>],
+  [<code>CarouselDots</code>, <>底部中央的指示點，有兩個以上停靠位置才出現。<code>absolute bottom-3 left-1/2</code></>],
+  [<code>Carousel</code>, <>最外層，負責鍵盤換圖。<code>role="region"</code></>],
+  [<code>CarouselContent</code>, <>可視區。圖片在裡面滑動，箭頭與指示點不跟著動。<code>overflow-hidden</code></>],
+]
+
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="輪播結構" description="圖片在可視區內滑動，箭頭與指示點疊在圖片上，不跟著滑動。這組照片會循環播放，最後一張仍可往後切換。">
-        <div className="max-w-[640px]">
-          <Carousel opts={{ loop: true }}>
-            <CarouselContent>
-              {slides.map((s) => (
-                <CarouselItem key={s.label}>
-                  <SampleSlide label={s.label} image={s.image} />
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-            <CarouselPrevious />
-            <CarouselNext />
-            <CarouselDots />
-          </Carousel>
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="結構說明">
+      <ExampleSection title="部位" description={<>畫面見<StoryLink kind="Design System/Components/Carousel/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>，箭頭、循環與張數都能切換。</>}>
         <DocTable>
-            <thead><tr><Th>區塊</Th><Th>角色</Th><Th>關鍵 CSS</Th></tr></thead>
-            <tbody>
-              <tr><Td mono>Carousel</Td><Td>根容器(role=region),onKeyDownCapture 鍵盤導覽,提供 context</Td><Td mono>relative · group/carousel</Td></tr>
-              <tr><Td mono>CarouselContent</Td><Td>掛 Embla ref 的 overflow-hidden 視窗,內層 flex 排列 slides</Td><Td mono>overflow-hidden + flex(-ml-4)</Td></tr>
-              <tr><Td mono>CarouselItem</Td><Td>單張 slide(role=group, aria-roledescription=slide)</Td><Td mono>shrink-0 grow-0 basis-full · pl-4</Td></tr>
-              <tr><Td mono>CarouselPrevious</Td><Td>左箭頭,移入指標或鍵盤聚焦時顯示</Td><Td mono>absolute left-3 top-1/2 · opacity-0 → hover 100%</Td></tr>
-              <tr><Td mono>CarouselNext</Td><Td>右箭頭,移入指標或鍵盤聚焦時顯示</Td><Td mono>absolute right-3 top-1/2 · opacity-0 → hover 100%</Td></tr>
-              <tr><Td mono>CarouselDots</Td><Td>底部中央指示器(scrollSnaps &gt; 1 才渲染)</Td><Td mono>absolute bottom-3 left-1/2</Td></tr>
-            </tbody>
-          </DocTable>
+          <thead><tr><Th>元件</Th><Th>說明</Th></tr></thead>
+          <tbody>
+            {PARTS.map(([part, note], index) => <tr key={index}><Td className="whitespace-nowrap">{part}</Td><Td>{note}</Td></tr>)}
+          </tbody>
+        </DocTable>
       </ExampleSection>
 
       <ExampleSection title="屬性速查">
@@ -104,41 +93,62 @@ export const Overview: Story = {
    2. 元件檢閱器 — hover 顯示行為藍圖
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/** 一組互斥選項:名稱 + 連體按鈕 */
+const Choice = ({ label, value, options, onChange }: { label: string; value: string; options: Record<string, string>; onChange: (v: string) => void }) => (
+  <div className="flex items-center gap-3">
+    <SpecLabel>{label}</SpecLabel>
+    <SegmentedControl size="sm" aria-label={label} value={value} onValueChange={onChange}>
+      {Object.entries(options).map(([v, text]) => <SegmentedControlItem key={v} value={v}>{text}</SegmentedControlItem>)}
+    </SegmentedControl>
+  </div>
+)
+
 const InspectorInner = () => {
-  const [simulateHover, setSimulateHover] = useState(false)
+  const [arrows, setArrows] = useState('hidden')
+  const [loop, setLoop] = useState('off')
+  const [count, setCount] = useState('3')
+  const arrowClass = arrows === 'shown' ? 'opacity-100' : undefined
+  const single = count === '1'
 
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-[560px]">
-      <div className="flex items-center gap-3">
-        <SpecLabel>箭頭顯示:</SpecLabel>
-        <SegmentedControl
-          size="sm"
-          aria-label="箭頭顯示"
-          value={simulateHover ? 'shown' : 'hidden'}
-          onValueChange={(v) => setSimulateHover(v === 'shown')}
-        >
-          <SegmentedControlItem value="hidden">預設</SegmentedControlItem>
-          <SegmentedControlItem value="shown">固定顯示</SegmentedControlItem>
-        </SegmentedControl>
+      <div className="flex flex-wrap gap-x-[var(--layout-space-loose)] gap-y-2">
+        <Choice label="箭頭顯示" value={arrows} options={{ hidden: '預設', shown: '固定顯示' }} onChange={setArrows} />
+        <Choice label="循環" value={loop} options={{ off: '關', on: '開' }} onChange={setLoop} />
+        <Choice label="張數" value={count} options={{ 3: '3 張', 1: '1 張' }} onChange={setCount} />
       </div>
 
-      <Carousel opts={{ loop: true }}>
+      <Carousel key={`${loop}|${count}`} opts={{ loop: loop === 'on' }}>
         <CarouselContent>
-          {slides.slice(0, 3).map((s) => (
+          {slides.slice(0, Number(count)).map((s) => (
             <CarouselItem key={s.label}>
               <SampleSlide label={s.label} image={s.image} height={200} />
             </CarouselItem>
           ))}
         </CarouselContent>
-        <CarouselPrevious wrapperClassName={simulateHover ? 'opacity-100' : undefined} />
-        <CarouselNext wrapperClassName={simulateHover ? 'opacity-100' : undefined} />
+        <CarouselPrevious wrapperClassName={arrowClass} />
+        <CarouselNext wrapperClassName={arrowClass} />
         <CarouselDots />
       </Carousel>
       <DocTable>
         <thead><tr><Th>部位</Th><Th>位置與顯示條件</Th></tr></thead>
         <tbody>
-          <tr><Td>切換箭頭</Td><Td>左右各內縮 12px，垂直置中。垂直輪播改在上下兩端。{simulateHover ? '目前固定顯示。' : '指標移入或鍵盤聚焦時顯示。'}</Td></tr>
-          <tr><Td>指示點</Td><Td>底部內縮 12px，水平置中，選中時寬度增加至 24px。垂直輪播改在右側中央直排，選中時加高。</Td></tr>
+          <tr>
+            <Td>切換箭頭</Td>
+            <Td>
+              左右各內縮 12px，垂直置中。垂直輪播改在上下兩端。
+              {single
+                ? '只有一張時自動收起。放在卡片外側時，兩側讓出的位置也一起收掉。'
+                : arrows === 'shown' ? '目前固定顯示。' : '指標移入或鍵盤聚焦時顯示。'}
+              {!single && (loop === 'on'
+                ? '循環時，最後一張仍可往後切換。'
+                : '不循環時，到了第一張或最後一張，不能再前進的箭頭會隱藏，放在卡片外側時改成停用。用鍵盤按到端點，箭頭會留到焦點離開。')}
+            </Td>
+          </tr>
+          <tr>
+            <Td>指示點</Td>
+            <Td>{single ? '只有一張時自動收起，不用另外判斷張數。' : '底部內縮 12px，水平置中，選中時寬度增加至 24px，點了直接換圖。垂直輪播改在右側中央直排，選中時加高。'}</Td>
+          </tr>
         </tbody>
       </DocTable>
     </div>
@@ -148,7 +158,7 @@ const InspectorInner = () => {
 export const Inspector: Story = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="檢查箭頭位置" description="切到「固定顯示」後逐張檢查，確認兩側的箭頭沒有遮住照片上的標題。">
+    <ExampleSection title="箭頭與指示點何時出現" description="切到「固定顯示」後逐張檢查，確認兩側的箭頭沒有遮住照片上的標題。切到最後一張，看右箭頭怎麼收起，再打開循環比較。">
       <InspectorInner />
     </ExampleSection>
   ),
@@ -329,48 +339,6 @@ export const SizeMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   5. 狀態行為
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-export const StateBehavior: Story = {
-  name: '狀態行為',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="切換到第一張與最後一張" description="點指示點直接換圖。非循環模式下，到達端點時會隱藏不能再前進的箭頭，箭頭放在卡片外側時則改成停用。若用鍵盤按到端點，該箭頭會保留至焦點離開。">
-        <div className="max-w-[560px]">
-          <Carousel>
-            <CarouselContent>
-              {slides.slice(0, 3).map((s) => (
-                <CarouselItem key={s.label}>
-                  <SampleSlide label={s.label} image={s.image} height={200} />
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-            <CarouselPrevious />
-            <CarouselNext />
-            <CarouselDots />
-          </Carousel>
-        </div>
-      </ExampleSection>
-      <ExampleSection title="只有一張照片" description="只有一個停靠位置時，指示點和箭頭都會自動收起。箭頭放在卡片外側時也一樣，兩側讓出的位置會一起收掉，不用另外判斷張數。">
-        <div className="max-w-[560px]">
-          <Carousel>
-            <CarouselContent>
-              <CarouselItem>
-                <SampleSlide label={slides[0].label} image={slides[0].image} height={200} />
-              </CarouselItem>
-            </CarouselContent>
-            <CarouselPrevious />
-            <CarouselNext />
-            <CarouselDots />
-          </Carousel>
-        </div>
       </ExampleSection>
     </ExampleStack>
   ),

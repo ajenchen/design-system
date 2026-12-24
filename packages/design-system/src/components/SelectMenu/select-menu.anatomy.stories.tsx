@@ -59,7 +59,7 @@ const labelGroups: SelectMenuGroupConfig[] = [
   { key: 'priority', label: '優先度' },
 ]
 
-// 由按鈕打開、能搜尋的單選清單(元件總覽與尺寸對照表共用;只有選單項、不用搜尋時是 DropdownMenu,popover.spec.md「按鈕彈出的清單」)
+// 由按鈕打開、能搜尋的單選清單(尺寸對照表用;只有選單項、不用搜尋時是 DropdownMenu,popover.spec.md「按鈕彈出的清單」)
 function ProjectMenu({ size }: { size?: SizeKey }) {
   const [value, setValue] = useState('checkout')
   return (
@@ -77,13 +77,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
       <ExampleStack>
-        <ExampleSection title="選項清單" description="按鈕可直接觸發 SelectMenu。由外部傳入 value，並以 onValueChange 更新它。欄位觸發時，交由 Select、Combobox 或 PeoplePicker 管理選取值。">
-          <div className="flex items-start gap-4">
-            <ProjectMenu />
-          </div>
-        </ExampleSection>
-
-        <ExampleSection title="主要參數">
+        <ExampleSection title="部位與參數" description={<>清單由上往下是搜尋框、「不限」、分組標題、選項、全選和附加按鈕。除了選項，其他部位都要開了參數才會出現。搜尋、全選和附加按鈕一起開著的樣子，看展示的<StoryLink kind="Design System/Components/SelectMenu/展示" name="按鈕觸發">按鈕觸發</StoryLink>。</>}>
           <DocTable aria-label="SelectMenu 參數表">
               <thead>
                 <tr>
@@ -257,7 +251,7 @@ export const Inspector: Story = {
 function SelectMenuInspector() {
   const [size, setSize] = useState<SizeKey>('md')
   const [multiple, setMultiple] = useState(false)
-  const [searchable, setSearchable] = useState(true)
+  const [searchable, setSearchable] = useState(false) // 一開始 = 元件預設:單選、沒有搜尋框
   const [creatable, setCreatable] = useState(false)
   const [grouped, setGrouped] = useState(false)
   const [withDisabled, setWithDisabled] = useState(false)
@@ -306,11 +300,6 @@ function SelectMenuInspector() {
             </SelectMenu>
           </div>
         </ExampleSection>
-
-        <ExampleSection
-          title="目前選項"
-          description={<>項目使用 {size} 尺寸。{multiple ? '勾選後可繼續選取。' : '選定後收起清單。'}{searchable && '可輸入關鍵字。'}{creatable && searchable && '輸入新名稱可建立選項。'}{grouped && '選項分成類型與優先度兩組。'}</>}
-        />
       </ExampleStack>
 
       <ExampleStack>
@@ -326,7 +315,7 @@ function SelectMenuInspector() {
           <CheckboxGroup aria-label="Mode">
             <Checkbox size="sm" checked={multiple} onCheckedChange={(v) => handleMultipleChange(v === true)} label={<span className="font-mono">multiple</span>} />
             <Checkbox size="sm" checked={searchable} onCheckedChange={(v) => setSearchable(v === true)} label={<span className="font-mono">searchable</span>} />
-            <Checkbox size="sm" checked={creatable} onCheckedChange={(v) => setCreatable(v === true)} label={<span className="font-mono">creatable</span>} />
+            <Checkbox size="sm" checked={creatable} onCheckedChange={(v) => setCreatable(v === true)} label={<span className="font-mono">creatable</span>} description="要同時開 searchable，輸入新名稱就能建立" />
             <Checkbox size="sm" checked={grouped} onCheckedChange={(v) => handleGroupedChange(v === true)} label={<span className="font-mono">groups</span>} />
             <Checkbox size="sm" checked={withDisabled} onCheckedChange={(v) => setWithDisabled(v === true)} label={<span className="font-mono">disabledReason</span>} description="最後一個狀態、或 P0 標籤不能選，滑過看原因" />
           </CheckboxGroup>

@@ -1148,8 +1148,8 @@ jobs:
 
   verify-browser-control-groups:
     # 從 verify-browser-datatable-perception 拆出的兩支對照組(待辦總帳 G10:那個 job 貼著 25 分上限),加上後來放進來、要 Chromium 的兩支。
-    # a = 虛擬游標模態 + 表單驗證契約(只跑 --selftest);b = 換字管道 + 浮層家族範例契約(判定與對照組都在這裡)。
-    # 切法照 run 46661381967 逐支計時:a 119(含裝 Chromium)+ 446 秒,b 259 + 271 秒,每格約 11 分。上限 25 沿用原 job;不夠就再拆平行格,不調高(BL-046)。
+    # a = 表單驗證契約第 0 片(含基準);b = 換字管道 + 浮層家族範例契約(判定與對照組都在這裡);c = 表單驗證契約第 1 片 + 虛擬游標模態。
+    # 表單驗證契約一格跑完時跑滿 25 分被切掉(run 51545745600):每一趟要走完全部列,列與對照組都變多了。上限 25 沿用原 job;不夠就再拆平行格,不調高(BL-046)。
     name: Verify browser(virtual cursor + form validation control groups)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -1158,7 +1158,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b']
+        part: ['a', 'b', 'c']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1191,17 +1191,23 @@ jobs:
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
 
-      - name: Virtual cursor modality + form validation contract control groups (browser)
+      - name: Form validation contract control group, slice 1 of 2 with the baseline (browser)
         if: matrix.part == 'a'
+        run: |
+          # useFormValidation 契約:先跑基準(= 判定,CI 只在這裡跑,verify-browser-interaction 不另跑),再逐一造回修掉的根因,
+          # 每個突變必須剛好紅它負責的列、對照列全程綠;突變清單見腳本檔頭。不需要 storybook。另一片在第 c 格。
+          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=0/2
+
+      - name: Virtual cursor modality + form validation contract control group, slice 2 of 2 (browser)
+        if: matrix.part == 'c'
         run: |
           # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
           # ci-parallel: 2
           # 虛擬游標模態的對照組(待辦總帳 G5):把游標列釘回舊行為,游標長相的斷言必須全紅。判定在 verify-browser-cursor(上限 15),對照組照時間預算放這裡。
           # 夜間 meta-test 也跑它(infra/governance/providers/harness-source-inventory.json pairedMeta.lanes),PR 必過的是這一趟。
           node scripts/gates/browser/virtual-cursor-modality-invariant.mjs --selftest
-          # useFormValidation 契約:先跑基準(= 判定,CI 只在這裡跑,verify-browser-interaction 不另跑),再逐一造回修掉的根因,
-          # 每個突變必須剛好紅它負責的列、對照列全程綠;突變清單見腳本檔頭。不需要 storybook。
-          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest
+          # 表單驗證契約的另一半對照組(第 a 格的說明同)
+          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=1/2
 
       - name: Labels override channel — judgment + control groups (browser)
         if: matrix.part == 'b'
@@ -3058,17 +3064,19 @@ jobs:
     timeout-minutes: 25
     needs: ci-scope
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-escape-focus-control')
-    # 三格(--shard):每個突變只走「它與鄰居突變(改同一支檔、或有共用的 expectRed)該紅的列 + 固定抽樣列」那幾段(腳本 rowsFor);基準與依賴環境的乾淨基準照走全部。
+    # 五格(--shard):每個突變只走「它與鄰居突變(改同一支檔、或有共用的 expectRed)該紅的列 + 固定抽樣列」那幾段(腳本 rowsFor);基準與依賴環境的乾淨基準照走全部。
     # 每個突變都走完全部列時,突變長到 84–93 個,六格、十格都還有格跑滿 25 分被切掉。
     # 判斷力沒變的證據(2026-12-22):同一批 115 個突變,走全部列與只走相關的列,每個突變紅的列逐一相同。
     # 看不到的:改壞 A 檔、連帶紅的那一列屬於另一支檔、而且兩邊的 expectRed 沒有任何共用列。改這支閘的結構時加 --full 對照(突變也走全部段)。
     # 基準跟突變排同一個佇列、4 條 lane 一起跑:基準單獨先跑只用一個核,第 0 / 1 格跑滿 25 分被切掉(run 51017998333)。
-    # 時間(估,第一次跑完用實測改寫):本機三格 9.3 / 8.8 / 5.9 分 → CI 約 13–17 分,加準備約 2 分 = 上限 25 分的 60–75%。
+    # 三格不夠(2026-12-24):新加的批次動作列、提示列兩段本機 32 + 22 秒,168 個突變裡約 55 個要走;三格這一步估 27 / 20 / 21 分。
+    # 估法:每段本機秒數 × 要走它的突變 ÷ 4 條 lane × 1.1(同一算法估 run 51555166040 是 15.1 / 13.8 / 13.0 分,實測 15.1 / 13.0 / 13.1)。
+    # 五格估 14 / 15 / 13 / 11 / 14 分,加準備約 1 分 = 上限 25 分的 48–64%(第一次跑完用實測改寫)。
     # 要留餘裕:main 那一輪有格被取消 = 沒有裁決,發版會停住(2026-11-28)。
     strategy:
       fail-fast: false
       matrix:
-        shard: ['0/3', '1/3', '2/3']
+        shard: ['0/5', '1/5', '2/5', '3/5', '4/5']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'

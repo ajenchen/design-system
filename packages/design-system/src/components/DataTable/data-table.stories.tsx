@@ -1890,13 +1890,14 @@ export const NestedRows: Story = {
   },
 }
 
+// 只供量測(視覺標準圖比展開鈕的滑過樣子)。上緣的 pt-8 讓表格停在固定的位置,說明字的距離改了整塊不跟著移動
 export const NestedRowsExpanderHoverState: Story = {
   name: '巢狀列展開鈕：滑鼠移過狀態',
   tags: ['test-only'],
   render: () => {
     const [expanded, setExpanded] = React.useState<Record<string, boolean>>({})
     return (
-      <ExampleGroup className="max-w-3xl p-6">
+      <ExampleGroup className="max-w-3xl px-6 pb-6 pt-8">
         <ExampleCaption>
           真實滑鼠停在第一列的展開鈕，驗證弱化圖示只前進一階到次要文字色。
         </ExampleCaption>
@@ -2512,51 +2513,45 @@ export const WithBulkActions: Story = {
 
         {/* 底部 chrome group(撤回前一版 absolute overlay,2026-05-04 user 抓 BulkActionBar 沒底色 + 蓋表底列 regression):
             回 flex flow 自然推 table。Q7 mount-time growth 真因 = virtualizer estimateRowHeight ≠ token,已在 DataTable 內修(estimate size-aware) */}
-        {(showHint || selectedCount > 0) && (
-          <div className="flex flex-col">
-            {showHint && (
-              // 擴選提示列:寫法只住 bulk-action-bar.spec.md「擴選提示列」(灰底 neutral + 前綴 StatusInfoIcon + 句中連結 Button variant="link" inline;
-              // user 2026-12-10「提示改成灰底加句中連結，然後提示要有前綴 info icon」),BulkActionBar 範例同一種寫法;閘 scripts/gates/static/bulk-select-hint-invariant.mjs
-              <Alert
-                variant="neutral"
-                icon={StatusInfoIcon}
-                placement="fixed"
-                dismissible={false}
-                title={
-                  isAll ? (
-                    <>
-                      已選取全部 {TOTAL.toLocaleString('zh-TW')} 個項目{selection.excluded.length > 0 ? `(排除 ${selection.excluded.length} 個)` : ''}。{' '}
-                      <Button variant="link" inline onClick={() => setSelection({ mode: 'include', ids: [] })}>清除選取項目</Button>
-                    </>
-                  ) : (
-                    <>
-                      已選取本頁全部 {selectedCount} 個。{' '}
-                      <Button variant="link" inline onClick={() => setSelection({ mode: 'all', excluded: [] })}>點此選取全部 {TOTAL.toLocaleString('zh-TW')} 個項目</Button>
-                    </>
-                  )
-                }
-              />
-            )}
-            {selectedCount > 0 && (
-              <BulkActionBar
-                selection={visibleSelectedIds}
-                totalSelected={selectedCount}
-                onClearSelection={() => setSelection({ mode: 'include', ids: [] })}
-                actions={
-                  <>
-                    {/* BulkActionBar 本身與這兩顆鈕的長相不動(user 2026-10-21「bulkactionbar原本就是正確正常的，你他媽不要給我改壞喔」);只接上反應:
-                        下載 = 跳通知並清除選取;移除 = 先確認,確認後拿掉那幾列、清除選取 */}
-                    <Button variant="tertiary" size="md" startIcon={Download} onClick={() => {
-                      toast({ title: `已開始下載 ${selectedCount} 個商品的資料` })
-                      setSelection({ mode: 'include', ids: [] })
-                    }}>下載</Button>
-                    <Button variant="tertiary" size="md" startIcon={Trash2} onClick={() => setRemoving(true)}>移除</Button>
-                  </>
-                }
-              />
-            )}
-          </div>
-        )}
+        <div className="flex flex-col">
+          {showHint && (
+            // 擴選提示列:寫法只住 bulk-action-bar.spec.md「擴選提示列」(灰底 neutral + 前綴 StatusInfoIcon + 句中連結 Button variant="link" inline;
+            // user 2026-12-10「提示改成灰底加句中連結，然後提示要有前綴 info icon」),BulkActionBar 範例同一種寫法;閘 scripts/gates/static/bulk-select-hint-invariant.mjs
+            <Alert
+              variant="neutral"
+              icon={StatusInfoIcon}
+              placement="fixed"
+              dismissible={false}
+              title={
+                // 兩種狀態共用同一顆連結(換字、不換顆):按「點此選取全部」後焦點留在它身上
+                <>
+                  {isAll
+                    ? <>已選取全部 {TOTAL.toLocaleString('zh-TW')} 個項目{selection.excluded.length > 0 ? `(排除 ${selection.excluded.length} 個)` : ''}。</>
+                    : <>已選取本頁全部 {selectedCount} 個。</>}{' '}
+                  <Button variant="link" inline onClick={() => setSelection(isAll ? { mode: 'include', ids: [] } : { mode: 'all', excluded: [] })}>
+                    {isAll ? '清除選取項目' : <>點此選取全部 {TOTAL.toLocaleString('zh-TW')} 個項目</>}
+                  </Button>
+                </>
+              }
+            />
+          )}
+          <BulkActionBar
+            selection={visibleSelectedIds}
+            totalSelected={selectedCount}
+            onClearSelection={() => setSelection({ mode: 'include', ids: [] })}
+            actions={
+              <>
+                {/* BulkActionBar 本身與這兩顆鈕的長相不動(user 2026-10-21「bulkactionbar原本就是正確正常的，你他媽不要給我改壞喔」);只接上反應:
+                    下載 = 跳通知並清除選取;移除 = 先確認,確認後拿掉那幾列、清除選取 */}
+                <Button variant="tertiary" size="md" startIcon={Download} onClick={() => {
+                  toast({ title: `已開始下載 ${selectedCount} 個商品的資料` })
+                  setSelection({ mode: 'include', ids: [] })
+                }}>下載</Button>
+                <Button variant="tertiary" size="md" startIcon={Trash2} onClick={() => setRemoving(true)}>移除</Button>
+              </>
+            }
+          />
+        </div>
         <Toaster />
         <NameFormDialog
           open={creating}
@@ -4046,23 +4041,21 @@ export const RoadmapAllInOne: Story = {
           />
         </div>
 
-        {/* Bulk action bar — 底部 chrome,只在 selection 有值時顯示 */}
-        {selection.length > 0 && (
-          <BulkActionBar
-            selection={selection}
-            onClearSelection={() => setSelection([])}
-            actions={
-              <>
-                {/* BulkActionBar 與兩顆鈕的長相不動,只接上反應:匯出 = 跳通知並清除選取;移除 = 先確認,確認後拿掉那幾列 */}
-                <Button variant="tertiary" size="md" startIcon={Download} onClick={() => {
-                  toast({ title: `已開始匯出 ${selection.length} 個項目(CSV)` })
-                  setSelection([])
-                }}>匯出</Button>
-                <Button variant="tertiary" size="md" startIcon={Trash2} onClick={() => setDeleting({ ids: selection, verb: '移除' })}>移除</Button>
-              </>
-            }
-          />
-        )}
+        {/* Bulk action bar — 底部 chrome;沒有選取時它自己不畫,不用再包條件(bulk-action-bar.spec.md「Placement」) */}
+        <BulkActionBar
+          selection={selection}
+          onClearSelection={() => setSelection([])}
+          actions={
+            <>
+              {/* BulkActionBar 與兩顆鈕的長相不動,只接上反應:匯出 = 跳通知並清除選取;移除 = 先確認,確認後拿掉那幾列 */}
+              <Button variant="tertiary" size="md" startIcon={Download} onClick={() => {
+                toast({ title: `已開始匯出 ${selection.length} 個項目(CSV)` })
+                setSelection([])
+              }}>匯出</Button>
+              <Button variant="tertiary" size="md" startIcon={Trash2} onClick={() => setDeleting({ ids: selection, verb: '移除' })}>移除</Button>
+            </>
+          }
+        />
         <Toaster />
         <NameFormDialog
           open={creating}

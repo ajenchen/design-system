@@ -8,7 +8,7 @@
  * - **時機**:列的 DOM 被拆掉之前(data-table.tsx 列的 callback ref 收到 null 的那一刻;React 18 在拆節點前先解 ref),鄰列都還在、焦點還在列上 →
  *   在那一刻把每一列的落點記下來;commit 之後(microtask)列真的不在文件裡、這一列的資料也不在了(不是捲出虛擬範圍、換頁、篩掉),
  *   焦點掉到 body / 已卸載的節點 → 照順序接力。同 TreeView 列接力(`tree-view.tsx` TreeItem 的 layout-effect cleanup + microtask)。
- * - **同一個控件**:焦點所在的格(`data-cell-id` 的欄 / `data-row-actions` 操作格)、格裡第幾個可聚焦的東西;焦點就在格上(試算表模式)= 那一格。
+ * - **同一個控件**:焦點所在的格(`data-column-id` 的欄,勾選框那一欄也算 / `data-row-actions` 操作格)、格裡第幾個可聚焦的東西;焦點就在格上(試算表模式)= 那一格。
  * - **焦點在這一列開出來的浮層裡**(rowActions 的 ⋯ 選單、從選單開的確認框;BL-064):以浮層關閉後焦點要回去的那一顆為準
  *   (`restingFocusOf`),落點交給浮層關閉那一步(`replaceRemovedOpener`)。**拆列的那一刻就登記,不等 microtask**:「移除」多半在同一次更新裡
  *   拿掉列、收起浮層,而浮層收起那一刻就還焦點(`useExitStartFocusReturn` 的 MutationObserver),它可能排在 microtask 前面 —— 晚登記就問不到落點,
@@ -18,6 +18,7 @@
  *   在 ⋯ 選單 / 確認框裡呼叫 → 產品登記的接力(帶退路 fallback)勝出,內建不登記、也不在 microtask 搬。
  * - **表格本身**:沒有下一列、上一列(清空、或批次移除了全部)→ 表格根(`role="table"` / `"grid"`);根沒有 tabindex(非鍵盤導覽模式)時
  *   只在這一下補 `tabindex="-1"`、離開時拿掉【AI 推導:react-aria「focus the whole collection」的容器本來就可聚焦,DS 唯讀表格的根不可聚焦】。
+ *   按「全選」再從批次動作列移除全部:「全選」不在任何一列裡,但列清空後它停用、接不住焦點 → 同樣落在表格本身。
  *
  * 世界級同一條(都是表格內建、不要產品呼叫):AG Grid 36.3.0 `findPositionToFocus` / `restoreFocusedCell`
  * (https://unpkg.com/ag-grid-community@36.3.0/dist/package/main.esm.mjs)、MUI X DataGrid 9.18.0 `useGridFocus`
@@ -52,15 +53,24 @@ function sameRegionRows(row: HTMLElement): HTMLElement[] {
     .filter((el) => el.closest('[data-datatable-rows]') === container)
 }
 
+/** 焦點在從表頭「全選」進去的批次動作列 / 確認框裡 → 登記落點 = 表格本身;關閉那一步只在「全選」接不住焦點(列清空、它停用了)時才用到,還能用就還給它。 */
+function relayFocusFromHeader(row: HTMLElement, root: HTMLElement, isRowGone: () => boolean): void {
+  const resting = restingFocusOf(row.ownerDocument.activeElement, root)
+  if (!resting?.layers.length || !resting.element.closest('[role="columnheader"]') || !isRowGone()) return
+  replaceRemovedOpener([resting.element, ...resting.layers], () => focusableContainer(root), 'builtin')
+}
+
 /**
  * 列的 DOM 被拆掉之前呼叫(`row` = 這一區的那一列;左 / 中 / 右三區各一份,只有握著焦點的那一份會動)。
  * `isRowGone` = 這一列的資料已不在表格裡(表格在這次 render 就拿到新資料,拆列當下與 commit 之後都答得對)。
  */
 export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement | null, isRowGone: () => boolean): void {
+  if (!root) return
   const resting = restingFocusOf(row.ownerDocument.activeElement, row)
-  if (!resting || !root) return
+  if (!resting) return relayFocusFromHeader(row, root, isRowGone)
   const anchor = resting.element
-  const cell = anchor.closest<HTMLElement>('[data-cell-id], [data-row-actions]')
+  // 用欄認格、不用 data-cell-id:勾選框那一格只有 data-column-id(修前焦點在勾選框上的列被移除就不接力)
+  const cell = anchor.closest<HTMLElement>('[data-column-id], [data-row-actions]')
   if (!cell || !row.contains(cell)) return
   const colId = cell.getAttribute('data-column-id')
   const slotSelector = cell.hasAttribute('data-row-actions') ? '[data-row-actions]' : colId != null ? `[data-column-id="${CSS.escape(colId)}"]` : null

@@ -8,7 +8,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { DescriptionList, DescriptionItem } from './description-list'
 import { ExampleStack, ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
@@ -25,27 +24,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection
-        title="標籤與值"
-        description={<>每個 <code>DescriptionItem</code> 是一組標籤和值。直式把值放在標籤下方，橫式把值放在標籤右邊。</>}
-      >
-        <ExampleGroup>
-          <ExampleCaption>直式，分成兩欄</ExampleCaption>
-          <DescriptionList cols={2} className="max-w-md">
-            <DescriptionItem label="訂單編號">SO-2026-0418</DescriptionItem>
-            <DescriptionItem label="預計送達">2026-04-20</DescriptionItem>
-          </DescriptionList>
-        </ExampleGroup>
-        <ExampleGroup>
-          <ExampleCaption>橫式</ExampleCaption>
-          <DescriptionList orientation="horizontal" className="max-w-md">
-            <DescriptionItem label="訂單編號">SO-2026-0418</DescriptionItem>
-            <DescriptionItem label="預計送達">2026-04-20</DescriptionItem>
-          </DescriptionList>
-        </ExampleGroup>
-      </ExampleSection>
-
-      <ExampleSection title="文字樣式" description="標籤與值都用 14px 字級、1.5 倍行高，以顏色區分層級。">
+      <ExampleSection title="文字樣式" description={<>每個 <code>DescriptionItem</code> 是一組標籤和值。直式把值放在標籤下方，橫式把值放在標籤右邊。兩者都用 14px 字級、1.5 倍行高，以顏色區分層級。</>}>
         <DocTable aria-label="文字樣式">
             <thead><tr><Th>部位</Th><Th>HTML 標籤</Th><Th>文字樣式</Th></tr></thead>
             <tbody>

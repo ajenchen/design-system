@@ -37,8 +37,9 @@ const SELFTEST = process.argv.includes('--selftest')
 const root = path.resolve(REPO, arg('static', 'storybook-static'))
 const STORIES = [
   'design-system-components-combobox-設計規格--size-matrix',
-  'design-system-components-combobox-設計規格--state-behavior',
+  'design-system-components-combobox-設計規格--tag-layout-probe',
   'design-system-components-select-設計規格--size-matrix',
+  'design-system-components-select-設計規格--tag-inset-probe', // 只供量測:三個尺寸 × 唯讀 / 停用
 ]
 const CODES = ['I1', 'I2', 'I3', 'I4', 'I5', 'I6', 'I7']
 const MUTANTS = [

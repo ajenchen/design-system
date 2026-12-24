@@ -2,7 +2,7 @@
 // @anatomy-rationale:
 //   SizeMatrix N/A — 高度、內距、字級與圖示是輸入欄位共用的(field-controls.spec.md)，對照見 Field 設計規格「尺寸對照表」。
 import type { Meta } from '@storybook/react-vite'
-import { useState, useEffect, type ComponentProps } from 'react'
+import { useState, useEffect } from 'react'
 import { DatePicker } from './date-picker'
 import {
   DATE_GRID_CLASSNAMES,
@@ -20,13 +20,6 @@ const meta: Meta = {
   parameters: { layout: 'padded' },
 }
 export default meta
-
-// 規格頁 / 原則頁 / 展示頁的樣本也要能操作(F-S2「畫面上看得到的按鈕都要能動」):受控元件自帶一份 state,改值會真的改
-function LiveDatePicker({ value: initial, ...rest }: ComponentProps<typeof DatePicker>) {
-  const [value, setValue] = useState(initial)
-  return <DatePicker {...rest} value={value} onChange={setValue} />
-}
-
 
 /* ═══════════════════════════════════════════════════════════════════════════
    Types & Data
@@ -80,12 +73,6 @@ const RANGE_VIEW_SAMPLES: { label: string; value: [string | null, string | null]
 
 const RANGE_VIEW_PLACEHOLDER: [string, string] = ['開始時間', '結束時間']
 
-const MODE_DESC: Record<ModeKey, string> = {
-  edit:     '日期文字與月曆圖示 — bg-surface + 邊框 + 滑過與聚焦回饋，點擊展開日期面板',
-  readonly: '日期文字 — bg-readonly（neutral-2）+ 無邊框 + 文字正常色',
-  disabled: '日期文字與月曆圖示 — bg-disabled（neutral-2）+ 無邊框 + 文字與圖示變灰',
-}
-
 // 「月曆與日期格配色」對照表的 class 欄:直接讀 DateGrid 畫格陣用的那一份(DATE_GRID_CLASSNAMES 等),不手抄 ——
 // 先前手抄的星期列 h-7、面板 p-3 在實作改掉後一直留在這張表上(BL-384)。`pick` 只從同一串裡挑出這一列要看的那幾個 class。
 // 不換行(同 Td 的 mono):長 class 串由 DocTable 橫向捲動;break-all 會把這一欄擠成一字一行(實量頁高 911 → 6634)。
@@ -112,7 +99,7 @@ export const Overview = {
   render: () => (
     <ExampleStack>
       {/* Anatomy */}
-      <ExampleSection title="欄位結構" description="可編輯時，點日期或月曆圖示展開面板。唯讀時只顯示日期，停用時保留月曆圖示。">
+      <ExampleSection title="欄位結構" description={<>可編輯時，點日期或月曆圖示展開面板。唯讀時只顯示日期，停用時保留月曆圖示，純顯示只剩日期文字，沒有外框和圖示。四種模式的顏色和用在哪裡，見 Field 的<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">四種模式怎麼選</StoryLink>。</>}>
         <div className="flex gap-8 max-md:flex-wrap">
           {/* Edit layout */}
           <div className="flex flex-col gap-2 items-start">
@@ -165,37 +152,6 @@ export const Overview = {
               ))}
             </div>
             <SpecLabel mono>文字與圖示都變灰。沒有日期時顯示「-」</SpecLabel>
-          </div>
-        </div>
-      </ExampleSection>
-
-      {/* Mode catalog */}
-      <ExampleSection title="FieldMode 一覽">
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2">
-            {MODES.map((m) => (
-              <div key={m} className="flex items-center gap-4">
-                <div className="w-64 shrink-0">
-                  <LiveDatePicker mode={m} value="2026-04-02" />
-                </div>
-                <SpecLabel>{MODE_DESC[m]}</SpecLabel>
-              </div>
-            ))}
-            <div className="flex items-center gap-4">
-              <div className="w-64 shrink-0">
-                <DatePicker mode="view" value="2026-04-02" />
-              </div>
-              <SpecLabel>只有日期文字，沒有外框與圖示。用在表格、點了才編輯的欄位，以及按「編輯」才變成表單的區塊。</SpecLabel>
-            </div>
-          </div>
-          <div className="border-t border-divider pt-2 mt-1 flex flex-col gap-2">
-            <SpecLabel strong>+ error prop（僅 edit 模式生效）</SpecLabel>
-            <div className="flex items-center gap-4">
-              <div className="w-64 shrink-0">
-                <LiveDatePicker error value="2026-04-02" />
-              </div>
-              <SpecLabel>框線變紅。原因寫在欄位下方，由 Field 提供。</SpecLabel>
-            </div>
           </div>
         </div>
       </ExampleSection>
@@ -547,20 +503,8 @@ export const StateBehavior = {
       </ExampleSection>
 
       {/* Empty value display */}
-      <ExampleSection title="沒有填寫時顯示「-」" description="期間兩端都沒填，只顯示一個「-」。只填一端時，空的那端顯示「-」，不放「結束日期」這類提示字。">
+      <ExampleSection title="期間沒有填寫時顯示「-」" description="期間兩端都沒填，只顯示一個「-」。只填一端時，空的那端顯示「-」，不放「結束日期」這類提示字。">
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <SpecLabel className="w-20 shrink-0">readonly</SpecLabel>
-            <DatePicker mode="readonly" value={null} width={192} />
-          </div>
-          <div className="flex items-center gap-3">
-            <SpecLabel className="w-20 shrink-0">disabled</SpecLabel>
-            <DatePicker mode="disabled" value={null} width={192} />
-          </div>
-          <div className="flex items-center gap-3">
-            <SpecLabel className="w-20 shrink-0">view</SpecLabel>
-            <DatePicker mode="view" value={null} />
-          </div>
           <div className="flex items-center gap-3">
             <SpecLabel className="w-20 shrink-0">期間未填</SpecLabel>
             <DatePicker.Range mode="readonly" value={[null, null]} width={256} aria-label="簽約期間" />

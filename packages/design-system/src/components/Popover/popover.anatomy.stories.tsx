@@ -5,7 +5,7 @@ import { Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverBody } f
 import { EDITABLE_TITLE_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { Button } from '@/design-system/components/Button/button'
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
-import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocPre, DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { StatusFilterPopover } from '@/design-system/stories-helpers/scene/status-filter-popover'
 
@@ -16,7 +16,8 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-// 元件總覽與元件檢閱器的浮層 = 範例共用的「依狀態篩選」(stories-helpers/scene/status-filter-popover.tsx;展示 / 設計原則同一份,不另抄)。
+// 元件檢閱器的浮層 = 範例共用的「依狀態篩選」(stories-helpers/scene/status-filter-popover.tsx;展示 / 設計原則同一份,不另抄);
+// 元件總覽只列部位,不再放一顆關著的同一個按鈕。
 // 2026-11-29 前這裡自己一份「依類型篩選」(選項其實是狀態),總覽沒傳 align → 預設置中:觸發鈕左緣 16、寬 90,浮層 288 置中後被視窗左緣推回 8,
 // 左緣對不齊觸發鈕(user:「為何這個popover與觸發點的左側看起來沒有對齊」)。共用那份預設 align="start"(elevation.spec.md「擺放」第 2 條:觸發點在左 → start)。
 export const Overview: Story = {
@@ -25,11 +26,15 @@ export const Overview: Story = {
     <ExampleStack>
       <ExampleSection
         title="觸發點與面板"
-        description={<>按鈕決定面板的位置。標題列提供名稱與關閉按鈕，中間放選項，底部放「清除」與「套用」。要看面板開著的樣子，到<StoryLink kind="Design System/Components/Popover/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>。</>}
+        description={<>標題列和底部按鈕可以不放。到<StoryLink kind="Design System/Components/Popover/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>分別開關，看面板怎麼變。</>}
       >
-        <div className="flex items-center gap-4">
-          <StatusFilterPopover />
-        </div>
+        <DocPre>{`PopoverTrigger    觸發點，面板貼著它打開
+PopoverAnchor     面板要貼著別的位置時才放，例如月曆的一格
+PopoverContent    面板
+  PopoverHeader   標題列，右側自帶關閉按鈕
+    PopoverTitle  面板的名稱，讀屏也念它
+  PopoverBody     內文，例如一份勾選清單
+  PopoverFooter   底部按鈕，例如「清除」和「套用」`}</DocPre>
       </ExampleSection>
 
       <ExampleSection
@@ -41,9 +46,9 @@ export const Overview: Story = {
           <thead><tr><Th>Prop</Th><Th>所屬元件</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
           <tbody>
             <tr><Td mono>align</Td><Td mono>PopoverContent</Td><Td mono>'start' | 'center' | 'end'</Td><Td mono>'center'</Td><Td>相對觸發點的對齊</Td></tr>
-            <tr><Td mono>side</Td><Td mono>PopoverContent</Td><Td mono>'top' | 'right' | 'bottom' | 'left'</Td><Td mono>'bottom'</Td><Td>面板優先顯示的方向</Td></tr>
+            <tr><Td mono>side</Td><Td mono>PopoverContent</Td><Td mono>'top' | 'right' | 'bottom' | 'left'</Td><Td mono>'bottom'</Td><Td>面板優先顯示的方向，空間不足時自動換到另一側</Td></tr>
             <tr><Td mono>sideOffset</Td><Td mono>PopoverContent</Td><Td mono>number</Td><Td mono>8</Td><Td>距觸發點的間隔（px）</Td></tr>
-            <tr><Td mono>collisionPadding</Td><Td mono>PopoverContent</Td><Td mono>number</Td><Td mono>8</Td><Td>與視窗邊緣的最小間距（px）</Td></tr>
+            <tr><Td mono>collisionPadding</Td><Td mono>PopoverContent</Td><Td mono>number</Td><Td mono>8</Td><Td>與視窗邊緣的最小間距（px），太靠近時面板自動移開</Td></tr>
             <tr><Td mono>width</Td><Td mono>PopoverContent</Td><Td mono>{"number | 'hug'"}</Td><Td mono>18rem</Td><Td>面板寬度。數字是固定像素，hug 跟著內容</Td></tr>
             <tr><Td mono>minWidth</Td><Td mono>PopoverContent</Td><Td mono>number</Td><Td mono>—</Td><Td>最小寬度（px）。width 是 hug 時，內容再窄也不會小於它</Td></tr>
             <tr><Td mono>maxHeight</Td><Td mono>PopoverContent</Td><Td mono>number | string</Td><Td>觸發點那一側的可用高度</Td><Td>只能設得比預設更矮。內容太長時只捲動中間，標題列和底部按鈕留在原位</Td></tr>
@@ -143,7 +148,6 @@ export const ColorMatrix: Story = {
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <ExampleStack>
       <ExampleSection title="寬度(PopoverContent width)" description={<>寬度走 <code>PopoverContent</code> 的 <code>width</code>(不用 className 改寬)。實際寬度在「元件檢閱器」切 <code>width</code> 看(288 / 320 / 384)。</>}>
         {/* 2026-11-29 前這裡另放兩顆內容不同的篩選浮層(勾選群組自組、className="w-96" 改寬)示範寬度,與檢閱器的 width 切換重複 → 改成對照表;
             值與用途照 popover.spec.md「邊界案例」寬度(width)那一條 */}
@@ -156,9 +160,6 @@ export const SizeMatrix: Story = {
             </tbody>
           </DocTable>
       </ExampleSection>
-
-      <ExampleSection title="觸發點與視窗邊緣" description={<>預設與觸發點相距 8px（<code>sideOffset</code>）。空間不足時自動換邊或移位，與視窗邊緣保持至少 8px（<code>collisionPadding</code>）。</>} />
-    </ExampleStack>
   ),
 }
 
@@ -170,7 +171,6 @@ export const StateBehavior: Story = {
         <TutorialList>
           <li>按 Esc 或按右上角的關閉按鈕收起面板。</li>
           <li>預設仍可捲動背景。點到外部或焦點移出面板時，面板自動收起。</li>
-          <li>啟用 <code>modal</code> 時，背景無法操作，焦點鎖在面板內。</li>
         </TutorialList>
       </ExampleSection>
       <ExampleSection title="停用、載入與錯誤" description={<>停用操作時設定觸發按鈕的 <code>disabled</code>。載入中、沒有結果及錯誤訊息則放在 <code>PopoverContent</code> 裡。</>} />
@@ -223,7 +223,6 @@ export const Accessibility = {
         <li>Tab 與 Shift+Tab 在面板內循環，不論是否啟用 <code>modal</code>。選單類浮層則會在 Tab 時收起。</li>
         <li>按 Esc 關閉並立即把焦點還給觸發點。沒有 PopoverTrigger 時，還給開啟面板的元素。點擊外部關閉時不搶回焦點。</li>
         <li>觸發點有 <code>aria-expanded</code> 與 <code>aria-controls</code>。面板的角色是 <code>dialog</code>，預設透過 <code>aria-labelledby</code> 讀取 PopoverTitle。自訂名稱優先，無標題時請提供 <code>aria-label</code>。</li>
-        <li>關閉按鈕先讀 <code>closeAriaLabel</code>，再取 <code>I18nProvider</code> 的 <code>popover.close</code>，預設念「關閉」。</li>
       </TutorialList>
     </ExampleSection>
   ),

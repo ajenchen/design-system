@@ -68,9 +68,9 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
 }
 
 const ITEM_TYPE_DESC: Record<ItemTypeKey, string> = {
-  item: '執行一次性動作（複製、刪除），選完即關。selected 標示目前的選項（bg-neutral-selected），選完同樣關閉',
-  checkbox: '切換開關狀態（顯示/隱藏），選單保持開啟',
-  radio: '從一組選項中選一個（排序方式），放在 RadioGroup 裡，選單保持開啟',
+  item: '執行一次性動作（複製、刪除）。selected 標示目前的選項（bg-neutral-selected）',
+  checkbox: '切換開關狀態（顯示/隱藏）',
+  radio: '從一組選項中選一個（排序方式），放在 RadioGroup 裡',
   subTrigger: '展開下一層選單，自動附加 ChevronRight',
   label: '群組標題，不可互動',
   separator: '視覺分隔線，my-2 h-px',
@@ -382,24 +382,13 @@ const InspectorInner = () => {
           </div>
 
           {/* TYPOGRAPHY */}
-          <div className="px-4 py-1">
+          <div className="px-4 py-1 pb-3">
             <PropGroupTitle>Typography</PropGroupTitle>
             <PropRow label="Font"><TkVal token={s.fontToken} value={s.font} /></PropRow>
             <PropRow label="Line-h"><TkVal token="leading-compact" value="1.3" /></PropRow>
             <PropRow label="Shortcut"><TkVal token="text-caption" value="12px" /></PropRow>
           </div>
 
-          {/* STYLE — floating layer */}
-          <div className="px-4 py-1 pb-3">
-            <PropGroupTitle>Floating Layer</PropGroupTitle>
-            <PropRow label="Background"><TokenValue value="--surface-raised" /></PropRow>
-            <PropRow label="Shadow"><TkVal token="--elevation-200" /></PropRow>
-            <PropRow label="Radius"><TkVal token="rounded-lg" value="8px" /></PropRow>
-            <PropRow label="Border"><TkVal token="border border-border" value="1px solid" /></PropRow>
-            <PropRow label="Offset"><TkVal token="sideOffset" value="8px" /></PropRow>
-            <PropRow label="Padding-y"><TkVal token="py-2" value="8px" /></PropRow>
-            <PropRow label="Min Width"><TkVal token="max(180px, trigger-width)" /></PropRow>
-          </div>
         </div>
       </div>
     </div>
@@ -477,7 +466,7 @@ const CheckboxPreview = ({ size, label, checked, state }: {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="切換尺寸與項目類型，查看對應的 token。Item 高度依密度 md、lg 排列。">
+    <ExampleSection title="元件檢閱器" description={<>切換尺寸與項目類型，查看對應的 token。Item 高度依密度 md、lg 排列。浮層的底色、圓角與間距固定，見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">色彩對照表</StoryLink>和<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>。</>}>
       <InspectorInner />
     </ExampleSection>
   ),
@@ -669,61 +658,11 @@ export const SizeMatrix = {
    5. 狀態行為 — 開合動畫、選完是否收起
    ═══════════════════════════════════════════════════════════════════════════ */
 
-// Visual simulator of animation state frames
-const AnimationFrame = ({
-  label,
-  state,
-  desc,
-}: {
-  label: string
-  state: 'closed' | 'opening' | 'open' | 'closing'
-  desc: string
-}) => {
-  const opacity = state === 'closed' ? 0 : state === 'open' ? 1 : state === 'opening' ? 0.6 : 0.3
-  const scale = state === 'closed' ? 0.95 : state === 'open' ? 1 : state === 'opening' ? 0.98 : 0.97
-  const translate = state === 'closed' ? -8 : state === 'open' ? 0 : state === 'opening' ? -3 : -5
-  return (
-    <div className="flex flex-col gap-1.5 items-start">
-      <SpecLabel mono>{label}</SpecLabel>
-      <div className="w-[180px] h-[140px] relative bg-canvas rounded-md border border-divider">
-        {/* 觸發鈕用元件總覽「觸發流程」同一種虛線標籤畫(這是示意圖,不是可以按的按鈕) */}
-        <span className="absolute top-3 left-3 rounded px-2 py-1 text-caption font-mono border border-dashed"
-          style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>Trigger</span>
-        <div
-          className="absolute bg-surface-raised border border-border rounded-lg shadow-[var(--elevation-200)] text-caption"
-          style={{
-            top: 48,
-            left: 12,
-            width: 140,
-            opacity,
-            transform: `scale(${scale}) translateY(${translate}px)`,
-            transformOrigin: 'top left',
-            transition: 'none',
-          }}
-        >
-          {/* 跟真的選單一樣:項目之間不畫線、字是 foreground(dropdown-menu.spec.md「DropdownMenuGroup 的自動分隔」:線只在群組之間) */}
-          <div className="px-3 py-1.5 text-foreground">複製</div>
-          <div className="px-3 py-1.5 text-foreground">編輯</div>
-          <div className="px-3 py-1.5 text-error">刪除</div>
-        </div>
-      </div>
-      <SpecLabel>{desc}</SpecLabel>
-    </div>
-  )
-}
-
 export const StateBehavior = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="開啟與收起" description={<>開啟時淡入，從 95% 放大至原尺寸，依方向滑入 8 px。收起時淡出並縮至 95%。兩者都用 <code>--motion-duration-overlay</code>（150 ms），縮放原點為 <code className="max-md:whitespace-normal">--radix-dropdown-menu-content-transform-origin</code>。</>}>
-        <div className="flex gap-6 pt-2 max-md:flex-wrap">
-          <AnimationFrame label='data-state="closed"' state="closed" desc="透明度 0，縮放 95%" />
-          <AnimationFrame label="opening" state="opening" desc="淡入並滑入" />
-          <AnimationFrame label='data-state="open"' state="open" desc="透明度 1，縮放 100%" />
-          <AnimationFrame label="closing" state="closing" desc="淡出並縮小" />
-        </div>
-      </ExampleSection>
+      <ExampleSection title="開啟與收起" description={<>開啟時淡入，從 95% 放大至原尺寸，依方向滑入 8 px。收起時淡出並縮至 95%。兩者都用 <code>--motion-duration-overlay</code>（150 ms），縮放原點為 <code className="max-md:whitespace-normal">--radix-dropdown-menu-content-transform-origin</code>。實際開關見展示的<StoryLink kind="Design System/Components/DropdownMenu/展示" name="基本">基本</StoryLink>。</>} />
 
       <ExampleSection title="選完是否收起" paragraph>
         <DocText>執行一般動作後收起選單。<StoryLink kind="Design System/Components/DropdownMenu/展示" name="勾選項">勾選</StoryLink>、開關和單選都立即生效，選單維持開啟。滑過<StoryLink kind="Design System/Components/DropdownMenu/展示" name="子選單">子選單入口</StoryLink>約 100 ms 後展開，上一層保持開啟。</DocText>

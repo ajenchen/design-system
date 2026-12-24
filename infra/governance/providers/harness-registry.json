@@ -37,7 +37,7 @@
     "path": "infra/governance/providers/harness-source-inventory.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-source-inventory",
-    "sha256": "d5db9070f9ffe2e1dbfa8d77c5b3e91124b221b673e238292436f521f014ca76",
+    "sha256": "2afcd6e1814435f80b378ea185d0e7c0f89debfcbdec5b0b93e82b35e4f8f494",
     "closurePolicy": "every-discovered-source-exactly-one-execution-or-reviewed-exclusion"
   },
   "runner": {
@@ -115,7 +115,43 @@
           "--lane",
           "browser-1"
         ],
-        "timeoutMs": 15240000
+        "timeoutMs": 6660000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-10"
+        ],
+        "timeoutMs": 4080000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-11"
+        ],
+        "timeoutMs": 3660000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-12"
+        ],
+        "timeoutMs": 3720000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-13"
+        ],
+        "timeoutMs": 3720000
       },
       {
         "command": [
@@ -124,7 +160,7 @@
           "--lane",
           "browser-2"
         ],
-        "timeoutMs": 9480000
+        "timeoutMs": 7320000
       },
       {
         "command": [
@@ -133,7 +169,7 @@
           "--lane",
           "browser-3"
         ],
-        "timeoutMs": 10980000
+        "timeoutMs": 7200000
       },
       {
         "command": [
@@ -142,7 +178,7 @@
           "--lane",
           "browser-4"
         ],
-        "timeoutMs": 10980000
+        "timeoutMs": 6720000
       },
       {
         "command": [
@@ -151,7 +187,7 @@
           "--lane",
           "browser-5"
         ],
-        "timeoutMs": 9960000
+        "timeoutMs": 6300000
       },
       {
         "command": [
@@ -160,7 +196,34 @@
           "--lane",
           "browser-6"
         ],
-        "timeoutMs": 10020000
+        "timeoutMs": 7680000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-7"
+        ],
+        "timeoutMs": 5100000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-8"
+        ],
+        "timeoutMs": 4320000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-9"
+        ],
+        "timeoutMs": 4140000
       },
       {
         "command": [
@@ -169,7 +232,25 @@
           "--lane",
           "core"
         ],
-        "timeoutMs": 5700000
+        "timeoutMs": 2460000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "core-2"
+        ],
+        "timeoutMs": 2400000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "core-3"
+        ],
+        "timeoutMs": 3600000
       }
     ],
     "requiredConsumers": [
@@ -872,7 +953,43 @@
           "node",
           "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
+          "core-2"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "core-3"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
           "browser-1"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-10"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-11"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-12"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-13"
         ],
         [
           "node",
@@ -903,6 +1020,24 @@
           "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "browser-6"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-7"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-8"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-9"
         ]
       ],
       "testPaths": [

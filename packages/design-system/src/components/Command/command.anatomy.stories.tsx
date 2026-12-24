@@ -7,7 +7,7 @@
 //   2026-11-21 複查仍成立:command.spec.md「分類」段仍是 Internal primitive、由 SelectMenu 消費;本檔仍只有這兩個 story。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { Settings, User, LogOut, FileText, Folder } from 'lucide-react'
+import { Folder } from 'lucide-react'
 import {
   Command,
   CommandInput,
@@ -19,7 +19,7 @@ import {
 } from './command'
 import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { fn } from 'storybook/test'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/Command/設計規格',
@@ -52,25 +52,19 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="搜尋框與分組結果" description="輸入「設定」試看群組如何收合。只有相鄰的可見群組之間會出現分隔線。">
-        <div className="rounded-md border border-border max-w-md overflow-hidden">
-          <Command label="搜尋指令">
-            <CommandInput placeholder="輸入指令或搜尋..." />
-            <CommandEmpty>找不到結果</CommandEmpty>
-            <CommandList>
-              <CommandGroup heading="常用">
-                <CommandItem onSelect={runCommand} startIcon={FileText}>建立新文件</CommandItem>
-                <CommandItem onSelect={runCommand} startIcon={FileText}>開啟最近的文件</CommandItem>
-                <CommandItem onSelect={runCommand} startIcon={FileText}>查看共用文件</CommandItem>
-                <CommandItem onSelect={runCommand} startIcon={Settings} shortcut="⌘,">前往設定</CommandItem>
-              </CommandGroup>
-              <CommandGroup heading="帳號">
-                <CommandItem onSelect={runCommand} startIcon={User}>個人資料</CommandItem>
-                <CommandItem onSelect={runCommand} startIcon={LogOut}>登出</CommandItem>
-              </CommandGroup>
-            </CommandList>
-          </Command>
-        </div>
+      <ExampleSection title="結構元件" description={<>組起來的樣子見展示的<StoryLink kind="Design System/Internal/Command/展示" name="全域指令面板">全域指令面板</StoryLink>和<StoryLink kind="Design System/Internal/Command/展示" name="行內搜尋清單">行內搜尋清單</StoryLink>。</>}>
+        <DocTable>
+            <thead><tr><Th>元件</Th><Th>作用</Th></tr></thead>
+            <tbody>
+              <tr><Td mono>Command</Td><Td>管理搜尋文字與鍵盤反白位置。</Td></tr>
+              <tr><Td mono>CommandInput</Td><Td>輸入關鍵字，即時篩選項目。要先帶入關鍵字，或拿關鍵字去後端查詢時，用 value 和 onValueChange 自己管。</Td></tr>
+              <tr><Td mono>CommandList</Td><Td>提供可捲動的結果清單。</Td></tr>
+              <tr><Td mono>CommandGroup</Td><Td>分組，可加標題。只有相鄰的可見群組之間才會出現分隔線。</Td></tr>
+              <tr><Td mono>CommandItem</Td><Td>可執行的項目，透過 onSelect 回報選擇。</Td></tr>
+              <tr><Td mono>CommandEmpty</Td><Td>與 CommandList 同層，沒有結果時顯示訊息。</Td></tr>
+              <tr><Td mono>CommandLoading</Td><Td>放在 CommandEmpty 裡，選項還在載入時顯示轉圈和 label 的文字。</Td></tr>
+            </tbody>
+          </DocTable>
       </ExampleSection>
 
       <ExampleSection title="清單還沒有選項時" description="搜尋框照常可以打字。左邊的專案還在載入；右邊一打開就帶著關鍵字「行銷活動」，把它改成「設計」就找得到。">
@@ -85,22 +79,6 @@ export const Overview: Story = {
           <div className="w-[280px] rounded-md border border-border overflow-hidden"><PrefilledSearch /></div>
         </div>
       </ExampleSection>
-
-      <ExampleSection title="結構元件">
-        <DocTable>
-            <thead><tr><Th>元件</Th><Th>作用</Th></tr></thead>
-            <tbody>
-              <tr><Td mono>Command</Td><Td>管理搜尋文字與鍵盤反白位置。</Td></tr>
-              <tr><Td mono>CommandInput</Td><Td>輸入關鍵字，即時篩選項目。要先帶入關鍵字，或拿關鍵字去後端查詢時，用 value 和 onValueChange 自己管。</Td></tr>
-              <tr><Td mono>CommandList</Td><Td>提供可捲動的結果清單。</Td></tr>
-              <tr><Td mono>CommandGroup</Td><Td>分組並自動顯示分隔線，可加標題。</Td></tr>
-              <tr><Td mono>CommandItem</Td><Td>可執行的項目，透過 onSelect 回報選擇。</Td></tr>
-              <tr><Td mono>CommandEmpty</Td><Td>與 CommandList 同層，沒有結果時顯示訊息。</Td></tr>
-              <tr><Td mono>CommandLoading</Td><Td>放在 CommandEmpty 裡，選項還在載入時顯示轉圈和 label 的文字。</Td></tr>
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-
     </ExampleStack>
   ),
 }

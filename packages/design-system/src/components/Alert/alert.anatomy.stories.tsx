@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Alert, type AlertProps } from './alert'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
@@ -18,7 +18,7 @@ type Story = StoryObj
 type InspectorStory = StoryObj<AlertProps>
 
 /**
- * 按 × 真的把這條 Alert 移除(Alert 不自己管顯示狀態,由使用端從畫面拿掉 —— 下方「狀態行為」那段的寫法)。
+ * 按 × 真的把這條 Alert 移除(Alert 不自己管顯示狀態,由使用端從畫面拿掉 —— 寫法見下方「狀態行為」)。
  * 2026-10-28 前範例接的是空函式,× 點了沒反應(登記簿 A16「一堆按鈕都無法正常反應」;alert.spec.md「無 handler 的 X 是死按鈕」)。
  */
 function DismissibleAlert(props: Omit<AlertProps, 'onDismiss'>) {
@@ -26,17 +26,25 @@ function DismissibleAlert(props: Omit<AlertProps, 'onDismiss'>) {
   return shown ? <Alert {...props} onDismiss={() => setShown(false)} /> : null
 }
 
+const PARTS: readonly (readonly [part: React.ReactNode, note: React.ReactNode])[] = [
+  ['狀態圖示', '跟著 variant 換，neutral 沒有。'],
+  ['標題', '只有一行，放不下就截斷，句尾的連結也會一起被截掉，所以整句要短。'],
+  ['說明', '選填，可以換行。'],
+  ['右側動作', <>選填，放在 <code>endContent</code>。跟關閉按鈕之間自動加分隔線。</>],
+  ['關閉按鈕', <>傳入 <code>onDismiss</code> 才出現。</>],
+]
+
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="通知結構" description="標題只有一行，放不下就截斷，句尾的連結也會一起被截掉，所以整句要短。補充說明可以換行。圖示、操作與關閉按鈕都對齊標題。">
-        {/* 展示含右上角 × 的完整結構(× 只在傳 onDismiss 時渲染) */}
-        <DismissibleAlert
-          variant="warning"
-          title="方案即將到期"
-          description="請在 3 天內續訂，以免專案改為唯讀。"
-        />
+      <ExampleSection title="部位" description={<>圖示、右側動作和關閉按鈕都對齊標題那一行。換類型、加說明與動作的畫面見<StoryLink kind="Design System/Components/Alert/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>。</>}>
+        <DocTable>
+          <thead><tr><Th>部位</Th><Th>說明</Th></tr></thead>
+          <tbody>
+            {PARTS.map(([part, note], index) => <tr key={index}><Td className="whitespace-nowrap">{part}</Td><Td>{note}</Td></tr>)}
+          </tbody>
+        </DocTable>
       </ExampleSection>
 
       <ExampleSection title="Props 速查">
@@ -164,27 +172,21 @@ export const PlacementMatrix: Story = {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <ExampleStack>
-      <ExampleSection
-        title="關閉通知"
-        description={<>傳入 <code>onDismiss</code> 才有關閉按鈕。按下後由頁面移除通知。需要保留時，省略回呼或將 <code>dismissible</code> 設為 false。按鈕出現後一直可按，沒有停用狀態，要避免重複觸發，由頁面在回呼裡擋掉。</>}
-      >
-        <DismissibleAlert variant="info" title="新版本已上線，重新整理後即可使用" />
-      </ExampleSection>
-      <ExampleSection title="關閉按鈕的狀態">
-        <DocTable>
-            <thead><tr><Th>State</Th><Th>視覺</Th><Th>Token</Th></tr></thead>
-            <tbody>
-              <tr><Td>default</Td><Td>關閉按鈕 24 × 24px，圖示 16px</Td><Td mono>text-fg-muted</Td></tr>
-              <tr><Td>hover</Td><Td>顯示底色並加深圖示</Td><Td mono>bg-neutral-hover / text-fg-secondary</Td></tr>
-              <tr><Td>active</Td><Td>按住時，底色再明顯一階</Td><Td mono>bg-neutral-active / text-fg-secondary</Td></tr>
-              <tr><Td>focus</Td><Td>鍵盤聚焦時顯示外框</Td><Td mono>outline: 2px solid var(--ring) / outline-offset: 2px</Td></tr>
-              <tr><Td>solid</Td><Td>圖示顏色依通知的內容主題切換</Td><Td mono>text-fg-muted → text-fg-secondary</Td></tr>
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-
-    </ExampleStack>
+    <ExampleSection
+      title="關閉通知"
+      description={<>傳入 <code>onDismiss</code> 才有關閉按鈕。按下後由頁面移除通知。需要保留時，省略回呼或將 <code>dismissible</code> 設為 false。按鈕出現後一直可按，沒有停用狀態，要避免重複觸發，由頁面在回呼裡擋掉。到<StoryLink kind="Design System/Components/Alert/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>按一次。</>}
+    >
+      <DocTable>
+          <thead><tr><Th>State</Th><Th>視覺</Th><Th>Token</Th></tr></thead>
+          <tbody>
+            <tr><Td>default</Td><Td>關閉按鈕 24 × 24px，圖示 16px</Td><Td mono>text-fg-muted</Td></tr>
+            <tr><Td>hover</Td><Td>顯示底色並加深圖示</Td><Td mono>bg-neutral-hover / text-fg-secondary</Td></tr>
+            <tr><Td>active</Td><Td>按住時，底色再明顯一階</Td><Td mono>bg-neutral-active / text-fg-secondary</Td></tr>
+            <tr><Td>focus</Td><Td>鍵盤聚焦時顯示外框</Td><Td mono>outline: 2px solid var(--ring) / outline-offset: 2px</Td></tr>
+            <tr><Td>solid</Td><Td>圖示顏色依通知的內容主題切換</Td><Td mono>text-fg-muted → text-fg-secondary</Td></tr>
+          </tbody>
+        </DocTable>
+    </ExampleSection>
   ),
 }
 

@@ -89,7 +89,8 @@ try {
       // It stops two pixels of a full-size title short of what is above it.
       const most = Math.min(24, first ? own : 24, room - own / 12 + 0.5)
       assert(high > most - 1, where + '太矮：' + high + '，上方有 ' + room.toFixed(1))
-      assert(high < Math.max(own, room) + 0.6, where + '蓋到上面的東西：' + high + '，上方有 ' + room.toFixed(1))
+      // A point hits every box that touches its pixel, so a button measures up to one pixel taller.
+      assert(high < Math.max(own, room) + 1, where + '蓋到上面的東西：' + high + '，上方有 ' + room.toFixed(1))
     }
     const short = targets.filter(({ high }) => high < 23)
     const least = Math.min(...targets.map(({ high }) => high))

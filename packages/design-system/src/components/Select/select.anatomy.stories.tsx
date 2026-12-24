@@ -553,20 +553,16 @@ export const TagColorContract = {
 export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
-    <ExampleSection title="標籤離邊框多遠" description="標籤離上緣、下緣和左緣一樣遠，右側固定留 12px 給箭頭。欄位高度、字級與圖示大小，在元件檢閱器切換尺寸就看得到。">
+    <ExampleSection title="標籤離邊框多遠" description="標籤離上緣、下緣和左緣一樣遠，四種模式都相同。右側固定留 12px 給箭頭。欄位高度、字級與圖示大小，在元件檢閱器切換尺寸就看得到。">
       <DocTable align="middle">
-        <thead><tr><Th>尺寸</Th><Th>標籤高度</Th><Th>離邊框的距離</Th>{MODES.map((m) => <Th key={m}>{m}</Th>)}</tr></thead>
+        <thead><tr><Th>尺寸</Th><Th>標籤高度</Th><Th>離邊框的距離</Th><Th>預覽</Th></tr></thead>
         <tbody>
           {SIZES.map((sz) => (
             <tr key={sz}>
               <Td mono>{sz}</Td>
               <Td mono>{SIZE_SPECS[sz].tagHeight}</Td>
               <Td mono>{SIZE_SPECS[sz].tagPaddingFormula}</Td>
-              {MODES.map((m) => (
-                <Td key={m}>
-                  <Select aria-label={`狀態(${m} · ${sz} · 標籤)`} mode={m} display="tag" size={sz} options={statusOptions} value="active" />
-                </Td>
-              ))}
+              <Td><Select aria-label={`狀態(${sz} · 標籤)`} display="tag" size={sz} options={statusOptions} value="active" /></Td>
             </tr>
           ))}
         </tbody>
@@ -577,6 +573,19 @@ export const SizeMatrix = {
 
 // ── Accessibility ─────────────────────────────────────────────────────────
 // 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
+// 只供自動檢查(唯讀與停用時,三個尺寸的標籤離邊框多遠):讀者看上面的「尺寸對照表」
+export const TagInsetProbe = {
+  name: '標籤離邊框多遠:唯讀與停用(量測)',
+  tags: ['test-only'],
+  render: () => (
+    <ExampleStack>
+      {SIZES.flatMap((sz) => (['readonly', 'disabled'] as const).map((m) => (
+        <Select key={`${sz}-${m}`} aria-label={`狀態(${m} · ${sz} · 標籤)`} mode={m} display="tag" size={sz} options={statusOptions} value="active" />
+      )))}
+    </ExampleStack>
+  ),
+}
+
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
@@ -591,7 +600,6 @@ export const Accessibility = {
         <li>Esc 關閉清單，保留原值。</li>
         <li>啟用 clearable 且搜尋字為空時，Backspace 清除選取並朗讀移除訊息。不可搜尋時須先收起清單。</li>
       </TutorialList>
-      <DocText><b>焦點</b>　Field 以主色邊框標示聚焦。</DocText>
     </ExampleSection>
   ),
 }

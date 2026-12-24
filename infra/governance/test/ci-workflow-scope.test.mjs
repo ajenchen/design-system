@@ -246,9 +246,14 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const interaction = splitJob('verify-browser-interaction')
     interaction.onlyIn(/^npm run test:agent-panel-invariants$/, 'a')
     for (const alias of ['app-shell-layout', 'dropdown-menu-keyboard', 'disabled-reason', 'date-grid-header', 'calendar-side-column-align', 'pagination-invariants']) interaction.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
-    const controlGroups = splitJob('verify-browser-control-groups')
-    controlGroups.onlyIn(/^node scripts\/gates\/browser\/virtual-cursor-modality-invariant\.mjs --selftest$/, 'a')
-    controlGroups.onlyIn(/^node scripts\/gates\/browser\/form-validation-contract-invariant\.mjs --selftest$/, 'a')
+    // 2026-12-24:表單驗證契約的對照組一格跑滿 25 分被切掉 → 分兩片(a = 0/2 含基準、c = 1/2);少一片、兩格跑同一片、改回不分片都紅在這裡
+    const controlGroups = splitJob('verify-browser-control-groups', ['a', 'b', 'c'])
+    controlGroups.onlyIn(/^node scripts\/gates\/browser\/virtual-cursor-modality-invariant\.mjs --selftest$/, 'c')
+    controlGroups.onlyIn(/^node scripts\/gates\/browser\/form-validation-contract-invariant\.mjs --selftest --shard=0\/2$/, 'a')
+    controlGroups.onlyIn(/^node scripts\/gates\/browser\/form-validation-contract-invariant\.mjs --selftest --shard=1\/2$/, 'c')
+    assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /form-validation-contract/.test(line)),
+      ['0/2', '1/2'].map((shard) => `node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=${shard}`),
+      'ci.yml 只准這兩行跑表單驗證契約(兩片合起來 = 每一個對照組各一次)')
     for (const alias of ['i18n-labels-override', 'overlay-story-contract']) controlGroups.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     // Tag 列逐格閘在 b 跑整趟 + --selftest(分過片,時間與收回的理由記在 ci.yml 該 job 檔頭)。
     // 對照:放錯格、只跑一片、少了 --selftest、另有別的步驟再跑一次,各自紅在這裡。
@@ -375,9 +380,10 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-12-01(BL-046):verify-browser-escape-focus-control 三格 → 四格(第 0 格多一趟基準,三格時一直是最慢的一格:pkg/b158 四輪 84–87%)。
   // 2026-12-06(BL-046,0.1.0-beta.161)四格 → 六格:突變長到 71 個,第 0 格八輪 92–98%、第 1–3 格 75–84%。
   // 0.1.0-beta.168 六格 → 十格:突變長到 84 個,三格跑滿 25 分被切掉(run 50984931553);同一版每個突變改成只走相關的段,收回三格。
+  // 2026-12-24 三格 → 五格:新加的批次動作列、提示列兩段有約 55 個突變要走,三格估 27 / 20 / 21 分、上限 25(估法記在 ci.yml 該 job 檔頭)。
   {
     const raw = loadYaml(source).jobs['verify-browser-escape-focus-control']
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/3', '1/3', '2/3'] } })
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/5', '1/5', '2/5', '3/5', '4/5'] } })
     assert.match(raw.steps.map((s) => s.run ?? '').join('\n'), /^\s*node scripts\/gates\/browser\/escape-and-focus-contract-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
     assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
   }

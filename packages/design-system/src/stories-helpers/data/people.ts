@@ -9,7 +9,7 @@
  * 1. 網址一律 `https://i.pravatar.cc/<px>?img=<n>` —— px 只能一段數字且 ≤ 1000(取顯示尺寸 ×2),瀏覽器閘的本機替身
  *    (`scripts/lib/launch-browser.mjs` pravatarRoute)才接得上;不得省參數、不得亂數或時間(story-determinism)。
  * 2. 同一個人全 DS 同一張臉(名字 → 編號只有這一張表);同一支 story 檔裡不同人不共用臉。
- *    跨檔可以共用(可用的臉比名字少):例 Dialog 成員清單 26 人各一張,其中有些臉在別支檔是另一個人。
+ *    跨檔可以共用(可用的臉比名字少):例 Dialog 成員清單 25 人各一張,其中有些臉在別支檔是另一個人。
  * 3. 臉要在 24–32px 也認得出來:正面或四分之三側臉、看得到眼睛、單一成人、沒被杯子 / 手 / 帽子 / 墨鏡遮住、不是重度藝術處理;
  *    臉的性別觀感配名字(名字性別不明確的 Alex / Jamie / Yuki 依原頁用法)。不合格的臉列在 `DEMO_FACE_UNUSABLE`,名冊不得引用。
  * 4. 字串型人員值只會顯示縮寫(PeoplePicker/person-display.tsx `toPersonData`)—— 要顯示照片就傳人員物件(`demoPersonData`)。
@@ -71,7 +71,7 @@ export const DEMO_PERSON_PHOTO = {
   陳美惠: 21,
   // ── ProfileCard 長姓名換行 ──
   'Alexander Benjamin Christopher Davidson-Williams III': 17,
-  // ── Dialog 成員清單(26 人同一支檔:26 張臉互不重複) ──
+  // ── Dialog 成員清單(25 人;連同「設定」對話框的 Emma Yang,同一支檔 26 人、26 張臉互不重複) ──
   'Charlie Lee': 70, // 2026-11-17:原 63 照剔除表不合格(黑白、深色眼鏡、畫面有第二人)→ 接手 70(原 Tom Liang;Charlie Lee 在 Dialog 的任務 / 留言範例也出現,留在清單)
   'Diana Kim': 43,
   'Ethan Park': 12,
@@ -95,7 +95,6 @@ export const DEMO_PERSON_PHOTO = {
   'Brad Fan': 18,
   'Cathy Miao': 25,
   'Derek Qu': 51,
-  'Elena Xu': 5,
 } as const satisfies Record<string, number>
 
 /** 名冊裡的人名 —— 打錯字編譯就紅(`npm run build:lib` / typecheck:stories)。 */
@@ -114,6 +113,8 @@ export type DemoPersonName = keyof typeof DEMO_PERSON_PHOTO
  * 剔除後合格的臉 26 張:照 2026-11-15 同一個做法(「盡量都用真實圖片」,不改顯示縮寫),Dialog 成員清單改 26 人 —— 拿掉 Mark Tseng /
  * Sophia Fei / Tom Liang(Charlie Lee 在同檔任務與留言範例也出現,留下並接手 Tom Liang 的 70);Carol Wu / Ben Liu 換成各自檔裡
  * 沒人用的合格臉 32 / 54【AI 推導 2026-11-17】。
+ * 2026-12-24 同一個做法:dialog.stories.tsx 的「設定」對話框多了候選人 Emma Yang(5),26 張臉都有人用、沒有第 27 張可換 → 成員清單拿掉用 5 的
+ * Elena Xu、改 25 人【AI 推導 2026-12-24】。
  */
 export const DEMO_FACE_UNUSABLE = {
   1: '兩人同框',

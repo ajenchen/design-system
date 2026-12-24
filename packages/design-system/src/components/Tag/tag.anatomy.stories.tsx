@@ -114,12 +114,6 @@ export const Overview = {
     <ExampleStack>
       {/* Anatomy */}
       <ExampleSection title="結構（Anatomy）" description={<>文字前可放圖示或頭像，兩者擇一。傳入 <code>onRemove</code> 時，尾端顯示移除鈕。</>}>
-        {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」 同範疇 spec-own) */}
-        <div className="flex flex-wrap items-center gap-1">
-          <Tag>客服信箱</Tag>
-          <Tag color="blue" icon={Hash}>付款問題</Tag>
-          <Tag color="red" solid>緊急</Tag>
-        </div>
         <div className="flex gap-8 max-md:flex-wrap">
           {/* Text only */}
           <div className="flex flex-col gap-2 items-start">
@@ -166,7 +160,7 @@ export const Overview = {
                 ['avatar', 'ReactNode', '—', '左側 avatar（16px 圓形）。與 icon 互斥'],
                 ['onRemove', '() => void', '—', '可移除——Tag 自動渲染 remove 按鈕'],
                 ['removeAriaLabel', 'string', '標籤的文字', 'remove 按鈕念給讀屏的對象名稱。標籤內容不是純文字時要傳，否則聽不出移除的是哪一個'],
-                ['solid', 'boolean', 'false', '深底。色相的底用色階 6，yellow、amber、lime 配深字，其餘色相配白字；neutral 的底用 --color-neutral-9，文字用 --inverse-fg'],
+                ['solid', 'boolean', 'false', '深底，讓優先處理的項目更醒目。各顏色的底與字見色彩對照表'],
                 ['unbounded', 'boolean', 'false', '預設最寬 160px，超過就截斷。true 時寬度交給外層決定，用在比 160px 窄的表格格子'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
@@ -487,6 +481,18 @@ export const SizeMatrix = {
               {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : sz === 'lg' ? '（= md alias）' : ''}</Th>)}
             </tr></thead>
             <tbody>
+              <tr>
+                <Td>純文字</Td>
+                {SIZES.map((sz) => <Td key={sz}><Tag size={sz}>Done</Tag></Td>)}
+              </tr>
+              <tr>
+                <Td>加圖示</Td>
+                {SIZES.map((sz) => <Td key={sz}><Tag size={sz} icon={Hash}>API</Tag></Td>)}
+              </tr>
+              <tr>
+                <Td>可移除</Td>
+                {SIZES.map((sz) => <Td key={sz}><RemovableSample size={sz}>Review</RemovableSample></Td>)}
+              </tr>
               {([
                 { label: '高度', tokenKey: undefined as string | undefined, valFn: (s: SizeSpec, sz: SizeKey) => ({ token: sz === 'sm' ? 'h-5' : 'h-6', value: s.height }) },
                 { label: 'Tag 內距', tokenKey: 'tagPx', valFn: (s: SizeSpec) => ({ token: s.tagPx, value: `${s.tagPxVal}px` }) },
@@ -519,34 +525,6 @@ export const SizeMatrix = {
                   </Td>
                 ))}
               </tr>
-            </tbody>
-          </DocTable>
-
-        {/* Visual preview */}
-      </ExampleSection>
-      <ExampleSection title="預覽">
-        <DocTable align="middle">
-            <thead><tr>
-              <Th>Variant</Th>
-              {SIZES.map((sz) => <Th key={sz}>{sz}</Th>)}
-              {SIZES.map((sz) => <Th key={`icon-${sz}`}>{sz} + icon</Th>)}
-              {SIZES.map((sz) => <Th key={`dismiss-${sz}`}>{sz} + dismiss</Th>)}
-            </tr></thead>
-            <tbody>
-              {(['neutral', 'blue', 'green', 'red', 'purple'] as VariantKey[]).map((v) => (
-                <tr key={v}>
-                  <Td mono>{v}</Td>
-                  {SIZES.map((sz) => (
-                    <Td key={sz}><Tag color={v} size={sz}>Done</Tag></Td>
-                  ))}
-                  {SIZES.map((sz) => (
-                    <Td key={`icon-${sz}`}><Tag color={v} size={sz} icon={Hash}>API</Tag></Td>
-                  ))}
-                  {SIZES.map((sz) => (
-                    <Td key={`dismiss-${sz}`}><RemovableSample color={v} size={sz}>Review</RemovableSample></Td>
-                  ))}
-                </tr>
-              ))}
             </tbody>
           </DocTable>
       </ExampleSection>

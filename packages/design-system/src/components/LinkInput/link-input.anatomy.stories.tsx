@@ -134,7 +134,7 @@ export const Overview = {
         <TutorialList>
           <li>可開啟的網址顯示網域或<StoryLink kind="Design System/Components/LinkInput/設計原則" name="使用指引">自訂名稱</StoryLink>。編輯模式在右端提供鉛筆。</li>
           <li>空白、修改中或格式錯誤時顯示輸入框。選填欄位可加上<StoryLink kind="Design System/Components/LinkInput/展示" name="可清除">清除按鈕</StoryLink>。</li>
-          <li>檢視與唯讀模式可開啟連結。停用時無法開啟。<StoryLink kind="Design System/Components/LinkInput/設計規格" name="色彩對照表">比較各模式的連結</StoryLink>。</li>
+          <li>各模式的連結能不能開啟，見<StoryLink kind="Design System/Components/LinkInput/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</li>
         </TutorialList>
       </ExampleSection>
 
@@ -174,7 +174,7 @@ export const Overview = {
                 ['網址無效', '保留草稿，顯示紅框與錯誤說明'],
                 ['提交空白', '清除已儲存的值，顯示空值提示'],
                 ['按 Escape', '取消編輯並還原原值，略過驗證'],
-                ['按清除 ×', '清空草稿並觸發 onInput，焦點回到輸入框。此時仍可還原。'],
+                ['按清除 ×', '清空草稿並觸發 onInput。此時仍可還原。'],
                 ['在輸入框和清除按鈕間移動', '保留草稿，離開整個欄位才驗證'],
               ].map(([trigger, effect]) => (
                 <tr key={trigger}><Td>{trigger}</Td><Td>{effect}</Td></tr>
@@ -414,7 +414,7 @@ export const Accessibility = {
       <li>已有連結時，按 Tab 依序移到連結和鉛筆。按 Enter 開啟連結，在鉛筆上按 Enter 或空白鍵開始編輯。</li>
       <li>編輯時按 Enter，網址有效就回到鉛筆。無效或空白時焦點留在輸入框。</li>
       <li>啟用清除按鈕時，按 Tab 可從輸入框移到 ×。按 Enter 或空白鍵清除草稿，焦點回到輸入框。</li>
-      <li>編輯時按 Escape 回復原值。若在對話框內，再按一次才會關閉對話框。</li>
+      <li>在對話框內編輯時，第一次 Escape 只取消編輯，再按一次才會關閉對話框。</li>
     </TutorialList>
   ),
 }

@@ -18,7 +18,7 @@ import {
   SidebarTrigger,
   Sidebar,
 } from './sidebar'
-import { ItemAvatar } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemAvatar, ItemLabel } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 import { DocPre, DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
@@ -151,28 +151,19 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="側欄結構" description="頁首固定高度，頁尾依內容決定高度。中間的 SidebarContent 可捲動，分組放入單層導覽或專案樹。">
-        <div className="flex gap-8 items-start max-md:flex-wrap">
-          <ExampleGroup>
-            <SpecLabel>展開狀態</SpecLabel>
-            <SidebarPreview />
-          </ExampleGroup>
-          <ExampleGroup>
-            <SpecLabel>結構樹</SpecLabel>
-            <DocPre>{`SidebarProvider
+        <DocPre>{`SidebarProvider
   Sidebar
-    SidebarHeader          ← h-[var(--chrome-header-height)]
-    SidebarContent         ← flex-1 + ScrollArea 捲動
-      SidebarGroup         ← py-2 + ::before divider
-        SidebarGroupLabel  ← item-layout row (header mode)
-        SidebarGroupAction ← 渲染進 Label 的列尾槽(ItemSuffix)
+    SidebarHeader
+    SidebarContent
+      SidebarGroup
+        SidebarGroupLabel
+        SidebarGroupAction
         SidebarGroupContent
-          SidebarMenu        ← flex-col, no gap
+          SidebarMenu
             SidebarMenuItem
-              SidebarMenuButton  ← item-layout row
-    SidebarFooter          ← shrink-0 py-2 border-t (高度由內容決定)
-  SidebarTrigger           ← 放主內容 header`}</DocPre>
-          </ExampleGroup>
-        </div>
+              SidebarMenuButton
+    SidebarFooter
+  SidebarTrigger`}</DocPre>
       </ExampleSection>
 
       {/* Primary exports table */}
@@ -230,6 +221,18 @@ export const Overview: Story = {
               <Td>群組標題,對齊 MenuItem header</Td>
             </tr>
             <tr>
+              <Td mono>SidebarGroupAction</Td>
+              <Td>Row suffix</Td>
+              <Td>—</Td>
+              <Td>群組標題右邊的動作,畫在標題的列尾槽(ItemSuffix)</Td>
+            </tr>
+            <tr>
+              <Td mono>SidebarMenu</Td>
+              <Td>Container</Td>
+              <Td>—</Td>
+              <Td>一組導覽列,列與列之間沒有間距</Td>
+            </tr>
+            <tr>
               <Td mono>SidebarMenuButton</Td>
               <Td>Row (interactive)</Td>
               <Td mono>sm / md / lg</Td>
@@ -251,7 +254,7 @@ export const Overview: Story = {
               <Td mono>SidebarTrigger</Td>
               <Td>Control</Td>
               <Td>—</Td>
-              <Td>切換收合的 Button(text + iconOnly)</Td>
+              <Td>切換收合的 Button(text + iconOnly),放在主內容的頁首</Td>
             </tr>
           </tbody>
         </DocTable>
@@ -312,6 +315,39 @@ export const Inspector: Story = {
 // 3. Size 對照
 // ═══════════════════════════════════════════════════════════════════════════
 
+/** 一份選單混用圖示與服務標誌:沒開 / 開了 `uniformPrefix` 並排比名稱的起點(同展示 test-only「導覽圖示和服務標誌並列」那一份選單) */
+const MixedPrefixPreview = ({ uniformPrefix = false }: { uniformPrefix?: boolean }) => (
+  <div className="border border-divider rounded-md overflow-hidden bg-surface" style={{ width: 240 }}>
+    <SidebarProvider uniformPrefix={uniformPrefix} defaultActiveId={MAIN_NAV[0].id} style={{ minHeight: 'auto' }}>
+      <div className="flex flex-col w-full">
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {MAIN_NAV.slice(0, 3).map((item) => (
+                  <SidebarMenuItem key={item.id}>
+                    <SidebarMenuButton id={item.id} startIcon={item.icon}>{item.label}</SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+                {([['GitHub', 'neutral'], ['Slack', 'purple'], ['Figma', 'red']] as const).map(([name, color]) => (
+                  <SidebarMenuItem key={name}>
+                    <SidebarMenuButton id={name} asChild>
+                      <button type="button">
+                        <ItemAvatar shape="square" alt={name} color={color} />
+                        <ItemLabel>{name}</ItemLabel>
+                      </button>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+      </div>
+    </SidebarProvider>
+  </div>
+)
+
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
@@ -327,6 +363,22 @@ export const SizeMatrix: Story = {
               <SidebarPreview size={s} withGroups />
             </ExampleGroup>
           ))}
+        </div>
+      </ExampleSection>
+
+      <ExampleSection
+        title="圖示和標誌混排"
+        description={<>同一份選單混用 16px 圖示和 24px 標誌時，名稱不會從同一個位置開始。在 <code>SidebarProvider</code> 加 <code>uniformPrefix</code>，圖示就跟標誌佔一樣寬。只有圖示的選單不用加。</>}
+      >
+        <div className="flex gap-6 items-start flex-wrap">
+          <ExampleGroup>
+            <SpecLabel>預設</SpecLabel>
+            <MixedPrefixPreview />
+          </ExampleGroup>
+          <ExampleGroup>
+            <SpecLabel>uniformPrefix</SpecLabel>
+            <MixedPrefixPreview uniformPrefix />
+          </ExampleGroup>
         </div>
       </ExampleSection>
 
@@ -571,7 +623,7 @@ export const StateBehavior: Story = {
     <ExampleStack>
       <ExampleSection
         title="收合與展開"
-        description={<>按每一格的開關，比較收合後留下什麼。<code>icon</code> 保留一排圖示，滑過圖示會出現名稱。<code>offcanvas</code> 是預設值，整個側欄移出畫面。<code>none</code> 固定展開，只能在 AppShell 的選單區以外使用。</>}
+        description={<>按每一格的開關，比較收合後留下什麼。<code>icon</code> 保留一排圖示。<code>offcanvas</code> 是預設值，整個側欄移出畫面。<code>none</code> 固定展開，只能在 AppShell 的選單區以外使用。</>}
       >
         <div className="flex flex-wrap gap-6">
           <CollapseModeFrame label="icon（一開始展開）" collapsible="icon" open />

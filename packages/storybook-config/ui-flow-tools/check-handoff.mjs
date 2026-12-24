@@ -289,18 +289,32 @@ try {
   assert(await origin.evaluate((el) => el.ownerDocument.activeElement === el), '滑鼠返回保留入口位置')
   assert(!(await origin.evaluate(cue)), '滑鼠返回不顯示鍵盤框')
   // Storybook's own way to open a story alone keeps what was picked in the toolbar.
-  const choose = async (look) => {
+  // A story can fix its own theme or density. The toolbar cannot change that part.
+  const choose = async (picked) => {
     // Density moves the screens. One that ends up under the pointer loads its review data.
     await p.mouse.move(0, 0)
-    await p.evaluate((globals) => window.__STORYBOOK_ADDONS_CHANNEL__.emit('updateGlobals', { globals }), look)
+    const look = await p.evaluate(
+      (globals) =>
+        new Promise((done) => {
+          const channel = window.__STORYBOOK_ADDONS_CHANNEL__
+          channel.once('globalsUpdated', ({ storyGlobals }) =>
+            done(Object.fromEntries(Object.entries(globals).map(([key, value]) => [key, storyGlobals[key] ?? value]))),
+          )
+          channel.emit('updateGlobals', { globals })
+        }),
+      picked,
+    )
     await top.waitForFunction(
       ({ theme, density }) =>
         document.documentElement.dataset.theme === theme && document.documentElement.dataset.density === density,
       look,
     )
+    return look
   }
   const before = await top.evaluate(shown)
-  await choose({ theme: 'dark', density: 'lg' })
+  const other = await choose({ theme: 'dark', density: 'lg' })
+  const pinned = [other.theme !== 'dark' && '主題', other.density !== 'lg' && '密度'].filter(Boolean)
+  if (pinned.length) console.log('這個 story 自己固定了' + pinned.join('與') + '，工具列換不動，只核對新分頁相同')
   await visit(() => origin.click())
   await choose(before)
   assert.equal(opened, 3)
@@ -479,7 +493,7 @@ try {
         await img.evaluate(checkOutlines, { key, rect, recorded })
         await p.mouse.move(1, 1)
         await compare.waitFor({ state: 'detached' })
-        await panel.locator('[data-ds-spacing] .measure').waitFor({ state: 'hidden' })
+        await panel.locator('[data-ds-spacing]').getByText('兩者距離', { exact: true }).waitFor({ state: 'hidden' })
         await img.evaluate(checkOutlines, { key, rect, recorded })
         console.log(
           'PASS hover and return',
@@ -494,6 +508,8 @@ try {
     await top.waitForFunction(() => window.inspectEvents.at(-1)?.layers?.path.length)
     const spec = await top.evaluate(() => window.inspectEvents.at(-1))
     if (!spec.recorded) return // Legacy frames without a recorded hit already use live inspection.
+    // The empty frame for a replay is added after the answer is on screen.
+    await preview.locator('iframe[data-uf-viewport]').waitFor({ state: 'attached' })
     const active = spec.layers.path.at(-1)
     await panel.locator('.layers strong').filter({ hasText: active.name }).first().waitFor()
     assert.equal(spec.liveState, 'idle', '畫面有規格時只能由讀者啟動原型')

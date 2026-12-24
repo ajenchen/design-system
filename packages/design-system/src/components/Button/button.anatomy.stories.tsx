@@ -5,7 +5,7 @@ import { Button } from './button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { WideFigure } from '@/design-system/stories-helpers/examples/document'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { CAT_SUBTLE_TOKENS } from '@/design-system/tokens/categorical-color'
 
@@ -562,7 +562,7 @@ export const SizeMatrix = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   5. 狀態行為 — Loading / Disabled / Checked
+   5. 狀態行為 — Loading / Pressed / 疊加
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const StateBehavior = {
@@ -570,7 +570,7 @@ export const StateBehavior = {
   render: () => (
     // 標題區 → 各段 = loose(A4);各段之間維持原本的 32
     <ExampleStack>
-      <ExampleSection title="狀態行為" description="Loading、disabled、pressed toggle 的視覺變化與行為規則。" />
+      <ExampleSection title="狀態行為" description={<>載入、按下切換和狀態疊加時怎麼變。停用的樣子見<StoryLink kind="Design System/Components/Button/設計規格" name="色彩對照表">色彩對照表</StoryLink>，怎麼讓人知道不能按的原因見<StoryLink kind="Design System/Components/Button/展示" name="停用">停用</StoryLink>。</>} />
     <ExampleSection title="Loading — CircularProgress 替換規則">
       {[
         { label: '有 startIcon', before: <Button variant="primary" startIcon={Download}>匯出</Button>, after: <Button variant="primary" startIcon={Download} loading>匯出</Button>, desc: 'startIcon → CircularProgress(同位置)' },
@@ -584,25 +584,6 @@ export const StateBehavior = {
           <SpecLabel>{desc}</SpecLabel>
         </div>
       ))}
-    </ExampleSection>
-
-    <ExampleSection title="Disabled — 互動色 / 危險色移除，統一 neutral（含 danger）">
-      <div className="flex flex-wrap gap-3">
-        {VARIANTS.map((v) => (
-          <div key={v} className="flex flex-col items-center gap-1">
-            <Button variant={v} disabled startIcon={Plus}>{VARIANT_LABEL[v]}</Button>
-            <SpecLabel>{v}</SpecLabel>
-          </div>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-3">
-        {VARIANTS.map((v) => (
-          <div key={v} className="flex flex-col items-center gap-1">
-            <Button variant={v} disabled iconOnly startIcon={Plus} aria-label={v} />
-            <SpecLabel>{v} iconOnly</SpecLabel>
-          </div>
-        ))}
-      </div>
     </ExampleSection>
 
     <ExampleSection title="Pressed prop — binary toggle（on / off）" description="pressed 會同步設定 aria-pressed 與 data-state。只有 secondary、tertiary 與 text 提供按下樣式。">

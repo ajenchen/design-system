@@ -55,7 +55,7 @@ export const Search: StoryObj<{ searchIn: 'menu' | 'trigger' }> = {
 }
 
 // 只供量測(field-open-border、select-tab-leave、tag-overflow-room、virtual-cursor-modality 量兩種搜尋位置,視覺標準圖也用):
-// 讀者在「搜尋」切換位置
+// 讀者在「搜尋」切換位置。每組上緣的 pt-2 讓欄位停在固定的位置:標準圖比的是欄位,說明字改短時整塊不跟著移動
 export const Searchable: Story = {
   name: '搜尋位置對照',
   tags: ['test-only'],
@@ -64,7 +64,7 @@ export const Searchable: Story = {
     const [value2, setValue2] = React.useState<string[]>(['frontend'])
     return (
       <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
-        <ExampleGroup>
+        <ExampleGroup className="pt-2">
           <ExampleCaption>在選單搜尋，勾選後保留關鍵字</ExampleCaption>
           <Combobox
             options={articleTagOptions}
@@ -74,7 +74,7 @@ export const Searchable: Story = {
             aria-label="文章標籤(浮層內搜尋)"
           />
         </ExampleGroup>
-        <ExampleGroup>
+        <ExampleGroup className="pt-2">
           <ExampleCaption>在欄位搜尋，勾選後清空關鍵字</ExampleCaption>
           <Combobox
             options={articleTagOptions}
@@ -229,7 +229,7 @@ function ArticleTagsField() {
     </div>
   )
 }
-// 只供量測(視覺標準圖量搜尋框接在最後一顆標籤後面):讀者看設計規格「狀態行為」的換行那一段
+// 只供量測(視覺標準圖量搜尋框接在最後一顆標籤後面):讀者在設計規格「元件檢閱器」打開 Wrap 與欄位內搜尋
 export const SearchableInlineWrap: Story = {
   name: '欄位內搜尋 × 換行',
   tags: ['test-only'],

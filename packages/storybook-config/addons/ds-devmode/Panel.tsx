@@ -132,44 +132,60 @@ function Notes({ p, emit }: { p: InspectPayload; emit: Emit }) {
   )
 }
 
+const boxless = (p: InspectPayload) => p.layers?.path.at(-1)?.box === null
+
+const guideRows = [
+  { kind: 'peer', label: '距相鄰元件', hint: '從選取框到該方向最近的元件邊緣' },
+  { kind: 'parent', label: '距容器外框', hint: '從選取框到容器外緣，包含容器的邊框與內距' },
+]
+
+/** While two layers are compared, the payload only has the distance between them. The selected layer is still
+ * where it was, so its other rows stay. The first row takes the new text at its old height, and nothing below moves. */
 function Spacing({ p }: { p: InspectPayload }) {
-  const { siblingDistance: gap, guides = [] } = p
-  if ((!gap && !guides.length) || p.layers?.path.at(-1)?.box === null) return null
-  const group = (kind: 'peer' | 'parent', label: string, hint: string) => {
-    const items = guides.filter(g => g.kind === kind)
-    if (!items.length) return null
-    return (
-      <div className="edges" title={hint}>
-        <span>{label}</span>
-        <div>{items.map(g => distance(g.side, g.to - g.from))}</div>
-      </div>
-    )
-  }
+  const [alone, keep] = React.useState(p)
+  const { siblingDistance: gap } = p
+  if (!gap && alone !== p) keep(p)
+  const key = p.layers?.path.at(-1)?.key
+  const known = !gap || (key && key === alone.layers?.path.at(-1)?.key)
+  const guides = (known && (gap ? alone : p).guides) || []
+  const rows: { label: string; hint: string; values: React.ReactNode[]; held?: React.ReactNode[] }[] = guideRows
+    .map(({ kind, label, hint }) => ({ label, hint, values: guides.filter(g => g.kind === kind).map(g => distance(g.side, g.to - g.from)) }))
+    .filter(({ values }) => values.length)
+  if (gap)
+    rows.splice(0, 1, {
+      label: '兩者距離',
+      hint: '從選取框到比較對象的邊緣',
+      values: [
+        ...(gap.overlap ? [distance('overlap', 0)] : []),
+        ...(gap.horizontal !== null ? [distance('horizontal', gap.horizontal)] : []),
+        ...(gap.vertical !== null ? [distance('vertical', gap.vertical)] : []),
+      ],
+      held: rows[0]?.values,
+    })
+  if (!rows.length || boxless(p)) return null
   return (
     <section data-ds-spacing="" aria-label="間距">
-      {gap ? (
-        <div className="edges measure">
-          <span>Sibling distance</span>
-          <div>
-            {gap.overlap && distance('overlap', 0)}
-            {gap.horizontal !== null && distance('horizontal', gap.horizontal)}
-            {gap.vertical !== null && distance('vertical', gap.vertical)}
-          </div>
+      {rows.map(({ label, hint, values, held }) => (
+        <div key={label} className="fact" title={hint}>
+          <span>{label}</span>
+          {held && <div aria-hidden="true">{held}</div>}
+          <div>{values}</div>
         </div>
-      ) : (
-        <>
-          {group('peer', '距相鄰元件', '從選取框到該方向最近的元件邊緣')}
-          {group('parent', '距容器外框', '從選取框到容器外緣，包含容器的邊框與內距')}
-        </>
-      )}
+      ))}
     </section>
   )
 }
 
+const vector = (p: InspectPayload) => ['path', 'line', 'polyline'].includes(p.tag)
+/** The size of the whole element, in the top right corner of the first section in both views. */
+const Size = ({ p }: { p: InspectPayload }) => (
+  <span className="dims" title={'整個元素的寬 × 高' + (vector(p) ? '' : '，包含內距和邊框')}>
+    <span className="unseen">整個元素的尺寸 </span>
+    {boxless(p) ? '無獨立外框' : size(p.rect) + ' px'}
+  </span>
+)
+
 function BoxModel({ p }: { p: InspectPayload }) {
-  if (p.layers?.path.at(-1)?.box === null)
-    return <section>此層為 display: contents，沒有獨立外框。請點子層查看尺寸。</section>
-  const diagram = !['path', 'line', 'polyline'].includes(p.tag)
   return (
     <section>
       <div className="head">
@@ -177,11 +193,14 @@ function BoxModel({ p }: { p: InspectPayload }) {
           <Glyph name="box" />
           Layer properties
         </span>
-        <span className="unit">單位 px</span>
+        <Size p={p} />
       </div>
-      {!diagram ? (
-        <div className="note">
-          向量外框 {size(p.rect)}，描邊寬度 {p.computed['stroke-width'] ?? '—'}
+      {boxless(p) ? (
+        <div className="note">此層為 display: contents，沒有獨立外框。請點子層查看尺寸。</div>
+      ) : vector(p) ? (
+        <div className="fact">
+          <span>描邊寬度</span>
+          <div>{p.computed['stroke-width'] ?? '—'}</div>
         </div>
       ) : (
         <div title="由外至內為外距、邊框、內距與內容尺寸，單位為 px">
@@ -197,18 +216,20 @@ function BoxModel({ p }: { p: InspectPayload }) {
           </Band>
         </div>
       )}
-      {p.distancesToParent && (
-        <div className="edges" title="從選取框到父層內容邊界，扣除父層邊框、內距與捲軸">
+      {!boxless(p) && p.distancesToParent && (
+        <div className="fact" title="從選取框到父層內容邊界，扣除父層邊框、內距與捲軸">
           <span>距父層內容區</span>
-          {edges(p.distancesToParent).map(v => (
-            <span key={v}>{v}</span>
-          ))}
+          <div>
+            {edges(p.distancesToParent).map(v => (
+              <span key={v}>{v}</span>
+            ))}
+          </div>
         </div>
       )}
-      {p.position.type !== 'static' && (
-        <div className="edges">
+      {!boxless(p) && p.position.type !== 'static' && (
+        <div className="fact">
           <span>{p.position.type}</span>
-          <span>{[p.position.top, p.position.right, p.position.bottom, p.position.left].join(' / ')}</span>
+          <div>{[p.position.top, p.position.right, p.position.bottom, p.position.left].join(' / ')}</div>
         </div>
       )}
     </section>
@@ -477,15 +498,15 @@ function Properties({
   )
 }
 
-function CodeView({ entries }: { entries: Entry[] }) {
+function CodeView({ entries, p }: { entries: Entry[]; p: InspectPayload }) {
   return (
     <section>
       <div className="head">
         <span>
           <Glyph name="code" />
-          CSS
+          CSS <span className="unit">{entries.length} 個屬性</span>
         </span>
-        <span className="unit">{entries.length} 個屬性</span>
+        <Size p={p} />
       </div>
       <pre>
         <span className="syntax">.element</span>
@@ -505,16 +526,16 @@ function CodeView({ entries }: { entries: Entry[] }) {
 }
 
 type Emit = (name: string, arg?: unknown) => void
+const shapes = new Set(['path', 'line', 'polyline', 'polygon', 'circle', 'ellipse', 'rect', 'use'])
 type Identity = Pick<Layer, 'component' | 'within' | 'icon'>
 const nameOf = (name: string, { icon }: Identity) => (icon ? name + ' · ' + icon.name : name)
 // The code may still import an icon by an older name, so list those as well.
 const formerly = ({ icon }: Identity) => (icon?.was ? '舊名 ' + icon.was.join('、') : '')
 // The public name an engineer would import. A layer inside a component says so
-// instead of borrowing that component's name. An icon adds its package.
-const originOf = ({ component, within, icon }: Identity) =>
-  [component ?? (within && within + ' 內'), icon?.from].filter(Boolean).join(' · ')
+// instead of borrowing that component's name.
+const originOf = ({ component, within }: Identity) => component ?? (within && within + ' 內')
 function ComponentName({ node }: { node: Identity }) {
-  const { component, within, icon } = node
+  const { component, within } = node
   const origin = originOf(node)
   if (!origin) return null
   return (
@@ -522,34 +543,16 @@ function ComponentName({ node }: { node: Identity }) {
       className="token component"
       data-ds-component={component}
       data-ds-within={component ? undefined : within}
-      title={[
-        component ? '設計系統元件 ' + component : within && '位於設計系統元件 ' + within + ' 內',
-        icon && '圖示來自 ' + icon.from,
-      ].filter(Boolean).join('，')}
+      title={component ? '設計系統元件 ' + component : '位於設計系統元件 ' + within + ' 內'}
     >
       {origin}
     </span>
   )
 }
 
-/** The name of an icon needs the first line for itself. Its place, package and older names go below. */
-function IconOrigin({ node }: { node: Identity }) {
-  const was = formerly(node)
-  return (
-    <>
-      <ComponentName node={node} />
-      {was && (
-        <span className="note" title={was}>
-          {was}
-        </span>
-      )}
-    </>
-  )
-}
-
-/** Names arrive after the first answer. Until then a missing name says nothing,
- * so explain it, but only when the wait is long enough to notice. */
-function NamesNote({ names }: { names: NonNullable<LayerContext['names']> }) {
+/** Names arrive after the first answer. Until then a missing name says nothing, so explain it, but
+ * only when the wait is long enough to notice. The label beside it says what is loading. */
+function NamesNote({ names, brief }: { names: NonNullable<LayerContext['names']>; brief?: boolean }) {
   const [waited, setWaited] = React.useState(0)
   React.useEffect(() => {
     if (names !== 'loading') return
@@ -557,14 +560,50 @@ function NamesNote({ names }: { names: NonNullable<LayerContext['names']> }) {
     return () => timers.forEach(clearTimeout)
   }, [names])
   if (names === 'loading' && !waited) return null
+  if (brief) return <span className="note">{names === 'failed' ? '讀取失敗' : '正在載入…'}</span>
+  const text =
+    names === 'failed'
+      ? '讀取失敗，請重新開啟 Dev Mode。'
+      : waited > 400
+        ? '載入較久，可重新整理頁面再試。'
+        : '正在載入設計系統元件名稱…'
   return (
-    <div className="note" role="status">
-      {names === 'failed'
-        ? '設計系統元件名稱讀取失敗，請關閉再開啟 Dev Mode 重試。'
-        : waited > 400
-          ? '元件名稱載入較久，其他規格仍可使用。可重新整理頁面再試。'
-          : '正在載入設計系統元件名稱…'}
-    </div>
+    <span className="note" role="status" title={text}>
+      {text}
+    </span>
+  )
+}
+
+/** Where the selected layer comes from. The rows are there from the first answer on and always say
+ * something, so nothing below moves when names arrive after the pick. */
+function Origin({ node, icon, names }: { node: Identity; icon: boolean; names?: LayerContext['names'] }) {
+  const was = formerly(node)
+  return (
+    <>
+      <div className="fact">
+        <span>元件</span>
+        <div>
+          {originOf(node) ? <ComponentName node={node} /> : names ? <NamesNote key={names} names={names} /> : '無'}
+        </div>
+      </div>
+      {icon && (
+        <div className="fact">
+          <span>圖示來源</span>
+          <div>
+            {node.icon ? (
+              <>
+                <span className="token" title={'圖示來自 ' + node.icon.from}>{node.icon.from}</span>
+                {was && <span className="note" title={was}>{was}</span>}
+              </>
+            ) : names ? (
+              <NamesNote key={names} names={names} brief />
+            ) : (
+              '不在 lucide-react 裡'
+            )}
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -580,9 +619,12 @@ function LayerNav({
   pinned: boolean
 }) {
   const { path, children, peers, page, more, names } = context
-  const parts = children.length ? children : peers
-  const relation = children.length ? '子層' : '同層'
   const current = path.at(-1)!
+  // An icon is one picture. In a list its lines look alike and explain nothing, so only DOM
+  // mode, which shows what the page is made of, lists them.
+  const icon = current.tag === 'svg' && children.every((child) => shapes.has(child.tag))
+  const parts = !children.length ? peers : icon && pickMode !== 'dom' ? [] : children
+  const relation = children.length ? '子層' : '同層'
   const parent = path.at(-2)
   const [expanded, setExpanded] = React.useState(false)
   const heading = React.useRef<HTMLElement>(null)
@@ -593,14 +635,6 @@ function LayerNav({
   const focusAfter = React.useRef(false)
   const send = (command: LayerCommand) => emit(EVENTS.LAYER, command)
   const owner = current.key
-  // When names arrive after an icon was picked, they fill room kept from the first answer on,
-  // even if it turns out to have none. Nothing below moves while it is being read.
-  const waits = current.tag === 'svg' && !current.icon && !!names
-  const [late, setLate] = React.useState<number>()
-  const kept = waits || late === owner ? owner : undefined
-  if (kept !== late) setLate(kept)
-  const below = !!current.icon || kept !== undefined
-  const note = names && <NamesNote key={names} names={names} />
   React.useLayoutEffect(() => {
     if (focusAfter.current) heading.current?.focus()
     focusAfter.current = false
@@ -614,8 +648,7 @@ function LayerNav({
   )
   const item = (node: Layer, label: string, body: React.ReactNode) => {
     const preview = (key: number | null) => send({ owner, action: 'preview', key })
-    const origin = originOf(node)
-    const name = [nameOf(node.name, node) + ' <' + node.tag + '>', origin, formerly(node), node.box ? size(node.box) + ' px' : '無獨立外框']
+    const name = [nameOf(node.name, node) + ' <' + node.tag + '>', originOf(node), node.icon?.from, formerly(node), node.box ? size(node.box) + ' px' : '無獨立外框']
       .filter(Boolean).join(' · ')
     return (
       <button
@@ -637,12 +670,11 @@ function LayerNav({
     )
   }
   const display = (node: Layer) => nameOf(pickMode === 'dom' ? '<' + node.tag + '>' : node.name, node)
-  // The header already gives the package of an icon. Leave this row to its name.
   const row = (node: Layer, note: string) => (
     <>
       <Glyph name={symbolFor(node.tag)} />
       {node.icon ? <span className="name">{nameOf(node.name, node)}</span> : node.name} <code>&lt;{node.tag}&gt;</code>
-      <ComponentName node={{ ...node, icon: undefined }} />
+      <ComponentName node={node} />
       <small>{note}</small>
     </>
   )
@@ -673,46 +705,66 @@ function LayerNav({
         }
       }}
     >
-      <div className="path">
-        <Glyph name={symbolFor(current.tag)} size={17} />
-        <strong ref={heading} tabIndex={-1} title={nameOf(current.name, current) + ' <' + current.tag + '>'}>
-          {display(current)}
-        </strong>
-        {!below && <ComponentName node={current} />}
-        <span className="dims">{current.box ? size(current.box) + ' px' : '無獨立外框'}</span>
-        {parent && <span className="push" />}
-        {parent &&
-          item(
-            parent,
-            '選取父層',
-            <>
-              <Glyph name="up" size={13} />
-              父層
-            </>,
+      <div className="title-block">
+        <div className="path">
+          <Glyph name={symbolFor(current.tag)} size={17} />
+          <strong
+            ref={heading}
+            tabIndex={-1}
+            title={[nameOf(current.name, current) + ' <' + current.tag + '>', formerly(current)].filter(Boolean).join(' · ')}
+          >
+            {display(current)}
+          </strong>
+          {parent && <span className="push" />}
+          {parent &&
+            item(
+              parent,
+              '選取父層',
+              <>
+                <Glyph name="up" size={13} />
+                父層
+              </>,
+            )}
+          {parent && (
+            <button aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+              階層 <Glyph name="down" size={12} />
+            </button>
           )}
-        {parent && (
-          <button aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-            階層 <Glyph name="down" size={12} />
-          </button>
+        </div>
+        {expanded && (
+          <div ref={trail} className="trail" aria-label="圖層路徑">
+            {path.slice(0, -1).map((node, index) =>
+              item(node, '選取祖先 ' + (index + 1), row(node, node.box ? size(node.box) : '無外框')),
+            )}
+            <div aria-current="true">{row(current, '目前選取')}</div>
+          </div>
         )}
       </div>
-      {below && (
-        <div className="origin" data-late={kept === undefined ? undefined : ''}>
-          {waits ? note : <IconOrigin node={current} />}
-        </div>
-      )}
-      {!below && note}
-      {expanded && (
-        <div ref={trail} className="trail" aria-label="圖層路徑">
-          {path.slice(0, -1).map((node, index) =>
-            item(node, '選取祖先 ' + (index + 1), row(node, node.box ? size(node.box) : '無外框')),
-          )}
-          <div aria-current="true">{row(current, '目前選取')}</div>
-        </div>
-      )}
+      <Origin node={current} icon={icon} names={names} />
       {!!parts.length && (
-        <div className="parts">
-          <span className="note">{relation}</span>
+        <div className="fact parts">
+          <div className="label">
+            <span>{relation}</span>
+            {(page > 0 || more) && (
+              <div className="pager">
+                <button
+                  disabled={!page}
+                  aria-label="上一頁子層"
+                  onClick={() => send({ owner, action: 'page', page: page - 1 })}
+                >
+                  ‹
+                </button>
+                <span>{page + 1}</span>
+                <button
+                  disabled={!more}
+                  aria-label="下一頁子層"
+                  onClick={() => send({ owner, action: 'page', page: page + 1 })}
+                >
+                  ›
+                </button>
+              </div>
+            )}
+          </div>
           <div className="part-list">
             {parts.map((node, i) =>
               item(
@@ -727,25 +779,6 @@ function LayerNav({
               ),
             )}
           </div>
-          {(page > 0 || more) && (
-            <div className="pager">
-              <button
-                disabled={!page}
-                aria-label="上一頁子層"
-                onClick={() => send({ owner, action: 'page', page: page - 1 })}
-              >
-                ‹
-              </button>
-              <span>{page + 1}</span>
-              <button
-                disabled={!more}
-                aria-label="下一頁子層"
-                onClick={() => send({ owner, action: 'page', page: page + 1 })}
-              >
-                ›
-              </button>
-            </div>
-          )}
         </div>
       )}
     </nav>
@@ -939,8 +972,8 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
     status,
     selection: revision,
   } = React.useSyncExternalStore(session.subscribe, session.read)
-  // Filling an empty panel, the name and size answer the click and the rest
-  // follows in the next frame. Deferring only "is there a payload" keeps every
+  // Filling an empty panel, the name answers the click and the rest follows in
+  // the next frame. Deferring only "is there a payload" keeps every
   // later payload, such as a hover, down to a single render.
   const filled = React.useDeferredValue(!!p)
   const { emit } = session
@@ -996,13 +1029,13 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
       </div>
       {p?.recorded && !p.layers && (
         <div className="layers">
-          <div className="path">
-            <Glyph name={symbolFor(p.tag)} size={17} />
-            <strong>{nameOf(pickMode === 'dom' ? '<' + p.tag + '>' : p.recorded, p)}</strong>
-            {!p.icon && <ComponentName node={p} />}
-            <span className="dims">{size(p.rect)} px</span>
+          <div className="title-block">
+            <div className="path">
+              <Glyph name={symbolFor(p.tag)} size={17} />
+              <strong>{nameOf(pickMode === 'dom' ? '<' + p.tag + '>' : p.recorded, p)}</strong>
+            </div>
           </div>
-          <IconOrigin node={p} />
+          <Origin node={p} icon={!!p.icon} />
         </div>
       )}
       {p?.layers && <LayerNav context={p.layers} pickMode={pickMode} emit={emit} pinned={mode === 'pin'} />}
@@ -1041,7 +1074,7 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
               </div>
             </div>
           ) : (
-            <CodeView entries={entries} />
+            <CodeView entries={entries} p={p} />
           )}
           {p.recorded ? <PrototypeTools p={p} emit={emit} /> : <Diagnostics p={p} emit={emit} />}
         </>

@@ -315,14 +315,10 @@ export const Inspector = {
 export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
-    // 標題區 → 三塊對照 = loose(A4);三塊之間維持原本的 32
     <ExampleStack>
-      <ExampleSection title="Variant 色彩對照" description="數字有四種強度，圓點只提供 high 和 critical。">
-        {/* Count mode */}
-      </ExampleSection>
-    <ExampleSection title="Count 模式">
+    <ExampleSection title="強度與顏色" description="數字有四種強度，圓點只提供 high 和 critical，底色跟同強度的數字相同。">
       <DocTable align="middle">
-          <thead><tr><Th>Variant</Th><Th>預覽</Th><Th>Fill</Th><Th>Text</Th></tr></thead>
+          <thead><tr><Th>Variant</Th><Th>數字</Th><Th>圓點</Th><Th>Fill</Th><Th>Text</Th></tr></thead>
           <tbody>
             {VARIANTS.map((v) => {
               const c = TOKEN_MAP[v]
@@ -337,6 +333,9 @@ export const ColorMatrix = {
                     </div>
                   </Td>
                   <Td>
+                    {(v === 'critical' || v === 'high') ? <Badge dot variant={v} /> : <SpecLabel>—</SpecLabel>}
+                  </Td>
+                  <Td>
                     <span className="inline-flex items-center gap-1.5">
                       <Swatch value={c.bg} size="md" />
                       <SpecLabel mono>{c.bg}</SpecLabel>
@@ -347,34 +346,6 @@ export const ColorMatrix = {
                       <Swatch value={c.text} size="md" />
                       <SpecLabel mono>{c.text}</SpecLabel>
                     </span>
-                  </Td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </DocTable>
-    </ExampleSection>
-
-    {/* Dot mode */}
-    <ExampleSection title="Dot 模式">
-      <DocTable align="middle">
-          <thead><tr><Th>Variant</Th><Th>預覽</Th><Th>Fill</Th></tr></thead>
-          <tbody>
-            {VARIANTS.map((v) => {
-              const c = TOKEN_MAP[v]
-              return (
-                <tr key={v}>
-                  <Td mono>{v}</Td>
-                  <Td>
-                    {(v === 'critical' || v === 'high') ? <Badge dot variant={v} /> : <SpecLabel>—</SpecLabel>}
-                  </Td>
-                  <Td>
-                    {(v === 'critical' || v === 'high') ? (
-                      <span className="inline-flex items-center gap-1.5">
-                        <Swatch value={c.bg} size="md" />
-                        <SpecLabel mono>{c.bg}</SpecLabel>
-                      </span>
-                    ) : <SpecLabel>—</SpecLabel>}
                   </Td>
                 </tr>
               )

@@ -1161,6 +1161,7 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 //   - 那塊底左右各讓 1px —— 整層都不透明時,瀏覽器對沒畫好的磚直接填底色,不看底下有什麼。
 // 不用捲動驅動的動畫(scroll-timeline)做同一件事:那種動畫會一直算「進行中」,等動畫結束的程式(lib/overlay-coexistence.ts)會被它卡住。
 // 帶裡的節點數 = 欄數 + 4(有置右 / 置中欄時各多一個群組;跟著捲的那幾帶另有一塊不透明的底,再多 1 個),不隨高度增加(與上面被拆掉的 DOM 骨架不同)。
+// 捲動時的帶色條長短錯開(下方 `SKELETON_CYCLE`),每個資料欄多一條線、短的那幾條另成一到兩個群組。
 // 視覺消費既有 SSOT,不自創:bar 用 `--muted`(= `Skeleton` 的 `bg-muted`)、幾何抄 `renderShellRow`
 // 的 `h-3 w-3/5`(系統欄 `h-4 w-4`)、列底線用 `--divider`(同真列的下分隔線:data-table.css `[role="row"][data-row-divider]`)、
 // 色條照欄的對齊(`resolveColumnAlign`,與表身格子同一份):靠左欄從「欄左緣 + 格內距」起、置右欄收在「欄右緣 − 格內距」、置中欄置中,
@@ -1211,12 +1212,33 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
  */
 const LOADING_SKELETON_ROWS = 10
 
+/**
+ * 捲動時的骨架,資料欄的色條長短每 7 列一輪(2026-12-24)。每一列都一樣長時,一格滾輪剛好跳整數列、前後兩張就完全相同,
+ * 關掉平滑捲動的人滾得快時看到的是畫面停住(證據檔 4-24)。固定樣式、不隨機:同一列同一欄每次都一樣長。
+ * 7 = 質數,一格滾輪會跳的列數(3、5、10、12…)都對不上一輪;同一個面板裡相鄰的欄從不同的列開始。
+ * 長的照舊(格內寬的 0.6),短的 0.4。表格類產品的骨架也是長短錯開而且固定:AG Grid 37 照列號算
+ *(`75 + 25 * sin / cos(rowIndex)` %,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/cellRenderers/skeletonCellRenderer.ts)、
+ * MUI X Data Grid 用固定種子的 40–80%(https://github.com/mui/mui-x/blob/master/packages/x-data-grid/src/components/cell/GridSkeletonCell.tsx)。
+ * 載入中(`loading`)那一帶不錯開:它是停住的畫面,樣子照舊。弄壞會紅:data-table-scroll-cost.mjs S7「滾整數列時骨架看得出在動」。
+ */
+const SKELETON_CYCLE = 7
+const SKELETON_SHORT_ROWS = [1, 4, 5]
+const SKELETON_BAR_LONG = 0.6
+const SKELETON_BAR_SHORT = 0.4
+/** 一輪裡只畫 `rows`(由小到大)那幾列的虛線:實段 = 色條高 `bh`,空段補到下一個要畫的列。 */
+const skeletonDash = (rows: number[], bh: number, top: number, pitch: number): React.CSSProperties => ({
+  strokeDasharray: rows.map((r, i) => `${bh} ${((rows[i + 1] ?? rows[0] + SKELETON_CYCLE) - r) * pitch - bh}`).join(' '),
+  strokeDashoffset: -(rows[0] * pitch + top),
+})
+
 type SkeletonLine = { x: number; style: React.CSSProperties }
-type SkeletonGroup = { key: 'data-left' | 'data-right' | 'data-center' | 'system'; shift: React.CSSProperties | undefined; lines: SkeletonLine[] }
+type SkeletonGroup = { key: 'data-left' | 'data-right' | 'data-center' | 'system' | 'short-left' | 'short-right'; shift: React.CSSProperties | undefined; lines: SkeletonLine[] }
 const unmountedSkeletonStyle = (
   cols: { id: string; getSize: () => number; columnDef?: { meta?: unknown } }[],
   resolvedWidths: Map<string, number>,
   pitch: number,
+  /** 這一帶最上面是第幾列(長短照列號算,帶的起點變了,同一列仍一樣長);`null` = 每列一樣長(載入中) */
+  firstRow: number | null,
 ): {
   divider: React.CSSProperties
   groups: SkeletonGroup[]
@@ -1225,8 +1247,8 @@ const unmountedSkeletonStyle = (
   // 一條跟帶同寬的直線(帶是容器,`100cqw` = 帶寬;線放在正中),實段只有 1px、落在每一列的最後 1px。畫在最前面 = 墊在色條底下。
   const line = Math.max(0, pitch - 1)
   const divider: React.CSSProperties = { stroke: 'var(--divider)', strokeWidth: '100cqw', strokeDasharray: `1 ${line}`, strokeDashoffset: -line }
-  const lines: Record<SkeletonGroup['key'], SkeletonLine[]> = { 'data-left': [], 'data-right': [], 'data-center': [], system: [] }
-  let x = 0
+  const lines: Record<SkeletonGroup['key'], SkeletonLine[]> = { 'data-left': [], 'data-right': [], 'data-center': [], system: [], 'short-left': [], 'short-right': [] }
+  let x = 0, nth = 0
   for (const c of cols) {
     const w = resolvedWidths.get(c.id) ?? c.getSize()
     const sys = isSystemColumn(c.id)
@@ -1242,9 +1264,18 @@ const unmountedSkeletonStyle = (
     //   資料欄 置中                                    中心 = x + w / 2(與格內距無關)
     if (sys) { lines.system.push({ x: x + 8, style: { ...bar, strokeWidth: '16px' } }); x += w; continue }
     const align = resolveColumnAlign(c.columnDef?.meta) ?? 'left'
-    const style = { ...bar, strokeWidth: `calc((${w}px - 2 * var(--table-cell-px)) * 0.6)` }
-    lines[`data-${align}`].push({ x: x + w * (align === 'right' ? 0.7 : align === 'center' ? 0.5 : 0.3), style })
-    x += w
+    // 捲動時長短錯開:同一欄畫兩條線,各管自己那幾列(每一格照舊只有一根色條)。算式同上,0.6 換成那一條的比例 f:中心 = x + w × f / 2 + (1 − f) × 格內距
+    const push = (f: number, dash: React.CSSProperties) => {
+      const key: SkeletonGroup['key'] = f === SKELETON_BAR_SHORT && align !== 'center' ? `short-${align}` : `data-${align}`
+      lines[key].push({ x: x + w * (align === 'right' ? 1 - f / 2 : align === 'center' ? 0.5 : f / 2), style: { ...bar, ...dash, strokeWidth: `calc((${w}px - 2 * var(--table-cell-px)) * ${f})` } })
+    }
+    if (firstRow === null) push(SKELETON_BAR_LONG, {})
+    else {
+      const rowsOf = (short: boolean) => Array.from({ length: SKELETON_CYCLE }, (_, r) => r).filter((r) => SKELETON_SHORT_ROWS.includes((firstRow + r + nth * 3) % SKELETON_CYCLE) === short)
+      push(SKELETON_BAR_LONG, skeletonDash(rowsOf(false), bh, top, pitch))
+      push(SKELETON_BAR_SHORT, skeletonDash(rowsOf(true), bh, top, pitch))
+    }
+    x += w; nth += 1
   }
   // 靠左與系統欄兩組恆畫、順序在前(與 2026-12-19 只有這兩組時的 DOM 相同:只有靠左欄的表一個元素都不變,
   // DataTable 逐像素基準閘比的是每個元素的位置與 class / style);置右 / 置中兩組只在有那種欄時才畫,接在後面。
@@ -1253,6 +1284,8 @@ const unmountedSkeletonStyle = (
     { key: 'system', shift: { transform: 'translateX(var(--table-cell-px))' }, lines: lines.system },
     { key: 'data-right', shift: { transform: 'translateX(calc(-0.4 * var(--table-cell-px)))' }, lines: lines['data-right'] },
     { key: 'data-center', shift: undefined, lines: lines['data-center'] },
+    { key: 'short-left', shift: { transform: `translateX(calc(${1 - SKELETON_BAR_SHORT} * var(--table-cell-px)))` }, lines: lines['short-left'] },
+    { key: 'short-right', shift: { transform: `translateX(calc(${SKELETON_BAR_SHORT - 1} * var(--table-cell-px)))` }, lines: lines['short-right'] },
   ]
   return { divider, groups: all.filter((g) => g.key === 'data-left' || g.key === 'system' || g.lines.length > 0) }
 }
@@ -6885,7 +6918,11 @@ function DataTableInner<TData extends RowData>(
     // 這一區的骨架帶:每帶一個 <svg> = 列底線 + 每種對齊一個群組(資料欄靠左 / 置右 / 置中、系統欄;靠左與系統欄兩組恆畫,置右 / 置中只在有那種欄時畫)。為什麼是這個結構 → unmountedSkeletonStyle 檔頭「結構上有三件事不能改」
     const skeletonBands = (cols: typeof leftCols) => {
       if (bands.length === 0) return null
-      const skeleton = unmountedSkeletonStyle(cols, resolvedWidths, pitch)
+      // 只有下帶不是從第 0 列開始,其餘共用一份
+      const skeletonAt = (firstRow: number | null) => unmountedSkeletonStyle(cols, resolvedWidths, pitch, firstRow)
+      const fromTop = skeletonAt(loadingBody ? null : 0)
+      const after = bands.some((b) => b.key === 'after') ? skeletonAt(rowVirtualItems[rowVirtualItems.length - 1].index + 1) : fromTop
+      const skeletonOf = (key: string) => (key === 'after' ? after : fromTop)
       // 載入中那一帶照 Skeleton 脈動(skeleton.tsx 同一組 class;只有一個元素、動的是透明度,合成器做,不重畫);
       // 捲動時的上帶 / 下帶不脈動(skeleton.spec.md「A11y 預設」「動畫」的例外:一次很多格、只活幾十到幾百毫秒的佔位)
       // 捲動時的那幾帶(整條 / 上帶 / 下帶)裡先鋪一塊不透明的底,蓋住墊在下面的 `under`,兩份骨架不會疊在一起。那塊底左右各讓 1px:
@@ -6903,8 +6940,8 @@ function DataTableInner<TData extends RowData>(
         >
           {band.key !== 'under' && band.key !== 'loading' && <div className="dtMountedGround absolute inset-y-0 inset-x-px" />}
           <svg className="absolute inset-0 size-full" shapeRendering="crispEdges">
-            <line x1="50%" x2="50%" y1="0" y2="100%" style={band.key === 'under' ? { ...skeleton.divider, strokeWidth: 'calc(100cqw - 4px)' } : skeleton.divider} />
-            {skeleton.groups.map((g) => (
+            <line x1="50%" x2="50%" y1="0" y2="100%" style={band.key === 'under' ? { ...fromTop.divider, strokeWidth: 'calc(100cqw - 4px)' } : fromTop.divider} />
+            {skeletonOf(band.key).groups.map((g) => (
               <g key={g.key} data-skeleton-group={g.key} style={g.shift}>
                 {g.lines.map((l, i) => <line key={i} x1={l.x} x2={l.x} y1="0" y2="100%" style={l.style} />)}
               </g>
@@ -7387,6 +7424,10 @@ function DataTableInner<TData extends RowData>(
               : hasHeightConstraint
                 ? { maxHeight: `calc(${height} + ${agHeaderH - proxyInFlowH}px)` }
                 : {}),
+            // 虛擬捲動時捲動位置由本檔換算(換密度、列高補償),瀏覽器的捲動錨定(CSS overflow-anchor)要關:它會挑盒子裡任何一塊當基準
+            // (2026-12-24 挑到墊在列底下的底色),換密度表頭長高 8px 時再推一次,頂端那一列露出的比例就偏 8px。
+            // MUI X DataGrid(GridRootStyles.ts `virtualScroller`)同樣關掉。沒有虛擬捲動的表照瀏覽器預設。
+            ...(useVirtual && { overflowAnchor: 'none' as const }),
             // 三個寬高寫成自訂屬性:捲動盒的 scroll-padding 與黏在邊上那幾塊的 scroll-margin 讀同一組(data-table.css「黏住的不必讓」)
             ...({
               '--dt-cover-top': `${agHeaderH}px`,

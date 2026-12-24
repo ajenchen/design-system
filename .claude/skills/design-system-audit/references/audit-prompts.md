@@ -32,7 +32,6 @@ Working directory: <verified-repository-root>
 
 - **「缺 dark mode 覆蓋」** → 若 spec 寫「semantic token 自動處理(見 color.spec.md)」或元件用 `--primary` / `--foreground` 等 semantic token = **自動豁免**
 - **「缺 empty state」** → 若 spec 寫「empty 由 consumer 用 `<Empty>`」= **豁免**
-- **「anatomy 缺 Inspector」** → 預設必備;props < 2 的(Separator / Skeleton / CircularProgress)有明確理由才豁免。
 - **「7-dim 7 維度不足」** → scope defaults 豁免「Internal 類 / wrapper 類 / 互動極少類」;flag 前驗證 scope default 是否適用
 - **「設計規格缺章節」** → 依第 13 項查規格頁檔頭。主規格可解釋適用範圍，不能替代逐章註解。
 - **「ARIA / tabIndex 不對」** → Radix primitives 內建 roving-tabindex / focus management。flag 前驗證該元件是否 wrap Radix;wrap 就豁免

@@ -1,12 +1,12 @@
 // @anatomy-rationale:
 //   ColorMatrix N/A — 底色、文字、邊框和圖示是輸入欄位共用的外框色(field-controls.spec.md「Mode」)，對照見 Field 設計規格「色彩對照表」。
+//   StateBehavior 只留輸入框自己的行為 — 錯誤時的邊框、停用後隱藏尾端操作是輸入欄位共用的，對照見 Field 設計規格「色彩對照表」。
 //   SizeMatrix N/A — 高度、內距、字級和圖示是輸入欄位共用的尺寸(field-controls.spec.md「Size」)，對照見 Field 設計規格「尺寸對照表」。
 import type { Meta } from '@storybook/react-vite'
 import { useState, useEffect } from 'react'
 import * as React from 'react'
 import { Search, Mail, X } from 'lucide-react'
 import { Input } from './input'
-import { Field, FieldError } from '@/design-system/components/Field/field'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { WideFigure } from '@/design-system/stories-helpers/examples/document'
@@ -87,9 +87,6 @@ export const Overview = {
           ))}
         </SpecLabel>
       </ExampleSection>
-      <ExampleSection title="純文字結果" description="只列出商品名稱時用 view，省去輸入框、圖示和操作。字太長時以省略號截斷，滑過可看全文。">
-        <Input mode="view" value="無線耳機" aria-label="商品名稱" />
-      </ExampleSection>
 
       {/* Props table */}
       <ExampleSection title="屬性">
@@ -97,7 +94,7 @@ export const Overview = {
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", '指定模式優先。未指定時依序看停用狀態、Field 的檢視或唯讀模式與 readOnly'],
+                ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", '指定模式優先。未指定時依序看停用狀態、Field 的檢視或唯讀模式與 readOnly。檢視時字太長以省略號截斷，滑過可看全文'],
                 ['variant', "'default'", "'default'", '標準欄位外觀'],
                 ['error', 'boolean', 'false', '編輯時顯示紅框，輸入元素帶 aria-invalid'],
                 ['size', "'sm' | 'md' | 'lg'", "'md'", '與同尺寸按鈕等高'],
@@ -347,7 +344,7 @@ export const Inspector = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   3. 狀態行為 — Focus / Error / Disabled
+   3. 狀態行為 — Focus / 超過字數
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const StateBehavior = {
@@ -356,15 +353,6 @@ export const StateBehavior = {
     <ExampleStack className="max-w-sm">
       <ExampleSection title="點擊與聚焦" description="點前置圖示、內距或邊框都會聚焦輸入區，邊框轉為主色。">
         <ClearableInput startIcon={Mail} defaultValue="alice@example.com" aria-label="電子郵件" />
-      </ExampleSection>
-      <ExampleSection title="錯誤時聚焦" description="還沒聚焦時，滑鼠移過會顯示 border-error-hover。聚焦後維持 border-error。">
-        <Field invalid>
-          <Input defaultValue="lin@" aria-label="Email（錯誤狀態）" />
-          <FieldError>請在 @ 後填入完整網域，例如 lin@example.com</FieldError>
-        </Field>
-      </ExampleSection>
-      <ExampleSection title="停用後隱藏尾端操作" description="前置圖示與值一起變淡，清除按鈕不顯示。">
-        <ClearableInput mode="disabled" startIcon={Mail} defaultValue="alice@example.com" aria-label="電子郵件（停用）" />
       </ExampleSection>
       <ExampleSection title="允許超過字數上限" description="繼續輸入到第 9 個字，觀察計數顏色。離開欄位後會顯示超出的字數。">
         <Input defaultValue="春季優惠活動" aria-label="活動名稱" maxLength={8} allowOverLimit showCount />

@@ -87,9 +87,11 @@
  *     紅: 任一格內容寬差 > 0.5 / 左右差 > 1 / 一側 < loose / 窄於門檻或拿掉上限時一側 ≠ loose → 指名 story、第幾個、密度、量法與數字。
  *     對照組(每次都跑,judgeWidthControls):撐寬時把置中拿掉、壓窄時把兩側內距拿掉(WidthContainer 與所在區塊都歸 0:浮層 body 裡 loose 是 body 給的)、
            壓窄時所在區塊在現有內距上多一層 loose —— 必須紅,沒紅 = 儀器失效。
-     浮層 body(2026-12-19,BL-630;width-container.spec.md「狀態疊加」浮層 body 那一欄):WidthContainer 放進 DialogBody / SheetBody / PopoverBody
-           時同一條判定(窄於門檻兩側 = loose = body 給的那一個);盤點同上(用到 WidthContainer 的範例檔),浮層開著的那幾則是 test-only「開啟狀態」。
-           兩面對照住交件紀錄:body 不宣告 / WidthContainer 不讀宣告時同一批實例窄於門檻兩側 = 2 × loose → 紅。
+     浮層 body(2026-12-19,BL-630;width-container.spec.md「狀態疊加」浮層 body 那一欄):WidthContainer 放進 DialogBody / SheetBody / SurfaceBody
+           (彈出面板)時同一條判定(窄於門檻兩側 = loose = body 給的那一個)。浮層預設填滿、不包(理由見 spec「何時不用」第一列),
+           沒有範例可靠,所以宣告 --width-container-px 的每一種 body 各開一則已經打開的範例(BODY_STORIES),把前面量過的 WidthContainer
+           根節點放進 body 再量(plantWidthContainer)。對照組:body 拿掉宣告(= 兩側 2 × loose)必須紅,沒紅 = 儀器失效;
+           原始碼宣告了、BODY_STORIES 沒寫由哪一則量,或寫了、原始碼卻沒宣告 → 紅。
  *     --selftest (c):判定表該綠 / 該紅 / 儀器失效各數列,對照組沒紅判儀器失效;突變(拿掉置中、內容寬、兩側 = loose 任一判定)selftest 必紅。
  *     花費(M32 第五題):多開「範例檔 story 數 × (1 + 有實例的那幾則)」次頁面,2026-12-16 為 7 個範例檔、41 則 story(md 41 次 + 有實例的 13 則再開 lg,約 54 次頁面載入);
  *           同一支已在 verify-browser-layout 跑,不另開 job。
@@ -540,6 +542,11 @@ function selftest() {
     const want = [`${stem}.anatomy.stories.tsx`, `${stem}.principles.stories.tsx`, `${stem}.stories.tsx`]
     expect(want.every((f) => own.includes(f)), `${what}掃描要收到 ${dir} 自己的三份範例(實例在 _region.tsx 裡也算),實得 ${JSON.stringify(own)}`)
   }
+  // 浮層 body:宣告 --width-container-px 的檔跟 BODY_STORIES 一對一;少一種、多一種都要紅
+  const declared = bodyDeclaringFiles()
+  expect(declared.length > 0 && bodyCoverageNotes(declared).length === 0, `浮層 body 的宣告與 BODY_STORIES 要一對一,實得 ${JSON.stringify(bodyCoverageNotes(declared))}`)
+  expect(bodyCoverageNotes([...declared, 'x/new-body.tsx']).length === 1, '多一種 body 宣告、沒寫由哪一則量 → 要紅')
+  expect(bodyCoverageNotes(declared.slice(1)).length === 1, '有一種 body 不再宣告 → 要紅')
   console.log(ok ? '✅ header-content-sides selftest PASS' : '❌ header-content-sides selftest FAIL')
   return ok
 }
@@ -856,9 +863,48 @@ export const probeWidthContainers = ({ passes, controls, narrowBelow, wideAbove 
       for (const pass of passes) { shape[pass](); rows[pass] = read(); restore() }
       for (const [control, pass] of Object.entries(controls)) { shape[pass](); breakIt[control](); controlRows[control] = { pass, ...read() }; restore() }
     } finally { restore() }
-    out.push({ index, maxWidth, loose, rows, controlRows })
+    out.push({ index, maxWidth, loose, rows, controlRows, shell: wc.cloneNode(false).outerHTML })
   })
   return { rootLoose, instances: out }
+}
+
+/**
+ * 自帶兩側 loose 的浮層 body(原始碼宣告 --width-container-px 的檔)→ 由哪一則已經打開、body 有左右內距的範例量。
+ * 小容器不設上限、沒有範例可量,所以把 WidthContainer 的根節點放進去量,不為了量測另做範例。
+ */
+export const BODY_STORIES = {
+  'packages/design-system/src/components/Dialog/dialog.tsx': 'design-system-components-dialog-展示--open-snapshot',
+  'packages/design-system/src/components/Sheet/sheet.tsx': 'design-system-components-sheet-展示--open-snapshot',
+  'packages/design-system/src/patterns/overlay-surface/overlay-surface.tsx': 'design-system-components-popover-設計規格--editable-title-header-probe',
+}
+
+/** 原始碼把 --width-container-px 設成 0 的元件檔(從 repo 掃,不手列)。 */
+export function bodyDeclaringFiles(root = REPO) {
+  const base = 'packages/design-system/src'
+  return readdirSync(path.join(root, base), { recursive: true }).map(String)
+    .filter((f) => f.endsWith('.tsx') && !f.endsWith('.stories.tsx') && !f.includes('node_modules'))
+    .map((f) => `${base}/${f.split(path.sep).join('/')}`)
+    .filter((f) => /['"][^'"\n]*\[--width-container-px:0px\]/.test(readFileSync(path.join(root, f), 'utf8'))) // 只認寫在 class 字串裡的,註解提到的不算
+    .sort()
+}
+
+/** 純函式:宣告的檔與 BODY_STORIES 兩邊對不上 → 訊息(少一種 = 那一種 body 沒人量;多一種 = body 不再宣告,或清單過期)。 */
+export function bodyCoverageNotes(declared, stories = BODY_STORIES) {
+  return [
+    ...declared.filter((f) => !stories[f]).map((f) => `版心:${f} 宣告了 --width-container-px,BODY_STORIES 沒寫由哪一則打開的範例量`),
+    ...Object.keys(stories).filter((f) => !declared.includes(f)).map((f) => `版心:${f} 不再宣告 --width-container-px —— body 裡的 WidthContainer 兩側會變 2 × loose;真的不需要就從 BODY_STORIES 拿掉`),
+  ]
+}
+
+/** 頁面函式:把 WidthContainer 根節點放進每一個打開的浮層 body(有左右內距的 data-layout-body)當第一個子元素;undeclared = 同時拿掉 body 的宣告(對照組)。回放了幾個。 */
+export const plantWidthContainer = ({ shell, undeclared }) => {
+  document.querySelectorAll('[data-width-container]').forEach((el) => el.remove())
+  const bodies = [...document.querySelectorAll('[role="dialog"] [data-layout-body]')].filter((el) => el.getClientRects().length && parseFloat(getComputedStyle(el).paddingLeft) > 0)
+  for (const el of bodies) {
+    if (undeclared) el.style.setProperty('--width-container-px', 'initial', 'important')
+    el.insertAdjacentHTML('afterbegin', shell)
+  }
+  return bodies.length
 }
 
 /** 原始碼用到某個元件的範例檔(repo 相對路徑;從 packages/design-system/src 掃,不手列)。uses = 判斷一份原始碼有沒有用到它。 */
@@ -930,6 +976,7 @@ async function forEachStoryUsing(page, origin, indexDir, { files, label, compone
 async function measureWidthContainers(page, origin, indexDir) {
   const files = widthContainerStoryFiles()
   const rows = [], controls = []
+  let shell = null // 第一個真的實例的根節點:下面放進浮層 body 量
   const notes = await forEachStoryUsing(page, origin, indexDir, {
     files, label: '版心', component: 'WidthContainer', probe: probeWidthContainers,
     arg: { passes: WIDTH_PASSES, controls: WIDTH_CONTROLS, narrowBelow: WIDTH_NARROW_BELOW, wideAbove: WIDTH_WIDE_ABOVE },
@@ -938,10 +985,33 @@ async function measureWidthContainers(page, origin, indexDir) {
         const base = { story, index: inst.index, density, maxWidth: inst.maxWidth, loose: inst.loose }
         for (const pass of WIDTH_PASSES) rows.push({ ...base, pass, ...inst.rows[pass] })
         for (const [control, r] of Object.entries(inst.controlRows)) controls.push({ ...base, control, ...r })
+        shell ??= inst.shell
       }
     },
   })
+  notes.push(...bodyCoverageNotes(bodyDeclaringFiles()))
+  if (shell) await measureOverlayBodies(page, origin, { shell, rows, controls, notes })
   return { files, rows, controls, notes }
+}
+
+/** 三種浮層 body 各自:放進一個 WidthContainer 照同一套量法量;再拿掉 body 的宣告量一次,沒紅 = 儀器失效。 */
+async function measureOverlayBodies(page, origin, { shell, rows, controls, notes }) {
+  const arg = { passes: WIDTH_PASSES, controls: WIDTH_CONTROLS, narrowBelow: WIDTH_NARROW_BELOW, wideAbove: WIDTH_WIDE_ABOVE }
+  for (const [file, story] of Object.entries(BODY_STORIES)) {
+    for (const density of DENSITIES) {
+      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story&globals=${encodeURIComponent(`theme:light;density:${density}`)}`, { label: story })
+      const take = async (undeclared) => {
+        const planted = await page.evaluate(plantWidthContainer, { shell, undeclared })
+        return planted ? (await page.evaluate(probeWidthContainers, arg)).instances.filter((i) => !i.hidden) : []
+      }
+      const asRows = (list) => list.flatMap((inst) => WIDTH_PASSES.map((pass) => ({ story: `${story}(body)`, index: inst.index, density, maxWidth: inst.maxWidth, loose: inst.loose, pass, ...inst.rows[pass] })))
+      const real = await take(false)
+      if (!real.length) { notes.push(`${INSTRUMENT_FAIL_MARKER}:版心 ${story} 找不到打開的浮層 body(${path.basename(file)};要有左右內距的 data-layout-body)`); continue }
+      rows.push(...asRows(real))
+      for (const inst of real) for (const [control, r] of Object.entries(inst.controlRows)) controls.push({ story: `${story}(body)`, index: inst.index, density, maxWidth: inst.maxWidth, loose: inst.loose, control, ...r })
+      if (!judgeWidthContainer(asRows(await take(true))).some((m) => !m.includes(INSTRUMENT_FAIL_MARKER))) notes.push(`${INSTRUMENT_FAIL_MARKER}:版心 ${story} ${density} body 拿掉宣告(兩側應變 2 × loose)卻沒紅 —— 量不到這種壞法`)
+    }
+  }
 }
 
 // ── 並排段(2026-12-19,BL-724;columns.spec.md「版面規則」)────────────────────────────────────────

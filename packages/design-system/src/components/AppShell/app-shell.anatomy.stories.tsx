@@ -34,7 +34,6 @@ import { useAgentDemo, DemoConversation } from '@/design-system/stories-helpers/
 import { ExampleSection, ExampleStack, TutorialList, TutorialSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { TITLE_ROW_TITLE_GAP, TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
 import { DocText, SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof AppShell> = {
   title: 'Design System/Components/AppShell/設計規格',
@@ -47,13 +46,62 @@ type Story = StoryObj<typeof AppShell>
 /** 右欄示範的那一筆 = 主區 Active sprint 表格的第一筆(ENG-1042;兩邊讀同一份 ISSUES,`_demo-helpers.tsx`)。 */
 const OVERVIEW_ISSUE = ISSUES[0]
 
+/** 標出各區的結構圖,兩種 layout 各一張(純文字,不放即時外框:一頁只能有一個 AppShell 整頁框架)。 */
+export const Overview: Story = {
+  name: '元件總覽',
+  render: () => (
+    // 間距(layoutSpace.spec.md 規則 3):段落標題「頁首與導覽的位置」→ 第一個區段 = 區段 ↔ 區段 = loose × 2(段落標題放進 ExampleStack 當第一個子節點,
+    // 同教學頁 TutorialSection「段落標題 → 第一則」;2026-11-17 A42【AI 推導】,依 user 2026-10-27「Q2照你建議」的同一理由推 —— 原本 loose,
+    // 第一個區段的小標離段落標題 16 / 24、離自己的圖 12 / 16,看不出屬於下面);兩個有標題的區段上下疊 = loose × 2(ExampleStack,Q2 ①);每張圖的說明寫在小標下面(ExampleSection description,同其他頁)。
+    <div className="px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
+        <TutorialSection title="頁首與導覽的位置">
+        <ExampleSection title="主側欄（primary-sidebar）" description="頁面工具列只在主內容上方，側欄從畫面頂部開始。主內容和右側面板都不預留內距，留白由各區的內容決定。">
+            {/* 示意方塊的底 = bg-muted(2026-12-04 由 bg-surface-strong 改 —— 那顆當時是 PeoplePicker 頭像移除鈕專用的填色;
+                user 2026-12-04 原話「可以」,核准的是協調者提的「說明圖改用一般中性灰、不借移除鈕的色」,提案文字不是 user 原話):
+                color.spec.md「Static Subtle Background」核心問句「這個元素是『還沒準備好 / 不可操作 / placeholder』嗎?」—— 示意圖的區塊
+                不可操作、只佔位 → bg-muted;同目的前例:FileViewer 設計規格頁示意圖的縮圖佔位、AspectRatio 設計原則「使用指引」。
+                --muted 是半透明色,所以分隔線改畫在方塊自己的邊框(border-divider),不再讓容器的 bg-divider 從 gap-px 透出來 ——
+                否則方塊會疊在分隔線色上、變成比 --muted 深的另一個灰。 */}
+            <div className="flex border border-divider rounded overflow-hidden">
+              <SpecLabel as="div" className="w-32 bg-muted px-2 py-8 text-center">側欄</SpecLabel>
+              <div className="flex-1 flex flex-col border-l border-divider">
+                <SpecLabel as="div" className="bg-muted px-2 py-1">頁面工具列</SpecLabel>
+                <SpecLabel as="div" className="bg-canvas flex-1 px-2 py-6">主內容</SpecLabel>
+              </div>
+              <SpecLabel as="div" className="w-24 bg-muted px-2 py-8 text-center border-l border-divider">詳情</SpecLabel>
+              <SpecLabel as="div" className="w-24 bg-muted px-2 py-8 text-center border-l border-divider">任務助理</SpecLabel>
+            </div>
+        </ExampleSection>
+        <ExampleSection title="主標頭（primary-header）" description="全站標頭橫跨整個畫面，頁面工具列仍在主內容上方。">
+            {/* 底色與分隔線的畫法同上一張圖 */}
+            <div className="flex flex-col border border-divider rounded overflow-hidden">
+              <SpecLabel as="div" className="bg-muted px-2 py-1 text-center">全站標頭</SpecLabel>
+              <div className="flex border-t border-divider">
+                <SpecLabel as="div" className="w-32 bg-muted px-2 py-8 text-center">側欄</SpecLabel>
+                <div className="flex-1 flex flex-col">
+                  <SpecLabel as="div" className="bg-muted px-2 py-1">頁面工具列</SpecLabel>
+                  <SpecLabel as="div" className="bg-canvas flex-1 px-2 py-6">主內容</SpecLabel>
+                </div>
+                <SpecLabel as="div" className="w-24 bg-muted px-2 py-8 text-center">詳情</SpecLabel>
+                <SpecLabel as="div" className="w-24 bg-muted px-2 py-8 text-center">任務助理</SpecLabel>
+              </div>
+            </div>
+        </ExampleSection>
+        </TutorialSection>
+    </div>
+  ),
+}
+
+// 量測用:標準圖 appshell-overview.png、sidebar-label-matches-header-invariant.mjs、header-first-gap-invariant.mjs 量這一則。
+// 讀者看「元件總覽」的對照圖,要操作整個外框看展示的主側欄佈局。
 // Slot 結構 + landmark role 對照(使用 baseline AcmeSidebar / PageHeader 完整 production-grade)。
 // Main 放真實頁面內容(Active sprint 頁,與展示頁同一份),原本畫在 Main 裡的說明搬到 docs(稽核 L117);
 // 側欄選中 Active sprint、標頭讀同一份字(navLabel;sidebar.spec.md「選中項的字 = 那一頁標頭的字」)——
 // 2026-11-15 前側欄選中 Dashboard、標頭寫死「Dashboard」、主區卻是 Insights 那張表,點別的項目標頭也不跟著換;
 // 右欄 = 同一張表其中一筆的議題詳情(展示頁同一份 IssueDetail;key / value 用 DescriptionList,稽核 M085)。
-export const Overview: Story = {
-  name: '元件總覽',
+export const ShellSnapshot: Story = {
+  name: '整頁外框',
+  tags: ['test-only'],
   render: () => {
     const [activeId, setActiveId] = React.useState<string>('active-sprint')
     const [asideOpen, setAsideOpen] = React.useState(true)
@@ -80,59 +128,6 @@ export const Overview: Story = {
       </SidebarProvider>
     )
   },
-}
-
-/** Layout mode diagram:純文字 2 mode 對照(非 nested live demo:一頁只能有一個 AppShell 整頁框架)。 */
-export const LayoutModeDiagram: Story = {
-  name: '兩種布局模式對照圖',
-  render: () => (
-    // 間距(layoutSpace.spec.md 規則 3):段落標題「頁首與導覽的位置」→ 第一個區段 = 區段 ↔ 區段 = loose × 2(段落標題放進 ExampleStack 當第一個子節點,
-    // 同教學頁 TutorialSection「段落標題 → 第一則」;2026-11-17 A42【AI 推導】,依 user 2026-10-27「Q2照你建議」的同一理由推 —— 原本 loose,
-    // 第一個區段的小標離段落標題 16 / 24、離自己的圖 12 / 16,看不出屬於下面);每個 h3 底下只有一塊(一張對照圖 + 它的說明)= tight(2026-11-11);
-    // 兩個有標題的區段上下疊 = loose × 2(ExampleStack,Q2 ①);對照圖 ↔ 它下面那句說明 = tight(說明替緊鄰的圖命名,規則 3「labeling」)。
-    <div className="px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
-        <TutorialSection title="頁首與導覽的位置">
-        <ExampleSection title="主側欄（primary-sidebar）">
-          <ExampleGroup>
-            {/* 示意方塊的底 = bg-muted(2026-12-04 由 bg-surface-strong 改 —— 那顆當時是 PeoplePicker 頭像移除鈕專用的填色;
-                user 2026-12-04 原話「可以」,核准的是協調者提的「說明圖改用一般中性灰、不借移除鈕的色」,提案文字不是 user 原話):
-                color.spec.md「Static Subtle Background」核心問句「這個元素是『還沒準備好 / 不可操作 / placeholder』嗎?」—— 示意圖的區塊
-                不可操作、只佔位 → bg-muted;同目的前例:FileViewer 設計規格頁示意圖的縮圖佔位、AspectRatio 設計原則「使用指引」。
-                --muted 是半透明色,所以分隔線改畫在方塊自己的邊框(border-divider),不再讓容器的 bg-divider 從 gap-px 透出來 ——
-                否則方塊會疊在分隔線色上、變成比 --muted 深的另一個灰。 */}
-            <div className="flex border border-divider rounded overflow-hidden">
-              <SpecLabel as="div" className="w-32 bg-muted px-2 py-8 text-center">側欄</SpecLabel>
-              <div className="flex-1 flex flex-col border-l border-divider">
-                <SpecLabel as="div" className="bg-muted px-2 py-1">頁面工具列</SpecLabel>
-                <SpecLabel as="div" className="bg-canvas flex-1 px-2 py-6">主內容</SpecLabel>
-              </div>
-              <SpecLabel as="div" className="w-24 bg-muted px-2 py-8 text-center border-l border-divider">詳情</SpecLabel>
-              <SpecLabel as="div" className="w-24 bg-muted px-2 py-8 text-center border-l border-divider">任務助理</SpecLabel>
-            </div>
-            <ExampleCaption>頁面工具列只在主內容上方，側欄從畫面頂部開始。主內容和右側面板都不預留內距，留白由各區的內容決定。</ExampleCaption>
-          </ExampleGroup>
-        </ExampleSection>
-        <ExampleSection title="主標頭（primary-header）">
-          <ExampleGroup>
-            {/* 底色與分隔線的畫法同上一張圖 */}
-            <div className="flex flex-col border border-divider rounded overflow-hidden">
-              <SpecLabel as="div" className="bg-muted px-2 py-1 text-center">全站標頭</SpecLabel>
-              <div className="flex border-t border-divider">
-                <SpecLabel as="div" className="w-32 bg-muted px-2 py-8 text-center">側欄</SpecLabel>
-                <div className="flex-1 flex flex-col">
-                  <SpecLabel as="div" className="bg-muted px-2 py-1">頁面工具列</SpecLabel>
-                  <SpecLabel as="div" className="bg-canvas flex-1 px-2 py-6">主內容</SpecLabel>
-                </div>
-                <SpecLabel as="div" className="w-24 bg-muted px-2 py-8 text-center">詳情</SpecLabel>
-                <SpecLabel as="div" className="w-24 bg-muted px-2 py-8 text-center">任務助理</SpecLabel>
-              </div>
-            </div>
-            <ExampleCaption>全站標頭橫跨整個畫面，頁面工具列仍在主內容上方。</ExampleCaption>
-          </ExampleGroup>
-        </ExampleSection>
-        </TutorialSection>
-    </div>
-  ),
 }
 
 // ── 狀態行為:四區版面規則(user 2026-10-14 規格的數字)────────────────────────────

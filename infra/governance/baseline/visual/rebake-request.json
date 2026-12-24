@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "branch": "pkg/b168",
+  "branch": "claude/relaxed-knuth-e5kiaq",
   "update_baseline": true,
   "reference_ref": "",
-  "reason": "0.1.0-beta.168 最後候選再拍一次標準圖:深色主題下灰底容器裡的表格、橫捲軸右端與流程畫布都改完了",
-  "requestedAt": "2026-12-23T20:34:00+08:00"
+  "reason": "0.1.0-beta.168 產品檔凍結:照核准清單重拍並寫回標準圖",
+  "requestedAt": "2026-12-24T19:05:51+08:00"
 }

@@ -23,6 +23,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、互動 「多選但產品收掉全選(三、全選邏輯末段,2026-12-11 BL-408)也一樣,表頭選取格與「可選的列為 0」時一樣停用、不畫勾選框」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Overlay + cell error SSOT(Phase 9) 「**顏色**:跟表單欄位的錯誤訊息同一個(`text-error-text`,`../Field/field.tsx` `FieldError`)」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline create row 「- **高度** = 這張表的標準列高 `dataTableStandardRowHeight(size, standardRowHeight)`(與 data row 精確同高」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「長的照舊(格內寬的 60%),短的 40%,固定不隨機,同一列同一欄每次都一樣長」
 // DataTable invariants test — 守 spec.md L4「不變條件」5 條:
 //   (1) cell width = column width(跟 padding/state/mode 無關)
 //   (2) display↔edit cell width 0 delta
@@ -247,9 +248,9 @@ async function devStorybook() {
   const bandMarkup = (src.match(/data-row-shell-band=\{band\.key\}[\s\S]*?<\/svg>/u) ?? [''])[0]
   const lineTags = bandMarkup.match(/<line\b[^>]*>/gu) ?? []
   const shifts = body.match(/transform:/gu) ?? []
-  const shiftGroups = ['data-left', 'system', 'data-right'].filter((k) => new RegExp(`key: '${k}', shift: \\{ transform:`, 'u').test(body))
-  record('S1', '骨架帶的線自己不帶 transform:位移只放在群組上(函式體的 transform 剛好三處 = 靠左 / 系統欄 / 置右三個群組;標記裡的 <line> 沒有 transform)',
-    lineTags.length > 0 && lineTags.every((t) => !/transform/u.test(t)) && shifts.length === 3 && shiftGroups.length === 3,
+  const shiftGroups = ['data-left', 'system', 'data-right', 'short-left', 'short-right'].filter((k) => new RegExp(`key: '${k}', shift: \\{ transform:`, 'u').test(body))
+  record('S1', '骨架帶的線自己不帶 transform:位移只放在群組上(函式體的 transform 剛好五處 = 靠左 / 系統欄 / 置右,與短色條的靠左 / 置右;標記裡的 <line> 沒有 transform)',
+    lineTags.length > 0 && lineTags.every((t) => !/transform/u.test(t)) && shifts.length === 5 && shiftGroups.length === 5,
     `<line> ${lineTags.length} 個、其中帶 transform ${lineTags.filter((t) => /transform/u.test(t)).length} 個;函式體 transform ${shifts.length} 處、帶位移的群組 [${shiftGroups.join(',')}]`)
   // 幾何:骨架底的色條尺寸「抄」列殼 <Skeleton> 的 class(h-3 w-3/5 / 系統欄 h-4 w-4)。虛線的樣式只能吃數字、Tailwind class 只能吃
   // 靜態字串,兩邊沒辦法共用同一個常數,所以在這裡把兩份對起來:列殼 class 改了、骨架底沒跟 → 紅。
@@ -258,26 +259,36 @@ async function devStorybook() {
   if (shell) {
     const sysH = Number(shell[1]) * 4, barH = Number(shell[3]) * 4, ratio = Number(shell[4]) / Number(shell[5])
     record('S1', `骨架底色條高 = 列殼 Skeleton 高(${barH}px;系統欄 ${sysH}px)`, body.includes(`sys ? ${sysH} : ${barH}`), `band 缺 "sys ? ${sysH} : ${barH}"`)
-    record('S1', `骨架底色條寬比 = 列殼 Skeleton 寬比(${ratio})`, body.includes(`* ${ratio})`), `band 缺 "* ${ratio})"`)
+    record('S1', `骨架底長色條的寬比 = 列殼 Skeleton 寬比(${ratio})`, src.includes(`const SKELETON_BAR_LONG = ${ratio}\n`), `SKELETON_BAR_LONG 不是 ${ratio}`)
   }
 }
 
 // ── S1(畫面):骨架帶畫出來的結構與位置(2026-12-19,BL-731)──
 // 上面 S1 讀的是原始碼;這裡量畫出來的東西(掛在已經載入的虛擬捲動範例上,不另開頁):
-//   (1) 一帶只有一個 <svg>、線自己不帶 transform、帶裡有 transform 的元素最多三個(靠左 / 置右 / 系統欄三個群組)。每條線各帶一個
+//   (1) 一帶只有一個 <svg>、線自己不帶 transform、帶裡有 transform 的元素最多五個(靠左 / 置右 / 系統欄,與短色條的靠左 / 置右)。每條線各帶一個
 //       transform、或每欄一個 <svg>,畫面一樣,但大步距捲動時每隔幾步整帶重畫(同機逐步量:每趟重畫的磚數兩倍多,BL-011 證據「4-14」);
 //       原始碼的字串檢查分不出「迴圈裡的 <svg>」,所以這一條量 DOM。
 //   (2) 每根色條照它所在群組的對齊(`data-skeleton-group`):靠左 / 系統欄 = 左緣在「欄左緣 + 格內距」、置右 = 右緣在「欄右緣 − 格內距」、
-//       置中 = 中心在欄中心;寬 = 列殼 Skeleton 的寬(系統欄固定寬、其餘 (欄寬 − 2 × 格內距) × 寬比)。
+//       置中 = 中心在欄中心;寬 = 列殼 Skeleton 的寬(系統欄固定寬、其餘 (欄寬 − 2 × 格內距) × 寬比);短的那幾條用 `SKELETON_BAR_SHORT`。
 //       位置裡隨格內距變的那一段是群組位移湊出來的(unmountedSkeletonStyle 裡的算式),算式或 token 改了沒跟上 → 紅。
 //       「群組的對齊 = 那一欄格子的對齊」不在這裡量(這裡沒有載入完的格子可比),由 I61 對載入完那一格量。
+//   (3) 每一欄的長短兩條線合起來,每一列剛好一根色條;同一列不論畫在哪一帶都一樣長(`after` 帶的起點會跟著掛載的列變,照列號對回 `under`)。
 // 沒有骨架帶、或一根色條都沒量到 → 紅(量不到不算過)。
 async function recordSkeletonBandDom(storyLabel) {
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
   const shell = src.match(/isSystemColumn\(cell\.column\.id\) \? 'h-(\d+) w-(\d+)' : 'h-(\d+) w-(\d+)\/(\d+)'/u)
-  const geom = shell ? { sysW: Number(shell[2]) * 4, ratio: Number(shell[4]) / Number(shell[5]) } : null
+  const short = Number((src.match(/const SKELETON_BAR_SHORT = ([\d.]+)/u) ?? [])[1])
+  const geom = shell && short ? { sysW: Number(shell[2]) * 4, ratio: Number(shell[4]) / Number(shell[5]), short } : null
   const dom = await page.evaluate((geom) => {
-    const out = { bands: 0, svgs: [], lineTransforms: 0, transformed: [], bars: 0, sysBars: 0, byAlign: {}, worstLeft: 0, worstWidth: 0, notes: [] }
+    const out = { bands: 0, svgs: [], lineTransforms: 0, transformed: [], bars: 0, sysBars: 0, byAlign: {}, worstLeft: 0, worstWidth: 0, notes: [], cycles: 0, badCycle: [] }
+    const cycles = {}
+    // 這條線在第 r 列有沒有畫色條:列中線那一點落在虛線的實段裡
+    const drawn = (l, r, pitch) => {
+      const s = getComputedStyle(l), dash = s.strokeDasharray.split(/[ ,]+/u).map(parseFloat), total = dash.reduce((a, b) => a + b, 0)
+      let p = ((r + 0.5) * pitch + parseFloat(s.strokeDashoffset)) % total; if (p < 0) p += total
+      let i = 0; while (p >= dash[i]) { p -= dash[i]; i++ }
+      return i % 2 === 0
+    }
     for (const band of document.querySelectorAll('[data-row-shell-band]')) {
       out.bands++
       out.svgs.push(band.querySelectorAll('svg').length)
@@ -285,33 +296,51 @@ async function recordSkeletonBandDom(storyLabel) {
       out.transformed.push(all.filter((el) => getComputedStyle(el).transform !== 'none').length)
       out.lineTransforms += all.filter((el) => el.localName === 'line' && getComputedStyle(el).transform !== 'none').length
       const panel = band.closest('[data-datatable-panel]'); const side = panel?.getAttribute('data-datatable-panel')
-      const heads = [...document.querySelectorAll(`[data-datatable-header-panel="${side}"] [role="columnheader"]`)].map((h) => h.getBoundingClientRect())
+      // 只對自己那張表的表頭(一頁好幾張表的範例,同一側的表頭不只一份)
+      const heads = [...(band.closest('[data-data-table-outer]') ?? document).querySelectorAll(`[data-datatable-header-panel="${side}"] [role="columnheader"]`)].map((h) => h.getBoundingClientRect())
       const cell = panel?.querySelector(':is([role="cell"], [role="gridcell"])')
       const pad = cell ? parseFloat(getComputedStyle(cell).paddingLeft) : NaN
+      const bandKey = band.getAttribute('data-row-shell-band')
+      const pitch = getComputedStyle(band.querySelector('svg > line')).strokeDasharray.split(/[ ,]+/u).reduce((a, b) => a + parseFloat(b), 0)
+      const byCol = {}
       ;[...band.querySelectorAll('svg > g')].forEach((g, gi) => {
         const key = g.getAttribute('data-skeleton-group')
         const sys = key === 'system'
-        if (!['data-left', 'data-right', 'data-center', 'system'].includes(key)) { out.notes.push(`${side} 第 ${gi + 1} 組沒有可認的 data-skeleton-group(${key})`); return }
+        if (!['data-left', 'data-right', 'data-center', 'system', 'short-left', 'short-right'].includes(key)) { out.notes.push(`${side} 第 ${gi + 1} 組沒有可認的 data-skeleton-group(${key})`); return }
         for (const l of g.querySelectorAll('line')) {
           const r = l.getBoundingClientRect(); const sw = parseFloat(getComputedStyle(l).strokeWidth)
           const cx = r.left + r.width / 2
           const h = heads.find((x) => cx >= x.left && cx < x.right)
           if (!h || !Number.isFinite(pad) || !Number.isFinite(sw) || !geom) { out.notes.push(`${side} ${key} 組有一條線對不到欄(中心 ${cx.toFixed(1)}、格內距 ${pad})`); continue }
           out.bars++; if (sys) out.sysBars++; else out.byAlign[key] = (out.byAlign[key] ?? 0) + 1
-          const off = key === 'data-right' ? (cx + sw / 2) - (h.right - pad) : key === 'data-center' ? cx - (h.left + h.width / 2) : (cx - sw / 2) - (h.left + pad)
+          const full = (h.width - 2 * pad) * geom.ratio, less = (h.width - 2 * pad) * geom.short
+          const isShort = key.startsWith('short-') || (key === 'data-center' && Math.abs(sw - less) < Math.abs(sw - full))
+          if (!sys) (byCol[heads.indexOf(h)] ??= []).push({ isShort, rows: [0, 1, 2, 3, 4, 5, 6].filter((r) => drawn(l, r, pitch)) })
+          const off = key.endsWith('-right') ? (cx + sw / 2) - (h.right - pad) : key === 'data-center' ? cx - (h.left + h.width / 2) : (cx - sw / 2) - (h.left + pad)
           out.worstLeft = Math.max(out.worstLeft, Math.abs(off))
-          out.worstWidth = Math.max(out.worstWidth, Math.abs(sw - (sys ? geom.sysW : (h.width - 2 * pad) * geom.ratio)))
+          out.worstWidth = Math.max(out.worstWidth, Math.abs(sw - (sys ? geom.sysW : isShort ? less : full)))
         }
       })
+      // 載入中那一帶每列一樣長(一欄一條線);其餘各帶每列剛好一根,短的是哪幾列照列號對得上
+      const first = bandKey === 'after' ? Math.max(...[...panel.querySelectorAll('[data-index]')].map((r) => Number(r.dataset.index))) + 1 : 0
+      for (const [col, ls] of Object.entries(byCol)) {
+        out.cycles++
+        const all = ls.flatMap((l) => l.rows).sort().join('')
+        const shorts = ls.filter((l) => l.isShort).flatMap((l) => l.rows).map((r) => (r + first) % 7).sort().join('')
+        if (all !== '0123456') out.badCycle.push(`${side} ${bandKey} 第 ${col} 欄每列不是剛好一根(${all})`)
+        if (bandKey === 'loading' ? shorts !== '' : !shorts || shorts !== (cycles[`${side}${col}`] ??= shorts)) out.badCycle.push(`${side} ${bandKey} 第 ${col} 欄短的列對不上(${shorts};別帶 ${cycles[`${side}${col}`]})`)
+      }
     }
     return out
   }, geom)
-  record('S1', `${storyLabel}:骨架帶一帶只有一個 <svg>、線自己不帶 transform、帶裡有 transform 的元素最多三個(靠左 / 置右 / 系統欄三個群組)`,
-    dom.bands > 0 && dom.svgs.every((n) => n === 1) && dom.lineTransforms === 0 && dom.transformed.every((n) => n <= 3),
+  record('S1', `${storyLabel}:骨架帶一帶只有一個 <svg>、線自己不帶 transform、帶裡有 transform 的元素最多五個(靠左 / 置右 / 系統欄,與短色條的靠左 / 置右)`,
+    dom.bands > 0 && dom.svgs.every((n) => n === 1) && dom.lineTransforms === 0 && dom.transformed.every((n) => n <= 5),
     `帶 ${dom.bands} 條、每帶 <svg> 數 [${dom.svgs.join(',')}]、帶 transform 的線 ${dom.lineTransforms} 條、每帶有 transform 的元素 [${dom.transformed.join(',')}]`)
   record('S1', `${storyLabel}:骨架帶每根色條照所在群組的對齊落在欄裡(靠左 / 系統欄:左緣 = 欄左緣 + 格內距;置右:右緣 = 欄右緣 − 格內距;置中:中心 = 欄中心)、寬 = 列殼 Skeleton 的寬(差 ≤ 0.5px)`,
     !!geom && dom.bars > 0 && dom.notes.length === 0 && dom.worstLeft <= 0.5 && dom.worstWidth <= 0.5,
     `量到 ${dom.bars} 根(系統欄 ${dom.sysBars} 根;資料欄 ${JSON.stringify(dom.byAlign)})、對齊邊最大差 ${dom.worstLeft.toFixed(2)}px、寬最大差 ${dom.worstWidth.toFixed(2)}px${dom.notes.length ? ';' + dom.notes.slice(0, 3).join(';') : ''}`)
+  record('S1', `${storyLabel}:骨架帶每一欄每一列剛好一根色條,長短照列號、同一列在每一帶都一樣長`,
+    dom.cycles > 0 && dom.badCycle.length === 0, `量到 ${dom.cycles} 欄次;${dom.badCycle.slice(0, 3).join(';')}`)
   return dom
 }
 
@@ -3576,6 +3605,7 @@ for (const [size, x] of [['sm', 32], ['md', 40], ['lg', 48]]) {
  * 量的是 `getBoundingClientRect().height`(不是 offsetHeight:後者取整會把 0.5px 的錯位抹成「已對齊」)。
  */
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--row-auto-height&viewMode=story`, '[data-datatable-panel="left"]')
+await recordSkeletonBandDom('可變列高範例(上、下兩帶,下帶的起點跟著掛載的列變)')
 const rowHeightReport = await page.evaluate(() => {
   // 掃**每一張**有三個區的表(第 3 個 pane 是非虛擬、第 4 個是虛擬 50 筆),不是只看第一張。
   // 單盒結構(2026-12-18 BL-673 起每一側一整塊面板):一張表 = 一個列容器 [data-datatable-rows],同一區 = 它底下那一側的面板;
