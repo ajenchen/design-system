@@ -553,12 +553,13 @@ test('沒有備註的流程維持原來的間距', () => {
 })
 
 // 任兩個標籤在畫布上顯示標籤的最小比例時也不重疊。標籤最寬 92px，再加 4px 空隙。
-function apart(lines) {
+function apart(lines, narrow) {
+  const tall = (line) => labelHeight(line.edge.action, narrow || line.kind !== 'go' ? undefined : 76)
   for (const [i, a] of lines.entries())
     for (const b of lines.slice(i + 1))
       assert.ok(
         Math.abs(a.lx - b.lx) >= 96 / 0.62 ||
-          Math.abs(a.ly - b.ly) + 0.01 >= (labelHeight(a.edge.action) + labelHeight(b.edge.action)) / 2,
+          Math.abs(a.ly - b.ly) + 0.01 >= (tall(a) + tall(b)) / 2,
         a.edge.action + ' 與 ' + b.edge.action + ' 重疊',
       )
 }
@@ -605,7 +606,12 @@ test('同一步的兩個操作都畫出來，不藏進返回線，標籤不重�
   const task = { id: 'edit', path: ['list', 'saved'] }
   // 分支自己的下一格，和主線的下一格。
   for (const main of [false, true])
-    for (const action of ['按清單', '按清單的最後一列也可以']) {
+    for (const [action, first] of [
+      ['按清單', '送出這一份草稿給負責人'],
+      ['按清單的最後一列也可以', '送出這一份草稿給負責人'],
+      // 桌機寬時一行放得下六個字，七個字就折成兩行。
+      ['按清單的這一列', '送出給負責人看'],
+    ]) {
       const enter = { from: 'draft', to: 'result', action }
       const flow = {
         start: 'list',
@@ -623,7 +629,7 @@ test('同一步的兩個操作都畫出來，不藏進返回線，標籤不重�
           list: {},
           ...(main ? {} : { saved: { from: 'list', action: '修改' } }),
           draft: { from: 'list', action: '草稿' },
-          result: { from: 'draft', action: '送出這一份草稿給負責人' },
+          result: { from: 'draft', action: first },
         },
       }
       const edges = [
@@ -664,13 +670,15 @@ test('同一步的兩個操作都畫出來，不藏進返回線，標籤不重�
             lines.map((line) => line.kind),
             ['go', 'go'],
           )
-          apart(closed.lines)
+          apart(closed.lines, narrow)
           // 開關返回線時，其他線和畫面都不動。
           assert.deepEqual(
             open.lines.filter((line) => line.kind !== 'return'),
             closed.lines,
           )
           assert.deepEqual(open.frames, closed.frames)
+          const [upper, lower] = lines
+          if (!narrow && first.length === 7) assert.ok(lower.ly - upper.ly >= 44 * maxLabelScale)
           for (const { path, dst } of lines) {
             // 線要停在下一格的邊上。
             const [, , x, y] = segments(path).at(-1)
