@@ -1154,6 +1154,12 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 // **2026-12-23 起每一列都是預估高的表只有一帶(`all`),從頭鋪到底、捲動時不動**;已掛載的那一段由一塊不透明的底(`.dtMountedGround`)蓋住,
 // 逐幀路徑上只有那一塊的 `top` / `height`。原因:帶一改位置或大小,瀏覽器就把畫面上看得到的骨架底磚全部作廢重畫(只移一列:中央區 28 塊,
 // 理想 7 塊);新畫面啟用時合成器已經往前捲,前緣那一排還沒畫好就露白一格。有列長高的表仍是兩帶(圖案要接在最後一列下緣,整帶本來就會變)。
+// **墊底的那一塊(`under`,2026-12-24)**:每個面板最底下再鋪一份同樣的圖案,跟可視範圍一樣高、用 `position: sticky` 黏在可視範圍上。
+// 上面那幾帶跟著內容捲,前緣新露出的磚要現畫,合成器先捲過去時還沒畫好就填底色(兩核的電腦用滑鼠滾輪快滾,量到連續 3–4 張、約半張表只剩底色;證據檔 4-24);
+// 這一塊不隨捲動換內容,永遠是畫好的,缺磚的地方看到的就是它。兩件事缺一不可(scroll-cost 閘 S7 各有一個弄壞的對照組):
+//   - 上面那幾帶裡先鋪一塊不透明的底(同 `.dtMountedGround`)—— 沒有的話兩份骨架會疊在一起;
+//   - 那塊底左右各讓 1px —— 整層都不透明時,瀏覽器對沒畫好的磚直接填底色,不看底下有什麼。
+// 不用捲動驅動的動畫(scroll-timeline)做同一件事:那種動畫會一直算「進行中」,等動畫結束的程式(lib/overlay-coexistence.ts)會被它卡住。
 // 節點數 = 欄數 + 4(有置右 / 置中欄時各多一個群組),不隨高度增加(與上面被拆掉的 DOM 骨架不同)。
 // 視覺消費既有 SSOT,不自創:bar 用 `--muted`(= `Skeleton` 的 `bg-muted`)、幾何抄 `renderShellRow`
 // 的 `h-3 w-3/5`(系統欄 `h-4 w-4`)、列底線用 `--divider`(同真列的下分隔線:data-table.css `[role="row"][data-row-divider]`)、
@@ -6846,16 +6852,22 @@ function DataTableInner<TData extends RowData>(
     // 骨架帶(見 unmountedSkeletonStyle 檔頭):每一列都是預估高時整個列區一條、位置與大小都不隨捲動變,已掛載的那一段用一塊不透明的底(mounted)蓋住;
     // 有列長高時圖案對不上整條的節距,退回上帶 + 下帶(已掛載的列是連續一段,三段合起來 = 整個列區)
     const pitch = Math.max(1, Math.round(resolvedEstimate))
+    // 最底下另墊一塊(`under`):跟可視範圍一樣高、黏在可視範圍上、不隨捲動換內容,所以隨時都是畫好的 ——
+    // 上面那幾帶前緣的磚還沒畫好時,看到的是它,不是底色(2026-12-24;檔頭「墊底的那一塊」)
     const bands: { key: string; top: number; height: number | string }[] = []
     let mounted: { top: number; height: number } | null = null
+    // 蓋住已掛載那一段的底:整條的表要蓋滿(底下那條的列底線到邊);有列長高的表左右各讓 1px,分數倍率時邊上的線才不會多疊一層底
+    let coverX = 'inset-x-px'
     if (useVirtual && rowVirtualItems.length > 0) {
       const total = virtualizer.getTotalSize()
       const first = rowVirtualItems[0]
       const last = rowVirtualItems[rowVirtualItems.length - 1]
       const end = last.start + last.size
+      mounted = { top: first.start, height: end - first.start }
+      bands.push({ key: 'under', top: agHeaderH, height: Math.max(0, Math.min(total, (virtualizer.scrollRect?.height ?? 0) - agHeaderH)) })
       if (first.start % pitch === 0 && end % pitch === 0 && total % pitch === 0) {
         bands.push({ key: 'all', top: 0, height: total })
-        mounted = { top: first.start, height: end - first.start }
+        coverX = 'left-0 w-full'
       } else {
         if (first.start > 0) bands.push({ key: 'before', top: 0, height: first.start })
         if (total > end) bands.push({ key: 'after', top: end, height: total - end })
@@ -6874,18 +6886,24 @@ function DataTableInner<TData extends RowData>(
     const skeletonBands = (cols: typeof leftCols) => {
       if (bands.length === 0) return null
       const skeleton = unmountedSkeletonStyle(cols, resolvedWidths, pitch)
+      // 載入中那一帶照 Skeleton 脈動(skeleton.tsx 同一組 class;只有一個元素、動的是透明度,合成器做,不重畫);
+      // 捲動時的上帶 / 下帶不脈動(skeleton.spec.md「A11y 預設」「動畫」的例外:一次很多格、只活幾十到幾百毫秒的佔位)
+      // 捲動時的那幾帶(整條 / 上帶 / 下帶)裡先鋪一塊不透明的底,蓋住墊在下面的 `under`,兩份骨架不會疊在一起。那塊底左右各讓 1px:
+      // 整層都不透明時,瀏覽器把還沒畫好的磚直接填成底色,看不到墊在下面的骨架;`under` 的列底線左右各短 2px,停住時不會從讓開的那 1px 露出來
       return bands.map((band) => (
         <div
           key={band.key}
           aria-hidden="true"
           data-row-shell-band={band.key}
-          // 載入中那一帶照 Skeleton 脈動(skeleton.tsx 同一組 class;只有一個元素、動的是透明度,合成器做,不重畫);
-          // 捲動時的上帶 / 下帶不脈動(skeleton.spec.md「A11y 預設」「動畫」的例外:一次很多格、只活幾十到幾百毫秒的佔位)
-          className={cn('absolute left-0 w-full', band.key === 'loading' && 'animate-pulse motion-reduce:animate-none')}
-          style={{ top: band.top, height: band.height, pointerEvents: 'none', containerType: 'inline-size' as React.CSSProperties['containerType'] }}
+          className={cn(band.key === 'under' ? 'w-full' : 'absolute left-0 w-full', band.key === 'loading' && 'animate-pulse motion-reduce:animate-none')}
+          style={{
+            top: band.top, height: band.height, pointerEvents: 'none', containerType: 'inline-size' as React.CSSProperties['containerType'],
+            ...(band.key === 'under' && { position: 'sticky', marginBottom: `-${band.height}px` }),
+          }}
         >
+          {band.key !== 'under' && band.key !== 'loading' && <div className="dtMountedGround absolute inset-y-0 inset-x-px" />}
           <svg className="absolute inset-0 size-full" shapeRendering="crispEdges">
-            <line x1="50%" x2="50%" y1="0" y2="100%" style={skeleton.divider} />
+            <line x1="50%" x2="50%" y1="0" y2="100%" style={band.key === 'under' ? { ...skeleton.divider, strokeWidth: 'calc(100cqw - 4px)' } : skeleton.divider} />
             {skeleton.groups.map((g) => (
               <g key={g.key} data-skeleton-group={g.key} style={g.shift}>
                 {g.lines.map((l, i) => <line key={i} x1={l.x} x2={l.x} y1="0" y2="100%" style={l.style} />)}
@@ -6899,7 +6917,7 @@ function DataTableInner<TData extends RowData>(
     const panelRows = (side: 'left' | 'center' | 'right', cols: typeof leftCols, out: Map<number, React.ReactNode>) => (
       <>
         {skeletonBands(cols)}
-        {mounted && <div aria-hidden="true" data-row-shell-cover="" className="dtMountedGround absolute left-0 w-full" style={{ ...mounted, pointerEvents: 'none' }} />}
+        {mounted && <div aria-hidden="true" data-row-shell-cover="" className={cn('dtMountedGround absolute', coverX)} style={{ ...mounted, pointerEvents: 'none' }} />}
         {list.map((vr) => (
           <div
             key={rows[vr.index].id}

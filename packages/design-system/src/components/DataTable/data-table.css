@@ -366,8 +366,8 @@
 .dtMountedGround {
   background-image: none;
   box-shadow:
-    inset 0 0 0 100vmax var(--surface),
-    inset 0 0 0 100vmax var(--dt-underlay-tint-color, transparent);
+    inset 0 0 0 100000px var(--surface),
+    inset 0 0 0 100000px var(--dt-underlay-tint-color, transparent);
 }
 /* 表格根節點的焦點框(試算表模式沒有格游標時由根節點畫 `focus-ring-inset`,data-table.spec.md「試算表模式」)要四邊完整 2px。
    單盒結構(2026-12-14,BL-011)下黏頂表頭(z 2)與釘選面板(z 3)是有層級的定位元素,畫在根節點的 outline 上面,
