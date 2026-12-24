@@ -11,6 +11,7 @@ import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Slider } from '@/design-system/components/Slider/slider'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
@@ -201,7 +202,7 @@ export const OrientationMatrix: Story = {
 
       <ExampleSection
         title="水平排列"
-        description={<>標籤在輸入區左側，兩者相隔 12 px。說明和錯誤訊息對齊輸入框，不放到標籤下方。用 <code>FieldGroup</code> 的 <code>labelWidth</code> 對齊整組欄位。切換後立刻生效的設定用開關，跟表單一起送出的用勾選框。</>}
+        description={<>標籤在輸入區左側，兩者相隔 12 px。說明和錯誤訊息對齊輸入框，不放到標籤下方。用 <code>FieldGroup</code> 的 <code>labelWidth</code> 對齊整組欄位。有好幾行選項時，標籤對齊第一行。切換後立刻生效的設定用開關，跟表單一起送出的用勾選框。</>}
       >
         <div className="border border-dashed border-divider rounded-md p-[var(--layout-space-loose)] max-w-2xl">
           <FieldGroup labelWidth={120}>
@@ -223,6 +224,13 @@ export const OrientationMatrix: Story = {
                 ]}
                 defaultValue="tw"
               />
+            </Field>
+            <Field orientation="horizontal">
+              <FieldLabel>發票寄送方式</FieldLabel>
+              <RadioGroup defaultValue="email">
+                <RadioGroupItem value="email" label="電子郵件" />
+                <RadioGroupItem value="post" label="郵寄" />
+              </RadioGroup>
             </Field>
             <Field orientation="horizontal">
               <FieldLabel>自動儲存</FieldLabel>

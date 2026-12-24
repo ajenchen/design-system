@@ -972,9 +972,9 @@
       ]
     },
     {
-      "id": "design-system-components-columns-展示--switch-container-width",
-      "file": "columns-switch-container-width.png",
-      "rationale": "Columns(BL-757):一進頁的「主區 900」—— 放得下,兩組並排。剛好門檻與改成上下排的那兩格見「寬窄對照」那一張。",
+      "id": "design-system-components-columns-展示--notification-settings",
+      "file": "columns-notification-settings.png",
+      "rationale": "Columns(BL-757):設定頁裡的「通知」那一區 —— 放得下,兩組並排。剛好門檻與改成上下排的那兩格見「寬窄對照」那一張。",
       "assertions": [
         {
           "name": "兩組之間的間距是 loose(16)",
@@ -989,7 +989,7 @@
           "selector": "[data-columns] > :first-child",
           "peers": "[data-columns] > :last-child",
           "scope": "[data-columns]",
-          "rationale": "容器寬 900,大於並排門檻 496;沒有並排 = 換欄規則壞了。"
+          "rationale": "容器寬 606,大於並排門檻 496;沒有並排 = 換欄規則壞了。"
         }
       ]
     },

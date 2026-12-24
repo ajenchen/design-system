@@ -7,7 +7,7 @@
       "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md(元件與範例的母集)",
       "產品端:@qijenchen/design-system/ds-story-manifest.json(範本 README「Before composing a DS component」)"
     ],
-    "generatedAt": "2026-12-24T06:05:18.506Z"
+    "generatedAt": "2026-12-24T06:32:01.770Z"
   },
   "components": {
     "accordion": {
@@ -505,7 +505,7 @@
     "columns": {
       "tiers": {
         "展示": [
-          "design-system-components-columns-展示--switch-container-width"
+          "design-system-components-columns-展示--notification-settings"
         ],
         "設計規格": [
           "design-system-components-columns-設計規格--overview",
@@ -897,6 +897,7 @@
     "field": {
       "tiers": {
         "展示": [
+          "design-system-components-field-展示--form-validation",
           "design-system-components-field-展示--vertical",
           "design-system-components-field-展示--label-info",
           "design-system-components-field-展示--label-action",
@@ -908,7 +909,6 @@
           "design-system-components-field-展示--mixed-control-alignment",
           "design-system-components-field-展示--segmented-control-in-field",
           "design-system-components-field-展示--slider-aligns-with-other-fields",
-          "design-system-components-field-展示--form-validation",
           "design-system-components-field-展示--inline-search-yield-width-contract",
           "design-system-components-field-展示--view-alignment-contract",
           "design-system-components-field-展示--reading-context-detail",

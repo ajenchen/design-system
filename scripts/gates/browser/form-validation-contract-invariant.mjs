@@ -99,7 +99,8 @@
  *     在 `<form>` 外面,靠 form 屬性送出 → 空白那一下用按的、補好那一下在欄位裡按 Enter,兩條路都量到。
  *   T-tabs(專案設定:分頁的設定對話框,每一頁各自存):兩頁都沒有頁尾,「儲存」「還原」只在「一般」;存完跳 Toast、對話框不關;切頁不問、改到一半的字還在;
  *     還有沒存的修改按 × → 先問,取消 → 修改還在,不儲存 → 關掉、再打開是上次存的值;「成員」的表格裡換角色、按「新增成員」加一位(另一個對話框,沒選人時
- *     「新增」停用)都是做了就生效,不算沒存的修改(按 × 直接關),再打開兩件都還在。
+ *     「新增」停用)都是做了就生效,不算沒存的修改(按 × 直接關),再打開兩件都還在。表格上方的搜尋比姓名、Email、職稱,找不到時畫空狀態、讀屏念得出來;
+ *     在「找不到」的時候新增成員 → 搜尋詞清掉、新的那一列看得到。成員全部移除 → 寫「還沒有成員」,不寫找不到(沒有搜尋詞可以清)。
  *   T-panel-focus(任務類型設定的並排面板,掛上真的樣式):關掉面板(沒改過按 ×;改過按 × →「不儲存並關閉」)→ 焦點回這一列列尾的筆;刪掉這一列 → 焦點到
  *     下一列的筆。DataTable 在表頭另畫一份隱形的列尾按鈕量寬,同一顆筆有兩份;找到看不見的那一份就搬不動,焦點掉到對話框或頁面上。
  *   T-format(BL-976;分享名單的邀請欄,`<form>` 裡放 `type="email"`):打錯 Email 按「邀請」→ 字在欄位下方、焦點回那一欄、沒有 Toast,
@@ -654,7 +655,28 @@ const MUTANTS = [
     what: '「新增成員」選了人、按了新增、也跳了 Toast,名單卻沒有多出那一列',
     file: 'components/Dialog/dialog.stories.tsx',
     expectRed: ['T-tabs'],
-    apply: (src) => replaceOnce(src, /onAdd=\{\(added\) => onMembersChange\(\(prev\) => \[\.\.\.prev, \.\.\.added\]\)\}/, 'onAdd={() => {}}'),
+    apply: (src) => replaceOnce(src, /onAdd=\{\(added\) => \{ onMembersChange\(\(prev\) => \[\.\.\.prev, \.\.\.added\]\); setQuery\(''\) \}\}/, "onAdd={() => setQuery('')}"),
+  },
+  {
+    id: 'settings-member-query-kept',
+    what: '「成員」搜尋到一半按「新增成員」,加完沒有清掉搜尋詞:名單還停在「找不到」,看起來像沒加進去',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /(onMembersChange\(\(prev\) => \[\.\.\.prev, \.\.\.added\]\));? setQuery\(''\)/, '$1'),
+  },
+  {
+    id: 'settings-member-search-name-only',
+    what: '「成員」的搜尋只比姓名,打職稱或 Email 找不到人',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /\[m\.name, m\.email, m\.role\]/, '[m.name]'),
+  },
+  {
+    id: 'settings-member-none-as-no-match',
+    what: '「成員」全部移除之後寫「找不到符合「」的成員」,還叫人清除搜尋',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /const noMembers = members\.length === 0/, 'const noMembers = false'),
   },
   {
     id: 'settings-tab-drops-edits',
@@ -1868,11 +1890,20 @@ async function runChecks(page) {
   tTabs.saved = { toast: await toastSeen(), stillOpen: await has(PROJECT) }
   if (!tTabs.saved.stillOpen) await openProject()
   await tabTo('成員'); await tap(ROLE); await tap('[role="option"]:has-text("檢視者")')
+  // 表格上方的搜尋:職稱、Email 都找得到人;找不到時表格是空狀態、讀屏念得出來。接著就在「找不到」的時候新增成員 → 加完搜尋詞清掉,新的那一列看得到
+  const SEARCH = `${PROJECT} input[aria-label="搜尋成員"]`
+  const membersNow = () => page.$$eval(`${PROJECT} [data-cell-id$=":member"]`, (els) => [...new Set(els.map((el) => el.getAttribute('data-cell-id').split(':')[0]))].join(' '))
+  tTabs.search = {}
+  for (const word of ['品牌顧問', 'dave.lin@', '會計']) { await clear(SEARCH); await type(page, word); await settle(page); tTabs.search[word] = await membersNow() }
+  // 空狀態:讀屏念的那一句,畫面上也要有同一句
+  const emptyNow = () => page.evaluate((s) => { const d = document.querySelector(s); const said = d?.querySelector('span[role="status"]')?.textContent ?? null; return { said, shown: Boolean(said) && [...(d?.querySelectorAll('[role="tabpanel"] *') ?? [])].some((el) => !el.children.length && !el.closest('[role="status"]') && el.textContent === said) } }, PROJECT)
+  tTabs.noMatch = await emptyNow()
   await tap(`${PROJECT} button:has-text("新增成員")`)
   tTabs.addBlankOff = await off(`${ASK} button[type="submit"]`)
   await tap(`${ASK} [role="combobox"]`); await tap('[role="option"]:has-text("Ethan Park")'); await press(page, 'Escape')
   await tap(`${ASK} button[type="submit"]`)
   tTabs.addClosed = !(await has(ASK)) && (await has(PROJECT))
+  tTabs.addShown = { query: await page.$eval(SEARCH, (el) => el.value).catch(() => null), row: await has(ADDED) }
   tTabs.afterChange = await closeProject()
   if (tTabs.afterChange.closed) await openProject()
   await tabTo('成員')
@@ -1881,12 +1912,19 @@ async function runChecks(page) {
   tTabs.discarded = await closeProject()
   if (tTabs.discarded.closed) await openProject()
   tTabs.discarded.reopened = await nameNow()
-  check('T-tabs', 'contract', '專案設定(分頁的設定對話框):兩頁都沒有頁尾、「儲存」「還原」只在「一般」;存完跳 Toast、對話框不關;切頁不問、改到一半的字還在;沒存就按 × → 先問,取消留著修改,不儲存 → 關掉、再打開是上次存的值;「成員」在格子裡換角色、按「新增成員」加一位(沒選人時停用)都是做了就生效,按 × 直接關、再打開都還在',
+  // 一個一個移除到沒有人。表頭有一份量寬用的隱形移除鈕(排最前面)→ 按最後一顆
+  await tabTo('成員')
+  for (let i = 0; i < 12 && (await membersNow()); i++) { await page.locator(`${PROJECT} button[aria-label^="移除 "]`).last().click({ timeout: 2000 }).catch(() => {}); await settle(page); await tap(`${ASK} button:has-text("移除")`) }
+  tTabs.nobody = { left: await membersNow(), ...(await emptyNow()) }
+  check('T-tabs', 'contract', '專案設定(分頁的設定對話框):兩頁都沒有頁尾、「儲存」「還原」只在「一般」;存完跳 Toast、對話框不關;切頁不問、改到一半的字還在;沒存就按 × → 先問,取消留著修改,不儲存 → 關掉、再打開是上次存的值;「成員」在格子裡換角色、按「新增成員」加一位(沒選人時停用)都是做了就生效,按 × 直接關、再打開都還在;搜尋比得到職稱與 Email,找不到時有空狀態、念得出來,這時新增成員會清掉搜尋詞、新的那一列看得到;成員全部移除 → 寫「還沒有成員」,不寫找不到',
     tTabs.general === '0 頁尾 儲存 還原' && tTabs.members === '0 頁尾'
     && !tTabs.askedOnSwitch && tTabs.keptOnSwitch === '官網改版 v2' && tTabs.askedOnClose && tTabs.keptOnCancel === '官網改版 v2'
     && tTabs.saved.toast && tTabs.saved.stillOpen && tTabs.addBlankOff && tTabs.addClosed
+    && tTabs.search['品牌顧問'] === 'carol' && tTabs.search['dave.lin@'] === 'dave' && tTabs.search['會計'] === ''
+    && tTabs.noMatch.said === '找不到符合「會計」的成員' && tTabs.noMatch.shown && tTabs.addShown.query === '' && tTabs.addShown.row
     && !tTabs.afterChange.asked && tTabs.afterChange.closed && tTabs.kept.role === '檢視者' && tTabs.kept.added
-    && tTabs.discarded.closed && tTabs.discarded.reopened === '官網改版 v2', tTabs)
+    && tTabs.discarded.closed && tTabs.discarded.reopened === '官網改版 v2'
+    && tTabs.nobody.left === '' && tTabs.nobody.said === '還沒有成員' && tTabs.nobody.shown, tTabs)
 
   // ═══ 並排面板關掉、刪掉一列之後,焦點回列尾的筆(dialog.stories.tsx focusPencil)═══
   // 掛上真的樣式:沒有樣式,表頭那份隱形的筆也算看得見,量不出找錯顆。減少動態:確認框按下就收起,不用等淡出

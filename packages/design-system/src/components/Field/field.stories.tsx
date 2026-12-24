@@ -37,7 +37,36 @@ export default meta
 
 type Story = StoryObj
 
-// ── Vertical（預設） ────────────────────────────────────────────────────
+// ── 表單驗證:放第一則,讀者一進頁看到的就是一張真的表單(兩張表的實作在下方「表單驗證(useFormValidation)」)──
+
+export const FormValidation: Story = {
+  name: '建立與更新時的表單驗證',
+  // Toast 的 Toaster:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個);兩張表共用這一個
+  render: () => (
+    <>
+    <Toaster />
+    <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
+      <ExampleSection
+        className="max-w-80"
+        title="更新專案設定"
+        description="修改後才能儲存。試著把名稱改成「產品路線圖 Q3」再儲存，查看名稱重複的提示。按「還原」改回全部，Escape 只改回一欄。"
+      >
+        <UpdateProjectSettingsForm />
+      </ExampleSection>
+      <ExampleSection
+        className="max-w-80"
+        title="建立新專案"
+        description="先留空，按「建立專案」找出第一個需要修正的欄位。開始輸入後，該欄的錯誤訊息就會消失。"
+      >
+        <CreateProjectForm />
+      </ExampleSection>
+    </div>
+    </>
+  ),
+}
+
+// ── 垂直(測試專用)────────────────────────────────────────────────────
+// 標準圖與 agent-decision-card-validation-invariant 量它的欄位間距與錯誤字樣;讀者看設計規格「方向與控制元件對照」「狀態行為」。
 
 // 一進頁停在剛離開必填欄位的樣子;開始輸入就收起錯誤,離開時再檢查(form-validation.spec.md「已出錯的欄位」)
 function PasswordField() {
@@ -61,6 +90,7 @@ function PasswordField() {
 
 export const Vertical: Story = {
   name: '垂直',
+  tags: ['test-only'],
   parameters: { layout: 'fullscreen' },
   render: () => (
     // 表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」):區塊夠寬時置中、窄了兩側固定 loose;
@@ -378,19 +408,16 @@ export const ValueInsteadOfControl: Story = {
   },
 }
 
-// ── Horizontal ──────────────────────────────────────────────────────────
+// ── 水平(測試專用)──────────────────────────────────────────────────────
+// layout-body-edges-invariant 量它的四邊留白;讀者看設計規格「方向與控制元件對照」。
 
-export const Horizontal: StoryObj<{ labelWidth: number | string }> = {
+export const Horizontal: Story = {
   name: '水平',
-  args: { labelWidth: 120 },
-  argTypes: { labelWidth: { name: '標籤寬度', control: 'select', options: [80, 120, 160, '30%'] } },
-  parameters: {
-    layout: 'fullscreen',
-    docs: { description: { story: '依最長的標籤調整整組寬度，讓輸入框和單選選項靠左對齊。多行選項的標籤對齊第一行。' } },
-  },
-  render: ({ labelWidth }) => (
+  tags: ['test-only'],
+  parameters: { layout: 'fullscreen' },
+  render: () => (
     <WidthContainer maxWidth={672} data-layout-body="hug">
-      <FieldGroup labelWidth={labelWidth}>
+      <FieldGroup labelWidth={120}>
         <Field orientation="horizontal" required>
           <FieldLabel>姓名</FieldLabel>
           <Input placeholder="請輸入姓名" />
@@ -725,32 +752,6 @@ function CreateProjectForm() {
       </ButtonGroup>
     </form>
   )
-}
-
-export const FormValidation: Story = {
-  name: '建立與更新時的表單驗證',
-  // Toast 的 Toaster:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個);兩張表共用這一個
-  render: () => (
-    <>
-    <Toaster />
-    <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
-      <ExampleSection
-        className="max-w-80"
-        title="更新專案設定"
-        description="修改後才能儲存。試著把名稱改成「產品路線圖 Q3」再儲存，查看名稱重複的提示。按「還原」改回全部，Escape 只改回一欄。"
-      >
-        <UpdateProjectSettingsForm />
-      </ExampleSection>
-      <ExampleSection
-        className="max-w-80"
-        title="建立新專案"
-        description="先留空，按「建立專案」找出第一個需要修正的欄位。開始輸入後，該欄的錯誤訊息就會消失。"
-      >
-        <CreateProjectForm />
-      </ExampleSection>
-    </div>
-    </>
-  ),
 }
 
 // ── 欄位內搜尋讓位 × 欄寬(test-only 契約 probe,2026-10-07 待辦總帳 K4;2026-10-13 加 K6 / K7)──────────────────────────
