@@ -90,6 +90,15 @@ export const CALENDAR_NARROW_COLUMN_MAX_PX = 60
 export const CALENDAR_TITLE_ONLY_COLUMN_MAX_PX = 134
 
 /**
+ * 這一段寫不寫開始時間(calendar.spec.md「窄寬度」先留標題):月格與週 / 日的全天列同一支。`columnWidthPx` = 欄寬、`columns` = 橫跨幾欄;
+ * null = 還沒量到,或不看欄寬的地方(「+N」清單、議程)→ 照寫。時間格的方塊標題在前,放不放得下由那一行自己決定(calendar-event-piece.tsx)。
+ */
+export function calendarFitsTime(columnWidthPx: number | null, columns: number | null): boolean {
+  if (columnWidthPx === null || columns === null) return true
+  return columnWidthPx > CALENDAR_NARROW_COLUMN_MAX_PX && columnWidthPx * columns > CALENDAR_TITLE_ONLY_COLUMN_MAX_PX
+}
+
+/**
  * 工具列期間標題的下限預設值(`titleMinWidth` 不傳時;calendar.spec.md「工具列」標題條、action-bar.spec.md 第七節「搜尋框 / 標題」下限列)。
  * 160 是一般標題列的預設(action-bar.spec.md 同列);行事曆的標題短而且可預測,不共用那個值 —— user 2026-12-04 D13 原話(問句)
  * 「像這種月曆的標題都短短吧,且完全可以預測最長會是多寬，不可能共用常數吧？」(逐字見決策紀錄;交接資料夾 notes/b160/decisions-morning.md「2026-12-04 傍晚」)。

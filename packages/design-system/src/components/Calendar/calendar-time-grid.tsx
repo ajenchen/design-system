@@ -94,8 +94,8 @@ interface TimeGridViewProps {
   timeFormat: Intl.DateTimeFormat
   timeRangeText: (start: Date, end: Date) => string
   formatters: { weekdayShort: Intl.DateTimeFormat; weekdayNarrow: Intl.DateTimeFormat; monthDay: Intl.DateTimeFormat; fullDate: Intl.DateTimeFormat; listTitle: Intl.DateTimeFormat }
-  /** 全天列長條的時間字與讀屏名稱(Calendar 本體的 eventText,同月格) */
-  barText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null) => { time: string | null; name: string }
+  /** 全天列長條的時間字與讀屏名稱(Calendar 本體的 eventText,同月格;`columnWidth` = 這裡量到的欄寬,放不放得下時間同一支判斷) */
+  barText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null, columnWidth?: number | null) => { time: string | null; name: string }
   moreLabel: (count: number) => string
   /** 「+N」清單開在哪(Calendar 本體同一個狀態;全天列 = 那一天 yyyy-MM-dd,時間格 = 「yyyy-MM-ddTHH:mm」那一組的開始) */
   moreListKey: string | null
@@ -480,7 +480,7 @@ export function TimeGridView({
               >
                 {loading ? <Skeleton aria-hidden className="h-[var(--tag-height-md)] w-full" /> : <>
                   {ownPieces.map((piece) => {
-                    const { time, name } = barText(piece.entry, piece.segment, null)
+                    const { time, name } = barText(piece.entry, piece.segment, piece.span, column?.outer ?? null)
                     return (
                       <MonthEventPiece
                         key={`${piece.entry.event.id}@${piece.startCol}`}
