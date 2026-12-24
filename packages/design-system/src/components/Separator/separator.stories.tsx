@@ -41,12 +41,12 @@ const DocumentMeta = () => (
 
 export const DocumentHeader: Story = {
   name: '文件資訊與內文',
-  parameters: { docs: { description: { story: '同一列的作者、頁數和檔案大小用垂直線隔開。往下換成內文時，用一條水平線。' } } },
+  parameters: { docs: { description: { story: '同一列的作者、頁數和檔案大小用垂直線隔開。往下換成內文時，用一條水平線。兩邊都沒有標題，設 `decorative={false}`，螢幕閱讀器才會念出分界。' } } },
   render: () => (
     // 資訊列 ↔ 線 ↔ 內文 = loose(並列的段落,layoutSpace.spec.md 規則 3)
     <div className="flex max-w-md flex-col gap-[var(--layout-space-loose)]">
       <DocumentMeta />
-      <Separator />
+      <Separator decorative={false} />
       <p className="text-body text-foreground">第三季預算審查延到週四。行銷預算調降一成，廣告費改為按季結算。研發預算維持不變，招募計畫下季再議。</p>
     </div>
   ),
