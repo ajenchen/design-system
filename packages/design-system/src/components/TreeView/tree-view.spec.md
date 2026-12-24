@@ -126,6 +126,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon。箭頭本身就是共用
 | 點整行(label / icon / 空白) | select,不 expand(預設所有 node 可選;`selectable={false}` 的列見「步驟導覽樹」) |
 | 點 chevron | toggle expand,不 select |
 | 點列上的按鈕 | 只做按鈕自己的事:**不選取**該列、不觸發 `expandOnSelect` 的展開 / 開合,焦點留在按鈕上(通則 `../../patterns/element-anatomy/item-anatomy.spec.md`「suffix 可以塞什麼」) |
+| 點列尾只給人看的東西(筆數、時間、標記)或鈕之間的空隙 | 不是按鈕,照樣**選取**該列;不觸發 `expandOnSelect` 的展開 / 開合 |
 | 鍵盤 | `→` 展開、`←` 收合或回上一層(見「鍵盤導覽」) |
 
 **預設 label 不 expand**——chevron 是展開唯一控件。理由:select / expand 語意獨立(sidebar「Documents」點 label 進頁面,點 chevron 才展開子列表)。
