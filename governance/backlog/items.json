@@ -2082,7 +2082,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,看整合頭 0132f1dd5(規格數字在 d13f4509b);量的是 a896aa056,表格程式只差註解;workspace claude/b168-audit-last b168-audit-last/bl-011-rows-29-35-36.md:原則、照標竿的結構都有;最後一次改捲動之後 15 格到標 12 格,沒到的 3 格各寫了原因"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,看整合頭 0132f1dd5(規格數字在 d13f4509b);量的是 a896aa056,表格程式只差註解;報告 bl-011-rows-29-35-36.md:原則、照標竿的結構都有;最後一次改捲動之後 15 格到標 12 格,沒到的 3 格各寫了原因"
           }
         },
         {
@@ -2180,7 +2180,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,看整合頭 0132f1dd5(規格數字在 d13f4509b);量的是 a896aa056,表格程式只差註解;workspace claude/b168-audit-last b168-audit-last/bl-011-rows-29-35-36.md:問句,規格寫了答案:還沒全部,15 格到標 12 格,3 格是已知取捨"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,看整合頭 0132f1dd5(規格數字在 d13f4509b);量的是 a896aa056,表格程式只差註解;報告 bl-011-rows-29-35-36.md:問句,規格寫了答案:還沒全部,15 格到標 12 格,3 格是已知取捨"
           }
         },
         {
@@ -2204,7 +2204,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,看整合頭 0132f1dd5(規格數字在 d13f4509b);量的是 a896aa056,表格程式只差註解;workspace claude/b168-audit-last b168-audit-last/bl-011-rows-29-35-36.md:目標取標竿頁與原表格較好的值、到了就停;最後一次改捲動之後照它重量過"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,看整合頭 0132f1dd5(規格數字在 d13f4509b);量的是 a896aa056,表格程式只差註解;報告 bl-011-rows-29-35-36.md:目標取標竿頁與原表格較好的值、到了就停;最後一次改捲動之後照它重量過"
           }
         },
         {
@@ -2303,7 +2303,7 @@
           "reason": "「我說的合理吧？」:問句;告知表格速度時一起回答(跟 BL-709 同一次)",
           "review": {
             "verdict": "做到",
-            "by": "規格核對者(work-process「每一包」第 2 點;沒參與實作、也沒寫這張表;2026-12-23 看 claude/b168-close 412c6e18):去處 BL-709 的 evidence 寫明告知速度時要一起回答這一句、沒回答前不能結;結案句(bl-011-when-ready.json)也留了「回答的那一句」要填。回答本身還沒送出,由 BL-709 守著"
+            "by": "規格核對者(work-process「每一包」第 2 點;沒參與實作、也沒寫這張表;2026-12-23 看當時的草稿):去處 BL-709 的 evidence 寫明告知速度時要一起回答這一句、沒回答前不能結;結案句(bl-011-when-ready.json)也留了「回答的那一句」要填。回答本身還沒送出,由 BL-709 守著"
           }
         }
       ],
@@ -3828,7 +3828,10 @@
         "2026-12-13 零捕獲退場候選(defense-health/zero-catch)的逐支判定移到 BL-477;本項只管 CI 時間",
         "2026-12-15 0.1.0-beta.166 包 prune(167 全盤稽核 C6 後併入;原草稿的加速新項撤掉,不另開項):/knowledge-prune D6 判 19 個 CI 貴又零捕獲 job 全 keep、只准加速(BL-526 source[3]);本項守的同一批 job 裡最大的三個閘步驟 —— escape-and-focus 對照組 91.4、overlay nested dismiss 70.0、layout body edges 41.4 機器分(main run 49452203349 的 jobs API,判定時讀數)—— 讀 job 日誌找固定睡眠與重複準備(meta-patterns M32 第四題「它在機器慢的時候還會綠嗎」);讀日誌在本機被自動模式分類器擋(Unauthorized Access),要由 CI 端讀。不在這條的:淺簽出與 Playwright 瀏覽器快取已由 ciaccel b6956ebb 做(快取與官方建議相反,改前改後讀數與去留由 ciaccel 收,167 稽核 S11);escape-focus 每格收尾空等由 ciaccel 查證(BL-519 同族);改前改後讀數一律取合回點 ledger 的 job 前後比較(cost 包),不手讀;拆格只在一輪沒頂到同時 job 上限時有效、重排 ci.yml job 順序無效(packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md「(a) 拆成更多並行格」那一條)。",
         "2026-12-16 0.1.0-beta.167 合併前那一輪(run 49709640919)與前一輪(49703544070)的 Verify static (b) 都在 15 分上限被取消:焦點與拖曳那一步 13.9 分(main 最近三輪 4.9–7.0 分,49500806794 / 49452203349 / 49232040854)。本機逐支計時這一步 83 支合計 678 秒,merge-point --selftest 獨佔 351 秒:167 新加約 50 格端到端案例,每格對真正本整本驗一次約 5 秒(--cpu-prof:locateQuote 對同幾個大檔逐字重建去空白索引、readLegacyLandedAnchors 每次 git show 基準版再逐檔找重複)。修:locateQuote 同一份全文只建一次索引(鍵 = 全文本身)、readLegacyLandedAnchors 同一行程同一 repo 只讀一次(基準是完整 commit 編號、內容不變;讀不到不進快取、回複本);本機 merge-point --selftest 351 → 39 秒、backlog --selftest 20 → 7 秒。同一處順帶修 locateQuote 行號在表情符號等兩格字元之後偏掉(舊做法回錯行或 undefined),anchored-ref 自測加兩面對照(換回舊做法必紅);backlog 自測加兩格(讀不到第二次照丟錯、拿掉回複本必紅)。",
-        "2026-12-22 ci 包:用時讀回:main run 49742779283 第 2 次 96 個 job 都對得到上限;那時最接近的是「layout spacing and density gates (a)」1251 秒 / 1500 秒。a723e6d35 拿掉重複的一趟之後,分支 CI run 50956305623 同一個 job 1143 秒(76%),量到的 96 個 job 全部低於 80%(最高 76%;另一個還在跑)。hooks 那一個 job 拆成三片後最長 507 秒。之後逼近上限由 release:status 自動列出。"
+        "2026-12-22 ci 包:用時讀回:main run 49742779283 第 2 次 96 個 job 都對得到上限;那時最接近的是「layout spacing and density gates (a)」1251 秒 / 1500 秒。a723e6d35 拿掉重複的一趟之後,分支 CI run 50956305623 同一個 job 1143 秒(76%),量到的 96 個 job 全部低於 80%(最高 76%;另一個還在跑)。hooks 那一個 job 拆成三片後最長 507 秒。之後逼近上限由 release:status 自動列出。",
+        "2026-12-24 run 51565263133:「Verify browser(range-latest dependencies)」兩格各有一支跑滿每支 600 秒的上限(escape-and-focus-contract),同一輪「escape and focus contract control group」0/3、2/3 跑滿 25 分被取消、1/3 23 分。根因是同一支檢查一路變長(判定 455 → 492 → 506 → 535 → 538 秒),新加批次動作列與提示列兩段之後越線;不設上限時 644 / 671 秒正常走完,不是卡住",
+        "同日修法(上限都不動):判定由四個瀏覽器分段同時走(本機 168 / 183 秒,146 條、結束碼 0;從原始碼讀到的列有一列沒量到或任一條出錯就紅,兩種都弄壞過);批次動作列那一段 88 → 32 秒;對照組三格改五格,估最長 16 分;同一格的 overlay-nested-dismiss 569 秒,四趟改成同時走",
+        "同日補一顆:test-ci-steps-for-changes 讀真 ci.yml 的那一條期望值跟上五格(4 / 7 / 5 / 7),改後 187 格全過;整格在最新依賴那棵樹上跑過,平常 22 趟 354 秒、開發模式 15 趟 329 秒,都全綠"
       ],
       "orderReason": "排 0.1.0-beta.168。依 BL-804 source[7]，與其餘已併入的治理工作同版處理。合併後才有的執行結果留在本版讀回。",
       "doneRef": "0.1.0-beta.168"
@@ -4043,7 +4046,9 @@
         "2026-12-23:合併後在主線讀回那一半拆到 BL-909。合併前這一半還沒讀到綠:run 51288848499(446e64dc6)紅在單支時間上限,968d6694d 已照實測改上限,之後沒有重跑過",
         "2026-12-24 瀏覽器剛開就自己關掉時只再開一次,再掛就照樣紅,判定沒有放寬。以前再開成功就看不到;現在把次數與結束的原因另記一份,夜間執行器跑完那支就印出來,逐支用時旁也寫「重開瀏覽器 N 次」(scripts/lib/launch-browser.mjs、scripts/lib/browser-gate-markers.mjs、scripts/tools/run-gate-meta-tests.mjs)。最近五輪夜間有三輪紅在這裡(51237944262、51338803769、51499207979),重跑一格約一小時【AI 推導】",
         "2026-12-24 夜間整套拆段(infra/governance/lib/harness-runner.mjs「harnessExecutionParts」):core 循序跑 54–69 分、其餘那一段 38–55 分(run 51338803769、51499207979),各拆成平行的幾段 —— core / core-2 / core-3、non-meta / non-meta-2。137 支配對測試還是 137 支;其餘那一段只把列名的兩個 suite 拆出去,沒列名的一律留在 non-meta。照那兩輪的實測,每段連準備約 18–29 分。用掉單支上限九成以上的三支照實測 × 1.5 重訂:巢狀收合 706 → 1041 秒(對照組多八個)19 → 27 分、產品 repo 無障礙 429 → 503 秒(那一輪機器整體慢 1.26 倍)9 → 13 分、表格標題列同步捲動 598 秒(第一次進夜間)10 → 15 分。弄壞 12 種每一種都紅。拆完還沒有完整跑過一輪,這一項照舊要最後候選每一段都綠才結【AI 推導】",
-        "2026-12-24 表單驗證檢查的對照組在 PR CI 跑滿 25 分被取消(run 51545745600)。沒有對照組卡住:每個對照組都把全部的列走一趟,一趟從 80 秒變 90 秒(設定對話框的成員改成表格、新增並排面板焦點一列),對照組從 60 個變 66 個。b89838633 加 --shard 拆成兩格平行,時間上限沒有調高;本機兩片同時跑 855 與 853 秒,66 個都剛好紅該紅的列。夜間 browser-5 也跑同一支,上一輪 1,099 秒、上限 1,200 秒;b04ea102c 改成夜間只跑第 1 片,其餘每次 PR 都跑,459a71ede 登記夜間清單。還沒讀回:拆完後在 PR CI 與夜間的實際時間"
+        "2026-12-24 表單驗證檢查的對照組在 PR CI 跑滿 25 分被取消(run 51545745600)。沒有對照組卡住:每個對照組都把全部的列走一趟,一趟從 80 秒變 90 秒(設定對話框的成員改成表格、新增並排面板焦點一列),對照組從 60 個變 66 個。b89838633 加 --shard 拆成兩格平行,時間上限沒有調高;本機兩片同時跑 855 與 853 秒,66 個都剛好紅該紅的列。夜間 browser-5 也跑同一支,上一輪 1,099 秒、上限 1,200 秒;b04ea102c 改成夜間只跑第 1 片,其餘每次 PR 都跑,459a71ede 登記夜間清單。還沒讀回:拆完後在 PR CI 與夜間的實際時間",
+        "2026-12-24 瀏覽器六段再拆:run 51499207979 各跑 33–87 分,最長的一段是推出最後版本後最久的等待。照那一輪每支的用時搬出最重的 21 支,拆成 13 段,測試本身每段約 28–35 分、加準備約 5 分;119 支還是 119 支,單支上限與要不要先建 Storybook 都沒動(infra/governance/providers/harness-source-inventory.json)。拆完還沒有完整跑過一輪,這一項照舊要每一段都讀到綠才結【AI 推導】",
+        "2026-12-24 引用上一輪的條件由程式列(scripts/gates/static/run-nightly-harness-for-changes.mjs「nightlyPartsToRerun」):改到產品檔、依賴、Node 版本或夜間自己的跑法 → 讀網頁的段全部要重跑;改到某一段的測試、它 import 的模組或它用路徑讀的夾具與清單 → 那一段重跑;只改待辦、升版說明這類紀錄 → 讀網頁的段可以引用,而且上一輪那一段要真的綠;掃整個 repo 的段有改動就重跑。核對兩次各抓到一種漏看(只改 dialog.tsx 說「挑到 0 支」;改夾具說可以引用),都有對照【AI 推導】"
       ],
       "orderReason": "排 0.1.0-beta.168。依 BL-804 source[7]，與其餘已併入的治理工作同版處理。合併後才有的執行結果留在本版讀回。"
     },
@@ -7999,7 +8004,7 @@
       "kind": "engineering",
       "status": "in-progress",
       "verifiedAt": "2f991b841",
-      "title": "只剩 (1) 視覺基準:field-vertical、field-vertical--dark、steps-default、bulkactionbar-overview 四張給 user 看過、沒留言,還差他一句「可以改」;行事曆兩張歸 BL-186 (2) 最後候選用請求檔跑焦點深掃、套件大小、視覺回歸(一般模式,要真的跑到比圖那一步)各讀到一次綠(合併後在主線讀回排程由 BL-909 接;verify-published-consumer 由 BL-220 接)",
+      "title": "只剩最後候選用請求檔跑焦點深掃、套件大小、視覺回歸(一般模式,要真的跑到比圖那一步)各讀到一次綠;直排表單淺色與深色、步驟、批次操作列四張標準圖 user 2026-12-24 已說「可以改」,同一次重拍寫入(行事曆兩張歸 BL-186;合併後在主線讀回排程由 BL-909 接;verify-published-consumer 由 BL-220 接)",
       "rootCause": "tar-advisories-2026-12-02-evening-unassessed",
       "valueGate": "②",
       "suggestion": "照 governance/planning/2026-12-02-tar-advisories-evidence.md 的方法逐則實跑(經 npm 11.19.0 的 pacote 打不打得到):打不到 → 加 exposure-0 列 + 證據段(工程 AUTO);打得到且 7.x 沒有修正版 → accepted-risk 需要 user 原話(程式要求 userQuote;user 2026-12-02 的同意只涵蓋當時那幾則,BL-193)→ 先備好唯一方案再問 user 一個 exact action。改完本機 npm audit --package-lock-only 與依賴檢查兩面對照(修前紅、修後綠)再推;下游 PR 稽核是差集、目前不受影響;消費端本機 setup:all 是否走全量要先查,會紅就跟 BL-194 修補層遷移一起處理。同族第 4 起(BL-129 glob、cross-spawn、12-02 上午 tar 19 則):評估排程(Bundle Size 每日跑)紅在新公告時主動通知,不要等 PR 撞到。",
@@ -8067,7 +8072,8 @@
         "還沒有「可以改」這句話,所以不能寫進標準圖:apply-approved-baselines.mjs 的 affirmativeApproval 拿這句實跑,結果是拒絕(原話裡沒有「可以改」)",
         "批次操作列那張在他看過之後又變了:數字加了千分位(BL-875,他說「加，現在做一做」)",
         "defense-health/schedule-cause/visual-regression.yml/Monitor visual regression drift(curated scenarios)/Install and audit with the lock-verified npm runtime",
-        "2026-12-24 四張(直排表單淺色與深色、步驟、批次操作列)還沒有「可以改」:前後對照圖 10:11:18.861Z 才傳到,使用者 10:11:18.234Z 的「可以改」是在那之前送出的,答的是另外 8 張(BL-186、BL-757),不涵蓋這四張"
+        "2026-12-24 四張(直排表單淺色與深色、步驟、批次操作列)還沒有「可以改」:前後對照圖 10:11:18.861Z 才傳到,使用者 10:11:18.234Z 的「可以改」是在那之前送出的,答的是另外 8 張(BL-186、BL-757),不涵蓋這四張",
+        "2026-12-24 使用者 10:20:44Z 回「可以改」(那一則的第一段,自成一段),答的是協調者 10:16:41Z 的題目:左右分欄 2 張、直排表單淺色與深色、步驟、批次操作列 4 張、看圖頁上他說過「其他都可以」的 43 張,共 49 張。圖都在題目之前傳給他(10:11:18Z、10:13:53Z、10:16:31Z)。這一項是其中直排表單 2、步驟 1、批次操作列 1;候選上重拍的跟他看過的不一樣就要重給他看"
       ],
       "orderReason": "排 0.1.0-beta.168(②:CI 紅 —— visual-regression push run 50438367272 第 14 步紅在 field-展示--vertical / 深色、steps-展示--default、bulkactionbar-設計規格--overview 1.29%(本項 evidence 2026-12-19);(3) verify-published-consumer 尾段註解已拆給 BL-804 傘項(notes/b168/rejudge/coord-rulings.md),本項只剩 (1)(2);重判 2026-12-20,AGENTS.md「分診與預算」)"
     },
@@ -8794,7 +8800,7 @@
           "reason": "「要確保 npm package 也能正常建置等價環境」:發布前從本 commit 打包好的 npm 套件建全新專案、裝好、建置,是必過檢查",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 7b6dda559;workspace claude/b168-audit-last b168-audit-last/bl-220-review.md 第 1 列。四格必過檢查在最後候選上的結果,核對時還沒看到"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 7b6dda559;報告 bl-220-review.md 第 1 列。四格必過檢查在最後候選上的結果,核對時還沒看到"
           }
         },
         {
@@ -8814,7 +8820,7 @@
           "reason": "「每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋」:發布前必過檢查擋、發布後與每日排程再從 npm 建一次,紅了自動開 issue;0.1.0-beta.168 發布後那一輪的綠燈還沒讀回,所以本項不結",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 7b6dda559;workspace claude/b168-audit-last b168-audit-last/bl-220-review.md 第 2 列。做到的是機制;要等 0.1.0-beta.168 發布後那一次讀回綠了才能結案"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 7b6dda559;報告 bl-220-review.md 第 2 列。做到的是機制;要等 0.1.0-beta.168 發布後那一次讀回綠了才能結案"
           }
         }
       ]
@@ -10316,7 +10322,8 @@
         "2026-12-24 目標缺口 G-14 對 20df8cf99 的合回點帳本重數:這一版 259 包,71 包帶了花費欄,其中 46 包寫的是量不到的理由,真的有數字的 25 包,記到核對者的只有 2 包。46 個理由裡 35 個是同一個工作階段做了好幾包分不開(--usage-for 可以加 --since / --until 只算那一段,以前的派工沒寫;work-process.md v34「派工單」已加一行),3 個是分類量不到時交件檢查不收(這一版已修)",
         "2026-12-24 核對者在另一個工作階段也記得到:agent-token-readback.mjs --usage-for 對核對報告跑一次,報告多一行註解;merge-point.mjs --apply 讀進那一包的 review.usage,--record 併進核對欄。報告沒帶、寫壞、或記的是實作者自己的工作階段 → 寫量不到的理由並指名是哪一份,不記 0。故意弄壞 16 種,每一種都紅",
         "2026-12-24 同一次找到並修掉:同一個工作階段連做兩包、各自只算一段時間,但交件沒寫是哪一段,帳本就把第二包減掉第一包。實例:168-mp-next33 的 p4-957(新處理 650,221)被減掉 168-mp-next32 的 last-p4(332,410)。沒給時間窗的是從頭累計,互減是對的。新工具把時間窗寫進識別,帳本讀者照那一段比:不重疊各算各的、包住就取代、只重疊一部分記量不到。舊的沒寫是哪一種,錯了幾包量不到",
-        "2026-12-24 補不回來的:這一版在 v34 之前合進的包,當時沒帶花費、或報告沒帶核對花費的,事後對不出是哪一段對話,維持「量不到」。從 v34 之後交件的包起才會都有。讀回條件:最後一批記完帳,release:status 的「規格核對」那一行沒有「報告沒帶花費」的包,或每一包都有寫下來的理由"
+        "2026-12-24 補不回來的:這一版在 v34 之前合進的包,當時沒帶花費、或報告沒帶核對花費的,事後對不出是哪一段對話,維持「量不到」。從 v34 之後交件的包起才會都有。讀回條件:最後一批記完帳,release:status 的「規格核對」那一行沒有「報告沒帶花費」的包,或每一包都有寫下來的理由",
+        "合回點 168-mp-next38 的 p-density 多記了 1 條必修:核對的人判必修 0,記帳時把 CI 紅了才修的那件(切換密度後列的位置偏一點)算了進去。記帳工具對已經有數的必修數不覆寫,帳本照留,讀這一筆時以 0 為準"
       ],
       "quoteCoverage": [
         {
@@ -10332,7 +10339,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-279 第 1 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-279 第 1 列"
           }
         },
         {
@@ -10376,7 +10383,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;workspace b168-story-review-b/quotes-a-e.md BL-279 第 3 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;報告 quotes-a-e.md BL-279 第 3 列"
           }
         },
         {
@@ -10396,7 +10403,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-279 第 4 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-279 第 4 列"
           }
         },
         {
@@ -10432,7 +10439,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-279 第 6 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-279 第 6 列"
           }
         },
         {
@@ -10447,7 +10454,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-279 第 7 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-279 第 7 列"
           },
           "reason": "「有定義嗎？」:有。只有需要人判斷產品 / UI / UX 的才人為觸發,其餘一律由機械條件叫起,寫成 T1–T6 決策表"
         },
@@ -10463,7 +10470,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-279 第 8 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-279 第 8 列"
           },
           "reason": "「每次確認增刪改之後的東西是否要落入自動觸發以及是否要落入人為觸發是否有原則可以規範？」:有,逐題照 T1–T6 決策表答;沒登記、或宣告的觸發跟實際接線不符都會紅"
         },
@@ -10480,7 +10487,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-279 第 9 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-279 第 9 列"
           }
         },
         {
@@ -10495,7 +10502,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-279 第 10 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-279 第 10 列"
           },
           "reason": "「此外，上述哪些應該落入CI有原則嗎？」:有,T4 那一條:不需要人判斷、量得出來的一律進 PR CI,太貴或只隨時間變的才放排程"
         },
@@ -10507,7 +10514,7 @@
           "reason": "「此外，同一項領域的檢查等內容是否都要確保有足夠SSOT?」:規則改了、實作它的檢查跟著改,由 BL-311 承接;本項只收門檻出處那一段",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-279 第 11 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-279 第 11 列"
           }
         },
         {
@@ -10518,7 +10525,7 @@
           "reason": "「這樣所有檢查等才能最新？」:同上一句,由 BL-311 承接",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-279 第 12 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-279 第 12 列"
           }
         },
         {
@@ -10564,7 +10571,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-279 第 13 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-279 第 13 列"
           }
         },
         {
@@ -10612,7 +10619,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-279 第 15 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-279 第 15 列"
           }
         },
         {
@@ -10662,7 +10669,7 @@
           ],
           "review": {
             "verdict": "漏做",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-279 第 16 列:判「部分」,差什麼見該列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-279 第 16 列:判「部分」,差什麼見該列"
           }
         },
         {
@@ -10673,7 +10680,7 @@
           "to": "BL-804",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-279 第 17 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-279 第 17 列"
           }
         },
         {
@@ -10693,7 +10700,7 @@
           "reason": "「我他媽從來沒有說過要指定模型吧？」:每版目標覆蓋核對不指定模型(work-process v24;0.1.0-beta.168 BL-753 ① 拿掉 goal-coverage.json 的 reviewerModel 與 scripts/lib/defense-health.mjs 的模型比對);沒指名不用寫成常設一條(BL-753 ②)",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-279 第 18 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-279 第 18 列"
           }
         }
       ]
@@ -12199,7 +12206,8 @@
         "2026-12-23 重查:帳本 102 筆合回點,退回重做的次數從 168-mp-next18 起有 6 筆合回點記到(next18、19、21、22、23、24);舊說明「還沒有一包記過」不成立",
         "2026-12-24「如期」補上做法:work-process.md 加「說好的時間」一段;離說好的時間不到 20 分或已經過了、還沒做完也沒記新的時間 → release:status「這一版走到哪」與合回點記帳後各印一行 🔔,寫該做什麼(scripts/lib/defense-health.mjs promiseReadings / formatPromiseNotice、scripts/tools/agent-token-readback.mjs --record);只印不擋。弄壞 10 種都紅。這一版說過的 4 次都沒趕上,照實記帳【AI 推導】",
         "2026-12-24 推出最後版本到請使用者決定要兩小時的根因:夜間整套最長一段 89–98 分(run 51499207979、51338803769),排在最後版本推出去之後才開始。work-process.md「說好的時間」加一句:超過 30 分鐘的檢查先用當時的整合分支跑一輪,最後候選只重跑受影響的;哪一顆是最後候選由協調者當場決定,程式判不了,登記為只有文字的規則(證據 governance/planning/2026-12-24-work-process-evidence-v34.md)【AI 推導】",
-        "2026-12-24 核對這一包時記的追蹤已修:只改 scripts/data/ 的三份清單(select-all-footer、switch-thumb-ring、field-text-left-edge)時,工具會說讀網頁的段可以引用,因為測試照路徑讀它們;現在照每一段讀得到的範圍列(scripts/gates/static/run-nightly-harness-for-changes.mjs「nightlyPartsToRerun」),三份各有對照【AI 推導】"
+        "2026-12-24 核對這一包時記的追蹤已修:只改 scripts/data/ 的三份清單(select-all-footer、switch-thumb-ring、field-text-left-edge)時,工具會說讀網頁的段可以引用,因為測試照路徑讀它們;現在照每一段讀得到的範圍列(scripts/gates/static/run-nightly-harness-for-changes.mjs「nightlyPartsToRerun」),三份各有對照【AI 推導】",
+        "2026-12-24 「說好的時間」那一句「最後候選只重跑受影響的」指到的工具補齊:改到元件就列出要重跑的段(scripts/gates/static/run-nightly-harness-for-changes.mjs「nightlyPartsToRerun」);那一段照新內容重判,有沒有照著重跑仍由協調者看【AI 推導】"
       ],
       "verifiedAt": "2f991b841",
       "quoteCoverage": [
@@ -12264,7 +12272,7 @@
           ],
           "review": {
             "verdict": "漏做",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 439bbc6b9 與草稿 0e8a5277;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 916587da"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 439bbc6b9;報告 W-k-close2-verdicts.json"
           }
         }
       ],
@@ -22807,7 +22815,7 @@
           "reason": "「而且你他媽要避免重讀的情況發生吧？」:寫進編排記憶「交接常備與額度」第 4 條(同一包一位代理做到底、修正與再驗用 SendMessage 續、併包、預算一次給夠、只讀要的、不輪詢、脈絡超過約 20 萬先寫狀態檔;commit af20a6874)",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;workspace b168-story-review-b/quotes-a-e.md BL-500 第 1 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;報告 quotes-a-e.md BL-500 第 1 列"
           }
         },
         {
@@ -22823,7 +22831,7 @@
           "reason": "「重讀不就是最浪費token的嗎」:是 —— 2026-12-19 14:00Z 起 agent-token-readback 實測快取讀取以十分之一折算約佔花費八成,寫進同一條的原因句;每個合回點的 contextCost 讀數由 --record 記(本項 (1) 的防線健康讀它)",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;workspace b168-story-review-b/quotes-a-e.md BL-500 第 2 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;報告 quotes-a-e.md BL-500 第 2 列"
           }
         }
       ],
@@ -30030,7 +30038,8 @@
         "2026-12-17 協調者查證(分流紀錄 M2):width-container.spec.md「禁止事項」第 3 條 vs :18 定位判準;dialog.spec.md「寬度檔位」收數字、「不加文字行寬上限」user 2026-11-15 原話;workspace apps/tasks project-settings 與 TypeSettingsDialog.tsx:13、298 程式註解記的擁有者決定(轉述)。",
         "2026-12-18 規格核對觀察(tmp/merge168/reports/gapfmt-review-r1.md「BL-586 第 8 列」附帶觀察):本項來自 user 2026-12-17 原話「tt 正在處理整塊內容設最大寬度時的排版規則，其實跟你之前處理的表單內容排版有異曲同工，你跟他要完整的脈絡以及我跟他說的原話，看是否要增刪改原則，來確保原則合理通用」(原話住 BL-586 source[3],出處 session 4bd070fa-d29a-4655-b827-81d1c968022e 2026-12-17T07:05:40.291Z);0.1.0-beta.169 派工時 --brief 印不出這句,派工單要另引 BL-586 source[3]",
         "2026-12-20 wc 包(分支 pkg/b168-wc,基底 2bd587149,提交 811b64b50 / 12ad5a779 / 後續著落與基線提交,最後 1bfd87d3f):WidthContainer 左右內距改讀元件層變數 --width-container-px(預設 = --layout-space-loose;width-container.tsx),DialogBody / SheetBody 的捲動內層與 SurfaceBody(PopoverBody 等包它的)把它設成 0 —— 放進浮層 body 時內容寬仍 = min(maxWidth, body 寬 − 2 × loose)、窄時兩側只有 body 那一個 loose、寬時在 body 裡置中;沒包的浮層照舊填滿(決策一不變)。width-container.spec.md 定位補判準「區塊比內容寬很多,不是是不是浮層」、禁止事項第 3 條改成「寬度檔位照內容選好的浮層裡也包一層」、版面規則 / 狀態疊加 / 何時用 / 邊界案例補浮層 body;出處段收 user 2026-11-15 原話與下游轉述(標轉述);layoutSpace 規則 1、overlay-surface SurfaceBody、ssot-index 補指向。",
-        "2026-12-20 wc 閘:header-content-sides-invariant 版心段在浮層 body 裡以 body 當所在區塊(元件層變數有值 = 在 body 裡,往上找第一個有左右內距的祖先),新增 3 則 test-only 範例(超大對話框、側滑面板、彈出面板)+ 1 則讀者範例;對照組 = body 把變數改回 loose(修前行為)→ 紅並指名 只有 3 則浮層 body 範例(超大對話框 / 側滑面板 / 彈出面板)各 8 格、共 24 處,全部是「兩側應 = loose 16、量到 32」或內容寬少 2 × loose(注入計數 1);sizing-props-invariant R7 只放行 *Content 那一層本身(修前整棵浮層子樹放行),selftest 兩題新紅、浮層 body 裡的 WidthContainer 一題綠,把舊放行法換回去時兩題新紅都變綠 = 量具看得到。"
+        "2026-12-20 wc 閘:header-content-sides-invariant 版心段在浮層 body 裡以 body 當所在區塊(元件層變數有值 = 在 body 裡,往上找第一個有左右內距的祖先),新增 3 則 test-only 範例(超大對話框、側滑面板、彈出面板)+ 1 則讀者範例;對照組 = body 把變數改回 loose(修前行為)→ 紅並指名 只有 3 則浮層 body 範例(超大對話框 / 側滑面板 / 彈出面板)各 8 格、共 24 處,全部是「兩側應 = loose 16、量到 32」或內容寬少 2 × loose(注入計數 1);sizing-props-invariant R7 只放行 *Content 那一層本身(修前整棵浮層子樹放行),selftest 兩題新紅、浮層 body 裡的 WidthContainer 一題綠,把舊放行法換回去時兩題新紅都變綠 = 量具看得到。",
+        "2026-12-24(bc486747c):浮層主體的量法不再靠範例 —— DialogBody / SheetBody / SurfaceBody 各開一則已經打開的範例,把 WidthContainer 放進去量兩側 = 一個 loose,拿掉主體的宣告必須紅。起因是使用者說小視窗裡的欄位直接填滿就好,彈出面板那則範例刪掉;側滑面板那則同理一起刪,超大對話框那則留"
       ],
       "verifiedAt": "2f991b841",
       "quoteCoverage": [
@@ -31760,7 +31769,7 @@
         "2026-12-23 收尾:原本記的四項變慢(首次渲染 1.16、搜尋 1.32、拖欄寬 1.08、排序 1.21)重量過,排序與首次渲染都量不出變慢(最後版 b8fe851ae 的倍率寫在 table-perf 包那幾則;另一台機器在 74bab30db 上量到同樣的結論);搜尋跟上一版一樣,拖欄寬變快。先前量到的排序 1.069、1.106 倍是大型記憶體回收剛好落在排序那一步。用包進兩份 React 的 0.1.0-beta.167 示範頁量的倍率(1.119、0.909、0.997)都不採用",
         "同內容標竿頁(AG Grid Community 37.0.0)缺的兩個數字有了:點一格進編輯 0.84 倍(0.76–0.90)、送出一格編輯 0.95 倍(0.90–1.04),各 90 次,量的是 2026-12-22 的建置(governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-21)。同一表裡還比標竿慢的只有勾一列,1.36 倍(1.27–1.44),但那一頁勾了之後我們多出批次操作列、AG Grid 沒有,不算同內容,重量的數字見 BL-011;約 20ms 是 Checkbox 自己的顏色過場,不屬表格(同檔 4-8)。BL-481 寫「由本項接著修 / 重量」的那幾格,讀數就是這裡",
         "沒量到:Mac、Windows、Safari、Firefox(都只在 Linux 的 Chromium 147 量);b8fe851ae 之後若再改表格或標籤列的程式,要重量才算",
-        "2026-12-24 重量(整合版 340b719de 對 0.1.0-beta.167;同一台機器、兩版輪流、每項各 72 次,載入 24 次;數字是整合版 ÷ 167 的中位數,括號是 95% 範圍):勾一列 0.55(0.53–0.58)、拖欄寬 0.52(0.50–0.55)、點一格進編輯 0.65(0.62–0.69)、送出一格 0.34(0.33–0.36)、搜尋 0.91(0.85–0.97)、排序 0.99(0.96–1.03)、第一次畫出來 1.02(0.97–1.06)、載入的運算 0.98(0.96–1.01)。沒有一項變慢。連續排序三次時第二次多 14%(1.11–1.19),第一、三次各少 8%、5%,合起來打平。只量 Linux 的 Chromium。那一輪的瀏覽器沒有帶 --single-process(只帶 --no-sandbox,每一格各開一個),這些動作都是點、拖、打字,沒有一項用到滾輪,所以快速捲動那邊的量具問題不影響這些數字;快速捲動另外量。原始數字、腳本與重算方法:ajenchen/workspace 分支 claude/b168-goals-final 的 b168-goals-final/evidence/table-speed/。到 acac69f60 為止,表格只改了註解,Tag 與溢出指示的元件程式沒有再改"
+        "2026-12-24 重量(整合版 340b719de 對 0.1.0-beta.167;同一台機器、兩版輪流、每項各 72 次,載入 24 次;數字是整合版 ÷ 167 的中位數,括號是 95% 範圍):勾一列 0.55(0.53–0.58)、拖欄寬 0.52(0.50–0.55)、點一格進編輯 0.65(0.62–0.69)、送出一格 0.34(0.33–0.36)、搜尋 0.91(0.85–0.97)、排序 0.99(0.96–1.03)、第一次畫出來 1.02(0.97–1.06)、載入的運算 0.98(0.96–1.01)。沒有一項變慢。連續排序三次時第二次多 14%(1.11–1.19),第一、三次各少 8%、5%,合起來打平。只量 Linux 的 Chromium。那一輪的瀏覽器沒有帶 --single-process(只帶 --no-sandbox,每一格各開一個),這些動作都是點、拖、打字,沒有一項用到滾輪,所以快速捲動那邊的量具問題不影響這些數字;快速捲動另外量。原始數字、腳本與重算方法另外留著。到 acac69f60 為止,表格只改了註解,Tag 與溢出指示的元件程式沒有再改"
       ],
       "verifiedAt": "2f991b841",
       "doneRef": "0.1.0-beta.168"
@@ -33359,7 +33368,7 @@
           "reason": "「照你建議」:快捷鍵本來就在選單項的名稱裡(瀏覽器實測是「複製 ⌘C」),卡片寫聽不到是寫錯;畫面與程式都沒改,規格寫明。沒有用真的報讀軟體聽過",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的規格核對機(報告:ajenchen/workspace claude/b168-review 的 b168-review/user-words-841.md)"
+            "by": "沒參與實作的規格核對機(報告:user-words-841.md)"
           }
         }
       ]
@@ -35352,7 +35361,7 @@
         "component": "quality-design"
       },
       "orderReason": "排 0.1.0-beta.168(②:這一版必過的關卡過不了 —— WidthContainer(2026-12-16,17a321147,BL-586)與 Columns(2026-12-19,ce4389642,BL-724)是這一版新增、還沒發布的元件,AGENTS.md「稽核 canonical」新元件 merge 必過 Tier 1 /component-quality-gate;D5 Layer A visual-audit --scope=component 印 INSTRUMENT-FAIL 對不到任何 scenario,不補場景就過不了;AgentPanel 同族一起補;協調者核定 notes/b168/rejudge/coord-rulings.md)",
-      "title": "WidthContainer、Columns、AgentPanel、SplitButton 的視覺場景都補了,剩 19 張 Ubuntu 基準圖沒寫入:19 張 user 都說過「可以改」(13 張 2026-12-22,AgentPanel 6 張 2026-12-24),在最後候選拍了就能寫",
+      "title": "WidthContainer、Columns、AgentPanel、SplitButton 的視覺場景都補了,剩 18 張 Ubuntu 基準圖沒寫入:AgentPanel 6、Columns 2、SplitButton 8、WidthContainer 2,user 2026-12-24 都看圖後說過「可以改」",
       "suggestion": "在 scripts/data/visual-assertions.json 補 WidthContainer 的場景(展示「設定頁與右側面板」、設計規格「寬窄對照」;浮層 body 那幾則開啟狀態可加 padding4Sided horizontal 斷言),照 .github/workflows/visual-regression.yml 檔頭 update_baseline 流程補 Ubuntu 基準圖(新場景沒有基準圖時一般模式記 diff error、fail-closed);Columns 與 AgentPanel 同一件事一起補(規格核對照 visual-audit.mjs 的比對法掃 71 個元件,沒有場景的就這三個)",
       "evidence": [
         "2026-12-20 wc 包(da8e7a8b7 的乾淨建置):node scripts/gates/browser/visual-audit.mjs --static --scope=component:WidthContainer 結束碼 1,印「[visual-audit] ✗ INSTRUMENT-FAIL scope=component:WidthContainer 對不到任何 scenario」;scripts/data/visual-assertions.json 147 個場景沒有一個 id 含 -widthcontainer- 或 -columns-(filterScenarios 以 `-${元件名}-` 比對 id)。補場景要推送後跑 workflow_dispatch 補拍基準圖,本包不推送,交協調者",
@@ -35368,7 +35377,11 @@
         "使用者看過那一頁、沒有留言:AgentPanel 的對話清單、一般對話淺色與深色、請你選的卡片淺色與深色(第 23 卡)、尺寸說明頁(第 24 卡)共 6 張,放在看圖頁第三版第 23、24 卡(頁首寫「1 到 24 都可以的話，回我一句『都可以改』」)。他的留言一路留到最後的 A 到 E 題,第 23、24 卡沒有;看完後說了一句總括的話:「我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨」(使用者 2026-12-23T00:17:02Z,逐字)。這不是逐張說可以,也不是「可以改」",
         "還沒有「可以改」這句話,所以不能寫進標準圖:apply-approved-baselines.mjs 的 affirmativeApproval 拿這句實跑,結果是拒絕(原話裡沒有「可以改」)",
         "另外 13 張(SplitButton 8、WidthContainer 3、Columns 2)的原話「兩組新元件可以改」,同一支工具實跑會收",
-        "2026-12-24 使用者 10:11:18Z 回「可以改」(整則),答的是協調者 10:10:33Z 的「這 8 張可以的話,請回「可以改」」;圖 10:10:31Z 傳給他。這一項是其中 AI 助理面板的 6 張;候選上重拍的跟他看過的不一樣就要重給他看"
+        "2026-12-24 使用者 10:11:18Z 回「可以改」(整則),答的是協調者 10:10:33Z 的「這 8 張可以的話,請回「可以改」」;圖 10:10:31Z 傳給他。這一項是其中 AI 助理面板的 6 張;候選上重拍的跟他看過的不一樣就要重給他看",
+        "2026-12-24:WidthContainer 原本 3 張場景,彈出面板那一張不拍了(範例刪掉,bc486747c);剩「主區」與「寬窄對照」2 張",
+        "2026-12-24 使用者 10:20:44Z 回「可以改」(那一則的第一段,自成一段),答的是協調者 10:16:41Z 的題目:左右分欄 2 張、直排表單淺色與深色、步驟、批次操作列 4 張、看圖頁上他說過「其他都可以」的 43 張,共 49 張。圖都在題目之前傳給他(10:11:18Z、10:13:53Z、10:16:31Z)。這一項是其中左右分欄(Columns)2 張",
+        "2026-12-24 重新核對:「兩組新元件可以改」(2026-12-22T15:03Z)是他還沒看到圖時回的,不能拿來當 SplitButton 8、WidthContainer 3 的核准。SplitButton 總覽淺、深兩張後來又變了,WidthContainer「切換區塊寬度」改成三個選項、拿掉量測數字。這 11 張 10:27:59Z 傳了現在的圖給他",
+        "2026-12-24 使用者 10:39:52Z 要求把第 11 張(WidthContainer「彈出面板主體裡的最大寬」)那則範例整個刪掉,標準圖一起拿掉;其他 10 張 10:41:57Z 回「1.可以改」。候選上重拍的跟他看過的不一樣就要重給他看"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -37500,7 +37513,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 439bbc6b9 與草稿 0e8a5277;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 916587da"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 439bbc6b9;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -37524,7 +37537,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-804 第 2 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-804 第 2 列"
           }
         },
         {
@@ -37540,7 +37553,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;workspace b168-story-review-b/quotes-a-e.md BL-804 第 3 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;報告 quotes-a-e.md BL-804 第 3 列"
           }
         },
         {
@@ -37600,7 +37613,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 439bbc6b9 與草稿 0e8a5277;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 916587da"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 439bbc6b9;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -37637,7 +37650,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-804 第 5 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-804 第 5 列"
           }
         },
         {
@@ -37653,7 +37666,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-804 第 6 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-804 第 6 列"
           }
         },
         {
@@ -37664,7 +37677,7 @@
           "to": "BL-894",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-804 第 7 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-804 第 7 列"
           }
         },
         {
@@ -37680,7 +37693,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-804 第 8 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-804 第 8 列"
           }
         },
         {
@@ -37696,7 +37709,7 @@
           ],
           "review": {
             "verdict": "漏做",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-804 第 9 列:判「部分」,差什麼見該列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-804 第 9 列:判「部分」,差什麼見該列"
           }
         },
         {
@@ -37712,7 +37725,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;workspace b168-story-review-b/quotes-a-e.md BL-804 第 10 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;報告 quotes-a-e.md BL-804 第 10 列"
           }
         },
         {
@@ -37728,7 +37741,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-804 第 11 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-804 第 11 列"
           }
         },
         {
@@ -37738,7 +37751,7 @@
           "reason": "「你目前做的北極星以及所有可以達成北極星的事情都是這版的事情」:還差兩件,都沒有人同意延:本項第 9 句:清單上的畫面他 07:18Z 在看圖頁回「其他都可以」,標籤清除那一件(BL-1002)07:27Z 給他看過改前改後圖,他 07:28Z 回「標籤的圖沒問題」,已做完;剩標準圖重拍;BL-313 的「如期」要補做完的時間。使用者同意留到下一版的有 token 占比(BL-338)、換一家 AI 的對照(BL-894)、第一次檢查就全過的比例(BL-1021)。接手 BL-804(本項,排 0.1.0-beta.168)",
           "review": {
             "verdict": "漏做",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 439bbc6b9 與草稿 0e8a5277;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 916587da"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 439bbc6b9;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -37772,7 +37785,7 @@
           "reason": "「為何？」:根因:最長的那一輪檢查排在最後版本推出去之後才開始跑,是排法不夠平行,不是檢查非得等。09:06:15Z 回他了;規則補了一句「推最後候選前,超過 30 分鐘的檢查先用當時的整合分支跑一輪」(4554547c1),下一版照這樣排",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 1e66a959e 與草稿 dbfb7ca3;workspace claude/b168-story-review-b b168-story-review-b/W-BL-804-six-verdicts.json @ 948702e8"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 1e66a959e;報告 W-BL-804-six-verdicts.json"
           }
         },
         {
@@ -37794,7 +37807,7 @@
           "reason": "「每次發版前都一定要夜間檢查？」:不用。夜間檢查每晚自己跑,跟發版分開;連續 2 次沒綠、又沒有人接手,才擋。這一版例外,發版前要看到它完整綠一次,因為把它修好是這一版的目標之一(BL-055)",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 77d9bf620 與草稿 c8caca13;workspace claude/b168-story-review-b b168-story-review-b/W-BL-804-six-verdicts.json @ 6a8955a4"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 77d9bf620;報告 W-BL-804-six-verdicts.json"
           }
         }
       ],
@@ -37961,7 +37974,7 @@
       "status": "done",
       "order": 130,
       "orderReason": "排 0.1.0-beta.168(user 2026-12-22「反正就是要永遠自動確保所有公開的地方不得出現禁用字」;DS 這一半本版已落地,私有 repo 那一半要開 PR 進 main,彙整後一次請 user 核准)",
-      "suggestion": "私有 repo 的掃描程式與流程開一個 PR 進 main(不帶交接資料);合併後 DS 的推送檢查改用 main 上的那一份(PUBLIC_PUSH_SCAN_REF 預設就是 main),再推一次驗證。",
+      "suggestion": "私有 repo 的掃描程式與流程開一個 PR 進 main(只帶掃描程式);合併後 DS 的推送檢查改用 main 上的那一份(PUBLIC_PUSH_SCAN_REF 預設就是 main),再推一次驗證。",
       "rootCause": "public-surfaces-not-scanned-before-publish",
       "source": [
         {
@@ -37995,10 +38008,10 @@
       ],
       "evidence": [
         "scripts/tools/public-push-check.mjs 與 .husky/pre-push(f92e80487):推送前只掃公開 repo 還沒有的 commit;2026-12-22 首次實推被擋下 1 處、改字後通過(5ef85a9e3)",
-        "2026-12-22 查:私有 repo 的掃描程式與每日掃描在交接分支,main 上還沒有(git log origin/main -- apps/repo-health/scripts/public-push-scan.mjs 無結果)",
+        "2026-12-22 查:私有 repo 的掃描程式與每日掃描還在工作分支,main 上還沒有(git log origin/main -- apps/repo-health/scripts/public-push-scan.mjs 無結果)",
         "found-by/user-followup",
         "2026-12-22 user 同意每天自動掃一次公開內容,前提是完全不影響作者與協作者效率:排程在背景跑、不進必過檢查、沒命中不通知任何人",
-        "2026-12-22 做法備妥:workspace 分支 claude/denylist-public-scan 的 1c4a278d,四支自測全過,可以乾淨併入主線;實跑過一次(run 51048396787)。先合掃描會紅,要等 0.1.0-beta.168 合併",
+        "2026-12-22 做法備妥:掃描程式的四支自測全過,可以乾淨併入主線;實跑過一次(run 51048396787)。先合掃描會紅,要等 0.1.0-beta.168 合併",
         "2026-12-22 協調者 11:36:28Z 給 user 的建議:每天自動掃公開內容:你要求過永遠自動確保,直接做;等產品升級 168 時一起放進主線,之後才會每天跑。 user 11:37:58Z 送出的回答見 source[3]",
         "2026-12-22 user 的前提是完全不影響作者和協作者效率。實測:每日掃描一次 59 秒(run 51048396787),排在每天 17:41 UTC 背景跑,不擋 PR 也不擋推送,沒有人等;推送前掃描最近 30 次中位 52 秒、最長 386 秒,只有推送 DS 的人等"
       ],
@@ -38405,6 +38418,22 @@
           "goal": {
             "notTaken": "同一塊標題區的排版要求,目標已在同一項(美觀、資訊架構清楚、好讀好懂)"
           }
+        },
+        {
+          "date": "2026-12-24",
+          "quote": "還是元件也用像是子層、距容器外框那種 pattern？看起來更整齊？\n\n尺寸「384 × 32 px」這類的可以放在 layer properties 右上角那個單位px的位置吧？然後就不用顯示「單位px」？\n\n反正你評估我上述是否合理，然後讓這個區塊美觀、資訊架構清楚且容易被閱讀且容易被理解",
+          "ref": "session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T10:20:44.620Z(對話,同一則的第二段到第四段;第一段「可以改」答標準圖,最後一段答四個說明頁,另外登記;原文與送出時間從對話紀錄讀回,10:21:40Z 進到協調者那一回合;由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "同一塊標題區的排版要求,目標已在同一項(美觀、資訊架構清楚、好讀好懂)"
+          }
+        },
+        {
+          "date": "2026-12-24",
+          "quote": "這個怎麼長得不一樣",
+          "ref": "session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T10:46:36.404Z(對話,附標題區其他狀態那張圖裡「量距離」那一格的截圖;原文與送出時間從對話紀錄讀回;由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "同一塊標題區的一列,目標已在同一項"
+          }
         }
       ],
       "suggestion": "合回後讀一次 PR CI 的 verify-browser-cursor 時間:流程畫布檢查讓這個 job 估約 13.5 分(上限 15)。超過就搬到較空的 job。Figma Dev Mode 有、我們沒有的七項(含看到並複製元件用法程式碼):使用者 2026-12-22 決定不做,除非他主動要求。",
@@ -38464,7 +38493,14 @@
         "2026-12-24 使用者看過「剛選到、名稱還沒到、名稱到了」的對照圖後逐字:「圖一我覺得方向基於上沒有什麼問題，但這邊的排版足夠美觀好閱讀？」。45cc91b68 改四件:「子層」對第一排標籤,不再浮在兩排中間;圖示的載入說明從標題的字開始,換成名稱時左緣不動;標題、名稱、子層三行之間都是 8px;選到圖示時,元件模式不列內部線條,DOM 模式還是會列(直接點線條,或選到圖示後按向下鍵也選得到)",
         "2026-12-24 第一次選的不是圖示時,「正在載入…」另起一行會把下面推開 17px 再縮回,面板 320px 寬時名稱到了還會多折一行。45cc91b68 把說明放在標題後方、名稱之後會出現的位置,名稱到了原地換字。真的點選 151 段(400、320、1140px;慢網路、等超過 10 秒、讀取失敗、中途換選、換到圖示、圖示換到按鈕),下面都沒有移動。test-devmode-visual.mjs 那一項從三個圖示改成七種情況,也量對齊與間距;在改之前的站台和弄壞九種的站台上都會紅。前一筆寫的「拉窄又等很久會再移 15px」也一起收掉",
         "2026-12-24 標題和元件名放不下會截短,滑過看得到全文;鍵盤要展開「階層」看。面板 320px 寬時,那一列的元件名原本也被截短,45cc91b68 改成放不下就換行",
-        "2026-12-24 Dev Mode 切到 DOM、面板在下方、選到圖示時,線條清單會換位置:名稱晚到那一次排在標題的下一排,展開「階層」或再選一次(設計系統自己畫的圖示)就跳到標題右邊。1a5dfe0b3 改成固定在下一排。套件圖示與自己畫的圖示,在還在載入、名稱到了、再選一次三個時間點位置都一樣。test-devmode-visual.mjs 加上這兩種情況,在修之前的站台和弄壞兩種的站台上都會紅"
+        "2026-12-24 Dev Mode 切到 DOM、面板在下方、選到圖示時,線條清單會換位置:名稱晚到那一次排在標題的下一排,展開「階層」或再選一次(設計系統自己畫的圖示)就跳到標題右邊。1a5dfe0b3 改成固定在下一排。套件圖示與自己畫的圖示,在還在載入、名稱到了、再選一次三個時間點位置都一樣。test-devmode-visual.mjs 加上這兩種情況,在修之前的站台和弄壞兩種的站台上都會紅",
+        "2026-12-24 標題區照使用者 09:44:59Z 與 10:20:44Z 兩則改版,6decf284d:標題只剩一行,「父層」「階層」在最右邊;往下每一列都是標籤和值,依序是「元件」「子層」、距離,選到圖示時多一列「圖示來源」;值從同一條線開始,列和列之間是同一種線;整個元素的尺寸移到 Layer properties 右上,代替「單位 px」,切到 Code 時在 CSS 標題列的同一個位置。落在 packages/storybook-config/addons/ds-devmode/Panel.tsx:571(兩列)、packages/storybook-config/addons/ds-devmode/Panel.tsx:173(尺寸)、packages/storybook-config/addons/ds-devmode/Panel.tsx:700(標題)與 panel-styles.ts 的 .fact。看過三版圖,10:39:52Z 回「標題區照第三版排，可以嗎？可以」",
+        "2026-12-24 真的點選 92 段(400、320、1140 px;慢網路、讀取失敗;七種目標),從剛選到、等名稱到名稱到齊,標題、子層、下方內容一次都沒有移動",
+        "2026-12-24 test-devmode-visual.mjs 的 checkLateNames 照新規則改寫:每一列的標籤、值、線,尺寸的位置與數字,在等名稱、名稱到齊、切到 DOM 或 Code 時各量一次;等名稱、收起階層、換選回來後,下面的位置都不能變。七種情況,弄壞十種都會紅",
+        "2026-12-24 使用者看量距離那張圖(標籤「兩者距離」、整列紅底)後逐字:「這個怎麼長得不一樣」。e49acce4f 改成跟其他列一樣:紅底、圓角、內縮、自己的欄寬都拿掉,標籤是灰字,只有數值是紅字;標籤由「Sibling distance」改成「兩者距離」。e49acce4f 之後落在 packages/storybook-config/addons/ds-devmode/Panel.tsx:144",
+        "2026-12-24 核對抓到:旁邊同時有元件和容器時,量距離會由兩列變一列,下面往上跳 34 px(下方面板 32 px);窄面板的數字折成兩行時,移 23 px。e49acce4f 一起收掉:只換第一列的字,「距容器外框」留在原位,列高跟平常一樣",
+        "2026-12-24 checkLateNames 加量兩種:旁邊同時有元件和容器、280 px 寬的數字折成兩行。平常和量距離時逐列比位置、高度、顏色、粗細、底色、圓角,弄壞四種都會紅。check-handoff.mjs 原本靠那一列的 class 認它消失了沒,改成認字",
+        "2026-12-24 標題區改版時弄壞的一件,e9d15be90 修好:圖示的舊名有兩三個、或面板拉窄時,名稱到了「圖示來源」會折成兩行,下面往下推 24 px(320 px 寬時 8 種舊名有 5 種)。改成固定一行,套件名不縮,舊名放不下就截短,滑過看全文。8 種舊名 × 7 種寬度共 56 格,列高都一樣;舊寫法與把套件名一起縮短都會紅"
       ],
       "quoteCoverage": [
         {
@@ -38480,7 +38516,7 @@
           "reason": "「現在 dev mode 和 UI flow 相關技能和相關畫布大概都有一定的完成度」:是現況說明,在既有外掛與技能上改,沒有另做一套",
           "review": {
             "verdict": "做到",
-            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;workspace b168-rootcause/quotes-809/quotes-809.md 第 1 句"
+            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;報告 quotes-809.md 第 1 句"
           }
         },
         {
@@ -38496,7 +38532,7 @@
           "reason": "「但希望選中的元件若是 ds 公開元件的話也能夠在面板上看出來是什麼元件」:名稱取自套件公開匯出,沿用面板既有的字級、間距與 token 底色",
           "review": {
             "verdict": "做到",
-            "by": "核對者(C 台),2026-12-24,底 cbd27d40e 加 d1aaf54c7、d3f98a240,自己建置打開面板看;workspace claude/b168-review-last b168-review-last/mid-merge-review.md。沒寫過這段程式與這張表,但 d3f98a240 有一段是照這位核對者給的修法改的;本人說明這一句的判定不靠那一段"
+            "by": "核對者(C 台),2026-12-24,底 cbd27d40e 加 d1aaf54c7、d3f98a240,自己建置打開面板看;報告 mid-merge-review.md。沒寫過這段程式與這張表,但 d3f98a240 有一段是照這位核對者給的修法改的;本人說明這一句的判定不靠那一段"
           }
         },
         {
@@ -38512,7 +38548,7 @@
           "reason": "「並確認到底還有多少bug以及效能待改善以及體驗要改善的地方？」:修掉派工列的六項與另外找到的 12 項,複驗後又修 11 項;還剩的列在 BL-861、BL-912、BL-982、BL-983 與本項的追蹤",
           "review": {
             "verdict": "做到",
-            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;workspace b168-rootcause/quotes-809/quotes-809.md 第 3 句"
+            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;報告 quotes-809.md 第 3 句"
           }
         },
         {
@@ -38532,7 +38568,7 @@
           "reason": "「全盤檢查，尤其捲動、拖拉、平移以及選取元件的回饋速度等等」:十種情境乘十二種操作實際走過,前後同方法量效能",
           "review": {
             "verdict": "做到",
-            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;workspace b168-rootcause/quotes-809/quotes-809.md 第 4 句"
+            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;報告 quotes-809.md 第 4 句"
           }
         },
         {
@@ -38560,7 +38596,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;workspace b168-rootcause/quotes-809/quotes-809.md 第 5 句"
+            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;報告 quotes-809.md 第 5 句"
           }
         },
         {
@@ -38580,7 +38616,7 @@
           "reason": "「我知道資源有限，但哪邊可以讓使用者等待哪邊不行，其實也是使用體驗的一環吧？」:點選、滑過、拖曳、縮放不等;短暫等待先給能用的內容;最重的取景留在建置時",
           "review": {
             "verdict": "做到",
-            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;workspace b168-rootcause/quotes-809/quotes-809.md 第 6 句"
+            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;報告 quotes-809.md 第 6 句"
           }
         },
         {
@@ -38600,7 +38636,7 @@
           "reason": "「要如何取得平衡是要研究思考的吧？」:逐個等待點走查並決定何時提示、何時可重試,逐列寫在交件報告「等待時的回饋」",
           "review": {
             "verdict": "做到",
-            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;workspace b168-rootcause/quotes-809/quotes-809.md 第 7 句"
+            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;報告 quotes-809.md 第 7 句"
           }
         },
         {
@@ -38620,7 +38656,7 @@
           "reason": "「且也要避免等待卻沒有回饋讓人誤以為是bug的情況吧？」:圖片、連線、規格、元件名稱還沒到或失敗都有說明,可直接重試,元件名稱要重新整理或重開 Dev Mode 才會再讀。外開的新分頁只有 Storybook 自己的等待圈與錯誤頁,要重新整理;我們另加的說明是使用者 2026-12-23T07:44:36Z 問「若有的話為何還要另外加？」之後拿掉的",
           "review": {
             "verdict": "做到",
-            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;workspace b168-rootcause/quotes-809/quotes-809.md 第 8 句"
+            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;報告 quotes-809.md 第 8 句"
           }
         },
         {
@@ -38636,20 +38672,66 @@
           "reason": "「反正這些都是目標的冰山一角，我只是想確保你有顧慮到而已」:列為驗收主軸,另查鍵盤、觸控、窄畫面與斷線",
           "review": {
             "verdict": "做到",
-            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;workspace b168-rootcause/quotes-809/quotes-809.md 第 9 句"
+            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;報告 quotes-809.md 第 9 句"
           }
         },
         {
           "source": 2,
           "sentence": "第五題少的那七項目，除非我有主動親口要求，否則都先不做，我有要求的反而是跟 task app ui flow story... session溝通過的備註功能",
-          "state": "open",
-          "reason": "「第五題少的那七項目，除非我有主動親口要求，否則都先不做，我有要求的反而是跟 task app ui flow story... session溝通過的備註功能」:七項都先不做,已從建議拿掉;備註功能在 BL-815 做完、等 user 看成品圖。接手 BL-809(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "split",
+          "reason": "一句講兩件事,分開寫",
+          "parts": [
+            {
+              "text": "第五題少的那七項目，除非我有主動親口要求，否則都先不做，",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "governance/backlog/items.json:38410",
+                  "anchor": "使用者 2026-12-22 決定不做,除非他主動要求。\","
+                }
+              ],
+              "reason": "「第五題少的那七項目，除非我有主動親口要求，否則都先不做」:照做,七項都沒做,也從建議拿掉"
+            },
+            {
+              "text": "我有要求的反而是跟 task app ui flow story... session溝通過的備註功能",
+              "state": "out-of-scope",
+              "to": "BL-815",
+              "reason": "「我有要求的反而是跟 task app ui flow story... session溝通過的備註功能」:備註功能由那一項做,只剩重拍的圖給他看"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 16 句:「七項先不做」已照辦,備註那一半由 BL-815 接,去處對;「做到」只代表去處對"
+          }
         },
         {
           "source": 3,
           "sentence": "第4題少的那七項目，除非我有主動親口要求，否則都先不做，我有要求的反而是跟 task app ui flow story... session溝通過的備註功能",
-          "state": "open",
-          "reason": "「第4題少的那七項目，除非我有主動親口要求，否則都先不做，我有要求的反而是跟 task app ui flow story... session溝通過的備註功能」:同上一句。接手 BL-809(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "split",
+          "reason": "一句講兩件事,分開寫",
+          "parts": [
+            {
+              "text": "第4題少的那七項目，除非我有主動親口要求，否則都先不做，",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "governance/backlog/items.json:38410",
+                  "anchor": "使用者 2026-12-22 決定不做,除非他主動要求。\","
+                }
+              ],
+              "reason": "「第4題少的那七項目，除非我有主動親口要求，否則都先不做」:照做,七項都沒做,也從建議拿掉"
+            },
+            {
+              "text": "我有要求的反而是跟 task app ui flow story... session溝通過的備註功能",
+              "state": "out-of-scope",
+              "to": "BL-815",
+              "reason": "「我有要求的反而是跟 task app ui flow story... session溝通過的備註功能」:備註功能由那一項做,只剩重拍的圖給他看"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 16 句:「七項先不做」已照辦,備註那一半由 BL-815 接,去處對;「做到」只代表去處對"
+          }
         },
         {
           "source": 4,
@@ -38836,7 +38918,7 @@
           "reason": "「為何縮放不是根據我的cursor所在去縮放」:標題、編號、備註在畫面上大小不變,用平面座標算中心會越放越遠;改用標籤固定在平面上的那一點",
           "review": {
             "verdict": "做到",
-            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;workspace b168-rootcause/quotes-809/quotes-809.md 第 22 句"
+            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;報告 quotes-809.md 第 22 句"
           }
         },
         {
@@ -38852,7 +38934,7 @@
           "reason": "「為何會一直漂去別的地方」:另一個原因是瀏覽器先把畫布捲走,滾輪才交給網頁;畫布不再讓瀏覽器自己捲",
           "review": {
             "verdict": "做到",
-            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;workspace b168-rootcause/quotes-809/quotes-809.md 第 23 句"
+            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;報告 quotes-809.md 第 23 句"
           }
         },
         {
@@ -38872,7 +38954,7 @@
           "reason": "「我明明要放大的東西一直放大之後卻跑出畫布外」:同上;全圖時藏起來的說明文字也不再被當成標籤",
           "review": {
             "verdict": "做到",
-            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;workspace b168-rootcause/quotes-809/quotes-809.md 第 24 句"
+            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;報告 quotes-809.md 第 24 句"
           }
         },
         {
@@ -38888,7 +38970,7 @@
           "reason": "「縮小也有一樣的問題吧」:放大縮小走同一段程式,一起修好",
           "review": {
             "verdict": "做到",
-            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;workspace b168-rootcause/quotes-809/quotes-809.md 第 25 句"
+            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;報告 quotes-809.md 第 25 句"
           }
         },
         {
@@ -38904,7 +38986,7 @@
           "reason": "「Figma根本不是這種體驗吧」:游標指著的地方留在游標下;沒有和 Figma 並排量過,不說一樣",
           "review": {
             "verdict": "做到",
-            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;workspace b168-rootcause/quotes-809/quotes-809.md 第 26 句"
+            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;報告 quotes-809.md 第 26 句"
           }
         },
         {
@@ -38920,7 +39002,7 @@
           "reason": "「root cause?」:上面兩個原因,都有重現和改前會紅的檢查",
           "review": {
             "verdict": "做到",
-            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;workspace b168-rootcause/quotes-809/quotes-809.md 第 27 句"
+            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;報告 quotes-809.md 第 27 句"
           }
         },
         {
@@ -38936,7 +39018,7 @@
           "reason": "「反正你要確保游標在哪裡滑鼠縮放就是要以那邊為中心吧」:畫面、標題、編號、備註、空白處都以游標為中心",
           "review": {
             "verdict": "做到",
-            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;workspace b168-rootcause/quotes-809/quotes-809.md 第 28 句"
+            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;報告 quotes-809.md 第 28 句"
           }
         },
         {
@@ -38952,7 +39034,7 @@
           "reason": "「Figma也都這樣做吧」:我們的畫布用滾輪縮放是照游標。Figma 那一半只查到論壇,說法不一:有人回答滾輪是照滑鼠指的地方,也有人抱怨縮放都以畫面中央為中心;官方說明沒寫中心在哪,也沒有並排量過",
           "review": {
             "verdict": "做到",
-            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;workspace b168-rootcause/quotes-809/quotes-809.md 第 29 句"
+            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;報告 quotes-809.md 第 29 句"
           }
         },
         {
@@ -38984,7 +39066,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;workspace b168-rootcause/quotes-809/quotes-809.md 第 30 句,照兩段寫法判"
+            "by": "沒寫過這一句實作的核對者(D 台),2026-12-24,底 14696e86e;報告 quotes-809.md 第 30 句,照兩段寫法判"
           }
         },
         {
@@ -39022,8 +39104,22 @@
         {
           "source": 13,
           "sentence": "圖一我覺得方向基於上沒有什麼問題，但這邊的排版足夠美觀好閱讀？",
-          "state": "open",
-          "reason": "「圖一我覺得方向基於上沒有什麼問題，但這邊的排版足夠美觀好閱讀？」:圖一是選到圖示時的面板。第一次改好的(45cc91b68,圖 6)他 09:20Z 回「還可以」,09:44Z 又要求標題區再改四點(同一項的下一則),所以排版還沒定;新的一版做好、給他看過再判;接手 BL-809(本項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/panel-styles.ts:42",
+              "anchor": "The title, then one row for each fact down to the distances"
+            },
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:716",
+              "anchor": "{display(current)}"
+            }
+          ],
+          "reason": "「圖一我覺得方向基於上沒有什麼問題，但這邊的排版足夠美觀好閱讀？」:圖一是選到圖示時的面板。照他後面兩則意見改了兩次,第三版的圖(圖10)他 10:39:52Z 回「可以」",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 1 句:標題一行、下面全是標籤加值,圖和實際一致;落地改指第三版是對的"
+          }
         },
         {
           "source": 13,
@@ -39048,62 +39144,274 @@
         {
           "source": 14,
           "sentence": "這樣排你覺得可以嗎？",
-          "state": "open",
-          "reason": "「這樣排你覺得可以嗎？」:這是問他的題目,附 Dev Mode 標題區改前改後的圖 6(09:14Z)。問的是三件:選到圖示時不再列裡面的線條、「正在載入」對齊標題文字而且名稱到了在原地換字、「子層」兩個字對齊第一排。三件都照圖做了(45cc91b68);其中「正在載入」與「子層」的位置他 09:44Z 要求再改,見下一則;接手 BL-809(本項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:626",
+              "anchor": "const parts = !children.length ? peers : icon && pickMode !== 'dom' ? [] : children"
+            },
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/panel-styles.ts:42",
+              "anchor": "The title, then one row for each fact down to the distances"
+            }
+          ],
+          "reason": "「這樣排你覺得可以嗎？」:問他的題目,附圖 6,問的是三件。「選到圖示時不列裡面的線條」照做;「正在載入」與「子層」的位置他後來要求再改,由第三版蓋掉",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 2 句:元件模式選到圖示沒有子層那一列;落地改指第三版是對的"
+          }
         },
         {
           "source": 14,
           "sentence": "還可以",
-          "state": "open",
-          "reason": "「還可以」:同意上一句那三件,照圖 6 做(45cc91b68)。他 09:44Z 又要求標題區再改,「還可以」只剩「選到圖示時不列裡面的線條」這一件照舊有效;另外兩件等新圖給他看過再判;接手 BL-809(本項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:626",
+              "anchor": "const parts = !children.length ? peers : icon && pickMode !== 'dom' ? [] : children"
+            },
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/panel-styles.ts:42",
+              "anchor": "The title, then one row for each fact down to the distances"
+            }
+          ],
+          "reason": "「還可以」:同意上一句那三件;後來改掉的兩件,第三版的圖他 10:39:52Z 回「可以」",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 2 句:元件模式選到圖示沒有子層那一列;落地改指第三版是對的"
+          }
         },
         {
           "source": 15,
           "sentence": "圖一，元件名稱是否一律都換行顯示？",
-          "state": "open",
-          "reason": "「圖一，元件名稱是否一律都換行顯示？」:對,元件名稱一律自己一行,排在標題下面,不再跟標題搶寬度;名稱晚到時下面的內容不跳動。S3 台在做,圖給他看過、合進後補落地處;接手 BL-809(本項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:579",
+              "anchor": "function Origin({ node, icon, names }"
+            }
+          ],
+          "reason": "「圖一，元件名稱是否一律都換行顯示？」:對,不跟標題擠同一行。放哪裡他 10:20Z 再改:跟子層、距容器外框一樣做成一列「元件」。名稱晚到時下面不移",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 3 句:「元件」永遠自成一列,不在元件裡就寫「無」"
+          }
         },
         {
           "source": 15,
           "sentence": "否則容易變成ellipsis?",
-          "state": "open",
-          "reason": "「否則容易變成ellipsis?」:對,跟標題擠在同一行才會被截短。右側面板 400px 時要看得到全名。S3 台在做,圖給他看過、合進後補落地處;接手 BL-809(本項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:579",
+              "anchor": "function Origin({ node, icon, names }"
+            }
+          ],
+          "reason": "「否則容易變成ellipsis?」:對,跟標題擠在同一行才會被截短;自己一列之後,右側面板 400px 看得到全名",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 4 句:400px 的 54 格元件名稱都完整;260px 時很長的「ItemInlineActionButton 內」會截,滑過看得到全名"
+          }
         },
         {
           "source": 15,
           "sentence": "然後子層上方是否一樣有一條規律的分隔線？",
-          "state": "open",
-          "reason": "「然後子層上方是否一樣有一條規律的分隔線？」:對,標題、子層、距容器外框三段之間用同一種分隔線,沿用面板現有的那一種。S3 台在做,圖給他看過、合進後補落地處;接手 BL-809(本項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/panel-styles.ts:44",
+              "anchor": "& :is(.layers,[data-ds-spacing]) > * + * {border-top:1px solid var(--line)}"
+            }
+          ],
+          "reason": "「然後子層上方是否一樣有一條規律的分隔線？」:對,標題往下每一列之間都是同一種線",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 5 句:子層上方和其他列是同一種線"
+          }
         },
         {
           "source": 15,
           "sentence": "然後子層和距容器外框的 value 其實可以是對齊左側的，看從哪邊開始看起來比較對兩者都是比較合適且易於閱讀？",
-          "state": "open",
-          "reason": "「然後子層和距容器外框的 value 其實可以是對齊左側的，看從哪邊開始看起來比較對兩者都是比較合適且易於閱讀？」:對,兩段用一樣寬的標籤欄,右邊的值從同一條線靠左開始;子層折行時第二排也對這條線。S3 台在做,圖給他看過、合進後補落地處;接手 BL-809(本項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/panel-styles.ts:63",
+              "anchor": "Down the whole panel the values start on one line"
+            },
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/panel-styles.ts:7",
+              "anchor": "--label:max(68px,27%)"
+            }
+          ],
+          "reason": "「然後子層和距容器外框的 value 其實可以是對齊左側的，看從哪邊開始看起來比較對兩者都是比較合適且易於閱讀？」:對,標籤一樣寬,整個面板的值從同一條線靠左開始",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 6 句:每一格的值都只有一條左緣(右側 400px 是 123.4px,下方是 120px)"
+          }
         },
         {
           "source": 15,
           "sentence": "圖二，父層和階層是否一律在第一行置右？",
-          "state": "open",
-          "reason": "「圖二，父層和階層是否一律在第一行置右？」:對,父層和階層一律放第一行最右邊,右側與下方面板、元件與 DOM 模式都一樣。S3 台在做,圖給他看過、合進後補落地處;接手 BL-809(本項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:716",
+              "anchor": "{display(current)}"
+            },
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:718",
+              "anchor": "{parent && <span className=\"push\" />}"
+            }
+          ],
+          "reason": "「圖二，父層和階層是否一律在第一行置右？」:對,右側與下方面板、元件與 DOM 都一樣",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 7 句:父層、階層在第一行最右"
+          }
         },
         {
           "source": 15,
           "sentence": "感覺資訊架構比較正確？",
-          "state": "open",
-          "reason": "「感覺資訊架構比較正確？」:對,第一行放選到的是什麼與切換它的操作,名稱、子層、距離各自往下排。S3 台在做,圖給他看過、合進後補落地處;接手 BL-809(本項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/panel-styles.ts:42",
+              "anchor": "The title, then one row for each fact down to the distances"
+            }
+          ],
+          "reason": "「感覺資訊架構比較正確？」:對,第一行放選到的是什麼與切換它的操作,往下一列講一件事",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 8 句:標題、來源、子層、距離由上而下"
+          }
         },
         {
           "source": 15,
           "sentence": "因為它是對整個元素切換的操作應該放右上角而不是被夾在中間？",
-          "state": "open",
-          "reason": "「因為它是對整個元素切換的操作應該放右上角而不是被夾在中間？」:對,那兩顆切換的是整個選取對象,不夾在尺寸和元件名稱中間。S3 台在做,圖給他看過、合進後補落地處;接手 BL-809(本項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:718",
+              "anchor": "{parent && <span className=\"push\" />}"
+            }
+          ],
+          "reason": "「因為它是對整個元素切換的操作應該放右上角而不是被夾在中間？」:對,那兩顆切換的是整個選取對象,放在標題那一行的最右邊",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 9 句:父層、階層在第一行最右"
+          }
         },
         {
           "source": 15,
           "sentence": "反正你評估我上述是否合理，然後讓這個區塊美觀、資訊架構清楚且容易被閱讀且容易被理解",
-          "state": "open",
-          "reason": "「反正你評估我上述是否合理，然後讓這個區塊美觀、資訊架構清楚且容易被閱讀且容易被理解」:評估完了:四點都合理,協調者 10:02:58Z 已回他這一版就改。美觀、資訊架構清楚、容易閱讀、容易理解這四件要看成品,右側和下方兩種面板的圖一起給他看。S3 台在做,圖給他看過、合進後補落地處;接手 BL-809(本項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/panel-styles.ts:42",
+              "anchor": "The title, then one row for each fact down to the distances"
+            }
+          ],
+          "reason": "「反正你評估我上述是否合理，然後讓這個區塊美觀、資訊架構清楚且容易被閱讀且容易被理解」:評估完了:四點都合理,協調者 10:02:58Z 回他這一版就改;第三版的圖他 10:39:52Z 回「可以」",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 10 句:畫面和圖一致;核對的人沒看到「可以」那句原話,原話由登記的人從對話紀錄讀回"
+          }
+        },
+        {
+          "source": 16,
+          "sentence": "還是元件也用像是子層、距容器外框那種 pattern？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:579",
+              "anchor": "function Origin({ node, icon, names }"
+            }
+          ],
+          "reason": "「還是元件也用像是子層、距容器外框那種 pattern？」:合理,改了:元件名稱做成一列「元件」,排法跟子層、距容器外框一樣;選到圖示時多一列「圖示來源」",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 11 句:元件名稱自成一列,排法和子層、距容器外框一樣"
+          }
+        },
+        {
+          "source": 16,
+          "sentence": "看起來更整齊？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/panel-styles.ts:63",
+              "anchor": "Down the whole panel the values start on one line"
+            }
+          ],
+          "reason": "「看起來更整齊？」:對,標題只剩一行,下面全部是標籤和值,值從同一條線開始",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 12 句:每一格的值都只有一條左緣"
+          }
+        },
+        {
+          "source": 16,
+          "sentence": "尺寸「384 × 32 px」這類的可以放在 layer properties 右上角那個單位px的位置吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:181",
+              "anchor": "const Size = ({ p }: { p: InspectPayload }) => ("
+            }
+          ],
+          "reason": "「尺寸「384 × 32 px」這類的可以放在 layer properties 右上角那個單位px的位置吧？」:合理,改了:尺寸放在 Layer properties 標題列的右端;切到 Code 時在 CSS 標題列的同一個位置",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 13 句:尺寸在 Layer properties 最右;Code 檢視放在 CSS 標題列的同一位置"
+          }
+        },
+        {
+          "source": 16,
+          "sentence": "然後就不用顯示「單位px」？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:181",
+              "anchor": "const Size = ({ p }: { p: InspectPayload }) => ("
+            }
+          ],
+          "reason": "「然後就不用顯示「單位px」？」:對,尺寸自己帶 px,「單位 px」拿掉",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 14 句:「單位 px」拿掉了,尺寸自己帶 px"
+          }
+        },
+        {
+          "source": 16,
+          "sentence": "反正你評估我上述是否合理，然後讓這個區塊美觀、資訊架構清楚且容易被閱讀且容易被理解",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/panel-styles.ts:42",
+              "anchor": "The title, then one row for each fact down to the distances"
+            }
+          ],
+          "reason": "「反正你評估我上述是否合理，然後讓這個區塊美觀、資訊架構清楚且容易被閱讀且容易被理解」:評估完了:兩點都合理,協調者 10:22:29Z 回他這一版就改;第三版的圖他 10:39:52Z 回「可以」",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 15 句:畫面和圖一致;核對的人沒看到「可以」那句原話,原話由登記的人從對話紀錄讀回"
+          }
+        },
+        {
+          "source": 17,
+          "sentence": "這個怎麼長得不一樣",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:156",
+              "anchor": "label: '兩者距離'"
+            }
+          ],
+          "reason": "「這個怎麼長得不一樣」:量兩個元件的距離時,原本是整條紅底加英文。改成跟其他列一樣:灰色標籤、只有數字是紅的,下面的內容不再跳動。新圖 10:51:44Z 傳給他,他 11:11:05Z 回「可以」",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 f8cb7f5da(程式同 6decf284d,自己建置量過);第 17 句:看 e49acce4f:量距離那一列是灰標籤、紅數字,底色、左緣、列高、分隔線都跟「距容器外框」那一列一樣;量距離前後 30 格下面都不移"
+          }
         }
       ],
       "verifiedAt": "2f991b841"
@@ -40030,7 +40338,7 @@
           "reason": "「要，滑過顯示全文」:唯讀的單行輸入框放不下時截斷,滑過或聚焦顯示全文。停用的也會顯示,那是照既有的提示框規則,不是這句話決定的",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的規格核對機(報告:ajenchen/workspace claude/b168-review 的 b168-review/user-words-841.md)"
+            "by": "沒參與實作的規格核對機(報告:user-words-841.md)"
           }
         }
       ]
@@ -40918,7 +41226,7 @@
           "reason": "「停用一律畫橫線」:規格空值表加停用一列,Input、Textarea、Select 改用同一個空值字;每一種欄位的停用空值由 test-slot-content-false 逐一量",
           "review": {
             "verdict": "做到",
-            "by": "規格核對者(沒參與實作的子代理,2026-12-22,只讀):第 1 輪判部分(日期區間只填一端),修好後第 2 輪對 c819bda73 重量 80 格判做到;依據見私有 repo b168-rounds/3/review.md"
+            "by": "規格核對者(沒參與實作的子代理,2026-12-22,只讀):第 1 輪判部分(日期區間只填一端),修好後第 2 輪對 c819bda73 重量 80 格判做到;依據見第 3 輪的核對報告"
           }
         }
       ]
@@ -43737,7 +44045,7 @@
           "reason": "「照你建議」:寫一句理由才放行;寫入當下與整庫檢查都擋",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的規格核對機(報告:ajenchen/workspace claude/b168-review 的 b168-review/user-words-841.md)"
+            "by": "沒參與實作的規格核對機(報告:user-words-841.md)"
           }
         }
       ]
@@ -43805,7 +44113,7 @@
       "suggestion": "DS 基底樣式一份:forced-colors: active 時選中 / 目前項用系統色(Highlight / HighlightText 或外框),各元件不各寫;先查 Fluent、Primer、Radix 的做法並附出處。一般模式一個像素都不變。驗法:Playwright forcedColors: 'active' 下選中與沒選中要分得出來,修前紅",
       "evidence": [
         "2026-12-22 產品端升到候選版後的逐頁檢查回報:App Bar 目前的 app、側欄選中列、文件樹選中列、月曆的今天共 18 個,forced-colors 下跟沒選的一樣;167 也是,不是 168 弄壞的",
-        "2026-12-22 user 決定先記著(source[0]):產品端五處舊問題只修兩處。先前開工寫的內容留在 ajenchen/workspace 的 claude/b168-contrast 分支,user 說要做時從那裡接",
+        "2026-12-22 user 決定先記著(source[0]):產品端五處舊問題只修兩處。先前開工寫的內容另外留著,user 說要做時從那裡接",
         "0.1.0-beta.168 合回點 coord16 草稿加上暫緩(userHold):依 source[0] user 原話「其他標記為債」"
       ],
       "verifiedAt": "2f991b841",
@@ -43814,7 +44122,7 @@
         {
           "date": "2026-12-22",
           "quote": "五個裡修這兩個就好，其他標記為債",
-          "ref": "產品端 session(session_01HSRtrC6SmJH5z45TJe6RUF)2026-12-22T13:22:26.223Z user 親口;他前面先引了要修的兩處(Message Center 的「New project」焦點、Tasks 的「Create」退場動畫);逐字存在 ajenchen/workspace claude/zen-gates-cs7u3b docs/platform/briefs/b168-candidate/user-asks.json",
+          "ref": "產品端 session(session_01HSRtrC6SmJH5z45TJe6RUF)2026-12-22T13:22:26.223Z user 親口;他前面先引了要修的兩處(Message Center 的「New project」焦點、Tasks 的「Create」退場動畫);逐字存在原話檔(私人庫)",
           "goal": {
             "notTaken": "只決定這五處的先後,不另開目標"
           }
@@ -43831,7 +44139,7 @@
       "userHold": {
         "date": "2026-12-22",
         "quote": "其他標記為債",
-        "ref": "產品端 session(session_01HSRtrC6SmJH5z45TJe6RUF)2026-12-22T13:22:26.223Z user 親口;他前面先引了要修的兩處(Message Center 的「New project」焦點、Tasks 的「Create」退場動畫);逐字存在 ajenchen/workspace claude/zen-gates-cs7u3b docs/platform/briefs/b168-candidate/user-asks.json(source[0])",
+        "ref": "產品端 session(session_01HSRtrC6SmJH5z45TJe6RUF)2026-12-22T13:22:26.223Z user 親口;他前面先引了要修的兩處(Message Center 的「New project」焦點、Tasks 的「Create」退場動畫);逐字存在原話檔(私人庫)(source[0])",
         "goal": {
           "notTaken": "只決定這五處的先後,不另開目標"
         }
@@ -43935,7 +44243,7 @@
         "component": "quality-public-text"
       },
       "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「之前說要每天少違規字詞的那題目，如果完全不影響作者和協作者效率就照你建議」(出處:session 9c62b6bd-febe-5ed4-8478-9465f992cc2c 2026-12-22T11:39:51.032Z;答的建議寫明等產品升級 168 時一起放進主線)",
-      "suggestion": "產品升級 0.1.0-beta.168 時把 claude/denylist-public-scan 併進主線。之後三件都要讀回:每日掃描一次綠、DS 推送檢查改用主線那一份再推一次、量一次時間確認沒有人在等。變慢或開始擋人就停下來回報。0.1.0-beta.168 合併後、掃描程式進主線之前,DS 推送要設 PUBLIC_PUSH_SCAN_REF 指到有掃描程式的那條分支(預設讀主線,主線還沒有入口,會擋住推送);那條分支在這之前不能刪",
+      "suggestion": "產品升級 0.1.0-beta.168 時把每日掃描那條分支併進主線。之後三件都要讀回:每日掃描一次綠、DS 推送檢查改用主線那一份再推一次、量一次時間確認沒有人在等。變慢或開始擋人就停下來回報。0.1.0-beta.168 合併後、掃描程式進主線之前,DS 推送要設 PUBLIC_PUSH_SCAN_REF 指到有掃描程式的那條分支(預設讀主線,主線還沒有入口,會擋住推送);那條分支在這之前不能刪",
       "evidence": [
         "實測:每日掃描一次 59 秒(run 51048396787),排在每天 17:41 UTC 背景跑,不擋 PR 也不擋推送,沒有人等;推送前掃描最近 30 次中位 52 秒、最長 386 秒,只有推送 DS 的人等",
         "先合掃描會紅,要等 0.1.0-beta.168 合併",
@@ -44456,7 +44764,7 @@
           "reason": "「分隔線要哪一種?」:引的是協調者的問句;使用者選了短線,照做",
           "review": {
             "verdict": "做到",
-            "by": "規格核對機 2(沒參與實作;2026-12-22):workspace claude/b168-review2 a64b64304 的 b168-review2/batch23.md「逐句判定」—— 使用者選了短線,chrome-header.tsx 照做"
+            "by": "規格核對機 2(沒參與實作;2026-12-22):報告 batch23.md「逐句判定」—— 使用者選了短線,chrome-header.tsx 照做"
           }
         },
         {
@@ -44476,7 +44784,7 @@
           "reason": "「對照圖在上面。」:引的是協調者的問句;這次另附三欄對照圖(0.1.0-beta.167、改前、改後)",
           "review": {
             "verdict": "做到",
-            "by": "規格核對機 2(沒參與實作;2026-12-22):workspace claude/b168-review2 a64b64304 的 b168-review2/batch23.md「逐句判定」—— 協調者紀錄寫「對照圖傳到對話」,使用者也據此作答;那張圖核對者沒看到"
+            "by": "規格核對機 2(沒參與實作;2026-12-22):報告 batch23.md「逐句判定」—— 協調者紀錄寫「對照圖傳到對話」,使用者也據此作答;那張圖核對者沒看到"
           }
         },
         {
@@ -44496,7 +44804,7 @@
           "reason": "「我建議撐滿,側欄收合時才會連成一線;另一種是改回短線。」:引的是協調者的建議;使用者沒有選撐滿,線改回短的,左右位置仍跟收合側欄的右邊線同一欄",
           "review": {
             "verdict": "做到",
-            "by": "規格核對機 2(沒參與實作;2026-12-22):workspace claude/b168-review2 a64b64304 的 b168-review2/batch23.md「逐句判定」—— 使用者沒採用建議,做的是另一種;左右位置仍跟收合側欄的右邊線同一欄"
+            "by": "規格核對機 2(沒參與實作;2026-12-22):報告 batch23.md「逐句判定」—— 使用者沒採用建議,做的是另一種;左右位置仍跟收合側欄的右邊線同一欄"
           }
         },
         {
@@ -44516,7 +44824,7 @@
           "reason": "「你選之前先維持撐滿。」:引的是協調者的話;使用者已選,撐滿的做法拿掉",
           "review": {
             "verdict": "做到",
-            "by": "規格核對機 2(沒參與實作;2026-12-22):workspace claude/b168-review2 a64b64304 的 b168-review2/batch23.md「逐句判定」—— 改回短線的 commit 晚於使用者的回覆,它的底 c60d75dd3 還是撐滿"
+            "by": "規格核對機 2(沒參與實作;2026-12-22):報告 batch23.md「逐句判定」—— 改回短線的 commit 晚於使用者的回覆,它的底 c60d75dd3 還是撐滿"
           }
         },
         {
@@ -44536,7 +44844,7 @@
           "reason": "「不要撐滿這樣主header的視覺完整性才比較高吧」:線跟鈕同高(md 28 / lg 32),不碰頁首頂也不碰底線,跟 0.1.0-beta.167 一樣",
           "review": {
             "verdict": "做到",
-            "by": "規格核對機 2(沒參與實作;2026-12-22):workspace claude/b168-review2 a64b64304 的 b168-review2/batch23.md「逐句判定」—— 線跟鈕同高;對照圖上頁首左側那一段,167 跟改完四種狀態差 0 點,整條差 0 是作者量的"
+            "by": "規格核對機 2(沒參與實作;2026-12-22):報告 batch23.md「逐句判定」—— 線跟鈕同高;對照圖上頁首左側那一段,167 跟改完四種狀態差 0 點,整條差 0 是作者量的"
           }
         },
         {
@@ -44556,7 +44864,7 @@
           "reason": "「我記得收合按鈕右側的分隔線的高度不是撐滿容器chrome header的吧？」:記得沒錯:0.1.0-beta.167 的線在 y 10–37(md)、12–43(lg),不撐滿",
           "review": {
             "verdict": "做到",
-            "by": "規格核對機 2(沒參與實作;2026-12-22):workspace claude/b168-review2 a64b64304 的 b168-review2/batch23.md「逐句判定」—— 使用者記得對,0.1.0-beta.167 的線只有鈕高"
+            "by": "規格核對機 2(沒參與實作;2026-12-22):報告 batch23.md「逐句判定」—— 使用者記得對,0.1.0-beta.167 的線只有鈕高"
           }
         },
         {
@@ -44576,7 +44884,7 @@
           "reason": "「查證？」:用 0.1.0-beta.167 的建置量過,四種狀態跟改完逐像素差 0 點",
           "review": {
             "verdict": "做到",
-            "by": "規格核對機 2(沒參與實作;2026-12-22):workspace claude/b168-review2 a64b64304 的 b168-review2/batch23.md「逐句判定」—— 作者用 0.1.0-beta.167 的畫面比過,核對者另外比對原始碼並重量對照圖"
+            "by": "規格核對機 2(沒參與實作;2026-12-22):報告 batch23.md「逐句判定」—— 作者用 0.1.0-beta.167 的畫面比過,核對者另外比對原始碼並重量對照圖"
           }
         },
         {
@@ -44596,7 +44904,7 @@
           "reason": "「有問題的話，root cause?」:根因:撐滿是 AI 從 2026-05-21「連成一線」推出來的,沒有給使用者看過就進了候選;規格同一段寫明被取代",
           "review": {
             "verdict": "做到",
-            "by": "規格核對機 2(沒參與實作;2026-12-22):workspace claude/b168-review2 a64b64304 的 b168-review2/batch23.md「逐句判定」—— 29488b7d4 改成撐滿,「從頁首頂畫到底線」是 AI 推的,規格已寫明並取代"
+            "by": "規格核對機 2(沒參與實作;2026-12-22):報告 batch23.md「逐句判定」—— 29488b7d4 改成撐滿,「從頁首頂畫到底線」是 AI 推的,規格已寫明並取代"
           }
         }
       ],
@@ -44618,7 +44926,7 @@
         "component": "quality-install"
       },
       "evidence": [
-        "2026-12-22 範本端驗證(workspace 分支 claude/tasks-ui-flow 的 b168-template/):用 6e2e09166 打包的套件從 0.1.0-beta.167 實際升級,typecheck 與 build 都過,但 lint:imports 擋標題列、audit:a11y 擋第三方授權聲明、setup:all 只印「unremediated critical finding:vite」",
+        "2026-12-22 範本端驗證(產品端的工作分支):用 6e2e09166 打包的套件從 0.1.0-beta.167 實際升級,typecheck 與 build 都過,但 lint:imports 擋標題列、audit:a11y 擋第三方授權聲明、setup:all 只印「unremediated critical finding:vite」",
         "2026-12-22 upgnotes 包:在這一包的底(第二顆整合分支)上,封閉網路整段升級重跑,照抄 setup:all 印出的那一條 npm install,再照說明改兩個 app 的 vite.config.ts 與標題列,setup:all、verify:consumer、build-storybook 結束碼 0",
         "2026-12-22 upgnotes 包:對照 —— 照 npm 自己印的 npm audit fix --force 做,根目錄的 npm 從 11.19.0 變成 ^9.6.2,setup:all 停在「package.json must pin npm」;所以訊息與說明都寫明不要照做",
         "2026-12-22 upgnotes 包:TypeScript 比對兩版的 I18nLabelCatalog,461 → 471 鍵,新增十鍵,說明附的四種語言各十句都對得上;簡中、日文、德文還沒有母語者看過",
@@ -44640,9 +44948,13 @@
       "evidence": [
         "2026-12-22 量測(DS 測試流程「管理訂單」,重新開頁後第一次點選,從放開滑鼠算起的中間值):降速 4 倍 5 次,選取框 261 毫秒、面板有內容 501 毫秒;一般電腦 2 次,38 與 126 毫秒。降速 4 倍時第二次以後的點選不在此列",
         "時間花在兩塊:① 放開滑鼠那一刻同步做完的約 170 毫秒,包含打開 Dev Mode、整張流程畫布重畫一次(單次量測約 130 毫秒)與選取框的圖層(約 40 毫秒);② 面板第一次畫出內容約 230 毫秒,其中瀏覽器排版約 100 毫秒",
-        "試過先畫選取框、下一格才通知面板(在建置副本上改,4 次):選取框 248、面板 575 毫秒。選取框只快一點,面板更慢,所以沒有採用"
+        "試過先畫選取框、下一格才通知面板(在建置副本上改,4 次):選取框 248、面板 575 毫秒。選取框只快一點,面板更慢,所以沒有採用",
+        "2026-12-24 改法(底 bd53dbfe6,提交 e17cdb0dc):點選時不再先插入空白 iframe,答案出現後才補;右側面板把同一次點選連續送來的訊息合成一次重畫",
+        "2026-12-24 量測(DS 測試流程「管理訂單」,降速 4 倍,新舊交錯各 6 次,中間值(最小–最大)毫秒):用過 Dev Mode 的瀏覽器,選取框 221(177–289)→130(75–229)、面板 238(192–307)→173(146–245);全新瀏覽器,選取框 157(94–169)→92(83–159)、面板 295(270–323)→275(257–306)",
+        "全新瀏覽器的面板還沒到 200:時間花在 Storybook 把右側分頁從 Controls 切到 Dev Mode 時重畫自己的介面,約 150 毫秒;它會記住分頁,每個瀏覽器只遇到一次",
+        "原建議①在這個底已經做了,點選時整張畫布的重算剩約 12 毫秒;原建議②對用過的瀏覽器沒有可省的,面板空架構本來就在"
       ],
-      "suggestion": "① 點選時只更新被點的那張畫面,其他畫面與流程線不重畫。② 打開 Dev Mode 時先把面板的空架構畫好,點選時只填內容。兩個都還沒試。做完用同一個量法再量:降速 4 倍時選取框與面板都要在 200 毫秒內。量法在 workspace devmode-ux/bl-815/measure/firstpick.mjs",
+      "suggestion": "剩全新瀏覽器第一次的面板(275 毫秒)。要到 200 內得在點選之前先把右側分頁切到 Dev Mode,使用者一打開流程就會看到分頁不同,要 user 選;不選就照現況結項",
       "verifiedAt": "2f991b841"
     },
     {
@@ -44705,7 +45017,7 @@
           "reason": "「高度不是撐滿容器chrome header的吧？」→ 他記得對:上一版高 28,撐滿是 AI 推的;他看圖後選短線,改回由另一包做。引的規則標了【AI 推導】,現在一定上頁",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-862 第 1 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-862 第 1 列"
           }
         },
         {
@@ -44721,7 +45033,7 @@
           "reason": "「查證？」→ 查了兩版的高度與規格出處,結果寫在證據第一則",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-862 第 2 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-862 第 2 列"
           }
         },
         {
@@ -44749,7 +45061,7 @@
           "reason": "「root cause?」→ 不放上頁沒問依據、推的決定沒寫給他看過沒有,兩處都補了檢查;沒給他看過的現在彙成一張清單,release:status 逐件列,不是 0 就不能發版",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-862 第 3 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-862 第 3 列"
           }
         },
         {
@@ -45020,7 +45332,7 @@
       },
       "title": "設計規格頁框住示範的外框還有約 45 處寫死內距,沒有用文件樣式的距離",
       "orderReason": "排 0.1.0-beta.168。user 2026-12-22 要的是全部範例都用文件樣式(BL-828 的 source 有原話「一律全部換成文件樣式，確保樣式SSOT」),原本排 169,收尾時一併做完",
-      "suggestion": "範圍:16 個檔 44 筆,清單 workspace claude/b168-rules 的 b168-rules/demo-frame-paddings.json(行號以 DS c9358e24d 為準)。照 layoutSpace.spec.md:47:示範框四邊 loose,最上面是文字時上方 tight。先找 stories-helpers 有沒有現成的示範框;沒有而重複三處以上才收一個,不進公開匯出。不動:carousel.anatomy:165、產品畫面固定值、正在示範間距或尺寸的樣本;dropdown-menu.anatomy:502、542 與 item-anatomy.stories:743、1417 先看畫面。寫成變數或拆成多行的 class 清單沒掃到,要再找一次。擴 story-layer-drift-invariant 擋回來,附弄壞會紅的對照;元件本身 0 差異",
+      "suggestion": "範圍:16 個檔 44 筆,清單 demo-frame-paddings.json(行號以 DS c9358e24d 為準)。照 layoutSpace.spec.md:47:示範框四邊 loose,最上面是文字時上方 tight。先找 stories-helpers 有沒有現成的示範框;沒有而重複三處以上才收一個,不進公開匯出。不動:carousel.anatomy:165、產品畫面固定值、正在示範間距或尺寸的樣本;dropdown-menu.anatomy:502、542 與 item-anatomy.stories:743、1417 先看畫面。寫成變數或拆成多行的 class 清單沒掃到,要再找一次。擴 story-layer-drift-invariant 擋回來,附弄壞會紅的對照;元件本身 0 差異",
       "evidence": [
         "2026-12-22 規則機掃描:44 筆、16 個檔(demo-frame-paddings.json);這一包沒有另外重掃",
         "2026-12-23 做完:示範外框 46 處與檢閱器的預覽台 21 處改讀 --layout-space-loose,最上面是文字的兩處上方讀 tight。留著的 6 處各寫理由(色樣、選單的一列、頁面列表的一列、提示框要的位置)",
@@ -45262,7 +45574,7 @@
           "reason": "「為何不是放已上傳那個樣式？」:對;傳完的列由元件自己收成已上傳的樣式",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 1 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 1 列"
           }
         },
         {
@@ -45278,7 +45590,7 @@
           "reason": "「這個有色upload是什麼意思？」:那一格是可編輯的必填欄位出錯,虛線框變紅;圖放錯卡,已在該串說明",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 2 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 2 列"
           }
         },
         {
@@ -45294,7 +45606,7 @@
           "reason": "「如果只能讀且沒資料的話不就跟補充資料那裡長得一樣？」:對;唯讀且沒有檔案就是一槓,跟「補充資料」那格一樣,規格與元件本來就是這樣",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 3 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 3 列"
           }
         }
       ],
@@ -45345,7 +45657,7 @@
           "reason": "「通常名片都要接」:名片一律有「查看更多」;產品忘了接時開發模式印提醒",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 4 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 4 列"
           }
         }
       ],
@@ -45417,7 +45729,7 @@
           "reason": "「要看這一個選單到底是不是充斥著 key value的設計吧？」:key value 的選單(目前的值跟箭頭)右邊本來就跟名字一樣大,照舊",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 5 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 5 列"
           }
         },
         {
@@ -45433,7 +45745,7 @@
           "reason": "「還是其實右側比較像是時間戳記用來輔助選項感覺？」:時間、人數這類是輔助資訊,有第二行時才用小字",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 6 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 6 列"
           }
         },
         {
@@ -45449,7 +45761,7 @@
           "reason": "「通常會在右邊用到小字的情況應該都是左邊有第二行的場景吧？」:查證屬實,改成有第二行的列才用小字",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 7 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 7 列"
           }
         },
         {
@@ -45465,7 +45777,7 @@
           "reason": "「查證我所說」:查證結果寫在該串與 evidence",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 8 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 8 列"
           }
         },
         {
@@ -45481,7 +45793,7 @@
           "reason": "「我覺得badge放在列尾這個位置好像更常見？」:查證屬實,右邊只有 badge 就放列尾",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 9 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 9 列"
           }
         },
         {
@@ -45497,7 +45809,7 @@
           "reason": "「查證」:查證結果寫在該串與 evidence",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 10 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 10 列"
           }
         },
         {
@@ -45517,7 +45829,7 @@
           "reason": "「選一，但是選單內的選項本來就要自行統一該統一的部分吧？」:選項 1;整份選單要統一寫進規格",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 11 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 11 列"
           }
         },
         {
@@ -45533,7 +45845,7 @@
           "reason": "「這邊通常不會有呼大呼小的情況吧？」:對;同一份選單照同一種骨架,字級就一致",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 12 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 12 列"
           }
         },
         {
@@ -45549,7 +45861,7 @@
           "reason": "「消費者會評估到底這個選單的骨架該長怎樣？」:對;寫進規格",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 13 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 13 列"
           }
         },
         {
@@ -45565,7 +45877,7 @@
           "reason": "「定義好之後就會一律套用類似的邏輯吧？」:對;寫進規格",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 14 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 14 列"
           }
         },
         {
@@ -45585,7 +45897,7 @@
           "reason": "「照你建議」:建議 = 右邊只有 badge 放列尾(照舊);同列還有別的行尾時的位置 2026-12-23 改由 BL-893 定",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 15 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 15 列"
           }
         }
       ],
@@ -45640,7 +45952,7 @@
           "reason": "「這個狀態點不是會按照比例長尺寸？」:會;一路等比長到 28 才停",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 16 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 16 列"
           }
         },
         {
@@ -45656,7 +45968,7 @@
           "reason": "「ds有規範吧？」:有;規格原本就寫 28%,只是上限 16 讓大頭像停住",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 17 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 17 列"
           }
         },
         {
@@ -45676,7 +45988,7 @@
           "reason": "「照你建議」:建議 = 上限放寬到 28",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 docs/platform/briefs/b168/reviews/coord-page.md「逐句覆蓋」第 18 列"
+            "by": "規格核對代理(work-process「每一包」第 2 點;沒參與實作,2026-12-22):報告 coord-page.md「逐句覆蓋」第 18 列"
           }
         }
       ],
@@ -46116,7 +46428,7 @@
           "reason": "「這個東西長得有夠醜 到底誰會這樣排版？」:那張撤掉,之後只放正式範例",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-889 第 1 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-889 第 1 列"
           }
         },
         {
@@ -46132,7 +46444,7 @@
           "reason": "「靈感哪裡來的？」:為了示範一條規則另外做的;以後不另做畫面",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-889 第 2 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-889 第 2 列"
           }
         },
         {
@@ -46164,7 +46476,7 @@
           "reason": "「我們ds按照規範要放的是我們建議的用法 你隨便給一個亂排的 而且展示的意義還不明所以到底為何？」:圖只從正式範例拍;每一張圖要對得上拍圖紀錄(哪一則、哪一版、做了什麼操作),手排的、裁過的、別則的都不出頁",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,底 7b10fd704;workspace b168-story-review-b/W-889-965-review.md BL-889 第 3 句"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,底 7b10fd704;報告 W-889-965-review.md BL-889 第 3 句"
           }
         },
         {
@@ -46192,7 +46504,7 @@
           "reason": "「root cause?」:兩個原因。產生器只對範例的名字、不對圖,現在逐張對紀錄;對話裡直接附的圖不經過產生器,規則寫明送出前由沒參與做圖的人對",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,底 7b10fd704;workspace b168-story-review-b/W-889-965-review.md BL-889 第 4 句"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,底 7b10fd704;報告 W-889-965-review.md BL-889 第 4 句"
           }
         },
         {
@@ -46208,7 +46520,7 @@
           "reason": "「實務上這個情境沒有人會這樣設計選單好嗎？」:那張撤掉,之後只放正式範例",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-889 第 5 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-889 第 5 列"
           }
         },
         {
@@ -46224,7 +46536,7 @@
           "reason": "「這邊是動作選單欸，到底誰還會把選單變得複雜還有 key value?」:同上",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-889 第 6 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-889 第 6 列"
           }
         },
         {
@@ -46240,7 +46552,7 @@
           "reason": "「工作規範不是有說過範例要實際嗎？」:有;那條只管正式範例,補上給 user 看的圖",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;workspace b168-story-review-b/quotes-52.md BL-889 第 7 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-889 第 7 列"
           }
         },
         {
@@ -46264,7 +46576,7 @@
           "reason": "「一直不合規的root cause?」:以前靠做頁的人自己照規則拍,圖是不是那一則沒人對;現在沒有紀錄或對不上就不出頁,補充的圖也一樣",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,底 7b10fd704;workspace b168-story-review-b/W-889-965-review.md BL-889 第 8 句"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,底 7b10fd704;報告 W-889-965-review.md BL-889 第 8 句"
           }
         },
         {
@@ -46284,7 +46596,7 @@
           "reason": "「看不懂，附圖」:題目點名了畫面就要有圖;拿「畫面不會變」當沒有圖的理由,產生器不出頁",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,底 7b10fd704;workspace b168-story-review-b/W-889-965-review.md BL-889 新登記那一句"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,底 7b10fd704;報告 W-889-965-review.md BL-889 新登記那一句"
           }
         }
       ],
@@ -47554,7 +47866,7 @@
           "reason": "「這些應該都是冰山一角，給我仔細查證」:同一個原因全部掃過,畫面上看得到的只有一般表單的多行輸入框,編輯、唯讀、停用三種底都修了;檢查每次量它與表格兩條捲軸的滑塊顏色。沒有 Mac 實機",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24T04:54Z,底 cbd27d40e;workspace claude/b168-review-last b168-review-last/mid-merge-review.md:沒用修的人的清單,自己重掃 1,156 則範例與說明頁 × 深淺色、2,099 個看得到瀏覽器捲軸的框,滑塊顏色跟底不合 0 個;同一支掃描放回 ffd6ed0f3 抓得到多行輸入框"
+            "by": "沒參與實作的核對者(C 台),2026-12-24T04:54Z,底 cbd27d40e;報告 mid-merge-review.md:沒用修的人的清單,自己重掃 1,156 則範例與說明頁 × 深淺色、2,099 個看得到瀏覽器捲軸的框,滑塊顏色跟底不合 0 個;同一支掃描放回 ffd6ed0f3 抓得到多行輸入框"
           }
         }
       ],
@@ -47866,7 +48178,7 @@
         {
           "date": "2026-12-23",
           "quote": "我從成品點進去外開一直停在這個畫面是正常的嗎？你驗證一下",
-          "ref": "轉述自前一位協調者的對話 2026-12-23T10:13Z 前後(附 iPhone 截圖;原話檔 = workspace handoff/b168 evidence/2026-12-23-direct-messages.md;user 親口,逐字)",
+          "ref": "轉述自前一位協調者的對話 2026-12-23T10:13Z 前後(附 iPhone 截圖;原話檔(私人庫);user 親口,逐字)",
           "goal": {
             "notTaken": "Dev Mode 與流程畫布這個產品功能的操作,不是長期目標"
           }
@@ -47874,7 +48186,7 @@
         {
           "date": "2026-12-23",
           "quote": "不就是開啟一般story嗎？為何要那麼久",
-          "ref": "轉述自前一位協調者的對話 2026-12-23T10:17Z 前後(原話檔 = workspace handoff/b168 evidence/2026-12-23-direct-messages.md;user 親口,逐字)",
+          "ref": "轉述自前一位協調者的對話 2026-12-23T10:17Z 前後(原話檔(私人庫);user 親口,逐字)",
           "goal": {
             "notTaken": "Dev Mode 與流程畫布這個產品功能的操作,不是長期目標"
           }
@@ -48261,9 +48573,17 @@
           "goal": {
             "notTaken": "一個元件的行為與畫面缺陷,不是長期目標"
           }
+        },
+        {
+          "date": "2026-12-24",
+          "quote": "我現在還不能測表格，但不阻止你",
+          "ref": "session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T11:11:05.051Z(對話,同一則的第二段;第一段答標題區其他狀態,另外登記;原文與送出時間從對話紀錄讀回;由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "這一次先後順序的取捨,不是長期目標"
+          }
         }
       ],
-      "suggestion": "都已修好(清單 → data-table-known-defects.spec.md「單一捲動盒 + 代理捲軸帶出的缺陷」;停在表格上捲不動的原因也在那兩處:捲動開始 → data-table-scroll-performance.spec.md「捲動開始不回主執行緒」)。Windows 上整段捲不動查明不是表格造成:同一台、同一套測試,試玩頁外殼裡連普通清單都停 3.6 秒,換到一般網頁是 0.2–0.3 秒。表格放在別的底色上:user 看過比較圖後說「那感覺就是維持最高效能高效的方式即可」,維持不透明純色的墊底,漸層與圖片底不另外做。還差一件才結:user 說一句 Mac 深色的滑塊現在是不是白的 —— 頁面自己記到的設定兩版相同,但沒有人看過 Mac 上的畫面",
+      "suggestion": "都已修好(清單 → data-table-known-defects.spec.md「單一捲動盒 + 代理捲軸帶出的缺陷」;停在表格上捲不動的原因也在那兩處:捲動開始 → data-table-scroll-performance.spec.md「捲動開始不回主執行緒」)。Windows 上整段捲不動查明不是表格造成:同一台、同一套測試,試玩頁外殼裡連普通清單都停 3.6 秒,換到一般網頁是 0.2–0.3 秒。表格放在別的底色上:user 看過比較圖後說「那感覺就是維持最高效能高效的方式即可」,維持不透明純色的墊底,漸層與圖片底不另外做。還差一件才結:在 Mac 上確認深色的滑塊現在是不是白的(user 2026-12-24 說現在還不能測表格、但不阻止,所以不等他這一眼;改用 GitHub 的 macOS 執行機量) —— 頁面自己記到的設定兩版相同,但沒有人看過 Mac 上的畫面",
       "evidence": [
         "滑鼠停在列上捲不動:列首把手沒有自己的合成層,每次捲動開始都回主執行緒。user 的 Mac:修前最長 3.8 秒不動,修後 0.37 秒、0.1.0-beta.167 是 0.34 秒;data-table-scroll-cost S0b 與對照組",
         "連續捲動每一下都多等一次:浮動捲軸浮出來後直橫兩條併成一張蓋住捲動盒的圖層(只有 1 倍螢幕加浮動捲軸)。Chromium 147:6 次裡 5–6 次,修後 0 次;data-table-scroll-cost S0 與對照組",
@@ -48312,7 +48632,7 @@
           "reason": "「為何我在你的成品頁使用會一直有捲不動的問題？」:三個捲不動的原因都在這幾列,逐一修掉並各有檢查",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 1 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 1 列"
           }
         },
         {
@@ -48332,7 +48652,7 @@
           "reason": "「包括水平捲軸和垂直捲軸？」:直、橫兩條捲軸分別補齊原生行為",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 2 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 2 列"
           }
         },
         {
@@ -48352,7 +48672,7 @@
           "reason": "「此外，dark/light mode的捲軸樣式是否有漂移？」:深淺色都交給系統主題;Firefox 原本漂移,已改",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 3 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 3 列"
           }
         },
         {
@@ -48372,7 +48692,7 @@
           "reason": "「我看mac上的dark mode thumb 是白的，但你的成品是黑的」:滑塊顏色由系統主題決定,兩版在他的 Mac 上算出的設定相同;Firefox 那一種已修",
           "review": {
             "verdict": "漏做",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 4 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 4 列"
           }
         },
         {
@@ -48392,7 +48712,7 @@
           "reason": "「你要確保捲軸和顏色問題修好吧？」:捲軸與顏色的問題逐條列出修法",
           "review": {
             "verdict": "漏做",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 5 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 5 列"
           }
         },
         {
@@ -48408,7 +48728,7 @@
           "reason": "「這些不是都在原有目標內嗎？」:在這一版修完,不另排",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 6 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 6 列"
           }
         },
         {
@@ -48424,7 +48744,7 @@
           "reason": "「為何這個東西做了三個禮拜結果隨便一檢查就一堆錯誤？」:為什麼漏掉寫在這裡:驗收沒有逐項跟原生捲軸比",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 7 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 7 列"
           }
         },
         {
@@ -48448,7 +48768,7 @@
           "reason": "「連最基本的正常捲動都無法？」:捲得動的三個原因都修掉",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 8 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 8 列"
           }
         },
         {
@@ -48464,7 +48784,7 @@
           "reason": "「root cause?」:根因逐條列在表裡",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 9 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 9 列"
           }
         },
         {
@@ -48480,7 +48800,7 @@
           "reason": "「此外，action欄右側應該是放垂直捲軸的地方，在水平捲動時會露出底層的內容」:直捲軸自己墊實底",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 10 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 10 列"
           }
         },
         {
@@ -48496,7 +48816,7 @@
           "reason": "「此外，選中或是focus的cell若是被壓在釘選欄位下方，會變成直接露出來，root cause?」:中間那一塊自成堆疊層",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 11 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 11 列"
           }
         },
         {
@@ -48512,7 +48832,7 @@
           "reason": "「確保上述所有問題都有追根究柢從root cause解決且不要改壞原本好的地方」:每一條都寫根因與修法,並逐項與 0.1.0-beta.167 對照",
           "review": {
             "verdict": "漏做",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 12 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 12 列"
           }
         },
         {
@@ -48532,7 +48852,7 @@
           "reason": "「我只要捲一下就會卡一下，甚至會完全不動」:每次捲動開始都回主執行緒問,兩個原因都修掉;Windows 上整段不動查明是試玩頁外殼",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 13 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 13 列"
           }
         },
         {
@@ -48552,7 +48872,7 @@
           "reason": "「我感覺我只要滑鼠停在會觸發反應的地方就幾乎捲不動，root cause?」:列首把手沒有自己的圖層,已修",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 14 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 14 列"
           }
         },
         {
@@ -48568,7 +48888,7 @@
           "reason": "「捲到底之後又得要在移動一下游標且維持在同樣的區塊才能繼續捲動，所以root cause到底是什麼？」:捲到底後再往下滾,瀏覽器改捲外面的頁面,同一串滾輪不還給表格,移動滑鼠才還。上一版停在釘選欄上不會這樣,這一版改回來;停在中間欄,上一版就是這樣,不變",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 15 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 15 列"
           }
         },
         {
@@ -48588,7 +48908,7 @@
           "reason": "「我們上一版完全沒有這些問題欸，你可以一氣呵成追根究底解決root cause嗎」:缺陷清單逐條修完,各有對照組",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 16 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 16 列"
           }
         },
         {
@@ -48608,7 +48928,7 @@
           "reason": "「windows/mac的捲軸樣式問題在dark light模式都跟上一版不一樣，這個問題最後會解決吧？」:兩版的顏色設定相同,Firefox 的漂移已修;位置不同是單一捲動盒的設計",
           "review": {
             "verdict": "漏做",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 17 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 17 列"
           }
         },
         {
@@ -48624,7 +48944,7 @@
           "reason": "「給我圖，比較前後，我希望看起來跟改之前看起來差不多」:一般純色底:表身照容器的顏色疊,新舊最多差 1–2 階、淺色完全相同;漸層或圖片底他後來說不考慮",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 18 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 18 列"
           }
         },
         {
@@ -48640,7 +48960,7 @@
           "reason": "「通常放表格的底色通常不會五花八門，我不考慮底色可能會很奇怪的情境，如果照舊還會有什麼問題？」:漸層或圖片底不做,維持由產品宣告",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 19 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 19 列"
           }
         },
         {
@@ -48656,7 +48976,7 @@
           "reason": "「比較？」:六種純色底逐一比過,新舊最多差 1–2 階",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 20 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 20 列"
           }
         },
         {
@@ -48672,7 +48992,7 @@
           "reason": "「我只是擔心背景可能跟表格底色同色導致對比度不夠而已，通常背後不會有複雜圖案，只會有純色而已」:深色內容底在六種純色底上都比背後亮 15–20 階(對比 1.19–1.28,上一版 1.17–1.26),淺色與上一版相同",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 21 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 21 列"
           }
         },
         {
@@ -48688,7 +49008,7 @@
           "reason": "「所以其實背景是灰階的時候都是長得跟以前一樣？」:灰階底深色差 1–2 階、淺色完全相同",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 22 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 22 列"
           }
         },
         {
@@ -48704,8 +49024,14 @@
           "reason": "「那感覺就是維持最高效能高效的方式即可」:維持不透明純色的墊底,捲動交給合成器;漸層與圖片底不另外做",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;workspace claude/b168-audit-last b168-audit-last/bl-902-review.md 第 23 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 14696e86e;報告 bl-902-review.md 第 23 列"
           }
+        },
+        {
+          "source": 16,
+          "sentence": "我現在還不能測表格，但不阻止你",
+          "state": "open",
+          "reason": "「我現在還不能測表格，但不阻止你」:接手 BL-902(本項):不等他測也可以往下做。這不等於已經確認:還沒有人在 Mac 上看過深色的捲軸,第 4、5、12、17 句的判定照舊是漏做"
         }
       ],
       "order": 163,
@@ -48922,11 +49248,11 @@
     {
       "id": "BL-912",
       "oldIds": [],
-      "title": "部分 Windows 環境:在流程畫布上按 Ctrl 轉滾輪,仍會放大整個網頁",
+      "title": "Windows 經遠端瀏覽器開網頁時,在流程畫布上按 Ctrl 轉滾輪,仍會放大整個網頁(直接開網頁的瀏覽器不在這一項)",
       "kind": "user-directed",
       "status": "open",
       "order": 162,
-      "orderReason": "排 0.1.0-beta.168(user 看得到、影響一般使用;等 user 在會發生的那台 Windows 上試一次,才知道哪個做法有效)",
+      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「我現在也無法測windows 但它不阻止你」(出處:session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T11:19:55.332Z;問的是能不能在會發生的那種環境試一次)。這一版不等它,但沒有修好:只有 Windows 經遠端瀏覽器開網頁時會發生,待驗的做法還沒有人在那種環境試過,我們也沒有那種環境。等 user 在那種環境試兩塊對照的試用頁:「1 網頁,2 畫布」= 有效,放進畫布並補檢查;「1 網頁,2 網頁」= 無效;「1 畫布」= 這次沒有重現,不能當作修好;「2 沒動」= 畫布收不到滾輪,不能直接用。這段期間可以按畫布右上的「＋」「－」,或點畫面標題放大(都只靠點按);鍵盤 Ctrl 加「＋」「－」在那種環境沒有試過,不列為可用",
       "rootCause": "canvas-wheel-zooms-whole-page-on-some-windows",
       "goalLink": {
         "none": "流程畫布這個產品功能的操作;八塊量的是治理與檢查本身,沒有這個組成"
@@ -48955,21 +49281,31 @@
           "goal": {
             "notTaken": "Dev Mode 與流程畫布這個產品功能的操作,不是長期目標"
           }
+        },
+        {
+          "date": "2026-12-24",
+          "quote": "我現在也無法測windows 但它不阻止你",
+          "ref": "session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T11:19:55.332Z(整則;問的是這一項能不能在會發生的那種環境試一次;由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "這一項能不能擋這一版的回覆,不是長期目標"
+          }
         }
       ],
-      "suggestion": "在會發生的那台 Windows 上按 Ctrl 轉滾輪試一次試用網頁(裡面有待驗的做法:畫布底下墊一層捲不到底的捲動層)。有效就放進畫布並補檢查;無效就用滾輪測試頁記下捲動位置再判斷。完整紀錄在前一包的交接說明",
+      "suggestion": "等 user 在會發生的那種環境試兩塊對照的試用頁(第 1 塊是現在的做法,第 2 塊在畫布底下多墊一層四個方向都捲不到底的捲動層)。有效 → 在 FlowCanvas.tsx 與 flow.css 加這一層,補檢查:四個方向都還捲得動、轉滾輪時畫布位置與倍率和沒墊時一樣、停手後歸位,並確認在這一層上按滾輪鍵不會跳出 Windows 的自動捲動圖示。無效 → 請管理那個環境的人把正式 Storybook 的網址列為可直接開",
       "evidence": [
         "found-by/user-followup",
         "Linux Chrome 用真的滾輪量過,攔得住,放大的是畫布",
         "Mac 使用者實測可以接受;發生問題的 Windows 上,收到滾輪時整頁已經放大,攔了沒用",
-        "鍵盤 Ctrl 加「＋」「－」放大的是畫布,不是整個網頁;畫布右上的「＋」「－」也不受影響"
+        "一般瀏覽器裡,游標在畫布上時鍵盤 Ctrl 加「＋」「－」放大的是畫布,不是整個網頁;經遠端瀏覽器開時沒有試過。畫布右上的「＋」「－」只靠點按,不受影響",
+        "2026-12-24 範圍改寫清楚:只有「Windows 經遠端瀏覽器開網頁」這一種看過會發生。放大的是使用者電腦上的瀏覽器,網頁收到滾輪時已經放大,所以網頁攔不住。Windows 直接開的 Chrome 還沒量過,不能寫成會或不會",
+        "2026-12-24 真的滾輪量過(有視窗的 Chromium 147,Linux,系統層輸入;Ctrl 加滾輪 3 格):對照的空白頁整頁 100% → 150%,量具有效;畫布上整頁維持 100%、畫布放大 2.12 倍,有沒有墊那一層結果相同。這證明墊了不會弄壞一般瀏覽器,不證明對遠端瀏覽器有效"
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "以及你有沒有避免在畫布用滑鼠中鍵縮放的時候避免動到瀏覽器的比例？",
           "state": "open",
-          "reason": "「以及你有沒有避免在畫布用滑鼠中鍵縮放的時候避免動到瀏覽器的比例」:直接開的瀏覽器攔得住,部分 Windows 環境攔不住。接手 BL-912(本項)"
+          "reason": "「以及你有沒有避免在畫布用滑鼠中鍵縮放的時候避免動到瀏覽器的比例」:直接開的瀏覽器攔得住(Linux Chrome 用真的滾輪量過),Windows 經遠端瀏覽器開時攔不住。接手 BL-912(本項)"
         },
         {
           "source": 0,
@@ -48981,7 +49317,7 @@
           "source": 0,
           "sentence": "root cause?",
           "state": "open",
-          "reason": "「root cause?」:原因還沒證實。接手 BL-912(本項)"
+          "reason": "「root cause?」:知道的是為什麼攔不住 —— 放大的是使用者電腦上的瀏覽器,網頁收到滾輪時已經放大。沒證實的是怎麼讓它不放大:推測游標底下有還能往那個方向捲的東西時,那個瀏覽器會拿滾輪去捲、不放大整頁(待驗的做法就是照這個推測做的)。接手 BL-912(本項)"
         },
         {
           "source": 1,
@@ -48993,7 +49329,13 @@
           "source": 2,
           "sentence": "windows、linux 等的chrome等也要確保可以正常用吧？",
           "state": "open",
-          "reason": "「windows、linux 等的chrome等也要確保可以正常用吧」:Linux Chrome 量過;Windows Chrome 沒有機器可量。接手 BL-912(本項)"
+          "reason": "「windows、linux 等的chrome等也要確保可以正常用吧」:Linux Chrome 量過;Windows 直接開的 Chrome 還沒量,可以用 GitHub 的 Windows 執行機量;經遠端瀏覽器開的那一種執行機量不到,要等 user 試。接手 BL-912(本項)"
+        },
+        {
+          "source": 3,
+          "sentence": "我現在也無法測windows 但它不阻止你",
+          "state": "open",
+          "reason": "「我現在也無法測windows 但它不阻止你」:這一版不等它,改排下一版;沒有修好,等 user 在會發生的那種環境試過再決定做法。接手 BL-912(本項)"
         }
       ],
       "verifiedAt": "2f991b841"
@@ -49193,6 +49535,30 @@
           "goal": {
             "notTaken": "問一張流程圖會不會拖到這一版,不是長期目標"
           }
+        },
+        {
+          "date": "2026-12-24",
+          "quote": "圖二你之前不就問過我了？然後我跟你說給負責人列待辦，而且我也沒有說過內容要有tooltip啊，之前明明就有定案啊，你要不要去查證一下？",
+          "ref": "session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T10:53:19.578Z(對話,同一則的第二段,附訊息清單的截圖;最後兩句問原因,另外登記;原文與送出時間從對話紀錄讀回;由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-24",
+          "quote": "root cause?\n\n第三題照你建議",
+          "ref": "session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T10:53:19.578Z(對話,同一則第二段最後一句與第三段;單獨一句太短,連前一句一起引;第三題 = 協調者 10:48:44Z 問的 Chat 狀態橫幅圓角;原文與送出時間從對話紀錄讀回;由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-24",
+          "quote": "第三題不要直接改，直接給平台負責人列待辦就好",
+          "ref": "session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T10:55:02.107Z(對話,單獨一則,補充上一則的第三題;原文與送出時間從對話紀錄讀回;由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "單一題目的取捨,不是長期目標"
+          }
         }
       ],
       "suggestion": "步驟寫在產品範本庫自己的發版步驟檔:升版 PR 檢查全過 → 合併 → 禁用字、示範故事、離線空專案安裝、建出完整庫、兩種環境安裝、從上一版更新 → 發布 → 從公開套件庫再裝一次。另收一份正式版的 governance:check --json 收據(從 BL-711 拆來,發布後才拿得到):要有豁免、擋了幾次、耗時三樣,放進 governance/consumer-receipts/workspace/",
@@ -49348,6 +49714,37 @@
           "sentence": "這個應該本來就不影響ds發版？",
           "state": "open",
           "reason": "「這個應該本來就不影響ds發版？」:接手 BL-916:對,不影響。那是產品的流程圖,跟這一項一起、在這一版發布之後由產品自己發"
+        },
+        {
+          "source": 15,
+          "sentence": "圖二你之前不就問過我了？",
+          "state": "open",
+          "reason": "「圖二你之前不就問過我了？」:接手 BL-916:對,01:35:38Z 已經定案,不該再問"
+        },
+        {
+          "source": 15,
+          "sentence": "然後我跟你說給負責人列待辦，而且我也沒有說過內容要有tooltip啊，之前明明就有定案啊，你要不要去查證一下？",
+          "state": "open",
+          "reason": "「然後我跟你說給負責人列待辦，而且我也沒有說過內容要有tooltip啊，之前明明就有定案啊，你要不要去查證一下？」:接手 BL-916:查證過,他說得對:定案是先不動、列給平台負責人;他選的「另一種」只給標題,內容不給。升級時程式與畫面都不動,新版檢查照這句話登記成已知"
+        },
+        {
+          "source": 16,
+          "sentence": "root cause?",
+          "state": "out-of-scope",
+          "to": "BL-1038",
+          "reason": "「root cause?」:問為什麼會這樣反覆,登記在「問他之前先對規範與他定過的事」那一項,不是產品升級這一項"
+        },
+        {
+          "source": 16,
+          "sentence": "第三題照你建議",
+          "state": "open",
+          "reason": "「第三題照你建議」:接手 BL-916:Chat 狀態橫幅的圓角(現在 8、設計系統規定 4):畫面照舊,檢查登記成已知還沒修"
+        },
+        {
+          "source": 17,
+          "sentence": "第三題不要直接改，直接給平台負責人列待辦就好",
+          "state": "open",
+          "reason": "「第三題不要直接改，直接給平台負責人列待辦就好」:接手 BL-916:同一題補充:程式與畫面都不動,在產品範本庫列一筆待辦給平台負責人,附前後圖與他這句話"
         }
       ],
       "verifiedAt": "2f991b841"
@@ -49923,7 +50320,7 @@
           "reason": "「照你建議，但消費者應該可以合理自訂義搜尋邏輯？」:兩件都做了:預設照建議,兩種搜尋框位置都只找字連在一起的;產品可以給一支自己的比對函式",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台,2026-12-24,底 772ecabee → 988c7e98a):四個元件的展示逐個打開打字、清空、選取;前半同一條比對、後半 filterOption 收函式(b168-review-last/tag-search-review.md「使用者原話逐句」)"
+            "by": "沒參與實作的核對者(C 台,2026-12-24,底 772ecabee → 988c7e98a):四個元件的展示逐個打開打字、清空、選取;前半同一條比對、後半 filterOption 收函式(報告 tag-search-review.md「使用者原話逐句」)"
           }
         }
       ]
@@ -50506,7 +50903,7 @@
           "reason": "「照你建議，但下面縮圖是placeholder的概念，有需要寫字？」:大圖照建議換成「不能預覽」的版面;縮圖跟沒有預覽圖的檔案同一種。要不要寫字後來換過兩次:他先說不要,看過只放圖示的樣子之後要加回副檔名;最後是圖示加副檔名,見 BL-986",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 7b6dda559;workspace claude/b168-review-last b168-review-last/file-icon-review.md:大圖換成「圖片載入失敗。請下載後檢視。」;縮圖要不要寫字,照使用者最後說的寫副檔名"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 7b6dda559;報告 file-icon-review.md:大圖換成「圖片載入失敗。請下載後檢視。」;縮圖要不要寫字,照使用者最後說的寫副檔名"
           }
         },
         {
@@ -50522,7 +50919,7 @@
           "reason": "「那個pdf,excel 的樣式長的跟你現在做的這個寫jpg的是類似的？」:查證後是同一種縮圖",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 7b6dda559;workspace claude/b168-review-last b168-review-last/file-icon-review.md:是同一種。圖示 20、字 10px、相距 2、同色、上下各空 14.5,四種檔案全部相同"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 7b6dda559;報告 file-icon-review.md:是同一種。圖示 20、字 10px、相距 2、同色、上下各空 14.5,四種檔案全部相同"
           }
         },
         {
@@ -50538,7 +50935,7 @@
           "reason": "「如果是類似的可能要一樣？」:載入失敗的縮圖走同一段程式,檢查量兩種長得一樣",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 7b6dda559;workspace claude/b168-review-last b168-review-last/file-icon-review.md:同第 2 句,只有圖示的種類和副檔名不同"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 7b6dda559;報告 file-icon-review.md:同第 2 句,只有圖示的種類和副檔名不同"
           }
         },
         {
@@ -50554,7 +50951,7 @@
           "reason": "「確保ssot?」:程式只有一段,規格只寫一處;圖示大小與字級指到各自的規格",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 7b6dda559;workspace claude/b168-review-last b168-review-last/file-icon-review.md:程式只有一段(file-viewer.tsx),規格只寫一處(file-viewer.spec.md),圖示對照只有一份"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 7b6dda559;報告 file-icon-review.md:程式只有一段(file-viewer.tsx),規格只寫一處(file-viewer.spec.md),圖示對照只有一份"
           }
         },
         {
@@ -50570,7 +50967,7 @@
           "reason": "「若是的話，我要知道那個圖示和下面那行字的設計規格，包括間距和大小」:數字已在留言回他(2026-12-24T01:12:56Z 與 01:25:31Z 兩則);規格補了間距,大小與字級指到各自的規格",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 7b6dda559;workspace claude/b168-review-last b168-review-last/file-icon-review.md:規格寫了圖示 20、相距 2、同色、置中,字級指到 text-footnote,跟量到的一致。回給使用者的留言在私人頁,核對者沒看;那半句由 S4 台確認回過"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 7b6dda559;報告 file-icon-review.md:規格寫了圖示 20、相距 2、同色、置中,字級指到 text-footnote,跟量到的一致。回給使用者的留言在私人頁,核對者沒看;那半句由 S4 台確認回過"
           }
         },
         {
@@ -50586,7 +50983,7 @@
           "reason": "「符合我們一致的ds設計語言就照你建議」:逐項都用既有的圖示大小、字級、顏色與間距,條件成立,照建議做",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 7b6dda559;workspace claude/b168-review-last b168-review-last/file-icon-review.md:字級、顏色、間距、底色都是既有的樣式名稱,圖示 20 是既有的大尺寸,沒有新數值"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 7b6dda559;報告 file-icon-review.md:字級、顏色、間距、底色都是既有的樣式名稱,圖示 20 是既有的大尺寸,沒有新數值"
           }
         }
       ],
@@ -50907,7 +51304,7 @@
           "reason": "「確保目前的 prune knowledge 技能有符合北極星就整個跑一次」:先逐條對照、補九個缺口(最大的塊有步驟會找到、換沒參與的人讀過答得出同一個答案、量每種任務實際要讀多少),再照新版跑完全部十個面向;收尾驗證結束碼 0",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;workspace b168-story-review-b/quotes-a-e.md BL-965 第 1 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;報告 quotes-a-e.md BL-965 第 1 列"
           }
         },
         {
@@ -50918,7 +51315,7 @@
           "reason": "「你看要怎麼分配資源給我最有效率地全速處理」:這一輪照做了 —— 指引與規則、規格、檢查三組同時進行,一台合併並判跨檔重複;另一個任務(範例收斂)在它自己的包。以後怎麼分配最省,由 BL-804 比對每次交付的耗時、重跑與花費。同一句前半指定兩個任務都用最高算力,也照做了",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;workspace b168-story-review-b/quotes-a-e.md BL-965 第 2 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;報告 quotes-a-e.md BL-965 第 2 列"
           }
         },
         {
@@ -50934,7 +51331,7 @@
           "reason": "「「會改到你核准過的畫面，一律不在這次整理裡動，另外拆出來。」」:這一輪一處都沒有動到看得見的畫面;選了會改到畫面的 13 題維持現在的樣子,併成一項排 169 附圖再問",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;workspace b168-story-review-b/quotes-a-e.md BL-965 第 3 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;報告 quotes-a-e.md BL-965 第 3 列"
           }
         },
         {
@@ -50945,7 +51342,7 @@
           "reason": "「我核准過的像是什麼？」:問的是舉例,不是要改的東西。協調者 2026-12-23T18:04:57.101Z 當場回答:核准過的指元件長怎樣、怎麼操作,並舉了 AI 面板附件用 chip、表格網址格點鉛筆以外就開連結、流程畫布點標題就放大那張三個例子。會改到畫面、所以拆出來的 13 題由 BL-966 接,其中 9 題附圖問過使用者",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,底 f302a0ddc;workspace b168-story-review-b/W-889-965-review.md BL-965 第 4 句(重判)"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,底 f302a0ddc;報告 W-889-965-review.md BL-965 第 4 句(重判)"
           }
         },
         {
@@ -50961,7 +51358,7 @@
           "reason": "「我核准過不過被評估是多餘的應該還是會刪掉？」:核准過的也一樣,判成多餘就列出來給使用者選,說要退場才刪;這一輪列 0 件",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;workspace b168-story-review-b/quotes-a-e.md BL-965 第 5 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;報告 quotes-a-e.md BL-965 第 5 列"
           }
         },
         {
@@ -50977,7 +51374,7 @@
           "reason": "「所有要我決策包括此次發版前的所有要我決策的部分且又有異動的部分看是否一律也要再針對該部分做 prune knowledge?」:要。這一次照做了,分規格與治理兩包,只看由他決定、又有改到的部分,不再全部跑一遍;兩包之後才定案的縮圖、看板欄頭、設定對話框也另外補掃過;也寫進技能,以後每一版推最後一輪前照跑",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 cbd27d40e;workspace claude/b168-audit-last b168-audit-last/bl-965-review.md 第 6 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 cbd27d40e;報告 bl-965-review.md 第 6 列"
           }
         },
         {
@@ -50993,7 +51390,7 @@
           "reason": "「看你建議」:建議就是上一句,只對改到的部分做",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(H 台),2026-12-24,底 cbd27d40e;workspace claude/b168-audit-last b168-audit-last/bl-965-review.md 第 7 列"
+            "by": "沒參與實作的核對者(H 台),2026-12-24,底 cbd27d40e;報告 bl-965-review.md 第 7 列"
           }
         }
       ],
@@ -51742,7 +52139,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;workspace b168-story-review-b/quotes-a-e.md BL-972 第 1 列"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,底 14696e86e;報告 quotes-a-e.md BL-972 第 1 列"
           }
         }
       ],
@@ -52010,7 +52407,7 @@
           "reason": "一行、整句、「重試」用連結、跟「沒有選項」同一個樣子,都照做",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,底 f302a0ddc 加 06513acde;workspace claude/b168-review-last b168-review-last/load-error-review.md"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,底 f302a0ddc 加 06513acde;報告 load-error-review.md"
           }
         }
       ],
@@ -52194,7 +52591,7 @@
           "reason": "「這個狀態感覺很容易就不小心點擊遮罩關閉且背景資訊很容易跟狀態混在一起，研究一下該怎麼辦」:查過各家、附實際畫面給他選;看不到內容時底不透明、點旁邊不關",
           "review": {
             "verdict": "做到",
-            "by": "規格核對者(C 台,沒參與這一包的實作,2026-12-24):workspace claude/b168-review-last 的 b168-review-last/viewer-review.md「使用者原話逐句」:「點五個位置都不關；背後頁面看不到」"
+            "by": "規格核對者(C 台,沒參與這一包的實作,2026-12-24):報告 viewer-review.md「使用者原話逐句」:「點五個位置都不關；背後頁面看不到」"
           }
         },
         {
@@ -52210,7 +52607,7 @@
           "reason": "「檢視器看不到圖的時候選乙，背景色有符合我們一致的ds設計語言？」:看不到圖時選乙;底色改用浮層的底,照「Surface 分層」",
           "review": {
             "verdict": "做到",
-            "by": "規格核對者(C 台,沒參與這一包的實作,2026-12-24):workspace claude/b168-review-last 的 b168-review-last/viewer-review.md「使用者原話逐句」:「照乙做；底色是既有的浮層底色」"
+            "by": "規格核對者(C 台,沒參與這一包的實作,2026-12-24):報告 viewer-review.md「使用者原話逐句」:「照乙做；底色是既有的浮層底色」"
           }
         },
         {
@@ -52226,7 +52623,7 @@
           "reason": "「圖一墊白底但不改深灰照舊會怎樣？」:附對照圖回答後,看得到圖時底照舊、圖後面墊白底(同日「左邊還不錯啊」選定)",
           "review": {
             "verdict": "做到",
-            "by": "規格核對者(C 台,沒參與這一包的實作,2026-12-24):workspace claude/b168-review-last(114d2480)的 b168-review-last/viewer-review.md「使用者原話逐句」:「附對照圖回答,做的就是這個樣子:底照舊半透明,圖後面墊白底。」"
+            "by": "規格核對者(C 台,沒參與這一包的實作,2026-12-24):報告 viewer-review.md「使用者原話逐句」:「附對照圖回答,做的就是這個樣子:底照舊半透明,圖後面墊白底。」"
           }
         },
         {
@@ -52242,7 +52639,7 @@
           "reason": "「不好？」:同一問的後半;回答是照片沒差,透明圖的深色線條看得清楚、白色線條會看不清楚,這個代價寫在規格同一段",
           "review": {
             "verdict": "做到",
-            "by": "規格核對者(C 台,沒參與這一包的實作,2026-12-24):workspace claude/b168-review-last(114d2480)的 b168-review-last/viewer-review.md「使用者原話逐句」:「同一則問題的後半。回答是可以,唯一的代價(透明背景、白色線條的圖會看不清楚)寫在規格同一條。」"
+            "by": "規格核對者(C 台,沒參與這一包的實作,2026-12-24):報告 viewer-review.md「使用者原話逐句」:「同一則問題的後半。回答是可以,唯一的代價(透明背景、白色線條的圖會看不清楚)寫在規格同一條。」"
           }
         },
         {
@@ -52258,7 +52655,7 @@
           "reason": "「圖二照你建議，好奇問一下這個狀態的ssot跟empty state那種幾乎是ssot就只是把這個state固定成dark mode的感覺？」:就是同一個空狀態元件,規格指到 Empty,檢視器只給底色與深色主題",
           "review": {
             "verdict": "做到",
-            "by": "規格核對者(C 台,沒參與這一包的實作,2026-12-24):workspace claude/b168-review-last 的 b168-review-last/viewer-review.md「使用者原話逐句」:「是。用同一個空狀態元件，規格指到它，檢視器只給底色與深色主題」"
+            "by": "規格核對者(C 台,沒參與這一包的實作,2026-12-24):報告 viewer-review.md「使用者原話逐句」:「是。用同一個空狀態元件，規格指到它，檢視器只給底色與深色主題」"
           }
         },
         {
@@ -52278,7 +52675,7 @@
           "reason": "「左邊還不錯啊跟ds一致設計語言且又能讓使用者明確知道點那個透明的地方可以關閉？」:看得到圖時底照舊透明、點了會關,圖後面墊白底",
           "review": {
             "verdict": "做到",
-            "by": "規格核對者(C 台,沒參與這一包的實作,2026-12-24):workspace claude/b168-review-last 的 b168-review-last/viewer-review.md「使用者原話逐句」:「看得到圖時底照舊透明、點了會關；圖後面白底」"
+            "by": "規格核對者(C 台,沒參與這一包的實作,2026-12-24):報告 viewer-review.md「使用者原話逐句」:「看得到圖時底照舊透明、點了會關；圖後面白底」"
           }
         },
         {
@@ -52294,7 +52691,7 @@
           "reason": "「第一題指的是底照舊那題的話，就照你建議」:照那張表做,兩種狀況寫成一條規則",
           "review": {
             "verdict": "做到",
-            "by": "規格核對者(C 台,沒參與這一包的實作,2026-12-24):workspace claude/b168-review-last 的 b168-review-last/viewer-review.md「使用者原話逐句」:「上表四種情況都照那張表」"
+            "by": "規格核對者(C 台,沒參與這一包的實作,2026-12-24):報告 viewer-review.md「使用者原話逐句」:「上表四種情況都照那張表」"
           }
         }
       ],
@@ -52351,7 +52748,7 @@
           "reason": "「取消和關閉預設都用灰框按鈕，但當其有 ‘done’ 這個概念在其中的時候可以變成 primary吧？」:問句,查證後成立。預設灰框寫在第一條,有做完了的意思改用主按鈕寫在第二條",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 1b03d83fb;workspace claude/b168-story-review-b b168-story-review-b/W-985-review.md 第 1 句"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 1b03d83fb;報告 W-985-review.md 第 1 句"
           }
         },
         {
@@ -52367,7 +52764,7 @@
           "reason": "「以及若是用來完成線性任務的 overlay footer其底部按鈕通常也會有一個primary button吧」:問句,查證後成立,寫成第三條",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 1b03d83fb;workspace claude/b168-story-review-b b168-story-review-b/W-985-review.md 第 2 句"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 1b03d83fb;報告 W-985-review.md 第 2 句"
           }
         }
       ],
@@ -52446,7 +52843,7 @@
           "reason": "「我覺得方向不對，為何不能直接抓一個最接近該檔名的icon作為placeholder就好，不要給label」:兩個縮圖都照檔案種類選圖示;「不要給label」現在只管檔案清單,檢視器由第三則原話改回寫副檔名",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 ffd6ed0f3;workspace claude/b168-review-last b168-review-last/file-icon-review.md「使用者原話逐句」"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 ffd6ed0f3;報告 file-icon-review.md「使用者原話逐句」"
           }
         },
         {
@@ -52462,7 +52859,7 @@
           "reason": "「此外file item的縮圖和 file viewer的縮圖是一樣的東西嗎？」:不是。一個是列前面的識別圖(48、不寫字),一個是切換檔案的按鈕(64、有選中與焦點、寫副檔名),規格照這樣分開寫",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 ffd6ed0f3;workspace claude/b168-review-last b168-review-last/file-icon-review.md「使用者原話逐句」"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 ffd6ed0f3;報告 file-icon-review.md「使用者原話逐句」"
           }
         },
         {
@@ -52478,7 +52875,7 @@
           "reason": "「為何要套用一樣的ssot?」:現在只共用「哪種檔案配哪個圖示」,沒有共用縮圖本身",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 ffd6ed0f3;workspace claude/b168-review-last b168-review-last/file-icon-review.md「使用者原話逐句」"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 ffd6ed0f3;報告 file-icon-review.md「使用者原話逐句」"
           }
         },
         {
@@ -52498,7 +52895,7 @@
           "reason": "「雖然我覺得兩者的placeholder都可以用最接近該檔名的icon作為placeholder就好，不要給label」:兩處讀同一份對照;檔案清單的檔名第一個字拿掉、不寫字。檢視器那一半由第三則原話取代",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 7b6dda559;workspace claude/b168-review-last b168-review-last/file-icon-review.md:清單與檢視器讀同一份對照,四種檔案圖示都相同;清單的框裡沒有字。檢視器寫副檔名,是使用者後來在第 7 句改的"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 7b6dda559;報告 file-icon-review.md:清單與檢視器讀同一份對照,四種檔案圖示都相同;清單的框裡沒有字。檢視器寫副檔名,是使用者後來在第 7 句改的"
           }
         },
         {
@@ -52514,7 +52911,7 @@
           "reason": "「圖一這個的圖示是按照 avatar 元件的比例去算的對吧？」:對。清單的縮圖就是 Avatar,圖示大小由它自己算(48 × 0.6 取偶數 = 28),FileItem 沒有另寫數字",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 7b6dda559;workspace claude/b168-review-last b168-review-last/file-icon-review.md:對。清單的縮圖就是 Avatar,圖示 28,跟單獨放一個 48 的 Avatar 相同"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 7b6dda559;報告 file-icon-review.md:對。清單的縮圖就是 Avatar,圖示 28,跟單獨放一個 48 的 Avatar 相同"
           }
         },
         {
@@ -52534,7 +52931,7 @@
           "reason": "「圖二這個的圖示按照原本的大小就好」:檢視器底部縮圖的圖示維持 20,檢查量大小與正中間",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 ffd6ed0f3;workspace claude/b168-review-last b168-review-last/file-icon-review.md「使用者原話逐句」"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 ffd6ed0f3;報告 file-icon-review.md「使用者原話逐句」"
           }
         },
         {
@@ -52554,7 +52951,7 @@
           "reason": "「然後我覺得 file viewer 的縮圖的placeholder還是可以照舊加上 label確保樣式一樣符合ds一致的設計語言」:底部縮圖照舊寫副檔名,字、字級、間距、顏色都跟原本一樣;檢查量字級、相距多少、同色、正中間",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 ffd6ed0f3;workspace claude/b168-review-last b168-review-last/file-icon-review.md「使用者原話逐句」"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 ffd6ed0f3;報告 file-icon-review.md「使用者原話逐句」"
           }
         },
         {
@@ -52578,7 +52975,7 @@
           "reason": "「這些都是還不支援檔案縮圖時的 placeholder,如果有真的檔案縮圖應該還是使用檔案縮圖為主，對吧？」:對。檔案清單本來就是這樣;檢視器原本只有圖片檔放得進真的圖,現在哪種檔案都能帶一張縮圖,有就用縮圖,沒有或載入失敗才用圖示加副檔名",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 ffd6ed0f3;workspace claude/b168-review-last b168-review-last/file-icon-review.md「使用者原話逐句」"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 ffd6ed0f3;報告 file-icon-review.md「使用者原話逐句」"
           }
         }
       ],
@@ -52772,7 +53169,7 @@
           "reason": "「此外我在想要不要把整個ds所有用來顯示成功和失敗和警告等類似狀態的圖示都改成solid的那種icon?」:四種狀態全部改成實心;DS 裡還拿線框圖示當狀態會被檢查擋下",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 2aad42c27 加 c3862b68e;workspace claude/b168-story-review-b b168-story-review-b/W-solid-icon-review.md 第 1 句"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 2aad42c27 加 c3862b68e;報告 W-solid-icon-review.md 第 1 句"
           }
         },
         {
@@ -52788,7 +53185,7 @@
           "reason": "「顏色應該可以照舊？」:顏色、大小、位置照原來的值,只換形狀;逐狀態對照只有圖示那幾格不同",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 2aad42c27 加 c3862b68e;workspace claude/b168-story-review-b b168-story-review-b/W-solid-icon-review.md 第 2 句"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 2aad42c27 加 c3862b68e;報告 W-solid-icon-review.md 第 2 句"
           }
         },
         {
@@ -52804,7 +53201,7 @@
           "reason": "「但就是從線框變成solid?」:圖形填滿、記號挖空,淡底與實心底、亮暗主題都透出底色",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 2aad42c27 加 c3862b68e;workspace claude/b168-story-review-b b168-story-review-b/W-solid-icon-review.md 第 3 句"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 2aad42c27 加 c3862b68e;報告 W-solid-icon-review.md 第 3 句"
           }
         },
         {
@@ -52824,7 +53221,7 @@
           "reason": "「但要確保ssot沒有漂移，你研究評估一下」:原本寫了四份的圖示與顏色併成一份;拿改之前的原始碼跑同一條檢查,抓到原本的 27 處。評估的出處:五家的原始碼連結住同一段規格",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 2aad42c27 加 c3862b68e;workspace claude/b168-story-review-b b168-story-review-b/W-solid-icon-review.md 第 4 句"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 2aad42c27 加 c3862b68e;報告 W-solid-icon-review.md 第 4 句"
           }
         },
         {
@@ -52840,7 +53237,7 @@
           "reason": "「第二題照你建議」:第二題 = 四種狀態圖示全部改成實心,題目裡寫明看板「完成」深色的勾會從白色變深色",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 2aad42c27 加 c3862b68e;workspace claude/b168-story-review-b b168-story-review-b/W-solid-icon-review.md 第 5 句"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 2aad42c27 加 c3862b68e;報告 W-solid-icon-review.md 第 5 句"
           }
         }
       ],
@@ -53073,7 +53470,7 @@
           "reason": "「通常邀請成員不會這樣做吧」:設定頁旁邊那個邀請側欄拿掉,加人改成按「新增成員」開對話框",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 1 句:設定頁旁邊的邀請側欄拿掉了,加人改按「新增成員」開對話框;實際操作過。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 1 句:設定頁旁邊的邀請側欄拿掉了,加人改按「新增成員」開對話框;實際操作過。"
           }
         },
         {
@@ -53089,7 +53486,7 @@
           "reason": "「那展開時至少邀請成員按鈕要checked狀態吧」:邀請不再用側邊欄;還用右側面板的那一則,打開它的筆就是按下的樣子",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 2 句:邀請不再用側欄。還留著的右側面板,打開時觸發鈕都是按下的樣子:「專案通知」看圖確認,並排面板的筆與 AppShell「開啟詳情」實際按過。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 2 句:邀請不再用側欄。還留著的右側面板,打開時觸發鈕都是按下的樣子:「專案通知」看圖確認,並排面板的筆與 AppShell「開啟詳情」實際按過。"
           }
         },
         {
@@ -53105,7 +53502,7 @@
           "reason": "「可能會做成對話框比較多吧」:新增成員是對話框,做完就關",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 3 句:新增成員是對話框,做完就關,有「取消」「新增」。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 3 句:新增成員是對話框,做完就關,有「取消」「新增」。"
           }
         },
         {
@@ -53121,7 +53518,7 @@
           "reason": "「通常側邊欄不太會放 create form 吧」:公開範例裡沒有側邊欄放建立表單;為了一件事打開的(建立、新增)寫成做完就關",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 4 句:公開範例沒有把建立表單放側邊;Sheet 設計原則寫「新增資料、填的時候不用對照清單,用 Dialog」。Sheet 還有一則「建立新專案」,只給檢查用、不公開。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 4 句:公開範例沒有把建立表單放側邊;Sheet 設計原則寫「新增資料、填的時候不用對照清單,用 Dialog」。Sheet 還有一則「建立新專案」,只給檢查用、不公開。"
           }
         },
         {
@@ -53137,7 +53534,7 @@
           "reason": "「而且有這種功能就會有member list才對啊」:「成員」那一頁就是名單,新增的入口在名單上方",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 090340c7"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -53157,7 +53554,7 @@
           "reason": "「那個對話框寬度不能預設 fit field就好」:「一般」只有幾個欄位,用預設檔 md、欄位填滿",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 6 句:「一般」用預設檔 480,欄位填滿,左右沒有大片空白;兩種密度都量過。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 6 句:「一般」用預設檔 480,欄位填滿,左右沒有大片空白;兩種密度都量過。"
           }
         },
         {
@@ -53173,7 +53570,7 @@
           "reason": "「此外這個對話框應該不會有footer 才對」:分頁的設定對話框沒有頁尾,寫進規格",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 7 句:專案設定沒有頁尾,規格也這樣寫,有檢查擋。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 7 句:專案設定沒有頁尾,規格也這樣寫,有檢查擋。"
           }
         },
         {
@@ -53189,7 +53586,7 @@
           "reason": "「應該是在form下方緊接著 Submit/reset 按鈕吧」:只管某一頁的按鈕緊接在欄位下方、靠左",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 8 句:「一般」的「儲存」「還原」接在欄位下方、靠左。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 8 句:「一般」的「儲存」「還原」接在欄位下方、靠左。"
           }
         },
         {
@@ -53233,7 +53630,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 9 句:「一般」要按才存;「成員」改了就生效、沒有按鈕;分頁設定不放頁尾。三段都做到。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 9 句:「一般」要按才存;「成員」改了就生效、沒有按鈕;分頁設定不放頁尾。三段都做到。"
           }
         },
         {
@@ -53249,7 +53646,7 @@
           "reason": "「這種tabs型的設定對話框不應該直接關閉吧」:存完不關、跳 Toast",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 10 句:按「儲存」後對話框留著、跳提示。前一包操作過,這一包程式同一套,檢查重跑通過。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 10 句:按「儲存」後對話框留著、跳提示。前一包操作過,這一包程式同一套,檢查重跑通過。"
           }
         },
         {
@@ -53265,7 +53662,7 @@
           "reason": "「因為使用者可能還有其他的事情要做」:當成不關的理由寫進依據",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 11 句:當成「存完不關」的理由寫進規格依據。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 11 句:當成「存完不關」的理由寫進規格依據。"
           }
         },
         {
@@ -53281,7 +53678,7 @@
           "reason": "「你有懂我上述講什麼嗎」:理解寫成一張表 —— 按鈕管多大一塊,就放在那一塊的哪裡",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 12 句:判斷方式:他講的每一點都落到範例與規格,沒有反著做的。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 12 句:判斷方式:他講的每一點都落到範例與規格,沒有反著做的。"
           }
         },
         {
@@ -53336,7 +53733,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 13 句:專案設定重做、多餘的範例拿掉,設定類留下的幾則各示範不同情況。規格引用別家原文當依據,那些引文我沒有回原站查證。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 13 句:專案設定重做、多餘的範例拿掉,設定類留下的幾則各示範不同情況。規格引用別家原文當依據,那些引文我沒有回原站查證。"
           }
         },
         {
@@ -53369,7 +53766,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 14 句:切到「成員」從 480 平順滑到 960,逐格量過,沒有橫向捲軸;規格寫各頁照內容選自己的檔。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 14 句:切到「成員」從 480 平順滑到 960,逐格量過,沒有橫向捲軸;規格寫各頁照內容選自己的檔。"
           }
         },
         {
@@ -53435,7 +53832,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 15 句:動畫只有一處實作,產品行事曆的新增對話框用同一個 width;過場是預設,只給一個寬就固定;表單最大寬由產品決定;欄位填滿不留大片空白。固定寬是看規格與程式,沒有另做一個範例操作。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 15 句:動畫只有一處實作,產品行事曆的新增對話框用同一個 width;過場是預設,只給一個寬就固定;表單最大寬由產品決定;欄位填滿不留大片空白。固定寬是看規格與程式,沒有另做一個範例操作。"
           }
         },
         {
@@ -53451,7 +53848,7 @@
           "reason": "「並評估是否合理」:合理,寫進選檔規則;跟「一開始就選夠寬的」那條的界線也寫清楚",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 16 句:判斷方式:同第 12 句,第 14、15 句說的都落地了,跟「一開始就選夠寬」那條的界線也寫清楚。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 16 句:判斷方式:同第 12 句,第 14、15 句說的都落地了,跟「一開始就選夠寬」那條的界線也寫清楚。"
           }
         },
         {
@@ -53467,7 +53864,7 @@
           "reason": "「沒意義的話就拿掉」:專案設定只剩「一般」「成員」兩頁",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 17 句:「整合」拿掉,只剩「一般」「成員」。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 17 句:「整合」拿掉,只剩「一般」「成員」。"
           }
         },
         {
@@ -53483,7 +53880,7 @@
           "reason": "「成員的部分是否可以用表格」:「成員」是整張資料表,角色在格子裡改",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 090340c7"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -53499,7 +53896,7 @@
           "reason": "「直接給一個新增成員的按鈕即可」:表格上方只有一顆按鈕「新增成員」,沒有輸入 Email 的欄位;左邊的搜尋框是他 2026-12-24T05:43Z 看圖後要的",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 090340c7"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -53515,7 +53912,7 @@
           "reason": "「開啟新的對話框去加入多個成員為某個角色」:另一個對話框,一次選多人加一個角色",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 090340c7"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -53531,7 +53928,7 @@
           "reason": "「這個範例還有意義嗎」:沒有單獨留的必要,拿掉;整頁表單的按鈕接在哪,改寫在原則頁",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 21 句:「寬的主區放一份表單」拿掉了。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 21 句:「寬的主區放一份表單」拿掉了。"
           }
         },
         {
@@ -53547,7 +53944,7 @@
           "reason": "「其他地方難道都沒有表達過你想表達的概念嗎」:有,限寬置中在同一頁的可調寬度範例與原則頁都有",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 22 句:限寬置中的概念併進「切換區塊寬度」一則,不再另外放一則。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 22 句:限寬置中的概念併進「切換區塊寬度」一則,不再另外放一則。"
           }
         },
         {
@@ -53563,7 +53960,7 @@
           "reason": "「為何要放這種我們沒有建議過的範例」:整則拿掉,規格原本推薦的那一段也改掉",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 23 句:側欄「頁內子頁選單」整則拿掉,建好的站裡已經沒有。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 23 句:側欄「頁內子頁選單」整則拿掉,建好的站裡已經沒有。"
           }
         },
         {
@@ -53579,7 +53976,7 @@
           "reason": "「我們沒有建議過如何使用這種兩個 sidebar的設計吧」:規格寫明 DS 不定義這種組法",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 24 句:規格與原則頁都寫 DS 不定義這種組法;全 DS 搜過,沒有殘留的推薦。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 24 句:規格與原則頁都寫 DS 不定義這種組法;全 DS 搜過,沒有殘留的推薦。"
           }
         },
         {
@@ -53595,7 +53992,7 @@
           "reason": "「你要不要乾脆拿掉」:拿掉,舊名指到用 Tabs 的那一則",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 25 句:拿掉了,舊名指到用 Tabs 的那一則。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 25 句:拿掉了,舊名指到用 Tabs 的那一則。"
           }
         },
         {
@@ -53639,7 +54036,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 26 句:左分類加右內容只留在對話框裡用;整頁要放兩個側欄由產品自己決定,規格照這樣寫。兩段都做到。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 26 句:左分類加右內容只留在對話框裡用;整頁要放兩個側欄由產品自己決定,規格照這樣寫。兩段都做到。"
           }
         },
         {
@@ -53716,7 +54113,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 27 句:並排面板的按鈕回到面板頁尾;規格寫整個區塊預設放頁尾、內容很短時可以改接在內容下方;規則只寫一處,沒找到打架的句子。;最後一段的落地處與理由照 C 台(沒參與實作)的核對改準,workspace claude/b168-review-last b168-review-last/members-toolbar-review.md @ dcfd7e63"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 27 句:並排面板的按鈕回到面板頁尾;規格寫整個區塊預設放頁尾、內容很短時可以改接在內容下方;規則只寫一處,沒找到打架的句子。;最後一段的落地處與理由照 C 台(沒參與實作)的核對改準,報告 members-toolbar-review.md"
           }
         },
         {
@@ -53749,7 +54146,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 28 句:「新增事件或任務」換寬的範例拿掉;規格寫表單帶小表格不換檔。這句講的是 DS 範例,產品行事曆的新增對話框沒有跟著改。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 28 句:「新增事件或任務」換寬的範例拿掉;規格寫表單帶小表格不換檔。這句講的是 DS 範例,產品行事曆的新增對話框沒有跟著改。"
           }
         },
         {
@@ -53765,7 +54162,7 @@
           "reason": "「真的要換檔次的是那種整張大張帶有很多資訊的複雜的 data table 吧」:同一條,例子就是專案設定的「成員」",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 29 句:規格寫整張資料表才換檔,例子就是專案設定的「成員」。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 29 句:規格寫整張資料表才換檔,例子就是專案設定的「成員」。"
           }
         },
         {
@@ -53809,7 +54206,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 30 句:圖收成三張(專案設定、並排面板、右側面板),都是新拍的,跟現在的範例一致,對應的規則各在一處。跟別家不同的地方也照實寫了,引文我沒有回原站查證。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 30 句:圖收成三張(專案設定、並排面板、右側面板),都是新拍的,跟現在的範例一致,對應的規則各在一處。跟別家不同的地方也照實寫了,引文我沒有回原站查證。"
           }
         },
         {
@@ -53825,7 +54222,7 @@
           "reason": "「在表格內放一個可以checked的筆的操作就好」:每列列尾一顆筆,正在編輯的那一列是按下的樣子,再按一次關掉",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 31 句:每列列尾一支筆,正在編輯的那一列是按下的樣子,再按一次關掉;實際操作過。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 31 句:每列列尾一支筆,正在編輯的那一列是按下的樣子,再按一次關掉;實際操作過。"
           }
         },
         {
@@ -53841,7 +54238,7 @@
           "reason": "「多此一舉解釋要點擊row」:那句說明拿掉,入口只剩筆",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 32 句:解釋點列的句子拿掉,入口只有筆。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 32 句:解釋點列的句子拿掉,入口只有筆。"
           }
         },
         {
@@ -53857,7 +54254,7 @@
           "reason": "「右邊的欄位跟表格內的根本對不起來」:面板三個欄位跟表格三欄同名、同順序;標題改成「功能開發的狀態」,跟內容對得上",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 33 句:面板欄位與表格欄同名、同順序(狀態名稱、類別、說明),存完表格跟著變;標題也改成「功能開發的狀態」。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 33 句:面板欄位與表格欄同名、同順序(狀態名稱、類別、說明),存完表格跟著變;標題也改成「功能開發的狀態」。"
           }
         },
         {
@@ -53873,7 +54270,7 @@
           "reason": "「規格會限定最多疊一層」:協調者原本的寫法,沒有採用",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 34 句:這半句是他引別人的話;那個限制沒有採用,規格裡已經找不到。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 34 句:這半句是他引別人的話;那個限制沒有採用,規格裡已經找不到。"
           }
         },
         {
@@ -53889,7 +54286,7 @@
           "reason": "「ds不限制層數」:規格寫明不設上限;疊三層用鍵盤與滑鼠各走一遍,有檢查守著",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;workspace claude/b168-story-review-b b168-story-review-b/W-bl998-verdicts.json 第 35 句:規格新增「疊層」一段,寫不設上限;三層在檢查場景用鍵盤與滑鼠走過,Esc 與點外面只關最上層、焦點逐層還。"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 dba35b7fc;報告 W-bl998-verdicts.json 第 35 句:規格新增「疊層」一段,寫不設上限;三層在檢查場景用鍵盤與滑鼠走過,Esc 與點外面只關最上層、焦點逐層還。"
           }
         }
       ],
@@ -53949,7 +54346,7 @@
       "orderReason": "排 0.1.0-beta.169。這一版不改:每個標記只關自己那一條規則(不像 @ds-misuse-allow 一次關三十幾條),18 條要逐條改成帶行號,最後候選前改風險大;產品端 0.1.0-beta.168 分支共 11 處用到,要先數清楚會多擋幾筆",
       "evidence": [
         "check_consumer_app_invariants.sh 逐條以 grep -q '@<標記>:' 對整個檔判:nav-row-handcraft-ok、cat-solid-ok、count-in-label-ok、search-right-ok、dialog-chrome-ok、section-header-ok、two-pane-dialog-ok、header-control-size-ok、dropdown-item-control-ok、selectmenu-direct-ok、field-width-ok、footer-cancel-variant-ok、size-param-classname-ok、empty-value-ok、landmark-muted-ok、form-validation-ok、submit-disabled-ok、handcraft-table-ok",
-        "workspace claude/b168-product-final bc755ded 的用量:landmark-muted-ok 3、count-in-label-ok 2、footer-cancel-variant-ok 2、nav-row-handcraft-ok 1、section-header-ok 1、dropdown-item-control-ok 1、size-param-classname-ok 1,其餘 0"
+        "產品升級分支的用量:landmark-muted-ok 3、count-in-label-ok 2、footer-cancel-variant-ok 2、nav-row-handcraft-ok 1、section-header-ok 1、dropdown-item-control-ok 1、size-param-classname-ok 1,其餘 0"
       ],
       "suggestion": "JSX 分析器那幾條(C7、C12、C18、C26–C31)已有行號,命中的行沒有理由才報;其餘用文字比對的先帶出行號。共用 _r3_drop_allowed 的「同一行或緊接的下一行」。同時統一一處差別:寫在程式後面的標記,lint 連下一行也放行,寫入檢查不放行。產品端先數會多出幾筆,升版說明一條。",
       "goalLink": {
@@ -54038,7 +54435,7 @@
           "reason": "「那tag也不能有清除吧？」:對。停用而已選的那一項,標籤上沒有 ×;欄位上、「+N」清單裡、人員欄位走同一份",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,操作看 9bb135b8f,行號對整合頭 5012d7033;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 2cc09fd8"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,操作看 9bb135b8f,行號對整合頭 5012d7033;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54054,7 +54451,7 @@
           "reason": "「標籤就應該只是把x拿掉不會有什麼問題吧」:照他說的,只拿掉 ×,標籤其他樣子不動",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,操作看 9bb135b8f,行號對整合頭 5012d7033;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 2cc09fd8"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,操作看 9bb135b8f,行號對整合頭 5012d7033;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54074,7 +54471,7 @@
           "reason": "「沒有可以清除的tag時，右邊就不會有清除全部吧」:對。沒有拿得掉的值、也沒打字時,右邊沒有「清除全部」",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,操作看 9bb135b8f,行號對整合頭 5012d7033;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 2cc09fd8"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,操作看 9bb135b8f,行號對整合頭 5012d7033;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54090,7 +54487,7 @@
           "reason": "「標籤的圖沒問題」:照他看過的那張圖做進元件,含圖上標黃的兩處(「清除全部」留著它、退格鍵跳過它)",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,操作看 9bb135b8f,行號對整合頭 5012d7033;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 2cc09fd8"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,操作看 9bb135b8f,行號對整合頭 5012d7033;報告 W-k-close2-verdicts.json"
           }
         }
       ]
@@ -54145,21 +54542,24 @@
       "id": "BL-1005",
       "title": "Dev Mode 重新整理後第一次選取:子層補上元件名稱後多折一行,下面的內容往下移",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "recordOnly",
       "rootCause": "devmode-names-arrive-after-layer-list",
       "oldIds": [],
       "goalLink": {
         "none": "Dev Mode 面板的操作;八塊量的是治理與檢查本身,沒有這個組成"
       },
-      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 不符,看得到,但重新整理後只有第一次選取會發生,而且要子層剛好排滿一行,尺寸與規格都照常能讀;② 不符,檢查都綠,沒有弄壞既有的東西;③ 不符,使用者沒有針對這件說過話。標題區自己造成的移動這一版已經收掉,剩下的是名稱真的比較長",
+      "orderReason": "排 0.1.0-beta.168(標題區改版時一起收掉;使用者 2026-12-24T10:39:52Z 對新排法回「可以」)",
       "suggestion": "從根本改:元件檔載入時就登記自己的公開名稱,面板不必等另外下載整套元件才知道名稱。名稱從第一眼就在,標題後方的等待說明也可以拿掉。先預留空間不可行:每個子層的名稱長短不同,事前不知道要留多少",
       "evidence": [
         "從 BL-809 拆出(2026-12-24):標題區自己造成的移動已收掉,子層清單的還在",
         "一成上下的元素會這樣,移 33.4 px(正好一行):每一則範例選一個不同的元素,面板 400 px 寬 46 個有 4 個,320 px 寬 42 個有 4 個,面板在下方 31 個都沒有;樣本較大的前一次,400 與 320 px 各 112 個有 15 個",
-        "原因:元件名稱在第一次選取之後才載入(packages/storybook-config/addons/ds-devmode/utils/component.ts),子層清單先畫沒有名稱的標籤,名稱到了每個標籤變寬,一行放不下就折到下一行"
+        "原因:元件名稱在第一次選取之後才載入(packages/storybook-config/addons/ds-devmode/utils/component.ts),子層清單先畫沒有名稱的標籤,名稱到了每個標籤變寬,一行放不下就折到下一行",
+        "6decf284d 收掉:右側面板一排放幾個子層只看面板寬度,不看名稱長短;下方面板一律排成一排,放不下時先縮短標題。名稱仍然晚到,但不會多折一行。真的點選 92 段,子層的高度沒有一段變過",
+        "沒有照原本的建議改成元件檔載入時就登記名稱:版面不動就解決了看得到的問題,不必改每個元件"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1006",
@@ -54286,7 +54686,8 @@
         "標準寫明「結構圖標出各部位和出現條件」(anatomy-standard.md,Overview 那一列)。2026-12-24 用瀏覽器打開 58599f12a 的 72 個公開元件總覽,29 個沒有任何圖",
         "本來就沒有圖的 5 個:AspectRatio、ContextMenu、Dialog、FileViewer、SortableList",
         "這次查重拿掉的 24 個:Accordion、AccountMenu、AgentPanel、Alert、Breadcrumb、Calendar、Carousel、Chart、Chip、DataTable、DescriptionList、Empty、HoverCard、InfoTooltip、InlineEdit、Notice、OverflowIndicator、Popover、SelectMenu、SelectionControl、Sheet、Sidebar、Switch、TreeView。拿掉的是跟檢閱器(或展示頁)同一個畫面、也沒標出部位的那一張,部位改用表寫",
-        "另外 Steps、Toast、WidthContainer 有真的元件,但沒標出哪一塊是哪個部位"
+        "另外 Steps、Toast、WidthContainer 有真的元件,但沒標出哪一塊是哪個部位",
+        "那 24 個裡有 8 個連「畫面見元件檢閱器」的連結都沒有:Chart、Chip、DescriptionList、Empty、SelectionControl、Sheet、Sidebar、Switch。補圖時一起補"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -54358,7 +54759,7 @@
           "reason": "「不要再放不切實際的範例了嗎？」:那一則整則拿掉,換成一張平常設定頁裡的「通知設定」卡,勾選分組並排",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 76c044d6"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54378,7 +54779,7 @@
           "reason": "「你這個範例到底想要表達什麼其他範例無法表達的？」:它想講寬的時候並排、窄的時候上下排,使用指引(窄處的圖)與設計規格「元件總覽」(換欄門檻)已經講過,所以拿掉",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 76c044d6"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54394,7 +54795,7 @@
           "reason": "「沒有人的設定頁面會長成這種畸形好嗎」:整頁設定配右側面板那個畫面拿掉了;新卡同名,一樣是勾選分組,改掉的是版面",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 76c044d6"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54410,7 +54811,7 @@
           "reason": "「不如把整個範例刪掉」:整則刪掉。另放一張一般的卡,是「每個公開元件至少要有一則展示」的規定,不是他要的",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 76c044d6"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54426,7 +54827,7 @@
           "reason": "「按鈕那排左邊要放搜尋框吧？」:左邊放了搜尋框,找得到姓名、Email、職稱",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 090340c7"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54442,7 +54843,7 @@
           "reason": "「那行就是表格的工具列吧？」:對,用跟其他表格同一個工具列",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 090340c7"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54458,7 +54859,7 @@
           "reason": "「新增成員對話框是固定高度嗎？」:原本不是,改成固定 360",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 090340c7"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54474,7 +54875,7 @@
           "reason": "「應該要是，對吧？」:對,已改",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 090340c7"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54490,7 +54891,7 @@
           "reason": "「因為field的高度不定，如果不固定高度就會跳動？」:對。規格的高度判準補上這兩種欄位,用固定高",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 090340c7"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54510,7 +54911,7 @@
           "reason": "右邊只有「新增成員」一顆;評估後用 primary,因為它是那一頁最重要的動作",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 090340c7"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;報告 W-k-close2-verdicts.json"
           }
         }
       ]
@@ -54559,7 +54960,7 @@
           "reason": "「這張圖就是label要在上面，誰說設定頁面常放左邊？」:標籤預設放上面,設定頁也是;規格與使用指引都改了",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 090340c7"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54575,7 +54976,7 @@
           "reason": "「確定是我說的？」:不是。那一句是 2026-04-18 自己補的,已經拿掉",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 090340c7"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54591,7 +54992,7 @@
           "reason": "「若真的是我說的，你確定你沒有去脈絡化？」:不是他說的,所以不是斷章取義。改規格時又有一句把他的話用得太寬,核對後收窄:他的原話只掛在「設定頁」那一句,對話框與面板那半句標成推導",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 ecf067a78 與草稿 61254edd;workspace claude/b168-review-last b168-review-last/dialog-sidebar-prune-review.md @ ec4345ca"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 ecf067a78;報告 dialog-sidebar-prune-review.md"
           }
         },
         {
@@ -54611,7 +55012,7 @@
           "reason": "「你是否又不按照工作規範？」:是。補的句子沒有寫出處,也沒標是推導。同一批「何時用、何時不用」互相打架或跟實際相反的 11 組、17 句都改了;核對時找到側欄規格一句又多寫了沒有出處的條件,也拿掉了",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 ecf067a78 與草稿 61254edd;workspace claude/b168-review-last b168-review-last/dialog-sidebar-prune-review.md @ ec4345ca"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 ecf067a78;報告 dialog-sidebar-prune-review.md"
           }
         },
         {
@@ -54627,7 +55028,7 @@
           "reason": "「若是的話，root cause?」:根因是規則有缺口:M36 (a) 只管標了「user 拍板」的句子,沒標是誰說的就沒人管,所以自己的推測變成了規則。補了一句「規格新寫或改寫的使用條件與理由,要寫出處;沒有就標「AI 推導」」(b0ae85d70,f8b667b2d 移到同一段最後、不拆開原句);加進共用規則檔問過使用者,他 2026-12-24T08:34Z 回「共用規則檔照你建議」(原話登記在 BL-809 的來源)",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 a5a012a06;workspace claude/b168-review-last b168-review-last/dialog-sidebar-prune-review.md @ e62fc777"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 a5a012a06;報告 dialog-sidebar-prune-review.md"
           }
         }
       ]
@@ -54691,7 +55092,7 @@
           "reason": "「而且這張圖要跟我確認的反而是submit reset按鈕應該放哪裡吧？」:附圖問了甲、乙兩種,他選甲:接在欄位下方",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26 與草稿 6b5d3729;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 24b3f03b"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54707,7 +55108,7 @@
           "reason": "「因為預設應該是放footer吧？」:對,整個對話框就是一張表單時,預設放頁尾",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;ecf067a78 重看;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 15f9043b"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;ecf067a78 重看;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54723,7 +55124,7 @@
           "reason": "「所以你是有合理理由緊接在表單內容之後的，對嗎？」:對。每一頁各自存,沒有一顆按鈕管整個對話框",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;ecf067a78 重看;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 15f9043b"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;ecf067a78 重看;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54739,7 +55140,7 @@
           "reason": "「你應該要跟我確認的反而是這題吧？」:補問了,他選甲",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26 與草稿 6b5d3729;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 24b3f03b"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54759,7 +55160,7 @@
           "reason": "「照你建議的話算是針對這個情境的客製化，對嗎？」:對,是例外:按鈕只管分頁裡的一頁、或頁面裡的一張表單時才這樣放",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;ecf067a78 重看;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 15f9043b"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;ecf067a78 重看;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54775,7 +55176,7 @@
           "reason": "「預設還是放footer?」:對,預設不變;規格把預設寫在第一句",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;ecf067a78 重看;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 15f9043b"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;ecf067a78 重看;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54791,7 +55192,7 @@
           "reason": "「「儲存／還原」就照甲(接在欄位下方)嗎?」:問他的題目;範例與規格本來就是甲,不用改程式",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26 與草稿 6b5d3729;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 24b3f03b"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -54807,7 +55208,7 @@
           "reason": "「照你建議」:建議的是甲,照做",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26 與草稿 6b5d3729;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 24b3f03b"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 66e534c26;報告 W-k-close2-verdicts.json"
           }
         }
       ]
@@ -54874,7 +55275,7 @@
           "reason": "「這些全部處理完會在按照之前所說針對這些要我決策的且真的有異動的部分再prune knowledge，對吧」:對,做完了。第一段:何時用、何時不用互相打架或重複的句子收成一處,只動文字。第二段(範例、按鈕位置)與第三段(2026-12-24T06:00Z 之後決定的欄位間距、指令面板固定高等)也做了,C 台三段都核對過。07:31Z 定的「更多」鈕,規格與檢查裡的「一律」都改掉,B 台找過沒有別處還這樣寫。08:34Z 同意的表格快滾骨架,規格把「沒有字」與「看不出在動」分開寫、已知缺陷表同一顆改(0dd51a3aa)。09:20Z 回的 Dev Mode 標題區,說明檔同一顆改(45cc91b68)。同一則 08:34Z 的「共用規則檔照你建議」= M36 (a) 加的那一句,C 台查過別處沒有重複。C 台 09:52Z 找到表格快滾骨架還有三處舊說法或重複,076ca44b1 改好",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 076ca44b1;workspace claude/b168-review-last b168-review-last/decisions-prune-review.md @ db4dc597"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 076ca44b1;報告 decisions-prune-review.md"
           }
         },
         {
@@ -54902,7 +55303,7 @@
           "reason": "「所以最後會按照先前說的把這次要我決策且有異動的部分prune knowledge 對嗎」:對,做完了。第一段:何時用、何時不用互相打架或重複的句子收成一處,只動文字。第二段(範例、按鈕位置)與第三段(2026-12-24T06:00Z 之後決定的欄位間距、指令面板固定高等)也做了,C 台三段都核對過。07:31Z 定的「更多」鈕,規格與檢查裡的「一律」都改掉,B 台找過沒有別處還這樣寫。08:34Z 同意的表格快滾骨架,規格把「沒有字」與「看不出在動」分開寫、已知缺陷表同一顆改(0dd51a3aa)。09:20Z 回的 Dev Mode 標題區,說明檔同一顆改(45cc91b68)。同一則 08:34Z 的「共用規則檔照你建議」= M36 (a) 加的那一句,C 台查過別處沒有重複。C 台 09:52Z 找到表格快滾骨架還有三處舊說法或重複,076ca44b1 改好",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 076ca44b1;workspace claude/b168-review-last b168-review-last/decisions-prune-review.md @ db4dc597"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 076ca44b1;報告 decisions-prune-review.md"
           }
         }
       ]
@@ -54951,7 +55352,7 @@
           "reason": "「你可以不要硬要疊那麼多層就加一堆沒有必要的功能好嗎？」:公開範例沒有疊三層,那張是臨時的測試頁;規格寫好幾步的流程在同一個對話框裡換步驟",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 b95200a24;workspace claude/b168-story-review-b b168-story-review-b/W-new5-verdicts.json 第 1 句"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 b95200a24;報告 W-new5-verdicts.json 第 1 句"
           }
         },
         {
@@ -54967,7 +55368,7 @@
           "reason": "「此外表單的對話框寬度到底是那個寬度檔位？」:md,480,就是預設檔;多欄位的表單都用這一檔。圖裡第三層只有一件事,用 sm,400",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 b95200a24;workspace claude/b168-story-review-b b168-story-review-b/W-new5-verdicts.json 第 2 句"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 b95200a24;報告 W-new5-verdicts.json 第 2 句"
           }
         },
         {
@@ -54983,7 +55384,7 @@
           "reason": "「此外，新增成員那個按鈕到底是什麼類型？」:圖裡那顆是 tertiary。公開範例「成員」那頁的「新增成員」是 primary,它是那一頁最重要的動作",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 b95200a24;workspace claude/b168-story-review-b b168-story-review-b/W-new5-verdicts.json 第 3 句"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 b95200a24;報告 W-new5-verdicts.json 第 3 句"
           }
         },
         {
@@ -54999,7 +55400,7 @@
           "reason": "「預設會是tertiary ，沒有使用secondary的必要不會使用secondary吧？」:對。secondary 只給跟負面選項並列的正面那個,其他都是 tertiary",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 b95200a24;workspace claude/b168-story-review-b b168-story-review-b/W-new5-verdicts.json 第 4 句"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 b95200a24;報告 W-new5-verdicts.json 第 4 句"
           }
         },
         {
@@ -55019,7 +55420,7 @@
           "reason": "「你有按照ds 規則做嗎？」:那張圖不是全部照規則。「新增成員」照了:tertiary,藍框是它打開的對話框還開著時的樣子;頁尾的「建立」「新增」沒照,該用 primary 卻漏寫。公開範例的「新增」是 primary,是對的",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 b95200a24;workspace claude/b168-story-review-b b168-story-review-b/W-new5-verdicts.json 第 5 句"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 b95200a24;報告 W-new5-verdicts.json 第 5 句"
           }
         }
       ]
@@ -55084,7 +55485,7 @@
           "reason": "「另外好奇 dev mode 會如何檢視 icon?」:標題與圖層清單寫「圖示 · Funnel」,切到 DOM 時一樣寫出名稱",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 ee301e199(操作的是 28163e73f 與 25a53dc41 的建置;storybook-config 逐檔相同);workspace claude/b168-prune2-proofs @ 5823d6f0 tmp/merge168/reviews-P4/K-icon-quotes.md 第 1 句"
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 ee301e199(操作的是 28163e73f 與 25a53dc41 的建置;storybook-config 逐檔相同);報告 K-icon-quotes.md 第 1 句"
           }
         },
         {
@@ -55101,10 +55502,10 @@
               "anchor": "title={'圖示來自 ' + node.icon.from}"
             }
           ],
-          "reason": "「是否可以看得出用了套件的哪個icon？」:看得出。列出位置、套件和舊名,例如「Button 內 · lucide-react」「舊名 Filter」",
+          "reason": "「是否可以看得出用了套件的哪個icon？」:看得出。標題寫「圖示 · Funnel」,「元件」寫「Button 內」,「圖示來源」寫 lucide-react 與「舊名 Filter」",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 ee301e199(操作的是 28163e73f 與 25a53dc41 的建置;storybook-config 逐檔相同);workspace claude/b168-prune2-proofs @ 5823d6f0 tmp/merge168/reviews-P4/K-icon-quotes.md 第 2 句"
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 ee301e199(操作的是 28163e73f 與 25a53dc41 的建置;storybook-config 逐檔相同);報告 K-icon-quotes.md 第 2 句"
           }
         },
         {
@@ -55120,7 +55521,7 @@
           "reason": "「Dev Mode 顯示圖示名稱,照圖上這樣放進這一版可以嗎?」:問他的題目;照圖上的樣子放進這一版",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 ee301e199(操作的是 28163e73f 與 25a53dc41 的建置;storybook-config 逐檔相同);workspace claude/b168-prune2-proofs @ 5823d6f0 tmp/merge168/reviews-P4/K-icon-quotes.md 第 3 句"
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 ee301e199(操作的是 28163e73f 與 25a53dc41 的建置;storybook-config 逐檔相同);報告 K-icon-quotes.md 第 3 句"
           }
         },
         {
@@ -55136,7 +55537,7 @@
           "reason": "「可以」:照做,檢查守著名稱、套件與舊名都寫得出來",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 ee301e199(操作的是 28163e73f 與 25a53dc41 的建置;storybook-config 逐檔相同);workspace claude/b168-prune2-proofs @ 5823d6f0 tmp/merge168/reviews-P4/K-icon-quotes.md 第 4 句"
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 ee301e199(操作的是 28163e73f 與 25a53dc41 的建置;storybook-config 逐檔相同);報告 K-icon-quotes.md 第 4 句"
           }
         },
         {
@@ -55169,7 +55570,7 @@
           "reason": "「第一二題都可以」:一句答兩題,分開寫",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 ee301e199(操作的是 28163e73f 與 25a53dc41 的建置;storybook-config 逐檔相同);workspace claude/b168-prune2-proofs @ 5823d6f0 tmp/merge168/reviews-P4/K-icon-quotes.md 第 5 句;「做到」只代表去處對,產品那 6 處的程式註明有沒有寫好沒有核"
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 ee301e199(操作的是 28163e73f 與 25a53dc41 的建置;storybook-config 逐檔相同);報告 K-icon-quotes.md 第 5 句;「做到」只代表去處對,產品那 6 處的程式註明有沒有寫好沒有核"
           }
         },
         {
@@ -55180,7 +55581,7 @@
           "reason": "「第四題照你建議」:答的是另一題(「第一次檢查就全過」留到下一版),由 BL-1021 接手",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 ee301e199(操作的是 28163e73f 與 25a53dc41 的建置;storybook-config 逐檔相同);workspace claude/b168-prune2-proofs @ 5823d6f0 tmp/merge168/reviews-P4/K-icon-quotes.md 第 6 句;「做到」只代表去處對,產品那 6 處的程式註明有沒有寫好沒有核"
+            "by": "沒參與實作的核對者(P4 台),2026-12-24,看 ee301e199(操作的是 28163e73f 與 25a53dc41 的建置;storybook-config 逐檔相同);報告 K-icon-quotes.md 第 6 句;「做到」只代表去處對,產品那 6 處的程式註明有沒有寫好沒有核"
           }
         }
       ]
@@ -55205,7 +55606,7 @@
         "根因三:後來改內容時只改按鈕、改字,沒有回頭再問一次這一則該不該在",
         "根因四:「標準圖也用」「檢查也用」被當成留下的理由,有 45 則;檢查要用可以改成只供量測,不必放在公開範例",
         "收完後 C 台把公開的 655 則畫出來的字全部比過(2026-12-24,bb1685b72):同元件兩頁有七成以上相同的有 77 對,展示對展示 14 對,其餘 63 對都牽涉設計規格或設計原則頁。那 14 對大多是同一份資料教不同的事;看起來像同一頁的還有一對:Sidebar「完整佈局」與「導覽圖示和服務標誌並列」,只差側欄三、四列,後一頁已改成只供檢查量。643 則那一版用同一支程式重比(076ca44b1):77 對降到 45 對,設計規格彼此重複的 26 對降到 8 對;45 對裡 26 對在表格與月曆,相同的是金額、日期這類共用資料",
-        "設計規格 342 則 2026-12-24 逐頁查完,由七台分著做、各由沒寫那一份的人核:A、S4、V 三份與 Coachmark 由 C 台核;S1、W、P2 三份與合成最後版 3461cff00 由 P1 台核,46 處全部做到(workspace claude/b168-prune2-main b168-prune2-main/reviews-dup/anatomy-S1-W-P2.md @ 8bdb0ad3);P1 那一份由 S1 台核,必修 1 條已改(claude/b168-story-main b168-story-main/reviews/anatomy-P1.md @ 84627683)。每一則為什麼留、併去哪,在 claude/b168-story-main 的 b168-story-main/anatomy/tables/"
+        "設計規格 342 則 2026-12-24 逐頁查完,由七台分著做、各由沒寫那一份的人核:A、S4、V 三份與 Coachmark 由 C 台核;S1、W、P2 三份與合成最後版 3461cff00 由 P1 台核,46 處全部做到(報告 anatomy-S1-W-P2.md);P1 那一份由 S1 台核,必修 1 條已改(報告 anatomy-P1.md)。每一則為什麼留、併去哪,寫在逐頁表"
       ],
       "oldIds": [],
       "source": [
@@ -55252,7 +55653,7 @@
           "reason": "「為何隨便看都一堆重複的？」:以前留下的理由只要寫得出一句就算數,沒有跟同元件的其他頁比。規則補上這一問,交件要寫出比過哪幾頁。展示與設計原則 360 則、設計規格 342 則都逐則重查完、合進了;設計規格這一輪改了 136 頁:630 段併掉 81 段,11 則整則拿掉(3461cff00),另有一則展示(Sidebar「導覽圖示和服務標誌並列」)改成只供檢查量。公開的範例從這次開始前的 702 則剩 643 則",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(C 台),2026-12-24,看 076ca44b1、自己建範例站比過公開的 643 則;workspace claude/b168-review-last b168-review-last/repeat-rejudge.md @ dc7a3440"
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 076ca44b1、自己建範例站比過公開的 643 則;報告 repeat-rejudge.md"
           }
         },
         {
@@ -55349,7 +55750,7 @@
           "reason": "「只有兩欄嗎？」:不是。規格「世界級對照」逐家列了排幾欄與依據",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ f0d58133"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -55365,7 +55766,7 @@
           "reason": "「還是可以支援三欄或是其他彈性？」:可以,塊數不限,放不下就換到下一列",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ f0d58133"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -55385,7 +55786,7 @@
           "reason": "「自行設定水平和垂直的gap嗎？」:可以,columnGap、rowGap 各管一個方向,不設就跟原本一樣",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ f0d58133"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -55401,7 +55802,7 @@
           "reason": "「其他有類似邏輯的東西的世界級的設計是怎樣？」:規格「間距怎麼給」逐家列了參數與收什麼值",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ f0d58133"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -55421,7 +55822,7 @@
           "reason": "「可以很多欄且可以各自設定各個方向的gap?」:兩件都做了",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ f0d58133"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -55466,7 +55867,7 @@
           "reason": "他引問他的那一句,三段分開寫",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ f0d58133"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -55515,7 +55916,7 @@
           "reason": "他的決定與一個問句,三段分開寫",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ f0d58133"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -55535,7 +55936,7 @@
           "reason": "「Column的示意可以」:展示頁照他看過的那張圖,三組的「通知設定」卡,間距 16",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ f0d58133"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 f5e95fee8;報告 W-k-close2-verdicts.json"
           }
         }
       ]
@@ -55584,7 +55985,7 @@
           "reason": "「指令面板也改成固定高度,可以嗎?」:問他的題目;規格寫成一條,打字、沒有結果、載入中外框與搜尋列都不動",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 462843de8 與草稿 998c43dc;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 6181b487"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 462843de8;報告 W-k-close2-verdicts.json"
           }
         },
         {
@@ -55600,7 +56001,7 @@
           "reason": "「可以」:照做,外框高 = 搜尋列 + 清單的最大高度",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 462843de8 與草稿 998c43dc;workspace claude/b168-story-review-b b168-story-review-b/W-k-close2-verdicts.json @ 6181b487"
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 462843de8;報告 W-k-close2-verdicts.json"
           }
         }
       ]
@@ -55697,7 +56098,7 @@
           "reason": "「Chat 那顆三點鈕的框拿掉,可以嗎?」:問他的題目,只動產品那一顆,由產品升級那一項拿掉",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(B 台),2026-12-24,看 產品升級分支 e052eb82(還沒合併);workspace claude/b168-canvas-last @ f1ba1cc1 reviews-B/G-more-button-default-4e325d9de.md 第 1 句"
+            "by": "沒參與實作的核對者(B 台),2026-12-24,看 產品升級分支 e052eb82(還沒合併);報告 G-more-button-default-4e325d9de.md 第 1 句"
           }
         },
         {
@@ -55708,7 +56109,7 @@
           "reason": "「可以」:同意拿掉 Chat 那一顆的框,Chat 其他畫面不動,由產品升級那一項做",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(B 台),2026-12-24,看 產品升級分支 e052eb82(還沒合併);workspace claude/b168-canvas-last @ f1ba1cc1 reviews-B/G-more-button-default-4e325d9de.md 第 2 句"
+            "by": "沒參與實作的核對者(B 台),2026-12-24,看 產品升級分支 e052eb82(還沒合併);報告 G-more-button-default-4e325d9de.md 第 2 句"
           }
         },
         {
@@ -55728,7 +56129,7 @@
           "reason": "「我覺得消費者有合理理由硬是要加上框，也不應該限制吧？」:對。規格從「一律無框」改成「預設無框」,產品在那一顆上面寫一句理由就放行;沒寫理由的照擋,一句只放行一顆",
           "review": {
             "verdict": "做到",
-            "by": "沒參與實作的核對者(B 台),2026-12-24,看 4e325d9de;workspace claude/b168-canvas-last @ f1ba1cc1 reviews-B/G-more-button-default-4e325d9de.md 第 3 句"
+            "by": "沒參與實作的核對者(B 台),2026-12-24,看 4e325d9de;報告 G-more-button-default-4e325d9de.md 第 3 句"
           }
         }
       ]
@@ -55752,11 +56153,11 @@
         "墊底的骨架加進來之前就這樣(2,428ms),不是它造成的",
         "原因(證據檔 4-24 的判讀,修好前沒有單改一處的對照):一格滾輪剛好跳整數列,骨架每次都落在同樣的位置,看起來像沒有動;0.1.0-beta.167 停一下再換畫面,換的時候有內容",
         "結案核對時才發現沒寫進規格;d13f4509b 已補進規格與已知缺陷表(2026-12-24)",
-        "H 台另外量過(一般開法、真滾輪,每版 3 到 4 趟;workspace claude/b168-audit-last b168-audit-last/evidence/bl011-smooth-off/README.md):捲軸一直跟著動,最久停 0.28 秒,頁面沒有卡死。一格滾輪等於 2.5 列時(Windows 的預設,在 Linux 上把頁面放大 1.2 倍模擬,不是真的 Windows),最長 0.32 秒沒換畫面,0.1.0-beta.167 是 0.37 秒,看起來一樣順;剛好整數列才像停住",
-        "從 fa4d93056(滑鼠停在列上也捲得動)開始:A 台把它跟前一顆各建一份、各量 3 趟,四核最長沒換畫面 224 毫秒變 1,647 毫秒。那一顆修的是滾輪等主執行緒、最長 1.1 到 3.8 秒真的不動,不退回(workspace claude/b168-table-last tmp/review/A-jump-scroll-2s.md)",
+        "H 台另外量過(一般開法、真滾輪,每版 3 到 4 趟;報告 bl011-smooth-off):捲軸一直跟著動,最久停 0.28 秒,頁面沒有卡死。一格滾輪等於 2.5 列時(Windows 的預設,在 Linux 上把頁面放大 1.2 倍模擬,不是真的 Windows),最長 0.32 秒沒換畫面,0.1.0-beta.167 是 0.37 秒,看起來一樣順;剛好整數列才像停住",
+        "從 fa4d93056(滑鼠停在列上也捲得動)開始:A 台把它跟前一顆各建一份、各量 3 趟,四核最長沒換畫面 224 毫秒變 1,647 毫秒。那一顆修的是滾輪等主執行緒、最長 1.1 到 3.8 秒真的不動,不退回(報告 A-jump-scroll-2s.md)",
         "色條錯開只解決「看起來沒在動」。快滾時字還是停下來才出現,0.1.0-beta.167 一直有字,這一半由 BL-905 接手。改法只動捲動時墊底的那一層,「載入中」的骨架不變;2026-12-24T08:20Z 附淺色、深色兩張圖問使用者「可以照剛才的圖改成長短不一嗎」,他 08:34Z 回「表格那一題可以」(原話登記在 BL-809 的來源)。同意的是那兩張圖上的樣子",
-        "修好了(0dd51a3aa):捲動時的骨架,資料欄色條長短每 7 列一輪(60% 與 40%),固定不隨機。真滾輪、關掉平滑捲動、每秒約 7,500 像素、停在中央,內容最長多久看不出變化:四核 2,536 → 180 毫秒、兩核 2,573 → 273 毫秒(R 台,各 5 趟,修前修後的範圍全部分開;workspace claude/b168-table-receipt b168-table-receipt/5b81bb32b-cycle/README.md);P 台另一台量到 2,514 → 162、2,534 → 249,0.1.0-beta.167 是 307、466。停手到有字沒有變慢(R 台 305 對 310,p 0.71)。R 台量的是 5b81bb32b,產品程式跟 0dd51a3aa 逐行相同",
-        "跟給使用者看的圖同一個樣子:每 7 列一輪、長短兩種。A 台核對必修 0:停住的畫面 54 場逐像素相同,同一列每次都一樣長、不會閃(workspace claude/b168-table-last tmp/review/A-skeleton-a8a45b909.md @ 0a9fc200)",
+        "修好了(0dd51a3aa):捲動時的骨架,資料欄色條長短每 7 列一輪(60% 與 40%),固定不隨機。真滾輪、關掉平滑捲動、每秒約 7,500 像素、停在中央,內容最長多久看不出變化:四核 2,536 → 180 毫秒、兩核 2,573 → 273 毫秒(R 台,各 5 趟,修前修後的範圍全部分開;報告 5b81bb32b-cycle);P 台另一台量到 2,514 → 162、2,534 → 249,0.1.0-beta.167 是 307、466。停手到有字沒有變慢(R 台 305 對 310,p 0.71)。R 台量的是 5b81bb32b,產品程式跟 0dd51a3aa 逐行相同",
+        "跟給使用者看的圖同一個樣子:每 7 列一輪、長短兩種。A 台核對必修 0:停住的畫面 54 場逐像素相同,同一列每次都一樣長、不會閃(報告 A-skeleton-a8a45b909.md)",
         "守著它的檢查:data-table-scroll-cost S7「滾整數列時骨架看得出在動」,每列改回一樣長會紅;data-table-invariants S1 認長短兩種色條"
       ],
       "oldIds": []
@@ -55808,20 +56209,394 @@
       "oldIds": [],
       "title": "網址欄打錯後直接按下面的按鈕,第一下沒有反應,要按第二下",
       "kind": "engineering",
-      "status": "open",
-      "valueGate": "recordOnly",
+      "status": "done",
+      "valueGate": "①",
       "rootCause": "link-input-settles-before-press-ends",
       "goalLink": {
         "none": "元件的操作細節,八塊量的是治理與檢查本身,沒有這個組成"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:公開範例沒有這種排法,填錯時才會碰到,再按一次就會動;修的是元件行為,要附逐狀態對照,不趕在最後候選前)",
+      "orderReason": "排 0.1.0-beta.168(①:產品看得到的錯 —— 任務產品的自訂網址欄填錯後,直接按下面的東西第一下沒反應;規則早就有,只有這個元件漏接。目標核對時從下一版移回來)",
       "suggestion": "LinkInput 離開欄位時照表單驗證那一條做:滑鼠或手指還按著就先不判,等這一下按完再顯示錯誤(共用做法已經有:lib/press-settle.ts,表單 hook 與代理面板都在用)。鍵盤離開照舊當場判。順便查其他自己會報錯的控件有沒有同樣的寫法",
       "evidence": [
         "量法:同一排法並排兩張小表單,欄位正下方緊接一顆按鈕;填錯後直接用滑鼠按那一顆。按下時按鈕上緣 113,錯誤那一行長出來把它推到 138,放開時已經不在按鈕上。LinkInput 第一下 0 次、第二下才 1 次;對照的一般輸入框第一下就 1 次",
         "規則已經有:packages/design-system/src/components/Field/form-validation.spec.md 「**等這一下按完、click 已送出之後才驗**」",
         "根因:packages/design-system/src/components/LinkInput/link-input.tsx 「const leaveField = (e: React.FocusEvent<HTMLElement>) => {」 離開就當場結算,沒有接共用的等待",
         "產品有用到可編輯的網址欄:任務產品的自訂欄位(建立任務與任務詳情,apps/tasks/src/components/CustomFieldControl.tsx)。沒有在產品裡操作過;填錯後直接按它下方的東西就可能碰到",
-        "範圍:只在標準密度量到;寬鬆密度那一次因瀏覽器中斷沒量到。清空或填對時錯誤行不出現,不受影響"
+        "範圍:只在標準密度量到;寬鬆密度那一次因瀏覽器中斷沒量到。清空或填對時錯誤行不出現,不受影響",
+        "修好:packages/design-system/src/components/LinkInput/link-input.tsx「const holdErrorWhilePressed = () => {」—— 指標還按著時先不畫紅框與說明,這一下按完再畫;判定與 onInvalidChange 照舊在離開當下,送出鈕的 click 才知道這格不合法。錯誤本來就在畫面上時不先收起來(按鈕會往上跳,一樣點空;弄壞測試抓到的)",
+        "在瀏覽器裡量(按鈕緊接在欄位下方):按著時按鈕沒動、放開後次數 1、說明才出現;送出鈕擋下並把焦點放回欄位 → 說明照樣出現、回報不變(核對抓到第一版會永遠不出現,已改);外部換值 → 照收。scripts/gates/browser/link-input-error-text-invariant.mjs 的 E8–E10,57 條全過;弄壞五種(按著就畫、畫面上的先收、焦點回來就不畫、焦點回來就收回判定、外部換值不收)都紅",
+        "同類查過:會自己畫錯誤那一行的只有表單、字數上限與網址欄,前兩個早就照做;日期欄打錯只換框色,不會多一行"
+      ],
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-1027",
+      "oldIds": [],
+      "title": "產品登記過的超長違規,檢查的說明尾巴改幾個字,升版時就被當成新違規擋下",
+      "kind": "engineering",
+      "status": "done",
+      "valueGate": "②",
+      "rootCause": "content-debt-long-line-exact-only",
+      "goalLink": {
+        "none": "產品升版被設計系統自己的改字擋下,是相容性錯誤,八塊沒有這個組成"
+      },
+      "orderReason": "排 0.1.0-beta.168(②:產品升這一版時 governance:check 會紅,程式卻沒動;實例 = 分隔線那一條)",
+      "suggestion": "登記檔每行只存前 240 字:存滿的那幾筆,存下的那一段逐字相同、後面只剩檢查自己寫死的字,就算同一筆;後面還有抓到的內容(很長的一行程式)照擋",
+      "evidence": [
+        "產品實測:apps/chat/src/App.tsx 第 3160 行的分隔線早就登記過,程式沒動,升版時 governance:check 重新擋它(E 台回報)",
+        "根因:scripts/governance-check.mjs 的 compareContentDebt 對存滿 240 字的登記只認整句相同;5012d7033 改了那一句尾巴的範例名稱,整句就不同",
+        "同族:比對登記檔的地方只有這一支(檢查、--prune、--record 共用);無障礙那份基準不存截斷的字,不受影響",
+        "驗證:scripts/tests/test-consumer-governance.mjs 補一格,舊檢查器跑會紅、新的會過;存下的那段不同、後面是另一段程式、同一檔多一處、另一個檔,四種都照擋",
+        "限制(C 台核對找到,不擋合併):抓到的內容剛好在第 240 字結束、而登記的那一筆後面還有字時,會當成同一筆放行;差一個字就會擋。要堵的話把 contentDebtCaptured 的 ends[index] > after 改成 >="
+      ],
+      "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-1028",
+      "title": "一般頁面的表格一打開就已選好列時,第一個動作用滑鼠按「移除」全部移除,焦點掉到頁面最外層",
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "focus-layer-without-origin-on-page-falls-to-body",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 不符,只發生在「一打開就選好、還沒碰過別的控件、第一下就用滑鼠全部移除」這一種;滑鼠操作本來就不畫焦點框,看不到差別,照正常按 Tab 走過去的鍵盤操作 8 種都有落點;② 不符,檢查都綠,修焦點之前就是這樣,不是這次改壞的;③ 不符,沒有使用者針對這一件的要求",
+      "suggestion": "批次動作列沒有「進來之前的那一顆」可以還、又不在對話框或 Popover 裡時,清空後改落在表格本身(跟「全選 → 全部移除」同一個落點);keyboard-model-canonical.md「關了之後焦點去哪」補一般頁面這一句;escape-and-focus-contract 的 F-bulk-remove 加這一種操作",
+      "evidence": [
+        "整合頭 78c20dc20 在瀏覽器實際操作:動作列一直掛 / 有選才掛 × 在表格上 / 下 × 直接移除 / 經確認框,滑鼠 8 種,焦點都掉到頁面最外層;減少動態時也一樣。修焦點之前(5b35a33ea)與之後各顆都相同",
+        "同樣 8 種改用鍵盤、真的按 Tab 走到按鈕:焦點都有落點(動作列在表格下 → 表格本身,在上 → 進來之前的那一顆)",
+        "滑鼠移除之後再按 Tab:8 種裡 6 種從頁面第一個控件重新開始,2 種(動作列在上、直接移除)接到表格",
+        "規格只寫了在對話框 / Popover 裡的情況:keyboard-model-canonical.md「它在對話框 / `Popover` 裡,而一打開焦點就落在它上面、或那一顆已經拿掉 → 那個浮層裡第一個接得住的控件」"
+      ],
+      "oldIds": [],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1029",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "①",
+      "title": "批次動作列、提示列用完就不見時,鍵盤焦點掉到頁面最外層",
+      "rootCause": "self-removing-layer-loses-focus",
+      "goalLink": {
+        "none": "公開元件的行為;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "orderReason": "排 0.1.0-beta.168。①:只用鍵盤的人每做完一次批次操作、或關掉一條提示,就要從頁面最上面重新找回剛剛那裡",
+      "suggestion": "批次動作列與 Alert 共用一支 useFocusLayer(lib/overlay-focus-return.ts):焦點進來時記下從哪來,從畫面拿掉的那一刻還;根掛 data-focus-layer 讓清單的移除接力認得它是一層。DataTable 改用欄認格,勾選框那一格也接力。提示列的兩個動作改成同一顆、只換字;兩則表格範例改成一直掛著",
+      "evidence": [
+        "原因五個:批次動作列只在自己一直掛著、進來之前那顆勾選框還在時才還焦點,Alert 完全沒還;清單不知道批次動作列裡的焦點最後要回哪一列;表格用 data-cell-id 認格,勾選框那一格沒有,焦點停在勾選框上的列被移除就不接力;全部移除後表頭的「全選」停用,接不住焦點;擴選提示列的兩個動作是兩顆按鈕,按下去換成另一顆。只把範例改成一直掛著,只修好「清除選取」,移除還是會掉",
+        "表格、樹、產品自組清單 × 動作列三種掛法(一直掛著、有選取才掛、放在清單前面)× 怎麼選、怎麼移除 × 滑鼠 / 鍵盤,共 456 種:頁面上 0 種不對,減少動態 0 種不對(另一人照同一支腳本重跑)。整塊放在對話框裡時還有不對,由同一包另一份草稿 bulk-bar-focus-dialog 那一顆補掉",
+        "0.1.0-beta.167 就這樣,不是這一版改壞的:已發布的套件量 20 種,18 種掉到頁面最外層",
+        "escape-and-focus-contract-invariant.mjs 加 F-bulk-return、F-bulk-remove、F-alert-return:進來之前那一顆還在就回它、跟著被移除就到下一列的勾選框(樹 = 下一列)、清空到表格本身;表格、樹、產品自組清單,一直掛著與有選取才掛,直接按、從確認框、收進「⋯」、經過擴選提示列都有;Alert 量鍵盤、滑鼠、對話框還開著、進來之前那一顆已經拿掉、減少動態。弄壞十五種各自剛好紅該紅的列。bulk-select-hint-invariant.mjs 加判提示列只准一顆按鈕",
+        "逐狀態對照 916 格(42 則範例):批次動作列、Alert、表格、樹的畫面、讀屏內容、焦點 0 處不同;只有對話框「長內容」那兩則的讀屏內容少一人(24 格,就是另一項拿掉的那一列)",
+        "這一包看到、不動的:BL-1031 那兩種,0.1.0-beta.167 就是這樣;停在表頭「全選」上按 Delete 要由產品自己接,設計系統不用改"
+      ]
+    },
+    {
+      "id": "BL-1030",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "②",
+      "title": "對話框範例裡 Elena Xu 與 Emma Yang 用到同一張臉,CI 的人員照片檢查紅",
+      "rootCause": "demo-roster-out-of-faces",
+      "goalLink": {
+        "none": "範例的假資料;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "orderReason": "排 0.1.0-beta.168。②:npm run test:demo-people-roster 在整合頭上就是紅的,會擋最後候選",
+      "suggestion": "「長內容」成員清單拿掉最後一列 Elena Xu(26 人變 25 人),名冊同步拿掉;Emma Yang 的名字與臉不動",
+      "evidence": [
+        "名冊合格的臉只有 26 張,dialog.stories.tsx 多了候選人 Emma Yang 之後用到 27 個人,沒有另一張可換;照 people.ts 檔頭寫過兩次的做法(2026-11-15、2026-11-17)拿掉一人",
+        "demo-people-roster-invariant 修前 1 筆違規、修後 0;selftest 20/20",
+        "清單照樣長到要捲;參考圖 dialog-long-content 逐像素沒變(打開不動時),滑過時捲軸滑塊長 13px"
+      ]
+    },
+    {
+      "id": "BL-1031",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "開對話框的那一顆同一下不見或停用了,對話框關閉後鍵盤焦點掉到頁面最外層",
+      "rootCause": "dialog-opener-gone-outside-collection",
+      "goalLink": {
+        "none": "公開元件的行為;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:0.1.0-beta.167 就是這樣,這一版沒有弄壞;不在清單裡時該還到哪裡沒有既有規則可照,要先查標竿)",
+      "suggestion": "先查 Radix、React Aria、MUI 在開啟者不見或停用時還到哪裡,再定一條寫進 keyboard-model-canonical.md「關了之後焦點去哪」,由 lib/overlay-focus-return.ts 一處處理",
+      "evidence": [
+        "按 Alert 裡的動作,同一下關掉 Alert 又開對話框:對話框記不到開啟者,關閉後焦點在頁面最外層;0.1.0-beta.167 與這一版各量一次都一樣,規格核對時也獨立量到。現在的避法寫在 alert.spec.md「A11y 預設」:對話框關閉時才收起 Alert",
+        "清單外面的「清空」鈕開確認框、按確定後清單空了、「清空」自己停用:焦點掉到頁面最外層,滑鼠、鍵盤都會;兩版各量一次都一樣"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1032",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "①",
+      "title": "表格放在對話框裡時,批次動作列把清單接好的鍵盤焦點搬到對話框裡第一個控件",
+      "rootCause": "self-removing-layer-retakes-focus",
+      "goalLink": {
+        "none": "公開元件的行為;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "orderReason": "排 0.1.0-beta.168。①:這一版自己弄壞的,發布前補掉;不補的話,在對話框裡批次移除之後,只用鍵盤的人會跑到欄位選單鈕或「全選」上,不在剛剛那一列旁邊",
+      "suggestion": "每次算落點都先問「焦點現在還掉著嗎」,對著它所在的對話框問,不對著要去的那一顆問;清單已經接好就不動",
+      "evidence": [
+        "原因兩處,都在 lib/overlay-focus-return.ts:動作列拿掉時沒先看焦點是不是已經接好,就往下找「留在對話框裡」的退路;「掉了沒」是對著要去的那顆按鈕問的,表格本身接住焦點時也包著那顆按鈕,被當成掉了",
+        "一直掛著的批次動作列、表格放在對話框裡 64 種(怎麼選、怎麼移除 × 滑鼠 / 鍵盤):修前 14 種不對,修後 0。規格核對的人另寫 40 種情境(80 種操作):逐一勾完、經過提示列的都落在表格本身,頁面上的 40 種跟修前相同",
+        "escape-and-focus-contract-invariant.mjs 的 F-bulk-remove 加三種在對話框裡的操作(逐一勾完全部移除、從「⋯」移除、按「全選」經過提示列再從確認框移除):修前三種都紅,修後綠。弄壞測試加一種:改回修前的寫法 → 只有這一列紅",
+        "不在對話框裡的沒有錯;對話框一打開焦點就在動作列上、全部移除後去對話框裡第一個控件,這是 keyboard-model-canonical.md 寫的規則,不改",
+        "逐狀態對照 644 格(31 則範例:批次動作列、Alert、表格選取與批次、樹、對話框裡的表格):畫面、讀屏內容、焦點 0 處不同"
+      ]
+    },
+    {
+      "id": "BL-1033",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "標準圖只有說明字變、元件沒變時,換圖工具仍要使用者一句「可以改」",
+      "rootCause": "baseline-apply-has-no-caption-only-route",
+      "goalLink": {
+        "block": "takeover",
+        "component": "take-page"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:規則已寫明不出題;改說明字時不動它跟元件的距離,差異通常不超過 0.5%,換圖工具就不會攔。這一項給真的避不開的那幾張)",
+      "suggestion": "scripts/tools/apply-approved-baselines.mjs 加第三路「只有說明字變」:同一台機器拍上一版與這一版,把元件那一塊各自裁下來逐像素比,一個像素都沒差才收;收據寫明兩塊的位置與大小。故意改元件一個像素要紅,只改說明字要綠",
+      "evidence": [
+        "2026-12-24:可搜尋的多選欄位(combobox-searchable.png)與表格的展開箭頭(datatable-nested-rows-expander-hover-state.png)元件沒變,說明字離元件近了,整塊往上移;GitHub 那一輪量到超過 0.5%,換圖工具就要一句「可以改」",
+        "現有兩路都走不了:逐張核准一定要「可以改」;「已拍板的決定」那一路要求上一版到現在每一顆改到畫面的提交都列同一個編號(scripts/tools/apply-approved-baselines.mjs decisionScope)",
+        "found-by/user-followup"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1034",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "「該不該問」的檢查看不出這一題以前定過,在產品 repo 開的對話也沒有掛這支檢查",
+      "rootCause": "ask-check-blind-to-earlier-ruling",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-scope"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:規則已寫明檢查變紅不算新事實;加檢查要先拿協調者的對話紀錄量會誤擋幾則,這一版量不到)",
+      "suggestion": "(1) 在產品 repo 出題的對話,送出前先拿草稿跑 `node packages/design-system/ds-canonical/hooks/lib/ask-route.mjs --root <DS 資料夾> < 草稿`;要不要放進產品的 hook 清單另判(產品的 AGENTS.md 沒有決策區塊,讀不到合法清單)。(2) 多比一項:同一段寫了「你之前說 / 定過」又在問同一題,就要寫得出「新事實」,檢查變紅不算;帶待辦編號的題目照 scripts/lib/session-asks.mjs 的 --before-asking 判。先量誤擋再上",
+      "evidence": [
+        "2026-12-24 拿當天那則提問的原文跑 packages/design-system/ds-canonical/hooks/lib/ask-route.mjs:結束碼 2,三處沒寫合法類別與出處 —— 有跑就會擋。那則是在產品 repo 開的對話送出的,產品的 hook 清單(packages/design-system/ds-canonical/fork/hooks/)沒有 stop_self_audit.sh",
+        "那一題自己寫了「這題你之前說先不動，但新版 DS 會檢查這件事」:查到定案了,是把檢查變紅當成新事實",
+        "只比待辦編號不夠:那一題沒寫編號;而且未結 115 項裡有 37 項的原話不是純問句,機器分不出是交代還是答覆",
+        "found-by/user-followup"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1035",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "②",
+      "title": "快捲閘有一趟拿不到畫出的時刻,就把整輪換成會晚的截圖時間,沒變慢也判紅",
+      "rootCause": "gate-clock-basis-fallback",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-24 派工)。擋住這一版的最後 CI,而且沒變慢也會紅",
+      "suggestion": "只重量那一趟的這一項(最多 2 次),別項照用原本那一趟;還是拿不到就報儀器失效,不改用截圖時間比。",
+      "evidence": [
+        "CI run 51565263133 連續手勢:受測第 3 趟拿不到畫出的時刻,工具把 9 趟全換成截圖時間;受測 161 / 196ms 變成 438 / 461ms,參考 269–334ms 幾乎不變,判成慢 1.46 倍",
+        "直接讀螢幕像素,兩台分開量:13 趟有 12 趟截圖比螢幕晚 152–283ms,螢幕本身沒有晚;最長沒有新畫面(5 趟中位)這一版 198ms、0.1.0-beta.167 是 360ms。擷取端有張數上限:這一版捲動時每一張都不同,每趟被擋 8–12 次;0.1.0-beta.167 一次都沒被擋",
+        "用那一輪的原始資料重判:重量拿到 → 綠;拿不到 → 儀器失效,不說變慢;畫出的時刻真的變慢 → 照樣紅",
+        "真瀏覽器故意拿掉一趟:重量第 1 次拿到 → 綠;重量兩次都沒有 → 儀器失效,紅",
+        "已知沒守到(核對時弄壞試出來的):把重量整段停掉、一次都不重量,沒有測試會紅。方向安全:拿不到時刻的那一趟會直接報儀器失效、照樣紅,只會多報沒量到,不會放行"
+      ]
+    },
+    {
+      "id": "BL-1036",
+      "title": "Dev Mode 重新整理後,名稱還沒到就先展開「階層」,名稱到了清單會折行,下面的內容往下移",
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "devmode-names-arrive-after-ancestor-list",
+      "oldIds": [],
+      "goalLink": {
+        "none": "Dev Mode 面板的操作;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 不符,看得到,但只有重新整理後第一次選取、又在名稱到之前展開「階層」才會發生;② 不符,以前就這樣,這一版沒有變差,少了一種;③ 不符,使用者沒有針對這件說過話",
+      "suggestion": "階層清單的每一列先留好名稱的位置,或名稱到齊前不折行;也可以從根本改,元件檔載入時就登記自己的公開名稱,名稱從第一眼就在",
+      "evidence": [
+        "核對台量到(2026-12-24):右側 400 與 320 px 的更多圖示移 40.8 px,右側 320 px 的欄位移 23.4 px,是清單裡的列補上名稱後折行;改版前的 1a5dfe0b3 也會移",
+        "原因:元件名稱在第一次選取之後才載入(packages/storybook-config/addons/ds-devmode/utils/component.ts),階層清單先畫沒有名稱的列,名稱到了放不下就折行"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1037",
+      "oldIds": [],
+      "kind": "user-decision",
+      "scope": "product-ui-ux-decision",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "order": 192,
+      "rootCause": "example-teaches-max-width-in-small-overlay",
+      "goalLink": {
+        "none": "由使用者看圖後指出的這一件;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "title": "小視窗裡的欄位直接填滿,不設最大寬;示範相反做法的範例刪掉",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-24「小視窗裡的欄位直接填滿容器通常根本不會有問題，所以直接把範例刪掉吧」)",
+      "suggestion": "刪掉「彈出面板主體裡的最大寬」那則範例與它的標準圖;規格寫明最大寬是給太寬的容器用的;同類的另外兩則(超大對話框、側滑面板)用同一個標準再看一次",
+      "evidence": [
+        "found-by/user-followup",
+        "根因:BL-630 要檢查「浮層裡設了最大寬時,兩側不會多一份留白」,三種浮層各放一則範例。彈出面板那一則寬 400、最大寬 320,檢查需要它,但照著做的人會學到不該做的事;它只供檢查使用、不在側欄,卻一樣列進要使用者看的標準圖",
+        "2026-12-24 bc486747c:彈出面板那一則照他說的刪掉。側滑面板那一則也刪:面板寬 720、最大寬 480,填滿也才 688,不算太寬;這一則他沒點名,是照他的理由判的【AI 推導 2026-12-24】。超大對話框那一則留:對話框 960 寬是為了後面六欄的對照表,這一步只有兩個欄位,撐滿會到 900 多",
+        "檢查沒有變少:header-content-sides-invariant.mjs 改成自己把 WidthContainer 放進三種已經打開的浮層主體量,主體拿掉兩側留白的宣告就要紅"
+      ],
+      "source": [
+        {
+          "date": "2026-12-24",
+          "quote": "不會有第十一個這種範例吧？通常表單要有最大寬度都是因為容器太大避免表單填滿容器會被拉伸得太長導致不好閱讀或是不好使用才會設定最大寬度，但小視窗裡的欄位直接填滿容器通常根本不會有問題，所以直接把範例刪掉吧",
+          "ref": "session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T10:39:52.296Z(對話,同一則的第三段,附標準圖拼圖的截圖;前兩段答 24 個元件總覽與標題區第三版,另外登記;原文與送出時間從對話紀錄讀回;由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "一種寬度什麼時候該設,不是長期目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "不會有第十一個這種範例吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:88",
+              "anchor": "上限是給太寬的容器用的,小容器見「何時不用」第一列"
+            }
+          ],
+          "reason": "「不會有第十一個這種範例吧？」:沒有了。那則範例刪掉,標準圖一起拿掉;側滑面板那一則照他同一個理由也刪了;超大對話框那一則留著,只給檢查用",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P1 台),2026-12-24,看 bc486747c;範例刪了,全庫搜兩則的名字 0 處;另外掃 412 個元件與範例檔、194 個浮層主體,還設最大寬的只剩 960 寬的對話框那一處(限寬寫在另一個子元件裡的掃不到)"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "通常表單要有最大寬度都是因為容器太大避免表單填滿容器會被拉伸得太長導致不好閱讀或是不好使用才會設定最大寬度，但小視窗裡的欄位直接填滿容器通常根本不會有問題，所以直接把範例刪掉吧",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:95",
+              "anchor": "上限是給**太寬**的容器用的:user 2026-12-24"
+            },
+            {
+              "at": "packages/design-system/src/components/WidthContainer/width-container.spec.md:95",
+              "anchor": "小容器(彈出面板、sm / md 對話框)也在這一列"
+            }
+          ],
+          "reason": "「小視窗裡的欄位直接填滿容器通常根本不會有問題，所以直接把範例刪掉吧」:照做,範例刪掉(bc486747c);他說的理由寫進規格",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(P1 台),2026-12-24,看 bc486747c;範例刪了,規格引的是這句原話裡連續的一段,逐字比過;規格第一列補的「小容器…也在這一列」在 532458c67,同一台另外看過"
+          }
+        }
+      ]
+    },
+    {
+      "id": "BL-1038",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "in-progress",
+      "order": 193,
+      "rootCause": "tool-verdict-turned-into-user-question-without-checking-rules-and-prior-decision",
+      "goalLink": {
+        "block": "takeover",
+        "component": "take-page"
+      },
+      "title": "問他看圖或選之前,先對規範與他定過的事:只有說明字變的標準圖不問,跟定案衝突的檢查結果照定案登記、不重問",
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-24「為何會這樣反覆？root cause?」;發版前還要問他幾件事,規則要先補好)",
+      "suggestion": "規則兩句補好了(dab9fb743)。剩兩件工具,做完這一項才結:①換圖工具認得出「只有說明字變」,不再要一句「可以改」(BL-1033);②在產品 repo 開的對話,出題前也要有「該不該問」的檢查擋(BL-1034)。還沒做好之前:每次要列題目、圖或清單給他之前,逐題查對話紀錄與待辦正本有沒有答過,並先跑 BL-1034 寫的那一行指令",
+      "evidence": [
+        "found-by/user-followup",
+        "根因:規則早就寫了(propose-options 技能的「說明文字造成的差異由 AI 自查、不問 user」與「列題給 user 前先查 user 是否說過」),出題的人把工具的判定當成新事實,沒有照做;出題的對話開在產品 repo,那裡沒有掛「該不該問」的檢查,所以沒有東西擋。兩張標準圖只有上面的說明字變(規範寫明 AI 自查);訊息清單那題他 2026-12-24T01:35Z 已定「先不動,列給平台負責人當待辦」,選的是只給標題,重問時卻寫成標題和內容都給",
+        "2026-12-24 把接下來要告訴他的三份清單逐條對過:還有三處跟他答過的重複或沒有他的話撐著,已改",
+        "2026-12-24 dab9fb743:規則補兩句,接在原有段落後面;那兩則範例的元件停回原位(56dc9d773),兩張圖不用再問他。工具沒有補:換圖工具還分不出「只有說明字變」(BL-1033),「該不該問」的檢查還看不出以前定過、也沒有掛在產品 repo 開的對話(BL-1034)",
+        "2026-12-24 核對者逐句判:做到 1、部分 3;「root cause?」原本的根因寫錯了(寫成中間沒有一步去對規範,其實規則早就有),照核對者的說法改正"
+      ],
+      "source": [
+        {
+          "date": "2026-12-24",
+          "quote": "圖一按照工作規範不是不用給我看嗎？為何又拿給我看？",
+          "ref": "session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T10:53:19.578Z(對話,同一則的第一段,附標準圖補 2 張的截圖;原文與送出時間從對話紀錄讀回;由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "既有規範的執行,不是新目標"
+          }
+        },
+        {
+          "date": "2026-12-24",
+          "quote": "為何會這樣反覆？root cause?",
+          "ref": "session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T10:53:19.578Z(對話,同一則第二段的最後兩句,前面講訊息清單,登記在 BL-916;原文與送出時間從對話紀錄讀回;由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "要查原因,不是新目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "圖一按照工作規範不是不用給我看嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:168",
+              "anchor": "只有說明字變的圖,逐像素確認元件本身沒變就不出題,比圖工具要一句「可以改」也一樣"
+            }
+          ],
+          "reason": "「圖一按照工作規範不是不用給我看嗎？」:他說得對,規範寫明只有說明字變、元件沒變的圖由 AI 自己比對。這兩張已改成自己比對,不用他回",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 dab9fb743 與 0b7994536;報告 ask-rules-verdicts.md"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "為何又拿給我看？",
+          "state": "open",
+          "reason": "「為何又拿給我看？」:接手 BL-1038(本項;工具由 BL-1033 做):比圖工具只要有差就要一句他的「可以改」,出題的人照工具問。規則已經寫明工具要也不問,但工具還沒改,下次照樣會要那一句(核對者判部分)"
+        },
+        {
+          "source": 1,
+          "sentence": "為何會這樣反覆？",
+          "state": "open",
+          "reason": "「為何會這樣反覆？」:接手 BL-1038(本項;工具由 BL-1034 做):新版檢查把他定案維持的地方判成不合格,被當成新題目。規則本來就寫了列題前先查他說過的話,這次還是重問了;擋得住的檢查在產品 repo 開的對話沒有掛,只補規則文字不夠(核對者判部分)"
+        },
+        {
+          "source": 1,
+          "sentence": "root cause?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:135",
+              "anchor": "新檢查或新量到的數字跟 user 已定的事衝突 → 照定案登記成已知,不重問(檢查變紅不算新事實)"
+            }
+          ],
+          "reason": "「root cause?」:規則早就寫了,出題的人把工具的判定當成新事實,沒有照做;出題的對話開在產品 repo,那裡沒有掛「該不該問」的檢查,所以沒有東西擋",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 dab9fb743 與 0b7994536;報告 ask-rules-verdicts.md"
+          }
+        }
       ],
       "verifiedAt": "2f991b841"
     }
@@ -58840,6 +59615,41 @@
       "quote": "可以改",
       "reason": "整則。答的是協調者 10:10:33Z 那一題「這 8 張可以的話,請回「可以改」」:行事曆 2 張(BL-186)、AI 助理面板 6 張(BL-757)可以存成標準圖。另外 4 張(BL-212)他送出時還沒傳給他,標題區那一題也還沒問,都不涵蓋;不是發版同意。核准寫在兩項的 evidence",
       "goal": false
+    },
+    {
+      "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+      "at": "2026-12-24T11:11:05.051Z",
+      "quote": "現在只剩一題等你：Dev Mode 標題區剩下的幾種狀態，照圖上這樣排，可以嗎？可以",
+      "goal": false,
+      "reason": "同一則的第一段;前半是引協調者 10:57:46Z 問他的那一句,他答的是「可以」。看的是標題區其他狀態七格(10:45:57Z)與量距離那一列的新圖(10:51:44Z)。看圖的同意記在 derivedShown;不是新要求,也不是發版同意"
+    },
+    {
+      "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+      "at": "2026-12-24T10:20:44.620Z",
+      "quote": "2. 這四頁（按鈕、導覽卡、提示訊息、整頁框架）這樣改，可以嗎？可以",
+      "goal": false,
+      "reason": "同一則的最後一段;前半是引協調者 10:16:41Z 問他的那一句,他答的是「可以」。看的是 Button 狀態行為、Coachmark 檢閱器、Toast 色彩對照表、AppShell 元件總覽四頁的前後圖(10:13:39Z)。看圖的同意逐件記在 derivedShown;這一則沒有問 11 頁與 125 頁,那兩件他 10:41:57Z 另外回了。不是新要求,也不是發版同意"
+    },
+    {
+      "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+      "at": "2026-12-24T10:39:52.296Z",
+      "quote": "這 24 個這樣改，可以嗎？可以",
+      "goal": false,
+      "reason": "同一則的第一段;前半是引協調者 10:28:02Z 問他的那一句,他答的是「可以」。看的是 24 個元件總覽的前後圖(10:25:54Z)。看圖的同意記在 derivedShown;不是新要求,也不是發版同意"
+    },
+    {
+      "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+      "at": "2026-12-24T10:39:52.296Z",
+      "quote": "標題區照第三版排，可以嗎？可以",
+      "goal": false,
+      "reason": "同一則的第二段;前半是引協調者 10:28:02Z 問他的那一句,他答的是「可以」。看的是標題區第三版的圖(10:26:46Z,右側與下方面板各三格)。圖上沒有的狀態(切到 Code、沒有元件名稱、讀取失敗、量兩個元件)不涵蓋;不是新要求,也不是發版同意"
+    },
+    {
+      "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+      "at": "2026-12-24T10:41:57.943Z",
+      "quote": "1.可以改\n2.可以",
+      "goal": false,
+      "reason": "整則,答協調者 10:40:43Z 列的兩題:1 是其他 10 張標準圖(SplitButton 8、WidthContainer 2),2 是說明頁去重複(11 頁整頁拿掉、其餘的頁只拿掉重複的小段)。逐件記在 derivedShown 與 BL-757 的證據;不是新要求,也不是發版同意"
     }
   ]
 }
