@@ -282,20 +282,25 @@ function useElementAnchorHandOff<T>(ref: (node: T | null) => void, enabled: bool
   return React.useCallback((node: T | null) => ref(node), [ref, round])
 }
 
-const PopoverAnchor = React.forwardRef<
-  React.ElementRef<typeof PopoverPrimitive.Anchor>,
-  React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Anchor>
->(({ virtualRef, ...props }, ref) => {
-  const composedRef = useRegisterOverlayNode("popover", "anchor", ref)
-  // 元素錨點:每次接上之後再交一次給 Radix(見上方「元素錨點交回自己」)
-  const handedRef = useElementAnchorHandOff(composedRef, !virtualRef)
-  // virtualRef 時 Radix 不畫元素(callback ref 拿不到節點)→ 登記 ref 本身,密度改從它指到的元素那一區讀
-  useRegisterVirtualAnchor("popover", virtualRef)
-  // 交給 Radix 的是包過一層的虛擬錨點(見上方「蓋在錨點上」;consumer 換錨點 = 換一個包裝,Radix 才會重算);沒開 coverAnchor 時它原樣回 virtualRef 指到的那個東西的矩形
-  const radixVirtualRef = useCoverAwareAnchor(virtualRef, useOverlayAnchorRegistry("popover"))
-  return <PopoverPrimitive.Anchor ref={handedRef} {...props} virtualRef={radixVirtualRef as React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Anchor>["virtualRef"]} />
-})
-PopoverAnchor.displayName = PopoverPrimitive.Anchor.displayName
+// 整段標 `@__PURE__`(= 沒有副作用):只有自己指定錨點的浮層用得到它;不標的話打包工具不敢丟,每個用到 Popover 的元件(Combobox …)都白帶
+// 這一段與它的三支錨點 hook(gzip 後約 0.7 kB)。同 tokens/elevation/overlay-geometry.ts 的 `listCaps`。
+const PopoverAnchor = /* @__PURE__ */ (() => {
+  const Anchor = React.forwardRef<
+    React.ElementRef<typeof PopoverPrimitive.Anchor>,
+    React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Anchor>
+  >(({ virtualRef, ...props }, ref) => {
+    const composedRef = useRegisterOverlayNode("popover", "anchor", ref)
+    // 元素錨點:每次接上之後再交一次給 Radix(見上方「元素錨點交回自己」)
+    const handedRef = useElementAnchorHandOff(composedRef, !virtualRef)
+    // virtualRef 時 Radix 不畫元素(callback ref 拿不到節點)→ 登記 ref 本身,密度改從它指到的元素那一區讀
+    useRegisterVirtualAnchor("popover", virtualRef)
+    // 交給 Radix 的是包過一層的虛擬錨點(見上方「蓋在錨點上」;consumer 換錨點 = 換一個包裝,Radix 才會重算);沒開 coverAnchor 時它原樣回 virtualRef 指到的那個東西的矩形
+    const radixVirtualRef = useCoverAwareAnchor(virtualRef, useOverlayAnchorRegistry("popover"))
+    return <PopoverPrimitive.Anchor ref={handedRef} {...props} virtualRef={radixVirtualRef as React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Anchor>["virtualRef"]} />
+  })
+  Anchor.displayName = PopoverPrimitive.Anchor.displayName
+  return Anchor
+})()
 const PopoverClose = PopoverPrimitive.Close
 
 // AutoFocus canonical(對齊 Dialog / Sheet)—
@@ -392,7 +397,7 @@ const PopoverContent = React.forwardRef<
   const contentRef = React.useRef<HTMLDivElement | null>(null)
   // 收起動畫不延後焦點歸還(lib/overlay-focus-return.ts useExitStartFocusReturn;2026-10-21 r1b fields N1):關閉的那一刻就跑 consumer 的 onCloseAutoFocus,沒被擋再走 Radix 非 modal 的預設 —— 沒互動過外面就還給觸發點(@radix-ui/react-popover 1.1.15 dist/index.mjs PopoverContentNonModal 的 onCloseAutoFocus / onInteractOutside,這裡照抄同一個判斷)。
   // 沒有 PopoverTrigger(PopoverAnchor 定位、普通按鈕 / 受控 open 開的)時 Radix 沒東西可還、焦點掉到 body → 開啟時記下開啟者、關閉時還(2026-11-27 H20,與 Dialog 同一支 useTriggerlessFocusReturn;非 modal:指標按在外面收起不搶;有觸發點照舊不經它;keyboard-model-canonical.md「關了之後焦點去哪」)
-  const focusReturn = useTriggerlessFocusReturn(false, { preferLiveOpener: true })
+  const focusReturn = useTriggerlessFocusReturn(false)
   const anchorRegistry = useOverlayAnchorRegistry("popover")
   const triggerNodeRef = anchorRegistry?.trigger ?? null
   const interactedOutsideRef = React.useRef(false)

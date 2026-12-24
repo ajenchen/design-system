@@ -201,6 +201,12 @@
  *                      要有收起動畫才量得到(在注入 STYLE 的那一段量;沒有動畫時兩層當下卸載,修前也回得去)
  *   F-menu-delete-parent(2026-12-22)月曆事件詳情標題列「⋯」→「刪除」(選單與詳情同一次一起收)→ 焦點留在月曆裡;鍵盤與滑鼠各一次
  *                      (修前落 body:詳情先還焦點那一刻選單已進收起、還沒 inert,被當成「已被接走」)。同樣要有收起動畫才量得到
+ *   F-menu-closes-side(2026-12-24)頁面上的「更多」(選單 / Popover / 對話框)把旁邊開著的說明一起關掉 → 焦點回「更多」,不是「打開說明」;鍵盤與滑鼠各一次
+ *                      (修前說明先還焦點,看到焦點困在收起中的選單裡就接手)。同樣要有收起動畫才量得到
+ *   F-inner-still-open(2026-12-24)Popover(有標題 / 沒標題)裡的按鈕打開對話框 / 側板 / 檔案檢視器,按 Esc 或用滑鼠關掉、Popover 還開著 → 焦點回那顆按鈕,不跳到最外面;
+ *                      從確認框移除 Popover 裡的一列 → 下一列的按鈕
+ *   F-datatable-person-landing(2026-12-24)人員欄、多人欄就地編輯收起名單 → 焦點回那一格(試算表模式:表格根),不停在格裡重新畫出來的大頭貼、名片不自己打開
+ *   CTRL-menu-closes-side(對照)同樣三種「更多」放在說明裡面、把說明一起關掉 → 回「打開說明」(兩種差在從哪裡開的,不是一律不接手)
  *   F-open-landing-list(2026-12-22)沒有搜尋框的勾選清單放在 Popover / Dialog / Sheet:鍵盤開啟 → 焦點在清單、↓ 換列、空白鍵 / Enter 勾選、
  *                      Tab 走得出去也走得回來;有搜尋框的對照:清單不另佔一站(修前清單 tabindex=-1、開啟落到底部按鈕,鍵盤完全到不了)
  *   F-list-one-stop(2026-12-24)同一種清單長到要捲:還是只有清單這一站(修前前面多一站沒有名字的捲動區,空白鍵只會捲、不會選);
@@ -310,6 +316,7 @@
  *   複合欄位的 blur 一律轉呼叫 → B-popup / B-overflow / B-leave-* / N-esc-tab;彈出層關掉的那一下不補量 → B-leave-blank / -next / -tab;
  *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal / F-alert-return;
  *   焦點困在另一層收起中的浮層裡仍當成「已被接走」、對話框收完也不再還 → F-confirm-close-parent / F-menu-delete-parent;只認已 inert 的那一層 → F-menu-delete-parent;
+ *   焦點困在別處開的那一層裡也接手 / 找它是誰開的只看名字 → F-menu-closes-side;關掉時不看哪一層還開著、一律還給最外面 → F-inner-still-open;表格不先說好編輯結束的落點 → F-datatable-person-landing;
  *   沒有搜尋框的清單不在 Tab 路上(連 F-list-one-stop)/ 開啟落點不認它 → F-open-landing-list;長到要捲時外面的捲動區不讓開 / 連有搜尋框的也讓開 → F-list-one-stop;
  *   沒有一列可選的清單照樣佔一站(連 F-list-stop-follows)/ 開啟落點認它 / 帶原因的停用列不算停得到 → F-open-landing-no-option;只在掛上時判一次 → F-list-stop-follows;
  *   並存浮層把剛從自己開出來的那一層也當成旁邊 → E-coexist-child-esc;
@@ -594,8 +601,22 @@ const MUTANTS = [
     // FileViewer 2026-10-20 起消費同一支 hook(useTriggerlessFocusReturn)→ 兩列一起紅,證明它們吃的是同一份
     // F-menu-select、F-menu-select-still、F-popover-titled 不連帶:記到的那一顆跟著選單 / Popover 不見後,landingNear 會問打開那一層的是哪一顆,一樣找得回來(BL-1052)
     expectRed: ['F-menu', 'F-menu-fileviewer', 'F-alert-return', 'F-bulk-remove'],
-    // 2026-11-27 H20 起開啟者先記原樣(rawOpenerRef,preferLiveOpener 用)再換成持久觸發鈕 → 錨點跟著改成那一行
-    apply: (src) => replaceOnce(src, /openerRef\.current = persistentOpenerOf\(rawOpenerRef\.current\)/, 'openerRef.current = rawOpenerRef.current'),
+    // 2026-12-24 起由裡往外每一層都記 → 只留最裡面那一顆
+    apply: (src) => replaceOnce(src, /openerRef\.current = openerChainOf\(captureFocusOrigin\(\) \?\? openerJustRemoved\(\)\)/, 'openerRef.current = openerChainOf(captureFocusOrigin() ?? openerJustRemoved()).slice(0, 1).map(({ el }) => ({ el, layer: null }))'),
+  },
+  {
+    id: 'table-landing-unclaimed',
+    what: '表格不先說好編輯結束的落點:找下一站的那一步比表格自己還焦點早,停在格裡重新畫出來的大頭貼、名片自己打開(2026-12-24 前)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['F-datatable-person-landing'],
+    apply: (src) => replaceOnce(src, /if \(el\) claimLanding\(el, home\)/, 'void el'),
+  },
+  {
+    id: 'opener-always-outermost',
+    what: '關掉時不看哪一層還開著,一律還給最外面、頁面上常駐的那一顆(2026-12-24 前對話框、側板、檔案檢視器的寫法:從還開著的 Popover 裡打開,關掉後焦點跳出 Popover)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-inner-still-open'],
+    apply: (src) => replaceOnce(src, /chain\?\.find\(\(\{ layer \}\) => [^\n]+\)\?\.el \?\? null/, 'chain?.slice(-1)[0]?.el ?? null'),
   },
   {
     id: 'popover-title-taken-as-trigger',
@@ -640,7 +661,7 @@ const MUTANTS = [
     what: '跟自己那一層一起消失的開啟者只問 Alert、批次動作列,不問對話框(BL-1052:對話框的按鈕關掉自己、同一下打開下一個,下一個關掉後焦點掉到 body)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-opener-gone'],
-    apply: (src) => replaceOnce(src, /const before = asked\.has\(el\) \? null : layerOpeners\.get\(el\)/, "const before = asked.has(el) || !el.matches('[data-focus-layer]') ? null : layerOpeners.get(el)"),
+    apply: (src) => replaceOnce(src, /const before = asked\.has\(el\) \? null : recordedOpener\(el\)/, "const before = asked.has(el) || !el.matches('[data-focus-layer]') ? null : recordedOpener(el)"),
   },
   {
     id: 'opener-gone-asks-one-layer',
@@ -711,7 +732,7 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     // 開對話框的不連帶:landingNear 往回問時看得到同一份紀錄(BL-1052)。右側面板給了退路(主內容區),輪不到 landingNear,只靠這一行
     expectRed: ['F-aside-return'],
-    apply: (src) => replaceOnce(src, /\n {6}\?\? layerOpeners\.get\(content\)\n/, '\n'),
+    apply: (src) => replaceOnce(src, /\n {6}\?\? recordedOpener\(content\)\n/, '\n'),
   },
   {
     id: 'overlay-opener-unrecorded',
@@ -720,7 +741,7 @@ const MUTANTS = [
     // 用到這份紀錄的都紅:同一下關掉自己、打開下一個的(選單、對話框、右側面板);從對話框裡移除清單的一項,要靠它認出「這個對話框是從哪一列開的」;
     // 批次動作列、Alert 裡開的確認框同理
     expectRed: ['F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return'],
-    apply: (src) => replaceOnce(src, /\n {6}if \(event\.currentTarget instanceof Element && openerRef\.current\) layerOpeners\.set\(event\.currentTarget, openerRef\.current\)\n/, '\n'),
+    apply: (src) => replaceOnce(src, /\n {6}if \(event\.currentTarget instanceof Element && openerRef\.current\.some\([^\n]+\) layerOpeners\.set\(event\.currentTarget, openerRef\.current\)\n/, '\n'),
   },
   {
     id: 'opener-lost-with-layer',
@@ -1261,8 +1282,22 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-confirm-close-parent', 'F-menu-delete-parent'],
     apply: (src) => replaceOnce(
-      replaceOnce(src, /const strandedIn = active && active !== doc\.body && !surface\?\.contains\(active\) \? active\.closest\(CLOSING_LAYER_SELECTOR\) : null/, 'const strandedIn: Element | null = null'),
+      replaceOnce(src, /const strandedIn = closingAround && !returnsElsewhere\([^\n]+ \? closingAround : null/, 'const strandedIn: Element | null = null'),
       /if \(!\(latest\.current\.modal && lost\)\) \{/, 'if (true) {'),
+  },
+  {
+    id: 'stranded-in-unrelated-layer',
+    what: '焦點困在別處開的那一層裡,旁邊跟它無關的浮層也照樣搶(2026-12-24 前:頁面上的 ⋯ 選單關掉旁邊開著的說明,焦點跑到「打開說明」)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-menu-closes-side'],
+    apply: (src) => replaceOnce(src, /const strandedIn = closingAround && !returnsElsewhere\([^\n]+ \? closingAround : null/, 'const strandedIn = closingAround'),
+  },
+  {
+    id: 'stranded-trigger-by-label-only',
+    what: '找困住焦點的選單是誰開的,只看選單的名字:觸發鈕自己寫了 id 就找不到,旁邊的浮層又搶(修這一條時的第一版)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-menu-closes-side'],
+    apply: (src) => replaceOnce(src, /if \(trigger\) triggerAtOpen\.set\(node, trigger\)/, ''),
   },
   {
     id: 'closing-layer-inert-only',
@@ -1666,14 +1701,14 @@ const MUTANTS = [
     what: 'PopoverContent 沒有觸發點時不記開啟者、不還焦點(2026-11-27 前:只還給 PopoverTrigger,錨點型浮層 Esc / 選完收起焦點掉到 body;產品 canary 回報 H20)',
     file: 'components/Popover/popover.tsx',
     expectRed: ['F-popover-anchor', 'F-toast-shortcut'],
-    apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false, \{ preferLiveOpener: true \}\)/, 'const focusReturn = { onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
+    apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false\)/, 'const focusReturn = { onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
   },
   {
     id: 'popover-anchor-steal-outside',
     what: 'PopoverContent 的還焦點當成 modal(指標按在浮層外收起也搶回開啟者 —— 非 modal 該讓使用者把注意力帶走)',
     file: 'components/Popover/popover.tsx',
     expectRed: ['F-popover-anchor-outside'],
-    apply: (src) => replaceOnce(src, /useTriggerlessFocusReturn\(false, \{ preferLiveOpener: true \}\)/, 'useTriggerlessFocusReturn(true, { preferLiveOpener: true })'),
+    apply: (src) => replaceOnce(src, /useTriggerlessFocusReturn\(false\)/, 'useTriggerlessFocusReturn(true)'),
   },
   {
     id: 'toast-no-hand-back',
@@ -2113,11 +2148,18 @@ const ECOLS = [
   { accessorKey: 'title', header: '標題', meta: { type: 'string', editable: true, width: 200 } },
   { accessorKey: 'status', header: '狀態', meta: { type: 'select', editable: true, options: ESTATUS, width: 160 } },
 ]
-function TableEditScene({ sheet }) {
-  const [rows, setRows] = React.useState(EROWS)
+// F-datatable-person-landing(2026-12-24):人員格平常畫大頭貼,大頭貼自己是一站(按了開名片)
+const PCREW = [{ id: 'u1', name: 'Alice Wang' }, { id: 'u2', name: 'Bob Lin' }, { id: 'u3', name: 'Carol Chen' }]
+const PROWS = [{ id: 'r1', owner: PCREW[0], crew: [PCREW[0], PCREW[1]] }, { id: 'r2', owner: PCREW[1], crew: [PCREW[2]] }]
+const PCOLS = [
+  { accessorKey: 'owner', header: '負責人', meta: { type: 'person', editable: true, people: PCREW, width: 200 } },
+  { accessorKey: 'crew', header: '參與者', meta: { type: 'multiPerson', editable: true, people: PCREW, width: 200 } },
+]
+function TableEditScene({ sheet, people = false }) {
+  const [rows, setRows] = React.useState(people ? PROWS : EROWS)
   return (
     <Shell title="工作項目">
-      <DataTable columns={ECOLS} data={rows} getRowId={(r) => r.id} maxHeight="none" inlineEdit spreadsheetMode={sheet}
+      <DataTable columns={people ? PCOLS : ECOLS} data={rows} getRowId={(r) => r.id} maxHeight="none" inlineEdit spreadsheetMode={sheet}
         onCellCommit={(rowId, colId, v) => { count('tableEdit'); setRows((rs) => rs.map((r) => (r.id === rowId ? { ...r, [colId]: v } : r))) }} />
     </Shell>
   )
@@ -3362,6 +3404,58 @@ function ConfirmParentScene({ kind, prevent }) {
     </div>
   )
 }
+// F-menu-closes-side(2026-12-24):旁邊開著一塊說明(錨點開的 Popover,按旁邊不關),「更多」裡的那一項把它跟自己一起關掉。
+// inside = 「更多」就在說明裡(對照)。觸發鈕寫了自己的 id = 選單的名字指不到它
+function MenuClosesSideScene({ kind, inside }) {
+  const [side, setSide] = React.useState(false)
+  const [own, setOwn] = React.useState(false)
+  window.__closeScene = () => { setOwn(false); setSide(false) }
+  const both = () => { setOwn(false); setSide(false) }
+  const trigger = <Button id="side-more" data-side-more variant="tertiary">更多</Button>
+  const go = <Button data-side-go size="sm" onClick={both}>關閉說明</Button>
+  const more = kind === 'menu'
+    ? <DropdownMenu><DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem data-side-go onSelect={() => setSide(false)}>關閉說明</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+    : kind === 'popover'
+      ? <Popover open={own} onOpenChange={setOwn}><PopoverTrigger asChild>{trigger}</PopoverTrigger><PopoverContent aria-label="版面"><PopoverBody>{go}</PopoverBody></PopoverContent></Popover>
+      : <Dialog open={own} onOpenChange={setOwn}><DialogTrigger asChild>{trigger}</DialogTrigger><DialogContent width="sm" height="hug"><DialogHeader><DialogTitle>版面</DialogTitle></DialogHeader><DialogBody>{go}</DialogBody></DialogContent></Dialog>
+  return (
+    <div style={{ display: 'flex', gap: 400, padding: 16 }}>
+      {inside ? null : more}
+      <Popover open={side} onOpenChange={setSide}>
+        <PopoverAnchor asChild><button data-side-opener type="button" onClick={() => setSide(true)}>打開說明</button></PopoverAnchor>
+        <PopoverContent data-side-probe aria-label="說明" onInteractOutside={(e) => e.preventDefault()}><PopoverBody><p>第一步:選日期</p>{inside ? more : <button type="button">下一步</button>}</PopoverBody></PopoverContent>
+      </Popover>
+    </div>
+  )
+}
+// F-inner-still-open(2026-12-24):Popover 裡的按鈕打開對話框 / 側板 / 檔案檢視器,關掉後 Popover 還開著(三層都寫在 Popover 裡面,這樣打開時 Popover 才不會先關);確認框按「刪除」只拿掉那一列
+function InnerStillOpenScene({ titled }) {
+  const [open, setOpen] = React.useState(false)
+  const [inner, setInner] = React.useState(null)
+  const [rows, setRows] = React.useState(['採購單', '請款單', '出貨單'])
+  const listRef = React.useRef(null)
+  window.__closeScene = () => { setInner(null); setOpen(false) }
+  const close = (o) => { if (!o) setInner(null) }
+  const remove = () => { focusAfterCollectionRemoval(listRef.current, { fallback: null }); setRows((r) => r.filter((x) => x !== inner)); setInner(null) }
+  return (
+    <div style={{ padding: 16 }}>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild><Button data-inner-opener variant="tertiary">儲存的篩選</Button></PopoverTrigger>
+        <PopoverContent data-inner-host {...(titled ? {} : { 'aria-label': '儲存的篩選' })}>
+          {titled ? <PopoverHeader><PopoverTitle>儲存的篩選</PopoverTitle></PopoverHeader> : null}
+          <PopoverBody>
+            <Button data-inner-open="sheet" size="sm" onClick={() => setInner('sheet')}>編輯條件</Button>
+            <Button data-inner-open="file" size="sm" onClick={() => setInner('file')}>預覽附件</Button>
+            <div ref={listRef}>{rows.map((r) => <Button key={r} data-inner-open={r} data-collection-remove size="sm" onClick={() => setInner(r)}>{'刪除' + r}</Button>)}</div>
+            <Dialog open={rows.includes(inner)} onOpenChange={close}><DialogContent data-inner-probe width="sm" height="hug"><DialogHeader><DialogTitle>刪除這個篩選?</DialogTitle></DialogHeader><DialogFooter><Button data-inner-no variant="tertiary" onClick={() => setInner(null)}>取消</Button><Button data-inner-ok variant="primary" onClick={remove}>刪除</Button></DialogFooter></DialogContent></Dialog>
+            <Sheet open={inner === 'sheet'} onOpenChange={close}><SheetContent data-inner-probe><SheetHeader><SheetTitle>編輯條件</SheetTitle></SheetHeader><SheetBody><Button data-inner-no onClick={() => setInner(null)}>取消</Button></SheetBody></SheetContent></Sheet>
+            <FileViewer files={[{ id: 'f1', url: 'data:text/plain,a', name: '附件.txt', mimeType: 'text/plain' }]} open={inner === 'file'} onOpenChange={close} />
+          </PopoverBody>
+        </PopoverContent>
+      </Popover>
+    </div>
+  )
+}
 // 觸發鈕到 <html> 的祖先鏈上帶 aria-hidden="true" 的節點(收起動畫期間量;應為空)
 window.__hiddenPath = (sel) => {
   const out = []
@@ -3709,9 +3803,19 @@ const SCENES = {
   tableLink: () => <TableWidgetScene />,
   tableEdit: () => <TableEditScene sheet={false} />,
   tableEditSheet: () => <TableEditScene sheet />,
+  tablePeople: () => <TableEditScene sheet={false} people />,
+  tablePeopleSheet: () => <TableEditScene sheet people />,
   calendar: () => <CalendarScene />,
   calendarDetail: () => <CalendarDetailScene />,
   calendarDelete: () => <CalendarDeleteScene />,
+  innerTitled: () => <InnerStillOpenScene titled />,
+  innerPlain: () => <InnerStillOpenScene titled={false} />,
+  sideCloseMenu: () => <MenuClosesSideScene kind="menu" />,
+  sideClosePopover: () => <MenuClosesSideScene kind="popover" />,
+  sideCloseDialog: () => <MenuClosesSideScene kind="dialog" />,
+  sideCloseInsideMenu: () => <MenuClosesSideScene kind="menu" inside />,
+  sideCloseInsidePopover: () => <MenuClosesSideScene kind="popover" inside />,
+  sideCloseInsideDialog: () => <MenuClosesSideScene kind="dialog" inside />,
   drag: () => <DragScene />,
   combo: () => <ComboScene />,
   popup: () => <PopupScene />,
@@ -3843,6 +3947,7 @@ window.__extra = {
   tableEdit: () => ({ cursorId: q('[data-selected-cell-id]')?.getAttribute('data-selected-cell-id') ?? null,
     focusCell: document.activeElement?.closest?.('[data-cell-id]')?.getAttribute('data-cell-id') ?? null,
     onGrid: document.activeElement?.getAttribute?.('role') === 'grid' && !!document.activeElement.closest('#scene-dialog'),
+    onCell: document.activeElement?.getAttribute?.('data-cell-id') ?? null, floating: document.querySelectorAll('[data-radix-popper-content-wrapper]').length,
     editing: !!q('#scene-dialog [data-cell-id] input, [data-active-editor-host] input, #scene-dialog [data-cell-id] [aria-expanded="true"], [data-active-editor-host] [aria-expanded="true"]'),
     title: q('#scene-dialog [data-cell-id="r1:title"]')?.textContent?.trim() ?? null, status: q('#scene-dialog [data-cell-id="r1:status"]')?.textContent?.trim() ?? null,
     calls: window.__calls.tableEdit ?? 0 }),
@@ -4478,6 +4583,24 @@ async function runChecks(page, only, claim = () => true) {
   check('F-datatable-edit-in-dialog', 'contract', 'Dialog 裡可編輯的 DataTable:編輯結束(Esc 不寫回 / Enter 結算 / 選單選值,後兩者各寫回一次)後焦點回到那一格(一般模式)或表格根、格游標停在那一格(試算表模式),不停在對話框外框、不落 body、對話框不關',
     plainOk(editRuns.plainTextEsc, 'r1:title', 0) && plainOk(editRuns.plainTextEnter, 'r1:title', 1) && plainOk(editRuns.plainSelectPick, 'r1:status', 1)
       && sheetOk(editRuns.sheetTextEsc, 'r1:title', 0) && sheetOk(editRuns.sheetTextEnter, 'r1:title', 1) && sheetOk(editRuns.sheetSelectPick, 'r1:status', 1), editRuns)
+
+  // ── F-datatable-person-landing(2026-12-24;data-table.spec.md 鍵盤段「編輯結束後焦點」)── 人員格收起名單後,格裡重新畫出來的大頭貼不接焦點、名片不自己打開
+  const personRuns = {}
+  for (const sheet of [false, true]) for (const [col, how] of [['owner', 'Escape'], ['owner', 'pick'], ['crew', 'Escape'], ['owner', 'mouse']]) {
+    const key = `${sheet ? 'sheet' : 'plain'}:${col}:${how}`, cell = `r1:${col}`
+    await scene(sheet ? 'tablePeopleSheet' : 'tablePeople'); await openDialog()
+    if (sheet || how === 'mouse') await d.click(`${DIALOG} [data-cell-id="${cell}"]`); else await d.focus(`${DIALOG} [data-cell-id="${cell}"]`)
+    if (sheet || how !== 'mouse') await d.press('Enter')
+    needs((await snap('tableEdit')).editing, `${key}:沒進編輯`)
+    if (how === 'Escape') await d.press('Escape')
+    else if (how === 'pick') await pickNext()
+    else await d.click('[role="option"]:not([aria-selected="true"])')
+    await d.settle(); await d.focusStable()
+    const s = await snap('tableEdit')
+    personRuns[key] = s.dialog && !s.editing && s.floating === 0 && (sheet ? s.onGrid && s.cursorId === cell : s.onCell === cell) ? true : s
+  }
+  check('F-datatable-person-landing', 'contract', '人員欄、多人欄就地編輯收起名單(Esc / 鍵盤選 / 滑鼠選)→ 焦點回那一格(一般模式)或表格根、格游標停在那一格(試算表模式);不停在格裡的大頭貼、名片不自己打開',
+    Object.values(personRuns).every((v) => v === true), personRuns)
   })
 
   await part(async () => {
@@ -5681,6 +5804,56 @@ async function runChecks(page, only, claim = () => true) {
   }
   check('F-menu-delete-parent', 'contract', '月曆事件詳情標題列「⋯」→「刪除」(選單與詳情一起收、那一筆跟著移除)→ 焦點留在月曆裡,不掉到 body;鍵盤與滑鼠各一次',
     ['keyboard', 'mouse'].every((how) => deleteRows[how].gone && !deleteRows[how].body && deleteRows[how].inCalendar), deleteRows)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-menu-closes-side(「更多」把旁邊開著的說明一起關掉 → 焦點回「更多」;keyboard-model-canonical.md「關了之後焦點去哪」)──
+  const sideRows = {}
+  for (const where of ['apart', 'inside']) for (const kind of ['menu', 'popover', 'dialog']) for (const how of ['keyboard', 'mouse']) {
+    const key = `${where}:${kind}:${how}`
+    await scene(`sideClose${where === 'inside' ? 'Inside' : ''}${kind[0].toUpperCase()}${kind.slice(1)}`)
+    const act = async (sel) => { if (how === 'keyboard') { await d.focus(sel); await d.press('Enter') } else await d.click(sel) }
+    await act('[data-side-opener]')
+    await waitSel('[data-side-probe][data-state="open"]', `${key}:說明沒開`)
+    await act('[data-side-more]')
+    await waitSel('[data-side-go]', `${key}:「更多」沒開`)
+    needs(await page.evaluate(() => document.querySelector('[data-side-probe]')?.getAttribute('data-state') === 'open'), `${key}:開「更多」時說明就先關了,量不到兩層一起收`)
+    await act('[data-side-go]')
+    await page.waitForFunction(() => !document.querySelector('[data-side-probe]') && !document.querySelector('[data-side-go]'), null, { timeout: WAIT_CAP_MS })
+      .catch(() => { throw new InstrumentError(`${key}:說明與「更多」收不掉`) })
+    await d.settle(); await d.focusStable()
+    sideRows[key] = (await snap()).active
+  }
+  const sideAll = (where, name) => Object.entries(sideRows).every(([key, active]) => !key.startsWith(where) || active === `BUTTON:${name}`)
+  check('F-menu-closes-side', 'contract', '頁面上的「更多」(選單 / Popover / 對話框)把旁邊開著的說明一起關掉 → 焦點回「更多」(它自己的觸發鈕),不是「打開說明」;鍵盤與滑鼠各一次',
+    sideAll('apart', '更多'), sideRows)
+  check('CTRL-menu-closes-side', 'control', '對照:同樣三種「更多」放在說明裡面、把說明一起關掉 → 焦點回「打開說明」(從說明裡開出來的,說明要接手)',
+    sideAll('inside', '打開說明'), sideRows)
+
+  // ── F-inner-still-open(Popover 裡開的那一層關掉、Popover 還開著 → 回裡面那顆;同一節)──
+  const innerRows = {}
+  for (const host of ['innerTitled', 'innerPlain']) {
+    await scene(host)
+    await d.focus('[data-inner-opener]'); await d.press('Enter')
+    await waitSel('[data-inner-host][data-state="open"]', `${host}:Popover 沒開`)
+    for (const [what, how] of [['請款單', 'Escape'], ['請款單', 'mouse'], ['sheet', 'Escape'], ['sheet', 'mouse'], ['file', 'Escape'], ['請款單', 'remove']]) {
+      const sel = `[data-inner-open="${what}"]`
+      const want = (await page.evaluate((s) => document.querySelector(s)?.textContent, how === 'remove' ? '[data-inner-open="出貨單"]' : sel))
+      if (how === 'mouse') await d.click(sel); else { await d.focus(sel); await d.press('Enter') }
+      const probe = what === 'file' ? '[role="dialog"]:not([data-inner-host])' : '[data-inner-probe]'
+      await waitSel(`${probe}[data-state="open"]`, `${host}:${what} 沒開`)
+      if (how === 'Escape') await d.press('Escape')
+      else if (how === 'mouse') await d.click('[data-inner-no]')
+      else { await d.focus('[data-inner-ok]'); await d.press('Enter') }
+      await page.waitForFunction((s) => !document.querySelector(s), probe, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${host}:${what} 關不掉`) })
+      await d.settle(); await d.focusStable()
+      needs(await page.evaluate(() => document.querySelector('[data-inner-host]')?.getAttribute('data-state') === 'open'), `${host}:${what} 關掉時 Popover 跟著關了,量不到「還開著」`)
+      const active = (await snap()).active
+      innerRows[`${host}:${what}:${how}`] = active === `BUTTON:${want}` ? true : `${active}(要 BUTTON:${want})`
+    }
+  }
+  check('F-inner-still-open', 'contract', 'Popover(有標題 / 沒標題)裡的按鈕打開對話框 / 側板 / 檔案檢視器,按 Esc 或「取消」關掉、Popover 還開著 → 焦點回那顆按鈕,不跳到最外面;從確認框刪除一列 → 下一列的按鈕',
+    Object.values(innerRows).every((v) => v === true), innerRows)
   })
 
   await part(STYLED, async () => {
