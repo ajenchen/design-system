@@ -46,6 +46,7 @@ import { Field, FieldError, FieldGroup, FieldLabel, useFormValidation } from '@/
 import { Input } from '@/design-system/components/Input/input'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { SaveButtons } from '@/design-system/stories-helpers/scene/save-buttons'
+import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
 
 const meta: Meta = {
   title: 'Design System/Components/Sidebar/展示',
@@ -1042,6 +1043,8 @@ const WORKSPACE_SETTINGS_PAGES = [
   { id: 'notifications', label: '通知', icon: Bell },
   { id: 'billing', label: '帳單', icon: CreditCard },
 ] as const
+// 同一個產品的設定內容共用一個最大寬(產品自己的常數;width-container.spec.md「版面規則」)
+const SETTINGS_MAX_WIDTH = 640
 type WorkspaceSettingsPageId = (typeof WORKSPACE_SETTINGS_PAGES)[number]['id']
 
 function WorkspaceSettingsNav({ page, onPageChange }: { page: WorkspaceSettingsPageId; onPageChange: (next: WorkspaceSettingsPageId) => void }) {
@@ -1152,10 +1155,13 @@ export const InPageSubNav: Story = {
           {activeId === 'settings' ? (
             <div className="flex h-full min-h-0">
               <WorkspaceSettingsNav page={page} onPageChange={setPage} />
-              <div className="flex min-w-0 flex-1 flex-col gap-[var(--layout-space-loose)] p-[var(--layout-space-loose)]">
-                <h2 className="text-h5 text-foreground">{current.label}</h2>
-                <WorkspaceGeneralForm hidden={page !== 'general'} />
-                {page !== 'general' && <WorkspaceSettingsBody page={page} />}
+              {/* 右欄再寬,標題與設定也停在 640、水平置中;上下內距由容器自判(寫法同 WidthContainer 展示「寬的主區放一份表單」) */}
+              <div className="min-w-0 flex-1">
+                <WidthContainer maxWidth={SETTINGS_MAX_WIDTH} data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-loose)]">
+                  <h2 className="text-h5 text-foreground">{current.label}</h2>
+                  <WorkspaceGeneralForm hidden={page !== 'general'} />
+                  {page !== 'general' && <WorkspaceSettingsBody page={page} />}
+                </WidthContainer>
               </div>
             </div>
           ) : (
