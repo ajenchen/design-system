@@ -153,7 +153,7 @@ export interface TextareaProps
   /** Error 狀態（正交於 mode）。border-error + aria-invalid。 */
   error?: boolean
   /**
-   * Edit 態高度隨內容(`field-sizing: content`)。`{ maxRows }` 設上限,超過改捲動。
+   * Edit 態高度隨內容(`field-sizing: content`)。`{ maxRows }` 設上限,超過改捲動;同時寫 `rows` = 最少幾行(沒寫從一行開始)。
    *
    * 為何是能力而非預設:表單 Textarea 的 `rows={3}` 預留高度是刻意的(textarea.spec.md
    * 「rows / min-h」);但 cell-as-input 與 InlineEdit 的 view 態高度由內容決定,edit 若固定
@@ -343,6 +343,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         // any-allow: CSS `field-sizing` 尚未進 TypeScript lib.dom,narrow 到 CSSProperties 仍需 cast
         fieldSizing: 'content',
         ...(autoSizeMaxRows === undefined ? {} : { maxHeight: rowsHeight(autoSizeMaxRows) }),
+        ...(rowsProp === undefined ? {} : { '--textarea-min-height': rowsHeight(rowsProp) }),
       } as React.CSSProperties)
       : undefined
     // 撐滿:框最矮 = rows 行(欄變矮時縮到這裡就停,再矮由外層捲)
@@ -372,6 +373,8 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           textareaVariants({ mode: resolvedMode, variant: variant, size, error }),
           // 撐滿:在 flex 直欄裡長高(flex-grow;基準 = rows 的高);撐滿了再拖沒有意義 → 關掉拖拉手把
           fill && 'grow resize-none',
+          // 自動長高又寫了 rows:框最矮 = rows 行(空的、字少時不縮成一行)。用 class 不用行內 min-height,產品的 `min-h-*` 才照舊蓋得過
+          autoSize && rowsProp !== undefined && 'min-h-[var(--textarea-min-height)]',
           className
         )}
         {...props}
