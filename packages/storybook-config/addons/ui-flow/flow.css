@@ -338,13 +338,12 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   font-size: var(--font-body-size);
   font-weight: 550;
 }
-/* A counter-scaled title must not cover the next link in the row. Its line is
-   21 pixels high, at the bottom. The three above it are empty and belong to
-   the button too, which needs 24 to press. */
+/* A counter-scaled title stops at the edge of its frame too, so it never covers
+   the next link in the row. Its line is 21 pixels high, at the bottom. The three
+   above it are empty and belong to the button too, which needs 24 to press. */
 .uf-world[data-overview='true'] .uf-frame h3 {
   height: 24px;
   align-items: flex-end;
-  width: 42.5%;
   min-width: 0;
   font-size: var(--font-caption-size);
   overflow: hidden;

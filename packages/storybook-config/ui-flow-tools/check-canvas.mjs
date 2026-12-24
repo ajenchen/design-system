@@ -197,6 +197,36 @@ try {
     }
   }
 
+  // 看全圖時，畫面右邊還有位置，標題就不能截短。示範的標題都短，所以每張都換成剛好放得下與放不下的長度。
+  for (const [width, height] of [[1140, 506], [1440, 900], [1600, 900], [1920, 1080]]) {
+    await p.setViewportSize({ width, height })
+    await p.waitForFunction((w) => document.querySelector('.uf-world').offsetWidth === w, width)
+    await get('全圖').click()
+    await settle(p)
+    if (!(await p.locator('.uf-world[data-overview=true]').count())) continue
+    const cut = await p.evaluate(() => {
+      const issues = []
+      for (const h3 of document.querySelectorAll('[data-step] h3')) {
+        const name = h3.parentElement.dataset.step
+        const [title, button] = [h3.querySelector('b'), h3.querySelector('.uf-play')]
+        const kept = title.textContent
+        const frame = h3.parentElement.getBoundingClientRect()
+        const ratio = h3.getBoundingClientRect().width / h3.offsetWidth
+        const size = parseFloat(getComputedStyle(title).fontSize) * ratio
+        const beside = button.getBoundingClientRect().right - title.getBoundingClientRect().right
+        const fits = Math.floor((frame.width - beside - 2) / (size + 0.1 * ratio))
+        title.textContent = '長'.repeat(fits)
+        if (title.scrollWidth > title.clientWidth + 1) issues.push(name + ' 放得下 ' + fits + ' 個字卻截短了')
+        title.textContent = '長'.repeat(fits + 3)
+        if (title.scrollWidth <= title.clientWidth + 1) issues.push(name + ' 比畫面還長的標題沒有截短')
+        if (button.getBoundingClientRect().right > frame.right + 1) issues.push(name + ' 的標題超出自己的畫面')
+        title.textContent = kept
+      }
+      return issues
+    })
+    assert.deepEqual(cut, [], `${width}×${height} 看全圖`)
+  }
+
   // 點標題放大之後，標題要整個看得到。那張畫面有多寬，標題就能有多長，再長才截短。示範的標題都短，
   // 所以把第一張的標題換成長的：一次剛好放得下，一次放不下。
   for (const [width, height] of [[1140, 506], [1620, 686], [1920, 1080]]) {
