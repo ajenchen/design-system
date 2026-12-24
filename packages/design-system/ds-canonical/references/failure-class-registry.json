@@ -1909,6 +1909,8 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/ds-canonical/rules/README.md#改了每次載入的規則之後","sha":"85a9e8537fff","reason":"新的一段:「改到意思(不是錯字或換位置)的那一版,最後候選推送前跑一次固定題庫,只記漏抓數、不擋」。只告訴改規則的人多跑一件量測,不擋任何動作;沒有檢查讀這一段,由 AI 照做"},
+  {"ref":"packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md#新模型上線:同任務對照(2026-12-14 加,BL-500)","sha":"eee523b7a90d","reason":"「先跑固定題庫(`governance/benchmarks/README.md`「AI 稽核的固定題庫」;幾分鐘,漏抓數跟上一次比),再做下面的對照。」是新加的第 0 步:只加一個先後順序,原本的三步一字沒動。沒有檢查讀這一段,換模型時由 AI 照做"},
   {"ref":"packages/design-system/src/components/Empty/empty.spec.md#何時不用","sha":"64a3bc1ad284","reason":"「錯誤 / 失敗狀態」那一列補一個例外:「FileViewer 的圖片載入失敗,跟不支援的檔案同一個版面」。該用 Alert 還是 Empty 要讀情境判,沒有可機器判的數值;FileViewer 那一格由 file-viewer.spec.md「狀態處理的職責邊界」的檢查量"},
   {"ref":"packages/design-system/ds-canonical/references/cva-patterns.md#新增例外判斷法","sha":"7257800a4b10","reason":"「若答案 3 題都指向「非 cva」,加 documented 例外 + 更新本檔」改成「第 1 題或第 2 題有一題成立就不用 cva」。刻意不照 main,不要再改回去:那一句是 2026-04-21 AI 整理的,沒有 user 原話,跟同一頁的表(兩種情況各自成立)和它自己列的三個例外都對不上,照它判三個都不該存在。三題都在,第 3 題留作佐證。元件一支都沒改。"},
   {"ref":"packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M23","sha":"66affd1d7244","rest":true,"reason":"「規格沒列成固定元素的(提示條、教學氣泡、名片的按鈕)不在 (f) 裡」從總表移到這裡,總表只留規則。check_story_invariants.sh、agent-panel-fixed-anatomy-invariant.mjs 判的清單沒變。"},
