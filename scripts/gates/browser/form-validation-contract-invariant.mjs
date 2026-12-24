@@ -81,6 +81,8 @@
  * 送出成功的回饋(user 2026-10-01「送出成功跳提示」;harness 直接掛三則 story 原始碼):
  *   T-update / T-create / T-rating 送出成功後 Toaster 的 polite 朗讀區 = 該表的文案、有一則 [data-sonner-toast]、表單內沒有 role=status;
  *   T-update 另附對照:業務驗證擋下(名稱重複)時 polite 區不變、沒有 toast。
+ *   T-create / T-rating / T-invite 另看送出之後表單收好了沒(同一份內容不能原樣留著再送一次):建立表單、分享名單的邀請欄 → 欄位清空;
+ *   設定頁的邀請成員面板 → 面板關掉,再打開是空白的;評分 → 送出鈕收掉。後兩種按下的那顆不見了,焦點不掉到 <body>。
  *   R-sole(2026-11-17,規格「Submit Button 狀態」第三列「需要填的欄位只有一個」;同一則 Rating story 原始碼,soleRequiredField
  *     `{ name: 'rating', emptyValue: 0 }`):剛掛上沒給分 →「送出評分」停用;給 3 星 → 可按(接著就是 T-rating 的送出)。
  *   T-dialog / T-sheet(2026-10-07;放在浮層裡、送出成功就關的三則 story 原始碼:Dialog「表單」、Sheet「建立新專案」「編輯成員詳情」):
@@ -103,7 +105,7 @@
  * 欄位改過不掛 Esc 層 / 浮層守門不看標記 → R4-dialog / R4-one-layer / R4-saved(都是「對話框裡改過的欄位按 Esc」);
  * DialogContent 不記開啟者 → R-return;Button loading 走原生 disabled → R9-busy;Button 握著焦點時仍轉原生 disabled → R9-saved;
  * Button 焦點離開後不回原生 disabled → R9-leave;送出成功不重設基準 → R4-saved / R9-leave / R9-saved / T-sheet;可聚焦停用不擋 click → R9-busy;
- * 三則 story 各拿掉 toast() → T-update / T-create / T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
+ * 三則 story 各拿掉 toast() → T-update / T-create / T-rating;建立表單、邀請欄送出後不清空,邀請成員面板送出後不關 → T-create / T-invite;評分送出後鈕還在、鈕收掉但焦點沒人接 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
  * 送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;
  * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 → G-one-id;不讓下一個接手 → G-takeover;不看自帶名稱 → G-own-name;格子也算 Field 的控件 → G-cell;
  * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
@@ -507,6 +509,42 @@ const MUTANTS = [
     expectRed: ['T-rating'],
     apply: (src) => replaceOnce(src, /toast\(\{ variant: 'success', title: '評分已送出' \}\)/, 'void 0'),
   },
+  // ── 送出成功後表單原樣留著、同一份還能再送(BL-976)──
+  {
+    id: 'create-kept-after-submit',
+    what: '建立表單送出成功後不清空',
+    file: 'components/Field/field.stories.tsx',
+    expectRed: ['T-create'],
+    apply: (src) => replaceOnce(src, /\n {6}form\.reset\(\)[^\n]*/, ''),
+  },
+  {
+    id: 'rating-submit-kept',
+    what: '評分送出成功後送出鈕還在',
+    file: 'components/Rating/rating.stories.tsx',
+    expectRed: ['T-rating'],
+    apply: (src) => replaceOnce(src, /\{!submitted && \(/, '{(true) && ('),
+  },
+  {
+    id: 'rating-focus-lost',
+    what: '評分送出成功後送出鈕收掉,焦點沒人接(掉到 body)',
+    file: 'components/Rating/rating.stories.tsx',
+    expectRed: ['T-rating'],
+    apply: (src) => replaceOnce(src, /formRef\.current\?\.focus\(\)/, 'void 0'),
+  },
+  {
+    id: 'invite-row-kept-after-submit',
+    what: '分享名單的邀請欄寄出後不清空',
+    file: 'patterns/element-anatomy/item-anatomy.stories.tsx',
+    expectRed: ['T-invite'],
+    apply: (src) => replaceOnce(src, /done\('已寄出邀請'\)\(\); form\.reset\(\)/, "done('已寄出邀請')()"),
+  },
+  {
+    id: 'invite-panel-kept-after-submit',
+    what: '邀請成員面板寄出後不關,剛寄出的內容還在',
+    file: 'components/WidthContainer/width-container.stories.tsx',
+    expectRed: ['T-invite'],
+    apply: (src) => replaceOnce(src, /; onSent\(\) \}\}/, ' }}'),
+  },
   // ── 2026-10-07:放在浮層裡、送出成功就關的表單(獨立驗證抓到:送出成功沒跳提示、建立表單再打開還留著上次的字)──
   {
     id: 'toast-dialog-removed',
@@ -562,12 +600,15 @@ import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { Toaster } from '@/design-system/components/Toast/toast'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { FormValidation } from '@/design-system/components/Field/field.stories'
 import { InField } from '@/design-system/components/Rating/rating.stories'
 import { WithForm as DialogWithForm } from '@/design-system/components/Dialog/dialog.stories'
 import { CreateProjectRight, EditUserRight } from '@/design-system/components/Sheet/sheet.stories'
+import { RowRemovalFocusOpen } from '@/design-system/patterns/element-anatomy/item-anatomy.stories'
+import { SettingsPageAndPanel } from '@/design-system/components/WidthContainer/width-container.stories'
 
 const validate = {
   name: (v) => (String(v).trim() ? undefined : '專案名稱必填'),
@@ -794,6 +835,9 @@ function App({ mount, view }) {
   // 送出成功 → Toast 的三列直接掛三則 story 的原始碼(field.stories / rating.stories 的 render),一次只掛一則(各自帶自己的 <Toaster />)
   if (view === 'story-field') return <TooltipProvider><main data-mount={mount} data-view={view}>{FormValidation.render()}</main></TooltipProvider>
   if (view === 'story-rating') return <TooltipProvider><main data-mount={mount} data-view={view}>{InField.render()}</main></TooltipProvider>
+  // 另外兩張邀請表單:分享名單的邀請欄(那一則的 Toaster 在 story 外層,這裡補一個)、設定頁右側的邀請成員面板
+  if (view === 'story-invite-row') return <TooltipProvider><main data-mount={mount} data-view={view}><Toaster /><RowRemovalFocusOpen.render /></main></TooltipProvider>
+  if (view === 'story-invite-panel') return <TooltipProvider><main data-mount={mount} data-view={view}><SettingsPageAndPanel.render /></main></TooltipProvider>
   // 放在浮層裡、送出成功就關的三則(一次只掛一則:各自帶自己的 <Toaster />,兩則同時掛 = 兩個 Toaster、每則 Toast 畫兩次)
   if (view === 'story-dialog') return <TooltipProvider><main data-mount={mount} data-view={view}>{DialogWithForm.render()}</main></TooltipProvider>
   if (view === 'story-sheet-create') return <TooltipProvider><main data-mount={mount} data-view={view}>{CreateProjectRight.render()}</main></TooltipProvider>
@@ -852,6 +896,7 @@ const GROUP_SECONDS = [
 /** 點標籤那一列的第一個控件(同 harness 的 FIRSTS) */
 const LABEL_FIRSTS = ['Select', 'Combobox', 'PeoplePicker', 'DatePicker', 'DateRange', 'TimePicker', 'NumberInput', 'Checkbox', 'Switch', 'LinkValue']
 const GROUP_ROLES = new Set(['textbox', 'combobox', 'checkbox', 'switch', 'button'])
+const VIEWPORT = { width: 900, height: 700 }
 const UPDATE = '專案設定'
 const CREATE = '建立專案'
 const formSel = (label) => `form[aria-label="${label}"]`
@@ -1485,6 +1530,8 @@ async function runChecks(page) {
     alert: document.querySelector(`form[aria-label="${lbl}"] [role="alert"]`)?.textContent ?? null,
     readonly: !!document.querySelector(`form[aria-label="${lbl}"] [role="img"]`),
   }), formLabel)
+  /** 送出之後還留在這張表單裡的字(Select 給 `name` 定位用的隱藏 input 聚焦不到,不算) */
+  const filled = (scope) => page.$$eval(`${scope} input, ${scope} textarea`, (els) => els.filter((el) => el.tabIndex >= 0).map((el) => el.value).filter(Boolean))
   // 等「送出結果出現」(Toast / 錯誤 / 修改前建置的表單內「已儲存 ✓」朗讀區)—— 等不到也照樣讀快照、進判定(見 waitForOutcome):
   // 「送出成功卻什麼回饋都沒有」就是這幾列要抓的缺陷,不是儀器失效
   await view(page, 'story-field', formSel(UPDATE))
@@ -1503,9 +1550,9 @@ async function runChecks(page) {
   await click(page, inputSel(CREATE, 'ownerEmail')); await type(page, 'pm@acme.com')
   await click(page, `${formSel(CREATE)} button[type="submit"]`)
   const seenCreate = await waitForOutcome(page, () => document.querySelectorAll('[data-sonner-toast]').length > 0 || document.querySelector('form[aria-label="建立專案"] [role="alert"]') || (document.querySelector('form[aria-label="建立專案"] [role="status"]')?.textContent ?? '').trim() !== '')
-  const tCreate = { ...(await tsnap(CREATE)), outcomeSeen: seenCreate }
-  check('T-create', 'contract', '建立表單送出成功 → polite 朗讀區 =「專案已建立」、一則 Toast、表單內沒有 role=status',
-    tCreate.polite === '專案已建立' && tCreate.toasts >= 1 && tCreate.statusInForm === 0, tCreate)
+  const tCreate = { ...(await tsnap(CREATE)), outcomeSeen: seenCreate, left: await filled(formSel(CREATE)) }
+  check('T-create', 'contract', '建立表單送出成功 → polite 朗讀區 =「專案已建立」、一則 Toast、表單內沒有 role=status、欄位清空',
+    tCreate.polite === '專案已建立' && tCreate.toasts >= 1 && tCreate.statusInForm === 0 && tCreate.left.length === 0, tCreate)
   const RATING = '為這次服務評分'
   await view(page, 'story-rating', `form[aria-label="${RATING}"]`)
   // R-sole:需要填的只有評分 → 沒給分時送出鈕停用、給了分就可按(焦點不在鈕上 → 讀原生 disabled)
@@ -1518,9 +1565,30 @@ async function runChecks(page) {
     soleBlank.disabled === true && soleRated.disabled === false && soleRated.ariaDisabled !== 'true', { soleBlank, soleRated })
   await click(page, `form[aria-label="${RATING}"] button[type="submit"]`)
   const seenRating = await waitForOutcome(page, () => document.querySelectorAll('[data-sonner-toast]').length > 0 || document.querySelector('form[aria-label="為這次服務評分"] [role="alert"]') || (document.querySelector('form[aria-label="為這次服務評分"] [role="status"]')?.textContent ?? '').trim() !== '')
-  const tRating = { ...(await tsnap(RATING)), outcomeSeen: seenRating }
-  check('T-rating', 'contract', '評分送出成功 → polite 朗讀區 =「評分已送出」、一則 Toast、表單內沒有 role=status、評分欄切成唯讀(role=img)',
-    tRating.polite === '評分已送出' && tRating.toasts >= 1 && tRating.statusInForm === 0 && tRating.readonly, tRating)
+  const tRating = { ...(await tsnap(RATING)), outcomeSeen: seenRating, ...(await page.$eval(formSel(RATING), (f) => ({ submitLeft: !!f.querySelector('button[type="submit"]'), focusInForm: f.contains(document.activeElement) }))) }
+  check('T-rating', 'contract', '評分送出成功 → polite 朗讀區 =「評分已送出」、一則 Toast、表單內沒有 role=status、評分欄切成唯讀(role=img)、送出鈕收掉、焦點還在表單上',
+    tRating.polite === '評分已送出' && tRating.toasts >= 1 && tRating.statusInForm === 0 && tRating.readonly && !tRating.submitLeft && tRating.focusInForm, tRating)
+
+  // ═══ 邀請:寄出後,邀請欄清空、面板關掉 ═══
+  const toastSeen = () => waitForOutcome(page, () => document.querySelectorAll('[data-sonner-toast]').length > 0)
+  const ROW = '[role="dialog"] form'
+  await view(page, 'story-invite-row', 'button')
+  await click(page, `${ROW} input[type="email"]`); await type(page, 'new.hire@acme.com')
+  await click(page, `${ROW} button[type="submit"]`)
+  const tRow = { outcomeSeen: await toastSeen(), left: await filled(ROW) }
+  const PANEL = formSel('邀請成員')
+  await page.setViewportSize({ width: 1400, height: 800 }) // 右側面板要排得下
+  await view(page, 'story-invite-panel', PANEL)
+  await click(page, `${PANEL} input[type="email"]`); await type(page, 'new.hire@acme.com')
+  await click(page, `${PANEL} textarea`); await type(page, 'Join before Monday')
+  await click(page, `${PANEL} [role="combobox"]`); await click(page, '[role="option"]:has-text("管理員")')
+  await click(page, `${PANEL} button[type="submit"]`)
+  const tPanel = { outcomeSeen: await toastSeen(), stillOpen: !!(await page.$(PANEL)), focus: await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName) }
+  if (!tPanel.stillOpen) await click(page, 'button:has-text("邀請成員")')
+  tPanel.reopened = { left: await filled(PANEL), role: await page.$eval(`${PANEL} [role="combobox"]`, (el) => el.textContent.trim()) }
+  await page.setViewportSize(VIEWPORT)
+  check('T-invite', 'contract', '分享名單的邀請欄寄出後 → 跳 Toast、欄位清空;設定頁的邀請成員面板寄出後 → 跳 Toast、面板關掉、焦點不掉到 body,再打開是空白的',
+    tRow.outcomeSeen && tRow.left.length === 0 && tPanel.outcomeSeen && !tPanel.stillOpen && tPanel.focus !== 'BODY' && tPanel.reopened.left.length === 0 && tPanel.reopened.role === '成員', { tRow, tPanel })
 
   // ═══ 浮層裡的表單:送出成功 → Toast、關閉;下次打開 reset()(2026-10-07)═══
   // 浮層是 Radix Dialog(Sheet 同),內容 role=dialog;Toast 以「這則文案的 [data-sonner-toast] 多一則」判(朗讀區可能還留著上一則同樣的字)
@@ -1609,7 +1677,7 @@ const laneBrowsers = []
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
   // hasTouch:R2d-touch 要點得了觸控(page.touchscreen);滑鼠與鍵盤照常
-  const CONTEXT = { viewport: { width: 900, height: 700 }, hasTouch: true }
+  const CONTEXT = { viewport: VIEWPORT, hasTouch: true }
   const page = await (await browser.newContext(CONTEXT)).newPage()
   const hookOverride = HOOK_OVERRIDE ? resolve(process.cwd(), HOOK_OVERRIDE) : null
   const rootLabel = SOURCE_ROOT === ROOT ? '本 repo' : SOURCE_ROOT

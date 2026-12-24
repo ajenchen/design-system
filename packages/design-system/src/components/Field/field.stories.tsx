@@ -702,9 +702,10 @@ function CreateProjectForm() {
       name: (v) => (String(v).trim() ? undefined : '專案名稱必填'),
       ownerEmail: (v) => (/^\S+@\S+\.\S+$/.test(String(v)) ? undefined : 'Email 格式不正確'),
     },
-    onSubmit: (values) => {
+    onSubmit: (values): { name: string } | void => {
       if (EXISTING_PROJECT_NAMES.includes(String(values.name).trim())) return { name: '此專案名稱已存在' } // 同上方更新表單
-      toast({ variant: 'success', title: '專案已建立' }) // 送出成功 → Toast(同上方更新表單;新建不重設基準,consumer 要清空自己 reset())
+      toast({ variant: 'success', title: '專案已建立' }) // 送出成功 → Toast(同上方更新表單)
+      form.reset() // 清空,接著建下一筆(form-validation.spec.md「Submit Button 狀態」:新建表單由使用端自己 reset())
     },
   })
   return (

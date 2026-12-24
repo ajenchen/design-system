@@ -1607,14 +1607,14 @@ function RemoveMemberConfirm({ member, open, onOpenChange, onConfirm }: {
 /**
  * 邀請欄:一個 Email 欄位 + 「邀請」(分享對話框與專案成員面板共用)。需要填的只有 Email、唯一擋住送出的是它空白 → 表單 + 送出鈕,
  * 空白時「邀請」停用(form-validation.spec.md「Submit Button 狀態」第三列「需要填的欄位只有一個」,寫法照同段:hook 的 soleRequiredField 算、
- * `type="submit"`;在欄位裡按 Enter 也送出)。欄位 → 「邀請」= tight(layoutSpace.spec.md 總原則 ①「操作它」:「邀請」送出的就是這一欄),
+ * `type="submit"`;在欄位裡按 Enter 也送出);寄出後清空,接著邀下一位。欄位 → 「邀請」= tight(layoutSpace.spec.md 總原則 ①「操作它」:「邀請」送出的就是這一欄),
  * 不是 action-bar.spec.md「搜尋框 / 標題」那種並列的操作群。
  */
 function InviteRow({ inputRef, placeholder }: { inputRef: Ref<HTMLInputElement>; placeholder: string }) {
   const form = useFormValidation({
     initialValues: { email: '' },
     soleRequiredField: 'email',
-    onSubmit: () => { done('已寄出邀請')() },
+    onSubmit: (): void => { done('已寄出邀請')(); form.reset() },
   })
   return (
     <form onSubmit={form.handleSubmit} className="flex gap-[var(--layout-space-tight)]">
