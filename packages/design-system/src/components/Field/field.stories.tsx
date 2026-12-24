@@ -698,7 +698,7 @@ function UpdateProjectSettingsForm() {
   })
   return (
     // 表單放進卡片(左右下 loose;最上面是文字,上方 tight —— layoutSpace.spec.md 總原則 ③ 第 1 條):按鈕下方 = 卡片自己的底內距,不貼邊也不另訂(layoutSpace.spec.md 規則 4「最後一個東西 → 容器底邊」;依 user 2026-10-21 09:25 同意的 Q5 建議「表單放進看得見的容器」,原話逐字「Q5可以基於你的建議」)
-    <form onSubmit={form.handleSubmit} className="w-80 border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]" aria-label="專案設定">
+    <form noValidate onSubmit={form.handleSubmit} className="w-80 border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]" aria-label="專案設定">
       <FieldGroup>
         <Field required invalid={!!form.errors.name}>
           <FieldLabel>專案名稱</FieldLabel>
@@ -708,7 +708,7 @@ function UpdateProjectSettingsForm() {
         </Field>
         <Field required invalid={!!form.errors.ownerEmail}>
           <FieldLabel>負責人 Email</FieldLabel>
-          <Input {...form.getInputProps('ownerEmail')} />
+          <Input type="email" {...form.getInputProps('ownerEmail')} />
           <FieldError>{form.errors.ownerEmail}</FieldError>
         </Field>
       </FieldGroup>
@@ -733,7 +733,7 @@ function CreateProjectForm() {
   })
   return (
     // 表單放進卡片:同上方更新表單
-    <form onSubmit={form.handleSubmit} className="w-80 border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]" aria-label="建立專案">
+    <form noValidate onSubmit={form.handleSubmit} className="w-80 border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]" aria-label="建立專案">
       <FieldGroup>
         <Field required invalid={!!form.errors.name}>
           <FieldLabel>專案名稱</FieldLabel>
@@ -742,7 +742,7 @@ function CreateProjectForm() {
         </Field>
         <Field required invalid={!!form.errors.ownerEmail}>
           <FieldLabel>負責人 Email</FieldLabel>
-          <Input placeholder="pm@company.com" {...form.getInputProps('ownerEmail')} />
+          <Input type="email" placeholder="pm@company.com" {...form.getInputProps('ownerEmail')} />
           <FieldError>{form.errors.ownerEmail}</FieldError>
         </Field>
       </FieldGroup>

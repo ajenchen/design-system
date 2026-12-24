@@ -91,6 +91,7 @@
  *   評分用鍵盤送出(Tab 到送出鈕、按 Enter):焦點交給整張表單,表單不能操作,所以不畫焦點框(focus-canonical.md「問題一」;這一段掛上真的樣式量)。
  *   R-sole(2026-11-17,規格「Submit Button 狀態」第三列「需要填的欄位只有一個」;同一則 Rating story 原始碼,soleRequiredField
  *     `{ name: 'rating', emptyValue: 0 }`):剛掛上沒給分 →「送出評分」停用;給 3 星 → 可按(接著就是 T-rating 的送出)。
+ *   T-email 步驟引導、Sheet「編輯成員詳情」、「表單驗證」的更新與建立表單:Email 打錯 → 只有欄位下方那一則錯誤、瀏覽器自己的驗證沒有插手;地址尾巴多一個空格照樣送得出去;
  *   T-dialog / T-sheet(2026-10-07;放在浮層裡、送出成功就關的三則 story 原始碼:Dialog「表單」、Sheet「建立新專案」「編輯成員詳情」):
  *     空白送出 → 欄位報錯、浮層不關、沒有 Toast;填好送出 → 多一則該文案的 Toast、浮層關閉;再打開 → 建立表單是空白、更新表單是剛存的值
  *     (修前:沒有 Toast;建立表單再打開還留著上次打的字。Toast 以「該文案的 [data-sonner-toast] 多一則」判,不讀朗讀區 ——
@@ -123,7 +124,7 @@
  * 欄位改過不掛 Esc 層 / 浮層守門不看標記 → R4-dialog / R4-one-layer / R4-saved(都是「對話框裡改過的欄位按 Esc」);
  * DialogContent 不記開啟者 → R-return;Button loading 走原生 disabled → R9-busy;Button 握著焦點時仍轉原生 disabled → R9-saved;
  * Button 焦點離開後不回原生 disabled → R9-leave;送出成功不重設基準 → R4-saved / R9-leave / R9-saved / T-sheet;可聚焦停用不擋 click → R9-busy;
- * 三則 story 各拿掉 toast() → T-update / T-create / T-rating;建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;並排面板還焦點時拿到看不見的那顆筆 → T-panel-focus;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
+ * 三則 story 各拿掉 toast() → T-update / T-create / T-rating;建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;四處 Email 欄改回一般文字欄 / 表單沒寫 noValidate → T-email;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;並排面板還焦點時拿到看不見的那顆筆 → T-panel-focus;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
  * 送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;
  * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 → G-one-id;不讓下一個接手 → G-takeover;照掛載先後認第一個 → G-first;不看自帶名稱 → G-own-name;格子也算 Field 的控件 → G-cell;
  * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
@@ -617,6 +618,41 @@ const MUTANTS = [
     expectRed: ['T-invite'],
     apply: (src) => replaceOnce(src, /<Input type="email" placeholder="name@company\.com"/, '<Input inputMode="email" placeholder="name@company.com"'),
   },
+  {
+    id: 'email-space-rejected-steps',
+    what: 'Email 欄改用一般文字欄,貼上的地址尾巴多一個空格就報格式不正確',
+    file: 'components/Steps/steps.stories.tsx',
+    expectRed: ['T-email'],
+    apply: (src) => replaceOnce(src, /<Input type="email" autoComplete="email"/, '<Input inputMode="email" autoComplete="email"'),
+  },
+  {
+    id: 'email-space-rejected-sheet',
+    what: 'Email 欄改用一般文字欄,貼上的地址尾巴多一個空格就報格式不正確',
+    file: 'components/Sheet/sheet.stories.tsx',
+    expectRed: ['T-email'],
+    apply: (src) => replaceOnce(src, /<Input type="email" /, '<Input '),
+  },
+  {
+    id: 'email-space-rejected-update-form',
+    what: 'Email 欄改用一般文字欄,貼上的地址尾巴多一個空格就報格式不正確',
+    file: 'components/Field/field.stories.tsx',
+    expectRed: ['T-email'],
+    apply: (src) => replaceOnce(src, /<Input type="email" \{/, '<Input {'),
+  },
+  {
+    id: 'email-space-rejected-create-form',
+    what: 'Email 欄改用一般文字欄,貼上的地址尾巴多一個空格就報格式不正確',
+    file: 'components/Field/field.stories.tsx',
+    expectRed: ['T-email'],
+    apply: (src) => replaceOnce(src, /<Input type="email" placeholder="pm@company\.com"/, '<Input placeholder="pm@company.com"'),
+  },
+  {
+    id: 'email-native-bubble',
+    what: '有 type="email" 的表單沒寫 noValidate,打錯時瀏覽器先跳自己的提示',
+    file: 'components/Steps/steps.stories.tsx',
+    expectRed: ['T-email'],
+    apply: (src) => replaceOnce(src, /<form noValidate /, '<form '),
+  },
   // ── 標了必填、空白照樣送得出去(BL-976)──
   {
     id: 'panel-required-unchecked',
@@ -794,6 +830,7 @@ import { FormValidation } from '@/design-system/components/Field/field.stories'
 import { InField } from '@/design-system/components/Rating/rating.stories'
 import { Default as InviteDialog, SidePanelInDialog, WithForm as DialogWithForm, WithTabsInHeader } from '@/design-system/components/Dialog/dialog.stories'
 import { CreateProjectRight, EditUserRight } from '@/design-system/components/Sheet/sheet.stories'
+import { Default as StepsForm } from '@/design-system/components/Steps/steps.stories'
 import { RowRemovalFocusOpen } from '@/design-system/patterns/element-anatomy/item-anatomy.stories'
 
 const validate = {
@@ -1035,6 +1072,7 @@ function App({ mount, view }) {
   // 放在浮層裡、送出成功就關的三則(一次只掛一則:各自帶自己的 <Toaster />,兩則同時掛 = 兩個 Toaster、每則 Toast 畫兩次)
   if (view === 'story-dialog') return <TooltipProvider><main data-mount={mount} data-view={view}>{DialogWithForm.render()}</main></TooltipProvider>
   if (view === 'story-sheet-create') return <TooltipProvider><main data-mount={mount} data-view={view}>{CreateProjectRight.render()}</main></TooltipProvider>
+  if (view === 'story-steps') return <TooltipProvider><main data-mount={mount} data-view={view}><StepsForm.render /></main></TooltipProvider>
   if (view === 'story-sheet-edit') return <TooltipProvider><main data-mount={mount} data-view={view}>{EditUserRight.render()}</main></TooltipProvider>
   return (
     <TooltipProvider>
@@ -1969,6 +2007,30 @@ async function runChecks(page) {
     && !tTabs.afterChange.asked && tTabs.afterChange.closed && tTabs.kept.role === '檢視者' && tTabs.kept.added
     && tTabs.discarded.closed && tTabs.discarded.reopened === '官網改版 v2'
     && tTabs.nobody.left === '' && tTabs.nobody.said === '還沒有成員' && tTabs.nobody.shown, tTabs)
+
+  // ═══ Email 欄:打錯只有欄位下方那一則,尾巴多一個空格照樣送得出去 ═══
+  await page.evaluate(() => { window.__nativeInvalid = 0; document.addEventListener('invalid', () => { window.__nativeInvalid += 1 }, true) })
+  const emails = []
+  for (const [where, story, scope, name, message, submit, others, passed] of [
+    ['步驟引導', 'story-steps', 'form[aria-label="基本資料"]', 'email', '電子郵件格式不正確', '下一步', { name: 'Ada Chen', phone: '0912345678' }, () => !!document.querySelector('form[aria-label="帳號設定"]')],
+    ['編輯成員詳情', 'story-sheet-edit', OPEN, 'email', 'Email 格式不正確', '儲存變更', {}, () => !document.querySelector('[role="dialog"][data-state="open"]')],
+    ['更新表單', 'story-field', formSel(UPDATE), 'ownerEmail', 'Email 格式不正確', '', {}, () => document.querySelectorAll('[data-sonner-toast]').length > 0],
+    ['建立表單', 'story-field', formSel(CREATE), 'ownerEmail', 'Email 格式不正確', '', { name: 'Checkout revamp' }, () => document.querySelectorAll('[data-sonner-toast]').length > 0],
+  ]) {
+    await view(page, story, story === 'story-sheet-edit' ? 'button' : scope)
+    if (story === 'story-sheet-edit') await openOverlay('編輯 Ada Chen')
+    const field = `${scope} input[name="${name}"]`, send = submit ? `${scope} button:has-text("${submit}")` : `${scope} button[type="submit"]`
+    for (const [key, text] of Object.entries(others)) { await click(page, `${scope} input[name="${key}"]`); await type(page, text) }
+    await page.evaluate(() => { window.__nativeInvalid = 0 })
+    await click(page, field); await clearFocused(page); await type(page, 'ada@')
+    await click(page, send); await focusStable(page)
+    const wrong = { ...(await after(scope)), native: await page.evaluate(() => window.__nativeInvalid) }
+    await click(page, field); await clearFocused(page); await type(page, 'ada@acme.com ')
+    await click(page, send)
+    const sent = await waitForOutcome(page, passed)
+    if (wrong.errors.join() !== message || wrong.focus !== name || wrong.native !== 0 || !sent) emails.push({ where, wrong, sent, errors: (await after('body')).errors })
+  }
+  check('T-email', 'contract', '四處 Email 欄(步驟引導、編輯成員詳情、更新與建立表單):打錯只有欄位下方那一則、瀏覽器自己的驗證沒有插手;尾巴多一個空格照樣送得出去', emails.length === 0, emails)
 
   // ═══ 並排面板關掉、刪掉一列之後,焦點回列尾的筆(dialog.stories.tsx focusPencil)═══
   // 掛上真的樣式:沒有樣式,表頭那份隱形的筆也算看得見,量不出找錯顆。減少動態:確認框按下就收起,不用等淡出

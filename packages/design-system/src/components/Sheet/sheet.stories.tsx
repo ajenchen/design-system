@@ -90,7 +90,7 @@ function EditUserSheet() {
           </Field>
           <Field required invalid={!!form.errors.email}>
             <FieldLabel>Email</FieldLabel>
-            <Input {...form.getInputProps('email')} />
+            <Input type="email" {...form.getInputProps('email')} />
             <FieldError>{form.errors.email}</FieldError>
           </Field>
           <Field>

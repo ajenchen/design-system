@@ -49,7 +49,7 @@ const requiredText = (label: string) => (v: unknown) => (String(v ?? '').trim() 
  *  取代 2026-10-20「Q2 我認為可以基於你的建議」定的 loose)。按鈕下方不在這裡給:展開這一步的 li 給到下一步 bottom 48、最後一步交給外層容器(steps.tsx StepItem)。 */
 function StepForm({ label, submitLabel, onSubmit, children }: { label: string; submitLabel: string; onSubmit: (e?: React.FormEvent) => void; children: React.ReactNode }) {
   return (
-    <form onSubmit={onSubmit} aria-label={label}>
+    <form noValidate onSubmit={onSubmit} aria-label={label}>
       {children}
       <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
         <Button type="submit" variant="primary">{submitLabel}</Button>
@@ -72,7 +72,7 @@ function ContactStep({ draft, onPass }: { draft: SignUpDraft; onPass: (patch: Pa
     <StepForm label="基本資料" submitLabel="下一步" onSubmit={form.handleSubmit}>
       <FieldGroup>
         <Field required invalid={!!form.errors.name}><FieldLabel>姓名</FieldLabel><Input autoComplete="name" {...form.getInputProps('name')} /><FieldError>{form.errors.name}</FieldError></Field>
-        <Field required invalid={!!form.errors.email}><FieldLabel>電子郵件</FieldLabel><Input inputMode="email" autoComplete="email" {...form.getInputProps('email')} /><FieldError>{form.errors.email}</FieldError></Field>
+        <Field required invalid={!!form.errors.email}><FieldLabel>電子郵件</FieldLabel><Input type="email" autoComplete="email" {...form.getInputProps('email')} /><FieldError>{form.errors.email}</FieldError></Field>
         <Field required invalid={!!form.errors.phone}><FieldLabel>電話</FieldLabel><Input inputMode="tel" autoComplete="tel" {...form.getInputProps('phone')} /><FieldError>{form.errors.phone}</FieldError></Field>
       </FieldGroup>
     </StepForm>
