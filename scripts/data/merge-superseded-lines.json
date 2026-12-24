@@ -132,6 +132,16 @@
         "file": "scripts/data/story-layer-drift-baseline.json",
         "includes": "\"packages/design-system/src/components/DatePicker/date-picker.stories.tsx\": {"
       }
+    },
+    {
+      "merge": "6fe4f6715c8fd9df24d412b952b71a8cac28dd1c",
+      "path": "packages/design-system/ds-canonical/references/failure-class-registry.json",
+      "missingDigest": "45c40d3bbd0317dc",
+      "reason": "兩邊只差兩列的先後順序與列尾逗號;「六、溢出選單」那一列逐字都在,「停用而已選的那一項」那一列後來因規格多一句又重判過一次,換成新指紋",
+      "replacedBy": {
+        "file": "packages/design-system/ds-canonical/references/failure-class-registry.json",
+        "includes": "\"ref\":\"packages/design-system/src/components/Combobox/combobox.spec.md#停用而已選的那一項\",\"sha\":\"2f607f245f66\""
+      }
     }
   ]
 }
