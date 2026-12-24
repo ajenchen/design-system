@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import React, { useState } from 'react'
 import { Select } from '@/design-system/components/Select/select'
 import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 import { CATEGORY_OPTIONS as categoryOptions } from '@/design-system/stories-helpers/data/product-catalog'
 import { expect, userEvent, within } from 'storybook/test'
 import { ChevronDown, Settings, Tag as TagIcon } from 'lucide-react'
@@ -130,6 +131,34 @@ function useServerOptions<T>(delay: number) {
   return { options, loading, request }
 }
 
+// 選項載入失敗:第一次抓失敗、重試後成功,讀者走得完「失敗 → 重試 → 選項回來」
+const clientOptions = [{ value: 'aurora', label: '極光貿易' }, { value: 'harbor', label: '海港物流' }, { value: 'maple', label: '楓葉文具' }]
+const LoadErrorSelect = () => {
+  const clients = useServerOptions<(typeof clientOptions)[number]>(1200)
+  const [failed, setFailed] = useState(true)
+  return (
+    <Select
+      options={clients.options}
+      optionsLoading={clients.loading}
+      optionsError={failed ? { onRetry: () => { setFailed(false); clients.request(clientOptions) } } : null}
+      defaultValue={null}
+      placeholder="選擇客戶…"
+      aria-label="客戶"
+    />
+  )
+}
+
+export const LoadErrorRetry: StoryObj = {
+  name: '選項載入失敗',
+  render: () => (
+    <ExampleStack>
+      <ExampleSection title="按「重試」再抓一次" description="打開會看到「選項載入失敗，請重試」。按「重試」，清單不會關，等一下客戶就回來了。只用鍵盤時按 Tab 到「重試」，再按 Enter。">
+        <div className="max-w-xs"><LoadErrorSelect /></div>
+      </ExampleSection>
+    </ExampleStack>
+  ),
+}
+
 const OptionStatesDemo = () => {
   const [value, setValue] = React.useState<string>('staging')
   const releases = useServerOptions<(typeof releaseOptions)[number]>(2000)
@@ -183,6 +212,35 @@ export const OptionStates: StoryObj = {
   name: '選項狀態',
   parameters: { docs: { description: { story: '清單裡暫時沒有東西可選時，用一列字說明是哪一種情況。Select、Combobox 和 PeoplePicker 打開的清單都照這樣寫。' } } },
   render: () => <OptionStatesDemo />,
+}
+
+// 量測用:menu-message-row-invariant M12。搜尋框在哪、單選或多選各一格,讀者看上面「選項載入失敗」。
+const LoadErrorProbe = () => {
+  const [retried, setRetried] = useState<Record<string, number>>({})
+  const [loading, setLoading] = useState<string | null>(null)
+  const cell = (key: string, field: (state: { optionsError: { onRetry: () => void }; optionsLoading: boolean }) => React.ReactNode) => (
+    <div className="max-w-xs" data-probe={key} data-retried={retried[key] ?? 0}>
+      {field({ optionsLoading: loading === key, optionsError: { onRetry: () => { setRetried((r) => ({ ...r, [key]: (r[key] ?? 0) + 1 })); setLoading(key) } } })}
+    </div>
+  )
+  return (
+    <ExampleStack>
+      {cell('plain', (s) => <Select options={[]} defaultValue={null} aria-label="客戶" {...s} />)}
+      {cell('select', (s) => <Select options={releaseIssueOptions} searchable filterOption={false} creatable defaultValue={null} aria-label="相關工單" {...s} />)}
+      {cell('combobox', (s) => <Combobox options={[]} value={[]} onChange={() => {}} searchable unrestricted aria-label="配送地區" {...s} />)}
+      {cell('inline', (s) => <Combobox options={[]} value={[]} onChange={() => {}} searchable searchIn="trigger" aria-label="商品分類" {...s} />)}
+      {cell('button', (s) => <SelectMenu options={[]} searchable aria-label="倉庫" {...s}><Button variant="tertiary" size="sm" endIcon={ChevronDown}>倉庫</Button></SelectMenu>)}
+      {cell('people', (s) => <PeoplePicker value={null} people={[]} aria-label="指派人員" {...s} />)}
+      <div className="max-w-xs" data-probe="kept"><Select options={releaseOptions} defaultValue={null} aria-label="部署版本" optionsError={{ onRetry: () => {} }} /></div>
+      <div className="max-w-xs" data-probe="message"><Select options={[]} defaultValue={null} aria-label="貨架" optionsError={{ onRetry: () => {}, message: '沒有網路連線' }} /></div>
+      <div className="max-w-xs" data-probe="empty"><Select options={[]} defaultValue={null} aria-label="部署範本" /></div>
+    </ExampleStack>
+  )
+}
+export const LoadError: StoryObj = {
+  name: '選項載入失敗的鍵盤與長相(回歸鎖)',
+  tags: ['test-only'],
+  render: () => <LoadErrorProbe />,
 }
 
 // ── 單選（Select 觸發）──

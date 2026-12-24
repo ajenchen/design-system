@@ -178,6 +178,7 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 
 - `loading` = **這個值**在讀取 / 驗證 / 儲存:觸發點右側、ChevronDown 左邊轉圈 + 觸發點 `aria-busy`,選單照常可開可選。住 `../Field/field-controls.spec.md`「Loading state」。
 - `optionsLoading` = **選項清單**在抓:轉給 SelectMenu,指示只在選單內,**觸發點與浮層搜尋列都不轉圈**。住 `../SelectMenu/select-menu.spec.md`「Loading」。
+- `optionsError` = 選項清單抓失敗:轉給 SelectMenu,清單裡一列「選項載入失敗，請重試」,欄位不變紅。住 `../SelectMenu/select-menu.spec.md`「載入失敗」。
 
 **遠端搜尋**(`filterOption` / `onSearchChange` / `suggestions` / `suggestionsLabel` / `searchHintText`):原樣轉給 SelectMenu,規則與 user 原話住 `../SelectMenu/select-menu.spec.md`「遠端搜尋」「Suggestions」。Combobox 自己只多兩件:
 

@@ -8,6 +8,8 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Suggestions 「**預設版型 = 一個群組 + 標題「建議」**(`suggestionsLabel`,可覆寫)」
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#Message row 「md 一列訊息 = 8 + 32 + 8 = 48px,與 1 筆選項等高;沒有任何最小高度」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#遠端搜尋 「| 非空 | true | **不顯示舊選項** | 「載入選項中」 |」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#載入失敗 「位置、列高、字色跟「沒有選項」那一列相同(「Empty state」訊息列規格),沒有另外一列「重試」」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#載入失敗 「呼叫 `onRetry`。選單不關、搜尋字不清」
  * 選單訊息列閘(2026-09-08 user 拍板;2026-09-09 user 拍板改版:兩個字兩件事 / 遠端清舊清單 / 建議群組)
  *
  * 共識:選單(SelectMenu / Command / Select / Combobox / PeoplePicker)裡「不是選項的列」一律走 MenuItem 的列幾何 ——
@@ -36,6 +38,12 @@
  *   M10 建議群組標題:遠端搜尋關鍵字空時恰一個可見群組、標題「建議」、[cmdk-group-heading] 有 id、
  *      [cmdk-group-items][role=group] 的 aria-labelledby 指向它、標題列 role=presentation、字重 medium(≥ 500)
  *   M11 提示列:遠端搜尋、沒有建議、沒在載入 → 一列「輸入關鍵字搜尋」(role=presentation、同幾何),不是「沒有選項」
+ *   M12 載入失敗(BL-978;不可打字的單選 / 欄位內搜尋的單選與多選 / 浮層內搜尋的單選與多選 / 選人員各走一次):
+ *      恰一列「選項載入失敗，請重試」、清單裡沒有任何選項列(含建立列、「不限」),位置 / 高 / 字色 / 字級逐項等於「沒有選項」那一列;
+ *      「重試」有底線、滑鼠打得到;讀屏區恰好一處寫著整句;欄位不變紅。
+ *      鍵盤:Tab 到「重試」而且選單不關 → Shift+Tab 回原處 → 再 Tab → Enter / 空白鍵 → onRetry 恰一次、選單不關、搜尋字還在、
+ *      換成「載入選項中」、焦點回原處;在「重試」上再按 Tab 照原本的 Tab 規則離開。滑鼠按也恰一次、焦點回原處。
+ *      對照:已經有選項的清單帶著失敗 → 照列選項、沒有失敗列;自訂的句子裡沒有「重試」→ 連結接在句尾
  *
  * 數字出處(本檔不新造任何數字):
  *   列高 sm 28 / md 32 / lg 36 = `--field-height-{sm,md,lg}`(packages/design-system/src/tokens/uiSize/uiSize.css 的 `:root` 段 `--field-height-*`);
@@ -74,10 +82,10 @@ const GROUP_PAD = 8
 const ICON = { sm: 16, md: 16, lg: 20 }
 const CENTER_TOL = 1
 // 共識文案(消費端可覆寫;這裡只驗 DS 預設值出現的 story)
-const TEXT = { selectEmpty: '沒有選項', peopleEmpty: '沒有人員', loading: '載入選項中', hint: '輸入關鍵字搜尋', suggestions: '建議' }
+const TEXT = { selectEmpty: '沒有選項', peopleEmpty: '沒有人員', loading: '載入選項中', hint: '輸入關鍵字搜尋', suggestions: '建議', loadError: '選項載入失敗，請重試', retry: '重試' }
 const EXPECT = SELFTEST
-  ? { row: { sm: 0, md: 0, lg: 0 }, pad: 0, icon: { sm: 0, md: 0, lg: 0 }, tol: -1, hint: '不存在的提示', suggestions: '不存在的標題', headingWeight: 9999, spinnerAbsent: false }
-  : { row: ROW_H, pad: GROUP_PAD, icon: ICON, tol: CENTER_TOL, hint: TEXT.hint, suggestions: TEXT.suggestions, headingWeight: 500, spinnerAbsent: true }
+  ? { row: { sm: 0, md: 0, lg: 0 }, pad: 0, icon: { sm: 0, md: 0, lg: 0 }, tol: -1, hint: '不存在的提示', loadError: '不存在的失敗字', retries: '0', suggestions: '不存在的標題', headingWeight: 9999, spinnerAbsent: false }
+  : { row: ROW_H, pad: GROUP_PAD, icon: ICON, tol: CENTER_TOL, hint: TEXT.hint, loadError: TEXT.loadError, retries: '1', suggestions: TEXT.suggestions, headingWeight: 500, spinnerAbsent: true }
 const emptyH = (size) => EXPECT.pad * 2 + EXPECT.row[size]
 const listH = (size, n) => EXPECT.pad * 2 + EXPECT.row[size] * n
 
@@ -101,6 +109,7 @@ const ID = {
   commandInline: 'design-system-internal-command-展示--inline-command',
   commandAction: 'design-system-internal-command-展示--action-command',
   menuMessages: 'design-system-internal-menu-展示--messages',
+  loadError: 'design-system-components-selectmenu-展示--load-error',
 }
 const NONSENSE = '零零零不存在的關鍵字'
 
@@ -538,6 +547,114 @@ await section(async () => {
   }
 })
 
+// ═══ M12 載入失敗(規則 select-menu.spec.md「載入失敗」)═══
+const M12_CELLS = [
+  { key: 'plain', name: '不可打字的單選', home: 'list', leaves: true, press: 'Enter' },
+  { key: 'select', name: '欄位內搜尋的單選(遠端)', home: 'trigger', type: '不', leaves: true, press: 'Space' },
+  { key: 'combobox', name: '浮層內搜尋的多選', home: 'popup', type: '不', leaves: false, press: 'Enter' },
+  { key: 'inline', name: '欄位內搜尋的多選', home: 'trigger', type: '不', leaves: true, press: 'Enter' },
+  { key: 'button', name: '按鈕打開、浮層內搜尋的單選', home: 'popup', type: '不', leaves: true, press: 'Space' },
+  { key: 'people', name: '選人員', home: 'trigger', type: '王', leaves: true, press: 'Space' },
+]
+const HOME_NAME = { list: '清單', trigger: '欄位內搜尋框', popup: '浮層內搜尋框' }
+/** 這一刻的狀態:選單開著沒、焦點在哪、打了什麼字、重試幾次、失敗列與連結長相 */
+const M12_TRIGGER = '[role="combobox"], button[aria-haspopup]'
+const m12State = (key) => page.evaluate(([k, sel]) => {
+  const host = document.querySelector(`[data-probe="${k}"]`)
+  const field = host.querySelector(sel)
+  const a = document.activeElement
+  const link = document.querySelector('[data-options-retry]')
+  const empty = document.querySelector('[cmdk-empty]')
+  const row = window.__mm.rows()[0]
+  const pop = document.querySelector('[cmdk-root]')?.closest('[role="dialog"]')
+  const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height } }
+  const at = !a || a === document.body ? 'body'
+    : a === link ? 'retry' : a.matches('[cmdk-input]') ? 'popup' : a.matches('[cmdk-list]') ? 'list'
+    : field.contains(a) ? (a.matches('input') ? 'trigger' : 'field')
+    : a.closest('[data-probe]') ? `next:${a.closest('[data-probe]').dataset.probe}` : a.tagName.toLowerCase()
+  const typed = [...host.querySelectorAll('input:not([aria-hidden="true"])'), ...document.querySelectorAll('[cmdk-input]')].map((i) => i.value).join('')
+  const rowCs = row && getComputedStyle(row), linkCs = link && getComputedStyle(link)
+  const lb = link && box(link)
+  return {
+    open: field.getAttribute('aria-expanded') === 'true' && !!document.querySelector('[cmdk-list]'),
+    at, typed, retried: host.dataset.retried, invalid: host.querySelectorAll('[aria-invalid="true"]').length,
+    options: document.querySelectorAll('[cmdk-item]').length, rows: window.__mm.rows().length, text: row?.textContent ?? '',
+    row: row && pop ? { x: box(row).x - box(pop).x, y: box(row).y - box(pop).y, w: box(row).w, h: box(row).h, popH: box(pop).h, emptyH: box(empty).h, color: rowCs.color, fontSize: rowCs.fontSize, fontWeight: rowCs.fontWeight } : null,
+    link: link ? { tag: link.tagName, text: link.textContent, underline: linkCs.textDecorationLine, color: linkCs.color, hit: document.elementFromPoint(lb.x + lb.w / 2, lb.y + lb.h / 2) === link, inside: row.contains(link), describedBy: document.getElementById(link.getAttribute('aria-describedby') ?? '')?.textContent ?? '' } : null,
+    said: [...document.querySelectorAll('[role="status"], [aria-live]')].filter((e) => e.textContent.includes('失敗')).length,
+  }
+}, [key, M12_TRIGGER])
+async function m12Open(c, type = c.type) {
+  await openStory(page, story(ID.loadError), openOptions())
+  await page.locator(`[data-probe="${c.key}"]`).locator(M12_TRIGGER).first().click()
+  if (!(await page.waitForSelector('[cmdk-list]', { timeout: 15000, state: 'attached' }).then(() => true, () => false))) return false
+  await settled()
+  if (type) { await page.keyboard.type(type); await settled() }
+  return true
+}
+const press = async (key) => { await page.keyboard.press(key); await settled() }
+let emptyRow = null
+await section(async () => {
+  if (!(await m12Open({ key: 'empty' }))) { bad('M12 前提:「沒有選項」對照的選單有打開'); return }
+  const s = await m12State('empty')
+  if (s.text !== TEXT.selectEmpty || !s.row) bad('M12 前提:對照那一格寫「沒有選項」', s.text)
+  else emptyRow = s.row
+})
+for (const c of M12_CELLS) await section(async () => {
+  const L = `${c.name} 載入失敗`
+  if (!(await m12Open(c))) { bad(`${L} 前提:選單有打開`); return }
+  const rs = await rows()
+  if (rs.length !== 1) { bad(`${L} 前提:恰好 1 列訊息列`, `${rs.length} 列`); return }
+  assertRow(L, rs[0], { kind: 'empty', text: EXPECT.loadError })
+  const s0 = await m12State(c.key)
+  ck(`${L} M12 清單裡沒有任何選項列(沒有另外一列「重試」、建立列、「不限」)`, s0.options === 0, `${s0.options} 列`)
+  if (c.key === 'plain' && emptyRow) ck(`${L} M12 位置、列高、字色、字級逐項等於「沒有選項」那一列`, JSON.stringify(s0.row) === JSON.stringify(emptyRow), `${JSON.stringify(s0.row)} vs ${JSON.stringify(emptyRow)}`)
+  else if (emptyRow && s0.row) ck(`${L} M12 列高、字色、字級等於「沒有選項」那一列`, ['h', 'emptyH', 'color', 'fontSize', 'fontWeight'].every((k) => s0.row[k] === emptyRow[k]), ['h', 'emptyH', 'color', 'fontSize', 'fontWeight'].map((k) => `${k} ${s0.row[k]}`).join(' / '))
+  if (!s0.link) { ck(`${L} M12 句子裡有「${TEXT.retry}」連結`, false, '找不到'); return }
+  ck(`${L} M12 「${TEXT.retry}」是句中連結:按鈕、有底線、字色跟旁邊的字不同`, s0.link.tag === 'BUTTON' && s0.link.text === TEXT.retry && s0.link.inside && s0.link.underline === 'underline' && s0.link.color !== s0.row.color, `${s0.link.tag}「${s0.link.text}」${s0.link.underline} ${s0.link.color}(旁邊 ${s0.row.color})`)
+  ck(`${L} M12 滑鼠打得到「${TEXT.retry}」`, s0.link.hit)
+  ck(`${L} M12 讀屏區恰好一處寫著失敗、連結的說明是整句`, s0.said === 1 && s0.link.describedBy === EXPECT.loadError, `${s0.said} 處;說明「${s0.link.describedBy}」`)
+  ck(`${L} M12 欄位不變紅`, s0.invalid === 0)
+  ck(`${L} M12 焦點起點在${HOME_NAME[c.home]}`, s0.at === c.home, s0.at)
+  await press('ArrowDown')
+  await press('Tab'); const s1 = await m12State(c.key)
+  ck(`${L} M12 Tab → 焦點到「${TEXT.retry}」、選單不關`, s1.open && s1.at === 'retry', `${s1.open ? '開著' : '關了'},焦點 ${s1.at}`)
+  await press('Shift+Tab'); const s2 = await m12State(c.key)
+  ck(`${L} M12 Shift+Tab → 回${HOME_NAME[c.home]}、選單不關`, s2.open && s2.at === c.home, `${s2.open ? '開著' : '關了'},焦點 ${s2.at}`)
+  await press('Tab'); await press(c.press); const s3 = await m12State(c.key)
+  ck(`${L} M12 ${c.press === 'Space' ? '空白鍵' : c.press} → onRetry 恰 ${EXPECT.retries} 次`, s3.retried === EXPECT.retries, `${s3.retried} 次`)
+  ck(`${L} M12 重試後選單不關、同一列換成「${TEXT.loading}」、連結不見`, s3.open && s3.rows === 1 && s3.text === TEXT.loading && !s3.link, `${s3.open ? '開著' : '關了'};「${s3.text}」`)
+  ck(`${L} M12 重試後焦點回${HOME_NAME[c.home]}、搜尋字還在`, s3.at === c.home && s3.typed === (c.type ?? ''), `焦點 ${s3.at};「${s3.typed}」`)
+  if (c.type) { await page.keyboard.type('好'); await settled(); const t = await m12State(c.key); ck(`${L} M12 重試後接著打字照樣進搜尋框`, t.typed === `${c.type}好`, `「${t.typed}」`) }
+})
+for (const c of M12_CELLS) await section(async () => {
+  const L = `${c.name} 載入失敗`
+  // 在「重試」上再按 Tab:單選、或搜尋框在欄位內 → 收起、到觸發欄位的下一格;浮層內搜尋的多選 → 在面板裡繞回搜尋框
+  if (!(await m12Open(c, ''))) { bad(`${L} 前提:選單有打開`); return }
+  await press('Tab'); await press('Tab'); const s = await m12State(c.key)
+  const next = `next:${[...M12_CELLS.map((x) => x.key), 'kept'][M12_CELLS.indexOf(c) + 1]}`
+  if (c.leaves) ck(`${L} M12 在「${TEXT.retry}」上按 Tab → 收起、到下一格`, !s.open && s.at === next, `${s.open ? '還開著' : '收起'},焦點 ${s.at}(要 ${next})`)
+  else ck(`${L} M12 在「${TEXT.retry}」上按 Tab → 在面板裡繞回${HOME_NAME[c.home]}`, s.open && s.at === c.home, `${s.open ? '開著' : '關了'},焦點 ${s.at}`)
+  ck(`${L} M12 只按 Tab 不會重試`, s.retried === '0', `${s.retried} 次`)
+})
+for (const c of M12_CELLS) await section(async () => {
+  const L = `${c.name} 載入失敗`
+  if (!(await m12Open(c))) { bad(`${L} 前提:選單有打開`); return }
+  await page.locator('[data-options-retry]').click({ timeout: 5000 }).catch(() => {}); await settled()
+  const s = await m12State(c.key)
+  ck(`${L} M12 滑鼠按「${TEXT.retry}」→ 恰 ${EXPECT.retries} 次、選單不關、焦點在${HOME_NAME[c.home]}、搜尋字還在`, s.retried === EXPECT.retries && s.open && s.at === c.home && s.typed === (c.type ?? '') && s.text === TEXT.loading, `${s.retried} 次;${s.open ? '開著' : '關了'};焦點 ${s.at};「${s.typed}」;「${s.text}」`)
+})
+await section(async () => {
+  if (!(await m12Open({ key: 'kept' }))) { bad('已有選項又載入失敗 前提:選單有打開'); return }
+  const s = await m12State('kept')
+  ck('已有選項又載入失敗 M12 照列選項、沒有失敗列', s.options === 3 && s.rows === 0 && !s.link, `${s.options} 筆、訊息列 ${s.rows}`)
+})
+await section(async () => {
+  if (!(await m12Open({ key: 'message' }))) { bad('自訂失敗句 前提:選單有打開'); return }
+  const s = await m12State('message')
+  ck(`自訂失敗句 M12 句子裡沒有「${TEXT.retry}」→ 連結接在句尾、還是一列`, s.text === `沒有網路連線 ${TEXT.retry}` && s.link?.text === TEXT.retry && s.link.hit && s.row?.h === ROW_H.md, `「${s.text}」列高 ${s.row?.h}`)
+})
+
 // ═══ 假時鐘段(install 之後的導覽都吃假時鐘;非同步 story 全放這裡)═══
 const T0 = new Date('2026-09-09T00:00:00Z').getTime()
 await page.clock.install({ time: T0 })
@@ -608,5 +725,5 @@ if (SELFTEST) {
 if (!alive) { console.log('✗ 儀器對照失敗:M1 量測值有 0,綠燈不算數'); process.exit(1) }
 if (failed || broken) { console.log(`✗ ${failed} 條斷言失敗、${broken} 條前提失敗`); process.exit(1) }
 if (instrumentFails.length) process.exit(1)
-console.log('✓ 選單訊息列:列幾何 / 置中 / 載入指示只在選單內 / 值處理中轉圈 / 遠端清舊清單 / 建議群組標題 / 提示列 / 不可互動 全部符合 2026-09-09 共識')
+console.log('✓ 選單訊息列:列幾何 / 置中 / 載入指示只在選單內 / 值處理中轉圈 / 遠端清舊清單 / 建議群組標題 / 提示列 / 載入失敗與重試 / 不可互動 全部符合共識')
 process.exit(0)

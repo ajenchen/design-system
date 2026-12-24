@@ -17,7 +17,7 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { OverflowTagList, TAG_ROW_CONTAINER_CLASS, TAG_ROW_GAP_PX } from '@/design-system/components/OverflowIndicator/overflow-tag-list'
-import { SelectMenu, forwardKeyToListbox, useActiveDescendant, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuOption, type SelectMenuGroupConfig } from '@/design-system/components/SelectMenu/select-menu'
+import { SelectMenu, forwardKeyToListbox, useActiveDescendant, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuOption, type SelectMenuGroupConfig, type SelectMenuProps } from '@/design-system/components/SelectMenu/select-menu'
 import { RemovalStatus, removalValueKey, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { applyListboxRelation, type CommandActiveOption } from '@/design-system/components/Command/command'
@@ -222,6 +222,8 @@ export interface ComboboxProps {
    *  一列「載入選項中」訊息列 + listbox `aria-busy`),觸發點 / 搜尋列不轉圈;本機過濾已有選項時保留、遠端搜尋抓資料中舊選項
    *  不顯示(`select-menu.spec.md`「Loading」「遠端搜尋」)。 */
   optionsLoading?: boolean
+  /** 選項清單抓失敗(轉給 SelectMenu):清單裡一列「選項載入失敗，請重試」,欄位本身不變紅(`select-menu.spec.md`「載入失敗」)。 */
+  optionsError?: SelectMenuProps['optionsError']
   /** 搜尋框位置：menu（浮層內，預設）或 trigger（inline input） */
   searchIn?: 'menu' | 'trigger'
   /** 遠端搜尋時傳 `false`:不在本機用搜尋字過濾(trigger 模式與浮層模式都不過濾)、伺服器回什麼列什麼;抓資料中(`optionsLoading`)
@@ -503,7 +505,7 @@ const toMenuOption = (opt: ComboboxOption): SelectMenuOption => toSelectMenuOpti
 function CustomCombobox({
   mode, variant: variantProp, width, error: errorProp = false, size = 'md', options, value = [], onChange,
   placeholder: placeholderProp,
-  className, disabled: disabledProp, wrap = false, clearable = false, searchable = false, maxHeight, virtualScroll, minWidth, groups, loading, optionsLoading, searchIn = 'menu', filterOption = true, onSearchChange,
+  className, disabled: disabledProp, wrap = false, clearable = false, searchable = false, maxHeight, virtualScroll, minWidth, groups, loading, optionsLoading, optionsError, searchIn = 'menu', filterOption = true, onSearchChange,
   suggestions, suggestionsLabel, searchHintText,
   // people-picker.spec.md §E(Avatar-presence → placeholder):只把預設字改經 I18nProvider,顯示規則不變
   searchPlaceholder: searchPlaceholderProp,
@@ -944,6 +946,7 @@ function CustomCombobox({
     <Tooltip open={unrestrictedTipActive ? undefined : false}>
       <SelectMenu
         optionsLoading={optionsLoading}
+        optionsError={optionsError}
         filterOption={filterOption}
         // 搜尋字一律由本元件持有、以受控 `search` 交給 SelectMenu(兩種搜尋框位置同一份;對齊 select.tsx):
         // 遠端模式要靠它分辨「關鍵字空 → 建議 / 提示」與「抓資料中 → 清舊清單」,creatable 的建立列也依它顯隱(2026-09-09 之前 trigger 模式沒傳,

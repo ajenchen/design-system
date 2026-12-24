@@ -76,7 +76,7 @@ Alert 是**持久性通知**，嵌入在頁面中,用於系統狀態提示、警
 - **成功**:剛做完 → Toast;之後每次打開這一頁都要看得到(例:付款帳號已綁定)→ Alert success。
 - **失敗**:使用者一定要看到的(例:送出失敗、說不出是哪一欄)→ Alert;在 Dialog 裡失敗,Alert 放在對話框內容裡(`../Dialog/dialog.spec.md`「狀態處理的職責邊界」)。沒看到也不影響的(例:刪除失敗,那一筆還在原處)→ Toast `variant: "error"`。同一種失敗兩邊都可能(例:匯入失敗、權限不足)時,看訊息消失後頁面上還看不看得出哪裡沒成功:看得出(例:那個檔案或那幾筆還列在頁面上、在那裡能重試)→ Toast;只有這則訊息講得出來 → Alert【AI 推導】。
 - **整頁暫時不能編輯**(例:被別人鎖定、送出後等人審核):Alert 用 `info`(藍;沒有東西出錯)寫誰鎖的、何時能改,欄位用唯讀(`mode="readonly"` = 鎖定;停用 = 不可用,`../Field/field-controls.spec.md`「架構」)【AI 推導】。
-- **還沒有資料**:正在載入 → `Skeleton` / `CircularProgress`;載入失敗 → Alert + 重試;確定沒有 → Empty。下拉選單裡 0 筆 → 選單的訊息列(`../Empty/empty.spec.md`「何時不用」)。
+- **還沒有資料**:正在載入 → `Skeleton` / `CircularProgress`;載入失敗 → Alert + 重試;確定沒有 → Empty。下拉選單裡 0 筆 → 選單的訊息列(`../Empty/empty.spec.md`「何時不用」),選項載入失敗也是(`../SelectMenu/select-menu.spec.md`「載入失敗」)。
 - **要別人處理的通知**(核准 / 回覆):Toast 只當入口,`action` 用「查看」;要處理的事另外放在一直找得到的地方(`../Toast/toast.spec.md`「何時用」)。
 
 Alert 和 Toast 不互相取代:`placement="fixed"` 的 Alert 是頁面流內的一條 bar(不是 position fixed 浮層),Toast 是浮在頁面上、會自動消失的浮層(秒數見 `../Toast/toast.spec.md`「API」的 `duration`)。Notice 是兩者共用的內部排版元件,使用端**不直接用**(`../Notice/notice.spec.md`「何時用 / 何時不用」)。

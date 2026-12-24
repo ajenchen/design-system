@@ -40,7 +40,7 @@ SelectMenu 是 **Popover + Command 組成的完整下拉選單浮層**——提�
 | 選了怎麼標 | 單選 = 整列選中底色;多選 = 列首勾選框 | `../Menu/menu-item.spec.md`「選中指示器」 |
 | 選完收不收 | 單選收、多選不收 | 「單選 vs 多選」 |
 | 要不要搜尋框、打的字何時清 | 看選項數;看搜尋框位置與收不收 | 「何時開搜尋」「搜尋關鍵字何時保留、何時清空」 |
-| 沒有選項、載入中 | 一列訊息,跟一列選項一樣高 | 「Empty state」「Loading」 |
+| 沒有選項、載入中、載入失敗 | 一列訊息,跟一列選項一樣高 | 「Empty state」「Loading」「載入失敗」 |
 | 鍵盤、焦點、讀屏 | 焦點停在搜尋框(沒有就停在清單),方向鍵移反白 | 「A11y 預設」 |
 | 手機 | 跟桌機同一份,不改走原生選單 | 「架構」手機 |
 
@@ -224,6 +224,7 @@ Popover（浮動容器，handle 展開 / 定位）
 | 空 | true | 有給 `suggestions` → 照列(建議是明確的部分清單);沒給 → 不顯示 `options` | 「載入選項中」 |
 | 非空 | true | **不顯示舊選項** | 「載入選項中」 |
 | 非空 | false | `options`(伺服器結果) | 0 筆 → 「沒有選項」(`emptyText`) |
+| 空或非空 | false,帶 `optionsError` | 關鍵字空而且有給 `suggestions` → 照列;其餘不顯示 `options` | 「選項載入失敗，請重試」(見「載入失敗」) |
 
 **為什麼抓資料中清掉舊選項**(user 原話在本段標題):遠端結果跟舊關鍵字綁在一起,新關鍵字下舊清單是假結果;本機過濾沒有這個問題,舊選項照留。由 DS 在 SelectMenu 內做,產品不必自己 `setOptions([])`。
 
@@ -273,6 +274,32 @@ Popover（浮動容器，handle 展開 / 定位）
 - **載入列**:轉圈 = 列圖示尺寸(`ICON_SIZE[size]`:sm/md 16、lg 20),文字 `loadingText` 預設「載入選項中」、可覆寫;`role="status"` 直接播報;列高同「Empty state」(md 48px = 8 + 32 + 8),**不經 Empty**(`../Empty/empty.spec.md`「禁止事項」)。
 - **清單裡已經有選項時**:本機過濾照樣顯示、選單不關、沒有任何轉圈;遠端搜尋抓資料中舊選項不顯示,所以載入列必然可見(見「遠端搜尋」)。
 - **為什麼拆成兩個字**:用同一個 `loading` 表達兩件事,同一時刻會出現兩顆轉圈;`loading` 在 Field 家族早已是「這個值」的意思,選項載入才改名 `optionsLoading`。user 2026-09-09 原話:「Props改名照你建議，確保符合我們一致的設計語言且不違背世界級的設計即可」。
+
+## 載入失敗(`optionsError`)
+
+選項抓失敗時,清單寫**一列**「選項載入失敗，請重試」,「重試」是句中連結(`../Button/button.spec.md`「連結的三種樣子」②)。user 2026-12-24 原話:「為何不能把文案直接改成’選項載入失敗，請重試’然後重試用link style就好，然後整個也還是一行字，這樣畫面更一致？」。寫「沒有選項」會讓人以為真的沒有。以下沒有標出處的是 AI 推導。
+
+產品傳 `optionsError={{ onRetry }}`,沒失敗就不傳或傳 `null`;Select / Combobox / PeoplePicker 同名轉發,規則只寫在這裡。
+
+- **長相**:位置、列高、字色跟「沒有選項」那一列相同(「Empty state」訊息列規格),沒有另外一列「重試」。只有「重試」兩個字按得到。
+- **什麼時候出現**:沒有東西可列、也不在載入中。已經有東西可列時照列,不換成這一列:本機已載入的選項、遠端關鍵字空時的建議。遠端搜尋失敗時舊結果不顯示。出現時沒有建立列、也沒有「不限」:選項還沒到手,不能判斷(同「遠端搜尋」)。
+- **按「重試」**:呼叫 `onRetry`。選單不關、搜尋字不清。產品接著傳 `optionsLoading`,同一個位置換成「載入選項中」。
+- **鍵盤**:它不是選項,方向鍵走不到,是 `Tab` 的一格。
+
+| 焦點在 | 按 | 結果 |
+|---|---|---|
+| 搜尋框(浮層內或觸發欄位內)、不可打字時的清單 | `Tab` | 到「重試」,單選也不收起 |
+| 「重試」 | `Enter` / 空白鍵 | 重試;焦點回到進來之前的搜尋框或清單,可以接著打字 |
+| 「重試」 | `Shift+Tab` | 回到進來之前的搜尋框或清單 |
+| 「重試」 | `Tab` | 照「A11y 預設」的 Tab 規則離開:單選、或搜尋框在觸發欄位內 → 收起、到觸發欄位的下一格;其餘在面板裡繞圈 |
+
+- **滑鼠按「重試」**:焦點照「A11y 預設」Focus 段的表(同底部的按鈕);浮層內搜尋框或清單原本握著焦點的,換成「載入選項中」時還回去。
+- **讀屏**:整句由 `CommandEmptyStatus` 念一次(同「沒有選項」);焦點到「重試」時念「重試,按鈕」,說明(`aria-describedby`)是整句。
+- **欄位不變紅**:不是使用者填錯,欄位的錯誤樣子只給驗證。
+- **換字**:整句與連結的字走 I18nProvider `select-menu.loadErrorText` / `select-menu.retryLabel`;只換這一次的,傳 `optionsError.message` / `optionsError.retryLabel`。句子裡跟連結相同的字就是連結(所以各語言放哪裡都可以);句子裡沒有的話,連結接在句尾。
+- **同樣做法**:Cloudscape Select 的 `statusType="error"` 在下拉裡寫錯誤字加重試(<https://github.com/cloudscape-design/components/blob/e564e9e0d7bb0306b5fea2091571c9b576a29029/src/internal/components/dropdown-status/index.tsx>)、Primer SelectPanel 的 `message` 有 `variant: 'error'` 與 `action`(<https://github.com/primer/react/blob/4dca8fd23d53c4b5686ac9302d999750942f2590/packages/react/src/SelectPanel/SelectPanel.tsx#L143-L152>)、Elastic EuiSelectable 的 `errorMessage` 取代清單(<https://github.com/elastic/eui/blob/4df2c1b7100988f28635a38fd107febfa75956fe/packages/eui/src/components/selectable/selectable.tsx#L191-L193>)。
+
+閘:`scripts/gates/browser/menu-message-row-invariant.mjs` M12。
 
 ## 禁止事項
 
@@ -382,6 +409,7 @@ SelectMenu 是 **composite**(觸發點 + 搜尋框 + 捲動清單 + 浮動面),�
 - Space(menu 開啟 + **單選、不可打字**)— **選這一項**,與 Enter 相同:選定反白那一項 → 收起 → 焦點回觸發欄位
 - Space(menu 開啟 + **多選、不可打字**)— **勾選 / 取消反白的那一項**,與 Enter 相同,清單不收起;焦點在全選按鈕時是按那顆按鈕(2026-12-22)
 - Enter / Space(focus 在全選按鈕,或 `footer` 放的按鈕)— 按那一顆按鈕,不會動到反白的那一項(閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` `E-menu-footer-enter`)
+- Tab(清單寫著「選項載入失敗，請重試」)— 先到「重試」,見「載入失敗」
 - Tab / Shift+Tab(menu 開啟 + **單選**)— **選定反白那一項** → **收起** → 焦點落到**觸發欄位的下一個 / 上一個**可 Tab 元素,也就是選單關著時從觸發欄位按會到的同一格(往下、開了 `clearable` 而且有值時,就是清除 ×;這一下 Tab 剛選定的也算有值)
   - 反白的已是目前值 → 不重發 `onValueChange`;反白在建立列、或沒有反白 → 只收起(Tab 不替使用者建立新選項)
   - 觸發欄位在對話框 / 小面板(`role="dialog"`)裡 → 只在那一層裡走、到邊緣繞回(`../Popover/popover.spec.md`「A11y 預設」);頁面上已經沒有下一格 → 焦點留在觸發欄位(「下一格」與選單同一份 `../../lib/focus-after-trigger.ts`)

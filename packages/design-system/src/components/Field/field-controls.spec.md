@@ -121,6 +121,7 @@ Loading **不是第四個 mode**,是 `edit` 的子狀態:**仍可輸入** ——
 |---|---|
 | 讀取現值;沒有送出鈕、改了就存的值正在存(存之前的檢查也算) | 轉 |
 | 按下表單的送出鈕(含送出時才做、要打 API 的檢查) | **不轉**,轉的是送出鈕:那段期間只看 `useFormValidation` 的 `isSubmitting`(`./form-validation.spec.md` 規則 9 與「Double-submit 防護」) |
+| 選項清單抓失敗 | 不轉、也不變紅,用 `optionsError`,只在選單內說(`../SelectMenu/select-menu.spec.md`「載入失敗」) |
 | 選項清單在抓 | 不轉,用另一個字 `optionsLoading`,指示只在選單內(`../SelectMenu/select-menu.spec.md`「Loading」);Input 沒有選項清單,所以沒有這個 prop |
 
 出處:user 2026-09-09「有時候 field control 內的值也需要驗證讀取或是更新,照理說是運用其右側那個 circular progress,但這跟選單的內容讀取是兩件事欸,世界級的設計怎麼做?」;前兩列的分界【AI 推導 2026-12-23:這句 + form-validation 規則 9「驗證在送出時做」】。

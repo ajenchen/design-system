@@ -169,6 +169,7 @@ export const Overview = {
                 ['filterOption', 'boolean', 'true', '選項由伺服器篩好時設為 false，元件不再自己篩'],
                 ['suggestions', 'ComboboxOption[]', '—', '遠端搜尋尚未輸入時顯示的建議項目'],
                 ['optionsLoading', 'boolean', 'false', '讀取選項時，清單內顯示載入提示'],
+                ['optionsError', '{ onRetry, message?, retryLabel? } | null', '—', '選項沒載入成功。清單寫一列「選項載入失敗，請重試」，按「重試」會呼叫 onRetry'],
                 ['creatable', 'boolean', 'false', '可以新增選項。輸入文字且沒有完全同名的選項時，清單多一列「直接使用…」'],
                 ['onCreate', '(value: string) => void', '—', '按下新增那一列時，傳出輸入的文字'],
                 ['createLabel', '(query: string) => string', '—', '改寫新增那一列的文字'],
