@@ -1,0 +1,113 @@
+/**
+ * 格子內容不經過表格 render 自己改高(格子裡展開明細、圖片晚載入、多行輸入框打字)時,告訴 DataTable 重量三區等高。
+ * 只有「有可能長高 × 有兩區以上」的表會用(data-table.tsx `rowsMayGrow` / `multiRegion`);平常不量:
+ *
+ * - **寬變** → 重量(換行取決於寬;觀察後必送的第一次回呼也走這條)。
+ * - **長高**:沒有虛擬捲動時,任何一區的列長高都會讓列容器變高。容器高變了只讀每一區「最後一列的底」一次,底不齊才重量;
+ *   加列、刪列、重量後寫回 min-height 也會改容器高,那時各區齊平,不重量。
+ * - **變矮**:列被寫回的 min-height 撐著,列與容器都不會動,所以另外觀察「長高過的列」裡格子內容的盒(`data-dt-cell-box`,不隨列拉伸)。
+ *   標準列高的列一個都不觀察。盒的高由回呼直接給,不另外讀版面;換算後等於上次量到的列高(= 重量已經算進去)就不重量。
+ *
+ * 一次回呼最多重量一次:瀏覽器每個畫面影格只送一次,連續變動(展開動畫)不會在同一影格重複量。
+ * 虛擬捲動的表沒有第二條(容器高 = 估計總高,捲動中一直在變):標準列高的列自己長高仍不重量,同 0.1.0-beta.167。
+ */
+export interface RowHeightWatch {
+  /** 每次重量之後呼叫:`rows[i]` 量到的自然高 `heights[i]`、那一列各區的最大值 `shared`、標準列高 `standard`。 */
+  track: (rows: readonly HTMLElement[], heights: readonly number[], shared: ReadonlyMap<number, number>, standard: number) => void
+  disconnect: () => void
+}
+
+type TallRow = { height: number; chrome: number | null; boxes: Map<HTMLElement, number> }
+
+/** 各區最後一列的底是不是齊的。每列的小數高各自取到 1/64px,列多時累積,所以容差跟著列數放寬。 */
+const lanesLevel = (container: HTMLElement): boolean => {
+  let min = Infinity
+  let max = -Infinity
+  let count = 0
+  for (const lane of container.querySelectorAll<HTMLElement>(':scope > [data-datatable-panel]')) {
+    const last = lane.lastElementChild
+    if (!(last instanceof HTMLElement)) continue
+    const bottom = last.offsetTop + last.offsetHeight
+    min = Math.min(min, bottom)
+    max = Math.max(max, bottom)
+    count = Math.max(count, lane.childElementCount)
+  }
+  return max - min <= 1 + count / 64
+}
+
+export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean, remeasure: () => void): RowHeightWatch {
+  let lastWidth = -1
+  let lastHeight = -1
+  const tallRows = new WeakMap<HTMLElement, TallRow>()
+  const rowOfBox = new WeakMap<Element, HTMLElement>()
+
+  const observeBoxes = (row: HTMLElement, tall: TallRow) => {
+    for (const box of row.querySelectorAll<HTMLElement>('[data-dt-cell-box]')) {
+      // 格子裡再放一張表時,裡面那張表的盒不是這一列的
+      if (tall.boxes.has(box) || box.closest('[data-row-auto]') !== row) continue
+      tall.boxes.set(box, 0)
+      rowOfBox.set(box, row)
+      ro.observe(box)
+    }
+  }
+  const tallestBox = (tall: TallRow) => Math.max(0, ...tall.boxes.values())
+
+  const ro = new ResizeObserver((entries) => {
+    // 整張表藏起來(分頁籤 / 收合區塊切走,寬 0):量不到高,什麼都不做;再出現時寬從 0 變回來,走「寬變」重量一次
+    if (container.clientWidth === 0) { lastWidth = 0; return }
+    let stale = false
+    const touched = new Set<HTMLElement>()
+    for (const entry of entries) {
+      if (entry.target === container) {
+        const { width, height } = entry.contentRect
+        if (width !== lastWidth) stale = true
+        else if (height !== lastHeight && !isVirtual() && !lanesLevel(container)) stale = true
+        lastWidth = width
+        lastHeight = height
+        continue
+      }
+      const box = entry.target as HTMLElement
+      const row = rowOfBox.get(box)
+      const tall = row && tallRows.get(row)
+      if (!row || !tall) continue
+      if (!box.isConnected) {
+        ro.unobserve(box)
+        tall.boxes.delete(box)
+        // 列還在、只有盒換了一個(出現 / 清掉錯誤訊息時格子換結構):接著看新的那個
+        if (row.isConnected) observeBoxes(row, tall)
+        continue
+      }
+      // 編輯中的格沒有這個記號、盒撐滿整格:高不是內容的高,離開編輯再看
+      if (!box.hasAttribute('data-dt-cell-box')) continue
+      tall.boxes.set(box, entry.contentRect.height)
+      touched.add(row)
+    }
+    // 列高 = 最高的盒 + 固定的內距與分隔線(chrome)。chrome 由「那次重量到的列高 − 當時最高的盒」得到。
+    for (const row of touched) {
+      const tall = tallRows.get(row)!
+      if (tall.chrome != null && Math.abs(tallestBox(tall) + tall.chrome - tall.height) > 0.5) stale = true
+    }
+    if (stale) remeasure()
+    for (const row of touched) {
+      const tall = tallRows.get(row)!
+      tall.chrome = tall.height - tallestBox(tall)
+    }
+  })
+  ro.observe(container)
+
+  return {
+    track(rows, heights, shared, standard) {
+      rows.forEach((row, i) => {
+        const height = heights[i]
+        const known = tallRows.get(row)
+        if (known) { known.height = height; return }
+        // 只看撐高這一列的那一區;比較矮的區怎麼變矮都不影響列高
+        if (height <= standard + 0.5 || height < (shared.get(Number(row.dataset.rowIndex)) ?? 0) - 0.5) return
+        const tall: TallRow = { height, chrome: null, boxes: new Map() }
+        tallRows.set(row, tall)
+        observeBoxes(row, tall)
+      })
+    },
+    disconnect: () => ro.disconnect(),
+  }
+}

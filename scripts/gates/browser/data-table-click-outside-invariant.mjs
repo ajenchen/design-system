@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式 「Shift+點 = 從起點延伸區間(藍框留在起點)」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#六、Selection × filter / sort 互動 「filter 套用 → filtered-out 的 selected rows 預設清掉」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「**格子內容自己改高**(格子裡展開明細、圖片晚載入、多行輸入框打字)也不經 render」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#六、Selection × filter / sort 互動 「收合父列、換頁也會讓列離開畫面,但那不是篩選,選取照留」
 /**
  * @gate-contract
@@ -10,6 +11,8 @@
  *        `components/DataTable/data-table.spec.md`「試算表模式」段表下第一條(滑鼠按在本表以外 = 清掉;用 Tab 離開 = 保留)。
  *        2026-12-22 起同一份 harness 另量兩件「使用者做了一件不相干的事,表格不可以把他剛做的丟掉」(不另開一支閘):
  *        (S)選取只在列被篩掉(或資料裡沒有了)時清 —— 收合父列、換頁、展開回來都不清(data-table.spec.md「六、Selection × filter / sort 互動」、「L5:分頁」Selection 交互);
+ *        (H)格子內容自己改高(展開明細、圖片晚載入、多行輸入框打字;不經過表格 render)→ 同一列左 / 中 / 右各區照樣等高,收起來跟著變矮,
+ *        而且平常不多量(data-table.spec.md「三、三區域架構」三區等高);
  *        (E)網址格打完字按 Tab 離開 = 存檔,跟文字格一樣(data-table.spec.md「A11y 預設」編輯的 Tab)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *        契約列每一條都要被某個突變弄紅過。`--root=<修改前的整棵原始碼>` = 天然對照組(108a736f 基準樹:三條「另一張表」列紅,其餘綠)。
@@ -34,12 +37,20 @@
  *   S-page-keeps-selection   第 1 頁勾一列 → 換到第 2 頁再勾一列 → 兩列都還選著
  *   S-filter-clears          勾兩列 → 篩選把其中一列篩掉 → 只剩看得到的那一列
  *   S-filter-clears-child    勾一個子任務、父列收合著 → 篩選把那個子任務篩掉 → 清掉(收合不是護身符)
+ *   H-pinned-expand          釘選左右欄:格子裡展開明細 → 那一列三區等高、下一列的上緣也對齊
+ *   H-pinned-collapse        再收起來 → 三區等高,而且縮回展開前的高
+ *   H-select-image           可勾選:圖片晚載入 → 勾選欄跟著長高
+ *   H-actions-typing         列尾操作 + 列把手:多行輸入框打字變高 → 操作欄跟著長高,刪字縮回
+ *   H-idle-cost              加一列 = 剛好重量一次(同修前),內容沒變時不重量;內容連續長高 10 個影格 → 重量不超過 10 次
  *   E-url-tab-commits        網址格(原本有網址)按鉛筆進編輯 → 打新網址 → Tab → 存進去的是新網址
  *   C-text-tab-commits       [對照] 同一張表的文字格照樣做 → 存進去(修前就對;證明量具看得到「存了」)
  *
  * ── 突變 → 該紅的列(--selftest;MUTANTS 是單一來源)──
  *   清選取改回比「此刻畫出來的列」(分頁後、收合後;修前的寫法)→ S-collapse-keeps-child / S-page-keeps-selection
  *   篩選時完全不清 → S-filter-clears / S-filter-clears-child
+ *   列容器只認寬變(2026-12-14 → 12-24 的寫法)→ H-pinned-expand / H-select-image / H-actions-typing
+ *   不看長高過的列裡的內容盒 → H-pinned-collapse / H-actions-typing
+ *   列容器高一變就重量(不先比各區齊不齊)→ H-idle-cost
  *   網址格不回報正在打的字(修前的寫法)→ E-url-tab-commits
  *   點外清除回到「按在任何一張表的外框裡都不是外面」(修前的寫法)→ T-a-range-click-b / T-b-range-click-a / T-inner-range-click-outer
  *   Shift+點格不擋瀏覽器的延伸選字(修前的寫法)→ X-shift-click-no-text
@@ -95,6 +106,8 @@ const CLICK_OUTSIDE_ANCHOR = /if \(!tableRef\.current\?\.contains\(target\)\) \{
 const DATA_TABLE = 'components/DataTable/data-table.tsx'
 const FILTERED_IDS_ANCHOR = /JSON\.stringify\(filteredFlatRows\.map\(r => r\.id\)\), \[filteredFlatRows\]/
 const FILTER_CLEAR_ANCHOR = /if \(!enabled \|\| preserveSelectionOnFilter\) return/
+const ROW_HEIGHT_WATCH = 'components/DataTable/lib/row-height-watch.ts'
+const LANES_ANCHOR = / && !lanesLevel\(container\)\) stale = true/
 const URL_DRAFT_ANCHOR = /(會被舊值蓋回去\n\s+)onChange=\{\(e\) => onDraft\?\.\(e\.target\.value\)\}\n\s+/
 
 const MUTANTS = [
@@ -118,6 +131,27 @@ const MUTANTS = [
     file: DATA_TABLE,
     expectRed: ['S-filter-clears', 'S-filter-clears-child'],
     apply: (src) => replaceOnce(src, FILTER_CLEAR_ANCHOR, 'if (enabled || !enabled) return'),
+  },
+  {
+    id: 'row-height-width-only',
+    what: '列容器只認寬變,格子內容自己長高不重量(2026-12-14 → 12-24 的寫法)',
+    file: ROW_HEIGHT_WATCH,
+    expectRed: ['H-pinned-expand', 'H-select-image', 'H-actions-typing'],
+    apply: (src) => replaceOnce(src, LANES_ANCHOR, ' && false) stale = true'),
+  },
+  {
+    id: 'row-height-never-shrinks',
+    what: '不看長高過的列裡的內容盒:收起來之後列停在長高後的高',
+    file: ROW_HEIGHT_WATCH,
+    expectRed: ['H-pinned-collapse', 'H-actions-typing'],
+    apply: (src) => replaceOnce(src, /\n\s+ro\.observe\(box\)/, ''),
+  },
+  {
+    id: 'row-height-remeasure-always',
+    what: '列容器的高一變就重量,不先比各區齊不齊(每次加刪列多一趟)',
+    file: ROW_HEIGHT_WATCH,
+    expectRed: ['H-idle-cost'],
+    apply: (src) => replaceOnce(src, LANES_ANCHOR, ') stale = true'),
   },
   {
     id: 'url-no-draft',
@@ -244,6 +278,30 @@ function Vendors() {
   )
 }
 
+// ── (H)格子內容自己改高 ──
+function More({ id }) {
+  const [open, setOpen] = React.useState(false)
+  return <div><button type="button" data-more={id} onClick={() => setOpen((o) => !o)}>明細</button>{open && <p style={{ margin: 0, height: 60 }}>含稅、含運費</p>}</div>
+}
+const GROW_COLS = {
+  more: { id: 'more', header: '明細', cell: ({ row }) => <More id={row.original.id} /> },
+  photo: { id: 'photo', header: '照片', cell: ({ row }) => <img alt="" data-photo={row.original.id} style={{ display: 'block' }} /> },
+  memo: { id: 'memo', header: '說明', cell: ({ row }) => <textarea aria-label={'說明 ' + row.original.id} data-memo={row.original.id} rows={1} style={{ fieldSizing: 'content', resize: 'none', width: 120 }} /> },
+}
+function Grow({ id, kind, ...props }) {
+  const [data, setData] = React.useState(INVOICES)
+  const columns = React.useMemo(() => [TASK_COLS[0], GROW_COLS[kind], TASK_COLS[1]], [kind])
+  window.__grow = { ...window.__grow, [id]: () => setData((prev) => [...prev, { id: 'INV-' + (prev.length + 1), title: '三月租金', owner: '林怡君' }]) }
+  return (
+    <section data-sheet={id} aria-label={id}>
+      <DataTable columns={columns} data={data} maxHeight="none" getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} {...props} />
+    </section>
+  )
+}
+const LEFT_TITLE = ['title'], RIGHT_OWNER = ['owner']
+const rowActions = () => <button type="button">作廢</button>
+const noop = () => {}
+
 function App() {
   const [key, setKey] = React.useState(0)
   window.__remount = () => setKey((k) => k + 1)
@@ -261,6 +319,9 @@ function App() {
         <Pick id="tree" data={TASKS} tree />
         <Pick id="paged" data={INVOICES} pagination={PAGED} />
         <Vendors />
+        <Grow id="grow-pin" kind="more" pinnedLeftColumns={LEFT_TITLE} pinnedRightColumns={RIGHT_OWNER} />
+        <Grow id="grow-select" kind="photo" selectable />
+        <Grow id="grow-actions" kind="memo" rowActions={rowActions} enableRowDrag onRowReorder={noop} />
       </main>
     </TooltipProvider>
   )
@@ -275,6 +336,13 @@ window.__sheet = (id) => {
     range: [...outer.querySelectorAll('[data-range-cell]')].filter(own).length,
     cursor: outer.getAttribute('data-escape-layer') === 'self',
   }
+}
+// (H)每一區前三列的高與上緣(相對列容器,取到 0.1)
+window.__zones = (id) => {
+  const body = document.querySelector('[data-sheet="' + id + '"] [data-datatable-rows]')
+  const top = body.getBoundingClientRect().top
+  const r1 = (n) => Math.round(n * 10) / 10
+  return [...body.querySelectorAll(':scope > [data-datatable-panel]')].map((lane) => [...lane.querySelectorAll('[data-row-index]')].slice(0, 3).map((row) => { const b = row.getBoundingClientRect(); return r1(b.top - top) + 'h' + r1(b.height) }).join(' '))
 }
 createRoot(document.getElementById('root')).render(<App />)
 `
@@ -462,6 +530,72 @@ async function runChecks(page, label) {
     check('S-filter-clears-child', 'contract', '父列收合著、篩選把勾著的子任務篩掉 → 清掉那一列', !ids.includes('T-1-1') && ids.includes('T-2'), { ids })
   }
 
+  // ── (H)格子內容自己改高 → 各區等高 ──
+  const zones = (id) => page.evaluate((x) => window.__zones(x), id)
+  const rowHeightOf = (lane, i) => Number(lane.split(' ')[i].split('h')[1])
+  const settleZones = async (id, want) => {
+    await page.waitForFunction(([x, w]) => {
+      const z = window.__zones(x)
+      const h = z.map((lane) => Number(lane.split(' ')[1].split('h')[1]))
+      return z.every((lane) => lane === z[0]) && (w === 'tall' ? h[0] > 60 : h[0] < 60)
+    }, [id, want], { timeout: GRACE_MS }).catch(() => {})
+    const z = await zones(id)
+    return { z, level: z.length > 1 && z.every((lane) => lane === z[0]), tallest: Math.max(...z.map((lane) => rowHeightOf(lane, 1))) }
+  }
+  const startCount = () => page.evaluate(() => { window.__dtHeightSyncStats = { passes: 0, full: 0 } })
+  const passes = () => page.evaluate(() => window.__dtHeightSyncStats.passes)
+
+  await fresh()
+  {
+    const before = await zones('grow-pin')
+    if (before.length !== 3 || before.some((lane) => lane !== before[0])) throw new InstrumentError(`釘選表一開始三區就不齊:${JSON.stringify(before)}`)
+    await d.click('[data-more="INV-2"]')
+    const open = await settleZones('grow-pin', 'tall')
+    if (open.tallest < 60) throw new InstrumentError(`展開明細後那一列沒有長高:${JSON.stringify(open.z)}`)
+    check('H-pinned-expand', 'contract', '釘選左右欄:格子裡展開明細 → 三區等高', open.level, open.z)
+    await d.click('[data-more="INV-2"]')
+    const shut = await settleZones('grow-pin', 'short')
+    check('H-pinned-collapse', 'contract', '收起明細 → 三區等高、縮回展開前的高', JSON.stringify(shut.z) === JSON.stringify(before), { before, after: shut.z })
+  }
+  await fresh()
+  {
+    await page.evaluate((src) => { document.querySelector('[data-photo="INV-2"]').src = src }, "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='72'/%3E")
+    await page.waitForFunction(() => document.querySelector('[data-photo="INV-2"]').getBoundingClientRect().height > 60, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('照片沒有載進來') })
+    const z = await settleZones('grow-select', 'tall')
+    check('H-select-image', 'contract', '可勾選:圖片晚載入 → 勾選欄跟著長高', z.level && z.tallest > 60, z.z)
+  }
+  await fresh()
+  {
+    const before = await zones('grow-actions')
+    await d.click('[data-memo="INV-2"]')
+    for (let i = 0; i < 4; i += 1) await d.press('Enter')
+    const tall = await settleZones('grow-actions', 'tall')
+    if (tall.tallest < 60) throw new InstrumentError(`打了四行輸入框沒有變高:${JSON.stringify(tall.z)}`)
+    await page.keyboard.press('ControlOrMeta+A')
+    await d.press('Backspace')
+    const short = await settleZones('grow-actions', 'short')
+    check('H-actions-typing', 'contract', '列尾操作 + 列把手:輸入框打字變高、刪字縮回 → 操作欄都跟著', tall.level && JSON.stringify(short.z) === JSON.stringify(before), { before, tall: tall.z, short: short.z })
+  }
+  await fresh()
+  {
+    await startCount()
+    await page.evaluate(() => window.__grow['grow-pin']())
+    await page.waitForSelector('[data-sheet="grow-pin"] [data-more="INV-5"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('加一列沒有加上去') })
+    await d.settle()
+    const added = await passes()
+    await startCount()
+    // 連續 10 個影格各長高 6px:每個影格最多重量一次
+    await page.evaluate(() => new Promise((done) => {
+      const cell = document.querySelector('[data-more="INV-2"]').parentElement
+      let i = 0
+      const step = () => { i += 1; cell.style.height = 40 + i * 6 + 'px'; if (i < 10) requestAnimationFrame(step); else done() }
+      requestAnimationFrame(step)
+    }))
+    const end = await settleZones('grow-pin', 'tall')
+    const grown = await passes()
+    check('H-idle-cost', 'contract', '加一列剛好重量一次;內容連續長高 10 個影格,重量不超過 10 次、最後等高', added === 1 && grown <= 10 && end.tallest > 60, { added, grown, z: end.z })
+  }
+
   // ── (E)打字的格按 Tab 離開 = 存檔 ──
   const typeInto = async (text) => {
     if (!(await page.evaluate(() => document.activeElement?.matches('[data-sheet="vendors"] input')))) throw new InstrumentError('供應商表的格沒有進編輯(焦點不在輸入框)')
@@ -508,7 +642,7 @@ function report({ label, checks }) {
 }
 const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
 /** 判定紅的那一行 —— 判定模式與 selftest 基準共用(npm 別名與 CI 只跑 --selftest,基準紅就是產品裁決,不能只印「量具不可信」) */
-const verdictRedLine = (red) => `\n✗ 試算表點外清除 / 選取保留 / Tab 存檔:${red.length} 條不符(${red.join(' / ')})—— SSOT data-table.spec.md「試算表模式」、data-table.tsx 點外清除`
+const verdictRedLine = (red) => `\n✗ 試算表點外清除 / 選取保留 / 各區等高 / Tab 存檔:${red.length} 條不符(${red.join(' / ')})—— SSOT data-table.spec.md「試算表模式」、data-table.tsx 點外清除`
 
 let browser
 try {
@@ -524,7 +658,7 @@ try {
       console.log(verdictRedLine(red))
       process.exitCode = 1
     } else {
-      console.log(`\n✓ 試算表點外清除 / 選取保留 / Tab 存檔:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
+      console.log(`\n✓ 試算表點外清除 / 選取保留 / 各區等高 / Tab 存檔:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
     }
   } else {
     const baseline = await runVariant(page, '現行原始碼(selftest 基準,必須全綠)', null)
