@@ -35,7 +35,7 @@ import {
 } from '@/design-system/components/TimePicker/time-columns'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { DEFAULT_DATE_LOCALE } from '@/design-system/lib/date-locale'
-import { FIELD_TRIGGER_OWN_CLICK, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { FIELD_TRIGGER_OWN_CLICK, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 // 顯示的預設時間寫法(12 / 24 跟語系)與 DatePicker / Calendar 同一份(DATE-TIME(定)2026-11-26;time-picker.spec.md「顯示格式化」);
 // 面板的 12 / 24 小時與空白提示字也從同一份推(TIME-12H-PANEL(定)2026-11-26)
@@ -408,11 +408,11 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             靠瀏覽器在 Enter/Space 自動派發 click 才能開;但本 trigger 是 <div role=combobox>,
             div 不會自動派發 click → 鍵盤使用者打不開 panel。故顯式加 onKeyDown
             (對齊 select.tsx#Select 的 onKeyDown 既有 canonical)。 */}
-        {/* 按在一鍵清空 × 上不開關面板:× 不擋冒泡(BL-214,擋了別的浮層「點外面關閉」會失效),由這裡略過;preventDefault = Radix 不跑自己的開關。
+        {/* 按在一鍵清空 × 或欄位的提示(畫在 body)上不開關面板:× 不擋冒泡(BL-214,擋了別的浮層「點外面關閉」會失效),由這裡略過;preventDefault = Radix 不跑自己的開關。
             開著時點欄位其他地方 = 切換(不能打字;規則 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」,判準 lib/pointer-press.ts
             fieldClickToggles 對不能打字一律回切換 = Radix 原樣,這裡不另呼叫) */}
         <PopoverTrigger asChild ref={fieldTriggerRef} {...fieldFocus.trigger} {...ownTree.capture}
-          onClick={(e) => { if (pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK)) e.preventDefault() }}>
+          onClick={(e) => { if (!pressLandedInDom(e) || pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK)) e.preventDefault() }}>
           <div
             ref={ref}
             id={controlId}

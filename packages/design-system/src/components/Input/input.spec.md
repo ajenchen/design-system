@@ -184,7 +184,7 @@ Input 有**一個公開** visual chrome variant `default`(+ 一個 `@internal` �
 
 ## 點外框 = 點輸入處(2026-09-26,待辦總帳 N53③)
 
-`default` 外框「明確邀請輸入」(上表),所以**外框裡任何不是按鈕 / 連結的地方,點下去都聚焦輸入處**:外框內距(N53 實測左 13px、上 5.5px,含 1px 邊框)、1px 邊框本身、前置 `startIcon`。`endAction` / `endSlot` 的按鈕照它自己的行為走,不搶焦點。外框用文字游標(`cursor-text`);停用時不掛(停用自有 `cursor-not-allowed`)。
+`default` 外框「明確邀請輸入」(上表),所以**外框裡任何不是按鈕 / 連結的地方,點下去都聚焦輸入處**:外框內距(N53 實測左 13px、上 5.5px,含 1px 邊框)、1px 邊框本身、前置 `startIcon`。`endAction` / `endSlot` 的按鈕照它自己的行為走,不搶焦點。欄位自己跳出的提示(放不下的全文、動作鈕的名稱)不算外框:點它,焦點不搬進來;正在這一欄打字的照舊留著。外框用文字游標(`cursor-text`);停用時不掛(停用自有 `cursor-not-allowed`)。
 
 - **為什麼要另外接**:`../Field/field-controls.spec.md`「點擊與游標原則」要求點 Field 內任何位置都能聚焦,但外框自己的內距與邊框底下沒有 input 可以穿透 —— 指到時外框變色,點下去卻不聚焦(`../../../ds-canonical/references/hit-area-canonical.md` 要防的「看到亮起來卻點不到」)。Select / Combobox / TimePicker / PeoplePicker / Textarea 的外框本身就是點擊目標,沒有這個缺口。
 - **實作只有一份**:`../Field/field-wrapper.tsx` 的 `focusFieldInputFromChrome`(外框 `onMouseDown`)+ `FIELD_TEXT_ENTRY_CURSOR`。所有「外框包著一個 `<input>`」的可打字控件(Input、NumberInput、LinkInput 編輯態)消費同一支,不各寫一份。用 mousedown 而不是 click:click 之前焦點會先離開輸入處(blur → focus 閃一下、`onBlur` 驗證誤觸)。插入點落在點的那一側:點在輸入處右邊放最後、左邊放最前。

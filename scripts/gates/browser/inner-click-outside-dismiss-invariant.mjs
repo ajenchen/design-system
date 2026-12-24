@@ -5,6 +5,8 @@
  * @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#行為 「點後綴裡的按鈕、連結、開關、輸入框只做那個控件的事,⋯ 選單裡的選項也一樣 —— 由列略過落在它們上面的點擊(`../../lib/pointer-press.ts`,同 `FileItem`),產品的按鈕不必、也不要自己擋冒泡(item-anatomy.spec.md「suffix 可以塞什麼」Inline Action 列)。」
  *   Inline Action 那一列「不用 stopPropagation、宿主略過」一字未改,本閘判定不用改
  *   不再自己寫死「放列尾」(那一節的判斷表多了第 1 題);Inline Action 那一列一字未改,本閘判定不用改
+ * @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「欄位自己跳出的提示(放不下的全文、按鈕的名稱),按下不開不關、不搶焦點。」
+ * @implements packages/design-system/src/components/Input/input.spec.md#點外框 = 點輸入處(2026-09-26,待辦總帳 N53③) 「欄位自己跳出的提示(放不下的全文、動作鈕的名稱)不算外框:點它,焦點不搬進來;正在這一欄打字的照舊留著。」
  * @gate-contract
  *   保證: 頁面上有一個非 modal 浮層開著(例:行事曆工具列的「來源」)時,點元件裡「另有自己動作的零件」—— 欄位裡的 Tag / 頭像 ×、一鍵清空 ×、
  *        Combobox 欄位內的搜尋框(有字時)、LinkInput 的鉛筆、FileItem 的滑過動作鈕與 `actions`、FileUpload 的移除 ×、TreeView 的展開箭頭與列、
@@ -24,12 +26,17 @@
  *        (按下就關),所以契約以「事件到得了 document」為準、兩版都會紅;CI 另在範圍內最新依賴上跑一次判定(`scripts/gates/static/ds-range-latest-root.mjs`)。
  *   註: 2026-12-04 新增(BL-214 同族,M10「同族全修」:2026-12-03 修了月曆,規格核對必修 5 在範圍內最新 Radix 上實測 Tag × / TreeView 列同病)。
  *        逐個呼叫點的判定(哪些改、哪些照留與理由)在 `lib/pointer-press.ts` `pressLandedOnInner` 註解與本批交接報告。
+ *        2026-12-24 加「欄位自己的提示」七列:提示畫在 body、事件照元件樹冒到欄位,唯讀文字欄的全文提示點下去焦點會跳進那一欄。
  *        不需要 storybook(DS 原始碼打包進空白頁,`scripts/lib/ds-source-harness.mjs`)。
  *
  * ── 判定表(列名 = <家族>-<點哪裡>;每列都另驗「來源」關、四個事件到 document)──
  *   F-tag-x / F-people-x           Combobox Tag × / PeoplePicker 頭像 × → 移除那一個(onChange 1 次)、欄位選單不開
  *   F-combobox-clear / F-select-clear / F-date-clear / F-range-clear / F-time-clear   一鍵清空 × → 清空(onChange 1 次)、欄位浮層不開
  *   F-combobox-input               選單開著、框裡有字時點欄位內的搜尋框 → 選單仍開著(2026-12-09 起點搜尋框 = 點欄位:能打字的多選有字不關、沒字切換)
+ *   F-tip-readonly                 唯讀文字欄滑過出現的全文 → 焦點不跳進那一欄
+ *   F-tip-typing                   LinkInput 打到一半,點 × 的提示 → 焦點留在打字處、不變紅框、不提交
+ *   F-tip-date / F-tip-range / F-tip-time / F-tip-select   點 × 的提示 → 欄位浮層不開、不清空
+ *   F-tip-label                    欄位標籤裡放不下的字:點它的提示 → 焦點不搬進欄位、選單不開
  *   L-link-edit                    LinkInput 檢視態的鉛筆 → 進編輯 1 次
  *   I-file-hover / I-file-action   FileItem 滑過動作(下載)/ `actions` 裡的鈕 → 該動作 1 次、整列 onClick 0 次
  *   U-remove                       FileUpload 清單的移除 × → onRemove 1 次
@@ -92,6 +99,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const ids = (sel) => (sel?.mode === 'include' ? [...sel.ids].sort() : null)
 const fieldQuiet = (s) => s.fieldOpen === 0 && s.poppers === 0
 
+/** 滑過 `hover` 那一點之後跳出來的提示本身(提示延遲才開,runChecks 等到它畫出來才找) */
+const TIP = { sel: '[data-radix-popper-content-wrapper]:has([role="tooltip"]) > *', tip: true }
+
 const ROWS = {
   'F-tag-x': { scene: 'fields', target: { sel: '[data-gate-field="tags"] [data-collection-remove]' },
     title: 'Combobox:點 Tag 的 × → 移除那一個、選單不開', ok: (s) => calls(s, 'tags') === 1 && same(last(s, 'tags'), ['b']) && fieldQuiet(s) },
@@ -111,6 +121,21 @@ const ROWS = {
   // 能打字的多選框裡有字不關、沒字切換。前置因此先打一個字(open-search 打「a」),量「有字時點它 → 選單仍開著」
   'F-combobox-input': { scene: 'fields', pre: 'open-search', target: { sel: '[data-gate-field="tags-search"] input[aria-autocomplete="list"]' },
     title: 'Combobox 欄位內搜尋:選單開著、框裡有字時點搜尋框 → 選單仍開著(點欄位 = 能打字的多選有字不關)', ok: (s) => calls(s, 'search') === 0 && s.fieldOpen === 1 },
+  // 2026-12-24:欄位自己跳出的提示(放不下的全文、動作鈕的名稱)畫在 body、事件照元件樹冒到欄位 —— 點提示不算點那個欄位
+  'F-tip-readonly': { scene: 'tips', hover: { sel: '[data-gate-field="tip-readonly"] input' }, target: TIP,
+    title: '唯讀文字欄:點滑過出現的全文 → 焦點不跳進那一欄', ok: (s) => s.focusIn === null },
+  'F-tip-typing': { scene: 'tips', pre: 'type-link', hover: { sel: '[data-gate-field="tip-link"] [data-field-clear] button' }, target: TIP,
+    title: 'LinkInput 打到一半:點 × 的提示 → 焦點留在打字處、不當成離開欄位(不變紅框)', ok: (s) => s.focusIn === 'tip-link' && s.fieldErrors === 0 && calls(s, 'url') === 0 },
+  'F-tip-date': { scene: 'tips', hover: { sel: '[data-gate-field="tip-due"] [data-field-clear] button' }, target: TIP,
+    title: 'DatePicker:點 × 的提示 → 日曆不開、不清空', ok: (s) => calls(s, 'tipDue') === 0 && fieldQuiet(s) },
+  'F-tip-range': { scene: 'tips', hover: { sel: '[data-gate-field="tip-trip"] [data-field-clear] button' }, target: TIP,
+    title: 'DatePicker.Range:點 × 的提示 → 日曆不開、不清空', ok: (s) => calls(s, 'tipTrip') === 0 && fieldQuiet(s) },
+  'F-tip-time': { scene: 'tips', hover: { sel: '[data-gate-field="tip-at"] [data-field-clear] button' }, target: TIP,
+    title: 'TimePicker:點 × 的提示 → 面板不開、不清空', ok: (s) => calls(s, 'tipAt') === 0 && fieldQuiet(s) },
+  'F-tip-select': { scene: 'tips', hover: { sel: '[data-gate-field="tip-owner"] [data-field-clear] button' }, target: TIP,
+    title: 'Select:點 × 的提示 → 選單不開、不清空', ok: (s) => calls(s, 'tipOwner') === 0 && fieldQuiet(s) },
+  'F-tip-label': { scene: 'tips', hover: { sel: '[data-gate-field="tip-label"] label [data-gate-long]' }, target: TIP,
+    title: '欄位標籤裡放不下的字:點它的全文提示 → 焦點不搬進那個下拉、選單不開', ok: (s) => s.focusIn === null && calls(s, 'tipLabel') === 0 && fieldQuiet(s) },
   'L-link-edit': { scene: 'link', target: { sel: '[data-gate="link"] [data-link-edit]' },
     title: 'LinkInput:點檢視態的鉛筆 → 進編輯 1 次', ok: (s) => calls(s, 'linkEdit') === 1 },
   'I-file-hover': { scene: 'file', hover: { text: 'Q3-財報.pdf', within: '[data-gate="file"]' }, target: { sel: '[data-gate="file"] button[aria-label^="下載"]' },
@@ -171,9 +196,23 @@ const MUTANTS = [
   { id: 'trigger-no-skip', what: 'SelectMenu 觸發欄位不略過落在 × / Tag × 上的點擊(拿掉擋冒泡、卻沒換成觸發欄位自己判)', file: 'components/SelectMenu/select-menu.tsx', expectRed: FIELD_TRIGGER_ROWS,
     apply: (src) => replaceOnce(src, /\(!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, FIELD_TRIGGER_OWN_CLICK\)\)/, '!pressLandedInDom(e)') },
   { id: 'datepicker-trigger-no-skip', what: 'DatePicker 觸發欄位不略過落在 × 上的點擊', file: 'components/DatePicker/date-picker.tsx', expectRed: ['F-date-clear'],
-    apply: (src) => replaceOnce(src, /if \(pressLandedOnInner\(e, FIELD_TRIGGER_OWN_CLICK\)\) \{ e\.preventDefault\(\); return \}/, '') },
+    apply: (src) => replaceOnce(src, /!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, FIELD_TRIGGER_OWN_CLICK\)/, '!pressLandedInDom(e)') },
   { id: 'timepicker-trigger-no-skip', what: 'TimePicker 觸發欄位不略過落在 × 上的點擊', file: 'components/TimePicker/time-picker.tsx', expectRed: ['F-time-clear'],
-    apply: (src) => replaceOnce(src, /\n\s*onClick=\{\(e\) => \{ if \(pressLandedOnInner\(e, FIELD_TRIGGER_OWN_CLICK\)\) e\.preventDefault\(\) \}\}>/, '>') },
+    apply: (src) => replaceOnce(src, /!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, FIELD_TRIGGER_OWN_CLICK\)/, '!pressLandedInDom(e)') },
+  { id: 'chrome-tip-jumps', what: '點欄位的提示也算點外框(焦點跳進那一欄)', file: 'components/Field/field-wrapper.tsx', expectRed: ['F-tip-readonly'],
+    apply: (src) => replaceOnce(src, /if \(!pressLandedInDom\(event\)\) \{\n[^\n]*\n\s*return\n\s*\}/, '') },
+  { id: 'chrome-tip-blurs', what: '點欄位的提示時,正在打字的那一欄也放掉焦點', file: 'components/Field/field-wrapper.tsx', expectRed: ['F-tip-typing'],
+    apply: (src) => replaceOnce(src, /if \(input\.ownerDocument\.activeElement === input\) event\.preventDefault\(\)/, '') },
+  { id: 'label-tip-jumps', what: '點欄位標籤的提示也算點標籤(焦點搬進下拉)', file: 'components/Field/field.tsx', expectRed: ['F-tip-label'],
+    apply: (src) => replaceOnce(src, /!label\.contains\(pressed\) \|\| isOwnPointerTarget/, 'isOwnPointerTarget') },
+  { id: 'datepicker-tip-toggles', what: 'DatePicker 把點 × 的提示當成點欄位', file: 'components/DatePicker/date-picker.tsx', expectRed: ['F-tip-date'],
+    apply: (src) => replaceOnce(src, /!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, FIELD_TRIGGER_OWN_CLICK\)/, 'pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK)') },
+  { id: 'range-tip-opens', what: 'DatePicker.Range 把點提示當成點外框', file: 'components/DatePicker/date-picker.tsx', expectRed: ['F-tip-range'],
+    apply: (src) => replaceOnce(src, /if \(e\.button !== 0 \|\| !pressLandedInDom\(e\)\) return/, 'if (e.button !== 0) return') },
+  { id: 'timepicker-tip-toggles', what: 'TimePicker 把點 × 的提示當成點欄位', file: 'components/TimePicker/time-picker.tsx', expectRed: ['F-tip-time'],
+    apply: (src) => replaceOnce(src, /!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, FIELD_TRIGGER_OWN_CLICK\)/, 'pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK)') },
+  { id: 'select-tip-toggles', what: 'SelectMenu 把點 × 的提示當成點欄位', file: 'components/SelectMenu/select-menu.tsx', expectRed: ['F-tip-select'],
+    apply: (src) => replaceOnce(src, /\(!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, FIELD_TRIGGER_OWN_CLICK\)\)/, 'pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK)') },
   { id: 'link-edit-stop', what: 'LinkInput 鉛筆擋冒泡(2026-12-04 前的寫法)', file: 'components/LinkInput/link-input.tsx', expectRed: ['L-link-edit'],
     apply: (src) => replaceOnce(src, /onClick=\{\(\) => viewEditAction\.onClick\(\)\}/, 'onClick={(e) => { e.stopPropagation(); viewEditAction.onClick() }}') },
   { id: 'file-hover-stop', what: 'FileItem 滑過動作鈕擋冒泡(2026-12-04 前的寫法)', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-hover'],
@@ -236,6 +275,9 @@ import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-pic
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
+import { Input } from '@/design-system/components/Input/input'
+import { Field, FieldLabel } from '@/design-system/components/Field/field'
+import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -294,8 +336,24 @@ function Upload() {
   const [files, setFiles] = React.useState([{ id: 'f1', name: 'spec.pdf', status: 'completed' }, { id: 'f2', name: 'mockup.png', status: 'completed' }])
   return <div data-gate="upload" style={{ width: 420 }}><FileUpload files={files} onRemove={(id) => { log('remove', id); setFiles((fs) => fs.filter((f) => f.id !== id)) }} /></div>
 }
+// 欄位自己跳出的提示:值放不下的唯讀欄、打到一半的網址、有值的四種可清空欄位(列距留給提示)
+function Tips() {
+  const rec = (k) => (v) => log(k, v)
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 200px)', gap: 56, paddingTop: 40 }}>
+      <div data-gate-field="tip-readonly"><Input mode="readonly" aria-label="合約名稱" value="採購部門年度設備汰換與維護合約明細表" /></div>
+      <div data-gate-field="tip-link"><LinkInput aria-label="規格網址" value="" onChange={rec('url')} clearable /></div>
+      <div data-gate-field="tip-due"><DatePicker aria-label="截止日" value="2026-03-12" onChange={rec('tipDue')} clearable /></div>
+      <div data-gate-field="tip-trip" style={{ width: 260 }}><DatePicker.Range aria-label="出差日期" value={['2026-03-12', '2026-03-14']} onChange={rec('tipTrip')} clearable /></div>
+      <div data-gate-field="tip-at"><TimePicker aria-label="提醒時間" value="10:00" onChange={rec('tipAt')} clearable /></div>
+      <div data-gate-field="tip-owner"><Select aria-label="負責人" options={OWNERS} value="alice" onChange={rec('tipOwner')} clearable /></div>
+      <div data-gate-field="tip-label"><Field><FieldLabel><span data-gate-long style={{ display: 'block', width: 90 }}><TruncatedText display="block">採購部門年度設備汰換與維護合約明細表</TruncatedText></span></FieldLabel><Select options={OWNERS} value="alice" onChange={rec('tipLabel')} /></Field></div>
+    </div>
+  )
+}
 const SCENES = {
   fields: () => <Fields />,
+  tips: () => <Tips />,
   link: () => <div data-gate="link" style={{ width: 320 }}><LinkInput mode="view" aria-label="規格文件" value="https://example.com/spec" viewEditAction={{ onClick: () => log('linkEdit', 1) }} /></div>,
   sortable: () => {
     const archive = (name) => <Button variant="text" size="xs" iconOnly startIcon={Trash2} aria-label={'封存 ' + name} onClick={() => log('archive', name)} />
@@ -395,6 +453,8 @@ window.__snap = () => {
     dtExpanded: q('[data-gate^="dt-"] [data-dt-expander]')?.getAttribute('aria-expanded') ?? null,
     dtEditors: document.querySelectorAll('[data-gate^="dt-"] input, [data-gate^="dt-"] textarea').length,
     dtCursor: q('[data-gate^="dt-"] [data-data-table-outer]')?.getAttribute('data-escape-layer') === 'self',
+    focusIn: document.activeElement?.closest('[data-gate-field]')?.dataset.gateField ?? null, // 焦點在哪一格欄位裡(不看讀屏名稱:Field 裡的控件名字在標籤上)
+    fieldErrors: document.querySelectorAll('[data-gate-field] [data-error]').length,
     modal: [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].filter((d) => !d.closest('[data-radix-popper-content-wrapper]') && d.getBoundingClientRect().width > 0).length,
   }
 }
@@ -432,11 +492,21 @@ async function runChecks(page) {
       await waitSourcesOpen(page, id)
       await frames(page)
     }
+    if (row.pre === 'type-link') {
+      // 前置:在網址欄打一段不是網址的字(× 才出現;離開欄位就會變紅框)
+      await page.focus('[data-gate-field="tip-link"] input')
+      await page.keyboard.type('abc')
+      await page.waitForSelector(row.hover.sel, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:前置打了字,× 沒出現`) })
+      await page.evaluate(() => window.__openSources())
+      await waitSourcesOpen(page, id)
+      await frames(page)
+    }
     // Radix 在浮層打開後的下一個 timer 才開始聽 document 的 pointerdown(dismissable-layer 原始碼 setTimeout 0)—— 等影格再點(上方 frames)
     if (row.hover) {
       const h = await page.evaluate((spec) => window.__locate(spec), row.hover)
       if (h.why) throw new InstrumentError(`${id}:滑過的目標 ${h.why}`)
       await page.mouse.move(h.x, h.y)
+      if (row.target.tip) await page.waitForSelector(row.target.sel, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:滑過之後提示沒出現`) })
       await frames(page)
     }
     const at = await page.evaluate((spec) => window.__locate(spec), row.target)
@@ -449,6 +519,7 @@ async function runChecks(page) {
         for (const type of ['pointerup', 'mousedown', 'mouseup', 'click']) document.addEventListener(type, () => window.__reached?.add(type))
       }
     })
+    if (row.target.tip) await page.mouse.move(at.x, at.y, { steps: 4 }) // 沿路移進提示(一步跳過去,提示會先收掉)
     await page.mouse.click(at.x, at.y)
     // 新版要等 click 之後的 setTimeout 0 才關;等到「來源」關了,或 1 秒內沒關(沒關就是結果,不是儀器失效)
     await page.waitForFunction(() => !document.querySelector('#sources[data-state="open"]'), null, { timeout: 1000 }).catch(() => {})

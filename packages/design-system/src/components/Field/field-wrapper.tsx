@@ -2,7 +2,7 @@
 import type { CSSProperties, HTMLAttributes, MouseEvent as ReactMouseEvent } from 'react'
 import { cva } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
-import { isOwnPointerTarget } from '@/design-system/lib/pointer-press'
+import { isOwnPointerTarget, pressLandedInDom } from '@/design-system/lib/pointer-press'
 import { installReadonlyPointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import type { FieldWidth, SizingMode } from './field-types'
 
@@ -396,6 +396,12 @@ export function focusFieldInputFromChrome(event: ReactMouseEvent<HTMLElement>): 
   if (!input || input.disabled) return
   const target = event.target
   if (!(target instanceof Element) || target === input) return
+  // 欄位自己的提示(放不下的全文、動作鈕的名稱)畫在 body,事件照元件樹冒上來:點提示不算點外框,焦點不搬進來。
+  // 正在這一欄打字的照舊留著 —— 放掉的話,打到一半的字會被當成離開欄位結算(LinkInput 變紅框)
+  if (!pressLandedInDom(event)) {
+    if (input.ownerDocument.activeElement === input) event.preventDefault()
+    return
+  }
   // 外框裡本身可操作的東西(行內動作鈕 / 連結 / 另一個輸入)照它自己的行為走,不把焦點搶給 input。
   // 「哪些東西自有行為」與 LinkInput 連結態外框、cmdk 選單共用一份判準(lib/pointer-press.ts,2026-09-30 自本檔搬出)
   if (isOwnPointerTarget(chrome, target)) return
