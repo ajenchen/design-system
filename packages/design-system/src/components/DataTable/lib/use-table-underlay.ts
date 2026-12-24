@@ -2,6 +2,7 @@ import * as React from 'react'
 
 const VARS = ['--dt-underlay', '--dt-underlay-tint', '--dt-underlay-tint-color', '--dt-surface', '--dt-outer-inset'] as const
 const OWN_FRAME = 'data-own-frame'
+const STATE_EVENTS = ['pointerenter', 'pointerleave', 'focusin', 'focusout', 'transitionend'] as const
 const SIDES = ['Top', 'Right', 'Bottom', 'Left'] as const
 /** 計算後的顏色字串帶不帶透明度(CSSOM 序列化:不透明一律寫成沒有斜線的形式,`rgba(` 只用在半透明) */
 const translucent = (color: string) => /^rgba|\//.test(color)
@@ -89,6 +90,14 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
     // 外面每一層的屬性(class、style、data-theme、狀態屬性)變了就重看
     const observer = new MutationObserver(sync)
     observer.observe(root, { attributeFilter: ['class', 'style'] })
+    // 產品的外觀也可能跟著斷點(`max-md:border-x-0`)、滑過或聚焦(`hover:border-error`)換,class 不變。等到下一格畫面之前再讀,那時狀態已經定了。
+    // 捲動不改根節點的大小,不會進來。
+    let look = 0
+    const lookAgain = () => { look ||= requestAnimationFrame(() => { look = 0; sync() }) }
+    const size = new ResizeObserver(lookAgain)
+    size.observe(root)
+    window.addEventListener('resize', lookAgain)
+    for (const type of STATE_EVENTS) root.addEventListener(type, lookAgain)
     const outer: Element[] = []
     for (let el = root.parentElement; el; el = el.parentElement) {
       outer.push(el)
@@ -110,6 +119,10 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
     return () => {
       observer.disconnect()
       cancelAnimationFrame(frame)
+      cancelAnimationFrame(look)
+      size.disconnect()
+      window.removeEventListener('resize', lookAgain)
+      for (const type of STATE_EVENTS) root.removeEventListener(type, lookAgain)
       document.removeEventListener('transitionrun', onFade)
       document.removeEventListener('transitionend', onFade)
     }
