@@ -92,7 +92,7 @@ M21 新元件三題:
 
 | 場景 | 改用 | 原因 |
 |---|---|---|
-| 浮層(Dialog / Sheet / Popover)的寬已照這份表單選好(預設);小容器一律在這一列(彈出面板、sm / md 對話框) | 不包;欄位直接填滿浮層 body,寬由浮層的 `width` 給(`../Dialog/dialog.spec.md`「寬度檔位」、`../Sheet/sheet.spec.md`);要整個浮層更窄改浮層的 `width` | 上限是給**太寬**的容器用的:user 2026-12-24「通常表單要有最大寬度都是因為容器太大避免表單填滿容器會被拉伸得太長導致不好閱讀或是不好使用才會設定最大寬度，但小視窗裡的欄位直接填滿容器通常根本不會有問題」。檔位照內容選時,浮層的寬就是表單寬。Atlassian:「The width of a form typically follows the width of where it lives, for example in a modal or page.」([Form usage](https://atlassian.design/components/form/usage));Carbon:「Dialogs and side panel forms will revert to a box model」([Forms pattern](https://carbondesignsystem.com/patterns/forms-pattern/)) |
+| 浮層(Dialog / Sheet / Popover)的寬已照這份表單選好(預設);小容器(彈出面板、sm / md 對話框)也在這一列 | 不包;欄位直接填滿浮層 body,寬由浮層的 `width` 給(`../Dialog/dialog.spec.md`「寬度檔位」、`../Sheet/sheet.spec.md`);要整個浮層更窄改浮層的 `width` | 上限是給**太寬**的容器用的:user 2026-12-24「通常表單要有最大寬度都是因為容器太大避免表單填滿容器會被拉伸得太長導致不好閱讀或是不好使用才會設定最大寬度，但小視窗裡的欄位直接填滿容器通常根本不會有問題」。檔位照內容選時,浮層的寬就是表單寬。Atlassian:「The width of a form typically follows the width of where it lives, for example in a modal or page.」([Form usage](https://atlassian.design/components/form/usage));Carbon:「Dialogs and side panel forms will revert to a box model」([Forms pattern](https://carbondesignsystem.com/patterns/forms-pattern/)) |
 | 只想讓**單一欄位**短一點(郵遞區號、數量) | 欄位自己的寬度軸 `width`(`../Field/field-controls.spec.md` 寬度那一段) | 欄位長短表達內容長度,不是版面最大寬 |
 | 有框的卡片 / 面板裡的表單 | 卡片自己的寬與內距(規則 1 的 A「元件自帶」) | 卡片是一個有邊界的表面,寬由卡片決定;卡片裡再包一層會變成兩層左右留邊 |
 | 整頁表格、看板、要用滿寬的資料清單 | 不包,照現況填滿 | 資料密集的區塊需要寬;同一頁可以「表格不包、表單包」並存。總覽卡片清單要不要最大寬由產品決定,給了就包(見「何時用」) |
