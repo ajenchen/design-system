@@ -15,7 +15,7 @@
  * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「value 面語意不變:`''` / `'-'` 視為 `null`;只有空白也是沒填 = `null`(同 `../Field/form-validation.spec.md` 對「沒有值」的定義),不是 0。」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#錯誤說明 「開始打字、按清除 ×、Esc 還原原值時跟紅框一起消失(第 2 點);使用端換了 `value` 時也一起消失 —— 紅框說的是舊草稿,框裡已經是新的值。」
  * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「Field 的 `id` 只給第一個控件;其餘用自己的 id,名字由 `aria-labelledby` 接欄位標籤。」
- * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「使用端自己給的 `id`、`aria-label`、`aria-labelledby` 一律優先。」
+ * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「使用端自己給的 `id`、`aria-label`、`aria-labelledby` 一律優先;原生控件(輸入框、勾選框、開關)有自己的原生 `<label>`(`htmlFor` 指到它或包住它)時也以那個標籤為準。」
  * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「只給焦點,不打開選單、不切換;停用的不給」
  * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「產品給標籤的 `onClick` 先跑,擋了預設就不交」
  * @gate-contract
