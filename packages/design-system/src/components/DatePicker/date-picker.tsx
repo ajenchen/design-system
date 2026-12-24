@@ -49,6 +49,7 @@ import {
 } from '@/design-system/components/TimePicker/time-columns'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { afterFocusLands } from '@/design-system/lib/focus-landing'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { DEFAULT_DATE_LOCALE, resolveWeekStartsOn, type WeekStartsOn } from '@/design-system/lib/date-locale'
 import { FIELD_TRIGGER_OWN_CLICK, fieldClickToggles, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
@@ -677,11 +678,26 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // Issue 10 typed input(2026-05-10):draft string + invalid flag + IME composition guard。
     const [inputDraft, setInputDraft] = React.useState<string>(displayLive)
     const [inputInvalid, setInputInvalid] = React.useState(false)
+    // 框裡此刻的字、元件自己最後寫進去的字:兩個一樣 = 使用者沒改過字(handleInputCommit 的判準)。用 ref 不用 state:onChange 裡把焦點
+    // 移到下一格時,失焦會在重畫之前就進來,讀 state 會拿到舊的字、同一次輸入送兩次
+    const typedText = React.useRef({ now: displayLive, written: displayLive })
+    const writeInput = React.useCallback((text: string) => {
+      typedText.current = { now: text, written: text }
+      setInputDraft(text)
+      setInputInvalid(false)
+    }, [])
     // 只給 onBlur 用:組字中失焦不提交半截(失焦不是鍵盤事件,isImeComposing 判不了;鍵盤那一側走 isImeComposing)
     const composingRef = React.useRef(false)
     // 一鍵清空 × 有值、或可打字時框裡有字(含打到一半、還不是日期的字)就出現(2026-12-09 dptype;
     // 規則與 user 原話住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
-    const showClear = clearable && (!!(needConfirm ? draft : value) || (typeable && inputDraft !== '')) && isEditable
+    // 離開輸入框的那一下可能把框清空(刪光、只剩空白),× 跟著收;焦點正好要去 × 時就掉到 body,對話框裡焦點鎖也會搶走焦點。
+    // 所以先撐住,等焦點落定:停在 × 上就留到離開,不在就收(焦點不隨卸載掉到 body,field-wrapper.tsx keepFieldFocusBeforeUnmount 同一條)
+    const [clearHeld, setClearHeld] = React.useState(false)
+    const showClear = clearable && (!!(needConfirm ? draft : value) || (typeable && inputDraft !== '') || clearHeld) && isEditable
+    const releaseClear = (next: EventTarget | null) => afterFocusLands(next, () => {
+      const clear = typedInputRef.current?.closest('[data-field-mode]')?.querySelector('[data-field-clear]')
+      setClearHeld(!!clear?.contains(document.activeElement))
+    })
     // 可打字時,浮層打開的那一下焦點去哪(規則同上一份 spec 的「打開時焦點去哪」;date-picker.spec.md「可輸入模式的開啟行為」指回去):
     // 指標打開(點輸入框、日曆圖示、欄位空白)→ 焦點留在輸入框,日曆不拿焦點;鍵盤 ↓ / Alt+↓ 打開 → 焦點進日期格(W3C APG date-picker combobox,https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/
     // 「focus moves into the dialog」,鍵盤使用者要能走日期格)。不可打字時一律進日期格(照舊)。
@@ -696,26 +712,32 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const lastDisplayLiveRef = React.useRef(displayLive)
     React.useEffect(() => {
       if (lastDisplayLiveRef.current !== displayLive) {
-        setInputDraft(displayLive)
-        setInputInvalid(false)
+        writeInput(displayLive)
         lastDisplayLiveRef.current = displayLive
       }
-    }, [displayLive])
-    const handleInputCommit = React.useCallback((raw: string) => {
+    }, [displayLive, writeInput])
+    const handleInputCommit = React.useCallback(() => {
+      const raw = typedText.current.now
       // 字沒改 = 值不變,不解析也不送 onChange(任何寫法都一樣):框裡的字是照語系寫的、不一定解析得回去(en-GB「05/07/2026」會被讀成 5 月 7 日),
       // 日期加時間按「確定」前框裡是面板的草稿,離開欄位也不能替使用者提交。給了日期段寫法(BL-095)時同一條
       // (打過的字照既有解析,不拿函式反解 —— 同 rc-picker「// Only support string type」只拿字串格式解析,
       // https://github.com/react-component/picker/blob/354232c5162cae797517a29202cb1ee718ed1a55/src/PickerInput/Selector/hooks/useInputProps.ts#L105-L119 ;
       // date-picker.spec.md「格式化」日期段寫法)
-      if (raw === displayLive) { setInputInvalid(false); return }
-      const { iso, valid } = parseDateInput(raw, { allowTime: showTime, locale: locale ?? DEFAULT_DATE_LOCALE })
+      // 比的是元件自己最後寫進框裡的字,不是目前值的寫法:提交後框裡馬上換成新值的寫法,產品存完才換值(或不收)時目前值還是舊的 ——
+      // 拿目前值比,離開欄位會把自己寫的字當成使用者打的、多送一次讀錯的日期(2026-12-24)
+      if (raw === typedText.current.written) { setInputInvalid(false); return }
+      // 產品還沒換值,使用者又把字改回目前值的寫法(或清空)= 要目前這個值:直接送它,不解析
+      const { iso, valid } = raw === displayLive
+        ? { iso: displayValue || null, valid: true }
+        : parseDateInput(raw, { allowTime: showTime, locale: locale ?? DEFAULT_DATE_LOCALE })
       if (!valid) { setInputInvalid(true); return }
       // 打進不可選的日期 = 跟解析失敗同一條路(aria-invalid + 保留草稿;date-picker.spec.md「不可選日期」)
-      if (iso !== null && disabledDate) {
+      if (iso !== null && disabledDate && raw !== displayLive) {
         const typedDate = isoToDate(iso)
         if (typedDate && disabledDate(typedDate)) { setInputInvalid(true); return }
       }
-      setInputInvalid(false)
+      // 框裡換成這個值的顯示寫法:重打同一天(或只剩空白)時值沒變、上方的同步不會跑,字會停在打的樣子。先寫框、再送值
+      writeInput(formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format }))
       if (iso === null) {
         // empty input = clear value
         onChange?.('')
@@ -724,9 +746,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
         onChange?.(iso)
         setDraft(iso)
       }
-      // 框裡換成這個值的顯示寫法:重打同一天(或只剩空白)時值沒變、上方的同步不會跑,字會停在打的樣子
-      setInputDraft(formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format }))
-    }, [onChange, showTime, showSeconds, formatOptions, format, locale, disabledDate, displayLive])
+    }, [onChange, showTime, showSeconds, formatOptions, format, locale, disabledDate, displayLive, displayValue, writeInput])
 
     // 截斷 tooltip(tooltip.spec.md:30 截斷 → 顯完整內容,僅實際截斷時):非 typeable edit
     // trigger 的值 span(bareInputStyles + truncate)是截斷元素;trigger = 整個 field wrapper
@@ -941,7 +961,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                     value={inputDraft}
                     placeholder={resolvedPlaceholder}
                     aria-invalid={inputInvalid || error || undefined}
-                    onChange={(e) => { setInputDraft(e.target.value); setInputInvalid(false) }}
+                    onChange={(e) => { typedText.current.now = e.target.value; setInputDraft(e.target.value); setInputInvalid(false) }}
                     onCompositionStart={() => { composingRef.current = true }}
                     onCompositionEnd={() => { composingRef.current = false }}
                     // Esc 層(keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」):草稿 ≠ 顯示值、或格式錯時,這一下 Esc 歸輸入框還原草稿;
@@ -958,19 +978,23 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                       if (e.key === 'Escape') {
                         if (inputDraft !== displayLive || inputInvalid) {
                           if (!isEscapeForControl(e)) return
-                          setInputDraft(displayLive); setInputInvalid(false); e.preventDefault(); return
+                          writeInput(displayLive); e.preventDefault(); return
                         }
                         if (isEscapeTakenElsewhere(e)) return
                       }
                       // 其餘鍵 consumer 先跑、擋了預設就不走元件的(2026-10-01 前 `{...props}` 在外層 div,consumer 的 onKeyDown 到不了輸入框)
                       onKeyDownProp?.(e)
                       if (e.defaultPrevented) return
-                      if (e.key === 'Enter') { e.preventDefault(); handleInputCommit(inputDraft) }
+                      if (e.key === 'Enter') { e.preventDefault(); handleInputCommit() }
                       // 鍵盤 ↓ 打開 = 焦點進日期格(上方 openFocusInGrid)
                       if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setOpenFocusInGrid(true); setOpen(true) }
                     }}
                     // 失焦提交草稿;consumer 的 onBlur 由外層欄位的 PopoverTrigger 轉(輸入框 + 日曆浮層 = 同一個欄位,見上方 fieldFocus),排在提交之後
-                    onBlur={() => { if (!composingRef.current) handleInputCommit(inputDraft) }}
+                    onBlur={(e) => {
+                      if (composingRef.current) return
+                      if (showClear) { setClearHeld(true); releaseClear(e.relatedTarget) }
+                      handleInputCommit()
+                    }}
                     // 2026-09-07(user 問點下去為何不是直接開日曆同時可以打字):原本這裡 `stopPropagation` 把點擊吞掉,只有點到圖示那一小塊才會開。
                     // Ant Design 官方文件(https://ant.design/components/date-picker)逐字:「By clicking the input box, you can select a date from a popup calendar」,而且 `inputReadOnly`
                     // 預設 false(可同時打字)。現在點輸入框 = 點欄位(上方 handleFieldClick),這裡不另掛指標事件
@@ -988,6 +1012,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                     // 按鈕隨清空卸載:焦點在它身上先交回欄位(可打字 → 輸入框;否則觸發欄位),不掉到 body
                     //(Field 共用的 × ../Field/field-clear-button.tsx,交接 = field-wrapper.tsx keepFieldFocusBeforeUnmount)
                     focusOwner={(button) => typedInputRef.current ?? button.closest<HTMLElement>('[role="combobox"]')}
+                    onBlur={typeable ? (e) => releaseClear(e.relatedTarget) : undefined}
                     // Clear = 立刻 commit + 同步 draft(對齊 user 體感)
                     // 不走 needConfirm「等確定」語義 — X 在 trigger 上是 standard clear affordance,
                     // 應立刻清空。dual-state 必同步:value('') + draft(null),否則 popover 開
@@ -998,8 +1023,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                     onClear={() => {
                       if (value) onChange?.('')
                       setDraft(null)
-                      setInputDraft('')
-                      setInputInvalid(false)
+                      writeInput('')
                       if (open) setOpen(false)
                     }}
                   />

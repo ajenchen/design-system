@@ -68,6 +68,7 @@
  * 欄位自己的值與錯誤(同一張畫面 field-family;2026-12-22):
  *   N-blank NumberInput 全選按空白 → onChange(null),不是 0;N-finite 打 Infinity / 1e999 → 不呼叫 onChange(CN 對照:打 12 → 12);
  *   L-external LinkInput 打錯 → 紅框與說明出現(按別處離開的,這一下按完才出現),使用端換 value → 消失(空欄位打錯、按鉛筆改錯兩種);焦點還在輸入框時換成合法網址 → 焦點在鉛筆,不掉到 body;
+ *   L-late 空的 LinkInput 打了網址離開(點別處 / Tab / Enter),產品晚換值或不收 → 打的字留著、沒有紅框,換了值才變連結;
  * 一個 Field 放一組控件(畫面 field-group;field.spec.md 同名段,2026-12-22):
  *   G-one-id 輸入框跟每一種控件放同一格(下面 GROUP_SECONDS;編輯、唯讀、停用)→ 整頁沒有重複的 id、每個控件的讀屏名稱都對、點標籤焦點到第一個;
  *   G-own-name 自帶 aria-label 的四種觸發欄位 / 輸入框 → 名稱是自己的,不被欄位標籤蓋掉;
@@ -127,7 +128,7 @@
  * DialogContent 不記開啟者 → R-return;Button loading 走原生 disabled → R9-busy;Button 握著焦點時仍轉原生 disabled → R9-saved;
  * Button 焦點離開後不回原生 disabled → R9-leave;送出成功不重設基準 → R4-saved / R9-leave / R9-saved / T-sheet;可聚焦停用不擋 click → R9-busy;
  * 三則 story 各拿掉 toast() → T-update / T-create / T-rating(前兩則連帶 T-email);建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;四處 Email 欄改回一般文字欄 / 表單沒寫 noValidate → T-email;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;並排面板還焦點時拿到看不見的那顆筆 → T-panel-focus;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
- * 送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;
+ * 送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;離開時借「正在編輯」等焦點 → L-late;
  * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 / 拖放區的名稱指到 Field 的 id → G-one-id;不讓下一個接手 → G-takeover;照掛載先後認第一個 → G-first;不看自帶名稱 → G-own-name;蓋掉原生標籤 → G-own-label;格子也算 Field 的控件 → G-cell;浮層裡的也算(共用的那一層 / 懸浮卡各一種)→ G-popup;
  * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
  * Dialog「表單」拿掉 toast() / 打開時不 reset() → T-dialog;Sheet「編輯成員詳情」拿掉 toast() / 「建立新專案」打開時不 reset() → T-sheet。
@@ -447,6 +448,13 @@ const MUTANTS = [
     file: 'components/LinkInput/use-link-draft-sync.ts',
     expectRed: ['L-external'],
     apply: (src) => replaceOnce(src, /    if \(editing && !\(changed && localError && !focused\)\) return\n[^\n]*\n    setLocalValue\(value \?\? ''\)\n    setLocalError\(false\)\n    setEditing\(false\)\n/, "    if (!editing) setLocalValue(value ?? '')\n"),
+  },
+  {
+    id: 'link-input-leave-borrows-editing',
+    what: 'LinkInput 離開時借「正在編輯」等焦點落定:空欄關掉那一下把框換回目前的值,產品還沒換值時打的字不見',
+    file: 'components/LinkInput/link-input.tsx',
+    expectRed: ['L-late'],
+    apply: (src) => replaceOnce(replaceOnce(src, /setEditing\(false\)\n        setLeaving\(!!next\)/, 'setEditing(!!next)'), /afterFocusLands\(next, \(\) => setLeaving\(false\)\)/, 'afterFocusLands(next, () => setEditing(false))'),
   },
   {
     id: 'field-id-for-every-control',
@@ -1071,9 +1079,17 @@ function FieldFamily() {
       <NumberInput aria-label="單價" value={price} onChange={(v) => { window.__prices.push(String(v)); setPrice(v) }} />
       <section aria-label="文件"><LinkInput aria-label="文件連結" value={doc} onChange={setDoc} /></section>
       <section aria-label="官網"><LinkInput aria-label="官網連結" value={site} onChange={setSite} /></section>
+      <LateLink />
       <button type="button" data-elsewhere>別處</button>
     </>
   )
+}
+// 存完才換值的網址欄:送出的先記著,__saveLate() 才換
+function LateLink() {
+  const [late, setLate] = React.useState('')
+  window.__lateSent ??= []
+  window.__saveLate = (v) => { window.__lateSent = []; setLate(v) }
+  return <section aria-label="規格"><LinkInput aria-label="規格連結" value={late} onChange={(v) => window.__lateSent.push(v)} /></section>
 }
 window.__prices = []
 
@@ -1665,6 +1681,17 @@ async function runChecks(page) {
     [emptyWrong, editingWrong, focusedWrong].every(wrong)
       && settled(fromEmpty, 'https://ok.com') && settled(fromEditing, 'https://new.acme.com') && settled(whileFocused, 'https://ok.com') && whileFocused.active === '編輯連結',
     { emptyWrong, fromEmpty, editingWrong, fromEditing, focusedWrong, whileFocused })
+
+  const late = {}
+  for (const [how, leave] of [['點別處', () => click(page, '[data-elsewhere]')], ['Tab', () => press(page, 'Tab')], ['Enter 再 Tab', async () => { await press(page, 'Enter'); await press(page, 'Tab') }]]) {
+    await page.evaluate(() => window.__saveLate('')); await settle(page)
+    await click(page, 'input[aria-label="規格連結"]'); await type(page, 'acme.com/spec'); await leave(); await settle(page)
+    const waiting = { ...(await linkSnap('規格')), sent: await page.evaluate(() => [...window.__lateSent]) }
+    await page.evaluate(() => window.__saveLate('https://acme.com/spec')); await settle(page)
+    late[how] = { waiting, saved: await linkSnap('規格') }
+  }
+  check('L-late', 'contract', 'LinkInput 空欄打了網址離開(點別處 / Tab / Enter),產品還沒換值 → 打的字留著、沒有紅框;換了值才變連結',
+    Object.values(late).every(({ waiting: w, saved }) => w.input === 'acme.com/spec' && !w.invalid && w.sent.length > 0 && w.sent.every((v) => v === 'https://acme.com/spec') && settled(saved, 'https://acme.com/spec')), late)
 
   // ═══ 一個 Field 放一組控件(field.spec.md 同名段)═══
   await view(page, 'field-group', '[data-pair="cell"]')
