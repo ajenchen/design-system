@@ -1453,7 +1453,7 @@ export const fileViewerMeta = {
   states: ['default', 'hover', 'selected', 'focus-visible', 'disabled'],
   tokens: {
     bg: ['bg-muted', 'bg-neutral-selected', 'bg-overlay', 'bg-surface-raised'],
-    fg: ['text-fg-muted', 'text-foreground'],
+    fg: ['text-foreground'],
     ring: ['focus-ring-inset'],
   },
 } as const
