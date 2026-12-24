@@ -186,7 +186,7 @@ function Fixture() {
       <Cell name="error-editor" title="回覆客戶(必填,還沒填)">
         <div
           role="textbox" aria-multiline="true" aria-label="回覆客戶" aria-invalid="true" contentEditable data-field-mode="edit" data-error=""
-          className={fieldChromeVariants({ mode: 'edit', error: true })} style={{ height: 80, borderRadius: 6 }}
+          className={fieldChromeVariants({ mode: 'edit', error: true })} style={{ height: 80, borderRadius: 'var(--radius-md)' }}
         />
       </Cell>
     </div>

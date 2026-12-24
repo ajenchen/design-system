@@ -892,7 +892,7 @@ const SyncRowMenu = ({ name }: { name: string }) => {
       </Tooltip>
       <DropdownMenuContent align="end">
         <DropdownMenuItem startIcon={RefreshCw} onClick={sync}>重新同步</DropdownMenuItem>
-        <DropdownMenuItem startIcon={Link2} onClick={() => toast({ variant: 'success', title: '已複製連結' })}>複製連結</DropdownMenuItem>
+        <DropdownMenuItem startIcon={Link2} onClick={() => toast({ variant: 'neutral', title: '已複製連結' })}>複製連結</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

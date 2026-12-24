@@ -502,12 +502,14 @@ const ALLOWED_STOPS = {
   'components/Button/button.tsx': { n: 1, why: '停用 / 忙碌的鈕(aria-disabled,可聚焦)擋掉 click = 同原生 disabled 的控件不派發 click(HTML 規格 form-control-infrastructure「disabled」)' },
   'lib/focusable-disabled.ts': { n: 1, why: '同上(blockActivation,可聚焦的停用控件)' },
   'patterns/resize-handle/resize-handle.tsx': { n: 2, why: 'pointerdown 隔離只在 consumer 開 isolatePointerDown(DataTable 欄寬:不讓 dnd-kit 欄位拖曳搶到;拖把手不是點擊)+ 鍵盤(←/→ 不冒泡到排序 / 欄位拖曳)' },
+  'components/SelectMenu/select-menu-load-error.tsx': { n: 1, why: '鍵盤(清單寫著載入失敗時的 Tab / Shift+Tab,routeTabToRetry:不讓 Radix FocusScope 再繞回第一格):不是 click' },
   'components/Calendar/calendar-event-piece.tsx': { n: 1, why: '鍵盤(onKeyDown):不是 click' },
   'components/Calendar/calendar-month-keyboard.ts': { n: 4, why: '鍵盤(月格方向鍵 / Enter / F2、週數鈕的方向鍵 BL-004):不是 click' },
   'components/Calendar/calendar-time-grid.tsx': { n: 4, why: '鍵盤(時間格方向鍵 / Enter):不是 click' },
   'components/Coachmark/coachmark.tsx': { n: 1, why: '鍵盤(onKeyDown):不是 click' },
   'components/DataTable/data-table.tsx': { n: 1, why: '鍵盤(編輯中的 Tab,handleEditTab):不是 click' },
   'lib/overlay-scroll-handoff.ts': { n: 1, why: '滾輪(wheel,指標在捲軸上、那一下已接去捲背景時):不讓 Radix 在 document 上又捲浮層自己的清單,不然兩邊一起動;不是 click' },
+  'lib/overlay-escape.ts': { n: 2, why: '鍵盤(Esc 只給最上面一層接、同一下不重送兩次):不是 click' },
   'lib/toast-focus.ts': { n: 1, why: '焦點事件(focusin / focusout,modal 開著時讓鍵盤進得了通知清單):不是 click' },
 }
 const STOP_LINE = /\bstopPropagation\(\)/
