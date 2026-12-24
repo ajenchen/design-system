@@ -148,7 +148,7 @@
  *                      接到焦點的那一顆,滑鼠造成的不畫鍵盤框、鍵盤造成的要畫(修前表格、樹、移出三種滑鼠操作都畫)
  *   F-bulk-return / F-bulk-remove(2026-12-24)批次動作列(一直掛著、或產品有選取才掛;動作收進「⋯」也算)用完就不見 → 進到它之前的勾選框還在(清掉選取、
  *                      只移除別列):焦點回那一顆;跟著被移除:下一列的勾選框(樹 = 下一列)、清空(逐一勾完、或按表頭「全選」)→ 表格本身(修前移除都掉到 body;有選取才掛的連清掉選取也掉)。
- *                      經過上方的擴選提示列才進來的一樣(提示列跟著一起消失)
+ *                      經過上方的擴選提示列才進來的一樣(提示列跟著一起消失);整塊放在對話框裡時,清單接好的焦點不被那一列再搬到對話框裡第一個控件
  *   F-alert-return     (2026-12-24)按 Alert 的 ×、或裡面讓它消失的動作 → 焦點回進 Alert 之前的那一顆(修前 body);對話框一打開焦點就在它的按鈕上、或進 Alert 之前的那一顆已經拿掉(按「重試」時「移除」鈕不見)時:只有它不見 → 對話框裡第一個接得住的控件,不跑到底下的頁面;從它移除一列 → 照樣接力
  *   F-enter-commit     Dialog 裡的 LinkInput 編輯後按 Enter → 回連結狀態、onChange 一次、焦點在鉛筆;InlineEdit 同(回檢視、onCommit 一次、焦點在檢視鈕)
  *   F-link-enter-stay  LinkInput 打了不合法網址按 Enter → 留在輸入框、紅框、焦點在輸入框;清空按 Enter → onChange('')、焦點仍在輸入框
@@ -297,7 +297,7 @@
  *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm / F-remove-table-own;選單關閉不問移除接力 → F-remove-menu / F-remove-table-own;對話框還焦點不問移除接力 → F-remove-confirm;
  *   內建接力晚一步才登記落點 → F-remove-table-dialog(DataTable)/ F-remove-tree-dialog(TreeView);登記的落點不看焦點已被接走 → F-remove-table-dialog-undo;TreeView 的列搬到別層時不給落點 → F-move-tree-dialog;
  *   接力放焦點時不說是滑鼠造成的(共用那一支、DataTable、TreeView、選單關閉各一個)→ F-remove-ring-mouse;鍵盤造成的也說不畫 → F-remove-ring-key;
- *   批次動作列拿掉時不還焦點、把從確認框回來當成進來 → F-bulk-return / F-bulk-remove;Alert 拿掉時不還焦點 → F-alert-return,連經過提示列的兩列;從對話框外面進來也照記、停在對話框外框、進來之前的那一顆拿掉後不從所在的浮層往回找(接力、落點各一個)→ F-alert-return;不交給確認框關閉那一步、登記的那一顆還在就當成沒有落點 → F-bulk-return;清單不認得它是一層、只在列先拆掉時才算得出來、表格不認得勾選框那一格、表格不管停在「全選」的焦點、把停用的「全選」當成接得住 → F-bulk-remove;
+ *   批次動作列拿掉時不還焦點、把從確認框回來當成進來 → F-bulk-return / F-bulk-remove;Alert 拿掉時不還焦點 → F-alert-return,連經過提示列的兩列;從對話框外面進來也照記、停在對話框外框、進來之前的那一顆拿掉後不從所在的浮層往回找(接力、落點各一個)→ F-alert-return;不交給確認框關閉那一步、登記的那一顆還在就當成沒有落點 → F-bulk-return;清單不認得它是一層、只在列先拆掉時才算得出來、表格不認得勾選框那一格、表格不管停在「全選」的焦點、把停用的「全選」當成接得住、在對話框裡把清單接好的焦點再搬走 → F-bulk-remove;
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   背景判斷只看 aria-hidden → K-cmdb-live / K-cmddot-modal;把 Popover 當 modal → K-cmddot-popover;⌘. 不看 modal → K-cmddot-modal;右側面板不還焦點 → F-aside-*;
  *   決策卡沒有高度上限 → F-decision-short;「混合內容」範例取消收藏不換頁 / 不接焦點 → F-unfavorite-page / F-unfavorite-focus
@@ -835,6 +835,14 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-alert-return'],
     apply: (src) => replaceOnce(src, /\(takeRemovedOpenerReplacement\(opener\) \?\? overlay\)/, '(void overlay, takeRemovedOpenerReplacement(opener))'),
+  },
+  {
+    id: 'focus-layer-retakes-settled-focus',
+    what: '那一塊在對話框裡、清單的接力已經把焦點接好(下一列、清空後的表格本身),它還是照自己的退路再搬一次(→ 對話框裡第一個控件)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-bulk-remove'],
+    apply: (src) => replaceOnce(replaceOnce(src, /\n {4}if \(now !== overlay && !isFocusLost\(now, overlay\) && !resting\.layers\.some\(\(open\) => open\.contains\(now\)\)\) return null\n/, '\n    void now\n'),
+      /if \(to\) handFocusTo\(to, \{ preventScroll: getLastUserInput/, 'if (to && isFocusLost(now, to)) handFocusTo(to, { preventScroll: getLastUserInput'),
   },
   {
     id: 'bulk-bar-dialog-unregistered',
@@ -2358,12 +2366,14 @@ function AlertRetryScene() {
     </div>
   )
 }
-// F-bulk-*(2026-12-24):清單 + 批次動作列(hint = 全選後上方多一條擴選提示列,同 bulk-action-bar.spec.md「擴選提示列」)。always = 一直掛著、動作都放得下;沒有 = 有選取才掛(產品常見的寫法)、很窄(動作都收進「⋯」)
-function BulkBarScene({ list = 'table', always, hint }) {
+// F-bulk-*(2026-12-24):清單 + 批次動作列(hint = 全選後上方多一條擴選提示列,同 bulk-action-bar.spec.md「擴選提示列」)。always = 一直掛著、動作都放得下;沒有 = 有選取才掛(產品常見的寫法)、很窄(動作都收進「⋯」);boxed = 整塊放在對話框裡,動作列一直掛著(挑人對話框)
+function BulkBarScene({ list = 'table', always, hint, boxed }) {
   const [rows, setRows] = React.useState(RECIPIENTS)
   const [picked, setPicked] = React.useState(list === 'tree' ? ['p2'] : [])
   const [asking, setAsking] = React.useState(null)
   const [everyPage, setEveryPage] = React.useState(false)
+  const [open, setOpen] = React.useState(boxed)
+  if (boxed) window.__closeScene = () => setOpen(false)
   const listRef = React.useRef(null)
   const addRef = React.useRef(null)
   const clear = () => { count('bulkBar'); setPicked([]); setEveryPage(false); setAsking(null) }
@@ -2372,7 +2382,7 @@ function BulkBarScene({ list = 'table', always, hint }) {
     setRows((rs) => rs.filter((r) => !picked.includes(r.id)))
     clear()
   }
-  return (
+  const page = (
     <div style={{ width: always ? 900 : 250 }} onKeyDown={(e) => { if (e.key === 'Delete') remove() }}>
       {list === 'table' && <DataTable columns={RCOLS.slice(0, 1)} data={rows} getRowId={(r) => r.id} getRowAriaLabel={(r) => '選取 ' + r.name} maxHeight="none" selectable
         selection={{ mode: 'include', ids: picked }} onSelectionChange={(next) => setPicked(next.ids)} />}
@@ -2381,7 +2391,7 @@ function BulkBarScene({ list = 'table', always, hint }) {
       {list === 'tree' && <TreeView aria-label="收件人">{rows.map((r) => <TreeItem key={r.id} id={r.id} label={r.name} />)}</TreeView>}
       {hint && picked.length > 0 && picked.length === rows.length && <Alert placement="fixed" dismissible={false} title={<>{everyPage ? '已選取全部 90 個。' : '已選取本頁全部 3 個。'}{' '}
         <Button variant="link" inline data-bulk="提示列" onClick={everyPage ? clear : () => setEveryPage(true)}>{everyPage ? '清除選取項目' : '點此選取全部 90 個項目'}</Button></>} />}
-      {(always || picked.length > 0) && <BulkActionBar selection={picked} onClearSelection={clear} actions={<>
+      {(always || boxed || picked.length > 0) && <BulkActionBar selection={picked} onClearSelection={clear} actions={<>
         <Button variant="tertiary" data-bulk="封存" onClick={() => setAsking('archive')}>封存</Button>
         <Button variant="tertiary" data-bulk="移除…" onClick={() => setAsking('remove')}>移除…</Button>
         <Button variant="tertiary" data-bulk="移除" onClick={remove}>移除</Button>
@@ -2392,6 +2402,7 @@ function BulkBarScene({ list = 'table', always, hint }) {
       </Dialog>
     </div>
   )
+  return boxed ? <><Button>挑收件人</Button><Dialog open={open}><DialogContent width={960}><DialogHeader><DialogTitle>挑收件人</DialogTitle></DialogHeader><DialogBody>{page}</DialogBody></DialogContent></Dialog></> : page
 }
 function ComposerScene() {
   const [value, setValue] = React.useState('')
@@ -3341,6 +3352,8 @@ const SCENES = {
   bulkBarOwn: () => <BulkBarScene list="own" />,
   bulkBarTree: () => <BulkBarScene list="tree" always />,
   bulkBarHint: () => <BulkBarScene always hint />,
+  bulkBarBoxed: () => <BulkBarScene always boxed />,
+  bulkBarBoxedNarrow: () => <BulkBarScene boxed />,
   alert: () => <AlertScene />,
   alertStays: () => <AlertScene stays />,
   alertRetry: () => <AlertRetryScene />,
@@ -3439,7 +3452,7 @@ window.__extra = {
   tableRemoveOwn: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemoveOwn ?? 0, tableItselfFocused: window.__calls.tableItselfFocused ?? 0 }),
   tableRemoveDialog: () => ({ rows: q('[data-table-remove]') ? new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size : null, removes: window.__calls.tableRemoveDialog ?? 0, saved: window.__calls.tableRemoveSaved ?? 0 }),
   relayRing: () => ({ removes: window.__calls.relayRing ?? 0 }),
-  ...Object.fromEntries(['bulkBar', 'bulkBarWhen', 'bulkBarOwn', 'bulkBarTree', 'bulkBarHint'].map((key) => [key, () => ({ done: window.__calls.bulkBar ?? 0, bar: !!q('[data-toolbar]') })])),
+  ...Object.fromEntries(['bulkBar', 'bulkBarWhen', 'bulkBarOwn', 'bulkBarTree', 'bulkBarHint', 'bulkBarBoxed', 'bulkBarBoxedNarrow'].map((key) => [key, () => ({ done: window.__calls.bulkBar ?? 0, bar: !!q('[data-toolbar]') })])),
   treeRemoveDialog: () => ({ rows: document.querySelectorAll('#scene-dialog [data-tree-row]').length, removes: window.__calls.treeRemoveDialog ?? 0, archived: Array.from(document.querySelectorAll('#scene-dialog [data-tree-row][aria-level="2"]')).map((e) => e.dataset.treeRow) }),
   comp: () => ({ tags: document.querySelectorAll('[data-collection-remove]').length, value: q('textarea')?.value }),
   rename: () => {
@@ -4630,9 +4643,11 @@ async function runChecks(page, only) {
     '全選 → ⋯ → 移除… → 確定': await bulk('bulkBarWhen', ['全選'], ['⋯', 1, '確定']),
     '全選 → 經過提示列 → 移除… → 確定': await bulk('bulkBarHint', ['全選', '提示列'], ['移除…', '確定']),
     '勾選 → Delete': await bulk('bulkBar', pair, ['Delete']),
+    '對話框裡 全部移除': await bulk('bulkBarBoxed', [...pair, '張美玲'], ['移除']),
+    '對話框裡 ⋯ → 移除': await bulk('bulkBarBoxedNarrow', pair, ['⋯', 2]),
   }
-  check('F-bulk-remove', 'contract', '從批次動作列移除勾選的列(直接、從確認框、收進「⋯」的;表格、產品自組清單、樹),或停在勾選框上按 Delete → 焦點到下一列的勾選框(樹 = 下一列),清空(逐一勾完、按「全選」)→ 表格本身,滑鼠的不畫框(修前都掉到 body)',
-    JSON.stringify(onward) === JSON.stringify({ '移除': 'BUTTON:選取 張美玲|框', '移除,滑鼠': 'BUTTON:選取 張美玲', '移除… → 確定': 'BUTTON:選取 張美玲|框', '⋯ → 移除,有選取才掛': 'BUTTON:選取 張美玲|框', '全部移除': 'DIV:姓名沒有資料|框', '自組清單 ⋯ → 移除': 'BUTTON:選取 張美玲|框', '樹 移除': 'DIV:張美玲|框', '全選 → 移除': 'DIV:姓名沒有資料|框', '全選 → ⋯ → 移除… → 確定': 'DIV:姓名沒有資料|框', '全選 → 經過提示列 → 移除… → 確定': 'DIV:姓名沒有資料|框', '勾選 → Delete': 'BUTTON:選取 張美玲|框' }), onward)
+  check('F-bulk-remove', 'contract', '從批次動作列移除勾選的列(直接、從確認框、收進「⋯」的;表格、產品自組清單、樹),或停在勾選框上按 Delete → 焦點到下一列的勾選框(樹 = 下一列),清空(逐一勾完、按「全選」)→ 表格本身,滑鼠的不畫框;整塊放在對話框裡也一樣(修前都掉到 body)',
+    JSON.stringify(onward) === JSON.stringify({ '移除': 'BUTTON:選取 張美玲|框', '移除,滑鼠': 'BUTTON:選取 張美玲', '移除… → 確定': 'BUTTON:選取 張美玲|框', '⋯ → 移除,有選取才掛': 'BUTTON:選取 張美玲|框', '全部移除': 'DIV:姓名沒有資料|框', '自組清單 ⋯ → 移除': 'BUTTON:選取 張美玲|框', '樹 移除': 'DIV:張美玲|框', '全選 → 移除': 'DIV:姓名沒有資料|框', '全選 → ⋯ → 移除… → 確定': 'DIV:姓名沒有資料|框', '全選 → 經過提示列 → 移除… → 確定': 'DIV:姓名沒有資料|框', '勾選 → Delete': 'BUTTON:選取 張美玲|框', '對話框裡 全部移除': 'DIV:姓名沒有資料|框', '對話框裡 ⋯ → 移除': 'BUTTON:選取 張美玲|框' }), onward)
   })
 
   await part(STYLED, async () => {

@@ -231,6 +231,7 @@ let detachingFocus: Element | null = null
  * 這一塊(下方 `useFocusLayer`)要從畫面拿掉的那一刻呼叫:它的 ref 收到 null,節點還在頁面上(同 DataTable 列接力的時機)。
  * 焦點在它裡面、或在從它開出來的浮層裡(確認框、「⋯」選單)→ 還給進來之前的那一顆;那一顆不在了、或停用了 → 登記過的接力落點
  * (跟著被移除的列走了 → 清單登記的;它住在另一塊裡、那一塊也一起消失 → 那一塊登記的),都沒有 → 它所在的浮層。焦點在別處、或已被別處接走 → 不搶。
+ * 清單的列排在它前面拆,清單的接力就先搬好焦點 —— 所以每次算落點都先看「焦點現在還掉著嗎」,接好了就回 null,不往下找退路。
  */
 function returnFocusFromDetachingLayer(layer: HTMLElement): void {
   const doc = layer.ownerDocument
@@ -239,6 +240,9 @@ function returnFocusFromDetachingLayer(layer: HTMLElement): void {
   if (!opener || !resting) return
   const overlay = overlayAround(layer)
   const landing = () => {
+    // 「掉了沒」對著它所在的浮層問,不對著要去的那一顆問:清空後焦點在表格本身,表格也包著要去的那顆按鈕,會被當成掉了
+    const now = doc.activeElement
+    if (now !== overlay && !isFocusLost(now, overlay) && !resting.layers.some((open) => open.contains(now))) return null
     const to = canTakeFocus(opener) ? opener : (takeRemovedOpenerReplacement(opener) ?? overlay)
     // 還給包著它的浮層(記的就是浮層本身,或記的那一顆不在了)→ 浮層裡第一個接得住的控件(同打開時的落點,這一塊已經不在),都沒有才是外框
     return to?.matches(OVERLAY_SELECTOR) ? (firstOpenFocusTarget(to, null) ?? to) : to
@@ -251,7 +255,7 @@ function returnFocusFromDetachingLayer(layer: HTMLElement): void {
     const now = doc.activeElement
     if (layer.isConnected || resting.layers.some((open) => open.isConnected && open.contains(now))) return
     const to = landing()
-    if (to && isFocusLost(now, to)) handFocusTo(to, { preventScroll: getLastUserInput().kind === 'pointer' })
+    if (to) handFocusTo(to, { preventScroll: getLastUserInput().kind === 'pointer' })
   })
 }
 
