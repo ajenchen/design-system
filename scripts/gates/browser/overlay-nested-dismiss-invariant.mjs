@@ -75,7 +75,7 @@
  *   N-foreign-later        清單開著時由程式打開、錨在頁面別處的浮層 → 按它 → 清單關(晚開、錨點不在清單裡)
  *   N-reanchored-earlier   清單之前就開著的浮層、後來改錨到清單第一列 → 按它 → 清單關(錨點在清單裡、但早開)
  *   T-<寫法>-esc           三層對話框用鍵盤一層一層打開(焦點每次進到新的那一層)→ 按三次 Esc → 每次只關最上面那一層、焦點回開它的那顆按鈕
- *   T-<寫法>-outside       同一疊用滑鼠打開 → 按在露出來的下面那一層上、最後按在頁面上 → 每次只關最上面那一層、焦點同上
+ *   T-<寫法>-outside       同一疊用滑鼠打開 → 按在露出來的下面那一層上、最後按在頁面上 → 每次只關最上面那一層、焦點同上;再開一層用中鍵按頁面,一樣
  *   T-<寫法>-cover         三層、兩層、一層、全關,每一步各量一次:遮罩張數 = 層數、鋪滿視窗、淺深色都看得見;露出來的下面那一層按下去是最上面那張遮罩;
  *                          頁面與被蓋住的層 aria-hidden、最上面那一層沒有;滾輪在頁面與被蓋住的層上都捲不動,最上面那一層自己捲得動,全關之後頁面捲得動
  *                          寫法 = nested(一層寫在另一層裡;第一、三層用 DialogTrigger,第二層由產品自己的狀態打開;開著收起動畫)/
@@ -212,7 +212,7 @@ const MUTANTS = [
     file: 'components/SelectMenu/select-menu.tsx',
     // 「緊接著的那一下」是按下當下判點外時才成立的形狀:延到 click 才判的 Radix(popover 1.3 起)在 click 冒泡到 document 時才叫 onInteractOutside,
     // 這時掛上的 click 攔截吞到的是**再下一下**(下一個情境打開宿主那一下 → 儀器失效「popover 宿主沒有打開」,CI 47655181678 3/5)。
-    // 所以在「按下當下判」的依賴環境裡做(範圍下緣的時點;同環境乾淨基準必須全綠)
+    // 所以在「按下當下判」的依賴環境裡做(同環境乾淨基準必須全綠)
     // DS 自己補的「剛打開就按在外面」那一下一律等 click 過後才判(popover.tsx useDroppedOutsidePress),與依賴環境無關 → 只認還在派送中的按下(eventPhase ≠ 0)
     env: POINTERDOWN_OUTSIDE_ENV,
     expectRed: [
@@ -227,8 +227,8 @@ const MUTANTS = [
     what: 'InlineEdit 指標那條路把任何 popper / listbox / dialog 都當成本 edit 開的浮層(修前的寫法;裝著它的 Dialog / Popover 也算)—— focusout 那條不動',
     file: 'components/InlineEdit/inline-edit.tsx',
     // 延到 click 才判點外的 Radix 上,指標那條拆掉,點宿主空白也照樣回檢視 → 一列都不紅(CI 47655181678 4/5;本機新鎖檔同)——
-    // 結算的是哪一條路沒有逐步量(推論:彈出層延到 click 才關,焦點先照常移走,focusout 那條先結算)。指標那條是為「按下當下判」的時點寫的
-    // (DS 範圍下緣),所以在那個依賴環境裡做:本機實量剛好紅 I-popover-blank / I-dialog-blank / I-sheet-blank,同環境乾淨基準全綠
+    // 結算的是哪一條路沒有逐步量(推論:彈出層延到 click 才關,焦點先照常移走,focusout 那條先結算)。指標那條是為「按下當下判」的時點寫的,
+    // 所以在那個依賴環境裡做:本機實量剛好紅 I-popover-blank / I-dialog-blank / I-sheet-blank,同環境乾淨基準全綠
     env: POINTERDOWN_OUTSIDE_ENV,
     expectRed: ['I-popover-blank', 'I-dialog-blank', 'I-sheet-blank'],
     apply: (src) => replaceOnce(src, /window\.setTimeout\(\(\) => \{ if \(!finalizedRef\.current && !ownTree\.owns\(e\)\) commit\(false\) \}, 0\)/,
@@ -1530,8 +1530,18 @@ async function runChecks(page) {
       await d.settle(); await d.focusStable()
       byMouse.push(await stackNow())
     }
-    check(`T-${kind}-outside`, 'contract', `三層對話框(${how})用滑鼠打開 → 按在第二層、第一層、頁面上 → 每次只關最上面那一層、焦點回開它的那顆按鈕`,
-      same(byMouse, STACK_CLOSED), { byMouse })
+    // 中鍵:Radix 對左鍵以外的鍵在按下當下就關,瀏覽器接著才處理那一下按壓的焦點(2026-12-24 前有收起動畫時焦點留在頁面)。上面沒關完就不再開,那一列已經紅
+    let byMiddle = null
+    if (byMouse.at(-1).open.length === 0) {
+      await pressOn('[data-opens="1"]', '打開第 1 層的按鈕')
+      await opened(1)
+      await page.mouse.click(...PAGE_POINT, { button: 'middle' })
+      await stackGone(1)
+      await d.settle(); await d.focusStable()
+      byMiddle = await stackNow()
+    }
+    check(`T-${kind}-outside`, 'contract', `三層對話框(${how})用滑鼠打開 → 按在第二層、第一層、頁面上 → 每次只關最上面那一層、焦點回開它的那顆按鈕;再開一層用中鍵按頁面,一樣`,
+      same(byMouse, STACK_CLOSED) && same(byMiddle, STACK_CLOSED.at(-1)), { byMouse, byMiddle })
     await finish()
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })

@@ -1896,7 +1896,7 @@ if grep -q '^C35:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - 會蓋住內容的一層(sticky / fixed / absolute)用了 bg-surface($(_JSX_LIST C35))→ 深色的 bg-surface 是半透明,底下的字會透上來,淺色看不出來。換成不透明的底:黏住的列站在頁面上 → bg-canvas;站在 bg-surface 的容器裡 → bg-canvas bg-[image:linear-gradient(var(--surface),var(--surface))];浮在內容上的一塊 → bg-surface-raised(color.spec.md「Surface 分層」)。\n"
 fi
 if grep -q '^C36:' <<<"$JSX_RULE_HITS"; then
-  VIOLATIONS="${VIOLATIONS}  - 附件沒接點擊,點了沒反應、檔案打不開($(_JSX_LIST C36))→ 接 onClick,預設用 <FileViewer> 打開(file-item.spec.md「surface=\"form\"」Row-click);只給 onDownload 不夠,沒有 status 時元件不畫下載鈕。上傳中的列給 status。\n"
+  VIOLATIONS="${VIOLATIONS}  - 附件沒接點擊,點了沒反應、檔案打不開($(_JSX_LIST C36))→ 接 onClick,預設用 <FileViewer> 打開(file-item.spec.md「表單 / 訊息附件」Row-click);只給 onDownload 不夠,沒有 status 時元件不畫下載鈕。上傳中的列給 status。\n"
 fi
 if grep -q '^C37:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - 「更多」鈕(只有三點圖示)畫了框($(_JSX_LIST C37))→ 一律不畫框,旁邊的鈕有框也一樣:拿掉 variant(只有圖示的 Button 預設無框)或寫 variant=\"text\"(action-bar.spec.md「六、溢出選單」)。圖示用直的 MoreVertical。\n"

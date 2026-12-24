@@ -104,7 +104,7 @@ function transientLayerJustRemoved(): HTMLElement | null {
 /**
  * 開啟者住在一個會跟著關掉的選單 / 浮層裡時,改記它的觸發鈕(往上一路找到頁面上常駐的那一顆):
  * Radix DropdownMenu / ContextMenu 的內容帶 `aria-labelledby` = 觸發鈕 id、子選單內容亦同(`@radix-ui/react-menu` 1.2.x dist `aria-labelledby: subContext.triggerId`);
- * Popover 內容沒有 `aria-labelledby` 指向觸發鈕,改找 `[aria-controls="<content id>"]`(Radix PopoverTrigger / DialogTrigger 都寫這個)。
+ * Popover 內容沒有 `aria-labelledby` 指向觸發鈕(有標題時指到自己裡面的標題,不算),改找 `[aria-controls="<content id>"]`(Radix PopoverTrigger / DialogTrigger 都寫這個)。
  * 這一層在同一刻關掉、另一層打開(選單底部的按鈕「收起選單 + 開對話框」)時,觸發鈕上的 `aria-controls` 已經拿掉(Radix 1.3 起)→ 用這一層打開時記下的開啟者(`layerOpeners`)。
  * 2026-12-22 前少了這一步:從行事曆「來源」選單開「新增來源」,關掉後焦點掉到 body。
  * 不在任何選單 / 浮層裡 → 原樣回傳。
@@ -118,7 +118,8 @@ export function persistentOpenerOf(opener: HTMLElement | null): HTMLElement | nu
     seen.add(content)
     const doc = current.ownerDocument
     const labelledBy = content.getAttribute('aria-labelledby')
-    const trigger = (labelledBy ? doc.getElementById(labelledBy) : null)
+    const label = labelledBy ? doc.getElementById(labelledBy) : null
+    const trigger = (label && !content.contains(label) ? label : null)
       ?? (content.id ? doc.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(content.id)}"]`) : null)
       ?? layerOpeners.get(content)
     if (!(trigger instanceof HTMLElement) || content.contains(trigger)) return current
@@ -340,7 +341,8 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
  *     被重新打開時加回去。卸載時 `aria-hidden` 套件照它自己的計數撤 —— 已拿掉的屬性再拿一次什麼都不做,計數不受影響。
  *     React Aria 同一件事的做法:`ariaHideOutside` 綁在 `state.isOpen`,關閉那一刻就撤(`useModalOverlay`,
  *     https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/overlays/useModalOverlay.ts)。
- * (2)關閉那一刻的歸還沒能落地(焦點還在正在收起的內容裡:開啟者被別的鎖蓋著,例如並存模式的宿主 inert)→ 卸載時照舊再還一次,
+ * (2)卸載那一刻焦點還掉著 → 照舊再還一次。兩種來路:關閉那一刻的歸還沒能落地(焦點還在正在收起的內容裡:開啟者被別的鎖蓋著,例如並存模式的
+ *     宿主 inert);或還成了、又被同一下按壓搬到頁面(中鍵按遮罩:Radix 對左鍵以外的鍵在按下當下就關,瀏覽器接著才處理那一下按壓的焦點),
  *     不擋 Radix 的預設(否則焦點會留在 body)。
  * 指標**不**提早放:遮罩在收起動畫期間還看得到、還蓋著頁面,這段時間點下去沒有反應 = 看得到的範圍等於會觸發的範圍
  * (React Aria 的 ModalOverlay 在收起期間同樣留著 underlay 擋點擊)。
@@ -356,7 +358,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
   onOpenAutoFocus?: (event: Event) => void
   /** consumer 沒擋時 Radix 自己會做的那一步(例:Popover 非 modal —— 沒互動過外面就還給觸發點) */
   radixDefault: (event: Event) => void
-  /** Radix modal(Dialog / Sheet):收起那一刻一併撤掉這次開啟加上的 `aria-hidden`、歸還沒落地時卸載再還一次(見上方說明) */
+  /** Radix modal(Dialog / Sheet):收起那一刻一併撤掉這次開啟加上的 `aria-hidden`、卸載時焦點還掉著就再還一次(見上方說明) */
   modal?: boolean
 }): {
   /** 掛在內容節點上(與 forwarded ref 合併) */
@@ -365,8 +367,6 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
   onCloseAutoFocus: (event: Event) => void
 } {
   const handledRef = React.useRef(false)
-  /** modal:關閉那一刻的歸還沒落地(焦點還在正在收起的內容裡)→ 卸載時再還一次 */
-  const missedRef = React.useRef(false)
   const latest = React.useRef({ onCloseAutoFocus, onOpenAutoFocus, radixDefault, modal })
   latest.current = { onCloseAutoFocus, onOpenAutoFocus, radixDefault, modal }
   const observed = React.useRef<{ node: HTMLElement; observer: MutationObserver } | null>(null)
@@ -400,10 +400,8 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
           latest.current.onCloseAutoFocus?.(event)
           if (!event.defaultPrevented) latest.current.radixDefault(event)
         })
-        missedRef.current = !!hiddenBefore && node.contains(doc.activeElement)
       } else if (!closed && handledRef.current) {
         handledRef.current = false
-        missedRef.current = false
         node.inert = false
         for (const el of revealed) if (el.isConnected && el.hasAttribute('data-aria-hidden')) el.setAttribute('aria-hidden', 'true')
         revealed = []
@@ -419,13 +417,11 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
   const handleCloseAutoFocus = React.useCallback((event: Event) => {
     if (handledRef.current) {
       handledRef.current = false
-      const missed = missedRef.current
-      missedRef.current = false
       const doc = event.currentTarget instanceof Node ? event.currentTarget.ownerDocument : null
       const active = doc?.activeElement
-      // 關閉那一刻沒還成、焦點也沒被使用者帶到別處(還在內容裡或掉到 body)→ 照原路再還一次(見上方說明 (2));其餘擋掉第二次
+      // modal:焦點還掉著(在內容裡或掉到 body)、沒被使用者帶到別處 → 照原路再還一次(見上方說明 (2));其餘擋掉第二次
       const lost = !active || active === doc?.body || (event.currentTarget instanceof Node && event.currentTarget.contains(active))
-      if (!(missed && lost)) {
+      if (!(latest.current.modal && lost)) {
         event.preventDefault()
         return
       }
