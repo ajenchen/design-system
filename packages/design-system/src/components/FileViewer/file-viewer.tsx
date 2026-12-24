@@ -57,7 +57,7 @@ import type {
 import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { HIDE_AT_END_UNLESS_KEYBOARD } from "@/design-system/lib/focusable-disabled"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
-import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
+import { escapeLayerProps, isEscapeForControl, withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { pressLandedInDom } from "@/design-system/lib/pointer-press"
 import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
@@ -531,11 +531,18 @@ const InfoPanel = React.memo(function InfoPanel({
     setDraft(file.description ?? '')
   }, [file.id, file.description])
 
+  const saved = file.description ?? ''
+  const dirty = !readOnly && draft !== saved
+
   const commit = () => {
-    if (readOnly) return
-    if (draft !== (file.description ?? '')) {
-      onDescriptionChange?.(file.id, draft)
-    }
+    if (dirty) onDescriptionChange?.(file.id, draft)
+  }
+
+  // 改過還沒存的說明是輸入框自己的一層:第一下 Esc 回到存著的那一份、檢視器不關,第二下才關
+  //(keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」)。組字中的 Esc 是取消選字,不還原。
+  const restoreOnEscape = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Escape' || !dirty || isImeComposing(e) || !isEscapeForControl(e)) return
+    setDraft(saved)
   }
 
   const sizeText = formatBytes(file.size)
@@ -587,6 +594,8 @@ const InfoPanel = React.memo(function InfoPanel({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commit}
+            onKeyDown={restoreOnEscape}
+            {...escapeLayerProps(dirty)}
             readOnly={readOnly}
             placeholder={readOnly ? labels.descriptionPlaceholderReadOnly : labels.descriptionPlaceholderEdit}
             rows={5}
