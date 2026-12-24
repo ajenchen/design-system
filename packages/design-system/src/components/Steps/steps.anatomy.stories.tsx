@@ -368,7 +368,7 @@ export const Accessibility = {
         <li>
           W3C APG 沒有正式的步驟條 pattern,本元件照{' '}
           <a href="https://github.com/carbon-design-system/carbon/blob/7e1d5e5492fd70ab8ec901114898c12a374cea98/packages/react/src/components/ProgressIndicator/ProgressIndicator.tsx#L313-L348" target="_blank" rel="noreferrer">Carbon ProgressIndicator</a>{' '}
-          的做法:整條是 <code>{'<ol>'}</code>;可點的步驟是 <code>role="button"</code>;目前那一步帶 <code>aria-current="step"</code>;圓形指示點是 <code>aria-hidden</code>,狀態由看不見的文字念出「第 N 步,共 M 步,狀態」。
+          的做法:整條是 <code>{'<ol>'}</code>;可點的步驟是 <code>role="button"</code>;目前那一步帶 <code>aria-current="step"</code>;圓形指示點是 <code>aria-hidden</code>,狀態由看不見的文字念出「第 N 步，共 M 步，狀態」。
         </li>
         <li>步驟條要有名字:<code>{'<Steps aria-label="註冊流程進度">'}</code>。</li>
         <li><kbd>Tab</kbd> 一個一個停在可點的步驟上(不用方向鍵切換);目前那一步、還沒解鎖的步、<code>readOnly</code> 的步驟條都不停。</li>

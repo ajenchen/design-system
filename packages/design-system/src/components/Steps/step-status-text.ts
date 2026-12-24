@@ -1,7 +1,7 @@
 import type { StepContentState } from './steps'
 
 /**
- * 步驟狀態的讀屏文字 —— Steps 每一步 header 的 sr-only「第 N 步,共 M 步,{狀態}」與 TreeView 步驟導覽樹的步驟結果
+ * 步驟狀態的讀屏文字 —— Steps 每一步 header 的 sr-only「第 N 步，共 M 步，{狀態}」與 TreeView 步驟導覽樹的步驟結果
  * (列的 `aria-describedby`)共用這一份。
  *
  * owner = Steps(`steps.spec.md`「A11y 預設」sr-only 狀態文字;對齊 Carbon ProgressIndicator `--assistive-text`);

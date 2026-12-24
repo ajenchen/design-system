@@ -1145,7 +1145,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     await mutate('R11')
     const coachText = await page.evaluate(() => document.querySelector('[role="dialog"].w-80')?.textContent ?? '')
     const enCoach = ['Next', 'Skip', 'Previous', 'Done', ' of '].filter((w) => coachText.includes(w))
-    rec('R11', enCoach.length === 0 && coachText.includes('第 1 步,共 3 步'), `Coachmark 多步導覽卡片:英文預設 ${enCoach.join(' / ') || '-'};步驟計數${coachText.includes('第 1 步,共 3 步') ? '是' : '不是'}「第 1 步,共 3 步」`)
+    rec('R11', enCoach.length === 0 && coachText.includes('第 1 步，共 3 步'), `Coachmark 多步導覽卡片:英文預設 ${enCoach.join(' / ') || '-'};步驟計數${coachText.includes('第 1 步，共 3 步') ? '是' : '不是'}「第 1 步，共 3 步」`)
     await open('design-system-components-profilecard-設計規格--section-matrix')
     await mutate('R11')
     // 只看元件畫出來的字(葉節點全文 = 預設詞),不看規格頁的說明表格與段落(那裡寫 View more 是在講區塊名)
