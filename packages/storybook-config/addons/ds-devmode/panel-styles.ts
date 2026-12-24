@@ -4,7 +4,7 @@ export const panelStyles = `
   --ink:#182231; --sub:#526174; --muted:#5d697b; --line:#e1e6ec; --paper:#fff; --tint:#f3f5f8;
   --link:#075bc9; --selected:#e8f2ff; --token:#6535bc; --chip:#f4efff; --dist:#b72524; --red-bg:#fff0ef;
   --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
-  --gutter:16px;
+  --gutter:16px; --row:calc(12px*1.45 + 10px);
   height:100%; container-type:inline-size; box-sizing:border-box; overflow:auto; isolation:isolate;
   color:var(--ink); background:var(--paper); font:12px/1.45 system-ui,sans-serif;
   font-variant-numeric:tabular-nums; overflow-wrap:anywhere; scrollbar-width:thin; color-scheme:light;
@@ -39,34 +39,48 @@ export const panelStyles = `
   & [role=status]:empty {display:none}
   & .copied {position:relative}
   & .notice {position:absolute;z-index:2;top:calc(100% + 4px);right:0;min-width:max-content;border-radius:5px;padding:4px 8px;box-shadow:0 2px 8px #0002;background:var(--ink);color:var(--paper);font:12px/1.5 system-ui;pointer-events:none}
-  & .layers {padding:10px var(--gutter);border-bottom:1px solid var(--line)}
-  & .path {gap:7px;min-height:27px}
+  /* One block: 8px below a line of text, 12px below a framed box and at the edges. */
+  & .layers {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px var(--gutter);border-bottom:1px solid var(--line)}
+  & .path {gap:7px}
   & .path > svg {color:var(--token)}
-  & .path button {white-space:nowrap;font-weight:500;flex:none;padding:3px 4px;color:var(--sub);gap:3px}
+  /* The buttons are taller than the title, but they must not push the next line away from it. */
+  & .path button {white-space:nowrap;font-weight:500;flex:none;padding:3px 4px;margin-block:-3px;color:var(--sub);gap:3px}
   & .path strong {font-weight:670;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none}
   & .component {flex:0 1 auto;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   & .path .component {min-width:56px}
-  & .origin {flex-wrap:wrap;margin-top:4px;padding-left:24px}
-  /* Names that arrive after the pick share the one line kept for them. */
-  & .origin[data-late] {flex-wrap:nowrap;min-height:calc(11px*1.4 + 4px)}
-  & .origin[data-late]:has([role=status]) {padding:0}
-  & .origin[data-late] span.note {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* As high as the text beside it, so a name never makes its row taller. */
+  & :is(.parts,.trail) .component {padding-block:1px}
+  /* Names that arrive after the pick take over the place of the note beside the title. The state always fits. */
+  & .late {display:flex;flex:99 1 0;min-width:60px;max-width:max-content;min-height:calc(11px*1.4 + 4px);align-items:center}
+  & .late .note {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* While the place is empty it stays behind the size, where it leaves no gap. */
+  & .late:empty {order:1;min-width:0}
+  & .late:empty ~ :is(.push,button) {order:2}
+  /* This line starts where the title starts. */
+  & .origin {flex-wrap:wrap;min-height:calc(11px*1.4 + 4px);padding-left:24px}
+  /* An icon needs its first line for its own name, so its late names share one line below. The older names give way. */
+  & .origin[data-late] {flex-wrap:nowrap}
+  & .origin[data-late] .note {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  & .origin[data-late] .component {flex:none}
   & .dims {color:var(--sub);white-space:nowrap;flex:none}
-  & .trail {display:grid;gap:1px;max-height:195px;overflow:auto;margin-block:6px;border:1px solid var(--line);border-radius:7px;padding:4px}
+  & .trail {display:grid;gap:1px;max-height:195px;overflow:auto;border:1px solid var(--line);border-radius:7px;padding:4px}
+  & .trail:not(:last-child) {margin-bottom:4px}
   & .trail button, & .trail [aria-current] {display:flex;align-items:center;justify-content:start;gap:6px;text-align:left;padding:5px 8px}
-  & .trail [aria-current] {color:var(--token);background:var(--chip);border-radius:5px;font-weight:600}
+  /* The title may be cut short, so the names are always complete here, where the keyboard can reach. */
+  & .trail [aria-current] {flex-wrap:wrap;color:var(--token);background:var(--chip);border-radius:5px;font-weight:600}
   & .trail [aria-current] .component {background:var(--paper)}
   & .trail small {color:var(--sub);margin-left:auto;white-space:nowrap;font-size:11px}
   & .trail code {color:var(--sub);font-size:11px}
   & .trail .name ~ * {flex:none}
-  & .parts {margin-top:7px;gap:9px}
-  & .parts > .note {white-space:nowrap;flex:none}
+  /* The label belongs to the first line of parts, not to the middle of all of them. */
+  & .parts {align-items:flex-start;gap:9px}
+  & .parts > .note {display:flex;align-items:center;min-height:var(--row);white-space:nowrap;flex:none}
   & .part-list {flex-wrap:wrap;flex:1}
   & .part-list button {max-width:100%;gap:6px;border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-weight:550}
   & .part-list svg {color:var(--token)}
   & .part-list span, & .trail .name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   & .part-list small {flex:none;color:var(--sub);white-space:nowrap;font-size:11px;font-weight:400}
-  & .pager {gap:2px;color:var(--sub)}
+  & .pager {gap:2px;min-height:var(--row);color:var(--sub)}
   & .pager button {font-size:18px;line-height:1;min-width:24px}
   & .grid {display:grid;grid-template-columns:minmax(0,1fr)}
   & section {padding:10px var(--gutter) 12px;border-bottom:1px solid var(--line)}
@@ -145,15 +159,17 @@ export const panelStyles = `
 }
 @container (min-width:850px) {
   .ds-devmode-root .bar {position:sticky;top:0;gap:10px;padding-block:6px}
-  .ds-devmode-root .layers {display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:6px}
+  .ds-devmode-root .layers {display:flex;align-items:flex-start;gap:8px 16px;flex-wrap:wrap;padding-block:6px}
+  .ds-devmode-root :is(.path,.origin) {min-height:var(--row)}
   .ds-devmode-root .path {max-width:44%}
-  .ds-devmode-root .origin {margin:0;padding:0}
-  .ds-devmode-root .origin[data-late] {flex:99 1 100px;max-width:max-content}
-  .ds-devmode-root .parts {flex:1 1 200px;min-width:0;margin:0;border-left:1px solid var(--line);padding-left:16px}
-  /* One part fits beside any name. More of them would be squeezed onto new lines, so they start on their own. */
-  .ds-devmode-root .layers:has(> .origin[data-late]) {row-gap:6px}
-  .ds-devmode-root .origin[data-late] + .parts {min-width:min-content}
-  .ds-devmode-root .origin[data-late] + .parts:has(button ~ button) {flex-basis:100%;border:0;padding:0}
+  /* The title keeps one width whatever the name, so the layers beside it don't wrap when it arrives. */
+  .ds-devmode-root .late {width:0}
+  .ds-devmode-root .late:empty {min-width:60px}
+  .ds-devmode-root .late ~ .push {flex:1 1 0;width:40px}
+  .ds-devmode-root .origin {flex:1 1 0;padding:0}
+  .ds-devmode-root .parts {flex:1 1 200px;min-width:0;border-left:1px solid var(--line);padding-left:16px}
+  /* A line below the title takes the rest of its row, so the layers get a row of their own. */
+  .ds-devmode-root .origin + .parts {flex-basis:100%;border:0;padding:0}
   .ds-devmode-root .trail {order:3;flex-basis:100%;margin:0}
   .ds-devmode-root .part-list button {max-width:200px}
   .ds-devmode-root .grid {grid-template-columns:minmax(282px,30%) minmax(0,1fr) minmax(0,1fr)}
@@ -169,9 +185,11 @@ export const panelStyles = `
   .ds-devmode-root > * {--gutter:10px}
   .ds-devmode-root .bar {gap:4px}
   .ds-devmode-root .bar .segment button {padding-inline:5px}
-  .ds-devmode-root .path {gap:5px;flex-wrap:wrap}
+  .ds-devmode-root .path {gap:8px 5px;flex-wrap:wrap}
   .ds-devmode-root .path:has(+ .origin[data-late]) {flex-wrap:nowrap}
   .ds-devmode-root .path strong {max-width:44%}
+  /* Here the name decides where the line breaks, so an empty place counts as well. */
+  .ds-devmode-root .late:empty {min-width:60px}
   .ds-devmode-root .box .inside i, .ds-devmode-root .copy span.copy-text {display:none}
   .ds-devmode-root .copy {padding-inline:7px}
   .ds-devmode-root .part-list button {padding-inline:5px;gap:4px}
@@ -183,7 +201,7 @@ export const panelStyles = `
   .ds-devmode-root .mode-menu>summary .mode-label {display:none}
   .ds-devmode-root .path {display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto}
   .ds-devmode-root .path strong {max-width:none}
-  .ds-devmode-root .path .component {grid-row:2;grid-column:2/-1;justify-self:start}
+  .ds-devmode-root .path :is(.late,.component) {grid-row:2;grid-column:2/-1;justify-self:start}
   .ds-devmode-root .path .push {display:none}
   .ds-devmode-root .path button {padding-inline:1px}
   .ds-devmode-root .box {grid-template-columns:minmax(20px,auto) minmax(0,1fr) minmax(20px,auto)}
