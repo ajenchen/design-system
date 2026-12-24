@@ -285,10 +285,21 @@ export function inlineActionButtons(ts, sf, nameOf = (tag) => tag.getText()) {
     return names
   }
 
-  const isIconElement = (child, icons) => isElement(child) && (icons.has(tagOf(child)) || tagOf(child) === 'svg' || isPascalIconName(tagOf(child)))
+  // 處理中的轉圈(CircularProgress)占的是同一顆圖示的位置,也算圖示(ItemInlineActionButton 的 loading)
+  const isIconElement = (child, icons) => isElement(child) && (icons.has(tagOf(child)) || tagOf(child) === 'svg' || tagOf(child) === 'CircularProgress' || isPascalIconName(tagOf(child)))
 
   /** 有效子節點,外面包的 <span> 拆開看(底色圓包著圖示也是只放圖示;2026-12-23 頭像的 × 改成這個形狀後就看不到了)。 */
-  const unwrapped = (node) => meaningfulChildren(node).flatMap((c) => (isElement(c) && tagOf(c) === 'span' ? unwrapped(c) : [c]))
+  const unwrapped = (node) => meaningfulChildren(node).flatMap(rendered)
+  /** 一個子節點實際畫出來的東西:`{忙 ? <轉圈/> : <Icon/>}` 看兩邊,`{有 && <Icon/>}` 看後面;其他表達式照舊當成看不懂的內容。 */
+  function rendered(c) {
+    if (isElement(c)) return tagOf(c) === 'span' ? unwrapped(c) : [c]
+    let x = ts.isJsxExpression(c) ? c.expression : c
+    while (x && ts.isParenthesizedExpression(x)) x = x.expression
+    if (x && ts.isConditionalExpression(x)) return [...rendered(x.whenTrue), ...rendered(x.whenFalse)]
+    if (x && ts.isBinaryExpression(x) && x.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return rendered(x.right)
+    if (x && x !== c && isElement(x)) return rendered(x)
+    return [c]
+  }
 
   /** (A) 形狀:原生 <button>,有效子節點 ≥ 1 且全部是圖示。回圖示名(第一顆)或 null。 */
   function nativeIconOnly(node, icons) {

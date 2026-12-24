@@ -882,13 +882,14 @@ const CONNECTED_SERVICES = [
 ]
 const SYNC_DELAY = 2500
 const SyncServices = () => {
+  const [activeId, setActiveId] = React.useState(CONNECTED_SERVICES[0].id)
   const [syncing, setSyncing] = React.useState<string[]>([])
   const start = (id: string, label: string) => {
     setSyncing((prev) => [...prev, id])
     setTimeout(() => { setSyncing((prev) => prev.filter((x) => x !== id)); toast({ variant: 'success', title: `「${label}」已同步` }) }, SYNC_DELAY)
   }
   return (
-    <SidebarProvider defaultActiveId="mailbox">
+    <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
       <Sidebar collapsible="icon">
         <SidebarContent>
           <SidebarGroup>
@@ -913,7 +914,7 @@ const SyncServices = () => {
           </SidebarGroup>
         </SidebarContent>
       </Sidebar>
-      <PageContent title="待處理議題"><PendingIssuesView /></PageContent>
+      <PageContent title={CONNECTED_SERVICES.find((s) => s.id === activeId)?.label ?? ''}><PendingIssuesView /></PageContent>
       <Toaster />
     </SidebarProvider>
   )
