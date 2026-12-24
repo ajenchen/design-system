@@ -298,18 +298,37 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     // 沒有 control 宣告時 controlHeight 一直是 null,畫面不變。
     const [controlHeight, registerControlHeight] = React.useState<'fill' | null>(null)
     const fillsHeight = controlHeight === 'fill'
-    // Field 的 id 只給一個控件(field-context.ts useFieldControlIdentity):排隊領,第一個領到;它卸載時由下一個接手。
-    // layout effect 由前往後跑 → 第一個 = 畫面上的第一個控件
-    const controlIdQueue = React.useRef<Array<(taken: boolean) => void>>([])
-    const claimControlId = React.useCallback((setTaken: (taken: boolean) => void) => {
-      controlIdQueue.current.push(setTaken)
-      setTaken(controlIdQueue.current[0] !== setTaken)
-      return () => {
-        const wasFirst = controlIdQueue.current[0] === setTaken
-        controlIdQueue.current = controlIdQueue.current.filter((queued) => queued !== setTaken)
-        if (wasFirst) controlIdQueue.current[0]?.(false)
+    // Field 的 id 只給一個控件(field-context.ts useFieldControlIdentity):排隊領,隊伍第一個拿到;它卸載時由下一個接手。
+    // 一起掛上時 layout effect 由前往後跑,隊伍第一個就是畫面上的第一個;後來才出現、重掛、換位置的會排錯 → settleControlId 照 DOM 先後換過來。
+    const controlIdQueue = React.useRef<Array<{ setTaken: (taken: boolean) => void; ownId: string }>>([])
+    const settleControlId = React.useCallback(() => {
+      const [holder, ...others] = controlIdQueue.current
+      if (!others.length) return
+      // 剛接手、還沒重繪的那一個,元素上還是自己的 id → 先找自己的,再找 Field 的
+      let first = holder, firstEl = document.getElementById(holder.ownId) ?? document.getElementById(id)
+      for (const other of others) {
+        const el = document.getElementById(other.ownId)
+        if (el && firstEl && firstEl.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING) [first, firstEl] = [other, el]
       }
-    }, [])
+      if (first === holder) return
+      controlIdQueue.current = [first, ...controlIdQueue.current.filter((queued) => queued !== first)]
+      holder.setTaken(true)
+      first.setTaken(false)
+    }, [id])
+    const claimControlId = React.useCallback((setTaken: (taken: boolean) => void, ownId: string) => {
+      const claim = { setTaken, ownId }
+      controlIdQueue.current.push(claim)
+      setTaken(controlIdQueue.current[0] !== claim)
+      return () => {
+        const wasFirst = controlIdQueue.current[0] === claim
+        controlIdQueue.current = controlIdQueue.current.filter((queued) => queued !== claim)
+        if (!wasFirst) return
+        controlIdQueue.current[0]?.setTaken(false)
+        settleControlId()
+      }
+    }, [settleControlId])
+    // 換位置沒有人掛上或卸下 → 每次重繪後對一次;只有一個控件時什麼都不做
+    React.useLayoutEffect(settleControlId)
     const registerFillToGroup = groupCtx.registerFill
     React.useLayoutEffect(() => {
       if (!registerFillToGroup) return undefined
@@ -361,11 +380,12 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
         registerControlCount,
         registerControlHeight,
         claimControlId,
+        settleControlId,
         orientation,
         controlLayout,
         hasFieldWrapper: true,
       }),
-      [id, labelId, defaultDescriptionId, descriptionId, errorId, mode, variant, disabled, required, invalid, size, sizeExplicit, registerPreferredSize, registerControlError, countId, registerControlCount, registerControlHeight, claimControlId, orientation, controlLayout]
+      [id, labelId, defaultDescriptionId, descriptionId, errorId, mode, variant, disabled, required, invalid, size, sizeExplicit, registerPreferredSize, registerControlError, countId, registerControlCount, registerControlHeight, claimControlId, settleControlId, orientation, controlLayout]
     )
 
     // Control area：兩種佈局模型,「第一行內容中線」都錨在 field-height/2,

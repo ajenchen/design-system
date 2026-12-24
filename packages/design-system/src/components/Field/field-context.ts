@@ -70,8 +70,10 @@ export interface FieldContextValue {
    *  控件那一層跟著長高讓控件撐滿(`./field.spec.md`「FieldContext」表、`../Textarea/textarea.spec.md`「Rows / 高度控制」)。沒有 control 宣告時 Field 畫面不變。 */
   registerControlHeight?: (height: 'fill' | null) => void
   /** 控件掛載時來領 Field 的 id:同一格第一個領到、其餘用自己的(`useFieldControlIdentity`;field.spec.md「一個 Field 放一組控件」)。
-   *  `setTaken(true)` = 已經給了別的控件;回傳的函式在卸載時還回去,由下一個控件接手。 */
-  claimControlId?: (setTaken: (taken: boolean) => void) => () => void
+   *  `setTaken(true)` = 已經給了別的控件;`ownId` = 沒拿到時掛的 id;回傳的函式在卸載時還回去,由下一個控件接手。 */
+  claimControlId?: (setTaken: (taken: boolean) => void, ownId: string) => () => void
+  /** 沒拿到的控件換上自己的 id 之後呼叫:它在畫面上其實排最前面時,Field 的 id 換給它。 */
+  settleControlId?: () => void
   orientation: FieldOrientation
   controlLayout: FieldControlLayout
   hasFieldWrapper: true
@@ -520,7 +522,7 @@ export function useFieldFillHeight(active: boolean = true): void {
  *
  * `labelledBy` 給不是原生表單元素的觸發欄位(`role="combobox"` 的 div 等);`inputLabelledBy` 給原生輸入框與按鈕(拿到 Field 的 id 時由
  * `<label for>` 命名,不用再接)。`claims` = false:這個模式畫面上沒有掛 id 的元素(例:Select 的純顯示),不佔 Field 的 id。
- * 一次 layout effect 內定案(繪製前),同一格第二個以後的控件多重繪一次;只有一個控件的 Field 不多重繪。
+ * 都在 layout effect 內定案(繪製前):同一格第二個以後的控件多重繪一次,後來才出現在最前面的兩次;只有一個控件的 Field 不多重繪。
  */
 export function useFieldControlIdentity(
   own: { id?: string; ariaLabel?: string; ariaLabelledBy?: string },
@@ -532,7 +534,10 @@ export function useFieldControlIdentity(
   const [taken, setTaken] = React.useState(false)
   const field = ctx && ctx.id !== outsideCell ? ctx : null
   const claim = own.id == null && claims ? field?.claimControlId : undefined
-  React.useLayoutEffect(() => claim?.(setTaken), [claim])
+  React.useLayoutEffect(() => claim?.(setTaken, fallbackId), [claim, fallbackId])
+  // 自己的 id 掛上元素之後才比得出誰在前面
+  const settle = claim && taken ? field?.settleControlId : undefined
+  React.useLayoutEffect(() => settle?.(), [settle])
   const id = own.id ?? (field ? (claim && taken ? fallbackId : field.id) : undefined)
   const labelledBy = own.ariaLabelledBy ?? (own.ariaLabel ? undefined : field?.labelId)
   return { id, labelledBy, inputLabelledBy: field && id === field.id ? own.ariaLabelledBy : labelledBy }

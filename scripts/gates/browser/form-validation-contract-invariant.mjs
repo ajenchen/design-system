@@ -72,6 +72,7 @@
  *   G-one-id 輸入框跟每一種控件放同一格(下面 GROUP_SECONDS;編輯、唯讀、停用)→ 整頁沒有重複的 id、每個控件的讀屏名稱都對、點標籤焦點到第一個;
  *   G-own-name 自帶 aria-label 的四種觸發欄位 / 輸入框 → 名稱是自己的,不被欄位標籤蓋掉;
  *   G-takeover 第一個控件卸載 → 第二個接手 Field 的 id,點標籤焦點到它;
+ *   G-first 前面的控件後來才出現、第一個控件用 key 重掛、兩個控件換位置 → Field 的 id 都在畫面上的第一個,沒有重複的 id,點標籤焦點到它;
  *   G-cell 表格放在 Field 裡 → 格子裡的控件不拿 Field 的 id 與標籤,格子後面的輸入框才是第一個;
  *   G-label-focus 第一個控件不是原生元素(下面 FIRSTS;編輯、唯讀、停用)→ 滑鼠點標籤焦點就在它上面、選單與提示都沒開、帶指標焦點記號(不畫鍵盤焦點框);停用的不動;勾選框點一下只切一次;
  *   G-label-own-click 產品給標籤的 onClick 只跑一次、焦點照交;它擋了預設 → 不交;
@@ -124,7 +125,7 @@
  * Button 焦點離開後不回原生 disabled → R9-leave;送出成功不重設基準 → R4-saved / R9-leave / R9-saved / T-sheet;可聚焦停用不擋 click → R9-busy;
  * 三則 story 各拿掉 toast() → T-update / T-create / T-rating;建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;並排面板還焦點時拿到看不見的那顆筆 → T-panel-focus;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
  * 送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;
- * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 → G-one-id;不讓下一個接手 → G-takeover;不看自帶名稱 → G-own-name;格子也算 Field 的控件 → G-cell;
+ * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 → G-one-id;不讓下一個接手 → G-takeover;照掛載先後認第一個 → G-first;不看自帶名稱 → G-own-name;格子也算 Field 的控件 → G-cell;
  * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
  * Dialog「表單」拿掉 toast() / 打開時不 reset() → T-dialog;Sheet「編輯成員詳情」拿掉 toast() / 「建立新專案」打開時不 reset() → T-sheet。
  *
@@ -448,8 +449,8 @@ const MUTANTS = [
     id: 'field-id-for-every-control',
     what: 'Field 的 id 每個控件都給(2026-12-22 前:同一格第二個輸入框沒有名字、上傳按鈕念成前面輸入框的)',
     file: 'components/Field/field.tsx',
-    expectRed: ['G-one-id'],
-    apply: (src) => replaceOnce(src, /setTaken\(controlIdQueue\.current\[0\] !== setTaken\)/, 'setTaken(false)'),
+    expectRed: ['G-one-id', 'G-first'],
+    apply: (src) => replaceOnce(src, /setTaken\(controlIdQueue\.current\[0\] !== claim\)/, 'setTaken(false)'),
   },
   {
     id: 'people-picker-idle-takes-field-id',
@@ -463,7 +464,14 @@ const MUTANTS = [
     what: '拿著 Field id 的控件卸載後不交給下一個(標籤指到不存在的元素)',
     file: 'components/Field/field.tsx',
     expectRed: ['G-takeover'],
-    apply: (src) => replaceOnce(src, /if \(wasFirst\) controlIdQueue\.current\[0\]\?\.\(false\)/, 'void wasFirst'),
+    apply: (src) => replaceOnce(src, /controlIdQueue\.current\[0\]\?\.setTaken\(false\)/, ''),
+  },
+  {
+    id: 'field-id-by-mount-order',
+    what: '照掛載先後認第一個控件(2026-12-24 前:前面的控件後來才出現,點標籤跳到第二個)',
+    file: 'components/Field/field.tsx',
+    expectRed: ['G-first'],
+    apply: (src) => replaceOnce(src, /if \(!others\.length\) return/, 'if (others.length + 1) return'),
   },
   {
     id: 'field-label-beats-own-name',
@@ -985,6 +993,9 @@ function FieldLabelClicks() {
 function FieldGroupPairs() {
   const [withCode, setWithCode] = React.useState(true)
   window.__dropFirst = () => setWithCode(false)
+  const [moved, setMoved] = React.useState(false)
+  window.__moveFirst = () => setMoved(true)
+  const swapped = [<Input key="a" data-a="" />, <Input key="b" data-b="" />]
   return (
     <>
       {Object.entries(SECONDS).map(([kind, second]) => (
@@ -999,6 +1010,9 @@ function FieldGroupPairs() {
         <DatePicker aria-label="可聯絡日期" /><TimePicker aria-label="可聯絡時間" />
       </div></Field></div>
       <div data-pair="takeover"><Field><FieldLabel>手機</FieldLabel><div>{withCode && <Input />}<Input data-second="" /></div></Field></div>
+      <div data-pair="first-late"><Field><FieldLabel>手機</FieldLabel><div>{moved && <Input />}{moved && <Select options={CODES} />}<Input /><Input /></div></Field></div>
+      <div data-pair="first-remount"><Field><FieldLabel>手機</FieldLabel><div><Input key={String(moved)} /><Input /></div></Field></div>
+      <div data-pair="first-swap"><Field><FieldLabel>手機</FieldLabel><div>{moved ? [swapped[1], swapped[0]] : swapped}</div></Field></div>
       <div data-pair="cell"><Field><FieldLabel>明細</FieldLabel><div>
         <FieldSurfaceProvider surface="table-cell"><Input data-cell="" /></FieldSurfaceProvider><Input data-after-table="" />
       </div></Field></div>
@@ -1550,6 +1564,17 @@ async function runChecks(page) {
   await page.evaluate(() => window.__dropFirst()); await settle(page)
   const takeover = await page.evaluate(() => ({ label: document.querySelector('[data-pair="takeover"] label').htmlFor, second: document.querySelector('[data-second]').id }))
   check('G-takeover', 'contract', '第一個控件卸載 → 第二個接手 Field 的 id', takeover.second === takeover.label, takeover)
+  await page.evaluate(() => window.__moveFirst()); await settle(page)
+  const firsts = []
+  for (const id of ['first-late', 'first-remount', 'first-swap']) {
+    const got = await pair(id).evaluate((box) => {
+      const ids = [...box.querySelectorAll('[id]')].map((el) => el.id), first = box.querySelector('input, [role="combobox"]').id
+      return { label: box.querySelector('label').htmlFor, first, ids, repeated: ids.some((one, i) => ids.indexOf(one) !== i) }
+    })
+    const focused = await labelTarget(id)
+    if (got.first !== got.label || got.repeated || focused !== 0) firsts.push({ id, ...got, focused })
+  }
+  check('G-first', 'contract', '前面的控件後來才出現 / 第一個重掛 / 兩個換位置 → Field 的 id 在畫面上的第一個、沒有重複,點標籤焦點到它', firsts.length === 0, firsts)
   await cdp.detach()
 
   // ═══ 點標籤,焦點到第一個控件(field.spec.md 同名段)═══
