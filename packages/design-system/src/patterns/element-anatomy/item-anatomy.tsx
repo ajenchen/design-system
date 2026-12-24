@@ -10,6 +10,8 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from "@/design-system/components/Tooltip/tooltip"
+import { CircularProgress } from "@/design-system/components/CircularProgress/circular-progress"
+import { blockActivation, stripActivationHandlers } from "@/design-system/lib/focusable-disabled"
 import { useTruncated } from "@/design-system/hooks/use-truncated"
 import { fieldRowPaddingY } from "@/design-system/components/Field/field-wrapper"
 import { ICON_SIZE, type RowSize } from "@/design-system/tokens/uiSize/icon-size"
@@ -38,6 +40,11 @@ export interface InlineActionConfig {
    * 宿主停用 / 唯讀時整組本來就不渲染,與這個欄位無關。
    */
   disabled?: boolean
+  /**
+   * 這顆做的事還在跑(例:重新同步):圖示原位換成轉圈、擋再點、焦點留著;平常滑過才出現的,轉圈時常駐。
+   * 只給列上的按鈕用(側欄、樹);欄位在讀取 / 儲存用欄位自己的 `loading`。inline-action.spec.md「處理中」。
+   */
+  loading?: boolean
 }
 
 /**
@@ -1103,6 +1110,11 @@ export interface ItemInlineActionButtonProps
    * @default false
    */
   overlayTrigger?: boolean
+  /**
+   * 做的事還在跑:見 `InlineActionConfig.loading`。從 ⋯ 選單按的操作,傳給開選單的那顆 ⋯(這時點了不開選單)。
+   * @default false
+   */
+  loading?: boolean
 }
 
 /**
@@ -1116,7 +1128,7 @@ export interface ItemInlineActionButtonProps
 export const ItemInlineActionButton = React.forwardRef<
   HTMLButtonElement,
   ItemInlineActionButtonProps
->(({ icon: Icon, className, iconClassName, style, type = "button", size: sizeProp, hoverBgClassName, overlayTrigger = false, ...rest }, ref) => {
+>(({ icon: Icon, className, iconClassName, style, type = "button", size: sizeProp, hoverBgClassName, overlayTrigger = false, loading = false, ...rest }, ref) => {
   const contextSize = useRowSize()
   const size = sizeProp ?? contextSize
   const iconPx = ICON_SIZE[size]
@@ -1125,7 +1137,8 @@ export const ItemInlineActionButton = React.forwardRef<
   //(button.spec.md「停用不給互動回饋」、menu-item.spec.md「disabled item 不可有 hover 效果」;M24 停用字色 > 弱化字色)。
   // 停用時**根本不掛**滑過 / 按住的字色與底色 class —— 連 consumer 的 hoverBgClassName 也不掛,不靠 CSS 順序或權重去壓
   //(2026-11-26 修前:游標仍是手指、滑過字色 0.45→0.65、出 neutral-hover 底色,與啟用時相同;欄位顯示面板鎖住的欄手補 class 也壓不掉)。
-  const disabled = rest.disabled === true || rest["aria-disabled"] === true || rest["aria-disabled"] === "true"
+  // 處理中 = 可聚焦的停用(同 Button `loading`;lib/focusable-disabled.ts):不轉原生 disabled,焦點不掉
+  const disabled = loading || rest.disabled === true || rest["aria-disabled"] === true || rest["aria-disabled"] === "true"
   return (
     <button
       ref={ref}
@@ -1157,7 +1170,8 @@ export const ItemInlineActionButton = React.forwardRef<
         className
       )}
       style={{ width: iconPx, height: iconPx, ...style }}
-      {...rest}
+      {...(loading ? stripActivationHandlers(rest) : rest)}
+      {...(loading ? { disabled: undefined, "aria-busy": true, "aria-disabled": true, "data-disabled-focusable": "", onClick: blockActivation, onDoubleClick: blockActivation } : null)}
     >
       <span
         aria-hidden
@@ -1188,7 +1202,7 @@ export const ItemInlineActionButton = React.forwardRef<
           transform: "translate(-50%, -50%)",
         }}
       />
-      <Icon size={iconPx} className={cn("relative", iconClassName)} aria-hidden />
+      {loading ? <CircularProgress size={iconPx} className="relative" /> : <Icon size={iconPx} className={cn("relative", iconClassName)} aria-hidden />}
     </button>
   )
 })
@@ -1227,6 +1241,7 @@ export const ItemInlineAction = React.forwardRef<
         aria-label={action.label}
         onClick={action.onClick}
         disabled={action.disabled}
+        loading={action.loading}
         size={size}
       />
     </TooltipTrigger>
@@ -1297,9 +1312,10 @@ export const REVEAL_WHILE_POPUP_OPEN = "has-[[aria-haspopup][aria-expanded=true]
 /**
  * 滑過才出現的列尾後綴,各組共用的部分:收起(寬 0 + 透明 + 裁掉,`styles/base.css` `hover-reveal-collapsed`)+ 裡面選單開著就出現
  *(同 REVEAL_WHILE_POPUP_OPEN 的選擇器,BL-173)。出現 = `hover-reveal-expanded`(同檔):寬回到內容寬、內容截斷讓位。
+ * 裡面有一顆還在跑(`aria-busy`)也一樣出現:藏起來就看不到進度(inline-action.spec.md「處理中」,BL-970)。
  * 2026-12-03 前只切透明度(`opacity-0` → `opacity-100`)= 沒出現也佔著整顆的寬,內容提早截斷、後面留白(BL-221,workspace 回報)。
  */
-const SUFFIX_HOVER_REVEAL_BASE = "hover-reveal-collapsed has-[[aria-haspopup][aria-expanded=true]]:hover-reveal-expanded"
+const SUFFIX_HOVER_REVEAL_BASE = "hover-reveal-collapsed has-[[aria-haspopup][aria-expanded=true]]:hover-reveal-expanded has-[[aria-busy=true]]:hover-reveal-expanded"
 
 /**
  * 各組的出現條件 = 滑過那一列 / 那一列裡有**鍵盤**焦點。每一組同一個寫法,只換群組名(Tailwind 要字面字串,所以逐組寫出)。
@@ -1380,7 +1396,7 @@ export type ItemSuffixHoverGroup = ItemSuffixPushGroup | "cell"
  * 寬交給兩態:呼叫端要拿掉自己寫死的寬(ItemInlineActionButton 的 inline width 會蓋過 class)。
  */
 export function hoverRevealSelfClassName(group: ItemSuffixPushGroup): string {
-  return cn("hover-reveal-collapsed [&[aria-haspopup][aria-expanded=true]]:hover-reveal-expanded", SUFFIX_HOVER_REVEAL_BY_GROUP[group])
+  return cn("hover-reveal-collapsed [&[aria-haspopup][aria-expanded=true]]:hover-reveal-expanded aria-busy:hover-reveal-expanded", SUFFIX_HOVER_REVEAL_BY_GROUP[group])
 }
 
 export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {

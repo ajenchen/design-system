@@ -536,6 +536,7 @@ TreeItem props slots(consumer 決定 node 視覺):
 
 - **Empty(無 items)**:TreeView 不自帶 empty state UI,由 consumer 在 items 為空時顯示 `<Empty>`(file browser 常見:「此資料夾是空的」+ 上傳 CTA)
 - **Loading 整棵樹**:若資料異步載入,consumer 在 data 未到時顯示 `<CircularProgress>` 或 `<Skeleton>`,不在 TreeView 內建 loading
+- **Loading 單一列**:列尾那顆按鈕自己轉圈(`inlineActions` 的 `loading`),住 `../../patterns/element-anatomy/inline-action.spec.md`「處理中」
 - **單一 leaf node**:結構上合法(不一定要多層),視覺跟多層無差別
 - **Dark mode**:由 semantic token 自動切換,詳見 `../../tokens/color/color.spec.md`
 
