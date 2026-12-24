@@ -145,7 +145,7 @@ FileItem 大縮圖版的縮圖靠上不是例外,前綴的對齊見 `../../compo
 **規則**:Family 1(選單項)與 Family 2(清單列)裡,**推到列最右端的後綴**(開關、快捷鍵、標籤、計數、列尾動作…)與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**。寬度跟內容的選單,最長那一列剛好等於右內距;其他列更寬。
 user 原話(2026-11-29,逐字):「所以意思是要調整 item anatomy 後綴與label的最小間距？我確認一下，如果是緊跟在label後面的圖示或元件應該還是可以維持原本8而不因此變動？會變得只有置item右的後綴距離label的最小距離會改變？建議變成多少？至少不小於後綴距離右邊的距離？等於後綴距離右邊的距離應該也可以？仔細查證我上述所說」,之後回「…其他照你建議」。值「等於右內距」是 AI 建議、user 以這句採納。
 
-**列距不是 8 的列也一樣**(BL-371):看的是右內距,不是列距。以 slot 零件組的頁面列表列距 `gap-3` = 12、右內距 16 → 最小距離 16;列給 0、右邊的留白由外面的面板 / 對話框給時,等於那段留白(`--layout-space-loose`:標準 16、寬鬆 24)。
+**列距不是 8 的列也一樣**(BL-371):看的是右內距,不是列距。以 slot 零件組的頁面列表列距 `gap-3` = 12、右內距 `--layout-space-loose` → 最小距離標準 16、寬鬆 24;列給 0、右邊的留白由外面的面板 / 對話框給時,等於那段留白(同一個值)。
 
 **哪一個算「推到列最右端的後綴」**(2026-12-09,位置見「列後面的東西:三個位置」):有列尾 → 列尾;沒有列尾、行尾就是最右端 → 行尾(`<ItemContent rowPaddingEnd>`,同一個算法)。名字後面不算(緊跟在字後面,維持 8)。
 
@@ -154,7 +154,7 @@ user 原話(2026-11-29,逐字):「所以意思是要調整 item anatomy 後綴�
 **實作(單一主人 = 列自己寫右內距的那個運算式)**:
 
 - `item-anatomy.tsx` 的 `rowEndSuffixStyle(rowPaddingEnd, rowColumnGap)`:後綴補 `右內距 − 列距`(列的 flex gap 已給列距;不傳列距 = 8,`gap-2`),`content-box` 讓補的距離長在後綴外側。`<ItemSuffix rowPaddingEnd="…" rowColumnGap="…">` 與 MenuItem 自有的後綴容器共用它。
-- 列距不是 `gap-2` 的列兩個都要傳:列距 12、右內距 16 的列,不傳 `rowPaddingEnd` 只有 12,只傳 `"1rem"` 會變 20(BL-371)。
+- 列距不是 `gap-2` 的列兩個都要傳:列距 12、右內距 `loose` 的列,標準密度下不傳 `rowPaddingEnd` 只有 12,只傳它會變 20(BL-371)。
 - 行尾(`ItemContent rowPaddingEnd`)不收列距:行尾與字之間是 `ItemContent` 自己那一行的 `gap-2`。
 - 絕對定位、靠列讓出右內距的列尾:讓出的量 = `loose + 動作寬 + loose`;滑過才出現的只在出現時讓出(下一節)。
 
@@ -167,7 +167,7 @@ user 原話(2026-11-29,逐字):「所以意思是要調整 item anatomy 後綴�
 | TreeView 結果格 / 動作格 | `var(--tree-view-px)` | 同上 |
 | FileItem 列尾 | `fileItemRowPadX(surface)` | 同上 |
 | Notice(Alert / Toast)右側操作區 | `var(--notice-px)` | 同上 |
-| 以 slot 零件組的頁面列表(列距 `gap-3`) | 列自己的 `1rem`,或給留白的容器那個運算式(例 `var(--layout-space-loose)`);另傳 `rowColumnGap="0.75rem"` | 產品自組的清單列。範例:`item-anatomy.stories.tsx`「列後面的三個位置」第二段成員名單、「分享名單:角色選擇器與移除確認」、「圖示什麼時候要淡」的頁面清單箭頭 |
+| 以 slot 零件組的頁面列表(列距 `gap-3`) | `var(--layout-space-loose)`(列自己給或外面的容器給,都是這個運算式);另傳 `rowColumnGap="0.75rem"` | 產品自組的清單列。範例:`item-anatomy.stories.tsx`「列後面的三個位置」第二段成員名單、「分享名單:角色選擇器與移除確認」、「圖示什麼時候要淡」的頁面清單箭頭 |
 | Sidebar `inlineActions`、`SidebarMenuAction`、`SidebarMenuBadge` | 不傳,由列鈕讓出 | 三者絕對定位。徽章寬隨數字變,由徽章量自己的版面寬、寫到列上的 `--sidebar-menu-badge-w`(`../../components/Sidebar/sidebar.tsx` `SidebarMenuBadgeWidthContext`);範例 `sidebar.stories.tsx`「新增專案與未讀數」 |
 | SidebarGroupAction 的退回路徑(無標題列可掛時) | 不套用 | 外框裡只有動作、同列沒有內容 |
 | Select / Combobox / DatePicker / TimePicker / PeoplePicker / LinkInput 的 `ItemSuffix` | 不傳 | 欄位控件(Family 4),值 → 清除 / 箭頭維持 8 |

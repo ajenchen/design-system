@@ -498,7 +498,7 @@ const H_TARGETS = [
   { id: 'design-system-components-alert-展示--corner-action-group', min: { 'notice-suffix-h': 1 }, waitFor: ['[data-dismiss]'] },
   { id: 'design-system-components-select-展示--modes', min: { 'field-chevron': 1 }, waitFor: ['svg.lucide-chevron-down'] },
   // 頁面列表列(以 slot 零件組;列距 gap-3 = 12,不是 8 —— BL-371):「列後面的三個位置」第二段成員名單(列給 0、面板給 loose)、
-  // 分享名單(列給 0、對話框主體給 loose;test-only 的開啟狀態,對話框渲染在 #storybook-root 外)、「圖示什麼時候要淡」的 ListItem 模擬(列自己 px-4)
+  // 分享名單(列給 0、對話框主體給 loose;test-only 的開啟狀態,對話框渲染在 #storybook-root 外)、「圖示什麼時候要淡」的 ListItem 模擬(列自己給左右 loose)
   { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'list-row-end': 4 }, scope: 'ul[aria-label="專案成員"]', waitFor: ['ul[aria-label="專案成員"] [data-collection-remove]'] },
   { id: 'design-system-patterns-item-anatomy--row-removal-focus-open', min: { 'list-row-end': 4 }, scope: '[role="dialog"]', waitFor: ['[role="dialog"] [data-member-role]'] },
   { id: 'design-system-patterns-item-anatomy--icon-colors-and-presets', min: { 'list-row-end': 2 }, waitFor: ['span[data-item-slot="row-end"]'] },

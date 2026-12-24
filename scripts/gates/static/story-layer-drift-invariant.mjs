@@ -2532,7 +2532,7 @@ export function runCli({ repo = REPO, argv = [], env = process.env, out = consol
         for (const h of vertical) err(`  ${h.file}:${h.line}  ${h.token}\n    > ${h.text.slice(0, 140)}`)
       }
       if (fieldPx.length) {
-        err(`\n✗ ${fieldPx.length} 處列的左右借了欄位的 --field-px —— 列的左右照 item-anatomy.spec.md「可以調的地方」左右那一列:頁面列表 16(px-4)、放在已有左右留白的容器裡 0、選單吃 --item-px;列尾與內容的距離跟著右內距(ItemSuffix 的 rowPaddingEnd / rowColumnGap,row-suffix.spec.md「列的右端後綴與內容的最小距離」):`)
+        err(`\n✗ ${fieldPx.length} 處列的左右借了欄位的 --field-px —— 列的左右照 item-anatomy.spec.md「可以調的地方」左右那一列:頁面列表 px-[var(--layout-space-loose)]、放在已有左右留白的容器裡 0、選單吃 --item-px;列尾與內容的距離跟著右內距(ItemSuffix 的 rowPaddingEnd / rowColumnGap,row-suffix.spec.md「列的右端後綴與內容的最小距離」):`)
         for (const h of fieldPx) err(`  ${h.file}:${h.line}  ${h.token}\n    > ${h.text.slice(0, 140)}`)
       }
       return 1

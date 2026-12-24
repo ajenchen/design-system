@@ -34,8 +34,8 @@ export const UsageGuidance: Story = {
           {/* 一串同質的載入列(語意清單 ul / li;列距 8px 由 micro 分類器認得的清單結構擁有) */}
           <ul aria-label="載入中的項目" className="flex flex-col gap-2 w-72">
             {['本月訂單', '上月訂單'].map((label, i) => (
-              // @layout-space-magic-ok: 列內 旋轉指示 ↔ 文字 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(v0.1.0-beta.147 ec7466f5 同值);左右 16 = item-anatomy.spec.md「頁面列表」padding-x(每列自己有框、外面的 ul 沒有左右留白;2026-12-12 前借欄位的 --field-px 12,BL-456),上下 = item-anatomy.tsx ROW_TEXT_PADDING(item-anatomy.spec.md「列的上下留白」);指示照同檔「Prefix 垂直對齊」包進 ItemPrefix
-              <li key={i} className={cn('flex items-start gap-2 border border-border rounded-md px-4', ROW_TEXT_PADDING.reading.md)}>
+              // @layout-space-magic-ok: 列內 旋轉指示 ↔ 文字 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(v0.1.0-beta.147 ec7466f5 同值);左右 loose = item-anatomy.spec.md「頁面列表」padding-x(每列自己有框、外面的 ul 沒有左右留白;2026-12-12 前借欄位的 --field-px 12,BL-456),上下 = item-anatomy.tsx ROW_TEXT_PADDING(item-anatomy.spec.md「列的上下留白」);指示照同檔「Prefix 垂直對齊」包進 ItemPrefix
+              <li key={i} className={cn('flex items-start gap-2 border border-border rounded-md px-[var(--layout-space-loose)]', ROW_TEXT_PADDING.reading.md)}>
                 {/* size=16 = field-inline canonical;此例為反例(不該多個一起轉)。 */}
                 <ItemPrefix>
                   <CircularProgress size={16} aria-label="載入中" />
