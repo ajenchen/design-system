@@ -36,10 +36,13 @@
  *   M-date                                         月檢視:點日期鈕 → 浮層關、到 document、onDateClick 剛好 1
  *   W-tile / W-more                                週檢視:點事件方塊 / 時間格「+N」→ 浮層關、到 document、onDateClick 0
  *   F-week / F-day / F-week-bar                    週 / 日檢視詳情開著、事件被移走,Esc → 焦點在原本那一格(時段格 / 全天格)
- *   F-agenda-moved / -gone / -last                 議程:事件改到別天 → 它的新列;移走 → 下一列;清空 → 議程本身
+ *   F-agenda-moved / -gone / -last                 議程:事件改到別天 → 它的新列;最後一列移走 → 上一列;清空 → 議程本身
  *   N-week / N-day                                 09:00 掛月檢視、14:00 切週 / 日 → 現在線在 14:00
  *   T-grow / T-shrink / T-idle                     工具列標題短 → 長有提示、長 → 短沒有(兩者 DOM 節點不換)、字沒換的重畫讀 scrollWidth 0 次
  *   C-focus-month / C-focus-stay / C-tip-long      [對照] 月檢視移走 → 日期鈕;沒移走 → 原方塊;標題一開始就長 → 有提示
+ *   C-agenda-next                                  [對照] 議程中間那一列移走 → 下一列(DS 共用的「開啟者不見了就去下一站」也落在同一列,單靠它分不出議程自己的接力)
+ *   F 列的場景裡,行事曆後面還有一顆別的按鈕:開啟者不見、行事曆自己又沒接手時,共用的那一支(`lib/overlay-focus-return.ts` landingNear)會走到那一顆,
+ *   不會剛好落回該去的格子 —— 少了這顆,拿掉行事曆自己的接手也全綠(2026-12-24)
  *   C-month-blank / C-week-blank                   [對照] 點格內空白 → 浮層關、到 document、onDateClick 1(修前就對;證明量具看得到「關」與「新增」)
  *
  * 用法:
@@ -76,15 +79,16 @@ const ROWS = {
   'C-month-blank': { view: 'month', target: 'blank', dates: 1, control: true, title: '月檢視:點格內空白(新增 1 次)' },
   'C-week-blank': { view: 'week', target: 'blank', dates: 1, control: true, title: '週檢視:點空白時段(新增 1 次)' },
 }
-/** 詳情開著時對事件做一件事再按 Esc:`gone` = 鍵盤打開、從 events 拿掉(詳情自己關;最後一下是滑鼠時照「非 modal 不搶焦點」不量)、`away` = 改到 4/20(離開看得見的範圍)、`moved` = 改到 3/14;expect = 焦點該在的選擇器 */
+/** 詳情開著時對事件做一件事再按 Esc(`keep` = 畫面上只留這幾筆):`gone` = 鍵盤打開、從 events 拿掉(詳情自己關;最後一下是滑鼠時照「非 modal 不搶焦點」不量)、`away` = 改到 4/20(離開看得見的範圍)、`moved` = 改到 3/14;expect = 焦點該在的選擇器 */
 const FOCUS_ROWS = {
   'F-week': { view: 'week', id: 'e1', change: 'away', expect: '[data-calendar-slot="2026-03-12|18"]', title: '週檢視:事件移走 → 原本那一格(9:00)' },
   'F-day': { view: 'day', id: 'e1', change: 'gone', expect: '[data-calendar-slot="2026-03-12|18"]', title: '日檢視:事件移走 → 原本那一格(9:00)' },
   'F-week-bar': { view: 'week', id: 'bar', date: 17, at: 'center', change: 'away', expect: '[data-calendar-slot="2026-03-17|allday"]', title: '週檢視:跨日長條移走 → 點的那一天的全天格' },
   'F-agenda-moved': { view: 'agenda', id: 'e1', change: 'moved', expect: '[data-calendar-agenda-day="2026-03-14"] [data-calendar-event-id="e1"]', title: '議程:事件改到 3/14 → 它的新列' },
-  'F-agenda-gone': { view: 'agenda', id: 'e1', change: 'away', expect: '[data-was-next-row]', title: '議程:事件移走 → 下一列' },
-  'F-agenda-last': { view: 'agenda', id: 'e1', only: true, change: 'gone', expect: '[data-calendar-view="agenda"]', title: '議程:最後一筆移走 → 議程本身' },
+  'F-agenda-gone': { view: 'agenda', id: 'e2', keep: ['e1', 'e2'], change: 'away', expect: '[data-calendar-list-row][data-calendar-event-id="e1"]', title: '議程:最後一列移走 → 上一列' },
+  'F-agenda-last': { view: 'agenda', id: 'e1', keep: ['e1'], change: 'gone', expect: '[data-calendar-view="agenda"]', title: '議程:最後一筆移走 → 議程本身' },
   'C-focus-month': { view: 'month', id: 'e1', change: 'away', expect: '[data-calendar-day="2026-03-12"]', control: true, title: '月檢視:事件移走 → 日期鈕' },
+  'C-agenda-next': { view: 'agenda', id: 'e1', change: 'away', expect: '[data-was-next-row]', control: true, title: '議程:中間那一列移走 → 下一列' },
   'C-focus-stay': { view: 'week', id: 'e1', change: null, expect: '[data-calendar-tile][data-calendar-event-id="e1"]', control: true, title: '週檢視:事件沒動 → 原方塊' },
 }
 /** 標題列寬:「2026年3月」放得下、跨月那一週的標題放不下(前提在頁面上量,不成立 = 儀器失效) */
@@ -95,9 +99,9 @@ const MONTH_STOPPERS = ['M-event', 'M-more', 'M-bar-day3', 'M-readonly', 'M-date
 const MUTANTS = [
   {
     id: 'tile-stop-propagation',
-    what: '事件方塊的 onClick 擋冒泡(2026-12-03 前的寫法:不讓格子新增;可點的長條同一支 onClick)',
+    what: '事件方塊的 onClick 擋冒泡(2026-12-03 前的寫法:不讓格子新增;長條與唯讀的事件同一支 onClick)',
     file: 'components/Calendar/calendar-event-piece.tsx', // 2026-12-03 BL-018 由 calendar.tsx 逐字拆出
-    expectRed: ['M-event', 'M-bar-day3', 'W-tile'],
+    expectRed: ['M-event', 'M-bar-day3', 'M-readonly', 'W-tile'],
     apply: (src) => replaceOnce(src, /(\n(\s*)\/\/ 不略過會在錯的日子新增[^\n]*\n)/, (m, line, indent) => `${line}${indent}e.stopPropagation()\n`),
   },
   {
@@ -199,7 +203,7 @@ function Scene() {
   const [sourcesOpen, setSourcesOpen] = React.useState(true)
   const [events, setEvents] = React.useState(EVENTS)
   const [, redraw] = React.useReducer((n) => n + 1, 0)
-  window.__scene = (x) => { setSourcesOpen(true); setEvents(x?.only ? EVENTS.filter((e) => e.id === 'e1') : EVENTS); setS(x) }
+  window.__scene = (x) => { setSourcesOpen(true); setEvents(x?.keep ? EVENTS.filter((e) => x.keep.includes(e.id)) : EVENTS); setS(x) }
   window.__change = (id, how) => setEvents((list) => how === 'gone'
     ? list.filter((e) => e.id !== id)
     : list.map((e) => (e.id === id ? { ...e, allDay: false, ...(how === 'away' ? { start: '2026-04-20T09:00', end: '2026-04-20T10:00' } : { start: T(14, 9), end: T(14, 10) }) } : e)))
@@ -209,10 +213,14 @@ function Scene() {
   if (s.kind) {
     const extra = s.kind === 'focus' ? { eventDetail: { onEventChange: () => {} }, today: new Date(2026, 2, 1) } : s.kind === 'title' ? { today: new Date(2026, 2, 1) } : {}
     return (
-      <div style={{ height: 700, width: s.width ?? 1100, display: 'flex' }}>
-        <Calendar key={s.key} aria-label="團隊行事曆" views={['day', 'week', 'month', 'agenda']} defaultView={s.view} defaultReferenceDate={new Date(2026, 2, s.date ?? 12)}
-          locale="zh-TW" scrollTime="09:00" events={events} onDateClick={() => {}} onCreateEvent={() => {}} {...extra} />
-      </div>
+      <>
+        <div style={{ height: 700, width: s.width ?? 1100, display: 'flex' }}>
+          <Calendar key={s.key} aria-label="團隊行事曆" views={['day', 'week', 'month', 'agenda']} defaultView={s.view} defaultReferenceDate={new Date(2026, 2, s.date ?? 12)}
+            locale="zh-TW" scrollTime="09:00" events={events} onDateClick={() => {}} onCreateEvent={() => {}} {...extra} />
+        </div>
+        {/* 行事曆後面的別的控件(產品頁面常有);為什麼要有見檔頭判定表「F 列的場景裡」 */}
+        {s.kind === 'focus' && <button type="button" id="after-calendar">匯出</button>}
+      </>
     )
   }
   return (
@@ -325,7 +333,7 @@ async function showScene(page, scene, ready) {
 async function runFocusChecks(page, checks) {
   for (const [id, row] of Object.entries(FOCUS_ROWS)) {
     const opener = `#ready [data-calendar-event-id="${row.id}"]:is(button, [role="button"])`
-    await showScene(page, { kind: 'focus', key: id, view: row.view, date: row.date, only: row.only }, opener)
+    await showScene(page, { kind: 'focus', key: id, view: row.view, date: row.date, keep: row.keep }, opener)
     // 滑鼠按在方塊頂端 = 按在它開始的那一格;鍵盤 = 焦點在方塊上按 Enter
     if (row.change === 'gone') { await page.focus(opener); await page.keyboard.press('Enter') } else await page.click(opener, { timeout: WAIT_CAP_MS, position: row.at === 'center' ? undefined : { x: 12, y: 8 } }).catch(() => { throw new InstrumentError(`${id}:點不到事件`) })
     await page.waitForFunction(() => document.activeElement?.closest('[role="dialog"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:詳情沒開,或焦點沒進詳情`) })
