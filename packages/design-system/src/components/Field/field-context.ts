@@ -535,9 +535,9 @@ export function useFieldControlIdentity(
   const field = ctx && ctx.id !== outsideCell ? ctx : null
   const claim = own.id == null && claims ? field?.claimControlId : undefined
   React.useLayoutEffect(() => claim?.(setTaken, fallbackId), [claim, fallbackId])
-  // 自己的 id 掛上元素之後才比得出誰在前面
+  // 自己的 id 掛上元素之後才比得出誰在前面;每次重繪都比,控件在自己的小元件裡換位置時 Field 不會重繪
   const settle = claim && taken ? field?.settleControlId : undefined
-  React.useLayoutEffect(() => settle?.(), [settle])
+  React.useLayoutEffect(() => settle?.())
   const id = own.id ?? (field ? (claim && taken ? fallbackId : field.id) : undefined)
   const labelledBy = own.ariaLabelledBy ?? (own.ariaLabel ? undefined : field?.labelId)
   return { id, labelledBy, inputLabelledBy: field && id === field.id ? own.ariaLabelledBy : labelledBy }

@@ -72,7 +72,7 @@
  *   G-one-id 輸入框跟每一種控件放同一格(下面 GROUP_SECONDS;編輯、唯讀、停用)→ 整頁沒有重複的 id、每個控件的讀屏名稱都對、點標籤焦點到第一個;
  *   G-own-name 自帶 aria-label 的四種觸發欄位 / 輸入框 → 名稱是自己的,不被欄位標籤蓋掉;
  *   G-takeover 第一個控件卸載 → 第二個接手 Field 的 id,點標籤焦點到它;
- *   G-first 前面的控件後來才出現、第一個控件用 key 重掛、兩個控件換位置 → Field 的 id 都在畫面上的第一個,沒有重複的 id,點標籤焦點到它;
+ *   G-first 前面的控件後來才出現、第一個控件用 key 重掛、兩個控件換位置(Field 有重繪、沒重繪各一種)、第一個自己收掉而後來插進來的排在第二 → Field 的 id 都在畫面上的第一個,沒有重複的 id,點標籤焦點到它;
  *   G-cell 表格放在 Field 裡 → 格子裡的控件不拿 Field 的 id 與標籤,格子後面的輸入框才是第一個;
  *   G-label-focus 第一個控件不是原生元素(下面 FIRSTS;編輯、唯讀、停用)→ 滑鼠點標籤焦點就在它上面、選單與提示都沒開、帶指標焦點記號(不畫鍵盤焦點框);停用的不動;勾選框點一下只切一次;
  *   G-label-own-click 產品給標籤的 onClick 只跑一次、焦點照交;它擋了預設 → 不交;
@@ -473,6 +473,20 @@ const MUTANTS = [
     file: 'components/Field/field.tsx',
     expectRed: ['G-first'],
     apply: (src) => replaceOnce(src, /if \(!others\.length\) return/, 'if (others.length + 1) return'),
+  },
+  {
+    id: 'field-id-inner-swap',
+    what: '控件在自己的小元件裡換位置、Field 沒重繪時不重新比誰在前面(點標籤仍到第二個)',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['G-first'],
+    apply: (src) => replaceOnce(src, /settle\?\.\(\)\)/, 'settle?.(), [settle])'),
+  },
+  {
+    id: 'field-id-takeover-by-mount-order',
+    what: '第一個收掉後直接給掛載順序的下一個,不比誰在前面',
+    file: 'components/Field/field.tsx',
+    expectRed: ['G-first'],
+    apply: (src) => replaceOnce(src, /setTaken\(false\)\n        settleControlId\(\)/, 'setTaken(false)'),
   },
   {
     id: 'field-label-beats-own-name',
@@ -1027,6 +1041,18 @@ function FieldLabelClicks() {
     </>
   )
 }
+// 狀態在 Field 裡面的小元件:換位置 / 出現 / 收掉時 Field 不重繪(G-first)
+function InnerSwap() {
+  const [moved, setMoved] = React.useState(false)
+  window.__innerSwap = () => setMoved(true)
+  const pair = [<Input key="a" />, <Input key="b" />]
+  return moved ? [pair[1], pair[0]] : pair
+}
+function SelfShown({ from, on }) {
+  const [shown, setShown] = React.useState(!on)
+  window[from] = () => setShown(on)
+  return shown ? <Input /> : null
+}
 function FieldGroupPairs() {
   const [withCode, setWithCode] = React.useState(true)
   window.__dropFirst = () => setWithCode(false)
@@ -1049,6 +1075,8 @@ function FieldGroupPairs() {
       <div data-pair="takeover"><Field><FieldLabel>手機</FieldLabel><div>{withCode && <Input />}<Input data-second="" /></div></Field></div>
       <div data-pair="first-late"><Field><FieldLabel>手機</FieldLabel><div>{moved && <Input />}{moved && <Select options={CODES} />}<Input /><Input /></div></Field></div>
       <div data-pair="first-remount"><Field><FieldLabel>手機</FieldLabel><div><Input key={String(moved)} /><Input /></div></Field></div>
+      <div data-pair="first-inner-swap"><Field><FieldLabel>手機</FieldLabel><div><InnerSwap /></div></Field></div>
+      <div data-pair="first-inner-gone"><Field><FieldLabel>手機</FieldLabel><div><SelfShown from="__hideFirst" on={false} /><SelfShown from="__showMiddle" on /><Input /></div></Field></div>
       <div data-pair="first-swap"><Field><FieldLabel>手機</FieldLabel><div>{moved ? [swapped[1], swapped[0]] : swapped}</div></Field></div>
       <div data-pair="cell"><Field><FieldLabel>明細</FieldLabel><div>
         <FieldSurfaceProvider surface="table-cell"><Input data-cell="" /></FieldSurfaceProvider><Input data-after-table="" />
@@ -1602,9 +1630,10 @@ async function runChecks(page) {
   await page.evaluate(() => window.__dropFirst()); await settle(page)
   const takeover = await page.evaluate(() => ({ label: document.querySelector('[data-pair="takeover"] label').htmlFor, second: document.querySelector('[data-second]').id }))
   check('G-takeover', 'contract', '第一個控件卸載 → 第二個接手 Field 的 id', takeover.second === takeover.label, takeover)
-  await page.evaluate(() => window.__moveFirst()); await settle(page)
+  // 分開觸發:跟 __moveFirst 一起的話 Field 會跟著重繪,量不到
+  for (const step of ['__moveFirst', '__innerSwap', '__showMiddle', '__hideFirst']) { await page.evaluate((s) => window[s](), step); await settle(page) }
   const firsts = []
-  for (const id of ['first-late', 'first-remount', 'first-swap']) {
+  for (const id of ['first-late', 'first-remount', 'first-swap', 'first-inner-swap', 'first-inner-gone']) {
     const got = await pair(id).evaluate((box) => {
       const ids = [...box.querySelectorAll('[id]')].map((el) => el.id), first = box.querySelector('input, [role="combobox"]').id
       return { label: box.querySelector('label').htmlFor, first, ids, repeated: ids.some((one, i) => ids.indexOf(one) !== i) }
@@ -1612,7 +1641,7 @@ async function runChecks(page) {
     const focused = await labelTarget(id)
     if (got.first !== got.label || got.repeated || focused !== 0) firsts.push({ id, ...got, focused })
   }
-  check('G-first', 'contract', '前面的控件後來才出現 / 第一個重掛 / 兩個換位置 → Field 的 id 在畫面上的第一個、沒有重複,點標籤焦點到它', firsts.length === 0, firsts)
+  check('G-first', 'contract', '前面的控件後來才出現 / 第一個重掛 / 兩個換位置 / 第一個自己收掉 → Field 的 id 在畫面上的第一個、沒有重複,點標籤焦點到它', firsts.length === 0, firsts)
   await cdp.detach()
 
   // ═══ 點標籤,焦點到第一個控件(field.spec.md 同名段)═══
