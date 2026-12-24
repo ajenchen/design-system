@@ -42,7 +42,9 @@ import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-h
 import { DataTable, type DataTableProps } from '@/design-system/components/DataTable/data-table'
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import { demoPersonData, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
-import { Field, FieldLabel } from '@/design-system/components/Field/field'
+import { Button } from '@/design-system/components/Button/button'
+import { ButtonGroup } from '@/design-system/components/Button/button-group'
+import { Field, FieldError, FieldGroup, FieldLabel, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { Switch } from '@/design-system/components/Switch/switch'
 
@@ -1063,15 +1065,42 @@ function WorkspaceSettingsNav({ page, onPageChange }: { page: WorkspaceSettingsP
   )
 }
 
-function WorkspaceSettingsBody({ page }: { page: WorkspaceSettingsPageId }) {
-  if (page === 'general') {
-    return (
-      <>
-        <Field><FieldLabel>工作區名稱</FieldLabel><Input defaultValue="Acme 產品團隊" /></Field>
-        <Field><FieldLabel>工作區網址</FieldLabel><Input defaultValue="acme-product" /></Field>
-      </>
-    )
-  }
+/** 「一般」= 文字欄位,要按才存:「儲存」「還原」緊接在欄位下方靠左,存完 Toast(dialog.spec.md「Footer 按鈕」)。切到別的子頁時只藏起來,打到一半的字還在 */
+function WorkspaceGeneralForm({ hidden }: { hidden: boolean }) {
+  const form = useFormValidation({
+    initialValues: { name: 'Acme 產品團隊', url: 'acme-product' },
+    intent: 'update',
+    validate: {
+      name: (v) => (String(v).trim() ? undefined : '工作區名稱必填'),
+      url: (v) => (String(v).trim() ? undefined : '工作區網址必填'),
+    },
+    onSubmit: () => { toast({ variant: 'success', title: '工作區設定已儲存' }) },
+  })
+  return (
+    <form aria-label="一般" hidden={hidden} onSubmit={form.handleSubmit}>
+      <FieldGroup>
+        <Field required invalid={!!form.errors.name}>
+          <FieldLabel>工作區名稱</FieldLabel>
+          <Input {...form.getInputProps('name')} />
+          <FieldError>{form.errors.name}</FieldError>
+        </Field>
+        <Field required invalid={!!form.errors.url}>
+          <FieldLabel>工作區網址</FieldLabel>
+          <Input {...form.getInputProps('url')} />
+          <FieldError>{form.errors.url}</FieldError>
+        </Field>
+      </FieldGroup>
+      {/* 欄位 → 表單按鈕列 = loose × 2(layoutSpace.spec.md 規則 3「組 ↔ 組」;同 Field 展示「表單驗證」) */}
+      <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
+        <Button type="submit" variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting}>儲存</Button>
+        <Button variant="tertiary" disabled={!form.isDirty} onClick={form.reset}>還原</Button>
+      </ButtonGroup>
+    </form>
+  )
+}
+
+/** 其他三頁都是開關,一改就生效,沒有按鈕 */
+function WorkspaceSettingsBody({ page }: { page: Exclude<WorkspaceSettingsPageId, 'general'> }) {
   if (page === 'members') {
     return (
       <>
@@ -1093,7 +1122,7 @@ function WorkspaceSettingsBody({ page }: { page: WorkspaceSettingsPageId }) {
 
 export const InPageSubNav: Story = {
   name: '頁內子頁選單',
-  parameters: { docs: { description: { story: '在 Settings 頁內切換子頁，主側欄仍標示 Settings。按 Cmd/Ctrl+B 只會收合主側欄。' } } },
+  parameters: { docs: { description: { story: '在 Settings 頁內切換子頁，主側欄仍標示 Settings。「一般」按「儲存」才生效，其他三頁改了就生效。按 Cmd/Ctrl+B 只會收合主側欄。' } } },
   render: () => {
     const [activeId, setActiveId] = React.useState<string>('settings')
     const [page, setPage] = React.useState<WorkspaceSettingsPageId>('general')
@@ -1130,13 +1159,15 @@ export const InPageSubNav: Story = {
               <WorkspaceSettingsNav page={page} onPageChange={setPage} />
               <div className="flex min-w-0 flex-1 flex-col gap-[var(--layout-space-loose)] p-[var(--layout-space-loose)]">
                 <h2 className="text-h5 text-foreground">{current.label}</h2>
-                <WorkspaceSettingsBody page={page} />
+                <WorkspaceGeneralForm hidden={page !== 'general'} />
+                {page !== 'general' && <WorkspaceSettingsBody page={page} />}
               </div>
             </div>
           ) : (
             <PendingIssuesView />
           )}
         </PageContent>
+        <Toaster />
       </SidebarProvider>
     )
   },

@@ -158,10 +158,10 @@ export const CASES = [
   { id: 'dialog-empty-centered', story: `${C}dialog-展示--empty-body`, header: SURFACE_HEADER, waitFor: '#storybook-root button', steps: [{ click: '開啟分享連結 WM-208', waitFor: '[role="dialog"] [data-empty]' }], role: 'bounded', centered: true, nextBlock: '頁尾', src: `${DS}components/Dialog/dialog.stories.tsx#TaskNotFoundDialog`, label: 'Dialog 主體只有空狀態 → Empty(在主體可視區正中:標頭底 → 空狀態頂 = 空狀態底 → 頁尾頂)' },
   // 空狀態在兩種設定對話框裡(2026-12-01 BL-151,同一條「有框 → 置中」):① 標頭內含分頁的某一頁只有 Empty —— 撐滿層裡唯一看得見的是分頁面板
   // (其他頁是 Radix 畫的 hidden 空 div),layoutSpace.css 認這個形狀;② 左導覽右欄只有 Empty —— 右欄 ScrollArea fillY + 內層 min-h-full。
-  // 兩則都是 test-only 夾具(defaultOpen);① 的下一塊 = 頁尾,② 的標頭 = 右欄的欄內標頭(DialogPaneHeader,字 = 分類名「通知」)、右欄之後沒有下一塊 → 量到右欄底
+  // 兩則都是 test-only 夾具(defaultOpen);① 沒有頁尾(dialog.spec.md「Footer 按鈕」)→ 量到主體底,② 的標頭 = 右欄的欄內標頭(DialogPaneHeader,字 = 分類名「通知」)、右欄之後沒有下一塊 → 量到右欄底
   // minCenteredGap:主體只有內容高時「上下相等」也成立(上下都只剩容器內距 12 / 16)—— 2026-12-01 首跑分頁那一格就是這樣假綠(<Tabs> 那一層沒撐滿、
   // 頁尾浮在中間)。兩格都在 1280×900 開 fill 高度的對話框,撐滿時上下各 ≥ 260,這裡要求 ≥ 100 才算「主體撐滿、空狀態在正中」
-  { id: 'dialog-tab-empty-centered', story: `${C}dialog-展示--empty-tab-panel`, header: SURFACE_HEADER, waitFor: '[role="dialog"] [role="tabpanel"] [data-empty]', role: 'bounded', centered: true, minCenteredGap: 100, nextBlock: '頁尾', src: `${DS}components/Dialog/dialog.stories.tsx#EmptyTabPanel`, label: 'Dialog 標頭內含分頁、這一頁只有空狀態 → Empty(在主體可視區正中:標頭底 → 空狀態頂 = 空狀態底 → 頁尾頂)' },
+  { id: 'dialog-tab-empty-centered', story: `${C}dialog-展示--empty-tab-panel`, header: SURFACE_HEADER, waitFor: '[role="dialog"] [role="tabpanel"] [data-empty]', role: 'bounded', centered: true, minCenteredGap: 100, availableEnd: 'body', nextBlock: '主體底', src: `${DS}components/Dialog/dialog.stories.tsx#EmptyTabPanel`, label: 'Dialog 標頭內含分頁、這一頁只有空狀態 → Empty(在主體可視區正中:標頭底 → 空狀態頂 = 空狀態底 → 主體底)' },
   { id: 'dialog-column-empty-centered', story: `${C}dialog-展示--empty-settings-column`, header: SURFACE_HEADER, headerText: '通知', waitFor: '[role="dialog"] [data-empty]', role: 'bounded', centered: true, minCenteredGap: 100, availableEnd: 'body', nextBlock: '右欄底', src: `${DS}components/Dialog/dialog.stories.tsx#EmptySettingsColumnDialog`, label: 'Dialog 左導覽 + 右內容、右欄只有空狀態 → Empty(在右欄可視區正中:欄內標頭底 → 空狀態頂 = 空狀態底 → 右欄底)' },
   // 跟著內容高的對話框(height="hug")主體只有空狀態(2026-12-12 BL-392;empty.spec.md「垂直定位」判準第 1 條,user「照你建議」:有框、高度跟著內容 → 上下各 bottom):
   // 標頭底 → 空狀態頂 = bottom(framed;底由 layout-body-edges 量)。修前跟撐滿的對話框同一條置中規則、主體上下各 tight(12 / 16)。test-only 夾具(defaultOpen);

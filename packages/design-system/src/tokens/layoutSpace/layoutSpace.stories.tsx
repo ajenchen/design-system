@@ -209,14 +209,6 @@ function ContainerEdgeThroughTabsScene() {
               <p className="text-body">欄位設定</p>
             </TabsContent>
           </DialogBody>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="tertiary">取消</Button>
-            </DialogClose>
-            <DialogClose asChild>
-              <Button variant="primary">儲存</Button>
-            </DialogClose>
-          </DialogFooter>
         </Tabs>
       </DialogContent>
     </Dialog>

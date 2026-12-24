@@ -1,8 +1,8 @@
 // @anatomy-exempt: Item Anatomy(packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md)的教學 story,使用 raw <table> 呈現 token/align/primitive 對照表。DataTable 的密度 / row 交互行為不適合純文件靜態對照;此為 pattern 自身 anatomy 檔,屬合理例外。
 // @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#ListBody(「分享名單:角色選擇器與移除確認」的分享對話框:觸發鈕 + 標頭 + 主體照這一則;不放頁尾,關閉靠標題列 ×,BL-448)
 import type { Meta } from '@storybook/react-vite'
-import { useId, useRef, useState } from 'react'
-import type { MouseEvent, Ref } from 'react'
+import { useRef, useState } from 'react'
+import type { MouseEvent } from 'react'
 import {
   Mail, Bell, Settings, Star, ChevronRight, Globe, Lock,
   Trash2, MoreVertical, Download, RotateCw, Share2, X, ChevronDown, Search, SearchX, Hash, Folder,
@@ -34,18 +34,18 @@ import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-ico
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { TreeItem, TreeView } from '@/design-system/components/TreeView/tree-view'
 import { Input } from '@/design-system/components/Input/input'
-import { useFormValidation } from '@/design-system/components/Field/field'
 import { Select } from '@/design-system/components/Select/select'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Badge } from '@/design-system/components/Badge/badge'
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Popover, PopoverTrigger, PopoverContent, PopoverBody } from '@/design-system/components/Popover/popover'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { Toaster } from '@/design-system/components/Toast/toast'
 import { done, DemoMenu } from '@/design-system/stories-helpers/examples/demo-actions'
+import { externalTag, InviteRow, memberDescription, PROJECT_MEMBERS, ProjectMembers, RemoveMemberConfirm, type ProjectMember } from '@/design-system/stories-helpers/scene/project-members'
 
 const meta: Meta = {
   title: 'Design System/Patterns/Item Anatomy',
@@ -1599,107 +1599,12 @@ export const IconActionPrimitiveDecision = {
       「列的上下留白」「Avatar 尺寸選擇」;成員名單 = 快速找)
    ═══════════════════════════════════════════════════════════════════════════ */
 
-type MemberAccess = 'editor' | 'viewer'
-const ACCESS_LABEL: Record<MemberAccess, string> = { editor: '編輯者', viewer: '檢視者' }
-// 說明那一行 = 辨認用的短資料(職稱 · 信箱;外部協作者加到期日)→ 快速找(item-anatomy.spec.md「兩種閱讀模式」)
-type ProjectMember = { id: string; name: DemoPersonName; role: string; email: string; access: MemberAccess; external?: boolean; expires?: string }
-const PROJECT_MEMBERS: ProjectMember[] = [
-  { id: 'ada', name: 'Ada Chen', role: '設計主管', email: 'ada.chen@acme.com', access: 'editor' },
-  { id: 'bob', name: 'Bob Wang', role: '後端工程師', email: 'bob.wang@acme.com', access: 'editor' },
-  // 外部協作者:名字後面一枚「外部」標籤;說明多一段到期日(窄的容器裡會換成兩行,頭像與列尾仍留在前兩行中間)
-  { id: 'carol', name: 'Carol Lee', role: '品牌顧問', email: 'carol.lee@northwind.studio', access: 'viewer', external: true, expires: '12/31' },
-  { id: 'dave', name: 'Dave Lin', role: 'QA 工程師', email: 'dave.lin@acme.com', access: 'viewer' },
-]
-const memberDescription = (m: ProjectMember) => [m.role, m.email, m.expires && `${m.expires} 到期`].filter(Boolean).join(' · ')
-const externalTag = (m: ProjectMember) => (m.external ? <Tag size="sm">外部</Tag> : undefined)
-// 名單每一列的接力落點 = 角色選擇器(移除後焦點接到下一列的角色選擇器;collection-removal-focus.ts 的 selector)
-const MEMBER_ROLE_SELECTOR = '[data-member-role]'
-
 /**
- * 移除成員的確認框(分享名單、「列後面的三個位置」成員名單共用一份):只有一件事 → sm;開著時內容不變 → hug;
- * 後果句綁成說明(dialog.spec.md「A11y 預設」)。取消 / Esc:焦點回到開啟它的那一顆(Dialog 預設;開啟者在已收起的選單裡 → 還給選單的觸發鈕)。
- * 標題寫動作 + 對象、內文寫後果、寫名字不用代名詞(row-suffix.spec.md「列尾移除:要不要先確認」的「確認框怎麼寫」)。
- */
-function RemoveMemberConfirm({ member, open, onOpenChange, onConfirm }: {
-  member: ProjectMember | null
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onConfirm: (event: MouseEvent<HTMLButtonElement>) => void
-}) {
-  const consequenceId = useId()
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent height="hug" width="sm" aria-describedby={consequenceId}>
-        <DialogHeader>
-          <DialogTitle>移除 {member?.name}？</DialogTitle>
-        </DialogHeader>
-        <DialogBody>
-          <p id={consequenceId} className="text-body">{member?.name} 將無法再開啟「官網改版」，之後要重新邀請才能加回。</p>
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="tertiary">取消</Button>
-          </DialogClose>
-          <Button variant="primary" danger onClick={onConfirm}>移除</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-/**
- * 邀請欄:一個 Email 欄位 + 「邀請」(分享對話框與專案成員面板共用)。需要填的只有 Email、唯一擋住送出的是它空白 → 表單 + 送出鈕,
- * 空白時「邀請」停用(form-validation.spec.md「Submit Button 狀態」第三列「需要填的欄位只有一個」,寫法照同段:hook 的 soleRequiredField 算、
- * `type="submit"`;在欄位裡按 Enter 也送出);寄出後清空,接著邀下一位。欄位 → 「邀請」= tight(layoutSpace.spec.md 總原則 ①「操作它」:「邀請」送出的就是這一欄),
- * 不是 action-bar.spec.md「搜尋框 / 標題」那種並列的操作群。
- */
-function InviteRow({ inputRef, placeholder }: { inputRef: Ref<HTMLInputElement>; placeholder: string }) {
-  const form = useFormValidation({
-    initialValues: { email: '' },
-    soleRequiredField: 'email',
-    onSubmit: (): void => { done('已寄出邀請')(); form.reset() },
-  })
-  return (
-    <form onSubmit={form.handleSubmit} className="flex gap-[var(--layout-space-tight)]">
-      <Input ref={inputRef} type="email" aria-label="以 Email 邀請成員" placeholder={placeholder} {...form.getInputProps('email')} />
-      <Button type="submit" variant="tertiary" disabled={form.submitDisabled}>邀請</Button>
-    </form>
-  )
-}
-
-/**
- * 分享對話框裡「已加入的人」:上方邀請欄位,下方每一列 = 大頭像 + 名字(medium;外部協作者名字後面一枚「外部」)+ 職稱 · 信箱 + 列尾的角色選擇器。
- * - 對話框本身就是看得出邊界的容器:邀請欄與名單在同一個容器裡,名單外不再另外包框(像選單)。
- * - 列:成員名單 = 快速找 → `ROW_TEXT_PADDING.scanning.md`(上下 = (欄位高 − 第一行行高)/2)、ItemContent `mode="scanning"`、
- *   頭像查表 32、頭像到文字 12、左右 0(留白歸對話框主體)。
- * - 角色選擇器:檢視者 / 編輯者 單選,最下面隔一條線放「移除」(破壞性,紅字)→ 疊一層確認框,按「移除」才移出;
- *   沒有草稿可以反悔(改了就生效),所以移除一定先確認(row-suffix.spec.md「列尾移除:要不要先確認」)。
- * - 焦點:確認移除 → 下一列的角色選擇器 → 上一列的 → 邀請欄;取消 / Esc → 回到開啟它的那個角色選擇器(Dialog 預設還給開啟者)。
- * - 清空後的空狀態在邀請欄下面靠上(empty.spec.md「垂直定位」)。頁面上要排序、篩選的成員管理用表格(DataTable「專案成員（整列置中）」)。
+ * 分享對話框:外殼在這裡,裡面整塊 = stories-helpers/scene/project-members.tsx 的 ProjectMembers(邀請欄 + 已加入的人 + 移除確認)。
+ * 清空後的空狀態在邀請欄下面靠上(empty.spec.md「垂直定位」)。
  */
 function ShareMembersDialog({ defaultOpen = false, initialMembers = PROJECT_MEMBERS }: { defaultOpen?: boolean; initialMembers?: ProjectMember[] }) {
   const [members, setMembers] = useState(initialMembers)
-  const [pending, setPending] = useState<ProjectMember | null>(null)
-  const [confirmOpen, setConfirmOpen] = useState(false)
-  const listRef = useRef<HTMLUListElement>(null)
-  const inviteRef = useRef<HTMLInputElement>(null)
-  const setAccess = (member: ProjectMember, access: MemberAccess) => {
-    setMembers((list) => list.map((m) => (m.id === member.id ? { ...m, access } : m)))
-    done(`${member.name} 改為${ACCESS_LABEL[access]}`, 'neutral')()
-  }
-  const askRemove = (member: ProjectMember) => {
-    setPending(member)
-    setConfirmOpen(true)
-  }
-  const remove = (event: MouseEvent<HTMLButtonElement>) => {
-    if (!pending) return
-    // 確認框還開著時呼叫:以「確認框關閉後焦點要回去的那一顆」(這一列的角色選擇器)為基準,落點交給確認框關閉那一步 ——
-    // 下一列的角色選擇器 → 上一列的 → 邀請欄(ds-canonical/references/keyboard-model-canonical.md「鍵盤移除接力」)
-    focusAfterCollectionRemoval(listRef.current, { removed: event.currentTarget, fallback: inviteRef.current, selector: MEMBER_ROLE_SELECTOR })
-    setMembers((list) => list.filter((m) => m.id !== pending.id))
-    setConfirmOpen(false)
-    done(`已將 ${pending.name} 移出「官網改版」`, 'neutral')()
-  }
   return (
     <Dialog defaultOpen={defaultOpen}>
       <DialogTrigger asChild>
@@ -1712,47 +1617,9 @@ function ShareMembersDialog({ defaultOpen = false, initialMembers = PROJECT_MEMB
           <DialogTitle>分享「官網改版」</DialogTitle>
         </DialogHeader>
         <DialogBody>
-          <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <InviteRow inputRef={inviteRef} placeholder="輸入同事的 Email 邀請加入專案" />
-            {members.length > 0 && (
-              <ul ref={listRef} aria-label="已加入「官網改版」的人" className="flex flex-col">
-                {/* 列的 key 用資料 id(用索引當 key,移除前面的列後焦點會停在另一筆資料的選擇器上 —— keyboard-model-canonical.md「鍵盤移除接力」) */}
-                {members.map((member) => (
-                  // 頭像到文字 12、左右 0(item-anatomy.spec.md「消費元件預設」頁面列表);上下 = 快速找那一排的共用寫法
-                  <li key={member.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>
-                    <ItemAvatar mode="block" src={avatarSrc(member.name, 64)} alt={member.name} hoverCard={personHover(member.name, member.role)} />
-                    <ItemContent mode="scanning" className="flex-1" label={member.name} labelClassName="font-medium" labelEndContent={externalTag(member)} description={memberDescription(member)} />
-                    {/* 與字的最小距離 = 右邊的留白(列給 0,由對話框主體給 loose);列距 12(gap-3)→ 兩個都傳(spec「列的右端後綴與內容的最小距離」) */}
-                    <ItemSuffix rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="text" size="sm" endIcon={ChevronDown} data-member-role aria-label={`${member.name} 的權限:${ACCESS_LABEL[member.access]}`}>
-                            {ACCESS_LABEL[member.access]}
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuRadioGroup value={member.access} onValueChange={(v) => setAccess(member, v as MemberAccess)}>
-                            {/* 只列角色名:權限的解釋是要讀完的句子,不放進這份快速找的選單(item-anatomy.spec.md「兩種閱讀模式」) */}
-                            <DropdownMenuRadioItem value="viewer">檢視者</DropdownMenuRadioItem>
-                            <DropdownMenuRadioItem value="editor">編輯者</DropdownMenuRadioItem>
-                          </DropdownMenuRadioGroup>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-error" onSelect={() => askRemove(member)}>移除</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </ItemSuffix>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          {/* 清空:空狀態那一塊的上緣是邀請欄(別的內容)→ 靠上、上下各 2 × --layout-space-bottom,由 Empty 給(empty.spec.md「垂直定位」無框那一列)。
-              放在上面那層間距容器的外面:邀請欄底 → 空狀態頂只有 Empty 自己的那一段,不再疊一個清單間距 */}
-          {members.length === 0 && <Empty placement="page" title="還沒有其他人加入" description="在上方輸入同事的 Email 邀請加入。" />}
+          <ProjectMembers members={members} onMembersChange={setMembers} />
         </DialogBody>
         {/* 不放底部按鈕列:改權限、移除都是改了就生效,沒有要確認的整批動作;關閉靠標題列 ×(user 2026-12-12「我認為圖二不用footer」,BL-448) */}
-        {/* 確認框疊在分享對話框上(dialog.spec.md「禁止事項」第一條收窄後允許的二次確認;Esc 只關最上層) */}
-        <RemoveMemberConfirm member={pending} open={confirmOpen} onOpenChange={setConfirmOpen} onConfirm={remove} />
       </DialogContent>
     </Dialog>
   )

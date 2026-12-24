@@ -120,7 +120,7 @@ export interface UseFormValidationReturn<T extends FieldValues> {
   isSubmitting: boolean
   /** Spread 到 value/onChange 型控件:`<Input {...form.getInputProps('name')} />` */
   getInputProps: <K extends keyof T & string>(name: K) => FormFieldInputProps<T[K]>
-  /** 接 `<form onSubmit={form.handleSubmit}>`(規則 7/8/9) */
+  /** 接 `<form onSubmit={form.handleSubmit}>`(規則 7/8/9)。欄位有 `type="email"` 這類瀏覽器自己會驗的,`<form>` 加 `noValidate`:不加的話瀏覽器先擋下,這支不會跑 */
   handleSubmit: (e?: React.FormEvent) => Promise<void>
   /** 整表重置回比對基準(清 errors + dirty)。基準 = 掛載時的 initialValues;更新表單送出成功後 = 剛送出的值 */
   reset: () => void

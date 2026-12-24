@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Archive, ChevronUp, ChevronDown, MoreVertical, User, Bell, BellOff, Palette, Globe, SearchX, Trash2, Webhook } from 'lucide-react'
 import {
@@ -7,8 +7,10 @@ import {
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
 import { Button } from '@/design-system/components/Button/button'
-import { Field, FieldLabel, FieldDescription, FieldError, useFormValidation } from '@/design-system/components/Field/field'
+import { ButtonGroup } from '@/design-system/components/Button/button-group'
+import { Field, FieldLabel, FieldDescription, FieldError, FieldGroup, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
+import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { ItemAvatar, ItemContent, ROW_TEXT_PADDING } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -21,6 +23,7 @@ import { Select } from '@/design-system/components/Select/select'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { SidebarProvider, SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/design-system/components/Sidebar/sidebar'
 import { samplePersonCard, demoPersonPhoto, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
+import { PROJECT_MEMBERS, ProjectMembers } from '@/design-system/stories-helpers/scene/project-members'
 
 /**
  * 通知設定 —— 對話框裡直接改的設定列
@@ -902,7 +905,7 @@ function focusRowOpener(scope: HTMLElement | null, recorded: HTMLElement | null,
 // 真實場景:專案設定裡的「任務類型設定」(工作流程的狀態):左欄是「任務」這個類型的狀態,點狀態名稱在右側打開
 // 編輯面板;面板佔一個欄位、不是浮層,可以單獨關掉。對話框自己的 × 照留在全寬標題列(同段「每個能被單獨關掉的容器各有一顆」)。
 // 組合照 overlay-surface.spec.md「兩欄 dialog 組合 canonical」第 1–4 條:① 兩欄各自的 ScrollArea(內距放進內層 data-layout-body="fill");
-// ② 面板 <aside> 自持 border-l border-divider,從 body 頂貫到底;面板自己掛標頭 + 頁腳,所以本身照 SurfaceBody 的父層契約 flex-col + min-h-0 + overflow-hidden(overlay-surface.tsx#SurfaceBody;視窗矮到放不下標頭 + 頁腳時頁腳不畫到對話框外,dialog.spec.md「父層契約」、閘 dialog-height-invariant H5);③ 面板的「重設 / 儲存」= 欄內 DialogFooter,釘在面板底;④ 標題列全寬。
+// ② 面板 <aside> 自持 border-l border-divider,從 body 頂貫到底;面板自己掛標頭,所以本身照 SurfaceBody 的父層契約 flex-col + min-h-0 + overflow-hidden(overlay-surface.tsx#SurfaceBody;dialog.spec.md「父層契約」、閘 dialog-height-invariant H5);③ 面板存完不關 → 「儲存」「還原」緊接在欄位下方靠左,沒有欄底按鈕列(dialog.spec.md「Footer 按鈕」;2026-12-24 前釘在面板底);④ 標題列全寬。
 // 面板寬 320(w-80)= 同構先例 FileViewer InfoPanel(dialog.spec.md 同段「寬度照內容定」);寬 xl(兩欄)、高 fill(開關面板會改變內容,「高度軸」)。
 // 面板標頭 = DialogPaneHeader closable:標題 + 右側「刪除狀態」+ 分隔線 + ×,分隔線與 × 由 DS 畫(header 內控件一律 sm,header-canonical.spec.md)。
 // 刪除走疊在上面的確認框(sm、hug;dialog.spec.md「寬度檔位」疊在別的對話框上的確認框):對話框開著時 Toast 的按鈕按不到(背景被 modal 擋住),
@@ -930,6 +933,19 @@ const workflowStatusColumns = (onRowOpen: (row: WorkflowStatus) => void): DataTa
   { id: 'category', accessorFn: (row) => STATUS_CATEGORY_OPTIONS.find((o) => o.value === row.category)?.label ?? '', header: '類別', meta: { type: 'string', width: 120 } },
   { accessorKey: 'tasks', header: '任務數', meta: { type: 'number', width: 96 } },
 ]
+
+/**
+ * 存完留在原地的那一對按鈕(dialog.spec.md「Footer 按鈕」):緊接在欄位下方、靠左;還原 = 回到上次儲存的值。
+ * 欄位 → 按鈕列 = loose × 2(layoutSpace.spec.md 規則 3「組 ↔ 組」;同 Field 展示「表單驗證」)。
+ */
+function SaveButtons({ form }: { form: Pick<ReturnType<typeof useFormValidation>, 'submitDisabled' | 'isSubmitting' | 'isDirty' | 'reset'> }) {
+  return (
+    <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
+      <Button type="submit" variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting}>儲存</Button>
+      <Button variant="tertiary" disabled={!form.isDirty} onClick={form.reset}>還原</Button>
+    </ButtonGroup>
+  )
+}
 
 /** 右側編輯面板。換一列 = 換一個 key 重掛,表單回到那一列存下的值;儲存後比對基準換成剛存的值(useFormValidation intent 'update') */
 function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, onSave, onDelete, onClose, onDirtyChange }: {
@@ -976,23 +992,22 @@ function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, on
         <DialogPaneTitle ref={titleRef}>{status.name}</DialogPaneTitle>
       </DialogPaneHeader>
       <ScrollArea fillX fillY className="min-h-0 flex-1">
-        <div data-layout-body="fill" className="flex min-h-full flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
-          <Field required invalid={!!form.errors.name}>
-            <FieldLabel>名稱</FieldLabel>
-            <Input {...form.getInputProps('name')} />
-            <FieldError>{form.errors.name}</FieldError>
-          </Field>
-          <Field>
-            <FieldLabel>類別</FieldLabel>
-            <FieldDescription>看板依類別分欄,報表依類別算完成率</FieldDescription>
-            <Select options={STATUS_CATEGORY_OPTIONS} {...form.getInputProps('category')} />
-          </Field>
-        </div>
+        <form aria-label="狀態設定" onSubmit={form.handleSubmit} data-layout-body="fill" className="min-h-full px-[var(--layout-space-loose)]">
+          <FieldGroup>
+            <Field required invalid={!!form.errors.name}>
+              <FieldLabel>名稱</FieldLabel>
+              <Input {...form.getInputProps('name')} />
+              <FieldError>{form.errors.name}</FieldError>
+            </Field>
+            <Field>
+              <FieldLabel>類別</FieldLabel>
+              <FieldDescription>看板依類別分欄,報表依類別算完成率</FieldDescription>
+              <Select options={STATUS_CATEGORY_OPTIONS} {...form.getInputProps('category')} />
+            </Field>
+          </FieldGroup>
+          <SaveButtons form={form} />
+        </form>
       </ScrollArea>
-      <DialogFooter>
-        <Button variant="tertiary" disabled={!form.isDirty} onClick={form.reset}>重設</Button>
-        <Button variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>儲存</Button>
-      </DialogFooter>
       {/* 確認框:按「取消」焦點回垃圾桶鈕(DialogContent 預設還給開啟者);按「刪除」改在它收起時交給 onDelete ——
           確認框開著時焦點鎖在它裡面,要等它收起才能把焦點放回列上,再拿掉這一列(見 WorkflowStatusesDialog remove) */}
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
@@ -1025,6 +1040,50 @@ function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, on
   )
 }
 
+/**
+ * 放棄修改的確認框(「離開不儲存」;疊在正在編輯的對話框上,「並排編輯面板」與「標頭內含分頁」共用一份)。
+ * 按「取消」焦點回到剛才按的那一顆(DialogContent 預設還給開啟者),修改原樣留著;按「不儲存並…」等它收起(焦點不再鎖在它裡面)才呼叫 onConfirm
+ * 做原本那件事,焦點照那件事原本的去處走。children = 後果句,綁成說明(dialog.spec.md「A11y 預設」)。
+ */
+function DiscardChangesDialog({ open, onOpenChange, confirmLabel = '不儲存並關閉', onConfirm, children }: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  confirmLabel?: string
+  onConfirm: () => void
+  children: ReactNode
+}) {
+  const confirmed = useRef(false)
+  const consequenceId = useId()
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        height="hug"
+        width="sm"
+        aria-describedby={consequenceId}
+        onCloseAutoFocus={(e) => {
+          if (!confirmed.current) return
+          confirmed.current = false
+          e.preventDefault()
+          onConfirm()
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>要放棄未儲存的修改?</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <p id={consequenceId} className="text-body">{children}</p>
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="tertiary">取消</Button>
+          </DialogClose>
+          <Button variant="primary" danger onClick={() => { confirmed.current = true; onOpenChange(false) }}>{confirmLabel}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 /** 會丟掉面板裡未儲存修改的三種動作;from = 正在編輯的那個狀態(確認框的 body 要寫出是哪一筆) */
 type PendingDiscard =
   | { kind: 'switch'; from: string; to: WorkflowStatus; opener: HTMLElement | null }
@@ -1045,8 +1104,6 @@ function WorkflowStatusesDialog() {
   // 確認框的內容在它收起的淡出期間也要留著 → 內容與開關分兩個 state
   const [discard, setDiscard] = useState<PendingDiscard | null>(null)
   const [discardOpen, setDiscardOpen] = useState(false)
-  const discardConfirmed = useRef(false)
-  const discardConsequenceId = useId()
   const askDiscard = (pending: PendingDiscard) => { setDiscard(pending); setDiscardOpen(true) }
   const status = statuses.find((s) => s.id === openId) ?? null
   // 刪掉的狀態裡的任務移到剩下的第一個狀態(新建的任務也從它開始);只剩一個狀態時不能刪
@@ -1135,40 +1192,16 @@ function WorkflowStatusesDialog() {
             />
           )}
         </div>
-        {/* 放棄修改的確認框(疊在這個對話框上):按「取消」焦點回到剛才按的那一顆(DialogContent 預設還給開啟者),修改原樣留著;
-            按「不儲存並…」改在它收起時才做原本那件事(同上方刪除確認框的交接寫法) */}
-        <Dialog open={discardOpen} onOpenChange={setDiscardOpen}>
-          <DialogContent
-            height="hug"
-            width="sm"
-            aria-describedby={discardConsequenceId}
-            onCloseAutoFocus={(e) => {
-              if (!discardConfirmed.current) return
-              discardConfirmed.current = false
-              e.preventDefault()
-              runDiscarded()
-            }}
-          >
-            <DialogHeader>
-              <DialogTitle>要放棄未儲存的修改?</DialogTitle>
-            </DialogHeader>
-            <DialogBody>
-              <p id={discardConsequenceId} className="text-body">
-                {discard && `「${discard.from}」的修改還沒儲存,${
-                  discard.kind === 'switch' ? `改看「${discard.to.name}」` : discard.kind === 'close-pane' ? '關閉面板' : '關閉任務類型設定'
-                }會遺失這些修改。`}
-              </p>
-            </DialogBody>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="tertiary">取消</Button>
-              </DialogClose>
-              <Button variant="primary" danger onClick={() => { discardConfirmed.current = true; setDiscardOpen(false) }}>
-                {discard?.kind === 'switch' ? '不儲存並切換' : '不儲存並關閉'}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <DiscardChangesDialog
+          open={discardOpen}
+          onOpenChange={setDiscardOpen}
+          confirmLabel={discard?.kind === 'switch' ? '不儲存並切換' : undefined}
+          onConfirm={runDiscarded}
+        >
+          {discard && `「${discard.from}」的修改還沒儲存,${
+            discard.kind === 'switch' ? `改看「${discard.to.name}」` : discard.kind === 'close-pane' ? '關閉面板' : '關閉任務類型設定'
+          }會遺失這些修改。`}
+        </DiscardChangesDialog>
       </DialogContent>
     </Dialog>
   )
@@ -1180,7 +1213,7 @@ export const SidePanelInDialog = {
     docs: {
       description: {
         story:
-          '點狀態名稱，在右欄編輯。右欄的 × 只關閉該欄，最上方的 × 關閉整個對話框。未儲存就切換或關閉時，按「取消」可保留修改。' +
+          '點狀態名稱，在右欄編輯。存好後右欄留著，所以「儲存」和「還原」接在欄位下方。右欄的 × 只關閉該欄，最上方的 × 關閉整個對話框。未儲存就切換或關閉時，按「取消」可保留修改。' +
           '刪除前先確認任務會移到哪裡。刪除後焦點移到下一列，若刪除最後一列則回到上一列。',
       },
     },
@@ -1446,10 +1479,12 @@ export const ResizeWhileOpen = {
 //   DialogBody 內層已用 `pt-[var(--layout-space-tight)]` 擁有 header→content 的 chrome gap;TabsContent 預設帶 `mt-[var(--layout-space-tight)]`(為「緊接 tab bar 下方」而設),
 //   tabsSlot 把 tab bar 抬進 header 後兩者疊加 = 雙重 tight(md 24 / lg 32,user 2026-07-01 抓)→ chrome body 內的 TabsContent 必 `className="mt-0"`
 //   (對齊 AppShell 前例 app-shell.stories.tsx#PrimarySidebarWithTabs + tabs.spec.md「出現在 Dialog」段;Hook `check_tabs_content_chrome_body_double_gap.sh` 機械強制)。
-// 2026-10-28:補 footer「取消 / 儲存」—— 分頁裡有可以改的欄位與開關,沒有存的地方 = 改了也帶不走(稽核 M097);儲存 → Toast 再關閉。
-// (2026-10-28 前這段寫在 JSDoc,Autodocs 會把它當說明顯示給讀者;稽核 L136)
-// 更新既有資料 → useFormValidation 的 intent: 'update'(form-validation.spec.md「Submit Button 狀態」):沒改過時「儲存」停用;
-// 儲存過的值成為下一次打開看到的值,取消、Esc、× 關掉的修改不留(打開那一刻 reset() 回到上次儲存的值)。
+// 三頁各自存,所以沒有頁尾(dialog.spec.md「Footer 按鈕」;2026-10-28 到 2026-12-24 之間頁尾有「取消 / 儲存」,按儲存就關 ——
+// user 2026-12-24 看圖:「tabs型的設定對話框不應該直接關閉吧？因為使用者可能還有其他的事情要做？」):
+//   一般 = 按了才存:「儲存」「還原」緊接在欄位下方靠左,存完 Toast、對話框留著;成員、整合 = 一改就生效,沒有按鈕。
+// 成員那一頁 = stories-helpers/scene/project-members.tsx 的整塊(上面一排 Email + 邀請、下面名單,列尾改角色),不再疊一個邀請對話框(「禁止事項」第一條)。
+// 更新既有資料 → useFormValidation 的 intent: 'update'(form-validation.spec.md「Submit Button 狀態」):沒改過時「儲存」「還原」停用。
+// 表單狀態放在對話框這一層:切到別頁再回來,打到一半的字還在,所以切頁不問;關閉(× / Esc / 點外面)才會丟掉 → 有沒存的修改先問。
 const PROJECT_INTEGRATIONS = [
   { key: 'slack', label: 'Slack 通知' },
   { key: 'github', label: 'GitHub PR 同步' },
@@ -1458,24 +1493,27 @@ const PROJECT_INTEGRATIONS = [
 
 function ProjectSettingsDialog() {
   const [open, setOpen] = useState(false)
+  const [discardOpen, setDiscardOpen] = useState(false)
+  // 成員、整合一改就生效 → 不進表單,關掉再打開還在
+  const [members, setMembers] = useState(PROJECT_MEMBERS)
+  const [integrations, setIntegrations] = useState({ slack: true, github: true, linear: false })
+  const [savedName, setSavedName] = useState('官網改版')
   const form = useFormValidation({
-    initialValues: { name: 'Q3 設計改版', summary: '改善結帳流程體驗與轉換率', slack: true, github: true, linear: false },
+    initialValues: { name: savedName, summary: '讓訪客更快找到方案與報價，十月底前上線' },
     intent: 'update',
-    onSubmit: () => {
+    validate: { name: (v) => (String(v).trim() ? undefined : '專案名稱必填') },
+    onSubmit: (values) => {
+      setSavedName(String(values.name).trim())
       toast({ variant: 'success', title: '專案設定已儲存' })
-      setOpen(false)
     },
   })
-  const handleOpenChange = (next: boolean) => {
-    if (next) form.reset()
-    setOpen(next)
-  }
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => (!next && form.isDirty ? setDiscardOpen(true) : setOpen(next))}>
       <DialogTrigger asChild>
         <Button variant="tertiary">專案設定</Button>
       </DialogTrigger>
-      <DialogContent>
+      {/* 寬 = 預設 md,欄位填滿;切頁時內容高度會變 → 預設高度 fill(外框不跳),最大高 560(同 item-anatomy 展示的分享名單):只有幾列,撐到視窗高會空一大片 */}
+      <DialogContent maxHeight={560}>
         <Tabs defaultValue="general">
           <DialogHeader
             tabsSlot={
@@ -1491,50 +1529,47 @@ function ProjectSettingsDialog() {
           <DialogBody>
             {/* mt-0:DialogBody pt-tight 已擁有 header→content gap,TabsContent 預設 mt-tight 會雙重(見上方說明)*/}
             <TabsContent value="general" className="mt-0">
-              <div className="flex flex-col gap-[var(--layout-space-loose)]">
-                <Field>
-                  <FieldLabel>專案名稱</FieldLabel>
-                  <Input {...form.getInputProps('name')} />
-                </Field>
-                <Field>
-                  <FieldLabel>專案簡介</FieldLabel>
-                  <Input {...form.getInputProps('summary')} />
-                </Field>
-              </div>
+              <form aria-label="一般" onSubmit={form.handleSubmit}>
+                <FieldGroup>
+                  <Field required invalid={!!form.errors.name}>
+                    <FieldLabel>專案名稱</FieldLabel>
+                    <Input {...form.getInputProps('name')} />
+                    <FieldError>{form.errors.name}</FieldError>
+                  </Field>
+                  <Field>
+                    <FieldLabel>專案簡介</FieldLabel>
+                    <Textarea rows={3} {...form.getInputProps('summary')} />
+                  </Field>
+                </FieldGroup>
+                <SaveButtons form={form} />
+              </form>
             </TabsContent>
             <TabsContent value="members" className="mt-0">
-              <DescriptionList orientation="horizontal">
-                <DescriptionItem label="Alan Chen">管理員</DescriptionItem>
-                <DescriptionItem label="Betty Wu">編輯者</DescriptionItem>
-                <DescriptionItem label="Charlie Lee">檢視者</DescriptionItem>
-              </DescriptionList>
+              <ProjectMembers project={savedName} members={members} onMembersChange={setMembers} />
             </TabsContent>
             <TabsContent value="integrations" className="mt-0">
               {/* 設定列:與本檔「通知設定」同一個寫法 —— 自帶標題的 <Switch label>(switch.spec.md「設定列 vs 水平 Field」),列與列之間 loose */}
               <div className="flex flex-col gap-[var(--layout-space-loose)]">
                 {PROJECT_INTEGRATIONS.map((it) => (
-                  <Switch key={it.key} label={it.label} checked={form.values[it.key]} onCheckedChange={(on) => form.setFieldValue(it.key, on)} />
+                  <Switch key={it.key} label={it.label} checked={integrations[it.key]} onCheckedChange={(on) => setIntegrations((prev) => ({ ...prev, [it.key]: on }))} />
                 ))}
               </div>
             </TabsContent>
           </DialogBody>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="tertiary">取消</Button>
-            </DialogClose>
-            <Button variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>儲存</Button>
-          </DialogFooter>
         </Tabs>
+        <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onConfirm={() => { form.reset(); setOpen(false) }}>
+          「一般」的修改還沒儲存,關閉專案設定會遺失這些修改。
+        </DiscardChangesDialog>
       </DialogContent>
     </Dialog>
   )
 }
 
 export const WithTabsInHeader = {
-  name: '標頭內含分頁',
+  name: '標頭內含分頁:專案設定',
   parameters: {
     docs: {
-      description: { story: '設定只有三類，一排放得下，就把分頁放在標題下方。分類更多時，改用左欄切換，參考「個人設定」。欄位和開關要按「儲存」才生效，所以頁尾放「取消」和「儲存」。' },
+      description: { story: '設定只有三類，一排放得下，就把分頁放在標題下方。改完一頁常會接著改下一頁，所以沒有頁尾，每一頁各自存。「一般」按「儲存」才生效，按鈕緊接在欄位下方，存好後對話框留著。「成員」和「整合」改了就生效，沒有按鈕。關閉按右上角的 ×，還有沒存的修改會先問。分類更多時，改用左欄切換，參考「個人設定」。' },
     },
   },
   render: () => (
@@ -1725,7 +1760,7 @@ export const FocusTrapControlNoDialog: Story = {
 // story-rules.md「預設開啟的模態浮層 story」放 test-only)。閘:header-first-gap 的 dialog-tab-empty-centered / dialog-column-empty-centered
 // 與姊妹閘 header-content-sides。兩則都不寫置中的 class:置中由 layoutSpace.css 認出形狀。
 // ① 標頭內含分頁(同「標頭內含分頁」的寫法):專案設定的「Webhook」分頁還沒有任何 Webhook。撐滿層裡唯一看得見的是這一頁的分頁面板、面板裡只有 Empty
-//    (另外兩頁的面板是 Radix 畫的 hidden 空 div);整個表單的取消 / 儲存在 DialogFooter,不是 Empty 的動作(dialog.spec.md「Footer 按鈕」)。
+//    (另外兩頁的面板是 Radix 畫的 hidden 空 div);分頁設定沒有頁尾(dialog.spec.md「Footer 按鈕」),主體一路到對話框底。
 export const EmptyTabPanel: Story = {
   name: '分頁裡只有空狀態',
   tags: ['test-only'],
@@ -1764,12 +1799,6 @@ export const EmptyTabPanel: Story = {
               <Empty icon={Webhook} title="還沒有 Webhook" description="任務狀態變更時通知你指定的網址,例:同步到內部系統" />
             </TabsContent>
           </DialogBody>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="tertiary">取消</Button>
-            </DialogClose>
-            <Button variant="primary">儲存</Button>
-          </DialogFooter>
         </Tabs>
       </DialogContent>
     </Dialog>
