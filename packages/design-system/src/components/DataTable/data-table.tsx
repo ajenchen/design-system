@@ -400,7 +400,7 @@ export interface DataTableProps<TData extends RowData>
    * Issue 9 cell error system(2026-05-10)。
    *
    * Map of `${rowId}:${colId}` → error message(string | string[])。Cell view mode 在 content
-   * 下方渲 `text-body text-error` 訊息,gap-1 spacing。Multi-error 用 array → ul / li 分行渲。
+   * 下方渲 `text-body text-error-text` 訊息(與表單欄位的 FieldError 同一個顏色),gap-1 spacing。Multi-error 用 array → ul / li 分行渲。
    *
    * **使用建議**:
    *   - 有錯誤訊息的那一列往下長(跟其他比一行高的內容同一套列高算法,不另設特例;第一行照第一行規則)。
@@ -5469,7 +5469,7 @@ function DataTableInner<TData extends RowData>(
         } : undefined}
       >
         {/* Issue 9 cell error(2026-05-10):有 error → cell 內外結構切 flex-col,
-            上 row 渲既有 nested + content,下 row 渲 error message `text-body text-error`。
+            上 row 渲既有 nested + content,下 row 渲 error message `text-body text-error-text`(與 FieldError 同一個顏色)。
             無 error 時走原 flex-row(沒有錯誤就不多一層,版面 0 位移)。 */}
         {hasCellError ? (
           <span className="flex flex-col self-stretch w-full min-w-0 gap-1">
@@ -5486,7 +5486,7 @@ function DataTableInner<TData extends RowData>(
             </span>
             {/* 錯誤訊息一律從行首排(text-start),不跟欄位的靠右走(user 2026-12-05「A可以」= 丁;data-table.spec.md「Cell errors」):
                 靠右只為了資料之間比較位數,錯誤訊息不是資料 —— 跟「表頭一律靠左」同一個理由。 */}
-            <span key={cellErrorQuiet ? 'quiet' : 'alert'} id={cellErrorId} data-dt-cell-error="" className="text-body text-error break-words text-start" role={cellErrorQuiet ? undefined : 'alert'}>
+            <span key={cellErrorQuiet ? 'quiet' : 'alert'} id={cellErrorId} data-dt-cell-error="" className="text-body text-error-text break-words text-start" role={cellErrorQuiet ? undefined : 'alert'}>
               {cellErrorMessages!.length === 1 ? (
                 cellErrorMessages![0]
               ) : (

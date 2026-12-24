@@ -21,6 +21,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「有高度上限:剛好填滿」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「都沒有:10 列」 value:I61_UNBOUNDED_ROWS
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、互動 「多選但產品收掉全選(三、全選邏輯末段,2026-12-11 BL-408)也一樣,表頭選取格與「可選的列為 0」時一樣停用、不畫勾選框」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Overlay + cell error SSOT(Phase 9) 「**顏色**:跟表單欄位的錯誤訊息同一個(`text-error-text`,`../Field/field.tsx` `FieldError`)」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline create row 「- **高度** = 這張表的標準列高 `dataTableStandardRowHeight(size, standardRowHeight)`(與 data row 精確同高」
 // DataTable invariants test — 守 spec.md L4「不變條件」5 條:
 //   (1) cell width = column width(跟 padding/state/mode 無關)
@@ -6456,6 +6457,8 @@ function i61Measure(scope) {
 //   哪幾則訊息掛 `alert`(掛載當下與換錯誤之後新掛上的都算)、播報區的字、每一格的 aria-describedby 是否仍指向自己的訊息;
 //   以及表格前面只多一個不佔位的節點(多一個,使用端用相鄰選取器調間距的地方就整張表位移)。
 // 修前:一次出現幾格就掛幾個 alert。對照組:test-data-table-invariants.mjs 在建置複本把 alert 全掛回去 → 「一次好幾格」必紅。
+// 顏色那一條是畫面:訊息的字色 = 同一個位置的 `--error-text`(表單欄位 FieldError 用的那個),不是 `--error`。兩個 token 算出來一樣就分不出對錯 → 記成儀器失效。
+//   對照組:同一支 meta-test 在建置複本把訊息染回 `--error` → 「顏色」那一條必紅。
 {
   const ERRS = { 'PRD-001:t_number': '數量必填', 'PRD-002:t_number': '數量不可小於 0', 'PRD-003:t_number': '格式不正確' }
   const ONE = { 'PRD-001:t_number': '數量必填' }
@@ -6487,6 +6490,13 @@ function i61Measure(scope) {
   let m = await said('3 格有錯')
   check('一次出現好幾格(載入就有 3 格):沒有一格掛 alert,polite 區唸「3 格有錯」,每一格仍指向自己的訊息',
     m.errors === 3 && m.alerts.length === 0 && m.region === '3 格有錯' && m.live === 'polite' && m.described, m)
+  const tint = await page.evaluate(() => {
+    const errors = [...document.querySelectorAll('[data-first-line-fixture] [data-cell-id] [id^="cell-err-"]')]
+    const token = (name) => { const p = document.createElement('span'); p.style.color = `var(${name})`; errors[0].append(p); const c = getComputedStyle(p).color; p.remove(); return c }
+    return { colors: [...new Set(errors.map((e) => getComputedStyle(e).color))], formError: token('--error-text'), error: token('--error') }
+  })
+  if (tint.formError === tint.error) record('I62', '錯誤訊息的顏色', false, `INSTRUMENT-FAIL:--error-text 與 --error 算出來同值(${tint.error}),這一條分不出對錯`)
+  else check('錯誤訊息的顏色跟表單欄位的同一個(--error-text)', tint.colors.length === 1 && tint.colors[0] === tint.formError, tint)
   const before = await page.evaluate(() => {
     const regions = [...document.querySelectorAll('[data-first-line-fixture] :is([data-sort-live-region], [data-cell-error-live-region])')]
     const row = document.querySelector('[data-first-line-fixture] [role="row"]')
