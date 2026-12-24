@@ -1,15 +1,17 @@
 import type { Meta } from '@storybook/react-vite'
 import { useState, useEffect } from 'react'
-import { Copy, Pencil, Trash2, Monitor, ChevronDown, ChevronRight, Check, type LucideIcon } from 'lucide-react'
+import { Copy, Pencil, Trash2, Monitor, ChevronDown, ChevronRight, type LucideIcon } from 'lucide-react'
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup, DropdownMenuCheckboxItem,
 } from './dropdown-menu'
+import { MenuGroup, MenuItem, type MenuItemProps } from '@/design-system/components/Menu/menu-item'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
+import { cn } from '@/lib/utils'
 
 const meta: Meta = {
   title: 'Design System/Components/DropdownMenu/設計規格',
@@ -79,6 +81,21 @@ const ITEM_TYPE_DESC: Record<ItemTypeKey, string> = {
 const TokenValue = ({ value }: { value: string }) => (
   <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
 )
+
+/**
+ * 靜態樣本的一列:裡面是真的 MenuItem,外層畫滑過的底色與危險色、宣告停用,跟 DropdownMenu 自己的分工一樣。
+ * 樣本不能操作,所以 MenuItem 傳 role="presentation"。停用寫在外層的 aria-disabled 上,無障礙檢查才知道這一列不能用,不會把停用的字色當成對比不足(OE21)。
+ */
+const SampleRow = ({ state, danger, highlighted = state === 'hover', ...row }: Omit<MenuItemProps, 'role' | 'disabled'> & {
+  state: StateKey; danger?: boolean; highlighted?: boolean
+}) => (
+  <div aria-disabled={state === 'disabled' || undefined} className={cn(highlighted && 'bg-neutral-hover', danger && 'text-error')}>
+    <MenuItem role="presentation" disabled={state === 'disabled'} {...row} />
+  </div>
+)
+
+/** 列尾的快捷鍵。寫成函式、不寫成元件:停用時 MenuItem 只替直接傳進來的元素換字色,包成元件會變成整塊降透明,比真的淡。 */
+const shortcutHint = (keys: string) => <span className="text-caption text-fg-muted tracking-shortcut">{keys}</span>
 
 /* ═══════════════════════════════════════════════════════════════════════════
    1. 元件總覽
@@ -231,8 +248,9 @@ const InspectorInner = () => {
     ? DANGER_ITEM_MAP[state]
     : ITEM_TOKEN_MAP[itemMode === 'subTrigger' ? 'item' : itemMode][state]
 
+  const isSelected = state === 'active/selected'
   // Whether the checkbox is visually checked in the preview
-  const isCheckboxChecked = itemMode === 'checkbox' && state === 'active/selected'
+  const isCheckboxChecked = itemMode === 'checkbox' && isSelected
 
   // Suffix gap info
   const suffixGapToken = itemMode === 'subTrigger' ? 'gap-1' : 'gap-2'
@@ -279,29 +297,40 @@ const InspectorInner = () => {
       <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
         <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[380px]">
-          {/* Live preview (static rendering — no Radix context needed) */}
+          {/* 靜態預覽:外框照 Menu 的設計預覽(role="group"),裡面是真的 MenuGroup 與 MenuItem */}
           <div className="p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider">
-            <div className="rounded-lg border border-border bg-surface-raised py-2" style={{ boxShadow: 'var(--elevation-200)', minWidth: 220 }}>
+            <div role="group" aria-label="選單預覽" className="overflow-hidden rounded-lg border border-border bg-surface-raised"
+              style={{ boxShadow: 'var(--elevation-200)', minWidth: 220 }}>
               {itemMode === 'item' && (
                 <>
-                  <ItemPreview size={size} danger={hasDanger} state={state} icon={Copy} label="複製" shortcut="⌘C" />
-                  <ItemPreview size={size} danger={false} state="default" icon={Pencil} label="編輯" shortcut="⌘E" />
+                  <MenuGroup>
+                    <SampleRow size={size} state={state} danger={hasDanger} selected={isSelected} startIcon={Copy} endContent={shortcutHint('⌘C')}>複製</SampleRow>
+                    <SampleRow size={size} state="default" startIcon={Pencil} endContent={shortcutHint('⌘E')}>編輯</SampleRow>
+                  </MenuGroup>
                   {hasDanger && (
-                    <>
-                      <div className="my-2 h-px bg-divider" />
-                      <ItemPreview size={size} danger state={state} icon={Trash2} label="刪除" shortcut="⌘⌫" />
-                    </>
+                    <MenuGroup>
+                      <SampleRow size={size} state={state} danger selected={isSelected} startIcon={Trash2} endContent={shortcutHint('⌘⌫')}>刪除</SampleRow>
+                    </MenuGroup>
                   )}
                 </>
               )}
               {itemMode === 'checkbox' && (
-                <>
-                  <CheckboxPreview size={size} label="狀態" checked={isCheckboxChecked} state={state} />
-                  <CheckboxPreview size={size} label="最近活動" checked={false} state="default" />
-                </>
+                <MenuGroup>
+                  <SampleRow size={size} state={state} checkbox checked={isSelected}>狀態</SampleRow>
+                  <SampleRow size={size} state="default" checkbox>最近活動</SampleRow>
+                </MenuGroup>
               )}
               {itemMode === 'subTrigger' && (
-                <SubTriggerPreview size={size} state={state} icon={Monitor} label="主題" triggerValue="深色" />
+                <MenuGroup>
+                  {/* 子選單開著時沿用滑過的底色 */}
+                  <SampleRow size={size} state={state} highlighted={state === 'hover' || isSelected} startIcon={Monitor}
+                    endContent={
+                      <div className="flex items-center gap-1">
+                        <span className="text-fg-muted">深色</span>
+                        <ChevronRight size={s.icon} className="text-fg-muted" />
+                      </div>
+                    }>主題</SampleRow>
+                </MenuGroup>
               )}
             </div>
           </div>
@@ -395,74 +424,6 @@ const InspectorInner = () => {
   )
 }
 
-/** Static item preview for inspector (not interactive) */
-const ItemPreview = ({ size, danger, state, icon: Icon, label, shortcut }: {
-  size: SizeKey; danger: boolean; state: StateKey; icon: LucideIcon; label: string; shortcut?: string
-}) => {
-  const iconPx = SIZE_SPECS[size].icon
-  const bgClass = state === 'hover' ? 'bg-neutral-hover' : state === 'active/selected' ? 'bg-neutral-selected' : ''
-  const textClass = danger ? 'text-error' : state === 'disabled' ? 'text-fg-disabled' : ''
-  const fontClass = size === 'lg' ? 'text-body-lg' : 'text-body'
-  return (
-    // aria-disabled:靜態預覽畫的是「停用中的項目」,明告 inactive 才不會被 axe 當一般文字誤報 color-contrast(2026-09-29,待辦總帳 OE21;三個 Preview 同修)
-    <div className={`flex items-start gap-2 px-3 ${fontClass} leading-compact ${bgClass} ${textClass}`}
-      aria-disabled={state === 'disabled' || undefined}
-      style={{ paddingTop: `calc((var(--field-height-${size}) - 1lh) / 2)`, paddingBottom: `calc((var(--field-height-${size}) - 1lh) / 2)` }}>
-      <div className="line-slot shrink-0"><Icon size={iconPx} /></div>
-      <span>{label}</span>
-      {/* 後綴槽的 1lh 要用**列的字級**算(同 menu-item.tsx 的後綴槽:槽在列字級裡、caption 字放在槽內)。2026-10-27 前 text-caption 寫在槽上,
-          1lh 變成 caption 的行高,⌘C / ⌘E 比標籤第一行中線高 1.3px(側欄群組動作「+」偏上的同族掃描,scripts/gates/browser/row-suffix-first-line-invariant.mjs) */}
-      {shortcut && <span className="line-slot ml-auto shrink-0 gap-2"><span className="text-caption text-fg-muted">{shortcut}</span></span>}
-    </div>
-  )
-}
-
-/** Static subTrigger preview — suffix uses gap-1, shows value + ChevronRight */
-const SubTriggerPreview = ({ size, state, icon: Icon, label, triggerValue }: {
-  size: SizeKey; state: StateKey; icon: LucideIcon; label: string; triggerValue?: string
-}) => {
-  const iconPx = SIZE_SPECS[size].icon
-  const bgClass = state === 'hover' || state === 'active/selected' ? 'bg-neutral-hover' : ''
-  const textClass = state === 'disabled' ? 'text-fg-disabled' : ''
-  const fontClass = size === 'lg' ? 'text-body-lg' : 'text-body'
-  return (
-    <div className={`flex items-start gap-2 px-3 ${fontClass} leading-compact ${bgClass} ${textClass}`}
-      aria-disabled={state === 'disabled' || undefined}
-      style={{ paddingTop: `calc((var(--field-height-${size}) - 1lh) / 2)`, paddingBottom: `calc((var(--field-height-${size}) - 1lh) / 2)` }}>
-      <div className="line-slot shrink-0"><Icon size={iconPx} /></div>
-      <span>{label}</span>
-      <div className="line-slot gap-1 ml-auto shrink-0">
-        {triggerValue && <span className="text-fg-muted">{triggerValue}</span>}
-        <ChevronRight size={iconPx} className="text-fg-muted" />
-      </div>
-    </div>
-  )
-}
-
-const CheckboxPreview = ({ size, label, checked, state }: {
-  size: SizeKey; label: string; checked: boolean; state: StateKey
-}) => {
-  // Checkbox active/selected: show checkbox as checked, no bg change
-  const isCheckedVisual = state === 'active/selected' ? true : checked
-  const bgClass = state === 'hover' ? 'bg-neutral-hover' : ''
-  const textClass = state === 'disabled' ? 'text-fg-disabled' : ''
-  const fontClass = size === 'lg' ? 'text-body-lg' : 'text-body'
-  const checkboxPx = SIZE_SPECS[size].icon
-  return (
-    <div className={`flex items-start gap-2 px-3 ${fontClass} leading-compact ${bgClass} ${textClass}`}
-      aria-disabled={state === 'disabled' || undefined}
-      style={{ paddingTop: `calc((var(--field-height-${size}) - 1lh) / 2)`, paddingBottom: `calc((var(--field-height-${size}) - 1lh) / 2)` }}>
-      <div className="line-slot shrink-0">
-        <div className={`rounded border flex items-center justify-center shrink-0 ${isCheckedVisual ? 'bg-primary border-primary' : 'border-border'}`}
-          style={{ width: checkboxPx, height: checkboxPx }}>
-          {isCheckedVisual && <Check size={checkboxPx * 0.65} className="text-white" strokeWidth={3} />}
-        </div>
-      </div>
-      <span>{label}</span>
-    </div>
-  )
-}
-
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
@@ -477,10 +438,10 @@ export const Inspector = {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /** 其他選單(ContextMenu、SelectMenu、PeoplePicker…)的列用同一組顏色,連到這裡查 */
-const COLOR_ROWS: { type: string; tokens: Record<StateKey, ColorSpec>; icon?: LucideIcon; label: string }[] = [
+const COLOR_ROWS: { type: string; tokens: Record<StateKey, ColorSpec>; icon?: LucideIcon; label: string; danger?: boolean }[] = [
   { type: 'item', tokens: ITEM_TOKEN_MAP.item, icon: Copy, label: '複製' },
   { type: 'checkbox', tokens: ITEM_TOKEN_MAP.checkbox, label: '優先順序' },
-  { type: 'item + danger', tokens: DANGER_ITEM_MAP, icon: Trash2, label: '刪除' },
+  { type: 'item + danger', tokens: DANGER_ITEM_MAP, icon: Trash2, label: '刪除', danger: true },
 ]
 
 export const ColorMatrix = {
@@ -491,26 +452,17 @@ export const ColorMatrix = {
         <DocTable>
             <thead><tr><Th>Item 類型</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
             <tbody>
-              {COLOR_ROWS.map(({ type, tokens, icon: Icon, label }) => (
+              {COLOR_ROWS.map(({ type, tokens, icon, label, danger }) => (
                 <tr key={type}>
                   <Td mono>{type}</Td>
                   {STATES.map((st) => {
-                    const checked = type === 'checkbox' && st === 'active/selected'
+                    const isCheckbox = type === 'checkbox'
+                    const selected = st === 'active/selected'
+                    const checked = isCheckbox && selected
                     return (
                       <Td key={st} className="min-w-[160px]">
-                        {/* aria-disabled:disabled 那一格畫的是停用中的項目,明告 inactive 才不會被 axe 當一般文字誤報 color-contrast(2026-09-29,待辦總帳 OE21) */}
-                        {/* @layout-space-magic-ok: 畫的是選單裡的一列(各狀態的底色與字色樣本),不是框住示範的外框(layoutSpace.spec.md 規則 1);左右 12px、上下 6px 是列自己的內距 */}
-                        <div className="rounded px-3 py-1.5 text-body leading-compact border border-border flex items-center gap-2"
-                          aria-disabled={st === 'disabled' || undefined}
-                          style={{ backgroundColor: `var(${tokens[st].bg})`, color: `var(${tokens[st].text})` }}>
-                          {Icon
-                            ? <Icon size={16} />
-                            : (
-                              <div className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${checked ? 'bg-primary border-primary' : 'border-border'}`}>
-                                {checked && <Check size={10} className="text-white" strokeWidth={3} />}
-                              </div>
-                            )}
-                          {label}
+                        <div className="overflow-hidden rounded border border-border bg-surface-raised">
+                          <SampleRow state={st} danger={danger} startIcon={icon} checkbox={isCheckbox} checked={checked} selected={!isCheckbox && selected}>{label}</SampleRow>
                         </div>
                         {checked
                           ? <TokenAnnotation colors={{ ...tokens[st], checkbox: '--primary' }} rows={CHECKED_ROWS} />
