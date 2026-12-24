@@ -19938,6 +19938,155 @@
           "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"hooks-linux","jobName":"Governance hooks(Linux portability) (0/3)","step":"Run the canonical hook test suite"},{"job":"hooks-ci-replay","jobName":"Hook CI replay(0/6)","step":"Replay blocking hooks over the DS tree(BL-279)"},{"job":"hooks-ci-replay","jobName":"Hook CI replay(3/6)","step":"Replay blocking hooks over the DS tree(BL-279)"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(3/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-authority-candidate","jobName":"Verify authority candidate without credentials","step":"Execute protected-base governance policy against candidate data"},{"job":"verify-browser-a11y","jobName":"Verify browser(a11y axe baseline gate) (0/3)","step":"Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)"},{"job":"verify-browser-a11y","jobName":"Verify browser(a11y axe baseline gate) (1/3)","step":"Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)"},{"job":"verify-browser-a11y","jobName":"Verify browser(a11y axe baseline gate) (2/3)","step":"Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)"},{"job":"verify-browser-datatable-handles","jobName":"Verify browser(DataTable handles + dpr1 perception) (b)","step":"DataTable handle, header sort and modifier-click gates (browser)"},{"job":"verify-browser-field-dialog-steps","jobName":"Verify browser(field, dialog and steps gates + changed-component visual audit) (b)","step":"Header, menu message row and Steps invariants + changed-component visual audit (browser)"},{"job":"verify-browser-focus-inputs","jobName":"Verify browser(focus, drag, date picker and link input gates) (b)","step":"Focus indicator, date range preview, LinkInput, text field and shared-carrier focus invariants (browser)"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (a)","step":"Verify the shipped Storybook manifest"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (b)","step":"Focus and drag invariants (static)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
         }
       }
+    },
+    {
+      "id": "168-mp-next38",
+      "at": "2026-12-24T10:12:22.376Z",
+      "version": "0.1.0-beta.168",
+      "head": "3d77c165387e6f4d980e4848ac9aaa5f882ad25e",
+      "covers": [
+        "97bb1dad4325186f181e8e4330864226fa39d8e9",
+        "ebdc5a5c6a613ce6a224bc686b7265452cbedb95",
+        "328a1b19ecd9584b372ff427b673511cf881f7f9",
+        "4e3d0319d50b5b4587cb7bec3f6bcbf5209ed1d6",
+        "ce54cb0ef460e922068862d797d3a8b8d8f9e10f",
+        "6c3a9b660c129ab520d67d1533d404e923cb8e93",
+        "4d75470a30290c9f1bec6a81a5b2b4bd7b8e3d20",
+        "83180404a90127c9dbd9bb6b6df0f4da95263cad",
+        "1a5146c00d98d38860e2fbdb5f1eb858fdec5aa7",
+        "3bd049b2b511ce8ccb531b90cd618667c3d05b00",
+        "85c43b3b2f8b2bc4ffa797aeb66b37a44a40833a",
+        "3d77c165387e6f4d980e4848ac9aaa5f882ad25e"
+      ],
+      "packages": [
+        {
+          "name": "p-density",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": 1,
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "b-usage",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": 2,
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 6955,
+          "output": 2452749,
+          "cacheRead": 891444278,
+          "cacheWrite": 19552009,
+          "total": 913455991,
+          "fresh": 22011713
+        },
+        "since": null,
+        "until": null,
+        "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+        "models": [],
+        "stops": {
+          "untagged": {"blocks":2,"amended":0,"acted":2,"rewordOnly":0,"noReply":0,"fresh":2797911}
+        },
+        "preToolStops": {}
+      },
+      "coordinatorAgents": [
+        "a0d59956b31a523a7",
+        "a30cdd84df481f09d",
+        "a5bd6735a9f576eab",
+        "a7e88bb7a2bf6b641",
+        "a8b1961eccfc9875f",
+        "ab167a2a74ab44b0f",
+        "ae6673376f19a38e3",
+        "aef81bf259d1251f1"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 3253,
+        "toolCalls": 6181,
+        "contextTokens": 918494651,
+        "over300kTokens": 45170360,
+        "subagentContextTokens": 7491409,
+        "fixedLoad": {
+          "at": "2026-12-24T10:06:31.911Z",
+          "files": ["~/workspace/CLAUDE.md","~/workspace/AGENTS.md","~/design-system/CLAUDE.md","~/design-system/AGENTS.md","~/design-system/.claude/rules/meta-patterns.md","~/design-system/.claude/rules/work-process.md"],
+          "instructionsChars": 61734,
+          "instructionsCjk": 13166,
+          "skillListingChars": 29111,
+          "skillListingCjk": 909,
+          "estTokens": 55955
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": null,
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": ["51555166040"],
+          "wallMinutes": 42.77,
+          "machineMinutes": 840.68,
+          "jobs": {"build-browser-artifact":1.65,"build-reference-artifact":2.38,"container-closed-git":1.52,"governance-control-plane":5.23,"hooks-ci-replay":19.17,"hooks-linux":15.6,"pack-release-candidate":3.02,"verify-authority-candidate":1.45,"verify-browser-a11y":19.97,"verify-browser-agent":22.38,"verify-browser-calendar-month":38.95,"verify-browser-control-groups":34.22,"verify-browser-cursor":11.12,"verify-browser-datatable":25.42,"verify-browser-datatable-baseline":34.75,"verify-browser-datatable-dpr2":10.03,"verify-browser-datatable-handles":32.55,"verify-browser-datatable-perception":15.6,"verify-browser-datatable-pinned":10.3,"verify-browser-datepicker-range-underline":6.73,"verify-browser-doc-headings":18.68,"verify-browser-escape-focus-control":43.3,"verify-browser-field-dialog-steps":17.93,"verify-browser-field-edges":10.33,"verify-browser-film":13.45,"verify-browser-focus-inputs":25.52,"verify-browser-footer-gutter":8.08,"verify-browser-horizontal-overflow":4.92,"verify-browser-interaction":15.25,"verify-browser-layout":17.48,"verify-browser-layout-edges":38.8,"verify-browser-nested-dismiss":103.4,"verify-browser-overlay":19.58,"verify-browser-overlay-rows":5.32,"verify-browser-range-latest":24.12,"verify-browser-searchable-fields":21.62,"verify-browser-searchable-menu-focus":18.65,"verify-browser-select-all":11.17,"verify-browser-sidebar-keyboard":9.22,"verify-browser-sweeps":10.72,"verify-browser-tree-navigation":11.8,"verify-fresh-consumer":14.02,"verify-nightly-harness-for-changes":38.13,"verify-static":25.75},
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next37"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "51555166040",
+        "firstReadback": "failure",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [{"id":"51555166040","sha":"3d77c165387e6f4d980e4848ac9aaa5f882ad25e","attempts":1,"conclusion":"failure"}],
+          "shas": ["3d77c165387e6f4d980e4848ac9aaa5f882ad25e"],
+          "closed": true,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(3/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-authority-candidate","jobName":"Verify authority candidate without credentials","step":"Execute protected-base governance policy against candidate data"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (b)","step":"Focus and drag invariants (static)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
+        }
+      }
     }
   ],
   "alignments": [
