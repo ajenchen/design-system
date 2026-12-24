@@ -22,6 +22,7 @@ import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
 import { returnFocusToOpener, takeRemovedOpenerReplacement, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { pointerDownOutsideEvent, useEarlyOutsidePress } from '@/design-system/lib/overlay-early-press'
+import { ESCAPE_LISTENER_PROPS, passEscapeOnIfClosing } from '@/design-system/lib/overlay-escape'
 import { isInChildLayer } from '@/design-system/lib/overlay-nesting'
 
 /**
@@ -437,10 +438,12 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       recoverUnhandledEscape(keyboard, event.nativeEvent)
     },
     // 根不是此刻的最上層(子選單剛開、Radix 還沒拿掉根的監聽)→ 交給最上層;是 → 照舊交給 consumer,再由 Radix 預設關整棵
-    onEscapeKeyDown: (event: KeyboardEvent) => {
+    // 選單已經在收 → 這一下不屬於它,交給下一層(lib/overlay-escape.ts)
+    escapeProps: { ...ESCAPE_LISTENER_PROPS, onEscapeKeyDown: (event: KeyboardEvent) => {
+      if (passEscapeOnIfClosing(event, keyboard?.contentRef.current)) return
       if (routeEscapeToTopLayer(keyboard, keyboard?.contentRef.current ?? null, event)) return
       onEscapeKeyDown?.(event)
-    },
+    } },
     onInteractOutside: handleInteractOutside,
     // 交給 Radix:關閉那一刻已經還過 → 擋掉卸載時的第二次;沒有收起動畫(減少動態)→ 照上面的判斷鏈 + Radix 原樣在卸載時還
     onCloseAutoFocus: (event: Event) => {
@@ -478,9 +481,10 @@ export function useSubMenuContentKeyboard<T extends HTMLElement>(
       onKeyDown?.(event)
       handleMenuTab(event, keyboard)
     },
-    onEscapeKeyDown: (event: KeyboardEvent) => {
+    escapeProps: { ...ESCAPE_LISTENER_PROPS, onEscapeKeyDown: (event: KeyboardEvent) => {
+      if (passEscapeOnIfClosing(event, nodeRef.current)) return
       if (routeEscapeToTopLayer(keyboard, nodeRef.current, event)) return
       escapeThisLevel(event)
-    },
+    } },
   }
 }

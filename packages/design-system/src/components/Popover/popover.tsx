@@ -525,7 +525,7 @@ const PopoverContent = React.forwardRef<
           {...(coverAnchor ? OVERLAY_COVER_PLACEMENT : null)}
           // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層
           // 且在這一層裡面(面板裡改過的欄位 / 鍵盤拖曳中的條件)→ 留給控件、不關;控件在外面(可打字的 DatePicker 欄位 + 它自己的日曆)→ 照舊關這一層
-          onEscapeKeyDown={withOverlayEscape(onEscapeKeyDown, () => contentRef.current)}
+          {...withOverlayEscape(onEscapeKeyDown, () => contentRef.current)}
         >
           {/* 欄位類選單的 align 規則只管這一層,不往浮層裡面的浮層傳(lib/overlay-placement.ts FieldMenuAlignScope);
               外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸也不往這一層傳(從 Popover 內文打開的另一個 Popover / 下拉用它自己的規格;field-context.ts FieldSurfaceSizeBoundary) */}

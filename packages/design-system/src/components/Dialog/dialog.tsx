@@ -377,7 +377,7 @@ const DialogContent = React.forwardRef<
         : { onInteractOutside: withToastInteraction(props.onInteractOutside ?? guardOutside.onInteractOutside) })}
       // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層
       //(改過的欄位 / 就地編輯中 / 格游標 / 拖曳中)且在這一層裡面 → 留給控件、不關;並存時焦點在常駐區(第三個參數)→ 不是這一層的、不關;其餘照舊關閉
-      onEscapeKeyDown={withOverlayEscape(onEscapeKeyDown, () => contentEl, insidePersistent)}
+      {...withOverlayEscape(onEscapeKeyDown, () => contentEl, insidePersistent)}
     >
       {/* consumer 自己指定 aria-describedby(確認框把 body 裡的後果句綁成說明;dialog.spec.md「A11y 預設」)時,Radix 仍去找它自己的說明 id:
           @radix-ui/react-dialog 1.1.15 dist/index.mjs DescriptionWarning —— 內容上有 aria-describedby、而 context.descriptionId 的元素不在 → console.warn

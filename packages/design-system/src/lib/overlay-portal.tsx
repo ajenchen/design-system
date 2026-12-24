@@ -14,6 +14,7 @@
 
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
+import { recoverUnheardEscape } from "@/design-system/lib/overlay-escape"
 
 /** `null` = 這裡只畫一份(沒有另一份會蓋住它)→ 傳送門原樣交給 Radix;`true` / `false` = 有兩份的區域,此刻這一份有沒有被蓋住 */
 const CoveredCopyContext = React.createContext<boolean | null>(null)
@@ -60,6 +61,8 @@ function CopyAwarePortal<P extends PortalProps>({ Portal, covered, portalProps }
 export function createOverlayPortal<P extends PortalProps>(Portal: React.ComponentType<P>): React.FC<P> {
   const OverlayPortal: React.FC<P> = (props) => {
     const covered = React.useContext(CoveredCopyContext)
+    // 換手的空檔沒有任何一層接到 Esc 時補派一次(lib/overlay-escape.ts):所有浮層都經過這裡,掛一次就全部涵蓋
+    React.useEffect(() => recoverUnheardEscape(document), [])
     return covered === null ? <Portal {...props} /> : <CopyAwarePortal Portal={Portal} covered={covered} portalProps={props} />
   }
   OverlayPortal.displayName = Portal.displayName ?? "OverlayPortal"

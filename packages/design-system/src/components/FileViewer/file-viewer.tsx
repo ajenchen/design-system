@@ -1285,7 +1285,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
           onCloseAutoFocus={isModal ? exitFocus.onCloseAutoFocus : handleCloseAutoFocus}
           // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):縮放比例輸入框用輸入法組字中不關;
           // 焦點所在控件宣告了自己還有一層且在這一層裡面 → 留給控件;並存時焦點在常駐區 → 不是這一層的、不關;其餘照舊關閉
-          onEscapeKeyDown={withOverlayEscape(onEscapeKeyDown, () => contentRef.current, insidePersistent)}
+          {...withOverlayEscape(onEscapeKeyDown, () => contentRef.current, insidePersistent)}
         >
           {/* 鎖 dark subtree。Density 繼承 page(不另設 data-density)。
               header 高度透過 `--chrome-header-height` 自動 density-aware(md=48 / lg=56)。
