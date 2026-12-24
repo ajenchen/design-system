@@ -450,13 +450,13 @@ interface DropdownMenuItemProps
 const DropdownMenuItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Item>,
   DropdownMenuItemProps
->(({ className, children, startIcon, startIconClassName, startContent, avatar, description, readingMode, labelEndContent, tag, badge: badgeProp, descriptionLineEndContent, endIcon, shortcut, selected, disabled, disabledReason, asChild, ...props }, ref) => {
+>(({ className, children, startIcon, startIconClassName, startContent, avatar, description, readingMode, labelEndContent, tag: tagProp, badge: badgeProp, descriptionLineEndContent, endIcon, shortcut, selected, disabled, disabledReason, asChild, ...props }, ref) => {
   // 虛擬游標的框只在鍵盤模態下畫(對齊 :focus-visible 啟發式;SSOT = hooks/use-input-modality.ts)
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const rowAttributes = useWindowedRowAttributes()
   const size = useRowSize()
-  // `badge={count && <Badge/>}` 數量是 0 時交進來的就是 0:跟沒傳一樣,不在行尾留一個「0」(空字串同);要顯示 0 就傳 `<Badge count={0} />`
-  const badge = badgeProp || undefined
+  // `badge={count && <Badge/>}` 數量是 0 時交進來的是 0:跟沒傳一樣,不留一個「0」(要顯示 0 就傳 `<Badge count={0} />`);`tag` 是空字串時不佔位,不把 badge 推到第二行
+  const [tag, badge] = [tagProp === '' ? undefined : tagProp, badgeProp || undefined]
   // badge 的位置(row-suffix.spec.md「一翻兩瞪眼」第 3 題):右邊只有它 → 列尾,對整列置中;同一列還有 `tag` → 有說明就放第二行行尾(跟聊天列表同一種:時間在上、未讀數在下),沒有說明就排在 `tag` 右邊;第二行行尾已經有別的東西 → 第一行行尾
   const badgeAtRowEnd = !hasSlotContent(tag) && !hasSlotContent(descriptionLineEndContent)
   const badgeAtSecondLine = hasSlotContent(badge) && hasSlotContent(tag) && Boolean(description) && !hasSlotContent(descriptionLineEndContent)

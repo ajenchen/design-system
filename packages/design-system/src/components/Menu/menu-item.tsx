@@ -227,7 +227,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       checked,
       selected,
       labelEndContent,
-      tag,
+      tag: tagProp,
       descriptionLineEndContent,
       endContent,
       disabled,
@@ -266,6 +266,8 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     const hasPrefix = !!StartIcon || !!avatar || !!startContent || checkbox
     const hasEndOps = !!endContent || !!switchIndicator
 
+    // `tag={name && <Tag/>}` 沒有名字時交進來的是空字串:沒有字可畫,不成盒、不佔行尾的位置
+    const tag = tagProp === '' ? undefined : tagProp
     // 名字後面 / 第二行行尾(BL-370;row-suffix.spec.md「列後面的東西:三個位置」):交給 ItemContent 的同名參數排。
     // 有第二行行尾時,第一行行尾(`tag`,以及第 1 題排在它右邊的操作)也進 ItemContent —— 兩個行尾才在同一欄、右緣對成一直線;
     // 沒有第二行行尾的列 DOM 與修前相同(`tag` 照舊住下面的後綴容器)。停用時這些位置跟後綴容器一樣交給 disabledParts:
@@ -305,7 +307,8 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     // 包著的話它收起(寬 0)時容器的補距與 gap 仍佔位(row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」;BL-370 B-7)。
     // 大頭像 + 說明的列:它出現時行尾藏起(成組切換,「一條限制」倒數第二列;ItemContent 的 line-end-swap 看前綴自己判,這裡不另判);
     // 小前綴的列:列尾在第一行、和行尾並存(同表第一列)。只看有沒有行尾、不量列尾,理由同下一段。
-    const lineEndsBesideReveal = !!revealSuffix && (hasSlotContent(tag) || lineEndsInContent)
+    // `tag={count && <Tag/>}` 數量是 0 時交進來的是 0:不算有行尾(同下面兩行的 `!!tag`),不在滑過才出現的後綴旁邊留一個「0」
+    const lineEndsBesideReveal = !!revealSuffix && (!!tag || lineEndsInContent)
     const lineEndsInItemContent = lineEndsInContent || lineEndsBesideReveal
     const hasRowEnd = lineEndsBesideReveal || (lineEndsInContent ? hasEndOps && !isBlockAlign : hasEndOps && !(blockRowEnd && !!tag))
 
