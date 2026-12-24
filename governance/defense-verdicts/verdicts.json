@@ -835,19 +835,6 @@
     },
     {
       "kind": "overlap",
-      "key": "Verify static(tsc + tests + build) › Focus and drag invariants (static)",
-      "verdict": "keep",
-      "reason": "使用者 2026-12-22 同意留。弄壞對照:按鈕滑過改成慢慢變色、同名數值不一致 → 這一步紅,「沒人跑的登記測試」那一步沒有一條因此紅",
-      "window": {
-        "prs": 3,
-        "runs": 179
-      },
-      "commit": "5a42f149e6cabbbbb4747dda158fac8c2973114d",
-      "fingerprint": "b9aae8c9058a575f",
-      "at": "2026-12-22T16:52:59.629Z"
-    },
-    {
-      "kind": "overlap",
       "key": "Verify browser(DS-wide story sweeps) › Avatar anchor box sweep (browser)",
       "verdict": "keep",
       "reason": "使用者 2026-12-22 同意留。弄壞對照:頭像外框撐寬 → 這一步指出 133 處,浮層範例那一步同一份建置全綠",
@@ -1443,6 +1430,19 @@
       "commit": "eec6c660c790aa6189e8e9045839bbfbe6159095",
       "fingerprint": "f04b57ab83acb1c4",
       "at": "2026-12-23T21:02:20.121Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify static(tsc + tests + build) › Focus and drag invariants (static)",
+      "verdict": "keep",
+      "reason": "使用者 2026-12-22 同意留。這一步的內容 12-22 之後改過(多了表格、鍵盤、面板等十幾支,拿掉的四支只是換一個方式跑),所以重做一次弄壞對照:按鈕滑過改成慢慢變色 → 這一步紅、點名那一行;「沒人跑的登記測試」那一步 30 條裡 29 條照樣綠,剩 1 條(登記可達性)90 秒內沒跑完,它讀的是規格段落與登記簿,不看元件樣式 → 照留",
+      "window": {
+        "prs": 3,
+        "runs": 208
+      },
+      "commit": "5f3b706cfc9f6ec102cbe27c7d36baf487ee5982",
+      "fingerprint": "c254e42cd32d1b67",
+      "at": "2026-12-24T00:12:58.293Z"
     }
   ]
 }
