@@ -165,7 +165,7 @@ registerFileRenderer({
 })
 ```
 
-**內容範圍**:預覽元件在內容最外層標 `data-file-content`(圖片本身、文件的紙張;標好幾個就取合起來的外框)。點在範圍內、或從範圍內按下拖出去(選文字、拖曳放大的圖)都不關檢視器,點範圍外的暗色處才關。一個都沒標 = 檢視器不知道哪裡是空白,點預覽區不關(仍可按 × 或 `Esc`)。內建的圖片與後備畫面已標好。
+**內容範圍**:透明的地方點了會關,不透明的地方點了不關(user 2026-12-24 看圖後選定「就照你建議」)。透明 = 看得到背後的遮罩;不透明 = 檢視器的內容。預覽元件在內容最外層標 `data-file-content`(圖片本身、文件的紙張;標好幾個就取合起來的外框),從範圍內按下拖出去(選文字、拖曳放大的圖)也不關。一個都沒標 = 檢視器不知道哪裡是空白,點預覽區不關(仍可按 × 或 `Esc`)。內建的已標好:看得到圖時是圖片本身,看不到內容時是整塊檢視區。
 
 ---
 
@@ -286,6 +286,7 @@ registerFileRenderer({
 |------|-------|------|
 | Overlay | `bg-overlay` | 與 Dialog 共用;覆蓋背景頁面 |
 | Viewport bg | 無自身 bg(`bg-overlay` 透出) | outer 刻意不設 bg,半透明 Overlay 透出 image 周圍,讓使用者知道背後的頁面還在、關掉就回去 |
+| 看不到內容時的檢視區 | `bg-surface-raised` | 照「Surface 分層」(`../../tokens/color/color.spec.md`),跟工具列同一個底,背後頁面不會跟說明混在一起;點了不關照「內容範圍」 |
 | Toolbar / Panel / Filmstrip bg | `bg-surface-raised` | chrome 為遮蓋型浮層必須不透明;**不用 bg-surface**(dark = white α8 半透明,outer 透明時失去 backdrop 會洗白)|
 | 分隔線 | `border-divider` | Toolbar 底 / InfoPanel 左 / Filmstrip 頂 |
 | 檔名文字 | `text-body-lg text-foreground` | Dialog title 同級 |
@@ -305,9 +306,9 @@ registerFileRenderer({
 |------|---------|
 | **Loading**(圖片載入中) | 由 renderer 自己處理(例:`<img>` 的自然 loading,未來 PDFRenderer 可在內部秀 skeleton);shell 不提供全頁 loading state |
 | **Empty**(`files.length === 0`) | 不渲染整個 viewer(return null);consumer 透過 `open=false` 控制 |
-| **圖片載入失敗** | 換成跟不支援的檔案同一個版面(圖示 + 檔名 + 一句說明),說明用「圖片載入失敗。請下載後檢視。」(`imageLoadFailed`);`allowDownload={false}` 時只留「圖片載入失敗。」(`imageLoadFailedNoDownload`)。縮放控制收掉;切到別的檔再切回來會重新載入 |
+| **圖片載入失敗** | 換成跟不支援的檔案同一個版面,說明用「圖片載入失敗。請下載後檢視。」(`imageLoadFailed`);`allowDownload={false}` 時只留「圖片載入失敗。」(`imageLoadFailedNoDownload`)。縮放控制收掉;切到別的檔再切回來會重新載入 |
 | **renderer 執行出錯** | shell 不處理,由 renderer 自己處理 |
-| **Unknown file type** | FallbackRenderer 自動兜底,顯示 Empty + 「請下載後檢視」;`allowDownload={false}` 時不提下載(`previewUnavailableNoDownload`)(resolution 順序見「Renderer Registry」) |
+| **Unknown file type** | FallbackRenderer 自動兜底,用 Empty 顯示檔名與「請下載後檢視」(長相照 `../Empty/empty.spec.md`,檢視器只給底色與深色主題);`allowDownload={false}` 時不提下載(`previewUnavailableNoDownload`)(resolution 順序見「Renderer Registry」) |
 
 ---
 

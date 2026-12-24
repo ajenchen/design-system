@@ -2,6 +2,8 @@
 /**
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Filmstrip 規則 「非 image、或圖片載入失敗,用同一個 FileText icon + ext label」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#狀態處理的職責邊界 「換成跟不支援的檔案同一個版面(圖示 + 檔名 + 一句說明)」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Renderer Registry(延伸機制) 「透明的地方點了會關,不透明的地方點了不關」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#視覺 Token 「跟工具列同一個底,背後頁面不會跟說明混在一起」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#畫布自適應(container resize reflow,2026-07-08 codify — 原只活在 code 註解) 「一個 fit 請求只套用一次」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#鍵盤支援 「**帶 `Ctrl` / `Cmd` / `Alt` 的組合不接手**:上表都是單鍵,組合鍵留給瀏覽器與應用程式(尋找、頁面縮放、上一頁;同 `ds-canonical/references/keyboard-model-canonical.md`「修飾鍵組合」列)。`Shift` 不在此列,多數鍵盤的 `+` 要按它。」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#A11y 預設 「**其他本來就用方向鍵的控件也不接手**:單選鈕、滑桿、分頁列、清單、表格、樹、數字調整、選單與下拉的觸發欄位(組合元件的判斷 = 同檔 `nestedCompositeOf`),以及從投影片開出來的浮層;帶 `Ctrl` / `Cmd` / `Alt` 的組合留給瀏覽器(閘:`scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` 原始碼段)。」
@@ -33,6 +35,7 @@
  *   FileUpload 收到產品的處理程式時內建行為照跑、Chart 直接包 AspectRatio 時照那個比例(chart.spec.md「覆寫為其他 ratio」)、
  *   只有一張的輪播把放外側的箭頭與空位收掉、
  *   檢視器的圖片載入失敗時換成說明、縮圖換成圖示加副檔名、
+ *   看不到內容時檢視區不透明(背後頁面換顏色,畫面一個像素都不變)、點旁邊不關、
  *   滾輪一格 ≤ 5%、減少動態下輪播換張直接到位(一般設定照滑)、
  *   數字軸的值(含 0)當提示標題、沒有軸時不把第幾筆當標題。
  *   --selftest 逐一把每個根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
@@ -105,6 +108,8 @@ const CASES: Record<string, () => React.ReactNode> = {
   'chart-wide': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={4}>{chart}</AspectRatio></div>,
   'viewer-broken': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), { id: 'c', name: '驗收報告.pdf', url: 'https://media.example.com/report', mimeType: 'application/pdf' }]} showFilmstrip aria-label="附件" />,
   'viewer-broken-fast': () => <FileViewer defaultOpen files={[{ id: 'a', name: '廠區平面圖.png', url: 'data:image/png;base64,AAAA', mimeType: 'image/png' }]} aria-label="附件" />,
+  'viewer-loading': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'pending')]} aria-label="附件" />,
+  'viewer-unsupported': () => <FileViewer defaultOpen files={[{ id: 'c', name: '驗收報告.zip', url: 'https://media.example.com/report', mimeType: 'application/zip' }]} aria-label="附件" />,
   'viewer-broken-locked': () => <FileViewer defaultOpen allowDownload={false} files={[image('a', '廠區平面圖.svg', 'missing')]} aria-label="附件" />,
 }
 const root = createRoot(document.getElementById('root')!)
@@ -115,6 +120,7 @@ root.render(<p data-harness-ready="">ready</p>)
 /** 圖檔由網址裡的寬高現畫;每次 __show 換新網址 = 一定沒快取(#12 只在沒快取時發生) */
 const mediaPage = async (page) => { page.on('filechooser', () => {}); await page.route('https://media.example.com/**', (route) => {
   const size = new URL(route.request().url()).pathname.split('/')[1]
+  if (size === 'pending') return // 一直載入中
   if (size === 'missing') return route.fulfill({ status: 404, body: '' })
   const [w, h] = size.split('x')
   return route.fulfill({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#888"/></svg>` })
@@ -190,6 +196,27 @@ const failedRow = (id, show, want) => ({ id, group: 'viewer-failed', show, what:
   const s = await failedNotice(page)
   return [s.text === `廠區平面圖.svg${want}` && !s.broken && !s.zoom, JSON.stringify(s)]
 } })
+/** 點檢視區左緣(離圖片與箭頭都遠),回檢視器還在不在 */
+const pressBeside = async (page) => {
+  const box = await page.evaluate(() => { const r = document.querySelector('[role="dialog"]').getBoundingClientRect(); return { x: r.left + 8, y: r.top + 160 } })
+  await page.mouse.click(box.x, box.y)
+  await page.waitForTimeout(400)
+  return await page.locator('[role="dialog"]').count() > 0
+}
+/** 背後頁面整片換顏色,檢視器的截圖逐位元組相同 = 沒有一個像素透出背後頁面 */
+const opaque = async (page) => {
+  const shots = []
+  try {
+    for (const color of ['rgb(255, 0, 0)', 'rgb(0, 255, 0)']) {
+      await page.evaluate((c) => { document.documentElement.style.background = c; document.body.style.background = c }, color)
+      await page.waitForTimeout(200)
+      shots.push(await page.screenshot({ animations: 'disabled', caret: 'hide' }))
+    }
+  } finally {
+    await page.evaluate(() => { document.documentElement.style.background = ''; document.body.style.background = '' })
+  }
+  return shots[0].equals(shots[1])
+}
 const titleRow = (id, what, want, control = false) => ({ id, group: 'chart', show: id, what, control, run: async ({ page }) => {
   await page.waitForSelector('.recharts-tooltip-wrapper [role="status"]', { timeout: 5000 }).catch(() => { throw new InstrumentError(`${id}:提示沒有畫出來`) })
   const title = await page.evaluate(() => document.querySelector('.recharts-tooltip-wrapper [role="status"] .font-medium')?.textContent ?? '(沒有標題)')
@@ -385,6 +412,36 @@ const MEDIA_ROWS = [
     const s = await viewerReady(page)
     return [s.title === '設備立面圖.svg' && s.fits && s.zoom === s.scale, JSON.stringify(s)]
   } },
+  { id: 'viewer-opaque-notice', group: 'viewer-ground', show: 'viewer-broken', what: '看不到內容時,背後頁面換顏色畫面一個像素都不變', run: async ({ page }) => {
+    await failedNotice(page)
+    return [await opaque(page), '紅底與綠底各拍一次']
+  } },
+  { id: 'viewer-clear-image', group: 'viewer-ground', show: 'viewer-broken', control: true, what: '對照:看得到圖時,圖片周圍照舊透出背後頁面', run: async ({ page }) => {
+    await failedNotice(page)
+    await page.keyboard.press('ArrowRight')
+    await viewerReady(page)
+    return [!(await opaque(page)), '紅底與綠底各拍一次']
+  } },
+  { id: 'viewer-press-failed', group: 'viewer-press', show: 'viewer-broken', what: '圖片載入失敗時點旁邊 → 不關', run: async ({ page }) => {
+    await failedNotice(page)
+    return [await pressBeside(page), '點檢視區左緣']
+  } },
+  { id: 'viewer-press-unsupported', group: 'viewer-press', show: 'viewer-unsupported', what: '不支援的檔案點旁邊 → 不關', run: async ({ page }) => {
+    await failedNotice(page)
+    return [await pressBeside(page), '點檢視區左緣']
+  } },
+  { id: 'viewer-press-loading', group: 'viewer-press', show: 'viewer-loading', control: true, what: '對照:圖片還在載入時檢視區照舊透明,點旁邊會關', run: async ({ page }) => {
+    await page.waitForSelector('[role="dialog"] .react-transform-wrapper img', { state: 'attached', timeout: 5000 }).catch(() => { throw new InstrumentError('載入中的圖沒有放進畫面') })
+    const clear = !(await opaque(page))
+    const closed = !(await pressBeside(page))
+    return [clear && closed, `透明 ${clear}、關閉 ${closed}`]
+  } },
+  { id: 'viewer-press-image', group: 'viewer-press', show: 'viewer-broken', control: true, what: '對照:看得到圖時點旁邊 → 照舊關閉', run: async ({ page }) => {
+    await failedNotice(page)
+    await page.keyboard.press('ArrowRight')
+    await viewerReady(page)
+    return [!(await pressBeside(page)), '點檢視區左緣']
+  } },
 ]
 
 /** 每個突變 = 把一個根因還原成修前 */
@@ -437,6 +494,10 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /\$\{failed \? `, \$\{labels\.imageLoadFailedNoDownload\}` : ''\}/, '') },
   { id: 'viewer-failed-always-download', group: 'viewer-failed', what: '沒有下載鈕也叫人下載', file: VIEWER, red: ['viewer-image-failed-locked'],
     apply: (s) => replaceOnce(s, /allowDownload \? labels\.imageLoadFailed : labels\.imageLoadFailedNoDownload/, 'labels.imageLoadFailed') },
+  { id: 'viewer-see-through', group: 'viewer-ground', what: '看不到內容時檢視區沒有底(背後頁面透上來)', file: VIEWER, red: ['viewer-opaque-notice'],
+    apply: (s) => replaceOnce(s, /w-full h-full bg-surface-raised"/, 'w-full h-full"') },
+  { id: 'viewer-notice-text-only', group: 'viewer-press', what: '只把說明文字當內容(點說明以外就關)', file: VIEWER, red: ['viewer-press-failed', 'viewer-press-unsupported'],
+    apply: (s) => replaceOnce(replaceOnce(s, /fillY data-file-content=""/, 'fillY'), /description=\{description\}/, 'description={<span data-file-content="">{description}</span>}') },
 ]
 const sourceExit = await runSourceRows({ name: 'overlay-shortcut-scope', harness: MEDIA_HARNESS, rows: MEDIA_ROWS, mutants: MEDIA_MUTANTS, selftest: SELFTEST, route: mediaPage })
 // --source:只跑原始碼段(不需要 storybook 建置)
