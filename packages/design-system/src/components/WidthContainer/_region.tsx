@@ -1,4 +1,9 @@
 // @story-baseline: packages/design-system/src/components/WidthContainer/width-container.stories.tsx#SwitchRegionWidth
+// ── 消費的 SSOT ──
+// - components: [WidthContainer(width-container.tsx), Field / FieldLabel / FieldGroup, Input]
+// - patterns: [stories-helpers/anatomy/anatomy-utils(SpecLabel), stories-helpers/examples/document(WideFigure), stories-helpers/examples/example-captions(ExampleGroup)]
+// - tokens: [--layout-space-loose, --layout-space-tight]
+// - spec refs: [width-container.spec.md(版面規則), ../../tokens/layoutSpace/layoutSpace.spec.md(規則 1 的 B)]
 import * as React from 'react'
 import { WidthContainer } from './width-container'
 import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
