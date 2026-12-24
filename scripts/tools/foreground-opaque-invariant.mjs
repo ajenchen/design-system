@@ -208,12 +208,14 @@ async function selftest(page) {
   return ok
 }
 
-if (isDirectRun(import.meta.url)) {
-  const browser = await launchBrowserOrSkip({}, { hint: '這支只需要 Chromium,不需要 storybook 建置' })
-  const page = await browser.newPage()
-  let code = 0
-  try {
-    if (process.argv.includes('--selftest')) code = (await selftest(page)) ? 0 : 1
+// 直接執行才開瀏覽器;被 import(只拿判定函式)時下面什麼都不做。
+// try / catch / finally 放最外層:test-close-browsers-at-exit 只在最外層認得出「非預期例外沒有往外丟」
+const direct = isDirectRun(import.meta.url)
+const browser = direct ? await launchBrowserOrSkip({}, { hint: '這支只需要 Chromium,不需要 storybook 建置' }) : null
+try {
+  if (direct) {
+    const page = await browser.newPage()
+    if (process.argv.includes('--selftest')) process.exitCode = (await selftest(page)) ? 0 : 1
     else {
       // meta-test 注入用:環境變數指向另一份 semantic.css(暫存目錄裡的壞版本),主跑照常判;讀不到那份 = 儀器失效
       const override = process.env.FOREGROUND_OPAQUE_SEMANTIC
@@ -222,15 +224,13 @@ if (isDirectRun(import.meta.url)) {
         try { overrides = new Map([[SEMANTIC, readFileSync(override, 'utf8')]]) } catch (e) { throw new InstrumentError(`FOREGROUND_OPAQUE_SEMANTIC 指的檔讀不到(${override}):${String(e?.message ?? e).split('\n')[0]}`) }
         console.log(`· 主跑改用 FOREGROUND_OPAQUE_SEMANTIC 指的 semantic.css(${override})`)
       }
-      code = report(await run(page, bundleCss(AGGREGATOR, overrides))) ? 1 : 0
+      process.exitCode = report(await run(page, bundleCss(AGGREGATOR, overrides))) ? 1 : 0
     }
-  } catch (e) {
-    console.error(`✗ ${INSTRUMENT_FAIL_MARKER} ${String(e?.message ?? e).split('\n')[0]}`)
-    code = e instanceof InstrumentError ? 2 : 1
-  } finally {
-    // 判定已印完才收尾:瀏覽器偶爾不肯關,直接 close() 每次要等 30 秒;meta-test 一次跑 6 趟就會撞到逾時
-    process.exitCode = code
-    await closeBrowsersAtExit([browser])
   }
-  process.exit(code)
+} catch (e) {
+  console.error(`✗ ${INSTRUMENT_FAIL_MARKER} ${String(e?.message ?? e).split('\n')[0]}`)
+  process.exitCode = e instanceof InstrumentError ? 2 : 1
+} finally {
+  // 判定已印完才收尾:瀏覽器偶爾不肯關,直接 close() 每次要等 30 秒;meta-test 一次跑 6 趟就會撞到逾時
+  await closeBrowsersAtExit([browser])
 }
