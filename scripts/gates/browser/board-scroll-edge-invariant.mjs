@@ -28,6 +28,9 @@
 //      欄頭列 z-[1] 蓋掉直捲軸最上面那一段,ScrollArea 的捲動內容收成一層(BL-510)之後捲軸在上,舊算法把那 7 點算成「被卡片蓋到」)。
 //      對照組(每次都跑):把欄頭列的 z 值拿掉再量一次,卡片上的頭像(z-index 1)必須真的蓋到它(headerControlCovered > 0);
 //      量不到 = 這個算法已經看不到它要防的事(儀器失效)。
+//      深色另量「底是實的」(BL-885,2026-12-24):往下捲之後,欄頭列那一條的像素要跟沒捲時一樣。深色的 `--surface` 是 8% 白,單獨當底色就會
+//      透出捲過去的卡片(修前卡片的字疊在 Unstarted / Started / Done 上);點到的元素仍是欄頭列自己,所以上面那個取樣法看不到。
+//      淺色的 `--surface` 是實白,同樣的錯看不出來,只量深色。對照組(每次都跑):把底換回單獨一層 `--surface`,必須量得到像素不同。
 //   C. 空狀態(搜尋打一串對不到的字):沒有看板捲動區、沒有橫向捲軸;整頁那一層的底內距 = loose(照舊);主區本身不捲。
 //   loose 用探針元素量 `var(--layout-space-loose)` 的實際像素(在看板那一層裡,跟著密度)。
 //   D. 捲動區到邊(通用,BL-632,2026-12-17;規則 = scroll-area.spec.md「捲動區撐到邊界(留白放進捲動內容)」):每個目標的捲動元素沿捲動軸兩端各量一次
@@ -50,12 +53,14 @@
 //
 // @gate-contract
 //   保證: 看板範例不分泳道 / 分泳道兩種,捲動區底與橫向捲軸底都貼主區底,欄(泳道)最低到離主區底 loose;不分泳道時看板整塊不上下捲;
+//         分泳道深色往下捲時,黏在上面的欄頭列那一條的像素不變(不透出底下的卡片);
 //         空狀態沒有捲動區、整頁那一層的底內距照舊 loose。量的是元素位置本身(getBoundingClientRect)與捲動距離,不讀 class。
 //   紅: 對照組 = 修前建置(83582e3e):不分泳道兩種密度的捲動區底與橫向捲軸底離主區底 loose,紅並指名「橫向捲軸懸空」;
 //       D 段 Chip 範例對照組 = BL-638 修前建置(28ebe970c):三則 scroll 框的左右內距在捲動區外面,紅並指名「捲動區沒撐到邊界」;
 //       D 段對照組 = BL-632 修前建置(b8788594e):縮圖列兩種密度左右各空一份 loose(md 16 / lg 24),紅並指名「捲動區沒撐到邊界」;
 //       E 段對照組 = 本段修前建置(d676e6ea0,遮罩預留寫死 32):md 的 ChipGroup scroll / Tabs scroll / 縮圖列兩端各 4px、Tabs 選單模式的 ⌄ 前 4px 與
 //       頁首邊 4px 紅並指名「先空一段全透明」;lg(箭頭 32 = 寫死的值)綠;
+//       B 段深色對照組 = BL-885 修前建置(14696e86e):兩種密度的欄頭列都透出卡片,紅並指名「底下的卡片透上來」;
 //       --selftest 判定表(修前實量形狀 / 欄最大高沒扣 loose / 泳道底少了 loose / 空狀態多出捲動區 必紅),
 //       現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 修後建置必綠;看板沒有橫向放不下、捲軸沒浮出、沒有一欄撐到上限、泳道捲不動、空狀態沒出現 = 儀器失效(exit 2,不讀成綠);
@@ -71,13 +76,19 @@ const r1 = (v) => Math.round(v * 10) / 10
 const off = (a, b) => Math.abs(a - b) > TOL
 
 /**
- * @param {{ mode: 'status' | 'lanes' | 'empty', density: string } & Record<string, any>} m 一個密度 × 一種畫面的量測
+ * @param {{ mode: 'status' | 'lanes' | 'lanes-dark' | 'empty', density: string } & Record<string, any>} m 一個密度 × 一種畫面的量測
  * @returns {{ bad: string[], instrument: string[] }}
  */
 export function judge(m) {
   const bad = [], instrument = []
-  const at = `${m.mode === 'status' ? '不分泳道' : m.mode === 'lanes' ? '分泳道' : '空狀態'} @${m.density}`
+  const at = `${m.mode === 'status' ? '不分泳道' : m.mode === 'lanes' ? '分泳道' : m.mode === 'lanes-dark' ? '分泳道(深色)' : '空狀態'} @${m.density}`
   if (!m || m.missing) return { bad, instrument: [`${at}:${m?.missing ?? '量不到'}`] }
+  if (m.mode === 'lanes-dark') {
+    if (!(m.headerPixels > 0)) instrument.push(`${at}:量不到欄頭列那一條的像素(${m.headerPixels})`)
+    if (!(m.seeThroughControl > 0)) instrument.push(`${at}:對照組(欄頭列的底換回單獨一層 --surface)量不到透出來的卡片(${m.seeThroughControl})—— 這個算法看不到它要防的事`)
+    if (m.seeThrough > 0) bad.push(`${at}:往下捲之後欄頭列有 ${m.seeThrough} / ${m.headerPixels} 個像素跟沒捲時不同 —— 底下的卡片透上來,欄頭列的底要是實的(color.spec.md「Surface 分層」)`)
+    return { bad, instrument }
+  }
   if (!(m.loose > 0)) instrument.push(`${at}:量不到 loose(${m.loose})`)
   if (m.mainOverflow > 1) bad.push(`${at}:主區本身多出 ${r1(m.mainOverflow)}px 可捲(看板撐出主區)`)
   if (m.mode === 'empty') {
@@ -179,6 +190,7 @@ const EDGE_TABLE = [
 // 判定表:修前實量(0.1.0-beta.162 83582e3e 建置、md、視窗 1024×640)與它的變形
 const STATUS_OK = { mode: 'status', density: 'md', loose: 16, mainBottom: 640, mainOverflow: 0, hOverflow: 300, bar: { top: 630, bottom: 640 }, scrollerBottom: 640, capped: 2, colMaxBottom: 624, vOverflow: 0 }
 const LANES_OK = { mode: 'lanes', density: 'md', loose: 16, mainBottom: 640, mainOverflow: 0, hOverflow: 300, bar: { top: 630, bottom: 640 }, scrollerBottom: 640, vScrollable: 500, lastLaneBottom: 624, headerTop: 133, viewportTop: 133, headerPoints: 600, headerCovered: 0, headerUnderBar: 7, headerControlCovered: 27 }
+const DARK_OK = { mode: 'lanes-dark', density: 'md', headerPixels: 39936, seeThrough: 0, seeThroughControl: 38728 }
 const EMPTY_OK = { mode: 'empty', density: 'md', loose: 16, mainOverflow: 0, emptyVisible: true, scroller: false, bar: false, framePadBottom: 16 }
 const TABLE = [
   ['不分泳道:修後形狀', STATUS_OK, 'green'],
@@ -198,6 +210,10 @@ const TABLE = [
   ['分泳道:欄頭列沒取樣點 = 量不到', { ...LANES_OK, headerPoints: 0 }, 'instrument'],
   ['分泳道:捲軸浮在欄頭列上那幾點不算被卡片蓋到(2026-12-17 實量 7 / 672 點)', { ...LANES_OK, headerUnderBar: 7 }, 'green'],
   ['分泳道:對照組量不到被卡片蓋到 = 量不到', { ...LANES_OK, headerControlCovered: 0 }, 'instrument'],
+  ['分泳道深色:修後形狀(往下捲欄頭列不變)', DARK_OK, 'green'],
+  ['分泳道深色:修前形狀(底只有一層 --surface,卡片透上來)', { ...DARK_OK, seeThrough: 38739, seeThroughControl: 38739 }, 'red'],
+  ['分泳道深色:對照組看不到透出來的卡片 = 量不到', { ...DARK_OK, seeThroughControl: 0 }, 'instrument'],
+  ['分泳道深色:找不到欄頭列 = 量不到', { ...DARK_OK, missing: '找不到黏在上面的欄頭列' }, 'instrument'],
   ['空狀態:修後(= 修前)形狀', EMPTY_OK, 'green'],
   ['空狀態:多出看板捲動區與捲軸', { ...EMPTY_OK, scroller: true, bar: true }, 'red'],
   ['空狀態:整頁那一層的底內距被拿掉', { ...EMPTY_OK, framePadBottom: 0 }, 'red'],
@@ -230,6 +246,7 @@ const C = 'design-system-components-appshell-展示--'
 const RUNS = [
   { mode: 'status', story: `${C}board-view-by-status` },
   { mode: 'lanes', story: `${C}board-view-swimlanes` },
+  { mode: 'lanes-dark', story: `${C}board-view-swimlanes` },
   { mode: 'empty', story: `${C}board-view-by-status` },
 ]
 const DENSITIES = ['md', 'lg']
@@ -525,6 +542,45 @@ async function measureMaskEdge(t, density) {
     if (t.viewport) await pg.setViewportSize({ width: 1024, height: 640 })
   }
 }
+/** B 段深色:欄頭列往下捲這幾段距離(px),每一段都跟沒捲時逐像素比;色版差超過這個值才算不同(底圖的漸層有 1 階抖色) */
+const HEADER_SCROLL_STEPS = [40, 90, 140], HEADER_PIXEL_DELTA = 2
+/** B 段深色:往下捲之後欄頭列那一條有幾個像素跟沒捲時不同(各段距離取最多的),與對照組(底換回單獨一層 --surface)的同一個數 */
+async function measureHeaderSolid() {
+  const found = await pg.evaluateHandle((sel) => {
+    const vp = document.querySelector(sel)?.querySelector('[data-radix-scroll-area-viewport]')
+    const header = [...(vp?.firstElementChild?.firstElementChild?.children ?? [])].find((c) => getComputedStyle(c).position === 'sticky') ?? null
+    return { vp, header }
+  }, REGION)
+  const box = await found.evaluate(({ vp, header }) => {
+    if (!vp || !header) return null
+    const h = header.getBoundingClientRect(), v = vp.getBoundingClientRect()
+    return { x: Math.max(h.left, v.left), y: h.top, width: Math.min(h.right, v.right) - Math.max(h.left, v.left), height: h.height, scrollable: vp.scrollHeight - vp.clientHeight }
+  })
+  if (!box) return { missing: '找不到黏在上面的欄頭列' }
+  if (!(box.scrollable > HEADER_SCROLL_STEPS.at(-1))) return { missing: `看板只多出 ${box.scrollable}px 可上下捲,卡片捲不到欄頭列底下` }
+  const clip = { x: box.x, y: box.y, width: box.width, height: box.height }
+  const at = async (y) => {
+    await found.evaluate(({ vp }, top) => { vp.scrollTop = top }, y)
+    await settleAfterInteraction(pg, { frames: 4 })
+    return PNG.sync.read(await pg.screenshot({ clip })).data
+  }
+  const still = await at(0)
+  const changed = async () => {
+    let most = 0
+    for (const y of HEADER_SCROLL_STEPS) {
+      const now = await at(y)
+      let n = 0
+      for (let i = 0; i < still.length; i += 4) if (Math.max(Math.abs(now[i] - still[i]), Math.abs(now[i + 1] - still[i + 1]), Math.abs(now[i + 2] - still[i + 2])) > HEADER_PIXEL_DELTA) n++
+      most = Math.max(most, n)
+    }
+    return most
+  }
+  const seeThrough = await changed()
+  await found.evaluate(({ header }) => { header.style.background = 'var(--surface)' })
+  const seeThroughControl = await changed()
+  await found.evaluate(({ header }) => { header.style.background = '' })
+  return { headerPixels: still.length / 4, seeThrough, seeThroughControl }
+}
 const sv = await startA11yStaticServer({ rootDirectory: S, defaultFile: 'iframe.html' })
 const br = await launchBrowserOrSkip({ ignoreDefaultArgs: ['--hide-scrollbars'] }, { cleanup: () => sv.stop() })
 const results = []
@@ -534,8 +590,13 @@ try {
   for (const density of DENSITIES) {
     for (const run of RUNS) {
       await pg.mouse.move(0, 0)
-      const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(run.story)}&viewMode=story&globals=${encodeURIComponent(`theme:light;density:${density}`)}`
+      const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(run.story)}&viewMode=story&globals=${encodeURIComponent(`theme:${run.mode === 'lanes-dark' ? 'dark' : 'light'};density:${density}`)}`
       await openStory(pg, url, { waitFor: `${REGION} [data-radix-scroll-area-viewport]`, settleFrames: 10, notFound: sv.notFound, label: `${run.story} @${density}` })
+      if (run.mode === 'lanes-dark') {
+        results.push({ mode: run.mode, density, ...(await measureHeaderSolid()) })
+        if (SHOTS && density === 'md') await pg.screenshot({ path: join(SHOTS, `${SHOT_PREFIX}-${run.mode}.png`) })
+        continue
+      }
       if (run.mode === 'empty') {
         await pg.fill('input[aria-label="Search work items"]', 'zzzz-no-such-work-item')
         try { await pg.waitForFunction(() => document.querySelector('[role="region"][aria-label$=" board"]')?.textContent.includes('No work items match'), null, { timeout: 5000 }) } catch { /* 沒出現 → judge 判儀器失效 */ }
@@ -598,5 +659,5 @@ for (const m of results) {
   for (const b of bad) { red++; console.log(`✗ ${b}`) }
 }
 if (inst) { console.log(`\n✗ ${INSTRUMENT_FAIL_MARKER} ${inst} 項量不到(不是產品裁決,也不算通過)`); process.exit(2) }
-console.log(red ? `\n✗ ${red} 項未通過` : '\n✓ 全部通過(捲動區與橫向捲軸貼主區底、欄底離主區底 loose、空狀態照舊;縮圖列 / 選單本體 / 對話框內容的捲動區撐到邊界;箭頭 / ⌄ / 容器邊往內第一個像素就看得到內容)')
+console.log(red ? `\n✗ ${red} 項未通過` : '\n✓ 全部通過(捲動區與橫向捲軸貼主區底、欄底離主區底 loose、深色欄頭列不透出卡片、空狀態照舊;縮圖列 / 選單本體 / 對話框內容的捲動區撐到邊界;箭頭 / ⌄ / 容器邊往內第一個像素就看得到內容)')
 process.exit(red ? 1 : 0)
