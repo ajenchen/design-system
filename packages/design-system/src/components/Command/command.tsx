@@ -623,9 +623,7 @@ const CommandGroup = React.forwardRef<
       ? <MenuItem size={rowSize} header>{heading}</MenuItem>
       : heading}
     {...props}
-  >
-    <CommandOrderedContent>{children}</CommandOrderedContent>
-  </CommandPrimitive.Group>
+  ><CommandOrderedContent>{children}</CommandOrderedContent></CommandPrimitive.Group>
 )
 })
 
