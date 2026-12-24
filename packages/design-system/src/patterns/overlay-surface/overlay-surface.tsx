@@ -181,36 +181,22 @@ export const SurfaceBody = React.forwardRef<
   // 上下內距由容器自己給(2026-11-17 A102):data-layout-body="hug" = 不擋頁面、高度貼內容(layoutSpace.spec.md 規則 4 第 4 列),
   //   上依第一個東西的邊緣(一般元素 tight、有框的一塊 loose、清單 0,規則 2);底依最後一個東西的邊緣與後面接不接 SurfaceFooter(2026-11-27 起接 footer 的一般元素 = bottom 48),值只住規則 4 表。
   //   實作 tokens/layoutSpace/layoutSpace.css(本檔不寫上下內距的值);consumer 的 !py-* / !pb-0 照樣蓋得過。
-  // 焦點框圖層(2026-12-20,BL-510;focus-canonical.md「框怎麼畫」捲動區列,同 ScrollArea Root 的 ::after):捲動層被聚焦(使用端照
-  //   overlay-surface.spec.md「Focus ownership」在放不下時傳 tabIndex={0})時,外層在捲動層上面疊一層同形同大的 ::after 再畫一次 `focus-ring-inset`。
-  //   框只畫在捲動層自己身上時,捲到上下緣的有定位的內容(勾選框、relative 的列)畫在它上面、框缺一段;捲動層 `isolate` 把內容收成一層,這一層 z 1 恆在它上面。
-  //   外層只畫框:使用端的 ref / className / tabIndex / role / aria-* / data-*、data-slot / data-layout-body 全部留在捲動層(使用端約定不變);
-  //   外層把 flex 鏈接下去(flex-1 min-h-0 + flex-col,M25),不接指標;捲動層自己的框照舊留著(兩者同位置)。
-  //   外層帶 data-surface-body-frame:layoutSpace.css「後面接 footer」認這一層的兄弟(主體不再是 footer 的同層兄弟)。
+  // 焦點框(2026-12-24 改,BL-510):捲動層被聚焦(使用端照 overlay-surface.spec.md「Focus ownership」在放不下時傳 tabIndex={0})時,
+  //   框在捲動內容上面再畫一次,捲到上下緣的有定位的內容蓋不掉它(`focus-ring-inset-over-scroll`,styles/base.css)。
+  //   只有這一個 div,外面不多包:使用端寫的版面 class 要管得到 body 自己佔多大(隱藏、絕對定位、固定寬、跨欄、順序…)。
   <div
-    data-surface-body-frame=""
+    ref={ref}
+    data-slot="surface-body"
+    data-layout-body="hug"
     className={cn(
-      'relative flex min-h-0 flex-1 flex-col',
-      'after:pointer-events-none after:absolute after:inset-0 after:z-[1]',
-      'has-[>[data-slot=surface-body]:focus-visible]:after:focus-ring-inset',
-      // 使用端對捲動層傳 `hidden` = 整個 body 收起:外層跟著不佔位(BL-802;不然留下一塊 flex-1 的空外層)
-      'has-[>[data-slot=surface-body][hidden]]:hidden',
+      'flex-1 min-h-0 overflow-y-auto', // @native-overflow-ok: 浮層主體自己就是捲動層(overlay-surface.spec.md「SurfaceBody」恆套 overflow-y-auto)
+      'focus-visible:focus-ring-inset-over-scroll',
+      // 這一層已給兩側 loose → 裡面的 WidthContainer 不再加自己的一層(width-container.spec.md「版面規則」,BL-630;PopoverBody 等包 SurfaceBody 的一併生效)
+      'px-[var(--layout-space-loose)] [--width-container-px:0px]',
+      className,
     )}
-  >
-    <div
-      ref={ref}
-      data-slot="surface-body"
-      data-layout-body="hug"
-      className={cn(
-        'flex-1 min-h-0 overflow-y-auto isolate', // @native-overflow-ok: 浮層主體自己就是捲動層(overlay-surface.spec.md「SurfaceBody」恆套 overflow-y-auto)
-        'focus-visible:focus-ring-inset',
-        // 這一層已給兩側 loose → 裡面的 WidthContainer 不再加自己的一層(width-container.spec.md「版面規則」,BL-630;PopoverBody 等包 SurfaceBody 的一併生效)
-        'px-[var(--layout-space-loose)] [--width-container-px:0px]',
-        className,
-      )}
-      {...props}
-    />
-  </div>
+    {...props}
+  />
 ))
 SurfaceBody.displayName = 'SurfaceBody'
 

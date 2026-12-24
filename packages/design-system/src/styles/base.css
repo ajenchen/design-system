@@ -196,6 +196,35 @@
   }
 }
 
+/* 往內畫、但元素自己就是捲動層,外面沒有另一層可以掛框(目前:SurfaceBody):捲到邊緣的有定位的內容(勾選框、relative 的列)畫在元素自己的
+   框上面、框缺一段。同一個 focus-ring-inset 在 ::after 再畫一次,疊在捲動內容最上面;::after 用錨點定位貼齊元素自己,不跟著內容捲、不佔版面。
+   不多包一層:多一層,使用端寫在元素上的版面 class(隱藏、絕對定位、固定寬、跨欄…)就管不到它佔多大。
+   外殼的圓角裁不到 fixed 的 ::after,由它自己裁:外殼給 `--surface-inner-radius`(外殼圓角 − 邊框),元素是外殼裡第一塊裁上面兩角、最後一塊裁下面兩角
+   (外殼與元素之間隔一層時,標題 / 頁尾在那一層外面也算)。瀏覽器不支援錨點定位時只剩元素自己那一圈。SSOT:focus-canonical.md「框怎麼畫」捲動區列。 */
+@utility focus-ring-inset-over-scroll {
+  @apply focus-ring-inset;
+  @supports (anchor-scope: --a) {
+    isolation: isolate;
+    anchor-name: --focus-ring-scroller;
+    anchor-scope: --focus-ring-scroller;
+    &::after {
+      --ring-clip-top: 0px;
+      --ring-clip-bottom: 0px;
+      @apply focus-ring-inset;
+      content: '';
+      position: fixed;
+      position-anchor: --focus-ring-scroller;
+      inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+      z-index: 20;
+      border-radius: inherit;
+      clip-path: inset(0 round var(--ring-clip-top) var(--ring-clip-top) var(--ring-clip-bottom) var(--ring-clip-bottom));
+      pointer-events: none;
+    }
+    &:first-child:not([data-slot='surface-header'] ~ * > *)::after { --ring-clip-top: var(--surface-inner-radius, 0px); }
+    &:last-child:not(:has(~ [data-slot='surface-footer']) > *)::after { --ring-clip-bottom: var(--surface-inner-radius, 0px); }
+  }
+}
+
 /* 浮層陰影自己一層(2026-12-23)
    為什麼:陰影往外暈 32–48px,滑鼠停在旁邊的內容上,常常就落在陰影底下。陰影跟接指標的本體同一層時,瀏覽器判不出
    這一格要捲誰,每次開始捲都要等主執行緒(頁面忙 1.2 秒就等 1.2 秒)。拆成自己一層、不接指標,就直接捲。

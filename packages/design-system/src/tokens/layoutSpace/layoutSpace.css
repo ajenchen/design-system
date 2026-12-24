@@ -84,12 +84,10 @@
     --layout-body-end: var(--layout-space-tight);
   }
   /* 貼內容的容器後面接 footer → 一般元素收尾 = bottom(2026-11-27 user 定 T6 乙;layoutSpace.spec.md 規則 4 表第 1 列):
-     「與頂部同值」只留給直接碰到小容器自己的框的那一格。只認主體與 footer 是同層兄弟(SurfaceBody + SurfaceFooter / PopoverFooter;SurfaceBody 的主體包在焦點框圖層裡,認那一層,見下面第二個選擇器);
+     「與頂部同值」只留給直接碰到小容器自己的框的那一格。只認主體與 footer 是同層兄弟(SurfaceBody + SurfaceFooter / PopoverFooter);
      主體包在捲動區裡、footer 在捲動區外的(Coachmark)不在這一條 —— Coachmark 照 user 原話不動,閘登記成例外(scripts/data/layout-body-edges-exceptions.json)。
      有框的表格 / 自帶內距的清單照下面兩條(選擇器比這條具體,不論先後都蓋過)。 */
-  [data-layout-body="hug"]:has(~ [data-slot="surface-footer"]),
-  /* SurfaceBody 的主體包在焦點框圖層裡(overlay-surface.tsx data-surface-body-frame,BL-510):跟 footer 同層的是那一層;:where 讓特異性跟上一行相同 */
-  :where([data-surface-body-frame]):has(~ [data-slot="surface-footer"]) > [data-layout-body="hug"] {
+  [data-layout-body="hug"]:has(~ [data-slot="surface-footer"]) {
     --layout-body-end: var(--layout-space-bottom);
   }
   /* @generated-begin edge-selectors:bottom-bounded —— node scripts/gates/static/gen-layout-space-edge-selectors.mjs 產生,不要手改 */
@@ -212,7 +210,7 @@
      容器是那一層第一個佔版面的子元素才往上一層看,同閘 layout-body-edges headerOf 的三層)。「加一筆」那一排([data-panel-add-row])不穿過:
      那一排算一串的一筆(③ 第 3 條)。修前容器照舊給 tight、由 consumer 覆寫。撐滿 / 擋住頁面的容器(fill)不在這兩段(最後是一般元素 = 48)。 */
   /* @generated-begin edge-selectors:bottom-framed-control —— node scripts/gates/static/gen-layout-space-edge-selectors.mjs 產生,不要手改 */
-  [data-layout-body="hug"]:not(:has(~ [data-slot="surface-footer"])):not(:where([data-surface-body-frame]):has(~ [data-slot="surface-footer"]) > *):has(
+  [data-layout-body="hug"]:not(:has(~ [data-slot="surface-footer"])):has(
     > .framed-control:nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)),
     > :nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)):not([data-layout-body], [data-layout-region], [data-panel-add-row])
       > .framed-control:nth-last-child(1 of :not(.sr-only, [hidden], script, style, template)),

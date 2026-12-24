@@ -23,7 +23,10 @@
 //   C. 框畫出來(BL-510,2026-12-16):捲動區(ScrollArea viewport、AppShell 主內容區)鍵盤聚焦後,焦點框四邊每一點都真的畫在畫面上
 //      (lib/ring-edge-probe.mjs:`--ring` 換洋紅、沿四邊逐點判)。修前:捲動區裡放 DataTable 時,有定位的格 / 表頭畫在 Viewport 的 outline
 //      上面,淺色整圈被蓋(0 點畫出)、深色頂邊與左緣缺段;0.1.0-beta.167 main 上 AppShell 主內容區底邊也被有定位的字蓋掉幾段。
-//      2026-12-20 加 SurfaceBody(overlay-surface.tsx 外層 data-surface-body-frame 的 ::after;test-only 範例「內文捲動(焦點框量測)」列是 relative、壓在底緣)。
+//      2026-12-20 加 SurfaceBody(框由它自己的 ::after 畫在捲動內容上面;test-only 範例「內文捲動(焦點框量測)」列是 relative、壓在底緣)。
+//
+//   D. SurfaceBody 自己佔多大由它自己決定(2026-12-24):把同一則範例的 body 收起來(display: none),外殼裡不能還有東西佔著它原本的位置。
+//      修前(0.1.0-beta.168 候選):body 外面多包一層只畫框的 div,使用端寫的隱藏 / 絕對定位 / 固定寬只落在裡面那一個,外面那一個照樣佔位。
 //
 // 判定是純函式 judge;`--selftest` 只跑判定表(三格:修前形狀必紅、放不下卻沒停點必紅、正確形狀必綠),不開瀏覽器。
 // 量測一律等「被量的元素本身」出現(lib/launch-browser.mjs openStory),等不到 = 儀器失效 exit 1,不是產品裁決。
@@ -35,7 +38,8 @@
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**放得下時不掛 tabindex、不多一個 Tab 停點**」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**Focus 可見**:聚焦的 Viewport 顯示 DS 焦點框(`focus-visible:focus-ring-inset`,往內 2px),非瀏覽器原生 focus ring(`scroll-area.tsx` Viewport 的 class)。」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「框另在 Root 上疊一層與 Viewport 同形同大的框圖層(Root 的 `::after`,疊在捲動內容上面;Viewport `isolate` 把捲動內容收成一層),四邊每一點都畫得出來 —— 框只畫在 Viewport 自己身上時,捲動內容裡有定位的東西(DataTable 的格與黏頂表頭、`relative` 的列)畫在它上面,框缺一段(2026-12-16 BL-510;幾何不變,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」)。」
-// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「框另由外層框圖層再畫一次:SurfaceBody 自己多一層不捲動的外層 `data-surface-body-frame`,用 `::after` 疊在捲動內容上面、與捲動層同形同大(捲動層 `isolate`),捲到上下緣的有定位的內容(勾選框、`relative` 的列)不再蓋掉框的一段(2026-12-20 BL-510;同 ScrollArea Root 的框圖層,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」捲動區那一列)。」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「SurfaceBody 被聚焦時,同一圈框在捲動內容上面再畫一次,捲到上下緣的有定位的內容(勾選框、`relative` 的列)蓋不掉框的一段」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「使用端寫在它身上的版面寫法(`hidden`、`absolute inset-0`、固定寬、跨欄、順序、外距、行內樣式)管得到它佔多大」
 // @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「手機寬時表格照內容要的寬排,放不下在框裡捲」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「手機寬（390）時整頁不橫向捲」
 // @gate-contract
@@ -46,6 +50,7 @@
 //       --selftest 判定表:修前形狀、放不下卻沒有停點兩格必紅,現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //       (C)對照組 = 0.1.0-beta.168 修前建置(Root 沒有框圖層):ScrollArea「橫向產品表」淺色 1772 點、深色 721 點沒畫出,各指名蓋在上面的表頭格;
 //       --selftest 判定表另三格(被蓋、量不到、一則都沒量)必紅。
+//       (D)對照組 = 多包一層的建置:body 收起來後外殼裡還有一個 div 佔著 189px(0.1.0-beta.168 候選實測,2026-12-24),紅並指名那一塊;--selftest 判定表兩格(還佔位、量不到)必紅。
 //   綠: 修後建置必綠;量的是 DOM 的 tabindex 與 scrollHeight - clientHeight / scrollWidth - clientWidth(穩態值,不是時間取樣),每則先等被量的
 //       viewport 出現(openStory)、等不到 = 儀器失效不算綠;本機與審查各自重跑多次結果相同,不是抽籤。
 
@@ -93,6 +98,22 @@ export function judge(cases) {
   }
   return bad
 }
+
+/**
+ * (D)body 收起來後,外殼裡除了標題列還有沒有東西佔高。量不到 = 紅。
+ * @param {{ name: string, before: number|null, left: { tag: string, h: number }[] }} row before = 收起前 body 的高;left = 收起後佔高的其他直接子元素
+ * @returns {string[]}
+ */
+export function judgeOwnBox({ name, before, left }) {
+  if (!(before > SLACK)) return [`${name}:收起前量不到 body 的高(範例改了?)`]
+  return left.filter((e) => e.h > SLACK).map((e) => `${name}:body 收起來後,${e.tag} 還佔著 ${e.h}px —— 使用端寫在 body 上的版面 class 管不到它佔多大`)
+}
+
+const OWN_BOX_TABLE = [
+  ['多包一層:body 收起來,外面那一層照樣佔位', { name: '甲', before: 189, left: [{ tag: 'div', h: 189 }] }, false],
+  ['收起前就量不到 = 紅', { name: '甲', before: null, left: [] }, false],
+  ['正確:收起來就沒有東西佔位', { name: '甲', before: 189, left: [] }, true],
+]
 
 const SELFTEST_TABLE = [
   ['修前形狀:放得下仍 tabindex 0', [{ name: '對話框', mustScroll: false, viewports: [{ tabindex: '0', dy: 0, dx: 0 }] }], false],
@@ -142,7 +163,7 @@ const RING_SELFTEST_TABLE = [
   ['量不到 = 紅(不准當通過)', [{ name: '橫向產品表', instrument: ['受測元素沒命中 :focus-visible'] }], false],
   ['一則都沒量 = 紅', [], false],
   ['正確:整圈畫出', [{ name: '橫向產品表', instrument: [], total: 0, segs: [] }], true],
-  // SurfaceBody(BL-510):修前形狀 = 框只畫在捲動層自己身上,壓在底緣的 relative 列蓋掉底邊一段;修後外層框圖層整圈畫出
+  // SurfaceBody(BL-510):修前形狀 = 框只畫在捲動層自己身上,壓在底緣的 relative 列蓋掉底邊一段;修後框在捲動內容上面再畫一次、整圈畫出
   ['SurfaceBody 修前形狀:底緣的列蓋住捲動層的框', [{ name: 'SurfaceBody「內文捲動(焦點框量測)」', instrument: [], total: 320, segs: ['bottom 2–321(320px,div(relative))'] }], false],
   ['SurfaceBody 正確:整圈畫出', [{ name: 'SurfaceBody「內文捲動(焦點框量測)」', instrument: [], total: 0, segs: [] }], true],
 ]
@@ -154,6 +175,12 @@ function selftest() {
     const ok = pass === wantPass
     if (!ok) fail++
     console.log(`${ok ? '✓' : '✗'} selftest(框)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
+  }
+  for (const [name, row, wantPass] of OWN_BOX_TABLE) {
+    const pass = judgeOwnBox(row).length === 0
+    const ok = pass === wantPass
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} selftest(佔位)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
   }
   for (const [name, cases, wantPass] of SELFTEST_TABLE) {
     const pass = judge(cases).length === 0
@@ -247,7 +274,7 @@ const RING_STORIES = [
   ['ScrollArea「橫向產品表」(捲動區裡放 DataTable)', 'design-system-components-scrollarea-展示--horizontal-product-table', `${VP}[tabindex="0"]`],
   ['對話框「長內容:開啟狀態」主體', 'design-system-components-dialog-展示--long-content-open', `${VP}[tabindex="0"]`],
   ['AppShell 主內容區(行事曆:側欄日期導覽)', 'design-system-components-calendar-展示--sidebar-date-navigator-and-sources', '#app-shell-main'],
-  // SurfaceBody(2026-12-20,BL-510):放不下時使用端傳 tabIndex 0 的捲動層;列是 relative、壓在底緣,外層框圖層(data-surface-body-frame 的 ::after)要畫在列上面
+  // SurfaceBody(2026-12-20,BL-510):放不下時使用端傳 tabIndex 0 的捲動層;列是 relative、壓在底緣,框(SurfaceBody 自己的 ::after)要畫在列上面
   ['SurfaceBody「內文捲動(焦點框量測)」', 'design-system-internal-patterns-overlay-surface--body-scroll-ring', '[data-slot="surface-body"][tabindex="0"]'],
 ]
 const ringRows = []
@@ -270,9 +297,21 @@ for (const [name, id, sel] of RING_STORIES) {
     await pg.evaluate((s) => document.querySelector(s)?.blur(), sel)
   }
 }
+// (D)SurfaceBody 自己佔多大由它自己決定:上一則範例還開著,把 body 收起來(行內 display: none,等同使用端寫 hidden),看外殼裡誰還佔高
+const ownBox = await pg.evaluate(() => {
+  const body = document.querySelector('[data-slot="surface-body"]')
+  const header = document.querySelector('[data-slot="surface-header"]')
+  const shell = header?.parentElement
+  if (!body || !shell?.contains(body)) return { before: null, left: [] }
+  const before = body.getBoundingClientRect().height
+  body.style.display = 'none'
+  const left = [...shell.children].filter((e) => e !== header && e !== body).map((e) => ({ tag: e.tagName.toLowerCase(), h: Math.round(e.getBoundingClientRect().height) }))
+  return { before, left }
+})
+console.log(`  佔位 SurfaceBody:收起前 ${ownBox.before}px,收起後外殼裡其他東西 ${JSON.stringify(ownBox.left)}`)
 await br.close(); await sv.stop()
 if (ringRows.some((r) => r.instrument?.length)) console.error('✗ INSTRUMENT-FAIL 焦點框有量不到的(見上)')
-const bad = [...judge(cases), ...judgeRing(ringRows)]
+const bad = [...judge(cases), ...judgeRing(ringRows), ...judgeOwnBox({ name: 'SurfaceBody「內文捲動(焦點框量測)」', ...ownBox })]
 for (const b of bad) console.log(`✗ ${b}`)
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來)`)
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;SurfaceBody 收起來就不佔位)`)
 process.exit(bad.length ? 1 : 0)

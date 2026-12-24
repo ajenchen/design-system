@@ -77,10 +77,8 @@ Coachmark 照 Popover 那一欄,不同的地方(焦點、捲動、固定在右�
   - **Popover**:多數 bare consume,padding 即是總 padding
   - **Dialog / Sheet**:consumer **不直接 wrap SurfaceBody**——走 ScrollArea canonical(下節),padding 搬到 ScrollArea viewport 內層 div
 - **Focus ownership**:SurfaceBody 不預設 `tabIndex`——短內容時它不是 scroll region,一律塞進 sequential focus order 會製造多餘 tab stop。bare SurfaceBody 在定高 / viewport 壓縮下**實際 overflow**、**而且裡面沒有可 Tab 的東西**時,consumer 必須傳 `tabIndex={0}` + `role="region"` + 語意明確的 `aria-label`(焦點框是 SurfaceBody 自帶的 inset DS focus ring);test-only 的 `BodyScrollKeyboard` story 以 play 機械驗證該具名節點確實 overflow 且可聚焦。
-- **捲動時焦點框不被蓋掉**:框另由外層框圖層再畫一次:SurfaceBody 自己多一層不捲動的外層 `data-surface-body-frame`,用 `::after` 疊在捲動內容上面、與捲動層同形同大(捲動層 `isolate`),捲到上下緣的有定位的內容(勾選框、`relative` 的列)不再蓋掉框的一段(2026-12-20 BL-510;同 ScrollArea Root 的框圖層,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」捲動區那一列)。外層只畫框:ref / className / tabIndex / role / `aria-*` / `data-*`、`data-slot="surface-body"` / `data-layout-body` 都在捲動層,使用端寫法不變;閘 `scroll-area-tab-stop-invariant.mjs` (C) 量 test-only 範例「內文捲動(焦點框量測)」四邊。這一層帶來三件使用端看得到的事(2026-12-22 BL-802):
-  - body 裡 `absolute` 的東西以 body 區看得到的那一塊定位、不跟著捲(外層是 `relative`);要跟著捲 → 包一層 `relative` 在內容裡
-  - body 裡的 `z-index` 只在 body 內比、蓋不過標題區與底部區(捲動層是 `isolate`)
-  - 要收起整個 body,傳 `hidden` 或不渲染;用 class 隱藏時外層仍佔位(外層把 flex 鏈接下去:`flex-1 min-h-0 flex-col`)
+- **捲動時焦點框不被蓋掉**:SurfaceBody 被聚焦時,同一圈框在捲動內容上面再畫一次,捲到上下緣的有定位的內容(勾選框、`relative` 的列)蓋不掉框的一段(BL-510;`focus-ring-inset-over-scroll`,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」捲動區那一列)。有圓角的外殼要給 `--surface-inner-radius`(圓角 − 邊框;Popover 已給),框照它裁角、不凸出外殼。閘 `scroll-area-tab-stop-invariant.mjs` (C) 量 test-only 範例「內文捲動(焦點框量測)」四邊。
+- **SurfaceBody 只有一個元素,外面不多包一層**(2026-12-24)【AI 推導】:使用端寫在它身上的版面寫法(`hidden`、`absolute inset-0`、固定寬、跨欄、順序、外距、行內樣式)管得到它佔多大,父層用 `>`、`+` 選得到它。理由:多包一層時這些寫法只落在裡面那一個,外面那一個照樣佔原本的位置。同一支閘 (D) 把同一則範例的 body 收起來,量它原本的位置有沒有空出來。
 - **裡面要最大寬時**(BL-630):SurfaceBody 與 Dialog / Sheet 的 ScrollArea 內層(`DialogBody` / `SheetBody`)已給兩側 loose,一併把 `--width-container-px` 設成 0 —— 裡面的 `WidthContainer` 不再加自己的 loose,窄時兩側仍只有 body 那一個。何時包、公式與量法只住 `../../components/WidthContainer/width-container.spec.md`「版面規則」浮層 body 那一條,本檔不重述。
 - **邊界**:空 children → 不渲染 placeholder、無最小高度(定高浮層內仍被 `flex-1` 撐滿剩餘空間);viewport 極小 → 見「Viewport-aware scroll chain invariant」節(body 內捲動);loading / error / empty 屬 consumer 內容層職責,非本 structural pattern(見 `dialog.spec.md`「狀態處理的職責邊界」)
 

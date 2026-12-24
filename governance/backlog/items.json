@@ -23639,12 +23639,12 @@
           "reason": "「那些因額度不夠的也不需要再移去下一版，這一版一併處理」:對本項 —— BL-510 的四處(DataTable 停點框、ScrollArea、AppShell 主內容區、SurfaceBody)都在 0.1.0-beta.168 做完,沒有移去下一版(SurfaceBody 是 vis3 包第二輪);同一句涵蓋的其他項(dl 包寫法統一)由各項自己的覆蓋列判,不在本包範圍",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/references/focus-canonical.md:222",
-              "anchor": "SurfaceBody(外層 `data-surface-body-frame` 的 `::after`"
+              "at": "packages/design-system/ds-canonical/references/focus-canonical.md:144",
+              "anchor": "SurfaceBody(外面沒有另一層,框由它自己的 `::after` 用錨點定位貼齊自己畫"
             },
             {
-              "at": "packages/design-system/src/patterns/overlay-surface/overlay-surface.tsx:191",
-              "anchor": "data-surface-body-frame=\"\""
+              "at": "packages/design-system/src/patterns/overlay-surface/overlay-surface.tsx:193",
+              "anchor": "focus-visible:focus-ring-inset-over-scroll"
             }
           ],
           "review": {
