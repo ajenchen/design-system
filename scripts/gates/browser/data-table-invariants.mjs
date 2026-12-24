@@ -5905,6 +5905,31 @@ for (const [label, r, c, kind] of [
   }
 }
 
+/* ── I64–I66:表格跟外面的關係(2026-12-24)──────────────────────────────────────────────────
+ * 直接在範例頁上改根節點的樣式、加產品會放的東西,量「點到誰」與真的畫出來的樣式。每一條帶一個拿掉修正的對照,對照要紅。 */
+const FRAME_URL = `${BASE}/iframe.html?id=design-system-components-datatable-展示--pinned-columns&viewMode=story`
+const frameRead = (style, control, read) => page.evaluate(async ({ style, control, read }) => {
+  const root = document.querySelector('[data-data-table-outer]'); const before = root.getAttribute('style') ?? ''
+  const sheet = document.createElement('style'); sheet.textContent = control ?? ''; document.head.append(sheet)
+  Object.assign(root.style, style); root.scrollIntoView({ block: 'start' })
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+  const out = (0, eval)(`(${read})`)(root)
+  sheet.remove(); root.setAttribute('style', before)
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+  return out
+}, { style, control, read: String(read) })
+// I64:根節點被壓得比內容矮(父層高度不夠 / 產品給了高度或上限)→ 內容裁在外框裡,外框下面的東西點得到(data-table.spec.md「二、高度模式」)
+await loadStory(FRAME_URL, '[role="row"]')
+{
+  const spill = (root) => { const r = root.getBoundingClientRect(); return { h: r.height, below: [0.1, 0.5, 0.9].map((k) => root.contains(document.elementFromPoint(r.x + r.width * k, r.bottom + 12))) } }
+  for (const [name, style] of [['height', { height: '120px' }], ['max-height', { maxHeight: '120px' }]]) {
+    const ok = await frameRead(style, null, spill)
+    record('I64', `${name} 壓到 120px:外框下面 12px 點到的不是表格`, Math.abs(ok.h - 120) < 1 && ok.below.every((x) => !x), JSON.stringify(ok))
+  }
+  const bad = await frameRead({ height: '120px' }, '[data-data-table-outer] > * { flex-shrink: 0 !important }', spill)
+  record('I64', '對照:裁切的那一層不跟著縮,量得到列蓋在外框外', bad.below.some(Boolean), JSON.stringify(bad))
+}
+
 /* ── I35:試算表 Shift+方向鍵擴大區間(2026-09-29,待辦總帳 N46)──────────────────────────────
  * 要保證的性質(逐字):有格游標時按 Shift+方向鍵,起點(格游標 `[data-selected-cell-id]`)不動、區間(`[data-range-cell]`)往那個方向長一格;
  * 第二下從上一次的終點繼續;放開 Shift 再按方向鍵 = 一般移動,區間清空、游標移到新格。
