@@ -58,7 +58,8 @@ const RAW_COLOR_KEY = new RegExp(`^(?:white|black|(?:neutral|${CATEGORICAL_HUES.
 // ── 提示標題的軸(chart.spec.md「提示標題」)─────────────────────────────
 // 圖上沒有軸時 Recharts 照樣給一個 label:第幾筆(0、1、2…)。從 label 或資料都分不出來(資料裡的編號可能剛好也是 0、1、2),
 // 所以看圖上到底有沒有那條軸。隱藏的軸也算:它有欄位,只是不畫。
-const AXES = { xAxis: RechartsPrimitive.XAxis, yAxis: RechartsPrimitive.YAxis, angleAxis: RechartsPrimitive.PolarAngleAxis, radiusAxis: RechartsPrimitive.PolarRadiusAxis }
+// 認 Recharts 元件的 displayName、不引用元件本身:引用了,沒用到軸的產品也會把四種軸打包進去(+19 kB)。
+const AXES = { xAxis: 'XAxis', yAxis: 'YAxis', angleAxis: 'PolarAngleAxis', radiusAxis: 'PolarRadiusAxis' }
 const TOOLTIP_AXIS: Record<string, keyof typeof AXES> = { horizontal: 'xAxis', vertical: 'yAxis', centric: 'angleAxis', radial: 'radiusAxis' }
 
 /** 圖的子元素(含 Fragment)裡寫了哪幾種軸:帶 `dataKey` 的記名字,沒帶的前面加 `-`(`'-yAxis xAxis'`)。包在產品自己元件裡的看不到,由畫出來的刻度補(`useIsAxisValue`) */
@@ -67,7 +68,9 @@ function readAxes(chart: React.ReactNode): string {
   const walk = (nodes: React.ReactNode) => React.Children.forEach(nodes, (node) => {
     if (!React.isValidElement<{ children?: React.ReactNode; dataKey?: unknown }>(node)) return
     if (node.type === React.Fragment) walk(node.props.children)
-    for (const [name, type] of Object.entries(AXES)) if (node.type === type) found.add(node.props.dataKey == null ? `-${name}` : name)
+    if (typeof node.type === 'string') return
+    const { displayName } = node.type as { displayName?: string }
+    for (const [name, type] of Object.entries(AXES)) if (displayName === type) found.add(node.props.dataKey == null ? `-${name}` : name)
   })
   if (React.isValidElement<{ children?: React.ReactNode }>(chart)) walk(chart.props.children)
   return [...found].sort().join(' ')
