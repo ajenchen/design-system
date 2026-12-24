@@ -7426,7 +7426,7 @@ function DataTableInner<TData extends RowData>(
                 : {}),
             // 虛擬捲動時捲動位置由本檔換算(換密度、列高補償),瀏覽器的捲動錨定(CSS overflow-anchor)要關:它會挑盒子裡任何一塊當基準
             // (2026-12-24 挑到墊在列底下的底色),換密度表頭長高 8px 時再推一次,頂端那一列露出的比例就偏 8px。
-            // MUI X DataGrid(GridRootStyles.ts `virtualScroller`)與 TanStack Virtual 的範例同樣關掉。沒有虛擬捲動的表照瀏覽器預設。
+            // MUI X DataGrid(GridRootStyles.ts `virtualScroller`)同樣關掉。沒有虛擬捲動的表照瀏覽器預設。
             ...(useVirtual && { overflowAnchor: 'none' as const }),
             // 三個寬高寫成自訂屬性:捲動盒的 scroll-padding 與黏在邊上那幾塊的 scroll-margin 讀同一組(data-table.css「黏住的不必讓」)
             ...({
