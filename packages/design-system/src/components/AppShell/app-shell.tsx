@@ -672,9 +672,9 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
     // 列的最小寬 = 那個合計(模型的 horizontalOverflow + 版面寬);不超過時不設,Main 照常填滿。
     const rowMinWidth = result.horizontalOverflow > 0 ? engine.availableWidth + result.horizontalOverflow : undefined
 
-    // Main 欄:最小寬 = mainMinWidth(U:5「始終保留最小寬度」;2026-10-14 前是 min-w-0,會被壓到 0)。版面是兩列格線(Header auto + Main 填滿;2026-12-16 BL-510 前是 flex 直欄),只為了讓焦點框圖層(::after;focus-canonical.md「框怎麼畫」捲動區列)與 Main 疊在同一格 —— Header 有無、多高都不必量;Main 仍是這一欄的直接子代(`[data-app-shell-main-column] > main` 的規則照舊生效)。Main 被程式聚焦(跳到主內容、面板收起後的後備)而且 :focus-visible 時,圖層畫 `focus-ring-inset`,z 1 在 Main(`isolate`)的捲動內容上面 —— 框只畫在 Main 自己身上時,貼邊的內容會蓋掉一段
+    // Main 欄:最小寬 = mainMinWidth(U:5「始終保留最小寬度」;2026-10-14 前是 min-w-0,會被壓到 0)。版面是兩列格線(Header auto + Main 填滿;2026-12-16 BL-510 前是 flex 直欄),只為了讓焦點框圖層(::after;focus-canonical.md「框怎麼畫」捲動區列)與 Main 疊在同一格 —— Header 有無、多高都不必量;Main 仍是這一欄的直接子代(`[data-app-shell-main-column] > main` 的規則照舊生效)。Main 被程式聚焦(跳到主內容、面板收起後的後備)而且 :focus-visible 時,圖層畫 `focus-ring-inset`,z 20(局部列的上限)在 Main 的捲動內容上面 —— 框只畫在 Main 自己身上時,貼邊的內容會蓋掉一段。Main 自己不 `isolate`:圈住的話,放在 Main 裡的全螢幕層出不去,會被右側面板與 AI 入口鈕壓住(elevation.spec.md「疊放順序」)
     const mainColumn = (
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] overflow-hidden after:pointer-events-none after:invisible after:col-start-1 after:row-start-2 after:z-[1] has-[>main:focus-visible]:after:visible has-[>main:focus-visible]:after:focus-ring-inset" style={{ minWidth: mainMinWidth }} data-app-shell-main-column="">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] overflow-hidden after:pointer-events-none after:invisible after:col-start-1 after:row-start-2 after:z-20 has-[>main:focus-visible]:after:visible has-[>main:focus-visible]:after:focus-ring-inset" style={{ minWidth: mainMinWidth }} data-app-shell-main-column="">
         {header && (
           // Header 在 main column 內(非 main descendant;`<div>` 不 scope out banner)。整頁只有一個 banner = 頁頂那一條(app-shell.spec.md「A11y landmark」):
           // primary-sidebar 這條就是頁頂 → 原生 banner;primary-header 頁頂是 globalHeader → 這條裡的 ChromeHeader role="none"(2026-12-12 前兩條都是 banner,稽核 M-01);data-app-shell-header = 頁首欄的記號(不帶樣式):產品端 audit:a11y 的 UI 幾何量測靠它量總高 = --chrome-header-height(BL-710;記號清單住 header-canonical.spec.md「7. Element contract」)
@@ -683,7 +683,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
         <main
           id="app-shell-main"
           tabIndex={-1}
-          className="col-start-1 row-start-2 min-h-0 overflow-y-auto isolate focus-visible:focus-ring-inset" // @native-overflow-ok: Main 是整頁內容的原生捲動區(app-shell.spec.md「Scroll ownership」:垂直由 Main 自帶 scroll)
+          className="col-start-1 row-start-2 min-h-0 overflow-y-auto focus-visible:focus-ring-inset" // @native-overflow-ok: Main 是整頁內容的原生捲動區(app-shell.spec.md「Scroll ownership」:垂直由 Main 自帶 scroll)
         >
           {children}
         </main>

@@ -34,7 +34,7 @@
  * @implements packages/design-system/src/components/Input/input.spec.md#A11y 預設 「按鈕還在(含只換名字的「顯示密碼 ↔ 隱藏密碼」)、或使用端已把焦點移走就不動」
  * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#A11y 預設 「`endAction` 按下後那顆消失(例:有值才顯示的清除 ×)— 焦點回輸入框,不掉到 `body`(規則與實作同 `../Input/input.spec.md`「A11y 預設」)」
  * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Right panel 「收起時焦點在面板裡(×、面板裡按 ⌘.)→ 還給開啟它的元素;開啟者不在了 → 後備 `#app-shell-main`(全 DS 一支 `../../lib/overlay-focus-return.ts`,WCAG 2.4.3)。焦點在面板外時不搬。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-aside-return / F-aside-fallback。」
- * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Keyboard shortcuts 「modal 開著時不接,與 ⌘B 同兩條」
+ * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Keyboard shortcuts 「modal 開著時不接,與 ⌘B 同兩條;例外也相同:焦點在自己的 Menu 浮層裡時照接,Right panel 開著就收起、關著就打開」
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#持久化與快捷鍵 「在浮層裡按的 ⌘B 不得切到背景頁的側欄、不得寫 cookie」
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#持久化與快捷鍵 「不能只看 `aria-hidden`,頁面有 `aria-live` 區(AI agent 對話區)時 Radix 會保留它的祖先不標」
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#放不下時(AppShell 的 Menu) 「被蓋住的那一份不畫浮層」
@@ -288,6 +288,7 @@
  *   K-cmdb-rowonly-cookie 同上那個 Provider 經 useSidebar().setOpen 開關 → 不寫 sidebar_state
  *   K-cmdb-live        頁面裡有 aria-live 區(AI agent 對話區)時同 K-cmdb-modal:Radix 保留 live 區的祖先、不標 aria-hidden,側欄外殼看不出自己在背景(2026-12-22)
  *   K-cmddot-modal     同一頁對話框開著按 ⌘. → 右側面板不開關、沒人攔(與 ⌘B 同一支判斷 AppShell/modal-background.ts)
+ *   K-cmddot-menu      窄視窗側欄叫成 Menu 浮層、焦點在裡面按 ⌘. → 右側面板照常開關、攔下(與 ⌘B 同一個例外)
  *   K-cmddot-popover   非 modal 的 Popover 開著、焦點在裡面按 ⌘. → 照常開關(錨定浮層的 role 也是 dialog,不得當成 modal)
  *   CTRL-cmddot(對照) 沒有浮層時按 ⌘. → 右側面板開 / 關、攔下
  *   F-aside-return     右側面板收起(× 按 Enter / 面板裡按 ⌘. / 滑鼠點 ×)→ 焦點回開啟它的那顆鈕(滑鼠不畫鍵盤框;從浮層裡的按鈕打開的 → 開那個浮層的鈕);焦點在面板外時按 ⌘. 不搬
@@ -1631,7 +1632,14 @@ const MUTANTS = [
     what: 'AppShell 的 ⌘. 不看 modal(2026-12-22 前:確認框開著照樣開關右側面板)',
     file: 'components/AppShell/app-shell-aside-shortcut.ts',
     expectRed: ['K-cmddot-modal'],
-    apply: (src) => replaceOnce(src, / && !isBehindModal\(rootRef\.current\)/, ''),
+    apply: (src) => replaceOnce(src, / && \(inMenuOverlay \|\| !isBehindModal\(rootRef\.current\)\)/, ''),
+  },
+  {
+    id: 'app-shell-cmddot-menu-overlay-blocked',
+    what: 'AppShell 的 ⌘. 把自己的 Menu 浮層也當成別的 modal(改動前:側欄浮層開著時按了沒反應)',
+    file: 'components/AppShell/app-shell-aside-shortcut.ts',
+    expectRed: ['K-cmddot-menu'],
+    apply: (src) => replaceOnce(src, /inMenuOverlay \|\| /, ''),
   },
   {
     id: 'aside-no-focus-return',
@@ -3234,6 +3242,7 @@ function AppShellScene() {
         aside={<AppShellAside title="ENG-1038"><button type="button" data-in-aside>指派給我</button></AppShellAside>}
         agent={<div role="log" aria-live="polite">Sprint 42 還有 3 筆未完成。</div>}
       >
+        <SidebarTrigger />
         <ShellMain onConfirm={() => setConfirm(true)} gone={gone} />
       </AppShell>
       <Dialog open={confirm} onOpenChange={setConfirm}>
@@ -6625,6 +6634,17 @@ async function runChecks(page, only, claim = () => true) {
   check('CTRL-menu-side', 'control', '對照:1280 寬側欄並排(內容只畫一份)→ 同樣四種、同樣的判定全部成立', Object.values(beside).every((r) => r.ok), beside)
   const outside = await walkMenuLayers('menuLayersOutside', 390)
   check('CTRL-menu-outside', 'control', '對照:390 寬,三種蓋住整頁的浮層寫在側欄外、Popover 不受控 → 同樣的判定全部成立', Object.values(outside).every((r) => r.ok), outside)
+  })
+
+  await part(STYLED, async () => {
+  // ── K-cmddot-menu ──(窄到側欄變浮層;焦點在浮層裡,按兩下 = 開、關)
+  const menuDot = await atWidth(390, async () => {
+    await scene('appShell'); await openMenu()
+    await d.focus(`${MENU} [data-sidebar="menu-button"]`)
+    return [await dotPress(), await dotPress()]
+  })
+  check('K-cmddot-menu', 'contract', '390 寬、側欄叫成 Menu 浮層、焦點在裡面按 ⌘. → 右側面板照常開、再按照常關,兩下都攔下(與 ⌘B 同一個例外)',
+    menuDot.every((r) => r.before !== r.after && r.prevented === true), menuDot)
   })
 
   await part(STYLED, async () => {

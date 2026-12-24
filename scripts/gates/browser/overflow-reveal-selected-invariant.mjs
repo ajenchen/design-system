@@ -1517,6 +1517,7 @@ import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
 import { TimeColumns } from '@/design-system/components/TimePicker/time-columns'
+import { Star } from 'lucide-react'
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 
 const NAMES = ['總覽', '需求單', '排程', '附件', '簽核紀錄', '留言', '相關工單', '變更歷程', '通知設定', '權限', '匯出', '封存']
@@ -1532,6 +1533,7 @@ const CASES: Record<string, () => React.ReactNode> = {
     {[true, false].flatMap((c) => ['long', 'short'].map((k) => <SidebarGroup key={k + c} {...(c ? { collapsible: true as const, value: k } : {})}>
       <SidebarGroupLabel data-label={k + '-' + (c ? 'collapsible' : 'plain')}>{k === 'long' ? '北區門市季度盤點與設備汰換追蹤專案群組' : '收藏'}</SidebarGroupLabel><SidebarGroupContent>內容</SidebarGroupContent>
     </SidebarGroup>))}
+    <SidebarGroup><SidebarGroupLabel data-label="rich"><Star data-rich-icon="" size={16} aria-hidden /><span data-rich-text="">收藏</span><span data-rich-end="" className="ml-auto">12</span></SidebarGroupLabel><SidebarGroupContent>內容</SidebarGroupContent></SidebarGroup>
   </SidebarContent></Sidebar></SidebarProvider>,
 }
 const w = window as any
@@ -1571,13 +1573,23 @@ const MOTION_ROWS = [
     const shown = { long: await tip('long'), short: await tip('short') }
     return [Math.abs(long.height - short.height) < 0.5 && shown.long === '北區門市季度盤點與設備汰換追蹤專案群組' && shown.short === null, `高 ${long.height} / ${short.height};提示 ${JSON.stringify(shown)}`]
   } })),
+  { id: 'label-rich', group: 'label', show: 'labels', what: '側欄群組標題(不可收合)放圖示、文字、靠右的數字:同一行、列高同純文字、照列距排、數字靠右', run: async ({ page }) => {
+    const m = await page.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect()
+      const row = document.querySelector('[data-label="rich"]'), css = getComputedStyle(row)
+      const [icon, text, end] = ['[data-rich-icon]', '[data-rich-text]', '[data-rich-end]'].map(box)
+      return { height: box('[data-label="rich"]').height, plain: box('[data-label="short-plain"]').height, gap: text.left - icon.right, rowGap: parseFloat(css.columnGap), endOff: box('[data-label="rich"]').right - parseFloat(css.paddingRight) - end.right, sameLine: Math.abs(icon.top + icon.height / 2 - text.top - text.height / 2) < 2 }
+    })
+    return [m.sameLine && Math.abs(m.height - m.plain) < 0.5 && Math.abs(m.gap - m.rowGap) < 0.5 && Math.abs(m.endOff) < 0.5, JSON.stringify(m)]
+  } },
 ]
 const alwaysSmooth = (file, id, red, re, to) => ({ id, group: 'motion', what: "一律 smooth(不看減少動態)", file, red: [red], apply: (s) => replaceOnce(s, re, to) })
 const MOTION_MUTANTS = [
   alwaysSmooth('patterns/horizontal-overflow/horizontal-overflow.tsx', 'arrow-ignores-motion', 'arrow-motion', /(SCROLL_PAGE_RATIO \* \(direction === 'left' \? -1 : 1\),\s*behavior: )smoothUnlessReduced\(\)/, "$1'smooth'"),
   alwaysSmooth('components/TimePicker/time-columns.tsx', 'time-ignores-motion', 'time-motion', /\? 'auto' : smoothUnlessReduced\(\)/, "? 'auto' : 'smooth'"),
   { id: 'label-plain-wraps', group: 'label', what: '修前:可收合的只截斷沒有提示、不可收合的換行', file: 'components/Sidebar/sidebar.tsx', red: ['label-collapsible', 'label-plain'],
-    apply: (s) => replaceOnce(replaceOnce(s, /      <SidebarGroupLabelText>\{children\}<\/SidebarGroupLabelText>\n      <SidebarGroupLabelSuffix \/>/, '      {children}\n      <SidebarGroupLabelSuffix />'), /<SidebarGroupLabelText>\{children\}<\/SidebarGroupLabelText>/, '<span className="min-w-0 flex-1 truncate">{children}</span>') },
+    apply: (s) => replaceOnce(replaceOnce(s, /\{isPlainText\(children\) \? <SidebarGroupLabelText>\{children\}<\/SidebarGroupLabelText> : children\}/, '{children}'), /<SidebarGroupLabelText>\{children\}<\/SidebarGroupLabelText>/, '<span className="min-w-0 flex-1 truncate">{children}</span>') },
+  { id: 'label-rich-wrapped', group: 'label', what: '改動前:不可收合的標題一律包進一段截斷文字', file: 'components/Sidebar/sidebar.tsx', red: ['label-rich'], apply: (s) => replaceOnce(s, /isPlainText\(children\) \?/, 'true ?') },
 ]
 
 // 比真實路徑(lib/direct-run.mjs):經符號連結叫的時候只比字串會什麼都不跑、exit 0
