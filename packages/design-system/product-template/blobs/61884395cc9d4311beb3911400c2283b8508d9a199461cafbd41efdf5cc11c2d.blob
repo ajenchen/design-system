@@ -3,7 +3,7 @@ name: product-ui-audit
 description: Audit product UI code (not the design system itself) for correct design-system use — wrong component or variant, hand-rolled layout, escaped tokens, missing names, placeholder content. Invoke via /product-ui-audit when user says「audit 這個 UI」「檢查 X feature 用對 DS 嗎」「這段 code 符合設計原則嗎」,or auto-invoked by /prototype Phase 3.5 gate.
 ---
 
-<!-- _generated: canonical provider skill projection; source: skills/product-ui-audit/SKILL.md; provider: codex; do not edit this adapter view. -->
+<!-- _generated: canonical provider skill projection; source: skills/product-ui-audit/SKILL.md; provider: claude; do not edit this adapter view. -->
 
 > **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
 <!-- @implements AGENTS.md#稽核 canonical 「| 1 Stakeholder-gate(強制)| 新元件 merge / prototype / demo | artifact-scoped | `/component-quality-gate` / `/prototype` P3.5 / `/product-ui-audit` P5 |」 -->
@@ -88,7 +88,7 @@ description: Audit product UI code (not the design system itself) for correct de
 
 ### Phase 1 — 逐維查
 
-7 維各查各的,可以同時做。兩維的建議互相打架時兩個都列出來,不自己挑一個。
+7 維各查各的,可以同時做。判斷類先逐個元件對規格,再逐類判(`references/audit-checks.md`「判斷類逐類判」)。兩維的建議互相打架時兩個都列出來,不自己挑一個。
 
 ### Phase 2 — Report
 

@@ -510,12 +510,12 @@
     },
     {
       "path": ".agents/skills/product-ui-audit/SKILL.md",
-      "sha256": "f2fb0d60662d5f8b794b2f70e0a7cc32280ef318b5440b67f3d0122f2f966e96",
+      "sha256": "0c3d7642be7558fd391c7fafbf0be83b8329f4e626f0f96d1077029a1016f129",
       "mode": "644"
     },
     {
       "path": ".agents/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "225ef67c2181a36cb3a04f9363c53fa5dc6b7a60584b2e8a0b6d8ee672110be4",
+      "sha256": "c3bbdf208c171619975ebc170fec324d55e866ac42f65573b20735a30faa3bb4",
       "mode": "644"
     },
     {
@@ -525,7 +525,7 @@
     },
     {
       "path": ".agents/skills/product-ui-audit/references/report-template.md",
-      "sha256": "80e1ec305ab739eeada589a66cc7559a656cda2e5ca95a9965d6197171c8f26f",
+      "sha256": "a7294132c0d6a06e32d8115b72d4742c1bf89bfc659b455edaddfea47425d422",
       "mode": "644"
     },
     {
@@ -1120,12 +1120,12 @@
     },
     {
       "path": ".claude/skills/product-ui-audit/SKILL.md",
-      "sha256": "a5464b37ab28da304ad53e823ad609fd22da6dfa39d0ffefd71f93e25ad1f578",
+      "sha256": "61884395cc9d4311beb3911400c2283b8508d9a199461cafbd41efdf5cc11c2d",
       "mode": "644"
     },
     {
       "path": ".claude/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "225ef67c2181a36cb3a04f9363c53fa5dc6b7a60584b2e8a0b6d8ee672110be4",
+      "sha256": "c3bbdf208c171619975ebc170fec324d55e866ac42f65573b20735a30faa3bb4",
       "mode": "644"
     },
     {
@@ -1135,7 +1135,7 @@
     },
     {
       "path": ".claude/skills/product-ui-audit/references/report-template.md",
-      "sha256": "80e1ec305ab739eeada589a66cc7559a656cda2e5ca95a9965d6197171c8f26f",
+      "sha256": "a7294132c0d6a06e32d8115b72d4742c1bf89bfc659b455edaddfea47425d422",
       "mode": "644"
     },
     {
@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "2f7779754f32547e19173007aba35ab9b7bd8ae3a132e72a5cd60d929e4c8070",
+      "sha256": "0b4ad62ae122ab18989a8d8ec7e96e3eecbb834f569ec0d2639b0ac8f327b136",
       "mode": "644"
     },
     {

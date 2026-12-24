@@ -230,19 +230,22 @@ grep -nE '<(div|span)[^>]*onClick=' {target}
 產品端改到畫面檔(`apps/**` 與 `governance/shared-workspaces.json` 已登記共用層中的 tsx / css)時,出貨的 `check_fork_product_quality.sh` 在結束前(Stop)要一份綁這次改動的收據
 (`governance/product-ui-audit/receipt.json`:`fingerprint` = hook 訊息給的那一串、`report` = 本次報告的路徑;報告逐一寫出完整的專案相對路徑，不能只提到同名前綴的其他檔案)。
 下面這幾類看文字判不出(合法 token / 合法元件用在錯的情境),只有這份稽核判得出 —— 每次都逐類看過,報告每類寫「無」或 finding;
-報告裡的類別名照第一欄原樣寫。英文代號是失敗登記冊(`failure-class-registry.json` 的 `classes[].id`)裡的類別;括號裡的中文名在登記冊沒有代號,只在這張表用。判準只住右欄的規格,這裡不重寫:
+報告裡的類別名照第一欄原樣寫。英文代號是失敗登記冊(`failure-class-registry.json` 的 `classes[].id`)裡的類別;括號裡的中文名在登記冊沒有代號,只在這張表用。判準只住右欄的規格,這裡不重寫。
+
+**先逐個元件對規格,再看下面的表。** 這次改到的檔 `import` 了哪些 DS 元件、pattern 與 hook,就逐個打開規格,讀「禁止事項」「A11y 預設」、有傳的每個參數那一列,再用 `grep -nE '產品|消費端|呼叫端|使用端|consumer' <規格檔>` 列出寫給產品的句子,每一句對到一行程式。報告照 [report-template.md](report-template.md)「逐個元件對規格」一個元件寫一列;少一個元件就是還沒查完。下面的表再補跨元件、要看情境的。
+
 
 | 類別 | 看什麼 | 規格(判準正本) |
 |---|---|---|
 | (元件選擇) | 依本次改動的任務、選取結果與後續操作，核對元件及最接近替代項。引用已存在的 story 只證明找到範例。 | 對應元件規格的「何時用」「何時不用」「禁止事項」與同版 Storybook |
 | `handcraft-header-tabs` | 頁內手刻標頭 + TabsList,沒走標頭的 tabsSlot | `header-canonical.spec.md`「tabsSlot 連動」 |
-| `spacing-tier-semantic` | 合法的 layout-space token 選錯親疏級(含工具列間距) | `layoutSpace.spec.md`「親疏 3 級」「規則 3:元素間 gap」 |
+| `spacing-tier-semantic` | 合法的 layout-space token 選錯親疏級(含工具列間距);兩塊之間已經畫了線或卡邊時,線的每一側只留一份間距 | `layoutSpace.spec.md`「親疏 3 級」「規則 3:元素間 gap」 |
 | `field-width-misuse` | Field 家族該 hug 卻 fill(或反過來) | `field-controls.spec.md`「寬度軸(width: fill / hug)」 |
-| `avatar-anatomy-misuse` | 列裡的頭像沒走 ItemAvatar / PersonValue(固定寫法另由 `check_sidebar_avatar_canonical.sh` r3 擋) | `item-anatomy.spec.md`「Avatar 尺寸選擇」「Prefix 垂直對齊」 |
+| `avatar-anatomy-misuse` | 列裡的頭像沒走 ItemAvatar / PersonValue(固定寫法另由 `check_sidebar_avatar_canonical.sh` r3 擋);代表別人的頭像沒接名片,或同一頁有的接、有的沒接 | `item-anatomy.spec.md`「Avatar 尺寸選擇」「Prefix 垂直對齊」、`avatar.spec.md`「Avatar HoverCard 原則(DS-wide canonical,必遵守)」 |
 | `datatable-density-structure` | DataTable 密度(size)、tree 佔位、inline-create idle 沒消費 | `data-table.spec.md`「一、Table Size」「Inline create row」 |
 | `always-edit-cell` | 表格格子在顯示態就渲染編輯控件 | `data-table.spec.md`「九之二、Cell action primitive 分類」 |
-| `color-semantic-misuse` | 先說明動作後果或狀態，再核對選取色、`bg-muted`、危險動作及元件狀態色。 | `color.spec.md` 及本次元件的狀態和 variant 規格 |
-| `toast-usage-misuse` | Toast 用錯場合(使用者自己能處理的錯誤用 Toast 擋、找不到時跳通知) | `alert.spec.md`「與 Toast / Notice 的分界」(判準表)+ `toast.spec.md`「何時用」「何時不用」 |
+| `color-semantic-misuse` | 先說明動作後果或狀態，再核對選取色、`bg-muted`、危險動作及元件狀態色。徽章的級別照「錯過會怎樣」選，不照顏色好不好看。 | `color.spec.md` 及本次元件的狀態和 variant 規格；徽章看 `badge.spec.md`「具體場景對照（從 low 起跳順序）」 |
+| `toast-usage-misuse` | Toast 用錯場合(使用者自己能處理的錯誤用 Toast 擋、找不到時跳通知),或沒放在視窗角落 | `alert.spec.md`「與 Toast / Notice 的分界」(判準表)+ `toast.spec.md`「何時用」「何時不用」「落點(以整個視窗為準,不避讓)」 |
 | (字級層級) | 合法字級 token 用錯層級(頁面標題用 text-body、內文用 text-h3) | `typography.spec.md`「同尺寸但不同角色的選法」與 Token 表 |
 | (主要動作) | 手刻標題列、包裝元件、條件或動態 variant 讓同一個操作區同時出現兩個主要動作(DS 頁尾、批次動作列、標題列直接並列的由 lint:imports 擋) | `button.spec.md`「Variant — 視覺強調等級」 |
 | (浮層密度) | 包裝元件、props 轉傳或執行期算出的 `data-density` 把整個浮層鎖成一種密度(直接寫固定值的由 lint:imports 擋) | `density.spec.md`「Canonical 情境 1」 |
@@ -254,12 +257,21 @@ grep -nE '<(div|span)[^>]*onClick=' {target}
 | (自組列) | 自己拼的「頭像+名字+操作」列,包括點了才換底色、頭像不在最前面的(滑過變色、頭像在最前面的由 lint:imports 擋) | `item-anatomy.spec.md`「第一層(設計)」與列尾移除 |
 | (改到 DS 裡面) | 選擇器選到 DS 元件自己畫的元素(`.orders [role=columnheader]`、`<Avatar className="[&>div]:…">`):有參數就改用參數,沒有參數就寫一句理由(看得出來的由檢查擋)。這裡看檢查認不出的:從外面用標籤名選(`.card td`)、執行時用程式改樣式 | `token-system.spec.md`「產品可以改到 DS 元件的哪裡」 |
 | (範例內容) | 範例有沒有用真的業務內容;範例檔裡兩個以上的 `Option A` 一類佔位字,寫在標籤裡、`label` / `title` 這類欄位或字串清單裡的由 lint:imports 擋;用樣板字串一次產生好幾個、從別檔匯入、換了名字的佔位(測試一、範例資料)由這裡看 | 七條工作原則第 4 條:用真的業務情境 |
+| (操作之後) | 每個會改資料的動作:成功之後選取、輸入、焦點各變成什麼,失敗時留著什麼讓人重試。同一頁的每個動作都要照規格,不是只有其中一個。錯的樣子:刪除後會收掉選取,旁邊的另一個動作不會 | `bulk-action-bar.spec.md`「批次操作進行中(loading / 防重複提交 / 選取保留)」及觸發這個動作的元件規格 |
+| (讀屏念的整句) | 把元件自己會加的字和產品傳的字接起來念一遍,動作和對象各只出現一次。會自己變的數字與狀態,同一次操作只讓一處出聲。錯的樣子:「刪除 刪除附件」、篩選一次好幾個數字輪流念 | 該元件規格的參數表與「A11y 預設」;數字看 `badge.spec.md`「數字變了會自動播報」 |
+| (版面門檻) | DS 元件自己會看空間決定的事(並排、收合、收進「⋯」),產品有沒有又用固定的視窗寬判一次。錯的樣子:用一個像素數決定側欄或面板一開始開不開 | `app-shell.spec.md`「3. 誰並排 —— 放得下就並排,沒有任何固定門檻」及該元件規格 |
+| (檔位跟著內容) | 有大小檔位的元件,照內容最多的那一種情況選:多一則警告、多一個欄位也算進去。錯的樣子:平常兩句話,某個條件下多一段,檔位沒跟著換 | `dialog.spec.md`「寬度檔位」及該元件規格的尺寸段 |
+| (數值寫法) | 同一個金額、數量、百分比,在表格、清單、詳情與錯誤句裡是不是同一支函式產出。錯的樣子:表格用欄位型別,別處自己接貨幣符號 | `number-input.spec.md`「View」「DataTable 整合」(公開函式 `formatNumber`) |
+| (外觀由誰畫) | 底色只由一層鋪:外層鋪過,裡面的標頭就不再鋪。圓角照這一塊是頁面內容還是浮層外殼選,不照大小。錯的樣子:頁面裡的卡片用了浮層外殼那一檔 | `header-canonical.spec.md`「6. Background ownership(2026-05-20 codify per user directive,SSOT)」、`radius.spec.md`「四檔(唯一住處;機器讀這張表)」 |
+| (沒有資料的說法) | 第一次用、搜尋沒中、篩選沒中、讀取失敗各說各的;搜尋沒中要寫出搜的是什麼字,讀屏也聽得到。錯的樣子:只寫「沒有結果」 | `empty.spec.md`「A11y 預設」 |
+| (表單送出) | 送出鈕什麼時候停用、錯誤什麼時候出現(只看一格的、跨欄位的、要問伺服器的各不同),有沒有交給 `useFormValidation`。錯的樣子:在按鈕上自己寫停用條件 | `form-validation.spec.md`「Submit Button 狀態」「驗證時機(Blur Validation)」 |
 | (抄進來的程式) | 從別處抄來、檔頭沒寫授權的程式碼,要問出處(檔頭寫 GPL 的由 lint:imports 擋) | 只收不要求公開原始碼的授權(MIT、Apache、BSD 等) |
 
 - 同一種操作出現在好幾頁,只判一次。
 - 兩種做法都說得通時,不另外開一份文件,就在這次的報告裡寫:實際情境、規格怎麼說、哪個條件變了就該換做法。
 - `lint:imports` 印出動效提示(`motion-review`)、或這次改到會蓋住別的東西的層時,實際打開、關閉、再操作一次,並在系統開了「減少動態效果」時再走一遍,確認焦點與點擊都到得了目標。
-- 沒有實測、或規格互相衝突,寫「待確認」。規格或範例查得到,不代表這個畫面就是對的。
+- 讀程式就對得上規格哪一句的,直接列成 finding。「待確認」只給兩種:要跑起來才知道的,和兩句規格互相衝突的(兩句都寫出來)。
+- 寫「不算違規」要指出是哪一句規格允許;指不出來就是 finding。規格或範例查得到,不代表這個畫面就是對的。
 
 ## 合法例外(documented)
 
