@@ -18,6 +18,8 @@
 //   (五) 併排欄位組裡停用的多選 / 停用的三級按鈕 / 忙碌的主要按鈕 / 停用的次要按鈕(2026-12-23;格名 group-disabled):閘量停用的成員同一個畫法(層級、框色、整排同亮)。
 //        設計規格頁「狀態行為」已有停用下拉、停用輸入框、停用主要按鈕;這四種畫法相同,只為了量,不另加範例。
 //        另一組「錯誤 / 停用 / 錯誤」(格名 group-disabled-error):閘量停用那格不蓋掉兩邊的紅框。範例沒有錯誤格緊鄰停用格的組合。
+//   (六) 產品自己做的編輯器 × 驗證錯誤(2026-12-24;格名 error-editor):外框(根出口的 fieldChromeVariants)直接掛在可以打字的元素上。
+//        範例「自訂控件接上 Field」就是這樣接,但它要離開過一次才變成錯誤;這一格一直是錯誤的,閘量「看得到插入點,不多畫焦點框」。
 // 夾具自己的版面用行內樣式:這個檔不在 Tailwind 的 @source 範圍裡,寫 class 不會產生樣式;DS 元件的樣式來自元件本身。
 // 例外只有 (三) 成員的寬度 class:逐字沿用 story「篩選列」(FieldControlGroup/field-control-group.stories.tsx)已經用的那三個字串,
 // 建置的 CSS 裡本來就有;story 改了字串,這一組只會變寬變窄,三格仍然相鄰(閘另外確認三格真的相鄰重疊 1px)。
@@ -29,6 +31,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { Coachmark } from '@/design-system/components/Coachmark/coachmark'
 import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { fieldChromeVariants } from '@/design-system/components/Field/field'
 import { FieldControlGroup } from '@/design-system/components/FieldControlGroup/field-control-group'
 import { Input } from '@/design-system/components/Input/input'
 import { Popover, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
@@ -178,6 +181,13 @@ function Fixture() {
         <div style={{ height: 40, display: 'flex' }}>
           <Select variant="naked" error options={filterFields} value={nakedCategory} onChange={setNakedCategory} placeholder="選擇類別…" aria-label="商品類別" />
         </div>
+      </Cell>
+      {/* (六) 產品自己做的編輯器 × 驗證錯誤:`data-field-mode` / `data-error` 是給閘找欄位用的,產品不用寫 */}
+      <Cell name="error-editor" title="回覆客戶(必填,還沒填)">
+        <div
+          role="textbox" aria-multiline="true" aria-label="回覆客戶" aria-invalid="true" contentEditable data-field-mode="edit" data-error=""
+          className={fieldChromeVariants({ mode: 'edit', error: true })} style={{ height: 80, borderRadius: 6 }}
+        />
       </Cell>
     </div>
   )

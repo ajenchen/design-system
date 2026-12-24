@@ -718,14 +718,8 @@ function CustomCombobox({
       aria-errormessage={ariaErrorMessageProp ?? (error ? fieldCtx?.errorId : undefined)}
       onFocus={onFocus}
       // consumer 的 onBlur 由 SelectMenu 的 onFieldBlur 轉(觸發區 + 清單浮層 + 「+N」浮出清單 = 同一個欄位,見下方 <SelectMenu>)
-      // 2026-09-07:本元件是 Field 家族的「單一狀態控制項」——依 focus-canonical 規則二第三列,
-      // 滑鼠與鍵盤**共用同一套 focus 樣式**,而 Field 的那一套就是邊框轉 primary
-      // (field-wrapper.tsx `focus-within:!border-primary`)。所以這裡要抑制全域外描邊,
-      // 跟 DatePicker(:608)/ TimePicker(:378)一致 —— 否則同一顆控件會有兩個焦點指示。
-      // **本行不是新增抑制,是補上一直漏掉的那個**:遷移前這顆沒寫 outline-none,
-      // 於是全域外描邊一直畫在它上面,是全家族唯一的例外(user 2026-09-07 抓到)。
-      // @focus-suppress C — 這一行的元素**就是**那圈欄位外框;承擔者:自己(fieldWrapperStyles 的 focus-within:!border-primary,field-wrapper.tsx#fieldDefaultChromeCompounds)
-      className={cn(fieldWrapperStyles({ mode: 'edit', variant: variant, width: fieldWidthVariant(width), size, error }), 'focus-visible:outline-none', hasTags && tagPadding[size], 'relative cursor-pointer',
+      // 全域焦點框關不關由 fieldWrapperStyles 決定(一般:關,指示是邊框轉主色;驗證錯誤:不關),這裡不另寫 —— 寫了錯誤時那一圈會被一起關掉。
+      className={cn(fieldWrapperStyles({ mode: 'edit', variant: variant, width: fieldWidthVariant(width), size, error }), hasTags && tagPadding[size], 'relative cursor-pointer',
         // 換行幾何只在有 Tag 時成立(view / 唯讀兩條路徑同一個判斷):空值 /「不限」時照單行欄位置中 ——
         // 修前空值的提示字頂在上內距,比單行偏上 1.5px(md;field.spec.md「Control area:Inline vs Block」:「control 第一行內容的中線」都錨在 field-height/2)
         wrap && hasTags && cn('items-start', tagPaddingY[size]),

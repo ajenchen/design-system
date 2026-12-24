@@ -103,6 +103,8 @@ const FieldControlGroup = React.forwardRef<HTMLDivElement, FieldControlGroupProp
           // 停用 = 0,滑過也不抬;認誰、為什麼 → field-control-group.spec.md「停用的那一格」。只看成員自己,不往成員裡面找。
           // 多帶自己的 `[data-field-control-group]`:權重才高過上面滑過 / 聚焦那幾條,不看樣式表排序。
           '[&[data-field-control-group]>:is([data-field-mode=disabled],:disabled,[data-disabled-focusable]:not(:focus))]:z-0',
+          // 驗證錯誤的成員,那一圈畫在紅框裡面:鄰居緊貼著,四周沒有空間(focus-canonical.md「問題二」;什麼時候畫 → field.spec.md「Error × focus 疊加 canonical」)
+          '[&>[aria-invalid=true]:focus-visible:not([data-pointer-focus]):not(:read-write)]:focus-ring-inset-in-border [&>[aria-invalid=true][data-field-open][data-field-keyboard-open]]:focus-ring-inset-in-border',
           // border overlap(重疊一個欄位框寬,讀 --field-border-width;2026-11-25 前寫死 -ml-px,值不變)
           '[&>*+*]:-ml-[var(--field-border-width)]',
           // 共用的那條線只畫一次(field-control-group.spec.md「共用的那條線只畫一次」):線由疊在上面的那一格畫(層級 = 上面那幾條 z-index),

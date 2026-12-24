@@ -5,6 +5,7 @@
  * @implements packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md#States 「停用的成員一律在最底層、被滑過也不抬」
  * @implements packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md#States 「停用的那格不蓋掉旁邊的框,錯誤的那格因此四邊都紅」
  * @implements packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md#States 「**次要、三級按鈕留著平常的底**:接成一排時跟旁邊同亮」
+ * @implements packages/design-system/src/components/Field/field.spec.md#Field state machine SSOT 「**看不到游標的欄位,鍵盤停上來時在紅框外面多一圈全域焦點框**」
  * @gate-contract
  *   保證: 欄位自己的浮層開著時,外框**畫出來的顏色**就是它聚焦時的顏色 —— 一般欄位 = --primary、驗證錯誤的欄位 = --error(不是 error-hover);
  *        而且只認欄位**自己的**浮層(規則住 field.spec.md「Field state machine」表,2026-11-12 AI 建議、user 採納,原話「我覺得可以照你建議」;
@@ -47,6 +48,11 @@
  *        X 外面包一層浮層、直接把欄位當觸發點(夾具:導覽提示 × Select、Popover × 日期區間、Tooltip × TimePicker):
  *          X1 外面那層開著、欄位自己沒開 → 外框 = 開之前靜止時的顏色(不是 --primary);X2 同一個欄位自己的浮層開著 → --primary。
  *        Z 欄位裡的小按鈕開選單(FileViewer 縮放):選單開著 → 外框 = 開之前的顏色。
+ *        R 驗證錯誤的欄位,鍵盤停在哪看得出來(field.spec.md「Error × focus 疊加 canonical」)。量四邊中點往外 5px、往內 3px 的像素:
+ *          紅框 1px 一直都在;看不到游標的欄位(Select / Combobox / PeoplePicker / 不可打字的 DatePicker / TimePicker)鍵盤停上來時,
+ *          紅框外面隔 2px 有 2px 的 --ring,併排欄位組與表格格內的那一圈緊貼在紅框裡面。R1 鍵盤停上來 / R2 用鍵盤打開(焦點進了浮層 → 留著;
+ *          進了欄位裡的搜尋框 → 看得到游標,沒有)/ R3 Esc 關上 → 又有;R0 靜止 / R4 滑鼠點進去 / R5 離開 → 沒有。
+ *          看得到游標的(單行輸入、可打字的 DatePicker、產品自己做的編輯器)、日期區間(兩顆各自畫)與沒有錯誤的 Select → 每一刻都沒有。
  *        每次量色前先等版面靜止(settleAfterInteraction),再等四邊顏色連 3 幀同值、宿主沒有進行中的過渡(transition-colors 含 border-color)。
  *   紅: 沒有「開著 = 聚焦的框」的建置(c55c3786:開著 = hover 灰框 / error-hover;2026-11-13 實跑,當時這支閘 192 列、其中 83 列紅)→ 開著而焦點不在欄位裡的 O 列
  *        (夾具的驗證錯誤三種欄位除外:夾具是這次的原始碼配舊 CSS,只有滑鼠停在欄位上那一列 O2 紅)、表格格內兩格、G 的 computed 與像素列、夾具的 X2 列紅;
@@ -85,6 +91,10 @@
  *        (g)(h)(j)(k) 只跑 S 那一段,每個成員各多一列「還原」。
  *        (i) widehas:把寬的 `:has([disabled])` 放回去(併排欄位組裡任何成員只要裡面有 [disabled] 就壓到 0,不論聚焦 / 滑過)→ T0–T2 紅;
  *            S1–S3 與 S5 綠(停用的成員本來就該是 0)。只跑 S 與 T 兩段,各多一列「還原」。
+ *        (l) ringoff:錯誤欄位的那一圈整個不畫(= 2026-12-24 改之前的樣子)→ 該有那一圈的時刻全紅,其餘綠。
+ *        (m) ringmouse:不分滑鼠鍵盤,聚焦或開著就畫 → R4、「焦點進了欄位裡的搜尋框」的 R2、產品自己做的編輯器的 R1 紅,其餘綠。
+ *        (n) ringcover:往內的那一圈直接畫在欄位本身(把紅框蓋掉)→ 併排欄位組與表格格內的 R1–R3 紅,其餘綠。
+ *        (l)(m)(n) 只跑 R 那一段,每一格各多一列「還原」。
  *        找不到欄位 / 浮層沒開 / 滑鼠不在該在的地方 / 顏色一直在變 / 實際量的列數 ≠ 排定的列數 = INSTRUMENT-FAIL(exit 2),不當成通過也不當成紅。
  *   綠: 有這條規則的建置全部相符;重複跑同一份建置結果相同(每一格重新開頁、等的是值穩定不是固定毫秒,機器慢只會等久一點 ——
  *        `--cpu-throttle=6` 把頁面 CPU 放慢 6 倍重跑,列數與結果必須與不放慢時相同)。
@@ -196,6 +206,33 @@ const WRAPPED = [
 const INNER_STORY = story('fileviewer-展示--open-snapshot')
 // 破法 (c) 的對照格:量的是「一般的欄位格不受這個破法影響」(一般與驗證錯誤各一種)
 const REACH_CONTROLS = FIELDS.filter((field) => field.kind === 'Select(不可搜尋)')
+
+/**
+ * R:驗證錯誤的欄位,鍵盤停在哪看得出來。ring = 那一圈畫在哪:outside 紅框外面 / inside 紅框裡面 / none 從頭到尾都沒有;
+ * stays = 用鍵盤打開之後那一圈還在不在(焦點進了浮層 → 在;進了欄位裡的搜尋框 → 不在)。key = null 表示這種欄位沒有自己的浮層
+ */
+const errorField = (kind) => FIELDS.find((field) => field.error && field.kind === kind)
+const RING_FIELDS = [
+  { ...errorField('Select(不可搜尋)'), ring: 'outside', stays: true },
+  { ...errorField('Select(可搜尋)'), ring: 'outside', stays: false },
+  { ...errorField('Combobox(多選)'), ring: 'outside', stays: true },
+  { ...errorField('PeoplePicker(單人)'), ring: 'outside', stays: false },
+  { ...errorField('DatePicker(不可打字)'), ring: 'outside', stays: true },
+  { ...errorField('TimePicker'), ring: 'outside', stays: true },
+  { kind: '併排欄位組中間那一格 Select', error: true, fixture: 'group-error-mid', nth: 1, key: 'ArrowDown', ring: 'inside', stays: true },
+  { kind: '表格格內 Select(無框款)', error: true, fixture: 'naked-error-select', key: 'ArrowDown', ring: 'inside', stays: true },
+  { ...errorField('DatePicker(可打字)'), ring: 'none' },
+  { ...errorField('日期區間'), ring: 'none' },
+  { kind: '單行輸入', error: true, story: story('input-展示--error-state'), nth: 0, key: null, ring: 'none' },
+  { kind: '產品自己做的編輯器(外框就是打字處)', error: true, fixture: 'error-editor', key: null, ring: 'none' },
+  { ...FIELDS.find((field) => !field.error && field.kind === 'Select(不可搜尋)'), ring: 'none' },
+]
+/** 只動那一圈的三種破法,各自跑哪幾種欄位 */
+const RING_BREAKS = {
+  ringoff: () => true,
+  ringmouse: (field) => field.error && (field.kind.startsWith('Select') || field.fixture === 'error-editor'),
+  ringcover: (field) => field.ring === 'inside' || field.kind === 'Select(不可搜尋)',
+}
 
 // ── 判定與計數 ────────────────────────────────────────────────────────────────────────
 let failCount = 0
@@ -414,6 +451,20 @@ const installBreakInPage = (mode) => {
     const style = document.createElement('style')
     style.id = 'fob-break-style'
     style.textContent = rule
+    document.head.appendChild(style)
+  } else if (['ringoff', 'ringmouse', 'ringcover'].includes(mode)) {
+    // 那一圈是分層裡的一般宣告,這裡不分層又帶 !important → 一定贏
+    const FIELD = '[data-field-mode="edit"][data-error]'
+    const NEAR = ':is([data-field-control-group] > *, [data-fob-cell="naked-error-select"] *)'
+    filter = ['data-field-open']
+    apply = () => {}
+    const style = document.createElement('style')
+    style.id = 'fob-break-style'
+    style.textContent = {
+      ringoff: `${FIELD}, ${FIELD}::before { outline: none !important; }`,
+      ringmouse: `${FIELD}:is(:focus, [data-field-open]) { outline: 2px solid var(--ring) !important; outline-offset: 2px !important; }`,
+      ringcover: `${FIELD}${NEAR}::before { outline: none !important; } ${FIELD}${NEAR}:is(:focus-visible, [data-field-keyboard-open]) { outline: 2px solid var(--ring) !important; outline-offset: -2px !important; }`,
+    }[mode]
     document.head.appendChild(style)
   } else throw new Error(`未知的破法 ${mode}`)
   const observer = new MutationObserver(apply)
@@ -1128,6 +1179,89 @@ async function runInner(mode) {
   }
 }
 
+// ── R:驗證錯誤的欄位,鍵盤停在哪 ────────────────────────────────────────────────────────
+/** 顏色認得出是哪一種就好(浮層的影子會把下面那一邊調暗一點),所以比 near 寬 */
+const like = (a, b) => !!a && !!b && a.every((v, i) => Math.abs(v - b[i]) <= 24)
+/**
+ * 四邊中點各讀一條垂直線:框外 5px → 框那 1px → 框內 3px。每 1px 記成 E(--error)/ R(--ring)/ ·(其他),由外到內。
+ * 紅框外面一圈 =「·RR··E···」、緊貼在裡面 =「·····ERR·」、沒有 =「·····E···」;沒有錯誤的欄位框本身就是 --ring 同色,只看框以外的格。
+ * 往內只讀 3px:日期區間的起、迄兩顆自己畫的那一圈從框內第 4px 開始,不是欄位外框的。
+ * frameNeeded = 要不要連紅框一起認(該有那一圈的時刻要;沒有的時刻不要 —— 併排欄位組靜止時,右邊共用的那條線本來就由右鄰居畫)。
+ */
+async function ringLook(error, frameNeeded) {
+  const box = await page.evaluate((hostSel) => {
+    const r = document.querySelector(hostSel).getBoundingClientRect()
+    for (const [i, token] of ['--error', '--ring'].entries()) {
+      const s = document.createElement('div')
+      s.className = 'fob-ring-swatch'
+      s.style.cssText = `position:fixed;left:${i * 12}px;bottom:0;width:12px;height:12px;z-index:2147483647;pointer-events:none;background:var(${token})`
+      document.body.appendChild(s)
+    }
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, vh: innerHeight }
+  }, HOST)
+  const png = PNG.sync.read(await page.screenshot())
+  await page.evaluate(() => document.querySelectorAll('.fob-ring-swatch').forEach((s) => s.remove()))
+  const red = px(png, 6, box.vh - 6), ring = px(png, 18, box.vh - 6)
+  if (!red || !ring || like(red, ring)) throw new InstrumentError(`--error ${rgb(red)} 與 --ring ${rgb(ring)} 分不出來`)
+  const mx = Math.round((box.left + box.right) / 2), my = Math.round((box.top + box.bottom) / 2)
+  const at = { 上: (d) => [mx, Math.round(box.top) + d], 右: (d) => [Math.round(box.right) - 1 - d, my], 下: (d) => [mx, Math.round(box.bottom) - 1 - d], 左: (d) => [Math.round(box.left) + d, my] }
+  const lines = Object.entries(at).map(([side, spot]) => [side, Array.from({ length: 9 }, (_, i) => { const c = px(png, ...spot(i - 5)); return like(c, red) ? 'E' : like(c, ring) ? 'R' : '·' }).join('')])
+  const lookOf = (line) => {
+    const seen = error ? line.indexOf('E') : -1
+    if (error && frameNeeded && (seen < 4 || seen > 6 || line.lastIndexOf('E') !== seen)) return '紅框不是剛好 1px'
+    const frame = seen < 0 ? 5 : seen
+    const cells = [...line].flatMap((c, i) => (c === 'R' && i !== frame ? [i - frame] : [])).join()
+    return { '': 'none', '-4,-3': 'outside', '1,2': 'inside' }[cells] ?? `那一圈在 ${cells}`
+  }
+  const looks = lines.map(([, line]) => lookOf(line))
+  return { look: looks.every((l) => l === looks[0]) ? looks[0] : looks.join(' / '), text: lines.map(([side, line]) => `${side} ${line}`).join('  ') }
+}
+const RING_NAME = { none: '沒有那一圈', outside: '紅框外面一圈', inside: '紅框裡面一圈' }
+async function runRing(field, mode) {
+  const name = `R ${field.kind} · ${field.error ? '驗證錯誤' : '一般'}`
+  planned += (field.key ? 6 : 4) + (mode === 'real' ? 0 : 1)
+  const row = async (id, what, when, want) => {
+    await parkPointer(page)
+    const m = await measure(id)
+    if (m.fw !== (when.fw ?? m.fw) || m.mark !== (when.mark ?? m.mark)) throw new InstrumentError(`${id}:要量「${what}」,實際焦點在欄位裡=${m.fw}、記號=${m.mark}`)
+    const r = await ringLook(field.error, want !== 'none')
+    const red = id !== '還原' && { ringoff: want !== 'none', ringcover: want === 'inside', ringmouse: id === 'R4' || (id === 'R1' && field.ring === 'none') || (id === 'R2' && !field.stays) }[mode]
+    check(mode, `${name} | ${id} ${what} → ${RING_NAME[want]}`, r.look === want, `${r.text}${r.look === want ? '' : `(實得 ${RING_NAME[r.look] ?? r.look})`}`, red ? 'red' : 'green')
+  }
+  try {
+    const scope = field.fixture ? `[data-fob-cell="${field.fixture}"]` : '#storybook-root'
+    await openTarget(field, `${scope} ${HOST_EDIT}`, mode)
+    const info = await markHost(scope, field.nth ?? 0)
+    if (info.error !== field.error) throw new InstrumentError(`「${info.who}」的驗證錯誤狀態是 ${info.error},盤點是 ${field.error}(story 改了?)`)
+    await rest('R0')
+    await row('R0', '靜止', { fw: false, mark: false }, 'none')
+    await tabInto('R1')
+    await row('R1', '鍵盤停上來', { fw: true, mark: false }, field.ring)
+    if (field.key) {
+      await page.keyboard.press(field.key)
+      await settle('打開之後')
+      const ev = await evidence()
+      if (!ev.own || !ev.expanded) throw new InstrumentError(`R2:浮層沒有開(aria-expanded=${ev.expanded}、欄位自己的浮層 ${ev.own} 個)`)
+      await row('R2', field.ring === 'none' || field.stays ? '用鍵盤打開' : '用鍵盤打開(焦點在欄位裡的搜尋框)', { mark: true, ...(field.ring === 'none' ? {} : { fw: !field.stays }) }, field.stays ? field.ring : 'none')
+      await closeOwn('R3')
+      await row('R3', 'Esc 關上、焦點回到欄位', { fw: true, mark: false }, field.ring)
+    }
+    await rest('R4 之前')
+    await clickOwn('R4')
+    await settle('點進去之後')
+    await row('R4', field.key ? '滑鼠點開' : '滑鼠點進去', { mark: !!field.key }, 'none')
+    await rest('R5')
+    await row('R5', '離開欄位', { fw: false, mark: false }, 'none')
+    if (mode !== 'real') {
+      await stopBreak()
+      if (mode === 'ringmouse') { await clickOwn('還原'); await settle('還原') } else await tabInto('還原')
+      await row('還原', mode === 'ringmouse' ? '破法拿掉、滑鼠點開' : '破法拿掉、鍵盤停上來', {}, mode === 'ringmouse' ? 'none' : field.ring)
+    }
+  } catch (error) {
+    instrument(name, String(error?.message ?? error).split('\n')[0].slice(0, 300))
+  }
+}
+
 // ── 主流程 ────────────────────────────────────────────────────────────────────────────
 const MODE_TITLE = {
   css: '(a) css:開著的框改回 hover 色',
@@ -1141,6 +1275,9 @@ const MODE_TITLE = {
   widehas: '(i) widehas:寬的 :has([disabled]) 放回去(成員裡面有任何 [disabled],含 <option disabled>,就壓到 0)',
   dismember: '(j) dismember:停用的兩道處理各認各的(= 2026-12-24 修之前:下拉不在最底層、按鈕沒有框)',
   nofill: '(k) nofill:停用的次要、三級按鈕的底回到透明(深色的框比旁邊暗)',
+  ringoff: '(l) ringoff:驗證錯誤的欄位,鍵盤停上來的那一圈整個不畫',
+  ringmouse: '(m) ringmouse:那一圈不分滑鼠鍵盤,聚焦或開著就畫',
+  ringcover: '(n) ringcover:往內的那一圈直接畫在欄位本身,把紅框蓋掉',
 }
 const BREAK_MODES = Object.keys(MODE_TITLE)
 async function runMode(mode) {
@@ -1151,6 +1288,8 @@ async function runMode(mode) {
   if (DISABLED_BREAKS.has(mode)) { await runDisabled(mode); return }
   // (i) 只動「裡面有 [disabled] 的成員」的層級 → 跑 S(停用的成員,該綠)與 T(觸控上啟用、裡面有原生 <option disabled> 的成員,該紅)
   if (mode === 'widehas') { await runDisabled(mode); await runTouch(mode); return }
+  // (l)(m)(n) 只動驗證錯誤那一圈 → 只跑 R 那一段
+  if (RING_BREAKS[mode]) { for (const field of RING_FIELDS.filter(RING_BREAKS[mode])) await runRing(field, mode); return }
   if (mode === 'reach') {
     for (const w of WRAPPED) await runWrapped(w, mode)
     await runInner(mode)
@@ -1161,7 +1300,7 @@ async function runMode(mode) {
   for (const cell of NAKED) await runNaked(cell, mode)
   await runNakedError(mode)
   for (const group of GROUPS) await runGroup(group, mode)
-  if (mode === 'real') { await runDisabled(mode); await runTouch(mode) }
+  if (mode === 'real') { await runDisabled(mode); await runTouch(mode); for (const field of RING_FIELDS) await runRing(field, mode) }
   for (const w of WRAPPED) await runWrapped(w, mode)
   await runInner(mode)
 }

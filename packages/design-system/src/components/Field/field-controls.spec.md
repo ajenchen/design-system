@@ -55,7 +55,7 @@ Field Controls 是資料輸入與顯示的基礎元件。每種資料類型（te
 | 停用 | 灰底、看不見的框、字與圖示 `fg-disabled`;型別圖示留著,×、行內動作收掉 | 「Mode」「下拉箭頭」 |
 | 檢視(`view`) | 沒有底色與看得見的框,值齊標籤左緣;只有值,不是停點 | 「軸一 `view` mode」 |
 | 表格格子裡 | `variant="naked"`,只有 edit / view 兩態;框與內距由格子給,字在格內 `--table-cell-px` | 「軸一 `mode`(4)× 軸二 `variant`(2)」 |
-| 錯誤 | 只在可編輯時:邊框 `--error`,聚焦、浮層開著都不變;不放狀態圖示,說明畫在框下 | 「Error」 |
+| 錯誤 | 只在可編輯時:邊框 `--error`,聚焦、浮層開著都不變;看不到游標的欄位,鍵盤停上來時外面多一圈焦點框;不放狀態圖示,說明畫在框下 | 「Error」、`field.spec.md`「Error × focus 疊加 canonical」 |
 | 沒有值 | 可編輯 = 提示字;唯讀 / 檢視 =「-」`foreground`;停用 =「-」`fg-disabled`;可以編輯的表格格 = 空白 | 「null / undefined 值」 |
 | 清除 × | 有值或框裡有字才出現,在型別圖示左邊;唯讀 / 停用不出 | 「下拉箭頭」clearable 列、`field-interaction.spec.md` |
 | 沒有輸入框的(開關、單選、滑桿) | 唯讀 = 灰框 + 只顯示值,檢視 = 同一個值、沒有框 | 「Boolean / 單選控件的 readonly」 |
@@ -221,6 +221,8 @@ Field 家族 wrapper 的寬度軸,與 mode / variant / size / error 全部正交
 `<input>` / `<textarea>` 在滑鼠點擊和鍵盤 Tab 時都觸發 `:focus-visible`(瀏覽器的啟發式,不是規範,https://drafts.csswg.org/selectors-4/#the-focus-visible-pseudo;Chromium / Firefox 連唯讀文字框也算),單靠 CSS 無法區分。
 
 **可編輯文字輸入(edit / naked mode 的 input / textarea)**:統一 `border-primary`（1px），不加 ring、不加粗;滑鼠點與鍵盤都亮。
+
+**可編輯的下拉類(關著時看不到游標)**:同樣是邊框轉主色。驗證錯誤時邊框維持紅,改由全域焦點框表示鍵盤停在哪 —— 規則住 `./field.spec.md`「Error × focus 疊加 canonical」。
 
 **readonly(可聚焦但不可編輯;哪些控件算,只列在 `ds-canonical/references/focus-canonical.md` 規則二「唯讀的 Field 控件」列)**:**長相**與可編輯態同一種 —— 欄位邊框轉主色 1px(靜止時是 1px 透明邊框,轉色不會有位移);**只在鍵盤聚焦時畫,滑鼠點不變**(2026-11-11 user 逐字:「確認 polaris真的就是這樣的話那就照你建議」)。完整規則與來源 owner = `ds-canonical/references/focus-canonical.md` 規則二「唯讀的 Field 控件」列,本段只記落地:
 - **滑鼠點 = 不變**:點欄位、點它的標籤、點過再只按 Shift、Tab 進來後再用滑鼠點一下,外框都維持透明。點過之後真的按了鍵(方向鍵等)→ 照鍵盤畫(與按鈕「滑鼠點不畫、之後按鍵就畫」同一條,`focus-canonical.md`「什麼時候畫(真焦點)」)【AI 推導:user 定的是「滑鼠點不變、Tab 才出」,點過再按鍵算哪一邊沒有原話,依全 DS 同一條判準】。

@@ -885,9 +885,8 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 data-error={error || inputInvalid ? '' : undefined}
                 className={cn(
                   fieldWrapperStyles({ mode: 'edit', variant: variant, width: fieldWidthVariant(width), size, error: error || inputInvalid }),
+                  // 全域焦點框關不關由 fieldWrapperStyles 決定,這裡不另寫(同 combobox.tsx)
                   'text-left cursor-pointer',
-                  // @focus-suppress B — B Field 家族輸入控件;承擔者:欄位邊框轉 primary(field-wrapper.tsx#fieldDefaultChromeCompounds)
-                  'focus-visible:outline-none',
                   className,
                 )}
                 // consumer 的 data-* / id 等先 spread;元件自己的 handler 列在後面、在 handler 內先呼叫 consumer 的
