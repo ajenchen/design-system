@@ -384,7 +384,7 @@ function AddViewDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpen
       onOpenChange(false)
     },
   })
-  // 由「+」或面板底部的「新增檢視」以程式打開(沒有 DialogTrigger):每次打開都是空白表單(同 Dialog 展示「建立專案」的 reset 時機)
+  // 由「+」或面板底部的「新增檢視」以程式打開(沒有 DialogTrigger):每次打開都是空白表單(同 Dialog 展示「表單」的 reset 時機)
   React.useEffect(() => { if (open) { form.reset(); setType('list') } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps -- 2026-11-29 只在「打開」那一刻清空;form.reset 每次重畫是新函式,放進依賴會每畫一次就清一次
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

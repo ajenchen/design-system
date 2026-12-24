@@ -421,7 +421,6 @@ export const Accessibility = {
         <DocText>步驟樹以 <code>aria-current="step"</code> 標記目前步驟。收合後由大步驟代為標記。完成或錯誤結果放在列的說明裡。</DocText>
         <DocText>整棵樹只有一個 Tab 停靠點。第一次進入時，焦點落在已選取的列，沒有選取就落在第一列；之後會回到上次停留的列。用方向鍵移動，焦點框會跟著列或按鈕走。</DocText>
         <DocText>用鍵盤重排後，焦點回到移動的列。即時播報區會說明新位置或無法移動的原因，可用 <code>reorderAnnouncements</code> 更換預設的繁體中文文案。</DocText>
-        <DocText>尚未用螢幕閱讀器實測。</DocText>
       </ExampleSection>
       <ExampleSection title="焦點在列上" description={<>啟用 <code>draggable</code> 後，表中最後三組按鍵每按一次就觸發一次 <code>onDragEnd</code>。</>}>
         <DocTable aria-label="焦點在列上的按鍵表">

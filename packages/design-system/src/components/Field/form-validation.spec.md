@@ -163,7 +163,7 @@ Form validation 的 ARIA / 鍵盤行為(對齊 WCAG 3.3.1 Error Identification +
   - **讀屏**:由 `<Toaster />` 的 polite 朗讀區念(toast.spec.md「DS 自帶完整 announcer」),表單裡**不**自建 `role="status"`
   - **文案**:「名詞 + 已 + 動詞」,例「專案設定已儲存」「專案已建立」(Polaris "noun + verb",<https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris.shopify.com/content/components/internal-only/toast.mdx#L81-L88>;Carbon success notification "Confirm a task was completed as expected",<https://github.com/carbon-design-system/carbon-website/blob/5e9cd1da43c32d3d3b991dc947b427f674da61a8/src/pages/components/notification/usage.mdx#L169>)
   - **送出成功就關閉的浮層表單**:先 `toast()` 再關。欄位等下次**打開**那一刻才 `reset()` —— 建立表單回到空白,更新表單回到最後存下的值;不在關閉當下清,收起動畫期間欄位才不會先閃掉【AI 推導】
-  - **範例**:`field.stories.tsx` UpdateProjectSettingsForm / CreateProjectForm、`../Rating/rating.stories.tsx`「包在 Field 內」;送出就關閉的 `../Dialog/dialog.stories.tsx`「表單」、`../Sheet/sheet.stories.tsx`「建立新專案」「編輯成員詳情」、`../AgentPanel/agent-panel.stories.tsx` 網址註冊表的任務對話框
+  - **範例**:`field.stories.tsx` UpdateProjectSettingsForm / CreateProjectForm、`../Rating/rating.stories.tsx`「包在 Field 內」;送出就關閉的 `../Dialog/dialog.stories.tsx`「表單」、`../Sheet/sheet.stories.tsx`「建立新專案」「編輯成員詳情」、`../AgentPanel/agent-panel.stories.tsx` UrlRegistryDemo 的任務對話框
 - **必填**:星號對讀屏隱藏,必填由控件的 `aria-required` 說(`./field.spec.md`「Required 星號」;角色不准用的例外見同檔「產品自己寫的控件怎麼接 aria-*」)
 - **不只靠顏色**(WCAG 1.4.1):紅框之外一定有 `<FieldError>` 的字;輸入框裡**不**放錯誤圖示(`field-controls.spec.md`「禁止事項」)
 

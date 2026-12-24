@@ -1403,4 +1403,4 @@ export const MoveFromRowMenuOpen: Story = {
 }
 
 // @story-history: AllSizes retired per F migration(2026-05-15)— anatomy.stories.tsx SizeMatrix auto-compile owns size showcase。
-// @story-history: IndentAlignment retired per Dim 24 dedup(2026-07-17)— indentStep=chevronSize+gap-2 幾何三重重複(showcase / anatomy IndentMatrix / principles IndentRule)。geometry 歸 anatomy.stories.tsx IndentMatrix、縮排原則 + icon 混用反例(唯一在此的內容)已遷入 principles.stories.tsx IndentRule;showcase 層不重複教 geometry(同 AllSizes / States 退役先例)。2026-12-23 再收一次:縮排幾何併進 anatomy SizeMatrix、圖示「全放或全不放」併進 principles UsageGuidance。
+// @story-history: IndentAlignment retired per Dim 24 dedup(2026-07-17)— 同一個縮排幾何(indentStep=chevronSize+gap-2)在三層各畫一次。現在的家(2026-12-23 再收一次):每層縮排的數字在 anatomy.stories.tsx SizeMatrix「尺寸對照表」,圖示「全放或全不放」在 principles.stories.tsx UsageGuidance「使用指引」;展示層不重複教縮排(同 AllSizes / States 退役先例)。
