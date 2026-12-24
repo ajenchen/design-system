@@ -132,7 +132,7 @@ Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定�
 | 日期格 | `readOnlyDates`(不可以傳 `onDateClick`) | 整格不是點擊目標、日期數字是一般文字、游標不變(箭頭);鍵盤停靠點改為格子本身(見「A11y 預設」) |
 | 事件方塊 | `eventDetail` | 點了開內建詳情浮層(見「事件詳情浮層」);再加 `shouldOpenDetail` 與 `onEventClick` = 依事件分流(見表下) |
 | 事件方塊 | `onEventClick` | 點了呼叫產品的回呼,多帶 `{ anchor }` = 被點的那一列 / 那一段【總帳更正 #4】 |
-| 唯讀的事件 | `CalendarEvent.readOnly`,或它的來源 `readOnly` | 長相、游標、滑過、按鈕名稱、鍵盤都跟別筆一樣,點了照開詳情、每一欄只能看;走 `onEventClick` 的照樣呼叫產品【EVENT-OPEN(定)】 |
+| 唯讀的事件 | `CalendarEvent.readOnly`,或它的來源 `readOnly` | 點了照開詳情、每一欄只能看【EVENT-OPEN(定)】;走 `onEventClick` 的照樣呼叫產品;長相、游標、滑過、按鈕名稱、鍵盤都跟別筆一樣【AI 推導】 |
 
 - **事件一律點得開**【EVENT-OPEN(定)】:畫得出來的事件就有資訊可看,點了就要看得到;沒有「點不開」的選項,`eventDetail` 與 `onEventClick` 必擇一。世界級也是照開、只能看:MUI X Scheduler「Events with `readOnly: true` (or belonging to a read-only resource) open the dialog in view-only mode.」(<https://mui.com/x/react-scheduler/event-calendar/editing/>);Apple 行事曆訂閱來的不能改「You can’t edit calendars you are subscribed to (for example, the Holidays calendar).」(<https://support.apple.com/guide/calendar/subscribe-to-calendars-icl1022/16.0/mac/26>),看詳情的做法不分哪一本「To view event details, double-click an event, or force click it.」(<https://support.apple.com/guide/calendar/symbls/mac>)。
 - **`readOnly` 與 `isEditable` 回 `false` 是同一個結果**(詳情只能看,見「API(第一段)」):資料本身就知道不能改的寫 `readOnly`(公司假日、訂閱來的行事曆);要看權限逐筆算的用 `isEditable`;任一個說不能改就不能改。
@@ -310,7 +310,7 @@ interface CalendarEvent {
   - 色條與其他狀態的組合【AI 推導】:滑過 / 詳情開著只換底色(step-2,neutral 換 `--secondary-hover`),色條不變;深色主題用 step-6 的深色那一階;中性灰類別 + 有來源 → 灰底 + 來源色條;沒來源的中性灰有時段事件 → 色條 `--color-neutral-9`;來源沒設色 → 色條 blue(來源清單勾選框的預設色)。實作【AI 推導】:色條是畫顏色那一層裡的 flex 子項(`self-stretch`);**畫顏色那一層不能是定位元素** —— 清單列 / 議程列的焦點框往內 2px 畫在外層按鈕上(「焦點框」),那一層鋪滿整列、定位了會整個蓋住它(SS5)。
   - 裝飾,讀屏不念(`aria-hidden`)。`renderEventTile` 的自訂內容由產品自己畫,元件不加。判斷只住 `./calendar-layout.ts` `calendarEventBar`(色條顏色與有底色的長相畫不畫;判定表 `scripts/tests/test-calendar-layout.mjs` S6;接線 S4),底色照舊 `calendarEventColor`。範例「多個來源:會議、任務與公司活動」:「v2.0 上線」與跨週的「上線前程式碼凍結」(紅底 + 綠色條)、「結帳頁改版設計稿」(綠底 + 綠色條)、「下半年規劃日」(藍底 + 藍色條)、有時段的「上線演練」(設了類別,只看到綠色條)。
 - 選色條不選圓點:DS 的圓點已被 Badge 的 dot 模式佔用(`../Badge/badge.spec.md`「何時用」「狀態紅點」、同檔「Dot 變體」)。
-- 唯讀的事件沒有自己的長相:底色、滑過、游標都跟別筆一樣,能不能改在詳情裡看得出來【EVENT-OPEN(定)】。
+- 唯讀的事件沒有自己的長相:底色、滑過、游標都跟別筆一樣,能不能改在詳情裡看得出來【AI 推導,從 EVENT-OPEN(定)「一律可點」推得】。
 - 中性灰事件(`color: 'neutral'`,不屬於任何類別,例:全公司的假日)【AI 推導】:`categorical-color.ts` 的 `CAT_EVENT_NEUTRAL`(不進 12 色相的表;放在 categorical-color.ts 是決策總帳 2026-11-25 的 AI 判定)—— 長條 `--secondary` 底 + `--foreground` 字、滑過換它自己的配對 `--secondary-hover`;色條 `--color-neutral-9`。依據:`../../tokens/color/color.spec.md`「Static Subtle Background」bg-secondary 列(站在這個底上而且可點的,滑過換 `--secondary-hover`)、Tag neutral 同底同字(`../Tag/tag.tsx#tagVariants`)、可點時的滑過先例 FileItem 靜態小膠囊(`../FileItem/file-item.tsx#FileItem`)、色條同 Tag / Avatar neutral solid 的 neutral-9。
 - 世界級:全天 = 有底的條、有時段 = 無底 —— Google Calendar(<https://calendar.google.com/calendar/embed?src=j7gov1cmnqr9tvg14k621j7t5c%40group.calendar.google.com&src=3haig2m9msslkpf2tn1h56nn9g%40group.calendar.google.com&mode=MONTH&dates=20261101%2F20261128&ctz=UTC&hl=en>)、FullCalendar(<https://fullcalendar.io/docs/eventDisplay>)、MUI X(<https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/internals/components/event/day-grid-event/DayGridEvent.tsx>)、Toast UI(<https://github.com/nhn/tui.calendar/blob/main/apps/calendar/src/components/events/horizontalEvent.tsx>);有時段改用左側色條 —— Apple 行事曆的 macOS 指南:全天 = 淡色底長條、有時段 = 左側色條(<https://support.apple.com/guide/calendar/symbls/27.0/mac/27>)。
 
