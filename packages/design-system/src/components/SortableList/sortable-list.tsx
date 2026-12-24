@@ -36,6 +36,7 @@ import { GripVertical, Lock, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { FieldInnerLayerProvider } from '@/design-system/components/Field/field-context'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import { ItemInlineActionButton, ItemLabel } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
@@ -175,7 +176,8 @@ export const SortableList = React.forwardRef<HTMLDivElement, SortableListProps>(
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} accessibility={drag.accessibility}>
           {drag.liveRegion}
           <SortableContext items={items as string[]} strategy={verticalListSortingStrategy}>
-            {children}
+            {/* 清單放在 Field 裡時,每一列的控件是那一列的、不是這個 Field 的(field.spec.md「一個 Field 放一組控件」) */}
+            <FieldInnerLayerProvider>{children}</FieldInnerLayerProvider>
           </SortableContext>
         </DndContext>
       </div>

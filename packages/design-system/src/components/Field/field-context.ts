@@ -107,7 +107,7 @@ export function useFieldContext(): FieldContextValue | null {
 const FieldSurfaceContext = React.createContext<FieldSurface | null>(null)
 
 /**
- * 在 Field 裡面、但裡面的控件不算這個 Field 的控件的那一層:放在 Field 裡的表格、從 Field 裡打開的浮層(field.spec.md「一個 Field 放一組控件」)。
+ * 在 Field 裡面、但裡面的控件不算這個 Field 的控件的那一層:放在 Field 裡的表格與排序清單的列、從 Field 裡打開的浮層(field.spec.md「一個 Field 放一組控件」)。
  * `id` = 那個 Field(這一層裡自己再放一個 Field 時對不上,照那個新的 Field 走);`table` = 連 Field 的 id 也不領。
  */
 type FieldInnerLayer = { id: string; table: boolean }
@@ -553,7 +553,7 @@ export function useFieldFillHeight(active: boolean = true): void {
  * - 第一個控件拿 Field 的 id —— `<FieldLabel>` 的 `for`、錯誤摘要的 `#id` 連結指到它。
  * - 其餘用自己的 id、名字改由 `aria-labelledby` 接欄位標籤;修前每個控件都掛同一個 id,`for` 只認第一個,後面的原生輸入框就沒有名字。
  * - 使用端自己給的 `id` / `aria-label` / `aria-labelledby` 一律優先;控件有自己的原生 `<label>`(`htmlFor` 指到它或包住它)時念那一個,不接欄位標籤。
- * - 放在 Field 裡的表格、從 Field 裡打開的浮層,裡面的控件不是這個 Field 的控件(FieldInnerLayerProvider):表格裡不拿它的 id;
+ * - 放在 Field 裡的表格與排序清單的列、從 Field 裡打開的浮層,裡面的控件不是這個 Field 的控件(FieldInnerLayerProvider):表格裡不拿它的 id;
  *   原生輸入框與按鈕不接欄位標籤,念自己的字(提示字、自己的 `<label>`);沒有字可念的觸發欄位照舊接。
  *
  * `labelledBy` 給不是原生表單元素的觸發欄位(`role="combobox"` 的 div 等);`inputLabelledBy` 給原生輸入框與按鈕(拿到 Field 的 id 時由

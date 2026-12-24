@@ -65,7 +65,7 @@
  *        選單項(MenuItem)的 aria-selected 只給 role=option;換成別的角色(可打勾的列)或巢在外層選單裡都不帶(BL-962)。
  *        評分停用時的游標:可以點的 = 禁止符號,唯讀的值 = 一般箭頭(BL-960)。
  *        放在 Field 裡的表格(內建型別的格子、產品自己寫的 cell、表頭、列操作):沒有一個控件拿到這個 Field 的 id;沒有另外命名的控件,
- *        只有下拉、群組、滑桿、評分接欄位標籤,其餘念自己的字(field.spec.md「一個 Field 放一組控件」;從 Field 裡打開的浮層是同一條,那支瀏覽器閘的 G-popup 量)。
+ *        只有下拉、群組、滑桿、評分接欄位標籤,其餘念自己的字(field.spec.md「一個 Field 放一組控件」;排序清單的列、從 Field 裡打開的浮層是同一條,浮層由那支瀏覽器閘的 G-popup 量)。
  *        一格兩個控件掛載後的 id 與名稱要真的跑效果,由 scripts/gates/browser/form-validation-contract-invariant.mjs 的 G- 四列量。
  *   紅(六): 任一格不符 → 指名哪一格 exit 1;--selftest 逐一造回修前的寫法(CONTROL_MUTANTS),各自必紅在它負責的那一條。
  *   保證(七) 直接用 `<SelectionItem>` 的地方要給 `htmlFor`(selection-item.spec.md「A11y 預設」:點文字會觸發控件),沒給 = 點名字沒反應。
@@ -380,6 +380,7 @@ import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { Input } from '@/design-system/components/Input/input'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
+import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
 import { Select } from '@/design-system/components/Select/select'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 const TOGGLES = {
@@ -434,6 +435,9 @@ globalThis.__fieldControls = {
       <Checkbox checked mode="view" /><FileUpload variant="button" buttonLabel="附上照片" /><FileUpload>把照片拖到這裡</FileUpload>
     </> },
   ]} />),
+  list: inField(<SortableList items={['1', '2']} onReorder={() => {}} getItemName={(id) => id}>{['1', '2'].map((id) => <SortableListItem key={id} id={id} dragHandleLabel="拖曳" endContent={<>
+    {TOGGLES.segmented({})}<FileUpload variant="button" buttonLabel="附上照片" /><Select options={[{ value: 'a', label: '甲' }]} value="a" onChange={() => {}} />
+  </>}>第 {id} 關</SortableListItem>)}</SortableList>),
   toggles: Object.fromEntries(Object.entries(TOGGLES).map(([name, make]) => [name, {
     field: inField(make({})), label: inField(make({ 'aria-label': '自訂名稱' })), alone: render(make({})),
     labelledby: inField(<><span id="own">自訂標題</span>{make({ 'aria-labelledby': 'own' })}</>),
@@ -507,6 +511,10 @@ export function controlAriaProblems(cases) {
   inCells('上傳(念自己的字)', 'button', ['', '', '', ''], 'data-file-upload-owner')
   const groups = ['欄位', '欄位', '', '', '', ''] // 單選群組、勾選群組接;分段、三種籌碼不接
   inCells('群組', '(?:radiogroup|toolbar|group)', [...groups, ...groups])
+  // 放在 Field 裡的排序清單:每一列的控件是那一列的(兩列,每列分段、上傳、下拉各一)
+  names(cases.list, '(?:radiogroup|toolbar|group)', ['', ''], '排序清單列裡的分段')
+  names(cases.list, 'button', ['', ''], '排序清單列裡的上傳(念自己的字)', 'data-file-upload-owner')
+  names(cases.list, 'combobox', ['欄位', '欄位'], '排序清單列裡的下拉')
 
   for (const [name, html] of Object.entries(cases.toggles)) {
     const role = '(?:radiogroup|toolbar|group)' // Radix ToggleGroup 的角色隨版本與單選 / 多選不同
@@ -605,6 +613,7 @@ const CONTROL_MUTANTS = [
   ['拖放區替產品的內容多包一層', controlMutant('components/FileUpload/file-upload.tsx', /children \?\? \(\n/u, "(children == null ? null : <div className=\"contents\">{children}</div>) ?? (\n"), ['欄位裡拖放區的內容', '欄位外拖放區的內容']],
   ['放在 Field 裡的表格沒有記號', controlMutant('components/DataTable/data-table.tsx', /<FieldInnerLayerProvider table>\{content\}<\/FieldInnerLayerProvider>/u, '{content}'),
     ['放在 Field 裡的表格,裡面有元素拿到', '表格格子裡的圖示值', '表格格子裡的上傳', '表格格子裡的群組']],
+  ['排序清單的列沒有記號', controlMutant('components/SortableList/sortable-list.tsx', /<FieldInnerLayerProvider>\{children\}<\/FieldInnerLayerProvider>/u, '{children}'), ['排序清單列裡的分段', '排序清單列裡的上傳']],
   ['表格格子裡沒命名的下拉與日期不念欄位標籤', controlMutant('components/Field/field-context.ts', /\(own\.ariaLabel \? undefined : ctx\?\.labelId\)/u, '(own.ariaLabel ? undefined : layer ? undefined : ctx?.labelId)'), ['表格格子裡的下拉']],
   ['表格格子裡的上傳照接欄位標籤', controlMutant('components/FileUpload/file-upload.tsx', /const ownFieldLabelId = useOwnFieldLabelId\(\)/u, 'const ownFieldLabelId = fieldCtx?.labelId'), ['表格格子裡的上傳']],
   ['評分的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Rating/rating.tsx', /props\['aria-label'\] \? undefined : fieldCtx\?\.labelId/u, 'fieldCtx?.labelId'), ['評分(Field 內自帶 aria-label)']],
