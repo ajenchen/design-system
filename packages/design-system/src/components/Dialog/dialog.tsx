@@ -131,7 +131,7 @@ interface DialogContentProps extends Omit<React.ComponentPropsWithoutRef<typeof 
    *
    * **怎麼選(判準是時間維度,不是當下看起來幾行)**:
    * 從開啟到關閉這段期間,內容高度**會不會因為使用者的操作與互動而改變**?
-   * 會 → `'fill'`(異步載入、展開區塊、可增減的清單);不會 → `'hug'`(確認框、短表單、固定文案)。
+   * 會 → `'fill'`;不會 → `'hug'`(各有哪些情況:`dialog.spec.md`「高度軸」)。
    * 理由:隨內容長高的浮層一旦內容變高變矮,整個對話框會上下跳動,體驗很差 —— 先把可用高度穩定下來,
    * 讓 body 自己捲,外框就不動了。
    *

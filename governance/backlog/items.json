@@ -52733,8 +52733,8 @@
               "state": "landed",
               "landed": [
                 {
-                  "at": "packages/design-system/src/components/Columns/columns.stories.tsx:120",
-                  "anchor": "專案通知：結帳流程改版"
+                  "at": "packages/design-system/src/components/Dialog/dialog.spec.md:236",
+                  "anchor": "**區塊裡的一部分**:分頁或左導覽的某一頁、頁面裡的一張表單"
                 }
               ],
               "reason": "「符合我們ds一致的設計語言」:同族照同一張表:右側面板「專案通知」也改成有頁尾"

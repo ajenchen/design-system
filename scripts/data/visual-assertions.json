@@ -929,7 +929,7 @@
     {
       "id": "design-system-components-widthcontainer-展示--switch-region-width",
       "file": "widthcontainer-switch-region-width.png",
-      "rationale": "WidthContainer(BL-757):一進頁的「主區 800」—— 區塊比上限寬,表單停在最大寬、置中。放在右側面板那一格見 Columns「通知設定隨面板寬度換欄」。",
+      "rationale": "WidthContainer(BL-757):一進頁的「主區 800」—— 區塊比上限寬,表單停在最大寬、置中。放在右側面板那一格(360,窄於門檻)見「寬窄對照」那一張。",
       "assertions": [
         {
           "name": "主區的兩側留白由 WidthContainer 給一個 loose(16)",
@@ -972,32 +972,24 @@
       ]
     },
     {
-      "id": "design-system-components-columns-展示--settings-page-and-panel",
-      "file": "columns-settings-page-and-panel.png",
-      "rationale": "Columns(BL-757):同一組欄位在主內容區排多欄、在右側面板收成單欄。",
+      "id": "design-system-components-columns-展示--switch-container-width",
+      "file": "columns-switch-container-width.png",
+      "rationale": "Columns(BL-757):一進頁的「主區 900」—— 放得下,兩組並排。剛好門檻與改成上下排的那兩格見「寬窄對照」那一張。",
       "assertions": [
         {
-          "name": "主區與面板的兩側留白都由 WidthContainer 給一個 loose(16)",
-          "type": "padding4Sided",
-          "selector": "[data-width-container]",
-          "symmetric": "horizontal",
-          "expected": 16,
-          "rationale": "width-container.spec.md「版面規則」:窄於門檻兩側固定 loose。主區與面板 360 兩個實例同一條。"
-        },
-        {
-          "name": "兩組之間與換列後的間距都是 loose(16)",
+          "name": "兩組之間的間距是 loose(16)",
           "type": "gap",
           "selector": "[data-columns]",
           "expected": 16,
           "rationale": "columns.spec.md:並排與上下排的間距是同一個 loose。"
         },
         {
-          "name": "主區放得下時兩組並排",
+          "name": "放得下時兩組並排",
           "type": "sharesRow",
-          "selector": "main [data-columns] > :first-child",
-          "peers": "main [data-columns] > :last-child",
+          "selector": "[data-columns] > :first-child",
+          "peers": "[data-columns] > :last-child",
           "scope": "[data-columns]",
-          "rationale": "主區的 Columns 寬 606,大於並排門檻 496;沒有並排 = 換欄規則壞了。面板裡收成單欄由基準圖看。"
+          "rationale": "容器寬 900,大於並排門檻 496;沒有並排 = 換欄規則壞了。"
         }
       ]
     },

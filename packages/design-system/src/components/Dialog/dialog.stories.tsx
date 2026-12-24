@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Archive, ChevronUp, ChevronDown, MoreVertical, Pencil, Plus, User, Bell, BellOff, Palette, Globe, SearchX, Trash2, Webhook } from 'lucide-react'
+import { Archive, ChevronUp, ChevronDown, MoreVertical, Pencil, Plus, User, Bell, BellOff, Palette, Globe, Search, SearchX, Trash2, Webhook, X } from 'lucide-react'
 import {
   Dialog, DialogTrigger, DialogContent, DialogHeader, DialogBody, DialogFooter, DialogTitle, DialogClose, DialogPaneHeader, DialogPaneTitle,
 } from './dialog'
@@ -24,6 +24,7 @@ import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-pic
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import { demoPersonData, samplePersonCard, demoPersonPhoto, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
 import { MEMBER_ACCESS_OPTIONS, PROJECT_MEMBERS, RemoveMemberConfirm, type MemberAccess, type ProjectMember } from '@/design-system/stories-helpers/scene/project-members'
+import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
 import { SaveButtons, SaveFooter } from '@/design-system/stories-helpers/scene/save-buttons'
 
 /**
@@ -1381,7 +1382,7 @@ export const SettingsSubPage = {
 //   (對齊 AppShell 前例 app-shell.stories.tsx#PrimarySidebarWithTabs + tabs.spec.md「出現在 Dialog」段;Hook `check_tabs_content_chrome_body_double_gap.sh` 機械強制)。
 // 每一頁各自存,沒有一顆按鈕管整個對話框 → 沒有頁尾(dialog.spec.md「Footer 按鈕」):
 //   一般 = 按了才存:「儲存」「還原」緊接在欄位下方靠左,存完 Toast、對話框留著;成員 = 一改就生效,沒有儲存。
-// 成員那一頁是整張資料表:上方只有「新增成員」,按了從這個對話框再開一個(dialog.spec.md「疊層」),一次加好幾個人。
+// 成員那一頁是整張資料表:上方是它的工具列,左邊搜尋(姓名、Email、職稱)、右邊「新增成員」;按了從這個對話框再開一個(dialog.spec.md「疊層」),一次加好幾個人。
 //   分享名單那種只有幾列、每列兩行字的名單 → stories-helpers/scene/project-members.tsx 的 ProjectMembers。
 // 寬:「一般」md、「成員」xl,切頁時外框滑過去(「動畫」的「開著換寬」)= 換寬的範例。
 // 更新既有資料 → useFormValidation 的 intent: 'update'(form-validation.spec.md「Submit Button 狀態」):沒改過時「儲存」「還原」停用。
@@ -1389,11 +1390,14 @@ export const SettingsSubPage = {
 type MemberRow = ProjectMember & { person: PersonData }
 // 還沒加入這個專案的同事(新增成員的候選名單)
 const COLLEAGUES: { name: DemoPersonName; role: string; email: string }[] = [
-  { name: 'Emma Yang', role: '產品經理', email: 'emma.yang@acme.com' },
+  { name: 'Ethan Park', role: '產品經理', email: 'ethan.park@acme.com' },
   { name: 'Hana Yu', role: '前端工程師', email: 'hana.yu@acme.com' },
   { name: 'Ivan Sun', role: '資料分析師', email: 'ivan.sun@acme.com' },
   { name: 'Julia Shen', role: '行銷企劃', email: 'julia.shen@acme.com' },
   { name: 'Kevin Hsu', role: '客服主管', email: 'kevin.hsu@acme.com' },
+  { name: 'Lydia Cao', role: '法務專員', email: 'lydia.cao@acme.com' },
+  { name: 'Nina Pan', role: '內容編輯', email: 'nina.pan@acme.com' },
+  { name: 'Oscar Lo', role: '後端工程師', email: 'oscar.lo@acme.com' },
 ]
 const MEMBERS_ADDED_ON = '2026-10-05'
 // 六欄加列尾操作要 900 多 px,md 與 lg 都放不下 → xl(dialog.spec.md「寬度檔位」:內容不得橫向捲動,放不下往上一檔)
@@ -1430,7 +1434,8 @@ function AddMembersDialog({ members, onAdd }: { members: ProjectMember[]; onAdd:
       <DialogTrigger asChild>
         <Button variant="primary" size="sm" startIcon={Plus}>新增成員</Button>
       </DialogTrigger>
-      <DialogContent height="hug">
+      {/* 固定高:選越多人,欄位裡的標籤換行越多,跟著內容長高的外框會跳(dialog.spec.md「高度軸」判準)。360 = 選滿 8 個人、欄位長到三行也放得下 */}
+      <DialogContent maxHeight={360}>
         <DialogHeader>
           <DialogTitle>新增成員</DialogTitle>
         </DialogHeader>
@@ -1469,12 +1474,33 @@ function AddMembersDialog({ members, onAdd }: { members: ProjectMember[]; onAdd:
 function ProjectMembersTable({ project, members, onMembersChange }: { project: string; members: ProjectMember[]; onMembersChange: (update: (prev: ProjectMember[]) => ProjectMember[]) => void }) {
   const [pending, setPending] = useState<ProjectMember | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const rows = useMemo<MemberRow[]>(() => members.map((m) => ({ ...m, person: demoPersonData(m.name, 64) })), [members])
+  const [query, setQuery] = useState('')
+  const keyword = query.trim().toLowerCase()
+  const rows = useMemo<MemberRow[]>(() => members
+    .filter((m) => [m.name, m.email, m.role].some((text) => text.toLowerCase().includes(keyword)))
+    .map((m) => ({ ...m, person: demoPersonData(m.name, 64) })), [members, keyword])
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)]">
-      <div className="flex justify-end">
-        <AddMembersDialog members={members} onAdd={(added) => onMembersChange((prev) => [...prev, ...added])} />
-      </div>
+      {/* 表格工具列:左搜尋、右操作(action-bar.spec.md 七「搜尋框」)。p-0:內距由 DialogBody 給;flex-wrap:窄到兩個排不下時按鈕換到下一行(同 Tabs 原則頁) */}
+      <DataToolbar
+        className="flex-wrap p-0"
+        search={
+          <Input
+            size="sm"
+            aria-label="搜尋成員"
+            placeholder="搜尋成員"
+            startIcon={Search}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            endAction={query ? { icon: X, label: '清除搜尋', onClick: () => setQuery('') } : undefined}
+          />
+        }
+      >
+        {/* 加完清掉搜尋詞:不清的話,新加的人可能不符合搜尋詞、看起來像沒加進來 */}
+        <AddMembersDialog members={members} onAdd={(added) => { onMembersChange((prev) => [...prev, ...added]); setQuery('') }} />
+      </DataToolbar>
+      {/* 搜不到時讀屏念得出來(empty.spec.md「A11y 預設」搜尋無結果那一列);不包整張表:格子裡改角色也會被念 */}
+      <span role="status" className="sr-only">{rows.length === 0 ? `找不到符合「${query.trim()}」的成員` : ''}</span>
       <DataTable
         columns={MEMBER_COLUMNS}
         data={rows}
@@ -1482,6 +1508,7 @@ function ProjectMembersTable({ project, members, onMembersChange }: { project: s
         maxHeight="none"
         inlineEdit
         aria-label={`「${project}」的成員`}
+        emptyState={<Empty icon={SearchX} title={`找不到符合「${query.trim()}」的成員`} description="換個姓名、Email 或職稱，或清除搜尋查看全部成員。" />}
         onCellCommit={(rowId, _columnId, value) => onMembersChange((prev) => prev.map((m) => (m.id === rowId ? { ...m, access: value as MemberAccess } : m)))}
         rowActions={(m) => <Button variant="text" size="xs" iconOnly startIcon={Trash2} aria-label={`移除 ${m.name}`} onClick={() => { setPending(m); setConfirmOpen(true) }} />}
       />
@@ -1570,7 +1597,7 @@ export const WithTabsInHeader = {
   name: '標頭內含分頁:專案設定',
   parameters: {
     docs: {
-      description: { story: '設定只有兩類，一排放得下，就把分頁放在標題下方。「一般」按「儲存」才生效，按鈕只管這一頁，所以接在欄位下方，存好後對話框留著。「成員」是整張表格，角色改了就生效。切過去時對話框會滑到放得下表格的寬度。按「新增成員」會再開一個對話框，一次加入好幾個人。「一般」還有沒存的修改時，關閉前會先問。切到別頁不會問，改到一半的字也會留著。' },
+      description: { story: '設定只有兩類，一排放得下，就把分頁放在標題下方。「一般」按「儲存」才生效，按鈕只管這一頁，所以接在欄位下方，存好後對話框留著。「成員」是整張表格，上方左邊搜尋、右邊新增成員，角色改了就生效。切過去時對話框會滑到放得下表格的寬度。按「新增成員」會再開一個對話框，一次加入好幾個人，選再多人，對話框的大小也不變。「一般」還有沒存的修改時，關閉前會先問。切到別頁不會問，改到一半的字也會留著。' },
     },
   },
   render: () => (

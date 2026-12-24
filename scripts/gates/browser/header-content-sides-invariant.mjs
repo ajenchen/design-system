@@ -101,13 +101,13 @@
  *         → 指名 story、第幾個、密度、量法與數字。現況那一格 W 離門檻 0.5 以內不判排法(次像素,兩種都對),其餘照判。
  *     對照組(每次都跑,judgeColumnsControls):門檻 − 1 時寫死兩欄(1fr 1fr)、門檻 − 1 時下限改 200、門檻 + 4 時間距拿掉 —— 必須紅,沒紅 = 儀器失效。
  *     --selftest (d):判定表該綠 / 該紅 / 儀器失效各數列;對照組沒紅判儀器失效;每種弄壞法綁在會現形的那一格。
- *     為何擴這支、不另開閘(M32 第五題):走法(掃範例檔 × index.json × md / lg × openStory)與版心段同一份,Columns 的展示頁本身也包 WidthContainer,
+ *     為何擴這支、不另開閘(M32 第五題):走法(掃範例檔 × index.json × md / lg × openStory)與版心段同一份,
  *           兩段共用一次瀏覽器啟動與同一套開頁;另開一支要多一次建置新鮮度守衛、多一份 meta-test 與執行面登記,判法卻沒有任何不同。
  *     花費: 2026-12-19 為 3 個範例檔、9 則 story(md 9 次 + 有實例的 6 則再開 lg,約 15 次頁面載入);同一個 job,不另開。
  *   --static=<dir> 指定建置(對照組用);指定時不跑新鮮度守衛。
  */
 import path from 'node:path'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
@@ -500,6 +500,12 @@ function selftest() {
   expect(COLUMNS_OFFSETS.above === 4 && COLUMNS_OFFSETS.narrow === -6, '並排量法要含決策頁的 500 / 490(標準密度門檻 496 的 +4 / −6)')
   // 掃描:`<Columns` 後面要接空白 / `>` / `/`,不吃同字首的別的元件名
   expect(/<Columns[\s>/]/.test('<Columns>') && /<Columns[\s>/]/.test('<Columns className="x">') && !/<Columns[\s>/]/.test('<ColumnsMenu />'), '並排掃描的元件名判法不對')
+  // 掃描:實例畫在同資料夾的小工具檔(`_region.tsx`)裡也算那支範例檔用到 —— 兩個元件自己的三份範例都要在
+  for (const [what, files, dir, stem] of [['並排', columnsStoryFiles(), 'Columns', 'columns'], ['版心', widthContainerStoryFiles(), 'WidthContainer', 'width-container']]) {
+    const own = files.filter((f) => f.includes(`/components/${dir}/`)).map((f) => path.basename(f))
+    const want = [`${stem}.anatomy.stories.tsx`, `${stem}.principles.stories.tsx`, `${stem}.stories.tsx`]
+    expect(want.every((f) => own.includes(f)), `${what}掃描要收到 ${dir} 自己的三份範例(實例在 _region.tsx 裡也算),實得 ${JSON.stringify(own)}`)
+  }
   console.log(ok ? '✅ header-content-sides selftest PASS' : '❌ header-content-sides selftest FAIL')
   return ok
 }
@@ -827,16 +833,26 @@ export function storyFilesUsing(uses, root = REPO) {
   return readdirSync(path.join(root, base), { recursive: true }).map(String)
     .filter((f) => f.endsWith('.stories.tsx') && !f.includes('node_modules'))
     .map((f) => `${base}/${f.split(path.sep).join('/')}`)
-    .filter((f) => uses(readFileSync(path.join(root, f), 'utf8')))
+    .filter((f) => uses(storySourceWithLocalHelpers(f, root)))
     .sort()
 }
 
-/** 原始碼用到 `<WidthContainer` 的範例檔。 */
+/**
+ * 範例檔的原始碼 + 它 import 的同資料夾小工具檔(`./_region` 這種底線開頭的):實例畫在小工具檔裡、展示與設計規格共用一份時,
+ * 範例檔自己沒有元件標籤。2026-12-24 前只讀範例檔,WidthContainer 的設計規格頁從小工具檔抽出來那天起就沒再量到。
+ */
+export function storySourceWithLocalHelpers(file, root = REPO) {
+  const src = readFileSync(path.join(root, file), 'utf8')
+  const helpers = [...src.matchAll(/from\s+['"]\.\/(_[\w-]+)['"]/g)].map((m) => path.join(root, path.dirname(file), `${m[1]}.tsx`)).filter((p) => existsSync(p))
+  return [src, ...helpers.map((p) => readFileSync(p, 'utf8'))].join('\n')
+}
+
+/** 原始碼(含同資料夾小工具檔)用到 `<WidthContainer` 的範例檔。 */
 export function widthContainerStoryFiles(root = REPO) {
   return storyFilesUsing((src) => src.includes('<WidthContainer'), root)
 }
 
-/** 原始碼用到 `<Columns` 的範例檔(`<Columns` 後面接空白、`>` 或 `/`,不吃同字首的別的元件名)。 */
+/** 原始碼(含同資料夾小工具檔)用到 `<Columns` 的範例檔(`<Columns` 後面接空白、`>` 或 `/`,不吃同字首的別的元件名)。 */
 export function columnsStoryFiles(root = REPO) {
   return storyFilesUsing((src) => /<Columns[\s>/]/.test(src), root)
 }

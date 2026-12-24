@@ -1,5 +1,5 @@
 // @principles-rationale:(依據 columns.spec.md)單一 `UsageGuidance`(何時用 / 何時不用 / 和相近元件怎麼選)。Columns 只有一個決策維度
-// (這兩塊要不要並排、放不下時怎麼辦),寬窄的版面關係住設計規格頁「元件檢閱器」,不另開原則 story。
+// (這兩塊要不要並排、放不下時怎麼辦),寬窄的版面關係在展示頁「切換容器寬度」操作,不另開原則 story。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { Columns } from './columns'
@@ -84,7 +84,7 @@ export const UsageGuidance: Story = {
           <li>姓名、職稱等只供閱讀的資料要排兩欄時，用 <code>DescriptionList</code> 的 <code>cols</code>。</li>
           <li>同一欄位的標籤和輸入框並排時，用 <code>Field</code> 的 <code>orientation="horizontal"</code>。</li>
         </TutorialList>
-        <StoryLink kind="Design System/Components/Columns/設計規格" name="元件檢閱器">查看不同密度下的換欄門檻</StoryLink>
+        <StoryLink kind="Design System/Components/Columns/展示" name="切換容器寬度">查看不同密度下的換欄門檻</StoryLink>
       </UsageSection>
     </TutorialPage>
   ),

@@ -25,6 +25,11 @@
  *      H5 是 2026-09-12 user 截圖「dialog body 內容超出容器」的防線。當時 H1-H4 全綠 ——
  *      因為它們只測 dialog **自己**的高度,沒測「dialog 與 body 之間夾了別的 wrapper」的情形。
  *      根因:Tabs Root 是裸 `display:block` + `min-height:auto`,在受限的 flex column 裡收縮不了。
+ *   H6 開著時內容會變的對話框,**操作之後外框一像素都不動**(`dialog.spec.md`「高度軸」:內容高度會變 → `fill`)。user 2026-12-24 看「新增成員」:
+ *      「新增成員對話框是固定高度嗎？應該要是，對吧？因為field的高度不定，如果不固定高度就會跳動？」——H1–H5 只量開起來那一刻,量不到這件事。
+ *      照使用者的順序真的操作:新增成員(專案設定 → 成員 → 新增成員,選 0 → 3 → 8 個人,標籤換行、欄位長高)。
+ *      每個場景同一趟自帶對照:把外框改成隨內容(`height: auto` = `hug`)再走一遍,必須量得到外框變了;量不到 = 內容根本沒變高變矮,這一格沒有判別力,判紅。
+ *      只跑這一條:`--only=h6`(約 10 秒;本機改這個對話框時用,CI 一律整支跑)。
  *
  * 對照組(`--selftest`):把送出的 bundle 裡的上限拿掉 → 量「上限在」的三條(CAP_ROWS)必須**每一條**都紅,只紅其中一兩條不算。
  *   只開 H1–H4 用的兩支 story:拿掉上限後 dialog 高 99904px,H5 的溢出條件永遠觸發不了,掃它什麼都判不出來(H5 自己的對照組 = `--selftest-h5`)。
@@ -38,7 +43,7 @@
  *   dialog 沒開起來的前提失敗在對照組模式下也不算「紅得對」。H5 裡「前兩顆鈕都開不出 dialog」的 story 照舊不適用,
  *   但改成具名列出(沒量到要看得見)。
  *
- *   node scripts/gates/browser/dialog-height-invariant.mjs [--build=<dir>] [--selftest]
+ *   node scripts/gates/browser/dialog-height-invariant.mjs [--build=<dir>] [--selftest | --selftest-h5 | --only=h6]
  */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -54,6 +59,8 @@ const SELFTEST = process.argv.includes('--selftest')
 // --selftest-h5 保留上限,只還原本次的兩個修法(容器 overflow + Tabs Root 的 flex),
 // 讓 H5 面對的是 bug 當時的真實形狀。兩個對照組在 CI 都要跑。
 const SELFTEST_H5 = process.argv.includes('--selftest-h5')
+/** 本機快跑:只跑 H6(CI 不帶這個旗標) */
+const ONLY_H6 = arg('only', '') === 'h6'
 const VH = 800
 const INSET = 48
 /** --selftest 要從送出的 bundle 拿掉的那段高度上限字面(tokens/elevation/overlay-geometry.ts MODAL_BLOCK_HEIGHT,2026-11-24 前是 dialog.tsx DIALOG_BLOCK_HEIGHT;2026-11-15 前是 `calc(100svh - `) */
@@ -149,6 +156,56 @@ try {
   }
 
   const P = 'design-system-components-dialog-展示'
+  // ── H6:開著時內容會變的對話框,操作之後外框一像素都不動 ──
+  // `--selftest` / `--selftest-h5` 不跑:那兩趟改的是別條的上限與溢出,H6 的對照自己帶在同一趟裡(檔頭 H6)。
+  const topDialog = () => page.locator('[role="dialog"]').last()
+  /** 等版面靜止後量外框 */
+  const frameOf = async (id) => {
+    const settled = await settleAfterInteraction(page, { frames: 10 })
+    if (!settled.ok) throw new StoryRenderInstrumentError({ storyId: id, kind: 'dom-not-settled', reason: `H6 操作之後 ${settled.framesWaited} 格內版面沒有靜止`, failedRequests: [] })
+    return topDialog().evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      const px = (v) => Math.round(v * 10) / 10
+      return `${px(r.left)},${px(r.top)} ${px(r.width)}×${px(r.height)}`
+    })
+  }
+  const pickPeople = (upTo) => async () => {
+    await topDialog().getByRole('combobox').first().focus()
+    await page.keyboard.press('Enter')
+    const options = page.getByRole('option')
+    await options.first().waitFor({ state: 'visible', timeout: 10_000 })
+    for (let i = 0; i < upTo; i++) if ((await options.nth(i).getAttribute('aria-selected')) !== 'true' && (await options.nth(i).getAttribute('aria-checked')) !== 'true') await options.nth(i).click()
+    await page.keyboard.press('Escape')
+    await options.first().waitFor({ state: 'hidden', timeout: 10_000 })
+  }
+  const H6_SCENES = [
+    { name: '新增成員', id: `${P}--with-tabs-in-header`,
+      openIt: async () => { await page.locator('#storybook-root button:visible').first().click(); await page.getByRole('tab', { name: '成員' }).click(); await page.getByRole('button', { name: '新增成員' }).click(); await topDialog().getByRole('heading', { name: '新增成員' }).waitFor({ timeout: 10_000 }) },
+      steps: [['選 0 個人', async () => {}], ['選 3 個人', pickPeople(3)], ['選 8 個人', pickPeople(8)]] },
+  ]
+  const walkScene = async (scene, hug) => {
+    await openStory(page, storyUrl(scene.id), { waitFor: '#storybook-root button:visible', navigationTimeoutMs: 60_000, notFound: server.notFound })
+    if (hug) await page.addStyleTag({ content: '[role="dialog"]{height:auto !important}' })
+    await scene.openIt()
+    const seen = []
+    for (const [label, act] of scene.steps) { await act(); seen.push([label, await frameOf(scene.id)]) }
+    return seen
+  }
+  if (!SELFTEST && !SELFTEST_H5) for (const scene of H6_SCENES) {
+    let fixed, hugged
+    try { fixed = await walkScene(scene, false); hugged = await walkScene(scene, true) } catch (error) {
+      if (error instanceof StoryRenderInstrumentError) { recordInstrument(scene.id, error); continue }
+      const detail = `H6 走不完「${scene.name}」:${String(error?.message ?? error).split('\n')[0]}`
+      console.log(`✗ INSTRUMENT-FAIL story「${scene.id}」沒有量到 —— ${detail}。這是儀器失效(沒量到),不是產品裁決`)
+      instrumentFails.push({ id: scene.id, detail })
+      continue
+    }
+    const kinds = (rows) => new Set(rows.map(([, frame]) => frame)).size
+    const show = (rows) => rows.map(([label, frame]) => `${label} ${frame}`).join(' / ')
+    ck(`H6 ${scene.name}:操作之後外框一像素都不動`, kinds(fixed) === 1, show(fixed))
+    ck(`H6 ${scene.name}的對照:外框改成隨內容,量得到跳動`, kinds(hugged) > 1, show(hugged))
+  }
+  if (ONLY_H6) { await browser.close(); await server.stop(); for (const f of instrumentFails) console.log(`✗ 儀器失效:${f.id}:${f.detail}`); console.log(fail || instrumentFails.length ? '\n✗ H6 未通過' : '\n✓ H6 通過(只跑這一條,不算整支通過)'); process.exit(fail || instrumentFails.length ? 1 : 0) }
   const tryOpen = async (id) => { try { return { r: await open(id) } } catch (error) { recordInstrument(id, error); return { instrument: true } } }
   const shortOpen = await tryOpen(`${P}--destructive`)     // 確認刪除:一句話 → hug
   const longOpen = await tryOpen(`${P}--settings-sub-page`)     // 個人設定:開著的時候會換分類 → fill;「通知」只有幾列設定,比上限矮
