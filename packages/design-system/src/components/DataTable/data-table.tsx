@@ -1048,7 +1048,7 @@ function measureNaturalWidth(els: HTMLElement[], host: HTMLElement, cap: number)
       const clone = el.cloneNode(true) as HTMLElement
       // **清掉 clone 上的 `data-state="open"`**(2026-09-04 對抗式稽核抓到):這個 handler 是在
       // Radix 的 `composeEventHandlers(props.onClick, handleSelect)` 裡先跑的,執行當下選單**還開著**
-      // → header 的 ⌄ 按鈕因 `has-[[data-state=open]]:inline-flex` 正在佔位,`cloneNode(true)` 把
+      // → header 的 ⌄ 按鈕因「裡面有 open 狀態就改成 inline-flex」那條 class 正在佔位,`cloneNode(true)` 把
       // `data-state` 一起複製,clone 裡 `:has()` 依然命中 → 標題較長的欄位會多算一顆 ⌄ 加 gap(24px)。
       // 清掉之後 clone 回到「沒有 hover、沒有開選單」的靜止外觀,量到的才是真正需要的寬度。
       clone.querySelectorAll('[data-state="open"]').forEach((n) => n.removeAttribute('data-state'))
@@ -2027,7 +2027,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
         //     都是只改底色為 bg-surface-raised,**其餘不變**,壓著那顆鈕的時候狀態應該是 active,
         //     **本來就不需要 invalid**,我們不是就已經有引導的落點線了嗎」
         // 依此拆掉兩處從未經過 user 的東西(考古見 commit message):
-        //   (1) `cursor-not-allowed !text-error !border-error` —— 2026-05-08 4c867134 換成 Button
+        //   (1) 禁止游標 + 強制的紅字紅框 —— 2026-05-08 4c867134 換成 Button
         //       時實作者自己加的;`drag-visual.ts` 這個拖曳視覺 SSOT 從頭到尾沒有 invalid 這一態,
         //       TreeView 與欄位重排兩個消費者也都沒有,DataTable 是唯一把「不能放」畫在把手上的 → M23 違反。
         //       「不能放」的訊號本來就在目標(不出落點線),不該畫在起點。
@@ -5450,8 +5450,8 @@ function DataTableInner<TData extends RowData>(
           //   - `self-stretch`: cell 永遠填 row 高
           //   - **vertical alignment by row-mode**: autoRow=items-start(top per spec) /
           //     fixed=items-center(centered per spec)。indicator + 非 Field 內容跟 cell 走。
-          //   - **editing cell**: padding=0 + 無 right divider → Field naked(`!h-full !px-[cell-px]
-          //     !py-[cell-py]`)邊框與 table divider 無縫接軌,seamlessly replace cell border。
+          //   - **editing cell**: padding=0 + 無 right divider → Field naked(高度撐滿,左右 / 上下內距強制成
+          //     cell-px / cell-py)邊框與 table divider 無縫接軌,seamlessly replace cell border。
           //     Adjacent cell padding+divider 仍在,只 editing cell 自己改觀。對齊 user reminder
           //     框框跟 cell 一樣大並取代 cell 的框且與 table 隔線無縫接軌(轉述)(2026-05-05)。
           //   - **沒有** cell 自己 box-shadow ring — focus / hover / open ring 由 Field naked 自帶
@@ -5538,7 +5538,7 @@ function DataTableInner<TData extends RowData>(
               ) : (
                 // 多則錯誤 = DS 清單既有值:圓點在外、左縮排 20、項目之間 4,換行接在文字底下(不回到圓點底下)。
                 // 出處 ../AgentPanel/agent-panel.spec.md「代理回覆的內文」清單列 + ../../stories-helpers/examples/tutorial-page.tsx `TutorialList`
-                // (`list-disc pl-5 space-y-1`);Field 的 FieldError 一個欄位只畫一行,沒有更近的多則清單。0.1.0-beta.160 前是 `list-inside`。
+                // (圓點清單、左縮排 20、間距 4);Field 的 FieldError 一個欄位只畫一行,沒有更近的多則清單。0.1.0-beta.160 前圓點放在文字裡面。
                 <ul className="list-disc ps-5 space-y-1">
                   {cellErrorMessages!.map((m, i) => <li key={i}>{m}</li>)}
                 </ul>

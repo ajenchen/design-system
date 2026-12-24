@@ -862,7 +862,7 @@ const SidebarHeader = React.forwardRef<
     //   - Expanded mode:ChromeHeader default `px-loose`(16px L+R),avatar 跟 menu icon 對齊
     //   - Collapsed mode:靠左,左內距 = 下方 v14 公式 `(sidebar-width-icon − avatar)/2`、右內距 0;WorkspaceBrand text
     //     已 `group-data-[collapsible=icon]:hidden`,collapsed 只剩 avatar 24px,avatar 中心落在細列中線 = menu icon 中心 ✓
-    //     (2026-12-12 前這裡寫「`!px-0 !justify-center` 內容置中」,是 v9 的做法;v14 起改公式靠左,註解沒跟著改,稽核 L-35)
+    //     (2026-12-12 前這裡寫「內距歸零、內容置中」,是 v9 的做法;v14 起改公式靠左,註解沒跟著改,稽核 L-35)
     // v7 leadingRail / v8 -ml-1 surgical 全撤回。
     <ChromeHeader
       ref={ref}
@@ -1302,13 +1302,13 @@ function SidebarGroupLabelSuffix({ children }: { children?: React.ReactNode }) {
 //(圖示中線 − 標題行盒中線 ≤ 0.02px、右距相同),群組高與清單上緣也逐格相同;沒有標題時圖示中線 = 第一列中線(差 ≤ 0.01)。
 //
 // ── 來歷(2026-10-27 更正)──
-// 2026-04-14 `4e53ff99` 從 shadcn 改寫進來時把 shadcn 的 `right-3 top-3.5`
-//(https://github.com/shadcn-ui/ui/blob/shadcn@2.3.0/apps/www/registry/new-york/ui/sidebar.tsx#L463)改成 `right-[loose] top-2`
-//(shadcn 的 3.5 = 8 + (32 − 20) ÷ 2,是置中;本 DS 一出生就偏上)。`b7b34721` 只是整個資料夾搬家(內容 100% 相同),
+// 2026-04-14 `4e53ff99` 從 shadcn 改寫進來時把 shadcn 的「右 12、上 14」
+//(https://github.com/shadcn-ui/ui/blob/shadcn@2.3.0/apps/www/registry/new-york/ui/sidebar.tsx#L463)改成「右 loose、上 8」
+//(shadcn 的上 14 = 8 + (32 − 20) ÷ 2,是置中;本 DS 一出生就偏上)。`b7b34721` 只是整個資料夾搬家(內容 100% 相同),
 // 不是來源 —— 2026-09-24 到 10-27 這裡與 sidebar.spec.md、hit-area-canonical.md 寫成「shadcn 原樣帶進來(b7b34721)」是錯的。
 //
 // ── 2026-09-24 改為委派 `ItemInlineActionButton`(本顆與下方 SidebarMenuAction)──
-// 先前它們自己寫死 `aspect-square w-5 ... [&>svg]:size-4`,也就是 **16 圖示裝在 20 盒裡** —— 而
+// 先前它們自己寫死尺寸,**16 圖示裝在 20 盒裡** —— 而
 // `patterns/element-anatomy/inline-action.spec.md` 的尺寸表只有兩種組合(16 圖示配 18 底色、
 // 20 圖示配 22 底色),**20 兩種都不是**。同一個檔案的收合箭頭早就在消費
 // `ItemInlineActionButton`,於是同一個元件裡兩套幾何並存。
@@ -1318,7 +1318,7 @@ function SidebarGroupLabelSuffix({ children }: { children?: React.ReactNode }) {
 //
 // 命中區 ≡ 懸停底色由 primitive 自己保證(hit-area-canonical「一-4 細則」:行內動作平時沒有可視邊界,
 // 判準是懸停回饋形狀,不是「可視形狀」;`item-anatomy.tsx#ItemInlineActionButton` 那塊**刻意沒有**
-// `pointer-events-none` 的懸停底色 span)。先前這裡另有一圈 `after:-inset-2 after:md:hidden`,
+// `pointer-events-none` 的懸停底色 span)。先前這裡另有一圈往外 8px 的命中區(桌機藏起來),
 // 只在 <md 生效、每邊多 8px,實測上下各越出宿主 `<li>` 2px 並蓋掉緊貼的下一列列鈕,已於同日移除。
 const SidebarGroupAction = React.forwardRef<
   HTMLButtonElement,
@@ -1564,7 +1564,7 @@ SidebarMenuItem.displayName = "SidebarMenuItem"
  *   - selected:   bg-neutral-selected(data-active=true)
  *
  * Icon 模式:button 保持 w-full = 細列寬(Sidebar 的 innerWidth 細列時 = 外框、SidebarContent 的 ScrollArea 開 fillX;
- * sidebar.spec.md「Collapsible」),**無 height lock / 無 justify-center**(2026-05-21 v4 C* 撤回 `!h-[...]`——row height 永遠 stable);
+ * sidebar.spec.md「Collapsible」),**無 height lock / 無 justify-center**(2026-05-21 v4 C* 撤回寫死的高度——row height 永遠 stable);
  * prefix(icon / avatar)靠 `!pl-[calc((rail - prefix-width)/2)]` 公式置中對齊 rail、右內距歸零,
  * label span 以 sr-only 視覺隱藏(a11y tree 保留,2026-07-05 D4——SR 仍讀得到 accessible name)。
  */
@@ -1587,7 +1587,7 @@ const sidebarMenuButtonVariants = cva(
     //   Tooltip(僅提示、不供名)、焦點框、選中底色都畫在列鈕自己的矩形上。
     //   出處更正(2026-10-27):這裡原寫「對齊 MUI MiniDrawer + shadcn canonical(width morph + overflow clip + row geometry 不變)」,
     //   兩家實際都是**內容跟著外框一起縮**,不是內層保持展開寬、外框裁:
-    //   shadcn 內層 `w-full`、列鈕細列時 `size-8!`,Tooltip `side="right" align="center"`
+    //   shadcn 內層 `w-full`、列鈕細列時強制 32 見方,Tooltip `side="right" align="center"`
     //   (https://github.com/shadcn-ui/ui/blob/c257f688cf4de7ec10cc1be84cad29cd4631182c/apps/v4/registry/new-york-v4/ui/sidebar.tsx#L247 、#L477 、#L539-L540);
     //   MUI MiniDrawer 的 overflowX hidden 加在抽屜本身(openedMixin / closedMixin),ListItemButton 沒有固定寬、隨抽屜寬
     //   (https://github.com/mui/material-ui/blob/86f517337f96df28a31cc97f4b5f4a7b5efba066/docs/data/material/components/drawers/MiniDrawer.tsx#L24-L43 、#L152)。
@@ -1668,7 +1668,7 @@ const sidebarMenuButtonVariants = cva(
       // 前為 3 cva(menu / sidebar / tree)重複同一 py 公式,drift risk 已知。
       // 改用 shared SSOT 後 formula 改一處全同步。
       size: {
-        // 2026-05-21 v4 C*:撤回 `group-data-[collapsible=icon]:!h-[...]` height lock
+        // 2026-05-21 v4 C*:撤回細列時寫死高度的 height lock
         // (per codex Layer C — row height 永遠 stable)
         sm: ROW_PADDING_BY_SIZE.sm,
         md: ROW_PADDING_BY_SIZE.md,

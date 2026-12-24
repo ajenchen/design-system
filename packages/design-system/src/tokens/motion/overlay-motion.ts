@@ -5,8 +5,8 @@
  * 變數綁定 → 7 浮層時長/曲線/無障礙守衛單一 SSOT,改 token 一處傳播全部(M17)。
  *
  * 幾何(fade / zoom / slide 距離方向)per-prototype 各自帶:
- *   - 輕量浮層(Tooltip/Popover/HoverCard/DropdownMenu):fade + zoom-95 + slide-side-2(8px)
- *   - 模態面板置中(Dialog/FileViewer):fade + zoom-95,**不位移**(2026-09-09 修:shadcn v3 的 slide-center 在 Tailwind v4 下與置中
+ *   - 輕量浮層(Tooltip/Popover/HoverCard/DropdownMenu):fade + 縮到 95% + slide-side-2(8px)
+ *   - 模態面板置中(Dialog/FileViewer):fade + 縮到 95%,**不位移**(2026-09-09 修:shadcn v3 的 slide-center 在 Tailwind v4 下與置中
  *     translate 相加,變成從左上角飛入;canonical 見 dialog.spec.md「動畫」)
  *   - 邊緣抽屜(Sheet):slide-edge(100%),正當地無 zoom;Sheet 的遮罩與 Dialog / FileViewer 的遮罩同樣吃 surfaceMotion
  * 本 module 統一「何時播 + 時長 + 曲線 + 收尾 + reduced-motion」,不管幾何原型(對齊世界級 tier 分層)。
@@ -14,8 +14,8 @@
  * 不得自己寫 `data-[state=…]:animate-*` —— 閘 `scripts/tools/motion-ssot-invariant.mjs`。
  *
  * **播哪一個 keyframe(2026-12-13,BL-481)**:`animate-overlay-enter` / `animate-overlay-exit`(motion.css),不是 tw-animate-css 的
- * `animate-in` / `animate-out`。外掛那份 keyframe 帶 `filter: blur(…)`,Chromium 因此不把動畫交給合成器;DS 這份逐字相同、只少 filter,
- * 時長 / 曲線 / 幾何變數照讀同一組 `--tw-*`,畫面不變。外掛那份不動(消費端的 `blur-in` 還靠它)。規則:motion.spec.md「進出場只動不透明度與位移」。
+ * 進場(in)/ 出場(out)那兩個。外掛那份 keyframe 帶 `filter: blur(…)`,Chromium 因此不把動畫交給合成器;DS 這份逐字相同、只少 filter,
+ * 時長 / 曲線 / 幾何變數照讀同一組 `--tw-*`,畫面不變。外掛那份不動(消費端的模糊進場還靠它)。規則:motion.spec.md「進出場只動不透明度與位移」。
  *
  * Easing:進場減速(--motion-easing-enter)/ 出場加速(--motion-easing-exit),由 data-state gate。
  *
@@ -35,7 +35,7 @@
  *
  * **何時播(2026-10-07,待辦總帳 T7)**:動畫本身只宣告在 `motion-safe:` 底下(= 使用者沒有要求減少動態)。
  * 原本是「動畫無條件宣告 + `motion-reduce:animate-none` 守衛」,守衛的權重 (0,1,0) 永遠輸給
- * `data-[state=open]:animate-in` 的 (0,2,0)(屬性選擇器多一級),不論先後 —— 減少動態設定對全部浮層從來沒有生效過
+ * 「open 時才進場」那條 class 的 (0,2,0)(屬性選擇器多一級),不論先後 —— 減少動態設定對全部浮層從來沒有生效過
  * (修前實測:Dialog / Sheet / FileViewer / Popover / HoverCard / DropdownMenu / Tooltip 在 reduce 下照播)。
  * 改成動畫只在 motion-safe 下存在,就沒有權重輸贏可比;reduce 下 Radix Presence 讀到 animation-name: none,當下卸載。
  *
