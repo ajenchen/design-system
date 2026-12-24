@@ -132,6 +132,16 @@
         "file": "scripts/data/story-layer-drift-baseline.json",
         "includes": "\"packages/design-system/src/components/DatePicker/date-picker.stories.tsx\": {"
       }
+    },
+    {
+      "merge": "6fe4f6715c8fd9df24d412b952b71a8cac28dd1c",
+      "path": "packages/design-system/ds-canonical/references/failure-class-registry.json",
+      "missingDigest": "45c40d3bbd0317dc",
+      "reason": "兩行都還在,只差在清單裡的位置與行尾的逗號;Combobox 那一行後來依新內容重判過",
+      "replacedBy": {
+        "file": "packages/design-system/ds-canonical/references/failure-class-registry.json",
+        "includes": "\"ref\":\"packages/design-system/src/components/Combobox/combobox.spec.md#停用而已選的那一項\""
+      }
     }
   ]
 }
