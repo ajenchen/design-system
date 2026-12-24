@@ -1465,8 +1465,7 @@ function AddMembersDialog({ members, onAdd }: { members: ProjectMember[]; onAdd:
   )
 }
 
-/** 「成員」那一頁:整張成員表格。角色在格子裡改、改了就生效;移除在列尾,先確認(沒有草稿可以反悔);焦點由表格交給下一列的移除鈕
- *  (表格長到對話框主體要捲時,目前落在對話框本身 —— DataTable 接力的既有缺口,另案) */
+/** 「成員」那一頁:整張成員表格。角色在格子裡改、改了就生效;移除在列尾,先確認(沒有草稿可以反悔);焦點由表格交給下一列的移除鈕 */
 function ProjectMembersTable({ project, members, onMembersChange }: { project: string; members: ProjectMember[]; onMembersChange: (update: (prev: ProjectMember[]) => ProjectMember[]) => void }) {
   const [pending, setPending] = useState<ProjectMember | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)

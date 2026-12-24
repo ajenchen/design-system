@@ -1810,15 +1810,23 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       // 此刻只記下整串列與這一列的位置;落點等真正搬焦點時才挑,一起被移除的鄰列(一次刪好幾列、刪掉整個父節點)那時已不在,自動跳過
       const rows = Array.from(tree.querySelectorAll<HTMLElement>(ROW_SELECTOR))
       const index = rows.indexOf(row)
+      const { element, layers } = resting
+      const landing = () => removalRelayTarget(rows.map((r) => (isInOpenBranch(r) && isRowEnabled(r) ? r : null)), index, null) ?? focusableContainer(tree)
+      const isMoved = () => !!tree.querySelector(rowSelector(row.dataset.treeRow ?? ''))
+      // 焦點在浮層裡 → 這一刻就登記,不等下面的 microtask:同一次更新裡收起的浮層,還焦點那一步可能排在 microtask 前面
+      //(同 data-table-removal-focus.ts「拆列的那一刻就登記」)。用到時才看:只是搬到別層、或焦點已被別處接走 → 不給落點
+      if (layers.length > 0) {
+        const handOver = () => {
+          const now = document.activeElement
+          return !isMoved() && (isFocusLost(now, tree) || layers.some((layer) => layer.contains(now))) ? landing() : null
+        }
+        replaceRemovedOpener([element, ...layers], handOver, 'builtin')
+      }
       queueMicrotask(() => {
         if (row.isConnected || !tree.isConnected) return
-        const { element, layers } = resting
-        if (layers.length > 0 && (tree.querySelector(rowSelector(row.dataset.treeRow ?? '')) || hasProductRemovedOpenerReplacement(element))) return
-        const landing = () => removalRelayTarget(rows.map((r) => (isInOpenBranch(r) && isRowEnabled(r) ? r : null)), index, null) ?? focusableContainer(tree)
-        const now = document.activeElement
-        if (isFocusLost(now, tree)) landing().focus({ preventScroll: true })
-        else if (layers.some((layer) => layer.contains(now))) replaceRemovedOpener([element, ...layers], landing, 'builtin')
-        // 其餘 = 有人(consumer 的對話框等)已經接走焦點
+        if (layers.length > 0 && (isMoved() || hasProductRemovedOpenerReplacement(element))) return
+        // 沒掉 = 還在浮層裡(上面登記過了),或有人(consumer 的對話框等)已經接走焦點
+        if (isFocusLost(document.activeElement, tree)) landing().focus({ preventScroll: true })
       })
     }, [])
 
