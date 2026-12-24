@@ -100,13 +100,11 @@ type SplitButtonVariant = NonNullable<SplitButtonProps['variant']>
  * - 往上疊:滑過 z-10 < 聚焦 / 選單開著 z-20 —— 滑過的那一半框四邊完整,而且蓋不到正在操作的那一半。停用的不往上疊(整組一起停用)。
  * - 焦點框往內畫:另一半緊貼著(淨空 0 < 4px),往外會壓在它上面(focus-canonical.md「問題二」);
  *   primary 的底色就是主色,藍線畫在上面看不見 → 用填色元素的白線。
- * - 停用時次要、三級留著平常的底(兩半接成一排;field-control-group.spec.md「停用的那一格」)。
  * - `not-data-pointer-focus`:滑鼠給的焦點不畫框、也不算聚焦(styles/base.css 焦點框那一段)。
  */
 const halfClassName = (variant: SplitButtonVariant, disabled: boolean | undefined) => cn(
   'relative data-[state=open]:z-20 focus-visible:not-data-pointer-focus:z-20',
   !disabled && 'hover:z-10',
-  (variant === 'secondary' || variant === 'tertiary') && 'disabled:bg-surface',
   variant === 'primary'
     ? 'focus-visible:not-data-pointer-focus:focus-ring-inset-emphasis'
     : 'focus-visible:not-data-pointer-focus:focus-ring-inset',
