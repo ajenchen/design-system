@@ -423,7 +423,7 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 
 ## Future extension(目前不定義)
 
-**Multi-sidebar**(雙側欄):**尚未實作**。目前 `sidebar` prop 僅 `React.ReactNode`(單一 slot,無 array signature、無取首位邏輯、無 dev warning)。未來若支援會擴充為 array,SSOT 放 `sidebar.spec.md`,不在本 composite(user 2026-05-19 指示 AppShell 不客製 Sidebar)。
+**主側欄旁邊再放一個側欄**:DS 不定義,規則住 `../Sidebar/sidebar.spec.md`「路徑 A」。`sidebar` prop 只收一份內容,AppShell 也不客製 Sidebar(user 2026-05-19 指示)。
 
 **Footer**:不 expose slot(user 2026-05-19 指示不用 footer)。Web service 通常不用 footer,consumer 若需要自貼 Main 底。
 

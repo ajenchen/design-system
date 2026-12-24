@@ -57,7 +57,7 @@ export const UsageGuidance: Story = {
             />
           </TutorialRule>
           <TutorialList>
-            <li>只需查看成員資料時，用頭像和個人資料卡。</li>
+            <li>只需顯示一個人時，用 PersonDisplay。滑過頭像就能看到個人資料卡。</li>
           </TutorialList>
         </UsageSection>
 

@@ -36,7 +36,7 @@ Textarea 是**多行文字**的輸入與顯示元件——Input 的多行版本�
 ## 何時用
 
 - **多行 / 長文字輸入**：評論、描述、備註、文章草稿、bio、issue content
-- **使用者需要看到已輸入的全部內容**：邊寫邊 review（不像 Input 捲動）
+- **使用者需要看到已輸入的全部內容**：邊寫邊 review，要開 `autoSize`（沒開時固定 `rows` 行，多的在框內捲）
 - **內容可能包含換行**：段落、列表、程式碼片段
 - **沒有字符數強限制的自由輸入**：content editor、markdown 編輯器 body
 
@@ -47,7 +47,7 @@ Textarea 是**多行文字**的輸入與顯示元件——Input 的多行版本�
 | 單行文字（姓名、標題、URL、search）| `Input` | 單行用 Input，鍵盤 Enter 應該 submit 而非換行 |
 | 數字 | `NumberInput` | 數字不該是自由多行文字 |
 | 富文本 / WYSIWYG 編輯 | 專用 rich-text editor | Textarea 是純文字 |
-| 搜尋輸入（即使可能長）| `Input` + `Combobox`（searchable）| 搜尋慣例是單行 + instant feedback |
+| 搜尋輸入（即使可能長）| `Input`（前面放搜尋圖示）| 搜尋慣例是單行 + instant feedback |
 | Code 編輯 | 專用 code editor（Monaco / CodeMirror）| Textarea 無語法 highlight / auto-complete |
 
 ---

@@ -29,7 +29,6 @@ Separator 是語意分隔元件，用於標示內容群組之間的邊界。
 ### Consumer 手動放 → Separator 元件
 
 Consumer 在 JSX 裡明確放置分隔線的場景：
-- `<SidebarSeparator />` 在 sidebar 群組間（消費 DS Separator）
 - `<DropdownMenuSeparator />` 在操作選單項目間（Radix Menu 自有 separator primitive，非 DS Separator）
 - `<ButtonDivider />` 在按鈕群組內（raw div，預設裝飾 `role="none"`，非 DS Separator）
 - 同一列內容資訊之間的 vertical `<Separator>`(例:文件頁首「作者與更新時間 | 頁數 | 檔案大小」,範例「垂直」),維持預設 decorative;旁邊是按鈕的 action region 群組線不在此列,用 `<ButtonDivider />`(見「邊界案例」)(BL-628)

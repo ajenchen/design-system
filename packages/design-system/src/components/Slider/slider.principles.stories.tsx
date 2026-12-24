@@ -54,7 +54,7 @@ export const UsageGuidance: Story = {
         <UsageSection kind="siblings">
           <TutorialList>
             <li>填寫採購數量時用 NumberInput。也可以<StoryLink kind="Design System/Components/Slider/展示" name="拖曳或輸入音量">搭配滑桿</StoryLink>先粗調，再輸入精確數字。</li>
-            <li>開啟或關閉功能用 Switch，從一到五星給分用 Rating。</li>
+            <li>開啟或關閉功能，切換後立即生效，用 Switch。從一到五星給分用 Rating。</li>
           </TutorialList>
         </UsageSection>
       </TutorialPage>

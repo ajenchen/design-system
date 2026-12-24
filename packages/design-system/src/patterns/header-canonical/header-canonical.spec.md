@@ -29,7 +29,7 @@ benchmark:
 
 **何時不用(when NOT to use)— 最常見誤判**:
 - ❌ **chrome 與 overlay 搞混**:看 surface 本身是常駐 chrome 還是浮層,不看視覺像不像。**邊界案例**:Sidebar 內彈出的 flyout / popover header = **overlay → SurfaceHeader**,不因為它長在 sidebar 裡就當 chrome。
-- ❌ 純內容區小標題(section heading)→ 用 typography,不是 header primitive:標一小段(區段標題、側邊一欄的標題)`text-h6`,標整個內容區(例:設定頁右欄的分類名)`text-h5`【AI 推導,照現行範例;字級的角色見 `../../tokens/typography/typography.spec.md`「同尺寸但不同角色的選法」】。這種標題列裡的按鈕不套「4. Dismiss icon button」的一律 sm,照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 3「標題塊」的預設尺寸
+- ❌ 純內容區小標題(section heading)→ 用 typography,不是 header primitive:標一小段(區段標題、側邊一欄的標題)`text-h6`,標整個內容區(例:設定對話框右欄的分類名)`text-h5`【AI 推導,照現行範例;字級的角色見 `../../tokens/typography/typography.spec.md`「同尺寸但不同角色的選法」】。這種標題列裡的按鈕不套「4. Dismiss icon button」的一律 sm,照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 3「標題塊」的預設尺寸
 - ❌ **Dialog / 浮層內 pane 的標題只是內容第一行**(例:工作項詳情對話框右邊的屬性欄「General info」)→ 走 typography,不消費 header primitive。一欄(pane)的標題分開判兩題,兩題互不代替:
   - **① 有沒有 ×** —— × 關的是它所在的那個容器。這一欄不能單獨關掉 → 沒有 ×。能單獨收起或關掉 → 有 ×:常駐在版面上的面板(例:FileViewer InfoPanel)用 `<ChromeHeader>`,對話框裡的並排面板用 `DialogPaneHeader closable`(右側操作與 × 之間的分隔線由 DS 畫)。理由與出處住 `../../components/Dialog/dialog.spec.md`「欄內標頭(DialogPaneHeader)」的「沒有 ×」。
   - **② 要不要標頭元件** —— 看內容:有作用於這一欄的操作、或下面要分頁 → 可以用標頭(對話框兩欄的右欄用 `DialogPaneHeader`,沒有 ×);只有標題 → 文字標題就夠:純 typography,間距跟著 layoutSpace 原則走(不 flush、無 border-b、隨內容捲動)。理由是這一欄只有標題要放,不是因為不能關【AI 推導,協調者 2026-11-27 整理】。
