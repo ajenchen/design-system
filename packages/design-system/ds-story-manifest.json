@@ -7,7 +7,7 @@
       "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md(元件與範例的母集)",
       "產品端:@qijenchen/design-system/ds-story-manifest.json(範本 README「Before composing a DS component」)"
     ],
-    "generatedAt": "2026-12-24T06:32:01.770Z"
+    "generatedAt": "2026-12-24T07:19:21.417Z"
   },
   "components": {
     "accordion": {
@@ -99,6 +99,7 @@
     "alert": {
       "tiers": {
         "展示": [
+          "design-system-components-alert-展示--with-action",
           "design-system-components-alert-展示--corner-action-group",
           "design-system-components-alert-展示--with-description",
           "design-system-components-alert-展示--fixed"
@@ -210,8 +211,7 @@
     "badge": {
       "tiers": {
         "展示": [
-          "design-system-components-badge-展示--max-count",
-          "design-system-components-badge-展示--update-dot"
+          "design-system-components-badge-展示--max-count"
         ],
         "設計規格": [
           "design-system-components-badge-設計規格--overview",
@@ -253,7 +253,6 @@
         "展示": [
           "design-system-components-bulkactionbar-展示--collapses-when-narrow",
           "design-system-components-bulkactionbar-展示--default",
-          "design-system-components-bulkactionbar-展示--with-extend-dataset-hint",
           "design-system-components-bulkactionbar-展示--focus-returns-after-clear"
         ],
         "設計規格": [
@@ -302,8 +301,8 @@
     "calendar": {
       "tiers": {
         "展示": [
-          "design-system-components-calendar-展示--team-calendar",
           "design-system-components-calendar-展示--team-week-view",
+          "design-system-components-calendar-展示--team-calendar",
           "design-system-components-calendar-展示--team-day-view",
           "design-system-components-calendar-展示--team-agenda-view",
           "design-system-components-calendar-展示--shared-view-only-events",
@@ -437,8 +436,8 @@
     "chip": {
       "tiers": {
         "展示": [
-          "design-system-components-chip-展示--default",
           "design-system-components-chip-展示--single-selection",
+          "design-system-components-chip-展示--default",
           "design-system-components-chip-展示--single-selection-menu",
           "design-system-components-chip-展示--assist-attachments"
         ],
@@ -522,6 +521,7 @@
     "combobox": {
       "tiers": {
         "展示": [
+          "design-system-components-combobox-展示--search",
           "design-system-components-combobox-展示--searchable",
           "design-system-components-combobox-展示--modes",
           "design-system-components-combobox-展示--modes-remove-focus-contract",
@@ -535,6 +535,7 @@
           "design-system-components-combobox-展示--value-loading",
           "design-system-components-combobox-展示--remote-search-hint",
           "design-system-components-combobox-展示--remote-search",
+          "design-system-components-combobox-展示--unrestricted",
           "design-system-components-combobox-展示--unrestricted-option",
           "design-system-components-combobox-展示--unrestricted-contract",
           "design-system-components-combobox-展示--unrestricted-search",
@@ -718,7 +719,6 @@
         ],
         "設計原則": [
           "design-system-internal-dategrid-設計原則--usage-guidance",
-          "design-system-internal-dategrid-設計原則--visual-token-rule",
           "design-system-internal-dategrid-設計原則--locale-rule"
         ]
       },
@@ -878,8 +878,7 @@
       "tiers": {
         "展示": [
           "design-system-components-empty-展示--search-no-results",
-          "design-system-components-empty-展示--no-tasks",
-          "design-system-components-empty-展示--no-permission"
+          "design-system-components-empty-展示--no-tasks"
         ],
         "設計規格": [
           "design-system-components-empty-設計規格--overview",
@@ -989,7 +988,6 @@
           "design-system-components-fileupload-展示--file-list-remove-focus-contract",
           "design-system-components-fileupload-展示--file-list-keyboard-contract",
           "design-system-components-fileupload-展示--remove-hover-state",
-          "design-system-components-fileupload-展示--button-variant",
           "design-system-components-fileupload-展示--follows-field-contract"
         ],
         "設計規格": [
@@ -1128,9 +1126,9 @@
     "linkinput": {
       "tiers": {
         "展示": [
-          "design-system-components-linkinput-展示--default",
           "design-system-components-linkinput-展示--error-text",
           "design-system-components-linkinput-展示--clearable",
+          "design-system-components-linkinput-展示--default",
           "design-system-components-linkinput-展示--save-error",
           "design-system-components-linkinput-展示--modes",
           "design-system-components-linkinput-展示--custom-label",
@@ -1209,7 +1207,6 @@
         ],
         "設計原則": [
           "design-system-components-numberinput-設計原則--usage-guidance",
-          "design-system-components-numberinput-設計原則--format-options-rule",
           "design-system-components-numberinput-設計原則--alignment-rule"
         ]
       },
@@ -1260,6 +1257,7 @@
     "peoplepicker": {
       "tiers": {
         "展示": [
+          "design-system-components-peoplepicker-展示--assign-owner",
           "design-system-components-peoplepicker-展示--single",
           "design-system-components-peoplepicker-展示--disabled-person",
           "design-system-components-peoplepicker-展示--multi",
@@ -1385,8 +1383,8 @@
     "rating": {
       "tiers": {
         "展示": [
-          "design-system-components-rating-展示--read-only-product-rating",
           "design-system-components-rating-展示--in-field",
+          "design-system-components-rating-展示--read-only-product-rating",
           "design-system-components-rating-展示--clear-only-when-optional"
         ],
         "設計規格": [
@@ -1488,7 +1486,6 @@
       "tiers": {
         "展示": [
           "design-system-components-selectmenu-展示--button-trigger",
-          "design-system-components-selectmenu-展示--load-error-retry",
           "design-system-components-selectmenu-展示--option-states",
           "design-system-components-selectmenu-展示--load-error",
           "design-system-components-selectmenu-展示--single-select",
@@ -1533,8 +1530,8 @@
     "separator": {
       "tiers": {
         "展示": [
+          "design-system-components-separator-展示--document-header",
           "design-system-components-separator-展示--horizontal",
-          "design-system-components-separator-展示--vertical",
           "design-system-components-separator-展示--between-sections"
         ],
         "設計規格": [
@@ -1619,8 +1616,7 @@
           "design-system-components-skeleton-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-skeleton-設計原則--usage-guidance",
-          "design-system-components-skeleton-設計原則--shape-match-rule"
+          "design-system-components-skeleton-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1732,8 +1728,7 @@
           "design-system-components-switch-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-switch-設計原則--usage-guidance",
-          "design-system-components-switch-設計原則--readonly-vs-disabled-rule"
+          "design-system-components-switch-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1819,9 +1814,9 @@
     "timepicker": {
       "tiers": {
         "展示": [
-          "design-system-components-timepicker-展示--meeting-slot",
           "design-system-components-timepicker-展示--shop-business-hours",
           "design-system-components-timepicker-展示--employee-shift-schedule",
+          "design-system-components-timepicker-展示--meeting-slot",
           "design-system-components-timepicker-展示--modes",
           "design-system-components-timepicker-展示--with-error",
           "design-system-components-timepicker-展示--flight-departure-time",
@@ -1958,5 +1953,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1007
+  "totalStories": 1002
 }

@@ -996,14 +996,30 @@
     {
       "id": "design-system-components-columns-設計規格--width-states",
       "file": "columns-width-states.png",
-      "rationale": "Columns(BL-757):欄數隨容器寬變的對照。",
+      "rationale": "Columns(BL-757):欄數隨容器寬變、間距分開設的對照(兩組 / 三組)。",
       "assertions": [
         {
-          "name": "兩組之間與換列後的間距都是 loose(16)",
+          "name": "沒設間距時,並排與換列後的間距都是 loose(16)",
           "type": "gap",
-          "selector": "[data-columns]",
+          "selector": "[data-columns]:not([data-column-gap]):not([data-row-gap])",
           "expected": 16,
-          "rationale": "columns.spec.md:並排與上下排的間距是同一個 loose。"
+          "rationale": "columns.spec.md「間距」:兩個方向各自預設 loose。"
+        },
+        {
+          "name": "上下設 loose-2x = 32",
+          "type": "gap",
+          "selector": "[data-row-gap=\"loose-2x\"]",
+          "expected": 32,
+          "axis": "row",
+          "rationale": "columns.spec.md「間距」:loose-2x 由 loose 推出。"
+        },
+        {
+          "name": "只設上下時,左右仍是 loose(16)",
+          "type": "gap",
+          "selector": "[data-row-gap=\"loose-2x\"]",
+          "expected": 16,
+          "axis": "column",
+          "rationale": "columns.spec.md「間距」:沒設的那個方向不受另一個影響。"
         }
       ]
     },

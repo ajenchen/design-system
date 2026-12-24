@@ -48,7 +48,7 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「元件
 | `Drag` | 只服務拖曳(既有的 `getRowCanDrag` 例外:選單搬移也問它,名字不改) | 拖曳與選單共用同一個結果 → 用結果取名(`onRowMove`,不叫 `onRowDragEnd`) |
 | `indent` | 樹的視覺縮排 | 換層級 → `inside` / `out` |
 | `min*` | 只能往上拉的下限(「尺寸參數」第 8 條);子部位的 `<部位>MinWidth` 除外,傳多少就是多少,見下面「尺寸參數」 | 可以調得更小的標準值 → 另取名(`standardRowHeight`) |
-| `rowGap` | CSS 的直向行距 | 一列裡的橫向間距 → `rowColumnGap` |
+| `columnGap` / `rowGap` | CSS 的橫向欄距 / 直向行距(Columns 兩個都收) | 一列裡的橫向間距 → `rowColumnGap` |
 
 ## 關閉 / 移除類 callback canonical(按語意分層,不合併)
 
@@ -121,7 +121,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 
 **規則**:
 1. **撐滿 / 跟內容只准用 `width="fill"` / `width="hug"`**。禁止 `fullWidth` / `block` / `autoWidth` / `autoHeight` / `fluid` / `stretch` / `shouldFitContainer` 這類同義名(外部各家的名字,M23:DS 已有 canonical 就不採外部名)。
-2. **數字一律是 px**。只有需要比例或 CSS 關鍵字的地方才另收字串,現在是 `labelWidth`(`"30%"`)與最大高(`maxHeight="100%"`);`width`、`minWidth`、`maxWidth` 不收(`maxWidth="40rem"` 不行)。rem 固定寬(跟使用者字級縮放)沒有參數管道,刻意要 rem 的地方用 class(DataTable 篩選列兩格,`field-control-group.spec.md`「禁止事項」末條)。
+2. **數字一律是 px**。只有需要比例或 CSS 關鍵字的地方才另收字串,現在是 `labelWidth`(`"30%"`)、最大高(`maxHeight="100%"`)與間距(Columns 的 `columnGap` / `rowGap`:先用跟密度變的建議值,自訂才填數字或 CSS 長度);`width`、`minWidth`、`maxWidth` 不收(`maxWidth="40rem"` 不行)。rem 固定寬(跟使用者字級縮放)沒有參數管道,刻意要 rem 的地方用 class(DataTable 篩選列兩格,`field-control-group.spec.md`「禁止事項」末條)。
 3. **名字要說行為**:是上限就叫 `max*`,不叫 `height` / `width`(浮層的 `width` 不算上限:Dialog、Sheet、Popover 平常就是那麼寬,螢幕放不下才內縮);`fill` 只表示「永遠撐滿」,「依內容、上限是格子」不能叫 `fill`。
 4. **`size` 只表示檔位**,不得拿來當寬度或長度。**只管寬的檔位放在 `width`、不另開 `size`**(Dialog;user 2026-11-15 回「其他的部分照你建議我沒有意見」採納):一個元件只有一個寬度參數,檔名與數字是同一個軸上的值。例外(已存在,不擴張):正方形媒體的 `size` = 邊長 px(Avatar / CircularProgress / AgentLogo;Avatar 另收 `'fill'`)。資料欄位與複合字不受這條管(`FileInfo.size` 位元組、`pageSize` / `maxSize` 是數量 / 位元組)。DataTable 欄定義用 `meta.width` 不用 TanStack `size`,理由同。
 5. **改名 / 移除照下方「相容政策」**,不留舊名。舊名與新寫法的對照在變更帳本(`../../ds-changes.json` 的 `0.1.0-beta.149` 與 `0.1.0-beta.160` 兩節),本檔不抄。
