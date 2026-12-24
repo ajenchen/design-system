@@ -88,26 +88,26 @@ benchmark:
 
 ## 標籤與值的對齊(horizontal;2026-12-16)
 
-**規則**:horizontal 的一列裡,標籤第一行與值第一行內容的中線在同一條錨線上 —— 錨線 = 文字一行(1lh)的中線,值以什麼開頭都一樣(字、人員的頭像、多人頭像、Tag、一組 Tag)。值是字時兩邊同一條基線;值以頭像 / Tag 開頭時,頭像 / Tag 置中在值的第一行,不把標籤往下拉,也不撐高那一行。
+**規則**:horizontal 的一列裡,標籤第一行與值第一行內容的中線在同一條錨線上 —— 錨線 = 文字一行(1lh)的中線,值以什麼開頭都一樣(字、人員的頭像、多人頭像、Tag、一組 Tag)。值是字時兩邊同一條基線,字級不同(例:總計用 `text-h4`)也照基線;值以頭像 / Tag 開頭時,頭像 / Tag 置中在值的第一行,不把標籤往下拉,也不撐高那一行。
 
 **依據**:原則正本(含兩個例外、程式兩層寫法)= `../../patterns/element-anatomy/element-anatomy.spec.md`「第一行中線」。本節只把錨高從 Field 的欄位高換成文字行(DescriptionList 沒有欄位框);Tag 換行時對第一排,也照 `../Field/field.spec.md`「**B. Block control**」的第一排錨點規則。
 
 **做法(住 `description-list.tsx`)**:
 
-1. 列用 `items-start`:dt 與 dd 同字級同行高(上一段「兩者行高均為 1.5」),兩邊第一行從同一個頂開始,值是字就同一條基線。
+1. 標籤與值都以字開頭:列用 `items-baseline`,值放大或縮小都在同一條基線。其中一邊的第一個東西是圖示、圖片、頭像或 Tag:列用 `items-start` —— dt 與 dd 同字級同行高(上一段「兩者行高均為 1.5」),兩邊第一行從同一個頂開始(`description-list.tsx` `ROW_ALIGN`)。
 2. 值以頭像開頭:`PersonDisplay` 自己已經把頭像包成一行高的盒子(item-anatomy `ItemPrefix`),本元件不另外處理。`MultiPersonDisplay`(頭像疊)的根是沒有字的行內盒,照基線放會多出字母下伸那一截,所以它自己靠行頂(`../PeoplePicker/person-display.tsx` 根元素 `align-top`)。
    - 頭像直接放(`Avatar` 本身當值)、評分星列直接放(`Rating` 本身當值):兩者的外框自己靠行頂(`../Avatar/avatar.spec.md`「放進一行字裡」、`../Rating/rating.spec.md`「Size」),本元件再照第 3 點同一條式子上下各收 (1lh − 盒高)/2 —— 置中在值的第一行、列高等於純文字列,任何直徑 / 星高都收:比一行矮的結果為正、比一行高的為負,都不撐高那一行(`description-list.tsx` `VALUE_AVATAR_LINE`、`VALUE_RATING_LINE`)。盒高讀元件自己寫在外框上的值:頭像 `--avatar-size`(直徑;`size` 是任意數字,本元件不列直徑)、星列 `--rating-star-size`(星高)。只認元件自己的標記:頭像的 `data-avatar-size`、星列的 `data-rating-stars`(唯讀精簡版有字、照字的基線放,不帶);只在 horizontal 的值裡生效。
 3. 值是 Tag(一個,或一組):Tag 靠行頂、上下各收 (1lh − Tag 高)/2:第一排中線落在那一行的中線上、其後往下長;只有一排時結果就是置中、列高等於純文字列,換行時群組上緣外凸、下緣同樣收回。Tag 比一行高,結果為負,所以收的是外距(`description-list.tsx` `VALUE_TAG_LINE`)。
    - 一個 Tag = dd 底下直接放的 Tag(行內盒,靠行頂 = Field 的 `items-start`);一組 = dd 底下直接裝 Tag 的容器(consumer 寫的 `flex flex-wrap justify-end gap-1`:值靠右,換行後每一排也靠右;DS 沒有 TagGroup 元件),收在容器上,排與排之間照 `../Tag/tag.spec.md`「圓角與間距」:「Tag 與 Tag 之間：`gap-1`（4px）」,換行後仍是 4px。不收在每個 Tag 身上 —— 那樣換行後上下排只剩 1px,違反 Tag 的 4px。
    - Tag 高取 md:值是 text-body,`../Tag/tag.spec.md`「尺寸」md 那一列。Tag 元件本身與 consumer API 不變;只認 Tag 自己的標記 `data-tag-root`;只在 horizontal 的值裡生效,vertical、DataTable、item 列裡的 Tag 不受影響。
 
-**不用 `items-baseline` 的理由**:第一個子項裡沒有字(頭像、圖示)時,flex 容器的基線以它的盒底合成;`PersonDisplay`(頭像 + 名字)當值時,標籤會被拉到比人名低 6.5px(2026-12-16 實測)。Ant Design Descriptions([來源](https://github.com/ant-design/ant-design/blob/5cb766ba5f5f35b564eac7506be4e63ff8dac573/components/descriptions/style/index.ts#L214-L228))、Polaris DescriptionList([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/DescriptionList/DescriptionList.module.css#L6-L10))、GOV.UK Summary list([來源](https://github.com/alphagov/govuk-frontend/blob/06ed254b9fb22a71b5e11343f4c15251040c74ce/packages/govuk-frontend/src/govuk/components/summary-list/_mixin.scss#L53-L67))也都讓標籤與值從列頂開始,沒有一家用基線對齊整列。
+**圖開頭的列不用 `items-baseline` 的理由**:第一個子項裡沒有字(頭像、圖示)時,flex 容器的基線以它的盒底合成;`PersonDisplay`(有照片的頭像 + 名字)當值時,標籤會被拉到比人名低 6.5px(2026-12-16 實測)。Ant Design Descriptions([來源](https://github.com/ant-design/ant-design/blob/5cb766ba5f5f35b564eac7506be4e63ff8dac573/components/descriptions/style/index.ts#L214-L228))、Polaris DescriptionList([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/DescriptionList/DescriptionList.module.css#L6-L10))、GOV.UK Summary list([來源](https://github.com/alphagov/govuk-frontend/blob/06ed254b9fb22a71b5e11343f4c15251040c74ce/packages/govuk-frontend/src/govuk/components/summary-list/_mixin.scss#L53-L67))也都讓標籤與值從列頂開始,沒有一家用基線對齊整列。反過來,兩邊都是字時不從頂開始:大字的行高跟著變高,標籤會比它高(`text-body-lg` 2px、`text-h4` 4px、`text-h3` 8px,2026-12-24 實測)。
 
 **疊加組合(M5)**:divided(開 / 關)只在列的上下加同一段內距與底線,dt / dd 一起位移,不改下表任何一格;換行只發生在值(`break-all`),標籤對值的**第一行**。
 
 | 值的開頭 | 例 | 值一行 | 值兩行以上 |
 |---|---|---|---|
-| 字 | 日期、檔名、描述 | 同一條基線(0px) | 標籤對第一行,第二行往下長 |
+| 字(任何字級) | 日期、檔名、描述、放大的總計 | 同一條基線(0px) | 標籤對第一行,第二行往下長 |
 | 頭像(包在一行高盒子裡,item-anatomy `ItemPrefix`) | `PersonDisplay`(頭像 + 名字)、`MultiPersonDisplay`(頭像疊) | 頭像置中在第一行,名字與標籤同一條基線(0px),列高 = 純文字列 | 同左,頭像留在第一行 |
 | 頭像 / 評分星列直接放(任何直徑、星高) | 只放一個 `Avatar`(負責人只顯示頭像)、只放一個 `Rating`(滿意度) | 置中在第一行(0px),列高 = 純文字列 | 不換行(一個頭像 / 一列星) |
 | Tag md / lg(一個或一組) | 狀態、優先級、標籤 | 第一排中線對標籤那一行(0px),列高 = 純文字列 | 一組換行:排距 4px,只有第一排對標籤;群組下緣收回,不壓到下一列 |
@@ -116,9 +116,10 @@ benchmark:
 
 - 值的 Tag 照 tag.spec 用 md:收的量照 md 算,放 Tag sm 時中線會比標籤那一行高(一組裡 2px、單一個 4.7px)。
 - 照上面第 3 點收的只有兩種:Tag 是 dd 的直接子項(一個;夾在一段文字裡也算),或 dd 底下直接裝 Tag 的區塊容器(一組,`div` / `flex`)。行內的 `<span>` 包 Tag、或再多包一層,那一行照一般文字行被 Tag 撐高 3px、第一排比標籤低 1.5px。
+- 放大的字前面有圖示時照頂對齊,標籤比字高(`text-h4` 4px);圖示放字後面就照基線。產品自己包的元件裡,字要有自己的元素(`<span>`)才認得出字在前面。
 - 幾個 Tag 直接並排在 dd 裡(沒有 `gap-1` 容器)而換行:每個 Tag 各自收,上下排之間沒有 4px —— 照 tag.spec 用 `gap-1` 容器。
 
-**量測**:瀏覽器閘 `scripts/gates/browser/description-item-first-line-invariant.mjs` 量展示頁「工單詳情」每一格(另插直接放的頭像 20 / 32 / 40 與評分星列 sm / md),divided 開與關各一次:標籤與值第一行的字基線差 ≤ 0.5px;頭像 / 星列與標籤第一行的中線差、頭像 / 星列 / 單排 Tag 的列高與純文字列差,也都 ≤ 0.5px;換行的一組 Tag 排距與 4px 差 ≤ 0.5px,最後一排下緣不超過自己這一列的下緣。
+**量測**:瀏覽器閘 `scripts/gates/browser/description-item-first-line-invariant.mjs` 量展示頁「工單詳情」每一格(另插放大的總計、圖示加字、直接放的頭像 20 / 32 / 40 與評分星列 sm / md),divided 開與關各一次:標籤與值第一行的字基線差 ≤ 0.5px;頭像 / 星列與標籤第一行的中線差、頭像 / 星列 / 單排 Tag 的列高與純文字列差,也都 ≤ 0.5px;換行的一組 Tag 排距與 4px 差 ≤ 0.5px,最後一排下緣不超過自己這一列的下緣。
 
 ## 間距
 
