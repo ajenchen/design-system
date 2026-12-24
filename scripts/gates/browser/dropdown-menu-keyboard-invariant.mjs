@@ -11,7 +11,7 @@
  *   紅: --selftest 以 capture 監聽把 Radix 舊行為造回來(Tab 被吞、Esc 一次全關、點外面後搶回浮鈕),每個情境(E / R / L / Q / T / S / C1 / C2 / F1–F3)都必須判紅;
  *       R 另有修前實跑(2026-12-06,BL-233 升版回歸 D1;同一段送鍵邏輯的探針,建置 = 新鎖檔 dismissable-layer 1.2.2、DS 還沒接
  *       routeEscapeToTopLayer 的 398f16c1):6 輪 6 輪剩 0 層、焦點「更多動作」;修後同一支探針 6 輪 0 輪錯;
- *       L 的對照組在 <html> capture 攔下 Esc(Radix 的 document 監聽照跑、只拿掉 DS 的保險)必須判紅;另有修前實跑(2026-12-07,
+ *       L 的對照組在 Radix 各層聽完之後、DS 的保險之前攔下 Esc(只拿掉 DS 的保險)必須判紅;另有修前實跑(2026-12-07,
  *       建置 = 新鎖檔、DS 還沒有 recoverUnhandledEscape 的 edc64ebd):6 輪 6 輪判紅(剩 1 層、焦點「移動到」),修後 6 輪 0 輪錯;
  *       W1 把開關改回可聚焦且在無障礙樹裡(= Switch 自己接點擊的舊寫法)、W2 點了列就送 Esc(= 選了就關)、W3 吞掉整列上的空白鍵 / Enter,三格都必須判紅;
  *       story 開不起來或層數 / 焦點量不到 = INSTRUMENT-FAIL,不算通過也不算對照組抓到
@@ -37,7 +37,7 @@
  *   L  反方向的空檔(減少動態):開到第二層後,同一段送鍵送 ← 收起第二層、它一離開 DOM 就送 Esc → 0 層、焦點「更多動作」。
  *      減少動態下子選單沒有收合動畫、← 當下卸載;dismissable-layer 1.2 的根那一層要等下一個工作的重繪才掛回 Esc 監聽,
  *      空檔裡的 Esc 沒有任何一層收到、選單不關(0.1.0-beta.161 CI 開合動畫閘 R0「關閉之後 8 秒內目標仍開著」第 8 / 11 輪紅)。
- *      修法 dropdown-menu-keyboard.ts recoverUnhandledEscape
+ *      修法 lib/overlay-escape.ts recoverUnheardEscape(2026-12-24 起所有浮層共用;之前只有選單自己的 recoverUnhandledEscape)
  *   Q  同上但 Esc 連按三下不等(第二、三下落在前一層的收合動畫中)→ 最後 0 層、焦點在「更多動作」
  *   T  第三層按 Tab → 0 層、焦點 = 關著時在觸發鈕上按 Tab 的落點(「分享」)
  *   S  第一層按 Shift+Tab → 0 層、焦點 = 關著時在觸發鈕上按 Shift+Tab 的落點(「指派給我」)
@@ -324,15 +324,14 @@ async function main() {
     if (!(await waitActive('行動 App 改版')) || !(await waitOpen(2))) { rec('L', 'instrument', '前提:→ 開不了第二層'); return }
     // 等第二層開好之後的重繪都跑完(主選單那一層因此拿掉 Esc 監聽):沒等就按 ←,主選單的監聽還掛著、Esc 照常被它接走,量不到空檔
     if (!(await settleAfterInteraction(page, { capMs: 3000 })).ok) { rec('L', 'instrument', '前提:開到第二層後版面 3 秒內沒有靜止'); return }
-    // 對照組 = 修前(DS 沒有「沒有任何一層接到的 Esc」那道保險):Radix 的 document capture 監聽照常先跑,之後在 <html> 的 capture
-    // 把 Esc 攔下、不讓它到 React 的事件系統 —— 只拿掉 DS 那一段,Radix 的行為原封不動
-    if (SELFTEST) await page.evaluate(() => document.documentElement.addEventListener('keydown', (e) => { if (e.key === 'Escape') e.stopPropagation() }, true))
     // 同一段送鍵:送 ←,第二層的節點一離開 DOM(MutationObserver;減少動態下子選單沒有收合動畫、當下卸載)就送 Esc。
     // 此刻 dismissable-layer 1.2 的根那一層還沒掛回 Esc 監聽(要等下一個工作的重繪);真按鍵落不落在這段空檔看機器快慢
-    // (CI 開合動畫閘 R0 第 8 / 11 輪紅、第 7 / 9 輪綠),這一格把它釘住。修法 dropdown-menu-keyboard.ts recoverUnhandledEscape
-    // 「這一下 Esc 有沒有任何一層 Radix 接到」在 <html> 的 capture 讀:Radix 各層的監聽都掛在 document 的 capture、一定先跑,
-    // 接到就 preventDefault;到這裡還沒被 preventDefault = 落在空檔裡(本格要量的情形)。接到了 = 沒量到空檔,儀器失效,不算通過
-    const atEsc = await page.evaluate(() => new Promise((done) => {
+    // (CI 開合動畫閘 R0 第 8 / 11 輪紅、第 7 / 9 輪綠),這一格把它釘住。修法 lib/overlay-escape.ts recoverUnheardEscape
+    // 「這一下 Esc 有沒有任何一層 Radix 接到」在 document 的 capture 讀:Radix 各層的監聽都掛在這裡、比這一支早掛就先跑,接到就 preventDefault;
+    // DS 的保險每一下都把自己重掛成最後一個,一定排在這一支後面(它留住之後不往下傳,在 <html> 讀就什麼都收不到)。
+    // 讀到還沒被 preventDefault = 落在空檔裡(本格要量的情形);接到了 = 沒量到空檔,儀器失效,不算通過。
+    // 對照組 = 修前(DS 沒有那道保險):讀完就停在這裡,DS 的保險與 React 的事件系統都收不到 —— 只拿掉 DS 那一段,Radix 的行為原封不動
+    const atEsc = await page.evaluate((withoutGuard) => new Promise((done) => {
       const from = document.activeElement
       const timer = setTimeout(() => { mo.disconnect(); done(null) }, 3000)
       const mo = new MutationObserver(() => {
@@ -342,15 +341,15 @@ async function main() {
         const target = document.activeElement ?? from
         const focus = (target?.textContent ?? '').trim()
         let layerTookIt = null
-        const probe = (e) => { if (e.key === 'Escape') layerTookIt = e.defaultPrevented }
-        document.documentElement.addEventListener('keydown', probe, true)
+        const probe = (e) => { if (e.key !== 'Escape') return; layerTookIt = e.defaultPrevented; if (withoutGuard) e.stopImmediatePropagation() }
+        document.addEventListener('keydown', probe, true)
         target?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
-        document.documentElement.removeEventListener('keydown', probe, true)
+        document.removeEventListener('keydown', probe, true)
         done({ n, focus, layerTookIt })
       })
       mo.observe(document.body, { childList: true, subtree: true })
       from?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }))
-    }))
+    }), SELFTEST)
     await waitOpen(0)
     await waitActive('更多動作')
     const openAfter = await openCount(); const text = await activeText()
