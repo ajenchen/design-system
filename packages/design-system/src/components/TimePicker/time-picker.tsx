@@ -29,6 +29,7 @@ import {
   nowTimeParts,
   timePartsToString,
   toEnabledTime,
+  withEmptySlotsDisabled,
   type TimeParts,
   type TimeStep,
   type TimeColumnsDisabled,
@@ -270,10 +271,15 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const ownTree = useOwnTreeEvents()
 
     const currentParts = React.useMemo(() => isoToTimeParts(value), [value])
-    const disabledAt = React.useCallback((parts: TimeParts): TimeColumnsDisabled => {
-      const res = disabledTime?.(parts)
-      return { hours: res?.disabledHours, minutes: res?.disabledMinutes, seconds: res?.disabledSeconds }
-    }, [disabledTime])
+    // 停用清單:`disabledTime` 給的,加上「選了也沒有時刻可用」的那一格(time-columns.tsx withEmptySlotsDisabled)
+    const disabledAt = React.useMemo(() => {
+      const none = (): TimeColumnsDisabled => ({})
+      if (!disabledTime) return none
+      return withEmptySlotsDisabled((parts) => {
+        const res = disabledTime(parts)
+        return { hours: res.disabledHours, minutes: res.disabledMinutes, seconds: res.disabledSeconds }
+      }, { minuteStep, secondStep, showSeconds })
+    }, [disabledTime, minuteStep, secondStep, showSeconds])
     // 空值的起點 = 00:00;00:00 被 `disabledTime` 停用時換成第一個可選的 —— 否則先選分會把停用的 0 點一起寫出去
     const emptyStart = (): TimeParts => {
       const zero = { hours: 0, minutes: 0, seconds: 0 }

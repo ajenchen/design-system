@@ -102,6 +102,30 @@ export function nowTimeParts(now: Date, { minuteStep, secondStep, showSeconds }:
   }
 }
 
+/**
+ * 各欄的停用清單,連「選了也沒有時刻可用」的那一格一起算進去:某個時底下的分(分底下的秒)全部停用,那個時本身也停用
+ *(同「那半天 12 個時全部停用時,上下午那一格也停用」)。沒算進去時那一格看起來可選,滑鼠點了沒反應、方向鍵停在它前面過不去。
+ */
+export function withEmptySlotsDisabled(
+  disabledAt: (parts: TimeParts) => TimeColumnsDisabled,
+  { minuteStep, secondStep, showSeconds }: { minuteStep: TimeStep; secondStep: TimeStep; showSeconds: boolean },
+): (parts: TimeParts) => TimeColumnsDisabled {
+  const minuteEmpty = (parts: TimeParts) => {
+    const off = showSeconds ? disabledAt(parts).seconds : undefined
+    return Boolean(off?.length) && buildRange(60, secondStep).every((second) => off?.includes(second))
+  }
+  const hourEmpty = (parts: TimeParts) => {
+    const off = disabledAt(parts).minutes
+    return buildRange(60, minuteStep).every((minutes) => off?.includes(minutes) || minuteEmpty({ ...parts, minutes }))
+  }
+  return (parts) => {
+    const off = disabledAt(parts)
+    const hours = buildRange(24, 1).filter((hour) => !off.hours?.includes(hour) && hourEmpty({ ...parts, hours: hour }))
+    const minutes = buildRange(60, minuteStep).filter((minute) => !off.minutes?.includes(minute) && minuteEmpty({ ...parts, minutes: minute }))
+    return { ...off, hours: [...(off.hours ?? []), ...hours], minutes: [...(off.minutes ?? []), ...minutes] }
+  }
+}
+
 /** 這個時刻是不是不可選(停用清單依這個時刻自己算;沒有秒欄時不看秒) */
 export function isTimeDisabled(parts: TimeParts, disabledAt: (parts: TimeParts) => TimeColumnsDisabled, showSeconds: boolean): boolean {
   const off = disabledAt(parts)

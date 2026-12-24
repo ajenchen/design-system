@@ -203,6 +203,7 @@ Panel 展開後的 column picker 結構(12 小時制,例 zh-TW;24 小時語系�
 ### 驗證時機
 - **每次欄位選取(時 / 分 / 秒任一改變)當下即 commit value 給 `onChange`**(eager commit,非 OK 才送)。OK 鈕(「確定」)只負責關閉 Panel,不另行 commit。DatePicker 帶時間又不需確認時,面板右下那顆是同一條、同一個樣子(`../DatePicker/date-picker.spec.md`「行為」)。`此刻` 按鈕則一次 commit 當前時間並關閉 Panel;依 `minuteStep` / `secondStep` 取最近一格,不跨小時
 - `disabledTime` 在 Panel 開啟時套用(selected hour 改變會重算 disabledMinutes);停用的時刻不寫進值:換了時之後原本的分變成不可選、或空值的起點 00:00 不可選時,落到第一個可選的(同切上下午那條),「此刻」落在停用的時刻時按不得,滑過 / 聚焦顯示原因「現在的時間不可選」(做法同 DatePicker,`../DatePicker/date-picker.spec.md`「不可選日期」)。那個值不可選就停用,同 [rc-picker(Ant 的面板)](https://github.com/react-component/picker/blob/ce15063aee1c9dde9155fa98531d0a14d93360f7/src/PickerInput/Popup/Footer.tsx#L73-L91)、[Element Plus](https://github.com/element-plus/element-plus/blob/2d4feb2952e68bc07a2a109fdda0ab3f2ff47b07/packages/components/date-picker-panel/src/date-picker-com/panel-date-pick.vue#L212)、[MUI X 捷徑](https://github.com/mui/mui-x/blob/4dd2a2eb1ab206288b2095a99a0117adf9c20bb4/packages/x-date-pickers/src/PickersShortcuts/PickersShortcuts.tsx#L85);三家都不附原因,原因那句字是【AI 推導】,附法照 `../Tooltip/tooltip.spec.md`「觸發點是停用的控件」
+- 選了也沒有時刻可用的那一格一樣停用:某個時底下的分全部停用,那個時就停用(分底下的秒同一條),滑鼠點不到,`↑` `↓` 與 `Home` / `End` 都跳過。`disabledTime` 只給了分、沒把那個時列進 `disabledHours` 也一樣【AI 推導:同「顯示格式化」那半天 12 個時全部停用時上下午那一格也停用】
 - form-level 必填驗證 → 外層 `<Field>` + `<FieldError>` 承擔
 
 ### Loading

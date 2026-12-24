@@ -13,6 +13,7 @@
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#鍵盤 「| Esc | 關 Panel(已選的值留著 —— 選取當下就送出了,不是放棄) |」
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#鍵盤 「| ↑ / ↓ | 欄內上下選(每次移動即 commit,無 highlight 中間態);目前的值不在步進上時,到上 / 下一個列得出來的值(分 37、步進 15:↓ 45、↑ 30) |」
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#驗證時機 「- `disabledTime` 在 Panel 開啟時套用(selected hour 改變會重算 disabledMinutes);停用的時刻不寫進值:換了時之後原本的分變成不可選、或空值的起點 00:00 不可選時,落到第一個可選的(同切上下午那條),「此刻」落在停用的時刻時按不得,滑過 / 聚焦顯示原因「現在的時間不可選」」
+// @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#驗證時機 「- 選了也沒有時刻可用的那一格一樣停用:某個時底下的分全部停用,那個時就停用(分底下的秒同一條),滑鼠點不到,`↑` `↓` 與 `Home` / `End` 都跳過。」
 // ═══════════════════════════════════════════════════════════════════════════
 // 可輸入 DatePicker 的開啟行為 —— 滑鼠留在輸入框、鍵盤進日曆
 // ═══════════════════════════════════════════════════════════════════════════
@@ -72,6 +73,8 @@ const RULES = {
   noon: { disabledTime: () => ({ disabledHours: [12] }) },
   zero: { disabledTime: () => ({ disabledHours: [0] }) },
   noonHalf: { disabledTime: (p) => ({ disabledMinutes: p.hours === 12 ? [30] : [] }) },
+  tenEmpty: { disabledTime: (p) => ({ disabledMinutes: p.hours === 10 ? Array.from({ length: 60 }, (_, i) => i) : [] }) },
+  halfEmpty: { disabledTime: (p) => ({ disabledSeconds: p.minutes === 30 ? Array.from({ length: 60 }, (_, i) => i) : [] }) },
 }
 const KINDS = { date: DatePicker, range: DatePicker.Range, time: TimePicker }
 function Case({ spec }) {
@@ -197,6 +200,13 @@ const H_ROWS={
     await h.show({kind:'time',rule:'zero',props:{locale:'en-GB'}}); await h.d.click(hField); await h.d.click(hOption('分','30')); const a=await h.expect(['01:30'])
     await h.show({kind:'time',rule:'noonHalf',value:'09:30',props:{locale:'en-GB',minuteStep:15}}); await h.d.click(hField); await h.d.click(hOption('時','12')); const b=await h.expect(['12:00'])
     return [a,b].filter(Boolean).join(';')||null }},
+  'T-empty-hour':{title:'10 點的分全部停用(時本身沒列進停用):10 點那一格也停用,↓ 由 09 跳到 11、↑ 由 11 跳到 09,停用的時刻一次都不送;秒全部停用的分同一條',run:async(h)=>{
+    const bad=[]; const hour='[role="listbox"][aria-label="時"]'
+    for(const [value,key,want] of [['09:30','ArrowDown','11:30'],['11:30','ArrowUp','09:30']]){ await h.show({kind:'time',rule:'tenEmpty',value,props:{locale:'en-GB'}}); await h.d.click(hField)
+      if(!await h.page.locator(hOption('時','10')).isDisabled()) bad.push('10 點那一格看起來可選')
+      await h.d.focus(hour); await h.d.press(key); bad.push(await h.expect([want])) }
+    await h.show({kind:'time',rule:'halfEmpty',value:'09:29:00',props:{locale:'en-GB',showSeconds:true}}); await h.d.click(hField); await h.d.focus('[role="listbox"][aria-label="分"]'); await h.d.press('ArrowDown'); bad.push(await h.expect(['09:31:00']))
+    return bad.filter(Boolean).join(';')||null }},
   'T-off-step':{title:'值不在步進上(14:37、步進 15):↓ → 14:45、↑ → 14:30',run:async(h)=>{
     const bad=[]
     for(const [key,want] of [['ArrowDown','14:45'],['ArrowUp','14:30']]){ await h.show({kind:'time',value:'14:37',props:{locale:'en-GB',minuteStep:15}}); await h.d.click(hField); await h.d.focus('[role="listbox"][aria-label="分"]'); await h.d.press(key); bad.push(await h.expect([want])) }
@@ -226,6 +236,7 @@ const H_MUTANTS=[
   {title:'時間欄「此刻」不看停用',file:H_TP,red:['T-now'],run:['T-enabled-start'],apply:(s)=>replaceOnce(replaceOnce(replaceOnce(s,/unavailable=\{nowUnavailable\}/,'unavailable={false}'),/if \(isTimeDisabled\(next, disabledAt, showSeconds\)\) return\n/,'\n'),/      commitDraft\(next\)\n      setOpen\(false\)/,'      onChange?.(timePartsToString(next, showSeconds))\n      setOpen(false)')},
   {title:'時間欄「此刻」停用時不說原因',file:H_NOWBTN,red:['T-now'],run:['T-enabled-start'],apply:(s)=>replaceOnce(s,/<TooltipContent>\{reason\}<\/TooltipContent>/,'')},
   {title:'時間欄把停用的時刻寫出去',file:H_TP,red:['T-enabled-start'],run:['T-now','T-off-step'],apply:(s)=>replaceOnce(replaceOnce(s,/const next = toEnabledTime\(picked, disabledAt, \{ minuteStep, secondStep, showSeconds \}\)/,'const next = picked'),/return toEnabledTime\(zero, disabledAt, \{ minuteStep, secondStep, showSeconds \}\) \?\? zero/,'return zero')},
+  {title:'沒有時刻可用的那一格沒算停用',file:H_TP,red:['T-empty-hour'],run:['T-enabled-start','T-off-step'],apply:(s)=>replaceOnce(s,/return withEmptySlotsDisabled\(\(parts\) => \{/,'return ((read) => read)((parts) => {')},
   {title:'欄內方向鍵用格子的位置比(值不在步進上就跳到第一格)',file:H_TC,red:['T-off-step'],run:['T-enabled-start'],apply:(s)=>replaceOnce(s,/values\.find\(\(v\) => v > selected && /,'values.find((v, i) => i > values.indexOf(selected) && ')},
   {title:'時刻借今天來寫',file:H_TP,red:['T-dst'],run:['T-off-step'],apply:(s)=>replaceOnce(s,/new Date\(2000, 0, 1, parts\.hours, parts\.minutes, parts\.seconds\)/,'new Date(new Date().setHours(parts.hours, parts.minutes, parts.seconds, 0))')},
 ]
