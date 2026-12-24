@@ -1772,7 +1772,8 @@ const BLOCKS = {
       if (!q) continue
       // en-US 的 WN5 在翻月之前量(Inspector 開在 2026 年 7 月:週數 27–31,兩位數)
       if (tag === 'en-US') judgeWeekBox('WN5-md-en-US', await page.evaluate(WEEK_BOX_PROBE))
-      for (let i = 0; i < 5; i++) await page.getByRole('button', { name: '下個月', exact: true }).click()
+      // 檢閱器換成英文時,箭頭名稱也一起換(calendar.anatomy.stories.tsx `ENGLISH_TOOLBAR`)
+      for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Next month', exact: true }).click()
       if (mutate?.after) await page.evaluate(mutate.after)
       const year = await page.evaluate(() => {
         const cell = document.querySelector('[role="grid"] [data-calendar-day="2027-01-01"]')
