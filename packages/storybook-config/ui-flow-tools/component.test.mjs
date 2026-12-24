@@ -170,6 +170,26 @@ test('元件收到會產生內容的函式時，最外層照標，裡面不猜',
   assert.deepEqual(identify(tree(plain, 'div', 'span').span), { within: 'DataTable' })
 })
 
+test('分不出觸發器是誰寫的時，跟旁邊的內部元素一樣不標', () => {
+  const piece = element('div', { title: '產品會議' })
+  const trigger = element(DialogTrigger, { asChild: true, children: piece })
+  const copy = element('div', { ...piece.props, onFocus: a })
+  // 表格收到會產生內容的函式：觸發器可能是表格自己寫的，也可能是函式回傳的。
+  const table = element(DataTable, { actions: () => {} })
+  assert.deepEqual(identify(tree(table, 'section', trigger, copy).div), {})
+  // 中間隔著明確由別人放進去的容器時也一樣。
+  const panel = element(Dialog, { children: trigger })
+  assert.deepEqual(identify(tree(table, 'section', panel, 'p', trigger, copy).div), {})
+  // 確定是使用的人傳進來的，照舊標觸發器。
+  const given = element(DataTable, { actions: () => {}, children: trigger })
+  assert.deepEqual(identify(tree(given, 'section', trigger, copy).div), { component: 'DialogTrigger / SheetTrigger' })
+  // 認得出真正的元件時照標。
+  const own = element(DialogTrigger, { asChild: true, children: element(forward) })
+  assert.deepEqual(identify(tree(table, 'section', own, element(forward, { onClick: a }), 'button').button), { component: 'Button' })
+  // 沒有觸發器的內部元素照舊不猜。
+  assert.deepEqual(identify(tree(table, 'section', 'span').span), {})
+})
+
 test('資料再多、層數再深，最外層的元件照標', () => {
   const rows = Array.from({ length: 2500 }, (_, id) => Object.fromEntries(Array.from({ length: 8 }, (_, k) => ['c' + k, id * k + ' 筆'])))
   const table = element(DataTable, { data: rows, columns: [{ id: 'name' }] })
