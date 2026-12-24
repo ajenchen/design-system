@@ -87,9 +87,10 @@ export interface FieldContextValue {
 
 export const FieldContext = React.createContext<FieldContextValue | null>(null)
 
-/** 讓 primitive（Checkbox/Switch/Radio/Button/Input 等）讀 Field context */
-export function useFieldContext(): FieldContextValue | null {
-  return React.useContext(FieldContext)
+/** 讓 primitive（Checkbox/Switch/Radio/Button/Input 等）讀 Field context;放在 Field 裡的表格,表格裡讀到的沒有 `labelId`(FieldInTableProvider) */
+export function useFieldContext(): FieldInTable | null {
+  const [ctx, inTable] = [React.useContext(FieldContext), React.useContext(FieldInTableContext)]
+  return ctx && ctx.id === inTable?.id ? inTable : ctx
 }
 
 /**
@@ -106,8 +107,9 @@ export function useFieldContext(): FieldContextValue | null {
  */
 const FieldSurfaceContext = React.createContext<FieldSurface | null>(null)
 
-/** 表格格子外面那個 Field 的 id(只有表格放在 Field 裡時才有值;FieldSurfaceProvider 給、useFieldControlIdentity 讀) */
-const FieldOutsideCellContext = React.createContext<string | null>(null)
+/** 放在 Field 裡的表格,表格裡讀到的那個 Field:少了標籤,停用、模式、尺寸等照舊(FieldInTableProvider 給;useFieldContext、useFieldControlIdentity 讀) */
+type FieldInTable = Omit<FieldContextValue, 'labelId'> & { labelId: string | undefined }
+const FieldInTableContext = React.createContext<FieldInTable | null>(null)
 
 /**
  * Helper: 取當前 surface,fall back 'form'。
@@ -148,12 +150,14 @@ export function FieldSurfaceProvider({
   surface: FieldSurface
   children: React.ReactNode
 }): React.ReactElement {
-  const outerFieldId = React.useContext(FieldContext)?.id
-  const provided = React.createElement(FieldSurfaceContext.Provider, { value: surface }, children)
-  // 表格放在 Field 裡:記住「格子外面那個 Field」,格子裡的控件不拿它的 id 與標籤(useFieldControlIdentity)。不在 Field 裡的表格不多一層
-  return surface === 'table-cell' && outerFieldId != null
-    ? React.createElement(FieldOutsideCellContext.Provider, { value: outerFieldId }, provided)
-    : provided
+  return React.createElement(FieldSurfaceContext.Provider, { value: surface }, children)
+}
+
+/** 整張表包一層(DataTable):表格放在 Field 裡時,裡面的控件不拿這個 Field 的 id 與標籤 —— 內建的格子、產品自己寫的 `cell`、表頭、列操作都算(field.spec.md「一個 Field 放一組控件」)。不在 Field 裡什麼都不變 */
+export function FieldInTableProvider({ children }: { children: React.ReactNode }): React.ReactElement {
+  const field = React.useContext(FieldContext)
+  const inTable = React.useMemo(() => field && { ...field, labelId: undefined }, [field])
+  return React.createElement(FieldInTableContext.Provider, { value: inTable }, children)
 }
 
 /**
@@ -527,7 +531,7 @@ export function useFieldFillHeight(active: boolean = true): void {
  * - 第一個控件拿 Field 的 id —— `<FieldLabel>` 的 `for`、錯誤摘要的 `#id` 連結指到它。
  * - 其餘用自己的 id、名字改由 `aria-labelledby` 接欄位標籤;修前每個控件都掛同一個 id,`for` 只認第一個,後面的原生輸入框就沒有名字。
  * - 使用端自己給的 `id` / `aria-label` / `aria-labelledby` 一律優先;控件有自己的原生 `<label>`(`htmlFor` 指到它或包住它)時念那一個,不接欄位標籤。
- * - 表格放在 Field 裡時,格子裡的控件不是這個 Field 的控件:不拿它的 id 與標籤(名字由表格給)。
+ * - 表格放在 Field 裡時,格子裡的控件不是這個 Field 的控件:不拿它的 id 與標籤(名字由表格給;FieldInTableProvider)。
  *
  * `labelledBy` 給不是原生表單元素的觸發欄位(`role="combobox"` 的 div 等);`inputLabelledBy` 給原生輸入框與按鈕(拿到 Field 的 id 時由
  * `<label for>` 命名,不用再接)。`claims` = false:這個模式畫面上沒有掛 id 的元素(例:Select 的純顯示),不佔 Field 的 id。
@@ -538,10 +542,10 @@ export function useFieldControlIdentity(
   claims: boolean = true,
 ): { id: string | undefined; labelledBy: string | undefined; inputLabelledBy: string | undefined } {
   const ctx = React.useContext(FieldContext)
-  const outsideCell = React.useContext(FieldOutsideCellContext)
+  const inTable = React.useContext(FieldInTableContext)
   const fallbackId = React.useId()
   const [taken, setTaken] = React.useState(false)
-  const field = ctx && ctx.id !== outsideCell ? ctx : null
+  const field = ctx && ctx.id !== inTable?.id ? ctx : null
   const claim = own.id == null && claims ? field?.claimControlId : undefined
   React.useLayoutEffect(() => claim?.(setTaken, fallbackId), [claim, fallbackId])
   // 自己的 id 掛上元素之後才比得出誰在前面;每次重繪都比,控件在自己的小元件裡換位置時 Field 不會重繪

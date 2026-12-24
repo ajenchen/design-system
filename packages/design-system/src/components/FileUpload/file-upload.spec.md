@@ -102,7 +102,7 @@ FileUpload 是**拖放 / 點擊上傳區塊**——可拖曳檔案進入或點�
 
 **只換文字**(例:加檔案大小提示)→ 傳 `title` / `description`,原本的結構與拖曳狀態都保留。
 
-**覆寫**(要換結構時):`variant="dropzone"` 傳 children 時整個替換(不渲染 Empty),例:加範例圖(「拖拉一張 JPG 進來」)、加機構 branding(CompanyLogo + 客製文案)。`variant="button"` 固定渲染以 `buttonLabel` 命名的原生 DS Button，忽略 `children`、`title`、`description`。
+**覆寫**(要換結構時):`variant="dropzone"` 傳 children 時整個替換(不渲染 Empty),例:加範例圖(「拖拉一張 JPG 進來」)、加機構 branding(CompanyLogo + 客製文案)。children 就是拖放區的直接子元素,中間不多包一層:寫在 `className`、給直接子元素的樣式(例:`*:mb-10`)套得到。`variant="button"` 固定渲染以 `buttonLabel` 命名的原生 DS Button，忽略 `children`、`title`、`description`。
 
 ---
 
