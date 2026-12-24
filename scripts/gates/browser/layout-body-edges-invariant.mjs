@@ -143,7 +143,7 @@ import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
 import {
-  INSTRUMENT_FAIL_MARKER, launchBrowser, launchBrowserOrSkip, openStory, ownSurfacePosition, requireFreshStorybookBuild, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
+  closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowser, launchBrowserOrSkip, openStory, ownSurfacePosition, requireFreshStorybookBuild, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
 import { classifyFirst, installPageKit } from './header-first-gap-invariant.mjs'
 import { bottomWant, classifyBox, FOLLOW_STEP } from './header-content-sides-invariant.mjs'
@@ -1680,7 +1680,7 @@ async function runScan(firstBrowser, server, exSel, shard = { i: 0, n: 1 }, ex =
       }
       console.log(`  · 跨片登記補量:判 ${staleChecked.size} 筆的過期(補量後對到 ${[...staleChecked].filter((k) => seen.has(k)).length} 筆)`)
     }
-  } finally { await Promise.all(workers.slice(1).map((w) => w.b.close().catch(() => {}))) }
+  } finally { await Promise.all(workers.slice(1).map((w) => closeBrowserBetweenRounds(w.b).catch(() => {}))) }
   console.log(`掃了 ${ids.length} 則(${workers.length} 個瀏覽器,${Math.round((Date.now() - t0) / 1000)} 秒):有容器 ${withContainers.size} 則;量測 ${rows.length} 筆`)
   if (triggerCovered.length) {
     console.log(`  · 被一開頁就開著的浮層蓋住、本來就點不到的觸發點 ${triggerCovered.length} 個(不點、不算儀器失效;每次重量):`)
@@ -2784,7 +2784,7 @@ if (isDirectRun(import.meta.url)) {
     console.error(`✗ ${instrumentLine(GATE_NAME, error)}`)
     exitCode = 2
   } finally {
-    await browser?.close().catch(() => {})
+    await closeBrowserBetweenRounds(browser).catch(() => {})
     await server?.stop().catch(() => {})
   }
   process.exit(exitCode)
