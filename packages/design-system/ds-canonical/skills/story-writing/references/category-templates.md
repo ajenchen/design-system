@@ -12,8 +12,8 @@
 | `hasSizes` | 哪些尺寸跟著改，哪些固定 | 設計規格 `SizeMatrix` |
 | `hasInteractiveStates` | 聚焦、停用或載入時，哪些操作和外觀改變 | 設計規格 `StateBehavior` |
 | `isOverlay` | 如何開啟、操作和關閉 | 展示實際入口。用 `OpenSnapshot`、`defaultOpen` 或 `open` 驗證開啟狀態。用 `useState(true)` 時須將狀態傳給浮層的 `open`。模態浮層預先開啟的範例標 `test-only` |
-| `isInputLike` | 怎麼發現輸入錯誤、如何修正 | 展示 `WithError` 或 `ErrorState` |
-| `isSelectionMulti` | 多個選項如何一起操作 | 展示 `VerticalGroup` 或 `Group`。勾選、半選與停用的對照歸規格頁 |
+| `isInputLike` | 怎麼發現輸入錯誤、如何修正 | 公開範例裡真的出現錯誤：畫出 `FieldError`，或操作步驟驗到欄位標成錯誤。範例名稱不限，`test-only` 的不算 |
+| `isSelectionMulti` | 多個選項如何一起操作 | 公開範例裡真的畫一組，例如 `CheckboxGroup`，範例名稱不限，`test-only` 的不算。勾選、半選與停用的對照歸規格頁 |
 | `isSelectionSingle` | 切換開關或改選一項的結果 | 依操作展示。單獨的開關不必多造一組 |
 | `isStructural`、`hasActions` | 結構、選取範圍如何影響可用操作 | 展示改變操作的關鍵條件，例如選取資料後才能批次處理 |
 | `isMatrixHeavy` | 多種外觀能否獨立調整 | 規格頁分開比較各項差異，只有互相影響的組合才交叉比較 |
@@ -22,12 +22,12 @@
 
 ### 既有情境已涵蓋要求時
 
-- 浮層、輸入錯誤或群組已由其他名稱的公開範例完整呈現，在展示檔註明對應關係。每行只對應一項已宣告的能力，指向同檔可見的匯出名稱並說明實際操作。更名或合併時一起更新。測試和待辦事項都不能代替它。
+- 公開範例已經完整呈現，但檢查讀不出來，才在展示檔註明對應關係。例如錯誤說明由元件自己畫，或清單的錯誤歸打開它的欄位。每行只對應一項已宣告的能力，指向同檔可見的匯出名稱並說明實際操作。更名或合併時一起更新。測試和待辦事項都不能代替它。
 - 樣式、尺寸、狀態對照若不適用，依[設計規格頁](anatomy-standard.md#哪些章節可以省略)逐章說明。展示頁的註解不能免除規格頁的要求。
 - 圖示只換位置就合為 `WithIcon`。停用情境若值得單列，名稱用 `Disabled`。確有不同操作才在檔首五行內用 `// @story-split-rationale:` 解釋拆分原因。
 
 ```ts
-// @story-trait-rationale: isInputLike -> InField — 退件原因欄已同時顯示錯誤外框和修正提示。
+// @story-trait-rationale: isInputLike -> ErrorText — 錯誤說明由欄位自己畫：離開後不是網址，就出現紅框和修正提示。
 ```
 
 `check_story_invariants.sh` 的 R2、R3 檢查拆分、表中前六項對應位置和註解。每一列的實際行為仍須操作確認。若規格與元件不符，依 `story-rules.md` 的雙向檢閱流程查證，不為通過檢查改寫能力宣告。

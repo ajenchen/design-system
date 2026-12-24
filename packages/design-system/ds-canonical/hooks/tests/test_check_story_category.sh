@@ -226,10 +226,10 @@ STORY_REL="src/design-system/components/Foo/foo.stories.tsx"
 STORY_PATH="$TMP_PROJ/$STORY_REL"
 cat > "$STORY_PATH" <<EOF
 export const Default = {};
-export const WithError = {};
+export const WithError = { render: () => <FieldError>請輸入姓名</FieldError> };
 EOF
 run_proposed_hook "export const Default = {};" "$STORY_PATH" "$STORY_REL"
-if [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q "missing WithError"; then
+if [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q "isInputLike → missing"; then
   echo "  PASS  Test 9 old-disk export gives no proposed-state credit"; PASS=$((PASS+1))
 else
   echo "  FAIL  Test 9 (exit=$EXIT, output=${STDOUT:0:200})"
@@ -253,7 +253,7 @@ cat > "$STORY_PATH" <<EOF
 export const Baseline = {};
 EOF
 run_proposed_hook "export const Baseline = {};" "$STORY_PATH" "$STORY_REL"
-if [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q "missing WithError"; then
+if [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q "isInputLike → missing"; then
   echo "  PASS  Test 10 stale disk marker gives no proposed-state exemption"; PASS=$((PASS+1))
 else
   echo "  FAIL  Test 10 (exit=$EXIT, output=${STDOUT:0:200})"
@@ -349,7 +349,7 @@ traits:
 EOF
 run_hook "// @story-trait-rationale: isSelectionMulti -> Baseline — Baseline demonstrates how to select multiple options.
 export const Baseline = {};" "$TMP_PROJ/src/design-system/components/Foo/foo.stories.tsx"
-if [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q "isInputLike → missing WithError" && ! echo "$STDOUT" | grep -q "isSelectionMulti → missing"; then
+if [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q "isInputLike → missing" && ! echo "$STDOUT" | grep -q "isSelectionMulti → missing"; then
   echo "  PASS  Test 15 exact-trait scope enforced"; PASS=$((PASS+1))
 else
   echo "  FAIL  Test 15 (exit=$EXIT, output=${STDOUT:0:260})"
@@ -492,6 +492,35 @@ export const Basic = {}
 export const InField = { tags: ['test-only'] }" "target export missing: InField"
 check_coverage "20e 移除最後一個 trait 後還留著舊理由" "" "$reason
 export const InField = {}" "trait not declared in spec: isInputLike"
+
+# 21) 一組選項要真的畫在讀者看得到的範例裡，不看範例叫什麼名字。
+group="import { FooGroup } from './foo-group'"
+check_coverage "21a 別的名字的公開範例畫了一組" isSelectionMulti "$group
+export const PickReports = { render: () => <FooGroup><Foo /></FooGroup> }"
+check_coverage "21b 一組寫在範例共用的小元件裡" isSelectionMulti "$group
+const Reports = () => <FooGroup />
+export const PickReports = { render: () => <Reports /> }"
+check_coverage "21c 只有隱藏的範例畫了一組" isSelectionMulti "$group
+export const PickOne = { render: () => <Foo /> }
+export const VerticalGroup = { tags: ['test-only'], render: () => <FooGroup /> }" "isSelectionMulti → missing"
+check_coverage "21d 公開的和隱藏的各畫一組" isSelectionMulti "$group
+export const PickReports = { render: () => <FooGroup><Foo /></FooGroup> }
+export const VerticalGroup = { tags: ['test-only'], render: () => <FooGroup /> }"
+check_coverage "21e 名字叫 Group，裡面只有一個" isSelectionMulti "$group
+export const Group = { render: () => <Foo /> }" "isSelectionMulti → missing"
+check_coverage "21f 說明版面用的分組不是元件" isSelectionMulti "import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+export const PickOne = { render: () => <ExampleGroup><Foo /></ExampleGroup> }" "isSelectionMulti → missing"
+check_coverage "21g 只在註解裡提到" isSelectionMulti "$group
+// 一組的寫法見 <FooGroup />
+export const PickOne = { render: () => <Foo /> }" "isSelectionMulti → missing"
+
+# 22) 輸入錯誤要真的畫在讀者看得到的範例裡，不看範例叫什麼名字。
+check_coverage "22a 別的名字的公開範例畫出錯誤說明" isInputLike "export const ReturnForm = { render: () => <Field invalid><Foo /><FieldError>請填原因</FieldError></Field> }"
+check_coverage "22b 操作步驟驗到欄位標成錯誤" isInputLike "export const ClosedDays = { play: async () => { await expect(input).toHaveAttribute('aria-invalid', 'true') } }"
+check_coverage "22c 只有隱藏的範例畫出錯誤" isInputLike "export const Basic = { render: () => <Foo /> }
+export const WithError = { tags: ['test-only'], render: () => <FieldError>請填原因</FieldError> }" "isInputLike → missing"
+check_coverage "22d 名字叫 WithError，裡面沒有錯誤" isInputLike "export const WithError = { render: () => <Foo /> }" "isInputLike → missing"
+check_coverage "22e 只驗到沒有標成錯誤" isInputLike "export const Basic = { play: async () => { await expect(input).not.toHaveAttribute('aria-invalid', 'true') } }" "isInputLike → missing"
 teardown_proj
 
 # ── Summary ─────────────────────────────────────────────────────────────────
