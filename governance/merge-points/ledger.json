@@ -18604,6 +18604,217 @@
           "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"verify-authority-candidate","jobName":"Verify authority candidate without credentials","step":"Execute protected-base governance policy against candidate data"},{"job":"verify-browser-calendar-month","jobName":"Verify browser(calendar month skeleton gate) (3/4)","step":"Calendar month skeleton invariant (browser)"},{"job":"verify-browser-cursor","jobName":"Verify browser(docs race + virtual cursor + devmode)","step":"Docs race, virtual cursor and Devmode gates (browser)"},{"job":"verify-browser-select-all","jobName":"Verify browser(multi-select footer) (a)","step":"Multi-select footer label/state (browser)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
         }
       }
+    },
+    {
+      "id": "168-mp-next32",
+      "at": "2026-12-24T01:38:53.336Z",
+      "version": "0.1.0-beta.168",
+      "head": "772ecabee5d6e8ca711b45c1378dce4ecd028879",
+      "covers": [
+        "c2d1dd5eb0140e147a00ed1a3fca836c975b64f7",
+        "5f3b706cfc9f6ec102cbe27c7d36baf487ee5982",
+        "caaca295f3be131823ac7fff0003f4d02d5933d4",
+        "3d5985df3824ca40a7d71d356789a1f74df105d7",
+        "fba326e51cb8cd5468f43c0ed6a318c0b848ef65",
+        "04ca8064ea6903afa3e074df7d33e91c558cb39d",
+        "3b1b60749e194996dd8931407c36a39bb227a11c",
+        "d2e7e0a5a329549aa001fd2913ad873bc23ecb05"
+      ],
+      "packages": [
+        {
+          "name": "last-p4",
+          "agents": ["6caea4c1-8ea1-58fd-96c6-d86e320f61cb"],
+          "tokens": {"input":80,"output":49752,"cacheRead":8861845,"cacheWrite":282578,"total":9194255,"fresh":332410},
+          "wallMinutes": 27.72,
+          "roles": {"implement":1,"review":0},
+          "perRole": {"implement":{"fresh":332410,"total":9194255},"review":{"fresh":0,"total":0}},
+          "split": {"product":332410,"tool":0,"readOnly":0},
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "budget": {"agents":1,"tokens":2000000,"metric":"fresh","wallMinutes":52,"governanceSharePercent":30,"from":"draft"},
+          "over": [],
+          "unmeasured": [],
+          "requiredFixes": 1,
+          "returns": 1
+        },
+        {
+          "name": "last-s3",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {"agents":1,"tokens":1500000,"metric":"fresh","wallMinutes":52,"governanceSharePercent":10,"from":"draft"},
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": 1,
+          "returns": 1,
+          "usageUnmeasured": "這一台同一天還做了別的包,紀錄分不出這一包花了多少"
+        },
+        {
+          "name": "last-p",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {"agents":1,"tokens":600000,"metric":"fresh","wallMinutes":55,"governanceSharePercent":30,"from":"draft"},
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": 3,
+          "returns": 1,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        },
+        {
+          "name": "last-s4",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {"agents":1,"tokens":1500000,"metric":"fresh","wallMinutes":52,"governanceSharePercent":30,"from":"draft"},
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": 1,
+          "returns": 1,
+          "usageUnmeasured": "同一個工作階段還在做給使用者看的那一頁,分不出這一包花多少"
+        },
+        {
+          "name": "last-d",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {"agents":1,"tokens":2600000,"metric":"fresh","wallMinutes":38,"governanceSharePercent":30,"from":"draft"},
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": 0,
+          "returns": 0,
+          "usageUnmeasured": "同一個工作階段還做了捲動根因查證與流程畫布的驗收,分不出這一包花多少"
+        },
+        {
+          "name": "coord27",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {"agents":9,"tokens":6000000,"metric":"fresh","wallMinutes":600,"governanceSharePercent":30,"from":"draft"},
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": 0,
+          "returns": 0,
+          "usageUnmeasured": "協調者分工與合回時順手做,沒有分開量"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 3947,
+          "output": 1344371,
+          "cacheRead": 501337070,
+          "cacheWrite": 9894818,
+          "total": 512580206,
+          "fresh": 11243136
+        },
+        "since": null,
+        "until": null,
+        "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+        "models": [],
+        "stops": {
+          "untagged": {"blocks":2,"amended":0,"acted":2,"rewordOnly":0,"noReply":0,"fresh":2797911}
+        },
+        "preToolStops": {}
+      },
+      "coordinatorAgents": [
+        "ae6673376f19a38e3",
+        "aef81bf259d1251f1"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 1848,
+        "toolCalls": 3368,
+        "contextTokens": 517665301,
+        "over300kTokens": 24470731,
+        "subagentContextTokens": 6429466,
+        "fixedLoad": {
+          "at": "2026-12-24T01:28:13.651Z",
+          "files": ["~/workspace/CLAUDE.md","~/workspace/AGENTS.md","~/design-system/CLAUDE.md","~/design-system/AGENTS.md","~/design-system/.claude/rules/meta-patterns.md","~/design-system/.claude/rules/work-process.md"],
+          "instructionsChars": 61734,
+          "instructionsCjk": 13166,
+          "skillListingChars": 29111,
+          "skillListingCjk": 909,
+          "estTokens": 55955
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": null,
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": ["51477928260"],
+          "wallMinutes": 36.83,
+          "machineMinutes": 759.38,
+          "jobs": {"build-browser-artifact":2.13,"build-reference-artifact":2.4,"container-closed-git":1.7,"governance-control-plane":5.53,"hooks-ci-replay":20.92,"hooks-linux":13.43,"pack-release-candidate":3.17,"verify-authority-candidate":0.98,"verify-browser-a11y":19.1,"verify-browser-agent":22.47,"verify-browser-calendar-month":39.73,"verify-browser-control-groups":22.63,"verify-browser-cursor":12.53,"verify-browser-datatable":27.13,"verify-browser-datatable-baseline":37.77,"verify-browser-datatable-dpr2":10,"verify-browser-datatable-handles":27.08,"verify-browser-datatable-perception":13.37,"verify-browser-datatable-pinned":8.4,"verify-browser-datepicker-range-underline":6.93,"verify-browser-doc-headings":19.23,"verify-browser-escape-focus-control":33.45,"verify-browser-field-dialog-steps":14.07,"verify-browser-field-edges":11.53,"verify-browser-film":12.85,"verify-browser-focus-inputs":21.85,"verify-browser-footer-gutter":7.45,"verify-browser-horizontal-overflow":5.45,"verify-browser-interaction":12.75,"verify-browser-layout":16.3,"verify-browser-layout-edges":41.62,"verify-browser-nested-dismiss":67.13,"verify-browser-overlay":19.22,"verify-browser-overlay-rows":4.5,"verify-browser-range-latest":20.98,"verify-browser-searchable-fields":21.92,"verify-browser-searchable-menu-focus":14.93,"verify-browser-select-all":12.6,"verify-browser-sidebar-keyboard":8.65,"verify-browser-sweeps":10.63,"verify-browser-tree-navigation":13.6,"verify-fresh-consumer":12.5,"verify-nightly-harness-for-changes":36.12,"verify-static":21.32},
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next31"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "51477928260",
+        "firstReadback": "failure",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [{"id":"51477928260","sha":"772ecabee5d6e8ca711b45c1378dce4ecd028879","attempts":1,"conclusion":"failure"}],
+          "shas": ["772ecabee5d6e8ca711b45c1378dce4ecd028879"],
+          "closed": true,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [{"job":"verify-authority-candidate","jobName":"Verify authority candidate without credentials","step":"Execute protected-base governance policy against candidate data"}]
+        }
+      }
     }
   ],
   "alignments": [
