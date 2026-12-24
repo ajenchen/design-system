@@ -268,6 +268,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 | LinkInput 正在編輯、或有打了還沒存的字 | 取消編輯 / 丟棄草稿,焦點給鉛筆 | `LinkInput/link-input.tsx`(比 consumer 自己接的 `onKeyDown` 更內層) |
 | DatePicker 可打字欄位的草稿 ≠ 顯示值(或格式錯) | 還原草稿 | `DatePicker/date-picker.tsx` 可打字輸入框 |
 | FileViewer 的說明改過、還沒存 | 回到存著的那一份,焦點留在說明欄 | `FileViewer/file-viewer.tsx` InfoPanel 說明欄 |
+| FileViewer 的縮放比例打了、還沒按 `Enter` | 回到目前的比例,焦點留在輸入框 | `FileViewer/file-viewer.tsx` ZoomInput |
 | DataTable 有格游標 / 列選取 | 清游標 / 清選取(焦點留在表格上) | `DataTable/data-table.tsx` 表格根,`self`(焦點就在根上才算) |
 | DataTable 試算表模式,焦點在連結格 / 開關格裡的控件 | 回格導覽、格游標停在原格 | `DataTable/data-table.tsx` 每個 url / boolean 格 |
 | Calendar,焦點在格裡的事件方塊或「+N」 | 出格,回**進格那一天**的日期停靠點(週 / 日檢視 = 進格那一格;`Calendar/calendar.spec.md`「A11y 預設」) | `Calendar/calendar-event-piece.tsx`、`Calendar/calendar-more-list.tsx` |
