@@ -675,11 +675,16 @@ const thumbSource = (file: FileInfo | undefined) => file && (file.thumbnailSrc |
 // re-render,Filmstrip(N thumbs × cn + buildFadeMask)是最貴的無關 subtree。props 已全穩定
 // (files=prop / activeIndex=primitive / onSelect=setIndex useCallback / labels=useMemo)→ memo 真命中。
 const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, labels }: FilmstripProps) {
-  const [failedUrls, setFailedUrls] = React.useState<ReadonlySet<string>>(() => new Set())
+  // 每張縮圖(網址):現在是不是載入失敗、重新載入過幾次。次數放進 <img> 的 key,跟失敗記在同一份 ——
+  // 圖剛好在選到它的同一刻失敗時,React 把「記下失敗」與「重新載入」一起算,只記失敗會前後抵銷、壞掉的那張一直留著;次數多了一次,就一定換成新的一張
+  const [loads, setLoads] = React.useState<ReadonlyMap<string, { failed: boolean; retries: number }>>(() => new Map())
   // 選到的那張重新載入,跟大圖一致(網路恢復後切回來,大圖與縮圖一起好);用 layout effect 的理由同 ImageOrFailure
-  const activeSrc = thumbSource(files[activeIndex])
+  const activeSrc = thumbSource(files[activeIndex]) ?? ''
   React.useLayoutEffect(() => {
-    setFailedUrls((urls) => (activeSrc !== undefined && urls.has(activeSrc) ? new Set([...urls].filter((url) => url !== activeSrc)) : urls))
+    setLoads((all) => {
+      const last = all.get(activeSrc)
+      return last?.failed ? new Map(all).set(activeSrc, { failed: false, retries: last.retries + 1 }) : all
+    })
   }, [activeIndex, activeSrc])
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
@@ -740,7 +745,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
           const src = thumbSource(file)
           const TypeIcon = fileTypeIcon(file.name)
           const ext = fileExtension(file.name).toUpperCase() || labels.extensionFallback
-          const failed = src !== undefined && failedUrls.has(src)
+          const { failed, retries } = loads.get(src ?? '') ?? { failed: false, retries: 0 }
           return (
             <button
               key={file.id}
@@ -781,13 +786,13 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
                 {/* 沒有圖、或圖載入失敗 → 那種檔案的圖示 + 副檔名(file-viewer.spec.md「Filmstrip 規則」) */}
                 {src && !failed ? (
                   <img
-                    key={src}
+                    key={`${src} ${retries}`}
                     src={src}
                     alt=""
                     aria-hidden
                     className="w-full h-full object-cover"
                     draggable={false}
-                    onError={() => setFailedUrls((urls) => new Set(urls).add(src))}
+                    onError={() => setLoads((all) => new Map(all).set(src, { failed: true, retries }))}
                   />
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center gap-0.5 bg-muted">
