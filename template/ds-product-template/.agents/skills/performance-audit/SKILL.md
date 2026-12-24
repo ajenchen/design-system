@@ -73,7 +73,7 @@ description: Performance audit by measurement for design-system components and p
 
 **工具**:
 - 改前改後各跑一次 `npm run build`,比建置印出的各 chunk 大小
-- **bundle-size gate(DS repo 專用,已落地 2026-07-07)**:DS 的 `check:bundle-size`(CI `verify-static` job 跑),上限住 DS 套件的 `bundle-budget.json`(total + top-8 entry 各 +10% headroom;同一份檔的 `sizeLimit` 段是排程 size-limit 量的含相依 gzip 上限);蓄意增大 → `--init` 一次重設兩段(`--section=raw|size-limit` 只重設其一)+ commit 說明。使用端沒有這支閘與上限檔:照上一條比大小,蓄意增大寫進 PR 說明。
+- **bundle-size gate(DS repo 專用,已落地 2026-07-07)**:DS 的 `check:bundle-size`(CI `verify-static` job 跑),上限住 DS 套件的 `bundle-budget.json`(total + top-8 entry 各 +10% headroom;同一份檔的 `sizeLimit` 段是含相依、gzip 後的上限,由同一個 job 的 size-limit 量,每天的排程再量一次);蓄意增大 → `--init` 一次重設兩段(`--section=raw|size-limit` 只重設其一)+ commit 說明。使用端沒有這支閘與上限檔:照上一條比大小,蓄意增大寫進 PR 說明。
 
 ### Phase F — Report and route
 

@@ -22,7 +22,6 @@ description: 一批 bug 修完後跑一次:從每個修正 commit 抽出根因�
 跑完在 commit 訊息加獨立一行 `Similar-Bugs-Scan: <範圍與結果>`,只提到技能名不算掃過。
 
 **不跑**:
-- 純視覺小修(user 列幾個都一樣;沒動規格、API、跨元件)→ 照共同 bootstrap「Scope classifier — Surgical visual bug」
 - 純重構、只改文件、錯字、import 整理
 
 **不是本 skill 的事**:全面稽核用 `/design-system-audit`(DS repo 專用;使用端用 `/product-ui-audit`);一張畫面的像素對齊用 `/visual-audit`。

@@ -3,7 +3,7 @@ name: performance-audit
 description: Performance audit by measurement for design-system components and product UI — needless re-renders, memo and effect dependencies, bundle size. Invoke when user says「這元件效能如何」「為什麼很卡」「bundle 變大」「re-render 太多」, auto-invoked by `/component-quality-gate` Phase 4.5 (advanced mode) and `/design-system-audit` Dimension D3. Not for network or backend speed.
 ---
 
-<!-- _generated: canonical provider skill projection; source: skills/performance-audit/SKILL.md; provider: codex; do not edit this adapter view. -->
+<!-- _generated: canonical provider skill projection; source: skills/performance-audit/SKILL.md; provider: claude; do not edit this adapter view. -->
 
 > **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
 <!-- @implements AGENTS.md#稽核 canonical 「D1 設計語言 / D2 程式語言 / D3 效能 / D4 UX / D5 視覺 / D6 原則自檢」 -->
@@ -73,7 +73,7 @@ description: Performance audit by measurement for design-system components and p
 
 **工具**:
 - 改前改後各跑一次 `npm run build`,比建置印出的各 chunk 大小
-- **bundle-size gate(DS repo 專用,已落地 2026-07-07)**:DS 的 `check:bundle-size`(CI `verify-static` job 跑),上限住 DS 套件的 `bundle-budget.json`(total + top-8 entry 各 +10% headroom;同一份檔的 `sizeLimit` 段是排程 size-limit 量的含相依 gzip 上限);蓄意增大 → `--init` 一次重設兩段(`--section=raw|size-limit` 只重設其一)+ commit 說明。使用端沒有這支閘與上限檔:照上一條比大小,蓄意增大寫進 PR 說明。
+- **bundle-size gate(DS repo 專用,已落地 2026-07-07)**:DS 的 `check:bundle-size`(CI `verify-static` job 跑),上限住 DS 套件的 `bundle-budget.json`(total + top-8 entry 各 +10% headroom;同一份檔的 `sizeLimit` 段是含相依、gzip 後的上限,由同一個 job 的 size-limit 量,每天的排程再量一次);蓄意增大 → `--init` 一次重設兩段(`--section=raw|size-limit` 只重設其一)+ commit 說明。使用端沒有這支閘與上限檔:照上一條比大小,蓄意增大寫進 PR 說明。
 
 ### Phase F — Report and route
 
