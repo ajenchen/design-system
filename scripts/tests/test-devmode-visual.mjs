@@ -690,14 +690,14 @@ const LATE_NAMES = [
   { story: FIELD_STORY, pick: 'div:has(> div > [data-field-mode])', at: { x: 40, y: 4 }, title: '容器', rows: ['無'] },
   // 旁邊有元件，也有容器。量距離時只換第一列。
   { story: 'design-system-components-button-展示--icon-only', pick: 'button', title: '按鈕', rows: ['Button'], compare: 'button' },
-  // 四個方向的距離折成兩行。量距離時只寫一行，那一列的高度也不能變。
-  { width: 280, story: 'design-system-patterns-item-anatomy--inline-action-open-triggers', pick: 'button', title: '按鈕', rows: ['ItemInlineActionButton'], compare: 'button' },
+  // 面板很窄。舊名放不下只能截短，不能多折一行。四個方向的距離折成兩行，量距離時只寫一行，那一列的高度也不能變。
+  { width: 280, story: 'design-system-patterns-item-anatomy--inline-action-open-triggers', pick: '[data-probe="menu"] svg', title: '圖示', rows: ['ItemInlineActionButton 內', 'lucide-react舊名'], compare: 'button' },
   // 四個子層都有名稱。點兩顆頭像中間的空白，選到整排。
   { side: 'bottom', story: 'design-system-components-avatar-展示--modes', pick: 'div:has(> :nth-child(4):last-child)', at: { x: 56, y: 30 }, title: '水平排列', rows: ['無'] },
 ]
 /** 標題區的規則，面板在右側和下方都一樣。第一行只有標題，最右邊是「父層」「階層」。往下每一列都是標籤和值：標籤對著值的第一行，
  * 值從同一條線開始，列和列之間是面板原有的那種線。整個元素的尺寸在下面第一個段落標題的最右邊。 */
-const readHeader = (page, whole) => page.evaluate((whole) => {
+const readHeader = (page, width) => page.evaluate((width) => {
   const root = document.querySelector('.ds-devmode-root'), panel = root.getBoundingClientRect()
   const all = (selector) => [...root.querySelectorAll(selector)]
   const rect = (el) => el.getBoundingClientRect()
@@ -711,7 +711,8 @@ const readHeader = (page, whole) => page.evaluate((whole) => {
   const lines = [line(root.querySelector('.bar'), 'Bottom'), ...rows.map((row) => row.previousElementSibling ? line(row, 'Top') : line(row.parentElement.previousElementSibling, 'Bottom')), line(rows.at(-1).parentElement, 'Bottom')]
   // 面板在下方時，下面分成三欄，另外兩欄有自己的起點。
   const values = [...all('.fact > :last-child'), ...(panel.width < 850 ? all('.val') : [])].map((value) => rect(value).left)
-  const cut = all('.dims, .fact > div:not(.part-list) *' + (whole ? ', .path strong' : '')).filter((el) => el.scrollWidth > el.clientWidth + 1 || rect(el).right > path.right + 0.6)
+  // 面板拉窄後，標題可以截短。280 px 時放不下的舊名，和自己佔一列的元件名稱也可以。
+  const cut = all('.dims, .fact > div:not(.part-list) ' + (width < 320 ? ':not(.note, :only-child)' : '*') + (width ? '' : ', .path strong')).filter((el) => el.scrollWidth > el.clientWidth + 1 || rect(el).right > path.right + 0.6)
   return {
     start: (values[0] - panel.left).toFixed(1),
     size: size?.textContent,
@@ -729,7 +730,7 @@ const readHeader = (page, whole) => page.evaluate((whole) => {
       .concat(new Set(lines).size > 1 ? [`列和列之間的線和工具列下方的不一樣：${lines.join('、')}`] : [])
       .concat(cut.map((el) => `「${el.textContent}」被截短`)),
   }
-}, whole)
+}, width)
 /** 選取框到旁邊的距離，每一列長什麼樣子。量兩個元件時，第一列換成「兩者距離」，只有字不一樣。 */
 const spacingRows = (panel) => panel.locator('[data-ds-spacing] > .fact').evaluateAll((rows) => rows.map((row) => [row, row.firstElementChild, row.lastElementChild].map((el, i) => {
   const { color, fontWeight, backgroundColor, borderRadius } = getComputedStyle(el), { left, top, height } = el.getBoundingClientRect()
@@ -769,7 +770,7 @@ async function checkLateNames(origin) {
       })
       const place = `面板在${side === 'right' ? '右側' : '下方'}${width ? ` ${width} px` : ''}`, where = `${place}，「${story}」`
       const layout = async (when) => {
-        const { problems, start, size } = await readHeader(page, !width)
+        const { problems, start, size } = await readHeader(page, width)
         ;(starts[place] ??= new Set()).add(start)
         for (const problem of new Set(problems)) wrong.push(`${where}${when}${problem}`)
         if (size !== `整個元素的尺寸 ${box} px`) wrong.push(`${where}${when}第一個段落標題右邊是「${size ?? ''}」，應該是「整個元素的尺寸 ${box} px」`)
