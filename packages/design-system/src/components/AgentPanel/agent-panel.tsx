@@ -2037,7 +2037,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
         {...escapeLayerProps(true)}
         onKeyDown={onCardKeyDown}
         className={cn(
-          // 繼承 Popover surface:rounded-lg/border/elevation-200;改寫:無下圓角、貼底。
+          // 繼承 Popover surface:rounded-lg/border/陰影;改寫:無下圓角、貼底、陰影自己一層。
           'flex flex-col overflow-hidden',
           'rounded-t-lg rounded-b-none border border-b-0 border-border bg-surface-raised',
           'elevation-200-apart',
