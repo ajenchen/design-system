@@ -347,7 +347,7 @@ Source(AI 讀此看官方範例): src/components/Sidebar/
 - **meta**: Section 底部命令 row(「Show more」「載入更多」「+ 新增專案」);font-normal + fg-muted,不參與 selection
 
 ### Sizes
-- **sm**: 緊湊空間(例:頁面內次導覽(整頁設定頁的分類)用 md 真的放不下時);對齊 field-height-sm。平常的頁內次導覽跟主側欄同一個尺寸(預設 md,見「路徑 A」);對話框裡的分類導覽也用預設 md(Dialog body 屬 md 檔,見 patterns/overlay-surface/overlay-chrome-sizing.spec.md「Size canonical」)
+- **sm**: 緊湊空間:用 md 真的放不下時;對齊 field-height-sm。對話框裡的左導覽跟主側欄同一個尺寸,用預設 md(Dialog body 屬 md 檔,見 patterns/overlay-surface/overlay-chrome-sizing.spec.md「Size canonical」)
 - **md**: 預設 — 應用程式主導覽 row;對齊 TreeView / MenuItem 同 size 視覺無縫
 - **lg**: 重要主導覽(horizontal headroom 大)、icon-prominent workspace switcher
 

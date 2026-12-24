@@ -59,7 +59,7 @@ export const SizeMatrix: Story = {
     <ExampleStack>
       <ExampleSection
         title="寬度檔位"
-        description={<><code>width</code> 是寬度上限，預設為 <code>md</code>。相同寬度下，左右內距隨密度改變，md 各 16 px，lg 各 24 px。<StoryLink kind="Design System/Components/Dialog/展示" name="開著換寬度:新增事件或任務">切換事件與任務</StoryLink>時會從 md 換成 lg，<StoryLink kind="Design System/Components/Dialog/展示" name="超大檔位:兩欄記錄詳情">兩欄任務詳情</StoryLink>用 xl。內容放不下時加寬，避免水平捲動。</>}
+        description={<><code>width</code> 是寬度上限，預設為 <code>md</code>。相同寬度下，左右內距隨密度改變，md 各 16 px，lg 各 24 px。<StoryLink kind="Design System/Components/Dialog/展示" name="標頭內含分頁:專案設定">專案設定</StoryLink>切到「成員」時，會從 md 換成放得下整張表格的 xl。<StoryLink kind="Design System/Components/Dialog/展示" name="超大檔位:兩欄記錄詳情">兩欄任務詳情</StoryLink>也用 xl。內容放不下時加寬，避免水平捲動。</>}
       >
         <DocTable>
             <thead>

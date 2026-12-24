@@ -54,7 +54,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <DocText>留在同一頁，切換各自有完整內容的區域。頁首、對話框和主內容區都用小尺寸，整列取代頁首時用大尺寸，見<StoryLink kind="Design System/Components/Tabs/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>。</DocText>
         <TutorialList>
-          <li>分頁名稱維持一行全文，不縮成「…」也不折行。放不下時<StoryLink kind="Design System/Components/Tabs/展示" name="放不下時用選單或捲動">用選單或捲動</StoryLink>：要直接跳到某一頁用選單，按順序瀏覽相鄰幾頁用捲動。</li>
+          <li>分頁名稱維持一行全文，不縮成「…」也不折行。放不下時<StoryLink kind="Design System/Components/Tabs/展示" name="放不下時用選單或捲動">用選單或捲動</StoryLink>：要直接跳到某一頁用選單，按順序瀏覽相鄰幾頁用捲動。設定的分類多到一排放不下時，改用左欄切換，例如<StoryLink kind="Design System/Components/Dialog/展示" name="個人設定">個人設定</StoryLink>。</li>
           <li>圖示用來說明分頁的內容，整組都加或全部省略。別用下載、刪除這類容易被當成操作的圖示。</li>
           <li>沒選到的分頁也會顯示計數，方便先看數量再決定要不要切換。計數要多醒目，見<StoryLink kind="Design System/Components/Badge/設計原則" name="預設低強度,有理由才升級">Badge 的強度怎麼選</StoryLink>。</li>
         </TutorialList>

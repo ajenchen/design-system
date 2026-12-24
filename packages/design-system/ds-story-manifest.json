@@ -7,7 +7,7 @@
       "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md(元件與範例的母集)",
       "產品端:@qijenchen/design-system/ds-story-manifest.json(範本 README「Before composing a DS component」)"
     ],
-    "generatedAt": "2026-12-24T03:47:07.910Z"
+    "generatedAt": "2026-12-24T04:45:15.725Z"
   },
   "components": {
     "accordion": {
@@ -811,7 +811,6 @@
           "design-system-components-dialog-展示--extra-large-settings",
           "design-system-components-dialog-展示--side-panel-in-dialog",
           "design-system-components-dialog-展示--settings-sub-page",
-          "design-system-components-dialog-展示--resize-while-open",
           "design-system-components-dialog-展示--with-tabs-in-header",
           "design-system-components-dialog-展示--default",
           "design-system-components-dialog-展示--open-snapshot",
@@ -835,7 +834,6 @@
         ]
       },
       "openSnapshotIds": [
-        "design-system-components-dialog-展示--resize-while-open",
         "design-system-components-dialog-展示--open-snapshot",
         "design-system-components-dialog-展示--long-content-open",
         "design-system-components-dialog-展示--list-body-open"
@@ -1590,7 +1588,6 @@
           "design-system-components-sidebar-展示--row-sync",
           "design-system-components-sidebar-展示--offcanvas",
           "design-system-components-sidebar-展示--integration-sidebar",
-          "design-system-components-sidebar-展示--in-page-sub-nav",
           "design-system-components-sidebar-展示--account-menu-open",
           "design-system-components-sidebar-展示--favorite-menu-open"
         ],
@@ -1927,14 +1924,13 @@
     "widthcontainer": {
       "tiers": {
         "展示": [
-          "design-system-components-widthcontainer-展示--settings-page",
+          "design-system-components-widthcontainer-展示--switch-region-width",
           "design-system-components-widthcontainer-展示--wide-dialog-page-open",
           "design-system-components-widthcontainer-展示--sheet-body-open",
           "design-system-components-widthcontainer-展示--popover-body-open"
         ],
         "設計規格": [
           "design-system-components-widthcontainer-設計規格--overview",
-          "design-system-components-widthcontainer-設計規格--inspector",
           "design-system-components-widthcontainer-設計規格--width-states",
           "design-system-components-widthcontainer-設計規格--accessibility"
         ],
@@ -1963,5 +1959,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1011
+  "totalStories": 1008
 }

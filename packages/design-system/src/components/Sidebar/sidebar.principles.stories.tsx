@@ -37,9 +37,9 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <TutorialList>
           <li>入口固定、而且永遠只有一層（例如收件匣、收藏），用 SidebarMenu。使用者會自己新增、以後可能再分層的清單（例如專案、資料夾），用 TreeView，現在只有一筆也一樣。<StoryLink kind="Design System/Components/Sidebar/展示" name="混合內容">兩種放在同一個側欄</StoryLink>時共用 <code>activeId</code>，底色只標示目前頁面。</li>
-          <li>設定這類有子頁的頁面，主側欄只放一個入口，進去後用 Tabs 或<StoryLink kind="Design System/Components/Sidebar/展示" name="頁內子頁選單">頁內子頁選單</StoryLink>切換。</li>
+          <li>設定這類有子頁的頁面，主側欄只放一個入口，進去後在頁面裡用 Tabs 切換。DS 不建議在主側欄旁再放一個側欄。</li>
           <li>常從別頁直達的子頁，才放進主側欄：用「設定」當群組標題，底下每一頁各是一個入口，各有圖示、點了直接到那一頁。不要做成點開才展開的第二層。</li>
-          <li>語言、主題、快捷鍵這類只影響自己、很少改的偏好，從帳號選單開啟。</li>
+          <li>語言、主題、快捷鍵這類只影響自己、很少改的偏好，從帳號選單開啟<StoryLink kind="Design System/Components/Dialog/展示" name="個人設定">個人設定</StoryLink>。分類放在對話框左邊。</li>
           <li>在同一頁切換平行內容，用 Tabs。</li>
           <li>需要一起安排側欄、主內容和右側面板時，用 AppShell。</li>
         </TutorialList>

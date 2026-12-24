@@ -267,7 +267,7 @@ const SidebarProvider = React.forwardRef<
     }, [])
 
     // 包的 <Sidebar> 能不能收合(<Sidebar> 掛上時在 layout effect 登記;沒有 <Sidebar> = null = 沒有側欄可切:⌘B 不攔、不寫 cookie,
-    // 只給列 context 的頁內子頁選單就是這種,sidebar.spec.md「路徑 A」;BL-002)
+    // 只給列 context 的對話框左導覽就是這種,overlay-surface.spec.md「左導覽 + 右內容」;BL-002)
     const collapsibleRef = React.useRef<SidebarCollapsible | null>(null)
     const setCollapsible = React.useCallback((value: SidebarCollapsible | null) => {
       collapsibleRef.current = value
@@ -288,7 +288,7 @@ const SidebarProvider = React.forwardRef<
         setOpenProp?.(openState)
         // 不可收合的側欄沒有「收合狀態」可記:不寫全站共用的 cookie,免得蓋掉頁面上可收合那一份的紀錄(2026-11-26 C13)
         if (collapsibleRef.current === "none") return
-        // 沒有任何 <Sidebar> 登記(Provider 只拿來給頁內子頁選單的列 context,sidebar.spec.md「路徑 A」程式給法;BL-002):同上,沒有收合狀態可記
+        // 沒有任何 <Sidebar> 登記(Provider 只拿來給對話框左導覽的列 context,overlay-surface.spec.md「左導覽 + 右內容」;BL-002):同上,沒有收合狀態可記
         if (collapsibleRef.current === null) return
         document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
       },
@@ -329,8 +329,8 @@ const SidebarProvider = React.forwardRef<
           }
           // (4) 不可收合(`collapsible="none"`):沒有東西可切,快捷鍵不攔、不 preventDefault —— 讓給同頁其他側欄或瀏覽器(2026-11-26 C13)。
           if (collapsibleRef.current === "none") return
-          // (4b) 沒有任何 <Sidebar> 登記:Provider 只給頁內子頁選單的列 context(sidebar.spec.md「路徑 A」程式給法;BL-002),沒有側欄可切 ——
-          //      同 (4) 不攔。修前照攔照寫 cookie:頁內子頁選單放在 modal 對話框裡,在裡面按 ⌘B 會寫掉 app 側欄的收合紀錄(C13 同族)。
+          // (4b) 沒有任何 <Sidebar> 登記:Provider 只給對話框左導覽的列 context(overlay-surface.spec.md「左導覽 + 右內容」;BL-002),沒有側欄可切 ——
+          //      同 (4) 不攔。修前照攔照寫 cookie:左導覽放在 modal 對話框裡,在裡面按 ⌘B 會寫掉 app 側欄的收合紀錄(C13 同族)。
           if (collapsibleRef.current === null) return
           // (5) 被 modal 浮層擋在背景(判斷與 AppShell ⌘. 共用,../AppShell/modal-background.ts):
           //     使用者在浮層裡按的 ⌘B 不是要切背景頁的側欄。修前頁面的 Provider 比浮層裡的先註冊監聽,在對話框裡按 ⌘B
@@ -2118,7 +2118,7 @@ export const sidebarMeta = {
     meta: { when: 'Section 底部命令 row(Show more / 新增),不參與 selection' },
   },
   sizes: {
-    sm: { px: 28, when: '緊湊空間:用 md 真的放不下時;頁面內的次導覽平常也用 md' },
+    sm: { px: 28, when: '緊湊空間:用 md 真的放不下時;對話框的左導覽平常也用 md' },
     md: { px: 32, when: '預設 — 應用程式主導覽' },
     lg: { px: 36, when: '重要主導覽 / icon-prominent workspace switcher' },
   },

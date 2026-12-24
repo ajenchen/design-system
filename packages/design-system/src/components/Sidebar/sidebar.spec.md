@@ -10,7 +10,7 @@ variants:
 sizes:
   sm:
     px: 28
-    when: "緊湊空間(例:頁面內次導覽(整頁設定頁的分類)用 md 真的放不下時);對齊 field-height-sm。平常的頁內次導覽跟主側欄同一個尺寸(預設 md,見「路徑 A」);對話框裡的分類導覽也用預設 md(Dialog body 屬 md 檔,見 patterns/overlay-surface/overlay-chrome-sizing.spec.md「Size canonical」)"
+    when: "緊湊空間:用 md 真的放不下時;對齊 field-height-sm。對話框裡的左導覽跟主側欄同一個尺寸,用預設 md(Dialog body 屬 md 檔,見 patterns/overlay-surface/overlay-chrome-sizing.spec.md「Size canonical」)"
   md:
     px: 32
     when: "預設 — 應用程式主導覽 row;對齊 TreeView / MenuItem 同 size 視覺無縫"
@@ -48,7 +48,7 @@ benchmark:
 ## 何時用
 
 - **多頁 app 的主導覽**：左側 workspace + channel / project 清單(目的地多、要常駐可見)
-- **需要在所有頁面持續存在的次導覽**：settings 頁的分類、文件的章節跳轉
+- **需要在所有頁面持續存在的次導覽**：文件的章節跳轉
 - **workspace 切換 + 功能分組並存**：頂部 workspace switcher + 下方常用功能 + 底部 settings
 - **需要展開 / 收合但不消失**：放不下時收成細列（icon bar），放得下展開完整 label
 
@@ -160,18 +160,11 @@ User-generated data **一律 TreeView**——即使現在只有 3 個 project，
 
 三條正確路徑，**全部不用 SidebarMenuSub**：
 
-#### 路徑 A：In-page secondary nav（推薦，最世界級）
+#### 路徑 A：Sidebar 放一顆入口，子頁用 Tabs（預設）
 
-Sidebar 只放一顆 `Settings`，進去後在 **Settings 頁面內部**用左側 rail 或 Tabs 切子頁。子頁再多都屬於「設定」這一個目的地，不佔 sidebar 位置。
+Sidebar 只放一顆 `Settings`，點進去是完整頁面，子頁在**頁面裡用 `Tabs`** 切換。子頁再多都屬於「設定」這一個目的地，不佔 sidebar 位置。
 
-**左 rail(頁內子頁選單)的長相 = 沿用 Sidebar 列樣式**(2026-11-26 定):同樣的列高(不傳 `size` = 預設 md;位置真的緊才傳 `sm`【AI 推導:由「同樣的列高」與範例「頁內子頁選單」不傳 `size` 推出,user 沒有講過尺寸】)、圖示與文字排法、滑過與目前所在頁的樣子,不另做一套。依據:user 2026-11-26 第五輪決策卡 C15 留言(逐字,含問句)「我不確定你程式上想要怎麼做比較 ssot,但視覺上肯定是要 ssot 的吧？類似概念或是操作應該都會跟 sidebar 長得很像？」。
-
-**程式給法 = 直接消費 Sidebar 的選單零件,不另開元件**(2026-12-01,BL-002;AI 定 —— 原話把程式做法交給 AI):
-- **外層** `<nav aria-label="<這組子頁的名字>">`:寬 `w-[var(--sidebar-width)]`,與內容之間的線由這一欄畫 `border-r border-divider`。欄裡另放固有寬、不能縮的內容(例:行事曆左欄的導覽小月曆,`../Calendar/calendar-parts.spec.md`「導覽小月曆」)→ 寬改成「至少」`min-w-[var(--sidebar-width)]`,由那個內容撐開【2026-12-04 AI 推導,依 `../DateGrid/date-grid.spec.md`「邊界案例」Density 條「容器(Popover / parent)以內容寬呈現」】。這一欄不是子頁選單時,外層用一般容器、不套 `<nav>`(例:`../Calendar/calendar.stories.tsx`)。
-- **裡面** `SidebarProvider`(只給列要的 `activeId` / `onActiveChange` / `size`;寫 `className="min-h-0"`,蓋掉給 app 外殼的 `min-h-svh`)+ `SidebarGroup` / `SidebarGroupContent` / `SidebarMenu` / `SidebarMenuItem` / `SidebarMenuButton id`;列太多、直向放不下時包 `ScrollArea`(`viewportTabIndex={-1}`,捲動區不當 Tab 停靠點),不是改傳 `sm`。
-- **不放 `<Sidebar>` 外框**:它在 AppShell 裡會登記成 Menu、接收合與 ⌘B。沒有 `<Sidebar>` 的 Provider 不接 ⌘B、不寫 `sidebar_state`(下方「持久化與快捷鍵」)。
-- **為什麼不開新元件**:列的長相與鍵盤本來就住在 `SidebarMenuButton`,多包一層只多一份要跟著改的 API。GitHub Primer NavList 也是同一個列元件兩邊用:「NavList renders a vertical list of navigation links.」「It is typically used as a sidebar that changes what is rendered in the main content area.」(<https://primer.style/product/components/nav-list/>)。
-- 範例:本檔 stories「頁內子頁選單」、`../Dialog/dialog.stories.tsx`「個人設定」的 `SettingsSectionNav`、`../ScrollArea/scroll-area.stories.tsx`。
+**DS 不定義「主側欄旁邊再放一個側欄」**:產品要自己這樣組,自己要有合理的理由(user 2026-12-24 逐字「和sidebar一起放在同一個頁面變成有兩個 sidebar不是ds有建議過的使用方式，消費者要自己組要自己有合理的理由，ds不負責定義這塊吧？」)。分類放在左邊的寫法只用在對話框裡(`../../patterns/overlay-surface/overlay-surface.spec.md`「左導覽 + 右內容」)。
 
 #### 路徑 B：SidebarGroup 扁平化
 
@@ -187,8 +180,8 @@ Settings 不在 sidebar，從 footer 的 avatar / user menu 觸發 modal 或快�
 
 大型產品通常**同時有 A 和 C**，依設定性質分流：
 
-- **路徑 A**：整個工作區共用的設定（workspace settings、成員、整合）—— sidebar 有入口，點進去是完整頁面 + 內部 secondary nav
-- **路徑 C**：個人偏好（theme、language、keyboard shortcuts、personal notifications）—— 從 user menu 叫出 modal，不佔 sidebar
+- **路徑 A**：整個工作區共用的設定（workspace settings、成員、整合）—— sidebar 有入口，點進去是完整頁面，子頁用 Tabs
+- **路徑 C**：個人偏好（theme、language、keyboard shortcuts、personal notifications）—— 從 user menu 叫出 modal（分類放對話框的左導覽，同上），不佔 sidebar
 
 判斷：**需要協作、會分享連結給別人看的設定 → A**；**只影響自己、低頻的偏好 → C**。
 
@@ -636,7 +629,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 - **Cookie**：`sidebar_state`, 7 天。SSR 環境下 `SidebarProvider` 必須接 `defaultOpen` 從 server cookie 傳入以避免 hydration flash
 - **快捷鍵**：`Cmd+B` / `Ctrl+B` 切換收合,已內建,不要發明新鍵（VS Code [layoutActions.ts#L288-L309](https://github.com/microsoft/vscode/blob/ccf7045f40625e4ed0080da9c65dc342f7cfa132/src/vs/workbench/browser/actions/layoutActions.ts#L288-L309)、shadcn [sidebar.tsx#L33-L101](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/sidebar.tsx#L33-L101) 同一組鍵）。由 `SidebarProvider` 的 `window` keydown 接,切換並 `preventDefault`(`Cmd+B` 在 Safari 是 favorites)。**目前無 opt-out prop**。
 - **快捷鍵不衝突**:三種情況不攔 —— (1) `defaultPrevented`:app 層 editor 已處理同一組鍵;(2) IME 組字中(判準全 DS 一支 `../../lib/ime-composition.ts` `isImeComposing`);(3) 焦點在可編輯區(`<input>` / `<textarea>` / `contentEditable`):這組鍵在那裡常是粗體,編輯語意優先(本 DS 自己的理由,shadcn 沒有這一道)。
-- **只有可收合的側欄接 ⌘B、寫 cookie**(BL-002、C13):快捷鍵與 cookie 記的都是「收合狀態」,沒有這個狀態就 **不攔** `Cmd+B` / `Ctrl+B`(讓給同頁其他側欄或瀏覽器)、開關**不寫** `sidebar_state`(寫了會蓋掉同頁可收合那一份的紀錄)。兩種 Provider 屬於這一類:`collapsible="none"`(上方 Mode 表「不可收合」),與**沒有任何 `<Sidebar>` 登記的 Provider**(只給頁內子頁選單的列 context,上方「路徑 A」)。
+- **只有可收合的側欄接 ⌘B、寫 cookie**(BL-002、C13):快捷鍵與 cookie 記的都是「收合狀態」,沒有這個狀態就 **不攔** `Cmd+B` / `Ctrl+B`(讓給同頁其他側欄或瀏覽器)、開關**不寫** `sidebar_state`(寫了會蓋掉同頁可收合那一份的紀錄)。兩種 Provider 屬於這一類:`collapsible="none"`(上方 Mode 表「不可收合」),與**沒有任何 `<Sidebar>` 登記的 Provider**(只給列 context:對話框的左導覽、行事曆的左欄;寫法住 `../../patterns/overlay-surface/overlay-surface.spec.md`「左導覽 + 右內容」)。
 - **modal 浮層開著時,背景頁的側欄不接 ⌘B**:modal 的 Dialog / Sheet 開著時,浮層以外整頁對使用者不可操作,在浮層裡按的 ⌘B 不得切到背景頁的側欄、不得寫 cookie。例外:浮層就是這個側欄自己的 Menu 浮層(`../AppShell/app-shell.spec.md`「版面規則」§9,在浮層裡按 ⌘B 收回它)。判斷只有一支 `../AppShell/modal-background.ts`(AppShell 的 ⌘. 共用):被標 `aria-hidden` / `inert`,或頁面上有開著的對話框 —— 不能只看 `aria-hidden`,頁面有 `aria-live` 區(AI agent 對話區)時 Radix 會保留它的祖先不標。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` K-cmdb-*。
 
 ---
@@ -702,7 +695,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 - **Tooltip 只給細列**:`SidebarMenuButton` 的 `tooltip` 只在**版面上那一份收成細列**時會開;展開的 Menu(並排或浮層)看得到字,Tooltip `open={false}`(元素樹不換、只切 `open`:`../../patterns/element-anatomy/truncated-text.spec.md`)。不得用 `TooltipContent hidden` 藏:藏起來的提示仍會開、吃掉第一下 Esc、`aria-describedby` 念兩次。
 - **Menu 浮層 focus trap**:以 Sheet 承載,自帶 focus trap + Esc(= 收回暫藏)。開啟時焦點落在浮層殼上,**殼不畫焦點框**(`ds-canonical/references/focus-canonical.md`「問題一之二」E 類;AI 推導),選單項各自畫框。關閉後焦點還給開啟它的東西(SidebarTrigger,或按快捷鍵當下聚焦的元素;它已卸載就不搶),還法全 DS 一支 `../../lib/overlay-focus-return.ts` `returnFocusToOpener`。
 - **開關鈕 `aria-expanded`** 跟畫面(展開的 Menu 看得到 = true,暫藏 / 關閉 = false)並以 `aria-controls` 指向 Menu(`../AppShell/app-shell.spec.md`「版面規則」§10)。
-- **Provider cardinality**:一頁只掛一個帶 `<Sidebar>`(會收合)的 Provider(多個時誰接 ⌘B 沒有仲裁,不支援);頁內子頁選單的 Provider 不算(見「Settings 這類有子頁的頁面」)。
+- **Provider cardinality**:一頁只掛一個帶 `<Sidebar>`(會收合)的 Provider(多個時誰接 ⌘B 沒有仲裁,不支援);沒有 `<Sidebar>`、只給列 context 的 Provider 不算(見「持久化與快捷鍵」)。
 - **Collapsible group**:`<SidebarGroup collapsible>` 的**尾端 chevron button**(`Collapsible.Trigger asChild` 包 `ItemInlineActionButton`)帶 `aria-expanded` + `aria-controls` 指向 GroupContent id,SR 可朗讀展開狀態(label 本身維持 `role="presentation"`,不承載 aria-expanded)。
 - **Sticky header / footer focus order**:Tab 順序按 DOM 順序 — Header → Content → Footer,開關鈕也照這個順序:Pattern B 的緊接在跳過連結之後,Pattern A 的在整個側欄之後(要快速到達用 ⌘B 或跳過連結)。Content 的捲動區本身不是停靠點;每一串 `SidebarMenu` 各佔一站、串內用方向鍵(見「鍵盤:一串 `SidebarMenu` = 一個 Tab 停靠點」);群組收合鈕、`SidebarGroupAction`、`TreeView` 各自一站。
 - **不使用 `SidebarMenuSub`**:避免 nested menu aria-tree 複雜度,階層交給 TreeView(`role="treegrid"`,`aria-level` 住在列上;2026-09-25 由 `role="tree"` 改,待辦總帳 B9,見 `../TreeView/tree-view.spec.md`「ARIA」)。

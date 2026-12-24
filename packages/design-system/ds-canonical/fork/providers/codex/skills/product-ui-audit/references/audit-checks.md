@@ -162,7 +162,7 @@ grep -nE '<(Accordion|Tabs|Carousel)' {target}
 
 ### Check 3.5: 浮層裡再開一層
 
-讀每個浮層的內容。內容多的表單卻疊成浮層裡的浮層 = 違規;用一層層的 Dialog 裝多步驟流程也是(`dialog.spec.md`「禁止事項」)。浮層裡的表單控件自己開的下拉、確認框疊在對話框上都合法。
+讀每個浮層的內容。Popover 裡放內容多的表單、又從裡面再開浮層 = 違規。浮層裡的表單控件自己開的下拉合法。對話框再開對話框也合法,DS 不限制層數(`dialog.spec.md`「疊層」);只有一種要建議改:好幾步的流程一步開一層 → 改成同一個對話框裡換步驟。
 
 **Severity**: P1。**Fix**: 改用 Dialog 或 Sheet(`popover.spec.md`「禁止事項」)。
 

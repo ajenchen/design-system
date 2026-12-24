@@ -9,7 +9,7 @@
  * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「8. **Anchor 到第一個錯誤**——若有任何欄位出錯,scroll 並 focus 到**被送出的那張表單裡**的第一個錯誤欄位」
  * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「多次 submit 重試時,每次都先清掉這張表單上一次的錯誤(格式、字數、業務三種),再重新驗證全部欄位並重新計算「第一個錯誤」(rule 7 的自然結果),不保持上次 anchor 位置」
  * @implements packages/design-system/src/components/Field/form-validation.spec.md#可執行層 「**`<form>` 裡有瀏覽器自己會驗的欄位**(例:`type="email"`)**時,`<form>` 加 `noValidate`**【AI 推導】:不加的話瀏覽器先跳它自己的提示、擋下送出」
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「**存完留在原地接著改**:分頁或左導覽設定的某一頁、能單獨關掉的並排面板(整頁的設定表單同)」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「留著接著改的(分頁或左導覽設定的某一頁、並排面板、右側面板、頁面)→ 不關、Toast 回報」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「切到別頁不問,改到一半的值要留著」
  * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「**Invalid input**(non-numeric):input 為 `type="text" inputMode="decimal"`,onChange 先去掉前後空白、再以 `Number(raw)` parse,不是有限的數(NaN、`Infinity`、`1e999`)時忽略不觸發 `onChange`(value 維持原值);搭配 Field validation 渲 error variant(`aria-invalid="true"` + wrapper `border-error`(hover 時 `border-error-hover`)+ 下方 error message)。」
  * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「value 面語意不變:`''` / `'-'` 視為 `null`;只有空白也是沒填 = `null`(同 `../Field/form-validation.spec.md` 對「沒有值」的定義),不是 0。」
@@ -94,10 +94,12 @@
  *     空白送出 → 欄位報錯、浮層不關、沒有 Toast;填好送出 → 多一則該文案的 Toast、浮層關閉;再打開 → 建立表單是空白、更新表單是剛存的值
  *     (修前:沒有 Toast;建立表單再打開還留著上次打的字。Toast 以「該文案的 [data-sonner-toast] 多一則」判,不讀朗讀區 ——
  *     「專案已建立」T-create 也用,朗讀區留著上一則的字分不出來)。
- *   T-required(工作區設定、專案設定「一般」):標了必填的欄位空白送不出去 —— 沒改之前送出鈕停用;清空再送 → 欄位報錯、焦點在第一個錯、沒有 Toast。
- *     補好再送 → 跳 Toast(證明前面沒跳不是點空了)。
- *   T-tabs(專案設定:分頁的設定對話框,每一頁各自存):三頁都沒有頁尾,「儲存」「還原」只在「一般」;存完跳 Toast、對話框不關;切頁不問、改到一半的字還在;
- *     還有沒存的修改按 × → 先問,取消 → 修改還在,不儲存 → 關掉、再打開是上次存的值;「成員」換角色一改就生效,不算沒存的修改(按 × 直接關),再打開還在。
+ *   T-required(專案設定「一般」、任務類型設定的並排面板):標了必填的欄位空白送不出去 —— 沒改之前送出鈕停用;清空再送 → 欄位報錯、焦點在第一個錯、沒有 Toast。
+ *     補好再送 → 跳 Toast(證明前面沒跳不是點空了)。兩張的按鈕放法不同(dialog.spec.md「Footer 按鈕」):一般的接在欄位下方;面板的在面板頁尾、
+ *     在 `<form>` 外面,靠 form 屬性送出 → 空白那一下用按的、補好那一下在欄位裡按 Enter,兩條路都量到。
+ *   T-tabs(專案設定:分頁的設定對話框,每一頁各自存):兩頁都沒有頁尾,「儲存」「還原」只在「一般」;存完跳 Toast、對話框不關;切頁不問、改到一半的字還在;
+ *     還有沒存的修改按 × → 先問,取消 → 修改還在,不儲存 → 關掉、再打開是上次存的值;「成員」的表格裡換角色、按「新增成員」加一位(另一個對話框,沒選人時
+ *     「新增」停用)都是做了就生效,不算沒存的修改(按 × 直接關),再打開兩件都還在。
  *   T-format(BL-976;分享名單的邀請欄,`<form>` 裡放 `type="email"`):打錯 Email 按「邀請」→ 字在欄位下方、焦點回那一欄、沒有 Toast,
  *     瀏覽器自己的驗證沒有插手;一改錯誤就消失;改對按 Enter 寄出 → 跳 Toast、清空,離開空白的欄位不報錯(邀人不是必填)。
  *     瀏覽器的提示畫在頁面外、量不到;它插手時先對那一欄發 invalid 事件、submit 就不發了 → 數這個事件。
@@ -117,7 +119,7 @@
  * 欄位改過不掛 Esc 層 / 浮層守門不看標記 → R4-dialog / R4-one-layer / R4-saved(都是「對話框裡改過的欄位按 Esc」);
  * DialogContent 不記開啟者 → R-return;Button loading 走原生 disabled → R9-busy;Button 握著焦點時仍轉原生 disabled → R9-saved;
  * Button 焦點離開後不回原生 disabled → R9-leave;送出成功不重設基準 → R4-saved / R9-leave / R9-saved / T-sheet;可聚焦停用不擋 click → R9-busy;
- * 三則 story 各拿掉 toast() → T-update / T-create / T-rating;建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;兩張設定表單不驗 → T-required;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
+ * 三則 story 各拿掉 toast() → T-update / T-create / T-rating;建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
  * 送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;
  * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 → G-one-id;不讓下一個接手 → G-takeover;不看自帶名稱 → G-own-name;格子也算 Field 的控件 → G-cell;
  * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
@@ -489,7 +491,7 @@ const MUTANTS = [
     what: '更新表單送出成功後不重設比對基準(存檔後仍 dirty、Esc 回到存檔前的舊值)',
     // 存檔後仍 dirty → 送出鈕一直可按:R9-saved(不是可聚焦的停用)、R9-leave(Tab 之後也不是原生停用)一起紅;
     // Sheet「編輯成員詳情」再打開時 reset() 回到存檔前的舊值(T-sheet)也是同一個根因
-    expectRed: ['R4-saved', 'R9-leave', 'R9-saved', 'T-sheet'],
+    expectRed: ['R4-saved', 'R9-leave', 'R9-saved', 'T-sheet', 'T-tabs'],
     apply: (src) => replaceOnce(src, /\n        if \(intent === 'update'\) rebaseline\(current\)\n/, '\n'),
   },
   {
@@ -588,11 +590,18 @@ const MUTANTS = [
   },
   // ── 標了必填、空白照樣送得出去(BL-976)──
   {
-    id: 'settings-required-unchecked',
-    what: '工作區設定的必填欄位沒接驗證,清空也存得進去',
-    file: 'components/WidthContainer/width-container.stories.tsx',
+    id: 'panel-required-unchecked',
+    what: '並排面板的必填欄位沒接驗證,清空也存得進去',
+    file: 'components/Dialog/dialog.stories.tsx',
     expectRed: ['T-required'],
-    apply: (src) => replaceOnce(src, /validate: \{ name: requiredText\('工作區名稱'\)[^\n]*\n/, ''),
+    apply: (src) => replaceOnce(src, /\n {4}validate: \{ name: [^\n]*'狀態名稱必填'\) \},/, ''),
+  },
+  {
+    id: 'panel-submit-detached',
+    what: '面板頁尾的「儲存」沒有指到那張表單(表單在頁尾外面),按了沒反應',
+    file: 'stories-helpers/scene/save-buttons.tsx',
+    expectRed: ['T-required'],
+    apply: (src) => replaceOnce(src, /type="submit" form=\{formId\}/, 'type="submit"'),
   },
   {
     id: 'project-required-unchecked',
@@ -631,11 +640,18 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /setDiscardOpen\(true\) : setOpen\(next\)\)\}/, 'setDiscardOpen(true) : (setMembers(PROJECT_MEMBERS), setOpen(next)))}'),
   },
   {
+    id: 'settings-member-not-added',
+    what: '「新增成員」選了人、按了新增、也跳了 Toast,名單卻沒有多出那一列',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /onAdd=\{\(added\) => onMembersChange\(\(prev\) => \[\.\.\.prev, \.\.\.added\]\)\}/, 'onAdd={() => {}}'),
+  },
+  {
     id: 'settings-tab-drops-edits',
     what: '專案設定切到別頁就把改到一半的字丟掉',
     file: 'components/Dialog/dialog.stories.tsx',
     expectRed: ['T-tabs'],
-    apply: (src) => replaceOnce(src, /<DialogContent maxHeight=\{560\}>\n {8}<Tabs defaultValue="general">/, (m) => m.replace('<Tabs ', '<Tabs onValueChange={() => form.reset()} ')),
+    apply: (src) => replaceOnce(src, /<Tabs value=\{page\} onValueChange=\{setPage\}>/, '<Tabs value={page} onValueChange={(next) => { form.reset(); setPage(next) }}>'),
   },
   // ── 邀請欄打錯 Email,字沒畫在欄位下方(BL-976)──
   {
@@ -719,10 +735,9 @@ import { Switch } from '@/design-system/components/Switch/switch'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { FormValidation } from '@/design-system/components/Field/field.stories'
 import { InField } from '@/design-system/components/Rating/rating.stories'
-import { Default as InviteDialog, WithForm as DialogWithForm, WithTabsInHeader } from '@/design-system/components/Dialog/dialog.stories'
+import { Default as InviteDialog, SidePanelInDialog, WithForm as DialogWithForm, WithTabsInHeader } from '@/design-system/components/Dialog/dialog.stories'
 import { CreateProjectRight, EditUserRight } from '@/design-system/components/Sheet/sheet.stories'
 import { RowRemovalFocusOpen } from '@/design-system/patterns/element-anatomy/item-anatomy.stories'
-import { SettingsPage } from '@/design-system/components/WidthContainer/width-container.stories'
 
 const validate = {
   name: (v) => (String(v).trim() ? undefined : '專案名稱必填'),
@@ -949,10 +964,10 @@ function App({ mount, view }) {
   // 送出成功 → Toast 的三列直接掛三則 story 的原始碼(field.stories / rating.stories 的 render),一次只掛一則(各自帶自己的 <Toaster />)
   if (view === 'story-field') return <TooltipProvider><main data-mount={mount} data-view={view}>{FormValidation.render()}</main></TooltipProvider>
   if (view === 'story-rating') return <TooltipProvider><main data-mount={mount} data-view={view}>{InField.render()}</main></TooltipProvider>
-  // 分享名單的邀請欄(那一則的 Toaster 在 story 外層,這裡補一個)、「邀請成員」對話框、整頁的工作區設定、分頁的專案設定對話框
+  // 分享名單的邀請欄(那一則的 Toaster 在 story 外層,這裡補一個)、「邀請成員」對話框、有並排面板的任務類型設定、分頁的專案設定對話框
   if (view === 'story-invite-row') return <TooltipProvider><main data-mount={mount} data-view={view}><Toaster /><RowRemovalFocusOpen.render /></main></TooltipProvider>
   if (view === 'story-invite-dialog') return <TooltipProvider><main data-mount={mount} data-view={view}>{InviteDialog.render()}</main></TooltipProvider>
-  if (view === 'story-settings-page') return <TooltipProvider><main data-mount={mount} data-view={view}><SettingsPage.render /></main></TooltipProvider>
+  if (view === 'story-side-panel') return <TooltipProvider><main data-mount={mount} data-view={view}>{SidePanelInDialog.render()}</main></TooltipProvider>
   if (view === 'story-project-settings') return <TooltipProvider><main data-mount={mount} data-view={view}>{WithTabsInHeader.render()}</main></TooltipProvider>
   // 放在浮層裡、送出成功就關的三則(一次只掛一則:各自帶自己的 <Toaster />,兩則同時掛 = 兩個 Toaster、每則 Toast 畫兩次)
   if (view === 'story-dialog') return <TooltipProvider><main data-mount={mount} data-view={view}>{DialogWithForm.render()}</main></TooltipProvider>
@@ -1778,17 +1793,19 @@ async function runChecks(page) {
 
   // ═══ 標了必填的兩張設定表單:空白送不出去(BL-976)═══
   const clear = async (sel) => { await click(page, sel); await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.press('Delete'); await settle(page) }
-  const SETTINGS = formSel('工作區設定')
-  await page.setViewportSize({ width: 1400, height: 800 }) // 整頁版面要排得下
-  await view(page, 'story-settings-page', SETTINGS)
-  const rSettings = { pristineOff: await off(`${SETTINGS} button[type="submit"]`) }
-  for (const name of ['url', 'name']) await clear(`${SETTINGS} input[name="${name}"]`)
-  await click(page, `${SETTINGS} button[type="submit"]`)
-  rSettings.blank = await after(SETTINGS)
-  for (const name of ['name', 'url']) { await click(page, `${SETTINGS} input[name="${name}"]`); await type(page, 'acme') }
-  await click(page, `${SETTINGS} button[type="submit"]`)
-  rSettings.saved = await toastSeen()
-  await page.setViewportSize(VIEWPORT)
+  const has = async (sel) => !!(await page.$(sel))
+  const PANE = `${OPEN} aside`
+  const PANE_SAVE = `${PANE} [data-slot="surface-footer"] button:has-text("儲存")`
+  const PANE_NAME = `${PANE} input[name="name"]`
+  await view(page, 'story-side-panel', 'button')
+  await click(page, 'main button:has-text("任務類型設定")')
+  await page.waitForSelector(PANE_SAVE, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按「任務類型設定」面板沒開,或面板的頁尾沒有「儲存」') })
+  const rPanel = { pristineOff: await off(PANE_SAVE) }
+  await clear(PANE_NAME)
+  await click(page, PANE_SAVE)
+  rPanel.blank = await after(PANE)
+  await click(page, PANE_NAME); await type(page, '待測試'); await press(page, 'Enter')
+  rPanel.saved = await toastSeen()
   const PROJECT = '[role="dialog"][data-state="open"]:has([role="tablist"])'
   const openProject = async () => {
     await click(page, 'main button:has-text("專案設定")')
@@ -1804,46 +1821,61 @@ async function runChecks(page) {
   rProject.blank = await after(PROJECT)
   await click(page, NAME); await type(page, 'acme'); await click(page, SAVE)
   rProject.saved = await toastSeen()
-  check('T-required', 'contract', '工作區設定與專案設定「一般」,標了必填的欄位空白送不出去:沒改時送出鈕停用;清空再送 → 欄位報錯、焦點在第一個錯、沒有 Toast;補好再送 → 跳 Toast',
-    rSettings.pristineOff && blocked(rSettings.blank, ['工作區名稱必填', '工作區網址必填'], 'name') && rSettings.saved
-    && rProject.pristineOff && blocked(rProject.blank, ['專案名稱必填'], 'name') && rProject.saved, { rSettings, rProject })
+  check('T-required', 'contract', '專案設定「一般」(按鈕接在欄位下方)與並排面板(按鈕在面板頁尾),標了必填的欄位空白送不出去:沒改時送出鈕停用;清空再送 → 欄位報錯、焦點在第一個錯、沒有 Toast;補好再送(面板那張在欄位裡按 Enter)→ 跳 Toast',
+    rPanel.pristineOff && blocked(rPanel.blank, ['狀態名稱必填'], 'name') && rPanel.saved
+    && rProject.pristineOff && blocked(rProject.blank, ['專案名稱必填'], 'name') && rProject.saved, { rPanel, rProject })
 
   // ═══ 分頁的設定對話框:每一頁各自存,存完不關(dialog.spec.md「Footer 按鈕」)═══
   const ASK = '[role="dialog"][data-state="open"]:not(:has([role="tablist"]))'
   const CLOSE = `${PROJECT} button[data-dismiss]`
-  const tabTo = (name) => click(page, `${PROJECT} [role="tab"]:has-text("${name}")`)
-  const has = async (sel) => !!(await page.$(sel))
+  // 弄壞的版本可能多跳一個確認框或把按鈕停用 → 點不到就往下量,由量到的值判紅,不讓整支中斷
+  const tap = async (sel) => { await page.click(sel, { timeout: 2000 }).catch(() => {}); await settle(page) }
+  const tabTo = (name) => tap(`${PROJECT} [role="tab"]:has-text("${name}")`)
+  // 按 ×;有問就選「不儲存並關閉」,下一段從關著開始。回傳:有沒有問、關了沒
+  const closeProject = async () => {
+    await tap(CLOSE)
+    const asked = await has(ASK)
+    if (asked) await tap(`${ASK} button:has-text("不儲存並關閉")`)
+    return { asked, closed: !(await has(PROJECT)) }
+  }
   const nameNow = async () => ((await has(NAME)) ? page.$eval(NAME, (el) => el.value) : null)
   const buttons = () => page.evaluate((s) => { const d = document.querySelector(s); return [`${d?.querySelectorAll('[data-slot="surface-footer"]').length} 頁尾`, ...Array.from(d?.querySelectorAll('button') ?? []).map((el) => el.textContent.trim()).filter((t) => /儲存|還原|取消/.test(t))].join(' ') }, PROJECT)
-  const ROLE = `${PROJECT} [data-member-role]`
+  // 表格的格子:<成員 id>:<欄 id>(data-table.tsx data-cell-id)
+  const memberCell = (id) => `${PROJECT} [data-cell-id="${id}"]`
+  const ROLE = memberCell('bob:access')
+  const ADDED = memberCell('emma.yang@acme.com:member')
   await view(page, 'story-project-settings', 'button')
   await openProject()
   const tTabs = { general: await buttons() }
-  await click(page, NAME); await press(page, 'End'); await type(page, ' v2')
+  await tap(NAME); await press(page, 'End'); await type(page, ' v2')
   await tabTo('成員'); tTabs.members = await buttons()
-  await tabTo('整合'); tTabs.integrations = await buttons()
   tTabs.askedOnSwitch = await has(ASK)
   await tabTo('一般'); tTabs.keptOnSwitch = await nameNow()
-  await click(page, CLOSE); tTabs.askedOnClose = await has(ASK)
-  if (tTabs.askedOnClose) await click(page, `${ASK} button:has-text("取消")`)
+  await tap(CLOSE); tTabs.askedOnClose = await has(ASK)
+  if (tTabs.askedOnClose) await tap(`${ASK} button:has-text("取消")`)
   tTabs.keptOnCancel = await nameNow()
-  if (await has(SAVE)) await click(page, SAVE)
+  await tap(SAVE)
   tTabs.saved = { toast: await toastSeen(), stillOpen: await has(PROJECT) }
   if (!tTabs.saved.stillOpen) await openProject()
-  await tabTo('成員'); await click(page, ROLE); await click(page, '[role="menuitemradio"][aria-checked="false"]')
-  await click(page, CLOSE); tTabs.closedAfterRole = !(await has(PROJECT)) && !(await has(ASK))
-  if (tTabs.closedAfterRole) await openProject()
-  await tabTo('成員'); tTabs.roleKept = await page.$eval(ROLE, (el) => el.textContent.trim())
-  await tabTo('一般'); await click(page, NAME); await press(page, 'End'); await type(page, ' v3')
-  await click(page, CLOSE)
-  if (await has(ASK)) await click(page, `${ASK} button:has-text("不儲存並關閉")`)
-  tTabs.discarded = { closed: !(await has(PROJECT)) }
+  await tabTo('成員'); await tap(ROLE); await tap('[role="option"]:has-text("檢視者")')
+  await tap(`${PROJECT} button:has-text("新增成員")`)
+  tTabs.addBlankOff = await off(`${ASK} button[type="submit"]`)
+  await tap(`${ASK} [role="combobox"]`); await tap('[role="option"]:has-text("Emma Yang")'); await press(page, 'Escape')
+  await tap(`${ASK} button[type="submit"]`)
+  tTabs.addClosed = !(await has(ASK)) && (await has(PROJECT))
+  tTabs.afterChange = await closeProject()
+  if (tTabs.afterChange.closed) await openProject()
+  await tabTo('成員')
+  tTabs.kept = { role: await page.$eval(ROLE, (el) => el.textContent.trim()).catch(() => null), added: await has(ADDED) }
+  await tabTo('一般'); await tap(NAME); await press(page, 'End'); await type(page, ' v3')
+  tTabs.discarded = await closeProject()
   if (tTabs.discarded.closed) await openProject()
   tTabs.discarded.reopened = await nameNow()
-  check('T-tabs', 'contract', '專案設定(分頁的設定對話框):三頁都沒有頁尾、「儲存」「還原」只在「一般」;存完跳 Toast、對話框不關;切頁不問、改到一半的字還在;沒存就按 × → 先問,取消留著修改,不儲存 → 關掉、再打開是上次存的值;「成員」換角色一改就生效,按 × 直接關、再打開還在',
-    tTabs.general === '0 頁尾 儲存 還原' && tTabs.members === '0 頁尾' && tTabs.integrations === '0 頁尾'
+  check('T-tabs', 'contract', '專案設定(分頁的設定對話框):兩頁都沒有頁尾、「儲存」「還原」只在「一般」;存完跳 Toast、對話框不關;切頁不問、改到一半的字還在;沒存就按 × → 先問,取消留著修改,不儲存 → 關掉、再打開是上次存的值;「成員」在格子裡換角色、按「新增成員」加一位(沒選人時停用)都是做了就生效,按 × 直接關、再打開都還在',
+    tTabs.general === '0 頁尾 儲存 還原' && tTabs.members === '0 頁尾'
     && !tTabs.askedOnSwitch && tTabs.keptOnSwitch === '官網改版 v2' && tTabs.askedOnClose && tTabs.keptOnCancel === '官網改版 v2'
-    && tTabs.saved.toast && tTabs.saved.stillOpen && tTabs.closedAfterRole && tTabs.roleKept === '檢視者'
+    && tTabs.saved.toast && tTabs.saved.stillOpen && tTabs.addBlankOff && tTabs.addClosed
+    && !tTabs.afterChange.asked && tTabs.afterChange.closed && tTabs.kept.role === '檢視者' && tTabs.kept.added
     && tTabs.discarded.closed && tTabs.discarded.reopened === '官網改版 v2', tTabs)
 
   // ═══ 邀請欄打錯 Email:字在欄位下方,不是瀏覽器自己的提示(BL-976)═══

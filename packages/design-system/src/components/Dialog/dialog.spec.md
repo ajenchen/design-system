@@ -148,18 +148,19 @@ Ant Design(不宣告高度,超出時由外層 `-wrap` 的 `overflow: 'auto'` 捲
 | 檔 | 寬(也是上限) | 內容寬 md / lg 密度【AI 推導】 | 放什麼 |
 |---|---|---|---|
 | `sm` | 400 | 368 / 352 | **只有一件事**:一兩句話(確認、刪除確認、告知、離開不儲存),或一個控制項(改名輸入框、一個選單)。一份勾選清單也算一個控制項【AI 推導 2026-11-15,依「一個選單」判讀;成品頁核准的表上沒有這一項】 |
-| `md` ★ 預設 | 480 | 448 / 432 | **幾件事疊成一欄**:多欄位表單、說明加欄位、成員清單。不確定時用它 |
-| `lg` | 640 | 608 / 592 | **有一件東西本身就寬**:表格、拖放上傳區、圖片預覽。只有文字時不用 |
+| `md` ★ 預設 | 480 | 448 / 432 | **幾件事疊成一欄**:多欄位表單(裡面帶一張簡單的小表格也算)、說明加欄位、成員清單。不確定時用它 |
+| `lg` | 640 | 608 / 592 | **有一件東西本身就寬**:整張資料表、拖放上傳區、圖片預覽。只有文字時不用 |
 | `xl` | 960 | 928 / 912 | **兩欄並排**(主內容 + 資訊欄,或左分類導覽 + 右內容的設定類;組合都照 `../../patterns/overlay-surface/overlay-surface.spec.md`「兩欄 dialog 組合」),或 lg 放不下的表格。這是**建議上限** |
 
 寬度不隨密度變;內距隨密度變(本檔「Density」:md 16 / lg 24),所以內容寬列兩組。
 
 **選檔規則**:一件 → `sm`;多件疊成一欄 → `md`;有一件很寬 → `lg`;兩欄 → `xl`。**內容不得橫向捲動,放不下往上一檔**。
-- 確認框沒有獨立元件,走 `width="sm"`;確認文字超過兩句或帶欄位時升 `md`。疊在別的對話框上的確認框(「禁止事項」第一條允許的那種)也用 `sm`。
+- 確認框沒有獨立元件,走 `width="sm"`;確認文字超過兩句或帶欄位時升 `md`。疊在別的對話框上時也一樣(「疊層」)。
+- **表單裡帶一張簡單的小表格**(兩三欄,例:子任務)仍照表單選檔,不因此換寬;要換檔的是整張資料表 —— 欄位多、這一檔放不下(例:專案設定的「成員」)。user 2026-12-24 逐字「任務那個看起來也是一個表單，只是帶有簡單的表格資訊的表單吧？真的要換檔次的是那種整張大張帶有很多資訊的複雜的 data table 吧？」。
 - **打開後內容會變多的,照最多的那一刻選**【AI 推導】:先只有一個下拉、選了才多出一份清單 → 一開始就 `md`,不先 `sm` 再換檔;開著換寬是整份內容換成另一種、或換到另一頁時用的(「動畫」的「開著換寬」那一列)。
 - **分頁 / 左導覽每一頁寬窄不同時,各頁照上面選自己的檔**:`width={目前那一頁的檔}`,切頁時對話框滑到新的寬(「動畫」的「開著換寬」),內容照樣填滿、左右不留空白。要從頭到尾固定寬 → 只給一個值(照最寬的那一頁),這時窄的那一頁才包 WidthContainer。沒有另外的開關;每一頁都同一檔就不會動,不為了有動畫把內容做寬。跟上一條的界線:同一頁裡內容變多 → 一開始就選夠寬的;換到另一頁 → 各選各的。起因 user 2026-12-24 逐字「因為每個 tab 的內容可能都不同，是否可以在選進 tab item 之後自動動畫流暢過場對話框爲適合內容的寬度檔次？」「然後此過場可以是預設，但也可以關閉就讓對話框永遠固定寬度」(問句,寫法 =【AI 推導】)。
 - `xl` 不放長流程:超過 3 步或接近全螢幕的流程照「禁止事項」改獨立頁面。
-- 範例:展示頁「開著換寬度:新增事件或任務」(切到「任務」多一張表格,寬度換成 lg)「超大檔位:兩欄記錄詳情」「個人設定」;確認框、一欄表單散在展示與設計原則頁。設定對話框(左分類導覽 + 右內容,標題列與 × 跨全寬)的版面規則不在本檔:見 `../../patterns/overlay-surface/overlay-surface.spec.md`「兩欄 dialog 組合 canonical」的「左導覽 + 右內容」。
+- 範例:展示頁「標頭內含分頁:專案設定」(「一般」幾個欄位 = md,切到「成員」整張資料表 = xl)「超大檔位:兩欄記錄詳情」「個人設定」;確認框、一欄表單散在展示與設計原則頁。設定對話框(左分類導覽 + 右內容,標題列與 × 跨全寬)的版面規則不在本檔:見 `../../patterns/overlay-surface/overlay-surface.spec.md`「兩欄 dialog 組合 canonical」的「左導覽 + 右內容」。
 
 **最大寬、四邊 48、沒有下限**:檔位與數字都是**最大寬** —— 實際寬 = min(檔位或數字, 所在區塊寬 − 2 × `--layout-space-viewport-inset`(48))。窄了往內縮、四邊至少 48;**沒有下限**(過小值不擋,內容溢出走 body 捲動,由 consumer 自負)。所在區塊是誰、高度怎麼吃同一條留白,見「Viewport Inset」。
 - 開始內縮的視窗寬 = 檔位 + 96:sm < 496、md < 576、lg < 736、xl < 1056。例:1024 寬的筆電上 xl = 928(近乎滿版);375 寬時每一檔都是 279【AI 推導 2026-11-15,公式換算】。
@@ -227,20 +228,28 @@ Header 級操作(記錄 prev / next 導覽、header 級溢出選單 ⋮ 等「�
 
 預設 size `md`，與 Field 系統表單元件尺寸一致。按鈕靠右對齊（`justify-end`），間距 `gap-2`。哪一顆用 `primary`:`../Button/button.spec.md`「Variant — 視覺強調等級」。
 
-**什麼時候有頁尾**(只寫在這裡,其他規格指過來)—— 看存完之後人要去哪:
+**按鈕放哪**(全 DS 只寫在這裡,其他規格指過來)—— 只看這些按鈕管多大一塊:
 
-| 怎麼存 | 按鈕 | 放哪 | 存成功之後 | 範例(展示) |
-|---|---|---|---|---|
-| **做完整個對話框的事**:建立、邀請、編輯一筆、確認 | 取消 + 動作名(建立、寄出邀請、儲存) | 頁尾右側 | 關閉 | 「表單」 |
-| **存完留在原地接著改**:分頁或左導覽設定的某一頁、能單獨關掉的並排面板(整頁的設定表單同) | 儲存 + 還原,沒改過時都停用 | 緊接在欄位下方、靠左(距離照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 3) | 不關,Toast | 「標頭內含分頁:專案設定」的「一般」、「並排編輯面板:任務類型設定」 |
-| **一改就生效**:開關、換角色 | 沒有 | — | — | 「個人設定」、「標頭內含分頁:專案設定」的「成員」「整合」 |
+| 按鈕管什麼 | 放哪 | 範例(展示) |
+|---|---|---|
+| **整個區塊**:整個對話框、側滑面板、並排面板、右側面板就是一張表單或一個決定 | 預設放那個區塊自己的頁尾,靠右、主要動作在最右。內容很短時,產品可以拿掉頁尾,改成接在內容下方、靠左 | 「表單」、「標頭內含分頁:專案設定」的「新增成員」、「並排編輯面板:任務類型設定」;右側面板 = Columns「通知設定隨面板寬度換欄」的「專案通知」 |
+| **區塊裡的一部分**:分頁或左導覽的某一頁、頁面裡的一張表單 | 緊接在欄位下方,靠左、主要動作在最左(距離照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 3) | 「標頭內含分頁:專案設定」的「一般」;頁面 = Columns「通知設定隨面板寬度換欄」的主區 |
+| **一改就生效的東西**:開關、換角色 | 沒有按鈕 | 「個人設定」、「標頭內含分頁:專案設定」的「成員」、Item Anatomy「分享名單:角色選擇器與移除確認」 |
 
-- **分頁 / 左導覽的設定對話框沒有頁尾**:每一頁各自存,使用者可能還要改別頁;頁尾的主按鈕會讀成「按了就關」。
+- 分頁 / 左導覽的設定對話框因此沒有頁尾:每一頁各自存,沒有一顆按鈕管整個對話框。
 - **一頁只用一種存法**:有要按才存的欄位,就不混進一改就生效的開關;兩種都要就分到兩頁。
-- 「還原」= 回到上次儲存的值,是沒有頁尾時的「取消」,兩個不同時出現;回到產品預設值的叫「恢復預設」,是另一件事【AI 推導】。
-- 關閉靠標題列的 × 與 Esc(點外面同)。還有沒存的修改 → 先問(「何時用」的「離開不儲存」);切到別頁不問,改到一半的值要留著。
-- 依據:user 2026-12-24 逐字「應該是在form下方緊接著 Submit/reset 按鈕吧？然後每個 tab 看是即時存還是要多按按鈕才存，如果即時存就不會有submit/reset,如果這個對話框放了一個footer,然後submit放在右下感覺就是點了會關閉對話框吧？但其實這種tabs型的設定對話框不應該直接關閉吧？因為使用者可能還有其他的事情要做？」(問句,讀成照這樣做;並排面板與左導覽照同一條 = AI 判讀)。
-- 世界級:Primer「Default to placing the submit button at the bottom left of the form.」;它同頁的「If the save button is used in a dialog, place the button at the bottom right of the dialog.」(<https://primer.style/product/ui-patterns/saving/>)講的是一個對話框只存一張表單 = 上表第一列;分頁設定的「儲存」只存那一頁、不關對話框,算表單的按鈕【AI 判讀】。同頁「Avoid mixing explicit and automatic save patterns on a single page with multiple forms, and never mix save patterns in a single form.」= 一頁一種存法。Salt「If your preferences dialog does not need a button bar, instead display a close button in the top-right corner of the dialog.」(<https://www.saltdesignsystem.com/salt/patterns/preferences-dialog/>);它另一種「整個對話框共用取消 / 儲存」本 DS 不用,理由同上。
+
+**存完關不關**是另一件事,不拿它決定按鈕放哪:
+- 為了一件事打開的(建立、新增、編輯一筆、確認)→ 做完就關,另一顆是「取消」。
+- 留著接著改的(分頁或左導覽設定的某一頁、並排面板、右側面板、頁面)→ 不關、Toast 回報,另一顆是「還原」;沒改過時「儲存」「還原」都停用。
+- 「還原」= 回到上次儲存的值。回到產品預設值叫「恢復預設」,清掉已選的條件叫「重設」,三件事三個名字【AI 推導】。
+- **沒有頁尾的設定對話框**,關閉靠標題列的 × 與 Esc(點外面同)。還有沒存的修改 → 先問(「何時用」的「離開不儲存」);並排面板關掉或換一筆時也先問;切到別頁不問,改到一半的值要留著。有頁尾、做完就關的要不要問,還沒定(BL-975)。
+
+**依據**:
+- 整個區塊放頁尾、短的可以拿掉:user 2026-12-24 逐字「如果是整個區塊的 submit/reset 等按鈕還是預設放在 footer,但消費者還是可以合理地調整是否改成拿掉 footer 緊跟在表單內容之後，例如表單內容非常短的時候」。
+- 只管某一頁的接在下方:同日逐字「應該是在form下方緊接著 Submit/reset 按鈕吧？然後每個 tab 看是即時存還是要多按按鈕才存，如果即時存就不會有submit/reset」「這種tabs型的設定對話框不應該直接關閉吧？因為使用者可能還有其他的事情要做？」(問句,讀成照這樣做)。「管整個還是管一部分」這個判準由這兩則合起來推【AI 推導】。
+- 世界級,同一條線:Carbon「The primary button will be left-aligned and positioned to the left of the secondary/tertiary button on in-page forms」、「The primary button will be right-aligned and appear to the right of the secondary/tertiary button within progressive forms, wizards, and forms in structured containers like dialog windows or side panels.」(<https://carbondesignsystem.com/patterns/forms-pattern/>);Primer「Default to placing the submit button at the bottom left of the form.」「If the save button is used in a dialog, place the button at the bottom right of the dialog.」(<https://primer.style/product/ui-patterns/saving/>)。
+- 一頁一種存法:Primer 同頁「Avoid mixing explicit and automatic save patterns on a single page with multiple forms, and never mix save patterns in a single form.」。設定對話框可以沒有按鈕列:Salt「If your preferences dialog does not need a button bar, instead display a close button in the top-right corner of the dialog.」(<https://www.saltdesignsystem.com/salt/patterns/preferences-dialog/>)。
 
 ## 視覺
 
@@ -262,7 +271,7 @@ Header 級操作(記錄 prev / next 導覽、header 級溢出選單 ⋮ 等「�
 | Overlay | 只 fade | 同上 |
 | 收尾 | 依 `../../tokens/motion/motion.spec.md`「怎麼收尾 —— 關閉後的樣子由 CSS 保持」;實作:surfaceMotion 內建 `holdClosedEndState`,關閉後保持最後一格(透明 / 縮小)直到卸載 | — |
 | `prefers-reduced-motion` | 依 `../../tokens/motion/motion.spec.md`「何時播 —— 只在 `motion-safe:` 底下宣告動畫」;實作:surfaceMotion 同一份 | — |
-| 開著換寬(`width` 換檔或換數字,2026-11-29) | 外框從舊寬滑到新寬,中心不動、左右同時長 / 收;打開那一下不過渡(不會從 0 寬長出來);高度不動畫(`fill` 本來就固定,`hug` 直接換)【AI 推導:打開那一下與高度兩項】;減少動態下直接換 | `--motion-duration-surface` 250ms / `--motion-easing-standard`,經 `overlay-motion.ts` 的 `surfaceResizeMotion`,產品只改 `width`。user 原話、選項原文、世界級與效能實測住 `../../tokens/motion/motion.spec.md`「在畫面上變化」;範例 = 展示「開著換寬度:新增事件或任務」;閘 `scripts/tools/open-close-motion-invariant.mjs` W1 / W1b / W2 / W3 |
+| 開著換寬(`width` 換檔或換數字,2026-11-29) | 外框從舊寬滑到新寬,中心不動、左右同時長 / 收;打開那一下不過渡(不會從 0 寬長出來);高度不動畫(`fill` 本來就固定,`hug` 直接換)【AI 推導:打開那一下與高度兩項】;減少動態下直接換 | `--motion-duration-surface` 250ms / `--motion-easing-standard`,經 `overlay-motion.ts` 的 `surfaceResizeMotion`,產品只改 `width`。user 原話、選項原文、世界級與效能實測住 `../../tokens/motion/motion.spec.md`「在畫面上變化」;範例 = 展示「標頭內含分頁:專案設定」切「一般」/「成員」;閘 `scripts/tools/open-close-motion-invariant.mjs` W1 / W1b / W2 / W3 |
 
 **為何不用 slide(置中位移)**:置中靠 `-translate-x-1/2 -translate-y-1/2`,Tailwind v4 把它寫進獨立的 `translate` 屬性(<https://tailwindcss.com/docs/translate>),不再被 keyframe 的 `transform` 蓋掉;再掛 shadcn v3 那組 `slide-in-from-left-1/2 slide-in-from-top-[48%]`,兩個位移相加 → 第一幀中心偏左 w/2、上 0.48h,看起來從左上角飛進來。shadcn v4 也已拿掉那兩組 class([dialog.tsx](https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/dialog.tsx),下表第一列)。
 
@@ -295,6 +304,17 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 **Dark mode**：由 semantic token（`bg-surface-raised` / `border-border`）自動切換，無自訂 palette。
 
 **Density**:Dialog **全繼承 page**(layout-space + ui-size 皆不自鎖),見上「Density」段。
+
+---
+
+## 疊層(對話框再開對話框)
+
+**疊幾層,DS 不設上限**,要不要疊由產品照情境判斷:user 2026-12-24 逐字「ds不限制層數，真的必須使用對話框也還是得用，讓消費者能夠合理地堆疊」。常見的:離開不儲存、刪除前的確認、從設定裡「新增成員」(範例「標頭內含分頁:專案設定」)。
+
+- **這裡跟別家不同**,照實寫:Carbon「One modal should never trigger another modal.」(<https://carbondesignsystem.com/patterns/dialog-pattern/>)、Atlassian「Don't use dialogs to trigger other dialogs, as this is inaccessible and confusing.」(<https://atlassian.design/components/modal-dialog/usage>)都建議不要疊。
+- **建議:好幾步的流程在同一個對話框裡換步驟**,不要一步開一層 —— 使用者會看不出自己在第幾步。這講的是流程怎麼排,不是層數限制。
+- 每一層照「寬度檔位」選自己的寬,不因為疊著就換檔。
+- **DS 保證**(每一層都一樣,產品不用寫):Esc 與點外面只關最上面那一層;關掉後焦點回到下一層裡打開它的那一顆;每一層各有自己的遮罩,底下的層點不到、讀屏也讀不到;整頁直到最後一層關掉才恢復捲動。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` 疊三層走一遍。
 
 ---
 
@@ -364,7 +384,6 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 
 ## 禁止事項
 
-- ❌ **不用 nested Dialog 承載多步驟流程**：一層一步的精靈式堆疊會讓使用者失去所在位置感 → 改用單一 Dialog + 內部步驟切換。**允許**確認 / 警告 / 破壞性動作二次確認疊在既有 Dialog 之上(Esc 只關最上層,點外面同):「離開不儲存」的確認必然出現在正在編輯的 Dialog 上。
 - ❌ **不用 Dialog 顯示非阻斷訊息**：成功 / 失敗的短暫回饋用 Toast；持續性系統狀態用 Alert。Dialog 的阻斷成本過高
 - ❌ **不把長 form wizard 塞 Dialog**：超過 3 步驟或表單高度接近全螢幕的流程改用獨立頁面，Dialog 不適合長時間停留
 - ❌ **不在 Dialog footer 把 primary action 放左側**：CTA 靠右（`justify-end`）是跨平台使用者期待（macOS / Windows / Web 主流皆如此），反向放置會降低可用性
@@ -412,7 +431,7 @@ Consumer 必須保留 `<DialogTitle>`——即使視覺不顯示，也要用 `Vi
 - **要不要 ×,看這一欄能不能單獨關掉**:× 關的是它所在的那個容器,每個能被單獨關掉的容器各有一顆,放在那個容器自己的標頭(對話框、Sheet、Popover 最上面那條;可獨立收起的欄)。
   - **不能單獨關的欄沒有 ×**(左導覽的右欄):關閉只在跨全寬的那條 `DialogHeader`。理由:user 2026-11-27 問句,逐字「主要是因為這個 header 不是像 overlay 那種放在最上面可以關閉容器的header，而是放在內容區塊裡面才不放 close 吧？應該要先確認理由，你才能在未來的判斷正確吧？」。要沒有 × 的標頭就用本元件,`DialogHeader` 的 × 不做成可省略(`ds-canonical/rules/meta-patterns.md` M23(f))【AI 推導:做法由 AI 選】。
   - **能單獨關掉的並排面板 → `closable`**:對話框標頭以下、佔一個欄位(不是浮層)、可以單獨收起的編輯面板(例:任務類型設定裡編輯某個狀態的面板)。× 只關這一欄,對話框標頭的 × 照留。寫法 `<DialogPaneHeader closable onClose={…} closeAriaLabel="關閉狀態設定" actions={…}>`:`onClose` 此時型別上必填(開關狀態在產品端);`closeAriaLabel` 說出關的是哪一欄(不給 = `I18nProvider` 的 `dialog.closePane` → 「關閉面板」),因為對話框另有一顆「關閉」、同名讀屏分不出來。情境依據:user 2026-11-29 逐字「…下游那個產品是以在對話框標頭以下的右側開啟右側側邊欄面板，其實沒有下一頁的設計啊？那個編輯器長得就很像sheet，只是它會佔據一個位置不是浮層…」【AI 判讀:「像sheet」→ 標頭長相沿用 SheetHeader 那一條(標題、操作、分隔線、×)】。佔版面的側欄在自己的標頭右端放自己的 ×,世界級同:[Fluent UI v9 InlineDrawer](https://github.com/microsoft/fluentui/blob/2040560d6b6805333e5d4d512e916ed49b208f72/packages/react-components/react-drawer/stories/src/Drawer/InlineDrawer.stories.tsx#L68-L82)、[Material 3 standard side sheet](https://github.com/material-components/material-components-android/blob/ca5b9e4ca22b23adc8f50e178f267793ac741ca4/docs/components/SideSheet.md#L30-L37)、[Carbon SidePanel](https://github.com/carbon-design-system/ibm-products/blob/e5915cc933cc7b00b6a66cf2f616ea2772f294c1/packages/ibm-products/src/components/SidePanel/SidePanel.tsx#L921-L944)。
-  - 並排面板的放法照 `../../patterns/overlay-surface/overlay-surface.spec.md`「兩欄 dialog 組合 canonical」第 1–3 條:面板 = `<aside>` 自持 `border-l border-divider`、自己的 `<ScrollArea>`;要按才存的欄位,按鈕緊接在欄位下方、沒有欄底按鈕列(「Footer 按鈕」);寬度照內容定(同構先例 FileViewer InfoPanel 320)。
+  - 並排面板的放法照 `../../patterns/overlay-surface/overlay-surface.spec.md`「兩欄 dialog 組合 canonical」第 1–3 條:面板 = `<aside>` 自持 `border-l border-divider`、自己的 `<ScrollArea>`;整塊面板就是一張表單時,按鈕放面板自己的頁尾(`SurfaceFooter`,「Footer 按鈕」);寬度照內容定(同構先例 FileViewer InfoPanel 320)。
   - 操作與 × 之間的分隔線由 DS 畫;只有操作、沒有 × 時不畫(`../../patterns/action-bar/action-bar.spec.md`「五、分隔線規則」第 3 條)。
 - **子頁的返回鈕 → `onBack`**:欄裡換成下一層(子頁)時,返回鈕放在標題**同一列、最前面**;`onBack` 給了才畫(上一層本身不給)。鈕 = `Button variant="text" size="sm" iconOnly` + `ArrowLeft`,讀屏名 `backAriaLabel`(不給 = `dialog.back` → 「返回」);位子與佔位(標頭不變高、對齊標題第一行、與標題相距 8)住 `../../patterns/overlay-surface/overlay-surface.spec.md`「SurfaceHeader」標題前的返回鈕位。
   - 這一欄有子頁時,上一層也用欄內標頭:進出子頁時標頭高度、字樣與垂直位置不變,只有標題被返回鈕往右推「鈕寬 + 8」【AI 推導】。
@@ -428,7 +447,7 @@ Consumer 必須保留 `<DialogTitle>`——即使視覺不顯示，也要用 `Vi
 
 ## anatomy story 結構
 
-Dialog 是 modal 浮層元件,關鍵決策維度是 `width`(寬度檔位 sm 400 / md 480 / lg 640 / xl 960,見「寬度檔位」)× `height`(fill / hug)× open/close 行為。設計規格頁只放表格(登記簿 A32「dialog 的設計規格的範例給我拿掉」;Inspector N/A,理由寫在 anatomy 檔頭),開起來的樣子在展示頁(含「開著換寬度:新增事件或任務」「超大檔位:兩欄記錄詳情」)。
+Dialog 是 modal 浮層元件,關鍵決策維度是 `width`(寬度檔位 sm 400 / md 480 / lg 640 / xl 960,見「寬度檔位」)× `height`(fill / hug)× open/close 行為。設計規格頁只放表格(登記簿 A32「dialog 的設計規格的範例給我拿掉」;Inspector N/A,理由寫在 anatomy 檔頭),開起來的樣子在展示頁(含「標頭內含分頁:專案設定」「超大檔位:兩欄記錄詳情」)。
 
 對應 anatomy story:`Overview`(Props 速查)+ `SizeMatrix`(四檔寬度表)+ `StateBehavior` + `ColorMatrix` + `Accessibility`。
 

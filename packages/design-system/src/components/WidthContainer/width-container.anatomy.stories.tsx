@@ -1,17 +1,11 @@
 // @anatomy-rationale:(依據 packages/design-system/src/components/WidthContainer/width-container.spec.md;2026-12-23 複查)
 //   ColorMatrix N/A — WidthContainer 本身不畫任何東西(沒有底色、邊框),沒有 color token。
 //   SizeMatrix N/A — 唯一的尺寸是使用端給的 maxWidth 數字,loose 跟密度走;不是元件檔位。
-//     版面關係在 Inspector 切換(寬於 / 等於 / 窄於門檻 + 不設上限)。
+//   Inspector N/A — 能調的只有使用端給的 maxWidth;寬於 / 等於 / 窄於門檻與不設上限,在展示頁「切換區塊寬度」操作,不放兩份。
 //   StateBehavior N/A — 非互動容器,沒有 hover / focus / active / disabled。
-import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { WidthContainer } from './width-container'
-import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
-import { Input } from '@/design-system/components/Input/input'
-import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { DocTable, DocText, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { WideFigure } from '@/design-system/stories-helpers/examples/document'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { PANEL_WIDTH, Region, THRESHOLD_WIDTH } from './_region'
+import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
@@ -24,67 +18,6 @@ const meta: Meta = {
 }
 export default meta
 type Story = StoryObj
-
-// ── 量測:區塊內緣 → 內容框(畫面上的數字一律量出來)───────────────────────────
-type Geometry = { region: number; content: number; left: number; right: number; loose: number }
-
-function useGeometry(regionRef: React.RefObject<HTMLDivElement | null>) {
-  const [g, setG] = React.useState<Geometry | null>(null)
-  React.useLayoutEffect(() => {
-    const region = regionRef.current
-    if (!region) return
-    const read = () => {
-      const box = region.querySelector<HTMLElement>('[data-width-container]')
-      const num = (el: Element, p: string) => parseFloat(getComputedStyle(el).getPropertyValue(p)) || 0
-      const r = region.getBoundingClientRect()
-      const innerL = r.left + num(region, 'border-left-width'), innerR = r.right - num(region, 'border-right-width')
-      const round = (v: number) => Math.round(v * 10) / 10
-      if (!box) { setG(null); return }
-      const b = box.getBoundingClientRect()
-      const cL = b.left + num(box, 'padding-left'), cR = b.right - num(box, 'padding-right')
-      setG({ region: round(innerR - innerL), content: round(cR - cL), left: round(cL - innerL), right: round(innerR - cR), loose: num(box, '--layout-space-loose') })
-    }
-    read()
-    const ro = new ResizeObserver(read)
-    ro.observe(region)
-    return () => ro.disconnect()
-  }, [regionRef])
-  return g
-}
-
-/** 一個內容區(虛線框 = 區塊邊)+ 裡面的表單;寬度由呼叫端給(模擬主區 / 面板寬)。 */
-function Region({ width, maxWidth, children }: { width: string; maxWidth: number | null; children?: React.ReactNode }) {
-  const ref = React.useRef<HTMLDivElement>(null)
-  const g = useGeometry(ref)
-  const form = (
-    <FieldGroup>
-      <Field>
-        <FieldLabel>工作區名稱</FieldLabel>
-        <Input defaultValue="Acme 產品團隊" />
-      </Field>
-      <Field>
-        <FieldLabel>工作區網址</FieldLabel>
-        <Input defaultValue="acme-product" />
-      </Field>
-    </FieldGroup>
-  )
-  return (
-    <ExampleGroup>
-      <WideFigure aria-label={`寬 ${width} 的內容區`}>
-        <div ref={ref} style={{ width }} className="rounded-md border border-dashed border-border pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
-          {maxWidth === null
-            // 沒有最大寬 = 現況:使用端那一層自己給左右 loose(layoutSpace.spec.md 規則 1 的 B)
-            ? <div className="px-[var(--layout-space-loose)]">{form}</div>
-            : <WidthContainer maxWidth={maxWidth}>{form}</WidthContainer>}
-        </div>
-      </WideFigure>
-      <SpecLabel as="p" mono>
-        {children}
-        {g && maxWidth !== null && ` · 可用 ${g.region}px，內容 ${g.content}px，左側 ${g.left}px，右側 ${g.right}px，置中門檻 ${maxWidth + 2 * g.loose}px`}
-      </SpecLabel>
-    </ExampleGroup>
-  )
-}
 
 // ── Overview ─────────────────────────────────────────────────────────────────
 
@@ -108,44 +41,9 @@ export const Overview: Story = {
   ),
 }
 
-// ── Inspector ────────────────────────────────────────────────────────────────
-
-const THRESHOLD_WIDTH = 'calc(480px + 2 * var(--layout-space-loose) + 2px)' // +2 = 虛線框左右各 1px 框線
-const PANEL_WIDTH = '360px'
-
-const REGION_PRESETS = [
-  { key: 'panel', label: '面板 360', width: PANEL_WIDTH, maxWidth: 480 },
-  { key: 'threshold', label: '剛好門檻', width: THRESHOLD_WIDTH, maxWidth: 480 },
-  { key: 'main', label: '主區 800', width: '800px', maxWidth: 480 },
-  { key: 'unlimited', label: '不設上限', width: '800px', maxWidth: null },
-]
-
-function InspectorDemo() {
-  const [preset, setPreset] = React.useState('main')
-  const current = REGION_PRESETS.find((p) => p.key === preset) ?? REGION_PRESETS[2]
-  // key:兩個 800 同寬,換選項時要重新掛上,量到的數字才會更新
-  return (
-    <div className="flex flex-col gap-[var(--layout-space-loose)]">
-      <SegmentedControl size="sm" aria-label="區塊寬" value={preset} onValueChange={setPreset}>
-        {REGION_PRESETS.map((p) => <SegmentedControlItem key={p.key} value={p.key}>{p.label}</SegmentedControlItem>)}
-      </SegmentedControl>
-      <Region key={current.key} width={current.width} maxWidth={current.maxWidth}>{current.label}</Region>
-    </div>
-  )
-}
-
-export const Inspector: Story = {
-  name: '元件檢閱器',
-  render: () => (
-    <ExampleSection title="切換區塊寬度" description="表單上限為 480px。主區較寬時，多出的空間左右平分。面板較窄時，表單跟著縮，兩側內距不變。切到「剛好門檻」後改變密度，觀察兩側內距如何影響容器所需的最小寬度。切到「不設上限」，800px 寬的主區裡，表單會用滿兩側內距之間的空間。虛線框左右各占 1px，量測值已扣除框線。">
-      <InspectorDemo />
-    </ExampleSection>
-  ),
-}
-
 // NOTE: 本元件無 ColorMatrix / SizeMatrix / StateBehavior —— rationale 見 width-container.spec.md「為何無 ColorMatrix / SizeMatrix / StateBehavior」。
 
-// ── 寬窄對照(四種情況一次畫出來給瀏覽器檢查量;讀者在 Inspector 切換)──────────────
+// ── 寬窄對照(四種情況一次畫出來給瀏覽器檢查量;讀者在展示頁「切換區塊寬度」切換)──────────────
 
 export const WidthStates: Story = {
   name: '寬窄對照',

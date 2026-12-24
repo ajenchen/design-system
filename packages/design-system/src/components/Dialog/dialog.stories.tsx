@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Archive, ChevronUp, ChevronDown, MoreVertical, User, Bell, BellOff, Palette, Globe, SearchX, Trash2, Webhook } from 'lucide-react'
+import { Archive, ChevronUp, ChevronDown, MoreVertical, Pencil, Plus, User, Bell, BellOff, Palette, Globe, SearchX, Trash2, Webhook } from 'lucide-react'
 import {
   Dialog, DialogTrigger, DialogContent, DialogHeader, DialogBody, DialogFooter, DialogTitle, DialogClose, DialogPaneHeader, DialogPaneTitle,
 } from './dialog'
@@ -16,14 +16,15 @@ import { ItemAvatar, ItemContent, ROW_TEXT_PADDING } from '@/design-system/patte
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Command, CommandList, CommandGroup, CommandItem } from '@/design-system/components/Command/command'
-import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
+import { DataTable, DataTableCellContent, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { Select } from '@/design-system/components/Select/select'
-import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { SidebarProvider, SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/design-system/components/Sidebar/sidebar'
-import { samplePersonCard, demoPersonPhoto, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
-import { PROJECT_MEMBERS, ProjectMembers } from '@/design-system/stories-helpers/scene/project-members'
-import { SaveButtons } from '@/design-system/stories-helpers/scene/save-buttons'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
+import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
+import { demoPersonData, samplePersonCard, demoPersonPhoto, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
+import { MEMBER_ACCESS_OPTIONS, PROJECT_MEMBERS, RemoveMemberConfirm, type MemberAccess, type ProjectMember } from '@/design-system/stories-helpers/scene/project-members'
+import { SaveButtons, SaveFooter } from '@/design-system/stories-helpers/scene/save-buttons'
 
 /**
  * 通知設定 —— 對話框裡直接改的設定列
@@ -549,7 +550,7 @@ function ImportPreviewDialog() {
   )
 }
 
-// 量測依據:scripts/gates/browser/layout-body-edges-invariant.mjs 的對照組;讀者看設計規格「尺寸對照表」與「開著換寬度:新增事件或任務」。
+// 量測依據:scripts/gates/browser/layout-body-edges-invariant.mjs 的對照組;讀者看設計規格「尺寸對照表」。
 export const LargeWithTable = {
   name: '大檔位:對話框裡放表格',
   tags: ['test-only'],
@@ -733,12 +734,12 @@ export const ExtraLargeTwoColumn = {
   ),
 }
 
-// 超大檔位 xl —— 左導覽 + 右內容(設定類):從帳號選單打開的「個人設定」(sidebar.spec.md「A 和 C 並用」路徑 C:只影響自己、低頻的偏好)。
+// 超大檔位 xl —— 左導覽 + 右內容(設定類):從帳號選單打開的「個人設定」(sidebar.spec.md「A 和 C 並用」的路徑 C:只影響自己、低頻的偏好)。
 // 版面 = 2026-11-26 第六輪決策卡 C14,user 選「A:頂部全寬標題列 + 左分類 + 右內容(右欄頂端可選標題 = 選中分類)」;
 // 組合照 overlay-surface.spec.md「兩欄 dialog 組合 canonical」的「左導覽 + 右內容」:
 //   ① 標題列 = DialogHeader(標題 + ×,dialog.spec.md「關閉按鈕」),跨全寬,分欄從 body 才開始(同段第 4 條);
 //   ② 左欄 = List-as-region(overlay-surface.spec.md「List-as-region in overlay body」):從 body 頂起,上下留白由 SidebarGroup 自己的 py 給;
-//      = 頁內子頁選單的程式給法(sidebar.spec.md「路徑 A」,2026-12-01 BL-002 定):列直接用 Sidebar 的列元件(外觀同 Sidebar);
+//      列直接用 Sidebar 的列元件(外觀同 Sidebar;同一段「左欄的程式寫法」,2026-12-01 BL-002 定);
 //      SidebarProvider 只為了列元件要的 context(作用中項目 / 列尺寸;沒有 <Sidebar> 登記的 Provider 不接 ⌘B、不寫 cookie),
 //      min-h-0、捲動區不當 Tab 停靠點;不放 <Sidebar> 外框 —— 它是版面上的 Menu,對話框在 AppShell 裡打開時仍在 AppShell 的元件樹裡,外框會去登記成 Menu;
 //      欄寬 = Sidebar 預設寬(--sidebar-width,DS 內可讀)、分隔線由左欄畫(border-r border-divider);
@@ -902,36 +903,37 @@ function focusRowOpener(scope: HTMLElement | null, recorded: HTMLElement | null,
 }
 
 // 並排編輯面板 —— 對話框裡能單獨關掉的一欄(dialog.spec.md「欄內標頭(DialogPaneHeader)」的「能單獨關掉的並排面板 → closable」,待辦 BL-065)。
-// 真實場景:專案設定裡的「任務類型設定」(工作流程的狀態):左欄是「任務」這個類型的狀態,點狀態名稱在右側打開
-// 編輯面板;面板佔一個欄位、不是浮層,可以單獨關掉。對話框自己的 × 照留在全寬標題列(同段「每個能被單獨關掉的容器各有一顆」)。
+// 真實場景:專案設定裡的「任務類型設定」(任務會經過哪幾個狀態):左欄是狀態的表格,列尾的筆在右側打開編輯面板;
+// 按下的筆 = 正在編輯的那一列,再按一次關掉(button.spec.md「pressed(toggle)」)。表格的欄與面板的欄位同名、同順序,面板改得到的在表格都看得到。
+// 面板佔一個欄位、不是浮層,可以單獨關掉。對話框自己的 × 照留在全寬標題列(同段「每個能被單獨關掉的容器各有一顆」)。
 // 組合照 overlay-surface.spec.md「兩欄 dialog 組合 canonical」第 1–4 條:① 兩欄各自的 ScrollArea(內距放進內層 data-layout-body="fill");
-// ② 面板 <aside> 自持 border-l border-divider,從 body 頂貫到底;面板自己掛標頭,所以本身照 SurfaceBody 的父層契約 flex-col + min-h-0 + overflow-hidden(overlay-surface.tsx#SurfaceBody;dialog.spec.md「父層契約」、閘 dialog-height-invariant H5);③ 面板存完不關 → 「儲存」「還原」緊接在欄位下方靠左,沒有欄底按鈕列(dialog.spec.md「Footer 按鈕」;2026-12-24 前釘在面板底);④ 標題列全寬。
+// ② 面板 <aside> 自持 border-l border-divider,從 body 頂貫到底;面板自己掛標頭,所以本身照 SurfaceBody 的父層契約 flex-col + min-h-0 + overflow-hidden(overlay-surface.tsx#SurfaceBody;dialog.spec.md「父層契約」、閘 dialog-height-invariant H5);
+// ③ 整塊面板就是一張表單 →「還原」「儲存」放面板自己的頁尾;存完不關,接著改下一個(dialog.spec.md「Footer 按鈕」)。
 // 面板寬 320(w-80)= 同構先例 FileViewer InfoPanel(dialog.spec.md 同段「寬度照內容定」);寬 xl(兩欄)、高 fill(開關面板會改變內容,「高度軸」)。
 // 面板標頭 = DialogPaneHeader closable:標題 + 右側「刪除狀態」+ 分隔線 + ×,分隔線與 × 由 DS 畫(header 內控件一律 sm,header-canonical.spec.md)。
-// 刪除走疊在上面的確認框(sm、hug;dialog.spec.md「寬度檔位」疊在別的對話框上的確認框):對話框開著時 Toast 的按鈕按不到(背景被 modal 擋住),
-// 「復原」這條後手不成立(toast.spec.md「禁止事項」:Toast 的按鈕不能是唯一的路)。這個狀態的任務移到第一個狀態(清單上方那句說明;確認框寫出後果)。
-// 未儲存的修改(2026-12-11,待辦 BL-133):面板裡改了還沒儲存,點另一列、按面板的 ×、或關掉整個對話框(× / Esc / 點外面)都會丟掉修改 →
-// 先停下來問,同一個 sm 確認框疊在上面(dialog.spec.md「何時用」破壞性動作確認的「離開不儲存」;疊層照「禁止事項」第 1 條收窄後允許)。
+// 刪除走疊在上面的確認框(sm、hug;dialog.spec.md「疊層」):刪掉就沒有草稿可以反悔(row-suffix.spec.md「列尾移除:要不要先確認」同一條理由)。這個狀態的任務移到第一個狀態,確認框寫出後果。
+// 未儲存的修改(2026-12-11,待辦 BL-133):面板裡改了還沒儲存,按另一列的筆、再按同一列的筆、按面板的 ×、或關掉整個對話框(× / Esc / 點外面)都會丟掉修改 →
+// 先停下來問,同一個 sm 確認框疊在上面(dialog.spec.md「何時用」破壞性動作確認的「離開不儲存」)。
 // 寫法照 AgentPanel 展示的 ConfirmLeaveDialog(header 一行問句、body 說是哪一筆與後果、footer 取消(tertiary)+ 不儲存並…(primary danger))。
-// 沒改過 / 再點同一列 = 沒有東西會丟,不問。
 type StatusCategory = 'todo' | 'doing' | 'done'
 const STATUS_CATEGORY_OPTIONS: { value: StatusCategory; label: string }[] = [
   { value: 'todo', label: '未開始' },
   { value: 'doing', label: '進行中' },
   { value: 'done', label: '已完成' },
 ]
-type WorkflowStatus = { id: string; name: string; category: StatusCategory; tasks: number }
+/** tasks = 這個狀態底下有幾筆任務:只有刪除前的確認要說,表格與面板都不列 */
+type WorkflowStatus = { id: string; name: string; category: StatusCategory; note: string; tasks: number }
 const WORKFLOW_STATUSES: WorkflowStatus[] = [
-  { id: 'st-todo', name: '待處理', category: 'todo', tasks: 24 },
-  { id: 'st-doing', name: '進行中', category: 'doing', tasks: 9 },
-  { id: 'st-review', name: '待驗收', category: 'doing', tasks: 4 },
-  { id: 'st-done', name: '已完成', category: 'done', tasks: 132 },
+  { id: 'st-todo', name: '待排入', category: 'todo', note: '還沒決定哪個衝刺做', tasks: 24 },
+  { id: 'st-doing', name: '開發中', category: 'doing', note: '工程師已經開始寫', tasks: 9 },
+  { id: 'st-review', name: '待驗收', category: 'doing', note: '功能做好了，等產品經理確認', tasks: 4 },
+  { id: 'st-done', name: '已上線', category: 'done', note: '使用者已經用得到', tasks: 132 },
 ]
-// 三欄保留寬合計 416:放得進主欄內容寬(xl 960 − 面板 320 − 左右內距)
-const workflowStatusColumns = (onRowOpen: (row: WorkflowStatus) => void): DataTableColumnDef<WorkflowStatus>[] => [
-  { accessorKey: 'name', header: '狀態', meta: { type: 'title', onRowOpen, width: 200 } },
-  { id: 'category', accessorFn: (row) => STATUS_CATEGORY_OPTIONS.find((o) => o.value === row.category)?.label ?? '', header: '類別', meta: { type: 'string', width: 120 } },
-  { accessorKey: 'tasks', header: '任務數', meta: { type: 'number', width: 96 } },
+// 三欄與面板的三個欄位同名、同順序;保留寬加列尾操作放得進主欄內容寬(xl 960 − 面板 320 − 左右內距)
+const WORKFLOW_STATUS_COLUMNS: DataTableColumnDef<WorkflowStatus>[] = [
+  { accessorKey: 'name', header: '狀態名稱', meta: { type: 'title', width: 140 } },
+  { id: 'category', accessorFn: (row) => STATUS_CATEGORY_OPTIONS.find((o) => o.value === row.category)?.label ?? '', header: '類別', meta: { type: 'string', width: 110 } },
+  { accessorKey: 'note', header: '說明', meta: { type: 'string', width: 270 } },
 ]
 
 /** 右側編輯面板。換一列 = 換一個 key 重掛,表單回到那一列存下的值;儲存後比對基準換成剛存的值(useFormValidation intent 'update') */
@@ -950,15 +952,16 @@ function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, on
   const [confirmOpen, setConfirmOpen] = useState(false)
   const confirmed = useRef(false)
   const consequenceId = useId()
+  const formId = useId()
   const form = useFormValidation({
-    initialValues: { name: status.name, category: status.category },
+    initialValues: { name: status.name, category: status.category, note: status.note },
     intent: 'update',
-    validate: { name: (v) => (String(v).trim() ? undefined : '名稱必填') },
+    validate: { name: (v) => (String(v).trim() ? undefined : '狀態名稱必填') },
     onSubmit: (values) => {
       const name = String(values.name).trim()
       // 同名檢查是業務驗證 → 放 onSubmit 回傳(use-form-validation 規則 9)
       if (statuses.some((s) => s.id !== status.id && s.name === name)) return { name: `已經有「${name}」這個狀態` }
-      onSave({ ...status, name, category: values.category })
+      onSave({ ...status, name, category: values.category, note: String(values.note).trim() })
       toast({ variant: 'success', title: `已儲存「${name}」` })
     },
   })
@@ -979,22 +982,26 @@ function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, on
         <DialogPaneTitle ref={titleRef}>{status.name}</DialogPaneTitle>
       </DialogPaneHeader>
       <ScrollArea fillX fillY className="min-h-0 flex-1">
-        <form aria-label="狀態設定" onSubmit={form.handleSubmit} data-layout-body="fill" className="min-h-full px-[var(--layout-space-loose)]">
+        <form id={formId} aria-label="狀態設定" onSubmit={form.handleSubmit} data-layout-body="fill" className="min-h-full px-[var(--layout-space-loose)]">
           <FieldGroup>
             <Field required invalid={!!form.errors.name}>
-              <FieldLabel>名稱</FieldLabel>
+              <FieldLabel>狀態名稱</FieldLabel>
               <Input {...form.getInputProps('name')} />
               <FieldError>{form.errors.name}</FieldError>
             </Field>
             <Field>
               <FieldLabel>類別</FieldLabel>
-              <FieldDescription>看板依類別分欄,報表依類別算完成率</FieldDescription>
               <Select options={STATUS_CATEGORY_OPTIONS} {...form.getInputProps('category')} />
             </Field>
+            <Field>
+              <FieldLabel>說明</FieldLabel>
+              <Textarea rows={3} {...form.getInputProps('note')} />
+            </Field>
           </FieldGroup>
-          <SaveButtons form={form} />
         </form>
       </ScrollArea>
+      {/* 整塊面板就是這張表單 → 面板自己的頁尾(dialog.spec.md「Footer 按鈕」) */}
+      <SaveFooter form={form} formId={formId} />
       {/* 確認框:按「取消」焦點回垃圾桶鈕(DialogContent 預設還給開啟者);按「刪除」改在它收起時交給 onDelete ——
           確認框開著時焦點鎖在它裡面,要等它收起才能把焦點放回列上,再拿掉這一列(見 WorkflowStatusesDialog remove) */}
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
@@ -1073,17 +1080,16 @@ function DiscardChangesDialog({ open, onOpenChange, confirmLabel = '不儲存並
 
 /** 會丟掉面板裡未儲存修改的三種動作;from = 正在編輯的那個狀態(確認框的 body 要寫出是哪一筆) */
 type PendingDiscard =
-  | { kind: 'switch'; from: string; to: WorkflowStatus; opener: HTMLElement | null }
+  | { kind: 'switch'; from: string; to: WorkflowStatus }
   | { kind: 'close-pane'; from: string }
   | { kind: 'close-dialog'; from: string }
 
 function WorkflowStatusesDialog() {
   const [open, setOpen] = useState(false)
   const [statuses, setStatuses] = useState<WorkflowStatus[]>(WORKFLOW_STATUSES)
-  const [openId, setOpenId] = useState<string | null>('st-doing')
+  const [openId, setOpenId] = useState<string | null>('st-review')
   const [focusRequest, setFocusRequest] = useState(0)
   const mainRef = useRef<HTMLDivElement>(null)
-  const openerRef = useRef<HTMLElement | null>(null)
   const paneTitleRef = useRef<HTMLHeadingElement>(null)
   // 面板回報有沒有未儲存的修改(只在點擊 / 關閉當下讀,不需要重畫)
   const dirtyRef = useRef(false)
@@ -1095,43 +1101,40 @@ function WorkflowStatusesDialog() {
   const status = statuses.find((s) => s.id === openId) ?? null
   // 刪掉的狀態裡的任務移到剩下的第一個狀態(新建的任務也從它開始);只剩一個狀態時不能刪
   const fallback = status ? statuses.find((s) => s.id !== status.id) ?? null : null
-  // 打開(含再點同一列)→ 焦點到面板標題;預設打開那一次不搬(開對話框的焦點由 Dialog 管)
+  // 打開 → 焦點到面板標題;預設打開那一次不搬(開對話框的焦點由 Dialog 管)
   useEffect(() => { if (focusRequest) paneTitleRef.current?.focus() }, [focusRequest])
-  const openRow = (row: WorkflowStatus, opener: HTMLElement | null) => {
-    openerRef.current = opener
+  const openRow = (row: WorkflowStatus) => {
     setOpenId(row.id)
     setFocusRequest((n) => n + 1)
   }
-  // 點列:換到另一列又有未儲存的修改 → 先問;再點同一列沒有東西會丟,照舊只把焦點搬到面板標題
-  const handleRowOpen = (row: WorkflowStatus) => {
-    const opener = document.activeElement as HTMLElement | null
-    if (status && row.id !== status.id && dirtyRef.current) askDiscard({ kind: 'switch', from: status.name, to: row, opener })
-    else openRow(row, opener)
-  }
-  // 欄位只建一次(DataTable 的 columns 不跟著每次重畫換新);點列時呼叫的是當下這一版 handleRowOpen
-  const rowOpenRef = useRef(handleRowOpen)
-  useEffect(() => { rowOpenRef.current = handleRowOpen })
-  const columns = useMemo(() => workflowStatusColumns((row) => rowOpenRef.current(row)), [])
+  // 面板關掉、這一列要刪掉之前,焦點先回到這一列的筆
+  const focusPencil = (id: string) => mainRef.current?.querySelector<HTMLElement>(`[data-edit-status="${CSS.escape(id)}"]`)?.focus()
   const close = () => {
-    if (status) focusRowOpener(mainRef.current, openerRef.current, status.id, 'name')
+    if (status) focusPencil(status.id)
     setOpenId(null)
   }
   const requestClose = () => {
     if (status && dirtyRef.current) askDiscard({ kind: 'close-pane', from: status.name })
     else close()
   }
+  // 列尾的筆:按下的樣子 = 正在右邊編輯的那一列,再按一次關掉面板;換到另一列又有沒存的修改 → 先問
+  const togglePencil = (row: WorkflowStatus) => {
+    if (row.id === openId) requestClose()
+    else if (status && dirtyRef.current) askDiscard({ kind: 'switch', from: status.name, to: row })
+    else openRow(row)
+  }
   // 確認放棄:等確認框收起(焦點不再鎖在它裡面)才做原本要做的事,焦點照那件事原本的去處走 ——
   // 關掉整個對話框時焦點由 DS 還給「任務類型設定」(dialog.spec.md「A11y 預設」Focus return 的「從疊在上面的確認框關掉整個對話框」那一格)
   const runDiscarded = () => {
     if (!discard) return
-    if (discard.kind === 'switch') openRow(discard.to, discard.opener)
+    if (discard.kind === 'switch') openRow(discard.to)
     else if (discard.kind === 'close-pane') close()
     else setOpen(false)
   }
   const remove = () => {
     if (!status || !fallback) return
     // 焦點先回這一列,再拿掉這一列 → DataTable 內建接力交給下一列同一顆(沒有下一列 → 上一列)
-    focusRowOpener(mainRef.current, openerRef.current, status.id, 'name')
+    focusPencil(status.id)
     setStatuses((prev) => prev.filter((s) => s.id !== status.id).map((s) => (s.id === fallback.id ? { ...s, tasks: s.tasks + status.tasks } : s)))
     setOpenId(null)
     toast({ variant: 'success', title: `已刪除「${status.name}」`, description: status.tasks ? `${status.tasks} 筆任務已移到「${fallback.name}」` : undefined })
@@ -1156,10 +1159,17 @@ function WorkflowStatusesDialog() {
         <div data-dialog-body className="flex min-h-0 flex-1">
           <div ref={mainRef} className="flex min-w-0 flex-1 flex-col">
             <ScrollArea fillX fillY className="min-h-0 flex-1">
-              {/* 說明 ↔ 表格 = tight(說明替下面這張表命名,同本檔「大檔位:對話框裡放表格」) */}
-              <div data-layout-body="fill" className="flex min-h-full flex-col gap-[var(--layout-space-tight)] px-[var(--layout-space-loose)]">
-                <p className="text-body">「任務」依下列順序流轉,新建的任務從第一個狀態開始。點狀態名稱編輯。</p>
-                <DataTable columns={columns} data={statuses} getRowId={(r) => r.id} maxHeight="none" aria-label="任務的狀態" />
+              <div data-layout-body="fill" className="min-h-full px-[var(--layout-space-loose)]">
+                <DataTable
+                  columns={WORKFLOW_STATUS_COLUMNS}
+                  data={statuses}
+                  getRowId={(r) => r.id}
+                  maxHeight="none"
+                  aria-label="任務的狀態"
+                  rowActions={(row) => (
+                    <Button variant="text" size="xs" iconOnly startIcon={Pencil} aria-label={`編輯「${row.name}」`} pressed={row.id === openId} data-edit-status={row.id} onClick={() => togglePencil(row)} />
+                  )}
+                />
               </div>
             </ScrollArea>
           </div>
@@ -1200,8 +1210,8 @@ export const SidePanelInDialog = {
     docs: {
       description: {
         story:
-          '點狀態名稱，在右欄編輯。存好後右欄留著，所以「儲存」和「還原」接在欄位下方。右欄的 × 只關閉該欄，最上方的 × 關閉整個對話框。未儲存就切換或關閉時，按「取消」可保留修改。' +
-          '刪除前先確認任務會移到哪裡。刪除後焦點移到下一列，若刪除最後一列則回到上一列。',
+          '列尾的筆打開右側面板，按下的樣子就是正在編輯的那一列，再按一次關掉。整塊面板是一張表單，所以「還原」和「儲存」放在面板的頁尾，存好後面板留著。' +
+          '面板的 × 只關面板，最上方的 × 關閉整個對話框。還沒儲存就換一列或關閉，會先問。刪除狀態前，會先說它的任務移到哪裡。',
       },
     },
   },
@@ -1271,7 +1281,7 @@ function NotificationSettingsPane({ values, onValuesChange, projects, onProjects
         <ScrollArea fillX fillY className="min-h-0 flex-1">
           <div data-layout-body="fill" className="flex min-h-full flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)]">
             <PersonalSettingsSection section="notifications" values={values} onChange={onValuesChange} />
-            {/* 表格上方的字當它的標籤,同本檔「開著換寬度」的子任務表;放進 Field 的表格自己撐滿控件列、跟上面的設定列同寬,不用寫 w-full(data-table.spec.md「十之一、放進 Field」) */}
+            {/* 表格上方的字當它的標籤;放進 Field 的表格自己撐滿控件列、跟上面的設定列同寬,不用寫 w-full(data-table.spec.md「十之一、放進 Field」) */}
             <Field>
               <FieldLabel>依專案設定</FieldLabel>
               <FieldDescription>每個專案可以另外選用哪些方式通知你</FieldDescription>
@@ -1358,106 +1368,6 @@ export const SettingsSubPage = {
   render: () => <ProjectNotificationSettingsDialog />,
 }
 
-// 開著換寬度 —— 同一個「新增」對話框切「事件 / 任務」,寬度跟著換檔(dialog.spec.md「動畫」表「開著換寬」列;motion.spec.md「在畫面上變化」)。
-// 真實場景:行事曆頁首的「新增」(下游 workspace 行事曆 2026-11-29 回報的同一個情境)。
-// 事件 = 幾個欄位疊成一欄 → md;任務 = 下面多一張子任務表 → lg(選檔規則「有一件很寬 → lg」)。類型用 SegmentedControl
-//(segmented-control.spec.md「選了之後下方欄位跟著變的 form section」;Field + 類型的寫法同 Tabs 展示「新增檢視」對話框)。
-// 切換時外框在 250ms 內滑到新寬、中心不動 —— Dialog 內建,這裡只改 width;系統開「減少動態」時直接換。
-// 開啟期間內容會隨切換而變 → 預設高度 fill(spec「高度軸」),所以只有寬在動、高不動。
-// 子任務表三欄保留寬合計 424:md 的內容寬(標準密度 448、寬鬆密度 432)也放得下 —— 換寬那 250ms 表格不會冒出橫向捲軸,到 lg 再由欄自己長滿。
-// 表單接 useFormValidation、送出成功 → Toast 再關閉、每次打開回到空白「事件」(同本檔「表單」的寫法與理由)。
-type NewItemKind = 'event' | 'task'
-type SubtaskRow = { id: string; title: string; assignee: string; due: string }
-const SUBTASK_ROWS: SubtaskRow[] = [
-  { id: 's1', title: '確認發表會場地與設備', assignee: 'Betty Wu', due: '2026-12-03' },
-  { id: 's2', title: '寄出客戶邀請函', assignee: 'Charlie Lee', due: '2026-12-05' },
-  { id: 's3', title: '準備產品展示簡報', assignee: 'Alan Chen', due: '2026-12-08' },
-]
-const SUBTASK_COLUMNS: DataTableColumnDef<SubtaskRow>[] = [
-  { accessorKey: 'title', header: '子任務', meta: { type: 'string', width: 192 } },
-  { accessorKey: 'assignee', header: '指派人', meta: { type: 'string', width: 120 } },
-  { accessorKey: 'due', header: '截止日', meta: { type: 'string', width: 112 } },
-]
-
-function NewEventOrTaskDialog() {
-  const [open, setOpen] = useState(false)
-  const [kind, setKind] = useState<NewItemKind>('event')
-  const isTask = kind === 'task'
-  const form = useFormValidation({
-    initialValues: { title: '', place: '' },
-    validate: { title: (v) => (String(v).trim() ? undefined : '標題必填') },
-    onSubmit: () => {
-      toast({ variant: 'success', title: isTask ? '任務已建立' : '事件已建立' })
-      setOpen(false)
-    },
-  })
-  const handleOpenChange = (next: boolean) => {
-    if (next) { form.reset(); setKind('event') }
-    setOpen(next)
-  }
-  return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button>新增</Button>
-      </DialogTrigger>
-      <DialogContent width={isTask ? 'lg' : 'md'}>
-        <DialogHeader>
-          <DialogTitle>{isTask ? '新增任務' : '新增事件'}</DialogTitle>
-        </DialogHeader>
-        <DialogBody>
-          <div className="flex flex-col gap-[var(--layout-space-loose)]">
-            <Field>
-              <FieldLabel>類型</FieldLabel>
-              {/* 對話框裡撐滿(segmented-control.spec.md「撐滿的判準」) */}
-              <SegmentedControl width="fill" value={kind} onValueChange={(v) => v && setKind(v as NewItemKind)}>
-                <SegmentedControlItem value="event">事件</SegmentedControlItem>
-                <SegmentedControlItem value="task">任務</SegmentedControlItem>
-              </SegmentedControl>
-            </Field>
-            <Field required invalid={!!form.errors.title}>
-              <FieldLabel>標題</FieldLabel>
-              <Input placeholder={isTask ? '例:年終產品發表會籌備' : '例:年終產品發表會'} {...form.getInputProps('title')} />
-              <FieldError>{form.errors.title}</FieldError>
-            </Field>
-            {kind === 'event' ? (
-              <Field>
-                <FieldLabel>地點</FieldLabel>
-                <Input placeholder="例:台北辦公室 3F 大會議室" {...form.getInputProps('place')} />
-              </Field>
-            ) : (
-              <Field>
-                <FieldLabel>子任務</FieldLabel>
-                <DataTable columns={SUBTASK_COLUMNS} data={SUBTASK_ROWS} getRowId={(r) => r.id} maxHeight="none" aria-label="子任務" />
-              </Field>
-            )}
-          </div>
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="tertiary">取消</Button>
-          </DialogClose>
-          <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>建立</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-export const ResizeWhileOpen = {
-  name: '開著換寬度:新增事件或任務',
-  parameters: {
-    docs: {
-      description: { story: '在「事件」和「任務」之間切換。事件只有幾個欄位，用 md。任務多了一張表格，換成 lg，每一欄才看得清楚。高度固定，切換時上下不會跳動。分頁對話框也是同一個寫法：把目前那一頁的寬度檔給 `width` 就會滑過去，給固定值就不動。系統開啟「減少動態」時，寬度直接切換。' },
-    },
-  },
-  render: () => (
-    <>
-      <Toaster />
-      <NewEventOrTaskDialog />
-    </>
-  ),
-}
-
 // 標頭內含分頁(2026-05-18 從 patterns/header-canonical/header-canonical.stories.tsx 整合過來;user 當時要求整合進 Dialog、不另開 header canonical 資料夾)
 // 對應 `header-canonical.spec.md` W1-W4:W1 Tabs 自畫 full-width border-divider 接管 chrome separator;W2 TabsList 全 dialog 寬 + 內 px-loose padding 對齊 title left;
 //   W4 header content row + tabs row flush stack(gap = 0)。
@@ -1466,24 +1376,134 @@ export const ResizeWhileOpen = {
 //   DialogBody 內層已用 `pt-[var(--layout-space-tight)]` 擁有 header→content 的 chrome gap;TabsContent 預設帶 `mt-[var(--layout-space-tight)]`(為「緊接 tab bar 下方」而設),
 //   tabsSlot 把 tab bar 抬進 header 後兩者疊加 = 雙重 tight(md 24 / lg 32,user 2026-07-01 抓)→ chrome body 內的 TabsContent 必 `className="mt-0"`
 //   (對齊 AppShell 前例 app-shell.stories.tsx#PrimarySidebarWithTabs + tabs.spec.md「出現在 Dialog」段;Hook `check_tabs_content_chrome_body_double_gap.sh` 機械強制)。
-// 三頁各自存,所以沒有頁尾(dialog.spec.md「Footer 按鈕」;2026-10-28 到 2026-12-24 之間頁尾有「取消 / 儲存」,按儲存就關 ——
-// user 2026-12-24 看圖:「tabs型的設定對話框不應該直接關閉吧？因為使用者可能還有其他的事情要做？」):
-//   一般 = 按了才存:「儲存」「還原」緊接在欄位下方靠左,存完 Toast、對話框留著;成員、整合 = 一改就生效,沒有按鈕。
-// 成員那一頁 = stories-helpers/scene/project-members.tsx 的整塊(上面一排 Email + 邀請、下面名單,列尾改角色),不再疊一個邀請對話框(「禁止事項」第一條)。
+// 每一頁各自存,沒有一顆按鈕管整個對話框 → 沒有頁尾(dialog.spec.md「Footer 按鈕」):
+//   一般 = 按了才存:「儲存」「還原」緊接在欄位下方靠左,存完 Toast、對話框留著;成員 = 一改就生效,沒有儲存。
+// 成員那一頁是整張資料表:上方只有「新增成員」,按了從這個對話框再開一個(dialog.spec.md「疊層」),一次加好幾個人。
+//   分享名單那種只有幾列、每列兩行字的名單 → stories-helpers/scene/project-members.tsx 的 ProjectMembers。
+// 寬:「一般」md、「成員」xl,切頁時外框滑過去(「動畫」的「開著換寬」)= 換寬的範例。
 // 更新既有資料 → useFormValidation 的 intent: 'update'(form-validation.spec.md「Submit Button 狀態」):沒改過時「儲存」「還原」停用。
 // 表單狀態放在對話框這一層:切到別頁再回來,打到一半的字還在,所以切頁不問;關閉(× / Esc / 點外面)才會丟掉 → 有沒存的修改先問。
-const PROJECT_INTEGRATIONS = [
-  { key: 'slack', label: 'Slack 通知' },
-  { key: 'github', label: 'GitHub PR 同步' },
-  { key: 'linear', label: 'Linear issue 連動' },
-] as const
+type MemberRow = ProjectMember & { person: PersonData }
+// 還沒加入這個專案的同事(新增成員的候選名單)
+const COLLEAGUES: { name: DemoPersonName; role: string; email: string }[] = [
+  { name: 'Emma Yang', role: '產品經理', email: 'emma.yang@acme.com' },
+  { name: 'Hana Yu', role: '前端工程師', email: 'hana.yu@acme.com' },
+  { name: 'Ivan Sun', role: '資料分析師', email: 'ivan.sun@acme.com' },
+  { name: 'Julia Shen', role: '行銷企劃', email: 'julia.shen@acme.com' },
+  { name: 'Kevin Hsu', role: '客服主管', email: 'kevin.hsu@acme.com' },
+]
+const MEMBERS_ADDED_ON = '2026-10-05'
+// 六欄加列尾操作要 900 多 px,md 與 lg 都放不下 → xl(dialog.spec.md「寬度檔位」:內容不得橫向捲動,放不下往上一檔)
+const MEMBER_COLUMNS: DataTableColumnDef<MemberRow>[] = [
+  // 這一列代表那個人 → 名字 medium(item-anatomy.spec.md「名字粗細」)
+  { id: 'member', accessorKey: 'name', header: '成員', meta: { width: 164 }, cell: ({ row }) => (
+    <DataTableCellContent avatar={{ src: row.original.person.avatarUrl, alt: row.original.name }}>
+      <span className="font-medium">{row.original.name}</span>
+    </DataTableCellContent>
+  ) },
+  { accessorKey: 'email', header: 'Email', meta: { type: 'string', width: 216 } },
+  { accessorKey: 'role', header: '職稱', meta: { type: 'string', width: 124 } },
+  { accessorKey: 'access', header: '角色', meta: { type: 'select', options: MEMBER_ACCESS_OPTIONS, editable: true, width: 120 } },
+  { accessorKey: 'joined', header: '加入日期', meta: { type: 'date', width: 118 } },
+  { accessorKey: 'expires', header: '到期日', meta: { type: 'date', width: 118 } },
+]
+
+/** 新增成員:一步做完的小事,從設定對話框再疊一層(dialog.spec.md「禁止事項」第一條)。做完就關 → 頁尾;一定要填的只有「成員」,沒選人時「新增」停用 */
+function AddMembersDialog({ members, onAdd }: { members: ProjectMember[]; onAdd: (added: ProjectMember[]) => void }) {
+  const [open, setOpen] = useState(false)
+  const formId = useId()
+  const candidates = COLLEAGUES.filter((c) => !members.some((m) => m.name === c.name))
+  const form = useFormValidation({
+    initialValues: { people: [] as PersonData[], access: 'viewer' as MemberAccess },
+    soleRequiredField: 'people',
+    onSubmit: ({ people, access }) => {
+      onAdd(candidates.filter((c) => people.some((p) => p.name === c.name)).map((c) => ({ ...c, id: c.email, access, joined: MEMBERS_ADDED_ON })))
+      toast({ variant: 'success', title: `已新增 ${people.length} 位成員` })
+      setOpen(false)
+    },
+  })
+  return (
+    <Dialog open={open} onOpenChange={(next) => { if (next) form.reset(); setOpen(next) }}>
+      <DialogTrigger asChild>
+        <Button variant="primary" size="sm" startIcon={Plus}>新增成員</Button>
+      </DialogTrigger>
+      <DialogContent height="hug">
+        <DialogHeader>
+          <DialogTitle>新增成員</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <form id={formId} aria-label="新增成員" onSubmit={form.handleSubmit}>
+            <FieldGroup>
+              <Field required>
+                <FieldLabel>成員</FieldLabel>
+                <PeoplePicker
+                  multiDisplay="pill"
+                  placeholder="選擇要加入的同事"
+                  people={candidates.map((c) => demoPersonData(c.name, 64, { description: c.role }))}
+                  value={form.values.people}
+                  onChange={(people) => form.setFieldValue('people', people as PersonData[])}
+                />
+              </Field>
+              <Field>
+                <FieldLabel>角色</FieldLabel>
+                <Select options={MEMBER_ACCESS_OPTIONS} {...form.getInputProps('access')} />
+              </Field>
+            </FieldGroup>
+          </form>
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="tertiary">取消</Button>
+          </DialogClose>
+          <Button type="submit" form={formId} variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting}>新增</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** 「成員」那一頁:整張成員表格。角色在格子裡改、改了就生效;移除在列尾,先確認(沒有草稿可以反悔);焦點由表格交給下一列的移除鈕 */
+function ProjectMembersTable({ project, members, onMembersChange }: { project: string; members: ProjectMember[]; onMembersChange: (update: (prev: ProjectMember[]) => ProjectMember[]) => void }) {
+  const [pending, setPending] = useState<ProjectMember | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const rows = useMemo<MemberRow[]>(() => members.map((m) => ({ ...m, person: demoPersonData(m.name, 64) })), [members])
+  return (
+    <div className="flex flex-col gap-[var(--layout-space-tight)]">
+      <div className="flex justify-end">
+        <AddMembersDialog members={members} onAdd={(added) => onMembersChange((prev) => [...prev, ...added])} />
+      </div>
+      <DataTable
+        columns={MEMBER_COLUMNS}
+        data={rows}
+        getRowId={(m) => m.id}
+        maxHeight="none"
+        inlineEdit
+        aria-label={`「${project}」的成員`}
+        onCellCommit={(rowId, _columnId, value) => onMembersChange((prev) => prev.map((m) => (m.id === rowId ? { ...m, access: value as MemberAccess } : m)))}
+        rowActions={(m) => <Button variant="text" size="xs" iconOnly startIcon={Trash2} aria-label={`移除 ${m.name}`} onClick={() => { setPending(m); setConfirmOpen(true) }} />}
+      />
+      <RemoveMemberConfirm
+        project={project}
+        member={pending}
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        onConfirm={() => {
+          onMembersChange((prev) => prev.filter((m) => m.id !== pending?.id))
+          setConfirmOpen(false)
+          toast({ variant: 'neutral', title: `已將 ${pending?.name} 移出「${project}」` })
+        }}
+      />
+    </div>
+  )
+}
 
 function ProjectSettingsDialog() {
   const [open, setOpen] = useState(false)
   const [discardOpen, setDiscardOpen] = useState(false)
-  // 成員、整合一改就生效 → 不進表單,關掉再打開還在
-  const [members, setMembers] = useState(PROJECT_MEMBERS)
-  const [integrations, setIntegrations] = useState({ slack: true, github: true, linear: false })
+  const [page, setPage] = useState('general')
+  const isMembers = page === 'members'
+  // 成員一改就生效 → 不進表單,關掉再打開還在
+  const [members, setMembers] = useState<ProjectMember[]>(PROJECT_MEMBERS)
   const [savedName, setSavedName] = useState('官網改版')
   const form = useFormValidation({
     initialValues: { name: savedName, summary: '讓訪客更快找到方案與報價，十月底前上線' },
@@ -1499,15 +1519,14 @@ function ProjectSettingsDialog() {
       <DialogTrigger asChild>
         <Button variant="tertiary">專案設定</Button>
       </DialogTrigger>
-      {/* 寬 = 預設 md,欄位填滿;切頁時內容高度會變 → 預設高度 fill(外框不跳),最大高 560(同 item-anatomy 展示的分享名單):只有幾列,撐到視窗高會空一大片 */}
-      <DialogContent maxHeight={560}>
-        <Tabs defaultValue="general">
+      {/* 寬 = 目前那一頁的檔:「一般」幾個欄位 → md;「成員」是整張表格 → xl,切頁時外框滑過去。高 = 預設 fill(切頁時上下不跳),最大高 560:只有幾列,撐到視窗高會空一大片 */}
+      <DialogContent width={isMembers ? 'xl' : 'md'} maxHeight={560}>
+        <Tabs value={page} onValueChange={setPage}>
           <DialogHeader
             tabsSlot={
               <TabsList>
                 <TabsTrigger value="general">一般</TabsTrigger>
                 <TabsTrigger value="members">成員</TabsTrigger>
-                <TabsTrigger value="integrations">整合</TabsTrigger>
               </TabsList>
             }
           >
@@ -1532,15 +1551,7 @@ function ProjectSettingsDialog() {
               </form>
             </TabsContent>
             <TabsContent value="members" className="mt-0">
-              <ProjectMembers project={savedName} members={members} onMembersChange={setMembers} />
-            </TabsContent>
-            <TabsContent value="integrations" className="mt-0">
-              {/* 設定列:與本檔「通知設定」同一個寫法 —— 自帶標題的 <Switch label>(switch.spec.md「設定列 vs 水平 Field」),列與列之間 loose */}
-              <div className="flex flex-col gap-[var(--layout-space-loose)]">
-                {PROJECT_INTEGRATIONS.map((it) => (
-                  <Switch key={it.key} label={it.label} checked={integrations[it.key]} onCheckedChange={(on) => setIntegrations((prev) => ({ ...prev, [it.key]: on }))} />
-                ))}
-              </div>
+              <ProjectMembersTable project={savedName} members={members} onMembersChange={setMembers} />
             </TabsContent>
           </DialogBody>
         </Tabs>
@@ -1556,7 +1567,7 @@ export const WithTabsInHeader = {
   name: '標頭內含分頁:專案設定',
   parameters: {
     docs: {
-      description: { story: '設定只有三類，一排放得下，就把分頁放在標題下方。改完一頁常會接著改下一頁，所以沒有頁尾，每一頁各自存。「一般」按「儲存」才生效，按鈕緊接在欄位下方，存好後對話框留著。「成員」和「整合」改了就生效，沒有按鈕。關閉按右上角的 ×，還有沒存的修改會先問。分類更多時，改用左欄切換，參考「個人設定」。' },
+      description: { story: '設定只有兩類，一排放得下，就把分頁放在標題下方。「一般」按「儲存」才生效，按鈕只管這一頁，所以接在欄位下方，存好後對話框留著。「成員」是整張表格，角色改了就生效。切過去時對話框會滑到放得下表格的寬度。按「新增成員」會再開一個對話框，一次加入好幾個人。「一般」還有沒存的修改時，關閉前會先問。切到別頁不會問，改到一半的字也會留著。' },
     },
   },
   render: () => (

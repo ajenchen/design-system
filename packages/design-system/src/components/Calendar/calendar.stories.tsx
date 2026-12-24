@@ -1098,7 +1098,7 @@ export const WorkspaceEventSources: Story = {
 
 /**
  * 行事曆頁自己的左欄(module 層元件):導覽小月曆在上、來源清單在下(BL-182;calendar-parts.spec.md「導覽小月曆」「來源」)。
- * 左欄寫法照 sidebar.spec.md「路徑 A」的程式給法(寬至少 Sidebar 預設寬、由小月曆撐開;不是子頁選單,外層是一般容器、不套 nav;與內容之間的線由這一欄畫;Provider 只給分組標題要的 context)。
+ * 左欄寫法照 overlay-surface.spec.md「左導覽 + 右內容」的程式寫法(寬至少 Sidebar 預設寬、由小月曆撐開;不是拿來切頁的,外層是一般容器、不套 nav;與內容之間的線由這一欄畫;Provider 只給分組標題要的 context)。
  * 小月曆與主行事曆讀寫同一份基準日:點小月曆某天 → 主行事曆換到含那天的期間;主行事曆按 ‹ › / 今天 → 小月曆跟著換月。
  */
 // 左欄上方內距 = 工具列中線 − 小月曆年月列中線(calendar-parts.spec.md「導覽小月曆」頂部對齊;D15 乙,user 2026-12-04「其他題目沒問題」):

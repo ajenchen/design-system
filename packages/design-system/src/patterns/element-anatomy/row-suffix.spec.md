@@ -244,7 +244,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 | 表單按「儲存」時才生效(不儲存就等於沒移除) | **直接拿掉**,不跳確認框 | 表單欄位裡的人員、附件、標籤 |
 
 - **出處**:user 2026-12-09(問句,逐字)「第三題，這種移除都要有確認對話框不能直接移除吧？畢竟這裡完全沒有草稿的概念所以要有確認移除對話框吧。」。第二列由同一句的理由(「沒有草稿」)反過來推:有草稿、還要按儲存的移除,不必再問一次【AI 推導】。
-- **確認用 Dialog,不用 Toast**:`../../components/Dialog/dialog.spec.md`「何時用」(破壞性動作確認)與 `../../components/Toast/toast.spec.md`「禁止事項」。確認框可以疊在開著的對話框上(dialog.spec.md「禁止事項」)。
+- **確認用 Dialog,不用 Toast**:`../../components/Dialog/dialog.spec.md`「何時用」(破壞性動作確認)與 `../../components/Toast/toast.spec.md`「禁止事項」。確認框可以疊在開著的對話框上(dialog.spec.md「疊層」)。
 - **外部對照**:GitHub 移除外部協作者,按了移除還要再按一次確認(<https://github.com/github/docs/blob/5819d9914e6632f7b7d208ce02cdbf0f8424cf0e/content/organizations/managing-user-access-to-your-organizations-repositories/managing-outside-collaborators/removing-an-outside-collaborator-from-an-organization-repository.md#L57>);Google 雲端硬碟的分享對話框移除先記著、按儲存才生效(<https://support.google.com/drive/answer/2494893?hl=en>「Stop sharing」)。兩家各對到上表一列。
 - **焦點**:先確認的那一種,`focusAfterCollectionRemoval` 在確認框的「移除」鈕按下時呼叫(`item-anatomy.spec.md`「頁面列表」屬性表「列尾移除」那一列)。
 - **確認框怎麼寫**(其餘照 `../../components/Dialog/dialog.spec.md`「A11y 預設」確認框的後果句):

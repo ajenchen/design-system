@@ -1635,7 +1635,9 @@ export const RowRemovalFocus = {
         title="在角色選單改權限或移除成員"
         note="移除前先確認。取消或按 Esc 會回到原來的角色選單按鈕。確認後焦點移到下一位，若移除最後一位就回到上一位。清空名單後，焦點回到邀請欄。"
       >
-        <ShareMembersDialog />
+        <ExampleGroup align="start">
+          <ShareMembersDialog />
+        </ExampleGroup>
       </TutorialRule>
     </TutorialPage>
   ),

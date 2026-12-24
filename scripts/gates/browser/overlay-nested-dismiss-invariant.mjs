@@ -4,6 +4,8 @@
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**剛打開就按在外面也算**:Radix 掛上後要等一個計時器才開始聽,主執行緒忙時緊接著的那一下沒有人收到 → 不擋背景的浮層(選單、Popover 與用它做的下拉 / 日曆)由 `../../lib/overlay-early-press.ts` 補上、照同一個順序處理;Dialog / Sheet 不補(這麼早的一下是衝著蓋住前的畫面按的)。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` 的 `*-blank-at-open`。」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「**一次 `Esc` 只關焦點所在的那一個暫時性浮層**」
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**正在收起的那一層不算**,這一下交給下一層,不等收起動畫播完」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#疊層(對話框再開對話框) 「Esc 與點外面只關最上面那一層;關掉後焦點回到下一層裡打開它的那一顆」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#疊層(對話框再開對話框) 「每一層各有自己的遮罩,底下的層點不到、讀屏也讀不到;整頁直到最後一層關掉才恢復捲動」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「控件與頁面自己的處理照樣只收到一次;不收 `Esc` 的浮層(固定在角落的導覽卡片、產品自己寫的)不算一層」
  * @gate-contract
  *   保證: 欄位的彈出層(Select / 可搜尋的 Select / Combobox 兩種搜尋位置 / PeoplePicker 單選與多選 / DatePicker / TimePicker / DropdownMenu)
@@ -14,6 +16,9 @@
  *        並存對話框(`persistentElements`)portal 進另一個 dialog 裡時,點外層 dialog = 點外面(外層是宿主,不是疊在上面的確認框)。
  *        清單旁的詳情(2026-11-24,N 列):清單浮層點一項 → 產品用那一列當錨點、在清單**元件樹外**開詳情 Popover —— 詳情打開(焦點搬進去)、點詳情、
  *        點詳情裡欄位自己的選單(第三層)都不關清單;Esc 一次一層、焦點回那一列再回「+3」;點清單空白只關詳情;點兩層以外全關。
+ *        三層對話框(2026-12-24,T 列;user「ds不限制層數,真的必須使用對話框也還是得用,讓消費者能夠合理地堆疊」):對話框裡再開對話框、裡面再開一個 ——
+ *        Esc 與按旁邊一次只關最上面那一層、焦點回下面那一層裡開它的那顆按鈕;每一層各有一張遮罩蓋住下面那一層,被蓋住的(頁面與下面幾層)讀屏讀不到、滾輪捲不動,
+ *        上面那一層關掉就恢復;最後一層關掉之前頁面都捲不動。
  *        「錨在頁面別處、清單開著時才開」與「清單之前就開、後來改錨到清單裡」的浮層都不是清單開出來的 → 按它們清單照關
  *        (判準 `lib/overlay-nesting.ts` `isInChildLayer`:錨點在這一層裡、而且比這一層晚開;規則 overlay-surface.spec.md「Esc / 點外面關閉」)。
  *        規則:`patterns/overlay-surface/overlay-surface.spec.md`「Esc / 點外面關閉:Radix 處理」、`ds-canonical/references/keyboard-model-canonical.md`
@@ -69,6 +74,12 @@
  *   N-outside-both         [對照] 詳情開著 → 點頁面空白 → 兩層都關
  *   N-foreign-later        清單開著時由程式打開、錨在頁面別處的浮層 → 按它 → 清單關(晚開、錨點不在清單裡)
  *   N-reanchored-earlier   清單之前就開著的浮層、後來改錨到清單第一列 → 按它 → 清單關(錨點在清單裡、但早開)
+ *   T-<寫法>-esc           三層對話框用鍵盤一層一層打開(焦點每次進到新的那一層)→ 按三次 Esc → 每次只關最上面那一層、焦點回開它的那顆按鈕
+ *   T-<寫法>-outside       同一疊用滑鼠打開 → 按在露出來的下面那一層上、最後按在頁面上 → 每次只關最上面那一層、焦點同上
+ *   T-<寫法>-cover         三層、兩層、一層、全關,每一步各量一次:遮罩張數 = 層數、鋪滿視窗、淺深色都看得見;露出來的下面那一層按下去是最上面那張遮罩;
+ *                          頁面與被蓋住的層 aria-hidden、最上面那一層沒有;滾輪在頁面與被蓋住的層上都捲不動,最上面那一層自己捲得動,全關之後頁面捲得動
+ *                          寫法 = nested(一層寫在另一層裡;第一、三層用 DialogTrigger,第二層由產品自己的狀態打開;開著收起動畫)/
+ *                          flat(三層並排寫在頁面上、都由產品的狀態打開;減少動態,關了當下就卸掉)
  *   2026-11-24 起 Popover 面板裡的 DatePicker / TimePicker 兩列(D-popover-date-* / D-popover-time-*)也是契約:它們同樣經 PopoverContent 的點外判斷,
  *   放寬成「任何一層」時一起壞(nesting-any-layer)。
  *   宿主:popover / dialog / sheet。欄位:select / select-search / combobox / combobox-trigger / people-single / people-multi / date / time / menu。
@@ -373,6 +384,35 @@ const MUTANTS = [
     expectRed: ['C-nested-host-blank'],
     apply: (src) => replaceOnce(src, /return !!other && other !== self && !\(self && other\.contains\(self\)\)/, 'return !!other && other !== self'),
   },
+  {
+    id: 'stack-focus-dropped',
+    what: '沒有 DialogTrigger 的那一層關掉時不還焦點(2026-10-01 前的樣子:焦點掉到頁面,下面那一層要從頭找)',
+    file: 'components/Dialog/dialog.tsx',
+    expectRed: ['T-nested-esc', 'T-nested-outside', 'T-flat-esc', 'T-flat-outside'],
+    apply: (src) => replaceOnce(src, /\n {4}focusReturn\.onCloseAutoFocus\(e\)/, ''),
+  },
+  {
+    id: 'stack-mask-press-ignored',
+    what: '按在遮罩上被當成「按在遮罩上面的東西」(最上面那一層按旁邊關不掉)',
+    file: 'lib/overlay-modal-mask.ts',
+    expectRed: ['T-nested-outside', 'T-flat-outside'],
+    apply: (src) => replaceOnce(src, /\n {2}if \(target\.closest\(`\[\$\{MODAL_MASK_ATTR\}\]`\)\) return false/, ''),
+  },
+  {
+    id: 'stack-close-reveals-every-layer',
+    what: '上面那一層一關就把整頁的 aria-hidden 都拿掉(還被第二層蓋著的第一層與頁面,讀屏又讀得到)',
+    file: 'lib/overlay-focus-return.ts',
+    // 只有收起動畫那條路會自己拿 aria-hidden(當下卸掉的由 Radix 照計數撤)→ 只紅開著動畫的那一種寫法
+    expectRed: ['T-nested-cover'],
+    apply: (src) => replaceOnce(src, /!hiddenBefore\.has\(el\) && !node\.contains\(el\)/, '!node.contains(el)'),
+  },
+  {
+    id: 'stack-no-mask',
+    what: '對話框不畫自己的遮罩(下面那一層沒有被蓋住,捲動也沒鎖)',
+    file: 'components/Dialog/dialog.tsx',
+    expectRed: ['T-nested-cover', 'T-flat-cover'],
+    apply: (src) => replaceOnce(src, /(maskContainer=\{maskContainer\} \/> : )<DialogOverlay \/>\}/, '$1null}'),
+  },
 ]
 
 const HARNESS = `
@@ -380,7 +420,7 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { HoverCard, HoverCardTrigger, HoverCardContent } from '@/design-system/components/HoverCard/hover-card'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetBody } from '@/design-system/components/Sheet/sheet'
 import { Popover, PopoverTrigger, PopoverAnchor, PopoverContent, PopoverHeader, PopoverTitle, PopoverBody } from '@/design-system/components/Popover/popover'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -594,6 +634,44 @@ function NestScene() {
   )
 }
 
+/**
+ * T 列:三層對話框。寬高一層比一層小,下面那一層的四周露在上面那一層外面;頁面與前兩層的內容都比框高,量得到捲動鎖。
+ * nested = 一層寫在另一層裡(第一、三層用 DialogTrigger,第二層由產品自己的狀態打開);flat = 三層並排寫在頁面上,都由產品的狀態打開。
+ */
+const STACK = [
+  { title: '專案設定', width: 'xl', maxHeight: 760, rows: ['官網改版', '客戶端 App', '內部後台'] },
+  { title: '新增成員', width: 'lg', maxHeight: 520, rows: ['Emma Yang', 'Hana Yu', 'Ivan Sun'] },
+  { title: '建立角色', width: 'sm', height: 'hug', rows: [] },
+]
+function StackScene({ kind }) {
+  const [open, setOpen] = React.useState([false, false, false])
+  const set = (i, next) => setOpen((o) => o.map((v, j) => (j === i ? next : v)))
+  window.__closeScene = () => setOpen([false, false, false])
+  const nested = kind === 'nested'
+  const opener = (i) => {
+    const byTrigger = nested && i !== 1
+    const button = <Button data-opens={i + 1} variant="secondary" onClick={byTrigger ? undefined : () => set(i, true)}>{STACK[i].title}</Button>
+    return byTrigger ? <DialogTrigger asChild>{button}</DialogTrigger> : button
+  }
+  const layer = (i) => {
+    const { title, rows, ...size } = STACK[i]
+    const last = i === STACK.length - 1
+    return (
+      <Dialog open={open[i]} onOpenChange={(next) => set(i, next)}>
+        {nested && opener(i)}
+        <DialogContent id={'stack-' + (i + 1)} {...size}>
+          <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
+          <DialogBody>
+            {last ? <Button data-opens="none" variant="secondary">建立</Button> : nested ? layer(i + 1) : opener(i + 1)}
+            {rows.map((r) => <p key={r} style={{ margin: 0, height: 400, paddingTop: 16 }}>{r}</p>)}
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
+    )
+  }
+  return <div style={{ height: 2400 }}>{nested ? layer(0) : <>{opener(0)}{layer(0)}{layer(1)}{layer(2)}</>}</div>
+}
+
 /** E-closing:編輯任務的對話框裡放一個 kind;data-top = 會先收起的那一層(Select / DatePicker 的彈出層由頁面端量具認) */
 function ClosingScene({ kind }) {
   const [open, setOpen] = React.useState(false)
@@ -702,6 +780,7 @@ function App() {
     <TooltipProvider>
       <main data-scene={scene.host + ':' + scene.ctl + ':' + scene.key} style={{ padding: 24 }}>
         {scene.host === 'nest' ? <NestScene key={scene.key} />
+          : scene.host === 'stack' ? <StackScene key={scene.key} kind={scene.ctl} />
           : scene.host === 'closing' ? <ClosingScene key={scene.key} kind={scene.ctl} />
           : scene.host === 'page' ? <PageScene key={scene.key} kind={scene.ctl} />
           : scene.host === 'swap' ? <SwapScene key={scene.key} low={scene.ctl.split('-')[0]} up={scene.ctl.split('-')[1]} /> : <Host key={scene.key} host={scene.host}>{body}</Host>}
@@ -1350,6 +1429,112 @@ async function runChecks(page) {
   const s6 = { list: !(await closedWithinGrace('nest-list')) ? await open('nest-list') : false, early: await open('nest-early') }
   check('N-reanchored-earlier', 'contract', '「導覽」浮層先開著 → 開清單 → 導覽改錨到清單第一列 → 按導覽 → 清單關(錨點在清單裡、但比清單早開)', !s6.list && s6.early, s6)
   await finish()
+
+  // ── 三層對話框(T 列;2026-12-24)──
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+  /** 此刻開著哪幾層、焦點在哪一顆(值 = 那顆按鈕打開的是第幾層;none = 最上面那一層自己的按鈕) */
+  const stackNow = () => page.evaluate(() => ({
+    open: [1, 2, 3].filter((n) => window.__dialogOpen('stack-' + n)),
+    focus: document.activeElement?.getAttribute('data-opens') ?? document.activeElement?.tagName.toLowerCase() ?? null,
+  }))
+  const stackGone = (n) => page.waitForFunction((id) => !document.getElementById(id), `stack-${n}`, { timeout: CLOSE_GRACE_MS }).catch(() => {})
+  /** 第 n 層左邊那一條的中間:上面那一層比它窄,這一點只在它自己的範圍裡;0 = 頁面;那一層不在了 = null */
+  const PAGE_POINT = [40, 480]
+  const pointOf = (n) => (n === 0 ? PAGE_POINT : page.evaluate((id) => {
+    const r = document.getElementById(id)?.getBoundingClientRect()
+    return r ? [r.left + 24, r.top + r.height / 2] : null
+  }, `stack-${n}`))
+  /** 滑鼠停在 point 滾一格,那一塊(sel;不給 = 頁面)捲動了沒;量完捲回去 */
+  const wheelMoves = async (point, sel) => {
+    const top = () => page.evaluate((s) => (s ? document.querySelector(s).scrollTop : window.scrollY), sel ?? null)
+    const was = await top()
+    await page.mouse.move(...point)
+    await page.mouse.wheel(0, 120)
+    await d.settle()
+    const now = await top()
+    await page.evaluate(([s, v]) => (s ? document.querySelector(s).scrollTo(0, v) : window.scrollTo(0, v)), [sel ?? null, was])
+    return now !== was
+  }
+  /** 開著 n 層的時候:遮罩、讀屏、滾輪;回傳不符的那幾件(空 = 全對) */
+  const coverWrong = async (n) => {
+    const points = []
+    for (let k = 1; k <= n; k += 1) points.push(await pointOf(k))
+    if (points.includes(null)) return [`還開著 ${n} 層,卻不是最下面那 ${n} 層`]
+    const dom = await page.evaluate((at) => {
+      const root = document.documentElement
+      const masks = [...document.querySelectorAll('[data-modal-mask]')].filter((m) => m.getAttribute('data-state') !== 'closed')
+      const theme = root.getAttribute('data-theme')
+      const seen = ['light', 'dark'].every((t) => {
+        root.setAttribute('data-theme', t)
+        return masks.every((m) => !/^transparent$|[,/] ?0\)$/.test(getComputedStyle(m).backgroundColor))
+      })
+      if (theme === null) root.removeAttribute('data-theme'); else root.setAttribute('data-theme', theme)
+      const hidden = (el) => !!el?.closest('[aria-hidden="true"]')
+      return {
+        masks: masks.length, seen,
+        full: masks.every((m) => { const r = m.getBoundingClientRect(); return r.left <= 0 && r.top <= 0 && r.right >= root.clientWidth && r.bottom >= root.clientHeight }),
+        hit: at.map(([x, y]) => { const t = document.elementFromPoint(x, y); return t && t === masks.at(-1) ? 'mask' : t?.closest('[id^="stack-"]')?.id ?? t?.tagName.toLowerCase() ?? null }),
+        hidden: [hidden(document.querySelector('[data-opens="1"]')), ...at.map((_, i) => hidden(document.getElementById('stack-' + (i + 1))))],
+      }
+    }, points)
+    const moves = [await wheelMoves(PAGE_POINT)]
+    for (const [i, point] of points.entries()) if (i < 2) moves.push(await wheelMoves(point, `#stack-${i + 1} [data-radix-scroll-area-viewport]`))
+    const topOnly = (k) => k === n
+    const want = {
+      masks: n, seen: true, full: true,
+      hit: points.map((_, i) => (topOnly(i + 1) ? `stack-${n}` : 'mask')),
+      hidden: [0, ...points.map((_, i) => i + 1)].map((k) => !topOnly(k)),
+      moves: moves.map((_, k) => topOnly(k)),
+    }
+    const got = { ...dom, moves }
+    return Object.keys(want).filter((k) => !same(got[k], want[k])).map((k) => `${n} 層時 ${k} = ${JSON.stringify(got[k])},應為 ${JSON.stringify(want[k])}`)
+  }
+  const STACK_CLOSED = [{ open: [1, 2], focus: '3' }, { open: [1], focus: '2' }, { open: [], focus: '1' }]
+  for (const [kind, motion, how] of [['nested', 'no-preference', '一層寫在另一層裡'], ['flat', 'reduce', '三層並排寫在頁面上']]) {
+    await page.emulateMedia({ reducedMotion: motion })
+    const stackScene = async () => {
+      await page.evaluate((k) => window.__setScene('stack', k), kind)
+      await waitIn((k) => !!document.querySelector(`main[data-scene^="stack:${k}:"] [data-opens="1"]`), kind, `三層對話框的場景(${kind})沒有渲染`)
+      await parkPointer(page); await d.settle()
+    }
+    const opened = async (n) => {
+      await waitIn((id) => window.__dialogOpen(id), `stack-${n}`, `第 ${n} 層對話框沒有打開(${kind})`)
+      await d.focusStable()
+      return (await stackNow()).focus
+    }
+    // 鍵盤:Enter 一層一層開、Esc 一層一層關;每一步量一次遮罩 / 讀屏 / 滾輪
+    await stackScene()
+    await d.focus('[data-opens="1"]')
+    const entered = []
+    for (const n of [1, 2, 3]) { await page.keyboard.press('Enter'); entered.push(await opened(n)) }
+    const wrong = await coverWrong(3)
+    const byKey = []
+    for (const n of [3, 2, 1]) {
+      await d.press('Escape')
+      await stackGone(n)
+      byKey.push(await stackNow())
+      wrong.push(...await coverWrong(byKey.at(-1).open.length))
+    }
+    check(`T-${kind}-esc`, 'contract', `三層對話框(${how})用鍵盤打開 → 焦點每次進到新的那一層;按三次 Esc → 每次只關最上面那一層、焦點回下面那一層裡開它的那顆按鈕`,
+      same(entered, ['2', '3', 'none']) && same(byKey, STACK_CLOSED), { entered, byKey })
+    check(`T-${kind}-cover`, 'contract', `三層對話框(${how})每一層各有一張遮罩蓋住下面那一層(淺深色都看得見);被蓋住的讀屏讀不到、滾輪捲不動,上面那一層關掉就恢復,頁面到最後一層關掉才捲得動`,
+      wrong.length === 0, { wrong })
+    // 滑鼠:按開、按旁邊關。按的那一點依序在第二層、第一層、頁面上
+    await stackScene()
+    for (const n of [1, 2, 3]) { await pressOn(`[data-opens="${n}"]`, `打開第 ${n} 層的按鈕`); await opened(n) }
+    const byMouse = []
+    for (const n of [3, 2, 1]) {
+      const at = await pointOf(n - 1)
+      if (at) await page.mouse.click(...at)
+      await stackGone(n)
+      await d.settle(); await d.focusStable()
+      byMouse.push(await stackNow())
+    }
+    check(`T-${kind}-outside`, 'contract', `三層對話框(${how})用滑鼠打開 → 按在第二層、第一層、頁面上 → 每次只關最上面那一層、焦點回開它的那顆按鈕`,
+      same(byMouse, STACK_CLOSED), { byMouse })
+    await finish()
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   return checks
 }
 
