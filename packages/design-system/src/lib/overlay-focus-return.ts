@@ -85,13 +85,14 @@ export function captureFocusOrigin(doc: Document = document): HTMLElement | null
   return active
 }
 
-/** 開啟者 → 打開那一刻它外面的每一層(由內到外)。它之後不見了,只剩這個看得出原來在哪(`landingNear`)。 */
-const openerPlaces = new WeakMap<Element, readonly Element[]>()
+/** 開啟者 → 打開那一刻的位置:由它自己往外的每一層,各記同一層裡排在它前面的那一個。它之後不見了,只剩這個看得出原來在哪(`landingNear`)。 */
+type Place = ReturnType<typeof getLastUserInput>['path']
+const openerPlaces = new WeakMap<Element, Place>()
 function rememberPlace(opener: HTMLElement | null): void {
   if (!opener?.isConnected) return
-  const around: Element[] = []
-  for (let el = opener.parentElement; el; el = el.parentElement) around.push(el)
-  openerPlaces.set(opener, around)
+  const place: Place[number][] = []
+  for (let el: Element | null = opener; el; el = el.parentElement) place.push({ el, prev: el.previousElementSibling })
+  openerPlaces.set(opener, place)
 }
 
 /**
@@ -123,12 +124,11 @@ const TRANSIENT_LAYER_SELECTOR = '[role="menu"], [data-radix-popper-content-wrap
 function openerJustRemoved(): HTMLElement | null {
   const { target, path } = getLastUserInput()
   if (!(target instanceof Element) || target.isConnected) return null
-  const around = path.filter((node): node is Element => node instanceof Element)
-  const at = around.findIndex((node) => node instanceof HTMLElement)
-  const opener = around[at]
+  const at = path.findIndex(({ el }) => el instanceof HTMLElement)
+  const opener = path[at]?.el
   // 通知裡的按鈕不算:通知收掉後焦點還給進去之前的元素,由通知清單自己做(lib/toast-focus.ts)
-  if (!(opener instanceof HTMLElement) || around.some(inToastList)) return null
-  openerPlaces.set(opener, around.slice(at + 1))
+  if (!(opener instanceof HTMLElement) || path.some(({ el }) => inToastList(el))) return null
+  openerPlaces.set(opener, path.slice(at))
   return opener
 }
 
@@ -250,27 +250,31 @@ export function takeRemovedOpenerReplacement(...keys: (Element | null | undefine
 }
 
 /**
- * 開啟者不見了、或停用了(從對話框裡按「確定」清空,「清空」自己停用)→ 從它原來的位置往下的第一站(同按 `Tab`),沒有才往上(同「鍵盤移除接力」的順序);
- * 規則住 keyboard-model-canonical.md「關了之後焦點去哪」。原來的位置 = 它自己;已經不見 → 打開那一刻它外面的每一層裡最近、還在畫面上的那一塊
- * (那一塊自己就是一站 → 它);路上經過自己也消失的 Alert / 批次動作列(`useFocusLayer`)→ 進來之前的那一顆。選單 / 浮層不在這裡問:開的時候 `persistentOpenerOf` 已經換成它的觸發鈕。
- * 只在它原來那一層裡找:在對話框 / Popover 裡的不跑到底下的頁面,一站都沒有就給那一層本身(它也接不住 → null,照舊交回開啟者:jsdom 量不到大小,產品的單元測試因此不變);通知、疊在上面的浮層、關閉鈕(× 按了就關掉外層)不算。
+ * 開啟者不見了、或停用了(從對話框裡按「確定」清空,「清空」自己停用)→ 它原來位置的下一站(同按 `Tab`),沒有才上一站(同「鍵盤移除接力」的順序);
+ * 規則住 keyboard-model-canonical.md「關了之後焦點去哪」。不見了的,原來的位置 = 打開那一刻排在它(或跟它一起不見的那一整塊)前面的那一個後面:
+ * 同一個位置又畫回來、或換成別的內容的,也從那裡接著找;它本來就是第一個、或前面那一個也一起不見(認不出位置)→ 還在的那一塊開頭(React Aria 的做法)。
+ * 跟著 Alert / 批次動作列(`useFocusLayer`)一起不見的 → 進那一塊之前的那一顆。選單 / 浮層不在這裡問:開的時候 `persistentOpenerOf` 已經換成它的觸發鈕。
+ * 只在它原來那一層裡找:在對話框 / Popover 裡的不跑到底下的頁面,一站都沒有就給那一層本身(它也接不住 → null,照舊交回開啟者:jsdom 量不到大小,
+ * 產品的單元測試因此不變);通知、疊在上面的浮層、關閉鈕(× 按了就關掉外層)不算。
  * 世界級:W3C dialog「The invoking element no longer exists. Then, focus is set on another element that provides logical work flow.」;
  * React Aria 往外找還在的那一層、給裡面第一個;Radix、MUI 兩種都沒處理(出處同上面那一節)。
  */
 function landingNear(opener: HTMLElement): HTMLElement | null {
-  let place: Element = opener
-  for (const around of openerPlaces.get(opener) ?? []) {
-    if (place.isConnected) break
-    place = around
-    const before = !around.isConnected && around.matches('[data-focus-layer]') ? layerOpeners.get(around) : null
+  const place = openerPlaces.get(opener) ?? []
+  const gone = opener.isConnected ? [] : place.slice(0, place.findIndex(({ el }) => el.isConnected))
+  for (const { el } of gone) {
+    const before = el.matches('[data-focus-layer]') ? layerOpeners.get(el) : null
     if (before && canTakeFocus(before)) return before
   }
+  const home = place[gone.length]?.el ?? opener
   const doc = opener.ownerDocument
-  if (!place.isConnected || place === doc.body || place === doc.documentElement) return null
-  const layer = place.closest<HTMLElement>(OVERLAY_SELECTOR)
+  if (!home.isConnected || home === doc.body || home === doc.documentElement) return null
+  const prev = gone[gone.length - 1]?.prev
+  const after = opener.isConnected ? opener : prev?.isConnected ? prev : null
+  const isAhead = (el: HTMLElement) => !!((after ?? home).compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) && !after?.contains(el)
+  const layer = home.closest<HTMLElement>(OVERLAY_SELECTOR)
   const stations = tabbableOrder(layer ?? doc.body, (el) => el.closest(OVERLAY_SELECTOR) !== layer || el.matches('[data-dismiss]') || inToastList(el))
-  const on = (side: number) => stations.filter((el) => el === place || place.compareDocumentPosition(el) & side)
-  return on(Node.DOCUMENT_POSITION_FOLLOWING)[0] ?? on(Node.DOCUMENT_POSITION_PRECEDING).pop() ?? (layer && canTakeFocus(layer) ? layer : null)
+  return stations.find(isAhead) ?? stations.pop() ?? (layer && canTakeFocus(layer) ? layer : null)
 }
 
 /** 正在拿掉的那一層裡、焦點停著的那一顆:同一次更新裡,清單的列可能排在它後面才拆,那時焦點已經掉到 body,要從這裡接著找。這次更新一結束就清掉。 */
