@@ -312,8 +312,6 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   text-underline-offset: 0.2em;
 }
 .uf-app a.uf-play {
-  flex: none;
-  width: 24px;
   height: 100%;
   padding: 0;
   color: var(--uf-dim);
@@ -321,6 +319,36 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
 }
 .uf-app .uf-frame a.uf-play:hover {
   color: var(--uf-blue);
+}
+/* A title that runs out of room takes the empty space around the two icons first.
+   They look the same, and each still takes a press 24 pixels wide. What it lacks
+   reaches out into the gaps: past the icon by this share, before it by the rest.
+   In the gap between the two icons they meet and never overlap. */
+.uf-frame h3 > :not(.uf-title) {
+  --uf-past: 0.2;
+  position: relative;
+  flex-shrink: 99999;
+  width: 24px;
+  min-width: 14px;
+}
+.uf-frame h3 > :not(.uf-title)::after {
+  content: '';
+  position: absolute;
+  inset: 0 calc((100% - 24px) * var(--uf-past)) 0 calc((100% - 24px) * (1 - var(--uf-past)));
+}
+.uf-frame h3 > .uf-info {
+  --uf-past: 0.4;
+}
+/* If that is not enough, a title up to 20 characters wide takes its whole frame and
+   the icons move out past the edge. A longer one leaves them room inside. A flow
+   without notes has one icon. */
+.uf-world:not([data-overview='true']) .uf-frame .uf-title {
+  --uf-icons: 2;
+  flex: none;
+  max-width: max(100% - var(--uf-icons) * (14px + var(--uf-inset)), min(100%, 20em));
+}
+.uf-world:not([data-overview='true']) .uf-frame .uf-title:nth-last-child(2) {
+  --uf-icons: 1;
 }
 /* As long as its text, but never past the edge of its frame on screen. Zooming
    sets that limit. */
@@ -352,12 +380,10 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   height: 21px;
 }
 .uf-world[data-overview='true'] .uf-frame a.uf-play {
-  position: relative;
+  --uf-past: 0;
 }
 .uf-world[data-overview='true'] .uf-frame a.uf-play::after {
-  content: '';
-  position: absolute;
-  inset: -3px 0 0;
+  top: -3px;
 }
 /* From farther away the title shrinks, but a finger does not. The button reaches
    up until it is 24 pixels tall on screen, or two short of the frame above. All
@@ -697,15 +723,16 @@ html:not([data-uf-pointer]) .uf-action:focus {
 }
 .uf-app .uf-info {
   max-width: 32px;
-  padding: calc(var(--uf-compact) - 1px);
+  padding: calc(var(--uf-compact) - 1px) 0;
   color: var(--uf-dim);
 }
 .uf-app .uf-info:hover {
   color: var(--uf-blue);
 }
 .uf-world[data-overview='true'] .uf-info {
+  width: 14px;
+  min-width: 0;
   max-width: 0;
-  padding-inline: 0;
   margin-inline-start: calc(-1 * var(--uf-inset));
   overflow: hidden;
   visibility: hidden;
@@ -717,7 +744,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
   /* Widths and opacity only. A changing type size draws new glyphs per paint. */
   .uf-world[data-moved] :is(.uf-frame h3 span, .uf-info) {
     transition: 0.16s ease-out;
-    transition-property: max-width, margin, padding;
+    transition-property: width, min-width, max-width, margin;
   }
   .uf-world[data-moved] :is(.uf-action, .uf-card, .uf-note > svg, .uf-summary p) {
     transition: 0.16s ease-out;
