@@ -245,7 +245,7 @@ API 同 Field 家族的 `loading?: boolean`,只有畫法不同(其他欄位是 e
   - 鍵盤起點與讀屏念的值也是四捨五入後的整數(4.7 → 畫 5 顆、按左鍵 → 4、`aria-valuenow` = 5),畫面、鍵盤、讀屏三者同一個數(`rating.tsx` `wholeValue`)。
 - **超界 value**:可以點的評分 `> max` 全滿、`< 0` 全空,鍵盤增減恆 clamp 0–max;唯讀先 clamp 到 0–max 再顯示(`max=5` 時 7 → 「★ 5」)。
 - **count**:只在唯讀顯示,以執行環境語系加千分位(`toLocaleString()`,`12843` → `12,843`);`count={0}` 顯示「(0)」;不傳就不顯示括號。可以點的評分忽略 `count`。
-- **readOnly + disabled / loading 同時成立**:仍是精簡版,整塊淡化(`opacity-disabled`)+ 對應的 `aria-disabled` / `aria-busy`。
+- **readOnly + disabled / loading 同時成立**:仍是精簡版,整塊淡化(`opacity-disabled`)+ 對應的 `aria-disabled` / `aria-busy`。游標維持一般箭頭,不用禁止符號:唯讀的值本來就不能操作,不是「停用的控件」(`ds-canonical/references/hit-area-canonical.md` 滑過原則「四、其他東西滑過不變」)【AI 推導:照第四條】。
 - **Dark mode**:`--warning` / `--divider` / `--foreground` / `--fg-secondary` semantic token 自動 adapt,Rating 不 own dark token。
 
 ## 相關

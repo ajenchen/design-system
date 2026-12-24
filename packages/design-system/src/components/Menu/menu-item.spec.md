@@ -261,7 +261,7 @@ prefix icon 跟 label 同色（foreground），不是 fg-muted：它是 label �
 
 ## A11y 預設
 
-**角色**:直接用時渲染 `role="option"` + `aria-selected` / `aria-disabled`;巢在 Radix / cmdk 的互動節點裡時傳 `role="presentation"`,MenuItem 同步不掛這兩個屬性(由外層節點宣告),只留 `data-selected` / `data-disabled` 供樣式。
+**角色**:直接用時渲染 `role="option"` + `aria-selected` / `aria-disabled`;巢在 Radix / cmdk 的互動節點裡時傳 `role="presentation"`,MenuItem 同步不掛這兩個屬性(由外層節點宣告),只留 `data-selected` / `data-disabled` 供樣式。傳其他角色(例:`role="menuitemcheckbox"`)時只掛 `aria-disabled`,不掛 `aria-selected`:有沒有打勾由使用端傳那個角色自己的屬性(`aria-checked`)。
 
 **鍵盤**:本元件不接任何按鍵,由外層選單管:SelectMenu 的按鍵表 `../SelectMenu/select-menu.spec.md`「A11y 預設」,DropdownMenu 照 Radix(`../DropdownMenu/dropdown-menu.spec.md`「A11y 預設」)。
 

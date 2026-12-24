@@ -85,7 +85,7 @@
     "packages/design-system/src/components/Popover/popover.spec.md": 2,
     "packages/design-system/src/components/ProfileCard/profile-card.spec.md": 1,
     "packages/design-system/src/components/ProgressBar/progress-bar.spec.md": 1,
-    "packages/design-system/src/components/Rating/rating.spec.md": 3,
+    "packages/design-system/src/components/Rating/rating.spec.md": 2,
     "packages/design-system/src/components/SegmentedControl/segmented-control.spec.md": 3,
     "packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md": 2,
     "packages/design-system/src/components/Separator/separator.spec.md": 4,
