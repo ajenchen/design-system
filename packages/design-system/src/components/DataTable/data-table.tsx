@@ -36,7 +36,7 @@ import {
   type Column,
 } from '@tanstack/react-table'
 import { dataTableFeatures, type DataTableFeatures } from './lib/table-features'
-import { elementScroll, observeElementOffset, useVirtualizer, type Virtualizer, type VirtualItem } from '@tanstack/react-virtual'
+import { elementScroll, measureElement, observeElementOffset, useVirtualizer, type Virtualizer, type VirtualItem } from '@tanstack/react-virtual'
 import { FieldInnerLayerProvider, TableScrollProvider, useFieldContext, useTableIsScrolling } from '@/design-system/components/Field/field-context'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, ArrowUpDown, Filter as FilterIcon, EyeOff, X as XIcon, GripVertical, type LucideIcon } from 'lucide-react'
@@ -3063,7 +3063,9 @@ function DataTableInner<TData extends RowData>(
   const applyScrollXRef = React.useRef<(raw: number) => void>(() => {})
   const measureScrollbarGutters = React.useCallback(() => {
     const body = centerBodyRef.current
-    if (!body) return
+    // 整張表藏起來(分頁籤 / 收合區塊切走、產品設 display:none):寬量到 0 不是真的 0。照著量會把最大橫捲量變成 0、橫向位置夾回最左邊,
+    // 再打開就回不去;各欄寬與直向捲軸也會白算兩輪。留著藏之前的值,再出現時寬變回來,下面的觀察者會重量(2026-12-24)
+    if (!body || body.clientWidth === 0) return
     const centerHeader = centerHeaderRef.current
     const headerGroup = centerHeader?.parentElement ?? null
     const empty = isEmptyRef.current
@@ -3729,6 +3731,13 @@ function DataTableInner<TData extends RowData>(
     overscan: shellRef.current.overscan,
     enabled: useVirtual, rangeExtractor: laneRangeExtractor,
     observeElementOffset: observeRowOffset,
+    // 整張表藏起來時每一列都量到 0:當成真的 0,再打開時上方的列一列列「長回來」,直向位置就被補償推走 —— 沿用藏之前的高(2026-12-24)
+    measureElement: (el, entry, instance) => {
+      const size = measureElement(el, entry, instance)
+      if (size > 0) return size
+      const index = instance.indexFromElement(el)
+      return instance.itemSizeCache.get(instance.options.getItemKey(index)) ?? instance.options.estimateSize(index)
+    },
     // 表頭在捲動盒裡黏頂(照 AG 37):捲到某一列(scrollToIndex,格游標 / focusCell)時,可視窗下緣要扣掉被表頭佔去的那一段,
     // 否則往下對齊的列會停在可視窗下緣再往下一個表頭高(看不到)。只影響「捲到某一列」的對齊,不影響掛哪些列。
     scrollPaddingEnd: agHeaderH,
