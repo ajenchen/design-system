@@ -80,7 +80,7 @@ if not isinstance(policy, dict) or set(policy) != expected_keys:
 
 # 規格登記的寫法(2026-11-27,上游判定 H2 + H3 + H4):規格明文叫產品寫的固定間距組合(檔案清單、頁面列表列、
 # 浮層清單外框),每筆 = 完整 class 組合 + 鄰近必須出現的 DS 元件 / 結構 + 出處 spec 行號。只有整組對得上才放行,
-# 同一行混入別的 magic 不放行;反例(沒 FileItem 的 flex-col gap-2、沒頭像或 Item 零件的 gap-3 px-4 py-3、
+# 同一行混入別的 magic 不放行;反例(沒 FileItem 的 flex-col gap-2、沒頭像或 Item 零件的 gap-3、
 # 不在浮層主體裡的 py-2 清單)照擋。
 # 2026-11-27(H32):另登記規則 5 的 gap-4(不同組欄位並排)與 Item 零件組的一列(gap-2);新增兩個條件 ——
 # utilities_none(同一行不得有,例:flex-col 排除直排)、direct_children_all + direct_children_min(這一行那個元素的
@@ -93,7 +93,7 @@ if not isinstance(policy, dict) or set(policy) != expected_keys:
 #   utilities / utilities_any / utilities_none、magic_tokens_exact / _subset —— owner 自己的 class 與寫死間距;
 #   owner_any —— owner 的開標籤(`<名字 屬性…`)符合其中一個正規式(取代 same_line_any);
 #   subtree_text_all —— owner 開標籤之後、關標籤之前的內容(註解已遮罩)含這些字(例:.map();
-#   subtree_components + subtree_min —— owner 的子樹裡至少 N 個這些元件(取代 nearby_components / nearby_all 的 <元件);
+#   subtree_components + subtree_min —— owner 自己的零件裡至少 N 個這些元件(own_parts;取代 nearby_components / nearby_all 的 <元件);
 #   item_components + item_min —— owner 的清單項(直屬子元素、攤開 Fragment;寫在 {…} 運算式裡的只算 .map( 的回傳,map_item)
 #     至少 N 個是這些元件(2026-12-11 BL-166:file-item-list 以前用 subtree_*,子樹任何深度有 FileItem 就放行);
 #   item_companions(要配 item_components)—— 清單項不夠時的另一種證據:owner 的直屬子元素有這些元件之一(例:FileUpload),
@@ -1991,6 +1991,16 @@ def is_dialog_opener(lines, node, names):
     )
 
 
+def own_parts(node):
+    """這一列自己的零件:直屬,或隔著自己不畫框的包裝(HTML 元素、連結、asChild、list_cell 的 wrappers 與 row_parts)。
+    產品自己的元件(例:<Card>)看不到裡面,裡面的頭像不替外面這一列作證。"""
+    for kid, _ in dom_children(node):
+        yield kid
+        if (kid["name"][:1].islower() or kid["name"] in list_cell["wrappers"] + list_cell["row_parts"]
+                or {"to", "href", "asChild"} & dict(jsx_attributes(kid["attrs"])).keys()):
+            yield from own_parts(kid)
+
+
 def spec_pattern_owner_ok(lines, node, pattern):
     """一個 owner 符合一筆規格登記的寫法:每個條件都對 owner 自己(開標籤、子樹、祖先鏈)判,見檔頭 SPEC_PATTERN_KEYS 的說明。"""
     attrs = node["attrs"]
@@ -2013,7 +2023,7 @@ def spec_pattern_owner_ok(lines, node, pattern):
             return False
     if "subtree_components" in pattern:
         wanted = set(pattern["subtree_components"])
-        if sum(1 for child in iter_subtree(node) if child["name"] in wanted) < pattern["subtree_min"]:
+        if sum(1 for child in own_parts(node) if child["name"] in wanted) < pattern["subtree_min"]:
             return False
     if "padded_by" in pattern and not padded_row(node, pattern, own | set(pattern["utilities"])):
         return False

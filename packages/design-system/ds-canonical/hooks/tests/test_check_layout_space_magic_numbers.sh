@@ -2493,6 +2493,17 @@ sv_case silent "SV3. 同上,整列可點、滑過有底色" "$(sv_row "flex item
 sv_case silent "SV4. 同上,頭像是產品自己的包裝(由 ItemContent 作證)" \
   "$(sv_row "flex items-start $SV_GAP $SV_SIDE" '<PersonAvatar person={m} /><ItemContent label={m.name} />')"
 sv_case silent "SV5. 列上只有名字零件:只寫 $SV_SIDE" "$(sv_row "flex items-start $SV_SIDE" '<ItemContent label={m.name} />')"
+# 同一列的五種包法:放行只看左右,寫死 px-4 的同一列照擋
+while IFS='|' read -r name tag kids; do
+  sv_case silent "SV5. $name:$SV_SIDE" "$(sv_row "flex items-start $SV_GAP $SV_SIDE" "$kids" "$tag")"
+  sv_case block "SV5x. $name:px-4" "$(sv_row "flex items-start $SV_GAP px-4" "$kids" "$tag")"
+done <<'ROWS'
+列是路由的 Link|Link to={m.url}|<ItemAvatar src={m.photo} alt={m.name} /><ItemContent label={m.name} />
+列是 section|section|<ItemAvatar src={m.photo} alt={m.name} /><ItemContent label={m.name} />
+頭像包在連結裡、內容包一層|li|<Link to={m.url}><ItemAvatar src={m.photo} alt={m.name} /></Link><div className="min-w-0 flex-1"><ItemContent label={m.name} /></div>
+只有內容、包一層|li|<div className="min-w-0 flex-1"><ItemContent label={m.name} /></div>
+有照片才畫頭像、內容包一層|li|{m.photo && <ItemAvatar src={m.photo} alt={m.name} />}<div className="min-w-0 flex-1"><ItemContent label={m.name} /></div>
+ROWS
 sv_case silent "SV6. 獨立使用的 TreeView 外層 $SV_OUTER" "const Folders = () => (
   <div className=\"rounded-md border border-divider $SV_OUTER\"><TreeView items={folders} /></div>
 );"
@@ -2529,7 +2540,7 @@ python3 - "$SCRIPT_DIR/../../../src/tokens/utility-registry.json" "$SV_OFF_CORPU
 import json, sys
 data = json.load(open(sys.argv[1], encoding="utf-8"))
 policy = data["spacing"]["canonical_micro_geometry"]
-drop = {"page-list-row-token-inset", "tree-wrapper", "framed-row-list"}
+drop = {"page-list-row", "tree-wrapper", "framed-row-list"}
 kept = [p for p in policy["spec_registered_patterns"] if p["id"] not in drop]
 assert len(policy["spec_registered_patterns"]) - len(kept) == len(drop)
 policy["spec_registered_patterns"] = kept
