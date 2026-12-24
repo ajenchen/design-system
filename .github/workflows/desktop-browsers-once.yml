@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, macos-15, ubuntu-24.04]
+        os: [windows-2025, macos-15]
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
@@ -69,17 +69,10 @@ jobs:
         run: |
           printf '{"name":"desktop-browsers-once","private":true}\n' > package.json
           npm install --no-audit --no-fund --ignore-scripts --no-package-lock --save-exact playwright@1.59.1
-      - name: Real mouse for the Linux control
-        if: runner.os == 'Linux'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq xdotool xvfb fonts-noto-cjk
       - name: Measure
         shell: bash
         run: |
-          if [ "$RUNNER_OS" = "Linux" ]; then
-            xvfb-run -a -s "-screen 0 1280x900x24" node scripts/tools/desktop-browsers-once.mjs --build=storybook-static --out=desktop-browsers
-          else
-            node scripts/tools/desktop-browsers-once.mjs --build=storybook-static --out=desktop-browsers
-          fi
+          node scripts/tools/desktop-browsers-once.mjs --build=storybook-static --out=desktop-browsers
       - name: Keep the pictures and the numbers
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -130,18 +130,20 @@ const ready = async (target) => { await target.waitForSelector('.uf-frame', { ti
 /** A:在畫布的一格一格點上按著 Ctrl 滾一下上、一下下 */
 async function overCanvas(page, target, origin, label, cols, lines) {
   const pct = () => target.evaluate(() => Number(document.querySelector('.uf-pct span').textContent.replace('%', '')))
+  // 顯示的百分比是整數:1.1% → 1.4% 看起來都是 1%。判斷用第一格畫面實際畫出來的寬度
+  const size = () => target.evaluate(() => document.querySelector('.uf-frame').getBoundingClientRect().width)
   const area = await target.evaluate(() => { const r = document.querySelector('.uf-scroll').getBoundingClientRect(); return [r.left, r.top, r.width, r.height] })
   const base = await dpr(page), points = []
   for (let r = 0; r < lines; r++) for (let c = 0; c < cols; c++) {
     const x = origin.x + area[0] + (area[2] * (c + 0.5)) / cols, y = origin.y + area[1] + (area[3] * (r + 0.5)) / lines
-    const before = await pct(); await osMouse.move(x, y); await sleep(60)
-    await osMouse.ctrl(true); await osMouse.wheel(1); await sleep(450); const up = await pct(), zoomed = await dpr(page)
+    const before = await pct(), wide = await size(); await osMouse.move(x, y); await sleep(60)
+    await osMouse.ctrl(true); await osMouse.wheel(1); await sleep(450); const up = await pct(), wider = await size(), zoomed = await dpr(page)
     await osMouse.wheel(-1); await sleep(450); const down = await pct(); await osMouse.ctrl(false); const after = await dpr(page)
-    points.push({ at: `${c + 1}-${r + 1}`, before, up, down, page: Math.max(Math.abs(zoomed - base), Math.abs(after - base)) })
+    points.push({ at: `${c + 1}-${r + 1}`, before, up, down, wide, wider, page: Math.max(Math.abs(zoomed - base), Math.abs(after - base)) })
   }
-  const pageMoved = points.filter((p) => p.page > 0.001), still = points.filter((p) => !(p.up > p.before))
+  const pageMoved = points.filter((p) => p.page > 0.001), still = points.filter((p) => !(p.wider > p.wide * 1.02))
   add('A', `${label}:Ctrl + 滾輪不會放大整個網頁`, pageMoved.length === 0, `${points.length} 個點,整頁有變的 ${pageMoved.length} 個`)
-  add('A', `${label}:放大的是畫布`, still.length === 0, `${points.length} 個點,畫布沒動的 ${still.length} 個;第一點 ${points[0].before}% → ${points[0].up}% → ${points[0].down}%`)
+  add('A', `${label}:放大的是畫布`, still.length === 0, `${points.length} 個點,畫布沒動的 ${still.length} 個;第一點顯示 ${points[0].before}% → ${points[0].up}% → ${points[0].down}%,第一格畫面寬 ${points[0].wide.toFixed(1)} → ${points[0].wider.toFixed(1)}px`)
   // 一口氣轉六格再轉回來
   await osMouse.move(origin.x + area[0] + area[2] / 2, origin.y + area[1] + area[3] / 2)
   const start = await pct(); await osMouse.ctrl(true); await osMouse.wheel(4); await sleep(700); const high = await pct(); const zoomed = await dpr(page); await osMouse.wheel(-4); await sleep(700); await osMouse.ctrl(false)
@@ -179,6 +181,7 @@ await section('A2', '放在 Storybook 外殼裡', async () => {
   await ready(inner); const at = await calibrate(page)
   const box = await page.evaluate(() => { const r = document.querySelector('#storybook-preview-iframe').getBoundingClientRect(); return [r.left, r.top] })
   detail.storybook = await overCanvas(page, inner, { x: at.dx + box[0], y: at.dy + box[1] }, 'Storybook 外殼裡', 3, 2)
+  await page.screenshot({ path: join(OUT, 'canvas-storybook.png') })
 })
 await section('A3', '放在別的網站的內嵌頁裡', async () => {
   const { page } = first
@@ -194,6 +197,7 @@ await section('A3', '放在別的網站的內嵌頁裡', async () => {
   for (const step of [0, 11, -11, 23]) { await osMouse.move(outer[0] + outer[2] / 2 + step, outer[1] + outer[3] - outer[5] / 2 + step); for (let i = 0; i < 10 && !at; i++) { await sleep(80); at = await inner.evaluate(() => window.__at) } if (at) break }
   if (!at) throw new Error('游標進不了內嵌頁')
   detail.embedded = await overCanvas(page, inner, { x: at[0], y: at[1] }, '別的網站的內嵌頁裡(兩層)', 3, 2)
+  await page.screenshot({ path: join(OUT, 'canvas-embedded.png') })
 })
 await section('A4', '還在載入就滾', async () => {
   const { page } = first, before = await dpr(page)
@@ -260,27 +264,32 @@ const reader = async (context) => { const page = await context.newPage(); await 
   const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob()), c = new OffscreenCanvas(bitmap.width, bitmap.height), g = c.getContext('2d'); g.drawImage(bitmap, 0, 0)
   const { data } = g.getImageData(0, 0, c.width, c.height), lum = (x, y) => { const i = (y * c.width + x) * 4; return Math.round(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) }
   const lines = along === 'y' ? c.height : c.width, deep = along === 'y' ? c.width : c.height, at = (line, d) => (along === 'y' ? lum(d, line) : lum(line, d))
-  // 滑塊 = 至少 3 點寬、連續 12 行同一個顏色、跟那一行的底差 3 階以上的最長一段;格線只有 1 點、字的筆畫不到 3 點寬,都不算
+  // 底 = 整條裡最多的那個顏色(不拿最靠邊那一點:有的捲軸旁邊有一條框線)
+  const count = new Map(); for (let line = 0; line < lines; line++) for (let d = 0; d < deep; d++) { const v = at(line, d); count.set(v, (count.get(v) ?? 0) + 1) }
+  const base = [...count].sort((a, b) => b[1] - a[1])[0][0]
+  // 滑塊 = 至少 3 點寬、連續 12 行同一個顏色、跟底差 3 階以上的幾段裡離底最遠的一段;框線只有 1、2 點寬,字的筆畫不到 3 點寬,都不算
   let best = null
   for (let d = 1; d + 2 < deep; d++) for (let line = 0, from = -1, prev = null; line <= lines; line++) {
     const v = line < lines ? at(line, d) : null
-    const solid = v !== null && Math.abs(v - at(line, 0)) >= 3 && Math.abs(at(line, d + 1) - v) <= 2 && Math.abs(at(line, d + 2) - v) <= 2 && (prev === null || Math.abs(v - prev) <= 2)
+    const solid = v !== null && Math.abs(v - base) >= 3 && Math.abs(at(line, d + 1) - v) <= 2 && Math.abs(at(line, d + 2) - v) <= 2 && (prev === null || Math.abs(v - prev) <= 2)
     if (solid) { if (from < 0) from = line; prev = v; continue }
-    if (from >= 0 && line - from >= 12 && line - from > (best?.length ?? 0)) { const m = (from + line) >> 1; best = { length: line - from, thumb: at(m, d), base: at(m, 0) } }
+    if (from >= 0 && line - from >= 12) { const thumb = at((from + line) >> 1, d); if (!best || Math.abs(thumb - base) > Math.abs(best.thumb - base)) best = { length: line - from, thumb, base } }
     from = -1; prev = null
   }
-  return best ?? { base: at(lines >> 1, 0), thumb: null, length: 0 }
+  return best ?? { base, thumb: null, length: 0 }
 }, [png.toString('base64'), axis]) }
-async function bars(label, passes) {
+async function bars(label, passes, floating) {
   const { context, page } = await open(); const read = await reader(context); await page.bringToFront()
   await page.goto(`${site}/__plain`)
   const width = await page.evaluate(() => { const e = document.querySelector('#plain'); return e.offsetWidth - e.clientWidth })
   add('B', `${label}:普通捲動區的捲軸寬`, true, width ? `${width}px,一直看得到` : '浮在內容上,捲的時候才出現')
+  if (floating !== undefined && floating !== !width) { add('B', `${label}:設定沒有生效,這一輪不算`, null, `普通捲動區的捲軸寬 ${width}px`); await context.close(); return }
   for (const theme of ['light', 'dark']) {
     const strip = async (selector, axis, name, shot) => {
       const el = page.locator(selector).first(); await el.scrollIntoViewIfNeeded().catch(() => {})
       const r = await el.boundingBox(); if (!r) throw new Error(`${name} 沒畫出來`)
       const thick = width || 14, clip = axis === 'y' ? { x: r.x + r.width - thick, y: r.y + 2, width: thick, height: Math.min(r.height - 4, 600) } : { x: r.x + 2, y: r.y + r.height - thick, width: Math.min(r.width - 4, 900), height: thick }
+      await el.evaluate((e, a) => { if (a === 'y') e.scrollTop = (e.scrollHeight - e.clientHeight) / 2; else e.scrollLeft = (e.scrollWidth - e.clientWidth) / 2 }, axis)
       let best = null
       for (let i = 0; i < 8; i++) {
         await el.evaluate((e, a) => { if (a === 'y') e.scrollTop += e.scrollTop + e.clientHeight >= e.scrollHeight - 30 ? -20 : 12; else e.scrollLeft += e.scrollLeft + e.clientWidth >= e.scrollWidth - 30 ? -20 : 12 }, axis)
@@ -309,8 +318,12 @@ async function bars(label, passes) {
   }
   await context.close()
 }
-await section('B', '捲軸顏色', () => bars(OS === 'macOS' ? '捲的時候才出現' : '系統預設', 'default'))
-if (OS === 'macOS') await section('B', '捲軸顏色(一直顯示)', async () => { await run('defaults', ['write', '-g', 'AppleShowScrollBars', '-string', 'Always']); await sleep(1000); await bars('一直顯示', 'always') })
+// macOS 的捲軸有兩種:捲的時候才出現(接觸控板的預設)、一直顯示(接滑鼠的預設;執行機就是這一種)。兩種都自己寫進系統設定再各開一個新的 Chrome 量
+if (OS === 'macOS') {
+  add('B', '這台機器原本的捲軸設定(只記錄)', true, (await run('defaults', ['read', '-g', 'AppleShowScrollBars']).catch(() => '沒有設定(看接的是滑鼠還是觸控板)')).trim())
+  for (const [value, label, passes, floating] of [['WhenScrolling', '捲的時候才出現', 'hide', true], ['Always', '一直顯示', 'always', false]])
+    await section('B', `捲軸顏色(${label})`, async () => { await run('defaults', ['write', '-g', 'AppleShowScrollBars', '-string', value]); await sleep(1500); await bars(label, passes, floating) })
+} else await section('B', '捲軸顏色', () => bars('系統預設', 'default'))
 
 osMouse.close(); server.close()
 const bad = rows.filter((r) => r.ok === false), missing = rows.filter((r) => r.ok === null)
