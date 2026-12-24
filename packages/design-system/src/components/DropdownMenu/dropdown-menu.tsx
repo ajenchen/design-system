@@ -19,7 +19,7 @@ import { useWindowedRowAttributes } from '@/design-system/lib/windowed-rows'
 import { MenuBody } from './dropdown-menu-rows'
 // 停用原因的接法(停得到、按了不做事、側邊 Tooltip、讀屏念原因)住在 dropdown-menu-disabled-reason.tsx(2026-12-08 拆檔,見該檔檔頭)
 import { disabledReasonItemProps, explainedDisabledClass, withDisabledReason } from './dropdown-menu-disabled-reason'
-import { fillOwnElement, ownElementClass, ownElementOf, type OwnElementProps } from './dropdown-menu-own-element' // asChild
+import { useOwnElement, type OwnElementProps } from './dropdown-menu-own-element' // asChild
 // 鍵盤接線(開關狀態 / Tab 離開 / 子選單 Esc)住在 dropdown-menu-keyboard.ts —— 本檔只留視覺層(2026-09-26 拆檔,見該檔檔頭)
 import { DropdownMenuKeyboardProvider, DropdownMenuLevelProvider, useDropdownMenuRootKeyboard, useDropdownMenuSubKeyboard, useDropdownMenuOpenState,
   useMenuContentKeyboard, useMenuTriggerRef, triggerPointerFocusHandlers, useSubMenuContentKeyboard, useSubMenuTriggerRef } from './dropdown-menu-keyboard'
@@ -465,7 +465,7 @@ const DropdownMenuItem = React.forwardRef<
   const lineEnd = !badgeAtRowEnd && !badgeAtSecondLine && hasSlotContent(badge) ? (hasSlotContent(tag) ? <>{tag}{badge}</> : badge) : tag
   const reasonId = React.useId()
   const explained = Boolean(disabled && disabledReason)
-  const ownElement = ownElementOf(asChild, children) // asChild:選單項 = 使用端的元素,列放進它裡面(./dropdown-menu-own-element.ts)
+  const own = useOwnElement(asChild, children, disabled) // asChild:選單項怎麼接使用端的元素(./dropdown-menu-own-element.tsx)
   const rowOf = (label: React.ReactNode) => <MenuItem
       size={size} startIcon={startIcon} startIconClassName={startIconClassName}
       startContent={startContent} avatar={avatar} description={description} readingMode={readingMode}
@@ -480,13 +480,13 @@ const DropdownMenuItem = React.forwardRef<
   return withDisabledReason(
     <DropdownMenuPrimitive.Item
       ref={ref}
-      asChild={ownElement != null}
+      asChild={own.isItem}
       // 2026-07-05:typeahead 只比對 label——children 為字串時 auto-forward textValue,避免 Radix
       // fallback 拿整段 textContent(label+description+badge+shortcut 串接)比對。consumer 顯式
       // textValue 在 {...props} 較後 spread,仍優先。
       textValue={typeof children === 'string' ? children : undefined}
       className={cn(
-        radixItemClass, ownElementClass(ownElement, size, readingMode),
+        radixItemClass, own.className,
         radixCursorClass(cursorByKeyboard),
         // 2026-07-04 Q2 拍板:selected bg 勝 hover/highlighted(bg 是唯一選中指示器,被 hover 洗掉
         // = 選中資訊消失)。對齊 MenuItem(menu-item.tsx selected 時關 hover bg)+ Ant Menu(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/menu/style/theme.ts#L100-L104)
@@ -499,13 +499,13 @@ const DropdownMenuItem = React.forwardRef<
         className,
       )}
       {...rowAttributes}
-      {...props}
+      {...own.itemProps(props)}
       {...disabledReasonItemProps(disabled, explained, reasonId, props)}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
       onPointerMove={touchAsHover(props.onPointerMove)}
       onPointerLeave={touchAsHover(props.onPointerLeave)}
     >
-      {ownElement ? fillOwnElement(ownElement, disabled, rowOf) : rowOf(children)}
+      {own.fill(rowOf)}
     </DropdownMenuPrimitive.Item>,
     explained, reasonId, disabledReason,
   )

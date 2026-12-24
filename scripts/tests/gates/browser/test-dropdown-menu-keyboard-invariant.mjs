@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @gate-contract
- *   保證: dropdown-menu-keyboard-invariant 的純判定(judgeEscStep / judgeTabOut / judgeFabReturn / judgeSwitchRow / judgeRowToggle / judgeOwnElementRow / judgeDisabledOwnElement)分得出 pass / fail / instrument 三種結論,
+ *   保證: dropdown-menu-keyboard-invariant 的純判定(judgeEscStep / judgeTabOut / judgeFabReturn / judgeSwitchRow / judgeRowToggle / judgeOwnElementRow / judgeOwnElementPress / judgeFunctionStyled / judgeDisabledOwnElement)分得出 pass / fail / instrument 三種結論,
  *         量不到(null / undefined / NaN / 焦點身分不明)一律回 instrument,不會被讀成通過或失敗
  *   紅: 舊行為的每一格(Esc 一次全關、Tab 被擋選單不動、點外面後焦點被搶回浮鈕、焦點掉到 body)都必須判 fail,
  *       量不到的每一格都必須判 instrument;任一格不符 → exit 1;寫錯情境(未知的關法)必須丟錯
@@ -12,7 +12,7 @@
  * 量不到必須回 'instrument',不得被讀成 pass 或 fail(M37 第八個形狀:沒觀察到 ≠ 沒發生)。
  */
 import assert from 'node:assert/strict'
-import { judgeChipSingleMenu, judgeChipSinglePick, judgeDisabledOwnElement, judgeEscStep, judgeFabReturn, judgeOwnElementRow, judgeRowToggle, judgeSwitchRow, judgeTabOut } from '../../../gates/browser/dropdown-menu-keyboard-invariant.mjs'
+import { judgeChipSingleMenu, judgeChipSinglePick, judgeDisabledOwnElement, judgeEscStep, judgeFabReturn, judgeFunctionStyled, judgeOwnElementPress, judgeOwnElementRow, judgeRowToggle, judgeSwitchRow, judgeTabOut } from '../../../gates/browser/dropdown-menu-keyboard-invariant.mjs'
 
 /** 開關列契約全對的一格(其餘格各改一個欄位) */
 const SW_OK = { role: 'menuitemcheckbox', ariaChecked: 'false', switchState: 'unchecked', switchHidden: true, switchFocused: false, switchAfterLabel: true, endGap: 12, endGapMax: 13 }
@@ -22,6 +22,16 @@ const ROW_OK = { role: 'menuitem', text: '設定', left: 9, width: 206, height: 
 
 const cases = [
   // ── 選單項是使用端的元素(asChild)──
+  ['asChild 按下去:動作一次、onSelect 一次、選單關', judgeOwnElementPress({ ran: 1, selected: 1, openAfter: 0 }), 'pass'],
+  ['asChild 按下去:方向鍵走不到,什麼都沒跑', judgeOwnElementPress({ ran: 0, selected: 0, openAfter: 1 }), 'fail'],
+  ['asChild 按下去:只關選單,沒替它按', judgeOwnElementPress({ ran: 0, selected: 1, openAfter: 0 }), 'fail'],
+  ['asChild 按下去:onSelect 跑兩次', judgeOwnElementPress({ ran: 1, selected: 2, openAfter: 0 }), 'fail'],
+  ['asChild 按下去:選單沒關', judgeOwnElementPress({ ran: 1, selected: 1, openAfter: 1 }), 'fail'],
+  ['asChild 按下去:沒量到', judgeOwnElementPress({ ran: 1, selected: undefined, openAfter: 0 }), 'instrument'],
+  ['asChild 樣式是函式:兩個都套用', judgeFunctionStyled({ weight: '700', spacing: '2px' }), 'pass'],
+  ['asChild 樣式是函式:className 沒套用', judgeFunctionStyled({ weight: '400', spacing: '2px' }), 'fail'],
+  ['asChild 樣式是函式:style 沒套用', judgeFunctionStyled({ weight: '700', spacing: 'normal' }), 'fail'],
+  ['asChild 樣式是函式:那一列不在', judgeFunctionStyled({}), 'instrument'],
   ['asChild 列:跟一般項目一樣', judgeOwnElementRow({ plain: ROW_OK, row: { ...ROW_OK, width: 206.3 } }), 'pass'],
   ['asChild 列:<button> 縮成字的寬', judgeOwnElementRow({ plain: ROW_OK, row: { ...ROW_OK, width: 52 } }), 'fail'],
   ['asChild 列:字貼著左邊、列變矮', judgeOwnElementRow({ plain: ROW_OK, row: { ...ROW_OK, height: 21, textLeft: 0 } }), 'fail'],
