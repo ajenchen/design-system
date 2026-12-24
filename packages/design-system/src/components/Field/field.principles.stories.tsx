@@ -26,14 +26,15 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <TutorialList>
           <li>一個欄位包含標籤、輸入區與說明。<StoryLink kind="Design System/Components/Field/展示" name="建立與更新時的表單驗證">驗證未通過時</StoryLink>，把修正方法寫在該欄下方。</li>
-          <li>表單先把<StoryLink kind="Design System/Components/Field/展示" name="垂直">標籤放上方</StoryLink>。要逐欄左右比對、寬度又固定夠寬時，才把<StoryLink kind="Design System/Components/Field/展示" name="水平">標籤放左側</StoryLink>並統一寬度。</li>
-          <li>需要解釋名詞時，加上<StoryLink kind="Design System/Components/Field/展示" name="標籤旁的說明圖示">說明圖示</StoryLink>。重設這一欄的操作放在<StoryLink kind="Design System/Components/Field/展示" name="標籤行的次要動作">標籤列</StoryLink>。</li>
+          <li>表單先把標籤放上方。要逐欄左右比對、寬度又固定夠寬時，才把<StoryLink kind="Design System/Components/Field/設計規格" name="方向與控制元件對照">標籤放左側</StoryLink>並統一寬度。</li>
+          <li>需要解釋名詞時，加上<StoryLink kind="Design System/Components/Field/展示" name="標籤旁的說明圖示">說明圖示</StoryLink>。重設這一欄的操作放在<StoryLink kind="Design System/Components/Field/展示" name="標籤行的次要動作">標籤列</StoryLink>。<StoryLink kind="Design System/Components/FileUpload/設計原則" name="使用指引">選取附件</StoryLink>會填入欄位的值，按鈕放在標籤下方。</li>
         </TutorialList>
       </UsageSection>
 
       <UsageSection kind="whenNot">
         <TutorialList>
-          <li><StoryLink kind="Design System/Components/Field/設計原則" name="欄位和表單的按鈕怎麼放">儲存和還原</StoryLink>會影響整份表單，放在最後一欄下方。</li>
+          <li><StoryLink kind="Design System/Components/Field/展示" name="建立與更新時的表單驗證">儲存和還原</StoryLink>會影響整份表單，放在最後一欄下方。</li>
+          <li>留言這類只有一欄要填的輸入，空白時停用送出按鈕。新建資料要填兩欄以上時，送出按鈕保持可按，按下後再標出漏填的欄位。</li>
           <li>整塊資料都不會編輯時，用 <StoryLink kind="Design System/Components/DescriptionList/設計原則" name="使用指引">DescriptionList</StoryLink> 排列名稱和值，文字照樣可以選取和複製。同一張表單只有一部分能改時，不能改的欄位用唯讀。</li>
         </TutorialList>
       </UsageSection>
@@ -61,8 +62,10 @@ export const UsageGuidance: Story = {
   ),
 }
 
+// section-gap-invariant 量「欄位 → 表單按鈕」的距離;讀者看「使用指引」與展示「建立與更新時的表單驗證」。
 export const NotForFormActionsRule: Story = {
   name: '欄位和表單的按鈕怎麼放',
+  tags: ['test-only'],
   render: () => <NotForFormActionsDemo />,
 }
 
@@ -94,12 +97,6 @@ function NotForFormActionsDemo() {
           <SaveButtons form={form} />
         </form>
       </TutorialRule>
-
-      <TutorialList>
-        <li><StoryLink kind="Design System/Components/FileUpload/設計原則" name="使用指引">選取附件</StoryLink>會填入欄位的值，按鈕放在標籤下方。</li>
-        <li><StoryLink kind="Design System/Components/Field/展示" name="標籤行的次要動作">重設提醒</StoryLink>是輔助操作，放在標籤右側。</li>
-        <li>留言這類只有一欄要填的輸入，空白時停用送出按鈕。新建資料要填兩欄以上時，送出按鈕保持可按，按下後再標出漏填的欄位。</li>
-      </TutorialList>
     </TutorialPage>
   )
 }

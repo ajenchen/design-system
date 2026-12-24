@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Archive, ChevronUp, ChevronDown, MoreVertical, Pencil, Plus, User, Bell, BellOff, Palette, Globe, Search, SearchX, Trash2, Webhook, X } from 'lucide-react'
+import { Archive, ChevronUp, ChevronDown, MoreVertical, Pencil, Plus, User, Bell, BellOff, Palette, Globe, Search, SearchX, Trash2, Users, Webhook, X } from 'lucide-react'
 import {
   Dialog, DialogTrigger, DialogContent, DialogHeader, DialogBody, DialogFooter, DialogTitle, DialogClose, DialogPaneHeader, DialogPaneTitle,
 } from './dialog'
@@ -1479,6 +1479,9 @@ function ProjectMembersTable({ project, members, onMembersChange }: { project: s
   const rows = useMemo<MemberRow[]>(() => members
     .filter((m) => [m.name, m.email, m.role].some((text) => text.toLowerCase().includes(keyword)))
     .map((m) => ({ ...m, person: demoPersonData(m.name, 64) })), [members, keyword])
+  // 一個人都沒有 ≠ 搜不到:清除搜尋也不會有人,文案指向上方的「新增成員」
+  const noMembers = members.length === 0
+  const emptyTitle = noMembers ? '還沒有成員' : `找不到符合「${query.trim()}」的成員`
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)]">
       {/* 表格工具列:左搜尋、右操作(action-bar.spec.md 七「搜尋框」)。p-0:內距由 DialogBody 給;flex-wrap:窄到兩個排不下時按鈕換到下一行(同 Tabs 原則頁) */}
@@ -1499,8 +1502,8 @@ function ProjectMembersTable({ project, members, onMembersChange }: { project: s
         {/* 加完清掉搜尋詞:不清的話,新加的人可能不符合搜尋詞、看起來像沒加進來 */}
         <AddMembersDialog members={members} onAdd={(added) => { onMembersChange((prev) => [...prev, ...added]); setQuery('') }} />
       </DataToolbar>
-      {/* 搜不到時讀屏念得出來(empty.spec.md「A11y 預設」搜尋無結果那一列);不包整張表:格子裡改角色也會被念 */}
-      <span role="status" className="sr-only">{rows.length === 0 ? `找不到符合「${query.trim()}」的成員` : ''}</span>
+      {/* 沒有列可看時讀屏念得出來(empty.spec.md「A11y 預設」);不包整張表:格子裡改角色也會被念 */}
+      <span role="status" className="sr-only">{rows.length === 0 ? emptyTitle : ''}</span>
       <DataTable
         columns={MEMBER_COLUMNS}
         data={rows}
@@ -1508,7 +1511,7 @@ function ProjectMembersTable({ project, members, onMembersChange }: { project: s
         maxHeight="none"
         inlineEdit
         aria-label={`「${project}」的成員`}
-        emptyState={<Empty icon={SearchX} title={`找不到符合「${query.trim()}」的成員`} description="換個姓名、Email 或職稱，或清除搜尋查看全部成員。" />}
+        emptyState={<Empty icon={noMembers ? Users : SearchX} title={emptyTitle} description={noMembers ? '點上方「新增成員」，把同事加進這個專案。' : '換個姓名、Email 或職稱，或清除搜尋查看全部成員。'} />}
         onCellCommit={(rowId, _columnId, value) => onMembersChange((prev) => prev.map((m) => (m.id === rowId ? { ...m, access: value as MemberAccess } : m)))}
         rowActions={(m) => <Button variant="text" size="xs" iconOnly startIcon={Trash2} aria-label={`移除 ${m.name}`} onClick={() => { setPending(m); setConfirmOpen(true) }} />}
       />

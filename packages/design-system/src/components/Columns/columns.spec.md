@@ -180,7 +180,7 @@ import { Columns } from '@qijenchen/design-system'
 ## 為何無 ColorMatrix / SizeMatrix / StateBehavior
 
 - **無 color token**:本身不畫任何東西(沒有底色、邊框)。
-- **無 size**:下限與間距是 DS 的值,不是元件檔位;版面關係在展示頁「切換容器寬度」操作。
+- **無 size**:下限與間距是 DS 的值,不是元件檔位;窄處上下排看使用指引,換欄門檻看設計規格「元件總覽」。
 - **無互動狀態**:不可聚焦、不可點。
 
 ## A11y 預設
