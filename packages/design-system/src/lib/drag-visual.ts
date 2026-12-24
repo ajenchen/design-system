@@ -359,6 +359,9 @@ export const DRAG_ACTIVATION_DISTANCE_PX = 8
  * 回傳讓被拖曳者中心對齊它所需的座標。找不到就回 undefined(dnd-kit 會維持原位),
  * 這樣「左邊只剩鎖定欄」之類的情況自然就是不動,不需要另外寫規則。
  *
+ * 方向鍵的瀏覽器預設動作也在這裡擋:下一格要捲動才到得了時,KeyboardSensor 自己平滑捲、不擋預設 → 瀏覽器再捲 40px,
+ * 把它打斷,就停在兩格中間(會橫捲的表格多半換不到欄)。只在拖曳中才會叫到這裡,放下或取消之後方向鍵照常。
+ *
  * 被拖那一項(`active`)原本的位置不算一格。要算的(可排序清單:按 ↓ 再按 ↑ 要回得到原位)把 `active` 換成對不到任何落點的 id 再傳進來
  * (`./drag-sortable-list.ts`)。
  */
@@ -372,6 +375,7 @@ export function createStepToNeighborCoordinateGetter(
     }
     const axis = AXIS[event.code]
     if (!axis) return
+    event.preventDefault()
     const forward = event.code === 'ArrowRight' || event.code === 'ArrowDown'
     const { currentCoordinates, context, active } = args
     const rect = context.collisionRect
