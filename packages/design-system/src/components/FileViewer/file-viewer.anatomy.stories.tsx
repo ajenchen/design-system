@@ -623,7 +623,7 @@ export const StateBehavior: Story = {
               <tr>
                 <Td>說明還沒存</Td>
                 <Td>在說明欄按 Esc</Td>
-                <Td>檢視器會直接關閉，這次修改不會存。先移開焦點再關。</Td>
+                <Td>第一下回到原本的說明，再按一下才關閉。要留住修改，先移開焦點。</Td>
               </tr>
               <tr>
                 <Td>再次開啟</Td>

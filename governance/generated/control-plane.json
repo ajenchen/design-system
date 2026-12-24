@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:253f88588345e1aeaea45db019af937497fa9395a6444d11db39cde174b226ba",
+      "hash": "sha256:4b802ad8f34f80ce285d47433e743b2a671ab858d4b65075ce29bfafd7517b0e",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 860,
-      "hash": "sha256:717ee8197088a3debfe0ec30514bac9f278bc1b189554cc038aa75851df8a9cd",
+      "hash": "sha256:80c970134da9c02ca10dcfed772cc8a29a1826e53f94de8a303c3dab76210d89",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

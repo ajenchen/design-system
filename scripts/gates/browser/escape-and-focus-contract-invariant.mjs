@@ -2,6 +2,7 @@
 /**
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件還有東西可撤銷時,這一下 `Esc` 由控件撤銷,浮層不關;控件乾淨後,下一下才輪到浮層。」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件自己的彈出層(清單 / 日曆)開著時,彈出層才是最內層:這一下只關彈出層,控件**不得**同時回復。」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#鍵盤支援 「第一下回到存著的那一份、viewer 不關,第二下才關」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#按了之後自己變停用 「**焦點留在那顆按鈕上,不掉到 `<body>`**」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「**預設 `false`,不開就跟以前完全一樣**:每一列都在 DOM。」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「方向鍵、`Home` / `End` 走到真正的下一列與真正的頭尾(停用的列照樣跳過)」
@@ -99,6 +100,8 @@
  *                      (a) 打一個字 → Esc 依序 關日曆 / 還原草稿 / 取消編輯(值不變、onCommit 0 次、焦點回檢視鈕)/ 關對話框,四下;
  *                      (b) 沒打字 → 關日曆(仍在編輯)/ 取消編輯 / 關對話框,三下(2026-11-25;修前兩段都在取消編輯那一下連對話框一起關)
  *   E-datepicker-draft Dialog 裡可打字的 DatePicker:點欄位(日曆開)打字 → Esc 只關日曆、草稿不動 → Esc 還原草稿 → 第 3 下關
+ *   E-viewer-description FileViewer「詳細資訊」的說明打了字還沒存 → Esc 回到存著的那一份、焦點留在說明欄、檢視器不關、onDescriptionChange 0 次
+ *                      → 第 2 下關(2026-12-24 BL-966;修前第一下就關掉整個檢視器)
  *   E-datatable-cursor Dialog 裡試算表模式的 DataTable:點格(格游標)→ Esc 清游標、焦點留在表格 → 第 2 下關
  *   E-calendar-tile    Dialog 裡的 Calendar:從跨日長條的第 2 天 F2 進格內(焦點在長條;DOM 在第 1 天那格)→ Esc 出格回第 2 天的日期鈕 → 第 2 下關
  *   E-drag             Popover 裡的排序面板:焦點在拖曳把手按空白鍵提起 → ↓ → Esc 只取消拖曳(播報「已取消」)、面板不關 → 第 2 下關
@@ -280,6 +283,7 @@
  *   LinkInput 無效的 Enter 也記「要還焦點」、離開欄位不作廢 → F-link-enter-next;endAction 卸載不交焦點 → F-end-action;endAction 以名字當 key → F-end-action-keep
  *   輸入盒外框不留焦點 → C-composer-mouse;輸入盒不接力 → C-composer-keyboard
  *   DatePicker 收起日曆不還焦點給輸入框 → F-date-return;共用的可聚焦停用握著焦點時仍轉原生 disabled → F-pagination / F-look / F-label-action;FieldLabelAction 不接共用那一份 → F-label-action;改名「儲存」空白仍可按 / 有字也按不了 → F-rename
+ *   FileViewer 說明改過不宣告 Esc 層 / 宣告了卻不還原 → E-viewer-description;
  *   DataTable 游標的有效性不看欄是否可見 → E-datatable-hidden-col;守門不驗收(沒人認領也不重新派)→ E-unchained;
  *   DatePicker 草稿乾淨時也替 consumer 認領 → E-unchained;Combobox 不把「+N」卡算進欄位 → B-overflow;
  *   可聚焦的停用保留 aria-disabled 那一組長相(2026-10-07 前的寫法:滑過變回原本的填色)→ F-look
@@ -576,6 +580,20 @@ const MUTANTS = [
         'import { captureFocusOrigin, returnFocusToOpener, useExitStartFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"'),
       /const focusReturn = useTriggerlessFocusReturn\(!persistentElements\)/,
       'const privateOpenerRef = React.useRef<HTMLElement | null>(null)\n  const focusReturn = { onOpenAutoFocus: () => { privateOpenerRef.current = captureFocusOrigin() }, onCloseAutoFocus: (event: Event) => { const opener = privateOpenerRef.current; privateOpenerRef.current = null; returnFocusToOpener(event, opener, { noTrigger: true, modal: !persistentElements }) } }'),
+  },
+  {
+    id: 'fileviewer-description-no-escape-layer',
+    what: 'FileViewer 的說明改過、還沒存時不宣告 Esc 層(2026-12-24 前的形狀:第一下 Esc 就關掉整個檢視器)',
+    file: 'components/FileViewer/file-viewer.tsx',
+    expectRed: ['E-viewer-description'],
+    apply: (src) => replaceOnce(src, /\n\s+\{\.\.\.escapeLayerProps\(dirty\)\}\n/, '\n'),
+  },
+  {
+    id: 'fileviewer-description-no-restore',
+    what: 'FileViewer 的說明宣告了 Esc 層、卻不還原(每一下都被它接走,檢視器關不掉)',
+    file: 'components/FileViewer/file-viewer.tsx',
+    expectRed: ['E-viewer-description'],
+    apply: (src) => replaceOnce(src, /\n    setDraft\(saved\)\n/, '\n'),
   },
   {
     id: 'fileupload-no-removed-basis',
@@ -1729,6 +1747,20 @@ function MenuFileViewerScene() {
     </div>
   )
 }
+// 附件檢視器「詳細資訊」的說明欄:離開輸入框才存,改過還沒存時是輸入框自己的一層
+function ViewerDescriptionScene() {
+  const [open, setOpen] = React.useState(false)
+  const [saved, setSaved] = React.useState('封面用這張')
+  window.__closeScene = () => setOpen(false)
+  return (
+    <div>
+      <Button data-open onClick={() => setOpen(true)}>看附件</Button>
+      <FileViewer id="scene-dialog" open={open} onOpenChange={setOpen}
+        files={[{ id: 'f1', url: 'about:blank', name: '商品頁素材.zip', mimeType: 'application/zip', size: 2048, description: saved }]}
+        onDescriptionChange={(_id, next) => { window.__calls.viewer = (window.__calls.viewer ?? 0) + 1; setSaved(next) }} />
+    </div>
+  )
+}
 // 行事曆「來源」選單的「新增來源」:底部按鈕在同一個 handler 裡收起選單、打開對話框
 function MenuSelectScene() {
   const [menuOpen, setMenuOpen] = React.useState(false)
@@ -2766,6 +2798,7 @@ const SCENES = {
   peopleMultiFirst: () => <PeopleScene multiFirst />,
   menu: () => <MenuScene />,
   menuFileViewer: () => <MenuFileViewerScene />,
+  viewerDescription: () => <ViewerDescriptionScene />,
   menuSelect: () => <MenuSelectScene />,
   remove: () => <RemoveScene />,
   members: () => <MemberListScene />,
@@ -2820,6 +2853,7 @@ window.__describe = (el) => {
 }
 const q = (sel) => document.querySelector(sel)
 window.__extra = {
+  viewer: () => ({ text: q('#scene-dialog textarea')?.value ?? null, calls: window.__calls.viewer ?? 0 }),
   link: () => ({ url: q('[data-url]')?.textContent, input: !!q('#scene-dialog input[type=url]'), inputValue: q('#scene-dialog input[type=url]')?.value ?? null, invalid: q('#scene-dialog input[type=url]')?.getAttribute('aria-invalid') === 'true', calls: window.__calls.link ?? 0 }),
   inline: () => ({ value: q('[data-inline]')?.textContent, editing: !!q('#scene-dialog input'), calls: window.__calls.inline ?? 0 }),
   // 編輯中 = [data-editing="true"](檢視態那一層也帶 data-editing="false");draft = 編輯控件(Select 觸發欄位)此刻顯示的字;list = 選單開著
@@ -3583,6 +3617,19 @@ async function runChecks(page, only) {
   s = await snap()
   check('F-menu', 'contract', 'DropdownMenu 的項目開了受控 Dialog(沒有 DialogTrigger)→ Esc 關閉後焦點回選單的觸發鈕「更多動作」(修前 body)',
     !s.dialog && s.active === 'BUTTON:更多動作', s)
+  })
+
+  await part(async () => {
+  // ── E-viewer-description ──(BL-966:說明改過還沒存,是輸入框自己的一層)
+  await scene('viewerDescription'); await openDialog()
+  await d.press('i')
+  await waitSel(`${DIALOG} textarea`, '按 I 沒打開「詳細資訊」')
+  await d.click(`${DIALOG} textarea`); await d.type('要換封面')
+  const viewerTyped = await snap('viewer')
+  needs(viewerTyped.text !== '封面用這張' && viewerTyped.text.includes('要換封面'), '說明欄沒打進字', viewerTyped)
+  steps = await escapeUntilClosed('viewer')
+  check('E-viewer-description', 'contract', 'FileViewer 的說明打了字還沒存 → 第一下 Esc 回到存著的那一份、焦點留在說明欄、檢視器不關、沒有存 → 第二下關',
+    steps.length === 2 && steps[0].dialog && steps[0].text === '封面用這張' && steps[0].active.startsWith('TEXTAREA') && !steps[1].dialog && steps[1].calls === 0 && neverBody(steps), { viewerTyped, steps })
   })
 
   await part(async () => {
