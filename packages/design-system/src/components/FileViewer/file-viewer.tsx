@@ -275,6 +275,8 @@ interface ZoomInputProps {
 const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels }) => {
   const [draft, setDraft] = React.useState<string>(`${value}%`)
   const [menuOpen, setMenuOpen] = React.useState(false)
+  const shown = `${value}%`
+  const typing = draft !== shown
 
   React.useEffect(() => {
     setDraft(`${value}%`)
@@ -333,7 +335,11 @@ const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels })
               commitDraft()
               ;(e.target as HTMLInputElement).blur()
             }
+            // 打了還沒按 Enter 的比例是輸入框自己的一層:第一下 Esc 回到目前的比例、檢視器不關,第二下才關
+            //(keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」)
+            if (e.key === 'Escape' && typing && !isImeComposing(e) && isEscapeForControl(e)) setDraft(shown)
           }}
+          {...escapeLayerProps(typing)}
           className="text-center tabular-nums"
           endSlot={
             <Tooltip>
