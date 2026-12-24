@@ -8062,20 +8062,21 @@ function DataTableInner<TData extends RowData>(
   // **v14.10 fix**:之前用 columnsWithSelection 的 declaration order,user 控的 columnOrder
   // state(tableOptions.state.columnOrder)被忽略 → side('before'/'after')算錯 → drop 落
   // 在錯誤位置(user 報:Stock 移不到 Category/Price 之間(轉述)root cause)。
-  // 改用 `table.getVisibleLeafColumns()` 拿 live visual order(已套 columnPinning + columnOrder)。
+  // 順序 = 畫面上由左到右:左凍結 → 中間 → 右凍結,三區各自取。`table.getVisibleLeafColumns()` 只照 columnOrder、不把凍結欄移到兩端,
+  // 凍結的欄夾在欄序中間時,「前一個已經整欄拖過的那一欄」會算到凍結欄 —— 欄只在自己那一區換位(ds-canonical/references/drag-canonical.md「欄的落點」)。
   const reorderableColumnIds = React.useMemo(() => {
-    return table.getVisibleLeafColumns()
+    return [...table.getStartVisibleLeafColumns(), ...table.getCenterVisibleLeafColumns(), ...table.getEndVisibleLeafColumns()]
       .map(c => c.id)
       .filter(id => id && !isSystemColumn(id))
       .filter(id => {
         const meta = table.getColumn(id)?.columnDef.meta as { locked?: boolean } | undefined
         return !meta?.locked
       })
-    // D3 dep-hygiene fix(2026-07-06):補 columnVisibility — memo 讀 table.getVisibleLeafColumns()
+    // D3 dep-hygiene fix(2026-07-06):補 columnVisibility — memo 讀 table 的可見欄
     // (live,受 visibility 影響)原 deps 漏列,隱藏欄位後清單 stale(隱藏欄仍在 reorderable
     // 列表 → handleDragOver 的 drop side 計算錯位)。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [table, columnsWithSelection, tableOptions?.state?.columnOrder, columnVisibility])
+  }, [table, columnsWithSelection, tableOptions?.state?.columnOrder, columnVisibility, columnPinningState])
   // Sync ref(handleDragOver closure 抓不到最新 reorderableColumnIds)
   React.useEffect(() => { reorderableColumnIdsRef.current = reorderableColumnIds }, [reorderableColumnIds])
 

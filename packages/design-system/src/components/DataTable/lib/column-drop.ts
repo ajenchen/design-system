@@ -22,7 +22,7 @@ export function columnDropSide(order: readonly string[], sourceId: string, targe
  * - `pointerX` = null(鍵盤沒有指標;指標不在任何一個可放的欄頭上):`overId` 是拖影碰到的那一欄,拖影的中心過了它的一半才換。
  */
 export function resolveColumnDropTarget({ order, sourceId, overId, overRect, pointerX, ghostRect }: {
-  /** 可以換位的欄,照畫面上的順序 */
+  /** 可以換位的欄,照畫面上由左到右的順序(左凍結 → 中間 → 右凍結);照欄序給的話,前一欄可能是別區的凍結欄 */
   order: readonly string[]
   sourceId: string
   overId: string
