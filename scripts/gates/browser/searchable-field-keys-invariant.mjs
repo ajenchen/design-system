@@ -929,13 +929,16 @@ function makeSession(page, server) {
     await target.hover({ timeout: 5_000 })
     await settle(what)
   }
-  /** 「+N」浮出清單裡的 Tag 與其中有 × 的(清單在 portal,不在欄位裡) */
-  const readCard = () => page.evaluate(() => {
-    const cards = [...document.querySelectorAll('[data-radix-popper-content-wrapper]')].filter((c) => c.querySelector('[data-tag-text]') && c.getClientRects().length)
-    if (cards.length !== 1) return null
-    return { tags: [...cards[0].querySelectorAll('[data-tag-text]')].map((t) => (t.textContent || '').trim()),
-      removable: [...cards[0].querySelectorAll('[data-collection-remove]')].map((b) => (b.getAttribute('aria-label') || '').replace(/^移除\s*/, '')) }
-  })
+  /** 滑到「+N」上,等浮出清單出現(清單有開啟延遲、在 portal 裡),讀裡面的 Tag 與其中有 × 的 */
+  const readCard = async (spec, what) => {
+    await hover(spec, what, '[data-overflow-indicator]')
+    const card = page.locator('[data-radix-popper-content-wrapper]', { has: page.locator('[data-tag-text]') })
+    try { await card.waitFor({ timeout: 5_000 }) } catch { throw new ProbeError(`${what}:浮出清單沒有出現`) }
+    await settle(what)
+    return card.evaluate((el) => ({
+      tags: [...el.querySelectorAll('[data-tag-text]')].map((t) => (t.textContent || '').trim()),
+      removable: [...el.querySelectorAll('[data-collection-remove]')].map((x) => (x.getAttribute('aria-label') || '').replace(/^移除\s*/, '')) }))
+  }
   const clickIn = async (spec, selector, what) => {
     const h = await handleOf(spec)
     const target = await h.$(selector)
@@ -1384,11 +1387,7 @@ SEGMENTS.push({ id: 'kept', story: STORIES.keys, rows: ['L-tags', 'L-overflow', 
   run: async (s) => {
     const f = FIELDS.kept
     const out = { 'L-tags': { at: await s.read(f) } }
-    await s.hover(FIELDS.keptHidden, '滑到「+N」上', '[data-overflow-indicator]')
-    for (let i = 0; i < 40 && !(await s.readCard()); i += 1) await new Promise((r) => setTimeout(r, 100)) // 清單有開啟延遲(MOTION_DELAY_PLAIN_MS)
-    const card = await s.readCard()
-    if (!card) throw new ProbeError('滑到「+N」上,浮出清單沒有出現')
-    out['L-overflow'] = { card }
+    out['L-overflow'] = { card: await s.readCard(FIELDS.keptHidden, '滑到「+N」上') }
     await s.clickIn(f, 'input:not([aria-hidden="true"])', '點欄位內搜尋框打開')
     const steps = []
     for (const n of [1, 2, 3]) { await s.press('Backspace', `第 ${n} 次 Backspace`); steps.push(await s.read(f)) }
