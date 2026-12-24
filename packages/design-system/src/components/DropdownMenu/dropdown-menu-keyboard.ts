@@ -22,6 +22,7 @@ import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
 import { returnFocusToOpener, takeRemovedOpenerReplacement, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { pointerDownOutsideEvent, useEarlyOutsidePress } from '@/design-system/lib/overlay-early-press'
+import { passEscapeOnIfClosing } from '@/design-system/lib/overlay-escape'
 import { isInChildLayer } from '@/design-system/lib/overlay-nesting'
 
 /**
@@ -437,7 +438,9 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       recoverUnhandledEscape(keyboard, event.nativeEvent)
     },
     // 根不是此刻的最上層(子選單剛開、Radix 還沒拿掉根的監聽)→ 交給最上層;是 → 照舊交給 consumer,再由 Radix 預設關整棵
+    // 選單已經在收 → 這一下不屬於它,交給下一層(lib/overlay-escape.ts)
     onEscapeKeyDown: (event: KeyboardEvent) => {
+      if (passEscapeOnIfClosing(event, keyboard?.contentRef.current)) return
       if (routeEscapeToTopLayer(keyboard, keyboard?.contentRef.current ?? null, event)) return
       onEscapeKeyDown?.(event)
     },
@@ -479,6 +482,7 @@ export function useSubMenuContentKeyboard<T extends HTMLElement>(
       handleMenuTab(event, keyboard)
     },
     onEscapeKeyDown: (event: KeyboardEvent) => {
+      if (passEscapeOnIfClosing(event, nodeRef.current)) return
       if (routeEscapeToTopLayer(keyboard, nodeRef.current, event)) return
       escapeThisLevel(event)
     },

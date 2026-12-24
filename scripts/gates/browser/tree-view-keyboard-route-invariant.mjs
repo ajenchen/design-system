@@ -345,8 +345,7 @@ const runTheme = async (theme) => {
 
   // A1 列上的按鈕只做自己的事。放在 P1 前面:P1 的對照組會把 Frontend 收起來,之後就沒有 Alice 可以按
   const selectedRow = () => page.evaluate((treeSel) => [...document.querySelectorAll(`${treeSel} [data-tree-row][aria-selected="true"]`)].map((r) => r.dataset.treeRow).join(','), TREE)
-  // 焦點進了對話框、按鈕的提示也收完了才算打開:提示淡出的那一瞬間還佔著一層,太早按的 Esc 會先給它,對話框不關
-  const opened = () => page.waitForFunction(() => !!document.querySelector('[role="dialog"]')?.contains(document.activeElement) && !document.querySelector('[role="tooltip"]'), null, { timeout: 5_000 }).then(() => true, () => false)
+  const opened = () => page.waitForFunction(() => !!document.querySelector('[role="dialog"]')?.contains(document.activeElement), null, { timeout: 5_000 }).then(() => true, () => false)
   const escaped = async () => {
     await press('Escape')
     const gone = await page.waitForSelector('[role="dialog"]', { state: 'detached', timeout: 5_000 }).then(() => true, () => false)

@@ -13,6 +13,7 @@ import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } fr
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { attachOverlayScrollHandoff } from "@/design-system/lib/overlay-scroll-handoff"
+import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 
 // ── 外層完全沒有 TooltipProvider 時就地補一份(2026-12-22,BL-816;tooltip.spec.md「邊界狀態」)──
 // Radix Root 找不到 Provider 就丟錯、整棵樹卸掉。愈來愈多元件自己帶提示(圖示鈕、截斷文字、唯讀與停用的 Input),
@@ -712,6 +713,8 @@ const TooltipContentImpl = React.forwardRef<
       )}
       style={style}
       {...props}
+      // 正在淡出的提示不收 Esc,交給下一層(lib/overlay-escape.ts;overlay-surface.spec.md「A11y 預設」)
+      onEscapeKeyDown={withOverlayEscape(props.onEscapeKeyDown, () => contentNodeRef.current)}
     >
       {/* @theme-boundary-ok: 外層 Content 已宣告 text-on-emphasis,這層只讓子元件的 token 解析成深色,字色照外層 */}
       <div data-theme="dark" className="contents">{children}</div>
