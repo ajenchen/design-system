@@ -833,7 +833,7 @@ if [[ "$CONTENT" == *Separator* && "$CONTENT" == *'<'* && "$CONTENT" =~ orientat
   case "$SEP_CLASSIFICATION" in
     clean) ;;
     violation:*)
-      VIOLATIONS="${VIOLATIONS}  - vertical <Separator> 旁邊是按鈕(這次寫入的第 ${SEP_CLASSIFICATION#violation:} 行)= action region 群組線 → 改用 <ButtonDivider/>(長度與間距內建;寫了 mx- 也不行,action-bar.spec.md「分隔線幾何」)。同一列的內容分組(例:作者 | 更新時間 | 頁數)才用 Separator(separator.spec.md「Consumer 手動放」),間距由父層 gap 給、Separator 不帶 mx(Separator 範例「垂直」);版面切分(欄界、pane 邊界)用 border,不用 Separator。特例 → 在那一個 Separator 前寫 {/* @separator-geometry-ok: <理由> */}(只管緊接的下一個 Separator)\n" ;;
+      VIOLATIONS="${VIOLATIONS}  - vertical <Separator> 旁邊是按鈕(這次寫入的第 ${SEP_CLASSIFICATION#violation:} 行)= action region 群組線 → 改用 <ButtonDivider/>(長度與間距內建;寫了 mx- 也不行,action-bar.spec.md「分隔線幾何」)。同一列的內容分組(例:作者 | 更新時間 | 頁數)才用 Separator(separator.spec.md「Consumer 手動放」),間距由父層 gap 給、Separator 不帶 mx(Separator 範例「文件資訊與內文」);版面切分(欄界、pane 邊界)用 border,不用 Separator。特例 → 在那一個 Separator 前寫 {/* @separator-geometry-ok: <理由> */}(只管緊接的下一個 Separator)\n" ;;
     *)
       printf '🚨 GOVERNANCE_INTEGRITY: separator classifier returned invalid state:%s\n' "$SEP_CLASSIFICATION" >&2
       exit 70 ;;

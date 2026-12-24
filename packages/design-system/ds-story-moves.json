@@ -296,7 +296,7 @@
       "components/ProfileCard/profile-card.principles.stories.tsx#SectionRule": "components/ProfileCard/profile-card.anatomy.stories.tsx#StateBehavior",
       "components/PeoplePicker/people-picker.stories.tsx#WithError": "components/PeoplePicker/people-picker.stories.tsx#AssignOwner",
       "components/Dialog/dialog.stories.tsx#ResizeWhileOpen": "components/Dialog/dialog.stories.tsx#WithTabsInHeader",
-      "components/Sidebar/sidebar.stories.tsx#InPageSubNav": "components/AppShell/app-shell.stories.tsx#PrimarySidebarWithTabs",
+      "components/Sidebar/sidebar.stories.tsx#InPageSubNav": "components/AppShell/app-shell.stories.tsx#PrimarySidebar",
       "components/FileUpload/file-upload.stories.tsx#ButtonVariant": "components/FileUpload/file-upload.principles.stories.tsx#UsageGuidance",
       "components/DateGrid/date-grid.principles.stories.tsx#VisualTokenRule": "components/DateGrid/date-grid.anatomy.stories.tsx#Overview",
       "components/BulkActionBar/bulk-action-bar.stories.tsx#WithExtendDatasetHint": "components/DataTable/data-table.stories.tsx#WithBulkActions",
