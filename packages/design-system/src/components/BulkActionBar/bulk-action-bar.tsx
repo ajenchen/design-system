@@ -8,6 +8,7 @@ import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdo
 import { Toolbar, ToolbarGroup, ToolbarItem, type ToolbarGroupProps, type ToolbarItemRenderState } from '@/design-system/patterns/action-bar/toolbar'
 import { composeRefs } from '@/design-system/lib/compose-refs'
 import { useFocusLayer } from '@/design-system/lib/overlay-focus-return'
+import { PLACEMENT_CONTAINER_SELECTOR } from '@/design-system/lib/overlay-placement'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { formatCount } from '@/design-system/lib/format-count'
@@ -128,6 +129,30 @@ function PlainActionButton({ itemProps: { ref, ...itemProps }, elRef, children }
   return <Slot {...itemProps} ref={setRef}>{children}</Slot>
 }
 
+/** DataTable 的根節點;它選到列時,選取欄(`__select__`)的勾選框(表頭「全選」一直都在)不是空的 */
+const TABLE_SELECTOR = '[data-data-table-outer]'
+const SELECTED_IN_TABLE = '[data-column-id="__select__"] [role="checkbox"]:not([aria-checked="false"])'
+
+/**
+ * 本列服務的那張表格:從本列往外,第一層裝著表格的。同一層有好幾張 → 有選到列的優先(本列就是因為它才出現),再取本列前面最近的那一張
+ * (spec「Placement」:本列接在表格下方),前面沒有才取後面第一張;格子裡再放的表格不算。在對話框 / Popover 裡 → null(那裡由 useFocusLayer 交給浮層自己)。
+ */
+function tableBeside(bar: HTMLElement): HTMLElement | null {
+  if (bar.closest(PLACEMENT_CONTAINER_SELECTOR)) return null
+  for (let scope = bar.parentElement; scope; scope = scope.parentElement) {
+    const area = scope
+    const tables = Array.from(area.querySelectorAll<HTMLElement>(TABLE_SELECTOR)).filter((table) => {
+      const host = table.parentElement?.closest(TABLE_SELECTOR)
+      return !host || !area.contains(host)
+    })
+    if (tables.length === 0) continue
+    const selected = tables.filter((table) => table.querySelector(SELECTED_IN_TABLE))
+    const candidates = selected.length > 0 ? selected : tables
+    return candidates.filter((table) => table.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).pop() ?? candidates[0]
+  }
+  return null
+}
+
 const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
   function BulkActionBar(
     { selection, onClearSelection, actions, totalSelected, labels: labelsOverride, className, ...props },
@@ -144,7 +169,17 @@ const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
     // ── 焦點接力(spec「a11y 預設」本列消失時還焦點)──
     // 本列從畫面拿掉(選取清空,或外層整個拆掉)時,焦點停在列內、或停在從本列開的確認框 / 「⋯」選單裡 → 還給「進入本列之前」的那一顆
     // (通常是列的勾選框);它跟著被移除的列走了 → 清單算好的接力落點。怎麼記、怎麼還整份在 lib/overlay-focus-return.ts。
-    const focusLayer = useFocusLayer<HTMLDivElement>(ref, onFocusCapture)
+    // 頁面一打開就選好列、第一下就用滑鼠按本列 → 進來之前焦點不在任何一顆上,沒有東西可以還:改記本列服務的那張表格,
+    // 本列不見後焦點落在表格本身,同「全選 → 全部移除」(keyboard-model-canonical.md「關了之後焦點去哪」)。只在第一次進來時找,之後記過的照舊。
+    const { onFocusCapture: recordOrigin, ...focusLayer } = useFocusLayer<HTMLDivElement>(ref)
+    const enteredRef = React.useRef<HTMLDivElement | null>(null)
+    const handleFocusCapture = (event: React.FocusEvent<HTMLDivElement>) => {
+      onFocusCapture?.(event)
+      const bar = event.currentTarget
+      const table = !event.relatedTarget && enteredRef.current !== bar ? tableBeside(bar) : null
+      enteredRef.current = bar
+      recordOrigin(table ? { ...event, relatedTarget: table } : event)
+    }
 
     if (!visible) return null
 
@@ -155,6 +190,7 @@ const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
     return (
       <Toolbar
         {...focusLayer}
+        onFocusCapture={handleFocusCapture}
         size="md"
         {...(ariaLabelledby ? { 'aria-labelledby': ariaLabelledby } : { 'aria-label': ariaLabel ?? labels.ariaLabel })}
         // role(≥ 3 顆 toolbar、否則 group)、整條一個 Tab 停點與方向鍵 = Toolbar(spec「a11y 預設」;keyboard-model-canonical.md「工具列:整條一站 + ← →」)
