@@ -2,6 +2,7 @@
 // 產品換語言要給三樣東西:DS 元件的字(`I18nProvider`)、產品自己的欄位名與選項、`locale`(日期寫法)。
 // 英文的 DS 字用內建的 `EN_US_LABELS`;日文、德文 DS 沒有內建,由產品自己給 —— 這裡只列這個畫面用得到的字。
 import type { CalendarCategory } from './calendar'
+import type { CalendarDemoWords } from './_calendar-demo'
 import { EN_US_LABELS } from '@/design-system/lib/i18n/en-us'
 import type { I18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
@@ -13,7 +14,8 @@ type EventText = { title: string; location?: string; description?: string; assig
 export interface DetailLanguageText {
   /** DS 元件的字;繁中 = 內建預設,不用給 */
   ds: I18nLabels
-  noun: string
+  /** 產品自己的字(新增對話框、刪除…);繁中用示範殼的預設 */
+  words?: CalendarDemoWords
   /** 類別的名字,鍵 = 類別 id */
   categories: Readonly<Record<'meeting' | 'review', string>>
   due: string
@@ -29,7 +31,6 @@ export interface DetailLanguageText {
 export const DETAIL_LANGUAGE_TEXT: Readonly<Record<DetailLanguage, DetailLanguageText>> = {
   'zh-TW': {
     ds: {},
-    noun: '任務',
     categories: { meeting: '內部會議', review: '上線檢查' },
     due: '截止日',
     assignee: '負責人',
@@ -48,7 +49,12 @@ export const DETAIL_LANGUAGE_TEXT: Readonly<Record<DetailLanguage, DetailLanguag
   },
   'en-US': {
     ds: EN_US_LABELS,
-    noun: 'task',
+    words: {
+      moreActions: 'More actions', remove: 'Delete', removed: 'Event deleted', undo: 'Undo',
+      createTitle: 'New event', name: 'Name', namePlaceholder: 'e.g. Design review', nameRequired: 'Name is required',
+      date: 'Date', cancel: 'Cancel', create: 'Create', created: 'Event created',
+      allDay: 'All day', assignee: 'Assignee', status: 'Status', statuses: { todo: 'To do', 'in-progress': 'In progress', done: 'Done' },
+    },
     categories: { meeting: 'Internal meeting', review: 'Launch review' },
     due: 'Due date',
     assignee: 'Assignee',
@@ -100,7 +106,12 @@ export const DETAIL_LANGUAGE_TEXT: Readonly<Record<DetailLanguage, DetailLanguag
       'inline-edit': { edit: (name?: string) => (name ? `${name}を編集` : '編集') },
       select: { clear: '選択をクリア', placeholder: '選択…' },
     },
-    noun: 'タスク',
+    words: {
+      moreActions: 'その他の操作', remove: '削除', removed: '予定を削除しました', undo: '元に戻す',
+      createTitle: '予定を追加', name: '名前', namePlaceholder: '例：デザインレビュー', nameRequired: '名前を入力してください',
+      date: '日付', cancel: 'キャンセル', create: '追加', created: '予定を追加しました',
+      allDay: '終日', assignee: '担当者', status: 'ステータス', statuses: { todo: '未着手', 'in-progress': '進行中', done: '完了' },
+    },
     categories: { meeting: '社内会議', review: 'リリース確認' },
     due: '期限',
     assignee: '担当者',
@@ -152,7 +163,12 @@ export const DETAIL_LANGUAGE_TEXT: Readonly<Record<DetailLanguage, DetailLanguag
       'inline-edit': { edit: (name?: string) => (name ? `${name} bearbeiten` : 'Bearbeiten') },
       select: { clear: 'Auswahl löschen', placeholder: 'Auswählen…' },
     },
-    noun: 'Aufgabe',
+    words: {
+      moreActions: 'Weitere Aktionen', remove: 'Löschen', removed: 'Termin gelöscht', undo: 'Rückgängig',
+      createTitle: 'Neuer Termin', name: 'Name', namePlaceholder: 'z. B. Designprüfung', nameRequired: 'Name ist erforderlich',
+      date: 'Datum', cancel: 'Abbrechen', create: 'Erstellen', created: 'Termin erstellt',
+      allDay: 'Ganztägig', assignee: 'Zuständig', status: 'Status', statuses: { todo: 'Offen', 'in-progress': 'In Bearbeitung', done: 'Erledigt' },
+    },
     categories: { meeting: 'Internes Meeting', review: 'Startprüfung' },
     due: 'Fälligkeitsdatum',
     assignee: 'Zuständig',

@@ -71,11 +71,12 @@
    標籤欄 — 同一組的水平欄位共用一條(主人 = FieldGroup)
    ═══════════════════════════════════════════════════════════════════════
 
-   規則與理由住 field-group.spec.md「標籤欄寬」(唯一住所)。field.tsx 只掛記號:沒有人給寬(自己與 FieldGroup 都沒寫 labelWidth)的水平欄位
-   = data-field-label-auto;寫了 labelWidth 的不掛、寬照舊寫在它自己的 style。
+   規則與理由住 field-group.spec.md「標籤欄寬」(唯一住所)。field.tsx 只掛記號與值:標籤欄的寬要看內容的水平欄位(自己與 FieldGroup 都沒寫 labelWidth,
+   或組寫了 fit-content(…) 這種看內容的值)= data-field-label-auto;寫死長度的不掛、寬照舊寫在它自己的 style。
 
-   組裡直接放著這種欄位 → 這一組變兩欄(標籤欄 = 最長的那個標籤、最多佔這一組的 36%;控件欄 = 剩下的),那幾列用 subgrid 接同一條欄線,
-   內層的 FieldGroup 也接同一條;其他東西橫跨兩欄、跟原本一樣。欄距 12 = 水平欄位自己的 gap-x-3。換語言、換字級都由瀏覽器重排,不量也不寫回。
+   組裡直接放著這種欄位 → 這一組變兩欄(標籤欄 = 最長的那個標籤;控件欄 = 剩下的),那幾列用 subgrid 接同一條欄線,內層的 FieldGroup 也接同一條;
+   其他東西橫跨兩欄、跟原本一樣。這裡沒有上限:要上限由使用端的 labelWidth 給(值經 --group-label-column 進來)。
+   欄距 12 = 水平欄位自己的 gap-x-3。換語言、換字級都由瀏覽器重排,不量也不寫回。
    組裡有撐滿高度的欄位(data-field-fill)→ 不變兩欄:剩下的高要靠 flex 直欄分給那一列。
    寫在 @layer base:使用端的 class 一律蓋得過(例 hidden;同 tokens/layoutSpace/layoutSpace.css)。
    不支援 :has() / subgrid 的瀏覽器:停在直欄、每一列的標籤各自撐開。
@@ -86,11 +87,11 @@
     flex-direction: column;
   }
   [data-field-label-auto] {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: var(--group-label-column, auto) minmax(0, 1fr);
   }
   [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill])) {
     display: grid;
-    grid-template-columns: fit-content(36%) minmax(0, 1fr);
+    grid-template-columns: var(--group-label-column, auto) minmax(0, 1fr);
     align-content: start;
   }
   [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill])) > * {

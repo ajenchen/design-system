@@ -7,10 +7,11 @@ import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
 import { Field, FieldGroup, FieldLabel } from '@/design-system/components/Field/field'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { resolveTimePanelFormat } from '@/design-system/components/DatePicker/range-format'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { useFieldContext, type FieldSize } from '@/design-system/components/Field/field-context'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
-import { CALENDAR_EVENT_DETAIL_WIDTH_PX } from './calendar-geometry'
+import { CALENDAR_EVENT_DETAIL_WIDTH_PX, calendarDetailLabelMaxPx } from './calendar-geometry'
 import { endChangePatch, parseEventDate, startChangePatch } from './calendar-layout'
 
 /**
@@ -18,13 +19,13 @@ import { endChangePatch, parseEventDate, startChangePatch } from './calendar-lay
  * - components: [Popover(PopoverAnchor virtualRef / PopoverContent side="right" + align="start"(子選單擺法,popover.spec.md「禁止事項」用法 (2);
  *   sideOffset / collisionPadding / 碰撞翻面 = Popover 預設,tokens/elevation/overlay-geometry.ts)/ PopoverHeader closeAriaLabel + actions + PopoverTitle
  *   (事件名稱;浮層名稱經 PopoverTitle 自動接 aria-labelledby)/ PopoverBody),
- *   InlineEdit(各欄 renderRead / renderEdit / multiline / editable 閘;可改時「標題」也是一欄), Field + FieldLabel + FieldGroup(垂直排、閱讀情境),
+ *   InlineEdit(各欄 renderRead / renderEdit / multiline / editable 閘;可改時「標題」也是一欄), Field + FieldLabel + FieldGroup(標籤在左、整組等寬、閱讀情境),
  *   Switch(全天:可改時直接切換;只能看時不畫這一欄【ALLDAY-VIEW(定)】), DatePicker(開始 / 結束各一個:檢視 mode="view"、編輯 showTime + defaultOpen;
  *   結束的日曆把開始日之前畫成不可選 disabledDate), Select(類別:display="tag" + clearable)]
  * - 寬:360(PopoverContent width = ./calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX,popover.spec.md「寬度」的數字固定寬;calendar.spec.md「事件詳情浮層」寬【DT-WIDTH-360(定)】,2026-12-09 起;之前是 Popover 預設 288)
  * - tokens: --layout-space-loose(標題列下內距 = 標題 → 第一欄)/ --layout-space-tight(欄與欄)/ --font-body-lg-size(標題列按鈕佔位 = 16px 標題那一行)
  *   —— 都是事件詳情的客製(calendar.spec.md「事件詳情浮層」外殼 / 標題列 / 內距,2026-11-27 user 定;Popover / overlay-surface 通則不動);
- *   版面間距大檔由外殼內一層 data-layout-space="lg"(density.spec.md「局部覆蓋」)給,其餘(左右內距、底、垂直排外伸)照元件與 layoutSpace.css
+ *   版面間距大檔由外殼內一層 data-layout-space="lg"(density.spec.md「局部覆蓋」)給,其餘(左右內距、底)照元件與 layoutSpace.css
  * - 資料: ./calendar-layout.ts(detailRangeOf / startChangePatch / endChangePatch / toggleAllDayPatch:開始 / 結束兩欄的值、改了一端另一端怎麼跟、
  *   全天 end 不含 ↔ 結束欄的日期含、全天切換)
  * - spec refs: calendar.spec.md「事件詳情浮層」(定位 / 外殼 / 標題列 / 內文欄位 / 位置 / 層次 / Esc / 點外面)、../Field/field.spec.md「閱讀情境」、
@@ -87,7 +88,7 @@ export interface CalendarEventDetail<E = unknown> {
    * 每次打開詳情問一次,同一個月曆裡會議與任務可以不同(例:任務只留 `['title', 'description']`,截止日 / 負責人 / 狀態用 `renderExtra` 放;會議回 `undefined`)。
    */
   fields?: (event: E) => readonly CalendarEventDetailField[] | undefined
-  /** 內建欄位下方的額外欄位(放在同一個 FieldGroup 裡,例:與會者、會議連結、任務的截止日與負責人);用 Field + 就地編輯組成 */
+  /** 內建欄位下方的額外欄位(放在同一個 FieldGroup 裡,例:與會者、會議連結、任務的截止日與負責人);用 Field + 就地編輯組成,直接回 Field(不包 div):排法與標籤欄寬跟著內建欄位,不用寫 */
   renderExtra?: (event: E) => React.ReactNode
   /** 類別清單;沒傳 = 不顯示「類別」欄【COLORFIELD(定)】 */
   categories?: readonly CalendarCategory[]
@@ -248,8 +249,9 @@ export function CalendarEventDetailPopover<E>({
 const isEditableOf = <E,>(detail: CalendarEventDetail<E>, entry: CalendarEventDetailEntry<E>) => detail.isEditable?.(entry.event) ?? true
 
 /**
- * 內文欄位(calendar.spec.md「事件詳情浮層」內文欄位):**垂直排**(標籤在上;Field 預設方向)【FIELD-ORIENT(定)】,包在一個 FieldGroup 裡 ——
- * 組裡有就地編輯 = 閱讀情境(../Field/field.spec.md「閱讀情境」:標籤次要色、垂直外伸、同組同高,自動生效,本檔不另寫)。
+ * 內文欄位(calendar.spec.md「事件詳情浮層」內文欄位):**標籤在左**【FIELD-HORIZONTAL(定)】,包在一個 FieldGroup 裡 ——
+ * 方向與標籤欄寬都由這一組往下帶(../Field/field-group.spec.md),產品的 `renderExtra` 不用寫;
+ * 組裡有就地編輯 = 閱讀情境(../Field/field.spec.md「閱讀情境」:標籤次要色、同組同高,自動生效,本檔不另寫)。
  * 每一欄都是 Field;可改的值走 InlineEdit、不能改的值 InlineEdit editable={false}(不混放純顯示,inline-edit.spec.md「editable 閘」);
  * 「全天」是自己一個 Field、Switch 直接切換【Q5(定)】,只能看時不畫【ALLDAY-VIEW(定)】。可改時第一欄是「標題」,只能看時不列【DT-TITLE(定)】。
  * 只能看時空欄位不列【AI 推導】。有哪幾欄另由產品的 `eventDetail.fields(event)` 挑(BL-353;順序不變,`renderExtra` 恆在最後、同一個 FieldGroup)。
@@ -282,6 +284,8 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
   )
   // 開始 / 結束兩欄共用的寫法(DATE-TIME(定)2026-11-26:看和改同一份 —— 日期兩位數月日、時間同月格的 eventTimeFormat)
   const formatOptions = showTime ? readFormat.timed : readFormat.allDay
+  // 標籤欄跟著最長的標籤,最寬到「編輯中的日期加時間不被切」為止;12 / 24 小時制與日曆面板同一支判斷
+  const labelMax = React.useMemo(() => calendarDetailLabelMaxPx(resolveTimePanelFormat(locale, readFormat.timed, false).clock !== null), [locale, readFormat])
   // 開始那一天(本地 00:00;結束欄 disabledDate 比的是日曆日)—— 只取日期那一段,與事件資料同一支解析(calendar-layout.ts parseEventDate)
   const startDay = parseEventDate(range[0].slice(0, 10))
   // 起訖拆成兩欄(2026-12-08 BL-353,user「popover內我覺得好像可以把起訖拆開」):開始、結束各自一個 Field,各自就地改一端 ——
@@ -348,7 +352,7 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
     // user 提法(逐字節錄,問句)「…field之間的間距是 tight,其他間距都按照規範…針對這種情境客製化成這樣,如何？」;user 2026-11-28(逐字節錄)
     //「…行事曆詳情確實是我確認也覺得沒問題的…」(calendar.spec.md「事件詳情浮層」外殼)。
     // @layout-space-magic-ok: FieldGroup 欄距 tight(通則 loose)= 事件詳情客製,依據見上三行與 calendar.spec.md「事件詳情浮層」
-    <FieldGroup orientation="horizontal" className="gap-[var(--layout-space-tight)]">
+    <FieldGroup orientation="horizontal" labelWidth={`fit-content(${labelMax}px)`} className="gap-[var(--layout-space-tight)]">
       {/* 標題:可改時才列,第一欄(Field + InlineEdit,與其他欄同一套);只能看時不列 —— 事件名稱已在標題列(同「全天」只能看時不畫的邏輯)【DT-TITLE(定)】。
           清空後提交 = 還原原值(不交回空標題) */}
       {editable && picked.has('title') && (

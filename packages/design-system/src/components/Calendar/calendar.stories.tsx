@@ -384,7 +384,7 @@ export const TaskBuiltInDetail: Story = {
     docs: {
       description: {
         story:
-          '點紫色任務可改截止日、負責人和狀態。再點會議，同一個詳情面板改列起訖時間、地點和類別。專案本來就有任務對話框時，把「點任務時」切成開產品的對話框，會議仍在月曆裡直接改。',
+          '點紫色任務可改截止日、負責人和狀態。再點會議，同一個詳情面板改列起訖時間、地點和類別。切換「介面語言」，欄位名稱再長，整組的值還是從同一條線開始。專案本來就有任務對話框時，把「點任務時」切成開產品的對話框。',
       },
     },
   },
@@ -400,7 +400,8 @@ export const TaskBuiltInDetail: Story = {
             today={now}
             events={mixedEventsIn(text)}
             locale={language}
-            noun={text.noun}
+            noun="任務"
+            words={text.words}
             categories={detailCategoriesOf(text)}
             {...(taskDetail === 'product'
               ? { productDetailFor: (event: CalendarEvent) => event.metadata?.kind === 'task' }

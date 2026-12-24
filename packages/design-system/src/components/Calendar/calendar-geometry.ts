@@ -116,6 +116,21 @@ export const CALENDAR_TITLE_MIN_WIDTH_PX = 128
 export const CALENDAR_EVENT_DETAIL_WIDTH_PX = 360
 
 /**
+ * 「開始」「結束」編輯中,日期加時間不被切需要的框寬(框線 2 + 左右內距 24 + 間距 8 + 圖示 16 + 字)。
+ * 字 = zh-TW / zh-CN / en-US / ja-JP / de-DE × 12 / 24 小時制,兩年裡每一天、一天裡每一分鐘,最寬的那一串(2026-12-24 量):
+ * 12 小時制 en-US「04/04/2026, 10:44 AM」150.8;24 小時制 en-US「04/04/2026, 04:44」127.9。
+ */
+const DETAIL_DATE_TIME_BOX_PX = { hour12: 201, hour24: 178 }
+
+/**
+ * 事件詳情的標籤欄最寬多少(calendar.spec.md「事件詳情浮層」內文欄位;更長就換行):內容寬 − 標籤與值的距離 − 上面那個框寬
+ * = (360 − 框線 2 − 左右內距 48)− 12 − 201 = 97(12 小時制);− 178 = 120(24 小時制)【AI 推導,BL-1056】。
+ * 編輯中不被切由 scripts/gates/browser/calendar-month-invariant.mjs DT-time-fit 讀回:日期寫法、字型、浮層寬改了,這裡要重量。
+ */
+export const calendarDetailLabelMaxPx = (is12Hour: boolean) =>
+  CALENDAR_EVENT_DETAIL_WIDTH_PX - 2 - 48 - 12 - (is12Hour ? DETAIL_DATE_TIME_BOX_PX.hour12 : DETAIL_DATE_TIME_BOX_PX.hour24)
+
+/**
  * 量到的版面尺寸是 Chromium 的 LayoutUnit(1/64 px)取整後的值:高 117 的格子可能量成 116.984。
  * 每格列數取整數前加回這一點點,「剛好放滿」那一格才不會因為取整少一列(差距小於一個 LayoutUnit 不是真的放不下)。
  */
