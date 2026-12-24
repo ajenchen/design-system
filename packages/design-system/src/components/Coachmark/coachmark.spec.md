@@ -206,7 +206,7 @@ const steps = [
 2. **順序 = 全局排序**(`../../patterns/action-bar/action-bar.spec.md`「全局排序」:`primary > secondary > tertiary > text`;**靠右對齊時 primary 在最右**、靠左對齊時 primary 在最左)→ 推進鍵(primary)在最右,上一步 / 略過(tertiary)在它左邊。
 3. **本段不是步驟流程的通則,別處不得引本段當依據**:primary 在最右是「浮層頁腳靠右」的結果。頁面裡跟著內容、沒有標題的一排「上一步 / 下一步」照 `action-bar.spec.md`「對齊方向的決定」靠左、「下一步」在最左;放在頁面置底 footer 的(TreeView 步驟導覽右半邊,2026-10-20 user「Q1照建議」)照 `SurfaceFooter` 靠右、primary 在最右。
 
-各鍵的語意:上一步 = 回到上一步(負方向,視覺權重低);略過 = 離開整個導覽的出口,不搶焦點;下一步 / 完成 = 推進主動線。文字與何時出現照「CTA 語義表」;打開時焦點不落在推進鍵上,見「A11y 預設」。
+各鍵的語意:上一步 = 回到上一步(負方向,視覺權重低);略過 = 離開整個導覽的出口,不搶焦點;下一步 / 完成 = 推進主動線,所以是 `primary`(`../Button/button.spec.md`「Variant — 視覺強調等級」)。文字與何時出現照「CTA 語義表」;打開時焦點不落在推進鍵上,見「A11y 預設」。
 
 ---
 

@@ -180,7 +180,7 @@ Search 的角色**不由「產品核心是不是搜尋」決定**，而由——
 
 | 情境 | Variant | 原因 |
 |------|---------|------|
-| Dialog Cancel / Back | **tertiary** | Footer 區域本身沒有點擊暗示，每顆按鈕要自帶 affordance |
+| Dialog Cancel / Back | **tertiary** | Footer 區域本身沒有點擊暗示，每顆按鈕要自帶 affordance。「完成」「下一步」這類照 `../../components/Button/button.spec.md`「Variant — 視覺強調等級」 |
 | Toolbar 的 Filter / Sort / View icons | **text** | Toolbar 是明確的操作區，脈絡已暗示可點 |
 | Table row 的 Edit / Delete | **text** | Row hover + 末端位置已是強線索 |
 | Empty state 的次要 CTA | **tertiary** | 按鈕漂浮在空白中，無脈絡線索 |
