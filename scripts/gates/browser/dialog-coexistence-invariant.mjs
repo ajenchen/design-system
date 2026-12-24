@@ -9,6 +9,7 @@
  * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「已從文件頁排除的測試範例免設。」
  * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「讀者操作後才開啟模態浮層。」
  * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「檢查初始開啟與隔離設定，並實測文件頁的遮罩、焦點和可操作範圍。」
+ * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Dialog / Sheet / Popover 互動(per user Q7 — 不是 AppShell scope) 「**置中範圍 = 並存定位框**」
  * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#1. AgentPanel(容器) 「平台 App Bar 在 AppShell 外(左側)時一起蓋住、點它同樣關閉面板」
  * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#1. AgentPanel(容器) 「滑鼠與觸控點 App Bar 上的遮罩都只關面板」
  * Dialog 契約閘(2026-09-08 並存 + 2026-09-09 進場第一幀 / docs 隔離)
