@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:1a155189ed5bb3851cfecce38d45d3988680bf4b6681dbe0a7813e2a358c17d9",
+      "hash": "sha256:f31d44011aede5c3e2bc601ac29d306e97ef9b13ee7c87e205607772f4dff931",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0da66e34a91ef9247c722b9b588c4ef1417ad2b8cece8f411faeb4e1c5a47301",
+      "hash": "sha256:5fbdfb89ae9c4bd77104bf66b514a38b70fdea371bb7f281cd7328b8f1aa3c2a",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132576,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:720ee7a5c5fb9c0ca99c6b09c0a817de9d520ca1d8f8d34952718f7a362b1c50",
+  "inputDigest": "sha256:ed3b4eac0af094a142668de7de7ed1cb24be06439cb12ccaad1194810bbe1a08",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:0fe123b63d55eebb73878276ece9944633e156bb26b38bedd3b0c1ffa3c8ed5a",
+  "snapshotDigest": "sha256:aa01ad768dd2dde5ff44d9f29738ae87f108d5bebff738750a94390bb0a58304",
   "sources": [
     {
       "hash": "sha256:a77806f9c7bef41e77e8e79a4b322a1f06170fba639a6b026a87b02f571b2bf9",
@@ -656,7 +656,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:1e8592d6d89be61b17f00bbd669d80d46af2cc70a035826993cf00a7644013c6",
+      "hash": "sha256:dd2e75981fda81f090510b1146a600b0baaa4742971e500e2a36d68be15a9f97",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1168,7 +1168,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 34,
-      "hash": "sha256:f01ff5e4fa11918ba86dda1cc74ac44a29eb05278935fbc3f86d0edd6b9f6f4f",
+      "hash": "sha256:2c5ee510d17ebba208881077d72c3994a92d1cf824d730313262a70e2e6e1b1f",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3378,7 +3378,7 @@
         "scripts/generated/"
       ],
       "files": 864,
-      "hash": "sha256:3a0aed1597154c6e65ea99ae1c5bb069450f3597e6e9a124b910ca217358c263",
+      "hash": "sha256:6403aa9d289aed1cd047013a513eca05217c738243de11e891355313f42858c0",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

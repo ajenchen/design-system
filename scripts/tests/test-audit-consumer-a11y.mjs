@@ -829,19 +829,82 @@ function runAcceptedContrastCitation() {
 
 // 截字與撐破:每條規則引的句子在規格裡找得到;併進欠債清單的代號與計數;少量一種寬度、不認得的規則都是沒量到
 const TEXT_FIT = { measure: measureTextFit, describe: describeTextFit, rules: TEXT_FIT_RULES }
-function runTextFitDecisionTable() {
+async function runTextFitDecisionTable() {
   for (const { text, spec } of Object.values(TEXT_FIT_RULES)) {
     assert.ok(readFileSync(new URL(`../../${spec}`, import.meta.url), 'utf8').includes(text), `${spec} 沒有「${text}」`)
   }
-  const row = { id: 'text-cut', tag: 'p', cls: 'truncate', text: 'Quarterly rebate settlement', shown: 80, full: 200, ownerTag: 'p', ownerCls: 'truncate' }
-  const at = (width, rows) => ({ viewport: { width }, rows })
-  const merged = textFitAxeViolations({ textFit: TEXT_FIT, measurements: [at(1440, [row]), at(1024, [row, { ...row, id: 'text-spill' }])] })
-  assert.deepEqual(merged.map(({ id, nodes }) => [id, nodes.length]), [['ui-geometry-text-cut', 2], ['ui-geometry-text-spill', 1]])
-  assert.deepEqual(textFitAxeViolations({ textFit: TEXT_FIT, measurements: [at(1440, []), at(1024, [])] }), [])
-  for (const measurements of [null, [], [at(1440, [])], [at(1024, []), at(1440, [])], [at(1440, []), { viewport: { width: 1024 } }]]) {
+  const place = (cell, id = 'text-cut') => ({ id, cell })
+  const row = (cell, more) => ({ ...place(cell), tag: 'p', cls: 'truncate', text: 'Quarterly rebate settlement', shown: 80, full: 200, ownerTag: 'p', ownerCls: 'truncate', ...more })
+  const at = (width, { rows = [], readable = [], clips = rows.map(({ id, cell }) => place(cell, id)) } = {}) => ({ viewport: { width, height: 800 }, rows, readable, clips })
+  const judge = (wide, narrow = wide) => textFitAxeViolations({ textFit: TEXT_FIT, measurements: [at(1440, wide), at(1024, narrow)] })
+  const ids = (...args) => judge(...args).violations.map(({ id }) => id)
+  const [title] = ids({ rows: [row('title')] })
+  assert.match(title, /^ui-geometry-text-cut--[0-9a-f]{8}$/)
+  assert.deepEqual(ids({ rows: [row('title'), row('title', { cls: 'truncate font-bold' })] }, { rows: [row('title')] }), [title], '同一格:兩種寬度、好幾列、已讀未讀都是同一個代號')
+  assert.equal(new Set(ids({ rows: [row('title'), row('note'), row('title', { id: 'text-spill' })] })).size, 3, '別的格子、別條規則各有各的代號')
+  const { nodes } = judge({ rows: Array.from({ length: 40 }, (_, i) => row('title', { text: `Settlement ${i}` })) }, { rows: [row('title')] }).violations[0]
+  assert.equal(nodes.length, 1)
+  assert.match(nodes[0].failureSummary, /寬 1440px 40 處、寬 1024px 1 處.*「Settlement 0」/)
+  // 沒切、換寬一點的字型仍會切 = fits;在任一寬度切過、或滑過看得到全文 = 不算
+  assert.deepEqual(judge({ clips: [place('title')] }).fits, [title])
+  assert.deepEqual(judge({ clips: [place('title')] }, { rows: [row('title')] }).fits, [])
+  assert.deepEqual(judge({ clips: [place('title')] }, { readable: [place('title')], clips: [place('title')] }).fits, [])
+  assert.throws(() => judge({ rows: [row(undefined)] }), /哪一格/)
+  assert.throws(() => judge({ rows: [row('title', { id: 'text-other' })] }), /不認得的規則/)
+  for (const measurements of [undefined, [], [at(1440)], [at(1440), at(1440)], [at(1440), at(1024, { rows: null, clips: [] })], [at(1440), { ...at(1024), readable: undefined }], [at(1440), { ...at(1024), clips: undefined }]]) {
     assert.throws(() => textFitAxeViolations({ textFit: TEXT_FIT, measurements }), /沒有量到完整寬度/)
   }
-  assert.throws(() => textFitAxeViolations({ textFit: TEXT_FIT, measurements: [at(1440, [{ ...row, id: 'text-other' }]), at(1024, [])] }), /不認得的規則/)
+
+  // 經 runConsumerA11yAudit:登記的是一格一條,不是總數
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'consumer-a11y-text-')))
+  try {
+    const appsDir = join(root, 'apps')
+    mkdirSync(join(appsDir, 'web', 'dist'), { recursive: true })
+    mkdirSync(join(root, 'governance'))
+    writeFileSync(join(appsDir, 'web', 'index.html'), SOURCE_ENTRY)
+    writeFileSync(join(appsDir, 'web', 'dist', 'index.html'), VALID_PAGE)
+    const list = () => JSON.parse(readFileSync(join(root, 'governance', 'a11y-debt-baseline.json'), 'utf8')).entries.map(({ ruleId, nodes }) => [ruleId, nodes])
+    const audit = async (view, debt = { mode: 'gate' }) => {
+      const logger = captureLogger()
+      const status = await runConsumerA11yAudit({
+        appsDir, logger, debt, browserFound: () => true, startServer: async () => ({ origin: 'http://127.0.0.1:9', stop: async () => {} }),
+        loadUiGeometry: async () => ({ ...UI_GEOMETRY, textFit: TEXT_FIT }),
+        auditUrl: async () => ({ ...auditResult([]), textFit: UI_GEOMETRY_VIEWPORTS.map(({ width }) => at(width, view)) }),
+      })
+      return { status, text: logger.text() }
+    }
+    const [, note, badge] = ids({ rows: [row('title'), row('note'), row('badge')] })
+    const both = { rows: [row('title'), row('note')] }
+    assert.equal((await audit(both)).status, 1, '沒登記 → 紅')
+    assert.equal((await audit(both, { mode: 'record', by: 'fixture', reason: '訊息清單的標題與內文,負責人決定先不動' })).status, 0)
+    assert.deepEqual(list(), [[title, 1], [note, 1]].sort(), '一格一條')
+    // 同一格多切幾列(資料變多、字型變寬)→ 仍綠
+    assert.equal((await audit({ rows: Array(40).fill([row('title'), row('note')]).flat() })).status, 0)
+    // 字型變窄,內文那一格放得下 → 綠、印出來、--prune 也不刪
+    const narrow = await audit({ rows: [row('title')], clips: [place('title'), place('note')] })
+    assert.equal(narrow.status, 0, narrow.text)
+    assert.match(narrow.text, new RegExp(`fit with this machine's fonts[^]*web › ${note}`))
+    assert.equal((await audit({ rows: [row('title')], clips: [place('title'), place('note')] }, { mode: 'prune' })).status, 0)
+    assert.equal(list().length, 2)
+    // 別處新冒出一格 → 紅;就算同時少了一格、總數沒變,也紅
+    for (const rows of [[row('title'), row('note'), row('badge')], [row('title'), row('badge')]]) {
+      const fresh = await audit({ rows })
+      assert.equal(fresh.status, 1, fresh.text)
+      assert.match(fresh.text, new RegExp(`web › ${badge}:1 node\\(s\\), not recorded`))
+    }
+    // 內文修好了(改成換行 = 不再是會切的格子;或滑過看得到全文)→ 舊登記要刪才會綠
+    for (const fixed of [{ rows: [row('title')] }, { rows: [row('title')], readable: [place('note')], clips: [place('title'), place('note')] }]) {
+      const stale = await audit(fixed)
+      assert.equal(stale.status, 1, stale.text)
+      assert.match(stale.text, new RegExp(`no longer cut text[^]*web › ${note}`))
+    }
+    assert.equal((await audit({ rows: [row('title')] }, { mode: 'prune' })).status, 0)
+    assert.deepEqual(list(), [[title, 1]])
+    assert.equal((await audit({ rows: [row('title')] })).status, 0)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+  console.log('✅ consumer text debt list:one entry per place — more rows / wider font green, narrower font kept, a new place red, a fixed place red until --prune')
 }
 
 /** 每個樣本一頁;expected = 應該抓到的規則,空 = 不出聲。截字的正反兩面都要真的移滑鼠,所以一定要瀏覽器。 */
@@ -853,6 +916,15 @@ async function runTextFitBrowserProbe() {
   const hinted = (say, inside, style = CUT) => `<p style="${style}" onpointerenter="this.t=setTimeout(()=>{const d=document.createElement('div');d.setAttribute('role','tooltip');d.textContent=this.dataset.say;document.body.append(d)},500)"
     onpointerleave="clearTimeout(this.t);document.querySelector('[role=tooltip]')?.remove()" data-state="closed" data-say="${say}">${inside}</p>`
   const BACKDROP = '<div style="position:fixed;inset:0;background:rgba(0,0,0,.4)"></div>'
+  const ORDER_NO = 'INV2026Q3REBATE000184729183TW'
+  const WIDE_TIME = '09:00 to 11:00, Room 301'
+  // 行事曆的事件:一行高,時間放不下就換到看不見的下一行
+  const timeOf = (time) => `<div style="width:120px;height:20px;overflow:hidden;display:flex;flex-wrap:wrap"><span class="title" style="white-space:nowrap">Sync</span><span class="time" style="white-space:nowrap">${time}</span></div>`
+  // 行事曆 1 小時以上的事件(calendar-event-piece.tsx):時間自己一列,前面那個零寬的 ::before 佔住第一行,放不下才換得到看不見的第二行
+  const timeRow = ({ title = 'Sync', before = 'height:100%', inside = '', row = 'height:20px;overflow:hidden', card = '' } = {}) => `<style>.row::before{content:'';${before}}</style>
+    <div style="width:120px;overflow:hidden;${card}"><p style="margin:0">${title}</p><div class="row" style="display:flex;flex-wrap:wrap;${row}">${inside}<div style="height:20px;white-space:nowrap">${WIDE_TIME}</div></div></div>`
+  // 一行高的卡片:第二行不是換行換下去的,整行被固定高度裁光
+  const shortCard = `<div style="width:160px;height:20px;overflow:hidden"><p style="margin:0">Order</p><p style="margin:0;white-space:nowrap">${LONG}</p></div>`
   const samples = [
     ['硬切、沒有省略號', `<p style="${CUT}">${LONG}</p>`, 'text-cut'],
     ['有省略號、滑過沒有全文', `<p style="${CUT};text-overflow:ellipsis">${LONG}</p>`, 'text-cut'],
@@ -888,30 +960,99 @@ async function runTextFitBrowserProbe() {
     ['固定定位但只蓋住一小塊,提示被擋住', `${hinted(LONG, LONG)}<div style="position:fixed;left:0;top:0;width:300px;height:80px"></div>`, 'text-cut'],
     ['滿版的固定層不攔滑鼠', `<p style="${CUT}">${LONG}</p><div style="position:fixed;inset:0;pointer-events:none"></div>`, 'text-cut'],
     ['畫面外的抽屜', `<div style="position:fixed;left:100vw;width:240px;border:1px solid #999">${LONG}</div>`, null],
+    ['放不下就換到看不見的下一行、整個沒畫出來的時間', timeOf(WIDE_TIME), null],
+    ['同上,時間是行內的一塊', `<div style="width:120px;height:20px;overflow:hidden">Sync <span style="display:inline-block;white-space:nowrap">${WIDE_TIME}</span></div>`, null],
+    ['同上,時間跟標題是同一段字', `<div style="width:120px;height:20px;overflow:hidden">Sync <span style="white-space:nowrap">${WIDE_TIME}</span></div>`, null],
+    ['換到下一行,還露出上半截', timeOf(WIDE_TIME).replace('height:20px', 'height:30px'), 'text-cut'],
+    ['換到下一行,往下捲就看得到', `<div style="height:20px;overflow:hidden"><div style="height:20px;overflow-y:auto"><div style="width:160px;display:flex;flex-wrap:wrap"><span>Order</span><p style="margin:0;${CUT}">${LONG}</p></div></div></div>`, 'text-cut'],
+    ['換到看不見的下一行,同一列一個字都看不到', timeOf(WIDE_TIME).replace('Sync</span>', '</span>').replace('class="title" style="', 'class="title" style="width:120px;height:20px;'), 'text-cut'],
+    ['時間自己一列,零寬的 ::before 佔住第一行,放不下就換到看不見的第二行', timeRow(), null],
+    ['同上,露出上半截', timeRow({ before: 'height:20px', row: 'height:30px;overflow:hidden' }), 'text-cut'],
+    ['時間自己一列,前面沒有 ::before:再寬也留在第一行', timeRow({ before: 'content:none' }), 'text-cut'],
+    ['時間自己一列,佔住第一行的 ::before 是看得到的圓點', timeRow({ before: 'height:100%;width:8px;background:#06c' }), 'text-cut'],
+    ['時間自己一列,佔住第一行的是圖示', timeRow({ inside: '<svg width="16" height="16"><rect width="16" height="16"/></svg>' }), 'text-cut'],
+    ['時間自己一列,整列是被外面的固定高度裁光的', timeRow({ before: 'height:20px', row: '', card: 'height:20px' }), 'text-cut'],
+    ['時間自己一列,換到看不見的第二行,整張卡片一個字都看不到', timeRow({ title: '', card: 'height:90px' }), 'text-cut'],
+    ['固定高度把整行裁光,不是換行', shortCard, 'text-cut'],
+    ['同上,卡片是 flex 直排', shortCard.replace('height:20px', 'height:20px;display:flex;flex-direction:column'), 'text-cut'],
+    ['同上,外面還有一排會換行、看得到字的', `<div style="display:flex;flex-wrap:wrap"><p>Filters</p>${shortCard}</div>`, 'text-cut'],
+    ['多行的程式碼只留一行高', `<pre style="margin:0;width:160px;height:20px;overflow:hidden">order\n${LONG}</pre>`, 'text-cut'],
   ]
   const browser = await launchProvisionedChromium(chromium, auditBrowserLaunchOptions(null))
   try {
     const page = await browser.newPage({ viewport: { width: 1024, height: 768 } })
     for (const [name, body, expected] of samples) {
       await page.setContent(`<!doctype html><html lang="en"><body style="margin:16px;font:14px/20px sans-serif">${body}</body></html>`)
-      const rows = await measureTextFit(page)
+      const { rows, clips } = await measureTextFit(page)
       assert.deepEqual(rows.map((row) => row.id), expected ? [expected] : [], `${name}:${rows.map(describeTextFit).join(' / ')}`)
       if (expected) assert.match(describeTextFit(rows[0]), /[0-9]+px/)
+      if (expected) assert.ok(clips.some(({ id, cell }) => id === expected && cell === rows[0].cell), `${name}:會切的格子要列在 clips,否則換窄一點的字型會被當成修好了`)
     }
+    await page.setContent(`<!doctype html><html lang="en"><body style="margin:16px;font:14px/20px sans-serif">${shortCard}</body></html>`)
+    assert.match(describeTextFit((await measureTextFit(page)).rows[0]), /只看得到 0px/, '整行裁光的,不能說還看得到幾 px')
     // 長相相同的只滑一個當代表,數量照算;長相不同的各滑各的
     await page.setContent(`<!doctype html><html lang="en"><body>${`<p class="row" style="${CUT}">${LONG}</p>`.repeat(12)}${hinted(LONG, LONG)}</body></html>`)
     const started = Date.now()
-    assert.equal((await measureTextFit(page)).length, 12)
+    assert.equal((await measureTextFit(page)).rows.length, 12)
     assert.ok(Date.now() - started < 6_000, '12 列長相相同,只該滑一次')
+    // 哪一格。spacing = 字距,代替換一套較寬的字型
+    const measured = async (body, spacing = 0) => {
+      await page.setContent(`<!doctype html><html lang="en"><body style="margin:16px;font:14px/20px sans-serif;letter-spacing:${spacing}px">${body}</body></html>`)
+      const { rows, readable, clips } = await measureTextFit(page)
+      const cells = (list) => [...new Set(list.filter(({ id }) => id === 'text-cut').map(({ cell }) => cell))]
+      return { count: rows.length, cut: cells(rows), readable: cells(readable), clips: cells(clips) }
+    }
+    const SHORT = 'Rebate settlement'
+    const list = (texts, tag = 'ul') => `<${tag}>${texts.map((text, i) => `<li class="row"><p class="${i % 2 ? 'unread' : 'read'}" style="${CUT}">${text}</p></li>`).join('')}</${tag}>`
+    // 字變寬多切兩列、已讀未讀兩種粗細:同一格。放得下時那一格仍在 clips,代號相同
+    const [none, some, all] = [await measured(list([SHORT, SHORT, SHORT])), await measured(list([LONG, SHORT, SHORT])), await measured(list([LONG, SHORT, SHORT]), 12)]
+    assert.deepEqual([none.count, some.count, all.count], [0, 1, 3])
+    assert.equal(all.cut.length, 1)
+    assert.deepEqual([none.clips, some.cut], [all.cut, all.cut])
+    // 時間寫得下、寫不下(整個沒畫)看到的是同一組格子:換字型不會變成「修好了」
+    assert.deepEqual((await measured(timeOf('09:00'))).clips, (await measured(timeOf(WIDE_TIME))).clips)
+    // 直接並排的一列列也是同一格;同一列的標題與說明(長相不同)是兩格
+    const links = (texts) => `<nav>${texts.map((text) => `<p class="link" style="${CUT}">${text}</p>`).join('')}</nav>`
+    assert.deepEqual((await measured(links([SHORT, LONG, SHORT]))).cut, (await measured(links([LONG, SHORT, LONG]))).cut)
+    assert.equal((await measured(`<div><p class="title" style="${CUT}">${LONG}</p><p class="note" style="${CUT}">${LONG}</p></div>`)).cut.length, 2)
+    // 一張卡片三行「標題、期限、期限」:兩行期限是同一格,標題不跟它們混在一起 —— 登記了期限,標題新冒出的切字仍要紅
+    const card = (...texts) => `<div>${texts.map((text, i) => `<p class="${i ? 'due' : 'title'}" style="${CUT}">${text}</p>`).join('')}</div>`
+    const [titleCut, dueCut] = [(await measured(card(LONG, SHORT, SHORT))).cut, (await measured(card(SHORT, LONG, LONG))).cut]
+    assert.deepEqual([titleCut.length, dueCut.length, titleCut[0] === dueCut[0]], [1, 1, false])
+    // 同一頁兩份寫法相同的清單是同一格(同一個修法)
+    assert.deepEqual((await measured(list([LONG]) + list([SHORT, LONG]))).cut, all.cut)
+    // 別的區塊:外層的標籤或 role 不同就是另一格;外層的 class 不同也是
+    assert.equal((await measured(list([LONG]) + list([LONG], 'ol'))).cut.length, 2)
+    assert.equal((await measured(`<div role="tree">${list([LONG])}</div><div role="menu">${list([LONG])}</div>`)).cut.length, 2)
+    assert.equal((await measured(['a', 'b'].map((name) => `<div class="${name}"><p style="${CUT}">${LONG}</p></div>`).join(''))).cut.length, 2)
+    // 表格一欄一格:認欄的代號,換欄序、前面加欄都不變;沒有代號的原生表格認第幾欄
+    const table = (columns) => `<div role="row">${columns.map((column) => `<div role="cell" data-column-id="${column}"><p style="${CUT}">${LONG}</p></div>`).join('')}</div>`.repeat(3)
+    const twoColumns = (await measured(table(['title', 'note']))).cut
+    assert.equal(twoColumns.length, 2)
+    assert.deepEqual((await measured(table(['owner', 'note', 'title']))).cut.filter((cell) => twoColumns.includes(cell)).length, 2)
+    assert.equal((await measured(`<table><tr>${`<td><p style="${CUT}">${LONG}</p></td>`.repeat(2)}</tr></table>`)).cut.length, 2)
+    // 修好:改成換行,或拿掉切字的框(外面還有一個大框)→ 不再是會切的那一格;加了提示 → 算看得到全文
+    assert.deepEqual((await measured(`<ul><li class="row"><p style="width:160px;overflow:hidden">${LONG}</p></li></ul>`)).clips, [])
+    const unclipped = await measured(`<ul style="overflow:hidden"><li class="row"><p style="white-space:nowrap">${LONG}</p></li></ul>`)
+    assert.deepEqual([unclipped.cut, unclipped.clips.length, unclipped.clips.includes(all.cut[0])], [[], 1, false])
+    const fixed = await measured(`<ul><li class="row">${hinted(LONG, LONG)}</li></ul>`)
+    assert.deepEqual([fixed.cut, fixed.readable], [[], all.cut])
+    // 會換行、但斷不開的長編號:寬字型放不下、窄字型放得下,是同一格。樣式斷得開了、編號拿掉了、格子加寬到換字型也放得下 → 不再是會切的那一格
+    const orderNo = (text, style = '') => `<div style="width:280px;overflow:hidden"><p style="${style}">${text}</p></div>`
+    const [narrow, wide] = [await measured(orderNo(ORDER_NO)), await measured(orderNo(ORDER_NO), 3)]
+    assert.deepEqual([narrow.cut, wide.cut.length, narrow.clips], [[], 1, wide.cut])
+    for (const mended of [orderNo(ORDER_NO, 'overflow-wrap:anywhere'), orderNo('Settled in March'), orderNo(ORDER_NO).replace('280px', '600px')]) assert.deepEqual((await measured(mended)).clips, [])
+    assert.notDeepEqual((await measured(orderNo(ORDER_NO, 'white-space:nowrap'))).clips, wide.cut, '改成會換行 = 換了一種寫法,原本那一格要刪')
+    assert.equal((await measured(`<div style="width:160px;overflow:hidden"><p style="width:240px">Rebate</p></div>`)).clips.length, 1, '那一塊自己比框寬,字一長就會被切')
   } finally {
     await browser.close()
   }
-  console.log(`✅ consumer text fit:${samples.length} samples both ways (cut / spill / readable on hover) + one hover per look`)
+  console.log(`✅ consumer text fit:${samples.length} samples both ways (cut / spill / readable on hover) + one hover per look + one cell per place whatever the text width, row state or column order`)
 }
 
 async function runMetaTest() {
   runAcceptedContrastCitation()
-  runTextFitDecisionTable()
+  await runTextFitDecisionTable()
   const fixtureRoot = mkdtempSync(join(tmpdir(), 'consumer-a11y-meta-'))
   const appsDir = join(fixtureRoot, 'apps')
   const pagePath = join(appsDir, 'workspace', 'dist', 'index.html')
@@ -2208,7 +2349,7 @@ if (process.argv[2] === CHILD_FLAG) {
   process.exitCode = await runFixtureChild(process.argv[3], process.argv[4])
 } else if (process.argv[2] === '--decision-table') {
   runAcceptedContrastCitation()
-  runTextFitDecisionTable()
+  await runTextFitDecisionTable()
   await runDebtDecisionTable()
   await runDevWarningDecisionTable()
   await runBrowserLaunchDecisionTable()
@@ -2219,7 +2360,7 @@ if (process.argv[2] === CHILD_FLAG) {
   await runAuditPagesBrowserProbe()
 } else if (process.argv[2] === '--text-fit') {
   // 只跑截字與撐破那一段(起一次瀏覽器,約 20 秒)
-  runTextFitDecisionTable()
+  await runTextFitDecisionTable()
   await runTextFitBrowserProbe()
 } else {
   await runDebtDecisionTable()

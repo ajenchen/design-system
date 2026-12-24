@@ -1480,12 +1480,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "1b0b57d6b9ef891a18294813d66ecfb3b22c17bee754c62997c7cfea8fcdd54c",
+      "sha256": "bf6490ebd03bbf54d865ed0fef627704e8b875f15c4db1716e42da27cd045dd9",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "d27559c36adbe9203432d2c83496aa29aa0a0d88ea236bbf496fb7b179115b24",
+      "sha256": "675fea6322121a3e2fba41a7e39a14663d99c89d582861bea80b60bd1984674b",
       "mode": "644"
     },
     {
@@ -1560,7 +1560,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "74aaccb0af3827cc98a15c4d2e87cfc9772341870250c509b1988d91247fb208",
+      "sha256": "7f2b9cdb501c889629e2928dc1191397fcf55ea730307bbbbbf526023ddc184e",
       "mode": "755"
     },
     {
