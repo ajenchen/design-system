@@ -81,7 +81,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <TutorialList>
           <li>只有郵遞區號等短欄位需要限寬，設定該欄位的 <code>width</code>。</li>
-          <li>整個對話框都太寬，調整對話框的 <code>width</code>。若只有某個分頁的表單需要較窄，僅在該頁加 WidthContainer，會沿用對話框已有的兩側內距。</li>
+          <li>整個對話框都太寬，調整對話框的 <code>width</code>。分成幾頁、寬窄不同時，讓每一頁各自選 <code>width</code>，切頁時會滑到新的寬，例如<StoryLink kind="Design System/Components/Dialog/展示" name="開著換寬度:新增事件或任務">新增事件或任務</StoryLink>。整個對話框要固定寬，才在比較窄的那一頁加 WidthContainer。</li>
           <li>要改主區或側邊面板本身的寬度，改用 AppShell 的寬度設定。</li>
         </TutorialList>
         <StoryLink kind="Design System/Components/WidthContainer/設計規格" name="元件檢閱器">查看有無寬度上限的差別</StoryLink>

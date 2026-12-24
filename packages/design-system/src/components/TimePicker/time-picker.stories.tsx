@@ -7,11 +7,10 @@ import { expect, userEvent, within } from 'storybook/test'
 import { TimePicker } from './time-picker'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { Field, FieldLabel, FieldDescription, FieldError, FieldGroup, useFormValidation } from '@/design-system/components/Field/field'
-import { Button } from '@/design-system/components/Button/button'
-import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
+import { SaveButtons } from '@/design-system/stories-helpers/scene/save-buttons'
 
 const meta: Meta<typeof TimePicker> = {
   title: 'Design System/Components/TimePicker/展示',
@@ -83,7 +82,7 @@ export const ShopBusinessHours: Story = {
 }
 
 // 下班要晚於上班:兩欄一起看才知道,送出時才判(form-validation.spec.md 規則 9);改選那一欄就收掉錯誤(規則 5)。
-// 調整既有班次 = 更新表單:沒改就不用存,「儲存」停用(form-validation.spec.md「Submit Button 狀態」)
+// 調整既有班次 = 更新表單:沒改就不用存,「儲存」「還原」停用(form-validation.spec.md「Submit Button 狀態」)
 function ShiftForm({ disabled = false }: { disabled?: boolean }) {
   const form = useFormValidation({
     initialValues: { start: '09:00', end: '18:00' },
@@ -108,12 +107,8 @@ function ShiftForm({ disabled = false }: { disabled?: boolean }) {
           <FieldError>{form.errors.end}</FieldError>
         </Field>
       </FieldGroup>
-      {/* 欄位 → 表單按鈕列 = loose × 2(layoutSpace.spec.md 規則 3「組 ↔ 組」);取消的班次沒有東西可存,不放按鈕 */}
-      {!disabled && (
-        <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
-          <Button type="submit" variant="primary" loading={form.isSubmitting} disabled={form.submitDisabled}>儲存</Button>
-        </ButtonGroup>
-      )}
+      {/* 取消的班次沒有東西可存,不放按鈕 */}
+      {!disabled && <SaveButtons form={form} />}
     </form>
   )
 }

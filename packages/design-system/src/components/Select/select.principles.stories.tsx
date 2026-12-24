@@ -103,8 +103,9 @@ export const ImmediateVsSubmitRule: Story = {
   render: () => {
     const [immediate, setImmediate] = React.useState('in_stock')
     const [draft, setDraft] = React.useState('electronics')
-    // 儲存 = 寫回並跳 Toast;取消 = 還原到上次儲存的值(稽核 L048:讓兩種時機的差別真的看得出來)
+    // 儲存 = 寫回並跳 Toast;還原 = 回到上次儲存的值;沒改過時兩顆都停用(稽核 L048:讓兩種時機的差別真的看得出來)
     const [savedCategory, setSavedCategory] = React.useState('electronics')
+    const dirty = draft !== savedCategory
     const [looseDraft, setLooseDraft] = React.useState('electronics')
     return (
       <TutorialPage>
@@ -120,8 +121,8 @@ export const ImmediateVsSubmitRule: Story = {
         </TutorialRule>
 
         <TutorialRule
-          title="表單允許取消，儲存後才更新"
-          note="改選分類後，先按取消還原。再改一次並按儲存，對照下方已儲存的分類。"
+          title="表單可以還原，儲存後才更新"
+          note="改選分類後，先按「還原」。再改一次並按「儲存」，對照下方已儲存的分類。"
         >
           <div className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
             <Field>
@@ -129,8 +130,8 @@ export const ImmediateVsSubmitRule: Story = {
               <Select options={categoryOptions} value={draft} onChange={setDraft} />
             </Field>
             <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
-              <Button variant="primary" onClick={() => { setSavedCategory(draft); toast({ variant: 'success', title: '商品分類已儲存' }) }}>儲存</Button>
-              <Button variant="tertiary" onClick={() => setDraft(savedCategory)}>取消</Button>
+              <Button variant="primary" disabled={!dirty} onClick={() => { setSavedCategory(draft); toast({ variant: 'success', title: '商品分類已儲存' }) }}>儲存</Button>
+              <Button variant="tertiary" disabled={!dirty} onClick={() => setDraft(savedCategory)}>還原</Button>
             </ButtonGroup>
           </div>
           <ExampleCaption>已儲存的分類為 {categoryOptions.find((item) => item.value === savedCategory)?.label}</ExampleCaption>

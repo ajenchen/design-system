@@ -14,8 +14,8 @@ import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { Button } from '@/design-system/components/Button/button'
-import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { SaveButtons } from '@/design-system/stories-helpers/scene/save-buttons'
 
 const meta: Meta<typeof WidthContainer> = {
   title: 'Design System/Components/WidthContainer/展示',
@@ -74,11 +74,7 @@ function WorkspaceSettingsForm() {
           <Textarea rows={3} {...form.getInputProps('summary')} />
         </Field>
       </FieldGroup>
-      {/* 欄位 → 表單按鈕列 = loose × 2(layoutSpace.spec.md 規則 3「組 ↔ 組」;同 Field 展示「表單驗證」) */}
-      <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
-        <Button type="submit" variant="primary" loading={form.isSubmitting} disabled={form.submitDisabled}>儲存</Button>
-        <Button variant="tertiary" disabled={!form.isDirty} onClick={form.reset}>還原</Button>
-      </ButtonGroup>
+      <SaveButtons form={form} />
     </form>
   )
 }

@@ -15,7 +15,7 @@ benchmark:
 
 ## 定位
 
-WidthContainer 是**內容區裡「有最大寬的內容」那一層**:只管三件事 —— 最大寬、在所在內容區水平置中、左右至少 `--layout-space-loose`。**不分內容種類**:表單、設定頁、文件文章、總覽卡片清單,只要是內容區裡要最大寬的那一整塊都照這一條(BL-629);用在頁面主區、右側面板 body、寬側板這類「區塊比內容寬很多」的地方。**判準是「區塊比內容寬很多」,不是「是不是浮層」**(BL-630):浮層預設填滿、不包(寬度檔位就是照內容選的);同一個浮層裡有一頁比浮層窄很多(例:「匯入訂單」對話框因為「對照欄位」那一步的表格選了 xl,選來源那一步只有兩個欄位)而使用端要給那一頁最大寬時,照同一條規則包在浮層 body 裡。
+WidthContainer 是**內容區裡「有最大寬的內容」那一層**:只管三件事 —— 最大寬、在所在內容區水平置中、左右至少 `--layout-space-loose`。**不分內容種類**:表單、設定頁、文件文章、總覽卡片清單,只要是內容區裡要最大寬的那一整塊都照這一條(BL-629);用在頁面主區、右側面板 body、寬側板這類「區塊比內容寬很多」的地方。**判準是「區塊比內容寬很多」,不是「是不是浮層」**(BL-630):浮層預設填滿、不包(寬度檔位就是照內容選的);浮層要從頭到尾固定寬、其中一頁比浮層窄很多(例:「匯入訂單」對話框因為「對照欄位」那一步的表格選了 xl,選來源那一步只有兩個欄位)時,照同一條規則包在浮層 body 裡。
 
 **Layout Family**:非上述 family —— self-contained(版面容器,沒有 slot 結構,只收 `maxWidth` 數字 + children)。
 
@@ -85,14 +85,14 @@ M21 新元件三題:
 - **內容區裡要最大寬的那一整塊,不分內容種類**(表單、設定頁、文件文章、總覽卡片清單)—— 包 `WidthContainer`,寬螢幕上置中、窄了貼 loose。例:頁面主區的表單 / 設定頁,欄位撐到主區全寬會太長(1000px 以上的輸入框很難掃讀)。
 - **右側面板 / 寬側板裡的內容**:面板可以被拖寬時,同一個 `maxWidth` 讓內容在寬面板裡不無限拉長,在窄面板裡照常貼 loose。
 - **文件 / 文章頁與主區裡的長段說明文字**:要限一行字數時同樣包這一層;文章旁的目錄不包進來,見「邊界案例」。
-- **浮層裡比浮層窄很多的一頁**(BL-630):浮層的寬照最寬的那一頁選(例:匯入流程「對照欄位」那一步的表格要超大檔),只有兩個欄位的那一步撐滿會太長 —— 那一頁包 WidthContainer,放在浮層的 body 裡(見「版面規則」浮層 body 那一條)。
+- **固定寬的浮層裡,比浮層窄很多的一頁**(BL-630):分頁、步驟寬窄不同,先讓每一頁各自選浮層的寬(`../Dialog/dialog.spec.md`「寬度檔位」);要從頭到尾固定寬才照最寬的那一頁選(例:匯入流程「對照欄位」那一步的表格要超大檔),只有兩個欄位的那一步撐滿會太長 —— 那一頁包 WidthContainer,放在浮層的 body 裡(見「版面規則」浮層 body 那一條)。
 - **Storybook 範例**:讀者會照抄的範例裡,多欄位表單要限寬一律用它(見「範例怎麼寫」)。
 
 ## 何時不用
 
 | 場景 | 改用 | 原因 |
 |---|---|---|
-| 浮層(Dialog / Sheet / Popover)的寬已照這份表單選好(預設) | 不包;表單填滿浮層 body,寬由浮層的 `width` 給(`../Dialog/dialog.spec.md`「寬度檔位」、`../Sheet/sheet.spec.md`);要整個浮層更窄改浮層的 `width` | 檔位照內容選時,浮層的寬就是表單寬。浮層裡有一頁比浮層窄很多才包(見「何時用」)。Atlassian:「The width of a form typically follows the width of where it lives, for example in a modal or page.」([Form usage](https://atlassian.design/components/form/usage));Carbon:「Dialogs and side panel forms will revert to a box model」([Forms pattern](https://carbondesignsystem.com/patterns/forms-pattern/)) |
+| 浮層(Dialog / Sheet / Popover)的寬已照這份表單選好(預設) | 不包;表單填滿浮層 body,寬由浮層的 `width` 給(`../Dialog/dialog.spec.md`「寬度檔位」、`../Sheet/sheet.spec.md`);要整個浮層更窄改浮層的 `width` | 檔位照內容選時,浮層的寬就是表單寬。固定寬的浮層裡有一頁比浮層窄很多才包(見「何時用」)。Atlassian:「The width of a form typically follows the width of where it lives, for example in a modal or page.」([Form usage](https://atlassian.design/components/form/usage));Carbon:「Dialogs and side panel forms will revert to a box model」([Forms pattern](https://carbondesignsystem.com/patterns/forms-pattern/)) |
 | 只想讓**單一欄位**短一點(郵遞區號、數量) | 欄位自己的寬度軸 `width`(`../Field/field-controls.spec.md` 寬度那一段) | 欄位長短表達內容長度,不是版面最大寬 |
 | 有框的卡片 / 面板裡的表單 | 卡片自己的寬與內距(規則 1 的 A「元件自帶」) | 卡片是一個有邊界的表面,寬由卡片決定;卡片裡再包一層會變成兩層左右留邊 |
 | 整頁表格、看板、要用滿寬的資料清單 | 不包,照現況填滿 | 資料密集的區塊需要寬;同一頁可以「表格不包、表單包」並存。總覽卡片清單要不要最大寬由產品決定,給了就包(見「何時用」) |
@@ -105,7 +105,7 @@ M21 新元件三題:
 | **Dialog / Sheet `width`** | 浮層的寬 = 外框寬,浮層自己有四邊留白(Dialog 48) | 內容放在**不會跟著內容變寬**的內容區(主區 / 面板)時 |
 | **AppShell Main / AppShellAside / `header`** | 區塊本身:決定區塊多寬、捲動誰管;不給內距。`header` slot(PageHeader、分頁)跟 `children` 分開(`../AppShell/app-shell.spec.md`「API skeleton」),版面照它自己與 `../../patterns/header-canonical/header-canonical.spec.md`(BL-629) | 區塊裡某一塊內容要最大寬時,放在 `children` 的區塊裡;**不包** `header` slot 的標頭,標頭不跟著內容置中 |
 | **FieldGroup** | 欄位之間的間距與 label 欄寬 | FieldGroup 放進 WidthContainer;寬度不寫在 FieldGroup 上 |
-| **SurfaceBody / DialogBody / SheetBody** | 浮層 body:自帶左右 loose,寬 = 浮層寬 | 預設不包(浮層已經有寬);浮層裡有一頁比浮層窄很多時放進 body,WidthContainer 不再加自己的 loose(「版面規則」浮層 body 那一條) |
+| **SurfaceBody / DialogBody / SheetBody** | 浮層 body:自帶左右 loose,寬 = 浮層寬 | 預設不包(浮層已經有寬);固定寬的浮層裡有一頁比浮層窄很多時放進 body,WidthContainer 不再加自己的 loose(「版面規則」浮層 body 那一條) |
 
 ---
 
@@ -168,7 +168,7 @@ import { WidthContainer } from '@qijenchen/design-system'
 
 - ❌ **在 `FieldGroup` 或外層 div 寫 `max-w-*` / `w-*` 限表單寬** —— 沒有置中、窄了不保證 loose(本元件要收掉的寫法)。
 - ❌ **放進自己寫了 `px-[var(--layout-space-loose)]` 的那一層** —— 窄的時候兩側變 2 × loose;WidthContainer 就是左右內距那一層。DS 的浮層 body(`DialogBody` / `SheetBody` / `SurfaceBody`)不在此列:它們已經讓裡面的 WidthContainer 不再加自己的 loose(「版面規則」浮層 body 那一條)。
-- ❌ **寬度檔位照內容選好的浮層裡也包一層** —— 浮層預設填滿、不包(決策一);要整個浮層更窄改浮層的 `width`。只有浮層裡有一頁比浮層窄很多時才包。
+- ❌ **寬度檔位照內容選好的浮層裡也包一層** —— 浮層預設填滿、不包(決策一);要整個浮層更窄改浮層的 `width`。只有固定寬的浮層裡有一頁比浮層窄很多時才包。
 - ❌ **用 `style` / `className` 改掉左右內距或置中**(例:`px-0`、`mx-0`)—— 等於自己寫一份不保證 loose 的版本;需要別的行為先回規格。
 - ❌ **巢狀兩層 WidthContainer** —— 外層已經給了兩側 loose,內層再給一次;要更窄的那一塊直接用較小的 `maxWidth`。
 

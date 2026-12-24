@@ -156,8 +156,8 @@ Ant Design(不宣告高度,超出時由外層 `-wrap` 的 `overflow: 'auto'` 捲
 
 **選檔規則**:一件 → `sm`;多件疊成一欄 → `md`;有一件很寬 → `lg`;兩欄 → `xl`。**內容不得橫向捲動,放不下往上一檔**。
 - 確認框沒有獨立元件,走 `width="sm"`;確認文字超過兩句或帶欄位時升 `md`。疊在別的對話框上的確認框(「禁止事項」第一條允許的那種)也用 `sm`。
-- **打開後內容會變多的,照最多的那一刻選**【AI 推導】:先只有一個下拉、選了才多出一份清單 → 一開始就 `md`,不先 `sm` 再換檔;開著換寬是整份內容換成另一種時用的(「動畫」的「開著換寬」那一列)。
-- **分頁 / 左導覽每一頁適合的檔不同時,各頁照上面選自己的檔**:`width={目前那一頁的檔}`,切頁時外框滑到新的寬(「動畫」的「開著換寬」);要固定寬就只給一個值 = 最寬那一頁的檔。沒有另外的開關。內容填滿所選的檔,左右不留空白;每一頁都同一檔就不會動,不為了有動畫把內容做寬。起因 user 2026-12-24 逐字「因為每個 tab 的內容可能都不同，是否可以在選進 tab item 之後自動動畫流暢過場對話框爲適合內容的寬度檔次？」「然後此過場可以是預設，但也可以關閉就讓對話框永遠固定寬度」(問句,寫法 =【AI 推導】)。
+- **打開後內容會變多的,照最多的那一刻選**【AI 推導】:先只有一個下拉、選了才多出一份清單 → 一開始就 `md`,不先 `sm` 再換檔;開著換寬是整份內容換成另一種、或換到另一頁時用的(「動畫」的「開著換寬」那一列)。
+- **分頁 / 左導覽每一頁寬窄不同時,各頁照上面選自己的檔**:`width={目前那一頁的檔}`,切頁時對話框滑到新的寬(「動畫」的「開著換寬」),內容照樣填滿、左右不留空白。要從頭到尾固定寬 → 只給一個值(照最寬的那一頁),這時窄的那一頁才包 WidthContainer。沒有另外的開關;每一頁都同一檔就不會動,不為了有動畫把內容做寬。跟上一條的界線:同一頁裡內容變多 → 一開始就選夠寬的;換到另一頁 → 各選各的。起因 user 2026-12-24 逐字「因為每個 tab 的內容可能都不同，是否可以在選進 tab item 之後自動動畫流暢過場對話框爲適合內容的寬度檔次？」「然後此過場可以是預設，但也可以關閉就讓對話框永遠固定寬度」(問句,寫法 =【AI 推導】)。
 - `xl` 不放長流程:超過 3 步或接近全螢幕的流程照「禁止事項」改獨立頁面。
 - 範例:展示頁「開著換寬度:新增事件或任務」(切到「任務」多一張表格,寬度換成 lg)「超大檔位:兩欄記錄詳情」「個人設定」;確認框、一欄表單散在展示與設計原則頁。設定對話框(左分類導覽 + 右內容,標題列與 × 跨全寬)的版面規則不在本檔:見 `../../patterns/overlay-surface/overlay-surface.spec.md`「兩欄 dialog 組合 canonical」的「左導覽 + 右內容」。
 
@@ -235,11 +235,12 @@ Header 級操作(記錄 prev / next 導覽、header 級溢出選單 ⋮ 等「�
 | **存完留在原地接著改**:分頁或左導覽設定的某一頁、能單獨關掉的並排面板(整頁的設定表單同) | 儲存 + 還原,沒改過時都停用 | 緊接在欄位下方、靠左(距離照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 3) | 不關,Toast | 「標頭內含分頁:專案設定」的「一般」、「並排編輯面板:任務類型設定」 |
 | **一改就生效**:開關、換角色 | 沒有 | — | — | 「個人設定」、「標頭內含分頁:專案設定」的「成員」「整合」 |
 
-- **分頁 / 左導覽的設定對話框沒有頁尾**:每一頁各自存,使用者可能還要改別頁;頁尾的主按鈕會讀成「按了就關」。同一張表單不混兩種存法。
+- **分頁 / 左導覽的設定對話框沒有頁尾**:每一頁各自存,使用者可能還要改別頁;頁尾的主按鈕會讀成「按了就關」。
+- **一頁只用一種存法**:有要按才存的欄位,就不混進一改就生效的開關;兩種都要就分到兩頁。
 - 「還原」= 回到上次儲存的值,是沒有頁尾時的「取消」,兩個不同時出現;回到產品預設值的叫「恢復預設」,是另一件事【AI 推導】。
 - 關閉靠標題列的 × 與 Esc(點外面同)。還有沒存的修改 → 先問(「何時用」的「離開不儲存」);切到別頁不問,改到一半的值要留著。
 - 依據:user 2026-12-24 逐字「應該是在form下方緊接著 Submit/reset 按鈕吧？然後每個 tab 看是即時存還是要多按按鈕才存，如果即時存就不會有submit/reset,如果這個對話框放了一個footer,然後submit放在右下感覺就是點了會關閉對話框吧？但其實這種tabs型的設定對話框不應該直接關閉吧？因為使用者可能還有其他的事情要做？」(問句,讀成照這樣做;並排面板與左導覽照同一條 = AI 判讀)。
-- 世界級:Primer「Default to placing the submit button at the bottom left of the form.」;它同頁的「If the save button is used in a dialog, place the button at the bottom right of the dialog.」(<https://primer.style/product/ui-patterns/saving/>)講的是一個對話框只存一張表單 = 上表第一列,好幾頁各自存時不套【AI 判讀】。Salt「If your preferences dialog does not need a button bar, instead display a close button in the top-right corner of the dialog.」(<https://www.saltdesignsystem.com/salt/patterns/preferences-dialog/>);它另一種「整個對話框共用取消 / 儲存」本 DS 不用,理由同上。
+- 世界級:Primer「Default to placing the submit button at the bottom left of the form.」;它同頁的「If the save button is used in a dialog, place the button at the bottom right of the dialog.」(<https://primer.style/product/ui-patterns/saving/>)講的是一個對話框只存一張表單 = 上表第一列;分頁設定的「儲存」只存那一頁、不關對話框,算表單的按鈕【AI 判讀】。同頁「Avoid mixing explicit and automatic save patterns on a single page with multiple forms, and never mix save patterns in a single form.」= 一頁一種存法。Salt「If your preferences dialog does not need a button bar, instead display a close button in the top-right corner of the dialog.」(<https://www.saltdesignsystem.com/salt/patterns/preferences-dialog/>);它另一種「整個對話框共用取消 / 儲存」本 DS 不用,理由同上。
 
 ## 視覺
 

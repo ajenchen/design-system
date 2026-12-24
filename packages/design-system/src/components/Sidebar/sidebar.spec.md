@@ -187,10 +187,12 @@ Settings 不在 sidebar，從 footer 的 avatar / user menu 觸發 modal 或快�
 
 大型產品通常**同時有 A 和 C**，依設定性質分流：
 
-- **路徑 A**：功能性設定（workspace settings、project settings、team members、integrations）—— sidebar 有入口，點進去是完整頁面 + 內部 secondary nav
+- **路徑 A**：整個工作區共用的設定（workspace settings、成員、整合）—— sidebar 有入口，點進去是完整頁面 + 內部 secondary nav
 - **路徑 C**：個人偏好（theme、language、keyboard shortcuts、personal notifications）—— 從 user menu 叫出 modal，不佔 sidebar
 
 判斷：**需要協作、會分享連結給別人看的設定 → A**；**只影響自己、低頻的偏好 → C**。
+
+**只管一個東西的設定**（一個專案、一個資料夾）兩條都不走：從那個東西上打開，兩三頁放得下 → 對話框放分頁（`../Dialog/dialog.stories.tsx#WithTabsInHeader`「標頭內含分頁:專案設定」）；頁數變多、要貼網址給別人看 → 改成那個東西自己的設定頁【AI 推導;起因 user 2026-12-24 逐字「而且有這種功能就會有member list才對啊，所以反而是下面對話框的資訊架構比較合理吧？」】。
 
 ### 混用
 

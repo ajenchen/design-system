@@ -23,6 +23,7 @@ import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/ex
 import { InlineSearchYieldWidthProbe, ViewAlignmentProbe } from './_field-contract-probes'
 import { ReadingContextDemo, ReadingContextFixture } from './_demo-reading-context'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { SaveButtons } from '@/design-system/stories-helpers/scene/save-buttons'
 
 const meta: Meta = {
   title: 'Design System/Components/Field/展示',
@@ -653,7 +654,7 @@ function UpdateProjectSettingsForm() {
   // 讀屏由 Toaster 的 polite 朗讀區宣讀(toast.spec.md「DS 自帶完整 announcer」),表單內不再自建 role=status;
   // 業務驗證回傳錯誤時不跳。文案沿用 toast.spec 範例的「名詞 + 已 + 動詞」句型(「專案已儲存」;Polaris "noun + verb",
   // https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris.shopify.com/content/components/internal-only/toast.mdx#L81-L88)。
-  // 存檔後:送出的值成為新的比對基準 → 「儲存變更」再度停用、Escape 回到已存的值;焦點留在送出鈕上(button.tsx 可聚焦的停用)。
+  // 存檔後:送出的值成為新的比對基準 → 「儲存」「還原」再度停用、Escape 回到已存的值。
   const form = useFormValidation({
     initialValues: { name: '產品路線圖', ownerEmail: 'pm@acme.com' },
     intent: 'update', // Update:disabled-until-dirty(沒改就不用存)
@@ -684,12 +685,7 @@ function UpdateProjectSettingsForm() {
           <FieldError>{form.errors.ownerEmail}</FieldError>
         </Field>
       </FieldGroup>
-      {/* 欄位 → 表單按鈕列 = loose × 2(layoutSpace.spec.md 規則 3「組 ↔ 組」:一條隱形分隔線的位置,上下各 loose;user 2026-11-10 PR #172 留言指這顆鈕)。
-          規則 4 核心:「內容 → 按鈕」走規則 3,跟「最後一個東西 → 容器底邊」是兩回事 */}
-      <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
-        {/* 送出中 = 忙碌(焦點留著、擋重送);存檔後因 pristine 停用 —— 兩種都不把焦點丟到 body(button.tsx 可聚焦的停用,待辦總帳 N69) */}
-        <Button type="submit" variant="primary" loading={form.isSubmitting} disabled={form.submitDisabled}>儲存變更</Button>
-      </ButtonGroup>
+      <SaveButtons form={form} />
     </form>
   )
 }
@@ -741,7 +737,7 @@ export const FormValidation: Story = {
       <ExampleSection
         className="max-w-80"
         title="更新專案設定"
-        description="修改後才能儲存。試著把名稱改成「產品路線圖 Q3」再儲存，查看名稱重複的提示。按 Escape 回復上次儲存的值。"
+        description="修改後才能儲存。試著把名稱改成「產品路線圖 Q3」再儲存，查看名稱重複的提示。按「還原」改回全部，Escape 只改回一欄。"
       >
         <UpdateProjectSettingsForm />
       </ExampleSection>

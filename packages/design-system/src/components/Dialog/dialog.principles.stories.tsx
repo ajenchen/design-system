@@ -27,6 +27,7 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li>儲存成功用 Toast。方案即將到期、需要留在頁面上的提醒用 Alert。</li>
           <li>超過三步或需要接近全螢幕的流程，改用獨立頁面。</li>
+          <li>整個工作區共用、會把網址貼給別人看的設定，改用整頁，例如<StoryLink kind="Design System/Components/Sidebar/展示" name="頁內子頁選單">工作區設定</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="siblings">

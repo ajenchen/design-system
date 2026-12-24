@@ -8,11 +8,12 @@ import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app
 import { AcmeSidebar, PageHeader, navLabel } from '@/design-system/components/AppShell/_demo-helpers'
 import { SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
+import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { Button } from '@/design-system/components/Button/button'
-import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { SaveButtons } from '@/design-system/stories-helpers/scene/save-buttons'
 
 const meta: Meta<typeof Columns> = {
   title: 'Design System/Components/Columns/展示',
@@ -32,39 +33,57 @@ const SETTINGS_MAX_WIDTH = 640
 const PROJECT_PANEL_WIDTH = { min: 320, initial: 360, max: 640 }
 const MAIN_MIN_WIDTH = 600
 
+const NOTIFICATION_RULES = {
+  email: [
+    { value: 'assigned', label: '有人指派議題給我' },
+    { value: 'comment', label: '有人在我負責的議題留言' },
+    { value: 'digest', label: '每週摘要(週一 09:00 寄出)' },
+  ],
+  inApp: [
+    { value: 'assigned', label: '有人指派議題給我' },
+    { value: 'mention', label: '有人在留言裡 @ 提及我' },
+    { value: 'status', label: '我追蹤的議題狀態改變' },
+  ],
+}
+type NotificationChannel = keyof typeof NOTIFICATION_RULES
+
 /**
  * 通知規則卡片:Email 通知 / 站內通知兩組勾選,用 Columns 並排(放不下時上下排)。
- * 勾選框要按「儲存變更」才生效(checkbox.spec.md「何時用 Checkbox」:通知類型按儲存才套用),所以卡片就是一張表單、按鈕列在最後。
+ * 勾選框要按「儲存」才生效(checkbox.spec.md「何時用 Checkbox」:通知類型按儲存才套用),所以卡片就是一張表單、按鈕列在最後。
  * 卡片四邊有框 = 一整塊,根部宣告邊緣 bounded,外面的 WidthContainer(data-layout-body)自己給頂 / 底 loose
  * (layoutSpace.spec.md 規則 4「容器自己判」;實作只住 layoutSpace.css,這裡不寫上下內距的值)。
  */
-function NotificationRulesCard({ id, title, defaults }: { id: string; title: string; defaults: { email: string[]; inApp: string[] } }) {
+function NotificationRulesCard({ id, title, defaults }: { id: string; title: string; defaults: Record<NotificationChannel, string[]> }) {
+  const form = useFormValidation({
+    initialValues: defaults,
+    intent: 'update',
+    onSubmit: () => { toast({ variant: 'success', title: `「${title}」已儲存` }) },
+  })
+  // 勾選的值照選項順序存:取消再勾回來 = 沒改過
+  const toggle = (channel: NotificationChannel, value: string, on: boolean) =>
+    form.setFieldValue(channel, NOTIFICATION_RULES[channel].map((rule) => rule.value).filter((v) => (v === value ? on : form.values[channel].includes(v))))
+  const checkboxes = (channel: NotificationChannel) => (
+    <CheckboxGroup>
+      {NOTIFICATION_RULES[channel].map(({ value, label }) => (
+        <Checkbox key={value} label={label} checked={form.values[channel].includes(value)} onCheckedChange={(c) => toggle(channel, value, c === true)} />
+      ))}
+    </CheckboxGroup>
+  )
   return (
-    <form aria-labelledby={id} onSubmit={(e) => { e.preventDefault(); toast({ variant: 'success', title: `「${title}」已儲存` }) }} data-layout-region="bounded" className="flex flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+    <form aria-labelledby={id} onSubmit={form.handleSubmit} data-layout-region="bounded" className="flex flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
       <h2 id={id} className="text-h6 font-medium text-foreground">{title}</h2>
       <div>
         <Columns>
           <Field>
             <FieldLabel>Email 通知</FieldLabel>
-            <CheckboxGroup>
-              <Checkbox defaultChecked={defaults.email.includes('assigned')} label="有人指派議題給我" />
-              <Checkbox defaultChecked={defaults.email.includes('comment')} label="有人在我負責的議題留言" />
-              <Checkbox defaultChecked={defaults.email.includes('digest')} label="每週摘要(週一 09:00 寄出)" />
-            </CheckboxGroup>
+            {checkboxes('email')}
           </Field>
           <Field>
             <FieldLabel>站內通知</FieldLabel>
-            <CheckboxGroup>
-              <Checkbox defaultChecked={defaults.inApp.includes('assigned')} label="有人指派議題給我" />
-              <Checkbox defaultChecked={defaults.inApp.includes('mention')} label="有人在留言裡 @ 提及我" />
-              <Checkbox defaultChecked={defaults.inApp.includes('status')} label="我追蹤的議題狀態改變" />
-            </CheckboxGroup>
+            {checkboxes('inApp')}
           </Field>
         </Columns>
-        {/* 欄位 → 表單按鈕列 = loose × 2(layoutSpace.spec.md 規則 3「組 ↔ 組」;同 WidthContainer 展示「寬的主區放一份表單」) */}
-        <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
-          <Button type="submit" variant="primary">儲存變更</Button>
-        </ButtonGroup>
+        <SaveButtons form={form} />
       </div>
     </form>
   )
@@ -78,7 +97,7 @@ function NotificationRulesCard({ id, title, defaults }: { id: string; title: str
 export const SettingsPageAndPanel: Story = {
   name: '通知設定隨面板寬度換欄',
   parameters: {
-    docs: { description: { story: '比較主區與「專案通知」的兩組勾選項。拖寬右側面板，觀察電子郵件與站內通知何時能並排。勾選後按「儲存變更」才會生效。' } },
+    docs: { description: { story: '比較主區與「專案通知」的兩組勾選項。拖寬右側面板，觀察電子郵件與站內通知何時能並排。勾選後按「儲存」才會生效。' } },
   },
   render: function SettingsPageAndPanelStory() {
     const [activeId, setActiveId] = React.useState<string>('settings')
