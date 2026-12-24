@@ -133,32 +133,6 @@ export const StateBehavior: Story = {
   ),
 }
 
-// 量測用:row-suffix-first-line-invariant.mjs 量三列的開關對齊標題那一行。讀者看展示 WithLabel 與本頁 Inspector。
-export const LabelIntegration: Story = {
-  name: '內建標籤與說明',
-  tags: ['test-only'],
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="獨立的設定列" description={<>傳入 <code>label</code> 和選填的 <code>description</code>，開關靠右對齊第一行，點整列都能切換。獨立設定列之間用 <code>--layout-space-loose</code>。</>}>
-        <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md border border-dashed border-divider rounded-md p-[var(--layout-space-loose)]">
-          <Switch label="啟用藍牙" defaultChecked />
-          <Switch
-            label="啟用通知"
-            description="收到新訊息時提醒"
-            defaultChecked
-          />
-          <Switch
-            label="自動儲存"
-            description="停止輸入後儲存變更"
-          />
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="放進 Field" description={<>由 <code>FieldLabel</code> 和 <code>FieldDescription</code> 提供名稱和說明。開關會忽略自己收到的標籤，避免重複顯示。</>} />
-    </ExampleStack>
-  ),
-}
-
 // ── Accessibility ─────────────────────────────────────────────────────────
 // 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
 export const Accessibility = {
