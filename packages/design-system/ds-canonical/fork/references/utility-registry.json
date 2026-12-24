@@ -481,10 +481,12 @@
           "id": "page-list-row",
           "utilities": ["flex"],
           "utilities_any": ["items-start", "items-center"],
-          "magic_tokens_exact": ["gap-3", "px-4"],
+          "utilities_none": ["flex-col"],
+          "magic_tokens_exact": ["gap-3"],
+          "owner_any": ["^(?=[\\s\\S]*(?<![\\w:!-])px-\\[var\\(--layout-space-loose\\)\\](?![\\w-]))(?![\\s\\S]*(?<![\\w-])p[xlrse]-0(?![\\w.-]))"],
           "subtree_components": ["Avatar", "ItemAvatar", "ItemLabel", "ItemContent"],
           "subtree_min": 1,
-          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「頁面列表（以 slot 零件組）」(px-4 / prefix ↔ content gap-3;上下不寫死,消費 ROW_TEXT_PADDING(item-anatomy.spec.md「列的上下留白」);證據 = 這一列自己的子樹裡有頭像或 Item 零件)"
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「頁面列表（以 slot 零件組）」左右 = px-[var(--layout-space-loose)](標準密度 16、寬鬆密度 24,跟頁首同一條線;固定的 px-4 不放行),頭像到文字照規格寫 gap-3,固定 12、不隨密度變。列用哪一種元素都可以(li、section、路由的 Link)。證據 = 左右這個 class 沒有斷點前綴、沒有被 p*-0 收掉,而且這一列自己有頭像或 Item 零件:直屬,或隔著連結、div 這種自己不畫框的包裝(_micro_geometry.sh own_parts);包在產品自己的元件(例:卡片)裡的不算"
         },
         {
           "id": "page-list-row-contained",
@@ -496,27 +498,6 @@
           "item_min": 1,
           "padded_by": ["DialogBody", "SheetBody", "PopoverBody", "SurfaceBody"],
           "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「頁面列表（以 slot 零件組）」左右內距只由一方給。列不可點、無整列底色，直屬有頭像或 Item 零件，祖先為帶左右留白的主體或明寫 layout-space 左右留白的容器。列本身不再加左右內距，保留前綴與內容的間距。"
-        },
-        {
-          "id": "page-list-row-token-inset",
-          "utilities": ["flex"],
-          "utilities_any": ["items-start", "items-center"],
-          "utilities_none": ["flex-col"],
-          "magic_tokens_exact": ["gap-3"],
-          "owner_any": ["^<(?:li|div|button|a|label)\\b(?=[\\s\\S]*(?<![\\w:!-])px-\\[var\\(--layout-space-loose\\)\\](?![\\w-]))(?![\\s\\S]*(?<![\\w-])p[xlrse]-0(?![\\w.-]))"],
-          "item_components": ["Avatar", "ItemAvatar", "ItemLabel", "ItemContent"],
-          "item_min": 1,
-          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「頁面列表（以 slot 零件組）」同 page-list-row 的那一列,左右寫成 px-[var(--layout-space-loose)](標準密度同為 16;寬鬆密度 24,頭像到文字 12 仍不超過它)。頭像到文字照規格寫 gap-3,固定 12、不隨密度變。證據 = 左右這個 class 沒有斷點前綴、沒有被 p*-0 收掉,而且直屬子元素有頭像或 Item 零件(頭像用產品自己的包裝時,由 ItemContent / ItemLabel 作證)"
-        },
-        {
-          "id": "page-list-row-inset-only",
-          "utilities": ["px-4"],
-          "utilities_none": ["flex-col"],
-          "magic_tokens_exact": ["px-4"],
-          "owner_any": ["^<(?:li|div|button|a|label)\\b"],
-          "item_components": ["Avatar", "ItemAvatar", "ItemLabel", "ItemContent"],
-          "item_min": 1,
-          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「頁面列表（以 slot 零件組）」padding-x 16(px-4):列上只有名字零件、沒有前綴與列尾時,列距用不到,只剩左右 px-4。證據 = 直屬子元素有頭像或 Item 零件"
         },
         {
           "id": "tree-wrapper",

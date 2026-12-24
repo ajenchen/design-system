@@ -20945,11 +20945,11 @@
           "landed": [
             {
               "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:261",
-              "anchor": "<ItemSuffix rowPaddingEnd=\"1rem\" rowColumnGap=\"0.75rem\">{suffix}"
+              "anchor": "<ItemSuffix rowPaddingEnd=\"var(--layout-space-loose)\" rowColumnGap=\"0.75rem\">{suffix}"
             },
             {
               "at": "packages/design-system/src/components/CircularProgress/circular-progress.principles.stories.tsx:38",
-              "anchor": "'flex items-start gap-2 border border-border rounded-md px-4'"
+              "anchor": "'flex items-start gap-2 border border-border rounded-md px-[var(--layout-space-loose)]'"
             },
             {
               "at": "scripts/gates/static/story-layer-drift-invariant.mjs:358",

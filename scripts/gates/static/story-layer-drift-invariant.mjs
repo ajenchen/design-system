@@ -1225,7 +1225,7 @@ function collect(rel, text, instruments) {
     // 字串屬性裡的「@layout-space-magic-ok:」、空理由、「{/* 標記 *\/}<div>」連帶放行下一行,原本都算數)
     const escapes = comments.markersFor(line, LAYOUT_ESCAPE).map(parseLayoutEscape)
     // 2026-11-27(上游判定 H2 + H3 + H4):分類器另認「規格登記的寫法」(utility-registry canonical_micro_geometry
-    // .spec_registered_patterns,例 頁面列表列 gap-3 px-4;上下 2026-12-10 起不寫死、不在登記裡),那些行的字不只 gap-1 / 2 —— 每一行都交給分類器判,
+    // .spec_registered_patterns,例 頁面列表列 gap-3;上下 2026-12-10 起不寫死、不在登記裡),那些行的字不只 gap-1 / 2 —— 每一行都交給分類器判,
     // 分類器說不是 micro 的照舊算命中(以前只送「全是 gap-1 / 2」的行,其餘一律算,判法相同、只是多問一次)。
     microCandidates.push(line)
     survivors.push([line, tokens, escapes.some((e) => e.ok), escapes.find((e) => !e.ok)?.why])
@@ -2532,7 +2532,7 @@ export function runCli({ repo = REPO, argv = [], env = process.env, out = consol
         for (const h of vertical) err(`  ${h.file}:${h.line}  ${h.token}\n    > ${h.text.slice(0, 140)}`)
       }
       if (fieldPx.length) {
-        err(`\n✗ ${fieldPx.length} 處列的左右借了欄位的 --field-px —— 列的左右照 item-anatomy.spec.md「可以調的地方」左右那一列:頁面列表 16(px-4)、放在已有左右留白的容器裡 0、選單吃 --item-px;列尾與內容的距離跟著右內距(ItemSuffix 的 rowPaddingEnd / rowColumnGap,row-suffix.spec.md「列的右端後綴與內容的最小距離」):`)
+        err(`\n✗ ${fieldPx.length} 處列的左右借了欄位的 --field-px —— 列的左右照 item-anatomy.spec.md「可以調的地方」左右那一列:頁面列表 px-[var(--layout-space-loose)]、放在已有左右留白的容器裡 0、選單吃 --item-px;列尾與內容的距離跟著右內距(ItemSuffix 的 rowPaddingEnd / rowColumnGap,row-suffix.spec.md「列的右端後綴與內容的最小距離」):`)
         for (const h of fieldPx) err(`  ${h.file}:${h.line}  ${h.token}\n    > ${h.text.slice(0, 140)}`)
       }
       return 1
