@@ -361,6 +361,7 @@ DataTable 不內建 toolbar。Toolbar 是外部用 action-bar pattern 組合的�
 DataTable 管「column + data」與「還沒有資料列時的載入中」;Error / Disabled-整表由 consumer 外層處理。Empty 自動渲 `Empty`。Dark mode / density 走 token。
 - **還沒有資料 → 傳 `loading`**(BL-723;user 2026-12-19「不是ds做不然是誰做？本來不就應該確保SSOT不漂移嗎」—— 產品在外層畫骨架拿不到欄位定義,載入完表頭會跳):表頭照 columns 照常畫(勾選欄、操作欄、釘選、欄寬與載入完相同,載入前後每一欄的位置不變;資料多到長出佔版面的直捲軸時照常讓出捲軸寬,同任何一張表長出捲軸)、表身畫骨架(未掛載區那一套圖案,`data-table.tsx` `unmountedSkeletonStyle`,照 `Skeleton` 脈動;每一欄的色條照該欄的對齊,與資料到了之後的內容同一側 —— 置右的金額欄色條也置右,同 MUI X [`GridSkeletonLoadingOverlay`](https://raw.githubusercontent.com/mui/mui-x/master/packages/x-data-grid/src/components/GridSkeletonLoadingOverlay.tsx))、不出 Empty、不畫分頁列(筆數還不知道)、表格根節點 `aria-busy`、骨架 `aria-hidden`(`../Skeleton/skeleton.spec.md`「A11y 預設」)。
 - 骨架高度 = 有分頁:每頁筆數那麼多列(有高度上限時不超過上限)/ 有高度上限:剛好填滿 / 都沒有:10 列(同 [Fluent UI](https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react/src/components/DetailsList/ShimmeredDetailsList.base.tsx)、[AG Grid 37](https://www.ag-grid.com/react-data-grid/loading-rows/))。**禁**:外層自畫表格骨架(含塞假資料列、每格放 `Skeleton`)/ Empty 套 loading / 自定義 opacity。
+- 骨架每一列的高 = 標準列高。**列固定比它高的表(名字加說明兩行、縮圖)要傳 `estimateRowHeight` = 資料到了之後的列高**;沒傳的話資料一到每一列都變高,表格下面的內容會往下跳【AI 推導 2026-12-24:參數與行為本來就有,補寫什麼時候要傳】。
 - **有資料、重新整理** → `loading` 不改畫面,容器疊 `<CircularProgress/>` 24px center + table `opacity-disabled` reuse:目前的資料與版面都留著;骨架只用在還不知道列長什麼樣的時候。
 
 ## 捲軸(pinned header / column + scroll canonical)

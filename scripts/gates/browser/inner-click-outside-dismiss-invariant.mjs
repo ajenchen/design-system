@@ -632,3 +632,6 @@ try {
 } finally {
   await browser?.close()
 }
+// 盤點的紅印在最前面,執行器的日誌只留最後幾行 —— 結尾再說一次,不然只看得到「突變都剛好紅」卻結束碼 1
+// (2026-12-24 夜間整套 run 51499207979 就這樣,根因要另外重跑才找到)。
+if (inventory.length) console.log(`\n✗ 擋冒泡盤點 ${inventory.length} 筆不符(逐筆在最前面),這一趟結束碼 1;第一筆:${inventory[0]}`)

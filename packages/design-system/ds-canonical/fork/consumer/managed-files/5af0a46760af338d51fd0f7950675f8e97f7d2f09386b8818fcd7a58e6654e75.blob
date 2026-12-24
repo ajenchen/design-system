@@ -76,6 +76,14 @@ export const SANDBOX_ARGS = ['--single-process', '--no-sandbox']
 export const SYSTEM_BROWSER_ARGS = Object.freeze(SANDBOX_ARGS.filter((arg) => arg !== '--single-process'))
 
 /**
+ * 「剛開就自己關掉」:Playwright 等瀏覽器連上時,瀏覽器自己結束了(當掉)。launchBrowser 只對這一種再開一次:還沒有頁面、還沒有任何判定,
+ * 重開不會把紅變成綠;第二次又掛就照原樣丟出去。找不到執行檔、參數錯、等到逾時都不是這一種,不重開。
+ * 錨(2026-12-24):夜間整套最近五輪有三輪各紅在這裡(run 51237944262 browser-4、51338803769 browser-3、51499207979 browser-5 與 browser-6),
+ * 夜間沒有自動重跑,一格要重跑約一小時。每次重開都印 BROWSER-RELAUNCH,次數從日誌數得到。
+ */
+const CLOSED_WHILE_LAUNCHING = /Target page, context or browser has been closed/
+
+/**
  * 起 Chromium。開出來的每個 context(newContext / newPage)都接上 static-route-registry.mjs 登記的請求攔截供檔
  *(2026-12-13:本機不准開連接埠時,a11y-static-server.mjs 改登記攔截;沒有任何登記時什麼都不裝,行為不變)。
  * 用 setup 裝好、與 package-lock 對版的那一份瀏覽器(playwright-runtime.mjs launchProvisionedChromium,BL-021:映像的
@@ -84,7 +92,15 @@ export const SYSTEM_BROWSER_ARGS = Object.freeze(SANDBOX_ARGS.filter((arg) => ar
  */
 export async function launchBrowser(options = {}, { browserType = chromium, ...launchContext } = {}) {
   const { args = [], ...rest } = options
-  const browser = await launchProvisionedChromium(browserType, { headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] }, launchContext)
+  const launch = () => launchProvisionedChromium(browserType, { headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] }, launchContext)
+  let browser
+  try {
+    browser = await launch()
+  } catch (error) {
+    if (!CLOSED_WHILE_LAUNCHING.test(String(error?.message ?? error))) throw error
+    console.error('⚠️  BROWSER-RELAUNCH: 瀏覽器剛開就自己關掉,再開一次(還沒開任何頁面,什麼都還沒量;再掛一次就照原樣失敗)')
+    browser = await launch()
+  }
   const newContext = browser.newContext.bind(browser)
   browser.newContext = async (...contextArgs) => attachStaticRoutes(await newContext(...contextArgs))
   const newPage = browser.newPage.bind(browser)

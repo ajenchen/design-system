@@ -26,6 +26,9 @@
  *         「requireCommit 卻沒有 build-info」放行、判定純函式不存在;另兩格是判定對了但說不出依據(回傳沒有 basis / 訊息沒點名未提交的檔)
  *   綠(BL-499): 暫存 git repo 兩個 commit、夾具建置目錄、檔案時間由 utimes 指定(不依賴機器快慢);原始碼一律給絕對路徑(新舊兩版解析同一個檔)
  *
+ *   保證(2026-12-24): 瀏覽器剛開就自己關掉(當掉)時 launchBrowser 再開一次並印 BROWSER-RELAUNCH;第二次又掛照原樣失敗;別種錯不重開
+ *   紅(2026-12-24): `--lib=<修前副本>`(不重開)→「第一次掛、第二次開得起來」與「兩次都掛」兩格紅
+ *
  * 為什麼(2026-09-25,M37):launchBrowserOrSkip 起不了瀏覽器就印 SKIPPED-ENV、exit 0。在沒有瀏覽器的沙箱那是誠實的
  * 「這次沒驗」;但在 CI 的瀏覽器 job 裡,那等於整批閘靜默通過 —— 而且另有七支閘各自抄了一份同樣的 try/catch,
  * 連「共用函式加一個旗標」都到不了它們。
@@ -214,6 +217,29 @@ function launchProvisioned({ root, browsersPath, home, options = {} }) {
   const line = /^LAUNCH-FAILED (.*)$/m.exec(r.out)?.[1] ?? ''
   report(r.status === 1 && line.includes(`revision ${REQUIRED_REVISION}`) && line.includes(PLAYWRIGHT_BROWSER_INSTALL_COMMAND) && line.includes("Executable doesn't exist"),
     'BL-021 一份對版的都沒有 → 起不來,錯誤第一行指名 revision 1255 與安裝法(Playwright 原文接在後面)', `exit=${r.status}\n${r.out}`)
+}
+
+// ── 剛開就自己關掉(當掉)→ 只再開一次;其他錯不重開 ──
+writeFileSync(join(work, 'relaunch-probe.mjs'), `
+import { launchBrowser } from ${JSON.stringify(LIB)}
+const CLOSED = 'browserType.launch: Target page, context or browser has been closed\\nBrowser logs:'
+const plans = { once: [CLOSED], twice: [CLOSED, CLOSED], other: ['browserType.launch: Timeout 180000ms exceeded.'], ok: [] }
+const errors = plans[process.env.PROBE_PLAN]
+let calls = 0
+const browserType = { async launch() { const error = errors[calls]; calls += 1; if (error) throw new Error(error); return { newContext: async () => ({}), newPage: async () => ({ context: () => ({}) }), close: async () => {} } } }
+let outcome = 'LAUNCHED'
+try { await launchBrowser({ executablePath: process.execPath }, { browserType }) } catch (error) { outcome = 'THREW ' + String(error.message).split('\\n')[0] }
+console.log('CALLS ' + calls + ' ' + outcome)
+`)
+for (const [plan, calls, outcome, notices, name] of [
+  ['ok', 1, /LAUNCHED$/m, 0, '一次就開起來 → 不重開、不印記號'],
+  ['once', 2, /LAUNCHED$/m, 1, '第一次剛開就關掉、第二次開得起來 → 開起來了,而且印出 BROWSER-RELAUNCH'],
+  ['twice', 2, /THREW browserType\.launch: Target page, context or browser has been closed$/m, 1, '兩次都剛開就關掉 → 照原樣失敗,不試第三次'],
+  ['other', 1, /THREW browserType\.launch: Timeout 180000ms exceeded\.$/m, 0, '別種錯(等到逾時)→ 不重開、照原樣丟'],
+]) {
+  const r = spawnSync(process.execPath, ['--', 'relaunch-probe.mjs'], { cwd: work, encoding: 'utf8', env: { PATH: process.env.PATH, HOME: work, PROBE_PLAN: plan }, timeout: 60_000 })
+  const out = `${r.stdout ?? ''}${r.stderr ?? ''}`
+  report(out.includes(`CALLS ${calls} `) && outcome.test(out) && (out.match(/BROWSER-RELAUNCH/g) ?? []).length === notices, `剛開就關掉:${name}`, `exit=${r.status}\n${out}`)
 }
 
 // ── 繞道掃描:沒有任何閘自己印「起不了 Chromium → SKIPPED-ENV」(那樣旗標到不了它)──

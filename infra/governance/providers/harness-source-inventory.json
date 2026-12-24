@@ -594,6 +594,10 @@
             "timeoutMs": 900000
           },
           {
+            "path": "scripts/gates/browser/overlay-shortcut-scope-invariant.mjs",
+            "timeoutMs": 720000
+          },
+          {
             "path": "scripts/gates/browser/tag-overflow-room-invariant.mjs",
             "timeoutMs": 1620000
           },

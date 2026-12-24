@@ -1107,7 +1107,7 @@ const MUTANTS = [
     what: 'ItemInlineActionButton 不看自身停用(2026-11-26 前:游標手指、滑過 / 按住照樣變色出底色;產品 canary 回報 C20)',
     file: 'patterns/element-anatomy/item-anatomy.tsx',
     expectRed: ['F-inline-disabled'],
-    apply: (src) => replaceOnce(src, /const disabled = rest\.disabled === true \|\| rest\["aria-disabled"\] === true \|\| rest\["aria-disabled"\] === "true"/, 'const disabled = false'),
+    apply: (src) => replaceOnce(src, /const disabled = loading \|\| rest\.disabled === true \|\| rest\["aria-disabled"\] === true \|\| rest\["aria-disabled"\] === "true"/, 'const disabled = loading'),
   },
   {
     id: 'sidebar-cmdb-modal-background',
