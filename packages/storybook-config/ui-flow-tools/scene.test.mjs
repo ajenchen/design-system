@@ -429,6 +429,53 @@ test('文字展開後，留在元素旁的編號也不疊在一起，不壓到�
   assert.ok(cut, '沒有一則的文字比畫面高或低，這一組資料量不到')
 })
 
+test('編號讓位時，引導線不從元素的字中間劃過', () => {
+  // 對話框底部並排兩顆按鈕，各是一條流程的起點。第二則備註講的就是右邊那顆，文字排在比按鈕低的地方。
+  const node = (from, action, notes) => ({
+    ...(from && { from, action, trigger: { name: action } }),
+    ...(notes && { notes: notes.map((text) => ({ text, target: { visibleText: '名稱' } })) }),
+  })
+  const flow = {
+    start: 'list',
+    journeys: [
+      { id: 'main', path: ['list', 'dialog', 'done'] },
+      { id: 'copy', path: ['list', 'dialog', 'copied'], branchOf: 'main', from: 'dialog' },
+    ],
+    nodes: {
+      list: node(),
+      dialog: node('list', '開啟', ['內容產生時可以隨時停止，停止後保留已經出現的字。', '接在原本內容的後面。']),
+      done: node('dialog', '取代', undefined),
+      copied: node('dialog', '複製', undefined),
+    },
+    links: [],
+  }
+  const button = { x: 373, y: 469, width: 104, height: 32 }
+  const data = {
+    width: 1440,
+    height: 900,
+    notes: { dialog: [{ x: 234, y: 345, width: 480, height: 169 }, button] },
+    edges: [
+      { from: 'list', to: 'dialog', action: '開啟', x: 236, y: 531, width: 358, height: 32 },
+      { from: 'dialog', to: 'done', action: '取代', x: 249, y: 469, width: 116, height: 32 },
+      { from: 'dialog', to: 'copied', action: '複製', ...button },
+    ],
+  }
+  for (let w = 260; w <= 710; w += 2) {
+    const g = scene(flow, data, flow.journeys[0], w, false, false)
+    for (const frame of g.frames)
+      for (const { index, beside } of frame.notes) {
+        const box = data.notes[frame.id][index]
+        const [left, top] = [frame.x + (box.x * w) / 1440, frame.y + (box.y * w) / 1440]
+        const [right, bottom] = [left + (box.width * w) / 1440, top + (box.height * w) / 1440]
+        for (const [x1, y1, x2, y2] of [beside.inside, beside.outside].flatMap((path) => (path ? segments(path) : [])))
+          assert.ok(
+            Math.max(x1, x2) <= left + 1 || Math.min(x1, x2) >= right - 1 || Math.max(y1, y2) <= top + 1 || Math.min(y1, y2) >= bottom - 1,
+            `${w} ${frame.id} ${index} 引導線劃過元素`,
+          )
+      }
+  }
+})
+
 test('整條流程的備註連續編號，同一張畫面在每一段都是同一號', () => {
   const { flow, data } = annotated()
   const scenes = [...flow.journeys, { id: 'again', path: ['list', 'form'] }].map((j) => scene(flow, data, j, 296, false, true))

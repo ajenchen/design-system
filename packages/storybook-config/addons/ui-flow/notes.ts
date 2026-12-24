@@ -145,7 +145,21 @@ function stack(wanted: number[], heights: number[], from: number, until: number,
   return { tops, cost: cost[slots] }
 }
 
-type Mark = Pick<NotePlace, 'px' | 'py' | 'at'>
+/** From above, a line to a lower card would cross the element itself. So would one
+ * from the far side to a card at the element's own height. */
+function across(
+  { at, y }: { at: NotePlace['at']; y: number },
+  side: NotePlace['side'],
+  cy: number,
+  top: number,
+  bottom: number,
+) {
+  if (at === side) return 0
+  const crossed = at === 'above' || at === 'below' ? y <= top !== cy < top : cy > top && cy < bottom
+  return crossed ? 30 : 0
+}
+
+type Mark = Pick<NotePlace, 'px' | 'py' | 'at' | 'side' | 'card'>
 type Plot = { frame: { x: number; y: number }; w: number; h: number; ratio: number; boxes: Box[] }
 /** Numbers keep their size on screen while everything around them grows, so try
  * each place at every given camera scale and judge it by the worst one. Given the
@@ -212,7 +226,10 @@ export function placeBadges(
         }[edge.at]
         const center: Center = (zoom) => ({ x: edge.x + dx / zoom, y: edge.y + dy / zoom })
         const side = edge.at === near ? 0 : edge.at === 'below' ? 5 : edge.at === 'above' ? 6 : 3
-        const prefer = skip * 0.4 + (!mark ? side : edge === edges[0] ? 0 : 10 + side)
+        const stays = edge === edges[0] && !skip
+        // A number that moves takes its line along.
+        const line = mark?.card && !stays ? across(edge, mark.side, mark.card.cy, top, bottom) : 0
+        const prefer = skip * 0.4 + line + (!mark ? side : edge === edges[0] ? 0 : 10 + side)
         const sum = prefer + Math.max(...zooms.map((zoom) => cost(center, zoom)))
         if (!best || sum < best.cost) best = { badge: { ...edge, skip }, center, cost: sum }
       }
@@ -367,8 +384,7 @@ export function placeNotes({ frame, w, h, ratio, notes, wires, taken }: Input): 
               if (crowded(px, py, near, 4)) cost += 6
               if (crowded(px, py, drawn, 3)) cost += 10
             }
-          // From above, a line to a lower card would cross the element itself.
-          if (spot.at !== side && y < item.top !== cy < item.top) cost += 30
+          cost += across(spot, side, cy, item.top, item.bottom)
           return { ...spot, turn, cy, leader, cost }
         })
         const { at, px, py, x, y, turn, cy, leader, cost } = options.reduce((a, b) => (b.cost < a.cost ? b : a))
