@@ -5566,6 +5566,48 @@ async function assertScrollStopKeys() {
     await probe.dispose()
   }
 
+  /* 步驟 11(2026-12-24):從頭按 Tab 走一遍,表裡每一個停得了的都到過剛好一次;Shift+Tab 走一遍 = 反過來的同一份。
+   *   三組都是改成單一捲動盒之後才壞的(data-table.tsx bodyTabOrder / hasTabStopBetween):
+   *   空狀態裡的按鈕不在順序裡,兩個方向都跳過;格子裡再放一張表,內層的按鈕算了兩次,往下 Tab 一直繞;
+   *   內層那張表自己可勾選又要捲,勾選框全被當成排在捲動區之後,從外面 Tab 進來整段跳過。
+   *   儀器:每一組該有的那幾種停點真的都在(空狀態的按鈕 / 兩張內層表各自的捲動區停點)。 */
+  {
+    const walkAll = async (key) => {
+      await page.evaluate(() => document.activeElement?.blur())
+      const seen = []
+      while (seen.length < 80) {
+        await page.keyboard.press(key)
+        await settled()
+        const at = await page.evaluate(() => (document.activeElement === document.body ? -1 : window.__tabStops.indexOf(document.activeElement)))
+        if (at < 0 && (await page.evaluate(() => document.activeElement === document.body))) break
+        if (seen.push(at) !== new Set(seen).size) break
+      }
+      return seen
+    }
+    for (const [label, cfg, ready, stops] of [
+      ['空表格(空狀態有按鈕、要橫捲)', { cols: ['t_string', 't_number', 't_select', 't_bool'], width: 420, rowCount: 0, emptyAction: true }, '[data-datatable-empty] button', { '[data-datatable-empty] button': 1, '[data-datatable-scroll-stop]': 1 }],
+      ['格子裡的表格(可勾選、要捲、每列有按鈕)', { cols: ['t_string', 'c_inner_tabs'], width: 420, rowCount: 2, actions: 1, selectable: 'multi' }, '[data-first-line-inner] [data-row-index="1"]', { '[data-first-line-inner] [data-datatable-scroll-stop]': 2, '[data-datatable-scroll-stop]': 3, '[data-first-line-inner] [data-row-actions] button': 4 }],
+    ]) {
+      await loadStory(firstLineUrl({ size: 'md', hug: false, rows: 'single', ...cfg }), ready)
+      const missing = await page.evaluate((stops) => {
+        window.__tabStops = [...document.querySelectorAll('[data-first-line-fixture] :is(a[href], button, input, select, textarea, [tabindex])')]
+          .filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert], [aria-hidden="true"]') && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden')
+        return Object.entries(stops).filter(([sel, n]) => window.__tabStops.filter((el) => el.matches(sel)).length !== n).map(([sel]) => sel)
+      }, stops)
+      if (missing.length) { record('I32', `Tab 走一遍:${label}:儀器`, false, `INSTRUMENT-FAIL 停點數不對:${missing.join('、')}`); continue }
+      const total = await page.evaluate(() => window.__tabStops.length)
+      const names = (list) => page.evaluate((list) => list.map((i) => { const el = window.__tabStops[i]; return el ? (el.getAttribute('aria-label') ?? el.textContent ?? el.tagName).trim().slice(0, 16) : '不在表裡' }), list)
+      const forward = await walkAll('Tab')
+      const backward = await walkAll('Shift+Tab')
+      const skipped = [...Array(total).keys()].filter((i) => !forward.includes(i))
+      record('I32', `Tab 走一遍:${label}每一站剛好到一次`, forward.length === total && !skipped.length && !forward.includes(-1),
+        `${total} 站走到 ${forward.length} 站;跳過 ${JSON.stringify(await names(skipped))};最後停在 ${JSON.stringify(await names(forward.slice(-1)))}`)
+      record('I32', `Shift+Tab 走一遍:${label}是反過來的同一份`, backward.length === total && backward.every((i, k) => i === forward[total - 1 - k]),
+        `${total} 站走到 ${backward.length} 站;順序 ${JSON.stringify(await names(backward))}`)
+    }
+    await page.evaluate(() => document.activeElement?.blur())
+  }
+
   /* 步驟 4、5(2026-09-26,M37「有游標」要量的是「游標格此刻畫得出來」,不是「id 還有值」):
    *   4. 游標所在的列被篩掉 → 游標清掉;Tab 進表從第一列重新起算,仍恰好一個框。
    *      修前:id 留著、格不在列模型裡 → 格上沒框、根節點也不畫(`hasCellCursor` 讀 id 非空)= 鍵盤聚焦零指示。

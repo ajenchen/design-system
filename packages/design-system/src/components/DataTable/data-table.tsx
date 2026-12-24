@@ -6815,14 +6815,17 @@ function DataTableInner<TData extends RowData>(
   // 捲動盒裡按 Tab / Shift+Tab 時照 main 的順序找下一站:表頭控件 → 左面板各列 → 捲動區停點 → 中面板各列 → 右面板各列
   //(判準同瀏覽器,`lib/focus-after-trigger.ts` tabbableOrder)。到頭(第一站往前、最後一站往後)先把焦點放到捲動盒 DOM 的同一頭,
   // 不攔預設動作,由瀏覽器從那裡往外走 —— 出口的鄰居與 main 相同。從表後面 Shift+Tab 進來時另見 onBodyFocusIn。
-  // 子元件自己處理 Tab(defaultPrevented)時不攔;焦點不在這幾類停點上(例:浮層編輯器)也不攔。
+  // 子元件自己處理 Tab(defaultPrevented)時不攔;焦點不在捲動盒的 Tab 路上(例:掛到 body 的浮層編輯器)也不攔。
+  // 只搬停點這一站,其餘照 DOM(2026-12-24):修前逐區重新收集,空表格那一塊沒收到(空狀態裡的按鈕走不到),
+  // 格子裡再放一張表時內層的列也被收進來、同一顆出現兩次(往下 Tab 繞圈出不去)。
+  /** 捲動盒裡排在捲動區停點之前的只有**自己這張表**的表頭與左釘選區;中 / 右區、空狀態、格子裡另一張表的控件都在停點之後。 */
+  const isBeforeScrollStop = React.useCallback((box: HTMLElement, el: Element) =>
+    [box.querySelector('.dtHeaderRowGroup'), rowsContainerRef.current?.querySelector(':scope > [data-datatable-panel="left"]')].some((part) => part?.contains(el)), [])
   const bodyTabOrder = React.useCallback((box: HTMLElement, dom: HTMLElement[]) => {
-    const lanes = (side: 'left' | 'center' | 'right') =>
-      [...box.querySelectorAll<HTMLElement>(`[data-datatable-rows] > [data-datatable-panel="${side}"]`)].flatMap((lane) => tabbableOrder(lane))
-    const header = box.querySelector<HTMLElement>('.dtHeaderRowGroup')
     const stop = scrollStopRef.current
-    return [...(header ? tabbableOrder(header) : []), ...lanes('left'), ...(stop && dom.includes(stop) ? [stop] : []), ...lanes('center'), ...lanes('right')]
-  }, [])
+    if (!stop || !dom.includes(stop)) return dom
+    return [...dom.filter((el) => isBeforeScrollStop(box, el)), stop, ...dom.filter((el) => el !== stop && !isBeforeScrollStop(box, el))]
+  }, [isBeforeScrollStop])
   // 用 Tab / Shift+Tab 從表外走進來:瀏覽器落在捲動盒 DOM 的第一站 / 最後一站,main 的順序那一站可能是別的元素 → 轉過去。
   //   往前進來:DOM 第一站是第一列中間的控件,main 是捲動區停點(表頭沒有控件、沒有左釘選控件的表;修前停點往前按 Tab 永遠走不到);
   //   往回進來:DOM 最後一站是捲動區停點,main 是右 / 中 lane 最後一個控件(修前從停點再往回就直接到表頭,中 / 右區的控件整段跳過)。
@@ -7139,10 +7142,12 @@ function DataTableInner<TData extends RowData>(
   // 要把焦點送出容器時先聚焦邊界那一格,同檔 #L312-L331 `forceFocusOutOfContainer`)。
   // 判準在按鍵 / 聚焦當下讀 DOM(不另存狀態):勾選框 / 單選鈕 / 表頭控件誰在 Tab 路上,在 DOM 上讀最直接(單選鈕的停點 2026-12-10 BL-366 起由 `radioTabStopId` 給)。
   const hasTabStopBetween = (root: HTMLElement, center: HTMLElement): boolean => {
+    const box = centerBodyRef.current
     for (const el of root.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]')) {
       if (el === center || (center.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return false
-      // 中 / 右 lane 的格內控件在 DOM 上排在停點之前,Tab 順序卻在停點之後(onBodyTabKey,同 main)—— 不算「之間」
-      if (el.closest('[data-datatable-rows] [data-datatable-panel="center"], [data-datatable-rows] [data-datatable-panel="right"]')) continue
+      // 捲動盒裡 DOM 排在停點之前、Tab 順序卻在停點之後的(bodyTabOrder)不算「之間」。認自己這張表的區塊,不用選擇器往外找:
+      // 這張表若放在另一張表的格子裡,往外找會認到外層那張,自己的全選框與列勾選框全被當成在停點之後、整段跳過
+      if (box?.contains(el) && !isBeforeScrollStop(box, el)) continue
       if (el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled && !el.closest('[inert]') && el.getClientRects().length > 0) return true
     }
     return false

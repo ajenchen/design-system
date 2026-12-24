@@ -80,6 +80,9 @@ try {
   //   優先級選單(I40 的儀器對照)不含這些字,不受影響 —— 對照組紅在產品斷言上,不是儀器失效。
   const BREAK = '<script>'
     // 對話框內按 Tab 到表格停點又被送回首站。只動既有 Dialog 夾具，I32 要抓到焦點移動兩次。
+    // I32 步驟 11(2026-12-24):空狀態的按鈕一拿到焦點就放掉 = 不在 Tab 順序裡;內層表列動作按 Tab 送回同一張表的第一顆勾選框 = 繞圈出不去。
+    + 'document.addEventListener("focusin",function(e){if(e.target.matches("[data-first-line-fixture] [data-datatable-empty] button"))e.target.blur()},true);'
+    + 'document.addEventListener("keydown",function(e){if(e.key!=="Tab"||e.shiftKey||!e.target.matches("[data-first-line-inner] [data-row-actions] button"))return;e.preventDefault();e.stopImmediatePropagation();e.target.closest("[data-first-line-inner]").querySelector("[data-row-index] [role=checkbox]").focus()},true);'
     + `document.addEventListener("focusin",function(e){if(e.target.matches("[data-first-line-dialog] [data-datatable-scroll-stop]")){var d=e.target.closest('[role="dialog"]');queueMicrotask(function(){d.querySelector("button").focus()})}},true);`
     + 'document.addEventListener("click",function(e){var t=e.target;if(t&&t.getAttribute&&t.getAttribute("data-column-id")==="__select__")e.stopImmediatePropagation()},true);'
     + 'document.addEventListener("keydown",function(e){var t=e.target&&e.target.tagName;if((e.shiftKey&&/^Arrow/.test(e.key))||(e.key==="F2"&&(t==="INPUT"||t==="TEXTAREA")))e.stopImmediatePropagation()},true);'
@@ -389,6 +392,7 @@ try {
   else if (!/✗ I44 \| 一般模式 勾選格:點格裡空白處/.test(text)) { console.error('✗ 拿掉布林格延伸區後 I44「一般模式 勾選格 點空白處」那條沒有紅 —— 不能證明整格切換會被量到\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I44 \| 一般模式 勾選格:滑過格裡空白處/.test(text)) { console.error('✗ 拿掉布林格延伸區後 I44「滑過空白處」那條沒有紅 —— 不能證明滑過回饋 ≡ 點擊範圍會被量到\n' + text.slice(-1500)); ok = false }
   else if (!text.split('\n').some((l) => l.startsWith('✗ I32 | Esc 之後根節點的框沿四邊逐點 2px'))) { console.error('✗ 拿掉根節點焦點框的疊畫層後 I32「Esc 之後根節點的框沿四邊逐點」那條沒有紅 —— 不能證明表頭蓋掉內側 1px 會被抓(㉝)\n' + text.slice(-1500)); ok = false }
+  else if (!['空表格', '格子裡的表格'].every((name) => text.split('\n').some((l) => l.startsWith(`✗ I32 | Tab 走一遍:${name}`) && !l.includes('INSTRUMENT-FAIL')))) { console.error('✗ 空狀態的按鈕不收焦點、內層表按 Tab 繞圈後 I32「Tab 走一遍」兩組沒有都紅 —— 不能證明走不到 / 繞圈會被抓\n' + text.split('\n').filter((l) => l.includes('走一遍')).join('\n')); ok = false }
   else if (!text.split('\n').some((l) => l.startsWith('✗ I32 | Dialog 表格末端從最後勾選框按 Tab 只到捲動區') && l.includes('"events":["stop","BUTTON"]'))) { console.error('✗ Dialog 已把焦點從停點搬回按鈕，I32 未抓到同一鍵兩次移動\n' + text.slice(-1500)); ok = false }
   else if (!text.split('\n').some((l) => l.startsWith('✗ I32 | 捲動區停點的框沿四邊逐點 2px'))) { console.error('✗ 停點框出現時把列容器抬到框上面後 I32「捲動區停點的框沿四邊逐點」那條沒有紅 —— 不能證明格內容蓋過停點框會被抓(㉞)\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I33 \| 開關格已選的格再點空白處 → 切換值/.test(text)) { console.error('✗ 拿掉布林格延伸區後 I33「已選再點切換」那條沒有紅 —— 不能證明 I33 續會紅\n' + text.slice(-1500)); ok = false }
