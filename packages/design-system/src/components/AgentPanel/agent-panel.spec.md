@@ -287,6 +287,7 @@ traits:
 
 - **開啟時焦點進面板**(同 Dialog / Sheet;落在輸入盒),並排與浮層、鍵盤與指標同一條 —— 入口鈕在面板開著時卸載,不搬的話焦點掉到 body([W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/) 要求畫面上一定有看得到的焦點)。
 - 並排只認**從關到開**那一次:掛上時就開著(例:頁面載入)、或版面讓它重新露出來,不搶焦點;藏著時被打開、之後才露出來的也不搶(露出來那一刻使用者可能已經在做別的事)。先例:[CopilotKit](https://github.com/CopilotKit/CopilotKit/blob/e90f955786dc4445dd7c4dc4f79f30b4bcf20e5b/packages/react-core/src/v2/components/chat/CopilotChatInput.tsx#L286-L295) 只在從關到開那一次搬、[EUI](https://github.com/elastic/eui/blob/c7619e027f78a9745271226cd85e73e0af360c06/packages/eui/src/components/flyout/flyout.component.tsx#L1330-L1344) 回到前景不補搬。【掛上時就開著不搶:AI 推導,各家不一致】
+- **產品程式打開並排面板、焦點正在頁面的文字欄位裡 → 不搶**,接著打的字留在原欄位。使用者自己打開的(入口鈕、快捷鍵,含從欄位裡按快捷鍵)照上面移到輸入盒;浮層一律移,底下的欄位已經不能用。【AI 推導:焦點仍在看得到的欄位上,不搬也符合 WCAG 2.4.3】
 - **用鍵盤關閉**(浮層時 Esc、焦點在 × 上按 Enter / 空白鍵)後焦點回入口鈕 —— 還給關閉時重新掛上的那一顆(`AgentPanelDock`)。用指標關閉(點 ×、點遮罩)不搬焦點:被程式聚焦的入口鈕會自己彈出提示,點完 × 冒出一個提示不是使用者要的(閘 `scripts/gates/browser/overlay-detached-anchor-invariant.mjs` A)。
 - 因版面被連帶關閉(「版面規則」§4)時焦點回 Main(同檔 §10)。
 
