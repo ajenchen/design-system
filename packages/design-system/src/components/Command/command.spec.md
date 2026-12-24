@@ -76,8 +76,10 @@ Consumer 保留 cmdk 原結構、使用 `<CommandInput>` / `<CommandList>` / `<C
 - **沒有搜尋框的清單自己佔一站**(2026-12-22【AI 推導:`../../patterns/overlay-surface/overlay-surface.spec.md`「預設:浮層的 body 是一份可選清單 → 走選單列」的「容器必須提供鍵盤與 listbox 結構」】):清單放在 Dialog / Sheet / Popover 主體裡、沒有 `CommandInput` 時,`Tab` 停在清單,`↑` / `↓` 換列,`Enter` 或空白鍵選這一列(勾選清單 = 勾 / 取消),再按 `Tab` 離開到底部按鈕;浮層打開時焦點也落在清單(`../Dialog/dialog.spec.md`「開啟落點」)。
   - 清單長到要捲也只佔這一站:外面的捲動區讓開(`../ScrollArea/scroll-area.spec.md`「鍵盤捲動」的 `{-1}`)。
   - 有搜尋框時焦點停在搜尋框,清單自己不佔一站;長到要捲時,外面的捲動區照預設佔一站(`../ScrollArea/scroll-area.spec.md`「鍵盤捲動」)。
+  - 沒有一列 `↑` / `↓` 停得到時(空的、載入中、全部停用)也不佔,浮層打開時焦點照「開啟落點」往下找。全部停用但帶 `disabledReason` 的停得到,照樣佔一站,打開時焦點一樣不落在清單。
+  - 搜尋框、選項、停用後來才換的,當下跟著改。
   - SelectMenu 的清單不算在內:它的 `Tab` 與空白鍵由觸發欄位那一套管(`../SelectMenu/select-menu.spec.md`「A11y 預設」)。
-  - 機制 `command-row-roles.ts` `useListTabStop`;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-open-landing-list。
+  - 機制 `command-row-roles.ts` `useListTabStop`;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-open-landing-list、F-open-landing-no-option、F-list-stop-follows。
 - **列上有操作鈕的清單是格狀清單**(2026-12-22 BL-790【AI 推導,畫面與鍵盤不變】):任何一列放了操作鈕(`endContent` 裡的改名 / 封存 / 靜音)→ 整份清單改成 `grid`、群組 `rowgroup`、每一列 `row`、列的內容一格 `gridcell`(字與鈕同一格),搜尋框 `aria-haspopup="grid"`;沒有操作鈕的清單照舊 `listbox` / `option`。
   - 理由:`option` 裡的東西讀屏當成一段字,鈕念不到、操作不到(W3C APG Listbox 逐字「To present a list of interactive elements, see the Grid Pattern」,<https://www.w3.org/WAI/ARIA/apg/patterns/listbox/>)。
   - 由 Command 根自動判,使用端不用傳;實作 `command-row-roles.ts`。
