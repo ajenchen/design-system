@@ -356,9 +356,6 @@ test('檢閱畫面可逐層選取、翻頁、量距，換選後拒收舊圖層�
   // 只選到按鈕時，圖層清單就說得出裡面是哪一個圖示。
   const [part] = createRecordedLayers(withIcon, nodes[1].spec).payload().layers.children
   assert.deepEqual({ within: part.within, icon: part.icon }, identity)
-  // 取景時分不清是誰畫的，重看時也要說得出是「分不清」，不能變成「無」。
-  const vague = { ...withIcon, nodes: withIcon.nodes.map((node, i) => i === 2 ? { ...node, spec: { ...node.spec, unsure: true } } : node) }
-  assert.deepEqual(createRecordedLayers(vague, nodes[1].spec).payload().layers.children.map((layer) => layer.unsure), [true])
   const model = createRecordedLayers(frame, initial)
   const send = command => model.command({ owner: model.owner, ...command })
   const layers = () => model.payload().layers

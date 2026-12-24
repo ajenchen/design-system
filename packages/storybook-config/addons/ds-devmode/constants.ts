@@ -59,8 +59,6 @@ export interface Layer {
   component?: string
   /** Public component whose own markup, or control, contains it. */
   within?: string
-  /** A component around it takes functions, so nobody can tell whether it drew this element. */
-  unsure?: true
   /** What the icon package calls this icon. An icon drawn elsewhere has none. */
   icon?: import('./utils/component').IconName
   tag: string
@@ -87,7 +85,6 @@ export interface InspectPayload {
   /** Same identity as the layer list. Older captures have none of it. */
   component?: string
   within?: string
-  unsure?: true
   icon?: Layer['icon']
   /** Request the matching live layer only for advanced prototype tools. */
   liveState?: 'idle' | 'loading' | 'changed' | 'unavailable'
