@@ -55560,8 +55560,8 @@
                   "anchor": "const display = (node: Layer) => nameOf(pickMode === 'dom'"
                 },
                 {
-                  "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:653",
-                  "anchor": "{node.icon ? <span className=\"name\">{nameOf(node.name, node)}</span>"
+                  "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:684",
+                  "anchor": "<span className=\"name\">{nameOf(node.name, node)}</span>"
                 }
               ],
               "reason": "「二題都可以」:三種檢視就照補給他看的那張圖:展開階層、切到 DOM、面板放下面都寫得出名稱"

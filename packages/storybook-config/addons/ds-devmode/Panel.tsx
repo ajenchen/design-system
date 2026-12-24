@@ -681,7 +681,7 @@ function LayerNav({
   const row = (node: Layer, note: string) => (
     <>
       <Glyph name={symbolFor(node.tag)} />
-      {node.icon ? <span className="name">{nameOf(node.name, node)}</span> : node.name} <code>&lt;{node.tag}&gt;</code>
+      <span className="name">{nameOf(node.name, node)}</span> <code>&lt;{node.tag}&gt;</code>
       <ComponentName node={node} />
       <small>{note}</small>
     </>

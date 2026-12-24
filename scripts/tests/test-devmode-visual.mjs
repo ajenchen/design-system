@@ -676,6 +676,29 @@ async function checkWaiting(origin) {
   ])
 }
 
+/** 展開的階層:標籤不斷開，字不超出自己那一列，截短的名稱停上去看得到全文。「目前選取」的圖層名稱寫完整，也寫元件名稱；
+ * 面板夠寬時整列看得到。component 是「目前選取」的元件，cut 是截短了幾個名稱。 */
+const readTrail = (trail, component, wide) => trail.evaluate((list, { component, wide }) => {
+  const problems = [], lines = (el) => { const all = document.createRange(); all.selectNodeContents(el); return [...all.getClientRects()].filter((r) => r.width) }
+  let cut = 0
+  if (list.scrollWidth > list.clientWidth) problems.push('要左右捲才看得完')
+  for (const row of list.children) {
+    const [name, origin] = ['.name', '.component'].map((part) => row.querySelector(part)), current = row.matches('[aria-current]')
+    const say = (what) => problems.push(`的「${row.textContent.trim()}」${what}`)
+    if (new Set(lines(row.querySelector('code')).map((r) => r.top)).size > 1) say('標籤斷成兩行')
+    if (Math.max(...lines(row).map((r) => r.bottom)) > row.getBoundingClientRect().bottom) say('超出自己那一列')
+    for (const [part, hint] of [[name, row.title], [origin, origin?.title]]) {
+      if (!part || part.scrollWidth <= part.clientWidth) continue
+      cut += 1
+      if (!hint.includes(part.textContent)) say(`的「${part.textContent}」被截短，停上去也看不到全名`)
+    }
+    if (!current) continue
+    if ((origin?.textContent ?? '無') !== component) say(`沒有寫元件「${component}」`)
+    if (wide && row.getBoundingClientRect().bottom > list.getBoundingClientRect().bottom) say('沒有整列露出來')
+  }
+  return { problems, cut }
+}, { component, wide })
+
 /** 元件和圖示的名稱比面板晚到。第一次選取時，從選到、出現等待提示到名稱到齊，下面的內容一次都不能移，標題區每一刻都要對齊。
  * rows 是名稱到齊後「元件」「圖示來源」的值，寫開頭的字。空字串是留白，不能有字。 */
 const FIELD_STORY = 'design-system-components-combobox-展示--remote-search-hint'
@@ -687,7 +710,7 @@ const LATE_NAMES = [
   { side: 'bottom', story: 'design-system-components-alert-展示--fixed', pick: 'svg', title: '圖示', rows: ['Status', '不在 lucide-react 裡'] },
   // 前兩個子層並排剛好放得下，補上元件名稱就放不下。名稱到了不能多折一行。
   { story: FIELD_STORY, pick: '[data-field-mode]', title: '欄位', rows: ['Combobox'] },
-  // early:名稱還沒到就先展開階層。名稱到了有一列會折行，下面仍不能動。
+  // early:名稱還沒到就先展開階層。名稱到了放不下，標籤仍不能斷開，下面也不能動。
   { width: 320, story: FIELD_STORY, pick: '[data-field-mode]', title: '欄位', rows: ['Combobox'], early: true },
   // 不是元件的圖層最後沒有名稱，也不能少一列。
   { story: FIELD_STORY, pick: 'div:has(> div > [data-field-mode])', at: { x: 40, y: 4 }, title: '容器', rows: ['無'] },
@@ -700,6 +723,8 @@ const LATE_NAMES = [
   // 格子本身屬於表格。按住 Ctrl 點到裡面的字，分不清是誰畫的就留白，那一列照樣在，高度也不變。
   { story: TABLE_STORY, pick: '[role="cell"]', at: { x: 4, y: 4 }, title: '儲存格', rows: ['DataTable 內'] },
   { story: TABLE_STORY, pick: '[role="cell"] span.text-fg-muted:not([data-ds-component])', deep: true, title: '文字', rows: [''] },
+  // 階層很多，清單自己捲動。面板很窄時，字也不能疊到下一列。
+  { width: 280, story: TABLE_STORY, pick: '[role="cell"]', at: { x: 4, y: 4 }, title: '儲存格', rows: ['DataTable 內'], early: true },
 ]
 /** 標題區的規則，面板在右側和下方都一樣。第一行只有標題，最右邊是「父層」「階層」。往下每一列都是標籤和值：標籤對著值的第一行，
  * 值從同一條線開始，列和列之間是面板原有的那種線。整個元素的尺寸在下面第一個段落標題的最右邊。 */
@@ -748,6 +773,7 @@ async function checkLateNames(origin) {
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
     const wrong = [], starts = {}
+    let cutNames = 0
     for (const { side = 'right', width, story, pick, at, deep, title, rows, compare, early } of LATE_NAMES) {
       if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
       await page.goto(`${origin}/?path=/story/${encodeURIComponent(story)}&panel=${side}`)
@@ -797,11 +823,8 @@ async function checkLateNames(origin) {
         await unfold.press('Enter')
         await addonStep(`「${story}」按 Enter 沒有${open ? '展開' : '收起'}階層`, trail.waitFor({ state: open ? 'visible' : 'detached', timeout: STEP_TIMEOUT_MS }))
       }
-      const heights = () => trail.evaluate((el) => ({ all: el.offsetHeight, rows: [...el.children].map((row) => row.offsetHeight).join('、') }))
-      let opened
       if (early) {
         await fold(true)
-        opened = await heights()
         await page.evaluate(() => { for (const part in window.tops) delete window.tops[part] })
       }
       release()
@@ -810,13 +833,9 @@ async function checkLateNames(origin) {
       if (said.length !== rows.length || rows.some((text, i) => (text ? !said[i].startsWith(text) : said[i]))) wrong.push(`${where}名稱到齊後寫「${said.join('」「')}」，應該是「${rows.join('」「')}」`)
       await steady(early ? '名稱還沒到就展開階層，名稱到齊時' : '等名稱到齊時')
       if (early) {
-        // 收起再展開是平常的樣子。每一列要跟平常一樣高，字才不會疊在一起。平常比名稱到之前高，才證明真的有列折行。
-        const kept = await heights()
-        await fold(false)
-        await fold(true)
-        const usual = await heights()
-        if (usual.all <= opened.all) throw new InstrumentStepError(`「${story}」的階層在名稱到了以後沒有折行，量不出下面會不會動`)
-        if (usual.rows !== kept.rows) wrong.push(`${where}名稱到齊時，階層每一列高 ${kept.rows} px，平常是 ${usual.rows} px`)
+        const { problems, cut } = await readTrail(trail, rows[0], !width)
+        for (const problem of problems) wrong.push(`${where}階層${problem}`)
+        cutNames += cut
         await fold(false)
       }
       await layout('名稱到齊後')
@@ -870,6 +889,7 @@ async function checkLateNames(origin) {
     }
     for (const [place, all] of Object.entries(starts)) if (all.size > 1) wrong.push(`${place}換選時，值的左緣會左右移：${[...all].join('、')} px`)
     if (wrong.length) throw new AddonStepError(wrong.join('；'))
+    if (!cutNames) throw new InstrumentStepError('階層裡沒有放不下的名稱，量不出每一列是不是一行')
   } finally {
     await browser.close()
   }

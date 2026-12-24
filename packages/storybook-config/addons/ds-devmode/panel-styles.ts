@@ -54,12 +54,15 @@ export const panelStyles = `
   & :is(.parts,.trail) .component {padding-block:1px}
   & .trail {display:grid;gap:1px;max-height:195px;overflow:auto;border:1px solid var(--line);border-radius:7px;padding:4px}
   & .trail button, & .trail [aria-current] {display:flex;align-items:center;justify-content:start;gap:6px;text-align:left;padding:5px 8px}
-  /* The title may be cut short, so the names are always complete here, where the keyboard can reach. */
-  & .trail [aria-current] {flex-wrap:wrap;color:var(--token);background:var(--chip);border-radius:5px;font-weight:600}
-  & .trail [aria-current] .component {background:var(--paper)}
-  & .trail small {color:var(--sub);margin-left:auto;white-space:nowrap;font-size:11px}
-  & .trail code {color:var(--sub);font-size:11px}
-  & .trail .name ~ * {flex:none}
+  & .trail :is(code,small) {flex:none;color:var(--sub);white-space:nowrap;font-size:11px}
+  & .trail small {margin-left:auto}
+  /* The title may be cut short, so the name is always complete here, where the keyboard can reach. The component is cut
+     while a few letters of it fit beside the name, and else has the next line. The note of four characters is as high
+     as the component, and always ends the line that the component is on. */
+  & .trail [aria-current] {position:relative;flex-wrap:wrap;color:var(--token);background:var(--chip);border-radius:5px;font-weight:600}
+  & .trail [aria-current] .name {overflow:visible;overflow-wrap:anywhere;white-space:normal}
+  & .trail [aria-current] .component {flex:1 1 6em;max-width:max-content;margin-right:calc(4*11px + 6px);background:var(--paper)}
+  & .trail [aria-current] .component + small {display:flex;align-items:center;position:absolute;right:8px;bottom:5px;height:calc(11px*1.4 + 2px)}
   /* Label and value. Down the whole panel the values start on one line, and a label stays beside the
      first line of its value. That line is as high as the name of a component, so a row never changes
      when a name takes the place of a note. */
@@ -82,7 +85,8 @@ export const panelStyles = `
   & .part-list button {max-width:100%;gap:6px;border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-weight:550}
   & .part-list svg {color:var(--token)}
   /* Short of room, the name an engineer can import is the last to be cut. */
-  & .part-list svg + span {flex-shrink:9999}
+  & .part-list svg + span, & .trail .name {flex-shrink:9999}
+  & .trail .name {min-width:2em}
   & .part-list span, & .trail .name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   & .part-list small {flex:none;color:var(--sub);white-space:nowrap;font-size:11px;font-weight:400}
   & .pager {color:var(--sub)}
