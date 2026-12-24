@@ -1279,7 +1279,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7937321877e5c34c27dae36c0d507d21cd42fa3f46a8f11a284b8b4a52b6faa4.blob",
-      "sha256": "b4d40827f93542328c97c806b7b1a44d5cb1535f31fbf45ad9611302d2f2d4d4",
+      "sha256": "c01b07f8679f437fb9a110be36558848a40004435846fbb5b596b0483b6fbb0c",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": "scripts/lint-ds-internal-imports.mjs"
@@ -1623,7 +1623,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "7aec5187ab7f670fa41882f117f4f1318377822798960c1f6ef8619eebeb0b77",
+      "sha256": "b0608b9f3cebc474ff9c531a5222b3b28c8560b63925092aa88d7d2b84fd2028",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -3959,7 +3959,7 @@
     {
       "schemaVersion": 1,
       "file": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "b4d40827f93542328c97c806b7b1a44d5cb1535f31fbf45ad9611302d2f2d4d4",
+      "sha256": "c01b07f8679f437fb9a110be36558848a40004435846fbb5b596b0483b6fbb0c",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": null

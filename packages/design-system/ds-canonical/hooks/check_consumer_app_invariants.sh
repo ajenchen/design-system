@@ -238,7 +238,70 @@ EOF
 exit 2
 }
 
+# @ds-misuse-allow 只放行寫了理由的那一處(同一行,或緊接上一行的獨立註解;理由至少 8 個字,與 lint-ds-internal-imports.mjs 同一個判法):
+# 把那一行的程式換成空白再判;開標籤或模板字串從那一行開始、跨到後面幾行的,換到它結尾。以前一句標記放行整個檔、三十幾條規則一起不跑。
+_r3_drop_allowed() {
+  [[ "$1" == *'@ds-misuse-allow:'* ]] || { printf '%s' "$1"; return 0; }
+  local masked
+  masked=$(printf '%s' "$1" | governance_mask_comments) || return 70
+  # 兩份一起走 stdin(大檔放進環境變數會超過系統上限)
+  printf '%s\0%s' "$1" "$masked" | perl -0777 -e '
+    use strict; use warnings;
+    my ($text, $masked) = split /\0/, <STDIN> // "", 2;
+    my @raw = split /\n/, $text, -1; my @code = split /\n/, $masked, -1;
+    push @code, "" while @code < @raw;
+    my $view = join "\n", @code[0 .. $#raw]; my (@at, %cover); my $at = 0;
+    for (@code[0 .. $#raw]) { push @at, $at; $at += length($_) + 1 }
+    for my $i (0 .. $#raw) {
+      next unless $raw[$i] =~ m{\@ds-misuse-allow:\s*(.*)};
+      (my $reason = $1) =~ s{\s*\*/.*}{}; utf8::decode($reason);
+      next if length($reason) < 8 || $reason !~ /[\p{L}\p{N}]/;
+      my $n = $i;
+      # 獨立註解管下一行;註解還沒寫完(多行)就接著往下找到第一行程式
+      if ($code[$n] !~ /[^\s{}]/) { $n++; $n++ while $n < $#raw && $code[$n] !~ /\S/ && $raw[$n] =~ /\S/ }
+      $cover{$n} = 1 if $n <= $#raw;
+    }
+    for my $n (keys %cover) {
+      my ($from, $to) = ($at[$n], $at[$n] + length $code[$n]); my $end = $to;
+      pos($view) = $from;
+      while ($view =~ /(?<![\w)\]])<[A-Za-z][\w.]*/g && $-[0] < $to) {
+        my ($k, $depth) = ($+[0], 0);
+        pos($view) = $k;
+        while ($view =~ /("[^"]*"|\x27[^\x27\n]*\x27|\x60[^\x60]*\x60|[{}>])/g) {
+          my $t = $1;
+          if ($t eq "{") { $depth++ } elsif ($t eq "}") { last if --$depth < 0 }
+          elsif ($t eq ">" && !$depth) { $end = pos $view if pos($view) > $end; last }
+        }
+        pos($view) = $k;
+      }
+      my $before = () = substr($view, 0, $from) =~ /\x60/g; my $inside = () = $code[$n] =~ /\x60/g;
+      if ($before % 2 == 0 && $inside % 2) { my $close = index $view, "\x60", $to; $end = $close + 1 if $close + 1 > $end }
+      (my $gap = substr $text, $from, $end - $from) =~ s/[^\n]/ /g;
+      substr($text, $from, $end - $from) = $gap;
+    }
+    print $text;
+  '
+}
+
 r3_ds_primitive_misuse() {
+[[ "$CONTENT" == *'@ds-misuse-allow:'* ]] || { _r3_rules; return; }
+( R3_ALLOWED_LINES=1; _r3_rules ) 2>"$_CAPTURE_DIR/r3.allowed"
+local rc=$?
+if [ "$rc" = 2 ]; then
+  # 拿掉放行的那一行,可能連帶拿掉別條規則要看的字(例:SelectionItem):原文沒有的違規不算。
+  ( _r3_rules ) 2>"$_CAPTURE_DIR/r3.original"
+  case $? in
+    0) exit 0 ;;
+    2) _confirmed_violations "$_CAPTURE_DIR/r3.allowed" "$_CAPTURE_DIR/r3.original" >"$_CAPTURE_DIR/r3.kept" || exit 0
+       cat "$_CAPTURE_DIR/r3.kept" >&2; exit 2 ;;
+    *) cat "$_CAPTURE_DIR/r3.original" >&2; exit 70 ;;
+  esac
+fi
+cat "$_CAPTURE_DIR/r3.allowed" >&2
+exit "$rc"
+}
+
+_r3_rules() {
 set -uo pipefail
 
 # Cover BOTH stories AND production .tsx in consumer apps;.css 只跑 Pattern 8(字級 / 色值 / shadow,BL-713,下方 R3_CSS 段)
@@ -248,6 +311,10 @@ case "$FILE" in *.css) R3_CSS=1 ;; *) R3_CSS=0 ;; esac
 if grep -qE 'packages/design-system/src/|node_modules/' <<<"$FILE"; then exit 0; fi
 
 [ -z "$CONTENT" ] && exit 0
+
+if [ "${R3_ALLOWED_LINES:-0}" = 1 ]; then
+  CONTENT=$(_r3_drop_allowed "$CONTENT") || governance_hook_integrity_fail 'ds-misuse-allow line filter failed'
+fi
 
 # PostToolUse Edit payloads contain only the changed fragment. Native table classification needs
 # the complete, now-written file to prove that a table belongs to one bounded contentEditable
@@ -260,6 +327,9 @@ if { [ "$TOOL" = "Edit" ] || [ "$TOOL" = "MultiEdit" ]; } \
     printf '🚨 GOVERNANCE_INTEGRITY: cannot read consumer file for native-table classification:%s\n' "$FILE" >&2
     exit 70
   }
+  if [ "${R3_ALLOWED_LINES:-0}" = 1 ]; then
+    TABLE_FILE_CONTEXT=$(_r3_drop_allowed "$(governance_real_markers "$TABLE_FILE_CONTEXT")") || governance_hook_integrity_fail 'ds-misuse-allow line filter failed'
+  fi
   # Keep the exact proposed fragment in the evidence set. Provider-normalized replay may carry a
   # complete patch while the synthetic/read-only fixture has not persisted it to disk; replacing
   # the fragment with stale file bytes would turn raw-table violations into false greens. The full
@@ -281,9 +351,6 @@ JSX_RULE_MASKED=$(printf '%s' "$CONTENT" | governance_mask_comments) || {
 LINE_CONTENT="$CONTENT"
 CONTENT=$(echo "$CONTENT" | tr '\n' ' ')
 
-# Global escape — file-wide allowlist
-if grep -q '@ds-misuse-allow:' <<<"$CONTENT"; then exit 0; fi
-
 # 違規輸出(.tsx 跑完全部 pattern、.css 只跑 Pattern 8 後都走這裡;產品登記過的欠債認「規則那一句」與括號裡的位置:「→」之後、說明行可以隨便改字;規則那一句換說法要跟舊句有一半以上的字相同,換掉太多就會重新擋,見 scripts/governance-check.mjs 的 contentDebtFinding)
 _r3_emit_and_exit() {
 if [ -n "$VIOLATIONS" ]; then
@@ -299,7 +366,8 @@ $(echo -e "$VIOLATIONS")
 
   修法 2 選 1:
     (a) 改用 DS canonical pattern(照各條「→」後面的寫法).
-    (b) Escape:加 \`// @ds-misuse-allow: <rationale>\` 顯式 documented per file OR per line.
+    (b) 有理由保留:在那一行或緊接的上一行寫 \`// @ds-misuse-allow: <理由,至少 8 個字>\`(JSX 裡用 {/* … */}),只放行那一處;
+        條目自己有專用標記的(@…-ok)用專用標記。寫在檔頭不會放行整個檔。
 EOF
   exit 2
 fi

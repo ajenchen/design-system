@@ -9,7 +9,7 @@
 #            (Claude Code 永遠傳 absolute path → leading slash 前綴 apps/consumer)
 #            排除 `packages/design-system/src/` + `node_modules/`
 #   - Content:tool_input.new_string // tool_input.content
-#   - Global escape:content 含 `@ds-misuse-allow:` → silent exit 0
+#   - 行級放行:`@ds-misuse-allow: <理由>` 只管同一行或緊接的下一行(7 起)
 #   - Consumer anti-patterns include bare RadioGroupItem / placeholder-only LinkInput / closed
 #     overlay stories / token bypasses. One-column DataTable and CircularProgress's
 #     numeric size API is intentionally allowed and has explicit 16/20/32/48 canonical contexts.
@@ -44,6 +44,7 @@ ln -s "$(cd "$SCRIPT_DIR/../../../../.." && pwd -P)/node_modules/typescript" "$T
 
 # 真實契約:Claude Code 傳 absolute path。Consumer app prod tsx / story tsx 各一條 base。
 PROD_TSX="/Users/x/proj/apps/web/src/App.tsx"
+PROD_TS="/Users/x/proj/apps/web/src/data.ts"
 STORY_TSX="/Users/x/proj/apps/web/src/Demo.stories.tsx"
 
 run_hook() {
@@ -128,6 +129,60 @@ expect_silent "6. clean innocuous consumer tsx → silent"
 run_hook "$PROD_TSX" '// @ds-misuse-allow: legacy migration draft
 <DS.Empty title="無資料" />'
 expect_silent "7. @ds-misuse-allow escape → silent"
+
+# 7b–7l 只放行寫了理由的那一處(以前一句標記放行整個檔)
+run_hook "$PROD_TSX" 'export const A = () => <>
+  <p className="text-[#111]">報價</p> {/* @ds-misuse-allow: 對外報價單的列印色票 */}
+  <p style={{ color: "#222" }}>小計</p>
+  <p style={{ color: "#333" }}>合計</p> {/* @ds-misuse-allow: 對外報價單的列印色票 */}
+</>'
+expect_block "7b. 同檔一行有理由、一行沒有 → 只指名沒有的第 3 行" 'style={{ … }} 寫死色值(第 3 行)'
+case "$STDERR_TEXT" in *'bg-[#hex]'*) echo "  FAIL  7c. 有理由的第 2 行不該再報"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 7c" ;; *) echo "  PASS  7c. 有理由的第 2 行不報"; PASS=$((PASS+1)) ;; esac
+run_hook "$PROD_TSX" '// @ds-misuse-allow: 對外報價單的列印色票
+import * as React from "react"
+export const A = () => <p className="text-[#111]">報價</p>'
+expect_block "7d. 寫在檔頭、隔了一行 → 照擋" '硬寫色值/字級/shadow'
+for blank in '' ' 暫時' ' ————————————'; do
+  run_hook "$PROD_TSX" "// @ds-misuse-allow:$blank
+export const A = () => <p className=\"text-[#111]\">報價</p>"
+  expect_block "7e. 理由空白或太短「$blank」→ 照擋" '硬寫色值/字級/shadow'
+done
+run_hook "$PROD_TSX" 'export const A = () => <>
+  {/* @ds-misuse-allow: 對外報價單的列印色票 */}
+  <p
+    className="text-body"
+    style={{ color: "#111" }}
+  >報價</p>
+  <p>小計</p>
+</>'
+expect_silent "7f. 標籤跨行,理由寫在它的上一行 → silent"
+run_hook "$PROD_TSX" 'export const A = () => <>
+  {/* @ds-misuse-allow: 對外報價單的列印色票 */}
+  <p
+    className="text-body"
+  ><b style={{ color: "#111" }}>報價</b></p>
+</>'
+expect_block "7g. 放行的標籤裡面另一個元素 → 照擋" '第 5 行'
+run_hook "$PROD_TS" '// @ds-misuse-allow: 文件內文的 HTML,不是介面上的資料表
+export const BODY = `<table>
+<thead><tr><th>項目</th></tr></thead></table>`
+export const N = 1'
+expect_silent "7h. 模板字串跨行,理由寫在它的上一行 → silent"
+run_hook "$PROD_TS" '// @ds-misuse-allow: 文件內文的 HTML,不是介面上的資料表
+export const BODY = `<table><thead><tr><th>項目</th></tr></thead></table>`
+export const NEXT = `<table><thead><tr><th>項目</th></tr></thead></table>`'
+expect_block "7i. 下一個字串沒有理由 → 照擋" '<table>'
+run_hook "$PROD_TSX" '/* @ds-misuse-allow: 對外報價單的列印色票,
+   跟紙本一致 */
+export const A = () => <p className="text-[#111]">報價</p>'
+expect_silent "7j. 理由寫了兩行的區塊註解 → silent"
+run_hook "$PROD_TSX" 'export const A = () => <RadioGroup>
+  <SelectionItem className="text-[#111]" control={x} /> {/* @ds-misuse-allow: 對外報價單的列印色票 */}
+  <RadioGroupItem value="mail" />
+</RadioGroup>'
+expect_silent "7k. 放行的那一行同時是別條規則的依據 → 不冒出新的違規"
+run_hook "$PROD_TSX" 'export const A = () => <p className="text-[#111]" title="// @ds-misuse-allow: 對外報價單的列印色票">報價</p>'
+expect_block "7l. 標記寫在字串裡 → 照擋" '硬寫色值/字級/shadow'
 
 # ── CircularProgress numeric public API(over-broad regression)───────────────
 
@@ -1168,7 +1223,7 @@ run_hook "$PROD_CSS" "@import 'tailwindcss';
 .doc { color: var(--color-ink); }"
 expect_silent "89j2. 主題區塊裡定義 token → 不報"
 run_hook "$PROD_CSS" '/* @ds-misuse-allow: external print palette */ .doc { color: #111; }'
-expect_silent "89k. 既有檔案豁免"
+expect_silent "89k. 同一行寫了理由"
 run_hook "$PROD_CSS" '.doc { color: #111; }' Edit
 expect_silent "89l. 獨立片段可能在字串或註解中，留待整檔驗"
 run_hook "$PROD_CSS" '.doc { --theme-map: { color: #abc; }; background: linear-gradient(#fff,#000); color: #12345; }'
@@ -1193,7 +1248,7 @@ export const A = ({ tag }: P) => <p style={{ color: tag.color, background: 'var(
 expect_silent "90d. 資料帶進來的顏色、token、註解、內文的 #1024"
 run_hook "$PROD_TSX" "// @ds-misuse-allow: external print palette
 export const A = () => <p style={{ color: '#111' }}>x</p>"
-expect_silent "90e. 既有檔案豁免"
+expect_silent "90e. 上一行寫了理由"
 
 # C32 疊放層級 / C33 動畫時間(2026-12-22,BL-732)。判法的細格在 scripts/tests/test-setup-governance.mjs,這裡只守接線、放行與訊息
 run_hook "$PROD_TSX" 'export const A = () => <div className="fixed inset-0 z-50">x</div>'
@@ -1314,7 +1369,7 @@ $WHOLE_RADIO" '  <SelectMenu
 expect_silent "95g. MultiEdit 兩段接起來,整檔都合規 → silent"
 run_whole_edit "// @ds-misuse-allow: 對外報價單的列印色票
 export const P = () => <p className=\"text-[#111]\">報價</p>" '<p className="text-[#111]">報價</p>'
-expect_silent "95h. 豁免寫在檔頭、不在片段裡 → silent"
+expect_silent "95h. 理由在上一行、不在片段裡 → silent"
 run_whole_edit "export const P = () => <p className=\"text-[#111]\">報價</p>" '<p className="text-[#111]">報價</p>'
 expect_block "95i. 整檔沒有豁免 → BLOCK" '硬寫色值/字級/shadow'
 run_whole_edit "/*
