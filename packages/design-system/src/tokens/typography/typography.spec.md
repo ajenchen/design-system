@@ -233,5 +233,6 @@ Material 3 也是每個字級角色各有一個字距([來源](https://github.co
 
 - `agent-panel.spec.md`
 - `empty.spec.md`
+- `file-viewer.spec.md`
 - `layoutSpace.spec.md`
 - `popover.spec.md`
