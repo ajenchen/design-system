@@ -456,6 +456,9 @@ export function fieldEmptyColorClass(resolvedMode: FieldMode): string {
   return resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-foreground'
 }
 
+/** 停用欄位裡的標籤(Select 單選、Combobox 多選同一份):底色與字色都換成停用的,不留選項自己的顏色(color.spec.md「兩種 disabled 策略」) */
+export const FIELD_DISABLED_TAG_CLASS = 'bg-disabled text-fg-disabled'
+
 /**
  * 公開、唯讀的 Field 狀態(2026-11-26,ws-upstream C29 / WS5-2):產品自己做的控件(DS 沒有的,例:接第三方編輯器)
  * 放進 `<Field>` 時,用它拿到 id 與狀態,自己接 `aria-*`。只給下面九個值;登記用的函式、`variant`、`surface`、

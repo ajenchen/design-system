@@ -15,7 +15,7 @@ import { ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
-import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass, FIELD_DISABLED_TAG_CLASS } from '@/design-system/components/Field/field-context'
 import { SelectMenu, forwardKeyToListbox, useActiveDescendant, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
 import { RemovalStatus, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
 import { useControllable } from '@/design-system/hooks/use-controllable'
@@ -59,7 +59,7 @@ export interface SelectOption extends SelectMenuOption {
 const TAG_COLORS: ReadonlySet<string> = new Set<CategoricalColor>(['neutral', ...CATEGORICAL_HUES])
 
 /**
- * 選項的 Tag 顏色 —— tag 模式的渲染點(觸發欄位、唯讀 / 停用、檢視兩條路、選單列)唯一的取值處(M17)。
+ * 選項的 Tag 顏色 —— tag 模式的渲染點(觸發欄位、唯讀、檢視兩條路、選單列)唯一的取值處(M17)。停用的欄位不用它,換停用的灰。
  * 型別已經只收 `CategoricalColor`;執行期再認一次(JS 或 `as` 繞過型別時):認不得的值當沒給 → 欄位上回到 neutral Tag、
  * 選單列純文字,不讓 Tag 拿到不存在的 color 鍵而整顆沒有底色。
  */
@@ -596,7 +596,9 @@ function ReadonlyDisplay({
   return (
     // 停用:Tag 自帶 cursor-text,指到 tag 上會蓋掉外框的 cursor-not-allowed(2026-09-29 全站掃出)→ 整塊釘成禁止符號(同 Combobox 非 edit 分支)
     <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), value && tagPadding[sz], resolvedMode === 'disabled' && '[&_*]:cursor-not-allowed', className)} style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)' })} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
-      {value ? <Tag size={sz} color={optionTagColor(selectedOpt)}>{label}</Tag> : <span className={emptyColorCls}>{emptyDisplay}</span>}
+      {value ? (resolvedMode === 'disabled'
+        ? <Tag size={sz} className={FIELD_DISABLED_TAG_CLASS}>{label}</Tag>
+        : <Tag size={sz} color={optionTagColor(selectedOpt)}>{label}</Tag>) : <span className={emptyColorCls}>{emptyDisplay}</span>}
       {showIndicator && <ItemSuffix className="pointer-events-none"><ChevronDown size={iconSize} className={cn('shrink-0', iconColor)} aria-hidden /></ItemSuffix>}
     </div>
   )

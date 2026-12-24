@@ -448,7 +448,7 @@ void ({ value: 'growth', label: '成長', tagVariant: 'pink' } satisfies SelectO
 export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
-    <ExampleSection title="停用時標籤的顏色" description="欄位停用時底色變灰，標籤維持原本的顏色，仍認得出狀態。純文字的值則跟著變淡。">
+    <ExampleSection title="停用時標籤的顏色" description="欄位停用時底色變灰，標籤和純文字都跟著變淡。只是不給改、但要認得出標籤顏色時用唯讀。">
       <DocTable align="middle">
         <thead><tr><Th>模式</Th><Th>標籤</Th><Th>純文字</Th></tr></thead>
         <tbody>
@@ -475,13 +475,14 @@ export const TagColorContract = {
       {/* ── tag 模式 × 全部類別色 ── */}
       <ExampleSection title="標籤色票" description="tagVariant 接受 neutral 或 12 種類別色。未指定或無法辨識時，欄位顯示中性標籤，清單顯示純文字。">
         <DocTable align="middle">
-            <thead><tr><Th>tagVariant</Th><Th>編輯</Th><Th>唯讀</Th><Th>底色</Th><Th>字色</Th></tr></thead>
+            <thead><tr><Th>tagVariant</Th><Th>編輯</Th><Th>唯讀</Th><Th>停用</Th><Th>底色</Th><Th>字色</Th></tr></thead>
             <tbody>
               {TAG_COLOR_ORDER.map((color) => (
                 <tr key={color} data-tag-color-row={color}>
                   <Td mono>{color}</Td>
                   <Td><Select aria-label={`議題標籤(${ISSUE_LABEL_NAMES[color]} · 編輯)`} display="tag" options={issueLabelOptions} value={color} size="sm" /></Td>
                   <Td><Select aria-label={`議題標籤(${ISSUE_LABEL_NAMES[color]} · 唯讀)`} mode="readonly" display="tag" options={issueLabelOptions} value={color} size="sm" /></Td>
+                  <Td><span data-disabled-tag=""><Select aria-label={`議題標籤(${ISSUE_LABEL_NAMES[color]} · 停用)`} mode="disabled" display="tag" options={issueLabelOptions} value={color} size="sm" /></span></Td>
                   <Td mono><TokenValue value={TAG_COLOR_TOKENS[color].bg} /></Td>
                   <Td mono><TokenValue value={TAG_COLOR_TOKENS[color].text} /></Td>
                 </tr>
@@ -491,6 +492,7 @@ export const TagColorContract = {
       </ExampleSection>
     </ExampleStack>
   ),
+  // 停用那一顆不看選項顏色,一律是停用的底與字色(對照組:停用時照樣傳 color → 13 列都紅)。
   // 量每一列兩顆 Tag(編輯 / 唯讀)的實際底色與字色 = 該列 token 解出的顏色(同一個主題下,用探針元素解 var())。
   // 對照組:select.tsx optionTagColor 只認舊的五色 → purple 等列變 neutral 灰底 → 這裡丟錯,storybook 的 play 失敗
   // (story-demo-focus 全 story 掃描判 INSTRUMENT-FAIL、exit 1,ci.yml「Demo focus sweep」)。
@@ -511,7 +513,11 @@ export const TagColorContract = {
       const want = { bg: resolveToken('backgroundColor', TAG_COLOR_TOKENS[color].bg), text: resolveToken('color', TAG_COLOR_TOKENS[color].text) }
       // 期望值解不出來(token 不存在 → 透明)時 Tag 也可能是透明 —— 兩邊相等不代表對,先擋掉這種假綠
       if (want.bg === 'rgba(0, 0, 0, 0)' || want.bg === 'transparent') problems.push(`${color}:${TAG_COLOR_TOKENS[color].bg} 解不出顏色`)
-      const tags = Array.from(canvasElement.querySelectorAll<HTMLElement>(`[data-tag-color-row="${color}"] [data-tag-root]`))
+      const tags = Array.from(canvasElement.querySelectorAll<HTMLElement>(`[data-tag-color-row="${color}"] [data-tag-root]`)).filter((tag) => !tag.closest('[data-disabled-tag]'))
+      const off = canvasElement.querySelector<HTMLElement>(`[data-tag-color-row="${color}"] [data-disabled-tag] [data-tag-root]`)
+      const offWant = { bg: resolveToken('backgroundColor', '--bg-disabled'), text: resolveToken('color', '--fg-disabled') }
+      if (offWant.bg === 'rgba(0, 0, 0, 0)' || !off) problems.push(`${color}:停用那一顆沒量到(或停用底色解不出來)`)
+      else if (getComputedStyle(off).backgroundColor !== offWant.bg || getComputedStyle(off).color !== offWant.text) problems.push(`${color}:停用時底 ${getComputedStyle(off).backgroundColor}、字 ${getComputedStyle(off).color},應為 ${offWant.bg}、${offWant.text}`)
       if (tags.length !== 2) problems.push(`${color}:應有 2 顆 Tag(編輯、唯讀),量到 ${tags.length}`)
       for (const tag of tags) {
         const cs = getComputedStyle(tag)
