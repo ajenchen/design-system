@@ -196,6 +196,25 @@ try {
     }
   }
 
+  // 下方面板拉到最上面會把畫布整個蓋住。收下來之後，要回到剛才放大的那張畫面。
+  await p.setViewportSize({ width: 1140, height: 560 })
+  await p.waitForFunction(() => document.querySelector('.uf-world').offsetWidth === 1140)
+  await p.locator('[data-step] h3 > .uf-title').first().click()
+  await settle(p)
+  const zoomed = () =>
+    p.evaluate(() => {
+      const { x, y, width } = document.querySelector('[data-step] img').getBoundingClientRect()
+      return [document.querySelector('.uf-pct').textContent, ...[x, y, width].map(Math.round)].join(' ')
+    })
+  const before = await zoomed()
+  await p.setViewportSize({ width: 1140, height: 40 })
+  await p.waitForFunction(() => !document.querySelector('.uf-scroll').clientHeight)
+  await settle(p)
+  await p.setViewportSize({ width: 1140, height: 560 })
+  await p.waitForFunction(() => document.querySelector('.uf-scroll').clientHeight > 400)
+  await settle(p)
+  assert.equal(await zoomed(), before, '畫布被面板整個蓋住再露出來，沒有回到原本的畫面')
+
   async function checkGeometry(width) {
     const notes = Object.fromEntries(Object.entries(graph.nodes).flatMap(([id, node]) => (node.notes ? [[id, node.notes]] : [])))
     const out = await p.evaluate(async ({ data, notes }) => {
