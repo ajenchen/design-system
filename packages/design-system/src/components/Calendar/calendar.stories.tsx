@@ -145,7 +145,7 @@ const weekEvents: CalendarEvent[] = [
   { id: 'w13', title: '招募同步', start: `${thisMonth}-15T10:00`, end: `${thisMonth}-15T10:30`, color: 'blue', categoryId: 'meeting' },
   { id: 'w14', title: '合約條款確認', start: `${thisMonth}-15T10:00`, end: `${thisMonth}-15T10:30`, color: 'red', categoryId: 'deadline' },
   { id: 'w15', title: 'Q3 規劃工作坊', start: `${thisMonth}-15T14:00`, end: `${thisMonth}-15T16:30`, color: 'green', categoryId: 'review', location: '台北辦公室 3F 大會議室' },
-  // 公告型的維修:只是標記、沒有詳情可開 → 單筆唯讀、中性灰(同月格公司假日的寫法)
+  // 公告型的維修:總務排的、你不能改 → 單筆唯讀、中性灰(同月格公司假日的寫法)
   { id: 'w16', title: '門禁系統維修', start: `${thisMonth}-16T09:30`, end: `${thisMonth}-16T10:00`, color: 'neutral', readOnly: true },
   { id: 'w17', title: '季度規劃', start: `${thisMonth}-16T11:00`, end: `${thisMonth}-16T12:00`, color: 'purple', categoryId: 'meeting' },
   // 過夜不滿 24 小時:時間格裡分兩天畫(週四 22:00 起、週五畫到 01:00)

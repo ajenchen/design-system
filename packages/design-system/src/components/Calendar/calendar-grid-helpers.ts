@@ -5,7 +5,7 @@ import type { WeekStartsOn } from '@/design-system/lib/date-locale'
 import { CALENDAR_SLOT_MINUTES } from './calendar-geometry'
 
 /**
- * 格子裡另有自己動作(或刻意什麼都不做)的子元素:日期鈕、事件列 / 長條 / 方塊(可點與唯讀;`data-calendar-covers`)、「+N」、清單裡的列。
+ * 格子裡另有自己動作的子元素:日期鈕、事件列 / 長條 / 方塊(`data-calendar-covers`)、「+N」、清單裡的列。
  * 點到它們不算點格子空白處 —— 格子的「點一下 = 在這裡新增」用 `pressLandedOnInner` 略過(calendar.spec.md「命中區」)。
  * 2026-12-03 前是這些子元素各自 `stopPropagation()`;`@radix-ui/react-popover` 1.3.1 起那樣會讓別的開著的浮層不關(BL-214 (B),下游 ws-1203-2;
  * 判準與出處在 lib/pointer-press.ts `pressLandedOnInner`)。

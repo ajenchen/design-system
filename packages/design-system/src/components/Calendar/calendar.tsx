@@ -294,7 +294,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const agendaDays = Number.isFinite(agendaDayCount) ? Math.max(1, Math.floor(agendaDayCount)) : 7
   // 日期格可不可點只看明示的 readOnlyDates(M23(f);型別層保證沒宣告唯讀時回調一定在,見 ./calendar-props.tsx CalendarDateCellProps)。
   const datesInteractive = !readOnlyDates
-  // 事件一律點得開(calendar.spec.md「事件一律點得開」):開內建詳情或交給產品二擇一(CalendarEventTileProps),
+  // 事件一律點得開(calendar.spec.md「日期格與事件方塊:可點或唯讀」):開內建詳情或交給產品二擇一(CalendarEventTileProps),
   // 分支只看明示的欄位 —— 開不開內建詳情(openDetail,./calendar-detail-state.ts)只問
   // calendar-layout.ts calendarEventOpensDetail(有 eventDetail、而且 shouldOpenDetail 沒有把這一筆排除);其餘一律交 onEventClick ——
   // 型別層保證這時它一定在(只有 onEventClick,或帶 shouldOpenDetail 時必填;M23(f) 不看回調在不在)。

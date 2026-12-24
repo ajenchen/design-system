@@ -13,7 +13,7 @@ import type { CalendarEvent } from './calendar-props'
 /**
  * ── 消費的 SSOT ──(與 calendar.tsx 檔頭同一份,這裡只列本檔用到的)
  * - components: [Tooltip(截斷時顯完整標題,tooltip.spec.md:30), TruncatedText 的 useTruncated(truncated-text.spec.md「兩層架構」)]
- * - tokens: categorical-color.ts(長條 CAT_EVENT / 詳情開著 CAT_EVENT_OPEN / 唯讀 CAT_SUBTLE / 色條 CAT_ACCENT;neutral CAT_EVENT_NEUTRAL),
+ * - tokens: categorical-color.ts(長條 CAT_EVENT / 詳情開著 CAT_EVENT_OPEN / 色條 CAT_ACCENT;neutral CAT_EVENT_NEUTRAL),
  *   --tag-height-md(列高), --neutral-hover(有時段列滑過), --fg-secondary / --foreground【TIMECOLOR(定)】, --canvas + --surface(長條墊底),
  *   --calendar-accent-w / --calendar-accent-inset / --calendar-gap / --calendar-text-inset(calendar-geometry.ts 元件內變數)
  * - 幾何: ./calendar-geometry.ts calendarPieceWidth(跨格長條的寬)
@@ -24,8 +24,7 @@ import type { CalendarEvent } from './calendar-props'
 
 // ── 事件的顏色(calendar.spec.md「事件的兩種長相」【C2】)──────────────────────────────────
 // **消費 categorical-color SSOT**,與 Tag / Avatar 共用色相,key X 一律對 `--color-X-*`(1:1):
-//   長條(全天 / 跨日)= CAT_EVENT(淡底 step-1 + 字 step-7 + 滑過 step-2);唯讀的長條 = CAT_SUBTLE(同底同字、**不帶滑過** ——
-//   點了沒反應的東西不給滑過回饋,color.spec.md「Hover 換色配對總則」;待辦總帳 L8);
+//   長條(全天 / 跨日)= CAT_EVENT(淡底 step-1 + 字 step-7 + 滑過 step-2),唯讀的也一樣(每一筆都點得開);
 //   有時段 = 透明列 + 左側色條 CAT_ACCENT(step-6,只給顏色;寬由 calendar-geometry.ts 給);
 //   neutral(不是色相)= CAT_EVENT_NEUTRAL 的同三鍵(--secondary 底 / --foreground 字 / --secondary-hover;色條 --color-neutral-9)。
 //   色條永遠代表來源(user 2026-12-01 定 CLICKUP-BAR,calendar-decision-ledger.spec.md;calendar.spec.md 同表「前綴」列):
@@ -294,13 +293,13 @@ export function MonthEventPiece({
   // 字的左緣照舊離方塊左緣 --calendar-text-inset(8):離左 2 + 色條 2 + 文字自己的左內距 4(--calendar-gap)。色條是畫顏色那一層裡的
   // flex 子項;**畫顏色那一層不能是定位元素** —— 清單列 / 議程列的焦點框往內 2px 畫在外層按鈕上(MonthEventPieceShell 的 focus-ring-inset),
   // 那一層鋪滿整列、定位了會整個蓋住它(2026-12-01 規格核對實量;量測 scripts/gates/browser/calendar-month-invariant.mjs SS5)。色條離邊 2、在框那 2px 帶的內側,
-  // 它本身定位也蓋不到框(calendar.spec.md「事件的兩種長相」組合列),現行不定位。滑過 / 詳情開著 / 唯讀只換底色,色條不變。
+  // 它本身定位也蓋不到框(calendar.spec.md「事件的兩種長相」組合列),現行不定位。滑過 / 詳情開著只換底色,色條不變。
   // 裝飾,讀屏不念(aria-hidden)。
   const fillBar = bar.onFill ? (
     <span aria-hidden data-calendar-source-bar={bar.color} className={cn(CALENDAR_BAR_GEOMETRY, accentClass)} />
   ) : null
   if (block && !renderEventTile) {
-    // 時間格的方塊(calendar-views.spec.md「事件方塊」):長相 = 月格長條同一組色(CAT_EVENT 淡底 step-1 / 字 step-7 / 滑過 step-2;neutral / 唯讀同長條),
+    // 時間格的方塊(calendar-views.spec.md「事件方塊」):長相 = 月格長條同一組色(CAT_EVENT 淡底 step-1 / 字 step-7 / 滑過 step-2;neutral 同長條),
     // 沒有來源的事件沒有色條【WEEK-LOOK(定)】;屬於某個來源時字前面有來源色條(上方 fillBar,同長條【CLICKUP-BAR(定)】;與 WEEK-LOOK 原話的關係
     // calendar-views.spec.md「事件方塊」【AI 解讀】);外層墊不透明底(深色不透出格線,同長條)。字:標題在前(研究第十節);左右內距 8 = 事件列的文字內距。
     // 有色條時那一層改成橫排:色條(離左 / 上 / 下各 2、寬 2)、字那一欄自帶左內距 4(2 + 2 + 4 = 8,字的起點不跳)。
@@ -371,7 +370,7 @@ export function MonthEventPiece({
         {/* 墊底只在格陣裡(蓋住格線);清單裡沒有格線,長條直接疊在浮層底上【AI 推導】 */}
         <MonthEventPieceShell {...shell} underlay={isBar && grid !== null}>
           {isBar ? (
-            // 長條(左欄):類別淡底 + 字 step-7,可點時滑過 step-2(CAT_EVENT)、唯讀不帶滑過(CAT_SUBTLE)【維持 U10】;屬於某個來源時字前面有來源色條(上方 fillBar【CLICKUP-BAR(定)】)。
+            // 長條(左欄):類別淡底 + 字 step-7,滑過 step-2(CAT_EVENT)【維持 U10】;屬於某個來源時字前面有來源色條(上方 fillBar【CLICKUP-BAR(定)】)。
             // 文字左右內距 8 用 Tag 的兩層結構表示(外層 4 + 文字 4,同 tag.tsx 的 size md 與 data-tag-text 那兩層),兩層都讀 --calendar-gap;
             // 有色條時色條佔外層左邊那 4(離左 2 + 寬 2,外層左內距 0),字的起點一樣是 8。
             // 顏色畫在內層(圓角跟外層 rounded-[inherit]):外層是長條墊底那一層(深色主題不透出格線),內層疊類別淡底與滑過。
@@ -381,7 +380,7 @@ export function MonthEventPiece({
             </div>
           ) : (
             // 有時段(右欄):透明列(permanent transparent,只在滑過 / 焦點時看得見 rounded-md 的形狀),可點時滑過 = 透明底的配對 --neutral-hover
-            //(color.spec.md「Hover 換色配對總則」;瞬間切換、不做過渡【維持 U2】);唯讀不亮(游標由外層給)。
+            //(color.spec.md「Hover 換色配對總則」;瞬間切換、不做過渡【維持 U2】)。
             // 左側色條佔 Tag 的「Tag px」那 4(離左 2 + 寬 2,calendar-geometry.ts)、後接列內間隔 4(gap,=「Text px」)→ 字左緣 8,
             // 與長條同一條線(calendar.spec.md「間距」有時段的色條列;修 2026-11-25 前有色條的字右偏 3px)。
             // 幾何與有底色的來源色條同一份(CALENDAR_BAR_GEOMETRY:離列左 / 上 / 下各 2、寬 2、高 = 列高 − 4、圓角)【BAR-2PX(定),

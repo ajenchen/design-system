@@ -20,7 +20,7 @@ import {
 } from './calendar-event-detail'
 import type { CalendarEvent } from './calendar-props'
 
-/** 議程裡可點的列(唯讀列是純文字,不接焦點);「+N」清單的列在 Portal 裡,不在格子區底下 */
+/** 議程裡的列;「+N」清單的列在 Portal 裡,不在格子區底下 */
 const AGENDA_ROW = 'button[data-calendar-list-row]'
 
 /** 開的那一刻的議程列與它排第幾:關閉時那一列已卸載,DOM 裡找不到它原本的位置 */
@@ -151,7 +151,7 @@ export function useCalendarEventDetail({
   //   結果是換成那一筆;收起動畫中被重新打開由 lib/overlay-focus-return.ts useExitStartFocusReturn 重跑開啟落點 → 焦點進新詳情第一欄。
   //   calendar.spec.md 沒寫「詳情開著時點另一個事件」,行為以升版前實測為準(2026-12-07 radix 包,舊鎖檔建置 5d21f997 與新鎖檔建置逐格對照)。
   //   延後的那一下由 isSwitchPress 認出來(同一個 pointerdown 物件)、詳情的 onPointerDownOutside 擋掉,不關剛打開的那一筆。
-  // 只有點了開內建詳情的事件掛這一支(calendar.tsx eventModeOf);交給 onEventClick 的、唯讀的照 Radix(click 先跑、之後關詳情,結果同升版前)。
+  // 只有點了開內建詳情的事件掛這一支(calendar.tsx eventModeOf);交給 onEventClick 的照 Radix(click 先跑、之後關詳情,結果同升版前)。
   const switchPressRef = React.useRef<PointerEvent | null>(null)
   const pressDetailOpener = (press: PointerEvent) => {
     if (!detailTarget) return

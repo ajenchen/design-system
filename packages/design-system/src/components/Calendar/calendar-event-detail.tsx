@@ -72,13 +72,13 @@ export type CalendarEventDetailField = 'title' | 'start' | 'end' | 'allDay' | 'l
 /** 預設 = 全部內建欄位(`eventDetail.fields` 沒傳時;順序 = 畫面上由上而下的順序,calendar.spec.md「事件詳情浮層」欄位順序) */
 const CALENDAR_EVENT_DETAIL_FIELDS: readonly CalendarEventDetailField[] = ['title', 'start', 'end', 'allDay', 'location', 'description', 'category']
 
-/** 事件方塊的第一種選項(calendar.spec.md「日期格與事件方塊:可點或唯讀」):內建詳情浮層 */
+/** 事件方塊點了開什麼的第一種選項(calendar.spec.md「日期格與事件方塊:可點或唯讀」):內建詳情浮層 */
 export interface CalendarEventDetail<E = unknown> {
   /** 詳情裡改了某一欄 → 交回這一筆與改到的欄位。必填(M23(f):沒有內建 fallback;事件資料是 consumer 的,calendar.spec.md「禁止事項」第 2 條) */
   onEventChange: (event: E, patch: CalendarEventPatch) => void
-  /** 這一筆能不能改(預設全部可改);false = 詳情照開、每一欄只能看,空的欄位不列,也不畫「全天」(開始 / 結束兩欄已分得出全天;calendar.spec.md ALLDAY-VIEW(定)) */
+  /** 這一筆能不能改(預設全部可改;它或它的來源標了 `readOnly` 的一律不能改,不問這支);false = 詳情照開、每一欄只能看,空的欄位不列,也不畫「全天」(開始 / 結束兩欄已分得出全天;calendar.spec.md ALLDAY-VIEW(定)) */
   isEditable?: (event: E) => boolean
-  /** 標題列右側操作位(〔操作〕〔分隔線〕〔×〕);刪除這類破壞性動作收進「⋯」選單(action-bar.spec.md「業務操作」) */
+  /** 標題列右側操作位(〔操作〕〔分隔線〕〔×〕);刪除這類破壞性動作收進「⋯」選單(action-bar.spec.md「業務操作」)。只能看的那一筆照樣會問:不給「刪除」就回 null */
   actions?: (event: E) => React.ReactNode
   /**
    * 這一筆要顯示哪幾個內建欄位(2026-12-08 BL-353;calendar.spec.md「事件詳情浮層」挑欄位):回傳的清單只決定「有哪幾欄」,

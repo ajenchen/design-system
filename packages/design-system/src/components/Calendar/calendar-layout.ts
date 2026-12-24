@@ -797,7 +797,7 @@ export function calendarMonthRangeText(formatter: Intl.DateTimeFormat, start: Da
   return sameStyle ? parts.map((part) => part.value).join('') : `${formatter.format(start)}${connector.text}${formatter.format(end)}`
 }
 
-/** 唯讀:這一筆唯讀,或它的來源整本唯讀(訂閱來的、沒有編輯權限的)。照樣點得開,內建詳情每一欄只能看(calendar.spec.md「事件一律點得開」) */
+/** 唯讀:這一筆唯讀,或它的來源整本唯讀(訂閱來的、沒有編輯權限的)。照樣點得開,內建詳情每一欄只能看(calendar.spec.md「日期格與事件方塊:可點或唯讀」) */
 export function calendarEventIsReadOnly(event: { readOnly?: boolean }, source: { readOnly?: boolean } | undefined): boolean {
   return event.readOnly === true || source?.readOnly === true
 }

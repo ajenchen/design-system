@@ -277,7 +277,7 @@ export function CalendarMonthGrid({
                         ? {
                           onClick: (e: React.MouseEvent<HTMLDivElement>) => {
                             // 只認格內空白處(內距、列與列的縫、日期列空白;calendar.spec.md「命中區」):
-                            // 點到日期鈕、事件列 / 長條(可點與唯讀)、「+N」→ 它們自己處理,格子略過(CALENDAR_OWN_CLICK;不靠它們擋冒泡,BL-214 (B))。
+                            // 點到日期鈕、事件列 / 長條、「+N」→ 它們自己處理,格子略過(CALENDAR_OWN_CLICK;不靠它們擋冒泡,BL-214 (B))。
                             // 「+N」清單畫在 Portal 裡,React 的點擊照元件樹冒泡上來(點清單的標題列 / 內距也會到這裡)——
                             // 那不是點這一格,不新增:只認 DOM 上真的在這一格裡的點擊(判準全 DS 共用 lib/pointer-press.ts `pressLandedInDom`)。
                             if (!pressLandedInDom(e) || pressLandedOnInner(e, CALENDAR_OWN_CLICK)) return
@@ -308,7 +308,7 @@ export function CalendarMonthGrid({
                         //「點得到的地方不一定要有樣式變化」)。2026-11-26 前整格滑過上 --neutral-hover(先是 CSS 滑過,2026-11-25 起
                         // 改由屬性標記只亮指標底下那一格),已依 user 選擇拿掉。
                         // 點得到(點整格 = 在這天新增)→ 手形游標,是格子唯一的滑過訊號(hit-area-canonical.md 滑過原則一-3);
-                        // 唯讀的格(readOnlyDates)不掛 = 箭頭。格內唯讀的列自己寫 cursor-default 蓋掉(見 MonthEventPiece 唯讀那一支)。
+                        // 唯讀的格(readOnlyDates)不掛 = 箭頭。
                         datesInteractive && 'cursor-pointer',
                         !datesInteractive && 'focus-visible:focus-ring-inset',
                       )}
@@ -317,7 +317,7 @@ export function CalendarMonthGrid({
                           **不是**某條最小點擊尺寸(先前這裡寫的「WCAG 2.5.8 ≥24」已於 2026-09-24 撤回)—— 本 DS 以滑鼠精度為前提,不拿觸控尺寸建議當依據
                           (owner = `ds-canonical/references/hit-area-canonical.md`「本 DS 不採納觸控尺寸建議」)。
                           目標是**整格**:整格 div 的 onClick 就是同一個 onDateClick,格子滑過不變色(滑過原則一-2【CELL-HOVER(定)】),
-                          手形游標的範圍 = 整格 = 命中區(上方 gridcell 的 cursor-pointer)。指在唯讀的列上點了什麼都不發生,游標也是箭頭(cursor-default)。
+                          手形游標的範圍 = 整格 = 命中區(上方 gridcell 的 cursor-pointer)。
                           這顆鈕本身沒有任何 hover 樣式、平日底色透明,所以它不是另一個獨立目標,而是同一個目標的鍵盤入口 + 焦點框幾何;
                           它完全落在宿主格內、動作與宿主相同,不會生出隱形帶也搶不走別人的點擊。
                           規格 → `calendar.spec.md`「Cell 規則」的「命中區」條;量測 → scripts/gates/browser/calendar-month-invariant.mjs(日期框離格邊 4 / 4、高 24)。
@@ -375,7 +375,7 @@ export function CalendarMonthGrid({
                         {loading ? <Skeleton aria-hidden className="h-[var(--tag-height-md)] w-full" /> : <>
                         {ownPieces.map((piece) => {
                           const { event } = piece.entry
-                          // 長相由版面的 kind 決定(長條 / 有時段);這裡決定顏色(事件自己的 → 所屬來源的 → 都沒有 / 認不得 = blue)、時間與名稱、可點 / 唯讀(eventModeOf),
+                          // 長相由版面的 kind 決定(長條 / 有時段);這裡決定顏色(事件自己的 → 所屬來源的 → 都沒有 / 認不得 = blue)、時間與名稱、點了開什麼(eventModeOf),
                           // 色表在 MonthEventPiece 裡按名字取(見 ./calendar-event-piece.tsx「事件的顏色」)
                           const { time, name } = eventText(piece.entry, piece.segment, piece.span)
                           return (
@@ -416,7 +416,7 @@ export function CalendarMonthGrid({
                             maxHeight={moreListMaxHeight}
                             fallbackFocus={() => dayStopByIso(iso)}
                             renderRows={() => layoutDay({ day: date, events: normalizedEvents, locale }).map(({ entry, segment }) => {
-                              // 清單的列 = 格內同一個元件(MonthEventPiece),只換宿主:可點的是原生 <button>、唯讀是純文字;
+                              // 清單的列 = 格內同一個元件(MonthEventPiece),只換宿主:原生 <button>;
                               // 順序同格內排序、跨日事件以「這一天」為範圍算兩端(calendar-layout.ts layoutDay)
                               const { time, name } = eventText(entry, segment, null)
                               return (

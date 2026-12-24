@@ -49,7 +49,8 @@ export interface CalendarEvent {
   color?: CategoricalColor | null
   /**
    * 這一筆唯讀(例:團隊月曆裡的公司假日):長相與點擊跟別筆一樣,點了照開詳情,每一欄只能看 = 這一筆的 `eventDetail.isEditable` 回 false
-   *(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。走 `onEventClick` 的照樣呼叫產品,由產品決定能不能改。
+   *(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。`eventDetail.actions` / `renderExtra` 照樣會問這一筆:產品給的「刪除」、可以改的欄位,
+   * 要自己依唯讀決定給不給。走 `onEventClick` 的照樣呼叫產品。
    */
   readOnly?: boolean
   /** 地點(詳情「地點」欄;calendar.spec.md「CalendarEvent」) */
@@ -202,7 +203,7 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
    * 可點的事件列 / 長條(含 `renderEventTile` 的外層)的讀屏名稱(calendar.spec.md「A11y 預設」事件列那條「{標題},{開始時間 或 起訖日期}{,全天}」【AI 推導】)。
    * 收到事件標題、`when` 與是否全天:`when` 在有時段(未滿 24 小時)的事件 = 開始時間(與畫面上的時間同一個格式,依 `locale` / `eventTimeFormat`,
    * zh-TW「上午10:00」);在長條(全天,或有時段且滿 24 小時)= 起訖日期(Intl `{ month: 'long', day: 'numeric' }`,一天 =「7月3日」、多天 =「7月20日 – 7月22日」,
-   * 結束日是畫出來的最後一天)。唯讀的事件不命名(沒有角色,標題與時間就是它的文字內容)。
+   * 結束日是畫出來的最後一天)。
    */
   event: (title: string, when: string, allDay: boolean) => string
   /**

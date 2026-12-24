@@ -111,7 +111,7 @@
 
 ### 事件方塊【WEEK-LOOK(定)】
 
-- **長相 = 丙**:淡底(= 月格全天長條 `CAT_EVENT`,step-1 底 / step-7 字 / 滑過 step-2;neutral = `CAT_EVENT_NEUTRAL`;唯讀 `CAT_SUBTLE`);沒有來源的事件**沒有色條**(有來源的看下一條);全天列與時間格同一種長相。深色主題墊不透明底(= 月格長條的 `bg-canvas` + `--surface` 兩層,`calendar-event-piece.tsx` 的 `underlay`),格線不透出來【「不透出格線」是 user 第一輪的問句方向「可能不希望其底下分格線透出來？」;做法沿用月格長條是 AI 推導】。深色的淡底不變成實色(`CAT_EVENT` 第 1 階底 / 第 7 階字在深色自動換深色淡底 + 亮字,`../../tokens/color/color.spec.md`「Tag 為什麼是「primitive 靜態 + semantic 互動」混合存取」)。
+- **長相 = 丙**:淡底(= 月格全天長條 `CAT_EVENT`,step-1 底 / step-7 字 / 滑過 step-2;neutral = `CAT_EVENT_NEUTRAL`);沒有來源的事件**沒有色條**(有來源的看下一條);全天列與時間格同一種長相。深色主題墊不透明底(= 月格長條的 `bg-canvas` + `--surface` 兩層,`calendar-event-piece.tsx` 的 `underlay`),格線不透出來【「不透出格線」是 user 第一輪的問句方向「可能不希望其底下分格線透出來？」;做法沿用月格長條是 AI 推導】。深色的淡底不變成實色(`CAT_EVENT` 第 1 階底 / 第 7 階字在深色自動換深色淡底 + 亮字,`../../tokens/color/color.spec.md`「Tag 為什麼是「primitive 靜態 + semantic 互動」混合存取」)。
 - **來源色條**【CLICKUP-BAR(定)】:屬於某個來源的事件,全天列長條與時間格淡底方塊的字前面一律有一條來源色條;畫法與幾何同月格長條(`./calendar.spec.md`「事件的兩種長相」前綴列與「色條永遠代表來源」),色條內縮後方塊圓角裁不到它,四角左右對稱。原話,以及它跟 WEEK-LOOK「沒有色條」怎麼調和【AI 解讀】,見 `./calendar-decision-ledger.spec.md` CLICKUP-BAR、WEEK-LOOK 兩列。
 - **位置**:
   - **縫與高**:上緣 = 開始時刻、高 = 長度(一小時 58),四邊各留 2 的縫(格內空隙的一半,並排兩筆之間 4),`rounded-md`。**上下量的是方塊到線**:開始那條線的下緣 → 方塊上緣 = 2、方塊下緣 → 結束那條線的上緣 = 2【SLOT-29(定);左右 2 是 AI 推導,研究第十節實拍探針的值】。格線是每一格自己的底線(畫在格高裡),所以高 = 長度 × 58 / 60 − 2 × 2 − 1(線寬),半小時 = 24;結束在 24:00 而有外框、且沒有方塊畫過 24:00 時,那條線是外框(在捲動區外)、不扣線寬。算式只住 `calendar-geometry.ts` `calendarTimeBlockBox`,「+N」方塊同一支。

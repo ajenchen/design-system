@@ -75,7 +75,7 @@ DS 給各自的標準零件和一組預設排法;預設排法不合用,產品就
   | 只有建議清單 | 本機過濾、選項歸在「建議」一組(`groups`) | 「沒有選項」 | 「沒有選項」 |
 - **機制(DS 定)**【AI 推導,研究第四節】:
   - 事件的顏色 = 事件自己指定的(含類別帶來的 `color`)> 來源的 > blue。色條 = 來源色(沒有來源 → 事件的顏色),設了類別換的是底色(`./calendar.spec.md`「事件的兩種長相」色條永遠代表來源【CLICKUP-BAR(定)】)。
-  - 來源 `readOnly` = 它的事件同單筆唯讀(不是按鈕、點了什麼都不發生);藏起來的來源,它的事件不畫(格陣、「+N」、週 / 日 / 議程同一份);類別(`categoryId`)與來源並存、不互相取代。
+  - 來源 `readOnly` = 它的事件同單筆唯讀(照樣點得開,詳情只能看);藏起來的來源,它的事件不畫(格陣、「+N」、週 / 日 / 議程同一份);類別(`categoryId`)與來源並存、不互相取代。
   - 判斷只住 `./calendar-layout.ts`(`eventsWithVisibleSources` / `calendarEventColor` / `calendarEventIsReadOnly` / `calendarEventBar`),判定表 `scripts/tests/test-calendar-layout.mjs` S1–S4、S6。
 - **給產品的提醒:建立事件時不要把來源色抄進 `event.color`**。`event.color` 是「這一筆自己指定的顏色」、優先於來源;抄進去之後,使用者把來源改色時這一筆不會跟著變。事件只記 `eventSourceId`,顏色交給來源。
 - **來源色只有 12 色相、沒有 `neutral`**【AI 推導】:`neutral` 的意思是「不屬於任何類別」(「事件的兩種長相」neutral 那條),來源本身就是一種分類;來源沒傳色 = blue(與事件的最後一道相同)。

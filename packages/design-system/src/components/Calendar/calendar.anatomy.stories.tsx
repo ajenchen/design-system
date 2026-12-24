@@ -148,14 +148,17 @@ const TOOLBAR_WORDS: Record<string, Pick<CalendarProps, 'todayLabel' | 'createLa
 const PLATFORM_DATE = { format: (date: Date) => `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}` }
 const TIME_24H: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
 
-export const Inspector: Story = {
+// readOnly 不是 Calendar 的參數(唯讀寫在每一筆事件或它的來源上),是這一則自己的開關:打開 = 每一筆都標 readOnly。
+// Pick 一次把「二擇一」的幾種寫法攤成一個物件,render 的 args 才推得出型別。
+type InspectorArgs = Pick<CalendarProps, keyof CalendarProps> & { readOnly?: boolean }
+export const Inspector: StoryObj<InspectorArgs> = {
   name: '元件檢閱器',
   parameters: {
     layout: 'fullscreen',
   },
   // weekStartsOn 預設不傳 = 從語系推(zh-TW / en-US / ja-JP / en-IL 週日、en-GB 週一;calendar.spec.md「資料語意」週起始日【WS(定)】)。
   // 三個選用設定預設關(calendar.spec.md「API(第一段)」);en-IL = 週末是週五、週六的語系(CLDR),開 hideWeekends 時藏的是那兩天。
-  // readOnly:每一筆事件都標唯讀 —— 長相不變、照樣點得開,詳情每一欄只能看、沒有「刪除」(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。
+  // readOnly 打開:長相不變、照樣點得開,詳情每一欄只能看、沒有「刪除」(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。
   args: {
     locale: LOCALE,
     events: sampleEvents,
@@ -176,7 +179,7 @@ export const Inspector: Story = {
     defaultView: { control: 'select', options: ['month', 'week', 'day', 'agenda'] },
     scrollTime: { control: 'select', options: ['00:00', '07:00', '09:00', '13:00'] },
     agendaDayCount: { control: { type: 'number', min: 1, max: 31, step: 1 } },
-    readOnly: { control: 'boolean' },
+    readOnly: { control: 'boolean', name: '每一筆都唯讀', description: '每一筆事件都標 readOnly：照樣點得開，詳情只能看' },
     // 外殼(calendar.spec.md「外殼」【FRAME-FLUSH(定)】):flush = 貼邊(容器那三邊不給內距、工具列自己帶 loose、不畫框);關 = 有框
     flush: { control: 'boolean' },
     // 帶 mapping(數字對數字):沒有 mapping 時 Storybook 依元件型別轉換網址參數(?args=weekStartsOn:1),這個聯集型別轉不過去、整個參數被丟掉(實測)
@@ -399,7 +402,7 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <div className="p-[var(--layout-space-loose)]">
-      <ExampleSection title="按下去會開出什麼" description={<>到展示的<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:切換日、週、月、議程">團隊行事曆</StoryLink>切到「月」操作。滑過與唯讀的樣子見<StoryLink kind="Design System/Components/Calendar/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>}>
+      <ExampleSection title="按下去會開出什麼" description={<>到展示的<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:切換日、週、月、議程">團隊行事曆</StoryLink>切到「月」操作。滑過的樣子見<StoryLink kind="Design System/Components/Calendar/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>}>
         <DocTable>
           <thead><tr><Th>動作</Th><Th>變化</Th><Th>怎麼恢復</Th></tr></thead>
           <tbody>
@@ -493,8 +496,8 @@ export const MoreListOpen: Story = {
     const title = new Intl.DateTimeFormat(LOCALE, { month: 'long', day: 'numeric', weekday: 'short' }).format(new Date(y, m - 1, d))
     const list = await within(document.body).findByRole('dialog', { name: title })
     await expect(within(list).getAllByRole('listitem')).toHaveLength(13)
-    // 唯讀的那一筆不是按鈕;沒有變成「新增事件」
-    await expect(within(list).queryByRole('button', { name: /^場地布置/ })).toBeNull()
+    // 唯讀的那一筆也是按鈕;沒有變成「新增事件」
+    await expect(within(list).getByRole('button', { name: /^場地布置/ })).toBeVisible()
     await expect(within(document.body).queryByRole('dialog', { name: /^新增/ })).toBeNull()
   },
 }
@@ -679,10 +682,10 @@ export const Accessibility = {
           <li>載入時標示 <code>aria-busy="true"</code>，隱藏骨架的讀屏內容，暫不朗讀事件數。</li>
         </TutorialList>
         <DocText><b>週與日檢視</b>用左右鍵切換日期，上下鍵每次移動半小時。從第一格往上可到全天列，再往上是星期列。議程使用 <code>list</code>，依日期分組。</DocText>
-        <DocText><b>事件導覽</b>按 F2 進入當天事件，用方向鍵逐筆移動。事件按鈕讀出標題和時間或日期，全天事件另讀「全天」。唯讀事件不進入按鈕順序。</DocText>
+        <DocText><b>事件導覽</b>按 F2 進入當天事件，用方向鍵逐筆移動。事件按鈕讀出標題和時間或日期，全天事件另讀「全天」。唯讀的事件也一樣。</DocText>
         <TutorialList>
           <li>Enter 或空白鍵開啟詳情或觸發 <code>onEventClick</code>。跨日事件按 F2 或 Esc 返回進入時的日期。</li>
-          <li>「+N」以 <code>aria-haspopup="dialog"</code> 和 <code>aria-expanded</code> 標記清單，讀出完整日期和隱藏筆數。開啟後聚焦第一筆可點選的事件，全部唯讀時聚焦清單本身。</li>
+          <li>「+N」以 <code>aria-haspopup="dialog"</code> 和 <code>aria-expanded</code> 標記清單，讀出完整日期和隱藏筆數。開啟後聚焦第一筆事件。</li>
           <li>Tab 在清單內循環。Esc 依序關閉欄位面板、結束編輯、關閉詳情並回到事件，再關閉清單並回到「+N」。點選外部則保留點選位置的焦點。</li>
           <li>日期按鈕和事件的焦點框向外 2px。唯讀日期格與清單列向內畫框，避開格線與捲動區邊界。</li>
         </TutorialList>
