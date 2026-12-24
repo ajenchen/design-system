@@ -90,7 +90,7 @@
     "packages/design-system/src/components/SelectMenu/select-menu-unrestricted.spec.md": 1,
     "packages/design-system/src/components/Separator/separator.spec.md": 4,
     "packages/design-system/src/components/Sheet/sheet.spec.md": 1,
-    "packages/design-system/src/components/Sidebar/sidebar.spec.md": 13,
+    "packages/design-system/src/components/Sidebar/sidebar.spec.md": 12,
     "packages/design-system/src/components/Skeleton/skeleton.spec.md": 1,
     "packages/design-system/src/components/Slider/slider.spec.md": 3,
     "packages/design-system/src/components/SortableList/sortable-list.spec.md": 5,
