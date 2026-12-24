@@ -102,8 +102,9 @@ export function isRelayedKey(event: Event): boolean {
 // 指標 → 放焦點時不畫鍵盤框;鍵盤(Enter / Esc)→ 照瀏覽器啟發式畫框。與上面的反白來歷是兩件事:
 // 在文字輸入框裡打字不搬反白,但仍是一次鍵盤輸入 —— 這裡記的是「使用者最後動的是哪一種輸入裝置、按在哪個元素上」,不排除打字。
 // DS 代發的鍵(dispatchRelayedKey)同樣不算,理由同上。
-type LastUserInput = { readonly kind: InputModality | null; readonly target: EventTarget | null }
-let lastUserInput: LastUserInput = { kind: null, target: null }
+/** `path` = 那一下的事件路徑(由內到外):按在的那一顆同一下就被拿掉時,只剩它看得出原來在哪(lib/overlay-focus-return.ts `openerJustRemoved`)。 */
+type LastUserInput = { readonly kind: InputModality | null; readonly target: EventTarget | null; readonly path: readonly EventTarget[] }
+let lastUserInput: LastUserInput = { kind: null, target: null, path: [] }
 /**
  * @internal — 只給 DS 判斷「這次收起是不是指標造成的」用(`lib/overlay-focus-return.ts` `returnFocusToOpener`、AgentPanel 入口鈕):
  * 最近一次使用者輸入(keydown / pointerdown,都在 window capture 階段、模組載入即掛的監聽裡記 —— 早於任何 DS 監聽;還沒有任何輸入 → kind null)。
@@ -115,14 +116,14 @@ export function getLastUserInput(): LastUserInput {
 function onKeyDown(e: KeyboardEvent) {
   if (relayedKeyEvents.has(e)) return
   observedAnyInput = true
-  lastUserInput = { kind: "keyboard", target: e.target }
+  lastUserInput = { kind: "keyboard", target: e.target, path: e.composedPath() }
   // 反白來歷:修飾鍵不算;在文字輸入框裡打字(非游標鍵)不算(見檔頭)
   const typing = isTextEntryTarget(e.target) && !CURSOR_KEYS_IN_TEXT_ENTRY.has(e.key)
   if (!MODIFIER_KEYS.has(e.key) && !typing) setMover("keyboard")
 }
 function onPointerDown(e: PointerEvent) {
   observedAnyInput = true
-  lastUserInput = { kind: "pointer", target: e.target }
+  lastUserInput = { kind: "pointer", target: e.target, path: e.composedPath() }
   setMover("pointer")
 }
 function onPointerMove(e: PointerEvent) {

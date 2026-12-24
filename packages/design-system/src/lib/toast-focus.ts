@@ -45,7 +45,8 @@ const TOAST_LIST_SELECTOR = '[data-sonner-toaster]'
 let handingBack = false
 export const isHandingBackToastFocus = (): boolean => handingBack
 
-const inToastList = (target: EventTarget | null): boolean => target instanceof Element && !!target.closest(TOAST_LIST_SELECTOR)
+/** @internal 在通知清單裡(`lib/overlay-focus-return.ts` 找落點時不算通知) */
+export const inToastList = (target: EventTarget | null): boolean => target instanceof Element && !!target.closest(TOAST_LIST_SELECTOR)
 
 /** 焦點若在通知清單裡,先還給進清單之前的元素;不在就什麼都不做。 */
 export function handBackToastFocus(doc: Document = document): void {
