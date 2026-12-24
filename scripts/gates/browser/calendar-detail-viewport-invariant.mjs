@@ -2,6 +2,7 @@
 // @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**3. 左右兩側都放不下**」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「最寬的字由瀏覽器量」
+// @font-independent: L 列比的是同一頁、同一套字型量出來的兩個寬:編輯框裡的字要多寬、框給它多寬;標籤欄上限也由元件當場用同一套字型量,換字型兩邊一起變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @gate-contract
  *   保證: Calendar 事件詳情浮層(`PopoverContent side="right" align="start"`)在各種視窗大小都整塊留在視窗內、開在有空間的那一側
