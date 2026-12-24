@@ -125,6 +125,22 @@ test('傳進來的內容用了同一種觸發器時，元件自己包的那一�
   assert.deepEqual(identify(tree(element(Dialog, { children: card }), 'div', copy, 'section').section), {})
 })
 
+test('按鈕接手產品的連結元件、把內容包一層時，連結自己畫的標籤仍不標', () => {
+  // Product 是產品的連結，除了傳進去的字，自己還多畫一個 <span>。
+  const own = (children, wrapped) => {
+    const link = element(Product, { href: '#', children })
+    const button = element(forward, { asChild: true, children: link })
+    return identify(tree(button, element(Product, { ...link.props, className: 'x', children: wrapped }), 'a', 'span').span)
+  }
+  const wrap = (children) => [element('svg'), element('span', { children })]
+  const parts = ['查看', element('b')]
+  assert.deepEqual(own('查看訂單', wrap('查看訂單')), {})
+  assert.deepEqual(own(parts, wrap(parts)), {})
+  // React 把清單拆開重排過，或連結本來就沒有內容時也一樣。
+  assert.deepEqual(own(parts, wrap([...parts])), {})
+  assert.deepEqual(own(undefined, wrap(undefined)), {})
+})
+
 test('按鈕接手連結時仍標按鈕，寫在別的元件裡或再包一層觸發器也一樣', () => {
   const link = element('a', { href: '#', className: 'mine' })
   const button = element(forward, { asChild: true, children: link })

@@ -109,6 +109,16 @@ function given(props: Record<string, unknown> | null | undefined) {
   return list
 }
 
+// A Button wraps the words of the link it adopts, so look inside the new content
+// for the old. With no old content there is nothing to compare: call it held.
+function holds(node: unknown, content: unknown): boolean {
+  if (node === content || content == null || typeof content === 'boolean') return true
+  if (Array.isArray(node)) return node.some((one) => holds(one, content))
+  if (!node) return false
+  if (Array.isArray(content) && content.includes(node)) return true
+  return typeof node === 'object' && 'props' in node && holds((node as { props?: Record<string, unknown> }).props?.children, content)
+}
+
 // A slot clones the element it was given: handlers, class, style and ref are
 // merged, everything else keeps the caller's value.
 const merged = /^(on[A-Z].*|className|style|ref)$/
@@ -119,7 +129,7 @@ function cloned(item: Passed, fiber: Fiber) {
   // A container may change any prop of a component it clones, but it keeps the
   // content. The same component around other content is a second one: an input
   // and the button handed to it can each have a tooltip.
-  if (typeof item.type !== 'string' && (item.key ?? null) === fiber.key && from.children === to.children) return true
+  if (typeof item.type !== 'string' && (item.key ?? null) === fiber.key && holds(to.children, from.children)) return true
   return from.children === to.children && Object.keys(from).every((name) => merged.test(name) || from[name] === to[name])
 }
 
