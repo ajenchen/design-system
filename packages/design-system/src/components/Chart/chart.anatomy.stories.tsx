@@ -82,7 +82,7 @@ export const Overview: Story = {
     <ExampleStack>
       <ExampleSection
         title="API 速查"
-        description={<>圖表透過 <code>dataKey</code> 找到各系列的數值，提示與圖例則共用 <code>ChartConfig</code> 的名稱和配色。</>}
+        description={<>圖表透過 <code>dataKey</code> 找到各系列的數值，提示與圖例則共用 <code>ChartConfig</code> 的名稱和配色。畫面見<StoryLink kind="Design System/Components/Chart/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>，長條圖、折線圖、面積圖與圓餅圖都能切換。</>}
       >
         <DocTable>
             <thead><tr><Th>Export</Th><Th>角色</Th><Th>說明</Th></tr></thead>

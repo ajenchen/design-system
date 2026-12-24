@@ -14,7 +14,7 @@ import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-grou
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { AVATAR_SIZE, ICON_SIZE, blockAvatarSize } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/SelectionControl/設計規格',
@@ -64,7 +64,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="各部位的排列" description="選項控件在最前方，圖示或頭像放在控件與文字之間。單行列高對齊同尺寸的 Input。">
+      <ExampleSection title="各部位的排列" description={<>選項控件在最前方，圖示或頭像放在控件與文字之間。單行列高對齊同尺寸的 Input。畫面見<StoryLink kind="Design System/Internal/SelectionControl/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>，圖示、頭像與說明都能切換。</>}>
         <DocTable aria-label="各部位的排列表">
             <thead>
               <tr>

@@ -23,7 +23,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="開關結構" description="開啟後，軌道轉為主色，白色圓鈕向右移並顯示勾號。圓鈕外圈透出 2px 的軌道色。" />
+      <ExampleSection title="開關結構" description={<>開啟後，軌道轉為主色，白色圓鈕向右移並顯示勾號。圓鈕外圈透出 2px 的軌道色。畫面見<StoryLink kind="Design System/Components/Switch/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>，按一下就在開與關之間切換。</>} />
 
       <ExampleSection title="Props 速查">
         <DocTable>

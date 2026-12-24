@@ -65,7 +65,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="側滑面板結構" description="SheetHeader 放標題與關閉按鈕，SheetBody 處理捲動，SheetFooter 放固定操作。" />
+      <ExampleSection title="側滑面板結構" description={<>SheetHeader 放標題與關閉按鈕，SheetBody 處理捲動，SheetFooter 放固定操作。畫面見<StoryLink kind="Design System/Components/Sheet/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>，按「開啟任務詳情」就會滑出面板。</>} />
       <ExampleSection title="屬性速查">
         <DocTable aria-label="Sheet 屬性表">
             <thead><tr><Th>屬性</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>

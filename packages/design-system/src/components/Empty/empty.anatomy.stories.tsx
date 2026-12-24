@@ -15,7 +15,7 @@ import type { LucideIcon } from 'lucide-react'
 import { Empty } from './empty'
 import { Button } from '@/design-system/components/Button/button'
 import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 
 // 範例裡的按鈕做它說的那件事(稽核 L020;user 2026-09-08 F-S2 看得到的按鈕都要能動)
@@ -52,7 +52,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="內容與間距" description="說明必填。圖示、標題和動作可依情境省略。">
+      <ExampleSection title="內容與間距" description={<>說明必填。圖示、標題和動作可依情境省略。畫面見<StoryLink kind="Design System/Components/Empty/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>，拿掉圖示、標題或動作都能試。</>}>
         <DocTable>
             <thead><tr><Th>Slot</Th><Th>可選</Th><Th>Typography</Th><Th>上方間距</Th></tr></thead>
             <tbody>

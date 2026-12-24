@@ -5,7 +5,7 @@ import { useArgs } from 'storybook/preview-api'
 import { Star, Tag as TagIcon } from 'lucide-react'
 import { Chip, ChipGroup } from './chip'
 import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { DocText, ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 type InspectorArgs = {
   type: 'single' | 'multiple'
@@ -30,7 +30,7 @@ export const Overview: Story = {
     <ExampleStack>
       <ExampleSection
         title="Props 速查"
-        description={<>篩選選項放入 ChipGroup，指定 <code>type</code> 為 single 或 multiple。選項彼此以 <code>gap-2</code> 分開。獨立動作用 <code>variant="assist"</code>。文字維持一行，最寬到容器的寬度，放不下以「…」結尾。只有被截斷的，滑過或用鍵盤聚焦時才會顯示全文。</>}
+        description={<>篩選選項放入 ChipGroup，指定 <code>type</code> 為 single 或 multiple。選項彼此以 <code>gap-2</code> 分開。獨立動作用 <code>variant="assist"</code>。文字維持一行，最寬到容器的寬度，放不下以「…」結尾。只有被截斷的，滑過或用鍵盤聚焦時才會顯示全文。畫面見<StoryLink kind="Design System/Components/Chip/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>，單選、多選與圖示都能切換。</>}
       >
         <DocTable>
             <thead><tr><Th>元件</Th><Th>主要 Props</Th></tr></thead>
