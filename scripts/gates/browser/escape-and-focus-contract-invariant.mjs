@@ -1246,7 +1246,7 @@ const MUTANTS = [
     //(同環境乾淨基準必須全綠)
     env: FOCUS_SCOPE_BRANCH_FLOOR_ENV,
     expectRed: ['F-select-pick-in-dialog'],
-    apply: (src) => replaceOnce(src, /if \(!noTrigger && !pointerInside && !parkedOnShell && !strandedIn\) return/, 'if (!noTrigger && !pointerInside && !strandedIn) return'),
+    apply: (src) => replaceOnce(src, /if \(!noTrigger && target === opener && !pointerInside && !parkedOnShell && !strandedIn\) return/, 'if (!noTrigger && target === opener && !pointerInside && !strandedIn) return'),
   },
   {
     id: 'open-focus-no-combobox',

@@ -412,8 +412,9 @@ test('compile-stories 棘輪:計畫指令(= PR CI 那一行)結束碼 0 ⇒ 計�
     const kebab = name.toLowerCase()
     mkdirSync(folder, { recursive: true })
     writeFileSync(resolve(folder, `${kebab}.spec.md`), `---\ncomponent: ${name}\nfamily: self-contained\nvariants: {}\nsizes: {}\n---\n\n# ${name}\n`)
+    // sizes 照 Tag 的寫法帶裡層的 `as const`:component-meta.mjs 漏拿掉它,這支就變成「讀不懂 = 略過」,下面 clean 那一趟會紅(2026-12-24)
     writeFileSync(resolve(folder, `${kebab}.tsx`), withMeta
-      ? `export const ${kebab}Meta = {\n  component: '${name}',\n  family: 'self-contained',\n  variants: {},\n  sizes: {},\n  states: ['default'],\n  tokens: { bg: [] },\n} as const\n`
+      ? `export const ${kebab}Meta = {\n  component: '${name}',\n  family: 'self-contained',\n  variants: {},\n  sizes: (() => ({} as const))(),\n  states: ['default'],\n  tokens: { bg: [] },\n} as const\n`
       : `export function ${name}() { return null }\n`)
   }
   // 根出口與視覺場景(BL-757:公開元件至少一個場景):names = 根出口的公開元件,scenarioIds = 場景清單

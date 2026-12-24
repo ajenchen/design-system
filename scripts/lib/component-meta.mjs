@@ -26,8 +26,10 @@ export function readComponentMeta(tsxContent, { exportName = null } = {}) {
   const name = exportName ? exportName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '\\w+Meta'
   const match = tsxContent.match(new RegExp(`export const ${name} = (\\{[\\s\\S]*?\\n\\}) as const`))
   if (!match) return { found: false }
+  // 裡層的 `as const`(Tag 的 sizes)是型別標註、不是 JS,求值前拿掉;漏了這一步,那支元件會被當成讀不懂(compile-stories 棘輪紅)
+  const literal = match[1].replace(/([}\]])\s+as const\b/g, '$1')
   try {
-    return { found: true, meta: vm.runInNewContext(`(${match[1]})`, literalConstants(tsxContent), { timeout: 500 }) }
+    return { found: true, meta: vm.runInNewContext(`(${literal})`, literalConstants(tsxContent), { timeout: 500 }) }
   } catch (e) {
     return { found: true, error: e.message }
   }
