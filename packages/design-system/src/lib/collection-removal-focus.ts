@@ -40,14 +40,10 @@
  * rc-select 清空後聚焦容器(https://github.com/react-component/select/blob/59dd34ad6e216a3935fa2b5c50521cd3f0448567/src/BaseSelect/index.tsx#L711-L721)。
  */
 
-import { handFocusTo, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { canTakeFocus, handFocusTo, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 
 /** 每一項的移除鈕掛 `data-collection-remove`(Tag 的 ×、PeoplePicker 頭像的 ×、FileUpload 的 ×、產品清單列尾的 ×);本選擇器是 `selector` 的預設值。 */
 export const COLLECTION_REMOVE_SELECTOR = '[data-collection-remove]'
-
-/** 接得住焦點的落點:有盒子、visibility 是 visible、不是 disabled */
-const canTakeFocus = (el: HTMLElement) =>
-  el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible' && !el.matches(':disabled')
 
 const allTargets = (container: Element, selector: string) => Array.from(container.querySelectorAll<HTMLElement>(selector))
 

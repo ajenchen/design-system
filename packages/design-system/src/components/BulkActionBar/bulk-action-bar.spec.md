@@ -126,7 +126,7 @@ benchmark:
 |---|---|---|
 | 底色 | `variant="neutral"`(灰底 `bg-muted`,不用 info 藍底) | user 2026-12-10 原話「提示改成灰底加句中連結，然後提示要有前綴 info icon」;選取範圍是中性資訊,不是狀態訊息(`../Notice/notice.spec.md`「Variant」neutral 列) |
 | 前綴圖示 | `icon={StatusInfoIcon}`(顏色照 neutral = `text-fg-muted`) | 同一句原話「提示要有前綴 info icon」;`icon` 的規則住 `../Notice/notice.spec.md`「前綴圖示」 |
-| 動作 | 放在 `title` 句子裡的 `<Button variant="link" inline>`,**不用 `endContent`**(那會把動作推到最右邊、離開句子) | 同一句原話「句中連結」;`inline` 的規則住 `../Button/button.spec.md`「連結的三種樣子」 |
+| 動作 | 放在 `title` 句子裡的 `<Button variant="link" inline>`,**不用 `endContent`**(那會把動作推到最右邊、離開句子);「點此選取全部」與「清除選取項目」是同一顆、只換字(寫成兩顆會重掛,按下去焦點就掉了) | 同一句原話「句中連結」;`inline` 的規則住 `../Button/button.spec.md`「連結的三種樣子」 |
 | 位置 | `placement="fixed"`(直角、無框)黏在 BulkActionBar 正上方 | 下方「Placement」 |
 | 關閉 | `dismissible={false}` —— 提示跟著選取狀態出現 / 消失,沒有「關掉」這件事 | 本檔「Placement」 |
 
@@ -145,7 +145,7 @@ BulkActionBar 是 plain block(無 positioning 邏輯),consumer 用 flex column �
     <DataTable selection={...} ... />
   </div>
   {showHint && <Alert variant="neutral" icon={StatusInfoIcon} placement="fixed" dismissible={false} title={<>…句子…<Button variant="link" inline>…</Button></>} />}
-  <BulkActionBar selection={...} totalSelected={...} actions={...} />   {/* 恆掛:沒有選取時它自己不畫,外層拆掉它就不會還焦點 */}
+  <BulkActionBar selection={...} totalSelected={...} actions={...} />   {/* 沒有選取時它自己不畫,不用再包條件 */}
 </div>
 ```
 
@@ -234,7 +234,7 @@ interface BulkActionBarLabels {
 - **方向鍵**(3 顆以上):第一次 Tab 進來停在清除(×),之後停在上次那一顆;← → 在清除、看得見的動作與「⋯」之間換,Home / End 到頭尾、不繞回,Tab / Shift+Tab 一下離開。「已選 N 項」是純文字,不是停點
 - **`actions` 不放自己要用 ← → 的控件**(文字輸入、單選分段):APG「Avoid including controls whose operation requires the pair of arrow keys used for toolbar navigation.」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
 - **不能用的動作**(例:沒有權限)照樣顯示、不藏起來:用 Button 的 `disabled` + `disabledReason="…"`,提示、讀屏、鍵盤走得到都由 Button 做好(`../Button/button.spec.md`「disabled」)。走到它的方式跟其他動作一樣:3 顆以上用 ← →(整條仍只停一次 Tab),少於 3 顆用 Tab。不要自己在停用鈕外面包 Tooltip —— 原生停用鈕鍵盤走不到,鍵盤與讀屏使用者拿不到說明
-- **本列消失時還焦點**:焦點正停在列內(×、動作鈕、從「⋯」選單按的也算)→ 元件把焦點還給「進入本列之前」的元素(通常是列的勾選框或表格),同 Dialog 關閉後還焦點;那個元素已不在頁面上就不動。產品不用接,但**本列要一直掛著**(沒有選取時它自己不畫),外層把它拆掉就還不了。閘:`bulk-action-bar.stories.tsx`「清除後焦點回到勾選框」
+- **本列消失時還焦點**:焦點正停在列內(×、動作鈕、從「⋯」選單或從本列開的確認框按的也算)→ 元件把焦點還給「進入本列之前」的元素(通常是列的勾選框),同 Dialog 關閉後還焦點;中間經過上方的擴選提示列也一樣(它是 `Alert`,自己也會還:`../Alert/alert.spec.md`「A11y 預設」)。那個元素跟著被移除的列走了、或停用了(全部移除後表頭的「全選」)→ 照 `ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」交給下一列(`DataTable`、`TreeView` 內建;自己組的清單在移除前呼叫公開做法,`selector` 指到每一項的勾選框)。其餘產品不用接,外層自己把本列拆掉也一樣。閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs`、`bulk-action-bar.stories.tsx`「清除後焦點回到勾選框」
 
 ---
 

@@ -42,6 +42,8 @@
 
 import * as React from 'react'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
+import { type ComposableRef, useComposedRefs } from '@/design-system/lib/compose-refs'
+import { firstOpenFocusTarget } from '@/design-system/lib/focus-after-trigger'
 import { handBackToastFocus } from '@/design-system/lib/toast-focus'
 
 /**
@@ -142,7 +144,12 @@ export function persistentOpenerOf(opener: HTMLElement | null): HTMLElement | nu
 
 /** 浮層內容 → 開啟它的元素(useTriggerlessFocusReturn 在內容掛上時記;Dialog / Sheet / Popover / FileViewer)。受控、沒有觸發點開的浮層只能靠這裡找回開啟者。 */
 const layerOpeners = new WeakMap<Element, HTMLElement>()
-const LAYER_SELECTOR = '[role="menu"], [role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper] > [role]'
+const OVERLAY_SELECTOR = '[role="menu"], [role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper] > [role]'
+/** 浮層,加上不是浮層、但自己會消失的區塊(下方 useFocusLayer) */
+const LAYER_SELECTOR = `${OVERLAY_SELECTOR}, [data-focus-layer]`
+
+/** 這一塊住在哪一個浮層裡(沒有 → null) */
+const overlayAround = (el: Element | undefined): HTMLElement | null => el?.parentElement?.closest<HTMLElement>(OVERLAY_SELECTOR) ?? null
 
 /** 這一層浮層的開啟者:內容掛上時記下的 → 選單 / 子選單的 `aria-labelledby` 觸發鈕 → `aria-controls` 指向它的觸發點(不在這一層裡的才算)。 */
 function openerOfLayer(layer: Element): HTMLElement | null {
@@ -158,13 +165,14 @@ function openerOfLayer(layer: Element): HTMLElement | null {
 /**
  * 「浮層都關掉之後,焦點會回到 `within` 裡的哪一顆」(2026-11-29,BL-064;`collection-removal-focus.ts` 與 DataTable 列接力用):
  * `el` 就在 `within` 裡 → 它自己(`layers` 空);在一層浮層裡 → 沿著每一層的開啟者往回找,直到落進 `within`(`layers` = 一路經過的浮層內容);
+ * 記的那一顆已經拿掉、外面也沒有別的一層可以接著找(確認框的 Alert 按「重試」,原本的「刪除」鈕跟著不見)→ 從這一層所在的浮層接著往回找。
  * 中途沒有開啟者、或開啟者不在 `within` 裡 → null。和 `persistentOpenerOf` 的差別:這裡也穿過 Dialog(確認框關了焦點就回開啟它的那一顆)。
  */
 export function restingFocusOf(el: Element | null, within: Element): { element: HTMLElement; layers: Element[] } | null {
-  let current: Element | null = el
+  let current: Element | null = detachingFocus && el === el?.ownerDocument.body ? detachingFocus : el
   const layers: Element[] = []
   while (current && !within.contains(current)) {
-    const layer = current.closest(LAYER_SELECTOR)
+    const layer = current.closest(LAYER_SELECTOR) ?? (current.isConnected ? null : overlayAround(layers[layers.length - 1]))
     if (!layer || layers.includes(layer)) return null
     layers.push(layer)
     current = openerOfLayer(layer)
@@ -196,16 +204,85 @@ export function hasProductRemovedOpenerReplacement(key: Element): boolean {
   return removedOpenerReplacements.get(key)?.source === 'product'
 }
 
-/** @internal 開啟者已不在文件裡 → 用掉登記的替代、回傳落點;開啟者還在(移除沒發生、或還沒發生)→ null,照常還給開啟者。 */
+/** @internal 接得住焦點的落點:有盒子、visibility 是 visible、不是 disabled(keyboard-model-canonical.md「鍵盤移除接力」第 3 條) */
+export const canTakeFocus = (el: HTMLElement): boolean =>
+  el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible' && !el.matches(':disabled')
+
+/**
+ * @internal 自己的開啟者已不在文件裡的那一層來問:登記的那一顆還接得住焦點(只是中間那一層先拿掉了:確認框是從批次動作列開的,移除的又不是
+ * 勾選框那一列)→ 就是它;不在了、或停用了(清單清空後表頭的「全選」)→ 用掉登記的替代、回傳落點。
+ */
 export function takeRemovedOpenerReplacement(...keys: (Element | null | undefined)[]): HTMLElement | null {
   for (const key of keys) {
     const entry = key ? removedOpenerReplacements.get(key) : undefined
-    if (!entry || entry.opener.isConnected) continue
+    if (!entry) continue
+    if (canTakeFocus(entry.opener)) return entry.opener
     for (const k of entry.keys) if (removedOpenerReplacements.get(k) === entry) removedOpenerReplacements.delete(k)
     const target = entry.resolve()
     return target?.isConnected ? target : null
   }
   return null
+}
+
+/** 正在拿掉的那一層裡、焦點停著的那一顆:同一次更新裡,清單的列可能排在它後面才拆,那時焦點已經掉到 body,要從這裡接著找。這次更新一結束就清掉。 */
+let detachingFocus: Element | null = null
+
+/**
+ * 這一塊(下方 `useFocusLayer`)要從畫面拿掉的那一刻呼叫:它的 ref 收到 null,節點還在頁面上(同 DataTable 列接力的時機)。
+ * 焦點在它裡面、或在從它開出來的浮層裡(確認框、「⋯」選單)→ 還給進來之前的那一顆;那一顆不在了、或停用了 → 登記過的接力落點
+ * (跟著被移除的列走了 → 清單登記的;它住在另一塊裡、那一塊也一起消失 → 那一塊登記的),都沒有 → 它所在的浮層。焦點在別處、或已被別處接走 → 不搶。
+ */
+function returnFocusFromDetachingLayer(layer: HTMLElement): void {
+  const doc = layer.ownerDocument
+  const opener = layerOpeners.get(layer)
+  const resting = opener ? restingFocusOf(doc.activeElement, layer) : null
+  if (!opener || !resting) return
+  const overlay = overlayAround(layer)
+  const landing = () => {
+    const to = canTakeFocus(opener) ? opener : (takeRemovedOpenerReplacement(opener) ?? overlay)
+    // 還給包著它的浮層(記的就是浮層本身,或記的那一顆不在了)→ 浮層裡第一個接得住的控件(同打開時的落點,這一塊已經不在),都沒有才是外框
+    return to?.matches(OVERLAY_SELECTOR) ? (firstOpenFocusTarget(to, null) ?? to) : to
+  }
+  // 焦點在從它開的浮層裡:由浮層關閉那一步還。現在就登記(浮層收起那一刻就會來問)
+  if (resting.layers.length > 0) replaceRemovedOpener([resting.element, ...resting.layers], landing, 'builtin')
+  detachingFocus = resting.element
+  queueMicrotask(() => {
+    detachingFocus = null
+    const now = doc.activeElement
+    if (layer.isConnected || resting.layers.some((open) => open.isConnected && open.contains(now))) return
+    const to = landing()
+    if (to && isFocusLost(now, to)) handFocusTo(to, { preventScroll: getLastUserInput().kind === 'pointer' })
+  })
+}
+
+/**
+ * @internal 不是浮層、但一樣握著焦點、自己會消失的區塊(`BulkActionBar`、`Alert`):回傳的整組展開在根元素上,`ref` / `onFocusCapture` 是 consumer 的。
+ * - 焦點進來時記下從哪一顆來(focus 事件的 `relatedTarget`);從它自己、或從它開的確認框 /「⋯」選單回來的,不算「進來」。
+ *   它在對話框 / Popover 裡、焦點卻從外面直接進來(一打開就落在它的按鈕上)→ 記那個浮層本身:還到外面 = 焦點跑到對話框底下的頁面。
+ * - 根掛 `data-focus-layer` → `restingFocusOf` 認得它是一層:從它裡面、或從它開的確認框裡移除清單的一項,清單照樣算得出接力落點。
+ * - 從畫面拿掉的那一刻(自己不畫了,或外層整個拆掉)還給那一顆;滑鼠的不畫鍵盤框。
+ * 同一個做法:React Aria 的通知區進來時記 `relatedTarget`、通知清空就還給它,滑鼠與鍵盤都還
+ * (https://unpkg.com/react-aria@3.54.0/dist/private/toast/useToastRegion.mjs)。
+ */
+export function useFocusLayer<T extends HTMLElement>(ref: ComposableRef<T>, onFocusCapture?: React.FocusEventHandler<T>) {
+  const nodeRef = React.useRef<T | null>(null)
+  const setNode = React.useCallback((node: T | null) => {
+    if (!node && nodeRef.current) returnFocusFromDetachingLayer(nodeRef.current)
+    nodeRef.current = node
+  }, [])
+  return {
+    'data-focus-layer': '',
+    ref: useComposedRefs<T>(setNode, ref),
+    onFocusCapture: (event: React.FocusEvent<T>) => {
+      onFocusCapture?.(event)
+      const layer = event.currentTarget
+      const from = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null
+      if (from ? restingFocusOf(from, layer) : layerOpeners.has(layer)) return // from = null 又記過了:切走視窗再切回來
+      const overlay = overlayAround(layer)
+      const opener = overlay ? (restingFocusOf(from, overlay)?.element ?? overlay) : persistentOpenerOf(from)
+      if (opener) layerOpeners.set(layer, opener)
+    },
+  }
 }
 
 /** 指著這個 content 的 Radix 觸發點(DialogTrigger / PopoverTrigger 都寫 `aria-controls`);沒有 = 受控、沒有觸發點開的。 */

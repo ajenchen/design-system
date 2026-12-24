@@ -7,6 +7,7 @@ import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Toolbar, ToolbarGroup, ToolbarItem, type ToolbarGroupProps, type ToolbarItemRenderState } from '@/design-system/patterns/action-bar/toolbar'
 import { composeRefs } from '@/design-system/lib/compose-refs'
+import { useFocusLayer } from '@/design-system/lib/overlay-focus-return'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { formatCount } from '@/design-system/lib/format-count'
@@ -132,7 +133,7 @@ const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
     { selection, onClearSelection, actions, totalSelected, labels: labelsOverride, className, ...props },
     ref
   ) {
-    const { onFocusCapture, onBlur, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, ...rest } = props
+    const { onFocusCapture, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, ...rest } = props
     // 逐鍵:labels prop → I18nProvider `bulk-action-bar.<鍵>` → BULK_ACTION_BAR_DEFAULT_LABELS
     const labels: BulkActionBarLabels = useI18nLabels('bulk-action-bar', BULK_ACTION_BAR_DEFAULT_LABELS, labelsOverride)
 
@@ -140,22 +141,10 @@ const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
     // 反向選取(DataTable all 模式)例外:visible 全被 excluded 但 totalSelected>0 仍有選取 → 顯示(2026-06-22)
     const visible = !(selection.length === 0 && (totalSelected ?? 0) === 0)
 
-    // ── 焦點接力(2026-09-29,待辦總帳 N46 子項「批次動作列消失後焦點回表格」;spec「a11y 預設」)──
-    // 選取清空 / 批次動作把選取消掉時本列整個卸載;鍵盤使用者若正停在列內(清除 × 或某個動作鈕),焦點會掉到 body、
-    // 下一次 Tab 從文件開頭重來。卸載時把焦點還給「進入本列之前」的元素(通常是列的勾選框或表格),同 Dialog 的
-    // return-focus 契約;它已不在文件裡就不動。沒有新 prop:進入前的元素由 focus 事件的 relatedTarget 記下(內建 fallback,M23(f))。
-    const focusWithinRef = React.useRef(false)
-    const returnFocusToRef = React.useRef<HTMLElement | null>(null)
-    const lastFocusRef = React.useRef<EventTarget | null>(null)
-    React.useLayoutEffect(() => {
-      if (visible || !focusWithinRef.current) return
-      focusWithinRef.current = false
-      const target = returnFocusToRef.current
-      returnFocusToRef.current = null
-      if (target && target.isConnected && (document.activeElement === document.body || document.activeElement === null)) {
-        target.focus({ preventScroll: true })
-      }
-    }, [visible])
+    // ── 焦點接力(spec「a11y 預設」本列消失時還焦點)──
+    // 本列從畫面拿掉(選取清空,或外層整個拆掉)時,焦點停在列內、或停在從本列開的確認框 / 「⋯」選單裡 → 還給「進入本列之前」的那一顆
+    // (通常是列的勾選框);它跟著被移除的列走了 → 清單算好的接力落點。怎麼記、怎麼還整份在 lib/overlay-focus-return.ts。
+    const focusLayer = useFocusLayer<HTMLDivElement>(ref, onFocusCapture)
 
     if (!visible) return null
 
@@ -165,22 +154,9 @@ const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
 
     return (
       <Toolbar
-        ref={ref}
+        {...focusLayer}
         size="md"
         {...(ariaLabelledby ? { 'aria-labelledby': ariaLabelledby } : { 'aria-label': ariaLabel ?? labels.ariaLabel })}
-        // 捕獲階段記:選單打開時 Radix 在選單自己的 onFocus 裡再把焦點移到第一項,冒泡階段收到的先後會顛倒
-        onFocusCapture={(e) => {
-          onFocusCapture?.(e)
-          focusWithinRef.current = true
-          const from = e.relatedTarget as HTMLElement | null
-          // 「⋯」的選單在 portal:DOM 不在本列裡,React 的焦點事件照樣到這裡。從本列(含它的選單)自己上一個焦點來的不是「進入本列」
-          if (from && from !== lastFocusRef.current && !e.currentTarget.contains(from)) returnFocusToRef.current = from
-          lastFocusRef.current = e.target
-        }}
-        onBlur={(e) => {
-          onBlur?.(e)
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) focusWithinRef.current = false
-        }}
         // role(≥ 3 顆 toolbar、否則 group)、整條一個 Tab 停點與方向鍵 = Toolbar(spec「a11y 預設」;keyboard-model-canonical.md「工具列:整條一站 + ← →」)
         className={cn(
           // 本列是獨立的一條(block / 直排 flex 裡的一格),不搶剩餘空間、不折行:蓋掉 Toolbar 給橫排用的 flex-1 與 ButtonGroup 的 flex-wrap

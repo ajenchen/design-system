@@ -8,7 +8,8 @@
  *         同時渲染 `<Alert` 與 `<BulkActionBar` 的檔(DataTable「選取 + 批次操作」與 BulkActionBar 的設計規格、設計原則)裡,title 提到「選取」的 Alert
  *         逐一照這個形式;data-table.spec.md「七、BulkActionBar 整合」只放指向、不重述寫法;spec 的程式碼範例也是同一個形式。
  *   紅: 提示列的 Alert 不是 neutral / 沒有 icon={StatusInfoIcon} / 沒有 placement="fixed" / 沒有 dismissible={false} / 用 endContent 放動作 /
- *       title 裡有原生 `<button>` / title 裡的 Button 不是 `variant="link" inline` / title 裡沒有句中連結;三個範例住處任何一處找不到提示列;
+ *       title 裡有原生 `<button>` / title 裡的 Button 不是 `variant="link" inline` / title 裡沒有句中連結 /
+ *       title 裡超過一顆 Button(擴前、擴後各寫一顆 → 按下去換成另一顆,焦點掉到頁面最外層;2026-12-24);三個範例住處任何一處找不到提示列;
  *       data-table.spec.md 第七節又寫 `<Alert` / `variant=` 或沒指向「擴選提示列」;bulk-action-bar.spec.md 少了該段或段內範例不是同一形式
  *       → 指名 檔:行 並 exit 1。
  *   綠: 現況 0 筆。--selftest 以合成來源證明每一條紅會在該紅時紅(含 2026-12-10 修前 DataTable 的 endContent 寫法、BulkActionBar 的 info + 原生 button 寫法),
@@ -86,6 +87,7 @@ export function checkSource(text, file = 'synthetic.tsx') {
         issues.push(`${file}:${lineOf(sf, b)} 擴選提示列 title 裡的 Button 必須是 variant="link" inline`)
       }
     }
+    if (buttons.length > 1) issues.push(`${at} 擴選提示列 title 裡有 ${buttons.length} 顆 Button(擴前、擴後共用同一顆、只換字;各寫一顆會重掛,按下去焦點就掉了)`)
     if (buttons.length === 0 && !inner.some((t) => tagName(t) === 'button')) issues.push(`${at} 擴選提示列的 title 沒有句中連結(<Button variant="link" inline>)`)
   })
   return { hints, issues }
@@ -154,7 +156,8 @@ function selftest() {
 </>)`
   const cases = [
     { n: '正確形式 = 不抓', src: good(), e: 0, hints: 1 },
-    { n: '條件式兩句(擴前 / 擴後)都正確 = 不抓', src: `<Alert variant="neutral" icon={StatusInfoIcon} placement="fixed" dismissible={false} title={all ? (<>已選取全部 {T} 個項目。{' '}<Button variant="link" inline>清除選取項目</Button></>) : (<>已選取本頁全部 {n} 個。{' '}<Button variant="link" inline>點此選取全部</Button></>)} />`, e: 0, hints: 1 },
+    { n: '擴前 / 擴後共用同一顆、只換字 = 不抓', src: `<Alert variant="neutral" icon={StatusInfoIcon} placement="fixed" dismissible={false} title={<>{all ? '已選取全部。' : '已選取本頁全部。'}{' '}<Button variant="link" inline onClick={f}>{all ? '清除選取項目' : '點此選取全部'}</Button></>} />`, e: 0, hints: 1 },
+    { n: '修前 2026-12-24 的寫法(擴前、擴後各寫一顆 Button)= 抓', src: `<Alert variant="neutral" icon={StatusInfoIcon} placement="fixed" dismissible={false} title={all ? (<>已選取全部 {T} 個項目。{' '}<Button variant="link" inline>清除選取項目</Button></>) : (<>已選取本頁全部 {n} 個。{' '}<Button variant="link" inline>點此選取全部</Button></>)} />`, e: 1, hints: 1 },
     { n: '不相干的 Alert(標題沒提選取)= 不抓', src: '<Alert variant="error" title="儲存失敗" endContent={<Button>重試</Button>} />', e: 0, hints: 0 },
     { n: 'variant="info"(修前藍底)= 抓', src: good().replace('variant="neutral"', 'variant="info"'), e: 1 },
     { n: '沒有 icon = 抓', src: good().replace(' icon={StatusInfoIcon}', ''), e: 1 },
