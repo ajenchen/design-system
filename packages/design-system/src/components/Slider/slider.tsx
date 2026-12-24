@@ -119,7 +119,13 @@ const Slider = React.forwardRef<
 
   // 純顯示 / 唯讀:只顯示數值,區間寫「起 – 迄」(slider.spec.md「Readonly 與 View」)
   if (fieldMode === 'view' || fieldMode === 'readonly') {
-    return <FieldValueDisplay mode={fieldMode} size={resolvedSize} text={currentValue.join(' – ')} aria-label={ariaLabel} id={props.id} className={className} ref={ref as React.Ref<HTMLDivElement>} />
+    // 給了 name 就照舊隨原生表單送出:軌道不畫,Radix 放在把手裡的隱形 input 也跟著沒了,這裡補上;
+    // 名稱照 Radix 的寫法 —— 一個值 = name,區間 = name[](@radix-ui/react-slider SliderThumb)。`disabled` 的照原生規則不送
+    const { name, form, disabled } = props
+    const formInputs = name && currentValue.map((v, index) => (
+      <input key={index} type="hidden" name={currentValue.length > 1 ? `${name}[]` : name} value={v} form={form} disabled={disabled} />
+    ))
+    return <FieldValueDisplay mode={fieldMode} size={resolvedSize} text={<>{currentValue.join(' – ')}{formInputs}</>} aria-label={ariaLabel} id={props.id} className={className} ref={ref as React.Ref<HTMLDivElement>} />
   }
 
   return (
