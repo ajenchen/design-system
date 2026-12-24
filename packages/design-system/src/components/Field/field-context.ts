@@ -517,12 +517,12 @@ export function useFieldFillHeight(active: boolean = true): void {
  * 一個 Field 可以放一組控件(FieldControlGroup 的國碼 + 電話、證號 + 上傳按鈕、開店 + 打烊時間),但 Field 的 id 只有一個:
  * - 第一個控件拿 Field 的 id —— `<FieldLabel>` 的 `for`、錯誤摘要的 `#id` 連結指到它。
  * - 其餘用自己的 id、名字改由 `aria-labelledby` 接欄位標籤;修前每個控件都掛同一個 id,`for` 只認第一個,後面的原生輸入框就沒有名字。
- * - 使用端自己給的 `id` / `aria-label` / `aria-labelledby` 一律優先。
+ * - 使用端自己給的 `id` / `aria-label` / `aria-labelledby` 一律優先;控件有自己的原生 `<label>`(`htmlFor` 指到它或包住它)時念那一個,不接欄位標籤。
  * - 表格放在 Field 裡時,格子裡的控件不是這個 Field 的控件:不拿它的 id 與標籤(名字由表格給)。
  *
  * `labelledBy` 給不是原生表單元素的觸發欄位(`role="combobox"` 的 div 等);`inputLabelledBy` 給原生輸入框與按鈕(拿到 Field 的 id 時由
  * `<label for>` 命名,不用再接)。`claims` = false:這個模式畫面上沒有掛 id 的元素(例:Select 的純顯示),不佔 Field 的 id。
- * 都在 layout effect 內定案(繪製前):同一格第二個以後的控件多重繪一次,後來才出現在最前面的兩次;只有一個控件的 Field 不多重繪。
+ * 都在 layout effect 內定案(繪製前):同一格第二個以後的控件多重繪一次,後來才出現在最前面的、有自己原生標籤的再多一次;只有一個控件的 Field 不多重繪。
  */
 export function useFieldControlIdentity(
   own: { id?: string; ariaLabel?: string; ariaLabelledBy?: string },
@@ -540,5 +540,14 @@ export function useFieldControlIdentity(
   React.useLayoutEffect(() => settle?.())
   const id = own.id ?? (field ? (claim && taken ? fallbackId : field.id) : undefined)
   const labelledBy = own.ariaLabelledBy ?? (own.ariaLabel ? undefined : field?.labelId)
-  return { id, labelledBy, inputLabelledBy: field && id === field.id ? own.ariaLabelledBy : labelledBy }
+  // `aria-labelledby` 比原生標籤優先,接了就蓋掉它 → 掛上後看元素自己有沒有標籤(沒有才接;不是原生表單元素的沒有 `labels`)
+  const [ownLabel, setOwnLabel] = React.useState(false)
+  const fieldLabelId = field && id !== field.id && labelledBy === field.labelId ? labelledBy : undefined
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 每次重繪都看:標籤是 DOM 上的事,出現或拿掉時 id 不變;只寫 true / false,同值不再重繪(2026-12-24 新增)
+  React.useLayoutEffect(() => {
+    if (!id || !fieldLabelId) return
+    const labels = (document.getElementById(id) as HTMLInputElement | null)?.labels
+    setOwnLabel(!!labels && Array.from(labels).some((label) => label.id !== fieldLabelId))
+  })
+  return { id, labelledBy, inputLabelledBy: field && (id === field.id || (fieldLabelId && ownLabel)) ? own.ariaLabelledBy : labelledBy }
 }

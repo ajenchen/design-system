@@ -71,6 +71,7 @@
  * 一個 Field 放一組控件(畫面 field-group;field.spec.md 同名段,2026-12-22):
  *   G-one-id 輸入框跟每一種控件放同一格(下面 GROUP_SECONDS;編輯、唯讀、停用)→ 整頁沒有重複的 id、每個控件的讀屏名稱都對、點標籤焦點到第一個;
  *   G-own-name 自帶 aria-label 的四種觸發欄位 / 輸入框 → 名稱是自己的,不被欄位標籤蓋掉;
+ *   G-own-label 自己帶 id 又有原生標籤、原生標籤包住第二個控件 → 念自己的標籤;只帶 id 沒有標籤 → 照接欄位標籤;
  *   G-takeover 第一個控件卸載 → 第二個接手 Field 的 id,點標籤焦點到它;
  *   G-first 前面的控件後來才出現、第一個控件用 key 重掛、兩個控件換位置(Field 有重繪、沒重繪各一種)、第一個自己收掉而後來插進來的排在第二 → Field 的 id 都在畫面上的第一個,沒有重複的 id,點標籤焦點到它;
  *   G-cell 表格放在 Field 裡 → 格子裡的控件不拿 Field 的 id 與標籤,格子後面的輸入框才是第一個;
@@ -126,7 +127,7 @@
  * Button 焦點離開後不回原生 disabled → R9-leave;送出成功不重設基準 → R4-saved / R9-leave / R9-saved / T-sheet;可聚焦停用不擋 click → R9-busy;
  * 三則 story 各拿掉 toast() → T-update / T-create / T-rating;建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;四處 Email 欄改回一般文字欄 / 表單沒寫 noValidate → T-email;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;並排面板還焦點時拿到看不見的那顆筆 → T-panel-focus;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
  * 送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;
- * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 → G-one-id;不讓下一個接手 → G-takeover;照掛載先後認第一個 → G-first;不看自帶名稱 → G-own-name;格子也算 Field 的控件 → G-cell;
+ * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 → G-one-id;不讓下一個接手 → G-takeover;照掛載先後認第一個 → G-first;不看自帶名稱 → G-own-name;蓋掉原生標籤 → G-own-label;格子也算 Field 的控件 → G-cell;
  * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
  * Dialog「表單」拿掉 toast() / 打開時不 reset() → T-dialog;Sheet「編輯成員詳情」拿掉 toast() / 「建立新專案」打開時不 reset() → T-sheet。
  *
@@ -487,6 +488,13 @@ const MUTANTS = [
     file: 'components/Field/field.tsx',
     expectRed: ['G-first'],
     apply: (src) => replaceOnce(src, /setTaken\(false\)\n        settleControlId\(\)/, 'setTaken(false)'),
+  },
+  {
+    id: 'field-label-beats-native-label',
+    what: '欄位標籤蓋掉控件自己的原生標籤(「分機號碼」念成「聯絡方式」)',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['G-own-label'],
+    apply: (src) => replaceOnce(src, /setOwnLabel\(!!labels/, 'setOwnLabel(false && !!labels'),
   },
   {
     id: 'field-label-beats-own-name',
@@ -1023,6 +1031,11 @@ const SECONDS = {
   Combobox: <Combobox options={CODES} />, DatePicker: <DatePicker />, TimePicker: <TimePicker />, PeoplePicker: <PeoplePicker people={[]} />,
   Checkbox: <Checkbox />, Switch: <Switch />, FileUpload: <FileUpload variant="button" buttonLabel="附上照片" />,
 }
+// 原生控件:使用端可以用原生 <label> 命名(G-own-label)
+const OWN_LABEL = {
+  Input: (p) => <Input {...p} />, Textarea: (p) => <Textarea {...p} />, NumberInput: (p) => <NumberInput {...p} />,
+  LinkInput: (p) => <LinkInput {...p} />, Checkbox: (p) => <Checkbox {...p} />, Switch: (p) => <Switch {...p} />,
+}
 // 第一個控件:觸發欄位都不是原生元素(日期區間的 id 在外框上);勾選框是原生按鈕,當對照
 const FIRSTS = {
   Select: <Select options={CODES} />, Combobox: <Combobox options={CODES} />, PeoplePicker: <PeoplePicker people={[]} />,
@@ -1072,6 +1085,11 @@ function FieldGroupPairs() {
         <Select aria-label="國碼" options={CODES} /><Input aria-label="電話號碼" />
         <DatePicker aria-label="可聯絡日期" /><TimePicker aria-label="可聯絡時間" />
       </div></Field></div>
+      {Object.entries(OWN_LABEL).map(([kind, make]) => (
+        <div key={kind} data-pair={'own-label-' + kind}><Field><FieldLabel>聯絡方式</FieldLabel><div>
+          <Input /><label htmlFor={'own-' + kind}>分機 {kind}</label>{make({ id: 'own-' + kind })}<label>備用 {kind}{make({})}</label>{make({ id: 'bare-' + kind })}
+        </div></Field></div>
+      ))}
       <div data-pair="takeover"><Field><FieldLabel>手機</FieldLabel><div>{withCode && <Input />}<Input data-second="" /></div></Field></div>
       <div data-pair="first-late"><Field><FieldLabel>手機</FieldLabel><div>{moved && <Input />}{moved && <Select options={CODES} />}<Input /><Input /></div></Field></div>
       <div data-pair="first-remount"><Field><FieldLabel>手機</FieldLabel><div><Input key={String(moved)} /><Input /></div></Field></div>
@@ -1620,6 +1638,13 @@ async function runChecks(page) {
   const ownNames = await spokenNames('own-name')
   check('G-own-name', 'contract', '自帶 aria-label 的控件用自己的名稱,不被欄位標籤蓋掉',
     ownNames.join('|') === 'combobox:國碼|textbox:電話號碼|combobox:可聯絡日期|combobox:可聯絡時間', ownNames)
+  const ownLabels = []
+  for (const [kind, role] of GROUP_SECONDS.slice(0, 4).concat([['Checkbox', 'checkbox'], ['Switch', 'switch']])) {
+    const names = await spokenNames(`own-label-${kind}`)
+    const want = ['textbox:聯絡方式', `${role}:分機 ${kind}`, `${role}:備用 ${kind}`, `${role}:聯絡方式`]
+    if (names.join('|') !== want.join('|')) ownLabels.push({ kind, names, want })
+  }
+  check('G-own-label', 'contract', '原生控件有自己的原生標籤(指到它、包住它)→ 念自己的;沒有的照接欄位標籤', ownLabels.length === 0, ownLabels)
   const cell = await page.evaluate(() => {
     const id = (sel) => document.querySelector(`[data-pair="cell"] ${sel}`).id
     return { label: document.querySelector('[data-pair="cell"] label').htmlFor, cell: id('[data-cell]'), after: id('[data-after-table]') }
