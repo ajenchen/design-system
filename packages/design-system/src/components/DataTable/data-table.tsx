@@ -74,6 +74,7 @@ import { sortFnForColumnType } from './lib/column-sorting'
 import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRowVerticalAlign, resolveVerticalAlign, rowHeightVariesWarning, splitExtraContentHits, undeclaredExtraContentRows, undeclaredExtraContentWarning } from './lib/vertical-align'
 import { fitPinnedLeft } from './lib/pinned-fit'
 import { rowDividerAttr } from './lib/row-divider'
+import { watchRowHeights, type RowHeightWatch } from './lib/row-height-watch'
 import { columnDropSide, resolveColumnDropTarget } from './lib/column-drop'
 import { useCellErrorAnnouncement } from './lib/cell-error-announcement'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
@@ -4630,6 +4631,10 @@ function DataTableInner<TData extends RowData>(
   const [sharedRowHeights, setSharedRowHeights] = React.useState<Map<number, number>>(() => new Map())
   const sharedRowHeightsRef = React.useRef(sharedRowHeights)
   sharedRowHeightsRef.current = sharedRowHeights
+  // 內容不經 render 自己改高時的重量信號(lib/row-height-watch.ts);標準列高給它判斷哪幾列長高過
+  const rowHeightWatchRef = React.useRef<RowHeightWatch | null>(null)
+  const rowHeightWatchInputRef = React.useRef({ useVirtual, standard: 0 })
+  rowHeightWatchInputRef.current = { useVirtual, standard: tokenEstimate ?? estimateFallback }
 
   // 拖欄寬中:只把被拖過的欄寫到掛著的格子上(列沒有重畫,見 heldColumnSizing)。每次 commit 都跑 —— 拖曳中捲動新掛上的列用的可能是快取裡的舊寬。
   // 放開那一次也要跑:拖回原寬時 React 前後兩次的 style 相同、不會補寫,DOM 要在這裡回到原寬。
@@ -4686,17 +4691,20 @@ function DataTableInner<TData extends RowData>(
     const saved = els.map((el) => el.style.minHeight)
     for (const el of els) el.style.minHeight = ''
     const next = full ? new Map<number, number>() : new Map(prev)
+    const heights: number[] = []
     for (const el of els) {
       const idx = Number(el.dataset.rowIndex)
-      if (!Number.isFinite(idx)) continue
       // 要小數(不用 offsetHeight:後者取整,三區各差 0.5px 時會被抹平成「已經對齊」的假象,M32),
       // 也要版面值(不用 getBoundingClientRect:祖先縮放時量到縮放後的高,寫回 min-height 就三區錯開或整列變高 —— 檔頭 layoutBoxHeight)。
       const h = layoutBoxHeight(el)
+      heights.push(h)
+      if (!Number.isFinite(idx)) continue
       const cur = next.get(idx)
       if (cur == null || h > cur) next.set(idx, h)
     }
     // 同步還原 —— 一定要在讓出這一幀之前做完,否則 ResizeObserver 會觀測到「高度歸零又長回來」。
     els.forEach((el, i) => { el.style.minHeight = saved[i] })
+    rowHeightWatchRef.current?.track(els, heights, next, rowHeightWatchInputRef.current.standard)
     if (next.size === prev.size && [...next].every(([k, v]) => Math.abs((prev.get(k) ?? -1) - v) < 0.5)) return
     setSharedRowHeights(next)
   }, [rowsMayGrow, multiRegion])
@@ -4769,27 +4777,21 @@ function DataTableInner<TData extends RowData>(
     // 換行取決於欄寬,欄寬取決於容器寬 —— 容器寬變了就要重算(視窗、面板拖曳、字型載入)。
     const target = rowsContainerRef.current
     if (!target) return
-    // 只認**寬**變(2026-12-14 規格核對 B-6):單盒結構觀察的是列容器,它的高 = 列高總和,列高一變(含這支自己寫回的 min-height、
-    // 切密度)就會響,變成每次列高變動都多一趟全量重量,也替密度訊號(densityEpoch)兜了底 —— 密度觀察者失效時三區等高照樣跟上,
-    // meta-test ㉔ 抓不到。修前(三容器)觀察的是三個捲動面板,它們的尺寸只跟可視窗走,不跟列高走;這裡照同一個語意只看寬。
-    let lastWidth = -1
-    const ro = new ResizeObserver((entries) => {
-      const w = entries[entries.length - 1]?.contentRect.width ?? -1
-      if (w === lastWidth) return
-      lastWidth = w
-      syncSharedRowHeights()
-    })
-    ro.observe(target)
+    // 列容器的高 = 列高總和,列高一變(含這支自己寫回的 min-height、切密度)就會響,所以高變不直接重量(2026-12-14 規格核對 B-6:
+    // 直接重量 = 每次列高變動都多一趟全量重量)。格子內容自己長高 / 變矮(不經 render)只在同一列各區高不一致時重量 ——
+    // 判準住 lib/row-height-watch.ts(2026-12-24;修前只認寬,格子裡展開明細、圖片晚載入、輸入框自動長高時釘選區 / 勾選欄 / 列操作停在舊高)。
+    const watch = watchRowHeights(target, () => rowHeightWatchInputRef.current.useVirtual, () => syncSharedRowHeights())
+    rowHeightWatchRef.current = watch
     // 內容變動幾乎都經由 render(上面全量重量那條 layout effect 的依賴);**字型載入是例外** —— 它換掉字面尺寸卻不觸發 render,
     // 列容器的寬也不變、上面只認寬的觀察者不響。所以**每次有字型載完**(document.fonts 的 loadingdone)就全量重量一次,
     // 卸載時移除;只聽事件、不輪詢(2026-12-14 BL-513)。修前只聽一次 document.fonts.ready —— 它只在第一次載完時 resolve,
     // 之後才載入的字型(unicode-range 分段字型、晚掛上的 web font)換上時同一列三區錯開(中間 59 / 釘選 40)。
     // 不再另聽 fonts.ready:掛載時已經載完的字型,掛載那次全量重量就量到了;在這個 effect 跑之前才載完、錯過事件的,
-    // 由觀察者 observe 之後必送的第一次回呼補量(lastWidth 起始 -1,第一次回呼必量)—— 字型一開始就在時不多量一次。
+    // 由觀察者 observe 之後必送的第一次回呼補量(watchRowHeights 的第一次回呼必量)—— 字型一開始就在時不多量一次。
     const fonts = typeof document === 'undefined' ? undefined : document.fonts
     const onFontsLoaded = () => syncSharedRowHeights()
     fonts?.addEventListener('loadingdone', onFontsLoaded)
-    return () => { fonts?.removeEventListener('loadingdone', onFontsLoaded); ro.disconnect() }
+    return () => { fonts?.removeEventListener('loadingdone', onFontsLoaded); watch.disconnect(); rowHeightWatchRef.current = null }
   }, [rowsMayGrow, multiRegion, syncSharedRowHeights])
 
   // 2026-07-09 root-cause fix(user 以線上站對比抓出 regression):

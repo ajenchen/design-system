@@ -231,7 +231,11 @@ try {
     //   = 密度訊號失效(修前三區等高從來沒接上密度)→ I15「切密度|情境 A / B」必紅(不是儀器失效)。
     //   只打這兩趟:同一則範例的參考載入與 I53「寬鬆密度載入」不打 —— 第一版打整則範例,估計值在載入時就不再更新,反而把 ㉒ 的紅遮住(2026-12-02 實測)。
     + 'if(/dtswitch=1/.test(location.search)){var mop=MutationObserver.prototype.observe;'
-    + 'MutationObserver.prototype.observe=function(t,o){if(o&&o.attributeFilter&&o.attributeFilter.indexOf("data-density")>=0)return;return mop.call(this,t,o)}}</script>'
+    + 'MutationObserver.prototype.observe=function(t,o){if(o&&o.attributeFilter&&o.attributeFilter.indexOf("data-density")>=0)return;return mop.call(this,t,o)};'
+    //   同一趟也把「格子內容自己改高」那一層關掉(列容器只送寬變、內容盒不送;lib/row-height-watch.ts,2026-12-24):密度變了各區也會不齊,那一層會晚一個影格補量,
+    //   把密度訊號失效遮住。這裡要證明的是密度訊號自己有被守住;那一層自己的對照組在 data-table-click-outside-invariant.mjs --selftest(H)。
+    + 'var RO=window.ResizeObserver;window.ResizeObserver=class extends RO{constructor(cb){var w=new WeakMap();super(function(es,o){es=es.filter(function(e){var t=e.target;if(t.hasAttribute("data-dt-cell-box"))return false;'
+    + 'if(!t.hasAttribute("data-datatable-rows"))return true;var x=e.contentRect.width;if(w.get(t)===x)return false;w.set(t,x);return true});if(es.length)cb(es,o)})}}}</script>'
   const iframeNow = readFileSync(iframeHtml, 'utf8')
   writeFileSync(iframeHtml, iframeNow.replace('<head>', '<head>' + FREEZE_JS))
   // ㉕(2026-12-02,G1–G7;BL-177 列拖曳的落點):只打展示「列拖曳重排」與第一行夾具(依 story id 分;其他範例不受影響),
