@@ -38,6 +38,7 @@ import {
   indexPeople,
   isSamePerson,
 } from './people-picker-helpers'
+import type { SelectMenuFilterOption } from '@/design-system/components/SelectMenu/select-menu-option'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
@@ -104,8 +105,8 @@ export interface PeoplePickerProps extends Omit<React.HTMLAttributes<HTMLDivElem
   /** 人員名錄載入中(2026-09-08 補轉發、2026-09-09 改名自 `loading`):轉發 Select / Combobox `optionsLoading` —— 指示只在選單內
    *  (沒有可顯示人員時一列「載入選項中」訊息列);本機過濾已載入的人員保留,遠端搜尋抓資料中舊結果不顯示。 */
   optionsLoading?: boolean
-  /** 遠端搜尋名錄時傳 `false`:不在本機二次過濾(轉發 Select / Combobox)。 */
-  filterOption?: boolean
+  /** 遠端搜尋名錄時傳 `false`:不在本機二次過濾(轉發 Select / Combobox)。傳函式 = 由產品決定哪些人留下,收到的是 `people` 裡那一位(例:比員工編號)。 */
+  filterOption?: SelectMenuFilterOption<PersonValue>
   /** 搜尋字改變時回呼(遠端搜尋名錄用;轉發 Select / Combobox)。 */
   onSearchChange?: (value: string) => void
   /** 遠端搜尋名錄、關鍵字空時顯示的建議人員(部分名單:最近指派 / 同團隊 / 伺服器先給幾筆);DS 自動包成有標題的群組
@@ -253,6 +254,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     return indexPeople(base, missing)
   }, [resolvedMode, people, suggestions, value, findKnownPerson])
   const toOption = (p: PersonValue) => personToSelectOption(p, directory.keyOf(p))
+  const optionFilter: SelectMenuFilterOption = typeof filterOption === 'function' ? (opt, search) => filterOption(directory.personOf(opt.value), search) : filterOption
 
   // 2026-07-05 D3 P0 修:以下派生 + 4 hooks 原宣告在 view/readonly/single/pill 四個 early return
   // 之後 — 同一 mounted instance 的 resolvedMode 於 edit↔view/disabled 切換(<Field mode>/<Field
@@ -446,7 +448,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         // 2026-11-13 前照傳,落進 Select 的 rest 被展開到觸發欄位的 div 上,React 各報一則「不認得的 prop」(下方 `rest as any` 讓型別檢查看不到)
         loading={loading}
         optionsLoading={optionsLoading}
-        filterOption={filterOption}
+        filterOption={optionFilter}
         onSearchChange={onSearchChange}
         suggestions={suggestions?.map(toOption)}
         suggestionsLabel={suggestionsLabel}
@@ -476,7 +478,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       <Combobox
         loading={loading}
         optionsLoading={optionsLoading}
-        filterOption={filterOption}
+        filterOption={optionFilter}
         onSearchChange={onSearchChange}
         suggestions={suggestions?.map(toOption)}
         suggestionsLabel={suggestionsLabel}
@@ -557,7 +559,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     <Combobox
       loading={loading}
       optionsLoading={optionsLoading}
-      filterOption={filterOption}
+      filterOption={optionFilter}
       onSearchChange={onSearchChange}
       suggestions={suggestions?.map(toOption)}
       suggestionsLabel={suggestionsLabel}

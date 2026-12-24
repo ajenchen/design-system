@@ -132,29 +132,45 @@ export const HugWidth: Story = {
 }
 
 /* ── 搜尋 ── */
+const countryOptions = [
+  { value: 'tw', label: '台灣' }, { value: 'jp', label: '日本' },
+  { value: 'us', label: '美國' }, { value: 'gb', label: '英國' },
+  { value: 'de', label: '德國' }, { value: 'fr', label: '法國' },
+  { value: 'kr', label: '韓國' }, { value: 'sg', label: '新加坡' },
+  { value: 'au', label: '澳洲' }, { value: 'ca', label: '加拿大' },
+]
+// 選項上看不到、但使用者會拿來找的字:英文名(國碼就是選項的 value)
+const COUNTRY_ENGLISH_NAMES: Record<string, string> = {
+  tw: 'Taiwan', jp: 'Japan', us: 'United States', gb: 'United Kingdom', de: 'Germany', fr: 'France', kr: 'South Korea', sg: 'Singapore', au: 'Australia', ca: 'Canada',
+}
 export const Searchable: Story = {
   name: '搜尋',
-  parameters: { docs: { description: { story: '直接在欄位裡打字找。輸入「國」縮小清單，選一個國家後清單收起，打的字也清掉。輸入沒有的名稱，清單只剩一列「沒有選項」。多選時搜尋框可以放在選單或欄位裡，兩種的差別見 Combobox。' } } },
+  parameters: { docs: { description: { story: '直接在欄位裡打字找。在「國家」輸入「國」縮小清單，選一個國家後清單收起，打的字也清掉。輸入沒有的名稱，清單只剩一列「沒有選項」。出貨單常從國外訂單抄國名，所以「收件國家」多比英文名和國碼，輸入「Japan」或「jp」也找得到日本。多選時搜尋框可以放在選單或欄位裡，兩種的差別見 Combobox。' } } },
   render: () => {
     const [value, setValue] = React.useState<string>('')
-    const manyOptions = [
-      { value: 'tw', label: '台灣' }, { value: 'jp', label: '日本' },
-      { value: 'us', label: '美國' }, { value: 'gb', label: '英國' },
-      { value: 'de', label: '德國' }, { value: 'fr', label: '法國' },
-      { value: 'kr', label: '韓國' }, { value: 'sg', label: '新加坡' },
-      { value: 'au', label: '澳洲' }, { value: 'ca', label: '加拿大' },
-    ]
+    const [shipTo, setShipTo] = React.useState<string>('')
     return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
-        <Select aria-label="國家"
-          options={manyOptions}
-          value={value}
-          onChange={setValue}
-          searchable
-          clearable
-          placeholder="選擇國家…"
-        />
-      </div>
+      <ExampleStack className="max-w-xs">
+        <ExampleSection title="比選項上的字">
+          <Select aria-label="國家" options={countryOptions} value={value} onChange={setValue} searchable clearable placeholder="選擇國家…" />
+        </ExampleSection>
+        <ExampleSection title="也比英文名和國碼">
+          <Select
+            aria-label="收件國家"
+            options={countryOptions}
+            value={shipTo}
+            onChange={setShipTo}
+            searchable
+            clearable
+            placeholder="選擇收件國家…"
+            filterOption={(option, search) =>
+              option.label.includes(search) ||
+              option.value === search.toLowerCase() ||
+              COUNTRY_ENGLISH_NAMES[option.value].toLowerCase().startsWith(search.toLowerCase())
+            }
+          />
+        </ExampleSection>
+      </ExampleStack>
     )
   },
 }

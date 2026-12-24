@@ -21,9 +21,8 @@ import { dsDevWarn } from '../../lib/dev-warnings'
 // **(b) 搜尋時,跟一般選項一樣照關鍵字配對**(user 原話:「如果要可以搜得到,不是應該遠端和
 // 非遠端都搜得到嗎?但前提是關鍵字要有配對到吧?然後遠端搜尋的話,應該要等結果都回傳回來了
 // 才一起跟其他一般選項同時秀出?」)。
-//   本機(cmdk 自己過濾):照渲染出來,cmdk 用列上的 `keywords` 比,跟其他選項同一套規則。
-//   遠端(`shouldFilter={false}`,cmdk 不過濾):cmdk 幫不上忙,自己用**同一支** `matchesSearch`
-//     比一次;「等結果回傳」由 `!optionsLoading` 保證(載入中不出現)。
+//   本機、遠端都在這裡用**同一支** `matchesSearch` 比「不限」的名稱(產品的比對函式只管產品的選項);
+//     「等結果回傳」由 `!optionsLoading` 保證(載入中不出現)。
 //
 // 2026-09-18 之前這裡寫的是 `isIdle`(搜尋框一有字就整列不渲染)。那不是 user 說的,是我自己
 // 放寬的 —— 後果是打「不限」兩個字會得到「沒有選項」,而那一列上一秒還在第一行(實測),
@@ -31,11 +30,8 @@ import { dsDevWarn } from '../../lib/dev-warnings'
 //
 // 這個條件同時解掉一個**不做就會無聲壞掉**的問題:cmdk 的訊息列只在「筆數 = 0」時渲
 //(`node_modules/cmdk`:`P(u => u.filtered.count === 0) ? <div cmdk-empty> : null`)。
-// 本機模式「不限」是一顆會被註冊、也會被過濾的普通列,筆數自然正確;遠端模式不過濾,
-// 但它只在配對到時才渲染,所以「沒有選項」該出現的時候仍然出得來。兩邊都不需要 `forceMount`
+// 「不限」只在配對到時才渲染,所以「沒有選項」該出現的時候仍然出得來,不需要 `forceMount`
 //(那會讓它不被計入筆數,反而造成「不限 + 沒有選項」同時出現)。
-// 搜尋字在觸發欄位時 cmdk 不過濾(shouldFilter=false),所以本機也要自己比,用跟一般選項同一條(matchesSearch;
-// 2026-09-30 前這裡把「本機」一律當成 cmdk 在過濾 → 打「fo」清單出現「不限、Food」、反白在「不限」,Enter 就把「不限」取消了)
 
 /** 「不限」列的出現條件要讀的狀態(名字與 select-menu.tsx 裡同名的變數一一對應)。 */
 export interface UnrestrictedRowState {
@@ -44,8 +40,6 @@ export interface UnrestrictedRowState {
   optionsLoading: boolean
   /** 關鍵字是空的(去頭尾空白後) */
   isIdle: boolean
-  /** 這份清單由 cmdk 逐列過濾(本機、搜尋字在浮層裡、列都在 DOM)→ 照渲染出來,由它比 */
-  filteredByCommand: boolean
   /** 本元件要列的選項(select-menu.tsx `visibleOptions`) */
   visibleOptionCount: number
   search: string
@@ -56,7 +50,7 @@ export interface UnrestrictedRowState {
 export function showUnrestrictedRow(s: UnrestrictedRowState): boolean {
   const unrestrictedMatchesSearch = s.isIdle
     ? s.visibleOptionCount > 0
-    : s.filteredByCommand || matchesSearch([s.unrestrictedLabel], s.search)
+    : matchesSearch([s.unrestrictedLabel], s.search)
   return s.multiple && s.unrestricted && !s.optionsLoading && unrestrictedMatchesSearch
 }
 

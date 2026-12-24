@@ -16,7 +16,7 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass, FIELD_DISABLED_TAG_CLASS } from '@/design-system/components/Field/field-context'
-import { SelectMenu, forwardKeyToListbox, useActiveDescendant, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
+import { SelectMenu, forwardKeyToListbox, useActiveDescendant, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuProps, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
 import { RemovalStatus, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useKnownOptions } from '@/design-system/hooks/use-known-options'
@@ -160,8 +160,8 @@ export interface SelectProps
    *  (`select-menu.spec.md`「Loading」「遠端搜尋」)。 */
   optionsLoading?: boolean
   /** 遠端搜尋時傳 `false`:不在本機用搜尋字過濾、伺服器回什麼列什麼;抓資料中(`optionsLoading`)舊結果不顯示、關鍵字空時顯示 `suggestions`
-   *  (SSOT select-menu.spec.md「遠端搜尋」)。 */
-  filterOption?: boolean
+   *  (SSOT select-menu.spec.md「遠端搜尋」)。傳函式 = 由產品決定哪些選項留下,例:用國碼也找得到。 */
+  filterOption?: SelectMenuProps['filterOption']
   /** 搜尋字改變時回呼(含清空);遠端搜尋搭配 `filterOption={false}` + `optionsLoading`。 */
   onSearchChange?: (value: string) => void
   /** 遠端搜尋、關鍵字空時顯示的建議清單(部分選項;DS 自動包成「建議」群組,讓使用者知道選項不只這幾筆)。只在 `filterOption={false}`

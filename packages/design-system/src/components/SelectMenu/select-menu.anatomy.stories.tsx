@@ -174,9 +174,9 @@ export const Overview: Story = {
                 </tr>
                 <tr>
                   <Td mono>filterOption</Td>
-                  <Td mono>boolean</Td>
+                  <Td mono>{'boolean | (option, search) => boolean'}</Td>
                   <Td mono>true</Td>
-                  <Td>false = 遠端搜尋:不本機過濾、關鍵字空列建議群組、抓資料中清舊清單、沒有全選</Td>
+                  <Td>false = 遠端搜尋:不本機過濾、關鍵字空列建議群組、抓資料中清舊清單、沒有全選。函式 = 還是本機搜尋，由產品決定哪些選項留下</Td>
                 </tr>
                 <tr>
                   <Td mono>suggestions</Td>

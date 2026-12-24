@@ -11,7 +11,6 @@
 import * as React from 'react'
 import { useCommandState } from 'cmdk'
 import { CommandItem } from '@/design-system/components/Command/command'
-import { searchTexts } from '@/design-system/components/SelectMenu/select-menu-search'
 import { WindowedRows, useWindowedRowAttributes, widestTextIndex } from '@/design-system/lib/windowed-rows'
 import type { SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu-option'
 
@@ -41,9 +40,8 @@ function OptionRow({ option, multiple, isSelected, onSelect, renderLabel }: Opti
   const rowAttributes = useWindowedRowAttributes()
   return (
     <CommandItem
-      // cmdk 以 value 當 identity;label 進 keywords 保搜尋命中(2026-07-06)
+      // cmdk 以 value 當 identity(2026-07-06);搜尋從資料篩,不經 cmdk(select-menu-search.ts)
       value={option.value}
-      keywords={searchTexts(option)}
       disabled={option.disabled} disabledReason={option.disabledReason}
       onSelect={() => onSelect(option.value)}
       // 視覺 anatomy(icon / avatar / description / checkbox / 選中 × 鍵盤框、內層 role=presentation)全在 CommandItem 內的 MenuItem(2026-09-08 收斂,原本這裡自己再包一層 MenuItem + 手刻選中框)

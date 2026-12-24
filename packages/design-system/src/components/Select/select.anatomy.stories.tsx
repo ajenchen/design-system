@@ -161,7 +161,7 @@ export const Overview = {
                 ['searchable', 'boolean', 'false', '在欄位裡打字篩選清單'],
                 ['loading', 'boolean', 'false', '讀取、驗證或儲存目前值。在箭頭左側顯示進度並標記 aria-busy，仍可選取'],
                 ['optionsLoading', 'boolean', 'false', '讀取清單。無可顯示的選項時顯示載入列，本機保留舊選項，遠端清空舊結果'],
-                ['filterOption', 'boolean', 'true', '遠端搜尋傳 false，直接列出回傳結果'],
+                ['filterOption', 'boolean | (option, search) => boolean', 'true', '遠端搜尋傳 false，直接列出回傳結果。傳函式可以自訂哪些選項留下'],
                 ['onSearchChange', '(value: string) => void', '—', '搜尋字變更或清空時呼叫'],
                 ['suggestions', 'SelectOption[]', '—', '遠端搜尋尚未輸入時的建議群組'],
                 ['suggestionsLabel', 'string', "'建議'", '建議群組標題'],

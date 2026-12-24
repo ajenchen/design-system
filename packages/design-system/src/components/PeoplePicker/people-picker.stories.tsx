@@ -404,6 +404,40 @@ export const AsyncDirectoryLoad: Story = {
   render: () => <AsyncDirectoryPicker />,
 }
 
+// 回歸鎖:比對函式收到的是 `people` 裡那一位(可以比名片上的員工編號),單選、標籤、頭像三種擺法都轉得到底(people-picker.spec.md「Loading」末段)。
+// 說明拿掉編號,打編號找得到只可能是函式的功勞。對照組:任一處改回直接轉 `filterOption` → 函式收到的是選項、沒有編號 → 0 個人,這裡丟錯。
+const peopleWithoutCode = samplePeople.map((p) => ({ ...p, description: p.description.split('｜')[0] }))
+const byEmployeeNumber = (person: PersonValue, search: string) => typeof person !== 'string' && person.employeeNumber === search.toUpperCase()
+export const FilterByEmployeeNumberContract: Story = {
+  name: '用員工編號找人驗證',
+  tags: ['test-only'],
+  render: function FilterByEmployeeNumber() {
+    const [one, setOne] = React.useState<PersonValue | null>(null)
+    const [pills, setPills] = React.useState<PersonValue[]>([])
+    const [stack, setStack] = React.useState<PersonValue[]>([])
+    return (
+      <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-xs">
+        <PeoplePicker aria-label="負責人" people={peopleWithoutCode} filterOption={byEmployeeNumber} value={one} onChange={(v) => setOne(v[0] ?? null)} />
+        <PeoplePicker aria-label="審核人" people={peopleWithoutCode} filterOption={byEmployeeNumber} value={pills} onChange={setPills} multiDisplay="pill" />
+        <PeoplePicker aria-label="協作者" people={peopleWithoutCode} filterOption={byEmployeeNumber} value={stack} onChange={setStack} searchIn="trigger" />
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const doc = canvasElement.ownerDocument
+    const page = within(doc.body)
+    for (const [role, name] of [['textbox', '負責人'], ['combobox', '審核人'], ['textbox', '協作者']] as const) {
+      await userEvent.click(await within(canvasElement).findByRole(role, { name }))
+      await waitFor(() => expect(page.queryAllByRole('option')).toHaveLength(samplePeople.length))
+      await userEvent.type(doc.activeElement as HTMLInputElement, 'emp-1003')
+      await waitFor(() => expect(page.queryAllByRole('option')).toHaveLength(1))
+      await expect(page.getByRole('option')).toHaveTextContent('Charlie Wu')
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(page.queryAllByRole('option')).toHaveLength(0))
+    }
+  },
+}
+
 /* ── 選項載入中(首次開啟;開啟態快照,defaultOpen 讓瀏覽器閘不用點擊就看得到) ── */
 // 量測依據 menu-message-row-invariant.mjs;讀者看的在 Select「從伺服器搜尋」與設計規格「元件檢閱器」的 optionsLoading
 export const LoadingFirstOpen: Story = {
