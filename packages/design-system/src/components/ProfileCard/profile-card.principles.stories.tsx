@@ -54,7 +54,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <TutorialList>
           <li>用 Avatar 辨識人員。要<StoryLink kind="Design System/Components/ProfileCard/展示" name="懸停展開 ProfileCard">展開名片</StoryLink>，把 ProfileCard 傳給 Avatar 的 <code>hoverCard</code> 即可。</li>
-          <li>只補一句提示用 Tooltip。鍵盤需要操作卡內按鈕時，改用 Popover。</li>
+          <li>只補一句提示用 Tooltip。鍵盤需要操作卡內按鈕時，改用 Popover 或 Dialog。</li>
         </TutorialList>
       </UsageSection>
     </TutorialPage>

@@ -426,7 +426,7 @@ export const ColorMatrix: Story = {
     <ExampleStack>
       <ExampleSection
         title="輸入框"
-        description={<>滑過 hover 列、聚焦 focus 列，對照右側的邊框色。有錯誤時聚焦，邊框維持 <code>--error</code>。關著的下拉類欄位用鍵盤聚焦時，外面另有一圈焦點框。唯讀欄位用鍵盤聚焦時，邊框轉為 <code>--primary</code>。提示文字和圖示同色。</>}
+        description={<>滑過 hover 列、聚焦 focus 列，對照右側的邊框色。有錯誤時，邊框維持 <code>--error</code>，鍵盤停在關著的下拉類欄位，外面才多一圈焦點框。唯讀欄位只有用鍵盤聚焦時，邊框才轉為 <code>--primary</code>。提示文字和圖示同色。</>}
       >
         <DocTable aria-label="輸入框色彩對照表" align="middle">
           <thead>
