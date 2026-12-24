@@ -136,7 +136,7 @@ Consumer 保留 cmdk 原結構、使用 `<CommandInput>` / `<CommandList>` / `<C
   - **可調**:`CommandList` / `SelectMenu` / `Select` / `Combobox` / `PeoplePicker` 都收 `maxHeight`(數字 px 或字串),取代預設上限(可比預設高或矮);實際上限 = `capHeight(可用高, maxHeight)`,傳再大也不超出可用高 —— 與 `DropdownMenuContent` 的 `maxHeight` 同一個參數、同一條公式(`../../tokens/elevation/elevation.spec.md`「浮層高度上限」)。
   - 依據:user「這個最大高度本來就是可以讓消費者調整的對吧？那我們預設的最大高度就是取一個我們覺得最適合的吧？」(總帳 C9);半列原則 = Carbon 下拉清單展開高 5.5 列(<https://raw.githubusercontent.com/carbon-design-system/carbon/main/packages/styles/scss/components/list-box/_list-box.scss>)。
   - 切點會偏離半列的情況:有群組標題、或同一張清單混著單行與兩行列。
-  - 與 Dialog 的高度上限是兩個獨立的上限:Dialog 夾外框,本條夾清單捲動區;CommandDialog 同時被兩者夾住(`../Dialog/dialog.spec.md`「最大高度(上限)」)。
+  - **`CommandDialog` 的外框固定高**(0.1.0-beta.168):高 = 搜尋列 + 本條的清單上限(`maxHeight` 調過就跟著調過的走),視窗放不下時停在 Dialog 的上限(`../Dialog/dialog.spec.md`「最大高度(上限)」)。打字、0 筆、載入中外框與搜尋列都不動,項目不到上限時下方留白;理由是同一份規格的「高度軸」。實作 `command-dialog-height.ts`。
 - **Dark mode / density**:全數經 MenuItem / CommandInput 的 token 連動。
 
 ## 常見誤解

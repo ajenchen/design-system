@@ -27,9 +27,10 @@
  *      根因:Tabs Root 是裸 `display:block` + `min-height:auto`,在受限的 flex column 裡收縮不了。
  *   H6 開著時內容會變的對話框,**操作之後外框一像素都不動**(`dialog.spec.md`「高度軸」:內容高度會變 → `fill`)。user 2026-12-24 看「新增成員」:
  *      「新增成員對話框是固定高度嗎？應該要是，對吧？因為field的高度不定，如果不固定高度就會跳動？」——H1–H5 只量開起來那一刻,量不到這件事。
- *      照使用者的順序真的操作:新增成員(專案設定 → 成員 → 新增成員,選 0 → 3 → 8 個人,標籤換行、欄位長高)。
+ *      兩個場景照使用者的順序真的操作:新增成員(專案設定 → 成員 → 新增成員,選 0 → 3 → 8 個人,標籤換行、欄位長高)、
+ *      指令面板(打字剩幾項 → 剩一項 → 沒有結果 → 清空;搜尋列的上緣也不能動)。
  *      每個場景同一趟自帶對照:把外框改成隨內容(`height: auto` = `hug`)再走一遍,必須量得到外框變了;量不到 = 內容根本沒變高變矮,這一格沒有判別力,判紅。
- *      只跑這一條:`--only=h6`(約 10 秒;本機改這個對話框時用,CI 一律整支跑)。
+ *      只跑這一條:`--only=h6`(約 15 秒;本機改這兩個對話框時用,CI 一律整支跑)。
  *
  * 對照組(`--selftest`):把送出的 bundle 裡的上限拿掉 → 量「上限在」的三條(CAP_ROWS)必須**每一條**都紅,只紅其中一兩條不算。
  *   只開 H1–H4 用的兩支 story:拿掉上限後 dialog 高 99904px,H5 的溢出條件永遠觸發不了,掃它什麼都判不出來(H5 自己的對照組 = `--selftest-h5`)。
@@ -156,18 +157,19 @@ try {
   }
 
   const P = 'design-system-components-dialog-展示'
-  // ── H6:開著時內容會變的對話框,操作之後外框一像素都不動 ──
+  // ── H6:開著時內容會變的對話框,操作之後外框(指令面板再加搜尋列的上緣)一像素都不動 ──
   // `--selftest` / `--selftest-h5` 不跑:那兩趟改的是別條的上限與溢出,H6 的對照自己帶在同一趟裡(檔頭 H6)。
   const topDialog = () => page.locator('[role="dialog"]').last()
-  /** 等版面靜止後量外框 */
-  const frameOf = async (id) => {
+  /** 等版面靜止後量外框(track = 另外要盯上緣的元素) */
+  const frameOf = async (id, track) => {
     const settled = await settleAfterInteraction(page, { frames: 10 })
     if (!settled.ok) throw new StoryRenderInstrumentError({ storyId: id, kind: 'dom-not-settled', reason: `H6 操作之後 ${settled.framesWaited} 格內版面沒有靜止`, failedRequests: [] })
-    return topDialog().evaluate((el) => {
+    return topDialog().evaluate((el, sel) => {
       const r = el.getBoundingClientRect()
       const px = (v) => Math.round(v * 10) / 10
-      return `${px(r.left)},${px(r.top)} ${px(r.width)}×${px(r.height)}`
-    })
+      const t = sel ? el.querySelector(sel) : null
+      return `${px(r.left)},${px(r.top)} ${px(r.width)}×${px(r.height)}${sel ? ` 搜尋列上緣 ${t ? px(t.getBoundingClientRect().top) : '找不到'}` : ''}`
+    }, track ?? null)
   }
   const pickPeople = (upTo) => async () => {
     await topDialog().getByRole('combobox').first().focus()
@@ -178,17 +180,21 @@ try {
     await page.keyboard.press('Escape')
     await options.first().waitFor({ state: 'hidden', timeout: 10_000 })
   }
+  const typeCommand = (text) => async () => { await topDialog().locator('input').first().fill(text) }
   const H6_SCENES = [
     { name: '新增成員', id: `${P}--with-tabs-in-header`,
       openIt: async () => { await page.locator('#storybook-root button:visible').first().click(); await page.getByRole('tab', { name: '成員' }).click(); await page.getByRole('button', { name: '新增成員' }).click(); await topDialog().getByRole('heading', { name: '新增成員' }).waitFor({ timeout: 10_000 }) },
       steps: [['選 0 個人', async () => {}], ['選 3 個人', pickPeople(3)], ['選 8 個人', pickPeople(8)]] },
+    { name: '指令面板', id: 'design-system-internal-command-展示--command-palette', track: '[cmdk-input-wrapper]',
+      openIt: async () => { await page.locator('#storybook-root button:visible').first().click(); await topDialog().locator('input').first().waitFor({ timeout: 10_000 }) },
+      steps: [['剛開', async () => {}], ['打字剩幾項', typeCommand('iss')], ['剩一項', typeCommand('偏好')], ['沒有結果', typeCommand('會議室')], ['清空', typeCommand('')]] },
   ]
   const walkScene = async (scene, hug) => {
     await openStory(page, storyUrl(scene.id), { waitFor: '#storybook-root button:visible', navigationTimeoutMs: 60_000, notFound: server.notFound })
     if (hug) await page.addStyleTag({ content: '[role="dialog"]{height:auto !important}' })
     await scene.openIt()
     const seen = []
-    for (const [label, act] of scene.steps) { await act(); seen.push([label, await frameOf(scene.id)]) }
+    for (const [label, act] of scene.steps) { await act(); seen.push([label, await frameOf(scene.id, scene.track)]) }
     return seen
   }
   if (!SELFTEST && !SELFTEST_H5) for (const scene of H6_SCENES) {
@@ -202,7 +208,7 @@ try {
     }
     const kinds = (rows) => new Set(rows.map(([, frame]) => frame)).size
     const show = (rows) => rows.map(([label, frame]) => `${label} ${frame}`).join(' / ')
-    ck(`H6 ${scene.name}:操作之後外框一像素都不動`, kinds(fixed) === 1, show(fixed))
+    ck(`H6 ${scene.name}:操作之後外框一像素都不動`, kinds(fixed) === 1 && !fixed[0][1].includes('找不到'), show(fixed))
     ck(`H6 ${scene.name}的對照:外框改成隨內容,量得到跳動`, kinds(hugged) > 1, show(hugged))
   }
   if (ONLY_H6) { await browser.close(); await server.stop(); for (const f of instrumentFails) console.log(`✗ 儀器失效:${f.id}:${f.detail}`); console.log(fail || instrumentFails.length ? '\n✗ H6 未通過' : '\n✓ H6 通過(只跑這一條,不算整支通過)'); process.exit(fail || instrumentFails.length ? 1 : 0) }

@@ -22,6 +22,7 @@ import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from 
 import { cursorStaysReleased, startUpFromLastOption, useCursorReleaseOnDisabledPointer } from "./command-pointer-release"
 import { syncCommandRows, useListTabStop } from "./command-row-roles"
 import { EmptyTextContext, useEmptyText } from "./command-empty-text"
+import { ListCapContext, commandDialogHeight, useRegisterListCap } from "./command-dialog-height"
 import { CommandListContent, CommandSortsContext, commandFilter } from "./command-search"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { isOwnPointerTarget, keepFocusOnPointerPress } from "@/design-system/lib/pointer-press"
@@ -384,6 +385,8 @@ const CommandDialog = ({ children, title: titleProp, label: labelProp, ...props 
   const { t } = useI18n()
   const title = titleProp ?? t('command', 'dialogTitle', '指令面板')
   const label = labelProp ?? t('command', 'dialogLabel', '搜尋指令')
+  const size = useRowSize('md')
+  const [listCap, setListCap] = React.useState(OVERLAY_LIST_MAX_HEIGHT.single[size]) // 面板裡的 CommandList 登記它實際的上限
   // 關閉後焦點還給**開啟當下握著焦點的元素**(2026-09-30;dialog.spec.md「Focus return」)。
   // 指令面板多半由快捷鍵或普通按鈕的 onClick 開啟,沒有 DialogTrigger;Radix Dialog 只還給 DialogTrigger,沒有就不還 → 焦點掉到 body
   // (2026-09-30 實測本檔「全域指令面板」:點項目收起後 activeElement = BODY)。
@@ -392,13 +395,13 @@ const CommandDialog = ({ children, title: titleProp, label: labelProp, ...props 
   return (
     <Dialog {...props}>
       {/* 寬 = 預設 md(搜尋列 + 清單疊成一欄;dialog.spec.md「寬度檔位」)。2026-11-15 前吃舊預設 512 */}
-      <DialogContent className="overflow-hidden p-0 shadow-[var(--elevation-200)]" height="hug">
+      <DialogContent className="overflow-hidden p-0 shadow-[var(--elevation-200)]" maxHeight={commandDialogHeight(size, listCap)}>
         <DialogTitle className="sr-only">{title}</DialogTitle>
         {/* data-dialog-body:讓 DialogContent 的 onOpenAutoFocus 把焦點放進搜尋列(它只找 [data-dialog-body] 內
             第一個在 Tab 路上的控件,`lib/focus-after-trigger.ts` firstOpenFocusTarget)。2026-09-09 實測:沒有這個標記時焦點停在 dialog 殼上 —— 方向鍵到不了 cmdk(開了就是鍵盤死路,
             WCAG 2.1.1),而且殼在鍵盤模態下會被全域 :focus-visible 外描邊畫一圈(浮層殼不該畫框,focus-canonical E 類)。 */}
         <Command label={label} data-dialog-body>
-          {children}
+          <ListCapContext.Provider value={setListCap}>{children}</ListCapContext.Provider>
         </Command>
       </DialogContent>
     </Dialog>
@@ -487,6 +490,8 @@ const CommandList = React.forwardRef<
   const rowSize = useRowSize('md')
   const { listRef, onSpace } = useListTabStop(tabIndex, getActiveOption) // 沒有搜尋框的清單在 Tab 路上
   const setListRef = useComposedRefs<HTMLDivElement>(listRef, ref)
+  const scrollCap = capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight ?? OVERLAY_LIST_MAX_HEIGHT.single[rowSize])
+  useRegisterListCap(scrollCap)
   return (
   /* @story-baseline: overlay-surface.spec.md「Viewport-aware scroll chain invariant」(M25 SSOT owner)
       owner spec: overlay-surface.spec.md「SurfaceBody」+ overlay-chrome-sizing.spec.md「為什麼 SurfaceHeader 是 padding-based」(2026-09-27 拆檔前兩段都在 overlay-surface.spec.md)—— 「浮層 body 永遠 flex-1 min-h-0 overflow-y-auto;
@@ -500,7 +505,7 @@ const CommandList = React.forwardRef<
         不開 token,2026-11-11 token「3全收」從 uiSize.css 收回)。Tailwind class 讀不到 TS 常數 → inline style。 */
   // 邊緣標記(2026-11-17 A102):選項清單無框、上下留白由群組自帶(MenuGroup py-2)= unbounded region(layoutSpace.spec.md「region 子分類」);
   // 放在會自己給上下內距的容器(data-layout-body)最後時,容器底自動 = 0(規則 4 第 3 列;tokens/layoutSpace/layoutSpace.css)。
-  <ScrollArea className="flex-1 min-h-0" style={{ maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight ?? OVERLAY_LIST_MAX_HEIGHT.single[rowSize]) }} data-layout-region="unbounded">
+  <ScrollArea className="flex-1 min-h-0" style={{ maxHeight: scrollCap }} data-layout-region="unbounded">
     {/* @focus-suppress A — 同 Command 根:cmdk 1.1.1 在第一次方向鍵後把 DOM 焦點搬到 list
         (`document.getElementById(listId).focus()`),殼同樣不該畫框;承擔者:CommandItem 的
         data-[selected=true]:focus-ring-inset(下方 CommandItem 的 cursorByKeyboard 分支;原寫行號 331 已過期)。 */}
