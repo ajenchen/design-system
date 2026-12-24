@@ -224,7 +224,7 @@ Header 級操作(記錄 prev / next 導覽、header 級溢出選單 ⋮ 等「�
 
 ## Footer 按鈕
 
-預設 size `md`，與 Field 系統表單元件尺寸一致。按鈕靠右對齊（`justify-end`），間距 `gap-2`。
+預設 size `md`，與 Field 系統表單元件尺寸一致。按鈕靠右對齊（`justify-end`），間距 `gap-2`。哪一顆用 `primary`:`../Button/button.spec.md`「Variant — 視覺強調等級」。
 
 ## 視覺
 

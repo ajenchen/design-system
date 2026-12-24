@@ -6,6 +6,7 @@
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#常見應用 「| Dialog Cancel / Back | **tertiary** |」
+# @implements packages/design-system/src/components/Button/button.spec.md#Variant — 視覺強調等級 「關閉、Close 只給離開用」
 # @implements packages/design-system/ds-canonical/references/build-ui-canonicals.md#既有 DS 元件 / primitive 優先消費 「任何視覺 / 行為命中既有元件 → 必消費,不 hand-craft raw HTML 繞過」
 # @implements packages/design-system/src/tokens/color/color.spec.md#Action — Primary 「**連結 hover = 換色(`text-primary-hover`),不用底線**」
 # @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Consumer 紀律 「❌ 禁:`sidebar={<div>...</div>}`(應傳 `<Sidebar>` primitive,確保視覺 SSOT」
@@ -999,7 +1000,8 @@ esac
 #   C26 對話框 / 側板 / 浮層頁尾(Dialog/Sheet/Surface/PopoverFooter 子樹)裡,文字是 取消 / 返回 / 關閉 / Cancel / Back / Close 的 <Button>
 #       明寫 variant 不是 tertiary → 紅;沒寫 variant 不紅(button.tsx cva 預設 tertiary)。button.spec.md Variant 表 tertiary 列
 #      「取消、關閉、一般輔助操作都用這個」、action-bar.spec.md「常見應用」Dialog Cancel / Back = tertiary。範圍只到頁尾:
-#       工具列的取消鈕照同表是 text,不在此列。
+#       工具列的取消鈕照同表是 text,不在此列。做完了的那一顆寫「完成 / Done / 知道了」、用 primary,不在字表裡;
+#       還寫「關閉 / Close」就照擋,訊息教他改字(看字分不出是離開還是做完,所以規格定「關閉、Close 只給離開用」)。
 #   C27 元件自己有尺寸參數,卻用 className 改同一軸(BL-712 第 2 點的根規則,不逐元件寫):參數清單從已安裝的 DS 原始碼現讀 ——
 #       `interface <標籤>Props` 的成員與它 extends 的 cva VariantProps 鍵(props-naming.md「尺寸參數」五個名字 + size)。
 #       參數名就是它管的軸:width → w- / size-;height → h- / size-;minWidth → min-w-;maxWidth → max-w-;minHeight / maxHeight 同理;
@@ -1737,7 +1739,7 @@ if grep -q '^C20:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - 手刻 underline 連結字 → 句子裡的連結用 <Button variant=\"link\" inline asChild> 包 <a href>(底線與滑過換色由元件給,button.spec.md「連結的三種樣子」);dropzone 連結走 <FileUpload> children slot\n"
 fi
 if grep -q '^C26:' <<<"$JSX_RULE_HITS" && ! grep -q '@footer-cancel-variant-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 對話框 / 側板頁尾的取消、返回、關閉鈕明寫了 tertiary 以外的 variant($(_JSX_LIST C26))→ 拿掉 variant(Button 預設 tertiary)或寫 variant=\"tertiary\"(button.spec.md Variant 表 tertiary 列「取消、關閉、一般輔助操作都用這個」;action-bar.spec.md「常見應用」Dialog Cancel / Back = tertiary)。特例 → @footer-cancel-variant-ok: <rationale>\n"
+  VIOLATIONS="${VIOLATIONS}  - 對話框 / 側板頁尾的取消、返回、關閉鈕明寫了 tertiary 以外的 variant($(_JSX_LIST C26))→ 只是離開:拿掉 variant(Button 預設 tertiary)或寫 variant=\"tertiary\";代表做完了(流程最後一步):留著 primary,字改成「完成」「Done」「知道了」(button.spec.md「離開、做完、往前」;action-bar.spec.md「常見應用」Dialog Cancel / Back = tertiary)。特例 → @footer-cancel-variant-ok: <rationale>\n"
 fi
 if grep -q '^C27:' <<<"$JSX_RULE_HITS" && ! grep -q '@size-param-classname-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 元件有尺寸參數卻用 className 改同一軸($(_JSX_LIST C27))→ 改傳那個參數(例:<DialogContent width={440}> / width=\"sm\";<Avatar size={36}>;width=\"fill\" / \"hug\");收數字的(浮層、頭像這類)照舊可以是任意數字,只收 fill / hug 的(Button、SegmentedControl 的 width)不收數字,要變高矮改 size(props-naming.md「尺寸參數」;實測 <Avatar className=\"size-9\"> 外框 36、可見圓 32,破 avatar.spec.md「外框 = 可見圓」;<DialogContent className=\"max-w-[440px]\"> 量到 480 寬,className 沒作用)。特例 → @size-param-classname-ok: <rationale>\n"

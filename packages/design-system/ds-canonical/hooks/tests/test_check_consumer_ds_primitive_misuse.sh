@@ -925,6 +925,21 @@ footer_case "variant={select('secondary' as const)}>取消"
 expect_silent "C26 不猜函式傳回的 variant"
 footer_case "variant={'secondary' as const}><span>{action === 'Cancel' ? 'Keep' : 'Save'}</span>"
 expect_silent "C26 包裝內的條件不是顯示值"
+# 做完了的那一顆用 primary:寫「完成」「Done」「知道了」放行;還寫「關閉」「Close」照擋,訊息要講怎麼改字。
+footer_case 'variant="primary">完成'
+expect_silent "C26 做完了寫「完成」用 primary"
+footer_case 'variant="primary">Done'
+expect_silent "C26 做完了寫 Done 用 primary"
+footer_case 'variant="primary">知道了'
+expect_silent "C26 做完了寫「知道了」用 primary"
+footer_case 'variant="primary">關閉'
+expect_block "C26 寫「關閉」用 primary → 擋,訊息講怎麼改字" '字改成「完成」「Done」「知道了」'
+footer_case 'variant="primary">Close'
+expect_block "C26 寫 Close 用 primary → 擋,訊息講怎麼改字" '字改成「完成」「Done」「知道了」'
+run_hook "$PROD_TSX" "import { DialogFooter, Button } from '@qijenchen/design-system'
+// @footer-cancel-variant-ok: 安裝精靈最後一頁,沿用作業系統的用字
+export const F = () => <DialogFooter><Button variant=\"primary\">Close</Button></DialogFooter>"
+expect_silent "C26 寫了理由的 Close 放行"
 # 82c. 同一批有改名匯入、跨行、同名元件。原文、遮罩攤平與保留行號三條路都要中和本地標籤。
 LOCAL_VIEWS='import { Choice as RadioGroupItem,
   DropdownMenuCheckboxItem, DialogFooter } from "./local"
