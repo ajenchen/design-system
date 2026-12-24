@@ -40,7 +40,7 @@
  * rc-select 清空後聚焦容器(https://github.com/react-component/select/blob/59dd34ad6e216a3935fa2b5c50521cd3f0448567/src/BaseSelect/index.tsx#L711-L721)。
  */
 
-import { replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { handFocusTo, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 
 /** 每一項的移除鈕掛 `data-collection-remove`(Tag 的 ×、PeoplePicker 頭像的 ×、FileUpload 的 ×、產品清單列尾的 ×);本選擇器是 `selector` 的預設值。 */
 export const COLLECTION_REMOVE_SELECTOR = '[data-collection-remove]'
@@ -153,13 +153,14 @@ export function focusAfterCollectionRemoval(
 
   const target = planned
   if (!target) return false
-  target.focus()
+  handFocusTo(target)
 
   window.requestAnimationFrame(() => {
     const now = document.activeElement
     // 焦點還在某個活著的元素上(剛聚焦的那顆、或已被別處接走)→ 不搶;只有掉到 body / 落在已卸載的節點上才補
     if (now && now !== document.body && now.isConnected) return
-    rescue()?.focus()
+    const to = rescue()
+    if (to) handFocusTo(to)
   })
   return true
 }

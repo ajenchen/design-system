@@ -251,7 +251,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 | 觸發點是不可聚焦的外層(可打字的 `DatePicker`) | 裡面的輸入框 |
 | consumer 要送去別處 | 在 `onCloseAutoFocus` 先 `preventDefault()` 再自己 focus |
 
-- 指標收起不畫鍵盤框(還焦點時帶 `focusVisible: false`)。
+- 指標收起不畫鍵盤框(還焦點時帶 `focusVisible: false`);「鍵盤移除接力」把焦點交給落點時也一樣:滑鼠移除、搬走的不畫,鍵盤的要畫(同一支 `handFocusTo`)。
 - 實作只有一份:`packages/design-system/src/lib/overlay-focus-return.ts`(`returnFocusToOpener`、`useExitStartFocusReturn`、`useTriggerlessFocusReturn`、`persistentOpenerOf`);Radix 有自己的觸發點時由 Radix 還。
 - 依據:`Esc` 那一列是 W3C 原文(上節 `#L153`),其餘三列與上表是 AI 推導;W3C dialog:開啟者不在了就給「another element that provides logical work flow」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/dialog-modal/dialog-modal-pattern.html#L96-L101>);React Aria 同樣替已不在 DOM 的節點找替代(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/focus/FocusScope.tsx#L1060-L1071>)。
 - 閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs`、`scripts/gates/browser/context-menu-invariant.mjs`。
