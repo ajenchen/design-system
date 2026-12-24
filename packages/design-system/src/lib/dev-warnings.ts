@@ -58,7 +58,6 @@ export const DS_DEV_WARNINGS = {
   'calendar/views-order': { kind: 'misuse', summary: 'views 的順序不是時間跨度由小到大(日 → 週 → 月)、議程最後' },
   'chart/series-name-collides-raw-color': { kind: 'misuse', summary: '圖表系列名跟原料色同名' },
   'chip-group/menu-layout-uncontrolled': { kind: 'misuse', summary: 'ChipGroup layout="menu" 沒有 value + onValueChange' },
-  'columns/child-count': { kind: 'misuse', summary: 'Columns 放了三塊以上(只定義左右兩塊放不下時改上下排)' },
   'datatable/middle-on-editable': { kind: 'misuse', summary: '可編輯的表寫 verticalAlign="middle",退回靠上' },
   'datatable/max-height-invalid': { kind: 'misuse', summary: 'DataTable maxHeight 不是有效的 CSS 長度' },
   'datatable/standard-row-height-below-min': { kind: 'misuse', summary: 'standardRowHeight 小於該密度最矮的一檔,夾到下限' },

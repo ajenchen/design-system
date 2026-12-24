@@ -974,36 +974,52 @@
     {
       "id": "design-system-components-columns-展示--notification-settings",
       "file": "columns-notification-settings.png",
-      "rationale": "Columns(BL-757):設定頁裡的「通知」那一區 —— 放得下,兩組並排。剛好門檻與改成上下排的那兩格見「寬窄對照」那一張。",
+      "rationale": "Columns(BL-757):設定頁裡的「通知」那一區 —— 放得下,三組排成一列。剛好門檻、換到下一列與改成一欄的那幾格見「寬窄對照」那一張。",
       "assertions": [
         {
-          "name": "兩組之間的間距是 loose(16)",
+          "name": "組與組之間的間距是 loose(16)",
           "type": "gap",
           "selector": "[data-columns]",
           "expected": 16,
           "rationale": "columns.spec.md:並排與上下排的間距是同一個 loose。"
         },
         {
-          "name": "放得下時兩組並排",
+          "name": "放得下時三組排成一列",
           "type": "sharesRow",
           "selector": "[data-columns] > :first-child",
           "peers": "[data-columns] > :last-child",
           "scope": "[data-columns]",
-          "rationale": "容器寬 606,大於並排門檻 496;沒有並排 = 換欄規則壞了。"
+          "rationale": "那一區寬 806,大於三欄門檻 752;沒有排成一列 = 換欄規則壞了。"
         }
       ]
     },
     {
       "id": "design-system-components-columns-設計規格--width-states",
       "file": "columns-width-states.png",
-      "rationale": "Columns(BL-757):欄數隨容器寬變的對照。",
+      "rationale": "Columns(BL-757):欄數隨容器寬變、間距分開設的對照(兩組 / 三組)。",
       "assertions": [
         {
-          "name": "兩組之間與換列後的間距都是 loose(16)",
+          "name": "沒設間距時,並排與換列後的間距都是 loose(16)",
           "type": "gap",
-          "selector": "[data-columns]",
+          "selector": "[data-columns]:not([data-column-gap]):not([data-row-gap])",
           "expected": 16,
-          "rationale": "columns.spec.md:並排與上下排的間距是同一個 loose。"
+          "rationale": "columns.spec.md「間距」:兩個方向各自預設 loose。"
+        },
+        {
+          "name": "上下設 loose-2x = 32",
+          "type": "gap",
+          "selector": "[data-row-gap=\"loose-2x\"]",
+          "expected": 32,
+          "axis": "row",
+          "rationale": "columns.spec.md「間距」:loose-2x 由 loose 推出。"
+        },
+        {
+          "name": "只設上下時,左右仍是 loose(16)",
+          "type": "gap",
+          "selector": "[data-row-gap=\"loose-2x\"]",
+          "expected": 16,
+          "axis": "column",
+          "rationale": "columns.spec.md「間距」:沒設的那個方向不受另一個影響。"
         }
       ]
     },

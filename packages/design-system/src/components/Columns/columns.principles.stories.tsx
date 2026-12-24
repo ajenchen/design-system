@@ -1,5 +1,5 @@
 // @principles-rationale:(依據 columns.spec.md)單一 `UsageGuidance`(何時用 / 何時不用 / 和相近元件怎麼選)。Columns 只有一個決策維度
-// (這兩塊要不要並排、放不下時怎麼辦),窄處上下排畫在本頁、換欄門檻寫在設計規格「元件總覽」,不另開原則 story。
+// (這幾塊要不要並排、放不下時怎麼辦),窄處上下排畫在本頁,換欄門檻與間距的建議值寫在設計規格「元件總覽」,不另開原則 story。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { Columns } from './columns'
@@ -75,7 +75,7 @@ export const UsageGuidance: Story = {
             </div>
           </Region>
         </TutorialRule>
-        <DocText>Columns 只處理兩塊內容。三張以上的卡片或放不下的操作按鈕，應另外安排版面。</DocText>
+        <DocText>放不下的操作按鈕不用 Columns 換列，應收進「更多」選單。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>
@@ -84,7 +84,7 @@ export const UsageGuidance: Story = {
           <li>姓名、職稱等只供閱讀的資料要排兩欄時，用 <code>DescriptionList</code> 的 <code>cols</code>。</li>
           <li>同一欄位的標籤和輸入框並排時，用 <code>Field</code> 的 <code>orientation="horizontal"</code>。</li>
         </TutorialList>
-        <StoryLink kind="Design System/Components/Columns/設計規格" name="元件總覽">查看不同密度下的換欄門檻</StoryLink>
+        <StoryLink kind="Design System/Components/Columns/設計規格" name="元件總覽">查看換欄門檻和間距的建議值</StoryLink>
       </UsageSection>
     </TutorialPage>
   ),

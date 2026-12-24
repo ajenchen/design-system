@@ -33,7 +33,7 @@ WidthContainer 是**內容區裡「有最大寬的內容」那一層**:只管三
 
 - **內容寬 = min(maxWidth, W − 2 × loose)**。
 - **門檻 = maxWidth + 2 × loose**。W ≥ 門檻:內容停在 maxWidth、在區塊裡水平置中(左右留白相等,各 (W − maxWidth) / 2,一定 ≥ loose);W < 門檻:內容跟著縮,兩側固定 loose。
-- **沒有下限**(同 Dialog):區塊再窄也只保證兩側 loose,內容可以窄到欄位自己的下限。裡面左右並排的兩塊放不下時改上下排,住 `../Columns/columns.spec.md`(BL-724,2026-12-19 起由 DS 定,不再是產品的事);其餘窄螢幕處理仍是產品的事。
+- **沒有下限**(同 Dialog):區塊再窄也只保證兩側 loose,內容可以窄到欄位自己的下限。裡面並排的幾塊放不下時換到下一列,住 `../Columns/columns.spec.md`(BL-724,2026-12-19 起由 DS 定,不再是產品的事);其餘窄螢幕處理仍是產品的事。
 - **不包 = 現況**:內容填滿區塊、左右照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 1 由使用端自己的那一層給 `loose`。DS 不給預設最大寬、不給檔位(決策 A;Dialog / Sheet 的檔位與預設不延伸到這裡)。
 - **這一層就是左右內距那一層**(規則 1 的 B「父層管」):WidthContainer 自己給兩側 `loose`,放進去的那一層(主區、側欄 body)**不再**寫 `px-[var(--layout-space-loose)]` —— 同一段距離只由一層給(規則 4 開頭那句的水平版)。區塊寬時多出來的留白是置中的外距,不是規則 1 的內距。
 - **浮層 body 已經是那一層**(BL-630):`DialogBody` / `SheetBody` / `SurfaceBody`(`PopoverBody` 等包它的一樣)自帶兩側 `loose`,WidthContainer 放進去時**不再給自己的 loose**(body 把本元件的左右內距變數 `--width-container-px` 設成 0;中間隔著沒有左右內距的包層 —— `TabsContent`、`form` —— 照樣接得到)。公式不變:W = body 寬,內容寬 = min(maxWidth, W − 2 × loose)、門檻 = maxWidth + 2 × loose;窄於門檻兩側 = body 給的那一個 loose,寬於門檻在 body 裡置中。自己組的捲動區(例:兩欄設定對話框的右欄 `ScrollArea` 裡那層 `px-loose`)不是 DS body,照上一條:WidthContainer 取代那一層的 `px-loose`(帶 `data-layout-body`)。
