@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   Field — 閱讀情境的唯一判斷(主人 = Field)
+   Field — 閱讀情境的唯一判斷(主人 = Field;同組共用的標籤欄在檔尾「標籤欄」)
    ═══════════════════════════════════════════════════════════════════════
 
    規則與理由住 field.spec.md「閱讀情境」(唯一住所;本檔不重述幾何與出處)。由對外彙總檔 styles/tokens.css 匯入
@@ -54,7 +54,7 @@
    命中區與滑過底色跟著縮成內容那一塊(hit-area-canonical.md 一-4)。有框的按鈕不動:框本來就在控件欄左緣。
    判斷看的是這一個 Field 自己(不是範圍):組裡別列是純顯示、這一列是一般表單時,這一列的按鈕不收。
    只認 Field 自己控件槽的直接子元素:控件裡面自帶的按鈕(例:LinkInput 的編輯鉛筆)不算。
-   不是變數、直接寫屬性:這三個值是「收掉」(0),與主題 / 密度無關;本檔不在任何 @layer,蓋得過 Button 在 utilities 層的 px / min-w / border。 */
+   不是變數、直接寫屬性:這三個值是「收掉」(0),與主題 / 密度無關;這幾條不在任何 @layer,蓋得過 Button 在 utilities 層的 px / min-w / border。 */
 [data-field-orientation][data-field-mode="view"] [data-field-slot="control"] > [data-field-frameless-action] {
   min-width: 0;
   padding-inline: 0;

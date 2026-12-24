@@ -34,7 +34,7 @@
 
 ### 標籤欄寬
 
-一組裡的水平欄位共用一條標籤欄:每一列的值從同一條線開始,才掃得過去(原本就有的硬規則,`./field.spec.md`「horizontal」)。寬怎麼來【AI 推導,BL-1056】:
+一組裡的水平欄位共用一條標籤欄:每一列的值從同一條線開始,才掃得過去(原本就有的硬規則,`./field.spec.md`「horizontal」)。寬由最長的標籤決定【AI 建議 2026-12-24T14:59:35Z,user 同日 15:00:04Z 要求照這樣出圖,BL-1056】:
 
 | 組的 `labelWidth` | 標籤欄 |
 |---|---|
@@ -50,7 +50,7 @@
 
 ### 方向由組往下帶
 
-`FieldGroup orientation` 給整組的水平 / 垂直,跟單一 Field 的同名參數同一種值【AI 推導,BL-1056】:單一 Field 自己寫的優先;內層的 FieldGroup 沒寫就沿用外層;都沒寫 = `vertical`。用途:欄位不是同一個人寫的時候也排成同一種,例:行事曆詳情裡產品自己加的欄位(`eventDetail.renderExtra`)不用寫就跟著標籤在左。
+`FieldGroup orientation` 給整組的水平 / 垂直,跟單一 Field 的同名參數同一種值【AI 推導,還沒有 user 的決定,BL-1056】:單一 Field 自己寫的優先;內層的 FieldGroup 沒寫就沿用外層;都沒寫 = `vertical`。用途:欄位不是同一個人寫的時候也排成同一種,例:行事曆詳情裡產品自己加的欄位(`eventDetail.renderExtra`)不用寫就跟著標籤在左。
 
 ## 表單寬度不歸 FieldGroup(2026-12-16,BL-586)
 

@@ -22,6 +22,8 @@ export interface DetailLanguageText {
   assignee: string
   assigneePlaceholder: string
   status: string
+  /** 會議自己多的一欄(英文 12 小時制、德文都比標籤欄上限長 → 換成兩行) */
+  teamsMeeting: string
   /** 狀態選項的名字,鍵 = 選項的 value */
   statuses: Readonly<Record<'todo' | 'in-progress' | 'done', string>>
   /** 鍵 = 事件 id */
@@ -36,6 +38,7 @@ export const DETAIL_LANGUAGE_TEXT: Readonly<Record<DetailLanguage, DetailLanguag
     assignee: '負責人',
     assigneePlaceholder: '指派負責人…',
     status: '狀態',
+    teamsMeeting: 'Teams 會議',
     statuses: { todo: '待處理', 'in-progress': '進行中', done: '已完成' },
     events: {
       mx1: { title: '交付結帳頁設計稿', description: '桌機與手機兩版,含付款失敗的錯誤畫面。', assignee: '陳美玲' },
@@ -60,6 +63,7 @@ export const DETAIL_LANGUAGE_TEXT: Readonly<Record<DetailLanguage, DetailLanguag
     assignee: 'Assignee',
     assigneePlaceholder: 'Assign someone…',
     status: 'Status',
+    teamsMeeting: 'Teams meeting',
     statuses: { todo: 'To do', 'in-progress': 'In progress', done: 'Done' },
     events: {
       mx1: { title: 'Deliver checkout designs', description: 'Desktop and mobile versions, including the payment failure screen.', assignee: 'Emily Chen' },
@@ -117,6 +121,7 @@ export const DETAIL_LANGUAGE_TEXT: Readonly<Record<DetailLanguage, DetailLanguag
     assignee: '担当者',
     assigneePlaceholder: '担当者を割り当て…',
     status: 'ステータス',
+    teamsMeeting: 'Teams 会議',
     statuses: { todo: '未着手', 'in-progress': '進行中', done: '完了' },
     events: {
       mx1: { title: '決済ページのデザイン納品', description: 'PC版とモバイル版。支払い失敗のエラー画面を含みます。', assignee: '佐藤 美咲' },
@@ -174,6 +179,7 @@ export const DETAIL_LANGUAGE_TEXT: Readonly<Record<DetailLanguage, DetailLanguag
     assignee: 'Zuständig',
     assigneePlaceholder: 'Person zuweisen…',
     status: 'Status',
+    teamsMeeting: 'Teams-Besprechung',
     statuses: { todo: 'Offen', 'in-progress': 'In Bearbeitung', done: 'Erledigt' },
     events: {
       mx1: { title: 'Kassendesign übergeben', description: 'Desktop- und Mobilversion, einschließlich der Fehlerseite bei Zahlungsproblemen.', assignee: 'Anna Schneider' },

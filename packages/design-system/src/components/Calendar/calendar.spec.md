@@ -371,15 +371,15 @@ interface CalendarEvent {
 
 **內文欄位**(**標籤在左、值在右**:`Field` + `FieldLabel`,包在一個 `<FieldGroup orientation="horizontal">` 裡;可改與只能看都一樣)【由 Field 組成、可編輯欄位走 InlineEdit、全天自己一個 Field = Q5(定);標籤在左 = FIELD-HORIZONTAL(定);有哪些欄位、各欄平常 / 編輯的長相 = AI 推導,除非另標】。組裡有就地編輯 = **閱讀情境**(標籤次要色、同組同高),規則與理由的唯一住所是 `../Field/field.spec.md`「閱讀情境」,本元件不另寫。同一組不混放純顯示與就地編輯:不能改的值一律 `InlineEdit editable={false}`(`../InlineEdit/inline-edit.spec.md`「editable 閘」、同檔「何時不用」)。
 
-**標籤欄多寬**:整組等寬、跟著最長的標籤、太長換行,都照共用規則(`../Field/field-group.spec.md`「標籤欄寬」),換語言不用調。行事曆只多定一個上限【AI 推導,BL-1056】:寬到「編輯中的日期加時間不被切」為止 = 內容寬 310 − 標籤與值的距離 12 − 那個編輯框需要的寬。
+**標籤欄多寬**:整組等寬、跟著最長的標籤、太長換行,都照共用規則(`../Field/field-group.spec.md`「標籤欄寬」),換語言不用調。行事曆只多定一個上限【AI 建議;user 2026-12-24T15:46:55Z 看過算法:「這個方向感覺可以」,BL-1056】:寬到「編輯中的日期加時間不被切」為止 = 內容寬 310 − 標籤與值的距離 12 − 那個編輯框需要的寬。時制看元件實際用的那一種(產品用 `eventTimeFormat` 指定的也算),不看語言。
 
 | 時制 | 編輯框需要(最寬的字 + 框自己 50) | 標籤欄最寬 |
 |---|---|---|
-| 12 小時 | 201(「04/04/2026, 10:44 AM」) | 97 |
-| 24 小時 | 178(「04/04/2026, 04:44」) | 120 |
+| 12 小時 | 207(「02/02/2026, 02:00 AM」) | 91 |
+| 24 小時 | 180(「02/02/2026, 00:00」) | 118 |
 
-- 需要的寬是量的:繁中、簡中、英、日、德 × 兩種時制,兩年裡每一天、一天裡每一分鐘,取最寬的(2026-12-24;數字住 `./calendar-geometry.ts` `calendarDetailLabelMaxPx`)。日期寫法、字型或浮層寬改了要重量,閘 `scripts/gates/browser/calendar-month-invariant.mjs` DT-time-fit 會紅。
-- 內建欄位四種語言都是一行:最長是德文會議「Beschreibung」91、任務「Fälligkeitsdatum」107。產品加的更長標籤換行,例「Teams-Besprechung」在連字號斷開。
+- 需要的寬是量的:繁中、簡中、英、日、德 × 兩種時制,兩年裡每一天、一天裡每一分鐘,取最寬的(2026-12-24;數字住 `./calendar-geometry.ts` `DETAIL_DATE_TIME_BOX_PX`,上限由算式算出來)。日期寫法、字型或浮層寬改了要重量,閘 `scripts/gates/browser/calendar-month-invariant.mjs` DT-time-fit 會紅。產品自己換成更長的日期寫法(例:加星期)時,框裡照既有規則截成「…」。
+- 內建欄位的標籤都是一行:四種語言最長是德文「Beschreibung」90。產品加的欄位標籤更長就換行:英文 12 小時制「Teams meeting」100、德文 24 小時制「Teams-Besprechung」136(在連字號斷開)都是兩行,第一行對值的第一行,其他列不動。
 - 值太長照就地編輯的既有規則:單行欄位截成「…」、滑過看全文,說明多行換行(`../InlineEdit/inline-edit.spec.md`「單行 view 恆一行」)。標題欄截斷時,標題列本來就有全名。
 
 | 欄位 | 平常 | 編輯 | 依據 |

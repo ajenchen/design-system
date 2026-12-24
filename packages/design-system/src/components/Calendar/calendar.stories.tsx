@@ -42,6 +42,7 @@ import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-syste
 import { Input } from '@/design-system/components/Input/input'
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
+import { Switch } from '@/design-system/components/Switch/switch'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { CAT_ACCENT, CATEGORICAL_HUES, type CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
@@ -308,10 +309,10 @@ export const SharedViewOnlyEvents: Story = {
 // 事件的時間、顏色與類別;名稱、地點、說明、負責人跟著介面語言換(./_detail-languages.ts)。公司假日由人資公布 → 單筆唯讀(同團隊行事曆)
 const MIXED_EVENTS = [
   { id: 'mx1', start: `${thisMonth}-08`, end: `${thisMonth}-09`, color: 'purple', allDay: true, metadata: { kind: 'task', status: 'in-progress' } },
-  { id: 'mx2', start: `${thisMonth}-09T10:00`, end: `${thisMonth}-09T11:00`, color: 'blue', categoryId: 'meeting' },
+  { id: 'mx2', start: `${thisMonth}-09T10:00`, end: `${thisMonth}-09T11:00`, color: 'blue', categoryId: 'meeting', metadata: { kind: 'meeting', teams: true } },
   { id: 'mx3', start: `${thisMonth}-14`, end: `${thisMonth}-15`, color: 'purple', allDay: true, metadata: { kind: 'task', status: 'todo' } },
-  { id: 'mx4', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T10:00`, color: 'blue', categoryId: 'meeting' },
-  { id: 'mx5', start: `${thisMonth}-27T14:00`, end: `${thisMonth}-27T15:00`, color: 'red', categoryId: 'review' },
+  { id: 'mx4', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T10:00`, color: 'blue', categoryId: 'meeting', metadata: { kind: 'meeting', teams: true } },
+  { id: 'mx5', start: `${thisMonth}-27T14:00`, end: `${thisMonth}-27T15:00`, color: 'red', categoryId: 'review', metadata: { kind: 'meeting', teams: true } },
   { id: 'mx6', start: `${thisMonth}-27`, end: `${thisMonth}-28`, color: 'purple', allDay: true, metadata: { kind: 'task', status: 'todo' } },
   { id: 'mx7', start: `${thisMonth}-03`, end: `${thisMonth}-04`, color: 'neutral', readOnly: true },
 ] as const satisfies readonly Omit<CalendarEvent, 'title'>[]
@@ -364,6 +365,15 @@ function TaskExtraFields({ event, update, language }: { event: CalendarEvent; up
     </>
   )
 }
+// 會議自己多一欄:要不要開 Teams 會議。開關直接切換,跟內建的「全天」同一種排法
+function MeetingExtraFields({ event, update, language }: { event: CalendarEvent; update: (patch: Partial<CalendarEvent>) => void; language: DetailLanguage }) {
+  return (
+    <Field>
+      <FieldLabel>{DETAIL_LANGUAGE_TEXT[language].teamsMeeting}</FieldLabel>
+      <Switch checked={event.metadata?.teams === true} onCheckedChange={(teams) => update({ metadata: { ...event.metadata, teams } })} />
+    </Field>
+  )
+}
 export const TaskBuiltInDetail: Story = {
   name: '任務用內建詳情，會議同一個月曆',
   args: { taskDetail: 'builtIn', language: 'zh-TW' },
@@ -384,7 +394,7 @@ export const TaskBuiltInDetail: Story = {
     docs: {
       description: {
         story:
-          '點紫色任務可改截止日、負責人和狀態。再點會議，同一個詳情面板改列起訖時間、地點和類別。切換「介面語言」，欄位名稱再長，整組的值還是從同一條線開始。專案本來就有任務對話框時，把「點任務時」切成開產品的對話框。',
+          '點紫色任務可改截止日、負責人和狀態。再點會議，同一個詳情面板改列起訖時間、地點、類別和 Teams 會議。切換「介面語言」，欄位名稱再長，整組的值還是從同一條線開始。專案本來就有任務對話框時，把「點任務時」切成開產品的對話框。',
       },
     },
   },
@@ -405,7 +415,10 @@ export const TaskBuiltInDetail: Story = {
             categories={detailCategoriesOf(text)}
             {...(taskDetail === 'product'
               ? { productDetailFor: (event: CalendarEvent) => event.metadata?.kind === 'task' }
-              : { detailFields: taskDetailFields, renderExtra: (event: CalendarEvent, update: (patch: Partial<CalendarEvent>) => void) => (event.metadata?.kind === 'task' ? <TaskExtraFields event={event} update={update} language={language} /> : null) })}
+              : { detailFields: taskDetailFields, renderExtra: (event: CalendarEvent, update: (patch: Partial<CalendarEvent>) => void) => {
+                  if (event.metadata?.kind === 'task') return <TaskExtraFields event={event} update={update} language={language} />
+                  return event.metadata?.kind === 'meeting' ? <MeetingExtraFields event={event} update={update} language={language} /> : null
+                } })}
           />
         </div>
       </I18nProvider>
