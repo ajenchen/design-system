@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
+import { unusedBacklogId } from '../../generators/backlog.mjs'
 import { HUMAN_ONLY_SCOPES, corpusTextsFrom, coverageTakerProblems, deferralProblems, deferralStatusLines, deferrals, openCoverageProblems, openCoverageUnits, scheduleHealthLines, scheduleRequirementProblems, scheduleRequirements, scheduledVersion, scheduledVersionLabel, userVerbatimQuotes, withScheduledVersion } from '../../lib/schedule-deferral.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
@@ -288,9 +289,10 @@ async function selftest() {
     expect(p.length === 1 && p[0].startsWith(it.id), `紅:真實正本把 ${it.id} 往後移一格,點名該項`)
     expect(deferrals({ before: pair.before, after: pair.before }).length === 0, '綠:真實正本對自己 = 0 項')
     // 真實正本加一個新的未結項(S2):沒排版 → 紅並點名;有「排 版號」→ 綠。合回點接線由 quotes 包做(本檔不改 merge-point.mjs)
-    const withNew = (orderReason) => { const d = structuredClone(pair.before); d.items.push({ id: ['BL', '998'].join('-'), title: '合成新項', status: 'open', orderReason }); return d }
+    const newId = unusedBacklogId(pair.before.items)
+    const withNew = (orderReason) => { const d = structuredClone(pair.before); d.items.push({ id: newId, title: '合成新項', status: 'open', orderReason }); return d }
     const pn = deferralProblems({ before: pair.before, after: withNew('發現,不排版') })
-    expect(pn.length === 1 && pn[0].startsWith(['BL', '998'].join('-')), '紅:真實正本加一個沒排版的新項,點名該項')
+    expect(pn.length === 1 && pn[0].startsWith(newId), '紅:真實正本加一個沒排版的新項,點名該項')
     expect(deferralProblems({ before: pair.before, after: withNew('排 0.1.0-beta.168') }).length === 0, '綠:真實正本加一個有排版的新項')
     // BL-720 真實正本兩面:拿一項排這一版的該做項改成未排 → 紅並點名;改回 → 原本的紅不變
     const baseRed = scheduleRequirementProblems({ doc: pair.before, version: cur }).length

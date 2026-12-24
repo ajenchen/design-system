@@ -28,7 +28,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { decisionCandidates } from '../generators/backlog.mjs'
+import { decisionCandidates, unusedBacklogId } from '../generators/backlog.mjs'
 import { scheduledVersionLabel, versionNumber } from '../lib/schedule-deferral.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../lib/git-output-cap.mjs'
 import { maskComments } from '../lib/source-comments.mjs'
@@ -1191,8 +1191,6 @@ export const PaidStampProbe: Story = {
       const FIX = 'packages/design-system/src/components/Button/__bl458-fixture__.tsx'
       const LEDGER = 'packages/design-system/ds-changes.json'
       const ITEMS = 'governance/backlog/items.json'
-      // 合成編號用組字串拼(寫死會被待辦的單一住處防線當成「指向不存在的待辦」,同 backlog.mjs 的寫法)
-      const FIX_ID = `${'BL-'}${'999'}`
       const ledgerAtHead = JSON.parse(git(['show', `HEAD:${LEDGER}`]))
       // 夾具不吃 repo 當下的待決題(測試顏色不取決於當下待辦 = M37 第九種形狀)。BL-540 第 3 點(發版閘工程判斷):「要你決定」
       // 算目標是這一版的 + 沒標目標版本的,別版的不算(user-review-page.mjs decisionsByVersion;理由在 release-orchestrator.mjs
@@ -1200,9 +1198,10 @@ export const PaidStampProbe: Story = {
       // 不覆蓋)/ decideThis(排程欄「排 這一版」、差異沒碰到 → 不覆蓋)/ decideAsked(這一版的改動由它代表 → 不覆蓋)。
       // 目標版本只讀排程欄(scripts/lib/schedule-deferral.mjs scheduledVersionLabel),待辦標題寫的版號不算。
       const itemsLive = JSON.parse(git(['show', `HEAD:${ITEMS}`]))
+      const FIX_ID = unusedBacklogId(itemsLive.items) // 夾具要混進真實正本,編號不能撞到真的項
       const pendingIds = new Set(decisionCandidates(itemsLive).map((item) => item.id))
       const itemsAtHead = { ...itemsLive, items: itemsLive.items.filter((item) => !pendingIds.has(item.id)) }
-      const PENDING_ITEM = { id: `${'BL-'}${'998'}`, kind: 'engineering', status: 'open', askUser: true, title: 'BL-458 夾具:要 user 拍板的一題', valueGate: '③', suggestion: '夾具', evidence: ['夾具'], rootCause: 'bl458-fixture-pending' }
+      const PENDING_ITEM = { id: unusedBacklogId(itemsLive.items, 2), kind: 'engineering', status: 'open', askUser: true, title: 'BL-458 夾具:要 user 拍板的一題', valueGate: '③', suggestion: '夾具', evidence: ['夾具'], rootCause: 'bl458-fixture-pending' }
       const { version } = reviewPageRun({ base: consentAt, head: consentAt })
       // 剛發完一版(tag 已打在 HEAD、版號還沒升)時下一版那一節還不存在:夾具在合成帳本裡建空的一節,
       // 不改真帳本(它是出貨檔,BL-474:改了 main 的出貨內容就與 tag 不同)。版號本身仍要讀得到。

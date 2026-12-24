@@ -88,6 +88,9 @@ const SPEC_PENDING_RE = /待\s*user\s*(?:決定|拍板)|待決|待定(?!義)/
 const CODE_EXT_RE = /\.(?:[cm]?[jt]sx?|sh|py|css)$/
 const CODE_MARKER_RE = /(?:^|\s)(?:\/\/+|#+|\/?\*+|<!--)\s*(?:TODO|FIXME)\b/
 const BL_REF_RE = /BL-\d{3,}/g
+/** 正本還沒用到的編號:現有最大號往後數第 n 個。自測要「不存在的待辦」或要往真實正本加一個合成項,一律用這支;
+ *  寫死號碼的話,正本長到那一號那天就撞上真的項(第 999 號撞過:「指向不存在的編號」那一題從此抓不到)。 */
+export const unusedBacklogId = (items, n = 1) => `BL-${Math.max(...items.map(item => Number(item.id.slice(3)))) + n}`
 const OPEN_ROW_STATUS_RE = /^(?:\*\*)?\s*(?:待做|待決|待查|待篩|待辦|未開始|研究中|進行中|待\s*user|open\b|todo\b)/i
 
 function fail(errors, message) { errors.push(message) }
@@ -1314,7 +1317,7 @@ function selftest(root = ROOT) {
   const marker = ['//', 'TO' + 'DO'].join(' ')
   expect('弄壞:程式加註解標記沒帶編號', scan([{ path: 'packages/design-system/src/components/X/x.tsx', text: `const a = 1 ${marker}: 之後改` }]), true)
   expect('對照:註解標記帶 BL 編號', scan([{ path: 'packages/design-system/src/components/X/x.tsx', text: `const a = 1 ${marker}(BL-012): 之後改` }]), false)
-  expect('弄壞:指向不存在的編號', scan([{ path: 'packages/design-system/src/components/X/x.tsx', text: `// 見 ${'BL-'}${'999'}` }]), true)
+  expect('弄壞:指向不存在的編號', scan([{ path: 'packages/design-system/src/components/X/x.tsx', text: `// 見 ${unusedBacklogId(doc.items)}` }]), true)
   expect('弄壞:active 規劃文件含未結表', scan([], { documents: [...snapshot.registry.documents, { path: 'governance/planning/x.md', status: 'active', text: '| id | 項目 | 狀態 |\n|---|---|---|\n| A1 | 某事 | 待做(工程) |' }] }), true)
   const staleView = renderUserView({ ...doc, items: doc.items.slice(1) })
   expect('弄壞:視圖過期(少一項)', staleView === renderUserView(doc) ? [] : ['視圖過期'], true)
@@ -1456,9 +1459,9 @@ function selftest(root = ROOT) {
     const openItem = doc.items.find(item => OPEN_STATUSES.has(item.status))
     const withOpen = cloneLedger(); withOpen.releases[newest].noVisibleChange = [...(withOpen.releases[newest].noVisibleChange ?? []), { backlog: [openItem.id], reason: '對照組。' }]
     expect('弄壞:帳本寫到未結項(做一部分)', delta(ledgerBacklogProblems(doc, withOpen)), true)
-    const missingId = `BL-${'999'}`
+    const missingId = unusedBacklogId(doc.items)
     const withMissing = cloneLedger(); withMissing.releases[newest].noVisibleChange = [...(withMissing.releases[newest].noVisibleChange ?? []), { backlog: [missingId], reason: '對照組。' }]
-    expect('弄壞:帳本寫到不存在的編號', delta(ledgerBacklogProblems(doc, withMissing)), true)
+    expect('弄壞:帳本寫到不存在的編號', delta(ledgerBacklogProblems(doc, withMissing)).filter(error => error.includes(`不存在的 ${missingId}`)), true)
     {
       const reopened = clone(); const item = reopened.items.find(x => x.id === olderDone.id); Object.assign(item, { status: 'open', verifiedAt: 'c706cbf7' }); delete item.doneRef
       expect('弄壞:帳本登記解掉的項在正本改回未結', delta(ledgerBacklogProblems(reopened, ledger)), true)
@@ -1843,7 +1846,7 @@ function selftest(root = ROOT) {
     const gapless = coverage.blocks.flatMap(block => block.components.map(component => ({ block: block.id, component }))).find(entry => !entry.component.means?.length)
     if (!gapless) expect('找不到沒有手段的組成(對照組的受測物不在)', ['缺受測物'], false)
     else {
-      const synthId = `BL-${GOAL_LINK_AFTER + 600}`
+      const synthId = unusedBacklogId(doc.items)
       const withItem = (extra) => ({ ...doc, items: [...doc.items, { id: synthId, kind: 'engineering', status: 'open', valueGate: '③', title: '合成', ...extra }] })
       const judgeWith = (table, document) => goalCoverageProblems({ coverage: table, doc: document, files: repoFiles, schema: goalSchema }).filter(error => !goalBase.includes(error) && error.startsWith(`${synthId}: `))
       expect('弄壞:新登記的 engineering 項沒寫 goalLink', judgeWith(coverage, withItem({})), true)
