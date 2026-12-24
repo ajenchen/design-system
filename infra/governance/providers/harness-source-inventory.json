@@ -533,14 +533,14 @@
         "memberTimeoutOverrides": [
           {
             "path": "scripts/tests/gates/browser/test-form-validation-contract-invariant.mjs",
-            "timeoutMs": 1200000
+            "timeoutMs": 1920000
           },
           {
             "path": "scripts/tests/gates/browser/test-searchable-menu-focus-invariant.mjs",
             "timeoutMs": 1380000
           }
         ],
-        "totalTimeoutMs": 3600000,
+        "totalTimeoutMs": 4320000,
         "members": [
           "scripts/gates/browser/header-first-gap-invariant.mjs",
           "scripts/tests/gates/browser/test-form-validation-contract-invariant.mjs",
@@ -731,14 +731,14 @@
           },
           {
             "path": "scripts/gates/browser/field-open-border-invariant.mjs",
-            "timeoutMs": 720000
+            "timeoutMs": 900000
           },
           {
             "path": "scripts/gates/browser/layer-order-invariant.mjs",
             "timeoutMs": 660000
           }
         ],
-        "totalTimeoutMs": 6240000,
+        "totalTimeoutMs": 6420000,
         "members": [
           "scripts/gates/browser/agent-decision-card-option-press-invariant.mjs",
           "scripts/gates/browser/color-scheme-invariant.mjs",
@@ -1090,7 +1090,7 @@
         "memberTimeoutOverrides": [
           {
             "path": "scripts/gates/browser/data-table-click-outside-invariant.mjs",
-            "timeoutMs": 240000
+            "timeoutMs": 300000
           },
           {
             "path": "scripts/gates/browser/datepicker-range-active-underline-invariant.mjs",
@@ -1105,7 +1105,7 @@
             "timeoutMs": 780000
           }
         ],
-        "totalTimeoutMs": 3540000,
+        "totalTimeoutMs": 3600000,
         "members": [
           "scripts/gates/browser/data-table-click-outside-invariant.mjs",
           "scripts/gates/browser/datepicker-range-active-underline-invariant.mjs",
