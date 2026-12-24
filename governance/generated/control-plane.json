@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 863,
-      "hash": "sha256:1ff8e3fdb9390b06e798d6b330716d89e2790e99160d6c5e5184879a9386b776",
+      "hash": "sha256:e2f8c512cd2a5836ef6a3f85c515125775840f0e3d319627d1d364a156a8f292",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

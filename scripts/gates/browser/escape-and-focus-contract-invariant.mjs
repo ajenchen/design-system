@@ -874,7 +874,7 @@ const MUTANTS = [
     // N-esc-tab 不在內:Esc 之後焦點先回觸發欄位,Tab 是從觸發欄位離開(觸發欄位那一邊的 blur 照常轉)
     // 2026-12-06(BL-233 合回點):延到 click 才判點外的 Radix(popover 1.3 起)上,點空白 / 點下一格那一下彈出層還開著、焦點先照常移走
     // (一般 blur 那條路就轉了),拆掉「關掉那一下補量」只剩 B-leave-tab 紅(CI 47655181678 1/6、4/6)。補量是為「按下當下判、彈出層先卸載」的時點寫的
-    // (DS 範圍下緣)→ 在那個依賴環境裡做(同環境乾淨基準必須全綠)
+    // → 在那個依賴環境裡做(同環境乾淨基準必須全綠)
     env: POINTERDOWN_OUTSIDE_ENV,
     expectRed: ['B-leave-blank', 'B-leave-next', 'B-leave-tab'],
     apply: (src) => replaceOnce(src, /if \(!insideRef\.current \|\| !latest\.current\.onBlur\) return/, 'return'),

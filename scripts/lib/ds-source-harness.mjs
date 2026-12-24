@@ -122,14 +122,14 @@ export function radixOverlayVersions(root) {
  * @radix-ui/react-popover 1.3 / react-dialog 1.3 起把 `deferPointerDownOutside: true` 傳給 DismissableLayer(popover 1.3.2 dist/index.mjs:278、
  * dialog 1.3.2 dist/index.mjs:292),dismissable-layer 1.2 在 true 時把 onPointerDownOutside 延到 click 才派送;false 時在 pointerdown 當下派送
  * (1.2.2 dist/index.mjs handlePointerDown 的 `if (!deferPointerDownOutside || event.button !== 0)` 那一支)= 1.1.11 的時點。
- * DS 範圍 `^1.1.15` 的下緣(popover / dialog 1.1.15 + dismissable-layer 1.1.11)仍是按下當下判 —— DS 為那個時點寫的守門在鎖檔(延到 click)上
- * 可能分不出有沒有作用,這個環境讓對照組在同一個鎖檔上重現範圍下緣的時點。用法:`bundleDsHarness({ …, depEnv: POINTERDOWN_OUTSIDE_ENV })`;
+ * DS 的範圍是 `^1.3.4`,這個時點還走得到:左鍵以外的鍵(中鍵)照樣在按下當下判(0.1.0-beta.163 前範圍下緣是 1.1.15,連左鍵都是)。
+ * DS 為那個時點寫的守門在左鍵(延到 click)上可能分不出有沒有作用,這個環境讓對照組用左鍵重現那個時點。用法:`bundleDsHarness({ …, depEnv: POINTERDOWN_OUTSIDE_ENV })`;
  * 用它的對照組必須配一趟「同環境、不突變」的乾淨基準(全綠),證明紅是突變造成的、不是環境本身。
  * 這棵樹的發行檔本來就沒有 `deferPointerDownOutside`(= 範圍下緣那種樹)→ 不用改、照原樣;有這個字卻不是 `deferPointerDownOutside: true` → 儀器失效。
  */
 export const POINTERDOWN_OUTSIDE_ENV = Object.freeze({
   id: 'pointerdown-outside',
-  title: '點外關閉在按下當下判(Radix popover / dialog 1.3 以前;DS 範圍下緣)',
+  title: '點外關閉在按下當下判(Radix 對左鍵以外的鍵;popover / dialog 1.3 以前連左鍵也是)',
   filter: /[\\/]node_modules[\\/]@radix-ui[\\/]react-(popover|dialog)[\\/]dist[\\/]index\.mjs$/,
   apply(src, path) {
     const hits = src.match(/deferPointerDownOutside: true/g)?.length ?? 0
