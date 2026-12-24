@@ -80,7 +80,7 @@ export const StateBehavior: Story = {
           <Input className="flex-1" defaultValue="無線滑鼠" aria-label="篩選值" />
         </FieldControlGroup>
       </ExampleSection>
-      <ExampleSection title="整組停用" description="每格分別設為 disabled。外框與中間分隔線仍保留，原生停用的輸入框層級降為 0。">
+      <ExampleSection title="整組停用" description="每格分別設為 disabled。外框與中間分隔線仍保留，每一格的層級都降為 0，滑過也不變。">
         <FieldControlGroup width="fill">
           <Select width={120} options={FIELDS} defaultValue="name" disabled aria-label="篩選欄位" />
           <Input className="flex-1" defaultValue="無線滑鼠" disabled aria-label="篩選值" />
@@ -105,7 +105,7 @@ export const StateBehavior: Story = {
           <Input className="flex-1" defaultValue="無線滑鼠" mode="readonly" aria-label="篩選值" />
         </FieldControlGroup>
       </ExampleSection>
-      <ExampleSection title="欄位接停用的主要按鈕" description="還沒輸入關鍵字，搜尋先停用。停用的主要按鈕沒有外框，分隔線由欄位的右框畫。">
+      <ExampleSection title="欄位接停用的主要按鈕" description="還沒輸入關鍵字，搜尋先停用。停用的主要按鈕補上跟停用欄位一樣的外框，整組的框不會斷開。分隔線由欄位的右框畫。">
         <FieldControlGroup width="fill">
           <Input className="flex-1" placeholder="輸入商品名稱" aria-label="關鍵字" />
           <Button variant="primary" disabled>搜尋</Button>

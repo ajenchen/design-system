@@ -53,7 +53,8 @@
 |---|---|
 | 獨立的控件、卡片、浮層外殼 | `border-border`;沒有聚焦的欄位滑過 `border-border-hover` |
 | 分隔線,以及會跟分隔線相接的外框(資料表、月曆格子區) | `border-divider` |
-| 框線旁邊不是白底(停用格、巢狀容器) | `border-[var(--border-opaque)]` |
+| 框線旁邊不是白底(巢狀容器) | `border-[var(--border-opaque)]` |
+| 欄位接成一排時停用格的框 | `border-[var(--border-on-disabled)]`(`../../components/FieldControlGroup/field-control-group.spec.md`「停用的那一格」) |
 | 持續選中 / 驗證錯誤 | `border-primary` / `border-error` |
 | 可以放下的區域 | `border-drop-target-border` |
 | 淡底提示框(Alert)的外框 | 跟它的圖示同色(`--{status}-text`),中性用 `--border`(`../../components/Alert/alert.spec.md`) |
@@ -636,7 +637,8 @@ muted / secondary 的唯一住所。兩顆都是**平常就在**的淡灰底,差
 | `border-border` | neutral-5(淺 15% 黑 / 深 25% 白) | 獨立的控件、卡片、浮層的外框 |
 | `border-border-hover` | neutral-6(淺 25% / 深 45%) | 欄位、checkbox、radio 滑過時的外框。**走中性、不搶藍**:藍色留給聚焦與選中(同 [MUI](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/OutlinedInput/OutlinedInput.js#L52-L53)、[Polaris](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-tokens/src/themes/base/color.ts#L1178)、[Fluent](https://github.com/microsoft/fluentui/blob/8830c10bfb2f4c1bdd540287b09713b9679cd1ad/packages/tokens/src/alias/lightColor.ts#L151)) |
 | `border-divider` | neutral-4(淺 9% / 深 15%) | 分隔線,與相接的外框(下一段) |
-| `border-[var(--border-opaque)]` | neutral-5 不透明 | 旁邊的底不是白的時候用(停用的灰底、巢狀容器),才不會跟底混出別的顏色 |
+| `border-[var(--border-opaque)]` | neutral-5 不透明 | 旁邊的底不是白的時候用(巢狀容器),才不會跟底混出別的顏色 |
+| `border-[var(--border-on-disabled)]` | 淺 neutral-5 不透明 / 深 neutral-5 | 停用灰底上的框,產品不讀。用在哪、兩個主題的值為什麼不同 → `../../components/FieldControlGroup/field-control-group.spec.md`「停用的那一格」 |
 
 持續選中的框線與文字用語意本體(`border-primary text-primary`),不用 hover 階:持續的狀態用最穩定的那一階,一閃而過的才用 hover 階,兩者才分得開【AI 推導】。例外:Steps 目前那一步的外環與 sm 的空心圈一直都用 hover 階(例:`--info-hover`),不是滑過的回饋;哪種狀態用哪一顆 → `../../components/Steps/steps-state-visuals.spec.md`「Focus marker — Outer ring」【AI 推導:照現在的畫面維持】。
 
@@ -648,7 +650,7 @@ muted / secondary 的唯一住所。兩顆都是**平常就在**的淡灰底,差
 
 - 獨立的控件、卡片與浮層外殼(input / Field / 卡片 / Dialog / Popover / 選單;裡面有標頭、頁尾分隔線也一樣)→ `--border`。Sheet 貼著頁面那一側的線除外,見 `../../components/Separator/separator.spec.md`「控件外框 / 容器輪廓」
 - 內部線會接到外框的一塊(DataTable、行事曆格子區)→ `--divider`
-- 格子的底**不是白的**(FieldControlGroup 的停用格)→ `--border-opaque`
+- 格子的底**不是白的**(FieldControlGroup 的停用格)→ `--border-on-disabled`
 
 **實作**:DataTable 外框讀 `--divider`,由根節點最上層那一圈畫,根節點自己的 border 透明、只留位置(`data-table.css` `[data-data-table-outer]::after`;原因見 `data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」)。
 

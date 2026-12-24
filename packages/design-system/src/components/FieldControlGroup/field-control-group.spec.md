@@ -70,7 +70,7 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
    - hover `z-index: 3`(default 2 / hover 3 與 Ant 同值)([來源](https://github.com/ant-design/ant-design/blob/5632e40fceabdbcdfef7e536158aaf404898c867/components/style/compact-item.ts#L30-L46))
    - focus / focus-within `z-index: 4` —— 比滑過高一層;為什麼、對照與來源見「States」的「聚焦 / 開著壓過滑過」
    - 成員自己的浮層開著(成員外框帶 `data-field-open`)`z-index: 4`(與聚焦同一層)—— 本 DS 自己的一條【AI 推導】:浮層開著時焦點常已搬進浮層、`focus-within` 不成立,但那一格仍維持聚焦的框(規則住 `../Field/field.spec.md`「Field state machine SSOT」),不抬高就會被疊上來的鄰居蓋掉一邊
-   - disabled `z-index: 0`(只限成員本身帶原生 `[disabled]` 的,見「States」下方「選擇器覆蓋範圍」)
+   - disabled `z-index: 0`(見「States」的「停用的那一格」)
 4. **Border radius 規則**:
    - 第一個子:右側 radii = 0(`rounded-r-none`)
    - 中間子:全 radii = 0(`rounded-none`)
@@ -137,7 +137,7 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 | hover(子)| 該 child border-hover | 3 |
 | focus / focus-within(子)| 欄位 = 邊框轉主色(`../Field/field.spec.md`「Field state machine SSOT」);Button = 全域焦點框 | 4(同一格又被滑過仍是 4)|
 | 自己的浮層開著(子,`data-field-open`)| 該 child 維持聚焦的框(規則住 `../Field/field.spec.md`「Field state machine SSOT」,這裡只管疊放)| 4(同一格又被滑過仍是 4)|
-| disabled(子)| 該 child disabled style + **FCG-local override `border-[var(--border-opaque)]`**(K12,2026-05-04) | 0(被滑過也是 0)—— 只限成員本身帶原生 `[disabled]` 的,見下方「選擇器覆蓋範圍」|
+| disabled(子)| 該 child 停用的樣子,多一圈框(下方「停用的那一格」)| 0(被滑過也是 0)|
 | error(子)| 該 child border-error | 2(預設層;滑過升 3、聚焦 / 自己的浮層開著升 4,蓋過鄰接 border)|
 
 **聚焦 / 開著壓過滑過(已定,2026-11-13)**:聚焦或自己的浮層開著的那一格 z-index 是 4,比滑過的 3 高一層 —— 那一格的框永遠四邊完整;滑鼠滑到它左邊或右邊的鄰居時,兩格共用的那條線仍是它的框色,不是鄰居滑過的灰。滑鼠點進去與鍵盤聚焦同一條規則。**來源**:AI 建議甲、user 2026-11-13 採納,原話「你問我的問題，照你建議」(當時成品頁唯一一題就是這題)。框是什麼顏色不歸本檔(一般欄位聚焦 / 開著 = `--primary`、驗證錯誤 = `--error`,住 `../Field/field.spec.md`「Field state machine SSOT」),本檔只管誰疊在上面。
@@ -145,37 +145,22 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 - **驗證錯誤不另外抬高**(跟框色的優先序不同,那裡錯誤最前面):錯誤的成員在預設層,滑過、聚焦、開著時才跟別的成員一樣升 —— 聚焦那格旁邊是錯誤格時,共用那條線是聚焦那格的框色,錯誤格少一邊紅。
 - **世界級對照**(三家不一致):Bootstrap input-group 只把聚焦的那一格抬高、滑過不抬([_input-group.scss#L49-L53](https://github.com/twbs/bootstrap/blob/9062790fdb2379593a2973416dc5a3bfb203e4e3/scss/forms/_input-group.scss#L49-L53)),與本規則同向;Polaris Connected 也只有聚焦那一格最高([Connected.module.css#L32-L35](https://github.com/Shopify/polaris-react-archive/blob/a8ceec19306b62a0c0a5033efc633232da59ff9e/polaris-react/src/components/Connected/Connected.module.css#L32-L35)),但它的成員之間留間距、不共用線,只能對照層級順序。Ant Design 把滑過、聚焦、按下放在同一層([compact-item.ts#L30-L47](https://github.com/ant-design/ant-design/blob/5632e40fceabdbcdfef7e536158aaf404898c867/components/style/compact-item.ts#L30-L47)),我們不跟。DS 內近親 SegmentedControl 也是鍵盤聚焦那一格最高(`../SegmentedControl/segmented-control.tsx`)。
 - **按鈕成員也認焦點**(AI 2026-11-13 的工程判斷,不在 user 那句話涵蓋的範圍):「聚焦」認的是焦點在不在那一格裡(`:focus-within`),不分看不看得到聚焦外觀 —— 按鈕被滑鼠點過、焦點還留在上面時也算(層級 4)。後果:按鈕在左、欄位在右時,滑鼠再滑到那個欄位,共用那條線畫的是按鈕的邊;按鈕在右的排法不受影響(按鈕在左的排法,DS 範例與產品都沒有)。Bootstrap input-group 的按鈕同樣認 `:focus`([_input-group.scss#L58-L65](https://github.com/twbs/bootstrap/blob/9062790fdb2379593a2973416dc5a3bfb203e4e3/scss/forms/_input-group.scss#L58-L65))。
-- **實作註記**:同一格又被滑過時,層級照上表不變(聚焦 / 開著留在 4、停用留在 0)。單一狀態的選擇器權重相近、誰贏看樣式表順序,所以各補一條多帶 `:hover` 的規則(`field-control-group.tsx` 註解)。閘 `scripts/gates/browser/field-open-border-invariant.mjs` 併排欄位組那一段:K / G 量聚焦與開著的四邊像素與層級(一般、驗證錯誤兩組)、S 量停用被滑過、T 量啟用的原生 Select 不被當成停用。
+- **實作註記**:同一格又被滑過時,層級照上表不變(聚焦 / 開著留在 4、停用留在 0)。單一狀態的選擇器權重相近、誰贏看樣式表順序,所以聚焦與開著各補一條多帶 `:hover` 的規則,停用那條多帶欄位組自己的屬性(`field-control-group.tsx` 註解)。閘 `scripts/gates/browser/field-open-border-invariant.mjs` 併排欄位組那一段:K / G 量聚焦與開著的四邊像素與層級(一般、驗證錯誤兩組)、S 量停用成員(下拉、輸入框、按鈕)的層級與框色,與旁邊錯誤那格的四邊、T 量啟用的原生 Select 不被當成停用。
 
-**共用的那條線只畫一次**,由疊在上面的那一格畫(誰在上面 = 上表的層級,同層時右邊那格在上;停用的那格沒有滑過樣式,被滑過也不算抬高):
+**共用的那條線只畫一次**,由疊在上面的那一格畫(誰在上面 = 上表的層級,同層時右邊那格在上;停用的在最底層,被滑過也不算抬高):
 
-- 靜止時 = 右邊那格的左框;滑過、聚焦、開著的那格四邊都自己畫;驗證錯誤的那格跟右邊鄰居共用的那條線,畫的是鄰居的框色。
-- 每一格的底色與框色跟單獨的欄位相同(停用的框色例外,見下段):停用、唯讀的灰底都在。
-- 只有一邊有看得見的框時(旁邊是唯讀欄位、主要按鈕、按下的切換鈕、文字鈕),有框的那格畫滿四邊。
+- 靜止時 = 右邊那格的左框;滑過、聚焦、開著的那格四邊都自己畫;驗證錯誤的那格跟右邊鄰居共用的那條線,畫的是鄰居的框色。右邊那格停用、左邊沒停用時相反:左邊那格畫。
+- 每一格的底色與框色跟單獨的欄位相同(停用的框例外,見下段):停用、唯讀的灰底都在。
+- 只有一邊有看得見的框時(旁邊是唯讀欄位、文字鈕,或沒停用的主要按鈕、按下的切換鈕),有框的那格畫滿四邊。
 - **怎麼做**:淺色的底不透明,上面那格本來就蓋住下面那條;深色的框與底都是半透明,兩條疊起來會比外框亮,所以深色把被蓋住那格的那 1px 整欄裁掉,寬度讀 `--seam-yield`(`../../tokens/color/semantic.css`,淺色沒有值、不裁)。不用 `--border-opaque` 的理由同 `../SegmentedControl/segmented-control.spec.md`「Item 連體手法」。
 
-**Disabled border integrity canonical(K12,2026-05-04)**:全域 disabled = `border-transparent`(讓 standalone field 視覺輕量),但**FCG context 下,disabled child 強制 `border-[var(--border-opaque)]`** — 確保:(a) FCG 整體外圈 border 健在,(b) inner divider 健在(不會因兩相鄰 disabled cells 都 transparent 而消失)。bg-disabled 仍區分狀態,border 維護群組視覺整合性。對齊 [Bootstrap input-group](https://getbootstrap.com/docs/5.3/forms/input-group/) / [Ant Space.Compact](https://ant.design/components/space#spacecompact) disabled idiom。
+**停用的那一格**(user 2026-12-24 看過修前修後的圖與說明後同意,原話「2,3沒有問題」「聽完你解釋後我覺得可以照你建議改，讓規格沒有漂移且ssot」):接成一排時每一格都有框,停用的也有 —— 框是整排的,少一格整排就斷開;「不能用」靠灰底和淡字表示。單獨一個停用的欄位、主要按鈕照舊沒有框(`../Field/field-controls.spec.md`「Mode」、`../Button/button.spec.md`「disabled」)。這件事只寫在這一段,別處只指過來。同 [Bootstrap input-group](https://getbootstrap.com/docs/5.3/forms/input-group/)、[Ant Space.Compact](https://ant.design/components/space#spacecompact)。
 
-實作(v7 — semantic token):
-```tsx
-[&>*[data-field-mode="disabled"]]:border-[var(--border-opaque)]
-```
-保留 global `bg-disabled`(neutral-2 灰底)— disabled state 視覺主要由 bg 承載。
-
-**選擇器覆蓋範圍**:停用的兩道處理認的東西不同,不是每一種停用成員兩道都有(2026-07-13 記的程式現況):
-
-| 停用的成員 | 層級降到 0(認成員自己或裡面控制項的原生 `[disabled]`) | 框改 `--border-opaque`(認 `data-field-mode="disabled"`) |
-|---|---|---|
-| Input(外框裡有 `<input disabled>`) | ✓ | ✓ |
-| Button(原生 `<button disabled>`,不是 Field 控件) | ✓ | ✗ |
-| Select / Combobox / PeoplePicker / DatePicker / DatePicker.Range / TimePicker / NumberInput / LinkInput(停用時改畫展示殼,裡面沒有原生 `[disabled]`) | ✗ | ✓ |
-
-- 要讓兩道處理對所有停用成員一致,得統一兩個選擇器:畫面會變,先由 user 決定,不在本檔直接改。
-- **`<option disabled>` 不算停用**:產品自己放進來的原生 `<select>` 帶它時,說的是「這個選項不能選」,成員本身是啟用的(選擇器寫 `:has(:not(option)[disabled])`;閘 `scripts/gates/browser/field-open-border-invariant.mjs` T 段)。經過逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」。
-
-**為什麼用 `--border-opaque` 而非 `--border`**:`--border` 是 15% 透明的灰,疊在停用的灰底上會比疊在白底上深;`--border-opaque`(定義在 `semantic.css`,後盾 `--color-neutral-5-opaque`,solid #D9D9D9)看起來跟 `--border` 一樣但不透明,白底格與灰底格上的分隔線同色。近似做法:Ant Design 的 [`colorBorderSecondary`](https://ant.design/docs/react/customize-theme#seedtoken) 用在表格外框與列分隔線。
-
-**為什麼不 override bg**:停用格要有底色才看得出狀態(原記「user 明確要求」,查無原話 —— 2026-12-22 改標 AI 推導,BL-269)。bg 灰底是 disabled state 的主要視覺載體,FCG context 不應抹除。
+- **疊放**:停用的成員一律在最底層、被滑過也不抬,所以停用的那格不蓋掉旁邊的框,錯誤的那格因此四邊都紅。忙碌的按鈕還握著焦點時照聚焦那一層,焦點框才完整。
+- **框色**:停用格的框看起來跟旁邊沒停用那格一樣亮,深淺色都是。讀 `--border-on-disabled`(`../../tokens/color/semantic.css`);兩個主題的值不同,是因為底不同:淺色的一般底是不透明的白、停用底是灰,半透明的 `--border` 疊上去會比較深,所以用不透明的 neutral-5;深色兩種底都是 8% 白,用 `--border` 同一顆就同色(不透明那顆是拿純黑混的,在一般頁面上是 64,旁邊是 85)。不透明框色的前例:Ant Design 的 [`colorBorderSecondary`](https://ant.design/docs/react/customize-theme#seedtoken) 用在表格外框與列分隔線。
+- **認誰**:只看成員自己停用了沒有 —— Field 控件(外框帶 `data-field-mode="disabled"`)、Button 停用或忙碌(兩種長相相同,`../Button/button.spec.md`「loading」)。平常就沒有框的文字鈕不補框。不算停用的有兩種:有原因的停用按鈕(`disabledReason`)保留原本的框、整顆變淡(`../Button/button.spec.md`「狀態疊加」);產品自己放進來的原生 `<select>` 帶 `<option disabled>`,說的是「這個選項不能選」,成員本身是啟用的(閘 `scripts/gates/browser/field-open-border-invariant.mjs` T 段;經過逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」)。
+- **深色還差一點的**:次要、三級按鈕停用時底是透明的,框少疊一層 8% 白,比旁邊暗(一般頁面 71 對 85);單獨放時也是這樣。
+- **灰底不拿掉**:停用格要有底色才看得出狀態【AI 推導】(原記「user 明確要求」,查無原話,2026-12-22 更正,BL-269)。
 
 **整 row error**:目前 v1 不支援 row-level error(走 cell-level)。未來若需可走 outer border-error wrapper,但 v1 follow Ant 不做([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/space/index.en-US.md#L76-L82))。
 
@@ -190,7 +175,7 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 ## 邊界案例
 
 - **子高度不一**:容器 `items-stretch`,但 field controls 自帶固定 `h-field-*`,不會被拉齊——混 size 即視覺高低差(故禁止,見禁止事項)
-- **某子 disabled、某子 edit**:機制上可行(disabled 子降 z-0 + K12 border 維持 divider,實際覆蓋依 child 類型而異 — 見 K12「選擇器覆蓋範圍」note),但語意一體應一致(見禁止事項);**全組 disabled** 走 K12 canonical(見 States)
+- **某子 disabled、某子 edit**:機制上可行(怎麼畫見「States」的「停用的那一格」),但語意一體應一致(見禁止事項);**全組 disabled** 照同一段
 - **極窄容器**:無特化處理——`width={數字}` 的欄位單獨不超出容器,多個固定寬相加仍可能超出(至少留一格 `flex-1`);子自管 width 的對價,consumer 自行配置
 - **單一 child**:radius 選擇器 `:first-child:not(:last-child)` 不命中,圓角完整保留(等同未包 group,但此時應直接用 Field)
 
