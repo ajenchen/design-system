@@ -19,7 +19,7 @@
     "unknown-typography": 0,
     "document-text": 0,
     "story-counter-example": 0,
-    "layout-space-magic-ok": 126,
+    "layout-space-magic-ok": 125,
     "story-product-text": 1
   },
   "files": {
@@ -281,14 +281,6 @@
         "hits": [
           "132756b23aca",
           "528ae58bc8fc"
-        ]
-      }
-    },
-    "packages/design-system/src/patterns/overlay-surface/overlay-surface.stories.tsx": {
-      "layout-space-magic-ok": {
-        "count": 1,
-        "hits": [
-          "21ed75203081"
         ]
       }
     },

@@ -19,7 +19,7 @@ import {
   X,
 } from 'lucide-react'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
-import { SurfaceHeader, SurfaceBody } from '@/design-system/patterns/overlay-surface/overlay-surface'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { Button } from '@/design-system/components/Button/button'
@@ -59,6 +59,8 @@ export default meta
 
 // 總覽的教學框:規則的內容是一則 header 示範(示範塊 → 該則寫 paragraph={false}:標題區 → 示範 = loose,A4)
 const TutorialRule = createTutorialRule()
+// 規則的內容只有一顆觸發鈕:按鈕維持自然寬度
+const TriggerRule = createTutorialRule({ examples: true, naturalWidth: true })
 
 // 容器:把 header 放進一個有邊界的面板裡看(模擬實際 chrome 嵌在 surface 上)。
 // 不裁切(原本 overflow-hidden):面板裡沒有任何會畫出圓角外的底色(ChromeHeader 巢狀時透明、分頁列只畫底線),
@@ -210,35 +212,28 @@ export const Overview = () => (
     >
       <WithTabsDemo />
     </TutorialRule>
-    <TutorialRule
+    <TriggerRule
       title="浮層標題列"
-      note="標題維持單行，放不下時可滑過看全文。右側的關閉按鈕保持可見。"
-      paragraph={false}
+      note="打開對話框，標題維持單行，放不下時可滑過看全文。右側的關閉按鈕保持可見。"
     >
-      <Closable>
-        {(close) => (
-          // 浮層外殼 = 浮層的共同契約(rounded-lg + border-border + bg-surface-raised + elevation-200,同 popover.tsx 的 PopoverContent、
-          // overlay-surface.stories.tsx 的 Shell —— 2026-06-08 這裡手刻成 rounded-md + border-divider,稽核 M094)
-          <div className="overflow-hidden rounded-lg border border-border bg-surface-raised shadow-[var(--elevation-200)]">
-            <SurfaceHeader>
-              {/* 浮層標題照 overlay-surface.spec.md 的浮層標題列,不套 action-bar.spec.md「搜尋框 / 標題」:浮層右側只有圖示工具與 ×、
-                  沒有要收的有字按鈕,套過去是跨類別外推(BL-183 盤點判定,AI / 協調者) */}
-              <h2 className="min-w-0 flex-1 text-body-lg font-medium text-foreground">
-                <TruncatedText display="block">編輯專案設定</TruncatedText>
-              </h2>
-              <Button iconOnly dismiss size="sm" startIcon={X} aria-label="關閉" onClick={close} />
-            </SurfaceHeader>
-            {/* 浮層 body 消費 SurfaceBody(px-loose py-tight,不手刻殼);標籤 / 值兩組用 DescriptionList */}
-            <SurfaceBody>
-              <DescriptionList cols={1}>
-                <DescriptionItem label="專案名稱">Acme 品牌改版專案</DescriptionItem>
-                <DescriptionItem label="可見範圍">團隊成員（12 人）</DescriptionItem>
-              </DescriptionList>
-            </SurfaceBody>
-          </div>
-        )}
-      </Closable>
-    </TutorialRule>
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button variant="tertiary">查看專案資訊</Button>
+        </DialogTrigger>
+        {/* 只讀兩項、開著時高度不變 → hug;標題長過對話框才看得到「滑過看全文」 */}
+        <DialogContent height="hug">
+          <DialogHeader>
+            <DialogTitle>Acme 品牌改版專案：官網、行銷素材與元件庫第二季同步上線</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <DescriptionList cols={1}>
+              <DescriptionItem label="專案名稱">Acme 品牌改版專案</DescriptionItem>
+              <DescriptionItem label="可見範圍">團隊成員（12 人）</DescriptionItem>
+            </DescriptionList>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
+    </TriggerRule>
     <TutorialRule
       title="側欄收起後仍要對齊"
       note={

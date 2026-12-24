@@ -13,10 +13,11 @@ import { cn } from '@/lib/utils'
 import { SurfaceHeader, SurfaceBody, SurfaceFooter, SurfaceEyebrow, COMPACT_HEADER_SLOT } from './overlay-surface'
 import { Button } from '@/design-system/components/Button/button'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
-import { Dialog, DialogHeader, DialogTitle, DialogPaneHeader, DialogPaneTitle } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose, DialogPaneHeader, DialogPaneTitle } from '@/design-system/components/Dialog/dialog'
 import { Sheet, SheetHeader, SheetTitle } from '@/design-system/components/Sheet/sheet'
 import { ValueTruncationTooltipProbe } from '@/design-system/components/Field/_field-contract-probes'
 import { Popover, PopoverHeader, PopoverTitle } from '@/design-system/components/Popover/popover'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -82,45 +83,81 @@ export const ThreePartStructure: Story = {
   ),
 }
 
-// 內文捲動:定高浮層下 header / footer 固定、body 內捲。
-// Shell 需 flex flex-col(viewport-aware scroll chain:中間 wrapper 斷鏈 = body 不捲)。
-// 只示範版面:標題列與頁尾 inert(不可互動的示意);內文區照實可捲、可用 Tab 聚焦(可捲區域要鍵盤到得了)。
-// 鍵盤焦點的驗證搬到下面 test-only 的「內文捲動(鍵盤)」,展示這則不再留著程式造出的焦點。
-function BodyScrollDemo() {
+// 條款內文:讀者看的 Dialog 與測試專用的骨架共用一份
+const TERMS_UPDATES = [
+  '1. 資料保存期限由 30 天調整為 90 天，到期後自動匿名化。',
+  '2. 新增歐盟區域資料中心選項，既有工作區可在設定頁遷移。',
+  '3. API 免費額度調整為每月 10,000 次呼叫，超額部分依用量計費。',
+  '4. 子處理商清單新增兩家 CDN 供應商，完整清單見信任中心。',
+  '5. 帳單爭議申訴窗口由 14 天延長為 30 天。',
+  '6. 本次更新於 2026 年 8 月 1 日生效，繼續使用即視為同意。',
+]
+
+// 內文捲動:標題列與操作列固定、內文自己捲。讀者看的用真的 Dialog,按了才開(story-rules「預設開啟的模態浮層 story」);
+// maxHeight 壓低上限,讓條款在一般視窗高度也放不下。
+function BodyScrollDialog() {
   return (
-    <ExampleSection description="標題與操作列留在原位，各自帶一條分隔線，內容區不必再加線。用 Tab 移到條款後，按方向鍵捲動。按鈕僅供示意，實際組裝請用各元件提供的標題與內容區。">
-      <Shell className="flex h-[280px] w-[420px] max-w-full flex-col">
-        <SurfaceHeader {...INERT_SPREAD}>
-          <h2 className="flex-1 min-w-0 text-body-lg font-medium text-foreground"><TruncatedText display="block">服務條款更新</TruncatedText></h2>
-          <Button iconOnly dismiss size="sm" startIcon={X} aria-label="關閉" />
-        </SurfaceHeader>
-        <SurfaceBody
-          tabIndex={0}
-          role="region"
-          aria-label="服務條款更新內容"
-        >
-          {/* @layout-space-magic-ok: 條款逐條之間 12px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
-          <div className="flex flex-col gap-3 text-body text-foreground">
-            <p>1. 資料保存期限由 30 天調整為 90 天，到期後自動匿名化。</p>
-            <p>2. 新增歐盟區域資料中心選項，既有工作區可在設定頁遷移。</p>
-            <p>3. API 免費額度調整為每月 10,000 次呼叫，超額部分依用量計費。</p>
-            <p>4. 子處理商清單新增兩家 CDN 供應商，完整清單見信任中心。</p>
-            <p>5. 帳單爭議申訴窗口由 14 天延長為 30 天。</p>
-            <p>6. 本次更新於 2026 年 8 月 1 日生效，繼續使用即視為同意。</p>
-          </div>
-        </SurfaceBody>
-        <SurfaceFooter {...INERT_SPREAD}>
-          <Button variant="tertiary">稍後再讀</Button>
-          <Button variant="primary">我已閱讀並同意</Button>
-        </SurfaceFooter>
-      </Shell>
-    </ExampleSection>
+    <>
+      <Toaster />
+      <ExampleSection description="標題與操作列留在原位，各自帶一條分隔線，內容區不必再加線。打開後用 Tab 移到條款，按方向鍵捲動。">
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="tertiary">查看服務條款更新</Button>
+          </DialogTrigger>
+          <DialogContent height="hug" maxHeight={280}>
+            <DialogHeader>
+              <DialogTitle>服務條款更新</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <div className="flex flex-col gap-[var(--layout-space-tight)] text-body text-foreground">
+                {TERMS_UPDATES.map((term) => <p key={term}>{term}</p>)}
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="tertiary">稍後再讀</Button>
+              </DialogClose>
+              <DialogClose asChild>
+                <Button variant="primary" onClick={() => toast({ variant: 'success', title: '已同意服務條款' })}>我已閱讀並同意</Button>
+              </DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </ExampleSection>
+    </>
+  )
+}
+
+// 測試專用的骨架:直接用 SurfaceBody,驗它自己接得到 tabIndex 與具名區域(Dialog 的內文走 DialogBody,量不到這件事)。
+// Shell 需 flex flex-col(viewport-aware scroll chain:中間 wrapper 斷鏈 = body 不捲);標題列與頁尾 inert。
+function BodyScrollFixture() {
+  return (
+    <Shell className="flex h-[280px] w-[420px] max-w-full flex-col">
+      <SurfaceHeader {...INERT_SPREAD}>
+        <h2 className="flex-1 min-w-0 text-body-lg font-medium text-foreground"><TruncatedText display="block">服務條款更新</TruncatedText></h2>
+        <Button iconOnly dismiss size="sm" startIcon={X} aria-label="關閉" />
+      </SurfaceHeader>
+      <SurfaceBody
+        tabIndex={0}
+        role="region"
+        aria-label="服務條款更新內容"
+      >
+        {/* @layout-space-magic-ok: 條款逐條之間 12px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
+        <div className="flex flex-col gap-3 text-body text-foreground">
+          {TERMS_UPDATES.map((term) => <p key={term}>{term}</p>)}
+        </div>
+      </SurfaceBody>
+      <SurfaceFooter {...INERT_SPREAD}>
+        <Button variant="tertiary">稍後再讀</Button>
+        <Button variant="primary">我已閱讀並同意</Button>
+      </SurfaceFooter>
+    </Shell>
   )
 }
 
 export const BodyScroll: Story = {
   name: '內文捲動',
-  render: () => <BodyScrollDemo />,
+  render: () => <BodyScrollDialog />,
 }
 
 // test-only:內文區可捲、可用鍵盤聚焦(原本寫在展示那則的 play 裡,並用 demoFocus keep 留住焦點)
@@ -129,7 +166,7 @@ export const BodyScrollKeyboard: Story = {
   tags: ['test-only'],
   // @example-basis: overlay-surface.spec.md「機械驗證該具名節點確實 overflow 且可聚焦」
   parameters: { demoFocus: 'keep' },
-  render: () => <BodyScrollDemo />,
+  render: () => <BodyScrollFixture />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const scrollRegion = canvas.getByRole('region', {
