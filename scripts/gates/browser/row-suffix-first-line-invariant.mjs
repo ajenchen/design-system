@@ -161,8 +161,8 @@ const TARGETS = [
   { id: 'design-system-components-sidebar-設計規格--size-matrix', min: { 'group-action': 3, 'group-chevron': 3 } },
   { id: 'design-system-components-sidebar-展示--mixed-content', min: { 'group-chevron': 1, 'menu-inline-action': 1 } },
   { id: 'design-system-components-sidebar-展示--action-hover-state', min: { 'menu-action': 1 } },
-  { id: 'design-system-components-switch-展示--with-label', min: { 'switch-label': 1 } },
-  { id: 'design-system-components-switch-設計規格--label-integration', min: { 'switch-label': 3 } },
+  // 三顆:一顆有說明、兩顆只有名稱(停用)
+  { id: 'design-system-components-switch-展示--with-label', min: { 'switch-label': 3 } },
   { id: 'design-system-patterns-item-anatomy--inline-action-hover-state', min: { 'hover-target': 1 } },
   { id: 'design-system-components-button-展示--dismiss-hover-state', min: { 'hover-target': 1 } },
   // 三組示範裡第一組是 FileItem 大縮圖版(列尾對兩行字的中間,位置段量);這裡量資料夾樹三列的 9 顆 + 混用反例那一列的 2 顆(樹的展開鈕也會量到,不計入下限)

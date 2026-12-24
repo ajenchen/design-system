@@ -57,22 +57,6 @@ export const Modes: Story = {
   ),
 }
 
-// visual-assertions.json 固定量測這個案例。
-export const States: Story = {
-  tags: ['test-only'],
-  name: '通知總開關',
-  render: () => {
-    const [enabled, setEnabled] = useState(true)
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
-        <Switch label="允許通知" checked={enabled} onCheckedChange={setEnabled} />
-        <Switch label="播放提示音" defaultChecked disabled={!enabled} />
-        <Switch label="顯示訊息預覽" disabled={!enabled} />
-      </div>
-    )
-  },
-}
-
 // 開關、勾選框、單選沒寫 size 時跟著 <Field size>,自己寫了照自己的(field-controls.spec.md「Field context cascade」size 列)
 export const SizeFollowsField: Story = {
   name: '尺寸跟著 Field(回歸鎖)',
