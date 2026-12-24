@@ -22,7 +22,7 @@ type Story = StoryObj<typeof ChipGroup>
 
 export const SingleSelection: Story = {
   name: '單選',
-  parameters: { docs: { description: { story: '任務一次只看一種狀態。切換到「進行中」時，「全部」會取消選取。再按一次「進行中」，會回到「全部」。數字表示各組的任務數。' } } },
+  parameters: { docs: { description: { story: '切換到「進行中」時，「全部」會取消選取。再按一次「進行中」，會回到「全部」。數字表示各組的任務數。' } } },
   render: () => {
     const [value, setValue] = useState('all')
     return (

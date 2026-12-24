@@ -15,7 +15,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <TutorialList>
           <li>在數字的名稱旁補充怎麼計算，例如「本月 API 呼叫次數」旁寫「只計入成功的呼叫」，讓數字一眼就能讀完。</li>
-          <li><StoryLink kind="Design System/Components/InfoTooltip/展示" name="區塊標題旁">帳單標題旁的 ⓘ</StoryLink>可以補充結算日。寄給誰會影響決定，直接寫在開關旁。</li>
+          <li><StoryLink kind="Design System/Components/InfoTooltip/展示" name="區塊標題旁">帳單標題旁的 ⓘ</StoryLink>可以補充結算日。寄給誰會影響決定，直接寫在開關下方。</li>
         </TutorialList>
       </UsageSection>
 

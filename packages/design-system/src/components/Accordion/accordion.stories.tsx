@@ -36,7 +36,7 @@ export const FAQ: StoryObj<{ collapsible: boolean }> = {
   argTypes: { collapsible: { name: '可以全部收起', control: 'boolean' } },
   parameters: {
     controls: { include: ['可以全部收起'] },
-    docs: { description: { story: '一次看一則，開下一則時上一則會收起，再按同一個標題就全部收起。關掉「可以全部收起」後，畫面始終留一段展開，適合退款管道這類一定要看其中一種的內容。' } },
+    docs: { description: { story: '一次看一則，開下一則時上一則會收起，再按同一個標題就全部收起。關掉「可以全部收起」後，畫面始終留一段展開。' } },
   },
   render: ({ collapsible }) => (
     <div className="max-w-[640px]">

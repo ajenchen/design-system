@@ -36,7 +36,7 @@ export const Overview: Story = {
               <tr><Td mono>SortableListItem</Td><Td mono>startIcon / endContent</Td><Td mono>—</Td><Td>名稱前的圖示 / 右端後綴(不傳就沒有,眼睛不是必帶的)</Td></tr>
               <tr><Td mono>SortableListItem</Td><Td mono>onSelect + selectLabel</Td><Td mono>—</Td><Td>同時提供才可點擊整列</Td></tr>
               <tr><Td mono>SortableListItem</Td><Td mono>selected</Td><Td mono>false</Td><Td>只有可點擊的列能標為選中</Td></tr>
-              <tr><Td mono>SortableListItem</Td><Td mono>locked</Td><Td mono>false</Td><Td>把手換成鎖頭，不能拖曳。不能點的列，名稱改用停用色</Td></tr>
+              <tr><Td mono>SortableListItem</Td><Td mono>locked</Td><Td mono>false</Td><Td>把手換成鎖頭，不能拖曳</Td></tr>
             </tbody>
           </DocTable>
       </ExampleSection>

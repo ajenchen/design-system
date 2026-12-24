@@ -58,7 +58,7 @@ function SelectErrorExample() {
 /* ── 可清除(可以留空的欄位才給清除鈕;必填的沒選就標出錯誤)── */
 export const Clearable: Story = {
   name: '可清除',
-  parameters: { docs: { description: { story: '可以留空的欄位才給清除鈕。按右側的 × 會回到「選擇狀態」，清單開著也一起收起；多選欄位清空後清單留著，可以接著選。必填的欄位不給清除。還沒選就離開會標出錯誤，像下面的出貨倉庫，選了就消失。' } } },
+  parameters: { docs: { description: { story: '按右側的 × 會回到「選擇狀態」，清單開著也一起收起；多選欄位清空後清單留著，可以接著選。必填的出貨倉庫還沒選就離開會標出錯誤，選了就消失。' } } },
   render: () => {
     const [value, setValue] = React.useState<string>('in_stock')
     return (

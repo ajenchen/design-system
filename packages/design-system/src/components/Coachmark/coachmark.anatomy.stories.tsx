@@ -76,7 +76,7 @@ export const Overview: Story = {
               <tr><Td mono>children</Td><Td mono>ReactElement</Td><Td mono>—</Td><Td>傳入一個觸發元件，省略時卡片固定在視窗右下角</Td></tr>
               <tr><Td mono>open / onOpenChange</Td><Td mono>boolean / (o) =&gt; void</Td><Td mono>—</Td><Td>由外層控制開關與導覽進度</Td></tr>
               <tr><Td mono>defaultOpen</Td><Td mono>boolean</Td><Td mono>—</Td><Td>未指定 open 時的初始狀態</Td></tr>
-              <tr><Td mono>kind</Td><Td mono>'tips' | 'new-features' | ReactNode</Td><Td mono>—</Td><Td>有值才有標題列和關閉按鈕，多步導覽建議傳。'tips' 寫「使用技巧」，'new-features' 寫「新功能介紹」，也可以傳自己的標題</Td></tr>
+              <tr><Td mono>kind</Td><Td mono>'tips' | 'new-features' | ReactNode</Td><Td mono>—</Td><Td>有值才有標題列和關閉按鈕。'tips' 寫「使用技巧」，'new-features' 寫「新功能介紹」，也可以傳自己的標題</Td></tr>
               <tr><Td mono>image</Td><Td mono>ReactNode</Td><Td mono>—</Td><Td>頂部 media 區;不傳則不渲染</Td></tr>
               <tr><Td mono>mediaRatio</Td><Td mono>number</Td><Td mono>16/9</Td><Td>media 長寬比(寬/高);可傳 4/3 / 1/1 / 3/4 覆寫</Td></tr>
               <tr><Td mono>title</Td><Td mono>ReactNode</Td><Td mono>—</Td><Td>標題(text-body-lg font-medium)</Td></tr>
