@@ -1148,8 +1148,8 @@ jobs:
 
   verify-browser-control-groups:
     # 從 verify-browser-datatable-perception 拆出的兩支對照組(待辦總帳 G10:那個 job 貼著 25 分上限),加上後來放進來、要 Chromium 的兩支。
-    # a = 虛擬游標模態 + 表單驗證契約(只跑 --selftest);b = 換字管道 + 浮層家族範例契約(判定與對照組都在這裡)。
-    # 切法照 run 46661381967 逐支計時:a 119(含裝 Chromium)+ 446 秒,b 259 + 271 秒,每格約 11 分。上限 25 沿用原 job;不夠就再拆平行格,不調高(BL-046)。
+    # a = 表單驗證契約第 0 片(含基準);b = 換字管道 + 浮層家族範例契約(判定與對照組都在這裡);c = 表單驗證契約第 1 片 + 虛擬游標模態。
+    # 表單驗證契約一格跑完時跑滿 25 分被切掉(run 51545745600):每一趟要走完全部列,列與對照組都變多了。上限 25 沿用原 job;不夠就再拆平行格,不調高(BL-046)。
     name: Verify browser(virtual cursor + form validation control groups)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -1158,7 +1158,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b']
+        part: ['a', 'b', 'c']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1191,17 +1191,23 @@ jobs:
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
 
-      - name: Virtual cursor modality + form validation contract control groups (browser)
+      - name: Form validation contract control group, slice 1 of 2 with the baseline (browser)
         if: matrix.part == 'a'
+        run: |
+          # useFormValidation 契約:先跑基準(= 判定,CI 只在這裡跑,verify-browser-interaction 不另跑),再逐一造回修掉的根因,
+          # 每個突變必須剛好紅它負責的列、對照列全程綠;突變清單見腳本檔頭。不需要 storybook。另一片在第 c 格。
+          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=0/2
+
+      - name: Virtual cursor modality + form validation contract control group, slice 2 of 2 (browser)
+        if: matrix.part == 'c'
         run: |
           # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
           # ci-parallel: 2
           # 虛擬游標模態的對照組(待辦總帳 G5):把游標列釘回舊行為,游標長相的斷言必須全紅。判定在 verify-browser-cursor(上限 15),對照組照時間預算放這裡。
           # 夜間 meta-test 也跑它(infra/governance/providers/harness-source-inventory.json pairedMeta.lanes),PR 必過的是這一趟。
           node scripts/gates/browser/virtual-cursor-modality-invariant.mjs --selftest
-          # useFormValidation 契約:先跑基準(= 判定,CI 只在這裡跑,verify-browser-interaction 不另跑),再逐一造回修掉的根因,
-          # 每個突變必須剛好紅它負責的列、對照列全程綠;突變清單見腳本檔頭。不需要 storybook。
-          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest
+          # 表單驗證契約的另一半對照組(第 a 格的說明同)
+          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=1/2
 
       - name: Labels override channel — judgment + control groups (browser)
         if: matrix.part == 'b'

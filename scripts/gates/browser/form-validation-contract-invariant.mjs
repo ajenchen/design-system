@@ -146,6 +146,7 @@
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs                 判定(現行原始碼)
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest      對照組(每個單一根因突變各自必須剛好紅該紅的)
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --only=<突變 id>[,<id>…]   除錯用:只跑這幾個(不算 selftest 通過)
+ *   node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=<k>/<n>   只跑第 k 片對照組(CI matrix 平行)
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs --hook=<路徑>   只換 hook 原始碼(例:修正前的版本),判定表不變
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs --root=<dir>    改量另一棵原始碼(例:git archive 出來的修改前基準樹)
  */
@@ -181,12 +182,28 @@ const SELFTEST = process.argv.includes('--selftest')
 const HOOK_OVERRIDE = process.argv.find((a) => a.startsWith('--hook='))?.slice('--hook='.length)
 /**
  * selftest 同時跑幾個突變(每條 lane 一個瀏覽器、一個分頁,同 escape-and-focus-contract / story-demo-focus:焦點、鍵盤、觸控不跨 lane 共用)。
- * 單一變體要把 37 列整趟走完(約 55 秒,大多在等版面 / 焦點靜止),31 個變體循序要 25 分鐘;判定(非 selftest)只跑一趟,不受影響。
+ * 單一變體要把每一列整趟走完(約 90 秒,大多在等版面 / 焦點靜止);判定(非 selftest)只跑一趟,不受影響。
  * `--lanes=1` = 循序(除錯用)。
  */
 /** 除錯用(同 escape-and-focus-contract 的 `--only=`):只跑指名的突變,不檢查覆蓋率,結尾明說這一趟不算 selftest 通過 */
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').filter(Boolean) ?? null
 const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 4) || 4)
+/**
+ * `--shard=<k>/<n>`(selftest):只跑 MUTANTS 裡索引 % n === k 的那一片(CI 分幾格看 ci.yml 的 matrix;寫法同 escape-and-focus-contract)。
+ * 不分片時 67 個對照組在 CI 跑滿 25 分被切掉(run 51545745600)。
+ * 基準(一趟完整判定)只在第 0 片跑;每一片都驗「自己的突變剛好紅它的 expectRed」。覆蓋率改成靜態驗:每一條契約列都必須在某個突變的
+ * expectRed 裡,由第 0 片驗。片數與 matrix 對不對得上由 ci-workflow-scope.test.mjs 守。不給 = 一片跑全部。
+ */
+const SHARD = (() => {
+  const raw = process.argv.find((a) => a.startsWith('--shard='))?.slice('--shard='.length)
+  if (raw == null) return null
+  const m = /^(\d+)\/(\d+)$/.exec(raw)
+  const k = m ? Number(m[1]) : NaN
+  const n = m ? Number(m[2]) : NaN
+  if (!m || !(n >= 1) || !(k >= 0 && k < n)) { console.error(`✗ --shard=${raw} 寫法不對(要 <k>/<n>,0 ≤ k < n)`); process.exit(2) }
+  if (!SELFTEST) { console.error('✗ --shard 只能跟 --selftest 一起用(判定只有一趟,不分片)'); process.exit(2) }
+  return { k, n }
+})()
 
 // ─── 單一根因突變 + 一個乾淨對照(clean: true,expectRed 空 = 必須全綠)(--selftest;`file` 相對 packages/design-system/src,省略 = hook)──────────
 // 錨點找不到 = 原始碼改了、突變沒套上 → 儀器失效(不得讓「沒突變」看起來像「突變也綠」)。
@@ -2021,21 +2038,19 @@ try {
       console.log(`\n✓ form-validation 契約:${result.checks.length} 條全綠(規則 1 / 2 / 4 / 5 / 6 / 7 / 8 + 對話框 / 送出鈕焦點 / Toast + 對照列)`)
     }
   } else {
-    const baseline = await runVariant(page, '現行原始碼(selftest 基準,必須全綠)', makeMutate(hookOverride, null))
-    report(baseline)
     const problems = []
-    if (redIds(baseline.checks).length) {
-      console.log(verdictRedLine(redIds(baseline.checks)))
-      problems.push(`現行 hook 本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`)
-    }
-    const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
+    // 基準只在不分片或第 0 片跑(見 SHARD 的說明);其他片 contractIds = null
+    let contractIds = null
     const covered = new Set()
-    const RUN = ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : MUTANTS
+    const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : MUTANTS)
+      .filter((m) => !SHARD || MUTANTS.indexOf(m) % SHARD.n === SHARD.k)
+    if (!RUN.length) throw new InstrumentError(`這一片沒有任何突變可跑(${process.argv.slice(2).join(' ')})—— 不得讀成通過`)
     if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
-    // 突變彼此獨立:分 LANES 條 lane 並行跑(第一條 lane 沿用上面那個分頁),結果依 MUTANTS 的順序回報
-    const results = new Array(RUN.length)
+    // 每一趟彼此獨立:基準與突變排進同一個佇列,分 LANES 條 lane 並行跑(第一條 lane 沿用上面那個分頁),結果依佇列的順序回報
+    const queue = [...(!SHARD || SHARD.k === 0 ? [null] : []), ...RUN]
+    const results = new Array(queue.length)
     const lanePages = [page]
-    for (let i = 1; i < Math.min(LANES, RUN.length); i += 1) {
+    for (let i = 1; i < Math.min(LANES, queue.length); i += 1) {
       const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
       laneBrowsers.push(b)
       lanePages.push(await (await b.newContext(CONTEXT)).newPage())
@@ -2044,10 +2059,13 @@ try {
     let laneFailure = null
     const settled = await Promise.allSettled(lanePages.map(async (lanePage) => {
       // 任一條 lane 儀器失效就不再領新的突變(整趟本來就不能算通過),其他 lane 把手上那一個跑完再收
-      for (let i = next++; i < RUN.length && !laneFailure; i = next++) {
-        const m = RUN[i]
+      for (let i = next++; i < queue.length && !laneFailure; i = next++) {
+        const m = queue[i]
+        const started = Date.now()
         try {
-          results[i] = await runVariant(lanePage, `突變 ${m.id}:${m.what}`, makeMutate(hookOverride, m))
+          results[i] = await runVariant(lanePage, m ? `突變 ${m.id}:${m.what}` : '現行原始碼(selftest 基準,必須全綠)', makeMutate(hookOverride, m))
+          // 判定的明細最後才一起印;這一行當下就印,整趟被切掉時看得出跑到哪、哪一個特別久
+          console.log(`· ${results.filter(Boolean).length}/${queue.length} ${m?.id ?? '基準'} ${Math.round((Date.now() - started) / 1000)} 秒`)
         } catch (error) {
           laneFailure ??= error
           throw error
@@ -2056,10 +2074,18 @@ try {
     }))
     const rejected = settled.find((r) => r.status === 'rejected')
     if (rejected) throw rejected.reason
-    for (const [i, m] of RUN.entries()) {
+    for (const [i, m] of queue.entries()) {
       const result = results[i]
       report(result)
       const red = redIds(result.checks)
+      if (!m) {
+        contractIds = result.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
+        if (red.length) {
+          console.log(verdictRedLine(red))
+          problems.push(`現行 hook 本身就紅(${red.join(' / ')}),突變的紅燈無法歸因`)
+        }
+        continue
+      }
       const want = [...m.expectRed].sort()
       const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
       if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
@@ -2067,7 +2093,9 @@ try {
       else if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
       for (const id of red) covered.add(id)
     }
-    const uncovered = contractIds.filter((id) => !covered.has(id))
+    // 分片時各片只看得到自己那幾個突變,改看宣告:每片都證明了自己的突變剛好紅 expectRed,合起來就是動態覆蓋
+    const reds = SHARD ? new Set(MUTANTS.flatMap((m) => m.expectRed)) : covered
+    const uncovered = (contractIds ?? []).filter((id) => !reds.has(id))
     if (ONLY) problems.push(`只跑了 --only 指名的 ${RUN.length} 個突變(除錯用):這一趟不算 selftest 通過`)
     else if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) {
@@ -2075,7 +2103,9 @@ try {
       for (const p of problems) console.log(`  - ${p}`)
       process.exitCode = 1
     } else {
-      console.log(`\n✓ selftest:${MUTANTS.filter((m) => !m.clean).length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條全被覆蓋),對照列全程綠;${MUTANTS.filter((m) => m.clean).length} 個乾淨對照全綠 —— 量具會紅`)
+      console.log(SHARD
+        ? `\n✓ selftest 第 ${SHARD.k + 1} / ${SHARD.n} 片:${RUN.length} 個對照組(共 ${MUTANTS.length} 個)各自剛好紅了該紅的列,對照列全程綠;${contractIds ? `契約 ${contractIds.length} 條都有突變宣告會讓它紅` : '基準與契約覆蓋在第 0 片驗'}`
+        : `\n✓ selftest:${MUTANTS.filter((m) => !m.clean).length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條全被覆蓋),對照列全程綠;${MUTANTS.filter((m) => m.clean).length} 個乾淨對照全綠 —— 量具會紅`)
     }
   }
 } catch (error) {
