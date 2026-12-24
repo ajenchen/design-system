@@ -222,6 +222,8 @@ DataTable 有三種尺寸（`sm`、`md`、`lg`），透過 `size` prop 控制。
 
 不加框時，最後一行保留底線自然收尾。加框時最後一行底線去掉，避免與外框 double border。**Prop**：`bordered`（boolean，預設 `true`）。多數場景（有高度約束的虛擬捲動 / frozen column / inline edit 表）都應保持預設；只在**資料量極少、無溢出、嵌在 Card / Section 內已有外框**的展示型場景傳 `bordered={false}` 讓最外層視覺收尾。
 
+**表格裡的層級不跟外面比**【AI 推導 2026-12-24】:根節點自成一層(`isolation: isolate`),表頭、釘選欄、外框線的層級只在表格裡比;產品疊在表格上的工具列、遮罩寫 `z-index: 1` 就蓋得住。拖曳預覽、選單、提示、列拖曳把手掛在頁面最外層,不受影響。閘 `scripts/gates/browser/data-table-invariants.mjs` I65。
+
 ### 六之二、Column 寬度 API + 不變條件(2026-05-06 v14.3)
 
 **Column 數量不是品質判準。** 單欄 DataTable 是有效用法（例如只需選取名稱的清單、窄容器中的唯一核心屬性）；`columns` 的數量由業務 schema 決定，不得用「至少兩欄」類 hook 把單欄當成 minimal mock。品質應檢查欄位語意、真實資料與容器布局，不是欄位數。

@@ -5930,6 +5930,21 @@ await loadStory(FRAME_URL, '[role="row"]')
   record('I64', '對照:裁切的那一層不跟著縮,量得到列蓋在外框外', bad.below.some(Boolean), JSON.stringify(bad))
 }
 
+// I65:表格裡的層級不跟產品比 —— z-index 1 的遮罩蓋得住表頭、釘選欄與外框線(data-table.spec.md「六、外框規則」)
+await loadStory(FRAME_URL, '[role="row"]')
+{
+  const cover = (root) => {
+    const parent = root.parentElement; const was = parent.style.position; parent.style.position = 'relative'
+    const mask = document.createElement('div'); mask.style.cssText = 'position:absolute;inset:0;z-index:1;background:white'; parent.append(mask)
+    const over = [...root.querySelectorAll('[data-datatable-header-panel], [data-datatable-panel="left"]')].map((el) => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + 20, r.y + 12) === mask })
+    mask.remove(); parent.style.position = was; return over
+  }
+  const ok = await frameRead({}, null, cover)
+  record('I65', 'z-index 1 的遮罩蓋得住表頭三區與左釘選欄', ok.length >= 3 && ok.every(Boolean), JSON.stringify(ok))
+  const bad = await frameRead({}, '[data-data-table-outer] { isolation: auto !important }', cover)
+  record('I65', '對照:根節點不自成一層,表頭浮到遮罩上面', bad.some((x) => !x), JSON.stringify(bad))
+}
+
 /* ── I35:試算表 Shift+方向鍵擴大區間(2026-09-29,待辦總帳 N46)──────────────────────────────
  * 要保證的性質(逐字):有格游標時按 Shift+方向鍵,起點(格游標 `[data-selected-cell-id]`)不動、區間(`[data-range-cell]`)往那個方向長一格;
  * 第二下從上一次的終點繼續;放開 Shift 再按方向鍵 = 一般移動,區間清空、游標移到新格。

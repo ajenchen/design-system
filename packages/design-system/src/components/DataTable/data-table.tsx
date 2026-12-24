@@ -174,7 +174,8 @@ function maxHeightToCss(maxHeight: number | string | undefined): string | undefi
 // `bordered={false}` 沒有外框線可以蓋四角,維持圓角裁切(已知限制:捲動開始仍回主執行緒問一次,同一份規格)。
 //   - `flex flex-col` + body-viewport 的 `min-h-0`:根節點被壓得比內容矮時(父層高度不夠、產品給了高度或高度上限),裁切的那一層跟著它縮,
 //     裁切範圍才仍是根節點的內容盒;不縮的話列會畫到外框外,蓋住表格下面的東西(data-table.spec.md「二、高度模式」)。
-const dataTableVariants = cva('bg-surface rounded-md min-w-0 min-h-0 flex flex-col', {
+//   - `isolate`:表頭、釘選欄、外框那一圈的層級(1–5)只在表格裡比,不跟產品疊在表格上的東西比(data-table.spec.md「六、外框規則」)。
+const dataTableVariants = cva('bg-surface rounded-md min-w-0 min-h-0 flex flex-col isolate', {
   // `--dt-outer-bw` = 外框寬:最上層那一圈(外框線 + 根節點焦點框的疊畫)對齊 border box 與畫線都讀它;寫在留外框位置的同一處,不會對不齊。
   variants: { bordered: { true: 'border border-transparent bg-clip-padding [--dt-outer-bw:1px]', false: 'overflow-hidden' } },
   defaultVariants: { bordered: true },
