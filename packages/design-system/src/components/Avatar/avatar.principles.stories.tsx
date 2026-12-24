@@ -1,14 +1,12 @@
 // @principles-rationale: UsageGuidance merges WhenToUse + Vs*Rule into single 使用指引 story per refactor task (2026-04-26)
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Settings, Bell, Home, FaceSlightlySmiling, CircleUser } from 'lucide-react'
+import { Settings, FaceSlightlySmiling, CircleUser } from 'lucide-react'
 import { Avatar } from './avatar'
 import { PresenceDot } from './avatar-presence-dot'
 import { MenuItem, MenuGroup } from '@/design-system/components/Menu/menu-item'
-import { ItemAvatar } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
+import { SAMPLE_PEOPLE, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Components/Avatar/設計原則',
@@ -24,7 +22,7 @@ const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'ma
 // (或同樣沒有圖)。2026-10-28 前本頁只有「Avatar + ProfileCard 整合」那一顆接了名片(稽核 L001)。
 // 照片一律走照片名冊(stories-helpers/data/people.ts):2026-11-15 前「後備順序」第一顆 Ada Chen 寫死 img=1(兩人同框),
 // 與本檔其他 story 的 Ada Chen(名冊的臉)不是同一張臉(A14)。
-const { ada, alex, ben, bella, dave } = SAMPLE_PEOPLE
+const { ada, alex, ben } = SAMPLE_PEOPLE
 
 // ── Stories ───────────────────────────────────────────────────────────────────
 
@@ -35,7 +33,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <TutorialList>
           <li>在<StoryLink kind="Design System/Components/Avatar/展示" name="成員選單">成員選單</StoryLink>或留言旁用圓形頭像，方便認出同事。</li>
-          <li>辨識組織或專案時，改用<StoryLink kind="Design System/Components/Avatar/展示" name="頭像內容與缺少資料時的顯示">方形標誌</StoryLink>。</li>
+          <li>辨識組織或專案時，改用<StoryLink kind="Design System/Components/Avatar/設計規格" name="元件總覽">方形標誌</StoryLink>。</li>
           <li>沒有照片或<StoryLink kind="Design System/Components/Avatar/設計規格" name="狀態行為">圖片失效</StoryLink>時，保留姓名讓頭像顯示首字。兩個人的首字可能一樣，旁邊仍要寫出姓名。</li>
           <li>人員頭像把 <StoryLink kind="Design System/Components/ProfileCard/展示" name="懸停展開 ProfileCard">名片</StoryLink>傳給 <code>hoverCard</code>，滑過或按 Tab 聚焦就看得到聯絡方式，但鍵盤按不到名片裡的按鈕。團隊、組織和專案不接名片。</li>
           <li>一排頭像放不下時，其餘的人收成最後一個<StoryLink kind="Design System/Components/PeoplePicker/設計規格" name="狀態行為">「+N」</StoryLink>。滑過會浮出這些人的清單，再滑過其中一人就看得到他的名片。</li>
@@ -64,89 +62,12 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="siblings">
-        <TutorialRule
-          title="人員與組織用頭像，功能用圖示"
-          note="同一個選單可以同時出現人員、團隊和功能。"
-        >
-          {/* 選單 → 解讀它的圖例 = labeling(tight);兩者成一組,與 Rule 內其他範例並列(loose 由 Rule 擁有) */}
-          <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <div className="border border-divider rounded-md bg-surface">
-              <MenuGroup aria-label="身份與功能圖示對照">
-                {/* 人員 → 真實人像;團隊 / 組織 → 方形 + 首字 + 色彩(非人臉;首字標記讓團隊 / 組織一眼可辨,又不會被誤認成某個人)。
-                    `avatar` 參數只畫圓形(人員),方形用 `ItemAvatar` 放 `startContent`;尺寸跟著這一列(24),兩列文字對齊 */}
-                <MenuItem role="presentation" avatar={{ src: demoPersonPhoto('Ada Chen', 48), alt: ada.name, hoverCard: samplePersonCard(ada) }}>Ada Chen 的留言</MenuItem>
-                {/* @example-basis: 團隊是實體,不接人員名片(avatar.spec.md「Avatar HoverCard 原則」的例外第一條:「不代表人員」) */}
-                <MenuItem role="presentation" startContent={<ItemAvatar alt="Engineering Team" shape="square" color="blue" />}>Engineering Team 專案</MenuItem>
-              </MenuGroup>
-            </div>
-            {/* 視覺圖例(legend),非 list item;四個並列圖例 → loose */}
-            <div className="flex items-center gap-[var(--layout-space-loose)] flex-wrap">
-              {/* @anatomy-exempt-next  @layout-space-magic-ok: 圖例 頭像 / 圖示 ↔ 名稱 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
-              <div className="flex items-center gap-2">
-                <Avatar src={demoPersonPhoto('Ada Chen', 48)} alt={ada.name} size={24} hoverCard={samplePersonCard(ada)} />
-                <SpecLabel>人員</SpecLabel>
-              </div>
-              {/* @layout-space-magic-ok: 圖例 頭像 / 圖示 ↔ 名稱 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
-              <div className="flex items-center gap-2">
-                <Home size={16} />
-                <SpecLabel>首頁(概念)</SpecLabel>
-              </div>
-              {/* @anatomy-exempt-next  @layout-space-magic-ok: 圖例 頭像 / 圖示 ↔ 名稱 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
-              <div className="flex items-center gap-2">
-                <Avatar alt="ABC Corp" size={24} shape="square" color="purple" />
-                <SpecLabel>組織</SpecLabel>
-              </div>
-              {/* @layout-space-magic-ok: 圖例 頭像 / 圖示 ↔ 名稱 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
-              <div className="flex items-center gap-2">
-                <Bell size={16} />
-                <SpecLabel>通知(動作)</SpecLabel>
-              </div>
-            </div>
-          </div>
-        </TutorialRule>
+        <TutorialList>
+          <li>只寫名字、不放照片時，用 Tag 或純文字。</li>
+          <li>要直接看到職稱和聯絡方式，用 <StoryLink kind="Design System/Components/ProfileCard/設計原則" name="使用指引">ProfileCard</StoryLink>。</li>
+          <li>未讀數用 Badge，和在線狀態一起<StoryLink kind="Design System/Components/Avatar/設計原則" name="頭像疊加層:在線小點 / 計數徽章">疊在頭像上</StoryLink>。</li>
+        </TutorialList>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const WithBadgeOverlayRule: Story = {
-  name: '頭像疊加層:在線小點 / 計數徽章',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="右下角顯示人員狀態"
-        note={<>用 <code>status</code> 標記是否方便聯絡，並在 <code>alt</code> 的姓名後寫入狀態，讓螢幕閱讀器也能讀到。</>}
-      >
-        <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Avatar src={ada.avatarSrc} alt={`${ada.name}(線上)`} size={40} status={ada.status} hoverCard={samplePersonCard(ada)} />
-          <Avatar src={dave.avatarSrc} alt={`${dave.name}(忙碌)`} size={40} status={dave.status} hoverCard={samplePersonCard(dave)} />
-          <Avatar src={alex.avatarSrc} alt={`${alex.name}(請勿打擾)`} size={40} status="do-not-disturb" hoverCard={samplePersonCard({ ...alex, status: 'do-not-disturb' })} />
-          <Avatar src={ben.avatarSrc} alt={`${ben.name}(離開)`} size={40} status={ben.status} hoverCard={samplePersonCard(ben)} />
-          <Avatar src={bella.avatarSrc} alt={`${bella.name}(離線)`} size={40} status={bella.status} hoverCard={samplePersonCard(bella)} />
-        </div>
-        <ExampleCaption>依序為線上、忙碌、請勿打擾、離開和離線。忙碌是實心圓，請勿打擾多一道白線。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="右上角顯示未讀數"
-        note={<>把對話的未讀數傳給 <code>badgeCount</code>。超過 99 則時顯示 99+。</>}
-      >
-        <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Avatar src={ada.avatarSrc} alt={ada.name} size={40} badgeCount={3} hoverCard={samplePersonCard(ada)} />
-          <Avatar src={ben.avatarSrc} alt={ben.name} size={40} badgeCount={128} hoverCard={samplePersonCard(ben)} />
-        </div>
-      </TutorialRule>
-
-      <TutorialRule
-        title="同一段對話可以同時顯示兩種資訊"
-        note="Ada 在線，對話還有 3 則未讀。兩者分佔不同角落，避免把新訊息誤認為在線狀態。"
-      >
-        <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Avatar src={ada.avatarSrc} alt={`${ada.name}(線上)`} size={40} status={ada.status} badgeCount={3} hoverCard={samplePersonCard(ada)} />
-          <Avatar src={alex.avatarSrc} alt={`${alex.name}(忙碌)`} size={40} status={alex.status} badgeCount={12} hoverCard={samplePersonCard(alex)} />
-          <Avatar src={ben.avatarSrc} alt={`${ben.name}(離開)`} size={40} status={ben.status} badgeCount={128} hoverCard={samplePersonCard(ben)} />
-        </div>
-      </TutorialRule>
     </TutorialPage>
   ),
 }
@@ -163,20 +84,19 @@ const STATUS_OPTIONS = [
   ['offline', '顯示為離線'],
 ] as const
 
-export const PresenceDotPlacementRule: Story = {
-  name: '在線狀態點:放在哪,大小就照哪裡',
+export const WithBadgeOverlayRule: Story = {
+  name: '頭像疊加層:在線小點 / 計數徽章',
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="頭像上的狀態點隨頭像縮放"
-        note={<>設定 Avatar 的 <code>status</code> 即可。狀態點直徑為頭像的 28%，最小 8 px，最大 28 px。</>}
+        title="在線狀態放右下角，未讀數放右上角"
+        note={<>同一段對話可以同時顯示兩種資訊，分開放才不會把新訊息誤認為在線狀態。未讀數傳給 <code>badgeCount</code>，超過 99 則顯示 99+。五種狀態的樣子和大小見<StoryLink kind="Design System/Components/Avatar/設計規格" name="狀態行為">設計規格</StoryLink>。</>}
       >
-        <div className="flex items-end gap-[var(--layout-space-loose)]">
-          {[24, 32, 48, 64, 96].map((size) => (
-            <Avatar key={size} src={ada.avatarSrc} alt={`${ada.name}(線上)`} size={size} status="online" hoverCard={samplePersonCard(ada)} />
-          ))}
+        <div className="flex items-center gap-[var(--layout-space-loose)]">
+          <Avatar src={ada.avatarSrc} alt={`${ada.name}(線上)`} size={40} status={ada.status} badgeCount={3} hoverCard={samplePersonCard(ada)} />
+          <Avatar src={alex.avatarSrc} alt={`${alex.name}(忙碌)`} size={40} status={alex.status} badgeCount={12} hoverCard={samplePersonCard(alex)} />
+          <Avatar src={ben.avatarSrc} alt={`${ben.name}(離開)`} size={40} status={ben.status} badgeCount={128} hoverCard={samplePersonCard(ben)} />
         </div>
-        <ExampleCaption>頭像由 24 px 增至 96 px，狀態點依序為 8、9、13、18、27 px。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule

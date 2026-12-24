@@ -3,7 +3,7 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { ChevronDown, CheckCheck, Link2, Plus, List, CalendarDays, SquareKanban, type LucideIcon } from 'lucide-react'
+import { ChevronDown, Copy, Link2, Plus, List, CalendarDays, SquareKanban, type LucideIcon } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs'
 import type { TabsOverflowMenuRenderProps } from './tabs-trailing'
 import { cn } from '@/lib/utils'
@@ -61,50 +61,51 @@ export const Default: Story = {
   ),
 }
 
+/** 自建檢視名稱旁的箭頭(inlineAction):收這個檢視的操作,按了不切換分頁 */
+function ViewMenu({ name, onDuplicate }: { name: string; onDuplicate: () => void }) {
+  return (
+    // ItemInlineActionButton(無 Tooltip 內層)— DropdownMenuTrigger asChild slot 直接 compose
+    // props 到 button(aria-haspopup, aria-expanded, data-state, onPointerDown toggle)。
+    // 若用外層 ItemInlineAction(有 Tooltip wrap)會斷 asChild chain,trigger 失效。
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <ItemInlineActionButton icon={ChevronDown} aria-label={`更多${name}操作`} />
+      </DropdownMenuTrigger>
+      {/* 箭頭在分頁列左側 → align="start"(elevation.spec.md「擺放」第 2 條;end 時選單往左伸出畫面被推回) */}
+      <DropdownMenuContent align="start">
+        <DropdownMenuItem startIcon={Copy} onSelect={onDuplicate}>建立副本</DropdownMenuItem>
+        <DropdownMenuItem startIcon={Link2} onSelect={() => toast({ title: '已複製這個檢視的連結' })}>複製連結</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 export const WithSuffix: Story = {
   name: '分頁旁的按鈕不切換分頁',
   parameters: {
-    docs: { description: { story: '點分頁名稱或旁邊的計數都會切換分頁。點「更多」旁的箭頭只開選單，選了「全部標為已讀」，未讀數歸零，目前的分頁不變。' } },
+    docs: { description: { story: '點檢視名稱或旁邊的計數都會切換分頁。點「本週到期」旁的箭頭只開選單，選「建立副本」會多一個檢視，目前的分頁不變。' } },
   },
   // 2026-05-21 v3 升 inlineAction split-click pattern(per user「該後綴應該是 inline action +
-  // 點擊 inline action 跟其他地方應該不同反應」directive):
-  //   - 「全部」「通知」純文字 / badge 後綴(切 tab)
-  //   - 「更多」tab 用 `inlineAction` 包 DropdownMenu — 點 tab body 切 tab,
-  //     點 ChevronDown(inline action)開 dropdown 不切 tab。
-  // 「更多」是 split-tab:tab 本體切 tab、chevron 開選單,兩個動作分開。endIcon 不再示範
-  // 「點下去展開更多」(misleading affordance),已撤回 spec L99。
+  // 點擊 inline action 跟其他地方應該不同反應」directive):文字與計數切換分頁,箭頭只開選單。
+  // 場景同下方「專案檢視分頁」;計數、選中底線與箭頭的位置由 focus-indicator-invariants F7 量。
   render: function WithSuffixStory() {
-    const [unread, setUnread] = React.useState(12)
+    const [dueViews, setDueViews] = React.useState(['本週到期'])
+    const duplicate = () => setDueViews((prev) => [...prev, `本週到期 副本${prev.length > 1 ? ` ${prev.length}` : ''}`])
     return (
       <>
-        <Tabs defaultValue="notifications" className="w-[700px]">
+        <Tabs defaultValue="review" className="w-[700px]">
           <TabsList>
-            <TabsTrigger value="all">全部</TabsTrigger>
-            <TabsTrigger value="notifications" badge={unread > 0 ? <Badge count={unread} variant="high" /> : undefined}>通知</TabsTrigger>
-            <TabsTrigger
-              value="more"
-              inlineAction={
-                // ItemInlineActionButton(無 Tooltip 內層)— DropdownMenuTrigger asChild slot 直接 compose
-                // props 到 button(aria-haspopup, aria-expanded, data-state, onPointerDown toggle)。
-                // 若用外層 ItemInlineAction(有 Tooltip wrap)會斷 asChild chain,trigger 失效。
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <ItemInlineActionButton icon={ChevronDown} aria-label="更多選項" />
-                  </DropdownMenuTrigger>
-                  {/* 「更多」在分頁列左側 → align="start"(elevation.spec.md「擺放」第 2 條;end 時選單往左伸出畫面被推回) */}
-                  <DropdownMenuContent align="start">
-                    <DropdownMenuItem startIcon={CheckCheck} disabled={unread === 0} onSelect={() => setUnread(0)}>全部標為已讀</DropdownMenuItem>
-                    <DropdownMenuItem startIcon={Link2} onSelect={() => toast({ title: '已複製這一頁的連結' })}>複製連結</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              }
-            >
-              更多
-            </TabsTrigger>
+            <TabsTrigger value="all">全部任務</TabsTrigger>
+            <TabsTrigger value="review" badge={<Badge count={12} variant="high" />}>待審核</TabsTrigger>
+            {dueViews.map((name) => (
+              <TabsTrigger key={name} value={name} inlineAction={<ViewMenu name={name} onDuplicate={duplicate} />}>{name}</TabsTrigger>
+            ))}
           </TabsList>
-          <TabsContent value="all" className="text-body text-fg-secondary">全部訊息（通知、提及、系統公告）</TabsContent>
-          <TabsContent value="notifications" className="text-body text-fg-secondary">{unread > 0 ? `${unread} 則未讀通知（含 3 則需要你回覆）` : '通知都讀過了'}</TabsContent>
-          <TabsContent value="more" className="text-body text-fg-secondary">已封存與已釘選的通知</TabsContent>
+          <TabsContent value="all" className="text-body text-fg-secondary">全部 48 個任務，依截止日排序。</TabsContent>
+          <TabsContent value="review" className="text-body text-fg-secondary">12 個任務等你審核，其中 3 個今天到期。</TabsContent>
+          {dueViews.map((name) => (
+            <TabsContent key={name} value={name} className="text-body text-fg-secondary">6 個任務在這週到期。</TabsContent>
+          ))}
         </Tabs>
         <Toaster />
       </>
@@ -116,29 +117,30 @@ export const WithSuffix: Story = {
 // 已由 anatomy Overview「Trigger 內部結構」slot(全帶 icon)+ principles UsageGuidance(startIcon 全有全無 rule)
 // 完整覆蓋,單獨一則展示屬重複。
 
-// 工作區設定頁的 8 個分頁 — OverflowScroll / OverflowMenu 共用(narrow 320px 容器強制觸發溢出);
-// 每個 trigger 都有對應 TabsContent,是完整可切換的真實設定頁(非只有 TabsList 的空殼)。
-const workspaceSettingsTabs = [
-  { value: 'overview', label: '總覽', content: '團隊方案目前有 18 位成員。' },
+// 專案頁的 8 個分頁 — OverflowScroll / OverflowMenu 共用(narrow 320px 容器強制觸發溢出);
+// 每個 trigger 都有對應 TabsContent,是完整可切換的真實專案頁(非只有 TabsList 的空殼)。
+// 不用設定分類當例子:設定多到一排放不下時改用左欄(設計原則「使用指引」)。
+const projectPageTabs = [
+  { value: 'overview', label: '總覽', content: '官網改版已完成 18 個任務，還有 6 個待處理。' },
+  { value: 'tasks', label: '任務清單', content: '依截止日排序，本週有 4 個到期。' },
+  { value: 'milestones', label: '里程碑', content: '設計定稿已完成，下一個是 5 月 20 日上線。' },
+  { value: 'files', label: '檔案', content: '32 個檔案，最近更新的是首頁設計稿。' },
+  { value: 'discussions', label: '討論', content: '3 則留言等你回覆。' },
+  { value: 'meetings', label: '會議紀錄', content: '每週三的進度會議都記在這裡。' },
   { value: 'members', label: '成員', content: '2 位管理員、13 位編輯者、3 位訪客。' },
-  { value: 'projects', label: '專案設定', content: '新專案預設採用「產品開發」範本。' },
-  { value: 'notifications', label: '通知', content: '每週一寄送任務摘要。' },
-  { value: 'integrations', label: '整合', content: '已連接的第三方服務（Slack、Zoom、Google 日曆）' },
-  { value: 'api', label: 'API', content: 'API 金鑰與 Webhook 設定' },
-  { value: 'billing', label: '計費', content: '團隊方案每月由尾號 4242 的信用卡扣款。' },
-  { value: 'security', label: '安全性', content: '雙重驗證與登入裝置管理' },
+  { value: 'activity', label: '異動紀錄', content: '林雅婷把「首頁改版」改成已完成。' },
 ] as const
 
-function WorkspaceSettingsTabs({ overflow }: { overflow: 'scroll' | 'menu' }) {
+function ProjectPageTabs({ overflow }: { overflow: 'scroll' | 'menu' }) {
   return (
     <div className="w-[320px] border border-divider rounded-md p-[var(--layout-space-loose)]">
       <Tabs defaultValue="overview">
         <TabsList overflow={overflow}>
-          {workspaceSettingsTabs.map((t) => (
+          {projectPageTabs.map((t) => (
             <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>
           ))}
         </TabsList>
-        {workspaceSettingsTabs.map((t) => (
+        {projectPageTabs.map((t) => (
           <TabsContent key={t.value} value={t.value} className="text-body text-fg-secondary">{t.content}</TabsContent>
         ))}
       </Tabs>
@@ -152,7 +154,7 @@ export const OverflowScroll: Story = {
   tags: ['test-only'],
   // 2026-05-18 加(user 抓 overflow story 沒秀真實溢出):narrow 320px container + 8 tabs
   // 強制觸發 overflow → fade mask + scroll arrow 視覺實際可見。
-  render: () => <WorkspaceSettingsTabs overflow="scroll" />,
+  render: () => <ProjectPageTabs overflow="scroll" />,
 }
 
 export const OverflowMenu: Story = {
@@ -162,11 +164,11 @@ export const OverflowMenu: Story = {
   // 選單版排第一:board-scroll-edge、overflow-reveal-selected 量頁面上第一個捲動區。
   render: () => (
     <ExampleStack>
-      <ExampleSection title="選單" description="知道要去哪一頁時用這種。右側的 ⌄ 列出全部分頁，選「安全性」就直接捲過去。">
-        <WorkspaceSettingsTabs overflow="menu" />
+      <ExampleSection title="選單" description="知道要去哪一頁時用這種。右側的 ⌄ 列出全部分頁，選「異動紀錄」就直接捲過去。">
+        <ProjectPageTabs overflow="menu" />
       </ExampleSection>
       <ExampleSection title="捲動" description="照順序一頁一頁看時用這種。哪一側還有分頁，那一側就會淡出並出現箭頭，按一下往前捲一段。">
-        <WorkspaceSettingsTabs overflow="scroll" />
+        <ProjectPageTabs overflow="scroll" />
       </ExampleSection>
     </ExampleStack>
   ),
@@ -215,12 +217,12 @@ function TabsStateContractHarness() {
 
       <section data-testid="tabs-overflow-proxy" className="w-[240px]">
         <Tabs defaultValue="overview">
-          <TabsList overflow="menu" aria-label="工作區頁籤">
-            {workspaceSettingsTabs.map((tab) => (
+          <TabsList overflow="menu" aria-label="專案頁籤">
+            {projectPageTabs.map((tab) => (
               <TabsTrigger key={tab.value} value={tab.value}>{tab.label}</TabsTrigger>
             ))}
           </TabsList>
-          {workspaceSettingsTabs.map((tab) => (
+          {projectPageTabs.map((tab) => (
             <TabsContent key={tab.value} value={tab.value}>{tab.content}</TabsContent>
           ))}
         </Tabs>
@@ -267,10 +269,10 @@ export const StateContract: Story = {
     const menuTrigger = await overflow.findByRole('button', { name: /頁籤選單/ })
     await userEvent.click(menuTrigger)
     const page = within(canvasElement.ownerDocument.body)
-    await userEvent.click(await page.findByRole('menuitem', { name: '安全性' }))
+    await userEvent.click(await page.findByRole('menuitem', { name: '異動紀錄' }))
     await waitFor(() => {
-      expect(overflow.getByRole('tab', { name: '安全性' })).toHaveAttribute('aria-selected', 'true')
-      expect(overflow.getByText('雙重驗證與登入裝置管理')).toBeVisible()
+      expect(overflow.getByRole('tab', { name: '異動紀錄' })).toHaveAttribute('aria-selected', 'true')
+      expect(overflow.getByText('林雅婷把「首頁改版」改成已完成。')).toBeVisible()
     })
   },
 }

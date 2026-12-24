@@ -2,10 +2,10 @@
   "note": "豁免標記到期複查的棘輪。這裡記的是「目前已知的無主(無日期無指標)/ 過期(日期超過 N 天)」標記。數字只准往下 —— 新增的無主、新過期的會讓 exemption-expiry-invariant.mjs 變紅。修好(補日期 / 指標、或拿掉豁免)之後跑 --update-baseline 重記。key 不含行號;改了標記的字仍沒補日期會以新 key 變紅,那是刻意的。",
   "generatedBy": "scripts/gates/static/exemption-expiry-invariant.mjs --update-baseline",
   "reviewAfterDays": 180,
-  "recordedAt": "2026-12-23",
-  "count": 267,
+  "recordedAt": "2026-12-24",
+  "count": 263,
   "byKind": {
-    "unanchored": 259,
+    "unanchored": 255,
     "expired": 8
   },
   "entries": [
@@ -68,22 +68,6 @@
     {
       "key": "escape|packages/design-system/src/components/Avatar/avatar.principles.stories.tsx|@principles-rationale|3a6ac714e876",
       "hint": "// @principles-rationale: UsageGuidance merges WhenToUse + Vs*Rule into single 使用指引 story per refact"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Avatar/avatar.principles.stories.tsx|@anatomy-exempt-next|0f8004f3f413",
-      "hint": "{/* @anatomy-exempt-next @layout-space-magic-ok: 圖例 頭像 / 圖示 ↔ 名稱 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Avatar/avatar.principles.stories.tsx|@layout-space-magic-ok|069fd72448bc",
-      "hint": "{/* @layout-space-magic-ok: 圖例 頭像 / 圖示 ↔ 名稱 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Avatar/avatar.principles.stories.tsx|@anatomy-exempt-next|0f8004f3f413#2",
-      "hint": "{/* @anatomy-exempt-next @layout-space-magic-ok: 圖例 頭像 / 圖示 ↔ 名稱 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d"
-    },
-    {
-      "key": "escape|packages/design-system/src/components/Avatar/avatar.principles.stories.tsx|@layout-space-magic-ok|069fd72448bc#2",
-      "hint": "{/* @layout-space-magic-ok: 圖例 頭像 / 圖示 ↔ 名稱 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}"
     },
     {
       "key": "escape|packages/design-system/src/components/Badge/badge.anatomy.stories.tsx|@anatomy-exempt|36517af9b649",
