@@ -162,9 +162,9 @@
  *                      只量 body 是代理 —— M37;2026-11-27 H16)
  *   E-unchained        Dialog 裡 consumer 展開 getInputProps 後自己蓋掉 onKeyDown、沒轉呼叫(輸入框 + 可打字 DatePicker),欄位改過 → 第一下 Esc 就關、consumer 的處理只被叫一次
  *                      (沒有回復,但不困住;lib/overlay-escape.ts「宣告 ≠ 處理」)
- *   B-leave-blank / B-leave-next / B-leave-tab(2026-10-21 r1b fields F1)必填的 Select / 可搜尋 Select / Combobox / DatePicker / TimePicker:
+ *   B-leave-blank / B-leave-next / B-leave-tab(2026-10-21 r1b fields F1)必填的 Select / 可搜尋 Select / Combobox / DatePicker / TimePicker / 日期區間 / PeoplePicker(後兩種 2026-12-24 加):
  *                      彈出層開著時點空白處 / 直接點下一格 / (兩種 Select)按 Tab 離開 → 那一欄的驗證跑一次(修前從彈出層直接離開時 consumer 收不到 blur)
- *   N-esc-tab          (2026-10-21 r1b fields N1)Esc 收起後、收起動畫還在播時按 Tab → 焦點走到觸發點的下一格(五種欄位 + 一般 Popover;
+ *   N-esc-tab          (2026-10-21 r1b fields N1)Esc 收起後、收起動畫還在播時按 Tab → 焦點走到觸發點的下一格(七種欄位 + 一般 Popover;日期區間的起訖兩顆鈕是同一個欄位,第二下 Tab 才算離開;
  *                      修前 Radix 等內容卸載才還焦點,Tab 被吃掉)。Tab 必須真的落在那段空窗裡(量 Tab 與內容卸載的時間),否則儀器失效
  *   N-esc-tab-modal    (2026-10-27 待辦總帳 R1b-FN1b)Dialog / Sheet(DialogTrigger / SheetTrigger 開)Esc 收起後、收起動畫還在播時按 Tab → 焦點走到
  *                      觸發鈕的下一格;同一段空窗裡觸發鈕到 <html> 的祖先鏈沒有 aria-hidden(Radix modal 的 hideOthers 卸載才撤 —— 修前焦點還進讀屏看不到的區域)、
@@ -826,6 +826,13 @@ const MUTANTS = [
     expectRed: ['B-overflow'],
     // 2026-10-21:「+N」卡改經 SelectMenu 的 fieldParts 交給 useCompositeFieldBlur(r1b fields F1)—— 錨點跟著搬,拆掉的仍是同一件事
     apply: (src) => replaceOnce(src, /fieldParts=\{\(\) => \[document\.getElementById\(overflowCardId\)\]\}/, 'fieldParts={() => []}'),
+  },
+  {
+    id: 'range-panel-not-in-field',
+    what: '日期區間不把自己的日曆算進欄位(2026-12-24 前:外框直接收 consumer 的 onBlur,一打開日曆就報必填、一次進出驗三次)',
+    file: 'components/DatePicker/date-picker.tsx',
+    expectRed: ['B-leave-blank', 'B-leave-next', 'N-esc-tab'],
+    apply: (src) => replaceOnce(src, /onBlur: onBlurProp, popupId, triggerRef: fieldFrameRef/, 'onBlur: onBlurProp, popupId: undefined, triggerRef: fieldFrameRef'),
   },
   {
     id: 'composite-blur-no-close-check',
@@ -2368,7 +2375,7 @@ function CmdBScene() {
   )
 }
 
-// B-leave / N-esc-tab(2026-10-21 r1b fields F1 / N1):必填的五種彈出型欄位 + 一個一般 Popover;consumer 的 onBlur 逐欄計次
+// B-leave / N-esc-tab(2026-10-21 r1b fields F1 / N1):必填的七種彈出型欄位 + 一個一般 Popover;consumer 的 onBlur 逐欄計次
 // K-cmdb-live / K-cmddot* / F-aside*:四區版面 + AI agent 對話區那種 aria-live 區(它讓 Radix 不標外殼 aria-hidden)
 function ShellMain({ onConfirm, gone }) {
   const { requestAside } = useAppShell()
@@ -2448,10 +2455,11 @@ function MenuViewerCoexistScene() {
 const LEAVE_BANKS = [{ value: '004', label: '004 臺灣銀行' }, { value: '812', label: '812 台新銀行' }, { value: '822', label: '822 中國信託' }]
 function LeaveScene() {
   const form = useFormValidation({
-    initialValues: { bank: '', branch: '', tags: [], due: '', at: '' },
+    initialValues: { bank: '', branch: '', tags: [], due: '', at: '', period: [null, null], owner: [] },
     validate: {
       bank: (v) => (v ? undefined : '收款銀行必填'), branch: (v) => (v ? undefined : '分行必填'), tags: (v) => (v.length ? undefined : '標籤必填'),
       due: (v) => (v ? undefined : '截止日必填'), at: (v) => (v ? undefined : '時間必填'),
+      period: (v) => (v[0] && v[1] ? undefined : '出差期間必填'), owner: (v) => (v.length ? undefined : '主管必填'),
     },
     onSubmit: () => {},
   })
@@ -2465,6 +2473,8 @@ function LeaveScene() {
         <Combobox aria-label="標籤" options={TAGS} {...p('tags')} />{err('tags')}
         <DatePicker aria-label="截止日" {...p('due')} value={form.values.due || null} />{err('due')}
         <TimePicker aria-label="時間" {...p('at')} />{err('at')}
+        <DatePicker.Range {...p('period')} />{err('period')}
+        <PeoplePicker aria-label="主管" people={PEOPLE} {...p('owner')} value={form.values.owner[0] ?? null} />{err('owner')}
       </form>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: 280 }}>
         <input aria-label="備註" data-leave-next />
@@ -3158,7 +3168,10 @@ async function runChecks(page, only) {
     { key: 'branch', sel: `${LF}[aria-label="分行"]`, popup: '[cmdk-item]', kbd: 'ArrowDown', next: 'DIV:標籤' },
     { key: 'tags', sel: `${LF}[aria-label="標籤"]`, popup: '[cmdk-item]', kbd: 'ArrowDown', next: 'DIV:截止日' },
     { key: 'due', sel: `${LF}[aria-label="截止日"]`, popup: '[role="dialog"][aria-label="日期選擇"]', kbd: 'Enter', next: 'DIV:時間' },
-    { key: 'at', sel: `${LF}[aria-label="時間"]`, popup: '[role="dialog"][aria-label="選擇時間"]', kbd: 'Enter', next: 'INPUT:備註' },
+    { key: 'at', sel: `${LF}[aria-label="時間"]`, popup: '[role="dialog"][aria-label="選擇時間"]', kbd: 'Enter', next: 'BUTTON:開始日期' },
+    // 區間有起訖兩顆鈕,都在同一個欄位裡:Esc 後第一下 Tab 走到結束那顆不算離開,第二下才算(inside = 第一下停的地方)
+    { key: 'period', sel: 'form[aria-label="離開表單"] [data-range-end="start"]', popup: '[role="dialog"][aria-label="日期區間選擇"]', kbd: 'Enter', inside: 'BUTTON:結束日期', next: 'DIV:主管' },
+    { key: 'owner', sel: `${LF}[aria-label="主管"]`, popup: '[cmdk-root]', kbd: 'ArrowDown', next: 'INPUT:備註' },
   ]
   const leaveRun = async (c, how) => {
     await scene('leave')
@@ -4118,7 +4131,7 @@ async function runChecks(page, only) {
     await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await d.settle(); await d.focusStable()
     blank[c.key] = { ...(await snap('leave')), openClean }
   }
-  check('B-leave-blank', 'contract', '必填的 Select / 可搜尋的 Select / Combobox / DatePicker / TimePicker 經 getInputProps 接線:彈出層開著時點空白處 → 那一欄的驗證跑一次、錯誤出現(修前五種都不跑,要等送出)',
+  check('B-leave-blank', 'contract', '必填的 Select / 可搜尋的 Select / Combobox / DatePicker / TimePicker / 日期區間 / PeoplePicker 經 getInputProps 接線:打開時沒有錯誤,彈出層開著時點空白處 → 那一欄的驗證跑一次、錯誤出現',
     LEAVE.every((c) => leaveOk(blank[c.key], c.key)), blank)
   const nextField = {}
   for (const c of LEAVE) {
@@ -4126,7 +4139,7 @@ async function runChecks(page, only) {
     await d.click('[data-leave-next]')
     nextField[c.key] = { ...(await snap('leave')), openClean }
   }
-  check('B-leave-next', 'contract', '同上五種:彈出層開著時直接點下一格(一般輸入框)→ 焦點在那一格、那一欄的驗證跑一次、錯誤出現(最常見的走法;修前五種都不跑)',
+  check('B-leave-next', 'contract', '同上七種:彈出層開著時直接點下一格(一般輸入框)→ 焦點在那一格、那一欄的驗證跑一次、錯誤出現(最常見的走法)',
     LEAVE.every((c) => leaveOk(nextField[c.key], c.key) && nextField[c.key].active === 'INPUT:備註'), nextField)
   const tabbed = {}
   for (const c of LEAVE.slice(0, 2)) {
@@ -4145,7 +4158,7 @@ async function runChecks(page, only) {
   // 就已卸載,兩次都成了儀器失效(M32 第四題:機器慢的時候還會綠嗎)。放慢不改變被量的事:修前焦點要等內容卸載才還(Tab 落在
   // 空窗裡照樣被吃掉),修後在收起開始那一刻就還,與動畫多長無關。
   const EXIT_SLOW_CSS = '[data-radix-popper-content-wrapper] [data-state="closed"] { animation-duration: 1200ms !important; transition-duration: 1200ms !important }'
-  const escTabRun = async (key, open, contentSel, next) => {
+  const escTabRun = async (key, open, contentSel, next, inside) => {
     await scene('leave')
     await open()
     const slow = await page.addStyleTag({ content: EXIT_SLOW_CSS })
@@ -4162,18 +4175,20 @@ async function runChecks(page, only) {
       await d.settle(); await d.focusStable()
       const t = await page.evaluate(() => ({ tabAt: window.__tabAt, exitEndAt: window.__exitEndAt }))
       needs(t.tabAt != null && t.exitEndAt != null && t.tabAt < t.exitEndAt, `${key}:Tab 沒落在收起動畫期間(量不到那段空窗)`, t)
-      escTab[key] = { ...(await snap('leave')), next }
+      const first = inside ? await snap('leave') : null
+      if (inside) await d.press('Tab')
+      escTab[key] = { ...(await snap('leave')), next, ...(inside && { first, stayed: first.active === inside && !first.blur[key] }) }
     } finally {
       await slow.evaluate((n) => n.remove()).catch(() => {})
     }
   }
   for (const c of LEAVE) {
     const content = c.popup.startsWith('[role="dialog"]') ? c.popup : '[data-radix-popper-content-wrapper] [role="dialog"]'
-    await escTabRun(c.key, async () => { await d.focus(c.sel); await d.press(c.kbd); await waitSel(c.popup, `${c.key} 的彈出層沒開`) }, content, c.next)
+    await escTabRun(c.key, async () => { await d.focus(c.sel); await d.press(c.kbd); await waitSel(c.popup, `${c.key} 的彈出層沒開`) }, content, c.next, c.inside)
   }
   await escTabRun('popover', async () => { await d.focus('[data-leave-pop]'); await d.press('Enter'); await waitSel('[aria-label="篩選面板"]', 'Popover 沒開') }, '[aria-label="篩選面板"]', 'BUTTON:之後')
-  check('N-esc-tab', 'contract', 'Esc 收起後、收起動畫還在播時按 Tab(五種欄位 + 一般 Popover)→ 焦點走到觸發點的下一格(不停在原處、不掉到 body);欄位的驗證跑一次(修前 Tab 被吃掉:焦點停在原欄位,可搜尋 Select 掉到 body;T11 讓收起動畫真的會播之後才有)',
-    LEAVE.every((c) => escTab[c.key].active === c.next && escTab[c.key].blur[c.key] === 1) && escTab.popover.active === 'BUTTON:之後', escTab)
+  check('N-esc-tab', 'contract', 'Esc 收起後、收起動畫還在播時按 Tab(七種欄位 + 一般 Popover)→ 焦點走到觸發點的下一格(不停在原處、不掉到 body;日期區間先停在結束那顆,不算離開);欄位的驗證跑一次(修前 Tab 被吃掉:焦點停在原欄位,可搜尋 Select 掉到 body;T11 讓收起動畫真的會播之後才有)',
+    LEAVE.every((c) => escTab[c.key].active === c.next && escTab[c.key].blur[c.key] === 1 && escTab[c.key].stayed !== false) && escTab.popover.active === 'BUTTON:之後', escTab)
   })
 
   await part(STYLED, async () => {

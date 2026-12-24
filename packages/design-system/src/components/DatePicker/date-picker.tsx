@@ -1247,6 +1247,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
       id: idProp,
       'aria-describedby': ariaDescribedByProp,
       'aria-errormessage': ariaErrorMessageProp,
+      onBlur: onBlurProp,
       ...props
     },
     ref,
@@ -1257,6 +1258,10 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     const disabled = useResolvedFieldDisabled(disabledProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode;修 <Field mode="view"> 漏 cascade
     const resolvedMode = useResolvedFieldMode({ mode, disabled })
+    // 起訖兩顆鈕 + 日曆浮層 = 同一個欄位,consumer 的 onBlur 一次離開只跑一次(同單日版 fieldFocus;lib/composite-field-focus.ts)
+    const popupId = React.useId()
+    const fieldFrameRef = React.useRef<HTMLDivElement>(null)
+    const fieldFocus = useCompositeFieldBlur<React.FocusEvent<HTMLDivElement>>({ onBlur: onBlurProp, popupId, triggerRef: fieldFrameRef })
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
     const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
     const emptyDisplay = useFieldEmptyDisplay()
@@ -1556,7 +1561,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     return (
       <Popover open={open} onOpenChange={setOpen}>
         {/* 元件樹記號(rangeTree)掛在 Anchor 上:Slot 與外框自己的 handler 組合,不蓋掉 consumer 經 {...props} 傳的 */}
-        <PopoverAnchor asChild {...rangeTree.capture}>
+        <PopoverAnchor asChild ref={fieldFrameRef} {...fieldFocus.trigger} {...rangeTree.capture}>
           <div
             ref={ref}
             id={controlId}
@@ -1682,13 +1687,16 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
         {/* 欄位類選單:日曆比欄位寬、欄位在容器右三分之一 → 右緣對齊欄位(lib/overlay-placement.ts;elevation.spec.md「擺放」第 2 條) */}
         <FieldMenuAlignScope>
         <PopoverContent
+          id={popupId}
+          {...fieldFocus.popup}
           className="w-auto p-0"
           align={OVERLAY_PREFERRED_PLACEMENT.fieldMenu.align}
           aria-label={labels.rangePanelLabel}
           // 2026-07-05 D4 focus 回復(機制詳 startBtnRef 上方註解):Esc / 確定 / 選完自動關 → 回焦 active 端 button
           // (Anchor-only 時 Radix 內建的 triggerRef.focus() 恆 null no-op);
           // 點外面收起不搶。還法全 DS 一支(lib/overlay-focus-return.ts:沒有觸發點 + 非 modal;2026-09-30 前這裡自己記 hasInteractedOutside)
-          onCloseAutoFocus={(e) => returnFocusToOpener(e, (activeEnd === 'start' ? startBtnRef : endBtnRef).current, { noTrigger: true })}
+          // 關掉的那一下補量欄位的 blur(fieldFocus.popupClosed):排在還焦點之後(同單日版)
+          onCloseAutoFocus={(e) => { returnFocusToOpener(e, (activeEnd === 'start' ? startBtnRef : endBtnRef).current, { noTrigger: true }); fieldFocus.popupClosed() }}
           // 開著時按在欄位裡(起訖兩顆鈕、外框空白處)= 換作用端,不是點外面:面板不關(date-picker.spec.md「Active-end 機制」
           // 「點 end input → activeEnd='end' + 開 popover」、「結構」點外框開最近的那一段)。Radix popover 1.3 起點外關閉延到 click 才判
           // (@radix-ui/react-dismissable-layer 1.2 `deferPointerDownOutside`):鈕的 onClick 先換作用端(面板本來就開著),接著延後的
