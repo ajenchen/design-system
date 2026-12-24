@@ -94,7 +94,6 @@ export const WithDescription = {
 // 固定顯示:頁首底下只放一條真實的全域警告(同設計原則頁「系統維護中」);原本 5 條 subtle + 5 條 solid 疊在頁首下(稽核 M103)
 export const Fixed = {
   name: '固定顯示',
-  parameters: { docs: { description: { story: '整站都受影響時，把通知放在頁首下方。' } } },
   render: () => (
     <div className="border border-divider rounded-md overflow-hidden">
       <ChromeHeader className="bg-surface">

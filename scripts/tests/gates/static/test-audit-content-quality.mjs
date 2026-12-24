@@ -677,6 +677,36 @@ for (const [file, next, expected] of checks) {
   } finally { writeFileSync(file, prev) }
 }
 
+// 11g) 同一個元件的兩則公開範例寫了同一句(Detects 12):抓整句,也抓逗號後面那半句;跨檔照抓。
+//      不算:只有前半句的條件相同、測試範例、示範資料、別的元件、兩則共用同一段。
+const told = (name, label, text, tag = 'DocText', tags = '') => `export const ${name} = { name: '${label}', ${tags}render: () => <div><${tag}>${text}</${tag}><input /></div> }\n`
+const phone = '手機寬度下，時間欄排在月曆下面。'
+const oneLine = "const Note = () => <DocText>" + phone + "</DocText>\n"
+const repeats = [
+  ['整句,展示對設計原則', told('Save', '選時間', '先選日期。' + phone), told('WhenToUse', '何時使用', phone, 'li'), '設計原則「何時使用」 與 展示「選時間」 寫了同一句:手機寬度下，時間欄排在月曆下面'],
+  ['逗號後面那半句', told('Save', '選時間', '換成英文時，姓名在上面的排法不會變。'), told('WhenToUse', '何時使用', '語言改成英文，姓名在上面的排法不會變。', 'li'), '寫了同一句:姓名在上面的排法不會變'],
+  ['文件頁描述也算', `export const Save = { name: '選時間', parameters: { docs: { description: { story: '${phone}' } } }, render: () => <input /> }\n`, told('WhenToUse', '何時使用', phone, 'li'), '寫了同一句:手機寬度下，時間欄排在月曆下面'],
+  ['條件相同、結果不同', told('Save', '選時間', '圖片載入失敗或無法預覽時，改用檔案圖示。'), told('WhenToUse', '何時使用', '圖片載入失敗或無法預覽時，仍然可以下載。', 'li'), ''],
+  ['測試範例', told('Save', '選時間', phone), told('WhenToUse', '何時使用', '日期不必選到幾點。', 'li') + told('Probe', '窄版', phone, 'li', "tags: ['test-only'], "), ''],
+  ['示範資料', told('Save', '選時間', phone, 'TabsContent'), told('WhenToUse', '何時使用', phone, 'TabsContent'), ''],
+  ['同檔共用的一段', oneLine + told('Save', '選時間', '先選日期。').replace('<input />', '<Note />') + told('Range', '選起訖', '先選起日。').replace('<input />', '<Note />'), told('WhenToUse', '何時使用', '日期不必選到幾點。', 'li'), ''],
+]
+const otherOrig = readFileSync(teachingTarget, 'utf8')
+try {
+  writeFileSync(teachingTarget, otherOrig + told('Elsewhere', '別的元件', phone))
+  for (const [what, showcase, guidance, expected] of repeats) {
+    writeFileSync(target, showcase)
+    writeFileSync(principlesTarget, guidance + "export const WhenNotToUse = { name: '何時改貼連結' }\n")
+    const { status, stdout } = runOut(fixtureRoot)
+    if (status !== (expected ? 1 : 0) || !stdout.includes(expected)) { console.error('✗ 重複的句子判錯:', what, stdout); ok = false }
+    else console.log('✓', expected ? '抓到重複的句子:' : '不算重複:', what)
+  }
+} finally {
+  writeFileSync(teachingTarget, otherOrig)
+  writeFileSync(target, orig)
+  writeFileSync(principlesTarget, principlesOrig)
+}
+
 // 12) 暫存樣本還原後與真實全庫都必須通過。
 if (run() !== 0) { console.error('✗ 暫存樣本還原後應 PASS'); ok = false }
 if (runOut(repoRoot).status !== 0) { console.error('✗ 還原後應 PASS'); process.exit(1) }

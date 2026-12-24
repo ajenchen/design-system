@@ -312,7 +312,7 @@ export const Accessibility = {
       {/* 原本一整段 whitespace-pre-line 字串(開頭「詳 profile-card.spec.md」是內部檔名、清單是 markdown 字、還夾一段改名紀錄)→ 改成真的清單 */}
       <TutorialList>
         <li>滑過頭像或按 Tab 聚焦就會展開名片。移開滑鼠、移走焦點或按 Esc 可關閉。</li>
-        <li>焦點留在頭像。浮層內的按鈕設為 <code>tabindex="-1"</code>，若需鍵盤操作，改用 Popover 或 Dialog。</li>
+        <li>焦點留在頭像。浮層內的按鈕設為 <code>tabindex="-1"</code>。</li>
         <li>預覽名片時無須主動播報，省略 <code>aria-live</code>。</li>
         <li>資訊欄位用 DescriptionList（<code>{'<dl> / <dt> / <dd>'}</code>），讀屏器讀成「欄名、值」。</li>
         <li>只有圖示的動作鈕必帶讀屏名稱，例如「傳訊息給 Ada Chen」。</li>

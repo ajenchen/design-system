@@ -17,7 +17,7 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li><StoryLink kind="Design System/Components/DropdownMenu/展示" name="勾選項">挑選多個欄位</StoryLink>用列首的勾選框，單獨一個設定（<StoryLink kind="Design System/Components/DropdownMenu/展示" name="開關項">全寬顯示</StoryLink>）用列尾的開關，只能選一項的<StoryLink kind="Design System/Components/DropdownMenu/展示" name="子選單">列密度</StoryLink>用單選。關閉後仍要看見的設定可寫在按鈕上。</li>
           <li><StoryLink kind="Design System/Components/DropdownMenu/展示" name="開關項">動作和設定</StoryLink>各成一組，中間會自動加線。刪除排最後，另加分隔線，圖示和文字一起標紅，快捷鍵維持次要色。封存、登出等可以復原的動作不標紅。</li>
-          <li>同一組的右側放同一種提示。<StoryLink kind="Design System/Components/DropdownMenu/展示" name="基本">檔案操作</StoryLink>把數量、外開箭頭和快捷鍵分成三組。<StoryLink kind="Design System/Components/DropdownMenu/展示" name="子選單">子選單</StoryLink>會自動顯示箭頭。快捷鍵要由應用程式另行處理。</li>
+          <li><StoryLink kind="Design System/Components/DropdownMenu/展示" name="基本">同一組的右側</StoryLink>放同一種提示。<StoryLink kind="Design System/Components/DropdownMenu/展示" name="子選單">子選單</StoryLink>會自動顯示箭頭。快捷鍵要由應用程式另行處理。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">

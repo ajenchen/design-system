@@ -25,7 +25,6 @@ import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
-import { unusedBacklogId } from '../../generators/backlog.mjs'
 import { HUMAN_ONLY_SCOPES, corpusTextsFrom, coverageTakerProblems, deferralProblems, deferralStatusLines, deferrals, openCoverageProblems, openCoverageUnits, scheduleHealthLines, scheduleRequirementProblems, scheduleRequirements, scheduledVersion, scheduledVersionLabel, userVerbatimQuotes, withScheduledVersion } from '../../lib/schedule-deferral.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
@@ -91,8 +90,8 @@ function run({ base }) {
 }
 
 async function selftest() {
-  // validateBacklog(→ ajv)只在 selftest 動態 import:release-orchestrator 靜態 import 本檔,hooks 測試把 import 鏈照抄進沒有 node_modules 的夾具(靜態拉進 ajv 會 ERR_MODULE_NOT_FOUND)
-  const { validateBacklog } = await import('../../generators/backlog.mjs')
+  // validateBacklog、unusedBacklogId(→ ajv)只在 selftest 動態 import:release-orchestrator 靜態 import 本檔,hooks 測試把 import 鏈照抄進沒有 node_modules 的夾具(靜態拉進 ajv 會 ERR_MODULE_NOT_FOUND)
+  const { unusedBacklogId, validateBacklog } = await import('../../generators/backlog.mjs')
   const fails = []
   const expect = (cond, label) => { console.log(`${cond ? '✓' : '✗'} ${label}`); if (!cond) fails.push(label) }
   // 合成編號寫成 BL~9xx、進正本前換成 BL-9xx(寫成 BL-9xx 會被 governance:check 當成「指向不存在的待辦」)

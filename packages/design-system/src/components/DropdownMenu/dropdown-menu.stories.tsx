@@ -31,7 +31,7 @@ export default meta
 
 export const Default: StoryObj = {
   name: '基本',
-  parameters: { docs: { description: { story: '打開「操作」。數量、外開箭頭和快捷鍵各自成組，同一組右側只放同一種。刪除單獨排在最後。' } } },
+  parameters: { docs: { description: { story: '打開「操作」。數量、外開箭頭和快捷鍵各自成組。' } } },
   render: () => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

@@ -1,4 +1,3 @@
-// @story-trait-rationale: isInputLike -> Clearable — 「必填」那一段沒選時顯示紅框與「請選擇出貨倉庫」，選了就消失。檢查的時機整個欄位家族同一條，在 Field 展示「建立與更新時的表單驗證」操作(2026-12-23)
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Flag } from 'lucide-react'
@@ -58,7 +57,7 @@ function SelectErrorExample() {
 /* ── 可清除(可以留空的欄位才給清除鈕;必填的沒選就標出錯誤)── */
 export const Clearable: Story = {
   name: '可清除',
-  parameters: { docs: { description: { story: '可以留空的欄位才給清除鈕。按右側的 × 會回到「選擇狀態」，清單開著也一起收起；多選欄位清空後清單留著，可以接著選。必填的欄位不給清除。還沒選就離開會標出錯誤，像下面的出貨倉庫，選了就消失。' } } },
+  parameters: { docs: { description: { story: '按右側的 × 會回到「選擇狀態」，清單開著也一起收起；多選欄位清空後清單留著，可以接著選。必填的出貨倉庫還沒選就離開會標出錯誤，選了就消失。' } } },
   render: () => {
     const [value, setValue] = React.useState<string>('in_stock')
     return (
