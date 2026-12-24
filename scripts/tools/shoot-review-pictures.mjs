@@ -50,7 +50,7 @@ async function take(page, step) {
   if ('hover' in step) return void await at(step.hover).hover(o)
   if ('press' in step) { for (let i = 0; i < (step.times ?? 1); i++) await page.keyboard.press(step.press); return undefined }
   if ('type' in step) return void await page.keyboard.type(step.type)
-  if ('wait' in step) return void await page.waitForTimeout(step.wait)
+  if ('wait' in step) return void await page.waitForTimeout(step.wait) // 固定等待:拍圖的人在步驟裡自己寫的停頓(動畫走完、延遲出現的提示),沒有元素可以等
   if ('wheel' in step) { if (step.at) await at(step.at).hover(o); return void await page.mouse.wheel(...step.wheel) }
   if ('drag' in step) {
     const b = await at(step.drag).boundingBox(o)
