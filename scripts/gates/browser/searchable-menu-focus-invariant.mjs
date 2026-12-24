@@ -888,7 +888,7 @@ function pageProbe(arg) {
   if (op === 'clearGone') return !trigger.querySelector('button[aria-label="清除選取"], button[aria-label="清除全部"]')
 
   if (op === 'queryChars') {
-    // 關鍵字取自清單裡第 2 個(沒有就第 1 個)一般選項的標籤文字 —— 本機過濾(label 子字串 / cmdk 模糊比對)與
+    // 關鍵字取自清單裡第 2 個(沒有就第 1 個)一般選項的標籤文字 —— 本機過濾(label 含有那一段字)與
     // story 的假後端(label + keywords 子字串)都一定留下它;字母或數字才用,最多三個候選(第一個不行才換下一個)。
     // 同一個標籤裡,優先用「也出現在最多其他選項標籤裡」的字:過濾後還剩 ≥ 2 列,多選才量得到第二次挑選(勾選框)
     const normal = options(popup()).filter(isNormal)
