@@ -957,21 +957,6 @@
       ]
     },
     {
-      "id": "design-system-components-widthcontainer-展示--popover-body-open",
-      "file": "widthcontainer-popover-body-open.png",
-      "rationale": "WidthContainer(BL-757):浮層主體裡的最大寬(開啟狀態;test-only)。",
-      "assertions": [
-        {
-          "name": "浮層主體已給 loose,WidthContainer 不再多加一層",
-          "type": "padding4Sided",
-          "selector": "[data-width-container]",
-          "symmetric": "horizontal",
-          "expected": 0,
-          "rationale": "width-container.spec.md「版面規則」浮層 body 那一條(BL-630);浮層主體漏設 --width-container-px 時這裡會變 16。"
-        }
-      ]
-    },
-    {
       "id": "design-system-components-columns-展示--notification-settings",
       "file": "columns-notification-settings.png",
       "rationale": "Columns(BL-757):設定頁裡的「通知」那一區 —— 放得下,三組排成一列。剛好門檻、換到下一列與改成一欄的那幾格見「寬窄對照」那一張。",

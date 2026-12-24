@@ -2,7 +2,7 @@
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
     "generatedAt": "2026-12-24T09:56:07.954Z",
-    "stories": 1059,
+    "stories": 1057,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
       "apps-template-appshell-dashboard--default",
@@ -930,8 +930,6 @@
       "design-system-components-treeview-設計規格--overview",
       "design-system-components-treeview-設計規格--size-matrix",
       "design-system-components-treeview-設計規格--state-behavior",
-      "design-system-components-widthcontainer-展示--popover-body-open",
-      "design-system-components-widthcontainer-展示--sheet-body-open",
       "design-system-components-widthcontainer-展示--switch-region-width",
       "design-system-components-widthcontainer-展示--wide-dialog-page-open",
       "design-system-components-widthcontainer-設計原則--usage-guidance",
@@ -1064,8 +1062,8 @@
       "design-system-tokens-uisize--overview",
       "design-system-tokens-uisize--product-alignment"
     ],
-    "storyIdsSha256": "b611096b70b8bac6c36f64fb632e7ef7af4e1f942765e64fcb422c0ddc1a7a15",
-    "fingerprints": 264,
+    "storyIdsSha256": "03c2df054f19a82c94bc0fda067f9d398fc0fd6ec9b5e2ff3a0eaf4d911a6eb1",
+    "fingerprints": 262,
     "linuxOnly": {
       "design-system-components-calendar-展示--team-week-view|color-contrast": "週檢視「宏達工業電話」事件方塊(data-calendar-event-id=w10)裡的時間字 <span data-calendar-time class=\"ms-[var(--calendar-gap)]\">上午9:30</span>:前景 #c36100(orange-7)/ 背景 #fff3e7(orange-1)/ 對比 3.82、14px normal —— 與同一則已登記的 6 個節點同一類(CAL154 登記的 U10:淺色淡底 + 第 7 階字;同一個方塊的外層字「宏達工業電話上午9:30」已是其中一個)。macOS 本機 axe 只計外層、不另計這個內層 span,Linux(CI)另計 —— 只有 Linux 量得到(原因推測是字寬,未在本機重現)。值 7 = dd6a92e4 的 CI 實測(run 46197925071,a11y 閘逐節點印出 7 個:黃 1、橙 4、綠 2,全是這一類)",
       "design-system-components-calendar-展示--toolbar-parts-default-composition|color-contrast": "與 team-week-view 同一個 Linux 量差:「宏達工業電話」事件方塊裡的時間字 <span data-calendar-time class=\"ms-[var(--calendar-gap)]\">上午9:30</span>(前景 #c36100 orange-7 / 背景 #fff3e7 orange-1 / 對比 3.82、14px normal),與同一則其餘 6 個節點同一類(U10:淺色淡底 + 第 7 階字,calendar.spec.md 已知例外);macOS 本機 axe 只計外層、Linux(CI)另計內層。值 7 = 3e02a5b2 的 CI 實測(run 46633927792,a11y 閘逐節點印出 7 個:黃 1、橙 4、綠 2)",
@@ -1288,8 +1286,6 @@
     "design-system-components-tooltip-設計規格--overview|color-contrast": 1,
     "design-system-components-treeview-展示--stepper|color-contrast": 1,
     "design-system-components-treeview-設計規格--color-matrix|color-contrast": 2,
-    "design-system-components-widthcontainer-展示--popover-body-open|color-contrast": 1,
-    "design-system-components-widthcontainer-展示--sheet-body-open|color-contrast": 1,
     "design-system-components-widthcontainer-展示--wide-dialog-page-open|color-contrast": 1,
     "design-system-components-widthcontainer-設計原則--usage-guidance|color-contrast": 1,
     "design-system-internal-command-展示--action-command|color-contrast": 4,
