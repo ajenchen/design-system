@@ -163,6 +163,23 @@ run_hook "$PROD_TSX" 'export const A = () => <>
   ><b style={{ color: "#111" }}>報價</b></p>
 </>'
 expect_block "7g. 放行的標籤裡面另一個元素 → 照擋" '第 5 行'
+run_hook "$PROD_TSX" 'export const A = () => <>
+  {/* @ds-misuse-allow: 對外報價單的列印色票 */}
+  <Popover
+    content={
+      <div>
+        <p style={{ color: "#111" }}>甲</p>
+      </div>
+    }
+    style={{ color: "#222" }}
+  >x</Popover>
+</>'
+expect_block "7g2. 放行的標籤,屬性裡另外寫的元素 → 照擋,只指名它那一行" '寫死色值(第 6 行)'
+run_hook "$PROD_TS" '// @ds-misuse-allow: 比對反引號,不是介面上的資料表
+export const TICK = "`"
+export const BODY = "<table><thead><tr><th>項目</th></tr></thead></table>"
+export const OTHER = `x`'
+expect_block "7h2. 放行的那一行有單獨一個反引號的字串 → 下一行照擋" '<table>'
 run_hook "$PROD_TS" '// @ds-misuse-allow: 文件內文的 HTML,不是介面上的資料表
 export const BODY = `<table>
 <thead><tr><th>項目</th></tr></thead></table>`
