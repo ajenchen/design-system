@@ -41,6 +41,12 @@
 | P0 | P2E | 3 元件 | src/app/checkout/PromoButton.tsx:12 | 圖示按鈕沒有名稱 | `aria-label="套用折扣碼"` |
 | P1 | P2E | 3 元件 | src/app/checkout/Actions.tsx:55 | 「付款」與「儲存草稿」都是 `primary` | 「儲存草稿」改 `tertiary` |
 
+## 逐個元件對規格
+
+| 元件 | 讀了哪幾段、哪些參數 | 對不上的是哪一句(沒有就寫「無」) |
+|---|---|---|
+| `Dialog` | 禁止事項、A11y 預設、寫給產品的句子;`width`、`onOpenChange` | 無 |
+
 ## 要使用者決定(沒有就省略)
 
 | 目標 | 證據 | 建議 | 選了會怎樣 |

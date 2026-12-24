@@ -84,7 +84,7 @@ description: Audit product UI code (not the design system itself) for correct de
 
 ### Phase 1 — 逐維查
 
-7 維各查各的,可以同時做。兩維的建議互相打架時兩個都列出來,不自己挑一個。
+7 維各查各的,可以同時做。判斷類先逐個元件對規格,再逐類判(`references/audit-checks.md`「判斷類逐類判」)。兩維的建議互相打架時兩個都列出來,不自己挑一個。
 
 ### Phase 2 — Report
 
