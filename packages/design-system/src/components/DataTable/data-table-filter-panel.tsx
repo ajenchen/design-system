@@ -87,11 +87,11 @@ function extractColumns<TData extends RowData>(columns: ColumnDef<DataTableFeatu
     const meta = getColumnMeta(col)
     const type: ColumnType | undefined = meta?.type
     if (!type) continue
-    if (!columnAllowsFilter(col)) continue // 時間欄照列(存下來的條件要看得到欄名),能不能新選看 canPickColumn
     out.push({
       id,
       label: getColumnLabel(col, id),
       type,
+      closed: !columnAllowsFilter(col), // 關掉篩選的欄與時間欄照收(存下來的條件要看得到欄名與值),能不能新選看 canPickColumn
       options: meta?.options,
       people: meta?.people,
       includeTime: meta?.includeTime,

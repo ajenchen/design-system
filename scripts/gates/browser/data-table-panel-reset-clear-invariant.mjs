@@ -63,7 +63,8 @@
  *            「等於 / 大於 / 大於等於 / 小於 / 小於等於」都不命中(「不等於」未定案、不判);選了又全部取消的值([])= 沒填,不參與求值。
  *            條件沒帶 `datePrecision`(產品自己組的、以前存的)時,有給欄定義的日期欄「等於 / 不等於」照當天比,跟「當天或之前」同一個答案;
  *            文字欄一律比字串,同一天不同時刻的兩個 ISO 字串不相等。只有日期的值照當地那一天讀(在美洲時區量)。
- *        (10) 只有時間的欄不進篩選的欄位清單(filter-operators.spec.md「2026-05-02 v3 datetime 拍板」第 13 項;套日期的條件必定 0 筆)。
+ *        (10) 只有時間的欄不進篩選的欄位清單(filter-operators.spec.md「2026-05-02 v3 datetime 拍板」第 13 項;套日期的條件必定 0 筆);
+ *            關掉篩選的欄(`enableColumnFilter: false` / `meta.filterable: false`)也不進,但存下來的條件用到它時,那一列照樣顯示欄名與值。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS,含修前寫法:排序面板以 onReset 有無當「重置」渲染閘、
  *        兩個面板都沒有「清除全部」、欄位顯示面板以 resettable 開關 + 有隱藏欄當渲染閘、按下 = 全部顯示、只比也只還原顯示不管順序、
  *        按下不還原順序、搜尋要另外開才有、拖曳要另外開才有、拖曳在 consumer 的 columnOrder 上找位置、沒寫到的欄不列出來),
@@ -725,14 +726,28 @@ const MUTANTS = [
     what: '修前:只有時間的欄也列出來(條件是日期的,永遠 0 筆)',
     file: FILTER_GROUP,
     expectRed: ['filter-no-time-column'],
-    apply: (src) => replaceOnce(src, /canStartColumnFilter\(col\) \|\| col\.id === usedField/, 'true'),
+    apply: (src) => replaceOnce(src, /\(!col\.closed && canStartColumnFilter\(col\)\) \|\| col\.id === usedField/, '!col.closed || col.id === usedField'),
   },
   {
     id: 'filter-saved-time-column-dropped',
     what: '只有時間的欄一律不列,存下來的條件那一列變空白',
     file: FILTER_GROUP,
     expectRed: ['filter-saved-time-column'],
-    apply: (src) => replaceOnce(src, /canStartColumnFilter\(col\) \|\| col\.id === usedField/, 'canStartColumnFilter(col)'),
+    apply: (src) => replaceOnce(src, /\(!col\.closed && canStartColumnFilter\(col\)\) \|\| col\.id === usedField/, 'col.closed ? col.id === usedField : canStartColumnFilter(col)'),
+  },
+  {
+    id: 'filter-closed-column-listed',
+    what: '關掉篩選的欄照樣列在欄位清單裡',
+    file: FILTER_GROUP,
+    expectRed: ['filter-no-closed-column'],
+    apply: (src) => replaceOnce(src, /!col\.closed && canStartColumnFilter\(col\)/, 'canStartColumnFilter(col)'),
+  },
+  {
+    id: 'filter-saved-closed-column-dropped',
+    what: '修前:關掉篩選的欄整欄拿掉,存下來的條件那一列露出欄的代號、值空白又停用',
+    file: 'components/DataTable/data-table-filter-panel.tsx',
+    expectRed: ['filter-saved-closed-column'],
+    apply: (src) => replaceOnce(src, /    if \(!type\) continue\n/, '    if (!type || !columnAllowsFilter(col)) continue\n'),
   },
   {
     id: 'eval-empty-list-complete',
@@ -766,6 +781,10 @@ const FILTER_COLS = [
   { accessorKey: 'category', header: '類別', meta: { type: 'select', filterable: true, options: [{ value: 'Electronics', label: 'Electronics' }, { value: 'Furniture', label: 'Furniture' }] } },
   { accessorKey: 'standup', header: '站立會議', meta: { type: 'time', filterable: true } },
 ]
+// 關掉篩選的欄:兩種寫法各一欄
+const CLOSED_COLS = [...FILTER_COLS,
+  { accessorKey: 'code', header: '代號', enableColumnFilter: false, meta: { type: 'string' } },
+  { accessorKey: 'note', header: '備註', meta: { type: 'string', filterable: false } }]
 const SAVED_FILTER = { mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: 'c1', field: 'category', op: 'is', value: ['Electronics'] }] }
 const MODIFIED_FILTER = { mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: 'c1', field: 'category', op: 'is', value: ['Furniture'] }] }
 const EMPTY_FILTER = { mode: 'flat', conjunction: 'and', children: [] }
@@ -818,6 +837,9 @@ const SCENES = {
   'filter-first-prefill': { panel: 'filter', value: EMPTY_FILTER, prefill: 'category' },
   // 之前存下來、用了只有時間的欄的條件
   'filter-saved-time': { panel: 'filter', value: { mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: 'c0', field: 'standup', op: 'is_set', value: '' }] } },
+  // 之前存下來的條件用了後來關掉篩選的欄;第三條用一般的欄,量它的欄位清單
+  'filter-saved-closed': { panel: 'filter', cols: CLOSED_COLS, value: { mode: 'flat', conjunction: 'and', children: [
+    { kind: 'cond', id: 'k1', field: 'code', op: 'contains', value: 'A1' }, { kind: 'cond', id: 'k2', field: 'note', op: 'contains', value: '急件' }, NAME_COND('甲')] } },
   'filter-off':       { panel: 'filter', value: MODIFIED_FILTER, clearable: false },
   'filter-remove':     { panel: 'filter', value: FLAT('甲', '乙', '丙') },
   // 第二條的篩選值是兩個標籤(各有自己的 ×)
@@ -1626,6 +1648,18 @@ async function runChecks(page) {
     await scene('filter-saved-time')
     const shown = await page.evaluate(() => document.querySelector('[role="combobox"]')?.textContent.trim() ?? '')
     check('filter-saved-time-column', 'contract', '存下來的條件用了只有時間的欄 → 那一列的欄位顯示「站立會議」,不是空白', shown === '站立會議', { shown })
+    // 關掉篩選的欄同一條(data-table.spec.md「九之二」):存下來的條件看得到欄名與值、改得了,別的條件選不到它
+    await scene('filter-saved-closed')
+    const saved = await page.evaluate(() => {
+      const fields = [...document.querySelectorAll('[role="combobox"][aria-label="篩選欄位"]')].map((c) => c.textContent.trim())
+      return { fields, values: [...document.querySelectorAll('input[aria-label$="篩選值"]')].map((i) => ({ value: i.value, off: i.disabled })) }
+    })
+    check('filter-saved-closed-column', 'contract', '存下來的條件用了關掉篩選的欄 → 那一列照樣是欄名與可改的值,不是欄的代號', JSON.stringify(saved.fields) === JSON.stringify(['代號', '備註', '名稱']) && JSON.stringify(saved.values) === JSON.stringify(['A1', '急件', '甲'].map((value) => ({ value, off: false }))), saved)
+    await page.evaluate(() => [...document.querySelectorAll('[role="combobox"][aria-label="篩選欄位"]')].at(-1).focus())
+    await d.press('Enter')
+    await page.waitForSelector('[role="option"]')
+    const open = await page.evaluate(() => [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent.trim()))
+    check('filter-no-closed-column', 'contract', '別的條件的欄位清單沒有關掉篩選的「代號」「備註」', open.includes('名稱') && open.includes('類別') && !open.includes('代號') && !open.includes('備註'), { open })
   }
   // ── (8) 刪掉一條:焦點接到下一條 → 上一條 → 加條件鈕 ──
   for (const [sc, index, id, count, want, title] of [

@@ -5946,7 +5946,7 @@ function DataTableInner<TData extends RowData>(
     const columnMenu = columnMenuGroups(canSort ? columnMenuSortItems(sortingState, header.column.id) : [], {
       // `enableColumnMenu={false}` = 整張表關掉選單 → 清單恆空、每一欄都不畫 ⌄(排序區不受影響)
       enabled: enableColumnMenu,
-      canFilter: Boolean(onColumnFilterTrigger) && columnAllowsFilter(header.column.columnDef, table.options) && canStartColumnFilter(header.column.columnDef.meta),
+      canFilter: Boolean(onColumnFilterTrigger) && columnAllowsFilter(header.column.columnDef) && canStartColumnFilter(header.column.columnDef.meta),
       canHide: header.column.getCanHide(),
       // 2026-05-06 v11:Auto-fit 放 more menu(不綁 double-click,避免跟 click-to-sort 衝突);System columns 永遠 fixed 不顯此 item。
       canAutoFit: canResizeColumn(header.column),

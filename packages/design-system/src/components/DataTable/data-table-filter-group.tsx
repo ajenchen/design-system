@@ -38,6 +38,8 @@ export interface FilterColumn {
   id: string
   label: string
   type: ColumnType
+  /** 這一欄關掉了篩選(`lib/column-menu.ts` `columnAllowsFilter`):不能新選,存下來的條件照樣顯示 */
+  closed?: boolean
   options?: Array<{ value: string; label: string }>
   /** People pool for person/multiPerson filter picker(對齊 cell-registry meta.people SSOT)*/
   people?: Array<{ name: string; avatarUrl?: string; description?: string }>
@@ -113,8 +115,8 @@ function ConjunctionLabel({
 }
 
 // 只有時間的欄還沒有自己的條件,套日期的條件一定 0 筆 → 不能新選(filter-operators.spec.md「2026-05-02 v3 datetime 拍板」第 13 項)。
-// 例外:存下來的條件本來就用了它 → 那一列照樣看得到欄名,才知道要改或刪哪一條
-export const canPickColumn = (col: FilterColumn, usedField?: string): boolean => canStartColumnFilter(col) || col.id === usedField
+// 關掉篩選的欄(closed)也不能新選。例外:存下來的條件本來就用了它 → 那一列照樣看得到欄名,才知道要改或刪哪一條
+export const canPickColumn = (col: FilterColumn, usedField?: string): boolean => (!col.closed && canStartColumnFilter(col)) || col.id === usedField
 
 // ── FilterRow(flat 用 + group 內共用) ──────────────────────────────
 

@@ -41,9 +41,12 @@ interface ColumnSwitches {
 const metaOff = (column: ColumnSwitches, key: 'filterable' | 'resizable') =>
   (column.meta as Partial<Record<typeof key, boolean>> | undefined)?.[key] === false
 
-/** 這一欄可不可以篩選。⌄ 選單的「依此欄篩選」與篩選面板的欄位清單讀同一支。 */
-export function columnAllowsFilter(column: ColumnSwitches, table: { enableFilters?: boolean; enableColumnFilters?: boolean } = {}): boolean {
-  return column.enableColumnFilter !== false && !metaOff(column, 'filterable') && table.enableColumnFilters !== false && table.enableFilters !== false
+/**
+ * 這一欄可不可以篩選。⌄ 選單的「依此欄篩選」與篩選面板的欄位清單讀同一支。
+ * 只看逐欄的開關:整張表的 `enableColumnFilters` / `enableFilters` 關的是 TanStack 自己的逐欄篩選,篩選面板不走那一套,關了照樣能用。
+ */
+export function columnAllowsFilter(column: ColumnSwitches): boolean {
+  return column.enableColumnFilter !== false && !metaOff(column, 'filterable')
 }
 
 /** 這一欄可不可以調整寬度。⌄ 選單的「自動調整寬度」與欄寬把手讀同一支。 */
