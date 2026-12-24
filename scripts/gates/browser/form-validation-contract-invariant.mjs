@@ -395,7 +395,8 @@ const MUTANTS = [
   {
     id: 'sole-required-field-ignored', file: HOOK_FILE,
     what: 'hook 不看 soleRequiredField(需要填的欄位只有一個卻空白也可按 = 2026-11-17 前「新建一律可按」)',
-    expectRed: ['R-sole', 'T-invite'],
+    // 「沒填時停用」三處都靠它:評分、邀請成員對話框、專案設定的「新增成員」(T-tabs「沒選人時停用」)
+    expectRed: ['R-sole', 'T-invite', 'T-tabs'],
     apply: (src) => replaceOnce(src, /\(intent === 'update' \? !isDirty : false\) \|\| soleEmpty \|\| isSubmitting/, "(intent === 'update' ? !isDirty : false) || isSubmitting"),
   },
   {

@@ -1549,13 +1549,16 @@ function FocusCellDemo({ spreadsheet = true }: { spreadsheet?: boolean }) {
   })
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)]">
-      <form onSubmit={form.handleSubmit} className="flex items-end gap-[var(--layout-space-tight)]">
+      <form onSubmit={form.handleSubmit}>
+        {/* 輸入框與「前往」同在 Field 的控件那一格:「找不到」長在整排下面,「前往」留在輸入框那一行(data-table-invariants I45) */}
         <Field invalid={!!form.errors.sku}>
           <FieldLabel>SKU</FieldLabel>
-          <Input width={200} placeholder={`例:${FOCUS_CELL_ROWS[419].sku}`} {...form.getInputProps('sku')} />
+          <div className="flex gap-[var(--layout-space-tight)]">
+            <Input width={200} placeholder={`例:${FOCUS_CELL_ROWS[419].sku}`} {...form.getInputProps('sku')} />
+            <Button type="submit" variant="tertiary" disabled={form.submitDisabled}>前往</Button>
+          </div>
           <FieldError>{form.errors.sku}</FieldError>
         </Field>
-        <Button type="submit" variant="tertiary" disabled={form.submitDisabled}>前往</Button>
       </form>
       <DataTable
         apiRef={api}

@@ -6952,7 +6952,9 @@ function i61Measure(scope) {
  *   之後才看呼叫後的結果;呼叫前就已經在畫面裡 = 儀器失效(量不出捲動)。
  * 對照組(弄壞會紅;0.1.0-beta.155 補):test-data-table-invariants.mjs 在建置複本注入 ⑫ 試算表範例按「前往」後焦點一進表格就搬回輸入框
  *   (= focusCell 沒放焦點)→「格游標 + 焦點在表格裡」「之後按 ↓」必紅,「找不到的 SKU」「不進編輯」照綠;⑬ 量測頁吞掉表格裡的程式捲動
- *   (= focusCell 沒捲過去)→「一般模式:捲進畫面、焦點落在那一格」必紅。 */
+ *   (= focusCell 沒捲過去)→「一般模式:捲進畫面、焦點落在那一格」必紅。
+ * 範例的排法也在這裡守(2026-12-24):找不到時「前往」仍與輸入框同一行。⑫ 同一則另外把「前往」往下推 25px(= 修前按鈕在 Field 外面、
+ *   `items-end` 對到錯誤字底)→「找不到時『前往』仍與輸入框同一行」必紅。 */
 {
   const FC_URL = (id) => `${BASE}/iframe.html?id=design-system-components-datatable-展示--${id}&viewMode=story`
   const fcState = (cellId) => page.evaluate((cellId) => {
@@ -6973,6 +6975,12 @@ function i61Measure(scope) {
       error: [...document.querySelectorAll('[id$="-error"], [data-field-error]')].map((e) => e.textContent.trim()).filter(Boolean).join('|'),
     }
   }, cellId)
+  // 「前往」跟輸入框同一行:量兩者的上下緣差(「找不到」長在整排下面,不把按鈕往下推)
+  const goRow = () => page.evaluate(() => {
+    const input = document.querySelector('input[placeholder^="例:"]')?.closest('[data-field-mode]')?.getBoundingClientRect()
+    const go = [...document.querySelectorAll('button[type="submit"]')].find((b) => b.textContent.trim() === '前往')?.getBoundingClientRect()
+    return input && go && input.height > 0 && go.height > 0 ? { top: go.top - input.top, bottom: go.bottom - input.bottom } : null
+  })
   const goTo = async (sku, how = 'button') => {
     await page.fill('input[placeholder^="例:"]', sku)
     if (how === 'enter') { await page.focus('input[placeholder^="例:"]'); await page.keyboard.press('Enter') }
@@ -6998,6 +7006,9 @@ function i61Measure(scope) {
     const s2 = (await goTo('PRD-9999')).ok
     const n = await fcState('PRD-9999:price')
     record('I45', '試算表:找不到的 SKU → focusCell 回 false(畫面顯示「找不到這個 SKU」)、格游標不動', s2 && /找不到這個 SKU/.test(n.error) && !n.activeInTable && (n.cursor === null || n.cursor === before), JSON.stringify(n))
+    const row = await goRow()
+    if (!row) record('I45', '儀器', false, 'INSTRUMENT-FAIL 量不到輸入框或「前往」')
+    else record('I45', '試算表:找不到時「前往」仍與輸入框同一行(錯誤長在整排下面)', s2 && /找不到這個 SKU/.test(n.error) && Math.abs(row.top) <= 0.5 && Math.abs(row.bottom) <= 0.5, `上緣差 ${row.top}px、下緣差 ${row.bottom}px`)
   }
   // 一般模式(價格可就地編輯 → 價格格是 Tab 停靠點)
   await loadStory(FC_URL('focus-cell-probe'), '[data-data-table-outer] [data-cell-id]')
