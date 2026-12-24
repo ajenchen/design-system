@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:4bb3a54f77b01bf608d6c84f7bb2a26359e67290fedfac8e006260d65480d9fd",
+      "hash": "sha256:3d015ec9a5f5d10bb42dd814e9b955c619273c8f7e284ef7147dcf26a2b44e2d",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:44ab65fb7056772fabe4819c5e4b932e9e1866cb048675765e08c83f2eea1fe8",
+      "hash": "sha256:8840d93c169b5aca1396428115b39d0d64465084b332161fbfbde0f8bfcbce69",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132576,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:6b30aa73fa85662ae65dafb235094055682cba33613242745d7135edcb894c18",
+  "inputDigest": "sha256:242bb5cbe02d5dc3e0bfad4ee744a13663a43dac35b196ec1bc19982f6a0cfa8",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:2e8d6b431b496578180aa8a26eba5b85c7d2c41f6e3b05f087d01f5170345564",
+  "snapshotDigest": "sha256:7e67e3b3e835a7b2a61f447b344ef1f07f05aa05bc65b2b5b19281f4bdb75c8d",
   "sources": [
     {
       "hash": "sha256:a77806f9c7bef41e77e8e79a4b322a1f06170fba639a6b026a87b02f571b2bf9",
@@ -667,7 +667,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:94d1d387bf3e905bc166d50cf6427373bc7ac4c580e1eef729ce445a8ed352c7",
+      "hash": "sha256:2ce66e6b6dc9d1ed2125c69728cfc35f94c69e170a93fd2ca664d9bbb2102d3e",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3071,7 +3071,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 20,
-      "hash": "sha256:6a49ea027dabc07c3bd86a17325ddccd7cdbe02b0518b50c342ef4c86892af51",
+      "hash": "sha256:3c0d906ba391179b06f3e14bfd10732fc6551fd9911434f9084e0c3581ed1278",
       "id": "provider-neutral-memory",
       "mode": "0755",
       "ownerRepo": "design-system",
