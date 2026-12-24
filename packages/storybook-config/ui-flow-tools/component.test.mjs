@@ -240,13 +240,36 @@ test('觸發器複製使用者的原生標籤後，標籤裡的內容不算觸�
   assert.deepEqual(identify(svg), {})
 })
 
+// 分不清是元件還是使用的人畫的。跟確定不是元件的 {} 分開，面板才不會把「不知道」寫成「無」。
+const unsure = { unsure: true }
 test('元件收到會產生內容的函式時，最外層照標，裡面不猜', () => {
   const table = element(DataTable, { columns: [{ id: 'name', cell: (row) => row.name }] })
   const { div, span } = tree(table, 'div', () => {}, 'span')
-  assert.deepEqual([identify(div), identify(span)], [{ component: 'DataTable' }, {}])
+  assert.deepEqual([identify(div), identify(span)], [{ component: 'DataTable' }, unsure])
   // 事件處理和設定函式不產生內容。
   const plain = element(DataTable, { columns: [], onSelect: a, setOpen: a })
   assert.deepEqual(identify(tree(plain, 'div', 'span').span), { within: 'DataTable' })
+})
+
+test('表格的列、表頭格和儲存格是表格自己的，照標；格子裡的內容不猜', () => {
+  const role = (tag, name) => element(tag, name ? { role: name } : {})
+  const table = element(DataTable, { columns: [{ id: 'name', cell: () => {} }] })
+  const cell = [role('ul', 'row'), role('li', 'cell')]
+  const inside = { within: 'DataTable' }
+  const real = tree(table, role('section', 'table'), 'div', role('header', 'rowgroup'), role('p', 'none'), ...cell, 'span')
+  assert.deepEqual(['section', 'header', 'ul', 'li'].map((tag) => identify(real[tag])), [{ component: 'DataTable' }, inside, inside, inside])
+  // 沒有角色的外框和格子裡的內容，看不出是誰畫的。
+  assert.deepEqual(['div', 'p', 'span'].map((tag) => identify(real[tag])), [unsure, unsure, unsure])
+  // 函式畫出另一張表，或格子直接放在格子裡：都不是這張表的。
+  const other = tree(table, role('section', 'table'), ...cell, role('nav', 'table'), role('ol', 'row'), role('dd', 'cell'))
+  assert.deepEqual(['nav', 'ol', 'dd'].map((tag) => identify(other[tag])), [unsure, unsure, unsure])
+  assert.deepEqual(identify(tree(table, role('section', 'table'), ...cell, role('b', 'cell')).b), unsure)
+  // 最外層不是表格時，裡面的表格可能是函式畫的。
+  assert.deepEqual(identify(tree(table, 'section', role('nav', 'table'), ...cell).li), unsure)
+  assert.deepEqual(identify(tree(table, role('section', 'group'), ...cell).li), unsure)
+  // 格子自己借給提示當觸發點時，仍是這張表的格子。
+  const own = element(DialogTrigger, { asChild: true, children: cell[1] })
+  assert.deepEqual(identify(tree(table, role('section', 'grid'), cell[0], own, element('li', { ...cell[1].props, onFocus: a })).li), inside)
 })
 
 test('分不出觸發器是誰寫的時，跟旁邊的內部元素一樣不標', () => {
@@ -255,10 +278,10 @@ test('分不出觸發器是誰寫的時，跟旁邊的內部元素一樣不標',
   const copy = element('div', { ...piece.props, onFocus: a })
   // 表格收到會產生內容的函式：觸發器可能是表格自己寫的，也可能是函式回傳的。
   const table = element(DataTable, { actions: () => {} })
-  assert.deepEqual(identify(tree(table, 'section', trigger, copy).div), {})
+  assert.deepEqual(identify(tree(table, 'section', trigger, copy).div), unsure)
   // 中間隔著明確由別人放進去的容器時也一樣。
   const panel = element(Dialog, { children: trigger })
-  assert.deepEqual(identify(tree(table, 'section', panel, 'p', trigger, copy).div), {})
+  assert.deepEqual(identify(tree(table, 'section', panel, 'p', trigger, copy).div), unsure)
   // 確定是使用的人傳進來的，照舊標觸發器。
   const given = element(DataTable, { actions: () => {}, children: trigger })
   assert.deepEqual(identify(tree(given, 'section', trigger, copy).div), { component: 'DialogTrigger / SheetTrigger' })
@@ -266,7 +289,7 @@ test('分不出觸發器是誰寫的時，跟旁邊的內部元素一樣不標',
   const own = element(DialogTrigger, { asChild: true, children: element(forward) })
   assert.deepEqual(identify(tree(table, 'section', own, element(forward, { onClick: a }), 'button').button), { component: 'Button' })
   // 沒有觸發器的內部元素照舊不猜。
-  assert.deepEqual(identify(tree(table, 'section', 'span').span), {})
+  assert.deepEqual(identify(tree(table, 'section', 'span').span), unsure)
 })
 
 test('資料再多、層數再深，最外層的元件照標', () => {
@@ -293,7 +316,7 @@ test('資料多到讀不完時，只有內部不猜，直接包住的內容仍�
   const mine = element('p')
   const table = element(DataTable, { data: rows, children: mine })
   assert.deepEqual(identify(tree(table, 'div', 'span').div), { component: 'DataTable' })
-  assert.deepEqual(identify(tree(table, 'div', 'span').span), {})
+  assert.deepEqual(identify(tree(table, 'div', 'span').span), unsure)
   assert.deepEqual(identify(tree(table, mine).p), {})
 })
 

@@ -578,8 +578,10 @@ async function checkComponentNames(page, canvas) {
 
 /** 每個等待點都要有回饋，正常速度下不得閃出提示，卡住時說得出原因和下一步。 */
 // 用真的表格、觸發器與輪播，確認使用者自己的內容不被說成元件的內部。每則都有一個該認出的元件當對照。
+// 表格收到產品的函式：格子本身是表格的，格子裡的內容分不清是誰畫的。
+const TABLE_STORY = 'design-system-components-circularprogress-展示--inline-cell-loading'
 const OWNERSHIP = [
-  ['design-system-components-circularprogress-展示--inline-cell-loading', [['[role="cell"] span.text-fg-muted:not([data-ds-component])', null], ['[role="columnheader"] button', { component: 'ItemInlineActionButton' }]]],
+  [TABLE_STORY, [['[role="cell"] span.text-fg-muted:not([data-ds-component])', { unsure: true }], ['[role="cell"]', { within: 'DataTable' }], ['[role="columnheader"]', { within: 'DataTable' }], ['[role="columnheader"] button', { component: 'ItemInlineActionButton' }]]],
   // 選單列按鈕接手觸發器，觸發器再接手一般按鈕。樣子來自選單列按鈕，觸發器只加行為。
   ['design-system-components-sidebar-展示--icon-collapse', [['button[aria-label="帳號與設定"]', { component: 'SidebarMenuButton' }], ['button[aria-label="帳號與設定"] [data-sidebar="menu-label"]', null]]],
   ['design-system-components-carousel-展示--homepage-hero-banner', [['[aria-roledescription="slide"]', { component: 'CarouselItem' }], ['[aria-roledescription="slide"] > div', null]]],
@@ -609,8 +611,8 @@ async function checkOwnership(origin) {
           el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }))
         })
         await addonStep(`「${story}」選取 ${selector} 後，元件名稱沒有載入完成`, page.waitForFunction(() => window.__inspected?.layers && !window.__inspected.layers.names, null, { timeout: STEP_TIMEOUT_MS }))
-        const { component, within } = await page.evaluate(() => window.__inspected.layers.path.at(-1))
-        const got = { ...(component && { component }), ...(within && { within }) }
+        const { component, within, unsure } = await page.evaluate(() => window.__inspected.layers.path.at(-1))
+        const got = { ...(component && { component }), ...(within && { within }), ...(unsure && { unsure }) }
         if (JSON.stringify(got) !== JSON.stringify(expected ?? {})) wrong.push(`${story} ${selector}:應為 ${JSON.stringify(expected ?? {})}，實得 ${JSON.stringify(got)}`)
       }
     }
@@ -675,7 +677,7 @@ async function checkWaiting(origin) {
 }
 
 /** 元件和圖示的名稱比面板晚到。第一次選取時，從選到、出現等待提示到名稱到齊，下面的內容一次都不能移，標題區每一刻都要對齊。
- * rows 是名稱到齊後「元件」「圖示來源」的值，寫開頭的字。 */
+ * rows 是名稱到齊後「元件」「圖示來源」的值，寫開頭的字。空字串是留白，不能有字。 */
 const FIELD_STORY = 'design-system-components-combobox-展示--remote-search-hint'
 const LATE_NAMES = [
   // 位置和舊名都長，名稱到了不能多折一行。
@@ -694,6 +696,9 @@ const LATE_NAMES = [
   { width: 280, story: 'design-system-patterns-item-anatomy--inline-action-open-triggers', pick: '[data-probe="menu"] svg', title: '圖示', rows: ['ItemInlineActionButton 內', 'lucide-react舊名'], compare: 'button' },
   // 四個子層都有名稱。點兩顆頭像中間的空白，選到整排。
   { side: 'bottom', story: 'design-system-components-avatar-展示--modes', pick: 'div:has(> :nth-child(4):last-child)', at: { x: 56, y: 30 }, title: '水平排列', rows: ['無'] },
+  // 格子本身屬於表格。按住 Ctrl 點到裡面的字，分不清是誰畫的就留白，那一列照樣在，高度也不變。
+  { story: TABLE_STORY, pick: '[role="cell"]', at: { x: 4, y: 4 }, title: '儲存格', rows: ['DataTable 內'] },
+  { story: TABLE_STORY, pick: '[role="cell"] span.text-fg-muted:not([data-ds-component])', deep: true, title: '文字', rows: [''] },
 ]
 /** 標題區的規則，面板在右側和下方都一樣。第一行只有標題，最右邊是「父層」「階層」。往下每一列都是標籤和值：標籤對著值的第一行，
  * 值從同一條線開始，列和列之間是面板原有的那種線。整個元素的尺寸在下面第一個段落標題的最右邊。 */
@@ -721,7 +726,8 @@ const readHeader = (page, width) => page.evaluate((width) => {
       ...buttons.map((button) => ['「父層」「階層」和標題的中線相差', middle(button) - middle(title), 0]),
       ...rows.map((row) => {
         const [label, value] = row.children
-        return [`「${label.textContent}」和值的第一行，中線相差`, middle(label.firstElementChild ?? label) - middle(value.firstElementChild ?? value), 0]
+        // 留白的那一列沒有第一行，標籤對著整列的中線。
+        return [`「${label.textContent}」和值的第一行，中線相差`, middle(label.firstElementChild ?? label) - middle(value.textContent ? value.firstElementChild ?? value : row), 0]
       }),
       ...rows.map((row) => [`「${row.firstElementChild.textContent}」和標題的左緣相差`, rect(row.firstElementChild).left - path.left, 0]),
       ...values.map((left) => ['每一列的值，左緣相差', left - values[0], 0]),
@@ -741,7 +747,7 @@ async function checkLateNames(origin) {
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
     const wrong = [], starts = {}
-    for (const { side = 'right', width, story, pick, at, title, rows, compare } of LATE_NAMES) {
+    for (const { side = 'right', width, story, pick, at, deep, title, rows, compare } of LATE_NAMES) {
       if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
       await page.goto(`${origin}/?path=/story/${encodeURIComponent(story)}&panel=${side}`)
       if (width) await page.addStyleTag({ content: `.ds-devmode-root {width:${width}px !important}` })
@@ -753,7 +759,7 @@ async function checkLateNames(origin) {
       const files = /\/assets\/.*\.js/
       await page.route(files, (route) => gate.then(() => route.continue()))
       await page.locator(DEVMODE_TOGGLE).click()
-      await (title === '圖示' ? layer.dblclick() : layer.click({ position: at }))
+      await (title === '圖示' ? layer.dblclick() : layer.click({ position: at, modifiers: deep ? ['ControlOrMeta'] : [] }))
       const panel = page.locator('.ds-devmode-root')
       await instrumentStep(`「${story}」沒有選到「${title}」`, panel.locator('.path strong').filter({ hasText: new RegExp('^' + title) }).waitFor({ timeout: STEP_TIMEOUT_MS }))
       // 每次畫面更新都看一次，移過去又移回來也算。
@@ -788,7 +794,7 @@ async function checkLateNames(origin) {
       release()
       await addonStep(`「${story}」的名稱到齊後仍說明正在載入`, note.waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS }))
       const said = await panel.locator('.layers > .fact:not(.parts) > :last-child').allTextContents()
-      if (said.length !== rows.length || rows.some((text, i) => !said[i].startsWith(text))) wrong.push(`${where}名稱到齊後寫「${said.join('」「')}」，應該是「${rows.join('」「')}」`)
+      if (said.length !== rows.length || rows.some((text, i) => (text ? !said[i].startsWith(text) : said[i]))) wrong.push(`${where}名稱到齊後寫「${said.join('」「')}」，應該是「${rows.join('」「')}」`)
       await steady('等名稱到齊時')
       await layout('名稱到齊後')
       if (compare) {

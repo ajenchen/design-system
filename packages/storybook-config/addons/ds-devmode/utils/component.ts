@@ -167,8 +167,8 @@ function cloned(item: Passed, fiber: Fiber) {
 // React drops element owners in production. Recover the author from the props:
 // anything on the way down that the component received belongs to its caller.
 // When the props cannot tell, the answer is no: a missing name is better than a wrong one.
-// `maybe` asks for that case to be told apart from a certain no. It reads every item, so ask only when it matters.
-function owns(component: Fiber, path: Fiber[], maybe = false): boolean | 'maybe' {
+// 'maybe' keeps that case apart from a certain no.
+function owns(component: Fiber, path: Fiber[]): boolean | 'maybe' {
   const now = given(component.memoizedProps)
   const before = given(component.alternate?.memoizedProps)
   const items = [...now.items, ...before.items]
@@ -179,7 +179,6 @@ function owns(component: Fiber, path: Fiber[], maybe = false): boolean | 'maybe'
   // tile, a panel. Below its root nothing can tell the two apart.
   const unsure =
     inside && (!(now.complete && before.complete) || items.some((item) => typeof item.type === 'function' && !item.props))
-  if (unsure && !maybe) return false
   const theirs = path.some((fiber) =>
     items.some((item) =>
       item.props
@@ -208,16 +207,36 @@ function dresses(component: Fiber, path: Fiber[]) {
   return true
 }
 
+// ARIA fixes what a row or a cell must sit in. When that chain runs unbroken up to the component's own
+// root, the element is a piece of the table itself, so it can be named even when its content cannot.
+const holders: Record<string, string> = {
+  cell: 'row',
+  gridcell: 'row',
+  columnheader: 'row',
+  rowheader: 'row',
+  row: 'rowgroup table grid treegrid',
+  rowgroup: 'table grid treegrid',
+}
+function pieceOf(path: Fiber[]) {
+  const roles = path.filter((fiber) => HOST.has(fiber.tag)).map((fiber) => String(fiber.memoizedProps?.role ?? ''))
+  const [own, ...outer] = roles
+  if (!holders[own] || !outer.at(-1)) return false
+  const chain = outer.filter((role) => role && !/^(none|presentation|generic)$/.test(role))
+  return chain.every((role, i) => holders[i ? chain[i - 1] : own]?.split(' ').includes(role)) && !holders[chain.at(-1)!]
+}
+
 /**
  * `component` is the public component that renders this very element.
  * `within` is the public component whose own markup contains it.
  * Content passed into a container belongs to the caller and gets neither.
+ * `unsure` marks an element that a component around it may have drawn, or may have been given. Without
+ * it, no name means the element is not the design system's.
  * `icon` names the svg of an icon, whoever put it there.
  */
-export type Identity = { component?: string; within?: string; icon?: IconName }
+export type Identity = { component?: string; within?: string; unsure?: true; icon?: IconName }
 export function identify(el: Element): Identity {
-  const { component, within } = resolve(el)
-  return { ...(component && { component }), ...(within && { within }) }
+  const { component, within, unsure } = resolve(el)
+  return { ...(component && { component }), ...(within && { within }), ...(unsure && { unsure }) }
 }
 /** `slot`: the caller supplied this element and the component only merged its props into it. */
 function resolve(el: Element): Identity & { slot?: boolean } {
@@ -234,12 +253,12 @@ function resolve(el: Element): Identity & { slot?: boolean } {
     if (!root && component) break
     const name = registry!.get(fiber.elementType) ?? registry!.get(fiber.type)
     if (name) {
-      const mine = owns(fiber, path, !!trigger && !unsure)
-      if (mine === 'maybe') unsure = true
-      else if (mine) {
+      const mine = owns(fiber, path)
+      if (mine === true || (mine && pieceOf(path))) {
         if (!root) return { within: name }
         component = name
-      } else if (root && !component && fiber.memoizedProps?.asChild) {
+      } else if (mine) unsure = true
+      else if (root && !component && fiber.memoizedProps?.asChild) {
         // A Button rendered as the caller's own link is still that Button. A
         // trigger says nothing about the element. Prefer the component that wrote it.
         if (dresses(fiber, path)) {
@@ -253,7 +272,8 @@ function resolve(el: Element): Identity & { slot?: boolean } {
   if (component) return { component, slot }
   // Only a trigger is known. When a component around it may have written it, the
   // reader may never have used that trigger: leave it unnamed like its neighbours.
-  return trigger && !unsure ? { component: trigger, slot: true } : {}
+  if (unsure) return { unsure }
+  return trigger ? { component: trigger, slot: true } : {}
 }
 
 // Nothing but components stands between an icon and the svg it draws.
@@ -272,5 +292,5 @@ export function componentOf(el: Element, host: Element): Identity {
   const found: Identity = { ...identify(el), ...(icon && { icon }) }
   if (found.component || found.within || el === host || !host.contains(el) || !el.closest('svg')) return found
   const { component, slot } = resolve(host)
-  return component && !slot ? { ...found, within: component } : found
+  return component && !slot ? { ...(icon && { icon }), within: component } : found
 }

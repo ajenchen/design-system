@@ -527,7 +527,7 @@ function CodeView({ entries, p }: { entries: Entry[]; p: InspectPayload }) {
 
 type Emit = (name: string, arg?: unknown) => void
 const shapes = new Set(['path', 'line', 'polyline', 'polygon', 'circle', 'ellipse', 'rect', 'use'])
-type Identity = Pick<Layer, 'component' | 'within' | 'icon'>
+type Identity = Pick<Layer, 'component' | 'within' | 'unsure' | 'icon'>
 const nameOf = (name: string, { icon }: Identity) => (icon ? name + ' · ' + icon.name : name)
 // The code may still import an icon by an older name, so list those as well.
 const formerly = ({ icon }: Identity) => (icon?.was ? '舊名 ' + icon.was.join('、') : '')
@@ -574,8 +574,8 @@ function NamesNote({ names, brief }: { names: NonNullable<LayerContext['names']>
   )
 }
 
-/** Where the selected layer comes from. The rows are there from the first answer on and always say
- * something, so nothing below moves when names arrive after the pick. */
+/** Where the selected layer comes from. The rows are there from the first answer on, so nothing below
+ * moves when names arrive after the pick. An empty value means nobody can tell who drew the layer. */
 function Origin({ node, icon, names }: { node: Identity; icon: boolean; names?: LayerContext['names'] }) {
   const was = formerly(node)
   return (
@@ -583,7 +583,7 @@ function Origin({ node, icon, names }: { node: Identity; icon: boolean; names?: 
       <div className="fact">
         <span>元件</span>
         <div>
-          {originOf(node) ? <ComponentName node={node} /> : names ? <NamesNote key={names} names={names} /> : '無'}
+          {originOf(node) ? <ComponentName node={node} /> : names ? <NamesNote key={names} names={names} /> : !node.unsure && '無'}
         </div>
       </div>
       {icon && (
