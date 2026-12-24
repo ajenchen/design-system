@@ -133,7 +133,8 @@
   | Mantine | 1 | 1 | 1 | 1 | `.event {` `padding: 1px;`(<https://cdn.jsdelivr.net/npm/@mantine/schedule@9.8.3/esm/components/ScheduleEvent/ScheduleEvent.module.mjs.map>) |
 - **內容**:**標題在前**(研究第十節窄方塊實拍;MUI X `// Tall events stack the title over the full time range`,<https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/internals/components/event/time-grid-event/TimeGridEvent.tsx>;Syncfusion、DevExtreme 實拍同)。字級 `text-body` 一般字重、左右內距 8(同月格事件列)。寫幾行看那一天畫出來的長度(過夜事件看那一天的那一段):
   - ≥ 1 小時:第一行標題(24 高、置中)、第二行時間區間(`formatRange`,`eventTimeFormat`)。
-  - 不到 1 小時:一行「標題 開始時間」一起截斷,截斷時滑過 / 聚焦出完整標題提示(同月格截斷提示);不到 30 分的照 30 分畫(見「位置」),一樣寫這一行、字級不縮【SHORT-30(定)】。
+  - 不到 1 小時:一行「標題 開始時間」;不到 30 分的照 30 分畫(見「位置」),一樣寫這一行、字級不縮【SHORT-30(定)】。
+  - **先留標題**:時間(開始時間或區間)放不下就整個不寫,刪節號只會是標題的;標題被截斷才出完整標題的提示。跟月格「窄寬度」同一條規則:月格時間在前,看這一段的寬決定寫不寫;這裡標題在前,看那一行放不放得下。時間看左邊的刻度,讀屏名稱照舊寫時間,點開看得到【AI 推導:【EVENT-OPEN(定)】的提示「只在標題被截斷時才出」,使用者同一天也說有刪節號就該有提示,兩句同時成立,刪節號就只能是標題的】。
 - **過夜事件**:時間格裡分兩天畫(各畫在那一天的部分,開始那天畫到 24 時、隔天從 0 時起),斷開那一端直角(同【Q3(定)】「一律」)【AI 推導;月格【Q7(定)】「只畫在開始那天」不變 —— 時間格的刻度只到 24 時(畫過 24:00 的只有撐到最短長度的那一段,見「事件方塊」位置)】。
 - 點擊 / 滑過 / 唯讀 / 詳情 / `renderEventTile`:同月格(D7;`calendar.spec.md`「日期格與事件方塊」「事件詳情浮層」「renderEventTile 的鍵盤責任歸屬」)—— 自訂內容鋪滿方塊、裁在方塊裡。
 

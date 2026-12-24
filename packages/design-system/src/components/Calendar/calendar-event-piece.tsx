@@ -248,7 +248,7 @@ export function MonthEventPiece({
    * 週 / 日時間格裡的一塊(calendar-views.spec.md「事件方塊」【WEEK-LOOK(定)】):給了就不看 `grid`,畫成絕對定位的方塊 ——
    * 淡底(長條同一組色)、標題在前;屬於某個來源時字前面有一條來源色條(同長條,CLICKUP-BAR;與 WEEK-LOOK「沒有色條」的關係見
    * calendar-views.spec.md「事件方塊」【AI 解讀】);`lines` = 寫幾行字(長度 ≥ 1 小時 2 行:標題 / 時間區間;其餘 1 行「標題 開始時間」——
-   * 不到 30 分的照 30 分畫、一樣寫一行【SHORT-30(定)】)。
+   * 不到 30 分的照 30 分畫、一樣寫一行【SHORT-30(定)】)。時間那一段放不下就不寫,只留標題。
    */
   block?: { placement: TimeEventPiecePlacement; lines: 1 | 2; startText: string; rangeText: string } | null
   /**
@@ -310,16 +310,22 @@ export function MonthEventPiece({
     const blockClass = color === 'neutral'
       ? cn(CAT_EVENT_NEUTRAL.event, CAT_EVENT_NEUTRAL.open)
       : cn(CAT_EVENT[color], CAT_EVENT_OPEN[color])
-    const lines = block.lines === 2 ? (
+    // 時間放不下就整個不寫,刪節號只會是標題的(calendar-views.spec.md「事件方塊」內容):每一列固定一行高、可以換行、裁掉多的 ——
+    // 時間放得下就在同一行,放不下就換到看不見的下一行,不會截成半個時間,也不用量字寬。提示因此只看標題那一段。
+    const lines = (
       <>
-        <div className="flex items-center h-[var(--tag-height-md)]"><span ref={truncationRef} className="min-w-0 truncate">{event.title}</span></div>
-        <div data-calendar-time="" className="truncate">{block.rangeText}</div>
+        {/* 字列 24 高、但不超過方塊:半小時方塊只有 24 − 2 − 1 = 21 高,固定 24 會讓字偏下 1.5(2026-11-29 user 審核頁問「是否因為格子太小導致…文字…偏下」) */}
+        <div className="flex flex-wrap gap-x-[var(--calendar-gap)] h-[var(--tag-height-md)] max-h-full overflow-hidden">
+          <div className="flex items-center h-full max-w-full"><span ref={truncationRef} className="min-w-0 truncate">{event.title}</span></div>
+          {block.lines === 1 && <div data-calendar-time="" className="flex items-center h-full">{block.startText}</div>}
+        </div>
+        {block.lines === 2 && (
+          // 開頭那個零寬的空格子佔住第一行,時間區間放不下時才換得到下一行(一行裡唯一的一格不會換行)
+          <div className="flex flex-wrap h-[1lh] overflow-hidden before:content-[''] before:h-full">
+            <div data-calendar-time="" className="h-full whitespace-nowrap">{block.rangeText}</div>
+          </div>
+        )}
       </>
-    ) : (
-      // 字列 24 高、但不超過方塊:半小時方塊只有 24 − 2 − 1 = 21 高,固定 24 會讓字偏下 1.5(2026-11-29 user 審核頁問「是否因為格子太小導致…文字…偏下」)
-      <div className="flex items-center h-[var(--tag-height-md)] max-h-full">
-        <span ref={truncationRef} className="min-w-0 truncate">{event.title}<span data-calendar-time="" className="ms-[var(--calendar-gap)]">{block.startText}</span></span>
-      </div>
     )
     return (
       <Tooltip open={isTruncated ? undefined : false}>
