@@ -445,7 +445,7 @@ export function scene(
         return {
           ...place,
           badge: badge[place.index],
-          beside: stays ? beside[i] : { ...beside[i], ...lead(beside[i], place, frame, w) },
+          beside: stays ? beside[i] : { ...beside[i], ...lead(beside[i], place, frame, w, h) },
         }
       })
     }
