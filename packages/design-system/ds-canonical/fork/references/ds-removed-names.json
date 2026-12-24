@@ -370,6 +370,16 @@
     },
     {
       "kind": "prop",
+      "name": "readOnlyEvents",
+      "component": "CalendarEventTile",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/CalendarEventTileProps.readOnlyEvents",
+      "to": null,
+      "do": "<Calendar readOnlyEvents> 拿掉,事件一律點得開。原本只寫它的,改給 eventDetail(內建詳情)或 onEventClick(自己開)其中一個;不能改的事件或整個來源標 readOnly,詳情就只能看(全部都唯讀時 onEventChange 不會被呼叫,傳 () => {} 就好)。",
+      "spec": "src/components/Calendar/calendar.spec.md「日期格與事件方塊:可點或唯讀」"
+    },
+    {
+      "kind": "prop",
       "name": "lockDensity",
       "component": "ChromeHeader",
       "since": "0.1.0-beta.149",
