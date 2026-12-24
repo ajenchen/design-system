@@ -18,7 +18,7 @@ import {
   sessionFillPlan, sessionFillTargets, sessionIdOf, withSession,
   MERGE_PACKAGE_TRAILER, mergePointCoverage, packageTrailerCommits, packageTrailersOf,
   countCiRounds, fillPendingRounds, formatRounds, readCiRounds, roundRangeOf, roundsReadProblems,
-  fillMergeEntry, requiredFixesOf, requiredFixesProblems, backfillRounds, earlierRounds, readMergeRounds, recordRoundsTarget, packageReturnsOf, returnCountsOf, returnsProblems, promisesProblems, withPromise,
+  fillMergeEntry, requiredFixesOf, requiredFixesProblems, backfillRounds, ancestryOf, earlierRounds, readMergeRounds, recordRoundsTarget, packageReturnsOf, returnCountsOf, returnsProblems, promisesProblems, withPromise,
   citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK, workChanged, usageForDraft, draftUsageOf, fillDraftBudgets, noteUsageUnmeasured, bashWritesFiles } from '../../tools/agent-token-readback.mjs'
 import { draftShapeProblems, mergePointRecordCheck } from '../../gates/static/merge-point.mjs'
 import { branchMergeCommits, branchIntegrations, classifyMergePoints, compactCiCost, expandCiCost, formatDefenseHealthLines, versionStops, countLedgerReadings } from '../../lib/defense-health.mjs'
@@ -1596,6 +1596,11 @@ test('G-22 舊筆回填(真 git + 假 GitHub):head 已不在現在這條分支 �
     assert.deepEqual(roundsReadProblems(a, 2, 'x'), [])
     assert.equal(roundsReadProblems({ ...a, earlier: a.runs }, 2, 'x').length, 1, '同一輪同時寫在 runs 與 earlier → 紅')
     assert.deepEqual(earlierRounds({ runs, merge: merge(2, { covers: [] }), shas: [], has: () => true }), [], '沒有合回可對 → 不算')
+    // 祖先一次讀完再查,答案要跟逐對問 git 一樣(含讀不到的 commit)
+    const has = ancestryOf(io.git)
+    const all = [cover, head, fix, last, between, 'f'.repeat(40)]
+    for (const x of all) for (const y of all) assert.equal(has(x, y), x === y || io.git(['merge-base', '--is-ancestor', x, y]).ok, `${x} → ${y}`)
+    assert.ok(has(cover, last) && !has(last, cover), '對照組:兩個方向答案不同')
   } finally { rmSync(repo, { recursive: true, force: true }) }
 })
 

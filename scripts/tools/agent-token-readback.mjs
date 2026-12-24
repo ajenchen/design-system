@@ -2099,6 +2099,15 @@ export function earlierRounds({ runs, merge, shas, has }) {
     .map((run) => ({ id: String(run.id), sha: String(run.head_sha), attempts: Number.isInteger(run.run_attempt) && run.run_attempt >= 1 ? run.run_attempt : 1, conclusion: String(run.conclusion) }))
 }
 
+/** 一個 commit 的祖先一次讀完再查(輪數 × 合回數逐對問 git 要跑上千次、約 8 分鐘);讀不到那個 commit = 不是祖先,同 merge-base --is-ancestor 失敗。 */
+export function ancestryOf(git) {
+  const seen = new Map()
+  return (a, b) => {
+    if (!seen.has(b)) { const out = git(['rev-list', b]); seen.set(b, new Set(out?.ok ? out.stdout.split('\n') : [])) }
+    return a === b || seen.get(b).has(a)
+  }
+}
+
 /** earlierRounds 的讀法(I/O 注入):記的那一輪 → 分支與觸發 → 那條分支全部的 ci.yml 輪(逐頁讀滿 total_count)。讀不到 → null(量不到,不是 0 輪)。 */
 function readEarlierRounds({ merge, runId, shas, repository, githubBatch, git, ciWorkflowFile }) {
   const get = (path) => { const res = githubBatch([`repos/${repository}/${path}`])[0]; try { return res?.ok ? JSON.parse(res.text) : null } catch { return null } }
@@ -2109,7 +2118,7 @@ function readEarlierRounds({ merge, runId, shas, repository, githubBatch, git, c
     const body = get(`actions/workflows/${ciWorkflowFile}/runs?branch=${encodeURIComponent(run.head_branch)}&event=${run.event}&per_page=100&page=${page}`)
     if (!Array.isArray(body?.workflow_runs)) return null
     runs.push(...body.workflow_runs)
-    if (runs.length >= body.total_count) return earlierRounds({ runs, merge, shas, has: (a, b) => a === b || Boolean(git(['merge-base', '--is-ancestor', a, b])?.ok) })
+    if (runs.length >= body.total_count) return earlierRounds({ runs, merge, shas, has: ancestryOf(git) })
     if (!body.workflow_runs.length) return null
   }
   return null
