@@ -5960,6 +5960,14 @@ await loadStory(FRAME_URL, '[role="row"]')
   }
   const RED = 'rgb(200, 100, 0)'; const tint = await frameRead({ backgroundColor: RED }, null, look)
   record('I66', '底色:表身、釘選欄、黏頂表頭都疊產品的顏色', tint.body === RED && tint.lane.includes(RED) && tint.head.includes(RED) && tint.ring !== 'none', JSON.stringify(tint))
+  // class 沒變、樣式卻變的兩種:視窗先寬後窄(斷點)、滑過
+  const sheet = await page.addStyleTag({ content: '@media (max-width: 1200px) { [data-data-table-outer] { border-inline-width: 0 !important; background-color: rgb(0, 100, 200) !important } } [data-data-table-outer]:hover { border-color: rgb(200, 0, 0) !important }' })
+  const nowLook = () => page.evaluate((read) => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r((0, eval)(`(${read})`)(document.querySelector('[data-data-table-outer]')))))), String(look))
+  await page.mouse.move(1, 1); const wide = await nowLook(); const size = page.viewportSize(); await page.setViewportSize({ width: 1000, height: size.height }); const narrow = await nowLook()
+  record('I66', '斷點:先寬後窄,外框與底色跟著換', !wide.own && narrow.own && narrow.body === 'rgb(0, 100, 200)', JSON.stringify({ wide, narrow }))
+  await page.setViewportSize(size); const back = await nowLook(); const box = await page.locator('[data-data-table-outer]').first().boundingBox(); await page.mouse.move(box.x + 60, box.y + 60); const over = await nowLook(); await page.mouse.move(1, 1); const out = await nowLook()
+  record('I66', '拉回去就還原;滑過才換的外框滑過時有、離開就沒有', !back.own && over.own && over.line === '1px rgb(200, 0, 0)' && !out.own, JSON.stringify({ back, over, out }))
+  await sheet.evaluate((el) => el.remove())
   const bad = await frameRead({ borderWidth: '2px' }, '[data-data-table-outer][data-own-frame]::after { box-shadow: inset 0 0 0 1px red !important }', look)
   record('I66', '對照:最上層照舊畫預設那一圈,量得到', bad.ring !== 'none', JSON.stringify(bad))
 }
