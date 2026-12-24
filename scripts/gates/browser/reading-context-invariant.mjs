@@ -247,7 +247,7 @@ function runStatic() {
   return { files, rows: staticChecks(files) }
 }
 const STATIC_MUTANTS = [
-  { name: '欄位框寫回裸 border', expect: 'B1:field-wrapper.tsx', file: `${DS}/components/Field/field-wrapper.tsx`, from: "'bg-surface border-[length:var(--field-border-width)] border-border'", to: "'bg-surface border border-border'" },
+  { name: '欄位框寫回裸 border', expect: 'B1:field-wrapper.tsx', file: `${DS}/components/Field/field-wrapper.tsx`, from: "'border-[length:var(--field-border-width)] border-border'", to: "'border border-border'" },
   { name: 'InlineEdit 命中區寫回 -inset-px', expect: 'B2:inline-edit.tsx', file: `${DS}/components/InlineEdit/inline-edit.tsx`, from: '-inset-[var(--field-border-width)]', to: '-inset-px' },
   { name: 'DataTable 第一行盒的框寬寫回 2px', expect: 'B2:data-table.css', file: `${DS}/components/DataTable/data-table.css`, from: '--table-first-line: calc(1lh + 2 * var(--field-border-width));', to: '--table-first-line: calc(1lh + 2px);' },
   { name: '--field-control-py-md 寫回 − 1px', expect: 'B2:uiSize.css', file: `${DS}/tokens/uiSize/uiSize.css`, from: '--field-control-py-md: calc((var(--field-height-md) - 1lh) / 2 - var(--field-border-width));', to: '--field-control-py-md: calc((var(--field-height-md) - 1lh) / 2 - 1px);' },
