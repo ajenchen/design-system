@@ -2,6 +2,7 @@
 // @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#WithTabsInHeader (對話框標頭內含分頁:Tabs 包住整個 DialogContent、TabsContent 放進 DialogBody 並 mt-0)
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { WidthContainer } from './width-container'
 import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app-shell'
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
@@ -11,7 +12,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/compon
 import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
 import { AcmeSidebar, PageHeader, navLabel } from '@/design-system/components/AppShell/_demo-helpers'
 import { SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
-import { Field, FieldLabel, FieldDescription, FieldGroup } from '@/design-system/components/Field/field'
+import { Field, FieldLabel, FieldDescription, FieldError, FieldGroup } from '@/design-system/components/Field/field'
+import { useFormValidation, type UseFormValidationReturn } from '@/design-system/components/Field/use-form-validation'
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
@@ -49,58 +51,76 @@ const ROLE_OPTIONS: SelectOption[] = [
   { value: 'guest', label: '訪客(只能看指派給他的專案)' },
 ]
 
+// 本檔三張表單標了必填的欄位都接驗證:空白送不出去;更新表單沒改之前「儲存」停用(form-validation.spec.md「Submit Button 狀態」)
+const requiredText = (label: string) => (v: unknown) => (String(v).trim() ? undefined : `${label}必填`)
+
 function WorkspaceSettingsForm() {
-  const [timezone, setTimezone] = React.useState('Asia/Taipei')
+  const form = useFormValidation({
+    initialValues: { name: 'Acme 產品團隊', url: 'acme-product', timezone: 'Asia/Taipei', summary: '負責結帳流程、行動版 App 與內部工具的產品與工程團隊。' },
+    intent: 'update',
+    validate: { name: requiredText('工作區名稱'), url: requiredText('工作區網址') },
+    onSubmit: () => { toast({ variant: 'success', title: '工作區設定已儲存' }) },
+  })
   return (
-    <form aria-label="工作區設定" onSubmit={(e) => { e.preventDefault(); toast({ variant: 'success', title: '工作區設定已儲存' }) }}>
+    <form aria-label="工作區設定" onSubmit={form.handleSubmit}>
       <FieldGroup>
-        <Field required>
+        <Field required invalid={!!form.errors.name}>
           <FieldLabel>工作區名稱</FieldLabel>
-          <Input defaultValue="Acme 產品團隊" />
+          <Input {...form.getInputProps('name')} />
+          <FieldError>{form.errors.name}</FieldError>
         </Field>
-        <Field required>
+        <Field required invalid={!!form.errors.url}>
           <FieldLabel>工作區網址</FieldLabel>
-          <Input defaultValue="acme-product" />
+          <Input {...form.getInputProps('url')} />
           <FieldDescription>成員用 acme-product.acme.app 登入;改了之後舊網址 30 天內會自動轉過來</FieldDescription>
+          <FieldError>{form.errors.url}</FieldError>
         </Field>
         <Field>
           <FieldLabel>預設時區</FieldLabel>
-          <Select options={TIMEZONE_OPTIONS} value={timezone} onChange={setTimezone} />
+          <Select options={TIMEZONE_OPTIONS} {...form.getInputProps('timezone')} />
           <FieldDescription>議題截止日與週報寄送時間都照這個時區算</FieldDescription>
         </Field>
         <Field>
           <FieldLabel>工作區說明</FieldLabel>
-          <Textarea rows={3} defaultValue="負責結帳流程、行動版 App 與內部工具的產品與工程團隊。" />
+          <Textarea rows={3} {...form.getInputProps('summary')} />
         </Field>
       </FieldGroup>
       {/* 欄位 → 表單按鈕列 = loose × 2(layoutSpace.spec.md 規則 3「組 ↔ 組」;同 Field 展示「表單驗證」) */}
       <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
-        <Button type="submit" variant="primary">儲存變更</Button>
+        <Button type="submit" variant="primary" loading={form.isSubmitting} disabled={form.submitDisabled}>儲存變更</Button>
       </ButtonGroup>
     </form>
   )
 }
 
 function InviteMemberForm({ onSent }: { onSent: () => void }) {
-  const [role, setRole] = React.useState('member')
+  const form = useFormValidation({
+    initialValues: { email: '', role: 'member', note: '' },
+    soleRequiredField: 'email', // 需要填的只有 Email:空白時「寄出邀請」停用(同 Dialog 展示「邀請成員」)
+    validate: {
+      email: (v) => (!String(v).trim() ? 'Email 必填' : /^\S+@\S+\.\S+$/.test(String(v)) ? undefined : 'Email 格式不正確'),
+    },
+    onSubmit: () => { toast({ variant: 'success', title: '邀請已寄出' }); onSent() },
+  })
   return (
-    <form aria-label="邀請成員" onSubmit={(e) => { e.preventDefault(); toast({ variant: 'success', title: '邀請已寄出' }); onSent() }}>
+    <form aria-label="邀請成員" onSubmit={form.handleSubmit}>
       <FieldGroup>
-        <Field required>
+        <Field required invalid={!!form.errors.email}>
           <FieldLabel>Email</FieldLabel>
-          <Input type="email" placeholder="name@acme.com" />
+          <Input inputMode="email" placeholder="name@acme.com" {...form.getInputProps('email')} />
+          <FieldError>{form.errors.email}</FieldError>
         </Field>
         <Field>
           <FieldLabel>角色</FieldLabel>
-          <Select options={ROLE_OPTIONS} value={role} onChange={setRole} />
+          <Select options={ROLE_OPTIONS} {...form.getInputProps('role')} />
         </Field>
         <Field>
           <FieldLabel>附註</FieldLabel>
-          <Textarea rows={3} placeholder="會附在邀請信裡,例:下週一的 Sprint 規劃會議前先加入" />
+          <Textarea rows={3} placeholder="會附在邀請信裡,例:下週一的 Sprint 規劃會議前先加入" {...form.getInputProps('note')} />
         </Field>
       </FieldGroup>
       <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
-        <Button type="submit" variant="primary">寄出邀請</Button>
+        <Button type="submit" variant="primary" loading={form.isSubmitting} disabled={form.submitDisabled}>寄出邀請</Button>
       </ButtonGroup>
     </form>
   )
@@ -180,26 +200,30 @@ const PROJECT_VISIBILITY: SelectOption[] = [
   { value: 'private', label: '只有專案成員看得到' },
 ]
 
-function ProjectGeneralForm() {
-  const [visibility, setVisibility] = React.useState('team')
+const PROJECT_SETTINGS = { name: 'Q3 結帳流程改版', code: 'CHK', visibility: 'team', summary: '把結帳從四步收成兩步,並加入 Apple Pay 與 LINE Pay。' }
+const PROJECT_REQUIRED = { name: requiredText('專案名稱'), code: requiredText('專案代號') }
+
+function ProjectGeneralForm({ form }: { form: UseFormValidationReturn<typeof PROJECT_SETTINGS> }) {
   return (
     <FieldGroup>
-      <Field required>
+      <Field required invalid={!!form.errors.name}>
         <FieldLabel>專案名稱</FieldLabel>
-        <Input defaultValue="Q3 結帳流程改版" />
+        <Input {...form.getInputProps('name')} />
+        <FieldError>{form.errors.name}</FieldError>
       </Field>
-      <Field required>
+      <Field required invalid={!!form.errors.code}>
         <FieldLabel>專案代號</FieldLabel>
-        <Input defaultValue="CHK" />
+        <Input {...form.getInputProps('code')} />
         <FieldDescription>議題編號的前綴(例:CHK-128);改了之後舊編號仍會轉到新編號</FieldDescription>
+        <FieldError>{form.errors.code}</FieldError>
       </Field>
       <Field>
         <FieldLabel>誰看得到</FieldLabel>
-        <Select options={PROJECT_VISIBILITY} value={visibility} onChange={setVisibility} />
+        <Select options={PROJECT_VISIBILITY} {...form.getInputProps('visibility')} />
       </Field>
       <Field>
         <FieldLabel>專案簡介</FieldLabel>
-        <Textarea rows={3} defaultValue="把結帳從四步收成兩步,並加入 Apple Pay 與 LINE Pay。" />
+        <Textarea rows={3} {...form.getInputProps('summary')} />
       </Field>
     </FieldGroup>
   )
@@ -207,13 +231,33 @@ function ProjectGeneralForm() {
 
 /** initiallyOpen 只給 test-only「開啟狀態」用(參數不叫 defaultOpen,理由同 dialog.stories.tsx「長內容」那支的註解) */
 function ProjectSettingsDialog({ initiallyOpen = false }: { initiallyOpen?: boolean }) {
+  const [open, setOpen] = React.useState(initiallyOpen)
+  const [tab, setTab] = React.useState('general')
+  const form = useFormValidation({
+    initialValues: PROJECT_SETTINGS,
+    intent: 'update',
+    validate: PROJECT_REQUIRED,
+    onSubmit: () => {
+      toast({ variant: 'success', title: '專案設定已儲存' })
+      setOpen(false)
+    },
+  })
+  const handleOpenChange = (next: boolean) => {
+    if (next) { form.reset(); setTab('general') }
+    setOpen(next)
+  }
+  const save = () => {
+    // 必填的兩欄都在「一般」:人在「成員」時先切回去,錯誤才看得到、焦點才落得到那一欄(form-validation.spec.md 規則 8)
+    if (PROJECT_REQUIRED.name(form.values.name) || PROJECT_REQUIRED.code(form.values.code)) flushSync(() => setTab('general'))
+    void form.handleSubmit()
+  }
   return (
-    <Dialog defaultOpen={initiallyOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button variant="tertiary">專案設定</Button>
       </DialogTrigger>
       <DialogContent width="xl">
-        <Tabs defaultValue="general">
+        <Tabs value={tab} onValueChange={setTab}>
           <DialogHeader
             tabsSlot={
               <TabsList>
@@ -228,7 +272,7 @@ function ProjectSettingsDialog({ initiallyOpen = false }: { initiallyOpen?: bool
             {/* mt-0:DialogBody 已給標頭 → 內容那段距離(同 dialog.stories.tsx「標頭內含分頁」) */}
             <TabsContent value="general" className="mt-0">
               <WidthContainer maxWidth={FORM_MAX_WIDTH}>
-                <ProjectGeneralForm />
+                <ProjectGeneralForm form={form} />
               </WidthContainer>
             </TabsContent>
             <TabsContent value="members" className="mt-0">
@@ -239,9 +283,7 @@ function ProjectSettingsDialog({ initiallyOpen = false }: { initiallyOpen?: bool
             <DialogClose asChild>
               <Button variant="tertiary">取消</Button>
             </DialogClose>
-            <DialogClose asChild>
-              <Button variant="primary" onClick={() => toast({ variant: 'success', title: '專案設定已儲存' })}>儲存</Button>
-            </DialogClose>
+            <Button variant="primary" loading={form.isSubmitting} disabled={form.submitDisabled} onClick={save}>儲存</Button>
           </DialogFooter>
         </Tabs>
       </DialogContent>

@@ -92,7 +92,8 @@ function ServiceRatingForm() {
   })
   return (
     // 表單放進卡片(同 field.stories.tsx「表單驗證」兩張):按鈕下方 = 卡片自己的底內距(layoutSpace.spec.md 規則 4)
-    <form ref={formRef} tabIndex={submitted ? -1 : undefined} onSubmit={form.handleSubmit} className="w-80 border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]" aria-label="為這次服務評分">
+    // @focus-suppress N — 不適用(不可操作 → 問題一):表單只是焦點交接的程式落點,不能按、不在 Tab 順序 —— 用鍵盤送出時也不畫焦點框
+    <form ref={formRef} tabIndex={submitted ? -1 : undefined} onSubmit={form.handleSubmit} className="w-80 border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] focus-visible:outline-none" aria-label="為這次服務評分">
       <Field required invalid={!!form.errors.rating} mode={submitted ? 'readonly' : 'edit'}>
         <FieldLabel>整體滿意度</FieldLabel>
         <Rating {...form.getInputProps('rating')} />
