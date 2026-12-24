@@ -83,8 +83,11 @@
      算成鍵盤操作,點過的按鈕再按 Shift 就出框;`lib/pointer-focus-guard.ts` 只在三種地方掛這個屬性:DS 自己定義了「修飾鍵+點擊」的控件;
      唯讀欄位裡滑鼠給的焦點(2026-11-11,唯讀滑鼠點不畫;那裡的指示是欄位邊框,這條外描邊本來就被壓掉);
      滑鼠這一下點擊還沒結束時由程式給焦點的控件(Tabs 分頁、Slider 把手、DatePicker.Range 起訖兩顆、DropdownMenu 觸發鈕、DataTable 捲動停點)。
-     其餘元素永遠不帶它,行為與瀏覽器完全相同。用 focus-ring-inset 的元素寫 `focus-visible:not-data-pointer-focus:focus-ring-inset`。 */
-  :focus-visible:not([data-pointer-focus]) {
+     其餘元素永遠不帶它,行為與瀏覽器完全相同。用 focus-ring-inset 的元素寫 `focus-visible:not-data-pointer-focus:focus-ring-inset`。
+     第二行:驗證錯誤的欄位用鍵盤打開自己的浮層,焦點搬進浮層後照畫同一圈(field.spec.md「Error × focus 疊加 canonical」;
+     記號由 `lib/composite-field-focus.ts` 掛)。 */
+  :focus-visible:not([data-pointer-focus]),
+  [aria-invalid="true"][data-field-open][data-field-keyboard-open] {
     outline: 2px solid var(--ring);
     outline-offset: var(--stack-gap); /* 2px;「疊在一起的兩樣東西」之間的縫,全 DS 同一個 token(tokens/uiSize/uiSize.css) */
   }
@@ -176,6 +179,21 @@
 @utility focus-ring-inset {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
+}
+
+/* 往內畫、但元素的邊框正在說別的事(驗證錯誤的欄位:紅框 = 這格有錯):同一個 focus-ring-inset 掛在邊框裡面的圖層上,邊框留著。
+   直接掛在元素本身會把 1px 邊框蓋掉。SSOT:focus-canonical.md「框怎麼畫」的「框圖層」列。 */
+@utility focus-ring-inset-in-border {
+  position: relative;
+  outline: none;
+  &::before {
+    @apply focus-ring-inset;
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
 }
 
 /* 浮層陰影自己一層(2026-12-23)

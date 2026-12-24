@@ -431,9 +431,8 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             data-error={error ? '' : undefined}
             className={cn(
               fieldWrapperStyles({ mode: 'edit', variant: variant, size, error, width: fieldWidthVariant(width) }),
+              // 全域焦點框關不關由 fieldWrapperStyles 決定,這裡不另寫(同 combobox.tsx)
               'text-left cursor-pointer',
-              // @focus-suppress C — 這一行的元素**就是**那圈欄位外框;承擔者:自己(fieldWrapperStyles 的 focus-within:!border-primary,field-wrapper.tsx#fieldDefaultChromeCompounds)
-              'focus-visible:outline-none',
               className,
             )}
             // consumer 的 data-* 等先 spread;元件自己的 handler 列在後面、在 handler 內先呼叫 consumer 的

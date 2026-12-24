@@ -83,7 +83,7 @@ Material 3 的滑過底色與焦點框是兩個元素;有格游標的六家日�
 |---|---|---|
 | **鍵盤游標**停在任何可操作的東西上 —— 按鈕、選單／清單項(選中與否都一樣)、樹節點、表格格、tab、分頁鈕…;真 DOM 焦點或虛擬游標皆同 | **畫框**(DS 焦點框,往外或往內由「問題二」決定);**不上底色** | **user 2026-09-09 拍板**:「我基本上都說以畫框為主」「甚至我現在覺得都要畫框,但都不需要上底色,這樣反而更乾淨簡單吧？？？」 |
 | **插入點控件**(`<input>` 文字類 / `<textarea>` / `[contenteditable]`) | **不畫框**;指示 = 閃動的 caret,Field 家族再加欄位邊框轉 primary(`field-wrapper.tsx#fieldDefaultChromeCompounds`) | user 同上;怎麼判別見「問題一之二」B 類 |
-| **Field 家族控件本身**(Select / PeoplePicker / DatePicker / TimePicker / Combobox 關著時的觸發器 —— 欄位外框自己拿到焦點) | **不畫外框**;指示 = 邊框轉 primary(這圈就是它的框,「問題一之二」C 類),與同一個欄位可打字時相同,滑鼠與鍵盤都亮。**欄位自己的浮層開著時**維持同一個指示 —— 規則、記號與邊界只寫在 `components/Field/field.spec.md`「Field state machine SSOT」 | AI 依一致性推導:同一個 Field 家族只能有一種長相;浮層開著那一句 user 2026-11-12 採納。閘 `virtual-cursor-modality-invariant.mjs` G / H 段 |
+| **Field 家族控件本身**(Select / PeoplePicker / DatePicker / TimePicker / Combobox 關著時的觸發器 —— 欄位外框自己拿到焦點) | **不畫外框**;指示 = 邊框轉 primary(這圈就是它的框,「問題一之二」C 類),與同一個欄位可打字時相同,滑鼠與鍵盤都亮。**欄位自己的浮層開著時**維持同一個指示 —— 規則、記號與邊界只寫在 `components/Field/field.spec.md`「Field state machine SSOT」。**例外:驗證錯誤時畫** —— 邊框要留給錯誤色、不轉主色,所以改由全域外描邊當指示,只在鍵盤停上來時出現;範圍與浮層開著時怎麼辦住同一檔「Error × focus 疊加 canonical」 | AI 依一致性推導:同一個 Field 家族只能有一種長相;浮層開著那一句 user 2026-11-12 採納;驗證錯誤那一句 2026-12-24 使用者問「用另一種是不是比較ssot」,查證後照另一種。閘 `virtual-cursor-modality-invariant.mjs` G / H 段、`field-open-border-invariant.mjs` R 段(驗證錯誤) |
 | **唯讀的 Field 控件**(`<input readonly>` / `<textarea readonly>` / 唯讀三兄弟 Checkbox・Switch・RadioGroup / 唯讀觸發器 / NumberInput 唯讀值框 / 唯讀時只顯示值的 Slider、SegmentedControl —— 可 Tab、不可編輯) | **不畫外框**;指示 = **邊框轉主色 1px**(長相與可編輯的同一個欄位一樣),**只在鍵盤聚焦時畫 —— 滑鼠點不變**(點標籤、點過再按 Shift、Tab 進來後再點一下,都算滑鼠;點過之後真的按了鍵,框照「什麼時候畫(真焦點)」那列再出現)。焦點落在欄位裡**自己會畫框的東西**(LinkInput 的連結、PeoplePicker 的頭像)時由它自己的外描邊承擔,欄位邊框不亮(**只有唯讀這樣**;可編輯的欄位,裡面那顆畫自己的框時,欄位邊框照樣轉主色) | **長相**:user 2026-09-10「為何不是模擬 field control focus 的樣式？field control focus應該是 1px的 border？對吧？」。**什麼時候畫**:user 2026-11-11「確認 polaris真的就是這樣的話那就照你建議」(Shopify Polaris 唯讀滑鼠點不變、Tab 才亮)。落地住 `components/Field/field-controls.spec.md`;閘 `readonly-focus-pointer-invariant.mjs` |
 
 不在唯讀那一列:DataTable 試算表模式的格游標(滑鼠點唯讀格照樣移游標,`components/DataTable/data-table.spec.md`「試算表模式」);view 純顯示與 InlineEdit `editable=false` 本來就不可聚焦。
@@ -126,8 +126,6 @@ Material 3 的滑過底色與焦點框是兩個元素;有格游標的六家日�
 插入點控件(插入點就是指示)與浮層的殼(不可操作)不算刻意不畫,也列在「問題一之二」。
 指不出來就是 WCAG 2.4.7 違規。
 
-**已知例外(待定,記追蹤)**【AI 推導】:驗證錯誤、關著的下拉類欄位(Select / Combobox / PeoplePicker / TimePicker / 不能打字的 DatePicker),鍵盤走到時框維持錯誤色、畫面沒有變化,指不出承擔者。這一版畫面不改;範圍與之後怎麼補住 `../../src/components/Field/field.spec.md`「Field state machine SSOT」。
-
 ## 框怎麼畫(幾何與顏色的一張表)
 
 元件不自己寫值,只掛 class。守它的兩支閘:靜態 `scripts/gates/static/focus-geometry-invariant.mjs`(沒有第四種幾何)、
@@ -142,6 +140,7 @@ Material 3 的滑過底色與焦點框是兩個元素;有格游標的六家日�
 | 位置:往內,而且**元素自己的底色就是主色** | **1px `--on-emphasis` 白線,退 3px**,寫 `focus-visible:focus-ring-inset-emphasis`(日期格掛在填色格的 modifier 上:`[&>button]:focus-visible:focus-ring-inset-emphasis`) | 「填色元素上的內描邊」;現在是 DateGrid 的選中日 / 區間端點、SplitButton primary 的兩半 |
 | 圓角 | 跟著元素的 `border-radius` | `outline` 原生行為 |
 | 框圖層:框的一段被元素**自己**貼邊的內容疊住 | 幾何不變 —— 仍是 `focus-ring-inset`,改掛在與元素同形同大的 `::before` 上,被疊住的那一段(兩端各多 2px 縫)用遮罩挖空、露出真正的底。不能畫在元素本身:元素是那段內容的祖先,遮罩會連內容一起挖掉。目前唯一案例:FileItem compact 列底的進度條(FileUpload 清單列共用) | `components/FileItem/file-item.spec.md`「焦點框 × 貼著列底的進度條」;方向 user 2026-09-26 選,挖空與兩端的縫是 AI 推導 |
+| 框圖層:往內畫,但元素的邊框正在說別的事(驗證錯誤的紅框) | 幾何不變 —— 仍是 `focus-ring-inset`,掛在邊框**裡面**那一層 `::before` 上,寫 `focus-ring-inset-in-border`(`styles/base.css`);直接掛在元素本身會把 1px 邊框蓋掉。目前:表格格子與併排欄位組裡驗證錯誤的下拉類欄位【AI 推導】 | `components/Field/field.spec.md`「Error × focus 疊加 canonical」 |
 | 位置(捲動區:框被捲動內容裡**有定位的東西**蓋住) | 幾何不變 —— 仍是 `focus-ring-inset`,另在捲動區外層畫一層與捲動區同形同大、疊在捲動內容上面的框圖層(不挖空,框直接畫在內容上面;捲動區自己 `isolate`,內容收成一層)。框只畫在捲動區自己身上時,有定位的子孫(黏頂表頭、`relative` 的格與列)在它之後畫、蓋掉一段。目前:ScrollArea(Root 的 `::after`)、AppShell 主內容區(主欄的 `::after`)、SurfaceBody(外層 `data-surface-body-frame` 的 `::after`,2026-12-20);DataTable 的捲動停點是同一個做法(`dtScrollStopRing`,停點 0 大小、自己畫不出框) | `components/ScrollArea/scroll-area.spec.md`「A11y 預設」;機制 `scroll-area.tsx` Root、`app-shell.tsx` 主欄;閘 `scripts/gates/browser/scroll-area-tab-stop-invariant.mjs`(C 框畫出來)。2026-12-16 BL-510 |
 | 只准三種幾何 | 全域外描邊 / `focus-ring-inset` / 填色元素專用的 `focus-ring-inset-emphasis`;禁 `ring-offset-*`、禁 `focus-visible:ring-*`、禁手寫內描邊三件組(`outline-2` + `outline-offset-[-2px]` + `outline-ring`)、禁手寫其他退距 | `scripts/gates/static/focus-geometry-invariant.mjs` R1–R6 |
 | 什麼時候畫(真焦點) | 瀏覽器 `:focus-visible`,**只修正瀏覽器跟本規則不一樣的地方**(第一個:單獨按下的修飾鍵不算鍵盤操作),一共四個差異:<br>**第一個**:滑鼠點過再按 Shift、或 Shift+點同一顆,Chromium 會畫框(只把帶 Ctrl / Alt / ⌘ 的按鍵排除在外,<https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/core/input/keyboard_event_manager.cc>)→ 不畫;真的按了別的鍵才回來。掛在自己定義了「修飾鍵+點擊」行為的控件(DataTable 排序區、列勾選框、表格根節點)。<br>**第二個差異**:唯讀的 `<input>` / `<textarea>` 滑鼠點下去瀏覽器也判要畫 → 不畫(規則二「唯讀的 Field 控件」列;`installReadonlyPointerFocusGuard`,元件不用接線)。<br>**第三個差異**:元件在**指標按下的那一下**自己呼叫 `focus()`,瀏覽器可能判要畫 → 不畫(`installPointerPressTracking`;Tabs 分頁、Slider 把手、DropdownMenu 觸發鈕、DatePicker 範圍模式起訖兩顆、DataTable 捲動停點掛 `pointerFocusGuard`)。<br>**第四個差異**(2026-12-23):點欄位標籤時焦點由 `FieldLabel` 程式交給控件(`components/Field/field.spec.md`「一個 Field 放一組控件」),那一下是指標點的 → 不畫(`focusFromPointer`)。<br>四個差異都靠同一個屬性 `data-pointer-focus`:掛著就不畫。它只掛在碰得到這四個差異的控件上,全域外描邊已經認它(`:focus-visible:not([data-pointer-focus])`);**這種控件若是往內畫**,class 寫 `focus-visible:not-data-pointer-focus:focus-ring-inset`,其他往內畫的寫 `focus-visible:focus-ring-inset`。<br>另一件事,不算在這四個裡:浮層被滑鼠收起、程式把焦點還給開啟者時也不畫 —— 還焦點的程式自己帶 `focusVisible: false`(`keyboard-model-canonical.md`「關了之後焦點去哪」) | 元件不判斷模態;四個差異都由 `lib/pointer-focus-guard.ts` 補,各家出處在該檔。閘 `modifier-click-focus-invariant.mjs`、`readonly-focus-pointer-invariant.mjs`、`pointer-focus-ring-inventory.mjs`(都在 `scripts/gates/browser/`) |
@@ -239,6 +238,7 @@ B 類不需要再加一個框:1px 邊框轉色對頁面底色實測淺色 5.19:1
 
 關著的觸發器(`combobox.tsx`、`time-picker.tsx` 用 `fieldWrapperStyles` 的那個元素),**元素本身就是那圈欄位外框**,`focus-within:!border-primary` 在自己拿到焦點時也會命中 —— 它有畫,只是用邊框轉色。
 所以檢查範圍含自己,問的是「這圈指示存不存在」,不是「畫在誰身上」。邊框轉色就是它的框,全域 `:focus-visible` 外框要抑制(`field-wrapper.tsx` 的 `focus-visible:outline-none`),否則 Combobox 與 Select 類會長成兩種樣子。
+驗證錯誤時邊框不轉色,這圈指示就不存在 → 走到下表第 6 步:要畫(規則二那一列的例外)。
 
 ### 判斷程序:六個**查得到答案**的問題,照順序問,問到 yes 就停
 
@@ -321,6 +321,8 @@ B 類不需要再加一個框:1px 邊框轉色對頁面底色實測淺色 5.19:1
 | 分頁列的按鈕(上一頁 / 頁碼 / 下一頁) | **4**:鈕間 4px,沒有裁切邊 | **外 +2px** |
 | **Tag 的移除 ×** | **3**(sm **1**):16px 鈕住在有邊框、`overflow-hidden` 的 Tag 裡 | **內 −2px**,寫在 `tag.tsx` TagDismiss |
 | SplitButton 的兩半 | **0**:另一半緊貼著 | **內 −2px**;primary 白線退 3px |
+| 驗證錯誤的下拉類欄位,單獨一格 | **4**:上面是標籤、下面是錯誤訊息 | **外 +2px** |
+| 同一種欄位,在表格格子、併排欄位組裡 | **0**:格線 / 鄰居緊貼著 | **內 −2px**,畫在紅框裡面,寫在 `field-wrapper.tsx` naked × error 與 `field-control-group.tsx` |
 
 4.00 算放得下。**判準改版,一律連帶重跑上面這張結論表**:只改判準的敘述、不重判舊結論,文件就會自我矛盾。
 已經往內的站點也要驗:`focus-geometry-browser-audit.mjs` 會用往外的幾何重算,放得下就指名它。

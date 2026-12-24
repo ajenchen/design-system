@@ -98,9 +98,11 @@ export function fieldDefaultChromeCompounds(host: FieldChromeHost) {
         : 'bg-readonly border-[length:var(--field-border-width)] border-transparent focus-visible:not-data-pointer-focus:!border-primary'],
     },
     { mode: 'disabled' as const, variant: 'default' as const, className: ['framed-control', 'bg-disabled border-[length:var(--field-border-width)] border-transparent cursor-not-allowed'] },
-    // @focus-suppress C — error 態的 wrapper 自己拿到焦點(同上);承擔者:同一行的 focus-within:!border-error(紅框就是這個 tab stop 的框)
+    // 錯誤欄位的外框自己拿到焦點(關著的下拉類)時**不關**全域焦點框:紅框不變色,少了那一圈就看不出停在哪(field.spec.md「Error × focus 疊加 canonical」)。
+    // 四周沒有空間的兩處改畫在裡面:表格格子 = 下方 naked × error 那條、併排欄位組 = field-control-group.tsx。
+    // @focus-suppress B — 產品把這份外框直接掛在可以打字的元素上(contentEditable 編輯器,`:read-write`);承擔者:caret
     // error × 開啟中 = 維持 error 的聚焦框 `data-[field-open]:!border-error`(同 error:false 那條的開啟規則,錯誤勝過聚焦;default 與 naked 共用本條)
-    { mode: 'edit' as const, error: true as const, className: wrapper ? 'border-error hover:border-error-hover data-[field-open]:!border-error focus-within:!border-error focus-within:hover:!border-error focus-visible:outline-none' : 'border-error hover:border-error-hover focus-within:!border-error focus-within:hover:!border-error' },
+    { mode: 'edit' as const, error: true as const, className: wrapper ? 'border-error hover:border-error-hover data-[field-open]:!border-error focus-within:!border-error focus-within:hover:!border-error [&:read-write]:focus-visible:outline-none' : 'border-error hover:border-error-hover focus-within:!border-error focus-within:hover:!border-error' },
   ]
 }
 
@@ -197,8 +199,8 @@ export const fieldWrapperStyles = cva(
       },
       // error(2026-07-04 Q1 拍板,SSOT 集中):原散在各控件的 error border classes 因
       // focus-within:!border-primary(!important)被蓋 = dead code(聚焦永遠藍)。
-      // DS 邊框是唯一 error 載體 → error 勝 focus 的「顏色」通道。錯誤清除(edit-clears-error,
-      // useFormValidation)後自然回 focus 藍。
+      // DS 邊框是唯一 error 載體 → error 勝 focus 的「顏色」通道;看不到游標的欄位,鍵盤停在哪改由全域焦點框表示
+      // (field.spec.md「Error × focus 疊加 canonical」)。錯誤清除(edit-clears-error,useFormValidation)後自然回 focus 藍。
       error: {
         true: '',
         false: '',
@@ -254,6 +256,8 @@ export const fieldWrapperStyles = cva(
           'group-data-[row-mode=auto]/cell:!items-start',
         ],
       },
+      // 錯誤 × 表格格子:那一圈畫在紅框裡面(格子四周沒有空間,focus-canonical.md「問題二」)
+      { mode: 'edit', variant: 'naked', error: true, className: 'focus-visible:not-data-pointer-focus:focus-ring-inset-in-border data-[field-open]:data-[field-keyboard-open]:focus-ring-inset-in-border' },
       // @focus-suppress C — naked wrapper 自己聚焦(DataTable 儲存格裡的 Select / DatePicker 觸發器);承擔者:同一行 focus-within:!border-primary
       // 開啟中 = 維持聚焦的框(同 default 的 error:false 條註解;field.spec.md「Field state machine」表)
       // 靜止灰框 + 滑過(A55 從上一條移來):只在沒有錯誤時;有錯誤走共用錯誤條的紅框(閘 field-open-border-invariant.mjs 的 N 驗證錯誤兩列)

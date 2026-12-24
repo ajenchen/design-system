@@ -100,6 +100,8 @@ const FieldControlGroup = React.forwardRef<HTMLDivElement, FieldControlGroupProp
           // (聚焦那條 → 滑過那條 → 開著那條;2026-11-13 拿 repo 裝的 tailwindcss 4.2.2 編這幾個 class 實看)—— 只寫上一行的話,
           // 聚焦又被滑過的那一格會被滑過那條蓋回 3。下面兩條多帶一個條件、權重較高,不看排序。
           '[&>*:focus-within:hover]:z-[4] [&>*[data-field-open]:hover]:z-[4]',
+          // 驗證錯誤的成員,那一圈畫在紅框裡面:鄰居緊貼著,四周沒有空間(focus-canonical.md「問題二」;什麼時候畫 → field.spec.md「Error × focus 疊加 canonical」)
+          '[&>[aria-invalid=true]:focus-visible:not([data-pointer-focus]):not(:read-write)]:focus-ring-inset-in-border [&>[aria-invalid=true][data-field-open][data-field-keyboard-open]]:focus-ring-inset-in-border',
           // 停用 = 0(spec States 表),被滑過也是 0。認的是「成員本身停用」:成員自己帶原生 [disabled](Button),或成員裡的控制項帶
           // (Input 的 <input>)。**不認 <option disabled>**:成員裡的原生 <select> 帶它時說的是「這個選項不能選」,不是成員停用。
           // 2026-11-18 前寫 `:has([disabled])`,啟用的原生 <select> 被當成停用(實量與規則住 field-control-group.spec.md「選擇器覆蓋範圍」)。

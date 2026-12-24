@@ -425,7 +425,7 @@ Field 內的資料輸入控件共用的三 mode、size、focus、endAction、vie
 
 ## Field state machine SSOT(v13.3)
 
-**Canonical**(2026-07-04;查無 user 原話,AI 推導,BL-269):**聚焦壓過其他一切,除了 error**。無 error 時聚焦 = 藍;有 error 時聚焦維持紅(修錯中不可失去 error 訊號;為什麼連加粗都沒有 → 下方「Error × focus 疊加 canonical」)。開始編輯 → 清掉 error(`useFormValidation`)→ 自然回到聚焦的藍。唯一實作 = `field-wrapper.tsx` 的 compoundVariants,`error` 也是其中一個變體:控件只傳 `error` flag,不自己寫框色。
+**Canonical**(2026-07-04;查無 user 原話,AI 推導,BL-269):**聚焦壓過其他一切,除了 error**。無 error 時聚焦 = 藍;有 error 時聚焦維持紅(修錯中不可失去 error 訊號);看不到游標的欄位,鍵盤停上來時另外多一圈焦點框(下方「Error × focus 疊加 canonical」)。開始編輯 → 清掉 error(`useFormValidation`)→ 自然回到聚焦的藍。唯一實作 = `field-wrapper.tsx` 的 compoundVariants,`error` 也是其中一個變體:控件只傳 `error` flag,不自己寫框色。
 
 | State | Token | CSS |
 |---|---|---|
@@ -436,6 +436,7 @@ Field 內的資料輸入控件共用的三 mode、size、focus、endAction、vie
 | **自己的浮層開著(無 error)**:焦點留在欄位裡或已搬進浮層都算;滑過也不變 | `--primary`(= 聚焦的框)| `data-[field-open]:!border-primary`(error:false compound,default 與 naked 各一條)|
 | **error(edit 全程,含聚焦)** | `--error`;滑過且沒聚焦時 `--error-hover` | `border-error hover:border-error-hover focus-within:!border-error focus-within:hover:!border-error`(error:true compound)|
 | error × 自己的浮層開著(滑過也不變)| `--error`(不是 `--error-hover`)| `data-[field-open]:!border-error`(error:true compound,default 與 naked 共用)|
+| error × 鍵盤停在欄位外框上(看不到游標的欄位)| 框色照上兩列;外面多一圈 `--ring` | 全域 `:focus-visible`(error:true compound 只在宿主自己可以打字時關掉:`[&:read-write]:focus-visible:outline-none`)|
 
 **欄位自己的浮層開著 = 維持聚焦的框**(本節是這條規則的唯一出處;其他規格與程式註解只指過來,不重述):
 - **規則與優先序**:欄位 + 它自己打開的浮層(選單 / 月曆 / 時間面板)= 同一個欄位,所以浮層開著時外框維持聚焦的樣子,不看焦點留在欄位裡還是已搬進浮層,也不分欄位種類。優先序:錯誤 > 自己的浮層開著 = 聚焦 > 滑過 > 預設 —— 錯誤欄位開著仍是 `--error` 紅框;開著又滑過仍是聚焦的框。只有 wrapper 型宿主在編輯模式有這條(`<textarea>` 自己是宿主,沒有浮層)。來源:AI 建議、user 2026-11-12 採納。「離開欄位才算 blur」是同一個想法(`../../lib/composite-field-focus.ts` 檔頭)。
@@ -450,12 +451,12 @@ Field 內的資料輸入控件共用的三 mode、size、focus、endAction、vie
 - **世界級對照**(2026-11-12 讀原始碼):MUI X 日期 / 時間選擇器面板開著時直接把欄位設成聚焦(`focused: pickerContext.open ? true : undefined`,[useFieldInternalPropsWithDefaults.ts#L63](https://github.com/mui/mui-x/blob/e6febb3da510f52bffe6c742c3c8bc692b381f79/packages/x-date-pickers/src/internals/hooks/useField/useFieldInternalPropsWithDefaults.ts#L63));MUI Select 選單開著時不清掉 `focused`([SelectInput.js#L642-L643](https://github.com/mui/material-ui/blob/e2683473c5d0e1982ba90a7f093373a18859031a/packages/mui-material/src/Select/SelectInput.js#L642-L643))。Ant Design Select([select-input.ts#L48-L49](https://github.com/ant-design/ant-design/blob/b975f70f2e5101d638ce32662bde7f6eb2c9bf81/components/select/style/select-input.ts#L48-L49))、Carbon ComboBox([_combo-box.scss#L53-L63](https://github.com/carbon-design-system/carbon/blob/93583caf0925da6a08aac7c705beaae5001b79d7/packages/styles/scss/components/combo-box/_combo-box.scss#L53-L63))、Fluent UI v9 Combobox([useComboboxStyles.styles.ts#L70-L71](https://github.com/microsoft/fluentui/blob/6d02793e21251c1aecc33429ae2f9a8ed0e6469b/packages/react-components/react-combobox/library/src/components/Combobox/useComboboxStyles.styles.ts#L70-L71))開著時聚焦樣子也都在。相反的一處:Fluent 的 DatePicker 打開時把焦點送進月曆,欄位的聚焦樣子消失([useDatePicker.tsx#L449-L455](https://github.com/microsoft/fluentui/blob/d2375b2452d9b8882ed63d4f4e91d8f537379e27/packages/react-components/react-datepicker-compat/library/src/components/DatePicker/useDatePicker.tsx#L449-L455)),本規則不跟。逐家連結與讀法 → `governance/archive/2026-12-23-spec-moved/field.md`。
 - **併排欄位組**:聚焦或自己的浮層開著的那一格,框永遠四邊完整,滑到鄰居也不變。規則、來源與世界級對照住 `../FieldControlGroup/field-control-group.spec.md`「States」。
 
-**Error × focus 疊加 canonical**(2026-07-05;查無 user 原話,AI 推導,BL-269):錯誤欄位聚焦時**視覺完全不變**(紅框同色同寬,無加深 / 加粗 / ring / 暈)。
+**Error × focus 疊加 canonical**:紅框永遠不變(1px、同色,不加深、不加粗);**看不到游標的欄位,鍵盤停上來時在紅框外面多一圈全域焦點框**。多這一圈的來源:2026-12-24 使用者問「用另一種是不是比較ssot」,查證後照另一種(BL-966;另一種 = 紅框不動、外面加焦點框,原本的建議是紅框加粗)。
 
-- **依據**:DS 的聚焦 =「邊框換 primary、沒有第二個訊號」,同款機制的 Mantine 在這題也選不變([Input.module.css#L208-L215](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/packages/@mantine/core/src/components/Input/Input.module.css#L208-L215))。聚焦時保留紅再加訊號的三家(MUI 加粗 [OutlinedInput.js#L63-L65](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/OutlinedInput/OutlinedInput.js#L63-L65) / Ant 暈 [input/style/variants.ts#L99-L105](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/style/variants.ts#L99-L105) / Bootstrap 暈 [v5.3.8 mixins/_forms.scss#L24-L76](https://github.com/twbs/bootstrap/blob/v5.3.8/scss/mixins/_forms.scss#L24-L76)),一般聚焦本來就有第二個訊號可以染紅,DS 沒有。聚焦切成藍的 Carbon 靠框內紅 icon 補償([_text-input.scss#L72-L75](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/text-input/_text-input.scss#L72-L75)、[#L122-L124](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/text-input/_text-input.scss#L122-L124)),DS 沒有這個通道,所以也不採。
-- **已知,還沒有定(BL-966),這一版畫面不改**【AI 推導】:驗證錯誤、關著的下拉類欄位,鍵盤走到時看不出焦點在哪 —— 框照上面維持 `--error`,欄位裡又沒有閃動的插入點,畫面跟沒聚焦時一樣。
-  - **會這樣的**:Select、Combobox、PeoplePicker、TimePicker、不能打字的 DatePicker。**看得出來的**:焦點在打字處的欄位有閃動的插入點(Input、可打字的 DatePicker);日期區間的起、迄兩顆各自畫焦點框。
-  - **之後**:怎麼補還沒定。全 DS 的聚焦要加第二個訊號時一起處理(錯誤時把那個訊號染紅)。
+- **哪些欄位**:欄位外框自己拿到焦點的,也就是關著的下拉類 —— Select、Combobox、PeoplePicker、TimePicker、不能打字的 DatePicker。沒有錯誤時,邊框轉主色就看得出停在哪;有錯誤時邊框維持紅、欄位裡又沒有閃動的插入點,少了這一圈畫面跟沒聚焦時一樣。**焦點在打字處的不畫**(Input、Textarea、NumberInput、可打字的 DatePicker、打開後在欄位裡打字搜尋的 Select / Combobox / PeoplePicker、產品把外框直接掛在編輯器上的):插入點就是指示,再畫就有兩個。日期區間的起、迄兩顆本來就各自畫。
+- **怎麼畫**:就是全域焦點框,不另寫粗細、顏色與距離(`ds-canonical/references/focus-canonical.md`「框怎麼畫」);滑鼠點不出現。四周沒有空間的兩處照同檔「問題二」往內畫,畫在紅框裡面、紅框留著:表格格子(`field-wrapper.tsx` naked × error)、併排欄位組(`../FieldControlGroup/field-control-group.tsx`)。
+- **自己的浮層開著時**【AI 推導】:照上面「維持聚焦的框」同一個道理,維持打開前的樣子 —— 用鍵盤打開的,那一圈留著;用滑鼠點開的,沒有(點之前就有的照留)。焦點搬進浮層後瀏覽器不再當外框是聚焦的,所以由 `../../lib/composite-field-focus.ts` 掛記號 `data-field-keyboard-open`(元件不用接線)。
+- **紅框為什麼不變**(2026-07-05,查無 user 原話,AI 推導,BL-269):修錯時不能失去錯誤訊號。輸入框的聚焦只有「邊框換色」一個訊號,同款機制的 Mantine 也讓錯誤框維持不變([Input.module.css#L208-L215](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/packages/@mantine/core/src/components/Input/Input.module.css#L208-L215))。另外三家加的是自己輸入框本來就有的第二個訊號、把它染紅(MUI 加粗 [OutlinedInput.js#L63-L65](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/OutlinedInput/OutlinedInput.js#L63-L65) / Ant 暈 [input/style/variants.ts#L99-L105](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/style/variants.ts#L99-L105) / Bootstrap 暈 [v5.3.8 mixins/_forms.scss#L24-L76](https://github.com/twbs/bootstrap/blob/v5.3.8/scss/mixins/_forms.scss#L24-L76)),DS 的輸入框沒有,所以不為錯誤另造一種,用全 DS 本來就有的那一圈。聚焦切成藍的 Carbon 靠框內紅 icon 補償([_text-input.scss#L72-L75](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/text-input/_text-input.scss#L72-L75)、[#L122-L124](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/text-input/_text-input.scss#L122-L124)),DS 沒有這個通道,也不採。
 
 **反模式 ❌**:各元件自己寫 `open && 'border-primary'` / 在欄位外框上認 `data-[state=open]` 來換框色 / 在 `field-wrapper.tsx` 以外用 `data-[field-open]` 換框色 / 在 `../../lib/composite-field-focus.ts` 以外手寫這個記號。hook `check_field_family_invariants.sh` A.3 寫入當下擋,擋哪幾種寫法以 hook 本身為準。
 
@@ -492,7 +493,7 @@ Field 內的資料輸入控件共用的三 mode、size、focus、endAction、vie
 - Tab — focus 移進內部 control(Input / Select / DatePicker 等)
 - Esc 取消編輯等行為由 control 本身或放置它的 host(如 DataTable cell)實作,**不在 Field**
 
-**Focus**:Field 家族的焦點指示 = **欄位邊框轉主色**(1px;error 態維持紅),**不畫**全域 2px 外描邊;編輯態不分滑鼠鍵盤,唯讀態只在鍵盤聚焦時畫,欄位自己的浮層開著時維持同一個指示(上方「Field state machine SSOT」)。規則住 `field-controls.spec.md`「Focus 行為」;全 DS 的 owner = `ds-canonical/references/focus-canonical.md` 規則二。Field 不搶焦點,focus 由內部 control 自管。
+**Focus**:Field 家族的焦點指示 = **欄位邊框轉主色**(1px),**不畫**全域 2px 外描邊(唯一例外:error 態邊框維持紅,看不到游標的欄位改由全域外描邊表示鍵盤停在哪,見「Error × focus 疊加 canonical」);編輯態不分滑鼠鍵盤,唯讀態只在鍵盤聚焦時畫,欄位自己的浮層開著時維持同一個指示(上方「Field state machine SSOT」)。規則住 `field-controls.spec.md`「Focus 行為」;全 DS 的 owner = `ds-canonical/references/focus-canonical.md` 規則二。Field 不搶焦點,focus 由內部 control 自管。
 
 **SR 識別路徑**(由既有 aria 接線達成,見「FieldContext」與「驗證與 aria 屬性」段):focus 進 control 時 SR 可得完整資訊——label(`htmlFor`/`id` 連結)、required(control 的 `aria-required`)、invalid(`aria-invalid`)、description(`aria-describedby`)、error(`aria-errormessage`;`<FieldError role="alert">` 另在錯誤出現時即時播報)。required 星號本身 `aria-hidden`,SR 資訊來自 `aria-required` 非 `*` 字元。
 
