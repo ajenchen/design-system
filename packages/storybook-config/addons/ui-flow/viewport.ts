@@ -277,8 +277,8 @@ function camera(
       if (label.ratio === ratio || (endFrame && !near(label.area))) continue
       if (label.card && notes !== 'text') continue
       label.el.style.scale = String(ratio)
-      // A title keeps its size on screen, so a frame that grows has room for more of it.
-      if (label.title) label.el.style.maxWidth = 100 / ratio + '%'
+      // A title keeps its size on screen, and its row is as wide as the frame.
+      if (label.title) label.el.style.width = 100 / ratio + '%'
       label.ratio = ratio
     }
     // A dot only makes sense next to its text. While any of that lies outside

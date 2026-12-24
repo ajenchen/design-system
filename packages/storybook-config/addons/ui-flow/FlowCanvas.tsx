@@ -422,6 +422,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
                         <span>{f.number}</span>
                         <b>{state.title}</b>
                       </Control>
+                      {annotated && <ScreenInfo title={state.title} detail={state.detail} />}
                       <a
                         className="uf-play"
                         {...external(storyId, f.id, look)}
@@ -431,7 +432,6 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
                       >
                         <ExternalLink size={14} aria-hidden />
                       </a>
-                      {annotated && <ScreenInfo title={state.title} detail={state.detail} />}
                     </h3>
                     <button
                       className="uf-open"

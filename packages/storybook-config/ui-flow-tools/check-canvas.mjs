@@ -197,39 +197,68 @@ try {
     }
   }
 
-  // 看全圖時，畫面右邊還有位置，標題就不能截短。示範的標題都短，所以每張都換成剛好放得下與放不下的長度。
-  for (const [width, height] of [[1140, 506], [1440, 900], [1600, 900], [1920, 1080]]) {
+  // 標題列跟畫面在螢幕上一樣寬：標題從左緣開始，圖示固定在右邊，看得到的右緣對齊畫面右緣，外開在最外側。
+  // 標題放得下就整個看得到，放不下才截短，滑過有全文。示範的標題都短，所以每張再換成剛好放得下與放不下的長度。
+  const checkTitles = async (where) => {
+    const bad = await p.evaluate(() => {
+      const bad = []
+      const box = (one) => one.getBoundingClientRect()
+      // 差一點點也會出現刪節號，所以量文字本身，不看取整數的 scrollWidth。
+      const text = (title) => {
+        const range = document.createRange()
+        range.selectNodeContents(title)
+        return box(range).width
+      }
+      const cut = (title) => text(title) > box(title).width + 0.02
+      for (const h3 of document.querySelectorAll('[data-step] h3')) {
+        const [title, number] = [h3.querySelector('b'), h3.querySelector('.uf-title span')]
+        const kept = [title.textContent, number.textContent]
+        const say = (what) => bad.push(kept[0] + ' ' + what)
+        const frame = box(h3.parentElement)
+        const icons = [...h3.children].slice(1).filter((one) => box(one).width > 1)
+        const k = box(h3).width / h3.offsetWidth
+        const check = (long) => {
+          const [left, right] = [box(h3.children[0]).left - frame.left, box(icons.at(-1).querySelector('svg')).right - frame.right]
+          if (Math.max(Math.abs(left), Math.abs(right)) > 1)
+            say(`${long}沒有對齊畫面兩側，左邊差 ${left.toFixed(1)}，右邊差 ${right.toFixed(1)}`)
+          if ([title, ...icons].some((one, i, all) => i && box(one).left < box(all[i - 1]).right - 0.5)) say(long + '有東西疊在一起')
+        }
+        check('')
+        if (!icons.at(-1).matches('.uf-play')) say('最右邊不是外開')
+        if (icons.some((one) => box(one).width < 24 * k - 0.5)) say('的圖示不到 24 寬可以按')
+        if (!h3.children[0].title.startsWith(kept[0])) say('滑過看不到全文')
+        if (cut(title) && icons[0] && box(icons[0]).left - box(title).right > 12 * k) say('還有位置卻截短了')
+        if (box(number).width > 1) number.textContent = '02a2'
+        title.textContent = '長'.repeat(200)
+        const [room, each] = [box(title).width, text(title) / 200]
+        if (box(icons[0]).left - box(title).right > 12 * k) say('標題和圖示之間空著的位置沒有用到')
+        if (box(number).width > 1 && number.scrollWidth > number.clientWidth + 1) say('的編號被切掉')
+        check('標題很長時')
+        title.textContent = '長'.repeat(Math.floor(room / each))
+        if (cut(title)) say('放得下卻截短了')
+        title.textContent += '長'
+        if (!cut(title)) say('放不下卻沒有截短')
+        ;[title.textContent, number.textContent] = kept
+      }
+      return bad
+    })
+    assert.deepEqual(bad, [], where)
+  }
+  const resize = async (width, height) => {
     await p.setViewportSize({ width, height })
     await p.waitForFunction((w) => document.querySelector('.uf-world').offsetWidth === w, width)
+  }
+  for (const [width, height] of [[1140, 506], [1440, 900], [1600, 900], [1920, 1080]]) {
+    await resize(width, height)
     await get('全圖').click()
     await settle(p)
-    if (!(await p.locator('.uf-world[data-overview=true]').count())) continue
-    const cut = await p.evaluate(() => {
-      const issues = []
-      for (const h3 of document.querySelectorAll('[data-step] h3')) {
-        const name = h3.parentElement.dataset.step
-        const [title, button] = [h3.querySelector('b'), h3.querySelector('.uf-play')]
-        const kept = title.textContent
-        const frame = h3.parentElement.getBoundingClientRect()
-        const ratio = h3.getBoundingClientRect().width / h3.offsetWidth
-        const size = parseFloat(getComputedStyle(title).fontSize) * ratio
-        const beside = button.getBoundingClientRect().right - title.getBoundingClientRect().right
-        const fits = Math.floor((frame.width - beside - 2) / (size + 0.1 * ratio))
-        title.textContent = '長'.repeat(fits)
-        if (title.scrollWidth > title.clientWidth + 1) issues.push(name + ' 放得下 ' + fits + ' 個字卻截短了')
-        title.textContent = '長'.repeat(fits + 3)
-        if (title.scrollWidth <= title.clientWidth + 1) issues.push(name + ' 比畫面還長的標題沒有截短')
-        if (button.getBoundingClientRect().right > frame.right + 1) issues.push(name + ' 的標題超出自己的畫面')
-        title.textContent = kept
-      }
-      return issues
-    })
-    assert.deepEqual(cut, [], `${width}×${height} 看全圖`)
+    await checkTitles(`${width}×${height} 看全圖`)
+    await p.locator('[data-step] h3 > .uf-title').first().click()
+    await settle(p)
+    await checkTitles(`${width}×${height} 點標題放大後`)
   }
 
-  // 從最小一路放大到原尺寸，每一檔都要：標題放得下就整個看得到。空間不夠時先收兩個圖示旁的空白，圖示
-  // 剩自己的 14 寬，能按的寬度仍是 24。還不夠，二十個字寬以內的標題用滿整張畫面，圖示往右讓到外面；更長的
-  // 標題和看全圖時，圖示留在畫面裡。每一檔都把標題換成那時剛好放得下的長度，再換成放不下的。
+  // 從最小一路放大到原尺寸，每一檔都一樣。
   const fingers = await p.context().newCDPSession(p)
   const pinch = async (times) => {
     const at = (reach) => [500, 940].map((x, id) => ({ id, x: 720 + (x - 720) * reach, y: 520 }))
@@ -237,104 +266,19 @@ try {
       await fingers.send('Input.dispatchTouchEvent', { type, touchPoints: points })
     await settle(p)
   }
-  await p.setViewportSize({ width: 1440, height: 900 })
-  await p.waitForFunction(() => document.querySelector('.uf-world').offsetWidth === 1440)
+  await resize(1440, 900)
   await get('全圖').click()
   await settle(p)
   const shown = () => p.evaluate(() => document.querySelector('[data-step] img').getBoundingClientRect().width)
   for (let last = Infinity; (await shown()) < last - 0.5; await pinch(0.6)) last = await shown()
   const stops = new Set()
-  for (let i = 0; i < 60 && (await shown()) < data.width; i++) {
-    const { pct, bad } = await p.evaluate(() => {
-      const bad = []
-      const pane = document.querySelector('.uf-scroll').getBoundingClientRect()
-      const wide = (one) => one.getBoundingClientRect().width
-      // 差一點點也會出現刪節號，所以量文字本身，不看取整數的 scrollWidth。
-      const cut = (title) => {
-        const text = document.createRange()
-        text.selectNodeContents(title)
-        return wide(text) > wide(title) + 0.02
-      }
-      for (const h3 of document.querySelectorAll('[data-step] h3')) {
-        const [title, ...icons] = [h3.querySelector('b'), ...[...h3.children].slice(1).filter((one) => wide(one) > 1)]
-        const frame = h3.parentElement.getBoundingClientRect()
-        const k = wide(h3) / h3.offsetWidth
-        const kept = title.textContent
-        if (cut(title)) bad.push(kept + ' 截短了')
-        title.textContent = '長'.repeat(10)
-        const each = title.scrollWidth / 10 * k
-        const lead = title.getBoundingClientRect().left - h3.getBoundingClientRect().left
-        const gap = icons[0].getBoundingClientRect().left - title.getBoundingClientRect().right
-        const kits = icons.length * (gap + 14 * k)
-        const whole = document.querySelector('.uf-world').dataset.overview !== 'true' && Math.min(frame.width, 280 * k)
-        const room = Math.max(frame.width - kits, whole)
-        const fits = Math.floor((room - lead - 1) / each)
-        title.textContent = '長'.repeat(fits)
-        if (cut(title)) bad.push(`${kept} 的位置放得下 ${fits} 個字卻截短了`)
-        for (const icon of icons) {
-          const { left, right, top, bottom } = icon.getBoundingClientRect()
-          const y = (top + bottom) / 2
-          if (left < pane.left + 24 || right > pane.right - 24 || y < pane.top || y > pane.bottom) continue
-          const mine = (x) => icon.contains(document.elementFromPoint(x, y))
-          let [from, to] = [(left + right) / 2, (left + right) / 2]
-          while (mine(from - 0.5)) from -= 0.5
-          while (mine(to + 0.5)) to += 0.5
-          if (to - from < 24 * k - 1) bad.push(`${kept} 的圖示只剩 ${(to - from).toFixed(1)} 寬能按`)
-        }
-        title.textContent = '長'.repeat(fits + 3)
-        if (!cut(title)) bad.push(kept + ' 的位置放不下卻沒有截短')
-        if (Math.max(...icons.map((icon) => icon.getBoundingClientRect().right)) > frame.left + room + kits + 1)
-          bad.push(kept + ' 的圖示超出太多')
-        title.textContent = kept
-      }
-      return { pct: document.querySelector('.uf-pct').textContent, bad }
-    })
-    assert.deepEqual(bad, [], `縮放到 ${pct}`)
+  for (let i = 0; i < 60 && (await shown()) < data.width; i++, await pinch(1.08)) {
+    const pct = await p.locator('.uf-pct').textContent()
+    await checkTitles('縮放到 ' + pct)
     stops.add(pct)
-    await pinch(1.08)
   }
   assert(stops.size > 20, '縮放沒有一檔一檔停下來，只量到 ' + [...stops].join(' '))
-  console.log(`標題從 ${[...stops][0]} 到 ${[...stops].at(-1)} 停了 ${stops.size} 檔，放得下的都整個看得到`)
-
-  // 點標題放大之後，標題要整個看得到。那張畫面有多寬，標題就能有多長，再長才截短。示範的標題都短，
-  // 所以把第一張的標題換成長的：一次剛好放得下，一次放不下。
-  for (const [width, height] of [[1140, 506], [1620, 686], [1920, 1080]]) {
-    await p.setViewportSize({ width, height })
-    await p.waitForFunction((w) => document.querySelector('.uf-world').offsetWidth === w, width)
-    await p.locator('[data-step] h3 > .uf-title').first().click()
-    await settle(p)
-    const cut = await p.evaluate(() => {
-      const issues = []
-      const measure = (h3) => {
-        const frame = h3.parentElement.getBoundingClientRect()
-        const text = h3.querySelector('b')
-        const number = h3.querySelector('.uf-title span')
-        const last = h3.lastElementChild.getBoundingClientRect()
-        const row = h3.getBoundingClientRect()
-        const name = h3.parentElement.dataset.step
-        if (number.scrollWidth > number.clientWidth + 1) issues.push(name + ' 的編號被切掉')
-        if (Math.max(row.right, last.right) > frame.right + 1) issues.push(name + ' 的標題超出自己的畫面')
-        return { cut: text.scrollWidth > text.clientWidth + 1, room: frame.right - last.right }
-      }
-      for (const h3 of document.querySelectorAll('[data-step] h3')) {
-        const { cut, room } = measure(h3)
-        if (cut && room > 1) issues.push(h3.parentElement.dataset.step + ' 的標題還有位置卻截短了')
-      }
-      const h3 = document.querySelector('[data-step] h3')
-      const [title, number] = [h3.querySelector('b'), h3.querySelector('.uf-title span')]
-      const kept = [title.textContent, number.textContent]
-      number.textContent = '02a2'
-      const { width } = h3.parentElement.getBoundingClientRect()
-      const size = parseFloat(getComputedStyle(title).fontSize)
-      title.textContent = '長'.repeat(Math.floor((width - 130) / (size + 0.1)))
-      if (measure(h3).cut) issues.push('標題放得下卻截短了，字寬 ' + title.scrollWidth + ' 只看得到 ' + title.clientWidth)
-      title.textContent = '長'.repeat(Math.ceil((width + 40) / size))
-      if (!measure(h3).cut) issues.push('比畫面還長的標題沒有截短')
-      ;[title.textContent, number.textContent] = kept
-      return issues
-    })
-    assert.deepEqual(cut, [], `${width}×${height} 點標題放大後`)
-  }
+  console.log(`標題列從 ${[...stops][0]} 到 ${[...stops].at(-1)} 停了 ${stops.size} 檔，圖示都對齊畫面右緣`)
 
   // 下方面板拉到最上面會把畫布整個蓋住。收下來之後，要回到剛才放大的那張畫面。
   await p.setViewportSize({ width: 1140, height: 560 })
