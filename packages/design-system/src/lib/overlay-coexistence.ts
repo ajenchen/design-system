@@ -485,7 +485,9 @@ export function useKeptOverlayShard(active: boolean, keep: CoexistenceTargets | 
     const findKeptOverlay = createKeptOverlayFinder()
     const recognize = (event: Event) => {
       const chain = event.composedPath().filter((t): t is Element => t instanceof Element)
-      shard.current = findKeptOverlay(chain, keep().filter((el): el is Element => !!el))
+      const kept = findKeptOverlay(chain, keep().filter((el): el is Element => !!el))
+      // 鎖只在「滾到的地方 → shard」之間找捲得動的那一層;先認到的可能是捲動盒裡面的 listbox(搜尋框的 aria-controls 指著它),所以給浮層最外面的定位殼
+      shard.current = kept?.closest('[data-radix-popper-content-wrapper]') ?? kept
     }
     const options = { capture: true, passive: true }
     window.addEventListener('wheel', recognize, options)

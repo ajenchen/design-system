@@ -8,10 +8,12 @@ import { useCallback, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
 import { Button } from '@/design-system/components/Button/button'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { Popover, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { Select } from '@/design-system/components/Select/select'
+import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 
 const ASSIGNEES = Array.from({ length: 40 }, (_, i) => ({ value: `dept-${i + 1}`, label: `部門 ${i + 1}` }))
@@ -24,6 +26,7 @@ function Fixture() {
   const [inside, setInside] = useState('')
   const [aside, setAside] = useState('')
   const [assignee, setAssignee] = useState('')
+  const [watchers, setWatchers] = useState<string[]>([])
   return (
     <div style={{ display: 'flex', height: '100svh' }}>
       <div
@@ -67,6 +70,13 @@ function Fixture() {
           <FieldLabel>轉給部門</FieldLabel>
           <Select options={ASSIGNEES} value={assignee} onChange={setAssignee} />
         </Field>
+        <Field id="coexist-aside-search">
+          <FieldLabel>通知部門</FieldLabel>
+          <Combobox searchable searchIn="trigger" options={ASSIGNEES} value={watchers} onChange={setWatchers} />
+        </Field>
+        <SelectMenu multiple searchable options={ASSIGNEES} value={watchers} onValueChange={(next) => setWatchers(next as string[])}>
+          <Button id="coexist-aside-menu">加入部門</Button>
+        </SelectMenu>
         <Popover>
           <PopoverTrigger asChild><Button id="coexist-aside-filter">篩選評論</Button></PopoverTrigger>
           <PopoverContent><PopoverBody>

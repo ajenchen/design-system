@@ -567,7 +567,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
       <FieldMenuAlignScope enabled={align == null}>
       <PopoverContent
         ref={popupKeys.contentRef}
-        id={contentId}
+        {...(contentId && { id: contentId })} // 沒傳就留 Radix 自己的 id:觸發鈕的 aria-controls 指著它
         {...fieldFocus.popup}
         // B11:Tab 收起時不讓 Radix 在關閉動畫後把焦點搶回觸發欄位(焦點已走到下一格);指標挑選收起 → 還焦點不畫鍵盤框(Command 同一支);最後補量欄位的 blur
         onCloseAutoFocus={(e) => { popupKeys.onCloseAutoFocus(e); returnFocusToOpener(e, popupKeys.triggerRef.current); fieldFocus.popupClosed() }}
