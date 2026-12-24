@@ -23,7 +23,7 @@ import { cursorStaysReleased, startUpFromLastOption, useCursorReleaseOnDisabledP
 import { syncCommandRows, useListTabStop } from "./command-row-roles"
 import { EmptyTextContext, useEmptyText } from "./command-empty-text"
 import { ListCapContext, commandDialogHeight, useRegisterListCap } from "./command-dialog-height"
-import { CommandListContent, CommandSortsContext, commandFilter } from "./command-search"
+import { CommandOrderedContent, CommandSortsContext, commandFilter } from "./command-search"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { isOwnPointerTarget, keepFocusOnPointerPress } from "@/design-system/lib/pointer-press"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
@@ -509,7 +509,7 @@ const CommandList = React.forwardRef<
     {/* @focus-suppress A — 同 Command 根:cmdk 1.1.1 在第一次方向鍵後把 DOM 焦點搬到 list
         (`document.getElementById(listId).focus()`),殼同樣不該畫框;承擔者:CommandItem 的
         data-[selected=true]:focus-ring-inset(下方 CommandItem 的 cursorByKeyboard 分支;原寫行號 331 已過期)。 */}
-    <CommandPrimitive.List ref={setListRef} label={label} className={cn("overflow-x-hidden outline-none", className)} onKeyDown={(event) => { onKeyDown?.(event); onSpace(event) }} {...props}><CommandListContent>{children}</CommandListContent></CommandPrimitive.List>
+    <CommandPrimitive.List ref={setListRef} label={label} className={cn("overflow-x-hidden outline-none", className)} onKeyDown={(event) => { onKeyDown?.(event); onSpace(event) }} {...props}><CommandOrderedContent>{children}</CommandOrderedContent></CommandPrimitive.List>
   </ScrollArea>
   )
 })
@@ -534,17 +534,17 @@ const CommandEmpty = React.forwardRef<
   const size = sizeProp ?? inherited
   // 字串訊息登記到 Command 根的 live region(sr-only;根一直掛著)。元素 children(如 CommandLoading,自帶 role="status")
   // 這裡不登記,避免同一狀態播兩次(command-empty-text.ts)。本元件本身一直掛著(cmdk Empty 只在 0 筆時渲內容),所以 effect 不受筆數影響。
-  useEmptyText(typeof children === 'string' || typeof children === 'number' ? String(children) : null)
+  const isText = typeof children === 'string' || typeof children === 'number'
+  useEmptyText(isText ? String(children) : null)
   // 訊息列也住在群組裡(item-anatomy.spec.md「Group auto-separation」Pattern A:Command.List 沒有留白,8px 邊界留白
   // 只由群組提供;SelectMenu 的選項永遠在群組裡,連可建立列也是)。用 MenuGroup(不經 cmdk Group 註冊,Empty 槽只在
   // 0 筆時顯示、不需要 cmdk 的群組過濾)。
+  // 元素 children 可以放任何高度的內容,外框的高度卻是固定的(指令面板)或有上限(浮層):放不下時這一塊自己捲(command.spec.md「CommandDialog 的外框固定高」)。
   return (
-    <CommandPrimitive.Empty ref={ref} className={className} {...props} asChild={false}>
-      <MenuGroup>
-        {typeof children === 'string' || typeof children === 'number'
-          ? <MenuItem size={size} message>{String(children)}</MenuItem>
-          : children}
-      </MenuGroup>
+    <CommandPrimitive.Empty ref={ref} className={cn(!isText && 'flex min-h-0 flex-col', className)} {...props} asChild={false}>
+      {isText
+        ? <MenuGroup><MenuItem size={size} message>{String(children)}</MenuItem></MenuGroup>
+        : <ScrollArea fillX className="min-h-0"><MenuGroup>{children}</MenuGroup></ScrollArea>}
     </CommandPrimitive.Empty>
   )
 })
@@ -605,7 +605,7 @@ export function CommandEmptyStatus({ loading = false, text }: { loading?: boolea
 const CommandGroup = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Group>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Group>
->(({ className, heading, ...props }, ref) => {
+>(({ className, heading, children, ...props }, ref) => {
   const rowSize = useRowSize('md')
   return (
   <CommandPrimitive.Group
@@ -623,7 +623,9 @@ const CommandGroup = React.forwardRef<
       ? <MenuItem size={rowSize} header>{heading}</MenuItem>
       : heading}
     {...props}
-  />
+  >
+    <CommandOrderedContent>{children}</CommandOrderedContent>
+  </CommandPrimitive.Group>
 )
 })
 

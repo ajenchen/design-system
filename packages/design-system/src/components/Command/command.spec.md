@@ -25,7 +25,7 @@ Command 是**搜尋 + 鍵盤導覽的指令清單**——提供搜尋框、分�
 
 **Command 自己唯一的長相 = 反白**(cmdk `data-selected`):滑鼠搬來的反白 = 滑過底色 `bg-neutral-hover`;鍵盤搬來的 = 畫框 `focus-ring-inset`、不上底色,滑鼠停留列的底色一起消失。它是臨時的游標、不是選中,永遠不用 `bg-neutral-selected`;與選中底色疊加照 item-anatomy「選中 × 互動疊加」。規則 owner = `ds-canonical/references/focus-canonical.md` 規則一「兩類元件」+ 規則二,user 原話住 `../Menu/menu-item.spec.md`「狀態」表「鍵盤焦點／游標」列;由 `CommandItem` 依反白來歷分流(`hooks/use-input-modality.ts` `useCursorMover`),消費者不各自手刻。
 
-**搜尋字的前後空白與清空**:比對前去掉頭尾空白(cmdk 自己不去,「日本 」會找不到「日本」);搜尋字清空後清單回到原本的順序(cmdk 依分數直接搬 DOM、清空時不搬回去)。只管 cmdk 自己過濾的清單;`shouldFilter={false}` 的清單順序由 consumer 決定。實作 `command-search.tsx`
+**搜尋字的前後空白與清空**:比對前去掉頭尾空白(cmdk 自己不去,「日本 」會找不到「日本」);搜尋字清空後清單回到原本的順序(cmdk 依分數直接搬 DOM、清空時不搬回去),只搬位置、列不重掛 —— 焦點停在列裡的鈕上就留在那一顆,列自己記住的事也還在。只管 cmdk 自己過濾的清單;`shouldFilter={false}` 的清單順序由 consumer 決定。實作 `command-search.tsx`
 
 **分類**：Internal primitive——App **不從 root barrel front-door 直接 import** Command 家族;要 Command Palette 類 UX,經 per-component subpath `@qijenchen/design-system/components/Command` 取用 `CommandDialog`(自行包裝確認後使用,對齊 `../../../ds-canonical/rules/ui-development.md`「Root barrel front-door 排除」— internal ≠ 禁用)。
 
@@ -137,7 +137,7 @@ Consumer 保留 cmdk 原結構、使用 `<CommandInput>` / `<CommandList>` / `<C
   - **可調**:`CommandList` / `SelectMenu` / `Select` / `Combobox` / `PeoplePicker` 都收 `maxHeight`(數字 px 或字串),取代預設上限(可比預設高或矮);實際上限 = `capHeight(可用高, maxHeight)`,傳再大也不超出可用高 —— 與 `DropdownMenuContent` 的 `maxHeight` 同一個參數、同一條公式(`../../tokens/elevation/elevation.spec.md`「浮層高度上限」)。
   - 依據:user「這個最大高度本來就是可以讓消費者調整的對吧？那我們預設的最大高度就是取一個我們覺得最適合的吧？」(總帳 C9);半列原則 = Carbon 下拉清單展開高 5.5 列(<https://raw.githubusercontent.com/carbon-design-system/carbon/main/packages/styles/scss/components/list-box/_list-box.scss>)。
   - 切點會偏離半列的情況:有群組標題、或同一張清單混著單行與兩行列。
-  - **`CommandDialog` 的外框固定高**(0.1.0-beta.168;user 2026-12-24 逐字「指令面板也改成固定高度,可以嗎?可以」,前半是 AI 擬的題目):高 = 搜尋列 + 本條的清單上限(`maxHeight` 調過就跟著調過的走),視窗放不下時停在 Dialog 的上限(`../Dialog/dialog.spec.md`「最大高度(上限)」)。打字、0 筆、載入中外框與搜尋列都不動,項目不到上限時下方留白;理由是同一份規格的「高度軸」。實作 `command-dialog-height.ts`。
+  - **`CommandDialog` 的外框固定高**(0.1.0-beta.168;user 2026-12-24 逐字「指令面板也改成固定高度,可以嗎?可以」,前半是 AI 擬的題目):高 = 搜尋列 + 本條的清單上限(`maxHeight` 調過就跟著調過的走),視窗放不下時停在 Dialog 的上限(`../Dialog/dialog.spec.md`「最大高度(上限)」)。打字、0 筆、載入中外框與搜尋列都不動,項目不到上限時下方留白;`CommandEmpty` 放的內容比外框高時,那一塊自己捲;理由是同一份規格的「高度軸」。實作 `command-dialog-height.ts`。
 - **Dark mode / density**:全數經 MenuItem / CommandInput 的 token 連動。
 
 ## 常見誤解
