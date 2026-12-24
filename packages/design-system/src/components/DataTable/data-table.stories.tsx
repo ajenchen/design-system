@@ -1717,7 +1717,7 @@ export const SpreadsheetCursorContract: Story = {
 
 // (開發備忘,用一般註解:不進 Autodocs 的說明;2026-10-28 前寫成 JSDoc,讀者在 docs 頁看到的是這段開發備忘)
 // Issue 9 cell error system(2026-05-10):consumer-supplied `cellErrors` map shows error message
-// 14px text-error 在 view content 下方,gap-1 spacing。Edit cell 自動 clear visual error。
+// 14px text-error-text 在 view content 下方,gap-1 spacing。Edit cell 自動 clear visual error。
 // Multi-error 用 array → ul li 分行。aria-describedby + aria-invalid for AT。
 //
 // 錯誤訊息要跟那一格的資料對得上(之前 PRD-001 名稱明明有值卻報「不可為空白」、PRD-002 數量 112 卻報「必須 ≥ 0 / 目前小數」):
