@@ -31,7 +31,7 @@
  *            body 底下放一層 Toast 列的值(表上讀,`z-[60]`)蓋住拖影,拖影盒子在視窗內的每個取樣點都打到拖影(含超出對話框的部分)。
  *            這則 story 沒有 Toaster,所以用同值的一層代替真 Toast:比的是「拖影跟整頁比、在 Toast 那一層之上」,不是 sonner 本身(sonner 在整頁那一層由 A / B / C 量)。
  *          G 主內容區裡的全螢幕層(原始碼段,不需要 storybook;2026-12-24):層直接放 `<main>` 或放在主內容區的 ScrollArea 裡,
- *            沒聚焦與焦點停在捲動區時都蓋住右側面板與 AI 入口鈕;ScrollArea 的捲軸在 z 1 的黏頂列上面。
+ *            沒聚焦與焦點停在捲動區時都蓋住右側面板與 AI 入口鈕;ScrollArea 的捲軸與焦點框圖層在 z 1 的黏頂列上面;ScrollArea 捲到外層頁面 z 2 的黏頂頁首底下時,框圖層不畫到頁首上。
  *   紅: 任一條不符 → exit 1。`--selftest` 每個對照組都必須紅在它該紅的地方,少一個 = 量具沒在量它宣稱的東西 → exit 1:
  *       S:在原始碼注入未登記的值 / 在未登記的檔用已登記的值 / 拿掉一個成員 / 把 Toast 的值改到 Tooltip 之上 / 局部列塞 35 / 程式不再用某個登記值 /
  *         拖曳影像壓到 Tooltip 之下;同一個未登記值換六種非 utility 寫法注入(JSX 屬性、setProperty、cssText、樣板 CSS、簡寫、style['z-index'])、
@@ -411,6 +411,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   main: () => <Shell><Rows /><Full /></Shell>,
   area: () => inArea(true),
   bar: () => inArea(false),
+  under: () => <div data-outer="" className="relative h-[400px] w-[500px] overflow-auto"><div data-header="" className="sticky top-0 h-[60px] bg-surface" style={{ zIndex: 2 }}>頁首</div><ScrollArea data-area="" className="h-[300px] w-[400px]"><Rows /></ScrollArea><div className="h-[800px]" /></div>,
 }
 const w = window as any
 const root = createRoot(document.getElementById('root')!)
@@ -438,7 +439,27 @@ const layerRow = (show, scroller, focused) => ({
     return [Object.values(m.at).every((v) => v === '蓋住'), JSON.stringify(m.at)]
   },
 })
+/** 框圖層平常不接指標;量的時候讓它接,點到的是 ScrollArea 外層 = 框圖層在最上面 */
+const ringOnTop = async (page, d, scroll) => {
+  const style = await page.addStyleTag({ content: '[data-area]::after { pointer-events: auto !important }' })
+  await page.evaluate((y) => { const o = document.querySelector('[data-outer]'); if (o) o.scrollTop = y }, scroll)
+  await d.settle()
+  const m = await page.evaluate((y) => {
+    const area = document.querySelector('[data-area]'), a = area.getBoundingClientRect(), h = document.querySelector('[data-header]')?.getBoundingClientRect()
+    const at = (py) => document.elementFromPoint(a.x + 60, py) === area
+    return { control: at(a.bottom - 20), at: at(y ? h.bottom - 10 : a.y + 10), overlap: !y || a.y < h.bottom - 10 }
+  }, scroll)
+  await style.evaluate((e) => e.remove()) // 同一頁接著量別列,不留下來
+  return m
+}
+const ringRow = (id, show, scroll, want, what) => ({ id, group: 'layer', show, what, run: async ({ page, d }) => {
+  const m = await ringOnTop(page, d, scroll)
+  if (!m.control || !m.overlap) throw new InstrumentError(`情境沒造出來:${JSON.stringify(m)}`)
+  return [m.at === want, `最上面${m.at ? '是' : '不是'}框圖層`]
+} })
 const LAYER_ROWS = [
+  ringRow('G-ring-content', 'bar', 0, true, 'ScrollArea 的焦點框圖層在 z 1 的黏頂列上面'),
+  ringRow('G-ring-header', 'under', 30, false, 'ScrollArea 捲到外層 z 2 的黏頂頁首底下:焦點框圖層不畫到頁首上'),
   ...[false, true].flatMap((f) => [layerRow('main', '#app-shell-main', f), layerRow('area', AREA_VIEWPORT, f)]),
   { id: 'G-bar', group: 'layer', show: 'bar', what: 'ScrollArea 的捲軸在 z 1 的黏頂列上面', run: async ({ page, d }) => {
     const b = await page.locator('[data-area]').boundingBox()
@@ -456,6 +477,8 @@ const LAYER_MUTANTS = [
   { id: 'area-isolate', what: 'ScrollArea 捲動區恆 isolate(改動前)', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area', 'G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'rounded-[inherit] isolate focus-visible') },
   { id: 'area-isolate-on-focus', what: 'ScrollArea 捲動區只在聚焦時 isolate', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'rounded-[inherit] focus-visible:isolate focus-visible') },
   { id: 'bar-no-z', what: '捲軸沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-bar'], apply: (s) => replaceOnce(s, /'z-\[1\] flex touch-none/, "'flex touch-none") },
+  { id: 'ring-too-high', what: 'ScrollArea 的框圖層 z 20', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-header'], apply: (s) => replaceOnce(s, /after:z-\[1\] /, 'after:z-20 ') },
+  { id: 'ring-no-z', what: 'ScrollArea 的框圖層沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-content'], apply: (s) => replaceOnce(s, /after:z-\[1\] /, '') },
 ].map((m) => ({ ...m, group: 'layer' }))
 current = 'G'
 rec(await runSourceRows({ name: 'layer-order', harness: LAYER_HARNESS, rows: LAYER_ROWS, mutants: LAYER_MUTANTS, selftest: SELFTEST }) === 0, '主內容區裡的全螢幕層不被面板壓住(逐列見上)')

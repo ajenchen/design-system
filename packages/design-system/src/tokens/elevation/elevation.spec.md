@@ -255,7 +255,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 - 調整寬度把手:側欄直捲軸(`z-[2]`)疊在把手(`z-[1]`)之上,重疊那段由捲軸收。
 - 行事曆週 / 日時間格:事件方塊與「+N」方塊(`z-1`,後面的時段格不蓋住從前面畫下來的方塊)、現在時間線(`z-2`,疊在方塊上、不擋點擊;`../../components/Calendar/calendar-views.spec.md`)。
 - 看板範例:卡片的負責人頭像疊在整張卡的點擊範圍(標題鈕的 `::after`)上、黏頂的欄頭列疊在捲過去的卡片上(都是 `z-[1]`)。
-- 捲動區的焦點框圖層(ScrollArea 外層、AppShell 主欄的 `::after` = `z-20`;SurfaceBody 外層的 = `z-[1]`,它的捲動層 `isolate`;都不接指標):疊在捲動內容上面,框四邊都畫得出來。ScrollArea 與 AppShell 主內容區**不圈住**捲動內容:放在裡面的全螢幕層(`fixed`)要蓋得過右側面板與 AI 入口鈕;ScrollArea 外層也不圈住,捲軸的 z 值照舊跟外面的鄰居比(`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」捲動區列)。
+- 捲動區的焦點框圖層(AppShell 主欄的 `::after` = `z-20`,它不會放進另一個會捲的頁面;ScrollArea 外層的 = `z-[1]`,跟捲軸同層,捲到外層頁面的黏頂列底下時不穿出來,內容自己寫 2 以上的 z 值時蓋得住框;SurfaceBody 外層的 = `z-[1]`,它的捲動層 `isolate`;都不接指標):疊在捲動內容上面。ScrollArea 與 AppShell 主內容區**不圈住**捲動內容:放在裡面的全螢幕層(`fixed`)要蓋得過右側面板與 AI 入口鈕;ScrollArea 外層也不圈住,捲軸的 z 值照舊跟外面的鄰居比(`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」捲動區列)。
 - 浮層陰影自己那一層(`styles/base.css` `elevation-200-apart` 的 `::before`,`-1`:畫在浮層本體底下、不接指標):只在上一層是定位框時才拆開,而那個框自成疊放脈絡(Radix 的框 `position: fixed` 加 transform、AI 決策卡的框 `z-10`),所以不會沉到頁面底下(「浮層共用樣式」)。
 
 **逐對裁示**(要保證的關係;閘逐條量):
