@@ -1890,13 +1890,14 @@ export const NestedRows: Story = {
   },
 }
 
+// 只供量測(視覺標準圖比展開鈕的滑過樣子)。上緣的 pt-8 讓表格停在固定的位置,說明字的距離改了整塊不跟著移動
 export const NestedRowsExpanderHoverState: Story = {
   name: '巢狀列展開鈕：滑鼠移過狀態',
   tags: ['test-only'],
   render: () => {
     const [expanded, setExpanded] = React.useState<Record<string, boolean>>({})
     return (
-      <ExampleGroup className="max-w-3xl p-6">
+      <ExampleGroup className="max-w-3xl px-6 pb-6 pt-8">
         <ExampleCaption>
           真實滑鼠停在第一列的展開鈕，驗證弱化圖示只前進一階到次要文字色。
         </ExampleCaption>
