@@ -69,7 +69,9 @@ export const panelStyles = `
   & .fact > div {flex-wrap:wrap;gap:4px 10px}
   & .fact > :not(:first-child) {grid-area:1/2}
   & .fact > [aria-hidden] {visibility:hidden}
-  & .fact .token + .note {margin-left:-4px}
+  /* A name may arrive late, so these rows never grow a line. The former names are cut first. */
+  & .layers > .fact:not(.parts) > div {flex-wrap:nowrap}
+  & .fact .token + .note {flex-shrink:9999;margin-left:-4px}
   & .fact .note {overflow:hidden;text-overflow:ellipsis}
   & :is(.layers,[data-ds-spacing]) > .fact {padding:var(--pad) var(--gutter)}
   /* The page buttons go below the label only where it is too narrow for both, beside the second line of parts. */
