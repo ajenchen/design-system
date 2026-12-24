@@ -632,6 +632,14 @@ function LayerNav({
   React.useLayoutEffect(() => {
     if (expanded && trail.current) trail.current.scrollTop = trail.current.scrollHeight
   }, [expanded])
+  // Names that arrive later may wrap a row. A list opened before them scrolls instead of growing, so nothing below
+  // moves. Each row keeps its own height, or the lines of a wrapped one would run into the next.
+  React.useLayoutEffect(() => {
+    const list = trail.current
+    if (!expanded || names !== 'loading' || !list || list.scrollHeight > list.clientHeight + 1) return
+    list.style.maxHeight = list.getBoundingClientRect().height + 'px'
+    list.style.gridAutoRows = 'max-content'
+  }, [expanded, names])
   const focusAfter = React.useRef(false)
   const send = (command: LayerCommand) => emit(EVENTS.LAYER, command)
   const owner = current.key

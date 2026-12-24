@@ -681,13 +681,14 @@ async function checkWaiting(origin) {
 const FIELD_STORY = 'design-system-components-combobox-展示--remote-search-hint'
 const LATE_NAMES = [
   // 位置和舊名都長，名稱到了不能多折一行。
-  { story: 'design-system-patterns-item-anatomy--inline-action-open-triggers', pick: '[data-probe="menu"] svg', title: '圖示', rows: ['ItemInlineActionButton 內', 'lucide-react舊名'] },
+  { story: 'design-system-patterns-item-anatomy--inline-action-open-triggers', pick: '[data-probe="menu"] svg', title: '圖示', rows: ['ItemInlineActionButton 內', 'lucide-react舊名'], early: true },
   { side: 'bottom', story: 'design-system-components-button-展示--icon-only', pick: 'svg.lucide-trash', title: '圖示', rows: ['Button 內', 'lucide-react舊名'], compare: 'button' },
   // 設計系統自己畫的圖示不在套件裡，這一列一開始就在，名稱到了才寫明。
   { side: 'bottom', story: 'design-system-components-alert-展示--fixed', pick: 'svg', title: '圖示', rows: ['Status', '不在 lucide-react 裡'] },
   // 前兩個子層並排剛好放得下，補上元件名稱就放不下。名稱到了不能多折一行。
   { story: FIELD_STORY, pick: '[data-field-mode]', title: '欄位', rows: ['Combobox'] },
-  { width: 320, story: FIELD_STORY, pick: '[data-field-mode]', title: '欄位', rows: ['Combobox'] },
+  // early:名稱還沒到就先展開階層。名稱到了有一列會折行，下面仍不能動。
+  { width: 320, story: FIELD_STORY, pick: '[data-field-mode]', title: '欄位', rows: ['Combobox'], early: true },
   // 不是元件的圖層最後沒有名稱，也不能少一列。
   { story: FIELD_STORY, pick: 'div:has(> div > [data-field-mode])', at: { x: 40, y: 4 }, title: '容器', rows: ['無'] },
   // 旁邊有元件，也有容器。量距離時只換第一列。
@@ -747,7 +748,7 @@ async function checkLateNames(origin) {
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
     const wrong = [], starts = {}
-    for (const { side = 'right', width, story, pick, at, deep, title, rows, compare } of LATE_NAMES) {
+    for (const { side = 'right', width, story, pick, at, deep, title, rows, compare, early } of LATE_NAMES) {
       if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
       await page.goto(`${origin}/?path=/story/${encodeURIComponent(story)}&panel=${side}`)
       if (width) await page.addStyleTag({ content: `.ds-devmode-root {width:${width}px !important}` })
@@ -791,11 +792,33 @@ async function checkLateNames(origin) {
       // 每一列各自計時，字不一定同時出現。值還空著時沒有第一行可以比。
       await addonStep(`「${story}」等名稱時有一列一直空著`, panel.locator('.layers > .fact > :empty').first().waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS }))
       await layout('等名稱時')
+      const unfold = panel.getByRole('button', { name: /^階層/ }), trail = panel.locator('.trail')
+      const fold = async (open) => {
+        await unfold.press('Enter')
+        await addonStep(`「${story}」按 Enter 沒有${open ? '展開' : '收起'}階層`, trail.waitFor({ state: open ? 'visible' : 'detached', timeout: STEP_TIMEOUT_MS }))
+      }
+      const heights = () => trail.evaluate((el) => ({ all: el.offsetHeight, rows: [...el.children].map((row) => row.offsetHeight).join('、') }))
+      let opened
+      if (early) {
+        await fold(true)
+        opened = await heights()
+        await page.evaluate(() => { for (const part in window.tops) delete window.tops[part] })
+      }
       release()
       await addonStep(`「${story}」的名稱到齊後仍說明正在載入`, note.waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS }))
       const said = await panel.locator('.layers > .fact:not(.parts) > :last-child').allTextContents()
       if (said.length !== rows.length || rows.some((text, i) => (text ? !said[i].startsWith(text) : said[i]))) wrong.push(`${where}名稱到齊後寫「${said.join('」「')}」，應該是「${rows.join('」「')}」`)
-      await steady('等名稱到齊時')
+      await steady(early ? '名稱還沒到就展開階層，名稱到齊時' : '等名稱到齊時')
+      if (early) {
+        // 收起再展開是平常的樣子。每一列要跟平常一樣高，字才不會疊在一起。平常比名稱到之前高，才證明真的有列折行。
+        const kept = await heights()
+        await fold(false)
+        await fold(true)
+        const usual = await heights()
+        if (usual.all <= opened.all) throw new InstrumentStepError(`「${story}」的階層在名稱到了以後沒有折行，量不出下面會不會動`)
+        if (usual.rows !== kept.rows) wrong.push(`${where}名稱到齊時，階層每一列高 ${kept.rows} px，平常是 ${usual.rows} px`)
+        await fold(false)
+      }
       await layout('名稱到齊後')
       if (compare) {
         const alone = await spacingRows(panel), distance = panel.getByText('兩者距離', { exact: true })
