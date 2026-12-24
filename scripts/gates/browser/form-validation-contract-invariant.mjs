@@ -1853,7 +1853,7 @@ async function runChecks(page) {
   // 表格的格子:<成員 id>:<欄 id>(data-table.tsx data-cell-id)
   const memberCell = (id) => `${PROJECT} [data-cell-id="${id}"]`
   const ROLE = memberCell('bob:access')
-  const ADDED = memberCell('emma.yang@acme.com:member')
+  const ADDED = memberCell('ethan.park@acme.com:member')
   await view(page, 'story-project-settings', 'button')
   await openProject()
   const tTabs = { general: await buttons() }
@@ -1870,7 +1870,7 @@ async function runChecks(page) {
   await tabTo('成員'); await tap(ROLE); await tap('[role="option"]:has-text("檢視者")')
   await tap(`${PROJECT} button:has-text("新增成員")`)
   tTabs.addBlankOff = await off(`${ASK} button[type="submit"]`)
-  await tap(`${ASK} [role="combobox"]`); await tap('[role="option"]:has-text("Emma Yang")'); await press(page, 'Escape')
+  await tap(`${ASK} [role="combobox"]`); await tap('[role="option"]:has-text("Ethan Park")'); await press(page, 'Escape')
   await tap(`${ASK} button[type="submit"]`)
   tTabs.addClosed = !(await has(ASK)) && (await has(PROJECT))
   tTabs.afterChange = await closeProject()
