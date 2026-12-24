@@ -142,8 +142,8 @@ const firstLine = (error) => String(error?.message ?? error).split('\n')[0]
 const tally = () => ({ scanned: 0, pairs: 0, unhoverable: 0, masked: 0, maskedBelowFold: 0, violations: [], broken: [] })
 const main = tally()
 const maskControls = []
-/** 量一則 story,結果累加進 acc。mask = null(正常)/ 'blocks' / 'covered' / 'passes'(對照組,見 maskPage) */
-async function measureStory(page, id, acc, mask = null) {
+/** 量一則 story,結果累加進 acc。mask = null(正常)/ 'blocks' / 'covered' / 'passes'(對照組,見 maskPage);belowFold = 範例前面墊一個視窗高,配對一定在折線以下 */
+async function measureStory(page, id, acc, mask = null, belowFold = false) {
   try {
     // 渲染完成(含 play)+ render-health + 版面靜止才量;取代 `load` + 等根節點有子元素 + 固定睡 120ms(兩處 .catch 吞掉)
     await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, {
@@ -160,6 +160,7 @@ async function measureStory(page, id, acc, mask = null) {
     // 才暴露出來(在那之前是真配對在扛,注入的瑕疵被掩蓋)。用後代選擇器 + 同時蓋掉 background-clip,
     // 原樣重放「子邊框刻意等於父底色」這個反模式。
     if (SELFTEST) await page.addStyleTag({ content: '[role="switch"] *{border-color:oklch(0 0 0 / 0.15) !important;background-clip:border-box !important}' })
+    if (belowFold) await page.evaluate(() => { const spacer = document.createElement('div'); spacer.style.height = '100vh'; document.body.prepend(spacer) })
     if (mask) await page.evaluate(maskPage, mask)
     // 注入後**必須等過渡走完**才量:`transition-colors` 的 transition-property 含 border-color,
     // 注入完立刻讀 computed 會拿到動畫中間值(實測 oklab(0 0 0 / 0.026),既不是注入值也不是原值),
@@ -202,8 +203,8 @@ try {
   await installPendingTimerLedger(page, { currentDocument: true })
   for (const id of targets) await measureStory(page, id, main)
   // 遮罩對照組(BL-649,只在 --selftest):注入後一定有配對的那一則(Switch 狀態行為)上蓋一層開著的 modal 遮罩。
-  // 四面:遮罩吃指標 → 被蓋住的配對記成「被遮罩蓋住」、不 hover、不記儀器失效;同一面換成矮視窗(配對在折線以下,
-  // 要先捲才量得到命中堆疊)→ 一樣記成被遮罩蓋住;遮罩上面再蓋一層吃指標的本體(最上面是本體、遮罩排第二)→ 一樣記成被遮罩蓋住;
+  // 四面:遮罩吃指標 → 被蓋住的配對記成「被遮罩蓋住」、不 hover、不記儀器失效;同一面把配對推到折線以下(範例前面墊一個視窗高,
+  // 要先捲才量得到命中堆疊;2026-12-24 前靠 360 高的視窗,範例頁一縮短就不用捲、這一面不成立)→ 一樣記成被遮罩蓋住;遮罩上面再蓋一層吃指標的本體(最上面是本體、遮罩排第二)→ 一樣記成被遮罩蓋住;
   // 遮罩不吃指標 → 照樣 hover、照樣抓到違規。
   // 拿掉遮罩判斷(= 回到只看 pointer-events)→ 前三面變成 hover 逾時、記儀器失效 → 紅;拿掉「先捲」→ 第二面紅;
   // 只看最上面那一個(elementFromPoint)→ 第三面紅;改成「頁面上有遮罩就略過」的代理 → 第四面紅。
@@ -212,20 +213,19 @@ try {
     if (!id) maskControls.push({ ok: false, line: '遮罩對照組:目標清單裡找不到 Switch 的 state-behavior —— 對照組沒有對象(儀器失效)' })
     else {
       const runs = [
-        { mask: 'blocks', height: 900, want: (a) => a.masked > 0 && a.pairs === 0 && a.broken.length === 0 && a.violations.length === 0,
+        { mask: 'blocks', want: (a) => a.masked > 0 && a.pairs === 0 && a.broken.length === 0 && a.violations.length === 0,
           what: `遮罩對照組(遮罩吃指標):${id} 被蓋住的配對要記成被遮罩蓋住、不 hover、不記儀器失效` },
-        { mask: 'blocks', height: 360, want: (a) => a.maskedBelowFold > 0 && a.pairs === 0 && a.broken.length === 0,
-          what: '遮罩對照組(遮罩吃指標、視窗 360 高、配對在折線以下):先捲到視窗中間再量,一樣記成被遮罩蓋住' },
-        { mask: 'covered', height: 900, want: (a) => a.masked > 0 && a.pairs === 0 && a.broken.length === 0 && a.violations.length === 0,
+        { mask: 'blocks', belowFold: true, want: (a) => a.maskedBelowFold > 0 && a.pairs === 0 && a.broken.length === 0,
+          what: '遮罩對照組(遮罩吃指標、配對在折線以下):先捲到視窗中間再量,一樣記成被遮罩蓋住' },
+        { mask: 'covered', want: (a) => a.masked > 0 && a.pairs === 0 && a.broken.length === 0 && a.violations.length === 0,
           what: '遮罩對照組(遮罩上面再蓋一層吃指標的 modal 本體):最上面是本體、遮罩排在配對前面,一樣記成被遮罩蓋住、不記儀器失效' },
-        { mask: 'passes', height: 900, want: (a) => a.masked === 0 && a.violations.length > 0 && a.broken.length === 0,
+        { mask: 'passes', want: (a) => a.masked === 0 && a.violations.length > 0 && a.broken.length === 0,
           what: '遮罩對照組(遮罩不吃指標):同一則照樣 hover、照樣抓到違規' },
       ]
       for (const run of runs) {
         const acc = tally()
-        // 同一個分頁換視窗高再重開那一則(每一面都重新導覽,遮罩不會留到下一面);開第二個分頁在沙箱裡會讓瀏覽器整個掛掉
-        await page.setViewportSize({ width: 1280, height: run.height })
-        await measureStory(page, id, acc, run.mask)
+        // 同一個分頁重開那一則(每一面都重新導覽,遮罩不會留到下一面);開第二個分頁在沙箱裡會讓瀏覽器整個掛掉
+        await measureStory(page, id, acc, run.mask, run.belowFold)
         const seen = `被遮罩蓋住 ${acc.masked}(先捲才量到 ${acc.maskedBelowFold})、量了 ${acc.pairs} 組、違規 ${acc.violations.length}、沒量到 ${acc.broken.length}${acc.broken.length ? `(${acc.broken.map((b) => b.detail).join(';')})` : ''}`
         maskControls.push({ ok: run.want(acc), line: `${run.what} —— ${seen}` })
       }
