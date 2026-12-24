@@ -33,7 +33,9 @@
 - **原位換成轉圈**:圖示換成同大小的 `CircularProgress`,位置不動;列首圖示、文字、同列其他按鈕都不動。
 - **行為同 `<Button loading>`**(`components/Button/button.spec.md`「loading」):`aria-busy`、擋再點、焦點留著;滑過不出底色。
 - **滑過才出現的,轉圈時常駐**,做完才恢復滑過才出現。
-- **從 ⋯ 選單按的 → 選單關上後由那顆 ⋯ 轉圈**(`<ItemInlineActionButton loading>`),這時點了不開選單【AI 推導】。
+- **從 ⋯ 選單按的 → 選單關上後由那顆 ⋯ 轉圈**(`<ItemInlineActionButton loading>`),這時點了不開選單【AI 推導】。**轉圈時它的 `aria-label` 與提示一起換成正在做的事**(「正在重新同步」),做完換回「更多操作」:選單按不開,原名說的是做不到的事【AI 推導;由 user 2026-12-24 的提問「圖二這個tooltip是對的嗎？？」引出】。直接按的那顆,名稱(「重新同步」)就說得出在做什麼,不改。
+  - 同方向:Carbon「The label should describe the state of the action being performed.」(<https://github.com/carbon-design-system/carbon-website/blob/5e9cd1da43c32d3d3b991dc947b427f674da61a8/src/pages/components/inline-loading/usage.mdx>)、Primer「You may default to a generic label such as "loading", but try to be specific when possible.」(<https://github.com/primer/design/blob/87f799f202ec95df15c99f473c9c0c803da8e6b3/content/ui-patterns/loading.mdx>)。
+  - 不同:React Aria 保留按鈕原名、後面接上轉圈的名稱(<https://github.com/adobe/react-spectrum/blob/5b5b089cd856dbf76a2b893fb75a588fb381838c/packages/react-aria-components/src/Button.tsx>),它的原名就是那個動作;這裡的原名是「更多操作」,接在前面仍在說做不到的事。
 - **側欄收窄時看不到**:收窄本來就不畫列尾按鈕,不另外補;做完照下一點說結果。
 - **結果猜得到的**(改名、加星號)不轉圈:先更新畫面,失敗再還原。畫面上看不出做完了的,完成時出 Toast。
 - **欄位裡的按鈕不傳**:用那個欄位自己的 `loading`(`components/Field/field-controls.spec.md`「Loading state(這個值在讀取 / 驗證 / 儲存)」)。
