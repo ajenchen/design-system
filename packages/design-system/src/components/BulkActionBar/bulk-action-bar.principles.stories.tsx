@@ -66,11 +66,10 @@ function ScopeHint() {
       icon={StatusInfoIcon}
       placement="fixed"
       dismissible={false}
-      title={count === 50 ? (
-        <>已選取本頁全部 50 個。{' '}<Button variant="link" inline onClick={() => setCount(5370)}>點此選取全部 5,370 個項目</Button></>
-      ) : (
-        <>已選取全部 5,370 個項目。{' '}<Button variant="link" inline onClick={() => setCount(0)}>清除選取項目</Button></>
-      )}
+      title={<>
+        {count === 50 ? '已選取本頁全部 50 個。' : '已選取全部 5,370 個項目。'}{' '}
+        <Button variant="link" inline onClick={() => setCount(count === 50 ? 5370 : 0)}>{count === 50 ? '點此選取全部 5,370 個項目' : '清除選取項目'}</Button>
+      </>}
     />
   )
 }

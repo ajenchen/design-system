@@ -11,7 +11,7 @@ import { isTextEntryElement } from "@/design-system/lib/roving-list-keyboard"
  * user 逐字:「確保符合我們一致的設計語言且不違背世界級的設計且都有確保整個ds 是SSOT,避免漂移就照你建議做」。
  * 常駐清單(TreeView / Sidebar / FileUpload 檔案清單)現在全部是真焦點 + `focus-visible:`,不需要這裡。
  * 2026-09-30 另加 `getLastUserInput()`(最近一次使用者輸入是鍵盤還是指標、按在哪個元素):**不是**第二套畫框判準 ——
- * 它不決定任何東西畫不畫框,只給「浮層收起後還焦點」判斷這次收起是不是指標造成的(見下方該段)。
+ * 只給由程式放焦點的那幾步(浮層收起後還焦點、移除或搬走一項後接力)判斷這次是不是指標造成的(見下方該段)。
  *
  * `useCursorMover()` + `markPointerGrab()` —— 給會搶反白的浮層選單(cmdk / Radix Menu)。
  *    這類選單裡反白只有一個主人:滑鼠移過項目就把反白搶走(cmdk `onPointerMove → select()` /
@@ -98,8 +98,8 @@ export function isRelayedKey(event: Event): boolean {
 }
 
 // ── 最近一次「使用者」輸入是什麼、按在哪(2026-09-30)──
-// 給「浮層收起後把焦點還給開啟者」判斷這次收起是不是指標造成的(lib/overlay-focus-return.ts `returnFocusToOpener`):
-// 指標挑選 → 還焦點時不畫鍵盤框;鍵盤(Enter / Esc)→ 照瀏覽器啟發式畫框。與上面的反白來歷是兩件事:
+// 給由程式放焦點的那幾步(浮層收起後還給開啟者、移除或搬走一項後接力)判斷這次是不是指標造成的(lib/overlay-focus-return.ts `handFocusTo`):
+// 指標 → 放焦點時不畫鍵盤框;鍵盤(Enter / Esc)→ 照瀏覽器啟發式畫框。與上面的反白來歷是兩件事:
 // 在文字輸入框裡打字不搬反白,但仍是一次鍵盤輸入 —— 這裡記的是「使用者最後動的是哪一種輸入裝置、按在哪個元素上」,不排除打字。
 // DS 代發的鍵(dispatchRelayedKey)同樣不算,理由同上。
 type LastUserInput = { readonly kind: InputModality | null; readonly target: EventTarget | null }

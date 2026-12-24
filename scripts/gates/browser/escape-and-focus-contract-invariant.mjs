@@ -146,6 +146,10 @@
  *   F-move-tree-dialog 同一棵樹從確認框把一列搬進資料夾(列連同按鈕重掛)→ 焦點到搬過去之後那一列的同一顆按鈕,不是下一列
  *   F-remove-ring-mouse / F-remove-ring-key(2026-12-24)從列上的 ⋯ 選單移除(DataTable、TreeView、產品自組清單)或移出到上一層(TreeView):
  *                      接到焦點的那一顆,滑鼠造成的不畫鍵盤框、鍵盤造成的要畫(修前表格、樹、移出三種滑鼠操作都畫)
+ *   F-bulk-return / F-bulk-remove(2026-12-24)批次動作列(一直掛著、或產品有選取才掛;動作收進「⋯」也算)用完就不見 → 進到它之前的勾選框還在(清掉選取、
+ *                      只移除別列):焦點回那一顆;跟著被移除:下一列的勾選框(樹 = 下一列)、清空(逐一勾完、或按表頭「全選」)→ 表格本身(修前移除都掉到 body;有選取才掛的連清掉選取也掉)。
+ *                      經過上方的擴選提示列才進來的一樣(提示列跟著一起消失)
+ *   F-alert-return     (2026-12-24)按 Alert 的 ×、或裡面讓它消失的動作 → 焦點回進 Alert 之前的那一顆(修前 body);對話框一打開焦點就在它的按鈕上、或進 Alert 之前的那一顆已經拿掉(按「重試」時「移除」鈕不見)時:只有它不見 → 對話框裡第一個接得住的控件,不跑到底下的頁面;從它移除一列 → 照樣接力
  *   F-enter-commit     Dialog 裡的 LinkInput 編輯後按 Enter → 回連結狀態、onChange 一次、焦點在鉛筆;InlineEdit 同(回檢視、onCommit 一次、焦點在檢視鈕)
  *   F-link-enter-stay  LinkInput 打了不合法網址按 Enter → 留在輸入框、紅框、焦點在輸入框;清空按 Enter → onChange('')、焦點仍在輸入框
  *   F-link-enter-next  LinkInput 打了不合法網址按 Enter → 改好後用滑鼠點下一個控件 → 焦點在點的那個控件;改點頁面上的字 → 焦點不在鉛筆(修前都被搶回鉛筆)
@@ -293,6 +297,7 @@
  *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm / F-remove-table-own;選單關閉不問移除接力 → F-remove-menu / F-remove-table-own;對話框還焦點不問移除接力 → F-remove-confirm;
  *   內建接力晚一步才登記落點 → F-remove-table-dialog(DataTable)/ F-remove-tree-dialog(TreeView);登記的落點不看焦點已被接走 → F-remove-table-dialog-undo;TreeView 的列搬到別層時不給落點 → F-move-tree-dialog;
  *   接力放焦點時不說是滑鼠造成的(共用那一支、DataTable、TreeView、選單關閉各一個)→ F-remove-ring-mouse;鍵盤造成的也說不畫 → F-remove-ring-key;
+ *   批次動作列拿掉時不還焦點、把從確認框回來當成進來 → F-bulk-return / F-bulk-remove;Alert 拿掉時不還焦點 → F-alert-return,連經過提示列的兩列;從對話框外面進來也照記、停在對話框外框、進來之前的那一顆拿掉後不從所在的浮層往回找(接力、落點各一個)→ F-alert-return;不交給確認框關閉那一步、登記的那一顆還在就當成沒有落點 → F-bulk-return;清單不認得它是一層、只在列先拆掉時才算得出來、表格不認得勾選框那一格、表格不管停在「全選」的焦點、把停用的「全選」當成接得住 → F-bulk-remove;
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   背景判斷只看 aria-hidden → K-cmdb-live / K-cmddot-modal;把 Popover 當 modal → K-cmddot-popover;⌘. 不看 modal → K-cmddot-modal;右側面板不還焦點 → F-aside-*;
  *   決策卡沒有高度上限 → F-decision-short;「混合內容」範例取消收藏不換頁 / 不接焦點 → F-unfavorite-page / F-unfavorite-focus
@@ -563,7 +568,7 @@ const MUTANTS = [
     what: '開啟者住在選單裡時不改記選單的觸發鈕',
     file: 'lib/overlay-focus-return.ts',
     // FileViewer 2026-10-20 起消費同一支 hook(useTriggerlessFocusReturn)→ 兩列一起紅,證明它們吃的是同一份
-    expectRed: ['F-menu', 'F-menu-fileviewer', 'F-menu-select', 'F-menu-select-still', 'F-popover-titled'],
+    expectRed: ['F-menu', 'F-menu-fileviewer', 'F-menu-select', 'F-menu-select-still', 'F-popover-titled', 'F-alert-return', 'F-bulk-remove'],
     // 2026-11-27 H20 起開啟者先記原樣(rawOpenerRef,preferLiveOpener 用)再換成持久觸發鈕 → 錨點跟著改成那一行
     apply: (src) => replaceOnce(src, /openerRef\.current = persistentOpenerOf\(rawOpenerRef\.current\)/, 'openerRef.current = rawOpenerRef.current'),
   },
@@ -585,7 +590,7 @@ const MUTANTS = [
     id: 'opener-lost-with-layer',
     what: '選單比對話框早一步拿掉時不往回找(減少動態的使用者:焦點已在 body,記不到開啟者)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-menu-select-still'],
+    expectRed: ['F-menu-select-still', 'F-alert-return'],
     apply: (src) => replaceOnce(src, /captureFocusOrigin\(\) \?\? transientLayerJustRemoved\(\)/, 'captureFocusOrigin()'),
   },
   {
@@ -647,13 +652,13 @@ const MUTANTS = [
     what: '移除接力先找上一項、才找下一項(順序反了)',
     file: 'lib/collection-removal-focus.ts',
     // 順序判斷只有一支(removalRelayTarget):浮層關閉的延後接力與 DataTable 內建同一個根因連帶紅(2026-11-29 --only 實跑)
-    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog'],
+    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-alert-return', 'F-bulk-remove'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = prev ?? next ?? fallback'),
   },
   {
     id: 'removal-counts-hidden',
     what: '移除接力的落點不看 visibility(2026-11-29 前只看有沒有盒子:量寬用的隱形一份也算落點)',
-    file: 'lib/collection-removal-focus.ts',
+    file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-remove-list-last'],
     apply: (src) => replaceOnce(src, /el\.getClientRects\(\)\.length > 0 && getComputedStyle\(el\)\.visibility === 'visible' && /, 'el.getClientRects().length > 0 && '),
   },
@@ -670,7 +675,7 @@ const MUTANTS = [
     file: 'lib/collection-removal-focus.ts',
     // Combobox「+N」浮出清單裡的 × 不在欄位的接力序上,一律交給退路(觸發區)—— 同一個根因連帶紅 B-overflow(焦點掉到 body,之後離開欄位 onBlur 不跑)
     // DataTable 內建清空落在表格本身也走這一支 → F-remove-table-empty 連帶紅;確認框清空那一下由「落點被重掛」的補救(rescue)接住,不連帶(2026-11-29 --only 實跑)
-    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty'],
+    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-bulk-remove'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = next ?? prev'),
   },
   // ── 從浮層裡移除、DataTable 內建接力(2026-11-29,BL-064 / BL-062)──
@@ -679,7 +684,7 @@ const MUTANTS = [
     what: '公開做法不認浮層裡的焦點(焦點在 ⋯ 選單 / 確認框裡 → 當成焦點不在清單裡、不動;2026-11-29 前的寫法)',
     file: 'lib/collection-removal-focus.ts',
     // F-remove-table-own 的第二步、「混合內容」範例的取消收藏、F-remove-ring-* 的產品清單也是從 ⋯ 選單裡呼叫公開做法,給的退路沒被登記 → 連帶紅
-    expectRed: ['F-remove-menu', 'F-remove-confirm', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key'],
+    expectRed: ['F-remove-menu', 'F-remove-confirm', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key', 'F-bulk-remove'],
     apply: (src) => replaceOnce(src, /const viaLayer = !!resting && resting\.layers\.length > 0 && /, 'const viaLayer = false && '),
   },
   {
@@ -694,21 +699,21 @@ const MUTANTS = [
     id: 'dialog-return-no-relay',
     what: '對話框還焦點時開啟者已不在、不問移除接力(確認框關閉後焦點掉到 body)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog'],
+    expectRed: ['F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return'],
     apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener \? connected\(takeRemovedOpenerReplacement\(opener, surface instanceof Element \? surface : null\)\) : null\)\n/, '\n'),
   },
   {
     id: 'table-row-detach-no-relay',
     what: 'DataTable 列卸載時不接力(2026-11-29 前:產品不在 onClick 呼叫公開做法,焦點就掉到 body)',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-dialog', 'F-remove-ring-mouse', 'F-remove-ring-key'],
+    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-dialog', 'F-remove-ring-mouse', 'F-remove-ring-key', 'F-alert-return', 'F-bulk-remove'],
     apply: (src) => replaceOnce(src, /\n {12}else if \(attachedRow\) relayFocusFromDetachingRow\([^\n]*\n/, '\n'),
   },
   {
     id: 'table-relay-no-table-fallback',
     what: 'DataTable 內建接力在下一列、上一列都沒有時不落在表格本身(清空後焦點掉到 body)',
     file: 'components/DataTable/data-table-removal-focus.ts',
-    expectRed: ['F-remove-table-empty'],
+    expectRed: ['F-remove-table-empty', 'F-bulk-remove'],
     apply: (src) => replaceOnce(src, /const target = \(\) => removalRelayTarget\(all, index, root\)/, 'const target = () => removalRelayTarget(all, index, null)'),
   },
   {
@@ -750,7 +755,7 @@ const MUTANTS = [
     id: 'relay-ring-hides-keyboard',
     what: '程式放焦點時一律說不畫框(鍵盤移除後看不到焦點在哪)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-remove-ring-key'],
+    expectRed: ['F-remove-ring-key', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return'],
     apply: (src) => replaceOnce(src, /, \.\.\.\(getLastUserInput\(\)\.kind === 'pointer' \? \{ focusVisible: false \} : null\) \}/, ', focusVisible: false }'),
   },
   {
@@ -773,6 +778,112 @@ const MUTANTS = [
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
     expectRed: ['F-remove-ring-mouse'],
     apply: (src) => replaceOnce(src, /handFocusTo\(replacement\)/, 'replacement.focus()'),
+  },
+  // ── 批次動作列用完就不見(2026-12-24;bulk-action-bar.spec.md「本列消失時還焦點」)──
+  {
+    id: 'bulk-bar-no-return',
+    what: 'BulkActionBar 沒接 useFocusLayer(用完就不見、焦點掉到 body)',
+    file: 'components/BulkActionBar/bulk-action-bar.tsx',
+    expectRed: ['F-bulk-return', 'F-bulk-remove'],
+    apply: (src) => replaceOnce(src, /const focusLayer = useFocusLayer<HTMLDivElement>\(ref, onFocusCapture\)/, 'void useFocusLayer; const focusLayer = { ref, onFocusCapture }'),
+  },
+  {
+    id: 'alert-no-return',
+    what: 'Alert 沒接 useFocusLayer(按 × 或句中連結後不見、焦點掉到 body;全選後經過擴選提示列才進批次動作列的也還不回去)',
+    file: 'components/Alert/alert.tsx',
+    expectRed: ['F-alert-return', 'F-bulk-return', 'F-bulk-remove'],
+    apply: (src) => replaceOnce(src, /const focusLayer = useFocusLayer<HTMLDivElement>\(ref, onFocusCapture\)/, 'void useFocusLayer; const focusLayer = { ref, onFocusCapture }'),
+  },
+  {
+    id: 'focus-layer-return-counts-as-entry',
+    what: '把從確認框、「⋯」選單回來也當成「進來」(要還的那一顆被換成已經關掉的框裡的鈕)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-bulk-return', 'F-bulk-remove'],
+    apply: (src) => replaceOnce(src, /if \(from \? restingFocusOf\(from, layer\) : layerOpeners\.has\(layer\)\) return/, 'if (!from && layerOpeners.has(layer)) return'),
+  },
+  {
+    id: 'focus-layer-unmarked',
+    what: '自己會消失的那一塊沒標成一層(從它移除時,清單不知道焦點最後要回哪一列 → 不接力)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-bulk-remove', 'F-bulk-return'],
+    apply: (src) => replaceOnce(src, /\n {4}'data-focus-layer': '',\n/, '\n'),
+  },
+  {
+    id: 'focus-layer-returns-outside-dialog',
+    what: '自己會消失的那一塊在對話框裡、焦點從對話框外面直接進來時,照樣記外面那一顆(Alert 不見後焦點跑到對話框底下的頁面;減少動態時什麼都記不到,移除一列也接不到下一列)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-alert-return'],
+    apply: (src) => replaceOnce(src, /const opener = overlay \? \(restingFocusOf\(from, overlay\)\?\.element \?\? overlay\) : persistentOpenerOf\(from\)/, 'void overlay; const opener = from'),
+  },
+  {
+    id: 'focus-layer-stops-at-dialog-frame',
+    what: '自己會消失的那一塊在對話框裡、焦點一打開就在它上面:它不見之後停在對話框外框,不去對話框裡接得住的控件',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-alert-return'],
+    apply: (src) => replaceOnce(src, /return to\?\.matches\(OVERLAY_SELECTOR\) \? \(firstOpenFocusTarget\(to, null\) \?\? to\) : to/, 'void firstOpenFocusTarget; return to'),
+  },
+  {
+    id: 'focus-layer-opener-gone-chain',
+    what: '進到那一塊之前的那一顆已經拿掉時,不從它所在的浮層接著往回找(確認框的 Alert 按「重試」成功、移除一列:清單找不到焦點原本停在哪 → body)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-alert-return'],
+    apply: (src) => replaceOnce(src, / \?\? \(current\.isConnected \? null : overlayAround\(layers\[layers\.length - 1\]\)\)/, ''),
+  },
+  {
+    id: 'focus-layer-opener-gone-landing',
+    what: '進到那一塊之前的那一顆已經拿掉時,那一塊不見之後不去它所在浮層裡接得住的控件(停在對話框外框;Popover 裡是 body)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-alert-return'],
+    apply: (src) => replaceOnce(src, /\(takeRemovedOpenerReplacement\(opener\) \?\? overlay\)/, '(void overlay, takeRemovedOpenerReplacement(opener))'),
+  },
+  {
+    id: 'bulk-bar-dialog-unregistered',
+    what: '焦點在從那一列開的確認框裡時,不把落點交給確認框關閉那一步(要還的按鈕跟著那一列不見 → body)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-bulk-return'],
+    apply: (src) => replaceOnce(src, /\n {2}if \(resting\.layers\.length > 0\) replaceRemovedOpener\(\[resting\.element, \.\.\.resting\.layers\], landing, 'builtin'\)\n/, '\n'),
+  },
+  {
+    id: 'bulk-bar-kept-row-ignored',
+    what: '產品自組清單從批次動作列開的確認框移除別列時,登記的那一顆勾選框還在就當成沒有落點(→ body)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-bulk-return', 'F-bulk-remove'],
+    apply: (src) => replaceOnce(src, /if \(canTakeFocus\(entry\.opener\)\) return entry\.opener/, 'if (entry.opener.isConnected) continue'),
+  },
+  {
+    id: 'bulk-bar-removed-before-rows',
+    what: '那一列比清單的列先拆掉時(產品有選取才掛),清單找不到焦點原本停在哪 → 不接力',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-bulk-remove'],
+    apply: (src) => replaceOnce(src, /\n {2}detachingFocus = resting\.element\n/, '\n'),
+  },
+  {
+    id: 'table-relay-skips-checkbox',
+    what: 'DataTable 內建接力用 data-cell-id 認格(勾選框那一格沒有 → 焦點在勾選框上的列被移除就不接力;2026-12-24 前的寫法)',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['F-bulk-remove'],
+    apply: (src) => replaceOnce(src, /closest<HTMLElement>\('\[data-column-id\], \[data-row-actions\]'\)/, "closest<HTMLElement>('[data-cell-id], [data-row-actions]')"),
+  },
+  {
+    id: 'table-relay-skips-header',
+    what: 'DataTable 清空時不管停在表頭「全選」的焦點(它停用了 → body)',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['F-bulk-remove'],
+    apply: (src) => replaceOnce(src, /if \(!resting\) return relayFocusFromHeader\(row, root, isRowGone\)/, 'if (!resting) return void relayFocusFromHeader'),
+  },
+  {
+    id: 'bulk-bar-returns-to-disabled',
+    what: '批次動作列拿掉時把停用的「全選」當成還在、直接還給它(接不住 → body)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-bulk-remove'],
+    apply: (src) => replaceOnce(src, /const to = canTakeFocus\(opener\) \? opener :/, 'const to = opener.isConnected ? opener :'),
+  },
+  {
+    id: 'replacement-returns-disabled-opener',
+    what: '確認框關閉時把停用的「全選」當成還在、直接還給它(接不住 → body)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-bulk-remove'],
+    apply: (src) => replaceOnce(src, /if \(canTakeFocus\(entry\.opener\)\) return entry\.opener/, 'if (entry.opener.isConnected) return entry.opener'),
   },
   {
     id: 'removal-relay-owner-unrecorded',
@@ -1549,6 +1660,8 @@ import { Select } from '@/design-system/components/Select/select'
 import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { Alert } from '@/design-system/components/Alert/alert'
+import { BulkActionBar } from '@/design-system/components/BulkActionBar/bulk-action-bar'
 import { DataTableSortManager } from '@/design-system/components/DataTable/data-table-sort-manager'
 import { Calendar } from '@/design-system/components/Calendar/calendar'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
@@ -1574,6 +1687,7 @@ import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-vie
 import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'
+import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
@@ -2194,6 +2308,88 @@ function RelayRingScene() {
         <TreeItem id="封存" label="封存">{archived.map(node)}</TreeItem>
         {out.map(node)}
       </TreeView>
+    </div>
+  )
+}
+// F-alert-return(2026-12-24):上面那條 Alert 按 × 或右側動作就不見;下面那張表從 ⋯ 選單底部的按鈕「收起選單 + 開對話框」,一打開焦點就在對話框裡 Alert 的按鈕上:
+// 按了移除那一列(stays = 只有 Alert 不見、對話框還開著)。減少動態的使用者沒有收起動畫:選單當下拿掉、焦點已在 body,Alert 記不到從哪進來
+function AlertRowMenu({ name, onAsk }) {
+  const [open, setOpen] = React.useState(false)
+  return (
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger asChild><Button variant="text" size="xs" iconOnly startIcon={MoreHorizontal} aria-label={'更多動作:' + name} data-row-menu /></DropdownMenuTrigger>
+      <DropdownMenuContent><DropdownMenuItem>改名</DropdownMenuItem><Button variant="text" size="xs" data-act="ask" onClick={() => { setOpen(false); onAsk() }}>移除…</Button></DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+function AlertScene({ stays }) {
+  const [open, setOpen] = React.useState(true)
+  const [rows, setRows] = React.useState(RECIPIENTS)
+  const [asking, setAsking] = React.useState(null)
+  const [noted, setNoted] = React.useState(false)
+  const remove = () => { setRows((rs) => rs.filter((r) => r.id !== asking)); setAsking(null) }
+  return (
+    <div style={{ width: 600 }}>
+      <Button data-act="before">上一步</Button>
+      {open && <Alert variant="warning" title="付款方式快到期" endContent={<Button size="xs" variant="tertiary" data-act="cta" onClick={() => setOpen(false)}>稍後再說</Button>} onDismiss={() => setOpen(false)} />}
+      <DataTable columns={RCOLS.slice(0, 1)} data={rows} getRowId={(r) => r.id} maxHeight="none" rowActions={(r) => <AlertRowMenu name={r.name} onAsk={() => setAsking(r.id)} />} />
+      <Dialog open={asking !== null} onOpenChange={(next) => { if (!next) setAsking(null) }}>
+        <DialogContent id="scene-dialog" height="hug" width={440}><DialogHeader><DialogTitle>移除收件人</DialogTitle></DialogHeader>
+          <DialogBody>{!noted && <Alert variant="warning" dismissible={false} title="移除後無法復原" endContent={<Button size="xs" variant="tertiary" data-act="remove" onClick={stays ? () => setNoted(true) : remove}>{stays ? '知道了' : '移除'}</Button>} />}</DialogBody>
+          <DialogFooter><Button variant="tertiary" onClick={() => setAsking(null)}>取消</Button></DialogFooter></DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+// 移除失敗 → 對話框裡多一條帶「重試」的 Alert;按了重試,「移除」鈕就拿掉 = 進 Alert 之前的那一顆不在了。再按一次 = 成功(移除那一列、收起對話框)
+function AlertRetryScene() {
+  const [rows, setRows] = React.useState(RECIPIENTS)
+  const [asking, setAsking] = React.useState(null)
+  const [step, setStep] = React.useState('ask')
+  const done = () => { setRows((rs) => rs.filter((r) => r.id !== asking)); setAsking(null) }
+  return (
+    <div style={{ width: 600 }}>
+      <DataTable columns={RCOLS.slice(0, 1)} data={rows} getRowId={(r) => r.id} maxHeight="none" rowActions={(r) => <AlertRowMenu name={r.name} onAsk={() => setAsking(r.id)} />} />
+      <Dialog open={asking !== null} onOpenChange={(next) => { if (!next) setAsking(null) }}>
+        <DialogContent id="scene-dialog" height="hug" width={440}><DialogHeader><DialogTitle>移除收件人</DialogTitle></DialogHeader>
+          <DialogBody>名單以外的人收不到通知。{(step === 'failed' || step === 'retried') && <Alert variant="error" title="沒有移除成功" onDismiss={() => setStep('dismissed')} endContent={<Button size="xs" variant="tertiary" data-act="retry" onClick={step === 'failed' ? () => setStep('retried') : done}>重試</Button>} />}</DialogBody>
+          <DialogFooter><Button variant="tertiary" onClick={() => setAsking(null)}>取消</Button>{(step === 'ask' || step === 'failed') && <Button data-act="remove" onClick={() => setStep('failed')}>移除</Button>}</DialogFooter></DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+// F-bulk-*(2026-12-24):清單 + 批次動作列(hint = 全選後上方多一條擴選提示列,同 bulk-action-bar.spec.md「擴選提示列」)。always = 一直掛著、動作都放得下;沒有 = 有選取才掛(產品常見的寫法)、很窄(動作都收進「⋯」)
+function BulkBarScene({ list = 'table', always, hint }) {
+  const [rows, setRows] = React.useState(RECIPIENTS)
+  const [picked, setPicked] = React.useState(list === 'tree' ? ['p2'] : [])
+  const [asking, setAsking] = React.useState(null)
+  const [everyPage, setEveryPage] = React.useState(false)
+  const listRef = React.useRef(null)
+  const addRef = React.useRef(null)
+  const clear = () => { count('bulkBar'); setPicked([]); setEveryPage(false); setAsking(null) }
+  const remove = () => {
+    if (list === 'own') focusAfterCollectionRemoval(listRef.current, { selector: '[role="checkbox"]', fallback: addRef.current })
+    setRows((rs) => rs.filter((r) => !picked.includes(r.id)))
+    clear()
+  }
+  return (
+    <div style={{ width: always ? 900 : 250 }} onKeyDown={(e) => { if (e.key === 'Delete') remove() }}>
+      {list === 'table' && <DataTable columns={RCOLS.slice(0, 1)} data={rows} getRowId={(r) => r.id} getRowAriaLabel={(r) => '選取 ' + r.name} maxHeight="none" selectable
+        selection={{ mode: 'include', ids: picked }} onSelectionChange={(next) => setPicked(next.ids)} />}
+      {list === 'own' && <div><input ref={addRef} aria-label="新增收件人" /><ul ref={listRef}>{rows.map((r) => (
+        <li key={r.id}><Checkbox aria-label={'選取 ' + r.name} checked={picked.includes(r.id)} onCheckedChange={(on) => setPicked((ids) => (on ? [...ids, r.id] : ids.filter((id) => id !== r.id)))} /></li>))}</ul></div>}
+      {list === 'tree' && <TreeView aria-label="收件人">{rows.map((r) => <TreeItem key={r.id} id={r.id} label={r.name} />)}</TreeView>}
+      {hint && picked.length > 0 && picked.length === rows.length && <Alert placement="fixed" dismissible={false} title={<>{everyPage ? '已選取全部 90 個。' : '已選取本頁全部 3 個。'}{' '}
+        <Button variant="link" inline data-bulk="提示列" onClick={everyPage ? clear : () => setEveryPage(true)}>{everyPage ? '清除選取項目' : '點此選取全部 90 個項目'}</Button></>} />}
+      {(always || picked.length > 0) && <BulkActionBar selection={picked} onClearSelection={clear} actions={<>
+        <Button variant="tertiary" data-bulk="封存" onClick={() => setAsking('archive')}>封存</Button>
+        <Button variant="tertiary" data-bulk="移除…" onClick={() => setAsking('remove')}>移除…</Button>
+        <Button variant="tertiary" data-bulk="移除" onClick={remove}>移除</Button>
+      </>} />}
+      <Dialog open={asking !== null} onOpenChange={(open) => { if (!open) setAsking(null) }}>
+        <DialogContent id="scene-dialog"><DialogHeader><DialogTitle>確定嗎?</DialogTitle></DialogHeader>
+          <DialogFooter><Button data-bulk="取消" onClick={() => setAsking(null)}>取消</Button><Button data-bulk="確定" onClick={asking === 'remove' ? remove : clear}>確定</Button></DialogFooter></DialogContent>
+      </Dialog>
     </div>
   )
 }
@@ -3140,6 +3336,14 @@ const SCENES = {
   tableRemoveDialog: () => <TableRemoveDialogScene />,
   treeRemoveDialog: () => <TreeRemoveDialogScene />,
   relayRing: () => <RelayRingScene />,
+  bulkBar: () => <BulkBarScene always />,
+  bulkBarWhen: () => <BulkBarScene />,
+  bulkBarOwn: () => <BulkBarScene list="own" />,
+  bulkBarTree: () => <BulkBarScene list="tree" always />,
+  bulkBarHint: () => <BulkBarScene always hint />,
+  alert: () => <AlertScene />,
+  alertStays: () => <AlertScene stays />,
+  alertRetry: () => <AlertRetryScene />,
   composer: () => <ComposerScene />,
   rename: () => <RenameScene />,
   pagination: () => <PaginationScene />,
@@ -3235,6 +3439,7 @@ window.__extra = {
   tableRemoveOwn: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemoveOwn ?? 0, tableItselfFocused: window.__calls.tableItselfFocused ?? 0 }),
   tableRemoveDialog: () => ({ rows: q('[data-table-remove]') ? new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size : null, removes: window.__calls.tableRemoveDialog ?? 0, saved: window.__calls.tableRemoveSaved ?? 0 }),
   relayRing: () => ({ removes: window.__calls.relayRing ?? 0 }),
+  ...Object.fromEntries(['bulkBar', 'bulkBarWhen', 'bulkBarOwn', 'bulkBarTree', 'bulkBarHint'].map((key) => [key, () => ({ done: window.__calls.bulkBar ?? 0, bar: !!q('[data-toolbar]') })])),
   treeRemoveDialog: () => ({ rows: document.querySelectorAll('#scene-dialog [data-tree-row]').length, removes: window.__calls.treeRemoveDialog ?? 0, archived: Array.from(document.querySelectorAll('#scene-dialog [data-tree-row][aria-level="2"]')).map((e) => e.dataset.treeRow) }),
   comp: () => ({ tags: document.querySelectorAll('[data-collection-remove]').length, value: q('textarea')?.value }),
   rename: () => {
@@ -4371,6 +4576,115 @@ async function runChecks(page, only) {
     handedOver(relayByKey, true), relayByKey)
   check('F-remove-ring-mouse', 'contract', '同樣四種換成滑鼠點 ⋯、點選單項 → 焦點接到同一顆,不畫鍵盤框(修前表格移除、樹移除、樹移出、產品清單移除都畫)',
     handedOver(relayByMouse, false), relayByMouse)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-bulk-return / F-bulk-remove(批次動作列用完就不見;bulk-action-bar.spec.md「本列消失時還焦點」、keyboard-model-canonical.md「鍵盤移除接力」)──
+  const BOX = (name) => name === '全選' ? '[role="columnheader"] [role="checkbox"]' : '[role="checkbox"][aria-label="選取 ' + name + '"]'
+  const ACTION = (step) => step === '⋯' ? '[data-toolbar] button[aria-label="更多操作"]' : step === '×' ? '[data-toolbar] button[aria-label="清除選取"]' : `[data-bulk="${step}"]`
+  /** 進到批次動作列之前停在 `from`(勾選框 = 逐一勾選、樹 = 那一列)→ 依序按 `steps`(「⋯」後面接第幾項;Delete = 焦點不進那一列、直接按鍵)→ 焦點停在哪、有沒有框 */
+  const bulk = async (key, from, steps, byMouse = false) => {
+    const press = async (selector, key_ = 'Enter') => { if (byMouse) await d.click(selector); else { await d.focus(selector); await d.press(key_) } }
+    await scene(key)
+    const before = (await snap(key)).done
+    for (const name of from) {
+      if (key === 'bulkBarTree') await d.focus(`[data-tree-row="${name}"]`)
+      else if (name === '提示列') { await waitSel(ACTION(name), '擴選提示列沒出現'); await d.focus(ACTION(name)) } // 按 Tab 走到批次動作列的路上會停這一站
+      else await press(BOX(name), 'Space')
+    }
+    await waitSel('[data-toolbar]', '批次動作列沒出現')
+    for (const step of steps) {
+      if (step === 'Delete') await d.press('Delete')
+      else if (typeof step === 'number') { await waitSel('[role="menuitem"]', '「⋯」選單沒開'); await press(`[role="menuitem"] >> nth=${step}`) }
+      else { if (step === '取消' || step === '確定') await waitSel(`${DIALOG}[data-state="open"]`, '確認框沒開'); await press(ACTION(step)) }
+      if (step === '取消') await page.waitForSelector(DIALOG, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('確認框收不掉') })
+      await d.settle(); await d.focusStable()
+    }
+    await page.waitForFunction(() => !document.querySelector('#scene-dialog, [role="menu"], [data-toolbar]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${steps.join(' → ')} 之後批次動作列或確認框還在`) })
+    await d.settle(); await d.focusStable()
+    needs((await snap(key)).done === before + 1, `${steps.join(' → ')} 沒有呼叫到產品`, { key, from, steps })
+    return page.evaluate(() => `${window.__describe(document.activeElement)}${document.activeElement.matches(':focus-visible') ? '|框' : ''}`)
+  }
+  const pair = ['王小明', '陳大文']
+  const back = {
+    '取消確認框 → ×': await bulk('bulkBar', pair, ['移除…', '取消', '×']),
+    '× 有選取才掛': await bulk('bulkBarWhen', pair, ['×']),
+    '× 有選取才掛,滑鼠': await bulk('bulkBarWhen', pair, ['×'], true),
+    '⋯ → 封存 → 確定': await bulk('bulkBarWhen', pair, ['⋯', 0, '確定']),
+    '自組清單只移除別列(移除… → 確定)': await bulk('bulkBarOwn', [...pair, '陳大文'], ['⋯', 1, '確定']),
+    '全選 → ×': await bulk('bulkBar', ['全選'], ['×']),
+    '全選 → 經過提示列 → ×': await bulk('bulkBarHint', ['全選', '提示列'], ['×']),
+    '全選 → 提示列擴選、再清除': await bulk('bulkBarHint', ['全選'], ['提示列', '提示列']),
+  }
+  check('F-bulk-return', 'contract', '批次動作列用完就不見、進到它之前的勾選框還在(×、取消確認框後再按 ×、從確認框、只移除別列、從「全選」進來、中間經過擴選提示列;產品有選取才掛也一樣)→ 焦點回那一顆勾選框,滑鼠的不畫框;在提示列按「點此選取全部」再按「清除選取項目」也一樣(修前有選取才掛的、經確認框的、經過提示列的都掉到 body)',
+    JSON.stringify(back) === JSON.stringify({ '取消確認框 → ×': 'BUTTON:選取 陳大文|框', '× 有選取才掛': 'BUTTON:選取 陳大文|框', '× 有選取才掛,滑鼠': 'BUTTON:選取 陳大文', '⋯ → 封存 → 確定': 'BUTTON:選取 陳大文|框', '自組清單只移除別列(移除… → 確定)': 'BUTTON:選取 陳大文|框', '全選 → ×': 'BUTTON:全選可見列|框', '全選 → 經過提示列 → ×': 'BUTTON:全選可見列|框', '全選 → 提示列擴選、再清除': 'BUTTON:全選可見列|框' }), back)
+  const onward = {
+    '移除': await bulk('bulkBar', pair, ['移除']),
+    '移除,滑鼠': await bulk('bulkBar', pair, ['移除'], true),
+    '移除… → 確定': await bulk('bulkBar', pair, ['移除…', '確定']),
+    '⋯ → 移除,有選取才掛': await bulk('bulkBarWhen', pair, ['⋯', 2]),
+    '全部移除': await bulk('bulkBar', [...pair, '張美玲'], ['移除']),
+    '自組清單 ⋯ → 移除': await bulk('bulkBarOwn', pair, ['⋯', 2]),
+    '樹 移除': await bulk('bulkBarTree', ['p2'], ['移除']),
+    '全選 → 移除': await bulk('bulkBar', ['全選'], ['移除']),
+    '全選 → ⋯ → 移除… → 確定': await bulk('bulkBarWhen', ['全選'], ['⋯', 1, '確定']),
+    '全選 → 經過提示列 → 移除… → 確定': await bulk('bulkBarHint', ['全選', '提示列'], ['移除…', '確定']),
+    '勾選 → Delete': await bulk('bulkBar', pair, ['Delete']),
+  }
+  check('F-bulk-remove', 'contract', '從批次動作列移除勾選的列(直接、從確認框、收進「⋯」的;表格、產品自組清單、樹),或停在勾選框上按 Delete → 焦點到下一列的勾選框(樹 = 下一列),清空(逐一勾完、按「全選」)→ 表格本身,滑鼠的不畫框(修前都掉到 body)',
+    JSON.stringify(onward) === JSON.stringify({ '移除': 'BUTTON:選取 張美玲|框', '移除,滑鼠': 'BUTTON:選取 張美玲', '移除… → 確定': 'BUTTON:選取 張美玲|框', '⋯ → 移除,有選取才掛': 'BUTTON:選取 張美玲|框', '全部移除': 'DIV:姓名沒有資料|框', '自組清單 ⋯ → 移除': 'BUTTON:選取 張美玲|框', '樹 移除': 'DIV:張美玲|框', '全選 → 移除': 'DIV:姓名沒有資料|框', '全選 → ⋯ → 移除… → 確定': 'DIV:姓名沒有資料|框', '全選 → 經過提示列 → 移除… → 確定': 'DIV:姓名沒有資料|框', '勾選 → Delete': 'BUTTON:選取 張美玲|框' }), onward)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-alert-return(Alert 自己消失時還焦點、又不擋住別人的接力;alert.spec.md「A11y 預設」)──
+  const focusNow = async () => {
+    await d.settle(); await d.focusStable()
+    return page.evaluate(() => `${window.__describe(document.activeElement)}${document.activeElement.matches(':focus-visible') ? '|框' : ''}`)
+  }
+  // 先停在「上一步」,再到 Alert 裡那一顆按下去 → Alert 不見
+  const dismissAlert = async (selector, byMouse = false) => {
+    await scene('alert')
+    if (byMouse) { await d.click('[data-act="before"]'); await d.click(selector) } else { await d.focus('[data-act="before"]'); await d.focus(selector); await d.press('Enter') }
+    await page.waitForSelector('[role="alert"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按了之後 Alert 還在') })
+    return focusNow()
+  }
+  const openRowDialog = async (key) => {
+    await scene(key); await d.focus('[data-row-index] ' + ROW_MENU('陳大文')); await d.press('Enter')
+    await waitSel('[data-act="ask"]', '⋯ 選單沒開'); await d.focus('[data-act="ask"]'); await d.press('Enter')
+    await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await d.settle(); await d.focusStable()
+  }
+  const dialogGone = (why) => page.waitForSelector(DIALOG, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(why) })
+  /** 移除失敗 → 從「移除」直接到 Alert 的「重試」按下去(「移除」跟著拿掉)→ 再按一次成功(selector 沒給),或關掉那條 Alert */
+  const afterRetry = async (selector) => {
+    await openRowDialog('alertRetry')
+    await d.focus('[data-act="remove"]'); await d.press('Enter'); await waitSel('[data-act="retry"]', '沒出現帶「重試」的 Alert')
+    await d.focus('[data-act="retry"]'); await d.press('Enter')
+    await page.waitForSelector('[data-act="remove"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按了「重試」之後「移除」還在') })
+    if (!selector) { await d.press('Enter'); await dialogGone('重試成功後對話框還在'); return focusNow() }
+    await d.focus(selector); await d.press('Enter')
+    await page.waitForSelector('[data-act="retry"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按了 × 之後 Alert 還在') })
+    const at = await focusNow()
+    await d.press('Escape'); await dialogGone('Esc 收不掉對話框')
+    return at
+  }
+  /** 表格列的 ⋯ → 對話框,一打開焦點就在裡面那條 Alert 的按鈕上 → 按下去 */
+  const pressInDialogAlert = async (key) => {
+    await openRowDialog(key)
+    needs(await page.evaluate(() => document.activeElement.matches('[data-act="remove"]')), '對話框一開焦點不在 Alert 的按鈕上', {})
+    await d.press('Enter')
+    await page.waitForSelector(key === 'alert' ? DIALOG : '[data-act="remove"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按了之後對話框(或裡面的 Alert)還在') })
+    const at = await focusNow()
+    if (key === 'alert') return at
+    await d.press('Escape'); await dialogGone('Esc 收不掉對話框')
+    return `${at} → Esc → ${await focusNow()}`
+  }
+  const CLOSE = '[role="alert"] button[aria-label="關閉通知"]'
+  const alerts = { '×': await dismissAlert(CLOSE), '×,滑鼠': await dismissAlert(CLOSE, true), '右側動作': await dismissAlert('[data-act="cta"]'), '對話框還開著': await pressInDialogAlert('alertStays'), '重試後移除一列': await afterRetry(), '重試後按 ×': await afterRetry(CLOSE) }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  alerts['減少動態,移除一列'] = await pressInDialogAlert('alert')
+  await page.emulateMedia({ reducedMotion: null })
+  check('F-alert-return', 'contract', '按 Alert 的 ×、或按裡面讓它消失的動作 → 焦點回進 Alert 之前的那一顆,滑鼠的不畫框(修前都掉到 body);對話框一打開焦點就在它的按鈕上 → 按了只有 Alert 不見:焦點到對話框裡下一個接得住的(不停在外框、不跑到底下的頁面),進 Alert 之前的那一顆已經拿掉的也一樣;從它移除一列:照樣接到下一列的 ⋯',
+    JSON.stringify(alerts) === JSON.stringify({ '×': 'BUTTON:上一步|框', '×,滑鼠': 'BUTTON:上一步', '右側動作': 'BUTTON:上一步|框', '對話框還開著': 'BUTTON:取消|框 → Esc → BUTTON:更多動作:陳大文|框', '重試後移除一列': 'BUTTON:更多動作:張美玲|框', '重試後按 ×': 'BUTTON:取消|框', '減少動態,移除一列': 'BUTTON:更多動作:張美玲|框' }), alerts)
   })
 
   await part(async () => {

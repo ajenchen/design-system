@@ -97,6 +97,7 @@ Alert 和 Toast 不互相取代:`placement="fixed"` 的 Alert 是頁面流內的
 
 - **一般提示（neutral / info / success）**：`role="status"` + `aria-live="polite"`——screen reader 在空閒時讀出 Alert 內容，不中斷使用者目前動作
 - **緊急提示（warning / error）**：`role="alert"` + `aria-live="assertive"`——立即中斷目前的朗讀。急不急就看 variant:選 warning / error 就是 assertive,沒有逐個切換的參數
+- **自己消失時還焦點**:焦點正停在 Alert 裡(×、`endContent` 的按鈕、句中連結)而它不見了 → 焦點回進來之前的那一顆,滑鼠按的不畫鍵盤框;產品不用接。放在對話框 / Popover 裡,而一打開焦點就落在它的按鈕上、或進來之前的那一顆已經拿掉 → 給那個浮層裡第一個接得住的控件,不會跑到底下的頁面。例外:同一下關掉 Alert 又開對話框,對話框記不到開啟者、關閉後焦點會掉 → 對話框關閉時才收起 Alert。規則 `ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-alert-return
 - **關閉鈕**的名稱預設「關閉通知」,換語言走 I18nProvider 的 `notice.dismissAriaLabel`(Alert 不另開參數);實作見「Chrome corner close X canonical」
 - **CTA 按鈕**放 `endContent`(右側操作區,與 × 同列),`size="xs"` tertiary,文字描述動作(「前往設定」「立即更新」);動作是句子的一部分時改放 `title` 句中(見「句中連結 vs 右側動作」),句中連結是原生 `<button>`,Tab 停得到、Enter / 空白觸發
 

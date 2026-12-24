@@ -3,6 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Notice, useInverseTheme, SUBTLE_ICON_COLOR, type NoticeVariant } from '@/design-system/components/Notice/notice'
+import { useFocusLayer } from '@/design-system/lib/overlay-focus-return'
 
 /**
  * Alert — inline / fixed 通知
@@ -94,11 +95,14 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
       dismissible,
       onDismiss,
       className,
+      onFocusCapture,
       ...props
     },
     ref,
   ) => {
     const inverseTheme = useInverseTheme()
+    // 自己消失時還焦點(alert.spec.md「A11y 預設」):按 × 或句中連結讓 Alert 不見 → 回進來之前的那一顆
+    const focusLayer = useFocusLayer<HTMLDivElement>(ref, onFocusCapture)
     const isSolid = appearance === 'solid'
     const iconClassName = !isSolid ? SUBTLE_ICON_COLOR[variant] : undefined
 
@@ -133,7 +137,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
     if (!isSolid) {
       return (
         <div
-          ref={ref}
+          {...focusLayer}
           role={liveRole}
           aria-live={liveLevel}
           className={cn(alertVariants({ placement }), SUBTLE_CONTAINER[variant], className)}
@@ -148,7 +152,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
     if (variant === 'neutral') {
       return (
         <div
-          ref={ref}
+          {...focusLayer}
           role={liveRole}
           aria-live={liveLevel}
           data-theme={inverseTheme}
@@ -163,7 +167,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
     // ── Solid 有色相: bg outer + data-theme inner ──
     return (
       <div
-        ref={ref}
+        {...focusLayer}
         role={liveRole}
         aria-live={liveLevel}
         className={cn(alertVariants({ placement }), SOLID_HUE_BG[variant], className)}
