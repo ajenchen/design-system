@@ -18,6 +18,8 @@ import {
   validateAllHarnessReceipt,
   writeAllHarnessReceipt,
   HARNESS_REST_PART,
+  HARNESS_REST_SPLIT_PART,
+  HARNESS_REST_SPLIT_SUITES,
   harnessExecutionParts,
 } from '../lib/harness-runner.mjs'
 import {
@@ -26,7 +28,7 @@ import {
   HARNESS_AUTHORITY_CONTRACT_SCHEMA_PATH,
   readHarnessRegistry,
 } from '../lib/harness-registry.mjs'
-import { readHarnessSourceInventory } from '../lib/harness-source-inventory.mjs'
+import { harnessSuiteCommand, readHarnessSourceInventory } from '../lib/harness-source-inventory.mjs'
 import { playwrightBrowserCacheCandidate, resolveProvisionedPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
 import { sha256, stableStringify } from '../lib/common.mjs'
 import {
@@ -445,7 +447,10 @@ test('a part run executes only that part, reports the part, and never mints the 
   const key = command => JSON.stringify(command)
   assert.equal(parts.at(-1).part, HARNESS_REST_PART)
   assert.deepEqual(parts.flatMap(item => item.commands).map(key).sort(), [...new Set(registry.entries.flatMap(entry => entry.commands).map(key))].sort())
-  for (const { part, commands } of [parts[0], parts.at(-1)]) {
+  // 從其餘那一段切出來的 suite:列名的每一支都在那一段、只在那一段;沒列名的全部留在 rest(改名或拿掉列名只會回到 rest,上一行的總數照樣驗)
+  const split = parts.find(item => item.part === HARNESS_REST_SPLIT_PART)
+  assert.deepEqual(split?.commands.map(key).sort(), HARNESS_REST_SPLIT_SUITES.map(id => key(harnessSuiteCommand(id))).sort(), 'every split-off suite must be registered and run in its own part')
+  for (const { part, commands } of [parts[0], split, parts.at(-1)]) {
     const observed = []
     const summary = await runHarnessRegistry({
       registry,

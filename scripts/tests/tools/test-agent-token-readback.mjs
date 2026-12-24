@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import {
-  reviewUsageOf, addReviewUsage,
+  reviewUsageOf, addReviewUsage, windowedId, withReviewUsageLine,
   buildMergeEntry, ciHeadVerdict, ledgerText, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, draftBudgetsOf, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
   backlogIdsOf, capsProblems, mergeStops, summarizeStops, wholeSince, windowProblem, STOP_WITHDRAWAL_RULES, stopOutcomeFor, followUpStillHits, resendJqProgram,
   CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, homeAgnosticText, summarizeContextCost,
@@ -18,7 +18,7 @@ import {
   sessionFillPlan, sessionFillTargets, sessionIdOf, withSession,
   MERGE_PACKAGE_TRAILER, mergePointCoverage, packageTrailerCommits, packageTrailersOf,
   countCiRounds, fillPendingRounds, formatRounds, readCiRounds, roundRangeOf, roundsReadProblems,
-  fillMergeEntry, requiredFixesOf, requiredFixesProblems, backfillRounds, earlierRounds, readMergeRounds, recordRoundsTarget, packageReturnsOf, returnCountsOf, returnsProblems, promisesProblems, withPromise,
+  fillMergeEntry, requiredFixesOf, requiredFixesProblems, backfillRounds, ancestryOf, earlierRounds, readMergeRounds, recordRoundsTarget, packageReturnsOf, returnCountsOf, returnsProblems, promisesProblems, withPromise,
   citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK, workChanged, usageForDraft, draftUsageOf, fillDraftBudgets, noteUsageUnmeasured, bashWritesFiles } from '../../tools/agent-token-readback.mjs'
 import { draftShapeProblems, mergePointRecordCheck } from '../../gates/static/merge-point.mjs'
 import { branchMergeCommits, branchIntegrations, classifyMergePoints, compactCiCost, expandCiCost, formatDefenseHealthLines, versionStops, countLedgerReadings } from '../../lib/defense-health.mjs'
@@ -1480,6 +1480,32 @@ test('G-14 同一個工作階段連做兩包、各算一段(兩面):識別帶時
   assert.deepEqual(minus([merge('m1', '2026-12-24T09:00:00Z', a), merge('m2', '2026-12-24T10:00:00Z', a)]), [0, 1], '同一包重記只算一次')
 })
 
+test('G-14 時間段有重疊(各面都量):包住 → 取代;只重疊一部分 → 量不到;不重疊 → 各算各的;從頭累計的照套草稿那一刻收尾', () => {
+  const tokens = { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, total: 10, fresh: 7 }
+  const T = (clock) => `2026-12-24T${clock}:00Z`
+  const id = (from, to, session = 'S1') => windowedId(session, { since: from && T(from), until: to && T(to) })
+  const merge = (name, at, ...agents) => ({ id: name, at: T(at), version: 'v', coordinator: { session: 'C1', since: null, until: T(at), tokens }, packages: agents.map((ids, i) => ({ name: `p${i}`, agents: ids, tokens, backlog: [] })) })
+  const read = (...merges) => countLedgerReadings(merges).filter((row) => row.kind === 'package').map((row) => (row.unclear ? '量不到' : row.gap ? '空檔' : row.minus.length))
+  assert.deepEqual(read(merge('m1', '09:00', [id('07:00', '07:30')]), merge('m2', '10:00', [id('07:00', '08:00')])), [0, 1], '同一包再交一次,開工一樣、交件較晚')
+  assert.deepEqual(read(merge('m1', '09:00', [id('07:00', '08:00')], [id('07:30', '08:30')])), [0, '量不到'], '兩包交錯做')
+  assert.deepEqual(read(merge('m1', '09:00', [id('07:00', '08:30')], [id('07:30', '08:00')])), [0, '量不到'], '後一筆整段在前一筆裡')
+  assert.deepEqual(read(merge('m1', '09:00', [id('08:00', '08:30')], [id('07:00', '07:30')])), [0, 0], '記的順序跟做的順序相反,照樣不重疊')
+  assert.deepEqual(read(merge('m1', '09:00', [id('07:00', '07:30'), id('08:00', '08:20', 'R1')], [id('07:30', '08:00'), id('08:10', '08:40', 'R1')])), [0, '量不到'], '同一個人同時核兩包')
+  assert.deepEqual(read(merge('m1', '09:00', [id('07:00', '07:30')]), merge('m2', '10:00', [id('07:00', '07:30'), id('08:00', '08:20', 'R1')])), [0, 1], '同一包後來才補上核對')
+  assert.deepEqual(read(merge('m1', '07:00', ['S1'], [id('07:30', '08:00')]), merge('m2', '10:00', ['S1'])), [0, 0, 2], '從頭累計的包住前面每一段')
+  assert.deepEqual(read(merge('m1', '09:00', ['S1'], [id('07:30', '08:00')])), [0, '量不到'], '從頭累計的不知道讀到哪一刻 → 不猜')
+  const ledger = { alignments: [{ version: 'v', packages: [{ pkg: 'a', at: T('07:10'), usage: { agents: ['S1'], tokens } }, { pkg: 'b', at: T('08:10'), usage: { agents: [id('07:30', '08:00')], tokens } }] }] }
+  assert.deepEqual(draftUsageOf(ledger, 'v').groups.map((row) => row.agents), [[id(null, '07:10')], [id('07:30', '08:00')]])
+  assert.deepEqual(read(merge('m1', '09:00', ...draftUsageOf(ledger, 'v').groups.map((row) => row.agents))), [0, 0], '同一格:收尾記的是套草稿那一刻 → 分得開')
+  const line = (label, ...agents) => ({ label, text: withReviewUsageLine('# x\n', { agents, tokens, wallMinutes: 1 }) })
+  assert.match(reviewUsageOf([line('a.md', id('07:00', '08:00')), line('b.md', id('07:30', '08:30'))]).unmeasured, /^a\.md、b\.md:.*時間重疊/)
+  const twice = reviewUsageOf([line('a.md', id('07:00', '08:00')), line('b.md', id('07:00', '08:00'))])
+  assert.deepEqual([twice.tokens?.fresh, twice.wallMinutes, twice.agents], [7, 1, [id('07:00', '08:00')]], '同一段核對寫進兩份報告 → 只算一次')
+  const later = { ...tokens, input: 5, total: 14, fresh: 11 }
+  assert.match(reviewUsageOf([line('a.md', 'S1'), { label: 'b.md', text: withReviewUsageLine('# x\n', { agents: ['S1'], tokens: later, wallMinutes: 2 }) }]).unmeasured, /時間重疊/, '兩份都記整個工作階段、讀的時刻不同')
+  assert.equal(reviewUsageOf([line('a.md', id('07:00', '08:00')), line('b.md', id('08:00', '08:30')), line('c.md', id('07:00', '08:00', 'R1'))]).tokens.fresh, 21, '頭尾相接、不同的人 → 照加')
+})
+
 test('G-14 花費補不回的理由(兩面):沒讀到實作的收,量到的、沒理由的、不存在的、要改寫舊理由的都不寫', () => {
   const tokens = { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 }
   const ledger = { merges: [{ id: 'm1', packages: [{ name: 'none', tokens: null }, { name: 'review', tokens, roles: { implement: 0, review: 1 } }, { name: 'full', tokens, roles: { implement: 1, review: 0 } }] }] }
@@ -1574,6 +1600,11 @@ test('G-22 舊筆回填(真 git + 假 GitHub):head 已不在現在這條分支 �
     assert.deepEqual(roundsReadProblems(a, 2, 'x'), [])
     assert.equal(roundsReadProblems({ ...a, earlier: a.runs }, 2, 'x').length, 1, '同一輪同時寫在 runs 與 earlier → 紅')
     assert.deepEqual(earlierRounds({ runs, merge: merge(2, { covers: [] }), shas: [], has: () => true }), [], '沒有合回可對 → 不算')
+    // 祖先一次讀完再查,答案要跟逐對問 git 一樣(含讀不到的 commit)
+    const has = ancestryOf(io.git)
+    const all = [cover, head, fix, last, between, 'f'.repeat(40)]
+    for (const x of all) for (const y of all) assert.equal(has(x, y), x === y || io.git(['merge-base', '--is-ancestor', x, y]).ok, `${x} → ${y}`)
+    assert.ok(has(cover, last) && !has(last, cover), '對照組:兩個方向答案不同')
   } finally { rmSync(repo, { recursive: true, force: true }) }
 })
 

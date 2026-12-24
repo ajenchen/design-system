@@ -19,7 +19,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <DocText>需要逐層瀏覽資料，又要保留其他已展開的分支時，用 TreeView。</DocText>
         <TutorialList>
-          <li><StoryLink kind="Design System/Components/TreeView/展示" name="檔案瀏覽">檔案瀏覽</StoryLink>可展開兩個資料夾比對。點箭頭只改變展開狀態，點名稱才會選取。</li>
+          <li><StoryLink kind="Design System/Components/TreeView/展示" name="檔案瀏覽">檔案瀏覽</StoryLink>可展開兩個資料夾比對。</li>
           <li><StoryLink kind="Design System/Components/TreeView/展示" name="步驟引導">步驟引導</StoryLink>可展開大步驟，直接前往要修改的子步驟。</li>
           <li>資料夾、圖片、文件這些類型要一眼分得出來時，同一層每一列都放圖示。類型都一樣（例如全是頁面）就全部不放。只放一部分，沒有圖示的名稱會往左移，看起來像不同層。</li>
         </TutorialList>

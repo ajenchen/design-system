@@ -37,7 +37,7 @@
     "path": "infra/governance/providers/harness-source-inventory.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-source-inventory",
-    "sha256": "d5db9070f9ffe2e1dbfa8d77c5b3e91124b221b673e238292436f521f014ca76",
+    "sha256": "54c63aaae264e2955a5ff3ffa75cc6be9493d8d5a2896ec1e3330e291ccaade5",
     "closurePolicy": "every-discovered-source-exactly-one-execution-or-reviewed-exclusion"
   },
   "runner": {
@@ -133,7 +133,7 @@
           "--lane",
           "browser-3"
         ],
-        "timeoutMs": 10980000
+        "timeoutMs": 11280000
       },
       {
         "command": [
@@ -169,7 +169,25 @@
           "--lane",
           "core"
         ],
-        "timeoutMs": 5700000
+        "timeoutMs": 2460000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "core-2"
+        ],
+        "timeoutMs": 2400000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "core-3"
+        ],
+        "timeoutMs": 3600000
       }
     ],
     "requiredConsumers": [
@@ -867,6 +885,18 @@
           "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "core"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "core-2"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "core-3"
         ],
         [
           "node",

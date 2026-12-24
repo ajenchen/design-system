@@ -1,5 +1,4 @@
 // M22 retrofit DONE 2026-05-03 v11(spec.md SSOT bears full citations; stories cite via spec.md ref line 15)
-// @story-trait-rationale: isInputLike -> EmployeeShiftSchedule — 下班選得比上班早，按「儲存」後該欄變紅並說明原因，改選時間就收掉。(2026-12-23)
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ArrowRight } from 'lucide-react'

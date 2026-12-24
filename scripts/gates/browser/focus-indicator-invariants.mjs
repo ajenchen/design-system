@@ -175,8 +175,8 @@ const f7Probe = ({ kind, sel }) => {
     let action = null
     if (el.getAttribute('role') === 'tab') {
       const t = el.getBoundingClientRect()
-      const scope = el.closest('[data-slot="tabs-list"]')?.parentElement
-      for (const b of scope ? scope.querySelectorAll('.pointer-events-none.absolute button') : []) {
+      // 小鈕疊在整組分頁上面那一層;menu / scroll 模式的清單外面還隔著捲動容器,所以不從清單的上一層找,用位置認是哪一個分頁的
+      for (const b of document.querySelectorAll('.pointer-events-none.absolute.inset-0 button')) {
         const r = b.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2
         if (cx > t.left && cx < t.right && cy > t.top && cy < t.bottom) action = r
       }
@@ -299,7 +299,7 @@ if (!SELFTEST) {
     if (!m.err) check('F7-距離 Tabs 預設:前提 —— 聚焦的是第一個分頁(往外借位的那一個)、框沒被祖先切掉', m.first === true && m.clipped.length === 0,
       `first=${m.first} ${m.clipped.join(';') || '(沒被切)'}`)
   }
-  // ── Tabs 帶後綴(none 模式;「更多」帶 inlineAction):零位移含 action 與徽章 ──
+  // ── Tabs 帶後綴(menu 模式;「本週到期」帶 inlineAction):零位移含 action 與徽章 ──
   await go('design-system-components-tabs-展示--with-suffix', { waitFor: TAB })
   const ts = await pg.evaluate(f7Probe, { kind: 'tabs' })
   if (ts.err) check('F7-零位移 Tabs 帶後綴', false, ts.err)

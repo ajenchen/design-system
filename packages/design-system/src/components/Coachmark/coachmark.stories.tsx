@@ -256,7 +256,7 @@ export const CornerFeatureAnnouncement: Story = {
     layout: 'fullscreen',
     docs: {
       story: openOverlayDocsStory('560px'),
-      description: { story: '沒有特定按鈕可指向時，卡片固定在右下角。按「儲存檢視」後，Toast 會短暫蓋住卡片，卡片仍會留在原處。' } },
+      description: { story: '按「儲存檢視」後，Toast 會短暫蓋住卡片，卡片仍會留在原處。' } },
   },
   render: () => <SprintBoardPage />,
 }

@@ -118,6 +118,11 @@ function generateLargeData(count: number): Product[] {
 // 寬度不是區段的事:篩選面板那幾段要 680px 上限(面板的閱讀寬),由呼叫端傳 className(FILTER_SECTION_WIDTH)。
 const FILTER_SECTION_WIDTH = 'w-full max-w-[680px]'
 
+// 三則「各種狀態」都把面板攤開並排,× 不會關:同一段提示只寫一次
+const PinnedPanelNote = () => (
+  <DocText>面板固定攤開，方便比較不同狀態，按 × 不會關閉。實際的開關請看<StoryLink kind="Design System/Components/DataTable/展示" name="選取 + 批次操作">選取 + 批次操作</StoryLink>。</DocText>
+)
+
 // ── 範例裡的按鈕都接上真的反應(2026-10-28)────────────────────────────────────────────────────────
 // 之前本檔的新增 / 編輯 / 刪除 / 更多 / 下載 / 匯出全沒有 onClick(user 2026-09-08「一堆按鈕都無法正常反應」)。
 // 做法照 DS 既有範例:表單對話框 = dialog.stories.tsx「表單」(useFormValidation、送出跳 Toast);
@@ -2962,7 +2967,7 @@ export const FilterPanelStates: Story = {
 
     return (
       <ExampleStack>
-        <DocText>面板固定攤開，方便比較不同狀態，按 × 不會關閉。實際的開關請看<StoryLink kind="Design System/Components/DataTable/展示" name="選取 + 批次操作">選取 + 批次操作</StoryLink>。</DocText>
+        <PinnedPanelNote />
         <ExampleSection title="已填條件" className={FILTER_SECTION_WIDTH}>
           <Popover><DataTableFilterPanel columns={[...FILTER_COLUMNS]} value={flat} onChange={setFlat} /></Popover>
         </ExampleSection>
@@ -3018,7 +3023,7 @@ export const SortPanelStates: Story = {
     const [noClear, setNoClear] = React.useState<SortingState>([{ id: 'priority', desc: true }])
     return (
       <ExampleStack>
-        <DocText>面板固定攤開，方便比較不同狀態，按 × 不會關閉。實際的開關請看<StoryLink kind="Design System/Components/DataTable/展示" name="選取 + 批次操作">選取 + 批次操作</StoryLink>。</DocText>
+        <PinnedPanelNote />
         <ExampleSection
           title="已變更排序"
           className={SORT_SECTION_WIDTH}
@@ -3066,7 +3071,7 @@ export const ColumnVisibilityPanelStates: Story = {
     const [noDefaultOrder, setNoDefaultOrder] = React.useState<string[]>(['key', 'status', 'summary', 'priority', 'dueDate', 'updatedAt'])
     return (
       <ExampleStack>
-        <DocText>面板固定攤開，方便比較不同狀態，按 × 不會關閉。實際的開關請看<StoryLink kind="Design System/Components/DataTable/展示" name="選取 + 批次操作">選取 + 批次操作</StoryLink>。</DocText>
+        <PinnedPanelNote />
         <ExampleSection
           title="已變更顯示欄位與順序"
           description="按「恢復預設」會同時還原欄位和順序。更新時間會隱藏，優先級會重新顯示，到期日回到狀態後方。"

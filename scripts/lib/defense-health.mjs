@@ -914,6 +914,21 @@ export function goalReviewRun(ledger, version) {
 /** 擋下帳每一列的欄位(寫入者 = agent-token-readback.mjs summarizeStops)。 */
 export const STOP_FIELDS = Object.freeze(['blocks', 'amended', 'acted', 'rewordOnly', 'noReply', 'fresh'])
 
+/** 識別後面帶的時間段(agent-token-readback.mjs windowedId 寫的 `<識別>#<起>..<迄>`,空的 = 沒給)→ { base, own: true, since, end };沒帶 = { base, own: false }。 */
+export function idWindow(id) {
+  const found = /^(.+)#([^#]*?)\.\.([^#]*)$/u.exec(String(id))
+  return found ? { base: found[1], own: true, since: found[2] || null, end: found[3] || null } : { base: String(id), own: false }
+}
+/** 兩段時間沒有重疊(頭尾相接也算沒有;端點判不出來 = NaN → 當成有重疊,不猜)。 */
+export const spansApart = (a, b) => a.to <= b.from || b.to <= a.from
+const spanMs = (at) => (typeof at === 'string' ? Date.parse(at) : Number.NaN)
+/** 一筆讀數裡每個識別各蓋哪一段:自己帶的照自己的,沒帶的照那一筆合回點的窗(since 為 null = 從頭)。 */
+export const spansOf = (ids, since, end) => ids.map((id) => {
+  const window = idWindow(id)
+  const from = window.own ? window.since : since
+  return { base: window.base, own: window.own, from: from === null ? Number.NEGATIVE_INFINITY : spanMs(from), to: spanMs(window.own ? window.end ?? end : end) }
+})
+
 /**
  * 同一份對話紀錄的讀數不重複相加(純函式;BL-706;花費與擋下數共用這一支判斷,呼叫端:versionStops、governanceShare、checkLedger 的規格核對花費)。
  * 合回點紀錄每一筆的協調者讀數是 agent-token-readback.mjs --record 從主 session 的對話紀錄讀的,每包讀數是那幾支代理的紀錄;沒帶 --since 時
@@ -937,6 +952,8 @@ export const STOP_FIELDS = Object.freeze(['blocks', 'amended', 'acted', 'rewordO
  *   協調者的 r 帶 since、前面卻沒有任何一筆讀過這份紀錄 → 開頭那一段沒讀到,也是空檔(BL-338)。真的從頭讀起的,寫入者把 since 記成空
  *    (agent-token-readback.mjs wholeSince);只查協調者:每包的窗是協調者的,帶 since 不代表那支代理更早就開始。
  *     已知限制:代理在 since 之前就開始、更早的合回點又沒記到它 → 它開頭那一段沒讀到,帳本沒有欄位看得出來;
+ *   識別自己帶時間段的(idWindow;做那一包的、核對的那一台只算一段時間)→ 照那一段比,不用合回點的窗:每一段都不重疊 = 各算各的(中間沒人讀到的
+ *     時間是別的工作,不算空檔);p 的每一段都被 r 同一支的某一段包住 = p 被 r 取代;只重疊一部分 = r 量不到;
  *   其餘(窗交錯、識別只有一部分在 r 裡、窗不明)→ r 量不到。判不出是哪一份紀錄的讀數(協調者沒有 session、包沒有 agents)也量不到。
  * 量不到(unclear / gap)的讀數之後被同一版的一筆包住 → 解除(那一版的合計 = 包住它的那一筆,重複的部分在減的時候扣回;包住它的那一筆沒蓋滿空檔
  * 的話,剩下的那一段由它自己的 gap 標);被別版包住 → 包住它的那一筆也量不到(值裡混了別版的那一段);一直沒被包住 → 留著。
@@ -957,6 +974,11 @@ export function countLedgerReadings(merges) {
   // since 只寫到秒 = 時分秒後面沒有小數(合回點紀錄兩種都有,見上方判法第 3 種的實測)
   const secondsOnly = (at) => !/T\d{2}:\d{2}:\d{2}[.,]\d/u.test(at)
   const relation = (p, r) => {
+    const pairs = p.spans.flatMap((a) => r.spans.filter((b) => b.base === a.base).map((b) => [a, b]))
+    if (pairs.some(([a, b]) => a.own || b.own)) {
+      if (pairs.every(([a, b]) => spansApart(a, b))) return 'apart'
+      return p.spans.every((a) => r.spans.some((b) => b.base === a.base && b.from <= a.from && b.to >= a.to)) ? 'contains' : 'overlap'
+    }
     if (r.since === null) return within(p, r) ? 'contains' : 'overlap'
     if (typeof r.since !== 'string' || !Number.isFinite(ms(r.since))) return 'overlap'
     const since = ms(r.since)
@@ -966,6 +988,7 @@ export function countLedgerReadings(merges) {
     if (since > end) return 'gap'
     return typeof p.since === 'string' && since <= ms(p.since) && within(p, r) ? 'contains' : 'overlap'
   }
+  for (const reading of readings) Object.defineProperty(reading, 'spans', { value: spansOf(reading.ids, reading.since, reading.end) })
   const live = []
   const nameOf = (p) => merges[p.merge]?.id ?? `第 ${p.merge + 1} 筆`
   readings.forEach((r, index) => {
@@ -978,8 +1001,9 @@ export function countLedgerReadings(merges) {
       const startOf = (p) => (typeof p.since === 'string' && Number.isFinite(ms(p.since)) ? ms(p.since) : Number.NEGATIVE_INFINITY)
       for (const k of [...live]) {
         const p = readings[k]
-        if (!p.ids.some((id) => r.ids.includes(id))) continue
+        if (!p.spans.some((a) => r.spans.some((b) => b.base === a.base))) continue
         const rel = relation(p, r)
+        if (rel === 'apart') continue
         if (rel !== 'contains' && !(startOf(p) > ms(r.since)) && (!latest || ms(p.end) > ms(latest.p.end))) latest = { p, rel }
         if (rel === 'after' || rel === 'gap') continue
         if (rel === 'overlap') { r.unclear ??= `與同一份紀錄的前一筆(合回點 ${nameOf(p)})時間窗交錯或窗不明`; continue }

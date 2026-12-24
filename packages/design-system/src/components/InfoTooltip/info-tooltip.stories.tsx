@@ -23,7 +23,7 @@ export const SectionHeading: Story = {
   name: '區塊標題旁',
   parameters: {
     docs: {
-      description: { story: '滑過或按 Tab 停在 ⓘ 上，可以看到結算日。帳單寄給誰會影響要不要開，所以直接寫在開關下方。' },
+      description: { story: '滑過或按 Tab 停在 ⓘ 上，可以看到結算日。' },
     },
   },
   render: () => (

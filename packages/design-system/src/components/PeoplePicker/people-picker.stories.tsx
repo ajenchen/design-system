@@ -1,4 +1,3 @@
-// @story-trait-rationale: isInputLike -> AssignOwner — 最後一段還沒選人就送出:欄位變紅,下方寫出要做什麼,選了人就消失(form-validation.spec.md)。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'

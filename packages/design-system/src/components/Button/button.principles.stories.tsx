@@ -59,7 +59,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <TutorialList>
           <li><StoryLink kind="Design System/Components/Button/展示" name="預設">送出申請或儲存草稿</StoryLink>時，先決定哪個動作最重要。</li>
-          <li>動作圖示放文字前，展開箭頭放最後。<StoryLink kind="Design System/Components/Button/設計規格" name="元件總覽">純圖示按鈕</StoryLink>省略箭頭，名稱寫在 <code>aria-label</code>，滑過或用 Tab 停上去時會顯示。<StoryLink kind="Design System/Components/Badge/設計原則" name="三種放置模式">計數</StoryLink>放文字旁，沒有文字才疊在圖示右上角。</li>
+          <li>動作圖示放文字前，展開箭頭放最後。<StoryLink kind="Design System/Components/Button/設計規格" name="元件總覽">純圖示按鈕</StoryLink>省略箭頭。<StoryLink kind="Design System/Components/Badge/設計原則" name="三種放置模式">計數</StoryLink>放文字旁，沒有文字才疊在圖示右上角。</li>
           <li>按下去就直接刪除、救不回來時，用紅底的 <code>primary</code> 加 <code>danger</code>，例如<StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">確認框的最後一顆</StoryLink>。還會再確認的刪除按鈕預設用一般顏色，想先提醒使用者時再加 <code>danger</code>。</li>
           <li>尚未符合條件時<StoryLink kind="Design System/Components/Button/展示" name="停用">說明原因</StoryLink>。送出後仍在處理時，顯示<StoryLink kind="Design System/Components/Button/展示" name="載入中">載入進度</StoryLink>。帶計數的按鈕進入這兩種狀態前，由產品先拿掉數字，元件不會自己藏。</li>
         </TutorialList>

@@ -29,7 +29,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <DocText>讀者能從標題挑出想看的內容時，依照需要同時閱讀的段數選擇。</DocText>
         <TutorialList>
-          <li><StoryLink kind="Design System/Components/Accordion/展示" name="FAQ 常見問題">常見問題</StoryLink>一次看一則，讀完再按標題就能全部收起。一定要看其中一種時，改成始終留一段展開。</li>
+          <li><StoryLink kind="Design System/Components/Accordion/展示" name="FAQ 常見問題">常見問題</StoryLink>一次看一則。退款管道這類一定要看其中一種的內容，改成始終留一段展開。</li>
           <li><StoryLink kind="Design System/Components/Accordion/展示" name="進階選項可隱藏">建立專案</StoryLink>先顯示主要欄位，進階選項和通知設定可同時展開對照。</li>
         </TutorialList>
       </UsageSection>
