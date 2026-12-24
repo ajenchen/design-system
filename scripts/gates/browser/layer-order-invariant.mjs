@@ -9,6 +9,7 @@
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「**畫在遮罩上面的就能操作,遮罩底下的不能**(2026-12-16 修正,BL-481):modal(Dialog、Sheet、FileViewer 的一般 modal)開著時,擋外部指標的是遮罩本身 —— 遮罩底下的(頁面內容、第 1–6 列)點不到、滑過沒有反應;畫在遮罩上面的 DS 元素(Toast、Tooltip、從 modal 裡開的浮層)照常可點、可滑過(Toast 滑過暫停倒數),按它們也不算「點外面」、不關 modal。」
  * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「**畫在上面就操作得到**(2026-12-16 修正,BL-481):modal(Dialog、Sheet、FileViewer)開著時 Toast 照常可點(action、右上 ×)、指標滑過暫停倒數,點它不算點外面、不關 modal;遮罩底下的照舊點不到。」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#A11y 預設 「- **畫在遮罩上面的照常可操作**(2026-12-16 修正,BL-481;Sheet、FileViewer 同一條):Dialog 開著時遮罩底下的點不到,畫在遮罩上面的 Toast 照常可點、可滑過,按它不算點外面、不關 Dialog;改動前 Radix 把整頁設成點不到,Toast 跟著點不到 = 漂移。」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「ScrollArea 與 AppShell 主內容區**不圈住**捲動內容:放在裡面的全螢幕層(`fixed`)要蓋得過右側面板與 AI 入口鈕」
  * @gate-contract
  *   保證: 全 DS 只有一張疊放順序表(tokens/elevation/elevation.spec.md「疊放順序」),而且程式與它一致、真的照它疊:
  *        S(靜態)packages/design-system/src 每一處 z 值都登記在表上(值 + 成員檔)—— `z-*` utility、`zIndex` 物件鍵 / 簡寫 / JSX 屬性、
@@ -29,6 +30,8 @@
  *          F 容器裡拖曳(2026-12-20,BL-023;elevation.spec.md「疊放順序」第 10 列):對話框裡的 DataTable 拖起一列 —— 拖影外層掛在 body 底下;
  *            body 底下放一層 Toast 列的值(表上讀,`z-[60]`)蓋住拖影,拖影盒子在視窗內的每個取樣點都打到拖影(含超出對話框的部分)。
  *            這則 story 沒有 Toaster,所以用同值的一層代替真 Toast:比的是「拖影跟整頁比、在 Toast 那一層之上」,不是 sonner 本身(sonner 在整頁那一層由 A / B / C 量)。
+ *          G 主內容區裡的全螢幕層(原始碼段,不需要 storybook;2026-12-24):層直接放 `<main>` 或放在主內容區的 ScrollArea 裡,
+ *            沒聚焦與焦點停在捲動區時都蓋住右側面板與 AI 入口鈕;ScrollArea 的捲軸在 z 1 的黏頂列上面。
  *   紅: 任一條不符 → exit 1。`--selftest` 每個對照組都必須紅在它該紅的地方,少一個 = 量具沒在量它宣稱的東西 → exit 1:
  *       S:在原始碼注入未登記的值 / 在未登記的檔用已登記的值 / 拿掉一個成員 / 把 Toast 的值改到 Tooltip 之上 / 局部列塞 35 / 程式不再用某個登記值 /
  *         拖曳影像壓到 Tooltip 之下;同一個未登記值換六種非 utility 寫法注入(JSX 屬性、setProperty、cssText、樣板 CSS、簡寫、style['z-index'])、
@@ -78,6 +81,8 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const DS_SRC = path.join(REPO, 'packages/design-system/src')
@@ -385,6 +390,77 @@ if (STATIC_ONLY || (!SELFTEST && failed > 0) || (SELFTEST && (redBy['S-ctl'] || 
 
 // ── R 真建置 ───────────────────────────────────────────────────────────────
 const { startA11yStaticServer } = await import('../../lib/a11y-static-server.mjs')
+// ── G:主內容區裡的全螢幕層(原始碼段)──
+const LAYER_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app-shell'
+import { AgentPanel, AgentPanelHeader, AgentConversation } from '@/design-system/components/AgentPanel/agent-panel'
+import { AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
+import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
+const Rows = () => <div><div className="sticky top-0 h-10 bg-surface" style={{ zIndex: 1 }}>需求單</div>{Array.from({ length: 60 }, (_, i) => <div key={i} className="h-10">需求 {i + 1}</div>)}</div>
+// 突變用的樣式要先編得到: focus-visible:isolate 
+const Full = () => <div data-full="" className="bg-surface" style={{ position: 'fixed', inset: 0, zIndex: 46 }}>簡報模式</div>
+const Shell = ({ children }: any) => <AppShell asideOpen onAsideOpenChange={() => {}}
+  aside={<AppShellAside title="ENG-1038">內容</AppShellAside>}
+  agent={<AgentPanelDock defaultOpen={false}>{({ close }: any) => <AgentPanel onClose={close}><AgentPanelHeader title="對話" onClose={close} /><AgentConversation>你好</AgentConversation></AgentPanel>}</AgentPanelDock>}
+>{children}</AppShell>
+const inArea = (layer: boolean) => <Shell><div className="flex h-full flex-col"><ScrollArea data-area="" className="min-h-0 flex-1"><Rows />{layer && <Full />}</ScrollArea></div></Shell>
+const CASES: Record<string, () => React.ReactNode> = {
+  main: () => <Shell><Rows /><Full /></Shell>,
+  area: () => inArea(true),
+  bar: () => inArea(false),
+}
+const w = window as any
+const root = createRoot(document.getElementById('root')!)
+w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; root.render(<TooltipProvider key={w.__n}><div data-case={id}>{CASES[id]()}</div></TooltipProvider>) }
+root.render(<p data-harness-ready="">ready</p>)
+`
+const AREA_VIEWPORT = '[data-area] > [data-radix-scroll-area-viewport]'
+const layerRow = (show, scroller, focused) => ({
+  id: `G-${show}${focused ? '-focus' : ''}`, group: 'layer', show,
+  what: `${show === 'main' ? '主內容區' : '主內容區的 ScrollArea'}裡的全螢幕層${focused ? ',焦點停在捲動區時' : ''}:蓋住右側面板與 AI 入口鈕`,
+  run: async ({ page, d }) => {
+    await page.keyboard.press('Shift')
+    if (focused) await page.evaluate((s) => document.querySelector(s).focus(), scroller)
+    await d.settle()
+    const m = await page.evaluate(([s, wantFocus]) => {
+      const layer = document.querySelector('[data-full]')
+      const targets = { 右側面板: document.querySelector('aside[data-app-shell-panel="right"]'), 'AI 入口鈕': document.querySelector('button[aria-label*="開啟智慧代理"]') }
+      const at = Object.fromEntries(Object.entries(targets).map(([name, el]) => {
+        const b = el?.getBoundingClientRect()
+        return [name, !b?.width ? '沒畫出來' : layer.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)) ? '蓋住' : '露出來']
+      }))
+      return { at, focus: !wantFocus || document.querySelector(s).matches(':focus-visible') }
+    }, [scroller, focused])
+    if (!m.focus || Object.values(m.at).includes('沒畫出來')) throw new InstrumentError(`情境沒造出來:${JSON.stringify(m)}`)
+    return [Object.values(m.at).every((v) => v === '蓋住'), JSON.stringify(m.at)]
+  },
+})
+const LAYER_ROWS = [
+  ...[false, true].flatMap((f) => [layerRow('main', '#app-shell-main', f), layerRow('area', AREA_VIEWPORT, f)]),
+  { id: 'G-bar', group: 'layer', show: 'bar', what: 'ScrollArea 的捲軸在 z 1 的黏頂列上面', run: async ({ page, d }) => {
+    const b = await page.locator('[data-area]').boundingBox()
+    await page.mouse.move(b.x + 40, b.y + 200, { steps: 3 })
+    await page.waitForSelector('[data-area] > [data-orientation="vertical"]', { timeout: 5000 }).catch(() => { throw new InstrumentError('捲軸沒浮出來') })
+    await d.settle()
+    const top = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e?.closest('[data-orientation]') ? '捲軸' : e?.textContent.slice(0, 6) }, [b.x + b.width - 4, b.y + 6])
+    return [top === '捲軸', `最上面是「${top}」`]
+  } },
+]
+const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /rounded-\[inherit\] focus-visible/
+const LAYER_MUTANTS = [
+  { id: 'main-isolate', what: '主內容區恆 isolate(改動前)', file: 'components/AppShell/app-shell.tsx', red: ['G-main', 'G-area', 'G-main-focus', 'G-area-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto isolate focus-visible') },
+  { id: 'main-isolate-on-focus', what: '主內容區只在聚焦時 isolate', file: 'components/AppShell/app-shell.tsx', red: ['G-main-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto focus-visible:isolate focus-visible') },
+  { id: 'area-isolate', what: 'ScrollArea 捲動區恆 isolate(改動前)', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area', 'G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'rounded-[inherit] isolate focus-visible') },
+  { id: 'area-isolate-on-focus', what: 'ScrollArea 捲動區只在聚焦時 isolate', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'rounded-[inherit] focus-visible:isolate focus-visible') },
+  { id: 'bar-no-z', what: '捲軸沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-bar'], apply: (s) => replaceOnce(s, /'z-\[1\] flex touch-none/, "'flex touch-none") },
+].map((m) => ({ ...m, group: 'layer' }))
+current = 'G'
+rec(await runSourceRows({ name: 'layer-order', harness: LAYER_HARNESS, rows: LAYER_ROWS, mutants: LAYER_MUTANTS, selftest: SELFTEST }) === 0, '主內容區裡的全螢幕層不被面板壓住(逐列見上)')
+if (process.argv.includes('--source')) process.exit(redBy.G ? 1 : 0)
+
 const { startDialogCoexistenceFixture, FixtureInstrumentError } = await import('../../lib/dialog-coexistence-fixture.mjs')
 const { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, settleAfterInteraction, STORY_WAIT_CAP_MS, StoryRenderInstrumentError } = await import('../../lib/launch-browser.mjs')
 
@@ -1087,7 +1163,7 @@ function finish() {
   }
   if (SELFTEST) {
     // S-ctl 每一條都是「必須紅才算綠」的斷言 → 不得有任何一條紅;S 本身(現況)也必須綠
-    const staticOk = !redBy['S-ctl'] && !redBy.S
+    const staticOk = !redBy['S-ctl'] && !redBy.S && !redBy.G // G 的突變在 runSourceRows 裡自己判
     const MUST = STATIC_ONLY ? [] : ['A', 'B', 'C1', 'C2', 'C3', 'C3b', ...D_STORIES.map(([n]) => n), ...E_STORIES.map(([n]) => n), 'F']
     const caught = MUST.filter((s) => (redBy[s] ?? 0) > 0)
     const ok = staticOk && caught.length === MUST.length && instrumentFails.length === 0

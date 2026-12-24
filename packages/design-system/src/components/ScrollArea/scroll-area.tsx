@@ -74,12 +74,13 @@ const ScrollArea = React.forwardRef<
       'relative flex flex-col overflow-hidden',
       // 焦點框圖層(2026-12-16,BL-510;focus-canonical.md「框怎麼畫」捲動區列):Viewport 聚焦時,在 Root 上與 Viewport 同形同大、
       // 疊在捲動內容上面的 ::after 再畫一次 `focus-ring-inset`。框只畫在 Viewport 自己身上時,貼邊的內容(有定位的格、溢出的字、
-      // 被瀏覽器提成獨立圖層的捲動內容)都畫在它上面,框缺一段;Viewport `isolate` 把內容收成一層,這一層 z 1 恆在它上面。
+      // 被瀏覽器提成獨立圖層的捲動內容)都畫在它上面,框缺一段;這一層 z 20(局部列的上限,同值時後畫的在上)恆在內容上面。
       // 幾何不變(線寬 / 顏色 / 往內 2px / 圓角跟 Root),不接指標;Viewport 自己的框照舊留著(兩者同位置)。
-      // Root 自己不加 `isolate`(2026-12-17):捲軸是 Root 的子代,consumer 給它的 z 值要能跟 Root 外面的鄰居比 —— 側欄直捲軸 `z-[2]`
+      // Viewport 不加 `isolate`:圈住的話,放在捲動區裡的全螢幕層(`fixed`)出不去,會被旁邊的面板壓住。
+      // Root 自己也不加(2026-12-17):捲軸是 Root 的子代,consumer 給它的 z 值要能跟 Root 外面的鄰居比 —— 側欄直捲軸 `z-[2]`
       // 疊在右緣調寬把手 `z-[1]` 上面、重疊那段由捲軸收(elevation.spec.md「疊放順序」第 1 列;閘 sidebar-handle-scrollbar-hit-invariant.mjs H1)。
       // Root 一圈住,捲軸的 z 值出不去,那一段就變成把手收(加了 isolate 的那一版 H1 實測 x235–239 打到把手)。
-      'after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-[inherit]',
+      'after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-[inherit]',
       'has-[>[data-radix-scroll-area-viewport]:focus-visible]:after:focus-ring-inset',
       className,
     )}
@@ -100,7 +101,7 @@ const ScrollArea = React.forwardRef<
       tabIndex={tabIndex}
       {...(named && overflows ? { role: 'region', ...names } : undefined)}
       className={cn(
-        'flex-1 min-h-0 w-full rounded-[inherit] isolate focus-visible:focus-ring-inset',
+        'flex-1 min-h-0 w-full rounded-[inherit] focus-visible:focus-ring-inset',
         fillX && '[&>div]:!block [&>div]:!w-full [&>div]:!min-w-0',
         // fillY:包層改單格 grid + 至少撐滿可視高 —— grid 在只有 min-height 時仍把 auto 列撐到那個高(CSS Grid「Stretch auto Tracks」:
         // 「If the free space is indefinite, but the grid container has a definite min-width/height, use that size」,
@@ -159,7 +160,8 @@ const ScrollBar = React.forwardRef<
     className={cn(
       // 不掛 transition-colors:hover 回饋不做過渡(motion.spec.md「hover 回饋不做過渡」);捲軸本體也沒有會變的顏色,
       // 2026-12-12 前掛著的 transition-colors 沒有作用(稽核 L-31)。滑塊 hover 加深即時
-      'flex touch-none select-none',
+      // z 1:捲軸疊在 z 1 以內的捲動內容(黏頂列)上面;不給更大,否則捲軸會穿出外層頁面的黏頂列(scroll-area.spec.md「A11y 預設」)
+      'z-[1] flex touch-none select-none',
       orientation === 'vertical' && 'h-full w-2.5 border-l border-l-transparent p-[1px]',
       orientation === 'horizontal' && 'h-2.5 flex-col border-t border-t-transparent p-[1px]',
       className,
