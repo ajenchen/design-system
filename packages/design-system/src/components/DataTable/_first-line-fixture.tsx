@@ -18,6 +18,7 @@ import React from 'react'
 import { Pencil, Trash2, MoreVertical, CircleDashed } from 'lucide-react'
 import { DataTable, DataTableCellContent, dataTableStandardRowHeight, type DataTableColumnDef } from './data-table'
 import { Button } from '@/design-system/components/Button/button'
+import { Empty } from '@/design-system/components/Empty/empty'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Badge } from '@/design-system/components/Badge/badge'
@@ -73,6 +74,8 @@ export interface FirstLineFixtureConfig {
   rowCount?: number
   /** I61 搭配 rowCount: 0，量沒有分頁也沒有高度上限的載入狀態。 */
   loading?: boolean
+  /** 搭配 rowCount: 0,空狀態裡放一顆按鈕(量 Tab 走得到,data-table-invariants I32 步驟 11) */
+  emptyAction?: boolean
   /** 第一列的多行文字留空(空的多行文字格不得塌成比單行列矮) */
   emptyNote?: boolean
   errors?: boolean
@@ -317,6 +320,8 @@ function buildColumn(key: string, editable: boolean, opts: { wrapMaxLines?: numb
     case 'c_inner': case 'c_inner48': return { id: key, header: key === 'c_inner' ? 'C inner' : 'C inner 48', meta: { width: 280 }, cell: ({ row }) => (
       <InnerTable parent={row.original} standardRowHeight={key === 'c_inner48' ? 48 : undefined} />
     ) }
+    // 格子裡的表格自己也可勾選、要捲、每列有按鈕(量 Tab 走一遍,data-table-invariants I32 步驟 11)
+    case 'c_inner_tabs': return { id: key, header: 'C inner tabs', meta: { width: 360 }, cell: ({ row }) => <InnerTable parent={row.original} tabs /> }
     default: return { id: key, accessorKey: 'name', header: key, meta: { width: W } }
   }
 }
@@ -324,11 +329,12 @@ function buildColumn(key: string, editable: boolean, opts: { wrapMaxLines?: numb
 // 格子裡的表格:兩列固定列高(列高 = 它自己的 x;外層傳了 x 也不跟著變)。量測腳本以 data-first-line-inner 找它
 interface InnerRow { id: string; name: string }
 const INNER_COLUMNS: DataTableColumnDef<InnerRow>[] = [{ accessorKey: 'name', header: 'Inner name', meta: { width: 220 } }]
-function InnerTable({ parent, standardRowHeight }: { parent: FixtureRow; standardRowHeight?: number }) {
+function InnerTable({ parent, standardRowHeight, tabs }: { parent: FixtureRow; standardRowHeight?: number; tabs?: boolean }) {
   const rows = React.useMemo<InnerRow[]>(() => [{ id: `${parent.id}-x`, name: `${parent.name} / X` }, { id: `${parent.id}-y`, name: `${parent.name} / Y` }], [parent])
   return (
     <div data-first-line-inner="" className="w-full">
-      <DataTable<InnerRow> columns={INNER_COLUMNS} data={rows} getRowId={(r) => r.id} size="md" maxHeight="none" standardRowHeight={standardRowHeight} />
+      <DataTable<InnerRow> columns={INNER_COLUMNS} data={rows} getRowId={(r) => r.id} size="md" maxHeight={tabs ? 72 : 'none'} standardRowHeight={standardRowHeight}
+        selectable={tabs} rowActions={tabs ? (r) => <Button variant="text" size="xs" iconOnly startIcon={Pencil} aria-label={`編輯 ${r.name}`} /> : undefined} />
     </div>
   )
 }
@@ -428,6 +434,7 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
         columns={columns}
         data={data}
         loading={cfg.loading}
+        emptyState={cfg.emptyAction ? <Empty description="沒有符合的產品" action={<Button size="sm">清除篩選</Button>} /> : undefined}
         size={size}
         maxHeight={cfg.maxHeight ?? 'none'}
         standardRowHeight={cfg.standardRowHeight}
