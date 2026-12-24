@@ -4,7 +4,7 @@ import { maxLabelScale } from './scene'
 
 export type View = Point & { scale: number }
 /** The label the reader points at, and the point of the plane it hangs from.
- * A note shows its number there, or only a dot once the text unfolds. */
+ * A note shows its number there, or only a dot while its text is in view. */
 export type Grip = Point & { el: HTMLElement; notes?: string }
 type Bounds = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>
 /** For what keeps its size while the plane grows. `left` and `top` snap to whole
@@ -45,6 +45,17 @@ function controls(world: HTMLElement, origin: DOMRect, unit: number) {
       return { el, area, card: el.matches('.uf-card'), ratio: Number(el.style.scale) }
     },
   )
+  // The text of a note keeps its size on screen around the point it hangs from.
+  // Where it lies at any scale then follows without another measurement.
+  const cards = labels.flatMap(({ el, card, ratio }) => {
+    if (!card) return []
+    const [dx, dy] = el.style.transformOrigin.split(' ').map(parseFloat)
+    const { left, top } = bounds(el)
+    const own = ratio || 1
+    const mark = el.parentElement!
+    const [w, h] = [el.offsetWidth, el.offsetHeight]
+    return [{ mark, x: left + dx * own, y: top + dy * own, dx, dy, w, h, open: 'open' in mark.dataset }]
+  })
   const arrows = Array.from(world.querySelectorAll('marker'), (el) => ({
     el,
     size: Number(el.getAttribute('markerWidth')),
@@ -61,7 +72,7 @@ function controls(world: HTMLElement, origin: DOMRect, unit: number) {
     area: bounds(el),
     pen: Number(el.style.getPropertyValue('--uf-pen')) || 1,
   }))
-  return { labels, arrows, lines }
+  return { labels, cards, arrows, lines }
 }
 
 /** The plane has stable geometry. Only the camera moves, so every frame and wire
@@ -255,6 +266,20 @@ function camera(
       if (label.card && notes !== 'text') continue
       label.el.style.scale = String(ratio)
       label.ratio = ratio
+    }
+    // A dot only makes sense next to its text. While any of that lies outside
+    // the window, the number stays at the element.
+    for (const one of items.cards) {
+      const left = one.x * scale - stable.x - one.dx * shown
+      const top = one.y * scale - stable.y - one.dy * shown
+      const open =
+        notes === 'text' &&
+        left > -1 &&
+        top > -1 &&
+        left + one.w * shown < 2 * lastCenter.x + 1 &&
+        top + one.h * shown < 2 * lastCenter.y + 1
+      if (one.open === open) continue
+      one.mark.toggleAttribute('data-open', (one.open = open))
     }
     const pen = Math.min(1, 1 / scale)
     for (const one of items.lines) {

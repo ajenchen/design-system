@@ -173,11 +173,23 @@ try {
     }
   }
 
+  // 點標題會把那一格放到最大，備註的文字常被推到視窗外。第一個大小是 1440×900 開著目錄時畫布剩下的空間。
+  for (const [width, height] of [[1140, 860], [1440, 900]]) {
+    await p.setViewportSize({ width, height })
+    await p.waitForFunction((w) => document.querySelector('.uf-world').offsetWidth === w, width)
+    for (const id of Object.keys(graph.nodes).filter((id) => graph.nodes[id].notes?.length)) {
+      await p.locator(`[data-step="${id}"] h3 > .uf-title`).first().click()
+      await settle(p)
+      await checkGeometry(`${width}×${height} 點標題 ${id}`)
+    }
+  }
+
   async function checkGeometry(width) {
     const notes = Object.fromEntries(Object.entries(graph.nodes).flatMap(([id, node]) => (node.notes ? [[id, node.notes]] : [])))
     const out = await p.evaluate(async ({ data, notes }) => {
       const issues = []
       let noted = 0
+      let beside = 0
       const numbers = new Map()
       const wide = !!document.querySelector('.uf-world').dataset.noteScale
       const doc = document.documentElement
@@ -338,7 +350,12 @@ try {
             noted++
             if (!pin.getAttribute('aria-label')?.includes(text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').split('\n')[0].slice(0, 12))) issues.push(where + ' 讀屏讀不到內容')
             const r = pin.getBoundingClientRect()
-            // 縮小時顯示編號。文字展開後，編號移到文字前面，元素旁只留一個點。
+            // 文字整塊看得到時，編號在文字前面，元素旁只留一個點。其他時候元素旁都要有編號，單獨一個黑方塊看不出是什麼。
+            const pane = document.querySelector('.uf-scroll').getBoundingClientRect()
+            const card = mark.querySelector('.uf-card')
+            const area = card?.getBoundingClientRect()
+            const read = unfolded && !!area && Math.min(area.left - pane.left, area.top - pane.top, pane.right - area.right, pane.bottom - area.bottom) > -1.5
+            if (!read) beside++
             const number = pin.textContent
             const at = unfolded ? mark.dataset.at : mark.dataset.badge
             const aside = unfolded ? 0 : (getComputedStyle(pin).getPropertyValue('--skip') * r.height) / 22
@@ -352,13 +369,15 @@ try {
             const gap = -aside + { left: edge.left - r.right, right: r.left - edge.right, above: edge.top - r.bottom, below: r.top - edge.bottom }[at]
             const [point, from, to] = at === 'left' || at === 'right' ? [r.y + r.height / 2, edge.top, edge.bottom] : [r.x + r.width / 2, edge.left, edge.right]
             const { width, height } = pin.firstElementChild.getBoundingClientRect()
-            if (width > (unfolded ? 8 : 24) || height > (unfolded ? 8 : 17)) issues.push(where + ' 記號太大，蓋住畫面')
+            if (width > (read ? 8 : 24) || height > (read ? 8 : 17)) issues.push(where + ' 記號太大，蓋住畫面')
+            const size = parseFloat(getComputedStyle(pin.firstElementChild).fontSize)
+            if (!read && !(size >= 9)) issues.push(where + ' 文字不在視窗裡，元素旁也沒有編號')
             if (!/^[1-9]\d*$/.test(number)) issues.push(where + ' 沒有編號')
             if (numbers.has(number) && numbers.get(number) !== id + i) issues.push(where + ' 和別的備註用了同一個編號 ' + number)
             numbers.set(number, id + i)
             const count = mark.querySelector('.uf-card > .uf-number')
             if (count && count.textContent !== number) issues.push(where + ' 文字前的編號和元素旁的不同')
-            if (!unfolded) badges.push([where, pin.firstElementChild.getBoundingClientRect()])
+            if (!read) badges.push([where, pin.firstElementChild.getBoundingClientRect()])
             if (!(Math.abs(gap) <= 0.5 && point >= from - 0.5 && point <= to + 0.5)) issues.push(where + ' 記號沒有貼著元素')
             // 引導線從同一個位置出發。
             const start = mark.querySelector('svg > path[d^="M"]:not([data-halo])')
@@ -369,17 +388,15 @@ try {
             }
             // 任何大小都能滑過或點編號看內容，不能被別的東西蓋住。
             const middle = [r.x + r.width / 2, r.y + r.height / 2]
-            const pane = document.querySelector('.uf-scroll').getBoundingClientRect()
             const visible = middle[0] > pane.left && middle[0] < pane.right && middle[1] > pane.top && middle[1] < pane.bottom
             if (visible && document.elementFromPoint(...middle)?.closest('.uf-pin') !== pin) issues.push(where + ' 編號被蓋住')
             if (!wide) continue
-            const card = mark.querySelector('.uf-card')
             if (!card) {
               issues.push(where + ' 在畫面兩側放不下，請縮短或拆到別的畫面')
               continue
             }
             if (!unfolded) continue
-            const c = card.getBoundingClientRect()
+            const c = area
             const lead = [...mark.querySelectorAll('svg > path')].at(-1)
             const end = lead.getPointAtLength(lead.getTotalLength()).matrixTransform(lead.getScreenCTM())
             if (end.y < c.top + 6 || end.y > c.bottom - 6 || Math.min(Math.abs(end.x - c.left), Math.abs(end.x - c.right)) > 1)
@@ -404,7 +421,7 @@ try {
             if (overlap(c, n.getBoundingClientRect())) issues.push(where + ' 壓到畫面 ' + n.dataset.step)
         }
       }
-      return { issues, worst, tip, frames: frames.size, edges: [...edges].sort(), noted }
+      return { issues, worst, tip, frames: frames.size, edges: [...edges].sort(), noted, beside }
     }, { data, notes })
     console.log(width, { ...out, edges: out.edges.length })
     assert.equal(out.frames, Object.keys(graph.nodes).length)

@@ -558,12 +558,13 @@ html:not([data-uf-pointer]) .uf-action:focus {
 .uf-pin > .uf-number {
   box-shadow: 0 0 0 1px white;
 }
-/* The unfolded text carries the number. Only a point stays at the element. */
+/* The unfolded text carries the number, so a point is enough at the element.
+   A point alone says nothing. The number stays while the text is out of view. */
 .uf-world[data-notes='text'] .uf-pin {
   --at-x: var(--x);
   --at-y: var(--y);
 }
-.uf-world[data-notes='text'] .uf-pin > .uf-number {
+.uf-note[data-open] > .uf-pin > .uf-number {
   min-width: 0;
   width: 7px;
   height: 7px;
