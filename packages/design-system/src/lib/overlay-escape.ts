@@ -266,6 +266,7 @@ export function recoverUnheardEscape(doc: Document): void {
  * `getContent` 回 null(內容還沒掛上)→ 當成沒有控件在裡面。
  * `isOutsideLayer`(並存浮層傳;判準 = `lib/overlay-coexistence.ts` `createPersistentGuard`)回 true = 焦點在旁邊的常駐區,這一下不屬於這一層:
  * 不關、不轉呼叫 consumer,記「已交給控件」讓常駐區裡的控件照常處理(dialog.spec.md「並存(`persistentElements`)」Esc 那條);掛了 `ESCAPE_PASS_PROPS` 的除外。
+ * 從這一層開出來、還沒接手的那一層也會被判成旁邊(內容 portal 出去,不在這一層的 DOM 裡)→ 有它開著就照第 3 條交給它,不然兩層都不關(2026-12-24)。
  */
 export function withOverlayEscape<E extends KeyboardEvent>(
   handler: ((event: E) => void) | undefined,
@@ -273,9 +274,12 @@ export function withOverlayEscape<E extends KeyboardEvent>(
   isOutsideLayer?: (event: E) => boolean,
 ): typeof ESCAPE_LISTENER_PROPS & { onEscapeKeyDown: (event: E) => void } {
   return { ...ESCAPE_LISTENER_PROPS, onEscapeKeyDown: (event) => {
-    if (passEscapeOnIfClosing(event, getContent())) return
+    const content = getContent()
+    if (passEscapeOnIfClosing(event, content)) return
+    const childLayerOpen = !!content && !handedUp.has(event) && hasOpenChildLayer(content)
     if (isOutsideLayer?.(event) && !(event.target instanceof Element && event.target.closest('[data-escape-pass]'))) {
-      markEscapeHandled(event)
+      if (childLayerOpen && !isImeComposing(event)) handUpToChildLayer(event, content)
+      else markEscapeHandled(event)
       return
     }
     if (unclaimedRedispatch.has(event)) {
@@ -287,13 +291,12 @@ export function withOverlayEscape<E extends KeyboardEvent>(
       return
     }
     const layer = escapeLayerOf(event.target)
-    const content = getContent()
     if (layer && content && content.contains(layer)) {
       markEscapeHandled(event)
       redispatchIfUnclaimed(event, content)
       return
     }
-    if (content && !handedUp.has(event) && hasOpenChildLayer(content)) {
+    if (childLayerOpen) {
       handUpToChildLayer(event, content)
       return
     }

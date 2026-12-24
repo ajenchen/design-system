@@ -228,6 +228,8 @@
  *   S-breadcrumb-fragment  用 Fragment 包的 BreadcrumbItem 每一層都在、超過上限照樣收進 ⋯(修前整段消失)
  *   E-coexist-launcher-esc 同一種畫面、焦點在常駐區的 AI agent 入口鈕按 Esc → 照舊關(面板收起後交給露出來的那一層)
  *   E-coexist-aside-esc    不擋背景的 Dialog / FileViewer 開著、焦點在旁邊常駐區的輸入框按 Esc → 不關、焦點留在原處;焦點回到浮層裡再按才關(修前直接關掉)
+ *   E-coexist-child-esc    同一種對話框 / 檢視器裡,Popover 或選單剛打開、下面還沒重繪的那一刻按 Esc → 只關它、對話框留著;再按一下才關對話框
+ *                      (2026-12-24 修前:剛打開的 Popover 被認成「旁邊的常駐區」,兩層都不關)
  *   F-hovercard-press      卡片開著時點觸發點 → 卡片留著;同一下打開對話框 → 對話框上面沒有卡片;手指點一下 → 開卡
  *   F-hovercard-return     觸發點同時是對話框的開啟鈕:滑鼠開、滑鼠點 × 關 → 開著時與關掉後卡片都不自己跳出來;鍵盤 Esc 關掉、焦點還回來 → 照開
  *   S-group-unmatched      選項的 group 對不到任何分組 → 照樣列出來(歸到沒有標題的那一組);看得到的 = 「全選」選得到的
@@ -1603,6 +1605,13 @@ const MUTANTS = [
     file: 'lib/overlay-escape.ts',
     expectRed: ['E-coexist-aside-esc'],
     apply: (src) => replaceOnce(src, /if \(isOutsideLayer\?\.\(event\) && !\([^\n]*\)\) \{/, 'if (false) {'),
+  },
+  {
+    id: 'coexist-child-escape-swallowed',
+    what: '並存浮層把剛從自己開出來的那一層也當成旁邊(2026-12-24 前:剛打開 Popover 就按 Esc,兩層都不關)',
+    file: 'lib/overlay-escape.ts',
+    expectRed: ['E-coexist-child-esc'],
+    apply: (src) => replaceOnce(src, /if \(childLayerOpen && !isImeComposing\(event\)\) handUpToChildLayer\(event, content\)\n\s*else markEscapeHandled\(event\)/, 'markEscapeHandled(event)'),
   },
   {
     id: 'coexist-launcher-escape-stuck',
@@ -3316,6 +3325,26 @@ function CoexistAsideScene({ kind }) {
     </div>
   )
 }
+// E-coexist-child-esc:同一種並存的對話框裡再開 Popover / 選單;檢視器開自己的縮放選單
+function CoexistChildScene({ kind }) {
+  const [open, setOpen] = React.useState(false)
+  const aside = React.useRef(null)
+  const keep = React.useCallback(() => [aside.current].filter(Boolean), [])
+  window.__closeScene = () => setOpen(false)
+  return (
+    <div>
+      <button type="button" data-open onClick={() => setOpen(true)}>開啟詳情</button>
+      {kind === 'viewer'
+        ? <FileViewer id="scene-dialog" open={open} onOpenChange={setOpen} persistentElements={keep} files={[{ id: 'f1', url: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="80" height="60"/%3E', name: '平面圖.svg', mimeType: 'image/svg+xml', size: 2048 }]} />
+        : <Dialog open={open} onOpenChange={setOpen} persistentElements={keep}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>任務 #4821</DialogTitle></DialogHeader><DialogBody>
+            {kind === 'popover'
+              ? <Popover><PopoverTrigger asChild><button type="button" data-child-open>依狀態篩選</button></PopoverTrigger><PopoverContent aria-label="依狀態篩選"><PopoverBody><button type="button">套用</button></PopoverBody></PopoverContent></Popover>
+              : <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-child-open>更多操作</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>封存</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
+          </DialogBody></DialogContent></Dialog>}
+      <aside ref={aside} style={{ position: 'relative', height: 240 }}><label>新增評論<input name="comment" /></label></aside>
+    </div>
+  )
+}
 // F-hovercard-return:人員卡的觸發點同時是對話框的開啟鈕
 function HoverCardReturnScene() {
   const [open, setOpen] = React.useState(false)
@@ -3370,6 +3399,9 @@ function ModesScene() {
 const SCENES = {
   coexistAsideDialog: () => <CoexistAsideScene kind="dialog" />,
   coexistAsideViewer: () => <CoexistAsideScene kind="viewer" />,
+  coexistChildPopover: () => <CoexistChildScene kind="popover" />,
+  coexistChildMenu: () => <CoexistChildScene kind="menu" />,
+  coexistChildViewer: () => <CoexistChildScene kind="viewer" />,
   hoverCardReturn: () => <HoverCardReturnScene />,
   groupUnmatched: () => <GroupUnmatchedScene />,
   deselect: () => <DeselectScene />,
@@ -5713,6 +5745,31 @@ async function runChecks(page, only, claim = () => true) {
   }
   check('E-coexist-aside-esc', 'contract', '不擋背景的 Dialog / FileViewer 開著、焦點在旁邊常駐區的輸入框按 Esc → 不關、焦點留在原處;焦點回到浮層裡再按一下 → 關',
     Object.values(asideEsc).every((r) => r.first.open && r.first.inAside && r.backInside && !r.backInside.open), asideEsc)
+  // ── E-coexist-child-esc(並存的浮層裡剛開出來的那一層;overlay-surface.spec.md「A11y 預設」Esc 一次只關最上層)──
+  // DOM 一出現就在同一個工作裡派 Esc(MutationObserver 早於 React 排給下層的重繪),不靠時間;同 overlay-nested-dismiss-invariant 的 *-esc-at-open
+  const childEsc = {}
+  for (const kind of ['Popover', 'Menu', 'Viewer']) {
+    await scene(`coexistChild${kind}`); await openDialog()
+    const trigger = kind === 'Viewer' ? '#scene-dialog button[aria-haspopup="menu"]' : '[data-child-open]'
+    await waitSel(trigger, `${kind}:沒有開下一層的鈕`)
+    const sent = await page.evaluate(([sel, capMs]) => new Promise((done) => {
+      const top = () => document.querySelector('[data-radix-popper-content-wrapper] :is([role="dialog"], [role="menu"])[data-state="open"]')
+      const observer = new MutationObserver(() => { if (!top()) return; observer.disconnect(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, composed: true })); done(true) })
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state'] })
+      setTimeout(() => { observer.disconnect(); done(false) }, capMs)
+      const button = document.querySelector(sel); button.focus()
+      if (button.getAttribute('aria-haspopup') === 'menu') button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true })); else button.click()
+    }), [trigger, 5000])
+    needs(sent, `${kind}:下一層沒有打開`)
+    const look = () => page.evaluate(() => ({ child: !!document.querySelector('[data-radix-popper-content-wrapper] :is([role="dialog"], [role="menu"])[data-state="open"]'), host: !!document.querySelector('#scene-dialog[data-state="open"]') }))
+    await d.settle(); const first = await look()
+    // 焦點回到開啟鈕,檢視器的那顆帶提示:提示開著時多一下
+    let presses = 0
+    while (presses < 2 && (await look()).host) { await d.press('Escape'); presses += 1 }
+    childEsc[kind] = { first, presses, host: (await look()).host }
+  }
+  check('E-coexist-child-esc', 'contract', '不擋背景的 Dialog 裡 Popover / 選單剛打開、檢視器的縮放選單剛打開的那一刻按 Esc → 只關它、浮層留著;再按才關浮層',
+    Object.values(childEsc).every((r) => !r.first.child && r.first.host && !r.host), childEsc)
   // ── E-coexist-launcher-esc(同一區只剩 AI agent 入口鈕、焦點在它上面 → 照舊關;agent-panel.spec.md「Esc 與關閉語意」浮層列的第二下)──
   // AgentFabDock 的提示開著時先收提示 → 最多兩下
   const launcherEsc = {}
