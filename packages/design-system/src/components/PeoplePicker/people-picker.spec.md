@@ -338,7 +338,7 @@ PeoplePicker 是 **composite 元件**(包 `<Select>` / `<Combobox>`),主 API 是
 - `../Combobox/combobox.spec.md` — 非人員多選的對應元件
 - `../SelectMenu/select-menu.tsx` — PeoplePicker edit mode 的浮層選單（內部消費）
 - `../Avatar/avatar.spec.md` — 選項與已選值的 Avatar 視覺
-- `../ProfileCard/profile-card.spec.md` — 純顯示人員資訊的對應元件（非選擇器）
+- `../ProfileCard/profile-card.spec.md` — 滑過頭像出現的名片（完整資料）；純顯示一個人用上面的 `PersonDisplay`
 - `../Field/field-controls.spec.md` — Field Control 共用規則
 - 搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/people-picker.md`
 

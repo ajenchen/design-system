@@ -85,7 +85,7 @@ Sheet 為容器,內容由 consumer 決定;focus trap + Escape close + `aria-labe
 
 ## 禁止事項
 
-- ❌ Sheet 內塞滿全頁複雜流程 — Sheet 是 side surface 不是 page 替代;若內容超過 3-4 個 section / 多步表單,改 navigate 到獨立 route page
+- ❌ Sheet 內塞滿全頁複雜流程 — Sheet 是 side surface 不是 page 替代;內容超過 3–4 個 section 改獨立頁面;多步表單看步數,照 `../Dialog/dialog.spec.md`「對話框、側板、浮層、引導:用哪一個」第 4 題
 - ❌ Sheet 內再開 Sheet(nested side surface)— 視覺空間衝突,user 找不到 escape;改用 Dialog 或 page transition
 - ❌ Sheet trigger 用 inline link(非 Button)— Sheet 是 substantive action 不是 navigation,affordance 必須是 Button(可 tertiary / icon-only)。清單 / 表格點一列開明細不在此限(整列就是觸發點,互動照該清單元件的規格)
 - ❌ Sheet content 無 title — `aria-labelledby` 必須對應可見 title,SR 否則讀「unnamed dialog」
