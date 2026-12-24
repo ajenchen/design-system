@@ -1909,7 +1909,7 @@
   }
  },
  "textOnlyRules": [
-  {"ref":"packages/design-system/src/components/Combobox/combobox.spec.md#停用而已選的那一項","sha":"d26732b938c4","rest":true,"reason":"BL-1002 新段:「不畫 ×,其餘長相不變」、全部清除「清掉其他的,留著它」、Backspace「跳過它,刪前一個可以拿掉的」由 searchable-field-keys-invariant.mjs 的 L 族六列量(弄壞與修前程式都會紅);「選項停用、又已經在值裡」是名詞解釋,user 原話、標竿出處、「還要拿得掉就不要標停用」是給人看的,沒有可量的"},
+  {"ref":"packages/design-system/src/components/Combobox/combobox.spec.md#停用而已選的那一項","sha":"b41be3afcb4c","rest":true,"reason":"BL-1002 新段:「不畫 ×,其餘長相不變」、全部清除「清掉其他的,留著它」、Backspace「跳過它,刪前一個可以拿掉的」由 searchable-field-keys-invariant.mjs 的 L 族六列量(弄壞與修前程式都會紅);「選項停用、又已經在值裡」是名詞解釋,user 原話、逐家附網址的標竿出處、「單選不管」、「還要拿得掉就不要標停用」是給人看的,沒有可量的"},
   {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#相關","sha":"c5c5c83fc428","reason":"局部整理:分頁那一行的說明換成跟路徑 A 同一個說法「頁面裡切換子頁，不塞 sidebar」;這一段只是相關檔案的清單,指到哪些檔都沒變,沒有檢查守它;換掉的舊字「不塞 sidebar 的子頁切換」"},
   {"ref":"packages/design-system/src/components/AppShell/app-shell.spec.md#Future extension(目前不定義)","sha":"5ad242a3b665","reason":"局部整理:兩個側欄原本寫成以後會支援,使用者 2026-12-24 說 DS 不負責定義這塊;改成指到側欄規格,只留「prop 只收一份內容」這個現況。AppShell 的程式沒有變,沒有檢查守這一段;換掉的舊字「尚未實作」"},
   {"ref":"packages/design-system/src/components/Textarea/textarea.spec.md#何時不用","sha":"eb464bca0613","reason":"局部整理:搜尋框是單行輸入框「前面放搜尋圖示」,Combobox 是多選欄位、不是搜尋框;單行的理由沒變,沒有檢查守這一段;換掉的舊字「`Combobox`（searchable）」"},

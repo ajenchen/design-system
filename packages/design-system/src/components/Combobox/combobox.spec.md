@@ -149,8 +149,12 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 
 - 「取消全選」同樣留著它(`../SelectMenu/select-menu.spec.md`「架構」)。
 - **還要拿得掉就不要標停用**:例如休假的人不能新指派、已指派的要能移除 → 產品只在這個人還沒被選時才標 `disabled`。
-- **單選不管**【AI 推導】:單選換一個就是拿掉原本的,所以停用而已選的照樣能清、能換(下列四家的單選也都能清)。
-- 依據(套件原始碼與文件,2026-12-24 查):標籤不放 × —— `@rc-component/select@1.13.0`(Ant Design)`MultipleContent.js:109`、`element-plus@2.14.10` `select2.mjs:86`、`@arco-design/web-react@2.66.20` `select-view.js:249`、`@mantine/core@9.9.1` `MultiSelect.mjs:133`。`Backspace` 跳過它刪前一個 —— Ant Design `BaseSelect/index.js:257`、Element Plus `useSelect.mjs:283`(Mantine 停在它,不刪)。全部清除留著它 —— Element Plus `useSelect.mjs:314`、Arco `select.js:597`、MUI 的固定標籤範例(<https://mui.com/material-ui/react-autocomplete/#fixed-options>);Ant Design、Mantine 會連它一起清,不跟:× 拿不掉的,一鍵也不該拿掉。
+- **單選不管**【AI 推導】:單選換一個就是拿掉原本的,所以停用而已選的照樣能清、能換(四家的單選也都這樣,出處見下)。
+- 依據(2026-12-24 讀各家套件原始碼):
+  - **標籤不放 ×**:Ant Design([`MultipleContent.js:109`](https://unpkg.com/@rc-component/select@1.13.0/es/SelectInput/Content/MultipleContent.js))、Element Plus([`select2.mjs:86`](https://unpkg.com/element-plus@2.14.10/es/components/select/src/select2.mjs))、Arco([`select-view.js:249`](https://unpkg.com/@arco-design/web-react@2.66.20/es/_class/select-view.js))、Mantine([`MultiSelect.mjs:133`](https://unpkg.com/@mantine/core@9.9.1/esm/components/MultiSelect/MultiSelect.mjs))四家都這樣。
+  - **`Backspace` 跳過它刪前一個**:Ant Design([`BaseSelect/index.js:260`](https://unpkg.com/@rc-component/select@1.13.0/es/BaseSelect/index.js))、Element Plus([`useSelect.mjs:283`](https://unpkg.com/element-plus@2.14.10/es/components/select/src/useSelect.mjs));Mantine 停在它、不刪([`MultiSelect.mjs:113`](https://unpkg.com/@mantine/core@9.9.1/esm/components/MultiSelect/MultiSelect.mjs))。
+  - **全部清除留著它**:Element Plus([`useSelect.mjs:318`](https://unpkg.com/element-plus@2.14.10/es/components/select/src/useSelect.mjs))、Arco([`select.js:601`](https://unpkg.com/@arco-design/web-react@2.66.20/es/Select/select.js))、MUI 的固定標籤範例(<https://mui.com/material-ui/react-autocomplete/#fixed-options>)。Ant Design([`BaseSelect/index.js:428`](https://unpkg.com/@rc-component/select@1.13.0/es/BaseSelect/index.js))、Mantine([`MultiSelect.mjs:157`](https://unpkg.com/@mantine/core@9.9.1/esm/components/MultiSelect/MultiSelect.mjs))會連它一起清,不跟:× 拿不掉的,一鍵也不該拿掉。
+  - **單選有值就能清,不看那一項停不停用**:Ant Design([`useAllowClear.js:6`](https://unpkg.com/@rc-component/select@1.13.0/es/hooks/useAllowClear.js))、Element Plus([`useSelect.mjs:84`](https://unpkg.com/element-plus@2.14.10/es/components/select/src/useSelect.mjs))、Arco([`select-view.js:370`](https://unpkg.com/@arco-design/web-react@2.66.20/es/_class/select-view.js))、Mantine([`Select.mjs:103`](https://unpkg.com/@mantine/core@9.9.1/esm/components/Select/Select.mjs))。
 
 ### 欄位內搜尋框的寬度(`searchIn='trigger'`;2026-09-30 取代 60px 固定下限)
 
