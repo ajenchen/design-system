@@ -7,6 +7,7 @@
  * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「直接包一層 `AspectRatio` primitive —— ChartContainer 是它的直接子層時讓出 aspect-video、改成填滿那個比例框(中間再隔一層 `div` 就不會,高度由那一層決定)」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#減少動態 「系統設了「減少動態」時換張直接到位、不滑(箭頭、dots、方向鍵同一條;`motion.spec.md`)。」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「**滑鼠滾一格約 3%**(原 10% 在連續滾動時跳幅過大)」
+ * @implements packages/design-system/src/components/Carousel/carousel.spec.md#邊界狀態 「`outside` 一樣:兩顆箭頭收起,讓出的位置也一起收掉,投影片用滿整個寬度。」
  * 浮層快捷鍵的作用域必須限定在自己那一區(2026-09-08)
  *
  * FileViewer 的 window keydown 舊版只排除 input / textarea / contentEditable,其餘一律接手。
@@ -28,6 +29,7 @@
  *   FileViewer / Carousel 不接手帶修飾鍵的組合、Carousel 不搶投影片裡控件與浮層的方向鍵(carousel.spec.md「A11y 預設」)、
  *   使用者自己改的倍率不被 resize 收回、「符合寬度」只套用一次(file-viewer.spec.md「ImageRenderer 規則」)、
  *   FileUpload 收到產品的處理程式時內建行為照跑、Chart 直接包 AspectRatio 時照那個比例(chart.spec.md「覆寫為其他 ratio」)、
+ *   只有一張的輪播把放外側的箭頭與空位收掉、
  *   滾輪一格 ≤ 5%、減少動態下輪播換張直接到位(一般設定照滑)、
  *   數字軸的值(含 0)當提示標題、沒有軸時不把第幾筆當標題。
  *   --selftest 逐一把每個根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
@@ -49,7 +51,7 @@ import { createRoot } from 'react-dom/client'
 import { BarChart, Bar, LineChart, Line, XAxis } from 'recharts'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
-import { Carousel, CarouselContent, CarouselItem } from '@/design-system/components/Carousel/carousel'
+import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/design-system/components/Carousel/carousel'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
@@ -61,6 +63,12 @@ w.__log = []
 const image = (id: string, name: string, size: string) => ({ id, name, url: 'https://media.example.com/' + size + '/' + id + '-' + (w.__n ?? 0) + '.svg', mimeType: 'image/svg+xml', size: 2048 })
 const viewer = () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', '1600x900'), image('b', '設備立面圖.svg', '1000x1600')]} aria-label="附件" />
 const slide = (label: string, child?: React.ReactNode) => <CarouselItem key={label}><p>{label}</p>{child}</CarouselItem>
+const outside = (count: number, orientation: 'horizontal' | 'vertical' = 'horizontal') => (
+  <Carousel arrowPlacement="outside" orientation={orientation} aria-label="顧客評語" data-t="outside" style={{ width: 400, margin: 60 }} setApi={(api: any) => { w.__api = api }}>
+    <CarouselContent style={{ height: 160 }}>{Array.from({ length: count }, (_, i) => slide('評語 ' + (i + 1)))}</CarouselContent>
+    <CarouselPrevious /><CarouselNext />
+  </Carousel>
+)
 const carousel = (first: React.ReactNode, orientation: 'horizontal' | 'vertical' = 'horizontal') => (
   <Carousel orientation={orientation} aria-label="設備巡檢" style={{ width: 400, margin: 60 }} setApi={(api: any) => { w.__api = api }}>
     <CarouselContent style={{ height: 160 }}>{slide('巡檢項目', first)}{slide('照片')}{slide('簽核')}</CarouselContent>
@@ -75,6 +83,9 @@ const titled = (node: any) => <div style={{ width: 400 }}><ChartContainer config
 const log = (name: string) => () => { w.__log.push(name) }
 const CASES: Record<string, () => React.ReactNode> = {
   viewer,
+  'carousel-outside-one': () => outside(1),
+  'carousel-outside-one-vertical': () => outside(1, 'vertical'),
+  'carousel-outside-two': () => outside(2),
   'carousel-button': () => carousel(<button type="button" data-t="target">查看</button>),
   'carousel-radio': () => carousel(radios),
   'carousel-range': () => carousel(<input type="range" defaultValue={50} data-t="target" aria-label="音量" />),
@@ -162,7 +173,23 @@ const titleRow = (id, what, want, control = false) => ({ id, group: 'chart', sho
   return [title === want, `標題「${title}」(應「${want}」)`]
 } })
 
+/** 箭頭放外側:根容器兩側讓出多少、兩顆箭頭看不看得到 */
+const outsideBox = async (page) => {
+  await page.waitForFunction(() => window.__api, null, { timeout: 5000 }).catch(() => { throw new InstrumentError('輪播沒有就緒') })
+  await untilSettled(page)
+  return page.evaluate(() => {
+    const root = document.querySelector('[data-t="outside"]'), cs = getComputedStyle(root)
+    return { pad: ['Top', 'Right', 'Bottom', 'Left'].reduce((sum, side) => sum + parseFloat(cs[`padding${side}`]), 0), arrows: [...root.querySelectorAll('button')].map((b) => getComputedStyle(b.parentElement).opacity).join('/') }
+  })
+}
+const outsideRow = (id, what, judge, control = false) => ({ id, group: 'carousel-outside', show: id, what, control, run: async ({ page }) => {
+  const s = await outsideBox(page); return [judge(s), `讓出 ${s.pad}px、箭頭不透明度 ${s.arrows}`]
+} })
+
 const MEDIA_ROWS = [
+  outsideRow('carousel-outside-one', '只有一張、箭頭放外側 → 不讓位、兩顆箭頭都收起', (s) => s.pad === 0 && s.arrows === '0/0'),
+  outsideRow('carousel-outside-one-vertical', '同上,垂直', (s) => s.pad === 0 && s.arrows === '0/0'),
+  outsideRow('carousel-outside-two', '對照:兩張 → 照樣讓位、箭頭一直看得到', (s) => s.pad > 0 && s.arrows === '1/1', true),
   { id: 'viewer-combo', group: 'viewer', show: 'viewer', what: 'FileViewer:Ctrl / Cmd / Alt 組合鍵不接手、畫面不變', run: async ({ page }) => {
     const before = await viewerReady(page)
     const eaten = []
@@ -316,6 +343,10 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, / \|\| handledFitRef\.current === fitRequest\) return/, ') return') },
   { id: 'viewer-wheel-coarse', group: 'wheel', what: '滾輪步進當成每格 3%(套件其實會乘上捲動量)', file: IMAGE, red: ['viewer-wheel'],
     apply: (s) => replaceOnce(s, /wheel=\{\{ step: 0\.0003 \}\}/, 'wheel={{ step: 0.03 }}') },
+  { id: 'carousel-outside-keeps-room', group: 'carousel-outside', what: '只有一張時外側仍讓位', file: CAROUSEL, red: ['carousel-outside-one', 'carousel-outside-one-vertical'],
+    apply: (s) => replaceOnce(s, / && scrollSnaps\.length !== 1 && \(orientation/, ' && (orientation') },
+  { id: 'carousel-outside-keeps-arrows', group: 'carousel-outside', what: '只有一張時外側兩顆箭頭還在', file: CAROUSEL, red: ['carousel-outside-one', 'carousel-outside-one-vertical'],
+    apply: (s) => s.replaceAll('outside && scrollSnaps.length === 1 && HIDE_AT_END_UNLESS_KEYBOARD,', '') },
   { id: 'carousel-ignores-motion', group: 'carousel-motion', what: '輪播不看減少動態', file: CAROUSEL, red: ['carousel-motion'],
     apply: (s) => replaceOnce(s, /, breakpoints: \{ \.\.\.opts\?\.breakpoints, [^\n]*duration: 0 \} \} \},/, ' },') },
   { id: 'carousel-steals-arrows', group: 'carousel', what: '輪播只放過文字輸入', file: CAROUSEL, red: ['carousel-radio', 'carousel-range', 'carousel-slider', 'carousel-menu'],

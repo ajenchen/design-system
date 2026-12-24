@@ -120,7 +120,7 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,差在內容有沒有�
 
 - **為什麼不永遠可見**:carousel 內容(大圖 / 產品照)是主視覺,常駐箭頭會干擾閱讀
 - **a11y 例外**:用鍵盤聚焦到箭頭時強制顯示(wrapper `has-[:focus-visible]:opacity-100`),否則鍵盤使用者看不到焦點在哪。不用 `focus-within`:滑鼠點箭頭也會讓它成立,指標移開後箭頭一直蓋在圖上(理由的住所 = `../../patterns/element-anatomy/item-anatomy.tsx` `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc;閘 `scripts/tests/test-hover-revealed-affordances.mjs`)
-- **邊界**(沒開循環 `opts.loop` 時):`inside` 的箭頭到端點直接收起、不佔點擊(`outside` 不收,見「箭頭在外側」),不顯示停用的樣子,避免視覺噪音。**例外:用鍵盤按到端點的那顆留著**,轉成「可聚焦的停用」(`aria-disabled` + `data-disabled-focusable`,`../Button/button.tsx`),焦點框看得見(WCAG 2.4.7),焦點離開才轉回原生 `disabled` 並收起;滑鼠按到端點的當場收起。規則住 `ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」〔UD-U1021-28〕,程式 `carousel.tsx` `arrowWrapperClass`
+- **邊界**(沒開循環 `opts.loop` 時):`inside` 的箭頭到端點直接收起、不佔點擊(`outside` 有兩張以上時不收,見「箭頭在外側」),不顯示停用的樣子,避免視覺噪音。**例外:用鍵盤按到端點的那顆留著**,轉成「可聚焦的停用」(`aria-disabled` + `data-disabled-focusable`,`../Button/button.tsx`),焦點框看得見(WCAG 2.4.7),焦點離開才轉回原生 `disabled` 並收起;滑鼠按到端點的當場收起。規則住 `ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」〔UD-U1021-28〕,程式 `carousel.tsx` `arrowWrapperClass`
 
 ### 箭頭覆蓋範圍(canonical)
 
@@ -130,7 +130,7 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,差在內容有沒有�
 
 ### 箭頭在外側(`arrowPlacement="outside"`)
 
-投影片是文字卡(顧客評語、公告卡)時用;照片一律用 `inside`。左右(垂直輪播 = 上下)各讓出一顆箭頭加 `--layout-space-loose`(md 16 / lg 24;箭頭與投影片是並列的兩塊)的位置,箭頭不蓋內容,所以**一直看得到**;到端點顯示停用、不消失 —— 「hover-only」是為了不擋照片,這裡沒有東西要讓。預設 `inside` 照上方規則。距離:user 2026-12-22「然後左右箭頭距離卡片loose?」(問句;修前固定 12)。來源:user 2026-12-22「我認為輪播元件可以照你建議」(14-018)。
+投影片是文字卡(顧客評語、公告卡)時用;照片一律用 `inside`。左右(垂直輪播 = 上下)各讓出一顆箭頭加 `--layout-space-loose`(md 16 / lg 24;箭頭與投影片是並列的兩塊)的位置,箭頭不蓋內容,所以**一直看得到**;到端點顯示停用、不消失(只有一張時例外,見「邊界狀態」)—— 「hover-only」是為了不擋照片,這裡沒有東西要讓。預設 `inside` 照上方規則。距離:user 2026-12-22「然後左右箭頭距離卡片loose?」(問句;修前固定 12)。來源:user 2026-12-22「我認為輪播元件可以照你建議」(14-018)。
 
 **文字卡的內距**:上 `tight`、左右 `loose`,跟其他卡片同一套;下方是例外,用 `bottom` —— 指示點疊在投影片底緣上,下方若跟上方同值,字會被點壓到。只有一張、不畫指示點的卡片不適用這個例外。【AI 推導 2026-12-22:只把範例已定案的做法寫清楚,畫面不變】
 
@@ -267,7 +267,7 @@ W3C APG carousel pattern 有兩條合法路:**tabbed**(dot `role="tab"` + slide 
 ## 邊界狀態
 
 - **條件渲染的圖**(`{cond && <CarouselItem>}`):沒畫出來的不算進「第 N 張,共 M 張」;用 Fragment 包起來的逐張算(同 Steps)。
-- **單一 item**:不畫 dots;箭頭兩端都到底,`inside` 兩顆都收起 → 純顯示單一 slide,consumer 不必手動判斷。`outside` 的箭頭不收(「箭頭在外側」),會留下兩顆停用的箭頭 → 只有一張時不傳 `outside`【AI 推導】。autoplay 在這時也無作用,embla-carousel 自動處理
+- **單一 item**:不畫 dots;箭頭兩端都到底,`inside` 兩顆都收起 → 純顯示單一 slide,consumer 不必手動判斷。`outside` 一樣:兩顆箭頭收起,讓出的位置也一起收掉,投影片用滿整個寬度。autoplay 在這時也無作用,embla-carousel 自動處理
 - **零 items**:consumer 應在 items 為空時不 render Carousel(改用 `<Empty>`),本元件不自帶 empty state UI
 - **Loading**:Carousel API 無 loading prop；slide 內容與其遠端資料生命週期由 consumer own。
 - **Dark mode**:疊在照片上的箭頭與指示點不變,放外側時跟著頁面換(見「配色」)
