@@ -36,11 +36,11 @@
  *        (事件方塊與「+N」)的結束交給 calendarPastMidnightPx、捲動區內容底下留那個高、有超出時最後一格照畫底線、方塊不再把外框當 24:00 線。
  *        `--selftest` 另有時間格 11 個突變、M4 的 4 個、W12 的 3 個、W13 的 3 個、W15 的 4 個靜態突變(2026-11-28 / 2026-12-09 加)。
  *        點事件的去向(R1–R6,2026-11-29,calendar.spec.md「日期格與事件方塊:可點或唯讀」依事件分流):calendarEventOpensDetail —— 沒有 eventDetail → onEventClick、
- *        有而沒傳 shouldOpenDetail → 全部內建詳情、shouldOpenDetail 回 true / false 各走各的、收到的是被點的那一筆;R6 靜態:calendar.tsx eventModeOf 先擋唯讀、
- *        開不開詳情只問這一支。`--selftest` 3 個突變 + R6 的 2 個靜態突變。
+ *        有而沒傳 shouldOpenDetail → 全部內建詳情、shouldOpenDetail 回 true / false 各走各的、收到的是被點的那一筆;R6 靜態:calendar.tsx eventModeOf 不看唯讀(每一筆都點得開)、
+ *        開不開詳情只問這一支;唯讀只接在詳情能不能改(detailEditable)。`--selftest` 3 個突變 + R6 的 6 個靜態突變。
  *        事件的來源(S1–S4,2026-12-01,BL-112;calendar-parts.spec.md「來源」):eventsWithVisibleSources(visibility[id] === false 才藏、沒寫 = 顯示)、
- *        calendarEventColor(事件 > 來源 > 都沒有)、calendarEventIsReadOnly(整個月曆 / 單筆 / 來源整本);S4 靜態:calendar.tsx 版面吃濾過的事件、
- *        顏色只經 eventColorOf、唯讀判斷傳入來源。`--selftest` 3 個突變 + S4 的 4 個靜態突變。
+ *        calendarEventColor(事件 > 來源 > 都沒有)、calendarEventIsReadOnly(單筆 / 來源整本;只決定詳情能不能改);S4 靜態:calendar.tsx 版面吃濾過的事件、
+ *        顏色只經 eventColorOf。`--selftest` 3 個突變 + S4 的 3 個靜態突變。
  *        色條(S6,2026-12-01,user 定 CLICKUP-BAR,BL-161;calendar.spec.md「事件的兩種長相」前綴列):calendarEventBar ——
  *        色條顏色 = 所屬來源的顏色(來源沒設色 → undefined / blue,類別色不蓋過它),沒有來源 → 事件自己的;有底色的長相只在屬於某個來源時畫(onFill);
  *        S4 靜態另驗 barOf 經它、每一個 MonthEventPiece 都傳 bar={barOf(同一筆)}。`--selftest` 另 3 個突變 + 2 個靜態突變。
@@ -547,7 +547,7 @@ const ROWS = [
     return b
   }],
   // ── 點事件的去向(2026-11-29;calendar.spec.md「日期格與事件方塊:可點或唯讀」事件方塊 eventDetail 那一列「依事件分流」)──
-  // true = 開內建詳情;false = 交給 onEventClick。唯讀在 calendar.tsx eventModeOf 先擋掉,不在這支(見 R6 靜態)
+  // true = 開內建詳情;false = 交給 onEventClick。唯讀不影響去向,只讓詳情不能改(見 S3、R6 靜態)
   ['R1', '點事件的去向:沒有 eventDetail → 交給 onEventClick', (lib) => {
     const b = []
     expectEq(b, '沒有 eventDetail', lib.calendarEventOpensDetail({ id: 'm' }, false, undefined), false)
@@ -669,12 +669,13 @@ const ROWS = [
     expectEq(b, '日! 週!(全部停用,違反契約)→ 第一項:日', lib.calendarDefaultView(opt('day! week!')), 'day')
     return b
   }],
-  ['S3', '唯讀:整個月曆唯讀、這一筆唯讀、或來源整本唯讀,任一成立就唯讀', (lib) => {
+  ['S3', '唯讀:這一筆唯讀、或來源整本唯讀,任一成立詳情就只能看', (lib) => {
     const b = []
-    expectEq(b, '都不唯讀', lib.calendarEventIsReadOnly({}, { readOnly: false }, undefined), false)
-    expectEq(b, '來源唯讀', lib.calendarEventIsReadOnly({}, { readOnly: true }, undefined), true)
-    expectEq(b, '單筆唯讀', lib.calendarEventIsReadOnly({ readOnly: true }, undefined, false), true)
-    expectEq(b, '整個月曆唯讀', lib.calendarEventIsReadOnly({}, undefined, true), true)
+    expectEq(b, '都不唯讀', lib.calendarEventIsReadOnly({}, { readOnly: false }), false)
+    expectEq(b, '沒有來源、沒寫唯讀', lib.calendarEventIsReadOnly({}, undefined), false)
+    expectEq(b, '來源唯讀', lib.calendarEventIsReadOnly({}, { readOnly: true }), true)
+    expectEq(b, '單筆唯讀', lib.calendarEventIsReadOnly({ readOnly: true }, undefined), true)
+    expectEq(b, '單筆寫了 false、來源整本唯讀', lib.calendarEventIsReadOnly({ readOnly: false }, { readOnly: true }), true)
     return b
   }],
 ]
@@ -848,8 +849,9 @@ function checkTimeWiring(src, geo) {
   return bad
 }
 /**
- * R6 點事件的去向是誰算的(M37:呼叫端必須真的消費那支純函式):calendar.tsx eventModeOf 先擋唯讀(readOnlyEvents / 單筆 readOnly),
- * 可點時開不開內建詳情只問 calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail),不另寫一份「有沒有 eventDetail」的判斷。
+ * R6 點事件的去向是誰算的(M37:呼叫端必須真的消費那支純函式):calendar.tsx eventModeOf 不看唯讀 —— 每一筆都點得開;
+ * 開不開內建詳情只問 calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail),不另寫一份「有沒有 eventDetail」的判斷。
+ * 唯讀只接在詳情能不能改:detailEditable = 這一筆與它的來源都不唯讀、產品的 isEditable 也沒回 false,詳情浮層的 isEditable 就是它。
  */
 function checkRouteWiring(src) {
   const bad = []
@@ -857,7 +859,9 @@ function checkRouteWiring(src) {
   const mode = /const eventModeOf = \(event: CalendarEvent\): EventPieceMode =>([\s\S]*?)\n  const /.exec(code)
   if (!mode) return ['[R6] calendar.tsx 找不到 eventModeOf']
   const body = mode[1]
-  if (!/calendarEventIsReadOnly\(event, eventSourceOf\(event\), readOnlyEvents\)\s*\?\s*\{ readOnly: true \}/.test(body)) bad.push('[R6] eventModeOf 沒有先擋唯讀(calendarEventIsReadOnly(event, eventSourceOf(event), readOnlyEvents):整個月曆 / 單筆 / 來源整本)')
+  if (/readOnly/iu.test(body)) bad.push(`[R6] eventModeOf 又看唯讀決定點不點得開(每一筆都點得開,唯讀只讓詳情不能改):${body.trim().slice(0, 160)}`)
+  if (!/const detailEditable = \(event: CalendarEvent\) =>\s*!calendarEventIsReadOnly\(event, eventSourceOf\(event\)\) && \(eventDetail\?\.isEditable\?\.\(event\) \?\? true\)/.test(code)) bad.push('[R6] detailEditable 不是「這一筆與它的來源都不唯讀(calendarEventIsReadOnly(event, eventSourceOf(event)))、產品的 isEditable 也沒回 false」')
+  if (code.split('detail={{ ...eventDetail, isEditable: detailEditable }}').length !== 2) bad.push('[R6] 詳情浮層的 isEditable 沒有接 detailEditable(唯讀的事件會開出能改的詳情)')
   if (!/onEventClick: calendarEventOpensDetail\(event, Boolean\(eventDetail\), shouldOpenDetail\) \? openDetail : /.test(body)) bad.push(`[R6] eventModeOf 開不開內建詳情不是問 calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail):${body.trim().slice(0, 160)}`)
   // S4 來源的接線(M37:呼叫端必須真的消費那三支純函式):藏起來的來源不進版面、顏色只經 calendarEventColor、畫顏色的地方只呼叫 eventColorOf
   if (!/const visibleEvents = React\.useMemo\(\(\) => eventsWithVisibleSources\(events, eventSourceVisibility\)/.test(code)) bad.push('[S4] calendar.tsx 沒有經 eventsWithVisibleSources(events, eventSourceVisibility) 濾掉藏起來的來源')
@@ -1069,7 +1073,7 @@ if (!SELFTEST) {
   if (timeWiringBad.length === 0) console.log('✓ W12 / W13 / W15 靜態:時間格一道最窄 = CALENDAR_NARROW_COLUMN_MAX_PX(60)、欄寬 = 量到的那一欄、最短長度 = CALENDAR_TIME_EVENT_MIN_MINUTES = 一格 30 分,原樣交給 layoutTimeDay;每一塊至少一行;24:00 底下多留的高只讀 calendarPastMidnightPx(留高、24:00 線、方塊下緣三處)')
   else { console.log('✗ W12 / W13 / W15 靜態'); for (const x of timeWiringBad) console.log(`   - ${x}`); fail += timeWiringBad.length }
   const routeWiringBad = checkRouteWiring(calendarSource)
-  if (routeWiringBad.length === 0) console.log('✓ R6 靜態:calendar.tsx 先擋唯讀,開不開內建詳情只問 calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail)')
+  if (routeWiringBad.length === 0) console.log('✓ R6 靜態:calendar.tsx 每一筆都點得開,開不開內建詳情只問 calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail);唯讀只接在詳情能不能改(detailEditable)')
   else { console.log('✗ R6 靜態'); for (const x of routeWiringBad) console.log(`   - ${x}`); fail += routeWiringBad.length }
   const viewsWiringBad = checkViewsWiring(calendarSource)
   if (viewsWiringBad.length === 0) console.log('✓ V4 靜態:起始檢視與退回只問 calendarDefaultView(viewOptions);順序只在開發判斷底下問 calendarViewsOrderProblem(shownViews)、經 dsDevWarn')
@@ -1287,8 +1291,10 @@ if (checkRouteWiring(calendarSource).length) instrumentFail(`calendar.tsx 點事
 const ROUTE_WIRING_MUTANTS = [
   ['開不開詳情只看有沒有 eventDetail(不經 calendarEventOpensDetail,shouldOpenDetail 沒接上)', (s) => replaceOnce(s, 'onEventClick: calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail) ? openDetail : ', 'onEventClick: eventDetail ? openDetail : ', '只看 eventDetail')],
   ['shouldOpenDetail 沒傳進去(分流永遠不生效)', (s) => replaceOnce(s, 'calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail)', 'calendarEventOpensDetail(event, Boolean(eventDetail), undefined)', '沒傳分流')],
-  ['唯讀不先擋(只看 readOnlyEvents)', (s) => replaceOnce(s, 'calendarEventIsReadOnly(event, eventSourceOf(event), readOnlyEvents)\n      ? { readOnly: true }', 'readOnlyEvents\n      ? { readOnly: true }', '單筆唯讀')],
-  ['來源唯讀沒接上(沒把來源傳進唯讀判斷)', (s) => replaceOnce(s, 'calendarEventIsReadOnly(event, eventSourceOf(event), readOnlyEvents)', 'calendarEventIsReadOnly(event, undefined, readOnlyEvents)', '來源唯讀')],
+  ['唯讀的點不開(eventModeOf 又先擋唯讀)', (s) => replaceOnce(s, 'withDetailPress({ onEventClick: calendarEventOpensDetail(event, ', 'calendarEventIsReadOnly(event, eventSourceOf(event)) ? { onEventClick: () => {} } : withDetailPress({ onEventClick: calendarEventOpensDetail(event, ', '先擋唯讀')],
+  ['唯讀沒鎖住詳情(浮層的 isEditable 照產品傳的)', (s) => replaceOnce(s, 'isEditable: detailEditable }', 'isEditable: eventDetail.isEditable }', '沒鎖詳情')],
+  ['單筆唯讀沒接上(詳情能不能改只問產品)', (s) => replaceOnce(s, '!calendarEventIsReadOnly(event, eventSourceOf(event)) && (eventDetail?.isEditable?.(event) ?? true)', '(eventDetail?.isEditable?.(event) ?? true)', '單筆唯讀')],
+  ['來源唯讀沒接上(沒把來源傳進唯讀判斷)', (s) => replaceOnce(s, 'calendarEventIsReadOnly(event, eventSourceOf(event))', 'calendarEventIsReadOnly(event, undefined)', '來源唯讀')],
   ['藏起來的來源照畫(版面吃原本的 events)', (s) => replaceOnce(s, 'normalizeEvents(visibleEvents)', 'normalizeEvents(events)', '來源藏')],
   ['顏色不看來源(eventColorOf 直接用事件色)', (s) => replaceOnce(s, 'resolveEventColor(calendarEventColor<CategoricalColor>(event.color, eventSourceOf(event)))', 'resolveEventColor(event.color)', '來源色')],
   ['某一處畫顏色繞過 eventColorOf', (s) => replaceOnce(s, 'color={eventColorOf(event)}', 'color={resolveEventColor(event.color)}', '繞過')],
