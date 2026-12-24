@@ -94,7 +94,8 @@ const SampleRow = ({ state, danger, highlighted = state === 'hover', ...row }: O
   </div>
 )
 
-const ShortcutHint = ({ keys }: { keys: string }) => <span className="text-caption text-fg-muted tracking-shortcut">{keys}</span>
+/** 列尾的快捷鍵。寫成函式、不寫成元件:停用時 MenuItem 只替直接傳進來的元素換字色,包成元件會變成整塊降透明,比真的淡。 */
+const shortcutHint = (keys: string) => <span className="text-caption text-fg-muted tracking-shortcut">{keys}</span>
 
 /* ═══════════════════════════════════════════════════════════════════════════
    1. 元件總覽
@@ -303,12 +304,12 @@ const InspectorInner = () => {
               {itemMode === 'item' && (
                 <>
                   <MenuGroup>
-                    <SampleRow size={size} state={state} danger={hasDanger} selected={isSelected} startIcon={Copy} endContent={<ShortcutHint keys="⌘C" />}>複製</SampleRow>
-                    <SampleRow size={size} state="default" startIcon={Pencil} endContent={<ShortcutHint keys="⌘E" />}>編輯</SampleRow>
+                    <SampleRow size={size} state={state} danger={hasDanger} selected={isSelected} startIcon={Copy} endContent={shortcutHint('⌘C')}>複製</SampleRow>
+                    <SampleRow size={size} state="default" startIcon={Pencil} endContent={shortcutHint('⌘E')}>編輯</SampleRow>
                   </MenuGroup>
                   {hasDanger && (
                     <MenuGroup>
-                      <SampleRow size={size} state={state} danger selected={isSelected} startIcon={Trash2} endContent={<ShortcutHint keys="⌘⌫" />}>刪除</SampleRow>
+                      <SampleRow size={size} state={state} danger selected={isSelected} startIcon={Trash2} endContent={shortcutHint('⌘⌫')}>刪除</SampleRow>
                     </MenuGroup>
                   )}
                 </>
