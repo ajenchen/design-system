@@ -656,19 +656,6 @@ const InfoPanel = React.memo(function InfoPanel({
   )
 })
 
-/** 縮圖格的內容:圖片;不是圖片 → 圖示 + 副檔名;圖片載入失敗 → 只有圖示(file-viewer.spec.md「Filmstrip 規則」) */
-const ThumbContent: React.FC<{ src?: string; ext: string; failed: boolean; onLoadError: () => void }> = ({ src, ext, failed, onLoadError }) => {
-  if (src && !failed) {
-    return <img src={src} alt="" aria-hidden className="w-full h-full object-cover" draggable={false} onError={onLoadError} />
-  }
-  return (
-    <div className="w-full h-full flex flex-col items-center justify-center gap-0.5 bg-muted">
-      <FileText size={20} className="text-fg-muted" aria-hidden />
-      {!failed && <span className="text-footnote text-fg-muted font-medium">{ext}</span>}
-    </div>
-  )
-}
-
 // ─── Filmstrip ────────────────────────────────────────────────────────────────
 
 interface FilmstripProps {
@@ -786,13 +773,23 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
               style={{ width: THUMB_SIZE, height: THUMB_SIZE }}
             >
               <AspectRatio ratio={1} className="w-full h-full">
-                <ThumbContent
-                  key={file.url}
-                  src={isImage ? file.url : undefined}
-                  ext={ext}
-                  failed={failed}
-                  onLoadError={() => setFailedUrls((urls) => new Set(urls).add(file.url))}
-                />
+                {/* 不是圖片、或圖片載入失敗 → 同一個圖示 + 副檔名(file-viewer.spec.md「Filmstrip 規則」) */}
+                {isImage && !failed ? (
+                  <img
+                    key={file.url}
+                    src={file.url}
+                    alt=""
+                    aria-hidden
+                    className="w-full h-full object-cover"
+                    draggable={false}
+                    onError={() => setFailedUrls((urls) => new Set(urls).add(file.url))}
+                  />
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center gap-0.5 bg-muted">
+                    <FileText size={20} className="text-fg-muted" aria-hidden />
+                    <span className="text-footnote text-fg-muted font-medium">{ext}</span>
+                  </div>
+                )}
               </AspectRatio>
             </button>
           )
