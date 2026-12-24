@@ -552,6 +552,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
   top: 0;
   --at-x: var(--badge-x);
   --at-y: var(--badge-y);
+  --skip: var(--badge-skip);
   z-index: 3;
   padding: calc(var(--uf-compact) / 2);
 }
@@ -561,8 +562,19 @@ html:not([data-uf-pointer]) .uf-action:focus {
 /* The unfolded text carries the number, so a point is enough at the element.
    A point alone says nothing. The number stays while the text is out of view. */
 .uf-world[data-notes='text'] .uf-pin {
+  --at-x: var(--beside-x);
+  --at-y: var(--beside-y);
+  --skip: var(--beside-skip);
+}
+.uf-world .uf-note[data-open] > .uf-pin {
   --at-x: var(--x);
   --at-y: var(--y);
+  --skip: 0;
+}
+/* A number that had to move draws its own leader. */
+.uf-note[data-open] > svg > [data-moved],
+.uf-note[data-moved]:not([data-open]) > svg > :not([data-moved]) {
+  display: none;
 }
 .uf-note[data-open] > .uf-pin > .uf-number {
   min-width: 0;
@@ -580,38 +592,34 @@ html:not([data-uf-pointer]) .uf-action:focus {
     inset: -6px;
   }
 }
-/* It leaves the element's edge and never covers the element. */
-.uf-world[data-notes='text'] [data-at='right'] .uf-pin,
-.uf-world:not([data-notes='text']) [data-badge='right'] .uf-pin {
+/* It leaves the element's edge and never covers the element. It may step back
+   from a route or from another number. */
+.uf-world:not([data-notes='text']) [data-badge='right'] > .uf-pin,
+.uf-world[data-notes='text'] [data-beside='right']:not([data-open]) > .uf-pin,
+.uf-world [data-open][data-at='right'] > .uf-pin {
   translate: var(--at-x) calc(var(--at-y) - 50%);
   transform-origin: 0 50%;
-}
-.uf-world[data-notes='text'] [data-at='left'] .uf-pin,
-.uf-world:not([data-notes='text']) [data-badge='left'] .uf-pin {
-  translate: calc(var(--at-x) - 100%) calc(var(--at-y) - 50%);
-  transform-origin: 100% 50%;
-}
-.uf-world[data-notes='text'] [data-at='below'] .uf-pin,
-.uf-world:not([data-notes='text']) [data-badge='below'] .uf-pin {
-  translate: calc(var(--at-x) - 50%) var(--at-y);
-  transform-origin: 50% 0;
-}
-.uf-world[data-notes='text'] [data-at='above'] .uf-pin,
-.uf-world:not([data-notes='text']) [data-badge='above'] .uf-pin {
-  translate: calc(var(--at-x) - 50%) calc(var(--at-y) - 100%);
-  transform-origin: 50% 100%;
-}
-/* Step back from a route or from another number. */
-.uf-world:not([data-notes='text']) [data-badge='right'] .uf-pin {
   transform: translateX(calc(1px * var(--skip)));
 }
-.uf-world:not([data-notes='text']) [data-badge='left'] .uf-pin {
+.uf-world:not([data-notes='text']) [data-badge='left'] > .uf-pin,
+.uf-world[data-notes='text'] [data-beside='left']:not([data-open]) > .uf-pin,
+.uf-world [data-open][data-at='left'] > .uf-pin {
+  translate: calc(var(--at-x) - 100%) calc(var(--at-y) - 50%);
+  transform-origin: 100% 50%;
   transform: translateX(calc(-1px * var(--skip)));
 }
-.uf-world:not([data-notes='text']) [data-badge='below'] .uf-pin {
+.uf-world:not([data-notes='text']) [data-badge='below'] > .uf-pin,
+.uf-world[data-notes='text'] [data-beside='below']:not([data-open]) > .uf-pin,
+.uf-world [data-open][data-at='below'] > .uf-pin {
+  translate: calc(var(--at-x) - 50%) var(--at-y);
+  transform-origin: 50% 0;
   transform: translateY(calc(1px * var(--skip)));
 }
-.uf-world:not([data-notes='text']) [data-badge='above'] .uf-pin {
+.uf-world:not([data-notes='text']) [data-badge='above'] > .uf-pin,
+.uf-world[data-notes='text'] [data-beside='above']:not([data-open]) > .uf-pin,
+.uf-world [data-open][data-at='above'] > .uf-pin {
+  translate: calc(var(--at-x) - 50%) calc(var(--at-y) - 100%);
+  transform-origin: 50% 100%;
   transform: translateY(calc(-1px * var(--skip)));
 }
 .uf-app .uf-card {

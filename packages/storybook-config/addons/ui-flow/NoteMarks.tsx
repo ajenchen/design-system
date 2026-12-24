@@ -67,18 +67,26 @@ type Props = {
  * outside the frame. While all of it is in view, it carries the number and only
  * a point stays at the element. */
 export function NoteMark({ screen, note: { number, text }, place, zoom = 1, read }: Props) {
-  const { side, at, px, py, card, badge } = place
+  const { side, at, px, py, card, badge, beside } = place
+  const moved = beside.outside ? '' : undefined
   const pin = useRef<HTMLElement | null>(null)
   const [hint, setHint] = useHint(pin)
   const plain = notePlain(text)
   const open = () => read(pin.current!)
   return (
-    <div className="uf-note" data-at={at} data-badge={badge.at} data-note={place.index + 1}>
+    <div className="uf-note" data-at={at} data-badge={badge.at} data-beside={beside.at} data-moved={moved} data-note={place.index + 1}>
       {card && (
         <svg aria-hidden>
           <path d={card.inside} data-halo="" />
           <path d={card.inside} data-inside="" />
           <path d={card.outside} />
+          {beside.outside && (
+            <>
+              <path d={beside.inside} data-halo="" data-moved="" />
+              <path d={beside.inside} data-inside="" data-moved="" />
+              <path d={beside.outside} data-moved="" />
+            </>
+          )}
         </svg>
       )}
       <Tooltip open={hint} onOpenChange={setHint}>
@@ -87,7 +95,17 @@ export function NoteMark({ screen, note: { number, text }, place, zoom = 1, read
             {...press(open, pin)}
             className="uf-pin"
             aria-label={'備註 ' + number + '，' + screen + '，' + plain}
-            style={{ ...pinned(px, py), '--badge-x': badge.x + 'px', '--badge-y': badge.y + 'px', '--skip': badge.skip } as CSSProperties}
+            style={
+              {
+                ...pinned(px, py),
+                '--badge-x': badge.x + 'px',
+                '--badge-y': badge.y + 'px',
+                '--badge-skip': badge.skip,
+                '--beside-x': beside.x + 'px',
+                '--beside-y': beside.y + 'px',
+                '--beside-skip': beside.skip,
+              } as CSSProperties
+            }
           >
             <span className="uf-number">{number}</span>
           </button>

@@ -14,6 +14,9 @@ export type NotePlace = {
   at: 'left' | 'right' | 'above' | 'below'
   /** Where the number sits until the text unfolds. */
   badge: Badge
+  /** Where it sits while the text is unfolded but out of view. A number needs more
+   * room than the mark. Where it has to move, it takes the leader along. */
+  beside: Badge & { inside?: string; outside?: string }
   /** Missing when neither side of the frame has room for the text. */
   card?: { x: number; y: number; cy: number; inside: string; outside: string }
 }
@@ -142,20 +145,27 @@ function stack(wanted: number[], heights: number[], from: number, until: number,
   return { tops, cost: cost[slots] }
 }
 
+type Mark = Pick<NotePlace, 'px' | 'py' | 'at'>
 type Plot = { frame: { x: number; y: number }; w: number; h: number; ratio: number; boxes: Box[] }
 /** Numbers keep their size on screen while everything around them grows, so try
- * each place at every given camera scale and judge it by the worst one. */
+ * each place at every given camera scale and judge it by the worst one. Given the
+ * marks they stand in for, they stay there unless something is in the way. */
 export function placeBadges(
   { frame, w, h, ratio, boxes }: Plot,
   dots: { x: number; y: number }[],
   wires: Segment[],
   zooms: number[],
+  marks?: Mark[],
 ): Badge[] {
   const halfWidth = 14
   const half = 11
   type Center = (zoom: number) => { x: number; y: number }
   const used: Center[] = []
-  return boxes.map((box) => {
+  const points = marks?.map(({ px, py, at }) => (zoom: number) => ({
+    x: px + { left: -6.5, right: 6.5, above: 0, below: 0 }[at] / zoom,
+    y: py + { left: 0, right: 0, above: -6.5, below: 6.5 }[at] / zoom,
+  }))
+  return boxes.map((box, index) => {
     const left = frame.x + box.x * ratio
     const right = Math.min(frame.x + w, left + box.width * ratio)
     const top = frame.y + box.y * ratio
@@ -167,7 +177,9 @@ export function placeBadges(
     const ys = along(top, bottom, half)
     const xs = along(left, right, halfWidth)
     const near = left + right < 2 * frame.x + w ? 'left' : 'right'
+    const mark = marks?.[index]
     const edges = [
+      ...(mark ? [{ at: mark.at, x: mark.px, y: mark.py }] : []),
       ...ys.map((y) => ({ at: 'left' as const, x: left, y })),
       ...ys.map((y) => ({ at: 'right' as const, x: right, y })),
       ...xs.map((x) => ({ at: 'below' as const, x, y: bottom })),
@@ -180,6 +192,7 @@ export function placeBadges(
         Math.abs(one.x - x) < dx * px && Math.abs(one.y - y) < dy * px
       let sum = 0
       if (used.some((one) => meets(one(zoom), 2 * halfWidth - 4, 2 * half - 4))) sum += 200
+      if (points?.some((one, i) => i !== index && meets(one(zoom), halfWidth + 4, half + 4))) sum += 60
       // On a route, a number hides where it goes and reads as one of its steps.
       if (dots.some((one) => meets(one, halfWidth + 3, half + 4))) sum += 60
       if (wires.some((wire) => distance(x, y, wire) < 10 * px)) sum += 20
@@ -198,13 +211,33 @@ export function placeBadges(
           below: [0, half + skip],
         }[edge.at]
         const center: Center = (zoom) => ({ x: edge.x + dx / zoom, y: edge.y + dy / zoom })
-        const prefer = skip * 0.4 + (edge.at === near ? 0 : edge.at === 'below' ? 5 : edge.at === 'above' ? 6 : 3)
+        const side = edge.at === near ? 0 : edge.at === 'below' ? 5 : edge.at === 'above' ? 6 : 3
+        const prefer = skip * 0.4 + (!mark ? side : edge === edges[0] ? 0 : 10 + side)
         const sum = prefer + Math.max(...zooms.map((zoom) => cost(center, zoom)))
         if (!best || sum < best.cost) best = { badge: { ...edge, skip }, center, cost: sum }
       }
     used.push(best!.center)
     return best!.badge
   })
+}
+
+/** The leader of a number that moved away from its mark. */
+export function lead(
+  { x, y, at, skip }: Badge,
+  { side, card }: Pick<NotePlace, 'side' | 'card'>,
+  frame: { x: number },
+  w: number,
+) {
+  if (!card) return {}
+  const out = (14 + skip) / noteScale(w)
+  const turn = at === 'left' ? x - out : at === 'right' ? x + out : x
+  const edge = side === 'left' ? frame.x : frame.x + w
+  const start = `M ${x} ${y} H ${turn} V ${card.cy} H `
+  const over = side === 'left' ? turn < edge : turn > edge
+  return {
+    inside: over ? '' : start + edge,
+    outside: over ? start + card.x : `M ${edge} ${card.cy} H ${card.x}`,
+  }
 }
 
 type Input = {
@@ -218,7 +251,8 @@ type Input = {
   taken: Rect[]
 }
 
-export function placeNotes({ frame, w, h, ratio, notes, wires, taken }: Input): Omit<NotePlace, 'badge'>[] {
+type Placed = Omit<NotePlace, 'badge' | 'beside'>
+export function placeNotes({ frame, w, h, ratio, notes, wires, taken }: Input): Placed[] {
   const scale = noteScale(w)
   const width = noteWidth / scale
   // From the element's edge to the center of its mark, once the text unfolds.
@@ -278,7 +312,7 @@ export function placeNotes({ frame, w, h, ratio, notes, wires, taken }: Input): 
   }
   const choice = items.map((item) => ({ left: spots(item, 'left'), right: spots(item, 'right') }))
   function attempt(sides: NotePlace['side'][]) {
-    const out: Omit<NotePlace, 'badge'>[] = []
+    const out: Placed[] = []
     let total = 0
     for (const side of ['left', 'right'] as const) {
       const column = columns[side]

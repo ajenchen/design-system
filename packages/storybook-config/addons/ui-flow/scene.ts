@@ -1,4 +1,4 @@
-import { noteGap, noteScale, placeBadges, placeNotes, segments, type NotePlace } from './notes.js'
+import { lead, noteGap, noteScale, placeBadges, placeNotes, segments, type NotePlace } from './notes.js'
 import type { Flow } from './replay'
 
 export type Anchor = {
@@ -418,10 +418,13 @@ export function scene(
   // From where labels stop growing to where the text unfolds, or to the closest look.
   const zooms = [1 / maxLabelScale]
   while (zooms.at(-1)! < (noted ? noteScale(w) : 8)) zooms.push(zooms.at(-1)! * 1.3)
-  const badges = (frame: Frame) =>
-    placeBadges({ frame, w, h, ratio: scale, boxes: data.notes![frame.id] }, dots, wires, zooms)
+  const badges = (frame: Frame, at = zooms, marks?: Parameters<typeof placeBadges>[4]) =>
+    placeBadges({ frame, w, h, ratio: scale, boxes: data.notes![frame.id] }, dots, wires, at, marks)
   if (noted && data.notes) {
     const zoom = noteScale(w)
+    // From where the text unfolds to the closest look.
+    const close = [zoom]
+    while (close.at(-1)! * scale < 4) close.push(close.at(-1)! * 1.15)
     const taken = lines.map(({ lx, ly, edge }) => ({
       left: lx - 48 / zoom,
       right: lx + 48 / zoom,
@@ -434,10 +437,17 @@ export function scene(
       if (!texts.length || !boxes) continue
       const notes = texts.map(({ text }, i) => ({ text, box: boxes[i] }))
       const badge = badges(frame)
-      frame.notes = placeNotes({ frame, w, h, ratio: scale, notes, wires, taken }).map((place) => ({
-        ...place,
-        badge: badge[place.index],
-      }))
+      const places = placeNotes({ frame, w, h, ratio: scale, notes, wires, taken })
+      const beside = badges(frame, close, places)
+      frame.notes = places.map((place, i) => {
+        const { x, y, at, skip } = beside[i]
+        const stays = x === place.px && y === place.py && at === place.at && !skip
+        return {
+          ...place,
+          badge: badge[place.index],
+          beside: stays ? beside[i] : { ...beside[i], ...lead(beside[i], place, frame, w) },
+        }
+      })
     }
   } else if (data.notes) {
     // One column has no room beside a frame. The numbers alone point at the elements.
@@ -450,6 +460,7 @@ export function scene(
           px: badge.x,
           py: badge.y,
           badge,
+          beside: badge,
         }))
   }
   return {

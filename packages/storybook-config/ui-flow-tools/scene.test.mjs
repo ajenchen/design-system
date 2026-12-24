@@ -362,22 +362,37 @@ test('編號在任何大小都不疊在一起，不壓到流程的起點', () =>
   }
 })
 
-test('文字展開後換到新位置的編號也不疊在一起，不壓到流程的起點', () => {
+test('文字展開後，留在元素旁的編號也不疊在一起，不壓到流程的起點', () => {
   const { flow, data } = annotated()
-  // 相鄰的兩列各有一則備註。
+  // 相鄰的兩列各有一則備註；另一組是按鈕正下方就有一條流程線的起點。
   const close = { ...data, notes: { ...data.notes, failed: [400, 440].map((y) => ({ x: 200, y, width: 90, height: 32 })) } }
-  for (const set of [data, close])
+  const below = {
+    ...data,
+    notes: { ...data.notes, list: [{ x: 1298, y: 32, width: 118, height: 32 }, data.notes.list[1]] },
+    edges: data.edges.map((e) => (e.from === 'list' ? { ...e, x: 1386, y: 88, width: 32, height: 32 } : e)),
+  }
+  let moved = 0
+  for (const set of [data, close, below])
     for (const w of [260, 296, 430, 710]) {
       const g = scene(flow, set, flow.journeys[0], w, false, true)
-      for (let zoom = g.noteScale; zoom < 8; zoom *= 1.07) {
+      const notes = g.frames.flatMap((f) => f.notes.map((note) => ({ id: f.id, ...note })))
+      assert.equal(notes.length, 8)
+      for (const { id, index, at, px, py, card, beside } of notes) {
+        const stays = beside.x === px && beside.y === py && beside.at === at && !beside.skip
+        // 沒有東西擋住就留在小點的位置。移開的才有自己的引導線，接到同一個文字框。
+        assert.equal(beside.outside === undefined, stays, `${w} ${id} ${index} 引導線`)
+        if (stays) continue
+        moved++
+        const [first, last] = [segments(beside.inside || beside.outside)[0], segments(beside.outside).at(-1)]
+        assert.deepEqual(first.slice(0, 2), [beside.x, beside.y], `${w} ${id} ${index} 引導線沒有從編號出發`)
+        assert.deepEqual(last.slice(2), [card.x, card.cy], `${w} ${id} ${index} 引導線沒有接到文字框`)
+      }
+      for (let zoom = g.noteScale; (zoom * w) / data.width < 4; zoom *= 1.07) {
         const px = 1 / zoom
-        const numbers = g.frames.flatMap((f) =>
-          f.notes.map(({ index, px: x, py: y, at }) => {
-            const out = { left: [-1, 0], right: [1, 0], above: [0, -1], below: [0, 1] }[at]
-            return { id: `${w} ${zoom.toFixed(2)} ${f.id} ${index}`, x: x + out[0] * 13 * px, y: y + out[1] * 11 * px }
-          }),
-        )
-        assert.equal(numbers.length, 8)
+        const numbers = notes.map(({ id, index, beside: { x, y, at, skip } }) => {
+          const out = { left: [-1, 0], right: [1, 0], above: [0, -1], below: [0, 1] }[at]
+          return { id: `${w} ${zoom.toFixed(2)} ${id} ${index}`, x: x + out[0] * (13 + skip) * px, y: y + out[1] * (11 + skip) * px }
+        })
         for (const [i, one] of numbers.entries()) {
           for (const other of numbers.slice(i + 1))
             assert.ok(Math.abs(one.x - other.x) >= 20 * px || Math.abs(one.y - other.y) >= 16 * px, one.id + ' 疊到 ' + other.id)
@@ -386,6 +401,7 @@ test('文字展開後換到新位置的編號也不疊在一起，不壓到流�
         }
       }
     }
+  assert.ok(moved, '沒有一則需要移開，這一組資料量不到')
 })
 
 test('整條流程的備註連續編號，同一張畫面在每一段都是同一號', () => {

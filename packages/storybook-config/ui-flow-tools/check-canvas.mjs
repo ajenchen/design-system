@@ -173,14 +173,26 @@ try {
     }
   }
 
-  // 點標題會把那一格放到最大，備註的文字常被推到視窗外。第一個大小是 1440×900 開著目錄時畫布剩下的空間。
-  for (const [width, height] of [[1140, 860], [1440, 900]]) {
+  // 點標題會把那一格放到最大，備註的文字常被推到視窗外。前兩個大小是 1440×900 開著目錄時畫布剩下的空間，
+  // 下方面板開著或收起。矮的視窗放大得少，元素擠在一起，編號最容易壓到流程的起點。
+  for (const [width, height] of [[1140, 560], [1140, 860], [980, 680], [1440, 900]]) {
     await p.setViewportSize({ width, height })
     await p.waitForFunction((w) => document.querySelector('.uf-world').offsetWidth === w, width)
     for (const id of Object.keys(graph.nodes).filter((id) => graph.nodes[id].notes?.length)) {
       await p.locator(`[data-step="${id}"] h3 > .uf-title`).first().click()
       await settle(p)
       await checkGeometry(`${width}×${height} 點標題 ${id}`)
+      // 從文字剛展開的大小起，一格一格放大。
+      const unfolded = () => p.locator('.uf-world[data-notes=text]').count()
+      for (let i = 0; i < 4 && (await unfolded()); i++) {
+        await get('縮小').click()
+        await settle(p)
+      }
+      for (let i = 0; i < 6; i++) {
+        await get('放大').click()
+        await settle(p)
+        await checkGeometry(`${width}×${height} ${id} 放大到 ${await p.locator('.uf-pct').textContent()}`)
+      }
     }
   }
 
@@ -357,8 +369,8 @@ try {
             const read = unfolded && !!area && Math.min(area.left - pane.left, area.top - pane.top, pane.right - area.right, pane.bottom - area.bottom) > -1.5
             if (!read) beside++
             const number = pin.textContent
-            const at = unfolded ? mark.dataset.at : mark.dataset.badge
-            const aside = unfolded ? 0 : (getComputedStyle(pin).getPropertyValue('--skip') * r.height) / 22
+            const at = !unfolded ? mark.dataset.badge : read ? mark.dataset.at : mark.dataset.beside
+            const aside = (getComputedStyle(pin).getPropertyValue('--skip') * r.height) / 22
             const edge = {
               left: frame.x + box.x * scale,
               right: Math.min(frame.right, frame.x + (box.x + box.width) * scale),
@@ -380,7 +392,8 @@ try {
             if (!read) badges.push([where, pin.firstElementChild.getBoundingClientRect()])
             if (!(Math.abs(gap) <= 0.5 && point >= from - 0.5 && point <= to + 0.5)) issues.push(where + ' 記號沒有貼著元素')
             // 引導線從同一個位置出發。
-            const start = mark.querySelector('svg > path[d^="M"]:not([data-halo])')
+            const lines = [...mark.querySelectorAll('svg > path[d^="M"]:not([data-halo])')].filter((one) => getComputedStyle(one).display !== 'none')
+            const start = lines[0]
             if (unfolded && start) {
               const p = start.getPointAtLength(0).matrixTransform(start.getScreenCTM())
               const [x, y] = { left: [r.right, point], right: [r.left, point], above: [point, r.bottom], below: [point, r.top] }[at]
@@ -397,7 +410,7 @@ try {
             }
             if (!unfolded) continue
             const c = area
-            const lead = [...mark.querySelectorAll('svg > path')].at(-1)
+            const lead = lines.at(-1)
             const end = lead.getPointAtLength(lead.getTotalLength()).matrixTransform(lead.getScreenCTM())
             if (end.y < c.top + 6 || end.y > c.bottom - 6 || Math.min(Math.abs(end.x - c.left), Math.abs(end.x - c.right)) > 1)
               issues.push(where + ' 引導線沒有接到文字框')
