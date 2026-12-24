@@ -2,7 +2,12 @@
   # 2026-05-26 fix(per user 「ds repo netlify failed 那麼多次」):chain build:lib 先把
   # @qijenchen/design-system dist + @qijenchen/storybook-config dist build 出來,Storybook 才有 type
   # 之前 only `npm run build-storybook` → prebuild-storybook 只 build storybook-config 但 DS dist 缺 → tsc fail → exit 2
-  command = "npm run build:lib && npm run build-storybook"
+  # 2026-12-24:流程畫布的縮圖與連線檔(storybook-static/ui-flow)是建置後另外取景產生的,以前這裡沒跑,公開站的畫布全是破圖。
+  # storybook:ui-flow = 裝鎖定版 Chromium → 裝中文字型(建置機沒有,不裝縮圖的中文會變方框)→ 取景。
+  # 任一步失敗就讓建置失敗:Netlify 保留上一次成功的站,不會放出沒有縮圖或中文變方框的畫布。
+  # 沒改到的畫面沿用 node_modules/.cache/ui-flow(Netlify 會在建置之間保留 node_modules)。瀏覽器裝在使用者快取、不放 node_modules:
+  # 兩份約 600 MB,放進去每次建置都要多存取這一大包。
+  command = "npm run build:lib && npm run build-storybook && npm run storybook:ui-flow"
   publish = "storybook-static"
 
 [build.environment]

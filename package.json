@@ -23,6 +23,7 @@
     "preview": "vite preview",
     "storybook": "npm -w @qijenchen/storybook-config run build && storybook dev -p 6006",
     "build-storybook": "npm -w @qijenchen/storybook-config run build && storybook build --output-dir storybook-static && node scripts/gates/static/gen-ds-story-manifest.mjs && node scripts/gates/static/gen-llms-txt.mjs && node scripts/gates/static/gen-build-info.mjs",
+    "storybook:ui-flow": "npx --no-install playwright install chromium && node scripts/gates/static/ci-install-cjk-font.mjs --user && node packages/storybook-config/ui-flow-tools/sync.mjs storybook-static --write",
     "visual-audit": "node scripts/gates/browser/visual-audit.mjs --auto-start",
     "visual-audit:headed": "node scripts/gates/browser/visual-audit.mjs --auto-start --headed",
     "ds:migrate": "node packages/design-system/tools/codemods/cli.mjs",

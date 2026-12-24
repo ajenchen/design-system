@@ -7,6 +7,7 @@
 // @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#互動狀態 「**從 ⋯ 選單按的 → 選單關上後由那顆 ⋯ 轉圈**」
 // ═══════════════════════════════════════════════════════════════════════════
 // 滑過才出現的列尾動作,在它自己開的選單開著時不消失(BL-173,2026-12-02)
+// @font-independent: 第三題量文字只取左緣(對列左緣的距離,轉圈前後不動),左緣不隨字寬變;讓位看的是放文字的那個框,不是字
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // SSOT:`packages/design-system/src/patterns/element-anatomy/inline-action.spec.md`「Overlay trigger canonical」
