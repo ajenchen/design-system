@@ -872,6 +872,7 @@ export const RowActions: Story = {
 }
 
 // ── 從 ⋯ 選單重新同步(inline-action.spec.md「處理中」)────────────────────
+// 量測依據 hover-reveal-open-menu-invariant.mjs(從選單選的,由 ⋯ 轉圈);讀者看的在 Sidebar 展示「重新同步一列」與設計規格「狀態行為」的「列上的動作」。
 const SYNC_DELAY = 2500
 const SyncRowMenu = ({ name }: { name: string }) => {
   const [syncing, setSyncing] = React.useState(false)
@@ -900,6 +901,7 @@ const SyncRowMenu = ({ name }: { name: string }) => {
 
 export const RowSync: Story = {
   name: '重新同步一列',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '滑過「場地報價」，從「更多操作」選「重新同步」。選單關上後，那顆按鈕會原地轉圈，提示換成「正在重新同步」，做完才恢復。' } } },
   render: () => (
     <>

@@ -426,7 +426,7 @@ function StateBehaviorDemo() {
 
       <ExampleSection
         title="列上的動作"
-        description={<>滑過列，或鍵盤焦點在這一列時，列尾才顯示動作，其他時候隱藏。每一列都放同一組動作。按鍵怎麼走見<StoryLink kind="Design System/Components/TreeView/設計規格" name="無障礙與鍵盤">無障礙與鍵盤</StoryLink>。</>}
+        description={<>滑過列，或鍵盤焦點在這一列時，列尾才顯示動作，其他時候隱藏。每一列都放同一組動作。要等一下才做完的動作，按下的那顆按鈕會<StoryLink kind="Design System/Components/Sidebar/展示" name="重新同步一列">原地轉圈</StoryLink>，從「更多操作」選的就由「更多操作」轉。按鍵怎麼走見<StoryLink kind="Design System/Components/TreeView/設計規格" name="無障礙與鍵盤">無障礙與鍵盤</StoryLink>。</>}
       >
         <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
           <TreeView aria-label="工程團隊樹" defaultExpandedIds={['eng', 'frontend']}>

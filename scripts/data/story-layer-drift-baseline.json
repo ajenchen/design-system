@@ -19,7 +19,7 @@
     "unknown-typography": 0,
     "document-text": 0,
     "story-counter-example": 0,
-    "layout-space-magic-ok": 134,
+    "layout-space-magic-ok": 128,
     "story-product-text": 1
   },
   "files": {
@@ -28,17 +28,6 @@
         "count": 1,
         "hits": [
           "dd598861dfd3"
-        ]
-      }
-    },
-    "packages/design-system/src/components/Avatar/avatar.principles.stories.tsx": {
-      "layout-space-magic-ok": {
-        "count": 4,
-        "hits": [
-          "ed0d4093a9b6",
-          "ed0d4093a9b6",
-          "ed0d4093a9b6",
-          "ed0d4093a9b6"
         ]
       }
     },
@@ -100,12 +89,11 @@
     },
     "packages/design-system/src/components/DatePicker/date-picker.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 4,
+        "count": 3,
         "hits": [
           "4b7a82b47ab6",
           "4b7a82b47ab6",
-          "8b788b006c76",
-          "c2d6fc91968d"
+          "8b788b006c76"
         ]
       }
     },
@@ -187,10 +175,9 @@
     },
     "packages/design-system/src/components/Slider/slider.stories.tsx": {
       "layout-space-magic-ok": {
-        "count": 2,
+        "count": 1,
         "hits": [
-          "6f862e2ec1fc",
-          "9bce3cb8571d"
+          "6f862e2ec1fc"
         ]
       }
     },

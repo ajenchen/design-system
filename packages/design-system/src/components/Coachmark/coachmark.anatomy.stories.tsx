@@ -1,13 +1,13 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Bot, Sparkles, Users } from 'lucide-react'
+import { Bot, Sparkles } from 'lucide-react'
 import { Coachmark } from './coachmark'
 import { MediaGradient } from './coachmark-story-helpers'
 import { Button } from '@/design-system/components/Button/button'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Coachmark/設計規格',
@@ -224,82 +224,27 @@ export const SizeMatrix: Story = {
 
 // ── 5. State / Multi-step Behavior ───────────────────────────────────────────
 
+// 單步與多步的卡片讀者在展示頁操作,這裡只列頁腳怎麼變
 export const StateBehavior: Story = {
   name: '狀態行為',
-  render: () => {
-    const [singleOpen, setSingleOpen] = React.useState(true)
-
-    // 錨點本身就是卡片的觸發點(點它開關卡片),不另放「重新開啟 / 重設」(2026-10-28;登記簿 A19 / A12:範例不放測試用控制項)
-    const [tourStep, setTourStep] = React.useState(0)
-    // 只讓單步那張預設打開:兩張同時預設打開,載入後兩張都會收起(2026-12-22 實測),讀者一張也看不到
-    const [tourOpen, setTourOpen] = React.useState(false)
-    const tourTotal = 3
-    const isLast = tourStep === tourTotal - 1
-
-    return (
-      <ExampleStack>
-        <ExampleSection
-          title="單步介紹"
-          description={<>設定 <code>isLastStep</code> 並省略 <code>onPrev</code>，只顯示「知道了」。</>}
-        >
-          {/* 卡片預設打開、往下長:留高,不蓋住下面兩段(同「元件總覽」) */}
-          <div className="flex min-h-[22rem] items-start">
-            <Coachmark
-              open={singleOpen}
-              onOpenChange={setSingleOpen}
-              image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Bot} label="AI 助理" />} // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
-              title="試試 AI 助理"
-              description="選取會議記錄，快速整理決議與待辦事項。"
-              isLastStep
-              onNext={() => setSingleOpen(false)}
-              side="right"
-              align="start"
-            >
-              <Button variant="tertiary" size="sm" startIcon={Bot}>AI 助理</Button>
-            </Coachmark>
-          </div>
-        </ExampleSection>
-
-        <ExampleSection
-          title="多步導覽"
-          description={<>按「步驟 1」開始。外層更新 <code>step.current</code>。提供 <code>onPrev</code> 時，「上一步」取代「略過」。</>}
-        >
-          <div className="flex items-start">
-            <Coachmark
-              open={tourOpen}
-              onOpenChange={setTourOpen}
-              image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Users} label={`步驟 ${tourStep + 1}`} />} // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
-              title={['建立工作區', '邀請成員', '建立專案'][tourStep]}
-              description={['輸入團隊名稱，建立共用工作區。', '輸入同事的電子郵件地址，寄送邀請。', '選擇專案範本，開始安排任務。'][tourStep]}
-              step={{ current: tourStep + 1, total: tourTotal }}
-              onPrev={tourStep > 0 ? () => setTourStep(tourStep - 1) : undefined}
-              onSkip={() => setTourOpen(false)}
-              onNext={() => (isLast ? setTourOpen(false) : setTourStep(tourStep + 1))}
-              isLastStep={isLast}
-              side="right"
-              align="start"
-            >
-              <Button variant="tertiary" size="sm" startIcon={Users}>步驟 {tourStep + 1}</Button>
-            </Coachmark>
-          </div>
-        </ExampleSection>
-
-        <ExampleSection title="頁腳按鈕" description="計數靠左，按鈕靠右。沒有計數與可用動作時省略頁腳。">
-          <DocTable>
-              <thead><tr><Th>情境</Th><Th>Footer 渲染</Th></tr></thead>
-              <tbody>
-                <tr><Td>無 step、無 callback</Td><Td>Footer 不渲染(僅 media + body)</Td></tr>
-                <tr><Td>只 onNext</Td><Td>Footer 有推進鍵;左側保留 space(justify-between)</Td></tr>
-                <tr><Td>step + onSkip + onNext</Td><Td>左 step 計數 / 右 略過 + 下一步</Td></tr>
-                <tr><Td>step + onPrev + onSkip + onNext</Td><Td>左 step 計數 / 右 上一步 + 下一步(有「上一步」時不顯示「略過」)</Td></tr>
-                <tr><Td>isLastStep + onNext + onPrev</Td><Td>「上一步」與「完成」</Td></tr>
-              </tbody>
-            </DocTable>
-        </ExampleSection>
-
-      </ExampleStack>
-    )
-  },
+  render: () => (
+    <ExampleSection
+      title="頁腳按鈕"
+      description={<>計數靠左，按鈕靠右。沒有計數與可用動作時省略頁腳。實際走一遍見<StoryLink kind="Design System/Components/Coachmark/展示" name="單步驟新功能介紹">單步介紹</StoryLink>和<StoryLink kind="Design System/Components/Coachmark/展示" name="多步新手導覽">多步導覽</StoryLink>。</>}
+    >
+      <DocTable>
+        <thead><tr><Th>情境</Th><Th>Footer 渲染</Th></tr></thead>
+        <tbody>
+          <tr><Td>無 step、無 callback</Td><Td>Footer 不渲染(僅 media + body)</Td></tr>
+          <tr><Td>只 onNext</Td><Td>Footer 有推進鍵;左側保留 space(justify-between)</Td></tr>
+          <tr><Td>isLastStep + onNext，沒有 onPrev</Td><Td>只有「知道了」</Td></tr>
+          <tr><Td>step + onSkip + onNext</Td><Td>左 step 計數 / 右 略過 + 下一步</Td></tr>
+          <tr><Td>step + onPrev + onSkip + onNext</Td><Td>左 step 計數 / 右 上一步 + 下一步(有「上一步」時不顯示「略過」)</Td></tr>
+          <tr><Td>isLastStep + onNext + onPrev</Td><Td>「上一步」與「完成」</Td></tr>
+        </tbody>
+      </DocTable>
+    </ExampleSection>
+  ),
 }
 
 // ── Accessibility ─────────────────────────────────────────────────────────
