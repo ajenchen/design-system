@@ -1520,6 +1520,8 @@ for (const [list, bad] of [
     assert.equal(shardCountFromWorkflow(wf(['0/2', '1/2'], 'node scripts/g.mjs --shard=${{ matrix.shard }}'), 'scripts/g.mjs'), 2)
   })
   check('找不到帶 --shard 的那一行 / 只在註解 / 兩個 job 切法不同 → 丟錯(不退回寫死的數字)', () => {
+    assert.equal(shardCountFromWorkflow(wf([], 'node scripts/g.mjs --shard=0/2\nnode scripts/g.mjs --shard=1/2'), 'scripts/g.mjs'), 2)
+    assert.throws(() => shardCountFromWorkflow(wf([], 'node scripts/g.mjs --shard=0/2'), 'scripts/g.mjs'), /應剛好是/)
     assert.throws(() => shardCountFromWorkflow(wf(['0/2', '1/2'], 'node scripts/g.mjs --selftest'), 'scripts/g.mjs'), /沒有任何一步/)
     assert.throws(() => shardCountFromWorkflow(wf(['0/2', '1/2'], 'node scripts/other.mjs --shard="$SHARD"'), 'scripts/g.mjs'), /沒有任何一步/)
     const two = wf(['0/2', '1/2']); two.jobs.b = { strategy: { matrix: { shard: ['0/3', '1/3', '2/3'] } }, steps: [{ run: 'node scripts/g.mjs --shard="$SHARD"' }] }

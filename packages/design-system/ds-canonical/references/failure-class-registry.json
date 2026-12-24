@@ -1730,6 +1730,7 @@
      "test-ds-dev-warning-invariant.mjs",
      "test-escape-and-focus-contract-invariant.mjs",
      "test-fork-story-invariants-override.mjs",
+     "test-form-validation-contract-invariant.mjs",
      "test-future-provider-fork-surface.mjs",
      "test-gate-control-group-invariant.mjs",
      "test-gate-meta-test-exclusion-inventory.mjs",
