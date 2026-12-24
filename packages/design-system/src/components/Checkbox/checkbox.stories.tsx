@@ -78,8 +78,10 @@ export const Modes: Story = {
   ),
 }
 
+// 只供量測(layout-body-edges-invariant.mjs 量勾選群組不被當成清單):讀者看設計規格「狀態行為」的直排與橫排
 export const VerticalGroup: Story = {
   name: '一組可複選的項目',
+  tags: ['test-only'],
   args: { orientation: 'vertical' },
   argTypes: { orientation: { name: '新增類別的排列', control: { type: 'inline-radio', labels: { vertical: '直排', horizontal: '橫排' } }, options: ['vertical', 'horizontal'] } },
   parameters: {
@@ -105,7 +107,7 @@ export const VerticalGroup: Story = {
   ),
 }
 
-// 只供量測(radio-group-tab-stop-invariant.mjs 量橫排時的 Tab 順序):讀者在「一組可複選的項目」切橫排
+// 只供量測(radio-group-tab-stop-invariant.mjs 量橫排時的 Tab 順序):讀者看設計規格「狀態行為」的橫排
 export const Horizontal: Story = {
   name: '水平排列',
   tags: ['test-only'],
