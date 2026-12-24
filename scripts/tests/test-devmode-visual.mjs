@@ -782,6 +782,8 @@ async function checkLateNames(origin) {
       }
       const note = panel.locator('.layers [role="status"]')
       await addonStep(`「${story}」選到「${title}」後沒有說明名稱還在載入`, note.filter({ hasText: '正在載入設計系統元件名稱…' }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+      // 每一列各自計時，字不一定同時出現。值還空著時沒有第一行可以比。
+      await addonStep(`「${story}」等名稱時有一列一直空著`, panel.locator('.layers > .fact > :empty').first().waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS }))
       await layout('等名稱時')
       release()
       await addonStep(`「${story}」的名稱到齊後仍說明正在載入`, note.waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS }))
