@@ -11,6 +11,7 @@ import { parseWorkflowSemantics } from '../lib/workflow-trust.mjs'
 import { REBAKE_REQUEST_PATH, parseRebakeRequest } from '../../../scripts/gates/static/visual-rebake-request.mjs'
 import { APPROVALS_PATH } from '../../../scripts/gates/static/visual-approved-baselines.mjs'
 import { REQUEST_GATE_JOB, SCHEDULED_RUN_REQUEST_PREFIX, SCHEDULED_RUN_WORKFLOWS, decideScheduledRunGate, dispatchTypeOf, parseScheduledRunRequest, requestPathOf } from '../../../scripts/gates/static/scheduled-run-request.mjs'
+import { checkUiFlow } from '../../../scripts/lib/ui-flow-deploy-check.mjs'
 import { PINNED as CJK_FONT, decide as cjkFontDecide, fcListHasFamily, verifyDeb } from '../../../scripts/gates/static/ci-install-cjk-font.mjs'
 import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/lib/cjk-font-probe.mjs'
 import { browserJobsToScope, commandLines, FAN_IN_JOB, FULL_SUITE_BASE_WAIT_MS, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition, scriptsOfCommand, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
@@ -3270,4 +3271,31 @@ test('Playwright 瀏覽器不快取:任何 job 都不得對 ms-playwright 用 ac
   const steps = doc.jobs['verify-browser-a11y'].steps
   steps.splice(steps.findIndex((s) => /playwright install chromium/.test(s.run ?? '')), 0, { name: 'Restore Playwright browsers cache', uses: 'actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830', with: { path: '~/.cache/ms-playwright', key: 'k' } })
   assert.ok(playwrightCacheProblems(doc).some((p) => p.startsWith('verify-browser-a11y:')))
+})
+
+test('公開站建置會產生流程畫布的縮圖,而且線上少了會被讀出來(2026-12-24)', () => {
+  // 建置指令:Storybook 建好才取景;取景前先有瀏覽器與中文字型,用 && 串著,任一步失敗建置就失敗
+  const command = /^\s*command = "(.+)"$/m.exec(readFileSync(resolve(ROOT, 'netlify.toml'), 'utf8'))?.[1].split(' && ')
+  assert.deepEqual(command?.slice(-2), ['npm run build-storybook', 'npm run storybook:ui-flow'])
+  assert.deepEqual(JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts['storybook:ui-flow'].split(' && '), [
+    'npx --no-install playwright install chromium',
+    'node scripts/gates/static/ci-install-cjk-font.mjs --user',
+    'node packages/storybook-config/ui-flow-tools/sync.mjs storybook-static --write',
+  ])
+  const webp = Buffer.from('RIFF\0\0\0\0WEBPVP8 ', 'latin1')
+  const site = {
+    'index.json': JSON.stringify({ entries: { a: { type: 'story', id: 'a--x', tags: ['ui-flow'] }, b: { type: 'story', id: 'b--y', tags: ['test'] } } }),
+    'ui-flow/a--x/anchors.json': '{"images":{"list":"00"}}',
+    'ui-flow/a--x/list.thumb.webp': webp,
+  }
+  const check = (change) => {
+    const files = { ...site, ...change }
+    return checkUiFlow((path) => { if (files[path] === undefined) throw new Error(`404 ${path}`); return Buffer.from(files[path]) })
+  }
+  assert.deepEqual(check({}), { stories: ['a--x'], problems: [] })
+  assert.match(check({ 'ui-flow/a--x/anchors.json': undefined }).problems[0], /^a--x:404 .*anchors\.json/)
+  assert.match(check({ 'ui-flow/a--x/list.thumb.webp': undefined }).problems[0], /^a--x:404 .*list\.thumb\.webp/)
+  assert.match(check({ 'ui-flow/a--x/list.thumb.webp': '<!doctype html>' }).problems[0], /不是 webp/, '回 200 的 HTML 不算有圖')
+  assert.match(check({ 'ui-flow/a--x/anchors.json': '{"images":{}}' }).problems[0], /沒有列任何畫面/)
+  assert.match(check({ 'index.json': '{"entries":{}}' }).problems[0], /一則都沒驗到/)
 })

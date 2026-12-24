@@ -29,7 +29,10 @@
  * 本機(不是 Linux)印一行略過、結束碼 0 —— 本機字型由作業系統提供;在 GitHub Actions 上卻不是 Linux = 紅。
  * 每次印下載與安裝各花幾秒(job 時間的影響以 CI 讀回為準)。
  *
- * 用法:node scripts/gates/static/ci-install-cjk-font.mjs
+ * Netlify 建置(2026-12-24,`npm run storybook:ui-flow`):替流程畫布拍縮圖前也要中文字型,那台機器沒有 sudo → 帶 `--user`,
+ * 同一份釘住的 .deb 用 dpkg-deb 解開,只把字型檔放進使用者字型資料夾;下載、比對、fc-list 確認都跟 CI 同一套。
+ *
+ * 用法:node scripts/gates/static/ci-install-cjk-font.mjs [--user]
  *
  * @gate-contract
  *   保證: CI 跑瀏覽器閘的 Linux runner 上,fontconfig 看得到寫死版本(大小與 sha256 逐位元對上)的「WenQuanYi Zen Hei」而且涵蓋 zh-tw ——
@@ -43,9 +46,9 @@
  */
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { basename, join } from 'node:path'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
 export const PINNED = Object.freeze({
@@ -55,6 +58,7 @@ export const PINNED = Object.freeze({
   sha256: '496969d65dc5664a3291e678d5cbef6815dc308ee5bf37b656c00af2cb490410',
   family: 'WenQuanYi Zen Hei',
   lang: 'zh-tw',
+  fontFile: 'usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',
   // 先走 runner 自己 apt 設定的 Azure 鏡像(同一個資料中心),再退到 Launchpad;來源只影響快慢,內容一律逐位元比對雜湊
   urls: Object.freeze([
     'http://azure.archive.ubuntu.com/ubuntu/pool/universe/f/fonts-wqy-zenhei/fonts-wqy-zenhei_0.9.45-8_all.deb',
@@ -122,6 +126,18 @@ function dpkgInstall(file) {
   }
 }
 
+/** 不用 sudo:解開 .deb,把字型檔放進使用者字型資料夾(fontconfig 預設就讀 $XDG_DATA_HOME/fonts) */
+export function userInstall(file, pinned = PINNED, { environment = process.env, run = spawnSync } = {}) {
+  const out = mkdtempSync(join(tmpdir(), 'cjk-font-x-'))
+  const r = run('dpkg-deb', ['-x', file, out], { encoding: 'utf8' })
+  if (r.status !== 0) throw new Error(`dpkg-deb -x 結束碼 ${r.status ?? r.signal ?? r.error?.message}:${(r.stderr ?? '').trim()}`)
+  const dir = join(environment.XDG_DATA_HOME || join(environment.HOME || homedir(), '.local/share'), 'fonts')
+  mkdirSync(dir, { recursive: true })
+  const target = join(dir, basename(pinned.fontFile))
+  copyFileSync(join(out, pinned.fontFile), target)
+  return target
+}
+
 function installedVersion(pinned) {
   const r = spawnSync('dpkg-query', ['-W', '-f=${Status}|${Version}', pinned.package], { encoding: 'utf8' })
   if (r.status !== 0) return null
@@ -155,7 +171,8 @@ async function main() {
   const downloaded = Date.now()
   const file = join(mkdtempSync(join(tmpdir(), 'cjk-font-')), `${pinned.package}_${pinned.version}_all.deb`)
   writeFileSync(file, bytes)
-  dpkgInstall(file)
+  if (process.argv.includes('--user')) userInstall(file, pinned)
+  else dpkgInstall(file)
   verifyFontconfig(pinned)
   console.log(`✓ 中文字型 ${pinned.package} ${pinned.version} 已裝(sha256 ${pinned.sha256.slice(0, 12)}… 對上;來源 ${new URL(url).host};下載 ${((downloaded - started) / 1000).toFixed(1)} 秒、安裝與確認 ${seconds(downloaded)} 秒)`)
 }
