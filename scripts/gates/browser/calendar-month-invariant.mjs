@@ -374,8 +374,8 @@ const NARROW_MAX = 60
 const TITLE_ONLY_MAX = 134
 /** NT2 掃描的欄寬:門檻兩側逐 1px,中間抽樣(61 = 星期剛恢復兩字;88 = 主區旁開著代理面板的一般筆電;119 / 120 = 標題 0 字變 1 字) */
 const TITLE_SWEEP_COLS = [61, 70, 88, 100, 107, 119, 120, 130, 133, 134, 135, 136, 140, 150]
-/** 寫了時間時,標題至少看得到幾個字(calendar.spec.md「窄寬度」)
- *  @value-source: packages/design-system/src/components/Calendar/calendar.spec.md 「時間與標題並排時,標題連兩個中文字都放不下的最寬欄寬」 */
+/** 寫了時間時,標題至少看得到幾個字(calendar.spec.md「窄寬度」:標題連兩個中文字都放不下就拿掉時間) */
+// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md 「時間與標題並排時,標題連兩個中文字都放不下的最寬欄寬」
 const TITLE_MIN_CHARS = 2
 /** 窄寬掃描:欄寬 51…70(20 個寬度,跨過門檻),每個寬度連看幾幀 */
 const SWEEP_COLS = Array.from({ length: 20 }, (_, i) => 51 + i)
