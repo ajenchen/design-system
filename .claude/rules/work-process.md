@@ -72,6 +72,8 @@ AI 推的、使用者看得到的決定(草稿 `basis` c 的 `shown`)合回時�
 
 DS repo 專用。對使用者說了完成時間就當場記帳(`scripts/tools/agent-token-readback.mjs --promise`)。離說好的時間不到 20 分或已經過了、還沒做完:協調者先告訴使用者新的時間與原因並記改期,再加人、並行或換順序;先不做哪幾項只能由使用者決定。`npm run release:status` 與合回點記帳時會提醒。
 
+推最後候選前,超過 30 分鐘的檢查先用當時的整合分支跑一輪;最後候選只重跑受影響的(`scripts/gates/static/run-nightly-harness-for-changes.mjs --list --base=<那一版>`)。
+
 ## 依據
 
 歷次量測(輕做法對重流程、本機對 CI)→ historical-bugs.md「多包 / 多步工作流程的依據與舊版本列」;首版 `governance/planning/2026-11-20-work-process-evidence.md`(DS repo 專用)。
