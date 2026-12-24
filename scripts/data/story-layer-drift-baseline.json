@@ -19,7 +19,7 @@
     "unknown-typography": 0,
     "document-text": 0,
     "story-counter-example": 0,
-    "layout-space-magic-ok": 128,
+    "layout-space-magic-ok": 126,
     "story-product-text": 1
   },
   "files": {
@@ -47,8 +47,8 @@
       "layout-space-magic-ok": {
         "count": 2,
         "hits": [
-          "816707548c45",
-          "845a1991fee9"
+          "2bf2d7d940f4",
+          "337f506434d1"
         ]
       }
     },
@@ -281,15 +281,6 @@
         "hits": [
           "132756b23aca",
           "528ae58bc8fc"
-        ]
-      }
-    },
-    "packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.stories.tsx": {
-      "layout-space-magic-ok": {
-        "count": 2,
-        "hits": [
-          "04b16f639e76",
-          "5348b6c23c37"
         ]
       }
     },
