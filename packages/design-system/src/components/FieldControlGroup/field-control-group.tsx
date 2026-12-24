@@ -100,35 +100,25 @@ const FieldControlGroup = React.forwardRef<HTMLDivElement, FieldControlGroupProp
           // (聚焦那條 → 滑過那條 → 開著那條;2026-11-13 拿 repo 裝的 tailwindcss 4.2.2 編這幾個 class 實看)—— 只寫上一行的話,
           // 聚焦又被滑過的那一格會被滑過那條蓋回 3。下面兩條多帶一個條件、權重較高,不看排序。
           '[&>*:focus-within:hover]:z-[4] [&>*[data-field-open]:hover]:z-[4]',
-          // 停用 = 0(spec States 表),被滑過也是 0。認的是「成員本身停用」:成員自己帶原生 [disabled](Button),或成員裡的控制項帶
-          // (Input 的 <input>)。**不認 <option disabled>**:成員裡的原生 <select> 帶它時說的是「這個選項不能選」,不是成員停用。
-          // 2026-11-18 前寫 `:has([disabled])`,啟用的原生 <select> 被當成停用(實量與規則住 field-control-group.spec.md「選擇器覆蓋範圍」)。
-          // 第二行(多帶 :hover):現行樣式表裡第一行已經贏過滑過 —— `[disabled]` 那條排在滑過那條後面;`:has(…)` 那條多了 :not(option)
-          // 的權重(改寫前的 `:has([disabled])` 與滑過同權重、排在前面,停用的 Input 被滑過是 3,2026-11-18 補第二行就是為了它)。
-          // 現在第二行守的是「停用又聚焦又被滑過」:上面「聚焦又被滑過」那條權重比第一行高,沒有第二行會抬回 4。
-          '[&>*[disabled]]:z-0 [&>*:has(:not(option)[disabled])]:z-0',
-          '[&>*[disabled]:hover]:z-0 [&>*:has(:not(option)[disabled]):hover]:z-0',
+          // 停用 = 0,滑過也不抬;認誰、為什麼 → field-control-group.spec.md「停用的那一格」。只看成員自己,不往成員裡面找。
+          // 多帶自己的 `[data-field-control-group]`:權重才高過上面滑過 / 聚焦那幾條,不看樣式表排序。
+          '[&[data-field-control-group]>:is([data-field-mode=disabled],:disabled,[data-disabled-focusable]:not(:focus))]:z-0',
           // border overlap(重疊一個欄位框寬,讀 --field-border-width;2026-11-25 前寫死 -ml-px,值不變)
           '[&>*+*]:-ml-[var(--field-border-width)]',
           // 共用的那條線只畫一次(field-control-group.spec.md「共用的那條線只畫一次」):線由疊在上面的那一格畫(層級 = 上面那幾條 z-index),
           // 被蓋住的那一格把自己那 1px 整欄裁掉(`seam-yield-*`,styles/base.css;框與底一起,底色、框色、大小都不碰)。只有深色會裁:淺色的底不透明,上面那格本來就蓋得住。兩邊都要有看得見的框才裁 —— `framed-control` 記號不夠:唯讀欄位、主要按鈕(text-on-emphasis)、按下的切換鈕
-          // 有記號但框是透明的;aria-disabled 的按鈕整顆變淡,線會跟著淡掉。停用的那格沒有滑過樣式,被滑過也照讓。
-          // 左邊那格讓右欄(右邊疊在上面;左邊被滑過 / 聚焦 / 開著時換它在上面,除非右邊正聚焦 / 開著)
-          '[&>.framed-control:not([data-field-mode=readonly],.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):has(+.framed-control:not([data-field-mode=readonly],.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on]))):not(:is(:hover,:focus-within,[data-field-open]):not([data-field-mode=disabled],:disabled):not(:has(+:is(:focus-within,[data-field-open]))))]:seam-yield-right',
+          // 有記號但框是透明的(停用時例外:下面 K12 那條補上框);aria-disabled 的按鈕整顆變淡,線會跟著淡掉。停用的在最底層:被滑過也不算抬高,旁邊沒停用的那格在它上面。
+          // 左邊那格讓右欄(右邊疊在上面;左邊被滑過 / 聚焦 / 開著、或右邊停用時換左邊在上面,除非右邊正聚焦 / 開著)
+          '[&>.framed-control:not([data-field-mode=readonly],:is(.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):not(:disabled,[data-disabled-focusable])):has(+.framed-control:not([data-field-mode=readonly],:is(.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):not(:disabled,[data-disabled-focusable]))):not(:is(:hover,:focus-within,[data-field-open],:has(+:is([data-field-mode=disabled],:disabled,[data-disabled-focusable]))):not([data-field-mode=disabled],:disabled,[data-disabled-focusable]:not(:focus)):not(:has(+:is(:focus-within,[data-field-open]))))]:seam-yield-right',
           // 右邊那格讓左欄(左邊疊在上面)
-          '[&>.framed-control:not([data-field-mode=readonly],.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):is(:hover,:focus-within,[data-field-open]):not([data-field-mode=disabled],:disabled)+.framed-control:not([data-field-mode=readonly],.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):not(:is(:focus-within,[data-field-open]))]:seam-yield-left',
+          '[&>.framed-control:not([data-field-mode=readonly],:is(.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):not(:disabled,[data-disabled-focusable])):is(:hover,:focus-within,[data-field-open],:has(+:is([data-field-mode=disabled],:disabled,[data-disabled-focusable]))):not([data-field-mode=disabled],:disabled,[data-disabled-focusable]:not(:focus))+.framed-control:not([data-field-mode=readonly],:is(.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):not(:disabled,[data-disabled-focusable])):not(:is(:focus-within,[data-field-open]))]:seam-yield-left',
           // border radius — 中間 0,首/尾保留外側 radii
           '[&>*:not(:first-child):not(:last-child)]:rounded-none',
           '[&>*:first-child:not(:last-child)]:rounded-r-none',
           '[&>*:last-child:not(:first-child)]:rounded-l-none',
-          // K12 fix(2026-05-04 v7 — semantic token):FCG 內 disabled cell border 用 `--border-opaque`:
-          //   ✓ 保留 global `bg-disabled`(neutral-2 灰底)— disabled state 視覺主要承載
-          //   ✓ 用 SEMANTIC `--border-opaque`(視覺等同 --border 但不跟 bg compositing)
-          //   v6 直接消費 primitive `--color-neutral-5-opaque` 違反 token 4 規則「禁 primitive 色名作 utility」,
-          //   v7 升 semantic alias `--border-opaque` 在 semantic.css(其 primitive 後盾仍是 neutral-5-opaque)
-          //   → table 外框 / row divider 用 solid,跟 input alpha border 視覺層級分
-          //   → 解決 alpha border 在 grey bg 上 composite 略深 perception(physical 對比問題)
-          '[&>*[data-field-mode="disabled"]]:border-[var(--border-opaque)]',
+          // 停用格的框(K12);為什麼補、兩個主題的顏色為什麼不同 → field-control-group.spec.md「停用的那一格」。灰底照全域 `bg-disabled`,不動。
+          // 認 `framed-control` 記號 = 平常就沒有框的文字鈕不補;多帶自己的屬性 = 權重高過 Button 自己「停用又被滑過 / 按住」的框色
+          '[&[data-field-control-group]>:is([data-field-mode=disabled],button.framed-control:is(:disabled,[data-disabled-focusable]))]:border-[var(--border-on-disabled)]',
           className,
         )}
         data-field-control-group=""
@@ -156,7 +146,7 @@ export const fieldControlGroupMeta = {
   tokens: {
     bg: [],  // structural wrapper has no own bg
     fg: [],
-    border: ['var(--border-opaque)'],  // K12 disabled cell border
+    border: ['var(--border-on-disabled)'],  // K12 disabled cell border
   },
   defaultVariant: undefined,
   defaultSize: undefined,
