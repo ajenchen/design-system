@@ -369,7 +369,7 @@ interface CalendarEvent {
   - 浮層的名字 = 事件名稱(`PopoverTitle` 自動接 `aria-labelledby`)。可改時改名字的地方是內文第一欄「標題」(見下表),**提交後**標題列與浮層名字才換成新名稱;編輯中照舊顯示已存的名稱【AI 推導】。代價:可改時名稱會出現兩次(標題列 + 「標題」欄),已告知 user。標題清空後提交 = 還原原值。
   - 標題列操作位(〔操作〕〔分隔線〕〔×〕)放 `eventDetail.actions(event)` 的內容,元件不強制放什麼【DT-DELETE(定)】。刪除這類破壞性動作預設收進「⋯」選單(`../../patterns/action-bar/action-bar.spec.md`「業務操作」「danger 可見性」),刪除後給復原(Toast 的 action,`../Toast/toast.spec.md`「何時用」)—— 範例的示範殼這樣做。沒有「儲存」鈕、沒有 footer(每個欄位自己提交)。
 
-**內文欄位**(**標籤在左、值在右**:`Field` + `FieldLabel`,包在一個 `<FieldGroup orientation="horizontal">` 裡;可改與只能看都一樣)【由 Field 組成、可編輯欄位走 InlineEdit、全天自己一個 Field = Q5(定);標籤在左 = FIELD-HORIZONTAL(定);有哪些欄位、各欄平常 / 編輯的長相 = AI 推導,除非另標】。組裡有就地編輯 = **閱讀情境**(標籤次要色、同組同高),規則與理由的唯一住所是 `../Field/field.spec.md`「閱讀情境」,本元件不另寫。同一組不混放純顯示與就地編輯:不能改的值一律 `InlineEdit editable={false}`(`../InlineEdit/inline-edit.spec.md`「editable 閘」、同檔「何時不用」)。
+**內文欄位**(**標籤在左、值在右**:`Field` + `FieldLabel`,包在一個 `<FieldGroup orientation="horizontal">` 裡;可改與只能看都一樣)【由 Field 組成、可編輯欄位走 InlineEdit、全天自己一個 Field = Q5(定);標籤在左 = FIELD-HORIZONTAL(定);有哪些欄位、各欄平常 / 編輯的長相 = AI 推導,除非另標】。放左邊的理由只有一個:在這個情境比較省空間;只限這裡,別的詳情與表單照 `../Field/field.spec.md`「Orientation」。組裡有就地編輯 = **閱讀情境**(標籤次要色、同組同高),規則與理由的唯一住所是 `../Field/field.spec.md`「閱讀情境」,本元件不另寫。同一組不混放純顯示與就地編輯:不能改的值一律 `InlineEdit editable={false}`(`../InlineEdit/inline-edit.spec.md`「editable 閘」、同檔「何時不用」)。
 
 **標籤欄多寬**:整組等寬、跟著最長的標籤、太長換行,都照共用規則(`../Field/field-group.spec.md`「標籤欄寬」),換語言不用調。行事曆只多定一個上限:寬到「編輯中的日期加時間不被切」為止 = 內容寬 310(浮層 360 − 框線 2 − 左右內距 48)− 標籤與值的距離 12 − 編輯框(框自己 50 + 最寬的字)。**最寬的字由瀏覽器量**:每次打開照當下的語言、字型與實際用的時制(產品用 `eventTimeFormat` 指定的也算)算,不寫死數字。例(2026-12-24 量):12 小時制繁中 94、英文 91、韓文 80;24 小時制英文 118、德文 120。
 
