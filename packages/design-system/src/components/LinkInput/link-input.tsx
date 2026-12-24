@@ -466,18 +466,12 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // 可編輯時才掛整頁的按壓追蹤(lib/press-settle.ts;有宿主掛著才監聽,引用計數)
     React.useEffect(() => (isEditable ? retainPressTracking() : undefined), [isEditable])
     React.useEffect(() => () => { if (releaseErrorRef.current) cancelAfterPress(releaseErrorRef.current) }, [])
-    /** 離開欄位那一刻指標還按著 → 先不畫錯誤,這一下按完再畫;按的是它自己(焦點回到輸入框)= 還在編輯,這次不算錯(規則 1),留給下一次離開。
+    /** 離開欄位那一刻指標還按著 → 先不畫錯誤,這一下按完一定畫出來 —— 焦點回到這一格也畫:送出鈕擋下後常把焦點放回來,不畫就只看到「按了沒反應」。
      *  錯誤本來就在畫面上(離開過、點回來沒改字)→ 不收起來:那一行一消失,下面的按鈕往上跳,一樣點空 */
     const holdErrorWhilePressed = () => {
       if (localError || !isPointerPressed()) return
       if (releaseErrorRef.current) cancelAfterPress(releaseErrorRef.current)
-      const release = () => {
-        if (releaseErrorRef.current !== release) return
-        releaseErrorRef.current = null
-        const input = inputRef.current
-        if (input && input.ownerDocument.activeElement === input) setLocalError(false)
-        setErrorHeld(false)
-      }
+      const release = () => { releaseErrorRef.current = null; setErrorHeld(false) }
       releaseErrorRef.current = release
       setErrorHeld(true)
       runAfterPress(release)

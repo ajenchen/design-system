@@ -20,7 +20,7 @@
  *     E6 包在 Field 裡、使用端自己的 FieldError 有字、離開之後(LinkInput 自己也驗出不合法)→ 只有使用端那一行(不出兩行)
  *     E8 打不合法的字、直接用滑鼠按緊接在下方的按鈕(BL-1026;form-validation.spec.md 規則 2):按著時沒有紅框與說明、按鈕沒被推走,
  *        onInvalidChange 已經收到 true;放開 → 這一下落在按鈕上(次數 1),紅框與說明才出現;錯誤已經在畫面上再按一次 → 那一行不先消失,也按得到
- *     E9 按的是把焦點放回欄位的按鈕 → 不算錯(規則 1),沒有紅框與說明
+ *     E9 按的是送出鈕,它看到這格不合法就擋下、把焦點放回欄位 → 紅框與說明照樣出現、回報還是 true(不能只看到「按了沒反應」)
  *     E10 按的是外部換值的按鈕(從鉛筆進來改到一半)→ 新的網址照收、切回連結,延後的錯誤不補報
  *   保證(2026-11-26 加,同一個機制「控件交給 Field 畫在欄裡的一行」的第二個用法):Input / Textarea 的字數計數
  *   (field-controls.spec.md「字數計數」;第五輪決策卡 C7 user 點選「A:放在說明那一行的右端(「12 / 100」);沒有說明時那一行只有計數」)——
@@ -51,7 +51,7 @@
  *     M14 allowOverLimit 仍交給原生 maxLength → C6 紅;M15 計數不變色 → C6 紅;M16 打字當下就報錯 → C6 紅;
  *     M17 離開欄位不報錯 → C7 / C9 紅;M18 開始編輯不收掉 → C8 紅;M19 送出不算超過上限 → C9 紅;M20 讀屏句不念超過 → C6 紅;
  *     M21 讀屏句只看字數與上限、不跟錯誤色同一個判斷(43722393 的寫法)→ C10 紅。
- *     M22 按著指標時就畫錯誤(0.1.0-beta.167 的寫法)→ E8 紅;M25 已經在畫面上的錯誤也先收起來 → E8 紅;M23 焦點回到欄位照樣算錯 → E9 紅;M24 打錯後外部換值不收 → E10 紅。
+ *     M22 按著指標時就畫錯誤(0.1.0-beta.167 的寫法)→ E8 紅;M25 已經在畫面上的錯誤也先收起來 → E8 紅;M23 焦點回到欄位就不畫、M26 焦點回到欄位就收回判定 → E9 紅;M24 打錯後外部換值不收 → E10 紅。
  *     改寫 0 處 = 儀器失效(不准當成「改了也沒紅」)
  *   綠: 現行原始碼全綠;夾具掛不起來 / 找不到要量的欄位 / 互動後版面不靜止 = 儀器失效(exit 2),不當通過
  * ─────
@@ -382,12 +382,14 @@ async function runPressChecks() {
   const againState = await pressState()
   ck('E8', '錯誤已經在畫面上再按:那一行不先消失、按鈕沒動、這一下也落在按鈕上(次數 2)',
     again.held.errors > 0 && near(again.held.top, again.at.top) && againState.pressed === '2', J({ again, againState }))
-  // E9:再打字(錯誤收掉)、按「再改一次」→ 焦點回到欄位
+  // E9:再打字(錯誤收掉)、按「送出」→ 擋下、焦點放回欄位;錯誤要畫出來,再按一次也一樣
   await clickInput('press', 'E9 點回欄位')
   await page.keyboard.press('End'); await page.keyboard.type('x'); await settle('E9 打字')
-  await pressOn('again', 'E9')
+  const send = await pressOn('send', 'E9')
   const back = await field('press', 'E9')
-  ck('E9', '按得到、焦點回到欄位 → 沒有紅框與說明', back.focus && !back.error && back.lines.length === 0, J(back))
+  const backState = await pressState()
+  ck('E9', '送出擋下、把焦點放回欄位 → 按著時還沒畫,放開後紅框與說明出現、回報還是 true、沒有送出去',
+    send.held.errors === 0 && back.focus && back.error && back.lines.length === 1 && backState.log.at(-1) === 'true' && backState.pressed === '2', J({ send, back, backState }))
   // E10:外部換值 —— 先換成網址(切回連結),再從鉛筆進來打錯、換成另一個網址
   await pressOn('company', 'E10 第一次換值')
   const first = await pressState()
@@ -586,8 +588,9 @@ const MUTANTS = [
   { name: 'M22 按著指標時就畫錯誤', patches: [[/const errorShown(\d*) = localError(\d*) && !errorHeld\d*/g, (_, n, m) => `const errorShown${n} = localError${m}`]], mustRed: ['E8'] },
   // M25 已經在畫面上的那一行按著時先收起來:按鈕往上跳
   { name: 'M25 畫面上的錯誤先收起來', patches: [[/if \(localError\d* \|\| !isPointerPressed\(\)\) return;/g, 'if (!isPointerPressed()) return;']], mustRed: ['E8'] },
-  // M23 焦點回到欄位時不收(延後的錯誤照樣畫在正在編輯的欄位上)
-  { name: 'M23 焦點回到欄位照樣算錯', patches: [[/if \((\w+) && \1\.ownerDocument\.activeElement === \1\) setLocalError\d*\(false\);?/g, '']], mustRed: ['E9'] },
+  // M23 焦點回到欄位就一直不畫 / M26 焦點回到欄位就把判定收回:送出擋下、把焦點放回來的那一種,使用者只看到「按了沒反應」
+  { name: 'M23 焦點回到欄位就不畫', patches: [[/releaseErrorRef(\d*)\.current = null;\s*setErrorHeld(\d*)\(false\);/g, (_, a, b) => `releaseErrorRef${a}.current = null; if (document.activeElement?.tagName !== "INPUT") setErrorHeld${b}(false);`]], mustRed: ['E9'] },
+  { name: 'M26 焦點回到欄位就收回判定', patches: [[/releaseErrorRef(\d*)\.current = null;\s*setErrorHeld(\d*)\(false\);/g, (_, a, b) => `releaseErrorRef${a}.current = null; if (document.activeElement?.tagName === "INPUT") setLocalError(false); setErrorHeld${b}(false);`]], mustRed: ['E9'] },
   // M24 打錯後離開、外部換值不收(= 把「已經打錯」也延後,同步那一支就以為還在編輯)
   { name: 'M24 打錯後外部換值不收', patches: [[/!\(changed\d* && localError\d* && !focused\d*\)/g, 'true']], mustRed: ['E10'] },
   { name: 'M21 讀屏句不跟錯誤色同一個判斷', patches: [[/(const over\d* = )countShowsOver\d*\(\w+\) \? (overLimitBy\d*\(\w+, \w+\)) : 0/g, (_, head, by) => `${head}${by}`]], mustRed: ['C10'] },

@@ -88,7 +88,7 @@ LinkInput 是 **URL 的**輸入與顯示元件。外觀基於 Input，但 value 
 
 遵循 Field 共用驗證標準（blur validation）：
 
-1. **blur 時驗證**——使用者離開 field 時才檢查格式。滑鼠按下 / 觸控點一下別的東西而離開時,**紅框與說明等這一下按完才出現**(`../Field/form-validation.spec.md` 規則 2:當場出現會把下方的按鈕推走,這一下就點空);判定與 `onInvalidChange` 仍是離開當下,送出鈕的 click 才知道這格不合法。焦點又回到這一格 → 不算錯
+1. **blur 時驗證**——使用者離開 field 時才檢查格式。滑鼠按下 / 觸控點一下別的東西而離開時,**紅框與說明等這一下按完才出現**(`../Field/form-validation.spec.md` 規則 2:當場出現會把下方的按鈕推走,這一下就點空);判定與 `onInvalidChange` 仍是離開當下,送出鈕的 click 才知道這格不合法。送出鈕擋下後把焦點放回這一格,紅框與說明照樣出現
 2. **開始打字時清除 error**——輸入任一字元即移除錯誤狀態(Escape 還原原值亦清除);單純重新 focus 不清除
 3. **Enter 提交**——結算草稿(等同離開 field 的驗證):合法 → 提交、切回連結狀態,焦點給鉛筆;網址無效 → 紅框、**焦點留在輸入框**;清空 → 清值、留在輸入框。走 `../Field/field-edit-keys.ts` `editSettleKeyProps`(全 DS 就地編輯鍵盤結算 SSOT:IME guard + preventDefault —— 不擋預設,同一下 Enter 的 keypress 會落到剛聚焦的鉛筆上把編輯重開),焦點在 commit 之後、只在真的掉了才搬;網址無效那一下沒有離開編輯,之後使用者自己點去別處就照他點的,不把焦點拉回鉛筆
 4. **Escape 取消編輯**——回復原值，不觸發驗證;焦點給鉛筆(同 `../InlineEdit/inline-edit.spec.md`「退出 edit 態(focus 分流)」)。**正在編輯、或有打了還沒存的字,是焦點所在控件自己的一層**(`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」):放在 Dialog / Sheet 裡第一下 Esc 只取消、浮層不關,第二下才關;consumer 自己接在 `onKeyDown` 的 Esc 也排在它後面,下一下才輪到

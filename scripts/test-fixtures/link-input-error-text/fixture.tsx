@@ -59,18 +59,21 @@ function QuoteNoteForm() {
 const COMPANY_SITE = 'https://www.acme.com'
 
 /** press:三顆按鈕緊接在網址欄下方(中間沒有間距),錯誤那一行一長出來按鈕就被往下推。
- *  next = 記次數(閘量「這一下有沒有落在按鈕上」);again = 把焦點放回網址欄;company = 外部換值 */
+ *  next = 記次數(閘量「這一下有沒有落在按鈕上」);send = 送出,這格不合法就擋下、把焦點放回網址欄;company = 外部換值 */
 function PressScene() {
   const [link, setLink] = React.useState('')
   const [pressed, setPressed] = React.useState(0)
   const [log, setLog] = React.useState<string[]>([])
   const hostRef = React.useRef<HTMLDivElement | null>(null)
+  const invalidRef = React.useRef(false)
+  const report = (invalid: boolean) => { invalidRef.current = invalid; setLog((prev) => [...prev, String(invalid)]) }
+  const send = () => { if (invalidRef.current) hostRef.current?.querySelector('input')?.focus(); else setPressed((n) => n + 100) }
   return (
     <div ref={hostRef} data-eti="press" data-eti-pressed={pressed} data-eti-press-log={log.join('|')} style={{ display: 'flex', flexDirection: 'column' }}>
-      <LinkInput value={link} onChange={setLink} aria-label="作品集網址" onInvalidChange={(invalid) => setLog((prev) => [...prev, String(invalid)])} />
+      <LinkInput value={link} onChange={setLink} aria-label="作品集網址" onInvalidChange={report} />
       <div style={{ display: 'flex', gap: 8 }}>
         <Button size="sm" data-eti-press="next" onClick={() => setPressed((n) => n + 1)}>下一步</Button>
-        <Button size="sm" data-eti-press="again" onClick={() => hostRef.current?.querySelector('input')?.focus()}>再改一次</Button>
+        <Button size="sm" data-eti-press="send" onClick={send}>送出</Button>
         <Button size="sm" data-eti-press="company" onClick={() => setLink((v) => (v === COMPANY_SITE ? `${COMPANY_SITE}/work` : COMPANY_SITE))}>改用公司網站</Button>
       </div>
     </div>
