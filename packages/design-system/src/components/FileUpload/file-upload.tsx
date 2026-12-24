@@ -214,7 +214,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     const ownTextId = React.useId()
     const fieldA11y = fieldCtx ? {
       id: triggerId,
-      'aria-labelledby': !isButton && props['aria-label'] ? undefined : `${fieldCtx.labelId} ${ownTextId}`,
+      'aria-labelledby': !fieldCtx.labelId || (!isButton && props['aria-label']) ? undefined : `${fieldCtx.labelId} ${ownTextId}`, // 沒有 labelId = 在表格格子裡
       'aria-describedby': [fieldCtx.descriptionId, invalid && fieldCtx.errorId].filter(Boolean).join(' ') || undefined,
       'aria-invalid': invalid || undefined,
     } : undefined

@@ -60,6 +60,7 @@
  *        評分、選項群組、唯讀的 Checkbox / Switch 自己給了 aria-label 也不被欄位標籤蓋掉(field.spec.md「一個 Field 放一組控件」)。
  *        選單項(MenuItem)的 aria-selected 只給 role=option;換成別的角色(可打勾的列)或巢在外層選單裡都不帶(BL-962)。
  *        評分停用時的游標:可以點的 = 禁止符號,唯讀的值 = 一般箭頭(BL-960)。
+ *        放在 Field 裡的表格:內建型別的格子、產品自己寫的 cell、表頭、列操作裡沒有一個控件接到這個 Field 的標籤或 id(field.spec.md「一個 Field 放一組控件」)。
  *        一格兩個控件掛載後的 id 與名稱要真的跑效果,由 scripts/gates/browser/form-validation-contract-invariant.mjs 的 G- 四列量。
  *   紅(六): 任一格不符 → 指名哪一格 exit 1;--selftest 逐一造回修前的寫法(CONTROL_MUTANTS),各自必紅在它負責的那一條。
  *   保證(七) 直接用 `<SelectionItem>` 的地方要給 `htmlFor`(selection-item.spec.md「A11y 預設」:點文字會觸發控件),沒給 = 點名字沒反應。
@@ -374,6 +375,8 @@ import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { Input } from '@/design-system/components/Input/input'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
+import { Select } from '@/design-system/components/Select/select'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
 const TOGGLES = {
   segmented: (props) => <SegmentedControl type="single" defaultValue="list" {...props}><SegmentedControlItem value="list">清單</SegmentedControlItem></SegmentedControl>,
   ...Object.fromEntries(['wrap', 'scroll', 'menu'].map((layout) => ['chip-' + layout,
@@ -418,6 +421,13 @@ globalThis.__fieldControls = {
   uploads: Object.fromEntries([['按鈕', <FileUpload variant="button" buttonLabel="附上照片" />], ['拖放區', <FileUpload>把照片拖到這裡</FileUpload>]].map(([name, upload]) => [name, {
     alone: inField(upload), afterInput: inField(<div><Input placeholder="A123456789" />{upload}</div>),
   }])),
+  table: inField(<DataTable data={[{ id: '1', ok: true }, { id: '2', ok: false }]} getRowId={(row) => row.id} maxHeight="none" rowActions={() => <Switch />} columns={[
+    { accessorKey: 'ok', header: '已核准', meta: { type: 'boolean', width: 120 } },
+    { id: 'memo', header: () => <Input />, meta: { width: 900 }, cell: () => <>
+      <Input /><Select options={[{ value: 'a', label: '甲' }]} value="a" onChange={() => {}} /><Rating value={4} readOnly />{Object.values(CONTROLS)}{Object.values(TOGGLES).map((make) => make({}))}
+      <Checkbox checked mode="view" /><FileUpload variant="button" buttonLabel="附上照片" /><FileUpload>把照片拖到這裡</FileUpload>
+    </> },
+  ]} />),
   toggles: Object.fromEntries(Object.entries(TOGGLES).map(([name, make]) => [name, {
     field: inField(make({})), label: inField(make({ 'aria-label': '自訂名稱' })), alone: render(make({})),
     labelledby: inField(<><span id="own">自訂標題</span>{make({ 'aria-labelledby': 'own' })}</>),
@@ -474,6 +484,14 @@ export function controlAriaProblems(cases) {
   for (const [name, own] of [['按鈕', '附上照片'], ['拖放區', '把照片拖到這裡']]) for (const [key, where] of [['alone', '上傳'], ['afterInput', '輸入框旁的上傳']]) {
     names(cases.uploads[name][key], 'button', [`欄位 ${own}`], `${where}${name}`, 'data-file-upload-owner')
   }
+
+  // 放在 Field 裡的表格:裡面沒有一個元素接到這個 Field 的標籤或 id(內建型別、自己寫的 cell、表頭、列操作);該念的照念
+  const table = cases.table.slice(cases.table.indexOf(roleTags(cases.table, 'table', '放在 Field 裡的表格')[0]))
+  const [boundTags, renderedInputs] = [[...table.matchAll(/<[a-z]+\b[^>]*>/gu)].map((m) => m[0]).filter((tag) => attrOf(tag, 'id') === 'f' || /\bf-label\b/u.test(attrOf(tag, 'aria-labelledby') ?? '')), table.split('<input').length - 1]
+  if (renderedInputs < 7) throw new InstrumentError(`保證(六)的表格格子沒有畫出來(只有 ${renderedInputs} 個輸入框)`)
+  if (boundTags.length) problems.push(`(六)放在 Field 裡的表格,裡面有 ${boundTags.length} 個元素接到這個 Field 的標籤或 id:${boundTags.slice(0, 3).map((tag) => tag.slice(0, 80)).join(' ')}`)
+  names(table, 'img', ['是', '4', '是', '否', '4', '是'], '表格格子裡的圖示值(內建勾選欄、唯讀評分、純顯示勾選)')
+  names(table, 'button', ['', '', '', ''], '表格格子裡的上傳(沒有另外命名 = 念自己的字)', 'data-file-upload-owner')
 
   for (const [name, html] of Object.entries(cases.toggles)) {
     const role = '(?:radiogroup|toolbar|group)' // Radix ToggleGroup 的角色隨版本與單選 / 多選不同
@@ -569,6 +587,10 @@ const CONTROL_MUTANTS = [
   ]),
   ['上傳的觸發外觀用 Field 的 id 指自己的字(前面有輸入框時指到輸入框)', controlMutant('components/FileUpload/file-upload.tsx', /\$\{fieldCtx\.labelId\} \$\{ownTextId\}/u, '${fieldCtx.labelId} ${triggerId}'),
     ['輸入框旁的上傳按鈕', '輸入框旁的上傳拖放區']],
+  ['放在 Field 裡的表格沒有記號', controlMutant('components/DataTable/data-table.tsx', /<FieldInTableProvider>\{content\}<\/FieldInTableProvider>/u, '{content}'),
+    ['放在 Field 裡的表格', '表格格子裡的圖示值', '表格格子裡的上傳']],
+  ['表格格子裡的唯讀評分不念數值', controlMutant('components/Rating/rating.tsx', /fieldCtx && !props\['aria-label'\] \? valueTextId : undefined/u, 'undefined'), ['表格格子裡的圖示值']],
+  ['表格格子裡的上傳照接欄位標籤', controlMutant('components/FileUpload/file-upload.tsx', /!fieldCtx\.labelId \|\| \(!isButton && props\['aria-label'\]\)/u, "!isButton && props['aria-label']"), ['表格格子裡的上傳']],
   ['評分的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Rating/rating.tsx', /props\['aria-label'\] \? undefined : fieldCtx\?\.labelId/u, 'fieldCtx?.labelId'), ['評分(Field 內自帶 aria-label)']],
   ['RadioGroup 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/RadioGroup/radio-group.tsx', /\(props\['aria-label'\] \? undefined : fieldCtx\?\.labelId\)/u, 'fieldCtx?.labelId'),
     ['RadioGroup(Field 內自帶 aria-label)', '唯讀的 RadioGroup(Field 內自帶 aria-label)']],

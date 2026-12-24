@@ -74,7 +74,7 @@
  *   G-own-label 自己帶 id 又有原生標籤、原生標籤包住第二個控件 → 念自己的標籤;只帶 id 沒有標籤 → 照接欄位標籤;
  *   G-takeover 第一個控件卸載 → 第二個接手 Field 的 id,點標籤焦點到它;
  *   G-first 前面的控件後來才出現、第一個控件用 key 重掛、兩個控件換位置(Field 有重繪、沒重繪各一種)、第一個自己收掉而後來插進來的排在第二 → Field 的 id 都在畫面上的第一個,沒有重複的 id,點標籤焦點到它;
- *   G-cell 表格放在 Field 裡 → 格子裡的控件不拿 Field 的 id 與標籤,格子後面的輸入框才是第一個;
+ *   G-cell 表格放在 Field 裡 → 格子裡的控件不拿 Field 的 id 與標籤,格子後面的輸入框才是第一個(真表格的各種格子在 field-label-binding-invariant 保證(六));
  *   G-label-focus 第一個控件不是原生元素(下面 FIRSTS;編輯、唯讀、停用)→ 滑鼠點標籤焦點就在它上面、選單與提示都沒開、帶指標焦點記號(不畫鍵盤焦點框);停用的不動;勾選框點一下只切一次;
  *   G-label-own-click 產品給標籤的 onClick 只跑一次、焦點照交;它擋了預設 → 不交;
  *   R9-busy 忙碌鈕本身(不經 hook 的最小表單,只接 loading;hook 的重入防護與 submitDisabled 會掩蓋 Button 的 loading 路徑)用滑鼠按下 →
@@ -515,7 +515,7 @@ const MUTANTS = [
     what: '表格放在 Field 裡時,格子裡的控件也當成這個 Field 的控件',
     file: 'components/Field/field-context.ts',
     expectRed: ['G-cell'],
-    apply: (src) => replaceOnce(src, /ctx && ctx\.id !== outsideCell \? ctx : null/, 'ctx'),
+    apply: (src) => replaceOnce(src, /ctx && ctx\.id !== inTable\?\.id \? ctx : null/, 'ctx'),
   },
   {
     id: 'label-native-focus-only',
@@ -865,7 +865,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
-import { FieldSurfaceProvider } from '@/design-system/components/Field/field-context'
+import { FieldInTableProvider } from '@/design-system/components/Field/field-context'
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Select } from '@/design-system/components/Select/select'
@@ -1125,7 +1125,7 @@ function FieldGroupPairs() {
       <div data-pair="first-inner-gone"><Field><FieldLabel>手機</FieldLabel><div><SelfShown from="__hideFirst" on={false} /><SelfShown from="__showMiddle" on /><Input /></div></Field></div>
       <div data-pair="first-swap"><Field><FieldLabel>手機</FieldLabel><div>{moved ? [swapped[1], swapped[0]] : swapped}</div></Field></div>
       <div data-pair="cell"><Field><FieldLabel>明細</FieldLabel><div>
-        <FieldSurfaceProvider surface="table-cell"><Input data-cell="" /></FieldSurfaceProvider><Input data-after-table="" />
+        <FieldInTableProvider><Input data-cell="" /></FieldInTableProvider><Input data-after-table="" />
       </div></Field></div>
     </>
   )
