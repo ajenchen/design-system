@@ -52,7 +52,7 @@ export type FieldChromeHost =
    * 聚焦時外框不亮 —— 一個 tab stop 一個指示器。欄位自己的浮層開著時維持**聚焦**的框(`data-[field-open]`,見下方 error:false / error:true 兩條)。 */
   | 'wrapper'
   /** 宿主本身就是可聚焦控件(`<textarea>`):readonly 邊框用 `focus-visible:`(排除 `data-pointer-focus`),無 overlay 開啟態。
-   * 底色畫成底圖、`background-color` 留透明:這個元素自己會捲,而自動隱藏的捲軸(macOS 預設)滑塊要黑要白,Chromium 看的是**會捲的那個元素自己的**
+   * 底色用 `bg-scroller-*`(畫成底圖、`background-color` 留透明;tokens/color/semantic.css):這個元素自己會捲,而自動隱藏的捲軸(macOS 預設)滑塊要黑要白,Chromium 看的是**會捲的那個元素自己的**
    * `background-color` —— 不是全透明就只看亮度、不管透明度(`third_party/blink/renderer/core/scroll/scrollable_area.cc`
    * `RecalculateOverlayScrollbarColorScheme`)。深色的 `--surface` / `--bg-readonly` / `--bg-disabled` 都是半透明白,會被當成淺底、畫出黑滑塊;
    * 底圖不算,瀏覽器改看 `color-scheme` → 深色白滑塊、淺色照舊。畫面顏色不變。外框宿主自己不捲,照舊用底色。
@@ -72,7 +72,7 @@ export function fieldDefaultChromeCompounds(host: FieldChromeHost) {
       // 框寬一律讀 --field-border-width(tokens/uiSize/uiSize.css;欄位家族不寫裸 `border`,閘 scripts/gates/browser/reading-context-invariant.mjs 靜態段)。framed-control = 看得見框的控件的記號、沒有樣式(BL-082 C2 / C3):edit / readonly / disabled 三態都帶,view 與 naked 不帶;貼內容的小容器那一邊直接碰到它時容器自己給 loose(規則與誰帶記號只住 tokens/layoutSpace/layoutSpace.spec.md「元件角色」的「看得見框的控件的記號」;選擇器在 layoutSpace.css top- / bottom-framed-control)
       className: [
         'framed-control',
-        wrapper ? 'bg-surface' : 'bg-transparent bg-[image:linear-gradient(var(--surface),var(--surface))]',
+        wrapper ? 'bg-surface' : 'bg-scroller-surface',
         'border-[length:var(--field-border-width)] border-border',
         'hover:border-border-hover',
       ],
@@ -105,14 +105,14 @@ export function fieldDefaultChromeCompounds(host: FieldChromeHost) {
       //   承擔者:同一行的 focus-visible:not-data-pointer-focus:!border-primary(邊框轉色就是這個 tab stop 的框,與編輯態同一種長相)
       className: ['framed-control', wrapper
         ? 'bg-readonly border-[length:var(--field-border-width)] border-transparent focus-visible:not-data-pointer-focus:!border-primary has-[:is(input,textarea):focus-visible:not([data-pointer-focus])]:!border-primary focus-visible:outline-none'
-        : 'bg-transparent bg-[image:linear-gradient(var(--bg-readonly),var(--bg-readonly))] border-[length:var(--field-border-width)] border-transparent focus-visible:not-data-pointer-focus:!border-primary'],
+        : 'bg-scroller-readonly border-[length:var(--field-border-width)] border-transparent focus-visible:not-data-pointer-focus:!border-primary'],
     },
     {
       mode: 'disabled' as const,
       variant: 'default' as const,
       className: [
         'framed-control',
-        wrapper ? 'bg-disabled' : 'bg-transparent bg-[image:linear-gradient(var(--bg-disabled),var(--bg-disabled))]',
+        wrapper ? 'bg-disabled' : 'bg-scroller-disabled',
         'border-[length:var(--field-border-width)] border-transparent cursor-not-allowed',
       ],
     },

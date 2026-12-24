@@ -9,12 +9,15 @@
  *     line-slot 與 line-slot-[…] 互蓋;先寫格子後寫單一屬性兩個都留。
  * (4) Badge / OverflowIndicator 的 10px 數字:leading-none 寫在字級後面,行高不隨產品裝到哪一版 tailwind-merge 而變。
  * (5) 同一條用在全部元件:cn / cva 裡字級(text-body 等)那一串前面已寫過 leading-* 的,字級自己那一串要把 leading-* 寫在後面(2026-12-22,Steps 步驟名稱)。
+ * (6) 自己會捲的元素的底(tokens/color/semantic.css `@utility bg-scroller-*`,BL-896):展開 = 透明底色 + 同一個顏色的底圖;
+ *     Textarea 三種底(編輯 / 唯讀 / 停用)後面接產品自己的 `bg-*` 時整個被取代,不留一層底圖蓋在產品的底色上。
  *
  * 對照組:
  *   (a) 沒有擴充的 tailwind-merge(套件預設)跑 (3) 的第一格必紅(兩個都留)—— 證明是登記讓它過,不是預設行為剛好對;
  *   (b) 把 base.css 的 line-bleed 改成少除 2 的式子再展開,(1) 必紅 —— 證明 (1) 真的在比式子,不是比空字串;
  *   (c) leading-none 寫在字級前面或拆成另一串,(4) 必紅;
- *   (d) leading-compact 與字級拆成前後兩串,(5) 必紅。
+ *   (d) leading-compact 與字級拆成前後兩串,(5) 必紅;
+ *   (e) 底直接寫成 `bg-transparent bg-[image:…]` 兩個 class,(6) 必紅(底圖留著,產品的底色被蓋住)。
  * 純運算(esbuild + Tailwind 編譯器),不開瀏覽器。
  *
  * @gate-contract
@@ -24,6 +27,7 @@
  *        (b) 把 line-bleed 改成少除 2 的式子,兩組都必須讓對應那一格紅,沒紅 = 量具沒在比 → exit 1。
  *   綠: 全部相符時綠;純運算(固定輸入的 esbuild + Tailwind 編譯),無網路、無時鐘、無亂數、無瀏覽器,重複跑結果恆等。
  *
+ * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「`bg-scroller-*` 把同一個顏色畫成底圖、`background-color` 留透明,瀏覽器就改看 `color-scheme`」
  * @implements packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線 「`line-slot` —— 一行高格子:高 = 錨線,裡面的東西置中,比錨線高的溢出」
  * @implements packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線 「`line-bleed-[<子層高>]` —— 往外溢出一半:上下外距各 (錨線 − 子層高) ÷ 2」
  */
@@ -53,12 +57,12 @@ const { cn } = await import('../.gate-bundles/lib-utils.mjs')
 
 // ── Tailwind 展開:base.css 裡這三條 @utility 原樣拿出來編 ──
 const BASE = readFileSync(join(ROOT, 'packages/design-system/src/styles/base.css'), 'utf8')
-const utilityBlock = (name) => {
-  const m = BASE.match(new RegExp(`@utility ${name.replace(/[*]/g, '\\*')} \\{[\\s\\S]*?\\n\\}`))
-  assert.ok(m, `base.css 找不到 @utility ${name}`)
+const utilityBlock = (name, css = BASE, file = 'base.css') => {
+  const m = css.match(new RegExp(`@utility ${name.replace(/[*]/g, '\\*')} \\{[\\s\\S]*?\\n\\}`))
+  assert.ok(m, `${file} 找不到 @utility ${name}`)
   return m[0]
 }
-const UTILS = ['line-slot', 'line-slot-*', 'line-bleed-*'].map(utilityBlock).join('\n')
+const UTILS = ['line-slot', 'line-slot-*', 'line-bleed-*'].map((name) => utilityBlock(name)).join('\n')
 const expand = async (utils, classes) => {
   const c = await compile(`@import "tailwindcss/utilities.css" layer(utilities);\n${utils}`, { base: ROOT, onDependency: () => {} })
   return c.build(classes)
@@ -201,7 +205,25 @@ check('(5) 全部元件:行高寫在字級後面、同一串', () => {
   assert.deepEqual(files.flatMap((f) => splitLeading(f, readFileSync(join(ROOT, f), 'utf8'))), [])
 })
 
+// (6) 自己會捲的元素的底:展開值、產品寫在後面的底色整個取代它
+{
+  const css = await expand(`@theme inline { --color-surface: var(--surface); }\n${utilityBlock('bg-scroller-*', readFileSync(join(ROOT, 'packages/design-system/src/tokens/color/semantic.css'), 'utf8'), 'semantic.css')}`, ['bg-scroller-surface'])
+  check('(6) bg-scroller-surface = 透明底色 + 同一個顏色的底圖', () => {
+    assert.equal(lastDecl(css, 'bg-scroller-surface', 'background-color'), 'transparent')
+    assert.equal(lastDecl(css, 'bg-scroller-surface', 'background-image'), 'linear-gradient(var(--surface), var(--surface))')
+  })
+}
+const backgroundsLeft = (classes) => cn(classes, 'bg-muted').split(/\s+/).filter((c) => c.startsWith('bg-'))
+check('(6) Textarea 三種底:後面接產品的 bg-* 只剩產品那一個', () => {
+  const strings = [...readFileSync(join(ROOT, 'packages/design-system/src/components/Field/field-wrapper.tsx'), 'utf8').matchAll(/'([^'\n]*\bbg-scroller-[^'\n]*)'/g)].map((m) => m[1])
+  assert.equal(strings.length, 3, `field-wrapper.tsx 該有三種底(編輯 / 唯讀 / 停用),找到 ${strings.length}`)
+  for (const s of strings) assert.deepEqual(backgroundsLeft(s), ['bg-muted'], s)
+})
+
 // ── 對照組 ──
+check('對照組 (e):底寫成 bg-transparent + bg-[image:…] 兩個 class → (6) 必紅(底圖留著)', () => {
+  assert.deepEqual(backgroundsLeft('bg-transparent bg-[image:linear-gradient(var(--surface),var(--surface))]'), ['bg-[image:linear-gradient(var(--surface),var(--surface))]', 'bg-muted'])
+})
 check('對照組 (d):行高與字級拆成前後兩串 → (5) 必紅;同一串行高在後 → 不紅', () => {
   assert.equal(splitLeading('probe.tsx', "cn('font-medium leading-compact', lg ? 'text-body-lg' : 'text-body')").length, 2)
   assert.equal(splitLeading('probe.tsx', "cn('font-medium', lg ? 'text-body-lg leading-compact' : 'text-body leading-compact')").length, 0)
