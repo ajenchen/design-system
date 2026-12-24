@@ -38,6 +38,7 @@ const lanesLevel = (container: HTMLElement): boolean => {
 export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean, remeasure: () => void): RowHeightWatch {
   let lastWidth = -1
   let lastHeight = -1
+  let stopped = false
   const tallRows = new WeakMap<HTMLElement, TallRow>()
   const rowOfBox = new WeakMap<Element, HTMLElement>()
 
@@ -47,7 +48,11 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
       if (tall.boxes.has(box) || box.closest('[data-row-auto]') !== row) continue
       tall.boxes.set(box, 0)
       rowOfBox.set(box, row)
-      ro.observe(box)
+      // 下一個影格才開始看:多半是在回呼裡重量完走到這裡,當場觀察的盒這一輪送不出去,瀏覽器會往頁面丟
+      // 「ResizeObserver loop completed with undelivered notifications」,產品的錯誤監看會收到
+      requestAnimationFrame(() => {
+        if (!stopped && box.isConnected) ro.observe(box)
+      })
     }
   }
   const tallestBox = (tall: TallRow) => Math.max(0, ...tall.boxes.values())
@@ -77,7 +82,7 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
         if (row.isConnected) observeBoxes(row, tall)
         continue
       }
-      // 編輯中的格沒有這個記號、盒撐滿整格:高不是內容的高,離開編輯再看
+      // 編輯中的格沒有這個記號、盒撐滿整格:高不是內容的高,不看。編輯時撐高的列,按 Esc 離開後不縮回(同 0.1.0-beta.167)
       if (!box.hasAttribute('data-dt-cell-box')) continue
       tall.boxes.set(box, entry.contentRect.height)
       touched.add(row)
@@ -108,6 +113,9 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
         observeBoxes(row, tall)
       })
     },
-    disconnect: () => ro.disconnect(),
+    disconnect() {
+      stopped = true
+      ro.disconnect()
+    },
   }
 }

@@ -42,9 +42,10 @@
  *   H-pinned-collapse        再收起來 → 三區等高,而且縮回展開前的高
  *   H-select-image           可勾選:圖片晚載入 → 勾選欄跟著長高
  *   H-actions-typing         列尾操作 + 列把手:多行輸入框打字變高 → 操作欄跟著長高,刪字縮回
+ *   H-no-page-error          左右兩區同一列都展開過、再收起一邊 → 頁面沒有多丟「ResizeObserver loop」錯誤
  *   H-idle-cost              加一列 = 剛好重量一次(同修前),內容沒變時不重量;內容連續長高 10 個影格 → 重量不超過 10 次
  *   P-hide-keeps-x           橫捲 200、直捲 100 → 藏起來 → 打開 → 橫向還在 200,橫向捲軸也在 200
- *   P-hide-keeps-y           同上 → 直向還在 100
+ *   P-hide-keeps-y           同上 → 藏著時列高總和不變、直向還在 100
  *   E-url-tab-commits        網址格(原本有網址)按鉛筆進編輯 → 打新網址 → Tab → 存進去的是新網址
  *   C-text-tab-commits       [對照] 同一張表的文字格照樣做 → 存進去(修前就對;證明量具看得到「存了」)
  *
@@ -52,6 +53,7 @@
  *   清選取改回比「此刻畫出來的列」(分頁後、收合後;修前的寫法)→ S-collapse-keeps-child / S-page-keeps-selection
  *   篩選時完全不清 → S-filter-clears / S-filter-clears-child
  *   列容器只認寬變(2026-12-14 → 12-24 的寫法)→ H-pinned-expand / H-select-image / H-actions-typing
+ *   回呼裡當場觀察新的內容盒 → H-no-page-error
  *   不看長高過的列裡的內容盒 → H-pinned-collapse / H-actions-typing
  *   列容器高一變就重量(不先比各區齊不齊)→ H-idle-cost
  *   藏著時照樣量寬、把橫向夾回最左邊(2026-12-14 → 12-24 的寫法)→ P-hide-keeps-x
@@ -149,7 +151,14 @@ const MUTANTS = [
     what: '不看長高過的列裡的內容盒:收起來之後列停在長高後的高',
     file: ROW_HEIGHT_WATCH,
     expectRed: ['H-pinned-collapse', 'H-actions-typing'],
-    apply: (src) => replaceOnce(src, /\n\s+ro\.observe\(box\)/, ''),
+    apply: (src) => replaceOnce(src, /\n\s+if \(!stopped && box\.isConnected\) ro\.observe\(box\)/, ''),
+  },
+  {
+    id: 'row-height-observe-in-callback',
+    what: '在回呼裡當場觀察另一區的內容盒:瀏覽器這一輪送不出去,往頁面丟 ResizeObserver loop 錯誤',
+    file: ROW_HEIGHT_WATCH,
+    expectRed: ['H-no-page-error'],
+    apply: (src) => replaceOnce(src, /requestAnimationFrame\(\(\) => \{\n\s+if \(!stopped && box\.isConnected\) ro\.observe\(box\)\n\s+\}\)/, 'ro.observe(box)'),
   },
   {
     id: 'row-height-remeasure-always',
@@ -170,7 +179,7 @@ const MUTANTS = [
     what: '藏著時把每一列量成 0 高,打開後直向位置被補償推走',
     file: DATA_TABLE,
     expectRed: ['P-hide-keeps-y'],
-    apply: (src) => replaceOnce(src, /if \(size > 0\) return size/, 'return size'),
+    apply: (src) => replaceOnce(src, /if \(size > 0 \|\| \(instance\.scrollElement\?\.clientWidth \?\? 0\) > 0\) return size/, 'return size'),
   },
   {
     id: 'url-no-draft',
@@ -304,12 +313,13 @@ function More({ id }) {
 }
 const GROW_COLS = {
   more: { id: 'more', header: '明細', cell: ({ row }) => <More id={row.original.id} /> },
+  moreLeft: { id: 'moreLeft', header: '附註', cell: ({ row }) => <More id={'L-' + row.original.id} /> },
   photo: { id: 'photo', header: '照片', cell: ({ row }) => <img alt="" data-photo={row.original.id} style={{ display: 'block' }} /> },
   memo: { id: 'memo', header: '說明', cell: ({ row }) => <textarea aria-label={'說明 ' + row.original.id} data-memo={row.original.id} rows={1} style={{ fieldSizing: 'content', resize: 'none', width: 120 }} /> },
 }
-function Grow({ id, kind, ...props }) {
+function Grow({ id, kind, left, ...props }) {
   const [data, setData] = React.useState(INVOICES)
-  const columns = React.useMemo(() => [TASK_COLS[0], GROW_COLS[kind], TASK_COLS[1]], [kind])
+  const columns = React.useMemo(() => [left ? GROW_COLS[left] : TASK_COLS[0], GROW_COLS[kind], TASK_COLS[1]], [kind, left])
   window.__grow = { ...window.__grow, [id]: () => setData((prev) => [...prev, { id: 'INV-' + (prev.length + 1), title: '三月租金', owner: '林怡君' }]) }
   return (
     <section data-sheet={id} aria-label={id}>
@@ -317,21 +327,18 @@ function Grow({ id, kind, ...props }) {
     </section>
   )
 }
-const LEFT_TITLE = ['title'], RIGHT_OWNER = ['owner']
+const LEFT_TITLE = ['title'], LEFT_MORE = ['moreLeft'], RIGHT_OWNER = ['owner']
 const rowActions = () => <button type="button">作廢</button>
 const noop = () => {}
 
 // ── (P)捲到一半藏起來再打開 ──
-const FAR_ROWS = Array.from({ length: 60 }, (_, i) => ({ id: 'FAR-' + (i + 1), title: '第 ' + (i + 1) + ' 期租金', owner: '林怡君' }))
-const FAR_COLS = [TASK_COLS[0], ...['一月', '二月', '三月', '四月'].map((header, i) => ({ id: 'm' + i, header, accessorFn: () => '已付', meta: { type: 'string', width: 200 } })), TASK_COLS[1]]
+const FAR_ROWS = Array.from({ length: 80 }, (_, i) => ({ id: 'FAR-' + (i + 1), title: '第 ' + (i + 1) + ' 期租金', owner: '林怡君' }))
+const FAR_COLS = [TASK_COLS[0], ...['一月', '二月', '三月', '四月'].map((header, i) => ({ id: 'm' + i, header, accessorFn: () => '已付', cell: () => <span>已付</span>, meta: { width: 200 } })), TASK_COLS[1]]
+const FarTable = React.memo(() => <DataTable columns={FAR_COLS} data={FAR_ROWS} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} pinnedLeftColumns={LEFT_TITLE} />)
 function Far() {
   const [hidden, setHidden] = React.useState(false)
   window.__hideFar = setHidden
-  return (
-    <section data-sheet="far" aria-label="租金" style={{ display: hidden ? 'none' : 'block' }}>
-      <DataTable columns={FAR_COLS} data={FAR_ROWS} maxHeight={240} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} pinnedLeftColumns={LEFT_TITLE} />
-    </section>
-  )
+  return <section data-sheet="far" aria-label="租金" style={{ display: hidden ? 'none' : 'block' }}><FarTable /></section>
 }
 
 function App() {
@@ -353,6 +360,7 @@ function App() {
         <Vendors />
         <Far />
         <Grow id="grow-pin" kind="more" pinnedLeftColumns={LEFT_TITLE} pinnedRightColumns={RIGHT_OWNER} />
+        <Grow id="grow-two" kind="more" left="moreLeft" pinnedLeftColumns={LEFT_MORE} />
         <Grow id="grow-select" kind="photo" selectable />
         <Grow id="grow-actions" kind="memo" rowActions={rowActions} enableRowDrag onRowReorder={noop} />
       </main>
@@ -582,13 +590,29 @@ async function runChecks(page, label) {
   {
     const before = await zones('grow-pin')
     if (before.length !== 3 || before.some((lane) => lane !== before[0])) throw new InstrumentError(`釘選表一開始三區就不齊:${JSON.stringify(before)}`)
-    await d.click('[data-more="INV-2"]')
+    await d.click('[data-sheet="grow-pin"] [data-more="INV-2"]')
     const open = await settleZones('grow-pin', 'tall')
     if (open.tallest < 60) throw new InstrumentError(`展開明細後那一列沒有長高:${JSON.stringify(open.z)}`)
     check('H-pinned-expand', 'contract', '釘選左右欄:格子裡展開明細 → 三區等高', open.level, open.z)
-    await d.click('[data-more="INV-2"]')
+    await d.click('[data-sheet="grow-pin"] [data-more="INV-2"]')
     const shut = await settleZones('grow-pin', 'short')
     check('H-pinned-collapse', 'contract', '收起明細 → 三區等高、縮回展開前的高', JSON.stringify(shut.z) === JSON.stringify(before), { before, after: shut.z })
+  }
+  await fresh()
+  {
+    await page.evaluate(() => { window.__loopErrors = 0; window.addEventListener('error', (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loopErrors += 1 }) })
+    // 左邊先展開(看左邊的盒)→ 中間也展開 → 收起左邊:最高的換成中間,接著看中間的盒
+    await d.click('[data-more="L-INV-2"]')
+    const open = await settleZones('grow-two', 'tall')
+    await d.click('[data-sheet="grow-two"] [data-more="INV-2"]')
+    await settleZones('grow-two', 'tall')
+    await d.click('[data-more="L-INV-2"]')
+    const swapped = await settleZones('grow-two', 'tall')
+    await d.click('[data-sheet="grow-two"] [data-more="INV-2"]')
+    const shut = await settleZones('grow-two', 'short')
+    if (open.tallest < 60) throw new InstrumentError(`左邊展開明細後那一列沒有長高:${JSON.stringify(open.z)}`)
+    const errors = await page.evaluate(() => window.__loopErrors)
+    check('H-no-page-error', 'contract', '兩區同一列都展開過、一邊一邊收起 → 頁面沒有 ResizeObserver loop 錯誤', errors === 0, { errors, open: open.z, swapped: swapped.z, shut: shut.z })
   }
   await fresh()
   {
@@ -619,7 +643,7 @@ async function runChecks(page, label) {
     await startCount()
     // 連續 10 個影格各長高 6px:每個影格最多重量一次
     await page.evaluate(() => new Promise((done) => {
-      const cell = document.querySelector('[data-more="INV-2"]').parentElement
+      const cell = document.querySelector('[data-sheet="grow-pin"] [data-more="INV-2"]').parentElement
       let i = 0
       const step = () => { i += 1; cell.style.height = 40 + i * 6 + 'px'; if (i < 10) requestAnimationFrame(step); else done() }
       requestAnimationFrame(step)
@@ -633,7 +657,7 @@ async function runChecks(page, label) {
   const farAt = () => page.evaluate(() => {
     const root = document.querySelector('[data-sheet="far"]')
     const box = root.querySelector('[data-datatable-hscroll]')
-    return { x: Math.round(box.scrollLeft), y: Math.round(box.scrollTop), proxyX: Math.round(root.querySelector('[data-datatable-hscroll-proxy]').scrollLeft) }
+    return { x: Math.round(box.scrollLeft), y: Math.round(box.scrollTop), proxyX: Math.round(root.querySelector('[data-datatable-hscroll-proxy]')?.scrollLeft ?? 0), rows: root.querySelector('[data-datatable-rows]').style.height }
   })
   await fresh()
   await page.evaluate(() => { const box = document.querySelector('[data-sheet="far"] [data-datatable-hscroll]'); box.scrollLeft = 200; box.scrollTop = 100 })
@@ -644,11 +668,13 @@ async function runChecks(page, label) {
     await page.evaluate(() => window.__hideFar(true))
     await d.settle()
     if ((await page.evaluate(() => document.querySelector('[data-sheet="far"]').offsetWidth)) !== 0) throw new InstrumentError('租金表沒有藏起來')
+    const hidden = await farAt()
     await page.evaluate(() => window.__hideFar(false))
     await d.settle()
     const after = await farAt()
     check('P-hide-keeps-x', 'contract', '橫捲到一半 → 藏起來 → 打開 → 橫向與橫向捲軸都在原處', after.x === before.x && after.proxyX === before.proxyX, { before, after })
-    check('P-hide-keeps-y', 'contract', '直捲到一半 → 藏起來 → 打開 → 直向在原處', after.y === before.y, { before, after })
+    // 藏著時的總高也要看:列被量成 0 高時,打開後往下推多少看當時量過哪些列,有的表剛好補回原位
+    check('P-hide-keeps-y', 'contract', '直捲到一半 → 藏起來(列高總和不變)→ 打開 → 直向在原處', after.y === before.y && hidden.rows === before.rows && parseFloat(before.rows) > 0, { before, hidden, after })
   }
 
   // ── (E)打字的格按 Tab 離開 = 存檔 ──
