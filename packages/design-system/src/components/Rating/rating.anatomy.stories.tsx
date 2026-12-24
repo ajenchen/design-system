@@ -43,7 +43,7 @@ export const Overview = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="星列與唯讀結果" description="評分時有 max 顆整星，間距為 gap-1（4px）。唯讀時只留一顆星，旁邊顯示分數與選填的評論數。">
+      <ExampleSection title="星列與唯讀結果" description="評分時有 max 顆整星。唯讀時只留一顆星，旁邊顯示分數與選填的評論數。">
         <div className="flex flex-wrap items-center gap-[var(--layout-space-loose)]">
           <Rating defaultValue={4} size="lg" aria-label="為這次體驗評分" />
           <Rating value={4.7} count={12843} readOnly size="lg" aria-label="平均評分 4.7 星，共 5 星，12,843 則評論" />
@@ -168,7 +168,7 @@ const InspectorInner = () => {
             )}
           </div>
 
-          <div className="px-4 py-1">
+          <div className="px-4 py-1 pb-3">
             <PropGroupTitle>Layout</PropGroupTitle>
             {readOnly ? (
               <>
@@ -186,25 +186,6 @@ const InspectorInner = () => {
               </>
             )}
           </div>
-
-          <div className="px-4 py-1">
-            <PropGroupTitle>Behavior</PropGroupTitle>
-            <PropRow label="Role">{readOnly || disabled ? 'img' : 'slider'}</PropRow>
-            <PropRow label="tabIndex">{readOnly || disabled ? '—' : '0'}</PropRow>
-            <PropRow label="Hover">{readOnly || disabled ? '—' : '填色預覽至游標所在星（只有整顆，不改尺寸）'}</PropRow>
-            <PropRow label="Gap click">{readOnly || disabled ? '—' : '預覽亮著時點縫 = 確認預覽值'}</PropRow>
-            <PropRow label="Keyboard">{readOnly || disabled ? '—' : 'Arrow ± 1 · Home=0（必填且已評分時為 1）· End=max'}</PropRow>
-          </div>
-
-          <div className="px-4 py-1 pb-3">
-            <PropGroupTitle>A11y</PropGroupTitle>
-            <PropRow label="aria-valuenow" labelClassName="w-24">{readOnly || disabled ? '—' : value}</PropRow>
-            <PropRow label="aria-valuemin" labelClassName="w-24">{readOnly || disabled ? '—' : '0'}</PropRow>
-            <PropRow label="aria-valuemax" labelClassName="w-24">{readOnly || disabled ? '—' : '5'}</PropRow>
-            <PropRow label="aria-valuetext" labelClassName="w-24">{readOnly || disabled ? '—' : `${value} 星,共 5 星`}</PropRow>
-            <PropRow label="aria-label" labelClassName="w-24">{readOnly ? '獨立使用時提供分數與評論數' : '獨立使用時提供評分項目'}</PropRow>
-            <PropRow label="aria-labelledby" labelClassName="w-24">Field 內指向 FieldLabel，唯讀、停用與載入時同時指向分數</PropRow>
-          </div>
         </div>
       </div>
     </div>
@@ -216,7 +197,7 @@ export const Inspector = {
   render: () => (
     <ExampleSection
       title="元件檢閱器"
-      description={<>先點選星數，再切換唯讀模式，查看星星大小、文字與無障礙屬性的變化。四種模式是欄位共用的，對照見<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}
+      description={<>先點選星數，再切換尺寸和唯讀模式，查看星星大小、文字與顏色的變化。四種模式是欄位共用的，對照見<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}
     >
       <InspectorInner />
     </ExampleSection>
@@ -231,7 +212,7 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="星星與文字色彩" description="滑鼠移過只改變亮起的星數。鍵盤聚焦時外框包住整排星星，停用時整排淡化。">
+      <ExampleSection title="星星與文字色彩" description="鍵盤聚焦時外框包住整排星星，停用和儲存中時整排淡化。">
         <DocTable align="middle">
           <thead>
             <tr>
@@ -265,13 +246,6 @@ export const ColorMatrix = {
               <Td>數值 text-foreground · 評論數 text-fg-secondary</Td>
             </tr>
             <tr>
-              <Td mono>hover (interactive)</Td>
-              <Td><Rating defaultValue={3} size="md" aria-label="hover 範例" /></Td>
-              <Td><TokenCell token="--warning" /></Td>
-              <Td><TokenCell token="--divider" /></Td>
-              <Td>填色預覽至游標所在星</Td>
-            </tr>
-            <tr>
               <Td mono>focus (keyboard)</Td>
               <Td><Rating defaultValue={3} size="md" aria-label="focus 範例" /></Td>
               <Td><TokenCell token="--warning" /></Td>
@@ -279,7 +253,7 @@ export const ColorMatrix = {
               <Td>outline: 2px solid var(--ring),往外 2px(全域 :focus-visible 規則,無 class)</Td>
             </tr>
             <tr>
-              <Td mono>disabled</Td>
+              <Td mono>disabled / loading</Td>
               <Td><Rating value={3} disabled size="md" aria-label="disabled 範例" /></Td>
               <Td><TokenCell token="--warning" /></Td>
               <Td><TokenCell token="--divider" /></Td>
@@ -354,10 +328,7 @@ export const StateBehavior = {
             <span className="text-caption text-fg-muted">{value ? value + ' 星' : '尚未評分'}</span>
           </div>
         </ExampleSection>
-        <ExampleSection title="儲存中與停用" description="兩者都保留整排星星並暫停操作。儲存時用 loading，超過評分期限等限制用 disabled。">
-          <Rating value={4} loading size="lg" aria-label="正在儲存 4 星評分" />
-          <Rating value={4} disabled size="lg" aria-label="已超過評分期限，評分 4 星" />
-        </ExampleSection>
+        <ExampleSection title="儲存中與停用" description="兩者都保留原本的分數，不能改分。儲存時用 loading，超過評分期限等限制用 disabled。" />
       </ExampleStack>
     )
   },
@@ -367,7 +338,7 @@ export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
     <TutorialList>
-      <li>可評分時，整列是單一 <code>slider</code>。<code>aria-valuenow</code> 是整星數，<code>aria-valuetext</code> 同時說出分數與滿分。</li>
+      <li>可評分時，整列是單一 <code>slider</code>。<code>aria-valuenow</code> 是整星數，範圍從 0 到滿分，<code>aria-valuetext</code> 同時說出分數與滿分。</li>
       <li>Tab 聚焦整列，向上或向右加一星，向下或向左減一星。Home 回到 0，End 設為滿分。必填欄位評分後，最低停在 1。</li>
       <li>唯讀、停用與載入時改用 <code>role="img"</code>，不佔 Tab 停留點。停用時宣告 <code>aria-disabled</code>，載入時宣告 <code>aria-busy</code>。</li>
       <li>獨立使用唯讀評分時，提供完整名稱，例如 <code className="max-md:whitespace-normal">aria-label="平均評分 4.7 星，共 5 星，12,843 則評論"</code>。Field 內的唯讀、停用與載入中評分會自動讀出標籤與分數。</li>

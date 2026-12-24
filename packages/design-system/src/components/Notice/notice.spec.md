@@ -127,7 +127,7 @@ Notice 是 **Toast / Alert 共用的 layout primitive**,刻意不擁有尺寸與
 - **無 SizeMatrix**:單一固定尺寸,理由見「定位」的「尺寸偏離」。
 - **無 ColorMatrix**:Notice 不設底色與字色(「Theme 策略」),色彩對照看 `alert.anatomy.stories.tsx` 與 `toast.anatomy.stories.tsx` 的 ColorMatrix。
 
-對應 anatomy story:保留 `Overview` / `Inspector` / `StateBehavior` / `Accessibility`,額外追加元件特有的 `VariantIconMap`(展示 5 種 variant 對應的 status icon + 語意)。
+對應 anatomy story:保留 `Overview` / `Inspector` / `Accessibility`,額外追加元件特有的 `VariantIconMap`(展示 5 種 variant 對應的 status icon + 語意)。
 
 ---
 

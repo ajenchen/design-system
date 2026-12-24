@@ -34,7 +34,7 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li>在<StoryLink kind="Design System/Components/Avatar/展示" name="成員選單">成員選單</StoryLink>或留言旁用圓形頭像，方便認出同事。</li>
           <li>辨識組織或專案時，改用<StoryLink kind="Design System/Components/Avatar/設計規格" name="元件總覽">方形標誌</StoryLink>。</li>
-          <li>沒有照片或<StoryLink kind="Design System/Components/Avatar/設計規格" name="狀態行為">圖片失效</StoryLink>時，保留姓名讓頭像顯示首字。兩個人的首字可能一樣，旁邊仍要寫出姓名。</li>
+          <li>沒有照片或<StoryLink kind="Design System/Components/Avatar/設計規格" name="元件總覽">圖片失效</StoryLink>時，保留姓名讓頭像顯示首字。兩個人的首字可能一樣，旁邊仍要寫出姓名。</li>
           <li>人員頭像把 <StoryLink kind="Design System/Components/ProfileCard/展示" name="懸停展開 ProfileCard">名片</StoryLink>傳給 <code>hoverCard</code>，滑過或按 Tab 聚焦就看得到聯絡方式，但鍵盤按不到名片裡的按鈕。團隊、組織和專案不接名片。</li>
           <li>一排頭像放不下時，其餘的人收成最後一個<StoryLink kind="Design System/Components/PeoplePicker/設計規格" name="狀態行為">「+N」</StoryLink>。滑過會浮出這些人的清單，再滑過其中一人就看得到他的名片。</li>
         </TutorialList>

@@ -284,10 +284,10 @@ interface PersonData {
 
 PeoplePicker 是 **composite Field Control**(Field shell + Avatar + SelectMenu),規格頁留:
 
-- `Overview` —— 單人與多人的樣子、值與回傳格式、人員資料、常用屬性
+- `Overview` —— 欄位的部位、人員資料、常用屬性
 - `Inspector` —— 即時切換 `mode` × `variant` × `size` 與載入
 - `SizeMatrix` —— 單行高度與頭像尺寸
-- `StateBehavior` —— 頭像放不下、唯讀時看名片
+- `StateBehavior` —— 頭像放不下
 - `Accessibility`
 
 不另做 ColorMatrix:外框色與四種模式的顏色是輸入欄位共用的(`../Field/field-controls.spec.md`)。

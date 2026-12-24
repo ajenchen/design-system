@@ -29,7 +29,7 @@ export const Overview: Story = {
     <ExampleStack>
       <ExampleSection
         title="欄位結構"
-        description={<>每欄有標籤和輸入區，可加上說明或錯誤訊息。只影響這一欄的動作放在<StoryLink kind="Design System/Components/Field/展示" name="標籤行的次要動作">標籤列右端</StoryLink>。Field 負責排列和傳遞狀態，輸入元件負責顯示與格式化值。</>}
+        description={<>每欄有標籤和輸入區，可加上說明或錯誤訊息，兩者可以並存。<code>FieldError</code> 有內容時才顯示，什麼時候出現與消失見<StoryLink kind="Design System/Components/Field/展示" name="建立與更新時的表單驗證">表單驗證</StoryLink>。只影響這一欄的動作放在<StoryLink kind="Design System/Components/Field/展示" name="標籤行的次要動作">標籤列右端</StoryLink>。Field 負責排列和傳遞狀態，輸入元件負責顯示與格式化值。</>}
       >
         <div className="border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-xl bg-muted/20">
           <FieldGroup>
@@ -371,32 +371,6 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <ExampleSection
-        title="必填（required）"
-        description={<>標籤前的星號只供視覺辨識，輸入元件用 <code>aria-required</code> 告知讀屏軟體。</>}
-      >
-        <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
-          <Field required>
-            <FieldLabel>姓名</FieldLabel>
-            <Input placeholder="請輸入姓名" />
-            <FieldDescription>本欄位為必填</FieldDescription>
-          </Field>
-        </div>
-      </ExampleSection>
-
-      <ExampleSection
-        title="錯誤（invalid）"
-        description={<>輸入框顯示紅框並設定 <code>aria-invalid</code>。<code>FieldError</code> 有內容時才顯示，可與 <code>FieldDescription</code> 並存。</>}
-      >
-        <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
-          <Field invalid>
-            <FieldLabel>Email</FieldLabel>
-            <Input type="email" defaultValue="invalid-email@" />
-            <FieldError>請輸入有效的電子郵件地址</FieldError>
-          </Field>
-        </div>
-      </ExampleSection>
-
       <ExampleSection title="停用（disabled）" description="整欄無法修改，標籤、輸入區和說明一起變淡。停用原因寫在說明文字，不要只放在滑過才看得到的提示裡。">
         <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
           <Field disabled>
@@ -589,7 +563,8 @@ export const Accessibility = {
     <TutorialList>
       <li>Tab 依序移到可操作的元件。點標籤可聚焦對應的輸入框，標籤旁的說明與動作可獨立操作。</li>
       <li>Enter 和 Escape 的行為由輸入元件或表單決定。展開選單時，先按 Escape 收起選單。</li>
-      <li>錯誤訊息用 <code>role="alert"</code> 播報。</li>
+      <li>必填欄位標籤前的星號只供視覺辨識，輸入元件用 <code>aria-required</code> 告知讀屏軟體。</li>
+      <li>欄位出錯時，輸入元件設定 <code>aria-invalid</code>，錯誤訊息用 <code>role="alert"</code> 播報。</li>
     </TutorialList>
   ),
 }

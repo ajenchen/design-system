@@ -107,13 +107,7 @@ export const Overview: Story = {
     <ExampleStack>
       <ExampleSection
         title="結構"
-        description={<>並排時每欄至少 {MIN}px，中間留 <code>--layout-space-loose</code>。同一列的幾組等高，矮的會被撐高，不想撐高的那一組加 <code>self-start</code>。兩組的可用寬度小於 {2 * MIN + 16}px 時（寬鬆密度是 {2 * MIN + 24}px），每組各占一行。</>}
-      >
-        <Region width="720px">通知設定</Region>
-      </ExampleSection>
-      <ExampleSection
-        title="三組以上"
-        description="放得下幾欄就排幾欄，放不下的換到下一列，欄寬和上一列對齊。再窄就每組各占一行。"
+        description={<>並排時每欄至少 {MIN}px，中間留 <code>--layout-space-loose</code>。放得下幾欄就排幾欄，放不下的換到下一列，欄寬和上一列對齊。同一列的幾組等高，矮的會被撐高，不想撐高的那一組加 <code>self-start</code>。兩組的可用寬度小於 {2 * MIN + 16}px 時（寬鬆密度是 {2 * MIN + 24}px），每組各占一行。</>}
       >
         <Region width="560px" count={3}>通知設定</Region>
       </ExampleSection>

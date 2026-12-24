@@ -22,24 +22,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="樹狀結構" description={<>每個 <code>TreeItem</code> 代表一列。有子項的資料夾可展開，沒有子項的檔案會保留箭頭的位置。</>}>
-        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
-          <TreeView aria-label="文件樹範例" defaultExpandedIds={['docs', 'photos']}>
-            <TreeItem id="docs" label="Documents" icon={Folder}>
-              <TreeItem id="resume" label="Resume.pdf" icon={FileText} />
-              <TreeItem id="photos" label="Photos" icon={Folder}>
-                <TreeItem id="beach" label="beach.jpg" icon={Image} />
-                <TreeItem id="trip" label="trip.jpg" icon={Image} />
-              </TreeItem>
-            </TreeItem>
-            <TreeItem id="downloads" label="Downloads" icon={Folder}>
-              <TreeItem id="installer" label="installer.dmg" icon={FileText} />
-            </TreeItem>
-          </TreeView>
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="TreeItem 內部結構" description={<>由左到右是展開箭頭、多選時的勾選框、圖示、名稱和列尾動作。步驟樹在名稱後面多留一格放結果：成功是綠勾、失敗是紅叉，滑過時也不隱藏。還沒有結果時照樣保留這一格，名稱截斷的位置不會跳。可操作的例子見<StoryLink kind="Design System/Components/TreeView/展示" name="步驟引導">步驟引導</StoryLink>，顏色見<StoryLink kind="Design System/Components/TreeView/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>} />
+      <ExampleSection title="樹狀結構" description={<>每個 <code>TreeItem</code> 代表一列。有子項的資料夾可展開，沒有子項的檔案會保留箭頭的位置。一列由左到右是展開箭頭、多選時的勾選框、圖示、名稱和列尾動作。步驟樹在名稱後面多留一格放結果：成功是綠勾、失敗是紅叉，滑過時也不隱藏。還沒有結果時照樣保留這一格，名稱截斷的位置不會跳。整棵樹見<StoryLink kind="Design System/Components/TreeView/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>，步驟樹見<StoryLink kind="Design System/Components/TreeView/展示" name="步驟引導">步驟引導</StoryLink>，顏色見<StoryLink kind="Design System/Components/TreeView/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>} />
 
       <ExampleSection title="Props 速查">
         <DocTable aria-label="TreeView 屬性表">
@@ -208,11 +191,9 @@ export const SizeMatrix: Story = {
 
 export const ColorMatrix: Story = {
   name: '色彩對照表',
-  render: () => {
-    const [selected, setSelected] = React.useState<Set<string>>(new Set(['beach']))
-    return (
+  render: () => (
       <ExampleStack>
-        <ExampleSection title="列的狀態色彩" description="滑過和選取的底色跟選單列一樣。名稱和圖示平常淡一階，滑過或選取才變深；箭頭維持更淡。">
+        <ExampleSection title="列的狀態色彩" description={<>滑過和選取的底色跟選單列一樣。名稱和圖示平常淡一階，滑過或選取才變深；箭頭維持更淡。滑過<StoryLink kind="Design System/Components/TreeView/設計規格" name="狀態行為">狀態行為</StoryLink>裡沒選取的列，可以對照兩種底色。</>}>
           <ExampleGroup>
           <DocTable aria-label="列的狀態色彩表">
               <thead>
@@ -300,23 +281,8 @@ export const ColorMatrix: Story = {
               </tbody>
             </DocTable>
         </ExampleSection>
-
-        <ExampleSection title="滑過其他列時保留選取" description="滑過其他檔案，對照它與已選取的 beach.jpg 的底色。">
-          <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
-            <TreeView aria-label="色彩狀態範例檔案樹" selectedIds={selected} onSelectedChange={setSelected} defaultExpandedIds={['docs', 'photos']}>
-              <TreeItem id="docs" label="Documents" icon={Folder}>
-                <TreeItem id="resume" label="Resume.pdf" icon={FileText} />
-                <TreeItem id="photos" label="Photos" icon={Folder}>
-                  <TreeItem id="beach" label="beach.jpg" icon={Image} />
-                  <TreeItem id="trip" label="trip.jpg" icon={Image} />
-                </TreeItem>
-              </TreeItem>
-            </TreeView>
-          </div>
-        </ExampleSection>
       </ExampleStack>
-    )
-  },
+  ),
 }
 
 export const StateBehavior: Story = {

@@ -32,7 +32,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="人員欄位" description="單選在欄位內搜尋，多選預設在選單內搜尋。已選一人時顯示頭像和姓名，多人時預設堆疊頭像。">
+      <ExampleSection title="人員欄位" description={<>單選在欄位內搜尋。實際選人見展示的<StoryLink kind="Design System/Components/PeoplePicker/展示" name="單人">單人</StoryLink>和<StoryLink kind="Design System/Components/PeoplePicker/展示" name="多人">多人</StoryLink>。</>}>
         <DocPre>{`PeoplePicker
   欄位  一位：頭像和姓名
         多位：堆疊頭像，放不下收成 +N；multiDisplay="pill" 改成每人一個標籤
@@ -40,27 +40,6 @@ export const Overview: Story = {
   選單  搜尋框（多選時預設放這裡）
         人員清單；載入中或沒有符合的人時，改成一列提示
         全選（多選時）`}</DocPre>
-      </ExampleSection>
-
-      <ExampleSection title="值與回傳格式" description={<><code>value</code> 的型別決定單選或多選。<code>onChange</code> 一律回傳陣列，清空後回傳空陣列。放進表單驗證時，單選要取陣列的第一位。</>}>
-        <div className="flex flex-col gap-3 max-w-md">
-          <ExampleGroup>
-            <SpecLabel as="p">單選負責人（PersonValue | null）</SpecLabel>
-            <LivePeoplePicker
-              people={SAMPLE_PEOPLE}
-              value={SAMPLE_PEOPLE[0]}
-              aria-label="指派對象(單選 assignee 範例)"
-            />
-          </ExampleGroup>
-          <ExampleGroup>
-            <SpecLabel as="p">多選協作者（PersonValue[]）</SpecLabel>
-            <LivePeoplePicker
-              people={SAMPLE_PEOPLE}
-              value={[SAMPLE_PEOPLE[0], SAMPLE_PEOPLE[1]]}
-              aria-label="專案協作者(多選 reviewers 範例)"
-            />
-          </ExampleGroup>
-        </div>
       </ExampleSection>
 
       <ExampleSection title="人員資料" description="名單裡的每一位可以只給姓名，也可以給完整資料。">
@@ -91,8 +70,8 @@ export const Overview: Story = {
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['value', 'PersonValue | PersonValue[] | null', '—', '人員、名單或空值'],
-                ['onChange', '(value: PersonValue[]) => void', '—', '選取後回傳新名單'],
+                ['value', 'PersonValue | PersonValue[] | null', '—', '目前的人選。傳一位或 null 是單選，傳陣列是多選'],
+                ['onChange', '(value: PersonValue[]) => void', '—', '一律回傳陣列，清空後是空陣列。放進表單驗證時，單選要取第一位'],
                 ['people', 'PersonValue[]', '[]', '可選人員。名錄還沒載入時，已選的人照常顯示'],
                 ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", '編輯、檢視、唯讀或停用'],
                 ['size', "'sm' | 'md' | 'lg'", "'md'", '欄位、頭像和箭頭尺寸'],
@@ -226,14 +205,6 @@ export const StateBehavior: Story = {
           />
         </div>
       </ExampleSection>
-
-      <ExampleSection title="唯讀時查看名片" description="聚焦頭像可查看名片，焦點框只出現在頭像上。">
-        <PeoplePicker
-          mode="readonly"
-          people={SAMPLE_PEOPLE}
-          value={SAMPLE_PEOPLE[0]}
-        />
-      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -250,7 +221,7 @@ export const Accessibility = {
       <li>單選時，Tab 或 Shift+Tab 會選定反白的人員，收起選單，再移到下一個或上一個元件。</li>
       <li>多選時，Tab 在選單內的搜尋框、清單和全選按鈕之間移動。改為欄位內搜尋時，Tab 會移出欄位。</li>
       <li>在選單搜尋框的字尾按 → 可移到反白人員的頭像並查看名片，按 ← 回到搜尋框。頭像不佔選單的 Tab 順序。</li>
-      <li>唯讀時可聚焦已選人員的頭像，焦點以 2 px 外框標示。停用時不開啟名片。</li>
+      <li>唯讀時可聚焦已選人員的頭像並查看名片，2 px 焦點框只出現在頭像上。停用時不開啟名片。</li>
     </TutorialList>
   ),
 }

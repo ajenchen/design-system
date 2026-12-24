@@ -23,12 +23,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="開關結構" description="開啟後，軌道轉為主色，白色圓鈕向右移並顯示勾號。圓鈕外圈透出 2px 的軌道色。">
-        <div className="flex items-center gap-6 border border-border rounded-md p-[var(--layout-space-loose)]">
-          <Switch aria-label="關閉狀態 Switch" />
-          <Switch defaultChecked aria-label="開啟狀態 Switch" />
-        </div>
-      </ExampleSection>
+      <ExampleSection title="開關結構" description="開啟後，軌道轉為主色，白色圓鈕向右移並顯示勾號。圓鈕外圈透出 2px 的軌道色。" />
 
       <ExampleSection title="Props 速查">
         <DocTable>
@@ -123,34 +118,18 @@ export const SizeMatrix: Story = {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <ExampleStack>
-      <ExampleSection title="視覺狀態對照" description={<>滑鼠移過時，關閉與開啟分別用 <code>bg-border-hover</code> 和 <code>bg-primary-hover</code>。唯讀與停用時不變色。<StoryLink kind="Design System/Components/Switch/展示" name="搭配標籤">試著關閉通知，查看保留的偏好</StoryLink></>}>
-        <DocTable>
-          <thead><tr><Th>State</Th><Th>Track</Th><Th>Thumb</Th><Th>Check icon</Th></tr></thead>
-          <tbody>
-            <tr><Td>OFF</Td><Td><TokenCell token="--border" display="bg-border(neutral-5)" /></Td><Td>白色，外圈 2px 透出軌道色</Td><Td>—</Td></tr>
-            <tr><Td>ON</Td><Td><TokenCell token="--primary" display="bg-primary" /></Td><Td>白色，外圈 2px 透出軌道色</Td><Td><TokenCell token="--primary" display="primary check" /></Td></tr>
-            <tr><Td>Disabled OFF</Td><Td>opacity-disabled 套於整體</Td><Td>同 OFF(顏色保留)</Td><Td>—</Td></tr>
-            <tr><Td>Disabled ON</Td><Td>opacity-disabled 套於整體</Td><Td>同 ON(顏色保留)</Td><Td>同 ON</Td></tr>
-            <tr><Td>Readonly(standalone)</Td><Td>正常顏色</Td><Td>正常視覺</Td><Td>視 on/off</Td></tr>
-          </tbody>
-        </DocTable>
-      </ExampleSection>
-      <ExampleStack className="max-w-sm">
-        <ExampleSection title="可以切換">
-          <Switch defaultChecked label="訂單狀態通知" />
-          <Switch label="到貨提醒" />
-        </ExampleSection>
-        <ExampleSection title="唯讀">
-          <Switch readOnly defaultChecked label="登入提醒" />
-          <Switch readOnly label="行銷通知" />
-        </ExampleSection>
-        <ExampleSection title="停用">
-          <Switch disabled defaultChecked label="安全性通知" />
-          <Switch disabled label="簡訊通知" />
-        </ExampleSection>
-      </ExampleStack>
-    </ExampleStack>
+    <ExampleSection title="視覺狀態對照" description={<>滑鼠移過時，關閉與開啟分別用 <code>bg-border-hover</code> 和 <code>bg-primary-hover</code>。唯讀與停用時不變色。<StoryLink kind="Design System/Components/Switch/展示" name="搭配標籤">試著關閉通知，查看保留的偏好</StoryLink></>}>
+      <DocTable align="middle">
+        <thead><tr><Th>State</Th><Th>預覽</Th><Th>Track</Th><Th>Thumb</Th><Th>Check icon</Th></tr></thead>
+        <tbody>
+          <tr><Td>OFF</Td><Td><Switch checked={false} aria-label="關閉" /></Td><Td><TokenCell token="--border" display="bg-border(neutral-5)" /></Td><Td>白色，外圈 2px 透出軌道色</Td><Td>—</Td></tr>
+          <tr><Td>ON</Td><Td><Switch checked aria-label="開啟" /></Td><Td><TokenCell token="--primary" display="bg-primary" /></Td><Td>白色，外圈 2px 透出軌道色</Td><Td><TokenCell token="--primary" display="primary check" /></Td></tr>
+          <tr><Td>Disabled OFF</Td><Td><Switch disabled checked={false} aria-label="停用，關閉" /></Td><Td>opacity-disabled 套於整體</Td><Td>同 OFF(顏色保留)</Td><Td>—</Td></tr>
+          <tr><Td>Disabled ON</Td><Td><Switch disabled checked aria-label="停用，開啟" /></Td><Td>opacity-disabled 套於整體</Td><Td>同 ON(顏色保留)</Td><Td>同 ON</Td></tr>
+          <tr><Td>Readonly(standalone)</Td><Td><span className="inline-flex gap-2"><Switch readOnly checked={false} aria-label="唯讀，關閉" /><Switch readOnly checked aria-label="唯讀，開啟" /></span></Td><Td>正常顏色</Td><Td>正常視覺</Td><Td>視 on/off</Td></tr>
+        </tbody>
+      </DocTable>
+    </ExampleSection>
   ),
 }
 

@@ -5,13 +5,13 @@ import { DescriptionList, DescriptionItem } from '@/design-system/components/Des
 import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { X } from 'lucide-react'
-import { NumberInput, type NumberInputProps } from './number-input'
+import { NumberInput } from './number-input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import type { FieldMode } from '@/design-system/components/Field/field-types'
 import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/NumberInput/設計規格',
@@ -73,9 +73,18 @@ const Z = {
    1. 元件總覽
    ═══════════════════════════════════════════════════════════════════════════ */
 
-function PricePreview(props: Omit<NumberInputProps, 'value' | 'onChange'>) {
+// 總覽把部位全部放上;元件檢閱器一開始是元件預設(沒有按鈕、前綴),一次加一個看值怎麼變
+function EditablePrice() {
   const [value, setValue] = useState<number | null>(2490)
-  return <NumberInput {...props} value={value} onChange={setValue} />
+  return (
+    <NumberInput
+      value={value}
+      onChange={setValue}
+      width={240}
+      aria-label="單價（新台幣）"
+      endAction={value === null ? undefined : { icon: X, label: '清除單價', onClick: () => setValue(null) }}
+    />
+  )
 }
 
 export const Overview = {
@@ -83,19 +92,19 @@ export const Overview = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="欄位結構" description="編輯時輸入數值，右側可放操作按鈕。其他模式把輸入框換成格式化文字，才會加上前後綴。">
-        <PricePreview width={240} aria-label="單價（新台幣）" />
+        <ExampleGroup>
+          <SpecLabel as="p">編輯：輸入框、右側按鈕（endAction）</SpecLabel>
+          <EditablePrice />
+        </ExampleGroup>
+        <ExampleGroup>
+          <SpecLabel as="p">其他模式：前綴（prefix）、數字、後綴（suffix）</SpecLabel>
+          <NumberInput mode="view" value={2490} prefix="NT$" suffix=" / 件" aria-label="單價" />
+        </ExampleGroup>
       </ExampleSection>
-      <ExampleSection title="三種顯示方式" description="同一筆金額在明細、唯讀欄位和停用欄位都會套用格式，只有唯讀欄位可用 Tab 聚焦。" className="max-w-xs">
-        <NumberInput mode="view" value={2490} prefix="NT$" aria-label="明細金額" />
-        <NumberInput mode="readonly" value={2490} prefix="NT$" aria-label="唯讀金額" />
-        <NumberInput mode="disabled" value={2490} prefix="NT$" aria-label="停用金額" />
-      </ExampleSection>
-      <ExampleSection title="小數位與地區格式" description="同一個 1245.5，在美國和德國的千分位與小數點符號相反。precision 可以指定四捨五入後顯示幾位小數。" className="max-w-md">
+      <ExampleSection title="地區格式" description={<>同一個 1245.5，在美國和德國的千分位與小數點符號相反。固定顯示幾位小數，見展示的<StoryLink kind="Design System/Components/NumberInput/展示" name="格式化選項">格式化選項</StoryLink>。</>} className="max-w-md">
         <DescriptionList cols={2}>
-          <DescriptionItem label="en-US，預設位數"><NumberInput mode="view" value={1245.5} locale="en-US" /></DescriptionItem>
-          <DescriptionItem label="de-DE，預設位數"><NumberInput mode="view" value={1245.5} locale="de-DE" /></DescriptionItem>
-          <DescriptionItem label="en-US，整數"><NumberInput mode="view" value={1245.5} precision={0} /></DescriptionItem>
-          <DescriptionItem label="en-US，兩位小數"><NumberInput mode="view" value={1245.5} precision={2} /></DescriptionItem>
+          <DescriptionItem label="en-US"><NumberInput mode="view" value={1245.5} locale="en-US" /></DescriptionItem>
+          <DescriptionItem label="de-DE"><NumberInput mode="view" value={1245.5} locale="de-DE" /></DescriptionItem>
         </DescriptionList>
       </ExampleSection>
 
@@ -113,7 +122,7 @@ export const Overview = {
                 ['onChange', '(value: number | null) => void', '—', '每次輸入有效數字時回傳數值，清空時回傳 null'],
                 ['prefix', 'string', '—', '前綴字串（如 $ NT$）'],
                 ['suffix', 'string', '—', '後綴字串（如 % 元）'],
-                ['precision', 'number', '—', '檢視、唯讀和停用時固定顯示的小數位數，不改變值'],
+                ['precision', 'number', '—', '檢視、唯讀和停用時固定顯示的小數位數，四捨五入，不改變值'],
                 ['locale', 'string', "'en-US'", '數字格式 locale'],
                 ['endAction', 'InlineActionConfig | InlineActionConfig[]', '—', '右側操作可傳一個或多個，能分別停用'],
                 ['endSlot', 'ReactNode', '—', '自訂右側內容，僅編輯時顯示，優先於 endAction'],
@@ -138,7 +147,7 @@ const InspectorInner = () => {
   const [size, setSize] = useState<SizeKey>('md')
   const [error, setError] = useState(false)
   const [hasEndAction, setHasEndAction] = useState(false)
-  const [hasPrefix, setHasPrefix] = useState(true)
+  const [hasPrefix, setHasPrefix] = useState(false)
   const [value, setValue] = useState<number | null>(2490)
 
   const isEdit = mode === 'edit'
@@ -329,15 +338,8 @@ export const StateBehavior = {
             endAction={value === null ? undefined : { icon: X, label: '清除單價', onClick: () => setValue(null) }}
           />
         </ExampleSection>
-        <ExampleSection title="已回傳的單價" description="清空或只輸入負號會回傳 null，顯示短橫線。輸入 0 則保留零元。無法轉成數字的文字不觸發 onChange。">
+        <ExampleSection title="已回傳的單價" description="清空或只輸入負號會回傳 null，顯示短橫線，不帶幣別或單位。輸入 0 保留零元，輸入負數保留負號。無法轉成數字的文字不觸發 onChange。">
           <NumberInput mode="readonly" value={value} prefix="NT$" aria-label="已回傳的單價" />
-        </ExampleSection>
-        <ExampleSection title="核對空值、零元和負數" description="清空時沒有幣別或單位。零元是有效金額，負數則保留負號。">
-          <DescriptionList cols={3}>
-            <DescriptionItem label="尚未報價"><NumberInput mode="view" value={null} suffix=" 元" /></DescriptionItem>
-            <DescriptionItem label="免費贈品"><NumberInput mode="view" value={0} suffix=" 元" /></DescriptionItem>
-            <DescriptionItem label="折讓金額"><NumberInput mode="view" value={-200} suffix=" 元" /></DescriptionItem>
-          </DescriptionList>
         </ExampleSection>
       </ExampleStack>
     )

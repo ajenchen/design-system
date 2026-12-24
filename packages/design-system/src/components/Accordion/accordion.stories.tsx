@@ -1,4 +1,4 @@
-// @story-history: 展開、收合與停用見設計規格 StateBehavior，鍵盤操作見 Accessibility。
+// @story-history: 展開、收合與停用見設計規格 Inspector，鍵盤操作見 Accessibility。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
   Accordion,

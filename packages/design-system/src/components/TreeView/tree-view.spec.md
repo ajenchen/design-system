@@ -528,7 +528,7 @@ TreeItem props slots(consumer 決定 node 視覺):
 
 ## Anatomy story 涵蓋
 
-關鍵決策維度是 selection × expanded × indent × size × context(`'sidebar'` / `'menu'`)。`Inspector` 用 Controls 即時切換 size / context / selectionMode / expandOnSelect / stepNavigation;`Overview`、`SizeMatrix`(含每層縮排)、`ColorMatrix`、`StateBehavior`(selected 與 expanded 是兩件事)、`Accessibility`(含按鍵表)以靜態矩陣呈現。單節點看不出樹形,所以範例一律用多層巢狀的真實資料。
+關鍵決策維度是 selection × expanded × indent × size × context(`'sidebar'` / `'menu'`)。`Inspector` 用 Controls 即時切換 size / context / selectionMode / expandOnSelect / stepNavigation;`SizeMatrix`(含每層縮排)、`ColorMatrix`、`StateBehavior`(selected 與 expanded 是兩件事)、`Accessibility`(含按鍵表)以靜態矩陣呈現;`Overview` 列屬性,畫面連到 `Inspector`。單節點看不出樹形,所以範例一律用多層巢狀的真實資料。
 
 ---
 

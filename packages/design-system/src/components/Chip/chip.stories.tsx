@@ -35,7 +35,7 @@ export const SingleSelection: Story = {
   },
 }
 
-// 標準圖(visual-assertions.json)與 agent-message-overflow-invariant.mjs 都開這一則;讀者看設計規格「狀態行為」
+// 標準圖(visual-assertions.json)與 agent-message-overflow-invariant.mjs 都開這一則;讀者看設計規格「元件檢閱器」
 export const Default: Story = {
   name: '多選',
   tags: ['test-only'],

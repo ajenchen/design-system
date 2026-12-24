@@ -2,13 +2,14 @@
 //   SizeMatrix N/A — 無 size 軸(按鈕固定 size="sm",chrome 級導覽不隨密度縮放;詳 pagination.spec.md「SizeMatrix N/A rationale」)
 //   ColorMatrix N/A — 沒有自己的顏色:一般頁碼和箭頭 = Button text,目前頁 =
 //     Button secondary,各狀態的顏色查 Button 設計規格「色彩對照表」。
+//   StateBehavior N/A — 翻頁、到首頁末頁箭頭停用,在「元件檢閱器」按同一條分頁列就看得到;頁數變少與 0 筆寫在「元件總覽」屬性表。
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { Pagination } from './pagination'
 import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 type InspectorArgs = {
   page: number
@@ -40,7 +41,7 @@ export const Overview: Story = {
           <tbody>
             {([
               ['total', 'number', '必填', '總筆數。0 筆時不顯示分頁列'],
-              ['page / defaultPage', 'number', '1', '目前頁碼。超出範圍時顯示最近的一頁，傳入的值要自己改正'],
+              ['page / defaultPage', 'number', '1', '目前頁碼。資料刪到頁數變少、超出範圍時，顯示最近的一頁，傳入的值要自己改正'],
               ['pageSize / defaultPageSize', 'number', '20', '每頁筆數'],
               ['onPageChange', '(page: number) => void', '無', '換頁時呼叫。改每頁筆數也會呼叫，頁碼是 1'],
               ['onPageSizeChange', '(pageSize: number) => void', '無', '改每頁筆數時呼叫'],
@@ -68,22 +69,11 @@ export const Inspector: InspectorStory = {
   render: function Render({ page, total }) {
     const [, updateArgs] = useArgs<InspectorArgs>()
     return (
-      <ExampleSection description="每頁 20 筆。翻頁時 page 會同步更新。試著把 total 從 140 改為 141，觀察第八頁出現後的省略號。頁碼超出範圍時顯示最近的一頁，總筆數為零時隱藏整列。">
+      <ExampleSection description={<>每頁 20 筆，翻頁時 Controls 的 <code>page</code> 會同步更新。把 <code>total</code> 改成 140，七頁全部列出。再改成 141，多出第八頁，中間就收成省略號。翻到首頁或末頁時，那一側的箭頭停用，焦點留在原處。再按目前頁也會呼叫 <code>onPageChange</code>，頁碼維持不變。</>}>
         <Pagination page={page} onPageChange={(next) => updateArgs({ page: next })} total={total} />
       </ExampleSection>
     )
   },
-}
-
-export const StateBehavior: Story = {
-  name: '狀態行為',
-  render: () => (
-    <ExampleSection
-      description="按上一頁到達首頁時，箭頭停用，焦點留在原處。末頁同理。再按目前頁也會呼叫 onPageChange，頁碼維持不變。資料刪到頁數變少時，顯示最近的一頁。0 筆時不顯示分頁列。"
-    >
-      <Pagination total={100} defaultPage={2} />
-    </ExampleSection>
-  ),
 }
 
 export const NarrowLadder: Story = {
@@ -106,12 +96,10 @@ export const NarrowLadder: Story = {
 export const Accessibility: Story = {
   name: '無障礙與鍵盤',
   render: () => (
-    <ExampleSection
-      description={<>
-        用 Tab 逐一聚焦按鈕，按 Enter 或空白鍵翻頁。導覽區預設名稱為「分頁」，可用 aria-label 區分同頁的多份清單。箭頭預設讀作「上一頁」和「下一頁」。目前頁標記 aria-current="page"，省略號設為 aria-hidden，無法點選。
-      </>}
-    >
-      <Pagination total={180} defaultPage={3} aria-label="客服工單分頁" />
-    </ExampleSection>
+    <TutorialList>
+      <li>用 Tab 逐一聚焦按鈕，按 Enter 或空白鍵翻頁。到<StoryLink kind="Design System/Components/Pagination/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>就能照著按。</li>
+      <li>導覽區預設名稱為「分頁」，可用 <code>aria-label</code> 區分同頁的多份清單。箭頭預設讀作「上一頁」和「下一頁」。</li>
+      <li>目前頁標記 <code>aria-current="page"</code>。省略號設為 <code>aria-hidden</code>，無法點選。</li>
+    </TutorialList>
   ),
 }

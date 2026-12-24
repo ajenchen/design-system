@@ -43,12 +43,6 @@ export const Overview: Story = {
   parameters: { layout: 'padded' },
   render: () => (
     <ExampleStack>
-      <ExampleSection title="時間欄位與選時面板" description="點欄位調整時、分，選項變更後立即更新欄位。「確定」關閉面板。">
-        <div className="max-w-80">
-          <LiveTimePicker value="09:00" aria-label="時間選擇器總覽" />
-        </div>
-      </ExampleSection>
-
       <ExampleSection title="組成" description={<>開啟 <code>clearable</code> 而且有值，才出現清除鈕。開啟 <code>showSeconds</code> 才有秒。12 小時制的語系才有上午／下午。</>}>
         <div className="flex gap-8 max-md:flex-wrap">
           {STRUCTURE.map(({ title, parts }) => (
@@ -165,18 +159,10 @@ export const PrecisionMatrix: Story = {
   name: '精度對照',
   render: () => (
     <div className="flex flex-col gap-3 w-80">
-      <ExampleGroup>
-        <SpecLabel as="div">預設選到分鐘（HH:mm）</SpecLabel>
-        <LiveTimePicker value="09:00" aria-label="選到分鐘的時間選擇器" />
-      </ExampleGroup>
-      <ExampleGroup>
-        <SpecLabel as="div">showSeconds 加入秒欄，clearable 可清除（HH:mm:ss）</SpecLabel>
-        <LiveTimePicker value="14:35:22" showSeconds clearable aria-label="選到秒的時間選擇器" />
-      </ExampleGroup>
       {/* 12 / 24 小時跟語系(TIME-12H-PANEL(定)2026-11-26;time-picker.spec.md「顯示格式化」):同一個時刻、同一份判斷,
           欄位的字、面板的欄、空白提示字一起換 */}
       <ExampleGroup>
-        <SpecLabel as="div">台北（zh-TW）上午或下午在時間前</SpecLabel>
+        <SpecLabel as="div">預設：選到分鐘，台北（zh-TW）上午或下午在時間前</SpecLabel>
         <div className="flex flex-col gap-2">
           <LiveTimePicker value="14:30" locale="zh-TW" aria-label="台北辦公室週會開始時間" />
           <LiveTimePicker value={null} locale="zh-TW" aria-label="台北辦公室週會結束時間" />
@@ -195,6 +181,10 @@ export const PrecisionMatrix: Story = {
           <LiveTimePicker value="14:30" locale="en-GB" aria-label="倫敦辦公室週會開始時間" />
           <LiveTimePicker value={null} locale="en-GB" aria-label="倫敦辦公室週會結束時間" />
         </div>
+      </ExampleGroup>
+      <ExampleGroup>
+        <SpecLabel as="div">showSeconds 加入秒欄，clearable 可清除（HH:mm:ss）</SpecLabel>
+        <LiveTimePicker value="14:35:22" showSeconds clearable aria-label="選到秒的時間選擇器" />
       </ExampleGroup>
     </div>
   ),

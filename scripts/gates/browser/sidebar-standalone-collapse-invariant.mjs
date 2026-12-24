@@ -242,14 +242,14 @@ const CLEAN_SNIPPETS = [
   `const v = cva("relative", { variants: { group: { true: "group-hover:underline" } } })`,
 ]
 // ── 頁面段 ──
-// tooltip:這則 story 的細列列鈕有沒有給 `tooltip`(狀態行為的即時示範沒給 → 那則不量 R2 / R3,R1 / R4 照量)
+// tooltip:這則 story 的細列列鈕有沒有給 `tooltip`(沒給的那則不量 R2 / R3,R1 / R4 照量)
 const STORIES = [
   { id: 'design-system-components-sidebar-展示--icon-collapse', mode: 'icon', tooltip: true },
   { id: 'design-system-components-sidebar-展示--group-action', mode: 'icon', tooltip: true },
   { id: 'design-system-components-sidebar-展示--mixed-content', mode: 'icon', tooltip: true },
   { id: 'design-system-components-sidebar-展示--integration-sidebar', mode: 'icon', tooltip: true },
   { id: 'design-system-components-sidebar-展示--offcanvas', mode: 'offcanvas' },
-  { id: 'design-system-components-sidebar-設計規格--state-behavior', mode: 'icon', tooltip: false },
+  { id: 'design-system-components-sidebar-設計規格--state-behavior', mode: 'icon', tooltip: true },
 ]
 // AppShell 的細列(同一個判斷式的 AppShell 分支):主側欄佈局在 1440 寬並排展開,按開關收成細列
 const SHELL_RAILS = [

@@ -1014,9 +1014,12 @@ export const Offcanvas: Story = {
 }
 
 // ── 4. Mixed prefix(uniformPrefix:nav icon + brand logo)──────────────
+// 量測用:sidebar-standalone-collapse-invariant.mjs 量收成細列時頭像右緣,sidebar-main-follows-selection-invariant.mjs 比主區。
+// 整頁跟「完整佈局」只差選單中間三列;讀者看設計規格「尺寸對照表」的「圖示和標誌混排」(沒開 / 開了並排)。
 
 export const IntegrationSidebar: Story = {
   name: '導覽圖示和服務標誌並列',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '比較上方的導覽圖示和下方的服務標誌。圖示寬度不同，名稱仍從同一位置開始。同一份選單裡圖示和標誌並列時才需要這樣對齊，整排都是圖示時不用。' } } },
   render: () => {
     // 用 uniformPrefix 對齊主導覽圖示與服務標誌後面的名稱。

@@ -28,9 +28,48 @@ type Story = StoryObj<typeof AgentPanel>
 
 const OVERVIEW_REPLY = '有 3 筆逾期。付款測試和結帳頁驗收已指派給小安，對帳報表還沒人接手。要我比對本週值班表嗎？'
 
-/** 從上到下依序是標題列、對話和輸入盒。拖曳左緣可調整面板寬度。 */
+const PARTS: readonly (readonly [part: React.ReactNode, note: React.ReactNode])[] = [
+  [<code>AgentPanelHeader</code>, '固定在頂端。左邊是標誌與目前對話的名稱，按名稱開歷史對話；右邊是開新對話與關閉面板。'],
+  [<code>AgentConversation</code>, '對話區，填滿剩餘空間，訊息過多時在這一區捲動。'],
+  [<code>AgentToolbar</code>, '回覆下方的複製、讚、倒讚。最後一則常駐，其餘滑過或聚焦才出現。'],
+  ['附件', '選填，加了檔案才出現在輸入盒裡、文字上方，可逐一移除。'],
+  [<code>AgentPromptInput</code>, '固定在底部，隨內容增高。右下角是送出，回覆中改成停止。'],
+]
+
 export const Overview: Story = {
   name: '元件總覽',
+  render: () => (
+    <div className="p-12">
+      <ExampleStack>
+        <ExampleSection title="部位" description={<>從上到下依序排列，畫面見<StoryLink kind="Design System/Components/AgentPanel/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>。附件的樣子見<StoryLink kind="Design System/Components/AgentPanel/展示" name="附件:氣泡內與輸入盒溢出">附件範例</StoryLink>。</>}>
+          <DocTable>
+            <thead><tr><Th>元件</Th><Th>說明</Th></tr></thead>
+            <tbody>
+              {PARTS.map(([part, note], index) => <tr key={index}><Td className="whitespace-nowrap">{part}</Td><Td>{note}</Td></tr>)}
+            </tbody>
+          </DocTable>
+        </ExampleSection>
+        <ExampleSection title="標題列、工具列與標誌">
+          <DocTable>
+            <thead><tr><Th>元件</Th><Th>屬性</Th><Th>用途</Th></tr></thead>
+            <tbody>
+              <tr><Td>AgentPanelHeader</Td><Td mono>defaultHistoryOpen</Td><Td>進來就展開歷史對話，預設收起。到<StoryLink kind="Design System/Components/AgentPanel/展示" name="任務助理完整對話">任務助理完整對話</StoryLink>切換比較</Td></tr>
+              <tr><Td>AgentToolbar</Td><Td mono>actionStates</Td><Td>個別停用複製、讚或倒讚，並說明原因。到<StoryLink kind="Design System/Components/AgentPanel/展示" name="附件:氣泡內與輸入盒溢出">附件範例</StoryLink>切換「評分已關閉」</Td></tr>
+              <tr><Td>AgentToolbar</Td><Td mono>pinned</Td><Td>工具列是否常駐。對話區會自動讓最後一則回覆常駐，不必自己傳</Td></tr>
+              <tr><Td>AgentLogo</Td><Td mono>state</Td><Td>still 靜止、attract 有新訊息、think 思考中，畫面見<StoryLink kind="Design System/Components/AgentPanel/設計規格" name="入口鈕:位置與狀態">入口鈕的狀態</StoryLink></Td></tr>
+              <tr><Td>I18nProvider</Td><Td mono>agent-panel</Td><Td>介面<StoryLink kind="Design System/Components/Pagination/展示" name="換成其他語言">換語言</StoryLink>時，換掉三顆工具鈕等文字，沒給的維持中文</Td></tr>
+            </tbody>
+          </DocTable>
+        </ExampleSection>
+      </ExampleStack>
+    </div>
+  ),
+}
+
+// 只供自動檢查(附件標籤在輸入盒裡的截斷寬度):讀者看展示的附件範例
+export const AttachmentRoom: Story = {
+  name: '元件總覽:輸入盒帶附件',
+  tags: ['test-only'],
   render: function OverviewStory() {
     // 解剖圖上看得到的按鈕都能動(F-S2;範例依據 Q-specimen 判可推導):× 關面板、入口鈕開回來、+ 開新對話、輸入盒打得進字、
     // 送出把訊息加進對話、加附件開檔案選擇器、附件 × 移除、工具列複製 / 讚 / 倒讚跳 Toast(共用對話模型 stories-helpers/scene/agent-demo.tsx)
@@ -143,19 +182,6 @@ const InspectorView = () => {
             <tr><Td mono>onWidthChange</Td><Td>拖曳時同步更新畫面</Td></tr>
             <tr><Td mono>onWidthCommit</Td><Td>放開把手或按鍵調整後，儲存新寬度</Td></tr>
             <tr><Td mono>resizable</Td><Td>預設可調寬，設為 false 可隱藏把手</Td></tr>
-          </tbody>
-        </DocTable>
-      </ExampleSection>
-
-      <ExampleSection className="min-w-0 xl:col-span-2" title="標題列、工具列與標誌">
-        <DocTable>
-          <thead><tr><Th>元件</Th><Th>屬性</Th><Th>用途</Th></tr></thead>
-          <tbody>
-            <tr><Td>AgentPanelHeader</Td><Td mono>defaultHistoryOpen</Td><Td>進來就展開歷史對話，預設收起。到<StoryLink kind="Design System/Components/AgentPanel/展示" name="任務助理完整對話">任務助理完整對話</StoryLink>切換比較</Td></tr>
-            <tr><Td>AgentToolbar</Td><Td mono>actionStates</Td><Td>個別停用複製、讚或倒讚，並說明原因。到<StoryLink kind="Design System/Components/AgentPanel/展示" name="附件:氣泡內與輸入盒溢出">附件範例</StoryLink>切換「評分已關閉」</Td></tr>
-            <tr><Td>AgentToolbar</Td><Td mono>pinned</Td><Td>工具列是否常駐。對話區會自動讓最後一則回覆常駐，不必自己傳</Td></tr>
-            <tr><Td>AgentLogo</Td><Td mono>state</Td><Td>still 靜止、attract 有新訊息、think 思考中，畫面見<StoryLink kind="Design System/Components/AgentPanel/設計規格" name="入口鈕:位置與狀態">入口鈕的狀態</StoryLink></Td></tr>
-            <tr><Td>I18nProvider</Td><Td mono>agent-panel</Td><Td>介面<StoryLink kind="Design System/Components/Pagination/展示" name="換成其他語言">換語言</StoryLink>時，換掉三顆工具鈕等文字，沒給的維持中文</Td></tr>
           </tbody>
         </DocTable>
       </ExampleSection>
@@ -338,20 +364,13 @@ export const FabPlacements: Story = {
         </div>
       </ExampleGroup>
       </div>
-      <div className="flex items-start gap-12">
-        {LOGO_STATES.map(([state, label]) => (
-          <ExampleGroup key={state} align="center">
-            <AgentFab logoState={state} />
-            <SpecLabel>{label}</SpecLabel>
-          </ExampleGroup>
-        ))}
-      </div>
       <ExampleGroup>
-        <SpecLabel as="div">標誌單獨使用時，用 state 指定同一組狀態</SpecLabel>
+        <SpecLabel as="div">標誌的三種狀態，單獨放標誌時 state 也用這三個值</SpecLabel>
         <div className="flex items-start gap-12">
           {LOGO_STATES.map(([state, label]) => (
             <ExampleGroup key={state} align="center">
-              <AgentLogo state={state} size={40} label={label} />
+              <AgentFab logoState={state} />
+              <SpecLabel>{label}</SpecLabel>
               <SpecLabel mono>{state}</SpecLabel>
             </ExampleGroup>
           ))}

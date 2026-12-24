@@ -209,7 +209,7 @@
       "components/SegmentedControl/segmented-control.principles.stories.tsx#FullWidthRule": "components/SegmentedControl/segmented-control.principles.stories.tsx#UsageGuidance",
       "components/SegmentedControl/segmented-control.principles.stories.tsx#IconOnlyRule": "components/SegmentedControl/segmented-control.principles.stories.tsx#UsageGuidance",
       "components/ScrollArea/scroll-area.stories.tsx#BothDirections": "components/ScrollArea/scroll-area.anatomy.stories.tsx#OrientationBehavior",
-      "components/ScrollArea/scroll-area.anatomy.stories.tsx#SizeMatrix": "components/ScrollArea/scroll-area.anatomy.stories.tsx#Inspector",
+      "components/ScrollArea/scroll-area.anatomy.stories.tsx#SizeMatrix": "components/ScrollArea/scroll-area.anatomy.stories.tsx#Overview",
       "components/ScrollArea/scroll-area.principles.stories.tsx#OrientationChoice": "components/ScrollArea/scroll-area.principles.stories.tsx#UsageGuidance",
       "components/ScrollArea/scroll-area.principles.stories.tsx#SolvesDataTableBug": "components/ScrollArea/scroll-area.principles.stories.tsx#UsageGuidance",
       "components/ScrollArea/scroll-area.principles.stories.tsx#OutOfScopeRule": "components/ScrollArea/scroll-area.principles.stories.tsx#UsageGuidance",
@@ -304,7 +304,17 @@
       "components/Switch/switch.principles.stories.tsx#ReadonlyVsDisabledRule": "components/Switch/switch.principles.stories.tsx#UsageGuidance",
       "tokens/motion/motion.stories.tsx#DelayFeel": "tokens/motion/motion.stories.tsx#Overview",
       "patterns/action-bar/action-bar.stories.tsx#DismissVsDanger": "patterns/action-bar/action-bar.stories.tsx#Structure",
-      "components/Separator/separator.stories.tsx#Vertical": "components/Separator/separator.stories.tsx#DocumentHeader"
+      "components/Separator/separator.stories.tsx#Vertical": "components/Separator/separator.stories.tsx#DocumentHeader",
+      "components/Slider/slider.anatomy.stories.tsx#Inspector": "components/Slider/slider.anatomy.stories.tsx#Overview",
+      "components/Coachmark/coachmark.anatomy.stories.tsx#ColorMatrix": "components/Coachmark/coachmark.anatomy.stories.tsx#Inspector",
+      "components/ProfileCard/profile-card.anatomy.stories.tsx#Inspector": "components/ProfileCard/profile-card.anatomy.stories.tsx#Overview",
+      "components/ScrollArea/scroll-area.anatomy.stories.tsx#Inspector": "components/ScrollArea/scroll-area.anatomy.stories.tsx#Overview",
+      "components/SegmentedControl/segmented-control.anatomy.stories.tsx#Inspector": "components/SegmentedControl/segmented-control.anatomy.stories.tsx#SizeMatrix",
+      "components/Accordion/accordion.anatomy.stories.tsx#StateBehavior": "components/Accordion/accordion.anatomy.stories.tsx#Inspector",
+      "components/Carousel/carousel.anatomy.stories.tsx#StateBehavior": "components/Carousel/carousel.anatomy.stories.tsx#Inspector",
+      "components/Notice/notice.anatomy.stories.tsx#StateBehavior": "components/Notice/notice.anatomy.stories.tsx#Inspector",
+      "components/Pagination/pagination.anatomy.stories.tsx#StateBehavior": "components/Pagination/pagination.anatomy.stories.tsx#Inspector",
+      "components/AppShell/app-shell.anatomy.stories.tsx#LayoutModeDiagram": "components/AppShell/app-shell.anatomy.stories.tsx#Overview"
     }
   }
 }

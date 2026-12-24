@@ -59,7 +59,7 @@ export const REQUIRED_COMPARED = [
   'design-system-components-sidebar-展示--icon-collapse',
   'design-system-components-sidebar-展示--mixed-content',
   'design-system-components-sidebar-設計規格--state-behavior',
-  'design-system-components-appshell-設計規格--overview',
+  'design-system-components-appshell-設計規格--shell-snapshot',
   'design-system-components-appshell-展示--primary-sidebar',
   STARTER,
 ]

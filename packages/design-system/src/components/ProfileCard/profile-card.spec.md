@@ -163,7 +163,7 @@ DS 預設文案的語言照 `../../lib/i18n/README.md`「Fallback chain」:1 con
 
 ## 為何無 SizeMatrix
 
-固定 320px 寬(「寬度」),Section 高度由內容撐開,沒有 size tier。設計規格頁 = `Overview` + `Inspector`(section 開關)+ `ColorMatrix`(Status 色)+ `StateBehavior`(空值 / 過長文字)+ `Accessibility`;從頭像開卡的用法看展示 `Default`。`SectionMatrix`(完整結構)只給瀏覽器檢查量。
+固定 320px 寬(「寬度」),Section 高度由內容撐開,沒有 size tier。設計規格頁 = `Overview` + `ColorMatrix`(Status 色)+ `StateBehavior`(空值 / 過長文字)+ `Accessibility`;不做 `Inspector`,關掉區段就成了已取消的精簡版,每一段何時出現看 `Overview` 的表;從頭像開卡的用法看展示 `Default`。`SectionMatrix`(完整結構)只給瀏覽器檢查量。
 
 ---
 

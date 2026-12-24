@@ -1,3 +1,5 @@
+// @anatomy-rationale:
+//   ColorMatrix N/A — 只有一組顏色，沒有樣式或狀態可以對照，每個部位的色彩 token 列在「元件檢閱器」。
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Bot, Sparkles } from 'lucide-react'
@@ -106,21 +108,30 @@ export const Overview: Story = {
 export const Inspector: Story = {
   name: '元件檢閱器',
   render: () => {
-    const [hasImage, setHasImage] = React.useState(true)
-    const [hasStep, setHasStep] = React.useState(true)
+    const [hasImage, setHasImage] = React.useState(false)
+    const [hasStep, setHasStep] = React.useState(false)
     const [isLast, setIsLast] = React.useState(false)
-    const [hasPrev, setHasPrev] = React.useState(true)
-    const [hasSkip, setHasSkip] = React.useState(true)
+    const [hasPrev, setHasPrev] = React.useState(false)
+    const [hasSkip, setHasSkip] = React.useState(false)
     // 卡片的按鈕接上元件本來的行為(2026-10-28):上一步 / 下一步換步,略過與「完成」關閉,點錨點再打開
     const [current, setCurrent] = React.useState(2)
     const [open, setOpen] = React.useState(true)
+    // 點開關、焦點移到開關,都等於離開卡片,卡片會收起來;這三種事件不往外傳,卡片才留在畫面上跟著變(按 × 或 Esc 照常關)
+    const keepCardOpen = (event: React.SyntheticEvent) => event.stopPropagation()
 
     return (
       <div className="grid grid-cols-2 gap-8">
-        <ExampleSection title="預覽">
+        <ExampleSection title="預覽" description="一開始只有標題列、內文和下一步。逐項打開，卡片和右側的規格會跟著變。">
           <div className="flex flex-col gap-4 items-start">
             {/* 五個開關是同一組選項 → <CheckboxGroup orientation="horizontal">,水平間距由它自帶(checkbox.spec.md「Orientation」),不手刻 flex-wrap gap */}
-            <CheckboxGroup orientation="horizontal" aria-label="檢閱器開關" className="p-3 bg-muted rounded-md">
+            <CheckboxGroup
+              orientation="horizontal"
+              aria-label="檢閱器開關"
+              className="p-3 bg-muted rounded-md"
+              onPointerDown={keepCardOpen}
+              onClick={keepCardOpen}
+              onFocus={keepCardOpen}
+            >
               <Toggle label="hasImage" value={hasImage} onChange={setHasImage} />
               <Toggle label="hasStep" value={hasStep} onChange={setHasStep} />
               <Toggle label="hasPrev" value={hasPrev} onChange={setHasPrev} />
@@ -147,7 +158,7 @@ export const Inspector: Story = {
           </div>
         </ExampleSection>
 
-        <ExampleSection title="檢閱設定">
+        <ExampleSection title="目前的規格" description="外殼的底色、邊框和陰影沿用 Popover。">
           <DocTable>
               <thead><tr><Th>類別</Th><Th>Token / 值</Th></tr></thead>
               <tbody>
@@ -158,18 +169,22 @@ export const Inspector: Story = {
                 <tr><Td>Width</Td><Td mono>w-80(320px)</Td></tr>
                 <tr><Td>Header padding</Td><Td mono>px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]</Td></tr>
                 <tr><Td>Header typography</Td><Td mono>text-body font-medium</Td></tr>
-                <tr><Td>Media 背景</Td><Td><TokenCell token="--muted" display="bg-muted" /></Td></tr>
-                <tr><Td>Media 比例</Td><Td mono>mediaRatio 預設 16/9(16:9);可覆寫</Td></tr>
+                {hasImage && (
+                  <>
+                    <tr><Td>Media 背景</Td><Td><TokenCell token="--muted" display="bg-muted" /></Td></tr>
+                    <tr><Td>Media 比例</Td><Td mono>mediaRatio 預設 16/9(16:9);可覆寫</Td></tr>
+                  </>
+                )}
                 <tr><Td>Body padding</Td><Td mono>px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]</Td></tr>
                 <tr><Td>Body gap</Td><Td mono>--item-gap-label-desc-reading-lg(Title body-lg → Description body,2px)</Td></tr>
-                <tr><Td>Title typography</Td><Td mono>text-body-lg font-medium text-foreground</Td></tr>
-                <tr><Td>Description typography</Td><Td mono>text-body text-fg-secondary</Td></tr>
+                <tr><Td>Title typography</Td><Td><TokenCell token="--foreground" display="text-body-lg font-medium text-foreground" /></Td></tr>
+                <tr><Td>Description typography</Td><Td><TokenCell token="--fg-secondary" display="text-body text-fg-secondary" /></Td></tr>
                 <tr><Td>Footer padding</Td><Td mono>px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]</Td></tr>
                 <tr><Td>Footer layout</Td><Td mono>justify-between(左 step / 右 actions)</Td></tr>
                 <tr><Td>Footer actions gap</Td><Td mono>gap-2</Td></tr>
-                <tr><Td>Step typography</Td><Td mono>text-body text-fg-secondary tabular-nums</Td></tr>
+                {hasStep && <tr><Td>Step typography</Td><Td><TokenCell token="--fg-secondary" display="text-body text-fg-secondary tabular-nums" /></Td></tr>}
                 <tr><Td>Button size</Td><Td mono>sm(上一步 / 略過 / 下一步 全 sm)</Td></tr>
-                <tr><Td>上一步 / 略過 variant</Td><Td mono>tertiary</Td></tr>
+                {(hasPrev || hasSkip) && <tr><Td>上一步 / 略過 variant</Td><Td mono>tertiary</Td></tr>}
                 <tr><Td>下一步 / 完成 variant</Td><Td mono>primary</Td></tr>
                 <tr><Td>sideOffset</Td><Td mono>8px(對齊 Popover DS 設計準則)</Td></tr>
                 <tr><Td>Layout-space</Td><Td mono>繼承 Popover(鎖 layout-space md;ui-size 跟觸發點那一區)</Td></tr>
@@ -181,30 +196,7 @@ export const Inspector: Story = {
   },
 }
 
-// ── 3. Color ─────────────────────────────────────────────────────────────────
-
-export const ColorMatrix: Story = {
-  name: '色彩對照表',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="區塊色彩對照" description="背景、邊框與陰影沿用 Popover。圖片區另有底色，步驟計數採次要文字色。">
-        <DocTable>
-            <thead><tr><Th>區塊</Th><Th>Token</Th><Th>說明</Th></tr></thead>
-            <tbody>
-              <tr><Td>外殼 bg(繼承 Popover)</Td><Td><TokenCell token="--surface-raised" display="bg-surface-raised" /></Td><Td>浮層背景,比 surface 高一階</Td></tr>
-              <tr><Td>外殼 border</Td><Td><TokenCell token="--border" display="border-border" /></Td><Td>標準邊框</Td></tr>
-              <tr><Td>Media bg(Coachmark own)</Td><Td><TokenCell token="--muted" display="bg-muted" /></Td><Td>illustration / 透明 PNG 底色</Td></tr>
-              <tr><Td>Title</Td><Td><TokenCell token="--foreground" display="text-foreground" /></Td><Td>主文字色</Td></tr>
-              <tr><Td>Description</Td><Td><TokenCell token="--fg-secondary" display="text-fg-secondary" /></Td><Td>次要說明文字</Td></tr>
-              <tr><Td>Step 計數</Td><Td><TokenCell token="--fg-secondary" display="text-fg-secondary" /></Td><Td>footer 左側數字(tabular-nums)</Td></tr>
-            </tbody>
-          </DocTable>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-// ── 4. Size ──────────────────────────────────────────────────────────────────
+// ── 3. Size ──────────────────────────────────────────────────────────────────
 
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
@@ -227,7 +219,7 @@ export const SizeMatrix: Story = {
   ),
 }
 
-// ── 5. State / Multi-step Behavior ───────────────────────────────────────────
+// ── 4. State / Multi-step Behavior ───────────────────────────────────────────
 
 // 單步與多步的卡片讀者在展示頁操作,這裡只列頁腳怎麼變
 export const StateBehavior: Story = {

@@ -240,9 +240,9 @@ Slider 沒有獨立的 `readOnly` prop;放進 `<Field mode="readonly">` 或 `<Fi
 
 ---
 
-## Inspector 用途
+## 為何無 Inspector
 
-Inspector 提供 `min` / `max` / `step` / `defaultValue` × `size` 即時調整;色彩綁定、鍵盤等對照題由各 matrix story 覆蓋。對應 anatomy story:`Overview` + `Inspector` + `ColorMatrix` + `SizeMatrix` + `StateBehavior` + `Accessibility`。
+只有軌道和把手,切得出的樣子都已並排在別頁:單值與區間在 `Overview`,三種高度在 `SizeMatrix`,停用的顏色在 `ColorMatrix`,步階在 `Accessibility`。對應 anatomy story:`Overview` + `ColorMatrix` + `SizeMatrix` + `StateBehavior` + `Accessibility`。
 
 ---
 

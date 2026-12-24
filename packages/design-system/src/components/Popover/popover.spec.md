@@ -196,7 +196,7 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 
 `Inspector` 切換 PopoverContent 六個關鍵維度:`side` / `align`(12 種定位組合;撞到視窗邊自動翻到另一側)、`sideOffset`(與 trigger 距離)、`width`(288 / 320 / 384)、`showHeader` / `showFooter`。浮層內容 = 範例共用的「依狀態篩選」(`../../stories-helpers/scene/status-filter-popover.tsx`,展示 / 設計規格 / 設計原則同一份)。Header / Body / Footer padding 屬 `overlay-surface`,由 `ColorMatrix` 的 token 表 + 該 pattern spec 覆蓋。
 
-對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix` + `SizeMatrix`(寬度 `width` 對照表 + `sideOffset`) + `StateBehavior`(open / close / animation) + 元件特有 `EditableTitleHeader`(可編輯標題的標題列) + `Accessibility`;另有 test-only `EditableTitleHeaderProbe`(× 讀屏名稱與可編輯標題列幾何的量測,不進側欄與文件頁)。
+對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix` + `SizeMatrix`(寬度 `width` 對照表) + `StateBehavior`(open / close / animation) + 元件特有 `EditableTitleHeader`(可編輯標題的標題列) + `Accessibility`;另有 test-only `EditableTitleHeaderProbe`(× 讀屏名稱與可編輯標題列幾何的量測,不進側欄與文件頁)。
 
 ---
 

@@ -15,7 +15,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <DocText>錯過通知也能照常工作時，用 Toast。一次處理多筆就合成一則，寫出總數，明細留在頁面上，例如<StoryLink kind="Design System/Components/Toast/展示" name="點擊觸發通知">匯入資料</StoryLink>。</DocText>
         <DocText>全部完成用 success，略過幾筆用 warning，整批失敗用 error。複製完成用 neutral，已排入佇列用 info。</DocText>
-        <DocText>最多放一個動作，而且不按也找得到同一條路。封存後還能到「已封存」找回對話，通知裡才放<StoryLink kind="Design System/Components/Toast/設計規格" name="狀態行為">「復原」捷徑</StoryLink>。</DocText>
+        <DocText>最多放一個動作，而且不按也找得到同一條路。封存後還能到「已封存」找回對話，通知裡才放<StoryLink kind="Design System/Components/Toast/設計規格" name="元件檢閱器">「復原」捷徑</StoryLink>。</DocText>
       </UsageSection>
       <UsageSection kind="whenNot">
         <DocText>純訊息停留 4 秒，帶動作時延長到 10 秒，畫面也只留最近 3 則。核准請求可能就這樣錯過，要留在待辦清單，Toast 只提供「查看」入口。</DocText>

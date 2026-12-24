@@ -8,8 +8,8 @@
     },
     {
       "key": "stories|design-system-components-appshell-設計規格--overview",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-597 / BL-598 DescriptionList 水平列對第一行",
-      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【B 單盒結構,看起來一樣】差 1–2 共 893 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 418 → 429、幾何 225、class 209、style 107、像素 899、最大差 7。(二)【BL-597 / BL-598】dl 包 7b464845f、9bd437d1c(合回 0d3647972):DescriptionItem 水平列由 items-baseline 改 items-start(錨線 = 文字一行,description-list.tsx 檔頭「標籤與值的對齊」),dd 加值裡 Tag 的收法 VALUE_TAG_LINE。AppShell 議題詳情(_demo-helpers.tsx IssueDetail「負責人 / 截止日」兩列)的值是純文字,兩邊同字級同行高、從同一個頂開始,基線不變;只有那兩列的列與 dd 的 class 變了,畫面不變。實量(參考 = main 2f991b841 乾淨建置 → 候選 41635a43a 乾淨建置,同一台機器):元素 418、幾何 0、class 4、style 0、像素 0(CI run 49810753845 該則同樣沒宣告卻有變);同一版 BL-634(bl634 包,宣告清單同一則只能生效一筆,併在這裡):bl634 包(基底 = 整合 cd291fa6c):chrome-header.tsx 單列與 leadingRail 兩種模式加 pt-px —— 頁首總高(md 48 / lg 56)照舊含 1px 底線,上方 1px 內距抵回底線那 1px,置中格 47 → 46、內容往下 0.5px 落到整數像素(28px 鈕上緣 9.5 → 10、24px 標題 11.5 → 12;header-canonical.spec.md「3. Vertical rhythm」),頁首總高、底線位置與相鄰對齊不變,這一則的AppShell 的 Sidebar 頂列、主頁首 / 右側面板標頭跟著往下 0.5px。參考 main 2f991b841 → 候選 = 本包乾淨建置(已含本條原本的改動)實量合計:元素 418、幾何 17、class 7、style 0、像素 0;class 樣本 3 筆裡 3 筆是 ChromeHeader 多一條 pt-px、幾何樣本 4 筆裡 4 筆是頁首內容 .50 → .00(往下 0.5px)。兩件的實量是各自分開量的、參考建置不同;兩件疊在一起對 main 的合計數由 tbl 包重跑像素基線後補在這一筆(BL-011)。;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
+      "change": "0.1.0-beta.168 AppShell 範例收斂",
+      "reason": "【AppShell 範例收斂】範例內容換了,不是外框或表格變了:這一則改成主側欄與主標頭兩種版面的對照圖(原「版面模式圖解」那一則併進來),不再畫資料表;原本的整頁外框搬到只供量測的 shell-snapshot,0.1.0-beta.167 沒有那一則,不在比對範圍。實量(對 2f991b841):元素 418 → 143、幾何 50、class 41、style 13、像素 215325"
     },
     {
       "key": "stories|design-system-components-appshell-展示--aside-header-tabs",
@@ -518,8 +518,8 @@
     },
     {
       "key": "stories-lg|design-system-components-datatable-設計規格--overview",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 2080 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 345 → 356、幾何 241、class 226、style 115、像素 2086、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
+      "change": "0.1.0-beta.168 DataTable 範例收斂",
+      "reason": "【DataTable 範例收斂】範例內容換了,不是表格變了:原本最上面放一張示範表,跟元件檢閱器同一種表;改成只留「表格結構」說明表,實際的表到檢閱器看,這一則不再畫資料表。實量(對 2f991b841):元素 345 → 146、幾何 53、class 46、style 27、像素 154767"
     },
     {
       "key": "stories-lg|design-system-components-datatable-設計原則--virtual-scroll-rule",
@@ -753,8 +753,8 @@
     },
     {
       "key": "stories|design-system-components-datatable-設計規格--overview",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 1732 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 345 → 356、幾何 241、class 226、style 115、像素 1738、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
+      "change": "0.1.0-beta.168 DataTable 範例收斂",
+      "reason": "【DataTable 範例收斂】範例內容換了,不是表格變了:原本最上面放一張示範表,跟元件檢閱器同一種表;改成只留「表格結構」說明表,實際的表到檢閱器看,這一則不再畫資料表。實量(對 2f991b841):元素 345 → 146、幾何 53、class 46、style 27、像素 157421"
     },
     {
       "key": "stories|design-system-components-datatable-設計原則--virtual-scroll-rule",
@@ -1193,8 +1193,8 @@
     },
     {
       "key": "stories|design-system-components-scrollarea-設計規格--overview",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 1123 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265)。實量(對 ff73b1e2):元素 947 → 973、幾何 809、class 695、style 353、像素 1123、最大差 1;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
+      "change": "0.1.0-beta.168 ScrollArea 範例收斂",
+      "reason": "【ScrollArea 範例收斂】範例內容換了,不是表格或捲動區變了:原本用商品表格示範,改成部位圖與屬性表,這一則不再畫資料表。實量(對 2f991b841):元素 947 → 256、幾何 163、class 150、style 72,頁面高度不同,像素不比"
     },
     {
       "key": "stories|design-system-components-scrollarea-設計規格--orientation-behavior",

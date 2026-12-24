@@ -7,6 +7,7 @@
 //   SizeMatrix N/A — Notice 是 Toast / Alert 共用的 layout primitive,固定
 //     md tier(text-body 14px、px-4 py-3、gap-2、icon 16px),不隨 density 縮放
 //     ——通知是跨 density 一致的訊息載體,單一 size。Inspector 已展示尺寸藍圖。
+//   StateBehavior N/A — 關閉按鈕的有無與長文字的換行,都在「元件檢閱器」用開關切換。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { SUBTLE_ICON_COLOR, type NoticeVariant } from './notice'
@@ -18,7 +19,6 @@ import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-grou
 import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -49,20 +49,22 @@ const variantIcon = (v: NoticeVariant) => (v === 'neutral' ? null : STATUS_ICON[
 // Notice 本身不帶底色與邊框 —— 示範一律放進真的消費者 <Alert>(低調外觀 = 淡底 + 同色邊框 + 圖示色),
 // 不再手抄一份 Alert 的外殼對照表(2026-10-28 前本檔與展示頁各抄一份 SUBTLE_CONTAINER;稽核 L042,登記簿 B07 / B18)。
 
+const LONG_DESCRIPTION = '封存後仍可在「已封存」找回，不會刪除內容。原本分享出去的連結會停用，收到連結的人要重新申請權限。需要繼續編輯的話，先指派新的負責人，再決定要不要封存。'
+
 /**
- * 元件總覽與元件檢閱器共用的示範通知(四個槽位都在:圖示 · 標題 + 說明 · 右側動作 · 右上 ×)。
+ * 元件檢閱器的示範通知(四個槽位都在:圖示 · 標題 + 說明 · 右側動作 · 右上 ×)。
  * 動作鈕與 × 都有作用:封存 = 移除這條並跳 Toast、× = 移除(2026-10-28 前接空函式;登記簿 A16「一堆按鈕都無法正常反應」)。
  */
 function DraftArchiveNotice({
-  variant = 'info', withDescription = true, withAction = true, dismissible = true,
-}: { variant?: NoticeVariant; withDescription?: boolean; withAction?: boolean; dismissible?: boolean }) {
+  variant, withDescription, withAction, dismissible, longText,
+}: { variant: NoticeVariant; withDescription: boolean; withAction: boolean; dismissible: boolean; longText: boolean }) {
   const [shown, setShown] = useState(true)
   if (!shown) return <Button variant="tertiary" onClick={() => setShown(true)}>重新顯示通知</Button>
   return (
     <Alert
       variant={variant}
-      title="3 份草稿超過 30 天沒有更新"
-      description={withDescription ? '封存後仍可在「已封存」找回，不會刪除內容。' : undefined}
+      title={longText ? '「Q3 行銷素材」和「官網改版」裡共有 3 份草稿超過 30 天沒有更新，其中 2 份的負責人已經離開專案' : '3 份草稿超過 30 天沒有更新'}
+      description={withDescription ? (longText ? LONG_DESCRIPTION : '封存後仍可在「已封存」找回，不會刪除內容。') : undefined}
       endContent={withAction ? (
         <Button variant="tertiary" size="xs" onClick={() => { setShown(false); toast({ variant: 'success', title: '已封存 3 份草稿' }) }}>
           封存草稿
@@ -82,11 +84,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="通知結構" description="圖示、右側操作和關閉按鈕都與標題對齊。說明換行時，只有中間的文字區增高。">
-        <DraftArchiveNotice />
-      </ExampleSection>
-
-      <ExampleSection title="Slot 對照">
+      <ExampleSection title="部位" description={<>說明換行時，只有中間的文字區增高。畫面見<StoryLink kind="Design System/Internal/Notice/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>。</>}>
         <DocTable aria-label="Notice 槽位表">
             <thead>
               <tr>
@@ -213,19 +211,21 @@ function NoticeInspector() {
   const [hasDescription, setHasDescription] = useState(true)
   const [hasEndContent, setHasEndContent] = useState(true)
   const [dismissible, setDismissible] = useState(true)
+  const [longText, setLongText] = useState(false)
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-[calc(var(--layout-space-loose)*2)] max-w-5xl">
       {/* Left: live preview */}
       <ExampleStack>
-        <ExampleSection title="即時預覽">
+        <ExampleSection title="即時預覽" description={<>關閉按鈕要有 <code>onDismiss</code> 且 <code>dismissible</code> 不為 false 才出現，按下後由外層移除通知。按鈕各狀態的顏色見 Alert 的<StoryLink kind="Design System/Components/Alert/設計規格" name="狀態行為">狀態行為</StoryLink>。</>}>
           {/* 切任何設定就重新掛上(key),按過「封存草稿」或 × 移除後切一下就回來 */}
           <DraftArchiveNotice
-            key={[variant, hasDescription, hasEndContent, dismissible].join('|')}
+            key={[variant, hasDescription, hasEndContent, dismissible, longText].join('|')}
             variant={variant}
             withDescription={hasDescription}
             withAction={hasEndContent}
             dismissible={dismissible}
+            longText={longText}
           />
         </ExampleSection>
 
@@ -236,9 +236,9 @@ function NoticeInspector() {
               {variantIcon(variant) && (
                 <tr><Th scope="row">前置圖示</Th><Td>16px，<code>{SUBTLE_ICON_COLOR[variant]}</code>，距標題 <code>gap-2</code>（8px）</Td></tr>
               )}
-              <tr><Th scope="row">標題</Th><Td><code>text-body</code>（14px），行高 1.5，{hasDescription ? <code>font-medium</code> : '一般字重'}</Td></tr>
+              <tr><Th scope="row">標題</Th><Td><code>text-body</code>（14px），行高 1.5，{hasDescription ? <code>font-medium</code> : '一般字重'}，超出一行時省略尾端</Td></tr>
               {hasDescription && (
-                <tr><Th scope="row">說明</Th><Td><code>text-body</code>、<code>text-fg-secondary</code>，與標題間距用 <code>--item-gap-label-desc-reading</code></Td></tr>
+                <tr><Th scope="row">說明</Th><Td><code>text-body</code>、<code>text-fg-secondary</code>，與標題間距用 <code>--item-gap-label-desc-reading</code>，太長就換行、保留全文</Td></tr>
               )}
               {(hasEndContent || dismissible) && (
                 <tr>
@@ -270,11 +270,12 @@ function NoticeInspector() {
 
         <ExampleSection title="顯示內容">
           {/* 檢閱器的開關用 DS Checkbox(原生 <input type="checkbox"> 換掉 —— 範例只用 DS 元件,登記簿 B01 / B13);
-              三個開關是同一組選項 → <CheckboxGroup>,列距由 SelectionItem py 給(checkbox.spec.md「Canonical 鐵律:零外部 gap」) */}
+              四個開關是同一組選項 → <CheckboxGroup>,列距由 SelectionItem py 給(checkbox.spec.md「Canonical 鐵律:零外部 gap」) */}
           <CheckboxGroup aria-label="顯示內容">
             <Checkbox size="sm" label={<span className="font-mono">description</span>} checked={hasDescription} onCheckedChange={(v) => setHasDescription(v === true)} />
             <Checkbox size="sm" label={<span className="font-mono">endContent</span>} checked={hasEndContent} onCheckedChange={(v) => setHasEndContent(v === true)} />
             <Checkbox size="sm" label={<span className="font-mono">dismissible</span>} checked={dismissible} onCheckedChange={(v) => setDismissible(v === true)} />
+            <Checkbox size="sm" label="長文字" checked={longText} onCheckedChange={(v) => setLongText(v === true)} />
           </CheckboxGroup>
         </ExampleSection>
       </ExampleStack>
@@ -347,43 +348,6 @@ export const VariantIconMap: Story = {
           </tbody>
         </DocTable>
     </ExampleSection>
-  ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   4. StateBehavior
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-export const StateBehavior: Story = {
-  name: '狀態行為',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="顯示或隱藏關閉按鈕" description={<>提供 onDismiss 且 dismissible 不為 false 時才顯示按鈕。按下後由外層移除通知。按鈕各狀態的顏色見 Alert 的<StoryLink kind="Design System/Components/Alert/設計規格" name="狀態行為">狀態行為</StoryLink>。</>}>
-        <div className="grid grid-cols-2 gap-3 max-w-3xl">
-          <ExampleGroup>
-            <SpecLabel as="p">dismissible + onDismiss</SpecLabel>
-            <div>
-              <DraftArchiveNotice withDescription={false} withAction={false} />
-            </div>
-          </ExampleGroup>
-          <ExampleGroup>
-            <SpecLabel as="p">dismissible=false</SpecLabel>
-            {/* 不該被關掉的情境 = 維護公告(稽核 M011:原本拿「變更已儲存」—— 儲存成功該跳 Toast,登記簿 B26) */}
-            <Alert variant="warning" title="今晚 11 點起暫停儲存一小時" dismissible={false} />
-          </ExampleGroup>
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="長標題與說明換行" description="標題超出一行時省略尾端，說明保留全文。">
-        <div className="max-w-md">
-          <Alert
-            variant="warning"
-            title="行銷素材資料夾已用掉 95% 的儲存空間，照目前的上傳速度，預計 3 天後用完"
-            description="空間用完後，所有成員都無法上傳檔案，已有的檔案仍可檢視和下載。請清空垃圾桶、刪除不需要的影片，或升級方案。"
-          />
-        </div>
-      </ExampleSection>
-    </ExampleStack>
   ),
 }
 

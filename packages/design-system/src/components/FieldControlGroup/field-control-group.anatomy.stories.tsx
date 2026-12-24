@@ -10,7 +10,7 @@ import { Select } from '@/design-system/components/Select/select'
 import { Input } from '@/design-system/components/Input/input'
 import { Button } from '@/design-system/components/Button/button'
 import { OPERATOR_REGISTRY } from '@/design-system/components/DataTable/filter-operators'
-import { DocText, ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<typeof FieldControlGroup> = {
   title: 'Design System/Components/FieldControlGroup/設計規格',
@@ -74,13 +74,7 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack className="max-w-[420px]">
-      <ExampleSection title="可編輯" description="預設層級為 2，滑過時升為 3，聚焦或選單開啟時升為 4。">
-        <FieldControlGroup width="fill">
-          <Select width={120} options={FIELDS} defaultValue="name" aria-label="篩選欄位" />
-          <Input className="flex-1" defaultValue="無線滑鼠" aria-label="篩選值" />
-        </FieldControlGroup>
-      </ExampleSection>
-      <ExampleSection title="整組停用" description="每格分別設為 disabled。外框與中間分隔線仍保留，每一格的層級都降為 0，滑過也不變。">
+      <ExampleSection title="整組停用" description="每格分別設為 disabled。外框與中間分隔線仍保留。可編輯的格子預設層級為 2，滑過時升為 3，聚焦或選單開啟時升為 4。停用後都降為 0，滑過也不變。">
         <FieldControlGroup width="fill">
           <Select width={120} options={FIELDS} defaultValue="name" disabled aria-label="篩選欄位" />
           <Input className="flex-1" defaultValue="無線滑鼠" disabled aria-label="篩選值" />
@@ -119,12 +113,9 @@ export const StateBehavior: Story = {
 export const Accessibility: Story = {
   name: '無障礙與鍵盤',
   render: () => (
-    <ExampleSection title="逐格移動焦點" description="按 Tab 依序移到篩選欄位、篩選條件和篩選值，Shift + Tab 往回移。外層只排列，不加群組角色，每一格分別提供名稱。" className="max-w-[520px]">
-      <FieldControlGroup width="fill">
-        <Select width={120} options={FIELDS} defaultValue="sku" aria-label="篩選欄位" />
-        <Select width={100} options={OPS} defaultValue="is" aria-label="篩選條件" />
-        <Input className="flex-1" defaultValue="KB-031" aria-label="篩選值" />
-      </FieldControlGroup>
-    </ExampleSection>
+    <TutorialList>
+      <li>按 Tab 依序移到每一格，Shift + Tab 往回移。可在<StoryLink kind="Design System/Components/FieldControlGroup/設計規格" name="元件總覽">篩選條件的三格</StoryLink>試試。</li>
+      <li>外層只排列，不加群組角色。每一格用 <code>aria-label</code> 分別提供名稱。</li>
+    </TutorialList>
   ),
 }

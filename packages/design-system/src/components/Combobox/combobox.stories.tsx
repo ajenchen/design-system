@@ -229,7 +229,7 @@ function ArticleTagsField() {
     </div>
   )
 }
-// 只供量測(視覺標準圖量搜尋框接在最後一顆標籤後面):讀者看設計規格「狀態行為」的換行那一段
+// 只供量測(視覺標準圖量搜尋框接在最後一顆標籤後面):讀者在設計規格「元件檢閱器」打開 Wrap 與欄位內搜尋
 export const SearchableInlineWrap: Story = {
   name: '欄位內搜尋 × 換行',
   tags: ['test-only'],
