@@ -42,7 +42,7 @@ function controls(world: HTMLElement, origin: DOMRect, unit: number) {
         area.left = bounds(el).left
         area.right = area.left + text * maxLabelScale
       }
-      return { el, area, card: el.matches('.uf-card'), ratio: Number(el.style.scale) }
+      return { el, area, card: el.matches('.uf-card'), title: el.matches('h3'), ratio: Number(el.style.scale) }
     },
   )
   // The text of a note keeps its size on screen around the point it hangs from.
@@ -277,6 +277,8 @@ function camera(
       if (label.ratio === ratio || (endFrame && !near(label.area))) continue
       if (label.card && notes !== 'text') continue
       label.el.style.scale = String(ratio)
+      // A title keeps its size on screen, so a frame that grows has room for more of it.
+      if (label.title) label.el.style.maxWidth = 100 / ratio + '%'
       label.ratio = ratio
     }
     // A dot only makes sense next to its text. While any of that lies outside

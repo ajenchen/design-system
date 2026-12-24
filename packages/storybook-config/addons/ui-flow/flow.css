@@ -322,12 +322,14 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
 .uf-app .uf-frame a.uf-play:hover {
   color: var(--uf-blue);
 }
+/* As long as its text, but never past the edge of its frame on screen. Zooming
+   sets that limit. */
 .uf-frame h3 {
-  max-width: 62%;
+  width: max-content;
+  min-width: 62%;
   position: absolute;
   bottom: 100%;
   left: 0;
-  right: 0;
   gap: var(--uf-inset);
   transform-origin: bottom left;
   white-space: nowrap;
@@ -342,7 +344,8 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
 .uf-world[data-overview='true'] .uf-frame h3 {
   height: 24px;
   align-items: flex-end;
-  max-width: 42.5%;
+  width: 42.5%;
+  min-width: 0;
   font-size: var(--font-caption-size);
   overflow: hidden;
 }
@@ -393,6 +396,7 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   margin-inline-end: calc(-1 * var(--uf-compact));
 }
 .uf-frame h3 span {
+  flex: none;
   overflow: hidden;
   max-width: 4ch;
   font-size: var(--font-caption-size);
