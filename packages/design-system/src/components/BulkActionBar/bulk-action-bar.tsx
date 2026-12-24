@@ -85,11 +85,11 @@ export interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement>
 //
 // 浮起 / fixed positioning 由 consumer wrap 決定(BulkActionBar 不限定 placement)。
 
-/** 看得出字、不是切換鈕、不是 asChild 的 `<Button>` = 收起時的選單項推得出來 */
+/** 看得出字、不是切換鈕、不是 asChild 的 `<Button>` = 收起時的選單項推得出來。產品自己寫 `hidden` 藏起來的不收、原樣畫(不出現在列上,也不進「⋯」) */
 function isPlainButton(node: React.ReactNode): node is React.ReactElement<ButtonProps> {
   if (!React.isValidElement<ButtonProps>(node) || node.type !== Button) return false
-  const { asChild, pressed, children, 'aria-label': ariaLabel } = node.props
-  return !asChild && pressed === undefined && Boolean(children || ariaLabel)
+  const { asChild, pressed, hidden, children, 'aria-label': ariaLabel } = node.props
+  return !asChild && !hidden && pressed === undefined && Boolean(children || ariaLabel)
 }
 
 /**
