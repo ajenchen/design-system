@@ -38,7 +38,7 @@ const sampleEvents: CalendarEvent[] = [
   { id: 'e6', title: '機房搬遷', start: `${thisMonth}-24`, end: `${thisMonth}-28`, color: 'red', allDay: true },
 ]
 
-// 日期格二擇一、事件方塊三擇一:可點就接回調(型別層必填;事件方塊是 eventDetail 內建詳情或 onEventClick),不可點就寫 readOnlyDates / readOnlyEvents
+// 日期格可點就接 onDateClick,不可點就寫 readOnlyDates;事件方塊一律點得開,eventDetail(內建詳情)與 onEventClick 必擇一
 //(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。右上角「新事件」是全域新增入口,onCreateEvent 與 hideCreate(頁面已有新增入口)二擇一(同段「新事件」那條,M23(f))。
 // 規格頁的可點範例也給**真的結果**(CalendarDemo:點事件開內建詳情、點日期 / 新事件開「新增事件」對話框、送出跳 Toast),與展示頁同一個示範殼。
 
@@ -88,7 +88,7 @@ const OVERVIEW_PARTS: [string, string][] = [
 const OVERVIEW_PROPS: [string, string][] = [
   ['events', '提供事件清單。每筆的結束時間 end 不包含在事件範圍內。'],
   ['onDateClick / readOnlyDates', '選擇點日期新增事件，或讓日期格唯讀。'],
-  ['eventDetail / onEventClick / readOnlyEvents', '可用內建詳情、自訂點擊動作或唯讀。用 shouldOpenDetail 決定哪些事件開啟內建詳情。'],
+  ['eventDetail / onEventClick', '事件都點得開：用內建詳情，或自訂點擊動作。用 shouldOpenDetail 決定哪些事件開啟內建詳情。'],
   ['onCreateEvent / hideCreate', '設定「新事件」的動作。頁面已有新增入口時可隱藏按鈕。'],
   ['renderEventTile', '自訂事件外觀，高度維持一列。'],
   ['loading', '載入時在格內顯示骨架，預設關閉。'],
@@ -155,7 +155,7 @@ export const Inspector: Story = {
   },
   // weekStartsOn 預設不傳 = 從語系推(zh-TW / en-US / ja-JP / en-IL 週日、en-GB 週一;calendar.spec.md「資料語意」週起始日【WS(定)】)。
   // 三個選用設定預設關(calendar.spec.md「API(第一段)」);en-IL = 週末是週五、週六的語系(CLDR),開 hideWeekends 時藏的是那兩天。
-  // readOnlyEvents:事件方塊整個唯讀(長條與有時段的列都不亮、不是按鈕;calendar.spec.md「日期格與事件方塊:可點或唯讀」)。
+  // readOnly:每一筆事件都標唯讀 —— 長相不變、照樣點得開,詳情每一欄只能看、沒有「刪除」(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。
   args: {
     locale: LOCALE,
     events: sampleEvents,
@@ -163,7 +163,7 @@ export const Inspector: Story = {
     hideWeekends: false,
     showWeekNumbers: false,
     loading: false,
-    readOnlyEvents: false,
+    readOnly: false,
     flush: false,
     // 檢視(calendar-views.spec.md「API」):預設只有月 = 元件不傳 views 時的樣子;勾兩種以上才畫切換鈕
     views: ['month'],
@@ -176,7 +176,7 @@ export const Inspector: Story = {
     defaultView: { control: 'select', options: ['month', 'week', 'day', 'agenda'] },
     scrollTime: { control: 'select', options: ['00:00', '07:00', '09:00', '13:00'] },
     agendaDayCount: { control: { type: 'number', min: 1, max: 31, step: 1 } },
-    readOnlyEvents: { control: 'boolean' },
+    readOnly: { control: 'boolean' },
     // 外殼(calendar.spec.md「外殼」【FRAME-FLUSH(定)】):flush = 貼邊(容器那三邊不給內距、工具列自己帶 loose、不畫框);關 = 有框
     flush: { control: 'boolean' },
     // 帶 mapping(數字對數字):沒有 mapping 時 Storybook 依元件型別轉換網址參數(?args=weekStartsOn:1),這個聯集型別轉不過去、整個參數被丟掉(實測)
@@ -208,7 +208,7 @@ export const Inspector: Story = {
         agendaDayCount={args.agendaDayCount}
         defaultReferenceDate={now}
         today={args.today}
-        events={args.events}
+        events={args.readOnly ? args.events?.map((event) => ({ ...event, readOnly: true })) : args.events}
         weekStartsOn={args.weekStartsOn}
         locale={args.locale}
         todayLabel={args.todayLabel || TOOLBAR_WORDS[args.locale ?? LOCALE]?.todayLabel}
@@ -223,7 +223,6 @@ export const Inspector: Story = {
         hideWeekends={args.hideWeekends}
         showWeekNumbers={args.showWeekNumbers}
         loading={args.loading}
-        readOnlyEvents={args.readOnlyEvents}
         flush={args.flush}
       />
     </div>
@@ -305,7 +304,7 @@ export const ColorMatrix: Story = {
                 <tr>
                   <Td>滑過日期格</Td>
                   <Td mono>cursor-pointer</Td>
-                  <Td>日期格可點時，滑過不變色，只出現手形游標。指到事件時只有那個事件變色。指到唯讀的事件時游標是箭頭，點了沒有反應。鍵盤焦點框照常顯示。</Td>
+                  <Td>日期格可點時，滑過不變色，只出現手形游標。指到事件時只有那個事件變色。鍵盤焦點框照常顯示。</Td>
                 </tr>
                 <tr>
                   <Td>唯讀的格（readOnlyDates）</Td>
@@ -338,7 +337,7 @@ export const ColorMatrix: Story = {
 
         <ExampleSection
           title="事件視覺 token"
-          description="長條用 CAT_EVENT，唯讀用 CAT_SUBTLE，時段色條用 CAT_ACCENT。兩種事件的文字都從左側 8px 處開始。"
+          description="長條用 CAT_EVENT，時段色條用 CAT_ACCENT。兩種事件的文字都從左側 8px 處開始。"
         >
           <DocTable>
               <thead>
@@ -362,17 +361,17 @@ export const ColorMatrix: Story = {
                 <tr>
                   <Td>neutral（不屬於任何類別）</Td>
                   <Td mono><TokenLines lines={['bg-secondary text-foreground', 'hover:bg-secondary-hover']} /><br /><TokenLines lines={['bg-[var(--color-neutral-9)]']} /></Td>{/* @primitive-color-allow: 規格對照文字,寫的是 calendar-event-piece.tsx 色條真的用的顏色(calendar.spec.md「中性灰事件」),這一格不套這個 class */}
-                  <Td>例如全公司的假日。前兩行是長條，底色與 Tag 的 neutral 相同，滑過換成 <code>--secondary-hover</code>。最後一行是色條。唯讀時只有底與字。</Td>
+                  <Td>例如全公司的假日。前兩行是長條，底色與 Tag 的 neutral 相同，滑過換成 <code>--secondary-hover</code>。最後一行是色條。</Td>
                 </tr>
                 <tr>
-                  <Td>滑過（可點時）</Td>
+                  <Td>滑過</Td>
                   <Td mono><TokenLines lines={[BAR_HOVER_CLASS_GUIDE, 'hover:bg-neutral-hover']} /></Td>
                   <Td>第一行是長條，換成同色的下一階，淺色主題變深，深色主題變亮。第二行是有時段的事件。格子本身不變色。顏色直接切換，沒有過渡動畫。</Td>
                 </tr>
                 <tr>
-                  <Td>唯讀的事件（readOnlyEvents / 單筆 readOnly）</Td>
-                  <Td mono>CAT_SUBTLE</Td>
-                  <Td>事件沒有詳情可開時使用。長條顏色不變，滑過也不變色，游標是箭頭，點了沒有反應。它不是按鈕，按 F2 進格子時會略過。標題被截斷時仍有提示。</Td>
+                  <Td>唯讀的事件（單筆或來源的 readOnly）</Td>
+                  <Td mono>—</Td>
+                  <Td>沒有權限修改時使用，例如公司假日、訂閱來的行事曆。顏色、游標與滑過都跟其他事件一樣，點了照開詳情，每一欄只能看。</Td>
                 </tr>
                 <tr>
                   <Td>放不下的格</Td>
@@ -436,7 +435,7 @@ export const MonthNavigation: Story = {
 
 // ── 5b. 狀態行為:「+N」清單開著(M15:需要點一下才看得到的狀態,用 play 打開)────────────────────
 // 年度使用者大會那天一天 12 場:格子放不下 → 「+N」;點開 = 以那一格為中心的當天完整清單(calendar.spec.md「「+N」清單浮層」)。
-// 清單超過上限(標題列 + 9 列 + 半列)→ 最後一列切在一半、只有清單捲、標題列不動。「場地布置」是場館排的、唯讀:照樣列出、是純文字。
+// 清單超過上限(標題列 + 9 列 + 半列)→ 最後一列切在一半、只有清單捲、標題列不動。「場地布置」是場館排的、唯讀:跟別筆一樣點得開,詳情只能看。
 const CONFERENCE_DAY = `${thisMonth}-22`
 const conferenceEvents: CalendarEvent[] = [
   { id: 'c0', title: '大會週', start: `${thisMonth}-20`, end: `${thisMonth}-25`, color: 'purple', allDay: true },
@@ -464,7 +463,7 @@ export const MoreListOpen: Story = {
       <div data-story-notes>
         <TutorialList>
           <li><b>位置</b>:以「+N」那一格為中心(水平 + 垂直)蓋在格子上,碰到視窗邊推回、留 8;寬 = 格寬與浮層預設寬取大</li>
-          <li><b>內容</b>:當天全部事件(含格內已畫出來的),順序與格內相同;跨日的「大會週」兩端都斷開、直角;唯讀的「場地布置」照樣列出、是純文字</li>
+          <li><b>內容</b>:當天全部事件(含格內已畫出來的),順序與格內相同;跨日的「大會週」兩端都斷開、直角;唯讀的「場地布置」一樣點得開,詳情只能看</li>
           <li><b>標題列與內距</b>:標準浮層標題列、底下不畫分隔線,內文頂部 0;上下 12、列距 4(同格內)、左右 16</li>
           <li><b>高度</b>:標題列 + 9 列 + 半列;超過時最後一列切在一半,只有清單捲,標題列不動。Esc 關清單、焦點回「+N」</li>
         </TutorialList>
@@ -547,18 +546,18 @@ export const DetailOpen: Story = {
   },
 }
 
-// ── 型別層:事件方塊三擇一(calendar.spec.md「日期格與事件方塊:可點或唯讀」;typecheck:stories 量,不是範例、不匯出)──
-// 每一行少了 @ts-expect-error 就是型別層沒擋(三者同時傳 / 唯讀又有詳情 / 詳情缺必填的 onEventChange 都要是型別錯)。
+// ── 型別層:事件方塊點了開什麼(內建詳情 / 產品自己開,必擇一;calendar.spec.md「日期格與事件方塊:可點或唯讀」;typecheck:stories 量,不是範例、不匯出)──
+// 每一行少了 @ts-expect-error 就是型別層沒擋(兩者同時傳 / 兩者都沒傳 / 詳情缺必填的 onEventChange 都要是型別錯)。
 const noopTypeProbe = () => {}
 const typedDetailProbe: CalendarEventDetail<CalendarEvent> = { onEventChange: noopTypeProbe }
 void [
   // @ts-expect-error eventDetail 與 onEventClick 不能同時傳 —— 除非再帶 shouldOpenDetail(依事件分流,見下方 route-ok;calendar.spec.md「日期格與事件方塊:可點或唯讀」)
   <Calendar key="both" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe }} onEventClick={noopTypeProbe} />,
-  // @ts-expect-error readOnlyEvents 與 eventDetail 不能同時傳(calendar.spec.md「日期格與事件方塊:可點或唯讀」)
-  <Calendar key="readonly" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} readOnlyEvents eventDetail={{ onEventChange: noopTypeProbe }} />,
+  // @ts-expect-error eventDetail 與 onEventClick 兩個都沒傳:事件會點了沒反應(calendar.spec.md「日期格與事件方塊:可點或唯讀」)
+  <Calendar key="neither" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} />,
   // @ts-expect-error eventDetail 缺必填的 onEventChange(M23(f))
   <Calendar key="missing" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ isEditable: () => true }} />,
-  // 三擇一的正常寫法要能過
+  // 正常寫法要能過
   <Calendar key="ok" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={{ onEventChange: noopTypeProbe }} />,
   // 依事件分流(2026-11-29):帶 shouldOpenDetail 時 onEventClick 必填(回 false 的那幾筆交給它;M23(f))
   // @ts-expect-error 帶 shouldOpenDetail 卻沒傳 onEventClick(2026-11-29 新增;M23(f))
@@ -570,10 +569,10 @@ void [
   <Calendar key="typed-detail" onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} eventDetail={typedDetailProbe} />,
   // 「新事件」二擇一(2026-11-29,calendar.spec.md 同段「新事件」那條【維持 U1】):onCreateEvent 或 hideCreate
   // @ts-expect-error onCreateEvent 與 hideCreate 不能同時傳(2026-11-29 新增;calendar.spec.md「新事件」U1)
-  <Calendar key="create-both" hideCreate onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} readOnlyEvents />,
+  <Calendar key="create-both" hideCreate onCreateEvent={noopTypeProbe} onDateClick={noopTypeProbe} onEventClick={noopTypeProbe} />,
   // @ts-expect-error 兩個都不傳(不畫要明示 hideCreate,不能靠不傳回呼;2026-11-29 新增,calendar.spec.md「新事件」U1)
-  <Calendar key="create-none" onDateClick={noopTypeProbe} readOnlyEvents />,
-  <Calendar key="create-hidden" hideCreate onDateClick={noopTypeProbe} readOnlyEvents />,
+  <Calendar key="create-none" onDateClick={noopTypeProbe} onEventClick={noopTypeProbe} />,
+  <Calendar key="create-hidden" hideCreate onDateClick={noopTypeProbe} onEventClick={noopTypeProbe} />,
 ]
 
 // ── 5d. 狀態行為:從「+N」清單開詳情(清單留著、詳情開在旁邊)──────────────────────────────────────

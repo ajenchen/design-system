@@ -40,7 +40,7 @@ import { hasSlotContent } from '@/design-system/lib/slot-content'
  * 一個來源(某一本行事曆、任務、公司活動…)。事件以 `eventSourceId` 指向它的 `id`。
  * - `color`:這個來源的事件沒指定 `color` 時用它(事件自己的 > 來源的 > blue);也是清單裡勾選框的顏色。12 色相之一 ——
  *   沒有 `neutral`:neutral 的意思是「不屬於任何類別」(calendar.spec.md「事件的兩種長相」),來源本身就是一種分類【AI 推導】。
- * - `readOnly`:整個來源唯讀(訂閱來的、沒有編輯權限的):它的事件同單筆 `readOnly` —— 不是按鈕、點了什麼都不發生。
+ * - `readOnly`:整個來源唯讀(訂閱來的、沒有編輯權限的):它的事件同單筆 `readOnly` —— 照樣點得開,詳情每一欄只能看。
  * 顏色、顯示與否是每個人自己的偏好,由產品存(Calendar 的 `eventSourceVisibility` 受控),不寫在來源上。
  */
 export interface CalendarEventSource {

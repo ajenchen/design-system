@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { cn } from '@/lib/utils'
-import { CAT_EVENT, CAT_EVENT_OPEN, CAT_SUBTLE, CAT_ACCENT, CAT_EVENT_NEUTRAL, type CategoricalColor } from '@/design-system/tokens/categorical-color'
+import { CAT_EVENT, CAT_EVENT_OPEN, CAT_ACCENT, CAT_EVENT_NEUTRAL, type CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { calendarPieceWidth } from './calendar-geometry'
@@ -53,9 +53,8 @@ export function resolveEventColor(color: CategoricalColor | undefined): Categori
 // 外層 = 位置(車道 = 事件區第幾列)、寬(跨格長條畫過後面幾格)、命中、角色、鍵盤 —— 預設方塊與 renderEventTile 自訂方塊共用這一個外層
 //(calendar.spec.md「renderEventTile 的鍵盤責任歸屬」);裡面才是長相。
 
-/** 一段事件可點(開事件)或唯讀(什麼都不發生)。唯讀 = readOnlyEvents 或這一筆的 readOnly,由 Calendar 本體的 eventModeOf 一支判斷。 */
-export type EventPieceMode = { readOnly: true } | {
-  readOnly: false
+/** 點一段事件要做什麼(由 Calendar 本體的 eventModeOf 一支給)。每一筆都點得開;唯讀的那一筆一樣,詳情只能看。 */
+export interface EventPieceMode {
   onEventClick: (event: CalendarEvent, details: { anchor: HTMLElement }) => void
   /**
    * 滑鼠主鍵按下這一段的那一刻(click 之前)。只有點了開內建詳情的事件有:詳情開著時按下另一筆(或同一筆),
@@ -104,7 +103,7 @@ interface MonthEventPieceShellProps extends React.HTMLAttributes<HTMLElement> {
   /** 底下墊一層不透明的格子底(預設長相的長條,見 MonthEventPiece) */
   underlay: boolean
   mode: EventPieceMode
-  /** 可點時的讀屏名稱(labels.event 的結果,Calendar 本體算好);唯讀時不用(沒有角色的元素禁止命名) */
+  /** 讀屏名稱(labels.event 的結果,Calendar 本體算好) */
   name: string
   /** 詳情是從這一段 / 這一列開的、而且還開著(掛 data-detail-open;維持滑過色,calendar.spec.md「點清單裡的事件」【AI 推導】) */
   detailOpen: boolean
@@ -117,7 +116,7 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
   // 每一段 / 每一列都帶事件 id:詳情關掉時打開它的那一段不在了(事件被移走)→ 焦點改給事件新位置的方塊(calendar.spec.md「點外面」最後一句)
   const rest = { ...restProps, 'data-calendar-event-id': event.id, 'data-detail-open': detailOpen ? '' : undefined }
   // 可點時的按下(EventPieceMode onEventPress):呼叫端自己的 onPointerDown 照跑,主鍵才交出去
-  const onEventPress = mode.readOnly ? undefined : mode.onEventPress
+  const { onEventPress } = mode
   const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
     restProps.onPointerDown?.(e)
     if (e.button === 0) onEventPress?.(e.nativeEvent)
@@ -141,16 +140,8 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
     underlay && 'bg-canvas bg-[image:linear-gradient(var(--surface),var(--surface))]',
     className,
   )
-  // 「+N」清單裡的一列:原生 <button>(可點)或純文字(唯讀),不帶格陣的屬性(不是格內導覽的 widget、不算在格子的事件裡)
+  // 「+N」清單裡的一列:原生 <button>,不帶格陣的屬性(不是格內導覽的 widget、不算在格子的事件裡)
   if (!placement) {
-    if (mode.readOnly) {
-      // 唯讀照樣列出(清單的目的是讓藏起來的事件看得到),列是純文字、不可點【AI 推導】
-      return (
-        <div ref={ref as React.Ref<HTMLDivElement>} {...rest} style={style} data-calendar-list-row="" onClick={onClick} className={cn(shape, 'cursor-default')}>
-          {children}
-        </div>
-      )
-    }
     return (
       <button
         ref={ref as React.Ref<HTMLButtonElement>}
@@ -170,7 +161,6 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
         // block:列的外框高 = h-[var(--tag-height-md)],與字型無關(calendar.spec.md「「+N」清單浮層」高度與捲動的半列原則以列高 24 算)。<button> 預設 inline-block,
         // 放在 listitem 裡會坐在一行文字的基線上,listitem 高 = max(24, 按鈕基線以上 + 那一行字型的下緣),下緣大的字型把每列撐高 ——
         // 2026-11-26 Linux CI 每個有時段列 25(色條是空 span,按鈕基線落在色條底),9 列累積 7px,最後一列切在 5 不是 12(calendar-month ML-rowh / ML-half)。
-        // 唯讀列是 div,本來就是 block。
         className={cn(shape, 'block w-full text-start cursor-pointer focus-visible:not-data-pointer-focus:focus-ring-inset')}
       >
         {children}
@@ -194,23 +184,6 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
       'data-calendar-covers': placement.covers,
       'data-calendar-lane': placement.lane,
     }
-  if (mode.readOnly) {
-    // 唯讀(readOnlyEvents 或單筆 readOnly):不是按鈕、不進格內導覽(沒有 data-calendar-tile,F2 找不到它)、游標不變(cursor-default 蓋掉可點格子的手形)。
-    // 點它什麼都不發生 —— 不會變成在這天新增【總帳更正 #3】(長條的 DOM 在第一格,格子不略過的話點第 3 天會在第 1 天新增):
-    // 由格子略過(CALENDAR_OWN_CLICK 的 data-calendar-covers),不擋冒泡(擋了會讓別的開著的浮層不關,BL-214 (B))。
-    // 不寫 aria-label:沒有角色的 div 禁止命名(ARIA 1.2 generic 的 name prohibited),事件標題就是它的文字內容。
-    return (
-      <div
-        ref={ref as React.Ref<HTMLDivElement>}
-        {...placed}
-        onClick={onClick}
-        onKeyDown={onKeyDown}
-        className={cn(shape, 'cursor-default')}
-      >
-        {children}
-      </div>
-    )
-  }
   return (
     <div
       ref={ref as React.Ref<HTMLDivElement>}
@@ -264,7 +237,6 @@ export function MonthEventPiece({
   color,
   bar,
   time,
-  hiddenTime = null,
   name,
   mode,
   renderEventTile,
@@ -295,9 +267,7 @@ export function MonthEventPiece({
   bar: { color: CategoricalColor; onFill: boolean }
   /** 畫在標題前的開始時間(已依 locale / eventTimeFormat 格式化);null = 這一段不畫時間(全天、長條的非起點段、窄寬) */
   time: string | null
-  /** 因為欄窄沒畫出來的開始時間;只有唯讀的事件用它(讀屏與滑過提示,見下方 `readOnlyHiddenTime`) */
-  hiddenTime?: string | null
-  /** 可點時的讀屏名稱(labels.event) */
+  /** 讀屏名稱(labels.event) */
   name: string
   mode: EventPieceMode
   renderEventTile?: (event: CalendarEvent, segment: CalendarEventSegment) => React.ReactNode
@@ -339,8 +309,8 @@ export function MonthEventPiece({
     // 每一塊至少一行字(不到 30 分的照 30 分畫、寫一行【SHORT-30(定)】;2026-12-08 前不到 30 分不寫字、提示恆可出現);截斷時才出提示。
     // 開始在 23:30 之後的也是一整行:方塊往下畫過 24:00,不壓回【MIDNIGHT-EXTEND(定)】(calendar-layout.ts layoutTimeDay)—— 方塊一律裝得下一行字,提示只看左右截斷。
     const blockClass = color === 'neutral'
-      ? (mode.readOnly ? CAT_EVENT_NEUTRAL.subtle : cn(CAT_EVENT_NEUTRAL.event, CAT_EVENT_NEUTRAL.open))
-      : (mode.readOnly ? CAT_SUBTLE[color] : cn(CAT_EVENT[color], CAT_EVENT_OPEN[color]))
+      ? cn(CAT_EVENT_NEUTRAL.event, CAT_EVENT_NEUTRAL.open)
+      : cn(CAT_EVENT[color], CAT_EVENT_OPEN[color])
     const lines = block.lines === 2 ? (
       <>
         <div className="flex items-center h-[var(--tag-height-md)]"><span ref={truncationRef} className="min-w-0 truncate">{event.title}</span></div>
@@ -383,25 +353,20 @@ export function MonthEventPiece({
   // 標題連兩個字都放不下時 `time` 傳 null、整個不寫時間(calendar.spec.md「窄寬度」)。
   // 不拆成兩個各自截斷的盒子(那樣時間會被裁成半個字,或標題寬度歸零)。時間的元素帶 data-calendar-time、色條帶 data-calendar-accent(量測用)。
   const isBar = entry.kind === 'bar'
-  // 長條的色:可點 = CAT_EVENT(帶滑過 step-2),唯讀 = CAT_SUBTLE(不帶);neutral = CAT_EVENT_NEUTRAL 的同兩鍵。色條 = CAT_ACCENT / CAT_EVENT_NEUTRAL.accent。
-  // 詳情開著時維持滑過色:CAT_EVENT_OPEN / CAT_EVENT_NEUTRAL.open(只在可點時;唯讀沒有詳情)
+  // 長條的色:CAT_EVENT(帶滑過 step-2);neutral = CAT_EVENT_NEUTRAL 的同一鍵。色條 = CAT_ACCENT / CAT_EVENT_NEUTRAL.accent。
+  // 詳情開著時維持滑過色:CAT_EVENT_OPEN / CAT_EVENT_NEUTRAL.open
   const barClass = color === 'neutral'
-    ? (mode.readOnly ? CAT_EVENT_NEUTRAL.subtle : cn(CAT_EVENT_NEUTRAL.event, CAT_EVENT_NEUTRAL.open))
-    : (mode.readOnly ? CAT_SUBTLE[color] : cn(CAT_EVENT[color], CAT_EVENT_OPEN[color]))
-  // 唯讀、而且欄窄沒畫時間:時間換兩個地方拿得到(calendar.spec.md「窄寬度」)—— 讀屏照念(只給讀屏的字,放在畫時間的同一個位置,念出來跟寬欄一樣)、
-  // 滑過的提示寫「時間 標題」。可以點的不需要:讀屏名稱本來就有時間,點開看得到。
-  const readOnlyHiddenTime = mode.readOnly ? hiddenTime : null
+    ? cn(CAT_EVENT_NEUTRAL.event, CAT_EVENT_NEUTRAL.open)
+    : cn(CAT_EVENT[color], CAT_EVENT_OPEN[color])
   const timeSpan = time !== null ? (
     // 時間 text-fg-secondary、標題 text-foreground【TIMECOLOR(定)】(長條裡兩者都是類別字色 step-7,同一張表的左欄)
     <span data-calendar-time="" className={cn('me-[var(--calendar-gap)]', !isBar && 'text-fg-secondary')}>{time}</span>
-  ) : readOnlyHiddenTime !== null ? <span data-calendar-hidden-time="" className="sr-only">{readOnlyHiddenTime}</span> : null
+  ) : null
   return (
     // 恆 wrap、未截斷 open={false} 靜默(truncated-text.spec.md always-wrap:條件 wrap 會 remount 丟 RO 訂閱)。
-    // 唯讀方塊照樣掛:截斷提示是「資訊揭露」,不是點擊回饋(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」不分可不可點)。
     // 用滑鼠關掉詳情後焦點由程式還給這一段:不跳提示由 DS Tooltip 統一處理(程式搬來、不是 :focus-visible 的焦點不開;
     // ../../patterns/element-anatomy/truncated-text.spec.md「A11y 預設」),本檔不另寫。
-    // 唯讀又沒畫時間:畫面上的字本來就不完整(少了時間),標題沒截斷也給提示。
-    <Tooltip open={isTruncated || readOnlyHiddenTime !== null ? undefined : false}>
+    <Tooltip open={isTruncated ? undefined : false}>
       <TooltipTrigger asChild>
         {/* 墊底只在格陣裡(蓋住格線);清單裡沒有格線,長條直接疊在浮層底上【AI 推導】 */}
         <MonthEventPieceShell {...shell} underlay={isBar && grid !== null}>
@@ -422,14 +387,14 @@ export function MonthEventPiece({
             // 幾何與有底色的來源色條同一份(CALENDAR_BAR_GEOMETRY:離列左 / 上 / 下各 2、寬 2、高 = 列高 − 4、圓角)【BAR-2PX(定),
             // 2026-12-02 取代 BAR(定) 的「字高、上下置中」】;顏色 = 來源 step-6(色條永遠代表來源【CLICKUP-BAR(定)】;沒有來源 → 事件的顏色,
             // CAT_ACCENT;neutral 是 --color-neutral-9)。有沒有底色只差在底色。裝飾,讀屏不念(aria-hidden)。
-            <div {...openMark} className={cn('flex items-center h-full rounded-[inherit] gap-[var(--calendar-gap)] pe-[var(--calendar-text-inset)] text-body font-normal', !mode.readOnly && 'hover:bg-neutral-hover data-[detail-open]:bg-neutral-hover')}>
+            <div {...openMark} className={cn('flex items-center h-full rounded-[inherit] gap-[var(--calendar-gap)] pe-[var(--calendar-text-inset)] text-body font-normal hover:bg-neutral-hover data-[detail-open]:bg-neutral-hover')}>
               <span aria-hidden data-calendar-accent="" className={cn(CALENDAR_BAR_GEOMETRY, accentClass)} />
               <span ref={truncationRef} className="min-w-0 truncate text-foreground">{timeSpan}{event.title}</span>
             </div>
           )}
         </MonthEventPieceShell>
       </TooltipTrigger>
-      <TooltipContent>{readOnlyHiddenTime !== null && `${readOnlyHiddenTime} `}{event.title}</TooltipContent>
+      <TooltipContent>{event.title}</TooltipContent>
     </Tooltip>
   )
 }

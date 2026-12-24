@@ -702,8 +702,8 @@ export function toggleAllDayPatch(
 }
 
 // ── 點事件的去向(2026-11-29;calendar.spec.md「日期格與事件方塊:可點或唯讀」)──────────────────────────────
-// 可點的一筆點了開內建詳情,還是交給產品的 `onEventClick`:有 `eventDetail`、而且 `shouldOpenDetail` 沒有把這一筆排除 → 內建詳情;
-// 其餘 → `onEventClick`(型別層保證這時它一定在)。唯讀(`readOnlyEvents` / 單筆 `readOnly`)在呼叫這一支之前就擋掉了(calendar.tsx eventModeOf)。
+// 點了開內建詳情,還是交給產品的 `onEventClick`:有 `eventDetail`、而且 `shouldOpenDetail` 沒有把這一筆排除 → 內建詳情;
+// 其餘 → `onEventClick`(型別層保證這時它一定在)。唯讀不影響去向:唯讀的那一筆照開,詳情只能看(`calendarEventIsReadOnly`)。
 // 只看明示的參數:`shouldOpenDetail` 不傳 = 全部開內建詳情(M23(f):不看 `onEventClick` 有沒有傳)。判定表:scripts/tests/test-calendar-layout.mjs R1–R5。
 
 /** 開不開內建詳情:hasDetail = 有沒有傳 `eventDetail`;shouldOpenDetail = 依事件分流的那一支(沒傳 = 全部開) */
@@ -797,13 +797,9 @@ export function calendarMonthRangeText(formatter: Intl.DateTimeFormat, start: Da
   return sameStyle ? parts.map((part) => part.value).join('') : `${formatter.format(start)}${connector.text}${formatter.format(end)}`
 }
 
-/** 唯讀:整個月曆唯讀(`readOnlyEvents`)、這一筆唯讀,或它的來源整本唯讀(訂閱來的、沒有編輯權限的) */
-export function calendarEventIsReadOnly(
-  event: { readOnly?: boolean },
-  source: { readOnly?: boolean } | undefined,
-  readOnlyEvents: boolean | undefined,
-): boolean {
-  return readOnlyEvents === true || event.readOnly === true || source?.readOnly === true
+/** 唯讀:這一筆唯讀,或它的來源整本唯讀(訂閱來的、沒有編輯權限的)。照樣點得開,內建詳情每一欄只能看(calendar.spec.md「事件一律點得開」) */
+export function calendarEventIsReadOnly(event: { readOnly?: boolean }, source: { readOnly?: boolean } | undefined): boolean {
+  return event.readOnly === true || source?.readOnly === true
 }
 
 // ── 檢視的順序與預設(calendar-views.spec.md「API」views;BL-435,user 2026-12-11 採乙 + 「預設開月、沒有月才開第一個」)──

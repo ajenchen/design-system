@@ -25,7 +25,7 @@ const now = new Date(2026, 6, 15)
 const thisMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0')
 // 月份標題 / 星期名照讀者的中文產品排(同展示頁 calendar.stories.tsx 的 LOCALE;元件預設 2026-11-24 起也是 'zh-TW',之前是 'en-US');事件名稱也用中文(2026-11-21 前是英文,SIB-PV)。
 const LOCALE = 'zh-TW'
-// 日期格二擇一、事件方塊三擇一:可點就接回調(型別層必填;事件方塊是 eventDetail 內建詳情或 onEventClick),不可點就寫 readOnlyDates / readOnlyEvents
+// 日期格可點就接 onDateClick,不可點就寫 readOnlyDates;事件方塊一律點得開,eventDetail(內建詳情)與 onEventClick 必擇一
 //(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。右上角「新事件」是全域新增入口,onCreateEvent 與 hideCreate(頁面已有新增入口)二擇一(同段「新事件」那條,M23(f))。
 // 原則頁的可點範例也給**真的結果**(CalendarDemo:點事件開內建詳情、點日期 / 新事件開「新增事件」對話框、送出跳 Toast),與展示頁同一個示範殼。
 
@@ -197,8 +197,8 @@ export const ReadOnlyRule: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="分開決定日期與事件能否點選"
-        note="公司假日只供查閱，日期格不接受新增，假日標記也不開詳情。仍能用方向鍵瀏覽日期，新增假日則從工具列進入。"
+        title="日期不能新增，事件照樣點得開"
+        note="公司假日由人資公布。日期格不接受新增，點假日仍可看詳情，欄位不能改。也能用方向鍵瀏覽日期，新增假日則從工具列進入。"
         paragraph={false}
       >
         <ExampleFrame>
@@ -209,13 +209,12 @@ export const ReadOnlyRule: Story = {
               locale={LOCALE}
               today={now}
               readOnlyDates
-              readOnlyEvents
               noun="假日"
               events={[
                 // 全天,end 不含(calendar.spec.md「資料語意」):創立紀念日一天 → end 隔天;年中盤點週四、週五關兩天 → end 週六,畫成一條橫跨兩格的長條
                 // 全公司的假日不屬於任何類別 → 中性灰 neutral(calendar.spec.md「事件的兩種長相」neutral 那條;與展示頁「團隊行事曆」同一筆同一色)
-                { id: 'h1', title: '公司創立紀念日', start: `${thisMonth}-03`, end: `${thisMonth}-04`, color: 'neutral', allDay: true },
-                { id: 'h2', title: '年中盤點(辦公室關閉)', start: `${thisMonth}-23`, end: `${thisMonth}-25`, color: 'neutral', allDay: true },
+                { id: 'h1', title: '公司創立紀念日', start: `${thisMonth}-03`, end: `${thisMonth}-04`, color: 'neutral', allDay: true, readOnly: true },
+                { id: 'h2', title: '年中盤點(辦公室關閉)', start: `${thisMonth}-23`, end: `${thisMonth}-25`, color: 'neutral', allDay: true, readOnly: true, description: '各樓層同步盤點，辦公室不開放。' },
               ] as CalendarEvent[]}
             />
           </div>

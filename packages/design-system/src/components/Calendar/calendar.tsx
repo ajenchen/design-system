@@ -97,7 +97,7 @@ import { ToolbarRadiosContext, useToolbarKeyboard } from '@/design-system/lib/to
  *   2026-11-27 前是框裡的 ChromeHeader 固定高 48 / 56,calendar.spec.md「外殼」)
  * - tokens: [--layout-space-tight(工具列 → 格子區)/ --layout-space-loose(貼邊擺法時工具列左右內距), --tag-height-md(h-[var(--tag-height-md)] / min-w-[var(--tag-height-md)]), --divider, --info, --neutral-hover,
  *   --fg-secondary / --foreground(有時段事件的時間 / 標題【TIMECOLOR(定)】;星期列的字 = --fg-secondary、不畫底色【WEEKDAY-HEAD-PLAIN(定)】), --calendar-accent-w / --calendar-accent-inset(色條寬 2、離方塊左 / 上 / 下 2,calendar-geometry.ts【BAR-2PX(定)】), --radius-sm(色條圓頭,radius.css 短邊 ≤ 10px),
- *   categorical-color.ts(長條 CAT_EVENT / 唯讀 CAT_SUBTLE / 色條 CAT_ACCENT;neutral CAT_EVENT_NEUTRAL)]
+ *   categorical-color.ts(長條 CAT_EVENT / 色條 CAT_ACCENT;neutral CAT_EVENT_NEUTRAL)]
  * - 幾何常數: ./calendar-geometry.ts(格內所有空隙、文字內距、色條寬、格最小高、週數欄寬、窄寬度門檻、每格列數 k 的算式、跨日長條的寬;元件內變數 --calendar-*)
  * - 時間字: Intl.DateTimeFormat(locale, eventTimeFormat ?? DatePicker/range-format.ts DEFAULT_TIME_FORMAT_OPTIONS = { hour: 'numeric', minute: '2-digit' })
  *   (12 / 24 跟語系,DATE-TIME(定)2026-11-26;calendar.spec.md「資料語意」時間顯示;zh-TW「上午10:00」)
@@ -218,7 +218,6 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   events = [],
   eventSources,
   eventSourceVisibility,
-  readOnlyEvents,
   onEventClick,
   eventDetail,
   shouldOpenDetail,
@@ -293,12 +292,10 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   }
   // 議程天數:小於 1 或不是數字當 1(一次至少一天)
   const agendaDays = Number.isFinite(agendaDayCount) ? Math.max(1, Math.floor(agendaDayCount)) : 7
-  // 可點與否只看明示的 readOnlyDates / readOnlyEvents(M23(f);型別層保證沒宣告唯讀時回調一定在,
-  // 見 ./calendar-props.tsx CalendarDateCellProps / CalendarEventTileProps)。
+  // 日期格可不可點只看明示的 readOnlyDates(M23(f);型別層保證沒宣告唯讀時回調一定在,見 ./calendar-props.tsx CalendarDateCellProps)。
   const datesInteractive = !readOnlyDates
-  // 「這一筆唯讀」只用這一支判斷(M37:直接量性質 = 整個月曆的事件唯讀 readOnlyEvents,或這一筆唯讀 event.readOnly):
-  // 唯讀 = 不是按鈕、不亮、不進格內導覽、點了什麼都不發生(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。
-  // 可點時:三擇一(CalendarEventTileProps),分支只看明示的欄位 —— 開不開內建詳情(openDetail,./calendar-detail-state.ts)只問
+  // 事件一律點得開(calendar.spec.md「事件一律點得開」):開內建詳情或交給產品二擇一(CalendarEventTileProps),
+  // 分支只看明示的欄位 —— 開不開內建詳情(openDetail,./calendar-detail-state.ts)只問
   // calendar-layout.ts calendarEventOpensDetail(有 eventDetail、而且 shouldOpenDetail 沒有把這一筆排除);其餘一律交 onEventClick ——
   // 型別層保證這時它一定在(只有 onEventClick,或帶 shouldOpenDetail 時必填;M23(f) 不看回調在不在)。
   // 來源(calendar-parts.spec.md「來源」,BL-112):事件以 eventSourceId 指向 eventSources 的一筆;唯讀與顏色只經 calendar-layout.ts 的純函式判
@@ -317,12 +314,13 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   }
   // 開內建詳情的事件多掛「按下」:詳情開著時按下另一筆照升版前的時序先關、click 再開(./calendar-detail-state.ts pressDetailOpener)。
   // 跟著 click 的去向走(去向 = openDetail 才掛),開不開詳情仍只由下面那一處 calendarEventOpensDetail 決定
-  const withDetailPress = (mode: Extract<EventPieceMode, { readOnly: false }>): EventPieceMode =>
+  const withDetailPress = (mode: EventPieceMode): EventPieceMode =>
     mode.onEventClick === openDetail ? { ...mode, onEventPress: pressDetailOpener } : mode
   const eventModeOf = (event: CalendarEvent): EventPieceMode =>
-    calendarEventIsReadOnly(event, eventSourceOf(event), readOnlyEvents)
-      ? { readOnly: true }
-      : withDetailPress({ readOnly: false, onEventClick: calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail) ? openDetail : (onEventClick as NonNullable<typeof onEventClick>) })
+    withDetailPress({ onEventClick: calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail) ? openDetail : (onEventClick as NonNullable<typeof onEventClick>) })
+  // 唯讀的那一筆(它自己或它的來源)照開內建詳情,每一欄只能看 = 同產品的 isEditable 回 false;產品自己的 isEditable 照問
+  const detailEditable = (event: CalendarEvent) =>
+    !calendarEventIsReadOnly(event, eventSourceOf(event)) && (eventDetail?.isEditable?.(event) ?? true)
   const resolvedToday = todayProp ?? new Date()
   // Controlled / uncontrolled refDate
   const [internalRef, setInternalRef] = React.useState<Date>(
@@ -426,7 +424,6 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   //   全天不畫;這一段的寬(欄寬 × 橫跨幾欄)放不下時間 + 兩個字的標題時不畫,窄的時候都不畫(calendar.spec.md「窄寬度」)。
   //   名稱 = labels.event(標題, when, 全天):有時段 when = 開始時間(與畫面同一個格式),長條 when = 起訖日期(畫出來的第一天 – 最後一天,一天就一個日期);
   //   窄寬不影響名稱(同日期停靠點,讀屏名稱照舊)。
-  //   hiddenTime = 本來要畫、因為欄窄沒畫的那個時間:唯讀的事件沒有讀屏名稱、也點不開,靠它把時間留給讀屏與滑過提示(calendar-event-piece.tsx)。
   //   「+N」清單裡(columns = null)不看欄寬:清單寬 ≥ Popover 預設寬,窄寬只影響格陣裡的列。
   const eventText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null = null) => {
     const startTime = eventFormatters.time.format(entry.start)
@@ -435,7 +432,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     const first = eventFormatters.date.format(entry.firstDay)
     const last = eventFormatters.date.format(entry.lastDay)
     const when = entry.kind === 'timed' ? startTime : first === last ? first : `${first} – ${last}`
-    return { time: hasTime && fitsTime ? startTime : null, hiddenTime: hasTime && !fitsTime ? startTime : null, name: labels.event(entry.event.title, when, entry.allDay) }
+    return { time: hasTime && fitsTime ? startTime : null, name: labels.event(entry.event.title, when, entry.allDay) }
   }
 
   // ── 事件版面(calendar.spec.md「資料語意」「跨日長條」「格內排序」「每格筆數與「+N」」;唯一實作 calendar-layout.ts)──────────
@@ -746,7 +743,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
         <CalendarEventDetailPopover
           entry={detailEntry}
           anchor={detailTarget?.anchor ?? null}
-          detail={eventDetail}
+          detail={{ ...eventDetail, isEditable: detailEditable }}
           labels={labels}
           locale={detailLocale}
           // 日期段換了語系時,編輯中日曆面的週起始日仍跟格陣同一個(eventDateFormat 只管寫法);沒換時照舊由 DatePicker 從語系推 —— 與 2026-11-29 前相同【AI 推導】
@@ -777,7 +774,7 @@ export const calendarMeta = {
 
   },
   // 'active' 移除 — 日期格按壓視覺屬 DateGrid(其 meta 已 −active);nav 按壓屬內嵌 Button(2026-07-07 詞彙統一 DS-wide 按壓訊號盤點:檔內 0 active: utility / 0 *-active token)。
-  // 沒有 disabled:Calendar 沒有停用參數(calendar.spec.md「API(第一段)」沒有 disabled;唯讀用 readOnlyDates / readOnlyEvents)
+  // 沒有 disabled:Calendar 沒有停用參數(calendar.spec.md「API(第一段)」沒有 disabled;日期格唯讀用 readOnlyDates,事件唯讀用 readOnly)
   states: ['default', 'hover', 'focus-visible'],
   tokens: {
     // 2026-11-29 起星期列不畫底色【WEEKDAY-HEAD-PLAIN(定)】,bg-muted 不再是本元件的 token

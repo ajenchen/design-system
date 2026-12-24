@@ -48,8 +48,8 @@ export interface CalendarEvent {
    */
   color?: CategoricalColor | null
   /**
-   * 只有這一筆唯讀(例:可點的團隊月曆裡的公司假日):不是按鈕、不亮、不進格內導覽,點了什麼都不發生(也不在這天新增)。
-   * 整個月曆的事件都唯讀用 `readOnlyEvents`(calendar.spec.md「日期格與事件方塊:可點或唯讀」單筆事件那一列【AI 推導】)。
+   * 這一筆唯讀(例:團隊月曆裡的公司假日):長相與點擊跟別筆一樣,點了照開詳情,每一欄只能看 = 這一筆的 `eventDetail.isEditable` 回 false
+   *(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。走 `onEventClick` 的照樣呼叫產品,由產品決定能不能改。
    */
   readOnly?: boolean
   /** 地點(詳情「地點」欄;calendar.spec.md「CalendarEvent」) */
@@ -70,12 +70,12 @@ export interface CalendarEvent {
 }
 
 // ── 日期格 / 事件方塊:可點或唯讀(2026-09-26,待辦總帳 L8 / C15;calendar.spec.md「日期格與事件方塊:可點或唯讀」)──
-// 日期格二擇一、事件方塊三擇一,由型別層逼出來 —— 不拿「回調有沒有傳」當渲染閘(meta-patterns M23(f)):
-//   可點(預設)= 必傳回調(日期格 `onDateClick`;事件方塊 `eventDetail` 內建詳情或 `onEventClick` 產品自己處理);長成可點的樣子(按鈕、滑過換色、手形游標、Enter / Space)。
-//   唯讀      = 寫 `readOnlyDates` / `readOnlyEvents`、**不可以**傳回調;不是按鈕、滑過不變、游標不變。
+// 日期格與事件方塊各自擇一,由型別層逼出來 —— 不拿「回調有沒有傳」當渲染閘(meta-patterns M23(f)):
+//   日期格 = `onDateClick`(可點,在這天新增)或 `readOnlyDates`(唯讀,**不可以**傳回調;不是按鈕、滑過不變、游標不變)。
+//   事件方塊 = `eventDetail`(內建詳情)或 `onEventClick`(產品自己處理);一律點得開,沒有「點不開」的選項 —— 畫得出來的事件就有資訊可看。
 // 先前(2026-09-25 批次)把兩個回調改成無條件必填,等於規定月曆一定可點,與「沒有新增功能的月曆格子不亮」相反(C15),已撤回。
-// 命名:沿用 DS 既有的 `readOnly`(Rating `readOnly`「唯讀:…不響應 hover / click / 鍵盤」、Field 家族 readonly 模式),
-// 加上作用對象 —— 日期格與事件方塊是兩個獨立的點擊目標,要能分開宣告(內容排程月曆:事件點得開、日子不能點來新增)。
+// 命名:沿用 DS 既有的 `readOnly`(Rating `readOnly`、Field 家族 readonly 模式),日期格的加上作用對象 `readOnlyDates`;
+// 事件的 `readOnly`(單筆 / 來源)= 內容不能改,照樣點得開看(Field 家族 readonly 同義:看得到、改不了)。
 
 /** 日期格(整格 + 日期數字)可點與否。不單獨匯出:consumer 一律用 CalendarProps(root barrel 只列 CalendarProps / CalendarEvent)。 */
 type CalendarDateCellProps =
@@ -97,10 +97,10 @@ type CalendarDateCellProps =
     }
 
 /**
- * 事件方塊三擇一(calendar.spec.md「日期格與事件方塊:可點或唯讀」;2026-11-26 由二擇一擴成三擇一):內建詳情 `eventDetail` / 產品自己開 `onEventClick` /
- * 唯讀 `readOnlyEvents`。同上,不單獨匯出;每一段事件的可點 / 唯讀由 Calendar 本體的 eventModeOf 依這一份(加上單筆 readOnly)決定,
- * 分支只看明示的欄位(M23(f))。2026-11-29 加第四種組合:內建詳情依事件分流 —— `shouldOpenDetail(event)` 回 false 的那幾筆改呼叫
- * `onEventClick`(這時 `onEventClick` 必填;去向的判斷只有 calendar-layout.ts `calendarEventOpensDetail` 一支)。
+ * 事件方塊點了開什麼(calendar.spec.md「日期格與事件方塊:可點或唯讀」):內建詳情 `eventDetail` / 產品自己開 `onEventClick`,必擇一。同上,不單獨匯出;
+ * 每一段事件的去向由 Calendar 本體的 eventModeOf 依這一份決定,分支只看明示的欄位(M23(f))。
+ * 內建詳情可以依事件分流 —— `shouldOpenDetail(event)` 回 false 的那幾筆改呼叫 `onEventClick`(這時 `onEventClick` 必填;
+ * 去向的判斷只有 calendar-layout.ts `calendarEventOpensDetail` 一支)。
  * 分流的判斷放在自己的分支、不放進 `CalendarEventDetail`:用出口型別宣告的詳情設定(`const detail: CalendarEventDetail<CalendarEvent>`)照樣能單獨傳。
  */
 type CalendarEventTileProps =
@@ -112,26 +112,22 @@ type CalendarEventTileProps =
       eventDetail: CalendarEventDetail<CalendarEvent>
       shouldOpenDetail?: never
       onEventClick?: never
-      readOnlyEvents?: false
     }
   | {
       eventDetail: CalendarEventDetail<CalendarEvent>
       /**
        * 依事件分流:回 true 的那一筆點了開內建詳情,回 false 的點了呼叫 `onEventClick`(例:同一個月曆裡會議開內建詳情、任務開產品自己的任務對話框)。
-       * 單筆 `readOnly` / `readOnlyEvents` 仍最優先(什麼都不開)。命名三重測試見 calendar.spec.md「日期格與事件方塊:可點或唯讀」依事件分流。
+       * 唯讀的那一筆照同一條分流,只是內建詳情只能看。命名三重測試見 calendar.spec.md「日期格與事件方塊:可點或唯讀」依事件分流。
        */
       shouldOpenDetail: (event: CalendarEvent) => boolean
       /** `shouldOpenDetail` 回 false 的那幾筆點了呼叫這一支;參數同下方「產品自己開」那一種(`{ anchor }` = 被點的那一列 / 那一段) */
       onEventClick: (event: CalendarEvent, details: { anchor: HTMLElement }) => void
-      readOnlyEvents?: false
     }
   | {
       eventDetail?: never
       shouldOpenDetail?: never
-      /** 事件方塊唯讀:不可點、不亮、不是按鈕(只顯示事件,例如公司假日這類沒有詳情可開的標記)。 */
-      readOnlyEvents?: false
       /**
-       * 點 event tile 回調。事件方塊可點時**必填**:元件沒有內建的「打開事件」行為。
+       * 點 event tile 回調。不用內建詳情時**必填**:畫得出來的事件一律點得開。
        * 第二個參數 `{ anchor }` = 被點的那一列 / 那一段(事件方塊的外層元素;跨日長條換週切開時是被點的那一段)—— 滑鼠點與格內導覽的
        * `Enter` / `Space` 都一樣(calendar.spec.md「API」`onEventClick={(event, { anchor }) => …}`、命中區表事件方塊列【總帳更正 #4】)。
        * 產品自己開詳情浮層時拿它當錨點(例:Popover 的 `PopoverAnchor virtualRef`)。不要改從 `document.activeElement` 反推:
@@ -142,13 +138,6 @@ type CalendarEventTileProps =
        *(同檔:27「寧可多關,不可不關」;calendar.spec.md「點清單裡的事件」)。
        */
       onEventClick: (event: CalendarEvent, details: { anchor: HTMLElement }) => void
-    }
-  | {
-      eventDetail?: never
-      shouldOpenDetail?: never
-      /** 事件方塊唯讀:不可點、不亮、不是按鈕(只顯示事件)。宣告了就不可以傳 `onEventClick` / `eventDetail`。 */
-      readOnlyEvents: true
-      onEventClick?: never
     }
 
 /**
@@ -162,7 +151,7 @@ type CalendarCreateProps =
        * 右上角「新事件」CTA 的回調 —— 全域新增入口;日期能不能新增由新增流程自己擋,不由這顆鈕的有無表達
        *(user 2026-09-29:「右上角那是全域新增，表示點了之後要先選了日期才能新增啊，那肯定會擋住不能新增的日期啊」)。
        * 元件沒有內建的「新增」行為,所以畫這顆鈕時必填:meta-patterns M23(f)—— 固定元素不以 callback 有無當渲染閘、
-       * 無內建 fallback 的 callback 必填。唯讀月曆(`readOnlyDates` / `readOnlyEvents`)一樣要傳。
+       * 無內建 fallback 的 callback 必填。日期格唯讀(`readOnlyDates`)一樣要傳。
        */
       onCreateEvent: () => void
       hideCreate?: false

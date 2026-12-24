@@ -76,7 +76,7 @@ type DemoArgs = {
 }
 type Story = StoryObj<DemoArgs>
 const customTileActivated = fn()
-// 日期格二擇一、事件方塊三擇一:可點就接回調(型別層必填;事件方塊是 eventDetail 內建詳情或 onEventClick),不可點就寫 readOnlyDates / readOnlyEvents
+// 日期格可點就接 onDateClick,不可點就寫 readOnlyDates;事件方塊一律點得開,eventDetail(內建詳情)與 onEventClick 必擇一
 //(calendar.spec.md「日期格與事件方塊:可點或唯讀」;M23(f):不拿「有沒有傳」當渲染閘)。
 // 可點的示範一律給**真的結果**(CalendarDemo:點事件開內建詳情、點日期 / 新事件開「新增事件」對話框、送出跳 Toast),不給空函式。
 
@@ -107,9 +107,9 @@ const TEAM_CATEGORIES = [
 ] as const satisfies readonly { id: string; name: string; color: CalendarEvent['color'] }[]
 
 const teamEvents: CalendarEvent[] = [
-  // 公司假日:團隊月曆裡只是標記、沒有詳情可開 → 單筆唯讀(calendar.spec.md「日期格與事件方塊:可點或唯讀」單筆事件那一列);
+  // 公司假日:人資公布、你不能改 → 單筆唯讀,點得開、詳情只能看(calendar.spec.md「日期格與事件方塊:可點或唯讀」單筆事件那一列);
   // 全公司的假日不屬於任何類別 → 中性灰 neutral(calendar.spec.md「事件的兩種長相」neutral 那條)
-  { id: '0', title: '公司創立紀念日', start: `${thisMonth}-03`, end: `${thisMonth}-04`, color: 'neutral', readOnly: true },
+  { id: '0', title: '公司創立紀念日', start: `${thisMonth}-03`, end: `${thisMonth}-04`, color: 'neutral', readOnly: true, description: '全公司放假一天，客服照常輪值。' },
   { id: '1', title: '設計審查', start: `${thisMonth}-07T10:00`, end: `${thisMonth}-07T11:00`, color: 'blue', categoryId: 'meeting', location: '台北辦公室 3F 大會議室', description: '結帳頁改版第二輪:確認信用卡分期的金額顯示與錯誤訊息。' },
   { id: '2', title: '衝刺規劃會議', start: `${thisMonth}-08T14:00`, end: `${thisMonth}-08T15:30`, color: 'blue', categoryId: 'meeting', location: 'Google Meet' },
   // 截止是一個時刻(有時段的零長度:畫在那一天,不警告)
@@ -183,7 +183,7 @@ export const TeamWeekView: Story = {
 /**
  * 團隊行事曆
  * 本月會議 / deadline / 休假,多事件類型用 color 區隔。
- * 事件能開到哪一層由產品逐筆決定:可改(預設)、只能看(`eventDetail.isEditable` 回 false;控制面板「客戶會議只能看」)、只做標記(單筆 `readOnly`,公司創立紀念日)。
+ * 事件能不能改由產品逐筆決定:可改(預設)、只能看(`eventDetail.isEditable` 回 false,控制面板「客戶會議只能看」;或單筆 `readOnly`,公司創立紀念日)。每一筆都點得開。
  */
 // 標準圖(visual-assertions.json)、calendar-month-invariant.mjs、overlay-story-contract-invariant.mjs 都開這一則;讀者看「團隊行事曆:切換日、週、月、議程」
 export const TeamCalendar: Story = {
@@ -196,7 +196,7 @@ export const TeamCalendar: Story = {
     docs: {
       description: {
         story:
-          '比較 7 月 7 日的設計審查、20 至 22 日的休假和 3 日的公司紀念日。會議可開啟詳情修改，休假以長條跨日顯示，紀念日只做標記。客戶會議若由業務部共享、你沒有修改權限，開啟「客戶會議只能看」，詳情照開，欄位不能改。',
+          '比較 7 月 7 日的設計審查、20 至 22 日的休假和 3 日的公司紀念日。會議可開啟詳情修改，休假以長條跨日顯示，紀念日的詳情只能看。客戶會議若由業務部共享、你沒有修改權限，開啟「客戶會議只能看」，詳情照開，欄位不能改。',
       },
     },
   },
@@ -1395,13 +1395,13 @@ const ticketEvents: CalendarEvent[] = [
  * 工單方塊的內容(renderEventTile 回傳)—— 只示範「內容放哪」,不是 DS 的方塊版型(DS 不提供自訂方塊的版型或零件,calendar.spec.md「renderEventTile 的分界」;
  * user 2026-12-08「我們應該只要提供下游可以客製化事件的內容的彈性 但我們不用定義版型或是元件吧？」)。
  * 外層(位置、寬、命中、按鈕角色、鍵盤、焦點框)由行事曆給;這裡只用既有的 Tag 與文字樣式寫一行字,
- * 照規格鋪滿外層、只佔一列、可點才畫滑過(calendar.spec.md「renderEventTile 的滑過責任歸屬」)。
+ * 照規格鋪滿外層、只佔一列、自己畫滑過(calendar.spec.md「renderEventTile 的滑過責任歸屬」)。
  */
 function TicketTile({ event }: { event: CalendarEvent }) {
   const ticket = event.metadata as TicketMeta
   return (
     // @layout-space-magic-ok: 事件方塊內部的微間距(元件內部不對外的微幾何,layoutSpace.spec.md「刻意固定值 OK」micro 列);4 = 內建事件方塊的間距與左右內距
-    <span className={cn('flex h-full w-full min-w-0 items-center gap-1 rounded-[inherit] px-1 text-body', !event.readOnly && 'hover:bg-neutral-hover')}>
+    <span className="flex h-full w-full min-w-0 items-center gap-1 rounded-[inherit] px-1 text-body hover:bg-neutral-hover">
       {/* 優先度與工單編號不縮(格子窄時先截標題,P1 / OPS-142 要完整看得到) */}
       <span className="shrink-0"><Tag size="sm" color={TICKET_PRIORITY_COLOR[ticket.priority]}>{ticket.priority}</Tag></span>
       <span className="shrink-0 text-fg-secondary tabular-nums">{ticket.key}</span>

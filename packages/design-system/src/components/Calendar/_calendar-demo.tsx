@@ -8,13 +8,13 @@
 // `productDetailFor` = 依事件分流(`shouldOpenDetail` + `onEventClick`):回 true 的那幾筆由產品自己處理,這裡開標準的 DS Dialog(標準標題列 + 內文,
 // 不另設樣式;user 2026-12-08「我不想要範例出現這種客製化的，因為這個客製化太醜了」—— 2026-12-08 前是手刻的 Popover);
 // `hideCreate` + `createRef` = 新增入口由頁面提供(頁首「建立」打開同一個對話框)。
-// 唯讀的日期格 / 事件方塊(`readOnlyDates` / `readOnlyEvents`)照樣唯讀 —— 殼只替可點的那一半接上結果。
+// 日期格唯讀(`readOnlyDates`)照樣唯讀 —— 殼只替可點的那一半接上結果;唯讀的事件(單筆 / 來源 `readOnly`)照開詳情,只能看、不給「刪除」。
 import * as React from 'react'
 import { addDays, addHours, format } from 'date-fns'
 import { DEFAULT_DATE_LOCALE } from '@/design-system/lib/date-locale'
 import { MoreVertical, Trash2 } from 'lucide-react'
 import { Calendar, type CalendarCategory, type CalendarEvent, type CalendarEventDetailField, type CalendarLabels, type CalendarProps } from './calendar'
-import { normalizeEvents, parseEventDate } from './calendar-layout'
+import { calendarEventIsReadOnly, normalizeEvents, parseEventDate } from './calendar-layout'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { DescriptionItem, DescriptionList } from '@/design-system/components/DescriptionList/description-list'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -26,7 +26,7 @@ import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 
-type CalendarDemoProps = Omit<CalendarProps, 'onDateClick' | 'onEventClick' | 'eventDetail' | 'shouldOpenDetail' | 'onCreateEvent' | 'hideCreate' | 'readOnlyDates' | 'readOnlyEvents'> & {
+type CalendarDemoProps = Omit<CalendarProps, 'onDateClick' | 'onEventClick' | 'eventDetail' | 'shouldOpenDetail' | 'onCreateEvent' | 'hideCreate' | 'readOnlyDates'> & {
   /**
    * 新增入口由頁面提供(Calendar `hideCreate`):工具列不畫「新事件」;頁面自己的「建立」鈕經 `createRef.current()` 打開同一個新增對話框
    *(示範殼的新增流程只有一份)
@@ -41,7 +41,6 @@ type CalendarDemoProps = Omit<CalendarProps, 'onDateClick' | 'onEventClick' | 'e
   /** 這一筆的詳情要哪幾個內建欄位(`eventDetail.fields`;沒傳 = 全部) */
   detailFields?: (event: CalendarEvent) => readonly CalendarEventDetailField[] | undefined
   readOnlyDates?: boolean
-  readOnlyEvents?: boolean
   /** 新增的是什麼(對話框標題「新增{noun}」、欄位「{noun}名稱」、送出後「{noun}已新增」);預設「事件」 */
   noun?: string
   /** 詳情的類別清單(`eventDetail.categories`;沒傳 = 詳情沒有「類別」欄) */
@@ -133,7 +132,7 @@ export const ENGLISH_CALENDAR_LABELS: CalendarLabels = {
 
 /** 月曆 + 三個點擊目標的結果 + 這一則 story 自己的 Toaster(toast.spec.md「app-level-one」允許 Storybook 每個 story root 一個) */
 export function CalendarDemo({
-  events: initialEvents = [], readOnlyDates, readOnlyEvents, noun = '事件', today, categories, isEditable, detailFields, renderExtra, extraActions, onEventChange, portalContainer,
+  events: initialEvents = [], readOnlyDates, noun = '事件', today, categories, isEditable, detailFields, renderExtra, extraActions, onEventChange, portalContainer,
   hideCreate = false, createRef, productDetailFor, ...rest
 }: CalendarDemoProps) {
   const [events, setEvents] = React.useState<CalendarEvent[]>(initialEvents)
@@ -194,11 +193,11 @@ export function CalendarDemo({
     renderExtra: renderExtra ? (event: CalendarEvent) => renderExtra(event, (patch) => updateEvent(event, patch)) : undefined,
     categories,
     // 標題列操作位:「⋯」收「刪除」(破壞性動作預設收進溢出選單,action-bar.spec.md「業務操作」;溢出圖示 MoreVertical,ui-development.md Icon canonical)
-    // 只能看的那一筆(isEditable 回 false)不給「刪除」:能不能刪跟能不能改是同一個權限判斷,由產品決定(calendar.spec.md「API(第一段)」eventDetail 那條「誰決定」)【AI 推導】。
+    // 只能看的那一筆(唯讀、或 isEditable 回 false)不給「刪除」:能不能刪跟能不能改是同一個權限判斷,由產品決定(calendar.spec.md「API(第一段)」eventDetail 那條「誰決定」)【AI 推導】。
     // 一個操作都沒有時回 null,不回空的 <></>:標題列只看 actions 有沒有值,空 Fragment 也算有,會在 × 前面多畫一條孤立的分隔線(overlay-surface.tsx surfaceHeaderRow)
     actions: (event: CalendarEvent) => {
       const extra = extraActions?.(event, (patch) => updateEvent(event, patch))
-      const canDelete = isEditable?.(event) !== false
+      const canDelete = !calendarEventIsReadOnly(event, rest.eventSources?.find((source) => source.id === event.eventSourceId)) && isEditable?.(event) !== false
       if (extra == null && !canDelete) return null
       return (
         <>
@@ -217,12 +216,10 @@ export function CalendarDemo({
       )
     },
   }
-  const eventProps = readOnlyEvents
-    ? { readOnlyEvents: true as const }
-    : productDetailFor
-      // 依事件分流:productDetailFor 回 true 的那幾筆交給產品(shouldOpenDetail 回 false → onEventClick),其餘開內建詳情
-      ? { eventDetail: detail, shouldOpenDetail: (event: CalendarEvent) => !productDetailFor(event), onEventClick: openProductDetail }
-      : { eventDetail: detail }
+  const eventProps = productDetailFor
+    // 依事件分流:productDetailFor 回 true 的那幾筆交給產品(shouldOpenDetail 回 false → onEventClick),其餘開內建詳情
+    ? { eventDetail: detail, shouldOpenDetail: (event: CalendarEvent) => !productDetailFor(event), onEventClick: openProductDetail }
+    : { eventDetail: detail }
   const openStatus = TASK_STATUSES.find((status) => status.value === openEvent?.metadata?.status)
   return (
     <>
