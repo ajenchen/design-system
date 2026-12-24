@@ -6,7 +6,7 @@ import type { LucideIcon } from 'lucide-react'
 import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
-import { useFieldContext } from '@/design-system/components/Field/field-context'
+import { useOwnFieldLabelId } from '@/design-system/components/Field/field-context'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
@@ -260,7 +260,7 @@ type ChipGroupModeProps = React.ComponentPropsWithoutRef<typeof ToggleGroupPrimi
 const ChipGroup = React.forwardRef<HTMLDivElement, ChipGroupProps>(
   ({ layout = 'wrap', className, children, labels: labelsProp, ...rest }, ref) => {
     // 群組不能用 <label for> 命名 → 放在 Field 裡時接 Field 的標籤;使用端自己給了名稱就不接(同 SegmentedControl / RadioGroup)
-    const fieldLabelId = useFieldContext()?.labelId
+    const fieldLabelId = useOwnFieldLabelId()
     const props = { ...rest, 'aria-labelledby': rest['aria-labelledby'] ?? (rest['aria-label'] ? undefined : fieldLabelId) }
     // 只有 scroll / menu 有工具鈕;wrap 也照樣解析(hook 不能放在條件裡),不畫就不用
     const labels = useHorizontalOverflowLabels('chip', CHIP_GROUP_DEFAULT_LABELS, labelsProp)

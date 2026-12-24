@@ -37,7 +37,7 @@ import {
 } from '@tanstack/react-table'
 import { dataTableFeatures, type DataTableFeatures } from './lib/table-features'
 import { elementScroll, observeElementOffset, useVirtualizer, type Virtualizer, type VirtualItem } from '@tanstack/react-virtual'
-import { FieldInTableProvider, TableScrollProvider, useFieldContext, useTableIsScrolling } from '@/design-system/components/Field/field-context'
+import { FieldInnerLayerProvider, TableScrollProvider, useFieldContext, useTableIsScrolling } from '@/design-system/components/Field/field-context'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, ArrowUpDown, Filter as FilterIcon, EyeOff, X as XIcon, GripVertical, type LucideIcon } from 'lucide-react'
 // **v15.0 Path B**(對齊 user:source 留原位 / indicator 為 drop preview / 不 auto-shift(轉述)directive):
@@ -8241,7 +8241,7 @@ function DataTableInner<TData extends RowData>(
       <DataTableCellLayoutContext.Provider value={cellLayout}>
         <DataTableRowMoveControllerContext.Provider value={rowMoveController}>
           <DataTableCellLabelsContext.Provider value={tableLabels}>
-            <DataTableRowActionsRenderContext.Provider value={rowActions as ((row: never) => React.ReactNode) | undefined}><FieldInTableProvider>{content}</FieldInTableProvider></DataTableRowActionsRenderContext.Provider>
+            <DataTableRowActionsRenderContext.Provider value={rowActions as ((row: never) => React.ReactNode) | undefined}><FieldInnerLayerProvider table>{content}</FieldInnerLayerProvider></DataTableRowActionsRenderContext.Provider>
           </DataTableCellLabelsContext.Provider>
         </DataTableRowMoveControllerContext.Provider>
       </DataTableCellLayoutContext.Provider>

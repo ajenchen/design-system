@@ -17,7 +17,7 @@ import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
 import { hideFromRadixOpen, matchesFocusVisible } from "@/design-system/components/Tooltip/tooltip"
-import { FieldSurfaceSizeProvider, type FieldSize } from "@/design-system/components/Field/field-context"
+import { FieldInnerLayerProvider, FieldSurfaceSizeProvider, type FieldSize } from "@/design-system/components/Field/field-context"
 
 /**
  * HoverCard — hover 顯示可互動內容的浮層（行為 primitive）
@@ -184,7 +184,7 @@ const HoverCardContent = React.forwardRef<
       onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}
     >
       {/* 卡片內容是一個區域:沒寫 size 的欄位控件與按鈕 = 表上 HoverCard 列的 sm、明寫的優先;最近一層勝,外面的區域本身就擋掉(BL-688;規則只住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」) */}
-      <FieldSurfaceSizeProvider size={HOVER_CARD_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>
+      <FieldInnerLayerProvider><FieldSurfaceSizeProvider size={HOVER_CARD_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider></FieldInnerLayerProvider>
     </HoverCardPrimitive.Content>
   </HoverCardPortal>
   )
