@@ -921,7 +921,7 @@ const MUTANTS = [
     file: 'components/LinkInput/link-input.tsx',
     expectRed: ['F-link-enter-next'],
     apply: (src) => replaceOnce(replaceOnce(src, /returnFocusRef\.current = settleDraft\(\)/, 'returnFocusRef.current = true; settleDraft()'),
-      /\n      returnFocusRef\.current = false\n      settleDraft\(e\.relatedTarget\)\n/, '\n      settleDraft(e.relatedTarget)\n'),
+      /\n      returnFocusRef\.current = false\n      if \(!settleDraft\(e\.relatedTarget\)\) /, '\n      if (!settleDraft(e.relatedTarget)) '),
   },
   {
     id: 'edit-unmount-before-landing',
