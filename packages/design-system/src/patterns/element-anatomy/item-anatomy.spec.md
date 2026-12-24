@@ -284,7 +284,7 @@ DataTable 格子不照本節:頭像對整列中線、列高由表決定(`../../c
 
 | 列的集合 | 外層容器 | 容器的 py |
 |---|---|---|
-| `SidebarMenu`、側欄裡的 `TreeView` | `SidebarGroup` | `py-2` |
+| `SidebarMenu`、側欄裡的 `TreeView` | `SidebarGroup` | `py-2` + 組間自動分隔線 |
 | `DropdownMenuItem` 集合、下拉浮層裡的 `TreeView` | `DropdownMenuContent` | `py-2` |
 | `MenuItem` 集合 | `MenuGroup` | `py-2` + 組間自動分隔線 |
 | 浮層內文撤掉內距時的清單 | 清單外框自己 | `py-2`(`../overlay-surface/overlay-surface.spec.md`「List-as-region in overlay body」) |

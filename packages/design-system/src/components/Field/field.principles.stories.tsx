@@ -33,7 +33,7 @@ export const UsageGuidance: Story = {
 
       <UsageSection kind="whenNot">
         <TutorialList>
-          <li><StoryLink kind="Design System/Components/Field/展示" name="建立與更新時的表單驗證">儲存和還原</StoryLink>會影響整份表單，放在最後一欄下方。</li>
+          <li><StoryLink kind="Design System/Components/Field/展示" name="建立與更新時的表單驗證">儲存和還原</StoryLink>會影響整份表單，放在最後一欄下方。整個對話框或面板就是一張表單時，改放它的頁尾。</li>
           <li>留言這類只有一欄要填的輸入，空白時停用送出按鈕。新建資料要填兩欄以上時，送出按鈕保持可按，按下後再標出漏填的欄位。</li>
           <li>整塊資料都不會編輯時，用 <StoryLink kind="Design System/Components/DescriptionList/設計原則" name="使用指引">DescriptionList</StoryLink> 排列名稱和值，文字照樣可以選取和複製。同一張表單只有一部分能改時，不能改的欄位用唯讀。</li>
         </TutorialList>

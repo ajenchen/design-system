@@ -37,7 +37,7 @@ export const UsageGuidance: Story = {
         <DocText>需要送出時，在頁尾左側放取消、右側放主要動作，例如<StoryLink kind="Design System/Components/Sheet/展示" name="編輯成員詳情（右側滑入）">編輯成員</StoryLink>。存完關閉面板，用 Toast 告知結果。內容很短時可以不放頁尾，做法見 Dialog 的<StoryLink kind="Design System/Components/Dialog/設計原則" name="使用指引">使用指引</StoryLink>。</DocText>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <DocText>開著時還要能操作清單，改用頁面裡<StoryLink kind="Design System/Components/AppShell/展示" name="主側欄佈局 — Linear 式議題追蹤">並排的右側面板</StoryLink>。流程有多個步驟，改用獨立頁面。面板裡要再開一層時，用對話框。</DocText>
+        <DocText>開著時還要能操作清單，改用頁面裡<StoryLink kind="Design System/Components/AppShell/展示" name="主側欄佈局 — Linear 式議題追蹤">並排的右側面板</StoryLink>。流程有兩三步，用對話框。超過三步，改用獨立頁面。面板裡要再開一層時，用對話框。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>

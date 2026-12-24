@@ -390,6 +390,7 @@ const ICON_ONLY_PX = {
 - `overlay-chrome-sizing.spec.md`
 - `segmented-control.spec.md`
 - `selection-item.spec.md`
+- `sidebar.spec.md`
 - `slider.spec.md`
 - `textarea.spec.md`
 - `token-system.spec.md`

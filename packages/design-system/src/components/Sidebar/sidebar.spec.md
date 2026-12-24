@@ -48,9 +48,11 @@ benchmark:
 ## 何時用
 
 - **多頁 app 的主導覽**：左側 workspace + channel / project 清單(目的地多、要常駐可見)
-- **需要在所有頁面持續存在的次導覽**：文件網站的章節跳轉（主側欄旁邊再放一個側欄，DS 不定義，見「路徑 A」）
+- **需要在所有頁面持續存在的導覽**：文件網站的章節跳轉
 - **workspace 切換 + 功能分組並存**：頂部 workspace switcher + 下方常用功能 + 底部 settings
 - **需要展開 / 收合但不消失**：放不下時收成細列（icon bar），放得下展開完整 label
+
+主側欄旁邊再放一個側欄：DS 不定義，見「路徑 A」。
 
 ## 何時不用
 
@@ -125,7 +127,7 @@ SidebarProvider              ← 全域 context（open 狀態、cookie、快捷�
 
 **SidebarFooter 屬「列式 footer」**:`border-t` + `py-2` + **左右內距 0**(左右留白由列自己帶),高度隨內容、不是固定高。判準住 `../../patterns/overlay-surface/overlay-surface.spec.md`「底部區域:按鈕列 vs 列式」:底部內容要**鋪滿容器兩側**用這個,底部放**按鈕**則用 `SurfaceFooter`。
 
-**SidebarFooter user 區必單行**:名字單行截斷。它就是一列 `SidebarMenuButton`,字級與粗細跟那一列走(預設 14,`size="lg"` 才 16;`../../patterns/element-anatomy/item-anatomy.spec.md`「列的上下留白」),不另外寫。footer user 行 = **帳號入口**,點開**帳號選單(`DropdownMenu`)**;職稱/email/員工編號等身份資訊歸帳號選單頂部 `DropdownMenuLabel` 第二行(`text-caption`)。**自己的 avatar 不掛 ProfileCard hoverCard**(`../AppShell/app-shell.spec.md`「帳號入口(Account entry)放置 SSOT」的「入口開什麼」段)。shadcn nav-user 的「name + email `text-xs` 兩行」([nav-user.tsx#L58-L59](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/blocks/sidebar-07/components/nav-user.tsx#L58-L59))是 demo 慣例,本 DS 不採;registry antiPattern `sidebar-footer-two-line` 機械攔。
+**SidebarFooter user 區必單行**:名字單行截斷。它就是一列 `SidebarMenuButton`,字級與粗細跟那一列走(預設 14,`size="lg"` 才 16:`../../tokens/uiSize/uiSize.spec.md`「Icon 尺寸 Tier」的字體欄;粗細:`../../patterns/element-anatomy/item-anatomy.spec.md`「Row primitives 必須共用的規格」),不另外寫【AI 推導】。footer user 行 = **帳號入口**,點開**帳號選單(`DropdownMenu`)**;職稱/email/員工編號等身份資訊歸帳號選單頂部 `DropdownMenuLabel` 第二行(`text-caption`)。**自己的 avatar 不掛 ProfileCard hoverCard**(`../AppShell/app-shell.spec.md`「帳號入口(Account entry)放置 SSOT」的「入口開什麼」段)。shadcn nav-user 的「name + email `text-xs` 兩行」([nav-user.tsx#L58-L59](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/blocks/sidebar-07/components/nav-user.tsx#L58-L59))是 demo 慣例,本 DS 不採;registry antiPattern `sidebar-footer-two-line` 機械攔。
 
 **SidebarHeader brand 必單行**:Avatar 24 + 名稱單行,**無副標 slot** —— 固定高度的標頭長不高;plan / org 等第二行資訊歸 workspace switcher 的選單列(要看時點開才看)。shadcn TeamSwitcher demo 的兩行([team-switcher.tsx#L51-L52](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/blocks/sidebar-07/components/team-switcher.tsx#L51-L52))是 demo 慣例,本 DS 不採;registry antiPattern `sidebar-header-subtitle-second-line` 機械攔。
 
@@ -181,7 +183,7 @@ Settings 不在 sidebar，從 footer 的 avatar / user menu 觸發 modal 或快�
 大型產品通常**同時有 A 和 C**，依設定性質分流：
 
 - **路徑 A**：整個工作區共用的設定（workspace settings、成員、整合）—— sidebar 有入口，點進去是完整頁面，子頁用 Tabs
-- **路徑 C**：個人偏好（theme、language、keyboard shortcuts、personal notifications）—— 從 user menu 叫出 modal（分類放對話框的左導覽，同上），不佔 sidebar
+- **路徑 C**：個人偏好（theme、language、keyboard shortcuts、personal notifications）—— 從 user menu 叫出 modal（分類放對話框的左導覽，見「路徑 A」），不佔 sidebar
 
 判斷：**需要協作、會分享連結給別人看的設定 → A**；**只影響自己、低頻的偏好 → C**。
 
@@ -397,7 +399,7 @@ CSS `:has()` 不混用時零成本,理論上 always-on 也沒事。我們刻意�
 
 | Variant | 視覺 | 語意 | Single selection | 典型用法 |
 |---|---|---|---|---|
-| **`default`**(預設) | `text-fg-secondary`, `font-medium`, active → `bg-neutral-selected` | 導覽目的地(nav item) | ✅ 參與,接 `id` prop | Dashboard / Inbox / Settings / user data item |
+| **`default`**(預設) | `text-fg-secondary`, `font-medium`, active → `bg-neutral-selected` | 導覽目的地(nav item) | ✅ 參與,接 `id` prop | Dashboard / Inbox / Settings / 收藏、釘選的捷徑 |
 | **`meta`** | `text-fg-muted`, `font-normal`, **永不 active** | 命令 row(非導覽) | ❌ 不參與,不傳 `id`(傳了也會被忽略) | 「查看更多」/「載入更多」/「+ 新增專案」/「Show all」 |
 
 **為什麼需要 meta variant**:section 底部的「查看更多」如果用 default variant,會有三個問題:
@@ -516,14 +518,14 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 
 ```tsx
 <SidebarMenuButton
-  startIcon={Folder}
+  startIcon={Star}
   actionsReveal="hover"
   inlineActions={[
     { icon: MoreVertical, label: '更多', onClick: handleMore },
-    { icon: Plus,           label: '新增', onClick: handleAdd },
+    { icon: X,              label: '移除收藏', onClick: handleRemove },
   ]}
 >
-  專案 Alpha
+  結帳流程改版
 </SidebarMenuButton>
 ```
 
@@ -573,8 +575,8 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 - **方向鍵整串歸清單**(AI 推導,user 未逐字確認):列或動作鈕本身也是選單觸發鈕(帳號列 `DropdownMenuTrigger asChild`、`inlineActionsSlot`)時,`↓` 照樣是換項、不開選單;開選單用 `Enter` / `Space`。「列上有小按鈕的一串」全部宿主同一個做法(同意清單 user 逐字「確保符合我們一致的設計語言且不違背世界級的設計且都有確保整個ds 是SSOT,避免漂移就照你建議做」)。
 - **捲動區不是停靠點**:`SidebarContent` 的 ScrollArea 傳 `viewportTabIndex={-1}`(`../ScrollArea/scroll-area.spec.md`「A11y 預設」鍵盤捲動條)。
 - **列由產品刪除時焦點去哪**:`SidebarMenu` 不內建刪除;產品照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」—— **下一列 → 上一列 → 退路** —— 在更新資料**之前**呼叫 `focusAfterCollectionRemoval(這一串 SidebarMenu, { removed: 那一列裡的元素, fallback, selector })`;從列上 ⋯ 選單 / 確認框刪除也在那一下呼叫(同一節第 6 條)。
-  - `selector` 指到列:產品在每個 `SidebarMenuButton` 掛自己的記號,例 `data-project-row` → `'[data-project-row]'`(這一串的停靠點是列,所以落點是列、不是動作鈕)。
-  - `fallback` = 這一組的動作鈕(`SidebarGroupAction`,例「新增專案」);刪掉最後一列後整組照「邊界案例 › Empty」不再渲染時,改交給側欄裡一直在的控件(例:`SidebarHeader` 的新增鈕)【AI 推導】。
+  - `selector` 指到列:產品在每個 `SidebarMenuButton` 掛自己的記號,例 `data-favorite-row` → `'[data-favorite-row]'`(這一串的停靠點是列,所以落點是列、不是動作鈕)。
+  - `fallback` = 這一組的動作鈕(`SidebarGroupAction`,例「新增收藏」);刪掉最後一列後整組照「邊界案例 › Empty」不再渲染時,改交給側欄裡一直在的控件(例:`SidebarHeader` 的新增鈕)【AI 推導】。
   - 沒有「→ 先展開收著的父項」:SidebarMenu 只有 1 層,這一步只屬於 `TreeView`。
 - **ARIA 角色不變**:維持 `ul` / `li` / `button` + `aria-current`,只加 roving tabindex(不宣告 grid / tree,所以不用 `aria-selected`)。Fluent 側欄也是在 `role="navigation"` 裡掛方向鍵群組:https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-nav/library/src/components/NavDrawer/useNavDrawer.ts#L39 、https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-nav/library/src/components/NavDrawerBody/useNavDrawerBody.ts#L22-L27 。
 - **世界級**:Adobe 清單用方向鍵進列、按 Tab 整串離開 https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria-components/test/GridList.test.js#L1122-L1129 ;GitHub 與 IBM Carbon 的側欄是每項一站(https://primer.style/product/components/nav-list/accessibility/ 、https://carbondesignsystem.com/components/UI-shell-left-panel/accessibility/)—— 不是唯一做法。其餘依據住 `../../../ds-canonical/references/keyboard-model-canonical.md`「列上有小按鈕的一串」。閘 = `scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs`。
@@ -590,7 +592,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 
 **何時用**:
 - ✅ Favorites / Bookmarks 類 user data item 的 hover-reveal 「⋯」/「×」
-- ✅ Project item 的 quick action(rename / delete)
+- ❌ 使用者建立的專案、資料夾:用 `TreeView`(「判斷規則」),動作放 `TreeItem` 的 `inlineActions`
 - ❌ 主導覽 item(應該聚焦導覽意圖,不放行為按鈕)
 - ❌ 收合選單的觸發器(用 `<SidebarGroup collapsible>` label trigger,不要塞在 suffix)
 
