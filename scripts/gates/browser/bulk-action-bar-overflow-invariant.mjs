@@ -3,6 +3,7 @@
  * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「**寬度邊界**:放不下時,`actions` 裡的 `<Button>` 從最後一顆起收進末端「⋯」」
  * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「全部放得下時一顆都不收、沒有「⋯」,畫面與沒有收合時一模一樣」
  * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**產品自己藏起來的不放出來**」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **裡面有自己要用 `←` `→` 填值的控件(文字、數字、日期輸入、滑桿)= 不當工具列**」
  * @gate-contract
  *   保證: 批次操作列在窄畫面每一顆動作都按得到(BL-633)。真的 DS 原始碼 + 用 tailwindcss 原始碼編出的 DS 樣式塞進空白頁(不需要 storybook),
  *        情境 = 議題清單選了 3 筆,`actions` 直接給 4 / 6 顆 `<Button>`(產品既有寫法),視窗 390 / 768 / 1280:
@@ -20,6 +21,9 @@
  *        own-hidden  產品寫了 hidden 的「刪除」:1280 不出現在列上;390 先看得見、收進「⋯」之後才藏 → 選單裡也沒有它;
  *        item-hidden 用 ToolbarItem 宣告的那一顆寫了 hidden:1280 不出現、390 選單裡沒有;打開之後 1280 看得見;看得見之後再藏,別的動作放得回來;
  *        screen-hidden 用 class 只在 2xl 出現的「刪除」:390 選單裡沒有、1280 沒有,1600 看得見;
+ *        input-<宿主> BulkActionBar / Toolbar / Calendar 工具列裡有搜尋框:role=group、Tab 與 Shift+Tab 每顆都走得到、打完字往後走按得到「套用」;
+ *                    搜尋框收掉 → 整條一站、再出現 → 每顆一站,焦點都留在原來那一顆;
+ *        slider      工具列裡有滑桿:同上,走得到滑桿後面的按鈕;
  *        custom      包了一層元件的動作照原樣留在列上(不收、不消失);
  *        focus-back  從勾選框進列 → 開「⋯」→ 鍵盤選「封存」清掉選取 → 焦點回勾選框;
  *        no-grow     放在有剩餘高度的直排容器裡,列高不變;
@@ -44,7 +48,7 @@ const TOL = 0.5
 const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` })))
 const CHECK_IDS = [
   ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
-  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'screen-hidden',
+  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider',
 ].sort()
 
 const HARNESS = `
@@ -55,7 +59,10 @@ import { BulkActionBar } from '@/design-system/components/BulkActionBar/bulk-act
 import { Button } from '@/design-system/components/Button/button'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
+import { Calendar, CalendarNavigation, CalendarNextButton, CalendarPrevButton, CalendarTitle } from '@/design-system/components/Calendar/calendar'
+import { Input } from '@/design-system/components/Input/input'
+import { Slider } from '@/design-system/components/Slider/slider'
+import { Toolbar, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import * as flatten from 'ds-gate-flatten'
 
@@ -87,9 +94,25 @@ function App({ scene, n, merge, total, extra, off, last }) {
     </TooltipProvider>
   )
 }
+// 工具列裡有輸入框 / 滑桿:三個宿主(BulkActionBar、Toolbar、Calendar 工具列)同一組
+function Inputs({ host, field }) {
+  const input = field === 'slider' ? <Slider aria-label="門檻" defaultValue={[50]} className="w-24" /> : field ? <Input aria-label="搜尋" defaultValue="急件" className="w-24" /> : null
+  const apply = <Button key="apply" variant="tertiary" onClick={press('套用')}>套用</Button>
+  const cancel = <Button key="cancel" variant="tertiary">取消</Button>
+  return (
+    <TooltipProvider>
+      <button id="before">前</button>
+      {host === 'bulk' && <BulkActionBar data-bar data-host selection={['a']} onClearSelection={() => {}} actions={<>{input}{apply}{cancel}</>} />}
+      {host === 'toolbar' && <div data-bar><Toolbar aria-label="訂單工具列" data-host><Button>第一</Button>{input}{apply}{cancel}</Toolbar></div>}
+      {host === 'calendar' && <div data-bar data-host style={{ height: 500 }}><Calendar defaultReferenceDate={new Date(2026, 6, 8)} today={new Date(2026, 6, 8)} events={[]} readOnlyDates hideCreate eventDetail={{ onEventChange: () => {} }}
+        toolbar={<><CalendarNavigation><CalendarPrevButton /><CalendarNextButton /></CalendarNavigation><CalendarTitle />{input}{apply}{cancel}</>} /></div>}
+      <button id="after">後</button>
+    </TooltipProvider>
+  )
+}
 const root = createRoot(document.getElementById('root'))
 let key = 0
-window.__show = (props, keep) => { if (!keep) key++; window.__hits = []; root.render(<App key={key} {...props} />) }
+window.__show = (props, keep) => { if (!keep) key++; window.__hits = []; root.render(props.host ? <Inputs key={key} {...props} /> : <App key={key} {...props} />) }
 window.__keys = flatten.flattenChildren
   ? flatten.flattenChildren([<React.Fragment key="a">{plain(0)}<i /></React.Fragment>, <React.Fragment key="b"><i /><i /></React.Fragment>, <React.Fragment key="c"><i /></React.Fragment>]).map((c) => String(c.key))
   : null
@@ -275,6 +298,50 @@ async function runVariant(page, label, mutate) {
       add('focus-back', end.gone && end.role === 'checkbox', `列${end.gone ? '已消失' : '還在'},焦點在 ${end.role ?? 'body'}`)
     } else add('focus-back', false, noTrigger)
 
+    // 工具列裡有輸入框 / 滑桿:每顆一站、不接方向鍵;沒有的照舊整條一站
+    const mount = async (props, keep = false) => {
+      await page.setViewportSize({ width: 1280, height: 720 })
+      await page.evaluate(([p, k]) => window.__show(p, k), [props, keep])
+      await d.settle()
+    }
+    const barState = () => page.evaluate(() => {
+      const host = document.querySelector('[data-host]')
+      const bar = host.matches('[data-toolbar]') ? host : host.querySelector('[data-toolbar], [role=toolbar], [role=group]')
+      const stops = [...bar.querySelectorAll('button, input, [role=slider], [role=radio]')].filter((e) => e.getClientRects().length && e.tabIndex >= 0 && !e.disabled)
+      return { role: bar.getAttribute('role'), stops: stops.length }
+    })
+    const at = () => page.evaluate(() => { const a = document.activeElement; return a === document.body ? 'body' : a.id || a.getAttribute('aria-label') || a.textContent })
+    const walk = async (key, n) => { const out = []; for (let i = 0; i < n; i++) { await d.press(key); out.push(await at()) } return out }
+    const FIRST = { bulk: [CLEAR], toolbar: ['第一'], calendar: ['上個月', '下個月'] }
+    for (const host of ['bulk', 'toolbar', 'calendar']) {
+      await mount({ host, field: 'text' })
+      const ready = await page.evaluate(() => ['[aria-label="搜尋"]', 'button'].every((q) => [...document.querySelectorAll(`[data-host] ${q}`)].some((e) => e.getClientRects().length && (q !== 'button' || e.textContent === '取消'))))
+      if (!ready) { add(`input-${host}`, false, '看不到搜尋框或「取消」'); continue }
+      const shape = await barState()
+      await d.focus('#before')
+      const want = [...FIRST[host], '搜尋', '套用', '取消']
+      const forth = await walk('Tab', want.length)
+      const back = await walk('Shift+Tab', want.length - 1)
+      // 打完字往後走:套用按得到
+      await d.focus('[aria-label="搜尋"]')
+      await d.press('End')
+      await d.press('Tab')
+      await d.press('Enter')
+      const hits = (await page.evaluate(() => window.__hits)).map((h) => h.name)
+      // 輸入框收掉 → 整條一站;再出現 → 每顆一站,焦點都留在原來那一顆
+      await d.focus('[data-host] button:has-text("取消")')
+      await mount({ host }, true)
+      const gone = { ...await barState(), focus: await at() }
+      await mount({ host, field: 'text' }, true)
+      const again = { ...await barState(), focus: await at() }
+      add(`input-${host}`, shape.role === 'group' && same(forth, want) && same(back, want.slice(0, -1).reverse()) && same(hits, ['套用'])
+        && same(gone, { role: 'toolbar', stops: 1, focus: '取消' }) && same(again, { role: 'group', stops: want.length, focus: '取消' }),
+      `role=${shape.role};Tab ${forth.join(' → ')};Shift+Tab ${back.join(' → ')};打字後按到 ${hits.join('、') || '無'};收掉 ${JSON.stringify(gone)};再出現 ${JSON.stringify(again)}`)
+    }
+    await mount({ host: 'toolbar', field: 'slider' })
+    await d.focus('#before')
+    const slid = [(await barState()).role, ...await walk('Tab', 4)]
+    add('slider', slid[0] === 'group' && slid.at(-1) === '取消' && slid.includes('套用'), slid.join(' → '))
     const keys = await page.evaluate(() => window.__keys)
     add('keys', keys && new Set(keys).size === keys.length, keys ? keys.join(' ') : '沒有 lib/flatten-children.ts')
     if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
@@ -289,6 +356,8 @@ const HOOK = 'hooks/use-overflow-items.ts'
 const GROWS = ['count-grows', 'action-added']
 /** 產品自己藏起來的三格(都要先收得起來、放得下,才判得出來) */
 const HIDDEN = ['own-hidden', 'item-hidden', 'screen-hidden']
+/** 三個宿主裡有輸入框 */
+const INPUTS = ['input-bulk', 'input-toolbar', 'input-calendar']
 /** 會收的格:390 兩格與 768 的 6 顆(before 量測:這三格放不下) */
 const TIGHT = ['390-4', '390-6', '768-6']
 const tight = (id) => TIGHT.some((c) => id === `fit-${c}` || id === `steps-${c}`)
@@ -300,13 +369,13 @@ const MUTANTS = [
     apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        size="md"\n        style={{ width: 1600 }}\n        {...(ariaLabelledby'), redWhen: (id) => id.startsWith('fit-') || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
   { id: 'always-trigger', what: '放得下也留著「⋯」', file: TOOLBAR,
     apply: (s) => replaceOnce(s, /const pinned = flattenChildren\(fixed\)\.length > 0/, 'const pinned = true'),
-    redWhen: (id) => (id.startsWith('steps-') && !tight(id)) || id === 'group' || id === 'item-hidden' || GROWS.includes(id) },
+    redWhen: (id) => (id.startsWith('steps-') && !tight(id)) || id === 'group' || ['item-hidden', 'input-bulk', 'input-toolbar'].includes(id) || GROWS.includes(id) },
   { id: 'trigger-sm', what: '「⋯」用 Toolbar 預設的 sm', file: BAB, apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        {...(ariaLabelledby'), redWhen: (id) => id === 'size' },
   { id: 'menu-dead', what: '選單項按了沒接到按鈕', file: BAB, apply: (s) => replaceOnce(s, /onSelect=\{\(\) => elRef\.current\?\.click\(\)\}/, ''), redWhen: (id) => ['press', 'focus-back'].includes(id) },
   { id: 'menu-enabled', what: '選單項不帶停用', file: BAB, apply: (s) => replaceOnce(s, /disabled=\{Boolean\(disabled \|\| loading\)\}/, ''), redWhen: (id) => id === 'menu' },
   { id: 'mount-order', what: '收合先後靠掛載先後(priority 一律 0)', file: BAB, apply: (s) => replaceOnce(s, /priority=\{-order \/ 1000\}/, 'priority={0}'), redWhen: (id) => id === 'order-later' },
   { id: 'plain-first', what: '沒宣告的排在產品宣告的後面收', file: BAB, apply: (s) => replaceOnce(s, /priority=\{-order \/ 1000\}/, 'priority={100 - order}'), redWhen: (id) => ['priority', 'item-hidden'].includes(id) },
-  { id: 'drop-custom', what: '認不得的內容不畫', file: BAB, apply: (s) => replaceOnce(s, /order=\{i\} \/> : child/, 'order={i} /> : null'), redWhen: (id) => ['custom', 'priority', 'action-added', 'item-hidden'].includes(id) },
+  { id: 'drop-custom', what: '認不得的內容不畫', file: BAB, apply: (s) => replaceOnce(s, /order=\{i\} \/> : child/, 'order={i} /> : null'), redWhen: (id) => ['custom', 'priority', 'action-added', 'item-hidden', 'input-bulk'].includes(id) },
   { id: 'own-hidden-listed', what: '產品寫了 hidden 的按鈕照樣登記去收', file: BAB, apply: (s) => replaceOnce(s, /!asChild && !hidden &&/, '!asChild &&'), redWhen: (id) => id === 'own-hidden' },
   { id: 'reveal-hidden', what: '量寬時把產品藏的打開', file: HOOK, apply: (s) => replaceOnce(s, /if \(r\.el\.hidden && !hiddenByHook\.current\.has\(r\.el\)\) absent/, 'if (false) absent'), redWhen: (id) => id === 'item-hidden' },
   { id: 'hide-no-remeasure', what: '產品把看得見的那一顆藏掉之後不重量', file: HOOK, apply: (s) => replaceOnce(s, /return Boolean\(was\) && !hiddenByHook/, 'return false && !hiddenByHook'), redWhen: (id) => id === 'item-hidden' },
@@ -314,7 +383,10 @@ const MUTANTS = [
   { id: 'no-watch', what: '沒註冊的子項變寬不重量', file: HOOK, apply: (s) => replaceOnce(s, /watch\(asIs, registered\)/, ''), redWhen: (id) => id === 'count-grows' },
   { id: 'no-child-list', what: '直屬子項增減不重量', file: HOOK, apply: (s) => replaceOnce(s, /mo\.observe\(container, \{ childList: true \}\)/, ''), redWhen: (id) => id === 'action-added' },
   { id: 'grow', what: '列搶剩餘高度(Toolbar 給橫排用的 flex-1)', file: BAB, apply: (s) => replaceOnce(s, /'flex-initial flex-nowrap'/, "'flex-nowrap'"), redWhen: (id) => id === 'no-grow' },
-  { id: 'many-stops', what: '每一顆都是 Tab 停點', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /setRovingTabIndex\(el, el === stop \? 0 : -1\)/, 'setRovingTabIndex(el, 0)'), redWhen: (id) => id === 'one-stop' },
+  { id: 'many-stops', what: '每一顆都是 Tab 停點', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /setRovingTabIndex\(el, el === stop \? 0 : -1\)/, 'setRovingTabIndex(el, 0)'), redWhen: (id) => id === 'one-stop' || INPUTS.includes(id) },
+  { id: 'input-in-toolbar', what: '有輸入框也當工具列(= 0.1.0-beta.168 修前)', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /&& !controls\.some\(usesArrowsForValue\) /, ''), redWhen: (id) => id === 'slider' || INPUTS.includes(id) },
+  { id: 'slider-in-toolbar', what: '只認文字輸入、不認滑桿', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /return isTextEntryElement\(el\) \|\| el\.matches\([^)]*\)/, 'return isTextEntryElement(el)'), redWhen: (id) => id === 'slider' },
+  { id: 'remount-on-role', what: '身分一變整條重掛', file: 'components/Calendar/calendar.tsx', apply: (s) => replaceOnce(s, /<ToolbarRadiosContext\.Provider value=/, '<ToolbarRadiosContext.Provider key={toolbarKeyboard.role} value='), redWhen: (id) => id === 'input-calendar' },
   { id: 'toolbar-of-two', what: '2 顆也當工具列', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /(?<=const TOOLBAR_MIN_CONTROLS) = 3/, ' = 2'), redWhen: (id) => id === 'group' },
   { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /\n {8}\{\.\.\.focusLayer\}/, '\n        ref={ref}'), redWhen: (id) => id === 'focus-back' },
   { id: 'dup-keys', what: '攤平後的 key 不加外層前綴', file: 'lib/flatten-children.ts', apply: (s) => replaceOnce(s, /React\.cloneElement\(inner, \{ key: `[^`]*` \}\)/, 'inner'), redWhen: (id) => id === 'keys' },

@@ -232,7 +232,7 @@ interface BulkActionBarLabels {
   共同外層也會收到從表格、浮層裡冒上來的 Esc:`event.defaultPrevented` 是 true = 這一下已經被用掉(取消格編輯、清格游標、表格自己清選取、關選單),產品略過;一下只收一層。
 
 - **方向鍵**(3 顆以上):第一次 Tab 進來停在清除(×),之後停在上次那一顆;← → 在清除、看得見的動作與「⋯」之間換,Home / End 到頭尾、不繞回,Tab / Shift+Tab 一下離開。「已選 N 項」是純文字,不是停點
-- **`actions` 不放自己要用 ← → 的控件**(文字輸入、單選分段):APG「Avoid including controls whose operation requires the pair of arrow keys used for toolbar navigation.」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
+- **`actions` 裡有輸入框(文字、數字、日期)或滑桿時**,整條是 `group`、每顆一站:Tab / Shift+Tab 一顆一顆走,← → 留給輸入框移動插入點。輸入框以外、自己要用 ← → 的控件(`Tabs` 列、清單)不放進來:APG「Avoid including controls whose operation requires the pair of arrow keys used for toolbar navigation.」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
 - **不能用的動作**(例:沒有權限)照樣顯示、不藏起來:用 Button 的 `disabled` + `disabledReason="…"`,提示、讀屏、鍵盤走得到都由 Button 做好(`../Button/button.spec.md`「disabled」)。走到它的方式跟其他動作一樣:3 顆以上用 ← →(整條仍只停一次 Tab),少於 3 顆用 Tab。不要自己在停用鈕外面包 Tooltip —— 原生停用鈕鍵盤走不到,鍵盤與讀屏使用者拿不到說明
 - **本列消失時還焦點**:焦點正停在列內(×、動作鈕、從「⋯」選單或從本列開的確認框按的也算)→ 元件自己還,外層自己把本列拆掉也一樣;產品只有自己組清單時要接一件(下面第二條)。還給誰:
   - 「進入本列之前」的元素(通常是列的勾選框),同 Dialog 關閉後還焦點;中間經過上方的擴選提示列也一樣(它是 `Alert`,自己也會還:`../Alert/alert.spec.md`「A11y 預設」)。

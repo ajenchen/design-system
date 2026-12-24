@@ -36,7 +36,7 @@
  *       <ToolbarItem priority menuItem>       一顆會收的項目(element 子項 = 直接接上;函式子項 = 拿到 iconOnly / menu 與 itemProps 自己接)
  *     <ToolbarOverflowMenu>                   末端「⋯」放固定項目時才需要放(放了 = 常駐);沒放 = 末端溢出模式下 Toolbar 自己接一顆,收了東西才出現
  * 沒包 ToolbarItem 的按鈕永遠不收(第七節「工具操作已是 icon-only,維持不變」:工具層不註冊給 hook)。
- * 工具列裡不放自己用 ← → 的控件(文字輸入、單選分段):W3C APG Toolbar「Avoid including controls whose operation requires the pair of
+ * 工具列裡有輸入框或滑桿 = `role="group"`、每顆一站(← → 留給它填值);其他自己用 ← → 的控件(Tabs 列、清單)不放:W3C APG Toolbar「Avoid including controls whose operation requires the pair of
  * arrow keys used for toolbar navigation.」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)—— 搜尋框放工具列外面(action-bar.spec.md 第七節「搜尋框 / 標題」)。
  *
  * ── 消費的 SSOT ──

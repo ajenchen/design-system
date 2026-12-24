@@ -24,6 +24,7 @@ import {
   pickRovingTabStop,
   resolveToolbarKey,
   setRovingTabIndex,
+  usesArrowsForValue,
 } from '@/design-system/lib/roving-list-keyboard'
 
 /**
@@ -37,7 +38,7 @@ export const ToolbarRadiosContext = React.createContext(false)
 
 /**
  * 工具列的鍵盤(keyboard-model-canonical.md「工具列:整條一站 + ← →」)。宿主把回傳的 ref、role 與兩個處理程式接在工具列根元素上(捕獲階段)。
- *   - 走得到的控件 ≥ `TOOLBAR_MIN_CONTROLS` 才是工具列(`role` 回 `toolbar`);少於這個數回 `group`,本函式不動任何 tabindex(改過的還原)、不接鍵。
+ *   - 走得到的控件 ≥ `TOOLBAR_MIN_CONTROLS`、而且裡面沒有自己要用 ← → 填值的控件(`usesArrowsForValue`:文字輸入、滑桿)才是工具列(`role` 回 `toolbar`);否則回 `group`,本函式不動任何 tabindex(改過的還原)、不接鍵。
  *   - 整條只有一顆 `tabindex=0`:上次停過的那一顆 → 第一顆可以走到的(`pickRovingTabStop`;W3C APG Toolbar「If the toolbar has previously
  *     contained focus, focus is optionally set on the control that last had focus.」https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/);
  *     其他控件 -1。收合把某一顆藏起來、項目增減時重排(MutationObserver)。
@@ -47,7 +48,7 @@ export const ToolbarRadiosContext = React.createContext(false)
 export function useToolbarKeyboard<T extends HTMLElement>(): {
   /** 接在工具列根元素上(callback ref;根元素換了、或先不畫後才畫出來,都會重接) */
   ref: (el: T | null) => void
-  /** 根元素的 role:控件夠多 = `toolbar`,不夠 = `group` */
+  /** 根元素的 role:控件夠多、也沒有輸入框或滑桿 = `toolbar`,否則 = `group` */
   role: 'toolbar' | 'group'
   onKeyDownCapture: (event: React.KeyboardEvent) => void
   onFocusCapture: (event: React.FocusEvent) => void
@@ -63,7 +64,7 @@ export function useToolbarKeyboard<T extends HTMLElement>(): {
     const root = rootRef.current
     if (!root) return
     const controls = listToolbarControls(root)
-    const next = controls.length >= TOOLBAR_MIN_CONTROLS ? 'toolbar' : 'group'
+    const next = controls.length >= TOOLBAR_MIN_CONTROLS && !controls.some(usesArrowsForValue) ? 'toolbar' : 'group'
     roleRef.current = next
     setRole(next)
     for (const el of original.current.keys()) if (!el.isConnected) original.current.delete(el)
