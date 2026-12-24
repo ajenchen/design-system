@@ -198,10 +198,12 @@ function BoxModel({ p }: { p: InspectPayload }) {
       {boxless(p) ? (
         <div className="note">此層為 display: contents，沒有獨立外框。請點子層查看尺寸。</div>
       ) : vector(p) ? (
-        <div className="fact">
-          <span>描邊寬度</span>
-          <div>{p.computed['stroke-width'] ?? '—'}</div>
-        </div>
+        p.computed['stroke-width'] && (
+          <div className="fact">
+            <span>描邊寬度</span>
+            <div>{p.computed['stroke-width']}</div>
+          </div>
+        )
       ) : (
         <div title="由外至內為外距、邊框、內距與內容尺寸，單位為 px">
           <Band label="Margin" values={p.margin} color="var(--sub)">
@@ -527,7 +529,7 @@ function CodeView({ entries, p }: { entries: Entry[]; p: InspectPayload }) {
 
 type Emit = (name: string, arg?: unknown) => void
 const shapes = new Set(['path', 'line', 'polyline', 'polygon', 'circle', 'ellipse', 'rect', 'use'])
-type Identity = Pick<Layer, 'component' | 'within' | 'unsure' | 'icon'>
+type Identity = Pick<Layer, 'component' | 'within' | 'icon'>
 const nameOf = (name: string, { icon }: Identity) => (icon ? name + ' · ' + icon.name : name)
 // The code may still import an icon by an older name, so list those as well.
 const formerly = ({ icon }: Identity) => (icon?.was ? '舊名 ' + icon.was.join('、') : '')
@@ -574,18 +576,19 @@ function NamesNote({ names, brief }: { names: NonNullable<LayerContext['names']>
   )
 }
 
-/** Where the selected layer comes from. The rows are there from the first answer on, so nothing below
- * moves when names arrive after the pick. An empty value means nobody can tell who drew the layer. */
+/** Where the selected layer comes from. Like 子層 and 同層, 元件 is only there when it has something to say. While
+ * names load nobody knows yet, so the row waits for them, and goes away once if they name nothing. */
 function Origin({ node, icon, names }: { node: Identity; icon: boolean; names?: LayerContext['names'] }) {
   const was = formerly(node)
+  const named = originOf(node)
   return (
     <>
-      <div className="fact">
-        <span>元件</span>
-        <div>
-          {originOf(node) ? <ComponentName node={node} /> : names ? <NamesNote key={names} names={names} /> : !node.unsure && '無'}
+      {(named || names) && (
+        <div className="fact">
+          <span>元件</span>
+          <div>{names && !named ? <NamesNote key={names} names={names} /> : <ComponentName node={node} />}</div>
         </div>
-      </div>
+      )}
       {icon && (
         <div className="fact">
           <span>圖示來源</span>

@@ -229,14 +229,13 @@ function pieceOf(path: Fiber[]) {
  * `component` is the public component that renders this very element.
  * `within` is the public component whose own markup contains it.
  * Content passed into a container belongs to the caller and gets neither.
- * `unsure` marks an element that a component around it may have drawn, or may have been given. Without
- * it, no name means the element is not the design system's.
+ * An element that a component around it may have drawn, or may have been given, gets neither as well.
  * `icon` names the svg of an icon, whoever put it there.
  */
-export type Identity = { component?: string; within?: string; unsure?: true; icon?: IconName }
+export type Identity = { component?: string; within?: string; icon?: IconName }
 export function identify(el: Element): Identity {
-  const { component, within, unsure } = resolve(el)
-  return { ...(component && { component }), ...(within && { within }), ...(unsure && { unsure }) }
+  const { component, within } = resolve(el)
+  return { ...(component && { component }), ...(within && { within }) }
 }
 /** `slot`: the caller supplied this element and the component only merged its props into it. */
 function resolve(el: Element): Identity & { slot?: boolean } {
@@ -272,8 +271,7 @@ function resolve(el: Element): Identity & { slot?: boolean } {
   if (component) return { component, slot }
   // Only a trigger is known. When a component around it may have written it, the
   // reader may never have used that trigger: leave it unnamed like its neighbours.
-  if (unsure) return { unsure }
-  return trigger ? { component: trigger, slot: true } : {}
+  return trigger && !unsure ? { component: trigger, slot: true } : {}
 }
 
 // Nothing but components stands between an icon and the svg it draws.
