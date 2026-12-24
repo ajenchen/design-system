@@ -39,7 +39,7 @@
 - **側欄收窄時看不到**:收窄本來就不畫列尾按鈕,不另外補;做完照下一點說結果。
 - **結果猜得到的**(改名、加星號)不轉圈:先更新畫面,失敗再還原。畫面上看不出做完了的,完成時出 Toast。
 - **欄位裡的按鈕不傳**:用那個欄位自己的 `loading`(`components/Field/field-controls.spec.md`「Loading state(這個值在讀取 / 驗證 / 儲存)」)。
-- 防連點由使用端的處理函式負責(`form-validation.spec.md`「Double-submit 防護」)。
+- 轉圈時元件自己擋連點;不轉圈的(上面兩種)由使用端的處理函式擋(`form-validation.spec.md`「Double-submit 防護」)。
 
 **Overlay trigger canonical**:用這顆鈕打開浮層時,**浮層開著就維持滑過的樣子**,關了才恢復(不為「開著」另開一個顏色)。**滑過才出現的 trigger(`ItemSuffix hoverReveal`)在浮層開著時也維持看得見**:指標離開那一列,⋯ 不消失(閘 `scripts/gates/browser/hover-reveal-open-menu-invariant.mjs`)。
 

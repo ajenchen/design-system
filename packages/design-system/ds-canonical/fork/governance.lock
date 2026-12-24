@@ -847,7 +847,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "b95c247f2f592ff13f1f562cf03282584a2e52c7a63e5325d86cb0f32278997b",
+      "sha256": "8081666201208f4e569e31bb55ad73f334ef9dd5c39717e62f29c5a028101c07",
       "source": "providers/codex/skills/product-ui-audit",
       "classification": null,
       "destination": null
@@ -2767,7 +2767,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "b95c247f2f592ff13f1f562cf03282584a2e52c7a63e5325d86cb0f32278997b",
+      "sha256": "8081666201208f4e569e31bb55ad73f334ef9dd5c39717e62f29c5a028101c07",
       "source": "skills/product-ui-audit/references/common-misuses.md",
       "classification": null,
       "destination": null
@@ -3743,7 +3743,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "b95c247f2f592ff13f1f562cf03282584a2e52c7a63e5325d86cb0f32278997b",
+      "sha256": "8081666201208f4e569e31bb55ad73f334ef9dd5c39717e62f29c5a028101c07",
       "source": "skills/product-ui-audit/references/common-misuses.md",
       "classification": null,
       "destination": null
@@ -4791,7 +4791,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-ui-audit/references/common-misuses.md",
-      "sha256": "b95c247f2f592ff13f1f562cf03282584a2e52c7a63e5325d86cb0f32278997b",
+      "sha256": "8081666201208f4e569e31bb55ad73f334ef9dd5c39717e62f29c5a028101c07",
       "source": null,
       "classification": null,
       "destination": null

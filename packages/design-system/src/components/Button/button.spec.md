@@ -162,11 +162,7 @@ Variant 控制**視覺強調等級**（visual weight），不決定語意意圖�
 - 只是離開 = `tertiary`:取消、關掉一個只看不做的浮層
 - 代表「做完了」= `primary`:流程最後一步的「完成」「Done」「知道了」
 - 一步一步做的浮層,底部每一步往前的那一顆 = `primary`
-- 字要讓人看得出是哪一種:關閉、Close 只給離開用;最後一步有具體動作就寫那個動作(例:「送出」),只是做完了寫「完成」「Done」「知道了」【AI 推導 2026-12-24】
-
-同向(2026-12-24 讀):Carbon [Progress modal](https://github.com/carbon-design-system/carbon-website/blob/5e9cd1da43c32d3d3b991dc947b427f674da61a8/src/pages/components/modal/usage.mdx#L538-L540)「**Next** as a primary button. In the last step of the sequence, the **Next** button label should change to reflect the final action.」;PatternFly [Wizard 做完後那一頁](https://github.com/patternfly/patternfly-org/blob/86410c362f2174b4c09eec33c1843c78c3283595/packages/documentation-site/patternfly-docs/content/components/wizard/wizard.md#L188)「If there's no destination, or the result is already on the current page, make the primary action **Close**.」,字是關閉、做的是做完了;Apple HIG [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)「The Cancel (or Close) button dismisses a sheet without saving any changes.」「The Done button dismisses a sheet after completing a task or explicitly saving changes.」,[Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars)「Use the `.prominent` style for key actions such as Done or Submit.」;Material [Filled button](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/docs/components/button.md#L299-L301)「should be used for important, final actions that complete a flow」,只有「Next」不同:它用低一級的 [tonal](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/docs/components/button.md#L329-L332),本 DS 沒有這一級。
-
-用字(2026-12-24 讀):Carbon [Modal 變體表](https://github.com/carbon-design-system/carbon-website/blob/5e9cd1da43c32d3d3b991dc947b427f674da61a8/src/pages/components/modal/usage.mdx#L124)「completion buttons, such as **Complete** or **Done**」;Atlassian [導覽卡](https://atlassian.design/components/spotlight/usage)的主要按鈕「For tours: start with “Next” and conclude the flow with “Done”」;Apple HIG [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets) 上面那兩句,Close 是沒存就離開,Done 是做完。不同:PatternFly [Wizard](https://github.com/patternfly/patternfly-org/blob/86410c362f2174b4c09eec33c1843c78c3283595/packages/documentation-site/patternfly-docs/content/components/wizard/wizard.md#L188) 與微軟 [Win32 精靈](https://learn.microsoft.com/en-us/windows/win32/uxguide/win-wizards)做完後寫 Close,後者的原文是「Use Close for Follow-Up and Completion pages.」。本 DS 分開寫:同一個「關閉」又是離開又是做完,讀的人分不出來。
+- 字要讓人看得出是哪一種:關閉、Close 只給離開用;最後一步有具體動作就寫那個動作(例:「送出」),只是做完了寫「完成」「Done」「知道了」。同一個「關閉」又是離開又是做完,讀的人分不出來【AI 推導 2026-12-24】。外部對照(含兩家做完後仍寫 Close 的)→ `governance/archive/2026-12-23-spec-moved/button.md`
 
 `tertiary` 與 `text` 差的不是重要程度,是「可以點」由誰說明:`tertiary` 靠自己的框,`text` 靠所在的位置。工具列裡怎麼選,判準表在 `../../patterns/action-bar/action-bar.spec.md`「三之一、tertiary vs text 的選擇」:工具列本身暗示可點,純圖示的工具鈕、整排都無框的帶字鈕用 `text`;同一排已有帶框的帶字鈕時,帶字鈕跟著 `tertiary`(BL-191)。
 
@@ -327,7 +323,7 @@ icon-only 不是獨立尺寸——加上 `iconOnly` prop 讓任何尺寸變正�
 
 ### loading
 
-顯示 `CircularProgress`(indeterminate),設定 `aria-busy`,**可聚焦的停用**:`aria-disabled` + `data-disabled-focusable`、擋掉 click 與表單隱含送出、焦點留著、Tab 走得到(規則與出處同上方握著焦點那一列)。長相與原生停用相同 —— 靜止、滑過、按住都是灰底、禁止符號游標 —— **不是**下方「狀態疊加」表 `aria-disabled` 列那一套(閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-look);跟 `disabled` 並存時也一樣,轉圈照畫。
+顯示 `CircularProgress`(indeterminate),設定 `aria-busy`,**可聚焦的停用**:`aria-disabled` + `data-disabled-focusable`、擋掉 click 與表單隱含送出、焦點留著、Tab 走得到(忙碌期間一直走得到;規則與出處同上方握著焦點那一列)。長相與原生停用相同 —— 滑過、按住都停在靜止的樣子,禁止符號游標 —— **不是**下方「狀態疊加」表 `aria-disabled` 列那一套(閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-look);跟 `disabled` 並存時也一樣,轉圈照畫。
 
 - **CircularProgress 永遠在左側(`startIcon` 位置)**:有 `startIcon` 就換掉它,沒有就加在文字左邊
 - `endIcon` 在 loading 時維持顯示(ChevronDown 照畫;這時點了不開選單)

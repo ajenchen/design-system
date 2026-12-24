@@ -206,7 +206,7 @@ BL-004 紀錄裡「AI 直接定」的四項(全天列塞不下 = 月格「+N」�
 | 5 | P4:popover.spec.md 的「內容多」措辭改成「要一次填寫多個欄位(表單)或篩選資料」,與 inline-edit.spec.md「這個值大部分時間是被閱讀的,偶爾才編輯」區分,詳情浮層屬後者。 | AI 判定;「內容多」的現行定義見 `../Popover/popover.spec.md`「禁止事項」 |
 | 6 | P6:U5 星期標題字樣(text-foreground text-body font-medium)維持,寫進維持清單。 | AI 判定;字色 2026-11-29 由 user 決定 WEEKDAY-HEAD-PLAIN(定) 改 `text-fg-secondary`(字級字重不變) |
 | 7 | P7:每格放不放得下以「最高佔用的車道」算,不是事件筆數。 | AI 判定 |
-| 8 | X4:窄到拿掉時間的門檻,1 號同時只顯示「1」。 | AI 判定 |
+| 8 | X4:窄到拿掉時間的門檻,1 號同時只顯示「1」。 | AI 判定;2026-12-24 起拿掉時間另有自己的門檻 134,1 號只顯示「1」仍看 60(`./calendar.spec.md`「窄寬度」) |
 | 9 | Q17 星期列灰底:沒有證據顯示是問題 → 維持現狀,不提問(feedback_propose_discipline.md Sub-rule 9)。 | AI 判定;2026-11-29 由 user 決定 WEEKDAY-HEAD-PLAIN(定) 推翻(拿掉灰底) |
 
 ### AI 推導清單(user 可推翻;看得見的列進發版確認頁)

@@ -394,19 +394,19 @@ Semantic token 按**畫的是什麼**分家,**不同家的 token 不能互借**,
 
 - 站在 step-6 實心底上的字不用 step-7,用 on-emphasis 配對。
 - **狀態圖示用哪一階,看它站在什麼底上**【AI 推導】:白底、灰底上用 step-6(`text-info` / `text-success` / `text-error`;例:FileItem 與 TreeView 的結果圖示、ProgressBar 結束時的圖示、CircularProgress 的圓弧);同色淡底上用 step-7 `--{status}-text`(例:Alert 淡底的圖示)。
-- **錯誤訊息只有一個顏色**(使用者 2026-12-24;原話住 `../../components/DataTable/data-table.spec.md`「Cell errors」):表單欄位下方與資料表格子裡都用 `text-error-text`,照上表「資訊呈現」列(資料表 → `../../components/DataTable/data-table.spec.md`「Overlay + cell error SSOT(Phase 9)」)。
+- **錯誤訊息只有一個顏色**(使用者 2026-12-24;原話住 `../../components/DataTable/data-table.spec.md`「Cell errors」):放在哪裡都用 `text-error-text`(例:表單欄位下方、資料表格子裡),照上表「資訊呈現」列。
 - `-active` 與 step-7 在淺色同值、深色方向相反:按住要壓暗,閱讀要拉開對比。不可互相代替。
 - **已定案維持**:淡底上 yellow / lime / amber / green / orange 的 step-7 文字對比 2.46–3.82,未達 AA;user 2026-09-29「要我拍板的第一題就照舊規格」,a11y 基線記為已知。
 
 #### `--{hue}-text` 的角色
 
-`--{status}-text`(= step-7)專給**不強調互動、以表達資訊為主的有色文字**:Tag、Avatar 縮寫、Badge 計數、「進行中」「已完成」這類狀態描述。
+`--{status}-text`(= step-7)只給上表「資訊呈現」那一列:**不強調互動、以表達資訊為主的有色文字**。
 
 **不該用 `--{hue}-text` 的場景**:
 
-- ❌ 按鈕文字(改用 `text-on-emphasis`)、一般連結(改用 `text-primary`)。
+- ❌ 按鈕文字、一般連結:照上表「互動入口」列(例:`text-primary`);站在實心底上的按鈕字用 `text-on-emphasis`。
 - **例外:放在有色訊息句子裡的連結**(例:錯誤描述裡的「查看紀錄」)沿用那句訊息的 `-text` 色、平常就有底線,**滑過不換色**(user 2026-09-26 選「乙 紅字 + 底線，滑過不變」;範例見 `../../components/FileItem/file-item.spec.md`「Description ReactNode 可含 clickable 元素」;Polaris Banner 裡的 Link 同款,[來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Link/Link.tsx#L48-L54))。只限整句已經是有色訊息。
-- ❌ 滑過 / 按住的回饋(上一條的連結因此滑過不換色,也不拿 `--{名}-hover` 補 —— 那是實心底的配對)。
+- ❌ 滑過 / 按住的回饋(上一條的連結因此滑過不換色,也不拿 `--{名}-hover` 補 —— 那是語意本體的配對,不是 `-text` 的)。
 
 ### Subtle 背景（淡色填充）
 
@@ -650,7 +650,6 @@ muted / secondary 的唯一住所。兩顆都是**平常就在**的淡灰底,差
 
 - 獨立的控件、卡片與浮層外殼(input / Field / 卡片 / Dialog / Popover / 選單;裡面有標頭、頁尾分隔線也一樣)→ `--border`。Sheet 貼著頁面那一側的線除外,見 `../../components/Separator/separator.spec.md`「控件外框 / 容器輪廓」
 - 內部線會接到外框的一塊(DataTable、行事曆格子區)→ `--divider`
-- 格子的底**不是白的**(FieldControlGroup 的停用格)→ `--border-on-disabled`
 
 **實作**:DataTable 外框讀 `--divider`,由根節點最上層那一圈畫,根節點自己的 border 透明、只留位置(`data-table.css` `[data-data-table-outer]::after`;原因見 `data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」)。
 

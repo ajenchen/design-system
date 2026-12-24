@@ -221,7 +221,7 @@ Field 家族 wrapper 的寬度軸,與 mode / variant / size / error 全部正交
 
 `<input>` / `<textarea>` 在滑鼠點擊和鍵盤 Tab 時都觸發 `:focus-visible`(瀏覽器的啟發式,不是規範,https://drafts.csswg.org/selectors-4/#the-focus-visible-pseudo;Chromium / Firefox 連唯讀文字框也算),單靠 CSS 無法區分。
 
-**可編輯文字輸入(edit / naked mode 的 input / textarea)**:統一 `border-primary`（1px），不加 ring、不加粗;滑鼠點與鍵盤都亮。
+**可編輯文字輸入(edit / naked mode 的 input / textarea)**:統一 `border-primary`（1px），不加 ring、不加粗;滑鼠點與鍵盤都亮。驗證錯誤時維持紅框。
 
 **可編輯的下拉類(關著時看不到游標)**:同樣是邊框轉主色。驗證錯誤時邊框維持紅,改由全域焦點框表示鍵盤停在哪 —— 規則住 `./field.spec.md`「Error × focus 疊加 canonical」。
 
