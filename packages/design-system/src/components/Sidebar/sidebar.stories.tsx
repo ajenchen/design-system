@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
   Folder, FileText, Plus, MoreVertical,
   User, LogOut, Settings, StarOff,
-  Users, Bell, CreditCard, Mail, Calendar, RefreshCw,
+  Mail, Calendar, RefreshCw,
 } from 'lucide-react'
 import {
   SidebarProvider,
@@ -42,11 +42,6 @@ import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-h
 import { DataTable, type DataTableProps } from '@/design-system/components/DataTable/data-table'
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import { demoPersonData, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
-import { Field, FieldError, FieldGroup, FieldLabel, useFormValidation } from '@/design-system/components/Field/field'
-import { Input } from '@/design-system/components/Input/input'
-import { Switch } from '@/design-system/components/Switch/switch'
-import { SaveButtons } from '@/design-system/stories-helpers/scene/save-buttons'
-import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
 
 const meta: Meta = {
   title: 'Design System/Components/Sidebar/展示',
@@ -1059,148 +1054,6 @@ export const IntegrationSidebar: Story = {
         <PageContent title={[...NAV_ITEMS, ...INTEGRATIONS].find((n) => n.id === activeId)?.label ?? ''}>
           <PendingIssuesView />
         </PageContent>
-      </SidebarProvider>
-    )
-  },
-}
-
-// ── 5. 頁內子頁選單(sidebar.spec.md「路徑 A」程式給法;BL-002)──────────────
-// 主側欄只放一顆「Settings」;設定頁裡左欄是頁內子頁選單 —— 列直接用 Sidebar 的選單零件(長相 / 鍵盤同一份程式),
-// SidebarProvider 只給列要的 context(目前子頁 / 列尺寸),不放 <Sidebar> 外框(外框是版面上的 Menu,會接收合與 ⌘B)。
-// 外層 <nav> 寬 = Sidebar 預設寬、與內容之間的線由這一欄畫;Provider 外層預設 min-h-svh 是給 app 外殼的 → className="min-h-0"。
-// 同一個寫法的對話框版:dialog.stories.tsx「超大檔位:兩欄個人設定」的 SettingsSectionNav。設定內容寫法同該檔(Switch 設定列、Field + Input)。
-const WORKSPACE_SETTINGS_PAGES = [
-  { id: 'general', label: '一般', icon: Settings },
-  { id: 'members', label: '成員與權限', icon: Users },
-  { id: 'notifications', label: '通知', icon: Bell },
-  { id: 'billing', label: '帳單', icon: CreditCard },
-] as const
-// 同一個產品的設定內容共用一個最大寬(產品自己的常數;width-container.spec.md「版面規則」)
-const SETTINGS_MAX_WIDTH = 640
-type WorkspaceSettingsPageId = (typeof WORKSPACE_SETTINGS_PAGES)[number]['id']
-
-function WorkspaceSettingsNav({ page, onPageChange }: { page: WorkspaceSettingsPageId; onPageChange: (next: WorkspaceSettingsPageId) => void }) {
-  return (
-    <nav aria-label="工作區設定分類" className="flex w-[var(--sidebar-width)] shrink-0 flex-col border-r border-divider">
-      <SidebarProvider activeId={page} onActiveChange={(id) => onPageChange(id as WorkspaceSettingsPageId)} className="min-h-0 flex-col">
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {WORKSPACE_SETTINGS_PAGES.map((p) => (
-                <SidebarMenuItem key={p.id}>
-                  <SidebarMenuButton id={p.id} startIcon={p.icon}>{p.label}</SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarProvider>
-    </nav>
-  )
-}
-
-/** 「一般」= 文字欄位,要按才存:「儲存」「還原」緊接在欄位下方靠左,存完 Toast(dialog.spec.md「Footer 按鈕」)。切到別的子頁時只藏起來,打到一半的字還在 */
-function WorkspaceGeneralForm({ hidden }: { hidden: boolean }) {
-  const form = useFormValidation({
-    initialValues: { name: 'Acme 產品團隊', url: 'acme-product' },
-    intent: 'update',
-    validate: {
-      name: (v) => (String(v).trim() ? undefined : '工作區名稱必填'),
-      url: (v) => (String(v).trim() ? undefined : '工作區網址必填'),
-    },
-    onSubmit: () => { toast({ variant: 'success', title: '工作區設定已儲存' }) },
-  })
-  return (
-    <form aria-label="一般" hidden={hidden} onSubmit={form.handleSubmit}>
-      <FieldGroup>
-        <Field required invalid={!!form.errors.name}>
-          <FieldLabel>工作區名稱</FieldLabel>
-          <Input {...form.getInputProps('name')} />
-          <FieldError>{form.errors.name}</FieldError>
-        </Field>
-        <Field required invalid={!!form.errors.url}>
-          <FieldLabel>工作區網址</FieldLabel>
-          <Input {...form.getInputProps('url')} />
-          <FieldError>{form.errors.url}</FieldError>
-        </Field>
-      </FieldGroup>
-      <SaveButtons form={form} />
-    </form>
-  )
-}
-
-/** 其他三頁都是開關,一改就生效,沒有按鈕 */
-function WorkspaceSettingsBody({ page }: { page: Exclude<WorkspaceSettingsPageId, 'general'> }) {
-  if (page === 'members') {
-    return (
-      <>
-        <Switch label="成員可以邀請新成員" description="關閉後只有管理員能寄出邀請" defaultChecked />
-        <Switch label="新成員預設為檢視者" description="加入後要由管理員改成編輯者才能修改議題" />
-      </>
-    )
-  }
-  if (page === 'notifications') {
-    return (
-      <>
-        <Switch label="議題指派給我時通知" description="桌面通知與信件同時送出" defaultChecked />
-        <Switch label="每日摘要" description="每天早上 9:00 寄一封今天到期的議題清單" defaultChecked />
-      </>
-    )
-  }
-  return <Switch label="每月寄送電子發票" description="寄到帳單聯絡人 billing@acme.example" defaultChecked />
-}
-
-export const InPageSubNav: Story = {
-  name: '頁內子頁選單',
-  parameters: { docs: { description: { story: '在 Settings 頁內切換子頁，主側欄仍標示 Settings。「一般」按「儲存」才生效，其他三頁改了就生效。按 Cmd/Ctrl+B 只會收合主側欄。' } } },
-  render: () => {
-    const [activeId, setActiveId] = React.useState<string>('settings')
-    const [page, setPage] = React.useState<WorkspaceSettingsPageId>('general')
-    const current = WORKSPACE_SETTINGS_PAGES.find((p) => p.id === page) ?? WORKSPACE_SETTINGS_PAGES[0]
-    return (
-      <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
-        <Sidebar collapsible="icon">
-          <SidebarHeader>
-            <WorkspaceBrand />
-          </SidebarHeader>
-          <SidebarContent>
-            <SidebarGroup>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {MAIN_NAV.map((item) => (
-                    <SidebarMenuItem key={item.id}>
-                      <SidebarMenuButton id={item.id} startIcon={item.icon} tooltip={item.label}>
-                        {item.label}
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          </SidebarContent>
-          <SidebarFooter>
-            <UserFooter />
-          </SidebarFooter>
-        </Sidebar>
-
-        <PageContent title={navLabel(activeId)}>
-          {activeId === 'settings' ? (
-            <div className="flex h-full min-h-0">
-              <WorkspaceSettingsNav page={page} onPageChange={setPage} />
-              {/* 右欄再寬,標題與設定也停在 640、水平置中;上下內距由容器自判(寫法同 WidthContainer 展示「寬的主區放一份表單」) */}
-              <div className="min-w-0 flex-1">
-                <WidthContainer maxWidth={SETTINGS_MAX_WIDTH} data-layout-body="fill" className="flex flex-col gap-[var(--layout-space-loose)]">
-                  <h2 className="text-h5 text-foreground">{current.label}</h2>
-                  <WorkspaceGeneralForm hidden={page !== 'general'} />
-                  {page !== 'general' && <WorkspaceSettingsBody page={page} />}
-                </WidthContainer>
-              </div>
-            </div>
-          ) : (
-            <PendingIssuesView />
-          )}
-        </PageContent>
-        <Toaster />
       </SidebarProvider>
     )
   },

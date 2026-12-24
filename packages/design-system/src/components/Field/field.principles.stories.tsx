@@ -33,7 +33,7 @@ export const UsageGuidance: Story = {
 
       <UsageSection kind="whenNot">
         <TutorialList>
-          <li><StoryLink kind="Design System/Components/Field/設計原則" name="欄位和表單的按鈕怎麼放">儲存和取消</StoryLink>會影響整份表單，放在最後一欄下方。</li>
+          <li><StoryLink kind="Design System/Components/Field/設計原則" name="欄位和表單的按鈕怎麼放">儲存和還原</StoryLink>會影響整份表單，放在最後一欄下方。</li>
           <li>整塊資料都不會編輯時，用 <StoryLink kind="Design System/Components/DescriptionList/設計原則" name="使用指引">DescriptionList</StoryLink> 排列名稱和值，文字照樣可以選取和複製。同一張表單只有一部分能改時，不能改的欄位用唯讀。</li>
         </TutorialList>
       </UsageSection>

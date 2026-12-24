@@ -1,5 +1,5 @@
 // @principles-rationale:(依據 width-container.spec.md)單一 `UsageGuidance`(何時用 / 何時不用 / 和相近元件怎麼選)。WidthContainer 只有一個決策維度
-// (這塊內容要不要最大寬、掛在哪一層),寬窄的版面關係在設計規格頁「元件檢閱器」切換,不另開原則 story。
+// (這塊內容要不要最大寬、掛在哪一層),寬窄的版面關係在展示頁「切換區塊寬度」操作,不另開原則 story。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { WidthContainer } from './width-container'
@@ -52,6 +52,7 @@ export const UsageGuidance: Story = {
           </Region>
           <ExampleCaption>表單最多寬 400px。換到較窄的面板時，它會隨面板縮小。</ExampleCaption>
         </TutorialRule>
+        <DocText>整頁的設定表單有「儲存」「還原」時，也放進同一層，接在最後一個欄位下方，跟欄位對齊左緣。不要固定在視窗底部。</DocText>
       </UsageSection>
 
       <UsageSection kind="whenNot">
@@ -81,10 +82,10 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <TutorialList>
           <li>只有郵遞區號等短欄位需要限寬，設定該欄位的 <code>width</code>。</li>
-          <li>整個對話框都太寬，調整對話框的 <code>width</code>。分成幾頁、寬窄不同時，讓每一頁各自選 <code>width</code>，切頁時會滑到新的寬，例如<StoryLink kind="Design System/Components/Dialog/展示" name="開著換寬度:新增事件或任務">新增事件或任務</StoryLink>。整個對話框要固定寬，才在比較窄的那一頁加 WidthContainer。</li>
+          <li>整個對話框都太寬，調整對話框的 <code>width</code>。分成幾頁、寬窄不同時，讓每一頁各自選 <code>width</code>，切頁時會滑到新的寬，例如<StoryLink kind="Design System/Components/Dialog/展示" name="標頭內含分頁:專案設定">專案設定</StoryLink>。整個對話框要固定寬，才在比較窄的那一頁加 WidthContainer。</li>
           <li>要改主區或側邊面板本身的寬度，改用 AppShell 的寬度設定。</li>
         </TutorialList>
-        <StoryLink kind="Design System/Components/WidthContainer/設計規格" name="元件檢閱器">查看有無寬度上限的差別</StoryLink>
+        <StoryLink kind="Design System/Components/WidthContainer/展示" name="切換區塊寬度">查看有無寬度上限的差別</StoryLink>
       </UsageSection>
     </TutorialPage>
   ),

@@ -23,20 +23,22 @@ import { cn } from '@/lib/utils'
  * 放進對話框時不配頁尾:改權限、移除都是改了就生效,沒有要一起確認的動作;關閉靠標題列 ×
  * (user 2026-12-12「我認為圖二不用footer」,BL-448;dialog.spec.md「Footer 按鈕」)。
  */
-type MemberAccess = 'admin' | 'editor' | 'viewer'
+export type MemberAccess = 'admin' | 'editor' | 'viewer'
 const ACCESS_LABEL: Record<MemberAccess, string> = { admin: '管理員', editor: '編輯者', viewer: '檢視者' }
+/** 角色選項(名單的選單與表格的角色格同一份) */
+export const MEMBER_ACCESS_OPTIONS = (['viewer', 'editor', 'admin'] as const).map((value) => ({ value, label: ACCESS_LABEL[value] }))
 
 /** 說明那一行 = 辨認用的短資料(職稱 · 信箱;外部協作者加到期日)→ 快速找(item-anatomy.spec.md「兩種閱讀模式」) */
-export type ProjectMember = { id: string; name: DemoPersonName; role: string; email: string; access: MemberAccess; external?: boolean; expires?: string }
+export type ProjectMember = { id: string; name: DemoPersonName; role: string; email: string; access: MemberAccess; external?: boolean; joined: string; expires?: string }
 
 export const PROJECT_MEMBERS: ProjectMember[] = [
-  { id: 'ada', name: 'Ada Chen', role: '設計主管', email: 'ada.chen@acme.com', access: 'admin' },
-  { id: 'bob', name: 'Bob Wang', role: '後端工程師', email: 'bob.wang@acme.com', access: 'editor' },
+  { id: 'ada', name: 'Ada Chen', role: '設計主管', email: 'ada.chen@acme.com', access: 'admin', joined: '2026-03-02' },
+  { id: 'bob', name: 'Bob Wang', role: '後端工程師', email: 'bob.wang@acme.com', access: 'editor', joined: '2026-03-09' },
   // 外部協作者:名字後面一枚「外部」標籤;說明多一段到期日(窄的容器裡會換成兩行,頭像與列尾仍留在前兩行中間)
-  { id: 'carol', name: 'Carol Lee', role: '品牌顧問', email: 'carol.lee@northwind.studio', access: 'viewer', external: true, expires: '12/31' },
-  { id: 'dave', name: 'Dave Lin', role: 'QA 工程師', email: 'dave.lin@acme.com', access: 'viewer' },
+  { id: 'carol', name: 'Carol Lee', role: '品牌顧問', email: 'carol.lee@northwind.studio', access: 'viewer', external: true, joined: '2026-09-14', expires: '2026-12-31' },
+  { id: 'dave', name: 'Dave Lin', role: 'QA 工程師', email: 'dave.lin@acme.com', access: 'viewer', joined: '2026-05-18' },
 ]
-export const memberDescription = (m: ProjectMember) => [m.role, m.email, m.expires && `${m.expires} 到期`].filter(Boolean).join(' · ')
+export const memberDescription = (m: ProjectMember) => [m.role, m.email, m.expires && `${m.expires.slice(5).replace('-', '/')} 到期`].filter(Boolean).join(' · ')
 export const externalTag = (m: ProjectMember) => (m.external ? <Tag size="sm">外部</Tag> : undefined)
 
 // 名單每一列的接力落點 = 角色選擇器(移除後焦點接到下一列的角色選擇器;collection-removal-focus.ts 的 selector)
@@ -161,9 +163,7 @@ export function ProjectMembers({ project = '官網改版', members, onMembersCha
                     <DropdownMenuContent align="end">
                       <DropdownMenuRadioGroup value={member.access} onValueChange={(v) => setAccess(member, v as MemberAccess)}>
                         {/* 只列角色名:權限的解釋是要讀完的句子,不放進這份快速找的選單(item-anatomy.spec.md「兩種閱讀模式」) */}
-                        <DropdownMenuRadioItem value="viewer">檢視者</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="editor">編輯者</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="admin">管理員</DropdownMenuRadioItem>
+                        {MEMBER_ACCESS_OPTIONS.map((o) => <DropdownMenuRadioItem key={o.value} value={o.value}>{o.label}</DropdownMenuRadioItem>)}
                       </DropdownMenuRadioGroup>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem className="text-error" onSelect={() => askRemove(member)}>移除</DropdownMenuItem>
@@ -178,7 +178,7 @@ export function ProjectMembers({ project = '官網改版', members, onMembersCha
       {/* 清空:空狀態那一塊的上緣是邀請欄(別的內容)→ 靠上、上下各 2 × --layout-space-bottom,由 Empty 給(empty.spec.md「垂直定位」無框那一列)。
           放在上面那層間距容器的外面:邀請欄底 → 空狀態頂只有 Empty 自己的那一段,不再疊一個清單間距 */}
       {members.length === 0 && <Empty placement="page" title="還沒有其他人加入" description="在上方輸入同事的 Email 邀請加入。" />}
-      {/* 確認框疊在所在的對話框上(dialog.spec.md「禁止事項」第一條收窄後允許的二次確認;Esc 只關最上層) */}
+      {/* 確認框疊在所在的對話框上(dialog.spec.md「疊層」;Esc 只關最上層) */}
       <RemoveMemberConfirm project={project} member={pending} open={confirmOpen} onOpenChange={setConfirmOpen} onConfirm={remove} />
     </>
   )

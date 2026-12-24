@@ -292,8 +292,10 @@
       "components/ProfileCard/profile-card.principles.stories.tsx#FixedWidthRule": "components/ProfileCard/profile-card.stories.tsx#Default",
       "components/ProfileCard/profile-card.principles.stories.tsx#SectionRule": "components/ProfileCard/profile-card.anatomy.stories.tsx#StateBehavior",
       "components/PeoplePicker/people-picker.stories.tsx#WithError": "components/PeoplePicker/people-picker.stories.tsx#Single",
-      "components/WidthContainer/width-container.stories.tsx#SettingsPageAndPanel": "components/WidthContainer/width-container.stories.tsx#SettingsPage",
-      "components/WidthContainer/width-container.stories.tsx#WideDialogPage": "components/Dialog/dialog.stories.tsx#WithTabsInHeader"
+      "components/WidthContainer/width-container.stories.tsx#SettingsPageAndPanel": "components/Columns/columns.stories.tsx#SettingsPageAndPanel",
+      "components/WidthContainer/width-container.stories.tsx#WideDialogPage": "components/Dialog/dialog.stories.tsx#WithTabsInHeader",
+   "components/Dialog/dialog.stories.tsx#ResizeWhileOpen": "components/Dialog/dialog.stories.tsx#WithTabsInHeader",
+   "components/Sidebar/sidebar.stories.tsx#InPageSubNav": "components/AppShell/app-shell.stories.tsx#PrimarySidebarWithTabs"
     }
   }
 }

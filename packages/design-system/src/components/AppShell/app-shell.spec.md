@@ -88,7 +88,7 @@ benchmark:
 - **標題下限(`titleMinWidth`,選填;BL-710)**:放不下時標題先縮到下限(action-bar.spec.md「搜尋框 / 標題」)。預設【AI 推導】`min(160, widthRange.min − 2 × loose(標頭左右內距)− loose(標題到操作)− 右側整組的寬(操作 + 分隔線 + ×,執行時量))`,負值當 0。右側整組 + 3 × loose ≤ widthRange.min 時,面板在 widthRange 裡任一寬,右側整組都不被擠出面板、× 右邊留標頭內距 loose;超過時標題看不到,多出的先擠進右內距(不到 loose 時)、再多 × 就被擠出面板點不到 —— 交產品(少放操作、收進「更多 ⋮」、或加大最窄寬)。例(最窄 240):標準密度三顆圖示操作(右側整組 153)→ 39、只有 ×(28)→ 160;寬鬆密度三顆(169)→ 0,× 擠進右內距 1px、兩顆(129)→ 39、只有 ×(32)→ 136。產品自訂時自己保證「下限 + loose + 右側整組 + 2 × loose ≤ 面板最窄寬」。
 - 範例「右側面板標頭分頁:議題詳情 / 活動 / 附件」;閘 `scripts/gates/browser/header-tabs-slot-invariants.mjs`。
 
-**Aside 底部區(`footer`,選填;2026-12-01,BL-147)**:放在捲動區**之外**、不跟著捲的一區(例:討論串的留言輸入盒,永遠在面板底部);不傳 = 沒有這一區。AppShellAside 只給位置,長相由放進來的東西帶,照 `../../patterns/overlay-surface/overlay-surface.spec.md`「底部區域:按鈕列 vs 列式」選:不鋪滿兩側(輸入框 + 按鈕、按鈕列)→ `SurfaceFooter`(產品經 `patterns/overlay-surface` subpath 取用);一整列鋪滿(帳號入口那類)→ 列式 footer。不做捲動陰影(全 DS 沒有先例)。閘 `scripts/gates/browser/app-shell-aside-footer-invariant.mjs`。
+**Aside 底部區(`footer`,選填;2026-12-01,BL-147)**:放在捲動區**之外**、不跟著捲的一區(例:討論串的留言輸入盒,永遠在面板底部;整塊面板就是一張表單時的「還原 / 儲存」,`../Dialog/dialog.spec.md`「Footer 按鈕」);不傳 = 沒有這一區。AppShellAside 只給位置,長相由放進來的東西帶,照 `../../patterns/overlay-surface/overlay-surface.spec.md`「底部區域:按鈕列 vs 列式」選:不鋪滿兩側(輸入框 + 按鈕、按鈕列)→ `SurfaceFooter`(產品經 `patterns/overlay-surface` subpath 取用);一整列鋪滿(帳號入口那類)→ 列式 footer。不做捲動陰影(全 DS 沒有先例)。閘 `scripts/gates/browser/app-shell-aside-footer-invariant.mjs`。
 
 **Aside body padding(內容自帶,刻意 Pattern B)**:面板 body **不給任何內距**,由放進去的內容自己帶(`layoutSpace.spec.md` 規則 1B)。理由:內容種類不一 —— 清單要滑過貼邊滿版、表格要貼齊,只有表單與文字要留白,框架統一加會弄壞前兩種(Dialog / Sheet body 內容較單一,才自帶內距,是刻意不同)。
 - **要留白的內容**(表單、文字)→ 包一層 `<div data-layout-body="fill" className="px-[var(--layout-space-loose)]">`:上 `tight`,底由容器依最後一個東西自己給 —— 一般元素 `bottom` 48、有框的表格 `loose`、自帶內距的清單 0(`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4「容器自己判」)。這一層放在捲動內容**裡面**(`../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界」,BL-632)。例:`_demo-helpers.tsx` IssueDetail。
@@ -300,7 +300,7 @@ Main 與已決定並排面板的最小寬(+ 細列)合計超過視窗寬 → 各
 - 遮罩與關閉(規格沒寫,沿用 DS 既有):AI agent 浮層底下鋪遮罩(與並存遮罩同一支元件,層級自成一列 `z-[42]`)、**蓋住面板以外的一切 —— 含並存 modal 與 AppShell 外的 App Bar**(user 2026-09-16「且此時該agent panel底下會有滿版的遮罩」;2026-12-03 對「要不要連並存 modal 也一起蓋住」答「照你建議，目前應該只有螢幕太小的情況會收到影響，對嗎？」,BL-218)、點遮罩關閉 AI agent(並存 modal 留著)、底下其餘區域不可操作(`../AgentPanel/agent-panel.spec.md`「遮罩」);Menu 浮層沿用 Sidebar 現行的 Sheet 承載,點外面或 Esc 收回暫藏(第 3 點)。
 - 底色(沿用 DS 既有):兩種浮層都是遮蓋型浮層,底色 = `--surface-raised`(`../../tokens/color/semantic.css`:`--surface` 是非遮蓋型容器色,深色模式半透明;Sheet 預設、AI agent 浮層同一組)。機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs`(深色模式量浮層底色 alpha = 1)。
 - **疊在 AI agent 浮層上面的層照樣能操作**(AI 推導,依 D:27 與層級表):AI agent 浮層讓底下的宿主不能操作(遮罩 + inert),但「底下」只指層級表上比它低的 —— 視窗變窄、AI agent 變浮層的那一刻已經開著的 Menu 浮層、確認框(第 7 列 `z-50`)畫在它上面,不是被蓋住的宿主,照樣可點、可聚焦。並存 modal(第 4 列 `z-40`)照舊在它與它的遮罩(第 5 列 `z-[42]`)底下、暫時不能操作。判定住 `../AgentPanel/agent-panel.tsx` `openLayersAbove`;機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` S17、S18。
-- **浮層可以同時存在多個**,沒有「同時只能一個」(user U:81 問句;AI 建議,D:27 核准;DS 本來就允許疊,`../Dialog/dialog.spec.md` 確認框可疊在 Dialog 上)。誰在上面照 `../../tokens/elevation/elevation.spec.md`「疊放順序」:AI agent 浮層第 6 列、Menu 浮層(Sheet)第 7 列 → 不論誰先開,Menu 浮層都在上(D:30 清單 K3;AI 推導);同一列時後掛上的在上。
+- **浮層可以同時存在多個**,沒有「同時只能一個」(user U:81 問句;AI 建議,D:27 核准;DS 本來就允許疊、不限層數,`../Dialog/dialog.spec.md`「疊層」)。誰在上面照 `../../tokens/elevation/elevation.spec.md`「疊放順序」:AI agent 浮層第 6 列、Menu 浮層(Sheet)第 7 列 → 不論誰先開,Menu 浮層都在上(D:30 清單 K3;AI 推導);同一列時後掛上的在上。
 
 ### 10. 鍵盤、焦點、展開狀態
 

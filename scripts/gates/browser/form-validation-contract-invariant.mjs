@@ -489,7 +489,7 @@ const MUTANTS = [
     what: '更新表單送出成功後不重設比對基準(存檔後仍 dirty、Esc 回到存檔前的舊值)',
     // 存檔後仍 dirty → 送出鈕一直可按:R9-saved(不是可聚焦的停用)、R9-leave(Tab 之後也不是原生停用)一起紅;
     // Sheet「編輯成員詳情」再打開時 reset() 回到存檔前的舊值(T-sheet)也是同一個根因
-    expectRed: ['R4-saved', 'R9-leave', 'R9-saved', 'T-sheet'],
+    expectRed: ['R4-saved', 'R9-leave', 'R9-saved', 'T-sheet', 'T-tabs'],
     apply: (src) => replaceOnce(src, /\n        if \(intent === 'update'\) rebaseline\(current\)\n/, '\n'),
   },
   {
@@ -1811,7 +1811,16 @@ async function runChecks(page) {
   // ═══ 分頁的設定對話框:每一頁各自存,存完不關(dialog.spec.md「Footer 按鈕」)═══
   const ASK = '[role="dialog"][data-state="open"]:not(:has([role="tablist"]))'
   const CLOSE = `${PROJECT} button[data-dismiss]`
-  const tabTo = (name) => click(page, `${PROJECT} [role="tab"]:has-text("${name}")`)
+  // 弄壞的版本可能多跳一個確認框或把按鈕停用 → 點不到就往下量,由量到的值判紅,不讓整支中斷
+  const tap = async (sel) => { await page.click(sel, { timeout: 2000 }).catch(() => {}); await settle(page) }
+  const tabTo = (name) => tap(`${PROJECT} [role="tab"]:has-text("${name}")`)
+  // 按 ×;有問就選「不儲存並關閉」,下一段從關著開始。回傳:有沒有問、關了沒
+  const closeProject = async () => {
+    await tap(CLOSE)
+    const asked = await has(ASK)
+    if (asked) await tap(`${ASK} button:has-text("不儲存並關閉")`)
+    return { asked, closed: !(await has(PROJECT)) }
+  }
   const has = async (sel) => !!(await page.$(sel))
   const nameNow = async () => ((await has(NAME)) ? page.$eval(NAME, (el) => el.value) : null)
   const buttons = () => page.evaluate((s) => { const d = document.querySelector(s); return [`${d?.querySelectorAll('[data-slot="surface-footer"]').length} 頁尾`, ...Array.from(d?.querySelectorAll('button') ?? []).map((el) => el.textContent.trim()).filter((t) => /儲存|還原|取消/.test(t))].join(' ') }, PROJECT)
@@ -1819,31 +1828,29 @@ async function runChecks(page) {
   await view(page, 'story-project-settings', 'button')
   await openProject()
   const tTabs = { general: await buttons() }
-  await click(page, NAME); await press(page, 'End'); await type(page, ' v2')
+  await tap(NAME); await press(page, 'End'); await type(page, ' v2')
   await tabTo('成員'); tTabs.members = await buttons()
   await tabTo('整合'); tTabs.integrations = await buttons()
   tTabs.askedOnSwitch = await has(ASK)
   await tabTo('一般'); tTabs.keptOnSwitch = await nameNow()
-  await click(page, CLOSE); tTabs.askedOnClose = await has(ASK)
-  if (tTabs.askedOnClose) await click(page, `${ASK} button:has-text("取消")`)
+  await tap(CLOSE); tTabs.askedOnClose = await has(ASK)
+  if (tTabs.askedOnClose) await tap(`${ASK} button:has-text("取消")`)
   tTabs.keptOnCancel = await nameNow()
-  if (await has(SAVE)) await click(page, SAVE)
+  await tap(SAVE)
   tTabs.saved = { toast: await toastSeen(), stillOpen: await has(PROJECT) }
   if (!tTabs.saved.stillOpen) await openProject()
-  await tabTo('成員'); await click(page, ROLE); await click(page, '[role="menuitemradio"][aria-checked="false"]')
-  await click(page, CLOSE); tTabs.closedAfterRole = !(await has(PROJECT)) && !(await has(ASK))
-  if (tTabs.closedAfterRole) await openProject()
-  await tabTo('成員'); tTabs.roleKept = await page.$eval(ROLE, (el) => el.textContent.trim())
-  await tabTo('一般'); await click(page, NAME); await press(page, 'End'); await type(page, ' v3')
-  await click(page, CLOSE)
-  if (await has(ASK)) await click(page, `${ASK} button:has-text("不儲存並關閉")`)
-  tTabs.discarded = { closed: !(await has(PROJECT)) }
+  await tabTo('成員'); await tap(ROLE); await tap('[role="menuitemradio"][aria-checked="false"]')
+  tTabs.afterRole = await closeProject()
+  if (tTabs.afterRole.closed) await openProject()
+  await tabTo('成員'); tTabs.roleKept = await page.$eval(ROLE, (el) => el.textContent.trim()).catch(() => null)
+  await tabTo('一般'); await tap(NAME); await press(page, 'End'); await type(page, ' v3')
+  tTabs.discarded = await closeProject()
   if (tTabs.discarded.closed) await openProject()
   tTabs.discarded.reopened = await nameNow()
   check('T-tabs', 'contract', '專案設定(分頁的設定對話框):三頁都沒有頁尾、「儲存」「還原」只在「一般」;存完跳 Toast、對話框不關;切頁不問、改到一半的字還在;沒存就按 × → 先問,取消留著修改,不儲存 → 關掉、再打開是上次存的值;「成員」換角色一改就生效,按 × 直接關、再打開還在',
     tTabs.general === '0 頁尾 儲存 還原' && tTabs.members === '0 頁尾' && tTabs.integrations === '0 頁尾'
     && !tTabs.askedOnSwitch && tTabs.keptOnSwitch === '官網改版 v2' && tTabs.askedOnClose && tTabs.keptOnCancel === '官網改版 v2'
-    && tTabs.saved.toast && tTabs.saved.stillOpen && tTabs.closedAfterRole && tTabs.roleKept === '檢視者'
+    && tTabs.saved.toast && tTabs.saved.stillOpen && !tTabs.afterRole.asked && tTabs.afterRole.closed && tTabs.roleKept === '檢視者'
     && tTabs.discarded.closed && tTabs.discarded.reopened === '官網改版 v2', tTabs)
 
   // ═══ 邀請欄打錯 Email:字在欄位下方,不是瀏覽器自己的提示(BL-976)═══

@@ -363,16 +363,19 @@ DatePicker **不是**例外 —— footer 對齊日曆第一格,寫法見 `../..
 不做「左選單從頂端畫到底、右欄自帶標題列」:那要讓 × 離開全寬標題列,與 `../../components/Dialog/dialog.spec.md`「關閉按鈕」衝突。
 
 **什麼時候用**:只影響自己、低頻的個人偏好(主題、語言、通知),照 `../../components/Sidebar/sidebar.spec.md`「A 和 C 並用」的分流(整個工作區共用的走整頁、
-只管一個東西的用分頁對話框,也寫在那裡)。分類少、一排放得下時,也可以把分頁放進標題列(`../../components/Dialog/dialog.stories.tsx#WithTabsInHeader`「標頭內含分頁」);何時從分頁換成左欄沒有一手門檻,不另訂數字。
+子頁用 Tabs;只管一個東西的用分頁對話框,也寫在那裡)。分類少、一排放得下時,也可以把分頁放進標題列(`../../components/Dialog/dialog.stories.tsx#WithTabsInHeader`「標頭內含分頁」);何時從分頁換成左欄沒有一手門檻,不另訂數字。
 
 上面四條照套,左導覽多出的部分:
 
 - **標題列** = 既有 `DialogHeader`(標題 + ×),跨全寬 = 第 4 條。
 - **左欄 = 分類導覽**:照本檔「List-as-region in overlay body」(從 body 頂起,上下留白由清單自己的 py 給,列自帶 `px-loose`);
-  外觀同 Sidebar —— 列直接消費 Sidebar 的列元件(`SidebarGroup` / `SidebarMenu` / `SidebarMenuItem` / `SidebarMenuButton`),不手抄列幾何。
-  依據:user 決策卡 C15「我不確定你程式上想要怎麼做比較 ssot,但視覺上肯定是要 ssot 的吧？類似概念或是操作應該都會跟 sidebar 長得很像？」(問句;AI 讀成「視覺跟 Sidebar 同一套」)。
-  - 列元件要的 context 由 `SidebarProvider` 給,用預設尺寸、不傳 `size="sm"`(sm 只給緊湊空間,`../../components/Sidebar/sidebar.spec.md` frontmatter `sm.when`);寫法同 `../../components/ScrollArea/scroll-area.stories.tsx#SidebarNav`
-  - **不放 `<Sidebar>` 外框** —— 它是版面上的 Menu,對話框在 AppShell 裡打開時仍在 AppShell 的元件樹裡,外框會去登記成 Menu【AI 推導】
+  長相 = Sidebar 的列:同樣的列高、圖示與文字排法、滑過與目前所在那一類的樣子,不另做一套。
+  依據:user 2026-11-26 決策卡 C15「我不確定你程式上想要怎麼做比較 ssot,但視覺上肯定是要 ssot 的吧？類似概念或是操作應該都會跟 sidebar 長得很像？」(問句;AI 讀成「視覺跟 Sidebar 同一套」)。
+- **左欄的程式寫法 = 直接用 Sidebar 的選單零件,不另開元件**(2026-12-01,BL-002;AI 定 —— 原話把程式做法交給 AI;Calendar 的左欄同一套,`../../components/Calendar/calendar-parts.spec.md`「導覽小月曆」):
+  - **外層** `<nav aria-label="<這組分類的名字>">`:寬 `w-[var(--sidebar-width)]`。欄裡另放固有寬、不能縮的內容(例:行事曆左欄的導覽小月曆)→ 寬改成「至少」`min-w-[var(--sidebar-width)]`,由那個內容撐開【2026-12-04 AI 推導,依 `../../components/DateGrid/date-grid.spec.md`「邊界案例」Density 條「容器(Popover / parent)以內容寬呈現」】。這一欄不是拿來切頁時,外層用一般容器、不套 `<nav>`(例:`../../components/Calendar/calendar.stories.tsx`)。
+  - **裡面** `SidebarProvider`(只給列要的 `activeId` / `onActiveChange` / `size`;寫 `className="min-h-0"`,蓋掉給 app 外殼的 `min-h-svh`)+ `SidebarGroup` / `SidebarGroupContent` / `SidebarMenu` / `SidebarMenuItem` / `SidebarMenuButton id`;用預設尺寸、不傳 `size="sm"`(sm 只給緊湊空間,`../../components/Sidebar/sidebar.spec.md` frontmatter `sm.when`)。直向放不下時包 `ScrollArea`(`viewportTabIndex={-1}`,捲動區不當 Tab 停靠點;寫法同 `../../components/ScrollArea/scroll-area.stories.tsx#SidebarNav`),不是改傳 `sm`。
+  - **不放 `<Sidebar>` 外框** —— 它是版面上的 Menu,對話框在 AppShell 裡打開時仍在 AppShell 的元件樹裡,外框會去登記成 Menu、接收合與 ⌘B【AI 推導】。沒有 `<Sidebar>` 的 Provider 不接 ⌘B、不寫 `sidebar_state`(`../../components/Sidebar/sidebar.spec.md`「持久化與快捷鍵」)。
+  - **為什麼不開新元件**:列的長相與鍵盤本來就住在 `SidebarMenuButton`,多包一層只多一份要跟著改的 API。GitHub Primer NavList 也是同一個列元件多處用:「NavList renders a vertical list of navigation links.」(<https://primer.style/product/components/nav-list/>)。
 - **分隔線由左欄畫**(`border-r border-divider`,貫穿 body 頂到底)—— 第 2 條原文寫右欄畫,換成左導覽時改由左欄畫,
   與 Sidebar 自己畫右邊線一致(`sidebar.tsx` 的 `Sidebar`,左側 `border-r border-divider`)【AI 推導】。
 - **右欄**自帶 `<ScrollArea>`(第 1 條);× 仍只在全寬的標題列(第 4 條)。頂端用選中分類的字當標題,要不要標頭元件看內容(`../header-canonical/header-canonical.spec.md`「何時不用」第 ② 題),兩種寫法都可以(依據同下一條的 H24a;「右欄可以用標頭」是 AI 照那句字面判讀的):
@@ -388,7 +391,7 @@ DatePicker **不是**例外 —— footer 對齊日曆第一格,寫法見 `../..
 (`TearsheetShell.js` 先建 `ModalHeader`、之後才在 `__body` 裡放 `__influencer`;
 <https://cdn.jsdelivr.net/npm/@carbon/ibm-products@2.104.0/es/components/Tearsheet/TearsheetShell.js>)。
 
-**範例**:`../../components/Dialog/dialog.stories.tsx#SettingsSubPage`(「個人設定」,右欄用寫法 (a))、`#ExtraLargeSettings`(test-only,「超大檔位:兩欄個人設定」,右欄用寫法 (b));寫法 (b) 看得到的樣子:`../../components/Sidebar/sidebar.stories.tsx#InPageSubNav`(「頁內子頁選單」,同一組左導覽放在頁面裡)。
+**範例**:`../../components/Dialog/dialog.stories.tsx#SettingsSubPage`(「個人設定」,右欄用寫法 (a))、`#ExtraLargeSettings`(test-only,「超大檔位:兩欄個人設定」,右欄用寫法 (b))。
 **閘**:`scripts/gates/browser/overlay-story-contract-invariant.mjs` R21–R25 量本節與上方工作項詳情類的兩則範例(標題列跨全寬、× 在標題列右端、兩欄各自捲動、右欄用寫法 (b)、右欄內容上方 = `tight`)。
 
 ## 不屬本 primitive 的職責
