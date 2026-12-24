@@ -28,49 +28,6 @@ const meta: Meta<typeof Rating> = {
 export default meta
 type Story = StoryObj<typeof Rating>
 
-/* ── 商品列表的平均分 —— 唯讀精簡版放進 DataTable 自訂儲存格,評論數走 count ── */
-// 列表 = DataTable(data-table.spec.md「何時用」商品管理 /「簡單展示也用 DataTable」);
-// 唯讀 Rating 在表格外沒有 Field,aria-label 必填且要說出分數與評論數(rating.spec.md「A11y 預設」)。
-
-interface ProductRatingRow {
-  name: string
-  rating: number
-  count: number
-}
-
-const productRatings: ProductRatingRow[] = [
-  { name: 'AirPods Pro（第二代）', rating: 4.7, count: 12843 },
-  { name: 'Kindle Paperwhite', rating: 4.5, count: 8921 },
-  { name: 'Anker 快充行動電源 20000mAh', rating: 4.8, count: 23104 },
-  { name: 'UNIQLO 輕量羽絨外套', rating: 4.2, count: 592 },
-]
-
-const productRatingColumns: DataTableColumnDef<ProductRatingRow>[] = [
-  { accessorKey: 'name', header: '商品', meta: { width: 240 } },
-  {
-    id: 'rating',
-    header: '平均評分',
-    meta: { width: 180 },
-    cell: ({ row }) => (
-      <Rating
-        value={row.original.rating}
-        count={row.original.count}
-        readOnly
-        aria-label={`平均評分 ${row.original.rating} 星，共 5 星，${row.original.count.toLocaleString()} 則評論`}
-      />
-    ),
-  },
-]
-
-export const ReadOnlyProductRating: Story = {
-  name: '商品列表平均分',
-  render: () => (
-    <div className="w-[420px]">
-      <DataTable columns={productRatingColumns} data={productRatings} getRowId={(r) => r.name} maxHeight="none" />
-    </div>
-  ),
-}
-
 /* ── 送出評分 —— Rating 包在 Field 內,驗證走 useFormValidation(同 field.stories.tsx CreateProjectForm)── */
 // 送出前 = interactive,送出後 = 同一欄切成唯讀精簡版(rating.spec.md「Interactive vs ReadOnly」判斷法;
 // 走 <Field mode="readonly">,rating.spec.md「放入 Field 的可組合性」)。
@@ -125,6 +82,51 @@ export const InField: Story = {
       <Toaster />
       <ServiceRatingForm />
     </>
+  ),
+}
+
+/* ── 商品列表的平均分 —— 唯讀精簡版放進 DataTable 自訂儲存格,評論數走 count ── */
+// 列表 = DataTable(data-table.spec.md「何時用」商品管理 /「簡單展示也用 DataTable」);
+// 唯讀 Rating 在表格外沒有 Field,aria-label 必填且要說出分數與評論數(rating.spec.md「A11y 預設」)。
+
+interface ProductRatingRow {
+  name: string
+  rating: number
+  count: number
+}
+
+const productRatings: ProductRatingRow[] = [
+  { name: 'AirPods Pro（第二代）', rating: 4.7, count: 12843 },
+  { name: 'Kindle Paperwhite', rating: 4.5, count: 8921 },
+  { name: 'Anker 快充行動電源 20000mAh', rating: 4.8, count: 23104 },
+  { name: 'UNIQLO 輕量羽絨外套', rating: 4.2, count: 592 },
+]
+
+const productRatingColumns: DataTableColumnDef<ProductRatingRow>[] = [
+  { accessorKey: 'name', header: '商品', meta: { width: 240 } },
+  {
+    id: 'rating',
+    header: '平均評分',
+    meta: { width: 180 },
+    cell: ({ row }) => (
+      <Rating
+        value={row.original.rating}
+        count={row.original.count}
+        readOnly
+        aria-label={`平均評分 ${row.original.rating} 星，共 5 星，${row.original.count.toLocaleString()} 則評論`}
+      />
+    ),
+  },
+]
+
+// 測試專用:讀者看設計原則「使用指引」的「平均分要保留小數」;這一則給表格的像素基準量。
+export const ReadOnlyProductRating: Story = {
+  name: '商品列表平均分',
+  tags: ['test-only'],
+  render: () => (
+    <div className="w-[420px]">
+      <DataTable columns={productRatingColumns} data={productRatings} getRowId={(r) => r.name} maxHeight="none" />
+    </div>
   ),
 }
 

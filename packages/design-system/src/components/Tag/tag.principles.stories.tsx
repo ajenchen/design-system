@@ -16,6 +16,22 @@ type Story = StoryObj
 
 const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'max-w-md' })
 
+// 人員頭像帶名片(稽核 M073;同 PeoplePicker 的 <Avatar size={16} hoverCard> 寫法)
+function MemberTags() {
+  return (
+    // @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own)
+    <div className="flex items-center gap-1 flex-wrap">
+      <Tag color="neutral" avatar={<Avatar size={16} src={demoPersonPhoto('Ada Chen', 32)} alt="Ada Chen" hoverCard={samplePersonCard(SAMPLE_PEOPLE.ada)} />}>
+        Ada Chen
+      </Tag>
+      {/* 沒有照片時，名片與頭像都顯示姓名首字。 */}
+      <Tag color="neutral" avatar={<Avatar size={16} alt="Alice Chen" hoverCard={samplePersonCard({ ...SAMPLE_PEOPLE.alice, avatarSrc: undefined })} />}>
+        Alice Chen
+      </Tag>
+    </div>
+  )
+}
+
 // ── Stories ───────────────────────────────────────────────────────────────────
 
 export const UsageGuidance: Story = {
@@ -25,7 +41,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <TutorialList>
           <li>用文字標示文章分類或工單狀態。只有能變更的項目才提供<StoryLink kind="Design System/Components/Tag/展示" name="可移除">移除鈕</StoryLink>，按鈕名稱要包含項目名稱。</li>
-          <li>已選成員可以<StoryLink kind="Design System/Components/Tag/設計原則" name="圖示與頭像的使用">在姓名前加頭像</StoryLink>。長名稱<StoryLink kind="Design System/Components/Tag/展示" name="截斷 + Tooltip">截斷後可查看全文</StoryLink>。</li>
+          <li>長名稱<StoryLink kind="Design System/Components/Tag/展示" name="可移除">截斷後</StoryLink>，滑過或按 Tab 聚焦可查看全文。</li>
         </TutorialList>
         <TutorialRule title="顏色幫忙找，意思寫成文字" note="同樣是紅色，在部門清單是行銷部，在工單是已封鎖。拿掉顏色，光看文字也要分得出來。">
           <ExampleGroup>
@@ -47,6 +63,9 @@ export const UsageGuidance: Story = {
               <Tag color="yellow">待審核</Tag>
             </div>
           </ExampleGroup>
+        </TutorialRule>
+        <TutorialRule title="文字前面放圖示或頭像，只選一種" note="已選成員在姓名前加頭像，滑過頭像查看名片。即使圖片載入失敗，仍要能從姓名辨識成員。">
+          <MemberTags />
         </TutorialRule>
       </UsageSection>
 
@@ -97,8 +116,10 @@ export const SubtleVsSolidRule: Story = {
   ),
 }
 
+// 測試專用:讀者看「使用指引」;這一則給 test-devmode-visual.mjs 與 a11y 檢查量。
 export const IconRule: Story = {
   name: '圖示與頭像的使用',
+  tags: ['test-only'],
   render: () => (
     <TutorialPage>
       <TutorialRule
@@ -116,17 +137,7 @@ export const IconRule: Story = {
         title="人員用頭像"
         note="圖示和頭像共用文字前方的位置，只選一種。滑過頭像查看名片。即使圖片載入失敗，仍要能從姓名辨識成員。"
       >
-        {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
-        <div className="flex items-center gap-1 flex-wrap">
-          {/* 人員頭像帶名片(稽核 M073;同 PeoplePicker 的 <Avatar size={16} hoverCard> 寫法) */}
-          <Tag color="neutral" avatar={<Avatar size={16} src={demoPersonPhoto('Ada Chen', 32)} alt="Ada Chen" hoverCard={samplePersonCard(SAMPLE_PEOPLE.ada)} />}>
-            Ada Chen
-          </Tag>
-          {/* 沒有照片時，名片與頭像都顯示姓名首字。 */}
-          <Tag color="neutral" avatar={<Avatar size={16} alt="Alice Chen" hoverCard={samplePersonCard({ ...SAMPLE_PEOPLE.alice, avatarSrc: undefined })} />}>
-            Alice Chen
-          </Tag>
-        </div>
+        <MemberTags />
       </TutorialRule>
     </TutorialPage>
   ),

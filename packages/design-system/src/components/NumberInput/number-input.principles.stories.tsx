@@ -35,6 +35,13 @@ export const UsageGuidance: Story = {
             <DescriptionItem label="小計"><NumberInput mode="view" value={2490 * 3} prefix="NT$" /></DescriptionItem>
           </DescriptionList>
         </TutorialRule>
+        <TutorialRule
+          title="先決定數值的單位，再加符號"
+          note="百分比符號只改變顯示方式。若折扣率存成 0.15，直接加上符號會顯示 0.15%。先乘以 100，才是正確的 15%。"
+        >
+          <NumberInput mode="readonly" value={0.15} suffix="%" aria-label="直接加上百分比符號的錯誤結果" />
+          <NumberInput mode="readonly" value={0.15 * 100} suffix="%" aria-label="折扣率" />
+        </TutorialRule>
       </UsageSection>
       <UsageSection kind="whenNot">
         <TutorialRule
@@ -51,24 +58,6 @@ export const UsageGuidance: Story = {
           <li><StoryLink kind="Design System/Components/NumberInput/展示" name="格式化選項">輸入時靠左</StoryLink>，游標起點固定。<StoryLink kind="Design System/Components/DataTable/設計規格" name="欄位類型">在表格裡比較金額或數量</StoryLink>時靠右，方便逐列比對位數。千分位、幣別和百分比在表格欄位的 <code>meta</code> 設定，不必自己寫儲存格。</li>
         </TutorialList>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const FormatOptionsRule: Story = {
-  name: '百分比與小數位數',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="先決定數值的單位，再加符號"
-        note="百分比符號只改變顯示方式。若折扣率存成 0.15，直接加上符號會顯示 0.15%。先乘以 100，才是正確的 15%。"
-      >
-        <NumberInput mode="readonly" value={0.15} suffix="%" aria-label="直接加上百分比符號的錯誤結果" />
-        <NumberInput mode="readonly" value={0.15 * 100} suffix="%" aria-label="折扣率" />
-      </TutorialRule>
-      <TutorialList>
-        <li>美元金額統一顯示到美分，方便逐項核對。固定小數位數只影響檢視、唯讀和停用時的顯示，輸入框和計算都用原本的數字。試著<StoryLink kind="Design System/Components/NumberInput/展示" name="格式化選項">調整報價稅率</StoryLink>，比較兩邊的差別。</li>
-      </TutorialList>
     </TutorialPage>
   ),
 }
