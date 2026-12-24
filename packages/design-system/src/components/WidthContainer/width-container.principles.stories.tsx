@@ -76,7 +76,7 @@ export const UsageGuidance: Story = {
           <ExampleCaption warn>同樣是 400px，畫面較寬時右側會留下大片空白。</ExampleCaption>
         </TutorialRule>
         <DocText>主區或面板已用 WidthContainer 時，拿掉外層另加的左右內距，避免窄處重複留白。</DocText>
-        <DocText>整頁的表格與看板要用滿寬度，不要包 WidthContainer。同一個對話框裡可以<StoryLink kind="Design System/Components/WidthContainer/展示" name="同一個對話框裡的窄表單與寬表格">表格填滿、表單限寬</StoryLink>。</DocText>
+        <DocText>整頁的表格與看板要用滿寬度，不要包 WidthContainer。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>

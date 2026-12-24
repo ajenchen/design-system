@@ -1,4 +1,5 @@
-// @story-baseline: packages/design-system/src/components/WidthContainer/width-container.stories.tsx#SettingsPageAndPanel (AppShell 主側欄佈局 + 右側面板 + WidthContainer)
+// @story-baseline: packages/design-system/src/components/WidthContainer/width-container.stories.tsx#SettingsPage (AppShell 主側欄佈局 + WidthContainer)
+// @story-baseline: packages/design-system/src/components/AppShell/app-shell.stories.tsx#AsideFooterComposer (右側面板)
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { Columns } from './columns'
@@ -60,7 +61,7 @@ function NotificationRulesCard({ id, title, defaults }: { id: string; title: str
             </CheckboxGroup>
           </Field>
         </Columns>
-        {/* 欄位 → 表單按鈕列 = loose × 2(layoutSpace.spec.md 規則 3「組 ↔ 組」;同 WidthContainer 展示「設定頁與面板共用表單寬度」) */}
+        {/* 欄位 → 表單按鈕列 = loose × 2(layoutSpace.spec.md 規則 3「組 ↔ 組」;同 WidthContainer 展示「寬的主區放一份表單」) */}
         <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
           <Button type="submit" variant="primary">儲存變更</Button>
         </ButtonGroup>
@@ -91,7 +92,8 @@ export const SettingsPageAndPanel: Story = {
           header={
             <PageHeader
               title={navLabel(activeId)}
-              actions={<Button size="sm" onClick={() => setAsideOpen(true)}>專案通知</Button>}
+              // 面板開關:開著時鈕有按下的樣子、再按一次收起(button.spec.md「pressed(toggle)」的面板開關;同 FileViewer 詳細資訊鈕)
+              actions={<Button size="sm" pressed={asideOpen} onClick={() => setAsideOpen((open) => !open)}>專案通知</Button>}
             />
           }
           aside={

@@ -8,6 +8,9 @@
  * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「7. **Submit 驗證全部**——點擊 submit 時對所有欄位執行驗證(不依賴個別 field 的 blur 狀態)。」
  * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「8. **Anchor 到第一個錯誤**——若有任何欄位出錯,scroll 並 focus 到**被送出的那張表單裡**的第一個錯誤欄位」
  * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「多次 submit 重試時,每次都先清掉這張表單上一次的錯誤(格式、字數、業務三種),再重新驗證全部欄位並重新計算「第一個錯誤」(rule 7 的自然結果),不保持上次 anchor 位置」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#可執行層 「**`<form>` 裡有瀏覽器自己會驗的欄位**(例:`type="email"`)**時,`<form>` 加 `noValidate`**【AI 推導】:不加的話瀏覽器先跳它自己的提示、擋下送出」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「**存完留在原地接著改**:分頁或左導覽設定的某一頁、能單獨關掉的並排面板(整頁的設定表單同)」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「切到別頁不問,改到一半的值要留著」
  * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「**Invalid input**(non-numeric):input 為 `type="text" inputMode="decimal"`,onChange 先去掉前後空白、再以 `Number(raw)` parse,不是有限的數(NaN、`Infinity`、`1e999`)時忽略不觸發 `onChange`(value 維持原值);搭配 Field validation 渲 error variant(`aria-invalid="true"` + wrapper `border-error`(hover 時 `border-error-hover`)+ 下方 error message)。」
  * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「value 面語意不變:`''` / `'-'` 視為 `null`;只有空白也是沒填 = `null`(同 `../Field/form-validation.spec.md` 對「沒有值」的定義),不是 0。」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#錯誤說明 「開始打字、按清除 ×、Esc 還原原值時跟紅框一起消失(第 2 點);使用端換了 `value` 時也一起消失 —— 紅框說的是舊草稿,框裡已經是新的值。」
@@ -20,7 +23,7 @@
  *        form-validation.spec.md 的規則 1 / 2 / 4 / 5 / 6 / 7 / 8 動作 —— 用真鍵盤、真滑鼠、觸控在欄位同名的幾張表單上逐條走
  *        (每一列見下方「判定表」):錯誤會顯示也會清掉、Escape 回原值、送出失敗時焦點只落在被送出那張表的第一個錯誤、
  *        打了不合法的值直接按下方的按鈕時,錯誤長出來不會把這一下 click 推離那顆按鈕;原生拖曳之後「按著」不會卡住。
- *   紅: 任一條不符 → 逐條點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個修掉的根因(三十九個:hook 十三個 + 欄位自己的值與錯誤三個 + 一個 Field 放一組控件八個 + 對話框 / 送出鈕焦點 / Toast 十五個,見下方
+ *   紅: 任一條不符 → 逐條點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個修掉的根因(hook、欄位自己的值與錯誤、一個 Field 放一組控件、對話框 / 送出鈕焦點 / Toast、設定表單,見下方
  *        「突變」與 MUTANTS),每個突變都必須**剛好**紅它負責的那幾條(多紅少紅都算量具不可信),契約列每一條都要被某個突變弄紅過。
  *   綠: 現行 hook 每條都量到且符合,且對照列(C2 剛掛載就空送出看得到錯誤、C3 第一張表的焦點搬家、
  *        C5 只清被編輯那欄、C6 改成仍不合法再離開錯誤回來、C9 reset 清空、C8b / C8c 那一下送出真的有跑驗證)
@@ -82,7 +85,8 @@
  *   T-update / T-create / T-rating 送出成功後 Toaster 的 polite 朗讀區 = 該表的文案、有一則 [data-sonner-toast]、表單內沒有 role=status;
  *   T-update 另附對照:業務驗證擋下(名稱重複)時 polite 區不變、沒有 toast。
  *   T-create / T-rating / T-invite 另看送出之後表單收好了沒(同一份內容不能原樣留著再送一次):建立表單、分享名單的邀請欄 → 欄位清空;
- *   設定頁的邀請成員面板 → 面板關掉,再打開是空白的;評分 → 送出鈕收掉。後兩種按下的那顆不見了,焦點不掉到 <body>。
+ *   「邀請成員」對話框 → 關掉、焦點回開啟它的那一顆,再打開是空白的;評分 → 送出鈕收掉,焦點不掉到 <body>。
+ *   兩張邀請的地址尾巴都多打一個空格,照樣寄得出去;邀請對話框沒填時停用,打錯 → 字在欄位下方、焦點回那一欄、沒有 Toast。
  *   評分用鍵盤送出(Tab 到送出鈕、按 Enter):焦點交給整張表單,表單不能操作,所以不畫焦點框(focus-canonical.md「問題一」;這一段掛上真的樣式量)。
  *   R-sole(2026-11-17,規格「Submit Button 狀態」第三列「需要填的欄位只有一個」;同一則 Rating story 原始碼,soleRequiredField
  *     `{ name: 'rating', emptyValue: 0 }`):剛掛上沒給分 →「送出評分」停用;給 3 星 → 可按(接著就是 T-rating 的送出)。
@@ -90,9 +94,13 @@
  *     空白送出 → 欄位報錯、浮層不關、沒有 Toast;填好送出 → 多一則該文案的 Toast、浮層關閉;再打開 → 建立表單是空白、更新表單是剛存的值
  *     (修前:沒有 Toast;建立表單再打開還留著上次打的字。Toast 以「該文案的 [data-sonner-toast] 多一則」判,不讀朗讀區 ——
  *     「專案已建立」T-create 也用,朗讀區留著上一則的字分不出來)。
- *   T-required(BL-976;WidthContainer 展示的三張表單:工作區設定、邀請成員面板、專案設定對話框):標了必填的欄位空白送不出去 ——
- *     更新表單沒改之前、邀請還沒填 Email 之前送出鈕停用;清空或格式不對再送 → 欄位報錯、沒有 Toast;專案設定的錯在「一般」、人在「成員」時按儲存 →
- *     切回「一般」、焦點在那一欄。補好再送 → 跳 Toast(證明前面沒跳不是點空了)。
+ *   T-required(工作區設定、專案設定「一般」):標了必填的欄位空白送不出去 —— 沒改之前送出鈕停用;清空再送 → 欄位報錯、焦點在第一個錯、沒有 Toast。
+ *     補好再送 → 跳 Toast(證明前面沒跳不是點空了)。
+ *   T-tabs(專案設定:分頁的設定對話框,每一頁各自存):三頁都沒有頁尾,「儲存」「還原」只在「一般」;存完跳 Toast、對話框不關;切頁不問、改到一半的字還在;
+ *     還有沒存的修改按 × → 先問,取消 → 修改還在,不儲存 → 關掉、再打開是上次存的值;「成員」換角色一改就生效,不算沒存的修改(按 × 直接關),再打開還在。
+ *   T-format(BL-976;分享名單的邀請欄,`<form>` 裡放 `type="email"`):打錯 Email 按「邀請」→ 字在欄位下方、焦點回那一欄、沒有 Toast,
+ *     瀏覽器自己的驗證沒有插手;一改錯誤就消失;改對按 Enter 寄出 → 跳 Toast、清空,離開空白的欄位不報錯(邀人不是必填)。
+ *     瀏覽器的提示畫在頁面外、量不到;它插手時先對那一欄發 invalid 事件、submit 就不發了 → 數這個事件。
  *
  * ── 突變 → 該紅的列(--selftest;MUTANTS 是單一來源,這裡是人讀版)──
  * errors 以物件身分 memo(RHF 原地改 errors;2026-12-06 起在 rhfFloorEnv = RHF 範圍下緣 7.80 的 setError / clearErrors 環境裡做,同環境不動 hook 的乾淨對照必全綠)→ R2 / R2d-drag / R2d-later / R2d-submit / R2d-tab / R2d-touch / R4b-error / R5 / R6 / R7 / R8-stale(+ T-update 的業務錯誤對照、T-dialog / T-sheet 的空白送出報錯);
@@ -109,7 +117,7 @@
  * 欄位改過不掛 Esc 層 / 浮層守門不看標記 → R4-dialog / R4-one-layer / R4-saved(都是「對話框裡改過的欄位按 Esc」);
  * DialogContent 不記開啟者 → R-return;Button loading 走原生 disabled → R9-busy;Button 握著焦點時仍轉原生 disabled → R9-saved;
  * Button 焦點離開後不回原生 disabled → R9-leave;送出成功不重設基準 → R4-saved / R9-leave / R9-saved / T-sheet;可聚焦停用不擋 click → R9-busy;
- * 三則 story 各拿掉 toast() → T-update / T-create / T-rating;建立表單、邀請欄送出後不清空,邀請成員面板送出後不關 → T-create / T-invite;三張設定表單不驗、邀請空白也可按、錯在另一個分頁不切回去 → T-required;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
+ * 三則 story 各拿掉 toast() → T-update / T-create / T-rating;建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;兩張設定表單不驗 → T-required;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
  * 送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;
  * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 → G-one-id;不讓下一個接手 → G-takeover;不看自帶名稱 → G-own-name;格子也算 Field 的控件 → G-cell;
  * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
@@ -131,7 +139,7 @@
  *
  * 用法:
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs                 判定(現行原始碼)
- *   node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest      對照組(三十九個單一根因突變,各自必須剛好紅該紅的)
+ *   node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest      對照組(每個單一根因突變各自必須剛好紅該紅的)
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --only=<突變 id>[,<id>…]   除錯用:只跑這幾個(不算 selftest 通過)
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs --hook=<路徑>   只換 hook 原始碼(例:修正前的版本),判定表不變
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs --root=<dir>    改量另一棵原始碼(例:git archive 出來的修改前基準樹)
@@ -238,7 +246,7 @@ const MUTANTS = [
     id: 'errors-identity-memo', file: HOOK_FILE,
     what: 'errors 以 RHF errors 物件身分 memo(修正前 :147-154;在 RHF 範圍下緣 7.80 的 setError / clearErrors 環境裡 —— 新版每次換身分看不到這個錯,見 rhfFloorEnv)',
     // T-update 的業務錯誤對照(名稱重複 → FieldError)、T-dialog / T-sheet / T-required 的空白送出報錯同樣讀 errors,同一個根因連帶紅
-    expectRed: ['R2', 'R2d-drag', 'R2d-later', 'R2d-submit', 'R2d-tab', 'R2d-touch', 'R4b-error', 'R5', 'R6', 'R7', 'R8-stale', 'T-dialog', 'T-required', 'T-sheet', 'T-update'],
+    expectRed: ['R2', 'R2d-drag', 'R2d-later', 'R2d-submit', 'R2d-tab', 'R2d-touch', 'R4b-error', 'R5', 'R6', 'R7', 'R8-stale', 'T-dialog', 'T-format', 'T-invite', 'T-required', 'T-sheet', 'T-update'],
     apply: (src) => replaceOnce(rhfFloorEnv(src),
       /  const errors: Partial<Record<keyof T, string>> = \{\}\n  for \(const key of Object\.keys\(rhfErrors\)\) \{\n([\s\S]*?)\n  \}\n/,
       '  const errors = React.useMemo(() => {\n    const out: Partial<Record<keyof T, string>> = {}\n'
@@ -287,7 +295,7 @@ const MUTANTS = [
   {
     id: 'no-blur-deferral', file: HOOK_FILE,
     what: '拿掉按壓中的延後:指標按著時離開也當場驗(2026-10-01 第一輪修好後的 hook,待辦總帳 N67)',
-    expectRed: ['R2d-cancel', 'R2d-footer', 'R2d-submit', 'R2d-touch', 'T-required'],
+    expectRed: ['R2d-cancel', 'R2d-footer', 'R2d-submit', 'R2d-touch', 'T-format', 'T-invite', 'T-required'],
     apply: (src) => replaceOnce(src,
       /if \(isPointerPressed\(\)\) deferBlurValidation\(name, event\)/,
       'if (false) deferBlurValidation(name, event)'),
@@ -383,7 +391,7 @@ const MUTANTS = [
   {
     id: 'sole-required-field-ignored', file: HOOK_FILE,
     what: 'hook 不看 soleRequiredField(需要填的欄位只有一個卻空白也可按 = 2026-11-17 前「新建一律可按」)',
-    expectRed: ['R-sole', 'T-required'],
+    expectRed: ['R-sole', 'T-invite'],
     apply: (src) => replaceOnce(src, /\(intent === 'update' \? !isDirty : false\) \|\| soleEmpty \|\| isSubmitting/, "(intent === 'update' ? !isDirty : false) || isSubmitting"),
   },
   {
@@ -546,16 +554,37 @@ const MUTANTS = [
   {
     id: 'invite-row-kept-after-submit',
     what: '分享名單的邀請欄寄出後不清空',
-    file: 'patterns/element-anatomy/item-anatomy.stories.tsx',
-    expectRed: ['T-invite'],
+    file: 'stories-helpers/scene/project-members.tsx',
+    expectRed: ['T-format', 'T-invite'],
     apply: (src) => replaceOnce(src, /done\('已寄出邀請'\)\(\); form\.reset\(\)/, "done('已寄出邀請')()"),
   },
   {
-    id: 'invite-panel-kept-after-submit',
-    what: '邀請成員面板寄出後不關,剛寄出的內容還在',
-    file: 'components/WidthContainer/width-container.stories.tsx',
+    id: 'invite-dialog-kept-after-submit',
+    what: '邀請成員對話框寄出後不關,剛寄出的內容還在',
+    file: 'components/Dialog/dialog.stories.tsx',
     expectRed: ['T-invite'],
-    apply: (src) => replaceOnce(src, /; onSent\(\) \}/, ' }'),
+    apply: (src) => replaceOnce(src, /(title: '邀請已寄出'[^\n]*\n) {6}setOpen\(false\)\n/, '$1'),
+  },
+  {
+    id: 'invite-blank-enabled',
+    what: '邀請成員對話框還沒填 Email,「寄出邀請」就可按',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-invite'],
+    apply: (src) => replaceOnce(src, /soleRequiredField: 'email',\n/, ''),
+  },
+  {
+    id: 'invite-dialog-format-unchecked',
+    what: '邀請成員對話框沒接格式檢查,打錯的 Email 也寄得出去',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-invite'],
+    apply: (src) => replaceOnce(src, /'Email 必填' : [^\n]*\n/, "'Email 必填' : undefined),\n"),
+  },
+  {
+    id: 'invite-dialog-space-rejected',
+    what: '邀請成員對話框改用一般文字欄,貼上的地址尾巴多一個空格就報格式不正確',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-invite'],
+    apply: (src) => replaceOnce(src, /<Input type="email" placeholder="name@company\.com"/, '<Input inputMode="email" placeholder="name@company.com"'),
   },
   // ── 標了必填、空白照樣送得出去(BL-976)──
   {
@@ -566,25 +595,69 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /validate: \{ name: requiredText\('工作區名稱'\)[^\n]*\n/, ''),
   },
   {
-    id: 'invite-blank-enabled',
-    what: '邀請成員面板還沒填 Email,「寄出邀請」就可按',
-    file: 'components/WidthContainer/width-container.stories.tsx',
-    expectRed: ['T-required'],
-    apply: (src) => replaceOnce(src, /soleRequiredField: 'email',[^\n]*\n/, ''),
-  },
-  {
     id: 'project-required-unchecked',
-    what: '專案設定對話框的必填欄位沒接驗證,清空也存得進去',
-    file: 'components/WidthContainer/width-container.stories.tsx',
+    what: '專案設定的必填欄位沒接驗證,清空也存得進去',
+    file: 'components/Dialog/dialog.stories.tsx',
     expectRed: ['T-required'],
-    apply: (src) => replaceOnce(src, /validate: PROJECT_REQUIRED,\n/, ''),
+    apply: (src) => replaceOnce(src, /(initialValues: \{ name: savedName[^\n]*\n[^\n]*\n) {4}validate: [^\n]*\n/, '$1'),
+  },
+  // ── 分頁的設定對話框:每一頁各自存(dialog.spec.md「Footer 按鈕」)──
+  {
+    id: 'settings-closes-after-save',
+    what: '專案設定存完就把對話框關掉',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /toast\(\{ variant: 'success', title: '專案設定已儲存' \}\)/, "toast({ variant: 'success', title: '專案設定已儲存' }); setOpen(false)"),
   },
   {
-    id: 'project-error-other-tab',
-    what: '專案設定的錯在「一般」、人在「成員」時按儲存,沒切回去(按了什麼都沒發生)',
-    file: 'components/WidthContainer/width-container.stories.tsx',
-    expectRed: ['T-required'],
-    apply: (src) => replaceOnce(src, /flushSync\(\(\) => setTab\('general'\)\)/, 'void 0'),
+    id: 'settings-footer-back',
+    what: '專案設定底下又長出頁尾的「取消 / 儲存」',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /<\/Tabs>\n {8}<DiscardChangesDialog open=\{discardOpen\} onOpenChange=\{setDiscardOpen\} onConfirm=\{\(\) => \{ form\.reset\(\)/, (m) => `<DialogFooter><Button variant="primary">儲存</Button></DialogFooter>${m}`),
+  },
+  {
+    id: 'settings-close-unasked',
+    what: '專案設定有沒存的修改,按 × 不問就關',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /\(!next && form\.isDirty \? setDiscardOpen\(true\) : setOpen\(next\)\)/, 'setOpen(next)'),
+  },
+  {
+    id: 'settings-role-not-kept',
+    what: '專案設定的名單沒有留在對話框外面,關掉再打開,換過的角色又回到原樣',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /setDiscardOpen\(true\) : setOpen\(next\)\)\}/, 'setDiscardOpen(true) : (setMembers(PROJECT_MEMBERS), setOpen(next)))}'),
+  },
+  {
+    id: 'settings-tab-drops-edits',
+    what: '專案設定切到別頁就把改到一半的字丟掉',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /<DialogContent maxHeight=\{560\}>\n {8}<Tabs defaultValue="general">/, (m) => m.replace('<Tabs ', '<Tabs onValueChange={() => form.reset()} ')),
+  },
+  // ── 邀請欄打錯 Email,字沒畫在欄位下方(BL-976)──
+  {
+    id: 'invite-row-native-bubble',
+    what: '分享名單的邀請欄打錯 Email,瀏覽器搶先跳它自己的提示(`<form>` 沒有 noValidate)',
+    file: 'stories-helpers/scene/project-members.tsx',
+    expectRed: ['T-format'],
+    apply: (src) => replaceOnce(src, /<form noValidate /, '<form '),
+  },
+  {
+    id: 'invite-row-format-unchecked',
+    what: '分享名單的邀請欄沒接格式檢查,打錯的 Email 也寄得出去',
+    file: 'stories-helpers/scene/project-members.tsx',
+    expectRed: ['T-format'],
+    apply: (src) => replaceOnce(src, /validate: \{ email: \(v\) => \(!String\(v\)\.trim\(\) \|\| [^\n]*\n/, ''),
+  },
+  {
+    id: 'invite-row-blank-complains',
+    what: '分享名單的邀請欄空白時離開也報錯(剛寄出一封就跳紅字)',
+    file: 'stories-helpers/scene/project-members.tsx',
+    expectRed: ['T-format'],
+    apply: (src) => replaceOnce(src, /!String\(v\)\.trim\(\) \|\| /, ''),
   },
   // ── 2026-10-07:放在浮層裡、送出成功就關的表單(獨立驗證抓到:送出成功沒跳提示、建立表單再打開還留著上次的字)──
   {
@@ -646,10 +719,10 @@ import { Switch } from '@/design-system/components/Switch/switch'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { FormValidation } from '@/design-system/components/Field/field.stories'
 import { InField } from '@/design-system/components/Rating/rating.stories'
-import { WithForm as DialogWithForm } from '@/design-system/components/Dialog/dialog.stories'
+import { Default as InviteDialog, WithForm as DialogWithForm, WithTabsInHeader } from '@/design-system/components/Dialog/dialog.stories'
 import { CreateProjectRight, EditUserRight } from '@/design-system/components/Sheet/sheet.stories'
 import { RowRemovalFocusOpen } from '@/design-system/patterns/element-anatomy/item-anatomy.stories'
-import { SettingsPageAndPanel, WideDialogPage } from '@/design-system/components/WidthContainer/width-container.stories'
+import { SettingsPage } from '@/design-system/components/WidthContainer/width-container.stories'
 
 const validate = {
   name: (v) => (String(v).trim() ? undefined : '專案名稱必填'),
@@ -876,10 +949,11 @@ function App({ mount, view }) {
   // 送出成功 → Toast 的三列直接掛三則 story 的原始碼(field.stories / rating.stories 的 render),一次只掛一則(各自帶自己的 <Toaster />)
   if (view === 'story-field') return <TooltipProvider><main data-mount={mount} data-view={view}>{FormValidation.render()}</main></TooltipProvider>
   if (view === 'story-rating') return <TooltipProvider><main data-mount={mount} data-view={view}>{InField.render()}</main></TooltipProvider>
-  // 另外兩張邀請表單:分享名單的邀請欄(那一則的 Toaster 在 story 外層,這裡補一個)、設定頁右側的邀請成員面板
+  // 分享名單的邀請欄(那一則的 Toaster 在 story 外層,這裡補一個)、「邀請成員」對話框、整頁的工作區設定、分頁的專案設定對話框
   if (view === 'story-invite-row') return <TooltipProvider><main data-mount={mount} data-view={view}><Toaster /><RowRemovalFocusOpen.render /></main></TooltipProvider>
-  if (view === 'story-invite-panel') return <TooltipProvider><main data-mount={mount} data-view={view}><SettingsPageAndPanel.render /></main></TooltipProvider>
-  if (view === 'story-project-settings') return <TooltipProvider><main data-mount={mount} data-view={view}>{WideDialogPage.render()}</main></TooltipProvider>
+  if (view === 'story-invite-dialog') return <TooltipProvider><main data-mount={mount} data-view={view}>{InviteDialog.render()}</main></TooltipProvider>
+  if (view === 'story-settings-page') return <TooltipProvider><main data-mount={mount} data-view={view}><SettingsPage.render /></main></TooltipProvider>
+  if (view === 'story-project-settings') return <TooltipProvider><main data-mount={mount} data-view={view}>{WithTabsInHeader.render()}</main></TooltipProvider>
   // 放在浮層裡、送出成功就關的三則(一次只掛一則:各自帶自己的 <Toaster />,兩則同時掛 = 兩個 Toaster、每則 Toast 畫兩次)
   if (view === 'story-dialog') return <TooltipProvider><main data-mount={mount} data-view={view}>{DialogWithForm.render()}</main></TooltipProvider>
   if (view === 'story-sheet-create') return <TooltipProvider><main data-mount={mount} data-view={view}>{CreateProjectRight.render()}</main></TooltipProvider>
@@ -1616,26 +1690,40 @@ async function runChecks(page) {
   check('T-rating', 'contract', '評分送出成功 → polite 朗讀區 =「評分已送出」、一則 Toast、表單內沒有 role=status、評分欄切成唯讀(role=img)、送出鈕收掉、焦點還在表單上;用鍵盤送出時表單外面沒有焦點框',
     tRating.polite === '評分已送出' && tRating.toasts >= 1 && tRating.statusInForm === 0 && tRating.readonly && !tRating.submitLeft && tRating.focusInForm && tRating.landing.ring === 'none', tRating)
 
-  // ═══ 邀請:寄出後,邀請欄清空、面板關掉 ═══
+  // ═══ 邀請:寄出後,邀請欄清空、邀請對話框關掉 ═══
   const toastSeen = () => waitForOutcome(page, () => document.querySelectorAll('[data-sonner-toast]').length > 0)
+  const off = (sel) => page.$eval(sel, (el) => el.disabled || el.getAttribute('aria-disabled') === 'true')
+  const after = (scope) => page.evaluate((s) => ({
+    errors: Array.from(document.querySelectorAll(`${s} [role="alert"]`)).map((el) => el.textContent.trim()).filter(Boolean),
+    focus: document.activeElement?.getAttribute('name') ?? document.activeElement?.tagName,
+    toasts: document.querySelectorAll('[data-sonner-toast]').length,
+  }), scope)
+  const blocked = (r, errors, focus) => r.toasts === 0 && r.errors.join() === errors.join() && r.focus === focus
   const ROW = '[role="dialog"] form'
   await view(page, 'story-invite-row', 'button')
-  await click(page, `${ROW} input[type="email"]`); await type(page, 'new.hire@acme.com')
+  // 地址尾巴多一個空格(貼上的常這樣)也寄得出去:`type="email"` 會去掉頭尾空白
+  await click(page, `${ROW} input[name="email"]`); await type(page, 'new.hire@acme.com ')
   await click(page, `${ROW} button[type="submit"]`)
   const tRow = { outcomeSeen: await toastSeen(), left: await filled(ROW) }
-  const PANEL = formSel('邀請成員')
-  await page.setViewportSize({ width: 1400, height: 800 }) // 右側面板要排得下
-  await view(page, 'story-invite-panel', PANEL)
-  await click(page, `${PANEL} input[name="email"]`); await type(page, 'new.hire@acme.com')
-  await click(page, `${PANEL} textarea`); await type(page, 'Join before Monday')
-  await click(page, `${PANEL} [role="combobox"]`); await click(page, '[role="option"]:has-text("管理員")')
-  await click(page, `${PANEL} button[type="submit"]`)
-  const tPanel = { outcomeSeen: await toastSeen(), stillOpen: !!(await page.$(PANEL)), focus: await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName) }
-  if (!tPanel.stillOpen) await click(page, 'button:has-text("邀請成員")')
-  tPanel.reopened = { left: await filled(PANEL), role: await page.$eval(`${PANEL} [role="combobox"]`, (el) => el.textContent.trim()) }
-  await page.setViewportSize(VIEWPORT)
-  check('T-invite', 'contract', '分享名單的邀請欄寄出後 → 跳 Toast、欄位清空;設定頁的邀請成員面板寄出後 → 跳 Toast、面板關掉、焦點不掉到 body,再打開是空白的',
-    tRow.outcomeSeen && tRow.left.length === 0 && tPanel.outcomeSeen && !tPanel.stillOpen && tPanel.focus !== 'BODY' && tPanel.reopened.left.length === 0 && tPanel.reopened.role === '成員', { tRow, tPanel })
+  // 「邀請成員」對話框:做完就關 → 頁尾
+  const INVITE = '[role="dialog"][data-state="open"]'
+  const SEND = `${INVITE} button:has-text("寄出邀請")`
+  const openInvite = () => click(page, 'main button')
+  await view(page, 'story-invite-dialog', 'button')
+  await openInvite()
+  const tDlg = { blankOff: await off(SEND) }
+  await click(page, `${INVITE} input[name="email"]`); await type(page, 'new.hire')
+  await click(page, SEND)
+  tDlg.badFormat = await after(INVITE)
+  if (await page.$(INVITE)) { await click(page, `${INVITE} input[name="email"]`); await press(page, 'End'); await type(page, '@acme.com '); await click(page, SEND) }
+  tDlg.outcomeSeen = await toastSeen()
+  tDlg.sent = { stillOpen: !!(await page.$(INVITE)), focus: await page.evaluate(() => document.activeElement?.textContent) }
+  if (!tDlg.sent.stillOpen) await openInvite()
+  tDlg.reopened = await filled(INVITE)
+  check('T-invite', 'contract', '分享名單的邀請欄寄出後 → 跳 Toast、欄位清空;「邀請成員」對話框:沒填時停用、打錯報在欄位下方、寄出後跳 Toast 並關掉(焦點回開啟它的那一顆),再打開是空白的',
+    tRow.outcomeSeen && tRow.left.length === 0
+    && tDlg.blankOff && blocked(tDlg.badFormat, ['Email 格式不正確'], 'email') && tDlg.outcomeSeen
+    && !tDlg.sent.stillOpen && tDlg.sent.focus === '邀請成員加入專案' && tDlg.reopened.length === 0, { tRow, tDlg })
 
   // ═══ 浮層裡的表單:送出成功 → Toast、關閉;下次打開 reset()(2026-10-07)═══
   // 浮層是 Radix Dialog(Sheet 同),內容 role=dialog;Toast 以「這則文案的 [data-sonner-toast] 多一則」判(朗讀區可能還留著上一則同樣的字)
@@ -1688,21 +1776,11 @@ async function runChecks(page) {
     && !tSheetCreate.after.open && tSheetCreate.after.toasts === tSheetCreate.before.toasts + 1 && tSheetCreate.reopened.first === ''
     && !tSheetEdit.after.open && tSheetEdit.after.toasts === tSheetEdit.before.toasts + 1 && tSheetEdit.reopened.first === 'Ada Chen-Wu', { tSheetCreate, tSheetEdit })
 
-  // ═══ 標了必填的三張設定表單:空白送不出去(BL-976)═══
-  const off = (sel) => page.$eval(sel, (el) => el.disabled || el.getAttribute('aria-disabled') === 'true')
+  // ═══ 標了必填的兩張設定表單:空白送不出去(BL-976)═══
   const clear = async (sel) => { await click(page, sel); await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.press('Delete'); await settle(page) }
-  const after = (scope) => page.evaluate((s) => ({
-    errors: Array.from(document.querySelectorAll(`${s} [role="alert"]`)).map((el) => el.textContent.trim()).filter(Boolean),
-    focus: document.activeElement?.getAttribute('name') ?? document.activeElement?.tagName,
-    toasts: document.querySelectorAll('[data-sonner-toast]').length,
-  }), scope)
   const SETTINGS = formSel('工作區設定')
-  await page.setViewportSize({ width: 1400, height: 800 }) // 右側面板要排得下
-  await view(page, 'story-invite-panel', PANEL)
-  const rInvite = { blankOff: await off(`${PANEL} button[type="submit"]`) }
-  await click(page, `${PANEL} input[name="email"]`); await type(page, 'new.hire')
-  await click(page, `${PANEL} button[type="submit"]`)
-  rInvite.badFormat = await after(PANEL)
+  await page.setViewportSize({ width: 1400, height: 800 }) // 整頁版面要排得下
+  await view(page, 'story-settings-page', SETTINGS)
   const rSettings = { pristineOff: await off(`${SETTINGS} button[type="submit"]`) }
   for (const name of ['url', 'name']) await clear(`${SETTINGS} input[name="${name}"]`)
   await click(page, `${SETTINGS} button[type="submit"]`)
@@ -1711,21 +1789,80 @@ async function runChecks(page) {
   await click(page, `${SETTINGS} button[type="submit"]`)
   rSettings.saved = await toastSeen()
   await page.setViewportSize(VIEWPORT)
+  const PROJECT = '[role="dialog"][data-state="open"]:has([role="tablist"])'
+  const openProject = async () => {
+    await click(page, 'main button:has-text("專案設定")')
+    await page.waitForSelector(PROJECT, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按「專案設定」對話框沒開') })
+  }
+  const SAVE = `${PROJECT} button:has-text("儲存")`
+  const NAME = `${PROJECT} input[name="name"]`
   await view(page, 'story-project-settings', 'button')
-  await click(page, 'main button:has-text("專案設定")')
-  const SAVE = `${OPEN} button:has-text("儲存")`
+  await openProject()
   const rProject = { pristineOff: await off(SAVE) }
-  await clear(`${OPEN} input[name="name"]`)
-  await click(page, `${OPEN} [role="tab"]:has-text("成員")`)
+  await clear(NAME)
   await click(page, SAVE)
-  rProject.blank = await after(OPEN)
-  if (await page.$(`${OPEN} input[name="name"]`)) { await click(page, `${OPEN} input[name="name"]`); await type(page, 'acme'); await click(page, SAVE) }
+  rProject.blank = await after(PROJECT)
+  await click(page, NAME); await type(page, 'acme'); await click(page, SAVE)
   rProject.saved = await toastSeen()
-  const blocked = (r, errors, focus) => r.toasts === 0 && r.errors.join() === errors.join() && r.focus === focus
-  check('T-required', 'contract', '設定頁兩張表單與專案設定對話框,標了必填的欄位空白送不出去:沒改 / 沒填時送出鈕停用;清空或格式不對再送 → 欄位報錯、焦點在第一個錯、沒有 Toast(錯在另一個分頁先切回去);補好再送 → 跳 Toast',
-    rInvite.blankOff && blocked(rInvite.badFormat, ['Email 格式不正確'], 'email')
-    && rSettings.pristineOff && blocked(rSettings.blank, ['工作區名稱必填', '工作區網址必填'], 'name') && rSettings.saved
-    && rProject.pristineOff && blocked(rProject.blank, ['專案名稱必填'], 'name') && rProject.saved, { rInvite, rSettings, rProject })
+  check('T-required', 'contract', '工作區設定與專案設定「一般」,標了必填的欄位空白送不出去:沒改時送出鈕停用;清空再送 → 欄位報錯、焦點在第一個錯、沒有 Toast;補好再送 → 跳 Toast',
+    rSettings.pristineOff && blocked(rSettings.blank, ['工作區名稱必填', '工作區網址必填'], 'name') && rSettings.saved
+    && rProject.pristineOff && blocked(rProject.blank, ['專案名稱必填'], 'name') && rProject.saved, { rSettings, rProject })
+
+  // ═══ 分頁的設定對話框:每一頁各自存,存完不關(dialog.spec.md「Footer 按鈕」)═══
+  const ASK = '[role="dialog"][data-state="open"]:not(:has([role="tablist"]))'
+  const CLOSE = `${PROJECT} button[data-dismiss]`
+  const tabTo = (name) => click(page, `${PROJECT} [role="tab"]:has-text("${name}")`)
+  const has = async (sel) => !!(await page.$(sel))
+  const nameNow = async () => ((await has(NAME)) ? page.$eval(NAME, (el) => el.value) : null)
+  const buttons = () => page.evaluate((s) => { const d = document.querySelector(s); return [`${d?.querySelectorAll('[data-slot="surface-footer"]').length} 頁尾`, ...Array.from(d?.querySelectorAll('button') ?? []).map((el) => el.textContent.trim()).filter((t) => /儲存|還原|取消/.test(t))].join(' ') }, PROJECT)
+  const ROLE = `${PROJECT} [data-member-role]`
+  await view(page, 'story-project-settings', 'button')
+  await openProject()
+  const tTabs = { general: await buttons() }
+  await click(page, NAME); await press(page, 'End'); await type(page, ' v2')
+  await tabTo('成員'); tTabs.members = await buttons()
+  await tabTo('整合'); tTabs.integrations = await buttons()
+  tTabs.askedOnSwitch = await has(ASK)
+  await tabTo('一般'); tTabs.keptOnSwitch = await nameNow()
+  await click(page, CLOSE); tTabs.askedOnClose = await has(ASK)
+  if (tTabs.askedOnClose) await click(page, `${ASK} button:has-text("取消")`)
+  tTabs.keptOnCancel = await nameNow()
+  if (await has(SAVE)) await click(page, SAVE)
+  tTabs.saved = { toast: await toastSeen(), stillOpen: await has(PROJECT) }
+  if (!tTabs.saved.stillOpen) await openProject()
+  await tabTo('成員'); await click(page, ROLE); await click(page, '[role="menuitemradio"][aria-checked="false"]')
+  await click(page, CLOSE); tTabs.closedAfterRole = !(await has(PROJECT)) && !(await has(ASK))
+  if (tTabs.closedAfterRole) await openProject()
+  await tabTo('成員'); tTabs.roleKept = await page.$eval(ROLE, (el) => el.textContent.trim())
+  await tabTo('一般'); await click(page, NAME); await press(page, 'End'); await type(page, ' v3')
+  await click(page, CLOSE)
+  if (await has(ASK)) await click(page, `${ASK} button:has-text("不儲存並關閉")`)
+  tTabs.discarded = { closed: !(await has(PROJECT)) }
+  if (tTabs.discarded.closed) await openProject()
+  tTabs.discarded.reopened = await nameNow()
+  check('T-tabs', 'contract', '專案設定(分頁的設定對話框):三頁都沒有頁尾、「儲存」「還原」只在「一般」;存完跳 Toast、對話框不關;切頁不問、改到一半的字還在;沒存就按 × → 先問,取消留著修改,不儲存 → 關掉、再打開是上次存的值;「成員」換角色一改就生效,按 × 直接關、再打開還在',
+    tTabs.general === '0 頁尾 儲存 還原' && tTabs.members === '0 頁尾' && tTabs.integrations === '0 頁尾'
+    && !tTabs.askedOnSwitch && tTabs.keptOnSwitch === '官網改版 v2' && tTabs.askedOnClose && tTabs.keptOnCancel === '官網改版 v2'
+    && tTabs.saved.toast && tTabs.saved.stillOpen && tTabs.closedAfterRole && tTabs.roleKept === '檢視者'
+    && tTabs.discarded.closed && tTabs.discarded.reopened === '官網改版 v2', tTabs)
+
+  // ═══ 邀請欄打錯 Email:字在欄位下方,不是瀏覽器自己的提示(BL-976)═══
+  await view(page, 'story-invite-row', 'button')
+  // invalid 不冒泡,捕獲階段收得到
+  await page.evaluate(() => { window.__nativeInvalid = 0; document.addEventListener('invalid', () => { window.__nativeInvalid += 1 }, true) })
+  await click(page, `${ROW} input[name="email"]`); await type(page, 'new.hire@')
+  await click(page, `${ROW} button[type="submit"]`)
+  const rFormat = { bad: await after(ROW), native: await page.evaluate(() => window.__nativeInvalid) }
+  await click(page, `${ROW} input[name="email"]`); await press(page, 'End'); await type(page, 'acme.com')
+  rFormat.editing = await after(ROW)
+  await press(page, 'Enter')
+  rFormat.sent = await toastSeen()
+  rFormat.left = await filled(ROW)
+  await press(page, 'Tab')
+  rFormat.leaveBlank = await after(ROW)
+  check('T-format', 'contract', '分享名單的邀請欄打錯 Email 按「邀請」→「Email 格式不正確」在欄位下方、焦點回那一欄、沒有 Toast、瀏覽器自己的驗證沒有插手;一改就消失;改對按 Enter → 跳 Toast、清空,離開空白的欄位不報錯',
+    blocked(rFormat.bad, ['Email 格式不正確'], 'email') && rFormat.native === 0 && rFormat.editing.errors.length === 0
+    && rFormat.sent && rFormat.left.length === 0 && rFormat.leaveBlank.errors.length === 0 && rFormat.leaveBlank.focus !== 'email', rFormat)
 
   return out
 }

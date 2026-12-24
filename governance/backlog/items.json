@@ -16929,7 +16929,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1664",
+              "at": "packages/design-system/src/stories-helpers/scene/project-members.tsx:50",
               "anchor": "function RemoveMemberConfirm("
             },
             {
@@ -16967,7 +16967,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1657",
+              "at": "packages/design-system/src/stories-helpers/scene/project-members.tsx:43",
               "anchor": "data-member-role]'"
             },
             {
@@ -17002,8 +17002,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1762",
-              "anchor": "上下 = 快速找那一排的共用寫法 <li key={member.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>"
+              "at": "packages/design-system/src/stories-helpers/scene/project-members.tsx:150",
+              "anchor": "<li key={member.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>"
             }
           ],
           "review": {
@@ -17159,8 +17159,8 @@
               "anchor": "① 不超過名字 + 說明兩行的行高加總"
             },
             {
-              "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx:1762",
-              "anchor": "上下 = 快速找那一排的共用寫法 <li key={member.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>"
+              "at": "packages/design-system/src/stories-helpers/scene/project-members.tsx:150",
+              "anchor": "<li key={member.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>"
             }
           ],
           "review": {

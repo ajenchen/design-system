@@ -96,6 +96,8 @@ const form = useFormValidation({
 <Button type="submit" disabled={form.submitDisabled}>儲存</Button>
 ```
 
+**`<form>` 裡有瀏覽器自己會驗的欄位**(例:`type="email"`)**時,`<form>` 加 `noValidate`**【AI 推導】:不加的話瀏覽器先跳它自己的提示、擋下送出,`handleSubmit` 不會跑,規則 7、8 的錯誤字與焦點都出不來。
+
 | 功能(規則) | 實作位置 |
 |---|---|
 | Blur validation timing(1/2/6)+ Edit 清 error(5)+ Escape 回復(4)。回復到比對基準:掛載時的 `initialValues`,更新表單送出成功後 = 剛送出的值;回復後該欄算沒改過、錯誤清掉 | **`useFormValidation` 內建(不可配置)** |

@@ -927,17 +927,17 @@
       ]
     },
     {
-      "id": "design-system-components-widthcontainer-展示--settings-page-and-panel",
-      "file": "widthcontainer-settings-page-and-panel.png",
-      "rationale": "WidthContainer(BL-757):同一份設定頁放在主內容區(最大寬生效)與右側面板(容器比最大寬窄 → 撐滿)。",
+      "id": "design-system-components-widthcontainer-展示--settings-page",
+      "file": "widthcontainer-settings-page.png",
+      "rationale": "WidthContainer(BL-757):寬的主內容區放一份表單(最大寬生效、置中)。放在右側面板那一格見 Columns「通知設定隨面板寬度換欄」。",
       "assertions": [
         {
-          "name": "主區與面板的兩側留白都由 WidthContainer 給一個 loose(16)",
+          "name": "主區的兩側留白由 WidthContainer 給一個 loose(16)",
           "type": "padding4Sided",
           "selector": "[data-width-container]",
           "symmetric": "horizontal",
           "expected": 16,
-          "rationale": "width-container.spec.md「版面規則」:窄於門檻兩側固定 loose。主區 672、面板 360 兩個實例同一條。"
+          "rationale": "width-container.spec.md「版面規則」:多出來的留白是置中的外距,兩側內距固定 loose。"
         }
       ]
     },
@@ -976,6 +976,14 @@
       "file": "columns-settings-page-and-panel.png",
       "rationale": "Columns(BL-757):同一組欄位在主內容區排多欄、在右側面板收成單欄。",
       "assertions": [
+        {
+          "name": "主區與面板的兩側留白都由 WidthContainer 給一個 loose(16)",
+          "type": "padding4Sided",
+          "selector": "[data-width-container]",
+          "symmetric": "horizontal",
+          "expected": 16,
+          "rationale": "width-container.spec.md「版面規則」:窄於門檻兩側固定 loose。主區與面板 360 兩個實例同一條。"
+        },
         {
           "name": "兩組之間與換列後的間距都是 loose(16)",
           "type": "gap",

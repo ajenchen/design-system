@@ -114,7 +114,7 @@ Empty 自己水平居中;**上下的位置也由 DS 擺**:照下面的判準和�
   - 主體至少撐滿看得到的高,Empty 在看得到的範圍正中、上下同值。兩種設定對話框一樣算:**標頭內含分頁**的某一頁只放一個 Empty(沒選中的分頁是藏起來的,不算);**左導覽 + 右內容**的右欄只放一個 Empty,右欄的 ScrollArea 要 `fillY` + 內層 `min-h-full`(`../../patterns/overlay-surface/overlay-surface.spec.md`「Body overflow canonical」模板)。
   - `height="hug"` 的對話框跟內容一樣高、沒有多出來的空間 → 主體上下內距各 `--layout-space-bottom`(`layoutSpace.css`「跟著內容高的對話框」)。
   - **沒有底部列的側滑面板**(`SheetContent` 裡沒有 `SheetFooter`)→ 主體上下內距歸 0、Empty 上下各 `calc(var(--layout-space-bottom) * 2)`(`layoutSpace.css`「側滑面板沒有底部列」)。
-  - 整個表單的儲存 / 還原這類按鈕放 `DialogFooter` 或該欄欄底,不是 Empty 的動作(`../Dialog/dialog.spec.md`「Footer 按鈕」)。
+  - 表單的儲存 / 還原不是 Empty 的動作,放哪看 `../Dialog/dialog.spec.md`「Footer 按鈕」。
 - **AppShell 右側面板的主體只有空狀態**:不用寫 class,由 `layoutSpace.css` 擺。條件 = 面板主體(`AppShellAside` 的捲動區)裡唯一看得見的是 Empty,或唯一看得見的分頁面板裡只有一個 Empty(這時 `TabsContent` 不給上外距)。
   - **沒有底部區** → Empty 上下各 `calc(var(--layout-space-bottom) * 2)`(面板標頭底 → 空狀態頂 = 2 × bottom)。
   - **有底部區**(`footer`,`data-app-shell-aside-footer`,上緣是框線)→ 內容至少撐滿可視高,Empty 在標頭與底部區之間置中、上下同值,放不下整區捲動(同有底部列的側滑面板)。

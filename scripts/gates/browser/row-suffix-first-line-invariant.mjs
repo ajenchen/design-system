@@ -1655,6 +1655,7 @@ requireFreshStorybookBuild(S, [
   'packages/design-system/src/components/Switch/switch.anatomy.stories.tsx',
   'packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx',
   'packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx',
+  'packages/design-system/src/stories-helpers/scene/project-members.tsx',
   'packages/design-system/src/components/Button/button.stories.tsx',
   'packages/design-system/src/components/ProgressBar/progress-bar.principles.stories.tsx',
   'packages/design-system/src/components/Slider/slider.principles.stories.tsx',

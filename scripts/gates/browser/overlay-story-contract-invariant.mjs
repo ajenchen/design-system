@@ -6,6 +6,7 @@
 /**
  * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#高度與捲動 「**最高到可用高度**:上限沿用 Popover 外殼」
  * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#A11y 預設 「**說明跟觸發點的讀屏名稱同字時不掛描述**」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「**分頁 / 左導覽的設定對話框沒有頁尾**」
  * @gate-contract
  *   保證: 浮層家族(Toast / Tooltip / Popover / Dialog / Sheet / FileViewer / Coachmark / HoverCard / DropdownMenu)的
  *         元件與範例遵守 2026-10-20 獨立驗證(r1b overlays)抓到的 22 條裡、沒有別的閘看得到的那幾條 ——
@@ -42,6 +43,8 @@
  *         Popover 要有浮層(2026-12-22,S17;popover.spec.md「A11y 預設」Esc 關閉):DS 原始碼裡每個 `<Popover>` 的子樹都要有 PopoverContent。只放根、把面板直接擺在頁面上時
  *         × 按了沒反應、Esc 也關不掉(2026-12-22 真瀏覽器實測:DataTable 四則面板頁、SortableList 三則)。刻意攤開的逐處登記在 STATIC_POPOVER_OK(處數 + 理由),登記對不上實際處數也紅。
  *         為什麼擴這支:浮層範例的契約只住這裡,S15 已經在讀 Popover 的 JSX;
+ *         存完留在原地的容器沒有頁尾(S18;dialog.spec.md「Footer 按鈕」):標題列帶分頁(`<DialogHeader tabsSlot>`)的 DialogContent、標頭是 `DialogPaneHeader closable` 的
+ *         並排面板(<aside>)不放 DialogFooter —— 頁尾的主按鈕會讀成「按了就關」。疊在上面的確認框是自己的 DialogContent,不算;左導覽那一種左欄包在子元件裡,這裡看不出來。
  *         按鈕彈出的清單(2026-12-03,S15,BL-213;popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」):DS 原始碼裡每個 PopoverContent,
  *         內容是一份清單(CommandItem / MenuItem / CommandList)時至少要有一樣做不成選單項的東西(提交鈕 / 輸入框 / 拖曳 / 列內按鈕),
  *         否則就是勾了就生效、只有選單項的清單 → 該用 DropdownMenu 或 SelectMenu。對照:修前的樹(本包基底 b70c5f2d)只紅行事曆「來源」那一個,
@@ -490,6 +493,36 @@ function runStatic(files, { quiet = false } = {}) {
   for (const e of STATIC_POPOVER_OK) {
     if (files.has(e.file) && !staticPopovers.has(`${e.file}#${e.owner}`)) add('S17', `${e.file} ${e.owner}:放行清單登記了 ${e.count} 處,原始碼裡一處都沒有 —— 拿掉這一筆登記`)
   }
+  // S18 存完留在原地的容器沒有頁尾(dialog.spec.md「Footer 按鈕」):標題列帶分頁的 DialogContent、標頭是 DialogPaneHeader closable 的並排面板(<aside>)。
+  // 疊在上面的另一個 DialogContent(確認框)有自己的頁尾,不往裡看。
+  let staySavedSurfaces = 0
+  const attrOf = (o, name) => o.attributes.properties.some((p) => ts.isJsxAttribute(p) && p.name.getText() === name)
+  for (const [rel, src] of files) {
+    if (!/\.tsx$/.test(rel) || !rel.startsWith('packages/design-system/src/') || !/<DialogHeader\b[^>]*\btabsSlot\b|<DialogPaneHeader\b[^>]*\bclosable\b/.test(src)) continue
+    const sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    const visitS18 = (n) => {
+      const root = ts.isJsxElement(n) ? n.openingElement.tagName.getText() : ''
+      if (root === 'DialogContent' || root === 'aside') {
+        let stays = false
+        let footer = null
+        const look = (c) => {
+          const o = ts.isJsxElement(c) ? c.openingElement : ts.isJsxSelfClosingElement(c) ? c : null
+          const tag = o?.tagName.getText()
+          if (tag === 'DialogContent') return
+          if (root === 'aside' ? tag === 'DialogPaneHeader' && attrOf(o, 'closable') : tag === 'DialogHeader' && attrOf(o, 'tabsSlot')) stays = true
+          if (tag === 'DialogFooter') footer ??= c
+          ts.forEachChild(c, look)
+        }
+        n.children.forEach(look)
+        if (stays) staySavedSurfaces += 1
+        if (stays && footer) {
+          add('S18', `${rel}:${sf.getLineAndCharacterOfPosition(footer.getStart()).line + 1} ${root === 'aside' ? '並排面板' : '標題列帶分頁的對話框'}放了 DialogFooter —— 存完留在原地:要按才存的,「儲存」「還原」緊接在欄位下方;一改就生效的沒有按鈕(dialog.spec.md「Footer 按鈕」)`)
+        }
+      }
+      ts.forEachChild(n, visitS18)
+    }
+    visitS18(sf)
+  }
   // S5 退役名稱只以歷史出現
   for (const [rel, src] of files) {
     if (!rel.startsWith('packages/design-system/src/')) continue
@@ -572,7 +605,7 @@ function runStatic(files, { quiet = false } = {}) {
     visit(sf)
   }
   if (currentDefaultLabels.length !== 2 && !quiet) add('INSTRUMENT', `S8 從 ${PROFILE_CARD_SRC} 讀不到 DEFAULT_LABELS 的 id / employeeNumber —— 量具對不上元件`)
-  const counts = { commandGroups, popoverRoots, themeBoundaries, hoverContents, buttons, profileCardFields, labelledComponents, labelledPropsTables: labelledPropsTables.size, listPopovers: s15Popovers }
+  const counts = { commandGroups, popoverRoots, staySavedSurfaces, themeBoundaries, hoverContents, buttons, profileCardFields, labelledComponents, labelledPropsTables: labelledPropsTables.size, listPopovers: s15Popovers }
   if (!quiet) for (const [k, v] of Object.entries(counts)) if (v === 0) add('INSTRUMENT', `靜態掃描 ${k} = 0 —— 什麼都沒掃到`)
   return { red, counts }
 }
@@ -596,6 +629,7 @@ const ROWS = {
   S15: 'Popover 裡是一份清單時,至少有一樣做不成選單項的東西(提交鈕 / 輸入框 / 拖曳 / 列內按鈕);否則該用 DropdownMenu 或 SelectMenu(popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」,BL-213)',
   S16: '兩個 CommandGroup 之間不手插 CommandSeparator(線由 CommandGroup 自己畫;command.spec.md「分隔線」)',
   S17: '<Popover> 的子樹有 PopoverContent(沒有就沒有浮層,× 與 Esc 都關不掉;刻意攤開的逐處登記;popover.spec.md「A11y 預設」Esc 關閉)',
+  S18: '標題列帶分頁的對話框、能單獨關掉的並排面板沒有頁尾(存完留在原地;dialog.spec.md「Footer 按鈕」)',
   S11: 'story 裡 Button 的 variant 不用三元式隨狀態切換(目前 / 選中不是 variant;覆核 2026-10-21,Coachmark 錨點同族)',
   R1: '深色溢出清單(OverflowIndicator / HoverCard 深色殼)的文字在淺 / 深兩種頁面對比 ≥ 4.5:1(OV-02)',
   R2: '亮色 HoverCard 卡有 elevation-200 陰影(OV-V03)',
@@ -1635,6 +1669,10 @@ const STATIC_MUTANTS = [
   ['S17', 'packages/design-system/src/__selftest__/popover-root-only-before.stories.tsx', 'function ProjectViewsPanel() {\n  return (\n    <Popover>\n      <div className="flex w-72 flex-col"><PopoverHeader><PopoverTitle>檢視</PopoverTitle></PopoverHeader><PopoverBody>產品路線圖</PopoverBody></div>\n    </Popover>\n  )\n}'],
   // S17 同族:有觸發鈕、沒有內容(按了什麼都不會出現)
   ['S17', 'packages/design-system/src/__selftest__/popover-trigger-only-before.stories.tsx', 'const a = <Popover><PopoverTrigger asChild><Button variant="tertiary">調整欄位順序</Button></PopoverTrigger></Popover>'],
+  // S18:dialog.stories.tsx「並排編輯面板」2026-12-24 前的形狀 —— 「重設 / 儲存」釘在面板底
+  ['S18', 'packages/design-system/src/__selftest__/side-panel-footer-before.stories.tsx', 'const a = (\n  <aside aria-label="狀態設定">\n    <DialogPaneHeader closable onClose={close}><DialogPaneTitle>待驗收</DialogPaneTitle></DialogPaneHeader>\n    <ScrollArea><Input /></ScrollArea>\n    <DialogFooter><Button variant="tertiary">重設</Button><Button variant="primary">儲存</Button></DialogFooter>\n  </aside>\n)'],
+  // S18:dialog.stories.tsx「標頭內含分頁」2026-12-24 前的形狀 —— 分頁底下一顆頁尾「儲存」,存完就關
+  ['S18', 'packages/design-system/src/__selftest__/tabbed-settings-footer-before.stories.tsx', 'const a = (\n  <DialogContent>\n    <Tabs defaultValue="general">\n      <DialogHeader tabsSlot={<TabsList><TabsTrigger value="general">一般</TabsTrigger></TabsList>}><DialogTitle>專案設定</DialogTitle></DialogHeader>\n      <DialogBody><TabsContent value="general">欄位</TabsContent></DialogBody>\n      <DialogFooter><Button variant="primary">儲存</Button></DialogFooter>\n    </Tabs>\n  </DialogContent>\n)'],
   // S15:行事曆「來源」2026-12-03 前的形狀 —— Popover + Command 勾選列 + 底部一顆「新增來源」(附加動作,不是提交)
   ['S15', 'packages/design-system/src/__selftest__/sources-popover-before.tsx', 'const a = (\n  <PopoverContent align="end" aria-label="來源">\n    <PopoverBody><Command><CommandList><CommandGroup><CommandItem checkbox checked>團隊會議</CommandItem></CommandGroup></CommandList></Command></PopoverBody>\n    <PopoverFooter><Button variant="tertiary" size="sm">新增來源</Button></PopoverFooter>\n  </PopoverContent>\n)'],
   // S11:Coachmark 展示頁 2026-10-21 前的錨點 —— 目前那一步換成 primary
@@ -1648,6 +1686,8 @@ const STATIC_CLEAN = [
   // S17 乾淨對照:同一塊面板接成真的浮層(sortable-list.stories.tsx 2026-12-22 後的形狀)、內容由外面給的轉手殼 → 不紅
   ['packages/design-system/src/__selftest__/clean-popover-with-content.stories.tsx', 'function ProjectViewsPanel({ defaultOpen }: { defaultOpen: boolean }) {\n  return (\n    <Popover defaultOpen={defaultOpen}>\n      <PopoverTrigger asChild><Button variant="tertiary">檢視：產品路線圖</Button></PopoverTrigger>\n      <PopoverContent align="start"><PopoverHeader><PopoverTitle>檢視</PopoverTitle></PopoverHeader><PopoverBody>產品路線圖</PopoverBody></PopoverContent>\n    </Popover>\n  )\n}'],
   ['packages/design-system/src/__selftest__/clean-popover-passthrough.tsx', 'function FilterShell({ children }: { children: React.ReactNode }) { return <Popover>{children}</Popover> }'],
+  // S18 乾淨對照:分頁的設定對話框沒有頁尾、頁尾在疊上去的確認框裡 → 不紅
+  ['packages/design-system/src/__selftest__/clean-tabbed-settings.stories.tsx', 'const a = (\n  <DialogContent>\n    <Tabs defaultValue="general">\n      <DialogHeader tabsSlot={<TabsList><TabsTrigger value="general">一般</TabsTrigger></TabsList>}><DialogTitle>專案設定</DialogTitle></DialogHeader>\n      <DialogBody><TabsContent value="general"><form><Button type="submit" variant="primary">儲存</Button></form></TabsContent></DialogBody>\n    </Tabs>\n    <Dialog><DialogContent><DialogFooter><Button variant="primary" danger>不儲存並關閉</Button></DialogFooter></DialogContent></Dialog>\n  </DialogContent>\n)'],
   // S15 乾淨對照:要草稿的面板(清除 + 套用 = primary 提交鈕,StatusFilterPopover 的形狀)、有搜尋框的清單(AI 面板對話歷史的形狀)、
   // 列內有按鈕的清單 → 都做不成選單,是面板,不紅
   ['packages/design-system/src/__selftest__/clean-filter-panel.tsx', 'const a = (\n  <PopoverContent><PopoverBody><Command><CommandList><CommandItem checkbox>進行中</CommandItem></CommandList></Command></PopoverBody>\n    <PopoverFooter><Button variant="tertiary" size="sm">清除</Button><Button variant="primary" size="sm">套用</Button></PopoverFooter></PopoverContent>\n)'],
@@ -1693,7 +1733,7 @@ const report = (title, res) => {
 const staticRes = (fs) => {
   const { red, counts } = runStatic(fs)
   const m = new Map()
-  for (const id of ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17']) m.set(id, { ok: !red[id], detail: red[id] ?? [] })
+  for (const id of ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18']) m.set(id, { ok: !red[id], detail: red[id] ?? [] })
   for (const msg of red.INSTRUMENT ?? []) instrument.push(msg)
   return { m, counts }
 }
