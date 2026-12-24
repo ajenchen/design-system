@@ -290,7 +290,7 @@ export const InlineSearchFocusContract: Story = {
 
 // 回歸鎖:同一份清單、同一個字,搜尋框在浮層裡、在欄位裡、清單只畫看得到的列(virtualScroll),篩出來的選項與順序都一樣(select-menu.spec.md「遠端搜尋」
 // 表格第一列)。每一格都打三個字:要相連的「報告」、只在說明裡的「差旅」、只在看不見的 value 裡的「hr-7」。
-// 三種擺法各再放一格由產品決定比對的(`filterOption` 收函式,比看不見的代碼):打「HR-7」只剩報名公告、打「報告」沒有。
+// 三種擺法各再放一格由產品決定比對的(`filterOption` 收函式,比名稱和看不見的代碼、不比說明):打「HR-7」只剩報名公告、打「差旅」沒有。
 // 對照組:換回字母不必相連的比對 →「報名公告」「提報公告」多出來;select-menu-search.ts 不看函式 → 打「HR-7」沒有選項 → 這裡都丟錯。
 const SEARCH_MATCH_OPTIONS = [
   { value: 'fin-1', label: '季度報告' },
@@ -306,7 +306,7 @@ const SEARCH_MATCH_PLACES = [
 ]
 const SEARCH_MATCH_RULES: { rule: string; filterOption?: ComboboxProps['filterOption']; typed: [string, string[]][] }[] = [
   { rule: '文件類型', typed: [['報告', ['季度報告', '客訴報告']], ['差旅', ['出差申請']], ['hr-7', []]] },
-  { rule: '文件代碼', filterOption: (option, search) => option.value === search.toLowerCase(), typed: [['HR-7 ', ['報名公告']], ['報告', []]] },
+  { rule: '文件代碼', filterOption: (option, search) => option.label.includes(search) || option.value === search.toLowerCase(), typed: [['HR-7 ', ['報名公告']], ['報告', ['季度報告', '客訴報告']], ['差旅', []]] },
 ]
 const SEARCH_MATCH_CASES = SEARCH_MATCH_RULES.flatMap(({ rule, filterOption, typed }) =>
   SEARCH_MATCH_PLACES.map(({ name, props }) => ({ name: `${rule}(${name})`, props: { ...props, filterOption }, typed })))
