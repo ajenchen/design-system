@@ -1,7 +1,7 @@
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#ColumnTypes — 商品列表平均分:唯讀元件放進 DataTable 自訂儲存格(同 ProgressBar「DataTable 儲存格內進度」)
 // @story-baseline: packages/design-system/src/components/Field/field.stories.tsx#FormValidation — 包在 Field 內:CreateProjectForm 同款 useFormValidation 建立表單
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { expect, fireEvent } from 'storybook/test'
 import { Rating } from './rating'
 import { Button } from '@/design-system/components/Button/button'
@@ -79,6 +79,9 @@ function ServiceRatingForm() {
   // 送出成功 → Toast(user 2026-10-01 逐字:「以上噎一律處理到完美，然後送出成功跳提示」;form-validation.spec.md「A11y 預設 › Submit 成功宣告」),
   // 讀屏由 Toaster 的 polite 朗讀區宣讀;送出後同一欄切唯讀(rating.spec.md「Interactive vs ReadOnly」:送出前 = interactive,送出後 = readOnly)
   const [submitted, setSubmitted] = useState(false)
+  // 送出後送出鈕收掉(評分只送一次);按下的就是它,焦點交給整張表單,不掉到 <body>(keyboard-model-canonical.md「焦點不可因 DOM unmount 掉到 body」)
+  const formRef = useRef<HTMLFormElement>(null)
+  useEffect(() => { if (submitted) formRef.current?.focus() }, [submitted])
   const form = useFormValidation({
     initialValues: { rating: 0 },
     // 需要填的只有評分、唯一擋住送出的是沒給分 → 沒給分時「送出評分」停用(form-validation.spec.md「Submit Button 狀態」第三列,優先於「新建」);
@@ -89,16 +92,18 @@ function ServiceRatingForm() {
   })
   return (
     // 表單放進卡片(同 field.stories.tsx「表單驗證」兩張):按鈕下方 = 卡片自己的底內距(layoutSpace.spec.md 規則 4)
-    <form onSubmit={form.handleSubmit} className="w-80 border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]" aria-label="為這次服務評分">
+    <form ref={formRef} tabIndex={submitted ? -1 : undefined} onSubmit={form.handleSubmit} className="w-80 border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]" aria-label="為這次服務評分">
       <Field required invalid={!!form.errors.rating} mode={submitted ? 'readonly' : 'edit'}>
         <FieldLabel>整體滿意度</FieldLabel>
         <Rating {...form.getInputProps('rating')} />
         <FieldError>{form.errors.rating}</FieldError>
       </Field>
       {/* 欄位 → 表單按鈕列 = loose × 2(layoutSpace.spec.md 規則 3「組 ↔ 組」,同 field.stories.tsx「表單驗證」;規則 4 核心:「內容 → 按鈕」走規則 3,跟「最後一個東西 → 容器底邊」是兩回事) */}
-      <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
-        <Button type="submit" variant="primary" disabled={form.submitDisabled}>送出評分</Button>
-      </ButtonGroup>
+      {!submitted && (
+        <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
+          <Button type="submit" variant="primary" disabled={form.submitDisabled}>送出評分</Button>
+        </ButtonGroup>
+      )}
     </form>
   )
 }

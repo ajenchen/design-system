@@ -81,10 +81,10 @@ function WorkspaceSettingsForm() {
   )
 }
 
-function InviteMemberForm() {
+function InviteMemberForm({ onSent }: { onSent: () => void }) {
   const [role, setRole] = React.useState('member')
   return (
-    <form aria-label="邀請成員" onSubmit={(e) => { e.preventDefault(); toast({ variant: 'success', title: '邀請已寄出' }) }}>
+    <form aria-label="邀請成員" onSubmit={(e) => { e.preventDefault(); toast({ variant: 'success', title: '邀請已寄出' }); onSent() }}>
       <FieldGroup>
         <Field required>
           <FieldLabel>Email</FieldLabel>
@@ -136,7 +136,8 @@ export const SettingsPageAndPanel: Story = {
           aside={
             <AppShellAside title="邀請成員" contentType="invite-member" widthRange={INVITE_PANEL_WIDTH}>
               <WidthContainer maxWidth={FORM_MAX_WIDTH} data-layout-body="fill">
-                <InviteMemberForm />
+                {/* 寄出就關(同 Dialog 展示「邀請成員」);再打開是空白的。焦點由 AppShell 還給開啟它的那顆 */}
+                <InviteMemberForm onSent={() => setAsideOpen(false)} />
               </WidthContainer>
             </AppShellAside>
           }
