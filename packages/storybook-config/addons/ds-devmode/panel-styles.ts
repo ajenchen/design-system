@@ -168,8 +168,9 @@ export const panelStyles = `
   .ds-devmode-root .late ~ .push {flex:1 1 0;width:40px}
   .ds-devmode-root .origin {flex:1 1 0;padding:0}
   .ds-devmode-root .parts {flex:1 1 200px;min-width:0;border-left:1px solid var(--line);padding-left:16px}
-  /* A line below the title takes the rest of its row, so the layers get a row of their own. */
-  .ds-devmode-root .origin + .parts {flex-basis:100%;border:0;padding:0}
+  /* A line below the title takes the rest of its row, so the layers get a row of their own. The
+     lines of an icon always do, because only some icons keep that line once names are here. */
+  .ds-devmode-root :is([data-icon] > .parts, .origin ~ .parts) {flex-basis:100%;border:0;padding:0}
   .ds-devmode-root .trail {order:3;flex-basis:100%;margin:0}
   .ds-devmode-root .part-list button {max-width:200px}
   .ds-devmode-root .grid {grid-template-columns:minmax(282px,30%) minmax(0,1fr) minmax(0,1fr)}
