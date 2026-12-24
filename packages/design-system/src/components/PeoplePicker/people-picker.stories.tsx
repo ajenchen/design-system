@@ -452,7 +452,7 @@ export const LoadingFirstOpen: Story = {
   ),
 }
 
-// 量測依據 menu-message-row-invariant.mjs;讀者看的在 Select「儲存選取結果」與設計規格「元件檢閱器」的 loading
+// 量測依據 menu-message-row-invariant.mjs;讀者看設計規格「元件檢閱器」的 loading
 export const ValueLoading: Story = {
   name: '值處理中(儲存)',
   tags: ['test-only'],

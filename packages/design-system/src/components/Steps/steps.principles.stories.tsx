@@ -25,7 +25,7 @@ export const UsageGuidance: Story = {
             <StoryLink kind="Design System/Components/Steps/展示" name="非線性">建立廣告活動</StoryLink>可直接跳到預算。略過的工作仍未完成，只有已完成的步驟連到下一步的線會變藍。
           </li>
           <li>
-            <StoryLink kind="Design System/Components/Steps/展示" name="水平">結帳</StoryLink>不超過五步，每步的內容又放在步驟條外，可以橫向排列。手機上、超過五步，或要在步驟下方展開內容時，用垂直排列。
+            <StoryLink kind="Design System/Components/Steps/設計規格" name="狀態行為">結帳</StoryLink>不超過五步，每步的內容又放在步驟條外，可以橫向排列。手機上、超過五步，或要在步驟下方展開內容時，用垂直排列。
           </li>
           <li>物流追蹤只能查看進度，設成唯讀後每一步都不能點。</li>
           <li>

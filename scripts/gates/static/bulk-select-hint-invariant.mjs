@@ -5,10 +5,10 @@
  *   保證: 擴選提示列(本頁全選後提示擴到整個資料集)只有一種寫法、只住一處 —— bulk-action-bar.spec.md「擴選提示列(唯一住處)」:
  *         `<Alert variant="neutral" icon={StatusInfoIcon} placement="fixed" dismissible={false} title={<>…句子…<Button variant="link" inline>…</Button></>} />`
  *         (user 2026-12-10「提示改成灰底加句中連結，然後提示要有前綴 info icon」;「反正給我確保最SSOT…」)。
- *         同時渲染 `<Alert` 與 `<BulkActionBar` 的檔(DataTable「選取 + 批次操作」與 BulkActionBar 三層範例)裡,title 提到「選取」的 Alert
+ *         同時渲染 `<Alert` 與 `<BulkActionBar` 的檔(DataTable「選取 + 批次操作」與 BulkActionBar 的設計規格、設計原則)裡,title 提到「選取」的 Alert
  *         逐一照這個形式;data-table.spec.md「七、BulkActionBar 整合」只放指向、不重述寫法;spec 的程式碼範例也是同一個形式。
  *   紅: 提示列的 Alert 不是 neutral / 沒有 icon={StatusInfoIcon} / 沒有 placement="fixed" / 沒有 dismissible={false} / 用 endContent 放動作 /
- *       title 裡有原生 `<button>` / title 裡的 Button 不是 `variant="link" inline` / title 裡沒有句中連結;四個範例住處任何一處找不到提示列;
+ *       title 裡有原生 `<button>` / title 裡的 Button 不是 `variant="link" inline` / title 裡沒有句中連結;三個範例住處任何一處找不到提示列;
  *       data-table.spec.md 第七節又寫 `<Alert` / `variant=` 或沒指向「擴選提示列」;bulk-action-bar.spec.md 少了該段或段內範例不是同一形式
  *       → 指名 檔:行 並 exit 1。
  *   綠: 現況 0 筆。--selftest 以合成來源證明每一條紅會在該紅時紅(含 2026-12-10 修前 DataTable 的 endContent 寫法、BulkActionBar 的 info + 原生 button 寫法),
@@ -21,10 +21,9 @@ import { isDirectRun } from '../../lib/direct-run.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
 const SCAN_ROOTS = ['packages/design-system/src', 'apps']
-/** 提示列的範例住處(spec「擴選提示列(唯一住處)」列的四處);每一處都必須找得到提示列。 */
+/** 提示列的範例住處(spec「擴選提示列(唯一住處)」列的三處);每一處都必須找得到提示列。 */
 export const EXPECTED_HOMES = [
   'packages/design-system/src/components/DataTable/data-table.stories.tsx',
-  'packages/design-system/src/components/BulkActionBar/bulk-action-bar.stories.tsx',
   'packages/design-system/src/components/BulkActionBar/bulk-action-bar.anatomy.stories.tsx',
   'packages/design-system/src/components/BulkActionBar/bulk-action-bar.principles.stories.tsx',
 ]

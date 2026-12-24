@@ -16,8 +16,6 @@ type Story = StoryObj
 
 // Fixed local date keeps rendered states deterministic across run dates and time zones.
 const STORY_TODAY = new Date(2026, 6, 15)
-const storyDate = (day: number) =>
-  new Date(STORY_TODAY.getFullYear(), STORY_TODAY.getMonth(), day)
 
 const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap' })
 
@@ -57,33 +55,6 @@ export const UsageGuidance: Story = {
             </Demo>
           </TutorialRule>
         </UsageSection>
-      </TutorialPage>
-    )
-  },
-}
-
-export const VisualTokenRule: Story = {
-  name: '辨認今天、已選日和停用日',
-  render: () => {
-    const [delivery, setDelivery] = useState<Date | undefined>(storyDate(18))
-    return (
-      <TutorialPage>
-        <TutorialRule
-          title="把今天和選定的日期分開標示"
-          note="今天固定有底線，實心底色跟著選取移動。試著把到貨日改成今天，兩個標記都會保留。"
-        >
-          <Demo title="預計到貨日（今天是 7 月 15 日，之前的日期不可選）">
-            <DateGrid
-              mode="single"
-              selected={delivery}
-              onSelect={setDelivery}
-              defaultMonth={STORY_TODAY}
-              today={STORY_TODAY}
-              locale={zhTW}
-              disabled={{ before: STORY_TODAY }}
-            />
-          </Demo>
-        </TutorialRule>
       </TutorialPage>
     )
   },

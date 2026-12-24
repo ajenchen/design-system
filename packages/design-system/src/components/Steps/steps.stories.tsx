@@ -352,9 +352,10 @@ export const NonLinear: Story = {
 
 // ── Horizontal ──────────────────────────────────────────────────────────
 
+// 只供量測(steps-connector-geometry 量橫排的連接線)。讀者看設計規格「狀態行為」的橫向結帳與設計原則
 export const Horizontal: Story = {
   name: '水平',
-  parameters: { docs: { description: { story: '五步以內、寬度足夠，而且每步的內容放在步驟條外時，用水平排列。手機上改用垂直。點已完成的「寄送地址」可以回頭核對，完成紀錄留著。' } } },
+  tags: ['test-only'],
   render: () => {
     const [value, setValue] = React.useState('shipping')
     return (

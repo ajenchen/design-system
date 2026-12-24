@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { AlignCenter, AlignLeft, AlignRight, Calendar, LayoutGrid, List } from 'lucide-react'
+import { AlignCenter, AlignLeft, AlignRight } from 'lucide-react'
 import { SegmentedControl, SegmentedControlItem } from './segmented-control'
 import { Button } from '@/design-system/components/Button/button'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
@@ -56,7 +56,7 @@ export const UsageGuidance: Story = {
           </TutorialRule>
           <TutorialRule
             title="整組圖示都好認，才只放圖示"
-            note="只要有一個不好認，就整組加上文字。格狀圖示可能代表看板，也可能代表圖庫。"
+            note={<>只要有一個不好認，就整組加上文字。格狀圖示可能代表看板，也可能代表圖庫，所以<StoryLink kind="Design System/Components/SegmentedControl/展示" name="切換任務檢視">切換任務檢視</StoryLink>每一格都寫出名稱。</>}
           >
             <ExampleGroup>
               <ExampleCaption>文字對齊，滑過或聚焦時顯示名稱</ExampleCaption>
@@ -64,14 +64,6 @@ export const UsageGuidance: Story = {
                 <SegmentedControlItem value="left" startIcon={AlignLeft} aria-label="靠左" />
                 <SegmentedControlItem value="center" startIcon={AlignCenter} aria-label="置中" />
                 <SegmentedControlItem value="right" startIcon={AlignRight} aria-label="靠右" />
-              </SegmentedControl>
-            </ExampleGroup>
-            <ExampleGroup>
-              <ExampleCaption>檢視方式，圖示旁直接寫名稱</ExampleCaption>
-              <SegmentedControl aria-label="檢視模式" defaultValue="list">
-                <SegmentedControlItem value="list" startIcon={List}>清單</SegmentedControlItem>
-                <SegmentedControlItem value="board" startIcon={LayoutGrid}>看板</SegmentedControlItem>
-                <SegmentedControlItem value="calendar" startIcon={Calendar}>行事曆</SegmentedControlItem>
               </SegmentedControl>
             </ExampleGroup>
           </TutorialRule>

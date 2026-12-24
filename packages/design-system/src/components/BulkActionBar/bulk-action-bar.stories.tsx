@@ -6,10 +6,8 @@ import { Archive, Download, FolderInput, Tag, Trash2, UserPlus } from 'lucide-re
 import { BulkActionBar } from './bulk-action-bar'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { Alert } from '@/design-system/components/Alert/alert'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
-import { StatusInfoIcon } from '@/design-system/patterns/element-anatomy/status-icon'
 
 const meta: Meta<typeof BulkActionBar> = {
   title: 'Design System/Components/BulkActionBar/展示',
@@ -105,62 +103,6 @@ export const Default: Story = {
               <Button variant="tertiary" size="md" startIcon={Download} onClick={() => toast({ title: `正在下載 ${READ_MAIL.length} 封郵件` })}>下載</Button>
               <Button variant="tertiary" size="md" startIcon={Archive} onClick={archive}>封存</Button>
             </>
-          }
-        />
-        <Toaster />
-      </div>
-    )
-  },
-}
-
-// 千分位:提示列與通知的數字跟元件預設字「已選 5,370 項」同一種寫法
-const formatCount = (n: number) => n.toLocaleString('zh-TW')
-
-// 擴選提示列(bulk-action-bar.spec.md「擴選提示列」是唯一住處;DataTable「選取 + 批次操作」同一種寫法,閘 scripts/gates/static/bulk-select-hint-invariant.mjs):
-// 灰底 Alert(neutral)+ 前綴 StatusInfoIcon + 句中的動作連結 Button variant="link" inline(user 2026-12-10「提示改成灰底加句中連結，然後提示要有前綴 info icon」)。
-// 唯一出現條件:本頁全選 + 資料集還有沒選到的
-export const WithExtendDatasetHint: Story = {
-  name: '提示擴選整個資料集',
-  render: () => {
-    const TOTAL = 5370
-    const VISIBLE = 50
-    const [selected, setSelected] = useState(true)
-    const [allSelected, setAllSelected] = useState(false)
-    const selection = selected ? Array.from({ length: VISIBLE }, (_, i) => `file-${i}`) : []
-    const clear = () => { setSelected(false); setAllSelected(false) }
-    const count = allSelected ? TOTAL : selection.length
-    return (
-      <div className="flex flex-col">
-        {!selected && <Button variant="tertiary" onClick={() => setSelected(true)}>選取本頁 {VISIBLE} 個項目</Button>}
-        {selected && (
-          <Alert
-            variant="neutral"
-            icon={StatusInfoIcon}
-            placement="fixed"
-            dismissible={false}
-            title={
-              allSelected ? (
-                <>
-                  已選取全部 {formatCount(TOTAL)} 個項目。{' '}
-                  <Button variant="link" inline onClick={clear}>清除選取項目</Button>
-                </>
-              ) : (
-                <>
-                  已選取本頁全部 {selection.length} 個。{' '}
-                  <Button variant="link" inline onClick={() => setAllSelected(true)}>點此選取全部 {formatCount(TOTAL)} 個項目</Button>
-                </>
-              )
-            }
-          />
-        )}
-        {/* 2026-05-13 fix(user 抓 Alert「已選 5370」但 BulkActionBar 顯「已選 50」):
-            allSelected 時 totalSelected={TOTAL} 同步 count = 5370,標準 extend-dataset 慣用組合 */}
-        <BulkActionBar
-          selection={selection}
-          totalSelected={allSelected ? TOTAL : undefined}
-          onClearSelection={clear}
-          actions={
-            <Button variant="tertiary" size="md" startIcon={Download} onClick={() => toast({ title: `正在下載 ${formatCount(count)} 個項目` })}>下載</Button>
           }
         />
         <Toaster />
