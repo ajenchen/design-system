@@ -38,7 +38,7 @@
  * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」
  */
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -222,7 +222,7 @@ function launchProvisioned({ root, browsersPath, home, options = {} }) {
 // ── 剛開就自己關掉(當掉)→ 只再開一次;其他錯不重開 ──
 writeFileSync(join(work, 'relaunch-probe.mjs'), `
 import { launchBrowser } from ${JSON.stringify(LIB)}
-const CLOSED = 'browserType.launch: Target page, context or browser has been closed\\nBrowser logs:'
+const CLOSED = 'browserType.launch: Target page, context or browser has been closed\\nBrowser logs:\\n[pid=7] <process did exit: exitCode=null, signal=SIGSEGV>'
 const plans = { once: [CLOSED], twice: [CLOSED, CLOSED], other: ['browserType.launch: Timeout 180000ms exceeded.'], ok: [] }
 const errors = plans[process.env.PROBE_PLAN]
 let calls = 0
@@ -237,9 +237,13 @@ for (const [plan, calls, outcome, notices, name] of [
   ['twice', 2, /THREW browserType\.launch: Target page, context or browser has been closed$/m, 1, '兩次都剛開就關掉 → 照原樣失敗,不試第三次'],
   ['other', 1, /THREW browserType\.launch: Timeout 180000ms exceeded\.$/m, 0, '別種錯(等到逾時)→ 不重開、照原樣丟'],
 ]) {
-  const r = spawnSync(process.execPath, ['--', 'relaunch-probe.mjs'], { cwd: work, encoding: 'utf8', env: { PATH: process.env.PATH, HOME: work, PROBE_PLAN: plan }, timeout: 60_000 })
+  const record = join(work, `relaunch-${plan}.log`)
+  const r = spawnSync(process.execPath, ['--', 'relaunch-probe.mjs'], { cwd: work, encoding: 'utf8', env: { PATH: process.env.PATH, HOME: work, PROBE_PLAN: plan, GATE_META_BROWSER_RELAUNCH_LOG: record }, timeout: 60_000 })
   const out = `${r.stdout ?? ''}${r.stderr ?? ''}`
   report(out.includes(`CALLS ${calls} `) && outcome.test(out) && (out.match(/BROWSER-RELAUNCH/g) ?? []).length === notices, `剛開就關掉:${name}`, `exit=${r.status}\n${out}`)
+  // 通過的自測不印輸出:重開幾次、瀏覽器怎麼結束的,要能從執行器給的檔讀到
+  const recorded = existsSync(record) ? readFileSync(record, 'utf8').trim().split('\n') : []
+  report(recorded.length === notices && recorded.every((line) => /^BROWSER-RELAUNCH: .*signal=SIGSEGV/u.test(line)), `剛開就關掉:另記的檔有 ${notices} 行${notices ? ',帶結束的訊號' : ''}(${plan})`, recorded.join('\n') || '(沒有檔)')
 }
 
 // ── 繞道掃描:沒有任何閘自己印「起不了 Chromium → SKIPPED-ENV」(那樣旗標到不了它)──

@@ -96,7 +96,7 @@ Badge 是通知計數指示器，用於未讀數量、待辦計數、狀態紅�
 
 - critical 永遠是 `bg-notification`(deep-orange-6),high 不用這個顏色:換了色,「急迫」的意思就散了。
 - 不為了「視覺統一」把 badge 降 level,也不為了「強調」把 low 升 level:level 是「這件事多重要」的承諾,使用者靠它分配注意力。
-- 一個畫面**最多 1–2 個 `critical`**。更多時,先檢查是不是把不急的事標成了 critical。
+- 一個畫面**最多 1–2 個 `critical`**。更多時,先檢查是不是把不急的事標成了 critical。同一份清單每一列各自的未讀數是同一件事,合起來算一個,不因為列多就降級(`../../patterns/element-anatomy/item-anatomy.stories.tsx` 的對話清單就是這樣用;這一句是 AI 推導)。
 
 ### 層級與容器的關係：雙重約束
 

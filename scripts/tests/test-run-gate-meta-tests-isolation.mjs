@@ -735,7 +735,7 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
     'b-red-after-timeout': "console.error('expected 3 rows, got 2')\nprocess.exit(1)\n",
     'c-chromium-segv': "console.error('browserType.launch: Target page, context or browser has been closed')\nconsole.error('[pid=4242][err] Received signal 11 SEGV_MAPERR; SIGSEGV')\nprocess.exit(1)\n",
     'd-plain-red': "console.error('plain assertion')\nprocess.exit(1)\n",
-    'e-green': 'process.exit(0)\n',
+    'e-green': "import { appendFileSync } from 'node:fs'\nappendFileSync(process.env.GATE_META_BROWSER_RELAUNCH_LOG, 'BROWSER-RELAUNCH: signal=SIGSEGV\\n')\nprocess.exit(0)\n",
   }
   const document = singleLane(Object.keys(members), {
     memberTimeoutMs: 20_000,
@@ -788,7 +788,10 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
   assert.equal(timingNotices.length, 1, lines.join('\n'))
   assert.match(lines.at(-1), /lane 結束/u, '逐支用時印在「lane 結束」之前:那一行留在最後(GitHub Actions 上別的 lane 測試也拿最後一行當摘要)')
   const timingRows = messageOf(timingNotices[0]).split('\n').slice(1)
-  assert.deepEqual(timingRows.map(row => row.replace(/^.* (test-[^ ]+\.mjs)$/u, '$1')).sort(), result.timings.map(({ file }) => file).sort(), '每一支都列')
+  assert.deepEqual(timingRows.map(row => row.replace(/^.* (test-[^ ]+\.mjs)(?: 重開瀏覽器 \d+ 次)?$/u, '$1')).sort(), result.timings.map(({ file }) => file).sort(), '每一支都列')
+  // 瀏覽器剛開就當掉、共用啟動又開一次:判定照舊是綠,但這一支重開過幾次、怎麼結束的,日誌與註解都看得到(BL-055)
+  assert.deepEqual(timingRows.filter(row => row.includes('重開瀏覽器')).map(row => row.replace(/^.* (test-)/u, '$1')), ['test-e-green.mjs 重開瀏覽器 1 次'], timingRows.join('\n'))
+  assert.equal(lines.filter(line => line.trim() === 'BROWSER-RELAUNCH: signal=SIGSEGV').length, 1, lines.join('\n'))
   assert.ok(timingRows.at(-1).includes('test-a-hang.mjs') && /timed-out/u.test(timingRows.at(-1)), `最慢的(被 ⏱ 那支)在最後:${timingRows.at(-1)}`)
   assert.ok(timingRows.every(row => /^\S+ \/ \S+\(\d+%\)(?:passed|failed|timed-out) test-/u.test(row)), timingRows.join('\n'))
   const named = gateMetaFailureAnnotations(result)

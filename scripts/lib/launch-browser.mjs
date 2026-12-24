@@ -48,7 +48,7 @@
 
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
@@ -79,9 +79,11 @@ export const SYSTEM_BROWSER_ARGS = Object.freeze(SANDBOX_ARGS.filter((arg) => ar
  * 「剛開就自己關掉」:Playwright 等瀏覽器連上時,瀏覽器自己結束了(當掉)。launchBrowser 只對這一種再開一次:還沒有頁面、還沒有任何判定,
  * 重開不會把紅變成綠;第二次又掛就照原樣丟出去。找不到執行檔、參數錯、等到逾時都不是這一種,不重開。
  * 錨(2026-12-24):夜間整套最近五輪有三輪各紅在這裡(run 51237944262 browser-4、51338803769 browser-3、51499207979 browser-5 與 browser-6),
- * 夜間沒有自動重跑,一格要重跑約一小時。每次重開都印 BROWSER-RELAUNCH,次數從日誌數得到。
+ * 夜間沒有自動重跑,一格要重跑約一小時。每次重開都印 BROWSER-RELAUNCH 與瀏覽器結束的原因;執行器給了檔名就另記一份(browser-gate-markers.mjs)。
  */
 const CLOSED_WHILE_LAUNCHING = /Target page, context or browser has been closed/
+/** 訊號與結束碼只在 Playwright 錯誤訊息後段的 Browser logs 裡;失敗時只印第一行,所以在這裡挑出來 */
+const browserEndReason = (message) => [...message.matchAll(/<process did exit: ([^>]+)>|(Received signal [\w ]+)/gu)].map(([, exit, signal]) => exit ?? signal).join(';') || '沒有留下訊號或結束碼'
 
 /**
  * 起 Chromium。開出來的每個 context(newContext / newPage)都接上 static-route-registry.mjs 登記的請求攔截供檔
@@ -97,8 +99,11 @@ export async function launchBrowser(options = {}, { browserType = chromium, ...l
   try {
     browser = await launch()
   } catch (error) {
-    if (!CLOSED_WHILE_LAUNCHING.test(String(error?.message ?? error))) throw error
-    console.error('⚠️  BROWSER-RELAUNCH: 瀏覽器剛開就自己關掉,再開一次(還沒開任何頁面,什麼都還沒量;再掛一次就照原樣失敗)')
+    const message = String(error?.message ?? error)
+    if (!CLOSED_WHILE_LAUNCHING.test(message)) throw error
+    const note = `${BROWSER_RELAUNCH_MARKER}: 瀏覽器剛開就自己關掉(${browserEndReason(message)}),再開一次(還沒開任何頁面,什麼都還沒量;再掛一次就照原樣失敗)`
+    console.error(`⚠️  ${note}`)
+    if (process.env[BROWSER_RELAUNCH_LOG_ENV]) appendFileSync(process.env[BROWSER_RELAUNCH_LOG_ENV], `${note}\n`)
     browser = await launch()
   }
   const newContext = browser.newContext.bind(browser)
@@ -128,6 +133,7 @@ export async function launchBrowser(options = {}, { browserType = chromium, ...l
 // 五個標記的值住在 browser-gate-markers.mjs(不載入任何套件;0.1.0-beta.162:direct-run.mjs 從這裡 import 標記,
 // 連帶把 playwright 拉進沒裝套件的排程 job,packaging-canary「Rule-provenance debt due dates」run 47904799887 因此紅)。
 import {
+  BROWSER_RELAUNCH_LOG_ENV, BROWSER_RELAUNCH_MARKER,
   BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, SKIPPED_ENV_MARKER, STALE_BUILD_MARKER,
 } from './browser-gate-markers.mjs'
 export { BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, SKIPPED_ENV_MARKER, STALE_BUILD_MARKER }
