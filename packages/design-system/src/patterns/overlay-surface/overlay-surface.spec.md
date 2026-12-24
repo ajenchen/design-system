@@ -481,5 +481,6 @@ overlay-surface 是 **layout pattern**,不持有互動行為;以下是各浮層�
 - `overlay-chrome-sizing.spec.md`
 - `popover.spec.md`
 - `sheet.spec.md`
+- `sidebar.spec.md`
 - `time-picker.spec.md`
 - `width-container.spec.md`
