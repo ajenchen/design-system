@@ -12,12 +12,9 @@ const meta: Meta<typeof PrimaryHeaderApp> = {
     docs: {
       description: {
         component:
-          'AppShell 的第二種版面 `primary-header`:全站列橫跨頂部(左邊品牌、右邊帳號選單、最左是側欄開關),側欄與主內容在它下方,' +
-          '主內容欄仍有自己的頁首(DS `app-shell.spec.md`「primary-header = primary-sidebar + 一條 global header」)。' +
-          '品牌與帳號入口各只出現一次:側欄不放頂排與底排;視窗窄到側欄放不下、叫出側欄浮層時,浮層頂排補上品牌與帳號(同檔「浮層精修」)。\n\n' +
-          '導覽、主內容與 `App.tsx`(primary-sidebar)同一份起點,兩檔只差外框;產品只留一種 —— 用這一種就把 `main.tsx` 改 import `./PrimaryHeaderApp`,' +
-          '刪掉 `App.tsx` 與 `App.stories.tsx`。\n\n' +
-          'SSOT 鐵律:只 import `@qijenchen/design-system` exports,**禁修改 DS source**。',
+          '另一種起點:帳號、通知、跨頁搜尋要放在整個產品共用的一條頂部列時,用這一種。' +
+          '產品只留一種起點:要用這一種,把 `main.tsx` 改成 import `./PrimaryHeaderApp`,再刪掉 `App.tsx` 與 `App.stories.tsx`。' +
+          '元件一律從 `@qijenchen/design-system` 匯入,不改套件裡的檔案。',
       },
     },
   },

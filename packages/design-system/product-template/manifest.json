@@ -1340,12 +1340,12 @@
     },
     {
       "path": "apps/template/src/App.stories.tsx",
-      "sha256": "e8a5a7e4d6d224b51ae7b1cf0cd3870d385f1fab337aa5e0bb6daf271d09cfcf",
+      "sha256": "5ece85d1e0dbcab010a75ccbbc04c20a5893f966145fb91de6e41563a2d2a987",
       "mode": "644"
     },
     {
       "path": "apps/template/src/App.tsx",
-      "sha256": "a4acda7f5cb7ede37e3003872147c6b390e15330cfe4489d3154beb3068491ff",
+      "sha256": "814329ec28958ef2fc0376f4d42687d1d92f80210e086f58734a6759c79e5c8b",
       "mode": "644"
     },
     {
@@ -1360,7 +1360,7 @@
     },
     {
       "path": "apps/template/src/PrimaryHeaderApp.stories.tsx",
-      "sha256": "e65a6c2299e3dabf218746f908ba15885dcbd41c75046580e04e1fded7fac599",
+      "sha256": "ad5a47b7c7a5ea0763ee92d86d1763cf06c600b746f3c4afb65c13ed180ce68d",
       "mode": "644"
     },
     {
@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "675fea6322121a3e2fba41a7e39a14663d99c89d582861bea80b60bd1984674b",
+      "sha256": "f4e0e8ba9512e68b07ad372e2b7c0d2555a36fac0a0538091dbbe4748106a753",
       "mode": "644"
     },
     {
@@ -1670,7 +1670,7 @@
     },
     {
       "path": "scripts/lib/registry-install-runner.mjs",
-      "sha256": "7a55361a6dfed06d94b93f4e926776d6df89321eb7f3d775c778079409c2b495",
+      "sha256": "fc754bd0dd3d39f788ffb355aa67927e1f841508168972fb7346b9b09c0831ee",
       "mode": "644"
     },
     {
