@@ -4205,10 +4205,11 @@ function DataTableInner<TData extends RowData>(
     return () => root.removeEventListener('wheel', onWheel)
   }, [])
   /**
-   * 滑鼠停在釘選欄(左 / 右面板)上時在捲動盒標 `data-pinned-pointer`:捲到頂或底不帶動外面的頁面,跟 beta.167 一樣(規則與理由在 data-table.css)。
-   * 只認滑鼠 —— 手指每滑一次都重新決定要捲誰,沒有「被外面那層佔住」的問題,到底照舊輪到頁面。
-   * 直接改屬性、不進 React state:滑鼠進出一次不該重畫整張表。用原生事件:React 的 `onPointerLeave` 把從釘選欄開出去的選單也算在裡面,
-   * 滑鼠移進選單不算離開,選單在滑鼠底下關掉時標記就留在表上。面板拿掉時(取消釘選)不會有離開事件,在這裡清掉。
+   * 滑鼠停在釘選欄(左 / 右面板)上時在捲動盒標 `data-pinned-pointer`:滾輪捲到頂或底不帶動外面的頁面,跟 beta.167 一樣(規則與理由在 data-table.css)。
+   * - 只認滑鼠 —— 手指每滑一次都重新決定要捲誰,沒有「被外面那層佔住」的問題,到底照舊輪到頁面。
+   * - 只管滾輪 —— 同一條樣式連鍵盤也擋(焦點在釘選欄的勾選框、到底後按 PageDown,頁面不動),所以按著鍵的時候拿掉、放開再標回來。
+   * - 直接改屬性、不進 React state:滑鼠進出一次不該重畫整張表。用原生事件:React 的 `onPointerLeave` 把從釘選欄開出去的選單也算在裡面,
+   *   滑鼠移進選單不算離開,選單在滑鼠底下關掉時標記就留在表上。面板拿掉時(取消釘選)不會有離開事件,在這裡清掉。
    */
   const [pinnedLeftBind, pinnedRightBind] = React.useMemo(() => {
     const bind = () => {
@@ -4217,13 +4218,25 @@ function DataTableInner<TData extends RowData>(
         off?.()
         off = null
         if (!el) return
-        const mark = (e: PointerEvent) => { centerBodyRef.current?.toggleAttribute('data-pinned-pointer', e.type === 'pointerenter' && e.pointerType === 'mouse') }
-        el.addEventListener('pointerenter', mark)
-        el.addEventListener('pointerleave', mark)
+        const mark = (on: boolean) => { centerBodyRef.current?.toggleAttribute('data-pinned-pointer', on) }
+        const onKey = (e: KeyboardEvent) => mark(e.type === 'keyup')
+        const leave = () => {
+          window.removeEventListener('keydown', onKey, true)
+          window.removeEventListener('keyup', onKey, true)
+          mark(false)
+        }
+        const enter = (e: PointerEvent) => {
+          if (e.pointerType !== 'mouse') return
+          window.addEventListener('keydown', onKey, true)
+          window.addEventListener('keyup', onKey, true)
+          mark(true)
+        }
+        el.addEventListener('pointerenter', enter)
+        el.addEventListener('pointerleave', leave)
         off = () => {
-          el.removeEventListener('pointerenter', mark)
-          el.removeEventListener('pointerleave', mark)
-          centerBodyRef.current?.removeAttribute('data-pinned-pointer')
+          el.removeEventListener('pointerenter', enter)
+          el.removeEventListener('pointerleave', leave)
+          leave()
         }
       }
     }

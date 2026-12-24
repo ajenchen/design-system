@@ -79,7 +79,7 @@
  *     B13 停在捲動盒外面、會接指標的零件上滾,直橫都要捲動整張表:列首把手(中心、左右兩半)、兩條捲軸的交會方塊、拖著一列 / 一欄時的影子;
  *         把手一捲就藏起來,停手後指標不動再滾一次也要捲。表還沒到底時外層頁面一點都不動;拖著的兩種另外停在半個像素上再滾一次
  *         (影子左上角貼著指標,差半個像素瀏覽器就判成停在影子旁邊,2026-12-23),再各拖到表格外面滾一次。零件清單用掃的核對:表格外框裡每隔 5px 打一點,打不到捲動盒、也不是上面這幾種零件的,指名紅(新零件不會漏)
- *     B14 停在釘選欄上捲到底(頂)再同方向滾,外面的頁面不動,馬上往回滾表格就動;移到中間欄、或從釘選欄打開的選單關掉後,到底照舊輪到頁面;
+ *     B14 停在釘選欄上捲到底(頂)再同方向滾,外面的頁面不動,馬上往回滾表格就動;移到中間欄、從釘選欄打開的選單關掉後、焦點在釘選欄的控件上按 PageDown,到底都照舊輪到頁面;
  *         直向沒得捲的表格,停在釘選欄上滾,整頁照常捲。修前(2026-12-24):到底後頁面跟著捲,往回滾也是頁面在動,表格要停半秒或移動滑鼠才動
  *   `--only=proxy` 只跑這一段。
  *
@@ -1051,6 +1051,17 @@ async function runProxyLane(page, name, { touch = false } = {}) {
       await page.mouse.wheel(0, 240); await boxSettled(page)
       const went = (await pageAt()).y
       check(`B14 ${lane}:從釘選欄打開的選單關掉後,底下的中間欄捲到底照舊輪到頁面`, went > 200, `頁面動了 ${went}px`)
+    }
+    // 同一條樣式連鍵盤也擋:焦點在釘選欄的控件上、滑鼠也停在那裡,到底後按 PageDown 要輪到頁面(按鍵由瀏覽器自己捲,不經過停點)
+    await sabotage('contain')
+    await page.evaluate(() => scrollTo(0, 0)); await boxTo(page, 0, 1e7)
+    const held = await page.evaluate(() => { const e = [...document.querySelectorAll('[data-datatable-rows] > [data-datatable-panel="left"] :is(button, a[href], input)')].find((n) => { const r = n.getBoundingClientRect(); return r.width > 4 && r.top > 160 && r.bottom < innerHeight - 100 }); if (!e) return null; e.focus({ preventScroll: true }); const r = e.getBoundingClientRect(); return document.activeElement === e && { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
+    if (!held) instrument(`B14 ${lane}`, '左釘選欄裡沒有可以聚焦的控件')
+    else {
+      await page.mouse.move(held.x, held.y); await settle(page)
+      await page.keyboard.press('PageDown'); await boxSettled(page)
+      const went = (await pageAt()).y
+      check(`B14 ${lane}:焦點在釘選欄的控件上,捲到底後按 PageDown 照舊輪到頁面`, went > 200, `頁面動了 ${went}px`)
     }
     await page.evaluate(() => scrollTo(0, 0))
   }

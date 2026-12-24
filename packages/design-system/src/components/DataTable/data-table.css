@@ -226,6 +226,7 @@
    (cc/input/input_handler.cc `FindNodeToLatch`;停多久、移多遠在 content/browser/renderer_host/input/mouse_wheel_phase_handler.h)。
    - 中間欄不設,到底照舊輪到頁面:beta.167 就是這樣分的。
    - 捲不動的表格不設(沒有 `data-scrolls-y`):設了的話,滑鼠停在上面時整頁都捲不動(Chromium 147 實測,滾 3 格頁面 360 → 0px)。
+   - 只該管滾輪,但這條樣式連鍵盤也擋:按著鍵的時候標記會先拿掉(data-table.tsx)。
    - 用樣式而不是攔滾輪:攔滾輪每次都要等主執行緒,頁面一忙就捲不動。 */
 [data-datatable-hscroll][data-pinned-pointer][data-scrolls-y] {
   overscroll-behavior-y: contain;
