@@ -11,6 +11,7 @@
 // LinkInput 加 `clearable` 是第 6 個 × —— 收成這一份,畫面與行為不變(DOM 與原本逐字相同:同一顆 ItemInlineAction、同一組 label)。
 // 2026-12-04(BL-214 同族):拿掉「視需要擋冒泡」—— 擋了,頁面上別的非 modal 浮層「點外面關閉」就失效(Radix popover 1.3.1 起等 click
 // 冒泡到 document 才決定關不關);改由觸發欄位自己略過落在 × 上的點擊。標記住在外層 `display: contents` 的 span(版面不變)。
+import type { FocusEventHandler } from 'react'
 import { X } from 'lucide-react'
 import { ItemInlineAction, type RowSize } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { pressFieldClear, type FieldClearFocusOwner } from './field-wrapper'
@@ -24,15 +25,17 @@ export interface FieldClearButtonProps {
   /** 清掉值(或草稿)。焦點交接已在這之前做完 */
   onClear: () => void
   focusOwner: FieldClearFocusOwner
+  /** 焦點離開 ×(DatePicker 可打字時:焦點停在 × 上就先不收,離開才收) */
+  onBlur?: FocusEventHandler<HTMLElement>
 }
 
 /**
  * @internal — Field 家族的一鍵清空 ×(`clearable` 有值時,在型別圖示 / 箭頭左邊)。外層要不要包一層(疊放順序、`pointer-events`)由宿主決定。
  * 規則住 `field-controls.spec.md`「下拉箭頭（Select / Combobox）與類型身份 indicator」clearable 列與各元件 spec「Clearable」段。
  */
-export function FieldClearButton({ size, label, onClear, focusOwner }: FieldClearButtonProps) {
+export function FieldClearButton({ size, label, onClear, focusOwner, onBlur }: FieldClearButtonProps) {
   return (
-    <span data-field-clear="" className="contents">
+    <span data-field-clear="" className="contents" onBlur={onBlur}>
       <ItemInlineAction
         size={size}
         action={{ icon: X, label, onClick: (e) => pressFieldClear(e, focusOwner, onClear) }}

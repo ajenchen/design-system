@@ -383,7 +383,7 @@ View / readonly / disabled 模式(含 DataTable cell)與 Edit 模式 trigger 文
 - **清完收起**(單日、日期加時間、區間都是),由 × 自己關(`onClear` / `handleClearRange`);× 的按下不算點外面(`useOwnTreeEvents`)
 - **清空只有清除鈕這一條路**:日曆上點 / 按 `Enter` 已選的那天 = **選這一天**(跟選別天完全一樣:要不要等「確定」、面板關不關,都照當時的設定),不是取消選取(`date-picker.tsx` 兩處 `onSelect` 用 `triggerDate`;閘 `scripts/gates/browser/datepicker-typeable-open.mjs` E / F 段)
 - **鍵盤清得掉**:焦點在清除鈕上按 `Enter` / 空白 = 清除,**不**打開日曆 —— 觸發欄位的 `onKeyDown` 對「事件來自欄位裡的按鈕」直接放行
-- **清除後焦點**交回欄位,不掉到 `body`:可打字 → 輸入框;不可打字 → 觸發欄位;區間 → 起始日那顆鈕(`../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`)
+- **清除後焦點**交回欄位,不掉到 `body`:可打字 → 輸入框;不可打字 → 觸發欄位;區間 → 起始日那顆鈕(`../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`)。離開輸入框時框裡剛好清空(刪光、只剩空白)也一樣:焦點到了 ×,× 就留到焦點離開才收(`../../lib/focus-landing.ts`)
 
 ---
 

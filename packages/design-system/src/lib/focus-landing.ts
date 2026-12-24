@@ -6,7 +6,7 @@
  * 點的那一欄就拿不到焦點。先等 focusin 再換,焦點已經在下一欄,焦點鎖不動作。
  * 值照樣當下提交,只有「切回檢視」晚這一步。
  *
- * 消費者:`components/LinkInput/link-input.tsx`、`components/InlineEdit/inline-edit.tsx`。
+ * 消費者:`components/LinkInput/link-input.tsx`、`components/InlineEdit/inline-edit.tsx`、`components/DatePicker/date-picker.tsx`(收清除 ×)。
  */
 export function afterFocusLands(next: EventTarget | null | undefined, run: () => void): void {
   // 沒有下一個元素(點空白、切視窗)→ 沒有焦點要等

@@ -157,6 +157,17 @@ const H_ROWS={
       const s=await h.state(); if(JSON.stringify(s.calls)!==JSON.stringify(calls)||s.text!==text||s.invalid) bad.push(`${name}:送出 ${JSON.stringify(s.calls)}、框裡「${s.text}」${s.invalid?' 標錯':''},要 ${JSON.stringify(calls)}、「${text}」`)
     }
     return bad.join(';')||null }},
+  'H-clear-focus':{title:'離開輸入框時框裡剛好清空(只剩空白、刪光):焦點停在 × 上、不掉到頁面,離開 × 才收',run:async(h)=>{
+    const bad=[]; const at=()=>h.page.evaluate(()=>{ const e=document.activeElement; return {focus:e===document.body?'頁面':e.closest('[data-field-clear]')?'×':e.closest('#error-sample')?'下一格':e.id||e.tagName.toLowerCase(),clear:!!document.querySelector('#field [data-field-clear]')} })
+    for(const [value,typed] of [['','   '],['2026-07-15','   '],['2026-07-15','']]){
+      const open=async()=>{ await h.show({kind:'date',value,props:{typeable:true,clearable:true}}); await h.d.focus('#field input'); await h.d.press('ControlOrMeta+a'); await h.d.press('Delete'); if(typed) await h.d.type(typed) }
+      const want=async(step,focus,clear)=>{ const s=await at(); if(s.focus!==focus||s.clear!==clear) bad.push(`原本「${value}」打「${typed}」,${step}:焦點在${s.focus}、${s.clear?'有':'沒有'} ×,要在${focus}、${clear?'有':'沒有'} ×`) }
+      await open(); await h.d.press('Tab'); await h.d.settle(); await want('Tab','×',true)
+      await h.d.press('Tab'); await h.d.settle(); await want('再 Tab','下一格',false)
+      await open(); await h.d.press('Tab'); await h.d.settle(); await h.d.press('Enter'); await h.d.settle(); { const s=await at(); if(s.clear||!(await h.page.evaluate(()=>document.activeElement.matches('#field input')))) bad.push(`原本「${value}」打「${typed}」,在 × 上按 Enter:焦點在${s.focus}、${s.clear?'有':'沒有'} ×,要回輸入框、沒有 ×`) }
+      await open(); await h.d.press('Shift+Tab'); await h.d.settle(); await want('Shift+Tab','before',false)
+    }
+    return bad.join(';')||null }},
   'H-typed-partial':{title:'缺一段、不存在、或換了時區就差一天的字:標錯、不送 onChange',run:async(h)=>{
     const bad=[]
     for(const typed of ['7/15','5','abc 5','2026','2026-07','Mar 2026','02/30/2026','Thu, 12 Mar 2026 23:00:00 GMT']){ const s=await h.typed(typed); if(s.calls.length||!s.invalid) bad.push(`「${typed}」→ ${JSON.stringify(s.calls)}${s.invalid?'':' 沒標錯'}`) }
@@ -241,6 +252,8 @@ const H_MUTANTS=[
   {title:'先送值、再寫框(onChange 裡移走焦點就送兩次)',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-shown'],apply:(s)=>replaceOnce(replaceOnce(s,/      writeInput\(formatDateOrDateTime\(iso, .*\n/,''),/        setDraft\(iso\)\n      \}\n/,(m)=>`${m}      writeInput(formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format }))\n`)},
   {title:'打回目前值的寫法也拿去解析',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-ok'],apply:(s)=>replaceOnce(s,/const \{ iso, valid \} = raw === displayLive\n/,'const { iso, valid } = false\n')},
   {title:'提交後不把框裡換成顯示寫法(值沒變時字停在打的樣子)',file:H_DP,red:['H-typed-shown'],run:['H-typed-ok','H-unchanged'],apply:(s)=>replaceOnce(s,/writeInput\(formatDateOrDateTime\(iso, showTime, showSeconds, \{ formatOptions, locale, format \}\)\)\n/,'typedText.current.written = raw; setInputInvalid(false)\n')},
+  {title:'框清空就立刻收 ×(焦點正要去 × 時掉到頁面)',file:H_DP,red:['H-clear-focus'],run:['H-typed-shown'],apply:(s)=>replaceOnce(s,/ \|\| clearHeld\)/,')')},
+  {title:'× 收不掉(離開 × 之後還留著)',file:H_DP,red:['H-clear-focus'],run:['H-typed-shown'],apply:(s)=>replaceOnce(s,/setClearHeld\(!!clear\?\.contains\(document\.activeElement\)\)/,'void clear')},
   {title:'寬鬆解析沒有守門(缺一段的字照收)',file:H_DP,red:['H-typed-partial'],run:['H-typed-ok','H-unchanged'],apply:(s)=>replaceOnce(s,/const parsed = typedFallbackDate\(trimmed\)\n/,'const parsed = isNaN(new Date(trimmed).getTime()) ? null : new Date(trimmed)\n')},
   {title:'外框不跟打錯的狀態變紅',file:H_DP,red:['H-error-border'],run:['H-typed-partial'],apply:(s)=>replaceOnce(s,/size, error: error \|\| inputInvalid \}/,'size, error }')},
   {title:'日期加時間「此刻」不對齊步進',file:H_DP,red:['H-now-step'],run:['H-time-first'],apply:(s)=>replaceOnce(s,/nowTimeParts\(now, steps\)/,'{ hours: now.getHours(), minutes: now.getMinutes(), seconds: now.getSeconds() }')},

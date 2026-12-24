@@ -49,6 +49,7 @@ import {
 } from '@/design-system/components/TimePicker/time-columns'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { afterFocusLands } from '@/design-system/lib/focus-landing'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { DEFAULT_DATE_LOCALE, resolveWeekStartsOn, type WeekStartsOn } from '@/design-system/lib/date-locale'
 import { FIELD_TRIGGER_OWN_CLICK, fieldClickToggles, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
@@ -689,7 +690,14 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const composingRef = React.useRef(false)
     // 一鍵清空 × 有值、或可打字時框裡有字(含打到一半、還不是日期的字)就出現(2026-12-09 dptype;
     // 規則與 user 原話住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
-    const showClear = clearable && (!!(needConfirm ? draft : value) || (typeable && inputDraft !== '')) && isEditable
+    // 離開輸入框的那一下可能把框清空(刪光、只剩空白),× 跟著收;焦點正好要去 × 時就掉到 body,對話框裡焦點鎖也會搶走焦點。
+    // 所以先撐住,等焦點落定:停在 × 上就留到離開,不在就收(焦點不隨卸載掉到 body,field-wrapper.tsx keepFieldFocusBeforeUnmount 同一條)
+    const [clearHeld, setClearHeld] = React.useState(false)
+    const showClear = clearable && (!!(needConfirm ? draft : value) || (typeable && inputDraft !== '') || clearHeld) && isEditable
+    const releaseClear = (next: EventTarget | null) => afterFocusLands(next, () => {
+      const clear = typedInputRef.current?.closest('[data-field-mode]')?.querySelector('[data-field-clear]')
+      setClearHeld(!!clear?.contains(document.activeElement))
+    })
     // 可打字時,浮層打開的那一下焦點去哪(規則同上一份 spec 的「打開時焦點去哪」;date-picker.spec.md「可輸入模式的開啟行為」指回去):
     // 指標打開(點輸入框、日曆圖示、欄位空白)→ 焦點留在輸入框,日曆不拿焦點;鍵盤 ↓ / Alt+↓ 打開 → 焦點進日期格(W3C APG date-picker combobox,https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/
     // 「focus moves into the dialog」,鍵盤使用者要能走日期格)。不可打字時一律進日期格(照舊)。
@@ -982,7 +990,11 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                       if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setOpenFocusInGrid(true); setOpen(true) }
                     }}
                     // 失焦提交草稿;consumer 的 onBlur 由外層欄位的 PopoverTrigger 轉(輸入框 + 日曆浮層 = 同一個欄位,見上方 fieldFocus),排在提交之後
-                    onBlur={() => { if (!composingRef.current) handleInputCommit() }}
+                    onBlur={(e) => {
+                      if (composingRef.current) return
+                      if (showClear) { setClearHeld(true); releaseClear(e.relatedTarget) }
+                      handleInputCommit()
+                    }}
                     // 2026-09-07(user 問點下去為何不是直接開日曆同時可以打字):原本這裡 `stopPropagation` 把點擊吞掉,只有點到圖示那一小塊才會開。
                     // Ant Design 官方文件(https://ant.design/components/date-picker)逐字:「By clicking the input box, you can select a date from a popup calendar」,而且 `inputReadOnly`
                     // 預設 false(可同時打字)。現在點輸入框 = 點欄位(上方 handleFieldClick),這裡不另掛指標事件
@@ -1000,6 +1012,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                     // 按鈕隨清空卸載:焦點在它身上先交回欄位(可打字 → 輸入框;否則觸發欄位),不掉到 body
                     //(Field 共用的 × ../Field/field-clear-button.tsx,交接 = field-wrapper.tsx keepFieldFocusBeforeUnmount)
                     focusOwner={(button) => typedInputRef.current ?? button.closest<HTMLElement>('[role="combobox"]')}
+                    onBlur={typeable ? (e) => releaseClear(e.relatedTarget) : undefined}
                     // Clear = 立刻 commit + 同步 draft(對齊 user 體感)
                     // 不走 needConfirm「等確定」語義 — X 在 trigger 上是 standard clear affordance,
                     // 應立刻清空。dual-state 必同步:value('') + draft(null),否則 popover 開
