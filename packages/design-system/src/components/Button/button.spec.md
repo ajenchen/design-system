@@ -474,6 +474,7 @@ N/A(action trigger,無資料層)。
 - `calendar.spec.md`
 - `chip.spec.md`
 - `data-table.spec.md`
+- `date-picker.spec.md`
 - `dropdown-menu.spec.md`
 - `element-anatomy.spec.md`
 - `field-control-group.spec.md`
