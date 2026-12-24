@@ -521,52 +521,6 @@ const THREE_QUESTIONS: AgentDecisionQuestion[] = [
   },
 ]
 
-/** 決策卡:送出 → 卡片收起、答案以決策回執記進對話;取消(標題列 × / 焦點在卡裡按 Esc)→ 卡片收起、對話記一行取消、沒有任何答案,
- *  焦點回輸入框(代理停下等下一則訊息;接 AI 的產品端在這裡把 `agentDecisionCancelMessage` 交給 AI,範例沒有接 AI)。 */
-function DecisionCardScene({ questions, intro }: { questions: AgentDecisionQuestion[]; intro: string }) {
-  const demo = useAgentDemo({ ...demoScene('c2', { messages: [{ role: 'agent', content: intro }] }) })
-  const [asking, setAsking] = React.useState(true)
-  const answer = (answers: Record<string, string>) => {
-    setAsking(false)
-    demo.addMessages([decisionReceipt(questions, answers)])
-  }
-  const cancel = () => {
-    setAsking(false)
-    demo.addMessages([decisionCancelReceipt()])
-  }
-  return (
-    <PanelFrame>
-      {({ close }) => (
-        <AgentPanel onClose={close}>
-          <AgentPanelHeader {...demo.header} onClose={close} />
-          <DemoConversation messages={demo.messages} />
-          <div className="relative">
-            <AgentPromptInput {...demo.prompt} />
-            {asking && <AgentDecisionCard questions={questions} onSubmit={answer} onCancel={cancel} />}
-          </div>
-        </AgentPanel>
-      )}
-    </PanelFrame>
-  )
-}
-
-const renderDecisionCard = () => <DecisionCardScene questions={THREE_QUESTIONS} intro="公告有兩版。請選擇語氣、發布時間和管道，我再排程。" />
-
-/** 回上一題修改答案，再送出核對三題的回執。第三題一項都沒勾就送出，卡片留在那一題並提示。按 × 或在卡內按 Esc 則只會記錄取消。只問一題時，選好就能直接送出。 */
-export const DecisionCardOpen: Story = {
-  name: '決策卡三題步進',
-  parameters: { docs: { previewGroup: '三題決策卡' } },
-  render: renderDecisionCard,
-}
-
-/** 只有一題時，選好答案就能直接送出。 */
-// 只供量測(agent-decision-card-clear、agent-decision-card-validation、layout-body-edges、overlay-header-title-area 量單題的卡):讀者看「決策卡三題步進」
-export const DecisionCardSingle: Story = {
-  name: '決策卡單題',
-  tags: ['test-only'],
-  render: () => <DecisionCardScene questions={[THREE_QUESTIONS[0]]} intro="兩版公告內容相同，選好語氣就能定稿。" />,
-}
-
 /** 選填題(`optional`):不答也能前進(送出值是空字串);題目後由元件接「(選填)」(題目文字本身不寫,agent-decision-card.spec.md Header 條)。三題各示範一種:
  *  1. 單選、預選建議解 —— 一打開就有選取,footer 左側的「清除選取」一打開就在(OpenSnapshot:M15 不留只有點了才看得到的狀態);
  *     按了清掉答案、鈕消失,再選又出現;
@@ -606,15 +560,62 @@ const OPTIONAL_QUESTIONS: AgentDecisionQuestion[] = [
   },
 ]
 
-/** 清除預選的封面後按「下一題」。選填題可以留白，若選擇「其他」就要填寫內容。 */
+/** 決策卡:送出 → 卡片收起、答案以決策回執記進對話;取消(標題列 × / 焦點在卡裡按 Esc)→ 卡片收起、對話記一行取消、沒有任何答案,
+ *  焦點回輸入框(代理停下等下一則訊息;接 AI 的產品端在這裡把 `agentDecisionCancelMessage` 交給 AI,範例沒有接 AI)。 */
+function DecisionCardScene({ questions, intro }: { questions: AgentDecisionQuestion[]; intro: string }) {
+  const demo = useAgentDemo({ ...demoScene('c2', { messages: [{ role: 'agent', content: intro }] }) })
+  const [asking, setAsking] = React.useState(true)
+  const answer = (answers: Record<string, string>) => {
+    setAsking(false)
+    demo.addMessages([decisionReceipt(questions, answers)])
+  }
+  const cancel = () => {
+    setAsking(false)
+    demo.addMessages([decisionCancelReceipt()])
+  }
+  return (
+    <PanelFrame>
+      {({ close }) => (
+        <AgentPanel onClose={close}>
+          <AgentPanelHeader {...demo.header} onClose={close} />
+          <DemoConversation messages={demo.messages} />
+          <div className="relative">
+            <AgentPromptInput {...demo.prompt} />
+            {asking && <AgentDecisionCard questions={questions} onSubmit={answer} onCancel={cancel} />}
+          </div>
+        </AgentPanel>
+      )}
+    </PanelFrame>
+  )
+}
+
+const renderDecisionCard = () => <DecisionCardScene questions={THREE_QUESTIONS} intro="公告有兩版。請選擇語氣、發布時間和管道，我再排程。" />
+
+const renderOptionalDecisionCard = () => <DecisionCardScene questions={OPTIONAL_QUESTIONS} intro="封面、署名和要標記的組別都可以調整。留空就沿用草稿。" />
+
+/** 回上一題修改答案，再送出核對三題的回執。第三題一項都沒勾就送出，卡片留在那一題並提示。按 × 或在卡內按 Esc 則只會記錄取消。只問一題時，選好就能直接送出。打開「題目可以不回答」後，清除預選的封面也能按「下一題」，選「其他」仍要填寫內容。 */
+export const DecisionCardOpen: StoryObj<{ optional: boolean }> = {
+  name: '決策卡三題步進',
+  args: { optional: false },
+  argTypes: { optional: { name: '題目可以不回答', control: 'boolean' } },
+  parameters: { controls: { include: ['題目可以不回答'] }, docs: { previewGroup: '三題決策卡' } },
+  // 換題目就重新掛載,從第一題開始
+  render: ({ optional }) => <React.Fragment key={String(optional)}>{optional ? renderOptionalDecisionCard() : renderDecisionCard()}</React.Fragment>,
+}
+
+/** 只有一題時，選好答案就能直接送出。 */
+// 只供量測(agent-decision-card-clear、agent-decision-card-validation、layout-body-edges、overlay-header-title-area 量單題的卡):讀者看「決策卡三題步進」
+export const DecisionCardSingle: Story = {
+  name: '決策卡單題',
+  tags: ['test-only'],
+  render: () => <DecisionCardScene questions={[THREE_QUESTIONS[0]]} intro="兩版公告內容相同，選好語氣就能定稿。" />,
+}
+
+// 只供量測(agent-decision-card-clear、radio-group-tab-stop 量選填題的卡):讀者在「決策卡三題步進」打開「題目可以不回答」
 export const DecisionCardOptional: Story = {
   name: '決策卡選填題',
-  render: () => (
-    <DecisionCardScene
-      questions={OPTIONAL_QUESTIONS}
-      intro="封面、署名和要標記的組別都可以調整。留空就沿用草稿。"
-    />
-  ),
+  tags: ['test-only'],
+  render: renderOptionalDecisionCard,
 }
 
 /** 最後一題尚未勾選管道。勾選一項再送出，或者回第一題選「其他」並清空文字，試試另一種錯誤。 */
@@ -663,7 +664,7 @@ const SIGNATURE_QUESTION: AgentDecisionQuestion = {
 }
 
 /** 署名關係到誰為公告負責，交由使用者指定。未選擇就按「送出」會提示必填。 */
-// 只供量測(agent-decision-card-validation-invariant.mjs 量不預選的必答單選):讀者看「決策卡選填題」第二題,判準在設計原則「決策卡出題守則」
+// 只供量測(agent-decision-card-validation-invariant.mjs 量不預選的必答單選):讀者在「決策卡三題步進」打開「題目可以不回答」看第二題,判準在設計原則「決策卡出題守則」
 export const DecisionCardNoDefault: Story = {
   name: '決策卡不預選單選',
   tags: ['test-only'],

@@ -171,7 +171,7 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 
 自己排的文字要跟輸入框裡的文字起點對齊時,同理讀 `--field-px` 當左右內距。
 
-展示頁:Storybook `Design System/Tokens/UiSize`「產品對齊用的共用尺寸」(標準與寬鬆密度並排,量得到兩邊同高)。
+展示頁:Storybook `Design System/Tokens/UiSize`「總覽」(標準與寬鬆密度並排,量得到兩邊同高)。
 
 ## Table Row
 

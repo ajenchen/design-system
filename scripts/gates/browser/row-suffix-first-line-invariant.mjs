@@ -503,9 +503,9 @@ const H_TARGETS = [
   { id: 'design-system-patterns-item-anatomy--row-removal-focus-open', min: { 'list-row-end': 4 }, scope: '[role="dialog"]', waitFor: ['[role="dialog"] [data-member-role]'] },
   { id: 'design-system-patterns-item-anatomy--icon-colors-and-presets', min: { 'list-row-end': 2 }, waitFor: ['span[data-item-slot="row-end"]'] },
   // 頁面列表的行尾(ItemContent 的 labelLineEndContent / descriptionLineEndContent,BL-402 2026-12-10):「列後面的三個位置」第三段對話 / 通知面板 ——
-  // 行尾就是那一列最右端的東西(沒有列尾),列給 0、面板給 loose;行尾與字的最小距離 = 面板的右內距(row-suffix.spec.md「列的右端後綴與內容的最小距離」)。
+  // 行尾就是那一列最右端的東西(通知沒有列尾;對話滑過才出現「更多」,出現時行尾藏起 → rest:不先滑過,在行尾看得見的時候量),列給 0、面板給 loose;行尾與字的最小距離 = 面板的右內距(row-suffix.spec.md「列的右端後綴與內容的最小距離」)。
   // 對話 4 列 × 時間 + 2 列未讀數、通知 3 列 × 時間與更多操作(兩樣在同一個行尾盒裡,量一次)
-  { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'list-line-end': 6 }, scope: 'ul[aria-label="最近的對話"]', waitFor: ['ul[aria-label="最近的對話"] [data-item-slot="label-line-end"]'] },
+  { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'list-line-end': 6 }, rest: true, scope: 'ul[aria-label="最近的對話"]', waitFor: ['ul[aria-label="最近的對話"] [data-item-slot="label-line-end"]'] },
   { id: 'design-system-patterns-item-anatomy--row-end-positions', min: { 'list-line-end': 3 }, scope: 'ul[aria-label="通知"]', waitFor: ['ul[aria-label="通知"] [data-item-slot="label-line-end"]'] },
   // MenuItem 的行尾(BL-370):Command「跳到對話」五列 × 時間 + 三列未讀數,沒有列尾 → 行尾是最右端,與字的最小距離 = MenuItem 的右內距
   //(有第二行行尾的列,時間由 ItemContent 排;沒有的列,時間照舊住 MenuItem 的後綴容器 —— 兩條路都量)
@@ -716,7 +716,7 @@ async function runHorizontal(page, sv, sabotage) {
     // 逐列:先滑過那一列、等兩格畫面(滑過才出現的後綴展開),再只量那一列(measureHorizontal 檔頭「為什麼要先滑過」)
     const m = { out: [], errors: [...res.probe.errors], density: res.probe.density }
     for (const pt of res.probe.points) {
-      await page.mouse.move(pt.x, pt.y)
+      if (!t.rest) await page.mouse.move(pt.x, pt.y)
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
       const one = await page.evaluate(measureHorizontal, { kinds: [pt.kind], sabotage, fieldGap: FIELD_GAP, only: { kind: pt.kind, index: pt.index }, scope: t.scope ?? null })
       m.out.push(...one.out)
