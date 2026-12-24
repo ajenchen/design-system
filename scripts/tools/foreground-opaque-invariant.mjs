@@ -32,7 +32,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowserOrSkip, INSTRUMENT_FAIL_MARKER } from '../lib/launch-browser.mjs'
+import { closeBrowsersAtExit, launchBrowserOrSkip, INSTRUMENT_FAIL_MARKER } from '../lib/launch-browser.mjs'
 import { bundleCss } from '../tests/test-density-subtree-token-parity.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 
@@ -228,7 +228,9 @@ if (isDirectRun(import.meta.url)) {
     console.error(`✗ ${INSTRUMENT_FAIL_MARKER} ${String(e?.message ?? e).split('\n')[0]}`)
     code = e instanceof InstrumentError ? 2 : 1
   } finally {
-    await browser.close()
+    // 判定已印完才收尾:瀏覽器偶爾不肯關,直接 close() 每次要等 30 秒;meta-test 一次跑 6 趟就會撞到逾時
+    process.exitCode = code
+    await closeBrowsersAtExit([browser])
   }
   process.exit(code)
 }
