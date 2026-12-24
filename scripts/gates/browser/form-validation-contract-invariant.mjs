@@ -497,6 +497,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /setOwnLabel\(!!labels/, 'setOwnLabel(false && !!labels'),
   },
   {
+    id: 'create-form-blank-email-says-format',
+    what: '建立表單的 Email 沒填就送出,報的是格式不正確而不是必填',
+    file: 'components/Field/field.stories.tsx',
+    expectRed: ['T-create'],
+    apply: (src) => replaceOnce(src, /!String\(v\)\.trim\(\) \? 'Email 必填' : /, ''),
+  },
+  {
     id: 'field-label-beats-own-name',
     what: '欄位標籤蓋掉控件自帶的 aria-label(2026-12-22 前的 DatePicker / TimePicker)',
     file: 'components/Field/field-context.ts',
@@ -1847,13 +1854,15 @@ async function runChecks(page) {
   check('T-update', 'contract', '更新表單送出成功 → Toaster polite 朗讀區 =「專案設定已儲存」、一則 Toast、表單內沒有 role=status;業務驗證擋下(名稱重複)→ 沒有 Toast、FieldError「此專案名稱已存在」',
     tUpdate.polite === '專案設定已儲存' && tUpdate.toasts >= 1 && tUpdate.statusInForm === 0 && tUpdateBiz.toasts === 0 && tUpdateBiz.alert === '此專案名稱已存在' && tUpdateBiz.polite !== '專案設定已儲存', { tUpdate, tUpdateBiz })
   await view(page, 'story-field', formSel(CREATE))
+  await click(page, `${formSel(CREATE)} button[type="submit"]`); await focusStable(page)
+  const blankErrors = await page.$$eval(`${formSel(CREATE)} [role="alert"]`, (els) => els.map((el) => el.textContent.trim()).filter(Boolean))
   await click(page, inputSel(CREATE, 'name')); await type(page, 'Checkout revamp')
   await click(page, inputSel(CREATE, 'ownerEmail')); await type(page, 'pm@acme.com')
   await click(page, `${formSel(CREATE)} button[type="submit"]`)
   const seenCreate = await waitForOutcome(page, () => document.querySelectorAll('[data-sonner-toast]').length > 0 || document.querySelector('form[aria-label="建立專案"] [role="alert"]') || (document.querySelector('form[aria-label="建立專案"] [role="status"]')?.textContent ?? '').trim() !== '')
-  const tCreate = { ...(await tsnap(CREATE)), outcomeSeen: seenCreate, left: await filled(formSel(CREATE)) }
-  check('T-create', 'contract', '建立表單送出成功 → polite 朗讀區 =「專案已建立」、一則 Toast、表單內沒有 role=status、欄位清空',
-    tCreate.polite === '專案已建立' && tCreate.toasts >= 1 && tCreate.statusInForm === 0 && tCreate.left.length === 0, tCreate)
+  const tCreate = { ...(await tsnap(CREATE)), outcomeSeen: seenCreate, blankErrors, left: await filled(formSel(CREATE)) }
+  check('T-create', 'contract', '建立表單沒填就送出 → 兩欄都報必填;送出成功 → polite 朗讀區 =「專案已建立」、一則 Toast、表單內沒有 role=status、欄位清空',
+    tCreate.polite === '專案已建立' && tCreate.toasts >= 1 && tCreate.statusInForm === 0 && tCreate.left.length === 0 && blankErrors.join() === '專案名稱必填,Email 必填', tCreate)
   const RATING = '為這次服務評分'
   await view(page, 'story-rating', `form[aria-label="${RATING}"]`)
   // R-sole:需要填的只有評分 → 沒給分時送出鈕停用、給了分就可按(焦點不在鈕上 → 讀原生 disabled)

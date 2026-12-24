@@ -723,7 +723,7 @@ function CreateProjectForm() {
     intent: 'create', // Create:不看填了沒、填對沒,一律 enabled(不讓使用者猜「為什麼按不了」)
     validate: {
       name: (v) => (String(v).trim() ? undefined : '專案名稱必填'),
-      ownerEmail: (v) => (/^\S+@\S+\.\S+$/.test(String(v)) ? undefined : 'Email 格式不正確'),
+      ownerEmail: (v) => (!String(v).trim() ? 'Email 必填' : /^\S+@\S+\.\S+$/.test(String(v)) ? undefined : 'Email 格式不正確'),
     },
     onSubmit: (values): { name: string } | void => {
       if (EXISTING_PROJECT_NAMES.includes(String(values.name).trim())) return { name: '此專案名稱已存在' } // 同上方更新表單
