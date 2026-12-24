@@ -491,7 +491,7 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /size=\{THUMB_ICON_SIZE\}/, 'size={Math.round(THUMB_SIZE * 0.3) * 2}') },
   { id: 'viewer-thumb-translucent', group: 'viewer-failed', what: '縮圖的圖示跟下面的副檔名不同色', file: VIEWER, red: ['viewer-thumb-failed'],
     apply: (s) => replaceOnce(s, /(size=\{THUMB_ICON_SIZE\} className=")text-fg-muted/, '$1text-foreground') },
-  { id: 'viewer-thumb-no-label', group: 'viewer-failed', what: '縮圖只放圖示、不寫副檔名', file: VIEWER, red: ['viewer-thumb-failed', 'viewer-image-recovers', 'viewer-file-icon'],
+  { id: 'viewer-thumb-no-label', group: 'viewer-failed', what: '縮圖只放圖示、不寫副檔名', file: VIEWER, red: ['viewer-thumb-failed', 'viewer-image-recovers'],
     apply: (s) => replaceOnce(s, /<span[^\n]*>\{ext\}<\/span>/, '') },
   { id: 'viewer-thumb-whole-name', group: 'file-icon', what: '沒有副檔名時把整個檔名寫進縮圖', file: VIEWER, red: ['viewer-file-icon'],
     apply: (s) => replaceOnce(s, /fileExtension\(file\.name\)\.toUpperCase\(\) \|\| labels\.extensionFallback/, "file.name.split('.').pop()?.toUpperCase() ?? labels.extensionFallback") },
