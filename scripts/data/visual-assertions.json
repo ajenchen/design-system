@@ -974,22 +974,22 @@
     {
       "id": "design-system-components-columns-展示--notification-settings",
       "file": "columns-notification-settings.png",
-      "rationale": "Columns(BL-757):設定頁裡的「通知」那一區 —— 放得下,兩組並排。剛好門檻與改成上下排的那兩格見「寬窄對照」那一張。",
+      "rationale": "Columns(BL-757):設定頁裡的「通知」那一區 —— 放得下,三組排成一列。剛好門檻、換到下一列與改成一欄的那幾格見「寬窄對照」那一張。",
       "assertions": [
         {
-          "name": "兩組之間的間距是 loose(16)",
+          "name": "組與組之間的間距是 loose(16)",
           "type": "gap",
           "selector": "[data-columns]",
           "expected": 16,
           "rationale": "columns.spec.md:並排與上下排的間距是同一個 loose。"
         },
         {
-          "name": "放得下時兩組並排",
+          "name": "放得下時三組排成一列",
           "type": "sharesRow",
           "selector": "[data-columns] > :first-child",
           "peers": "[data-columns] > :last-child",
           "scope": "[data-columns]",
-          "rationale": "容器寬 606,大於並排門檻 496;沒有並排 = 換欄規則壞了。"
+          "rationale": "那一區寬 806,大於三欄門檻 752;沒有排成一列 = 換欄規則壞了。"
         }
       ]
     },

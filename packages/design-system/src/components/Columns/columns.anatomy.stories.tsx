@@ -182,7 +182,7 @@ export const WidthStates: Story = {
       <ExampleSection title="上下間距改成 loose-2x" description="左右不變，只有上下拉開。">
         <Card id="card-row-gap" width={600} rowGap="loose-2x" />
       </ExampleSection>
-      <ExampleSection title="左右間距另外設" description="建議值、數字與 CSS 長度各一個。上下沒設，維持預設。">
+      <ExampleSection title="左右間距另外設" description="建議值、數字與 CSS 長度各一個。前兩格上下沒設，維持預設。">
         <Region width="560px" count={3} columnGap="tight">tight</Region>
         <Region width="560px" count={3} columnGap={40}>40</Region>
         <Region width="560px" count={3} columnGap="1.5rem" rowGap={8}>1.5rem、上下 8</Region>
