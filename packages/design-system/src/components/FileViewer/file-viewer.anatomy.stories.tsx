@@ -273,7 +273,7 @@ export const ColorMatrix: Story = {
                   <Td>
                     <TokenCell token="--foreground" display="text-foreground" />
                   </Td>
-                  <Td>檔名用 text-body-lg，內文用 text-body。檔案圖示也用這個顏色。</Td>
+                  <Td>檔名用 text-body-lg，內文用 text-body。</Td>
                 </tr>
                 <tr>
                   <Td>次要文字</Td>
@@ -281,6 +281,13 @@ export const ColorMatrix: Story = {
                     <TokenCell token="--fg-secondary" display="text-fg-secondary" />
                   </Td>
                   <Td>檔案資訊中的欄位名稱。</Td>
+                </tr>
+                <tr>
+                  <Td>輔助文字與圖示</Td>
+                  <Td>
+                    <TokenCell token="--fg-muted" display="text-fg-muted" />
+                  </Td>
+                  <Td>非圖片檔案的縮圖以圖示和副檔名表示。</Td>
                 </tr>
                 <tr>
                   <Td>目前縮圖</Td>
@@ -358,7 +365,7 @@ export const SizeMatrix: Story = {
               <tr>
                 <Td>縮圖裡的檔案圖示</Td>
                 <Td mono>20 px</Td>
-                <Td>沒有預覽圖時才出現。</Td>
+                <Td>沒有預覽圖時才出現，下面寫副檔名。</Td>
               </tr>
               <tr>
                 <Td>縮圖間距</Td>

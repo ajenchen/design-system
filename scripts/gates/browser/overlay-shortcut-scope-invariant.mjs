@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Filmstrip 規則 「非 image、或圖片載入失敗,放最接近那種檔案的圖示,不寫字」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Filmstrip 規則 「非 image、或圖片載入失敗,用同一個圖示 + 副檔名」
  * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Mode 「照檔名放最接近那種檔案的圖示(對照只有一份 `../../lib/file-type-icon.ts`,認不得的用一般檔案),不寫檔名第一個字、也不寫副檔名」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#狀態處理的職責邊界 「換成跟不支援的檔案同一個版面(圖示 + 檔名 + 一句說明)」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#畫布自適應(container resize reflow,2026-07-08 codify — 原只活在 code 註解) 「一個 fit 請求只套用一次」
@@ -33,7 +33,7 @@
  *   使用者自己改的倍率不被 resize 收回、「符合寬度」只套用一次(file-viewer.spec.md「ImageRenderer 規則」)、
  *   FileUpload 收到產品的處理程式時內建行為照跑、Chart 直接包 AspectRatio 時照那個比例(chart.spec.md「覆寫為其他 ratio」)、
  *   只有一張的輪播把放外側的箭頭與空位收掉、
- *   檢視器的圖片載入失敗時換成說明、縮圖換成那種檔案的圖示,同一個檔案在工具列 / 中間 / 縮圖列與檔案清單是同一顆、
+ *   檢視器的圖片載入失敗時換成說明、縮圖換成那種檔案的圖示加副檔名,同一個檔案在工具列 / 中間 / 縮圖列與檔案清單是同一顆、
  *   滾輪一格 ≤ 5%、減少動態下輪播換張直接到位(一般設定照滑)、
  *   數字軸的值(含 0)當提示標題、沒有軸時不把第幾筆當標題。
  *   --selftest 逐一把每個根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
@@ -48,10 +48,10 @@ import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 
-/** 檔名 → 該配的圖示(lucide 的名字):每一種各一個,加上大寫、好幾個點、沒有副檔名、只有開頭一個點、點在最後、認不得的 */
+/** 檔名 → 該配的圖示(lucide 的名字)、縮圖上寫的字:每一種各一個,加上大寫、好幾個點、沒有副檔名、只有開頭一個點、點在最後、認不得的 */
 const FILE_KINDS = [
-  ['現場照片.JPG', 'file-image'], ['操作示範.mp4', 'file-play'], ['訪談錄音.m4a', 'file-headphone'], ['盤點表.xlsx', 'file-spreadsheet'], ['月會簡報.pptx', 'file-chart-pie'],
-  ['圖面.v2.final.PDF', 'file-text'], ['備份.tar.gz', 'file-archive'], ['匯出設定.json', 'file-code'], ['README', 'file'], ['.gitignore', 'file'], ['備註.', 'file'], ['量測資料.dat', 'file'],
+  ['現場照片.JPG', 'file-image', 'JPG'], ['操作示範.mp4', 'file-play', 'MP4'], ['訪談錄音.m4a', 'file-headphone', 'M4A'], ['盤點表.xlsx', 'file-spreadsheet', 'XLSX'], ['月會簡報.pptx', 'file-chart-pie', 'PPTX'],
+  ['圖面.v2.final.PDF', 'file-text', 'PDF'], ['備份.tar.gz', 'file-archive', 'GZ'], ['匯出設定.json', 'file-code', 'JSON'], ['README', 'file', '檔'], ['.gitignore', 'file', '檔'], ['備註.', 'file', '檔'], ['量測資料.dat', 'file', 'DAT'],
 ]
 /** 圖示的名字(lucide 寫在 class 上,第一個是正名、後面是舊名)+ 旁邊的字;頁面內執行 */
 const ICON_OF = `(el) => { const svg = el?.querySelector('svg'); return ([...(svg?.classList ?? [])].find((c) => c.startsWith('lucide-'))?.slice(7) ?? '沒有圖示') + (el?.textContent ?? '') }`
@@ -196,12 +196,13 @@ const failedNotice = async (page) => {
   return page.evaluate((iconOf) => {
     const dialog = document.querySelector('[role="dialog"]'), icon = eval(iconOf)
     const thumb = (i) => dialog.querySelector(`[data-thumb-index="${i}"]`)
-    // 圖示在縮圖裡的位置與大小、底色、顏色:載入失敗的與本來就沒有預覽圖的要一樣
+    // 圖示與副檔名的大小、相距多少、離縮圖正中間多少、顏色、底色:載入失敗的與本來就沒有預覽圖的要一樣(字寬跟著字走,不比)
     const look = (i) => {
-      const g = thumb(i)?.querySelector('svg')
+      const g = thumb(i)?.querySelector('svg'), t = g?.nextElementSibling
       if (!g) return null
-      const o = thumb(i).getBoundingClientRect(), a = g.getBoundingClientRect()
-      return JSON.stringify([a.width, a.height, a.left - o.left, a.top - o.top, getComputedStyle(g.parentElement).backgroundColor, getComputedStyle(g).color])
+      const o = thumb(i).getBoundingClientRect(), a = g.getBoundingClientRect(), b = (t ?? g).getBoundingClientRect(), k = getComputedStyle(t ?? g)
+      const off = (from, to, start, end) => Math.round(((from + to) / 2 - (start + end) / 2) * 2) / 2
+      return JSON.stringify({ icon: [a.width, a.height], gap: b.top - a.bottom, center: [off(a.left, a.right, o.left, o.right), off(b.left, b.right, o.left, o.right), off(a.top, b.bottom, o.top, o.bottom)], text: [k.fontSize, k.fontWeight], sameColor: k.color === getComputedStyle(g).color, color: k.color, on: getComputedStyle(g.parentElement).backgroundColor })
     }
     return {
       text: dialog.querySelector('[data-empty]')?.textContent ?? '(沒有說明)', broken: dialog.querySelectorAll('.react-transform-wrapper img').length, zoom: !!dialog.querySelector('input'),
@@ -395,11 +396,11 @@ const MEDIA_ROWS = [
   } },
   failedRow('viewer-image-failed', 'viewer-broken', '圖片載入失敗。請下載後檢視。'),
   failedRow('viewer-image-failed-locked', 'viewer-broken-locked', '圖片載入失敗。'),
-  { id: 'viewer-thumb-failed', group: 'viewer-failed', show: 'viewer-broken', what: '底部縮圖載入失敗 → 那種檔案的圖示(20、在 64 的正中間、跟檔名同色)、沒有字,樣子跟 PDF 一樣;讀屏名稱有檔名與載入失敗;載得出來的照樣是圖', run: async ({ page }) => {
+  { id: 'viewer-thumb-failed', group: 'viewer-failed', show: 'viewer-broken', what: '底部縮圖載入失敗 → 那種檔案的圖示(20)+ 副檔名(10、相距 2、同色)、整組在正中間,樣子跟 PDF 一樣;讀屏名稱有檔名與載入失敗;載得出來的照樣是圖', run: async ({ page }) => {
     const s = await failedNotice(page)
-    return [s.thumbs === 'file-image/圖/file-text' && s.sameThumb && s.look?.startsWith('[20,20,22,22,') && !JSON.parse(s.look)[5].includes('/') && s.thumbName === '1 / 3:廠區平面圖.svg, 圖片載入失敗。', `${s.thumbs}|${s.look}|同一個樣子 ${s.sameThumb}|${s.thumbName}`]
+    return [s.thumbs === 'file-imageSVG/圖/file-textPDF' && s.sameThumb && s.look.startsWith('{"icon":[20,20],"gap":2,"center":[0,0,0],"text":["10px","500"],"sameColor":true,') && s.thumbName === '1 / 3:廠區平面圖.svg, 圖片載入失敗。', `${s.thumbs}|${s.look}|同一個樣子 ${s.sameThumb}|${s.thumbName}`]
   } },
-  { id: 'viewer-file-icon', group: 'file-icon', show: 'viewer-kinds', what: '沒有預覽圖的檔案:工具列、中間、縮圖列是同一顆那種檔案的圖示,都不寫副檔名', run: async ({ page }) => {
+  { id: 'viewer-file-icon', group: 'file-icon', show: 'viewer-kinds', what: '沒有預覽圖的檔案:工具列、中間、縮圖列是同一顆那種檔案的圖示;縮圖下面寫副檔名,沒有副檔名的寫「檔」', run: async ({ page }) => {
     const got = []
     for (const [i, [name, want]] of FILE_KINDS.entries()) {
       await failedNotice(page)
@@ -410,8 +411,8 @@ const MEDIA_ROWS = [
       }, [ICON_OF, i, name]))
       if (i < FILE_KINDS.length - 1) await page.keyboard.press('ArrowRight')
     }
-    const wrong = got.map((g, i) => [FILE_KINDS[i], g]).filter(([[, want], g]) => g.some((x) => x !== want))
-    return [got.length === FILE_KINDS.length && !wrong.length, wrong.length ? wrong.map(([[name, want], g]) => `${name} 應 ${want}:${g.join('/')}`).join('|') : `${got.length} 種都對`]
+    const wrong = got.map((g, i) => [FILE_KINDS[i], g]).filter(([[, want, label], g]) => g.join() !== [want, want, want + label].join())
+    return [got.length === FILE_KINDS.length && !wrong.length, wrong.length ? wrong.map(([[name, want, label], g]) => `${name} 應 ${want} / ${label}:${g.join('/')}`).join('|') : `${got.length} 種都對`]
   } },
   { id: 'file-row-icon', group: 'file-icon', show: 'file-rows', what: '檔案清單沒有縮圖、縮圖載入失敗 → 那種檔案的圖示(28)、不寫檔名第一個字,讀屏名稱照舊是檔名;有縮圖的照樣是圖', run: async ({ page }) => {
     await page.waitForFunction(() => document.querySelectorAll('[data-avatar-size] img').length === 1 && document.querySelector('[data-avatar-size] img').naturalWidth > 0, null, { timeout: 10_000 }).catch(() => { throw new InstrumentError('縮圖一直沒有載完或失敗') })
@@ -429,7 +430,7 @@ const MEDIA_ROWS = [
     await page.keyboard.press('ArrowLeft')
     const s = await failedNotice(page)
     await page.unroute(restored)
-    return [s.broken === 1 && s.thumbs === '圖/圖/file-text' && s.thumbName === '1 / 3:廠區平面圖.svg', JSON.stringify(s)]
+    return [s.broken === 1 && s.thumbs === '圖/圖/file-textPDF' && s.thumbName === '1 / 3:廠區平面圖.svg', JSON.stringify(s)]
   } },
   { id: 'viewer-image-failed-next', group: 'viewer-failed', show: 'viewer-broken', control: true, what: '對照:失敗後切到下一張 → 圖片與縮放照常', run: async ({ page }) => {
     await failedNotice(page)
@@ -488,10 +489,12 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /size=\{THUMB_ICON_SIZE\}/, 'size={failed ? 16 : THUMB_ICON_SIZE}') },
   { id: 'viewer-thumb-scaled', group: 'viewer-failed', what: '縮圖的圖示照頭像的比例跟著縮圖放大(64 × 0.6)', file: VIEWER, red: ['viewer-thumb-failed'],
     apply: (s) => replaceOnce(s, /size=\{THUMB_ICON_SIZE\}/, 'size={Math.round(THUMB_SIZE * 0.3) * 2}') },
-  { id: 'viewer-thumb-translucent', group: 'viewer-failed', what: '縮圖的圖示用輔助圖示的灰(要跟檔名同色)', file: VIEWER, red: ['viewer-thumb-failed'],
-    apply: (s) => replaceOnce(s, /(size=\{THUMB_ICON_SIZE\} className=")text-foreground/, '$1text-fg-muted') },
-  { id: 'viewer-thumb-label', group: 'viewer-failed', what: '縮圖的圖示旁邊又寫副檔名', file: VIEWER, red: ['viewer-thumb-failed', 'viewer-image-recovers'],
-    apply: (s) => replaceOnce(s, /(<TypeIcon size=\{THUMB_ICON_SIZE\}[^\n]*\/>)/, "$1<span>{file.name.split('.').pop()}</span>") },
+  { id: 'viewer-thumb-translucent', group: 'viewer-failed', what: '縮圖的圖示跟下面的副檔名不同色', file: VIEWER, red: ['viewer-thumb-failed'],
+    apply: (s) => replaceOnce(s, /(size=\{THUMB_ICON_SIZE\} className=")text-fg-muted/, '$1text-foreground') },
+  { id: 'viewer-thumb-no-label', group: 'viewer-failed', what: '縮圖只放圖示、不寫副檔名', file: VIEWER, red: ['viewer-thumb-failed', 'viewer-image-recovers', 'viewer-file-icon'],
+    apply: (s) => replaceOnce(s, /<span[^\n]*>\{ext\}<\/span>/, '') },
+  { id: 'viewer-thumb-whole-name', group: 'file-icon', what: '沒有副檔名時把整個檔名寫進縮圖', file: VIEWER, red: ['viewer-file-icon'],
+    apply: (s) => replaceOnce(s, /fileExtension\(file\.name\)\.toUpperCase\(\) \|\| labels\.extensionFallback/, "file.name.split('.').pop()?.toUpperCase() ?? labels.extensionFallback") },
   { id: 'viewer-notice-one-icon', group: 'file-icon', what: '中間看不到內容時不管哪種檔案都用同一顆', file: VIEWER, red: ['viewer-file-icon'],
     apply: (s) => replaceOnce(s, /icon=\{fileTypeIcon\(file\.name\)\}/, 'icon={Info}') },
   { id: 'viewer-toolbar-one-icon', group: 'file-icon', what: '工具列不管哪種檔案都用同一顆', file: VIEWER, red: ['viewer-file-icon'],

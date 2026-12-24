@@ -323,7 +323,7 @@ const measureInPage = ([scIndex, itemSel, targetIndex]) => {
   const arrows = [...(sc.parentElement?.querySelectorAll('[data-overflow-arrow] button') ?? [])].map((b) => b.getBoundingClientRect())
   const arrowOverlap = arrows.some((a) => Math.min(a.right, r.right) - Math.max(a.left, r.left) > 0.5 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 0.5)
   return {
-    // aria-label 優先(縮圖列的縮圖沒有文字;Chip / Tab 沒有 aria-label,照舊讀文字)
+    // aria-label 優先(縮圖列的縮圖:圖片版沒有文字、檔案圖示版的文字只有副檔名;Chip / Tab 沒有 aria-label,照舊讀文字)
     label: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24),
     left, right: left + r.width, width: sc.clientWidth, scrollLeft: sc.scrollLeft, maxScroll: sc.scrollWidth - sc.clientWidth,
     // 讀瀏覽器算好的值:元素上寫的字串含 var(--field-height-sm) / calc()(箭頭寬跟著密度,2026-12-17),算好的值已換成 px

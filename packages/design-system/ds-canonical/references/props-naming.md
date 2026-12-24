@@ -211,7 +211,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 | 勾選、是 / 否(勾選框、開關、布林值、步驟的節點) | `Check`(否或失敗的那一格用 `X`)【跟上兩列的分法是 AI 推導:從現有元件歸納】 | — |
 | 警告 / 提醒 | `TriangleAlert` | — |
 | 資訊 / 說明 | `Info` | — |
-| 一個檔案(沒有預覽圖、看不到內容時代表它) | 照副檔名選最接近的檔案圖示,認不得的用 `File`;對照只有一份:`packages/design-system/src/lib/file-type-icon.ts` | ❌ 圖示旁邊再寫副檔名、檔名第一個字(依據:`packages/design-system/src/components/FileViewer/file-viewer.spec.md`「Filmstrip 規則」) |
+| 一個檔案(沒有預覽圖、看不到內容時代表它) | 照副檔名選最接近的檔案圖示,認不得的用 `File`;對照只有一份:`packages/design-system/src/lib/file-type-icon.ts` | ❌ 用檔名第一個字代替圖示、不管哪種檔案都用同一顆。旁邊寫不寫副檔名照元件自己的規格:FileItem 不寫、FileViewer 的縮圖要寫 |
 
 ## 看不到誰在用不能當多餘的理由
 

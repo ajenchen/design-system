@@ -48,7 +48,7 @@ benchmark:
 | `compact`（預設） | Paperclip icon 16px | 掃描模式 | 批次上傳的一般檔案（CSV、JSON） |
 | `rich` | Avatar 48px square(固定);沒傳 `thumbnailSrc` 或載入失敗 → 最接近那種檔案的圖示,不寫字(表下那段) | 掃描模式(兩 mode 統一,見下「為什麼兩 mode 都 scanning」) | 需要縮圖預覽的檔案（圖片、文件） |
 
-compact 為預設——多數 upload 清單是「快速掃視多檔」場景，只有需要縮圖預覽才升級為 rich。rich 沒有縮圖時,照檔名放最接近那種檔案的圖示(對照只有一份 `../../lib/file-type-icon.ts`,認不得的用一般檔案),不寫檔名第一個字、也不寫副檔名;讀屏名稱照舊是檔名。大小照 Avatar 放圖示的比例,48 裡放 28(`../Avatar/avatar.spec.md`「內部元素比例」)。依據與跟 FileViewer 縮圖的分界見 `../FileViewer/file-viewer.spec.md`「Filmstrip 規則」。
+compact 為預設——多數 upload 清單是「快速掃視多檔」場景，只有需要縮圖預覽才升級為 rich。rich 沒有縮圖時,照檔名放最接近那種檔案的圖示(對照只有一份 `../../lib/file-type-icon.ts`,認不得的用一般檔案),不寫檔名第一個字、也不寫副檔名;讀屏名稱照舊是檔名。user 2026-12-24:「我覺得方向不對，為何不能直接抓一個最接近該檔名的icon作為placeholder就好，不要給label⏎此外file item的縮圖和 file viewer的縮圖是一樣的東西嗎？為何要套用一樣的ssot?⏎雖然我覺得兩者的placeholder都可以用最接近該檔名的icon作為placeholder就好，不要給label」;「不要給label」現在只管 FileItem,FileViewer 的縮圖同一天由 user 改回寫副檔名(`../FileViewer/file-viewer.spec.md`「Filmstrip 規則」,同類產品怎麼做與兩者的分界也在那裡)。大小照 Avatar 放圖示的比例,48 裡放 28(`../Avatar/avatar.spec.md`「內部元素比例」)。
 
 ## Typography（兩 mode 都 scanning typography）
 
