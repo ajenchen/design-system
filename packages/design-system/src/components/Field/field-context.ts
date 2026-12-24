@@ -42,6 +42,10 @@ export interface FieldContextValue {
   labelId: string
   defaultDescriptionId: string
   descriptionId: string | undefined
+  /** 不是直接放在 Field 底下的 `<FieldDescription>`(包在自己的小元件或 div 裡)掛上時來登記,`descriptionId` 才算得到它;回傳的函式在卸載時收回(`useFieldDescriptionIdentity`) */
+  registerDescription?: (description: NestedFieldDescription) => () => void
+  /** 登記過的說明各自用哪個 id(鍵 = `NestedFieldDescription.key`) */
+  nestedDescriptionIds?: ReadonlyMap<string, string>
   errorId: string
   mode: FieldMode
   /** 視覺外殼透傳(2026-05-05)。default = 含 border+bg;naked = cell-as-input(edit×naked 自畫 border-based state machine;view×naked 用 transparent border 由 host cell 供邊框);`bare` 2026-07-09 退役;naked 2026-07-14 型別收窄至
@@ -559,4 +563,24 @@ export function useFieldControlIdentity(
     setOwnLabel(!!labels && Array.from(labels).some((label) => label.id !== fieldLabelId))
   })
   return { id, labelledBy, inputLabelledBy: field && (id === field.id || (fieldLabelId && ownLabel)) ? own.ariaLabelledBy : labelledBy }
+}
+
+/** 登記給 Field 的一段說明:`own` = 使用端自己給的 id;`el` 用來照畫面先後排。 */
+export interface NestedFieldDescription { key: string; own: string | undefined; el: HTMLElement }
+
+/** 直接放在 Field 底下的說明由 Field 給 id(畫的時候就看得到,伺服器先畫的那一版就接好),不用登記。 */
+export const FieldDirectDescriptionContext = React.createContext<string | undefined>(undefined)
+
+/**
+ * `<FieldDescription>` 用哪個 id(規則 field.spec.md「驗證與 aria 屬性」:有放說明,控件就接到它 —— 直接放、包在自己的小元件或 `div` 裡都一樣)。
+ * Field 只看得到直接子元素;看不到的掛上時自己登記,layout effect 內定案(繪製前),拿掉時收回。直接放的不登記,不多重繪。
+ */
+export function useFieldDescriptionIdentity(own: string | undefined) {
+  const ctx = React.useContext(FieldContext)
+  const directId = React.useContext(FieldDirectDescriptionContext)
+  const key = React.useId()
+  const ref = React.useRef<HTMLParagraphElement>(null)
+  const register = directId == null ? ctx?.registerDescription : undefined
+  React.useLayoutEffect(() => (ref.current ? register?.({ key, own, el: ref.current }) : undefined), [register, key, own])
+  return { id: own ?? directId ?? ctx?.nestedDescriptionIds?.get(key) ?? ctx?.defaultDescriptionId, ref }
 }

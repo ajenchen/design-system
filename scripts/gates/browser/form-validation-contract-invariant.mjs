@@ -18,6 +18,7 @@
  * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「使用端自己給的 `id`、`aria-label`、`aria-labelledby` 一律優先;原生控件(輸入框、勾選框、開關)有自己的原生 `<label>`(`htmlFor` 指到它或包住它)時也以那個標籤為準。」
  * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「只給焦點,不打開選單、不切換;停用的不給」
  * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「產品給標籤的 `onClick` 先跑,擋了預設就不交」
+ * @implements packages/design-system/src/components/Field/field.spec.md#產品自己寫的控件怎麼接 aria-*(2026-11-26) 「說明包在自己的小元件或 `div` 裡,控件一樣接得到。」
  * @gate-contract
  *   保證: useFormValidation(packages/design-system/src/components/Field/use-form-validation.ts)真的照
  *        form-validation.spec.md 的規則 1 / 2 / 4 / 5 / 6 / 7 / 8 動作 —— 用真鍵盤、真滑鼠、觸控在欄位同名的幾張表單上逐條走
@@ -73,6 +74,8 @@
  *   G-own-name 自帶 aria-label 的四種觸發欄位 / 輸入框 → 名稱是自己的,不被欄位標籤蓋掉;
  *   G-own-label 自己帶 id 又有原生標籤、原生標籤包住第二個控件 → 念自己的標籤;只帶 id 沒有標籤 → 照接欄位標籤;
  *   G-takeover 第一個控件卸載 → 第二個接手 Field 的 id,點標籤焦點到它;
+ *   G-description 說明直接放、包在自己的小元件或 div 裡、兩段、自己給 id、有字數計數 → 控件指到的 id 都在畫面上、各只有一個,念的順序 = 畫面上的順序;沒有說明 → 不指;
+ *     包起來的第一次畫出來就接好;後來才出現 / 收掉時跟著接上 / 拿掉,打到一半的字還在(field.spec.md「驗證與 aria 屬性」);
  *   G-first 前面的控件後來才出現、第一個控件用 key 重掛、兩個控件換位置(Field 有重繪、沒重繪各一種)、第一個自己收掉而後來插進來的排在第二 → Field 的 id 都在畫面上的第一個,沒有重複的 id,點標籤焦點到它;
  *   G-cell 表格放在 Field 裡 → 格子裡的控件不拿 Field 的 id 與標籤,格子後面的輸入框才是第一個;
  *   G-label-focus 第一個控件不是原生元素(下面 FIRSTS;編輯、唯讀、停用)→ 滑鼠點標籤焦點就在它上面、選單與提示都沒開、帶指標焦點記號(不畫鍵盤焦點框);停用的不動;勾選框點一下只切一次;
@@ -129,6 +132,7 @@
  * 送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;
  * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 → G-one-id;不讓下一個接手 → G-takeover;照掛載先後認第一個 → G-first;不看自帶名稱 → G-own-name;蓋掉原生標籤 → G-own-label;格子也算 Field 的控件 → G-cell;
  * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
+ * 說明只認直接放的(兩段都掛預設 id,連帶 G-one-id)/ 收掉後不收回 → G-description;
  * Dialog「表單」拿掉 toast() / 打開時不 reset() → T-dialog;Sheet「編輯成員詳情」拿掉 toast() / 「建立新專案」打開時不 reset() → T-sheet。
  *
  * ── 為什麼測 hook 本身、不測 story ──
@@ -488,6 +492,21 @@ const MUTANTS = [
     file: 'components/Field/field.tsx',
     expectRed: ['G-first'],
     apply: (src) => replaceOnce(src, /setTaken\(false\)\n        settleControlId\(\)/, 'setTaken(false)'),
+  },
+  {
+    id: 'field-description-only-direct',
+    what: '說明只認直接放在 Field 底下的(包在自己的小元件或 div 裡,控件就念不到)',
+    file: 'components/Field/field-context.ts',
+    // 兩段都沒登記就都掛預設 id:整頁也多出重複的 id
+    expectRed: ['G-description', 'G-one-id'],
+    apply: (src) => replaceOnce(src, /register\?\.\(\{ key, own, el: ref\.current \}\)/, 'undefined'),
+  },
+  {
+    id: 'field-description-not-released',
+    what: '包起來的說明收掉後 Field 還記著(控件指到不存在的 id)',
+    file: 'components/Field/field.tsx',
+    expectRed: ['G-description'],
+    apply: (src) => replaceOnce(src, /list\.filter\(\(registered\) => registered !== description\)/, 'list'),
   },
   {
     id: 'field-label-beats-native-label',
@@ -856,6 +875,8 @@ const MUTANTS = [
 const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { FieldDescription } from '@/design-system/components/Field/field'
 import { toast as sonnerToast } from 'sonner'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
@@ -1064,6 +1085,33 @@ const OWN_LABEL = {
   Input: (p) => <Input {...p} />, Textarea: (p) => <Textarea {...p} />, NumberInput: (p) => <NumberInput {...p} />,
   LinkInput: (p) => <LinkInput {...p} />, Checkbox: (p) => <Checkbox {...p} />, Switch: (p) => <Switch {...p} />,
 }
+// 說明:包在自己的小元件裡;後來才出現又收掉的那一個,狀態在 Field 裡面、Field 不重繪(G-description)
+const Hint = ({ id, children }) => <div><FieldDescription id={id}>{children}</FieldDescription></div>
+function LateHint() {
+  const [shown, setShown] = React.useState(false)
+  window.__showHint = setShown
+  return shown ? <FieldDescription>甲</FieldDescription> : null
+}
+const DESCRIBED = {
+  none: <Input />,
+  direct: <><Input /><FieldDescription>甲</FieldDescription></>,
+  wrapped: <><Input /><Hint>甲</Hint></>,
+  beside: <div><Input /><FieldDescription>甲</FieldDescription></div>,
+  'own-id': <><Input /><Hint id="own-hint">甲</Hint></>,
+  'two-direct': <><Input /><FieldDescription>甲</FieldDescription><FieldDescription>乙</FieldDescription></>,
+  'two-wrapped': <><Input /><Hint>甲</Hint><Hint>乙</Hint></>,
+  mixed: <><Input /><Hint>甲</Hint><Hint id="own-second">乙</Hint><FieldDescription>丙</FieldDescription></>,
+  count: <><Input showCount maxLength={8} /><Hint>甲</Hint></>,
+  late: <><Input /><LateHint /></>,
+}
+// 第一次畫出來那一刻(還沒交給瀏覽器畫)就看:包起來的說明不能晚一拍才接上
+window.__firstDescribed = () => {
+  const host = document.body.appendChild(document.createElement('div')), one = createRoot(host)
+  flushSync(() => one.render(<Field><Input /><Hint>甲</Hint></Field>))
+  const text = document.getElementById(host.querySelector('input').getAttribute('aria-describedby'))?.textContent ?? null
+  one.unmount(); host.remove()
+  return text
+}
 // 第一個控件:觸發欄位都不是原生元素(日期區間的 id 在外框上);勾選框是原生按鈕,當對照
 const FIRSTS = {
   Select: <Select options={CODES} />, Combobox: <Combobox options={CODES} />, PeoplePicker: <PeoplePicker people={[]} />,
@@ -1124,6 +1172,7 @@ function FieldGroupPairs() {
       <div data-pair="first-inner-swap"><Field><FieldLabel>手機</FieldLabel><div><InnerSwap /></div></Field></div>
       <div data-pair="first-inner-gone"><Field><FieldLabel>手機</FieldLabel><div><SelfShown from="__hideFirst" on={false} /><SelfShown from="__showMiddle" on /><Input /></div></Field></div>
       <div data-pair="first-swap"><Field><FieldLabel>手機</FieldLabel><div>{moved ? [swapped[1], swapped[0]] : swapped}</div></Field></div>
+      {Object.entries(DESCRIBED).map(([kind, content]) => <div key={kind} data-pair={'described-' + kind}><Field><FieldLabel>帳號</FieldLabel>{content}</Field></div>)}
       <div data-pair="cell"><Field><FieldLabel>明細</FieldLabel><div>
         <FieldSurfaceProvider surface="table-cell"><Input data-cell="" /></FieldSurfaceProvider><Input data-after-table="" />
       </div></Field></div>
@@ -1696,6 +1745,20 @@ async function runChecks(page) {
   }
   check('G-first', 'contract', '前面的控件後來才出現 / 第一個重掛 / 兩個換位置 / 第一個自己收掉 → Field 的 id 在畫面上的第一個、沒有重複,點標籤焦點到它', firsts.length === 0, firsts)
   await cdp.detach()
+  // 說明:控件指到的每個 id 都要在畫面上、只有一個;念的順序 = 畫面上的順序(計數那一格不比字)
+  const described = (kind) => pair(`described-${kind}`).evaluate((box) => (box.querySelector('input').getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean)
+    .map((id) => { const hit = document.querySelectorAll(`[id="${id}"]`); return hit.length !== 1 ? `${hit.length} 個 ${id}` : hit[0].matches('p') ? hit[0].textContent : '計數' }).join('|'))
+  const wants = { none: '', direct: '甲', wrapped: '甲', beside: '甲', 'own-id': '甲', 'two-direct': '甲|乙', 'two-wrapped': '甲|乙', mixed: '甲|乙|丙', count: '甲|計數', late: '' }
+  const hints = {}
+  for (const kind of Object.keys(wants)) hints[kind] = await described(kind)
+  await click(page, '[data-pair="described-late"] input'); await type(page, 'abc')
+  await page.evaluate(() => window.__showHint(true)); await settle(page)
+  const shown = await described('late')
+  await page.evaluate(() => window.__showHint(false)); await settle(page)
+  const late = { shown, hidden: await described('late'), typed: await pair('described-late').locator('input').inputValue() }
+  const first = await page.evaluate(() => window.__firstDescribed())
+  check('G-description', 'contract', '說明直接放、包在小元件或 div 裡、兩段、自己給 id → 控件指到的都在畫面上、照先後;第一次畫出來就接好;後來出現 / 收掉跟著變,字還在',
+    Object.entries(wants).every(([kind, want]) => hints[kind] === want) && late.shown === '甲' && late.hidden === '' && late.typed === 'abc' && first === '甲', { hints, late, first })
 
   // ═══ 點標籤,焦點到第一個控件(field.spec.md 同名段)═══
   await view(page, 'field-label', '[data-label="prevented"]')

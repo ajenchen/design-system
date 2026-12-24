@@ -292,7 +292,7 @@ label 文字後可帶 info icon(ℹ)hover 出 tooltip 補充說明:`<FieldLabel 
 | `aria-invalid`、`aria-errormessage` | `invalid`、`errorId` | `${id}-error` | `invalid` 為 true 時兩個一起掛;`<FieldError>` 該不該出現看同一個 `invalid`,兩者不會各說各話 |
 | `aria-required` | `required` | `"true"` | 必填、而且角色准用時(`slider`、`button`、`group` 不准用,必填只靠標籤的 `*`) |
 
-`<FieldDescription>` / `<FieldError>` 自己傳了 `id` 時以傳入的為準。不要掛指向不存在元素的 id。
+`<FieldDescription>` / `<FieldError>` 自己傳了 `id` 時以傳入的為準。說明包在自己的小元件或 `div` 裡,控件一樣接得到。不要掛指向不存在元素的 id。
 
 **產品自己寫的控件怎麼撐滿剩下的高度**(2026-12-20,BL-775):控件(例:名單匯入的標籤框、接第三方編輯器)要像 Textarea `height="fill"` 一樣長到所在 flex 直欄剩下的高度時,在控件裡呼叫根出口的 **`useFieldFillHeight(active = true)`**,不要自己量高度、在 Field 上寫 `grow`,或手寫 `pb-*` 去頂主體的底。
 
