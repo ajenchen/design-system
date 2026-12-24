@@ -53,7 +53,8 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
-import { useCursorMover } from '@/design-system/hooks/use-input-modality'
+import { getLastUserInput, useCursorMover } from '@/design-system/hooks/use-input-modality'
+import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 /**
@@ -303,6 +304,18 @@ function claimPendingComposerFocus(node: HTMLTextAreaElement, composer: AgentCom
   if (!doc.activeElement || doc.activeElement === doc.body) node.focus({ preventScroll: true })
 }
 
+/**
+ * 焦點此刻在頁面的文字欄位裡、而這次打開不是使用者按的(產品程式自己打開):`agent-panel.spec.md`「Esc 與關閉語意」焦點段。
+ * 使用者按的 = 最近一次輸入是快捷鍵,或按在按鈕 / 連結 / 選單項上(按下時焦點可能留在欄位裡)。
+ */
+function isTypingInPage(): boolean {
+  const active = document.activeElement
+  if (!active || !isTextEntryElement(active)) return false
+  const last = getLastUserInput()
+  if (last.kind === 'pointer') return !(last.target instanceof Element && last.target.closest('button, a[href], [role="button"], [role^="menuitem"]'))
+  return !last.shortcut
+}
+
 // code-quality-allow: long-function — 容器 = 兩種形態(AppShell 裡 / 單獨使用)× 兩種顯示(並排 / 浮層)的單一實作;拆開會讓遮罩、抑制、Esc、把手的啟用條件各寫兩份
 const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
   (
@@ -481,6 +494,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     // **開啟時焦點進面板**,並排與浮層同一條(同 Dialog / Sheet;spec「Esc 與關閉語意」焦點段,出處也在那裡;WCAG 2.4.3)。
     // 「開啟」= 面板從看不到變看得到;已開著、只因版面變窄而變成浮層的不算。
     // 並排另外要求是**從關到開**:頁面載入時就開著、版面讓它重新露出來,都不搶頁面的焦點。
+    // 產品程式打開、而使用者正在頁面的欄位裡打字也不搶(`isTypingInPage`);浮層照搬:底下那個欄位已經不能用。
     // 掛上時就開著的也不算 —— 分不出是使用者按的還是換頁帶進來的;開關交給 AgentPanelDock(關著也掛著)就看得到「關」。
     const prevOpenRef = React.useRef(true)
     const justOpenedRef = React.useRef(false)
@@ -506,6 +520,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
       if (!isOverlay && !justOpened) return
       const root = rootRef.current
       if (!root || root.contains(document.activeElement)) return
+      if (!isOverlay && isTypingInPage()) return
       const target = root.querySelector<HTMLElement>('textarea:not([disabled])') ?? root
       target.focus({ preventScroll: true })
     }, [visible, isOverlay])

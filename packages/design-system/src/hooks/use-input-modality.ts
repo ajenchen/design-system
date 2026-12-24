@@ -102,8 +102,8 @@ export function isRelayedKey(event: Event): boolean {
 // 指標 → 放焦點時不畫鍵盤框;鍵盤(Enter / Esc)→ 照瀏覽器啟發式畫框。與上面的反白來歷是兩件事:
 // 在文字輸入框裡打字不搬反白,但仍是一次鍵盤輸入 —— 這裡記的是「使用者最後動的是哪一種輸入裝置、按在哪個元素上」,不排除打字。
 // DS 代發的鍵(dispatchRelayedKey)同樣不算,理由同上。
-/** `path` = 那一下由內到外的每一層,各記同一層裡排在它前面的那一個:按在的那一顆同一下就被拿掉時,只剩它看得出原來在哪(lib/overlay-focus-return.ts `openerJustRemoved`)。 */
-type LastUserInput = { readonly kind: InputModality | null; readonly target: EventTarget | null; readonly path: readonly { readonly el: Element; readonly prev: Element | null }[] }
+/** `shortcut` = 那一鍵是快捷鍵(`isShortcutKey`),不是在打字。`path` = 那一下由內到外的每一層,各記同一層裡排在它前面的那一個:按在的那一顆同一下就被拿掉時,只剩它看得出原來在哪(lib/overlay-focus-return.ts `openerJustRemoved`)。 */
+type LastUserInput = { readonly kind: InputModality | null; readonly target: EventTarget | null; readonly shortcut?: boolean; readonly path: readonly { readonly el: Element; readonly prev: Element | null }[] }
 const pathOf = (e: Event): LastUserInput["path"] => e.composedPath().flatMap((node) => (node instanceof Element ? [{ el: node, prev: node.previousElementSibling }] : []))
 let lastUserInput: LastUserInput = { kind: null, target: null, path: [] }
 /**
@@ -114,10 +114,20 @@ export function getLastUserInput(): LastUserInput {
   return lastUserInput
 }
 
+/** 文字欄位自己的編輯組合(全選 / 剪貼 / 復原):按了 Ctrl / ⌘ 仍是在編輯,不是快捷鍵 */
+const EDITING_COMBO_KEYS = new Set(["a", "c", "v", "x", "y", "z", "Backspace", "Delete"])
+/** 帶 Ctrl / ⌘ / Alt 的組合或功能鍵。AltGr 與 Mac 的 ⌥ + 字母是在打特殊字元,不算。 */
+function isShortcutKey(e: KeyboardEvent): boolean {
+  if (/^F\d+$/.test(e.key)) return true
+  if (MODIFIER_KEYS.has(e.key) || e.getModifierState("AltGraph")) return false
+  if (e.ctrlKey || e.metaKey) return !EDITING_COMBO_KEYS.has(e.key.length === 1 ? e.key.toLowerCase() : e.key) && !CURSOR_KEYS_IN_TEXT_ENTRY.has(e.key)
+  return e.altKey && /^[a-z0-9]$/i.test(e.key)
+}
+
 function onKeyDown(e: KeyboardEvent) {
   if (relayedKeyEvents.has(e)) return
   observedAnyInput = true
-  lastUserInput = { kind: "keyboard", target: e.target, path: pathOf(e) }
+  lastUserInput = { kind: "keyboard", target: e.target, shortcut: isShortcutKey(e), path: pathOf(e) }
   // 反白來歷:修飾鍵不算;在文字輸入框裡打字(非游標鍵)不算(見檔頭)
   const typing = isTextEntryTarget(e.target) && !CURSOR_KEYS_IN_TEXT_ENTRY.has(e.key)
   if (!MODIFIER_KEYS.has(e.key) && !typing) setMover("keyboard")

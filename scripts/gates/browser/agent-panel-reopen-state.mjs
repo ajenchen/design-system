@@ -3,6 +3,7 @@
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「間距、項目符號、引用線由代理那一側給,產品不自己加。」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「我方氣泡不套這組(使用者打的字照原樣顯示)」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**開啟時焦點進面板**(同 Dialog / Sheet;落在輸入盒),並排與浮層、鍵盤與指標同一條」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**產品程式打開並排面板、焦點正在頁面的文字欄位裡 → 不搶**」
 // @font-independent: Range 只取段落 / 清單 / 引用第一個行框的左緣,比的是字左緣離代理那一則左緣的距離與段距;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 // ═══════════════════════════════════════════════════════════════════════════
 // AgentPanel 關閉後再打開:狀態必須還在(spec E 條「閱讀位置保存」/ F 條「初始化為關閉」)
@@ -78,8 +79,9 @@ function DockCase({ defaultOpen }: { defaultOpen: boolean }) {
   const [narrow, setNarrow] = React.useState(false)
   const [hidden, setHidden] = React.useState(false)
   const [open, setOpen] = React.useState(defaultOpen)
+  ;(window as any).__openAgent = () => setOpen(true) // 產品程式自己打開
   return <div data-t="host" style={{ position: 'relative', display: 'flex', width: narrow ? 420 : 1180, height: 600 }}>
-    <div style={{ flex: 1 }}><button type="button" data-t="outside" onClick={() => setNarrow((v) => !v)}>切換寬度</button><button type="button" data-t="area" onClick={() => setHidden((v) => !v)}>藏起右側</button><button type="button" data-t="ask" onClick={() => setOpen(true)}>問代理</button></div>
+    <div style={{ flex: 1 }}><button type="button" data-t="outside" onClick={() => setNarrow((v) => !v)}>切換寬度</button><button type="button" data-t="area" onClick={() => setHidden((v) => !v)}>藏起右側</button><button type="button" data-t="ask" onClick={() => setOpen(true)}>問代理</button><input data-t="field" aria-label="搜尋工單" onKeyDown={(e) => { if (e.ctrlKey && e.key === 'j') { e.preventDefault(); setOpen(true) } }} /></div>
     <div style={{ display: hidden ? 'none' : 'contents' }}><AgentPanelDock open={open} onOpenChange={setOpen}>{({ close }) => <AgentPanel data-t="panel" hostMinWidth={500} onClose={close}><AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} onRemoveAttachment={() => {}} onAddAttachment={() => {}} /></AgentPanel>}</AgentPanelDock></div>
   </div>
 }
@@ -119,7 +121,24 @@ const openDock = (how) => async ({ page }) => {
   const s = await panelState(page)
   return [s.mode === 'side-by-side' && s.at === 'textarea', JSON.stringify(s)]
 }
+// 在頁面的欄位裡打字時打開:program = 產品程式打開、shortcut = 使用者從欄位裡按快捷鍵、entry = 打完字去按入口鈕
+const openWhileTyping = (how, narrow) => async ({ page }) => {
+  await page.waitForSelector(DOCK_FAB)
+  if (narrow) { await page.click('[data-t="outside"]'); await page.waitForFunction(() => document.querySelector('[data-t="host"]').clientWidth === 420) }
+  await page.click('[data-t="field"]'); await page.keyboard.type('ab')
+  if (how === 'program') await page.evaluate(() => window.__openAgent()); else if (how === 'shortcut') await page.keyboard.press('Control+j'); else await page.click(DOCK_FAB)
+  await page.waitForFunction(() => (document.querySelector('[data-t="panel"]')?.clientWidth ?? 0) > 0 && document.querySelector('[data-t="panel"]').hasAttribute('data-agent-panel-mode'))
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  await page.keyboard.type('cd')
+  const s = { ...await panelState(page), field: await page.inputValue('[data-t="field"]') }
+  const stays = how === 'program' && !narrow
+  return [s.mode === (narrow ? 'overlay' : 'side-by-side') && s.at === (stays ? 'field' : 'textarea') && s.field === (stays ? 'abcd' : 'ab'), JSON.stringify(s)]
+}
 const FOCUS_ROWS = [
+  { id: 'dock-typing-program', group: 'dock', show: 'dock-typing-program', what: 'F 並排:正在頁面欄位打字、產品程式打開 → 不搶,接著打的字留在原欄位', run: openWhileTyping('program') },
+  { id: 'dock-typing-shortcut', group: 'dock', show: 'dock-typing-shortcut', what: 'F 並排:從欄位裡按快捷鍵打開 → 焦點在輸入框', run: openWhileTyping('shortcut') },
+  { id: 'dock-typing-entry', group: 'dock', show: 'dock-typing-entry', what: 'F 並排:打完字按入口鈕 → 焦點在輸入框', run: openWhileTyping('entry') },
+  { id: 'dock-typing-overlay', group: 'dock', show: 'dock-typing-overlay', what: 'F 浮層:正在頁面欄位打字、產品程式打開 → 照搬(底下的欄位不能用)', run: openWhileTyping('program', true) },
   { id: 'dock-key', group: 'dock', show: 'dock-key', what: 'F 並排:鍵盤打開 → 焦點在輸入框', run: openDock('keyboard') },
   { id: 'dock-mouse', group: 'dock', show: 'dock-mouse', what: 'F 並排:滑鼠打開 → 焦點在輸入框', run: openDock('mouse') },
   { id: 'dock-loaded-open', group: 'dock', show: 'dock-open', what: 'F 並排:載入時就開著 → 不搶焦點;縮成浮層再拉寬也不搶', run: async ({ page }) => {
@@ -147,7 +166,10 @@ const FOCUS_ROWS = [
 ]
 const PANEL_FILE = 'components/AgentPanel/agent-panel.tsx'
 const FOCUS_MUTANTS = [
-  { id: 'dock-no-focus', group: 'dock', what: '並排不移焦(修前)', file: PANEL_FILE, red: ['dock-key', 'dock-mouse'], apply: (s) => replaceOnce(s, /if \(!isOverlay && !justOpened\) return/, 'if (!isOverlay) return') },
+  { id: 'dock-steals-typing', group: 'dock', what: '產品程式打開也搶走正在打的字(修前)', file: PANEL_FILE, red: ['dock-typing-program'], apply: (s) => replaceOnce(s, /if \(!isOverlay && isTypingInPage\(\)\) return/, '') },
+  { id: 'dock-shortcut-stays', group: 'dock', what: '分不出快捷鍵與打字', file: PANEL_FILE, red: ['dock-typing-shortcut'], apply: (s) => replaceOnce(s, /return !last\.shortcut/, 'return true') },
+  { id: 'dock-overlay-stays', group: 'dock', what: '浮層也不移', file: PANEL_FILE, red: ['dock-typing-overlay'], apply: (s) => replaceOnce(s, /if \(!isOverlay && isTypingInPage\(\)\) return/, 'if (isTypingInPage()) return') },
+  { id: 'dock-no-focus', group: 'dock', what: '並排不移焦(修前)', file: PANEL_FILE, red: ['dock-key', 'dock-mouse', 'dock-typing-shortcut', 'dock-typing-entry'], apply: (s) => replaceOnce(s, /if \(!isOverlay && !justOpened\) return/, 'if (!isOverlay) return') },
   { id: 'dock-steals-on-load', group: 'dock', what: '看得到就搶焦點,不分是不是剛打開', file: PANEL_FILE, red: ['dock-loaded-open', 'dock-revealed-later'], apply: (s) => replaceOnce(s, /if \(!isOverlay && !justOpened\) return/, '') },
   { id: 'dock-open-never-expires', group: 'dock', what: '藏著時打開的那一次不作廢(修前)', file: PANEL_FILE, red: ['dock-revealed-later'], apply: (s) => replaceOnce(s, /if \(!rootRef\.current\?\.clientWidth\) justOpenedRef\.current = false/, '') },
 ]
