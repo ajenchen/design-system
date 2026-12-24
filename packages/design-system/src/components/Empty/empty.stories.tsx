@@ -1,8 +1,8 @@
-// @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#EmptyState — 前兩則的空狀態放在 DataTable 真正的住處(同款空狀態寫法)
+// @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#EmptyState — 兩則的空狀態都放在 DataTable 真正的住處(同款空狀態寫法)
 // @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#WithForm — 「建立任務」對話框照「建立專案」表單版面(Field 直排)
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { SearchX, Lock, Inbox, Search, X } from 'lucide-react'
+import { SearchX, Inbox, Search, X } from 'lucide-react'
 import { Empty } from './empty'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
@@ -157,26 +157,6 @@ export const NoTasks: Story = {
       {/* Toaster:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個) */}
       <Toaster />
       <SprintBacklog />
-    </>
-  ),
-}
-
-/* ── 權限不足 ─────────────────────────────────────────────────────── */
-export const NoPermission: Story = {
-  name: '權限不足',
-  render: () => (
-    <>
-      <Toaster />
-      {/* 區塊卡片:左右 = 版面間距 loose(layoutSpace.spec.md 規則 1);上下由 Empty placement="framed" 給(empty.spec.md「垂直定位」) */}
-      <div className="border border-border rounded-md px-[var(--layout-space-loose)] max-w-md">
-        <Empty
-          placement="framed"
-          icon={Lock}
-          title="你沒有檢視這個專案的權限"
-          description="請向專案擁有者申請存取權。核准後，你會收到通知信。"
-          action={<Button variant="tertiary" onClick={() => toast({ variant: 'success', title: '已通知專案擁有者' })}>聯絡擁有者</Button>}
-        />
-      </div>
     </>
   ),
 }

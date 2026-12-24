@@ -3,7 +3,7 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Flag } from 'lucide-react'
 import { Select, type SelectOption } from './select'
-import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/design-system/components/Field/field'
 import { STORAGE_BINS } from '@/design-system/stories-helpers/data/storage-bins'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { WORK_ITEM_STATUSES, WORK_ITEM_TYPES, workItemTypeBadge } from '@/design-system/stories-helpers/scene/work-item-type'
@@ -13,6 +13,13 @@ const statusOptions: SelectOption[] = [
   { value: 'in_stock', label: 'In stock', tagVariant: 'green' },
   { value: 'low_stock', label: 'Low stock', tagVariant: 'yellow' },
   { value: 'out_of_stock', label: 'Out of stock', tagVariant: 'red' },
+]
+
+// 同設計原則頁的商品分類
+const categoryOptions: SelectOption[] = [
+  { value: 'electronics', label: 'Electronics' },
+  { value: 'furniture', label: 'Furniture' },
+  { value: 'food', label: 'Food' },
 ]
 
 const meta: Meta<typeof Select> = {
@@ -112,19 +119,36 @@ export const WithError: Story = {
 /* ── 寬度:撐滿 / 貼合內容 / 固定(選法:Field/field-controls.spec.md「寬度軸」)── */
 export const HugWidth: Story = {
   name: '寬度貼合內容',
-  parameters: { docs: { description: { story: '欄位預設撐滿容器，表單直欄與表格格子都用這種，左右才對得齊。工具列或標題旁的一格貼合內容，改選 Out of stock 只有它跟著變寬，打開的清單仍有最小寬度。篩選列要各格一樣寬時，給固定寬度。' } } },
+  parameters: { docs: { description: { story: '標題旁的一格貼合內容，改選 Out of stock 只有它跟著變寬，打開的清單仍有最小寬度。篩選列給固定寬度，各格才一樣寬。表單直欄與表格格子撐滿容器，左右才對得齊，這也是預設。' } } },
   render: () => {
-    const [status, setStatus] = React.useState('in_stock')
+    const [view, setView] = React.useState('in_stock')
+    const [filter, setFilter] = React.useState({ status: 'low_stock', category: 'electronics' })
+    const [form, setForm] = React.useState({ status: 'in_stock', category: 'furniture' })
     return (
-      <ExampleStack className="max-w-xs">
-        <ExampleSection title="貼合內容">
-          <Select width="hug" size="sm" options={statusOptions} value={status} onChange={setStatus} aria-label="庫存狀態（貼合內容）" />
+      <ExampleStack className="max-w-md">
+        <ExampleSection title="標題旁，貼合內容">
+          <div className="flex items-center justify-between gap-[var(--layout-space-tight)]">
+            <h4 className="text-body-lg font-medium text-foreground">商品清單</h4>
+            <Select width="hug" size="sm" options={statusOptions} value={view} onChange={setView} aria-label="顯示的庫存狀態" />
+          </div>
         </ExampleSection>
-        <ExampleSection title="填滿欄寬">
-          <Select size="sm" options={statusOptions} value={status} onChange={setStatus} aria-label="庫存狀態（填滿欄寬）" />
+        <ExampleSection title="篩選列，固定寬度">
+          <div className="flex flex-wrap gap-[var(--layout-space-tight)]">
+            <Select width={160} size="sm" options={statusOptions} value={filter.status} onChange={(status) => setFilter((f) => ({ ...f, status }))} aria-label="篩選庫存狀態" />
+            <Select width={160} size="sm" options={categoryOptions} value={filter.category} onChange={(category) => setFilter((f) => ({ ...f, category }))} aria-label="篩選商品分類" />
+          </div>
         </ExampleSection>
-        <ExampleSection title="固定寬度">
-          <Select width={160} size="sm" options={statusOptions} value={status} onChange={setStatus} aria-label="庫存狀態（固定寬度）" />
+        <ExampleSection title="表單，撐滿容器">
+          <FieldGroup>
+            <Field>
+              <FieldLabel>商品分類</FieldLabel>
+              <Select options={categoryOptions} value={form.category} onChange={(category) => setForm((f) => ({ ...f, category }))} />
+            </Field>
+            <Field>
+              <FieldLabel>庫存狀態</FieldLabel>
+              <Select options={statusOptions} value={form.status} onChange={(status) => setForm((f) => ({ ...f, status }))} />
+            </Field>
+          </FieldGroup>
         </ExampleSection>
       </ExampleStack>
     )
@@ -249,9 +273,10 @@ export const LoadingFirstOpen: Story = {
   ),
 }
 
+// 只供量測(menu-message-row 量儲存中的欄位)。讀者看設計規格「元件檢閱器」的 Loading
 export const ValueLoading: Story = {
   name: '儲存選取結果',
-  parameters: { docs: { description: { story: '系統正在讀取、檢查或儲存這個值時，轉圈放在欄位右側。這時仍可打開清單改選，輸入框也照樣能繼續打字。清單本身還沒回來是另一件事，提示會出現在清單裡。' } } },
+  tags: ['test-only'],
   render: () => (
     <div className="max-w-xs">
       <Select options={currencyOptions} defaultValue="jpy" loading placeholder="選擇結算幣別…" aria-label="結算幣別(儲存中)" />

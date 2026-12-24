@@ -1521,7 +1521,7 @@ export const IconActionPrimitiveDecision = {
       <TutorialRule
         paragraph={false}
         title="關閉、刪除和清空有什麼差別？"
-        note={<>關閉視窗或忽略訊息才用 dismiss。即使同樣畫成 ×，清空欄位和移除項目仍要用各自的操作。按下後的差別見<StoryLink kind="Design System/Patterns/Action Bar" name="關閉通知或移除資料">關閉通知或移除資料</StoryLink>。</>}
+        note={<>關閉視窗或忽略訊息才用 dismiss。即使同樣畫成 ×，清空欄位和移除項目仍要用各自的操作。工具列上的刪除放哪裡，看<StoryLink kind="Design System/Patterns/Action Bar" name="排列與結構">排列與結構</StoryLink>。</>}
       >
         <DocTable>
             <thead>
@@ -1806,7 +1806,16 @@ function MemberListPanel() {
   )
 }
 
-/** ConversationPanel:搜尋框真的會篩(名字或內容含關鍵字);沒有相符的顯示空狀態(同 Empty 範例「搜尋無結果」的寫法:SearchX + 說明怎麼回到全部)。 */
+const CONVERSATION_ACTIONS = (name: string) => [
+  { label: '標為已讀', done: `已將與 ${name} 的對話標為已讀`, doneVariant: 'neutral' as const },
+  { label: '靜音這段對話', done: `已靜音與 ${name} 的對話`, doneVariant: 'neutral' as const },
+  { label: '封存', done: `已封存與 ${name} 的對話`, doneVariant: 'neutral' as const },
+]
+
+/**
+ * ConversationPanel:搜尋框真的會篩(名字或內容含關鍵字);沒有相符的顯示空狀態(同 Empty 範例「搜尋無結果」的寫法:SearchX + 說明怎麼回到全部)。
+ * 每一列滑過 / 鍵盤走到才出現同一顆「更多」(row-suffix.spec.md「一條限制」倒數第二列;成組切換,BL-370)。
+ */
 function ConversationPanel() {
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
@@ -1828,7 +1837,8 @@ function ConversationPanel() {
         {shown.length > 0 && (
           <ul aria-label="最近的對話" className="flex flex-col">
             {shown.map((c) => (
-              <li key={c.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
+              // group/row:列的 hover 群組(ItemSuffix hoverGroup="row")
+              <li key={c.id} className={cn('group/row flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
                 <ItemAvatar mode="block" src={avatarSrc(c.name, 64)} alt={c.name} />
                 <ItemContent
                   className="flex-1"
@@ -1839,9 +1849,16 @@ function ConversationPanel() {
                   description={c.preview}
                   descriptionWrap={false}
                   descriptionLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
-                  // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 右邊的留白 = 面板的 loose(標準 16、寬鬆 24;列給 0,由面板給;spec「列的右端後綴與內容的最小距離」)
+                  // 「更多」收起時行尾就是這一列最右端的東西 → 與字的最小距離 = 右邊的留白 = 面板的 loose(標準 16、寬鬆 24;列給 0,由面板給;spec「列的右端後綴與內容的最小距離」)
                   rowPaddingEnd="var(--layout-space-loose)"
                 />
+                {/* 只放一顆滑過才出現的列尾:大頭像 + 說明 → 它跟頭像那條線,出現時同一列的行尾藏起(ItemContent 自己做,不另寫);
+                    與字的最小距離 = 面板的 loose、列距 12 → 兩個都傳(同第二段成員名單) */}
+                <ItemSuffix hoverReveal hoverGroup="row" rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">
+                  <DemoMenu items={CONVERSATION_ACTIONS(c.name)}>
+                    <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label={`與 ${c.name} 的對話:更多操作`} />
+                  </DemoMenu>
+                </ItemSuffix>
               </li>
             ))}
           </ul>
@@ -1949,99 +1966,13 @@ function NotificationSettingsCard() {
   )
 }
 
-export const RowEndPositions = {
-  name: '列後面的三個位置',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="跟著名字的標籤靠左，要逐列比較的資料靠右"
-        note="「外部」緊跟名字，空間不足時先縮短名字。時間和未讀數分別靠第一行與第二行的右緣，方便上下比較。"
-      >
-        {/* 搜尋與名單放在同一個有框的面板(示意用的訊息欄),名單本身不另外包框(只框一份清單,看起來會像選單)。
-            列照「頁面列表(以 slot 零件組)」:面板已留左右 → 列左右 0、頭像到文字 12;
-            預覽是要讀的句子 → 閱讀,上下 = 閱讀那一排的共用寫法、頭像查表 40、名字 medium */}
-        <ConversationPanel />
-        <ExampleCaption>沒有未讀訊息時，第二行右邊留空，時間仍排在同一欄。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="整列的操作跟頭像對齊"
-        note="移除會影響整列，所以把 × 放在列尾，對齊頭像中心。邀請欄和名單放在同一個有框的面板裡,名單本身不另外包框，以免看起來像選單。按 × 不會直接移除，這裡沒有草稿可以反悔，必須先確認。要按「儲存」才生效的表單，就直接拿掉、不跳確認。"
-      >
-        <MemberListPanel />
-      </TutorialRule>
-
-      <TutorialRule
-        title="時間和操作都要顯示時，放在同一行"
-        note="把 24px 的「更多」按鈕放在時間右邊。即使說明換行，按鈕也不會移到兩行中間。比較第二列與其他列的時間和按鈕位置。"
-      >
-        {/* 面板同第一段(示意用的通知欄:搜尋與名單一個框);列同第一段(通知內容是要讀的句子 → 閱讀)。時間包一層 span:行尾盒裡每一樣東西各是一個元素(量測閘逐樣量) */}
-        <NotificationPanel />
-      </TutorialRule>
-
-      <TutorialRule
-        title="超過 24px 的選單對齊兩行中間"
-        note="即使沒有頭像，高於 24px 的選單也要對齊名字與說明的中間。較小的箭頭或開關則對齊第一行。"
-      >
-        <NotificationSettingsCard />
-        <ExampleCaption>目前的值直接顯示在選單上。各列選單同寬、靠右對齊。</ExampleCaption>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   9. 滑過才出現的操作:行尾讓位給列尾(row-suffix.spec.md「一條限制」倒數第二列;成組切換,BL-370)
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const CONVERSATION_ACTIONS = (name: string) => [
-  { label: '標為已讀', done: `已將與 ${name} 的對話標為已讀`, doneVariant: 'neutral' as const },
-  { label: '靜音這段對話', done: `已靜音與 ${name} 的對話`, doneVariant: 'neutral' as const },
-  { label: '封存', done: `已封存與 ${name} 的對話`, doneVariant: 'neutral' as const },
-]
-
-/** 第一段:訊息中心的對話清單(大頭像 + 預覽兩行;時間、未讀數在行尾;每一列滑過 / 鍵盤走到才出現同一顆「⋯」)。 */
-function ConversationActionsPanel() {
-  return (
-    <div className="w-[360px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
-      <ul aria-label="最近的對話" className="flex flex-col">
-        {CONVERSATIONS.map((c) => (
-          // group/row:列的 hover 群組(ItemSuffix hoverGroup="row")
-          <li key={c.id} className={cn('group/row flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
-            <ItemAvatar mode="block" src={avatarSrc(c.name, 64)} alt={c.name} />
-            <ItemContent
-              className="flex-1"
-              label={c.name}
-              labelClassName="font-medium"
-              labelEndContent={c.external ? <Tag size="sm">外部</Tag> : undefined}
-              labelLineEndContent={c.time}
-              description={c.preview}
-              descriptionWrap={false}
-              descriptionLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
-              // 「⋯」收起時行尾就是最右端 → 與字的最小距離 = 面板的 loose(同第一段)
-              rowPaddingEnd="var(--layout-space-loose)"
-            />
-            {/* 只放一顆滑過才出現的列尾:大頭像 + 說明 → 它跟頭像那條線,出現時同一列的行尾藏起(ItemContent 自己做,不另寫);
-                與字的最小距離 = 面板的 loose、列距 12 → 兩個都傳(同第二段成員名單) */}
-            <ItemSuffix hoverReveal hoverGroup="row" rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">
-              <DemoMenu items={CONVERSATION_ACTIONS(c.name)}>
-                <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label={`與 ${c.name} 的對話:更多操作`} />
-              </DemoMenu>
-            </ItemSuffix>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
 const CHANNELS: { id: string; name: string; topic: string; unread: number }[] = [
   { id: 'design', name: 'design-system', topic: '元件規格與設計語言討論', unread: 4 },
   { id: 'frontend', name: 'frontend', topic: '前端架構、建置與效能', unread: 0 },
   { id: 'release', name: 'release-train', topic: '每週二發版排程與檢查清單', unread: 12 },
 ]
 
-/** 第二段:頻道清單(小圖示 + 名字 + 說明;未讀數在第一行行尾;每一列滑過 / 鍵盤走到才出現同一顆「⋯」)。 */
+/** ChannelActionsPanel:頻道清單(小圖示 + 名字 + 說明;未讀數在第一行行尾;每一列滑過 / 鍵盤走到才出現同一顆「更多」,跟未讀數並排)。 */
 function ChannelActionsPanel() {
   return (
     <div className="w-[360px] rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
@@ -2070,23 +2001,62 @@ function ChannelActionsPanel() {
   )
 }
 
-export const RowEndRevealSwap = {
-  name: '滑過才出現的操作:行尾讓位給列尾',
+export const RowEndPositions = {
+  name: '列後面的三個位置',
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="操作和時間不同高時，交替顯示"
-        note="滑過對話或用 Tab 移到「更多」，時間與未讀數會暫時隱藏，移開後再出現，讀屏軟體仍可讀出。若操作必須常駐，請把它放在時間右邊。"
+        title="跟著名字的標籤靠左，要逐列比較的資料靠右"
+        note="「外部」緊跟名字，空間不足時先縮短名字。時間和未讀數分別靠第一行與第二行的右緣，方便上下比較。"
       >
-        <ConversationActionsPanel />
+        {/* 搜尋與名單放在同一個有框的面板(示意用的訊息欄),名單本身不另外包框(只框一份清單,看起來會像選單)。
+            列照「頁面列表(以 slot 零件組)」:面板已留左右 → 列左右 0、頭像到文字 12;
+            預覽是要讀的句子 → 閱讀,上下 = 閱讀那一排的共用寫法、頭像查表 40、名字 medium */}
+        <ConversationPanel />
+        <ExampleCaption>沒有未讀訊息時，第二行右邊留空，時間仍排在同一欄。滑過對話或用 Tab 移到「更多」，時間與未讀數會暫時隱藏，移開後再出現，讀屏軟體仍可讀出。</ExampleCaption>
+      </TutorialRule>
+
+      <TutorialRule
+        title="整列的操作跟頭像對齊"
+        note="移除會影響整列，所以把 × 放在列尾，對齊頭像中心。邀請欄和名單放在同一個有框的面板裡,名單本身不另外包框，以免看起來像選單。按 × 不會直接移除，這裡沒有草稿可以反悔，必須先確認。要按「儲存」才生效的表單，就直接拿掉、不跳確認。"
+      >
+        <MemberListPanel />
+      </TutorialRule>
+
+      <TutorialRule
+        title="時間和操作都要顯示時，放在同一行"
+        note="把 24px 的「更多」按鈕放在時間右邊。即使說明換行，按鈕也不會移到兩行中間。比較第二列與其他列的時間和按鈕位置。"
+      >
+        {/* 面板同第一段(示意用的通知欄:搜尋與名單一個框);列同第一段(通知內容是要讀的句子 → 閱讀)。時間包一層 span:行尾盒裡每一樣東西各是一個元素(量測閘逐樣量) */}
+        <NotificationPanel />
       </TutorialRule>
 
       <TutorialRule
         title="操作和未讀數同高時，可以並排"
-        note="頻道的小圖示和操作都對齊第一行。滑過時可以直接在未讀數旁顯示「更多」。滑過不同頻道，確認未讀數一直可見。"
+        note="頻道的小圖示和操作都對齊第一行，滑過時直接在未讀數旁顯示「更多」。滑過不同頻道，確認未讀數一直可見。"
       >
         <ChannelActionsPanel />
       </TutorialRule>
+
+      <TutorialRule
+        title="超過 24px 的選單對齊兩行中間"
+        note="即使沒有頭像，高於 24px 的選單也要對齊名字與說明的中間。較小的箭頭或開關則對齊第一行。"
+      >
+        <NotificationSettingsCard />
+        <ExampleCaption>目前的值直接顯示在選單上。各列選單同寬、靠右對齊。</ExampleCaption>
+      </TutorialRule>
     </TutorialPage>
+  ),
+}
+
+// 只供量測(hover-reveal-no-reserve-invariant.mjs 量行尾讓位與並排):讀者看「列後面的三個位置」
+export const RowEndRevealSwap = {
+  name: '滑過才出現的操作:行尾讓位給列尾',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-col items-start gap-[var(--layout-space-loose)]">
+      <ConversationPanel />
+      <ChannelActionsPanel />
+    </div>
   ),
 }

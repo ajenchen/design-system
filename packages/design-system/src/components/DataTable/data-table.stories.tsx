@@ -609,10 +609,8 @@ const IMPORT_PREVIEW_ERRORS: Record<string, string | string[]> = {
   '3:member': 'Email 格式不正確(缺少網域)',
   '4:department': ['找不到部門「行銷二部」', '請改成組織裡已有的部門,或先建立這個部門'],
 }
-// 測試專用:讀者看「欄位錯誤訊息」;這一則給 data-table-invariants 與 reading-context-invariant 量。
 export const CellErrorsImportPreview: Story = {
   name: '匯入名單（有提示的列靠上對齊）',
-  tags: ['test-only'],
   parameters: {
     docs: { description: { story: '沒有換行欄，也不能就地編輯時，頭像、姓名和其他欄沿整列中線對齊。第 3、4 行有匯入錯誤，第 5 行提示角色即將更新，只有這三列靠上對齊。錯誤由 `cellErrors` 提供，自訂提示用 `getRowHasExtraContent` 標記。' } },
   },
@@ -1785,7 +1783,7 @@ export const CellErrors: Story = {
   render: () => (
     <CellErrorsDemo>
       <DocText>
-        只有出錯的列會加高，並靠上對齊。試著把 PRD-002 的數量改成正整數，兩則提示會在編輯時隱藏，儲存後清除。格子裡放自己的提示時，用 <code>getRowHasExtraContent</code> 標出那幾列。
+        只有出錯的列會加高。試著把 PRD-002 的數量改成正整數，兩則提示會在編輯時隱藏，儲存後清除。
       </DocText>
     </CellErrorsDemo>
   ),

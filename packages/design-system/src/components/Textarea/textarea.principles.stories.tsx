@@ -87,29 +87,3 @@ export const UsageGuidance: Story = {
     )
   },
 }
-
-// ── 多行唯讀保留底色與內距(textarea.spec.md「Readonly 特例」)──────────────
-
-export const ReadonlyRule: Story = {
-  name: '單行和多行的唯讀樣式',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule title="多行留言保留閱讀區" note="底色和內距標出整段留言的範圍，讓它和表單說明分開。">
-        <Textarea
-          mode="readonly"
-          defaultValue={'感謝客服協助，退款三天內就入帳了。\n\n建議把退款入口放在訂單頁最上方，第一次找了很久。'}
-          rows={4}
-          aria-label="已送出的留言（唯讀）"
-        />
-      </TutorialRule>
-
-      <TutorialRule title="單行網址用唯讀 Input" note="只有一行時，網址可直接和其他欄位的值對齊。">
-        <Input
-          mode="readonly"
-          defaultValue="https://github.com/user/repo"
-          aria-label="已送出的網址（唯讀）"
-        />
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}

@@ -1,7 +1,7 @@
 // @story-baseline: packages/design-system/src/patterns/header-canonical/header-canonical.stories.tsx#WithTabs(「固定顯示」的頁首 = 公開的 ChromeHeader,標題 h2 text-body-lg font-medium —— 嵌在 docs 頁裡的示範頁首不得再出一個 h1)
 // @story-history: hasVariants/hasInteractiveStates 的 canonical core stories(AllVariants / States)
 //   集中在 anatomy.stories.tsx 的 ColorMatrix + StateBehavior(Inspector 互動);本 showcase
-//   提供真實業務 scenario(部署 / 系統警示)而非 trait grid 重複展示。
+//   提供真實業務 scenario(新版本上線 / 系統維護)而非 trait grid 重複展示。
 import { useState } from 'react'
 import type { Meta } from '@storybook/react-vite'
 import { RefreshCw, Share2 } from 'lucide-react'
@@ -20,6 +20,30 @@ const meta: Meta = {
   },
 }
 export default meta
+
+// 有新版本可用:文案同設計規格「狀態行為」那一則;重新整理後頁面就是新版,通知不會再出現
+function NewVersionAlert() {
+  const [shown, setShown] = useState(true)
+  if (!shown) return null
+  return (
+    <Alert
+      variant="info"
+      title="新版本已上線，重新整理後即可使用"
+      onDismiss={() => setShown(false)}
+      endContent={<Button size="xs" variant="tertiary" onClick={() => setShown(false)}>重新整理</Button>}
+    />
+  )
+}
+
+export const WithAction = {
+  name: '附操作按鈕',
+  parameters: { docs: { description: { story: '操作放在右側，用最小的文字按鈕。通知可以關閉時，按鈕和 × 之間會自動出現分隔線。' } } },
+  render: () => (
+    <div className="max-w-xl">
+      <NewVersionAlert />
+    </div>
+  ),
+}
 
 function DeployCommitAlert() {
   const [shown, setShown] = useState(true)
@@ -41,9 +65,10 @@ function DeployCommitAlert() {
   )
 }
 
+// 只供量測(overlay-header-actions、row-suffix-first-line 量兩顆圖示鈕加 × 的一組,視覺標準圖也用):讀者看「附操作按鈕」
 export const CornerActionGroup = {
   name: '右上角操作群組',
-  parameters: { docs: { description: { story: '分享後保留通知，重新整理後收起通知。關閉按鈕旁的分隔線會自動出現。' } } },
+  tags: ['test-only'],
   render: () => (
     <div className="max-w-lg">
       <Toaster />

@@ -16,8 +16,6 @@ type Story = StoryObj
 
 // Fixed local date keeps rendered states deterministic across run dates and time zones.
 const STORY_TODAY = new Date(2026, 6, 15)
-const storyDate = (day: number) =>
-  new Date(STORY_TODAY.getFullYear(), STORY_TODAY.getMonth(), day)
 
 const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap' })
 
@@ -43,6 +41,7 @@ export const UsageGuidance: Story = {
           <TutorialList>
             <li>產品不直接放 DateGrid。欄位選日期用 DatePicker，行事曆側欄要一直顯示月曆，用 <StoryLink kind="Design System/Components/Calendar/展示" name="側欄:導覽小月曆與來源">CalendarDateNavigator</StoryLink>。</li>
             <li>生日只選一天，用 single。可出席的日子能跳著選，用 multiple。報表期間選兩端並包含中間每一天，用 range。三種選法並排在<StoryLink kind="Design System/Internal/DateGrid/設計規格" name="狀態行為">狀態行為</StoryLink>。</li>
+            <li>不能選的日子底下有灰色圓圈，看 DatePicker 的<StoryLink kind="Design System/Components/DatePicker/展示" name="不可選日期:門市維修預約">不可選日期</StoryLink>。</li>
           </TutorialList>
         </UsageSection>
         <UsageSection kind="whenNot">
@@ -57,33 +56,6 @@ export const UsageGuidance: Story = {
             </Demo>
           </TutorialRule>
         </UsageSection>
-      </TutorialPage>
-    )
-  },
-}
-
-export const VisualTokenRule: Story = {
-  name: '辨認今天、已選日和停用日',
-  render: () => {
-    const [delivery, setDelivery] = useState<Date | undefined>(storyDate(18))
-    return (
-      <TutorialPage>
-        <TutorialRule
-          title="把今天和選定的日期分開標示"
-          note="今天固定有底線，實心底色跟著選取移動。試著把到貨日改成今天，兩個標記都會保留。"
-        >
-          <Demo title="預計到貨日（今天是 7 月 15 日，之前的日期不可選）">
-            <DateGrid
-              mode="single"
-              selected={delivery}
-              onSelect={setDelivery}
-              defaultMonth={STORY_TODAY}
-              today={STORY_TODAY}
-              locale={zhTW}
-              disabled={{ before: STORY_TODAY }}
-            />
-          </Demo>
-        </TutorialRule>
       </TutorialPage>
     )
   },

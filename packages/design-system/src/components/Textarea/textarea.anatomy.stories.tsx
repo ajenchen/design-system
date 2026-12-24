@@ -1,5 +1,5 @@
 // @anatomy-rationale: 規則主人 = textarea.spec.md(2026-12-23 複查)
-//   StateBehavior N/A — 聚焦、錯誤、唯讀、停用跟所有輸入欄位相同,看 Field 規格 StateBehavior 與 Field 展示 ValueInsteadOfControl;多行唯讀保留底色是 Textarea 自己的,在設計原則 ReadonlyRule。
+//   StateBehavior N/A — 聚焦、錯誤、唯讀、停用跟所有輸入欄位相同,看 Field 規格 StateBehavior 與 Field 展示 ValueInsteadOfControl;多行唯讀保留底色是 Textarea 自己的,在 ModeMatrix。
 //   ColorMatrix N/A — 各狀態的底色、邊框、文字色跟所有輸入欄位相同,看 Field 規格 ColorMatrix。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Textarea } from './textarea'
@@ -120,7 +120,7 @@ export const ModeMatrix: Story = {
           aria-label="專案意見（展示）"
         />
       </ExampleSection>
-      <ExampleSection title="唯讀（readonly）" description="保留底色和內距。文字可以選取、複製。">
+      <ExampleSection title="唯讀（readonly）" description="保留底色和內距，標出整段文字的範圍。文字可以選取、複製。">
         <Textarea
           mode="readonly"
           rows={3}

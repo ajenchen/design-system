@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { LiveFileUpload } from './_file-upload-demo'
-import { Field, FieldGroup, FieldLabel } from '@/design-system/components/Field/field'
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -28,7 +28,7 @@ export const UsageGuidance: Story = {
         <DocText>從裝置選檔或接收拖放時，先決定一次收幾個檔案，再決定下一批如何處理。</DocText>
         <TutorialList>
           <li><StoryLink kind="Design System/Components/FileUpload/展示" name="單檔上傳">履歷</StoryLink>只取第一個合格檔案，新檔取代舊檔。</li>
-          <li><StoryLink kind="Design System/Components/FileUpload/展示" name="附件清單與移除">工作附件</StoryLink>允許多選，每批檔案接在原有清單後面。</li>
+          <li><StoryLink kind="Design System/Components/FileUpload/展示" name="頁首開檔與列上動作">議題附件</StoryLink>允許多選，每批檔案接在原有清單後面。</li>
           <li>拒收時用 <code>onReject</code> 指出檔名和原因。試著分別把 JPG 和超過 5 MB 的 PDF 拖進履歷欄位，對照格式與大小限制。</li>
         </TutorialList>
 
@@ -46,7 +46,7 @@ export const UsageGuidance: Story = {
 
         <TutorialRule
           title="填寫表單時，用按鈕附檔"
-          note="附件只是表單裡的一欄，放一顆按鈕就夠，不需要另占一整塊拖放空間。選好的檔案列在按鈕下方。"
+          note="附件只是表單裡的一欄，放一顆按鈕就夠，不需要另占一整塊拖放空間。選好的檔案列在按鈕下方。按鈕不會顯示檔案限制，有格式或容量限制，就寫在欄位說明。"
         >
           <FieldGroup className="w-full">
             <Field>
@@ -55,7 +55,8 @@ export const UsageGuidance: Story = {
             </Field>
             <Field>
               <FieldLabel>身分證照片</FieldLabel>
-              <LiveFileUpload variant="button" buttonLabel="附上照片" accept="image/*" />
+              <LiveFileUpload variant="button" buttonLabel="附上照片" accept=".jpg,.jpeg,.png" />
+              <FieldDescription>可選 JPG 或 PNG</FieldDescription>
             </Field>
           </FieldGroup>
         </TutorialRule>

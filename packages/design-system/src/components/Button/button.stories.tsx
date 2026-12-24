@@ -122,9 +122,10 @@ export const StandaloneLink: Story = {
 const SETTINGS_MENU = ['通知設定', '帳號設定']
 
 // ── Icon-only ──────────────────────────────────────────────────
-
+// 量測依據 visual-assertions.json、overlay-story-contract-invariant.mjs(設定鈕的選單);讀者看的在設計規格「元件總覽」與「尺寸對照表」。
 export const IconOnly: Story = {
   name: '純圖示',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '滑過或用 Tab 停在按鈕上，會出現它的名稱。名稱寫在 `aria-label`，讀屏念的也是這一句。' } } },
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">

@@ -2,13 +2,13 @@
 // SplitButton 只有一個決策維度(這個動作有沒有「最常用的那一個」加上幾種同類做法),四型與接縫住設計規格頁。
 // @overlay-open-skip: 這一頁教的是該用哪一種鈕(收起時的樣子);選單打開的樣子看展示頁「開啟狀態」,預設打開會蓋住旁邊的對照(2026-12-22)。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { ChevronDown, Copy, FileSpreadsheet, FileText, LayoutTemplate, MoreVertical, Pencil, Plus, Trash2, Upload } from 'lucide-react'
+import { ChevronDown, Copy, FileSpreadsheet, FileText, MoreVertical, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { SplitButton } from './split-button'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
  * SplitButton 設計原則 —— 何時用 / 何時不用 / 和相近元件怎麼選。完整規則見 `split-button.spec.md`。
@@ -21,14 +21,6 @@ export default meta
 type Story = StoryObj
 
 const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap' })
-
-/** 建立任務的其他做法(同一件事) */
-const CreateMenu = () => (
-  <>
-    <DropdownMenuItem startIcon={LayoutTemplate}>從範本建立</DropdownMenuItem>
-    <DropdownMenuItem startIcon={Upload}>從 CSV 匯入</DropdownMenuItem>
-  </>
-)
 
 /** 匯出報表的其他格式(同一件事) */
 const ExportMenu = () => (
@@ -55,13 +47,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <TutorialRule
-          title="最常用的做法一鍵完成，其他做法收進箭頭"
-          note="大多數時候使用者只是要一筆空白任務，點左半就建立；偶爾要從範本或匯入，才打開箭頭。"
-        >
-          <SplitButton variant="primary" startIcon={Plus} menuLabel="更多建立方式" menu={<CreateMenu />}>建立任務</SplitButton>
-          <ExampleCaption>選單裡都是「建立任務」的其他做法，左半永遠是最常用的那一個。</ExampleCaption>
-        </TutorialRule>
+        <DocText>最常用的做法放左半，按一下就完成。同一件事的其他做法收進箭頭，例如<StoryLink kind="Design System/Components/SplitButton/展示" name="建立任務">建立任務</StoryLink>：多半只要一筆空白任務，偶爾才從範本或 CSV 匯入。</DocText>
         <TutorialRule
           title="次要的動作沿用預設外觀"
           note="匯出和旁邊的「篩選」同一等級，不指定 variant 就是 tertiary。整頁最主要的動作才用 primary。"

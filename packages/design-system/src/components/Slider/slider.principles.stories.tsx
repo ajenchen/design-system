@@ -39,7 +39,7 @@ export const UsageGuidance: Story = {
           </TutorialRule>
           <TutorialList>
             <li>音量、亮度等可邊調邊確認效果的設定，用一個把手即可。</li>
-            <li>每次變更都要重新查詢時，先顯示預覽，等<StoryLink kind="Design System/Components/Slider/展示" name="放開把手後套用價格上限">放開把手再套用</StoryLink>。</li>
+            <li>每次變更都要重新查詢時，拖動時只更新數值，等<StoryLink kind="Design System/Components/Slider/展示" name="放開把手後套用價格上限">放開把手再查詢</StoryLink>。</li>
           </TutorialList>
         </UsageSection>
         <UsageSection kind="whenNot">

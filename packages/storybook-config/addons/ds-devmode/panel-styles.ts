@@ -22,7 +22,7 @@ export const panelStyles = `
   & button:disabled {cursor:default;opacity:.5}
   & button:focus-visible, & summary:focus-visible, & input:focus-visible {outline:2px solid var(--link);outline-offset:1px}
   & code, & pre {font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;color:inherit}
-  & .bar, & .path, & .row, & .segment, & .head, & .parts, & .part-list, & .pager, & .edges {display:flex;align-items:center;gap:6px}
+  & .bar, & .path, & .origin, & .row, & .segment, & .head, & .parts, & .part-list, & .pager, & .edges {display:flex;align-items:center;gap:6px}
   & .bar {padding:7px var(--gutter);border-bottom:1px solid var(--line);position:relative;z-index:3;flex-wrap:wrap;background:var(--paper)}
   & .segment {background:var(--tint);border-radius:7px;padding:2px;gap:1px}
   & .segment button {white-space:nowrap;padding:3px 7px;min-height:24px;font-size:12px;font-weight:500;color:var(--sub)}
@@ -46,6 +46,7 @@ export const panelStyles = `
   & .path strong {font-weight:670;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none}
   & .component {flex:0 1 auto;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   & .path .component {min-width:56px}
+  & .origin {flex-wrap:wrap;margin-top:4px;padding-left:24px}
   & .dims {color:var(--sub);white-space:nowrap;flex:none}
   & .trail {display:grid;gap:1px;max-height:195px;overflow:auto;margin-block:6px;border:1px solid var(--line);border-radius:7px;padding:4px}
   & .trail button, & .trail [aria-current] {display:flex;align-items:center;justify-content:start;gap:6px;text-align:left;padding:5px 8px}
@@ -53,12 +54,13 @@ export const panelStyles = `
   & .trail [aria-current] .component {background:var(--paper)}
   & .trail small {color:var(--sub);margin-left:auto;white-space:nowrap;font-size:11px}
   & .trail code {color:var(--sub);font-size:11px}
+  & .trail .name ~ * {flex:none}
   & .parts {margin-top:7px;gap:9px}
   & .parts > .note {white-space:nowrap;flex:none}
   & .part-list {flex-wrap:wrap;flex:1}
   & .part-list button {max-width:100%;gap:6px;border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-weight:550}
   & .part-list svg {color:var(--token)}
-  & .part-list span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  & .part-list span, & .trail .name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   & .part-list small {flex:none;color:var(--sub);white-space:nowrap;font-size:11px;font-weight:400}
   & .pager {gap:2px;color:var(--sub)}
   & .pager button {font-size:18px;line-height:1;min-width:24px}
@@ -141,7 +143,8 @@ export const panelStyles = `
   .ds-devmode-root .bar {position:sticky;top:0;gap:10px;padding-block:6px}
   .ds-devmode-root .layers {display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:6px}
   .ds-devmode-root .path {max-width:44%}
-  .ds-devmode-root .parts {flex:1;min-width:0;margin:0;border-left:1px solid var(--line);padding-left:16px}
+  .ds-devmode-root .origin {margin:0;padding:0}
+  .ds-devmode-root .parts {flex:1 1 200px;min-width:0;margin:0;border-left:1px solid var(--line);padding-left:16px}
   .ds-devmode-root .trail {order:3;flex-basis:100%;margin:0}
   .ds-devmode-root .part-list button {max-width:200px}
   .ds-devmode-root .grid {grid-template-columns:minmax(282px,30%) minmax(0,1fr) minmax(0,1fr)}

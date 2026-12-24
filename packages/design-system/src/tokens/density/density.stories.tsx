@@ -60,7 +60,7 @@ export const Overview: Story = {
             <Page mode="lg" />
           </div>
           <DocText>只增加間距時，用 <code>data-density="lg"</code> 搭配 <code>data-ui-size="md"</code>。欄位和按鈕維持原高，<StoryLink kind="Design System/Tokens/LayoutSpace" name="總覽">頁面留白</StoryLink>依寬鬆密度調整。</DocText>
-          <DocText>各尺寸在兩種密度下的實際高度，見<StoryLink kind="Design System/Tokens/UiSize" name="產品對齊用的共用尺寸">共用尺寸對照表</StoryLink>。</DocText>
+          <DocText>各尺寸在兩種密度下的實際高度，見<StoryLink kind="Design System/Tokens/UiSize" name="總覽">共用尺寸對照表</StoryLink>。</DocText>
         </TutorialSection>
       </TutorialPage>
       <Toaster />

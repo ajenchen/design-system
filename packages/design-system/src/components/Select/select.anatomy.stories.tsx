@@ -195,6 +195,7 @@ const InspectorInner = () => {
   const [size, setSize] = useState<SizeKey>('md')
   const [error, setError] = useState(false)
   const [clearable, setClearable] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [hasStartIcon, setHasStartIcon] = useState(false)
   const [value, setValue] = useState<string>('active')
 
@@ -247,6 +248,15 @@ const InspectorInner = () => {
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
+          <SpecLabel className="w-16 shrink-0">Loading</SpecLabel>
+          {/* 目前值正在儲存或讀取:轉圈排在箭頭左側,仍可改選;唯讀與停用不會有這個狀態 */}
+          <SegmentedControl size="sm" aria-label="Loading" value={loading && mode === 'edit' ? 'on' : 'off'} onValueChange={(v) => setLoading(v === 'on')}>
+            <SegmentedControlItem value="off">off</SegmentedControlItem>
+            <SegmentedControlItem value="on" disabled={mode !== 'edit'}>on</SegmentedControlItem>
+          </SegmentedControl>
+          {mode !== 'edit' && <SpecLabel>僅 edit 模式有效</SpecLabel>}
+        </div>
+        <div className="flex items-center gap-2">
           <SpecLabel className="w-16 shrink-0">startIcon</SpecLabel>
           <SegmentedControl size="sm" aria-label="startIcon" value={hasStartIcon && !isTag ? 'on' : 'off'} onValueChange={(v) => setHasStartIcon(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
@@ -267,6 +277,7 @@ const InspectorInner = () => {
               size={size}
               error={error}
               clearable={clearable}
+              loading={loading && mode === 'edit'}
               startIcon={hasStartIcon ? Flag : undefined}
               options={statusOptions}
               value={value}

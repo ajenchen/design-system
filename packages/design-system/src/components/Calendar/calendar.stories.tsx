@@ -96,38 +96,6 @@ const nextMonth = nextMonthStart.getFullYear() + '-' + String(nextMonthStart.get
 //(頂 = 規則 2:第一個是工具列的按鈕 → tight;底 = 規則 4:格子區標 bounded → loose),左右照規則 1 由外層給 loose(calendar.spec.md「外殼」四周距離)。
 const LOCALE = 'zh-TW'
 
-/**
- * 團隊行事曆
- * 本月會議 / deadline / 休假,多事件類型用 color 區隔。
- * 事件能開到哪一層由產品逐筆決定:可改(預設)、只能看(`eventDetail.isEditable` 回 false;控制面板「客戶會議只能看」)、只做標記(單筆 `readOnly`,公司創立紀念日)。
- */
-export const TeamCalendar: Story = {
-  name: '團隊行事曆',
-  args: { customerViewOnly: false },
-  argTypes: { customerViewOnly: { name: '客戶會議只能看', control: 'boolean' } },
-  parameters: {
-    controls: { include: ['客戶會議只能看'] },
-    docs: {
-      description: {
-        story:
-          '比較 7 月 7 日的設計審查、20 至 22 日的休假和 3 日的公司紀念日。會議可開啟詳情修改，休假以長條跨日顯示，紀念日只做標記。客戶會議若由業務部共享、你沒有修改權限，開啟「客戶會議只能看」，詳情照開，欄位不能改。',
-      },
-    },
-  },
-  render: ({ customerViewOnly }) => (
-    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
-      <CalendarDemo
-        defaultReferenceDate={now}
-        today={now}
-        events={teamEvents}
-        locale={LOCALE}
-        categories={TEAM_CATEGORIES}
-        isEditable={(event) => !(customerViewOnly && event.categoryId === 'customer')}
-      />
-    </div>
-  ),
-}
-
 // 團隊行事曆的類別(eventDetail.categories:{ id, name, color };詳情「類別」欄 = 類別名 Tag,選了類別事件顏色跟著換)【COLORFIELD(定)】
 const TEAM_CATEGORIES = [
   { id: 'meeting', name: '內部會議', color: 'blue' },
@@ -193,21 +161,55 @@ const weekEvents: CalendarEvent[] = [
  */
 export const TeamWeekView: Story = {
   name: '團隊行事曆:切換日、週、月、議程',
-  args: { weekComingSoon: false },
-  argTypes: { weekComingSoon: { name: '週檢視還沒開放', control: 'boolean' } },
+  args: { customerViewOnly: false, weekComingSoon: false },
+  argTypes: { customerViewOnly: { name: '客戶會議只能看', control: 'boolean' }, weekComingSoon: { name: '週檢視還沒開放', control: 'boolean' } },
   parameters: {
-    controls: { include: ['週檢視還沒開放'] },
+    controls: { include: ['客戶會議只能看', '週檢視還沒開放'] },
     docs: {
       description: {
         story:
-          '週三 9:30 有四場會議重疊。週檢視的欄寬放不下時，按「+N」查看同時段的事件。切到「日」，重疊的會議有更多空間並排。切到「議程」，從今天起依序列出七天內的行程，跳過沒有事件的日子。某種檢視還沒開放時先停用，滑過或聚焦會說明原因。',
+          '週三 9:30 有四場會議重疊，放不下的收進「+N」，按下可查看。切到「日」，重疊的會議有更多空間並排。切到「月」，週三也有「+N」，從清單點一筆看詳情，清單會留在原處。切到「議程」，從今天起依序列出七天內的行程，跳過沒有事件的日子。某種檢視還沒開放時先停用，滑過或聚焦會說明原因。客戶會議由業務部共享、你不能改時，開啟「客戶會議只能看」，詳情照開，欄位不能改。',
       },
     },
   },
-  render: ({ weekComingSoon }) => (
+  render: ({ customerViewOnly, weekComingSoon }) => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       {/* 換一種就重新掛載:一開始停在哪個檢視只在掛載時讀一次;週檢視停用時停在日檢視 */}
-      <CalendarDemo key={String(weekComingSoon)} defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={weekComingSoon ? VIEWS_WEEK_LATER : ALL_VIEWS} defaultView={weekComingSoon ? 'day' : 'week'} />
+      <CalendarDemo key={String(weekComingSoon)} defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={weekComingSoon ? VIEWS_WEEK_LATER : ALL_VIEWS} defaultView={weekComingSoon ? 'day' : 'week'} isEditable={(event) => !(customerViewOnly && event.categoryId === 'customer')} />
+    </div>
+  ),
+}
+
+/**
+ * 團隊行事曆
+ * 本月會議 / deadline / 休假,多事件類型用 color 區隔。
+ * 事件能開到哪一層由產品逐筆決定:可改(預設)、只能看(`eventDetail.isEditable` 回 false;控制面板「客戶會議只能看」)、只做標記(單筆 `readOnly`,公司創立紀念日)。
+ */
+// 標準圖(visual-assertions.json)、calendar-month-invariant.mjs、overlay-story-contract-invariant.mjs 都開這一則;讀者看「團隊行事曆:切換日、週、月、議程」
+export const TeamCalendar: Story = {
+  name: '團隊行事曆',
+  tags: ['test-only'],
+  args: { customerViewOnly: false },
+  argTypes: { customerViewOnly: { name: '客戶會議只能看', control: 'boolean' } },
+  parameters: {
+    controls: { include: ['客戶會議只能看'] },
+    docs: {
+      description: {
+        story:
+          '比較 7 月 7 日的設計審查、20 至 22 日的休假和 3 日的公司紀念日。會議可開啟詳情修改，休假以長條跨日顯示，紀念日只做標記。客戶會議若由業務部共享、你沒有修改權限，開啟「客戶會議只能看」，詳情照開，欄位不能改。',
+      },
+    },
+  },
+  render: ({ customerViewOnly }) => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <CalendarDemo
+        defaultReferenceDate={now}
+        today={now}
+        events={teamEvents}
+        locale={LOCALE}
+        categories={TEAM_CATEGORIES}
+        isEditable={(event) => !(customerViewOnly && event.categoryId === 'customer')}
+      />
     </div>
   ),
 }
@@ -268,7 +270,7 @@ const sharedEvents: CalendarEvent[] = [
   { id: 'sales1', title: '宏達工業季度回顧', start: `${thisMonth}-16T14:00`, end: `${thisMonth}-16T15:30`, color: 'orange', categoryId: 'customer', location: '宏達工業 桃園廠', description: '業務部主持:回顧 Q2 出貨與下一季報價,產品團隊列席回答結帳流程的問題。', metadata: { calendar: SALES_CALENDAR } },
   { id: 'sales2', title: '經銷商年度大會', start: `${thisMonth}-22`, end: `${thisMonth}-24`, color: 'orange', allDay: true, categoryId: 'customer', location: '台北國際會議中心', metadata: { calendar: SALES_CALENDAR } },
 ]
-// 只供量測(calendar-month-invariant.mjs、calendar-detail-viewport-invariant.mjs):讀者在「團隊行事曆」切換「客戶會議只能看」
+// 只供量測(calendar-month-invariant.mjs、calendar-detail-viewport-invariant.mjs):讀者在「團隊行事曆:切換日、週、月、議程」切換「客戶會議只能看」
 export const SharedViewOnlyEvents: Story = {
   name: '團隊行事曆:共享進來的事件只能看',
   tags: ['test-only'],
@@ -400,8 +402,10 @@ const launchEvents: CalendarEvent[] = [
   { id: 'l7', title: '上線檢討會', start: `${thisMonth}-17T14:00`, end: `${thisMonth}-17T15:00`, color: 'blue' },
 ]
 
+// calendar-month-invariant.mjs 與 layout-body-edges-invariant.mjs 都開這一則;讀者在「團隊行事曆:切換日、週、月、議程」切到「月」看「+N」
 export const LaunchWeek: Story = {
   name: '產品上線週',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: {

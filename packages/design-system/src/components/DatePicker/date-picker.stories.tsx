@@ -37,18 +37,18 @@ function LiveDatePickerRange({ value: initial, ...rest }: React.ComponentProps<t
 /* ── 基本用法 ── */
 export const Default: Story = {
   name: '設定專案截止日',
-  args: { mode: 'edit', clearable: false, size: 'md' },
+  args: { mode: 'edit', needConfirm: false, clearable: false, size: 'md' },
   argTypes: {
     mode: { options: ['edit', 'view', 'readonly', 'disabled'], control: 'inline-radio' },
     size: { options: ['sm', 'md', 'lg'], control: 'inline-radio' },
   },
   parameters: {
-    controls: { include: ['mode', 'clearable', 'size'] },
-    docs: { description: { story: '選好日期就套用並關閉月曆。在 Controls 切換 mode，比較可編輯、純顯示、唯讀與停用。開啟 clearable 可清除期限，切換 size 可比較欄位大小。' } },
+    controls: { include: ['mode', 'needConfirm', 'clearable', 'size'] },
+    docs: { description: { story: '選好日期就套用並關閉月曆。開啟 needConfirm，要核對後按「確定」才套用。在 Controls 切換 mode，比較可編輯、純顯示、唯讀與停用。開啟 clearable 可清除期限，切換 size 可比較欄位大小。' } },
   },
-  render: ({ mode, clearable, size }) => (
+  render: ({ mode, needConfirm, clearable, size }) => (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
-      <LiveDatePicker mode={mode} value="2026-04-02" size={size} clearable={clearable} aria-label="專案截止日" />
+      <LiveDatePicker mode={mode} value="2026-04-02" size={size} needConfirm={needConfirm} clearable={clearable} aria-label="專案截止日" />
     </div>
   ),
 }
@@ -161,9 +161,10 @@ export const RangePicker: Story = {
   },
 }
 
-/* ── 錯誤狀態(form validation 表現)── */
+// 量測依據 field-text-left-edge-inventory.json、visual-assertions.json;讀者看的在 Field 展示「建立與更新時的表單驗證」、設計規格「元件總覽」與「選擇活動起訖時間」。
 export const WithError: Story = {
   name: '錯誤狀態',
+  tags: ['test-only'],
   parameters: {
     layout: 'fullscreen',
     docs: { description: { story: '畫面是按下送出後的結果：沒通過的欄位變紅，原因寫在欄位下方。改了日期，錯誤會先消失，下次送出再檢查。同一天的結束時間早於開始時間，月曆不會擋，要在送出時檢查。' } },
@@ -225,8 +226,10 @@ export const ShowTimePopoverOpen: Story = {
 }
 
 /* ── OpenSnapshot:needConfirm date-only(2026-07-05 D4 修 footer gate 死路)── */
+// 量測依據 field-text-left-edge-inventory.json;讀者看的在「設定專案截止日」的 needConfirm。
 export const NeedConfirmDateOnlyOpen: Story = {
   name: '確認合約生效日',
+  tags: ['test-only'],
   parameters: { docs: { description: { story: '合約生效日會影響計費。選好後先核對日期，再按「確定」套用。' } } },
   render: (_, { viewMode }) => {
     const [effectiveDate, setEffectiveDate] = React.useState('2026-08-01')
@@ -344,7 +347,7 @@ export const ShowTimeRangePopoverOpen: Story = {
   argTypes: { minuteStep: { options: [1, 15], control: 'inline-radio' } },
   parameters: {
     controls: { include: ['minuteStep', 'clearable'] },
-    docs: { description: { story: '先選開始的日期和時間，按「確定」換到結束。再選結束的日期和時間，按「確定」才套用。藍底是正在改的那一端，滑過另一天出現的藍框是改完後的期間。手機寬度下，時間欄排在月曆下面。將 minuteStep 設為 15 可改為每 15 分鐘一格。' } },
+    docs: { description: { story: '先選開始的日期和時間，按「確定」換到結束。再選結束的日期和時間，按「確定」才套用。藍底是正在改的那一端，滑過另一天出現的藍框是改完後的期間。手機寬度下，時間欄排在月曆下面。同一天的結束時間早於開始時間，月曆不會擋，要在送出時檢查。將 minuteStep 設為 15 可改為每 15 分鐘一格。' } },
   },
   render: ({ minuteStep, clearable }, { viewMode }) => {
     const [range, setRange] = React.useState<[string | null, string | null]>([

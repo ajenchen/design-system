@@ -14,7 +14,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <DocText>上下兩組設定之間用<StoryLink kind="Design System/Components/Separator/展示" name="水平">水平線</StoryLink>，同一列的資訊之間用<StoryLink kind="Design System/Components/Separator/展示" name="垂直">垂直線</StoryLink>。換成用聽的，兩邊連著念，還分得出是兩組嗎？</DocText>
+        <DocText>同一列的資訊之間用垂直線，上下換成另一段內容時用水平線，<StoryLink kind="Design System/Components/Separator/展示" name="文件資訊與內文">文件頁</StoryLink>兩種都用到。換成用聽的，兩邊連著念，還分得出是兩組嗎？</DocText>
         <TutorialList>
           <li>「12 頁，2.4 MB」描述同一份文件，連著念也聽得懂。保留預設值，讓螢幕閱讀器略過分隔線。</li>
           <li>兩區都沒有標題、只靠這條線分開時，聽不出換了主題。設 <code>decorative=&#123;false&#125;</code>，螢幕閱讀器才會念出分界。</li>

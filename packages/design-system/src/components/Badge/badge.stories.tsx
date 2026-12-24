@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { CircleHelp, Keyboard, Sparkles, UsersRound } from 'lucide-react'
+import { UsersRound } from 'lucide-react'
 import { Badge } from './badge'
 import { ItemContent, ItemIcon, ItemSuffix, ROW_TEXT_PADDING } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { cn } from '@/lib/utils'
@@ -20,7 +20,7 @@ const meta: Meta<typeof Badge> = {
 export default meta
 type Story = StoryObj<typeof Badge>
 
-// 聊天的未讀 = critical(badge.spec.md「具體場景對照」)。一份清單只放一種徽章:未讀數和更新圓點分開示範(BL-891)。
+// 聊天的未讀 = critical(badge.spec.md「具體場景對照」)。一份清單只放一種徽章(BL-891)。
 // 右邊只有徽章、沒有時間或人數 → 放列尾(row-suffix.spec.md「一翻兩瞪眼:這樣東西放哪」第 3 題)。
 const GROUPS = [
   { name: '結帳流程改版', topic: '付款頁與退款流程的設計討論', unread: 0 },
@@ -54,31 +54,6 @@ export const MaxCount: Story = {
           </li>
         )
       })}
-    </ul>
-  ),
-}
-
-const HELP_LINKS = [
-  { name: '說明中心', icon: CircleHelp, isNew: false },
-  { name: '新功能', icon: Sparkles, isNew: true },
-  { name: '鍵盤快捷鍵', icon: Keyboard, isNew: false },
-]
-export const UpdateDot: Story = {
-  name: '有新內容的提醒',
-  parameters: { docs: { description: { story: '只需要告訴使用者「有新內容」、不需要數量時用圓點。' } } },
-  render: () => (
-    <ul aria-label="說明" className="flex w-[240px] flex-col rounded-md border border-border bg-surface px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
-      {HELP_LINKS.map((h) => (
-        <li key={h.name} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
-          <ItemIcon icon={h.icon} />
-          <ItemContent className="flex-1" label={h.name} />
-          {h.isNew && (
-            <ItemSuffix rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">
-              <Badge dot variant="high" aria-label="有新功能" />
-            </ItemSuffix>
-          )}
-        </li>
-      ))}
     </ul>
   ),
 }

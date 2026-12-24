@@ -219,7 +219,7 @@ const HELD_CASES = [
   { name: '就地展開的觸發鈕', id: ACTION_STORY, trigger: '[data-probe="collapsible"]', how: 'toggle', hold: false },
   { name: '側欄列的動作鈕', id: SIDEBAR_STORY, trigger: 'button[aria-label="更多產品路線圖操作"]', how: 'click', hold: true },
   { name: '側欄當前項旁、滑過才出現的動作鈕(字色釘住)', id: SIDEBAR_STORY, prepare: '#storybook-root [data-sidebar="menu-button"]:has(+ button[aria-label="更多發布前檢查清單操作"])', trigger: 'button[aria-label="更多發布前檢查清單操作"]', how: 'click', hold: true },
-  { name: '分頁上的小鈕', id: 'design-system-components-tabs-展示--with-suffix', trigger: '#storybook-root button[aria-label="更多選項"]', how: 'click', hold: true },
+  { name: '分頁上的小鈕', id: 'design-system-components-tabs-展示--with-suffix', trigger: '#storybook-root button[aria-label="更多本週到期操作"]', how: 'click', hold: true },
   { name: '側欄收藏列的 ⋯(外包提示)', id: CASES[0].id, trigger: CASES[0].trigger, how: 'click', hold: true },
 ]
 // 第三題:side = 直接按那一顆;tree = 從 ⋯ 選單按,由 ⋯ 轉圈

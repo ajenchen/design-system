@@ -1,4 +1,4 @@
-// @story-trait-rationale: isInputLike -> Single — 最後一段還沒選人就送出:欄位變紅,下方寫出要做什麼,選了人就消失(form-validation.spec.md)。
+// @story-trait-rationale: isInputLike -> AssignOwner — 最後一段還沒選人就送出:欄位變紅,下方寫出要做什麼,選了人就消失(form-validation.spec.md)。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
@@ -88,8 +88,8 @@ const RequiredAssignee = () => {
   )
 }
 
-/* ── 單人（互動） ── */
-const SinglePicker = () => {
+/* ── 單人（互動） ── 「單人:四種模式(量測用)」多接唯讀、停用兩段(children) */
+const SinglePicker = ({ children }: { children?: (value: PersonValue | null) => React.ReactNode }) => {
   const [val, setVal] = React.useState<PersonValue | null>(samplePeople[0])
   return (
     <ExampleStack className="max-w-xs">
@@ -99,12 +99,7 @@ const SinglePicker = () => {
       <ExampleSection title="任務清單">
         <PeoplePicker mode="view" value={val} />
       </ExampleSection>
-      <ExampleSection title="唯讀欄位">
-        <PeoplePicker mode="readonly" value={val} />
-      </ExampleSection>
-      <ExampleSection title="停用欄位">
-        <PeoplePicker mode="disabled" value={val} />
-      </ExampleSection>
+      {children?.(val)}
       <ExampleSection title="還沒選人就送出">
         <RequiredAssignee />
       </ExampleSection>
@@ -112,10 +107,30 @@ const SinglePicker = () => {
   )
 }
 
-export const Single: Story = {
+export const AssignOwner: Story = {
   name: '單人',
-  parameters: { docs: { description: { story: '改選負責人，選單會收起，新的人取代原本那位，任務清單、唯讀和停用三段跟著換。Eric Tsai 正在休假，滑過他的名字或用方向鍵移到該列，可查看不能指派的原因。最後一段是必填欄位，選了人，紅框和提醒就消失。' } } },
+  parameters: { docs: { description: { story: '改選負責人，選單會收起，新的人取代原本那位，任務清單跟著換。Eric Tsai 正在休假，滑過他的名字或用方向鍵移到該列，可查看不能指派的原因。最後一段是必填欄位，選了人，紅框和提醒就消失。' } } },
   render: () => <SinglePicker />,
+}
+
+// 標準圖(visual-assertions.json)與 readonly-focus-pointer、searchable-field-keys、virtual-cursor-modality 三支檢查都開這一則;讀者看「單人」,四種模式看 Field 展示「四種模式怎麼選」
+export const Single: Story = {
+  name: '單人:四種模式(量測用)',
+  tags: ['test-only'],
+  render: () => (
+    <SinglePicker>
+      {(value) => (
+        <>
+          <ExampleSection title="唯讀欄位">
+            <PeoplePicker mode="readonly" value={value} />
+          </ExampleSection>
+          <ExampleSection title="停用欄位">
+            <PeoplePicker mode="disabled" value={value} />
+          </ExampleSection>
+        </>
+      )}
+    </SinglePicker>
+  ),
 }
 
 /* ── 停用某位成員(BL-059)── */
@@ -452,7 +467,7 @@ export const LoadingFirstOpen: Story = {
   ),
 }
 
-// 量測依據 menu-message-row-invariant.mjs;讀者看的在 Select「儲存選取結果」與設計規格「元件檢閱器」的 loading
+// 量測依據 menu-message-row-invariant.mjs;讀者看設計規格「元件檢閱器」的 loading
 export const ValueLoading: Story = {
   name: '值處理中(儲存)',
   tags: ['test-only'],

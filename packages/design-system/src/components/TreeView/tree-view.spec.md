@@ -304,7 +304,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon。箭頭本身就是共用
 
 **打字跳位**:焦點移到**下一個**名字以該字開頭的可見列(從目前這一列的下一列往後找,到底繞回第一列;折疊大小寫)。1 秒內連打多個字 = 以整串比對(「fr」→ Frontend);連打同一個字母而沒有名字以「bb」開頭時,退回在同字母的列之間輪流。`Space` 不算(它是選取)。依據 W3C APG Tree View(<https://www.w3.org/WAI/ARIA/apg/patterns/treeview/>)與 `ds-canonical/references/keyboard-model-canonical.md` 五條判準第 2 條;1 秒的累積窗與同字母退回是 AI 推導。
 
-**列被刪掉時焦點接力**:consumer 從資料裡拿掉節點時,焦點若在那一列、它的按鈕、或從它打開的 ⋯ 選單 / 確認框裡,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」,以畫面順序的可見列計(下一個可能是頂層節點、上一個可能就是父節點)。一次少掉好幾列(整個父節點不見、這一列與下一列同時不見)→ 從原本那一列往下找第一個還在的,往下都沒有才往上找。收合中的分支不算候選(整段子樹一起卸載,落點是收合的那個父節點)。刪到一個不剩 → 落在樹本身;產品清空後另外畫空狀態的,自己把焦點放到空狀態的主要動作,樹不搶。**不接力的兩種**:那一列只是搬到別層(⋯ 選單的移入 / 移出),或產品自己用 `focusAfterCollectionRemoval` 指定了落點。驗證 = `tree-view.stories.tsx`「刪除後焦點接力」(測試專用)。
+**列被刪掉時焦點接力**:consumer 從資料裡拿掉節點時,焦點若在那一列、它的按鈕、或從它打開的 ⋯ 選單 / 確認框裡,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」,以畫面順序的可見列計(下一個可能是頂層節點、上一個可能就是父節點)。一次少掉好幾列(整個父節點不見、這一列與下一列同時不見)→ 從原本那一列往下找第一個還在的,往下都沒有才往上找。收合中的分支不算候選(整段子樹一起卸載,落點是收合的那個父節點)。刪到一個不剩 → 落在樹本身;產品清空後另外畫空狀態的,自己把焦點放到空狀態的主要動作,樹不搶。**不接到下一列的兩種**:那一列只是搬到別層(⋯ 選單的移入 / 移出、產品自己的「移到…」對話框)→ 回到搬過去之後那一列的同一顆按鈕(見「點得到的替代路徑」);產品自己用 `focusAfterCollectionRemoval` 指定了落點 → 照產品的。驗證 = `tree-view.stories.tsx`「刪除後焦點接力」(測試專用)。
 
 焦點在**列上的按鈕**上:`→` / `←` 換下一顆 / 上一顆(最後一顆再按 `→` 不動,第一顆再按 `←` 回到這一列);`↑` / `↓` 回到上 / 下一列、`Home` / `End` 到第一 / 最後一列,會開選單的按鈕也一樣(開選單用 `Enter` / `Space`);`Enter` / `Space` = 按鈕自己的動作;`Tab` / `Shift+Tab` 一下就離開整棵樹。跟側欄、檔案清單同一張表,正本與決定來源 = `../../../ds-canonical/references/keyboard-model-canonical.md`「列上有小按鈕的一串」(user 2026-09-25 拍板)。
 
@@ -459,7 +459,7 @@ TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]`
 | 移出到上一層(`out`) | `Cmd/Ctrl+Shift+←` | 已在最外層 |
 
 - 選了 = 發同一個 `onDragEnd`、播同一句;停用項照 `../DropdownMenu/dropdown-menu.spec.md` 的 `disabledReason`(方向鍵停得到、滑過出原因、讀屏念),一律帶原因。選單打開時判斷每一項(讀當下畫出來的樹),選定那一刻再判斷一次才搬。
-- **搬完焦點**回到被移動那一列的 ⋯(鍵盤重排則回到被移動的列 —— 各回到自己的觸發點)。移入 / 移出換了上層、列連同 ⋯ 重掛 → 還給搬過去之後那一列的 ⋯(`lib/overlay-focus-return.ts` `replaceRemovedOpener`)。依據 Atlassian 拖放無障礙準則「focus should move to the original trigger element whenever possible」(https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines/ )。
+- **搬完焦點**回到被移動那一列的 ⋯(鍵盤重排則回到被移動的列 —— 各回到自己的觸發點)。移入 / 移出換了上層、列連同 ⋯ 重掛 → 還給搬過去之後那一列的 ⋯(`tree-view.tsx` 列卸載時的接力,跟「列被刪掉時焦點接力」同一支);產品自己的「移到…」對話框搬走的,同樣還給那一列打開對話框的那一顆【AI 推導:同一條】。依據 Atlassian 拖放無障礙準則「focus should move to the original trigger element whenever possible」(https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines/ )。
 - 選單畫在 body(portal),它的點擊與按下照元件樹冒到列上 —— 列只認 DOM 上落在列裡的那一下(`../../lib/pointer-press.ts` `pressLandedInDom`):點選單項不選列、不搶焦點,在選單項上按住拖動不拖起列(產品自己 ⋯ 裡的任何選單項同樣適用)。
 - **誰放 ⋯**(與 DataTable 同一套,`../DataTable/data-table.spec.md`「Row drag」):
   - 沒有自己動作(`inlineActions` / `inlineActionsSlot`)的列 → DS 補一顆只放搬移項的 ⋯(`ItemInlineActionButton` `MoreVertical` + Tooltip,讀屏名「更多操作」;出現時機同上「Hover-only Inline Actions」;停用列不畫)。

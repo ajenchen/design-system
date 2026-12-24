@@ -17,8 +17,8 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li>查無結果時，寫出搜尋詞，讓人<StoryLink kind="Design System/Components/Empty/展示" name="搜尋無結果">清除搜尋條件</StoryLink>。</li>
           <li>清單從來沒有資料時，說明第一步，讓人<StoryLink kind="Design System/Components/Empty/展示" name="空清單">建立第一筆任務</StoryLink>。</li>
-          <li>缺少存取權時，讓人<StoryLink kind="Design System/Components/Empty/展示" name="權限不足">聯絡專案擁有者</StoryLink>。</li>
           <li>整頁不存在、沒有權限或載入失敗時，放在主內容區，提供回首頁、申請權限或重新載入的按鈕，見<StoryLink kind="Design System/Components/AppShell/展示" name="整頁打不開 — 已刪除、沒有權限或載入失敗">整頁打不開的三種情況</StoryLink>。</li>
+          <li>卡片或面板裡的內容沒有權限看時，同樣要讓人申請權限，或聯絡擁有者。</li>
           <li>資料移到別處時，寫出去哪裡找，例如「你可以在『所有郵件』找到已封存的信件」。</li>
           <li>區塊已經有標題時，只寫一句說明，例如「今天的請款單都已審核完畢」。</li>
         </TutorialList>
