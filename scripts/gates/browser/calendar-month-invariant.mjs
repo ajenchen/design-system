@@ -67,6 +67,8 @@
  *         NT 寬度不夠時先留標題(展示「窄視窗(分割畫面)」):NT1 欄寬 ≤ 60 有時段列沒有時間、名稱照舊;NT2 掃欄寬 61–150(跨過門檻 134):≤ 134 沒有時間、135 起有,只切一次,
  *           而且只要寫了時間,標題至少看得到兩個字(門檻退回 60 時,61–134 這一段只剩時間、看不到標題 → 紅);
  *           NT3 滿 24 小時的有時段長條(「資料搬移」,橫跨三欄)看自己那一段的寬:欄寬 61 起就寫時間,≤ 60 照樣不寫。
+ *           唯讀的事件沒有讀屏名稱、也點不開(元件檢閱器 readOnlyEvents,欄寬 55 / 61 / 100 / 134 / 200,另量可點的那一支當對照):NT4 畫面不寫時間時讀屏照樣念得到時間;
+ *           NT5 沒畫時間時滑過的提示寫「時間 標題」(標題沒截斷也給),時間畫得下、標題沒截斷就沒有提示。
  *         CR 時間字與標題在透明列 / 滑過底上的對比 ≥ 4.5,淺色與深色各量(畫面合成後的畫素)。
  *         CT renderEventTile 回傳過大的內容裁在這一段的外層裡(格子不裁左右,由外層裁;「唯讀日期 × 自訂事件方塊」的 Tag 撐成 60 高、400 寬、不換行):
  *           CT1 外層下一列的位置點不到這個方塊、沒畫到;CT2 隔壁格點不到、沒畫到;CT3 F2 進方塊後外層自己的焦點框照樣畫在外面(外 3px 兩點聚焦前後變色)。
@@ -251,11 +253,12 @@ const SHARD = (() => {
 // 2026-12-02(BAR-2PX)色條改寬 2、離方塊左 / 上 / 下 2,兩種長相同一套;sourceStrip 13 個突變,仍在第 2 片。
 // 2026-12-09(BL-356 MIDNIGHT-EXTEND)新區塊 midnight(近午夜畫過 24:00:週 / 日 × 貼邊 / 不貼邊 × 兩種密度 + 日檢視沒有超出的那一天;6 個突變)放第 0 片;秒數見回報的 ⏱。
 // 2026-12-09(BL-356 同包 HOUR-LABEL-ON-LINE)views 多 1 格(V14 刻度字壓線)、2 個突變,仍在第 1 片。
+// 2026-12-24 新區塊 narrowReadOnly(唯讀的事件欄窄時的讀屏與提示;2 個突變)放第 2 片;秒數見回報的 ⏱。
 // 2026-12-22 讀回 CI run 51091757939:三片的步驟是 4.5 / 6.4 / 11.9 分,第 2 片超過 10 分 → 把它的 weekNumbers、moreList、viewShell、sourceStrip 拆成第 3 片(⏱ 合計約 370 秒)。
 const CALENDAR_MONTH_SHARDS = [
   ['squeeze', 'namesReadOnly', 'hideWeekends', 'bars', 'rowsFit', 'underlay', 'customTile', 'readOnlyHover', 'timeFormat', 'detail@0/3', 'weekdayHead', 'midnight'],
   ['scroll', 'keyboardStop', 'inspector', 'namesEnglish', 'loading', 'interaction', 'matrix', 'detail@1/3', 'views', 'dateFormat', 'todayFirst'],
-  ['layout', 'axe', 'namesClickable', 'narrow', 'scrollbar', 'segments', 'looks', 'narrowTime', 'contrast', 'detail@2/3'],
+  ['layout', 'axe', 'namesClickable', 'narrow', 'scrollbar', 'segments', 'looks', 'narrowTime', 'narrowReadOnly', 'contrast', 'detail@2/3'],
   ['weekNumbers', 'moreList', 'viewShell', 'sourceStrip'],
 ]
 /** 分片單位 → { block, i, m }('區塊名' = @0/1);寫法不對回 null */
@@ -377,6 +380,8 @@ const TITLE_SWEEP_COLS = [61, 70, 88, 100, 107, 119, 120, 130, 133, 134, 135, 13
 /** 寫了時間時,標題至少看得到幾個字(calendar.spec.md「窄寬度」:標題連兩個中文字都放不下就拿掉時間) */
 // @value-source: packages/design-system/src/components/Calendar/calendar.spec.md 「時間與標題並排時,標題連兩個中文字都放不下的最寬欄寬」
 const TITLE_MIN_CHARS = 2
+/** NT4 / NT5 量的欄寬:窄(55)、只留標題那一段的兩頭與中間(61 標題被截斷;100、134 標題放得下)、寫得下時間(200) */
+const READ_ONLY_COLS = [55, 61, 100, 134, 200]
 /** 窄寬掃描:欄寬 51…70(20 個寬度,跨過門檻),每個寬度連看幾幀 */
 const SWEEP_COLS = Array.from({ length: 20 }, (_, i) => 51 + i)
 const SWEEP_SAMPLES = 6
@@ -703,7 +708,7 @@ const currentDays = () => page.evaluate(() => [...document.querySelectorAll('[ro
  * 量它的外層 / 顏色層 / 色條 / 時間 / 第一個字的位置。以原始碼序列化傳入,不得引用外部變數。
  */
 const PIECE = ({ title, kind }) => {
-  const titleOf = (el) => { const t = el.querySelector('[data-calendar-time]'); return (t ? el.textContent.replace(t.textContent, '') : el.textContent).trim() }
+  const titleOf = (el) => { const t = el.querySelector('[data-calendar-time], [data-calendar-hidden-time]'); return (t ? el.textContent.replace(t.textContent, '') : el.textContent).trim() }
   const el = [...document.querySelectorAll('[role="grid"] [data-calendar-covers]')]
     .find((x) => titleOf(x) === title && (!kind || (kind === 'timed') === Boolean(x.querySelector('[data-calendar-accent]'))))
   if (!el) return null
@@ -2521,7 +2526,7 @@ const BLOCKS = {
       await hp.mouse.move(0, 0)
       await settle()
       const got = await hp.evaluate((titles) => {
-        const titleOf = (el) => { const t = el.querySelector('[data-calendar-time]'); return (t ? el.textContent.replace(t.textContent, '') : el.textContent).trim() }
+        const titleOf = (el) => { const t = el.querySelector('[data-calendar-time], [data-calendar-hidden-time]'); return (t ? el.textContent.replace(t.textContent, '') : el.textContent).trim() }
         const out = {}
         for (const title of titles) {
           out[title] = [...document.querySelectorAll('[role="grid"] [data-calendar-covers]')].filter((el) => titleOf(el) === title).map((el) => {
@@ -2799,6 +2804,51 @@ const BLOCKS = {
     check('NT3', long0.time === null && longWrong.length === 0,
       `「資料搬移」(滿 24 小時、橫跨三欄):欄寬 ${fmtPx(c0)} 時間 ${long0.time?.text ?? '無'}、欄寬 ${TITLE_SWEEP_COLS[0]} 起沒寫時間的寬度 ${longWrong.map((w) => `${w.target}(${w.long.time ?? '無'})`).join('、') || '0 個'}(規格:跨日長條看自己那一段的寬;欄寬 ≤ ${NARROW_MAX} 一律不寫)`)
   },
+  // ── 欄窄沒畫時間時,唯讀的事件還拿得到時間(元件檢閱器「設計審查」上午10:00;readOnlyEvents 開 / 關)──
+  // NT4 讀屏:唯讀 = 每個欄寬念的字都一樣「上午10:00設計審查」(頁面算好的讀屏樹,不讀 class 或屬性);可點 = 名稱照舊「設計審查,上午10:00」、沒有另外只給讀屏的字。
+  // NT5 滑過的提示:唯讀又沒畫時間 → 「上午10:00 設計審查」;時間畫得下、標題沒截斷 → 沒有;可點的照舊(標題截斷才有,只寫標題)。
+  async narrowReadOnly(mutate) {
+    const rows = []
+    // 離開分兩步:Radix 的提示讓指標「往提示走」時先不關,要離開之後再動一下才判定不是往那邊走
+    const leave = async () => {
+      await page.mouse.move(0, 0); await frames(); await page.mouse.move(4, 4)
+      return page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: 5000, polling: 'raf' }).then(() => true, () => false)
+    }
+    for (const readOnly of [true, false]) {
+      const p = await open(STORY.inspector, { label: `欄窄 ${readOnly ? '唯讀' : '可點'}`, args: `readOnlyEvents:!${readOnly}`, mutate })
+      if (!p) return
+      for (const target of READ_ONLY_COLS) {
+        if (!(await leave())) { instrumentFails.push({ cell: 'NT5', detail: `${readOnly ? '唯讀' : '可點'} 欄寬 ${target}:上一個提示 5 秒內沒關` }); return }
+        const at = await page.evaluate(async (col) => {
+          const g = document.querySelector('[role="grid"]'), cs = getComputedStyle(g)
+          g.parentElement.style.width = `${7 * col + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth)}px` // 格子區左右框線照實量(同 NW2)
+          for (let i = 0; i < 6; i++) await new Promise((r) => requestAnimationFrame(() => r()))
+          document.querySelectorAll('[data-nt]').forEach((x) => x.removeAttribute('data-nt'))
+          const el = [...g.querySelectorAll('[data-calendar-covers]')].find((x) => x.querySelector('[data-calendar-accent]') && x.textContent.endsWith('設計審查'))
+          if (!el) return null
+          el.setAttribute('data-nt', '')
+          const b = el.getBoundingClientRect()
+          return { col: +g.querySelector('[role="gridcell"]').getBoundingClientRect().width.toFixed(3), shown: el.querySelector('[data-calendar-time]')?.textContent ?? null, x: b.left + b.width / 2, y: b.top + b.height / 2 }
+        }, target)
+        if (!at || Math.abs(at.col - target) > 0.5) { instrumentFails.push({ cell: 'NT4', detail: `前提沒成立:${readOnly ? '唯讀' : '可點'} 欄寬 ${target}→${at?.col ?? '找不到「設計審查」'}` }); return }
+        const spoken = (await page.locator('[data-nt]').ariaSnapshot()).replace(/\s+/gu, '')
+        await page.mouse.move(at.x, at.y)
+        // 有提示的等它出現;沒有提示的等過初始延遲再看(照提示自己的延遲,不另外猜一個數)
+        const tip = await page.waitForFunction(() => document.querySelector('[role="tooltip"]')?.textContent, null, { timeout: TOOLTIP_DELAY_MS + 1000, polling: 'raf' }).then((h) => h.jsonValue(), () => null)
+        rows.push({ readOnly, target, shown: at.shown, spoken, tip })
+      }
+    }
+    const what = (r) => `${r.readOnly ? '唯讀' : '可點'} ${r.target}`
+    const fits = (r) => r.target > TITLE_ONLY_MAX
+    const saidRight = (r) => (r.readOnly ? r.spoken === '-text:上午10:00設計審查' : r.spoken.startsWith('-button"設計審查,上午10:00"') && (fits(r) || r.spoken.endsWith(':設計審查')))
+    const said = rows.filter((r) => (r.shown !== null) !== fits(r) || !saidRight(r))
+    check('NT4', said.length === 0,
+      `欄寬 ${READ_ONLY_COLS.join(' / ')} × 唯讀、可點:不符 ${said.map((r) => `${what(r)}(畫面時間 ${r.shown ?? '無'}、讀屏「${r.spoken}」)`).join('、') || '0 個'}(規格:≤ ${TITLE_ONLY_MAX} 畫面不寫時間;唯讀的讀屏照樣念時間,可點的名稱照舊)`)
+    const wantTip = (r) => (r.readOnly ? (fits(r) ? null : '上午10:00 設計審查') : r.target <= 61 ? '設計審查' : null)
+    const tipWrong = rows.filter((r) => r.tip !== wantTip(r))
+    check('NT5', tipWrong.length === 0,
+      `滑過的提示不符 ${tipWrong.map((r) => `${what(r)}(「${r.tip ?? '無'}」,要「${wantTip(r) ?? '無'}」)`).join('、') || '0 個'}(規格:唯讀又沒畫時間 → 「時間 標題」;其餘照舊,截斷才有、只寫標題)`)
+  },
   // ── 時間字的對比(兩個主題,靜止 / 滑過;團隊行事曆「設計審查」)──
   // 量畫面上合成後的畫素:列右側空白處的底,與把時間字的計算色塗成實心塊疊在同一處的顏色(= 字在這個底上實際的顏色);標題同法。≥ 4.5(calendar.spec.md「A11y 預設」驗證)
   async contrast(mutate) {
@@ -2904,7 +2954,7 @@ const BLOCKS = {
         if (!c || !cell) return null
         const header = c.querySelector('[data-slot="surface-header"]'), body = c.querySelector('[data-slot="surface-body"]'), title = header?.querySelector('h2')
         const rows = [...c.querySelectorAll('[role="listitem"]')]
-        const titleOf = (el) => { const tm = el.querySelector('[data-calendar-time]'); return (tm ? el.textContent.replace(tm.textContent, '') : el.textContent).trim() }
+        const titleOf = (el) => { const tm = el.querySelector('[data-calendar-time], [data-calendar-hidden-time]'); return (tm ? el.textContent.replace(tm.textContent, '') : el.textContent).trim() }
         const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height, b: r.bottom, r: r.right } }
         const drawn = [...document.querySelectorAll(`[role="grid"] [data-calendar-covers~="${ms.match(/"(.+)"/)[1]}"]`)]
           .sort((a, b) => Number(a.dataset.calendarLane) - Number(b.dataset.calendarLane)).map(titleOf)
@@ -4056,6 +4106,12 @@ const MUTANTS = [
       })
     }
     new ResizeObserver(fix).observe(document.querySelector('[role="grid"]')); fix()
+  } },
+  // 唯讀的事件欄窄時只剩標題(時間從畫面拿掉,讀屏也跟著聽不到)
+  { name: '唯讀的事件欄窄時讀屏聽不到時間', block: 'narrowReadOnly', expect: ['NT4'], css: '[data-calendar-hidden-time] { display: none !important; }' },
+  // 提示只寫標題(= 沒把時間接進提示)
+  { name: '唯讀的事件欄窄時提示沒有時間', block: 'narrowReadOnly', expect: ['NT5'], dom: () => {
+    new MutationObserver(() => document.querySelectorAll('[role="tooltip"]').forEach((t) => { if (t.textContent !== '設計審查') t.textContent = '設計審查' })).observe(document.body, { childList: true, subtree: true })
   } },
   // 長條改看欄寬、不看自己那一段的寬(= 沒把橫跨幾欄算進去):長條的時間在 134 以下被拿掉
   { name: '跨日長條只看一欄的寬', block: 'narrowTime', expect: ['NT3'], dom: () => {

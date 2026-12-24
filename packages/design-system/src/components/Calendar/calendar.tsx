@@ -426,15 +426,16 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   //   全天不畫;這一段的寬(欄寬 × 橫跨幾欄)放不下時間 + 兩個字的標題時不畫,窄的時候都不畫(calendar.spec.md「窄寬度」)。
   //   名稱 = labels.event(標題, when, 全天):有時段 when = 開始時間(與畫面同一個格式),長條 when = 起訖日期(畫出來的第一天 – 最後一天,一天就一個日期);
   //   窄寬不影響名稱(同日期停靠點,讀屏名稱照舊)。
+  //   hiddenTime = 本來要畫、因為欄窄沒畫的那個時間:唯讀的事件沒有讀屏名稱、也點不開,靠它把時間留給讀屏與滑過提示(calendar-event-piece.tsx)。
   //   「+N」清單裡(columns = null)不看欄寬:清單寬 ≥ Popover 預設寬,窄寬只影響格陣裡的列。
   const eventText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null = null) => {
     const startTime = eventFormatters.time.format(entry.start)
     const fitsTime = columns === null || columnWidth === null || (!narrow && columnWidth * columns > CALENDAR_TITLE_ONLY_COLUMN_MAX_PX)
-    const showsTime = fitsTime && (entry.kind === 'timed' || (!entry.allDay && segment.isStart))
+    const hasTime = entry.kind === 'timed' || (!entry.allDay && segment.isStart)
     const first = eventFormatters.date.format(entry.firstDay)
     const last = eventFormatters.date.format(entry.lastDay)
     const when = entry.kind === 'timed' ? startTime : first === last ? first : `${first} – ${last}`
-    return { time: showsTime ? startTime : null, name: labels.event(entry.event.title, when, entry.allDay) }
+    return { time: hasTime && fitsTime ? startTime : null, hiddenTime: hasTime && !fitsTime ? startTime : null, name: labels.event(entry.event.title, when, entry.allDay) }
   }
 
   // ── 事件版面(calendar.spec.md「資料語意」「跨日長條」「格內排序」「每格筆數與「+N」」;唯一實作 calendar-layout.ts)──────────

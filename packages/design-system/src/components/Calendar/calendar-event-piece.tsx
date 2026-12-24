@@ -264,6 +264,7 @@ export function MonthEventPiece({
   color,
   bar,
   time,
+  hiddenTime = null,
   name,
   mode,
   renderEventTile,
@@ -294,6 +295,8 @@ export function MonthEventPiece({
   bar: { color: CategoricalColor; onFill: boolean }
   /** 畫在標題前的開始時間(已依 locale / eventTimeFormat 格式化);null = 這一段不畫時間(全天、長條的非起點段、窄寬) */
   time: string | null
+  /** 因為欄窄沒畫出來的開始時間;只有唯讀的事件用它(讀屏與滑過提示,見下方 `readOnlyHiddenTime`) */
+  hiddenTime?: string | null
   /** 可點時的讀屏名稱(labels.event) */
   name: string
   mode: EventPieceMode
@@ -385,16 +388,20 @@ export function MonthEventPiece({
   const barClass = color === 'neutral'
     ? (mode.readOnly ? CAT_EVENT_NEUTRAL.subtle : cn(CAT_EVENT_NEUTRAL.event, CAT_EVENT_NEUTRAL.open))
     : (mode.readOnly ? CAT_SUBTLE[color] : cn(CAT_EVENT[color], CAT_EVENT_OPEN[color]))
-  const timeSpan = time === null ? null : (
+  // 唯讀、而且欄窄沒畫時間:時間換兩個地方拿得到(calendar.spec.md「窄寬度」)—— 讀屏照念(只給讀屏的字,放在畫時間的同一個位置,念出來跟寬欄一樣)、
+  // 滑過的提示寫「時間 標題」。可以點的不需要:讀屏名稱本來就有時間,點開看得到。
+  const readOnlyHiddenTime = mode.readOnly ? hiddenTime : null
+  const timeSpan = time !== null ? (
     // 時間 text-fg-secondary、標題 text-foreground【TIMECOLOR(定)】(長條裡兩者都是類別字色 step-7,同一張表的左欄)
     <span data-calendar-time="" className={cn('me-[var(--calendar-gap)]', !isBar && 'text-fg-secondary')}>{time}</span>
-  )
+  ) : readOnlyHiddenTime !== null ? <span data-calendar-hidden-time="" className="sr-only">{readOnlyHiddenTime}</span> : null
   return (
     // 恆 wrap、未截斷 open={false} 靜默(truncated-text.spec.md always-wrap:條件 wrap 會 remount 丟 RO 訂閱)。
     // 唯讀方塊照樣掛:截斷提示是「資訊揭露」,不是點擊回饋(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」不分可不可點)。
     // 用滑鼠關掉詳情後焦點由程式還給這一段:不跳提示由 DS Tooltip 統一處理(程式搬來、不是 :focus-visible 的焦點不開;
     // ../../patterns/element-anatomy/truncated-text.spec.md「A11y 預設」),本檔不另寫。
-    <Tooltip open={isTruncated ? undefined : false}>
+    // 唯讀又沒畫時間:畫面上的字本來就不完整(少了時間),標題沒截斷也給提示。
+    <Tooltip open={isTruncated || readOnlyHiddenTime !== null ? undefined : false}>
       <TooltipTrigger asChild>
         {/* 墊底只在格陣裡(蓋住格線);清單裡沒有格線,長條直接疊在浮層底上【AI 推導】 */}
         <MonthEventPieceShell {...shell} underlay={isBar && grid !== null}>
@@ -422,7 +429,7 @@ export function MonthEventPiece({
           )}
         </MonthEventPieceShell>
       </TooltipTrigger>
-      <TooltipContent>{event.title}</TooltipContent>
+      <TooltipContent>{readOnlyHiddenTime !== null && `${readOnlyHiddenTime} `}{event.title}</TooltipContent>
     </Tooltip>
   )
 }
