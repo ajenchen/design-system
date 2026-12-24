@@ -21,6 +21,7 @@ import { dispatchRelayedKey, markPointerGrab, useCursorMover } from "@/design-sy
 import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
 import { cursorStaysReleased, startUpFromLastOption, useCursorReleaseOnDisabledPointer } from "./command-pointer-release"
 import { syncCommandRows, useListTabStop } from "./command-row-roles"
+import { EmptyTextContext, useEmptyText } from "./command-empty-text"
 import { CommandListContent, CommandSortsContext, commandFilter } from "./command-search"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { isOwnPointerTarget, keepFocusOnPointerPress } from "@/design-system/lib/pointer-press"
@@ -40,8 +41,6 @@ type CommandSize = 'sm' | 'md' | 'lg'
  * context 取得同一個 size(2026-09-08 之前 CommandGroup 的字串 heading 永遠是 md 列高)。
  * 不自帶 surface / radius:殼(PopoverContent / DialogContent / inline 的邊框容器)才是 surface 的 owner。
  */
-/** CommandEmpty 把它的字串文字登記到根,根的 live region 才有東西可播(見 Command root 註解)。 */
-const EmptyTextContext = React.createContext<((text: string | null) => void) | null>(null)
 
 // ── 鍵盤:列上可聚焦的東西(2026-09-25 待辦總帳 B9「路線乙」)──
 // 決策出處 = governance/planning/2026-09-25-interaction-and-hover-remediation.md B9(該列點名「AI 面板對話紀錄列」與「多選找人頭像」,
@@ -529,10 +528,8 @@ const CommandEmpty = React.forwardRef<
   const inherited = useRowSize('md')
   const size = sizeProp ?? inherited
   // 字串訊息登記到 Command 根的 live region(sr-only;根一直掛著)。元素 children(如 CommandLoading,自帶 role="status")
-  // 不登記,避免同一狀態播兩次。本元件本身一直掛著(cmdk Empty 只在 0 筆時渲內容),所以 effect 不受筆數影響。
-  const setEmptyText = React.useContext(EmptyTextContext)
-  const text = typeof children === 'string' || typeof children === 'number' ? String(children) : null
-  React.useEffect(() => { setEmptyText?.(text); return () => setEmptyText?.(null) }, [text, setEmptyText])
+  // 這裡不登記,避免同一狀態播兩次(command-empty-text.ts)。本元件本身一直掛著(cmdk Empty 只在 0 筆時渲內容),所以 effect 不受筆數影響。
+  useEmptyText(typeof children === 'string' || typeof children === 'number' ? String(children) : null)
   // 訊息列也住在群組裡(item-anatomy.spec.md「Group auto-separation」Pattern A:Command.List 沒有留白,8px 邊界留白
   // 只由群組提供;SelectMenu 的選項永遠在群組裡,連可建立列也是)。用 MenuGroup(不經 cmdk Group 註冊,Empty 槽只在
   // 0 筆時顯示、不需要 cmdk 的群組過濾)。

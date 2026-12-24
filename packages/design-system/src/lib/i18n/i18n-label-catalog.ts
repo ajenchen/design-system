@@ -498,8 +498,10 @@ export interface I18nLabelCatalog {
     deselectAllLabel: string
     emptyText: string
     listboxLabel: string
+    loadErrorText: string
     loadingText: string
     removalAnnouncement: (label: string) => string
+    retryLabel: string
     searchAriaLabel: string
     searchHintText: string
     searchPlaceholder: string

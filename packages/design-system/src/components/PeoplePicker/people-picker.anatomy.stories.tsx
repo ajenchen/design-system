@@ -103,6 +103,7 @@ export const Overview: Story = {
                 ['emptyText', 'string', "'沒有人員'", '查無結果時的提示'],
                 ['loading', 'boolean', 'false', '正在讀取或儲存已選人員，欄位顯示載入圖示'],
                 ['optionsLoading', 'boolean', 'false', '名錄載入中，提示出現在選單內'],
+                ['optionsError', '{ onRetry, message?, retryLabel? } | null', '—', '名錄沒載入成功。清單寫一列「選項載入失敗，請重試」，按「重試」會呼叫 onRetry'],
                 ['filterOption', 'boolean | (person, search) => boolean', 'true', '遠端搜尋時設為 false，保留伺服器結果。傳函式可以自訂哪些人留下'],
                 ['onSearchChange', '(value: string) => void', '—', '搜尋詞改變時呼叫'],
                 ['suggestions', 'PersonValue[]', '—', '遠端搜尋尚未輸入時的建議名單'],

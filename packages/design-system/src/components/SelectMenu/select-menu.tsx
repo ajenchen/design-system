@@ -18,6 +18,7 @@ import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-a
 import { applySelectAll } from '@/design-system/lib/multi-select-ordering'
 // 觸發欄位 ↔ 清單的鍵盤橋接(方向鍵轉送 / aria-activedescendant / 開著按 Tab / 不可打字單選的空白鍵)住在 select-menu-keyboard.ts
 import { isPointerOnTrigger, useSelectMenuPopupKeys, useTriggerSearch } from '@/design-system/components/SelectMenu/select-menu-keyboard'
+import { SelectMenuLoadError, type SelectMenuOptionsError } from '@/design-system/components/SelectMenu/select-menu-load-error'
 import { SelectMenuOptionRows } from '@/design-system/components/SelectMenu/select-menu-option-rows'
 import { searchOptions } from '@/design-system/components/SelectMenu/select-menu-search'
 import { useSelectMenuText } from '@/design-system/components/SelectMenu/select-menu-text'
@@ -161,6 +162,8 @@ export interface SelectMenuProps {
    * (見 `filterOption`)。listbox 同時標 `aria-busy`。
    */
   optionsLoading?: boolean
+  /** 選項清單抓失敗:沒有東西可列時一列「選項載入失敗，請重試」,「重試」是句中連結,按了呼叫 `onRetry`、選單不關(select-menu-load-error.spec.md)。沒失敗傳 `null` 或不傳。 */
+  optionsError?: SelectMenuOptionsError | null
   /**
    * 遠端搜尋(`filterOption={false}`)關鍵字空時顯示的**建議清單**(部分選項:最近用過 / 常用 / 伺服器先給幾筆),
    * 2026-09-09 user 拍板。對應 react-select `defaultOptions`(https://github.com/JedWatson/react-select/blob/master/packages/react-select/src/useAsync.ts;「The default set of options to show before the user starts
@@ -264,7 +267,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   footer,
   unrestricted = false,
   unrestrictedValue = '__unrestricted__',
-  optionsLoading = false,
+  optionsLoading = false, optionsError,
   suggestions,
   size = 'md',
   align,
@@ -319,17 +322,20 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   const isRemote = !filterOption
   const isIdle = search.trim() === ''
   const isTriggerSearch = isSearchControlled && !searchable // 搜尋字在觸發欄位
+  const loadFailed = !!optionsError && !optionsLoading
   const visibleOptions = React.useMemo<SelectMenuOption[]>(() => {
     if (!isRemote) return searchOptions(options, search, filterOption)
     if (isIdle && suggestions !== undefined) return suggestions
-    return optionsLoading ? [] : options
-  }, [isRemote, options, search, filterOption, isIdle, suggestions, optionsLoading])
+    return optionsLoading || loadFailed ? [] : options
+  }, [isRemote, options, search, filterOption, isIdle, suggestions, optionsLoading, loadFailed])
+  // 抓失敗而且沒有東西可列。看產品交來的清單,不看本機搜尋濾掉幾筆:有選項卻搜不到,是真的「沒有選項」
+  const showLoadError = loadFailed && (isRemote ? visibleOptions : options).length === 0
   // 遠端 + 關鍵字空 + 有東西可列 = 部分清單 → 必有群組標題,讓使用者知道選項不只這些(2026-09-09 user 原則)
   const showSuggestionHeading = isRemote && isIdle && visibleOptions.length > 0
 
   // ── 不限:什麼時候出現(2026-09-18 user 拍板;兩條規則與出處、兩條開發模式警告住 select-menu-unrestricted.ts)──
   const showUnrestricted = showUnrestrictedRow({
-    multiple, unrestricted, optionsLoading, isIdle, visibleOptionCount: visibleOptions.length, search, unrestrictedLabel,
+    multiple, unrestricted, optionsLoading: optionsLoading || showLoadError, isIdle, visibleOptionCount: visibleOptions.length, search, unrestrictedLabel,
   })
   warnUnrestrictedMisuse({ unrestricted, multiple, isRemote, unrestrictedValue, options })
 
@@ -441,13 +447,13 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   // ── Creatable ──
   const showCreate = React.useMemo(() => {
     if (!creatable || !search.trim()) return false
-    // 遠端抓資料中不出建立列:結果還沒回來,不能判斷要不要建立(否則建到伺服器已有的東西;Codex R13 反例)
-    if (isRemote && optionsLoading) return false
+    // 遠端抓資料中、或抓失敗不出建立列:結果還沒回來,不能判斷要不要建立(否則建到伺服器已有的東西;Codex R13 反例)
+    if (showLoadError || (isRemote && optionsLoading)) return false
     const q = search.trim().toLowerCase()
     // 同名防重複要連建議清單一起查(建議也是真實選項;Codex R13 反例:建議有 Alice 仍出現「直接使用 Alice」)
     // 本機過濾模式忽略 suggestions(spec「Suggestions」最後一條),所以只有遠端模式才連建議一起查(Codex R14 反例:本機 + 建議同名誤藏建立列)
     return !options.some((o) => o.label.toLowerCase() === q) && !(isRemote && (suggestions ?? []).some((o) => o.label.toLowerCase() === q))
-  }, [creatable, search, options, suggestions, isRemote, optionsLoading])
+  }, [creatable, search, options, suggestions, isRemote, optionsLoading, showLoadError])
 
   // ── 清單高度上限(2026-11-24 C9):使用端的 maxHeight 優先;沒傳時,選項帶說明(兩行列,例:PeoplePicker 的人名 + 信箱)
   // 用兩行列的半列預設,其餘交給 CommandList 自己的單行列預設(tokens/elevation/overlay-geometry.ts OVERLAY_LIST_MAX_HEIGHT)
@@ -628,18 +634,14 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
             // 搜尋列不為「選項載入」轉圈(2026-09-09 user 拍板:選項載入的指示只在選單內)
             <CommandInput size={size as 'sm' | 'md' | 'lg'} placeholder={searchPlaceholder} value={search} onValueChange={setSearch} />
           )}
-          {/* **2026-05-07 v15.13 R2 fix**:minHeight 從 CommandList 搬到 CommandEmpty。
-              原本 CommandList 永遠套 `minHeight = field-height × minRows + 16px`,結果
-              user 過濾出 < minRows 個 match 時 list 底下空一片(eg. 打 'c' 出 2 個 match
-              卻撐高到 3 row 容量,1 row 留白)。 Fix:只有 empty state 才需要 minHeight 撐
-              起 placeholder 視覺;有 results 時 CommandList 自然 fit content。 */}
           {/* aria-busy(2026-07-04):optionsLoading 時標注 listbox 忙碌——兌現 select.spec.md「Loading」段
               「+ aria-busy」承諾(cmdk List 本身即 role="listbox" 容器,wrapper forward props)。 */}
-          {/* 訊息列三態(2026-09-09 user 拍板;cmdk Empty 只在 0 筆可顯示時渲):
-              抓資料中 → 載入列;遠端 + 關鍵字空(沒建議)→ 「輸入關鍵字搜尋」;真的沒有任何可選 → emptyText */}
+          {/* 訊息列四態(2026-09-09 user 拍板;cmdk Empty 只在 0 筆可顯示時渲):
+              抓資料中 → 載入列;抓失敗 → 「選項載入失敗，請重試」;遠端 + 關鍵字空(沒建議)→ 「輸入關鍵字搜尋」;真的沒有任何可選 → emptyText */}
           <CommandEmpty size={size}>
             {optionsLoading
               ? <CommandLoading label={loadingText} size={size} />
+              : showLoadError && optionsError ? <SelectMenuLoadError error={optionsError} size={size} />
               : isRemote && isIdle ? searchHintText : emptyText}
           </CommandEmpty>
           <CommandList
@@ -650,8 +652,6 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
             // 直接傳 aria-label 會被 cmdk default "Suggestions" 蓋掉 silent 失效)— 必走 label prop。
             label={listboxLabel}
           >
-            {/* 空狀態與 loading 的置中、最小高度都由 CommandEmpty own(2026-09-08);這裡只給內容 */}
-
             {/* 「不限」(2026-09-18 user 拍板)——**清單的第一組**。
                 一組只有一列,靠 `CommandGroup` 自己的 `py-2`(上下 8px)與「跟在另一個可見群組後面就畫上邊線」
                 的規則,自動跟下面那組一般選項用分隔線隔開 —— 分隔線畫在**後面那組的頂端**

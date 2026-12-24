@@ -21,6 +21,7 @@ import { focusFromTrigger, tabbableOrder } from '@/design-system/lib/focus-after
 import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
 import { dispatchRelayedKey } from '@/design-system/hooks/use-input-modality'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
+import { RETRY_LINK_SELECTOR, isRetryEnteredFromTrigger, routeTabToRetry } from '@/design-system/components/SelectMenu/select-menu-load-error'
 import {
   applyListboxRelation,
   getActiveOption,
@@ -293,10 +294,10 @@ export function useSelectMenuPopupKeys(params: SelectMenuPopupKeysParams) {
     // in the listbox. / Closes the listbox. / Sets visual focus on the combobox.」
     // (https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/combobox/examples/combobox-select-only.html#L177-L186)。
     // 多選 2026-12-22 起也收:W3C 多選清單「Space: changes the selection state of the focused option.」(https://www.w3.org/WAI/ARIA/apg/patterns/listbox/);清單不收起(commit = handleSelect 的多選分支)。
-    // 可打字(焦點在搜尋框)時空白鍵是打字,不動;焦點在面板裡的按鈕(全選)時是按那顆按鈕,不動。cmdk 自己不處理空白鍵,所以不會重複觸發。
+    // 可打字(焦點在搜尋框)時空白鍵是打字,不動;焦點在面板裡的按鈕(全選)、或載入失敗那一列的「重試」時是按那顆按鈕,不動。cmdk 自己不處理空白鍵,所以不會重複觸發。
     if (e.key === ' ') {
       if (isTextEntryTarget(e.target)) return
-      if (p.multiple && e.target instanceof Element && e.target.closest('button')) return
+      if (e.target instanceof Element && e.target.closest(p.multiple ? 'button' : RETRY_LINK_SELECTOR)) return
       e.preventDefault()
       const value = highlightedOptionValue(content, p.resolveOptionValue)
       // 與 Enter 同一個動作(cmdk Enter → CommandItem onSelect → handleSelect):單選選定 + 收起,焦點由 Radix 還給觸發欄位;多選切換勾選、清單留著
@@ -304,9 +305,12 @@ export function useSelectMenuPopupKeys(params: SelectMenuPopupKeysParams) {
       return
     }
     if (e.key !== 'Tab') return
+    // 清單寫著載入失敗:Tab 先走到「重試」(select-menu-load-error.spec.md);在「重試」上再按才照下面兩條離開
+    if (routeTabToRetry(e, content)) return
 
     // B11 多選(有全選):行為不變,Tab 留在面板裡;只修程式落點上 Shift+Tab 跳頁尾
-    if (p.multiple) {
+    // (從觸發欄位內的搜尋框進到「重試」的那一種除外:焦點本來就不在面板裡,再按一下跟單選一樣收起、從觸發欄位往下走)
+    if (p.multiple && !isRetryEnteredFromTrigger(content)) {
       keepTabInsidePanel(e, content)
       return
     }

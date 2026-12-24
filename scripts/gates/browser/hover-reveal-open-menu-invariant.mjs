@@ -282,7 +282,7 @@ try {
     const after = away ? await busyLook(c, false) : null
     if (after) { await frames(); after.opacity = (await busyLook(c, false))?.opacity }
     // 真的又觸發的話,第二則通知會晚「兩次按的間隔」才出來:等過那段再數
-    await pg.waitForTimeout(pressGap + 300)
+    await pg.waitForTimeout(pressGap + 300) // 固定等待:要證明第二則通知「沒有」出來,只能等過兩次按的間隔
     const toasts = await pg.locator('[data-sonner-toast]').filter({ hasText: `「${c.text}」已同步` }).count()
     busyRows.push({ name: c.name, renames: !!c.menuItem, tip, before, busy, away, again: reopened + (after ? toasts - 1 : 0), after })
   }

@@ -255,6 +255,7 @@ Select 的值什麼時候套用,由 `onChange` 做什麼決定,不是 Select 本
 
 - `loading` = **這個值**在讀取 / 驗證 / 儲存:觸發欄位右側、ChevronDown 左邊轉圈 + 觸發點 `aria-busy`,選單照常可開可選。住 `../Field/field-controls.spec.md`「Loading state」。
 - `optionsLoading` = **選項清單**在抓:轉給 SelectMenu,指示只在選單內,**觸發點不轉圈**。住 `../SelectMenu/select-menu.spec.md`「Loading」(為什麼拆成兩個字也在那裡)。
+- `optionsError` = 選項清單抓失敗:轉給 SelectMenu,清單裡一列「選項載入失敗，請重試」,欄位不變紅。住 `../SelectMenu/select-menu-load-error.spec.md`。
 
 **遠端搜尋**(`filterOption` / `onSearchChange` / `suggestions` / `suggestionsLabel` / `searchHintText`):原樣轉給 SelectMenu,規則與 user 原話住 `../SelectMenu/select-menu.spec.md`「遠端搜尋」「Suggestions」。Select 自己只多一件:從建議選到的值 `selectedOpt` 同時回查 `options` 與 `suggestions`。
 

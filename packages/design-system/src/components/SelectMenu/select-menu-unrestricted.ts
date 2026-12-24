@@ -37,6 +37,7 @@ import { dsDevWarn } from '../../lib/dev-warnings'
 export interface UnrestrictedRowState {
   multiple: boolean
   unrestricted: boolean
+  /** 選項還沒到手:在抓,或抓失敗 */
   optionsLoading: boolean
   /** 關鍵字是空的(去頭尾空白後) */
   isIdle: boolean

@@ -229,7 +229,7 @@ const failedRow = (id, show, want) => ({ id, group: 'viewer-failed', show, what:
 const pressBeside = async (page) => {
   const box = await page.evaluate(() => { const r = document.querySelector('[role="dialog"]').getBoundingClientRect(); return { x: r.left + 8, y: r.top + 160 } })
   await page.mouse.click(box.x, box.y)
-  await page.waitForTimeout(400)
+  await page.waitForTimeout(400) // 固定等待:要證明檢視器「沒有」關掉,只能等過關閉動畫
   return await page.locator('[role="dialog"]').count() > 0
 }
 /** 背後頁面整片換顏色,檢視器的截圖逐位元組相同 = 沒有一個像素透出背後頁面 */
@@ -238,7 +238,7 @@ const opaque = async (page) => {
   try {
     for (const color of ['rgb(255, 0, 0)', 'rgb(0, 255, 0)']) {
       await page.evaluate((c) => { document.documentElement.style.background = c; document.body.style.background = c }, color)
-      await page.waitForTimeout(200)
+      await page.waitForTimeout(200) // 固定等待:要證明畫面「沒有」跟著背後頁面變,沒有可等的變化
       shots.push(await page.screenshot({ animations: 'disabled', caret: 'hide' }))
     }
   } finally {
@@ -488,13 +488,13 @@ const MEDIA_ROWS = [
   { id: 'viewer-image-white', group: 'viewer-white', show: 'viewer-strip', what: '圖載入後,大圖與縮圖後面都是白底', run: async ({ page }) => {
     await viewerReady(page)
     await page.waitForFunction(() => { const i = document.querySelector('[role="dialog"] [data-thumb-index] img'); return i?.complete && i.naturalWidth > 0 }, undefined, { timeout: 5000 }).catch(() => { throw new InstrumentError('縮圖沒有載入') })
-    await page.waitForTimeout(200)
+    await page.waitForTimeout(200) // 固定等待:截圖取色前讓載入後的重畫落地
     const g = await imageGrounds(page)
     return [g.main === '255,255,255,255' && g.thumb === '255,255,255,255', JSON.stringify(g)]
   } },
   { id: 'viewer-pending-clear', group: 'viewer-white', show: 'viewer-loading-two', what: '圖還在載入時,大圖與縮圖後面都不先墊白', run: async ({ page }) => {
     await page.waitForSelector('[role="dialog"] .react-transform-wrapper img', { state: 'attached', timeout: 5000 }).catch(() => { throw new InstrumentError('載入中的圖沒有放進畫面') })
-    await page.waitForTimeout(200)
+    await page.waitForTimeout(200) // 固定等待:要證明載入中「沒有」先墊白,沒有可等的變化
     const g = await imageGrounds(page)
     return [g.main === '0,0,0,0' && g.thumb === '0,0,0,0', JSON.stringify(g)]
   } },

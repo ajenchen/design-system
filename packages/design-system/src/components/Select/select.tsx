@@ -159,6 +159,8 @@ export interface SelectProps
    *  一列「載入選項中」訊息列 + listbox `aria-busy`),觸發點不轉圈;本機過濾已有選項時保留、遠端搜尋抓資料中舊選項不顯示
    *  (`select-menu.spec.md`「Loading」「遠端搜尋」)。 */
   optionsLoading?: boolean
+  /** 選項清單抓失敗(轉給 SelectMenu):清單裡一列「選項載入失敗，請重試」,欄位本身不變紅(`select-menu-load-error.spec.md`)。 */
+  optionsError?: SelectMenuProps['optionsError']
   /** 遠端搜尋時傳 `false`:不在本機用搜尋字過濾、伺服器回什麼列什麼;抓資料中(`optionsLoading`)舊結果不顯示、關鍵字空時顯示 `suggestions`
    *  (SSOT select-menu.spec.md「遠端搜尋」)。傳函式 = 由產品決定哪些選項留下,例:用國碼也找得到。 */
   filterOption?: SelectMenuProps['filterOption']
@@ -608,7 +610,7 @@ function ReadonlyDisplay({
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const Select = React.forwardRef<HTMLDivElement, SelectProps>(
-  ({ mode, variant: variantProp, filterOption = true, onSearchChange, width, maxHeight, virtualScroll, minWidth, error: errorProp = false, size: sizeProp, options, groups, value: valueProp, defaultValue, onChange, placeholder, className, disabled: disabledProp, name, required, form, clearable = false, display = 'plain', startIcon: StartIcon, searchable = false, loading, optionsLoading, suggestions, suggestionsLabel, searchHintText, emptyText, creatable = false, onCreate, createLabel, defaultOpen = false, onOpenChange, selectedItemRenderer, showDisplayEndIcon, id: idProp, 'aria-describedby': ariaDescribedByProp, 'aria-errormessage': ariaErrorMessageProp, 'aria-label': ariaLabel, onKeyDown: onKeyDownProp, onBlur: onBlurProp, style: styleProp,
+  ({ mode, variant: variantProp, filterOption = true, onSearchChange, width, maxHeight, virtualScroll, minWidth, error: errorProp = false, size: sizeProp, options, groups, value: valueProp, defaultValue, onChange, placeholder, className, disabled: disabledProp, name, required, form, clearable = false, display = 'plain', startIcon: StartIcon, searchable = false, loading, optionsLoading, optionsError, suggestions, suggestionsLabel, searchHintText, emptyText, creatable = false, onCreate, createLabel, defaultOpen = false, onOpenChange, selectedItemRenderer, showDisplayEndIcon, id: idProp, 'aria-describedby': ariaDescribedByProp, 'aria-errormessage': ariaErrorMessageProp, 'aria-label': ariaLabel, onKeyDown: onKeyDownProp, onBlur: onBlurProp, style: styleProp,
     ...rest }, ref) => {
     const fieldCtx = useFieldContext()
     // 換字管道(I18nProvider `select.*`):觸發欄位的空值字 / 搜尋框提示字與讀屏名稱在這裡解析,交給 CustomSelectTriggerContent(它不呼叫 hook)
@@ -939,6 +941,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
           // 本機時 SelectMenu 依它與受控 search 過濾(2026-09-30 起過濾只住 SelectMenu)
           filterOption={filterOption}
           optionsLoading={optionsLoading}
+          optionsError={optionsError}
           suggestions={menuSuggestions}
           suggestionsLabel={suggestionsLabel}
           searchHintText={searchHintText}

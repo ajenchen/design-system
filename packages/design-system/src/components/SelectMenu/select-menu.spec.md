@@ -40,7 +40,7 @@ SelectMenu 是 **Popover + Command 組成的完整下拉選單浮層**——提�
 | 選了怎麼標 | 單選 = 整列選中底色;多選 = 列首勾選框 | `../Menu/menu-item.spec.md`「選中指示器」 |
 | 選完收不收 | 單選收、多選不收 | 「單選 vs 多選」 |
 | 要不要搜尋框、打的字何時清 | 看選項數;看搜尋框位置與收不收 | 「何時開搜尋」「搜尋關鍵字何時保留、何時清空」 |
-| 沒有選項、載入中 | 一列訊息,跟一列選項一樣高 | 「Empty state」「Loading」 |
+| 沒有選項、載入中、載入失敗 | 一列訊息,跟一列選項一樣高 | 「Empty state」「Loading」「載入失敗」 |
 | 鍵盤、焦點、讀屏 | 焦點停在搜尋框(沒有就停在清單),方向鍵移反白 | 「A11y 預設」 |
 | 手機 | 跟桌機同一份,不改走原生選單 | 「架構」手機 |
 
@@ -216,8 +216,7 @@ Popover（浮動容器，handle 展開 / 定位）
 
 - 過濾規則只住本元件,產品不自己先過濾一次;要換比對就給函式。Select / Combobox / PeoplePicker 同名轉發這三個參數。搜尋字在觸發欄位的那幾種,另把字以受控 `search` 交進來,清單才分得出「關鍵字空」與「抓資料中」。
 - **比對函式**(user 2026-12-24 原話「照你建議，但消費者應該可以合理自訂義搜尋邏輯？」;不另開參數):
-  - 收到的是產品給的那一項:Select / Combobox / SelectMenu 是選項,PeoplePicker 是 `people` 裡那一位(可以比員工編號)。DS 自己加的列(「不限」、建立新選項)不交給它。
-  - 只決定留不留,不改順序。寫得進 `description` 的字先寫進去(預設就比得到,使用者也看得出為什麼列出這一項);函式留給不適合寫在畫面上的代碼與別名(AI 推導)。
+  - 收到的是產品給的那一項:Select / Combobox / SelectMenu 是選項,PeoplePicker 是 `people` 裡那一位(可以比員工編號)。DS 自己加的列(「不限」、建立新選項)不交給它。只決定留不留,不改順序。寫得進 `description` 的字先寫進去(預設就比得到,使用者也看得出為什麼列出這一項);函式留給不適合寫在畫面上的代碼與別名(AI 推導)。
   - 同名先例:Ant Design Select `filterOption`(布林或函式,參數順序是打的字、選項,<https://ant.design/components/select>)、react-select `filterOption`(函式或 `null`,參數順序是選項、打的字,<https://github.com/JedWatson/react-select/blob/master/packages/react-select/src/Select.tsx>)。DS 照 react-select 的順序,跟 `Array.filter` 一樣先收那一項(AI 推導)。
 - 預設只比看得到的字:選項的 `value` 不比 —— 打到看不見的代碼會列出找不到原因的選項。字母不必相連的比對只留給指令面板(`../Command/command.spec.md`),那裡找的是記得一半的指令名。
 
@@ -229,10 +228,9 @@ Popover（浮動容器，handle 展開 / 定位）
 | 空 | true | 有給 `suggestions` → 照列(建議是明確的部分清單);沒給 → 不顯示 `options` | 「載入選項中」 |
 | 非空 | true | **不顯示舊選項** | 「載入選項中」 |
 | 非空 | false | `options`(伺服器結果) | 0 筆 → 「沒有選項」(`emptyText`) |
+| 空或非空 | false,帶 `optionsError` | 關鍵字空而且有給 `suggestions` → 照列;其餘不顯示 `options` | 「選項載入失敗，請重試」(見「載入失敗」) |
 
-**為什麼抓資料中清掉舊選項**(user 原話在本段標題):遠端結果跟舊關鍵字綁在一起,新關鍵字下舊清單是假結果;本機過濾沒有這個問題,舊選項照留。由 DS 在 SelectMenu 內做,產品不必自己 `setOptions([])`。
-
-**遠端搜尋沒有全選**:清單永遠是部分選項,「全部」語意不成立。
+**為什麼抓資料中清掉舊選項**(user 原話在本段標題):遠端結果跟舊關鍵字綁在一起,新關鍵字下舊清單是假結果;本機過濾沒有這個問題,舊選項照留。由 DS 在 SelectMenu 內做,產品不必自己 `setOptions([])`。**遠端搜尋沒有全選**:清單永遠是部分選項,「全部」語意不成立。
 
 機械閘:`scripts/gates/browser/menu-message-row-invariant.mjs` M8 / M10 / M11。
 
@@ -278,6 +276,10 @@ Popover（浮動容器，handle 展開 / 定位）
 - **載入列**:轉圈 = 列圖示尺寸(`ICON_SIZE[size]`:sm/md 16、lg 20),文字 `loadingText` 預設「載入選項中」、可覆寫;`role="status"` 直接播報;列高同「Empty state」(md 48px = 8 + 32 + 8),**不經 Empty**(`../Empty/empty.spec.md`「禁止事項」)。
 - **清單裡已經有選項時**:本機過濾照樣顯示、選單不關、沒有任何轉圈;遠端搜尋抓資料中舊選項不顯示,所以載入列必然可見(見「遠端搜尋」)。
 - **為什麼拆成兩個字**:用同一個 `loading` 表達兩件事,同一時刻會出現兩顆轉圈;`loading` 在 Field 家族早已是「這個值」的意思,選項載入才改名 `optionsLoading`。user 2026-09-09 原話:「Props改名照你建議，確保符合我們一致的設計語言且不違背世界級的設計即可」。
+
+## 載入失敗(`optionsError`)→ `select-menu-load-error.spec.md`(獨立 SSOT)
+
+選項抓失敗時清單寫一列「選項載入失敗，請重試」:長相、什麼時候出現、按「重試」、鍵盤與讀屏、換字 —— 整段住在 `./select-menu-load-error.spec.md`。
 
 ## 禁止事項
 
@@ -348,12 +350,7 @@ SelectMenu 是 **composite**(觸發點 + 搜尋框 + 捲動清單 + 浮動面),�
 
 ## 相關
 
-- `../Menu/menu-item.spec.md` — 選項 row 的 item-layout 共用規則（SelectMenu 消費 MenuItem）
-- `../Popover/popover.tsx` — 浮動容器（SelectMenu 消費）
-- `../Command/command.tsx` — cmdk 搜尋 + 鍵盤導覽（SelectMenu 消費）
-- `../Empty/empty.spec.md` — 近親分界:Empty = 頁面 / 區塊層級空狀態,選單訊息列不用它
-- `../Select/select.spec.md`、`../Combobox/combobox.spec.md`、`../PeoplePicker/people-picker.spec.md` — 消費者
-- `../../patterns/element-anatomy/item-anatomy.spec.md` — item-layout pattern（MenuItem 繼承）
+消費 `../Menu/menu-item.spec.md`(選項列)、`../Popover/popover.tsx`(浮動容器)、`../Command/command.tsx`(搜尋與鍵盤導覽)與 `../../patterns/element-anatomy/item-anatomy.spec.md`(列的排版);消費者是 `../Select/select.spec.md`、`../Combobox/combobox.spec.md`、`../PeoplePicker/people-picker.spec.md`。近親 `../Empty/empty.spec.md` 是頁面 / 區塊層級的空狀態,選單訊息列不用它。
 
 ## A11y 預設
 
@@ -387,6 +384,7 @@ SelectMenu 是 **composite**(觸發點 + 搜尋框 + 捲動清單 + 浮動面),�
 - Space(menu 開啟 + **單選、不可打字**)— **選這一項**,與 Enter 相同:選定反白那一項 → 收起 → 焦點回觸發欄位
 - Space(menu 開啟 + **多選、不可打字**)— **勾選 / 取消反白的那一項**,與 Enter 相同,清單不收起;焦點在全選按鈕時是按那顆按鈕(2026-12-22)
 - Enter / Space(focus 在全選按鈕,或 `footer` 放的按鈕)— 按那一顆按鈕,不會動到反白的那一項(閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` `E-menu-footer-enter`)
+- Tab(清單寫著「選項載入失敗，請重試」)— 先到「重試」,見「載入失敗」
 - Tab / Shift+Tab(menu 開啟 + **單選**)— **選定反白那一項** → **收起** → 焦點落到**觸發欄位的下一個 / 上一個**可 Tab 元素,也就是選單關著時從觸發欄位按會到的同一格(往下、開了 `clearable` 而且有值時,就是清除 ×;這一下 Tab 剛選定的也算有值)
   - 反白的已是目前值 → 不重發 `onValueChange`;反白在建立列、或沒有反白 → 只收起(Tab 不替使用者建立新選項)
   - 觸發欄位在對話框 / 小面板(`role="dialog"`)裡 → 只在那一層裡走、到邊緣繞回(`../Popover/popover.spec.md`「A11y 預設」);頁面上已經沒有下一格 → 焦點留在觸發欄位(「下一格」與選單同一份 `../../lib/focus-after-trigger.ts`)

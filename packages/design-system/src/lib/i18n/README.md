@@ -124,7 +124,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 | `profile-card` | `audioCall` · `chat` · `employeeNumber` · `id` · `statusAway` · `statusBusy` · `statusDoNotDisturb` · `statusMessage` · `statusOffline` · `statusOnline` · `viewMore` |
 | `rating` | `valueText()` |
 | `select` | `clear` · `placeholder` · `searchAriaLabel` · `searchPlaceholder` |
-| `select-menu` | `ariaLabel` · `createLabel()` · `deselectAllLabel` · `emptyText` · `listboxLabel` · `loadingText` · `removalAnnouncement()` · `searchAriaLabel` · `searchHintText` · `searchPlaceholder` · `selectAllLabel` · `suggestionsLabel` · `unrestrictedLabel` |
+| `select-menu` | `ariaLabel` · `createLabel()` · `deselectAllLabel` · `emptyText` · `listboxLabel` · `loadErrorText` · `loadingText` · `removalAnnouncement()` · `retryLabel` · `searchAriaLabel` · `searchHintText` · `searchPlaceholder` · `selectAllLabel` · `suggestionsLabel` · `unrestrictedLabel` |
 | `sheet` | `close` |
 | `sidebar` | `overlayTitle` · `resizeHandle` · `toggleAriaLabel` · `trigger` |
 | `slider` | `maximum` · `minimum` · `thumb()` |

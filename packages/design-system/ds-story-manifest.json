@@ -1491,7 +1491,9 @@
       "tiers": {
         "展示": [
           "design-system-components-selectmenu-展示--button-trigger",
+          "design-system-components-selectmenu-展示--load-error-retry",
           "design-system-components-selectmenu-展示--option-states",
+          "design-system-components-selectmenu-展示--load-error",
           "design-system-components-selectmenu-展示--single-select",
           "design-system-components-selectmenu-展示--searchable",
           "design-system-components-selectmenu-展示--multi-select",

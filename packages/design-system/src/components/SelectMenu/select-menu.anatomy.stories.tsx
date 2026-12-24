@@ -173,6 +173,12 @@ export const Overview: Story = {
                   <Td>沒有可顯示的選項時才顯示載入提示。本機搜尋保留舊選項，遠端搜尋先清空。</Td>
                 </tr>
                 <tr>
+                  <Td mono>optionsError</Td>
+                  <Td mono>{'{ onRetry, message?, retryLabel? } | null'}</Td>
+                  <Td mono>—</Td>
+                  <Td>選項沒載入成功。清單寫一列「選項載入失敗，請重試」，按「重試」會呼叫 onRetry。</Td>
+                </tr>
+                <tr>
                   <Td mono>filterOption</Td>
                   <Td mono>{'boolean | (option, search) => boolean'}</Td>
                   <Td mono>true</Td>
