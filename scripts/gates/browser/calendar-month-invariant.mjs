@@ -64,7 +64,9 @@
  *         MX / NE 色彩對照表:12 色相長條 step-1 底 / step-7 字、有時段 step-6 色條;neutral 長條 --secondary 底 / --foreground 字 / 滑過 --secondary-hover(NE1)、
  *           色條 --color-neutral-9(NE2)、唯讀的 neutral(團隊行事曆的公司假日)滑過不變、不是按鈕(NE3)。期望色一律由 token 在頁面上現算,不寫死色值。
  *         RO1 readOnlyEvents(元件檢閱器)兩種長相滑過都不變、不是按鈕。TF1 eventTimeFormat 覆寫(英文讀屏字串覆寫那則,24 小時制):畫面「10:00」、名稱同格式。
- *         NT 窄寬(展示「窄視窗(分割畫面)」):NT1 欄寬 ≤ 60 有時段列沒有時間、名稱照舊;NT2 同一則加寬到欄寬 70 時間出現(對照)。
+ *         NT 寬度不夠時先留標題(展示「窄視窗(分割畫面)」):NT1 欄寬 ≤ 60 有時段列沒有時間、名稱照舊;NT2 掃欄寬 61–150(跨過門檻 134):≤ 134 沒有時間、135 起有,只切一次,
+ *           而且只要寫了時間,標題至少看得到兩個字(門檻退回 60 時,61–134 這一段只剩時間、看不到標題 → 紅);
+ *           NT3 滿 24 小時的有時段長條(「資料搬移」,橫跨三欄)看自己那一段的寬:欄寬 61 起就寫時間,≤ 60 照樣不寫。
  *         CR 時間字與標題在透明列 / 滑過底上的對比 ≥ 4.5,淺色與深色各量(畫面合成後的畫素)。
  *         CT renderEventTile 回傳過大的內容裁在這一段的外層裡(格子不裁左右,由外層裁;「唯讀日期 × 自訂事件方塊」的 Tag 撐成 60 高、400 寬、不換行):
  *           CT1 外層下一列的位置點不到這個方塊、沒畫到;CT2 隔壁格點不到、沒畫到;CT3 F2 進方塊後外層自己的焦點框照樣畫在外面(外 3px 兩點聚焦前後變色)。
@@ -367,6 +369,13 @@ const SPEC = { accentW: 2, accentInset: 2, gap: 4, row: 24, inset: 8, header: 32
 // 窄寬度門檻(calendar-geometry.ts CALENDAR_NARROW_COLUMN_MAX_PX;calendar.spec.md「窄寬度」):欄寬 ≤ 60 = 窄。值照規格回寫的數字逐字寫,不 import 元件常數
 // @value-source: packages/design-system/src/components/Calendar/calendar.spec.md 「**欄寬 ≤ 60 = 窄**」
 const NARROW_MAX = 60
+// 只留標題的門檻(calendar-geometry.ts CALENDAR_TITLE_ONLY_COLUMN_MAX_PX;calendar.spec.md「窄寬度」):有時段的事件,一段的寬 ≤ 134 不寫開始時間
+// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md 「**欄寬 ≤ 134**」
+const TITLE_ONLY_MAX = 134
+/** NT2 掃描的欄寬:門檻兩側逐 1px,中間抽樣(61 = 星期剛恢復兩字;88 = 主區旁開著代理面板的一般筆電;119 / 120 = 標題 0 字變 1 字) */
+const TITLE_SWEEP_COLS = [61, 70, 88, 100, 107, 119, 120, 130, 133, 134, 135, 136, 140, 150]
+/** 寫了時間時,標題至少看得到幾個字(calendar.spec.md「窄寬度」:標題連兩個中文字都放不下就拿掉時間) */
+const TITLE_MIN_CHARS = 2
 /** 窄寬掃描:欄寬 51…70(20 個寬度,跨過門檻),每個寬度連看幾幀 */
 const SWEEP_COLS = Array.from({ length: 20 }, (_, i) => 51 + i)
 const SWEEP_SAMPLES = 6
@@ -2743,7 +2752,7 @@ const BLOCKS = {
       `時間字「${t?.time?.text}」、名稱「${t?.name}」/「${b?.name}」(規格:eventTimeFormat 整份取代預設,畫面與名稱同一個格式;labels.event 覆寫生效)`)
   },
   // ── 窄寬時拿掉時間(展示「窄視窗(分割畫面)」7/27「上線前審查」下午2:00)──
-  // NT1 欄寬 ≤ 60:有色條、沒有時間,讀屏名稱照舊「上線前審查,下午2:00」;NT2 同一則把根節點加寬到欄寬 70:時間「下午2:00」出現(對照:證明時間是被窄寬拿掉的,不是本來就沒有)
+  // NT1 欄寬 ≤ 60:有色條、沒有時間,讀屏名稱照舊「上線前審查,下午2:00」;NT2 / NT3 把根節點一路加寬(檔頭 NT 段):單日事件 135 起才寫時間(對照:證明時間是被寬度拿掉的,不是本來就沒有)、跨三欄的長條 61 起就寫
   async narrowTime(mutate) {
     const p = await open(STORY.narrow, { label: '窄寬 有時段事件', mutate })
     if (!p) return
@@ -2752,14 +2761,41 @@ const BLOCKS = {
     if (!n || !(c0 <= NARROW_MAX)) { instrumentFails.push({ cell: 'NT1', detail: `前提沒成立:欄寬 ${c0}(要 ≤ ${NARROW_MAX})、找到「上線前審查」有時段列 ${Boolean(n)}` }); return }
     check('NT1', n.time === null && Boolean(n.accent) && n.name === '上線前審查,下午2:00',
       `欄寬 ${fmtPx(c0)}:「上線前審查」時間 ${n.time?.text ?? '無'}、色條 ${n.accent ? '有' : '無'}、名稱「${n.name}」(規格:窄寬拿掉時間、只留色條 + 標題,讀屏名稱照舊)`)
-    await page.evaluate((col) => {
-      const g = document.querySelector('[role="grid"]'), cs = getComputedStyle(g)
-      g.parentElement.style.width = `${7 * col + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth)}px` // 格子區左右框線照實量(同 NW2)
-    }, 70)
-    await frames(6)
-    const c1 = await col(), w = await pieceOf('上線前審查', 'timed')
-    if (!(c1 > NARROW_MAX)) { instrumentFails.push({ cell: 'NT2', detail: `加寬後欄寬 ${c1} 仍 ≤ ${NARROW_MAX}` }); return }
-    check('NT2', w?.time?.text === '下午2:00', `加寬到欄寬 ${fmtPx(c1)}:「上線前審查」時間「${w?.time?.text ?? '無'}」(規格:欄寬 > ${NARROW_MAX} 畫開始時間)`)
+    const long0 = await pieceOf('資料搬移', 'bar')
+    // 掃描:每個寬度等 6 幀(ResizeObserver 回報 + 重畫)再讀;標題看得到幾個字 = 逐字量右緣,有省略號時扣掉省略號的寬
+    const sweep = await page.evaluate(async ({ cols, titles }) => {
+      const g = document.querySelector('[role="grid"]'), cs = getComputedStyle(g), root = g.parentElement
+      const frame = () => new Promise((r) => requestAnimationFrame(() => r()))
+      const read = (title) => {
+        const el = [...g.querySelectorAll('[data-calendar-covers]')].find((x) => x.textContent.endsWith(title))
+        const box = el && [...el.querySelectorAll('span')].find((x) => getComputedStyle(x).textOverflow === 'ellipsis')
+        if (!box) return null
+        const time = box.querySelector('[data-calendar-time]'), text = [...box.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).at(-1)
+        const ctx = document.createElement('canvas').getContext('2d'); ctx.font = getComputedStyle(box).font
+        const r = box.getBoundingClientRect(), end = r.left + box.clientWidth - (box.scrollWidth > box.clientWidth ? ctx.measureText('…').width : 0)
+        const range = document.createRange()
+        let chars = 0
+        for (let i = 0; i < text.length; i++) { range.setStart(text, i); range.setEnd(text, i + 1); if (range.getBoundingClientRect().right <= end + 0.5) chars++ }
+        return { time: time?.textContent ?? null, chars, total: text.length }
+      }
+      const out = []
+      for (const col of cols) {
+        root.style.width = `${7 * col + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth)}px` // 格子區左右框線照實量(同 NW2)
+        for (let i = 0; i < 6; i++) await frame()
+        out.push({ target: col, col: +g.querySelector('[role="gridcell"]').getBoundingClientRect().width.toFixed(3), one: read(titles.one), long: read(titles.long) })
+      }
+      return out
+    }, { cols: TITLE_SWEEP_COLS, titles: { one: '上線前審查', long: '資料搬移' } })
+    const off = sweep.filter((w) => Math.abs(w.col - w.target) > 0.5), lost = sweep.filter((w) => !w.one || !w.long)
+    if (off.length || lost.length || !long0) { instrumentFails.push({ cell: 'NT2', detail: `前提沒成立:欄寬沒照設定 ${off.map((w) => `${w.target}→${w.col}`).join('、') || '0 個'}、找不到事件的寬度 ${lost.map((w) => w.target).join('、') || '0 個'}、最窄時找到「資料搬移」長條 ${Boolean(long0)}` }); return }
+    const wrong = sweep.filter((w) => (w.one.time !== null) !== (w.col > TITLE_ONLY_MAX) || (w.one.time !== null && w.one.time !== '下午2:00'))
+    const squeezed = sweep.filter((w) => w.one.time !== null && w.one.chars < TITLE_MIN_CHARS)
+    check('NT2', wrong.length === 0 && squeezed.length === 0,
+      `掃 ${sweep.length} 個欄寬(${TITLE_SWEEP_COLS[0]}–${TITLE_SWEEP_COLS.at(-1)}):「上線前審查」時間有無不符 ${wrong.map((w) => `${w.target}(${w.one.time ?? '無'})`).join('、') || '0 個'}、`
+      + `寫了時間但標題不到 ${TITLE_MIN_CHARS} 個字 ${squeezed.map((w) => `${w.target}(${w.one.chars} 字)`).join('、') || '0 個'}(規格:一段的寬 ≤ ${TITLE_ONLY_MAX} 只留標題、${TITLE_ONLY_MAX + 1} 起寫開始時間)`)
+    const longWrong = sweep.filter((w) => w.long.time !== '上午9:00')
+    check('NT3', long0.time === null && longWrong.length === 0,
+      `「資料搬移」(滿 24 小時、橫跨三欄):欄寬 ${fmtPx(c0)} 時間 ${long0.time?.text ?? '無'}、欄寬 ${TITLE_SWEEP_COLS[0]} 起沒寫時間的寬度 ${longWrong.map((w) => `${w.target}(${w.long.time ?? '無'})`).join('、') || '0 個'}(規格:跨日長條看自己那一段的寬;欄寬 ≤ ${NARROW_MAX} 一律不寫)`)
   },
   // ── 時間字的對比(兩個主題,靜止 / 滑過;團隊行事曆「設計審查」)──
   // 量畫面上合成後的畫素:列右側空白處的底,與把時間字的計算色塗成實心塊疊在同一處的顏色(= 字在這個底上實際的顏色);標題同法。≥ 4.5(calendar.spec.md「A11y 預設」驗證)
@@ -4005,6 +4041,25 @@ const MUTANTS = [
     const text = a.nextElementSibling
     if (text && !text.querySelector('[data-calendar-time]')) { const s = document.createElement('span'); s.setAttribute('data-calendar-time', ''); s.textContent = '下午2:00'; text.prepend(s) }
   }) },
+  // 門檻退回 60(= 2026-12-24 之前:欄寬 61 起就寫時間,標題被擠掉):寬於 60 的時候把單日事件的時間補回去
+  { name: '只留標題的門檻退回 60', block: 'narrowTime', expect: ['NT2'], dom: () => {
+    const fix = () => {
+      const wide = document.querySelector('[role="grid"] [role="gridcell"]').getBoundingClientRect().width > 60
+      document.querySelectorAll('[role="grid"] [data-calendar-covers]').forEach((el) => {
+        const text = el.querySelector('[data-calendar-accent]')?.nextElementSibling
+        if (!text || text.querySelector('[data-calendar-time]:not([data-mut])')) return
+        const mine = text.querySelector('[data-mut]')
+        if (wide && !mine) { const s = document.createElement('span'); s.setAttribute('data-calendar-time', ''); s.setAttribute('data-mut', ''); s.style.marginInlineEnd = '4px'; s.textContent = '下午2:00'; text.prepend(s) }
+        if (!wide && mine) mine.remove()
+      })
+    }
+    new ResizeObserver(fix).observe(document.querySelector('[role="grid"]')); fix()
+  } },
+  // 長條改看欄寬、不看自己那一段的寬(= 沒把橫跨幾欄算進去):長條的時間在 134 以下被拿掉
+  { name: '跨日長條只看一欄的寬', block: 'narrowTime', expect: ['NT3'], dom: () => {
+    const fix = () => document.querySelectorAll('[role="grid"] [data-calendar-covers]').forEach((el) => { if (!el.querySelector('[data-calendar-accent]')) el.querySelectorAll('[data-calendar-time]').forEach((t) => { t.removeAttribute('data-calendar-time') }) })
+    new ResizeObserver(() => requestAnimationFrame(fix)).observe(document.querySelector('[role="grid"]')); fix()
+  } },
   { name: '時間字太淡(淺色主題對比不足)', block: 'contrast', expect: ['CR-light'], css: '[data-calendar-time] { color: rgb(200, 200, 200) !important; }' },
   // 「+N」與當天清單(ML;2026-11-26「+N」清單那一包)。listDom = 清單開著之後才套(收到 { day })
   { name: '「+N」的焦點歸還失效(Esc 後焦點不回「+N」)', block: 'moreList', expect: ['ML-esc@md', 'ML-esc@lg'], listDom: ({ day }) => { const b = document.querySelector(`[data-calendar-more="${day}"]`); if (b) b.focus = () => {} } },

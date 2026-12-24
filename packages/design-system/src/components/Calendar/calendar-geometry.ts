@@ -72,7 +72,7 @@ export const CALENDAR_CELL_MIN_HEIGHT_PX =
 
 /**
  * 窄寬度門檻:**欄寬**(一個日期格的外框寬,含它自己的右格線)≤ 這個值就是「窄」—— 星期縮一字(`Intl` `weekday: 'narrow'`)、
- * 1 號只顯示「1」,有時段列拿掉時間也讀同一個旗標(calendar.spec.md「窄寬度」【Q8(定)、總帳更正 #8】)。
+ * 1 號只顯示「1」(calendar.spec.md「窄寬度」【Q8(定)、總帳更正 #8】)。有時段的事件拿掉時間更早開始,見下一個常數。
  * 值 60【AI 推導,實量後回報 user】:起點取 FullCalendar 的 micro 門檻(欄寬 ≤ 60 拿掉時間、星期縮一字、只顯示「+N」;
  * `dayMicroWidth = 60` 與 `cellIsMicro = measuredColWidth <= dayMicroWidth`,
  * <https://github.com/fullcalendar/fullcalendar/blob/main/packages/preact/src/daygrid/components/DayGridLayoutNormal.tsx#L78>)。
@@ -81,6 +81,13 @@ export const CALENDAR_CELL_MIN_HEIGHT_PX =
  *(scripts/gates/browser/calendar-month-invariant.mjs 掃 20 個寬度量)。
  */
 export const CALENDAR_NARROW_COLUMN_MAX_PX = 60
+
+/**
+ * 只留標題的門檻:有時段的事件,一段的寬(欄寬 × 橫跨幾欄;沒跨日 = 欄寬)≤ 這個值就不寫開始時間、只留標題(calendar.spec.md「窄寬度」)。
+ * 值 134 = 時間與標題並排時,標題連兩個中文字都放不下的最寬欄寬:可放字的寬 = 欄寬 − 25(格線 1 + 格子左右內距 8 + 色條與間隔 8 + 右內距 8);
+ * 最長的時間字「上午10:00」連間隔約 68,加兩個字 28、省略號約 14 = 約 110 → 135 起才放得下(2026-12-24 逐個欄寬實量:61–119 標題 0 字、120 起 1 字、135 起 2 字)。
+ */
+export const CALENDAR_TITLE_ONLY_COLUMN_MAX_PX = 134
 
 /**
  * 工具列期間標題的下限預設值(`titleMinWidth` 不傳時;calendar.spec.md「工具列」標題條、action-bar.spec.md 第七節「搜尋框 / 標題」下限列)。
