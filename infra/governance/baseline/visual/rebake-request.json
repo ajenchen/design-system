@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "branch": "pkg/b168",
+  "branch": "claude/relaxed-knuth-e5kiaq",
   "update_baseline": true,
-  "reference_ref": "4b1cdabd2c43b1e5d0ed943a10ace630fd7ae3d4",
-  "reason": "0.1.0-beta.168 定案前:三張標準圖在這一顆上重拍,參考用改動前的那一顆",
-  "requestedAt": "2026-12-24T23:44:17+08:00"
+  "reference_ref": "6d11a0c434f3ccacc80745b9633ca912329b3a5e",
+  "reason": "0.1.0-beta.168 定案前先把標準圖拍齊:參考用上一顆,看這次動到哪幾張",
+  "requestedAt": "2026-12-25T00:00:32+08:00"
 }
