@@ -122,6 +122,16 @@
         "file": "packages/design-system/ds-story-moves.json",
         "includes": "\"components/Avatar/avatar.principles.stories.tsx#HoverCardIntegrationRule\": \"components/Avatar/avatar.principles.stories.tsx#UsageGuidance\""
       }
+    },
+    {
+      "merge": "c8a69ebd5e76fd9b216df8716322d913f8deee04",
+      "path": "scripts/data/story-layer-drift-baseline.json",
+      "missingDigest": "ed4494d6bf557be6",
+      "reason": "缺的兩行是 DatePicker 展示頁兩處放行的指紋;範例後來又併掉一處,基準照現行原始碼重寫,只剩三處",
+      "replacedBy": {
+        "file": "scripts/data/story-layer-drift-baseline.json",
+        "includes": "\"packages/design-system/src/components/DatePicker/date-picker.stories.tsx\": {"
+      }
     }
   ]
 }
