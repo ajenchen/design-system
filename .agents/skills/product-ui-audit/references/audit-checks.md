@@ -232,14 +232,14 @@ grep -nE '<(div|span)[^>]*onClick=' {target}
 下面這幾類看文字判不出(合法 token / 合法元件用在錯的情境),只有這份稽核判得出 —— 每次都逐類看過,報告每類寫「無」或 finding;
 報告裡的類別名照第一欄原樣寫。英文代號是失敗登記冊(`failure-class-registry.json` 的 `classes[].id`)裡的類別;括號裡的中文名在登記冊沒有代號,只在這張表用。判準只住右欄的規格,這裡不重寫。
 
-**先逐個元件對規格,再看下面的表。** 這次改到的檔 `import` 了哪些 DS 元件、pattern 與 hook,就逐個打開規格,讀「禁止事項」「A11y 預設」、有傳的每個參數那一列、寫「何時開」「何時用」的參數(該傳沒傳也算),再用 `grep -nE '產品|消費端|呼叫端|使用端|consumer|<用到的子元件名>' <規格檔>` 列出寫給產品的句子與點名子元件(例 `SidebarFooter`)的句子,每一句對到一行程式。報告照 [report-template.md](report-template.md)「逐個元件對規格」一個元件寫一列;少一個元件就是還沒查完。下面的表再補跨元件、要看情境的。
+**先逐個元件對規格,再看下面的表。** 這次改到的檔 `import` 了哪些 DS 元件、pattern 與 hook,就逐個打開規格,讀「禁止事項」「A11y 預設」、有傳的每個參數那一列、寫「何時開」「何時用」的參數(該傳沒傳也算),再用 `grep -nE '產品|消費端|呼叫端|使用端|consumer|<用到的子元件名>' <規格檔>` 列出寫給產品的句子與點名子元件(例 `SidebarFooter`)的句子,每一句對到一行程式。沒有 `import`、但畫面上有的也打開規格對:一排操作看 `action-bar.spec.md`,標頭與側欄頂端的品牌圖看 `header-canonical.spec.md`,寫在一般元素上的 `data-layout-*` 看 `layoutSpace.spec.md`「規則 4」。報告照 [report-template.md](report-template.md)「逐個元件對規格」一個元件寫一列;少一個元件就是還沒查完。下面的表再補跨元件、要看情境的。
 
 
 | 類別 | 看什麼 | 規格(判準正本) |
 |---|---|---|
 | (元件選擇) | 依本次改動的任務、選取結果與後續操作，核對元件及最接近替代項。先看選的或顯示的是什麼（人、日期、檔案、金額…），DS 有專門的元件就先跟那一個比。引用已存在的 story 只證明找到範例。 | 對應元件規格的「何時用」「何時不用」「禁止事項」與同版 Storybook |
 | `handcraft-header-tabs` | 頁內手刻標頭 + TabsList,沒走標頭的 tabsSlot | `header-canonical.spec.md`「tabsSlot 連動」 |
-| `spacing-tier-semantic` | 合法的 layout-space token 選錯親疏級(含工具列間距);兩塊之間已經畫了線或卡邊時,線的每一側只留一份間距 | `layoutSpace.spec.md`「親疏 3 級」「規則 3:元素間 gap」 |
+| `spacing-tier-semantic` | 合法的 layout-space token 選錯親疏級(含工具列間距);兩塊之間已經畫了線或卡邊時,線的每一側只留一份間距;四邊寫同一個值的包層,逐邊看接的是誰(例:標頭底下的提示框,上面和左右不是同一級) | `layoutSpace.spec.md`「親疏 3 級」「規則 3:元素間 gap」 |
 | `field-width-misuse` | Field 家族該 hug 卻 fill(或反過來) | `field-controls.spec.md`「寬度軸(width: fill / hug)」 |
 | `avatar-anatomy-misuse` | 列裡的頭像沒走 ItemAvatar / PersonValue(固定寫法另由 `check_sidebar_avatar_canonical.sh` r3 擋);代表別人的頭像沒接名片,或同一頁有的接、有的沒接 | `item-anatomy.spec.md`「Avatar 尺寸選擇」「Prefix 垂直對齊」、`avatar.spec.md`「Avatar HoverCard 原則(DS-wide canonical,必遵守)」 |
 | `datatable-density-structure` | DataTable 密度(size)、tree 佔位、inline-create idle 沒消費 | `data-table.spec.md`「一、Table Size」「Inline create row」 |
@@ -251,7 +251,7 @@ grep -nE '<(div|span)[^>]*onClick=' {target}
 | (浮層密度) | 包裝元件、props 轉傳或執行期算出的 `data-density` 把整個浮層鎖成一種密度(直接寫固定值的由 lint:imports 擋) | `density.spec.md`「Canonical 情境 1」 |
 | (截字) | 手刻標題列、自組列與沒走欄位輔助函式的格子,文字被截斷時滑過能不能讀到全文;長內容會不會把同一列的按鈕擠出去(名字直接寫 `whitespace-nowrap` 又沒讓它縮的由 lint:imports 擋) | `tooltip.spec.md`「何時用」截斷文字那一條、`data-table.spec.md`「十一、Cell 單行截斷原則」、`action-bar.spec.md`「搜尋框 / 標題」 |
 | (載入中) | 表格第一次載入只放一個轉圈或在外層自畫骨架(載入完版面會跳;跟 `<DataTable>` 寫在同一段條件裡的由 lint:imports 擋,轉圈自己一個元件、一個路由的由這裡看),或已經有資料時重新載入把舊的列清掉 | `data-table.spec.md`「十三、狀態處理職責邊界」、`skeleton.spec.md`「Skeleton vs CircularProgress」 |
-| (日期格式) | 外部回呼、動態選項或跨檔組出的日期文字,檢視時跟編輯時是不是同一種寫法 | `inline-edit.spec.md`「互動模型」、`date-picker.spec.md`「格式化」 |
+| (日期格式) | 外部回呼、動態選項或跨檔組出的日期文字,檢視時跟編輯時是不是同一種寫法;起訖兩個日期自己用字接起來的,跟元件的檢視寫法比 | `inline-edit.spec.md`「互動模型」、`date-picker.spec.md`「格式化」「區間檢視合併(formatRange)」 |
 | (圖示尺寸) | 產品自組的列與執行期算出的圖示尺寸,有沒有跟著列的大小走;寫死的數字是不是 DS 有的尺寸(15、18 這種夾在中間的不是;產品自己畫的圖示用 24 可以) | `item-anatomy.spec.md`「asChild pattern 的責任」、`uiSize.spec.md`「Icon 尺寸 Tier」 |
 | (只有顏色) | 狀態只靠顏色分:顏色來自變數、style 或包裝元件的點與底色,旁邊有沒有字(固定寫法的色點由 lint:imports 擋) | `badge.spec.md`「禁止事項」、`avatar.spec.md` 狀態點的形狀 |
 | (自組列) | 自己拼的「頭像+名字+操作」列,包括點了才換底色、頭像不在最前面的(滑過變色、頭像在最前面的由 lint:imports 擋) | `item-anatomy.spec.md`「第一層(設計)」與列尾移除 |

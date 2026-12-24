@@ -1492,6 +1492,72 @@ done
 run_hook "$PROD_TSX" "export const A = ({ tag }: P) => <div style={{ border: '1px solid var(--border)', borderTop: 0, outline: 'none', boxShadow: 'var(--elevation-100)' }}><i style={{ border: \`1px solid \${tag.color}\`, boxShadow: 'none', borderBottom: '1px solid var(--line, #ccc)' }}>#ccc</i></div>"
 expect_silent "94k. token、資料帶進來的顏色、none → silent"
 
+# C35 會蓋住內容的一層用了半透明的 bg-surface(BL-885)
+for bar in '<div className="sticky bottom-0 z-10 bg-surface">x</div>' \
+  "<div className={cn('sticky top-0 z-[1] grid bg-surface pb-2', LAYOUT.columnGap)}>x</div>" \
+  '<SheetFooter className="sticky bottom-0 flex-wrap bg-surface">x</SheetFooter>' \
+  '<div className="fixed inset-x-0 bottom-0 max-sm:bg-surface">x</div>' \
+  '<div className="bg-surface max-sm:sticky max-sm:bottom-0">x</div>' \
+  '<div className={cn("bg-surface p-2", stuck && "sticky bottom-0")}>x</div>' \
+  '<div className={cn("absolute inset-0", flat ? "bg-surface" : "bg-canvas")}>x</div>' \
+  '<div className={`sticky top-0 bg-surface ${extra}`}>x</div>'; do
+  run_hook "$PROD_TSX" "import { cn } from '@qijenchen/design-system'
+export const A = () => $bar"
+  expect_block "97a. C35 $bar → BLOCK,指出行號" '會蓋住內容的一層(sticky / fixed / absolute)用了 bg-surface(第 2 行'
+done
+for bar in '<div className="sticky bottom-0 bg-canvas">x</div>' \
+  '<div className="sticky top-0 bg-canvas bg-[image:linear-gradient(var(--surface),var(--surface))]">x</div>' \
+  '<div className="absolute bottom-4 left-4 bg-surface-raised">x</div>' \
+  '<div className="relative bg-surface"><div className="sticky top-0 bg-canvas">x</div></div>' \
+  '<div className={cn("bg-surface p-2", stuck && "sticky bottom-0 bg-canvas")}>x</div>' \
+  '<div className={stuck ? "sticky bottom-0" : "bg-surface"}>x</div>' \
+  '<div className="bg-surface max-sm:sticky max-sm:bg-canvas">x</div>' \
+  '<div className="absolute inset-0 -z-10 bg-surface">x</div>' \
+  '<div className="absolute [&>p]:bg-surface before:bg-surface">x</div>'; do
+  run_hook "$PROD_TSX" "export const A = () => $bar"
+  expect_silent "97b. C35 底不透明、沒有蓋住、不會同時成立 $bar → silent"
+done
+run_hook "$PROD_TSX" 'export const A = () => <>
+  {/* @ds-misuse-allow: 蓋滿整頁的放映畫面,後面沒有東西會捲過去 */}
+  <div className="fixed inset-0 bg-surface">x</div>
+</>'
+expect_silent "97c. C35 那一處寫了理由 → silent"
+run_hook "$PROD_TSX" 'export const A = () => <>
+  {/* @ds-misuse-allow: 蓋滿整頁的放映畫面,後面沒有東西會捲過去 */}
+  <div className="fixed inset-0 bg-surface">x</div>
+  <div className="sticky top-0 bg-surface">x</div>
+</>'
+expect_block "97d. C35 理由只管那一處,同檔另一處照擋 → BLOCK" '用了 bg-surface(第 4 行'
+# C36 附件沒接點擊(BL-886)
+for file in '<FileItem name={f.name} />' '<FileItem mode="rich" name={f.name} description="2 MB" onDownload={() => save(f)} />' \
+  '<FileItem surface="form" name={f.name} actions={<Button onClick={() => del(f)}>刪除</Button>} />'; do
+  run_hook "$PROD_TSX" "import { FileItem, Button } from '@qijenchen/design-system'
+export const A = () => $file"
+  expect_block "98a. C36 $file → BLOCK,指出行號" '附件沒接點擊,點了沒反應、檔案打不開(第 2 行 <FileItem>)'
+done
+for file in '<FileItem name={f.name} onClick={() => open(f)} />' '<FileItem name={f.name} status={f.status} progress={40} />' \
+  '<FileItem surface="upload-manager" name={f.name} />' '<FileItem surface={surface} name={f.name} />' '<FileItem {...file} />'; do
+  run_hook "$PROD_TSX" "import { FileItem } from '@qijenchen/design-system'
+export const A = () => $file"
+  expect_silent "98b. C36 $file → silent"
+done
+run_hook "$PROD_TSX" "import { FileItem } from './file-item'
+export const A = () => <FileItem name={f.name} />"
+expect_silent "98c. C36 產品自己的 FileItem → silent"
+run_hook "$PROD_TSX" "import { FileItem } from '@qijenchen/design-system'
+export const A = () => <>
+  {/* @ds-misuse-allow: 預覽訊息長什麼樣,檔案還沒寄出 */}
+  <FileItem name=\"報價單.pdf\" />
+</>"
+expect_silent "98d. C36 那一處寫了理由 → silent"
+run_hook "$PROD_TSX" "import { FileItem } from '@qijenchen/design-system'
+export const A = () => <>
+  {/* @ds-misuse-allow: 預覽訊息長什麼樣,檔案還沒寄出 */}
+  <FileItem name=\"報價單.pdf\" />
+  <FileItem name=\"合約.pdf\" />
+</>"
+expect_block "98e. C36 理由只管那一處,同檔另一處照擋 → BLOCK" '點了沒反應、檔案打不開(第 5 行 <FileItem>)'
+
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"
 if [ "$FAIL" -gt 0 ]; then

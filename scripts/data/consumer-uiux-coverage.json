@@ -241,6 +241,11 @@
           "note": "連結字手刻底線"
         },
         {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C35 會蓋住內容的一層用了 bg-surface",
+          "note": "黏住或浮著的一層(sticky / fixed / absolute)底色寫 bg-surface,深色會透出底下的字(BL-885)"
+        },
+        {
           "kind": "gov",
           "ref": "GOV-UNDEFINED-UTILITY-001",
           "note": "DS 主題產生不出樣式的色名",
@@ -917,6 +922,11 @@
           "kind": "hook",
           "ref": "check_consumer_app_invariants.sh##   C31 送出時空值分支用 Toast 擋",
           "note": "送出時空值分支用 toast.error 擋(該 inline);伺服器回錯、成功 toast 不擋(BL-654)"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C36 附件沒接點擊",
+          "note": "表單與訊息裡的 <FileItem> 沒有 status 也沒有 onClick,點了沒反應(BL-886)"
         },
         {
           "kind": "hook",

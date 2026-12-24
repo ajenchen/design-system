@@ -279,7 +279,7 @@ underline_case "FileItem 錯誤說明裡的原生連結(規格範例)→ 放行"
     onRetry={retry} />
 )'
 underline_case "description 前面有箭頭函式與元件 prop → 放行" 0 'const Row = () => (
-  <FileItem name="backup.json" onRetry={() => retry(1)} actions={<Button>重試</Button>} description={<>逾時。<a href="/uploads/1/log" className="underline">查看紀錄</a></>} />
+  <FileItem name="backup.json" status="error" onRetry={() => retry(1)} actions={<Button>重試</Button>} description={<>逾時。<a href="/uploads/1/log" className="underline">查看紀錄</a></>} />
 )'
 underline_case "FileItem 說明裡只有 data-href → 照擋" 2 'const Row = () => (
   <FileItem name="backup.json" description={<><a data-href="x" className="underline">查看紀錄</a></>} />
