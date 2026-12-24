@@ -6,7 +6,7 @@
  *   Inline Action 那一列「不用 stopPropagation、宿主略過」一字未改,本閘判定不用改
  *   不再自己寫死「放列尾」(那一節的判斷表多了第 1 題);Inline Action 那一列一字未改,本閘判定不用改
  * @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「欄位自己跳出的提示(放不下的全文、按鈕的名稱),按下不開不關、不搶焦點。」
- * @implements packages/design-system/src/components/Input/input.spec.md#點外框 = 點輸入處(2026-09-26,待辦總帳 N53③) 「欄位自己跳出的提示(放不下的全文、動作鈕的名稱)不算外框:點它,焦點不搬進來;正在這一欄打字的照舊留著。」
+ * @implements packages/design-system/src/components/Input/input.spec.md#點外框 = 點輸入處(2026-09-26,待辦總帳 N53③) 「欄位自己跳出的提示(放不下的全文、動作鈕的名稱)、`endSlot` 裡的選單與彈出框不算外框:點它們,焦點不搬進來;正在這一欄打字的照舊留著。」
  * @gate-contract
  *   保證: 頁面上有一個非 modal 浮層開著(例:行事曆工具列的「來源」)時,點元件裡「另有自己動作的零件」—— 欄位裡的 Tag / 頭像 ×、一鍵清空 ×、
  *        Combobox 欄位內的搜尋框(有字時)、LinkInput 的鉛筆、FileItem 的滑過動作鈕與 `actions`、FileUpload 的移除 ×、TreeView 的展開箭頭與列、
@@ -26,7 +26,7 @@
  *        (按下就關),所以契約以「事件到得了 document」為準、兩版都會紅;CI 另在範圍內最新依賴上跑一次判定(`scripts/gates/static/ds-range-latest-root.mjs`)。
  *   註: 2026-12-04 新增(BL-214 同族,M10「同族全修」:2026-12-03 修了月曆,規格核對必修 5 在範圍內最新 Radix 上實測 Tag × / TreeView 列同病)。
  *        逐個呼叫點的判定(哪些改、哪些照留與理由)在 `lib/pointer-press.ts` `pressLandedOnInner` 註解與本批交接報告。
- *        2026-12-24 加「欄位自己的提示」七列:提示畫在 body、事件照元件樹冒到欄位,唯讀文字欄的全文提示點下去焦點會跳進那一欄。
+ *        2026-12-24 加「從欄位長出來、畫在 body 的東西」九列:事件照元件樹冒到欄位,唯讀文字欄的全文提示點下去焦點會跳進那一欄,`endSlot` 裡的選單點了選項沒有作用。
  *        不需要 storybook(DS 原始碼打包進空白頁,`scripts/lib/ds-source-harness.mjs`)。
  *
  * ── 判定表(列名 = <家族>-<點哪裡>;每列都另驗「來源」關、四個事件到 document)──
@@ -37,6 +37,7 @@
  *   F-tip-typing                   LinkInput 打到一半,點 × 的提示 → 焦點留在打字處、不變紅框、不提交
  *   F-tip-date / F-tip-range / F-tip-time / F-tip-select   點 × 的提示 → 欄位浮層不開、不清空
  *   F-tip-label                    欄位標籤裡放不下的字:點它的提示 → 焦點不搬進欄位、選單不開
+ *   F-slot-menu / F-slot-popover   Input `endSlot` 裡的選單、彈出框:滑鼠點選項 → 做 1 次、焦點回到那顆鈕;點裡面的按鈕 → 做 1 次、不收起
  *   L-link-edit                    LinkInput 檢視態的鉛筆 → 進編輯 1 次
  *   I-file-hover / I-file-action   FileItem 滑過動作(下載)/ `actions` 裡的鈕 → 該動作 1 次、整列 onClick 0 次
  *   U-remove                       FileUpload 清單的移除 × → onRemove 1 次
@@ -136,6 +137,10 @@ const ROWS = {
     title: 'Select:點 × 的提示 → 選單不開、不清空', ok: (s) => calls(s, 'tipOwner') === 0 && fieldQuiet(s) },
   'F-tip-label': { scene: 'tips', hover: { sel: '[data-gate-field="tip-label"] label [data-gate-long]' }, target: TIP,
     title: '欄位標籤裡放不下的字:點它的全文提示 → 焦點不搬進那個下拉、選單不開', ok: (s) => s.focusIn === null && calls(s, 'tipLabel') === 0 && fieldQuiet(s) },
+  'F-slot-menu': { scene: 'tips', pre: 'open-slot', opener: '選比例', target: { sel: '[role="menu"] [role="menuitem"]' },
+    title: 'Input `endSlot` 裡的選單:滑鼠點選項 → 做 1 次、焦點回到那顆鈕', ok: (s) => calls(s, 'slotMenu') === 1 && s.active === '選比例' },
+  'F-slot-popover': { scene: 'tips', pre: 'open-slot', opener: '篩選說明', target: { sel: '[data-gate-slot-popover] button' },
+    title: 'Input `endSlot` 裡的彈出框:點裡面的按鈕 → 做 1 次、彈出框不收起', ok: (s) => calls(s, 'slotPopover') === 1 && s.slotPopover },
   'L-link-edit': { scene: 'link', target: { sel: '[data-gate="link"] [data-link-edit]' },
     title: 'LinkInput:點檢視態的鉛筆 → 進編輯 1 次', ok: (s) => calls(s, 'linkEdit') === 1 },
   'I-file-hover': { scene: 'file', hover: { text: 'Q3-財報.pdf', within: '[data-gate="file"]' }, target: { sel: '[data-gate="file"] button[aria-label^="下載"]' },
@@ -199,10 +204,10 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, FIELD_TRIGGER_OWN_CLICK\)/, '!pressLandedInDom(e)') },
   { id: 'timepicker-trigger-no-skip', what: 'TimePicker 觸發欄位不略過落在 × 上的點擊', file: 'components/TimePicker/time-picker.tsx', expectRed: ['F-time-clear'],
     apply: (src) => replaceOnce(src, /!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, FIELD_TRIGGER_OWN_CLICK\)/, '!pressLandedInDom(e)') },
-  { id: 'chrome-tip-jumps', what: '點欄位的提示也算點外框(焦點跳進那一欄)', file: 'components/Field/field-wrapper.tsx', expectRed: ['F-tip-readonly'],
+  { id: 'chrome-tip-jumps', what: '從欄位長出來、畫在 body 的東西也算外框(焦點跳進那一欄,選單還沒收到點擊就關)', file: 'components/Field/field-wrapper.tsx', expectRed: ['F-tip-readonly', 'F-slot-menu', 'F-slot-popover'],
     apply: (src) => replaceOnce(src, /if \(!pressLandedInDom\(event\)\) \{\n[^\n]*\n\s*return\n\s*\}/, '') },
   { id: 'chrome-tip-blurs', what: '點欄位的提示時,正在打字的那一欄也放掉焦點', file: 'components/Field/field-wrapper.tsx', expectRed: ['F-tip-typing'],
-    apply: (src) => replaceOnce(src, /if \(input\.ownerDocument\.activeElement === input\) event\.preventDefault\(\)/, '') },
+    apply: (src) => replaceOnce(src, /if \(!input\.readOnly\) keepFocusOnPointerPress\([^\n]*/, '') },
   { id: 'label-tip-jumps', what: '點欄位標籤的提示也算點標籤(焦點搬進下拉)', file: 'components/Field/field.tsx', expectRed: ['F-tip-label'],
     apply: (src) => replaceOnce(src, /!label\.contains\(pressed\) \|\| isOwnPointerTarget/, 'isOwnPointerTarget') },
   { id: 'datepicker-tip-toggles', what: 'DatePicker 把點 × 的提示當成點欄位', file: 'components/DatePicker/date-picker.tsx', expectRed: ['F-tip-date'],
@@ -267,7 +272,7 @@ const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
-import { Popover, PopoverAnchor, PopoverContent, PopoverBody } from '@/design-system/components/Popover/popover'
+import { Popover, PopoverAnchor, PopoverTrigger, PopoverContent, PopoverBody } from '@/design-system/components/Popover/popover'
 import { Button } from '@/design-system/components/Button/button'
 import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { Select } from '@/design-system/components/Select/select'
@@ -280,12 +285,13 @@ import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
-import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemSuffix, ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { AgentPanelHeader } from '@/design-system/components/AgentPanel/agent-panel'
-import { Trash2 } from 'lucide-react'
+import { Trash2, ChevronDown } from 'lucide-react'
 
 window.__log = {}
 const log = (k, v) => { (window.__log[k] ??= []).push(v === undefined ? null : JSON.parse(JSON.stringify(v))) }
@@ -348,6 +354,18 @@ function Tips() {
       <div data-gate-field="tip-at"><TimePicker aria-label="提醒時間" value="10:00" onChange={rec('tipAt')} clearable /></div>
       <div data-gate-field="tip-owner"><Select aria-label="負責人" options={OWNERS} value="alice" onChange={rec('tipOwner')} clearable /></div>
       <div data-gate-field="tip-label"><Field><FieldLabel><span data-gate-long style={{ display: 'block', width: 90 }}><TruncatedText display="block">採購部門年度設備汰換與維護合約明細表</TruncatedText></span></FieldLabel><Select options={OWNERS} value="alice" onChange={rec('tipLabel')} /></Field></div>
+      <div data-gate-field="slot-menu"><Input aria-label="比例" defaultValue="100%" endSlot={
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><ItemInlineActionButton aria-label="選比例" icon={ChevronDown} /></DropdownMenuTrigger>
+          <DropdownMenuContent><DropdownMenuItem onSelect={() => log('slotMenu')}>200%</DropdownMenuItem></DropdownMenuContent>
+        </DropdownMenu>
+      } /></div>
+      <div data-gate-field="slot-popover"><Input aria-label="篩選" defaultValue="狀態" endSlot={
+        <Popover>
+          <PopoverTrigger asChild><ItemInlineActionButton aria-label="篩選說明" icon={ChevronDown} /></PopoverTrigger>
+          <PopoverContent data-gate-slot-popover><PopoverBody><Button size="sm" onClick={() => log('slotPopover')}>知道了</Button></PopoverBody></PopoverContent>
+        </Popover>
+      } /></div>
     </div>
   )
 }
@@ -453,6 +471,8 @@ window.__snap = () => {
     dtExpanded: q('[data-gate^="dt-"] [data-dt-expander]')?.getAttribute('aria-expanded') ?? null,
     dtEditors: document.querySelectorAll('[data-gate^="dt-"] input, [data-gate^="dt-"] textarea').length,
     dtCursor: q('[data-gate^="dt-"] [data-data-table-outer]')?.getAttribute('data-escape-layer') === 'self',
+    active: document.activeElement?.getAttribute('aria-label') ?? null,
+    slotPopover: !!document.querySelector('[data-gate-slot-popover]'),
     focusIn: document.activeElement?.closest('[data-gate-field]')?.dataset.gateField ?? null, // 焦點在哪一格欄位裡(不看讀屏名稱:Field 裡的控件名字在標籤上)
     fieldErrors: document.querySelectorAll('[data-gate-field] [data-error]').length,
     modal: [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].filter((d) => !d.closest('[data-radix-popper-content-wrapper]') && d.getBoundingClientRect().width > 0).length,
@@ -488,6 +508,17 @@ async function runChecks(page) {
       await page.keyboard.type('a')
       await page.waitForFunction(() => document.querySelector('[data-gate-field="tags-search"] input[aria-autocomplete="list"]')?.value === 'a', null, { timeout: WAIT_CAP_MS })
         .catch(() => { throw new InstrumentError(`${id}:前置打的字沒進欄位內搜尋框`) })
+      await page.evaluate(() => window.__openSources())
+      await waitSourcesOpen(page, id)
+      await frames(page)
+    }
+    if (row.pre === 'open-slot') {
+      // 前置:先點欄位裡的那顆鈕打開它的浮層,再把「來源」打開
+      const at = await page.evaluate((name) => window.__locate({ sel: `[data-gate-field] button[aria-label="${name}"]` }), row.opener)
+      if (at.why) throw new InstrumentError(`${id}:前置 ${at.why}`)
+      await page.mouse.click(at.x, at.y)
+      await page.waitForSelector(row.target.sel, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:前置點了那顆鈕,浮層沒打開`) })
+      await untilSettled(page, `${id}:打開欄位裡的浮層`)
       await page.evaluate(() => window.__openSources())
       await waitSourcesOpen(page, id)
       await frames(page)

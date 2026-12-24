@@ -2,7 +2,7 @@
 import type { CSSProperties, HTMLAttributes, MouseEvent as ReactMouseEvent } from 'react'
 import { cva } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
-import { isOwnPointerTarget, pressLandedInDom } from '@/design-system/lib/pointer-press'
+import { isOwnPointerTarget, keepFocusOnPointerPress, pressLandedInDom } from '@/design-system/lib/pointer-press'
 import { installReadonlyPointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import type { FieldWidth, SizingMode } from './field-types'
 
@@ -396,10 +396,11 @@ export function focusFieldInputFromChrome(event: ReactMouseEvent<HTMLElement>): 
   if (!input || input.disabled) return
   const target = event.target
   if (!(target instanceof Element) || target === input) return
-  // 欄位自己的提示(放不下的全文、動作鈕的名稱)畫在 body,事件照元件樹冒上來:點提示不算點外框,焦點不搬進來。
-  // 正在這一欄打字的照舊留著 —— 放掉的話,打到一半的字會被當成離開欄位結算(LinkInput 變紅框)
+  // 從欄位長出來、畫在 body 的東西(全文與按鈕名稱的提示、`endSlot` 裡的選單與彈出框):事件照元件樹冒上來,不算點外框。
+  // 把焦點搶進來的話,點提示會跳進這一欄;選單與彈出框會以為焦點離開,還沒收到點擊就先關掉。
+  // 正在這一欄打字時焦點留著 —— 放掉的話,打到一半的字會被當成離開欄位結算(LinkInput 變紅框)
   if (!pressLandedInDom(event)) {
-    if (input.ownerDocument.activeElement === input) event.preventDefault()
+    if (!input.readOnly) keepFocusOnPointerPress(event, input.ownerDocument.body, input)
     return
   }
   // 外框裡本身可操作的東西(行內動作鈕 / 連結 / 另一個輸入)照它自己的行為走,不把焦點搶給 input。

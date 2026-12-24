@@ -30,7 +30,7 @@
  *   - Calendar 月檢視日期格(`components/Calendar/calendar-month-grid.tsx`):點「+N」清單不新增
  *   - SelectMenu 觸發欄位的開關(`components/SelectMenu/select-menu.tsx` `handleTriggerClick`):點名片 / 「+N」卡片不開關選單
  *   - 其餘欄位(2026-12-24):可打字欄位的外框(`focusFieldInputFromChrome`)、DatePicker 單日與區間、TimePicker 的觸發欄位 ——
- *     欄位自己跳出的提示(放不下的全文、動作鈕的名稱)也畫在 body,點它不搬焦點、不開關浮層;欄位標籤同一條(`field.tsx` `focusLabelledControl`,手上只有原生節點,直接判包含)
+ *     欄位自己跳出的提示(放不下的全文、動作鈕的名稱)、`endSlot` 裡的選單與彈出框也畫在 body,點它們不搬焦點、不開關浮層;欄位標籤同一條(`field.tsx` `focusLabelledControl`,手上只有原生節點,直接判包含)
  *   - TreeView 列(`components/TreeView/tree-view.tsx` `handleRowClick` + 拖曳的按下,2026-12-04):列上 ⋯ 選單裡的點擊不選列、不搶焦點、不起拖曳
  *
  * 第三個同族判準 `fieldClickToggles`(2026-12-09,dptype):欄位類浮層開著時,點觸發欄位 = 收起,還是只開不關。
