@@ -336,8 +336,8 @@ export const ColorMatrix: Story = {
                 </tr>
                 <tr>
                   <Td>窄寬度</Td>
-                  <Td mono>CALENDAR_NARROW_COLUMN_MAX_PX</Td>
-                  <Td>欄寬 60 以下時，星期縮成一個字（zh-TW「日」），每月 1 號只寫「1」，有時段的事件不寫開始時間，只留色條與標題。只看欄寬，不看視窗寬。</Td>
+                  <Td mono><TokenLines lines={['CALENDAR_TITLE_ONLY_COLUMN_MAX_PX', 'CALENDAR_NARROW_COLUMN_MAX_PX']} /></Td>
+                  <Td>欄寬 134 以下時，有時段的事件不寫開始時間，只留色條與標題。欄寬 60 以下時，星期再縮成一個字（zh-TW「日」），每月 1 號只寫「1」。只看欄寬，不看視窗寬。</Td>
                 </tr>
               </tbody>
             </DocTable>

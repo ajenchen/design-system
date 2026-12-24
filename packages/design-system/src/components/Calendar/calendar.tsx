@@ -45,6 +45,7 @@ import {
   CALENDAR_DEFAULT_SCROLL_TIME,
   CALENDAR_GEOMETRY_STYLE,
   CALENDAR_NARROW_COLUMN_MAX_PX,
+  CALENDAR_TITLE_ONLY_COLUMN_MAX_PX,
   CALENDAR_TITLE_MIN_WIDTH_PX,
 } from './calendar-geometry'
 import { CalendarToolbarOverflowMenu } from './calendar-toolbar-overflow'
@@ -413,7 +414,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
 
   // 量欄寬與格高(窄寬旗標、每格放得下幾列 k):ResizeObserver 掛在週列格陣上,量法與理由見 ./calendar-month-measure.ts(BL-018 拆出)
   const { weeksGridRef, columnWidth, maxRows } = useCalendarMonthMeasure(gridTemplateColumns, weekCount, view)
-  // 窄:星期縮一字、1 號只顯示「1」(有時段列拿掉時間在事件長相那一包接同一個旗標)。還沒量到(SSR / 第一次 render)= 寬版。
+  // 窄:星期縮一字、1 號只顯示「1」。有時段的事件拿掉時間更早開始(下方 eventText)。還沒量到(SSR / 第一次 render)= 寬版。
   const narrow = columnWidth !== null && columnWidth <= CALENDAR_NARROW_COLUMN_MAX_PX
 
   // 日期框裡的字:每月 1 號(含前後月溢出的那幾格)帶月份「7月1日」,其他日子只寫數字【Q15(定)】;窄的時候 1 號也只寫「1」【總帳更正 #8】。
@@ -422,13 +423,14 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
 
   // 一段事件畫在標題前的時間與讀屏名稱(calendar.spec.md「事件的兩種長相」內容列、「資料語意」時間顯示、「A11y 預設」事件列):
   //   時間 = 開始時間,畫在有時段事件(kind 'timed')的標題前;滿 24 小時的有時段長條只畫在含真起點的那一段(segment.isStart)【AI 推導】;
-  //   全天不畫;窄的時候都不畫(calendar.spec.md「窄寬度」(1);同一個 narrow 旗標)。
+  //   全天不畫;這一段的寬(欄寬 × 橫跨幾欄)放不下時間 + 兩個字的標題時不畫,窄的時候都不畫(calendar.spec.md「窄寬度」)。
   //   名稱 = labels.event(標題, when, 全天):有時段 when = 開始時間(與畫面同一個格式),長條 when = 起訖日期(畫出來的第一天 – 最後一天,一天就一個日期);
   //   窄寬不影響名稱(同日期停靠點,讀屏名稱照舊)。
-  //   「+N」清單裡(inList)不看窄寬:清單寬 ≥ Popover 預設寬,窄寬只影響格陣裡的列。
-  const eventText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, inList = false) => {
+  //   「+N」清單裡(columns = null)不看欄寬:清單寬 ≥ Popover 預設寬,窄寬只影響格陣裡的列。
+  const eventText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null = null) => {
     const startTime = eventFormatters.time.format(entry.start)
-    const showsTime = (inList || !narrow) && (entry.kind === 'timed' || (!entry.allDay && segment.isStart))
+    const fitsTime = columns === null || columnWidth === null || (!narrow && columnWidth * columns > CALENDAR_TITLE_ONLY_COLUMN_MAX_PX)
+    const showsTime = fitsTime && (entry.kind === 'timed' || (!entry.allDay && segment.isStart))
     const first = eventFormatters.date.format(entry.firstDay)
     const last = eventFormatters.date.format(entry.lastDay)
     const when = entry.kind === 'timed' ? startTime : first === last ? first : `${first} – ${last}`
