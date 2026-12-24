@@ -47,6 +47,10 @@ export const panelStyles = `
   & .component {flex:0 1 auto;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   & .path .component {min-width:56px}
   & .origin {flex-wrap:wrap;margin-top:4px;padding-left:24px}
+  /* Names that arrive after the pick share the one line kept for them. */
+  & .origin[data-late] {flex-wrap:nowrap;min-height:calc(11px*1.4 + 4px)}
+  & .origin[data-late]:has([role=status]) {padding:0}
+  & .origin[data-late] span.note {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   & .dims {color:var(--sub);white-space:nowrap;flex:none}
   & .trail {display:grid;gap:1px;max-height:195px;overflow:auto;margin-block:6px;border:1px solid var(--line);border-radius:7px;padding:4px}
   & .trail button, & .trail [aria-current] {display:flex;align-items:center;justify-content:start;gap:6px;text-align:left;padding:5px 8px}
@@ -144,7 +148,12 @@ export const panelStyles = `
   .ds-devmode-root .layers {display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:6px}
   .ds-devmode-root .path {max-width:44%}
   .ds-devmode-root .origin {margin:0;padding:0}
+  .ds-devmode-root .origin[data-late] {flex:99 1 100px;max-width:max-content}
   .ds-devmode-root .parts {flex:1 1 200px;min-width:0;margin:0;border-left:1px solid var(--line);padding-left:16px}
+  /* One part fits beside any name. More of them would be squeezed onto new lines, so they start on their own. */
+  .ds-devmode-root .layers:has(> .origin[data-late]) {row-gap:6px}
+  .ds-devmode-root .origin[data-late] + .parts {min-width:min-content}
+  .ds-devmode-root .origin[data-late] + .parts:has(button ~ button) {flex-basis:100%;border:0;padding:0}
   .ds-devmode-root .trail {order:3;flex-basis:100%;margin:0}
   .ds-devmode-root .part-list button {max-width:200px}
   .ds-devmode-root .grid {grid-template-columns:minmax(282px,30%) minmax(0,1fr) minmax(0,1fr)}
@@ -161,6 +170,7 @@ export const panelStyles = `
   .ds-devmode-root .bar {gap:4px}
   .ds-devmode-root .bar .segment button {padding-inline:5px}
   .ds-devmode-root .path {gap:5px;flex-wrap:wrap}
+  .ds-devmode-root .path:has(+ .origin[data-late]) {flex-wrap:nowrap}
   .ds-devmode-root .path strong {max-width:44%}
   .ds-devmode-root .box .inside i, .ds-devmode-root .copy span.copy-text {display:none}
   .ds-devmode-root .copy {padding-inline:7px}
