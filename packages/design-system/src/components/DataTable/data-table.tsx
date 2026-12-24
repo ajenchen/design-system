@@ -90,7 +90,7 @@ import { RadioGroupItem } from '@/design-system/components/RadioGroup/radio-grou
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
-import { isFocusLost } from '@/design-system/lib/overlay-focus-return'
+import { claimLanding, isFocusLost } from '@/design-system/lib/overlay-focus-return'
 import { isOwnPointerTarget, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 
 // 格的 click 略過落在格裡「另有自己動作」的零件上的點擊(2026-12-04 BL-214 同族:零件不擋冒泡 —— 擋了,頁面上別的非 modal 浮層「點外面關閉」會失效)。
@@ -2522,6 +2522,15 @@ function DataTableInner<TData extends RowData>(
   // datatable-spreadsheet-rfc.md Contract 11「退出後還給 active cell」。
   const restoreCellSelection = React.useCallback((rowId: string, colId: string) => {
     const cellId = `${rowId}:${colId}`
+    const cellNow = () => tableRef.current?.querySelector<HTMLElement>(`[data-cell-id="${CSS.escape(cellId)}"]`) ?? null
+    const home = () => {
+      if (spreadsheetMode) return tableRef.current
+      const cellEl = cellNow()
+      return cellEl?.querySelector<HTMLElement>(`[${CELL_EDIT_ENTRY_ATTR}] button`) ?? (cellEl && cellEl.tabIndex >= 0 ? cellEl : null)
+    }
+    // 浮層型編輯器(人員、選項、日期)收起時也會找落點,比下面的 requestAnimationFrame 早:先說好這一格的落點是哪裡,
+    // 否則它往後找下一站,停在格子裡的大頭貼、名片自己打開(2026-12-24)
+    for (const el of [cellNow(), tableRef.current?.querySelector('[data-active-editor-host]')]) if (el) claimLanding(el, home)
     if (!spreadsheetMode) {
       // 一般模式(2026-10-13,待辦總帳 Q3d I):編輯結束後焦點回到**打開編輯的那個東西** —— 連結格回鉛筆(同 LinkInput
       // 「Enter / Esc 後焦點給鉛筆」,link-input.spec.md「驗證」3、4)、其他格回那一格(可編輯格本來就是 Tab 停靠點)。
@@ -2533,11 +2542,7 @@ function DataTableInner<TData extends RowData>(
       if (isFocusLost(document.activeElement, tableRef.current)) return
       requestAnimationFrame(() => {
         if (!isFocusLost(document.activeElement, tableRef.current)) return
-        const cellEl = tableRef.current?.querySelector<HTMLElement>(`[data-cell-id="${CSS.escape(cellId)}"]`)
-        if (!cellEl) return
-        const entry = cellEl.querySelector<HTMLElement>(`[${CELL_EDIT_ENTRY_ATTR}] button`)
-        const target = entry ?? (cellEl.tabIndex >= 0 ? cellEl : null)
-        target?.focus({ preventScroll: true })
+        home()?.focus({ preventScroll: true })
       })
       return
     }
