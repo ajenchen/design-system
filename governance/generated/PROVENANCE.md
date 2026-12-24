@@ -25,9 +25,9 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-benchmark-citation-helper | `packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs` | `sha256:00ed404e62b1d78d7a577bc131d38a4132578800e38dd6c661e69d7a5639c9da` |
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:f8723606ff61ca533e956b07d26ca69ce36f71be15bd0f16882e6060e4c7a320` |
-| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:14e0f036a829b651d1a9099d53bf0d13ec6fb338a4b9e834f8bd2356affba2e5` |
+| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:8ec2a89a5050dc59a61fe58f1363080bf07a07a8267506934525212dcffb0ae4` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:0454226c6951eafb0ced5825daadf6d8f7b81d4db0415273abeb259f7f6421e5` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:eae99c77a6e6481d57856a78a50756c50e3ba1fabb245472d884b6aeda3a26c8` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:e28f47b5d62345f4206183bbc5507e9eebdd7cb2043b3651ad0a02b6b3296b4d` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:d042033b2a23e63f62a5bb4f73aaf45e503d662f5727ba46c996f5c11544cf0b` |
 | canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:190717e62cd572d98486d69f5bb589a1d1cb8f79f40a767ce03741ed9fcc3c09` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |

@@ -31,6 +31,7 @@
 # @implements packages/design-system/src/tokens/color/color.spec.md#Surface 分層（非常重要） 「(黏住的欄頭、操作列)也是遮蓋別人,底要不透明」
 # @implements packages/design-system/src/components/FileItem/file-item.spec.md#`surface="form"`(預設)— 表單 / 訊息附件 「| Row-click | **`onClick` 為主要 affordance** → **預設 FileViewer 開啟**」
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#六、溢出選單 「**溢出按鈕預設最低視覺重量（無框 icon-only）**：同一排別的鈕有框，不是替它加框的理由」
+# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#六、溢出選單 「產品有自己的合理理由可以加框，在那一顆上面寫一句理由（`@ds-misuse-allow: <理由>`）」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 # 共用註解遮罩(2026-11-27 r72:r3 的 C24 / C25 對遮掉註解後的內容判,註解裡引用的範例碼不算;豁免標記照舊對原文判)
