@@ -32,6 +32,11 @@ import type { FileRendererProps } from './file-viewer-types'
 const MIN_SCALE = 0.1 // 10%
 const MAX_SCALE = 4.0 // 400%
 
+// 每 1 捲動量放大多少(套件把 step 乘上這一下的捲動量)。滾輪一格 = 100;觸控板捏合一下只有個位數,張開兩倍合計約 70,
+// 兩者差一個數量級,同一個值顧不到兩邊:照滾輪的值捏合幾乎不動,照捏合的值滾一格跳 300%
+const WHEEL_STEP = 0.0003
+const PINCH_STEP = 0.03
+
 type FitMode = 'fit-width' | 'fit-page'
 
 /** `onLoadError` 只給 file-viewer.tsx 用(換成失敗的版面),不進公開契約 FileRendererProps */
@@ -198,6 +203,29 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
     }
   }, [loaded, computeFitScale, clampToPct, emitZoom, centerOn])
 
+  // 觸控板捏合與滾輪各用各的 step。瀏覽器把捏合送成 ctrlKey 的 wheel;分法跟 Storybook 流程畫布同一套
+  //(storybook-config addons/ui-flow/gestures.ts keepPage):鍵盤沒有真的按著 Ctrl、一下的量不到 50(滑鼠一格是 100 以上)。
+  // capture:要在套件自己的 wheel 處理之前換好;每一下都設,套件重建 setup 後也不會留著舊值
+  React.useEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+    let ctrlHeld = false
+    const watch = (e: KeyboardEvent | PointerEvent) => { ctrlHeld = e.ctrlKey }
+    const pickStep = (e: WheelEvent) => {
+      const setup = apiRef.current?.instance.setup
+      if (!setup) return
+      const pinch = e.ctrlKey && !ctrlHeld && Math.hypot(e.deltaX, e.deltaY) < 50
+      setup.wheel.step = pinch ? PINCH_STEP : WHEEL_STEP
+    }
+    const scope = new AbortController()
+    const opt = { capture: true, passive: true, signal: scope.signal }
+    window.addEventListener('keydown', watch, opt)
+    window.addEventListener('keyup', watch, opt)
+    window.addEventListener('pointermove', watch, opt)
+    container.addEventListener('wheel', pickStep, opt)
+    return () => scope.abort()
+  }, [])
+
   // Q3 雙擊 toggle fit ↔ 100%
   const handleDoubleClick = React.useCallback(() => {
     if (!loaded) return
@@ -217,9 +245,10 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
     const api = apiRef.current
     if (!api || !loaded) return
     const currentScale = api.state.scale
-    const targetScale = zoom / 100
-    if (Math.abs(currentScale - targetScale) < 0.005) return
-    centerOn(targetScale)
+    // 滾輪 / 捏合停在 66.5% 時回報的是四捨五入後的 67:畫面已經是這個百分比,不能再置中到 67 ——
+    // 置中動畫會吃掉接著來的捲動,連續滾就卡住
+    if (Math.round(currentScale * 100) === zoom) return
+    centerOn(zoom / 100)
   }, [zoom, loaded, centerOn])
 
   // Fit request(toolbar 菜單點 fit-width / fit-page)→ 算 scale emit 回 shell
@@ -263,12 +292,10 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
         // `limitToBounds=true`:
         // 避免畫布式「可 drag 到任意位置」的無界體驗混淆 viewer 語境。
         limitToBounds={true}
-        // Wheel zoom canonical:
-        // - 滑鼠滾一格(捲動量 100)≈ 3% scale;觸控板的小步照捲動量等比變小
-        // - 套件把 step 乘上這一下的捲動量(`smooth` 沒關時 `step * Math.abs(event.deltaY)`,react-zoom-pan-pinch 4.4.0
-        //   handleCalculateWheelZoom),所以這裡寫「每 1 捲動量放大多少」= 0.03 / 100。
-        //   寫成 0.03 會一格跳 300%;關掉 smooth 則觸控板每個小步都算一整格
-        wheel={{ step: 0.0003 }}
+        // Wheel zoom canonical:滑鼠滾一格(捲動量 100)≈ 3% scale;觸控板兩指捲動的小步照捲動量等比變小;捏合另用 PINCH_STEP(上方 pickStep)。
+        // 套件把 step 乘上這一下的捲動量(`smooth` 沒關時 `step * Math.abs(event.deltaY)`,react-zoom-pan-pinch 4.4.0
+        // handleCalculateWheelZoom);關掉 smooth 則觸控板每個小步都算一整格
+        wheel={{ step: WHEEL_STEP }}
         // Q3 雙擊改自定 handler:lib `mode: 'reset'` 永遠 reset 到 initialScale=1 → 100%,
         // 失去 fit ↔ 100% toggle UX。disabled lib 預設 + 自定 onDoubleClick。
         doubleClick={{ disabled: true }}
