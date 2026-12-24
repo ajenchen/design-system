@@ -317,7 +317,7 @@
  *   單選選建立列不收起 → F-create-single;多選選建立列也收起 → F-create-multi;沒有 href 的麵包屑照樣輸出 <a> → F-breadcrumb-no-href
  *
  * 用法:
- *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs                  判定(現行原始碼)
+ *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs                  判定(現行原始碼;段分給 --lanes=<n> 個瀏覽器同時走,預設 4)
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --selftest       對照組(全部單一根因突變,個數見 MUTANTS)
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --selftest --shard=<k>/<n>   只跑第 k 片突變(CI matrix 平行;覆蓋率靜態驗)
  *   … --selftest --full     突變也走全部段(平常只走相關的段,見 rowsFor;改這支閘的結構時用它對照)
@@ -347,9 +347,9 @@ import {
 const SELFTEST = process.argv.includes('--selftest')
 const SOURCE_ROOT = resolveSourceRoot()
 /**
- * selftest 同時跑幾個突變(每條 lane 一個瀏覽器、一個分頁 —— 同 story-demo-focus:焦點與鍵盤事件不跨 lane 共用)。
+ * 同時走幾條 lane:判定分段(runWhole)、selftest 分突變。每條 lane 一個瀏覽器、一個分頁 —— 同 story-demo-focus:焦點與鍵盤事件不跨 lane 共用。
  * 2026-12-22 前:單一突變要把全部列整趟走完(大多是等版面 / 焦點靜止,CPU 約 20%;2026-10-21 加 B-leave / N-esc-tab 之後每趟多約 33 秒),全部變體循序跑要半小時以上;
- * 判定(非 selftest)只跑一趟,不受影響。`--lanes=1` = 循序(除錯用)。
+ * `--lanes=1` = 循序(除錯用)。
  */
 const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 4) || 4)
 /** 除錯用:`--only=<突變 id>[,<id>…]` 只跑這幾個突變(不檢查覆蓋率 —— 這一趟不算 selftest 通過,結尾會明說) */
@@ -3517,10 +3517,14 @@ const rowsFor = (m) => FULL ? null : new Set([...SAMPLE_ROWS, ...neighboursOf(m)
 /** `part` 的第一個參數:這一段要真的 DS 樣式(量長相、版面、收起動畫),量完拿掉 */
 const STYLED = { styled: true }
 
-/** @param only 只走含這些列的段(rowsFor);null = 全部 */
-async function runChecks(page, only) {
+/**
+ * @param only 只走含這些列的段(rowsFor);null = 全部
+ * @param claim 第幾段由不由這一條 lane 走(runWhole);沒給 = 全部自己走
+ */
+async function runChecks(page, only, claim = () => true) {
   const out = []
-  const check = (id, kind, title, pass, detail) => out.push({ id, kind, title, pass: Boolean(pass), detail })
+  let partNo = -1
+  const check = (id, kind, title, pass, detail) => out.push({ id, kind, title, pass: Boolean(pass), detail, part: partNo })
   const d = makeDriver(page)
   const scene = async (name) => {
     // 上一個場景的浮層若還開著,先關掉等它收完(Radix modal 開著時 body 是 pointer-events:none;直接換掉子樹會把那個狀態留在 body 上)
@@ -3571,10 +3575,12 @@ async function runChecks(page, only) {
   /** 一段 = 自己掛場景、量一列或幾列。段裡有哪些列從 `check('<列>'` 讀,不另列一份;`only` 沒點到任何一列就整段不走 */
   const seen = new Set()
   const part = async (options, run = options) => {
+    partNo += 1
     const rows = [...run.toString().matchAll(/\bcheck\('([^']+)'/g)].map((m) => m[1])
     if (!rows.length) throw new InstrumentError('有一段沒有任何 check(寫死列名的)—— 選段會漏掉它')
     for (const row of rows) seen.add(row)
     if (only && !rows.some((row) => only.has(row))) return
+    if (!claim(partNo)) return
     const style = options.styled ? await page.addStyleTag({ content: STYLE }) : null
     if (style) await d.settle()
     const before = out.length
@@ -4597,21 +4603,23 @@ async function runChecks(page, only) {
   const ACTION = (step) => step === '⋯' ? '[data-toolbar] button[aria-label="更多操作"]' : step === '×' ? '[data-toolbar] button[aria-label="清除選取"]' : `[data-bulk="${step}"]`
   /** 進到批次動作列之前停在 `from`(勾選框 = 逐一勾選、樹 = 那一列)→ 依序按 `steps`(「⋯」後面接第幾項;Delete = 焦點不進那一列、直接按鍵)→ 焦點停在哪、有沒有框 */
   const bulk = async (key, from, steps, byMouse = false) => {
-    const press = async (selector, key_ = 'Enter') => { if (byMouse) await d.click(selector); else { await d.focus(selector); await d.press(key_) } }
+    // 每一步只等一次:開頭等要按的東西掛好、版面與焦點都停(waitSel),按下去就往下;準備動作與按完各再等一輪,這一段就要 88 秒(2026-12-24)
+    const press = (selector, key_ = 'Enter') => (byMouse ? page.click(selector, { timeout: WAIT_CAP_MS }) : page.focus(selector, { timeout: WAIT_CAP_MS }).then(() => page.keyboard.press(key_)))
+      .catch(() => { throw new InstrumentError(`按不到 ${selector}`) })
     await scene(key)
     const before = (await snap(key)).done
     for (const name of from) {
-      if (key === 'bulkBarTree') await d.focus(`[data-tree-row="${name}"]`)
+      if (key === 'bulkBarTree') await page.focus(`[data-tree-row="${name}"]`)
       else if (name === '提示列') { await waitSel(ACTION(name), '擴選提示列沒出現'); await d.focus(ACTION(name)) } // 按 Tab 走到批次動作列的路上會停這一站
       else await press(BOX(name), 'Space')
     }
     await waitSel('[data-toolbar]', '批次動作列沒出現')
     for (const step of steps) {
-      if (step === 'Delete') await d.press('Delete')
+      if (step === 'Delete') await page.keyboard.press('Delete')
       else if (typeof step === 'number') { await waitSel('[role="menuitem"]', '「⋯」選單沒開'); await press(`[role="menuitem"] >> nth=${step}`) }
       else { if (step === '取消' || step === '確定') await waitSel(`${DIALOG}[data-state="open"]`, '確認框沒開'); await press(ACTION(step)) }
       if (step === '取消') await page.waitForSelector(DIALOG, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('確認框收不掉') })
-      await d.settle(); await d.focusStable()
+      if (step === '取消' || step === '提示列') { await d.settle(); await d.focusStable() } // 接下來那一步按的東西一直都在,沒有別的可等
     }
     await page.waitForFunction(() => !document.querySelector('#scene-dialog, [role="menu"], [data-toolbar]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${steps.join(' → ')} 之後批次動作列或確認框還在`) })
     await d.settle(); await d.focusStable()
@@ -5956,24 +5964,49 @@ async function runChecks(page, only) {
 
   const unknown = [...(only ?? [])].filter((row) => !seen.has(row))
   if (unknown.length) throw new InstrumentError(`沒有任何一段量這幾列:${unknown.join(' / ')}`)
-  return out
+  return { checks: out, rows: seen }
 }
 
 /** B-overflow / F-look 量長相用的樣式:同一棵樹(SOURCE_ROOT)的 DS 樣式用 tailwindcss 原始碼編出來(突變只動 .tsx 的邏輯,不動 class,所以整趟共用一份) */
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 const VIEWPORT = { width: 1100, height: 800 }
 
-async function runVariant(page, label, mutate, depEnv, only = null) {
-  const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'escape-and-focus-contract-harness.tsx', mutate, depEnv })
-  mutate?.assertApplied?.()
+const bundle = (mutate, depEnv) => bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'escape-and-focus-contract-harness.tsx', mutate, depEnv })
+
+async function walk(page, code, only, claim) {
   const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene="ctrl"]')
   try {
-    const checks = await runChecks(page, only)
+    const walked = await runChecks(page, only, claim)
     if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
-    return { label, checks }
+    return walked
   } finally {
     dispose()
   }
+}
+
+async function runVariant(page, label, mutate, depEnv, only = null) {
+  const code = await bundle(mutate, depEnv)
+  mutate?.assertApplied?.()
+  const { checks } = await walk(page, code, only)
+  return { label, checks }
+}
+
+/**
+ * 判定那一趟:每條 lane 掛同一份原始碼,照順序走,別條已經領走的段跳過(段與段互不相依,突變那幾趟本來就只挑幾段走)。判的列與判準跟一條走到底相同,
+ * 合回來照段的順序報;任何一列沒有人量到 = 儀器失效。
+ * 為什麼:一條走到底在 CI 從 455 秒(2026-12-23)長到超過 600 秒,撞到範圍內最新依賴那條 lane 的每支上限,兩格都被砍(run 51565263133)。
+ */
+async function runWhole(pages, label) {
+  const code = await bundle(null)
+  const taken = new Set()
+  let failure = null
+  const claim = (no) => !failure && !taken.has(no) && Boolean(taken.add(no))
+  const lanes = (await Promise.allSettled(pages.map((page) => walk(page, code, null, claim).catch((error) => { failure ??= error; throw error })))).map((r) => r.value)
+  if (failure) throw failure
+  const checks = lanes.flatMap((lane) => lane.checks).sort((a, b) => a.part - b.part)
+  const missing = [...lanes[0].rows].filter((row) => !checks.some((c) => c.id === row))
+  if (missing.length) throw new InstrumentError(`分給 ${pages.length} 條 lane 之後,沒有人量到 ${missing.join(' / ')}`)
+  return { label, checks }
 }
 
 function report({ label, checks }) {
@@ -5993,8 +6026,18 @@ try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
   const page = await (await browser.newContext({ viewport: VIEWPORT })).newPage()
   const rootLabel = SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT
+  /** 第一條 lane 沿用上面那個分頁,其餘各開一個瀏覽器 */
+  const openLanes = async (count) => {
+    const pages = [page]
+    while (pages.length < count) {
+      const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
+      laneBrowsers.push(b)
+      pages.push(await (await b.newContext({ viewport: VIEWPORT })).newPage())
+    }
+    return pages
+  }
   if (!SELFTEST) {
-    const result = await runVariant(page, `原始碼 = ${rootLabel}`, null)
+    const result = await runWhole(await openLanes(LANES), `原始碼 = ${rootLabel}`)
     report(result)
     const red = redIds(result.checks)
     if (red.length) {
@@ -6024,12 +6067,7 @@ try {
       ...RUN.map((m) => ({ title: `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, m, env: m.env })),
     ]
     const results = new Array(queue.length)
-    const lanePages = [page]
-    for (let i = 1; i < Math.min(LANES, queue.length); i += 1) {
-      const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-      laneBrowsers.push(b)
-      lanePages.push(await (await b.newContext({ viewport: VIEWPORT })).newPage())
-    }
+    const lanePages = await openLanes(Math.min(LANES, queue.length))
     let next = 0
     let laneFailure = null
     const settled = await Promise.allSettled(lanePages.map(async (lanePage) => {
