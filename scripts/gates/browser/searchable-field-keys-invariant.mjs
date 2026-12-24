@@ -334,7 +334,7 @@ export const ROWS = [
   { id: 'L-clear-gone', family: 'L', name: '只剩 Food:「清除全部」不出現(滑過、鍵盤焦點都不出現)、箭頭左邊不留空位;打了字才出現,按了只清字',
     judge: (m) => check([m.rest, m.hover, m.focus].every((x) => eq(x.tags, ['Food']) && !x.clearShown && near(x.suffixRoom, m.plainRoom)) && m.typed.clearShown && eq(m.typedCleared.tags, ['Food']) && m.typedCleared.keyword === '',
       `× 出現 放著=${m.rest.clearShown} 滑過=${m.hover.clearShown} 鍵盤焦點=${m.focus.clearShown};內容到箭頭 ${m.rest.suffixRoom} / ${m.hover.suffixRoom} / ${m.focus.suffixRoom}px(沒有清除鈕的欄位 ${m.plainRoom}px);打字後 × 出現=${m.typed.clearShown},按後 Tag ${JSON.stringify(m.typedCleared.tags)} 關鍵字=「${m.typedCleared.keyword}」`) },
-  { id: 'L-people', family: 'L', name: 'PeoplePicker 多人:停用而已選的 Eric 沒有移除 ×,Backspace 跳過他、只剩他時不動',
+  { id: 'L-people', family: 'L', name: 'PeoplePicker 多人:停用而已選的 Diana 沒有移除 ×,Backspace 跳過這一位、只剩這一位時不動',
     judge: (m) => check(m.steps[0].people === 3 && eq(m.steps[0].removable, ['Bob Lin', 'Charlie Wu']) && eq(m.steps.map((x) => x.people), [3, 2, 1, 1])
       && (m.steps[1].status || '').includes(removedSay('Charlie Wu')) && (m.steps[2].status || '').includes(removedSay('Bob Lin')) && m.steps[3].removable.length === 0,
       `有 × 的 ${JSON.stringify(m.steps[0].removable)};人數 ${JSON.stringify(m.steps.map((x) => x.people))} 播報 ${JSON.stringify(m.steps.map((x) => x.status))}`) },
@@ -395,7 +395,7 @@ export const SAMPLES = {
   'L-clear-gone': { good: { rest: st({ tags: ['Food'], suffixRoom: 8 }), hover: st({ tags: ['Food'], suffixRoom: 8 }), focus: st({ tags: ['Food'], suffixRoom: 8 }), plainRoom: 8, typed: st({ clearShown: true }), typedCleared: st({ tags: ['Food'] }) },
     old: { rest: st({ tags: ['Food'], suffixRoom: 8 }), hover: st({ tags: ['Food'], suffixRoom: 32, clearShown: true }), focus: st({ tags: ['Food'], suffixRoom: 32, clearShown: true }), plainRoom: 8, typed: st({ clearShown: true }), typedCleared: st({ tags: ['Food'] }) } },
   'L-people': { good: { steps: [st({ people: 3, removable: ['Bob Lin', 'Charlie Wu'] }), st({ people: 2, status: '已移除『Charlie Wu』', removable: ['Bob Lin'] }), st({ people: 1, status: '已移除『Bob Lin』', removable: [] }), st({ people: 1, status: '已移除『Bob Lin』', removable: [] })] },
-    old: { steps: [st({ people: 3, removable: ['Bob Lin', 'Charlie Wu', 'Eric Tsai'] }), st({ people: 2, status: '已移除『Eric Tsai』', removable: ['Bob Lin', 'Charlie Wu'] }), st({ people: 1, status: '已移除『Charlie Wu』', removable: ['Bob Lin'] }), st({ people: 0, status: '已移除『Bob Lin』', removable: [] })] } },
+    old: { steps: [st({ people: 3, removable: ['Bob Lin', 'Charlie Wu', 'Diana Huang'] }), st({ people: 2, status: '已移除『Diana Huang』', removable: ['Bob Lin', 'Charlie Wu'] }), st({ people: 1, status: '已移除『Charlie Wu』', removable: ['Bob Lin'] }), st({ people: 0, status: '已移除『Bob Lin』', removable: [] })] } },
   'K2-select-backspace': { good: { before: st({ highlight: '日本', highlightIsFirst: false }), after: st({ highlight: '台灣' }) },
     old: { before: st({ highlight: '日本', highlightIsFirst: false }), after: st({ highlight: '日本', highlightIsFirst: false }) } },
   'K1-select-body': { good: { before: st({ mirror: 'jp', focus: 'field' }), after: st({ mirror: '', focus: 'field' }) }, old: { before: st({ mirror: 'jp' }), after: st({ mirror: 'jp', focus: 'field' }) } },

@@ -133,17 +133,21 @@ export const Single: Story = {
 }
 
 /* ── 停用某位成員(BL-059)── */
+// 專案擁有者一定要審查:Diana 已選又停用,頭像沒有移除 ×(combobox.spec.md「停用而已選的那一項」)。休假的 Eric 還沒被選,不能新加
+const reviewerPeople = assignablePeople.map((p) =>
+  p.name === 'Diana Huang' ? { ...p, disabled: true, disabledReason: '專案擁有者，一定要審查' } : p,
+)
+
 function DisabledPersonExample() {
   const [owner, setOwner] = React.useState<PersonValue | null>(null)
-  // Eric 休假前就在名單裡:他的頭像沒有移除 ×(combobox.spec.md「停用而已選的那一項」)
-  const [reviewers, setReviewers] = React.useState<PersonValue[]>([...assignablePeople.slice(1, 3), assignablePeople[4]])
+  const [reviewers, setReviewers] = React.useState<PersonValue[]>(reviewerPeople.slice(1, 4))
   return (
     <ExampleStack className="max-w-xs">
       <ExampleSection title="單選任務負責人">
         <PeoplePicker value={owner} people={assignablePeople} onChange={(v) => setOwner(v[0] ?? null)} aria-label="任務負責人" />
       </ExampleSection>
       <ExampleSection title="多選程式碼審查者">
-        <PeoplePicker value={reviewers} people={assignablePeople} onChange={setReviewers} aria-label="程式碼審查者" />
+        <PeoplePicker value={reviewers} people={reviewerPeople} onChange={setReviewers} aria-label="程式碼審查者" />
       </ExampleSection>
     </ExampleStack>
   )
@@ -153,7 +157,7 @@ function DisabledPersonExample() {
 export const DisabledPerson: Story = {
   name: '停用某位成員',
   tags: ['test-only'],
-  parameters: { docs: { description: { story: 'Eric Tsai 正在休假。打開選單，用方向鍵移到他的名字或將滑鼠移到該列，就能看到無法指派的原因。' } } },
+  parameters: { docs: { description: { story: 'Eric Tsai 正在休假，不能新指派。Diana Huang 是專案擁有者，一定在審查名單裡，移除不了。打開選單，用方向鍵移到名字或將滑鼠移到該列，就能看到原因。' } } },
   render: () => <DisabledPersonExample />,
 }
 
