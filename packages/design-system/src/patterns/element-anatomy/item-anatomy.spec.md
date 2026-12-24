@@ -702,7 +702,7 @@ const slotStyle = getUniformPrefixSlotStyle(size)
 | 可以調的 | 預設 | 例 | 改的時候要守 |
 |---|---|---|---|
 | 上下 | 上一張表 | 留言標頭 0、設定頁有分隔線 `tight` | 同一份清單每一列一樣 |
-| 左右 | 選單 `--item-px`(12;容器設成 loose 時 16 / 24)、頁面列表 16、放在已經有左右留白的容器裡 0 | 對話框裡的成員名單 0 | 只由一方給:列有整列底色列自己帶,沒有就歸容器(`../overlay-surface/overlay-surface.spec.md`「誰負責左右 gutter」) |
+| 左右 | 選單 `--item-px`(12;容器設成 loose 時 16 / 24)、頁面列表 `loose`(標準 16、寬鬆 24)、放在已經有左右留白的容器裡 0 | 對話框裡的成員名單 0 | 只由一方給:列有整列底色列自己帶,沒有就歸容器(`../overlay-surface/overlay-surface.spec.md`「誰負責左右 gutter」) |
 | 頭像大小 | 「Avatar 尺寸選擇」那張表 | `<ItemAvatar size="lg">`(照 lg 那一欄查表;只換欄,不給任意直徑) | 同一份清單只用一種;頭像到文字不超過頭像左邊的留白 |
 | 頭像到文字 | 選單 8、頁面列表 12 | —— | 不超過頭像左邊的留白(列自己給的左內距;列給 0 時是容器給的那段)。理由見下方「頁面列表」那一列 |
 | 塊與塊之間 | 列貼列(0) | 一則則留言之間 `loose` | 照 `../../tokens/layoutSpace/layoutSpace.spec.md` 的親疏 |
@@ -741,8 +741,8 @@ const slotStyle = getUniformPrefixSlotStyle(size)
 | 屬性 | 值 | 原因 |
 |---|---|---|
 | padding-y | 「列的上下留白」那張表(沒有分隔線 → `ROW_TEXT_PADDING[快速找或閱讀][尺寸]`;有分隔線 → `tight`;當標頭 → 0) | 跟選單、表單選項同一條公式 |
-| padding-x | 16px(`px-4`,或 `px-[var(--layout-space-loose)]`:標準密度同值、寬鬆密度 24);**列沒有整列底色(不能點、滑過不變色)又放在已經有左右留白的容器裡(對話框主體、卡片)→ 0** | 左右留白只由一方負責:列有整列底色時列自己帶、容器給 0;列沒有整列底色時歸容器、列給 0(`../overlay-surface/overlay-surface.spec.md`「誰負責左右 gutter」) |
-| prefix ↔ content gap | 12px (`gap-3`) | **頭像到文字不超過頭像左邊的留白**(列給 16;列給 0 時是容器的左右留白),預設比它小:頭像要看起來屬於自己那段字;等於也合法,大於就不行(頭像離自己的字比離邊還遠,看起來不像同一組) |
+| padding-x | `px-[var(--layout-space-loose)]`(標準密度 16、寬鬆密度 24);**列沒有整列底色(不能點、滑過不變色)又放在已經有左右留白的容器裡(對話框主體、卡片)→ 0** | 跟頁首的標題、按鈕對在同一條線上(`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 1、規則 6);固定的 `px-4` 在寬鬆密度會比頁首往外 8,不准再寫(user 2026-12-24「應該要照你建議，而且這是漂移吧？？？？？」)。左右留白只由一方負責:列有整列底色時列自己帶、容器給 0;列沒有整列底色時歸容器、列給 0(`../overlay-surface/overlay-surface.spec.md`「誰負責左右 gutter」) |
+| prefix ↔ content gap | 12px (`gap-3`) | **頭像到文字不超過頭像左邊的留白**(列給 `loose`;列給 0 時是容器的左右留白),預設比它小:頭像要看起來屬於自己那段字;等於也合法,大於就不行(頭像離自己的字比離邊還遠,看起來不像同一組) |
 | 閱讀模式 | 看說明那一行:成員名單 = 快速找;對話、通知、設定列 = 閱讀 | 「兩種閱讀模式」 |
 | 名字粗細 | 名單裡的名字 `font-medium`;設定列一般 | 「名字粗細」 |
 | 列尾移除(產品自組清單:專案成員、收件人) | `ItemSuffix` 裡一顆 `<Button variant="text" size="xs" iconOnly startIcon={X} aria-label="移除 {名字}">`,掛 `data-collection-remove`;步驟見下方「列尾移除的寫法」 | 鈕的選法與同列不混用見 `inline-action.spec.md`「Same-row consistency rule(防混用)」;從集合移除不套 `dismiss`(`../../components/Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」) |
@@ -753,7 +753,7 @@ const slotStyle = getUniformPrefixSlotStyle(size)
   - 按下去之前要不要先跳確認框 → `row-suffix.spec.md`「列尾移除:要不要先確認」
   - **移除後焦點用 DS 的公開做法 `focusAfterCollectionRemoval`**(不要自己寫一份):在移除的事件處理裡、更新資料之前呼叫 `focusAfterCollectionRemoval(清單容器, { removed: event.currentTarget, fallback: 清單上方的新增欄位 })` → 下一列的 ×,沒有就上一列的 ×,清空回新增欄位;從列上 ⋯ 選單 / 確認框移除也在那一下呼叫
   - 規則、參數與「列的 key 用資料 id」→ `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」(唯一住所;DataTable 的列是內建接力);範例 `Patterns/Item Anatomy`「列後面的三個位置」第二段
-- **檢查認得這張表寫的值**:產品照上表寫 `gap-3` + 左右(`px-4`、`px-[var(--layout-space-loose)]`,或由容器給)、列上只有名字零件時只寫 `px-4`,以及「垂直 padding 歸屬」要外層自己加的 `py-2`,`check_layout_space_magic_numbers.sh` 都放行(登記在 `../../tokens/utility-registry.json` 的 `page-list-row*`)。改這張表的值時同一次改登記;那支檢查的測試直接讀這張表,兩邊不同就紅。
+- **檢查認得這張表寫的值**:產品照上表寫 `gap-3` + 左右(`px-[var(--layout-space-loose)]`,或由容器給),以及「垂直 padding 歸屬」要外層自己加的 `py-2`,`check_layout_space_magic_numbers.sh` 都放行(登記在 `../../tokens/utility-registry.json` 的 `page-list-row*`);左右寫成固定的 `px-4` 會擋。改這張表的值時同一次改登記;那支檢查的測試直接讀這張表,兩邊不同就紅。
 - **頭像到文字的出處**:user 2026-12-10(逐字)「主要可能是要頭像與右側的距離不要超過頭像與左邊的邊距？然後目前在有頭像的地方通常都是頭像與右側內容的距離會小於頭像左側？當然頭像與右側內容一律維持 field px (12px)的間距好像也不違法，但可能資訊在視覺上的群組關係就會看起來沒有那麼強烈？在像是選單那種小空間可能也會比較浪費空間？」。外部對照(2026-12-10 讀,一手):比左內距小 —— Material 3 Compose ListItem 左 16 / 間距 12(<https://github.com/androidx/androidx/blob/4d516c32ba65f7ea317e515325c85ba6dc1edd43/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt#L275-L276>)、Atlassian menu 16 / 12(<https://unpkg.com/@atlaskit/menu@11.2.0/dist/es2019/internal/components/menu-item-primitive.compiled.css>)、Carbon Contained List 16 / 12(<https://unpkg.com/@carbon/styles@1.121.0/scss/components/contained-list/_contained-list.scss>)、Ant Design List bordered 24 / 16(<https://github.com/ant-design/ant-design/blob/46d76cf4dc7812cf032ed6cf095f91f1bd50e8ce/components/list/style/index.ts#L111>);相等 —— Fluent TableCellLayout 8 / 8(<https://github.com/microsoft/fluentui/blob/c7502a4a5ce11e7c0c8b924f443b4fcdabf1c7b0/packages/react-components/react-table/library/src/components/TableCell/useTableCellStyles.styles.ts#L60>)、Primer ActionList 8 / 8(<https://github.com/primer/react/blob/b2b9b1cb1193958f790ea5bb6dfaf157ed77d6ac/packages/react/src/ActionList/ActionList.module.css#L517>)、Polaris ResourceItem 12 / 12(<https://unpkg.com/@shopify/polaris@13.9.5/build/esnext/components/ResourceItem/ResourceItem.esnext>);沒有一家比左內距大。所以硬規則寫「不超過」、預設建議「小於」【AI 推導 2026-12-10】。數值不變(選單 12 / 8、頁面列表 16 / 12);2026-12-10 前的理由是「適合較大的 avatar」。
 - **角色選擇器的出處**:user 2026-12-09(逐字)「圖一，甚至常見的設計都是用角色選擇器取代X,超級少在這種情況看到x的吧？然後長相又會很接近專案成員表格，雖然兩種設計都合法也合理，端看消費者想要統一成哪一種」;對「分享名單改快速找 + 角色選擇器」回「要我決定的照你建議」。外部對照(2026-12-10 讀,官方說明):Dropbox「Click the dropdown next to a member's name to manage their access. Select Can edit, Can view, or Remove.」(<https://help.dropbox.com/share/set-file-folder-permissions>)、Figma「Click the dropdown next to a user's name to adjust or remove their file access.」(<https://help.figma.com/hc/en-us/articles/360040530793-Remove-or-adjust-access>)、Notion「open the dropdown next to … individuals who currently have access and select Remove.」(<https://www.notion.com/help/sharing-and-permissions>)。
 

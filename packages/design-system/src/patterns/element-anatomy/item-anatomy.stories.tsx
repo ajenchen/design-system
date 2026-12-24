@@ -144,8 +144,8 @@ const CONSUMERS: Record<ConsumerKey, ConsumerPreset> = {
     mode: 'reading',
     py: '(field-height − 一行文字高度) / 2',
     pyDesc: '同選單 / 勾選列(ROW_TEXT_PADDING);有分隔線 → tight',
-    px: 'px-4 (16px)',
-    pxDesc: '頁面標準水平間距',
+    px: 'px-[var(--layout-space-loose)] (16px)',
+    pxDesc: '跟頁首的標題同一條線;寬鬆密度 24',
     gap: 'gap-3 (12px)',
     gapDesc: '頭像到文字 ≤ 左內距(頭像要看起來屬於自己的文字)',
     suffixGap: 'gap-2 (8px)',
@@ -243,8 +243,8 @@ const ListItemPreview = ({ size, startIcon, avatar, label, description, suffix, 
   descMaxLines?: number | 'none'
 }) => (
   <RowSizeProvider value={size}>
-    {/* 頁面列表列:左右 16 / 頭像到文字 12 / 上下 = 閱讀那一排的共用寫法(item-anatomy.spec.md「消費元件預設」頁面列表、「列的上下留白」) */}
-    <div className={cn('flex items-start gap-3 px-4', ROW_TEXT_PADDING.reading[size])}>
+    {/* 頁面列表列:左右 loose(跟頁首同一條線)/ 頭像到文字 12 / 上下 = 閱讀那一排的共用寫法(item-anatomy.spec.md「消費元件預設」頁面列表、「列的上下留白」) */}
+    <div className={cn('flex items-start gap-3 px-[var(--layout-space-loose)]', ROW_TEXT_PADDING.reading[size])}>
       {startIcon && <ItemIcon icon={startIcon} />}
       {avatar && <ItemAvatar mode={description ? 'block' : 'inline'} src={avatar.src} alt={avatar.alt} color={avatar.color} hoverCard={avatar.hoverCard} />}
       <ItemContent
@@ -257,8 +257,8 @@ const ListItemPreview = ({ size, startIcon, avatar, label, description, suffix, 
         descriptionClamp={typeof descMaxLines === 'number' ? descMaxLines : undefined}
       />
       {/* 列尾(前往箭頭 = 整列的指示):跟前綴同一條線(row-suffix.spec.md「列後面的東西:三個位置」);
-          與字的最小距離 = 右內距 16(px-4),列距是 12(gap-3)→ 兩個都傳(同檔「列的右端後綴與內容的最小距離」) */}
-      {suffix && <ItemSuffix rowPaddingEnd="1rem" rowColumnGap="0.75rem">{suffix}</ItemSuffix>}
+          與字的最小距離 = 右內距 loose,列距是 12(gap-3)→ 兩個都傳(同檔「列的右端後綴與內容的最小距離」) */}
+      {suffix && <ItemSuffix rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">{suffix}</ItemSuffix>}
     </div>
   </RowSizeProvider>
 )
@@ -366,7 +366,7 @@ const InspectorInner = () => {
   const hasPx = consumer !== 'SelectionItem'
   const gapLabel = consumer === 'ListItem' ? 'gap-3' : 'gap-2'
   const gapPx = consumer === 'ListItem' ? '12px' : '8px'
-  const pxLabel = consumer === 'ListItem' ? 'px-4' : 'px-3'
+  const pxLabel = consumer === 'ListItem' ? 'loose' : 'px-3'
   const pxPx = consumer === 'ListItem' ? '16px' : '12px'
 
   // line-clamp 產生的 CSS class
@@ -1277,7 +1277,7 @@ export const IconColorsAndPresets = {
             </MenuFrame>
           </div>
 
-          {/* 頁面清單的箭頭:同一條規則;列尾的位置由 row-suffix-first-line 量(列自己 px-4、列距 gap-3) */}
+          {/* 頁面清單的箭頭:同一條規則;列尾的位置由 row-suffix-first-line 量(列自己給左右 loose、列距 gap-3) */}
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             <SpecLabel strong>頁面清單的箭頭也淡一階</SpecLabel>
             <div className="w-[280px] rounded-md border border-divider overflow-hidden bg-surface">
@@ -1530,12 +1530,11 @@ export const IconActionPrimitiveDecision = {
           </TreeView>
         </div>
         <ExampleCaption>✅ 選單、樹和側欄的列尾都用行內操作，圖示 16px，滑過時底色範圍 18px。</ExampleCaption>
-        {/* @layout-space-magic-ok: 這是頁面列表的一列,不是框住示範的外框,左右 16 是列自己的內距。
-            混用的反例:列本身是以零件自組的頁面列表列(item-anatomy.spec.md「頁面列表」):左右 16(px-4,本身有框、外面沒有左右留白)、列距 12(gap-3);
-            上下 = ROW_TEXT_PADDING(同檔「列的上下留白」);內容 ↔ 動作群 = 右內距 16,由 ItemSuffix 的 rowPaddingEnd + rowColumnGap 補(row-suffix.spec.md「列的右端後綴與內容的最小距離」);2026-12-12 前左右借欄位的 --field-px(12),BL-456 */}
-        <div data-example-actions="mixed" className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-4', ROW_TEXT_PADDING.scanning.md)}>
+        {/* 混用的反例:列本身是以零件自組的頁面列表列(item-anatomy.spec.md「頁面列表」):左右 loose(本身有框、外面沒有左右留白)、列距 12(gap-3);
+            上下 = ROW_TEXT_PADDING(同檔「列的上下留白」);內容 ↔ 動作群 = 右內距 loose,由 ItemSuffix 的 rowPaddingEnd + rowColumnGap 補(row-suffix.spec.md「列的右端後綴與內容的最小距離」);2026-12-12 前左右借欄位的 --field-px(12),BL-456 */}
+        <div data-example-actions="mixed" className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-[var(--layout-space-loose)]', ROW_TEXT_PADDING.scanning.md)}>
           <ItemContent className="flex-1" label="季度預算.xlsx" description="陳志明 · 昨天更新" mode="scanning" />
-          <ItemSuffix rowPaddingEnd="1rem" rowColumnGap="0.75rem">
+          <ItemSuffix rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">
             <ItemInlineActionButton icon={RotateCw} size="sm" aria-label="重新整理" onClick={done('已重新整理「季度預算.xlsx」')} />
             <Button variant="text" size="xs" iconOnly startIcon={Download} aria-label="下載" onClick={done('已下載「季度預算.xlsx」')} />
           </ItemSuffix>
