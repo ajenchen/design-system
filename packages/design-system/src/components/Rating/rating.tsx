@@ -150,8 +150,8 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
           role="img"
           data-size={size}
           // Field 內:名稱 = 欄位標籤 + 數值(role=img 的子內容讀屏不念,只指標籤會只聽到「滿意度」聽不到分數);
-          // standalone 沒有 labelId → 走 consumer 的 aria-label(規格必填);放在 Field 裡的表格,格子裡也沒有 labelId → 沒給 aria-label 就念數值
-          aria-labelledby={fieldCtx?.labelId ? `${fieldCtx.labelId} ${valueTextId}` : fieldCtx && !props['aria-label'] ? valueTextId : undefined}
+          // standalone 沒有 labelId → 走 consumer 的 aria-label(規格必填)
+          aria-labelledby={fieldCtx?.labelId ? `${fieldCtx.labelId} ${valueTextId}` : undefined}
           aria-describedby={fieldCtx?.descriptionId}
           aria-disabled={disabled || undefined}
           aria-busy={loading || undefined}

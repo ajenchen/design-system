@@ -3,7 +3,7 @@ import * as SwitchPrimitives from '@radix-ui/react-switch'
 import type { VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant } from '@/design-system/components/Field/field-types'
-import { fieldFramelessValueProps, useFieldContext, useFieldControlIdentity, useFieldSurface, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
+import { fieldFramelessValueProps, useFieldContext, useFieldControlIdentity, useFieldSurface, useOwnFieldLabelId, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { fieldRowPaddingY, fieldWrapperStyles } from '@/design-system/components/Field/field-wrapper'
 import { BooleanValueIcon, useBooleanValueLabel } from '@/design-system/components/SelectionControl/boolean-value'
@@ -130,6 +130,7 @@ const Switch = React.forwardRef<
     // 2026-05-31 #35:hooks(useFieldContext / useId)必在任何 conditional return 前呼叫(Rules of Hooks)。
     // 原 mode='view' early return 寫在 hooks 之上 → runtime 切 mode 會 hook count 不一致 crash;已下移至 hooks 後。
     const fieldCtx = useFieldContext()
+    const ownFieldLabelId = useOwnFieldLabelId()
     // 2026-06-08 SSOT:<Field disabled>/<Field mode> cascade(原 disabled/mode 直傳 prop,漏 fieldCtx)
     const disabled = useResolvedFieldDisabled(disabledProp)
     const resolvedMode = useResolvedFieldMode({ mode, disabled, readOnly })
@@ -213,11 +214,11 @@ const Switch = React.forwardRef<
       const consumerLabel = (restDomProps as { 'aria-label'?: string })['aria-label']
       const viewAriaLabel = consumerLabel ?? booleanValueLabel(isChecked)
       // Field 裡:欄位標籤 + 值,同 checkbox.tsx 同段
-      const namedByField = insideField && consumerLabel == null && fieldCtx?.labelId != null
+      const namedByField = insideField && consumerLabel == null && ownFieldLabelId != null
       const viewId = idProp ?? (namedByField ? generatedId : undefined)
       return (
         <span
-          {...(namedByField ? { 'aria-labelledby': `${fieldCtx.labelId} ${viewId}` } : {})}
+          {...(namedByField ? { 'aria-labelledby': `${ownFieldLabelId} ${viewId}` } : {})}
           {...restDomProps}
           id={viewId}
           // 沒有框的值:在 Field 裡掛記號,水平排閱讀情境由 Field 內縮到框內字線(field.spec.md「閱讀情境」)

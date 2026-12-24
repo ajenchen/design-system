@@ -25,7 +25,8 @@
  * @implements packages/design-system/src/components/Switch/switch.spec.md#A11y 預設 「**Field 內**:`aria-describedby`、`aria-invalid`、`aria-errormessage`、`aria-required` 自動接,唯讀灰框同樣接;`view` 的名稱 = 欄位標籤 + 是 / 否(同 `../Checkbox/checkbox.spec.md`「A11y 預設」)。」
  * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#A11y 預設 「**Field 內**:名稱、`aria-describedby`、`aria-invalid`、`aria-errormessage`、`aria-required` 自動接在 `radiogroup` 上。唯讀灰框與 `view` 是 `role="group"`(裡面沒有 radio),`aria-errormessage` / `aria-required` 不在它的適用角色,不接;名稱照樣是欄位標籤。」
  * @implements packages/design-system/src/components/SelectionControl/selection-item.spec.md#何時用 / 何時不用 「**裸用禁止；內部由 Checkbox / RadioGroup 組合消費允許**——consumer 與展示範例一律走公開 `<Checkbox label>` / `<RadioGroupItem label>` 路徑（自動 wire id/htmlFor）；primitive 自家 stories 展示自身 API 為唯一裸用豁免,裸用時仍要把 `htmlFor` 接到控件的 id(點文字會觸發控件,見「A11y 預設」;閘 `scripts/gates/static/field-label-binding-invariant.mjs` 保證(七))。」
- * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「(自己寫的 `cell`、表頭、列操作同一條):不拿它的 `id` 與標籤。」
+ * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「(自己寫的 `cell`、表頭、列操作同一條):不拿它的 `id`,點標籤不會跳進格子;」
+ * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「沒給時:下拉、日期、時間、勾選群組、單選群組、滑桿、評分念欄位標籤;其餘只念自己的字」
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#dropzone children 插槽 vs 預設結構 「children 就是拖放區的直接子元素,中間不多包一層」
  * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態 「提示照樣能用、畫面不壞。`Tooltip` 在外層一份都沒有時就地補一份」
  * @gate-contract
@@ -63,7 +64,8 @@
  *        評分、選項群組、唯讀的 Checkbox / Switch 自己給了 aria-label 也不被欄位標籤蓋掉(field.spec.md「一個 Field 放一組控件」)。
  *        選單項(MenuItem)的 aria-selected 只給 role=option;換成別的角色(可打勾的列)或巢在外層選單裡都不帶(BL-962)。
  *        評分停用時的游標:可以點的 = 禁止符號,唯讀的值 = 一般箭頭(BL-960)。
- *        放在 Field 裡的表格:內建型別的格子、產品自己寫的 cell、表頭、列操作裡沒有一個控件接到這個 Field 的標籤或 id(field.spec.md「一個 Field 放一組控件」)。
+ *        放在 Field 裡的表格(內建型別的格子、產品自己寫的 cell、表頭、列操作):沒有一個控件拿到這個 Field 的 id;沒有另外命名的控件,
+ *        只有下拉、群組、滑桿、評分接欄位標籤,其餘念自己的字(field.spec.md「一個 Field 放一組控件」;從 Field 裡打開的浮層是同一條,那支瀏覽器閘的 G-popup 量)。
  *        一格兩個控件掛載後的 id 與名稱要真的跑效果,由 scripts/gates/browser/form-validation-contract-invariant.mjs 的 G- 四列量。
  *   紅(六): 任一格不符 → 指名哪一格 exit 1;--selftest 逐一造回修前的寫法(CONTROL_MUTANTS),各自必紅在它負責的那一條。
  *   保證(七) 直接用 `<SelectionItem>` 的地方要給 `htmlFor`(selection-item.spec.md「A11y 預設」:點文字會觸發控件),沒給 = 點名字沒反應。
@@ -494,13 +496,17 @@ export function controlAriaProblems(cases) {
     if (!/^<input\b[^>]*>(?:<p>[^<]*<\/p>){2}<\/div>/u.test(inside)) problems.push(`(六)${where}拖放區的內容不是它的直接子元素(產品寫給直接子元素的樣式會套不到),實際 ${inside.slice(0, 120)}`)
   }
 
-  // 放在 Field 裡的表格:裡面沒有一個元素接到這個 Field 的標籤或 id(內建型別、自己寫的 cell、表頭、列操作);該念的照念
+  // 放在 Field 裡的表格:沒有一個元素拿到這個 Field 的 id;沒有另外命名的控件,只有自己沒有字可念的那幾種接欄位標籤(兩列,每列一組)
   const table = cases.table.slice(cases.table.indexOf(roleTags(cases.table, 'table', '放在 Field 裡的表格')[0]))
-  const [boundTags, renderedInputs] = [[...table.matchAll(/<[a-z]+\b[^>]*>/gu)].map((m) => m[0]).filter((tag) => attrOf(tag, 'id') === 'f' || /\bf-label\b/u.test(attrOf(tag, 'aria-labelledby') ?? '')), table.split('<input').length - 1]
-  if (renderedInputs < 7) throw new InstrumentError(`保證(六)的表格格子沒有畫出來(只有 ${renderedInputs} 個輸入框)`)
-  if (boundTags.length) problems.push(`(六)放在 Field 裡的表格,裡面有 ${boundTags.length} 個元素接到這個 Field 的標籤或 id:${boundTags.slice(0, 3).map((tag) => tag.slice(0, 80)).join(' ')}`)
-  names(table, 'img', ['是', '4', '是', '否', '4', '是'], '表格格子裡的圖示值(內建勾選欄、唯讀評分、純顯示勾選)')
-  names(table, 'button', ['', '', '', ''], '表格格子裡的上傳(沒有另外命名 = 念自己的字)', 'data-file-upload-owner')
+  if (table.split('<input').length - 1 < 7) throw new InstrumentError('保證(六)的表格格子沒有畫出來')
+  if (/<[a-z]+\b[^>]*\sid="f"/u.test(table)) problems.push('(六)放在 Field 裡的表格,裡面有元素拿到這個 Field 的 id')
+  const inCells = (where, role, want, attr) => names(cases.table, role, want, `表格格子裡的${where}`, attr)
+  inCells('下拉', 'combobox', ['欄位', '欄位'])
+  inCells('滑桿與評分', 'slider', ['欄位 最小', '欄位 最大', '欄位', '欄位 最小', '欄位 最大', '欄位'])
+  inCells('圖示值(內建勾選欄、唯讀評分、純顯示勾選)', 'img', ['是', '欄位 4', '是', '否', '欄位 4', '是'])
+  inCells('上傳(念自己的字)', 'button', ['', '', '', ''], 'data-file-upload-owner')
+  const groups = ['欄位', '欄位', '', '', '', ''] // 單選群組、勾選群組接;分段、三種籌碼不接
+  inCells('群組', '(?:radiogroup|toolbar|group)', [...groups, ...groups])
 
   for (const [name, html] of Object.entries(cases.toggles)) {
     const role = '(?:radiogroup|toolbar|group)' // Radix ToggleGroup 的角色隨版本與單選 / 多選不同
@@ -561,7 +567,7 @@ const controlMutant = (file, pattern, to) => () => mutantFor(SOURCE_ROOT, file, 
 const CONTROL_MUTANTS = [
   ['沒有名稱時明寫 aria-label={undefined},蓋掉把手名稱', controlMutant('components/Slider/slider.tsx', /return \{ 'aria-label': ownName \}/u, "return { 'aria-label': undefined }"),
     ['範圍滑桿(沒有任何名稱)', '三把手滑桿']],
-  ['Field 內兩顆把手都只指欄位標籤', controlMutant('components/Slider/slider.tsx', /'aria-labelledby': `\$\{fieldLabelId\} \$\{id\}`/u, "'aria-labelledby': fieldLabelId"), ['範圍滑桿(Field 內)']],
+  ['Field 內兩顆把手都只指欄位標籤', controlMutant('components/Slider/slider.tsx', /'aria-labelledby': `\$\{fieldLabelId\} \$\{id\}`/u, "'aria-labelledby': fieldLabelId"), ['範圍滑桿(Field 內)', '表格格子裡的滑桿與評分']],
   ['把手一律 tabIndex 0(停用也停 Tab)', controlMutant('components/Slider/slider.tsx', /\{\.\.\.thumbNameProps\(i\)\}\n/u, '{...thumbNameProps(i)}\n          tabIndex={0}\n'),
     ['Field 停用的滑桿', 'disabled 的滑桿']],
   ['滑桿不接說明', controlMutant('components/Slider/slider.tsx', / +aria-describedby=\{fieldCtx\?\.descriptionId\}\n/u, ''), ['滑桿 的 aria-describedby']],
@@ -590,17 +596,17 @@ const CONTROL_MUTANTS = [
     return out
   }), ['純顯示的 RadioGroup', '純顯示、沒選的 RadioGroup']],
   ...[['SegmentedControl', 'components/SegmentedControl/segmented-control.tsx', ['segmented']], ['ChipGroup', 'components/Chip/chip.tsx', ['chip-wrap', 'chip-scroll', 'chip-menu']]].flatMap(([name, file, keys]) => [
-    [`${name} 不接欄位標籤`, controlMutant(file, /const fieldLabelId = useFieldContext\(\)\?\.labelId/u, 'const fieldLabelId = undefined'), keys.map((key) => `${key}(Field 內)`)],
+    [`${name} 不接欄位標籤`, controlMutant(file, /const fieldLabelId = useOwnFieldLabelId\(\)/u, 'const fieldLabelId = undefined'), keys.map((key) => `${key}(Field 內)`)],
     [`${name} 的欄位標籤蓋掉自帶的 aria-label`, controlMutant(file, /\((?:props|rest)\['aria-label'\] \? undefined : fieldLabelId\)/u, 'fieldLabelId'), keys.map((key) => `${key}(自帶 aria-label)`)],
     [`${name} 的欄位標籤蓋掉自帶的 aria-labelledby`, controlMutant(file, /(?:props|rest)\['aria-labelledby'\] \?\? \(/u, '('), keys.map((key) => `${key}(自帶 aria-labelledby)`)],
   ]),
   ['上傳按鈕用 Field 的 id 指自己的字(前面有輸入框時指到輸入框)', controlMutant('components/FileUpload/file-upload.tsx', /\$\{isButton \? ownTextId : triggerId\}/u, '${triggerId}'), ['輸入框旁的上傳按鈕']],
   ['拖放區的名稱只有欄位標籤', controlMutant('components/FileUpload/file-upload.tsx', / \$\{isButton \? ownTextId : triggerId\}/u, "${isButton ? ' ' + ownTextId : ''}"), ['上傳拖放區 的讀屏名稱']],
   ['拖放區替產品的內容多包一層', controlMutant('components/FileUpload/file-upload.tsx', /children \?\? \(\n/u, "(children == null ? null : <div className=\"contents\">{children}</div>) ?? (\n"), ['欄位裡拖放區的內容', '欄位外拖放區的內容']],
-  ['放在 Field 裡的表格沒有記號', controlMutant('components/DataTable/data-table.tsx', /<FieldInTableProvider>\{content\}<\/FieldInTableProvider>/u, '{content}'),
-    ['放在 Field 裡的表格', '表格格子裡的圖示值', '表格格子裡的上傳']],
-  ['表格格子裡的唯讀評分不念數值', controlMutant('components/Rating/rating.tsx', /fieldCtx && !props\['aria-label'\] \? valueTextId : undefined/u, 'undefined'), ['表格格子裡的圖示值']],
-  ['表格格子裡的上傳照接欄位標籤', controlMutant('components/FileUpload/file-upload.tsx', /!fieldCtx\.labelId \|\| \(!isButton && props\['aria-label'\]\)/u, "!isButton && props['aria-label']"), ['表格格子裡的上傳']],
+  ['放在 Field 裡的表格沒有記號', controlMutant('components/DataTable/data-table.tsx', /<FieldInnerLayerProvider table>\{content\}<\/FieldInnerLayerProvider>/u, '{content}'),
+    ['放在 Field 裡的表格,裡面有元素拿到', '表格格子裡的圖示值', '表格格子裡的上傳', '表格格子裡的群組']],
+  ['表格格子裡沒命名的下拉與日期不念欄位標籤', controlMutant('components/Field/field-context.ts', /\(own\.ariaLabel \? undefined : ctx\?\.labelId\)/u, '(own.ariaLabel ? undefined : layer ? undefined : ctx?.labelId)'), ['表格格子裡的下拉']],
+  ['表格格子裡的上傳照接欄位標籤', controlMutant('components/FileUpload/file-upload.tsx', /const ownFieldLabelId = useOwnFieldLabelId\(\)/u, 'const ownFieldLabelId = fieldCtx?.labelId'), ['表格格子裡的上傳']],
   ['評分的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Rating/rating.tsx', /props\['aria-label'\] \? undefined : fieldCtx\?\.labelId/u, 'fieldCtx?.labelId'), ['評分(Field 內自帶 aria-label)']],
   ['RadioGroup 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/RadioGroup/radio-group.tsx', /\(props\['aria-label'\] \? undefined : fieldCtx\?\.labelId\)/u, 'fieldCtx?.labelId'),
     ['RadioGroup(Field 內自帶 aria-label)', '唯讀的 RadioGroup(Field 內自帶 aria-label)']],

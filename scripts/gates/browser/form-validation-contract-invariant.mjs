@@ -74,7 +74,8 @@
  *   G-own-label 自己帶 id 又有原生標籤、原生標籤包住第二個控件 → 念自己的標籤;只帶 id 沒有標籤 → 照接欄位標籤;
  *   G-takeover 第一個控件卸載 → 第二個接手 Field 的 id,點標籤焦點到它;
  *   G-first 前面的控件後來才出現、第一個控件用 key 重掛、兩個控件換位置(Field 有重繪、沒重繪各一種)、第一個自己收掉而後來插進來的排在第二 → Field 的 id 都在畫面上的第一個,沒有重複的 id,點標籤焦點到它;
- *   G-cell 表格放在 Field 裡 → 格子裡的控件不拿 Field 的 id 與標籤,格子後面的輸入框才是第一個(真表格的各種格子在 field-label-binding-invariant 保證(六));
+ *   G-cell 表格放在 Field 裡 → 格子裡的控件不拿 Field 的 id,格子後面的輸入框才是第一個(真表格的各種格子在 field-label-binding-invariant 保證(六));
+ *   G-popup 從 Field 裡打開的 Popover、HoverCard → 搜尋框念提示字、開關與分段不接欄位標籤、上傳念自己的字、沒命名的下拉念欄位標籤、點欄位標籤仍到 Field 自己的輸入框;
  *   G-label-focus 第一個控件不是原生元素(下面 FIRSTS;編輯、唯讀、停用)→ 滑鼠點標籤焦點就在它上面、選單與提示都沒開、帶指標焦點記號(不畫鍵盤焦點框);停用的不動;勾選框點一下只切一次;
  *   G-label-own-click 產品給標籤的 onClick 只跑一次、焦點照交;它擋了預設 → 不交;
  *   R9-busy 忙碌鈕本身(不經 hook 的最小表單,只接 loading;hook 的重入防護與 submitDisabled 會掩蓋 Button 的 loading 路徑)用滑鼠按下 →
@@ -127,7 +128,7 @@
  * Button 焦點離開後不回原生 disabled → R9-leave;送出成功不重設基準 → R4-saved / R9-leave / R9-saved / T-sheet;可聚焦停用不擋 click → R9-busy;
  * 三則 story 各拿掉 toast() → T-update / T-create / T-rating(前兩則連帶 T-email);建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;四處 Email 欄改回一般文字欄 / 表單沒寫 noValidate → T-email;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;並排面板還焦點時拿到看不見的那顆筆 → T-panel-focus;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
  * 送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;
- * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 / 拖放區的名稱指到 Field 的 id → G-one-id;不讓下一個接手 → G-takeover;照掛載先後認第一個 → G-first;不看自帶名稱 → G-own-name;蓋掉原生標籤 → G-own-label;格子也算 Field 的控件 → G-cell;
+ * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 / 拖放區的名稱指到 Field 的 id → G-one-id;不讓下一個接手 → G-takeover;照掛載先後認第一個 → G-first;不看自帶名稱 → G-own-name;蓋掉原生標籤 → G-own-label;格子也算 Field 的控件 → G-cell;浮層裡的也算(共用的那一層 / 懸浮卡各一種)→ G-popup;
  * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
  * Dialog「表單」拿掉 toast() / 打開時不 reset() → T-dialog;Sheet「編輯成員詳情」拿掉 toast() / 「建立新專案」打開時不 reset() → T-sheet。
  *
@@ -515,14 +516,28 @@ const MUTANTS = [
     what: '欄位標籤蓋掉控件自帶的 aria-label(2026-12-22 前的 DatePicker / TimePicker)',
     file: 'components/Field/field-context.ts',
     expectRed: ['G-own-name'],
-    apply: (src) => replaceOnce(src, /own\.ariaLabelledBy \?\? \(own\.ariaLabel \? undefined : field\?\.labelId\)/, 'own.ariaLabelledBy ?? field?.labelId'),
+    apply: (src) => replaceOnce(src, /own\.ariaLabelledBy \?\? \(own\.ariaLabel \? undefined : ctx\?\.labelId\)/, 'own.ariaLabelledBy ?? ctx?.labelId'),
   },
   {
     id: 'field-owns-table-cells',
     what: '表格放在 Field 裡時,格子裡的控件也當成這個 Field 的控件',
     file: 'components/Field/field-context.ts',
     expectRed: ['G-cell'],
-    apply: (src) => replaceOnce(src, /ctx && ctx\.id !== inTable\?\.id \? ctx : null/, 'ctx'),
+    apply: (src) => replaceOnce(src, /layer\?\.table \? null : ctx/, 'ctx'),
+  },
+  {
+    id: 'field-owns-popup-controls',
+    what: '從 Field 裡打開的浮層,裡面的控件也當成這個 Field 的控件(搜尋框念成欄位標籤)',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['G-popup'],
+    apply: (src) => replaceOnce(src, /React\.createElement\(FieldInnerLayerProvider, null, inside\)/, 'inside'),
+  },
+  {
+    id: 'field-owns-hover-card-controls',
+    what: '懸浮卡(不走浮層共用的那一層)少掛記號',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['G-popup'],
+    apply: (src) => replaceOnce(src, /<FieldInnerLayerProvider>(<FieldSurfaceSizeProvider[^\n]+<\/FieldSurfaceSizeProvider>)<\/FieldInnerLayerProvider>/, '$1'),
   },
   {
     id: 'label-native-focus-only',
@@ -872,7 +887,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
-import { FieldInTableProvider } from '@/design-system/components/Field/field-context'
+import { FieldInnerLayerProvider } from '@/design-system/components/Field/field-context'
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Select } from '@/design-system/components/Select/select'
@@ -882,6 +897,9 @@ import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-pic
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Toaster } from '@/design-system/components/Toast/toast'
 import { Switch } from '@/design-system/components/Switch/switch'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/design-system/components/HoverCard/hover-card'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { FormValidation } from '@/design-system/components/Field/field.stories'
 import { InField } from '@/design-system/components/Rating/rating.stories'
@@ -1101,6 +1119,19 @@ function SelfShown({ from, on }) {
   window[from] = () => setShown(on)
   return shown ? <Input /> : null
 }
+// 從 Field 裡打開的浮層:最後才打開(先開著會擋住前面每一格的點擊)
+const PICKER = <><Input placeholder="搜尋單位" /><Switch /><SegmentedControl type="single" defaultValue="all"><SegmentedControlItem value="all">全部單位</SegmentedControlItem></SegmentedControl>
+  <FileUpload variant="button" buttonLabel="附上照片" /><Select options={CODES} /></>
+function FieldPopups() {
+  const [open, setOpen] = React.useState(false)
+  window.__openPopups = () => setOpen(true)
+  return (
+    <div data-pair="popups"><Field><FieldLabel>負責單位</FieldLabel><div><Input />
+      <Popover open={open}><PopoverTrigger asChild><Button>選單位</Button></PopoverTrigger><PopoverContent data-pair="popover">{PICKER}</PopoverContent></Popover>
+      <HoverCard open={open}><HoverCardTrigger asChild><Button>看單位</Button></HoverCardTrigger><HoverCardContent data-pair="hover-card">{PICKER}</HoverCardContent></HoverCard>
+    </div></Field></div>
+  )
+}
 function FieldGroupPairs() {
   const [withCode, setWithCode] = React.useState(true)
   window.__dropFirst = () => setWithCode(false)
@@ -1132,8 +1163,9 @@ function FieldGroupPairs() {
       <div data-pair="first-inner-gone"><Field><FieldLabel>手機</FieldLabel><div><SelfShown from="__hideFirst" on={false} /><SelfShown from="__showMiddle" on /><Input /></div></Field></div>
       <div data-pair="first-swap"><Field><FieldLabel>手機</FieldLabel><div>{moved ? [swapped[1], swapped[0]] : swapped}</div></Field></div>
       <div data-pair="cell"><Field><FieldLabel>明細</FieldLabel><div>
-        <FieldInTableProvider><Input data-cell="" /></FieldInTableProvider><Input data-after-table="" />
+        <FieldInnerLayerProvider table><Input data-cell="" /></FieldInnerLayerProvider><Input data-after-table="" />
       </div></Field></div>
+      <FieldPopups />
     </>
   )
 }
@@ -1211,7 +1243,7 @@ const GROUP_SECONDS = [
 ]
 /** 點標籤那一列的第一個控件(同 harness 的 FIRSTS) */
 const LABEL_FIRSTS = ['Select', 'Combobox', 'PeoplePicker', 'DatePicker', 'DateRange', 'TimePicker', 'NumberInput', 'Checkbox', 'Switch', 'LinkValue']
-const GROUP_ROLES = new Set(['textbox', 'combobox', 'checkbox', 'switch', 'button'])
+const GROUP_ROLES = new Set(['textbox', 'combobox', 'checkbox', 'switch', 'button', 'radiogroup'])
 const VIEWPORT = { width: 900, height: 700 }
 const UPDATE = '專案設定'
 const CREATE = '建立專案'
@@ -1686,7 +1718,7 @@ async function runChecks(page) {
     return { label: document.querySelector('[data-pair="cell"] label').htmlFor, cell: id('[data-cell]'), after: id('[data-after-table]') }
   })
   const cellNames = await spokenNames('cell')
-  check('G-cell', 'contract', '表格格子裡的控件不拿 Field 的 id 與標籤;格子後面的輸入框才是第一個',
+  check('G-cell', 'contract', '表格格子裡的控件不拿 Field 的 id、輸入框不接欄位標籤;格子後面的輸入框才是第一個',
     cell.cell === '' && cell.after === cell.label && cellNames.join('|') === 'textbox:|textbox:明細', { cell, cellNames })
   await page.evaluate(() => window.__dropFirst()); await settle(page)
   const takeover = await page.evaluate(() => ({ label: document.querySelector('[data-pair="takeover"] label').htmlFor, second: document.querySelector('[data-second]').id }))
@@ -1703,6 +1735,16 @@ async function runChecks(page) {
     if (got.first !== got.label || got.repeated || focused !== 0) firsts.push({ id, ...got, focused })
   }
   check('G-first', 'contract', '前面的控件後來才出現 / 第一個重掛 / 兩個換位置 / 第一個自己收掉 → Field 的 id 在畫面上的第一個、沒有重複,點標籤焦點到它', firsts.length === 0, firsts)
+  await pair('popups').scrollIntoViewIfNeeded() // 觸發鈕捲在畫面外時,浮層會被藏起來(visibility),讀不到名稱
+  await page.evaluate(() => window.__openPopups()); await settle(page)
+  await page.evaluate(() => { for (const el of document.querySelectorAll('[data-pair] input[type="file"]')) el.hidden = true })
+  const popups = [], wantPopup = ['button:附上照片', 'combobox:負責單位', 'radiogroup:', 'switch:', 'textbox:搜尋單位']
+  for (const id of ['popover', 'hover-card']) {
+    const names = (await spokenNames(id)).sort()
+    const taken = await pair(id).evaluate((box, label) => !!box.querySelector('#' + CSS.escape(label)), await pair('popups').locator('label').getAttribute('for'))
+    if (names.join('|') !== wantPopup.join('|') || taken) popups.push({ id, names, taken })
+  }
+  check('G-popup', 'contract', '從 Field 裡打開的浮層:輸入框念提示字、開關與分段不接欄位標籤、上傳念自己的字、沒命名的下拉念欄位標籤;Field 的 id 留在自己的輸入框', popups.length === 0, popups)
   await cdp.detach()
 
   // ═══ 點標籤,焦點到第一個控件(field.spec.md 同名段)═══

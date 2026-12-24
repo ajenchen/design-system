@@ -4,7 +4,7 @@ import type { VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 import type { FieldMode, FieldVariant } from "@/design-system/components/Field/field-types"
-import { fieldFramelessValueProps, useFieldContext, useFieldControlIdentity, useFieldSurface, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
+import { fieldFramelessValueProps, useFieldContext, useFieldControlIdentity, useFieldSurface, useOwnFieldLabelId, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
 import { useControllable } from "@/design-system/hooks/use-controllable"
 import { fieldWrapperStyles } from "@/design-system/components/Field/field-wrapper"
 import { SelectionItem } from "@/design-system/components/SelectionControl/selection-item"
@@ -126,6 +126,7 @@ const Checkbox = React.forwardRef<
     // 不能被 Field context 吞掉。AR50 的根因就是這個 branch 之前誤把 group 內的 checkbox
     // label 全清空,導致 sheet 內 3 個 checkbox 沒 label。
     const fieldCtx = useFieldContext()
+    const ownFieldLabelId = useOwnFieldLabelId()
     const checkboxGroupCtx = React.useContext(CheckboxGroupContext)
     const insideField = fieldCtx?.hasFieldWrapper === true
     const insideGroup = checkboxGroupCtx?.inGroup === true
@@ -220,11 +221,11 @@ const Checkbox = React.forwardRef<
       const viewAriaLabel = consumerLabel ?? booleanValueLabel(resolvedChecked)
       // Field 裡:欄位標籤 + 值(aria-labelledby 指回自己 = 接上自己的 aria-label)→「已同意條款 是」。
       // 群組裡的選項不接:欄位標籤是整組的名字,已由群組帶
-      const namedByField = shouldSuppressLabel && consumerLabel == null && fieldCtx?.labelId != null
+      const namedByField = shouldSuppressLabel && consumerLabel == null && ownFieldLabelId != null
       const viewId = idProp ?? (namedByField ? generatedId : undefined)
       return (
         <span
-          {...(namedByField ? { 'aria-labelledby': `${fieldCtx.labelId} ${viewId}` } : {})}
+          {...(namedByField ? { 'aria-labelledby': `${ownFieldLabelId} ${viewId}` } : {})}
           {...restDomProps}
           id={viewId}
           // 沒有框的值:單獨放進 Field 時掛記號,水平排閱讀情境由 Field 內縮到框內字線(field.spec.md「閱讀情境」);

@@ -87,10 +87,9 @@ export interface FieldContextValue {
 
 export const FieldContext = React.createContext<FieldContextValue | null>(null)
 
-/** 讓 primitive（Checkbox/Switch/Radio/Button/Input 等）讀 Field context;放在 Field 裡的表格,表格裡讀到的沒有 `labelId`(FieldInTableProvider) */
-export function useFieldContext(): FieldInTable | null {
-  const [ctx, inTable] = [React.useContext(FieldContext), React.useContext(FieldInTableContext)]
-  return ctx && ctx.id === inTable?.id ? inTable : ctx
+/** 讓 primitive（Checkbox/Switch/Radio/Button/Input 等）讀 Field context */
+export function useFieldContext(): FieldContextValue | null {
+  return React.useContext(FieldContext)
 }
 
 /**
@@ -107,9 +106,27 @@ export function useFieldContext(): FieldInTable | null {
  */
 const FieldSurfaceContext = React.createContext<FieldSurface | null>(null)
 
-/** 放在 Field 裡的表格,表格裡讀到的那個 Field:少了標籤,停用、模式、尺寸等照舊(FieldInTableProvider 給;useFieldContext、useFieldControlIdentity 讀) */
-type FieldInTable = Omit<FieldContextValue, 'labelId'> & { labelId: string | undefined }
-const FieldInTableContext = React.createContext<FieldInTable | null>(null)
+/**
+ * 在 Field 裡面、但裡面的控件不算這個 Field 的控件的那一層:放在 Field 裡的表格、從 Field 裡打開的浮層(field.spec.md「一個 Field 放一組控件」)。
+ * `id` = 那個 Field(這一層裡自己再放一個 Field 時對不上,照那個新的 Field 走);`table` = 連 Field 的 id 也不領。
+ */
+type FieldInnerLayer = { id: string; table: boolean }
+const FieldInnerLayerContext = React.createContext<FieldInnerLayer | null>(null)
+
+/** 現在在不在上面說的那一層裡 */
+function useFieldInnerLayer(): FieldInnerLayer | null {
+  const [ctx, layer] = [React.useContext(FieldContext), React.useContext(FieldInnerLayerContext)]
+  return ctx && ctx.id === layer?.id ? layer : null
+}
+
+/**
+ * 欄位標籤的 id,只給這個 Field 自己的控件;在上面說的那一層裡沒有。給分段、籌碼、上傳、勾選框與開關的純顯示用。
+ * 下拉、日期、時間、群組、滑桿、評分不用這個,直接讀 `labelId`:它們沒有別的字可念,在那一層裡沒給 `aria-label` 時念欄位標籤。
+ */
+export function useOwnFieldLabelId(): string | undefined {
+  const [ctx, layer] = [React.useContext(FieldContext), useFieldInnerLayer()]
+  return layer ? undefined : ctx?.labelId
+}
 
 /**
  * Helper: 取當前 surface,fall back 'form'。
@@ -153,11 +170,15 @@ export function FieldSurfaceProvider({
   return React.createElement(FieldSurfaceContext.Provider, { value: surface }, children)
 }
 
-/** 整張表包一層(DataTable):表格放在 Field 裡時,裡面的控件不拿這個 Field 的 id 與標籤 —— 內建的格子、產品自己寫的 `cell`、表頭、列操作都算(field.spec.md「一個 Field 放一組控件」)。不在 Field 裡什麼都不變 */
-export function FieldInTableProvider({ children }: { children: React.ReactNode }): React.ReactElement {
-  const field = React.useContext(FieldContext)
-  const inTable = React.useMemo(() => field && { ...field, labelId: undefined }, [field])
-  return React.createElement(FieldInTableContext.Provider, { value: inTable }, children)
+/**
+ * 整張表包一層(DataTable 給 `table`),浮層內容的根也包一層(下方 FieldSurfaceSizeBoundary):裡面的控件不算外面那個 Field 的控件 ——
+ * 表格內建的格子、產品自己寫的 `cell`、表頭、列操作都算在內。不在 Field 裡什麼都不變;表格裡再打開浮層照表格那一條。
+ */
+export function FieldInnerLayerProvider({ table = false, children }: { table?: boolean; children?: React.ReactNode }): React.ReactElement {
+  const fieldId = React.useContext(FieldContext)?.id
+  const inTable = (useFieldInnerLayer()?.table ?? false) || table
+  const value = React.useMemo(() => (fieldId == null ? null : { id: fieldId, table: inTable }), [fieldId, inTable])
+  return React.createElement(FieldInnerLayerContext.Provider, { value }, children)
 }
 
 /**
@@ -401,14 +422,15 @@ export const FieldGroupOrientationContext = React.createContext<FieldOrientation
 /**
  * 浮層內容的根掛這一層:外面 FieldGroup 給的排法(上方 FieldGroupOrientationContext)不往裡傳;
  * 外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸也不往這一層浮層裡傳 —— 從區域裡打開的下拉、日期面板、
- * 對話框是另一個表面,用它自己的規格(overlay-chrome-sizing.spec.md「Size canonical」)。只跳過 region,表格格子的 cell 照舊穿過
+ * 對話框是另一個表面,用它自己的規格(overlay-chrome-sizing.spec.md「Size canonical」);裡面的控件也不算外面那個 Field 的控件(FieldInnerLayerProvider)。只跳過 region,表格格子的 cell 照舊穿過
  * (格子裡打開的浮層原本就接格子的尺寸,本層不改)。永遠渲染同一個 Provider(不依值換元素類型,外層變了子樹也不重掛)。
  * 同一種「只管這一層」的先例:popover.tsx 內容根的 `FieldMenuAlignContext.Provider value={false}`。
  */
 export function FieldSurfaceSizeBoundary({ children }: { children?: React.ReactNode }): React.ReactElement {
   let value = React.useContext(FieldSurfaceSizeContext)
   while (value && value.kind === 'region') value = value.outer
-  return React.createElement(FieldSurfaceSizeContext.Provider, { value }, React.createElement(FieldGroupOrientationContext.Provider, { value: undefined }, children))
+  const inside = React.createElement(FieldGroupOrientationContext.Provider, { value: undefined }, children)
+  return React.createElement(FieldSurfaceSizeContext.Provider, { value }, React.createElement(FieldInnerLayerProvider, null, inside))
 }
 
 /**
@@ -531,7 +553,8 @@ export function useFieldFillHeight(active: boolean = true): void {
  * - 第一個控件拿 Field 的 id —— `<FieldLabel>` 的 `for`、錯誤摘要的 `#id` 連結指到它。
  * - 其餘用自己的 id、名字改由 `aria-labelledby` 接欄位標籤;修前每個控件都掛同一個 id,`for` 只認第一個,後面的原生輸入框就沒有名字。
  * - 使用端自己給的 `id` / `aria-label` / `aria-labelledby` 一律優先;控件有自己的原生 `<label>`(`htmlFor` 指到它或包住它)時念那一個,不接欄位標籤。
- * - 表格放在 Field 裡時,格子裡的控件不是這個 Field 的控件:不拿它的 id 與標籤(名字由表格給;FieldInTableProvider)。
+ * - 放在 Field 裡的表格、從 Field 裡打開的浮層,裡面的控件不是這個 Field 的控件(FieldInnerLayerProvider):表格裡不拿它的 id;
+ *   原生輸入框與按鈕不接欄位標籤,念自己的字(提示字、自己的 `<label>`);沒有字可念的觸發欄位照舊接。
  *
  * `labelledBy` 給不是原生表單元素的觸發欄位(`role="combobox"` 的 div 等);`inputLabelledBy` 給原生輸入框與按鈕(拿到 Field 的 id 時由
  * `<label for>` 命名,不用再接)。`claims` = false:這個模式畫面上沒有掛 id 的元素(例:Select 的純顯示),不佔 Field 的 id。
@@ -542,25 +565,25 @@ export function useFieldControlIdentity(
   claims: boolean = true,
 ): { id: string | undefined; labelledBy: string | undefined; inputLabelledBy: string | undefined } {
   const ctx = React.useContext(FieldContext)
-  const inTable = React.useContext(FieldInTableContext)
+  const layer = useFieldInnerLayer()
   const fallbackId = React.useId()
   const [taken, setTaken] = React.useState(false)
-  const field = ctx && ctx.id !== inTable?.id ? ctx : null
+  const field = layer?.table ? null : ctx
   const claim = own.id == null && claims ? field?.claimControlId : undefined
   React.useLayoutEffect(() => claim?.(setTaken, fallbackId), [claim, fallbackId])
   // 自己的 id 掛上元素之後才比得出誰在前面;每次重繪都比,控件在自己的小元件裡換位置時 Field 不會重繪
   const settle = claim && taken ? field?.settleControlId : undefined
   React.useLayoutEffect(() => settle?.())
   const id = own.id ?? (field ? (claim && taken ? fallbackId : field.id) : undefined)
-  const labelledBy = own.ariaLabelledBy ?? (own.ariaLabel ? undefined : field?.labelId)
+  const labelledBy = own.ariaLabelledBy ?? (own.ariaLabel ? undefined : ctx?.labelId)
   // `aria-labelledby` 比原生標籤優先,接了就蓋掉它 → 掛上後看元素自己有沒有標籤(沒有才接;不是原生表單元素的沒有 `labels`)
   const [ownLabel, setOwnLabel] = React.useState(false)
-  const fieldLabelId = field && id !== field.id && labelledBy === field.labelId ? labelledBy : undefined
+  const fieldLabelId = field && !layer && id !== field.id && labelledBy === field.labelId ? labelledBy : undefined
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 每次重繪都看:標籤是 DOM 上的事,出現或拿掉時 id 不變;只寫 true / false,同值不再重繪(2026-12-24 新增)
   React.useLayoutEffect(() => {
     if (!id || !fieldLabelId) return
     const labels = (document.getElementById(id) as HTMLInputElement | null)?.labels
     setOwnLabel(!!labels && Array.from(labels).some((label) => label.id !== fieldLabelId))
   })
-  return { id, labelledBy, inputLabelledBy: field && (id === field.id || (fieldLabelId && ownLabel)) ? own.ariaLabelledBy : labelledBy }
+  return { id, labelledBy, inputLabelledBy: layer || (field && (id === field.id || (fieldLabelId && ownLabel))) ? own.ariaLabelledBy : labelledBy }
 }

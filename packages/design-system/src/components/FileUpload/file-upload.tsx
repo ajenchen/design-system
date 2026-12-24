@@ -7,7 +7,7 @@ import { Empty } from '@/design-system/components/Empty/empty'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
 import { FileItem, FILE_ITEM_RING_LAYER_CLASS, fileItemRingCutoutStyle } from '@/design-system/components/FileItem/file-item'
 import { Button } from '@/design-system/components/Button/button'
-import { fieldEmptyColorClass, useFieldContext, useFieldControlIdentity, useFieldEmptyDisplay, useResolvedFieldDisabled, useResolvedFieldInvalid, useResolvedFieldMode } from '@/design-system/components/Field/field-context'
+import { fieldEmptyColorClass, useFieldContext, useFieldControlIdentity, useFieldEmptyDisplay, useOwnFieldLabelId, useResolvedFieldDisabled, useResolvedFieldInvalid, useResolvedFieldMode } from '@/design-system/components/Field/field-context'
 // 「列上有小按鈕的一串」鍵盤路線的唯一判定與執行(與 Sidebar / TreeView / Command 共用;見下方檔案清單鍵盤段)
 import {
   ROVING_CONTROL_SELECTOR,
@@ -208,13 +208,14 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     // button 款的 props 落在外層,不影響按鈕。不掛 aria-required:它不是 button 角色准用的屬性(WAI-ARIA 1.2)。
     const isButton = variant === 'button'
     // 同一格先有別的控件(證號 + 附上照片)時用自己的 id(field.spec.md「一個 Field 放一組控件」)
-    const { id: triggerId } = useFieldControlIdentity({ id: isButton ? undefined : props.id }, !displayOnly)
+    const ownFieldLabelId = useOwnFieldLabelId() // 放在 Field 裡的表格、從 Field 裡打開的浮層:不是這個 Field 的控件,不領 id 也不接標籤,念自己的字
+    const { id: triggerId } = useFieldControlIdentity({ id: isButton ? undefined : props.id }, !displayOnly && ownFieldLabelId != null)
     // 名稱 = 欄位標籤 + 觸發外觀自己的字;說明 = 欄位說明,出錯時再加錯誤訊息。按鈕的字是本元件畫的,指到包著它的那一層。
     // 拖放區指回自己(WCAG 技術 ARIA7,同 slider.tsx 的把手),內容外面不包一層:多一層,產品寫給直接子元素的樣式(`*:mb-10`)就套不到(spec「children 插槽」)
     const ownTextId = React.useId()
     const fieldA11y = fieldCtx ? {
-      id: triggerId,
-      'aria-labelledby': !fieldCtx.labelId || (!isButton && props['aria-label']) ? undefined : `${fieldCtx.labelId} ${isButton ? ownTextId : triggerId}`, // 沒有 labelId = 在表格格子裡
+      id: ownFieldLabelId ? triggerId : isButton ? undefined : props.id,
+      'aria-labelledby': !ownFieldLabelId || (!isButton && props['aria-label']) ? undefined : `${ownFieldLabelId} ${isButton ? ownTextId : triggerId}`,
       'aria-describedby': [fieldCtx.descriptionId, invalid && fieldCtx.errorId].filter(Boolean).join(' ') || undefined,
       'aria-invalid': invalid || undefined,
     } : undefined

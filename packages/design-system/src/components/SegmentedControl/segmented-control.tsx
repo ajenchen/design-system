@@ -3,7 +3,7 @@ import * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group'
 import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode } from '@/design-system/components/Field/field-context'
+import { useOwnFieldLabelId, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode } from '@/design-system/components/Field/field-context'
 import { FieldValueDisplay } from '@/design-system/components/Field/field-value-display'
 import type { SizingMode } from '@/design-system/components/Field/field-types'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
@@ -125,8 +125,8 @@ const SegmentedControl = React.forwardRef<
     // Field 內自動讀 size + disabled,跟 Button 同機制(SSOT resolver hook)
     const resolvedSize = useResolvedFieldSize<SegmentedControlSize>(sizeProp, 'md')  // SSOT:統一 size resolution(原散落 ?? fieldCtx?.size ?? 'md')
     const resolvedDisabled = useResolvedFieldDisabled(disabled)
-    // radiogroup 不能用 <label for> 命名 → 接 Field 的標籤;使用端自己給了名稱就不接(field-context.ts `labelId`,同 RadioGroup)
-    const fieldLabelId = useFieldContext()?.labelId
+    // radiogroup 不能用 <label for> 命名 → 接 Field 的標籤;使用端自己給了名稱就不接(field-context.ts `useOwnFieldLabelId`)
+    const fieldLabelId = useOwnFieldLabelId()
     const labelledBy = props['aria-labelledby'] ?? (props['aria-label'] ? undefined : fieldLabelId)
 
     // 2026-07-04:恆 controlled mirror(見下方 onValueChange 註解)— uncontrolled consumer 的
