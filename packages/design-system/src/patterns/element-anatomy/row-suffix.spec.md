@@ -168,7 +168,7 @@ user 原話(2026-11-29,逐字):「所以意思是要調整 item anatomy 後綴�
 | FileItem 列尾 | `fileItemRowPadX(surface)` | 同上 |
 | Notice(Alert / Toast)右側操作區 | `var(--notice-px)` | 同上 |
 | 以 slot 零件組的頁面列表(列距 `gap-3`) | `var(--layout-space-loose)`(列自己給或外面的容器給,都是這個運算式);另傳 `rowColumnGap="0.75rem"` | 產品自組的清單列。範例:`item-anatomy.stories.tsx`「列後面的三個位置」第二段成員名單、「分享名單:角色選擇器與移除確認」、「圖示什麼時候要淡」的頁面清單箭頭 |
-| Sidebar `inlineActions`、`SidebarMenuAction`、`SidebarMenuBadge` | 不傳,由列鈕讓出 | 三者絕對定位。徽章寬隨數字變,由徽章量自己的版面寬、寫到列上的 `--sidebar-menu-badge-w`(`../../components/Sidebar/sidebar.tsx` `SidebarMenuBadgeWidthContext`);範例 `sidebar.stories.tsx`「新增專案與未讀數」 |
+| Sidebar `inlineActions`、`SidebarMenuAction`、`SidebarMenuBadge` | 不傳,由列鈕讓出 | 三者絕對定位。徽章寬隨數字變,由徽章量自己的版面寬、寫到列上的 `--sidebar-menu-badge-w`(`../../components/Sidebar/sidebar.tsx` `SidebarMenuBadgeWidthContext`);範例 `sidebar.stories.tsx`「混合內容」 |
 | SidebarGroupAction 的退回路徑(無標題列可掛時) | 不套用 | 外框裡只有動作、同列沒有內容 |
 | Select / Combobox / DatePicker / TimePicker / PeoplePicker / LinkInput 的 `ItemSuffix` | 不傳 | 欄位控件(Family 4),值 → 清除 / 箭頭維持 8 |
 

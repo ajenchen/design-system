@@ -34,8 +34,8 @@ function useGeometry(regionRef: React.RefObject<HTMLDivElement | null>) {
   return g
 }
 
-/** 一個內容區(虛線框 = 區塊邊)+ 裡面的表單;寬度由呼叫端給(模擬主區 / 面板寬)。 */
-export function Region({ width, maxWidth, children }: { width: string; maxWidth: number | null; children?: React.ReactNode }) {
+/** 一個內容區(虛線框 = 區塊邊)+ 裡面的表單;寬度由呼叫端給(模擬主區 / 面板寬)。`measured`:下面印一行量到的數字(設計規格頁用;展示頁不放)。 */
+export function Region({ width, maxWidth, measured = true, children }: { width: string; maxWidth: number | null; measured?: boolean; children?: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null)
   const g = useGeometry(ref)
   const form = (
@@ -50,16 +50,20 @@ export function Region({ width, maxWidth, children }: { width: string; maxWidth:
       </Field>
     </FieldGroup>
   )
+  const figure = (
+    <WideFigure aria-label={`寬 ${width} 的內容區`}>
+      <div ref={ref} style={{ width }} className="rounded-md border border-dashed border-border pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+        {maxWidth === null
+          // 沒有最大寬 = 現況:使用端那一層自己給左右 loose(layoutSpace.spec.md 規則 1 的 B)
+          ? <div className="px-[var(--layout-space-loose)]">{form}</div>
+          : <WidthContainer maxWidth={maxWidth}>{form}</WidthContainer>}
+      </div>
+    </WideFigure>
+  )
+  if (!measured) return figure
   return (
     <ExampleGroup>
-      <WideFigure aria-label={`寬 ${width} 的內容區`}>
-        <div ref={ref} style={{ width }} className="rounded-md border border-dashed border-border pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
-          {maxWidth === null
-            // 沒有最大寬 = 現況:使用端那一層自己給左右 loose(layoutSpace.spec.md 規則 1 的 B)
-            ? <div className="px-[var(--layout-space-loose)]">{form}</div>
-            : <WidthContainer maxWidth={maxWidth}>{form}</WidthContainer>}
-        </div>
-      </WideFigure>
+      {figure}
       <SpecLabel as="p" mono>
         {children}
         {g && maxWidth !== null && ` · 可用 ${g.region}px，內容 ${g.content}px，左側 ${g.left}px，右側 ${g.right}px，置中門檻 ${maxWidth + 2 * g.loose}px`}

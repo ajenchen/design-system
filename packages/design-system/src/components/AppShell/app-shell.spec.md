@@ -86,7 +86,7 @@ benchmark:
 - **分頁(`tabsSlot`)**:標題列下多一列分頁,分隔線改由分頁列畫、跨滿面板寬(同檔「tabsSlot 連動」W1–W4)。寫法 `<Tabs className="contents"><AppShellAside tabsSlot={<TabsList size="sm">…</TabsList>}>…<TabsContent className="mt-0">…</TabsContent></AppShellAside></Tabs>`:`<Tabs>` 要包住整個面板,`contents` 讓面板仍是版面列的直接子節點;`mt-0`,上緣留白照「Aside body padding」由內容給。
 - **右側操作(`actions`)**:只傳按鈕,`size="sm"`、預設 `variant="text"`(例:複製連結、在新分頁開啟、更多 ⋮);排在 × 左邊,中間自動放分隔線(`../../patterns/action-bar/action-bar.spec.md`「五、分隔線規則」第 3 條)。**不會自己收合**(標頭容器只排版;放 `Toolbar` 進來也量不到變窄,BL-235、BL-633)→ 放不下時產品把低頻的收進自己的「更多 ⋮」。
 - **標題下限(`titleMinWidth`,選填;BL-710)**:放不下時標題先縮到下限(action-bar.spec.md「搜尋框 / 標題」)。預設【AI 推導】`min(160, widthRange.min − 2 × loose(標頭左右內距)− loose(標題到操作)− 右側整組的寬(操作 + 分隔線 + ×,執行時量))`,負值當 0。右側整組 + 3 × loose ≤ widthRange.min 時,面板在 widthRange 裡任一寬,右側整組都不被擠出面板、× 右邊留標頭內距 loose;超過時標題看不到,多出的先擠進右內距(不到 loose 時)、再多 × 就被擠出面板點不到 —— 交產品(少放操作、收進「更多 ⋮」、或加大最窄寬)。例(最窄 240):標準密度三顆圖示操作(右側整組 153)→ 39、只有 ×(28)→ 160;寬鬆密度三顆(169)→ 0,× 擠進右內距 1px、兩顆(129)→ 39、只有 ×(32)→ 136。產品自訂時自己保證「下限 + loose + 右側整組 + 2 × loose ≤ 面板最窄寬」。
-- 範例「右側面板標頭分頁:議題詳情 / 活動 / 附件」;閘 `scripts/gates/browser/header-tabs-slot-invariants.mjs`。
+- 範例「主側欄佈局 — Linear 式議題追蹤」,打開「右側面板放分頁和留言」;閘 `scripts/gates/browser/header-tabs-slot-invariants.mjs`。
 
 **Aside 底部區(`footer`,選填;2026-12-01,BL-147)**:放在捲動區**之外**、不跟著捲的一區(例:討論串的留言輸入盒,永遠在面板底部;整塊面板就是一張表單時的「還原 / 儲存」,`../Dialog/dialog.spec.md`「Footer 按鈕」);不傳 = 沒有這一區。AppShellAside 只給位置,長相由放進來的東西帶,照 `../../patterns/overlay-surface/overlay-surface.spec.md`「底部區域:按鈕列 vs 列式」選:不鋪滿兩側(輸入框 + 按鈕、按鈕列)→ `SurfaceFooter`(產品經 `patterns/overlay-surface` subpath 取用);一整列鋪滿(帳號入口那類)→ 列式 footer。不做捲動陰影(全 DS 沒有先例)。閘 `scripts/gates/browser/app-shell-aside-footer-invariant.mjs`。
 
