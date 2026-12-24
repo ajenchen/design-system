@@ -773,19 +773,20 @@ if (!SELFTEST) {
 // 這一段是 render-level 防線:帶 inlineAction 的 story,overlay 裡就必須有那顆鈕,且位置對齊 tab 右緣。
 {
   const story = { id: 'design-system-components-tabs-展示--with-suffix', label: 'Tabs×inlineAction' }
+  // 疊放小鈕的那一層蓋住整組分頁(tabs.tsx 的 overlayEl)。menu / scroll 模式的清單外面還隔著捲動容器,
+  // 所以直接找這一層,不從清單往上一層找;`inset-0` 把它跟只貼底邊的灰線分開(2026-12-24:範例改用 menu 模式後,舊寫法兩條都誤報)。
+  const OVERLAY = '.pointer-events-none.absolute.inset-0'
   // 對照組(`--selftest`):重現這個 bug 當時的可觀測狀態 —— overlay 裡什麼都沒有 ——
   // W3 必須因此變紅。不跑這一步的話,「W3 綠」不算證據(儀器要先證明它該紅的時候會紅)。
   // 在靜止判定**之前**掛上(beforeSettle),靜止判定就會一併等到「overlay 被清空之後」的畫面。
   // 注意 waitFor 是 tablist(量測前提)而不是 overlay 的鈕 —— 鈕沒渲染正是 W3 要抓的產品缺陷,等它會把產品紅改寫成儀器紅。
-  const strip = SELFTEST ? (p) => p.evaluate(() => {
-    const clear = () => { const o = document.querySelector('.pointer-events-none.absolute'); if (o) o.replaceChildren() }
+  const strip = SELFTEST ? (p) => p.evaluate((sel) => {
+    const clear = () => { const o = document.querySelector(sel); if (o) o.replaceChildren() }
     clear(); new MutationObserver(clear).observe(document.body, { childList: true, subtree: true })
-  }) : null
+  }, OVERLAY) : null
   if (await loadStory(story.id, story.label, { beforeSettle: strip })) {
-    const a = await page.evaluate(() => {
-      const list = document.querySelector('[data-slot="tabs-list"]')
-      const scope = list?.parentElement
-      const overlay = scope?.querySelector('.pointer-events-none.absolute')
+    const a = await page.evaluate((sel) => {
+      const overlay = document.querySelector(sel)
       const action = overlay?.querySelector('button')
       const tabs = [...document.querySelectorAll('[role="tab"]')]
       // 帶 inlineAction 的那個 tab:paddingRight 比 paddingLeft 多預留 icon 16 + gap 8 = 24px
@@ -797,7 +798,7 @@ if (!SELFTEST) {
         label: action?.getAttribute('aria-label') ?? null,
         rightAligned: ar && hr ? Math.abs(ar.right - (hr.right - padL(host))) : null,
         insideTab: ar && hr ? (ar.top >= hr.top - 0.5 && ar.bottom <= hr.bottom + 0.5) : null }
-    })
+    }, OVERLAY)
     record('W3-a', `${story.label} overlay 裡有 inlineAction 鈕`, a.hasOverlay && a.hasAction,
       `overlay=${a.hasOverlay} 子節點=${fmt(a.overlayChildren)} 鈕=${a.hasAction}(null = resolver 回 null,portal 從未渲染)`)
     record('W3-b', `${story.label} 鈕的右緣對齊 tab 的內距邊(tab 右緣 − 焦點框位置,±1px)且垂直在 tab 內`,
