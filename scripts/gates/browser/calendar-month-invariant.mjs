@@ -3692,7 +3692,7 @@ const BLOCKS = {
       const el = document.querySelector(s)
       return st === 'open' ? Boolean(el && el.getAttribute('data-state') === 'open' && !el.getAnimations().some((a) => a.playState === 'running')) : !el
     }, { s: sel, st: state }, { timeout: 10000 }).then(() => true, () => false)
-    const KINDS = [['mx2', '會議', 8], ['mx1', '任務', 5], ['mx7', '只能看', 3], ['long-names', '名稱特別長', 9]]
+    const KINDS = [['mx2', '會議', 8], ['mx1', '任務', 5], ['mx7', '只能看', 3], ['long-names', '名稱特別長', 10]]
     const want = mutate?.langParts ?? ['rows', 'time', 'error']
     for (const lang of mutate?.langs ?? Object.keys(DETAIL_LANGS)) {
       let onLong = null

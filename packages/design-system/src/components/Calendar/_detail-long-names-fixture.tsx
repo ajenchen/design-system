@@ -1,6 +1,7 @@
 // 「欄位名特別長的事件詳情」量測夾具(test-only;calendar.stories.tsx「欄位名特別長的詳情」渲染它)。
 // 只服務自動量測:scripts/gates/browser/calendar-month-invariant.mjs 的 DT-lang-* 幾格 —— 標籤欄碰到上限時換行、不截短,而且日期加時間編輯中放得下(calendar.spec.md「事件詳情浮層」)。
-// 一筆會議列出全部內建欄位,產品再加兩欄:欄位名都比上限長,德文第二欄是一個拆不開的複合字。加的 Field 不寫排列方向,跟著詳情那一組走。
+// 一筆會議列出全部內建欄位,產品再加三欄:前兩欄的名字都比上限長(德文第二欄是一個拆不開的複合字),最後一欄是一行的短名字。加的 Field 不寫排列方向,跟著詳情那一組走。
+// 短名字放最後:最後一列要是換行的名字,面板下緣最近的就是字、不是值的框,layout-body-edges-invariant.mjs 量不到底距。
 // 四種語言其餘的字共用 ./_detail-languages.ts;這裡的日文、德文沒有經過母語者校對,讀者看不到這一則。
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
@@ -43,6 +44,10 @@ export function DetailLongNamesFixture({ language }: { language: DetailLanguage 
             <Field>
               <FieldLabel>{owner}</FieldLabel>
               <InlineEdit value={text.events.mx1.assignee ?? ''} label={owner} onCommit={() => {}} />
+            </Field>
+            <Field>
+              <FieldLabel>{text.assignee}</FieldLabel>
+              <InlineEdit value={text.events.mx3.assignee ?? ''} label={text.assignee} onCommit={() => {}} />
             </Field>
           </>
         )}
