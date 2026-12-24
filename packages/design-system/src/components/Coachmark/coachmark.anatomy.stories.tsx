@@ -31,6 +31,7 @@ const OverviewCoachmark = () => {
     <Coachmark
       open={open}
       onOpenChange={setOpen}
+      kind="new-features"
       image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Bot} label="AI 助理" />} // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
       title="試試新的 AI 助理"
       description="在任何文件中按下 AI 按鈕,讓 Claude 幫你摘要、翻譯或改寫內容。"
@@ -52,8 +53,8 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="導覽卡片" description="標題列和圖片可省略。內容超過可用高度時，只有圖片和內文捲動，標題列與頁腳保持可見。">
-        {/* 卡片預設打開、往下長(最高約 330px):留高,不蓋住下面的表 */}
-        <div className="min-h-[22rem]">
+        {/* 卡片預設打開、往下長(約 370px):留高,不蓋住下面的表 */}
+        <div className="min-h-[25rem]">
           <OverviewCoachmark />
         </div>
       </ExampleSection>
@@ -62,6 +63,7 @@ export const Overview: Story = {
         <DocTable>
             <thead><tr><Th>區塊</Th><Th>條件渲染</Th><Th>Padding</Th><Th>說明</Th></tr></thead>
             <tbody>
+              <tr><Td>Header</Td><Td mono>kind != null</Td><Td mono>PopoverHeader(px-loose py-tight)</Td><Td>左邊標題，右邊關閉按鈕，下方有分隔線</Td></tr>
               <tr><Td>Media</Td><Td mono>image != null</Td><Td mono>無 inner padding</Td><Td>full-width bg-muted,overflow-hidden;比例由 mediaRatio 控制(預設 16:9)</Td></tr>
               <tr><Td>Body</Td><Td mono>title || description</Td><Td mono>PopoverBody(px-loose py-tight)</Td><Td>title(body-lg)+ desc(body)垂直 stack,desc 套 mt <code>--item-gap-label-desc-reading-lg</code>(2px)</Td></tr>
               <tr><Td>Footer</Td><Td mono>step || onSkip || onNext || onPrev</Td><Td mono>PopoverFooter(px-loose py-tight)</Td><Td>justify-between(不是 justify-end);上方不畫分隔線(PopoverFooter 預設有,這裡用 !border-t-0 拿掉)</Td></tr>
@@ -128,6 +130,7 @@ export const Inspector: Story = {
             <Coachmark
               open={open}
               onOpenChange={setOpen}
+              kind="new-features"
               image={hasImage ? <MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Sparkles} label="AI 續寫" /> : undefined} // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
               title="讓 AI 幫你續寫草稿"
               description="選取一段文字,AI 會依前後文續寫並保留你的語氣;不滿意可以一鍵重新產生。"
@@ -153,6 +156,8 @@ export const Inspector: Story = {
                 <tr><Td>外殼 radius</Td><Td mono>rounded-lg(8px)</Td></tr>
                 <tr><Td>外殼 shadow</Td><Td mono>--elevation-200</Td></tr>
                 <tr><Td>Width</Td><Td mono>w-80(320px)</Td></tr>
+                <tr><Td>Header padding</Td><Td mono>px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]</Td></tr>
+                <tr><Td>Header typography</Td><Td mono>text-body font-medium</Td></tr>
                 <tr><Td>Media 背景</Td><Td><TokenCell token="--muted" display="bg-muted" /></Td></tr>
                 <tr><Td>Media 比例</Td><Td mono>mediaRatio 預設 16/9(16:9);可覆寫</Td></tr>
                 <tr><Td>Body padding</Td><Td mono>px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]</Td></tr>
