@@ -100,11 +100,15 @@ const FILL_RATIO_BOX =
   '[:where([data-radix-aspect-ratio-wrapper]>*)>&:where(:only-child)]:aspect-auto [:where([data-radix-aspect-ratio-wrapper]>*)>&:where(:only-child)]:h-full'
 
 /**
- * 產品自己給了高度或比例(`h-*` / `size-*` / `aspect-*`,含 `md:` 這種前綴,或 `style`)就照產品的,不填滿。
- * 不能只靠權重:只給比例(`aspect-[2/1]`)時沒有任何 class 會蓋掉填滿的高度。`h-full` 就是要填滿,照填;
- * `[&_…]:h-4` 是給裡面元素的,不算
+ * 產品自己給了高度或比例(`h-*` / `size-*` / `aspect-*` / `[height:…]` / `[aspect-ratio:…]`,或 `style`)就照產品的,不填滿。
+ * 不能只靠權重:只給比例(`aspect-[2/1]`)時沒有任何 class 會蓋掉填滿的高度。`h-full` 就是要填滿,照填。
+ * 前綴什麼寫法都算(`md:`、`@xs:`、`min-[300px]:`、`[@media(…)]:`),只有給裡面元素的不算(`*:h-4`、`[&_svg]:h-4`)
  */
-const OWN_HEIGHT = /(?:^|\s)(?:[\w-]+:)*!?(?:h-(?!full(?:\s|$))|size-(?!full(?:\s|$))|aspect-)/
+const IN_BRACKETS = String.raw`(?:[^\s[\]]|\[[^\s[\]]*\])*`
+const FOR_INNER = String.raw`\*|\[${IN_BRACKETS}&${IN_BRACKETS}[_>~+]`
+const OWN_HEIGHT = new RegExp(
+  String.raw`(?:^|\s)(?:(?!${FOR_INNER})(?:[^\s:[\]]|\[${IN_BRACKETS}\])+:)*!?(?:(?:h|size)-(?!full!?(?:\s|$))|aspect-|\[(?:height|aspect-ratio):)`,
+)
 
 interface ChartContainerProps extends React.ComponentProps<'div'> {
   config: ChartConfig

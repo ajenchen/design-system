@@ -130,7 +130,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   'chart-default': () => <div style={{ width: 400 }}>{chart}</div>,
   'chart-square': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={1}>{chart}</AspectRatio></div>,
   'chart-wide': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={4}>{chart}</AspectRatio></div>,
-  'chart-own-height': () => <div style={{ width: 400 }}>{[{ className: 'h-[200px]' }, { className: 'aspect-[2/1]' }, { className: 'md:h-[200px]' }, { style: { height: 200 } }].map((p, i) => <AspectRatio key={i} ratio={1}>{sized(p)}</AspectRatio>)}</div>,
+  'chart-own-height': () => <div style={{ width: 400 }}>{[{ className: 'h-[200px]' }, { className: 'aspect-[2/1]' }, { className: 'md:h-[200px]' }, { style: { height: 200 } }, { className: '@xs:h-[200px]' }, { className: 'min-[300px]:h-[200px]' }, { className: '[height:200px]' }].map((p, i) => <AspectRatio key={i} ratio={1} className="@container">{sized(p)}</AspectRatio>)}</div>,
   'chart-inner-selector': () => <div style={{ width: 400 }}>{['[&_.recharts-layer]:h-4', 'h-full'].map((c) => <AspectRatio key={c} ratio={1}>{sized({ className: c })}</AspectRatio>)}</div>,
   'chart-with-title': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={4 / 3}><div style={{ height: 40 }}>各月營收</div>{chart}</AspectRatio></div>,
   'viewer-broken': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), { id: 'c', name: '驗收報告.pdf', url: 'https://media.example.com/report', mimeType: 'application/pdf' }]} showFilmstrip aria-label="附件" />,
@@ -466,7 +466,7 @@ const MEDIA_ROWS = [
   } },
   { id: 'chart-own-height', group: 'chart', show: 'chart-own-height', what: 'AspectRatio 裡自己給了高度或比例:照產品給的', run: async ({ page }) => {
     const seen = await page.evaluate(() => [...document.querySelectorAll('[data-t="chart"]')].map((c) => Math.round(c.getBoundingClientRect().height)))
-    return [JSON.stringify(seen) === '[200,200,200,200]', `h-[200px] / aspect-[2/1] / md:h-[200px] / style 高 ${seen.join('、')}`]
+    return [seen.length === 7 && seen.every((h) => h === 200), `h-[200px] / aspect-[2/1] / md:h-[200px] / style / @xs:h-[200px] / min-[300px]:h-[200px] / [height:200px] 高 ${seen.join('、')}`]
   } },
   { id: 'chart-inner-selector', group: 'chart', show: 'chart-inner-selector', control: true, what: '對照:高度是給圖裡面元素的(`[&_…]:h-4`)、或 h-full → 照樣填滿', run: async ({ page }) => {
     const seen = await page.evaluate(() => [...document.querySelectorAll('[data-t="chart"]')].map((c) => { const r = c.getBoundingClientRect(); return `${Math.round(r.width)}×${Math.round(r.height)}` }))
@@ -660,6 +660,8 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /!ownHeight && FILL_RATIO_BOX,/, '') },
   { id: 'chart-fill-beats-own', group: 'chart', what: '不管產品有沒有給高度或比例都填滿', file: 'components/Chart/chart.tsx', red: ['chart-own-height'],
     apply: (s) => replaceOnce(s, /!ownHeight && FILL_RATIO_BOX,/, 'FILL_RATIO_BOX,') },
+  { id: 'chart-own-plain-prefix', group: 'chart', what: '前綴只收英數(容器查詢、min-[…] 認不出)', file: 'components/Chart/chart.tsx', red: ['chart-own-height'],
+    apply: (s) => replaceOnce(s, /\(\?:\[\^\\s:\[\\\]\]\|\\\[\$\{IN_BRACKETS\}\\\]\)\+:/, '[\\w-]+:') },
   { id: 'chart-fill-with-siblings', group: 'chart', what: '旁邊還有標題也填滿', file: 'components/Chart/chart.tsx', red: ['chart-with-title'],
     apply: (s) => { const m = s.replaceAll(':where(:only-child)', ''); if (m === s) throw new InstrumentError('突變沒套上'); return m } },
   { id: 'viewer-ignores-load-error', group: 'viewer-failed', what: '圖片載入失敗沒有人接(留一張破圖)', file: IMAGE, red: ['viewer-image-failed', 'viewer-image-failed-locked', 'viewer-image-failed-fast'],
