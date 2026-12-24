@@ -232,9 +232,9 @@ export function connectFrame(
   outline: (rect?: InspectPayload['rect']) => void,
   url: string,
   measure: (spec?: InspectPayload) => void,
+  host: () => HTMLIFrameElement,
 ) {
   const outer = addons.getChannel()
-  const viewport = frame.ownerDocument.defaultView?.frameElement
   let layers: ReturnType<typeof createRecordedLayers> | undefined
   let liveState: InspectPayload['liveState'] = 'idle'
   let waiting = 0
@@ -278,8 +278,8 @@ export function connectFrame(
       current?.origin.isConnected &&
       mode() !== 'off' &&
       document.hasFocus() &&
-      document.activeElement === viewport &&
-      viewport?.closest('.uf-stage[data-expanded=false]')
+      document.activeElement === host() &&
+      host().closest('.uf-stage[data-expanded=false]')
     )
       current.origin.focus({ preventScroll: true })
   }
@@ -464,7 +464,7 @@ export function connectFrame(
         mode() !== 'pin' ||
         (!layers && inner?.last(toggle)?.[0] !== 'pin') ||
         (e.target !== current.origin && e.target !== current.area.closest('.uf-scroll')) ||
-        !viewport?.closest('.uf-stage[data-expanded=false]')
+        !current.area.closest('.uf-app')?.querySelector('.uf-stage[data-expanded=false]')
       )
         return
       e.preventDefault()
@@ -575,7 +575,7 @@ export function connectFrame(
     frame.src = url
     // Only allocate the nested browsing context when replay really starts.
     // Rapid picks can now be answered without initializing a blank document.
-    frame.ownerDocument.body.append(frame)
+    host().contentDocument!.body.append(frame)
     timeout = window.setTimeout(fail, 18000)
   }
   frame.addEventListener(replayFailed, fail, { signal: stop.signal })

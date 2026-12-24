@@ -35,7 +35,7 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
   const [rev, reload] = useState(0)
   const [phase, setPhase] = useState('loading')
   const [recorded, outline] = useState<InspectPayload['rect']>()
-  const frame = useRef<HTMLIFrameElement>(null)
+  const slot = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const border = useRef<HTMLDivElement>(null)
   const redlines = useRef<HTMLDivElement>(null)
@@ -55,9 +55,23 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
   useLayoutEffect(() => {
     // Storybook sends every preview event to its immediate parent. Give the
     // replay a blank parent so args, story lifecycle and Dev Mode cannot echo.
-    const doc = frame.current!.contentDocument!
-    const child = doc.createElement('iframe')
-    doc.body.style.margin = '0'
+    // A new document delays the answer to the click, and most picks never
+    // replay. Add it after the answer is on screen, or when a replay needs it.
+    const parent = document.createElement('iframe')
+    parent.title = '原型 · ' + title
+    parent.dataset.ufViewport = node
+    parent.width = String(data.width)
+    parent.height = String(data.height)
+    parent.tabIndex = -1
+    const host = () => {
+      if (!parent.isConnected && slot.current) {
+        slot.current.append(parent)
+        parent.contentDocument!.body.style.margin = '0'
+      }
+      return parent
+    }
+    const idle = window.setTimeout(host, 400)
+    const child = document.createElement('iframe')
     child.dataset.ufNode = node
     child.style.cssText = 'display:block;width:100vw;height:100vh;border:0'
     spec.current = undefined
@@ -77,14 +91,17 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
         spec.current = payload
         refresh.current?.()
       },
+      host,
     )
     bridge.current = connection
     return () => {
       bridge.current = null
+      window.clearTimeout(idle)
       connection.dispose()
       child.remove()
+      parent.remove()
     }
-  }, [rev, storyId, node, data])
+  }, [rev, storyId, node, data, title])
   useLayoutEffect(() => {
     const child = bridge.current!.frame
     child.title = title
@@ -101,11 +118,10 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
     return () => child.removeEventListener(exitPreview, exit)
   }, [rev, storyId, node, data, visit.origin, close])
   useLayoutEffect(() => {
-    const zone = stage.current!,
-      child = frame.current!
+    const zone = stage.current!
+    const surface = slot.current!
     const anchor = visit.area
     const pane = anchor.closest<HTMLElement>('.uf-scroll')
-    const slot = child.parentElement!
     let previous = ''
     let showGuides = () => {}
     refresh.current = () => showGuides()
@@ -154,9 +170,9 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
       previous = key
       // Scale one stable surface. Never resize the running document or change
       // its layout box during a wheel gesture.
-      if (!slot.style.transform)
-        slot.style.cssText = `top:0;left:0;width:${data.width}px;height:${data.height}px;transform-origin:0 0`
-      slot.style.transform = `translate(${left}px,${top}px) scale(${factor})`
+      if (!surface.style.transform)
+        surface.style.cssText = `top:0;left:0;width:${data.width}px;height:${data.height}px;transform-origin:0 0`
+      surface.style.transform = `translate(${left}px,${top}px) scale(${factor})`
       // Keep the two-pixel border off the scaled document. Repainting
       // an outline on the slot invalidates the live preview at each zoom.
       const edge = border.current
@@ -166,13 +182,13 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
         edge.style.height = data.height * factor + 'px'
       }
       showGuides = () => {
-        const surface = redlines.current
-        if (!surface) return
+        const lines = redlines.current
+        if (!lines) return
         const doc = bridge.current?.frame.contentDocument
         const project = !!spec.current
         doc?.documentElement?.toggleAttribute('data-uf-projected', project)
-        if (!spec.current) surface.replaceChildren()
-        else projectMeasures(surface, spec.current, factor, left, top, base.width, base.height)
+        if (!spec.current) lines.replaceChildren()
+        else projectMeasures(lines, spec.current, factor, left, top, base.width, base.height)
       }
       showGuides()
     }
@@ -253,7 +269,7 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
         data-expanded="false"
         data-ready={phase === 'ready'}
       >
-        <div className="uf-slot">
+        <div ref={slot} className="uf-slot">
           {recorded && (
             <div
               data-uf-recorded=""
@@ -265,15 +281,6 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
               }}
             />
           )}
-          <iframe
-            key={rev}
-            ref={frame}
-            title={'原型 · ' + title}
-            data-uf-viewport={node}
-            width={data.width}
-            height={data.height}
-            tabIndex={-1}
-          />
         </div>
         <div ref={border} className="uf-frame-border" aria-hidden="true" />
         <div ref={redlines} data-uf-measures="" aria-hidden="true" />

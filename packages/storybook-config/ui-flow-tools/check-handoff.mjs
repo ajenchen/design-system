@@ -508,6 +508,8 @@ try {
     await top.waitForFunction(() => window.inspectEvents.at(-1)?.layers?.path.length)
     const spec = await top.evaluate(() => window.inspectEvents.at(-1))
     if (!spec.recorded) return // Legacy frames without a recorded hit already use live inspection.
+    // The empty frame for a replay is added after the answer is on screen.
+    await preview.locator('iframe[data-uf-viewport]').waitFor({ state: 'attached' })
     const active = spec.layers.path.at(-1)
     await panel.locator('.layers strong').filter({ hasText: active.name }).first().waitFor()
     assert.equal(spec.liveState, 'idle', '畫面有規格時只能由讀者啟動原型')
