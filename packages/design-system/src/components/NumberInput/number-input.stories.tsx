@@ -1,6 +1,5 @@
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#WithBulkActions
 // (per .claude/references/story-baseline-registry.json#DataTable)
-// @story-trait-rationale: isInputLike -> FormatOptions — 稅率超過 100 時欄位變紅,下方寫出可填的範圍,開始修改就先消失(form-validation.spec.md「驗證時機」)。
 import React from 'react'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import type { Meta, StoryObj } from '@storybook/react-vite'

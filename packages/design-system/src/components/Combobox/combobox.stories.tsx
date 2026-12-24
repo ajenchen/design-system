@@ -1,5 +1,4 @@
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#WithBulkActions
-// @story-trait-rationale: isInputLike -> Unrestricted — 清空類別就看得到錯誤外框與修正提示,補選類別或「不限」後消失。複查 2026-12-23
 // Combobox 為主元件;當 stories 內 wrap DataTable 演示 cell-context,baseline = DataTable WithBulkActions(per .claude/references/story-baseline-registry.json#DataTable)
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'

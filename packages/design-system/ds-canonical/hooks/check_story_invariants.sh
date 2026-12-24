@@ -502,6 +502,11 @@ story_open_snapshot() {
   cd "$(dirname "$0")/../../../.." && node -- scripts/lib/story-hook-input.mjs open-snapshot
 }
 
+# 一組選項、輸入錯誤都要真的畫在讀者看得到的範例裡，不看範例叫什麼名字。只在 test-only 裡畫的不算。
+story_reader_shows() {
+  cd "$(dirname "$0")/../../../.." && node -- scripts/lib/story-hook-input.mjs reader-shows
+}
+
 story_spec_traits() {
   cd "$(dirname "$0")/../../../.." && node -- scripts/lib/story-hook-input.mjs spec-traits
 }
@@ -592,7 +597,10 @@ ${rationale_trait}"
       grep -qE "(^|[^A-Za-z0-9])${1}([[:space:]]+N/A)?[[:space:]]+(—|covered by|represented (as|by)|集中在|以)[[:space:]]+[^[:space:]]" <<< "$anatomy_header"
   }
 
-  local violations="$rationale_errors"
+  local violations="$rationale_errors" shows=""
+  if [[ " $TRAITS " == *" isInputLike "* || " $TRAITS " == *" isSelectionMulti "* ]]; then
+    shows=$(story_reader_shows <<< "$FULL") || governance_hook_integrity_fail 'R3 reader story analysis failed'
+  fi
   if [ -z "$EXPORTS" ] && { [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" = "runner-v1" ] || [ "$TOOL" = "Write" ]; }; then
     violations="${violations}
   • [P0] 展示頁至少需要一則讀者看得到的操作情境，隱藏測試不計。"
@@ -620,11 +628,11 @@ ${rationale_trait}"
   • [P0] isOverlay → missing OpenSnapshot/defaultOpen"
         fi ;;
       isInputLike)
-        has_present "WithError" || has_present "ErrorState" || has_trait_rationale "isInputLike" || violations="${violations}
-  • [P0] isInputLike → missing WithError" ;;
+        [[ " $shows " == *" error "* ]] || has_trait_rationale "isInputLike" || violations="${violations}
+  • [P0] isInputLike → missing 讀者看得到的輸入錯誤（畫出 FieldError，或操作步驟驗到欄位標成錯誤）。只在 test-only 裡畫的不算。" ;;
       isSelectionMulti)
-        has_present "VerticalGroup" || has_present "Group" || has_trait_rationale "isSelectionMulti" || violations="${violations}
-  • [P0] isSelectionMulti → missing VerticalGroup/Group" ;;
+        [[ " $shows " == *" group "* ]] || has_trait_rationale "isSelectionMulti" || violations="${violations}
+  • [P0] isSelectionMulti → missing 讀者看得到的一組選項（例：CheckboxGroup）。只在 test-only 裡畫的不算。" ;;
     esac
   done
 

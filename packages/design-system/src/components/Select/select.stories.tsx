@@ -1,4 +1,3 @@
-// @story-trait-rationale: isInputLike -> Clearable — 「必填」那一段沒選時顯示紅框與「請選擇出貨倉庫」，選了就消失。檢查的時機整個欄位家族同一條，在 Field 展示「建立與更新時的表單驗證」操作(2026-12-23)
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Flag } from 'lucide-react'
