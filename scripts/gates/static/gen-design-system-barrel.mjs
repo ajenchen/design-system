@@ -5,9 +5,9 @@
  *         `<camel>Meta`、標 @internal 的符號一律不進 root front-door;tokens / hooks / lib 這些 `export *` 來源同樣遵守 @internal
  *         (符號層排除該符號、檔頭模組層排除整個模組,2026-10-07 起)。
  *   紅: CI verify-static 重跑本產生器後 `git diff --exit-code` index.ts 不同 → 紅;規則本身由 scripts/tests/gates/static/test-gen-design-system-barrel.mjs
- *         的十格判定表守(對照組 `--generator` 跑 2026-10-07 之前的版本,符號層 / 模組層 / 每個出口都標 / 貼身 JSDoc 四格必紅;
- *         跑 2026-10-27 之前的版本,lib 子目錄那一格必紅)。
- *   綠: 來源與 index.ts 同步、十格全過時綠;純語法層解析,沒有時間或環境相依,同一份 worktree 重複跑結果恆等。
+ *         的十二格判定表守(對照組 `--generator` 跑 2026-10-07 之前的版本,符號層 / 模組層 / 每個出口都標 / 貼身 JSDoc 四格必紅;
+ *         跑 2026-10-27 之前的版本,lib 子目錄那一格必紅)。內部單元漏標 @internal 時 index.ts 不會變,由同一支的 C12 對真的 repo 跑 `--check` 抓。
+ *   綠: 來源與 index.ts 同步、十二格全過時綠;純語法層解析,沒有時間或環境相依,同一份 worktree 重複跑結果恆等。
  */
 import fs from 'fs'
 import path from 'path'

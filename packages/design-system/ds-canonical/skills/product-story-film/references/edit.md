@@ -33,11 +33,11 @@
 4. 跑 `node scripts/lint.cjs`，要 0 個 error。
 5. 出定格檢查：`PORT=5190 node scripts/stills.cjs stills 1.0 5.3 …`，排成大圖逐張看。
 6. 匯出 cue：`node scripts/cues.cjs out/cues.json`，會印出總格數。
-
-還沒有用另一種類型的產品從頭實跑過一支片。
 7. 聲音：見 sound.md。
 8. 算圖：`node scripts/render.cjs out/r`，然後跑 `bash scripts/mux.sh out/r out/mix.wav out/film.mp4 out/film.srt`。只想看某一段時，用 `bash scripts/clip.sh <開始秒> <結束秒> out/clip.mp4`。
 9. 驗收：見 qc.md。
+
+還沒有用另一種類型的產品從頭實跑過一支片。
 
 ## 目前的結構
 

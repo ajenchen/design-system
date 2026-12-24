@@ -854,8 +854,8 @@ End:`N components, M API-surface concerns`。Don't fix。
 
 【internal-vs-public(2026-06-05 dim-72 SSOT,已落地,勿再 flag 為 over-broad）】internal 怎麼標、為什麼不進根入口
 → `packages/design-system/ds-canonical/rules/ui-development.md`「Root barrel front-door 排除」。
-判定 PASS 條件:該 internal 不在 `packages/design-system/src/index.ts`(機械 `gen-design-system-barrel.mjs --check`
-由 current deterministic audit / required CI chain 消費)。**只在**「internal 卻仍出現在 root barrel」或「marking 不一致(frontmatter internal 但
+判定 PASS 條件:該 internal 不在 `packages/design-system/src/index.ts`(機械:CI 重新產生這份檔
+再比對,`.github/workflows/ci.yml`「產生器產物必須與來源同步」)。**只在**「internal 卻仍出現在 root barrel」或「marking 不一致(frontmatter internal 但
 storybook 非 Internal,反之亦然)」時才 flag。已 subpath-only = 合規,non-finding。
 ```
 

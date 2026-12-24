@@ -16,7 +16,7 @@
 | 分頁列 | TabsList `enableReorder`(`components/Tabs/tabs.spec.md`「拖曳排序」) |
 | 樹的節點 | TreeView(`components/TreeView/tree-view.spec.md`) |
 | 表格的列 / 欄 | DataTable(`components/DataTable/data-table.spec.md`「Row drag」) |
-| 以上都不是(看板這類跨容器的搬移;要虛擬捲動、又不是表格或樹的長清單) | `@dnd-kit/core` 自己組【AI 推導,照看板範例】:自己裝,版本範圍跟 DS 一致(頁面上有兩份時拖曳沒有反應);外觀與播報用根出口的 `drag-visual`、`useDragAccessibility`;範例 `components/AppShell/_board-drag.tsx`(找落點那一段照「Collision canonical」寫,不照抄) |
+| 以上都不是(看板這類跨容器的搬移;要虛擬捲動、又不是表格或樹的長清單) | `@dnd-kit/core` 自己組【AI 推導,照看板範例】:自己裝,版本範圍跟 DS 一致(頁面上有兩份時拖曳沒有反應);外觀與播報用根出口的 `drag-visual`、`useDragAccessibility`;範例 `components/AppShell/_board-drag.tsx`(找落點就是「Collision canonical」範例的寫法,再加看板自己的兩步:格子裡取最近的卡片、指標在兩格之間時沿用上一個落點) |
 
 TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,但哪裡能放、放在哪個位置是各元件的業務語意,不硬抽成同一支落點函式。
 
@@ -115,7 +115,7 @@ TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,�
 | 目標 | 用什麼 |
 |---|---|
 | 緊密的小清單,永遠要選最近的一項(每一項都畫在頁面上;放在會捲動的面板裡也是這一列) | `closestCenter` |
-| 指標離開合法 target 就要取消(有 gap、跨範圍;表格的欄頭也是這一種) | 先用 `pointerWithin`;鍵盤、沒有指標座標時再以 `rectIntersection` fallback(下面的範例) |
+| 目標之間有空隙、或會跨範圍(表格的欄頭也是這一種) | 先用 `pointerWithin`;指標底下沒有目標時改看拖影碰到誰(`rectIntersection`,下面的範例)。鍵盤沒有指標座標,也走這一步 |
 | 虛擬捲動的列、樹(看不見的列不能被選中) | 看畫面找落點(invariant 5);指標不在任何一列上 → 沒有落點;沒有指標座標才用 `rectIntersection`。例:`data-table.tsx` `rowDropCollisionDetection`。TreeView 多一步:指標在樹的空白處或外緣時改看拖影(上面矩陣),放哪裡照指標算(在那一列上方 = 之前,下方 = 之後;比資料夾更靠右 = 放進去,比一般項目更靠左 = 放到上一層)。只有 TreeView 這樣做;新元件照自己的業務語意決定 |
 
 ```ts
@@ -125,6 +125,8 @@ const collisionDetection = (args) => {
   return pointer.length > 0 ? pointer : rectIntersection(eligible)
 }
 ```
+
+**指標離開目標不等於取消**【AI 推導 2026-12-24:照現在的程式】:拖影還碰到別的目標時,那個目標仍是落點,放開可能照樣換位置。表格的欄頭在瀏覽器實測就是這樣:拖影的左上角貼著指標,所以指標從標題列上方移出去、還不到一個拖影高時,拖影碰到的那一欄仍是落點;從下方移出去就沒有落點。
 
 `closestCenter` 不可用於需要 gap/cross-scope cancel 的 DataTable canvas drag。閘:`scripts/gates/browser/data-table-invariants.mjs` G1–G7。
 

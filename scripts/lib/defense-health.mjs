@@ -103,7 +103,7 @@ export const DEFENSE_ESCALATE_NON_GREEN_STREAK = 2
 export const DEFENSE_CAUSE_NON_GREEN_STREAK = 3
 /** 分支上幾個修正 commit 沒做相似 bug 掃描就列出 /scan-similar-bugs。@value-source: packages/design-system/ds-canonical/rules/meta-patterns.md:33 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 */
 export const SCAN_SIMILAR_BUGS_FIX_COMMITS = 2
-/** 深度稽核多久沒跑就列出(AGENTS.md Tier 3「季度」由技能寫成 90 天;改值改技能那一句,這裡跟著)。 */
+/** 深度稽核多久沒跑就列出(AGENTS.md 稽核表 Tier 3「超過 90 天沒跑」與技能那一句同一個數;改值時兩處與這裡一起改)。 */
 // @value-source: packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md:38 「最後一次 deep audit 證據超過 90 天」
 export const DEEP_AUDIT_DUE_DAYS = 90
 /** /governance-health 多久沒跑就列出(技能「When to run」第一條的月度 check 寫成 > 30 天;改值改技能那一句,這裡跟著)。 */
@@ -1543,7 +1543,7 @@ export function dueAiSkills({ branchCommits, deepAuditLastAt, governanceHealthLa
     out.push({ skill: '/design-system-audit', state: 'unmeasured', reason: '本機沒有 deep audit 證據(證據住 <git 目錄>/governance-runtime/evidence/deep-audit,不跟 clone 走)—— 讀不到不代表最近跑過' })
   } else {
     const days = Math.floor((now.getTime() - deepAuditLastAt.getTime()) / 86400000)
-    out.push({ skill: '/design-system-audit', state: days > DEEP_AUDIT_DUE_DAYS ? 'due' : 'ok', reason: `最後一次 deep audit 證據在 ${days} 天前(超過 ${DEEP_AUDIT_DUE_DAYS} 天列出;AGENTS.md 稽核表 Tier 3「季度」)` })
+    out.push({ skill: '/design-system-audit', state: days > DEEP_AUDIT_DUE_DAYS ? 'due' : 'ok', reason: `最後一次 deep audit 證據在 ${days} 天前(超過 ${DEEP_AUDIT_DUE_DAYS} 天列出;AGENTS.md 稽核表 Tier 3)` })
   }
   // /governance-health(月度):紀錄由該技能 Phase 5 寫(recordSkillRun)。本機一次紀錄都沒有 = 到期(紀錄的讀法讀得到、裡面是空的,
   // 不是「讀不到」—— 技能從沒在這台機器跑過,該提出);紀錄壞了 / 讀檔出錯 = 量不到,不當成最近跑過、也不當成到期。
