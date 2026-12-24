@@ -7,7 +7,7 @@
  *   不再自己寫死「放列尾」(那一節的判斷表多了第 1 題);Inline Action 那一列一字未改,本閘判定不用改
  * @gate-contract
  *   保證: 頁面上有一個非 modal 浮層開著(例:行事曆工具列的「來源」)時,點元件裡「另有自己動作的零件」—— 欄位裡的 Tag / 頭像 ×、一鍵清空 ×、
- *        Combobox 欄位內的搜尋框(有字時)、LinkInput 的鉛筆、FileItem 的滑過動作鈕與 `actions`、FileUpload 的移除 ×、TreeView 的展開箭頭與列、
+ *        Combobox 欄位內的搜尋框(有字時)、LinkInput 的鉛筆、FileItem 的滑過動作鈕與 `actions`、FileUpload 的移除 ×、TreeView 的展開箭頭與列、列尾動作格、
  *        DataTable 的勾選框 / 單選鈕 / 選取格空白處 / 表頭全選框 / 巢狀列展開箭頭、AgentPanel 歷史列的改名 / 刪除、SortableList 可點的列的列尾後綴 —— 那個浮層照「點外面關閉」關掉;
  *        同時零件與宿主的分工不變:零件自己的動作剛好做一次,宿主不跟著再做一次(欄位不開關選單、整列不開檔、樹不選列、勾選不切兩次、
  *        格子不進編輯 / 不放格游標、歷史列不選那一段對話)。
@@ -34,6 +34,9 @@
  *   I-file-hover / I-file-action   FileItem 滑過動作(下載)/ `actions` 裡的鈕 → 該動作 1 次、整列 onClick 0 次
  *   U-remove                       FileUpload 清單的移除 × → onRemove 1 次
  *   T-chevron / T-row              TreeView 展開箭頭 → 展開(callback 1 次)、不選列;點列 → 選那一列 1 次(--react19-strict 那一趟抓得到「callback 寫在 updater 裡、叫兩次」)
+ *   T-end-count / T-end-gap / T-end-expand   TreeView 列尾動作格裡只給人看的東西:點筆數、點兩顆鈕中間的空隙(多選)、點了要展開的樹點筆數 → 選那一列 1 次、不展開
+ *   T-end-button / T-end-field     同一格裡的鈕、輸入框外框 → 只做它自己的事、不選那一列(2026-12-24:只看「點在動作格裡」的寫法,筆數與空隙點了沒反應)
+ *   T-null                         TreeView 的 expandedIds / selectedIds 傳 null = 沒傳:樹畫得出來、點展開箭頭照樣展開(2026-12-24)
  *   D-check / D-cell / D-header / D-radio   DataTable 勾選框 / 選取格空白處 / 表頭全選框 / 單選鈕 → 選取剛好變一次
  *   D-expander-edit / D-expander-sheet      巢狀列展開箭頭 → 展開;點格即編輯的表不進編輯、試算表不放格游標
  *   A-rename / A-delete            AgentPanel 歷史列的改名 / 刪除 → 開對應對話框、不選那一段對話
@@ -131,6 +134,18 @@ const ROWS = {
     title: 'TreeView:點展開箭頭 → 展開(onExpandedChange 1 次)、不選列', ok: (s) => s.treeExpanded === 'true' && calls(s, 'treeExp') === 1 && calls(s, 'treeSel') === 0 },
   'T-row': { scene: 'tree', target: { text: '品牌素材', within: '[data-gate="tree"]' },
     title: 'TreeView:點列 → 選那一列 1 次', ok: (s) => calls(s, 'treeSel') === 1 && same(last(s, 'treeSel'), ['brand']) },
+  'T-end-count': { scene: 'tree-end', target: { text: '12', within: '[data-gate="tree-end"]' },
+    title: 'TreeView 列尾:點筆數 → 選那一列 1 次', ok: (s) => calls(s, 'treeSel') === 1 && same(last(s, 'treeSel'), ['design']) && calls(s, 'endAct') === 0 },
+  'T-end-gap': { scene: 'tree-end-multi', target: { sel: '[data-gate="tree-end"] [data-tree-actions]', pick: 'gap', avoid: 'button' },
+    title: 'TreeView 列尾(多選):點兩顆鈕中間的空隙 → 勾那一列 1 次', ok: (s) => calls(s, 'treeSel') === 1 && same(last(s, 'treeSel'), ['design']) && calls(s, 'endAct') === 0 },
+  'T-end-expand': { scene: 'tree-end-expand', target: { text: '12', within: '[data-gate="tree-end"]' },
+    title: 'TreeView 列尾(點了要展開):點筆數 → 選那一列 1 次、不展開(開合只屬於點列的文字)', ok: (s) => calls(s, 'treeSel') === 1 && same(last(s, 'treeSel'), ['design']) && calls(s, 'treeExp') === 0 },
+  'T-end-button': { scene: 'tree-end', target: { sel: '[data-gate="tree-end"] button[aria-label="刪除 設計"]' },
+    title: 'TreeView 列尾:點刪除鈕 → 刪除 1 次、不選那一列', ok: (s) => calls(s, 'endAct') === 1 && calls(s, 'treeSel') === 0 },
+  'T-end-field': { scene: 'tree-end', target: { sel: '[data-gate="tree-end"] [data-field-mode="edit"]', pick: 'edge', avoid: 'input' },
+    title: 'TreeView 列尾:點輸入框的外框 → 焦點進輸入框、不選那一列', ok: (s) => s.focused === '金額' && calls(s, 'treeSel') === 0 },
+  'T-null': { scene: 'tree-null', target: { sel: '[data-gate="tree"] [data-tree-chevron]' },
+    title: 'TreeView:expandedIds / selectedIds 傳 null = 沒傳,點展開箭頭 → 展開', ok: (s) => s.treeExpanded === 'true' && calls(s, 'treeExp') === 1 && calls(s, 'treeSel') === 0 },
   'D-check': { scene: 'dt-multi', target: { sel: '[data-gate="dt-multi"] [role="cell"] [role="checkbox"]' },
     title: 'DataTable:點列的勾選框 → 選取那一列(變一次)', ok: (s) => calls(s, 'sel') === 1 && same(ids(last(s, 'sel')), ['r1']) },
   'D-cell': { scene: 'dt-multi', target: { sel: '[data-gate="dt-multi"] [role="cell"][data-column-id="__select__"]', index: 1, pick: 'edge', avoid: '[role="checkbox"]' },
@@ -153,6 +168,9 @@ const ROWS = {
     title: 'AgentPanel 歷史列:點列 → 選那段對話 1 次', ok: (s) => calls(s, 'conv') === 1 && last(s, 'conv') === 'c2' },
 }
 const FIELD_TRIGGER_ROWS = ['F-tag-x', 'F-people-x', 'F-combobox-clear', 'F-select-clear']
+/** 都點展開箭頭:箭頭自己壞了,兩列一起紅 */
+const TREE_CHEVRON_ROWS = ['T-chevron', 'T-null']
+const TREE_END_ROWS = ['T-end-count', 'T-end-gap', 'T-end-expand', 'T-end-button', 'T-end-field']
 const FIELD_CLEAR_ROWS = ['F-combobox-clear', 'F-select-clear', 'F-date-clear', 'F-range-clear', 'F-time-clear']
 
 /** 在某一行後面插一句擋冒泡(e = 該 handler 的事件參數) */
@@ -184,13 +202,21 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(pressLandedInDom\(e\) && !pressLandedOnInner\(e, FILE_ITEM_OWN_CLICK\)\) onClick\(\)/, 'if (pressLandedInDom(e)) onClick()') },
   { id: 'upload-remove-stop', what: 'FileUpload 移除 × 擋冒泡(2026-12-04 前的寫法)', file: 'components/FileUpload/file-upload.tsx', expectRed: ['U-remove'],
     apply: (src) => replaceOnce(src, /onClick=\{\(e\) => \{\n(\s*)focusAfterFileRemoval\(e\.currentTarget\)/, (m, indent) => `onClick={(e) => {\n${indent}e.stopPropagation()\n${indent}focusAfterFileRemoval(e.currentTarget)`) },
-  { id: 'tree-chevron-stop', what: 'TreeView 展開箭頭擋冒泡(2026-12-04 前的寫法)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-chevron'],
+  { id: 'tree-chevron-stop', what: 'TreeView 展開箭頭擋冒泡(2026-12-04 前的寫法)', file: 'components/TreeView/tree-view.tsx', expectRed: TREE_CHEVRON_ROWS,
     apply: (src) => replaceOnce(src, /\(\) => \{\n(\s*)if \(disabled\) return\n(\s*)\/\/ 箭頭每點一下就開合一次/, (m, i1, i2) => `(e) => {\n${i1}e.stopPropagation()\n${i1}if (disabled) return\n${i2}// 箭頭每點一下就開合一次`) },
-  { id: 'tree-row-stop', what: 'TreeView 列擋冒泡(2026-12-04 前的寫法)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-row'],
+  { id: 'tree-row-stop', what: 'TreeView 列擋冒泡(2026-12-04 前的寫法)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-row', ...TREE_END_ROWS],
     // 錨點 = handleRowClick 的守衛那一行(2026-12-05 TreeView 列 ⋯ 搬移選單加了 `!pressLandedInDom(e)` 與兩行註解,錨點跟著改)
     apply: stopAfter(/onClick\?\.\(e\)\n(?:\s*\/\/[^\n]*\n)*\s*if \(e\.defaultPrevented \|\| disabled \|\| !pressLandedInDom\(e\)\) return/) },
-  { id: 'tree-row-no-skip', what: 'TreeView 列不略過落在展開箭頭上的點擊', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-chevron'],
+  { id: 'tree-row-no-skip', what: 'TreeView 列不略過落在展開箭頭上的點擊', file: 'components/TreeView/tree-view.tsx', expectRed: TREE_CHEVRON_ROWS,
     apply: (src) => replaceOnce(src, /\n\s*if \(pressLandedOnInner\(e, '\[data-tree-chevron\]'\)\) return/, '') },
+  { id: 'tree-end-whole-cell', what: 'TreeView 列尾整個動作格都當按鈕(點筆數、空隙不選那一列)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-end-count', 'T-end-gap', 'T-end-expand'],
+    apply: (src) => replaceOnce(src, /\n\s*if \(selectable && !pressLandedOnInner\(e, TREE_ITEM_OWN_CLICK\)\) select\(id\)/, '') },
+  { id: 'tree-end-no-skip', what: 'TreeView 列不略過落在列尾的鈕、欄位上的點擊(按鈕順便選那一列)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-end-button', 'T-end-field'],
+    apply: (src) => replaceOnce(src, /if \(selectable && !pressLandedOnInner\(e, TREE_ITEM_OWN_CLICK\)\) select\(id\)/, 'if (selectable) select(id)') },
+  { id: 'tree-null-expanded', what: 'TreeView 的 expandedIds 傳 null 當成受控(整棵樹畫不出來)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-null'],
+    apply: (src) => replaceOnce(src, /controlledExpanded \?\? undefined/, 'controlledExpanded') },
+  { id: 'tree-null-selected', what: 'TreeView 的 selectedIds 傳 null 當成受控(整棵樹畫不出來)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-null'],
+    apply: (src) => replaceOnce(src, /controlledSelected \?\? undefined/, 'controlledSelected') },
   { id: 'dt-checkbox-stop', what: 'DataTable 列勾選框擋冒泡(2026-12-04 前的寫法)', file: 'components/DataTable/data-table.tsx', expectRed: ['D-check'],
     apply: (src) => replaceOnce(src, /e\.preventDefault\(\) {2}\/\/ 攔截 Radix 內部 toggle/, (m) => `e.stopPropagation(); ${m}`) },
   { id: 'dt-radio-stop', what: 'DataTable 單選鈕擋冒泡(2026-12-04 前的寫法)', file: 'components/DataTable/data-table.tsx', expectRed: ['D-radio'],
@@ -238,12 +264,13 @@ import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
-import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemInlineAction, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { AgentPanelHeader } from '@/design-system/components/AgentPanel/agent-panel'
-import { Trash2 } from 'lucide-react'
+import { Input } from '@/design-system/components/Input/input'
+import { Copy, Trash2 } from 'lucide-react'
 
 window.__log = {}
 const log = (k, v) => { (window.__log[k] ??= []).push(v === undefined ? null : JSON.parse(JSON.stringify(v))) }
@@ -294,6 +321,36 @@ function Upload() {
   const [files, setFiles] = React.useState([{ id: 'f1', name: 'spec.pdf', status: 'completed' }, { id: 'f2', name: 'mockup.png', status: 'completed' }])
   return <div data-gate="upload" style={{ width: 420 }}><FileUpload files={files} onRemove={(id) => { log('remove', id); setFiles((fs) => fs.filter((f) => f.id !== id)) }} /></div>
 }
+function Tree(props) {
+  return (
+    <div data-gate="tree" style={{ width: 320 }}>
+      <TreeView aria-label="專案檔案" onSelectedChange={(s) => log('treeSel', [...s])} onExpandedChange={(s) => log('treeExp', [...s])} {...props}>
+        <TreeItem id="roadmap" label="產品路線圖"><TreeItem id="q3" label="Q3-plan.pdf" /></TreeItem>
+        <TreeItem id="brand" label="品牌素材" />
+      </TreeView>
+    </div>
+  )
+}
+/** 畫不出來時原地留一顆點得到的替身:那一列照樣判得出「沒展開」= 紅,不會變成整頁空白、量不到 */
+class Caught extends React.Component {
+  state = { broken: false }
+  static getDerivedStateFromError() { return { broken: true } }
+  render() { return this.state.broken ? <div data-gate="tree"><button data-tree-chevron="">畫不出來</button></div> : this.props.children }
+}
+// 列尾動作格同時放只給人看的筆數與真的控件:同一格裡看「點到什麼」,不是看「點在動作格裡」
+function TreeEnd(props) {
+  const act = (icon, verb) => <ItemInlineAction action={{ icon, label: verb + ' 設計', onClick: () => log('endAct', verb) }} />
+  return (
+    <div data-gate="tree-end" style={{ width: 420 }}>
+      <TreeView aria-label="團隊資料夾" onSelectedChange={(s) => log('treeSel', [...s])} onExpandedChange={(s) => log('treeExp', [...s])} {...props}>
+        <TreeItem id="design" label="設計" actionsReveal={false} inlineActionsSlot={<><span>12</span>{act(Copy, '複製')}{act(Trash2, '刪除')}</>}>
+          <TreeItem id="logo" label="標誌.fig" />
+        </TreeItem>
+        <TreeItem id="quote" label="報價單" actionsReveal={false} inlineActionsSlot={<Input aria-label="金額" defaultValue="1200" />} />
+      </TreeView>
+    </div>
+  )
+}
 const SCENES = {
   fields: () => <Fields />,
   link: () => <div data-gate="link" style={{ width: 320 }}><LinkInput mode="view" aria-label="規格文件" value="https://example.com/spec" viewEditAction={{ onClick: () => log('linkEdit', 1) }} /></div>,
@@ -315,14 +372,11 @@ const SCENES = {
     </div>
   ),
   upload: () => <Upload />,
-  tree: () => (
-    <div data-gate="tree" style={{ width: 320 }}>
-      <TreeView aria-label="專案檔案" onSelectedChange={(s) => log('treeSel', [...s])} onExpandedChange={(s) => log('treeExp', [...s])}>
-        <TreeItem id="roadmap" label="產品路線圖"><TreeItem id="q3" label="Q3-plan.pdf" /></TreeItem>
-        <TreeItem id="brand" label="品牌素材" />
-      </TreeView>
-    </div>
-  ),
+  tree: () => <Tree />,
+  'tree-null': () => <Caught><Tree expandedIds={null} selectedIds={null} /></Caught>,
+  'tree-end': () => <TreeEnd />,
+  'tree-end-multi': () => <TreeEnd selectionMode="multiple" />,
+  'tree-end-expand': () => <TreeEnd expandOnSelect />,
   'dt-multi': () => <div data-gate="dt-multi" style={{ width: 560 }}><DataTable columns={DT_COLS} data={DT_ROWS} maxHeight="none" getRowId={(r) => r.id} selectable="multi" onSelectionChange={(s) => log('sel', s)} /></div>,
   'dt-single': () => <div data-gate="dt-single" style={{ width: 560 }}><DataTable columns={DT_COLS} data={DT_ROWS} maxHeight="none" getRowId={(r) => r.id} selectable="single" onSelectionChange={(s) => log('sel', s)} /></div>,
   'dt-edit': () => <DtNested sheet={false} />,
@@ -377,7 +431,10 @@ window.__locate = (spec) => {
   if (!el) return { why: '找不到目標 ' + (spec.sel ?? spec.text) }
   el.scrollIntoView({ block: 'nearest' })
   const r = el.getBoundingClientRect()
-  const [x, y] = spec.pick === 'edge' ? [r.left + 3, r.top + r.height / 2] : center(r)
+  // 'gap' = 目標裡頭兩顆鈕中間的空隙
+  const [first, second] = spec.pick === 'gap' ? [...el.querySelectorAll('button')].map((n) => n.getBoundingClientRect()) : []
+  if (spec.pick === 'gap' && !(second && second.left > first.right)) return { why: '找不到兩顆鈕中間的空隙 ' + spec.sel }
+  const [x, y] = spec.pick === 'edge' ? [r.left + 3, r.top + r.height / 2] : spec.pick === 'gap' ? [(first.right + second.left) / 2, first.top + first.height / 2] : center(r)
   const hit = document.elementFromPoint(x, y)
   if (!hit || !(el === hit || el.contains(hit))) return { why: '目標被蓋住:' + (spec.sel ?? spec.text) + ' 那一點最上層是 ' + (hit?.outerHTML.slice(0, 160) ?? 'null') }
   if (spec.avoid && hit.closest(spec.avoid)) return { why: '點到了不該點的零件(' + spec.avoid + ')' }
@@ -392,6 +449,7 @@ window.__snap = () => {
     fieldOpen: document.querySelectorAll('[data-gate-field] [aria-expanded="true"]').length,
     poppers: [...document.querySelectorAll('[data-radix-popper-content-wrapper]')].filter((w) => !w.querySelector('#sources') && !w.querySelector('[role="tooltip"]')).length,
     treeExpanded: q('[data-gate="tree"] [data-tree-chevron]')?.getAttribute('aria-expanded') ?? null,
+    focused: document.activeElement?.getAttribute('aria-label') ?? null,
     dtExpanded: q('[data-gate^="dt-"] [data-dt-expander]')?.getAttribute('aria-expanded') ?? null,
     dtEditors: document.querySelectorAll('[data-gate^="dt-"] input, [data-gate^="dt-"] textarea').length,
     dtCursor: q('[data-gate^="dt-"] [data-data-table-outer]')?.getAttribute('data-escape-layer') === 'self',
