@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Filmstrip 規則 「非 image、或圖片載入失敗,用同一個 FileText icon + ext label」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#狀態處理的職責邊界 「換成跟不支援的檔案同一個版面(圖示 + 檔名 + 一句說明)」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#畫布自適應(container resize reflow,2026-07-08 codify — 原只活在 code 註解) 「一個 fit 請求只套用一次」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#鍵盤支援 「**帶 `Ctrl` / `Cmd` / `Alt` 的組合不接手**:上表都是單鍵,組合鍵留給瀏覽器與應用程式(尋找、頁面縮放、上一頁;同 `ds-canonical/references/keyboard-model-canonical.md`「修飾鍵組合」列)。`Shift` 不在此列,多數鍵盤的 `+` 要按它。」
@@ -31,7 +32,7 @@
  *   使用者自己改的倍率不被 resize 收回、「符合寬度」只套用一次(file-viewer.spec.md「ImageRenderer 規則」)、
  *   FileUpload 收到產品的處理程式時內建行為照跑、Chart 直接包 AspectRatio 時照那個比例(chart.spec.md「覆寫為其他 ratio」)、
  *   只有一張的輪播把放外側的箭頭與空位收掉、
- *   檢視器的圖片與底部縮圖載入失敗時換成說明或圖示、
+ *   檢視器的圖片載入失敗時換成說明、縮圖換成圖示加副檔名、
  *   滾輪一格 ≤ 5%、減少動態下輪播換張直接到位(一般設定照滑)、
  *   數字軸的值(含 0)當提示標題、沒有軸時不把第幾筆當標題。
  *   --selftest 逐一把每個根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
@@ -103,6 +104,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   'chart-square': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={1}>{chart}</AspectRatio></div>,
   'chart-wide': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={4}>{chart}</AspectRatio></div>,
   'viewer-broken': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), { id: 'c', name: '驗收報告.pdf', url: 'https://media.example.com/report', mimeType: 'application/pdf' }]} showFilmstrip aria-label="附件" />,
+  'viewer-broken-fast': () => <FileViewer defaultOpen files={[{ id: 'a', name: '廠區平面圖.png', url: 'data:image/png;base64,AAAA', mimeType: 'image/png' }]} aria-label="附件" />,
   'viewer-broken-locked': () => <FileViewer defaultOpen allowDownload={false} files={[image('a', '廠區平面圖.svg', 'missing')]} aria-label="附件" />,
 }
 const root = createRoot(document.getElementById('root')!)
@@ -181,7 +183,7 @@ const failedNotice = async (page) => {
   await untilSettled(page)
   return page.evaluate(() => {
     const dialog = document.querySelector('[role="dialog"]')
-    return { text: dialog.querySelector('[data-empty]')?.textContent ?? '(沒有說明)', broken: dialog.querySelectorAll('.react-transform-wrapper img').length, zoom: !!dialog.querySelector('input'), thumbs: [...dialog.querySelectorAll('[data-thumb-index]')].map((b) => b.querySelector('img') ? '圖' : `${b.querySelector('svg') ? '圖示' : ''}${b.textContent}`).join('/'), thumbName: dialog.querySelector('[data-thumb-index="0"]')?.getAttribute('aria-label') ?? '' }
+    return { text: dialog.querySelector('[data-empty]')?.textContent ?? '(沒有說明)', broken: dialog.querySelectorAll('.react-transform-wrapper img').length, zoom: !!dialog.querySelector('input'), thumbs: [...dialog.querySelectorAll('[data-thumb-index]')].map((b) => b.querySelector('img') ? '圖' : `${b.querySelector('svg') ? '圖示' : ''}${b.textContent}`).join('/'), sameThumb: (() => { const look = (i) => { const b = dialog.querySelector(`[data-thumb-index="${i}"]`), g = b?.querySelector('svg'), t = g?.nextElementSibling; if (!t) return null; const o = b.getBoundingClientRect(), a = g.getBoundingClientRect(), c = t.getBoundingClientRect(), k = getComputedStyle(t); return JSON.stringify([a.width, c.top - a.bottom, a.top - o.top, k.fontSize, k.lineHeight, k.fontWeight, k.color, getComputedStyle(g).color, getComputedStyle(g.parentElement).backgroundColor]) }; return !!look(0) && look(0) === look(2) })(), thumbName: dialog.querySelector('[data-thumb-index="0"]')?.getAttribute('aria-label') ?? '' }
   })
 }
 const failedRow = (id, show, want) => ({ id, group: 'viewer-failed', show, what: `圖片載入失敗 → 「${want}」、沒有破圖、沒有縮放`, run: async ({ page }) => {
@@ -208,6 +210,20 @@ const outsideRow = (id, what, judge, control = false) => ({ id, group: 'carousel
 } })
 
 const MEDIA_ROWS = [
+  // 要排第一:整頁第一次打開檢視器(圖片那一段程式才剛載入)時才會漏接,之後的列就量不到了
+  { id: 'viewer-image-failed-fast', group: 'viewer-failed', show: 'chart-default', what: '忙碌時打開內嵌的壞圖(失敗得很快)→ 照樣換成說明', run: async ({ page }) => {
+    // 放慢 CPU:圖失敗的時候,React 的一般 effect 還沒跑 —— 不放慢時順序相反,量不到
+    const cdp = await page.context().newCDPSession(page)
+    try {
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 })
+      await page.evaluate(() => window.__show('viewer-broken-fast'))
+      const s = await failedNotice(page)
+      return [s.text === '廠區平面圖.png圖片載入失敗。請下載後檢視。' && !s.broken, JSON.stringify(s)]
+    } finally {
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+      await cdp.detach()
+    }
+  } },
   outsideRow('carousel-outside-one', '只有一張、箭頭放外側 → 不讓位、兩顆箭頭都收起', (s) => s.pad === 0 && s.arrows === '0/0'),
   outsideRow('carousel-outside-one-vertical', '同上,垂直', (s) => s.pad === 0 && s.arrows === '0/0'),
   outsideRow('carousel-outside-two', '對照:兩張 → 照樣讓位、箭頭一直看得到', (s) => s.pad > 0 && s.arrows === '1/1', true),
@@ -348,9 +364,20 @@ const MEDIA_ROWS = [
   } },
   failedRow('viewer-image-failed', 'viewer-broken', '圖片載入失敗。請下載後檢視。'),
   failedRow('viewer-image-failed-locked', 'viewer-broken-locked', '圖片載入失敗。'),
-  { id: 'viewer-thumb-failed', group: 'viewer-failed', show: 'viewer-broken', what: '底部縮圖載入失敗 → 只有圖示、不寫字,讀屏名稱有檔名與載入失敗;載得出來的照樣是圖,PDF 照樣是圖示 + 副檔名', run: async ({ page }) => {
+  { id: 'viewer-thumb-failed', group: 'viewer-failed', show: 'viewer-broken', what: '底部縮圖載入失敗 → 跟 PDF 同一個圖示 + 副檔名,讀屏名稱有檔名與載入失敗;載得出來的照樣是圖', run: async ({ page }) => {
     const s = await failedNotice(page)
-    return [s.thumbs === '圖示/圖/圖示PDF' && s.thumbName === '1 / 3:廠區平面圖.svg, 圖片載入失敗。', `${s.thumbs}|${s.thumbName}`]
+    return [s.thumbs === '圖示SVG/圖/圖示PDF' && s.sameThumb && s.thumbName === '1 / 3:廠區平面圖.svg, 圖片載入失敗。', `${s.thumbs}|同一個樣子 ${s.sameThumb}|${s.thumbName}`]
+  } },
+  { id: 'viewer-image-recovers', group: 'viewer-failed', show: 'viewer-broken', what: '網路恢復後切走再切回來 → 大圖與縮圖都看得到,讀屏名稱不再說失敗', run: async ({ page }) => {
+    await failedNotice(page)
+    const restored = 'https://media.example.com/missing/**'
+    await page.route(restored, (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="100%" height="100%" fill="#888"/></svg>' }))
+    await page.keyboard.press('ArrowRight')
+    await viewerReady(page)
+    await page.keyboard.press('ArrowLeft')
+    const s = await failedNotice(page)
+    await page.unroute(restored)
+    return [s.broken === 1 && s.thumbs === '圖/圖/圖示PDF' && s.thumbName === '1 / 3:廠區平面圖.svg', JSON.stringify(s)]
   } },
   { id: 'viewer-image-failed-next', group: 'viewer-failed', show: 'viewer-broken', control: true, what: '對照:失敗後切到下一張 → 圖片與縮放照常', run: async ({ page }) => {
     await failedNotice(page)
@@ -396,12 +423,16 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /if \(value == null \|\| value === false \|\| value === ''\) return null/, 'if (!value) return null') },
   { id: 'chart-keeps-video', group: 'chart', what: 'AspectRatio 裡仍鎖 16:9', file: 'components/Chart/chart.tsx', red: ['chart-square', 'chart-wide'],
     apply: (s) => replaceOnce(s, /'\[\[data-radix-aspect-ratio-wrapper\]>\*>&\]:aspect-auto[^']*',/, '') },
-  { id: 'viewer-ignores-load-error', group: 'viewer-failed', what: '圖片載入失敗沒有人接(留一張破圖)', file: IMAGE, red: ['viewer-image-failed', 'viewer-image-failed-locked'],
+  { id: 'viewer-ignores-load-error', group: 'viewer-failed', what: '圖片載入失敗沒有人接(留一張破圖)', file: IMAGE, red: ['viewer-image-failed', 'viewer-image-failed-locked', 'viewer-image-failed-fast'],
     apply: (s) => replaceOnce(s, /onError=\{onLoadError\}/, '') },
   { id: 'viewer-thumb-keeps-broken', group: 'viewer-failed', what: '縮圖載入失敗沒有人接(留一張破圖)', file: VIEWER, red: ['viewer-thumb-failed'],
-    apply: (s) => replaceOnce(s, / onError=\{onLoadError\}/, '') },
-  { id: 'viewer-thumb-writes-ext', group: 'viewer-failed', what: '載入失敗的縮圖照樣寫副檔名', file: VIEWER, red: ['viewer-thumb-failed'],
-    apply: (s) => replaceOnce(s, /\{!failed && (<span[^\n]*<\/span>)\}/, '$1') },
+    apply: (s) => replaceOnce(s, /onError=\{\(\) => setFailedUrls[^\n]*\}/, '') },
+  { id: 'viewer-failure-cleared-late', group: 'viewer-failed', what: '清掉上一張的失敗改回一般 effect(把這一張剛記下的失敗也清掉)', file: VIEWER, red: ['viewer-image-failed-fast'],
+    apply: (s) => replaceOnce(s, /React\.useLayoutEffect\(\(\) => setFailedUrl\(null\)/, 'React.useEffect(() => setFailedUrl(null)') },
+  { id: 'viewer-thumb-stays-failed', group: 'viewer-failed', what: '再選到時縮圖不重新載入', file: VIEWER, red: ['viewer-image-recovers'],
+    apply: (s) => replaceOnce(s, /activeUrl !== undefined && urls\.has\(activeUrl\)/, 'false') },
+  { id: 'viewer-thumb-own-look', group: 'viewer-failed', what: '載入失敗的縮圖自成一種樣子(不寫副檔名)', file: VIEWER, red: ['viewer-thumb-failed'],
+    apply: (s) => replaceOnce(s, /(<span[^\n]*>\{ext\}<\/span>)/, '{!failed && $1}') },
   { id: 'viewer-thumb-silent', group: 'viewer-failed', what: '讀屏聽不出縮圖載入失敗', file: VIEWER, red: ['viewer-thumb-failed'],
     apply: (s) => replaceOnce(s, /\$\{failed \? `, \$\{labels\.imageLoadFailedNoDownload\}` : ''\}/, '') },
   { id: 'viewer-failed-always-download', group: 'viewer-failed', what: '沒有下載鈕也叫人下載', file: VIEWER, red: ['viewer-image-failed-locked'],
