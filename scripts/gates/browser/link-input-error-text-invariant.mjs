@@ -41,7 +41,7 @@
  *     C9 單獨用:離開後計數那一行下面 4px 一行(role="alert"、describedby / errormessage 指到它);
  *        useFormValidation 表單:一開始就超過、沒離開過的欄位按送出也算錯(欄位下方一行、紅框、焦點移到它、onSubmit 沒被呼叫)
  *     C10 唯讀 / 停用的框外部值超過上限:超過上限只在可編輯的框 —— 計數不是錯誤色(唯讀 = 說明色)、讀屏照念「上限 N 字」(讀屏跟錯誤色同一個判斷)
- *   紅: --selftest 在送到瀏覽器的夾具程式裡造回錯的寫法,各組必紅(兩面對照):
+ *   紅: --selftest 在送到瀏覽器的夾具程式裡造回錯的寫法,各組必紅(兩面對照);每一種只跑它點名的那幾段,全部都跑的是不帶參數的那一趟:
  *     M1 不畫說明(errorLineText 換成 null)→ E1 / E4 / E5 紅;M2 aria-describedby 不接說明 → E1 紅;
  *     M3 Field 不讓使用端的字優先 → E6 紅;M4 打字不清錯誤 → E2 紅;
  *     M5 外部存進來的值一掛上就驗(草稿跟外部值同步時,值非空白就當成錯;夾具裡外部給的值都不是網址,等同 2026-11-22 第 1 次修正撤掉的那版)→ E7 紅。
@@ -276,8 +276,8 @@ const ck = (group, name, ok, detail) => results.push({ group, name, ok: !!ok, de
 const J = (v) => JSON.stringify(v)
 const near = (a, b) => a != null && b != null && Math.abs(a - b) < 0.5
 
-async function runChecks() {
-  await openFixture()
+// ── E1–E7:自己驗出不合法的那一行說明 ──
+async function runDraftChecks() {
   // ── E7:外部存進來、本身不是網址的值 —— 一掛上不驗(blur 驗證,form-validation.spec.md 規則 1–2)──
   for (const key of ['custom', 'field']) {
     const s = await field(key, `E7 掛上 ${key}`)
@@ -333,8 +333,6 @@ async function runChecks() {
   await press('Enter', 'Enter')
   const c = await field('typed', 'E3')
   ck('E3', 'Enter 結算不合法:說明出現、焦點留在輸入框', c.error && c.lines.length === 1 && c.lines[0] === DEFAULT_TEXT && c.focus, J(c))
-  await runCountChecks()
-  await runPressChecks()
 }
 
 // ── E8–E10:滑鼠按著別的東西而離開(form-validation.spec.md 規則 1 / 2;link-input.spec.md「驗證」1)──
@@ -454,7 +452,6 @@ async function runCountChecks() {
   const at2 = await countField('count-alone', 'C5 播報後')
   ck('C5', '單獨用:停下來之後以禮貌模式念一次目前的整句(= 計數那一格念的字)',
     saidAlone != null && saidAlone === at2.spoken && at2.spoken.includes(String(at2.valueLength)) && at2.valueLength === a.valueLength + 2, J({ said: saidAlone, spoken: at2.spoken, before: a.valueLength }))
-  await runOverLimitChecks(d.countStyle?.color ?? null)
 }
 
 // ── C6–C9:超過上限(field-controls.spec.md「字數計數」超過上限;2026-12-01 BL-139 乙:預設擋住,產品可開 allowOverLimit 可以超打)──
@@ -463,7 +460,8 @@ async function runCountChecks() {
 const OVER_DRAFT = '客戶表示收到的商品外盒破損,而且少了一條充電線與說明書' // 27 字:超過 count-over 的上限 20
 const OVER_TAGLINE = 'Spring Sale 2026' // 16 字:超過 count-over-alone 的上限 10
 const overText = (n) => `超過上限 ${n} 字`
-async function runOverLimitChecks(normalColor) {
+async function runOverLimitChecks() {
+  const normalColor = (await countField('count-desc', 'C6 說明色')).countStyle?.color ?? null
   const errColor = await page.evaluate(() => { const el = document.querySelector('[data-eti="consumer"] [data-field-slot="error"]'); return el ? getComputedStyle(el).color : null })
   if (!errColor) throw new Instrument('C6:取不到錯誤色(consumer 的 FieldError)')
   // 說明色取自 count-desc 的計數:Field 沒畫計數時(C1 已紅,M6 就是這樣)量不了「變色」,記成紅、不往下量
@@ -532,6 +530,19 @@ async function runOverLimitChecks(normalColor) {
   const submitted = await page.evaluate(() => document.querySelector('[data-eti="count-submit"]')?.getAttribute('data-eti-submitted') ?? null)
   ck('C9', '送出:超過上限算錯 —— 欄位下方正好一行「超過上限 3 字」、紅框、焦點移到它、onSubmit 沒被呼叫',
     sub.errorLines.length === 1 && sub.errorLines[0] === overText(sub.valueLength - 10) && sub.frameError && sub.focus && submitted === '0', J({ sub, submitted }))
+}
+
+// 四段各只碰自己的欄位,彼此沒有先後相依:現況那一趟照這個順序全跑;對照組每一種重開一次頁面,只跑 mustRed 點名的那幾段
+//(每一種都全跑的話,26 種約五分鐘,超過夜間的單支上限)。段或組漏寫不會變成假綠:沒跑到的組不會紅,missing 會點名它。
+const SEGMENTS = [
+  { groups: ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7'], run: runDraftChecks },
+  { groups: ['C1', 'C2', 'C3', 'C4', 'C5'], run: runCountChecks },
+  { groups: ['C6', 'C7', 'C8', 'C9', 'C10'], run: runOverLimitChecks },
+  { groups: ['E8', 'E9', 'E10'], run: runPressChecks },
+]
+async function runChecks(only = null) {
+  await openFixture()
+  for (const segment of SEGMENTS) if (!only || segment.groups.some((g) => only.includes(g))) await segment.run()
 }
 
 // 對照組:每組破法 → 指定的組必須至少一條紅
@@ -611,7 +622,7 @@ try {
     results.length = 0
     // 每組的改寫要對 replace 用的 RegExp 重設 lastIndex(g 旗標):每次 route 都用新的副本
     await setMode(m.patches.map(([re, to]) => [new RegExp(re.source, re.flags), to]))
-    await runChecks()
+    await runChecks(m.mustRed)
     if (patched === 0) await bail(`${m.name}:送到瀏覽器的夾具程式裡改寫 0 處(破法沒套上)`)
     const reds = new Set(results.filter((r) => !r.ok).map((r) => r.group))
     const missing = m.mustRed.filter((g) => !reds.has(g))
