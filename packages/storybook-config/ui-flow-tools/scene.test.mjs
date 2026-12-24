@@ -362,6 +362,32 @@ test('編號在任何大小都不疊在一起，不壓到流程的起點', () =>
   }
 })
 
+test('文字展開後換到新位置的編號也不疊在一起，不壓到流程的起點', () => {
+  const { flow, data } = annotated()
+  // 相鄰的兩列各有一則備註。
+  const close = { ...data, notes: { ...data.notes, failed: [400, 440].map((y) => ({ x: 200, y, width: 90, height: 32 })) } }
+  for (const set of [data, close])
+    for (const w of [260, 296, 430, 710]) {
+      const g = scene(flow, set, flow.journeys[0], w, false, true)
+      for (let zoom = g.noteScale; zoom < 8; zoom *= 1.07) {
+        const px = 1 / zoom
+        const numbers = g.frames.flatMap((f) =>
+          f.notes.map(({ index, px: x, py: y, at }) => {
+            const out = { left: [-1, 0], right: [1, 0], above: [0, -1], below: [0, 1] }[at]
+            return { id: `${w} ${zoom.toFixed(2)} ${f.id} ${index}`, x: x + out[0] * 13 * px, y: y + out[1] * 11 * px }
+          }),
+        )
+        assert.equal(numbers.length, 8)
+        for (const [i, one] of numbers.entries()) {
+          for (const other of numbers.slice(i + 1))
+            assert.ok(Math.abs(one.x - other.x) >= 20 * px || Math.abs(one.y - other.y) >= 16 * px, one.id + ' 疊到 ' + other.id)
+          for (const line of g.lines)
+            assert.ok(Math.abs(one.x - line.sx) >= 14 * px || Math.abs(one.y - line.sy) >= 13 * px, one.id + ' 壓到流程的起點')
+        }
+      }
+    }
+})
+
 test('整條流程的備註連續編號，同一張畫面在每一段都是同一號', () => {
   const { flow, data } = annotated()
   const scenes = [...flow.journeys, { id: 'again', path: ['list', 'form'] }].map((j) => scene(flow, data, j, 296, false, true))
