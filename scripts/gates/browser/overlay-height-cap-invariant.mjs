@@ -77,9 +77,6 @@ const LIST_CAP_PX = LIST_TOP_PAD_PX + LIST_ROW_PX * (LIST_ROWS + 0.5)
 const DESCRIBED_ROWS = 5
 // @value-source: packages/design-system/src/tokens/elevation/overlay-geometry.ts:128 「兩行列高 49.6:N = 5 → 280.8、N = 6 → 330.4,取 5(差 19.2)」
 const DESCRIBED_ROW_PX = 49.6
-/** 指令面板的外框裡,清單以外的部分:搜尋列(標準密度 md 欄位高 32 + 8)+ 上下框線各 1 */
-// @value-source: packages/design-system/src/components/Command/command-dialog-height.ts 「外框高 = 搜尋列(CommandInput 的最小高)+ 清單捲動上限 + 外框上下框線各 1px」
-const COMMAND_DIALOG_EXTRA_PX = 32 + 8 + 2
 const DESCRIBED_CAP_PX = LIST_TOP_PAD_PX + DESCRIBED_ROW_PX * (DESCRIBED_ROWS + 0.5)
 
 /** cap:undefined = 不傳;數字 = px;'<n>rem' = n × 根字級 */
@@ -99,7 +96,7 @@ const CASES = [
   { id: 'L-list-described', q: { case: 'select-menu-described' }, list: true, half: true, listCap: DESCRIBED_CAP_PX, rows: DESCRIBED_ROWS, rowPx: DESCRIBED_ROW_PX, what: `SelectMenu 40 個帶說明的選項(兩行列)→ 上限 ${DESCRIBED_CAP_PX}px、捲動區底邊切在第 ${DESCRIBED_ROWS + 1} 列的一半` },
   { id: 'L-list-cap', q: { case: 'command-list', cap: '200' }, list: true, listCap: 200, what: 'CommandList maxHeight={200} → 清單上限 min(可用高, 200)(比預設矮)' },
   { id: 'L-list-cap-tall', q: { case: 'command-list', cap: '400' }, list: true, listCap: 400, what: 'CommandList maxHeight={400} → 清單上限 min(可用高, 400)(比預設高:取代預設,不是再取小)' },
-  { id: 'K-dialog', q: { case: 'command-dialog' }, dialog: true, what: `指令面板只有 3 項 → 外框照樣 ${LIST_CAP_PX + COMMAND_DIALOG_EXTRA_PX}px,不縮` },
+  { id: 'K-dialog', q: { case: 'command-dialog' }, dialog: true, what: `指令面板只有 3 項 → 外框照樣 = 搜尋列 + 清單上限 ${LIST_CAP_PX}px + 上下框線,不縮` },
   { id: 'K-dialog-loading', q: { case: 'command-dialog-loading' }, dialog: true, what: '指令面板載入中(一項都沒有)→ 外框同高' },
   { id: 'K-dialog-cap', q: { case: 'command-dialog', cap: '200' }, dialog: true, listCap: 200, what: '指令面板的 CommandList maxHeight={200} → 外框跟著變矮' },
   { id: 'C-profile', q: { case: 'profile-card' }, standalone: true, what: 'Popover 裡的 ProfileCard 根元素上限 = 它讀到的可用高' },
@@ -221,10 +218,16 @@ async function runAll(mutation = null) {
     await page.setViewportSize(c.viewport ?? VIEWPORT)
     await openStory(page, urlOf(c.q), { waitFor: c.dialog ? '[role="dialog"]' : '#oh-content', settleFrames: 5, notFound: fx.notFound, label: `夾具 ${c.id}` })
     if (c.dialog) {
-      // 指令面板不是錨定浮層:沒有定位外殼與可用高變數,只量外框
-      const h = await page.evaluate(() => document.querySelector('[role="dialog"]')?.getBoundingClientRect().height ?? NaN)
-      const wantH = (c.listCap ?? LIST_CAP_PX) + COMMAND_DIALOG_EXTRA_PX
-      rows.push({ id: c.id, what: c.what, ok: near(h, wantH, 0.5), detail: `外框 ${h.toFixed(1)}、應為 ${wantH}` })
+      // 指令面板不是錨定浮層:沒有定位外殼與可用高變數,只量外框。應有的高 = 搜尋列 + 清單上限 + 上下框線;搜尋列與框線當場量,不在這裡另寫數字
+      const g = await page.evaluate(() => {
+        const dialog = document.querySelector('[role="dialog"]'), search = dialog?.querySelector('[cmdk-input-wrapper]')
+        if (!search) return null
+        const cs = getComputedStyle(dialog)
+        return { height: dialog.getBoundingClientRect().height, search: search.getBoundingClientRect().height, borders: parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth) }
+      })
+      if (!(g?.search > 0)) throw new StoryRenderInstrumentError({ storyId: `夾具 ${c.id}`, url: urlOf(c.q), kind: 'missing-search-row', reason: '指令面板裡找不到搜尋列([cmdk-input-wrapper])—— 算不出外框應有的高', failedRequests: [] })
+      const wantH = g.search + (c.listCap ?? LIST_CAP_PX) + g.borders
+      rows.push({ id: c.id, what: c.what, ok: near(g.height, wantH, 0.5), detail: `外框 ${g.height.toFixed(1)}、應為 ${wantH}(搜尋列 ${g.search}、框線 ${g.borders})` })
       continue
     }
     const m = await page.evaluate(MEASURE, LONG_LABEL)
