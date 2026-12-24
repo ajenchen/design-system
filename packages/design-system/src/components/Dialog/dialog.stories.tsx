@@ -903,7 +903,7 @@ function focusRowOpener(scope: HTMLElement | null, recorded: HTMLElement | null,
 }
 
 // 並排編輯面板 —— 對話框裡能單獨關掉的一欄(dialog.spec.md「欄內標頭(DialogPaneHeader)」的「能單獨關掉的並排面板 → closable」,待辦 BL-065)。
-// 真實場景:專案設定裡的「任務類型設定」(任務會經過哪幾個狀態):左欄是狀態的表格,列尾的筆在右側打開編輯面板;
+// 真實場景:專案設定裡的「任務類型設定」,打開「功能開發」這一類(這類任務會經過哪幾個狀態):左欄是狀態的表格,列尾的筆在右側打開編輯面板;
 // 按下的筆 = 正在編輯的那一列,再按一次關掉(button.spec.md「pressed(toggle)」)。表格的欄與面板的欄位同名、同順序,面板改得到的在表格都看得到。
 // 面板佔一個欄位、不是浮層,可以單獨關掉。對話框自己的 × 照留在全寬標題列(同段「每個能被單獨關掉的容器各有一顆」)。
 // 組合照 overlay-surface.spec.md「兩欄 dialog 組合 canonical」第 1–4 條:① 兩欄各自的 ScrollArea(內距放進內層 data-layout-body="fill");
@@ -1107,8 +1107,11 @@ function WorkflowStatusesDialog() {
     setOpenId(row.id)
     setFocusRequest((n) => n + 1)
   }
-  // 面板關掉、這一列要刪掉之前,焦點先回到這一列的筆
-  const focusPencil = (id: string) => mainRef.current?.querySelector<HTMLElement>(`[data-edit-status="${CSS.escape(id)}"]`)?.focus()
+  // 面板關掉、這一列要刪掉之前,焦點先回到這一列的筆。DataTable 在表頭另畫一份隱形的 rowActions 量寬,同一個 data-edit-status 有兩顆 → 找看得見的那一顆
+  const focusPencil = (id: string) => {
+    const pencils = Array.from(mainRef.current?.querySelectorAll<HTMLElement>(`[data-edit-status="${CSS.escape(id)}"]`) ?? [])
+    pencils.find((el) => getComputedStyle(el).visibility === 'visible')?.focus()
+  }
   const close = () => {
     if (status) focusPencil(status.id)
     setOpenId(null)
@@ -1153,7 +1156,7 @@ function WorkflowStatusesDialog() {
       </DialogTrigger>
       <DialogContent width="xl" height="fill">
         <DialogHeader>
-          <DialogTitle>任務類型設定</DialogTitle>
+          <DialogTitle>功能開發的狀態</DialogTitle>
         </DialogHeader>
         {/* data-dialog-body:開啟時焦點落在兩欄區第一個互動元素(dialog.tsx onOpenAutoFocus 只認這個標記);兩欄各自捲動,所以兩欄區自己組 */}
         <div data-dialog-body className="flex min-h-0 flex-1">
@@ -1196,7 +1199,7 @@ function WorkflowStatusesDialog() {
           onConfirm={runDiscarded}
         >
           {discard && `「${discard.from}」的修改還沒儲存,${
-            discard.kind === 'switch' ? `改看「${discard.to.name}」` : discard.kind === 'close-pane' ? '關閉面板' : '關閉任務類型設定'
+            discard.kind === 'switch' ? `改看「${discard.to.name}」` : discard.kind === 'close-pane' ? '關閉面板' : '關閉「功能開發的狀態」'
           }會遺失這些修改。`}
         </DiscardChangesDialog>
       </DialogContent>
@@ -1210,7 +1213,7 @@ export const SidePanelInDialog = {
     docs: {
       description: {
         story:
-          '列尾的筆打開右側面板，按下的樣子就是正在編輯的那一列，再按一次關掉。整塊面板是一張表單，所以「還原」和「儲存」放在面板的頁尾，存好後面板留著。' +
+          '列尾的筆打開右側面板，按下的樣子就是正在編輯的那一列，再按一次關掉。整塊面板是一張表單，所以「還原」和「儲存」放在面板的頁尾，存好後面板留著。面板的欄位跟表格同名、同順序。' +
           '面板的 × 只關面板，最上方的 × 關閉整個對話框。還沒儲存就換一列或關閉，會先問。刪除狀態前，會先說它的任務移到哪裡。',
       },
     },
@@ -1408,7 +1411,7 @@ const MEMBER_COLUMNS: DataTableColumnDef<MemberRow>[] = [
   { accessorKey: 'expires', header: '到期日', meta: { type: 'date', width: 118 } },
 ]
 
-/** 新增成員:一步做完的小事,從設定對話框再疊一層(dialog.spec.md「禁止事項」第一條)。做完就關 → 頁尾;一定要填的只有「成員」,沒選人時「新增」停用 */
+/** 新增成員:從設定對話框再疊一層(dialog.spec.md「疊層(對話框再開對話框)」)。做完就關 → 頁尾;一定要填的只有「成員」,沒選人時「新增」停用 */
 function AddMembersDialog({ members, onAdd }: { members: ProjectMember[]; onAdd: (added: ProjectMember[]) => void }) {
   const [open, setOpen] = useState(false)
   const formId = useId()
@@ -1462,7 +1465,8 @@ function AddMembersDialog({ members, onAdd }: { members: ProjectMember[]; onAdd:
   )
 }
 
-/** 「成員」那一頁:整張成員表格。角色在格子裡改、改了就生效;移除在列尾,先確認(沒有草稿可以反悔);焦點由表格交給下一列的移除鈕 */
+/** 「成員」那一頁:整張成員表格。角色在格子裡改、改了就生效;移除在列尾,先確認(沒有草稿可以反悔);焦點由表格交給下一列的移除鈕
+ *  (表格長到對話框主體要捲時,目前落在對話框本身 —— DataTable 接力的既有缺口,另案) */
 function ProjectMembersTable({ project, members, onMembersChange }: { project: string; members: ProjectMember[]; onMembersChange: (update: (prev: ProjectMember[]) => ProjectMember[]) => void }) {
   const [pending, setPending] = useState<ProjectMember | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)

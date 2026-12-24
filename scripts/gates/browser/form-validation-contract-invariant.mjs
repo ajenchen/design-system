@@ -100,6 +100,8 @@
  *   T-tabs(專案設定:分頁的設定對話框,每一頁各自存):兩頁都沒有頁尾,「儲存」「還原」只在「一般」;存完跳 Toast、對話框不關;切頁不問、改到一半的字還在;
  *     還有沒存的修改按 × → 先問,取消 → 修改還在,不儲存 → 關掉、再打開是上次存的值;「成員」的表格裡換角色、按「新增成員」加一位(另一個對話框,沒選人時
  *     「新增」停用)都是做了就生效,不算沒存的修改(按 × 直接關),再打開兩件都還在。
+ *   T-panel-focus(任務類型設定的並排面板,掛上真的樣式):關掉面板(沒改過按 ×;改過按 × →「不儲存並關閉」)→ 焦點回這一列列尾的筆;刪掉這一列 → 焦點到
+ *     下一列的筆。DataTable 在表頭另畫一份隱形的列尾按鈕量寬,同一顆筆有兩份;找到看不見的那一份就搬不動,焦點掉到對話框或頁面上。
  *   T-format(BL-976;分享名單的邀請欄,`<form>` 裡放 `type="email"`):打錯 Email 按「邀請」→ 字在欄位下方、焦點回那一欄、沒有 Toast,
  *     瀏覽器自己的驗證沒有插手;一改錯誤就消失;改對按 Enter 寄出 → 跳 Toast、清空,離開空白的欄位不報錯(邀人不是必填)。
  *     瀏覽器的提示畫在頁面外、量不到;它插手時先對那一欄發 invalid 事件、submit 就不發了 → 數這個事件。
@@ -119,7 +121,7 @@
  * 欄位改過不掛 Esc 層 / 浮層守門不看標記 → R4-dialog / R4-one-layer / R4-saved(都是「對話框裡改過的欄位按 Esc」);
  * DialogContent 不記開啟者 → R-return;Button loading 走原生 disabled → R9-busy;Button 握著焦點時仍轉原生 disabled → R9-saved;
  * Button 焦點離開後不回原生 disabled → R9-leave;送出成功不重設基準 → R4-saved / R9-leave / R9-saved / T-sheet;可聚焦停用不擋 click → R9-busy;
- * 三則 story 各拿掉 toast() → T-update / T-create / T-rating;建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
+ * 三則 story 各拿掉 toast() → T-update / T-create / T-rating;建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;並排面板還焦點時拿到看不見的那顆筆 → T-panel-focus;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
  * 送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;
  * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 → G-one-id;不讓下一個接手 → G-takeover;不看自帶名稱 → G-own-name;格子也算 Field 的控件 → G-cell;
  * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
@@ -602,6 +604,13 @@ const MUTANTS = [
     file: 'stories-helpers/scene/save-buttons.tsx',
     expectRed: ['T-required'],
     apply: (src) => replaceOnce(src, /type="submit" form=\{formId\}/, 'type="submit"'),
+  },
+  {
+    id: 'panel-focus-hidden-copy',
+    what: '並排面板還焦點時拿第一顆筆(表頭量寬用的隱形那一份,接不到焦點),關掉面板或刪掉一列之後焦點掉到對話框或頁面上',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-panel-focus'],
+    apply: (src) => replaceOnce(src, /pencils\.find\(\(el\) => getComputedStyle\(el\)\.visibility === 'visible'\)/, 'pencils[0]'),
   },
   {
     id: 'project-required-unchecked',
@@ -1877,6 +1886,32 @@ async function runChecks(page) {
     && tTabs.saved.toast && tTabs.saved.stillOpen && tTabs.addBlankOff && tTabs.addClosed
     && !tTabs.afterChange.asked && tTabs.afterChange.closed && tTabs.kept.role === '檢視者' && tTabs.kept.added
     && tTabs.discarded.closed && tTabs.discarded.reopened === '官網改版 v2', tTabs)
+
+  // ═══ 並排面板關掉、刪掉一列之後,焦點回列尾的筆(dialog.stories.tsx focusPencil)═══
+  // 掛上真的樣式:沒有樣式,表頭那份隱形的筆也算看得見,量不出找錯顆。減少動態:確認框按下就收起,不用等淡出
+  const paneStyle = await page.addStyleTag({ content: STYLE })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const openPane = async () => {
+    await view(page, 'story-side-panel', 'button')
+    await click(page, 'main button:has-text("任務類型設定")')
+    await page.waitForSelector(PANE_SAVE, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按「任務類型設定」面板沒開') })
+  }
+  /** 焦點在哪一列列尾的筆(讀屏名);不在列尾 = 它是什麼元素 */
+  const pencilFocus = async () => {
+    await focusStable(page)
+    return page.evaluate(() => { const el = document.activeElement; return (el?.closest('[data-row-actions]') && el.getAttribute('aria-label')) || (el?.tagName.toLowerCase() ?? null) })
+  }
+  const PANE_X = `${PANE} button[data-dismiss]`
+  const rPencil = {}
+  await openPane(); await tap(PANE_X); rPencil.closed = await pencilFocus()
+  await openPane(); await tap(PANE_NAME); await type(page, '2'); await tap(PANE_X)
+  rPencil.asked = await has(`${OPEN} button:has-text("不儲存並關閉")`)
+  await tap(`${OPEN} button:has-text("不儲存並關閉")`); rPencil.discarded = await pencilFocus()
+  await openPane(); await tap(`${PANE} button[aria-label="刪除狀態"]`); await tap(`${OPEN} [data-slot="surface-footer"] button:has-text("刪除")`); rPencil.removed = await pencilFocus()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await paneStyle.evaluate((el) => el.remove())
+  check('T-panel-focus', 'contract', '並排面板(任務類型設定,正在編輯「待驗收」):沒改過按面板的 × → 焦點回「待驗收」那一列的筆;改過按 × → 先問,「不儲存並關閉」→ 同一顆筆;刪掉這一列 → 下一列「已上線」的筆',
+    rPencil.closed === '編輯「待驗收」' && rPencil.asked && rPencil.discarded === '編輯「待驗收」' && rPencil.removed === '編輯「已上線」', rPencil)
 
   // ═══ 邀請欄打錯 Email:字在欄位下方,不是瀏覽器自己的提示(BL-976)═══
   await view(page, 'story-invite-row', 'button')
