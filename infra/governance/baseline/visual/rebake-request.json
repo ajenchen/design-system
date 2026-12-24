@@ -3,6 +3,6 @@
   "branch": "pkg/b168",
   "update_baseline": false,
   "reference_ref": "",
-  "reason": "0.1.0-beta.168 最後候選:只比對標準圖、不寫回,列出這一版會變的",
-  "requestedAt": "2026-12-24T19:49:31+08:00"
+  "reason": "0.1.0-beta.168 最後候選(行事曆、參數表都進來之後):只比對標準圖、不寫回",
+  "requestedAt": "2026-12-24T22:06:35+08:00"
 }
