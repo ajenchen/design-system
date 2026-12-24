@@ -3,11 +3,11 @@
 /**
  * @gate-contract
  *   保證: 擴選提示列(本頁全選後提示擴到整個資料集)只有一種寫法、只住一處 —— bulk-action-bar.spec.md「擴選提示列(唯一住處)」:
- *         `<Alert variant="neutral" icon={Info} placement="fixed" dismissible={false} title={<>…句子…<Button variant="link" inline>…</Button></>} />`
+ *         `<Alert variant="neutral" icon={StatusInfoIcon} placement="fixed" dismissible={false} title={<>…句子…<Button variant="link" inline>…</Button></>} />`
  *         (user 2026-12-10「提示改成灰底加句中連結，然後提示要有前綴 info icon」;「反正給我確保最SSOT…」)。
  *         同時渲染 `<Alert` 與 `<BulkActionBar` 的檔(DataTable「選取 + 批次操作」與 BulkActionBar 三層範例)裡,title 提到「選取」的 Alert
  *         逐一照這個形式;data-table.spec.md「七、BulkActionBar 整合」只放指向、不重述寫法;spec 的程式碼範例也是同一個形式。
- *   紅: 提示列的 Alert 不是 neutral / 沒有 icon={Info} / 沒有 placement="fixed" / 沒有 dismissible={false} / 用 endContent 放動作 /
+ *   紅: 提示列的 Alert 不是 neutral / 沒有 icon={StatusInfoIcon} / 沒有 placement="fixed" / 沒有 dismissible={false} / 用 endContent 放動作 /
  *       title 裡有原生 `<button>` / title 裡的 Button 不是 `variant="link" inline` / title 裡沒有句中連結;四個範例住處任何一處找不到提示列;
  *       data-table.spec.md 第七節又寫 `<Alert` / `variant=` 或沒指向「擴選提示列」;bulk-action-bar.spec.md 少了該段或段內範例不是同一形式
  *       → 指名 檔:行 並 exit 1。
@@ -76,7 +76,7 @@ export function checkSource(text, file = 'synthetic.tsx') {
       if (got !== expected) issues.push(`${at} 擴選提示列的 ${label}(現在 ${name}=${got === undefined ? '未寫' : JSON.stringify(got)})`)
     }
     want('variant', 'neutral', '底色必須是 variant="neutral"(灰底)')
-    want('icon', 'Info', '前綴圖示必須是 icon={Info}')
+    want('icon', 'StatusInfoIcon', '前綴圖示必須是 icon={StatusInfoIcon}')
     want('placement', 'fixed', '必須 placement="fixed"')
     want('dismissible', 'false', '必須 dismissible={false}')
     if (attr(n, 'endContent')) issues.push(`${at} 擴選提示列的動作不放 endContent(放在 title 句子裡的 <Button variant="link" inline>)`)
@@ -117,7 +117,7 @@ export function checkBabSpec(md, file = BAB_SPEC) {
     if (!/<Alert\b/.test(f[1])) continue
     const line = md.slice(0, f.index).split('\n').length
     if (line >= sec.line && line <= sec.line + sec.text.split('\n').length) inHome++
-    for (const [needle, label] of [['variant="neutral"', 'variant="neutral"'], ['icon={Info}', 'icon={Info}'], ['placement="fixed"', 'placement="fixed"'], ['inline', '<Button variant="link" inline>']]) {
+    for (const [needle, label] of [['variant="neutral"', 'variant="neutral"'], ['icon={StatusInfoIcon}', 'icon={StatusInfoIcon}'], ['placement="fixed"', 'placement="fixed"'], ['inline', '<Button variant="link" inline>']]) {
       if (!f[1].includes(needle)) issues.push(`${file}:${line} 程式碼範例的提示列缺 ${label}(與「擴選提示列(唯一住處)」不同形式)`)
     }
     if (/variant="info"/.test(f[1])) issues.push(`${file}:${line} 程式碼範例的提示列用了 variant="info"`)
@@ -149,17 +149,17 @@ function listTsx(dir, out = []) {
 
 function selftest() {
   const good = (extra = '') => `const X = () => (<>
-  <Alert variant="neutral" icon={Info} placement="fixed" dismissible={false}${extra}
+  <Alert variant="neutral" icon={StatusInfoIcon} placement="fixed" dismissible={false}${extra}
     title={<>已選取本頁全部 50 個。{' '}<Button variant="link" inline onClick={f}>點此選取全部 5370 個項目</Button></>} />
   <BulkActionBar selection={s} />
 </>)`
   const cases = [
     { n: '正確形式 = 不抓', src: good(), e: 0, hints: 1 },
-    { n: '條件式兩句(擴前 / 擴後)都正確 = 不抓', src: `<Alert variant="neutral" icon={Info} placement="fixed" dismissible={false} title={all ? (<>已選取全部 {T} 個項目。{' '}<Button variant="link" inline>清除選取項目</Button></>) : (<>已選取本頁全部 {n} 個。{' '}<Button variant="link" inline>點此選取全部</Button></>)} />`, e: 0, hints: 1 },
+    { n: '條件式兩句(擴前 / 擴後)都正確 = 不抓', src: `<Alert variant="neutral" icon={StatusInfoIcon} placement="fixed" dismissible={false} title={all ? (<>已選取全部 {T} 個項目。{' '}<Button variant="link" inline>清除選取項目</Button></>) : (<>已選取本頁全部 {n} 個。{' '}<Button variant="link" inline>點此選取全部</Button></>)} />`, e: 0, hints: 1 },
     { n: '不相干的 Alert(標題沒提選取)= 不抓', src: '<Alert variant="error" title="儲存失敗" endContent={<Button>重試</Button>} />', e: 0, hints: 0 },
     { n: 'variant="info"(修前藍底)= 抓', src: good().replace('variant="neutral"', 'variant="info"'), e: 1 },
-    { n: '沒有 icon = 抓', src: good().replace(' icon={Info}', ''), e: 1 },
-    { n: 'icon 換成別的 = 抓', src: good().replace('icon={Info}', 'icon={CircleCheck}'), e: 1 },
+    { n: '沒有 icon = 抓', src: good().replace(' icon={StatusInfoIcon}', ''), e: 1 },
+    { n: 'icon 換成別的 = 抓', src: good().replace('icon={StatusInfoIcon}', 'icon={CircleCheck}'), e: 1 },
     { n: '沒有 placement="fixed" = 抓', src: good().replace(' placement="fixed"', ''), e: 1 },
     { n: '沒有 dismissible={false} = 抓', src: good().replace(' dismissible={false}', ''), e: 1 },
     { n: 'Button 少了 inline = 抓', src: good().replace('variant="link" inline', 'variant="link"'), e: 1 },
@@ -177,12 +177,12 @@ function selftest() {
       console.error(`❌ selftest「${c.n}」期望 ${c.e} 筆${c.hints !== undefined ? ` / ${c.hints} 個提示列` : ''},得 ${r.issues.length} 筆 / ${r.hints} 個:${r.issues.join(';')}`)
     }
   }
-  const babGood = `${HOME_HEADING}\n\n說明\n\n\`\`\`tsx\n<Alert variant="neutral" icon={Info} placement="fixed" dismissible={false} title={<>…<Button variant="link" inline>…</Button></>} />\n\`\`\`\n\n## 下一段\n`
+  const babGood = `${HOME_HEADING}\n\n說明\n\n\`\`\`tsx\n<Alert variant="neutral" icon={StatusInfoIcon} placement="fixed" dismissible={false} title={<>…<Button variant="link" inline>…</Button></>} />\n\`\`\`\n\n## 下一段\n`
   const dtGood = `${DT_SECTION_HEADING}\n\n擴選提示列的寫法只住 \`../BulkActionBar/bulk-action-bar.spec.md\`「擴選提示列」,本檔不重述。\n\n### 八、a11y\n`
   const specCases = [
     { n: 'bulk-action-bar.spec 正確 = 不抓', got: checkBabSpec(babGood).length, e: 0 },
     { n: 'bulk-action-bar.spec 少了唯一住處段 = 抓', got: checkBabSpec(babGood.replace(HOME_HEADING, '### 別的')).length, e: 1 },
-    { n: 'bulk-action-bar.spec 範例回到 info = 抓', got: checkBabSpec(babGood.replace('variant="neutral" icon={Info}', 'variant="info"')).length, e: 3 },
+    { n: 'bulk-action-bar.spec 範例回到 info = 抓', got: checkBabSpec(babGood.replace('variant="neutral" icon={StatusInfoIcon}', 'variant="info"')).length, e: 3 },
     { n: 'bulk-action-bar.spec 別段的範例不同形式 = 抓', got: checkBabSpec(babGood + '\n```tsx\n<Alert variant="info" placement="fixed" title={<>…</>} />\n```\n').length, e: 4 },
     { n: 'data-table.spec 第七節只放指向 = 不抓', got: checkDtSpec(dtGood).length, e: 0 },
     // 2026-12-10 修前第七節的句子:重述寫法、指向 data-table.stories.tsx

@@ -648,7 +648,7 @@ jobs:
           # 判定只住 scripts/lib/script-placement.mjs,寫入當下的 hook enforce_home_charter.sh 用同一支。
           node scripts/gates/static/script-placement-invariant.mjs
           node scripts/tests/gates/static/test-script-placement-invariant.mjs
-          # 四個狀態元件的進度 / 步驟填色用 --info,不混 --primary(color.spec.md「Status」段)。
+          # 狀態元件的進度 / 步驟填色用 --info,不混 --primary(color.spec.md「Status」段);狀態圖示只有一份實心的,不另外拿線框(item-anatomy.spec.md「狀態圖示」)。
           node scripts/tests/gates/static/test-status-color-invariant.mjs
           # Calendar 格內不寫死尺寸(calendar.spec.md「間距」【SPACING(定)】、「禁止事項」第 7 條):內距 / 間距 / 寬高 / 邊框寬不寫數字也不寫 [Npx];色條寬只從常數來,類別色表只給顏色。
           # 逐條判準與對照組見兩支檔頭。

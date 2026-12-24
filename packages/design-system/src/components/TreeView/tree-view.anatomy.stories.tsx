@@ -275,8 +275,8 @@ export const ColorMatrix: Story = {
               <tbody>
                 <tr>
                   <Td mono>default / hover</Td>
-                  <Td>CircleCheck <TokenCell token="--success" display="success" /></Td>
-                  <Td>XCircle <TokenCell token="--error" display="error" /></Td>
+                  <Td>StatusSuccessIcon <TokenCell token="--success" display="success" /></Td>
+                  <Td>StatusErrorIcon <TokenCell token="--error" display="error" /></Td>
                   <Td>已完成 / 錯誤</Td>
                 </tr>
                 <tr>
@@ -287,8 +287,8 @@ export const ColorMatrix: Story = {
                 </tr>
                 <tr>
                   <Td mono>disabled</Td>
-                  <Td>CircleCheck <TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
-                  <Td>XCircle <TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
+                  <Td>StatusSuccessIcon <TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
+                  <Td>StatusErrorIcon <TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
                   <Td>已完成 / 錯誤</Td>
                 </tr>
                 <tr>

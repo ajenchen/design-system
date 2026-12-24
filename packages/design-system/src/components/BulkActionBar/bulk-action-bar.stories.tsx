@@ -2,13 +2,14 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import { Archive, Download, FolderInput, Info, Tag, Trash2, UserPlus } from 'lucide-react'
+import { Archive, Download, FolderInput, Tag, Trash2, UserPlus } from 'lucide-react'
 import { BulkActionBar } from './bulk-action-bar'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { Alert } from '@/design-system/components/Alert/alert'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
+import { StatusInfoIcon } from '@/design-system/patterns/element-anatomy/status-icon'
 
 const meta: Meta<typeof BulkActionBar> = {
   title: 'Design System/Components/BulkActionBar/展示',
@@ -116,7 +117,7 @@ export const Default: Story = {
 const formatCount = (n: number) => n.toLocaleString('zh-TW')
 
 // 擴選提示列(bulk-action-bar.spec.md「擴選提示列」是唯一住處;DataTable「選取 + 批次操作」同一種寫法,閘 scripts/gates/static/bulk-select-hint-invariant.mjs):
-// 灰底 Alert(neutral)+ 前綴 Info 圖示 + 句中的動作連結 Button variant="link" inline(user 2026-12-10「提示改成灰底加句中連結，然後提示要有前綴 info icon」)。
+// 灰底 Alert(neutral)+ 前綴 StatusInfoIcon + 句中的動作連結 Button variant="link" inline(user 2026-12-10「提示改成灰底加句中連結，然後提示要有前綴 info icon」)。
 // 唯一出現條件:本頁全選 + 資料集還有沒選到的
 export const WithExtendDatasetHint: Story = {
   name: '提示擴選整個資料集',
@@ -134,7 +135,7 @@ export const WithExtendDatasetHint: Story = {
         {selected && (
           <Alert
             variant="neutral"
-            icon={Info}
+            icon={StatusInfoIcon}
             placement="fixed"
             dismissible={false}
             title={

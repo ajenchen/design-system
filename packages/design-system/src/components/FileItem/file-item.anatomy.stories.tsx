@@ -135,14 +135,14 @@ export const ColorMatrix: Story = {
                 <Td><TokenCell token="--foreground" /></Td>
                 <Td><TokenCell token="--fg-secondary" /></Td>
                 <Td><TokenCell token="--success" /></Td>
-                <Td><TokenCell token="--success" display="CircleCheck text-success" /></Td>
+                <Td><TokenCell token="--success" display="StatusSuccessIcon text-success" /></Td>
               </tr>
               <tr>
                 <Td mono>error</Td>
                 <Td><TokenCell token="--foreground" /></Td>
                 <Td><TokenCell token="--error-text" display="--error-text(升階)" /></Td>
                 <Td><TokenCell token="--error" /></Td>
-                <Td><TokenCell token="--error" display="XCircle text-error" /></Td>
+                <Td><TokenCell token="--error" display="StatusErrorIcon text-error" /></Td>
               </tr>
             </tbody>
           </DocTable>

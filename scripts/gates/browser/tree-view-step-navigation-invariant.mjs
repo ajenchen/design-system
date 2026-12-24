@@ -72,7 +72,7 @@ requireFreshStorybookBuild(BUILD, [
   'packages/design-system/src/components/TreeView/tree-view.tsx',
   'packages/design-system/src/components/TreeView/tree-step-navigation.ts',
   'packages/design-system/src/components/TreeView/tree-view.stories.tsx',
-  'packages/design-system/src/components/FileItem/file-item-status.ts',
+  'packages/design-system/src/patterns/element-anatomy/status-icon.tsx',
 ])
 
 class InstrumentFailure extends Error {}

@@ -9,14 +9,8 @@
 //     ——通知是跨 density 一致的訊息載體,單一 size。Inspector 已展示尺寸藍圖。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import {
-  Info,
-  CircleCheck,
-  TriangleAlert,
-  XCircle,
-  type LucideIcon,
-} from 'lucide-react'
 import { SUBTLE_ICON_COLOR, type NoticeVariant } from './notice'
+import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 import { Alert } from '@/design-system/components/Alert/alert'
 import { Button } from '@/design-system/components/Button/button'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
@@ -50,13 +44,7 @@ const VARIANT_LABEL: Record<NoticeVariant, string> = {
   error: '錯誤',
 }
 
-const VARIANT_ICON: Record<NoticeVariant, LucideIcon | null> = {
-  neutral: null,
-  info: Info,
-  success: CircleCheck,
-  warning: TriangleAlert,
-  error: XCircle,
-}
+const variantIcon = (v: NoticeVariant) => (v === 'neutral' ? null : STATUS_ICON[v].icon)
 
 // Notice 本身不帶底色與邊框 —— 示範一律放進真的消費者 <Alert>(低調外觀 = 淡底 + 同色邊框 + 圖示色),
 // 不再手抄一份 Alert 的外殼對照表(2026-10-28 前本檔與展示頁各抄一份 SUBTLE_CONTAINER;稽核 L042,登記簿 B07 / B18)。
@@ -245,7 +233,7 @@ function NoticeInspector() {
           <DocTable>
             <tbody>
               <tr><Th scope="row">內距</Th><Td>左右 <code>--notice-px</code>（16px），上下 <code>py-3</code>（12px）</Td></tr>
-              {VARIANT_ICON[variant] && (
+              {variantIcon(variant) && (
                 <tr><Th scope="row">前置圖示</Th><Td>16px，<code>{SUBTLE_ICON_COLOR[variant]}</code>，距標題 <code>gap-2</code>（8px）</Td></tr>
               )}
               <tr><Th scope="row">標題</Th><Td><code>text-body</code>（14px），行高 1.5，{hasDescription ? <code>font-medium</code> : '一般字重'}</Td></tr>
@@ -314,7 +302,7 @@ export const VariantIconMap: Story = {
           </thead>
           <tbody>
             {VARIANTS.map((v) => {
-              const Icon = VARIANT_ICON[v]
+              const Icon = variantIcon(v)
               return (
                 <tr key={v}>
                   <Td mono>{v}</Td>

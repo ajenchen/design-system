@@ -36,7 +36,7 @@ import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 // 步驟結果的圖示與顏色和 FileItem 同一份(user 2026-10-06 第 4 點照 AI 建議採用,原話全文見待辦總帳 T4;tree-view.spec.md「步驟結果」)
-import { RESULT_STATUS_ICON } from '@/design-system/components/FileItem/file-item-status'
+import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 import { STEP_STATUS_TEXT } from '@/design-system/components/Steps/step-status-text'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useI18n, useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
@@ -2093,13 +2093,13 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
 
               {/* 步驟結果(步驟導覽樹才有;tree-view.spec.md「步驟結果」):列尾常駐、不隨滑過隱藏,與滑過才出現的按鈕並排(同段「位置」)。
                   槽一律保留(寬 = 這一列的圖示尺寸,與列上行內按鈕同一個盒),步驟從「還沒有結果」變成完成 / 失敗時,標題的截斷位置不跳。
-                  圖示與顏色 = FileItem 同一份(RESULT_STATUS_ICON);停用的列照 M24 一律停用色。讀屏文字掛在列的 aria-describedby。 */}
+                  圖示與顏色 = FileItem 同一份(STATUS_ICON);停用的列照 M24 一律停用色。讀屏文字掛在列的 aria-describedby。 */}
               {stepTree && (
                 // 列的右端後綴(有它時它是最左那一個):與標籤的最小距離 = 列的右內距 --tree-view-px(列 style 的 paddingRight 同一顆;
                 // 2026-11-29 user,row-suffix.spec.md「列的右端後綴與內容的最小距離」)。寬 = 圖示尺寸的槽照舊(content-box,距離長在槽外)
                 <ItemSuffix data-tree-status={rowResult?.result ?? ''} data-tree-status-proxy={rowResult?.proxy ? '' : undefined} rowPaddingEnd="var(--tree-view-px)" style={{ width: iconPx }}>
                   {rowResult?.result && (() => {
-                    const { icon: ResultIcon, color } = RESULT_STATUS_ICON[rowResult.result]
+                    const { icon: ResultIcon, color } = STATUS_ICON[rowResult.result === 'completed' ? 'success' : 'error']
                     return (
                       <>
                         <ResultIcon size={iconPx} className={cn('shrink-0', disabled ? 'text-fg-disabled' : color)} aria-hidden />

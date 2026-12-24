@@ -111,7 +111,7 @@ user 2026-12-23 原話(逐字):「不是說過不要管手機了嗎？我們的�
 
 **Badge 命名按放置**:`badge`(同一行)/ `overlayBadge`(疊在 icon 上)/ `badgeCount`(Avatar 數字)/ `status`(在線狀態點;FileItem 等的 `status` 是另一組值)→ `props-naming.md`「Badge 類 prop 名 canonical」。
 
-**Icon canonical**:更多動作 `MoreVertical` / 中間省略一段(麵包屑、頁碼)`MoreHorizontal` / 關閉 `X` / 結果成功 `CircleCheck`(勾選與步驟的完成節點用 `Check`)/ 警告 `TriangleAlert` / 資訊 `Info`;其他的 → `props-naming.md`「常用 icon canonical」。
+**Icon canonical**:更多動作 `MoreVertical` / 中間省略一段(麵包屑、頁碼)`MoreHorizontal` / 關閉 `X` / 狀態用實心的 `StatusSuccessIcon`、`StatusErrorIcon`、`StatusWarningIcon`、`StatusInfoIcon`(勾選與步驟的完成節點用 `Check`)/ 按下去看說明用線框 `Info`;其他的 → `props-naming.md`「常用 icon canonical」。
 
 ## shadcn 元件規範
 

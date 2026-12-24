@@ -18289,19 +18289,19 @@
             },
             {
               "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md:127",
-              "anchor": "`icon={Info}`(顏色照 neutral = `text-fg-muted`)"
+              "anchor": "`icon={StatusInfoIcon}`(顏色照 neutral = `text-fg-muted`)"
             },
             {
-              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:2506",
-              "anchor": "icon={Info}"
+              "at": "packages/design-system/src/components/DataTable/data-table.stories.tsx:2511",
+              "anchor": "icon={StatusInfoIcon}"
             },
             {
-              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.stories.tsx:124",
-              "anchor": "icon={Info}"
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.stories.tsx:138",
+              "anchor": "icon={StatusInfoIcon}"
             },
             {
-              "at": "packages/design-system/src/components/Notice/notice.tsx:135",
-              "anchor": "const StatusIcon = icon ?? VARIANT_ICON[variant]"
+              "at": "packages/design-system/src/components/Notice/notice.tsx:129",
+              "anchor": "const StatusIcon = icon ??"
             },
             {
               "at": "packages/design-system/src/components/Button/button.tsx:395",

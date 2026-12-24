@@ -83,10 +83,10 @@ Icon 尺寸按 context 分三類:
 | Bucket | 成員 | 規則 | 實畫 |
 |------|------|------|------|
 | **控件 state glyph**(裸 Check / X / Minus,線條稀疏,縮小後視覺權重不足)| Checkbox check/minus、Switch thumb check、Steps indicator、PeoplePicker avatar dismiss X | **10-12px → strokeWidth 3;16-20px → 2.5** | 1.25-1.5 / 1.67-2.08 |
-| **其他所有 icon**(Button startIcon、menu/chrome/toolbar icon、status icon 如 CircleCheck/Info/TriangleAlert — 自帶外框或與文字並排,跟文字 weight-matched)| Notice(Alert 家族)、FileItem status、ProgressBar status affix、Button、MenuItem…(DS 99% icon)| **不傳 prop → 全域 1.75** | 1.17 @16px / 1.46 @20px / 1.75 @24px |
+| **其他所有 icon**(Button startIcon、menu/chrome/toolbar icon — 自帶外框或與文字並排,跟文字 weight-matched)| Button、MenuItem、說明鈕 ⓘ…(DS 99% icon)| **不傳 prop → 全域 1.75** | 1.17 @16px / 1.46 @20px / 1.75 @24px |
 | **大型 illustrative**(≥32px)| Coachmark 裡的大圖示(使用端傳入)| 寫明 1.75(= 跟全域同值:放大不增重)| 2.33 @32px |
 
-fill-only shape(Rating Star `stroke="none"`、Radio dot `fill-current`)無此規則。
+fill-only shape(Rating Star `stroke="none"`、Radio dot `fill-current`、狀態圖示 `STATUS_ICON`)無此規則。
 
 **世界級對照**:SF Symbols(WWDC19 #206)與 Material Symbols(<https://developers.google.com/fonts/docs/material_symbols>)縮小時線條都相對加粗;Carbon 平常等比縮,只為 16px 的勾與箭頭另外重畫(github.com/carbon-design-system/carbon 的 icons 原始碼)。
 

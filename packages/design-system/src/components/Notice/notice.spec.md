@@ -6,13 +6,13 @@ variants:
   neutral:
     when: "一般訊息、系統公告;無情緒色、預設不掛 status icon(要前綴圖示時傳 icon,見「前綴圖示」)"
   info:
-    when: "資訊提示(版本更新、流程說明);Info icon"
+    when: "資訊提示(版本更新、流程說明);StatusInfoIcon"
   success:
-    when: "操作成功確認;CircleCheck icon"
+    when: "操作成功確認;StatusSuccessIcon"
   warning:
-    when: "可恢復警告(未儲存變更、連線不穩);TriangleAlert icon"
+    when: "可恢復警告(未儲存變更、連線不穩);StatusWarningIcon"
   error:
-    when: "錯誤(操作失敗、權限不足);XCircle icon"
+    when: "錯誤(操作失敗、權限不足);StatusErrorIcon"
 sizes: {}
 traits:
   - isInternal
@@ -77,16 +77,18 @@ item-layout 4-slot：
 | Variant | Icon | 語意 |
 |---|---|---|
 | neutral | 無(可用 `icon` 加一顆,見下段) | 一般訊息 |
-| info | Info（ℹ） | 資訊提示 |
-| success | CircleCheck（✓） | 操作成功 |
-| warning | TriangleAlert（⚠） | 警告 |
-| error | XCircle（✕） | 錯誤 |
+| info | `StatusInfoIcon`（ℹ） | 資訊提示 |
+| success | `StatusSuccessIcon`（✓） | 操作成功 |
+| warning | `StatusWarningIcon`（⚠） | 警告 |
+| error | `StatusErrorIcon`（✕） | 錯誤 |
+
+四顆都是實心,形狀與顏色讀 `STATUS_ICON`(`../../patterns/element-anatomy/item-anatomy.spec.md`「狀態圖示」)。
 
 ### 前綴圖示(`icon`,2026-12-10 BL-411)
 
 `icon?: LucideIcon` 換掉上表 variant 給的圖示;不傳 = 照上表(neutral 沒有)。**顏色仍照 variant**(跟 status icon 同一個 `iconClassName`:Alert subtle 給 `SUBTLE_ICON_COLOR`,neutral 是 `text-fg-muted`;solid 跟字色),位置、尺寸(16px)、對第一行的垂直對齊都同 status icon(見「Layout」)。Alert 原樣往下傳(`../Alert/alert.spec.md`「前綴圖示」)。
 
-- **何時用**:中性灰底的提示要帶一顆說明用的圖示 —— 目前唯一用例是擴選提示列(`neutral` + `icon={Info}`,user 2026-12-10 原話「提示改成灰底加句中連結，然後提示要有前綴 info icon」;寫法住 `../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列」)
+- **何時用**:中性灰底的提示要帶一顆說明用的圖示 —— 目前唯一用例是擴選提示列(`neutral` + `icon={StatusInfoIcon}`,user 2026-12-10 原話「提示改成灰底加句中連結，然後提示要有前綴 info icon」;寫法住 `../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列」)
 - **何時不用**:用 `icon` 把狀態換成另一種意思(例:`variant="error"` 配勾勾)—— 圖示與底色說的是兩件事;要不同的狀態就換 `variant`
 - **世界級對照**:可換圖示、不傳時照語氣給預設,三家同形 —— Polaris Banner `icon` 註解「Status icon to display in the banner. Use only major icons」、未傳時 `icon ?? bannerAttributes[bannerTone].icon`(https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Banner/Banner.tsx#L40-L41 、 https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Banner/Banner.tsx#L129-L131);MUI Alert `icon`「Override the icon displayed before the children. Unless provided, the icon is mapped to the value of the `severity` prop.」(https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/Alert/Alert.js#L302-L306);Ant Alert `icon`「Custom icon, effective when `showIcon` is true」(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/alert/index.en-US.md#L54)。命名用 `icon` 同 DS 既有 Tag / Avatar / Select 的圖示 prop 與上述三家
 

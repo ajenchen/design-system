@@ -3,11 +3,12 @@
  * 不進 root barrel front-door;由 Alert / Toast wrap 消費,end-user app 請用 wrapper 元件。
  */
 import * as React from 'react'
-import { X as XIcon, Info, CircleCheck, TriangleAlert, XCircle, type LucideIcon } from 'lucide-react'
+import { X as XIcon, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { ICON_SIZE, ItemContent, ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
@@ -47,20 +48,13 @@ import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 export type NoticeVariant = 'neutral' | 'info' | 'success' | 'warning' | 'error'
 
-const VARIANT_ICON: Record<NoticeVariant, LucideIcon | null> = {
-  neutral: null,
-  info: Info,
-  success: CircleCheck,
-  warning: TriangleAlert,
-  error: XCircle,
-}
-
+/** 淡底提示的圖示顏色:neutral 不是狀態,用弱化圖示色;其餘讀狀態圖示表 */
 export const SUBTLE_ICON_COLOR: Record<NoticeVariant, string> = {
   neutral: 'text-fg-muted',
-  info: 'text-info-text',
-  success: 'text-success-text',
-  warning: 'text-warning-text',
-  error: 'text-error-text',
+  info: STATUS_ICON.info.colorOnSubtle,
+  success: STATUS_ICON.success.colorOnSubtle,
+  warning: STATUS_ICON.warning.colorOnSubtle,
+  error: STATUS_ICON.error.colorOnSubtle,
 }
 
 const NOTICE_LAYOUT = [
@@ -79,8 +73,8 @@ export interface NoticeProps
   extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   variant?: NoticeVariant
   /**
-   * 前綴圖示(2026-12-10,BL-411)。不傳 = 照 variant(neutral 沒有圖示,其餘是狀態圖示,見 `VARIANT_ICON`);
-   * 傳了 = 換成這一顆,顏色仍照 variant(`iconClassName`)。用途:中性灰底的提示要帶圖示(例:擴選提示列的 `Info`,
+   * 前綴圖示(2026-12-10,BL-411)。不傳 = 照 variant(neutral 沒有圖示,其餘是狀態圖示 `STATUS_ICON`);
+   * 傳了 = 換成這一顆,顏色仍照 variant(`iconClassName`)。用途:中性灰底的提示要帶圖示(例:擴選提示列的 `StatusInfoIcon`,
    * bulk-action-bar.spec.md「擴選提示列」)。規則與世界級出處住 notice.spec.md「前綴圖示」。
    */
   icon?: LucideIcon
@@ -132,7 +126,7 @@ const Notice = React.forwardRef<HTMLDivElement, NoticeProps>(
     // 取值順序:dismissAriaLabel prop → I18nProvider `notice.dismissAriaLabel` → DS 預設
     const dismissAriaLabel = dismissAriaLabelProp ?? t('notice', 'dismissAriaLabel', '關閉通知') // i18n-allow: DS 預設
     // 傳了 icon 就用它,否則照 variant 的狀態圖示(neutral 為 null = 不畫);顏色兩種情況都由 iconClassName(照 variant)給
-    const StatusIcon = icon ?? VARIANT_ICON[variant]
+    const StatusIcon = icon ?? (variant === 'neutral' ? null : STATUS_ICON[variant].icon)
 
     // 2026-07-05 D4:X 渲染條件 = dismissible(預設 true)**且**有傳 onDismiss — 原 `dismissible &&`
     // 單獨判斷讓預設用法 <Alert title="…"/> 渲染一顆死 X(controlled-only 不自我移除,onClick=undefined
@@ -238,11 +232,11 @@ export const noticeMeta = {
   component: 'Notice',
   family: 2, // Family 2（List item layout）消費者 — 對齊 notice.spec.md frontmatter family: 2 + body「Layout Family」段
   variants: {
-    neutral: { purpose: '一般訊息、系統公告;無情緒色、預設不掛 status icon(title-only icon-less 形態;要前綴圖示時傳 icon,例:擴選提示列的 Info)' },
-    info: { purpose: '資訊提示(版本更新、流程說明);Info icon' },
-    success: { purpose: '操作成功確認;CircleCheck icon' },
-    warning: { purpose: '可恢復警告(未儲存變更、連線不穩);TriangleAlert icon' },
-    error: { purpose: '錯誤(操作失敗、權限不足);XCircle icon' },
+    neutral: { purpose: '一般訊息、系統公告;無情緒色、預設不掛 status icon(title-only icon-less 形態;要前綴圖示時傳 icon,例:擴選提示列的 StatusInfoIcon)' },
+    info: { purpose: '資訊提示(版本更新、流程說明);StatusInfoIcon' },
+    success: { purpose: '操作成功確認;StatusSuccessIcon' },
+    warning: { purpose: '可恢復警告(未儲存變更、連線不穩);StatusWarningIcon' },
+    error: { purpose: '錯誤(操作失敗、權限不足);StatusErrorIcon' },
   },
   sizes: {
 

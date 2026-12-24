@@ -2,11 +2,12 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, ArrowUpDown, Copy, Bug, BookOpen, SquareCheck, Info } from 'lucide-react'
+import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, ArrowUpDown, Copy, Bug, BookOpen, SquareCheck } from 'lucide-react'
 import { DataTable, DataTableCellContent, createDataTableColumnHelper, type DataTableApi, type DataTableColumnDef, type DataTableLabels, type DataTableRowMoveAction, type DataTableSelection } from './data-table'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { ICON_SIZE, ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { StatusInfoIcon } from '@/design-system/patterns/element-anatomy/status-icon'
 import { CAT_SOLID } from '@/design-system/tokens/categorical-color'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
@@ -2503,11 +2504,11 @@ export const WithBulkActions: Story = {
         {(showHint || selectedCount > 0) && (
           <div className="flex flex-col">
             {showHint && (
-              // 擴選提示列:寫法只住 bulk-action-bar.spec.md「擴選提示列」(灰底 neutral + 前綴 Info 圖示 + 句中連結 Button variant="link" inline;
+              // 擴選提示列:寫法只住 bulk-action-bar.spec.md「擴選提示列」(灰底 neutral + 前綴 StatusInfoIcon + 句中連結 Button variant="link" inline;
               // user 2026-12-10「提示改成灰底加句中連結，然後提示要有前綴 info icon」),BulkActionBar 範例同一種寫法;閘 scripts/gates/static/bulk-select-hint-invariant.mjs
               <Alert
                 variant="neutral"
-                icon={Info}
+                icon={StatusInfoIcon}
                 placement="fixed"
                 dismissible={false}
                 title={

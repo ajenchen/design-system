@@ -23,7 +23,7 @@
 | 中性底、狀態色淡底 | placeholder、caption、弱化圖示 | `text-fg-muted` |
 | 中性底 | 可以點的文字 | `text-primary`,滑過 `text-primary-hover`、按住 `text-primary-active`;危險操作 `text-error` |
 | 中性底、狀態色淡底 | 有顏色的說明文字(錯誤訊息、狀態描述) | `text-{info,success,warning,error}-text`,滑過不換色 |
-| 中性底 | 單獨表示結果的圖示(完成、失敗) | `text-success` / `text-error`(FileItem 與 TreeView 共用 `../../components/FileItem/file-item-status.ts`;ProgressBar 自己寫一份,圖示與顏色相同,`../../components/ProgressBar/progress-bar.tsx` 的 `STATUS_ICON`) |
+| 中性底 | 單獨表示結果的圖示(完成、失敗) | `text-success` / `text-error`(讀 `STATUS_ICON`,`../../patterns/element-anatomy/item-anatomy.spec.md`「狀態圖示」) |
 | 類別色淡底 | 任何文字、圖示 | `--color-{hue}-7` |
 | 飽和的實心底 | 任何文字、圖示 | `text-on-emphasis`;亮色底(`--warning`、yellow、amber、lime)用 `text-on-emphasis-dark` |
 | 中性實心底(neutral-9) | 任何文字、圖示 | `text-inverse-fg` |

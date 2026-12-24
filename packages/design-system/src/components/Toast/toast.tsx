@@ -2,6 +2,7 @@ import * as React from 'react'
 import { Toaster as SonnerToaster, toast as sonnerToast } from 'sonner'
 import { Notice, useInverseTheme, type NoticeVariant } from '@/design-system/components/Notice/notice'
 import { Button } from '@/design-system/components/Button/button'
+import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { handBackToastFocus, handBackToastFocusOnOutsidePress, letKeyboardReachToastOverModal } from '@/design-system/lib/toast-focus'
 
@@ -153,7 +154,7 @@ export function ToastSurface({
     return (
       <div {...visualA11yProps} className="rounded-lg overflow-hidden" style={{ boxShadow: 'var(--elevation-200)' }}>
         <div data-theme={inverseTheme} className="bg-surface-raised text-foreground">
-          <Notice variant={variant} iconClassName={variant === 'success' ? 'text-success' : undefined}
+          <Notice variant={variant} iconClassName={variant === 'success' ? STATUS_ICON.success.color : undefined}
             endContent={actionButton} onDismiss={onDismiss} {...rest} />
         </div>
       </div>

@@ -4,11 +4,12 @@
 //   StateBehavior 集中在 Overview 的顯示條件與 Inspector 的互動範例。
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Trash2, Archive, Download, Info } from 'lucide-react'
+import { Trash2, Archive, Download } from 'lucide-react'
 import { BulkActionBar } from './bulk-action-bar'
 import { Alert } from '@/design-system/components/Alert/alert'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { StatusInfoIcon } from '@/design-system/patterns/element-anatomy/status-icon'
 // 說明頁的小標 / 說明用設計規格頁共用的那一份(typography.spec.md「文件樣式」);2026-11-15 前本檔自抄一份。
 // 只動說明頁的小標與說明文字,BulkActionBar 元件本身與各則範例的長相不動(user 2026-10-21「bulkactionbar原本就是正確正常的，你他媽不要給我改壞喔」
 // 講的是元件本身與範例 —— user 2026-11-15 更正 AI 把它讀成「整頁一律不動」)
@@ -59,7 +60,7 @@ export const Overview: Story = {
         <div className="border border-divider rounded-md overflow-hidden">
           <Alert
             variant="neutral"
-            icon={Info}
+            icon={StatusInfoIcon}
             placement="fixed"
             dismissible={false}
             title={

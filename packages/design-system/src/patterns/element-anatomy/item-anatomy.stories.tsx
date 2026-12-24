@@ -30,6 +30,7 @@ import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/ex
 import { DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ItemAvatar, ItemContent, ItemIcon, ROW_TEXT_PADDING, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { TreeItem, TreeView } from '@/design-system/components/TreeView/tree-view'
 import { Input } from '@/design-system/components/Input/input'
@@ -1186,6 +1187,13 @@ export const ReadingModes = {
    4. 圖示什麼時候要淡
    ═══════════════════════════════════════════════════════════════════════════ */
 
+const STATUS_ICON_ROWS = [
+  { status: 'success', label: '成功' },
+  { status: 'error', label: '失敗' },
+  { status: 'warning', label: '警告' },
+  { status: 'info', label: '說明' },
+] as const
+
 export const IconColorsAndPresets = {
   name: '圖示什麼時候要淡',
   render: () => (
@@ -1227,6 +1235,42 @@ export const IconColorsAndPresets = {
                 <Td><TokenCell token="--fg-disabled" display="text-fg-disabled" /></Td>
                 <Td>文字和圖示一起變淡；清空按鈕直接不出現</Td>
               </tr>
+            </tbody>
+          </DocTable>
+      </TutorialRule>
+      {/* 狀態圖示:值與規則都讀正本(item-anatomy.spec.md「狀態圖示」/ STATUS_ICON),這裡不另外寫圖示或顏色 */}
+      <TutorialRule
+        paragraph={false}
+        title="狀態圖示用實心"
+        note="實心告訴你結果，線框可以按或看說明。產品也直接用這四顆，不要另外找相似的圖示。"
+      >
+        <DocTable align="middle">
+            <thead><tr><Th>狀態</Th><Th>圖示</Th><Th>同色淡底上</Th><Th>單獨放在白底或灰底上</Th></tr></thead>
+            <tbody>
+              {STATUS_ICON_ROWS.map(({ status, label }) => {
+                const { icon: Icon, colorOnSubtle } = STATUS_ICON[status]
+                const alone = status === 'success' || status === 'error' ? STATUS_ICON[status].color : null
+                return (
+                  <tr key={status}>
+                    <Td>{label}</Td>
+                    <Td mono>{Icon.displayName}</Td>
+                    <Td>
+                      <span className="inline-flex items-center gap-2">
+                        <Icon size={16} className={colorOnSubtle} aria-hidden />
+                        <TokenCell token={`--${status}-text`} display={colorOnSubtle} />
+                      </span>
+                    </Td>
+                    <Td>
+                      {alone ? (
+                        <span className="inline-flex items-center gap-2">
+                          <Icon size={16} className={alone} aria-hidden />
+                          <TokenCell token={`--${status}`} display={alone} />
+                        </span>
+                      ) : '旁邊一定有字，跟字同色'}
+                    </Td>
+                  </tr>
+                )
+              })}
             </tbody>
           </DocTable>
       </TutorialRule>

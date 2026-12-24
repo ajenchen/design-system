@@ -21,7 +21,7 @@ import { formatCount } from '@/design-system/lib/format-count'
 // - patterns/overlay-surface/overlay-surface.spec.md SurfaceFooter canonical
 // - patterns/action-bar/toolbar.tsx `Toolbar`(size="md"):本列就是一條 Toolbar —— 整條一個 Tab 停點 + 方向鍵、
 //   放不下時把動作收進末端「⋯」都由它做,規則住 action-bar.spec.md 第六、七節,本檔不新訂
-// - 擴選提示列(元件外、consumer 黏在上方):bulk-action-bar.spec.md「擴選提示列」—— Alert neutral + icon={Info} + title 內 Button variant="link" inline
+// - 擴選提示列(元件外、consumer 黏在上方):bulk-action-bar.spec.md「擴選提示列」—— Alert neutral + icon={StatusInfoIcon} + title 內 Button variant="link" inline
 
 // ── i18n labels ─────────────────────────────────────────────────────────────
 
@@ -60,7 +60,7 @@ export interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement>
    * - undefined / null(default):count 走 `selection.length`(page-level 視覺選取)
    * - number:count 走此數值(整個 dataset 擴選後 user 已選的真總數)
    *
-   * Canonical pattern:consumer 把 BulkActionBar 跟「擴選提示列」(灰底 Alert + 前綴 Info 圖示 + 句中連結)
+   * Canonical pattern:consumer 把 BulkActionBar 跟「擴選提示列」(灰底 Alert + 前綴 StatusInfoIcon + 句中連結)
    * 一起 mount,提示列點「點此選取全部 N 個項目」→ setTotalSelected(N) → BulkActionBar count 同步。
    * 先選本頁、再用提示一鍵擴到整個資料集,避免使用者以為「全選」已涵蓋看不到的列。
    * 詳 `bulk-action-bar.spec.md`「擴選提示列」段(唯一住處)。
@@ -78,7 +78,7 @@ export interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement>
 //   <ButtonDivider /> 自帶 mx-1 = 12px 視覺距離
 //
 // 擴選提示列(擴 dataset 提示)完全外包給 Alert 元件 — consumer 黏在 BulkActionBar 上方,
-// 用 Alert variant="neutral" icon={Info} placement="fixed",title 內放 Button variant="link" inline
+// 用 Alert variant="neutral" icon={StatusInfoIcon} placement="fixed",title 內放 Button variant="link" inline
 // (寫法只住 bulk-action-bar.spec.md「擴選提示列」)。BulkActionBar 自己不再有 hint banner slot。
 //
 // 浮起 / fixed positioning 由 consumer wrap 決定(BulkActionBar 不限定 placement)。

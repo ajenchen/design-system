@@ -1,7 +1,7 @@
 import * as React from 'react'
 import * as ProgressPrimitive from '@radix-ui/react-progress'
-import { CircleCheck, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 
 /**
  * ProgressBar — 水平進度條(determinate)
@@ -44,10 +44,6 @@ const STATUS_FILL = {
   success: 'bg-success',
   error: 'bg-error',
 } as const
-const STATUS_ICON = {
-  success: { Icon: CircleCheck, className: 'text-success' },
-  error:   { Icon: XCircle,     className: 'text-error' },
-} as const
 
 // asChild Omit(BL-705):子固定是填色條(Indicator),傳了合併到的是填色條、軌道整個不見
 export interface ProgressBarProps extends Omit<React.ComponentProps<typeof ProgressPrimitive.Root>, 'value' | 'asChild'> {
@@ -82,7 +78,7 @@ const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(
       )
     } else if (affix === 'status-icon') {
       const s = status !== 'inProgress' ? STATUS_ICON[status] : null
-      if (s) affixNode = <s.Icon size={16} className={cn('shrink-0', s.className)} aria-hidden />
+      if (s) affixNode = <s.icon size={16} className={cn('shrink-0', s.color)} aria-hidden />
     } else if (React.isValidElement(affix) || typeof affix === 'string' || typeof affix === 'number') {
       affixNode = affix
     }

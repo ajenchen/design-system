@@ -368,11 +368,11 @@ Consumer 自行組合。兩種 mode 都用 **Button iconOnly `size="xs"`**(24 �
 
 | status | Passive icon | Hover 換成 | Consumer handler |
 |--------|-------------|-----------|------------------|
-| `completed` | `CircleCheck` 綠 ✓ | `Download ↓` | `onDownload` |
-| `error` | `XCircle` 紅 ✗ | `RotateCw ⟲` | `onRetry` |
+| `completed` | `StatusSuccessIcon` 綠 ✓ | `Download ↓` | `onDownload` |
+| `error` | `StatusErrorIcon` 紅 ✗ | `RotateCw ⟲` | `onRetry` |
 | `uploading` | *(progress %)* | *(無 swap)* | — |
 
-**Passive icon 的唯一來源**:`./file-item-status.ts` `RESULT_STATUS_ICON`(completed `CircleCheck` + `text-success` / error `XCircle` + `text-error`)。TreeView 步驟導覽樹的列尾步驟結果沿用同一份(user 2026-10-06 決定「圖示與顏色沿用 FileItem」,見 `../TreeView/tree-view.spec.md`「步驟結果」)—— 改這裡的圖示或顏色,兩個元件會一起變。
+**Passive icon 的唯一來源**:`STATUS_ICON`(`../../patterns/element-anatomy/item-anatomy.spec.md`「狀態圖示」),ProgressBar 結束後的圖示與 TreeView 步驟導覽樹的列尾步驟結果讀同一份(user 2026-10-06 決定「圖示與顏色沿用 FileItem」,見 `../TreeView/tree-view.spec.md`「步驟結果」)。
 
 **幾何一致性(row action ≤ 24 cap)**:status slot 容器大小 **= consumer 的 delete action 尺寸**,兩 mode 都是 `var(--field-height-xs)`(24 固定,與 Button xs iconOnly 同)。compact 的鈕放在列尾一行高格子(ItemSuffix 的 `line-slot`)裡置中溢出,不撐高 row,視覺與命中區仍 24(命中 ≡ 可視,owner = `ds-canonical/references/hit-area-canonical.md`)。Passive status icon 置中於這個容器,hover 時 active action 填滿同一容器 —— 兩格同尺寸,flex gap 才如實呈現,不被 hover bg 吃掉(`ds-canonical/references/ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」)。
 
