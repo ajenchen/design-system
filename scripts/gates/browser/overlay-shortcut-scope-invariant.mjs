@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Filmstrip 規則 「非 image、或圖片載入失敗,用同一個圖示 + 副檔名」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Filmstrip 規則 「沒有縮圖、或圖片載入失敗,用同一個圖示 + 副檔名」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Filmstrip 規則 「`thumbnailSrc` 載入失敗就用圖示 + 副檔名,圖片檔也不退回 `url`」
  * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Mode 「照檔名放最接近那種檔案的圖示(對照只有一份 `../../lib/file-type-icon.ts`,認不得的用一般檔案),不寫檔名第一個字、也不寫副檔名」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#狀態處理的職責邊界 「換成跟不支援的檔案同一個版面(圖示 + 檔名 + 一句說明)」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#畫布自適應(container resize reflow,2026-07-08 codify — 原只活在 code 註解) 「一個 fit 請求只套用一次」
