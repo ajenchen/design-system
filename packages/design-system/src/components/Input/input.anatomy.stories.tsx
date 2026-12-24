@@ -133,6 +133,9 @@ const InspectorInner = () => {
 
   const isEdit = mode === 'edit'
   useEffect(() => { if (!isEdit) setError(false) }, [isEdit])
+  // 轉圈佔清除鈕的位置(input.spec.md「Loading」):結構圖與右側規格只列這一刻真的在的那一個
+  const showLoading = loading && isEdit
+  const showEndAction = hasEndAction && isEdit && !loading
 
   const s = SIZE_SPECS[size]
   const colorState: StateKey = !isEdit ? 'default' : error ? 'error' : 'default'
@@ -222,7 +225,8 @@ const InspectorInner = () => {
                 ...(hasStartIcon ? [{ c: Z.icon, l: 'startIcon' }] : []),
                 { c: Z.gap, l: '元素間距' },
                 { c: Z.input, l: 'input' },
-                ...(hasEndAction && isEdit ? [{ c: Z.action, l: 'endAction' }] : []),
+                ...(showEndAction ? [{ c: Z.action, l: 'endAction' }] : []),
+                ...(showLoading ? [{ c: Z.action, l: 'loading' }] : []),
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
@@ -240,10 +244,10 @@ const InspectorInner = () => {
                   </>
                 )}
                 <BpZone w={80} color={Z.input} label="flex-1" sub="input" />
-                {hasEndAction && isEdit && (
+                {(showEndAction || showLoading) && (
                   <>
                     <BpZone w={32} color={Z.gap} label={s.gapToken} sub={`${s.gap}px`} />
-                    <BpZone w={44} color={Z.action} label={`${s.icon}px`} sub="action" />
+                    <BpZone w={44} color={Z.action} label={`${s.icon}px`} sub={showLoading ? 'loading' : 'action'} />
                   </>
                 )}
                 <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
@@ -279,7 +283,10 @@ const InspectorInner = () => {
                 <TokenValue value={mode === 'disabled' ? '--fg-disabled' : '--fg-muted'} />
               </PropRow>
             )}
-            {hasEndAction && isEdit && (
+            {showLoading && (
+              <PropRow label="loading"><TokenValue value="--info" /></PropRow>
+            )}
+            {showEndAction && (
               <PropRow label="endAction">
                 <span className="flex flex-col gap-0.5">
                   <SpecLabel className="inline-flex items-center gap-1">
@@ -302,7 +309,10 @@ const InspectorInner = () => {
             {hasStartIcon && (
               <PropRow label="Icon 尺寸" dot={Z.icon.text}>{s.icon}px</PropRow>
             )}
-            {hasEndAction && isEdit && (
+            {showLoading && (
+              <PropRow label="轉圈尺寸" dot={Z.action.text}>{s.icon}px</PropRow>
+            )}
+            {showEndAction && (
               <>
                 <PropRow label="Action 尺寸" dot={Z.action.text}>{s.icon}px</PropRow>
                 <PropRow label="Hover 背景">{s.actionHover}px (icon + 2)</PropRow>

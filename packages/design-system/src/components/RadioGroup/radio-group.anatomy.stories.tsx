@@ -176,6 +176,9 @@ const InspectorInner = () => {
   const shownState = mode === 'disabled' || state === 'disabled' ? 'disabled' : mode === 'edit' ? state : 'default'
   const colors = TOKEN_MAP[checked][shownState]
   const s = SIZE_SPECS[size]
+  // view 只畫選中的文字(radio-group.tsx 的 view 分支):結構圖與右側規格跟著只列文字,不列圓框、圓點與間距
+  const isView = mode === 'view'
+  const labelToken = size === 'lg' ? 'text-body-lg' : 'text-body'
 
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
@@ -250,7 +253,7 @@ const InspectorInner = () => {
           {/* Blueprint — control with label */}
           <div className="flex flex-col gap-2">
             <SpecLabel as="div" className="flex items-center gap-4">
-              {[{ c: Z.control, l: 'Control' }, { c: Z.dot, l: 'Dot' }, { c: Z.gap, l: 'Gap' }, { c: Z.label, l: 'Label' }].map(({ c, l }) => (
+              {[...(isView ? [] : [{ c: Z.control, l: 'Control' }, { c: Z.dot, l: 'Dot' }, { c: Z.gap, l: 'Gap' }]), { c: Z.label, l: 'Label' }].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
                   <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
@@ -259,21 +262,25 @@ const InspectorInner = () => {
             </SpecLabel>
             <div className="flex items-center">
               <div className="flex items-center overflow-hidden" style={{ height: 56, outline: `2px solid ${Z.dim.outline}` }}>
-                {/* Control zone */}
-                <div className="flex items-center justify-center shrink-0"
-                  style={{ width: 56, height: 56, background: Z.control.bg, border: `1.5px dashed ${Z.control.border}` }}>
-                  <div className="flex flex-col items-center gap-0.5">
-                    <span className="text-caption font-mono font-bold" style={{ color: Z.control.text }}>{s.controlToken.split(' ')[0]}</span>
-                    <SpecLabel mono>{s.controlPx}px</SpecLabel>
-                    {checked === 'checked' && (
-                      <div className="mt-0.5 rounded-full" style={{ width: 10, height: 10, background: Z.dot.bg, border: `1px dashed ${Z.dot.border}` }} />
-                    )}
-                  </div>
-                </div>
-                {/* Gap */}
-                <BpZone w={32} color={Z.gap} label="gap-2" sub="8px" />
+                {!isView && (
+                  <>
+                    {/* Control zone */}
+                    <div className="flex items-center justify-center shrink-0"
+                      style={{ width: 56, height: 56, background: Z.control.bg, border: `1.5px dashed ${Z.control.border}` }}>
+                      <div className="flex flex-col items-center gap-0.5">
+                        <span className="text-caption font-mono font-bold" style={{ color: Z.control.text }}>{s.controlToken.split(' ')[0]}</span>
+                        <SpecLabel mono>{s.controlPx}px</SpecLabel>
+                        {checked === 'checked' && (
+                          <div className="mt-0.5 rounded-full" style={{ width: 10, height: 10, background: Z.dot.bg, border: `1px dashed ${Z.dot.border}` }} />
+                        )}
+                      </div>
+                    </div>
+                    {/* Gap */}
+                    <BpZone w={32} color={Z.gap} label="gap-2" sub="8px" />
+                  </>
+                )}
                 {/* Label */}
-                <BpZone w={80} color={Z.label} label="Label" sub={size === 'lg' ? 'text-body-lg' : 'text-body'} />
+                <BpZone w={80} color={Z.label} label="Label" sub={labelToken} />
               </div>
               {/* Height annotation */}
               <div className="ml-3 flex items-center" style={{ height: 56 }}>
@@ -282,10 +289,10 @@ const InspectorInner = () => {
                   <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
                   <line x1="1" y1="54" x2="9" y2="54" stroke={Z.dim.text} strokeWidth="1.5" />
                 </svg>
-                <div className="ml-1.5"><TkVal token="一行文字高度" value="控件容器高度" /></div>
+                <div className="ml-1.5"><TkVal token="一行文字高度" value={isView ? undefined : '控件容器高度'} /></div>
               </div>
             </div>
-            <ExampleCaption>控件包在一行文字高度的容器內，多行文字時對齊第一行。寬度為示意比例。</ExampleCaption>
+            <ExampleCaption>{isView ? '只留選中的文字，沒有圓框。寬度為示意比例。' : '控件包在一行文字高度的容器內，多行文字時對齊第一行。寬度為示意比例。'}</ExampleCaption>
           </div>
         </div>
 
@@ -298,27 +305,41 @@ const InspectorInner = () => {
           {/* COLOR */}
           <div className="px-4 py-1">
             <PropGroupTitle>Color</PropGroupTitle>
-            <PropRow label="Border"><TokenValue value={colors.border} /></PropRow>
-            <PropRow label="Fill"><TokenValue value={colors.bg} /></PropRow>
-            <PropRow label="Dot"><TokenValue value={colors.dot} /></PropRow>
+            {isView ? (
+              <PropRow label="Text"><TokenValue value="--foreground" /></PropRow>
+            ) : (
+              <>
+                <PropRow label="Border"><TokenValue value={colors.border} /></PropRow>
+                <PropRow label="Fill"><TokenValue value={colors.bg} /></PropRow>
+                <PropRow label="Dot"><TokenValue value={colors.dot} /></PropRow>
+              </>
+            )}
           </div>
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
             <PropGroupTitle>Layout</PropGroupTitle>
-            <PropRow label="控件尺寸" dot={Z.control.text}><TkVal token={s.controlToken} value={`${s.controlPx}px`} /></PropRow>
-            <PropRow label="Dot 尺寸" dot={Z.dot.text}><TkVal token={`${s.dotPx}px`} value={checked === 'unchecked' ? '(hidden)' : 'fill-current'} /></PropRow>
-            <PropRow label="Item Gap" dot={Z.gap.text}><TkVal token="gap-2" value="8px" /></PropRow>
+            {isView ? (
+              <PropRow label="文字" dot={Z.label.text}>{labelToken}</PropRow>
+            ) : (
+              <>
+                <PropRow label="控件尺寸" dot={Z.control.text}><TkVal token={s.controlToken} value={`${s.controlPx}px`} /></PropRow>
+                <PropRow label="Dot 尺寸" dot={Z.dot.text}><TkVal token={`${s.dotPx}px`} value={checked === 'unchecked' ? '(hidden)' : 'fill-current'} /></PropRow>
+                <PropRow label="Item Gap" dot={Z.gap.text}><TkVal token="gap-2" value="8px" /></PropRow>
+              </>
+            )}
           </div>
 
-          {/* STYLE */}
-          <div className="px-4 py-1 pb-3">
-            <PropGroupTitle>Style</PropGroupTitle>
-            <PropRow label="Radius"><TkVal token="rounded-full" value="9999px" /></PropRow>
-            <PropRow label="Border"><TkVal token="border" value="1px solid" /></PropRow>
-            <PropRow label="Focus"><TkVal token=":focus-visible(全域規則,無 class)" value="outline: 2px solid var(--ring) / outline-offset: 2px" /></PropRow>
-            <PropRow label="Transition"><TkVal token="duration-150" value="colors" /></PropRow>
-          </div>
+          {/* STYLE — 都是圓框的樣式,view 沒有圓框就整組不列 */}
+          {!isView && (
+            <div className="px-4 py-1 pb-3">
+              <PropGroupTitle>Style</PropGroupTitle>
+              <PropRow label="Radius"><TkVal token="rounded-full" value="9999px" /></PropRow>
+              <PropRow label="Border"><TkVal token="border" value="1px solid" /></PropRow>
+              <PropRow label="Focus"><TkVal token=":focus-visible(全域規則,無 class)" value="outline: 2px solid var(--ring) / outline-offset: 2px" /></PropRow>
+              <PropRow label="Transition"><TkVal token="duration-150" value="colors" /></PropRow>
+            </div>
+          )}
         </div>
       </div>
     </div>

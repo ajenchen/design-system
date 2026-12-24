@@ -207,6 +207,8 @@ const InspectorInner = () => {
   const s = SIZE_SPECS[size]
   const colors = error ? ERROR_TOKENS : TOKEN_MAP[mode]
   const isTag = display === 'tag'
+  // 轉圈在清除鈕與箭頭之間(select.tsx `loading`):結構圖與右側規格跟著多一格
+  const showLoading = loading && mode === 'edit'
 
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
@@ -299,6 +301,7 @@ const InspectorInner = () => {
                     { c: Z.gap, l: '元素間距' },
                     { c: Z.select, l: 'Select 文字' },
                     ...(clearable && value ? [{ c: Z.action, l: 'Clear' }] : []),
+                    ...(showLoading ? [{ c: Z.icon, l: 'Loading' }] : []),
                     ...(mode !== 'readonly' ? [{ c: Z.icon, l: 'Chevron' }] : []),
                   ].map(({ c, l }) => (
                     <span key={l} className="inline-flex items-center gap-1">
@@ -314,6 +317,7 @@ const InspectorInner = () => {
                     {hasStartIcon && <BpZone w={32} color={Z.gap} label={s.gapToken} sub={s.gap} />}
                     <BpZone w={80} color={Z.select} label="flex-1" sub="select 文字" />
                     {clearable && value && <BpZone w={36} color={Z.action} label={`${s.icon}px`} sub="clear" />}
+                    {showLoading && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="loading" />}
                     {mode !== 'readonly' && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="chevron" />}
                     <BpZone w={44} color={Z.pad} label={s.pxToken} sub={s.px} />
                   </div>
@@ -337,6 +341,7 @@ const InspectorInner = () => {
                     { c: Z.select, l: 'Select (hidden)' },
                     { c: Z.gap, l: 'Spacer' },
                     ...(clearable && value ? [{ c: Z.action, l: 'Clear' }] : []),
+                    ...(showLoading ? [{ c: Z.icon, l: 'Loading' }] : []),
                     ...(mode !== 'readonly' ? [{ c: Z.icon, l: 'Chevron' }] : []),
                   ].map(({ c, l }) => (
                     <span key={l} className="inline-flex items-center gap-1">
@@ -352,6 +357,7 @@ const InspectorInner = () => {
                     <BpZone w={40} color={Z.select} label="select" sub="hidden" />
                     <BpZone w={36} color={Z.gap} label="flex-1" sub="spacer" />
                     {clearable && value && <BpZone w={36} color={Z.action} label={`${s.icon}px`} sub="clear" />}
+                    {showLoading && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="loading" />}
                     {mode !== 'readonly' && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="chevron" />}
                     <BpZone w={44} color={Z.pad} label="12px" sub="pR fixed" />
                   </div>
@@ -383,6 +389,7 @@ const InspectorInner = () => {
             <PropRow label="Text"><TokenValue value={colors.text} /></PropRow>
             <PropRow label="Stroke"><TokenValue value={colors.border} /></PropRow>
             {mode !== 'readonly' && <PropRow label="Icon"><TokenValue value={colors.icon} /></PropRow>}
+            {showLoading && <PropRow label="Loading"><TokenValue value="--info" /></PropRow>}
           </div>
 
           {/* LAYOUT */}
@@ -400,6 +407,7 @@ const InspectorInner = () => {
             )}
             <PropRow label="元素間距" dot={Z.gap.text}><TkVal token={s.gapToken} value={s.gap} /></PropRow>
             {mode !== 'readonly' && <PropRow label="Icon 尺寸" dot={Z.icon.text}>{s.icon}px</PropRow>}
+            {showLoading && <PropRow label="轉圈尺寸" dot={Z.icon.text}>{s.icon}px</PropRow>}
           </div>
 
           {/* TYPOGRAPHY */}
