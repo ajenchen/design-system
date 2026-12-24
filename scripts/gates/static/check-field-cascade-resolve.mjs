@@ -9,6 +9,8 @@
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「從標頭打開的浮層不繼承」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「各浮層內容的根掛 `FieldSurfaceSizeBoundary`,用各自在本表的規格」
 // @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#放進 Field 「放進 `<Field>` 就跟著它,不用另外傳」
+// @implements packages/design-system/src/components/Field/field-group.spec.md#方向由組往下帶 「單一 Field 自己寫的優先;內層的 FieldGroup 沒寫就沿用外層;都沒寫 = `vertical`」
+// @implements packages/design-system/src/components/Field/field-group.spec.md#方向由組往下帶 「從組裡打開的對話框、面板是另一張表單,不跟著變」
 // check-field-cascade-resolve.mjs — 機械防複發:Field 控件必經 resolver hook 解析 cascade(size / mode / disabled)
 //
 // 2026-06-08(取代舊 check-field-size-resolve.mjs,擴 size → size+mode+disabled cascade SSOT):
@@ -46,6 +48,7 @@
 //         2026-12-20 標頭區域(REGION_SIZE_TABLE 的 header: 9 格,真的 ChromeHeader 三種排法與 SurfaceHeader 標題欄 / 動作位 / 分頁列裡的探針:
 //         沒寫 = sm、明寫 md 優先、從標頭打開的浮層不繼承)與給區域的地方都在(REGION_SITES:Popover 2 / HoverCard 1 / ChromeHeader 3 / SurfaceHeader 3;
 //         HoverCard 內容根 2026-12-20 起是區域,用 Portal 靜態渲染量不到,像素由 overlay-density-follows-trigger-invariant.mjs 的自組人員卡兩種量)
+//         2026-12-24 組給的排法(ORIENTATION_TABLE 6 格,真的 FieldGroup / Field:沒寫的跟著組、自己寫的優先、內層組沿用外層、從組裡打開的浮層不跟著變);
 //   紅: Check 1 / 1b / 2 任一有命中 → 印出「檔案: 該行 / 缺哪個 hook」並 exit 1;Check 3 任一格不符 → 指名那一格(期望 / 實際)並 exit 1;
 //       打包不起來、探針沒輸出、某格沒量到 = 儀器失效,印 INSTRUMENT-FAIL 並 exit 2(不讀成通過)。
 //       配對測試兩個突變:Badge 末尾注入一行 `fieldCtx.size` 直讀 → 必須非 0;field-context.ts 第 3 步改回收 Field 的 'edit'(BL-364 前)→
@@ -53,6 +56,7 @@
 //       邊界的 while 迴圈拿掉 → 指名 region:boundaryProbe;Dialog 的邊界拿掉 → 指名 Dialog/dialog.tsx;
 //       Checkbox 改回「readOnly || 解析結果」(BL-413 前)→ 指名 Checkbox:fieldDisabledReadOnly;Rating 改成只看解析結果 → 指名 Rating:fieldDisabledReadOnly;
 //       HeaderSizeRegion 只回 children → 指名 header:surfaceProbe;HoverCard 內容根不給區域 → 指名 HoverCard/hover-card.tsx
+//       浮層邊界不清掉組給的排法 → 指名 orientation:overlayInside;Field 不看組給的排法 → 指名 orientation:group
 //   綠: 現行原始碼 0 筆、判定表全符合時 exit 0,印出檢查了幾個 fieldWrapperStyles 控件與幾格;只讀檔、正規表示式與靜態渲染,
 //       不讀時間、不開瀏覽器,重複跑結果相同
 
@@ -232,6 +236,30 @@ export const REGION_SITES = {
   '../patterns/overlay-surface/overlay-surface.tsx': { tag: '<HeaderSizeRegion>', want: 3 }, // SurfaceHeader 分頁那一列 + 標題列兩種
 }
 
+/**
+ * 組給的排法(FieldGroup `orientation`;field-group.spec.md「方向由組往下帶」),量 Field 根的 data-field-orientation。
+ * 浮層那一格 = 內容根的 FieldSurfaceSizeBoundary;每種浮層真的掛了由上面 BOUNDARY_SITES 數。
+ */
+export const ORIENTATION_TABLE = {
+  'orientation:default': 'vertical',
+  'orientation:group': 'horizontal',
+  'orientation:fieldOwnFirst': 'vertical',
+  'orientation:nestedGroup': 'horizontal',
+  'orientation:nestedGroupOwnFirst': 'vertical',
+  'orientation:overlayInside': 'vertical',
+}
+
+/** 純函式:每格量到的排法 → 不符的格 */
+export function judgeOrientationTable(results) {
+  const failures = []
+  for (const [key, want] of Object.entries(ORIENTATION_TABLE)) {
+    const got = results?.[key]?.orientation
+    if (typeof got !== 'string') { failures.push(`${key}: 沒量到排法(儀器)`); continue }
+    if (got !== want) failures.push(`${key}: 期望 ${want},實際 ${got}`)
+  }
+  return failures
+}
+
 /** 純函式:各檔(註解已剝)裡區域標籤的處數 → 不符的檔 */
 export function judgeRegionSites(counts) {
   const failures = []
@@ -287,7 +315,7 @@ export function judgeModeTable(results) {
 const MODE_PROBE = `
 import * as React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { Field, FieldLabel } from '@/design-system/components/Field/field'
+import { Field, FieldGroup, FieldLabel } from '@/design-system/components/Field/field'
 import { useResolvedFieldMode, useResolvedFieldSize, FieldSurfaceSizeProvider, FieldSurfaceSizeBoundary } from '@/design-system/components/Field/field-context'
 import { PopoverBody, PopoverFooter } from '@/design-system/components/Popover/popover'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
@@ -373,6 +401,16 @@ const sizeCases: Record<string, React.ReactNode> = {
   'header:surfaceTabsSlotProbe': <SurfaceHeader tabsSlot={<SizeProbe fallback="md" />}>分享專案</SurfaceHeader>,
   'header:surfaceBoundaryProbe': <SurfaceHeader><FieldSurfaceSizeBoundary><SizeProbe /></FieldSurfaceSizeBoundary></SurfaceHeader>,
 }
+// 組給的排法(ORIENTATION_TABLE;情境:通知設定的「收件人」,旁邊的對話框裡是「新增收件人」的表單)
+const recipient = (fieldProps: Record<string, unknown> = {}) => <Field {...fieldProps}><FieldLabel>收件人</FieldLabel><Input value="陳美玲" onChange={() => {}} /></Field>
+const orientationCases: Record<string, React.ReactNode> = {
+  'orientation:default': <FieldGroup>{recipient()}</FieldGroup>,
+  'orientation:group': <FieldGroup orientation="horizontal">{recipient()}</FieldGroup>,
+  'orientation:fieldOwnFirst': <FieldGroup orientation="horizontal">{recipient({ orientation: 'vertical' })}</FieldGroup>,
+  'orientation:nestedGroup': <FieldGroup orientation="horizontal"><FieldGroup>{recipient()}</FieldGroup></FieldGroup>,
+  'orientation:nestedGroupOwnFirst': <FieldGroup orientation="horizontal"><FieldGroup orientation="vertical">{recipient()}</FieldGroup></FieldGroup>,
+  'orientation:overlayInside': <FieldGroup orientation="horizontal"><FieldSurfaceSizeBoundary><FieldGroup>{recipient()}</FieldGroup></FieldSurfaceSizeBoundary></FieldGroup>,
+}
 for (const [name, C] of Object.entries(controls)) {
   cases[name + ':fieldDefault'] = field({}, C({}))
   cases[name + ':fieldDefaultReadOnly'] = field({}, C({ readOnly: true }))
@@ -417,7 +455,7 @@ const toggleMode = (html: string) => {
   const tag = html.match(/<button[^>]*role="(?:checkbox|switch)"[^>]*>/)?.[0]
   return !tag ? null : /\\sdisabled=""/.test(tag) ? 'disabled' : /aria-readonly="true"/.test(tag) ? 'readonly' : 'edit'
 }
-const out: Record<string, { mode: string | null; wired?: string; nativeReadonly: boolean; size?: string | null }> = {}
+const out: Record<string, { mode: string | null; wired?: string; nativeReadonly: boolean; size?: string | null; orientation?: string | null }> = {}
 for (const [key, el] of Object.entries(cases)) {
   const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
   const slot = html.indexOf('data-field-slot="control"')
@@ -429,6 +467,10 @@ for (const [key, el] of Object.entries(sizeCases)) {
   const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
   const sizes = [...html.matchAll(/data-size-probe="([^"]*)"/g)].map((m) => m[1])
   out[key] = { mode: null, nativeReadonly: false, size: sizes.length === 1 ? sizes[0] : null }
+}
+for (const [key, el] of Object.entries(orientationCases)) {
+  const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
+  out[key] = { mode: null, nativeReadonly: false, orientation: html.match(/data-field-orientation="([^"]*)"/)?.[1] ?? null }
 }
 process.stdout.write(JSON.stringify(out))
 `
@@ -475,7 +517,7 @@ let modeFailures = []
 let modeInstrument = null
 try {
   const measured = await measureModeTable()
-  const judged = [...judgeModeTable(measured), ...judgeSizeTable(measured), ...judgeBoundarySites(countBoundarySites()), ...judgeRegionSites(countRegionSites())]
+  const judged = [...judgeModeTable(measured), ...judgeSizeTable(measured), ...judgeBoundarySites(countBoundarySites()), ...judgeRegionSites(countRegionSites()), ...judgeOrientationTable(measured)]
   const gaps = judged.filter((f) => f.endsWith('(儀器)'))
   if (gaps.length) modeInstrument = `有格沒量到:${gaps.join(';')}`
   else modeFailures = judged
@@ -498,4 +540,4 @@ if (fail) {
   console.error('   SSOT:components/Field/field-context.ts + field-controls.spec.md「Field context cascade — SSOT」。')
   process.exit(1)
 }
-console.log(`✓ Field cascade-resolve gate:${checked} 個 fieldWrapperStyles 控件全呼叫 size+mode resolver;view/readonly-branch 控件全走 useResolvedFieldMode;0 散落 fieldCtx.size/mode/disabled(cascade SSOT 統一);mode 判定表 ${Object.keys(MODE_TABLE).length} 格 + Slider size ${Object.keys(SIZE_TABLE).length} 格 + 所在區域 size ${Object.keys(REGION_SIZE_TABLE).length} 格 + 浮層邊界 ${Object.keys(BOUNDARY_SITES).length} 檔 + 區域 ${Object.keys(REGION_SITES).length} 檔全符合`)
+console.log(`✓ Field cascade-resolve gate:${checked} 個 fieldWrapperStyles 控件全呼叫 size+mode resolver;view/readonly-branch 控件全走 useResolvedFieldMode;0 散落 fieldCtx.size/mode/disabled(cascade SSOT 統一);mode 判定表 ${Object.keys(MODE_TABLE).length} 格 + Slider size ${Object.keys(SIZE_TABLE).length} 格 + 所在區域 size ${Object.keys(REGION_SIZE_TABLE).length} 格 + 浮層邊界 ${Object.keys(BOUNDARY_SITES).length} 檔 + 區域 ${Object.keys(REGION_SITES).length} 檔 + 組給的排法 ${Object.keys(ORIENTATION_TABLE).length} 格全符合`)

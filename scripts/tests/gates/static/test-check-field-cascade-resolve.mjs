@@ -23,6 +23,7 @@
 //         (9) BL-413:checkbox.tsx 的唯讀改回「readOnly || 解析結果」,閘必須 exit 1 且指名 Checkbox:fieldDisabledReadOnly;
 //         (1b) 同一種違規寫在 'image/*' 與網址字串後面,閘也必須照樣指名 Badge(BL-817 同族);
 //         (10) 2026-12-22:FileUpload 改回只看自己的 disabled / 觸發元件不接 Field,閘必須 exit 1 且指名 FileUpload 那幾格
+//         (11) 2026-12-24:浮層邊界不清掉組給的排法 / Field 不看組給的排法,閘必須 exit 1 且指名 orientation:overlayInside / orientation:group
 //   紅: 現況就紅(repo 已有真違規)、任一注入後閘仍 exit 0 或沒指名該指名的格(偵測失效)、突變錨點沒命中剛好一次、或還原後不綠
 //       → 印出是哪一步並 exit 1
 //   綠: 每一步都照預期時 exit 0;注入的檔在 finally 寫回原文,跑完 git status 不變;只讀寫上面那幾個檔,不讀時間,重複跑結果相同
@@ -126,6 +127,9 @@ const sizeMutants = [
   { file: 'packages/design-system/src/components/FileUpload/file-upload.tsx', find: 'const disabled = useResolvedFieldDisabled(disabledProp)', replace: 'const disabled = disabledProp ?? false', named: 'FileUpload:dropzone:fieldDisabled: 期望 disabled', what: 'FileUpload 不跟 Field 停用' },
   { file: 'packages/design-system/src/components/FileUpload/file-upload.tsx', find: 'const fieldA11y = fieldCtx ? {', replace: 'const fieldA11y = false && fieldCtx ? {', named: 'FileUpload:button:fieldDefault: 觸發元件沒接到 Field 的', what: 'FileUpload 觸發元件不接 Field 的 id / 名稱' },
   { file: 'packages/design-system/src/components/Field/field-context.ts', find: "while (value && value.kind === 'region') value = value.outer", replace: '', named: 'region:boundaryProbe', what: 'FieldSurfaceSizeBoundary 不跳過區域' },
+  // 2026-12-24:組給的排法 —— 浮層內容的根不清掉 → 從橫式的組裡打開的對話框表單也變橫式;Field 不看組給的 → 行事曆詳情裡產品自己的欄位退回標籤在上
+  { file: 'packages/design-system/src/components/Field/field-context.ts', find: 'React.createElement(FieldGroupOrientationContext.Provider, { value: undefined }, children)', replace: 'children', named: 'orientation:overlayInside', what: '浮層邊界不清掉組給的排法' },
+  { file: 'packages/design-system/src/components/Field/field.tsx', find: "orientationProp ?? groupOrientation ?? 'vertical'", replace: "orientationProp ?? 'vertical'", named: 'orientation:group', what: 'Field 不看組給的排法' },
   { file: 'packages/design-system/src/components/Dialog/dialog.tsx', find: '<FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary>', replace: '{children}', named: 'Dialog/dialog.tsx', what: 'DialogContent 沒掛邊界' },
   // 2026-12-20(BL-689 / BL-688):標頭不再給區域 → 判定表的標頭格紅;HoverCard 內容根不再是區域 → 區域處數紅
   { file: 'packages/design-system/src/patterns/header-canonical/chrome-header.tsx', find: '<FieldSurfaceSizeProvider size={HEADER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>', replace: '<>{children}</>', named: 'header:surfaceProbe', what: 'HeaderSizeRegion 不給預設尺寸' },

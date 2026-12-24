@@ -43,7 +43,7 @@
 | 數字(px)或長度字串 | 就是那個寬 |
 
 - **組本身沒有上限**:要不要上限看值那一欄需要多寬,由用的地方從自己的內容算(例:`../Calendar/calendar.spec.md`「事件詳情浮層」標籤欄多寬)。
-- **標籤太長一律換行,不截成「…」**(`./field.spec.md`「標籤行的次要動作」實作表「標籤(可換行)」)。拆不開的長字(德文複合字)在字中間斷;要斷在好讀的地方,在翻譯字串裡放軟連字號(U+00AD)。標籤欄的寬看內容時(上表前兩列),換行後第一行仍對值的第一行。
+- **標籤太長一律換行,不截成「…」**(`./field.spec.md`「Field 次要 action 的預留位置」實作表「標籤(可換行)」)。拆不開的長字(德文複合字)在字中間斷;要斷在好讀的地方,在翻譯字串裡放軟連字號(U+00AD)。標籤欄的寬看內容時(上表前兩列),換行後第一行仍對值的第一行。
 - **只管直接放在組裡的水平欄位**,巢狀 FieldGroup 裡的也接同一條線;中間多包一層 `div` 就各算各的。組裡有撐滿高度的欄位(`data-field-fill`)時也各算各的,要對齊就寫數字。
 - 單一 Field 自己寫的 `labelWidth` 只管那一列(寫 `"auto"` = 跟自己的標籤一樣寬)。群組與單一 Field 同一個名字,因為管的是同一個值【AI 推導 2026-11-15】;舊名 `horizontalLabelWidth` 已移除(`ds-canonical/references/props-naming.md`「相容政策」)。
 - 機制:純 CSS(`./field.css`「標籤欄」,subgrid),不用 JS 量。
@@ -51,7 +51,7 @@
 
 ### 方向由組往下帶
 
-`FieldGroup orientation` 設一次,整組都用這一種水平 / 垂直(同單一 Field 的參數名與值):單一 Field 自己寫的優先;內層的 FieldGroup 沒寫就沿用外層;都沒寫 = `vertical`。用途:欄位不是同一個人寫的時候也排成同一種,例:行事曆詳情裡產品自己加的欄位(`eventDetail.renderExtra`)不用寫就跟著標籤在左。
+`FieldGroup orientation` 設一次,整組都用這一種水平 / 垂直(同單一 Field 的參數名與值):單一 Field 自己寫的優先;內層的 FieldGroup 沒寫就沿用外層;都沒寫 = `vertical`。只到這一層:從組裡打開的對話框、面板是另一張表單,不跟著變(同區域尺寸,`../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」)。用途:欄位不是同一個人寫的時候也排成同一種,例:行事曆詳情裡產品自己加的欄位(`eventDetail.renderExtra`)不用寫就跟著標籤在左。
 
 - **出處**:AI 建議(BL-1056),user 2026-12-24:「1，2，3確認是最佳實務就照你建議」(2 = 本節)。最佳實務:React Spectrum 的 `labelPosition` 設在 Form、往下帶給每個欄位,欄位自己寫的優先(同上 `Form.tsx` 的 `FormContext` / `useFormProps`);Ant Design 的 `layout` 設在 Form,單一 `Form.Item` 可以自己改(<https://unpkg.com/antd@6.7.5/es/form/Form.d.ts>、<https://unpkg.com/antd@6.7.5/es/form/FormItem/index.d.ts>);PatternFly 的 `isHorizontal` 設在 Form(<https://unpkg.com/@patternfly/react-core@6.7.0/dist/js/components/Form/Form.d.ts>)。
 

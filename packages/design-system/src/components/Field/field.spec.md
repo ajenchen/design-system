@@ -135,7 +135,7 @@ Label 在左、control + description + error 在右欄垂直堆疊。Label 與 c
           [Error]
 ```
 
-適用：① 要逐欄左右對照、那一區又固定夠寬時【AI 推導】;② 大部分時間拿來看、偶爾改一欄的詳情(「閱讀情境」),例:行事曆事件詳情(user 2026-12-24,逐字節錄「我覺得行事曆詳情的就地編輯要改成橫式」)、工作項目詳情。一列一個開關的設定列不用 Field,用自帶標題的 Switch(`../Switch/switch.spec.md`「設定列 vs 水平 Field」)。標籤欄的寬由 `labelWidth` 控制(數字 = px;也收 CSS 寬度字串,例 `"30%"`、`"fit-content(120px)"`);不寫時,在組裡 = 整組等寬、跟著最長的標籤,單獨一個 Field = 自己的標籤多寬就多寬。數字 = px 是全 DS 長度參數的同一條規則(`ds-canonical/references/props-naming.md`「尺寸參數」)。
+適用：① 要逐欄左右對照、那一區又固定夠寬時【AI 推導】;② 大部分時間拿來看、偶爾改一欄的詳情(「閱讀情境」),例:行事曆事件詳情(user 2026-12-24,逐字節錄「我覺得行事曆詳情的就地編輯要改成橫式」)、工作項目詳情【行事曆是 user 定的;推到同一類的詳情是 AI 推導】。一列一個開關的設定列不用 Field,用自帶標題的 Switch(`../Switch/switch.spec.md`「設定列 vs 水平 Field」)。標籤欄的寬由 `labelWidth` 控制(數字 = px;也收 CSS 寬度字串,例 `"30%"`、`"fit-content(120px)"`);不寫時,在組裡 = 整組等寬、跟著最長的標籤,單獨一個 Field = 自己的標籤多寬就多寬。數字 = px 是全 DS 長度參數的同一條規則(`ds-canonical/references/props-naming.md`「尺寸參數」)。
 
 **硬規則(2026-06-10;查無 user 原話,AI 推導,BL-269)**:同一表單的多個 horizontal Field **標籤欄一律等寬**,值才從同一條線開始。放進同一個 `FieldGroup` 就等寬,不用填數字;寬怎麼來、怎麼設上限、太長怎麼換行只寫在 `./field-group.spec.md`「標籤欄寬」。
 

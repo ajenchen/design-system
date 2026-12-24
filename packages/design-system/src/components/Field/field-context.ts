@@ -389,7 +389,14 @@ export function FieldSurfaceSizeProvider({
 }
 
 /**
- * 浮層內容的根掛這一層:外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸不往這一層浮層裡傳 —— 從區域裡打開的下拉、日期面板、
+ * FieldGroup `orientation` 給整組的排法(field-group.spec.md「方向由組往下帶」):組裡沒有自己寫 orientation 的 Field 用這一種。
+ * 只到這一層:從組裡打開的對話框、面板是另一張表單,不跟著變(下方 FieldSurfaceSizeBoundary 在浮層內容的根清掉)。
+ */
+export const FieldGroupOrientationContext = React.createContext<FieldOrientation | undefined>(undefined)
+
+/**
+ * 浮層內容的根掛這一層:外面 FieldGroup 給的排法(上方 FieldGroupOrientationContext)不往裡傳;
+ * 外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸也不往這一層浮層裡傳 —— 從區域裡打開的下拉、日期面板、
  * 對話框是另一個表面,用它自己的規格(overlay-chrome-sizing.spec.md「Size canonical」)。只跳過 region,表格格子的 cell 照舊穿過
  * (格子裡打開的浮層原本就接格子的尺寸,本層不改)。永遠渲染同一個 Provider(不依值換元素類型,外層變了子樹也不重掛)。
  * 同一種「只管這一層」的先例:popover.tsx 內容根的 `FieldMenuAlignContext.Provider value={false}`。
@@ -397,7 +404,7 @@ export function FieldSurfaceSizeProvider({
 export function FieldSurfaceSizeBoundary({ children }: { children?: React.ReactNode }): React.ReactElement {
   let value = React.useContext(FieldSurfaceSizeContext)
   while (value && value.kind === 'region') value = value.outer
-  return React.createElement(FieldSurfaceSizeContext.Provider, { value }, children)
+  return React.createElement(FieldSurfaceSizeContext.Provider, { value }, React.createElement(FieldGroupOrientationContext.Provider, { value: undefined }, children))
 }
 
 /**

@@ -380,7 +380,7 @@ interface CalendarEvent {
 
 - **出處**:AI 建議(BL-1056)。user 2026-12-24 看過算法:「這個方向感覺可以」;再答「1，2，3確認是最佳實務就照你建議」(3 = 上限只寫在行事曆)。別家的共用層也沒有上限數字(`../Field/field-group.spec.md`「標籤欄寬」出處)。
 - 需要的寬是量的:繁中、簡中、英、日、德 × 兩種時制,兩年裡每一天、一天裡每一分鐘,取最寬的(2026-12-24;數字住 `./calendar-geometry.ts` `DETAIL_DATE_TIME_BOX_PX`,上限由算式算出來)。日期寫法、字型或浮層寬改了要重量,閘 `scripts/gates/browser/calendar-month-invariant.mjs` DT-time-fit 會紅。產品自己換成更長的日期寫法(例:加星期)時,框裡照既有規則截成「…」。
-- 內建欄位的標籤都是一行:四種語言最長是德文「Beschreibung」90。產品加的欄位標籤更長就換行:英文 12 小時制「Teams meeting」100、德文 24 小時制「Teams-Besprechung」136(在連字號斷開)都是兩行,第一行對值的第一行,其他列不動。
+- 內建欄位的標籤都是一行:繁中、英、日、德(範例「任務用內建詳情」可切換)裡最長的是德文「Beschreibung」90。產品加的欄位標籤更長就換行:英文 12 小時制「Teams meeting」100、德文 24 小時制「Teams-Besprechung」136(在連字號斷開)都是兩行,第一行對值的第一行,其他列不動。
 - 值太長照就地編輯的既有規則:單行欄位截成「…」、滑過看全文,說明多行換行(`../InlineEdit/inline-edit.spec.md`「單行 view 恆一行」)。標題欄截斷時,標題列本來就有全名。
 
 | 欄位 | 平常 | 編輯 | 依據 |
