@@ -792,8 +792,8 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
                     alt=""
                     aria-hidden
                     // 跟大圖同一個白底,也是載入後才墊(image-renderer.tsx)
-                    data-theme="light"
-                    className={cn('w-full h-full object-cover', loadedUrls.has(src) && 'bg-surface')}
+                    data-theme={loadedUrls.has(src) ? 'light' : undefined}
+                    className={cn('w-full h-full object-cover', loadedUrls.has(src) && 'bg-surface text-foreground')}
                     draggable={false}
                     onLoad={() => setLoadedUrls((urls) => new Set(urls).add(src))}
                     onError={() => setLoads((all) => new Map(all).set(src, { failed: true, retries }))}

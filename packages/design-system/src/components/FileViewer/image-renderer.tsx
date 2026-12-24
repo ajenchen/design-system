@@ -294,8 +294,8 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
             data-file-content=""
             // natural size(**不走 object-contain**)— transform scale 管實際顯示大小
             // 圖後面墊白底:透明背景的圖,深色線條才看得到(file-viewer.spec.md「ImageRenderer 規則」)。載入後才墊,不先閃一塊白
-            data-theme="light"
-            className={cn('max-w-none max-h-none select-none', loaded && 'bg-surface')}
+            data-theme={loaded ? 'light' : undefined}
+            className={cn('max-w-none max-h-none select-none', loaded && 'bg-surface text-foreground')}
             style={{ pointerEvents: 'none' }}
           />
         </TransformComponent>
