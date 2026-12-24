@@ -9,6 +9,7 @@
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「從標頭打開的浮層不繼承」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「各浮層內容的根掛 `FieldSurfaceSizeBoundary`,用各自在本表的規格」
 // @implements packages/design-system/src/components/Slider/slider.spec.md#Readonly 與 View(僅 Field cascade,無獨立 prop) 「給了 `name` 的滑桿照舊隨原生表單送出目前的值」
+// @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#唯讀與純顯示(僅 Field cascade) 「選項包在產品自己的元件裡也一樣」
 // @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#放進 Field 「放進 `<Field>` 就跟著它,不用另外傳」
 // @implements packages/design-system/src/components/Field/field-group.spec.md#方向由組往下帶 「單一 Field 自己寫的優先;內層的 FieldGroup 沒寫就沿用外層;都沒寫 = `vertical`」
 // @implements packages/design-system/src/components/Field/field-group.spec.md#方向由組往下帶 「從組裡打開的對話框、面板是另一張表單,不跟著變」
@@ -50,7 +51,8 @@
 //         沒寫 = sm、明寫 md 優先、從標頭打開的浮層不繼承)與給區域的地方都在(REGION_SITES:Popover 2 / HoverCard 1 / ChromeHeader 3 / SurfaceHeader 3;
 //         HoverCard 內容根 2026-12-20 起是區域,用 Portal 靜態渲染量不到,像素由 overlay-density-follows-trigger-invariant.mjs 的自組人員卡兩種量)
 //         2026-12-24 組給的排法(ORIENTATION_TABLE 6 格,真的 FieldGroup / Field:沒寫的跟著組、自己寫的優先、內層組沿用外層、從組裡打開的浮層不跟著變);
-//         2026-12-24 只顯示值的滑桿照舊隨原生表單送出(VALUE_TABLE 的 submit: 5 格:唯讀 / 純顯示、一個值 / 區間、自己停用的不送、沒給 name 的不多放 input);
+//         2026-12-24 只顯示值的滑桿照舊隨原生表單送出(VALUE_TABLE 的 submit: 5 格:唯讀 / 純顯示、一個值 / 區間、自己停用的不送、沒給 name 的不多放 input)、
+//         分段選擇顯示選中那一項的字(text: 4 格:直接寫、包在產品自己的元件裡、只有圖示、沒選);
 //   紅: Check 1 / 1b / 2 任一有命中 → 印出「檔案: 該行 / 缺哪個 hook」並 exit 1;Check 3 任一格不符 → 指名那一格(期望 / 實際)並 exit 1;
 //       打包不起來、探針沒輸出、某格沒量到 = 儀器失效,印 INSTRUMENT-FAIL 並 exit 2(不讀成通過)。
 //       配對測試兩個突變:Badge 末尾注入一行 `fieldCtx.size` 直讀 → 必須非 0;field-context.ts 第 3 步改回收 Field 的 'edit'(BL-364 前)→
@@ -59,7 +61,8 @@
 //       Checkbox 改回「readOnly || 解析結果」(BL-413 前)→ 指名 Checkbox:fieldDisabledReadOnly;Rating 改成只看解析結果 → 指名 Rating:fieldDisabledReadOnly;
 //       HeaderSizeRegion 只回 children → 指名 header:surfaceProbe;HoverCard 內容根不給區域 → 指名 HoverCard/hover-card.tsx
 //       浮層邊界不清掉組給的排法 → 指名 orientation:overlayInside;Field 不看組給的排法 → 指名 orientation:group
-//       滑桿唯讀分支不放隱形 input → 指名 submit:sliderReadonly;區間的名稱少了 [] → 指名 submit:sliderRangeReadonly
+//       滑桿唯讀分支不放隱形 input → 指名 submit:sliderReadonly;區間的名稱少了 [] → 指名 submit:sliderRangeReadonly;
+//       分段選擇不讓選項自己畫字 → 指名 text:segmentedWrapped
 //   綠: 現行原始碼 0 筆、判定表全符合時 exit 0,印出檢查了幾個 fieldWrapperStyles 控件與幾格;只讀檔、正規表示式與靜態渲染,
 //       不讀時間、不開瀏覽器,重複跑結果相同
 
@@ -253,13 +256,17 @@ export const ORIENTATION_TABLE = {
 }
 
 // 唯讀 / 純顯示時只顯示值的控件(slider.spec.md「Readonly 與 View」);情境:專案的「完成度」與「價格區間」
-//   submit: = 送出原生表單時會帶的 name=值(隱形 input,停用的不算)
+//   submit: = 送出原生表單時會帶的 name=值(隱形 input,停用的不算);text: = 那一格看得到的字(值不在選項裡的要掛載後才補值,靜態渲染量不到)
 export const VALUE_TABLE = {
   'submit:sliderReadonly': 'progress=30',
   'submit:sliderRangeReadonly': 'price[]=20&price[]=60',
   'submit:sliderView': 'progress=30',
   'submit:sliderReadonlyDisabled': '',
   'submit:sliderReadonlyNoName': '',
+  'text:segmentedDirect': '看板',
+  'text:segmentedWrapped': '看板',
+  'text:segmentedIconOnly': '看板',
+  'text:segmentedNoValue': '-',
 }
 
 /** 純函式:每格量到的值 → 不符的格 */
@@ -354,6 +361,8 @@ import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Rating } from '@/design-system/components/Rating/rating'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { Columns3, List } from 'lucide-react'
 
 function ModeProbe(props: { mode?: 'edit' | 'view' | 'readonly' | 'disabled'; disabled?: boolean; readOnly?: boolean }) {
   return <span data-field-slot="control"><span data-field-mode={useResolvedFieldMode(props)} /></span>
@@ -436,16 +445,25 @@ const orientationCases: Record<string, React.ReactNode> = {
   'orientation:overlayInside': <FieldGroup orientation="horizontal"><FieldSurfaceSizeBoundary><FieldGroup>{recipient()}</FieldGroup></FieldSurfaceSizeBoundary></FieldGroup>,
 }
 const valueField = (fieldProps: Record<string, unknown>, child: React.ReactNode) => <Field {...fieldProps}><FieldLabel>完成度(%)</FieldLabel>{child}</Field>
+// 產品把選項包成自己的元件(字由自己的對照表給)
+const VIEW_NAMES: Record<string, string> = { list: '清單', board: '看板' }
+const ViewOption = ({ value }: { value: string }) => <SegmentedControlItem value={value}>{VIEW_NAMES[value]}</SegmentedControlItem>
 const valueCases: Record<string, React.ReactNode> = {
   'submit:sliderReadonly': valueField({ mode: 'readonly' }, <Slider name="progress" defaultValue={[30]} />),
   'submit:sliderRangeReadonly': valueField({ mode: 'readonly' }, <Slider name="price" value={[20, 60]} />),
   'submit:sliderView': valueField({ mode: 'view' }, <Slider name="progress" value={[30]} />),
   'submit:sliderReadonlyDisabled': valueField({ mode: 'readonly' }, <Slider name="progress" value={[30]} disabled />),
   'submit:sliderReadonlyNoName': valueField({ mode: 'readonly' }, <Slider value={[30]} />),
+  'text:segmentedDirect': valueField({ mode: 'readonly' }, <SegmentedControl value="board"><SegmentedControlItem value="list">清單</SegmentedControlItem><SegmentedControlItem value="board">看板</SegmentedControlItem></SegmentedControl>),
+  'text:segmentedWrapped': valueField({ mode: 'readonly' }, <SegmentedControl value="board"><ViewOption value="list" /><ViewOption value="board" /></SegmentedControl>),
+  'text:segmentedIconOnly': valueField({ mode: 'view' }, <SegmentedControl iconOnly value="board"><SegmentedControlItem value="list" startIcon={List} aria-label="清單" /><SegmentedControlItem value="board" startIcon={Columns3} aria-label="看板" /></SegmentedControl>),
+  'text:segmentedNoValue': valueField({ mode: 'readonly' }, <SegmentedControl><ViewOption value="list" /></SegmentedControl>),
 }
 // 送出去的內容:只顯示值的那一格(data-field-mode)沒畫出來 = 沒量到
-const submitted = (html: string) => !/data-field-mode="(?:readonly|view)"/.test(html) ? null : [...html.matchAll(/<input[^>]*>/g)].map((m) => m[0]).filter((tag) => !/\\sdisabled=""/.test(tag))
+const submitted = (html: string) => !/data-field-slot="control".*data-field-mode="(?:readonly|view)"/s.test(html) ? null : [...html.matchAll(/<input[^>]*>/g)].map((m) => m[0]).filter((tag) => !/\\sdisabled=""/.test(tag))
   .map((tag) => (tag.match(/\\sname="([^"]*)"/)?.[1] ?? '(沒有名稱)') + '=' + (tag.match(/\\svalue="([^"]*)"/)?.[1] ?? '')).join('&')
+// 看得到的字:只顯示值的那一格到結尾,標籤剝掉(標籤文字在它前面)
+const shownText = (html: string) => { const slot = html.indexOf('data-field-slot="control"'); const at = slot < 0 ? -1 : html.indexOf('data-field-mode=', slot); return at < 0 ? null : html.slice(html.indexOf('>', at) + 1).replace(/<[^>]*>/g, '') }
 for (const [name, C] of Object.entries(controls)) {
   cases[name + ':fieldDefault'] = field({}, C({}))
   cases[name + ':fieldDefaultReadOnly'] = field({}, C({ readOnly: true }))
@@ -508,7 +526,8 @@ for (const [key, el] of Object.entries(orientationCases)) {
   out[key] = { mode: null, nativeReadonly: false, orientation: html.match(/data-field-orientation="([^"]*)"/)?.[1] ?? null }
 }
 for (const [key, el] of Object.entries(valueCases)) {
-  out[key] = { mode: null, nativeReadonly: false, shown: submitted(renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)) }
+  const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
+  out[key] = { mode: null, nativeReadonly: false, shown: key.startsWith('submit:') ? submitted(html) : shownText(html) }
 }
 process.stdout.write(JSON.stringify(out))
 `

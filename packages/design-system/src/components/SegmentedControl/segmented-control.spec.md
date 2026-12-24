@@ -219,7 +219,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 
 ### 唯讀與純顯示(僅 Field cascade)
 
-放進 `<Field mode="readonly">` 或 `<Field mode="view">` 時不畫分段,只顯示選中那一項的文字(只有圖示時用它的 `aria-label`);唯讀多一圈灰底框、按 Tab 停得到,純顯示只有文字。跟 RadioGroup 同一條,規則住 `../Field/field-controls.spec.md`「Mode」(user 2026-12-22 對 02-003 的回覆,原話見 `../Slider/slider.spec.md`「Readonly 與 View」)。
+放進 `<Field mode="readonly">` 或 `<Field mode="view">` 時不畫分段,只顯示選中那一項的文字(只有圖示時用它的 `aria-label`),選項包在產品自己的元件裡也一樣;唯讀多一圈灰底框、按 Tab 停得到,純顯示只有文字。跟 RadioGroup 同一條,規則住 `../Field/field-controls.spec.md`「Mode」(user 2026-12-22 對 02-003 的回覆,原話見 `../Slider/slider.spec.md`「Readonly 與 View」)。
 
 ### focus-visible
 
