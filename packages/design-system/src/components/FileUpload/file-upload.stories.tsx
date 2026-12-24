@@ -351,8 +351,6 @@ export const RemoveHoverState = {
   },
 }
 
-// variant="button":表單內緊湊上傳(*試算表檔案欄位場景)— 大 dropzone 太重時用按鈕觸發,
-// 檔案清單在按鈕下方(form compact 靜態)。2026-06-03 加 — FileUpload 常出現在 form。
 // 放進 Field 就跟著它:停用、唯讀、出錯、名稱(file-upload.spec.md「放進 Field」)
 const SIGNED_COPY: FileUploadStatus[] = [{ id: 'signed', name: '簽署頁.pdf', size: 182_000, status: 'completed' }]
 export const FollowsFieldContract = {

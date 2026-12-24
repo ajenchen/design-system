@@ -61,7 +61,7 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li>這一欄可以留空，才給<StoryLink kind="Design System/Components/Select/展示" name="可清除">清除鈕</StoryLink>。每一筆都要有值的欄位不給，例如任務狀態。</li>
           <li>選項由使用者慢慢累積時，例如標籤或專案名稱，讓人<StoryLink kind="Design System/Components/Select/展示" name="建立新選項">直接建立新選項</StoryLink>。狀態、角色、國家這種固定清單不開放。</li>
-          <li>選了就生效的欄位，把「立即套用」寫進欄名。要儲存才生效的，同一區一定要看得到「儲存」，否則離開頁面就遺失修改。兩種都有的設定，看<StoryLink kind="Design System/Components/Dialog/展示" name="標頭內含分頁:專案設定">專案設定</StoryLink>。</li>
+          <li>選了就生效的欄位不放按鈕，例如<StoryLink kind="Design System/Components/Dialog/展示" name="標頭內含分頁:專案設定">專案設定</StoryLink>的「成員」。要儲存才生效的，同一區一定要看得到「儲存」，否則離開頁面就遺失修改，例如同一個設定的「一般」。</li>
           <li>系統正在儲存或讀取這一欄的值時，<StoryLink kind="Design System/Components/Select/設計規格" name="元件檢閱器">轉圈放在欄位右側</StoryLink>，仍可改選。</li>
           <li>選項還在載入、查不到，或要先打字才開始找時，清單裡會顯示什麼，看<StoryLink kind="Design System/Components/SelectMenu/展示" name="選項狀態">選項狀態</StoryLink>。</li>
         </TutorialList>
