@@ -6,7 +6,7 @@ import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { dsDevWarn, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
-import { hasProductRemovedOpenerReplacement, isFocusLost, radixTriggerOf, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { hasProductRemovedOpenerReplacement, isFocusLost, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import {
   DndContext,
@@ -263,6 +263,8 @@ const getRowActions = (row: Element): HTMLElement[] => {
   const cell = row.querySelector<HTMLElement>(':scope > [data-tree-actions]')
   return cell ? listRovingControls(cell) : []
 }
+/** 動作格裡的按鈕與連結,停用的、平常藏著要滑過才出現的也數 —— 搬到別層後在新的那一列找「同一顆」用,位置不能因此錯開 */
+const getActionButtons = (row: Element) => Array.from(row.querySelectorAll<HTMLElement>(':scope > [data-tree-actions] :is(button, a[href])'))
 const hasAccessibleName = (el: Element) =>
   Boolean(
     el.getAttribute('aria-label')?.trim() ||
@@ -1799,7 +1801,9 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     //(commit 同步結束之後):那時列真的不在 DOM 了才搬 —— StrictMode 開發模式會多跑一次 cleanup 再 re-mount,那一次列還在,不搬。
     // 收合中的分支(Collapsible 關閉動畫結束後才卸載、期間 data-state="closed")不算候選:整段子樹都在拆,落點是上一列(= 收合的父節點)。
     // 從列上的 ⋯ 選單 / 確認框刪除(2026-12-23;修前每次都掉到 body):焦點此刻在浮層裡,以浮層關閉後要回去的那一顆為準;浮層還握著焦點就交給
-    // 浮層關閉那一步(同 DataTable 內建接力)。這一列只是搬到別層(⋯ 選單的移入 / 移出)、或產品自己登記了落點 → 不管。
+    // 浮層關閉那一步(同 DataTable 內建接力);產品自己登記了落點 → 照產品的。這一列只是搬到別層(⋯ 選單的移入 / 移出、產品自己的「移到…」對話框)、
+    // 連同按鈕重掛 → 還給搬過去之後那一列的同一顆按鈕,沒有就那一列。Atlassian:「focus should move to the original trigger element whenever possible」
+    //(https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines/ ;tree-view.spec.md「點得到的替代路徑」)。
     // 整棵樹一起卸載時樹與目標都已離線,focus() 是 no-op;產品在清空後另外畫空狀態的,自己把焦點放到空狀態的主要動作(下面「有人已經接走」不搶)。
     React.useLayoutEffect(() => () => {
       const row = rowRef.current
@@ -1811,20 +1815,23 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       const rows = Array.from(tree.querySelectorAll<HTMLElement>(ROW_SELECTOR))
       const index = rows.indexOf(row)
       const { element, layers } = resting
+      const buttonIndex = getActionButtons(row).indexOf(element)
       const landing = () => removalRelayTarget(rows.map((r) => (isInOpenBranch(r) && isRowEnabled(r) ? r : null)), index, null) ?? focusableContainer(tree)
-      const isMoved = () => !!tree.querySelector(rowSelector(row.dataset.treeRow ?? ''))
+      const movedRow = () => tree.querySelector<HTMLElement>(rowSelector(row.dataset.treeRow ?? ''))
       // 焦點在浮層裡 → 這一刻就登記,不等下面的 microtask:同一次更新裡收起的浮層,還焦點那一步可能排在 microtask 前面
-      //(同 data-table-removal-focus.ts「拆列的那一刻就登記」)。用到時才看:只是搬到別層、或焦點已被別處接走 → 不給落點
+      //(同 data-table-removal-focus.ts「拆列的那一刻就登記」)。是移除還是搬走、焦點有沒有被別處接走,用到時才看
       if (layers.length > 0) {
         const handOver = () => {
           const now = document.activeElement
-          return !isMoved() && (isFocusLost(now, tree) || layers.some((layer) => layer.contains(now))) ? landing() : null
+          if (!isFocusLost(now, tree) && !layers.some((layer) => layer.contains(now))) return null
+          const to = movedRow()
+          return to ? (getActionButtons(to)[buttonIndex] ?? to) : landing()
         }
         replaceRemovedOpener([element, ...layers], handOver, 'builtin')
       }
       queueMicrotask(() => {
         if (row.isConnected || !tree.isConnected) return
-        if (layers.length > 0 && (isMoved() || hasProductRemovedOpenerReplacement(element))) return
+        if (layers.length > 0 && (movedRow() || hasProductRemovedOpenerReplacement(element))) return
         // 沒掉 = 還在浮層裡(上面登記過了),或有人(consumer 的對話框等)已經接走焦點
         if (isFocusLost(document.activeElement, tree)) landing().focus({ preventScroll: true })
       })
@@ -2233,23 +2240,10 @@ function TreeItemMoveItems() {
             disabled={reason !== undefined}
             disabledReason={reason}
             // 選定那一刻再判斷一次才搬(選單開著時樹被別的方式改過,照當下的樹)
-            onSelect={(event) => {
+            // 搬完焦點回到這一列的 ⋯(Radix 關選單照常還給觸發鈕);移入 / 移出換了上層、列連同 ⋯ 重掛時,由那一列卸載時的接力還(上面 TreeItem「列被刪掉時焦點去下一列」)
+            onSelect={() => {
               const now = ctx.planMove(action, id)
-              if (!now || !('run' in now)) return
-              // 搬完焦點回到這一列的 ⋯(Radix 關選單照常還給觸發鈕)。移入 / 移出換了上層,這一列連同 ⋯ 重掛、原本那顆不在了 →
-              // 改還給搬過去之後那一列的 ⋯(沒有 ⋯ 就那一列);登記在關選單會問的那一處(lib/overlay-focus-return.ts replaceRemovedOpener)。
-              // Atlassian:「focus should move to the original trigger element whenever possible」
-              // (https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines/ ;tree-view.spec.md「點得到的替代路徑」)
-              const menu = event.currentTarget instanceof Element ? event.currentTarget.closest('[role="menu"]') : null
-              const opener = radixTriggerOf(menu)
-              const tree = opener?.closest('[role="treegrid"]')
-              if (opener && menu && tree) {
-                replaceRemovedOpener([opener, menu], () => {
-                  const row = tree.querySelector<HTMLElement>(rowSelector(id))
-                  return row?.querySelector<HTMLElement>(':scope > [data-tree-actions] [aria-haspopup="menu"]') ?? row ?? null
-                }, 'builtin')
-              }
-              now.run()
+              if (now && 'run' in now) now.run()
             }}
           >
             {text.items[action]}
