@@ -2,6 +2,7 @@
 // @font-independent: Range 與字寬只用來找一格內容的左緣(離格子左緣的距離)與右緣(靠右的欄離格子右緣的距離);靠左排的左緣、靠右排的右緣都不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/Field/field.spec.md#閱讀情境 「跟一般輸入框同位置、同寬,不外伸;離標籤欄 12 | 左右各外伸 `--field-bleed`;標籤下緣 ↔ 框上緣 4(`gap-1`)」
+ * @implements packages/design-system/src/components/Field/field-group.spec.md#標籤欄寬 「每一列的值從同一條線開始,才掃得過去」
  * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#editable 閘 「範圍裡只要有一個 InlineEdit,不能改的值**一律** `editable={false}`」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一之一、Cell 垂直對齊 + icon canonical 「**列高**:名字與說明之間 = `--item-gap-label-desc-scanning`(2px)」
  * @gate-contract
@@ -66,6 +67,8 @@
  *                 (RV / LKV)都量;readonly 列(kind=readonly)不量對齊、也不進 G1(代價照規格寫明:標籤在上時離標籤左緣 --field-bleed)
  *             (c) ⓘ 路(產品自己提醒):夾具裡標籤帶 info 的鎖定列 —— ⓘ 在、讀屏名稱非空、鎖定的值裡沒有可聚焦的東西;
  *                 焦點放在上一列能改的值、真按 Tab → 焦點落在這一列的 ⓘ(跳過鎖定的值),浮出的說明 = ⓘ 的讀屏名稱
+ *         G12 標籤欄寬(field-group.spec.md「標籤欄寬」):給了 labelWidth 的組 = 那個寬(RH / ONE / WRAP / LK / FH);
+ *             沒給的組(AU 閱讀情境、AF 一般表單)整組同寬,寬 = 最長的標籤,不截短也不蓋到值(共用的組沒有上限;上限由用的元件自己定,行事曆見 calendar-month 的 DT-lang-*)
  *   紅: --selftest 逐一注入(每個都必須讓預期的格紅;清單與預期紅的格 = 下方 STATIC_MUTANTS / MUTANTS,本段不寫個數):
  *       靜態段(裸 border、補位寫死、屬性名不同、判斷寫兩處、field.css 兩條判斷不一致、bleed 公式、標題讓位讀 --field-px、
  *       內縮那條也認純顯示、標籤那條漏了不在組裡的純顯示、純顯示的判斷多寫一份在 field.tsx、檢視態按鈕那條改認範圍、按鈕記號改名),
@@ -429,6 +432,15 @@ const PROBE = (titleSlotClass) => {
     const out = { fg: at('var(--foreground)'), fgSecondary: at('var(--fg-secondary)'), fgDisabled: at('var(--fg-disabled)') }
     s.remove(); return out
   }
+  // 標籤欄(G12):標籤不換行時要多寬(複製一份量,不動畫面)、字畫到哪、有沒有被切
+  const labelBox = (f, label) => {
+    const range = document.createRange(); range.selectNodeContents(label)
+    const lines = [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1)
+    const copy = label.cloneNode(true); copy.removeAttribute('id'); copy.style.cssText = 'position:absolute;visibility:hidden;width:max-content;max-width:none;white-space:nowrap'
+    f.append(copy); const natural = copy.getBoundingClientRect().width; copy.remove()
+    const cut = [label, ...label.querySelectorAll('*')].some((el) => { const cs = getComputedStyle(el); return cs.textOverflow === 'ellipsis' || (cs.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1) })
+    return { natural, textRight: Math.max(...lines.map((r) => r.right)), cut }
+  }
   const rows = [...document.querySelectorAll('[data-reading-set] [data-probe][data-kind]')].map((f) => {
     const label = f.querySelector(':scope > [data-field-slot="label"]')
     const slot = f.querySelector('[data-field-slot="control"]')
@@ -445,6 +457,7 @@ const PROBE = (titleSlotClass) => {
       // readonly 列真的是唯讀(控件外框 data-field-mode="readonly"):夾具寫 mode="readonly";BL-364 前在 Field 裡只寫原生 readOnly 會輸給 Field 的預設 edit、畫成可編輯框
       readonlyResolved: f.dataset.kind === 'readonly' ? Boolean(slot?.querySelector('[data-field-mode="readonly"]')) : null,
       label: label ? { ...rect(label), color: getComputedStyle(label).color } : null,
+      labelBox: label && f.dataset.fieldOrientation === 'horizontal' ? labelBox(f, label) : null,
       expect: label ? themedColors(label) : null, nestedTheme,
       slot: slot ? rect(slot) : null,
       valueLeft: slot ? firstVisible(slot, f.dataset.kind) : null,
@@ -506,8 +519,11 @@ function diffBounds(a, b, clip, scale = 2) {
 }
 
 // LK / LKV(2026-12-08 BL-355,取代原本的停用列 DIS):不能改的值 —— editable={false} 的文字與開關、標籤旁 ⓘ、一列 readonly
-const READING = ['RH', 'RV', 'ONE', 'WRAP', 'N2', 'S1', 'LK', 'LKV']
-const FORM = ['FH', 'FV']
+const READING = ['RH', 'RV', 'ONE', 'WRAP', 'N2', 'S1', 'LK', 'LKV', 'AU']
+const FORM = ['FH', 'FV', 'AF']
+// G12 標籤欄:給了 labelWidth 的組(夾具與真實情境都寫 112;N2 的內層組自己沒給,不列)、沒給的組
+const FIXED_LABEL = { sets: ['RH', 'ONE', 'WRAP', 'LK', 'FH'], px: 112 }
+const AUTO_LABEL = ['AU', 'AF']
 // Field 層純顯示的組(閱讀情境只動標籤色;不進 READING —— 值線、同組同高是就地編輯的效果,純顯示不套)
 const VIEW_GROUP = ['VG']
 const RUNS = [
@@ -603,6 +619,23 @@ function judgeStatic(p, run, { only = null } = {}) {
     }
     if (REPORT) for (const r of reading.filter((x) => x.kind === 'readonly')) {
       report.push({ run: tag, set: r.set, row: r.probe.split(':')[1], kind: r.kind, state: '一般(readonly 代價,不判)', valueLine: r.valueLeft - line(r), height: r.slot.height })
+    }
+  }
+  // G12 標籤欄(field-group.spec.md「標籤欄寬」):給了 labelWidth 就是那個寬;沒給 = 整組同寬、寬 = 最長的標籤,不截短
+  if (want('G12')) {
+    const column = (r) => r.slot.left - r.label.left - r.columnGap
+    for (const set of FIXED_LABEL.sets) {
+      const mine = rows.filter((r) => r.set === set)
+      if (mine.length) check(`G12:給了寬:${set}`, mine.every((r) => near(column(r), FIXED_LABEL.px) && near(r.columnGap, refs.formGap)), `${tag} 標籤欄 ${[...new Set(mine.map((r) => f2(column(r))))].join(' / ')}(寫的是 ${FIXED_LABEL.px})`)
+    }
+    for (const set of AUTO_LABEL) {
+      const mine = rows.filter((r) => r.set === set)
+      if (!mine.length) continue
+      const widest = Math.max(...mine.map((r) => r.labelBox.natural))
+      check(`G12:等寬:${set}`, mine.every((r) => near(r.slot.left, mine[0].slot.left)), `${tag} 控件左緣 ${mine.map((r) => f2(r.slot.left)).join(' / ')}(規格:同一條線)`)
+      check(`G12:最長:${set}`, mine.every((r) => near(column(r), widest, 1)), `${tag} 標籤欄 ${[...new Set(mine.map((r) => f2(column(r))))].join(' / ')}(最長的標籤 ${f2(widest)})`)
+      const cut = mine.filter((r) => r.labelBox.cut || r.labelBox.textRight > r.slot.left - r.columnGap + 0.5)
+      check(`G12:不截短:${set}`, cut.length === 0, `${tag} 被切或超出標籤欄的:${cut.map((r) => r.probe).join('、') || '無'}`)
     }
   }
   if (want('G9')) {
@@ -1221,6 +1254,14 @@ BLOCKS.cellText = async ({ css = null, themes = ['light', 'dark'] } = {}) => {
 // ── 對照組 ──────────────────────────────────────────────────────────────────
 const ONE_RUN = [{ theme: 'light', size: 'unset' }]
 const MUTANTS = [
+  { name: '標籤欄拿掉全組等寬(每列照自己的標籤)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:等寬:AU', 'G12:等寬:AF'], greenToo: ['G12:給了寬:RH', 'G12:給了寬:FH'],
+    css: ':is([data-reading-set="AU"], [data-reading-set="AF"]) [data-field-orientation="horizontal"] { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; }' },
+  { name: '標籤欄比最長的標籤窄(字蓋到值上)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:最長:AU', 'G12:不截短:AF'], greenToo: ['G12:等寬:AU', 'G12:等寬:AF'],
+    css: ':is([data-reading-set="AU"], [data-reading-set="AF"]) [data-field-orientation="horizontal"] { display: grid !important; grid-template-columns: 30px minmax(0, 1fr) !important; } [data-reading-set="AF"] [data-field-slot="label"] { white-space: nowrap; }' },
+  { name: '標籤改成放不下就截短', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:不截短:AU'], greenToo: ['G12:等寬:AU'],
+    css: '[data-reading-set] [data-field-slot="label"] { display: block !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }' },
+  { name: '給了 labelWidth 的組也改成自動寬', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:給了寬:RH', 'G12:給了寬:FH'], greenToo: ['G12:等寬:AF'],
+    css: ':is([data-reading-set="RH"], [data-reading-set="FH"]) [data-field-orientation="horizontal"] { grid-template-columns: 90px minmax(0, 1fr) !important; }' },
   { name: '某一列的字推 4px(只有那一列紅)', block: 'statics', only: ['G1'], runs: ONE_RUN, expect: ['G1:RH:摘要'], onlyRed: ['G1:RH:摘要'],
     css: '[data-probe="RH:摘要"] [data-editing="false"] > :not(button) { padding-left: calc(var(--field-px) + 4px) !important; }' },
   { name: '垂直外伸改回 12(只抵內距、漏了框)', block: 'statics', only: ['G1'], runs: ONE_RUN, expect: ['G1:RV:地點', 'G1:RV:類別', 'G1:S1:標題'],

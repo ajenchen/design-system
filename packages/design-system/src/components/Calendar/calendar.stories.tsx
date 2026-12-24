@@ -30,6 +30,7 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { SelectMenu, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
 import { CalendarDemo, ENGLISH_CALENDAR_LABELS, TASK_STATUSES } from './_calendar-demo'
 import { DETAIL_LANGUAGE_TEXT, detailCategoriesOf, type DetailLanguage, type DetailLanguageText } from './_detail-languages'
+import { DetailLongNamesFixture } from './_detail-long-names-fixture'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { Button } from '@/design-system/components/Button/button'
 import { AppShell } from '@/design-system/components/AppShell/app-shell'
@@ -1748,6 +1749,21 @@ export const DetailViewOnly: Story = {
     await userEvent.click(within(canvasElement).getByRole('button', { name: /^宏達工業季度回顧/ }))
     await within(document.body).findByRole('dialog', { name: '宏達工業季度回顧(客戶行事曆同步)' })
   },
+}
+
+// 欄位名特別長的詳情(test-only 夾具):標籤欄碰到上限 → 名稱換行、不截短,日期加時間編輯中照樣放得下。語言由網址參數 language 換;
+// scripts/gates/browser/calendar-month-invariant.mjs 的 DT-lang-* 每種語言開一次,跟「任務用內建詳情，會議同一個月曆」的會議 / 任務 / 只能看一起量。
+export const DetailLongNames: StoryObj<{ language: DetailLanguage }> = {
+  name: '欄位名特別長的詳情',
+  tags: ['test-only'],
+  args: { language: 'zh-TW' },
+  argTypes: { language: { control: 'radio', options: ['zh-TW', 'en-US', 'ja-JP', 'de-DE'] } },
+  // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md「事件詳情浮層」內文欄位的標籤欄
+  render: ({ language }) => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <DetailLongNamesFixture language={language} />
+    </div>
+  ),
 }
 
 // 詳情交回的修改(test-only 夾具):onEventChange 每呼叫一次記一筆(畫在範例下方的紀錄列,閘從 DOM 讀),

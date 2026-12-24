@@ -128,7 +128,10 @@
  *           會議照舊全部;
  *           DT-clear 清空類別【COLOR-CLEAR(定)】(團隊行事曆「Alex 休假」,黃):編輯「類別」按 × → 欄位回到「選擇類別…」、焦點留在這一欄,
  *           月格長條從類別色回到沒有來源時的藍(= 同一格陣裡藍色類別 step-1);
- *           DT-vertical 欄位垂直排(標籤在上);DT-label 標籤 = fg-secondary(閱讀情境);DT-gap 標題字底 → 第一欄標籤頂 = loose、欄與欄 = tight、最後一欄 → 底 = tight;
+ *           DT-lang-*(detailLang 區塊,每種語言一格:中 / 英 / 日 / 德 × 會議 / 任務(產品加的 Field 不寫排列方向)/ 只能看 / 欄位名特別長):line 每一列的值同一條左線、
+ *           width 標籤欄整組同寬 = 最長的標籤(太長時停在行事曆定的上限)、cut 標籤完整(不截短也不蓋到值)、wrap 比標籤欄長的名稱換行、其他列不動、內建欄位的名稱都是一行、mid 標籤第一行與值第一行同中線、
+ *           time 開始 / 結束編輯中的日期加時間不被切、max 標籤欄最寬時日期加時間剛好放得下(上限太大會切、太小會多留空白;量性質,不重寫上限的數字)、error 結束早於開始的那一句在值那一欄、不蓋到控件與下一列;
+ *           DT-horizontal 欄位水平排(標籤在左、值在右,同一列);DT-label 標籤 = fg-secondary(閱讀情境);DT-gap 標題字底 → 第一欄標籤頂 = loose、欄與欄 = tight、最後一欄 → 底 = tight;
  *           DT-mark 打開詳情的那一段帶 data-detail-open;DT-esc Esc 關詳情、焦點回那一段;DT-outside 減少動態下改地點、點外面 = 先提交再關(再打開看得到新值);
  *           DT-commit 改標題 → 月格跟著換;DT-blank 清空提交 = 還原原值;
  *           DT-list 從清單開:清單不關、詳情左緣 − 清單右緣 = 8、上緣對齊那一列;DT-esc-layers 第一下 Esc 只關詳情(焦點回那一列)、第二下關清單(焦點回「+N」)。
@@ -271,7 +274,7 @@ const CALENDAR_MONTH_SHARDS = [
   ['squeeze', 'namesReadOnly', 'hideWeekends', 'bars', 'rowsFit', 'underlay', 'customTile', 'readOnlyOpen', 'timeFormat', 'detail@0/3', 'weekdayHead', 'midnight'],
   ['scroll', 'keyboardStop', 'inspector', 'namesEnglish', 'loading', 'interaction', 'matrix', 'detail@1/3', 'views', 'dateFormat', 'titleEllipsis', 'todayFirst'],
   ['layout', 'axe', 'namesClickable', 'narrow', 'scrollbar', 'segments', 'looks', 'narrowTime', 'narrowReadOnly', 'contrast', 'detail@2/3'],
-  ['weekNumbers', 'moreList', 'viewShell', 'sourceStrip'],
+  ['weekNumbers', 'moreList', 'viewShell', 'sourceStrip', 'detailLang'],
 ]
 /** 分片單位 → { block, i, m }('區塊名' = @0/1);寫法不對回 null */
 function parseShardUnit(unit) {
@@ -351,6 +354,8 @@ const STORY = {
   detailOpen: storyId(/calendar-設計規格--detail-open$/u),
   detailFromList: storyId(/calendar-設計規格--detail-from-more-list$/u),
   detailViewOnly: storyId(/calendar-展示--detail-view-only$/u),
+  // 欄位名特別長的會議(detailLang 區塊;四種語言的會議 / 任務 / 只能看量 taskDetail 那一則)
+  detailLongNames: storyId(/calendar-展示--detail-long-names$/u),
   // 任務用內建詳情(calendar.spec.md「事件詳情浮層」挑欄位 eventDetail.fields;2026-12-08 BL-353,DT-fields)
   taskDetail: storyId(/calendar-展示--task-built-in-detail$/u),
   detailChangeLog: storyId(/calendar-展示--detail-change-log$/u),
@@ -867,8 +872,9 @@ async function readDetail({ poke = false, wait = 5000 } = {}) {
       const f = document.querySelector(`${s} [data-calendar-detail-field="${key}"]`)
       if (!f) return null
       f.scrollIntoView({ block: 'nearest' })
-      const r = f.getBoundingClientRect()
-      return { x: r.left + 24, y: r.bottom - 12 } // 標籤在上、值在下:點值那一行
+      // 點值那一格(標籤在左、值在右;點標籤只會把焦點交過去,問不出能不能改)
+      const r = (f.querySelector('[data-field-slot="control"]') ?? f).getBoundingClientRect()
+      return { x: r.left + 24, y: r.top + 12 }
     }, { s: DETAIL_SEL, key })
     if (!at) { poked.push(`${key}(點之前就不見了)`); continue }
     await page.mouse.click(at.x, at.y)
@@ -898,6 +904,63 @@ const viewOnlyFieldsProblem = (d) => [
   d.poked.length > 0 && `點下去進了編輯:${d.poked.join('、')}`,
 ].filter(Boolean).join(';')
 const viewOnlyActionsProblem = (d) => (d.outside.length === 1 && d.outside[0] === '關閉' ? '' : `標題列有 ${d.outside.join('、') || '0 顆按鈕'}`)
+
+/** 詳情標籤欄量的語言;日期浮層的名字與確認鈕的字住 Calendar/_detail-languages.ts 與 lib/i18n(這裡只拿來找元素) */
+const DETAIL_LANGS = {
+  'zh-TW': { panel: '日期選擇', confirm: '確定' },
+  'en-US': { panel: 'Choose date', confirm: 'OK' },
+  'ja-JP': { panel: '日付を選択', confirm: 'OK' },
+  'de-DE': { panel: 'Datum auswählen', confirm: 'OK' },
+}
+/**
+ * 名稱特別長時,編輯框裡最寬的日期加時間右邊最多剩多少。上限 = 內容寬 − 間距 − 最寬的框,所以應該幾乎放滿;
+ * 留 12 = 同一時制各語言最寬的字差(英文比繁中寬 3)+ 小時補零(3)+ 字寬在不同電腦上的差(約 5)
+ */
+const DETAIL_ROOM_MAX = 12
+/**
+ * 頁面端:打開的詳情每一列(內建與產品加的一樣)。值 = 控件那一格第一個看得見的東西:字的範圍、有底色或框的盒子(開關、標籤);
+ * natural = 標籤不換行時要多寬(複製一份量,不動畫面);cut = 標籤被切的原因(沒有 = null)。以原始碼序列化傳入,不得引用外部變數。
+ */
+const DETAIL_ROWS = (sel) => {
+  const d = document.querySelector(sel)
+  const clear = (c) => !c || c === 'transparent' || /,\s*0\)$/.test(c) || /\/\s*0\)$/.test(c)
+  const textRects = (root) => {
+    const out = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      if (!n.textContent.trim()) continue
+      const r = document.createRange(); r.selectNodeContents(n)
+      out.push(...[...r.getClientRects()].filter((b) => b.width > 1 && b.height > 1))
+    }
+    return out
+  }
+  const boxes = (root) => [...root.querySelectorAll('*')].filter((el) => {
+    const cs = getComputedStyle(el), b = el.getBoundingClientRect()
+    if (b.width <= 1 || b.height <= 1 || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false
+    return !clear(cs.backgroundColor) || ['Left', 'Top'].some((k) => parseFloat(cs[`border${k}Width`]) > 0 && !clear(cs[`border${k}Color`]))
+  }).map((el) => el.getBoundingClientRect())
+  const firstLine = (rects) => { const top = Math.min(...rects.map((r) => r.top)), line = rects.find((r) => r.top === top); return line.top + line.height / 2 }
+  const fields = [...(d?.querySelectorAll('[data-field-orientation]') ?? [])]
+  const rows = fields.map((f) => {
+    const label = f.querySelector('[data-field-slot="label"]'), control = f.querySelector('[data-field-slot="control"]')
+    if (!label || !control) return { label: label?.textContent?.trim() ?? '', value: null }
+    const lt = textRects(label), lb = label.getBoundingClientRect(), cb = control.getBoundingClientRect(), vb = boxes(control), vt = textRects(control), seen = [...vb, ...vt]
+    if (!lt.length || !seen.length) return { label: label.textContent.trim(), value: null }
+    const copy = label.cloneNode(true)
+    copy.removeAttribute('id'); copy.style.cssText = 'position:absolute;visibility:hidden;width:max-content;max-width:none;white-space:nowrap'
+    f.append(copy); const natural = copy.getBoundingClientRect().width; copy.remove()
+    const gap = parseFloat(getComputedStyle(f).columnGap) || 0
+    const column = cb.left - lb.left - gap
+    let cut = null
+    for (const el of [label, ...label.querySelectorAll('*')]) {
+      const cs = getComputedStyle(el)
+      if (cs.textOverflow === 'ellipsis' || (cs.webkitLineClamp && cs.webkitLineClamp !== 'none')) cut = '寫成放不下就截短'
+      else if (cs.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1) cut = '字被裁掉'
+    }
+    if (!cut && Math.max(...lt.map((r) => r.right)) > cb.left - gap + 0.5) cut = '字超出標籤欄'
+    return { label: label.textContent.trim(), builtIn: f.hasAttribute('data-calendar-detail-field'), value: Math.min(...seen.map((r) => r.left)), labelMid: firstLine(lt), valueMid: firstLine(vt.length ? vt : vb), natural, column, cut, labelHeight: lb.height, lines: new Set(lt.map((r) => Math.round(r.top))).size }
+  })
+  return { rows }
+}
 
 // 每一個量測區塊 = 一個函式(selftest 重用同一份,只換突變)
 // ── DT 詳情:只能看 / 交回的修改 / 事件被移走 / 四層 Esc / 巢狀關閉 / 程式還焦點不跳提示(P13 / P14 閘;detail 區塊尾端呼叫)──
@@ -1074,9 +1137,9 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
       if (!task || !meeting) instrumentFails.push({ cell: 'DT-fields', detail: `詳情等不到(任務${task ? '開了' : '沒開'}、會議${meeting ? '開了' : '沒開'})` })
       else if (task.extras.some((e) => !e.found)) instrumentFails.push({ cell: 'DT-fields', detail: `任務詳情裡找不到產品的欄位:${task.extras.filter((e) => !e.found).map((e) => e.name).join('、')}(story 改了?)` })
       else check('DT-fields', task.fields.join(',') === 'title,description' && task.extras.every((e) => e.inGroup && e.after)
-          && meeting.fields.join(',') === 'title,start,end,allDay,location,description',
+          && meeting.fields.join(',') === 'title,start,end,allDay,location,description,category',
         `任務:內建欄位 ${task.fields.join(' / ')}(規格:title / description)、產品的欄位 ${task.extras.map((e) => `${e.name}${e.inGroup ? (e.after ? '在同一組、排在後面' : '在同一組但排在前面') : '不在同一組'}`).join('、')};`
-        + `會議:內建欄位 ${meeting.fields.join(' / ')}(規格:不傳 = 全部 → title / start / end / allDay / location / description)`)
+        + `會議:內建欄位 ${meeting.fields.join(' / ')}(規格:不傳 = 全部 → title / start / end / allDay / location / description / category)`)
     }
   }
   // DT-clear(2026-12-22 COLOR-CLEAR(定),user「第一題照你建議」= 可以清空、回到「選擇類別…」;calendar.spec.md「事件詳情浮層」類別列):
@@ -3326,8 +3389,8 @@ const BLOCKS = {
         const r = (el) => el?.getBoundingClientRect()
         const dr = r(d), tr = r(tile), hr = r(header), br = r(body), xr = r(dismiss), ttr = r(titleBox)
         const rows = fields.map((f) => {
-          const label = f.querySelector('label'); const value = label?.nextElementSibling
-          return { field: f.getAttribute('data-calendar-detail-field'), labelTop: r(label)?.top, labelBottom: r(label)?.bottom, labelLeft: r(label)?.left, valueTop: r(value)?.top, fieldLeft: r(f)?.left, top: r(f)?.top, bottom: r(f)?.bottom, color: label ? getComputedStyle(label).color : null }
+          const label = f.querySelector('[data-field-slot="label"]'); const value = f.querySelector('[data-field-slot="control"]')
+          return { labelRight: r(label)?.right, valueLeft: r(value)?.left, valueBottom: r(value)?.bottom, field: f.getAttribute('data-calendar-detail-field'), labelTop: r(label)?.top, labelBottom: r(label)?.bottom, labelLeft: r(label)?.left, valueTop: r(value)?.top, fieldLeft: r(f)?.left, top: r(f)?.top, bottom: r(f)?.bottom, color: label ? getComputedStyle(label).color : null }
         })
         const last = fields.length ? r(fields[fields.length - 1]) : null
         // 標題列右側每一顆鈕(⋯ 操作、×)的中線
@@ -3365,9 +3428,9 @@ const BLOCKS = {
       const sideTopOk = near(g.detail.top, g.tile.top) || (g.detail.top < g.tile.top && near(g.detail.bottom, g.vh - DETAIL_SIDE.edge))
       check(`DT-side${tag}`, near(g.detail.left - g.tile.right, 8) && sideTopOk,
         `詳情左緣 − 事件右緣 ${fmtPx(g.detail.left - g.tile.right)}(規格 8)、詳情上緣 ${fmtPx(g.detail.top)} / 事件上緣 ${fmtPx(g.tile.top)}(下方放不下時:詳情底 ${fmtPx(g.detail.bottom)} / 視窗底 − ${DETAIL_SIDE.edge} = ${fmtPx(g.vh - DETAIL_SIDE.edge)})`)
-      // DT-vertical:每一欄標籤在上(標籤底 ≤ 值頂)、標籤左緣 = 欄位左緣【FIELD-ORIENT(定)】
-      const notVertical = g.rows.filter((row) => !(row.labelBottom <= row.valueTop + 0.5 && near(row.labelLeft, row.fieldLeft)))
-      check(`DT-vertical${tag}`, g.rows.length >= 4 && notVertical.length === 0, `欄位 ${g.rows.map((row) => row.field).join(' / ')};標籤不在上的:${notVertical.map((row) => row.field).join('、') || '無'}`)
+      // DT-horizontal:每一欄標籤在左、值在右(標籤右緣 ≤ 值左緣、兩者上下有重疊),標籤左緣 = 欄位左緣【FIELD-HORIZONTAL(定)】
+      const notHorizontal = g.rows.filter((row) => !(row.labelRight <= row.valueLeft + 0.5 && row.labelTop < row.valueBottom && row.valueTop < row.labelBottom && near(row.labelLeft, row.fieldLeft)))
+      check(`DT-horizontal${tag}`, g.rows.length >= 4 && notHorizontal.length === 0, `欄位 ${g.rows.map((row) => row.field).join(' / ')};標籤不在左邊的:${notHorizontal.map((row) => row.field).join('、') || '無'}`)
       // DT-label:閱讀情境的標籤 = fg-secondary(../Field/field.spec.md「閱讀情境」)
       const wrongColor = g.rows.filter((row) => row.color !== g.secondary)
       check(`DT-label${tag}`, wrongColor.length === 0, `標籤色 ${[...new Set(g.rows.map((row) => row.color))].join(' / ')}(fg-secondary ${g.secondary})`)
@@ -3615,6 +3678,126 @@ const BLOCKS = {
   //   V6 深色不透出格線:深色主題下「Q3 規劃工作坊」(14:00–16:30,跨過 15:00 與 16:00 兩條整點線)方塊裡,整點線那一列像素 = 方塊底色(每色版差 ≤ 2)。
   //   V7 議程【AGENDA(定)】:第一天那一格 日期框離格左 / 格頂 = loose、事件欄左緣 = 格左 + loose + 最寬日期框 + loose、日期與事件之間沒有直線、天與天之間一條 1px 線。
   //   V8 鍵盤【VIEW-KB(定)】:整個格陣只有一個 Tab 停靠點,停在今天(7/15)的 07:00 那一格。
+  // 詳情標籤欄(calendar.spec.md「事件詳情浮層」「標籤欄多寬」、field-group.spec.md「標籤欄寬」):標籤在左,標籤欄寬由整組最長的標籤決定、
+  // 有上限、超過就換行。四種語言 × 會議 / 任務(含產品加的欄位)/ 只能看 / 欄位名特別長的會議。四種語言的字寬差很多,只看中文看不出歪。
+  //   DT-lang-line  每一列的值從同一條左線開始(第一個看得見的東西,±0.5)
+  //   DT-lang-width 標籤欄整組同寬 = 最長的標籤(不留空、不擠);太長時停在行事曆定的上限
+  //   DT-lang-cut   標籤一個字都沒被切:沒有刪節號、字沒有超出標籤欄或被裁掉
+  //   DT-lang-wrap  比標籤欄長的名稱換行,其他列不受影響(一行、一樣高);四筆裡內建欄位的名稱都是一行
+  //   DT-lang-mid   標籤第一行與值第一行同中線(±0.5)
+  //   DT-lang-time  開始 / 結束編輯中的日期加時間不被切(含名稱特別長、標籤欄最寬的那一筆 = 上限沒有定得太大)
+  //   DT-lang-max   名稱特別長時,最寬的日期加時間右邊只剩一點空(≤ DETAIL_ROOM_MAX)= 上限沒有定得太小
+  //   DT-lang-error 結束早於開始的那一句:在值那一欄、不蓋到控件與下一列、自己不被切
+  async detailLang(mutate) {
+    const detailSel = DETAIL_SEL
+    const waitSel = (sel, state) => page.waitForFunction(({ s, st }) => {
+      const el = document.querySelector(s)
+      return st === 'open' ? Boolean(el && el.getAttribute('data-state') === 'open' && !el.getAnimations().some((a) => a.playState === 'running')) : !el
+    }, { s: sel, st: state }, { timeout: 10000 }).then(() => true, () => false)
+    const KINDS = [['mx2', '會議', 8], ['mx1', '任務', 5], ['mx7', '只能看', 3], ['long-names', '名稱特別長', 9]]
+    const want = mutate?.langParts ?? ['rows', 'time', 'error']
+    for (const lang of mutate?.langs ?? Object.keys(DETAIL_LANGS)) {
+      let onLong = null
+      const openOf = async (id) => {
+        const long = id === 'long-names'
+        if (onLong !== long) {
+          if (!(await open(long ? STORY.detailLongNames : STORY.taskDetail, { label: `詳情的語言 ${lang}${long ? '(欄位名特別長)' : ''}`, args: `language:${lang}`, mutate }))) return false
+          onLong = long
+        }
+        await page.click(`[data-calendar-tile][data-calendar-event-id="${id}"]`).catch(() => {})
+        if (!(await waitSel(detailSel, 'open'))) { instrumentFails.push({ cell: `DT-lang@${lang}`, detail: `點「${id}」後詳情沒開` }); return false }
+        await frames(4)
+        return true
+      }
+      const shut = async () => {
+        for (let i = 0; i < 4 && (await page.$(`${detailSel}[data-state="open"]`)); i++) { await page.keyboard.press('Escape'); await layersSettled([`[role="dialog"][aria-label="${DETAIL_LANGS[lang].panel}"]`, detailSel]); await frames(4) }
+        return waitSel(detailSel, 'closed')
+      }
+      if (want.includes('rows')) {
+        const all = []
+        for (const [id, kind, least] of KINDS) {
+          if (!(await openOf(id))) continue
+          const m = await page.evaluate(DETAIL_ROWS, detailSel)
+          if (m.rows.length !== least || m.rows.some((r) => !r.label || r.value == null)) instrumentFails.push({ cell: `DT-lang@${lang}`, detail: `${kind}量到 ${m.rows.length} 列(應 ${least})、${m.rows.filter((r) => !r.label || r.value == null).length} 列量不到標籤或值` })
+          else all.push({ kind, ...m })
+          await shut()
+        }
+        if (!all.length) continue
+        const say = (bad, ok) => (bad.length ? `${bad.slice(0, 5).join(';')}${bad.length > 5 ? `;…共 ${bad.length} 列` : ''}` : ok)
+        const lineBad = all.flatMap(({ kind, rows }) => rows.filter((r) => !near(r.value, rows[0].value)).map((r) => `${kind}「${r.label}」${fmtPx(r.value)} ≠ ${fmtPx(rows[0].value)}`))
+        check(`DT-lang-line@${lang}`, lineBad.length === 0, say(lineBad, all.map(({ kind, rows }) => `${kind} ${rows.length} 列都在 ${fmtPx(rows[0].value)}`).join('、')))
+        // 上限的數字住行事曆自己(calendar.spec.md),這裡不重寫一份:拿名稱特別長那一筆畫出來的標籤欄當「最寬到哪」,
+        // 其餘的 = 最長的標籤、不超過它;上限本身由 DT-lang-time(不能太大)與 DT-lang-max(不能太小)量
+        const widest = (rows) => Math.max(...rows.map((r) => r.natural)), long = all.find((a) => a.kind === '名稱特別長')
+        if (!long) instrumentFails.push({ cell: `DT-lang-width@${lang}`, detail: '沒量到名稱特別長的那一筆 —— 不知道標籤欄最寬到哪' })
+        else {
+          const limit = Math.max(...long.rows.map((r) => r.column))
+          const widthBad = all.flatMap(({ kind, rows }) => rows.filter((r) => !near(r.column, Math.min(widest(rows), limit), 1)).map((r) => `${kind}「${r.label}」標籤欄 ${fmtPx(r.column)}(最長的標籤 ${fmtPx(widest(rows))}、名稱特別長時 ${fmtPx(limit)})`))
+          check(`DT-lang-width@${lang}`, widthBad.length === 0, say(widthBad, all.map(({ kind, rows }) => `${kind} ${fmtPx(rows[0].column)}(最長的標籤 ${fmtPx(widest(rows))})`).join('、')))
+        }
+        const cutBad = all.flatMap(({ kind, rows }) => rows.filter((r) => r.cut).map((r) => `${kind}「${r.label}」${r.cut}`))
+        check(`DT-lang-cut@${lang}`, cutBad.length === 0, say(cutBad, `${all.reduce((n, a) => n + a.rows.length, 0)} 個標籤都完整`))
+        if (long) {
+          // 太長的名稱才換行,換行只影響它自己那一列:其他名稱仍是一行、高度跟一般會議的一樣
+          const plain = all.find((a) => a.kind === '會議')?.rows[0], tooLong = long.rows.filter((r) => r.natural > r.column + 0.5), rest = long.rows.filter((r) => !tooLong.includes(r))
+          if (!plain || (!mutate && !tooLong.length)) instrumentFails.push({ cell: `DT-lang-wrap@${lang}`, detail: plain ? '沒有一個名稱比標籤欄長 —— 換行沒量到' : '沒量到會議那一筆' })
+          else {
+            const wrapBad = [...all.flatMap(({ kind, rows }) => rows.filter((r) => r.builtIn && r.lines !== 1).map((r) => `${kind}的內建欄位「${r.label}」${r.lines} 行`)), ...tooLong.filter((r) => r.lines < 2).map((r) => `「${r.label}」比標籤欄長卻沒有換行`), ...rest.filter((r) => r.lines !== 1 || !near(r.labelHeight, plain.labelHeight)).map((r) => `「${r.label}」${r.lines} 行、高 ${fmtPx(r.labelHeight)}(一般 ${fmtPx(plain.labelHeight)})`)]
+            check(`DT-lang-wrap@${lang}`, wrapBad.length === 0, say(wrapBad, `${tooLong.map((r) => `「${r.label}」${r.lines} 行`).join('、')};其他 ${rest.length} 列一行、高 ${fmtPx(plain.labelHeight)}`))
+          }
+        }
+        const midBad = all.flatMap(({ kind, rows }) => rows.filter((r) => !near(r.labelMid, r.valueMid)).map((r) => `${kind}「${r.label}」標籤 ${fmtPx(r.labelMid)} / 值 ${fmtPx(r.valueMid)}`))
+        check(`DT-lang-mid@${lang}`, midBad.length === 0, say(midBad, `最多差 ${fmtPx(Math.max(...all.flatMap(({ rows }) => rows.map((r) => Math.abs(r.labelMid - r.valueMid)))))}`))
+      }
+      if (want.includes('time')) {
+        const ends = []
+        for (const id of ['mx2', 'long-names']) for (const which of ['start', 'end']) {
+          if (!(await openOf(id))) continue
+          const field = `${detailSel} [data-calendar-detail-field="${which}"]`
+          await page.click(`${field} [data-field-slot="control"] button`).catch(() => {})
+          if (!(await page.waitForSelector(`${field} [aria-haspopup="dialog"]`, { timeout: 5000 }).then(() => true, () => false))) { instrumentFails.push({ cell: `DT-lang-time@${lang}`, detail: `${id} 的 ${which} 沒進編輯` }); await shut(); continue }
+          await frames(3)
+          ends.push({ id, which, ...(await page.evaluate((f) => {
+            const trigger = document.querySelector(`${f} [aria-haspopup="dialog"]`)
+            const el = [trigger, ...trigger.querySelectorAll('*')].find((x) => getComputedStyle(x).textOverflow === 'ellipsis')
+            const range = document.createRange(); if (el) range.selectNodeContents(el)
+            return { text: (el?.textContent ?? '').trim(), need: el?.scrollWidth ?? NaN, have: el?.clientWidth ?? NaN, words: el ? range.getBoundingClientRect().width : NaN }
+          }, field)) })
+          await shut()
+        }
+        if (!ends.length || ends.some((e) => !e.text)) instrumentFails.push({ cell: `DT-lang-time@${lang}`, detail: '編輯中的欄位沒有字 —— 量不到截斷' })
+        else {
+          check(`DT-lang-time@${lang}`, ends.every((e) => e.need <= e.have), ends.map((e) => `${e.id === 'long-names' ? '名稱特別長' : '會議'}${e.which === 'start' ? '開始' : '結束'}「${e.text}」字寬 ${fmtPx(e.words)} / 分到 ${e.have}`).join('、'))
+          const longEnds = ends.filter((e) => e.id === 'long-names'), room = Math.min(...longEnds.map((e) => e.have - e.words))
+          if (!longEnds.length) instrumentFails.push({ cell: `DT-lang-max@${lang}`, detail: '沒量到名稱特別長的那一筆' })
+          else check(`DT-lang-max@${lang}`, room <= DETAIL_ROOM_MAX, `標籤欄最寬時,最寬的日期加時間右邊剩 ${fmtPx(room)}(最多 ${DETAIL_ROOM_MAX};多了 = 標籤欄上限定得太小,名稱白白換行)`)
+        }
+      }
+      if (want.includes('error')) {
+        const datePop = `[role="dialog"][aria-label="${DETAIL_LANGS[lang].panel}"]`
+        if (!(await openOf('mx2'))) continue
+        const field = `${detailSel} [data-calendar-detail-field="end"]`
+        await page.click(`${field} [data-field-slot="control"] button`).catch(() => {})
+        const hour = (await waitSel(datePop, 'open')) ? page.locator(`${datePop} [role="listbox"]`).first().locator('[role="option"]', { hasText: /^0?9$/u }) : null
+        if (!hour || (await hour.count()) !== 1) { instrumentFails.push({ cell: `DT-lang-error@${lang}`, detail: '結束欄的日期浮層沒開,或第一欄(時)找不到「09」' }); await shut(); continue }
+        await hour.click()
+        await page.locator(datePop).getByRole('button', { name: DETAIL_LANGS[lang].confirm, exact: true }).click()
+        await waitSel(datePop, 'closed'); await frames(4)
+        const e = await page.evaluate((s) => {
+          const f = document.querySelector(`${s} [data-calendar-detail-field="end"]`), err = f?.querySelector('[data-field-slot="error"]')
+          if (!err) return null
+          const r = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom } }
+          const range = document.createRange(); range.selectNodeContents(err)
+          const control = f.querySelector('[data-field-slot="control"]'), next = f.nextElementSibling
+          return { text: err.textContent.trim(), err: r(range), box: r(err), control: r(control), label: r(f.querySelector('[data-field-slot="label"]')), next: next ? r(next) : null, cut: err.scrollWidth > err.clientWidth + 1 }
+        }, detailSel)
+        if (!e || !e.text) check(`DT-lang-error@${lang}`, false, '結束早於開始時沒有錯誤說明')
+        else check(`DT-lang-error@${lang}`, near(e.box.left, e.control.left) && e.err.left >= e.label.right && e.err.top >= e.control.bottom - 0.5 && Boolean(e.next) && e.err.bottom <= e.next.top + 0.5 && e.err.right <= e.control.right + 0.5 && !e.cut,
+          `「${e.text}」左緣 ${fmtPx(e.box.left)}(控件 ${fmtPx(e.control.left)})、上緣 ${fmtPx(e.err.top)}(控件底 ${fmtPx(e.control.bottom)})、下緣 ${fmtPx(e.err.bottom)}(下一列頂 ${fmtPx(e.next?.top)})、右緣 ${fmtPx(e.err.right)}(控件右 ${fmtPx(e.control.right)})${e.cut ? '、被切' : ''}`)
+        await shut()
+      }
+    }
+  },
   async views(mutate) {
     const openView = (id, { label, theme = null }) => openCalendarView(id, { label, theme, mutate })
     const f = (n) => (Number.isFinite(n) ? n.toFixed(2) : String(n))
@@ -4425,7 +4608,7 @@ const MUTANTS = [
       detail.style.setProperty('translate', `${tile.getBoundingClientRect().right + gap - detail.getBoundingClientRect().left}px 0px`, 'important')
     } },
   { name: '詳情寬壓到 200(開始 / 結束編輯中被裁)', block: 'detail', expect: ['DT-time-fit@md', 'DT-time-fit@lg'], timeFit: true, css: '[data-calendar-event-detail] { width: 200px !important; }' },
-  { name: '欄位改回水平排(標籤在左)', block: 'detail', expect: ['DT-vertical@md', 'DT-vertical@lg'], css: '[data-calendar-detail-field] { display: grid !important; grid-template-columns: 96px minmax(0, 1fr) !important; }' },
+  { name: '欄位改回直排(標籤在上)', block: 'detail', expect: ['DT-horizontal@md', 'DT-horizontal@lg'], css: '[data-calendar-event-detail] [data-field-orientation] { display: flex !important; flex-direction: column !important; }' },
   { name: '標籤沒套閱讀情境(主色)', block: 'detail', expect: ['DT-label@md', 'DT-label@lg'], css: '[data-calendar-detail-field] label { color: var(--foreground) !important; }' },
   { name: 'body 底部改成 48(大容器的 bottom)', block: 'detail', expect: ['DT-gap@md', 'DT-gap@lg'], css: '[data-calendar-event-detail] [data-popover-body] { padding-bottom: 48px !important; }' },
   { name: '打開詳情的那一段沒有標記', block: 'detail', expect: ['DT-mark@md', 'DT-mark@lg'], detailDom: () => document.querySelectorAll('[data-detail-open]').forEach((el) => el.removeAttribute('data-detail-open')) },
@@ -4487,6 +4670,19 @@ const MUTANTS = [
     new MutationObserver(swap).observe(document.body, { subtree: true, childList: true, characterData: true })
   } },
   { name: '日檢視標題改回寫星期(TITLE-MONTH 以前)', block: 'views', expect: ['VT2'], dom: () => { const h = document.querySelector('[data-calendar-toolbar] h2'); if (h && /日$/u.test(h.textContent.trim())) h.textContent = `${h.textContent.trim()} 星期三` } },
+  // 詳情標籤欄(detailLang):各紅在該紅的那一格;大多用最長的德文造,上限那一種用字最寬的英文 12 小時制
+  { name: '標籤欄:改回直排(標籤在上)', block: 'detailLang', langs: ['de-DE'], langParts: ['rows'], expect: ['DT-lang-mid@de-DE'], css: '[data-calendar-event-detail] [data-field-orientation] { display: flex !important; flex-direction: column !important; }' },
+  { name: '標籤欄:拿掉全組等寬(每列照自己的標籤)', block: 'detailLang', langs: ['de-DE'], langParts: ['rows'], expect: ['DT-lang-line@de-DE', 'DT-lang-width@de-DE'], expectGreen: ['DT-lang-cut@de-DE', 'DT-lang-mid@de-DE'], css: '[data-calendar-event-detail] [data-field-orientation] { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; }' },
+  { name: '標籤欄:拿掉上限(名稱特別長的那一筆把日期加時間擠到被切)', block: 'detailLang', langs: ['de-DE'], langParts: ['time'], expect: ['DT-lang-time@de-DE'], css: '[data-calendar-event-detail] [data-field-orientation] { grid-template-columns: 195px minmax(0, 1fr) !important; }' },
+  { name: '標籤欄:上限放寬到 112(12 小時制最寬的日期加時間被切)', block: 'detailLang', langs: ['en-US'], langParts: ['time'], expect: ['DT-lang-time@en-US'], css: '[data-calendar-event-detail] [data-field-orientation] { grid-template-columns: 112px minmax(0, 1fr) !important; }' },
+  { name: '標籤欄:上限縮到 70(名稱白白換行)', block: 'detailLang', langs: ['en-US'], langParts: ['rows', 'time'], expect: ['DT-lang-max@en-US', 'DT-lang-wrap@en-US'], expectGreen: ['DT-lang-time@en-US', 'DT-lang-line@en-US'], css: '[data-calendar-event-detail] [data-field-orientation] { grid-template-columns: 70px minmax(0, 1fr) !important; }' },
+  { name: '標籤欄:上限定成 80(太小,內建欄位名稱被折)', block: 'detailLang', langs: ['de-DE'], langParts: ['rows', 'time'], expect: ['DT-lang-max@de-DE', 'DT-lang-wrap@de-DE'], expectGreen: ['DT-lang-time@de-DE'], css: '[data-calendar-event-detail] [data-field-group] { --group-label-column: fit-content(80px) !important; }' },
+  { name: '標籤欄:標籤不換行也不截短(字蓋到值上)', block: 'detailLang', langs: ['de-DE'], langParts: ['rows'], expect: ['DT-lang-cut@de-DE', 'DT-lang-wrap@de-DE'], expectGreen: ['DT-lang-line@de-DE'], css: '[data-calendar-event-detail] [data-field-orientation] { grid-template-columns: 118px minmax(0, 1fr) !important; } [data-calendar-event-detail] [data-field-slot="label"] { white-space: nowrap !important; }' },
+  { name: '標籤欄:比最長的標籤寬(留一段空白)', block: 'detailLang', langs: ['de-DE'], langParts: ['rows'], expect: ['DT-lang-width@de-DE'], expectGreen: ['DT-lang-line@de-DE', 'DT-lang-cut@de-DE', 'DT-lang-mid@de-DE'], css: '[data-calendar-event-detail] [data-field-orientation] { grid-template-columns: 160px minmax(0, 1fr) !important; }' },
+  { name: '標籤欄:標籤改成截短', block: 'detailLang', langs: ['de-DE'], langParts: ['rows'], expect: ['DT-lang-cut@de-DE', 'DT-lang-wrap@de-DE'], expectGreen: ['DT-lang-line@de-DE', 'DT-lang-width@de-DE'], css: '[data-calendar-event-detail] [data-field-slot="label"] { display: block !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }' },
+  { name: '標籤欄:標籤往下 3px(跟值不同中線)', block: 'detailLang', langs: ['de-DE'], langParts: ['rows'], expect: ['DT-lang-mid@de-DE'], expectGreen: ['DT-lang-line@de-DE', 'DT-lang-width@de-DE', 'DT-lang-cut@de-DE'], css: '[data-calendar-event-detail] [data-field-slot="label"] { translate: 0 3px !important; }' },
+  { name: '標籤欄:詳情寬壓到 220(日期加時間被切)', block: 'detailLang', langs: ['de-DE'], langParts: ['time'], expect: ['DT-lang-time@de-DE'], css: '[data-calendar-event-detail] { width: 220px !important; }' },
+  { name: '標籤欄:錯誤說明蓋到下一列', block: 'detailLang', langs: ['de-DE'], langParts: ['error'], expect: ['DT-lang-error@de-DE'], css: '[data-calendar-event-detail] [data-field-slot="error"] { margin-bottom: -40px !important; }' },
   { name: '時間格的時間欄多一點內距(三塊不同寬)', block: 'views', expect: ['V1'], css: '[data-calendar-view] [data-radix-scroll-area-viewport] [role="rowheader"] { padding-left: 12px !important; }' },
   { name: '事件方塊往下偏 6(上緣不等於開始時刻)', block: 'views', expect: ['V2'], css: '[data-calendar-view] [data-calendar-start] { margin-top: 6px !important; }' },
   { name: '「+N」沒貼格子最右(往左 10)', block: 'views', expect: ['V3'], css: '[data-calendar-more-day] { margin-left: -10px !important; }' },

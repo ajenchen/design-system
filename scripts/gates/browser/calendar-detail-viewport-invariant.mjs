@@ -13,7 +13,7 @@
  *            右側放得下 → 右側、隔 8;否則左側放得下 → 左側、隔 8;否則下方放得下 → 下方、隔 8;否則上方放得下 → 上方、隔 8;
  *            四側都放不下 → 空間最大的那一側(貼著那一側、被推回視窗內,V 量離邊)。「放得下」= 那一側從錨點(加間隔 8)到視窗邊(扣 8)的距離 ≥ 詳情那一軸的長度。
  *         S  詳情比可用高還高時內文會捲(內文區 scrollHeight > clientHeight 且 overflow-y 是 auto / scroll);上面六種視窗都放得下整個詳情,
- *            另加一個矮視窗 1280×420(協調者 2026-12-08 實測「420 高時內文會捲」)讓這一列一定量得到 —— 一筆都沒量到 = 儀器失效。
+ *            另加一個矮視窗 1280×340(詳情最高 374,2026-12-24 量,標籤在左;原本的 420 高已放得下)讓這一列一定量得到 —— 一筆都沒量到 = 儀器失效。
  *         N  user 點名的那一筆(「v2.0 發布週」)每個視窗都有量到,而且只要有一側放得下就不蓋在長條上(詳情與長條的矩形不相交)。
  *         期望值由本檔照規格算,間隔 / 邊距 8 照規格回寫的數字逐字寫(間隔 = elevation.spec.md「浮層間距（sideOffset）」;邊距 = popover.spec.md「Viewport 邊距 canonical」),
  *         詳情寬讀畫面上量到的寬,不寫死(2026-12-09 起寬 = 360,calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX【DT-WIDTH-360(定)】;2026-12-08 到 12-09 是 Popover 預設 288;判定模式改寬不必改本閘;
@@ -54,8 +54,8 @@ const JSON_OUT = arg('json')
 const SPEC = { gap: 8, edge: 8 }
 const TOL = 1
 const VIEWPORTS = [[390, 844], [768, 1024], [1024, 600], [1280, 600], [1366, 768], [1440, 700]]
-// S 列專用:上面六種視窗都放得下整個詳情(內文不必捲),另加一個矮視窗讓詳情比可用高還高(協調者 2026-12-08 實測 420 高時內文會捲)
-const SCROLL_VIEWPORTS = [[1280, 420]]
+// S 列專用:上面六種視窗都放得下整個詳情(內文不必捲),另加一個矮視窗讓詳情比可用高還高(詳情最高 374,2026-12-24 量,標籤在左)
+const SCROLL_VIEWPORTS = [[1280, 340]]
 const VIEWS = [
   { view: 'month', story: 'design-system-components-calendar-展示--shared-view-only-events' },
   { view: 'week', story: 'design-system-components-calendar-展示--team-week-view' },
@@ -172,13 +172,14 @@ async function closeDetail(page) {
 // R4 改成週一起的週檢視(weekStartsOn: 1,整週長條在左五欄、右邊剩週六日兩欄)放進 1024×360,前提重新成立。
 // 2026-12-09 DT-WIDTH-360 把詳情寬改成 360 後,對照組基準那一趟逐列核對前提:R0–R4 都成立、沒有離翻轉不到 PREMISE_MARGIN 的列,
 // 7 個根因突變各自照舊紅了該紅的列 —— SELFTEST_ROWS 不用重校。
+// 2026-12-24 欄位改成標籤在左後,詳情自然高變成 374:1280×420 放得下整個詳情、內文不必捲 —— R3 改 900×340(寬也縮,不然左側的空間 246 會大過下方的 210,就量不到「推到下方」)。
 // @value-role: fixture — 對照組情境的前提要離翻轉多遠才算造出來(只決定情境算不算數,V / P / S / N 判定不讀它;改它不會放寬判定)
 const PREMISE_MARGIN = 8
 const SELFTEST_ROWS = [
   { id: 'R0', view: 'month', vw: 1440, vh: 700, title: '設計審查', kinds: ['P'], premise: { side: 'right', fits: true }, what: '右側放得下 → 右側、隔 8(改前就這樣)' },
   { id: 'R1', view: 'week', vw: 1440, vh: 700, title: 'v2.0 發布週', kinds: ['V', 'P', 'N'], named: true, premise: { side: 'bottom', fits: true }, what: 'user 點名的整週長條:左右放不下 → 下方' },
   { id: 'R2', view: 'day', vw: 1440, vh: 900, props: { scrollTime: '05:00' }, title: 'Q3 規劃工作坊', kinds: ['V', 'P'], premise: { side: 'top', fits: true }, what: '整欄寬的時段方塊(捲到 05:00、方塊落在下半):左右、下方放不下 → 上方' },
-  { id: 'R3', view: 'week', vw: 1280, vh: 420, title: 'v2.0 發布週', kinds: ['V', 'P', 'S'], premise: { side: 'bottom', fits: false }, what: '矮視窗:四側都放不下 → 空間最大的下方、推回;內文捲' },
+  { id: 'R3', view: 'week', vw: 900, vh: 340, title: 'v2.0 發布週', kinds: ['V', 'P', 'S'], premise: { side: 'bottom', fits: false }, what: '矮視窗:四側都放不下 → 空間最大的下方、推回;內文捲' },
   { id: 'R4', view: 'week', vw: 1024, vh: 360, props: { weekStartsOn: 1 }, title: 'v2.0 發布週', kinds: ['V'], premise: { side: 'right', fits: false }, what: '週一起的週檢視、極矮視窗:整週長條四側都放不下 → 空間最大的右側(週六日兩欄)、推回離邊 8' },
 ]
 
