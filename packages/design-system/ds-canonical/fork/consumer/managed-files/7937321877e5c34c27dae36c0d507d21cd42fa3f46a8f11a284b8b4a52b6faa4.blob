@@ -106,7 +106,7 @@ function saysWhatChanges(reason) {
   return [...left].reduce((sum, unit) => sum + (/^\p{Script=Latin}/u.test(unit) ? 3 : 1), 0) >= 6
 }
 
-// `@ds-misuse-allow: why` keeps one place: that line or the line above. The marker opens a comment line (or follows another marker) and the reason has 8 characters or more.
+// `@ds-misuse-allow: why` keeps one place: the line it is on, or the next line when nothing else is on its own line. The marker opens a comment line (or follows another marker) and the reason has 8 characters or more.
 const MISUSE_REASON = /^(?:\/\/|\/\*+)?[ \t]*(?:\*[ \t]*)?(?:@[a-z][a-z0-9-]*[ \t]+)*@ds-misuse-allow:\s*[^\s*](?:(?!\s*\*\/).){7,}/m
 
 // Read real comment tokens only. A string, template, or JSX text is never a permit.
@@ -785,9 +785,9 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
   // resolve visible labels and guard the default only for ordinary text buttons.
   const exemptions = uiExemptions(ts, source)
   const markers = exemptions.filter(m => m.kind === 'footer-cancel-variant-ok')
-  // A hand-made field or dialog the components cannot cover (e.g. the browser's own full screen) keeps with a reason on that line or the line above. An empty reason, or one for the whole file, does not count.
-  const keptLines = new Set(content.includes('@ds-misuse-allow') ? commentLines(ts, source, MISUSE_REASON) : [])
-  const kept = n => [0, 1].some(up => keptLines.has(source.getLineAndCharacterOfPosition(n.getStart(source)).line + 1 - up))
+  // A hand-made field or dialog the components cannot cover (e.g. the browser's own full screen) keeps with a reason on that line or alone on the line above. An empty reason, or one for the whole file, does not count.
+  const keptLines = new Set(content.includes('@ds-misuse-allow') ? exemptLines(ts, source, MISUSE_REASON) : [])
+  const kept = n => keptLines.has(source.getLineAndCharacterOfPosition(n.getStart(source)).line + 1)
   const addUnlessKept = (n, rule, fix) => {
     if (!kept(n)) add(n, rule, `${fix}(有理由保留:上一行寫 @ds-misuse-allow: <理由>)`)
   }
@@ -1122,15 +1122,26 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
 }
 
 // Lines whose real comments match. Strings and JSX text never count.
-function commentLines(ts, source, pattern) {
-  const lines = []
-  ;(function comments(n) {
-    if (n.kind > ts.SyntaxKind.LastToken) { for (const child of n.getChildren(source)) comments(child); return }
+function exemptLines(ts, source, pattern) {
+  const text = source.text, comments = new Map()
+  ;(function look(n) {
+    if (n.kind > ts.SyntaxKind.LastToken) { for (const child of n.getChildren(source)) look(child); return }
     if (ts.isJsxText(n)) return
-    const start = n.getStart(source), collect = (pos, end) => { if (end <= start && pattern.test(source.text.slice(pos, end))) lines.push(source.getLineAndCharacterOfPosition(end).line + 1) }
-    ts.forEachLeadingCommentRange(source.text, n.pos, collect)
-    ts.forEachTrailingCommentRange(source.text, n.pos, collect)
+    const start = n.getStart(source), collect = (pos, end) => { if (end <= start) comments.set(pos, end) }
+    ts.forEachLeadingCommentRange(text, n.pos, collect)
+    ts.forEachTrailingCommentRange(text, n.pos, collect)
   })(source)
+  let code = text
+  for (const [pos, end] of comments) code = code.slice(0, pos) + text.slice(pos, end).replace(/[^\n]/g, ' ') + code.slice(end)
+  const raw = text.split('\n'), rows = code.split('\n'), lines = []
+  for (const [pos, end] of comments) {
+    const found = pattern.exec(text.slice(pos, end))
+    if (!found) continue
+    let row = source.getLineAndCharacterOfPosition(pos + found.index + found[0].lastIndexOf('@')).line
+    // Alone on its line: it covers the next line of code, past the rest of the comment. The consumer write check reads it the same way.
+    if (!/[^\s{}]/.test(rows[row])) { row++; while (row < raw.length - 1 && !rows[row].trim() && raw[row].trim()) row++ }
+    lines.push(row + 1)
+  }
   return lines
 }
 
@@ -1154,7 +1165,7 @@ export function findPlainMistakes(file, content, loadParser = () => requireTool(
   if (!/rounded-full|whitespace-nowrap|size=\{\d+\}|CircularProgress|<Avatar/.test(content) && !story && !(ds && content.includes('lucide-react'))) return issues
   const ts = loadParser(), source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   if (source.parseDiagnostics.length) return issues
-  const allowed = new Set(content.includes('@ds-misuse-allow') ? commentLines(ts, source, MISUSE_REASON) : [])
+  const allowed = new Set(content.includes('@ds-misuse-allow') ? exemptLines(ts, source, MISUSE_REASON) : [])
   const icons = new Set(source.statements.filter(n => ts.isImportDeclaration(n) && n.moduleSpecifier.text === 'lucide-react' && n.importClause?.namedBindings && ts.isNamedImports(n.importClause.namedBindings)).flatMap(n => n.importClause.namedBindings.elements.map(e => e.name.text)))
   const avatar = source.statements.filter(n => ts.isImportDeclaration(n) && /^@qijenchen\/design-system(?:\/|$)/.test(n.moduleSpecifier.text) && n.importClause?.namedBindings && ts.isNamedImports(n.importClause.namedBindings)).flatMap(n => [...n.importClause.namedBindings.elements]).find(e => (e.propertyName ?? e.name).text === 'Avatar')?.name.text
   const opening = n => ts.isJsxElement(n) ? n.openingElement : ts.isJsxSelfClosingElement(n) ? n : null
@@ -1165,7 +1176,7 @@ export function findPlainMistakes(file, content, loadParser = () => requireTool(
   const kids = n => (ts.isJsxElement(n) || ts.isJsxFragment(n) ? n.children : []).filter(c => !(ts.isJsxText(c) && !c.text.trim()) && !(ts.isJsxExpression(c) && !c.expression))
   const add = (n, rule, fix) => {
     const line = source.getLineAndCharacterOfPosition(n.getStart(source)).line + 1
-    if (!allowed.has(line) && !allowed.has(line - 1)) issues.push({ file, line, rule, fix: `${fix}(有理由保留:上一行寫 @ds-misuse-allow: <理由>)` })
+    if (!allowed.has(line)) issues.push({ file, line, rule, fix: `${fix}(有理由保留:上一行寫 @ds-misuse-allow: <理由>)` })
   }
   const holds = (n, name) => { let hit = false; (function look(c) { if (hit) return; const o = opening(c); if (o && tag(o) === name) hit = true; else ts.forEachChild(c, look) })(n); return hit }
   const plain = n => n && (ts.isParenthesizedExpression(n) || ts.isJsxExpression(n) || ts.isAsExpression(n)) ? plain(n.expression) : n

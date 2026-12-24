@@ -298,6 +298,11 @@ place itself without waiting for DS approval:
   comment on that line (or the line directly above), e.g. `// @<rule>-ok: <reason>` or
   `{/* @<rule>-allow: <reason> */}`. An environment-variable bypass only works at write time; CI never
   sees it, so the committed marker is the only exemption CI accepts.
+- A marker exempts one place: its own line, or, when nothing else is on its line, the next line of code (a tag or
+  template string that starts there counts to its end). It never exempts the file: a marker at the top of a file
+  covers only the line under it, and each further place needs its own. Three rules judge a whole block
+  (`@section-header-ok`, `@handcraft-table-ok`, `@two-pane-dialog-ok`): their marker covers the element it sits on, up to
+  its closing tag. `@form-validation-ok` for a hand-written error state goes on the line that declares the state.
 - An empty reason (only the colon, or only a comment closer after it) still blocks.
 - The marker counts only right after the comment opener (`//`, `/*`, `{/*`, `<!--`, `#`), at the start of a
   line inside a block comment, or right after another marker there. A marker name mentioned in comment

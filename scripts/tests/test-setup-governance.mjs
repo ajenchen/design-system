@@ -3693,8 +3693,12 @@ test('plain mistakes are reported only when the text settles them', async () => 
     [page("<Select options={[{ value: 'a', label: 'Option A' }]} />"), 'apps/orders/src/App.stories.tsx'],
     [page("<Select options={[{ value: 'a', label: 'Option A' }, { value: 'b', label: 'Option B' }]} />")],
     [page('<ul><li>Option A</li><li>Option B</li></ul>')],
-    [page('<td>{/* @ds-misuse-allow: 圖例的色樣,旁邊的表頭已寫狀態 */}\n<span className="size-2 rounded-full bg-error" /></td>')],
+    [page('<td>\n{/* @ds-misuse-allow: 圖例的色樣,旁邊的表頭已寫狀態 */}\n<span className="size-2 rounded-full bg-error" /></td>')],
   ]) assert.equal(rules(code, file), '', code)
+  // 標記前面有別的程式 = 只管自己那一行,下一行照報(跟寫入檢查同一個判法);同一行的保留
+  const dot = '<span className="size-2 rounded-full bg-error" />'
+  assert.equal(rules(page(`<td><b>甲</b>{/* @ds-misuse-allow: 圖例的色樣,旁邊的表頭已寫狀態 */}\n${dot}</td>`)), 'color-dot-only')
+  assert.equal(rules(page(`<td>${dot}{/* @ds-misuse-allow: 圖例的色樣,旁邊的表頭已寫狀態 */}</td>`)), '')
   // 理由太短、寫在字串裡都不算豁免;圖示奇數尺寸只判 DS 自己的原始碼,產品那邊由畫面稽核看。
   assert.equal(rules(page('<td>{/* @ds-misuse-allow: 暫時 */}\n<span className="size-2 rounded-full bg-error" /></td>')), 'color-dot-only')
   const icon = "import { ChevronDown } from 'lucide-react'\nexport const A = () => <ChevronDown size={15} />\n"

@@ -1475,6 +1475,83 @@ expect_block "94m. 標題用索引、計數用呼叫 → BLOCK" '計數括號串
 run_hook "$PROD_TSX" '// @count-in-label-ok: 匯出成純文字
 export const A = () => <h3>{`${title} (${items.length})`}</h3>'
 expect_silent "94g. 有理由的豁免 → silent"
+# 專用標記只放行那一處(BL-1001):以前寫一次就放行整個檔的那一條。逐個標記四種:沒寫 → 擋;緊貼上一行 → 放行;寫在檔頭 → 擋;兩處只寫一句 → 擋
+marker_scope() {
+  local marker="$1" pre="$2" bad="$3" post="$4" note="{/* @$1: 有理由的寫法 */}"
+  run_hook "$PROD_TSX" "$pre
+$bad
+$post"
+  expect_block "95. 沒寫標記 $marker → BLOCK" "@$marker:"
+  run_hook "$PROD_TSX" "$pre
+$note
+$bad
+$post"
+  expect_silent "95. 緊貼上一行 $marker → silent"
+  run_hook "$PROD_TSX" "// @$marker: 有理由的寫法
+import x from 'x'
+$pre
+$bad
+$post"
+  expect_block "95. 寫在檔頭 $marker → BLOCK" "@$marker:"
+  run_hook "$PROD_TSX" "$pre
+$note
+$bad
+<p/>
+$bad
+$post"
+  expect_block "95. 兩處只寫一句 $marker → BLOCK" "@$marker:"
+}
+marker_scope cat-solid-ok 'const A = () => <div>' '<b className="bg-[var(--color-red-6)] text-white">x</b>' '</div>'
+marker_scope count-in-label-ok 'const A = () => <div>' '<h3>{title} ({count})</h3>' '</div>'
+marker_scope dialog-chrome-ok 'const A = () => <Dialog open>' '<DialogHeader><Button startIcon={X} iconOnly aria-label="x"/></DialogHeader>' '</Dialog>'
+marker_scope dropdown-item-control-ok 'const A = () => <DropdownMenu>' '<DropdownMenuItem><Switch/></DropdownMenuItem>' '</DropdownMenu>'
+marker_scope empty-value-ok 'const A = () => <DescriptionList>' '<DescriptionItem label="a">{x ?? "N/A"}</DescriptionItem>' '</DescriptionList>'
+marker_scope field-width-ok 'const A = () => <div>' '<Select className="w-40"/>' '</div>'
+marker_scope footer-cancel-variant-ok 'const A = () => <DialogFooter>' '<Button variant="text">取消</Button>' '</DialogFooter>'
+marker_scope handcraft-table-ok 'const A = () => <main>' '<section>
+<div className="grid grid-cols-[1fr_2fr] bg-muted font-medium">a</div>
+<div className="grid grid-cols-[1fr_2fr]">b</div>
+</section>' '</main>'
+marker_scope header-control-size-ok 'const A = () => <DialogHeader>' '<Button size="md">x</Button>' '</DialogHeader>'
+marker_scope landmark-muted-ok 'const A = () => <div>' '<aside className="bg-muted">x</aside>' '</div>'
+marker_scope nav-row-handcraft-ok 'const A = () => <div>' '<button
+ className={cn("hover:bg-neutral-hover",
+  on && "bg-neutral-selected")}>x</button>' '</div>'
+marker_scope search-right-ok 'const A = () => <div>' '<div className="flex-1" /><Input placeholder="Search"/>' '</div>'
+marker_scope section-header-ok "import { ChevronDown } from 'lucide-react'
+const A = () => <main><div className=\"flex justify-between\"><Button onClick={go}>x</Button></div>" '<div className="flex justify-between">
+<button onClick={() => t()}><ChevronDown/></button>
+<div>y</div>
+</div>' '</main>'
+marker_scope selectmenu-direct-ok 'const A = () => <div>' '<SelectMenu options={o}><Input/></SelectMenu>' '</div>'
+marker_scope size-param-classname-ok 'const A = () => <div>' '<Avatar className="size-9"/>' '</div>'
+marker_scope submit-disabled-ok 'const A = () => <form>' '<Button type="submit" disabled={!v.trim()}>送出</Button>' '</form>'
+marker_scope two-pane-dialog-ok 'const A = () => <DialogContent>' '<DialogBody className="flex">
+<div>a</div>
+<div className="border-l">b</div></DialogBody>' '</DialogContent>'
+FORM_STATE="const [showErrors, setShowErrors] = useState(false)
+  return <Field>{showErrors && <FieldError/>}</Field>
+}"
+run_hook "$PROD_TSX" "const A = () => {
+  // @form-validation-ok: 匯入精靈逐步檢查
+  $FORM_STATE"
+expect_silent "95. 理由寫在宣告那一行 form-validation-ok → silent"
+run_hook "$PROD_TSX" "// @form-validation-ok: 匯入精靈逐步檢查
+import x from 'x'
+const A = () => {
+  $FORM_STATE"
+expect_block "95. 寫在檔頭 form-validation-ok → BLOCK" '@form-validation-ok:'
+run_hook "$PROD_TSX" 'const A = () => <div>
+  <Select className="w-40"/>{/* @field-width-ok: 表頭那一欄固定寬 */}
+  <Select className="w-56"/>
+</div>'
+expect_block "95. 寫在程式後面只管自己那一行 → BLOCK" '@field-width-ok:'
+run_hook "$PROD_TSX" 'const A = () => <div>
+  {/* @field-width-ok: 表頭那一欄固定寬 */}
+  <Select className="w-40"/>
+  <aside className="bg-muted">x</aside>
+</div>'
+expect_block "95. 標記只關自己那一條,別條照擋 → BLOCK" '@landmark-muted-ok:'
 run_hook "$PROD_TSX" 'export const A = () => <Dialog open={open}><DialogBody className={cn("flex gap-4")}><div className="border-l"><ScrollArea>x</ScrollArea></div></DialogBody></Dialog>'
 expect_block "94h. 兩欄對話框的 flex 寫在 cn(…) → BLOCK" '兩欄 dialog'
 for style in "border: '1px solid #ccc'" "borderBottom: \`2px dashed rgb(1, 2, 3)\`" "outline: on ? '2px solid #1677ff' : 'none'"; do

@@ -1279,7 +1279,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7937321877e5c34c27dae36c0d507d21cd42fa3f46a8f11a284b8b4a52b6faa4.blob",
-      "sha256": "b469e77e0817b43813a3e65954f18376adb0947566647696ff46e6aeec146d33",
+      "sha256": "816d5c1267e883ccfcecace6154a0b1a411f94e8e64f1b36c31bb8fba0817f65",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": "scripts/lint-ds-internal-imports.mjs"
@@ -1335,7 +1335,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "3a317accbc6041dbaee94d777edbb72a6e2ea4401784517bab4e268ea16523f3",
+      "sha256": "1b0b57d6b9ef891a18294813d66ecfb3b22c17bee754c62997c7cfea8fcdd54c",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1623,7 +1623,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "bb118e87510e7e01e1688de7b3c6da04e43e453b05881f06b3079d43cb3cd91e",
+      "sha256": "eb1f4bcda36583526b1877702daa9e7ccfdcd6678770bcda09d17cf3e074b026",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -3959,7 +3959,7 @@
     {
       "schemaVersion": 1,
       "file": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "b469e77e0817b43813a3e65954f18376adb0947566647696ff46e6aeec146d33",
+      "sha256": "816d5c1267e883ccfcecace6154a0b1a411f94e8e64f1b36c31bb8fba0817f65",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": null

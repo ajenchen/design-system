@@ -1480,12 +1480,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "3a317accbc6041dbaee94d777edbb72a6e2ea4401784517bab4e268ea16523f3",
+      "sha256": "1b0b57d6b9ef891a18294813d66ecfb3b22c17bee754c62997c7cfea8fcdd54c",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "5f248dbe66a7b3c515e0eb59d3f1fc94536b39bd7d8edefed41ac694978f89d8",
+      "sha256": "7d06833ea2233c4809668469570de5669603c9c1f2e51a8c66542cff66d0963d",
       "mode": "644"
     },
     {
@@ -1730,7 +1730,7 @@
     },
     {
       "path": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "b469e77e0817b43813a3e65954f18376adb0947566647696ff46e6aeec146d33",
+      "sha256": "816d5c1267e883ccfcecace6154a0b1a411f94e8e64f1b36c31bb8fba0817f65",
       "mode": "644"
     },
     {

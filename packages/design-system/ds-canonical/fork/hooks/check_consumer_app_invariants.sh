@@ -246,21 +246,26 @@ exit 2
 # @ds-misuse-allow 只放行寫了理由的那一處(同一行,或緊接上一行的獨立註解;理由至少 8 個字,與 lint-ds-internal-imports.mjs 同一個判法):
 # 把那一行的程式換成空白再判;開標籤或模板字串從那一行開始、跨到後面幾行的,換到它結尾(屬性大括號裡另外寫的元素不算,照判)。以前一句標記放行整個檔、三十幾條規則一起不跑。
 _r3_drop_allowed() {
-  [[ "$1" == *'@ds-misuse-allow:'* ]] || { printf '%s' "$1"; return 0; }
-  local masked
+  local name="${2:-ds-misuse-allow}" masked
+  [[ "$1" == *"@$name:"* ]] || { printf '%s' "$1"; return 0; }
   masked=$(printf '%s' "$1" | governance_mask_comments) || return 70
   # 兩份一起走 stdin(大檔放進環境變數會超過系統上限)
-  printf '%s\0%s' "$1" "$masked" | perl -0777 -e '
-    use strict; use warnings;
+  printf '%s\0%s' "$1" "$masked" | R3_MARKER="$name" perl -0777 -e '
+    use strict; use warnings; my $marker = quotemeta $ENV{R3_MARKER};
+    # 專用標記的理由照舊寫了就算(consumer-governance.md「Reasoned exemptions」的額度另外管);看整塊結構才成立的那三條,管到那個元素結束
+    my $least = $ENV{R3_MARKER} eq "ds-misuse-allow" ? 8 : 1; my $block = $ENV{R3_MARKER} =~ /^(?:section-header|handcraft-table|two-pane-dialog)-ok$/;
+    my $tag_end = sub { my ($s, $k) = @_; my $d = 0;
+      for (pos($s) = $k; $s =~ /("[^"]*"|\x27[^\x27\n]*\x27|\x60[^\x60]*\x60|[{}>])/g;) { if ($1 eq "{") { $d++ } elsif ($1 eq "}") { $d-- } elsif ($1 eq ">" && $d <= 0) { return $-[0] } }
+      return length $s };
     my ($text, $masked) = split /\0/, <STDIN> // "", 2;
     my @raw = split /\n/, $text, -1; my @code = split /\n/, $masked, -1;
     push @code, "" while @code < @raw;
     my $view = join "\n", @code[0 .. $#raw]; my (@at, %cover); my $at = 0;
     for (@code[0 .. $#raw]) { push @at, $at; $at += length($_) + 1 }
     for my $i (0 .. $#raw) {
-      next unless $raw[$i] =~ m{\@ds-misuse-allow:\s*(.*)};
+      next unless $raw[$i] =~ m{\@$marker:\s*(.*)};
       (my $reason = $1) =~ s{\s*\*/.*}{}; utf8::decode($reason);
-      next if length($reason) < 8 || $reason !~ /[\p{L}\p{N}]/;
+      next if length($reason) < $least || $reason !~ /[\p{L}\p{N}]/;
       my $n = $i;
       # 獨立註解管下一行;註解還沒寫完(多行)就接著往下找到第一行程式
       if ($code[$n] !~ /[^\s{}]/) { $n++; $n++ while $n < $#raw && $code[$n] !~ /\S/ && $raw[$n] =~ /\S/ }
@@ -270,13 +275,23 @@ _r3_drop_allowed() {
       my ($from, $to) = ($at[$n], $at[$n] + length $code[$n]); my @span = ([$from, $to]);
       pos($view) = $from;
       while ($view =~ /(?<![\w)\]])<[A-Za-z][\w.]*/g && $-[0] < $to) {
-        my ($k, $depth, $start, @own) = ($+[0], 0, $-[0]);
+        my ($k, $depth, $start, @own) = ($+[0], 0, $-[0]); my $tag_at = $start;
         pos($view) = $k;
         while ($view =~ /("[^"]*"|\x27[^\x27\n]*\x27|\x60[^\x60]*\x60|(?<![\w)\]])<[A-Za-z]|[{}>])/g) {
           my ($t, $here) = ($1, $-[0]);
           if ($t eq "{") { $depth++ } elsif ($t eq "}") { last if --$depth < 0; $start = $here if !$depth && !defined $start }
           elsif ($t =~ /^</) { if ($depth && defined $start) { push @own, [$start, $here]; $start = undef } }
           elsif ($t eq ">" && !$depth) { push @span, @own, [$start, pos $view]; last }
+        }
+        if ($block) {
+          my ($name) = substr($view, $tag_at) =~ /\A<([\w.]+)/; my $e = $tag_end->($view, $k);
+          if ($name && substr($view, $e - 1, 1) ne "/") {
+            my $open = 1; my $rest = substr $view, $e + 1;
+            while ($open && $rest =~ m{<(/?)\Q$name\E(?![\w.])}g) {
+              if ($1) { $open-- } else { $open++ if substr($rest, $tag_end->($rest, $+[0]) - 1, 1) ne "/" }
+              push @span, [$e, $e + 1 + pos $rest] unless $open;
+            }
+          }
         }
         pos($view) = $k;
       }
@@ -289,17 +304,23 @@ _r3_drop_allowed() {
         substr($text, $a, $size) = $gap;
       }
     }
+    # 簽名靠變數名的那條:理由寫在宣告那一行,同一個變數後面的使用處不用再寫;Chevron 只有匯入那一行提到不算使用
+    if ($ENV{R3_MARKER} eq "form-validation-ok") {
+      my %named; for my $n (keys %cover) { $named{$1} = 1 while $code[$n] =~ /\[\s*(showErrors?|submitAttempt|attemptedSubmit)\b/g }
+      for my $v (keys %named) { $text =~ s/\b$v\b/" " x length $v/ge }
+    }
+    $text =~ s{^(import\b[^;\n]*)}{" " x length $1}gem if %cover && $ENV{R3_MARKER} eq "section-header-ok";
     print $text;
   '
 }
 
 r3_ds_primitive_misuse() {
-[[ "$CONTENT" == *'@ds-misuse-allow:'* ]] || { _r3_rules; return; }
-( R3_ALLOWED_LINES=1; _r3_rules ) 2>"$_CAPTURE_DIR/r3.allowed"
+[[ "$CONTENT" == *'@ds-misuse-allow:'* ]] || { _r3_judge; return; }
+( R3_ALLOWED_LINES=1; _r3_judge ) 2>"$_CAPTURE_DIR/r3.allowed"
 local rc=$?
 if [ "$rc" = 2 ]; then
   # 拿掉放行的那一行,可能連帶拿掉別條規則要看的字(例:SelectionItem):原文沒有的違規不算。
-  ( _r3_rules ) 2>"$_CAPTURE_DIR/r3.original"
+  ( _r3_judge ) 2>"$_CAPTURE_DIR/r3.original"
   case $? in
     0) exit 0 ;;
     2) _confirmed_violations "$_CAPTURE_DIR/r3.allowed" "$_CAPTURE_DIR/r3.original" >"$_CAPTURE_DIR/r3.kept" || exit 0
@@ -309,6 +330,31 @@ if [ "$rc" = 2 ]; then
 fi
 cat "$_CAPTURE_DIR/r3.allowed" >&2
 exit "$rc"
+}
+
+# 這幾條規則各有專用標記(訊息裡寫著 @<標記>:)。判法與 @ds-misuse-allow 相同,差別只在它只放行自己那一條(BL-1001:以前寫一次就放行整個檔):
+# 拿掉標記管的那一處再判一次,那一條還在 = 有別處沒寫理由,照擋;訊息換成剩下的那幾處。
+_R3_RULE_MARKERS='cat-solid-ok count-in-label-ok dialog-chrome-ok dropdown-item-control-ok empty-value-ok field-width-ok footer-cancel-variant-ok form-validation-ok handcraft-table-ok header-control-size-ok landmark-muted-ok nav-row-handcraft-ok search-right-ok section-header-ok selectmenu-direct-ok size-param-classname-ok submit-disabled-ok two-pane-dialog-ok'
+_r3_judge() {
+  local marker found="$_CAPTURE_DIR/r3.found"
+  [ -z "$CONTENT" ] || ( _r3_rules ) 2>"$found"
+  case $? in 0) exit 0 ;; 2) ;; *) cat "$found" >&2; exit 70 ;; esac
+  for marker in $_R3_RULE_MARKERS; do
+    [[ "$CONTENT" == *"@$marker:"* ]] && grep -qF "@$marker:" "$found" || continue
+    ( R3_EXEMPT_RULE="$marker"; _r3_rules ) 2>"$found.rest"
+    case $? in 0 | 2) ;; *) cat "$found.rest" >&2; exit 70 ;; esac
+    perl -e '
+      use strict; use warnings;
+      my ($marker, @file) = @ARGV; my ($found, $rest) = map { local (@ARGV, $/) = $_; scalar(<>) // "" } @file;
+      my $name = sub { my ($n) = $_[0] =~ /\A  - (.*?)(?:\(|\xEF\xBC\x88|\xE2\x86\x92|\z)/s; $n };
+      my %rest = map { $name->($_) => $_ } grep { /\A  - / } split /\n/, $rest;
+      my @kept = grep { defined } map { /\A  - / && index($_, "\@$marker:") >= 0 ? $rest{$name->($_)} : $_ } split /\n/, $found, -1;
+      print join "\n", @kept; exit((grep { /\A  - / } @kept) ? 0 : 3);
+    ' -- "$marker" "$found" "$found.rest" >"$found.kept"
+    case $? in 0) cat "$found.kept" >"$found" ;; 3) exit 0 ;; *) governance_hook_integrity_fail 'rule marker filter failed' ;; esac
+  done
+  cat "$found" >&2
+  exit 2
 }
 
 _r3_rules() {
@@ -325,6 +371,9 @@ if grep -qE 'packages/design-system/src/|node_modules/' <<<"$FILE"; then exit 0;
 if [ "${R3_ALLOWED_LINES:-0}" = 1 ]; then
   CONTENT=$(_r3_drop_allowed "$CONTENT") || governance_hook_integrity_fail 'ds-misuse-allow line filter failed'
 fi
+if [ -n "${R3_EXEMPT_RULE:-}" ]; then
+  CONTENT=$(_r3_drop_allowed "$CONTENT" "$R3_EXEMPT_RULE") || governance_hook_integrity_fail 'rule marker line filter failed'
+fi
 
 # PostToolUse Edit payloads contain only the changed fragment. Native table classification needs
 # the complete, now-written file to prove that a table belongs to one bounded contentEditable
@@ -339,6 +388,9 @@ if { [ "$TOOL" = "Edit" ] || [ "$TOOL" = "MultiEdit" ]; } \
   }
   if [ "${R3_ALLOWED_LINES:-0}" = 1 ]; then
     TABLE_FILE_CONTEXT=$(_r3_drop_allowed "$(governance_real_markers "$TABLE_FILE_CONTEXT")") || governance_hook_integrity_fail 'ds-misuse-allow line filter failed'
+  fi
+  if [ -n "${R3_EXEMPT_RULE:-}" ]; then
+    TABLE_FILE_CONTEXT=$(_r3_drop_allowed "$(governance_real_markers "$TABLE_FILE_CONTEXT")" "$R3_EXEMPT_RULE") || governance_hook_integrity_fail 'rule marker line filter failed'
   fi
   # Keep the exact proposed fragment in the evidence set. Provider-normalized replay may carry a
   # complete patch while the synthetic/read-only fixture has not persisted it to disk; replacing
@@ -761,7 +813,7 @@ fi
 # MINI_TABLE grid-cols + header bg + row 常數重複宣告實證,spec broad / hook narrow M34 gap)。
 # 簽名 = 同段 content 有 grid-cols-[ 且(bg-muted|bg-neutral-selected 當 header 底 或 自創
 # ROW_PAD 類常數)。escape:@handcraft-table-ok:(真非表格的 grid 佈局)。
-if _r3_has 'grid-cols-[' && grep -qE 'grid-cols-\[' <<<"$CODE_CONTENT" && grep -qE '(bg-muted|bg-neutral-selected)[^a-z-]' <<<"$CODE_CONTENT" && grep -qiE 'ROW_PAD|MINI_TABLE|<div[^>]*grid[^>]*font-medium' <<<"$CODE_CONTENT" && ! grep -q '@handcraft-table-ok:' <<<"$CONTENT"; then
+if _r3_has 'grid-cols-[' && grep -qE 'grid-cols-\[' <<<"$CODE_CONTENT" && grep -qE '(bg-muted|bg-neutral-selected)[^a-z-]' <<<"$CODE_CONTENT" && grep -qiE 'ROW_PAD|MINI_TABLE|<div[^>]*grid[^>]*font-medium' <<<"$CODE_CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 偽表格簽名(div grid-cols + header bg + row 常數):div-grid 手刻資料表 → 必用 <DataTable size=\"sm\" maxHeight=\"none\">(舊寫法 height=\"auto\" 已移除;data-table.spec「嵌入式表格」canonical;WM MembersTab 等 5 檔錨例)。真非表格 grid 佈局 → 行內 @handcraft-table-ok: <rationale>\n"
 fi
 if _r3_has '<img' && grep -qE '<img\b[^>]*rounded-full' <<<"$CODE_CONTENT"; then
@@ -773,8 +825,8 @@ fi
 # 2026-07-08 WM 戰役 R4:手刻表單 validation 簽名(WM CreateWorkItemDialog 註解引 canonical
 # 卻手刻 showErrors state = M23(d)「cite 存在 ≠ consume」;useFormValidation hook 零消費偵測缺口)。
 # 簽名 = 檔內有 showErrors/submitAttempt 類 state + FieldError 渲染,但無 useFormValidation import。
-if _r3_has useState && _r3_has FieldError && grep -qE '\b(showErrors|showError|submitAttempt|attemptedSubmit)\b' <<<"$CODE_CONTENT" && grep -q 'FieldError' <<<"$CODE_CONTENT" && ! grep -q 'useFormValidation' <<<"$CODE_CONTENT" && ! grep -q '@form-validation-ok:' <<<"$CONTENT"; then
-  VIOLATIONS="${VIOLATIONS}  - 手刻表單 validation state(showErrors/submitAttempt + FieldError)→ 必消費 useFormValidation hook(form-validation.spec.md 的 blur 驗證 / 送出全驗 / DOM 序 anchor 隨 hook 自帶;root barrel 有 export)。特殊表單 → 行內 @form-validation-ok: <rationale>\n"
+if _r3_has useState && _r3_has FieldError && grep -qE '\b(showErrors|showError|submitAttempt|attemptedSubmit)\b' <<<"$CODE_CONTENT" && grep -q 'FieldError' <<<"$CODE_CONTENT" && ! grep -q 'useFormValidation' <<<"$CODE_CONTENT"; then
+  VIOLATIONS="${VIOLATIONS}  - 手刻表單 validation state(showErrors/submitAttempt + FieldError)→ 必消費 useFormValidation hook(form-validation.spec.md 的 blur 驗證 / 送出全驗 / DOM 序 anchor 隨 hook 自帶;root barrel 有 export)。特殊表單 → 在宣告那一行 @form-validation-ok: <rationale>\n"
 fi
 if _r3_has '<hr' && grep -qE '<hr\b' <<<"$CODE_CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 手刻 <hr> 分隔線 → 用 <Separator>(或 separator.spec 允許的 CSS border)(build-ui-canonicals.md「分隔線」那一列)\n"
@@ -795,8 +847,7 @@ _r3_has 'hover:' && ROW_HOVER_TOKENS=$(grep -oE 'hover:!?bg-(\[var\(--)?[a-z0-9-
 if [ -n "$ROW_HOVER_TOKENS" ] && \
    grep -q 'bg-neutral-selected' <<<"$CODE_CONTENT" && \
    grep -qE '<button\b|<a\b|onClick=' <<<"$CODE_CONTENT" && \
-   ! grep -q '<MenuItem' <<<"$CODE_CONTENT" && \
-   ! grep -q '@nav-row-handcraft-ok:' <<<"$CONTENT"; then
+   ! grep -q '<MenuItem' <<<"$CODE_CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 手刻 menu-item 可點列(滑過底色 token(如 hover:bg-neutral-hover)+ bg-neutral-selected 成對)→ 必包 <MenuItem>(subpath @qijenchen/design-system/components/Menu;selected prop + startIcon/avatar/startContent slot;menu-item.spec.md「結構」)。非 menu-item 語義 → 行內 @nav-row-handcraft-ok: <rationale>\n"
 fi
 
@@ -806,8 +857,7 @@ fi
 # (orange 那天改成白字)。字色由 tokens/categorical-color.ts「實心底字色原則」決定(user 2026-11-26),
 # 消費端只准拿 CAT_SOLID / CAT_SOLID_TOKENS 的配對;DS repo 內同一條規則的 CI 閘 = scripts/gates/static/categorical-color-invariants.mjs I6。
 if _r3_has text-white text-black && grep -qE '(^|[^A-Za-z0-9_-])text-(white|black)([^A-Za-z0-9_-]|$)' <<<"$CODE_CONTENT" && \
-   grep -qE 'bg-\[var\(--color-(blue|green|deep-orange|yellow|red|orange|amber|lime|turquoise|indigo|purple|magenta)-6\)\]' <<<"$CODE_CONTENT" && \
-   ! grep -q '@cat-solid-ok:' <<<"$CONTENT"; then
+   grep -qE 'bg-\[var\(--color-(blue|green|deep-orange|yellow|red|orange|amber|lime|turquoise|indigo|purple|magenta)-6\)\]' <<<"$CODE_CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 類別色實心底(--color-<hue>-6)配寫死的 text-white / text-black → 消費 CAT_SOLID / CAT_SOLID_TOKENS pair(字色由 tokens/categorical-color.ts「實心底字色原則」決定,白字對比不低於綠色才是白字)。特例 → @cat-solid-ok: <rationale>\n"
 fi
 # C18 計數串接:element children 出現 {label} ({count/length/total})。attr(aria-label)字串層合法
@@ -815,8 +865,7 @@ fi
 # 同一串寫成一個樣板字串({`${title} (${count})`})由下方 JSX_RULE_PY 的 C18 判(BL-836);aria-label={`…`} 這種屬性不算。
 C18_MSG="  - 計數括號串接 {label} ({count}) → row header 用「標題左、純數字右 space-between + tabular-nums」(item-anatomy.spec.md「Row header 計數 suffix」條);互動元素(tab/chip/button)用 badge slot。aria/純文字匯出層 → @count-in-label-ok: <rationale>\n"
 C18_HIT=0
-if _r3_has '({' && grep -qE '>[^<]*\{[a-zA-Z0-9_.]+\} *\(\{[a-zA-Z0-9_.]*(count|Count|length|total)[a-zA-Z0-9_.]*\}\)' <<<"$CODE_CONTENT" && \
-   ! grep -q '@count-in-label-ok:' <<<"$CONTENT"; then
+if _r3_has '({' && grep -qE '>[^<]*\{[a-zA-Z0-9_.]+\} *\(\{[a-zA-Z0-9_.]*(count|Count|length|total)[a-zA-Z0-9_.]*\}\)' <<<"$CODE_CONTENT"; then
   C18_HIT=1
   VIOLATIONS="${VIOLATIONS}${C18_MSG}"
 fi
@@ -845,16 +894,14 @@ fi
 # (2026-12-22 BL-836:原本只認 className="…",包一層 cn(…) 或寫成樣板字串就沒擋)。
 # C10 業務 search 被推最右:spacer(flex-1 自閉合 / ml-auto)緊接 Search Input。
 # 過濾當前檢視的 search = 業務層,與其他操作同區(action-bar.spec.md「Search 的角色判斷」);無標題 toolbar 靠左(同檔「二、標準結構」)。
-if _r3_has 'placeholder="Search' 'placeholder="搜尋' && grep -qE '(flex-1[^>]*/>|ml-auto)[^<]{0,80}<(DS\.)?Input[^>]{0,200}placeholder="(Search|搜尋)' <<<"$CODE_CONTENT" && \
-   ! grep -q '@search-right-ok:' <<<"$CONTENT"; then
+if _r3_has 'placeholder="Search' 'placeholder="搜尋' && grep -qE '(flex-1[^>]*/>|ml-auto)[^<]{0,80}<(DS\.)?Input[^>]{0,200}placeholder="(Search|搜尋)' <<<"$CODE_CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 業務 search(過濾當前檢視)被 spacer 推到最右 → 歸業務層與其他操作同區(action-bar.spec.md「Search 的角色判斷」;無標題 toolbar 業務層靠左,同檔「二、標準結構」)。工具型跨頁 search 置最右合法 → @search-right-ok: <rationale>\n"
 fi
 # C11 dialog chrome 雙 X:DialogHeader 之後 250 字窗內手放 startIcon={X} 且窗內無 actions=
 # (DialogHeader 自帶 Close;header 操作走 actions slot — action-bar.spec.md「五、分隔線規則」誤觸保護)。
 DH_WIN=''
 _r3_has DialogHeader && DH_WIN=$(echo "$CODE_CONTENT" | grep -oE '<(DS\.)?DialogHeader.{0,250}' || true)  # BSD grep bound 上限 255
-if [ -n "$DH_WIN" ] && grep -qE 'startIcon=\{X\}' <<<"$DH_WIN" && ! grep -q 'actions=' <<<"$DH_WIN" && \
-   ! grep -q '@dialog-chrome-ok:' <<<"$CONTENT"; then
+if [ -n "$DH_WIN" ] && grep -qE 'startIcon=\{X\}' <<<"$DH_WIN" && ! grep -q 'actions=' <<<"$DH_WIN"; then
   VIOLATIONS="${VIOLATIONS}  - DialogHeader 內手放 X 關閉鈕(DialogHeader 已自帶 Close = 雙 X)→ header 操作走 actions slot(自動 ButtonDivider 分隔,action-bar.spec.md「五、分隔線規則」誤觸保護)。特例 → @dialog-chrome-ok: <rationale>\n"
 fi
 # C7 SelectMenu 直用:觸發點是欄位 → 用 <Select> / <Combobox> / <PeoplePicker>;觸發點是按鈕 → 可直接用
@@ -867,8 +914,7 @@ fi
 if _r3_has Chevron && grep -qE 'Chevron(Down|Right|Up)' <<<"$CODE_CONTENT" && \
    grep -q 'justify-between' <<<"$CODE_CONTENT" && \
    grep -qE '<button\b|onClick=' <<<"$CODE_CONTENT" && \
-   ! grep -q 'SectionHeader' <<<"$CODE_CONTENT" && \
-   ! grep -q '@section-header-ok:' <<<"$CONTENT"; then
+   ! grep -q 'SectionHeader' <<<"$CODE_CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 手刻可收合 section 標題列(Chevron + justify-between + 可點)→ 抽共用 SectionHeader 元件並照 item-anatomy.spec.md「可收合 section header 組合 canonical」(chevron = title 後 suffix inline action / desc 用 item-gap token / endSlot 垂直置中;WM SectionHeader 錨例)。非 section 標題語義 → @section-header-ok: <rationale>\n"
 fi
 # C19 兩欄 dialog 共用捲軸(2026-07-10 user 拍板:兩欄是組合非元件;組合鐵律 = 各欄自帶
@@ -877,8 +923,7 @@ fi
 if _r3_has DialogBody DialogContent && grep -qE '<(DS\.)?Dialog(Body|Content)\b' <<<"$CODE_CONTENT" && \
    grep -q 'border-l' <<<"$CODE_CONTENT" && \
    grep -qE 'className=("[^"]*|\{[^}]*)flex' <<<"$CODE_CONTENT" && \
-   [ "$(echo "$CODE_CONTENT" | grep -o '<ScrollArea' | wc -l | tr -d ' ')" -lt 2 ] && \
-   ! grep -q '@two-pane-dialog-ok:' <<<"$CONTENT"; then
+   [ "$(echo "$CODE_CONTENT" | grep -o '<ScrollArea' | wc -l | tr -d ' ')" -lt 2 ]; then
   VIOLATIONS="${VIOLATIONS}  - 兩欄 dialog(border-l 欄分隔)但 ScrollArea < 2 = 共用單一捲軸 → 各欄自帶 <ScrollArea> 獨立捲(overlay-surface.spec.md「兩欄 dialog 組合 canonical」;archetype = WM WorkItemDetailDialog / FileViewer InfoPanel)。非兩欄語義 → @two-pane-dialog-ok: <rationale>\n"
 fi
 # C12 Field family 硬寬:Select/Combobox/DatePicker/PeoplePicker 帶 w-N / w-[Npx] 硬寬
@@ -1009,7 +1054,7 @@ if [ "$HEADER_SIZE_HITS" = '__PARSE_FAILED__' ]; then
   printf '🚨 GOVERNANCE_INTEGRITY: header control size parser failed\n' >&2
   exit 70
 fi
-if [ -n "$HEADER_SIZE_HITS" ] && ! grep -q '@header-control-size-ok:' <<<"$CONTENT"; then
+if [ -n "$HEADER_SIZE_HITS" ]; then
   VIOLATIONS="${VIOLATIONS}  - header 內 field-height 控件明寫了 sm 以外的 size(md / lg …)→ 拿掉 size(標頭自動給 sm)或寫 size=\"sm\"(header-canonical.spec.md「4. Dismiss icon button」:header 內 field-height 控件一律 sm):$(printf '%s' "$HEADER_SIZE_HITS" | tr '\n' ';')。特例 → @header-control-size-ok: <rationale>\n"
 fi
 # C25 (BL-654). Only the ambiguous parameter case needs a scope check.
@@ -1063,13 +1108,12 @@ if [ "$DROPDOWN_ITEM_CONTROL" = '__PARSE_FAILED__' ]; then
   exit 70
 fi
 case " $DROPDOWN_ITEM_CONTROL " in *" hit "*) DROPDOWN_ITEM_ORIG=1 ;; *) DROPDOWN_ITEM_ORIG=0 ;; esac
-if [ "$DROPDOWN_ITEM_ORIG" = 1 ] && ! grep -q '@dropdown-item-control-ok:' <<<"$CONTENT"; then
+if [ "$DROPDOWN_ITEM_ORIG" = 1 ]; then
   VIOLATIONS="${VIOLATIONS}  - <DropdownMenuItem> 裡放 <Switch> / <Checkbox>(badge= / tag= / 子元素)→ 改用 <DropdownMenuCheckboxItem checked onCheckedChange>:單獨一個即時生效的設定(例:全寬顯示)加 indicator=\"switch\"(列尾開關外觀),一組裡挑幾個用預設勾選外觀(checkbox.spec.md「選單裡」;dropdown-menu.spec.md「禁止事項」item 內不放獨立互動元素)。特例 → @dropdown-item-control-ok: <rationale>\n"
 fi
 case " $DROPDOWN_ITEM_CONTROL " in *" ext "*)
-  if ! grep -q '@dropdown-item-control-ok:' <<<"$CONTENT"; then
     VIOLATIONS="${VIOLATIONS}  - 選單列(DropdownMenuItem / CheckboxItem / RadioItem / SubTrigger)裡放獨立互動元素(Switch / Checkbox / Button / <button>)→ 列本身就是互動單位:開關用 <DropdownMenuCheckboxItem>(要開關外觀加 indicator=\"switch\"),單選用 <DropdownMenuRadioItem>,動作就是那一列的 onSelect(dropdown-menu.spec.md「禁止事項」:不要在 item 內放獨立互動元素(如 Button、Switch))。特例 → @dropdown-item-control-ok: <rationale>\n"
-  fi ;;
+  ;;
 esac
 
 # C26–C31(BL-712 / BL-654)、C35–C37(BL-885 / BL-886 / BL-997),0.1.0-beta.168:「規格已寫明、看文字就判得出」的寫法,一支分析器跑完
@@ -1110,7 +1154,7 @@ esac
 #   C37 「更多」鈕畫了框(BL-997):<Button> 只有三點圖示、沒有字,variant 寫 primary / secondary / tertiary → 紅
 #       (action-bar.spec.md「六、溢出選單」:預設無框;產品有自己的理由,在那一顆上面寫 @ds-misuse-allow: 就放行)。本來就可以有框的不判:有字的「更多 ▾」、寫著目前值的選單鈕、
 #       SplitButton 的箭頭。橫的三點也用來省略路徑與頁碼(props-naming.md),名稱說它是更多 / 操作才判。
-# 豁免(整檔,理由必填):@footer-cancel-variant-ok: / @size-param-classname-ok: / @empty-value-ok: / @submit-disabled-ok: / @landmark-muted-ok: /
+# 豁免(只放行那一處:同一行,或緊接的下一行):@footer-cancel-variant-ok: / @size-param-classname-ok: / @empty-value-ok: / @submit-disabled-ok: / @landmark-muted-ok: /
 #   @form-validation-ok:(C31 與 handcraft-form-validation 共用)。C35–C37 沒有自己的標記,用只放行那一處的 @ds-misuse-allow:
 # 分析器原始碼先讀進變數再交給 python3(不寫成 $( … <<'PY' ):macOS 內建 bash 3.2 掃 $( ) 時會把 heredoc 內容裡落單的
 # 引號 / 括號當成 shell 語法,整支 hook 語法錯誤(實測 2026-12-19)。
@@ -1869,28 +1913,28 @@ if grep -q '^C27-UNMEASURED:' <<<"$JSX_RULE_HITS"; then
   exit 70
 fi
 _JSX_LIST() { grep "^$1:" <<<"$JSX_RULE_HITS" | cut -d: -f2- | sed -E 's/^([0-9]+):/第 \1 行 /' | paste -sd';' - ; }
-if grep -q '^C7:' <<<"$JSX_RULE_HITS" && ! grep -q '@selectmenu-direct-ok:' <<<"$CONTENT"; then
+if grep -q '^C7:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - <SelectMenu> 直用但觸發點不是按鈕(select-menu.spec.md「何時用」:觸發點是欄位 → 用 <Select> / <Combobox> / <PeoplePicker>,欄位的標籤、錯誤、清除鈕都在它們身上;按鈕觸發才直接用,children = <Button>)。極特例 → @selectmenu-direct-ok: <rationale>\n"
 fi
-if grep -q '^C12:' <<<"$JSX_RULE_HITS" && ! grep -q '@field-width-ok:' <<<"$CONTENT"; then
+if grep -q '^C12:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - Field 家族控件 className 硬寬(w-N / w-[Npx])→ 用 width=\"hug\"(內容自適)或預設 fill(field-controls.spec.md「寬度」;WM 詳情 metadata 全 hug 拍板錨例)。特例 → @field-width-ok: <rationale>\n"
 fi
-if [ "$C18_HIT" = 0 ] && grep -q '^C18:' <<<"$JSX_RULE_HITS" && ! grep -q '@count-in-label-ok:' <<<"$CONTENT"; then
+if [ "$C18_HIT" = 0 ] && grep -q '^C18:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}${C18_MSG}"
 fi
 if grep -q '^C20:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - 手刻 underline 連結字 → 句子裡的連結用 <Button variant=\"link\" inline asChild> 包 <a href>(底線與滑過換色由元件給,button.spec.md「連結的三種樣子」);dropzone 連結走 <FileUpload> children slot\n"
 fi
-if grep -q '^C26:' <<<"$JSX_RULE_HITS" && ! grep -q '@footer-cancel-variant-ok:' <<<"$CONTENT"; then
+if grep -q '^C26:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - 對話框 / 側板頁尾的取消、返回、關閉鈕明寫了 tertiary 以外的 variant($(_JSX_LIST C26))→ 只是離開:拿掉 variant(Button 預設 tertiary)或寫 variant=\"tertiary\";代表做完了(流程最後一步):留著 primary,字改成「完成」「Done」「知道了」(button.spec.md「離開、做完、往前」;action-bar.spec.md「常見應用」Dialog Cancel / Back = tertiary)。特例 → @footer-cancel-variant-ok: <rationale>\n"
 fi
-if grep -q '^C27:' <<<"$JSX_RULE_HITS" && ! grep -q '@size-param-classname-ok:' <<<"$CONTENT"; then
+if grep -q '^C27:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - 元件有尺寸參數卻用 className 改同一軸($(_JSX_LIST C27))→ 改傳那個參數(例:<DialogContent width={440}> / width=\"sm\";<Avatar size={36}>;width=\"fill\" / \"hug\");收數字的(浮層、頭像這類)照舊可以是任意數字,只收 fill / hug 的(Button、SegmentedControl 的 width)不收數字,要變高矮改 size(props-naming.md「尺寸參數」;實測 <Avatar className=\"size-9\"> 外框 36、可見圓 32,破 avatar.spec.md「外框 = 可見圓」;<DialogContent className=\"max-w-[440px]\"> 量到 480 寬,className 沒作用)。特例 → @size-param-classname-ok: <rationale>\n"
 fi
-if grep -q '^C28:' <<<"$JSX_RULE_HITS" && ! grep -q '@empty-value-ok:' <<<"$CONTENT"; then
+if grep -q '^C28:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - 空值自己寫 'N/A' / '—'($(_JSX_LIST C28))→ 傳 null / undefined / 空字串,元件自動顯示半形「-」(field-controls.spec.md「null / undefined 值」user 原話:表格不可編輯格、單獨不可編輯 display、readonly 的空值都用 \"-\";description-list.spec.md「空值呈現」)。特例 → @empty-value-ok: <rationale>\n"
 fi
-if grep -q '^C30:' <<<"$JSX_RULE_HITS" && ! grep -q '@landmark-muted-ok:' <<<"$CONTENT"; then
+if grep -q '^C30:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - 版面區塊(aside / nav / header / main / section / footer 或地標 role)整塊塗 bg-muted($(_JSX_LIST C30))→ bg-muted 只給「還沒準備好 / 不可操作 / placeholder」的靜態面(color.spec.md「Static Subtle Background」判斷法);一般側欄 / 區塊用 bg-surface 或不塗底,分隔用 border-divider(overlay-surface.spec.md 兩欄:右欄 <aside> 自持 border-l border-divider)。特例 → @landmark-muted-ok: <rationale>\n"
 fi
 if grep -q '^C35:' <<<"$JSX_RULE_HITS"; then
@@ -1902,10 +1946,10 @@ fi
 if grep -q '^C37:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - 「更多」鈕(只有三點圖示)畫了框($(_JSX_LIST C37))→ 預設不畫框,旁邊的鈕有框不是理由:拿掉 variant(只有圖示的 Button 預設無框)或寫 variant=\"text\"。這一顆真的有理由要框 → 在它上面寫 @ds-misuse-allow: <理由>,就放行(action-bar.spec.md「六、溢出選單」)。圖示用直的 MoreVertical。\n"
 fi
-if grep -q '^C31:' <<<"$JSX_RULE_HITS" && ! grep -q '@form-validation-ok:' <<<"$CONTENT"; then
+if grep -q '^C31:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - 送出時欄位沒填用 Toast 擋($(_JSX_LIST C31))→ 欄位錯誤顯示在欄位下方(Field error),不用 Toast(toast.spec.md「何時不用」欄位級驗證錯誤;form-validation.spec.md「需要填的欄位只有一個」行為「按下時在欄位下方顯示錯誤…不用 Toast」);用 useFormValidation 接 Field。伺服器回錯、送出成功的 Toast 不在此列。特例 → @form-validation-ok: <rationale>\n"
 fi
-if grep -q '^C29:' <<<"$JSX_RULE_HITS" && ! grep -q '@submit-disabled-ok:' <<<"$CONTENT"; then
+if grep -q '^C29:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - 表單送出鈕手寫停用條件 disabled={…trim()…}($(_JSX_LIST C29))→ useFormValidation({ soleRequiredField: '<那一欄>' }) 後接 disabled={form.submitDisabled}(form-validation.spec.md「需要填的欄位只有一個」寫法)。特例 → @submit-disabled-ok: <rationale>\n"
 fi
 fi
