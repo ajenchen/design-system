@@ -190,7 +190,7 @@ const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.
 const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 4) || 4)
 /**
  * `--shard=<k>/<n>`(selftest):只跑 MUTANTS 裡索引 % n === k 的那一片(CI 分幾格看 ci.yml 的 matrix;寫法同 escape-and-focus-contract)。
- * 不分片時 67 個對照組在 CI 跑滿 25 分被切掉(run 51545745600)。
+ * 不分片時 66 個對照組在 CI 跑滿 25 分被切掉(run 51545745600)。
  * 基準(一趟完整判定)只在第 0 片跑;每一片都驗「自己的突變剛好紅它的 expectRed」。覆蓋率改成靜態驗:每一條契約列都必須在某個突變的
  * expectRed 裡,由第 0 片驗。片數與 matrix 對不對得上由 ci-workflow-scope.test.mjs 守。不給 = 一片跑全部。
  */
