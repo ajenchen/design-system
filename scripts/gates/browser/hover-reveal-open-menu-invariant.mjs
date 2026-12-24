@@ -3,6 +3,7 @@
 // @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#互動狀態 「`ItemInlineActionButton` 認自己身上的 `aria-haspopup` + `aria-expanded="true"`」
 // @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#互動狀態 「**原位換成轉圈**:圖示換成同大小的 `CircularProgress`,位置不動」
 // @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#互動狀態 「**滑過才出現的,轉圈時常駐**,做完才恢復滑過才出現」
+// @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#互動狀態 「**轉圈時它的 `aria-label` 與提示一起換成正在做的事**」
 // @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#互動狀態 「**從 ⋯ 選單按的 → 選單關上後由那顆 ⋯ 轉圈**」
 // ═══════════════════════════════════════════════════════════════════════════
 // 滑過才出現的列尾動作,在它自己開的選單開著時不消失(BL-173,2026-12-02)
@@ -35,6 +36,7 @@
 //
 // 第三題(2026-12-24,BL-970):列尾按鈕做的事還在跑(同 spec「處理中」)。側欄直接按那一顆、樹從 ⋯ 選單按,各一:
 //   真的按下去 → 圖示原位換成同大小的轉圈、列首圖示與文字不動 → 再按沒反應 → 指標離開仍看得見、文字讓位 → 做完圖示回來、按鈕收起。
+//   名稱與提示:⋯ 換成正在做的事、做完換回;直接按的那顆不換。
 //
 // Run: `node scripts/gates/browser/hover-reveal-open-menu-invariant.mjs [--selftest]`(要 storybook-static)
 //
@@ -116,11 +118,15 @@ export function judgeBusy(rows, expected) {
   const bad = []
   if (!Array.isArray(rows) || rows.length !== expected) return [`處理中:量到 ${rows?.length ?? 0} 顆(應 ${expected})`]
   const near = (a, b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= 0.5
-  for (const { name, before, busy, away, again, after } of rows) {
+  for (const { name, renames, tip, before, busy, away, again, after } of rows) {
     if (!before || !busy || !away || !after) { bad.push(`${name}:沒量到(${!before ? '按之前' : !busy ? '按下後沒有變成處理中' : !away ? '移開後' : '做完後沒有恢復'})`); continue }
     if (before.spinner) bad.push(`${name}:還沒按就在轉圈`)
     if (!busy.spinner || busy.icon) bad.push(`${name}:圖示沒有原位換成轉圈`)
     else if (!near(busy.spinner, before.icon) || !near(busy.x, before.x)) bad.push(`${name}:轉圈(x ${busy.x}、寬 ${busy.spinner})跟原本的圖示(x ${before.x}、寬 ${before.icon})不同位置或不同大小`)
+    if (!tip) bad.push(`${name}:處理中滑過按鈕沒出現提示(沒量到)`)
+    else if (tip !== busy.name) bad.push(`${name}:處理中提示「${tip}」跟名稱「${busy.name}」不同一句`)
+    if (renames ? busy.name === before.name : busy.name !== before.name) bad.push(`${name}:處理中名稱「${busy.name}」${renames ? '沒有換成正在做的事' : '不該換'}`)
+    if (after.name !== before.name) bad.push(`${name}:做完後名稱是「${after.name}」,沒有換回「${before.name}」`)
     if (!busy.rowIcon || !near(busy.labelX, before.labelX)) bad.push(`${name}:列首圖示或文字動了`)
     if (!(away.opacity === 1 && away.width >= before.icon - 0.5)) bad.push(`${name}:指標離開後看不到轉圈(透明度 ${away.opacity}、寬 ${away.width})`)
     if (!away.clear) bad.push(`${name}:指標離開後文字沒有讓位給轉圈`)
@@ -130,8 +136,9 @@ export function judgeBusy(rows, expected) {
   }
   return bad
 }
-const LOOK = (o = {}) => ({ x: 200, icon: 16, spinner: 0, labelX: 40, rowIcon: true, opacity: 1, width: 16, clear: true, ...o })
-const BUSY = (o = {}) => ({ name: '側欄', before: LOOK(), busy: LOOK({ icon: 0, spinner: 16 }), away: LOOK({ icon: 0, spinner: 16 }), again: 0, after: LOOK({ opacity: 0, width: 0 }), ...o })
+const LOOK = (o = {}) => ({ name: '重新同步', x: 200, icon: 16, spinner: 0, labelX: 40, rowIcon: true, opacity: 1, width: 16, clear: true, ...o })
+const BUSY = (o = {}) => ({ name: '側欄', renames: false, tip: '重新同步', before: LOOK(), busy: LOOK({ icon: 0, spinner: 16 }), away: LOOK({ icon: 0, spinner: 16 }), again: 0, after: LOOK({ opacity: 0, width: 0 }), ...o })
+const MENU = (o = {}) => BUSY({ renames: true, tip: '正在重新同步', before: LOOK({ name: '更多操作' }), busy: LOOK({ name: '正在重新同步', icon: 0, spinner: 16 }), after: LOOK({ name: '更多操作', opacity: 0, width: 0 }), ...o })
 const BUSY_TABLE = [
   ['處理中:正確形狀', [BUSY(), BUSY()], true],
   ['處理中:按了沒有任何變化(修前形狀)', [BUSY({ busy: null, away: null }), BUSY()], false],
@@ -142,6 +149,11 @@ const BUSY_TABLE = [
   ['處理中:還按得動', [BUSY({ again: 1 }), BUSY()], false],
   ['處理中:做完還在轉', [BUSY({ after: LOOK({ icon: 0, spinner: 16 }) }), BUSY()], false],
   ['處理中:少一顆', [BUSY()], false],
+  ['處理中:⋯ 換成正在做的事、做完換回', [BUSY(), MENU()], true],
+  ['處理中:⋯ 名稱與提示都還是「更多操作」(user 截圖那張)', [BUSY(), MENU({ busy: LOOK({ name: '更多操作', icon: 0, spinner: 16 }), tip: '更多操作' })], false],
+  ['處理中:⋯ 只換名稱、提示沒換', [BUSY(), MENU({ tip: '更多操作' })], false],
+  ['處理中:⋯ 做完沒換回', [BUSY(), MENU({ after: LOOK({ name: '正在重新同步', opacity: 0, width: 0 }) })], false],
+  ['處理中:沒量到提示', [BUSY(), MENU({ tip: null })], false],
 ]
 function selftest() {
   let f = 0
@@ -211,13 +223,13 @@ const HELD_CASES = [
 ]
 // 第三題:side = 直接按那一顆;tree = 從 ⋯ 選單按,由 ⋯ 轉圈
 const BUSY_CASES = [
-  { name: '側欄列尾按鈕', id: 'design-system-components-sidebar-展示--row-sync', row: '[data-sidebar="menu-item"]', text: '團隊行事曆', button: '重新同步', menuItem: null },
-  { name: '樹的列尾 ⋯', id: 'design-system-components-treeview-展示--row-sync', row: '[data-tree-row]', text: '場地報價', button: '更多操作', menuItem: '重新同步' },
+  { name: '側欄列尾按鈕', id: 'design-system-components-sidebar-展示--row-sync', row: '[data-sidebar="menu-item"]', text: '團隊行事曆', button: 'button[aria-label="重新同步"]', menuItem: null },
+  { name: '樹的列尾 ⋯', id: 'design-system-components-treeview-展示--row-sync', row: '[data-tree-row]', text: '場地報價', button: 'button[aria-haspopup="menu"]', menuItem: '重新同步' },
 ]
 // 頁內量尺:等那顆按鈕變成 want 的那一格就量(不靠固定等待搶在做完之前)。轉圈一直在轉 → 量 offsetWidth,不量旋轉中的外框
 const busyLook = (c, want) => pg.waitForFunction(({ row, text, button, want }) => {
   const el = [...document.querySelectorAll(`#storybook-root ${row}`)].filter((r) => r.textContent.includes(text)).pop()
-  const btn = el?.querySelector(`button[aria-label="${button}"]`)
+  const btn = el?.querySelector(button)
   if (!btn || (btn.getAttribute('aria-busy') === 'true') !== want) return null
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
   let node = walker.nextNode()
@@ -228,7 +240,7 @@ const busyLook = (c, want) => pg.waitForFunction(({ row, text, button, want }) =
   let opacity = 1, width = b.width
   for (let n = btn; n && n !== el; n = n.parentElement) { opacity = Math.min(opacity, Number(getComputedStyle(n).opacity)); if (getComputedStyle(n).overflowX === 'hidden') width = Math.min(width, n.getBoundingClientRect().width) }
   return {
-    x: b.left - left, icon: btn.querySelector('svg.lucide')?.getBoundingClientRect().width ?? 0, spinner: btn.querySelector('.animate-spin')?.offsetWidth ?? 0,
+    name: btn.getAttribute('aria-label'), x: b.left - left, icon: btn.querySelector('svg.lucide')?.getBoundingClientRect().width ?? 0, spinner: btn.querySelector('.animate-spin')?.offsetWidth ?? 0,
     labelX: label.left - left, rowIcon: [...el.querySelectorAll('svg.lucide')].some((s) => !s.closest('button[aria-label]') && !/chevron/.test(s.getAttribute('class'))),
     opacity, width, clear: box.right <= b.left + 0.5,
   }
@@ -246,7 +258,7 @@ try {
   for (const c of BUSY_CASES) {
     await openStory(pg, `${sv.origin}/iframe.html?id=${c.id}&viewMode=story`, { waitFor: `#storybook-root ${c.row}`, settleFrames: 6, notFound: sv.notFound })
     const row = pg.locator(`#storybook-root ${c.row}`).filter({ hasText: c.text }).last()
-    const button = row.locator(`button[aria-label="${c.button}"]`)
+    const button = row.locator(c.button)
     await row.hover()
     await frames()
     const before = await busyLook(c, false)
@@ -255,6 +267,9 @@ try {
     if (c.menuItem) await pg.getByRole('menuitem', { name: c.menuItem }).click()
     await row.hover()
     const busy = await busyLook(c, true)
+    // 提示要在再按之前量:按下去提示會收
+    await button.hover()
+    const tip = busy ? await pg.waitForSelector('[role="tooltip"]', { state: 'attached', timeout: 1500 }).then((t) => t.textContent(), () => null) : null
     // 再按一次(不等可按:它就是要按不動)。算完成通知的則數:多一則 = 又觸發了
     if (busy) await button.click({ force: true })
     const pressGap = Date.now() - pressedAt
@@ -269,7 +284,7 @@ try {
     // 真的又觸發的話,第二則通知會晚「兩次按的間隔」才出來:等過那段再數
     await pg.waitForTimeout(pressGap + 300)
     const toasts = await pg.locator('[data-sonner-toast]').filter({ hasText: `「${c.text}」已同步` }).count()
-    busyRows.push({ name: c.name, before, busy, away, again: reopened + (after ? toasts - 1 : 0), after })
+    busyRows.push({ name: c.name, renames: !!c.menuItem, tip, before, busy, away, again: reopened + (after ? toasts - 1 : 0), after })
   }
   for (const c of HELD_CASES) {
     await openStory(pg, `${sv.origin}/iframe.html?id=${c.id}&viewMode=story`, { waitFor: c.trigger, settleFrames: 6, notFound: sv.notFound })

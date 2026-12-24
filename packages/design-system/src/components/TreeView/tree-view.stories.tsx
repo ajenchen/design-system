@@ -875,6 +875,7 @@ export const RowActions: Story = {
 const SYNC_DELAY = 2500
 const SyncRowMenu = ({ name }: { name: string }) => {
   const [syncing, setSyncing] = React.useState(false)
+  const label = syncing ? '正在重新同步' : '更多操作'
   const sync = () => {
     setSyncing(true)
     setTimeout(() => { setSyncing(false); toast({ variant: 'success', title: `「${name}」已同步` }) }, SYNC_DELAY)
@@ -884,10 +885,10 @@ const SyncRowMenu = ({ name }: { name: string }) => {
       <Tooltip>
         <DropdownMenuTrigger asChild>
           <TooltipTrigger asChild>
-            <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" loading={syncing} />
+            <ItemInlineActionButton icon={MoreVertical} aria-label={label} loading={syncing} />
           </TooltipTrigger>
         </DropdownMenuTrigger>
-        <TooltipContent>更多操作</TooltipContent>
+        <TooltipContent>{label}</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end">
         <DropdownMenuItem startIcon={RefreshCw} onClick={sync}>重新同步</DropdownMenuItem>
@@ -899,7 +900,7 @@ const SyncRowMenu = ({ name }: { name: string }) => {
 
 export const RowSync: Story = {
   name: '重新同步一列',
-  parameters: { docs: { description: { story: '滑過「場地報價」，從「更多操作」選「重新同步」。選單關上後，那顆按鈕會原地轉圈，做完才恢復。' } } },
+  parameters: { docs: { description: { story: '滑過「場地報價」，從「更多操作」選「重新同步」。選單關上後，那顆按鈕會原地轉圈，提示換成「正在重新同步」，做完才恢復。' } } },
   render: () => (
     <>
       <Toaster />
