@@ -1250,8 +1250,12 @@ test('BL-773 量不到也要記:必修數要數字或有理由的量不到;沒�
       const out = cli(...record, ...extra)
       assert.notEqual(out.status, 0); assert.match(out.stderr, why); assert.equal(ledger().merges.length, 0, '拒寫 = 帳本沒動')
     }
+    // G-09:記帳後點名快到了或過了、還沒做完的說好時間(過了的那件點名;還早的不出聲)
+    const promise = (id, to) => ({ version: '9.9.9', id, what: `說好的事情 ${id}`, due: { from: to, to }, saidAt: '2026-12-01T00:00Z', doneAt: null })
+    writeFileSync(ledgerFile, `${JSON.stringify({ schemaVersion: 1, merges: [], promises: [promise('late', '2026-12-02T00:00Z'), promise('early', '2999-01-01T00:00Z')] })}\n`)
     const wrote = cli(...record, '--no-transcript=對話紀錄在另一台電腦', '--required-fixes-unmeasured=b:原始核對報告不在這台電腦')
     assert.equal(wrote.status, 0, wrote.stderr); assert.match(wrote.stdout, /花費全部記量不到:對話紀錄在另一台電腦/)
+    assert.deepEqual(wrote.stdout.split('\n').filter((line) => line.includes('🔔')).map((line) => /「(.+?)」/.exec(line)?.[1]), ['說好的事情 late'])
     const [entry] = ledger().merges
     assert.deepEqual([entry.coordinator, entry.contextCost, entry.unmeasured, entry.covers.length], [null, null, { transcript: '對話紀錄在另一台電腦' }, 1])
     assert.deepEqual(entry.packages.map((pkg) => [pkg.name, pkg.tokens, pkg.unmeasured, pkg.requiredFixes, pkg.requiredFixesUnmeasured]), [['a', null, ['transcript'], 4, undefined], ['b', null, ['transcript'], null, '原始核對報告不在這台電腦']])

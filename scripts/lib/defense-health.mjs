@@ -70,6 +70,9 @@
 // @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`」
 // @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「核對在最後一包合回後做;沒有這一版的紀錄、基準漏看任一包、有一句目標沒達標、或缺口接手項這一版沒 done 也沒有 user 原話同意延後 → `release:auto` 合併前停,點名不放行(判定與鍵:`scripts/lib/defense-health.mjs` 檔頭)」
 // @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「還沒給使用者看過的不是 0 → `release:auto` 合併前停,點名不放行」
+// 說好的時間快到或過了的提醒(G-09;promiseReadings notice、formatPromiseNotice):
+// @implements packages/design-system/ds-canonical/rules/work-process.md#說好的時間 「離說好的時間不到 20 分或已經過了、還沒做完」
+// @implements packages/design-system/ds-canonical/rules/work-process.md#說好的時間 「`npm run release:status` 與合回點記帳時會提醒」
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -101,6 +104,8 @@ export const DEFENSE_ESCALATE_NON_GREEN_STREAK = 2
 /** 排程連續幾次沒綠起,只點名那支 workflow 不夠,要點名「最近一次」紅在哪(scheduleCauses)。 */
 // @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md 「連續 3 次排程沒綠起,點名還要對得上最近一次紅在哪」
 export const DEFENSE_CAUSE_NON_GREEN_STREAK = 3
+/** 說好的時間剩不到幾分鐘、還沒做完,就提醒先告訴使用者(promiseReadings notice)。@value-source: packages/design-system/ds-canonical/rules/work-process.md 「離說好的時間不到 20 分」 */
+export const PROMISE_NOTICE_MINUTES = 20
 /** 分支上幾個修正 commit 沒做相似 bug 掃描就列出 /scan-similar-bugs。@value-source: packages/design-system/ds-canonical/rules/meta-patterns.md:33 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 */
 export const SCAN_SIMILAR_BUGS_FIX_COMMITS = 2
 /** 深度稽核多久沒跑就列出(AGENTS.md 稽核表 Tier 3「超過 90 天沒跑」與技能那一句同一個數;改值時兩處與這裡一起改)。 */
@@ -3571,24 +3576,35 @@ export function formatReleaseCadenceLines(cadence) {
  * 有沒有趕上說好的時間(純函式;G-09;只印不擋)。promises = 合回點帳本 promises(寫入者與形狀 → scripts/tools/agent-token-readback.mjs 檔頭「說好的時間」)。
  * 每一筆照它自己的 due.to 判;同一件事改過期的,真的做完的時間寫在最後一筆,前面每一筆都用它判 —— 改期不會讓舊的那次變成沒說過。
  * 做完:不晚於 due.to = 趕上,晚了記差幾分鐘;沒做完:還沒過 due.to = 還沒到,過了 = 晚了(算到現在、done: false)。
+ * notice = 現在就該告訴使用者的:還沒做完、離說好的時間不到 PROMISE_NOTICE_MINUTES 分或已經過了。同一件事只看最後說的那個時間 ——
+ * 記了改期 = 已經說過新的時間,舊的那次照樣算晚、不再提醒。
  * 這一版一筆都沒有 → null(讀者印量不到,不當成趕上)。
  */
 export function promiseReadings({ promises, version, now = new Date() }) {
   const rows = (Array.isArray(promises) ? promises : []).filter((row) => row?.version === version)
   if (!rows.length) return null
   const judged = rows.map((row) => {
-    const doneAt = rows.findLast((item) => item.id === row.id)?.doneAt ?? null
-    const minutes = Math.round(((doneAt ? Date.parse(doneAt) : now.getTime()) - Date.parse(row.due.to)) / 60_000)
-    return { id: row.id, what: row.what, done: Boolean(doneAt), minutes, state: minutes > 0 ? 'late' : doneAt ? 'kept' : 'waiting' }
+    const last = rows.findLast((item) => item.id === row.id)
+    const doneAt = last.doneAt ?? null
+    const over = (doneAt ? Date.parse(doneAt) : now.getTime()) - Date.parse(row.due.to)
+    const minutes = Math.round(over / 60_000)
+    return { id: row.id, what: row.what, to: row.due.to, done: Boolean(doneAt), minutes, state: minutes > 0 ? 'late' : doneAt ? 'kept' : 'waiting', notify: row === last && !doneAt && over > -PROMISE_NOTICE_MINUTES * 60_000 }
   })
   const late = judged.filter((row) => row.state === 'late').sort((a, b) => b.minutes - a.minutes)
-  return { total: rows.length, moved: rows.length - new Set(rows.map((row) => row.id)).size, kept: judged.filter((row) => row.state === 'kept').length, waiting: judged.filter((row) => row.state === 'waiting').length, late }
+  return {
+    total: rows.length, moved: rows.length - new Set(rows.map((row) => row.id)).size, kept: judged.filter((row) => row.state === 'kept').length, waiting: judged.filter((row) => row.state === 'waiting').length, late,
+    notice: judged.filter((row) => row.notify).map(({ id, what, to, minutes }) => ({ id, what, to, minutes })),
+  }
+}
+const minutesText = (minutes) => (minutes < 60 ? `${minutes} 分` : `${Math.round(minutes / 6) / 10} 小時`)
+/** 該告訴使用者的那幾行(release:status「這一版走到哪」與 --record 記帳後印同一份);沒有要提醒的 = 空的。 */
+export function formatPromiseNotice(readings) {
+  return (readings?.notice ?? []).map((row) => `   🔔 說好的時間${row.minutes > 0 ? `已經過了 ${minutesText(row.minutes)}` : `只剩 ${minutesText(-row.minutes)}`},還沒做完:「${row.what}」(說好 ${row.to})—— 協調者先告訴使用者新的時間與原因,記成改期(node scripts/tools/agent-token-readback.mjs --promise=${row.id} … --reason=<為什麼改>),再從加人、並行、換順序選;先不做哪幾項只能由使用者決定(work-process.md「說好的時間」)`)
 }
 function formatPromiseLine(readings) {
   if (!readings) return '      說好的時間:量不到(這一版沒有紀錄)'
   const { late } = readings
-  const span = (minutes) => (minutes < 60 ? `${minutes} 分` : `${Math.round(minutes / 6) / 10} 小時`)
-  return `      說好的時間:說好 ${readings.total} 次(其中改期 ${readings.moved} 次)、趕上 ${readings.kept} 次、晚了 ${late.length} 次${late.length ? `(${late.map((row) => `${row.what} 晚 ${span(row.minutes)}${row.done ? '' : ',還沒做完'}`).join('、')})` : ''}、還沒到 ${readings.waiting} 次`
+  return `      說好的時間:說好 ${readings.total} 次(其中改期 ${readings.moved} 次)、趕上 ${readings.kept} 次、晚了 ${late.length} 次${late.length ? `(${late.map((row) => `${row.what} 晚 ${minutesText(row.minutes)}${row.done ? '' : ',還沒做完'}`).join('、')})` : ''}、還沒到 ${readings.waiting} 次`
 }
 /**
  * 這一版走到哪(純函式;G-09;只印不擋)。全部從既有資料算,不多要人填:releasedAt = 上一版 tag 的時間;待辦正本(排這一版的 = scheduledVersionLabel、
@@ -3636,6 +3652,7 @@ export function formatVersionProgressLines(progress) {
     `      未結的從提出到現在:中位 ${n(asked.medianDays, ' 天')}${asked.oldest ? `、最久 ${asked.oldest.id} ${asked.oldest.days} 天` : ''}${asked.undated ? `、提出日期量不到 ${asked.undated} 項` : ''};最久的三包(含暫停):${progress.slowest.length ? progress.slowest.map((pkg) => `${pkg.name} ${pkg.hours} 小時`).join('、') : '量不到'}${progress.untimed ? `(另 ${progress.untimed} 包沒有時間,可能更久)` : ''}`,
     `      為什麼久:合回 ${ci.merges} 次、等 CI 合計至少 ${n(ci.waitHours, ' 小時')}(沒加的:整輪被下一次推送取消 ${ci.cancelled} 次、量不到 ${ci.unmeasured} 次);照這一版到現在的速度,未結的還要約 ${progress.open ? n(progress.etaDays, ' 天') : '0 天'}(推估,不含等 CI 與等使用者)`,
     formatPromiseLine(progress.promises),
+    ...formatPromiseNotice(progress.promises),
     ...formatReleaseCadenceLines(progress.cadence),
   ]
 }
