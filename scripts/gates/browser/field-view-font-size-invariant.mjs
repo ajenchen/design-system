@@ -42,7 +42,7 @@
  */
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
+import { closeBrowsersAtExit, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
 import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import {
   InstrumentError,
@@ -694,8 +694,11 @@ try {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 1
   } else {
-    throw error
+    // 非預期例外:印出來並判紅,不往外丟 —— 收尾可能直接結束行程,往外丟的例外會被吞掉(exit 0 = 假綠)
+    console.error(error)
+    process.exitCode = 1
   }
 } finally {
-  await browser?.close()
+  // 瀏覽器關不掉時最多等 5 秒(自己關要等 30 秒;這支本身就要兩分多鐘,多等 30 秒會貼到單支預算 3 分鐘)
+  await closeBrowsersAtExit([browser])
 }
