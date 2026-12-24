@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:3ae414cf9de3e042e079752a86c228188273584eca4d79a67066ea6129c8d0e1",
+      "hash": "sha256:3a1247cec62b232d6ea1a37ac4f18d09e66fdba6c8c0e3bb3bde7e66f5eb2c20",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:5d8a879669f93448df8ac08495fcf47c784c0809c345d9505cd0fc08012fad24",
+      "hash": "sha256:829f333599b5de7736a0965246205d4389e2c48982ab9efa0ccbdef30541e5d1",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132576,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:ab8bccc92a65aa4949cd182e736d08a255afb2809a927fd8ebc7046c6619a565",
+  "inputDigest": "sha256:8f6a2db282fe4bfe50dcab6770d7d0384a9c911df9193ba6b7791c7dd9ab8171",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:b07649db66d718cf9fdf40f4b7c73b98e8b34354d191446e902fcb047771c0e0",
+  "snapshotDigest": "sha256:ed66363abaf44500ba20da1f79e00b39af8f573fca25252acb7c09d2fab4af69",
   "sources": [
     {
       "hash": "sha256:a77806f9c7bef41e77e8e79a4b322a1f06170fba639a6b026a87b02f571b2bf9",
@@ -667,7 +667,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:4700ac4b38f3aec5f963d68768a961ef14d8d4826cd2d5e8acfc3f1780a4c50a",
+      "hash": "sha256:34586f4f5c172d11ea4fda7db3f4a1c0a59388cf3e33368be2b881cd898d6d77",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3038,7 +3038,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 3,
-      "hash": "sha256:60687ee4256209ffc58339137c24f6adb2c80f1924de81984c38cb1bb2a760ad",
+      "hash": "sha256:6de6f2c4de3b1e8ad7e14c3179bba0882986914a0446d36198bfd8c866e07fe9",
       "id": "provider-neutral-benchmark-policy",
       "mode": "0755",
       "ownerRepo": "design-system",

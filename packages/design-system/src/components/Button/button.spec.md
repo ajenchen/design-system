@@ -469,6 +469,7 @@ N/A(action trigger,無資料層)。
 - `data-table.spec.md`
 - `dropdown-menu.spec.md`
 - `element-anatomy.spec.md`
+- `field-control-group.spec.md`
 - `file-upload.spec.md`
 - `header-canonical.spec.md`
 - `item-anatomy.spec.md`
