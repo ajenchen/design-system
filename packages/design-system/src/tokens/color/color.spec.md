@@ -659,7 +659,7 @@ muted / secondary 的唯一住所。兩顆都是**平常就在**的淡灰底,差
 | `--overlay` | 對話框後面的遮罩 |
 | `--tooltip` | 提示框的深色底(不透明)|
 | `--chart-1` ~ `--chart-5` | 圖表的 5 個類別色(blue / purple / green / yellow / deep-orange),規則見下 |
-| `opacity-disabled` | 整塊變淡(0.45)。自己寫的元件何時用,見「兩種 disabled 策略:何時用哪個」;第三方元件(圖表、地圖)換不了內部顏色時,直接套在容器上,一併加 `pointer-events-none` |
+| `opacity-disabled` | 整塊變淡(0.45)。自己寫的元件何時用,見「兩種 disabled 策略:何時用哪個」;第三方元件(圖表、地圖)換不了內部顏色時,直接套在容器上,一併加 `cursor-not-allowed [&>*]:pointer-events-none`(同停用的評分,`../../components/Rating/rating.tsx`:容器自己也關掉指標的話,就出不了禁止符號) |
 
 `--chart-*`:
 
