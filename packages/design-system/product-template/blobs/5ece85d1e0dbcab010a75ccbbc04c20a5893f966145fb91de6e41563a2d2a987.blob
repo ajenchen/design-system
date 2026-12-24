@@ -13,8 +13,8 @@ const meta: Meta<typeof App> = {
     docs: {
       description: {
         component:
-          '產品的起點:側欄在左,主內容在右,標頭的標題就是側欄選中的那一項。' +
-          '換成自己的產品時改 `App.tsx` 三處:導覽項目 `NAV`、標頭右側的動作(`PageHeader` 的 `rightSlot`)、主內容的頁面;元件一律從 `@qijenchen/design-system` 匯入,不改套件裡的檔案。' +
+          '產品的起點:頂部那一列只放這一頁的標題與動作時,用這一種。' +
+          '換成自己的產品,照 `App.tsx` 開頭列的步驟改導覽項目、品牌、標頭動作、主內容與版面寬度;元件一律從 `@qijenchen/design-system` 匯入,不改套件裡的檔案。' +
           '要再開一個 app,執行 `npm run create-app <kebab-case-name>`。',
       },
     },

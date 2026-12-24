@@ -12,8 +12,8 @@ const meta: Meta<typeof PrimaryHeaderApp> = {
     docs: {
       description: {
         component:
-          '第二種起點:全站列橫跨頂部,品牌在左、帳號選單在右,側欄與主內容在它下方,主內容有自己的標題列。' +
-          '導覽與主內容跟 `App.tsx` 那一種相同,產品只留一種:要用這一種,把 `main.tsx` 改成 import `./PrimaryHeaderApp`,再刪掉 `App.tsx` 與 `App.stories.tsx`。' +
+          '另一種起點:帳號、通知、跨頁搜尋要放在整個產品共用的一條頂部列時,用這一種。' +
+          '產品只留一種起點:要用這一種,把 `main.tsx` 改成 import `./PrimaryHeaderApp`,再刪掉 `App.tsx` 與 `App.stories.tsx`。' +
           '元件一律從 `@qijenchen/design-system` 匯入,不改套件裡的檔案。',
       },
     },

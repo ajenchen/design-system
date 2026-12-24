@@ -1340,7 +1340,7 @@
     },
     {
       "path": "apps/template/src/App.stories.tsx",
-      "sha256": "8ed6170762dcd7d46221c90f548fe3501d21efb479c19114e1fc01a83243d7e6",
+      "sha256": "5ece85d1e0dbcab010a75ccbbc04c20a5893f966145fb91de6e41563a2d2a987",
       "mode": "644"
     },
     {
@@ -1360,7 +1360,7 @@
     },
     {
       "path": "apps/template/src/PrimaryHeaderApp.stories.tsx",
-      "sha256": "bdff8b53a2aad4c68786df052bfb6ae0cb8bc4d75e921e705b687be92f50a562",
+      "sha256": "ad5a47b7c7a5ea0763ee92d86d1763cf06c600b746f3c4afb65c13ed180ce68d",
       "mode": "644"
     },
     {
