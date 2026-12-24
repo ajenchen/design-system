@@ -71,7 +71,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { changedFiles, ciSteps, GLOBAL, importClosure, PRODUCT_INPUTS, scannableSource } from './ci-steps-for-changes.mjs'
+import { changedFiles, ciSteps, footprint, footprintHit, GLOBAL, importClosure, PRODUCT_INPUTS, scannableSource } from './ci-steps-for-changes.mjs'
 import { gateMetaLaneMemberBudgets, gateMetaMemberArgs, gateMetaMemberReported, isGateMember } from '../../lib/gate-meta-test-inventory.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
@@ -215,19 +215,27 @@ export function selectNightlyHarness(files, candidates, { closureOf = memberClos
 /** 夜間每一段怎麼跑的正本:改到 = 上一輪的結果是用別的跑法得到的 */
 const LANE_RUNNER = 'scripts/tools/run-gate-meta-tests.mjs'
 const NIGHTLY_WORKFLOW = '.github/workflows/governance-harnesses.yml'
+/** 夜間整套有哪幾段:讀時限表的 matrix(infra/governance/test/harness-registry.test.mjs 保證跟登記表算出來的段一樣;照登記表重算一次要 15 秒) */
+export const nightlyParts = () => {
+  const { jobs } = createRequire(import.meta.url)('yaml').parse(readFileSync(join(ROOT, NIGHTLY_WORKFLOW), 'utf8'))
+  const parts = Object.values(jobs).flatMap((job) => job.strategy?.matrix?.include ?? []).flatMap((row) => row.part ?? [])
+  if (!parts.length) throw new Error(`${NIGHTLY_WORKFLOW} 的 matrix 讀不到任何一段`)
+  return parts
+}
 const someFiles = (files) => `${files.slice(0, 3).join('、')}${files.length > 3 ? ` 等 ${files.length} 個` : ''}`
 /**
  * 夜間整套哪幾段要重跑、哪幾段可以引用上一輪(BL-055,0.1.0-beta.168)。長檢查先用整合分支跑一輪之後,最後候選只補跑受影響的段,靠這支算:
  *   - 不建 Storybook 的段(core 與拆出來的、不屬於任何 lane 的 non-meta 兩段):掃整個 repo 或靠路徑讀檔,import 看不出來 → 有改動就重跑。
  *   - 建 Storybook 的段:改到產品建置輸入(PRODUCT_INPUTS)、鎖檔或 Node 版本(GLOBAL)、夜間自己的跑法 → 每一段都重跑:測試開的是建好的網頁,
  *     import 裡沒有元件(2026-12-24 核對:只改 dialog.tsx / data-table.tsx,上面照 import 挑的兩份清單都是 0 支)。
- *     都沒改到 → 只有成員自己、它 import 的或它寫名字跑的檔被改到的那一段重跑。
+ *     都沒改到 → 改到的檔落在哪一段成員讀得到的範圍,那一段就重跑:成員與它 import 的每個檔、原始碼寫到的路徑與樣式(footprint,PR 挑步驟用的同一份)。
+ *     照上面那兩份清單的挑法會漏兩種(2026-12-24 核對):用路徑讀的檔(夾具、清單檔),與閘自己 import 的共用模組(memberClosure 不收)。
  * 只回答「受不受這次改動影響」;能不能引用還要上一輪那一段真的綠。回 { rerun: [{ part, why }], reuse: [part] }
  */
-export function nightlyPartsToRerun({ files, inventory, parts, closureOf = memberClosure, spawnedOf = defaultSpawnedOf }) {
+export function nightlyPartsToRerun({ files, inventory, parts }) {
   const lanes = new Map((inventory.pairedMeta?.lanes ?? []).map((lane) => [lane.id, lane]))
   const product = files.filter((f) => PRODUCT_INPUTS.some((re) => re.test(f)))
-  const runner = new Set([...closureOf(LANE_RUNNER), INVENTORY, NIGHTLY_WORKFLOW])
+  const runner = new Set([...memberClosure(LANE_RUNNER), INVENTORY, NIGHTLY_WORKFLOW])
   const shared = files.filter((f) => GLOBAL.some((re) => re.test(f)) || runner.has(f))
   const rerun = []
   const reuse = []
@@ -238,8 +246,9 @@ export function nightlyPartsToRerun({ files, inventory, parts, closureOf = membe
     else if (product.length) rerun.push({ part, why: `改到產品檔(${someFiles(product)}),測試開的是建好的網頁,看 import 判不出影響到誰` })
     else if (shared.length) rerun.push({ part, why: `改到依賴或夜間自己的跑法(${someFiles(shared)})` })
     else {
-      const touched = selectNightlyHarness(files, lane.members.map((path) => ({ path })), { closureOf, spawnedOf })
-      if (touched.length) rerun.push({ part, why: `改到成員或它用到的檔(${someFiles(touched.map((c) => c.path))})` })
+      const reads = footprint(lane.members)
+      const hits = files.filter((f) => footprintHit(f, reads))
+      if (hits.length) rerun.push({ part, why: `改到它的測試或測試讀的檔(${someFiles(hits)})` })
       else reuse.push(part)
     }
   }
@@ -384,9 +393,7 @@ if (isDirectRun(import.meta.url)) {
     }
   }
   if (args.includes('--list') && range) {
-    const { harnessExecutionParts } = await import('../../../infra/governance/lib/harness-runner.mjs')
-    const { readHarnessRegistry } = await import('../../../infra/governance/lib/harness-registry.mjs')
-    const parts = harnessExecutionParts(readHarnessRegistry(), { repoRoot: ROOT }).map((p) => p.part)
+    const parts = nightlyParts()
     const { rerun, reuse } = nightlyPartsToRerun({ files: range.files, inventory: JSON.parse(readFileSync(join(ROOT, INVENTORY), 'utf8')), parts })
     console.log(`夜間整套 ${parts.length} 段:要重跑 ${rerun.length} 段、沒受影響 ${reuse.length} 段`)
     for (const why of new Set(rerun.map((r) => r.why))) console.log(`  要重跑 ${rerun.filter((r) => r.why === why).map((r) => r.part).join('、')}:${why}`)

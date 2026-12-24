@@ -38,7 +38,7 @@
  *       同 lane、同樣不在 nightlyOnlyPairs、只差單支預算超過預設的合成成員 → 不是候選、在留夜間清單;
  *       瀏覽器 lane 成員:改到它閉包裡的檔 → 留夜間清單點名它(合成 + 真 repo;對照組:修前的留夜間清單只算 NIGHTLY_ONLY 與 core 超預算,
  *       同一個改動點名不到;改閉包外的檔不點名;ci.yml 已點名的瀏覽器 lane 成員不列);
- *       只改 dialog.tsx 卻把建 Storybook 的段列成可以引用(對照組:照 import 挑,同一個檔在那些段裡 0 支);
+ *       只改 dialog.tsx、瀏覽器測試用路徑讀的夾具或清單、閘 import 的共用模組,卻把用到它的段列成可以引用(對照組:照 import 挑,同一個檔在那些段裡 0 支);
  *       子行程環境(0.1.0-beta.162 PR #190 eefd50dc 只 sanitize、隔離 HOME 後丟了 Playwright 快取):預設組法必須走夜間執行器那一份
  *       (外層明寫可疑 PLAYWRIGHT_BROWSERS_PATH → 同步擋下;只 sanitize 的組法會默默拿掉、擋不到),job 宣告 GOVERNANCE_BROWSER_REQUIRED=1
  *       卻解析不到快取 → 丟錯;夾具兩面對照(帶快取 / 只 sanitize)在 infra/governance/test/harness-runner.test.mjs;
@@ -101,7 +101,7 @@ import { isGateMember } from '../../../lib/gate-meta-test-inventory.mjs'
 import { gateMetaCommandTargets } from '../../../lib/script-placement.mjs'
 import { runNodeWherePermissionBitsBind } from '../../../lib/permission-bits.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
-import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyOnlyRemainder, nightlyPartsToRerun, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness, spawnedScripts } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
+import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyOnlyRemainder, nightlyParts, nightlyPartsToRerun, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness, spawnedScripts } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 
@@ -1440,9 +1440,7 @@ for (const [list, bad] of [
   })
   // 2026-12-24:長檢查先用整合分支跑一輪、最後候選只補跑受影響的段(work-process.md「說好的時間」)—— 哪幾段受影響由 nightlyPartsToRerun 算
   {
-    const { harnessExecutionParts } = await import('../../../../infra/governance/lib/harness-runner.mjs')
-    const { readHarnessRegistry } = await import('../../../../infra/governance/lib/harness-registry.mjs')
-    const parts = harnessExecutionParts(readHarnessRegistry(join(ROOT, 'infra/governance/providers/harness-registry.json')), { repoRoot: ROOT }).map((p) => p.part)
+    const parts = nightlyParts()
     const built = realInventory.pairedMeta.lanes.filter((l) => l.storybook === 'lane-build').map((l) => l.id)
     const rest = parts.filter((p) => !built.includes(p))
     const of = (...files) => { const { rerun, reuse } = nightlyPartsToRerun({ files, inventory: realInventory, parts }); return { rerun: rerun.map((r) => r.part), reuse } }
@@ -1455,12 +1453,43 @@ for (const [list, bad] of [
         assert.deepEqual(of(file), { rerun: parts, reuse: [] }, file)
       }
     })
-    check('哪幾段要重跑:依賴、Node 版本、夜間自己的跑法改了 → 全部;只改待辦 → 建 Storybook 的段可以引用,掃整個 repo 的段照樣重跑;只改一支瀏覽器測試 → 只多它那一段;什麼都沒改 → 全部可引用', () => {
+    check('哪幾段要重跑:依賴、Node 版本、夜間自己的跑法改了 → 全部;只改待辦 → 建 Storybook 的段可以引用,掃整個 repo 的段照樣重跑;只改一支瀏覽器測試 → 只多它那一段與讀整個 scripts/ 的那一段;什麼都沒改 → 全部可引用', () => {
       for (const file of ['package-lock.json', '.node-version', 'scripts/tools/run-gate-meta-tests.mjs', INVENTORY, '.github/workflows/governance-harnesses.yml']) assert.deepEqual(of(file).reuse, [], file)
-      assert.deepEqual(of('governance/backlog/items.json'), { rerun: rest, reuse: parts.filter((p) => built.includes(p)) })
+      // 記帳會改到的檔(待辦、目標表、合回點、升版說明、生成的帳、請求檔):一段都不能誤點,不然「只改紀錄可以引用」等於沒有
+      for (const file of ['governance/backlog/items.json', 'governance/backlog/goal-coverage.json', 'governance/backlog/user-view.md', 'governance/merge-points/ledger.json', 'governance/generated/control-plane.json', 'governance/generated/PROVENANCE.md', 'governance/control-plane.lock.json', 'packages/design-system/ds-changes.json', '.github/scheduled-run-request-governance-harnesses.json', 'infra/governance/baseline/visual/rebake-request.json']) {
+        assert.deepEqual(of(file), { rerun: rest, reuse: parts.filter((p) => built.includes(p)) }, file)
+      }
       const lane = realInventory.pairedMeta.lanes.find((l) => l.storybook === 'lane-build')
-      assert.deepEqual(of(lane.members[0]).rerun, parts.filter((p) => p === lane.id || rest.includes(p)))
+      // overlay-story-contract 會讀 scripts/ 底下每一支 .mjs(對照「登記的是閘怎麼量」),所以改任何一支測試,它那一段也要重跑
+      const readsScripts = realInventory.pairedMeta.lanes.find((l) => l.members.includes('scripts/gates/browser/overlay-story-contract-invariant.mjs')).id
+      assert.deepEqual(of(lane.members[0]).rerun, parts.filter((p) => p === lane.id || p === readsScripts || rest.includes(p)))
       assert.deepEqual(of(), { rerun: [], reuse: parts })
+    })
+    check('哪幾段要重跑:瀏覽器測試用路徑讀的夾具與清單、閘 import 的共用模組改了 → 點名用到它的那一段;對照組:只看 import 挑,這三種都是 0 支', () => {
+      const lanes = realInventory.pairedMeta.lanes.filter((l) => l.storybook === 'lane-build')
+      const laneOf = (member) => { const lane = lanes.find((l) => l.members.includes(member)); assert.ok(lane, `量具前提:${member} 在建 Storybook 的段裡`); return lane }
+      for (const [file, member] of [
+        ['scripts/test-fixtures/dialog-width/fixture.tsx', 'scripts/gates/browser/dialog-width-invariant.mjs'],
+        ['scripts/data/field-text-left-edge-inventory.json', 'scripts/gates/browser/field-text-left-edge-invariant.mjs'],
+        ['scripts/lib/cjk-font-probe.mjs', null],
+      ]) {
+        const users = member ? [member] : lanes.flatMap((l) => l.members).filter((m) => /(?:\bfrom\s*|\bimport\s*\(\s*)['"][^'"]*\/cjk-font-probe\.mjs['"]/.test(readFileSync(join(ROOT, m), 'utf8')))
+        assert.ok(users.length, `量具前提:有成員用到 ${file}`)
+        for (const user of users) {
+          assert.deepEqual(selectNightlyHarness([file], [{ path: user }]), [], `對照組:${file} × ${user}`)
+          assert.ok(of(file).rerun.includes(laneOf(user).id), `${file} 沒點名 ${user} 那一段`)
+        }
+      }
+      // 每一支瀏覽器測試自己的原始碼寫到的夾具與清單,逐個都要點名那一段(新加的也算)
+      let seen = 0
+      for (const lane of lanes) for (const member of lane.members) {
+        for (const [, path] of readFileSync(join(ROOT, member), 'utf8').matchAll(/['"`](scripts\/(?:test-fixtures|data)\/[\w./-]+)['"`]/g)) {
+          if (!existsSync(join(ROOT, path))) continue
+          seen += 1
+          assert.ok(of(path).rerun.includes(lane.id), `${path} 沒點名 ${member} 那一段(${lane.id})`)
+        }
+      }
+      assert.ok(seen >= 9, `量具前提:掃到 ${seen} 處`)
     })
   }
   const cli = (args) => spawnSync(process.execPath, ['--', 'scripts/gates/static/run-nightly-harness-for-changes.mjs', ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: 'true' } })
