@@ -27,7 +27,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:f8723606ff61ca533e956b07d26ca69ce36f71be15bd0f16882e6060e4c7a320` |
 | canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:a40f8778801145f89c4435f47fd58ff731e5bde166c11e25ad3618d738fb3808` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:0454226c6951eafb0ced5825daadf6d8f7b81d4db0415273abeb259f7f6421e5` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:c072b57e144718a5dd544ce3b6d46c633f0b8af2fdfadd2625aa0ba3197a7f48` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:11a801979bdaf757c0657005feb6f5f9102149227e06d6920b0af302f53acacd` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:42bbe1b1b2e847ca8f55fe6056239d44a6bfd31aacc5e0b3df2922bf9568f0d4` |
 | canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:8bfef1a57ed5e6886808b700cee87ca40c8c5789db93b59d2cbfd819614be2e1` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
@@ -174,7 +174,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | gate-meta-test-inventory-tests | `scripts/tests/test-gate-meta-test-exclusion-inventory.mjs` | `sha256:e241f29e65f141c1269ab13fad771dc1fa0d521b6244eaea3b43539c3217e93a` |
 | gate-meta-test-isolation-tests | `scripts/tests/test-run-gate-meta-tests-isolation.mjs` | `sha256:6a3fdb8699cf4fc074f8119ee1f3e666adb8676cd031675914cc35bb393bccc1` |
 | gate-meta-test-runner | `scripts/tools/run-gate-meta-tests.mjs` | `sha256:3234a251fa6160c779dadf026078e0485420a62f58799ada6d6804d9babd602b` |
-| github-repository-governance | `.github/` | `sha256:402bc2624880a26e47ae2be5f37d6d00c2eaafb4d120b571900ae6be3fdb3b58` |
+| github-repository-governance | `.github/` | `sha256:b4fa01384548fc725c08288452136ff67920fc8a2610085272b29266866f305f` |
 | governance-audit-coverage-metadata | `generated/governance/audit-coverage-matrix.json` | `sha256:6c9e2b903f486f48dcb894737505dd3f3d397828132f49cac62494b1018bb06b` |
 | governance-authority-setup-cli | `scripts/gates/static/setup-authority-governance.mjs` | `sha256:ea7c36f16ea3415690d851bfd275518db0656d6fc367cc77ffcf8b7f347512b4` |
 | governance-authority-setup-tests | `infra/governance/test/authority-setup.test.mjs` | `sha256:e9a7a2abe1a33cf910f74861897d85358a81c3a88af0eb9bbea97e33c60e1be8` |
