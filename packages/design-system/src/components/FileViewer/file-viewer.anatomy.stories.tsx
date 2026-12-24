@@ -140,6 +140,7 @@ export const Overview: Story = {
                 ['url', 'string', '必要', '載入檔案的網址。'],
                 ['name', 'string', '必要', '工具列與下載時使用的檔名。'],
                 ['mimeType', 'string', '必要', '用來判斷預覽方式。'],
+                ['thumbnailSrc', 'string', '選用', '縮圖列裡的縮圖網址，哪種檔案都能給。沒有提供時，圖片檔用原圖，其他檔案顯示圖示和副檔名。載入失敗時也顯示圖示和副檔名。'],
                 ['size', 'number', '選用', '檔案大小，單位為位元組。'],
                 ['description', 'string', '選用', '資訊面板中的說明初值。'],
                 ['metadata', 'Record<string, string | number>', '選用', '資訊面板中的其他資料，每組名稱和值各占一列。'],

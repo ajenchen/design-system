@@ -117,6 +117,13 @@ const CASES: Record<string, () => React.ReactNode> = {
   'viewer-broken': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), { id: 'c', name: '驗收報告.pdf', url: 'https://media.example.com/report', mimeType: 'application/pdf' }]} showFilmstrip aria-label="附件" />,
   'viewer-kinds': () => <FileViewer defaultOpen files={KINDS.map((name) => ({ id: name, name, url: 'https://media.example.com/missing/' + encodeURIComponent(name), mimeType: 'application/octet-stream' }))} showFilmstrip aria-label="附件" />,
   'file-rows': () => <div style={{ width: 400 }}>{KINDS.map((name) => <FileItem key={name} mode="rich" name={name} />)}<FileItem mode="rich" name="廠區平面圖.svg" thumbnailSrc="https://media.example.com/missing/plan.svg" /><FileItem mode="rich" name="設備立面圖.svg" thumbnailSrc="https://media.example.com/96x96/unit.svg" /></div>,
+  'viewer-thumb-source': () => <FileViewer defaultOpen files={[
+    { id: 'a', name: '驗收報告.pdf', url: 'https://media.example.com/report', mimeType: 'application/pdf', thumbnailSrc: 'https://media.example.com/96x128/report.svg' },
+    { id: 'b', name: '施工規範.pdf', url: 'https://media.example.com/spec', mimeType: 'application/pdf', thumbnailSrc: 'https://media.example.com/missing/spec.svg' },
+    { id: 'c', name: '設備清單.pdf', url: 'https://media.example.com/list', mimeType: 'application/pdf' },
+    { ...image('d', '廠區空拍.svg', '1600x900'), thumbnailSrc: 'https://media.example.com/96x54/aerial.svg' },
+    { ...image('e', '屋頂空拍.svg', '1600x900'), thumbnailSrc: 'https://media.example.com/missing/roof.svg' },
+  ]} showFilmstrip aria-label="附件" />,
   'viewer-broken-locked': () => <FileViewer defaultOpen allowDownload={false} files={[image('a', '廠區平面圖.svg', 'missing')]} aria-label="附件" />,
 }
 const root = createRoot(document.getElementById('root')!)
@@ -211,6 +218,12 @@ const failedNotice = async (page) => {
     }
   }, ICON_OF)
 }
+/** 縮圖列每一格:放的是哪一張圖(網址路徑),沒有圖的是哪一顆圖示 + 字;後面接讀屏名稱。等每張圖都載好、壞掉的都換掉才讀 */
+const strip = async (page) => {
+  await page.waitForFunction(() => { const imgs = [...document.querySelectorAll('[data-thumb-index] img')]; return document.querySelector('[data-thumb-index]') && imgs.every((i) => i.complete && i.naturalWidth > 0) }, null, { timeout: 5_000 }).catch(() => {}) // 留著破圖 = 下面照樣讀得到、判紅
+  return page.evaluate((iconOf) => { const icon = eval(iconOf); return [...document.querySelectorAll('[data-thumb-index]')].map((b) => { const img = b.querySelector('img'); return `${img ? (img.naturalWidth ? '' : '破圖 ') + new URL(img.src).pathname : icon(b)}|${b.getAttribute('aria-label')}` }) }, ICON_OF)
+}
+const bigImage = (page) => page.evaluate(() => { const img = document.querySelector('.react-transform-wrapper img'); return img ? new URL(img.src).pathname : '沒有大圖' })
 const failedRow = (id, show, want) => ({ id, group: 'viewer-failed', show, what: `圖片載入失敗 → 「${want}」、沒有破圖、沒有縮放`, run: async ({ page }) => {
   const s = await failedNotice(page)
   return [s.text === `廠區平面圖.svg${want}` && !s.broken && !s.zoom, JSON.stringify(s)]
@@ -432,6 +445,24 @@ const MEDIA_ROWS = [
     await page.unroute(restored)
     return [s.broken === 1 && s.thumbs === '圖/圖/file-textPDF' && s.thumbName === '1 / 3:廠區平面圖.svg', JSON.stringify(s)]
   } },
+  { id: 'viewer-thumb-source', group: 'viewer-thumb-source', show: 'viewer-thumb-source', what: '縮圖列有給縮圖就用縮圖(PDF、圖片檔都一樣);沒給、或縮圖載入失敗 → 圖示 + 副檔名,圖片檔也不退回原圖,讀屏不說失敗;中間的大圖照樣用原圖', run: async ({ page }) => {
+    const want = ['/96x128/report.svg|1 / 5:驗收報告.pdf', 'file-textPDF|2 / 5:施工規範.pdf', 'file-textPDF|3 / 5:設備清單.pdf', '/96x54/aerial.svg|4 / 5:廠區空拍.svg', 'file-imageSVG|5 / 5:屋頂空拍.svg']
+    const got = await strip(page), big = []
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight')
+    for (let i = 0; i < 2; i++) { await page.keyboard.press('ArrowRight'); await viewerReady(page); big.push(await bigImage(page)) }
+    const last = (await strip(page))[4] // 選到的那一張:縮圖又試一次還是壞的,大圖好好的
+    return [same(got, want) && /^\/1600x900\/d-/.test(big[0]) && /^\/1600x900\/e-/.test(big[1]) && last === want[4], `${got.join('、')};大圖 ${big.join('、')};選到第 5 張時 ${last}`]
+  } },
+  { id: 'viewer-thumb-source-recovers', group: 'viewer-thumb-source', show: 'viewer-thumb-source', what: '給的縮圖載入失敗,再選到那一張 → 重新載入', run: async ({ page }) => {
+    const before = (await strip(page))[1]
+    const restored = 'https://media.example.com/missing/**'
+    await page.route(restored, (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="128"><rect width="100%" height="100%" fill="#888"/></svg>' }))
+    await page.keyboard.press('ArrowRight')
+    await page.waitForFunction(() => document.querySelector('[data-thumb-index="1"] img')?.naturalWidth > 0, null, { timeout: 5_000 }).catch(() => {}) // 沒有重新載入 = 下面判紅
+    const after = (await strip(page))[1]
+    await page.unroute(restored)
+    return [after === '/missing/spec.svg|2 / 5:施工規範.pdf', `${before} → ${after}`]
+  } },
   { id: 'viewer-image-failed-next', group: 'viewer-failed', show: 'viewer-broken', control: true, what: '對照:失敗後切到下一張 → 圖片與縮放照常', run: async ({ page }) => {
     await failedNotice(page)
     await page.keyboard.press('ArrowRight')
@@ -484,7 +515,7 @@ const MEDIA_MUTANTS = [
   { id: 'viewer-failure-cleared-late', group: 'viewer-failed', what: '清掉上一張的失敗改回一般 effect(把這一張剛記下的失敗也清掉)', file: VIEWER, red: ['viewer-image-failed-fast'],
     apply: (s) => replaceOnce(s, /React\.useLayoutEffect\(\(\) => setFailedUrl\(null\)/, 'React.useEffect(() => setFailedUrl(null)') },
   { id: 'viewer-thumb-stays-failed', group: 'viewer-failed', what: '再選到時縮圖不重新載入', file: VIEWER, red: ['viewer-image-recovers'],
-    apply: (s) => replaceOnce(s, /activeUrl !== undefined && urls\.has\(activeUrl\)/, 'false') },
+    apply: (s) => replaceOnce(s, /activeSrc !== undefined && urls\.has\(activeSrc\)/, 'false') },
   { id: 'viewer-thumb-own-look', group: 'viewer-failed', what: '載入失敗的縮圖自成一種樣子(圖示比較小)', file: VIEWER, red: ['viewer-thumb-failed'],
     apply: (s) => replaceOnce(s, /size=\{THUMB_ICON_SIZE\}/, 'size={failed ? 16 : THUMB_ICON_SIZE}') },
   { id: 'viewer-thumb-scaled', group: 'viewer-failed', what: '縮圖的圖示照頭像的比例跟著縮圖放大(64 × 0.6)', file: VIEWER, red: ['viewer-thumb-failed'],
@@ -506,7 +537,17 @@ const MEDIA_MUTANTS = [
   { id: 'file-icon-first-dot', group: 'file-icon', what: '從第一個點切副檔名(檔名有好幾個點就認不得)', file: FILE_ICON, red: ['viewer-file-icon', 'file-row-icon'],
     apply: (s) => replaceOnce(s, /name\.lastIndexOf\('\.'\)/, "name.indexOf('.')") },
   { id: 'viewer-thumb-silent', group: 'viewer-failed', what: '讀屏聽不出縮圖載入失敗', file: VIEWER, red: ['viewer-thumb-failed'],
-    apply: (s) => replaceOnce(s, /\$\{failed \? `, \$\{labels\.imageLoadFailedNoDownload\}` : ''\}/, '') },
+    apply: (s) => replaceOnce(s, /\$\{failed && src === file\.url \? `, \$\{labels\.imageLoadFailedNoDownload\}` : ''\}/, '') },
+  { id: 'viewer-thumb-ignores-source', group: 'viewer-thumb-source', what: '縮圖列不看檔案有沒有給縮圖', file: VIEWER, red: ['viewer-thumb-source', 'viewer-thumb-source-recovers'],
+    apply: (s) => replaceOnce(s, /file\.thumbnailSrc \|\| \(canRenderImage\(file\) \? file\.url : undefined\)/, '(canRenderImage(file) ? file.url : undefined)') },
+  { id: 'viewer-thumb-source-images-only', group: 'viewer-thumb-source', what: '只有圖片檔才用給的縮圖', file: VIEWER, red: ['viewer-thumb-source', 'viewer-thumb-source-recovers'],
+    apply: (s) => replaceOnce(s, /file\.thumbnailSrc \|\| \(canRenderImage\(file\) \? file\.url : undefined\)/, '(canRenderImage(file) ? file.thumbnailSrc || file.url : undefined)') },
+  { id: 'viewer-thumb-source-falls-back', group: 'viewer-thumb-source', what: '給的縮圖載入失敗又去抓原圖', file: VIEWER, red: ['viewer-thumb-source'],
+    apply: (s) => replaceOnce(s, /const src = thumbSource\(file\)/, "const src = canRenderImage(file) && failedUrls.has(file.thumbnailSrc ?? '') ? file.url : thumbSource(file)") },
+  { id: 'viewer-thumb-source-says-failed', group: 'viewer-thumb-source', what: '給的縮圖載入失敗,讀屏說成檔案載入失敗', file: VIEWER, red: ['viewer-thumb-source'],
+    apply: (s) => replaceOnce(s, /failed && src === file\.url \?/, 'failed ?') },
+  { id: 'viewer-thumb-source-stays-failed', group: 'viewer-thumb-source', what: '再選到時只重抓原圖,不重抓給的縮圖', file: VIEWER, red: ['viewer-thumb-source-recovers'],
+    apply: (s) => replaceOnce(s, /thumbSource\(files\[activeIndex\]\)/, 'files[activeIndex]?.url') },
   { id: 'viewer-failed-always-download', group: 'viewer-failed', what: '沒有下載鈕也叫人下載', file: VIEWER, red: ['viewer-image-failed-locked'],
     apply: (s) => replaceOnce(s, /allowDownload \? labels\.imageLoadFailed : labels\.imageLoadFailedNoDownload/, 'labels.imageLoadFailed') },
 ]
