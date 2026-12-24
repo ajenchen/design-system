@@ -43,8 +43,8 @@ DatePicker 是**單一日期**的輸入與顯示元件(form 場景選定絕對�
 單日的開關由元件與草稿一起管理，避免漏掉提交或讓表格停在編輯狀態。
 
 - 要確認時，`date-picker.tsx` 的 `handleConfirm` 呼叫 `onChange` 再關閉。
-- `needConfirm=false` 時，選日即關閉。
-- Esc 或點浮層外可收起面板:要確認時 = 放棄這次的選擇、欄位回到原值;不用確認時選了就已送出。時間選擇器不同,每選一格就送出(`../TimePicker/time-picker.spec.md`「驗證時機」)。
+- `needConfirm=false` 又只選日期時，選日即關閉。帶時間時選日、選時間都不關，按「確定」才收起（見「showTime」的「行為」）。
+- Esc 或點浮層外可收起面板:要確認時 = 放棄這次的選擇、欄位回到原值;不用確認時選了就已送出。時間選擇器沒有「要確認」這一種,每選一格就送出(`../TimePicker/time-picker.spec.md`「驗證時機」)。
 
 **範圍例外**:`DatePicker.Range` 自己協調兩端與開關,只收 `defaultOpen`,不收 `onOpenChange` 與受控 `open`。`defaultOpen` 給 `InlineEdit` 這類就地編輯用:點一下進編輯就開好日曆、焦點在日曆裡,作用端從開始端起(user 2026-11-27 原話「為何日期就地編輯點了第一下不會自動 focus?」;做法與「從開始端起」【AI 推導】)。
 
@@ -381,7 +381,7 @@ View / readonly / disabled 模式(含 DataTable cell)與 Edit 模式 trigger 文
 - 只在 edit 模式顯示
 - **× 立刻送出空值,同時清掉草稿與打的字**,不等「確定」:單日有值時送 `''`(框裡只有打的字時只清字與格式錯誤標記),區間送 `[null, null]`。只清一邊的話,`needConfirm` 開著面板時欄位仍顯示草稿的舊值,看起來沒清
 - **清完收起**(單日、日期加時間、區間都是),由 × 自己關(`onClear` / `handleClearRange`);× 的按下不算點外面(`useOwnTreeEvents`)
-- **清空只有清除鈕這一條路**:日曆上點 / 按 `Enter` 已選的那天 = **選這一天**(送同一天、照常關閉;`needConfirm` 時照常等「確定」),不是取消選取(`date-picker.tsx` 兩處 `onSelect` 用 `triggerDate`;閘 `scripts/gates/browser/datepicker-typeable-open.mjs` E / F 段)
+- **清空只有清除鈕這一條路**:日曆上點 / 按 `Enter` 已選的那天 = **選這一天**(跟選別天完全一樣:要不要等「確定」、面板關不關,都照當時的設定),不是取消選取(`date-picker.tsx` 兩處 `onSelect` 用 `triggerDate`;閘 `scripts/gates/browser/datepicker-typeable-open.mjs` E / F 段)
 - **鍵盤清得掉**:焦點在清除鈕上按 `Enter` / 空白 = 清除,**不**打開日曆 —— 觸發欄位的 `onKeyDown` 對「事件來自欄位裡的按鈕」直接放行
 - **清除後焦點**交回欄位,不掉到 `body`:可打字 → 輸入框;不可打字 → 觸發欄位;區間 → 起始日那顆鈕(`../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`)
 
@@ -408,7 +408,7 @@ DatePicker 套 `React.forwardRef` + `displayName`;`DatePickerProps` extends `Omi
 
 **Focus**:欄位外框的焦點指示(含關閉時的觸發器、自己的浮層開著時、唯讀態)照 `../Field/field.spec.md`「A11y 預設」Focus 段;閘 `virtual-cursor-modality-invariant.mjs` G / H 段。typeable 變體焦點在真 `<input>`(插入點控件)、非 typeable 在 wrapper,兩者同樣只有邊框轉色;Range 的起訖兩顆共用同一圈邊框,靠各自的焦點框區分(見上方「Active-end 機制」視覺指示)。
 
-- Trigger:非 typeable 由 Field wrapper 持 `role="combobox"`;typeable 由真 `<input>` 持 combobox 語意,外層 wrapper 不重複 ARIA。兩者皆有 `aria-haspopup="dialog"` + `aria-expanded={open}` + accessible name(`aria-label` / 或外層 `<label>` / 或 fieldCtx label),並只在 popup 已掛載時輸出 `aria-controls` 指向同一個 dialog ID(關閉時移除,不得留下懸空 IDREF)
+- Trigger:非 typeable 由 Field wrapper 持 `role="combobox"`;typeable 由真 `<input>` 持 combobox 語意,外層 wrapper 不重複 ARIA。兩者皆有 `aria-haspopup="dialog"` + `aria-expanded={open}` + accessible name(`aria-label` / `aria-labelledby` / 外層 `<label>` / fieldCtx label),並只在 popup 已掛載時輸出 `aria-controls` 指向同一個 dialog ID(關閉時移除,不得留下懸空 IDREF)
 - Popover content:`role="dialog"`,讀屏名稱單日 = `labels.panelLabel`(預設「日期選擇」)、Range = `labels.rangePanelLabel`(預設「日期區間選擇」)。面板底的鈕與清除鈕的字也在同一份 `labels`:`today`「今天」/ `now`「此刻」(各在什麼時候用見「行為」)/ `confirm`「確定」/ `clear`「清除日期」/ `clearRange`「清除日期區間」。每個鍵的順序:`labels` prop → I18nProvider `date-picker.<鍵>` → 預設(`../../lib/i18n/README.md`「Fallback chain」)
 - 日曆鍵盤見 `../DateGrid/date-grid.spec.md`「A11y 預設」;Range 模式下焦點移到哪一天就預覽哪一天(見「區間預覽」),鍵盤與滑鼠看到同一件事
 - Trigger 鍵盤:`Space` / `Enter` / `↓` 開啟(可不可以打字都一樣),`Esc` 關閉並回焦。單日的 `<div role="combobox">` 由元件**自建 `onKeyDown`** 補開啟;Range 是原生 `<button>`

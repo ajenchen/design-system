@@ -85,7 +85,7 @@ export default function App() {
 ## 找 DS component 用法
 
 - Storybook: https://ajenchen-design-system.netlify.app/
-- 元件總覽 / 設計規格 / 設計原則 3 層 stories
+- 每個元件有三頁:展示、設計規格、設計原則
 - agent session 跑 `/product-ui-audit`,檢查產品 UI 對不對得上 DS 規範
 
 ## Next

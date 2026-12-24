@@ -171,7 +171,7 @@ export const Overview = {
                 ['typeable', 'boolean', 'false', '讓使用者直接打日期。預設只能從月曆選，要不要開放依填寫情境決定。'],
                 ['disabledDate', '(date: Date) => boolean', '—', '回傳 true 的日子不能選，直接輸入也不行。'],
                 ['showTime', 'boolean', 'false', '連同時間一起選。'],
-                ['needConfirm', 'boolean', '同 showTime', '按「確定」才套用。只有日期時也能單獨開啟，期間的兩端都選好後，按一次「確定」就套用並關閉。'],
+                ['needConfirm', 'boolean', '同 showTime', '按「確定」才套用。只有日期時也能單獨開啟，期間的兩端都選好後，按一次「確定」就套用並關閉。帶時間時設成 false，選了就套用，「確定」只收起面板。'],
                 ['minuteStep', '1 | 5 | 10 | 15 | 30', '1', '每幾分鐘一格。'],
                 ['showSeconds', 'boolean', 'false', '多一欄選秒，用 secondStep 設定每幾秒一格。'],
                 ['placeholder', 'string', 'YYYY/MM/DD', '沒有值時的提示字。DatePicker.Range 傳兩個，分別給開始和結束。'],

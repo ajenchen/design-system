@@ -375,7 +375,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
             onChange={(e) => setSearch(e.target.value)}
             // aria-activedescendant / aria-controls 不寫在 JSX:由 useActiveDescendant(inputRef) 直接寫進這顆輸入框(反白 id 與清單 id 的唯一來源
             // 在 Command 根,反白每移一格不重繪整個 Select;規則 select-menu.spec.md「A11y 預設」Focus 段)
-            // accessible name:aria-labelledby(Field label)> consumer aria-label > DS default(accname 優先序)
+            // accessible name:consumer aria-label > Field label(aria-labelledby)> DS default(select.spec.md「ARIA / Pattern」)
             aria-label={ariaLabel ?? defaultSearchAriaLabel} // DS 預設「搜尋選項」(對齊 combobox.tsx searchAriaLabel canonical)
             aria-labelledby={ariaLabel ? undefined : labelId}
             // 打字會過濾清單(與 Combobox 欄位內搜尋框、浮層內 [cmdk-input] 同宣告);aria-controls 同上,由 useActiveDescendant 寫

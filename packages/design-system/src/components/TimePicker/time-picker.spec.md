@@ -215,7 +215,7 @@ N/A — TimePicker 是純同步輸入,沒有 loading state。停用時段要從�
 **Focus**:欄位外框的焦點指示照 `../Field/field.spec.md`「A11y 預設」Focus 段(閘 `virtual-cursor-modality-invariant.mjs` G / H 段)。面板開啟時焦點進到欄位 listbox(浮層殼不畫框,@focus-suppress A),選項的鍵盤游標由項目自己的內描邊承擔。打開時焦點去哪、開著點欄位關不關(不能打字 → 切換)、清除 × 清完收起,全欄位家族一條,住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」。
 
 - trigger `role="combobox"`,在 `<Field>` 內時以 `aria-labelledby` 指向 field label(`fieldCtx.labelId`)
-- **Standalone(無 `<Field>` 包裹)accessible name**:consumer **必須**自帶 `aria-label` 或 `aria-labelledby`(同 Select / Combobox / DatePicker),否則 `role="combobox"` 是沒有名稱的控件;DS 不塞泛用名稱(如「時間」),免得蓋掉具體語意(如「會議開始時間」)。Field 內自動接線;同一個 Field 放兩個(開店 + 打烊)時各給 `aria-label` 才分得出來(`../Field/field.spec.md`「一個 Field 放一組控件」)。Panel 本體(Popover dialog)自帶 `aria-label="選擇時間"`,與 trigger name 職責分離
+- **Standalone(無 `<Field>` 包裹)accessible name**:consumer **必須**自帶 `aria-label` 或 `aria-labelledby`(同 DatePicker),否則 `role="combobox"` 是沒有名稱的控件;DS 不塞泛用名稱(如「時間」),免得蓋掉具體語意(如「會議開始時間」)。Field 內自動接線;同一個 Field 放兩個(開店 + 打烊)時各給 `aria-label` 才分得出來(`../Field/field.spec.md`「一個 Field 放一組控件」)。Panel 本體(Popover dialog)自帶 `aria-label="選擇時間"`,與 trigger name 職責分離
 - Panel 開啟時 trigger `aria-expanded="true"` + `aria-haspopup="dialog"`
 - 每欄 `role="listbox"`(`aria-label` 為 `時` / `分` / `秒`,12 小時制的上下午欄為 `上下午`【AI 推導 2026-11-26】;讀屏文字中文,同全庫 SR label),item `role="option" aria-selected`
 - Screen reader 經 trigger 的 label + 內層可見值文字朗讀目前選取時間(目前值以可見 `<span>` 呈現,無額外 `aria-valuetext`)

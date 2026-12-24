@@ -113,7 +113,7 @@ export interface InspectPayload {
   margin: { top: number; right: number; bottom: number; left: number }
   border: { top: number; right: number; bottom: number; left: number }
   /** Position offsets — **Inspired by** Chrome `MetricsSidebarPane.ts` 的 5-layer model(2026-05-13 verify Chromium source 真是 flex 非 grid,本 addon 用 grid 但 5-layer 概念對齊)。`type` = static 時
-   * 4 邊值無意義(panel 顯 N/A)。non-static(absolute/relative/fixed/sticky)才有意義。 */
+   * 4 邊值無意義(面板不顯示這一列)。non-static(absolute/relative/fixed/sticky)才有意義。 */
   position: {
     type: string
     top: string
