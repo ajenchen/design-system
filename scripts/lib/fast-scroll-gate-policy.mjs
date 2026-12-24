@@ -732,17 +732,26 @@ export function stillPictureStats(shots, windowEndTs = null) {
   return { stillMaxMs: moved ? still : windowEndTs != null ? Math.max(0, (windowEndTs - at[0]) * 1000) : NaN, skeletonOnlyFrames: bare.filter(Boolean).length, skeletonOnlyMaxMs: longest }
 }
 
+/** 一趟拿不到「合成器畫出的時刻」時,最多重量幾次 */
+export const STILL_RETRIES = 2 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「只重量那一趟的這一項(最多 2 次)」
+
 /**
- * 兩邊要用同一種時刻比:有任何一趟拿不到合成器畫出的時刻(`stillBasis === 'cast'`),全部改用截圖時間算出來的那一份(`stillMaxCastMs`)。
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「有任何一趟拿不到這個時刻,同一種跑法就全部改用截圖時間比。」
- * 直接改各趟的 `stillMaxMs`,回改了幾趟(0 = 不必改)。舊紀錄沒有 `stillBasis`,不動。
+ * 「最長多久沒有新畫面」要拿來比的數:只認合成器畫出的時刻。這一趟拿不到(`stillBasis === 'cast'`)→ NaN = 沒量到,不拿截圖時間頂替。
+ * 為什麼:擷取端有張數上限,捲動時每一張都不同的建置會用完,停手後那一張等到放行才拍。2026-12-24 直接讀螢幕像素,兩台分開量:13 趟有 12 趟截圖比螢幕晚 152–283ms,
+ * 螢幕本身沒有晚(停在最終畫面,相對手勢結束:受測 -97 到 +11ms、參考 -131 到 0ms)。CI run 51565263133 一趟拿不到就把 9 趟全換成截圖時間:
+ * 受測 161 / 196ms 變成 438 / 461ms,參考(269–334ms)幾乎不變,比參考快的一版被判成慢 1.46 倍。
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「還是拿不到就報儀器失效,不改用截圖時間比」
  */
-export function unifyStillBasis(gestures) {
-  const withBasis = gestures.filter((g) => g?.stillBasis)
-  if (!withBasis.some((g) => g.stillBasis === 'cast')) return 0
-  let n = 0
-  for (const g of withBasis) if (g.stillBasis === 'drawn') { g.stillMaxMs = g.stillMaxCastMs; g.stillBasis = 'cast-for-all'; n++ }
-  return n
+export const stillOnDrawnClock = (g) => (g?.stillBasis === 'cast' ? NaN : g?.stillMaxMs ?? NaN)
+
+/**
+ * 重量的那一趟只補這一項,別項留著原本那一趟的:整趟換掉會把原本那趟看到的空白、長工一起丟掉。重量的也拿不到 → 不動,回 false。
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「別項照用原本那一趟」
+ */
+export function takeStillFrom(g, again) {
+  if (again?.stillBasis !== 'drawn') return false
+  for (const k of ['stillMaxMs', 'stillMaxCastMs', 'stillBasis', 'castClock', 'skeletonOnlyFrames', 'skeletonOnlyMaxMs']) g[k] = again[k]
+  return true
 }
 
 /** 連續至少幾個像素列號不同才算對不上(1–2px 是兩層各自取整的誤差) */

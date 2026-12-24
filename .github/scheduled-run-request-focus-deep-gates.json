@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "branch": "pkg/b168",
-  "reason": "0.1.0-beta.168 最後候選前先把這一批合回一起跑一輪焦點與拖曳全掃,紅的在同一輪修完",
-  "requestedAt": "2026-12-24T10:55:00+08:00"
+  "branch": "claude/relaxed-knuth-e5kiaq",
+  "reason": "0.1.0-beta.168 產品檔凍結的這一棵樹先跑完整輪夜間檢查,最後版本只補會讀到記帳檔的那幾段",
+  "requestedAt": "2026-12-24T19:30:40+08:00"
 }

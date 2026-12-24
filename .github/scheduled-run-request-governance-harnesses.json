@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "branch": "claude/relaxed-knuth-e5kiaq",
-  "reason": "0.1.0-beta.168 推最後候選之前先把整套夜間檢查跑起來,最後候選只重跑受影響的那幾段",
-  "requestedAt": "2026-12-24T17:06:00+08:00"
+  "reason": "0.1.0-beta.168 產品檔凍結的這一棵樹先跑完整輪夜間檢查,最後版本只補會讀到記帳檔的那幾段",
+  "requestedAt": "2026-12-24T19:30:40+08:00"
 }

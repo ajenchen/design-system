@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url'
 import { countCallSites } from '../../lib/gate-reachability.mjs'
 import { attributeLongFrames, chunkKey, compareAttribution, cpuInLongFrames, invokerKey, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
 import { castDrawTimes } from '../../lib/cdp-trace-summary.mjs'
-import { DEFAULT_GESTURE_PX, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, contentAtOf, stillPictureStats, unifyStillBasis, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, restyleDecision, pinnedRowStats, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
+import { DEFAULT_GESTURE_PX, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, contentAtOf, stillPictureStats, stillOnDrawnClock, takeStillFrom, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, restyleDecision, pinnedRowStats, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const gateSrc0 = readFileSync(new URL('../../gates/browser/data-table-fast-scroll.mjs', import.meta.url), 'utf8')
 const BLANK_MS_LIMIT = 400 // CI 的 --assert-max-blank-ms
@@ -442,7 +442,7 @@ const SEQ_SKELETON = [[0, 0.137, 3727], [196, 0.137, 6243], [232, 0.137, 6243], 
   cell('捲了卻一張新畫面都沒有 → 整個觀測窗', stillPictureStats(toStill([[0, 0.13, 1], [500, 0.13, 1]]), 3), { stillMaxMs: 3000, skeletonOnlyFrames: 0, skeletonOnlyMaxMs: 0 })
   cell('舊紀錄沒有簽章 → 量不到(呼叫端要明說,不可當 0)', stillPictureStats([{ ts: 0, centerInk: 0.13 }, { ts: 0.1, centerInk: 0.13 }]), { stillMaxMs: NaN, skeletonOnlyFrames: NaN, skeletonOnlyMaxMs: NaN })
 }
-// ── 截圖的時間戳會晚:「最長沒有新畫面」改用畫出來的時刻(2026-12-22;2026-12-23 更正配對;lib/cdp-trace-summary.mjs pairCasts、castDrawTimes、unifyStillBasis)──
+// ── 截圖的時間戳會晚:「最長沒有新畫面」改用畫出來的時刻(2026-12-22;2026-12-23 更正配對;lib/cdp-trace-summary.mjs pairCasts、castDrawTimes、stillOnDrawnClock)──
 {
   const say = (name, ok, got) => { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 畫出的時刻|${name} → ${got}`) }
   // 一列 = 一次畫面更新(ms):draw 合成器畫出、begin / end 擷取開始與完成、vsync 預計顯示的時刻、by 誰觸發;begin 是 null = 被擷取器擋掉;sent: false = 拍了沒送到
@@ -514,12 +514,12 @@ const SEQ_SKELETON = [[0, 0.137, 3727], [196, 0.137, 6243], [232, 0.137, 6243], 
     ['追蹤裡什麼都沒有', [], castsOf(smooth, 'display')],
     ['只有 4 張', eventsOf(smooth.slice(0, 4)), castsOf(smooth.slice(0, 4), 'display')],
   ]) { const t = castDrawTimes(events, casts); say(`${name} → 整趟用截圖時間,一張都不混`, t.basis === 'no-data' && t.clock === null && t.drawnUs.join() === casts.join(), t.basis) }
-  // 兩邊用同一種時刻:有一趟拿不到就全部換成截圖時間
-  const mixed = [{ stillBasis: 'drawn', stillMaxMs: 200, stillMaxCastMs: 450 }, { stillBasis: 'cast', stillMaxMs: 300, stillMaxCastMs: 300 }, { stillMaxMs: 99 }]
-  const n = unifyStillBasis(mixed)
-  say('有一趟拿不到 → 全部用截圖時間比,舊紀錄不動', n === 1 && mixed.map((g) => g.stillMaxMs).join() === '450,300,99', mixed.map((g) => g.stillMaxMs).join(' / '))
-  const all = [{ stillBasis: 'drawn', stillMaxMs: 200, stillMaxCastMs: 450 }]
-  say('每一趟都拿得到 → 不動', unifyStillBasis(all) === 0 && all[0].stillMaxMs === 200, all[0].stillMaxMs)
+  // 只認畫出來的時刻:拿不到 = 沒量到,不拿截圖時間頂替;重量只補這一項
+  const vals = [{ stillBasis: 'drawn', stillMaxMs: 200, stillMaxCastMs: 450 }, { stillBasis: 'cast', stillMaxMs: 459, stillMaxCastMs: 459 }, { stillMaxMs: 99 }].map(stillOnDrawnClock)
+  say('拿不到的那一趟 = 沒量到,別趟不換算法,舊紀錄照讀', vals.join() === '200,NaN,99', vals.join(' / '))
+  const lost = { stillBasis: 'cast', stillMaxMs: 459, blankFrames: 3 }
+  say('重量的也拿不到 → 不動', takeStillFrom(lost, { stillBasis: 'cast', stillMaxMs: 300 }) === false && lost.stillMaxMs === 459, lost.stillMaxMs)
+  say('重量拿到 → 只換這一項,原本那趟看到的空白留著', takeStillFrom(lost, { stillBasis: 'drawn', stillMaxMs: 170, blankFrames: 0 }) && stillOnDrawnClock(lost) === 170 && lost.blankFrames === 3, `${lost.stillMaxMs} / 空白 ${lost.blankFrames}`)
 }
 // ── 釘選欄畫的是不是中央區那一列(2026-12-22,BL-709;lib pinnedRowStats,消費者 data-table-pinned-alignment.mjs)─────
 {
@@ -656,7 +656,7 @@ else console.log(`✓ 可達性:閘真的消費 classifyRun(${callSites} 個呼�
   const advanceSites = countCallSites(gateSrc, 'advanceGapStats')
   const stillSites = countCallSites(gateSrc, 'stillPictureStats')
   const picksAdvance = /pick: \(r\) => r\.g\?\.advanceGapMean \?\? NaN/.test(gateSrc) && /relGate\(RATIO_CHECKS\.stillMax\)/.test(gateSrc)
-  const ok = decisionSites >= 1 && confirmSites >= 1 && advanceSites >= 1 && stillSites >= 1 && /pick: \(r\) => r\.g\?\.stillMaxMs \?\? NaN/.test(gateSrc) && picksAdvance
+  const ok = decisionSites >= 1 && confirmSites >= 1 && advanceSites >= 1 && stillSites >= 1 && /pick: \(r\) => stillOnDrawnClock\(r\.g\)/.test(gateSrc) && countCallSites(gateSrc, 'takeStillFrom') >= 1 && picksAdvance
   if (!ok) fail++
   console.log(`${ok ? '✓' : '✗'} 可達性:refRatioDecision ${decisionSites} 個、ratioDecisions ${confirmSites} 個、advanceGapStats ${advanceSites} 個、stillPictureStats ${stillSites} 個呼叫點;幀距取畫面推進 ${picksAdvance ? '是' : '否'}`)
   // 灰區加量:閘真的問 nextExtraRound、真的用 extraRoundPlan 估與挑份數、真的讀寫共用帳本(覆核:整段拿掉原本照樣全綠)
@@ -742,6 +742,20 @@ const CB = {
     const r = runGate(runs, LIMITS)
     if (want(r)) console.log(`✓ 行為:${name}`)
     else { console.log(`✗ 行為:${name} —— ${why}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-6).map((l) => '   ' + l).join('\n')}`); fail++ }
+  }
+  // ── 一趟拿不到畫出來的時刻(2026-12-24,CI run 51565263133 逐趟的數字:畫出來的時刻 / 截圖時間)──
+  // 參考的名字刻意不是分支名:「執行期零差異就跳過」讀不到它、照判,結果與 git 狀態無關
+  const stillRun = (build, drawn, cast) => ({ build, mode: 'gesture', g: { ...usableG, stillBasis: drawn == null ? 'cast' : 'drawn', stillMaxMs: drawn ?? cast, stillMaxCastMs: cast, skeletonOnlyFrames: 0, skeletonOnlyMaxMs: 0 }, frames: usableFrames, scrolled: GESTURE_PX, errors: [] })
+  const stillRef = [[314, 314], [269, 269], [334, 332]].map((v) => stillRun('no-such-ref', ...v))
+  const stillCases = [
+    ['每一趟都有畫出來的時刻 → 依它判綠,截圖時間 438 / 461 / 459 不算', [[161, 438], [196, 461], [180, 459]], (r) => r.status === 0 && /✓ branch\/gesture:捲動中最長多久沒有新畫面/.test(r.out)],
+    ['一趟拿不到(重量也沒有)→ 儀器失效,不指控變慢', [[161, 438], [196, 461], [null, 459]], (r) => r.status === 1 && /branch\/gesture:捲動中最長多久沒有新畫面 —— \*\*儀器失效\*\*/.test(r.out) && !/分支確實比較慢|超過硬上限/.test(r.out)],
+    ['畫出來的時刻真的變慢 → 照樣紅', [[459, 700], [438, 690], [461, 710]], (r) => r.status === 1 && /✗ branch\/gesture:捲動中最長多久沒有新畫面中位數 459ms/.test(r.out)],
+  ]
+  for (const [name, mine, want] of stillCases) {
+    const r = runGate([...mine.map((v) => stillRun('branch', ...v)), ...stillRef], ['--ref=no-such-ref', '--assert-max-frame-gap-ms=600'])
+    if (want(r)) console.log(`✓ 行為:${name}`)
+    else { console.log(`✗ 行為:${name}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-6).map((l) => '   ' + l).join('\n')}`); fail++ }
   }
   // ── 列殼(已停用,任何機器都不出殼;data-table-scroll-performance.spec.md「快速捲動的列殼」)──
   // `cost: 692` = 一個視窗要畫 692ms 的慢機器:從前這種機器會自動跳過這條斷言,現在照判。

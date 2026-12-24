@@ -1839,6 +1839,71 @@ export const OrderHeader = () => (
     console.log('✅ positive/negative: what a check caught is compared wherever the check prints it (after an arrow, inside brackets), and a fixed finding asks for its record to be removed')
   }
 
+  {
+    // 登記檔每行只存前 240 字(實例 = 分隔線那一條尾巴的範例名改了,產品登記過的一筆在升版時重新被擋)。
+    // 存下的那一段相同、後面只剩檢查寫死的字 → 同一筆;後面還有抓到的內容、多一處、換一個檔 → 照擋。
+    // 上限從登記檔的 schema 讀,不另寫一份
+    const RECORDED_TEXT_LIMIT = JSON.parse(readFileSync(fileURLToPath(new URL('../../infra/governance/schemas/content-debt-baseline.schema.json', import.meta.url)), 'utf8')).properties.entries.items.properties.items.items.properties.text.maxLength
+    const separatorFile = 'OrderActions.tsx'
+    const separator = `import { Button } from '@qijenchen/design-system/components/Button'
+import { Separator } from '@qijenchen/design-system/components/Separator'
+export const OrderActions = () => (
+  <div className="flex items-center">
+    <Button>核准</Button>
+    <Separator orientation="vertical" />
+    <Button>退回</Button>
+  </div>
+)
+`
+    const longFile = 'orderColumns.ts'
+    const longLine = (tail) => `export const orderColumns = (row: object) => [row as any, ${Array.from({ length: 24 }, () => "'purchase-order'").join(', ')}, '${tail}']\n`
+    const current = readFileSync(debtBaselinePath)
+    const pathOf = (file) => join(mirror, 'apps/template/src', file)
+    writeFileSync(pathOf(separatorFile), separator)
+    writeFileSync(pathOf(longFile), longLine('supplier'))
+    const registered = runDebt('--record', '--by', 'OG', '--reason', '超過 240 字的登記')
+    if (registered.status !== 0 || runCheck().status !== 0) throw new Error(`long findings must pass right after they are recorded:${registered.stdout}\n${registered.stderr}`)
+    const recorded = readFileSync(debtBaselinePath)
+    // 登記檔看不出舊的後半是什麼:指紋換成另一句的,前 240 字照留(change 可再改那一段)
+    const recordedWith = (change = (text) => text) => {
+      const baseline = JSON.parse(recorded.toString('utf8'))
+      const entry = baseline.entries.find((item) => item.file.endsWith(separatorFile) && item.hook === 'check_consumer_app_invariants.sh')
+      const item = entry?.items.find(({ text }) => text.includes('<Separator>'))
+      if (item?.text.length !== RECORDED_TEXT_LIMIT) throw new Error(`the fixture needs a recorded separator line cut at ${RECORDED_TEXT_LIMIT} characters:${JSON.stringify(entry)}`)
+      item.text = change(item.text)
+      item.fingerprint = sha(`${item.text}(Separator 範例「垂直」)`).slice(0, 16)
+      entry.items.sort((a, b) => compareUtf8Bytes(a.fingerprint, b.fingerprint))
+      baseline.entriesSha256 = sha(JSON.stringify({ schemaVersion: 1, kind: baseline.kind, registrations: baseline.registrations, entries: baseline.entries }))
+      return JSON.stringify(baseline, null, 2) + '\n'
+    }
+    writeFileSync(debtBaselinePath, recordedWith())
+    const upgraded = runCheck()
+    if (upgraded.status !== 0) throw new Error(`a finding longer than ${RECORDED_TEXT_LIMIT} characters whose guidance changed after the recorded part must stay recorded:${JSON.stringify(upgraded.report.diagnostics)}`)
+    if (runDebt('--prune').status !== 0 || !readFileSync(debtBaselinePath).equals(recorded)) throw new Error('--prune must rewrite a long recorded finding to the current wording')
+    const blockersIn = (file) => [...new Set(runCheck().report.diagnostics
+      .filter((d) => d.severity === 'BLOCKER' && `${d.message}\n${d.evidence ?? ''}`.includes(file)).map((d) => d.ruleId))].sort().join(' + ')
+    const expectRules = (what, file, rules) => {
+      const found = blockersIn(file)
+      if (found !== rules) throw new Error(`${what}:expected ${rules} on ${file}, got ${found || 'nothing'}`)
+    }
+    writeFileSync(debtBaselinePath, recordedWith((text) => text.replace('旁邊是按鈕', '旁邊是欄位')))
+    expectRules('存下的那一段不同', separatorFile, 'GOV-CONTENT-001 + GOV-CONTENT-DEBT-002')
+    writeFileSync(debtBaselinePath, recorded)
+    writeFileSync(pathOf(longFile), longLine('warehouse'))
+    expectRules('前 240 字相同、後面是另一段程式', longFile, 'GOV-CONTENT-001 + GOV-CONTENT-DEBT-002')
+    writeFileSync(pathOf(longFile), longLine('supplier') + longLine('supplier'))
+    // 這支檢查把同一檔的幾處併成一行印,多一處 = 舊的那一行也不見了
+    expectRules('同一檔多一處一樣的', longFile, 'GOV-CONTENT-001 + GOV-CONTENT-DEBT-002')
+    writeFileSync(pathOf(longFile), longLine('supplier'))
+    writeFileSync(debtBaselinePath, recordedWith())
+    writeFileSync(pathOf(`New${separatorFile}`), separator)
+    expectRules('同一句出現在另一個檔', `New${separatorFile}`, 'GOV-CONTENT-001')
+    for (const file of [separatorFile, longFile, `New${separatorFile}`]) rmSync(pathOf(file))
+    writeFileSync(debtBaselinePath, current)
+    if (runCheck().status !== 0) throw new Error('long-finding fixtures did not restore a passing snapshot')
+    console.log('✅ positive/negative: a recorded finding longer than 240 characters survives a wording change after the stored part; different code after it, one more occurrence, or another file still blocks')
+  }
+
   rmSync(legacyRefund)
   const staleBlocked = expectFailure('GOV-CONTENT-DEBT-002')
   if (!staleBlocked.report.diagnostics.some((d) => d.ruleId === 'GOV-CONTENT-DEBT-002' && d.message.includes('LegacyRefundBanner.tsx') && d.message.includes('--prune'))) {
