@@ -118,6 +118,7 @@ DataTable 有三種尺寸（`sm`、`md`、`lg`），透過 `size` prop 控制。
 
 - **有高度約束**(固定 `maxHeight={400}` 等具體 px/rem,或 `maxHeight="100%"` 由父 flex 提供約束——都走相同 cap 行為,無 dead surface):資料少→outer 內容高度;資料多→撐到上限後內部 scroll(虛擬捲動啟用,header 固定)。**填滿高度量的是 outer 真正拿到的格子**(2026-09-29,待辦總帳 OE3):父層**內容盒**(扣 padding / border)減掉同一個流向裡的剛性兄弟(工具列、分頁列;`flex-grow > 0` 的兄弟不扣)與 gap;表頭與每個兄弟高度變了都會重算。同一個父層放兩張填滿高度的表格不支援(各給自己的格子)。閘 `scripts/gates/browser/data-table-invariants.mjs` I37;填滿高度的表格根節點帶 `data-dt-fill-height`,「格子縮 1–3px 不得裁切」只保證帶這個標記的表(固定 px 高度比格子大時被裁,是格子給得不夠)。
 - **無高度約束**(`maxHeight="none"`):內容決定高度,table 框只包住內容;適合少量資料、預覽、嵌入式表格。犧牲:無虛擬捲動(全部渲染)、header 隨頁面捲走、水平捲軸在 table 最底部——這些不是 bug,是模式的取捨
+- **表格拿到的高度比內容矮**(父層高度不夠,或產品給了 `height` / `max-height`)【AI 推導 2026-12-24,回到 0.1.0-beta.167 的樣子】:內容裁在外框裡,不畫到外框外、不蓋住下面的東西。要在裡面捲就傳 `maxHeight`。閘 `scripts/gates/browser/data-table-invariants.mjs` I64。
 - **虛擬捲動什麼時候啟用**(2026-10-21 補明文,r1b DT-09):三個條件同時成立 —— 有高度約束、沒開分頁(兩者互斥,見「L5:分頁」)、目前的列數**超過 30**(`data-table.tsx` `VIRTUAL_THRESHOLD`)。30 筆以內一律直接渲染:小資料虛擬化沒有效益,還會在第一幀出現「0 列 → N 列」的跳動。**要不要傳上限**:資料會超過 30 筆、或筆數會隨使用者資料成長,而且表格要待在有限的高度裡 → 傳固定 `maxHeight` 或 `maxHeight="100%"`;只有幾筆、表格就該跟著頁面一起捲 → `maxHeight="none"`。這個數字只住在這一句與 `VIRTUAL_THRESHOLD`;test-only「虛擬捲動時機」與範例說明引同一個數字(閘 `scripts/gates/static/data-table-tree-view-doc-invariant.mjs` P2)
 - **編輯中不會被捲走**(2026-11-16,A25;缺陷登記 `./data-table-known-defects.spec.md` X):編輯中的那一列永遠留在虛擬範圍裡(`data-table.tsx` `editingRowIndexes` → rangeExtractor;找編輯列用格鍵的反函式精確比 `lib/editing-rows.ts` `editingRowIndexesOf`,不用前綴代理,判定表 `scripts/tests/test-data-table-editing-rows.mjs`),捲出視窗只是看不到,捲回來編輯框、焦點與草稿都還在。閘 `scripts/gates/browser/data-table-invariants.mjs` I39。
 - **虛擬捲動的列高估計 = 表身實際生效的列高 token**【AI 推導 2026-11-14,工程不變式】:沒有傳 `estimateRowHeight` 時,還沒畫出來的列一律用表身讀到的 `--table-row-{size}` 估,不用寫死的數字。表格所在那一區的密度在掛載之後才改變 —— 祖先只寫 `data-ui-size`、或才加上 `data-density`(解析順序見 `../../tokens/density/density.spec.md`「同一個元素帶兩種屬性」)、或整頁密度切換 —— 估計值跟著更新;估計值與實際列高差一點,每一列進場都要重算全部列的位置並補償捲動位置。
@@ -220,6 +221,10 @@ DataTable 有三種尺寸（`sm`、`md`、`lg`），透過 `size` prop 控制。
 **邊框標記「這裡有使用者看不到的內容」。** 沒有邊框時，使用者無法判斷內容是否有溢出。最需要框的情況：**垂直捲動**（有高度約束，內容超出容器）／**水平溢出**（欄位總寬超過容器）／**有 frozen column**（固定欄與捲動區域的分界線需要外框歸屬）／**全表 inline edit**（可編輯容器需要邊界提示）。
 
 不加框時，最後一行保留底線自然收尾。加框時最後一行底線去掉，避免與外框 double border。**Prop**：`bordered`（boolean，預設 `true`）。多數場景（有高度約束的虛擬捲動 / frozen column / inline edit 表）都應保持預設；只在**資料量極少、無溢出、嵌在 Card / Section 內已有外框**的展示型場景傳 `bordered={false}` 讓最外層視覺收尾。
+
+**表格裡的層級不跟外面比**【AI 推導 2026-12-24】:根節點自成一層(`isolation: isolate`),表頭、釘選欄、外框線的層級只在表格裡比;產品疊在表格上的工具列、遮罩寫 `z-index: 1` 就蓋得住。拖曳預覽、選單、提示、列拖曳把手掛在頁面最外層,不受影響。閘 `scripts/gates/browser/data-table-invariants.mjs` I65。
+
+**產品自己改外框或底色**【AI 推導 2026-12-24,回到 0.1.0-beta.167 的樣子】:`className` / `style` 改框寬、框線、框色、圓角、底色都有作用;底色連釘選欄與黏頂表頭一起換(它們要墊實底,照產品的顏色重算)。改了外框的表由根節點自己畫框並照圓角裁切,捲動開始會多等一次主執行緒(同 `bordered={false}`,`./data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」)。做不到:底色是漸層或圖片(釘選欄與表頭要有單一顏色)、只在滑過或聚焦時才換的外框。閘 `scripts/gates/browser/data-table-invariants.mjs` I66。
 
 ### 六之二、Column 寬度 API + 不變條件(2026-05-06 v14.3)
 

@@ -165,16 +165,21 @@ function maxHeightToCss(maxHeight: number | string | undefined): string | undefi
 // **有外框時,根節點不用圓角裁切內容**(2026-12-17,BL-011;data-table-scroll-performance.spec.md「捲動開始不回主執行緒」)。
 // 捲動盒自己或任何祖先帶「圓角 + 裁切」時,Chromium 每次捲動開始都把「指標底下捲哪一個盒」丟回主執行緒問
 // (trace `PostingHitTestToMainThread`),主執行緒正在忙就得等它手上那件工作做完,第一下才動。所以:
-//   - 根節點只留外框的位置(`border border-transparent`,寬記在 `--dt-outer-bw`)與圓角底色(`bg-clip-padding`:只畫到外框內緣),**不裁切**;
+//   - 根節點只留外框的位置(透明的 `border`,寬記在 `--dt-outer-bw`)與圓角底色(`bg-clip-padding`:只畫到外框內緣),**不裁切**;
 //   - 內容由 body-viewport 做**方形**裁切(`overflow-clip`,下方 bodyRef),裁切範圍 = 根節點的內容盒,與原本只差四個圓角;
 //   - 看得見的外框那一圈由最上層畫(data-table.css `[data-data-table-outer]::after`):先墊回表格底下原本的底(與黏住的 lane 同一套),
 //     再畫 `--divider`(與列分隔線同一顆),蓋在內容方形四角壓到外框弧線的那幾個像素上面。外框只由這一層畫一次:
 //     `--divider` 與深色的 `--surface` 都是半透明色,根節點再畫一次會疊深(所以根節點的 border 透明、底色不畫到外框底下)。
 //   - `min-w-0 min-h-0`:原本 `overflow-hidden` 順帶讓根節點在 flex / grid 父層裡可以被壓到比內容小,拿掉裁切後由這兩個補回同一個行為。
 // `bordered={false}` 沒有外框線可以蓋四角,維持圓角裁切(已知限制:捲動開始仍回主執行緒問一次,同一份規格)。
-const dataTableVariants = cva('bg-surface rounded-md min-w-0 min-h-0', {
+//   - `flex flex-col` + body-viewport 的 `min-h-0`:根節點被壓得比內容矮時(父層高度不夠、產品給了高度或高度上限),裁切的那一層跟著它縮,
+//     裁切範圍才仍是根節點的內容盒;不縮的話列會畫到外框外,蓋住表格下面的東西(data-table.spec.md「二、高度模式」)。
+//   - `isolate`:表頭、釘選欄、外框那一圈的層級(1–5)只在表格裡比,不跟產品疊在表格上的東西比(data-table.spec.md「六、外框規則」)。
+//   - `border-(color:--dt-outer-hold)` = 「產品沒有自己給框色」的記號(平常是全透明):產品用 className / style 改了框寬、框線、框色,
+//     `lib/use-table-underlay.ts` 認得出來,改由根節點自己畫(data-table.css `[data-own-frame]`)。
+const dataTableVariants = cva('bg-surface rounded-md min-w-0 min-h-0 flex flex-col isolate', {
   // `--dt-outer-bw` = 外框寬:最上層那一圈(外框線 + 根節點焦點框的疊畫)對齊 border box 與畫線都讀它;寫在留外框位置的同一處,不會對不齊。
-  variants: { bordered: { true: 'border border-transparent bg-clip-padding [--dt-outer-bw:1px]', false: 'overflow-hidden' } },
+  variants: { bordered: { true: 'border border-(color:--dt-outer-hold) bg-clip-padding [--dt-outer-bw:1px]', false: 'overflow-hidden' } },
   defaultVariants: { bordered: true },
 })
 
@@ -7232,7 +7237,7 @@ function DataTableInner<TData extends RowData>(
       // 故 IDREF 歸屬未定(`role=grid` 那個前提已於本日解除)。
       className={cn(
         // `relative`:最上層那一圈(外框線 + 根節點焦點框的疊畫,data-table.css `[data-data-table-outer]::after`)以根節點為定位基準;根節點的直接子代只有 body-viewport(relative)、直捲軸頂端接指標的那一片(同樣以根節點定位)與互動層(fixed),定位基準不受影響
-        dataTableVariants({ bordered }), 'relative', isFillHeight && 'flex flex-col',
+        dataTableVariants({ bordered }), 'relative',
         // 在 Field 裡 = 整塊控件、寬 = 控件列寬(上方 fillsFieldControl;有分頁列時外層那一層也撐滿,見 composedContent)
         fillsFieldControl && 'w-full',
         hasCellCursor
@@ -7339,8 +7344,8 @@ function DataTableInner<TData extends RowData>(
     >
       {/* ══ BODY(單盒結構,照 AG Grid 37.0.0:一個捲動盒,表頭在盒裡黏頂;列分左 / 中 / 右三個面板,左右各一整塊黏住)══
            捲動盒的 maxHeight = 表身上限 + 表頭高(表頭在盒裡);水平捲軸是盒子下方的代理(AR44 的「H scrollbar 落在可視底部」由它保住)。
-           isFillHeight 時 body div 加 min-h-0 讓它在 outer flex column 內可被 flex shrink — 捲動盒的 maxHeight 才能 bind 到實際分配的高度。 */}
-      {/* body 在 isFillHeight 用 `min-h-0 min-w-0`(**不**用 flex-1)。
+           body div 的 min-h-0 讓它在 outer flex column 內可被 flex shrink — 捲動盒的 maxHeight 才能 bind 到實際分配的高度。 */}
+      {/* body 用 `min-h-0 min-w-0`(**不**用 flex-1)。
           flex-1 會強制 body 撐滿 outer = 不 hug content。預設 `flex: 0 1 auto` + min-h-0 =
           body intrinsic = content,被 outer maxHeight 約束時可 shrink 到 outer 分配空間。
           centerBody.maxHeight 用 JS 算 px(bypass CSS % flex 場景 buggy shrink)。 */}
@@ -7355,7 +7360,7 @@ function DataTableInner<TData extends RowData>(
         className={cn(
           // `overflow-clip`:內容的**方形**裁切(原本由根節點的圓角 `overflow-hidden` 裁;理由見本檔 dataTableVariants)。
           // 用 clip 不用 hidden:不產生捲動盒,聚焦 / scrollIntoView 不會誤捲這一層。
-          'relative overflow-clip',
+          'relative overflow-clip min-h-0 min-w-0',
           // **三區都不自己畫底色**(2026-09-06 修 dark mode 捲軸接縫;同日第二次修正)。
           // `--surface` 在 dark 是半透明白 8%。原本只有兩個釘選面板宣告 `bg-surface`、中間捲動區沒有,
           // 於是底部那條捲軸帶在左右是「底 + 8%(面板)+ 8%(軌道)」、中間是「底 + 8%(軌道)」,
@@ -7369,7 +7374,6 @@ function DataTableInner<TData extends RowData>(
           // (AG 的釘選 lane 同樣有底色,`_general.css#L345-L364`)。`.dtStickyLane` 畫的是「`--dt-underlay` 實底(預設 `--canvas`、浮層裡 `--surface-raised`)
           // + 一層 `--surface` + 中間那層 `bg-surface` 的 `--dt-underlay-tint`(沒有時是 none)」= root 那一層 surface 疊在它底下那些底上的顏色,
           // 不產生明暗差(data-table.css);這一層之外仍不畫。
-          isFillHeight && 'min-h-0 min-w-0',
           // 空表:表身沒有左右釘選區(只有跨全欄的那一格),凍結線只畫在表頭那一段,不從空狀態列畫到底(2026-11-26 C2)
           hasLeft && !isEmpty && 'dtLeftBoundary',
           hasRight && !isEmpty && 'dtRightBoundary',

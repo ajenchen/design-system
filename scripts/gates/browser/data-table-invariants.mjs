@@ -5905,6 +5905,65 @@ for (const [label, r, c, kind] of [
   }
 }
 
+/* ── I64–I66:表格跟外面的關係(2026-12-24)──────────────────────────────────────────────────
+ * 直接在範例頁上改根節點的樣式、加產品會放的東西,量「點到誰」與真的畫出來的樣式。每一條帶一個拿掉修正的對照,對照要紅。 */
+const FRAME_URL = `${BASE}/iframe.html?id=design-system-components-datatable-展示--pinned-columns&viewMode=story`
+const frameRead = (style, control, read) => page.evaluate(async ({ style, control, read }) => {
+  const root = document.querySelector('[data-data-table-outer]'); const before = root.getAttribute('style') ?? ''
+  const sheet = document.createElement('style'); sheet.textContent = control ?? ''; document.head.append(sheet)
+  Object.assign(root.style, style); root.scrollIntoView({ block: 'start' })
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+  const out = (0, eval)(`(${read})`)(root)
+  sheet.remove(); root.setAttribute('style', before)
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+  return out
+}, { style, control, read: String(read) })
+// I64:根節點被壓得比內容矮(父層高度不夠 / 產品給了高度或上限)→ 內容裁在外框裡,外框下面的東西點得到(data-table.spec.md「二、高度模式」)
+await loadStory(FRAME_URL, '[role="row"]')
+{
+  const spill = (root) => { const r = root.getBoundingClientRect(); return { h: r.height, below: [0.1, 0.5, 0.9].map((k) => root.contains(document.elementFromPoint(r.x + r.width * k, r.bottom + 12))) } }
+  for (const [name, style] of [['height', { height: '120px' }], ['max-height', { maxHeight: '120px' }]]) {
+    const ok = await frameRead(style, null, spill)
+    record('I64', `${name} 壓到 120px:外框下面 12px 點到的不是表格`, Math.abs(ok.h - 120) < 1 && ok.below.every((x) => !x), JSON.stringify(ok))
+  }
+  const bad = await frameRead({ height: '120px' }, '[data-data-table-outer] > * { flex-shrink: 0 !important }', spill)
+  record('I64', '對照:裁切的那一層不跟著縮,量得到列蓋在外框外', bad.below.some(Boolean), JSON.stringify(bad))
+}
+
+// I65:表格裡的層級不跟產品比 —— z-index 1 的遮罩蓋得住表頭、釘選欄與外框線(data-table.spec.md「六、外框規則」)
+await loadStory(FRAME_URL, '[role="row"]')
+{
+  const cover = (root) => {
+    const parent = root.parentElement; const was = parent.style.position; parent.style.position = 'relative'
+    const mask = document.createElement('div'); mask.style.cssText = 'position:absolute;inset:0;z-index:1;background:white'; parent.append(mask)
+    const over = [...root.querySelectorAll('[data-datatable-header-panel], [data-datatable-panel="left"]')].map((el) => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + 20, r.y + 12) === mask })
+    mask.remove(); parent.style.position = was; return over
+  }
+  const ok = await frameRead({}, null, cover)
+  record('I65', 'z-index 1 的遮罩蓋得住表頭三區與左釘選欄', ok.length >= 3 && ok.every(Boolean), JSON.stringify(ok))
+  const bad = await frameRead({}, '[data-data-table-outer] { isolation: auto !important }', cover)
+  record('I65', '對照:根節點不自成一層,表頭浮到遮罩上面', bad.some((x) => !x), JSON.stringify(bad))
+}
+
+// I66:產品自己改外框或底色有作用(data-table.spec.md「六、外框規則」)。沒改時不得動到預設那一圈
+await loadStory(FRAME_URL, '[role="row"]')
+{
+  const look = (root) => {
+    const css = (el, pseudo) => getComputedStyle(el, pseudo); const own = css(root); const lane = css(root.querySelector('[data-datatable-panel="left"]')); const head = css(root.querySelector('.dtHeaderBand'))
+    return { own: root.hasAttribute('data-own-frame'), ring: css(root, '::after').boxShadow, line: `${own.borderTopWidth} ${own.borderTopColor}`, clip: own.overflowY, body: css(root.querySelector('.dtScrollBackdrop')).backgroundColor, lane: lane.boxShadow, head: head.backgroundImage }
+  }
+  const base = await frameRead({}, null, look)
+  record('I66', '沒改:外框由最上層那一圈畫,根節點不裁切', !base.own && base.ring !== 'none' && base.clip === 'visible', JSON.stringify(base))
+  for (const [name, style, line] of [['框寬 0', { borderWidth: '0px' }, /^0px /], ['框寬 2px', { borderWidth: '2px' }, /^2px (?!rgba\(255, 255, 255, 0\))/], ['框色', { borderColor: 'rgb(200, 0, 0)' }, /^1px rgb\(200, 0, 0\)$/]]) {
+    const m = await frameRead(style, null, look)
+    record('I66', `${name}:根節點照產品的畫、內容照圓角裁切,最上層那一圈不再畫`, line.test(m.line) && m.ring === 'none' && m.clip === 'hidden', JSON.stringify(m))
+  }
+  const RED = 'rgb(200, 100, 0)'; const tint = await frameRead({ backgroundColor: RED }, null, look)
+  record('I66', '底色:表身、釘選欄、黏頂表頭都疊產品的顏色', tint.body === RED && tint.lane.includes(RED) && tint.head.includes(RED) && tint.ring !== 'none', JSON.stringify(tint))
+  const bad = await frameRead({ borderWidth: '2px' }, '[data-data-table-outer][data-own-frame]::after { box-shadow: inset 0 0 0 1px red !important }', look)
+  record('I66', '對照:最上層照舊畫預設那一圈,量得到', bad.ring !== 'none', JSON.stringify(bad))
+}
+
 /* ── I35:試算表 Shift+方向鍵擴大區間(2026-09-29,待辦總帳 N46)──────────────────────────────
  * 要保證的性質(逐字):有格游標時按 Shift+方向鍵,起點(格游標 `[data-selected-cell-id]`)不動、區間(`[data-range-cell]`)往那個方向長一格;
  * 第二下從上一次的終點繼續;放開 Shift 再按方向鍵 = 一般移動,區間清空、游標移到新格。
