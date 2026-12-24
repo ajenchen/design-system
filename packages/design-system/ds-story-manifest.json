@@ -7,7 +7,7 @@
       "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md(元件與範例的母集)",
       "產品端:@qijenchen/design-system/ds-story-manifest.json(範本 README「Before composing a DS component」)"
     ],
-    "generatedAt": "2026-12-24T14:39:27.531Z"
+    "generatedAt": "2026-12-24T16:12:21.348Z"
   },
   "components": {
     "accordion": {
@@ -330,6 +330,7 @@
           "design-system-components-calendar-展示--read-only-dates-custom-tile-keyboard",
           "design-system-components-calendar-展示--event-click-anchor",
           "design-system-components-calendar-展示--detail-view-only",
+          "design-system-components-calendar-展示--detail-long-names",
           "design-system-components-calendar-展示--detail-change-log",
           "design-system-components-calendar-展示--english-labels-override",
           "design-system-components-calendar-展示--cell-blank-click-moves-keyboard-stop",
@@ -1939,5 +1940,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 990
+  "totalStories": 991
 }

@@ -5,6 +5,7 @@
 //   ReadingContextFixture  邊界 —— 只有一個就地編輯的組(編輯中不翻轉)、包一層的就地編輯、巢狀組(範圍 = 最外層)、不在組裡的單一欄位、
 //                          不能改的值(LK 標籤在左 / LKV 標籤在上:editable={false} 的文字與開關、標籤旁 ⓘ 說明為什麼不能改、
 //                          一列 readonly;2026-12-08 BL-355,取代原本的「閱讀情境裡的停用列」)、一般表單(對照:不得變)、
+//                          標籤在左、沒給標籤欄寬的組(AU 閱讀情境、標籤長短差很多;AF 一般表單)、
 //                          DescriptionList(三者同色的參照)、Field 層純顯示的組混放一個輸入框(VG:純顯示也觸發標籤色、同一組只用一個顏色;2026-11-26)。
 // 照規格不混純顯示、不放停用:就地編輯的組裡不能改的值一律 editable={false}(不分權限不足或永遠不能改),不寫 disabled、
 // 不直接寫 mode="view"(inline-edit.spec.md「editable 閘」;readonly 可用、有代價,同段 —— 這裡寫 mode="readonly";
@@ -300,6 +301,26 @@ export function ReadingContextFixture({ size }: { size?: FieldSize }) {
             <Row set="FV" label="專案名稱" kind="input" orientation="vertical" size={size}><Input defaultValue="結帳體驗改版" /></Row>
             <Row set="FV" label="公開" kind="switch" orientation="vertical" size={size}><ToggleValue initial={false} /></Row>
             <Row set="FV" label="接收通知" kind="checkbox" orientation="vertical" size={size}><CheckValue initial /></Row>
+          </FieldGroup>
+        </section>
+      </div>
+      <div className="flex flex-col gap-[var(--layout-space-tight)]">
+        <p className="text-body text-fg-secondary">標籤在左、沒給標籤欄寬:整組同寬 = 最長的標籤</p>
+        <section data-reading-set="AU" className={`w-[400px] ${CARD}`}>
+          <FieldGroup>
+            <Row set="AU" label="備註" kind="text" orientation="horizontal" size={size}><TextValue initial="改約下週三下午" label="備註" /></Row>
+            <Row set="AU" label="公開" kind="switch" orientation="horizontal" size={size}><ToggleValue initial /></Row>
+            <Row set="AU" label="客戶希望收到通知的方式與時段" kind="text" orientation="horizontal" size={size}><TextValue initial="上班時間打電話" label="客戶希望收到通知的方式與時段" /></Row>
+          </FieldGroup>
+        </section>
+      </div>
+      <div className="flex flex-col gap-[var(--layout-space-tight)]">
+        <p className="text-body text-fg-secondary">一般表單(標籤在左、沒給標籤欄寬):整組同寬 = 最長的標籤</p>
+        <section data-reading-set="AF" className={`w-[400px] ${CARD}`}>
+          <FieldGroup>
+            <Row set="AF" label="專案名稱" kind="input" orientation="horizontal" size={size}><Input defaultValue="結帳體驗改版" /></Row>
+            <Row set="AF" label="公開" kind="switch" orientation="horizontal" size={size}><ToggleValue initial /></Row>
+            <Row set="AF" label="代號" kind="input" orientation="horizontal" size={size}><Input defaultValue="CHK" /></Row>
           </FieldGroup>
         </section>
       </div>
