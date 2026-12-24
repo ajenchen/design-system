@@ -66,11 +66,7 @@ const stepToSortableNeighbor = createStepToNeighborCoordinateGetter((targetId, _
 const COUNT_ORIGIN_AS_STEP = ''
 
 const SORTABLE_KEYBOARD_OPTIONS: KeyboardSensorOptions = {
-  coordinateGetter: (event, args) => {
-    // 清單要捲動才到得了下一格時,KeyboardSensor 自己捲、不擋瀏覽器預設 → 方向鍵再捲 40px,列就停在兩格中間(同 dnd-kit sortableKeyboardCoordinates 自己擋)
-    if (event.code.startsWith('Arrow')) event.preventDefault()
-    return stepToSortableNeighbor(event, { ...args, active: COUNT_ORIGIN_AS_STEP })
-  },
+  coordinateGetter: (event, args) => stepToSortableNeighbor(event, { ...args, active: COUNT_ORIGIN_AS_STEP }),
 }
 
 /**

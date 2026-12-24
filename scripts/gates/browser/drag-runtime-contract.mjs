@@ -31,7 +31,7 @@
 //   (C5b) **表格的欄:線畫在哪裡,放開就換到哪裡;沒有線,放開就不換**(drag-canonical.md「欄的落點」)。
 //        修前放開比的是拖影中心、畫線沒有同一道條件:往左拖線一直都在,放開卻多半不換(拖影的左上角貼著指標,中心永遠在指標右邊半欄);
 //        C5 只往右拖、也沒有看欄的順序,所以抓不到。這裡往左、往右都拖,停在過半與沒過半的地方,每一格比三件事:線在哪一欄哪一側、
-//        放開後欄的順序、線有出現 = 順序有變。同 C3b 用 DS 原始碼現場打包,同一趟帶對照組(COLUMN_MUTANTS),各自必須紅。
+//        放開後欄的順序、線有出現 = 順序有變。鍵盤也量(會橫捲的表格往右、往左各移一格):下一欄要捲才到得了時,瀏覽器自己的捲動會打斷換欄。同 C3b 用 DS 原始碼現場打包,同一趟帶對照組(COLUMN_MUTANTS),各自必須紅。
 //
 //   (C6) **拖影掛到 body 之後長相跟原物一樣**(2026-12-20,BL-023;drag-canonical.md「共同 invariant」第 1 條):
 //        拖影經 lib/drag-overlay-portal.tsx portal 到 body,CSS 繼承改從 <html> 起算,原物那一區的主題與密度拿不到 ——
@@ -118,12 +118,13 @@ function Fields({ names, locked = [], height }) {
     </div>
   )
 }
-// 前兩欄凍結;換位時釘選清單與欄序一起跟著改(凍結區的順序由釘選清單決定)
+// 每欄 160px 的小表格。pinned = 前兩欄凍結(換位時釘選清單與欄序一起跟著改:凍結區的順序由釘選清單決定);wide = 放在 600px 裡,會橫捲
 const PINNED_TABLE_IDS = ['number', 'task', 'owner', 'status', 'due']
-function PinnedColumns() {
-  const [ids, setIds] = React.useState(PINNED_TABLE_IDS)
-  const [pins, setPins] = React.useState(['number', 'task'])
-  const columns = React.useMemo(() => PINNED_TABLE_IDS.map((id) => ({ id, accessorKey: id, header: id, meta: { width: 160 } })), [])
+const WIDE_TABLE_IDS = ['number', 'task', 'owner', 'status', 'due', 'priority', 'hours', 'team', 'updated', 'note']
+function SmallTable({ initial, initialPins }) {
+  const [ids, setIds] = React.useState(initial)
+  const [pins, setPins] = React.useState(initialPins)
+  const columns = React.useMemo(() => initial.map((id) => ({ id, accessorKey: id, header: id, meta: { width: 160 } })), [initial])
   const state = React.useMemo(() => ({ state: { columnOrder: ids } }), [ids])
   const place = (list, source, target, side) => {
     if (!list.includes(source) || !list.includes(target)) return list
@@ -136,7 +137,9 @@ function PinnedColumns() {
       onColumnReorder={(source, target, side) => { setIds((prev) => place(prev, source, target, side)); setPins((prev) => place(prev, source, target, side)) }} />
   )
 }
-const PINNED_ROWS = [{ number: 'T-1', task: '確認需求', owner: '陳小美', status: '進行中', due: '2026-12-31' }]
+const PINNED_LEFT = ['number', 'task']
+const NO_PINS = []
+const PINNED_ROWS = [{ number: 'T-1', task: '確認需求', owner: '陳小美', status: '進行中', due: '2026-12-31', priority: '高', hours: '8', team: '產品', updated: '2026-12-01', note: '待確認' }]
 function StoryScene({ story }) { return story.render() }
 const SCENES = {
   list: () => <Fields names={NAMES} />,
@@ -145,7 +148,8 @@ const SCENES = {
   tabs: () => <StoryScene story={tabsStories.ProjectViewsOverflow} />,
   table: () => <StoryScene story={tableStories.WithBulkActions} />,
   columns: () => <StoryScene story={tableStories.ColumnReorder} />,
-  pinned: () => <PinnedColumns />,
+  pinned: () => <SmallTable initial={PINNED_TABLE_IDS} initialPins={PINNED_LEFT} />,
+  wide: () => <div style={{ width: 600 }}><SmallTable initial={WIDE_TABLE_IDS} initialPins={NO_PINS} /></div>,
 }
 function Root() {
   const [scene, setScene] = React.useState(null)
@@ -172,7 +176,7 @@ const SORTABLE_MUTANTS = [
   { id: 'no-getter', what: '感測器不給座標函式(修前:dnd-kit 一下 25px)', rows: ['list-down', 'list-up', 'tabs-panel', 'table-panel'],
     make: () => mutantFor(SORTABLE_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /useSensor\(KeyboardSensor, SORTABLE_KEYBOARD_OPTIONS\)/, 'useSensor(KeyboardSensor)')) },
   { id: 'native-scroll', what: '方向鍵不擋瀏覽器預設(清單自己又捲 40px)', rows: ['scroll'],
-    make: () => mutantFor(SORTABLE_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /if \(event\.code\.startsWith\('Arrow'\)\) event\.preventDefault\(\)/, '')) },
+    make: () => makeNativeScroll() },
   { id: 'no-origin', what: '原位不算一格(按 ↓ 再按 ↑ 會越過原位)', rows: ['list-back'],
     make: () => mutantFor(SORTABLE_ROOT, SORTABLE_LIB, (src) => replaceOnce(src, /active: COUNT_ORIGIN_AS_STEP/, 'active: args.active')) },
   { id: 'locked-counts', what: '鎖定的列也當落點', rows: ['locked'],
@@ -228,10 +232,11 @@ async function runSortable(page, css, mutate, only) {
   return results
 }
 // ── (C5b) 表格的欄:線畫在哪裡,放開就換到哪裡(見檔頭)──
-/** 每個場景的欄序(columns = 範例「調整欄位」,sku 鎖定;pinned = 前兩欄凍結)。每格:拖哪一欄、指標停在哪一欄的百分之幾、線應該在哪、放開後的順序(null = 沒有線、不換) */
+/** 每個場景的欄序(columns = 範例「調整欄位」,sku 鎖定;pinned = 前兩欄凍結;wide = 會橫捲)。每格:拖哪一欄、指標停在哪一欄的百分之幾(或 `key`:先捲到 `scrollLeft`,空白鍵提起、按一下、空白鍵放下)、線應該在哪、放開後的順序(null = 沒有線、不換) */
 const COLUMN_ORDER = {
   columns: ['sku', 'name', 'category', 'price', 'stock', 'updatedAt', 'seller'],
   pinned: ['number', 'task', 'owner', 'status', 'due'],
+  wide: ['number', 'task', 'owner', 'status', 'due', 'priority', 'hours', 'team', 'updated', 'note'],
 }
 const COLUMN_ROWS = [
   { id: 'left-past', what: '往左拖過 Price 的一半', source: 'updatedAt', over: 'price', at: 0.25, line: 'price before', want: ['sku', 'name', 'category', 'updatedAt', 'price', 'stock', 'seller'] },
@@ -245,9 +250,14 @@ const COLUMN_ROWS = [
   { id: 'zone-in', scene: 'pinned', what: '凍結的欄往左換', source: 'task', over: 'number', at: 0.25, line: 'number before', want: ['task', 'number', 'owner', 'status', 'due'] },
   { id: 'zone-out', scene: 'pinned', what: '凍結的欄拖到中間那一區', source: 'task', over: 'status', at: 0.75, line: null, want: null },
   { id: 'zone-over', scene: 'pinned', what: '中間的欄拖到凍結區', source: 'owner', over: 'task', at: 0.25, line: null, want: null },
+  { id: 'key-right', scene: 'wide', what: '會橫捲的表格,鍵盤往右移一格', source: 'owner', key: 'ArrowRight', scrollLeft: 0, line: 'status after', want: ['number', 'task', 'status', 'owner', 'due', 'priority', 'hours', 'team', 'updated', 'note'] },
+  { id: 'key-left', scene: 'wide', what: '會橫捲的表格,鍵盤往左移一格', source: 'hours', key: 'ArrowLeft', scrollLeft: 640, line: 'priority before', want: ['number', 'task', 'owner', 'status', 'due', 'hours', 'priority', 'team', 'updated', 'note'] },
 ]
 const COLUMN_LIB = 'components/DataTable/lib/column-drop.ts'
+/** 方向鍵不擋瀏覽器預設:小型清單與表格的欄吃同一處,C3b 與 C5b 各拿它當對照組 */
+const makeNativeScroll = () => mutantFor(SORTABLE_ROOT, 'lib/drag-visual.ts', (src) => replaceOnce(src, /if \(!axis\) return\n    event\.preventDefault\(\)/, 'if (!axis) return'))
 const COLUMN_MUTANTS = [
+  { id: 'native-scroll', what: '方向鍵不擋瀏覽器預設(表格自己又橫捲 40px,打斷換欄)', rows: ['key-right', 'key-left'], make: makeNativeScroll },
   { id: 'ghost-centre', what: '比拖影的中心,不比指標(修前放開的比法)', rows: ['left-past', 'left-wide', 'right-short'],
     make: () => mutantFor(SORTABLE_ROOT, COLUMN_LIB, (src) => replaceOnce(src, /pointerX \?\? ghostRect\.left/, 'ghostRect.left')) },
   { id: 'no-midline', what: '碰到就換,不用過一半(修前畫線的條件)', rows: ['left-short', 'right-short'],
@@ -283,16 +293,31 @@ async function runColumns(page, css, mutate, only) {
       const before = await heads()
       if (before.map((h) => h.id).join() !== initial.join()) throw new InstrumentError(`${row.id}:範例的欄序是 ${before.map((h) => h.id).join()}`)
       const source = before.find((h) => h.id === row.source)
-      const over = before.find((h) => h.id === row.over)
-      const x = source.x + source.w / 4
-      const to = over.x + over.w * row.at
-      await page.mouse.move(x, source.y)
-      await page.mouse.down()
-      for (const f of [0.1, 0.5, 0.9, 1]) { await page.mouse.move(x + (to - x) * f, source.y, { steps: 4 }); await drive.settle() }
-      const started = await page.evaluate(() => !!document.querySelector('[data-drag-overlay-portal] [aria-hidden="true"]'))
-      if (!started) throw new InstrumentError(`${row.id}:拖曳沒有啟動`)
+      const started = () => page.evaluate(() => !!document.querySelector('[data-drag-overlay-portal] [aria-hidden="true"]'))
+      if (row.key) {
+        const scrolled = await page.evaluate(({ id, left }) => {
+          let box = document.querySelector(`#stage [role="columnheader"][data-column-id="${id}"]`)
+          while (box && !(box.scrollWidth > box.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(box).overflowX))) box = box.parentElement
+          if (box) box.scrollLeft = left
+          return box?.scrollLeft ?? null
+        }, { id: row.source, left: row.scrollLeft })
+        if (scrolled !== row.scrollLeft) throw new InstrumentError(`${row.id}:表格捲不到 ${row.scrollLeft}(${scrolled})`)
+        await drive.settle()
+        await drive.focus(`#stage [role="columnheader"][data-column-id="${row.source}"]`)
+        await drive.press('Space')
+        if (!(await started())) throw new InstrumentError(`${row.id}:拖曳沒有啟動`)
+        await drive.press(row.key)
+      } else {
+        const over = before.find((h) => h.id === row.over)
+        const x = source.x + source.w / 4
+        const to = over.x + over.w * row.at
+        await page.mouse.move(x, source.y)
+        await page.mouse.down()
+        for (const f of [0.1, 0.5, 0.9, 1]) { await page.mouse.move(x + (to - x) * f, source.y, { steps: 4 }); await drive.settle() }
+        if (!(await started())) throw new InstrumentError(`${row.id}:拖曳沒有啟動`)
+      }
       const drawn = await line()
-      await page.mouse.up()
+      await (row.key ? page.keyboard.press('Space') : page.mouse.up())
       await drive.settle()
       const order = (await heads()).map((h) => h.id)
       const moved = order.join() !== initial.join()
