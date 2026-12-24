@@ -293,7 +293,15 @@ export function BoardView({
       {/* 底部 loose(BOARD_SCROLL_BLEED.content)接在最後一個泳道後面、跟著一起捲 */}
       <div className={cn('flex w-max flex-col', BOARD_SCROLL_BLEED.content)}>
         {/* 欄頭列 → 第一個泳道 = tight,這段底是欄頭列自己帶的(同底色):捲動時格子不會貼著欄頭滑進去 */}
-        <div className={cn('sticky top-0 z-[1] grid bg-surface pb-[var(--layout-space-tight)]', BOARD_LAYOUT.columnGap)} style={laneGridStyle}>
+        {/* 底色要擋得住:卡片會從這一列底下捲過去。深色的 --surface 是半透明白,單用 bg-surface 卡片的字會透上來疊在欄名上,
+            所以實底 --canvas 上再疊一層 --surface(同 ../Calendar/calendar-more-list.tsx);沒捲的時候顏色不變,淺色兩者都不透明 */}
+        <div
+          className={cn(
+            'sticky top-0 z-[1] grid bg-canvas bg-[image:linear-gradient(var(--surface),var(--surface))] pb-[var(--layout-space-tight)]',
+            BOARD_LAYOUT.columnGap,
+          )}
+          style={laneGridStyle}
+        >
           {columns.map(({ key, label }) => (
             <div key={key} className={BOARD_LAYOUT.cell}>
               {columnHeader(key, label)}
