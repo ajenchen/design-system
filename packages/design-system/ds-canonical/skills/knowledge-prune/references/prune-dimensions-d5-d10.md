@@ -115,6 +115,7 @@ Scan 全 audit / test infra:
 
 觸發:`/governance-health` §2e 讀到新模型上線(models overview / CHANGELOG)。目的:新模型遵循度變好時,某類 harness(例:結束前檢查、寫入當下的 hook、常駐規則全文)是否仍有抓到東西 —— 給上面的退場判準多一種證據,不是新工具。
 
+0. 先跑固定題庫(`governance/benchmarks/README.md`「AI 稽核的固定題庫」;幾分鐘,漏抓數跟上一次比),再做下面的對照。
 1. 抽 2 包已合回的包(規格與起點 commit 照舊),由那個新模型各跑兩次:一次照現行設定、一次拿掉要驗的那一類 harness。
 2. 比必修數(規格核對照 `rules/work-process.md` 第 2 點)與 CI 第一次讀回;花費用 `scripts/tools/agent-token-readback.mjs` 讀(含 context 成本)。
 3. 拿掉的那一組必修數或 CI 第一次讀回變差 → 那一類留;沒變差 → 只是候選,照上面四條寫「退場後誰擋」才提名。源自 user 原話的規則一律問 user。
