@@ -29,6 +29,7 @@ import { cn } from '@/lib/utils'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { SelectMenu, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
 import { CalendarDemo, ENGLISH_CALENDAR_LABELS, TASK_STATUSES } from './_calendar-demo'
+import { DETAIL_LANGUAGE_TEXT, detailCategoriesOf, type DetailLanguage, type DetailLanguageText } from './_detail-languages'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { Button } from '@/design-system/components/Button/button'
 import { AppShell } from '@/design-system/components/AppShell/app-shell'
@@ -41,6 +42,7 @@ import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-syste
 import { Input } from '@/design-system/components/Input/input'
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
+import { Switch } from '@/design-system/components/Switch/switch'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { CAT_ACCENT, CATEGORICAL_HUES, type CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
@@ -66,6 +68,7 @@ export default meta
 type DemoArgs = {
   customerViewOnly?: boolean
   taskDetail?: 'builtIn' | 'product'
+  language?: DetailLanguage
   viewport?: 'full' | 'narrow'
   createEntry?: 'toolbar' | 'header'
   createOnDate?: boolean
@@ -303,90 +306,124 @@ export const SharedViewOnlyEvents: Story = {
  */
 // 任務 = 全天、畫在截止日那一天、一律紫色(產品用顏色區分類型;metadata.kind 記類型,產品依它分流);會議 = 有時段。
 // 紫色淡底上的字對比 ≥ 4.5(淡底 step-7 的字有 5 個色相不到 4.5,calendar.spec.md「驗證」已知例外 (1)【維持 U10】;同「行事曆頁」的取法)
-const mixedEvents: CalendarEvent[] = [
-  { id: 'mx1', title: '交付結帳頁設計稿', start: `${thisMonth}-08`, end: `${thisMonth}-09`, color: 'purple', allDay: true, description: '桌機與手機兩版,含付款失敗的錯誤畫面。', metadata: { kind: 'task', assignee: '陳美玲', status: 'in-progress' } },
-  { id: 'mx2', title: '設計審查', start: `${thisMonth}-09T10:00`, end: `${thisMonth}-09T11:00`, color: 'blue', location: '3F 大會議室' },
-  { id: 'mx3', title: '金流串接測試', start: `${thisMonth}-14`, end: `${thisMonth}-15`, color: 'purple', allDay: true, metadata: { kind: 'task', assignee: '王小明', status: 'todo' } },
-  { id: 'mx4', title: '每週站會', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T10:00`, color: 'blue' },
-  { id: 'mx5', title: '上線前審查', start: `${thisMonth}-27T14:00`, end: `${thisMonth}-27T15:00`, color: 'red', location: '線上會議' },
-  { id: 'mx6', title: '更新說明中心文章', start: `${thisMonth}-27`, end: `${thisMonth}-28`, color: 'purple', allDay: true, metadata: { kind: 'task', assignee: '我', status: 'todo' } },
-]
+// 事件的時間、顏色與類別;名稱、地點、說明、負責人跟著介面語言換(./_detail-languages.ts)。公司假日由人資公布 → 單筆唯讀(同團隊行事曆)
+const MIXED_EVENTS = [
+  { id: 'mx1', start: `${thisMonth}-08`, end: `${thisMonth}-09`, color: 'purple', allDay: true, metadata: { kind: 'task', status: 'in-progress' } },
+  { id: 'mx2', start: `${thisMonth}-09T10:00`, end: `${thisMonth}-09T11:00`, color: 'blue', categoryId: 'meeting', metadata: { kind: 'meeting', teams: true } },
+  { id: 'mx3', start: `${thisMonth}-14`, end: `${thisMonth}-15`, color: 'purple', allDay: true, metadata: { kind: 'task', status: 'todo' } },
+  { id: 'mx4', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T10:00`, color: 'blue', categoryId: 'meeting', metadata: { kind: 'meeting', teams: true } },
+  { id: 'mx5', start: `${thisMonth}-27T14:00`, end: `${thisMonth}-27T15:00`, color: 'red', categoryId: 'review', metadata: { kind: 'meeting', teams: true } },
+  { id: 'mx6', start: `${thisMonth}-27`, end: `${thisMonth}-28`, color: 'purple', allDay: true, metadata: { kind: 'task', status: 'todo' } },
+  { id: 'mx7', start: `${thisMonth}-03`, end: `${thisMonth}-04`, color: 'neutral', readOnly: true },
+] as const satisfies readonly Omit<CalendarEvent, 'title'>[]
+const mixedEventsIn = (text: DetailLanguageText): CalendarEvent[] =>
+  MIXED_EVENTS.map((event) => {
+    const { assignee, ...own } = text.events[event.id]
+    return { ...event, ...own, ...('metadata' in event ? { metadata: { ...event.metadata, assignee } } : null) }
+  })
 // 任務只留標題與說明:任務沒有起訖、只有截止日,地點 / 類別也用不到;會議回 undefined = 全部內建欄位
 const taskDetailFields = (event: CalendarEvent) => (event.metadata?.kind === 'task' ? (['title', 'description'] as const) : undefined)
 // 任務截止日 = 畫在月曆上的那一天(全天、end 不含 → 寫成隔天)
 const dueDayPatch = (day: string): Partial<CalendarEvent> => ({ start: day, end: format(addDays(new Date(`${day}T00:00`), 1), 'yyyy-MM-dd'), allDay: true })
-function TaskExtraFields({ event, update }: { event: CalendarEvent; update: (patch: Partial<CalendarEvent>) => void }) {
+function TaskExtraFields({ event, update, language }: { event: CalendarEvent; update: (patch: Partial<CalendarEvent>) => void; language: DetailLanguage }) {
   const task = event.metadata as { assignee?: string; status?: string }
+  const text = DETAIL_LANGUAGE_TEXT[language]
+  const statuses = TASK_STATUSES.map((option) => ({ ...option, label: text.statuses[option.value as keyof typeof text.statuses] }))
   const setMeta = (patch: Record<string, string>) => update({ metadata: { ...event.metadata, ...patch } })
-  // 用 DS 的 Field + 就地編輯組成,與內建欄位同一套(calendar-event-detail.tsx CalendarEventDetail.renderExtra 說明)
+  // 用 DS 的 Field + 就地編輯組成,與內建欄位同一套(calendar-event-detail.tsx CalendarEventDetail.renderExtra 說明)。
+  // 不寫排法與標籤欄寬:跟內建欄位在同一個 FieldGroup 裡,標籤一樣在左、整組照最長的那個標籤等寬(../Field/field-group.spec.md)
   return (
     <>
       <Field>
-        <FieldLabel>截止日</FieldLabel>
+        <FieldLabel>{text.due}</FieldLabel>
         <InlineEdit<string>
           value={typeof event.start === 'string' ? event.start.slice(0, 10) : format(event.start, 'yyyy-MM-dd')}
-          label="截止日"
+          label={text.due}
           onCommit={(next) => update(dueDayPatch(next.slice(0, 10)))}
-          renderRead={(value) => <DatePicker mode="view" value={value} locale={LOCALE} />}
+          renderRead={(value) => <DatePicker mode="view" value={value} locale={language} />}
           renderEdit={(p) => (
-            <DatePicker defaultOpen size={p.size} value={p.value} locale={LOCALE} aria-label="截止日" onChange={(next) => { if (!next) return; p.onChange(next); p.commit() }} />
+            <DatePicker defaultOpen size={p.size} value={p.value} locale={language} aria-label={text.due} onChange={(next) => { if (!next) return; p.onChange(next); p.commit() }} />
           )}
         />
       </Field>
       <Field>
-        <FieldLabel>負責人</FieldLabel>
-        <InlineEdit value={task.assignee ?? ''} label="負責人" placeholder="指派負責人…" onCommit={(next) => setMeta({ assignee: next })} />
+        <FieldLabel>{text.assignee}</FieldLabel>
+        <InlineEdit value={task.assignee ?? ''} label={text.assignee} placeholder={text.assigneePlaceholder} onCommit={(next) => setMeta({ assignee: next })} />
       </Field>
       <Field>
-        <FieldLabel>狀態</FieldLabel>
+        <FieldLabel>{text.status}</FieldLabel>
         <InlineEdit<string>
           value={task.status ?? 'todo'}
-          label="狀態"
+          label={text.status}
           onCommit={(next) => setMeta({ status: next })}
-          renderRead={(value) => <Select mode="view" display="tag" size="sm" value={value} options={TASK_STATUSES} />}
+          renderRead={(value) => <Select mode="view" display="tag" size="sm" value={value} options={statuses} />}
           renderEdit={(p) => (
-            <Select display="tag" size={p.size} value={p.value} options={TASK_STATUSES} defaultOpen onChange={(next) => { p.onChange(next as string); p.commit() }} />
+            <Select display="tag" size={p.size} value={p.value} options={statuses} defaultOpen onChange={(next) => { p.onChange(next as string); p.commit() }} />
           )}
         />
       </Field>
     </>
   )
 }
+// 會議自己多一欄:要不要開 Teams 會議。開關直接切換,跟內建的「全天」同一種排法
+function MeetingExtraFields({ event, update, language }: { event: CalendarEvent; update: (patch: Partial<CalendarEvent>) => void; language: DetailLanguage }) {
+  return (
+    <Field>
+      <FieldLabel>{DETAIL_LANGUAGE_TEXT[language].teamsMeeting}</FieldLabel>
+      <Switch checked={event.metadata?.teams === true} onCheckedChange={(teams) => update({ metadata: { ...event.metadata, teams } })} />
+    </Field>
+  )
+}
 export const TaskBuiltInDetail: Story = {
   name: '任務用內建詳情，會議同一個月曆',
-  args: { taskDetail: 'builtIn' },
+  args: { taskDetail: 'builtIn', language: 'zh-TW' },
   argTypes: {
     taskDetail: {
       name: '點任務時',
       control: { type: 'radio', labels: { builtIn: '開內建詳情，欄位自己挑', product: '開產品的任務對話框' } },
       options: ['builtIn', 'product'],
     },
+    language: {
+      name: '介面語言',
+      control: { type: 'select', labels: { 'zh-TW': '繁體中文', 'en-US': 'English', 'ja-JP': '日本語', 'de-DE': 'Deutsch' } },
+      options: ['zh-TW', 'en-US', 'ja-JP', 'de-DE'],
+    },
   },
   parameters: {
-    controls: { include: ['點任務時'] },
+    controls: { include: ['點任務時', '介面語言'] },
     docs: {
       description: {
         story:
-          '點紫色任務可改截止日、負責人和狀態。再點會議，同一個詳情面板改列起訖時間、地點和類別。專案本來就有任務對話框時，把「點任務時」切成開產品的對話框，會議仍在月曆裡直接改。',
+          '點紫色任務可改截止日、負責人和狀態。再點會議，同一個詳情面板改列起訖時間、地點、類別和 Teams 會議。切換「介面語言」，欄位名稱再長，整組的值還是從同一條線開始。專案本來就有任務對話框時，把「點任務時」切成開產品的對話框。',
       },
     },
   },
-  render: ({ taskDetail }) => (
-    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
-      <CalendarDemo
-        // 換一種詳情就重新掛載:開著的詳情不留到另一種
-        key={taskDetail}
-        defaultReferenceDate={now}
-        today={now}
-        events={mixedEvents}
-        locale={LOCALE}
-        noun="任務"
-        {...(taskDetail === 'product'
-          ? { productDetailFor: (event: CalendarEvent) => event.metadata?.kind === 'task' }
-          : { detailFields: taskDetailFields, renderExtra: (event: CalendarEvent, update: (patch: Partial<CalendarEvent>) => void) => (event.metadata?.kind === 'task' ? <TaskExtraFields event={event} update={update} /> : null) })}
-      />
-    </div>
-  ),
+  render: ({ taskDetail, language = 'zh-TW' }) => {
+    const text = DETAIL_LANGUAGE_TEXT[language]
+    return (
+      <I18nProvider labels={text.ds}>
+        <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+          <CalendarDemo
+            // 換一種詳情或語言就重新掛載:開著的詳情不留到另一種
+            key={`${taskDetail} ${language}`}
+            defaultReferenceDate={now}
+            today={now}
+            events={mixedEventsIn(text)}
+            locale={language}
+            noun="任務"
+            words={text.words}
+            categories={detailCategoriesOf(text)}
+            {...(taskDetail === 'product'
+              ? { productDetailFor: (event: CalendarEvent) => event.metadata?.kind === 'task' }
+              : { detailFields: taskDetailFields, renderExtra: (event: CalendarEvent, update: (patch: Partial<CalendarEvent>) => void) => {
+                  if (event.metadata?.kind === 'task') return <TaskExtraFields event={event} update={update} language={language} />
+                  return event.metadata?.kind === 'meeting' ? <MeetingExtraFields event={event} update={update} language={language} /> : null
+                } })}
+          />
+        </div>
+      </I18nProvider>
+    )
+  },
 }
 
 // 產品上線週的資料:程式碼凍結三天,上線日一天塞滿 6 件事;開始時間由元件依 start 畫在標題前,標題裡不另寫時間

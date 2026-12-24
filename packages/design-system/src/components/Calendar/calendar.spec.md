@@ -361,15 +361,27 @@ interface CalendarEvent {
   - 世界級:Notion Calendar 在面板就地改欄位(<https://www.notion.com/help/manage-your-calendars-and-events>)、MUI X 點事件開對話框直接改、有全天開關(<https://mui.com/x/react-scheduler/event-calendar/editing/>)、Apple 打開事件後直接改時間地點(<https://support.apple.com/guide/calendar/add-modify-or-delete-events-icalwr13-events/27.0/mac/27>)。反例:Google Calendar 要按 Edit event 進編輯再存(<https://support.google.com/calendar/answer/72143?hl=en&co=GENIE.Platform%3DDesktop>)、Outlook 選事件後按 Edit(<https://support.microsoft.com/en-US/outlook/create-modify-or-delete-a-meeting-request-or-appointment-in-outlook-on-the-web>)。
 - **外殼**:`PopoverContent`(非 modal)+ `PopoverHeader` + `PopoverBody`;寬見下方「寬」(360),不新增寬度檔位。字級吃整頁預設字級 14px【F1(定)】,欄位的字由 Field / InlineEdit 自帶。**本元件的客製**【DT-CUSTOM(定)】只寫在這裡,不改 Popover / overlay-surface 通則、不套回其他元件;偏離通則的每一處在程式碼寫 `@layout-space-magic-ok:` 理由。user 2026-11-27(逐字,問句)「…用不著把所有客製化的部分都push 回main component吧？也用不著每次都要把客製化的原則都套回所有元件吧？…如果要客製化的部分是很niche的，其實用不著推回主幹吧？⏎而且第二題基於上述，也不是沒有不能變更架構的空間吧？」。各段的值(兩種密度相同):
   - **版面間距用大檔**(user 自己提的;通則:浮層一律 md):外殼內一層 `data-layout-space="lg"`,只動版面間距一軸,按鈕與欄位大小照頁面密度(`../../tokens/density/density.spec.md`「Canonical 情境 3 — 局部覆蓋」);浮層根元素本身只准鎖 md(閘 `scripts/gates/browser/overlay-density-lock-invariant.mjs` L2)。
-  - **欄與欄 = `tight`(16)**(user 自己提的;通則:FieldGroup 一律 `loose`,`../Field/field-group.spec.md`)。左右 = `loose`(24),同通則;垂直排的就地編輯框外伸 `--field-bleed`(13)進這 24 裡(`../Field/field.spec.md`「閱讀情境」容器內距 ≥ `--field-bleed`)。
-  - **標題字底 → 第一欄標籤頂 = `loose`(24)**,只由標題列下內距給、內文頂 0(AI 建議、user 採納;通則 `tight`,規則 2)。**最後一欄 → 底 = `tight`(16)**(AI 建議;user 沒有單獨回應這一題,照「我沒回應的就是沒有意見」辦;通則:規則 4 hug「與頂部同值」),閘 `scripts/gates/browser/layout-body-edges-invariant.mjs` 例外帳 `calendar-event-detail-bottom-tight`。
+  - **欄與欄 = `tight`(16)**(user 自己提的;通則:FieldGroup 一律 `loose`,`../Field/field-group.spec.md`)。左右 = `loose`(24),同通則。
+  - **標題字底 → 第一欄頂 = `loose`(24)**,只由標題列下內距給、內文頂 0(AI 建議、user 採納;通則 `tight`,規則 2)。**最後一欄 → 底 = `tight`(16)**(AI 建議;user 沒有單獨回應這一題,照「我沒回應的就是沒有意見」辦;通則:規則 4 hug「與頂部同值」),閘 `scripts/gates/browser/layout-body-edges-invariant.mjs` 例外帳 `calendar-event-detail-bottom-tight`。
   - 大檔、欄與欄 `tight`、標題列不畫底線三件是 user 自己提的,原話與 2026-11-28 的確認見 `./calendar-decision-ledger.spec.md` DT-CUSTOM(定) 列。
 - **標題列**【DT-TITLE(定)】:跟一般浮層一樣 —— 標準 `PopoverHeader` + `PopoverTitle` 放**事件名稱**,可改與只能看都一樣,不在標題列就地編輯(兩輪討論的原話見總帳 DT-TITLE)。
   - **本元件客製**【DT-CUSTOM(定)】:標題字 16(`text-body-lg font-medium`,同 Dialog / Sheet 標題;通則 `../Popover/popover.spec.md`「Title typography canonical」14 不動);右側按鈕佔位跟著改成標題那一行的高 24(`../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「可編輯標題的標題列」「slot = 標題那一行的高」,= Dialog 那一級)→ ⋯ / × 中線 = 標題中線(閘 DT-center);標題列**不畫底線**(原話見決策總帳 DT-CUSTOM(定) 列)。標題列高 = 上 `tight` 16 + 一行標題 24 + 下 `loose` 24 = 64,兩種密度相同。
   - 浮層的名字 = 事件名稱(`PopoverTitle` 自動接 `aria-labelledby`)。可改時改名字的地方是內文第一欄「標題」(見下表),**提交後**標題列與浮層名字才換成新名稱;編輯中照舊顯示已存的名稱【AI 推導】。代價:可改時名稱會出現兩次(標題列 + 「標題」欄),已告知 user。標題清空後提交 = 還原原值。
   - 標題列操作位(〔操作〕〔分隔線〕〔×〕)放 `eventDetail.actions(event)` 的內容,元件不強制放什麼【DT-DELETE(定)】。刪除這類破壞性動作預設收進「⋯」選單(`../../patterns/action-bar/action-bar.spec.md`「業務操作」「danger 可見性」),刪除後給復原(Toast 的 action,`../Toast/toast.spec.md`「何時用」)—— 範例的示範殼這樣做。沒有「儲存」鈕、沒有 footer(每個欄位自己提交)。
 
-**內文欄位**(**垂直排**:`Field` + `FieldLabel`、標籤在上(Field 預設方向),包在一個 `FieldGroup` 裡)【由 Field 組成、可編輯欄位走 InlineEdit、全天自己一個 Field = Q5(定);垂直排 = FIELD-ORIENT(定);有哪些欄位、各欄平常 / 編輯的長相 = AI 推導,除非另標】。組裡有就地編輯 = **閱讀情境**(標籤次要色、垂直排框外伸、同組同高),規則與理由的唯一住所是 `../Field/field.spec.md`「閱讀情境」,本元件不另寫。同一組不混放純顯示與就地編輯:不能改的值一律 `InlineEdit editable={false}`(`../InlineEdit/inline-edit.spec.md`「editable 閘」、同檔「何時不用」)。
+**內文欄位**(**標籤在左、值在右**:`Field` + `FieldLabel`,包在一個 `<FieldGroup orientation="horizontal">` 裡;可改與只能看都一樣)【由 Field 組成、可編輯欄位走 InlineEdit、全天自己一個 Field = Q5(定);標籤在左 = FIELD-HORIZONTAL(定);有哪些欄位、各欄平常 / 編輯的長相 = AI 推導,除非另標】。組裡有就地編輯 = **閱讀情境**(標籤次要色、同組同高),規則與理由的唯一住所是 `../Field/field.spec.md`「閱讀情境」,本元件不另寫。同一組不混放純顯示與就地編輯:不能改的值一律 `InlineEdit editable={false}`(`../InlineEdit/inline-edit.spec.md`「editable 閘」、同檔「何時不用」)。
+
+**標籤欄多寬**:整組等寬、跟著最長的標籤、太長換行,都照共用規則(`../Field/field-group.spec.md`「標籤欄寬」),換語言不用調。行事曆只多定一個上限:寬到「編輯中的日期加時間不被切」為止 = 內容寬 310 − 標籤與值的距離 12 − 那個編輯框需要的寬。時制看元件實際用的那一種(產品用 `eventTimeFormat` 指定的也算),不看語言。
+
+| 時制 | 編輯框需要(最寬的字 + 框自己 50) | 標籤欄最寬 |
+|---|---|---|
+| 12 小時 | 207(「02/02/2026, 02:00 AM」) | 91 |
+| 24 小時 | 180(「02/02/2026, 00:00」) | 118 |
+
+- **出處**:AI 建議(BL-1056)。user 2026-12-24 看過算法:「這個方向感覺可以」;再答「1，2，3確認是最佳實務就照你建議」(3 = 上限只寫在行事曆)。別家的共用層也沒有上限數字(`../Field/field-group.spec.md`「標籤欄寬」出處)。
+- 需要的寬是量的:繁中、簡中、英、日、德 × 兩種時制,兩年裡每一天、一天裡每一分鐘,取最寬的(2026-12-24;數字住 `./calendar-geometry.ts` `DETAIL_DATE_TIME_BOX_PX`,上限由算式算出來)。日期寫法、字型或浮層寬改了要重量,閘 `scripts/gates/browser/calendar-month-invariant.mjs` DT-time-fit 會紅。產品自己換成更長的日期寫法(例:加星期)時,框裡照既有規則截成「…」。
+- 內建欄位的標籤都是一行:四種語言最長是德文「Beschreibung」90。產品加的欄位標籤更長就換行:英文 12 小時制「Teams meeting」100、德文 24 小時制「Teams-Besprechung」136(在連字號斷開)都是兩行,第一行對值的第一行,其他列不動。
+- 值太長照就地編輯的既有規則:單行欄位截成「…」、滑過看全文,說明多行換行(`../InlineEdit/inline-edit.spec.md`「單行 view 恆一行」)。標題欄截斷時,標題列本來就有全名。
 
 | 欄位 | 平常 | 編輯 | 依據 |
 |---|---|---|---|
@@ -380,7 +392,7 @@ interface CalendarEvent {
 | 地點 | 文字;空值顯示「加上地點…」 | InlineEdit 預設 `<Input>` | `inline-edit.spec.md`「空值」 |
 | 說明 | 多行文字;空值顯示「加上說明…」 | InlineEdit `multiline` | `inline-edit.spec.md`「型別化 view + 多行 + 鍵盤 SSOT」 |
 | 類別 | 類別 Tag(字 = 類別名、色 = 類別色;`Select` 檢視 `display="tag"`);空值顯示「選擇類別…」 | InlineEdit → `Select`(`display="tag"`,選項帶類別色 = `SelectOption.tagVariant`、`clearable`);選了 → `categoryId` 與 `color` 一起交回;清空(×)→ 兩個一起交回 `null`,欄位回到「選擇類別…」、事件的顏色回到來源色 → blue | 【COLORFIELD(定)】欄名「類別」、產品傳 `{ id, name, color }` 清單、沒傳就不顯示;【COLOR-CLEAR(定)】可以清空(類別一定要填的產品,在 `onEventChange` 收到 `null` 時不寫回);`color` 一起換【AI 推導:月格畫的是 `event.color`,同一下換才不會一筆事件兩種顏色】;不用圓點(Badge dot 已佔用) |
-| 額外 | `eventDetail.renderExtra(event)` | 產品自己放 | 例:與會者、會議連結、任務的截止日 / 負責人 / 狀態;放在同一個 FieldGroup 裡(同一個閱讀情境範圍),用 `Field` + `InlineEdit` 組成 |
+| 額外 | `eventDetail.renderExtra(event)` | 產品自己放 | 例:與會者、會議連結、任務的截止日 / 負責人 / 狀態;放在同一個 FieldGroup 裡(同一個閱讀情境範圍),用 `Field` + `InlineEdit` 組成;標籤在左、標籤欄等寬由組往下帶,產品不用寫(直接回 `Field`,不包 `div`) |
 
 - 欄位順序 = 上表由上而下(標題 → 開始 → 結束 → 全天 → 地點 → 說明 → 類別 → 額外)【AI 推導,含標題排第一】;只能看時少「標題」(【DT-TITLE(定)】)與「全天」(【ALLDAY-VIEW(定)】),其餘順序不變。
 - **起訖為什麼是兩個 Field**【DT-SPLIT(定);原話見總帳】:一個 Field 只有一個控件槽(`../Field/field.spec.md`,`FieldContext` 一個 id,標籤只指一個控件),`../DatePicker/date-picker.spec.md` 的 `DatePicker.Range` 只有橫排兩端一種排法 —— 所以不是一個 Field 兩列【AI 推導】。
@@ -389,7 +401,7 @@ interface CalendarEvent {
 - **挑欄位 `eventDetail.fields(event)`**(2026-12-08 BL-353;user「詳情的部分照你建議選a讓產品挑要顯示哪些」):產品依事件回要哪幾個內建欄位 —— `'title'` / `'start'` / `'end'` / `'allDay'` / `'location'` / `'description'` / `'category'`(= 上表由上而下)。**不傳或回 `undefined` = 全部**;回 `[]` = 一個內建欄位都不要(只剩「額外」)。每次打開詳情問一次,同一個月曆裡會議與任務可以不同(例:任務只留 `['title', 'description']`,截止日 / 負責人 / 狀態用 `renderExtra` 放;展示「任務用內建詳情，會議同一個月曆」)。
   - 清單只決定有沒有、不決定順序,順序照上表【AI 推導】:同一個月曆裡會議與任務的欄位不會換位置,「開始」「結束」也不會被排反。先例:Stripe Payment Element 的 `fields` 也沒有排序參數(<https://docs.stripe.com/js/elements_object/create_payment_element>)。各欄自己的規則照舊(只能看時不列標題與全天、空的不列、沒傳 `categories` 沒有類別)。產品自己的欄位一律接在 `renderExtra`(同一個 FieldGroup、排在最後)。
   - 欄名「開始」「結束」(`labels.detailStart` / `detailEnd` 預設字)= `DatePicker.Range` 兩端預設字「開始日期 / 結束日期」去掉「日期」:有時段時這兩欄還寫到幾點。命名與世界級見「API」命名表 `eventDetail.fields` 列。閘 `scripts/gates/browser/calendar-month-invariant.mjs` DT-fields。
-- **寬** = 360(`PopoverContent` 的 `width` 數字 = 常數 `CALENDAR_EVENT_DETAIL_WIDTH_PX`,`./calendar-geometry.ts`;`../Popover/popover.spec.md`「寬度」的數字固定寬;只在本元件傳,Popover 的預設 288 與寬度檔位不動)【DT-WIDTH-360(定),2026-12-09 user 看了起訖拆兩列後 288 的詳情:「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」,再問「還是詳情先選360？」】。編輯中的「2026/07/05 上午10:00」(約 143)在內容寬裡放得下(閘 `scripts/gates/browser/calendar-month-invariant.mjs` DT-time-fit;DT-width 量浮層寬 = 360)。不隨編輯或全天切換變;視窗不夠寬時照浮層通則縮(Popover 的寬夾在 `OVERLAY_VIEWPORT_MAX_WIDTH` = `calc(100vw - 2rem)`,`../../tokens/elevation/overlay-geometry.ts`)。
+- **寬** = 360(`PopoverContent` 的 `width` 數字 = 常數 `CALENDAR_EVENT_DETAIL_WIDTH_PX`,`./calendar-geometry.ts`;`../Popover/popover.spec.md`「寬度」的數字固定寬;只在本元件傳,Popover 的預設 288 與寬度檔位不動)【DT-WIDTH-360(定),2026-12-09 user 看了起訖拆兩列後 288 的詳情:「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」,再問「還是詳情先選360？」】。編輯中的日期加時間在值那一欄放得下,靠標籤欄的上限(上面「標籤欄多寬」);DT-width 量浮層寬 = 360。不隨編輯或全天切換變;視窗不夠寬時照浮層通則縮(Popover 的寬夾在 `OVERLAY_VIEWPORT_MAX_WIDTH` = `calc(100vw - 2rem)`,`../../tokens/elevation/overlay-geometry.ts`)。
   - 不要再提的舊值(經過見 `./calendar-decision-ledger.spec.md`):起訖同一列時的 432;拆成兩列後的 **寬** = Popover 預設 18rem = 288(DT-SPLIT(定)),由本條取代。
 - **日期段格式 `eventDateFormat`**(2026-11-29 BL-069)【AI 推導】:值與 DatePicker 同一組 `DateFormatOptions`(`formatOptions` + `locale` + 日期段寫法函式 `format`),產品給 DatePicker 的那一份原樣傳進來;沒傳 = DatePicker 的預設日期寫法。**套用**:開始 / 結束兩欄平常與編輯中的字、編輯中 `DatePicker` 的語系(日曆面的週起始日仍跟格陣)、議程裡滿 24 小時的有時段事件的起訖日期時刻(`./calendar-views.spec.md`「議程」)。**不套用**(跟 `locale` 走):工具列標題、星期名、議程左欄日期(「7月15日 週三」這種標題寫法,同「+N」清單標題)、讀屏名稱裡的日期。
   - `formatOptions` 只取日期欄位(年 / 月 / 日 / 星期 / 紀元,或 `dateStyle`);時間段照 `eventTimeFormat`、時區欄位不收(格子與時間字一律瀏覽器時區)。一邊寫 `dateStyle` / `timeStyle`、另一邊寫欄位時,另一邊改成 short 的 style(Intl 不准混寫;時間段保留 `hour12` / `hourCycle`)。`locale` 管整串字(同一個 Intl 格式化器排日期與時間);議程裡起訖寫成一段區間的那幾列,連接字也跟它(zh-TW 跨日寫「至」)。`format`(函式)= 日期段整段由它寫、`formatOptions` 的日期欄位不再作用;時間段、日期與時間之間的字、區間連接字仍照 `locale`(規則同 `../DatePicker/date-picker.spec.md`「格式化」日期段寫法)。

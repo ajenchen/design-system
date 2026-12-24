@@ -52,7 +52,7 @@ export const Overview: Story = {
             <tbody>
               {[
                 ['orientation', "'vertical' | 'horizontal'", "'vertical'", '標籤位置，分別在上方或左側'],
-                ['labelWidth', 'number | string', "'auto'", '水平排列的標籤寬度。數字以 px 計，字串可用百分比。'],
+                ['labelWidth', 'number | string', '—', '水平排列的標籤寬度。數字以 px 計，字串可用百分比。不設定時，同一組欄位等寬，跟著最長的標籤。'],
                 ['required', 'boolean', 'false', '標示必填'],
                 ['invalid', 'boolean', 'false', '將錯誤狀態傳給輸入元件'],
                 ['disabled', 'boolean', 'false', '停用整欄'],
@@ -202,7 +202,7 @@ export const OrientationMatrix: Story = {
 
       <ExampleSection
         title="水平排列"
-        description={<>標籤在輸入區左側，兩者相隔 12 px。說明和錯誤訊息對齊輸入框，不放到標籤下方。用 <code>FieldGroup</code> 的 <code>labelWidth</code> 對齊整組欄位。有好幾行選項時，標籤對齊第一行。切換後立刻生效的設定用開關，跟表單一起送出的用勾選框。</>}
+        description={<>標籤在輸入區左側，兩者相隔 12 px。說明和錯誤訊息對齊輸入框，不放到標籤下方。放進同一個 <code>FieldGroup</code>，標籤就等寬；要指定寬度用 <code>labelWidth</code>。有好幾行選項時，標籤對齊第一行。切換後立刻生效的設定用開關，跟表單一起送出的用勾選框。</>}
       >
         <div className="border border-dashed border-divider rounded-md p-[var(--layout-space-loose)] max-w-2xl">
           <FieldGroup labelWidth={120}>

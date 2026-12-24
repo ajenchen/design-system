@@ -29,7 +29,7 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「元件
 | 布林:畫不畫某個零件 | 平常不畫 → `show` + 零件(`showCount`);平常就畫 → `hide` + 零件(`hideClose`) | 判準只有一條:不傳 = 平常的樣子,傳了才改變 |
 | 布林:放寬平常會擋的限制 | `allow` + 那件事(`allowOverLimit`) | — |
 | 布林:現在的狀態 | 形容詞,不加 `is`(`disabled`、`loading`、`selected`) | 逐列才知道 → 「逐列函式」 |
-| 幾種樣子擇一 | 開一個列舉,不開好幾個布林:外觀 `variant`、放在哪種環境 `surface`、直排橫排 `orientation`、整個元件換一種做事方式(編輯 / 唯讀這類)`mode` | 只有大小不同 → `size`;新造的多字值用 kebab-case(`'move-to'`),`status` 兩族的現成值照原樣寫(`'inProgress'` 不改) |
+| 幾種樣子擇一 | 開一個列舉,不開好幾個布林:外觀 `variant`、放在哪種環境 `surface`、直排橫排 `orientation`(Field 與 FieldGroup 同名同值,組給的往下帶)、整個元件換一種做事方式(編輯 / 唯讀這類)`mode` | 只有大小不同 → `size`;新造的多字值用 kebab-case(`'move-to'`),`status` 兩族的現成值照原樣寫(`'inProgress'` 不改) |
 | 逐列 / 逐項取值、准不准某個動作 | 「逐列函式」「列的搬移」 | — |
 | 通知產品發生了什麼 | `on` + 受詞 + 動詞(`onRowMove`);受詞只有一種時省略(`onRetry`) | 關閉、取消、移除、刪除、清空 → 「關閉 / 移除類 callback canonical」;移除與刪除的字序相反,動詞在前、東西在後(`onRemoveAttachment`) |
 | 介面上的字 | 整組一個 `labels` 物件 | 只有一句讀屏名稱 → `<東西>AriaLabel`(`closeAriaLabel`) |
@@ -115,7 +115,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 | 表格一行內容的列有多高(標準列高) | `standardRowHeight` | 數字(px)。它可以調得比該檔矮,所以不是下限、不叫 `minRowHeight`。怎麼算 → `../../src/components/DataTable/data-table.spec.md`「四、行高模式」 | `<DataTable standardRowHeight={56}>` |
 | 上下限 | `minWidth` / `maxWidth` / `minHeight` / `maxHeight` | 數字(px);需要 CSS 單位或關鍵字時另收字串(現在只有最大高:`'none'` = 沒有上限)。`minWidth` 只能把元件自己的下限往上拉(第 8 條) | `<DataTable maxHeight={400}>`、`maxHeight="none"` |
 | 大小檔位(跟密度一起變的高度 / 字級 / 內距) | `size` | `'sm' \| 'md' \| 'lg'`(Button / SegmentedControl 多一檔 `xs`) | `<Select size="sm">` |
-| 子部位的寬 | `<部位>Width`;同一個寬度寫在哪個元件上都用同一個名字 | 數字(px);需要比例寬時另收 CSS 長度字串(現在只有 `labelWidth`) | Field / FieldGroup 的 `labelWidth` |
+| 子部位的寬 | `<部位>Width`;同一個寬度寫在哪個元件上都用同一個名字 | 數字(px);需要比例寬或「看內容、到上限為止」時另收 CSS 寬度字串(現在只有 `labelWidth`) | Field / FieldGroup 的 `labelWidth`(`"30%"`、`"fit-content(120px)"`) |
 | 子部位的下限 | `<部位>MinWidth` | 數字(px)。**第 8 條的例外**:傳入值就是有效下限、可以比預設小;不傳 = 元件給的預設值。理由:這種部位再窄也畫得出來、只是截斷(例:標題),這個下限只是「縮到多窄就開始收別的零件」的界線,越小越好、各處可以不同(`../../src/patterns/action-bar/action-bar.spec.md` 第七節「下限」列)。依據:user 2026-12-04 D13 原話(問句)「…標題這種東西的最小寬度感覺就是因地制宜，但預設可以 160,要改都可以改？應該是這樣？」 | `<Calendar titleMinWidth={120}>`(預設 128) |
 | 使用者可拖寬的面板 | `widthRange`(能拖的範圍)/ `defaultWidth`(起始寬)/ `width`(受控;只有 AgentPanel 有) | `widthRange` = `{ min, initial, max }`(px),上下限就寫在這裡,這三個元件沒有 `minWidth` / `maxWidth`;另外兩個是數字(px) | Sidebar / AppShellAside / AgentPanel |
 
