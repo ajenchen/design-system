@@ -20,13 +20,20 @@ export function commandFilter(value: string, search: string, keywords?: string[]
 export const CommandSortsContext = React.createContext(true)
 
 /**
- * 清單內容:由「有搜尋字」變成「沒有」的那一下重新掛一次,順序照 React 的樣子重來。
- * 讀 cmdk 自己的搜尋字而不是 consumer 的:consumer 的字早一步變空,那時重掛會被 cmdk 用舊分數再排一次。
+ * 清單與群組的內容:由「有搜尋字」變成「沒有」的那一下,把內容依 React 的順序重新擺一次 —— **只搬 DOM、不重掛**
+ * (command.spec.md「搜尋字的前後空白與清空」)。清空搜尋的往往就是列裡的那顆鈕:重掛會把它換成一顆新的,焦點掉到頁面外,
+ * 列自己記住的事(展開了、打到一半的字)也一起歸零。
+ *
+ * 做法:內容前後各放一個沒有畫面的 key,要還原時兩個對調 —— React 對 key 換了順序的東西是搬不是重建,夾在中間的內容整段重新擺過
+ * (挑哪一段搬是 React 自己的做法,換版時由 escape-and-focus-contract-invariant.mjs 的 V-command-order 看著);
+ * 搬動時被瀏覽器拿走的焦點,React 在同一次更新裡放回去。cmdk 在清單裡搬群組、在群組裡搬列,所以兩層各要一份。
+ * 讀 cmdk 自己的搜尋字而不是 consumer 的:consumer 的字早一步變空,那時擺好會被 cmdk 用舊分數再排一次。
  */
-export function CommandListContent({ children }: { children?: React.ReactNode }) {
+export function CommandOrderedContent({ children }: { children?: React.ReactNode }) {
   const sorts = React.useContext(CommandSortsContext)
   const idle = useCommandState((state) => state.search.trim() === '')
   const [last, setLast] = React.useState({ idle, round: 0 })
   if (last.idle !== idle) setLast({ idle, round: idle && sorts ? last.round + 1 : last.round })
-  return <React.Fragment key={last.round}>{children}</React.Fragment>
+  const [before, after] = last.round % 2 === 0 ? ['a', 'b'] : ['b', 'a']
+  return <>{[<React.Fragment key={before} />, <React.Fragment key="content">{children}</React.Fragment>, <React.Fragment key={after} />]}</>
 }

@@ -40,6 +40,8 @@
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#放不下時(AppShell 的 Menu) 「被蓋住的那一份不畫浮層」
  * @implements packages/design-system/src/components/Command/command.spec.md#定位 「比對前去掉頭尾空白(cmdk 自己不去,「日本 」會找不到「日本」)」
  * @implements packages/design-system/src/components/Command/command.spec.md#定位 「搜尋字清空後清單回到原本的順序」
+ * @implements packages/design-system/src/components/Command/command.spec.md#定位 「焦點停在列裡的鈕上就留在那一顆,列自己記住的事也還在」
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「`CommandEmpty` 放的內容比外框高時,那一塊自己捲」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#遠端搜尋 「順序照原本的清單」
  * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#A11y 預設 「**按 ‹ › 換月,焦點留在按的那一顆**(可以連續按)」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「Enter / Space(focus 在全選按鈕,或 `footer` 放的按鈕)— 按那一顆按鈕,不會動到反白的那一項」
@@ -272,6 +274,8 @@
  *                      順序跟打字前逐項相同(select-menu.spec.md「遠端搜尋」;2026-12-24 起選值清單從資料篩,不再由 cmdk 依分數重排)
  *   V-command-trim / V-command-order  直接用 Command 的清單(cmdk 自己過濾、會把分數高的往前排):「日本 」照樣找到日本;打「be」再清空 → 回到原本的順序
  *                      (command.spec.md「定位」搜尋字的前後空白與清空)
+ *   V-command-row      搜尋後走到列裡的鈕、按下去清空搜尋(方向鍵 + Enter、滑鼠各一次)→ 焦點仍是同一顆鈕、那一列剛記住的事還在(同上;修前清空就整份重掛,焦點掉到頁面外)
+ *   V-command-empty    指令面板 0 筆時放了比外框高的內容 → 外框高不變、內容自己捲得到底,底下的按鈕看得到(command.spec.md「CommandDialog 的外框固定高」)
  *   F-inline-disabled  行內動作鈕自身停用(SidebarGroupAction disabled):游標 not-allowed、字色 = text-fg-disabled、滑過 / 按住字色與底色釘在靜止
  *                      (與 F-look 同一類「停用不給互動回饋」;inline-action.spec.md「自身停用」列;2026-11-26 產品 canary 回報 C20)。CTRL-inline-hover 對照:可用那顆滑過會變
  *   L-menu-dialog / -sheet / -viewer / -popover  窄視窗叫出 Menu 浮層時側欄內容畫兩份(版面上被蓋住的細列 + 浮層裡;sidebar.spec.md「同一份內容、畫兩份」),
@@ -337,7 +341,8 @@
  *   LinkInput 無效的 Enter 也記「要還焦點」、離開欄位不作廢 → F-link-enter-next;endAction 卸載不交焦點 → F-end-action;endAction 以名字當 key → F-end-action-keep
  *   輸入盒外框不留焦點 → C-composer-mouse;輸入盒不接力 → C-composer-keyboard
  *   DatePicker 收起日曆不還焦點給輸入框 → F-date-return;共用的可聚焦停用握著焦點時仍轉原生 disabled → F-pagination / F-look / F-label-action;FieldLabelAction 不接共用那一份 → F-label-action;改名「儲存」空白仍可按 / 有字也按不了 → F-rename
- *   選值清單搜尋不去頭尾空白 → V-search-trim;打字重排、清空沒還原(各自一個)→ V-search-order;Command 同樣兩種 → V-command-trim / V-command-order;
+ *   選值清單搜尋不去頭尾空白 → V-search-trim;打字重排、清空沒還原(各自一個)→ V-search-order;Command 不去空白 → V-command-trim,清空沒還原(清單、群組裡面各一個)→ V-command-order,
+ *   還原時整份重掛 → V-command-row;0 筆的內容不能捲 → V-command-empty;
  *   FileViewer 說明改過不宣告 Esc 層 / 宣告了卻不還原 → E-viewer-description;縮放比例同樣兩種 → E-viewer-zoom;
  *   DataTable 游標的有效性不看欄是否可見 → E-datatable-hidden-col;守門不驗收(沒人認領也不重新派)→ E-unchained;
  *   DatePicker 草稿乾淨時也替 consumer 認領 → E-unchained;Combobox 不把「+N」卡算進欄位 → B-overflow;
@@ -1595,6 +1600,27 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /idle && sorts \? last\.round \+ 1 : last\.round/, 'last.round'),
   },
   {
+    id: 'command-group-order-stays',
+    what: 'Command 的搜尋字清空後,群組回到原位、群組裡面的列沒有',
+    file: 'components/Command/command.tsx',
+    expectRed: ['V-command-order'],
+    apply: (src) => replaceOnce(src, /<CommandOrderedContent>\{children\}<\/CommandOrderedContent>(\s*<\/CommandPrimitive\.Group>)/, '{children}$1'),
+  },
+  {
+    id: 'command-order-remounts',
+    what: 'Command 的搜尋字清空後用重掛的方式還原順序(2026-12-24 前:列裡的鈕換成新的一顆,焦點掉到頁面外)',
+    file: 'components/Command/command-search.tsx',
+    expectRed: ['V-command-row'],
+    apply: (src) => replaceOnce(src, /<React\.Fragment key="content">/, '<React.Fragment key={"content" + last.round}>'),
+  },
+  {
+    id: 'command-empty-clipped',
+    what: '指令面板 0 筆時放的內容比外框高就被切掉、捲不到(2026-12-24 前)',
+    file: 'components/Command/command.tsx',
+    expectRed: ['V-command-empty'],
+    apply: (src) => replaceOnce(src, /<ScrollArea fillX className="min-h-0">(<MenuGroup>\{children\}<\/MenuGroup>)<\/ScrollArea>/, '$1'),
+  },
+  {
     id: 'inline-action-disabled-feedback',
     what: 'ItemInlineActionButton 不看自身停用(2026-11-26 前:游標手指、滑過 / 按住照樣變色出底色;產品 canary 回報 C20)',
     file: 'patterns/element-anatomy/item-anatomy.tsx',
@@ -1987,7 +2013,7 @@ import { Pagination } from '@/design-system/components/Pagination/pagination'
 import { SidebarProvider, Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarGroupAction, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, useSidebar } from '@/design-system/components/Sidebar/sidebar'
 import { Plus, X, MoreHorizontal, ChevronUp, ChevronDown, Eye, EyeOff, Archive as ArchiveIcon } from 'lucide-react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
-import { Command as CommandRoot, CommandInput, CommandList, CommandGroup, CommandItem } from '@/design-system/components/Command/command'
+import { Command as CommandRoot, CommandDialog, CommandEmpty, CommandInput, CommandList, CommandGroup, CommandItem } from '@/design-system/components/Command/command'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
 import { Field, FieldLabel, FieldLabelAction, FieldDescription } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
@@ -3624,6 +3650,26 @@ const cityCommand = (
   </CommandRoot>
 )
 
+// V-command-row:列裡的鈕按下去順手清空搜尋,列自己記住「已釘選」
+function PinRow({ name, clear }) {
+  const [pinned, setPinned] = React.useState(false)
+  return <CommandItem value={name} endContent={<button type="button" aria-label={'釘選 ' + name} onClick={(e) => { e.stopPropagation(); setPinned(true); clear() }}>釘</button>}>{name + (pinned ? '(已釘選)' : '')}</CommandItem>
+}
+function PinCommandScene() {
+  const [query, setQuery] = React.useState('')
+  return <CommandRoot><CommandInput data-city="pin" value={query} onValueChange={setQuery} placeholder="搜尋城市" />
+    <CommandList label="城市"><CommandGroup>{CITIES.map((c) => <PinRow key={c.value} name={c.label} clear={() => setQuery('')} />)}</CommandGroup></CommandList></CommandRoot>
+}
+// V-command-empty:0 筆時放一塊比面板高的說明,最底下是按鈕
+function EmptyPanelScene() {
+  const [open, setOpen] = React.useState(false)
+  return <div><button type="button" data-open onClick={() => setOpen(true)}>開啟指令面板</button>
+    <CommandDialog open={open} onOpenChange={setOpen}><CommandInput data-city="panel" placeholder="搜尋城市" />
+      <CommandEmpty><div style={{ height: 600, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}><p>找不到這個城市</p><button type="button" data-ask>回報給管理員</button></div></CommandEmpty>
+      <CommandList label="城市"><CommandGroup>{CITIES.map((c) => <CommandItem key={c.value} value={c.label}>{c.label}</CommandItem>)}</CommandGroup></CommandList>
+    </CommandDialog></div>
+}
+
 // F-combobox-field-list:搜尋框放在欄位裡(searchIn="trigger")、但沒開搜尋 —— 焦點留在欄位,清單在另一層
 function ComboFieldListScene() {
   const [value, setValue] = React.useState([])
@@ -3791,6 +3837,8 @@ const SCENES = {
   monthNavTwo: () => <MonthNavScene months={2} />,
   city: () => <CityScene />,
   cityCommand: () => cityCommand,
+  pinCommand: () => <PinCommandScene />,
+  emptyPanel: () => <EmptyPanelScene />,
   leave: () => <LeaveScene />,
   modalExit: () => <ModalExitScene />,
   confirmParentDialog: () => <ConfirmParentScene kind="dialog" prevent />,
@@ -5015,6 +5063,40 @@ async function runChecks(page, only, claim = () => true) {
   const commandTrailing = await listed()
   await d.clearFocused()
   check('V-command-trim', 'contract', '直接用 Command 的清單打「日本 」(字尾多一個空白)照樣找到日本', commandTrailing === '亞洲,日本', { commandTrailing })
+  })
+
+  await part(async () => {
+  // ── V-command-row:清空搜尋的就是列裡的那顆鈕 ──
+  const pinned = {}
+  for (const [by, press] of [['鍵盤', async () => { await d.press('ArrowRight'); await d.press('Enter') }], ['滑鼠', () => d.click('button[aria-label="釘選 Berlin"]')]]) {
+    await scene('pinCommand')
+    await d.focus('[data-city="pin"]'); await d.type('berlin')
+    const before = await page.evaluate(() => { const b = document.querySelector('button[aria-label="釘選 Berlin"]'); window.__pin = b; return { rows: document.querySelectorAll('[cmdk-item]').length, there: !!b } })
+    needs(before.rows === 1 && before.there, '打「berlin」後不是只剩那一列,量不到', before)
+    await press()
+    pinned[by] = await page.evaluate(() => ({ rows: document.querySelectorAll('[cmdk-item]').length, query: document.querySelector('[data-city="pin"]').value,
+      active: window.__describe(document.activeElement), same: document.activeElement === window.__pin, row: window.__pin.closest('[cmdk-item]')?.textContent.trim() ?? null }))
+    needs(pinned[by].rows === 5 && pinned[by].query === '', by + ':按了列裡的鈕,搜尋沒有清空', pinned[by])
+  }
+  check('V-command-row', 'contract', '打「berlin」、走到那一列的鈕按下去(順手清空搜尋)→ 整份回來,焦點仍在同一顆鈕、那一列寫著「已釘選」;鍵盤與滑鼠都是',
+    Object.values(pinned).every((r) => r.same && r.active === 'BUTTON:釘選 Berlin' && r.row.includes('已釘選')), pinned)
+  })
+
+  await part(STYLED, async () => {
+  // ── V-command-empty:0 筆時放了比外框高的內容 ──
+  await scene('emptyPanel')
+  await d.click('[data-open]'); await waitSel('[data-city="panel"]', '指令面板沒開')
+  const panelHeight = () => page.evaluate(() => document.querySelector('[role="dialog"]').offsetHeight)
+  const full = await panelHeight()
+  await d.type('沒有這個城市')
+  await waitSel('[data-ask]', '0 筆時的內容沒有出現')
+  const at = await page.evaluate(() => { const r = document.querySelector('[data-ask]').parentElement.getBoundingClientRect(), p = document.querySelector('[role="dialog"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 40, taller: r.height > p.height + 100 } })
+  needs(at.taller, '放的內容沒有比外框高,量不到', at)
+  await page.mouse.move(at.x, at.y); await page.mouse.wheel(0, 2000); await d.settle()
+  const askShown = await page.evaluate(() => { const b = document.querySelector('[data-ask]').getBoundingClientRect(); return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest('[data-ask]') !== null && b.bottom <= document.querySelector('[role="dialog"]').getBoundingClientRect().bottom })
+  const empty = { full, now: await panelHeight(), askShown }
+  check('V-command-empty', 'contract', '指令面板 0 筆時放了比外框高的說明 → 外框高跟原本一樣,滾輪捲得到最底下的按鈕', empty.now === empty.full && empty.askShown, empty)
+  await d.focus('[data-city="panel"]'); await d.press('Escape')
   })
 
   await part(async () => {
