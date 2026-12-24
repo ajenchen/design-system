@@ -201,6 +201,9 @@ async function scanStory(page, s, { urlExtra = '', sabotage = true } = {}) {
     try {
       await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(s.id)}&viewMode=story${urlExtra}`, {
         settleFrames: SETTLE_FRAMES, notFound: server.notFound, navigationTimeoutMs: 30_000, timeoutMs: 30_000,
+        // 選項晚到的範例(PeoplePicker「人員清單非同步載入」1.5 秒)要等它到了才點:載入中沒有全選 footer,
+        // 不等的話快的機器開到 0 個、慢的機器開到 1 個,清單記哪個數都會有一邊紅
+        pendingTimers: true,
       })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
