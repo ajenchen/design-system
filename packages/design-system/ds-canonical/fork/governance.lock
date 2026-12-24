@@ -839,7 +839,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "46dd9182fe05b011e82fd383525ae66e8fb2a99cbf4ec56a8f09d062cdd14006",
+      "sha256": "26a65a41e98e3f287318bba43e4b6bc650d855568c5ad6495135ae170140b596",
       "source": "providers/codex/skills/product-ui-audit",
       "classification": null,
       "destination": null
@@ -1279,7 +1279,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/7937321877e5c34c27dae36c0d507d21cd42fa3f46a8f11a284b8b4a52b6faa4.blob",
-      "sha256": "b4d40827f93542328c97c806b7b1a44d5cb1535f31fbf45ad9611302d2f2d4d4",
+      "sha256": "cf32082396c63d2d89edc744992c7d098bc36ee53974e3230cb17dcb49e292ba",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": "scripts/lint-ds-internal-imports.mjs"
@@ -2759,7 +2759,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "46dd9182fe05b011e82fd383525ae66e8fb2a99cbf4ec56a8f09d062cdd14006",
+      "sha256": "26a65a41e98e3f287318bba43e4b6bc650d855568c5ad6495135ae170140b596",
       "source": "skills/product-ui-audit/references/audit-checks.md",
       "classification": null,
       "destination": null
@@ -3735,7 +3735,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "46dd9182fe05b011e82fd383525ae66e8fb2a99cbf4ec56a8f09d062cdd14006",
+      "sha256": "26a65a41e98e3f287318bba43e4b6bc650d855568c5ad6495135ae170140b596",
       "source": "skills/product-ui-audit/references/audit-checks.md",
       "classification": null,
       "destination": null
@@ -3959,7 +3959,7 @@
     {
       "schemaVersion": 1,
       "file": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "b4d40827f93542328c97c806b7b1a44d5cb1535f31fbf45ad9611302d2f2d4d4",
+      "sha256": "cf32082396c63d2d89edc744992c7d098bc36ee53974e3230cb17dcb49e292ba",
       "source": "scripts/lint-ds-internal-imports.mjs",
       "classification": null,
       "destination": null
@@ -4783,7 +4783,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "46dd9182fe05b011e82fd383525ae66e8fb2a99cbf4ec56a8f09d062cdd14006",
+      "sha256": "26a65a41e98e3f287318bba43e4b6bc650d855568c5ad6495135ae170140b596",
       "source": null,
       "classification": null,
       "destination": null

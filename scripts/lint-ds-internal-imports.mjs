@@ -1140,7 +1140,7 @@ export function findPlainMistakes(file, content, loadParser = () => requireTool(
     }
   }
   if (!/\.[jt]sx$/.test(file)) return issues
-  if (!/rounded-full|whitespace-nowrap|size=\{\d+\}|CircularProgress|<Avatar/.test(content) && !story) return issues
+  if (!/rounded-full|whitespace-nowrap|size=\{\d+\}|CircularProgress|<Avatar/.test(content) && !story && !(ds && content.includes('lucide-react'))) return issues
   const ts = loadParser(), source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   if (source.parseDiagnostics.length) return issues
   const allowed = new Set(content.includes('@ds-misuse-allow') ? commentLines(ts, source, /@ds-misuse-allow:\s*\S.{7,}/) : [])
@@ -1158,6 +1158,17 @@ export function findPlainMistakes(file, content, loadParser = () => requireTool(
   }
   const holds = (n, name) => { let hit = false; (function look(c) { if (hit) return; const o = opening(c); if (o && tag(o) === name) hit = true; else ts.forEachChild(c, look) })(n); return hit }
   const plain = n => n && (ts.isParenthesizedExpression(n) || ts.isJsxExpression(n) || ts.isAsExpression(n)) ? plain(n.expression) : n
+  /** An icon's px when the text settles it; lucide draws 24 when nothing sets a size. 0 = cannot tell from the text. */
+  const iconPx = o => {
+    const size = plain(attr(o, 'size')?.initializer), c = cls(o)
+    if (size) return ts.isNumericLiteral(size) || ts.isStringLiteral(size) ? Number(size.text) || 0 : 0
+    if (o.attributes.properties.some(p => ts.isJsxSpreadAttribute(p) || /^(?:style|width|height)$/.test(p.name.getText(source)))) return 0
+    const own = /(?:^|\s)!?(?:size|[wh])-(?:(\d+(?:\.\d+)?)|\[(\d+(?:\.\d+)?)px\])(?=\s|$)/.exec(c)
+    if (own) return own[1] ? own[1] * 4 : Number(own[2])
+    let settled = !/(?:^|[\s:!])(?:size|[wh])-/.test(c)
+    ;(function look(e) { e = plain(e); if (e && ts.isCallExpression(e)) e.arguments.forEach(look); else if (e && !ts.isStringLiteralLike(e)) settled = false })(attr(o, 'className')?.initializer)
+    return settled ? 24 : 0
+  }
   /** A spinner with nothing else to read: no words, no other component. */
   const onlySpinner = n => {
     n = plain(n)
@@ -1178,9 +1189,11 @@ export function findPlainMistakes(file, content, loadParser = () => requireTool(
       if (!ds && avatar && /^(?:li|div)$/.test(tag(o)) && kids(n).length > 1 && opening(kids(n)[0]) && tag(opening(kids(n)[0])) === avatar && /(?:^|\s)flex(?=\s|$)/.test(c) && /(?:^|\s)hover:!?bg-\S+/.test(c)) {
         add(n, 'hand-made-row', '自己拼的清單列(頭像、名字、滑過變色)在不同列高會對不齊。整列可點用 <MenuItem avatar={{ alt }}>;列尾有按鈕就用 <ItemAvatar>、<ItemLabel>、<ItemSuffix> 組(item-anatomy.spec.md)。')
       }
-      if (ds && icons.has(tag(o))) {
-        const size = plain(attr(o, 'size')?.initializer)
-        if (size && ts.isNumericLiteral(size) && Number(size.text) % 2) add(n, 'icon-odd-size', `圖示 ${size.text}px 不在 DS 的尺寸上(12 / 14 / 16 / 20 / 24…都是偶數),放進偶數高的列會差半個像素。改成最近的那一檔。`)
+      if (ds && (icons.has(tag(o)) || /^(?:Start|End)?Icon$/.test(tag(o)))) { // <Icon>:從參數拿到的圖示元件
+        const px = iconPx(o)
+        if (px % 2) add(n, 'icon-odd-size', `圖示 ${px}px 不在 DS 的尺寸上(12 / 14 / 16 / 20…都是偶數),放進偶數高的列會差半個像素。改成最近的那一檔。`)
+        // 一般圖示只有 16、20 兩檔;32 以上是插圖(ui-dev-rules.md「Icon size 來源分層規則」)。只管 DS 自己的檔案,產品可以用 24。
+        else if (px === 18 || (px > 20 && px < 32)) add(n, 'icon-off-scale', `${/\bsize\b|\b[wh]-/.test(o.attributes.getText(source)) ? `圖示 ${px}px ` : '圖示沒寫大小就是 lucide 預設的 24px,'}不是 DS 的尺寸:一般圖示只有 16 與 20,改成其中一個。`)
       }
       if (/(?:^|\s)whitespace-nowrap(?=\s|$)/.test(c) && !/(?:^|[\s:])(?:shrink-0|min-w-0|truncate|overflow-(?:hidden|x-auto|auto|clip)|absolute|invisible|sr-only|tabular-nums|w-\S+|max-w-\S+)(?=\s|$)/.test(c) && !attr(o, 'aria-hidden') && !attr(o, 'style') && kids(n).length === 1 && ts.isJsxExpression(kids(n)[0])) {
         const text = plain(kids(n)[0]), row = ts.isJsxElement(n.parent) ? n.parent : null

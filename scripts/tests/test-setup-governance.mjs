@@ -3698,6 +3698,12 @@ test('plain mistakes are reported only when the text settles them', async () => 
   const icon = "import { ChevronDown } from 'lucide-react'\nexport const A = () => <ChevronDown size={15} />\n"
   assert.equal(rules(icon, 'src/a.tsx', { ds: true }), 'icon-odd-size')
   assert.equal(rules(icon), '')
+  // DS 的一般圖示只有 16 與 20;產品可以用 24(uiSize.spec.md「Icon 尺寸 Tier」)
+  for (const size of ['size={24}', 'size="24"', '', 'className="size-6"']) {
+    assert.equal(rules(icon.replace('size={15}', size), 'src/a.tsx', { ds: true }), 'icon-off-scale', size)
+    assert.equal(rules(icon.replace('size={15}', size)), '', size)
+  }
+  for (const size of ['size={16}', 'size={20}', 'size={48}', 'size={px}', 'className="size-4"', 'className={own}']) assert.equal(rules(icon.replace('size={15}', size), 'src/a.tsx', { ds: true }), '', size)
 })
 
 // 2026-12-22(BL-844):選擇器選到 DS 畫的元素要寫理由;自己的元素、放進去的內容、只當條件的選擇器放行。
