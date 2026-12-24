@@ -933,8 +933,8 @@
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--with-pagination",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 3865 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 12 點 4 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 776 → 858、幾何 673、class 614、style 365、像素 3877、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-980 分頁列筆數的逗號改全形",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【B 單盒結構,看起來一樣】差 1–2 共 3865 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 12 點 4 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 776 → 858、幾何 673、class 614、style 365、像素 3877、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變。(二)【BL-980】分頁列左邊「第 1–20 筆，共 128 筆」的逗號由半形改全形(pagination.tsx 的 DEFAULT_PAGINATION_LABELS.range),只有這一段字變寬(1280 寬量 128.8 → 138.7),頁碼鈕與每頁筆數選單的位置不變"
     },
     {
       "key": "matrix|sm|fixed|md|typed",
@@ -1083,8 +1083,8 @@
     },
     {
       "key": "stories|design-system-components-agentpanel-展示--fab",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-634 ChromeHeader 上方 1px 抵回底線",
-      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【B 單盒結構,看起來一樣】差 1–2 共 3221 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 4 點 2 塊、每塊 ≤ 2 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 550 → 597、幾何 449、class 384、style 193、像素 3225、最大差 4;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變。(二)【BL-634】bl634 包(基底 = 整合 cd291fa6c):chrome-header.tsx 單列與 leadingRail 兩種模式加 pt-px —— 頁首總高(md 48 / lg 56)照舊含 1px 底線,上方 1px 內距抵回底線那 1px,置中格 47 → 46、內容往下 0.5px 落到整數像素(28px 鈕上緣 9.5 → 10、24px 標題 11.5 → 12;header-canonical.spec.md「3. Vertical rhythm」),頁首總高、底線位置與相鄰對齊不變。這一則有AgentPanel 面板標頭。實量(參考 = main 2f991b841 乾淨建置 → 候選 = 本包乾淨建置,同一台機器,套本檔的寫法替換;--set=stories,stories-lg):元素 610、幾何 0、class 1、style 0、像素 0;class 樣本 1 筆裡 1 筆是 ChromeHeader 多一條 pt-px、幾何 0(這一則的頁首沒展開,只有 class 多一條)。這一則在整合 cd291fa6c 之前沒有任何宣告、整合 CI 的像素基準閘這一則沒變,差異都來自本包 【併筆說明】兩段的實量照原樣保留,各是那一包對它自己的參考建置量的,不是兩件改動一起對 main 的合計(2026-12-18 表格 B 包合進整合分支 4450eba5c 時併筆)"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-634 ChromeHeader 上方 1px 抵回底線 + BL-980 分頁列筆數的逗號改全形",
+      "reason": "【同一則疊了三件改動,閘規定併成一筆】(一)【B 單盒結構,看起來一樣】差 1–2 共 3221 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 4 點 2 塊、每塊 ≤ 2 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 550 → 597、幾何 449、class 384、style 193、像素 3225、最大差 4;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變。(二)【BL-634】bl634 包(基底 = 整合 cd291fa6c):chrome-header.tsx 單列與 leadingRail 兩種模式加 pt-px —— 頁首總高(md 48 / lg 56)照舊含 1px 底線,上方 1px 內距抵回底線那 1px,置中格 47 → 46、內容往下 0.5px 落到整數像素(28px 鈕上緣 9.5 → 10、24px 標題 11.5 → 12;header-canonical.spec.md「3. Vertical rhythm」),頁首總高、底線位置與相鄰對齊不變。這一則有AgentPanel 面板標頭。實量(參考 = main 2f991b841 乾淨建置 → 候選 = 本包乾淨建置,同一台機器,套本檔的寫法替換;--set=stories,stories-lg):元素 610、幾何 0、class 1、style 0、像素 0;class 樣本 1 筆裡 1 筆是 ChromeHeader 多一條 pt-px、幾何 0(這一則的頁首沒展開,只有 class 多一條)。這一則在整合 cd291fa6c 之前沒有任何宣告、整合 CI 的像素基準閘這一則沒變,差異都來自本包 【併筆說明】兩段的實量照原樣保留,各是那一包對它自己的參考建置量的,不是兩件改動一起對 main 的合計(2026-12-18 表格 B 包合進整合分支 4450eba5c 時併筆)。(三)【BL-980】分頁列左邊「第 1–20 筆，共 128 筆」的逗號由半形改全形(pagination.tsx 的 DEFAULT_PAGINATION_LABELS.range),只有這一段字變寬(1280 寬量 128.8 → 138.7),頁碼鈕與每頁筆數選單的位置不變"
     },
     {
       "key": "stories|design-system-components-agentpanel-展示--url-registry-demo-fab-probe",
@@ -1188,8 +1188,8 @@
     },
     {
       "key": "stories|design-system-components-datatable-展示--with-pagination",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 3221 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 12 點 4 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 776 → 858、幾何 673、class 614、style 365、像素 3233、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + BL-980 分頁列筆數的逗號改全形",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【B 單盒結構,看起來一樣】差 1–2 共 3221 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 12 點 4 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 776 → 858、幾何 673、class 614、style 365、像素 3233、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變。(二)【BL-980】分頁列左邊「第 1–20 筆，共 128 筆」的逗號由半形改全形(pagination.tsx 的 DEFAULT_PAGINATION_LABELS.range),只有這一段字變寬(1280 寬量 128.8 → 138.7),頁碼鈕與每頁筆數選單的位置不變"
     },
     {
       "key": "stories|design-system-components-scrollarea-設計規格--overview",

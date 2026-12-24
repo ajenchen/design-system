@@ -94,7 +94,7 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   loading?: boolean
   /** Loading 狀態的文字標題(預設「上傳中…」;也可經 I18nProvider `file-upload.loadingTitle` 換字) */
   loadingTitle?: string
-  /** dropzone 標題文字(預設「拖曳檔案到這裡,或點擊選取」;也可經 I18nProvider `file-upload.title` 換字;button variant 忽略) */
+  /** dropzone 標題文字(預設「拖曳檔案到這裡，或點擊選取」;也可經 I18nProvider `file-upload.title` 換字;button variant 忽略) */
   title?: string
   /** dropzone 說明文字(預設依 multiple 切換「可一次上傳多個檔案」/「一次上傳一個檔案」;也可經 I18nProvider `file-upload.descriptionMultiple` / `descriptionSingle` 換字;button variant 忽略) */
   description?: string
@@ -220,7 +220,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     } : undefined
     const buttonLabel = buttonLabelProp ?? t('file-upload', 'buttonLabel', '選擇檔案') // i18n-allow: DS 預設文案(中文)
     const loadingTitle = loadingTitleProp ?? t('file-upload', 'loadingTitle', '上傳中…') // i18n-allow: DS 預設文案(中文)
-    const title = titleProp ?? t('file-upload', 'title', '拖曳檔案到這裡,或點擊選取') // i18n-allow: DS 預設文案(中文)
+    const title = titleProp ?? t('file-upload', 'title', '拖曳檔案到這裡，或點擊選取') // i18n-allow: DS 預設文案(中文)
     const description = descriptionProp ?? (multiple
       ? t('file-upload', 'descriptionMultiple', '可一次上傳多個檔案') // i18n-allow: DS 預設文案(中文)
       : t('file-upload', 'descriptionSingle', '一次上傳一個檔案')) // i18n-allow: DS 預設文案(中文)

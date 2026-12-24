@@ -33,7 +33,7 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
  * 網址不合法時框下那一行的預設字(2026-11-22,user 11-22 確認頁拍板丙;link-input.spec.md「驗證」「錯誤說明」)。
  * 句型照 DS 既有的「請輸入…」;例子用沒寫 https:// 的寫法,因為沒寫協定也收(link-url.ts `toWebUrl` 自動補)。使用端用 `errorText` 或 I18nProvider `link-input.errorText` 換字。
  */
-const LINK_INPUT_DEFAULT_ERROR_TEXT = '請輸入網址,例如 acme.com' // i18n-allow: DS default validation message(同 FieldError 範例句型「請輸入…」)
+const LINK_INPUT_DEFAULT_ERROR_TEXT = '請輸入網址，例如 acme.com' // i18n-allow: DS default validation message(同 FieldError 範例句型「請輸入…」)
 
 function formatHostname(url: string): string {
   try {
@@ -303,7 +303,7 @@ export interface LinkInputProps
   clearable?: boolean
   /**
    * 網址不合法時框下那一行說明的字(2026-11-22,user 11-22 確認頁拍板丙;link-input.spec.md「驗證」「錯誤說明」)。
-   * 不給(或空字串)= 預設「請輸入網址,例如 acme.com」。只能換字、不能關掉:紅框之外一定要有字(form-validation.spec.md「A11y 預設」)。
+   * 不給(或空字串)= 預設「請輸入網址，例如 acme.com」。只能換字、不能關掉:紅框之外一定要有字(form-validation.spec.md「A11y 預設」)。
    * 包在 `<Field>` 裡時這行出在 Field 的錯誤區(FieldError 同位置同長相);使用端自己的 `<FieldError>` 有字時以使用端為準,不出兩行。
    */
   errorText?: string

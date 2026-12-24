@@ -8,6 +8,7 @@ import { LinkInput } from './link-input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, type FieldSizeSpec as SizeSpec, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenCell, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -153,7 +154,7 @@ export const Overview = {
                 ['icon', 'LucideIcon', '—', '顯示在連結文字前方，間距 8 px。點擊圖示也會開啟連結。'],
                 ['clearable', 'boolean', 'false', '編輯時可清除草稿'],
                 ['error', 'boolean', 'false', '外部錯誤，顯示紅框並設定 aria-invalid'],
-                ['errorText', 'string', "'請輸入網址,例如 acme.com'", '自訂網址格式提示。FieldError 有內容時優先顯示。'],
+                ['errorText', 'string', "'請輸入網址，例如 acme.com'", '自訂網址格式提示。FieldError 有內容時優先顯示。'],
                 ['onInvalidChange', '(invalid: boolean, draft: string) => void', '—', '格式驗證狀態改變時，回報狀態和草稿。'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
@@ -279,29 +280,31 @@ const InspectorInner = () => {
                 </span>
               ))}
             </SpecLabel>
-            <div className="flex items-center overflow-x-auto">
-              <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
-                {framed && <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />}
-                {showPencil ? (
-                  <>
-                    <BpZone w={80} color={Z.label} label="連結" sub="超長截斷" />
-                    <BpZone w={32} color={Z.gap} label="間距" sub={`${s.gap}px`} />
-                    <BpZone w={40} color={Z.action} label={`${s.icon}px`} sub="鉛筆" />
-                  </>
-                ) : (
-                  <BpZone w={140} color={Z.label} label={editState === 'link' ? '網址' : '輸入區'} sub={framed ? '剩餘寬度' : '依文字寬度'} />
-                )}
-                {framed && <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />}
+            <WideFigure aria-label="尺寸示意圖">
+              <div className="flex items-center">
+                <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
+                  {framed && <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />}
+                  {showPencil ? (
+                    <>
+                      <BpZone w={80} color={Z.label} label="連結" sub="超長截斷" />
+                      <BpZone w={32} color={Z.gap} label="間距" sub={`${s.gap}px`} />
+                      <BpZone w={40} color={Z.action} label={`${s.icon}px`} sub="鉛筆" />
+                    </>
+                  ) : (
+                    <BpZone w={140} color={Z.label} label={editState === 'link' ? '網址' : '輸入區'} sub={framed ? '剩餘寬度' : '依文字寬度'} />
+                  )}
+                  {framed && <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />}
+                </div>
+                <div className="ml-3 flex items-center" style={{ height: 52 }}>
+                  <svg width="10" height="52" className="shrink-0">
+                    <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
+                    <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
+                    <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
+                  </svg>
+                  <div className="ml-1.5">{framed ? <TkVal token={s.heightToken} value={s.height} /> : <SpecLabel>依文字行高</SpecLabel>}</div>
+                </div>
               </div>
-              <div className="ml-3 flex items-center" style={{ height: 52 }}>
-                <svg width="10" height="52" className="shrink-0">
-                  <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
-                  <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
-                  <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
-                </svg>
-                <div className="ml-1.5">{framed ? <TkVal token={s.heightToken} value={s.height} /> : <SpecLabel>依文字行高</SpecLabel>}</div>
-              </div>
-            </div>
+            </WideFigure>
             <ExampleCaption>示意圖依選取的狀態繪製，數值以密度 md 為準。</ExampleCaption>
           </div>
         </div>

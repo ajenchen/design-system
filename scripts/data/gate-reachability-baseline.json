@@ -108,7 +108,7 @@
     "packages/design-system/src/patterns/element-anatomy/inline-action.spec.md": 2,
     "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md": 2,
     "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md": 2,
-    "packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md": 5,
+    "packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md": 4,
     "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md": 1,
     "packages/design-system/src/tokens/density/density.spec.md": 4,
     "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md": 8,

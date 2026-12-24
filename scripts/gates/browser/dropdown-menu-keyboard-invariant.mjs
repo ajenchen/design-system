@@ -506,7 +506,7 @@ async function main() {
     }
   })
 
-  // CH1 / CH2:單選 Chip 的溢出選單(2026-11-27;規則 B)。觸發鈕 = OverflowMenuTriggerButton「選項選單(共 N 個)」
+  // CH1 / CH2:單選 Chip 的溢出選單(2026-11-27;規則 B)。觸發鈕 = OverflowMenuTriggerButton「選項選單（共 N 個）」
   const CHIP_STORY = 'design-system-components-chip-展示--single-selection-menu'
   const CHIP_TRIGGER = '#storybook-root button[aria-label^="選項選單"]'
   const chipOnText = () => page.evaluate(() => [...document.querySelectorAll('#storybook-root button[data-state="on"]')].map((b) => (b.textContent ?? '').trim()).join('|') || null)

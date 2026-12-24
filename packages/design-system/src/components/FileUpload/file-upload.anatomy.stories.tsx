@@ -68,7 +68,7 @@ export const Overview: Story = {
                 ['disabled', 'boolean', 'false', '停用選檔及拖曳操作。'],
                 ['variant', "'dropzone' | 'button'", "'dropzone'", '拖放區支援拖曳或點擊，按鈕只支援選檔。'],
                 ['buttonLabel', 'string', "'選擇檔案'", <>按鈕文字，也可透過 <StoryLink kind="Design System/Components/Pagination/展示" name="換成其他語言">I18nProvider</StoryLink> 設定。</>],
-                ['title', 'string', "'拖曳檔案到這裡,或點擊選取'", '拖放區的主標題，也可透過 I18nProvider 設定。'],
+                ['title', 'string', "'拖曳檔案到這裡，或點擊選取'", '拖放區的主標題，也可透過 I18nProvider 設定。'],
                 ['description', 'string', '單/多檔字串自動切換', '拖放區的說明文字。'],
                 ['children', 'ReactNode', '—', '取代整個拖放區內容，按鈕模式不使用。'],
                 ['loading', 'boolean', 'false', '處理時阻止選檔，並標記忙碌狀態。'],
@@ -125,7 +125,7 @@ export const Inspector: Story = {
                 <div className="flex items-center gap-1.5 max-md:flex-wrap">
                   border:{' '}
                   <TokenCell token={state === 'drag-over' ? '--primary-hover' : '--border'} />
-                  <SpecLabel mono>(idle <code>--border</code> 元件邊框;hover=drag-over 統一 <code>--primary-hover</code>(blue-5),純 border-driven)</SpecLabel>
+                  <SpecLabel mono>(一般狀態用 <code>--border</code>，指標移入和拖入檔案都用 <code>--primary-hover</code>，只換邊框的顏色)</SpecLabel>
                 </div>
                 <div className="flex items-center gap-1.5 max-md:flex-wrap">
                   icon glyph: <TokenCell token={state === 'disabled' ? '--fg-disabled' : '--foreground'} />
@@ -142,7 +142,7 @@ export const Inspector: Story = {
                   text(desc): <TokenCell token={state === 'disabled' ? '--fg-disabled' : '--fg-secondary'} />
                 </div>
                 {state === 'disabled' && (
-                  <SpecLabel as="div" mono>+ 語意 token disabled(bg-disabled,非 opacity)+ cursor-not-allowed(互動由 handler isBlocked guard 擋,非 pointer-events-none)</SpecLabel>
+                  <SpecLabel as="div" mono>停用時只換成停用的底色、文字和圖示，不會整塊變淡。游標顯示禁止符號，點擊和拖入檔案都沒有反應。</SpecLabel>
                 )}
               </SpecLabel>
             </ExampleGroup>
