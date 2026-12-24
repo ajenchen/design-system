@@ -288,7 +288,7 @@ function ViewTabsDemo() {
 
 export const ViewTabs: Story = {
   name: '檢視分頁右鍵',
-  parameters: { docs: { description: { story: '不論在分頁的哪個位置按右鍵，選單都對齊那個分頁。刪到只剩一個檢視時，「刪除檢視」會停用並說明原因。' } } },
+  parameters: { docs: { description: { story: '在分頁的名稱上按右鍵，選單會對齊那個分頁。刪到只剩一個檢視時，「刪除檢視」會停用並說明原因。' } } },
   render: () => <ViewTabsDemo />,
 }
 
