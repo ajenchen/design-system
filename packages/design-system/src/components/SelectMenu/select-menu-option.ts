@@ -28,7 +28,7 @@ export interface SelectMenuOption {
    * (例:行事曆「來源」每一列染成來源色)。單選沒有勾選框,不作用。M30(b):SelectMenu 是 MenuItem 的包裝,MenuItem 的列欄位逐一轉傳。
    */
   checkboxColor?: CategoricalHue
-  disabled?: boolean
+  /** 停用:選不到;多選已選的也拿不掉(combobox.spec.md「停用而已選的那一項」) */ disabled?: boolean
   /** 停用時說明為什麼不能選(配 `disabled`;方向鍵停得到、滑過 / 停到出側邊 Tooltip、讀屏固定念;原因不寫進 `description`)—— select-menu.spec.md「邊界案例」 */ disabledReason?: string
   group?: string
 }

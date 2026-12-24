@@ -1460,7 +1460,7 @@ function PromptAttachmentRow({
         wrap={false}
         renderTag={(item) => <Tag size="md" onRemove={() => remove(item.value)}>{item.label}</Tag>}
         renderHiddenTag={(item, onRemoveHidden) => <Tag size="md" onRemove={onRemoveHidden}>{item.label}</Tag>}
-        onRemove={remove}
+        removeAction={(value) => () => remove(value)}
         // 浮出清單在另一個 portal,外框的 onMouseDown 看不到它 → 卡上掛同一支判準(同 Combobox `keepSearchFocus`;OverflowIndicator `onContentMouseDown`)
         onOverflowMouseDown={(e) => keepFocusOnPointerPress(e, e.currentTarget, owner.current)}
       />

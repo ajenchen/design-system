@@ -159,7 +159,7 @@ export const Overview = {
                 ['onChange', '(value: string[]) => void', '—', '選值改變回呼'],
                 ['error', 'boolean', 'false', '紅色邊框，只在 edit 模式有視覺效果'],
                 ['wrap', 'boolean', 'false', '標籤換行，欄位隨內容增高'],
-                ['clearable', 'boolean', 'false', '有值或欄位內有搜尋文字時，顯示清除按鈕'],
+                ['clearable', 'boolean', 'false', '有可移除的值或欄位內有搜尋文字時，顯示清除按鈕'],
                 ['loading', 'boolean', 'false', '讀取、驗證或儲存目前值時，欄位顯示進度與 aria-busy'],
                 ['minWidth', 'number', '—', '欄位比選項窄時，拉高選單的最小寬度（px），只能往上調'],
                 ['searchable', 'boolean', 'false', '開啟搜尋，位置由 searchIn 決定'],
@@ -560,7 +560,7 @@ export const StateBehavior = {
           </div>
         </ExampleSection>
 
-        <ExampleSection title="逐項移除" description="按標籤上的 ×，或在清單中取消勾選。設定 clearable 可一次清空。移除按鈕原本有焦點時，焦點先移到下一個可見的移除按鈕，沒有下一個才移到前一個。最後一個移除後回到欄位。標籤不能改名或拖曳排序。">
+        <ExampleSection title="逐項移除" description="按標籤上的 ×，或在清單中取消勾選。設定 clearable 可一次清空。停用而已選的項目沒有 ×，一次清空時也會留著。移除按鈕原本有焦點時，焦點先移到下一個可見的移除按鈕，沒有下一個才移到前一個。最後一個移除後回到欄位。標籤不能改名或拖曳排序。">
           <div className="flex items-center gap-4">
             <Combobox
               options={categoryOptions}
@@ -586,7 +586,7 @@ export const Accessibility = {
       <DocText><b>選單內搜尋</b>　預設 searchIn="menu"，觸發區標記 aria-haspopup="dialog"。展開後 Tab 和 Shift+Tab 在搜尋框、清單與全選按鈕之間循環。關閉搜尋功能時略過搜尋框。</DocText>
       <DocText><b>欄位內搜尋</b>　searchIn="trigger" 時，觸發區標記 aria-haspopup="listbox"。焦點留在欄位，Tab 依文件順序移動。欄位是最後一個可聚焦元素時，Tab 可進入浮層。</DocText>
       <DocText><b>選取</b>　按 Enter 或點選後，焦點留在搜尋框。aria-activedescendant 指向反白的選項，欄位內搜尋框與欄位共用讀屏名稱。</DocText>
-      <DocText><b>移除</b>　欄位內沒有搜尋字時，按 Backspace 移除最後一個值，讀屏會朗讀移除訊息。不能在欄位裡打字時，要先關閉清單並聚焦欄位。浮層搜尋框中的 Backspace 只刪文字。</DocText>
+      <DocText><b>移除</b>　欄位內沒有搜尋字時，按 Backspace 移除最後一個可移除的值，讀屏會朗讀移除訊息。不能在欄位裡打字時，要先關閉清單並聚焦欄位。浮層搜尋框中的 Backspace 只刪文字。</DocText>
     </ExampleSection>
   ),
 }
