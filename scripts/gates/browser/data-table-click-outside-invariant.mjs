@@ -13,6 +13,7 @@
  *        (S)選取只在列被篩掉(或資料裡沒有了)時清 —— 收合父列、換頁、展開回來都不清(data-table.spec.md「六、Selection × filter / sort 互動」、「L5:分頁」Selection 交互);
  *        (H)格子內容自己改高(展開明細、圖片晚載入、多行輸入框打字;不經過表格 render)→ 同一列左 / 中 / 右各區照樣等高,收起來跟著變矮,
  *        而且平常不多量(data-table.spec.md「三、三區域架構」三區等高);
+ *        (P)捲到一半的表格藏起來(分頁籤 / 收合區塊切走)再打開 → 橫向、直向都停在原處(data-table.spec.md「三、三區域架構」代理捲軸那一段);
  *        (E)網址格打完字按 Tab 離開 = 存檔,跟文字格一樣(data-table.spec.md「A11y 預設」編輯的 Tab)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *        契約列每一條都要被某個突變弄紅過。`--root=<修改前的整棵原始碼>` = 天然對照組(108a736f 基準樹:三條「另一張表」列紅,其餘綠)。
@@ -42,6 +43,8 @@
  *   H-select-image           可勾選:圖片晚載入 → 勾選欄跟著長高
  *   H-actions-typing         列尾操作 + 列把手:多行輸入框打字變高 → 操作欄跟著長高,刪字縮回
  *   H-idle-cost              加一列 = 剛好重量一次(同修前),內容沒變時不重量;內容連續長高 10 個影格 → 重量不超過 10 次
+ *   P-hide-keeps-x           橫捲 200、直捲 100 → 藏起來 → 打開 → 橫向還在 200,橫向捲軸也在 200
+ *   P-hide-keeps-y           同上 → 直向還在 100
  *   E-url-tab-commits        網址格(原本有網址)按鉛筆進編輯 → 打新網址 → Tab → 存進去的是新網址
  *   C-text-tab-commits       [對照] 同一張表的文字格照樣做 → 存進去(修前就對;證明量具看得到「存了」)
  *
@@ -51,6 +54,8 @@
  *   列容器只認寬變(2026-12-14 → 12-24 的寫法)→ H-pinned-expand / H-select-image / H-actions-typing
  *   不看長高過的列裡的內容盒 → H-pinned-collapse / H-actions-typing
  *   列容器高一變就重量(不先比各區齊不齊)→ H-idle-cost
+ *   藏著時照樣量寬、把橫向夾回最左邊(2026-12-14 → 12-24 的寫法)→ P-hide-keeps-x
+ *   藏著時把每一列量成 0 高 → P-hide-keeps-y
  *   網址格不回報正在打的字(修前的寫法)→ E-url-tab-commits
  *   點外清除回到「按在任何一張表的外框裡都不是外面」(修前的寫法)→ T-a-range-click-b / T-b-range-click-a / T-inner-range-click-outer
  *   Shift+點格不擋瀏覽器的延伸選字(修前的寫法)→ X-shift-click-no-text
@@ -152,6 +157,20 @@ const MUTANTS = [
     file: ROW_HEIGHT_WATCH,
     expectRed: ['H-idle-cost'],
     apply: (src) => replaceOnce(src, LANES_ANCHOR, ') stale = true'),
+  },
+  {
+    id: 'hidden-clamps-scroll-x',
+    what: '藏著(寬 0)時照樣量,最大橫捲量變 0、橫向位置夾回最左邊(2026-12-14 → 12-24 的寫法)',
+    file: DATA_TABLE,
+    expectRed: ['P-hide-keeps-x'],
+    apply: (src) => replaceOnce(src, / \|\| body\.clientWidth === 0\) return/, ') return'),
+  },
+  {
+    id: 'hidden-rows-measured-zero',
+    what: '藏著時把每一列量成 0 高,打開後直向位置被補償推走',
+    file: DATA_TABLE,
+    expectRed: ['P-hide-keeps-y'],
+    apply: (src) => replaceOnce(src, /if \(size > 0\) return size/, 'return size'),
   },
   {
     id: 'url-no-draft',
@@ -302,6 +321,19 @@ const LEFT_TITLE = ['title'], RIGHT_OWNER = ['owner']
 const rowActions = () => <button type="button">作廢</button>
 const noop = () => {}
 
+// ── (P)捲到一半藏起來再打開 ──
+const FAR_ROWS = Array.from({ length: 60 }, (_, i) => ({ id: 'FAR-' + (i + 1), title: '第 ' + (i + 1) + ' 期租金', owner: '林怡君' }))
+const FAR_COLS = [TASK_COLS[0], ...['一月', '二月', '三月', '四月'].map((header, i) => ({ id: 'm' + i, header, accessorFn: () => '已付', meta: { type: 'string', width: 200 } })), TASK_COLS[1]]
+function Far() {
+  const [hidden, setHidden] = React.useState(false)
+  window.__hideFar = setHidden
+  return (
+    <section data-sheet="far" aria-label="租金" style={{ display: hidden ? 'none' : 'block' }}>
+      <DataTable columns={FAR_COLS} data={FAR_ROWS} maxHeight={240} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} pinnedLeftColumns={LEFT_TITLE} />
+    </section>
+  )
+}
+
 function App() {
   const [key, setKey] = React.useState(0)
   window.__remount = () => setKey((k) => k + 1)
@@ -319,6 +351,7 @@ function App() {
         <Pick id="tree" data={TASKS} tree />
         <Pick id="paged" data={INVOICES} pagination={PAGED} />
         <Vendors />
+        <Far />
         <Grow id="grow-pin" kind="more" pinnedLeftColumns={LEFT_TITLE} pinnedRightColumns={RIGHT_OWNER} />
         <Grow id="grow-select" kind="photo" selectable />
         <Grow id="grow-actions" kind="memo" rowActions={rowActions} enableRowDrag onRowReorder={noop} />
@@ -596,6 +629,28 @@ async function runChecks(page, label) {
     check('H-idle-cost', 'contract', '加一列剛好重量一次;內容連續長高 10 個影格,重量不超過 10 次、最後等高', added === 1 && grown <= 10 && end.tallest > 60, { added, grown, z: end.z })
   }
 
+  // ── (P)捲到一半藏起來再打開 → 停在原處 ──
+  const farAt = () => page.evaluate(() => {
+    const root = document.querySelector('[data-sheet="far"]')
+    const box = root.querySelector('[data-datatable-hscroll]')
+    return { x: Math.round(box.scrollLeft), y: Math.round(box.scrollTop), proxyX: Math.round(root.querySelector('[data-datatable-hscroll-proxy]').scrollLeft) }
+  })
+  await fresh()
+  await page.evaluate(() => { const box = document.querySelector('[data-sheet="far"] [data-datatable-hscroll]'); box.scrollLeft = 200; box.scrollTop = 100 })
+  await d.settle()
+  {
+    const before = await farAt()
+    if (before.x !== 200 || before.y !== 100 || before.proxyX !== 200) throw new InstrumentError(`租金表沒有捲到 200 / 100:${JSON.stringify(before)}`)
+    await page.evaluate(() => window.__hideFar(true))
+    await d.settle()
+    if ((await page.evaluate(() => document.querySelector('[data-sheet="far"]').offsetWidth)) !== 0) throw new InstrumentError('租金表沒有藏起來')
+    await page.evaluate(() => window.__hideFar(false))
+    await d.settle()
+    const after = await farAt()
+    check('P-hide-keeps-x', 'contract', '橫捲到一半 → 藏起來 → 打開 → 橫向與橫向捲軸都在原處', after.x === before.x && after.proxyX === before.proxyX, { before, after })
+    check('P-hide-keeps-y', 'contract', '直捲到一半 → 藏起來 → 打開 → 直向在原處', after.y === before.y, { before, after })
+  }
+
   // ── (E)打字的格按 Tab 離開 = 存檔 ──
   const typeInto = async (text) => {
     if (!(await page.evaluate(() => document.activeElement?.matches('[data-sheet="vendors"] input')))) throw new InstrumentError('供應商表的格沒有進編輯(焦點不在輸入框)')
@@ -642,7 +697,7 @@ function report({ label, checks }) {
 }
 const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
 /** 判定紅的那一行 —— 判定模式與 selftest 基準共用(npm 別名與 CI 只跑 --selftest,基準紅就是產品裁決,不能只印「量具不可信」) */
-const verdictRedLine = (red) => `\n✗ 試算表點外清除 / 選取保留 / 各區等高 / Tab 存檔:${red.length} 條不符(${red.join(' / ')})—— SSOT data-table.spec.md「試算表模式」、data-table.tsx 點外清除`
+const verdictRedLine = (red) => `\n✗ 試算表點外清除 / 選取保留 / 各區等高 / 藏後位置 / Tab 存檔:${red.length} 條不符(${red.join(' / ')})—— SSOT data-table.spec.md「試算表模式」、data-table.tsx 點外清除`
 
 let browser
 try {
@@ -658,7 +713,7 @@ try {
       console.log(verdictRedLine(red))
       process.exitCode = 1
     } else {
-      console.log(`\n✓ 試算表點外清除 / 選取保留 / 各區等高 / Tab 存檔:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
+      console.log(`\n✓ 試算表點外清除 / 選取保留 / 各區等高 / 藏後位置 / Tab 存檔:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
     }
   } else {
     const baseline = await runVariant(page, '現行原始碼(selftest 基準,必須全綠)', null)
