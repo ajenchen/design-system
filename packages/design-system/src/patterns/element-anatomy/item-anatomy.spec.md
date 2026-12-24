@@ -694,7 +694,7 @@ const slotStyle = getUniformPrefixSlotStyle(size)
 - **飽和的實心底**(Toast、`appearance="solid"` 的 Alert):跟字同色;深色中性底的成功 Toast 用 `text-success`(`../../components/Toast/toast.spec.md`)。
 - **大小**照所在元件的圖示尺寸,16 與 20 都看得清楚。
 - **不用這組**:步驟條的節點本來就是實心圓(`../../components/Steps/steps.spec.md`);欄位錯誤只有紅框與紅字,不加圖示(`../../components/Field/field-controls.spec.md`「禁止事項」);「已取消」這類不是好壞結果的狀態用自己的圖示與弱化色。
-- **為什麼實心**:16px 的線框圓圈跟旁邊按得到的圖示同重,狀態不夠醒目;填滿後靠整塊形狀就認得出來。五家的狀態訊息都用實心:[Carbon](https://unpkg.com/@carbon/react@1.123.0/es/components/Notification/Notification.js)、[Fluent](https://unpkg.com/@fluentui/react-message-bar@9.7.10/lib/components/MessageBar/getIntentIcon.js)、[Atlassian](https://unpkg.com/@atlaskit/section-message@10.3.1/dist/esm/internal/appearance-icon.js)、[Ant](https://unpkg.com/antd@6.7.4/es/message/PurePanel.js)、[Sonner](https://unpkg.com/sonner@2.0.8/dist/index.mjs);MUI 與 Polaris 用線框。
+- **為什麼實心**:16px 的線框圓圈跟旁邊按得到的圖示同重,狀態不夠醒目;填滿後靠整塊形狀就認得出來。五家的狀態訊息都用實心:[Carbon](https://unpkg.com/@carbon/react@1.123.0/es/components/Notification/Notification.js)、[Fluent](https://unpkg.com/@fluentui/react-message-bar@9.7.10/lib/components/MessageBar/getIntentIcon.js)、[Atlassian](https://unpkg.com/@atlaskit/section-message@10.3.1/dist/esm/internal/appearance-icon.js)、[Ant](https://unpkg.com/antd@6.7.4/es/message/PurePanel.js)、[Sonner](https://unpkg.com/sonner@2.0.8/dist/index.mjs);[MUI](https://unpkg.com/@mui/material@7.3.6/Alert/Alert.js) 與 [Polaris](https://unpkg.com/@shopify/polaris@13.9.5/build/esm/components/Banner/utilities.js) 用線框。
 
 **閘**:`scripts/gates/static/status-color-invariant.mjs`(PR 必過)擋 DS 裡另外拿線框圖示表示狀態。
 
