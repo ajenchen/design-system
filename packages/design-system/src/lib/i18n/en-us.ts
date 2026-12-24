@@ -387,7 +387,6 @@ export const EN_US_LABELS = {
   'date-picker': {
     clear: 'Clear date',
     clearRange: 'Clear date range',
-    close: 'Close',
     confirm: 'OK',
     now: 'Now',
     nowDisabledReason: 'Today is unavailable',

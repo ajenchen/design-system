@@ -199,7 +199,7 @@ IME 組字中不誤觸發(鍵盤 `Enter` / `Esc` / `↓` 走全 DS 一支 `../..
 |---|---|
 | 只有日期 | 兩端都有值 → 送出並關閉;只有開始 → 跳到結束那端;只有結束 → 留在結束那端,不跳回 |
 | 只有日期 + `needConfirm` | 選了開始 → 跳到結束那端;兩端都填好也不關,按「確定」才送出並關閉 |
-| 帶時間(`showTime`) | 選日、選時間都不跳端;「確定」在開始端 = 換到結束端,在結束端 = 送出並關閉 |
+| 帶時間(`showTime`) | 選日、選時間都不跳端;要確認時(預設)「確定」在開始端 = 換到結束端,在結束端 = 送出並關閉;`needConfirm={false}` 時只收起面板 |
 
 - 點 / 按 `Enter` **作用端已選的那天**也一樣(送同一天、照常前進 / 關閉),不是清空(BL-041;清空只走清除鈕,見「Clearable」)
 - 灰色區間底由面板上目前的兩端算出(要確認時 = 草稿,否則 = 已送出的值);停在某一天時,用藍色細框框出「點下去會變成」的區間,見「區間預覽」
@@ -313,7 +313,8 @@ IME 組字中不誤觸發(鍵盤 `Enter` / `Esc` / `↓` 走全 DS 一支 `../..
 - 時間面板的標題列與月曆的月份標題對齊同一條線(上內距 `var(--field-px)` + `h-field-xs` 置中 + `mb-3`,`../DateGrid/date-grid.spec.md`「Caption row alignment canonical」),TimePickerSidePanel header **下方無 divider**(月曆的也沒有,兩個面板的標題才對稱);下內距 0,時間欄一路捲到 footer 的上邊線
 - 底部 footer **消費 SurfaceFooter SSOT**(`patterns/overlay-surface`):上邊線 + `py-tight`,**不**自寫 Separator 與 wrapper。左右內距覆寫成 `px-[var(--item-px,var(--field-px))]`,與 `DateGrid` 每張月曆同一個運算式:
   footer 對齊的是**這個浮層的內容左邊界** = **12px**,不是預設的 `px-loose`。判準 owner 是 `../../patterns/overlay-surface/overlay-surface.spec.md`「`SurfaceFooter` 的左右內距要對齊誰」;12 這個值依 user 2026-09-18 原話「我認為就是以原本規格說的12px為主吧?」。容器覆寫 `--item-px` 只動左右,上下讀 `--field-px`【AI 推導,出處見 `../Calendar/calendar-parts.spec.md`「導覽小月曆」】。閘 `scripts/gates/browser/overlay-footer-gutter-invariant.mjs` 量像素、不看寫法,不得退役
-- footer 裡放什麼:左邊是填入現在的那顆鈕(填進面板、不關閉,要確認時仍要按「確定」)、右「確定」(`needConfirm`)或「關閉」。Range 帶時間時沒有左邊那顆。「確定」在還沒選好時停用:單日還沒選日;Range 帶時間在開始端時開始端還空、其餘任一端還空
+- footer 裡放什麼:左邊是填入現在的那顆鈕(填進面板、不關閉,要確認時仍要按「確定」)、右「確定」。Range 帶時間時沒有左邊那顆
+- **右邊那顆一律是藍色主按鈕「確定」,跟 TimePicker 面板同一條規則**:它代表「選好了」(`../Button/button.spec.md`「離開、做完、往前」;AI 建議,使用者 2026-12-24 答應這一版修)。`needConfirm={false}` 又帶時間時值已經邊選邊送,按了只收起面板、不再送一次,起訖兩端都一樣,也不會停用(同 `../TimePicker/time-picker.spec.md`「驗證時機」)。要確認時按了才送出,還沒選好就停用:單日還沒選日;Range 帶時間在開始端時開始端還空、其餘任一端還空。閘 `scripts/gates/browser/datepicker-typeable-open.mjs` H-done-button
 - **左邊那顆寫什麼,看面板有沒有時間**:只選日期寫「今天」(`labels.today`,英文字表 Today),帶時間寫「此刻」(`labels.now`,Now)【AI 推導 2026-12-23,user 照建議】。同做法:[Ant 依面板模式擇一](https://github.com/react-component/picker/blob/9ecb0508645e1c0d9f3181263eecafdd1e262f6b/src/PickerInput/Popup/Footer.tsx#L94)(`internalMode === 'date' ? locale.today : locale.now`,zh_TW「今天」/「此刻」)、[MUI X 日期面板](https://github.com/mui/mui-x/blob/v9.18.1/packages/x-date-pickers/src/locales/enUS.ts#L31)的同一顆鈕寫 Today。只給了 `now`、沒給 `today` 的產品,兩種面板都照 `now` 的字(`labels.now` 或字表的 `date-picker.now`;從 `EN_US_LABELS` 展開的字表已經有 `today`)【AI 推導 2026-12-23】
 - value 格式:`'YYYY-MM-DDTHH:MM:SS'`(local-time 語意,不帶 timezone)。只選日期、或可打字時只打日期 = 時間 00:00;只選時間 = 日期用今天(今天不可選時先記著時間,見「不可選日期」)
 - 沒有停用某些時段的參數(TimePicker 的 `disabledTime` 這裡沒有),時段限制在表單送出時驗證
@@ -408,7 +409,7 @@ DatePicker 套 `React.forwardRef` + `displayName`;`DatePickerProps` extends `Omi
 **Focus**:欄位外框的焦點指示(含關閉時的觸發器、自己的浮層開著時、唯讀態)照 `../Field/field.spec.md`「A11y 預設」Focus 段;閘 `virtual-cursor-modality-invariant.mjs` G / H 段。typeable 變體焦點在真 `<input>`(插入點控件)、非 typeable 在 wrapper,兩者同樣只有邊框轉色;Range 的起訖兩顆共用同一圈邊框,靠各自的焦點框區分(見上方「Active-end 機制」視覺指示)。
 
 - Trigger:非 typeable 由 Field wrapper 持 `role="combobox"`;typeable 由真 `<input>` 持 combobox 語意,外層 wrapper 不重複 ARIA。兩者皆有 `aria-haspopup="dialog"` + `aria-expanded={open}` + accessible name(`aria-label` / 或外層 `<label>` / 或 fieldCtx label),並只在 popup 已掛載時輸出 `aria-controls` 指向同一個 dialog ID(關閉時移除,不得留下懸空 IDREF)
-- Popover content:`role="dialog"`,讀屏名稱單日 = `labels.panelLabel`(預設「日期選擇」)、Range = `labels.rangePanelLabel`(預設「日期區間選擇」)。面板底的鈕與清除鈕的字也在同一份 `labels`:`today`「今天」/ `now`「此刻」(各在什麼時候用見「行為」)/ `confirm`「確定」/ `close`「關閉」/ `clear`「清除日期」/ `clearRange`「清除日期區間」。每個鍵的順序:`labels` prop → I18nProvider `date-picker.<鍵>` → 預設(`../../lib/i18n/README.md`「Fallback chain」)
+- Popover content:`role="dialog"`,讀屏名稱單日 = `labels.panelLabel`(預設「日期選擇」)、Range = `labels.rangePanelLabel`(預設「日期區間選擇」)。面板底的鈕與清除鈕的字也在同一份 `labels`:`today`「今天」/ `now`「此刻」(各在什麼時候用見「行為」)/ `confirm`「確定」/ `clear`「清除日期」/ `clearRange`「清除日期區間」。每個鍵的順序:`labels` prop → I18nProvider `date-picker.<鍵>` → 預設(`../../lib/i18n/README.md`「Fallback chain」)
 - 日曆鍵盤見 `../DateGrid/date-grid.spec.md`「A11y 預設」;Range 模式下焦點移到哪一天就預覽哪一天(見「區間預覽」),鍵盤與滑鼠看到同一件事
 - Trigger 鍵盤:`Space` / `Enter` / `↓` 開啟(可不可以打字都一樣),`Esc` 關閉並回焦。單日的 `<div role="combobox">` 由元件**自建 `onKeyDown`** 補開啟;Range 是原生 `<button>`
 - **關閉後焦點回哪**:鍵盤收起、或在日曆裡挑了日期 → 不可打字回觸發欄位、可打字回輸入框(指標挑的不畫鍵盤框)、Range 回作用端那顆鈕;點外面收起不搶焦點。可打字與 Range 經 `../../lib/overlay-focus-return.ts` `returnFocusToOpener`(可打字這條【AI 推導,同 Range 的既有做法】);閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-date-return

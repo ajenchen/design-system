@@ -351,7 +351,6 @@ export interface I18nLabelCatalog {
   'date-picker': {
     clear: string
     clearRange: string
-    close: string
     confirm: string
     now: string
     nowDisabledReason: string

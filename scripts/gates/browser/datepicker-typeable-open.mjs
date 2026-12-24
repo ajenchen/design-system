@@ -2,6 +2,7 @@
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#行為 「面板跟欄位同一份 12 / 24」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#行為 「只選日期寫「今天」(`labels.today`,英文字表 Today),帶時間寫「此刻」(`labels.now`,Now)」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#行為 「只給了 `now`、沒給 `today` 的產品,兩種面板都照 `now` 的字」
+// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#行為 「**右邊那顆一律是藍色主按鈕「確定」,跟 TimePicker 面板同一條規則**」
 // @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Popover 行為 「**作用端已選的那天**也一樣(送同一天、照常前進 / 關閉),不是清空」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「Parser `parseDateInput(input, { allowTime, locale })` 接 ISO YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD + native `Date.parse` fallback(RFC 'Mar 12 2026';年、月、日三段要齊、讀回的要正是打的那一天,「7/15」「5」「02/30/2026」這種缺一段或不存在的日子一律不合法,不讓瀏覽器自己補年或進位);時間段可以是 24 小時 `HH:MM[:SS]`(照舊),或這個語系 12 小時制的上下午寫法(zh-TW「2026/07/05 下午2:30」、en-US「2:30 PM」,大小寫不分)—— 顯示跟語系之後(下方「格式化」)輸入框裡就是這種寫法,打回去必須認得;上下午的字從 Intl `formatToParts` 反推、不寫死任何語言,「下午13:00」、認不得的字一律不合法(`range-format.ts` `parseTimeText`,判定表 `scripts/tests/test-date-range-format.mjs` Q 列含三個語系 × 0–23 點的往返)【AI 推導 2026-11-26,DATE-TIME(定)的落地細節】。」
@@ -44,7 +45,7 @@
 //   2026-12-09 前檔頭寫的「焦點用開啟後下一幀 refocus 拿回來、onOpenAutoFocus 沒被派發」已撤:那是日期格 autoFocus 先搶走焦點,FocusScope 見焦點已在裡面就不派;
 //   現在指標打開時日期格不 autoFocus、onOpenAutoFocus 擋預設,焦點從頭到尾沒離開輸入框。
 // H 段(2026-12-22):日期 / 時間欄**寫出去的值**。不看 story,直接打包 DS 原始碼(lib/ds-source-harness.mjs),固定時刻 2026-12-22 12:39:45、固定時區,
-//   記下每一次 onChange。守的是「沒打字就不改值、缺一段的日期不收、打錯看得見、不可選的日子與時刻不寫出去、此刻對齊步進、面板左下那顆鈕寫對字」;列見 H_ROWS。
+//   記下每一次 onChange。守的是「沒打字就不改值、缺一段的日期不收、打錯看得見、不可選的日子與時刻不寫出去、此刻對齊步進、面板左下那顆鈕寫對字、右下那顆跟時間欄的「確定」同一個樣子」;列見 H_ROWS。
 //   `--selftest` 對每一條各造回修前形狀(H_MUTANTS),必須剛好紅它宣告的那幾列。`--source` = 只跑 H 段(不需要 Storybook 建置);`--root=<dir>` 改量另一棵樹。
 //
 // Run: `node scripts/gates/browser/datepicker-typeable-open.mjs [--selftest] [--source [--root=<dir>]]`
@@ -146,6 +147,18 @@ const H_ROWS={
   'H-no-confirm':{title:'不需確認的日期加時間:先選日再選時 → 時間寫在選的那天,不是今天',run:async(h)=>{
     await h.show({kind:'date',props:{showTime:true,needConfirm:false,locale:'en-GB'}}); await h.d.click(hField); await h.d.click(hDay('2026-12-25')); await h.d.click(hOption('時','05'))
     return h.expect(['2026-12-25T00:00:00','2026-12-25T05:00:00']) }},
+  'H-done-button':{title:'面板右下那顆:帶時間的單日、區間不論需不需要確認,都跟時間欄的「確定」同字、同底色、同框;不需確認時沒選也按得到,按了只收起、不再送值',run:async(h)=>{
+    const look=()=>h.page.evaluate(()=>{ const b=[...document.querySelectorAll('[data-radix-popper-content-wrapper] button')].at(-1); if(!b) return null
+      const c=getComputedStyle(b); return `「${b.textContent.trim()}」底 ${c.backgroundColor} 字 ${c.color} 框 ${c.borderTopWidth} ${c.borderTopColor}${b.disabled||b.getAttribute('aria-disabled')==='true'?' 停用':''}` })
+    await h.show({kind:'time',value:'14:30'}); await h.d.click(hField); const want=await look(); await h.d.press('Escape')
+    const day='2026-12-25T14:30:00', bad=[]
+    for(const [name,kind,value,needConfirm] of [['單日不需確認','date',day,false],['單日不需確認、沒選','date',null,false],['區間不需確認','range',[day,'2026-12-26T14:30:00'],false],['區間不需確認、沒選','range',null,false],['單日要確認','date',day,true]]){
+      await h.show({kind,value,props:{showTime:true,needConfirm}}); await h.d.click(kind==='range'?'#field [data-range-end="start"]':hField)
+      const got=await look(); if(got!==want){ bad.push(`${name}:${got},要 ${want}`); continue }
+      if(needConfirm) continue
+      await h.d.click(hButton('確定')); await h.d.settle(); const s=await h.state(); if(s.open||s.calls.length) bad.push(`${name}按了之後 ${s.open?'還開著':''}${s.calls.length?` 又送出 ${JSON.stringify(s.calls)}`:''}`)
+    }
+    return bad.join(';')||null }},
   'H-now-words':{title:'面板左下那顆鈕:只選日期(單日、區間)寫「今天」,帶時間寫「此刻」;英文字表 Today / Now',run:async(h)=>{
     const bad=[]
     for(const [name,want,spec] of [
@@ -204,6 +217,8 @@ const H_MUTANTS=[
   {title:'單日:時間欄讀草稿(不需確認時拿不到剛選的日)',file:H_DP,red:['H-no-confirm'],run:['H-time-first','H-now-step'],apply:(s)=>replaceOnce(s,/combineDateAndTime\(displayDate \?\? new Date\(\), time\)/,'combineDateAndTime(isoToDate(draft) ?? new Date(), time)')},
   {title:'單日只選日期仍寫「此刻」',file:H_DP,red:['H-now-words','H-now-own-words'],run:['H-now-step'],apply:(s)=>replaceOnce(s,/label=\{showTime \? labels\.now : labels\.today\}/,'label={labels.now}')},
   {title:'區間只選日期仍寫「此刻」',file:H_DP,red:['H-now-words'],run:['H-now-own-words'],apply:(s)=>replaceOnce(s,/unavailable=\{isDayDisabled\(new Date\(\)\)\} label=\{labels\.today\}/,'unavailable={isDayDisabled(new Date())} label={labels.now}')},
+  {title:'單日不需確認時又是灰框「關閉」',file:H_DP,red:['H-done-button'],run:['H-no-confirm'],apply:(s)=>replaceOnce(s,/<Button variant="primary" size="sm" onClick=\{needConfirm \? handleConfirm : \(\) => setOpen\(false\)\} disabled=\{needConfirm && !draft\}>\{labels\.confirm\}<\/Button>/,'<Button variant={needConfirm ? "primary" : "tertiary"} size="sm" onClick={needConfirm ? handleConfirm : () => setOpen(false)} disabled={needConfirm && !draft}>{needConfirm ? labels.confirm : "關閉"}</Button>')},
+  {title:'區間不需確認時按「確定」又送一次值',file:H_DP,red:['H-done-button'],run:['H-range-now'],apply:(s)=>replaceOnce(s,/\/\/ 不需確認時只收起面板,同單日那一顆\n\s*onClick=\{needConfirm \? handleConfirm : \(\) => setOpen\(false\)\}/,'onClick={() => { onChange?.(draft); setOpen(false) }}')},
   {title:'產品只給了 now,只選日期時還是冒出預設的字',file:H_DP,red:['H-now-own-words'],run:['H-now-words'],apply:(s)=>replaceOnce(s,/return \{ \.\.\.labels, today \}/,'return labels')},
   {title:'區間「今天」只看不可選清單、不看順序',file:H_DP,red:['H-range-now'],run:['H-range-time-first'],apply:(s)=>replaceOnce(s,/unavailable=\{isDayDisabled\(new Date\(\)\)\}/,'unavailable={Boolean(disabledDate?.(new Date()))}')},
   {title:'區間:今天不可選仍拿今天湊值',file:H_DP,red:['H-range-time-first'],run:['H-time-first','H-range-now'],apply:(s)=>replaceOnce(s,/if \(!activeDate && isDayDisabled\(new Date\(\)\)\) \{ setPendingTime\(time\); return \}/,'')},
@@ -240,7 +255,7 @@ async function runH(ids,mutant){
         state:()=>page.evaluate((f)=>{ const input=document.querySelector('#field input'); const border=(el)=>getComputedStyle(el).borderTopColor
           return {calls:window.__calls,open:!!document.querySelector('[data-radix-popper-content-wrapper]'),text:input?.value??null,invalid:input?.getAttribute('aria-invalid')==='true',border:border(document.querySelector(f)),errorBorder:border(document.querySelector('#error-sample [data-field-mode]'))} },hField),
         typed:async(text,props={},rule)=>{ await h.show({kind:'date',rule,props:{typeable:true,...props}}); await d.focus('#field input'); await d.type(text); await d.press('Tab'); return h.state() },
-        // 面板左下那顆鈕的字 = 底列最後一顆(確定 / 關閉)前面那一顆
+        // 面板左下那顆鈕的字 = 底列最後一顆(確定)前面那一顆
         nowWord:async(spec)=>{ await h.show(spec); await d.click(spec.kind==='range'?'#field [data-range-end="start"]':hField)
           return page.evaluate(()=>[...document.querySelectorAll('[data-radix-popper-content-wrapper] button')].at(-1)?.previousElementSibling?.textContent.trim()??null) },
         expect:async(want,extra=null)=>{ const {calls}=await h.state(); return JSON.stringify(calls)===JSON.stringify(want)?extra:`送出 ${JSON.stringify(calls)},要 ${JSON.stringify(want)}${extra?`;${extra}`:''}` },

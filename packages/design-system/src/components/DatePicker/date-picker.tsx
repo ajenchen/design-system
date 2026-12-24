@@ -489,7 +489,7 @@ export interface DatePickerProps
   /**
    * 面板上的字(Partial 傳入、與 DS 預設合併;寫法同 Calendar / Pagination 的 `labels`):面板的讀屏名稱 `panelLabel` / `rangePanelLabel`,
    * 與面板左下那顆鈕在今天不可選時停用,滑過 / 聚焦顯示的原因 `nowDisabledReason`(date-picker.spec.md「不可選日期」);
-   * 面板底的鈕 `today` / `now` / `confirm` / `close`、清除鈕的讀屏名稱 `clear` / `clearRange`。每個鍵也讀 I18nProvider `date-picker.<鍵>`(這裡的值 → I18nProvider → 預設)。
+   * 面板底的鈕 `today` / `now` / `confirm`、清除鈕的讀屏名稱 `clear` / `clearRange`。每個鍵也讀 I18nProvider `date-picker.<鍵>`(這裡的值 → I18nProvider → 預設)。
    */
   labels?: Partial<DatePickerLabels>
 }
@@ -509,10 +509,8 @@ export interface DatePickerLabels {
   today: string
   /** 帶時間時,面板左下那顆鈕的字。預設「此刻」(同 TimePicker `time-picker.now`) */
   now: string
-  /** 面板底「確定」鈕的字(需要確認時)。預設「確定」(同上;同 TimePicker `time-picker.confirm`) */
+  /** 面板底「確定」鈕的字(需不需要確認都是這顆)。預設「確定」(同上;同 TimePicker `time-picker.confirm`) */
   confirm: string
-  /** 面板底「關閉」鈕的字(不需要確認時)。預設「關閉」(同上) */
-  close: string
   /** 單日欄位清除鈕(×)的讀屏名稱。預設「清除日期」(同上;同 TimePicker `time-picker.clear`「清除時間」) */
   clear: string
   /** DatePicker.Range 清除鈕(×)的讀屏名稱。預設「清除日期區間」(同上) */
@@ -544,7 +542,6 @@ const DEFAULT_DATE_PICKER_LABELS: DatePickerLabels = {
   today: '今天',
   now: '此刻',
   confirm: '確定',
-  close: '關閉',
   clear: '清除日期',
   clearRange: '清除日期區間',
   // 兩端的預設提示字(2026-12-01 BL-128,user 決策頁採協調者依證據收斂的判定【AI 推導,證據收斂】;之前寫死英文 Start date / End date,
@@ -1100,11 +1097,8 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
               // commit 路徑,原 gate 漏渲 footer = draft 永遠無法 commit 的死路。
               <SurfaceFooter className="px-[var(--item-px,var(--field-px))]">
                 <NowButton unavailable={todayUnavailable} label={showTime ? labels.now : labels.today} reason={labels.nowDisabledReason} onNow={handleNow} />
-                {needConfirm ? (
-                  <Button variant="primary" size="sm" onClick={handleConfirm} disabled={!draft}>{labels.confirm}</Button>
-                ) : (
-                  <Button variant="tertiary" size="sm" onClick={() => setOpen(false)}>{labels.close}</Button>
-                )}
+                {/* 不需確認時值已經邊選邊送,這顆只收起面板 —— 還是「選好了」,樣子與字跟 TimePicker 的「確定」同一條(date-picker.spec.md「行為」footer 那條) */}
+                <Button variant="primary" size="sm" onClick={needConfirm ? handleConfirm : () => setOpen(false)} disabled={needConfirm && !draft}>{labels.confirm}</Button>
               </SurfaceFooter>
             )}
           </div>
@@ -1848,23 +1842,20 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                 // 今天不可選時停用,同單日那一顆;區間的「不可選」與日期格同一支判斷(順序不合也算,否則寫出起晚於迄)
                 <NowButton unavailable={isDayDisabled(new Date())} label={labels.today} reason={labels.nowDisabledReason} onNow={handleNow} />
               )}
-              {needConfirm ? (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={handleConfirm}
-                  // showTime Range serial flow:start mode 只需 start filled;end mode 兩端皆 filled
-                  disabled={
-                    showTime
-                      ? (activeEnd === 'start' ? !draft[0] : !draft[0] || !draft[1])
-                      : !draft[0] || !draft[1]
-                  }
-                >
-                  {labels.confirm}
-                </Button>
-              ) : (
-                <Button variant="tertiary" size="sm" onClick={() => setOpen(false)}>{labels.close}</Button>
-              )}
+              <Button
+                variant="primary"
+                size="sm"
+                // 不需確認時只收起面板,同單日那一顆
+                onClick={needConfirm ? handleConfirm : () => setOpen(false)}
+                // showTime Range serial flow:start mode 只需 start filled;end mode 兩端皆 filled
+                disabled={needConfirm && (
+                  showTime
+                    ? (activeEnd === 'start' ? !draft[0] : !draft[0] || !draft[1])
+                    : !draft[0] || !draft[1]
+                )}
+              >
+                {labels.confirm}
+              </Button>
             </SurfaceFooter>
           )}
           </div>
