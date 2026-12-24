@@ -426,8 +426,8 @@ export const FilterByEmployeeNumberContract: Story = {
   play: async ({ canvasElement }) => {
     const doc = canvasElement.ownerDocument
     const page = within(doc.body)
-    for (const [role, name] of [['textbox', '負責人'], ['combobox', '審核人'], ['textbox', '協作者']] as const) {
-      await userEvent.click(await within(canvasElement).findByRole(role, { name }))
+    for (const name of ['負責人', '審核人', '協作者']) {
+      await userEvent.click(await within(canvasElement).findByRole('combobox', { name }))
       await waitFor(() => expect(page.queryAllByRole('option')).toHaveLength(samplePeople.length))
       await userEvent.type(doc.activeElement as HTMLInputElement, 'emp-1003')
       await waitFor(() => expect(page.queryAllByRole('option')).toHaveLength(1))
