@@ -26,7 +26,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <TutorialList>
           <li>一個欄位包含標籤、輸入區與說明。<StoryLink kind="Design System/Components/Field/展示" name="建立與更新時的表單驗證">驗證未通過時</StoryLink>，把修正方法寫在該欄下方。</li>
-          <li>初次填寫或畫面窄時，<StoryLink kind="Design System/Components/Field/展示" name="垂直">標籤放上方</StoryLink>。修改資料時若寬度足夠，<StoryLink kind="Design System/Components/Field/展示" name="水平">標籤放左側</StoryLink>並統一寬度，方便比對各欄。</li>
+          <li>表單先把<StoryLink kind="Design System/Components/Field/展示" name="垂直">標籤放上方</StoryLink>。要逐欄左右比對、寬度又固定夠寬時，才把<StoryLink kind="Design System/Components/Field/展示" name="水平">標籤放左側</StoryLink>並統一寬度。</li>
           <li>需要解釋名詞時，加上<StoryLink kind="Design System/Components/Field/展示" name="標籤旁的說明圖示">說明圖示</StoryLink>。重設這一欄的操作放在<StoryLink kind="Design System/Components/Field/展示" name="標籤行的次要動作">標籤列</StoryLink>。</li>
         </TutorialList>
       </UsageSection>

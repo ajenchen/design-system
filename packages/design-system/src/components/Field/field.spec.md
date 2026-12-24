@@ -123,7 +123,7 @@ Label 在上、control 在下、description 和 error 往下堆疊。垂直節�
 [Error]
 ```
 
-適用：標準表單、密集欄位。
+適用：表單都先用這個，設定頁、對話框、面板裡也一樣（user 2026-12-24 看「專案設定」的圖逐字「這張圖就是label要在上面，誰說設定頁面常放左邊？」）。
 
 ### horizontal
 
@@ -135,7 +135,7 @@ Label 在左、control + description + error 在右欄垂直堆疊。Label 與 c
           [Error]
 ```
 
-適用：寬螢幕 form、設定頁裡跟其他欄位並列的控件(一列一個開關的設定列不用 Field,用自帶標題的 Switch,見 `../Switch/switch.spec.md`「設定列 vs 水平 Field」)。Horizontal 模式下 label 的欄寬由 `labelWidth` prop 控制(數字 = px;也收任何 CSS length 字串,比例寬如 `"30%"` 只能用字串),預設 `auto` 由 label 內容撐開。值直接寫進 grid 的第一欄。數字 = px 是全 DS 長度參數的同一條規則(`ds-canonical/references/props-naming.md`「尺寸參數」)。
+適用：要逐欄左右對照、那一區又固定夠寬時【AI 推導】(一列一個開關的設定列不用 Field,用自帶標題的 Switch,見 `../Switch/switch.spec.md`「設定列 vs 水平 Field」)。Horizontal 模式下 label 的欄寬由 `labelWidth` prop 控制(數字 = px;也收任何 CSS length 字串,比例寬如 `"30%"` 只能用字串),預設 `auto` 由 label 內容撐開。值直接寫進 grid 的第一欄。數字 = px 是全 DS 長度參數的同一條規則(`ds-canonical/references/props-naming.md`「尺寸參數」)。
 
 **硬規則(2026-06-10;查無 user 原話,AI 推導,BL-269)**:同一表單的多個 horizontal Field **必經 `FieldGroup labelWidth` 統一 label 寬**(單行 `labelWidth` 覆寫)——禁各自 `auto` 造成控件起點不對齊。機制詳 `./field-group.spec.md`「FieldGroup `labelWidth` cascade」段。
 
@@ -404,7 +404,7 @@ Field 內的資料輸入控件共用的三 mode、size、focus、endAction、vie
 
 - **表單欄位的 label + control + description + error 標準佈局**：登入表單、設定頁、建立對話框
 - **需要 required 星號、disabled 狀態、invalid 驗證的統一行為**
-- **需要 `horizontal` / `vertical` 排版切換**：設定頁常用 horizontal（label 左 / control 右）
+- **要換標籤位置**（`orientation`）：預設在上，什麼時候放左邊見「Orientation」
 - **多欄位垂直堆疊**：搭配 `FieldGroup` 統一管理欄位垂直間距（單一值 `--layout-space-loose`，隨 density 縮放；無 per-instance 選檔，見 `./field-group.spec.md`「欄位垂直間距」段）
 
 ## 何時不用
