@@ -273,7 +273,7 @@ const MUTANTS = [
   { id: 'grow', what: '列搶剩餘高度(Toolbar 給橫排用的 flex-1)', file: BAB, apply: (s) => replaceOnce(s, /'flex-initial flex-nowrap'/, "'flex-nowrap'"), redWhen: (id) => id === 'no-grow' },
   { id: 'many-stops', what: '每一顆都是 Tab 停點', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /setRovingTabIndex\(el, el === stop \? 0 : -1\)/, 'setRovingTabIndex(el, 0)'), redWhen: (id) => id === 'one-stop' },
   { id: 'toolbar-of-two', what: '2 顆也當工具列', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /(?<=const TOOLBAR_MIN_CONTROLS) = 3/, ' = 2'), redWhen: (id) => id === 'group' },
-  { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /target\.focus\(\{ preventScroll: true \}\)/, 'void 0'), redWhen: (id) => id === 'focus-back' },
+  { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /\n {8}\{\.\.\.focusLayer\}/, '\n        ref={ref}'), redWhen: (id) => id === 'focus-back' },
   { id: 'dup-keys', what: '攤平後的 key 不加外層前綴', file: 'lib/flatten-children.ts', apply: (s) => replaceOnce(s, /React\.cloneElement\(inner, \{ key: `[^`]*` \}\)/, 'inner'), redWhen: (id) => id === 'keys' },
 ]
 
