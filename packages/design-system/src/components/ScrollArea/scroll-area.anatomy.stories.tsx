@@ -1,5 +1,5 @@
 // @anatomy-rationale: (2026-12-23 複查)
-//   Inspector N/A — 沒有可以切換的條件,部位、尺寸與樣式在 Overview 的部位表。
+//   Inspector N/A — 可調的屬性列在 Overview 的屬性表,type 各種顯示時機在 OrientationBehavior;部位、尺寸與樣式在 Overview 的部位表。
 //   SizeMatrix N/A — 捲軸只有一種厚度、沒有尺寸可選,10px 與內距寫在 Overview 的說明與部位表。
 //   StateBehavior N/A — 沒有可以切換的狀態:滑塊變深在 ColorMatrix,捲動方向與捲軸何時出現在 OrientationBehavior。
 import type { Meta, StoryObj } from '@storybook/react-vite'

@@ -1487,7 +1487,7 @@ export const IconActionPrimitiveDecision = {
             </tbody>
           </DocTable>
         <DocText>
-          列尾的按鈕最多 24px，列再高也不放大。按鈕比資料大，讀者會先看到按鈕。
+          列尾的圖示按鈕最多 24px，列再高也不放大。按鈕比資料大，讀者會先看到按鈕。
         </DocText>
       </TutorialRule>
       {/* Real case table */}

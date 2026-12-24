@@ -164,7 +164,7 @@ export const Overview = {
                 ['minWidth', 'number', '—', '欄位比選項窄時，拉高選單的最小寬度（px），只能往上調'],
                 ['searchable', 'boolean', 'false', '開啟搜尋，位置由 searchIn 決定'],
                 ['searchIn', "'menu' | 'trigger'", "'menu'", 'menu 在選單內搜尋，勾選後保留關鍵字。trigger 在欄位內搜尋，勾選後清空關鍵字'],
-                ['searchPlaceholder', 'string', "'搜尋…'", '搜尋框的提示文字'],
+                ['searchPlaceholder', 'string', "'搜尋…'", '選單內搜尋框的提示文字。searchIn 為 trigger 時改用 placeholder'],
                 ['onSearchChange', '(value: string) => void', '—', '搜尋文字改變時呼叫，清空也會呼叫'],
                 ['filterOption', 'boolean | (option, search) => boolean', 'true', '選項由伺服器篩好時設為 false，元件不再自己篩。傳函式可以自訂哪些選項留下'],
                 ['suggestions', 'ComboboxOption[]', '—', '遠端搜尋尚未輸入時顯示的建議項目'],
@@ -545,7 +545,7 @@ export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
     <ExampleSection title="無障礙設計" paragraph>
-      <DocText><b>鍵盤操作</b>　Tab 聚焦欄位，↑ / ↓ 移動反白，Enter 切換勾選。清單開著時，Esc 只關閉清單，不改已選項目。欄位接了表單驗證又改過值時，清單關著按 Esc 會先回復成表單打開時的選擇，在對話框裡再按一次才關閉對話框。可搜尋時直接打字會展開清單。</DocText>
+      <DocText><b>鍵盤操作</b>　Tab 聚焦欄位，↑ / ↓ 移動反白，Enter 切換勾選。清單開著時，Esc 只關閉清單，不改已選項目。欄位接了表單驗證又改過值時，清單關著按 Esc 會先回復成表單打開或上次儲存時的選擇，在對話框裡再按一次才關閉對話框。可搜尋時直接打字會展開清單。</DocText>
       <DocText><b>選單內搜尋</b>　預設 searchIn="menu"，觸發區標記 aria-haspopup="dialog"。展開後 Tab 和 Shift+Tab 在搜尋框、清單與全選按鈕之間循環。關閉搜尋功能時略過搜尋框。</DocText>
       <DocText><b>欄位內搜尋</b>　searchIn="trigger" 時，觸發區標記 aria-haspopup="listbox"。焦點留在欄位，Tab 依文件順序移動。欄位是最後一個可聚焦元素時，Tab 可進入浮層。</DocText>
       <DocText><b>選取</b>　按 Enter 或點選後，焦點留在搜尋框。aria-activedescendant 指向反白的選項，欄位內搜尋框與欄位共用讀屏名稱。</DocText>

@@ -493,7 +493,7 @@ export const StateBehavior: Story = {
               <tr>
                 <Td>檢視區變小</Td>
                 <Td mono>開啟資訊面板或調整視窗</Td>
-                <Td>自己調過比例，就維持原本的比例和位置。沒調過，就重新縮到整張都看得見。</Td>
+                <Td>自己調過比例，就維持原本的比例和位置。停在符合頁面或符合寬度時，照新的大小重新符合。</Td>
               </tr>
             </tbody>
           </DocTable>

@@ -254,7 +254,7 @@ export const Overview: Story = {
               <Td mono>SidebarTrigger</Td>
               <Td>Control</Td>
               <Td>—</Td>
-              <Td>切換收合的 Button(text + iconOnly),放在主內容的頁首</Td>
+              <Td>切換收合的 Button(text + iconOnly),放在側欄外、最上面那一列標頭的最左</Td>
             </tr>
           </tbody>
         </DocTable>

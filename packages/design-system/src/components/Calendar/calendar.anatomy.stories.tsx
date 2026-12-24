@@ -97,7 +97,7 @@ const OVERVIEW_PROPS: [string, string][] = [
   ['defaultReferenceDate / referenceDate / onReferenceDateChange', '一開始停在哪個月，預設今天。要跟側欄小月曆同步時，改由外部控制。'],
   ['locale / weekStartsOn', '語系預設為 zh-TW，決定月份、星期與日期的寫法。每週第一天依語系決定，也可單獨指定。'],
   ['todayLabel / createLabel', '工具列「今天」與「新事件」的字。locale 不會改這些字，換語言時要一起傳。'],
-  ['prevAriaLabel / nextAriaLabel / navAriaLabel', '前後箭頭與導覽區的讀屏名稱，換語言時一起傳。'],
+  ['prevAriaLabel / nextAriaLabel / navAriaLabel', '月檢視的前後箭頭與導覽區的讀屏名稱，換語言時一起傳。其他檢視用 labels。'],
   ['labels', '其餘的介面文字，例如檢視名稱、詳情欄位名稱，以及讀屏念出的事件數。到元件檢閱器把 locale 換成 en-US，看整套英文字。'],
   ['eventTimeFormat', '開始時間依語系顯示，繁中預設採 12 小時制。產品統一用 24 小時制時傳這個。'],
   ['eventDateFormat', '詳情和跨日議程的日期格式預設沿用 DatePicker 與目前語系。各語系都要寫成 2026/07/15 時傳這個。'],

@@ -1,6 +1,6 @@
 // @anatomy-rationale:
 //   SizeMatrix N/A — 無 size 軸(按鈕固定 size="sm",chrome 級導覽不隨密度縮放;詳 pagination.spec.md「SizeMatrix N/A rationale」)
-//   ColorMatrix N/A — 沒有自己的顏色:一般頁碼和箭頭 = Button text,目前頁 =
+//   ColorMatrix N/A — 自己的顏色只有兩個:筆數 text-fg-secondary、省略號 text-fg-muted。一般頁碼和箭頭 = Button text,目前頁 =
 //     Button secondary,各狀態的顏色查 Button 設計規格「色彩對照表」。
 //   StateBehavior N/A — 翻頁、到首頁末頁箭頭停用,在「元件檢閱器」按同一條分頁列就看得到;頁數變少與 0 筆寫在「元件總覽」屬性表。
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。

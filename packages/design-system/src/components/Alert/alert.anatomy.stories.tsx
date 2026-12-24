@@ -1,5 +1,5 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
-// @anatomy-rationale:
+// @anatomy-rationale: 規則主人 = alert.spec.md(2026-12-24 複查)
 //   SizeMatrix N/A — Alert 固定 md tier(由消費的 Notice primitive 決定),
 //     不隨 density 縮放(僅 placement="fixed" 的水平 px 走 --layout-space-loose,density-aware)。Placement(inline / fixed)取代 size 作為佈局決策,
 //     兩種位置的圓角、邊框與內距寫在 Overview「Props 速查」的 placement 那一列。

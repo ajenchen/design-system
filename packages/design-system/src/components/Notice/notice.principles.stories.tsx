@@ -21,7 +21,7 @@ export const UsageGuidance: Story = {
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>
-          <li>等使用者處理的問題，用 <StoryLink kind="Design System/Components/Alert/設計原則" name="使用指引">Alert 說明扣款失敗的原因</StoryLink>。</li>
+          <li>等使用者處理的問題，用 <StoryLink kind="Design System/Components/Alert/設計原則" name="使用指引">Alert 提醒更新付款方式</StoryLink>。</li>
           <li>只需回報一次的結果，用 <StoryLink kind="Design System/Components/Toast/展示" name="點擊觸發通知">Toast 短暫顯示</StoryLink>。</li>
         </TutorialList>
       </UsageSection>

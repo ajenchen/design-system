@@ -286,7 +286,7 @@ PeoplePicker 是 **composite Field Control**(Field shell + Avatar + SelectMenu),
 
 - `Overview` —— 欄位的部位、人員資料、常用屬性
 - `Inspector` —— 即時切換 `mode` × `variant` × `size` 與載入
-- `SizeMatrix` —— 單行高度與頭像尺寸
+- `SizeMatrix` —— 頭像尺寸(欄高看 Field 設計規格的 `SizeMatrix`)
 - `StateBehavior` —— 頭像放不下
 - `Accessibility`
 

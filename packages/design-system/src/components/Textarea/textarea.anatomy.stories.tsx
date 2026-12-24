@@ -1,5 +1,5 @@
 // @anatomy-rationale: 規則主人 = textarea.spec.md(2026-12-23 複查)
-//   StateBehavior N/A — 聚焦、錯誤、唯讀、停用跟所有輸入欄位相同,看 Field 規格 StateBehavior 與 Field 展示 ValueInsteadOfControl;多行唯讀填灰底、保留內距,寫在 Inspector。
+//   StateBehavior N/A — 跟所有輸入欄位相同:唯讀、停用看 Field 規格 StateBehavior 與 Field 展示 ValueInsteadOfControl,聚焦、錯誤看 Field 規格 ColorMatrix;多行唯讀填灰底、保留內距,寫在 Inspector。
 //   ColorMatrix N/A — 各狀態的底色、邊框、文字色跟所有輸入欄位相同,看 Field 規格 ColorMatrix。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Textarea } from './textarea'
