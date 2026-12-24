@@ -255,13 +255,19 @@ async function readSeamColors(page, origin, { inject = null, also = null } = {})
   return out
 }
 
-/** 次要、三級停用時的外框與接縫(field-control-group.spec.md「停用的那一格」:底留著,框才跟旁邊同亮)。基準 = 沒停用的三級的外框 */
+/**
+ * 次要、三級停用時的外框與接縫(field-control-group.spec.md「停用的那一格」:底留著,框才跟旁邊同亮)。範例沒有直接停用的,量的時候把兩半的原生 disabled 打開。
+ * 基準 = 同一組沒停用時的外框(放在表格裡的那一組,底跟頁面不同);次要平常是主色框,改拿同一則頁面上的三級當基準。
+ */
 async function readDisabledFrame(page, origin, { inject = null } = {}) {
-  const live = {}
-  for (const c of await readSeamColors(page, origin)) if (c.where.endsWith(' tertiary')) live[c.where.split(' ')[0]] ??= c.outer
+  const enable = () => { for (const b of document.querySelectorAll('[data-split-button] > button')) { b.removeAttribute('aria-disabled'); b.disabled = false } }
   const disable = () => { for (const b of document.querySelectorAll('[data-split-button] > button')) { b.removeAttribute('aria-disabled'); b.disabled = true } }
-  const off = (await readSeamColors(page, origin, { inject: disable, also: inject })).filter((c) => c.where.endsWith('停用'))
-  return off.flatMap((c) => [['外框', c.outer], ['接縫', c.seam]].map(([part, dead]) => ({ kind: 'dead', where: `${c.where}的${part}`, live: live[c.where.split(' ')[0]], dead, inside: c.inside })))
+  const on = await readSeamColors(page, origin, { inject: enable })
+  const off = await readSeamColors(page, origin, { inject: disable, also: inject })
+  return off.flatMap((c, i) => {
+    const live = (on[i].where.endsWith('tertiary') ? on[i] : on.find((x) => x.where === `${c.where.split(' ')[0]} tertiary`)).outer
+    return [['外框', c.outer], ['接縫', c.seam]].map(([part, dead]) => ({ kind: 'dead', where: `${c.where}的${part}`, live, dead, inside: c.inside }))
+  })
 }
 
 // 另外兩個把框接在一起的元件:同一條規則「共用的那條線只畫一次」(segmented-control.spec.md「Item 連體」、field-control-group.spec.md「共用的那條線只畫一次」)
