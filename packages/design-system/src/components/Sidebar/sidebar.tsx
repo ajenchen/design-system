@@ -1251,14 +1251,19 @@ const SidebarGroupLabel = React.forwardRef<
       className={cn(sidebarGroupLabelVariants({ size }), className)}
       {...props}
     >
-      <SidebarGroupLabelText>{children}</SidebarGroupLabelText>
+      {isPlainText(children) ? <SidebarGroupLabelText>{children}</SidebarGroupLabelText> : children}
       <SidebarGroupLabelSuffix />
     </div>
   )
 })
 SidebarGroupLabel.displayName = "SidebarGroupLabel"
 
-// 標題字:可收合與不可收合同一種 —— 一行,被截才在滑過時出全文(item-anatomy.spec.md「單行截斷 → tooltip」)。
+// 不可收合的標題放了圖示、徽章、按鈕時不包:整列是 flex,它們照列距並排、`ml-auto` 靠右;包進一段文字裡會各佔一行。
+function isPlainText(children: React.ReactNode): boolean {
+  return React.Children.toArray(children).every((child) => typeof child === "string" || typeof child === "number")
+}
+
+// 標題字:純文字時可收合與不可收合同一種 —— 一行,被截才在滑過時出全文(item-anatomy.spec.md「單行截斷 → tooltip」)。
 // 標題列不接指標,只有這段字接,否則永遠滑不到。
 function SidebarGroupLabelText({ children }: { children?: React.ReactNode }) {
   return <TruncatedText className="flex-1 pointer-events-auto">{children}</TruncatedText>

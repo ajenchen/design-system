@@ -282,7 +282,7 @@ Modal header 不走這個:它可能多一行小標 / 說明,固定高度會切�
 
 只是用來分組下方 children（沒有自己的頁面）的項目，**必須用 SidebarGroup + SidebarGroupLabel**。`SidebarGroupLabel` 在 icon 模式自動隱藏，子 items 照常顯示；`SidebarMenuItem` 則會變成死 icon。
 
-**標題太長 → 截成一行,滑過看全文**,可收合與不可收合同一種。【AI 推導:`../../patterns/element-anatomy/item-anatomy.spec.md`「單行截斷 → tooltip(截斷才顯;2026-07-28)」】標題仍要盡量短:觸控裝置沒有滑過。
+**標題太長 → 截成一行,滑過看全文**,可收合與不可收合同一種。不可收合的標題裡放了圖示、徽章或按鈕時不截,照列距並排(`ml-auto` 靠右照常);要加操作優先用 `SidebarGroupAction`。【AI 推導:`../../patterns/element-anatomy/item-anatomy.spec.md`「單行截斷 → tooltip(截斷才顯;2026-07-28)」】標題仍要盡量短:觸控裝置沒有滑過。
 
 ### 規則 3：TreeView 在 icon 模式整個隱藏
 
