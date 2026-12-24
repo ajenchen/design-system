@@ -160,7 +160,7 @@ export const ModeMatrix: Story = {
   ),
 }
 
-/** Panel 精度:showSeconds 多一欄秒(預設語系 zh-TW 是 12 小時:時 / 分 / 上下午三欄 vs 時 / 分 / 秒 / 上下午四欄;24 小時語系沒有上下午欄,是兩欄 vs 三欄)/ 12 / 24 小時跟語系。間隔與不能選的時段各在 MeetingSlot、EmployeeShiftSchedule 操作 */
+/** Panel 精度:showSeconds 多一欄秒(預設語系 zh-TW 是 12 小時:時 / 分 / 上下午三欄 vs 時 / 分 / 秒 / 上下午四欄;24 小時語系沒有上下午欄,是兩欄 vs 三欄)/ 12 / 24 小時跟語系。間隔在元件檢閱器、不能選的時段在 EmployeeShiftSchedule 操作 */
 export const PrecisionMatrix: Story = {
   name: '精度對照',
   render: () => (
