@@ -7,7 +7,7 @@ import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Toolbar, ToolbarGroup, ToolbarItem, type ToolbarGroupProps, type ToolbarItemRenderState } from '@/design-system/patterns/action-bar/toolbar'
 import { composeRefs } from '@/design-system/lib/compose-refs'
-import { useFocusLayer } from '@/design-system/lib/overlay-focus-return'
+import { canTakeFocus, useFocusLayer } from '@/design-system/lib/overlay-focus-return'
 import { PLACEMENT_CONTAINER_SELECTOR } from '@/design-system/lib/overlay-placement'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
@@ -134,20 +134,29 @@ const TABLE_SELECTOR = '[data-data-table-outer]'
 const SELECTED_IN_TABLE = '[data-column-id="__select__"] [role="checkbox"]:not([aria-checked="false"])'
 
 /**
- * 本列服務的那張表格 = 有選到列的那一張(本列就是因為它才出現):從本列往外找,第一層有的就是;同一層有好幾張 → 取本列前面最近的那一張
- * (spec「Placement」:本列接在表格下方),前面沒有才取後面第一張;格子裡再放的表格不算。
- * 一張選到列的都沒有 → null:本列服務的是別種清單,同一頁的表格跟它無關。在對話框 / Popover 裡 → null(那裡由 useFocusLayer 交給浮層自己)。
+ * 選到東西的清單,先認前一組:有選到列的表格、有選到項目的多選樹(樹自己標 `data-has-selection`:選好的列可能收在資料夾裡、沒畫出來);
+ * 同一層都沒有才認勾起來的勾選框(產品自己組的清單)—— 樹列上那一顆只是畫給眼睛看的(`aria-hidden`),不算;旁邊的篩選也可能勾著,由 useFocusLayer 事後排除。
  */
-function tableBeside(bar: HTMLElement): HTMLElement | null {
+const PICKED = [`${TABLE_SELECTOR}, [role="treegrid"][data-has-selection]`, '[role="checkbox"][aria-checked="true"]:not([aria-hidden="true"])']
+
+/**
+ * 本列服務的清單裡,焦點要停的那一站。清單 = 選到東西的那一個(本列就是因為它才出現):從本列往外找,第一層有的就是;同一層有好幾個 →
+ * 取本列前面最近的(spec「Placement」:本列接在清單下方),前面沒有才取後面第一個;表格的格子裡再放的不算。
+ * 表格 → 表格本身;樹 → 它的停靠點那一列(選中的第一列,收在資料夾裡時是樹的第一站);自己組的清單 → 選好的那一顆勾選框。
+ * 一個都沒有(產品沒把「選好了」寫在勾選框上)→ null。在對話框 / Popover 裡 → null(那裡由 useFocusLayer 交給浮層自己)。
+ */
+function pickedBeside(bar: HTMLElement): HTMLElement | null {
   if (bar.closest(PLACEMENT_CONTAINER_SELECTOR)) return null
   for (let scope = bar.parentElement; scope; scope = scope.parentElement) {
     const area = scope
-    const tables = Array.from(area.querySelectorAll<HTMLElement>(TABLE_SELECTOR)).filter((table) => {
-      const host = table.parentElement?.closest(TABLE_SELECTOR)
-      return (!host || !area.contains(host)) && table.querySelector(SELECTED_IN_TABLE)
-    })
-    const nearest = tables.filter((table) => table.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).pop() ?? tables[0]
-    if (nearest) return nearest
+    for (const selector of PICKED) {
+      const picked = Array.from(area.querySelectorAll<HTMLElement>(selector)).filter((el) => {
+        const host = el.parentElement?.closest(TABLE_SELECTOR)
+        return (!host || !area.contains(host)) && (el.matches(TABLE_SELECTOR) ? el.querySelector(SELECTED_IN_TABLE) : canTakeFocus(el))
+      })
+      const nearest = picked.filter((el) => el.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).pop() ?? picked[0]
+      if (nearest) return nearest.querySelector<HTMLElement>('[data-tree-row][tabindex="0"]') ?? nearest
+    }
   }
   return null
 }
@@ -168,16 +177,16 @@ const BulkActionBar = React.forwardRef<HTMLDivElement, BulkActionBarProps>(
     // ── 焦點接力(spec「a11y 預設」本列消失時還焦點)──
     // 本列從畫面拿掉(選取清空,或外層整個拆掉)時,焦點停在列內、或停在從本列開的確認框 / 「⋯」選單裡 → 還給「進入本列之前」的那一顆
     // (通常是列的勾選框);它跟著被移除的列走了 → 清單算好的接力落點。怎麼記、怎麼還整份在 lib/overlay-focus-return.ts。
-    // 頁面一打開就選好列、第一下就用滑鼠按本列 → 進來之前焦點不在任何一顆上,沒有東西可以還:改記本列服務的那張表格,
-    // 本列不見後焦點落在表格本身,同「全選 → 全部移除」(keyboard-model-canonical.md「關了之後焦點去哪」)。只在第一次進來時找,之後記過的照舊。
+    // 頁面一打開就選好、第一下就用滑鼠按本列 → 進來之前焦點不在任何一顆上,沒有東西可以還:當成從本列服務的清單進來(上面 pickedBeside),
+    // 清除就回那裡、那一項被移除就照清單的接力(keyboard-model-canonical.md「關了之後焦點去哪」)。只在第一次進來時找,之後記過的照舊。
     const { onFocusCapture: recordOrigin, ...focusLayer } = useFocusLayer<HTMLDivElement>(ref)
     const enteredRef = React.useRef<HTMLDivElement | null>(null)
     const handleFocusCapture = (event: React.FocusEvent<HTMLDivElement>) => {
       onFocusCapture?.(event)
       const bar = event.currentTarget
-      const table = !event.relatedTarget && enteredRef.current !== bar ? tableBeside(bar) : null
+      const picked = !event.relatedTarget && enteredRef.current !== bar ? pickedBeside(bar) : null
       enteredRef.current = bar
-      recordOrigin(table ? { ...event, relatedTarget: table } : event)
+      recordOrigin(event, picked)
     }
 
     if (!visible) return null

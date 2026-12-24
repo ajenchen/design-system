@@ -6,7 +6,7 @@ import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { dsDevWarn, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
-import { handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, isGivenBackByPointer, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import {
   DndContext,
@@ -1389,6 +1389,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         // (來源見 tree-view.spec.md「A11y 預設」);容器本身不再可聚焦,唯一的 Tab 停靠點是 tabStopId 那一列。
         role="treegrid"
         aria-multiselectable={selectionMode === 'multiple' || undefined}
+        // 選好的列可能收在資料夾裡、沒畫出來 → 樹自己說有沒有選到東西(BulkActionBar 認它服務的是哪一份清單)
+        data-has-selection={(selectionMode === 'multiple' && selectedIds.size > 0) || undefined}
         // 鍵盤重排操作說明(sr-only,僅 draggable;與 consumer 傳入的 aria-describedby 合併)
         aria-describedby={
           [props['aria-describedby'], draggable ? reorderInstructionsId : undefined]
@@ -1770,6 +1772,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     const actionsRef = React.useRef<HTMLSpanElement | null>(null)
 
     // ── Focus scroll into view ──(捲的是列本身;原本捲 wrapper,展開的資料夾 wrapper 含整個子樹)
+    // 滑鼠按了別處(批次動作列的「清除選取」「移除」)、焦點才還給這一列 → 不捲:清單不自己跳走(DataTable、自己組的清單也不捲;2026-12-24)。
     // 焦點落到的列若在**正在展開**的子樹裡(步驟導覽樹點大步驟一下就展開、並把焦點帶進新的子樹;鍵盤 → 之後馬上 ↓ 也是),
     // commit 當下量到的是展開動畫起點的位置(子樹高度還在 0 附近),捲完列仍在框外 → 等上層每一層正在跑的展開動畫結束,
     // 焦點還在這一列就再捲一次(2026-10-07 複審:捲動框裡點大步驟,被帶到的子步驟留在框外)。
@@ -1778,7 +1781,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     // 新的那個才真的跑完),所以每次有動畫結束(或被換掉)就重新查一次。
     React.useEffect(() => {
       const row = rowRef.current
-      if (!isFocused || !row) return
+      if (!isFocused || !row || isGivenBackByPointer(row)) return
       row.scrollIntoView({ block: 'nearest' })
       let current = true
       const afterOpening = (first: boolean) => {

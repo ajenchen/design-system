@@ -72,6 +72,20 @@ export function handFocusTo(target: HTMLElement, options?: FocusOptions): void {
   target.focus({ ...options, ...(getLastUserInput().kind === 'pointer' ? { focusVisible: false } : null) } as FocusOptions)
 }
 
+/** 最近一次因為滑鼠而還回去的那一顆,和造成它的是哪一下 */
+let givenBack: { to: HTMLElement; by: ReturnType<typeof getLastUserInput> } | null = null
+
+/** 浮層收起、或一塊從畫面拿掉時還焦點:滑鼠造成的不捲動畫面(檔頭) */
+function giveBack(target: HTMLElement): void {
+  const by = getLastUserInput()
+  const byPointer = by.kind === 'pointer'
+  givenBack = byPointer ? { to: target, by } : null
+  handFocusTo(target, { preventScroll: byPointer })
+}
+
+/** @internal 拿到焦點會自己捲進畫面的元件(TreeView 的列)先問這一支:這一顆的焦點是滑鼠按了別處才還回來的 → 不捲(再按任何一下就不算了) */
+export const isGivenBackByPointer = (el: Element): boolean => givenBack?.to === el && givenBack.by === getLastUserInput()
+
 /**
  * 開啟的那一刻記下「此刻握著焦點的元素」(= 之後要還的對象);焦點在 body / 沒有 → null。
  * 焦點在通知(Toast)裡 → 先請通知把焦點還給頁面再記(`lib/toast-focus.ts`):否則浮層一把焦點接走,通知清單又把它搬回頁面 ——
@@ -253,29 +267,38 @@ export function takeRemovedOpenerReplacement(...keys: (Element | null | undefine
  * 開啟者不見了、或停用了(從對話框裡按「確定」清空,「清空」自己停用)→ 它原來位置的下一站(同按 `Tab`),沒有才上一站(同「鍵盤移除接力」的順序);
  * 規則住 keyboard-model-canonical.md「關了之後焦點去哪」。不見了的,原來的位置 = 打開那一刻排在它(或跟它一起不見的那一整塊)前面的那一個後面:
  * 同一個位置又畫回來、或換成別的內容的,也從那裡接著找;它本來就是第一個、或前面那一個也一起不見(認不出位置)→ 還在的那一塊開頭(React Aria 的做法)。
- * 跟著 Alert / 批次動作列(`useFocusLayer`)一起不見的 → 進那一塊之前的那一顆。選單 / 浮層不在這裡問:開的時候 `persistentOpenerOf` 已經換成它的觸發鈕。
+ * 跟著自己那一層一起不見的(對話框裡的按鈕關掉自己、同一下打開另一個;Alert、批次動作列裡的按鈕)→ 打開那一層的、或進那一塊之前的那一顆;
+ * 那一顆也不在了 → 再往前一層問(一個接一個換開的對話框),同 React Aria 沿著每一層記的那一顆往回找(出處同上面那一節)。
  * 只在它原來那一層裡找:在對話框 / Popover 裡的不跑到底下的頁面,一站都沒有就給那一層本身(它也接不住 → null,照舊交回開啟者:jsdom 量不到大小,
- * 產品的單元測試因此不變);通知、疊在上面的浮層、關閉鈕(× 按了就關掉外層)不算。
+ * 產品的單元測試因此不變);通知、疊在上面的浮層、關閉鈕(× 按了就關掉外層)、「跳到主要內容」(拿到焦點才顯示,會蓋住左上角)不算。
+ * 包著 `main` 的那一整塊(頁面外殼)不見、位置也認不出來 = 換到另一頁:不猜,由新頁面放,沒放就跟剛打開一頁一樣、`Tab` 從頭走
+ * (2026-12-24;修前跑到新頁面的「跳到主要內容」)。外殼留著、只換 `main` 的照舊接著找。
  * 世界級:W3C dialog「The invoking element no longer exists. Then, focus is set on another element that provides logical work flow.」;
  * React Aria 往外找還在的那一層、給裡面第一個;Radix、MUI 兩種都沒處理(出處同上面那一節)。
  */
-function landingNear(opener: HTMLElement): HTMLElement | null {
+function landingNear(opener: HTMLElement, asked: ReadonlySet<Element> = new Set()): HTMLElement | null {
   const place = openerPlaces.get(opener) ?? []
   const gone = opener.isConnected ? [] : place.slice(0, place.findIndex(({ el }) => el.isConnected))
   for (const { el } of gone) {
-    const before = el.matches('[data-focus-layer]') ? layerOpeners.get(el) : null
-    if (before && canTakeFocus(before)) return before
+    const before = asked.has(el) ? null : layerOpeners.get(el)
+    const to = before && (canTakeFocus(before) ? before : (takeRemovedOpenerReplacement(before) ?? landingNear(before, new Set([...asked, el]))))
+    if (to) return to
   }
   const home = place[gone.length]?.el ?? opener
   const doc = opener.ownerDocument
   if (!home.isConnected || home === doc.body || home === doc.documentElement) return null
-  const prev = gone[gone.length - 1]?.prev
+  const cut = gone[gone.length - 1]
+  if (cut && !cut.prev?.isConnected && cut.el.querySelector('main,[role="main"]')) return null
+  const prev = cut?.prev
   const after = opener.isConnected ? opener : prev?.isConnected ? prev : null
   const isAhead = (el: HTMLElement) => !!((after ?? home).compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) && !after?.contains(el)
   const layer = home.closest<HTMLElement>(OVERLAY_SELECTOR)
-  const stations = tabbableOrder(layer ?? doc.body, (el) => el.closest(OVERLAY_SELECTOR) !== layer || el.matches('[data-dismiss]') || inToastList(el))
+  const stations = tabbableOrder(layer ?? doc.body, (el) => el.closest(OVERLAY_SELECTOR) !== layer || el.matches('[data-dismiss],[href="#app-shell-main"]') || inToastList(el))
   return stations.find(isAhead) ?? stations.pop() ?? (layer && canTakeFocus(layer) ? layer : null)
 }
+
+/** 進來之前沒有焦點、由元件自己猜從哪裡來的那幾塊(`BulkActionBar`) */
+const guessedOrigins = new WeakSet<Element>()
 
 /** 正在拿掉的那一層裡、焦點停著的那一顆:同一次更新裡,清單的列可能排在它後面才拆,那時焦點已經掉到 body,要從這裡接著找。這次更新一結束就清掉。 */
 let detachingFocus: Element | null = null
@@ -283,7 +306,8 @@ let detachingFocus: Element | null = null
 /**
  * 這一塊(下方 `useFocusLayer`)要從畫面拿掉的那一刻呼叫:它的 ref 收到 null,節點還在頁面上(同 DataTable 列接力的時機)。
  * 焦點在它裡面、或在從它開出來的浮層裡(確認框、「⋯」選單)→ 還給進來之前的那一顆;那一顆不在了、或停用了 → 登記過的接力落點
- * (跟著被移除的列走了 → 清單登記的;它住在另一塊裡、那一塊也一起消失 → 那一塊登記的),都沒有 → 它所在的浮層。焦點在別處、或已被別處接走 → 不搶。
+ * (跟著被移除的列走了 → 清單登記的;它住在另一塊裡、那一塊也一起消失 → 那一塊登記的),都沒有 → 它原來位置的下一站(`landingNear`)。
+ * 它跟這一塊是同一刀拿掉的 = 整段換成別的內容:在浮層裡就去浮層裡第一個接得住的,在一般頁面由產品放。焦點在別處、或已被別處接走 → 不搶。
  * 清單的列排在它前面拆,清單的接力就先搬好焦點 —— 所以每次算落點都先看「焦點現在還掉著嗎」,接好了就回 null,不往下找退路。
  */
 function returnFocusFromDetachingLayer(layer: HTMLElement): void {
@@ -293,10 +317,15 @@ function returnFocusFromDetachingLayer(layer: HTMLElement): void {
   if (!opener || !resting) return
   const overlay = overlayAround(layer)
   const landing = () => {
+    // 猜的那一顆還在、還勾著 = 不是這一塊清掉的(旁邊的篩選)→ 當成沒有記過
+    if (guessedOrigins.has(layer) && opener.isConnected && opener.getAttribute('aria-checked') === 'true') {
+      layerOpeners.delete(layer)
+      return null
+    }
     // 「掉了沒」對著它所在的浮層問,不對著要去的那一顆問:清空後焦點在表格本身,表格也包著要去的那顆按鈕,會被當成掉了
     const now = doc.activeElement
     if (now !== overlay && !isFocusLost(now, overlay) && !resting.layers.some((open) => open.contains(now))) return null
-    const to = canTakeFocus(opener) ? opener : (takeRemovedOpenerReplacement(opener) ?? overlay)
+    const to = canTakeFocus(opener) ? opener : (takeRemovedOpenerReplacement(opener) ?? (opener.getRootNode() === layer.getRootNode() ? overlay : landingNear(opener)))
     // 還給包著它的浮層(記的就是浮層本身,或記的那一顆不在了)→ 浮層裡第一個接得住的控件(同打開時的落點,這一塊已經不在),都沒有才是外框
     return to?.matches(OVERLAY_SELECTOR) ? (firstOpenFocusTarget(to, null) ?? to) : to
   }
@@ -308,13 +337,13 @@ function returnFocusFromDetachingLayer(layer: HTMLElement): void {
     const now = doc.activeElement
     if (layer.isConnected || resting.layers.some((open) => open.isConnected && open.contains(now))) return
     const to = landing()
-    if (to) handFocusTo(to, { preventScroll: getLastUserInput().kind === 'pointer' })
+    if (to) giveBack(to)
   })
 }
 
 /**
  * @internal 不是浮層、但一樣握著焦點、自己會消失的區塊(`BulkActionBar`、`Alert`):回傳的整組展開在根元素上,`ref` / `onFocusCapture` 是 consumer 的。
- * - 焦點進來時記下從哪一顆來(focus 事件的 `relatedTarget`);從它自己、或從它開的確認框 /「⋯」選單回來的,不算「進來」。
+ * - 焦點進來時記下從哪一顆來(focus 事件的 `relatedTarget`;沒有的話用 `guess`);從它自己、或從它開的確認框 /「⋯」選單回來的,不算「進來」。
  *   它在對話框 / Popover 裡、焦點卻從外面直接進來(一打開就落在它的按鈕上)→ 記那個浮層本身:還到外面 = 焦點跑到對話框底下的頁面。
  * - 根掛 `data-focus-layer` → `restingFocusOf` 認得它是一層:從它裡面、或從它開的確認框裡移除清單的一項,清單照樣算得出接力落點。
  * - 從畫面拿掉的那一刻(自己不畫了,或外層整個拆掉)還給那一顆;滑鼠的不畫鍵盤框。
@@ -330,14 +359,17 @@ export function useFocusLayer<T extends HTMLElement>(ref: ComposableRef<T>, onFo
   return {
     'data-focus-layer': '',
     ref: useComposedRefs<T>(setNode, ref),
-    onFocusCapture: (event: React.FocusEvent<T>) => {
+    onFocusCapture: (event: React.FocusEvent<T>, guess?: HTMLElement | null) => {
       onFocusCapture?.(event)
       const layer = event.currentTarget
-      const from = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null
+      const from = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : (guess ?? null)
       if (from ? restingFocusOf(from, layer) : layerOpeners.has(layer)) return // from = null 又記過了:切走視窗再切回來
       const overlay = overlayAround(layer)
       const opener = overlay ? (restingFocusOf(from, overlay)?.element ?? overlay) : persistentOpenerOf(from)
-      if (opener) layerOpeners.set(layer, opener)
+      if (!opener) return
+      rememberPlace(opener)
+      layerOpeners.set(layer, opener)
+      guessedOrigins[guess ? 'add' : 'delete'](layer)
     },
   }
 }
@@ -453,7 +485,7 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
   if (!noTrigger && target === opener && !pointerInside && !parkedOnShell && !strandedIn) return // Radix 有觸發點:鍵盤收起 / 按在外面收起照 Radix 原樣(觸發點停用了 → Radix 還不成,由這裡還)
   event.preventDefault()
   if (byPointer && !pointerInside && !modal) return // 非 modal、按在外面收起:不搶
-  handFocusTo(target, { preventScroll: byPointer })
+  giveBack(target)
 }
 
 /**
