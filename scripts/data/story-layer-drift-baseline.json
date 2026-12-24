@@ -19,7 +19,7 @@
     "unknown-typography": 0,
     "document-text": 0,
     "story-counter-example": 0,
-    "layout-space-magic-ok": 137,
+    "layout-space-magic-ok": 135,
     "story-product-text": 1
   },
   "files": {
@@ -76,15 +76,6 @@
         "count": 1,
         "hits": [
           "473afdb386ed"
-        ]
-      }
-    },
-    "packages/design-system/src/components/CircularProgress/circular-progress.principles.stories.tsx": {
-      "layout-space-magic-ok": {
-        "count": 2,
-        "hits": [
-          "5beb1ac7cae1",
-          "c0ec5192421b"
         ]
       }
     },
