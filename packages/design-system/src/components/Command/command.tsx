@@ -505,7 +505,6 @@ const CommandList = React.forwardRef<
         不開 token,2026-11-11 token「3全收」從 uiSize.css 收回)。Tailwind class 讀不到 TS 常數 → inline style。 */
   // 邊緣標記(2026-11-17 A102):選項清單無框、上下留白由群組自帶(MenuGroup py-2)= unbounded region(layoutSpace.spec.md「region 子分類」);
   // 放在會自己給上下內距的容器(data-layout-body)最後時,容器底自動 = 0(規則 4 第 3 列;tokens/layoutSpace/layoutSpace.css)。
-  // 清單自己是停點時捲動區不再佔一站:長到要捲也只停一次(scroll-area.spec.md「鍵盤捲動」`{-1}`);有搜尋框的照預設。
   <ScrollArea className="flex-1 min-h-0" style={{ maxHeight: scrollCap }} data-layout-region="unbounded" viewportTabIndex={isStop ? -1 : undefined}>
     {/* @focus-suppress A — 同 Command 根:cmdk 1.1.1 在第一次方向鍵後把 DOM 焦點搬到 list
         (`document.getElementById(listId).focus()`),殼同樣不該畫框;承擔者:CommandItem 的

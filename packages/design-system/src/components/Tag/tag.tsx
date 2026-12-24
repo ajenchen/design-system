@@ -284,14 +284,15 @@ export const tagMeta = {
     purple: { purpose: 'categorical 色相(--color-purple-*)' },
     magenta: { purpose: 'categorical 色相(--color-magenta-*)' },
   },
-  sizes: {
+  // 包一層標了 PURE 的函式:直接讀 `TAG_HEIGHT_PX.sm`,打包工具當它可能有副作用,沒人用的 tagMeta 整份留在 Combobox、DataTable、Calendar 裡
+  sizes: /* @__PURE__ */ (() => ({
     // Tag 尺寸不引用 field-height token（spec「尺寸」段——Tag 與 Field 尺寸獨立;段名指法免行號漂移）。
     // height = Tag 自身高度 = TAG_HEIGHT_PX(對應 --tag-height-* token;lg = md alias)。
     // iconSize 全尺寸統一 16（本檔 CAT icon render 硬寫 size={16}）。
     sm: { height: TAG_HEIGHT_PX.sm, iconSize: 16, typography: 'caption' },
     md: { height: TAG_HEIGHT_PX.md, iconSize: 16, typography: 'body' },
     lg: { height: TAG_HEIGHT_PX.lg, iconSize: 16, typography: 'body' },
-  },
+  } as const))(),
   // Tag 為純展示 indicator，無互動 state（spec「為何無 StateBehavior」段;段名指法免行號漂移）。
   // 唯一行為 dismiss 屬 Inline Action pattern，非 Tag 自有 state。
   states: ['default'],

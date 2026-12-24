@@ -363,11 +363,13 @@ for (const host of [
 }
 // 批次操作列的根就是 Toolbar(BL-633):鍵盤由它帶進來,自己不再接一份、也不另寫 role
 {
-  const rootIsToolbar = (text) => { const src = maskComments(text, { kind: 'tsx' }); return /return \(\s*<Toolbar\b/.test(src) && !/useToolbarKeyboard/.test(src) && !/\brole=/.test(src) }
+  const rootIsToolbar = (text) => { const src = maskComments(text, { kind: 'tsx' }); return /return \(\s*<Toolbar\b/.test(src) && !/useToolbarKeyboard/.test(src) && !/(?<!\[)\brole=/.test(src) } // `[role=…]` 是選擇器裡的字,不是另寫 role
   ck('bulk-action-bar.tsx 的根是 Toolbar,自己沒有另接鍵盤或另寫 role', rootIsToolbar(readFileSync(join(ROOT, 'packages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx'), 'utf8')))
   // 對照組(BL-817 同族):註解記號在字串裡、另接的鍵盤在後面 → 照抓;只在註解裡提到 → 不算
   const root = 'return (\n  <Toolbar />)'
   ck('對照組:字串裡有註解記號、另接的鍵盤在後面也抓得到', !rootIsToolbar(`${root}\nconst accept = 'image/*'\nuseToolbarKeyboard()\n/* 說明 */`) && rootIsToolbar(`${root} // 不用 useToolbarKeyboard`))
+  // 2026-12-24:找表格的勾選框用到 `[role="checkbox"]`,被當成另寫 role
+  ck('對照組:另寫 role 抓得到,選擇器字串裡的 [role=…] 不算', !rootIsToolbar('return (\n  <Toolbar role="group" />)') && !rootIsToolbar('return (\n  <Toolbar\n    role={role} />)') && rootIsToolbar(`${root}\nconst checked = '[role="checkbox"]'`))
 }
 // 會放單選分段的工具列宿主把「此刻是工具列」交給分段;分段收到就關掉自己的 roving(否則 ← → 被分段與工具列搶,M37:有宣告沒接上)
 for (const host of [
