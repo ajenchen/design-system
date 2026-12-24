@@ -505,6 +505,7 @@ function CodeView({ entries }: { entries: Entry[] }) {
 }
 
 type Emit = (name: string, arg?: unknown) => void
+const shapes = new Set(['path', 'line', 'polyline', 'polygon', 'circle', 'ellipse', 'rect', 'use'])
 type Identity = Pick<Layer, 'component' | 'within' | 'icon'>
 const nameOf = (name: string, { icon }: Identity) => (icon ? name + ' · ' + icon.name : name)
 // The code may still import an icon by an older name, so list those as well.
@@ -548,8 +549,9 @@ function IconOrigin({ node }: { node: Identity }) {
 }
 
 /** Names arrive after the first answer. Until then a missing name says nothing,
- * so explain it, but only when the wait is long enough to notice. */
-function NamesNote({ names }: { names: NonNullable<LayerContext['names']> }) {
+ * so explain it, but only when the wait is long enough to notice. Beside the title
+ * only the first words may fit, so start with the state and leave the rest to the tooltip. */
+function NamesNote({ names, beside }: { names: NonNullable<LayerContext['names']>; beside?: boolean }) {
   const [waited, setWaited] = React.useState(0)
   React.useEffect(() => {
     if (names !== 'loading') return
@@ -557,13 +559,15 @@ function NamesNote({ names }: { names: NonNullable<LayerContext['names']> }) {
     return () => timers.forEach(clearTimeout)
   }, [names])
   if (names === 'loading' && !waited) return null
+  const [subject, state] =
+    names === 'failed'
+      ? ['設計系統元件名稱', '讀取失敗，請關閉再開啟 Dev Mode 重試。']
+      : waited > 400
+        ? ['元件名稱', '載入較久，其他規格仍可使用。可重新整理頁面再試。']
+        : ['', '正在載入設計系統元件名稱…']
   return (
-    <div className="note" role="status">
-      {names === 'failed'
-        ? '設計系統元件名稱讀取失敗，請關閉再開啟 Dev Mode 重試。'
-        : waited > 400
-          ? '元件名稱載入較久，其他規格仍可使用。可重新整理頁面再試。'
-          : '正在載入設計系統元件名稱…'}
+    <div className="note" role="status" title={subject + state}>
+      {beside ? state : subject + state}
     </div>
   )
 }
@@ -580,9 +584,12 @@ function LayerNav({
   pinned: boolean
 }) {
   const { path, children, peers, page, more, names } = context
-  const parts = children.length ? children : peers
-  const relation = children.length ? '子層' : '同層'
   const current = path.at(-1)!
+  // An icon is one picture. In a list its lines look alike and explain nothing, so only DOM
+  // mode, which shows what the page is made of, lists them.
+  const icon = current.tag === 'svg' && children.every((child) => shapes.has(child.tag))
+  const parts = !children.length ? peers : icon && pickMode !== 'dom' ? [] : children
+  const relation = children.length ? '子層' : '同層'
   const parent = path.at(-2)
   const [expanded, setExpanded] = React.useState(false)
   const heading = React.useRef<HTMLElement>(null)
@@ -593,14 +600,16 @@ function LayerNav({
   const focusAfter = React.useRef(false)
   const send = (command: LayerCommand) => emit(EVENTS.LAYER, command)
   const owner = current.key
-  // When names arrive after an icon was picked, they fill room kept from the first answer on,
-  // even if it turns out to have none. Nothing below moves while it is being read.
-  const waits = current.tag === 'svg' && !current.icon && !!names
+  // When names arrive after the pick, they fill room kept from the first answer on, even if it
+  // turns out to have none. Nothing moves down while it is being read. An icon needs a line of
+  // its own for that. Any other layer has the room beside its title.
+  const waits = icon ? !current.icon && !!names : names === 'loading'
   const [late, setLate] = React.useState<number>()
   const kept = waits || late === owner ? owner : undefined
   if (kept !== late) setLate(kept)
-  const below = !!current.icon || kept !== undefined
-  const note = names && <NamesNote key={names} names={names} />
+  const below = !!current.icon || (icon && kept !== undefined)
+  const beside = !below && kept !== undefined
+  const note = names && <NamesNote key={names} names={names} beside={beside} />
   React.useLayoutEffect(() => {
     if (focusAfter.current) heading.current?.focus()
     focusAfter.current = false
@@ -673,12 +682,16 @@ function LayerNav({
         }
       }}
     >
-      <div className="path">
+      <div className="path" data-late={beside ? '' : undefined}>
         <Glyph name={symbolFor(current.tag)} size={17} />
         <strong ref={heading} tabIndex={-1} title={nameOf(current.name, current) + ' <' + current.tag + '>'}>
           {display(current)}
         </strong>
-        {!below && <ComponentName node={current} />}
+        {beside ? (
+          <div className="late">{originOf(current) ? <ComponentName node={current} /> : note}</div>
+        ) : (
+          !below && <ComponentName node={current} />
+        )}
         <span className="dims">{current.box ? size(current.box) + ' px' : '無獨立外框'}</span>
         {parent && <span className="push" />}
         {parent &&
@@ -701,7 +714,7 @@ function LayerNav({
           {waits ? note : <IconOrigin node={current} />}
         </div>
       )}
-      {!below && note}
+      {!below && !beside && note && <div className="origin">{note}</div>}
       {expanded && (
         <div ref={trail} className="trail" aria-label="圖層路徑">
           {path.slice(0, -1).map((node, index) =>
