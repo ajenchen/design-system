@@ -1426,9 +1426,9 @@ export const ToolbarI18n: Story = {
   },
 }
 
-// 只供量測(layout-body-edges 量確認框疊在代理上):讀者在「網址註冊表」那一則改標題、不存檔就點代理的連結
+// 只供量測(layout-body-edges 量確認框疊在代理上):讀者在「邊問代理邊處理任務」那一則改標題、不存檔就點代理的連結
 export const UnsavedChangesGuard: Story = {
-  name: '示意(假資料)— 未存檔的修改:離開前先確認',
+  name: '未存檔的修改:離開前先確認',
   tags: ['test-only'],
   parameters: {
     docs: {
