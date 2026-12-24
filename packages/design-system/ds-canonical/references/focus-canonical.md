@@ -198,6 +198,9 @@ Material 3 的滑過底色與焦點框是兩個元素;有格游標的六家日�
 **停用但說明原因的控件**(`disabledReason`:停上去是為了讀到原因,`components/Button/button.spec.md`「disabled」段);
 **一聚焦就打開資訊的觸發處**(字被截斷的 Tag、有名片的頭像、「+N」:停上去是為了看到全文、名片或名單;`components/Tag/tag.spec.md`、`components/Avatar/avatar.spec.md`、`components/OverflowIndicator/overflow-indicator.spec.md`「A11y 預設」)【AI 依這三份規格的現況補,2026-12-23】。
 
+**按了之後自己變成不能操作、焦點還在它身上的**,看有沒有別的標記說得出「你在這裡」:有 → 不畫(`Steps` 跳過去的那一步,它自己的外環就是);
+沒有 → 照畫到焦點離開(按到底的輪播箭頭、頁碼箭頭;`keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」)【AI 依這兩處的現況補,2026-12-24】。
+
 可操作卻沒有瀏覽器那圈框的,只有「問題一之二」清單上的 A、B、C 三種。
 
 判「Tab 到得了」看三件事,不是用猜的:原生可聚焦元素 / `tabIndex >= 0` / 該檔有沒有 `.focus()` 把焦點送過去(一串一站裡的其他項是 `-1`、由方向鍵送過去,照樣要畫框)。

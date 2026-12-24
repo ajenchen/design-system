@@ -1225,7 +1225,7 @@ function collect(rel, text, instruments) {
     // 字串屬性裡的「@layout-space-magic-ok:」、空理由、「{/* 標記 *\/}<div>」連帶放行下一行,原本都算數)
     const escapes = comments.markersFor(line, LAYOUT_ESCAPE).map(parseLayoutEscape)
     // 2026-11-27(上游判定 H2 + H3 + H4):分類器另認「規格登記的寫法」(utility-registry canonical_micro_geometry
-    // .spec_registered_patterns,例 頁面列表列 gap-3 px-4;上下 2026-12-10 起不寫死、不在登記裡),那些行的字不只 gap-1 / 2 —— 每一行都交給分類器判,
+    // .spec_registered_patterns,例 頁面列表列 gap-3 + 左右 --layout-space-loose;上下 2026-12-10 起不寫死、不在登記裡),那些行的字不只 gap-1 / 2 —— 每一行都交給分類器判,
     // 分類器說不是 micro 的照舊算命中(以前只送「全是 gap-1 / 2」的行,其餘一律算,判法相同、只是多問一次)。
     microCandidates.push(line)
     survivors.push([line, tokens, escapes.some((e) => e.ok), escapes.find((e) => !e.ok)?.why])
@@ -2127,13 +2127,13 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   expect(frames(SYNTHETIC_ANATOMY, "export const Probe = { tags: ['test-only'], render: () => (", `  <div className=${FRAME_BEFORE}><Tabs /></div>`, ') }') === '', '(h) test-only 0 筆')
 
   // (e) 第二種:列的左右借欄位的 --field-px(2026-12-12,BL-456)—— 修前真形狀(item-anatomy.stories.tsx「Same-row consistency」精簡列、circular-progress 原則頁載入列)紅,
-  // 修後的 px-4、選單的 var(--item-px,var(--field-px))、欄位控件(子層沒有列零件)、設計規格層 0 筆
+  // 修後的 px-[var(--layout-space-loose)]、選單的 var(--item-px,var(--field-px))、欄位控件(子層沒有列零件)、設計規格層 0 筆
   const fieldPxRow = (body) => rowPad(SYNTHETIC_DRIFT, body)
   const compactRowBefore = ['  <div className={cn(\'flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-[var(--field-px)]\', ROW_TEXT_PADDING.scanning.md)}><ItemContent className="flex-1" label="季度預算.xlsx" description="陳志明 · 昨天更新" mode="scanning" /><ItemSuffix /></div>']
   expect(fieldPxRow(compactRowBefore) === '2:px-[var(--field-px)]', `修前精簡列(左右 --field-px)應紅,實得「${fieldPxRow(compactRowBefore)}」`)
   expect(fieldPxRow(['  <ul>{items.map((i) => (', '    <li key={i} className={cn(\'flex items-start gap-2 border border-border rounded-md px-[var(--field-px)]\', ROW_TEXT_PADDING.reading.md)}><ItemPrefix /><ItemContent label="a" /></li>', '  ))}</ul>']) === '3:px-[var(--field-px)]', '修前載入列(map 裡的 li、ItemPrefix + ItemContent)應紅')
   expect(fieldPxRow(['  <>', '  {/* @layout-space-magic-ok: 左右沿用欄位那一段 12px */}', '  <div className="flex gap-3 pl-[var(--field-px)] pr-4"><ItemContent label="a" /></div>', '  </>']) === '4:pl-[var(--field-px)]', '逃生口不放行;只有一邊(pl-)也算')
-  expect(fieldPxRow(['  <div className={cn(\'flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-4\', ROW_TEXT_PADDING.scanning.md)}><ItemContent label="a" /><ItemSuffix rowPaddingEnd="1rem" rowColumnGap="0.75rem" /></div>']) === '', '修後 px-4 0 筆')
+  expect(fieldPxRow(['  <div className={cn(\'flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-[var(--layout-space-loose)]\', ROW_TEXT_PADDING.scanning.md)}><ItemContent label="a" /><ItemSuffix rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem" /></div>']) === '', '修後 px-[var(--layout-space-loose)] 0 筆')
   expect(fieldPxRow(['  <div className="flex gap-2 px-[var(--item-px,var(--field-px))]"><ItemContent label="a" /></div>']) === '', '選單列吃 --item-px(預設落回 --field-px)0 筆')
   expect(fieldPxRow(['  <div className="flex items-center gap-2 px-[var(--field-px)]"><input aria-label="a" /><ChevronDown /></div>']) === '', '欄位控件(子層沒有列零件)0 筆')
   expect(rowPad(SYNTHETIC_ANATOMY, ['  <div className="flex gap-3 px-[var(--field-px)]"><ItemContent label="a" /></div>']) === '', '設計規格層(量測矩陣)不收,同 (b)')
@@ -2355,7 +2355,7 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   log('  · (e) 列留白兩面:列裡有 ItemAvatar / ItemContent 又寫 py-2(含逃生口、cn() 裡的任意值、包在運算式裡的零件)→ 紅;ROW_TEXT_PADDING、面板內距、py-0、DS 元件卡片、設計規格層、原生 Avatar → 0 筆')
   log('  · (g) 真實情境兩面:名字說極端狀況 / 側欄兩種徽章 / 單獨或只跟著字的「+N」→ 紅;test-only、同一種徽章、前面有頭像或標籤 → 0 筆')
   log('  · (h) 示範外框兩面:p-4、虛線框 p-5、py-3 pr-3、cn() / 樣板字串 / 常數裡的內距 → 三層都紅;loose / tight、小標籤、結構圖、預覽台、有理由的標記、test-only → 0 筆')
-  log('  · (e) 列左右兩面(BL-456):修前精簡列 / 載入列的 px-[var(--field-px)]、逃生口下的 pl-[var(--field-px)] → 紅;修後 px-4、選單的 var(--item-px,var(--field-px))、欄位控件、設計規格層 → 0 筆')
+  log('  · (e) 列左右兩面(BL-456):修前精簡列 / 載入列的 px-[var(--field-px)]、逃生口下的 pl-[var(--field-px)] → 紅;修後 px-[var(--layout-space-loose)]、選單的 var(--item-px,var(--field-px))、欄位控件、設計規格層 → 0 筆')
   log('  · (d) 寫死字級的其他寫法兩面:style fontSize(含展開的常數)、text-[length:11px]、[font-size:11px]、text-[11px]!、常數與物件常數 → 三層與 stories-helpers 各 8 筆;text-caption、leading-compact、text-[var(--x)]、讀 token 的 style、當資料寫的 text-[10px] → 0 筆')
   log('  · (f) 說明文字兩面:同一段在展示頁 6 筆、設計原則頁 7 筆、設計規格頁與 tokens 說明頁 9 筆,各點名該用的小工具;共用小工具、元件與有框畫面裡的字、裝著元件的句子、會朗讀的狀態字、截斷的列標籤、產品的標題 + 內文 + 小字 → 0 筆')
   log('  · (f) 教學頁骨架底下沒寫 class 的 <p> / <ul> / <ol> 兩面:使用指引、頁根、規則裡、裝著元件的句子 → 紅並點名小工具;共用小工具、對話框內文、有框的頁首說明、排成列的範例清單 → 0 筆')
