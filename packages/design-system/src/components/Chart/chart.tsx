@@ -35,7 +35,8 @@ export type ChartConfig = {
   )
 }
 
-type ChartContextProps = { config: ChartConfig }
+/** `axes`:圖上寫了哪幾種有欄位的軸(`readAxes`),提示標題用 */
+type ChartContextProps = { config: ChartConfig; axes: string }
 
 const ChartContext = React.createContext<ChartContextProps | null>(null)
 
@@ -53,6 +54,40 @@ function useChart() {
 // 子元素重算語意色時讀到被換掉的值)。兩種都是「系列名 = 原料色名」,在開發期警告,不改任何行為(chart.spec.md「邊界案例」)。
 // 原料色名的色相清單消費 CATEGORICAL_HUES(加上 neutral 與 white / black),不另寫一份。
 const RAW_COLOR_KEY = new RegExp(`^(?:white|black|(?:neutral|${CATEGORICAL_HUES.join('|')})-\\d+(?:-opaque)?)$`)
+
+// ── 提示標題的軸(chart.spec.md「提示標題」)─────────────────────────────
+// 圖上沒有軸時 Recharts 照樣給一個 label:第幾筆(0、1、2…)。從 label 或資料都分不出來(資料裡的編號可能剛好也是 0、1、2),
+// 所以看圖上到底有沒有那條軸。隱藏的軸也算:它有欄位,只是不畫。
+const AXES = { xAxis: RechartsPrimitive.XAxis, yAxis: RechartsPrimitive.YAxis, angleAxis: RechartsPrimitive.PolarAngleAxis, radiusAxis: RechartsPrimitive.PolarRadiusAxis }
+const TOOLTIP_AXIS: Record<string, keyof typeof AXES> = { horizontal: 'xAxis', vertical: 'yAxis', centric: 'angleAxis', radial: 'radiusAxis' }
+
+/** 圖的子元素(含 Fragment)裡寫了哪幾種軸:帶 `dataKey` 的記名字,沒帶的前面加 `-`(`'-yAxis xAxis'`)。包在產品自己元件裡的看不到,由畫出來的刻度補(`useIsAxisValue`) */
+function readAxes(chart: React.ReactNode): string {
+  const found = new Set<string>()
+  const walk = (nodes: React.ReactNode) => React.Children.forEach(nodes, (node) => {
+    if (!React.isValidElement<{ children?: React.ReactNode; dataKey?: unknown }>(node)) return
+    if (node.type === React.Fragment) walk(node.props.children)
+    for (const [name, type] of Object.entries(AXES)) if (node.type === type) found.add(node.props.dataKey == null ? `-${name}` : name)
+  })
+  if (React.isValidElement<{ children?: React.ReactNode }>(chart)) walk(chart.props.children)
+  return [...found].sort().join(' ')
+}
+
+/** 數字的 label 是不是軸上的值(年份、時數,含 0):直向圖看 X 軸、橫條圖看 Y 軸、雷達看角度軸 */
+function useIsAxisValue(axes: string, label: unknown, payload: RechartsTooltipPayloadItem[] | undefined): boolean {
+  const layout = RechartsPrimitive.useChartLayout()
+  const xTicks = RechartsPrimitive.useXAxisTicks()
+  const yTicks = RechartsPrimitive.useYAxisTicks()
+  if (typeof label !== 'number') return false
+  const axis = TOOLTIP_AXIS[layout ?? 'horizontal']
+  const written = axes.split(' ')
+  if (written.includes(axis)) return true
+  if (written.includes(`-${axis}`)) return false // 沒寫欄位的軸,刻度本身就是第幾筆
+  // 軸包在產品自己的元件裡:有畫出刻度,而且那一筆資料真的有這個值
+  const ticks = axis === 'xAxis' ? xTicks : axis === 'yAxis' ? yTicks : undefined
+  return !!ticks?.length &&
+    Object.entries(payload?.[0]?.payload ?? {}).some(([field, v]) => v === label && !payload?.some((p) => p.dataKey === field))
+}
 
 // ── ChartContainer ─────────────────────────────────────────────────────────
 
@@ -88,7 +123,8 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
     usePieOutOfTabOrder(innerRef)
     const chartId = `chart-${id || uniqueId.replace(/:/g, '')}`
     // Memoize provider value(2026-04-22 D3 perf audit):避免 render 重建 wrapper object
-    const ctxValue = React.useMemo(() => ({ config }), [config])
+    const axes = readAxes(children)
+    const ctxValue = React.useMemo(() => ({ config, axes }), [config, axes])
     // 開發期:系列名撞原料色名就警告(見上方 RAW_COLOR_KEY;只印訊息,不改行為)
     React.useEffect(() => {
       if (process.env.NODE_ENV === 'production') return
@@ -221,14 +257,6 @@ interface ChartTooltipContentProps extends Omit<React.ComponentProps<'div'>, 'co
   labelKey?: string
 }
 
-/**
- * 數字的 label 是不是軸上的值(年份、時數,含 0)。圖上沒有軸時 Recharts 給的也是數字,但那是第幾筆,不能當標題 ——
- * 分法:軸的值在那一筆資料裡找得到(畫成系列的欄位不算)。
- */
-const isNumericAxisLabel = (label: unknown, payload: RechartsTooltipPayloadItem[]): label is number =>
-  typeof label === 'number' &&
-  Object.entries(payload[0].payload ?? {}).some(([field, v]) => v === label && !payload.some((p) => p.dataKey === field))
-
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContentProps>(
   (
@@ -249,7 +277,8 @@ const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContent
     },
     ref,
   ) => {
-    const { config } = useChart()
+    const { config, axes } = useChart()
+    const isAxisValue = useIsAxisValue(axes, label, payload)
 
     const tooltipLabel = React.useMemo(() => {
       if (hideLabel || !payload?.length) return null
@@ -257,13 +286,13 @@ const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContent
       const key = `${labelKey || item.dataKey || item.name || 'value'}`
       const itemConfig = getPayloadConfig(config, item, key)
       const value =
-        !labelKey && (typeof label === 'string' || isNumericAxisLabel(label, payload))
-          ? config[String(label)]?.label || label
+        !labelKey && (typeof label === 'string' || isAxisValue)
+          ? config[String(label)]?.label || (label as string | number)
           : itemConfig?.label
       if (labelFormatter) return <div className={cn('font-medium', labelClassName)}>{labelFormatter(value, payload)}</div>
       if (value == null || value === false || value === '') return null
       return <div className={cn('font-medium', labelClassName)}>{value}</div>
-    }, [label, labelFormatter, payload, hideLabel, labelClassName, config, labelKey])
+    }, [label, labelFormatter, payload, hideLabel, labelClassName, config, labelKey, isAxisValue])
 
     if (!active || !payload?.length) return null
 

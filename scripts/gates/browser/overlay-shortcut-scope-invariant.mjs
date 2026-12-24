@@ -11,6 +11,7 @@
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#A11y 預設 「**其他本來就用方向鍵的控件也不接手**:單選鈕、滑桿、分頁列、清單、表格、樹、數字調整、選單與下拉的觸發欄位(組合元件的判斷 = 同檔 `nestedCompositeOf`),以及從投影片開出來的浮層;帶 `Ctrl` / `Cmd` / `Alt` 的組合留給瀏覽器(閘:`scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` 原始碼段)。」
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「直接包一層 `AspectRatio` primitive —— ChartContainer 是它的直接子層時讓出 aspect-video、改成填滿那個比例框(中間再隔一層 `div` 就不會,高度由那一層決定)」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「沒有那條軸時 Recharts 給的是第幾筆,標題用系列名,資料裡剛好有編號 0、1、2 也一樣」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#減少動態 「系統設了「減少動態」時換張直接到位、不滑(箭頭、dots、方向鍵同一條;`motion.spec.md`)。」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「大圖與縮圖列的縮圖都墊」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「圖片載入後才墊,載入中不會先閃一塊白」
@@ -66,7 +67,7 @@ const ICON_OF = `(el) => { const svg = el?.querySelector('svg'); return ([...(sv
 const MEDIA_HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { BarChart, Bar, LineChart, Line, XAxis } from 'recharts'
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis } from 'recharts'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/design-system/components/Carousel/carousel'
@@ -97,6 +98,8 @@ const radios = <div><label><input type="radio" name="result" value="ok" defaultC
 const menu = <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-t="target">更多</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>複製</DropdownMenuItem><DropdownMenuItem>刪除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
 const chart = <ChartContainer config={{ count: { label: '件數' } }} data-t="chart"><BarChart data={[{ m: '一月', count: 3 }]}><Bar dataKey="count" isAnimationActive={false} /></BarChart></ChartContainer>
 const yearly = [{ year: 0, name: '草創', count: 3 }, { year: 2024, name: '擴編', count: 5 }]
+const numbered = [{ id: 0, count: 3 }, { id: 1, count: 5 }]
+const YearAxis = () => <XAxis dataKey="year" />
 const tip = (index: number) => <ChartTooltip defaultIndex={index} active isAnimationActive={false} content={<ChartTooltipContent />} />
 const titled = (node: any) => <div style={{ width: 400 }}><ChartContainer config={{ count: { label: '件數' } }}>{node}</ChartContainer></div>
 const log = (name: string) => () => { w.__log.push(name) }
@@ -117,6 +120,11 @@ const CASES: Record<string, () => React.ReactNode> = {
   'chart-title-zero': () => titled(<LineChart data={yearly}><XAxis dataKey="year" type="number" /><Line dataKey="count" isAnimationActive={false} />{tip(0)}</LineChart>),
   'chart-title-text': () => titled(<BarChart data={yearly}><XAxis dataKey="name" /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
   'chart-title-no-axis': () => titled(<BarChart data={yearly}><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
+  'chart-title-numbered': () => titled(<BarChart data={numbered}><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
+  'chart-title-bare-axis': () => titled(<BarChart data={numbered}><XAxis /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
+  'chart-title-bar': () => titled(<BarChart data={numbered} layout="vertical"><XAxis type="number" dataKey="count" /><YAxis type="category" /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
+  'chart-title-wrapped': () => titled(<BarChart data={yearly}><YearAxis /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
+  'chart-title-hidden': () => titled(<BarChart data={yearly}><XAxis dataKey="year" hide /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
   'chart-default': () => <div style={{ width: 400 }}>{chart}</div>,
   'chart-square': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={1}>{chart}</AspectRatio></div>,
   'chart-wide': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={4}>{chart}</AspectRatio></div>,
@@ -455,6 +463,11 @@ const MEDIA_ROWS = [
   titleRow('chart-title-zero', '數字軸的值是 0:照樣當標題', '0'),
   titleRow('chart-title-text', '對照:文字軸', '擴編', true),
   titleRow('chart-title-no-axis', '沒有軸:不把 Recharts 給的第幾筆當標題', '件數'),
+  titleRow('chart-title-numbered', '沒有軸、資料裡剛好有編號 0 1 2:標題仍是系列名', '件數'),
+  titleRow('chart-title-bare-axis', '軸沒寫欄位(刻度就是第幾筆)、資料有編號:標題仍是系列名', '件數'),
+  titleRow('chart-title-bar', '橫條圖看 Y 軸:沒有 Y 軸時標題是系列名', '件數'),
+  titleRow('chart-title-wrapped', '軸包在產品自己的元件裡:標題照樣是軸的值', '2024'),
+  titleRow('chart-title-hidden', '軸藏起來:標題照樣是軸的值', '2024'),
   { id: 'chart-default', group: 'chart', show: 'chart-default', control: true, what: '對照:沒包時維持 16:9', run: async ({ page }) => {
     const h = await heights(page); return [Math.abs(h.chart - 225) < 1, `圖 ${h.chart}`]
   } },
@@ -612,10 +625,18 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /if \(e\.ctrlKey \|\| e\.metaKey \|\| e\.altKey\) return\n/, '\n') },
   { id: 'upload-props-override', group: 'upload', what: '產品的處理程式蓋掉內建', file: UPLOAD, red: ['upload-keydown', 'upload-drag'],
     apply: (s) => replaceOnce(s, /(\n {10}className,\n {8}\)\}\n {8}\{\.\.\.props\})/, '$1 {...Object.fromEntries(Object.entries({ onKeyDown, onDragEnter, onDragLeave, onDragOver }).filter(([, h]) => h))}') },
-  { id: 'chart-title-text-only', group: 'chart', what: '只有文字的 label 才當標題', file: 'components/Chart/chart.tsx', red: ['chart-title-year', 'chart-title-zero'],
-    apply: (s) => replaceOnce(s, /\|\| isNumericAxisLabel\(label, payload\)/, '') },
-  { id: 'chart-title-any-number', group: 'chart', what: '任何數字 label 都當標題', file: 'components/Chart/chart.tsx', red: ['chart-title-no-axis'],
-    apply: (s) => replaceOnce(s, /isNumericAxisLabel\(label, payload\)/, "typeof label === 'number'") },
+  { id: 'chart-title-text-only', group: 'chart', what: '只有文字的 label 才當標題', file: 'components/Chart/chart.tsx', red: ['chart-title-year', 'chart-title-zero', 'chart-title-wrapped', 'chart-title-hidden'],
+    apply: (s) => replaceOnce(s, / \|\| isAxisValue\)/, ')') },
+  { id: 'chart-title-any-number', group: 'chart', what: '任何數字 label 都當標題', file: 'components/Chart/chart.tsx', red: ['chart-title-no-axis', 'chart-title-numbered', 'chart-title-bare-axis', 'chart-title-bar'],
+    apply: (s) => replaceOnce(s, / \|\| isAxisValue\)/, " || typeof label === 'number')") },
+  { id: 'chart-title-guesses-from-data', group: 'chart', what: '不看圖上有沒有軸,只看那一筆資料裡找不找得到這個值', file: 'components/Chart/chart.tsx', red: ['chart-title-numbered', 'chart-title-bare-axis', 'chart-title-bar'],
+    apply: (s) => replaceOnce(replaceOnce(s, /return !!ticks\?\.length &&/, 'return true &&'), /written\.includes\(`-\$\{axis\}`\)/, 'false') },
+  { id: 'chart-title-always-x', group: 'chart', what: '不管圖的方向,一律看 X 軸', file: 'components/Chart/chart.tsx', red: ['chart-title-bar'],
+    apply: (s) => replaceOnce(s, /TOOLTIP_AXIS\[layout \?\? 'horizontal'\]/, "'xAxis' as keyof typeof AXES") },
+  { id: 'chart-title-ticks-only', group: 'chart', what: '只認有畫出刻度的軸', file: 'components/Chart/chart.tsx', red: ['chart-title-hidden'],
+    apply: (s) => replaceOnce(s, /if \(written\.includes\(axis\)\) return true/, '') },
+  { id: 'chart-title-written-only', group: 'chart', what: '只認直接寫在圖裡的軸', file: 'components/Chart/chart.tsx', red: ['chart-title-wrapped'],
+    apply: (s) => replaceOnce(s, /return !!ticks\?\.length &&/, 'return false &&') },
   { id: 'chart-title-drops-zero', group: 'chart', what: '0 被當成沒有標題', file: 'components/Chart/chart.tsx', red: ['chart-title-zero'],
     apply: (s) => replaceOnce(s, /if \(value == null \|\| value === false \|\| value === ''\) return null/, 'if (!value) return null') },
   { id: 'chart-keeps-video', group: 'chart', what: 'AspectRatio 裡仍鎖 16:9', file: 'components/Chart/chart.tsx', red: ['chart-square', 'chart-wide'],
