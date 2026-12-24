@@ -28,7 +28,7 @@
  *         缺量測、儀器對照沒看到 × 必判儀器失效;對照組判定(controlRedEnough)缺任何一族必判沒紅。
  * 用法:node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs [--static=<storybook-static dir>] [--selftest]
  *   原始碼段(2026-12-22;DS 原始碼打包進空白頁,`scripts/lib/ds-source-rows.mjs`,不需要 storybook 建置;`--source` 只跑這段):
- *         同名、id 不同的人點到誰產品就收到誰、只有那一列打勾;頭像堆疊的「+N」不超出欄位(容器有內距 / 同排有標籤 / 固定寬 / 依內容寬)
+ *         同名、id 不同的人點到誰產品就收到誰、只有那一列打勾;已選的人不在名單、名單裡有同名的別人時,欄位與移除播報仍是名字(不是編號);頭像堆疊的「+N」不超出欄位(容器有內距 / 同排有標籤 / 固定寬 / 依內容寬)
  *         (people-picker.spec.md「邊界案例」)。--selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
 import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
@@ -271,6 +271,12 @@ function Picker({ initial, people, ...rest }: any) {
   const [value, setValue] = React.useState(initial)
   return <PeoplePicker aria-label="負責人" people={people} value={value} onChange={(next: any) => { w.__emitted.push(next.map((p: any) => (typeof p === 'string' ? p : p.id))); setValue(rest.multiple ? next : next[0] ?? null) }} {...rest} />
 }
+// 遠端名錄:預設那一批有一位 Alice Chen,搜「legal」回來的是另一位
+const LEGAL = person('p-09', 'Alice Chen')
+function Remote() {
+  const [people, setPeople] = React.useState<any[]>([SAME[0], SAME[2]])
+  return <Picker people={people} initial={null} filterOption={false} onSearchChange={(q: string) => setPeople(q ? [LEGAL] : [SAME[0], SAME[2]])} />
+}
 const box = (style: React.CSSProperties, node: React.ReactNode) => <div style={{ boxSizing: 'border-box', ...style }} data-t="box">{node}</div>
 const stack = (props: any = {}) => <Picker multiple people={TEAM} initial={TEAM} {...props} />
 const CASES: Record<string, () => React.ReactNode> = {
@@ -278,6 +284,12 @@ const CASES: Record<string, () => React.ReactNode> = {
   'same-stack': () => <Picker multiple people={SAME} initial={[]} />,
   'same-pill': () => <Picker multiple multiDisplay="pill" people={SAME} initial={[]} />,
   'plain-names': () => <Picker multiple people={['Alice Chen', 'Bob Lin']} initial={[]} />,
+  'gone-single': () => <Picker people={[SAME[0], SAME[2]]} initial={LEGAL} />,
+  'gone-twins': () => <Picker people={SAME} initial={LEGAL} />,
+  'gone-stack': () => <Picker multiple people={[SAME[0], SAME[2]]} initial={[SAME[2], LEGAL]} />,
+  'gone-pill': () => <Picker multiple multiDisplay="pill" people={[SAME[0], SAME[2]]} initial={[SAME[2], LEGAL]} />,
+  'gone-remote': () => <Remote />,
+  'gone-unique': () => <Picker people={[SAME[2]]} initial={LEGAL} />,
   'padded-edit': () => box({ width: 200, padding: 24 }, stack()),
   'padded-readonly': () => box({ width: 200, padding: 24 }, stack({ mode: 'readonly' })),
   'labelled-row': () => box({ width: 260, display: 'flex', gap: 8 }, <><span style={{ width: 100, flex: 'none' }}>負責人</span>{stack()}</>),
@@ -304,6 +316,22 @@ const pickNth = async (page, d, n) => {
 const sameNameRow = (id, what) => ({ id, group: 'same-name', show: id, what, run: async ({ page, d }) => {
   const r = await pickNth(page, d, 1)
   return [r.emitted.length === 1 && r.emitted[0] === 'p-02' && r.checked.length === 1 && r.checked[0] === 1, `產品收到 ${JSON.stringify(r.emitted)}、打勾的列 ${JSON.stringify(r.checked)}`]
+} })
+/** 欄位裡看得到的字與頭像數、讀屏的移除播報 */
+const fieldState = (page) => page.evaluate(() => ({ text: document.querySelector('[data-case] [data-field-mode]').innerText.replace(/\s+/g, ' ').trim(), avatars: document.querySelectorAll('[data-case] [data-field-mode] [data-avatar-size]').length,
+  said: [...document.querySelectorAll('[data-case] [role="status"]')].map((e) => e.textContent.trim()).join('') }))
+const goneSingleRow = (id, what, control = false, before = async () => {}) => ({ id, group: 'gone', show: id, what, control, run: async ({ page, d }) => {
+  await before(page, d)
+  const s = await fieldState(page)
+  return [s.text.endsWith('Alice Chen') && !s.text.includes('p-09') && (control || s.avatars === 1), `欄位寫「${s.text}」、頭像 ${s.avatars} 顆`]
+} })
+const goneMultiRow = (id, what) => ({ id, group: 'gone', show: id, what, run: async ({ page, d }) => {
+  const at = await fieldState(page)
+  await page.locator('[data-case] [role="combobox"]').first().focus(); await page.keyboard.press('Backspace'); await d.settle()
+  const s = await fieldState(page)
+  const emitted = await page.evaluate(() => window.__emitted.at(-1))
+  if (JSON.stringify(emitted) !== '["p-03"]') throw new InstrumentError(`${id}:Backspace 沒有移掉最後一位(產品收到 ${JSON.stringify(emitted)})`)
+  return [at.avatars === 2 && !at.text.includes('p-09') && s.said.includes('Alice Chen') && !s.said.includes('p-09'), `欄位寫「${at.text}」、頭像 ${at.avatars} 顆;移除時念「${s.said}」`]
 } })
 /** 看得見的頭像數、「+N」、最右緣有沒有超出外框 */
 const stackState = (page) => page.evaluate(() => {
@@ -332,6 +360,16 @@ const SOURCE_ROWS = [
   { id: 'plain-names', group: 'same-name', show: 'plain-names', control: true, what: '對照:名單是純字串時照名字選', run: async ({ page, d }) => {
     const r = await pickNth(page, d, 1); return [r.emitted.length === 1 && r.emitted[0] === 'Bob Lin' && r.checked.length === 1, `產品收到 ${JSON.stringify(r.emitted)}`]
   } },
+  goneSingleRow('gone-single', '單選:已選的人不在名單、名單裡有同名的別人 → 欄位是頭像加名字,不是編號'),
+  goneSingleRow('gone-remote', '單選:遠端搜尋選到的人,清單換回預設那一批(有同名的別人)→ 同上', false, async (page, d) => {
+    await page.locator('[data-case] [role="combobox"]').first().click(); await page.waitForSelector('[role="option"]').catch(() => { throw new InstrumentError('人員選單沒有打開') })
+    await page.keyboard.type('legal'); await d.settle(); await page.locator('[role="option"]').first().click(); await d.settle()
+    const emitted = await page.evaluate(() => window.__emitted.at(-1)); if (JSON.stringify(emitted) !== '["p-09"]') throw new InstrumentError(`gone-remote:沒選到搜尋回來的那一位(${JSON.stringify(emitted)})`)
+  }),
+  goneSingleRow('gone-twins', '單選:名單裡有兩位同名的別人(那兩位的識別值是編號,姓名空出來)→ 同上'),
+  goneMultiRow('gone-stack', '多選(頭像堆疊):同上,移除時念名字'),
+  goneMultiRow('gone-pill', '多選(標籤):同上'),
+  goneSingleRow('gone-unique', '對照:不在名單、也沒有同名的人 → 名字', true),
   fitRow('padded-edit', '填滿寬、容器有 24 內距(編輯):「+N」在欄位內'),
   fitRow('padded-readonly', '填滿寬、容器有 24 內距(唯讀):同上'),
   fitRow('labelled-row', '同排有 100 寬的標籤:同上'),
@@ -341,11 +379,16 @@ const SOURCE_ROWS = [
   allRow('fill-roomy', '對照:填滿寬、容器夠寬 → 8 顆全出'),
 ]
 const HELPERS = 'components/PeoplePicker/people-picker-helpers.ts'
+const PICKER = 'components/PeoplePicker/people-picker.tsx'
 const OVERFLOW = 'components/PeoplePicker/avatar-stack-overflow.ts'
 const byContainerWidth = (s) => replaceOnce(s, /containerRoomPx\(container, wrapper\) - cache/, 'container.clientWidth - cache')
 const SOURCE_MUTANTS = [
   { id: 'key-is-name', group: 'same-name', what: '識別值一律用姓名', file: HELPERS, red: ['same-single', 'same-stack', 'same-pill'],
     apply: (s) => replaceOnce(s, /return id && \(idsByName\.get\(name\)\?\.size \?\? 0\) > 1 \? id : name/, 'return name') },
+  { id: 'unlisted-not-forwarded', group: 'gone', what: '不在名單的人沒把名字與頭像帶給欄位', file: PICKER, red: ['gone-single', 'gone-remote', 'gone-twins', 'gone-stack', 'gone-pill'],
+    apply: (s) => replaceOnce(s, /directory\.unlistedNamesakes\.map/, '([] as typeof directory.unlistedNamesakes).map') },
+  { id: 'unlisted-forwarded-only-by-id', group: 'gone', what: '只帶識別值是編號的人(名單裡有兩位同名的別人時,他的識別值是姓名,欄位少了頭像)', file: 'components/PeoplePicker/people-picker-helpers.ts', red: ['gone-twins'],
+    apply: (s) => replaceOnce(s, / \|\| listed\.some\(\(other\) => resolvePerson\(other\)\.name === key\)/, '') },
   { id: 'measure-container', group: 'fit', what: '每種寬都拿容器(含內距)減外框開銷', file: OVERFLOW, red: ['padded-edit', 'padded-readonly', 'labelled-row', 'fixed-width', 'hug-padded'],
     apply: (s) => byContainerWidth(replaceOnce(s, /return wrapper\?\.classList\.contains\('w-fit'\) \? wrapper : null/, 'return wrapper')) },
   { id: 'hug-ignores-padding', group: 'fit', what: '依內容寬時容器內距沒扣', file: OVERFLOW, red: ['hug-padded'], apply: byContainerWidth },
