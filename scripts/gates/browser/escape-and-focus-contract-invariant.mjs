@@ -159,7 +159,7 @@
  *                      焦點回到那一格;試算表模式同三種,焦點回表格根、格游標停在那一格;都不停在對話框外框(2026-11-27,workspace H 組 H16)
  *   (全閘)「焦點不落 body」一律也不准落在包著被測物的浮層外殼上(__describe 的 SHELL:;Radix FocusScope 在握著焦點的節點卸載後把焦點搬到容器,
  *                      只量 body 是代理 —— M37;2026-11-27 H16)
- *   E-unchained        Dialog 裡 consumer 展開 getInputProps 後自己蓋掉 onKeyDown、沒轉呼叫(輸入框 + 可打字 DatePicker),欄位改過 → 第一下 Esc 就關
+ *   E-unchained        Dialog 裡 consumer 展開 getInputProps 後自己蓋掉 onKeyDown、沒轉呼叫(輸入框 + 可打字 DatePicker),欄位改過 → 第一下 Esc 就關、consumer 的處理只被叫一次
  *                      (沒有回復,但不困住;lib/overlay-escape.ts「宣告 ≠ 處理」)
  *   B-leave-blank / B-leave-next / B-leave-tab(2026-10-21 r1b fields F1)必填的 Select / 可搜尋 Select / Combobox / DatePicker / TimePicker:
  *                      彈出層開著時點空白處 / 直接點下一格 / (兩種 Select)按 Tab 離開 → 那一欄的驗證跑一次(修前從彈出層直接離開時 consumer 收不到 blur)
@@ -800,6 +800,13 @@ const MUTANTS = [
     file: 'lib/overlay-escape.ts',
     expectRed: ['E-unchained'],
     apply: (src) => replaceOnce(src, /\n      redispatchIfUnclaimed\(event, content\)\n/, '\n'),
+  },
+  {
+    id: 'overlay-escape-unclaimed-heard-twice',
+    what: '沒有控件認領而重派的那一下照樣傳到控件(2026-12-24 前:按一次 Esc,consumer 自己的鍵盤處理被叫兩次)',
+    file: 'lib/overlay-escape.ts',
+    expectRed: ['E-unchained'],
+    apply: (src) => replaceOnce(src, /\n    if \(unclaimedRedispatch\.has\(event\)\) \{ event\.stopPropagation\(\); return \}\n/, '\n'),
   },
   {
     id: 'datepicker-claims-for-consumer',
@@ -4009,9 +4016,10 @@ async function runChecks(page, only) {
   const typedDue = await snap('unchained')
   needs(typedDue.values?.endsWith('|2026-04-01') && !typedDue.calendar, '截止日沒有改成 2026-04-01(或日曆還開著)', typedDue)
   const dueSteps = await escapeUntilClosed('unchained')
-  check('E-unchained', 'contract', 'Dialog 裡 consumer 展開 getInputProps 後自己蓋掉 onKeyDown、沒轉呼叫(輸入框、可打字 DatePicker 各一),欄位改過 → 第一下 Esc 就關對話框(沒有回復,但不困住;修前的 Esc 層實作五下都關不掉)',
+  check('E-unchained', 'contract', 'Dialog 裡 consumer 展開 getInputProps 後自己蓋掉 onKeyDown、沒轉呼叫(輸入框、可打字 DatePicker 各一),欄位改過 → 第一下 Esc 就關對話框(沒有回復,但不困住;修前的 Esc 層實作五下都關不掉),consumer 自己的鍵盤處理只被叫一次',
     // 只量「不困住」;關閉後焦點回哪裡是 F-menu / form-validation-contract R-return 的事(基準樹的受控對話框關閉後焦點掉到 body,不讓這一列跟著紅)
-    closedAt(titleSteps) === 1 && closedAt(dueSteps) === 1, { titleSteps, dueSteps })
+    closedAt(titleSteps) === 1 && closedAt(dueSteps) === 1
+    && titleSteps[0].keys.title - typedTitle.keys.title === 1 && dueSteps[0].keys.due - typedDue.keys.due === 1, { typedTitle, titleSteps, typedDue, dueSteps })
   })
 
   await part(STYLED, async () => {
