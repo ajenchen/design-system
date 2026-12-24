@@ -104,7 +104,7 @@ const UserFooter = ({ menuOpen = false }: { menuOpen?: boolean }) => (
       <DropdownMenu defaultOpen={menuOpen}>
         <SidebarMenuButton asChild tooltip="Alan Chen">
           <DropdownMenuTrigger asChild>
-            <button type="button" aria-label="帳號與設定">
+            <button type="button" aria-label="Alan Chen,帳號與設定">
               <ItemAvatar src={demoPersonPhoto('Alan Chen', 48)} alt="Alan Chen" color="blue" />
               <span data-sidebar="menu-label" className="min-w-0 flex-1 truncate">Alan Chen</span>
             </button>

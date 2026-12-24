@@ -809,7 +809,7 @@ export function withStarterMenuChecks(ctx, dir, label, run) {
   if (existsSync(file)) return run()
   const menu = (id, name) => ({ id, role: 'menu', trigger: name, name })
   const states = [
-    menu('account', '帳號與設定'),
+    menu('account', '林雅婷,帳號與設定'),
     ...['訂單編號', '客戶', '件數', '金額', '下單時間'].map((name, index) => menu('column-' + index, name + ' 欄位選單')),
   ]
   writeFileSync(file, JSON.stringify(states), { flag: 'wx' })

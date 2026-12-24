@@ -583,7 +583,7 @@ const TABLE_STORY = 'design-system-components-circularprogress-展示--inline-ce
 const OWNERSHIP = [
   [TABLE_STORY, [['[role="cell"] span.text-fg-muted:not([data-ds-component])', { unsure: true }], ['[role="cell"]', { within: 'DataTable' }], ['[role="columnheader"]', { within: 'DataTable' }], ['[role="columnheader"] button', { component: 'ItemInlineActionButton' }]]],
   // 選單列按鈕接手觸發器，觸發器再接手一般按鈕。樣子來自選單列按鈕，觸發器只加行為。
-  ['design-system-components-sidebar-展示--icon-collapse', [['button[aria-label="帳號與設定"]', { component: 'SidebarMenuButton' }], ['button[aria-label="帳號與設定"] [data-sidebar="menu-label"]', null]]],
+  ['design-system-components-sidebar-展示--icon-collapse', [['button[aria-label="Alan Chen,帳號與設定"]', { component: 'SidebarMenuButton' }], ['button[aria-label="Alan Chen,帳號與設定"] [data-sidebar="menu-label"]', null]]],
   ['design-system-components-carousel-展示--homepage-hero-banner', [['[aria-roledescription="slide"]', { component: 'CarouselItem' }], ['[aria-roledescription="slide"] > div', null]]],
   // 資料再多，表格仍要認得出來。數字與文字不能把讀取的額度用完。
   ['design-system-components-datatable-展示--virtual-scroll', [['[role="table"]', { component: 'DataTable' }], ['[role="cell"]', { within: 'DataTable' }]]],
