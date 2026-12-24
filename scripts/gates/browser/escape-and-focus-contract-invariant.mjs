@@ -138,6 +138,9 @@
  *   F-remove-table-own 產品自己搬焦點(× 的 onClick 搬到「復原」、⋯ 選單呼叫公開做法給退路)→ 內建讓路,停在產品給的位置
  *   F-remove-table-next / F-remove-table-prev / F-remove-table-empty(2026-11-29,BL-062)DataTable 內建接力:rowActions 的 × 只更新資料、
  *                      不呼叫公開做法 —— 中間那列 → 下一列的 ×、最後一列 → 上一列的 ×、從第一列連按三下 → 依序下一列、清空落在表格本身;從不落 body
+ *   F-remove-table-dialog / F-remove-tree-dialog(2026-12-24)DataTable / TreeView 在對話框裡、× 開確認框按「移除」(產品只更新資料):確認框一收焦點就到
+ *                      下一列(表格再移除最後一列 → 上一列),逐格看從不落 body 或對話框外框(修前落點晚一步登記:先掉到 body,這時對話框裡有節點被拿掉就停在外框)
+ *   F-remove-table-dialog-undo 同一張表從 ⋯ 選單移除、產品同時把焦點放到剛出現的「復原」→ 停在「復原」,內建接力不搶
  *   F-enter-commit     Dialog 裡的 LinkInput 編輯後按 Enter → 回連結狀態、onChange 一次、焦點在鉛筆;InlineEdit 同(回檢視、onCommit 一次、焦點在檢視鈕)
  *   F-link-enter-stay  LinkInput 打了不合法網址按 Enter → 留在輸入框、紅框、焦點在輸入框;清空按 Enter → onChange('')、焦點仍在輸入框
  *   F-link-enter-next  LinkInput 打了不合法網址按 Enter → 改好後用滑鼠點下一個控件 → 焦點在點的那個控件;改點頁面上的字 → 焦點不在鉛筆(修前都被搶回鉛筆)
@@ -283,6 +286,7 @@
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
  *   頁尾那一步退回自寫選擇器(Dialog / Sheet)→ F-open-landing-footer
  *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm / F-remove-table-own;選單關閉不問移除接力 → F-remove-menu / F-remove-table-own;對話框還焦點不問移除接力 → F-remove-confirm;
+ *   內建接力晚一步才登記落點 → F-remove-table-dialog(DataTable)/ F-remove-tree-dialog(TreeView);登記的落點不看焦點已被接走 → F-remove-table-dialog-undo;
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   背景判斷只看 aria-hidden → K-cmdb-live / K-cmddot-modal;把 Popover 當 modal → K-cmddot-popover;⌘. 不看 modal → K-cmddot-modal;右側面板不還焦點 → F-aside-*;
  *   決策卡沒有高度上限 → F-decision-short;「混合內容」範例取消收藏不換頁 / 不接焦點 → F-unfavorite-page / F-unfavorite-focus
@@ -630,7 +634,7 @@ const MUTANTS = [
     what: '移除接力先找上一項、才找下一項(順序反了)',
     file: 'lib/collection-removal-focus.ts',
     // 順序判斷只有一支(removalRelayTarget):浮層關閉的延後接力與 DataTable 內建同一個根因連帶紅(2026-11-29 --only 實跑)
-    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-table-next'],
+    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = prev ?? next ?? fallback'),
   },
   {
@@ -677,14 +681,14 @@ const MUTANTS = [
     id: 'dialog-return-no-relay',
     what: '對話框還焦點時開啟者已不在、不問移除接力(確認框關閉後焦點掉到 body)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-remove-confirm'],
+    expectRed: ['F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog'],
     apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener \? connected\(takeRemovedOpenerReplacement\(opener, surface instanceof Element \? surface : null\)\) : null\)\n/, '\n'),
   },
   {
     id: 'table-row-detach-no-relay',
     what: 'DataTable 列卸載時不接力(2026-11-29 前:產品不在 onClick 呼叫公開做法,焦點就掉到 body)',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty'],
+    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-dialog'],
     apply: (src) => replaceOnce(src, /\n {12}else if \(attachedRow\) relayFocusFromDetachingRow\([^\n]*\n/, '\n'),
   },
   {
@@ -693,6 +697,27 @@ const MUTANTS = [
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['F-remove-table-empty'],
     apply: (src) => replaceOnce(src, /const target = \(\) => removalRelayTarget\(all, index, root\)/, 'const target = () => removalRelayTarget(all, index, null)'),
+  },
+  {
+    id: 'table-relay-registers-late',
+    what: 'DataTable 內建接力等到 microtask 才登記落點(2026-12-24 前:浮層收起那一刻問不到落點,焦點先掉到 body)',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['F-remove-table-dialog'],
+    apply: (src) => replaceOnce(src, /replaceRemovedOpener\(\[anchor, \.\.\.resting\.layers\], handOver, 'builtin'\)/, "queueMicrotask(() => replaceRemovedOpener([anchor, ...resting.layers], handOver, 'builtin'))"),
+  },
+  {
+    id: 'table-relay-steals',
+    what: 'DataTable 登記的落點不看焦點是不是已被別處接走(產品把焦點放到「復原」,選單一收又被搶回表格)',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['F-remove-table-dialog-undo'],
+    apply: (src) => replaceOnce(src, /return isFocusLost\(now, root\) \|\| resting\.layers\.some\(\(layer\) => layer\.contains\(now\)\) \? landing\(\) : null/, 'return now ? landing() : null'),
+  },
+  {
+    id: 'tree-relay-registers-late',
+    what: 'TreeView 內建接力等到 microtask 才登記落點(同 table-relay-registers-late;2026-12-24 前)',
+    file: 'components/TreeView/tree-view.tsx',
+    expectRed: ['F-remove-tree-dialog'],
+    apply: (src) => replaceOnce(src, /replaceRemovedOpener\(\[element, \.\.\.layers\], handOver, 'builtin'\)/, "queueMicrotask(() => replaceRemovedOpener([element, ...layers], handOver, 'builtin'))"),
   },
   {
     id: 'removal-relay-owner-unrecorded',
@@ -1975,6 +2000,83 @@ function TableRemoveOwnScene() {
     </div>
   )
 }
+// F-remove-table-dialog*(2026-12-24):同一種表格放在對話框裡;產品只更新資料、不呼叫公開做法。
+// × 先開確認框;⋯ 選單直接移除、產品自己把焦點放到剛出現的「復原」。移除後 100ms「更新中」消失 = 確認框收起動畫期間,對話框裡有節點被拿掉
+// (2026-12-24 回報的那一次是對話框的捲軸收掉):Radix 的焦點鎖這時看到焦點在 body,就把它停在對話框外框
+const TEAM = [...RECIPIENTS, { id: 'p4', name: '林小華', email: 'hua@acme.com' }]
+function TableRemoveDialogScene() {
+  const [open, setOpen] = React.useState(false)
+  const [rows, setRows] = React.useState(TEAM)
+  const [pending, setPending] = React.useState(null)
+  const [confirming, setConfirming] = React.useState(false)
+  const [undo, setUndo] = React.useState(false)
+  const [saving, setSaving] = React.useState(false)
+  window.__closeScene = () => { setConfirming(false); setOpen(false) }
+  const removeRow = (id) => {
+    count('tableRemoveDialog')
+    setRows((rs) => rs.filter((x) => x.id !== id))
+    setSaving(true)
+    setTimeout(() => { count('tableRemoveSaved'); setSaving(false) }, 100)
+  }
+  return (
+    <div>
+      <button type="button" data-open onClick={() => setOpen(true)}>專案設定</button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent id="scene-dialog" height="hug" width={720}>
+          <DialogHeader><DialogTitle>專案設定</DialogTitle></DialogHeader>
+          <DialogBody>
+            {undo && <button type="button" autoFocus>復原</button>}
+            {saving && <p>更新中</p>}
+            <div data-table-remove>
+              <DataTable columns={RCOLS} data={rows} getRowId={(r) => r.id} maxHeight="none"
+                rowActions={(r) => (
+                  <>
+                    <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={'移除 ' + r.name} onClick={() => { setPending(r); setConfirming(true) }} />
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild><Button variant="text" size="xs" iconOnly startIcon={MoreHorizontal} aria-label={'更多動作:' + r.name} data-row-menu /></DropdownMenuTrigger>
+                      <DropdownMenuContent><DropdownMenuItem onSelect={() => { removeRow(r.id); setUndo(true) }}>移除</DropdownMenuItem></DropdownMenuContent>
+                    </DropdownMenu>
+                  </>
+                )} />
+            </div>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
+      <RemoveConfirm name={pending?.name} open={confirming} onOpenChange={setConfirming} onConfirm={() => { removeRow(pending.id); setConfirming(false) }} />
+    </div>
+  )
+}
+function RemoveConfirm({ name, open, onOpenChange, onConfirm }) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent id="scene-confirm" height="hug" width={440}>
+        <DialogHeader><DialogTitle>移除 {name}？</DialogTitle></DialogHeader>
+        <DialogFooter>
+          <Button variant="tertiary" onClick={() => onOpenChange(false)}>取消</Button>
+          <Button variant="primary" data-confirm onClick={onConfirm}>移除</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+// F-remove-tree-dialog(2026-12-24):同一件事換成樹狀清單(列由 TreeView 內建接力);確認框寫在樹前面 —— 那樣同一次更新裡先收確認框、後拆列
+function TreeRemoveDialogScene() {
+  const [items, setItems] = React.useState(['合約', '報價單', '驗收單'])
+  const [pending, setPending] = React.useState(null)
+  const [confirming, setConfirming] = React.useState(false)
+  return (
+    <Shell title="專案檔案">
+      <RemoveConfirm name={pending} open={confirming} onOpenChange={setConfirming}
+        onConfirm={() => { count('treeRemoveDialog'); setItems((all) => all.filter((x) => x !== pending)); setConfirming(false) }} />
+      <TreeView aria-label="專案檔案">
+        {items.map((label) => (
+          <TreeItem key={label} id={label} label={label}
+            inlineActionsSlot={<Button variant="text" size="xs" iconOnly startIcon={X} aria-label={'移除 ' + label} onClick={() => { setPending(label); setConfirming(true) }} />} />
+        ))}
+      </TreeView>
+    </Shell>
+  )
+}
 function ComposerScene() {
   const [value, setValue] = React.useState('')
   const [attachments, setAttachments] = React.useState([{ id: 'a1', label: 'brief.pdf' }, { id: 'a2', label: 'logo.svg' }])
@@ -2914,6 +3016,8 @@ const SCENES = {
   rowMenu: () => <RowMenuScene />,
   tableRemove: () => <TableRemoveScene />,
   tableRemoveOwn: () => <TableRemoveOwnScene />,
+  tableRemoveDialog: () => <TableRemoveDialogScene />,
+  treeRemoveDialog: () => <TreeRemoveDialogScene />,
   composer: () => <ComposerScene />,
   rename: () => <RenameScene />,
   pagination: () => <PaginationScene />,
@@ -3007,6 +3111,8 @@ window.__extra = {
   // 有 rowActions 時每一列在中區與右區(操作格)各一份 → 數不重複的 data-row-index
   tableRemove: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemove ?? 0, onTable: document.activeElement?.hasAttribute('data-data-table-outer') ?? false }),
   tableRemoveOwn: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemoveOwn ?? 0, tableItselfFocused: window.__calls.tableItselfFocused ?? 0 }),
+  tableRemoveDialog: () => ({ rows: q('[data-table-remove]') ? new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size : null, removes: window.__calls.tableRemoveDialog ?? 0, saved: window.__calls.tableRemoveSaved ?? 0 }),
+  treeRemoveDialog: () => ({ rows: document.querySelectorAll('#scene-dialog [data-tree-row]').length, removes: window.__calls.treeRemoveDialog ?? 0 }),
   comp: () => ({ tags: document.querySelectorAll('[data-collection-remove]').length, value: q('textarea')?.value }),
   rename: () => {
     const dlg = Array.from(document.querySelectorAll('[role="dialog"]')).find((el) => document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() === '改名對話')
@@ -3162,6 +3268,29 @@ async function runChecks(page, only) {
   const dialogGone = () => page.waitForFunction(() => !document.querySelector('#scene-dialog'), null, { timeout: WAIT_CAP_MS })
     .catch(() => { throw new InstrumentError('確認框收不掉') })
   const TABLE_X = (name) => '[data-table-remove] [data-row-index] button[aria-label="移除 ' + name + '"]'
+  /** 從現在起逐格記焦點(連著同一個落點只記一次),回傳的函式停下來、給一路經過的落點 —— 收起動畫期間的空窗,只看最後停在哪看不到 */
+  const trackFocus = async () => {
+    await page.evaluate(() => {
+      const seen = []
+      const tick = () => {
+        const at = window.__describe(document.activeElement)
+        if (seen.at(-1) !== at) seen.push(at)
+        window.__focusTrack = { seen, frame: requestAnimationFrame(tick) }
+      }
+      tick()
+    })
+    return () => page.evaluate(() => { cancelAnimationFrame(window.__focusTrack.frame); return window.__focusTrack.seen })
+  }
+  /** 在確認框按「移除」,回一路經過的落點(第一個 = 確認框的「移除」自己) */
+  const confirmRemoval = async () => {
+    await waitSel('#scene-confirm[data-state="open"]', '確認框沒開')
+    await d.focus('#scene-confirm [data-confirm]')
+    const stop = await trackFocus()
+    await d.press('Enter')
+    await page.waitForFunction(() => !document.querySelector('#scene-confirm'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('確認框收不掉') })
+    await d.settle(); await d.focusStable()
+    return stop()
+  }
   const LF = 'form[aria-label="離開表單"] [role="combobox"]'
   const LEAVE = [
     { key: 'bank', sel: `${LF}[aria-label="收款銀行"]`, popup: '[cmdk-root]', kbd: 'ArrowDown', next: 'DIV:分行' },
@@ -4030,6 +4159,39 @@ async function runChecks(page, only) {
   needs(ownSteps[1].removes === 2, '產品自己搬焦點的表格:× 或 ⋯ 選單的「移除」沒有呼叫到移除', ownSteps)
   check('F-remove-table-own', 'contract', '產品自己決定焦點去哪時 DataTable 內建讓路:× 的 onClick 先把焦點搬到「復原」→ 移除後仍停在「復原」;⋯ 選單移除最後一列、呼叫公開做法並給退路 → 落在產品的退路「新增收件者」,中途也沒有先搬到內建的退路(表格本身);從不落 body',
     ownSteps[0].rows === 1 && ownSteps[0].active === 'BUTTON:復原' && ownSteps[1].rows === 0 && ownSteps[1].active === 'INPUT:新增收件者' && ownSteps[1].tableItselfFocused === 0 && neverBody(ownSteps), ownSteps)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-remove-table-dialog / -undo、F-remove-tree-dialog(在對話框裡、從浮層移除;落點要在拆列那一刻就登記)──
+  // 要真的 DS 樣式:確認框有收起動畫,修前的空窗才存在
+  await scene('tableRemoveDialog'); await openDialog()
+  const viaConfirm = []
+  for (const name of ['陳大文', '林小華']) { await d.focus(TABLE_X(name)); await d.press('Enter'); viaConfirm.push(await confirmRemoval()) }
+  s = await snap('tableRemoveDialog')
+  needs(s.removes === 2 && s.rows === 2 && s.saved === 2, '確認框的「移除」沒有拿掉那兩列,或「更新中」沒有在確認框收完前消失', s)
+  check('F-remove-table-dialog', 'contract', '對話框裡的 DataTable,× 開確認框按「移除」(產品只更新資料):中間那列 → 確認框一收焦點就到下一列的 ×、最後一列 → 上一列的 ×;收起動畫期間對話框裡有節點被拿掉也一樣,逐格看從不落 body 或對話框外框(修前停在對話框外框)',
+    JSON.stringify(viaConfirm.map((seen) => seen.slice(1))) === JSON.stringify([['BUTTON:移除 張美玲'], ['BUTTON:移除 張美玲']]), viaConfirm)
+
+  await scene('tableRemoveDialog'); await openDialog()
+  await d.focus('[data-table-remove] [data-row-index] button[aria-label="更多動作:陳大文"]'); await d.press('Enter')
+  await waitSel('[role="menuitem"]', '表格列的 ⋯ 選單沒開')
+  const stopUndo = await trackFocus()
+  await d.press('Enter')
+  await page.waitForFunction(() => !document.querySelector('[role="menu"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('⋯ 選單收不掉') })
+  await d.settle(); await d.focusStable()
+  const viaUndo = await stopUndo()
+  s = await snap('tableRemoveDialog')
+  needs(s.removes === 1, '⋯ 選單的「移除」沒有呼叫到移除', s)
+  check('F-remove-table-dialog-undo', 'contract', '同一張表,從 ⋯ 選單移除、產品同時把焦點放到剛出現的「復原」→ 停在「復原」,內建接力不搶走',
+    JSON.stringify(viaUndo.slice(1)) === JSON.stringify(['BUTTON:復原']), viaUndo)
+
+  await scene('treeRemoveDialog'); await openDialog()
+  await d.focus('[data-tree-row="報價單"] button[aria-label="移除 報價單"]'); await d.press('Enter')
+  const viaTree = await confirmRemoval()
+  s = await snap('treeRemoveDialog')
+  needs(s.removes === 1 && s.rows === 2, '確認框的「移除」沒有拿掉那一項', s)
+  check('F-remove-tree-dialog', 'contract', '對話框裡的 TreeView,列上的 × 開確認框按「移除」→ 確認框一收焦點就到下一列(驗收單),逐格看從不落 body 或對話框外框',
+    viaTree.length === 2 && viaTree[1].startsWith('DIV:') && viaTree[1].includes('驗收單'), viaTree)
   })
 
   await part(async () => {

@@ -10,7 +10,10 @@
  *   焦點掉到 body / 已卸載的節點 → 照順序接力。同 TreeView 列接力(`tree-view.tsx` TreeItem 的 layout-effect cleanup + microtask)。
  * - **同一個控件**:焦點所在的格(`data-cell-id` 的欄 / `data-row-actions` 操作格)、格裡第幾個可聚焦的東西;焦點就在格上(試算表模式)= 那一格。
  * - **焦點在這一列開出來的浮層裡**(rowActions 的 ⋯ 選單、從選單開的確認框;BL-064):以浮層關閉後焦點要回去的那一顆為準
- *   (`restingFocusOf`);浮層還握著焦點時交給浮層關閉那一步(`replaceRemovedOpener`)。
+ *   (`restingFocusOf`),落點交給浮層關閉那一步(`replaceRemovedOpener`)。**拆列的那一刻就登記,不等 microtask**:「移除」多半在同一次更新裡
+ *   拿掉列、收起浮層,而浮層收起那一刻就還焦點(`useExitStartFocusReturn` 的 MutationObserver),它可能排在 microtask 前面 —— 晚登記就問不到落點,
+ *   焦點先掉到 body;表格在對話框裡時,收起動畫期間只要對話框裡有節點被拿掉(例:內容變短、捲軸收掉),Radix 就把焦點停在對話框外框,
+ *   之後沒有人再還(2026-12-24 前)。
  * - **產品已經自己呼叫公開做法的照樣能用、不重複搬**:在 onClick 裡呼叫 → 移除前焦點已搬到下一列,這一列卸載時焦點不在列上、不動;
  *   在 ⋯ 選單 / 確認框裡呼叫 → 產品登記的接力(帶退路 fallback)勝出,內建不登記、也不在 microtask 搬。
  * - **表格本身**:沒有下一列、上一列(清空、或批次移除了全部)→ 表格根(`role="table"` / `"grid"`);根沒有 tabindex(非鍵盤導覽模式)時
@@ -51,7 +54,7 @@ function sameRegionRows(row: HTMLElement): HTMLElement[] {
 
 /**
  * 列的 DOM 被拆掉之前呼叫(`row` = 這一區的那一列;左 / 中 / 右三區各一份,只有握著焦點的那一份會動)。
- * `isRowGone` = 這一列的資料已不在表格裡(commit 之後才問)。
+ * `isRowGone` = 這一列的資料已不在表格裡(表格在這次 render 就拿到新資料,拆列當下與 commit 之後都答得對)。
  */
 export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement | null, isRowGone: () => boolean): void {
   const resting = restingFocusOf(row.ownerDocument.activeElement, row)
@@ -71,20 +74,23 @@ export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement |
   if (index < 0) return
   const all = rows.map((r) => (r === row ? anchor : controlIn(r, slotSelector, slotIndex)))
   const target = () => removalRelayTarget(all, index, root)
-  const settle = (to: HTMLElement | null) => { if (to === root) focusableContainer(root).focus(); else to?.focus() }
+  const landing = () => { const to = target(); return to === root ? focusableContainer(root) : to }
+  const doc = row.ownerDocument
+
+  if (resting.layers.length > 0 && isRowGone()) {
+    // 浮層關閉那一步來問時才算落點;焦點已被別處接走 → 不搶
+    const handOver = () => {
+      const now = doc.activeElement
+      return isFocusLost(now, root) || resting.layers.some((layer) => layer.contains(now)) ? landing() : null
+    }
+    replaceRemovedOpener([anchor, ...resting.layers], handOver, 'builtin')
+  }
 
   queueMicrotask(() => {
     if (row.isConnected || !isRowGone()) return // 只是重畫 / 捲出虛擬範圍 / 換頁 / 篩掉:不是移除
     if (resting.layers.length > 0 && hasProductRemovedOpenerReplacement(anchor)) return // 產品在浮層裡自己呼叫了公開做法 → 以它為準
-    const now = row.ownerDocument.activeElement
-    // 掉了 = body / 已卸載 / 落在包著表格的浮層外殼上(Radix FocusScope 在對話框裡把焦點搬到容器;同 isFocusLost 的 H16 判準)
-    if (isFocusLost(now, root)) { settle(target()); return }
-    // 焦點還在這一列開出來的浮層裡(確認框還沒收完)→ 交給浮層關閉那一步;焦點已被別處接走 → 不搶
-    if (resting.layers.length > 0 && resting.layers.some((layer) => layer.contains(now))) {
-      replaceRemovedOpener([anchor, ...resting.layers], () => {
-        const to = target()
-        return to === root ? focusableContainer(root) : to
-      }, 'builtin')
-    }
+    // 掉了 = body / 已卸載 / 落在包著表格的浮層外殼上(Radix FocusScope 在對話框裡把焦點搬到容器;同 isFocusLost 的 H16 判準)。
+    // 還在浮層裡(確認框還沒收完)→ 上面登記過了,由浮層關閉那一步還;已被別處接走 → 不搶
+    if (isFocusLost(doc.activeElement, root)) landing()?.focus()
   })
 }
