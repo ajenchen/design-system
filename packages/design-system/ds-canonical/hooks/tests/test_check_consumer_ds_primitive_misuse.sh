@@ -1587,6 +1587,25 @@ done
 run_hook "$PROD_TSX" "import { Button } from './button'
 export const A = () => <Button variant=\"tertiary\" iconOnly startIcon={MoreVertical} aria-label=\"更多操作\" />"
 expect_silent "99c. C37 產品自己的 Button → silent"
+run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
+export const A = () => <>
+  {/* @ds-misuse-allow: 這一顆單獨浮在照片上,沒有框看不出能按 */}
+  <Button variant=\"tertiary\" iconOnly startIcon={MoreVertical} aria-label=\"更多操作\" />
+</>"
+expect_silent "99d. C37 上一行寫了理由 → silent"
+run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
+export const A = () => <>
+  {/* @ds-misuse-allow: 這一顆單獨浮在照片上,沒有框看不出能按 */}
+  <Button variant=\"tertiary\" iconOnly startIcon={MoreVertical} aria-label=\"更多操作\" />
+  <Button variant=\"tertiary\" iconOnly startIcon={MoreVertical} aria-label=\"更多操作\" />
+</>"
+expect_block "99e. C37 理由只管那一顆,沒寫的照擋 → BLOCK" '「更多」鈕(只有三點圖示)畫了框(第 5 行'
+run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
+export const A = () => <>
+  {/* @ds-misuse-allow: */}
+  <Button variant=\"tertiary\" iconOnly startIcon={MoreVertical} aria-label=\"更多操作\" />
+</>"
+expect_block "99f. C37 標記沒寫理由 → BLOCK" '「更多」鈕(只有三點圖示)畫了框(第 4 行'
 
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"
