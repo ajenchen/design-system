@@ -24,6 +24,33 @@ export function componentNames(exports: Record<string, unknown>): Registry {
   return names
 }
 
+/** An icon by the name its package exports today, then the older names that still import the same icon. */
+export type IconName = { name: string; was?: string[]; from: string }
+let icons: Map<unknown, IconName> | undefined
+
+// Icons follow the same rule. The design system and products draw their own with
+// the package's helper, which gives them its class and a displayName too, so only
+// the export map tells whose an icon is. One icon has many exports: today's name,
+// older ones, and each again as LucideX and XIcon. displayName picks today's.
+export function iconNames(exports: Record<string, unknown>, from: string) {
+  const all = new Map<{ displayName?: string }, string[]>()
+  for (const [name, value] of Object.entries(exports)) {
+    const type = value as { $$typeof?: symbol } | undefined
+    if (type?.$$typeof && kinds.has(type.$$typeof)) all.set(type as object, [...(all.get(type as object) ?? []), name])
+  }
+  const found = new Map<unknown, IconName>()
+  for (const [icon, names] of all) {
+    const name = icon.displayName
+    if (!name || !names.includes(name)) continue
+    const was = names.filter((one) => {
+      const short = one.replace(/^Lucide|Icon$/, '')
+      return one !== name && (short === one || !names.includes(short))
+    })
+    found.set(icon, { name, ...(was.length && { was }), from })
+  }
+  return found
+}
+
 /** The design system's own Storybook renders its source next to apps that use the installed package. */
 export function addComponentSource(load: Source) {
   sources = [...sources, load]
@@ -31,8 +58,12 @@ export function addComponentSource(load: Source) {
 }
 
 export function loadComponents(): Promise<void> {
-  loading ??= Promise.allSettled(sources.map((load) => load())).then((results) => {
-    const loaded = results.flatMap((result) => (result.status === 'fulfilled' ? [...componentNames(result.value)] : []))
+  loading ??= Promise.allSettled([import('lucide-react'), ...sources.map((load) => load())]).then((results) => {
+    const [drawn, ...written] = results
+    if (drawn.status === 'fulfilled') icons = iconNames(drawn.value as Record<string, unknown>, 'lucide-react')
+    const loaded = written.flatMap((result) =>
+      result.status === 'fulfilled' ? [...componentNames(result.value as Record<string, unknown>)] : [],
+    )
     if (loaded.length) registry = new Map(loaded)
     // Names are additive. A failed chunk must not disable measurement, and
     // the next activation may try again.
@@ -181,8 +212,9 @@ function dresses(component: Fiber, path: Fiber[]) {
  * `component` is the public component that renders this very element.
  * `within` is the public component whose own markup contains it.
  * Content passed into a container belongs to the caller and gets neither.
+ * `icon` names the svg of an icon, whoever put it there.
  */
-export type Identity = { component?: string; within?: string }
+export type Identity = { component?: string; within?: string; icon?: IconName }
 export function identify(el: Element): Identity {
   const { component, within } = resolve(el)
   return { ...(component && { component }), ...(within && { within }) }
@@ -224,12 +256,21 @@ function resolve(el: Element): Identity & { slot?: boolean } {
   return trigger && !unsure ? { component: trigger, slot: true } : {}
 }
 
+// Nothing but components stands between an icon and the svg it draws.
+function iconOf(el: Element) {
+  for (let fiber = icons && fiberOf(el)?.return; fiber && !HOST.has(fiber.tag); fiber = fiber.return) {
+    const icon = icons!.get(fiber.elementType) ?? icons!.get(fiber.type)
+    if (icon) return icon
+  }
+}
+
 // An icon the caller handed to a control is worth placing: it sits in that
 // Button. Any other markup of the caller stays unnamed, and so does everything
 // inside an element the caller wrote and the control merely adopted.
 export function componentOf(el: Element, host: Element): Identity {
-  const found = identify(el)
+  const icon = iconOf(el)
+  const found: Identity = { ...identify(el), ...(icon && { icon }) }
   if (found.component || found.within || el === host || !host.contains(el) || !el.closest('svg')) return found
   const { component, slot } = resolve(host)
-  return component && !slot ? { within: component } : found
+  return component && !slot ? { ...found, within: component } : found
 }

@@ -4,15 +4,14 @@ import { stripTypeScriptTypes } from 'node:module'
 import test from 'node:test'
 
 const source = new URL('../addons/ds-devmode/utils/component.ts', import.meta.url)
-const { addComponentSource, componentNames, componentOf, componentsFailed, componentsReady, identify, loadComponents } = existsSync(source)
+const { addComponentSource, componentNames, componentOf, componentsFailed, componentsReady, iconNames, identify, loadComponents } = existsSync(source)
   ? await import(
       'data:text/javascript;base64,' +
         Buffer.from(
-          // 預設來源是安裝的套件，這裡由 installed 代替。
-          stripTypeScriptTypes(readFileSync(source, 'utf8')).replace(
-            "import('@qijenchen/design-system')",
-            'globalThis.installed()',
-          ),
+          // 預設來源是安裝的套件，這裡由 installed 與 drawn 代替。
+          stripTypeScriptTypes(readFileSync(source, 'utf8'))
+            .replace("import('@qijenchen/design-system')", 'globalThis.installed()')
+            .replace("import('lucide-react')", 'globalThis.drawn()'),
         ).toString('base64')
     )
   : await import('../dist/addons/ds-devmode/utils/component.js')
@@ -26,6 +25,16 @@ const Product = () => {}
 // 設計系統的 Storybook 同時有原始碼和安裝的套件兩份元件。
 const InstalledButton = () => {}
 globalThis.installed = async () => ({ Button: InstalledButton })
+// 圖示套件把同一個圖示用好幾個名稱匯出。displayName 是現行的那一個。
+const drawing = (displayName) => ({ $$typeof: Symbol.for('react.forward_ref'), render: a, displayName })
+const [Svg, Funnel, Plus, Notice] = [undefined, 'Funnel', 'Plus', 'CircleExclamationPoint'].map(drawing)
+const drawn = {
+  Filter: Funnel, FilterIcon: Funnel, Funnel, FunnelIcon: Funnel, LucideFilter: Funnel, LucideFunnel: Funnel,
+  LucidePlus: Plus, Plus, PlusIcon: Plus,
+  AlertCircle: Notice, CircleAlert: Notice, CircleExclamationPoint: Notice, LucideAlertCircle: Notice,
+  Icon: Svg, createLucideIcon: () => {},
+}
+globalThis.drawn = async () => drawn
 addComponentSource(async () => ({
   ...exports,
   buttonVariants: () => {},
@@ -166,6 +175,47 @@ test('使用者傳入的圖示依點選到的控制項說明位置', () => {
   const adopted = tree(element(DialogTrigger, { asChild: true, children: mine }), mine, mine.props.children)
   assert.deepEqual(componentOf(adopted.button, adopted.button), { component: 'DialogTrigger / SheetTrigger' })
   assert.deepEqual(componentOf(adopted.svg, adopted.button), {})
+})
+
+test('圖示顯示套件現行的名稱，舊名一起列', () => {
+  const { button, svg, path } = tree(element(forward, { startIcon: Funnel }), 'button', Funnel, Svg, 'svg', 'path')
+  const icon = { name: 'Funnel', was: ['Filter'], from: 'lucide-react' }
+  assert.deepEqual(componentOf(svg, button), { icon, within: 'Button' })
+  // 沒有放在元件裡的圖示也有名稱。圖示裡的線條與外面的按鈕不是圖示。
+  assert.deepEqual(componentOf(svg, svg), { icon })
+  assert.deepEqual(componentOf(path, path), {})
+  assert.deepEqual(componentOf(button, button), { component: 'Button' })
+  // 每個圖示另有 LucideX 與 XIcon 兩種寫法，不算舊名。沒有舊名就不列。
+  const names = iconNames(drawn, 'lucide-react')
+  assert.deepEqual([...names.values()].map(({ name, was }) => [name, was]), [
+    ['Funnel', ['Filter']],
+    ['Plus', undefined],
+    ['CircleExclamationPoint', ['AlertCircle', 'CircleAlert']],
+  ])
+})
+
+test('套件匯出表裡沒有的圖示不標，就算用同一支工具畫', () => {
+  // 設計系統和產品自己的圖示一樣有套件的 class 與 displayName，也經過同一個 Svg。
+  const mine = drawing('CircleCheckSolid')
+  const svg = (...items) => tree(...items, 'svg').svg
+  assert.deepEqual(componentOf(svg(mine, Svg), svg(mine, Svg)), {})
+  assert.deepEqual(componentOf(svg(Product), svg(Product)), {})
+  // 跟現行圖示同名也不算。
+  const copy = svg(drawing('Funnel'), Svg)
+  assert.deepEqual(componentOf(copy, copy), {})
+  // 套件的圖示裡再放一張自己的圖，那一張不是套件的。
+  const nested = tree(Funnel, Svg, 'svg', Product, 'image').image
+  assert.deepEqual(componentOf(nested, nested), {})
+})
+
+test('安裝的圖示套件每個圖示都有現行名稱，而且真的匯出', async () => {
+  const lucide = await import('lucide-react')
+  const all = new Set(Object.values(lucide).filter((value) => value?.$$typeof === Symbol.for('react.forward_ref')))
+  all.delete(lucide.Icon)
+  const names = iconNames(lucide, 'lucide-react')
+  assert.ok(all.size > 1000)
+  assert.equal(names.size, all.size)
+  for (const [icon, { name, was = [] }] of names) for (const one of [name, ...was]) assert.equal(lucide[one], icon, one)
 })
 
 test('原始碼和安裝的套件都認得出', () => {

@@ -505,20 +505,41 @@ function CodeView({ entries }: { entries: Entry[] }) {
 }
 
 type Emit = (name: string, arg?: unknown) => void
-// The public name an engineer would import, in the existing code chip. A layer
-// inside a component says so instead of borrowing that component's name.
-function ComponentName({ node }: { node: Pick<Layer, 'component' | 'within'> }) {
-  const name = node.component ?? node.within
-  if (!name) return null
+type Identity = Pick<Layer, 'component' | 'within' | 'icon'>
+const nameOf = (name: string, { icon }: Identity) => (icon ? name + ' · ' + icon.name : name)
+// The code may still import an icon by an older name, so list those as well.
+const formerly = ({ icon }: Identity) => (icon?.was ? '舊名 ' + icon.was.join('、') : '')
+// The public name an engineer would import. A layer inside a component says so
+// instead of borrowing that component's name. An icon adds its package.
+const originOf = ({ component, within, icon }: Identity) =>
+  [component ?? (within && within + ' 內'), icon?.from].filter(Boolean).join(' · ')
+function ComponentName({ node }: { node: Identity }) {
+  const { component, within, icon } = node
+  const origin = originOf(node)
+  if (!origin) return null
   return (
     <span
       className="token component"
-      data-ds-component={node.component}
-      data-ds-within={node.component ? undefined : name}
-      title={node.component ? '設計系統元件 ' + name : '位於設計系統元件 ' + name + ' 內'}
+      data-ds-component={component}
+      data-ds-within={component ? undefined : within}
+      title={[
+        component ? '設計系統元件 ' + component : within && '位於設計系統元件 ' + within + ' 內',
+        icon && '圖示來自 ' + icon.from,
+      ].filter(Boolean).join('，')}
     >
-      {node.component ?? name + ' 內'}
+      {origin}
     </span>
+  )
+}
+
+/** The name of an icon needs the first line for itself. Its place, package and older names go below. */
+function IconOrigin({ node }: { node: Identity }) {
+  if (!node.icon) return null
+  return (
+    <div className="origin">
+      <ComponentName node={node} />
+      {node.icon.was && <span className="note">{formerly(node)}</span>}
+    </div>
   )
 }
 
@@ -581,8 +602,9 @@ function LayerNav({
   )
   const item = (node: Layer, label: string, body: React.ReactNode) => {
     const preview = (key: number | null) => send({ owner, action: 'preview', key })
-    const identity = node.component ? ' · ' + node.component : node.within ? ' · ' + node.within + ' 內' : ''
-    const name = node.name + ' <' + node.tag + '>' + identity + ' · ' + (node.box ? size(node.box) + ' px' : '無獨立外框')
+    const origin = originOf(node)
+    const name = [nameOf(node.name, node) + ' <' + node.tag + '>', origin, formerly(node), node.box ? size(node.box) + ' px' : '無獨立外框']
+      .filter(Boolean).join(' · ')
     return (
       <button
         type="button"
@@ -602,7 +624,16 @@ function LayerNav({
       </button>
     )
   }
-  const display = (node: Layer) => (pickMode === 'dom' ? '<' + node.tag + '>' : node.name)
+  const display = (node: Layer) => nameOf(pickMode === 'dom' ? '<' + node.tag + '>' : node.name, node)
+  // The header already gives the package of an icon. Leave this row to its name.
+  const row = (node: Layer, note: string) => (
+    <>
+      <Glyph name={symbolFor(node.tag)} />
+      {node.icon ? <span className="name">{nameOf(node.name, node)}</span> : node.name} <code>&lt;{node.tag}&gt;</code>
+      <ComponentName node={{ ...node, icon: undefined }} />
+      <small>{note}</small>
+    </>
+  )
   return (
     <nav
       aria-label="圖層"
@@ -632,10 +663,10 @@ function LayerNav({
     >
       <div className="path">
         <Glyph name={symbolFor(current.tag)} size={17} />
-        <strong ref={heading} tabIndex={-1} title={current.name + ' <' + current.tag + '>'}>
+        <strong ref={heading} tabIndex={-1} title={nameOf(current.name, current) + ' <' + current.tag + '>'}>
           {display(current)}
         </strong>
-        <ComponentName node={current} />
+        {!current.icon && <ComponentName node={current} />}
         <span className="dims">{current.box ? size(current.box) + ' px' : '無獨立外框'}</span>
         {parent && <span className="push" />}
         {parent &&
@@ -653,28 +684,14 @@ function LayerNav({
           </button>
         )}
       </div>
+      <IconOrigin node={current} />
       {names && <NamesNote key={names} names={names} />}
       {expanded && (
         <div ref={trail} className="trail" aria-label="圖層路徑">
           {path.slice(0, -1).map((node, index) =>
-            item(
-              node,
-              '選取祖先 ' + (index + 1),
-              <>
-                <Glyph name={symbolFor(node.tag)} />
-                {node.name} <code>&lt;{node.tag}&gt;</code>
-                <ComponentName node={node} />
-                <small>{node.box ? size(node.box) : '無外框'}</small>
-              </>,
-            ),
+            item(node, '選取祖先 ' + (index + 1), row(node, node.box ? size(node.box) : '無外框')),
           )}
-          <div aria-current="true">
-            <Glyph name={symbolFor(current.tag)} />
-            {current.name}
-            <code>&lt;{current.tag}&gt;</code>
-            <ComponentName node={current} />
-            <small>目前選取</small>
-          </div>
+          <div aria-current="true">{row(current, '目前選取')}</div>
         </div>
       )}
       {!!parts.length && (
@@ -965,10 +982,11 @@ export const DsDevmodePanel: React.FC<{ active: boolean; session: InspectionStat
         <div className="layers">
           <div className="path">
             <Glyph name={symbolFor(p.tag)} size={17} />
-            <strong>{pickMode === 'dom' ? '<' + p.tag + '>' : p.recorded}</strong>
-            <ComponentName node={p} />
+            <strong>{nameOf(pickMode === 'dom' ? '<' + p.tag + '>' : p.recorded, p)}</strong>
+            {!p.icon && <ComponentName node={p} />}
             <span className="dims">{size(p.rect)} px</span>
           </div>
+          <IconOrigin node={p} />
         </div>
       )}
       {p?.layers && <LayerNav context={p.layers} pickMode={pickMode} emit={emit} pinned={mode === 'pin'} />}
