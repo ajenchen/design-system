@@ -32,7 +32,7 @@ Columns 是**幾塊內容等寬並排、放不下就換到下一列**的那一�
 設 Columns 這一層的寬 = W(就是「放這幾塊的那一區」),每塊下限 = 240(`../../lib/content-block-width.ts` 的 `CONTENT_BLOCK_WIDTH_MIN`,與側欄、右側面板沒設時的最小寬同一個值 —— `../Sidebar/sidebar.spec.md`「尺寸規範」`--sidebar-width` 那一列;決策頁「240 是我推的:取自側欄和右側面板的最小寬」),間距沒設時 = 這一層讀到的 `--layout-space-loose`(標準密度 16、寬鬆 24;跟著局部密度走):
 
 - **放得下幾欄就排幾欄**:n 欄並排要 W ≥ n × 240 + (n − 1) × 左右間距。塊數比放得下的欄數少,就只排那幾欄、撐滿。每欄等寬 = (W − (n − 1) × 左右間距) / n,原始碼裡先寫的那塊在左。
-- **放不下的換到下一列**:從左邊第一欄接著排,跟上一列一樣寬、對齊同一欄;落單的那塊不拉成整條寬(三塊:3 → 2 + 1 → 1)。【AI 推導 2026-12-24:CSS Grid 的自動排法,同一欄上下對齊】
+- **放不下的換到下一列**:從左邊第一欄接著排,跟上一列一樣寬、對齊同一欄;落單的那塊不拉成整條寬(三塊:3 → 2 + 1 → 1)。(CSS Grid 的自動排法,同一欄上下對齊;AI 擬,user 2026-12-24 看過圖說可以,原話見「間距」的出處)
 - **兩塊、間距沒設時**(user 2026-12-19 在決策頁留言「上下排可以，gap會維持對嗎？」核准的數字):
   - **門檻 = 2 × 240 + loose**(標準密度 496、寬鬆 504)。門檻由 token 算出來,不寫死 496。
   - **W ≥ 門檻:並排**,兩塊等寬 = (W − loose) / 2(一定 ≥ 240),中間左右空 loose。
@@ -57,7 +57,7 @@ Columns 是**幾塊內容等寬並排、放不下就換到下一列**的那一�
 | 字串(CSS 長度) | 那個長度 | 不會(裡面自己寫 token 變數的除外) |
 
 - **先用前三個建議值**。何時選哪一個照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 3 與「組 ↔ 組」,這裡不重寫。
-- **自訂值**:有理由才用。建議值已經有的距離不要自己填數字,密度一換就對不上。
+- **自訂值**:有理由才用;建議值已經有的距離不自己填(見「禁止事項」)【AI 推導】。
 - 瀏覽器不收的值(不是長度的字串、負數)照預設 `loose` 畫。
 - 出處:user 2026-12-24 看過「左右、上下可以分開設」的提案後說「我覺得可以讓消費者自定義但我們有建議值，其他可以按照世界級的設計Atlassian,此外我們提供的那幾種符合我們ds一致的設計語言，對吧？」(Atlassian 的做法 = [Grid](https://atlassian.design/components/primitives/grid/code) 的 `columnGap` / `rowGap`);看過三塊換列與兩種間距的圖後說「Column的示意可以」。三個名字、數字 = px 與字串 = CSS 長度(同 `maxHeight`)、不另做同時設兩個方向的 `gap` 是【AI 推導 2026-12-24】,理由見「參數與值的名字」。
 
@@ -122,8 +122,6 @@ M21 新元件三題:
 | `tight` / `loose` | 就是 `--layout-space-tight` / `--layout-space-loose` | Semi Design([Space](https://semi.design/en-US/basic/space))、Polaris([LegacyStack](https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/LegacyStack/LegacyStack.tsx)) | 沒有 |
 | `loose-2x` | `layoutSpace.spec.md` 自己的寫法「loose × 2」 | 把倍數寫進名字:Atlassian 的 `space.200`([基準的 200%](https://atlassian.design/foundations/spacing))、Polaris 的 `gap='200'`([InlineGrid](https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/InlineGrid/InlineGrid.tsx)) | 沒有 |
 
-**不做欄數、欄寬參數**:沒有明確需求(G16「沒有明確需求不需要做這種客製化」)。
-
 ---
 
 ## 何時用
@@ -139,7 +137,7 @@ M21 新元件三題:
 | 欄寬不一樣、要跨欄,或每列固定幾張 | 產品自己用 CSS Grid 排 | Columns 每欄等寬,欄數由那一區的寬決定 |
 | 表單的「標籤在左、欄位在右」 | `Field orientation="horizontal"`(`../Field/field.spec.md`「Orientation」) | 那是一個欄位的兩部分,不是並列的內容 |
 | key / value 清單排兩欄 | `DescriptionList cols={2}`(`../DescriptionList/description-list.spec.md`) | 那是一串同性質的資料對 |
-| 並排的輸入框(起訖日期、姓 / 名) | 照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 5 的橫排輸入框 | 一組相關的輸入,間距固定、不換排。互不相干的兩個欄位各占一半(例:名稱 / 電子郵件)→ 用 `Columns`【AI 推導】 |
+| 並排的輸入框(起訖時間、姓 / 名) | 照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 5 的橫排輸入框 | 一組相關的輸入,間距固定、不換排。互不相干的兩個欄位各占一半(例:名稱 / 電子郵件)→ 用 `Columns`【AI 推導】 |
 | 操作列的按鈕放不下 | `../../patterns/action-bar/action-bar.spec.md` 的末端溢出(收進「⋯」選單) | 按鈕列收進選單,不是改上下排 |
 | 想寫兩個 `w-1/2` 或 `grid-cols-2` 排兩塊 | 改用 `Columns` | 寫死各占一半,窄了每塊被擠到 240 以下、字被擠斷(本元件要收掉的寫法) |
 
@@ -163,7 +161,7 @@ M21 新元件三題:
 | `rowGap` | 同 `columnGap` | `'loose'` | 換列後上下兩列的間距 |
 | `className` / `style` / 其餘 `div` 屬性 | — | — | 原樣傳到根節點(例:`aria-label`) |
 
-沒有欄數、欄寬、門檻參數:每塊下限 240 是 DS 的值,產品不改(決策頁核准的就是這個數字)。也沒有同時設兩個方向的 `gap`:兩個都要改就兩個都寫。
+沒有欄數、欄寬、門檻參數:每塊下限 240 是 DS 的值,產品不改(決策頁核准的就是這個數字);欄數、欄寬沒有明確需求,不先做(user 2026-12-12 逐字「沒有明確需求不需要做這種客製化」,BL-452,講的是別的元件)。也沒有同時設兩個方向的 `gap`:兩個都要改就兩個都寫。
 
 **Token**:消費 `--layout-space-loose`(預設間距,門檻的一部分)與 `--layout-space-tight`(`tight` 時);每塊下限讀 `../../lib/content-block-width.ts`。
 
@@ -215,7 +213,7 @@ import { Columns } from '@qijenchen/design-system'
 - ❌ **兩個 `w-1/2` / `basis-1/2` 或沒有窄寬退路的 `grid-cols-2` 排兩塊** —— 寫死各占一半,窄了每塊被擠到 240 以下(本元件要收掉的寫法;產品端由檢查擋,見「機械強制」)。
 - ❌ **用 `style` / `className` 改掉換排或間距**(例:`grid-cols-2`、`gap-0`)—— 換排改掉等於自己寫一份不換排的版本;間距走 `columnGap` / `rowGap`。
 - ❌ **用視窗斷點(`md:grid-cols-2`)排並列的兩塊** —— 側欄、右側面板打開時主區變窄,視窗寬判不出來;改用 Columns。
-- ❌ **建議值已經有的距離自己填數字**(例:`columnGap={16}`)—— 寬鬆密度不會跟著變;寫 `loose`。
+- ❌ **建議值已經有的距離自己填數字**(例:`columnGap={16}`)—— 寬鬆密度不會跟著變;寫 `loose`。【AI 推導】
 
 ## 邊界案例
 

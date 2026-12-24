@@ -1,4 +1,5 @@
 // @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#ExtraLargeSettings (超大對話框的內容排法)
+// @story-baseline: packages/design-system/src/components/AppShell/app-shell.stories.tsx#PrimarySidebar (AppShell 主側欄佈局)
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { WidthContainer } from './width-container'

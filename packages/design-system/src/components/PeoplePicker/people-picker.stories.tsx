@@ -136,7 +136,8 @@ export const Single: Story = {
 /* ── 停用某位成員(BL-059)── */
 function DisabledPersonExample() {
   const [owner, setOwner] = React.useState<PersonValue | null>(null)
-  const [reviewers, setReviewers] = React.useState<PersonValue[]>(assignablePeople.slice(1, 3))
+  // Eric 休假前就在名單裡:他的頭像沒有移除 ×(combobox.spec.md「停用而已選的那一項」)
+  const [reviewers, setReviewers] = React.useState<PersonValue[]>([...assignablePeople.slice(1, 3), assignablePeople[4]])
   return (
     <ExampleStack className="max-w-xs">
       <ExampleSection title="單選任務負責人">

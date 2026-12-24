@@ -387,7 +387,7 @@ SelectMenu 是 **composite**(觸發點 + 搜尋框 + 捲動清單 + 浮動面),�
 
 | 欄位 | 刪掉什麼 |
 |---|---|
-| 多選 | 最後一個 Tag(`../Combobox/combobox.spec.md`「Tag 操作」)|
+| 多選 | 最後一個可以拿掉的 Tag(`../Combobox/combobox.spec.md`「Tag 操作」)|
 | 多選、只選「不限」 | 「不限」,回到未選(`./select-menu-unrestricted.spec.md` 互斥第 3 條)|
 | 單選、開了 `clearable` | 那個值 |
 | 單選、沒開 `clearable` | 不刪 —— `Backspace` 不做出 × 做不到的事;必須有值的欄位本來就不開 `clearable`(`../Select/select.spec.md`「何時開 clearable」)|

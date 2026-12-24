@@ -165,32 +165,21 @@ const STATUS_OPTIONS = [
 
 /** 產品的權限條件面板:條件文字是產品自己排的,讀 --field-height-sm 跟旁邊的 DS Select(size="sm")同高 */
 function PermissionConditionsPanel({ density }: { density: DensityMode }) {
-  const label = useRef<HTMLSpanElement>(null)
-  const control = useRef<HTMLDivElement>(null)
-  const [measured, setMeasured] = useState('')
-  useLayoutEffect(() => {
-    const a = label.current?.getBoundingClientRect().height
-    const b = control.current?.getBoundingClientRect().height
-    if (a != null && b != null) setMeasured(`量到:條件文字列 ${Math.round(a)}px・選單 ${Math.round(b)}px`)
-  }, [])
   return (
-    // 密度只套在面板本身:標示與量測讀數留在頁面密度,兩欄的面板頂端才會對齊
+    // 密度只套在面板本身:標示留在頁面密度,兩欄的面板頂端才會對齊
     <ExampleGroup className="min-w-0 flex-1">
       <ExampleCaption>{density === 'md' ? '標準密度' : '寬鬆密度'}</ExampleCaption>
       <div data-density={density} className="flex flex-col gap-[var(--layout-space-loose)] rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
         <span className="text-body font-medium text-foreground">權限條件</span>
         <p className="text-body text-foreground">專案管理員符合下列條件時，可編輯錯誤回報。</p>
         <div className="grid items-start gap-[var(--layout-space-tight)]" style={{ gridTemplateColumns: 'max-content minmax(0, 1fr)' }}>
-          <span ref={label} className="flex min-h-[var(--field-height-sm)] items-center text-body text-fg-secondary">這個角色是</span>
-          <div ref={control}>
-            <Select size="sm" options={ROLE_OPTIONS} defaultValue="assignee" aria-label={`角色條件(${density === 'md' ? '標準密度' : '寬鬆密度'})`} />
-          </div>
+          <span className="flex min-h-[var(--field-height-sm)] items-center text-body text-fg-secondary">這個角色是</span>
+          <Select size="sm" options={ROLE_OPTIONS} defaultValue="assignee" aria-label={`角色條件(${density === 'md' ? '標準密度' : '寬鬆密度'})`} />
           <span className="flex min-h-[var(--field-height-sm)] items-center text-body text-fg-secondary">而且狀態不是</span>
           <Select size="sm" options={STATUS_OPTIONS} defaultValue="closed" aria-label={`狀態條件(${density === 'md' ? '標準密度' : '寬鬆密度'})`} />
         </div>
         <p className="text-caption text-fg-muted">條件設定好才會生效。</p>
       </div>
-      <SpecLabel as="div" mono>{measured}</SpecLabel>
     </ExampleGroup>
   )
 }

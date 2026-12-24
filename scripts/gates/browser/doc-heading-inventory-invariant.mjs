@@ -293,7 +293,7 @@ function writeDump(file, pages) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 /** 對照頁:有標題 2 與標題 3、上下都有鄰居的設計原則頁;自動文件頁 = Avatar 展示(範例裡有標題 3)。 */
-const CONTROL_STORY = { id: 'design-system-components-avatar-設計原則--usage-guidance', type: 'story' }
+const CONTROL_STORY = { id: 'design-system-components-popover-設計原則--usage-guidance', type: 'story' }
 const CONTROL_DOCS = { id: 'design-system-components-avatar-展示--docs', type: 'docs' }
 // @value-role: control-injection — 對照組注入的位移,驗閘抓得到而且數字正好多這麼多
 const SHIFT_PX = 4

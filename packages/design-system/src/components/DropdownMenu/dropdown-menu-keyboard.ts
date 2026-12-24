@@ -19,7 +19,7 @@ import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
-import { returnFocusToOpener, takeRemovedOpenerReplacement, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
+import { handFocusTo, returnFocusToOpener, takeRemovedOpenerReplacement, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { pointerDownOutsideEvent, useEarlyOutsidePress } from '@/design-system/lib/overlay-early-press'
 import { ESCAPE_LISTENER_PROPS, passEscapeOnIfClosing } from '@/design-system/lib/overlay-escape'
@@ -395,7 +395,7 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       const replacement = takeRemovedOpenerReplacement(event.currentTarget instanceof Element ? event.currentTarget : null)
       if (!replacement) return
       event.preventDefault()
-      replacement.focus()
+      handFocusTo(replacement)
     },
     // 開啟落點不傳:Radix Menu 的 onOpenAutoFocus 是私有參數(react-menu 2.2.2 dist/index.d.ts:63-64 MenuContentImplPrivateProps),
     // 它自己的落點就是「聚焦選單本身」(dist/index.mjs:302-305)= 這支的預設 node.focus();而且每次打開換一份新內容,收起中重開走不到那條路

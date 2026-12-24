@@ -413,10 +413,11 @@ export interface OverflowTagListProps {
    * Optional renderer for hidden items in `+N` overflow popover。Default fallback = `<Tag>{label}</Tag>`
    * (純文字 chip,一般選項只有文字標籤)。Consumer pass 此 prop 讓 hidden items 顯示同 avatar 視覺
    * (對齊 view path MultiPersonDisplay overflow popover Tag avatar SSOT)。
-   * 第二個參數 = 這一項的移除(與 `renderTag` 的 Tag 同一條移除路徑,見 CustomCombobox `handleRemove`)。
+   * 第二個參數 = 這一項的移除(與 `renderTag` 的 Tag 同一條移除路徑,見下方 `removeAction`)。
    */
-  renderHiddenTag?: (item: { value: string; label: string }, onRemove: () => void) => React.ReactNode
-  onRemove?: (value: string) => void
+  renderHiddenTag?: (item: { value: string; label: string }, onRemove: (() => void) | undefined) => React.ReactNode
+  /** 這一項的移除動作;不能移除的回 `undefined`(那顆 Tag 就不畫 ×)。都不能移除就不傳 */
+  removeAction?: (value: string) => (() => void) | undefined
   /** 按在 +N 浮出清單上的 mousedown(portal;觸發欄位上的 onMouseDown 看不到它),見 CustomCombobox `keepSearchFocus` */
   onOverflowMouseDown?: React.MouseEventHandler<HTMLDivElement>
   /** +N 浮出清單的 id(portal;觸發欄位以它把這張卡算成同一個欄位的零件,見 CustomCombobox 觸發區的 onBlur) */
@@ -456,9 +457,10 @@ export interface OverflowTagListProps {
  * 容器 = 這個列表的父元素(呼叫端把它放在要量寬的那一層裡,而且那一層要掛 `TAG_ROW_CONTAINER_CLASS`:定位容器 + 自成疊放脈絡 ——
  * Combobox 觸發欄位的 Tag 區、唯讀欄位外框、檢視態的 Tag 列,AgentPanel 輸入盒的附件列)。
  */
-export function OverflowTagList({ items, size, wrap, renderTag, renderHiddenTag, onRemove, onOverflowMouseDown, overflowContentId, getReserveEl, tagWrapperClassName, overflowWrapperClassName, gap = TAG_ROW_GAP_PX, overflowShape = 'tag', visibleCountOverride }: OverflowTagListProps) {
+export function OverflowTagList({ items, size, wrap, renderTag, renderHiddenTag, removeAction, onOverflowMouseDown, overflowContentId, getReserveEl, tagWrapperClassName, overflowWrapperClassName, gap = TAG_ROW_GAP_PX, overflowShape = 'tag', visibleCountOverride }: OverflowTagListProps) {
   const listRef = React.useRef<HTMLSpanElement>(null)
-  const contentKey = items.map((item) => `${item.value}\u0001${item.label}`).join('\u0000')
+  // 能不能移除也算內容:有沒有 × 會改變 Tag 的寬
+  const contentKey = items.map((item) => `${item.value}\u0001${item.label}\u0001${removeAction?.(item.value) ? 1 : 0}`).join('\u0000')
   const { visibleCount, listId } = useOverflowCount({ listRef, totalCount: items.length, contentKey, enabled: !wrap, gap, visibleCountOverride, getReserveEl })
 
   // key 用值(2026-09-30 補):renderTag 回傳的節點本身不帶 key,缺 key 時 React 以索引對應 —— 移除一個 Tag,後面那一顆會沿用它的 DOM
@@ -499,8 +501,8 @@ export function OverflowTagList({ items, size, wrap, renderTag, renderHiddenTag,
           <OverflowIndicator count={overflow} shape={overflowShape} size={size} onContentMouseDown={onOverflowMouseDown} contentId={overflowContentId}>
             {hiddenItems.map(item => (
               renderHiddenTag
-                ? <React.Fragment key={item.value}>{renderHiddenTag(item, () => onRemove?.(item.value))}</React.Fragment>
-                : <Tag key={item.value} size="sm" onRemove={onRemove ? () => onRemove(item.value) : undefined}>
+                ? <React.Fragment key={item.value}>{renderHiddenTag(item, removeAction?.(item.value))}</React.Fragment>
+                : <Tag key={item.value} size="sm" onRemove={removeAction?.(item.value)}>
                     {item.label}
                   </Tag>
             ))}

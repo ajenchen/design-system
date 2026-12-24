@@ -168,7 +168,7 @@ import { WidthContainer } from '@qijenchen/design-system'
 
 - ❌ **在 `FieldGroup` 或外層 div 寫 `max-w-*` / `w-*` 限表單寬** —— 沒有置中、窄了不保證 loose(本元件要收掉的寫法)。
 - ❌ **放進自己寫了 `px-[var(--layout-space-loose)]` 的那一層** —— 窄的時候兩側變 2 × loose;WidthContainer 就是左右內距那一層。DS 的浮層 body(`DialogBody` / `SheetBody` / `SurfaceBody`)不在此列:它們已經讓裡面的 WidthContainer 不再加自己的 loose(「版面規則」浮層 body 那一條)。
-- ❌ **寬度檔位照內容選好的浮層裡也包一層** —— 浮層預設填滿、不包(決策一);要整個浮層更窄改浮層的 `width`。例外只有「何時用」寫的那一種。
+- ❌ **寬度檔位照內容選好的浮層裡也包一層** —— 浮層預設填滿、不包;要整個浮層更窄改浮層的 `width`。例外只有「何時用」寫的那一種。
 - ❌ **用 `style` / `className` 改掉左右內距或置中**(例:`px-0`、`mx-0`)—— 等於自己寫一份不保證 loose 的版本;需要別的行為先回規格。
 - ❌ **巢狀兩層 WidthContainer** —— 外層已經給了兩側 loose,內層再給一次;要更窄的那一塊直接用較小的 `maxWidth`。
 

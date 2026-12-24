@@ -121,7 +121,7 @@ function ComboboxTagStack({
       renderTag={(item) => tagRenderer
         ? tagRenderer(item, undefined, { searchActive: false, mode })
         : <Tag size={tagSize} className={disabledClass}>{item.label}</Tag>}
-      renderHiddenTag={renderHiddenTag && ((item) => renderHiddenTag(item, undefined))} />
+      renderHiddenTag={renderHiddenTag} />
   )
 
   if (bare) return content
@@ -280,7 +280,7 @@ export interface ComboboxProps {
    *
    * 設了 → 每個 selected tag pill 走 consumer 提供的 ReactNode(收 item={value, label}
    * + onRemove,consumer 自己組 onRemove);沒設 → 走預設 `<Tag>` text-only pill。
-   * 可編輯、唯讀、停用、純顯示四種模式都用它;只有可編輯時收得到 `onRemove`,其餘是 undefined(原樣傳給 `<Tag onRemove>` 就不畫 ×)。
+   * 可編輯、唯讀、停用、純顯示四種模式都用它;只有可編輯、而且那個選項沒停用時收得到 `onRemove`,其餘是 undefined(原樣傳給 `<Tag onRemove>` 就不畫 ×)。
    *
    * 用例:PeoplePicker(multi)用此 slot 把 selected tag 換成 avatar + name pill,而非
    * 純文字 Tag。對齊 PeoplePicker = Combobox wrapper SSOT。
@@ -291,7 +291,7 @@ export interface ComboboxProps {
    * (對齊 view path MultiPersonDisplay overflow popover 含 avatar SSOT)。PeoplePicker stack
    * pass 此 prop 讓 hidden items 顯 avatar + name(同 view path)。預設
    * `<Tag>{label}</Tag>` 純文字(一般選項只有文字標籤)。
-   * **移除一律用第二個參數 `onRemove`**(2026-09-30):它走與欄位上 Tag 相同的移除路徑(焦點接力 → onChange),
+   * **移除一律用第二個參數 `onRemove`**(2026-09-30;不能移除的那一項是 undefined):它走與欄位上 Tag 相同的移除路徑(焦點接力 → onChange),
    * 自己呼叫 onChange 會跳過焦點接力 —— 焦點在被移除的 × 上時掉到 body(PeoplePicker 修前實測)。
    */
   renderHiddenTag?: (item: { value: string; label: string }, onRemove: (() => void) | undefined) => React.ReactNode
@@ -595,9 +595,6 @@ function CustomCombobox({
   // 搜尋框在欄位內(`searchIn='trigger'`)—— 下方恆在的輸入框、按欄位不搬焦點、aria-activedescendant 接線共用這一個判斷
   // (PeoplePicker 多選 `searchIn='trigger'` 經本元件同吃,顯示規則 people-picker.spec.md §D / §E)
   const inlineSearch = searchable && searchIn === 'trigger'
-  // 一鍵清空 × 有值、或欄位內搜尋框裡有打的字就出現(2026-12-09 dptype,user 原話與規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」);
-  // 浮層內搜尋框的字在浮層裡,欄位上的 × 不看它
-  const showClear = clearable && (value.length > 0 || (inlineSearch && search !== '')) && resolvedMode === 'edit'
   // 搜尋框(欄位內 / 本元件浮層內)握著焦點時,按本元件的零件(Tag ×、一鍵清空 ×、Tag 本體、空白處、箭頭,以及 +N 浮出清單裡的 Tag ×)
   // **焦點不離開搜尋框**,click 照常動作(2026-09-30;規則 select-menu.spec.md「A11y 預設」Focus 段的焦點表;判準共用 lib/pointer-press.ts,
   // Select 觸發欄位同一支)。掛兩處、同一支:觸發欄位,與 +N 浮出清單(它在另一個 portal,觸發欄位的 DOM 包含判斷看不到它)。
@@ -617,10 +614,17 @@ function CustomCombobox({
   // 已選值的 label:先查 options,再查 suggestions(2026-09-09:從建議群組選的值不在 options 裡),最後查「看過的選項」
   // (hooks/use-known-options.ts;遠端搜尋關閉後結果被清掉、值還在 → 不能退成 id)
   const findKnown = useKnownOptions([options, suggestions], (o) => o.value)
-  const items = React.useMemo(
-    () => value.map(v => ({ value: v, label: (options.find(o => o.value === v) ?? suggestions?.find(o => o.value === v) ?? findKnown(v))?.label ?? v })),
-    [value, options, suggestions, findKnown]
+  const findOption = React.useCallback(
+    (v: string) => options.find(o => o.value === v) ?? suggestions?.find(o => o.value === v) ?? findKnown(v),
+    [options, suggestions, findKnown]
   )
+  const items = React.useMemo(() => value.map(v => ({ value: v, label: findOption(v)?.label ?? v })), [value, findOption])
+  // 停用而已選的那幾項拿不掉:Tag 沒有 ×、Backspace 跳過、一鍵清空留著(combobox.spec.md「停用而已選的那一項」)
+  const locked = React.useMemo(() => new Set(value.filter(v => findOption(v)?.disabled)), [value, findOption])
+  const lastRemovable = items.filter(item => !locked.has(item.value)).pop()
+  // 一鍵清空 × 有拿得掉的值、或欄位內搜尋框裡有打的字就出現(2026-12-09 dptype,user 原話與規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」);
+  // 浮層內搜尋框的字在浮層裡,欄位上的 × 不看它
+  const showClear = clearable && (!!lastRemovable || (inlineSearch && search !== '')) && resolvedMode === 'edit'
   // 只選了「不限」時,欄位不渲 Tag,改走一般已填值的純文字路徑(2026-09-18 user 拍板)。
   // 互斥保證它只會單獨存在;文字用 `unrestrictedLabel`,與選單那一列**同一個來源**。
   const isUnrestrictedOnly = unrestricted && value.length === 1 && value[0] === unrestrictedValue
@@ -655,6 +659,7 @@ function CustomCombobox({
     focusAfterCollectionRemoval(tagAreaRef.current, { fallback: inputRef.current ??tagAreaRef.current?.closest<HTMLElement>('[role="combobox"]') ?? null }) // owner 照 combobox.spec.md「Tag 操作 › 個別移除」:搜尋框,沒有就是欄位本身(2026-11-29 前這條退路寫在 lib 當預設,公開時搬回這裡;行為不變)
     onChange?.(value.filter(x => x !== v))
   }
+  const removeAction = (v: string) => (locked.has(v) ? undefined : () => handleRemove(v))
 
   // 轉換 ComboboxOption → SelectMenuOption(搜尋字在欄位內時的本機過濾由 SelectMenu 依受控 search 做,2026-09-30 自本檔收回那一份)
   // 經上方 toMenuOption → `toSelectMenuOption` 逐鍵轉發全部 SelectMenuOption 欄位(2026-05-10 起的目標;2026-11-26 前漏 iconClassName)
@@ -761,18 +766,17 @@ function CustomCombobox({
         // 2026-07-05 D4 P0:open 後 ArrowUp/Down/Enter 轉送 cmdk root(select-menu.tsx forwardKeyToListbox)
         if (open && forwardKeyToListbox(listboxId, e)) return
         // 關鍵字空白時 Backspace = 按「最後一個值」的 ×(2026-10-07 待辦總帳 K1,user「可以跟」):
-        // 刪最後一個 Tag;只選「不限」時就是它 → 回到未選(select-menu-unrestricted.spec.md 互斥第 3 條)。焦點不動、清單開關不變;
+        // 刪最後一個拿得掉的 Tag(停用而已選的跳過);只選「不限」時就是它 → 回到未選(select-menu-unrestricted.spec.md 互斥第 3 條)。焦點不動、清單開關不變;
         // 連發 / 組字中不算(select-menu-keyboard.ts isRemoveLastValueKey);念「已移除『X』」。哪裡按算數:
         // · 搜尋框在欄位內:欄位內搜尋框或欄位本身(欄位上的按鈕不算);
         // · 其餘(浮層內搜尋框 —— 本元件與 PeoplePicker 多選的預設 —— 與不可搜尋):**清單關著、焦點在欄位本身**(2026-10-13 待辦 K1b (a),
         //   與上一格同一個情境:焦點在握著值的欄位上、沒有關鍵字)。焦點在浮層裡的搜尋框按 Backspace 不刪值(K1b (b) 不做:沒有世界級前例,
         //   搜尋框在另一個 portal、跟 Tag 不相鄰)—— 浮層開著時鍵盤事件本來就不經過這裡。
         const onValueHolder = inlineSearch ? (e.target === inputRef.current || e.target === e.currentTarget) : (!open && e.target === e.currentTarget)
-        if (value.length > 0 && onValueHolder && isRemoveLastValueKey(e, search)) {
+        if (lastRemovable && onValueHolder && isRemoveLastValueKey(e, search)) {
           e.preventDefault()
-          const last = items[items.length - 1]
-          const next = value.slice(0, -1)
-          announceRemoval(isUnrestrictedOnly ? unrestrictedLabel : last.label, removalValueKey(next))
+          const next = value.filter(v => v !== lastRemovable.value)
+          announceRemoval(isUnrestrictedOnly ? unrestrictedLabel : lastRemovable.label, removalValueKey(next))
           onChange?.(next)
           return
         }
@@ -807,12 +811,11 @@ function CustomCombobox({
             visibleCountOverride={visibleCountOverride}
             renderTag={(item) => (
               tagRenderer
-                ? tagRenderer(item, () => handleRemove(item.value), tagState)
-                : <Tag size={size} className="relative z-10"
-                    onRemove={() => handleRemove(item.value)}>{item.label}</Tag>
+                ? tagRenderer(item, removeAction(item.value), tagState)
+                : <Tag size={size} className="relative z-10" onRemove={removeAction(item.value)}>{item.label}</Tag>
             )}
             renderHiddenTag={renderHiddenTag}
-            onRemove={handleRemove}
+            removeAction={removeAction}
             onOverflowMouseDown={keepSearchFocus}
             overflowContentId={overflowCardId}
             getReserveEl={inlineSearch ? findInlineSearchMirror : undefined} />
@@ -921,7 +924,7 @@ function CustomCombobox({
               // 一鍵清空連打到一半的關鍵字一起清(兩種搜尋框位置同一條;select-menu.spec.md「搜尋關鍵字何時保留、何時清空」一鍵清空列)。
               // 多選:清完清單不關(2026-12-09 dptype;規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
               onClear={() => {
-                onChange?.([])
+                onChange?.(value.filter(v => locked.has(v)))
                 setSearch('')
                 // 清單開著:反白回第一列(2026-10-07 待辦總帳 K2;開了「不限」時第一列就是「不限」本身)
                 if (open) moveHighlightToFirst(listboxId)

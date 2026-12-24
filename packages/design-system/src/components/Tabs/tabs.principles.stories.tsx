@@ -67,7 +67,7 @@ export const UsageGuidance: Story = {
         >
           <Tabs defaultValue="a">
             <TabsList>
-              <TabsTrigger value="a">唯一選項</TabsTrigger>
+              <TabsTrigger value="a">營收</TabsTrigger>
             </TabsList>
             <TabsContent value="a" className="text-body">本月營收 NT$512,900，較上月減少 2%。</TabsContent>
           </Tabs>
@@ -127,7 +127,7 @@ export const UsageGuidance: Story = {
       })
     }
 
-    await assertControlledPanelExists('唯一選項')
+    await assertControlledPanelExists('營收')
     await assertControlledPanelExists('首頁')
     await assertControlledPanelExists('產品列表')
     await assertControlledPanelExists('關於我們')

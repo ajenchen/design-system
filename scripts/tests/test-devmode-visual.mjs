@@ -434,6 +434,7 @@ async function runFlowCases() {
       ['面板的元件名稱', () => withFlow(server.origin, checkComponentNames)],
       ['真實範例的元件名稱', () => checkOwnership(server.origin)],
       ['等待時的回饋', () => checkWaiting(server.origin)],
+      ['圖示名稱晚到時版面不動', () => checkIconStays(server.origin)],
     ]
     const settled = await Promise.allSettled(cases.map(([, run]) => run()))
     return cases.map(([name], i) => {
@@ -671,6 +672,56 @@ async function checkWaiting(origin) {
       }
     })(),
   ])
+}
+
+/** 圖示名稱比面板晚到。第一個就選圖示時，從選到、出現等待提示到名稱到齊，下面的內容一次都不能移。 */
+const LATE_ICONS = [
+  ['right', 'design-system-components-button-展示--icon-only', 'svg.lucide-plus', '[title*="lucide-react"]'],
+  // 設計系統自己畫的圖示沒有套件名稱，留的位置也不能收掉。
+  ['right', 'design-system-components-alert-展示--fixed', 'svg', '[data-ds-component^="Status"]'],
+  // 垃圾桶有五條線。面板在下方時，名稱到了不能把子層擠成兩行。
+  ['bottom', 'design-system-components-button-展示--icon-only', 'svg.lucide-trash', '[title*="lucide-react"]'],
+]
+async function checkIconStays(origin) {
+  const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查圖示名稱。' })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    const moved = []
+    for (const [side, story, drawn, named] of LATE_ICONS) {
+      if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
+      await page.goto(`${origin}/?path=/story/${encodeURIComponent(story)}&panel=${side}`)
+      const icon = page.frameLocator('#storybook-preview-iframe').locator(`#storybook-root ${drawn}`).first()
+      await instrumentStep(`「${story}」沒有圖示`, icon.waitFor({ timeout: STEP_TIMEOUT_MS }))
+      let release
+      const gate = new Promise((resolve) => (release = resolve))
+      const files = /\/assets\/.*\.js/
+      await page.route(files, (route) => gate.then(() => route.continue()))
+      await page.locator(DEVMODE_TOGGLE).click()
+      await icon.dblclick()
+      const panel = page.locator('.ds-devmode-root')
+      await instrumentStep(`「${story}」沒有選到圖示`, panel.locator('.path strong').filter({ hasText: /^圖示/ }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+      // 每次畫面更新都看一次，移過去又移回來也算。
+      await page.evaluate(() => {
+        const seen = (window.tops = [])
+        const look = () => {
+          const top = document.querySelector('.ds-devmode-root .layers')?.nextElementSibling?.getBoundingClientRect().top.toFixed(1)
+          if (top && seen.at(-1) !== top) seen.push(top)
+          requestAnimationFrame(look)
+        }
+        look()
+      })
+      await addonStep(`「${story}」選到圖示後沒有說明名稱還在載入`, panel.getByText('正在載入設計系統元件名稱…').waitFor({ timeout: STEP_TIMEOUT_MS }))
+      release()
+      await addonStep(`「${story}」的名稱到齊後沒有寫出圖示的來源`, panel.locator('.layers').locator(named).first().waitFor({ timeout: STEP_TIMEOUT_MS }))
+      const tops = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(window.tops)))))
+      if (!tops.length) throw new InstrumentStepError(`「${story}」的面板沒有內容可以量`)
+      if (tops.length > 1) moved.push(`面板在${side === 'right' ? '右側' : '下方'}，「${story}」下面的內容移到 ${tops.join(' → ')} px`)
+      await page.unroute(files)
+    }
+    if (moved.length) throw new AddonStepError(moved.join('；'))
+  } finally {
+    await browser.close()
+  }
 }
 
 const results = []

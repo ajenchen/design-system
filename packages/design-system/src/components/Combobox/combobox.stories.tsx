@@ -365,22 +365,33 @@ export const SearchMatchContract: Story = {
 // 閘 `scripts/gates/browser/searchable-field-keys-invariant.mjs` 逐格量:關鍵字空白按 Backspace 刪最後一個 Tag(連發 / 組字中不刪)、清單開著按 × 反白回第一列、
 // 焦點在欄位本身打字 = 打開清單且字進搜尋框(含輸入法第一鍵)、按過 × / Tag × 再 Esc 焦點回觸發欄位。
 // 規則住 select-menu.spec.md「A11y 預設」;這些都是互動之後的狀態,沒有新畫面可看,所以 test-only。
-function FieldKeysProbe() {
+// 後兩格(2026-12-24,BL-1002):Food 停用而已選(combobox.spec.md「停用而已選的那一項」);寬的看 Tag、全部清除、Backspace,窄的看「+N」清單。
+// 同一支閘的對照組用網址參數把 `locked` 關掉 —— Food 變回一般選項,就是修前的樣子。
+function FieldKeysProbe({ locked }: { locked: boolean }) {
   const [inline, setInline] = React.useState<string[]>(['electronics', 'food'])
   const [popover, setPopover] = React.useState<string[]>(['electronics', 'food'])
+  const [kept, setKept] = React.useState<string[]>(['electronics', 'clothing', 'food'])
+  const [hidden, setHidden] = React.useState<string[]>(['electronics', 'clothing', 'food'])
+  const lockedOptions = categoryOptions.map((option) => (option.value === 'food' ? { ...option, disabled: locked } : option))
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
       <Combobox options={categoryOptions} value={inline} onChange={setInline} searchable searchIn="trigger" clearable
         placeholder="選擇商品分類…" aria-label="商品分類(欄位內搜尋,可清空)" />
       <Combobox options={categoryOptions} value={popover} onChange={setPopover} searchable clearable
         placeholder="選擇商品分類…" aria-label="商品分類(浮層內搜尋,可清空)" />
+      <Combobox options={lockedOptions} value={kept} onChange={setKept} searchable searchIn="trigger" clearable
+        placeholder="選擇商品分類…" aria-label="商品分類(停用而已選,可清空)" />
+      <div className="w-48">
+        <Combobox options={lockedOptions} value={hidden} onChange={setHidden} aria-label="商品分類(停用而已選,收進 +N)" />
+      </div>
     </div>
   )
 }
-export const FieldKeysContract: Story = {
+export const FieldKeysContract: StoryObj<{ locked: boolean }> = {
   name: '欄位按鍵驗證',
   tags: ['test-only'],
-  render: () => <FieldKeysProbe />,
+  args: { locked: true },
+  render: ({ locked }) => <FieldKeysProbe locked={locked} />,
 }
 
 /* ── 載入中(開啟態快照:defaultOpen 讓瀏覽器閘不用點擊就看得到)── */

@@ -115,7 +115,7 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 
 ### 個別移除
 
-每個 Tag 有 dismiss 按鈕（X），點擊移除該選項。
+每個 Tag 有 dismiss 按鈕（X），點擊移除該選項;停用而已選的那一項沒有(見下方「停用而已選的那一項」)。
 
 - **移除後焦點**:移除後焦點去哪照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」;本元件的退路(owner):`searchable` + `searchIn='trigger'` 時是欄位內的搜尋框(它恆在,見「邊界案例」Empty),其餘是 combobox 觸發區。PeoplePicker 的自訂 avatar Tag 亦走相同 `data-collection-remove` contract。
 - **「+N」浮出清單裡的 ×** 走同一條移除路徑:焦點在那顆 × 上(滑鼠按下、搜尋框沒握著焦點時)→ 移除後交回 owner(卡片裡的 × 不在欄位的接力序上),不掉到 `body`。consumer 自訂的隱藏項(`renderHiddenTag`)一律用它的第二個參數 `onRemove` 移除 —— 自己呼叫 `onChange` 會跳過焦點接力。
@@ -125,17 +125,36 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 
 | 焦點在 | 結果 |
 |---|---|
-| 欄位內搜尋框(`searchIn='trigger'`),或觸發區本身(`searchIn='menu'` 與不可搜尋的欄位也是,清單關著時) | 等於按最後一個 Tag 的 ×,刪掉它;只選「不限」時刪掉「不限」、回到未選。刪完焦點不動、清單開關不變;按住連發不連刪、組字中不刪;讀屏念「已移除『X』」 |
+| 欄位內搜尋框(`searchIn='trigger'`),或觸發區本身(`searchIn='menu'` 與不可搜尋的欄位也是,清單關著時) | 等於按最後一個 Tag 的 ×,刪掉它(停用而已選的跳過);只選「不限」時刪掉「不限」、回到未選。刪完焦點不動、清單開關不變;按住連發不連刪、組字中不刪;讀屏念「已移除『X』」 |
 | 浮層裡的搜尋框(`searchIn='menu'`,本元件與 PeoplePicker 多選的**預設**) | 只刪字、不刪值(搜尋框在另一個 portal、跟 Tag 不相鄰) |
 
 規則、三家依據與哪幾項是 AI 推導住 `../SelectMenu/select-menu.spec.md`「A11y 預設」Keyboard `Backspace` 列。
 
 ### 全部清除
 
-`clearable` 在有值時顯示 clear all 按鈕(最右側，ChevronDown 左邊)，一次清除所有選項;`searchIn='trigger'` 時欄位裡只打了字(還沒有值)也顯示。何時出現、清什麼、讀屏名稱,全欄位家族一條,住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」二。Combobox 落地成:
+`clearable` 在有可以拿掉的值時顯示 clear all 按鈕(最右側，ChevronDown 左邊)，一次清掉它們;`searchIn='trigger'` 時欄位裡只打了字(還沒有值)也顯示。何時出現、清什麼、讀屏名稱,全欄位家族一條,住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」二。Combobox 落地成:
 
 - 打到一半的關鍵字一起清(兩種搜尋框位置都是);清單開著時按它,清單**不收**(多選)、反白回到第一列(開了「不限」時第一列就是「不限」本身)。規則住 `../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」。
 - **清空後焦點**:按鈕隨清空卸載。焦點在它身上時(鍵盤 Tab 到它按 `Enter` / 空白、或 Chrome 滑鼠按下給了焦點)先交給 owner(與「個別移除」同一個),不掉到 `body`;搜尋框握著焦點、浮層開著時按它,焦點留在搜尋框。交接只有一支 `../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`,Select / TimePicker / DatePicker 同用。
+
+### 停用而已選的那一項
+
+選項停用、又已經在值裡(例:文章的主分類)→ 這個欄位拿不掉它。user 2026-12-24:「那tag也不能有清除吧？」「標籤就應該只是把x拿掉不會有什麼問題吧」「沒有可以清除的tag時，右邊就不會有清除全部吧」;看過三種狀態的改前改後圖:「標籤的圖沒問題」(下表三列都在圖上)。
+
+| 在哪 | 怎麼做 |
+|---|---|
+| Tag(欄位上、「+N」浮出清單裡;PeoplePicker 多人的頭像與標籤同一份) | 不畫 ×,其餘長相不變 |
+| 全部清除 | 清掉其他的,留著它;沒有可以拿掉的值、欄位裡也沒打字時按鈕不出現、不留空位 |
+| `Backspace` | 跳過它,刪前一個可以拿掉的;前面沒有就不動 |
+
+- 「取消全選」同樣留著它(`../SelectMenu/select-menu.spec.md`「架構」)。
+- **還要拿得掉就不要標停用**:例如休假的人不能新指派、已指派的要能移除 → 產品只在這個人還沒被選時才標 `disabled`。
+- **單選不管**【AI 推導】:單選換一個就是拿掉原本的,所以停用而已選的照樣能清、能換(四家的單選也都這樣,出處見下)。
+- 依據(2026-12-24 讀各家套件原始碼):
+  - **標籤不放 ×**:Ant Design([`MultipleContent.js:109`](https://unpkg.com/@rc-component/select@1.13.0/es/SelectInput/Content/MultipleContent.js))、Element Plus([`select2.mjs:86`](https://unpkg.com/element-plus@2.14.10/es/components/select/src/select2.mjs))、Arco([`select-view.js:249`](https://unpkg.com/@arco-design/web-react@2.66.20/es/_class/select-view.js))、Mantine([`MultiSelect.mjs:133`](https://unpkg.com/@mantine/core@9.9.1/esm/components/MultiSelect/MultiSelect.mjs))四家都這樣。
+  - **`Backspace` 跳過它刪前一個**:Ant Design([`BaseSelect/index.js:260`](https://unpkg.com/@rc-component/select@1.13.0/es/BaseSelect/index.js))、Element Plus([`useSelect.mjs:283`](https://unpkg.com/element-plus@2.14.10/es/components/select/src/useSelect.mjs));Mantine 停在它、不刪([`MultiSelect.mjs:113`](https://unpkg.com/@mantine/core@9.9.1/esm/components/MultiSelect/MultiSelect.mjs))。
+  - **全部清除留著它**:Element Plus([`useSelect.mjs:318`](https://unpkg.com/element-plus@2.14.10/es/components/select/src/useSelect.mjs))、Arco([`select.js:601`](https://unpkg.com/@arco-design/web-react@2.66.20/es/Select/select.js))、MUI 的固定標籤範例(<https://mui.com/material-ui/react-autocomplete/#fixed-options>)。Ant Design([`BaseSelect/index.js:428`](https://unpkg.com/@rc-component/select@1.13.0/es/BaseSelect/index.js))、Mantine([`MultiSelect.mjs:157`](https://unpkg.com/@mantine/core@9.9.1/esm/components/MultiSelect/MultiSelect.mjs))會連它一起清,不跟:× 拿不掉的,一鍵也不該拿掉。
+  - **單選有值就能清,不看那一項停不停用**:Ant Design([`useAllowClear.js:6`](https://unpkg.com/@rc-component/select@1.13.0/es/hooks/useAllowClear.js))、Element Plus([`useSelect.mjs:84`](https://unpkg.com/element-plus@2.14.10/es/components/select/src/useSelect.mjs))、Arco([`select-view.js:370`](https://unpkg.com/@arco-design/web-react@2.66.20/es/_class/select-view.js))、Mantine([`Select.mjs:103`](https://unpkg.com/@mantine/core@9.9.1/esm/components/Select/Select.mjs))。
 
 ### 欄位內搜尋框的寬度(`searchIn='trigger'`;2026-09-30 取代 60px 固定下限)
 

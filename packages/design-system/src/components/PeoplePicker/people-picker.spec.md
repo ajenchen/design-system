@@ -318,7 +318,7 @@ PeoplePicker 是 **composite 元件**(包 `<Select>` / `<Combobox>`),主 API 是
 - **Disabled**:不包 Select / Combobox,直接畫靜態的 `MultiPersonDisplay` / `PersonDisplay` + ChevronDown 類型身份 indicator(disabled 保留 chevron、readonly 不顯示;naked variant 依 `showDisplayEndIcon`),無 dismiss X、無搜尋框。token 走 M24 state precedence(`text-fg-disabled`,含 chevron)。
 - **停用某一位(`PersonData.disabled` + `disabledReason`)**:例:休假中不可指派。user 2026-11-29「人員要可以停用吧？記得這個要做不要漏掉，但不一定要這版上」。
   - 行為與長相照選單停用項同一套:帶原因的方向鍵停得到、不能選,停到或滑過時原因出在選項右側(Tooltip),讀屏固定念;沒原因的照舊跳過;原因不寫進 `description`(`../SelectMenu/select-menu.spec.md`「邊界案例」Disabled option,行為 owner `../Command/command.spec.md`「邊界案例」Disabled item)。
-  - 只影響選單裡那一列:已選值的顯示不變。
+  - 已選的停用那一位:頭像與名字的長相不變;多人時拿不掉(`../Combobox/combobox.spec.md`「停用而已選的那一項」)。
   - 頭像照既有規則:不變暗(`../Menu/menu-item.spec.md` `startContent` 段「與 `avatar` 不變暗的分界」)、滑過照出名片(`../Avatar/avatar.spec.md`「Avatar HoverCard 原則」)【AI 推導:兩條既有規則套到停用列】。範例 `people-picker.stories.tsx`「單人」的「重新指派負責人」,休假中的 Eric Tsai。
 - **Loading(async people fetch)**:用 `optionsLoading`,見「Loading」段。
 - **Empty(no search results)**:`emptyText`,見「搜尋」段;只在真的沒有任何可選時 —— 遠端搜尋還沒打字是建議群組或「輸入關鍵字搜尋」;無 creatable mode(人員不可建立)。
@@ -338,7 +338,7 @@ PeoplePicker 是 **composite 元件**(包 `<Select>` / `<Combobox>`),主 API 是
 - `../Combobox/combobox.spec.md` — 非人員多選的對應元件
 - `../SelectMenu/select-menu.tsx` — PeoplePicker edit mode 的浮層選單（內部消費）
 - `../Avatar/avatar.spec.md` — 選項與已選值的 Avatar 視覺
-- `../ProfileCard/profile-card.spec.md` — 純顯示人員資訊的對應元件（非選擇器）
+- `../ProfileCard/profile-card.spec.md` — 滑過頭像出現的名片（完整資料）；純顯示一個人用上面的 `PersonDisplay`
 - `../Field/field-controls.spec.md` — Field Control 共用規則
 - 搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/people-picker.md`
 

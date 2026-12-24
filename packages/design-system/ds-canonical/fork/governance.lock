@@ -839,7 +839,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "a781ef4ff273837dbb2c314a0b6330688e34edcaeeb56ba67cf5b37e6743993c",
+      "sha256": "d52bf320262803492a1a6f01122bba721a658aaa9001e7886d463286c96fd000",
       "source": "providers/codex/skills/product-ui-audit",
       "classification": null,
       "destination": null
@@ -1623,7 +1623,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_consumer_app_invariants.sh",
-      "sha256": "49b4c336bfbbdc5110286c4f1d60c2d259f3f7327d29bcc2d18881466fb9dfd1",
+      "sha256": "890f386d84603cb9b90e45f7ebdf18a393c4ae9831cc156aa39fc71804afb594",
       "source": "check_consumer_app_invariants.sh",
       "classification": "SHIP_AS_IS",
       "destination": null
@@ -2759,7 +2759,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "a781ef4ff273837dbb2c314a0b6330688e34edcaeeb56ba67cf5b37e6743993c",
+      "sha256": "d52bf320262803492a1a6f01122bba721a658aaa9001e7886d463286c96fd000",
       "source": "skills/product-ui-audit/references/audit-checks.md",
       "classification": null,
       "destination": null
@@ -3735,7 +3735,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "a781ef4ff273837dbb2c314a0b6330688e34edcaeeb56ba67cf5b37e6743993c",
+      "sha256": "d52bf320262803492a1a6f01122bba721a658aaa9001e7886d463286c96fd000",
       "source": "skills/product-ui-audit/references/audit-checks.md",
       "classification": null,
       "destination": null
@@ -4783,7 +4783,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "a781ef4ff273837dbb2c314a0b6330688e34edcaeeb56ba67cf5b37e6743993c",
+      "sha256": "d52bf320262803492a1a6f01122bba721a658aaa9001e7886d463286c96fd000",
       "source": null,
       "classification": null,
       "destination": null

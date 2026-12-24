@@ -52,7 +52,7 @@ export const UsageGuidance: Story = {
         <UsageSection kind="when">
           <TutorialList>
             <li>留言或問題回報需要<StoryLink kind="Design System/Components/Textarea/展示" name="多行輸入與字數限制">分行輸入</StoryLink>，按 Enter 換行。拖曳右下角只會改變高度，寬度跟著表單。</li>
-            <li>表單裡的備註用 Field 加上標籤和說明。現在還不能填時，把原因和何時能填寫在欄位下方，不要只放在滑過才出現的提示。長文編輯可讓輸入區<StoryLink kind="Design System/Components/Textarea/展示" name="撐滿對話框的高度">用滿對話框空間</StoryLink>。</li>
+            <li>表單裡的備註用 Field 加上標籤和說明。現在還不能填的用 <code>disabled</code>，在欄位下方寫出原因和何時能填，不要只放在滑過才出現的提示。長文編輯可讓輸入區<StoryLink kind="Design System/Components/Textarea/展示" name="撐滿對話框的高度">用滿對話框空間</StoryLink>。</li>
           </TutorialList>
           <TutorialRule title="回報問題" note="把重現步驟、預期結果和實際結果分成三段。送出鈕放在框的下方，說明圖示放在標籤旁，框內只留給文字。">
             <ReportIssueExample />
