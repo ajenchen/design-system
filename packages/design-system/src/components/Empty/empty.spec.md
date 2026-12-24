@@ -31,7 +31,7 @@ benchmark:
 - **Page section 無內容**：dashboard widget 暫無資料、設定頁未建立任何項目
 - **初次引導**：讓使用者首次使用時知道「這裡會放什麼」+ 有 CTA 建立(同一個畫面已經有同一顆新增按鈕時不再放,見「Slots」)
 - **容器級無權限提示**【AI 推導】：卡片 / 區塊 / 面板內容因權限不可見 — **必附 request-access 類 action**（對齊 Atlassian「Request access」empty state 官方範例([empty-state examples](https://atlassian.design/components/empty-state/examples)「You don't have access to this work item … Request access」)+ Carbon error-management scenario([empty states pattern](https://www.carbondesignsystem.com/building-blocks/core/patterns/empty-states)「Permissions issue … Suggest steps or process to request access.」);皆 2026-11-05 讀回）；整頁 403 同樣必附這類 action，組法見「整頁狀態」
-- **整頁 404 / 403**:打開的那一頁不存在、或沒有權限看 —— Empty 放在 AppShell 主內容區、靠上(「垂直定位」那一張表「整頁 404 / 403」那一列),見「整頁狀態」
+- **整頁打不開**:打開的那一頁不存在(404)、沒有權限看(403)、或整頁都載入不出來(例:伺服器沒有回應、500)—— Empty 放在 AppShell 主內容區、靠上(「垂直定位」那一張表「整頁 404 / 403 / 載入失敗」那一列),見「整頁狀態」
 
 ## 何時不用
 
@@ -39,7 +39,7 @@ benchmark:
 |------|------|------|
 | Loading 中(資料還沒來) | `Skeleton` / `CircularProgress` | Empty 是「確定沒有」,Loading 是「還沒確定」 |
 | 下拉選單 0 筆 / 搜尋無結果(SelectMenu / Select / Combobox / PeoplePicker / Command) | 一列 `MenuItem message`(`CommandEmpty` own) | 選單裡的 0 筆只是一句提示,沒有解釋、圖示與動作;走選項的列幾何、與 1 筆等高(`../SelectMenu/select-menu.spec.md`「Empty state」,2026-09-08) |
-| 錯誤 / 失敗狀態 | `Alert` + 重試按鈕 | Error 需要明確告知「發生什麼問題」+ 解決途徑，Empty 是中性提示。例外:FileViewer 的圖片載入失敗,跟不支援的檔案同一個版面(`../FileViewer/file-viewer.spec.md`「狀態處理的職責邊界」) |
+| 錯誤 / 失敗狀態(例:一份清單或一張卡片載入失敗、送出失敗) | `Alert` + 重試按鈕 | Error 需要明確告知「發生什麼問題」+ 解決途徑，Empty 是中性提示。例外兩種:整頁都載入不出來,見「整頁狀態」;FileViewer 的圖片載入失敗,跟不支援的檔案同一個版面(`../FileViewer/file-viewer.spec.md`「狀態處理的職責邊界」) |
 | Disabled 狀態 | 禁用元件本身 | Empty 是「沒東西」，disabled 是「不能操作」 |
 
 ## Slots
@@ -103,7 +103,7 @@ Empty 自己水平居中;**上下的位置也由 DS 擺**:照下面的判準和�
 | 有框、高度固定或撐滿的區域(AI 面板新對話、預覽舞台、定高面板) | 標頭、輸入框、框線 → 有框 | 置中 | `<Empty placement="framed">` |
 | 有框、高度跟著內容走的區塊卡片,裡面只有空狀態 | 高度跟著內容(判準 1) | 自己撐出高度、上下各 `--layout-space-bottom`(與表格同值) | `<Empty placement="framed">`;卡片只寫左右內距,上下不寫、不給最小高度 |
 | 對話框 / 卡片 / 面板裡,**上方還有別的內容**(邀請欄下的清單清空、表單下的清單) | 上緣是別的內容 → 無框 | 靠上 | `<Empty placement="page">` |
-| AppShell 主內容區只有空狀態(整頁 404 / 403)、主內容區直接放的分頁內容(頁首分頁的 `TabsContent`)只有空狀態 | 沒有邊(分頁內容上緣是分頁列)→ 無框 | 靠上 | 主內容區 / 那個 `TabsContent` 裡只放一個 Empty,不傳 `placement` |
+| AppShell 主內容區只有空狀態(整頁 404 / 403 / 載入失敗)、主內容區直接放的分頁內容(頁首分頁的 `TabsContent`)只有空狀態 | 沒有邊(分頁內容上緣是分頁列)→ 無框 | 靠上 | 主內容區 / 那個 `TabsContent` 裡只放一個 Empty,不傳 `placement` |
 | 其他頁面區段、其他沒有外框的分頁內容、看板搜尋無結果 | 沒有邊 → 無框 | 靠上 | `<Empty placement="page">` |
 | 下拉選單 / 選擇器 0 筆 | — | 不用 Empty | 選單訊息列(「現有消費者」SelectMenu 那一列) |
 
@@ -159,24 +159,24 @@ Empty 自己水平居中;**上下的位置也由 DS 擺**:照下面的判準和�
 - **靠上的空狀態下面也留 96**:user 2026-12-09 從兩個選項選「上下各 96（建議）」;主體的底內距歸 0 是【AI 推導】(layoutSpace 規則 4)。
 - 其他條(AppShell 與設定對話框自動擺、`TabsContent` 不給上外距、「不寫的上下 class」)都是上面判準的落地【AI 推導】。
 
-## 整頁狀態(404 / 403)
+## 整頁狀態(404 / 403 / 載入失敗)
 
-打開的那一頁不存在(404)、或使用者沒有權限看(403)時,不另建元件,用 Empty 放在 AppShell 主內容區。出處:不建元件、Empty 用在整頁 = user 2026-11-26 在第六輪決策卡 C22 選 A,選項原文(逐字)「A:不建元件;Empty 可用在整頁 + AppShell 範例,狀態置中」(選項文字是 AI 寫的、意見欄空白);其中「狀態置中」已由 user 2026-11-28 的選擇取代(第 4 點)。
+打開的那一頁不存在(404)、使用者沒有權限看(403)、或整頁都載入不出來(伺服器沒有回應、500、連線逾時)時,不另建元件,用 Empty 放在 AppShell 主內容區。出處:不建元件、Empty 用在整頁 = user 2026-11-26 在第六輪決策卡 C22 選 A,選項原文(逐字)「A:不建元件;Empty 可用在整頁 + AppShell 範例,狀態置中」(選項文字是 AI 寫的、意見欄空白);其中「狀態置中」已由 user 2026-11-28 的選擇取代(第 4 點)。載入失敗也用這一種、上面多一個圖示 = user 2026-12-24 看過三張圖(上方一條 Alert / 不帶圖示 / 帶圖示)選第三張:「圖一可以照另一種吧？但消費者要拿掉圖示或是更改圖示都可以自行決定吧？」。
+
+**先分整頁還是一區**:這一頁的內容一樣都沒載入 → 整頁狀態;頁面其他內容還在、只有一區失敗 → 那一區放 `Alert` + 重試,其他內容留著(「何時不用」)【AI 推導】。
 
 1. **位置**:AppShell 主內容區(`../AppShell/app-shell.spec.md`「Main slot」),導覽照常 —— 全域標頭、Menu、帳號入口都在,使用者可以直接去別的地方。
 2. **標題是 h1**:傳 Empty 的 `title` + `titleAs="h1"`(同「A11y 預設」的 Title slot heading level);這是這一頁唯一的 h1。
-3. **一定附動作**(同「禁止事項」整頁 Empty 但無 action):404 → 回首頁或上一頁;403 → 申請權限 / 聯絡擁有者(同「何時用」容器級無權限提示那一條的 request-access 規則)。
-4. **靠上,照「垂直定位」那一張表「整頁 404 / 403」那一列**:主內容區裡空狀態那一塊沒有邊 → 靠上,上下 `calc(var(--layout-space-bottom) * 2)`(主內容區只放這一個 Empty 時由 DS 擺,不傳 `placement`)、左右 `loose` 寫在 Empty 的 `className`(主內容區 padding 0;`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 1);視窗變高時位置不動。整頁讀取(Empty + 轉圈,`../CircularProgress/circular-progress.spec.md`)、整頁 500、整頁結果也站同一個位置(讀完換上別的狀態時不跳)。出處:user 2026-11-28 看過研究頁([狀態擺放研究](https://claude.ai/artifact/WptDhHVVvqXnBDAs26mGaY))後回覆「我覺得是照你建議的甲，因為原本ds就這樣定義」(甲 = 研究頁第 6 節「整頁貼上、有框置中」)。
+3. **一定附動作**(同「禁止事項」整頁 Empty 但無 action):404 → 回首頁或上一頁;403 → 申請權限 / 聯絡擁有者(同「何時用」容器級無權限提示那一條的 request-access 規則);載入失敗 → 重新載入(重抓這一頁;還是失敗就留在同一個畫面)。
+4. **靠上,照「垂直定位」那一張表「整頁 404 / 403 / 載入失敗」那一列**:主內容區裡空狀態那一塊沒有邊 → 靠上,上下 `calc(var(--layout-space-bottom) * 2)`(主內容區只放這一個 Empty 時由 DS 擺,不傳 `placement`)、左右 `loose` 寫在 Empty 的 `className`(主內容區 padding 0;`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 1);視窗變高時位置不動。整頁讀取(Empty + 轉圈,`../CircularProgress/circular-progress.spec.md`)、整頁結果也站同一個位置(讀完換上別的狀態時不跳)。出處:user 2026-11-28 看過研究頁([狀態擺放研究](https://claude.ai/artifact/WptDhHVVvqXnBDAs26mGaY))後回覆「我覺得是照你建議的甲，因為原本ds就這樣定義」(甲 = 研究頁第 6 節「整頁貼上、有框置中」)。
+5. **圖示**:載入失敗帶一個圖示(傳 Empty 的 `icon`,範例用 `ServerCrash`)。圖示是選填:產品可以不放、換成別的圖示,或傳自己的插圖(上面那則 user 原話)。404 / 403 目前不帶圖示,要不要帶尚未定。
 
-【AI 推導 2026-11-26】範例另外照這兩點做、等 user 看預覽:
-- 主內容欄不放本頁標頭(那一頁不存在 / 看不到,沒有本頁的標題與動作可放);範例用 `primary-header` 版面,側欄開關住在全域標頭裡,拿掉本頁標頭不影響導覽。
-- 不放圖示:要不要圖示、圖示怎麼放,尚未定。
-
-**500(載入失敗)的版面尚未定**:「何時不用」的「錯誤 / 失敗狀態 → Alert」管的是容器內;整頁失敗用不用 Empty、配什麼動作,本次沒有決定(位置已定 = 第 4 點)。
+【AI 推導 2026-11-26】範例另外照這一點做、等 user 看預覽:
+- 主內容欄不放本頁標頭(那一頁不存在、看不到或沒載入,沒有本頁的標題與動作可放);範例用 `primary-header` 版面,側欄開關住在全域標頭裡,拿掉本頁標頭不影響導覽。
 
 世界級:Atlassian EmptyState 把整頁與錯誤頁放進同一個空狀態元件([usage](https://atlassian.design/components/empty-state/usage)「An empty state can appear as a full screen message or within panels, tables, and other containers.」「Some error messages, such as not found errors, may also fit this component layout.」);Adobe Spectrum IllustratedMessage 同樣兼顧空狀態與錯誤頁([IllustratedMessage](https://react-spectrum.adobe.com/react-spectrum/IllustratedMessage.html)「An IllustratedMessage displays an illustration and a message, usually for an empty state or an error page.」,範例「Error 404: Page not found」「Error 403: Access not allowed」);皆 2026-11-26 讀回。
 
-範例:AppShell 展示「整頁打不開 — 已刪除或沒有權限」(`../AppShell/app-shell.stories.tsx#FullPageNotFound`;組法 = 同檔 `FullPageState`:`<Empty titleAs="h1" title description action className="px-[var(--layout-space-loose)]" />`,直接當主內容區唯一的內容)。閘:`scripts/gates/browser/header-first-gap-invariant.mjs` 的 `appshell-full-page-404` / `appshell-full-page-403`(全域標頭底 → 狀態頂 = 2 × `--layout-space-bottom`、頁面唯一的 h1 = 狀態標題、有動作)。
+範例:AppShell 展示「整頁打不開 — 已刪除、沒有權限或載入失敗」(`../AppShell/app-shell.stories.tsx#FullPageNotFound`;組法 = 同檔 `FullPageState`:`<Empty titleAs="h1" icon title description action className="px-[var(--layout-space-loose)]" />`,直接當主內容區唯一的內容)。閘:`scripts/gates/browser/header-first-gap-invariant.mjs` 的 `appshell-full-page-404` / `appshell-full-page-403` / `appshell-full-page-500`(全域標頭底 → 狀態頂 = 2 × `--layout-space-bottom`、頁面唯一的 h1 = 狀態標題、有動作;載入失敗那一格另驗標題上方有圖示)。
 
 ## 邊界案例
 
@@ -197,7 +197,7 @@ Empty 是 **non-interactive layout primitive**——本身無 ARIA role(讓 cons
 | Page section 暫無內容 | `titleAs="h2"`(標題那一格就是 h2,不在外層另包);外層要 `<section>` region 時給 `aria-label`(= 標題的字) | 對齊 WCAG 2.1 SC 2.4.6 標題明確語意 |
 | 初次引導(有 CTA) | Action Button 自帶 a11y;無需 Empty 層額外 ARIA | CTA 是真實互動 element,自己的 a11y 足夠 |
 
-**Title slot heading level**:預設標題那一格是 `<span>` + 視覺 typography(不是 heading)。需要 heading 語意時傳 `titleAs`(`h1`–`h6`):只換標籤、外觀不變(整頁 404 / 403 = `h1`,「整頁狀態」第 2 點;頁面區段 = `h2`)。不在外層另包 heading —— 外層一包,上下間距與標題 → 說明的距離就得手寫。世界級:PatternFly EmptyState `headingLevel`([EmptyState.tsx](https://github.com/patternfly/patternfly-react/blob/main/packages/react-core/src/components/EmptyState/EmptyState.tsx)「The heading level to use, default is h1」);名字同 DS Calendar `titleAs`(`../Calendar/calendar.spec.md`)。
+**Title slot heading level**:預設標題那一格是 `<span>` + 視覺 typography(不是 heading)。需要 heading 語意時傳 `titleAs`(`h1`–`h6`):只換標籤、外觀不變(整頁 404 / 403 / 載入失敗 = `h1`,「整頁狀態」第 2 點;頁面區段 = `h2`)。不在外層另包 heading —— 外層一包,上下間距與標題 → 說明的距離就得手寫。世界級:PatternFly EmptyState `headingLevel`([EmptyState.tsx](https://github.com/patternfly/patternfly-react/blob/main/packages/react-core/src/components/EmptyState/EmptyState.tsx)「The heading level to use, default is h1」);名字同 DS Calendar `titleAs`(`../Calendar/calendar.spec.md`)。
 
 **Icon slot**:LucideIcon 自動渲染 `aria-hidden="true"`(decorative);ReactElement(自帶 Avatar / Illustration)由 consumer 控制 `aria-hidden` / `alt`(若是 `<img>` 必傳 `alt=""` 表示 decorative)。
 
@@ -259,7 +259,7 @@ Empty primitive 不自帶 role；consumer 擁有 table、search region 或 initi
 |---|---|---|
 | DataTable | `emptyState`(字串或節點)放進跨全欄的一格,格裡 `flex items-center justify-center py-[var(--layout-space-bottom)]` 包 Empty(空狀態自己撐出高度;`../DataTable/data-table.tsx` `renderBodyRows`) | DataTable 自己的格(消費端不傳 `placement`) |
 | AgentPanel 新對話(範例輔助檔 `stories-helpers/scene/agent-demo.tsx` 的 `DemoConversation`;DS 元件本身沒有空狀態容器) | `<ScrollArea fillX fillY className="min-h-0 flex-1">` 裡直接放 `<Empty placement="framed" className="px-[var(--layout-space-loose)]" icon={<AgentLogo state="attract" size={48} />} title description />`(在標頭與輸入框之間的可用範圍正中,放不下整區捲動) | Empty:`placement="framed"` 置中、`className` 只給左右 —— 垂直置中的狀態不套 layoutSpace 規則 2 / 4 的上下距離(user 2026-11-14 在 A5 成品頁的留言 ②,逐字住 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 2「適用範圍與量法三點」(3);面板算有框、左右為什麼留著【AI 推導】住 `../AgentPanel/agent-panel.spec.md`「附:空狀態」) |
-| AppShell 整頁 404 / 403(範例 `../AppShell/app-shell.stories.tsx#FullPageState`) | 主內容區裡直接放 `<Empty titleAs="h1" title description action className="px-[var(--layout-space-loose)]" />`,不傳 `placement`(見「整頁狀態」第 2、4 點) | `layoutSpace.css`「其他 DS 容器」給上下 2 × `--layout-space-bottom`、Empty 的 `className` 給左右 `--layout-space-loose` |
+| AppShell 整頁 404 / 403 / 載入失敗(範例 `../AppShell/app-shell.stories.tsx#FullPageState`) | 主內容區裡直接放 `<Empty titleAs="h1" icon title description action className="px-[var(--layout-space-loose)]" />`,不傳 `placement`(見「整頁狀態」第 2、4、5 點) | `layoutSpace.css`「其他 DS 容器」給上下 2 × `--layout-space-bottom`、Empty 的 `className` 給左右 `--layout-space-loose` |
 | AppShell 看板搜尋 / 篩選無結果(`../AppShell/_board-view.tsx`) | `<Empty placement="page" icon description … />`(看板沒有外框) | Empty:`placement="page"` |
 | 範例裡沒有內容的頁與分頁(`../AppShell/app-shell.stories.tsx#BoardPageNote`) | 主內容區或主內容區直接放的 `TabsContent` 裡只放 `<Empty icon description className="px-[var(--layout-space-loose)]" />`,不傳 `placement` | `layoutSpace.css`「其他 DS 容器」給上下、`TabsContent` 不給上外距(範例本來就寫 `mt-0`) |
 | FileViewer 不支援的檔案、圖片載入失敗(`../FileViewer/file-viewer.tsx#FileNotice`) | 舞台的捲動區裡直接放 `<Empty placement="framed" className="p-8" … />`(有框置中;`p-8` 四邊同值,帶 `@empty-placement-ok` 理由) | Empty |
@@ -269,7 +269,7 @@ Empty primitive 不自帶 role；consumer 擁有 table、search region 或 initi
 ## 禁止事項
 
 - ❌ 把 Empty 拿來當 spinner-only loading host — Empty 是「確定沒有」語意;loading 用 `<Skeleton>`，或用具 accessible name 的 `role="status"` wrapper 包 `<CircularProgress>`。只有一句話說明在載入什麼時才可在 Empty 內含進度視覺（例：「正在載入訂單…」）
-- ❌ 把 Empty 拿來顯示 error state(只有 description)— error 需明確 action(重試 / 報告 / 聯絡支援),用 `<Alert>` + 重試 button
+- ❌ 把 Empty 拿來顯示 error state(只有 description)— error 需明確 action(重試 / 報告 / 聯絡支援):頁面裡的一區用 `<Alert>` + 重試 button,整頁都載入不出來才用 Empty 加動作(「整頁狀態」)
 - ❌ Empty title / description 文案太抽象(「Nothing here」「No data」)— 應描述「缺什麼資料」+「為什麼空」+「下一步動作」，讓空狀態本身可以指引恢復路徑
 - ❌ Action button 用 destructive variant — Empty 是引導 onboarding 心境,destructive 視覺敵意衝突
 - ❌ 整頁 Empty 但無 action(畫面上已經有同一顆的不算,見「Slots」的 Action)— user 困惑「我該做什麼」;若該頁本質無 action(等待後台 invite),改用 `Alert` 解釋
@@ -291,7 +291,7 @@ Empty 是 **pure layout primitive**(排列 icon / title / description / action �
 ## 相關
 
 - `../Avatar/avatar.tsx` — Icon 渲染實作
-- `../AppShell/app-shell.spec.md` — 整頁 404 / 403 的位置(主內容區;見本檔「整頁狀態」)
+- `../AppShell/app-shell.spec.md` — 整頁 404 / 403 / 載入失敗的位置(主內容區;見本檔「整頁狀態」)
 - `../CircularProgress/circular-progress.spec.md` — Loading 狀態(非「空」而是「還沒來」;spinner-only loading 用具 accessible name 的 `role="status"` host)
 - `../Alert/alert.spec.md` — Error 狀態（非中性空，是需處理的問題）
 - `../FileUpload/file-upload.spec.md` — **本元件 consumer**:FileUpload 預設 children 直接渲染 `<Empty icon={Upload} title description />`,共用 icon+title+desc SSOT

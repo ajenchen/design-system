@@ -6,7 +6,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { userEvent, within } from 'storybook/test'
 import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
-import { Search, Filter, ArrowUpDown, Info, ListChecks, FileText, CalendarDays, List, SquareKanban, Link2, ExternalLink, MessageSquare, type LucideIcon } from 'lucide-react'
+import { Search, Filter, ArrowUpDown, Info, ListChecks, FileText, CalendarDays, List, SquareKanban, Link2, ExternalLink, MessageSquare, ServerCrash, type LucideIcon } from 'lucide-react'
 import { AppShell, AppShellAside, SkipToMain, useAppShell } from './app-shell'
 import { AcmeSidebar, PageHeader, GlobalHeader, PlatformAppBar, ActiveSprintView, navLabel, ISSUES, ISSUE_DETAIL_WIDTH, IssueDetail, type DemoProject, type Issue } from './_demo-helpers'
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
@@ -696,22 +696,24 @@ export const PrimaryHeader: Story = {
   },
 }
 
-// ── 整頁 404 / 403(Empty 放在主內容區;empty.spec.md「整頁狀態」)──────────────────────────────
+// ── 整頁 404 / 403 / 載入失敗(Empty 放在主內容區;empty.spec.md「整頁狀態」)────────────────────
 // ── 消費的 SSOT ──
 //   - Empty(標題 + 說明 + 動作;標題 titleAs="h1" = 這一頁唯一的 h1,外觀仍是 Empty 標題那一格 —— empty.spec.md「A11y 預設」Title slot heading level、「整頁狀態」)
 //   - 主內容區沒有外框 → 靠上:empty.spec.md「垂直定位」無框那一列(頂部對齊、上下 2 × `--layout-space-bottom`;「整頁狀態」第 4 點,
 //     user 2026-11-28 選研究頁的甲、取代 C22 的「狀態置中」)。主內容區只放一個 Empty 時由 DS 擺(layoutSpace.css,BL-392),不傳 placement;
 //     左右照 layoutSpace.spec.md 規則 1 = `--layout-space-loose`(主內容區 padding 0,左右由這裡給)
 //   - 導覽照常:primary-header 的 GlobalHeader(品牌、側欄開關、帳號)+ AcmeSidebar 與「主標頭佈局」那一則同一份(@story-baseline 同檔 PrimaryHeader)
-//   - 動作:404 = 回首頁(Dashboard);403 = 申請存取(empty.spec.md「何時用」容器級無權限提示那一條的 request-access 規則,整頁同樣適用)
+//   - 動作:404 = 回首頁(Dashboard);403 = 申請存取(empty.spec.md「何時用」容器級無權限提示那一條的 request-access 規則,整頁同樣適用);載入失敗 = 重新載入
+//   - 圖示:載入失敗帶 ServerCrash(empty.spec.md「整頁狀態」第 5 點,user 2026-12-24 選;選填,產品可以不放或換掉);404 / 403 不帶
 //   - Toast(申請送出的回饋;每個獨立 story root 掛一個 Toaster,toast.spec.md)
-// 閘:scripts/gates/browser/header-first-gap-invariant.mjs 的 appshell-full-page-404 / appshell-full-page-403(全域標頭底 → 狀態頂 = 2 × --layout-space-bottom、頁面唯一的 h1 = 狀態標題、有動作)。
+// 閘:scripts/gates/browser/header-first-gap-invariant.mjs 的 appshell-full-page-404 / -403 / -500(全域標頭底 → 狀態頂 = 2 × --layout-space-bottom、頁面唯一的 h1 = 狀態標題、有動作;載入失敗另驗標題上方有圖示)。
 
 /** 整頁狀態:主內容區沒有外框 → 貼上方、上下 2 × bottom(empty.spec.md「垂直定位」無框;主內容區只放它,DS 自動擺,不傳 placement);標題 titleAs="h1"(頁面上唯一的 h1)。 */
-function FullPageState({ title, description, action }: { title: string; description: string; action: React.ReactNode }) {
+function FullPageState({ icon, title, description, action }: UnreachableState) {
   return (
     <Empty
       titleAs="h1"
+      icon={icon}
       title={title}
       description={description}
       action={action}
@@ -720,15 +722,15 @@ function FullPageState({ title, description, action }: { title: string; descript
   )
 }
 
-/** 打不開的那一頁(側欄沒有這一項:404 是已刪除的專案、403 是別人的私人專案)—— 選中項 = 這個 id 時主內容區放整頁狀態、不放本頁標頭 */
+/** 打不開的那一頁(側欄沒有這一項:404 是已刪除的專案、403 是別人的私人專案、載入失敗是從連結打開的頁)—— 選中項 = 這個 id 時主內容區放整頁狀態、不放本頁標頭 */
 const UNREACHABLE = 'unreachable-page'
 
 /**
  * 打開一條連結卻到不了那一頁:全域標頭與 Menu 照常(還能去別的地方),主內容區只放整頁狀態。
- * 那一頁不存在 / 看不到 → 沒有本頁的標題與動作可放,主內容欄不放本頁標頭;狀態標題就是這一頁的 h1【AI 推導 2026-11-26】。
- * 從 Menu 或 404 的「回到 Dashboard」換頁後,回到一般頁面的樣子(本頁標頭 + 議題清單,同「主標頭佈局」那一則)。
+ * 那一頁不存在 / 看不到 / 沒載入 → 沒有本頁的標題與動作可放,主內容欄不放本頁標頭;狀態標題就是這一頁的 h1【AI 推導 2026-11-26】。
+ * 從 Menu、404 的「回到 Dashboard」或載入失敗的「重新載入」換頁後,回到一般頁面的樣子(本頁標頭 + 議題清單,同「主標頭佈局」那一則)。
  */
-function UnreachablePageShell({ state }: { state: (goTo: (id: string) => void) => { title: string; description: string; action: React.ReactNode } }) {
+function UnreachablePageShell({ state }: { state: (goTo: (id: string) => void) => UnreachableState }) {
   const [activeId, setActiveId] = React.useState<string>(UNREACHABLE)
   const [asideOpen, setAsideOpen] = React.useState(false)
   const [selected, setSelected] = React.useState<Issue | null>(ISSUES[0])
@@ -761,9 +763,10 @@ function UnreachablePageShell({ state }: { state: (goTo: (id: string) => void) =
   )
 }
 
-type UnreachableReason = 'deleted' | 'noAccess'
-/** 打不開的原因決定說明與下一步:不存在 → 帶人離開;存在但看不到 → 申請存取(empty.spec.md「整頁狀態」) */
-const UNREACHABLE_STATES: Record<UnreachableReason, (goTo: (id: string) => void) => { title: string; description: string; action: React.ReactNode }> = {
+type UnreachableReason = 'deleted' | 'noAccess' | 'loadFailed'
+type UnreachableState = { icon?: LucideIcon; title: string; description: string; action: React.ReactNode }
+/** 打不開的原因決定說明與下一步:不存在 → 帶人離開;存在但看不到 → 申請存取;沒載入 → 重新載入(empty.spec.md「整頁狀態」) */
+const UNREACHABLE_STATES: Record<UnreachableReason, (goTo: (id: string) => void) => UnreachableState> = {
   deleted: (goTo) => ({
     title: '找不到這個專案',
     description: '「舊版計費系統」可能已被刪除,或連結打錯了。請向分享連結的人確認,或回到 Dashboard 看你參與的專案。',
@@ -774,26 +777,38 @@ const UNREACHABLE_STATES: Record<UnreachableReason, (goTo: (id: string) => void)
     description: '「2027 年度預算」是私人專案,只有成員看得到。送出申請後,專案擁有者 Alan Chen 核准就會寄信通知你。',
     action: <Button variant="primary" onClick={() => toast({ variant: 'success', title: '已送出申請,Alan Chen 核准後會寄信通知你' })}>申請存取</Button>,
   }),
+  loadFailed: (goTo) => ({
+    icon: ServerCrash,
+    title: '這一頁載入不出來',
+    description: '伺服器沒有回應。請重新載入，還是不行就過幾分鐘再試。',
+    action: <Button variant="primary" onClick={() => goTo('dashboard')}>重新載入</Button>,
+  }),
 }
 
 export const FullPageNotFound: Story = {
-  name: '整頁打不開 — 已刪除或沒有權限',
+  name: '整頁打不開 — 已刪除、沒有權限或載入失敗',
   args: { reason: 'deleted' },
   argTypes: {
-    reason: { name: '打不開的原因', control: { type: 'radio', labels: { deleted: '專案已刪除', noAccess: '沒有權限' } }, options: ['deleted', 'noAccess'] },
+    reason: { name: '打不開的原因', control: { type: 'radio', labels: { deleted: '專案已刪除', noAccess: '沒有權限', loadFailed: '載入失敗' } }, options: ['deleted', 'noAccess', 'loadFailed'] },
   },
   parameters: {
     controls: { include: ['打不開的原因'] },
-    docs: { description: { story: '打開連結卻到不了那一頁時，保留全站導覽，主內容區說明原因和下一步。專案已刪除，提供「回到 Dashboard」。專案還在、只是沒有權限，提供「申請存取」。' } },
+    docs: { description: { story: '打開連結卻到不了那一頁時，保留全站導覽，主內容區說明原因和下一步。專案已刪除，提供「回到 Dashboard」。專案還在、只是沒有權限，提供「申請存取」。伺服器沒有回應，提供「重新載入」；圖示可以不放，也可以換成產品自己的插圖。' } },
   },
   render: ({ reason = 'deleted' }) => <UnreachablePageShell key={reason} state={UNREACHABLE_STATES[reason]} />,
 }
 
-// 只供量測(header-first-gap-invariant.mjs 量 403 那一種的上緣與唯一的 h1):讀者在「整頁打不開」切換「打不開的原因」
+// 下面兩則只供量測(header-first-gap-invariant.mjs 量 403、載入失敗的上緣與唯一的 h1):讀者在「整頁打不開」切換「打不開的原因」
 export const FullPageNoAccess: Story = {
   name: '整頁 403 — 沒有權限的私人專案',
   tags: ['test-only'],
   render: () => <UnreachablePageShell state={UNREACHABLE_STATES.noAccess} />,
+}
+
+export const FullPageLoadFailed: Story = {
+  name: '整頁載入失敗 — 伺服器沒有回應',
+  tags: ['test-only'],
+  render: () => <UnreachablePageShell state={UNREACHABLE_STATES.loadFailed} />,
 }
 
 // ── AI agent(第四區)──────────────────────────────────────────────────────────
