@@ -33,7 +33,7 @@ benchmark:
 | 場景 | 改用 | 原因 |
 |------|------|------|
 | 對單一 item 操作 | Inline Action(item-anatomy)| 單項操作不該升 batch toolbar |
-| 整頁或整張表單的主要動作(儲存 / 送出 / 發布)| 一般 `Button`,放哪照 `../Dialog/dialog.spec.md`「Footer 按鈕」 | 跟選了哪幾列無關 |
+| 整頁或整張表單的主要動作(儲存 / 送出)| 一般 `Button`,放哪照 `../Dialog/dialog.spec.md`「Footer 按鈕」 | 跟選了哪幾列無關 |
 | 永遠顯示的 toolbar(filter / sort / search)| Action Bar pattern + Toolbar | 不依賴 selection,沒「批次」語意 |
 | 系統 notification | Toast / Alert(怎麼選 → `../Alert/alert.spec.md`「與 Toast / Notice 的分界」) | 通知 ≠ batch action |
 

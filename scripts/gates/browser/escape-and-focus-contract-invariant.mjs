@@ -5573,7 +5573,7 @@ async function runChecks(page, only) {
   check('F-unfavorite-page', 'contract', '「混合內容」取消收藏目前頁面(最後一項)→ 換到上一項;拿掉別項 → 頁面不動;清空 → Inbox;每一步標頭 = 選中項、主區有表格(修前整頁空白)',
     unfav.map((r) => r.title).join() === '對帳批次,對帳批次,Inbox' && unfav.every((r) => r.current === r.title && r.main > 0), unfav)
   check('F-unfavorite-focus', 'contract', '「混合內容」取消收藏 → 焦點到上一列 / 下一列 / 清空時 Inbox(修前掉到 body)',
-    unfav.map((r) => r.active).join() === 'BUTTON:對帳批次,BUTTON:對帳批次,BUTTON:Inbox', unfav)
+    unfav.map((r) => r.active).join() === 'BUTTON:對帳批次,BUTTON:對帳批次,BUTTON:Inbox, 12 unread', unfav)
 
   // ── F-rename(AgentPanel 改名對話框走 useFormValidation)──
   const RENAME_BTN = '[data-history-row-actions] button[aria-label="改名"]'
