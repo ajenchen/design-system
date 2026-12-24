@@ -387,12 +387,12 @@ async function runPressChecks() {
   await page.keyboard.press('End'); await page.keyboard.type('x'); await settle('E9 打字')
   await pressOn('again', 'E9')
   const back = await field('press', 'E9')
-  if (!back.focus) throw new Instrument(`E9:按「再改一次」之後焦點不在輸入框:${J(back)}`)
-  ck('E9', '焦點回到欄位 → 沒有紅框與說明', !back.error && back.lines.length === 0, J(back))
+  ck('E9', '按得到、焦點回到欄位 → 沒有紅框與說明', back.focus && !back.error && back.lines.length === 0, J(back))
   // E10:外部換值 —— 先換成網址(切回連結),再從鉛筆進來打錯、換成另一個網址
   await pressOn('company', 'E10 第一次換值')
   const first = await pressState()
-  if (first.link !== 'https://www.acme.com') throw new Instrument(`E10 前置:外部給了網址卻沒切回連結:${J(first)}`)
+  ck('E10', '按著時外部換值(空欄打錯後):新的網址照收、切回連結、沒有補報的錯', first.link === 'https://www.acme.com' && first.errors === 0, J(first))
+  if (first.link == null) return // 沒有連結就沒有鉛筆,第二段走不到(上一條已經紅)
   const pencil = await page.evaluate(() => {
     const el = [...document.querySelectorAll('[data-eti="press"] button')].find((b) => !b.hasAttribute('data-eti-press'))
     if (!el) return null
@@ -404,7 +404,7 @@ async function runPressChecks() {
   await page.keyboard.press('Control+A'); await page.keyboard.type(TYPED_DRAFT); await settle('E10 打字')
   await pressOn('company', 'E10 第二次換值')
   const swapped = await pressState()
-  ck('E10', '打錯後外部換值:新的網址照收、切回連結、沒有補報的錯', swapped.link === 'https://www.acme.com/work' && swapped.errors === 0, J(swapped))
+  ck('E10', '按著時外部換值(從鉛筆進來改錯後):新的網址照收、切回連結、沒有補報的錯', swapped.link === 'https://www.acme.com/work' && swapped.errors === 0, J(swapped))
 }
 
 // ── C 組:字數計數(field-controls.spec.md「字數計數」;2026-11-26 C7 user 點選「A:放在說明那一行的右端(「12 / 100」);沒有說明時那一行只有計數」)──

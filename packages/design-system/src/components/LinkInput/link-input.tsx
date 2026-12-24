@@ -420,7 +420,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     const [editing, setEditing] = React.useState(false)
     const [localValue, setLocalValue] = React.useState(value ?? '')
     const [localError, setLocalError] = React.useState(false)
-    // 指標按著時離開的:紅框與說明等這一下按完才出現(form-validation.spec.md 規則 2 的延後;同表單 hook、字數上限)。當場出現的話,
+    // 指標按著時離開的:紅框與說明等這一下按完才出現(link-input.spec.md「驗證」第 1 點 = form-validation.spec.md 規則 2;同表單 hook、字數上限)。當場出現的話,
     // 多出來的那一行把下面的按鈕往下推,放開時指標已經不在按鈕上,這一下就落空(BL-1026)。延後的只有畫面:判定(localError)、
     // onInvalidChange 照舊當場 —— 送出鈕的 click 要知道這格不合法,外部換值與 Esc 也照「已經打錯」處理
     const [errorHeld, setErrorHeld] = React.useState(false)
