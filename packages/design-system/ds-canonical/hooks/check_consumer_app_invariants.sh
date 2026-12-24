@@ -1878,7 +1878,7 @@ if grep -q '^C35:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - 會蓋住內容的一層(sticky / fixed / absolute)用了 bg-surface($(_JSX_LIST C35))→ 深色的 bg-surface 是半透明,底下的字會透上來,淺色看不出來。換成不透明的底:黏住的列站在頁面上 → bg-canvas;站在 bg-surface 的容器裡 → bg-canvas bg-[image:linear-gradient(var(--surface),var(--surface))];浮在內容上的一塊 → bg-surface-raised(color.spec.md「Surface 分層」)。\n"
 fi
 if grep -q '^C36:' <<<"$JSX_RULE_HITS"; then
-  VIOLATIONS="${VIOLATIONS}  - 附件沒接點擊,點了沒反應、檔案打不開($(_JSX_LIST C36))→ 接 onClick,預設用 <FileViewer> 打開(file-item.spec.md「surface=\"form\"」Row-click);只給 onDownload 不夠,沒有 status 時元件不畫下載鈕。上傳中的列給 status。\n"
+  VIOLATIONS="${VIOLATIONS}  - 附件沒接點擊,點了沒反應、檔案打不開($(_JSX_LIST C36))→ 接 onClick,預設用 <FileViewer> 打開(file-item.spec.md「表單 / 訊息附件」Row-click);只給 onDownload 不夠,沒有 status 時元件不畫下載鈕。上傳中的列給 status。\n"
 fi
 if grep -q '^C31:' <<<"$JSX_RULE_HITS" && ! grep -q '@form-validation-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 送出時欄位沒填用 Toast 擋($(_JSX_LIST C31))→ 欄位錯誤顯示在欄位下方(Field error),不用 Toast(toast.spec.md「何時不用」欄位級驗證錯誤;form-validation.spec.md「需要填的欄位只有一個」行為「按下時在欄位下方顯示錯誤…不用 Toast」);用 useFormValidation 接 Field。伺服器回錯、送出成功的 Toast 不在此列。特例 → @form-validation-ok: <rationale>\n"
