@@ -4,6 +4,7 @@
 // @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的上下留白 「又寫死上下留白、有分隔線卻用沒有分隔線的公式、左右借 `--field-px`、名單裡有說明的列頭像不是 `mode="block"`」
 // @implements packages/design-system/src/tokens/token-system.spec.md#產品可以改到 DS 元件的哪裡(2026-12-22) 「(a) 它靠 `data-*` 或 `role` 選,而且已安裝的 DS 會寫這個屬性、你的程式沒有;或 (b) class 掛在 DS 元件上,用標籤名往下選,而你沒有放任何元素進去。」
 // @implements packages/design-system/src/tokens/token-system.spec.md#產品可以改到 DS 元件的哪裡(2026-12-22) 「(去掉這類套話後至少要剩 6 個不同的字,英文一個詞算 3 個)」
+// @implements packages/design-system/src/components/Button/button.spec.md#Variant — 視覺強調等級 「關閉、Close 只給離開用」
 // scripts/lint-ds-internal-imports.mjs — guard against importing DS internal paths
 //
 // Rule: consumer apps should only import from public DS surface:
@@ -864,7 +865,7 @@ export function findConsumerUiIssues(file, content, loadParser = () => requireTo
       if (marker?.reason && !marker.used) {
         marker.used = true
         onFooterExemption?.({ line, reason: marker.reason })
-      } else add(button, 'footer-cancel-variant', '頁尾取消、返回或關閉鈕請明寫 variant="tertiary"，一般文字鈕也可省略。例外用 @footer-cancel-variant-ok: 加具體理由，限同一行或正上方一行。')
+      } else add(button, 'footer-cancel-variant', '頁尾的取消、返回、關閉鈕:只是離開 → 寫 variant="tertiary"(一般文字鈕也可以不寫);代表做完了(流程最後一步)→ 留著 primary,字改成「完成」「Done」「知道了」(button.spec.md「離開、做完、往前」)。例外用 @footer-cancel-variant-ok: 加具體理由,限同一行或正上方一行。')
       return
     }
   }
@@ -1201,7 +1202,7 @@ export function findPlainMistakes(file, content, loadParser = () => requireTool(
       }
       if (ds && (icons.has(tag(o)) || /^(?:Start|End)?Icon$/.test(tag(o)))) { // <Icon>:從參數拿到的圖示元件
         const px = iconPx(o)
-        if (px % 2) add(n, 'icon-odd-size', `圖示 ${px}px 不在 DS 的尺寸上(12 / 14 / 16 / 20…都是偶數),放進偶數高的列會差半個像素。改成最近的那一檔。`)
+        if (px % 2) add(n, 'icon-odd-size', `圖示 ${px}px 是奇數,放進偶數高的列會差半個像素。一般圖示只有 16 與 20,改成其中一個;控件裡的勾、減、叉用 10 或 12(ui-dev-rules.md「Icon size 來源分層規則」)。`)
         // 一般圖示只有 16、20 兩檔;32 以上是插圖(ui-dev-rules.md「Icon size 來源分層規則」)。只管 DS 自己的檔案,產品可以用 24。
         else if (px === 18 || (px > 20 && px < 32)) add(n, 'icon-off-scale', `${/\bsize\b|\b[wh]-/.test(o.attributes.getText(source)) ? `圖示 ${px}px ` : '圖示沒寫大小就是 lucide 預設的 24px,'}不是 DS 的尺寸:一般圖示只有 16 與 20,改成其中一個。`)
       }
