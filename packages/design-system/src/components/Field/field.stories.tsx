@@ -737,7 +737,7 @@ export const FormValidation: Story = {
       <ExampleSection
         className="max-w-80"
         title="更新專案設定"
-        description="修改後才能儲存。試著把名稱改成「產品路線圖 Q3」再儲存，查看名稱重複的提示。按「還原」會把兩欄都改回上次儲存的值，在欄位裡按 Escape 只改回那一欄。"
+        description="修改後才能儲存。試著把名稱改成「產品路線圖 Q3」再儲存，查看名稱重複的提示。按「還原」改回全部，Escape 只改回一欄。"
       >
         <UpdateProjectSettingsForm />
       </ExampleSection>

@@ -105,6 +105,7 @@ export const ImmediateVsSubmitRule: Story = {
     const [draft, setDraft] = React.useState('electronics')
     // 儲存 = 寫回並跳 Toast;還原 = 回到上次儲存的值;沒改過時兩顆都停用(稽核 L048:讓兩種時機的差別真的看得出來)
     const [savedCategory, setSavedCategory] = React.useState('electronics')
+    const dirty = draft !== savedCategory
     const [looseDraft, setLooseDraft] = React.useState('electronics')
     return (
       <TutorialPage>
@@ -129,8 +130,8 @@ export const ImmediateVsSubmitRule: Story = {
               <Select options={categoryOptions} value={draft} onChange={setDraft} />
             </Field>
             <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
-              <Button variant="primary" disabled={draft === savedCategory} onClick={() => { setSavedCategory(draft); toast({ variant: 'success', title: '商品分類已儲存' }) }}>儲存</Button>
-              <Button variant="tertiary" disabled={draft === savedCategory} onClick={() => setDraft(savedCategory)}>還原</Button>
+              <Button variant="primary" disabled={!dirty} onClick={() => { setSavedCategory(draft); toast({ variant: 'success', title: '商品分類已儲存' }) }}>儲存</Button>
+              <Button variant="tertiary" disabled={!dirty} onClick={() => setDraft(savedCategory)}>還原</Button>
             </ButtonGroup>
           </div>
           <ExampleCaption>已儲存的分類為 {categoryOptions.find((item) => item.value === savedCategory)?.label}</ExampleCaption>
