@@ -1633,6 +1633,7 @@ const sidebarMenuButtonVariants = cva(
     "group-has-[[data-sidebar=menu-action][data-hover-reveal]]/menu-item:group-hover/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
     "group-has-[[data-sidebar=menu-action][data-hover-reveal]]/menu-item:group-has-[:focus-visible:not([data-pointer-focus])]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
     "group-has-[[data-sidebar=menu-action][data-hover-reveal][aria-haspopup][aria-expanded=true]]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
+    "group-has-[[data-sidebar=menu-action][data-hover-reveal][aria-busy=true]]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
     // 列裡放了 SidebarMenuBadge(同樣絕對定位在列尾)→ 同一條讓出:loose + 徽章寬 + loose(2026-12-03 BL-067;徽章寬由徽章自己量、寫在列上,
     // 見 SidebarMenuBadgeWidthContext;量到之前 0 —— 徽章掛上時就量,畫面更新前定案)。修前不讓,徽章壓在長標籤上。
     "group-has-[[data-sidebar=menu-badge]]/menu-item:pr-[calc(var(--layout-space-loose)+var(--sidebar-menu-badge-w,0px)+var(--layout-space-loose))]",
@@ -1881,6 +1882,7 @@ const SidebarMenuButton = React.forwardRef<
             "group-hover/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
             "group-has-[:focus-visible:not([data-pointer-focus])]/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
             "group-has-[[data-hover-reveal]_[aria-haspopup][aria-expanded=true]]/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
+            "group-has-[[data-hover-reveal]_[aria-busy=true]]/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
           ],
           className,
         )}

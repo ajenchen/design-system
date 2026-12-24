@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
   Folder, FileText, Plus, MoreVertical,
   User, LogOut, Settings, StarOff,
-  Users, Bell, CreditCard,
+  Users, Bell, CreditCard, Mail, Calendar, RefreshCw,
 } from 'lucide-react'
 import {
   SidebarProvider,
@@ -872,6 +872,57 @@ export const MixedContent: Story = {
       </SidebarProvider>
     )
   },
+}
+
+// ── 重新同步一列(inline-action.spec.md「處理中」)────────────────────
+const CONNECTED_SERVICES = [
+  { id: 'mailbox', label: '公司信箱', icon: Mail },
+  { id: 'team-calendar', label: '團隊行事曆', icon: Calendar },
+  { id: 'drive', label: '雲端資料夾', icon: Folder },
+]
+const SYNC_DELAY = 2500
+const SyncServices = () => {
+  const [syncing, setSyncing] = React.useState<string[]>([])
+  const start = (id: string, label: string) => {
+    setSyncing((prev) => [...prev, id])
+    setTimeout(() => { setSyncing((prev) => prev.filter((x) => x !== id)); toast({ variant: 'success', title: `「${label}」已同步` }) }, SYNC_DELAY)
+  }
+  return (
+    <SidebarProvider defaultActiveId="mailbox">
+      <Sidebar collapsible="icon">
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupLabel>連接的服務</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {CONNECTED_SERVICES.map((s) => (
+                  <SidebarMenuItem key={s.id}>
+                    <SidebarMenuButton
+                      id={s.id}
+                      startIcon={s.icon}
+                      tooltip={s.label}
+                      actionsReveal="hover"
+                      inlineActions={[{ icon: RefreshCw, label: '重新同步', loading: syncing.includes(s.id), onClick: () => start(s.id, s.label) }]}
+                    >
+                      {s.label}
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+      </Sidebar>
+      <PageContent title="待處理議題"><PendingIssuesView /></PageContent>
+      <Toaster />
+    </SidebarProvider>
+  )
+}
+
+export const RowSync: Story = {
+  name: '重新同步一列',
+  parameters: { docs: { description: { story: '滑過「團隊行事曆」，按「重新同步」，那顆按鈕會原地轉圈。移開滑鼠它也不會消失，做完才收起來。' } } },
+  render: () => <SyncServices />,
 }
 
 // ── 3. Offcanvas 模式 ─────────────────────────────────────────────────────

@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#互動狀態 「**滑過才出現的 trigger(`ItemSuffix hoverReveal`)在浮層開著時也維持看得見**:指標離開那一列,⋯ 不消失」
 // @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#互動狀態 「`ItemInlineActionButton` 認自己身上的 `aria-haspopup` + `aria-expanded="true"`」
+// @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#互動狀態 「**原位換成轉圈**:圖示換成同大小的 `CircularProgress`,位置不動」
+// @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#互動狀態 「**滑過才出現的,轉圈時常駐**,做完才恢復滑過才出現」
+// @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#互動狀態 「**從 ⋯ 選單按的 → 選單關上後由那顆 ⋯ 轉圈**」
 // ═══════════════════════════════════════════════════════════════════════════
 // 滑過才出現的列尾動作,在它自己開的選單開著時不消失(BL-173,2026-12-02)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -30,12 +33,16 @@
 //   浮層類(選單、浮層、對話框、懸浮卡片)開著 = 滑過的樣子;就地展開(Collapsible)開著 = 靜止的樣子(對照:不可誤套)。
 //   「該是什麼顏色」用同一顆真的滑過去量,不寫死 token。
 //
+// 第三題(2026-12-24,BL-970):列尾按鈕做的事還在跑(同 spec「處理中」)。側欄直接按那一顆、樹從 ⋯ 選單按,各一:
+//   真的按下去 → 圖示原位換成同大小的轉圈、列首圖示與文字不動 → 再按沒反應 → 指標離開仍看得見、文字讓位 → 做完圖示回來、按鈕收起。
+//
 // Run: `node scripts/gates/browser/hover-reveal-open-menu-invariant.mjs [--selftest]`(要 storybook-static)
 //
 // @gate-contract
 //   保證: ItemSuffix hoverReveal 的列尾動作(側欄最愛、樹的列上動作)在它自己開的選單開著時,指標離開列仍看得見(opacity 1);
 //         選單被指標關掉、指標不在列上時照舊藏起來(opacity 0);被 Esc 關掉時焦點回 ⋯、是鍵盤焦點、⋯ 看得見(opacity 1)。
 //         行內小鈕開著自己的選單 / 浮層 / 對話框 / 懸浮卡片時維持滑過的底色與字色,關掉就恢復;就地展開(Collapsible)的不套。
+//         列尾按鈕處理中:圖示原位換成轉圈、按不動、指標離開仍看得見,做完恢復。
 //   紅: --selftest 判定表:修前形狀(選單開著、指標離開 → 0)、一直亮(指標關掉後仍 1)、Esc 後焦點沒回 ⋯、Esc 後焦點在 ⋯ 卻藏起來、量不到,各必紅;
 //       第二題:開著沒維持(拿掉 item-anatomy.tsx 那兩條 class 的形狀)、就地展開誤套、關掉後沒恢復、滑過看不出差別、沒打開、少一顆,各必紅;
 //       天然對照組 = 830ff4b6 的建置(SUFFIX_HOVER_REVEAL_BY_GROUP 還沒有開著那一條)主判定 H1 兩格紅;
@@ -104,8 +111,45 @@ const HELD_TABLE = [
   ['觸發鈕:沒打開', [HELD({ opened: false }), FLAT()], false],
   ['觸發鈕:少一顆', [HELD()], false],
 ]
+/** 第三題:列尾按鈕處理中。x 都是相對列左緣的位置;away = 指標已離開那一列 */
+export function judgeBusy(rows, expected) {
+  const bad = []
+  if (!Array.isArray(rows) || rows.length !== expected) return [`處理中:量到 ${rows?.length ?? 0} 顆(應 ${expected})`]
+  const near = (a, b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= 0.5
+  for (const { name, before, busy, away, again, after } of rows) {
+    if (!before || !busy || !away || !after) { bad.push(`${name}:沒量到(${!before ? '按之前' : !busy ? '按下後沒有變成處理中' : !away ? '移開後' : '做完後沒有恢復'})`); continue }
+    if (before.spinner) bad.push(`${name}:還沒按就在轉圈`)
+    if (!busy.spinner || busy.icon) bad.push(`${name}:圖示沒有原位換成轉圈`)
+    else if (!near(busy.spinner, before.icon) || !near(busy.x, before.x)) bad.push(`${name}:轉圈(x ${busy.x}、寬 ${busy.spinner})跟原本的圖示(x ${before.x}、寬 ${before.icon})不同位置或不同大小`)
+    if (!busy.rowIcon || !near(busy.labelX, before.labelX)) bad.push(`${name}:列首圖示或文字動了`)
+    if (!(away.opacity === 1 && away.width >= before.icon - 0.5)) bad.push(`${name}:指標離開後看不到轉圈(透明度 ${away.opacity}、寬 ${away.width})`)
+    if (!away.clear) bad.push(`${name}:指標離開後文字沒有讓位給轉圈`)
+    if (again !== 0) bad.push(`${name}:處理中還按得動(又觸發 ${again} 次)`)
+    if (after.spinner || !after.icon) bad.push(`${name}:做完後圖示沒回來`)
+    if (after.opacity !== 0) bad.push(`${name}:做完後指標不在列上,按鈕沒收起來(透明度 ${after.opacity})`)
+  }
+  return bad
+}
+const LOOK = (o = {}) => ({ x: 200, icon: 16, spinner: 0, labelX: 40, rowIcon: true, opacity: 1, width: 16, clear: true, ...o })
+const BUSY = (o = {}) => ({ name: '側欄', before: LOOK(), busy: LOOK({ icon: 0, spinner: 16 }), away: LOOK({ icon: 0, spinner: 16 }), again: 0, after: LOOK({ opacity: 0, width: 0 }), ...o })
+const BUSY_TABLE = [
+  ['處理中:正確形狀', [BUSY(), BUSY()], true],
+  ['處理中:按了沒有任何變化(修前形狀)', [BUSY({ busy: null, away: null }), BUSY()], false],
+  ['處理中:指標離開轉圈就消失', [BUSY({ away: LOOK({ icon: 0, spinner: 16, opacity: 0, width: 0 }) }), BUSY()], false],
+  ['處理中:文字沒有讓位', [BUSY({ away: LOOK({ icon: 0, spinner: 16, clear: false }) }), BUSY()], false],
+  ['處理中:轉圈比圖示大', [BUSY({ busy: LOOK({ icon: 0, spinner: 20 }) }), BUSY()], false],
+  ['處理中:換掉的是列首圖示', [BUSY({ busy: LOOK({ icon: 0, spinner: 16, rowIcon: false }) }), BUSY()], false],
+  ['處理中:還按得動', [BUSY({ again: 1 }), BUSY()], false],
+  ['處理中:做完還在轉', [BUSY({ after: LOOK({ icon: 0, spinner: 16 }) }), BUSY()], false],
+  ['處理中:少一顆', [BUSY()], false],
+]
 function selftest() {
   let f = 0
+  for (const [name, rows, want] of BUSY_TABLE) {
+    const pass = judgeBusy(rows, 2).length === 0
+    if (pass !== want) f++
+    console.log(`${pass === want ? '✓' : '✗'} selftest「${name}」→ 判${pass ? '綠' : '紅'}(應${want ? '綠' : '紅'})`)
+  }
   for (const [name, rows, want] of HELD_TABLE) {
     const pass = judgeHeld(rows, 2).length === 0
     if (pass !== want) f++
@@ -165,6 +209,30 @@ const HELD_CASES = [
   { name: '分頁上的小鈕', id: 'design-system-components-tabs-展示--with-suffix', trigger: '#storybook-root button[aria-label="更多選項"]', how: 'click', hold: true },
   { name: '側欄收藏列的 ⋯(外包提示)', id: CASES[0].id, trigger: CASES[0].trigger, how: 'click', hold: true },
 ]
+// 第三題:side = 直接按那一顆;tree = 從 ⋯ 選單按,由 ⋯ 轉圈
+const BUSY_CASES = [
+  { name: '側欄列尾按鈕', id: 'design-system-components-sidebar-展示--row-sync', row: '[data-sidebar="menu-item"]', text: '團隊行事曆', button: '重新同步', menuItem: null },
+  { name: '樹的列尾 ⋯', id: 'design-system-components-treeview-展示--row-sync', row: '[data-tree-row]', text: '場地報價', button: '更多操作', menuItem: '重新同步' },
+]
+// 頁內量尺:等那顆按鈕變成 want 的那一格就量(不靠固定等待搶在做完之前)。轉圈一直在轉 → 量 offsetWidth,不量旋轉中的外框
+const busyLook = (c, want) => pg.waitForFunction(({ row, text, button, want }) => {
+  const el = [...document.querySelectorAll(`#storybook-root ${row}`)].filter((r) => r.textContent.includes(text)).pop()
+  const btn = el?.querySelector(`button[aria-label="${button}"]`)
+  if (!btn || (btn.getAttribute('aria-busy') === 'true') !== want) return null
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  let node = walker.nextNode()
+  while (node && !node.data.includes(text)) node = walker.nextNode()
+  const range = document.createRange(); range.selectNodeContents(node)
+  // 讓位看的是放文字的那個框(短名稱本來就碰不到按鈕,量字會永遠過)
+  const label = range.getBoundingClientRect(), box = node.parentElement.getBoundingClientRect(), left = el.getBoundingClientRect().left, b = btn.getBoundingClientRect()
+  let opacity = 1, width = b.width
+  for (let n = btn; n && n !== el; n = n.parentElement) { opacity = Math.min(opacity, Number(getComputedStyle(n).opacity)); if (getComputedStyle(n).overflowX === 'hidden') width = Math.min(width, n.getBoundingClientRect().width) }
+  return {
+    x: b.left - left, icon: btn.querySelector('svg.lucide')?.getBoundingClientRect().width ?? 0, spinner: btn.querySelector('.animate-spin')?.offsetWidth ?? 0,
+    labelX: label.left - left, rowIcon: [...el.querySelectorAll('svg.lucide')].some((s) => !s.closest('button[aria-label]') && !/chevron/.test(s.getAttribute('class'))),
+    opacity, width, clear: box.right <= b.left + 0.5,
+  }
+}, { row: c.row, text: c.text, button: c.button, want }, { timeout: 8000, polling: 'raf' }).then((h) => h.jsonValue(), () => null)
 const lookOf = (sel) => pg.evaluate((s) => {
   const el = document.querySelector(s)
   return el ? { bg: getComputedStyle(el.querySelector(':scope > span')).backgroundColor, fg: getComputedStyle(el).color } : null
@@ -173,7 +241,36 @@ const expanded = (sel, how) => pg.evaluate(([s, h]) => { const el = document.que
 
 const rows = []
 const heldRows = []
+const busyRows = []
 try {
+  for (const c of BUSY_CASES) {
+    await openStory(pg, `${sv.origin}/iframe.html?id=${c.id}&viewMode=story`, { waitFor: `#storybook-root ${c.row}`, settleFrames: 6, notFound: sv.notFound })
+    const row = pg.locator(`#storybook-root ${c.row}`).filter({ hasText: c.text }).last()
+    const button = row.locator(`button[aria-label="${c.button}"]`)
+    await row.hover()
+    await frames()
+    const before = await busyLook(c, false)
+    const pressedAt = Date.now()
+    await button.click()
+    if (c.menuItem) await pg.getByRole('menuitem', { name: c.menuItem }).click()
+    await row.hover()
+    const busy = await busyLook(c, true)
+    // 再按一次(不等可按:它就是要按不動)。算完成通知的則數:多一則 = 又觸發了
+    if (busy) await button.click({ force: true })
+    const pressGap = Date.now() - pressedAt
+    const reopened = c.menuItem ? await pg.locator('[role="menu"][data-state="open"]').count() : 0
+    // 鍵盤焦點也會讓它出現:移開指標前先把焦點拿掉,量到的才是「處理中」那一條
+    await pg.evaluate(() => document.activeElement?.blur())
+    await pg.mouse.move(1270, 790)
+    await frames()
+    const away = busy ? await busyLook(c, true) : null
+    const after = away ? await busyLook(c, false) : null
+    if (after) { await frames(); after.opacity = (await busyLook(c, false))?.opacity }
+    // 真的又觸發的話,第二則通知會晚「兩次按的間隔」才出來:等過那段再數
+    await pg.waitForTimeout(pressGap + 300)
+    const toasts = await pg.locator('[data-sonner-toast]').filter({ hasText: `「${c.text}」已同步` }).count()
+    busyRows.push({ name: c.name, before, busy, away, again: reopened + (after ? toasts - 1 : 0), after })
+  }
   for (const c of HELD_CASES) {
     await openStory(pg, `${sv.origin}/iframe.html?id=${c.id}&viewMode=story`, { waitFor: c.trigger, settleFrames: 6, notFound: sv.notFound })
     const away = async () => { await pg.mouse.move(1270, 790); await frames() }
@@ -248,9 +345,9 @@ try {
   await br.close(); await sv.stop(); process.exit(1)
 }
 await br.close(); await sv.stop()
-const bad = [...judge(rows), ...judgeHeld(heldRows, HELD_CASES.length)]
+const bad = [...judge(rows), ...judgeHeld(heldRows, HELD_CASES.length), ...judgeBusy(busyRows, BUSY_CASES.length)]
 console.log(JSON.stringify(rows))
-for (const r of heldRows) console.log(JSON.stringify(r))
+for (const r of [...heldRows, ...busyRows]) console.log(JSON.stringify(r))
 for (const b of bad) console.log(`✗ ${b}`)
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(選單開著時列尾 ⋯ 不消失;指標關掉後照舊藏起來;Esc 關掉後焦點回 ⋯、看得見;觸發鈕開著時維持滑過的樣子,就地展開的不套)')
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(選單開著時列尾 ⋯ 不消失;指標關掉後照舊藏起來;Esc 關掉後焦點回 ⋯、看得見;觸發鈕開著時維持滑過的樣子,就地展開的不套;列尾按鈕處理中原地轉圈、不消失)')
 process.exit(bad.length ? 1 : 0)

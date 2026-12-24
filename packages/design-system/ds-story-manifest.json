@@ -7,7 +7,7 @@
       "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md(元件與範例的母集)",
       "產品端:@qijenchen/design-system/ds-story-manifest.json(範本 README「Before composing a DS component」)"
     ],
-    "generatedAt": "2026-12-23T22:36:18.717Z"
+    "generatedAt": "2026-12-24T01:31:11.552Z"
   },
   "components": {
     "accordion": {
@@ -1582,6 +1582,7 @@
           "design-system-components-sidebar-展示--nav-count-badge",
           "design-system-components-sidebar-展示--nav-badge-truncation-probe",
           "design-system-components-sidebar-展示--mixed-content",
+          "design-system-components-sidebar-展示--row-sync",
           "design-system-components-sidebar-展示--offcanvas",
           "design-system-components-sidebar-展示--integration-sidebar",
           "design-system-components-sidebar-展示--in-page-sub-nav",
@@ -1893,6 +1894,7 @@
           "design-system-components-treeview-展示--with-checkbox-keyboard-contract",
           "design-system-components-treeview-展示--row-actions-keyboard-contract",
           "design-system-components-treeview-展示--row-actions",
+          "design-system-components-treeview-展示--row-sync",
           "design-system-components-treeview-展示--delete-handoff",
           "design-system-components-treeview-展示--rows-arrive-late",
           "design-system-components-treeview-展示--empty-folder-accepts-items",
@@ -1957,5 +1959,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1005
+  "totalStories": 1007
 }

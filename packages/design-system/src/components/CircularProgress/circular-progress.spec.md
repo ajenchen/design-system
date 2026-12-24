@@ -48,7 +48,7 @@ benchmark:
 
 選哪一種先看上一段。確定用轉圈時,放的地方決定誰來畫:
 
-- **Button**:傳 `loading`,它自己畫。Inline Action 沒有 loading,由那一列表示(`../../patterns/element-anatomy/inline-action.spec.md`「互動狀態」)
+- **Button**:傳 `loading`,它自己畫。側欄、樹列尾的小按鈕同樣傳 `loading`(`../../patterns/element-anatomy/inline-action.spec.md`「互動狀態」)
 - **欄位**(Input / Select / Combobox / PeoplePicker):傳 `loading={true}`。欄位**保持可編輯**,讀取時仍能繼續改;轉圈在尾端、帶 `aria-busy="true"`,與 `endAction` 互斥(`field-controls.spec.md`「Loading state」,[Ant 的做法](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/index.en-US.md#L126))
 - **表格格內 / 列上的局部進度**(這一格正在儲存或抓資料):自己放,16–20
 - **行內的小進度**(倒數計時、只剩圖示寬度的儲存格裡的完成 %;檔案上傳走 `FileItem`):自己放,傳 `value`

@@ -6,6 +6,7 @@ import {
   Folder, FileText, FileCode, Image, Settings,
   MoreVertical, Plus, Trash2, Link2, Copy,
   type LucideIcon,
+  RefreshCw,
 } from 'lucide-react'
 import { TreeView, TreeItem, TreeItemMoveItems } from './tree-view'
 import type { StepResult } from './tree-step-navigation'
@@ -868,6 +869,50 @@ export const RowActions: Story = {
     },
   },
   render: () => <RowActionsTree />,
+}
+
+// ── 從 ⋯ 選單重新同步(inline-action.spec.md「處理中」)────────────────────
+const SYNC_DELAY = 2500
+const SyncRowMenu = ({ name }: { name: string }) => {
+  const [syncing, setSyncing] = React.useState(false)
+  const sync = () => {
+    setSyncing(true)
+    setTimeout(() => { setSyncing(false); toast({ variant: 'success', title: `「${name}」已同步` }) }, SYNC_DELAY)
+  }
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <DropdownMenuTrigger asChild>
+          <TooltipTrigger asChild>
+            <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" loading={syncing} />
+          </TooltipTrigger>
+        </DropdownMenuTrigger>
+        <TooltipContent>更多操作</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem startIcon={RefreshCw} onClick={sync}>重新同步</DropdownMenuItem>
+        <DropdownMenuItem startIcon={Link2} onClick={() => toast({ variant: 'success', title: '已複製連結' })}>複製連結</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+export const RowSync: Story = {
+  name: '重新同步一列',
+  parameters: { docs: { description: { story: '滑過「場地報價」，從「更多操作」選「重新同步」。選單關上後，那顆按鈕會原地轉圈，做完才恢復。' } } },
+  render: () => (
+    <>
+      <Toaster />
+      <div className="w-[320px]">
+        <TreeView aria-label="春季活動檔案" defaultExpandedIds={['campaign']}>
+          <TreeItem id="campaign" icon={Folder} label="春季活動" inlineActionsSlot={<SyncRowMenu name="春季活動" />}>
+            <TreeItem id="signup" icon={FileText} label="報名表" inlineActionsSlot={<SyncRowMenu name="報名表" />} />
+            <TreeItem id="venue-quote" icon={FileText} label="場地報價" inlineActionsSlot={<SyncRowMenu name="場地報價" />} />
+          </TreeItem>
+        </TreeView>
+      </div>
+    </>
+  ),
 }
 
 // ── 刪除節點後焦點接力(2026-09-29 待辦總帳 N46「刪除 / 消失後焦點去下一項」)──────────
