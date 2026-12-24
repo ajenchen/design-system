@@ -75,6 +75,8 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
   const indicator = indicatorCellOf(list)
   const frameParent = frameParentOf(list)
   const reserveEl = row.getReserveEl?.(container) ?? null
+  // 只有一顆、搜尋框還沒打字(量尺裡只有插入點的空白)→ 這一顆留著,放不下就自己縮、讓出插入點;打了字才照多顆的規則讓位(收成「+1」)
+  const soleStays = totalCount === 1 && !reserveEl?.textContent?.trim()
   // 「+N」的字(單一文字節點,OverflowIndicator `OverflowCount`):量各個候選數字時改它、量完改回 React 給的字
   const countText = indicator?.querySelector('[data-overflow-count]')?.firstChild
   const countNode = countText && countText.nodeType === Node.TEXT_NODE ? countText as Text : null
@@ -130,6 +132,7 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
       //(**#3 fix 2026-05-04**:含第一顆 —— 一顆自己就太寬時 c = 0,全部進 +N)。
       // 決定本身是全 DS 一份的 decideCollapsedCount(收起順序 = 從尾端收,收起 k 顆時看得見前 n − k 顆):
       // 內容寬已經放不下的候選不量「+N」,所以只在邊界附近量一兩個數字(2026-11-27 前這裡是同一條規則的本地版本)
+      if (soleStays) return false // count 仍是 1
       let missing: number | null = null
       count = totalCount - decideCollapsedCount({
         count: totalCount,
@@ -156,7 +159,9 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
       // 2026-05-18 Round 5:可用寬以 CSS 變數交給 Tag 當上限(explicit length,避開 CSS Sizing 3 §5.2.1 cyclic percentage);
       // 有欄位內搜尋框時扣掉它的位:一顆長 Tag 截斷在搜尋框前面,不把它擠出去(只有一顆、它自己就比可用寬還寬時才真的起作用)。
       // 名字:Tag 的值 --tag-max-inline-size(tag.spec.md;2026-11-15 前叫 --combobox-tag-area-inline-size,稽核 P17)
-      container.style.setProperty('--tag-max-inline-size', `${Math.max(0, available - reserve)}px`)
+      const tagCap = Math.max(0, available - reserve)
+      container.style.setProperty('--tag-max-inline-size', `${tagCap}px`)
+      if (soleStays && tags[0]) tagW.set(tags[0], Math.min(prefix[1], tagCap)) // 記縮過之後的寬:觀察到的就是它,不必多量一趟
       // (2026-05-18 Round 5 曾在這裡加「最後一顆看得見的 Tag 右緣超出容器就再收一顆」的保險,防整數 / 小數混用的進位誤差。
       //  可用寬與 Tag 寬改成同一種小數單位之後,算式本身就是版面:不再需要事後量一次 —— 拿掉它也少一次強制版面。)
       // 2026-09-08:標籤列是 `flex-1 min-w-0`,容器夠窄時它會被壓到 0 寬,而「+N」在裁切容器內、會一起被裁掉 ——
@@ -356,11 +361,11 @@ function useOverflowCount({
   const [visibleCount, setVisibleCount] = React.useState(totalCount)
   const listId = React.useId()
   const rowRef = React.useRef<TagRow>({ totalCount, gap, getReserveEl, setVisibleCount, used: null })
-  // totalCount=1 fast path:single-tag case 直接 visible 不跑 measurement loop。
+  // totalCount=1 fast path:single-tag case 直接 visible 不跑 measurement loop(後面有欄位內搜尋框時照量:要替打的字讓位,見 `startFit` soleStays)。
   // (歷史:c90d029 曾移除此 bypass,後復原 — 移除會造成 narrow cell 1-selected 跑 unbounded Tag
   // measurement 後 visibleCount=0 → 顯 +1 indicator 而非 single tag,違反 PeoplePicker length===1
   // 走 PersonDisplay SSOT。)明確 unhide(從 length>1 降到 1 時可能殘留 hidden)。
-  const fixedCount = !enabled || totalCount === 0 ? totalCount : visibleCountOverride ?? (totalCount === 1 ? 1 : undefined)
+  const fixedCount = !enabled || totalCount === 0 ? totalCount : visibleCountOverride ?? (totalCount === 1 && !getReserveEl ? 1 : undefined)
 
   // 登記要在任何 layout effect 之前(見上方「表格格子裡的列一起量」);這時 ref 還沒接上,只記設定不碰 DOM
   React.useInsertionEffect(() => {

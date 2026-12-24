@@ -2,6 +2,7 @@
 // @font-independent: 每一格都拿當下量到的標籤寬、「+N」寬與空位算放不放得下,不假設字多寬;Combobox 填滿寬欄位另外逐 0.25px 掃過各種放得下 / 放不下的寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「以量測為基礎:計算可用寬度,依序放入 Tag,放不下的隱藏。**每一個輸入都量真的,不猜**」
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#欄位內搜尋框的寬度 「只有一顆也一樣讓位」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#禁止事項 「Tag 不可被外層 overflow-hidden 裁掉邊框——Tag 自身 shrink + 內部文字 truncate」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#寬度軸(width: fill / hug) 「三顆放得下就三顆都在,容器(`max-w-full`)真的放不下才收進「+N」」
  * @gate-contract
@@ -14,6 +15,7 @@
  *        (Dialog / Popover 開場 zoom-in-95 時量畫面上的寬會多收;--selftest (4) 量法換回畫面上的寬必紅)。
  *        標籤不被切:上面每一則範例的每一個欄位(單行只有一顆 / 多顆 / 換行 / 單選標籤,含 AgentPanel 附件列)在原寬、200、122px,
  *        原字與 24 個字的長字下,看得見的標籤右緣都不超出裝它的那一列、也不壓到同一列的圖示 —— 放不下由標籤自己縮、字省略。
+ *        只有一顆也讓位(BL-931):欄位內搜尋、只留一顆標籤、欄寬 122px —— 沒打字時標籤在、插入點看得見;打一個字,字看得全;字刪光標籤回來。
  *   紅: 任一格畫面違反 → 點名 story / 格子 / 第幾格 / 看得見幾顆 / +N / 空位多寬 / 下一顆要多寬,exit 1。
  *        建置裡有單行 Tag 列、卻不在 `STORIES` 清單裡的 story → 紅(清單漏了;清單只是「這些一定要有 Tag 列」的釘子,不是取樣)。
  *        0fe34e2e(修前)實跑:DataTable「專案排程全功能整合」標籤格 RDM-101 / RDM-105 點進編輯 —— 一般時序先畫一格空白、再畫「+2」才變對;
@@ -25,6 +27,7 @@
  *        (2) 真對照組 —— 在修好的建置上,RDM-101 編輯格疊一份修前那個畫面(Tag 區複製一份:收掉 backend、「+1」改成「+2」),逐格取樣必須在那一格紅;
  *        (3) 強制時序真的生效(被改走同一個工作的排程訊息 > 0),沒生效 = 儀器失效,不是綠。
  *        (5) 標籤改回不能縮(`flex-shrink: 0`,修前寫法)→ 只有一顆、換行、單選三種各自必紅(2026-12-23 修前 122px 時只有一顆的 18 顆切掉 15 顆)。
+ *        (6) 搜尋框要的寬不算數(量尺藏掉)→ 只有一顆那一段必紅(39f4f5f28 修前實跑:122px 時輸入框寬 0,打什麼都看不到)。
  *        story 沒渲染 / 等不到靜止 / 一格都沒取樣到 / 找不到要量的格子 / 清單裡的 story 沒有 Tag 列 / 掃描沒看到預期的三種狀態
  *        = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *
@@ -562,6 +565,43 @@ async function tagClip(page, label) {
   return { seen, bad, findings: bad.map((b) => `${label}:${CLIP_KINDS[b.kind]}的標籤「${b.text}」在欄寬 ${b.w ? `${b.w}px` : '原寬'}${b.long ? '、長字' : ''}時${b.over > ROOM_TOLERANCE_PX ? `右緣超出那一列 ${b.over}px(被切)` : ''}${b.icon ? '壓到同一列的圖示' : ''}`) }
 }
 
+/**
+ * 只有一顆標籤也讓位給打的字(2026-12-23,BL-931)。單行只有一顆原本不走「量完再收」那條路,欄位窄時標籤佔滿整列、輸入框寬 0。
+ * 一次量三步:還沒打字、打一個字、字刪光。`fits` 用輸入框自己的 scrollWidth 比看得見的寬,不靠量尺(對照組 (6) 就是把量尺藏掉)。
+ */
+export const SOLE_SEARCH = Object.freeze({ story: 'design-system-components-combobox-展示--searchable', label: '文章標籤(欄位內搜尋)', width: 122, typed: 'e' })
+/** @param {{ empty: object, typed: object, cleared: object }} m 每一步 { tags, plus, shown: 輸入框看得見的寬, need: 打的字的寬, tagW: 標籤沒讓位時的寬, row } */
+export function soleSearchProblems({ empty, typed, cleared }) {
+  if (!(empty.tagW + typed.need > typed.row)) throw new InstrumentError(`只有一顆:標籤 ${empty.tagW}px 和打的字 ${typed.need}px 一起也放得進 ${typed.row}px —— 不必讓位,什麼都沒驗到`)
+  const out = []
+  for (const [step, m] of [['還沒打字', empty], ['字刪光', cleared]]) if (m.tags !== 1 || m.plus || m.shown < 1) out.push(`${step}:標籤 ${m.tags} 顆${m.plus ? `、「${m.plus}」` : ''}、輸入框露出 ${m.shown}px(標籤要留著、自己縮,讓出插入點)`)
+  if (typed.shown + 1 < typed.need) out.push(`打了字:字寬 ${typed.need}px,輸入框只露出 ${typed.shown}px —— 看不到自己打的字`)
+  return out
+}
+async function soleSearch(page) {
+  const field = page.locator(`[role="combobox"][aria-label="${SOLE_SEARCH.label}"]`)
+  if (await field.count() !== 1) throw new InstrumentError(`只有一顆:找不到欄位「${SOLE_SEARCH.label}」`)
+  const input = field.locator('input').last()
+  const settle = async () => { if (!(await settleAfterInteraction(page, { frames: SETTLE_FRAMES })).ok) throw new InstrumentError('只有一顆:等不到靜止') }
+  const read = () => field.evaluate((el) => {
+    const list = el.querySelector('[data-overflow-list]'), row = list.parentElement, cs = getComputedStyle(row), box = row.getBoundingClientRect()
+    const left = box.left + parseFloat(cs.paddingLeft), right = box.right - parseFloat(cs.paddingRight), round = (v) => Math.round(v * 10) / 10
+    const input = [...el.querySelectorAll('input')].pop(), i = input.getBoundingClientRect(), plus = list.lastElementChild
+    const tags = [...list.querySelectorAll('[data-tag-root]')].map((t) => t.getBoundingClientRect().width).filter((w) => w > 0)
+    return { tags: tags.length, tagW: round(tags[0] ?? 0), plus: plus.getClientRects().length && getComputedStyle(plus).visibility !== 'hidden' ? plus.textContent.trim() : '', shown: round(Math.max(0, Math.min(i.right, right) - Math.max(i.left, left))), need: input.scrollWidth, row: round(right - left) }
+  })
+  await input.evaluate((el) => el.focus())
+  for (let i = 0; i < 20 && await field.locator('[data-overflow-list] > div:not(:last-child)').count() > 1; i++) { await page.keyboard.press('Backspace'); await settle() }
+  const tagW = (await read()).tagW
+  await field.evaluate((el, w) => { for (const k of ['width', 'min-width', 'max-width']) el.style.setProperty(k, `${w}px`, 'important') }, SOLE_SEARCH.width)
+  await settle()
+  const empty = { ...await read(), tagW }
+  await page.keyboard.type(SOLE_SEARCH.typed); await settle()
+  const typed = await read()
+  await page.keyboard.press('Backspace'); await settle()
+  return { empty, typed, cleared: await read() }
+}
+
 async function run({ build }) {
   requireStorybookBuild(build)
   const server = await startA11yStaticServer({ rootDirectory: build, defaultFile: 'iframe.html' })
@@ -624,6 +664,14 @@ async function run({ build }) {
         const missing = Object.keys(CLIP_KINDS).filter((kind) => !clipSeen[kind])
         if (missing.length) throw new InstrumentError(`標籤被切:${missing.map((kind) => CLIP_KINDS[kind]).join('、')}一次都沒量到`)
         lines.push(`  · [normal] 標籤被切:${Object.entries(CLIP_KINDS).map(([kind, name]) => `${name} ${clipSeen[kind] ?? 0} 次`).join('、')}`)
+      }
+      if (order === 'normal') {
+        const label = '[normal] 只有一顆也讓位'
+        await openAndSettle(page, storyUrl(server.origin, SOLE_SEARCH.story, order), SOLE_SEARCH.story, server.notFound)
+        const m = await soleSearch(page)
+        const bad = soleSearchProblems(m)
+        findings.push(...bad.map((b) => `${label}(欄寬 ${SOLE_SEARCH.width}px):${b}`))
+        lines.push(`  ${bad.length ? '✗' : '✓'} ${label}:欄寬 ${SOLE_SEARCH.width}px,沒打字標籤 ${m.empty.tags} 顆、輸入框露出 ${m.empty.shown}px;打「${SOLE_SEARCH.typed}」字寬 ${m.typed.need}px、露出 ${m.typed.shown}px、標籤 ${m.typed.tags} 顆 ${m.typed.plus}`)
       }
       // 改容器寬的兩段:決定只由 ResizeObserver → flushSync 這條路做,與 React 排程訊息無關,所以只跑一般時序
       if (order !== 'normal') continue
@@ -775,6 +823,18 @@ async function selftest({ build }) {
       if (missed.length) bad.push(`(5) 標籤改回不能縮之後,${missed.map((kind) => CLIP_KINDS[kind]).join('、')}沒紅`)
       else console.log(`(5) 標籤改回不能縮 → 紅:${Object.entries(red).map(([kind, n]) => `${CLIP_KINDS[kind]} ${n} 次`).join('、')}`)
     }
+    // (6) 只有一顆也讓位的對照組:搜尋框要的寬不算數(量尺藏掉)→ 打的字必看不到;同一頁沒改時必綠
+    for (const css of ['', '[data-inline-search-mirror] { display: none !important }']) {
+      const sbrowser = await launchBrowser() // 理由同 (4)
+      const spage = await newPage(sbrowser)
+      await openAndSettle(spage, storyUrl(server.origin, SOLE_SEARCH.story, 'normal'), SOLE_SEARCH.story, server.notFound)
+      if (css) await spage.addStyleTag({ content: css })
+      const problems = soleSearchProblems(await soleSearch(spage))
+      await sbrowser.close()
+      if (!css && problems.length) bad.push(`(6) 沒改時就紅:${problems.join(' / ')}`)
+      if (css && !problems.some((x) => x.startsWith('打了字'))) bad.push(`(6) 搜尋框要的寬不算數之後,只有一顆沒紅(${problems.join(' / ') || '0 筆'})`)
+      else if (css) console.log(`(6) 搜尋框要的寬不算數 → 紅:${problems.find((x) => x.startsWith('打了字'))}`)
+    }
   } finally {
     await browser.close()
     await server.stop?.()
@@ -796,7 +856,7 @@ try {
   if (SELFTEST) {
     const bad = await selftest({ build })
     if (bad.length) { console.log(`\n✗ --selftest 失敗:\n  ${bad.join('\n  ')}`); process.exit(1) }
-    console.log('\n✓ --selftest:判定表全對、疊上修前畫面兩種時序都紅、強制時序有生效、標籤改回不能縮時三種列都紅')
+    console.log('\n✓ --selftest:判定表全對、疊上修前畫面兩種時序都紅、強制時序有生效、標籤改回不能縮時三種列都紅、搜尋框要的寬不算數時只有一顆紅')
   } else {
     const { findings, lines } = await run({ build })
     console.log(lines.join('\n'))
