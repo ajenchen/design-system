@@ -1495,7 +1495,10 @@ test('G-14 時間段有重疊(各面都量):包住 → 取代;只重疊一部分
   assert.deepEqual(read(merge('m1', '09:00', ...draftUsageOf(ledger, 'v').groups.map((row) => row.agents))), [0, 0], '同一格:收尾記的是套草稿那一刻 → 分得開')
   const line = (label, ...agents) => ({ label, text: withReviewUsageLine('# x\n', { agents, tokens, wallMinutes: 1 }) })
   assert.match(reviewUsageOf([line('a.md', id('07:00', '08:00')), line('b.md', id('07:30', '08:30'))]).unmeasured, /^a\.md、b\.md:.*時間重疊/)
-  assert.match(reviewUsageOf([line('a.md', 'S1'), line('b.md', 'S1')]).unmeasured, /時間重疊/, '兩份都記整個工作階段')
+  const twice = reviewUsageOf([line('a.md', id('07:00', '08:00')), line('b.md', id('07:00', '08:00'))])
+  assert.deepEqual([twice.tokens?.fresh, twice.wallMinutes, twice.agents], [7, 1, [id('07:00', '08:00')]], '同一段核對寫進兩份報告 → 只算一次')
+  const later = { ...tokens, input: 5, total: 14, fresh: 11 }
+  assert.match(reviewUsageOf([line('a.md', 'S1'), { label: 'b.md', text: withReviewUsageLine('# x\n', { agents: ['S1'], tokens: later, wallMinutes: 2 }) }]).unmeasured, /時間重疊/, '兩份都記整個工作階段、讀的時刻不同')
   assert.equal(reviewUsageOf([line('a.md', id('07:00', '08:00')), line('b.md', id('08:00', '08:30')), line('c.md', id('07:00', '08:00', 'R1'))]).tokens.fresh, 21, '頭尾相接、不同的人 → 照加')
 })
 

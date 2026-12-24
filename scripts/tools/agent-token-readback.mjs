@@ -725,7 +725,7 @@ const reviewUsageShapeOk = (row) => Array.isArray(row?.agents) && row.agents.len
   && (row.wallMinutes === null || (Number.isFinite(row.wallMinutes) && row.wallMinutes >= 0))
 /**
  * 一包的核對花費(純函式;merge-point --apply 寫進那一包的列 review.usage)。reports = [{ label, text }],每份恰好一行、形狀對才算量到;
- * 有一份沒帶、寫了兩行、讀不出來或自己寫了量不到、或兩份是同一個工作階段而且時間重疊 → { unmeasured: 指名那一份的理由 },不拿其他份的數字當全部,也不當成 0。
+ * 有一份沒帶、寫了兩行、讀不出來或自己寫了量不到、或兩份是同一個工作階段而且時間只重疊一部分 → { unmeasured: 指名那一份的理由 },不拿其他份的數字當全部,也不當成 0。
  */
 export function reviewUsageOf(reports) {
   const bad = []
@@ -738,10 +738,11 @@ export function reviewUsageOf(reports) {
     else if (found.length > 1) bad.push(`${label}:核對花費寫了 ${found.length} 行`)
     else if (typeof row?.unmeasured === 'string' && row.unmeasured.trim().length >= 6) bad.push(`${label}:${row.unmeasured.trim()}`)
     else if (!reviewUsageShapeOk(row)) bad.push(`${label}:核對花費那一行的形狀不對(要由 --usage-for 寫,不手填)`)
-    else rows.push({ ...row, label })
+    // 同一段核對寫進兩份報告(識別、時間段、數字都一樣)→ 只算一次
+    else if (!rows.some((seen) => JSON.stringify([seen.agents, seen.tokens]) === JSON.stringify([row.agents, row.tokens]))) rows.push({ ...row, label })
   }
   if (!reports.length) return { unmeasured: '沒有規格核對報告' }
-  // 同一個人的兩份報告時間段有重疊 → 加起來會重複算,記量不到
+  // 同一個人的兩份報告時間段只重疊一部分 → 加起來會重複算,記量不到
   const spans = rows.map((row) => spansOf(row.agents, null, null))
   spans.forEach((later, i) => spans.slice(0, i).forEach((earlier, j) => {
     if (later.some((b) => earlier.some((a) => a.base === b.base && !spansApart(a, b)))) bad.push(`${rows[j].label}、${rows[i].label}:同一個工作階段的核對時間重疊,相加會重複算`)
