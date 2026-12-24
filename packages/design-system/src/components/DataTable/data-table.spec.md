@@ -224,6 +224,8 @@ DataTable 有三種尺寸（`sm`、`md`、`lg`），透過 `size` prop 控制。
 
 **表格裡的層級不跟外面比**【AI 推導 2026-12-24】:根節點自成一層(`isolation: isolate`),表頭、釘選欄、外框線的層級只在表格裡比;產品疊在表格上的工具列、遮罩寫 `z-index: 1` 就蓋得住。拖曳預覽、選單、提示、列拖曳把手掛在頁面最外層,不受影響。閘 `scripts/gates/browser/data-table-invariants.mjs` I65。
 
+**產品自己改外框或底色**【AI 推導 2026-12-24,回到 0.1.0-beta.167 的樣子】:`className` / `style` 改框寬、框線、框色、圓角、底色都有作用;底色連釘選欄與黏頂表頭一起換(它們要墊實底,照產品的顏色重算)。改了外框的表由根節點自己畫框並照圓角裁切,捲動開始會多等一次主執行緒(同 `bordered={false}`,`./data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」)。做不到:底色是漸層或圖片(釘選欄與表頭要有單一顏色)、只在滑過或聚焦時才換的外框。閘 `scripts/gates/browser/data-table-invariants.mjs` I66。
+
 ### 六之二、Column 寬度 API + 不變條件(2026-05-06 v14.3)
 
 **Column 數量不是品質判準。** 單欄 DataTable 是有效用法（例如只需選取名稱的清單、窄容器中的唯一核心屬性）；`columns` 的數量由業務 schema 決定，不得用「至少兩欄」類 hook 把單欄當成 minimal mock。品質應檢查欄位語意、真實資料與容器布局，不是欄位數。

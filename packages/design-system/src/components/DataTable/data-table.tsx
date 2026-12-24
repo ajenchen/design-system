@@ -165,7 +165,7 @@ function maxHeightToCss(maxHeight: number | string | undefined): string | undefi
 // **有外框時,根節點不用圓角裁切內容**(2026-12-17,BL-011;data-table-scroll-performance.spec.md「捲動開始不回主執行緒」)。
 // 捲動盒自己或任何祖先帶「圓角 + 裁切」時,Chromium 每次捲動開始都把「指標底下捲哪一個盒」丟回主執行緒問
 // (trace `PostingHitTestToMainThread`),主執行緒正在忙就得等它手上那件工作做完,第一下才動。所以:
-//   - 根節點只留外框的位置(`border border-transparent`,寬記在 `--dt-outer-bw`)與圓角底色(`bg-clip-padding`:只畫到外框內緣),**不裁切**;
+//   - 根節點只留外框的位置(透明的 `border`,寬記在 `--dt-outer-bw`)與圓角底色(`bg-clip-padding`:只畫到外框內緣),**不裁切**;
 //   - 內容由 body-viewport 做**方形**裁切(`overflow-clip`,下方 bodyRef),裁切範圍 = 根節點的內容盒,與原本只差四個圓角;
 //   - 看得見的外框那一圈由最上層畫(data-table.css `[data-data-table-outer]::after`):先墊回表格底下原本的底(與黏住的 lane 同一套),
 //     再畫 `--divider`(與列分隔線同一顆),蓋在內容方形四角壓到外框弧線的那幾個像素上面。外框只由這一層畫一次:
@@ -175,9 +175,11 @@ function maxHeightToCss(maxHeight: number | string | undefined): string | undefi
 //   - `flex flex-col` + body-viewport 的 `min-h-0`:根節點被壓得比內容矮時(父層高度不夠、產品給了高度或高度上限),裁切的那一層跟著它縮,
 //     裁切範圍才仍是根節點的內容盒;不縮的話列會畫到外框外,蓋住表格下面的東西(data-table.spec.md「二、高度模式」)。
 //   - `isolate`:表頭、釘選欄、外框那一圈的層級(1–5)只在表格裡比,不跟產品疊在表格上的東西比(data-table.spec.md「六、外框規則」)。
+//   - `border-(color:--dt-outer-hold)` = 「產品沒有自己給框色」的記號(平常是全透明):產品用 className / style 改了框寬、框線、框色,
+//     `lib/use-table-underlay.ts` 認得出來,改由根節點自己畫(data-table.css `[data-own-frame]`)。
 const dataTableVariants = cva('bg-surface rounded-md min-w-0 min-h-0 flex flex-col isolate', {
   // `--dt-outer-bw` = 外框寬:最上層那一圈(外框線 + 根節點焦點框的疊畫)對齊 border box 與畫線都讀它;寫在留外框位置的同一處,不會對不齊。
-  variants: { bordered: { true: 'border border-transparent bg-clip-padding [--dt-outer-bw:1px]', false: 'overflow-hidden' } },
+  variants: { bordered: { true: 'border border-(color:--dt-outer-hold) bg-clip-padding [--dt-outer-bw:1px]', false: 'overflow-hidden' } },
   defaultVariants: { bordered: true },
 })
 

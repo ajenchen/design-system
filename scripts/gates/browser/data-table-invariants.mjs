@@ -5945,6 +5945,25 @@ await loadStory(FRAME_URL, '[role="row"]')
   record('I65', '對照:根節點不自成一層,表頭浮到遮罩上面', bad.some((x) => !x), JSON.stringify(bad))
 }
 
+// I66:產品自己改外框或底色有作用(data-table.spec.md「六、外框規則」)。沒改時不得動到預設那一圈
+await loadStory(FRAME_URL, '[role="row"]')
+{
+  const look = (root) => {
+    const css = (el, pseudo) => getComputedStyle(el, pseudo); const own = css(root); const lane = css(root.querySelector('[data-datatable-panel="left"]')); const head = css(root.querySelector('.dtHeaderBand'))
+    return { own: root.hasAttribute('data-own-frame'), ring: css(root, '::after').boxShadow, line: `${own.borderTopWidth} ${own.borderTopColor}`, clip: own.overflowY, body: css(root.querySelector('.dtScrollBackdrop')).backgroundColor, lane: lane.boxShadow, head: head.backgroundImage }
+  }
+  const base = await frameRead({}, null, look)
+  record('I66', '沒改:外框由最上層那一圈畫,根節點不裁切', !base.own && base.ring !== 'none' && base.clip === 'visible', JSON.stringify(base))
+  for (const [name, style, line] of [['框寬 0', { borderWidth: '0px' }, /^0px /], ['框寬 2px', { borderWidth: '2px' }, /^2px (?!rgba\(255, 255, 255, 0\))/], ['框色', { borderColor: 'rgb(200, 0, 0)' }, /^1px rgb\(200, 0, 0\)$/]]) {
+    const m = await frameRead(style, null, look)
+    record('I66', `${name}:根節點照產品的畫、內容照圓角裁切,最上層那一圈不再畫`, line.test(m.line) && m.ring === 'none' && m.clip === 'hidden', JSON.stringify(m))
+  }
+  const RED = 'rgb(200, 100, 0)'; const tint = await frameRead({ backgroundColor: RED }, null, look)
+  record('I66', '底色:表身、釘選欄、黏頂表頭都疊產品的顏色', tint.body === RED && tint.lane.includes(RED) && tint.head.includes(RED) && tint.ring !== 'none', JSON.stringify(tint))
+  const bad = await frameRead({ borderWidth: '2px' }, '[data-data-table-outer][data-own-frame]::after { box-shadow: inset 0 0 0 1px red !important }', look)
+  record('I66', '對照:最上層照舊畫預設那一圈,量得到', bad.ring !== 'none', JSON.stringify(bad))
+}
+
 /* ── I35:試算表 Shift+方向鍵擴大區間(2026-09-29,待辦總帳 N46)──────────────────────────────
  * 要保證的性質(逐字):有格游標時按 Shift+方向鍵,起點(格游標 `[data-selected-cell-id]`)不動、區間(`[data-range-cell]`)往那個方向長一格;
  * 第二下從上一次的終點繼續;放開 Shift 再按方向鍵 = 一般移動,區間清空、游標移到新格。

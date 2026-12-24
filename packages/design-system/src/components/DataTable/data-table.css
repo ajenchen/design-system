@@ -233,7 +233,7 @@
 }
 .dtScrollBackdrop {
   min-height: 100%;
-  background-color: var(--surface);
+  background-color: var(--dt-surface);
   box-shadow: inset 0 0 0 100000px var(--dt-underlay-tint-color, transparent);
 }
 [data-datatable-hscroll-proxy],
@@ -337,14 +337,14 @@
 .dtHeaderBand,
 .dtStickyLane {
   background-color: var(--dt-underlay, var(--canvas));
-  background-image: linear-gradient(var(--surface), var(--surface)), var(--dt-underlay-tint, none);
+  background-image: linear-gradient(var(--dt-surface), var(--dt-surface)), var(--dt-underlay-tint, none);
 }
 [data-datatable-header-panel].dtStickyLane,
 [data-datatable-vscroll-start] {
   /* 表頭面板的 `bg-muted` 那一層(color.spec.md「Static Subtle Background」登記的就是這個自訂屬性;值與原本直接寫在 background-image 裡的同一條漸層,畫面不變) */
   --dt-header-panel-tint: linear-gradient(var(--muted), var(--muted));
   background-color: var(--dt-underlay, var(--canvas));
-  background-image: var(--dt-header-panel-tint), linear-gradient(var(--surface), var(--surface)), var(--dt-underlay-tint, none);
+  background-image: var(--dt-header-panel-tint), linear-gradient(var(--dt-surface), var(--dt-surface)), var(--dt-underlay-tint, none);
 }
 /* 列區的兩塊釘選面板畫的是同樣那幾層,只是換一種畫法(2026-12-19,BL-011):實底照舊用 background-color,
    上面兩層(`--surface`、中間那層 `--dt-underlay-tint-color`)改用鋪滿整個盒子的內陰影實心填,不用同色漸層。
@@ -366,7 +366,7 @@
 .dtMountedGround {
   background-image: none;
   box-shadow:
-    inset 0 0 0 100000px var(--surface),
+    inset 0 0 0 100000px var(--dt-surface),
     inset 0 0 0 100000px var(--dt-underlay-tint-color, transparent);
 }
 /* 表格根節點的焦點框(試算表模式沒有格游標時由根節點畫 `focus-ring-inset`,data-table.spec.md「試算表模式」)要四邊完整 2px。
@@ -382,16 +382,29 @@
    (色 = `--divider`,與列分隔線同一顆,color.spec.md「T-junction connectivity」)。
    根節點自己的 border 透明、底色只畫到外框內緣(`bg-clip-padding`):這一圈只由這一層畫一次,半透明色不會疊深。
    沒有外框(`bordered={false}`)時 `--dt-outer-bw` 沒有值,這一圈寬 0、什麼都不畫。 */
+[data-data-table-outer] {
+  /* 表格自己的底色與「產品沒給框色」的記號;兩個都由 lib/use-table-underlay.ts 在產品改了外觀時覆蓋 */
+  --dt-surface: var(--surface);
+  --dt-outer-hold: rgb(255 255 255 / 0);
+  --dt-outer-inset: initial; /* 格子裡的表格不繼承外層那張的框寬 */
+}
+/* 產品自己改了外框(框寬、框線、框色、比 `rounded-md` 大的圓角):外框由根節點自己畫,內容照圓角裁切,最上層那一圈只留焦點框。
+   有圓角時捲動開始會回主執行緒問一次,同 `bordered={false}`(data-table-scroll-performance.spec.md「捲動開始不回主執行緒」)。 */
+[data-data-table-outer][data-own-frame] {
+  --dt-outer-hold: var(--divider);
+  overflow: hidden;
+  background-clip: border-box;
+}
 [data-data-table-outer]::after {
   content: '';
   position: absolute;
-  inset: calc(-1 * var(--dt-outer-bw, 0px));
+  inset: var(--dt-outer-inset, calc(-1 * var(--dt-outer-bw, 0px)));
   z-index: 4;
   pointer-events: none;
   border-radius: inherit;
   box-shadow:
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--divider),
-    inset 0 0 0 var(--dt-outer-bw, 0px) var(--surface),
+    inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-surface),
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-underlay-tint-color, transparent),
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-underlay, var(--canvas));
   outline: inherit;
@@ -399,6 +412,9 @@
   /* 自己一個合成層:這一圈蓋滿整張表、不接指標,瀏覽器會把相鄰的小東西併進來;併進來的只要接指標,合成執行緒就判不出要捲哪一個盒,
      每次開始捲都要等主執行緒。用 opacity 不用 transform:transform 會讓分數倍率的線落到不同的裝置像素。 */
   will-change: opacity;
+}
+[data-data-table-outer][data-own-frame]::after {
+  box-shadow: none;
 }
 /* 對話框裡不給這一層:對話框置中時常停在半個像素,這一圈自己一層會各自對齊,上緣那條線就不見了。對話框本身有圓角裁切,
    開始捲本來就要等主執行緒,給了也沒有好處。認 DialogContent 的標記,不認 role:Sheet 也是 role="dialog",但它貼邊、沒有圓角,不給這一層會多等。 */
