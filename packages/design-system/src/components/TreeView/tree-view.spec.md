@@ -416,6 +416,7 @@ TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]`
 - **Y 軸定位置**:收子項的列,上 25% = before / 中 50% = inside / 下 25% = after;不收子項的列,上下各半,沒有 inside
 - **X 軸只在 Y 軸判成 `after` 時再看一次**(滑鼠 X 相對 tree 左邊界 / `indentStep` = level):收子項的列,指標 ≤ 它的深度 → 維持 `after`,> 它的深度 → 改成 `inside`;不收子項的列,指標比它淺 → 升到 parent 的 `after`
 - **落點 = 指標底下、看得見的那一列**:被捲動容器裁掉的列不當落點(拖到容器外放開 = 不搬);指標不在任何一列上時看拖影蓋到哪一列,一樣要看得見。位置隨指標每一步重算,指示線、播報、`onDragEnd` 三者同一個目標(BL-178)
+- **放開後還在原位的落點不算落點**:不畫指示線、不發事件、念「未變更順序」(`../../../ds-canonical/references/drag-canonical.md`「共同 invariant」第 2 條,同 DataTable 樹狀搬移)
 - **不能放進自己的子樹**:落在被拖 node 自己的子樹內 = 無效目標,不發事件(`isInSubtree`;鍵盤重排同一個判斷)。否則 consumer 按 remove→insert 實作時整個子樹會靜默消失
 - **Auto-expand**:拖曳停留收合 folder 500ms → 自動展開(拖到深層不必先放手去展開);離開或結束取消計時
 - **依賴**:`@dnd-kit/core`;感測器、拖影掛到 `body` 等跨元件共用的規則見 `../../../ds-canonical/references/drag-canonical.md`「共同 invariant」。state 由 consumer `onDragEnd({sourceId, targetId, position})` callback 自行更新

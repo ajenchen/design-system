@@ -27,7 +27,7 @@ TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,�
 | Drag source(按住移動滿 8px 才算開始拖:`drag-visual.ts` `DRAG_ACTIVATION_DISTANCE_PX`) | 整列 | row handle：最上層的列;`enableSubRowDrag` 開了子列也有 | header handle |
 | Position | before / after / inside | before / after;樹狀模式(傳 `onRowMove`)另有 inside(上 25% / 中 50% / 下 25%,不能放進去時上下各半;展開且有子列的目標沒有 after) | before / after |
 | Target scope | 合法 tree node；排除 self/descendant/disabled | 只傳 `onRowReorder`:same-parent sibling;樹狀模式:排除 self / descendant / 原位,其餘問產品的 `canDropRow` | visible、non-system、non-locked column |
-| Collision | 指標底下、看得見的那一列;指標不在任何一列上(樹的空白處、外緣)→ 改看拖影蓋到哪一列,那一列也要看得見 | 指標底下、看得見的那一列;指標不在任何一列上 → 沒有落點 | 先看指標底下的那一欄;都沒中再看拖影碰到哪一欄(「Collision canonical」的範例) |
+| Collision | 指標底下、看得見的那一列;指標不在任何一列上(樹的空白處、外緣)→ 改看拖影蓋到哪一列,那一列也要看得見 | 指標底下、看得見的那一列;指標不在任何一列上 → 沒有落點 | 指標過了哪一欄的一半;指標不在可放的欄頭上(鍵盤也是)再看拖影的中心(「欄的落點」) |
 | No-op / cancel | 無合法 target 不 commit | 仍在 source 列、相鄰 noop、cross-parent(只傳 `onRowReorder`)、判斷回呼不允許、自己的子孫、表頭上、表格外(含被裁掉的預掛列)、gap 都不 commit | noop + 未跨 target midpoint 不 commit |
 | Keyboard | 列上真焦點的 Cmd/Ctrl+Shift+方向鍵;另有列 ⋯ 選單 | 無鍵盤拖曳(原因見 invariant 6);替代 = 列 ⋯ 選單「上移 / 下移 / 移到…」 | dnd-kit KeyboardSensor,一按跳到隔壁合法的欄(`createStepToNeighborCoordinateGetter`) |
 | Indicator | row line + inside highlight | row line;樹狀模式 inside = 整列 `dropIndicatorInside` | column pseudo line |
@@ -125,6 +125,20 @@ const collisionDetection = (args) => {
   return pointer.length > 0 ? pointer : rectIntersection(eligible)
 }
 ```
+
+**欄的落點**(拖過一欄的一半才換;實作只有一份:`components/DataTable/lib/column-drop.ts` `resolveColumnDropTarget`)【AI 推導,工程修正】:
+
+| 指標在哪裡 | 放開會怎樣 |
+|---|---|
+| 某一欄的欄頭上,過了那一欄的一半 | 換到那一欄的另一邊(往右拖 = 它之後,往左拖 = 它之前) |
+| 某一欄的欄頭上,還沒過一半 | 換到前一個已經整欄拖過的那一欄的另一邊;一欄都還沒拖過 = 不換 |
+| 自己的欄頭上 | 不換 |
+| 不在任何一個可放的欄頭上(離開欄頭列、停在鎖定的欄或別區的欄上);鍵盤沒有指標也走這一列 | 看拖影碰到哪一欄,拖影的中心過了那一欄的一半才換 |
+
+- **線畫在哪裡,放開就換到哪裡;沒有線,放開就不換。** 落點判定把答案當成 dnd-kit 的 `over`,落點線、讀屏播報、放開寫回都讀它,元件不在畫線或放開時另外再判一次。
+- 欄只在自己那一區(左凍結 / 中間 / 右凍結)裡換位:凍結區的順序由釘選清單決定,換到別區畫面不會動,所以別區的欄不是落點,鍵盤也不會停上去。
+- 比指標、不比拖影的中心:拖影的左上角貼著指標(invariant 1),中心永遠在指標右邊半欄 —— 比中心的話,往左拖要多拖半欄才換,往右拖一碰到就換。
+- 閘:`scripts/gates/browser/drag-runtime-contract.mjs` C5b。
 
 `closestCenter` 不可用於需要 gap/cross-scope cancel 的 DataTable canvas drag。閘:`scripts/gates/browser/data-table-invariants.mjs` G1–G7。
 

@@ -86,7 +86,7 @@ DataTable 是基於 TanStack Table 的資料表格元件，提供排序、篩選
 |------|------|------|
 | **L1 基礎結構** | 骨架、尺寸、border、色彩、高度模式、行高模式 | ✅ 完成(本文件 L1 段)|
 | **L2 選取** | row selection、checkbox、單/多選、bulk action 整合 | ✅ 完成(本文件 L2 段)|
-| **L3 欄位互動** | 排序(本文件「七、Column Type」的「各欄型照什麼排序」表與「九之二」表 Multi-sort header 列)、resize、reorder、pin、顯示隱藏 | ✅ 完成(sort + resize + reorder + pin + visibility 全 props 支援:`enableColumnResize` / `enableColumnReorder`(`meta.locked` 的欄與系統欄不可拖,要拖過下一欄一半才換)/ `columnVisibility` / `pinnedLeftColumns` / `pinnedRightColumns`,見 `data-table.tsx` `DataTableProps` 宣告)|
+| **L3 欄位互動** | 排序(本文件「七、Column Type」的「各欄型照什麼排序」表與「九之二」表 Multi-sort header 列)、resize、reorder、pin、顯示隱藏 | ✅ 完成(sort + resize + reorder + pin + visibility 全 props 支援:`enableColumnResize` / `enableColumnReorder`(`meta.locked` 的欄與系統欄不可拖;指標拖過一欄的一半才換到它的另一邊,落點線畫在哪裡放開就換到哪裡 —— 逐條見 `../../../ds-canonical/references/drag-canonical.md`「欄的落點」)/ `columnVisibility` / `pinnedLeftColumns` / `pinnedRightColumns`,見 `data-table.tsx` `DataTableProps` 宣告)|
 | **L4 資料操作 + Cell 能力** | 進階篩選(本文件 L4 Filter)、inline edit、nested rows、row drag(本文件 L4 段)| ✅ Filter / Inline edit / Nested rows / Row drag v3 完成(+ virtualization fix) |
 | **L5 進階** | **分頁(本文件 L5 段)**、分組、搜尋、tree data v2 enhancements、export CSV/XLSX | ✅ 分頁完成(2026-07-06);其餘待 v2 |
 
