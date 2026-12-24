@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 152,
-      "hash": "sha256:bb33e3158e8e71d7a575b1fd6a81e560bdcd21a9f7203593d9a93ef0543f3edc",
+      "hash": "sha256:ec5fbf566abcc9fbeeb2a8d3b75cc1ae7718a16168d77bdee8a063b2d1dd9958",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3288,10 +3288,10 @@
           "targetDigest": "sha256:4e07122fd22cc8319f0edb96a36855f2ea07350df2ee4c2e8736676e863b6946"
         },
         {
-          "expectedTargetDigest": "sha256:b779357a7b9649216b34b57cd094552af05dba00b785f5be2114696b90cb9ad1",
+          "expectedTargetDigest": "sha256:328180790b723469cd27e3727eaf584600fe18a4ce522fddfb2c50171f224f6d",
           "name": "product-ui-audit",
-          "sourceDigest": "sha256:a9744333c0985e0c1148eeba625b601c5cc8406564ec638ae34213325d53b6cd",
-          "targetDigest": "sha256:b779357a7b9649216b34b57cd094552af05dba00b785f5be2114696b90cb9ad1"
+          "sourceDigest": "sha256:d764578ddb0ba45755a634874d7069a5c60e36c0391e946b04f57dbdb8ad0d04",
+          "targetDigest": "sha256:328180790b723469cd27e3727eaf584600fe18a4ce522fddfb2c50171f224f6d"
         },
         {
           "expectedTargetDigest": "sha256:0385eac6fc31b66839fa99466e8e609932a23665c046d8df3a22229e78a9c3f5",
@@ -3511,10 +3511,10 @@
           "targetDigest": "sha256:cb2eb8c8ed1c9f35d28ec945700485039be630a7ee63d25c6aaadf918cace79e"
         },
         {
-          "expectedTargetDigest": "sha256:3f4a6a3e8452f2136ed6e54dbbca2abb9b9a5c5709f320980d5d474517b56f39",
+          "expectedTargetDigest": "sha256:3535398cea2e4aaf2b2922aa3f252e2dae30079f71ae79f35f8465e9d7f40808",
           "name": "product-ui-audit",
-          "sourceDigest": "sha256:a9744333c0985e0c1148eeba625b601c5cc8406564ec638ae34213325d53b6cd",
-          "targetDigest": "sha256:3f4a6a3e8452f2136ed6e54dbbca2abb9b9a5c5709f320980d5d474517b56f39"
+          "sourceDigest": "sha256:d764578ddb0ba45755a634874d7069a5c60e36c0391e946b04f57dbdb8ad0d04",
+          "targetDigest": "sha256:3535398cea2e4aaf2b2922aa3f252e2dae30079f71ae79f35f8465e9d7f40808"
         },
         {
           "expectedTargetDigest": "sha256:4bb928f7a9e2bde5a713ad0843b736b23197cfefd2f4e4d85cbdaee94d28f3d6",
