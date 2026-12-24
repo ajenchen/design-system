@@ -29,7 +29,7 @@
  *   C-a-shift-extend       [對照] 台北倉選區間 → Shift+點台北倉第 3 列 → 區間延伸成 3×2(按在本表上不是外面;證明量具看得到「區間長大」)
  *   X-shift-click-no-text    點台北倉第 1 列品名 → Shift+點第 3 列品名 → 三格範圍,瀏覽器沒有同時反白文字(2026-12-23)
  *   X-shift-click-focus      格游標還在、焦點在表外 → Shift+點格 → 範圍延伸、焦點回到表格(方向鍵接得上)
- *   C-plain-text-drag        [對照] 一般表格按著拖過一格的字 → 選得到字、Shift+點另一格 → 選字照瀏覽器延伸(可以複製)
+ *   C-plain-text-drag        [對照] 一般表格按著拖過一格的字 → 選得到那一格的字、Shift+點另一格 → 選字照瀏覽器延伸(可以複製)
  *   S-collapse-keeps-child   勾一個子任務 → 收合父列 → 選取還在(再展開,勾選框還是勾著)
  *   S-page-keeps-selection   第 1 頁勾一列 → 換到第 2 頁再勾一列 → 兩列都還選著
  *   S-filter-clears          勾兩列 → 篩選把其中一列篩掉 → 只剩看得到的那一列
@@ -383,6 +383,8 @@ async function runChecks(page, label) {
   await fresh()
   await clearText()
   {
+    // 先捲進視窗再量:列在視窗外時瀏覽器會一邊拖一邊自動捲動,選到哪裡看機器快慢(2026-12-24 同一份原始碼八次紅四次)
+    await page.locator('[data-sheet="paged"]').scrollIntoViewIfNeeded()
     const cell = (id) => page.locator(`[data-sheet="paged"] [data-cell-id="${id}:title"]`).boundingBox()
     const [from, to] = [await cell('INV-1'), await cell('INV-2')]
     if (!from || !to) throw new InstrumentError('一般表格(paged)的格量不到位置')
@@ -397,7 +399,7 @@ async function runChecks(page, label) {
     await page.keyboard.up('Shift')
     await d.settle()
     const extended = await selectedText()
-    check('C-plain-text-drag', 'control', '一般表格拖得到字、Shift+點另一格照瀏覽器延伸', dragged.length > 0 && extended.length > dragged.length, { dragged, extended })
+    check('C-plain-text-drag', 'control', '一般表格拖得到字、Shift+點另一格照瀏覽器延伸', dragged.length > 0 && !dragged.includes('\n') && extended.length > dragged.length, { dragged, extended })
   }
 
   // C-a-range-click-blank
