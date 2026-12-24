@@ -191,12 +191,29 @@ test('canonical release workflow validates and exposes exactly five AUTO steps',
   assert.ok(workflow.releaseConsent.consentPhrases.includes('發版'))
 })
 
-test('decision authority has one ASK class and only four resumable human runtime boundaries', () => {
-  // 釘選 release-workflow.json 的 decisionAuthority(SSOT 就是這份 JSON)
+test('decision authority has one ASK class, and its human-only list is exactly the one in AGENTS.md', () => {
+  // 正本 = AGENTS.md「Human-only boundaries」那一句,JSON 是給發版流程讀的抄本(BL-940:抄本少了七項沒人知道)。
+  // 逐項照那一句的順序對:那一句多一項、少一項、換順序,或 JSON 自己多寫一項,都要紅。
+  // 句尾「以及上述產品決策」不進這份名單,它就是 ask 那一類。
+  const sentence = /\*\*Human-only boundaries\*\*:僅 (.+?),以及上述產品決策。/u.exec(readFileSync(resolve(ROOT, 'AGENTS.md'), 'utf8'))?.[1]
+  assert.ok(sentence, 'AGENTS.md 找不到「Human-only boundaries」那一句(改了寫法就把這裡一起改)')
+  const idOf = {
+    login: 'login',
+    MFA: 'mfa',
+    OAuth: 'oauth',
+    owner: 'owner',
+    billing: 'billing',
+    '缺 credential reference': 'credential-reference',
+    'plan 外付費': 'plan-external-spend',
+    法律: 'legal',
+    帳號: 'account',
+    組織權限: 'organization-permission',
+    商業承諾: 'business-commitment',
+  }
   assert.deepEqual(workflow.decisionAuthority, {
     engineering: 'AUTO',
     ask: 'unresolved-product-ui-ux-ssot-choice',
-    humanOnly: ['login', 'mfa', 'oauth', 'credential-reference'],
+    humanOnly: sentence.replace(/\([^)]*\)/gu, '').split(/[/／、]/u).map(word => idOf[word] ?? `AGENTS.md 的「${word}」在發版流程檔沒有對應`),
     resumeAfterHumanAction: 'AUTO',
   })
 })

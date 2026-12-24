@@ -9,7 +9,14 @@
       "login",
       "mfa",
       "oauth",
-      "credential-reference"
+      "owner",
+      "billing",
+      "credential-reference",
+      "plan-external-spend",
+      "legal",
+      "account",
+      "organization-permission",
+      "business-commitment"
     ],
     "resumeAfterHumanAction": "AUTO"
   },

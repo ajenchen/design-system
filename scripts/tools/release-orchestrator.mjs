@@ -1575,10 +1575,13 @@ export function validateReleaseWorkflow(workflow) {
   invariant(workflow.profile === 'PRODUCTION_GRADE_SINGLE_OWNER_SMALL_TEAM', 'release workflow must use the standard small-team profile')
   invariant(workflow.decisionAuthority?.engineering === 'AUTO', 'release engineering authority must be AUTO')
   invariant(workflow.decisionAuthority?.ask === 'unresolved-product-ui-ux-ssot-choice', 'only unresolved product/UI/UX SSOT choices may ASK')
-  // 釘選 infra/governance/release-workflow.json 的 decisionAuthority.humanOnly(SSOT 在該檔;改那份時這裡一起改)
+  // 釘選 infra/governance/release-workflow.json 的 decisionAuthority.humanOnly(正本 = AGENTS.md「Human-only boundaries」那一句,該檔是抄本;改那一句時三處一起改)
   invariant(
-    JSON.stringify(workflow.decisionAuthority?.humanOnly) === JSON.stringify(['login', 'mfa', 'oauth', 'credential-reference']),
-    'human-only boundaries must be exactly login/MFA/OAuth/credential-reference',
+    JSON.stringify(workflow.decisionAuthority?.humanOnly) === JSON.stringify([
+      'login', 'mfa', 'oauth', 'owner', 'billing', 'credential-reference', 'plan-external-spend',
+      'legal', 'account', 'organization-permission', 'business-commitment',
+    ]),
+    'human-only boundaries must be exactly the list in AGENTS.md「Human-only boundaries」',
   )
   invariant(workflow.decisionAuthority?.resumeAfterHumanAction === 'AUTO', 'release must resume automatically after a human-only action')
   invariant(workflow.deepAuditReleasePolicy?.iterationBoundary === 'one-branch-one-pr-candidate-validation', 'deep audit must finish candidate validation on one branch and PR')

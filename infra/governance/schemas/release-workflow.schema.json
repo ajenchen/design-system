@@ -55,12 +55,33 @@
               "const": "oauth"
             },
             {
+              "const": "owner"
+            },
+            {
+              "const": "billing"
+            },
+            {
               "const": "credential-reference"
+            },
+            {
+              "const": "plan-external-spend"
+            },
+            {
+              "const": "legal"
+            },
+            {
+              "const": "account"
+            },
+            {
+              "const": "organization-permission"
+            },
+            {
+              "const": "business-commitment"
             }
           ],
           "items": false,
-          "minItems": 4,
-          "maxItems": 4
+          "minItems": 11,
+          "maxItems": 11
         },
         "resumeAfterHumanAction": {
           "const": "AUTO"
