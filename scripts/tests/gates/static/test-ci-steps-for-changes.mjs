@@ -29,7 +29,8 @@
  *         (BL-743,0.1.0-beta.168),減掉 ci.yml(npm 別名展開後)已點名的;整包執行的 suite、需要建置的 lane、單支預算超過預設的不算
  *         (後兩者與 NIGHTLY_ONLY 列進留夜間清單,被碰到時 CLI 只在第 0 格印 ::warning;需要建置的 lane = 瀏覽器 lane 1–6,2026-12-20 規格核對補);改到的檔落在候選的 import 閉包(不只測試檔本身;
  *         import 字串的查詢字串先拿掉)或它寫名字跑的腳本(spawnedScripts)→ 挑中並寫明是哪個檔;
- *         ci-steps-for-changes 對 run-nightly-harness-for-changes 那一行改到任何檔都列
+ *         ci-steps-for-changes 對 run-nightly-harness-for-changes 那一行改到任何檔都列;
+ *         --list 另列夜間整套哪幾段要重跑(nightlyPartsToRerun,2026-12-24):產品檔、依賴、夜間自己的跑法改了 → 建 Storybook 的段全部要重跑
  *   紅: 上面任一格判錯 → 紅;真 repo:161 讀回的 5 支 non-meta + build-graph 必須都是候選,改它們 import 閉包裡的模組(不是測試檔本身)必須挑中;
  *       對照組:只認「測試檔本身」的挑法對同一組改動挑不到(證明是閉包在起作用);
  *       BL-743 兩個實例:只改 run-all.sh → 挑中 fixture-guard meta-test(對照組:它不在 nightlyOnlyPairs、只認 import 閉包挑不到);
@@ -37,6 +38,7 @@
  *       同 lane、同樣不在 nightlyOnlyPairs、只差單支預算超過預設的合成成員 → 不是候選、在留夜間清單;
  *       瀏覽器 lane 成員:改到它閉包裡的檔 → 留夜間清單點名它(合成 + 真 repo;對照組:修前的留夜間清單只算 NIGHTLY_ONLY 與 core 超預算,
  *       同一個改動點名不到;改閉包外的檔不點名;ci.yml 已點名的瀏覽器 lane 成員不列);
+ *       只改 dialog.tsx 卻把建 Storybook 的段列成可以引用(對照組:照 import 挑,同一個檔在那些段裡 0 支);
  *       子行程環境(0.1.0-beta.162 PR #190 eefd50dc 只 sanitize、隔離 HOME 後丟了 Playwright 快取):預設組法必須走夜間執行器那一份
  *       (外層明寫可疑 PLAYWRIGHT_BROWSERS_PATH → 同步擋下;只 sanitize 的組法會默默拿掉、擋不到),job 宣告 GOVERNANCE_BROWSER_REQUIRED=1
  *       卻解析不到快取 → 丟錯;夾具兩面對照(帶快取 / 只 sanitize)在 infra/governance/test/harness-runner.test.mjs;
@@ -99,7 +101,7 @@ import { isGateMember } from '../../../lib/gate-meta-test-inventory.mjs'
 import { gateMetaCommandTargets } from '../../../lib/script-placement.mjs'
 import { runNodeWherePermissionBitsBind } from '../../../lib/permission-bits.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
-import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyOnlyRemainder, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness, spawnedScripts } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
+import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyOnlyRemainder, nightlyPartsToRerun, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness, spawnedScripts } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 
@@ -1436,6 +1438,31 @@ for (const [list, bad] of [
       assert.deepEqual(selectNightlyHarness(['README.md'], list).map((p) => p.path), [], name)
     }
   })
+  // 2026-12-24:長檢查先用整合分支跑一輪、最後候選只補跑受影響的段(work-process.md「說好的時間」)—— 哪幾段受影響由 nightlyPartsToRerun 算
+  {
+    const { harnessExecutionParts } = await import('../../../../infra/governance/lib/harness-runner.mjs')
+    const { readHarnessRegistry } = await import('../../../../infra/governance/lib/harness-registry.mjs')
+    const parts = harnessExecutionParts(readHarnessRegistry(join(ROOT, 'infra/governance/providers/harness-registry.json')), { repoRoot: ROOT }).map((p) => p.part)
+    const built = realInventory.pairedMeta.lanes.filter((l) => l.storybook === 'lane-build').map((l) => l.id)
+    const rest = parts.filter((p) => !built.includes(p))
+    const of = (...files) => { const { rerun, reuse } = nightlyPartsToRerun({ files, inventory: realInventory, parts }); return { rerun: rerun.map((r) => r.part), reuse } }
+    check('哪幾段要重跑:改到產品檔(元件 / 規格 / 範例 / 樣式 / Storybook 設定 / app)→ 建 Storybook 的段全部列進去;對照組:照 import 挑,同一個元件檔在這些段裡一支都挑不到', () => {
+      assert.ok(built.length >= 6 && rest.length >= 2, `量具前提:兩種段都有(${built.length} / ${rest.length})`)
+      const dialog = 'packages/design-system/src/components/Dialog/dialog.tsx'
+      const members = realInventory.pairedMeta.lanes.filter((l) => built.includes(l.id)).flatMap((l) => l.members.map((path) => ({ path })))
+      assert.deepEqual(selectNightlyHarness([dialog], members), [])
+      for (const file of [dialog, 'packages/design-system/src/components/Dialog/dialog.spec.md', 'packages/design-system/src/components/Dialog/dialog.stories.tsx', 'packages/design-system/src/tokens/color/semantic.css', 'packages/storybook-config/addons/ui-flow/scene.ts', 'apps/template/src/App.tsx', '.storybook/preview.tsx']) {
+        assert.deepEqual(of(file), { rerun: parts, reuse: [] }, file)
+      }
+    })
+    check('哪幾段要重跑:依賴、Node 版本、夜間自己的跑法改了 → 全部;只改待辦 → 建 Storybook 的段可以引用,掃整個 repo 的段照樣重跑;只改一支瀏覽器測試 → 只多它那一段;什麼都沒改 → 全部可引用', () => {
+      for (const file of ['package-lock.json', '.node-version', 'scripts/tools/run-gate-meta-tests.mjs', INVENTORY, '.github/workflows/governance-harnesses.yml']) assert.deepEqual(of(file).reuse, [], file)
+      assert.deepEqual(of('governance/backlog/items.json'), { rerun: rest, reuse: parts.filter((p) => built.includes(p)) })
+      const lane = realInventory.pairedMeta.lanes.find((l) => l.storybook === 'lane-build')
+      assert.deepEqual(of(lane.members[0]).rerun, parts.filter((p) => p === lane.id || rest.includes(p)))
+      assert.deepEqual(of(), { rerun: [], reuse: parts })
+    })
+  }
   const cli = (args) => spawnSync(process.execPath, ['--', 'scripts/gates/static/run-nightly-harness-for-changes.mjs', ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: 'true' } })
   check('BL-743 CLI:留夜間的被碰到 → 第 0 格印 ::warning 指名那一支(標題 BL-743)、結束碼 0;其他格不重複印;改閉包外的檔 → 不印', () => {
     const touched = cli([`--files=${BUILD_FORK}`, '--list', '--shard=0/3'])
@@ -1447,6 +1474,13 @@ for (const [list, bad] of [
     const none = cli(['--files=README.md', '--list'])
     assert.equal(none.status, 0, none.stderr)
     assert.doesNotMatch(none.stdout, /::warning|留夜間/)
+  })
+  check('CLI --list 印哪幾段要重跑、哪幾段可以引用:只改待辦 → 瀏覽器段在可以引用那一行;改元件 → 在要重跑那一行、沒有可以引用的', () => {
+    const line = (file, head) => { const r = cli([`--files=${file}`, '--list']); assert.equal(r.status, 0, r.stderr); return r.stdout.split('\n').filter((l) => l.startsWith(`  ${head}`)).join('\n') }
+    assert.match(line('governance/backlog/items.json', '可以引用'), /browser-1/)
+    assert.doesNotMatch(line('governance/backlog/items.json', '要重跑'), /browser-1/)
+    assert.match(line('packages/design-system/src/components/Dialog/dialog.tsx', '要重跑'), /browser-1.*改到產品檔/)
+    assert.equal(line('packages/design-system/src/components/Dialog/dialog.tsx', '可以引用'), '')
   })
   check('真 ci.yml:剛好一步跑 run-nightly-harness-for-changes,改到任何檔都列出它', () => {
     const real = plan(['README.md'], steps).picked.filter((s) => s.commands.some((c) => CHANGE_DRIVEN.some((re) => re.test(c))))
