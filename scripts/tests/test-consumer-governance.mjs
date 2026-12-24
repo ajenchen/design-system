@@ -1842,7 +1842,8 @@ export const OrderHeader = () => (
   {
     // 登記檔每行只存前 240 字(實例 = 分隔線那一條尾巴的範例名改了,產品登記過的一筆在升版時重新被擋)。
     // 存下的那一段相同、後面只剩檢查寫死的字 → 同一筆;後面還有抓到的內容、多一處、換一個檔 → 照擋。
-    const LIMIT = 240
+    // 上限從登記檔的 schema 讀,不另寫一份
+    const RECORDED_TEXT_LIMIT = JSON.parse(readFileSync(fileURLToPath(new URL('../../infra/governance/schemas/content-debt-baseline.schema.json', import.meta.url)), 'utf8')).properties.entries.items.properties.items.items.properties.text.maxLength
     const separatorFile = 'OrderActions.tsx'
     const separator = `import { Button } from '@qijenchen/design-system/components/Button'
 import { Separator } from '@qijenchen/design-system/components/Separator'
@@ -1868,7 +1869,7 @@ export const OrderActions = () => (
       const baseline = JSON.parse(recorded.toString('utf8'))
       const entry = baseline.entries.find((item) => item.file.endsWith(separatorFile) && item.hook === 'check_consumer_app_invariants.sh')
       const item = entry?.items.find(({ text }) => text.includes('<Separator>'))
-      if (item?.text.length !== LIMIT) throw new Error(`the fixture needs a recorded separator line cut at ${LIMIT} characters:${JSON.stringify(entry)}`)
+      if (item?.text.length !== RECORDED_TEXT_LIMIT) throw new Error(`the fixture needs a recorded separator line cut at ${RECORDED_TEXT_LIMIT} characters:${JSON.stringify(entry)}`)
       item.text = change(item.text)
       item.fingerprint = sha(`${item.text}(Separator 範例「垂直」)`).slice(0, 16)
       entry.items.sort((a, b) => compareUtf8Bytes(a.fingerprint, b.fingerprint))
@@ -1877,7 +1878,7 @@ export const OrderActions = () => (
     }
     writeFileSync(debtBaselinePath, recordedWith())
     const upgraded = runCheck()
-    if (upgraded.status !== 0) throw new Error(`a finding longer than ${LIMIT} characters whose guidance changed after the recorded part must stay recorded:${JSON.stringify(upgraded.report.diagnostics)}`)
+    if (upgraded.status !== 0) throw new Error(`a finding longer than ${RECORDED_TEXT_LIMIT} characters whose guidance changed after the recorded part must stay recorded:${JSON.stringify(upgraded.report.diagnostics)}`)
     if (runDebt('--prune').status !== 0 || !readFileSync(debtBaselinePath).equals(recorded)) throw new Error('--prune must rewrite a long recorded finding to the current wording')
     const blockersIn = (file) => [...new Set(runCheck().report.diagnostics
       .filter((d) => d.severity === 'BLOCKER' && `${d.message}\n${d.evidence ?? ''}`.includes(file)).map((d) => d.ruleId))].sort().join(' + ')
