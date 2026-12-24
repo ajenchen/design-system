@@ -46,9 +46,9 @@ benchmark:
 | Mode | Prefix | Typography | 適用場景 |
 |---|---|---|---|
 | `compact`（預設） | Paperclip icon 16px | 掃描模式 | 批次上傳的一般檔案（CSV、JSON） |
-| `rich` | Avatar 48px square(固定);沒傳 `thumbnailSrc` 或載入失敗 → 檔名第一個字 | 掃描模式(兩 mode 統一,見下「為什麼兩 mode 都 scanning」) | 需要縮圖預覽的檔案（圖片、文件） |
+| `rich` | Avatar 48px square(固定);沒傳 `thumbnailSrc` 或載入失敗 → 最接近那種檔案的圖示,不寫字(表下那段) | 掃描模式(兩 mode 統一,見下「為什麼兩 mode 都 scanning」) | 需要縮圖預覽的檔案（圖片、文件） |
 
-compact 為預設——多數 upload 清單是「快速掃視多檔」場景，只有需要縮圖預覽才升級為 rich。
+compact 為預設——多數 upload 清單是「快速掃視多檔」場景，只有需要縮圖預覽才升級為 rich。rich 沒有縮圖時,照檔名放最接近那種檔案的圖示(對照只有一份 `../../lib/file-type-icon.ts`,認不得的用一般檔案),不寫檔名第一個字、也不寫副檔名;讀屏名稱照舊是檔名。大小照 Avatar 放圖示的比例,48 裡放 28(`../Avatar/avatar.spec.md`「內部元素比例」)。依據與跟 FileViewer 縮圖的分界見 `../FileViewer/file-viewer.spec.md`「Filmstrip 規則」。
 
 ## Typography（兩 mode 都 scanning typography）
 
