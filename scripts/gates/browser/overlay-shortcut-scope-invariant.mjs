@@ -103,6 +103,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   'chart-square': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={1}>{chart}</AspectRatio></div>,
   'chart-wide': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={4}>{chart}</AspectRatio></div>,
   'viewer-broken': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), { id: 'c', name: '驗收報告.pdf', url: 'https://media.example.com/report', mimeType: 'application/pdf' }]} showFilmstrip aria-label="附件" />,
+  'viewer-broken-fast': () => <FileViewer defaultOpen files={[{ id: 'a', name: '廠區平面圖.png', url: 'data:image/png;base64,AAAA', mimeType: 'image/png' }]} aria-label="附件" />,
   'viewer-broken-locked': () => <FileViewer defaultOpen allowDownload={false} files={[image('a', '廠區平面圖.svg', 'missing')]} aria-label="附件" />,
 }
 const root = createRoot(document.getElementById('root')!)
@@ -352,6 +353,28 @@ const MEDIA_ROWS = [
     const s = await failedNotice(page)
     return [s.thumbs === '圖示/圖/圖示PDF' && s.thumbName === '1 / 3:廠區平面圖.svg, 圖片載入失敗。', `${s.thumbs}|${s.thumbName}`]
   } },
+  { id: 'viewer-image-failed-fast', group: 'viewer-failed', show: 'chart-default', what: '圖片一放進畫面就失敗(內嵌的壞圖、失效的本機網址)→ 照樣換成說明', run: async ({ page }) => {
+    // 真的壞圖何時失敗每次不同,有時碰巧是綠的:放進畫面的同一刻就送失敗事件,固定在最早的那一種
+    await page.evaluate(() => {
+      window.__failFast = new MutationObserver((records) => records.forEach((r) => r.addedNodes.forEach((n) => n.querySelectorAll?.('img[src^="data:"]').forEach((i) => i.dispatchEvent(new Event('error'))))))
+      window.__failFast.observe(document, { childList: true, subtree: true })
+      window.__show('viewer-broken-fast')
+    })
+    const s = await failedNotice(page)
+    await page.evaluate(() => window.__failFast.disconnect())
+    return [s.text === '廠區平面圖.png圖片載入失敗。請下載後檢視。' && !s.broken, JSON.stringify(s)]
+  } },
+  { id: 'viewer-image-recovers', group: 'viewer-failed', show: 'viewer-broken', what: '網路恢復後切走再切回來 → 大圖與縮圖都看得到,讀屏名稱不再說失敗', run: async ({ page }) => {
+    await failedNotice(page)
+    const restored = 'https://media.example.com/missing/**'
+    await page.route(restored, (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="100%" height="100%" fill="#888"/></svg>' }))
+    await page.keyboard.press('ArrowRight')
+    await viewerReady(page)
+    await page.keyboard.press('ArrowLeft')
+    const s = await failedNotice(page)
+    await page.unroute(restored)
+    return [s.broken === 1 && s.thumbs === '圖/圖/圖示PDF' && s.thumbName === '1 / 3:廠區平面圖.svg', JSON.stringify(s)]
+  } },
   { id: 'viewer-image-failed-next', group: 'viewer-failed', show: 'viewer-broken', control: true, what: '對照:失敗後切到下一張 → 圖片與縮放照常', run: async ({ page }) => {
     await failedNotice(page)
     await page.keyboard.press('ArrowRight')
@@ -400,6 +423,10 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /onError=\{onLoadError\}/, '') },
   { id: 'viewer-thumb-keeps-broken', group: 'viewer-failed', what: '縮圖載入失敗沒有人接(留一張破圖)', file: VIEWER, red: ['viewer-thumb-failed'],
     apply: (s) => replaceOnce(s, / onError=\{onLoadError\}/, '') },
+  { id: 'viewer-failure-cleared-late', group: 'viewer-failed', what: '清掉上一張的失敗改回一般 effect(把這一張剛記下的失敗也清掉)', file: VIEWER, red: ['viewer-image-failed-fast'],
+    apply: (s) => replaceOnce(s, /React\.useLayoutEffect\(\(\) => setFailedUrl\(null\)/, 'React.useEffect(() => setFailedUrl(null)') },
+  { id: 'viewer-thumb-stays-failed', group: 'viewer-failed', what: '再選到時縮圖不重新載入', file: VIEWER, red: ['viewer-image-recovers'],
+    apply: (s) => replaceOnce(s, /activeUrl !== undefined && urls\.has\(activeUrl\)/, 'false') },
   { id: 'viewer-thumb-writes-ext', group: 'viewer-failed', what: '載入失敗的縮圖照樣寫副檔名', file: VIEWER, red: ['viewer-thumb-failed'],
     apply: (s) => replaceOnce(s, /\{!failed && (<span[^\n]*<\/span>)\}/, '$1') },
   { id: 'viewer-thumb-silent', group: 'viewer-failed', what: '讀屏聽不出縮圖載入失敗', file: VIEWER, red: ['viewer-thumb-failed'],

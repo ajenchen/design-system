@@ -182,7 +182,8 @@ const ImageOrFailure: React.FC<FileRendererProps> = (props) => {
   const labels = React.useContext(FileViewerLabelsContext) ?? DEFAULT_LABELS
   const allowDownload = React.useContext(FileViewerAllowDownloadContext)
   const [failedUrl, setFailedUrl] = React.useState<string | null>(null)
-  React.useEffect(() => setFailedUrl(null), [file.id, file.url])
+  // 要用 layout effect:內嵌或已失效的本機網址失敗得很快,一般 effect 比它晚跑,會把剛記下的失敗清掉、留一張破圖
+  React.useLayoutEffect(() => setFailedUrl(null), [file.id, file.url])
   if (failedUrl !== file.url) return <LazyImageRenderer {...props} onLoadError={() => setFailedUrl(file.url)} />
   return (
     <FileNotice
@@ -685,6 +686,11 @@ const THUMB_SIZE = 64 // px, 固定
 // (files=prop / activeIndex=primitive / onSelect=setIndex useCallback / labels=useMemo)→ memo 真命中。
 const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, labels }: FilmstripProps) {
   const [failedUrls, setFailedUrls] = React.useState<ReadonlySet<string>>(() => new Set())
+  // 選到的那張重新載入,跟大圖一致(網路恢復後切回來,大圖與縮圖一起好);用 layout effect 的理由同 ImageOrFailure
+  const activeUrl = files[activeIndex]?.url
+  React.useLayoutEffect(() => {
+    setFailedUrls((urls) => (activeUrl !== undefined && urls.has(activeUrl) ? new Set([...urls].filter((url) => url !== activeUrl)) : urls))
+  }, [activeIndex, activeUrl])
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
   const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS })  // 箭頭實際寬(跟著密度;horizontal-overflow 單一來源,2026-12-17 起不再寫死 32)
