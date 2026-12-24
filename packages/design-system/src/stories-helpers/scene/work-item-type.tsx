@@ -1,5 +1,6 @@
 import * as React from 'react'
-import { BookOpen, Bug, CheckSquare, CircleCheck, CircleDashed, Clock, Zap, type LucideIcon } from 'lucide-react'
+import { BookOpen, Bug, CheckSquare, CircleDashed, Clock, Zap, type LucideIcon } from 'lucide-react'
+import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 import { CAT_SOLID, type CategoricalHue } from '@/design-system/tokens/categorical-color'
 
 /**
@@ -31,7 +32,7 @@ export const WORK_ITEM_TYPES: ReadonlyArray<{ value: string; label: string; hue:
 export const WORK_ITEM_STATUSES: ReadonlyArray<{ value: string; label: string; icon: LucideIcon; iconClassName?: string }> = [
   { value: 'todo', label: '待處理', icon: CircleDashed },
   { value: 'in_progress', label: '進行中', icon: Clock, iconClassName: 'text-info' },
-  { value: 'done', label: '已完成', icon: CircleCheck, iconClassName: 'text-success' },
+  { value: 'done', label: '已完成', icon: STATUS_ICON.success.icon, iconClassName: STATUS_ICON.success.color },
 ]
 
 /** 類型 → 選項前綴節點 */

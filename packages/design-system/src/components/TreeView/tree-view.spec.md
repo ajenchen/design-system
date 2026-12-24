@@ -259,7 +259,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon。箭頭本身就是共用
 
 - **為什麼收起時畫彙總**:user 2026-10-01 提的 AND(「我覺得收起來之後大步驟的狀態顯示是所有子步驟的and 運算結果就夠了吧？仔細研究世界級的設計，看到底要怎樣，確認我說是否正確」),再加上「還沒有結果」那一種 —— 沒給的永遠不會被算成成功。只畫成功 / 失敗、展開時不畫彙總 = user 2026-10-06 第 4 點;有自己頁面的大步驟只畫自己 = user 2026-10-07 第 2 點(全文見上方「兩種大步驟」)。
 - **「底下」= 所有有自己頁面的子孫**(任意深;中間的沒有自己頁面的大步驟沒有結果,跳過它往下找)。
-- **圖示與顏色**:成功 `CircleCheck` + `text-success`、失敗 `XCircle` + `text-error`,與 FileItem 是同一份(`../FileItem/file-item-status.ts`,owner = FileItem);尺寸跟這一列的圖示一樣(sm / md 16、lg 20)。樹的步驟結果**不**沿用 Steps 的藍色完成點:用綠勾是 user 第 4 點「沿用 FileItem」的決定(待辦總帳 N72 ④)。
+- **圖示與顏色**:成功 `StatusSuccessIcon` + `text-success`、失敗 `StatusErrorIcon` + `text-error`,與 FileItem 讀同一份 `STATUS_ICON`(`../../patterns/element-anatomy/item-anatomy.spec.md`「狀態圖示」);尺寸跟這一列的圖示一樣(sm / md 16、lg 20)。樹的步驟結果**不**沿用 Steps 的藍色完成點:用綠勾是 user 第 4 點「沿用 FileItem」的決定(待辦總帳 N72 ④)。
 - **位置**:列尾、常駐(不隨滑過隱藏:「顯示當前 state 不是 action」),跟滑過才出現的按鈕**並排** —— 結果在主格最後、按鈕在動作格,間距 = 列的 `gap-2`。列尾最左的那一格與標籤的最小距離 = 列的右內距 `--tree-view-px`(`../../patterns/element-anatomy/row-suffix.spec.md`「列的右端後綴與內容的最小距離」)。
 - **步驟導覽樹每一列都保留結果格**(寬 = 這一列的圖示尺寸,與行內按鈕同一個盒,`ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」):步驟從「還沒有結果」變成完成 / 失敗時,標題的截斷位置不跳(AI 推導)。
 - **停用的列**:圖示一律 `text-fg-disabled`(M24「disabled > 其他」),靠形狀(勾 / 叉)分辨。

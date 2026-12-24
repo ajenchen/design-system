@@ -204,13 +204,14 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 |------|------|------|
 | 溢出選單 / 更多動作 | **`MoreVertical`** | ❌ `MoreHorizontal`(row 內水平排 icon 跟水平動作按鈕群視覺混淆,縱向三點更明確) |
 | 中間省略了一段(Breadcrumb 路徑、Pagination 頁碼)| `MoreHorizontal` | 只給「沿著方向省略」,不當更多動作 |
-| 關閉(Close / Dismiss)| `X` | ❌ `XCircle`(error status,語義衝突) |
+| 關閉(Close / Dismiss)| `X` | ❌ 圈起來的 X(`StatusErrorIcon` = 失敗,語義衝突) |
 | 返回上一層(子頁返回)| `ArrowLeft` | ❌ `ChevronLeft`(上一筆 / 上一頁 / 捲動箭頭 = 同一層裡移動,不是回上一層) |
-| 結果:成功 / 完成(通知、上傳、進度) | `CircleCheck`(`CircularProgress` 完成時也可以用 `Check`,見它的規格) | — |
-| 結果:失敗 / 錯誤 | `XCircle` | — |
+| 結果:成功 / 完成(通知、上傳、進度) | `StatusSuccessIcon`(實心;四種狀態圖示的形狀、顏色與產品用法只住 `../../src/patterns/element-anatomy/item-anatomy.spec.md`「狀態圖示」) | ❌ 線框 `CircleCheck` |
+| 結果:失敗 / 錯誤 | `StatusErrorIcon`(實心) | ❌ 線框 `CircleX` |
 | 勾選、是 / 否(勾選框、開關、布林值、步驟的節點) | `Check`(否或失敗的那一格用 `X`)【跟上兩列的分法是 AI 推導:從現有元件歸納】 | — |
-| 警告 / 提醒 | `TriangleAlert` | — |
-| 資訊 / 說明 | `Info` | — |
+| 警告 / 提醒 | `StatusWarningIcon`(實心) | ❌ 線框 `TriangleAlert` |
+| 說明型的提示(Alert info、擴選提示列) | `StatusInfoIcon`(實心) | ❌ 線框 `Info` |
+| 按下去看說明(ⓘ、「詳情」鈕) | `Info`(線框:按得到) | ❌ `StatusInfoIcon` |
 
 ## 看不到誰在用不能當多餘的理由
 

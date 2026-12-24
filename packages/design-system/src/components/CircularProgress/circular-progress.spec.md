@@ -111,7 +111,7 @@ export interface CircularProgressProps extends React.HTMLAttributes<HTMLSpanElem
 
 | 完成後呈現 | 場景 |
 |-----------|------|
-| ✓ 打勾 icon(`<CircleCheck/>` / `<Check/>`) | cell inline |
+| 圈起來的勾(`StatusSuccessIcon`) | cell inline |
 | 實際內容(list / table / card),沒有資料時是 `<Empty>` | 資料載入完成 |
 | 直接消失,回到平常的樣子 | 非同步操作完成 |
 
@@ -119,16 +119,16 @@ export interface CircularProgressProps extends React.HTMLAttributes<HTMLSpanElem
 
 ### 不設 `status` prop — 完成 / 失敗由 consumer 端 swap
 
-成功與失敗由使用端**換成實際內容**(打勾圖示加文字、結果、錯誤訊息),圓圈自己不變綠、不變勾。
+成功與失敗由使用端**換成實際內容**(圖示加文字、結果、錯誤訊息),圓圈自己不變綠、不變勾。圖示跟上傳清單、進度條同一套(`../../patterns/element-anatomy/item-anatomy.spec.md`「狀態圖示」)。
 
 ```tsx
 // ✅ canonical — consumer 端 swap
 {saving
   ? <CircularProgress />
   : done
-  ? <><Check /> 已完成</>
+  ? <><StatusSuccessIcon size={16} /> 已完成</>
   : error
-  ? <><AlertCircle /> 失敗,重試</>
+  ? <><StatusErrorIcon size={16} /> 失敗,重試</>
   : null}
 
 // ❌ anti-pattern — 不存在的 API

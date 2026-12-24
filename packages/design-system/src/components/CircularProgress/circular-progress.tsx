@@ -31,7 +31,7 @@ import { cn } from '@/lib/utils'
  * 空心 circle + check icon 並排」是 DS 典型 over-designing 的 anti-pattern。
  *
  * Consumer 端範例:
- *   {uploading ? <CircularProgress /> : done ? <Check /> : error ? <AlertCircle /> : null}
+ *   {uploading ? <CircularProgress /> : done ? <StatusSuccessIcon size={16} /> : error ? <StatusErrorIcon size={16} /> : null}
  *
  * ── A11y ──
  * 有 value → role="progressbar" + aria-valuenow/min/max
@@ -60,7 +60,7 @@ export interface CircularProgressProps extends React.HTMLAttributes<HTMLSpanElem
   /**
    * 右側 affix(determinate only;indeterminate 忽略)。
    * - `'value'` → `{value}%` 文字
-   * - ReactNode → 客製(若需顯示「已完成」,consumer 端整個 swap 為 Check icon,不走此 prop)
+   * - ReactNode → 客製(若需顯示「已完成」,consumer 端整個 swap 為 StatusSuccessIcon,不走此 prop)
    */
   affix?: 'value' | React.ReactNode
 }

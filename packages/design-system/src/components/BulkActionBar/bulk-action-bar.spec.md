@@ -114,7 +114,7 @@ benchmark:
 ```tsx
 <Alert
   variant="neutral"
-  icon={Info}
+  icon={StatusInfoIcon}
   placement="fixed"
   dismissible={false}
   title={<>已選取本頁全部 {n} 個。{' '}<Button variant="link" inline onClick={selectAll}>點此選取全部 {M} 個項目</Button></>}
@@ -124,7 +124,7 @@ benchmark:
 | 部位 | 寫法 | 依據 |
 |---|---|---|
 | 底色 | `variant="neutral"`(灰底 `bg-muted`,不用 info 藍底) | user 2026-12-10 原話「提示改成灰底加句中連結，然後提示要有前綴 info icon」;選取範圍是中性資訊,不是狀態訊息(`../Notice/notice.spec.md`「Variant」neutral 列) |
-| 前綴圖示 | `icon={Info}`(顏色照 neutral = `text-fg-muted`) | 同一句原話「提示要有前綴 info icon」;`icon` 的規則住 `../Notice/notice.spec.md`「前綴圖示」 |
+| 前綴圖示 | `icon={StatusInfoIcon}`(顏色照 neutral = `text-fg-muted`) | 同一句原話「提示要有前綴 info icon」;`icon` 的規則住 `../Notice/notice.spec.md`「前綴圖示」 |
 | 動作 | 放在 `title` 句子裡的 `<Button variant="link" inline>`,**不用 `endContent`**(那會把動作推到最右邊、離開句子) | 同一句原話「句中連結」;`inline` 的規則住 `../Button/button.spec.md`「連結的三種樣子」 |
 | 位置 | `placement="fixed"`(直角、無框)黏在 BulkActionBar 正上方 | 下方「Placement」 |
 | 關閉 | `dismissible={false}` —— 提示跟著選取狀態出現 / 消失,沒有「關掉」這件事 | 本檔「Placement」 |
@@ -143,7 +143,7 @@ BulkActionBar 是 plain block(無 positioning 邏輯),consumer 用 flex column �
   <div className="mx-[var(--layout-space-loose)] mb-[var(--layout-space-loose)]">
     <DataTable selection={...} ... />
   </div>
-  {showHint && <Alert variant="neutral" icon={Info} placement="fixed" dismissible={false} title={<>…句子…<Button variant="link" inline>…</Button></>} />}
+  {showHint && <Alert variant="neutral" icon={StatusInfoIcon} placement="fixed" dismissible={false} title={<>…句子…<Button variant="link" inline>…</Button></>} />}
   <BulkActionBar selection={...} totalSelected={...} actions={...} />   {/* 恆掛:沒有選取時它自己不畫,外層拆掉它就不會還焦點 */}
 </div>
 ```

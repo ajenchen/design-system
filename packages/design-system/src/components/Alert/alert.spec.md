@@ -153,7 +153,7 @@ Subtle vs Solid 的完整 variant × theme class 對照見 anatomy `ColorMatrix`
 
 ## 前綴圖示(`icon`)
 
-`icon?: LucideIcon` 原樣交給 Notice,換掉 variant 給的圖示(neutral 預設沒有圖示,傳了就有);顏色仍照 variant。規則、何時不用與世界級對照只住 `../Notice/notice.spec.md`「前綴圖示」,本檔不重述。目前用例:擴選提示列 `variant="neutral" icon={Info}`(`../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列」)。
+`icon?: LucideIcon` 原樣交給 Notice,換掉 variant 給的圖示(neutral 預設沒有圖示,傳了就有);顏色仍照 variant。規則、何時不用與世界級對照只住 `../Notice/notice.spec.md`「前綴圖示」,本檔不重述。目前用例:擴選提示列 `variant="neutral" icon={StatusInfoIcon}`(`../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列」)。
 
 ## 句中連結 vs 右側動作
 
@@ -180,7 +180,7 @@ Subtle vs Solid 的完整 variant × theme class 對照見 anatomy `ColorMatrix`
 <Alert variant="info" placement="fixed" title="系統維護中，部分功能暫停" />
 ```
 
-擴選提示列(neutral + `icon={Info}` + 句中連結)的寫法只住 `../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列(唯一住處)」,這裡不重寫。
+擴選提示列(neutral + `icon={StatusInfoIcon}` + 句中連結)的寫法只住 `../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列(唯一住處)」,這裡不重寫。
 
 `icon?: LucideIcon`(前綴圖示,見「前綴圖示」)。
 

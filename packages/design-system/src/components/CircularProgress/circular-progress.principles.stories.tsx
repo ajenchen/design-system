@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Check } from 'lucide-react'
 import { CircularProgress } from './circular-progress'
+import { StatusSuccessIcon } from '@/design-system/patterns/element-anatomy/status-icon'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
@@ -47,7 +47,7 @@ export const UsageGuidance: Story = {
           <ExampleCaption warn>每列都在轉，讓人以為各列在分開載入。</ExampleCaption>
         </TutorialRule>
         <TutorialRule title="完成後換成結果" note="滿圈和接近完成的圓弧很難區分。工作結束後，直接顯示內容或完成標記。失敗時也換成錯誤圖示和訊息，圓環不會變紅。">
-          {/* 兩組「範例在上、說明在下」並排:靠下對齊,兩則說明才在同一條線(範例高度不同:圓環 24px、Check + 文字一行;
+          {/* 兩組「範例在上、說明在下」並排:靠下對齊,兩則說明才在同一條線(範例高度不同:圓環 24px、圖示 + 文字一行;
               2026-10-20 前 items-center → 兩則說明差 1.5px,同 HoverCard 原則「判斷法」那一列,獨立驗證 OV-13 同族) */}
           <div data-example-completion className="flex items-end gap-[var(--layout-space-loose)]">
             <ExampleGroup align="center">
@@ -57,10 +57,10 @@ export const UsageGuidance: Story = {
             <ExampleGroup align="center">
               {/* @layout-space-magic-ok: 完成態 圖示 ↔ 文字 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(v0.1.0-beta.147 ec7466f5 同值) */}
               <div className="inline-flex items-center gap-2 text-success">
-                <Check size={16} aria-hidden />
+                <StatusSuccessIcon size={16} aria-hidden />
                 <span className="text-body">已完成</span>
               </div>
-              <ExampleCaption>換成勾號和完成訊息</ExampleCaption>
+              <ExampleCaption>換成圈起來的勾和完成訊息</ExampleCaption>
             </ExampleGroup>
           </div>
         </TutorialRule>

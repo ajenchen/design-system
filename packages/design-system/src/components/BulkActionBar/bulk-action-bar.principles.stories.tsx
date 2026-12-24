@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { Info } from 'lucide-react'
 import { Alert } from '@/design-system/components/Alert/alert'
 import { Button } from '@/design-system/components/Button/button'
+import { StatusInfoIcon } from '@/design-system/patterns/element-anatomy/status-icon'
 import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -63,7 +63,7 @@ function ScopeHint() {
   return (
     <Alert
       variant="neutral"
-      icon={Info}
+      icon={StatusInfoIcon}
       placement="fixed"
       dismissible={false}
       title={count === 50 ? (
