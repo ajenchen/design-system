@@ -123,24 +123,27 @@ function cloned(item: Passed, fiber: Fiber) {
 // React drops element owners in production. Recover the author from the props:
 // anything on the way down that the component received belongs to its caller.
 // When the props cannot tell, the answer is no: a missing name is better than a wrong one.
-function owns(component: Fiber, path: Fiber[]) {
+// `maybe` asks for that case to be told apart from a certain no. It reads every item, so ask only when it matters.
+function owns(component: Fiber, path: Fiber[], maybe = false): boolean | 'maybe' {
   const now = given(component.memoizedProps)
   const before = given(component.alternate?.memoizedProps)
   const items = [...now.items, ...before.items]
   const inside = path.slice(1).some((fiber) => HOST.has(fiber.tag))
   // With more data than can be read, only the parts inside stay unnamed. The
   // component's own root is settled by what was read first.
-  if (inside && !(now.complete && before.complete)) return false
   // A component that got a function may be showing what it returned: a cell, a
   // tile, a panel. Below its root nothing can tell the two apart.
-  if (inside && items.some((item) => typeof item.type === 'function' && !item.props)) return false
-  return !path.some((fiber) =>
+  const unsure =
+    inside && (!(now.complete && before.complete) || items.some((item) => typeof item.type === 'function' && !item.props))
+  if (unsure && !maybe) return false
+  const theirs = path.some((fiber) =>
     items.some((item) =>
       item.props
         ? item.props === fiber.memoizedProps || item.props === fiber.alternate?.memoizedProps || cloned(item, fiber)
         : item.type === fiber.elementType,
     ),
   )
+  return !theirs && (unsure ? 'maybe' : true)
 }
 
 // A trigger only adds handlers and ids to the element it adopts. A Button
@@ -180,12 +183,15 @@ function resolve(el: Element): Identity & { slot?: boolean } {
   let root = true
   let slot = false
   let trigger: string | undefined
+  let unsure = false
   for (let fiber = own.return; fiber; fiber = fiber.return) {
     if (HOST.has(fiber.tag)) root = false
     if (!root && component) break
     const name = registry!.get(fiber.elementType) ?? registry!.get(fiber.type)
     if (name) {
-      if (owns(fiber, path)) {
+      const mine = owns(fiber, path, !!trigger && !unsure)
+      if (mine === 'maybe') unsure = true
+      else if (mine) {
         if (!root) return { within: name }
         component = name
       } else if (root && !component && fiber.memoizedProps?.asChild) {
@@ -200,7 +206,9 @@ function resolve(el: Element): Identity & { slot?: boolean } {
     path.push(fiber)
   }
   if (component) return { component, slot }
-  return trigger ? { component: trigger, slot: true } : {}
+  // Only a trigger is known. When a component around it may have written it, the
+  // reader may never have used that trigger: leave it unnamed like its neighbours.
+  return trigger && !unsure ? { component: trigger, slot: true } : {}
 }
 
 // An icon the caller handed to a control is worth placing: it sits in that
