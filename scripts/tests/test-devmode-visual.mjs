@@ -676,7 +676,8 @@ async function checkWaiting(origin) {
 
 /** 圖示名稱比面板晚到。第一個就選圖示時，從選到、出現等待提示到名稱到齊，下面的內容一次都不能移。 */
 const LATE_ICONS = [
-  ['right', 'design-system-components-button-展示--icon-only', 'svg.lucide-plus', '[title*="lucide-react"]'],
+  // 行內「更多」的位置和舊名都長，預設寬度放不下一行，名稱到了也不能折成兩行。
+  ['right', 'design-system-patterns-item-anatomy--inline-action-open-triggers', '[data-probe="menu"] svg', '[title*="lucide-react"]'],
   // 設計系統自己畫的圖示沒有套件名稱，留的位置也不能收掉。
   ['right', 'design-system-components-alert-展示--fixed', 'svg', '[data-ds-component^="Status"]'],
   // 垃圾桶有五條線。面板在下方時，名稱到了不能把子層擠成兩行。
