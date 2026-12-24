@@ -15,8 +15,8 @@
 //        錯誤狀態用元件的正式寫法:成員自己的 `error`(field.spec.md「Field state machine SSOT」:控件只傳 `error` flag)。
 //   (四) 表格格內(無框款)× 驗證錯誤(2026-11-17 A55;格名 naked-error-select):DS 目前沒有任何範例用到這個組合
 //        (DataTable 格內編輯的展示頁沒有驗證錯誤),閘量它「沒開時靜止 = --error、滑過 = --error-hover」。
-//   (五) 併排欄位組裡停用的多選 / 停用的三級按鈕 / 忙碌的主要按鈕(2026-12-23;格名 group-disabled):閘量停用的成員同一個畫法(層級與框色)。
-//        設計規格頁「狀態行為」已有停用下拉、停用輸入框、停用主要按鈕;這三種畫法相同,只為了量,不另加範例。
+//   (五) 併排欄位組裡停用的多選 / 停用的三級按鈕 / 忙碌的主要按鈕 / 停用的次要按鈕(2026-12-23;格名 group-disabled):閘量停用的成員同一個畫法(層級、框色、整排同亮)。
+//        設計規格頁「狀態行為」已有停用下拉、停用輸入框、停用主要按鈕;這四種畫法相同,只為了量,不另加範例。
 //        另一組「錯誤 / 停用 / 錯誤」(格名 group-disabled-error):閘量停用那格不蓋掉兩邊的紅框。範例沒有錯誤格緊鄰停用格的組合。
 // 夾具自己的版面用行內樣式:這個檔不在 Tailwind 的 @source 範圍裡,寫 class 不會產生樣式;DS 元件的樣式來自元件本身。
 // 例外只有 (三) 成員的寬度 class:逐字沿用 story「篩選列」(FieldControlGroup/field-control-group.stories.tsx)已經用的那三個字串,
@@ -156,12 +156,13 @@ function Fixture() {
           <Input aria-label="篩選值" className="!flex-1 !min-w-0" defaultValue="無線滑鼠" />
         </FieldControlGroup>
       </Cell>
-      {/* (五) 併排欄位組:停用的多選 / 停用的三級按鈕 / 忙碌的主要按鈕 */}
+      {/* (五) 併排欄位組:停用的多選 / 停用的三級按鈕 / 忙碌的主要按鈕 / 停用的次要按鈕 */}
       <Cell name="group-disabled" title="套用篩選(處理中,整排停用)" wide>
         <FieldControlGroup>
           <Combobox aria-label="篩選類別" width={200} options={filterFields} value={['name']} onChange={() => {}} disabled />
           <Button variant="tertiary" disabled>重設</Button>
           <Button variant="primary" loading>套用</Button>
+          <Button variant="secondary" disabled>儲存條件</Button>
         </FieldControlGroup>
       </Cell>
       <Cell name="group-disabled-error" title="篩選列(欄位與值必填沒填,條件還不能選)" wide>
