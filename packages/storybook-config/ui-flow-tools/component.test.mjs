@@ -112,6 +112,19 @@ test('元件用觸發器包住自己寫的標籤時，標在寫它的元件，�
   assert.deepEqual(identify(input), { within: 'Field' })
 })
 
+test('傳進來的內容用了同一種觸發器時，元件自己包的那一個仍標元件', () => {
+  // 輸入框尾端放一顆有提示的按鈕，輸入框自己也用提示包住 <input>。
+  const theirs = element(DialogTrigger, { asChild: true, children: element(forward) })
+  const field = element('input', { value: '100%' })
+  const inner = element(DialogTrigger, { asChild: true, children: field })
+  const input = element(Field, { endSlot: theirs })
+  assert.deepEqual(identify(tree(input, 'div', inner, element('input', { ...field.props, onFocus: a })).input), { within: 'Field' })
+  // 容器複製傳進來的那一個、改了其他屬性時，仍屬於使用的人。
+  const card = element(Product, { size: 'sm', children: '說明' })
+  const copy = element(Product, { size: 'lg', children: '說明' })
+  assert.deepEqual(identify(tree(element(Dialog, { children: card }), 'div', copy, 'section').section), {})
+})
+
 test('按鈕接手連結時仍標按鈕，寫在別的元件裡或再包一層觸發器也一樣', () => {
   const link = element('a', { href: '#', className: 'mine' })
   const button = element(forward, { asChild: true, children: link })

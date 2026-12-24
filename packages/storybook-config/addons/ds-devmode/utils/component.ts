@@ -114,9 +114,12 @@ function given(props: Record<string, unknown> | null | undefined) {
 const merged = /^(on[A-Z].*|className|style|ref)$/
 function cloned(item: Passed, fiber: Fiber) {
   if (item.type !== fiber.elementType) return false
-  if (typeof item.type !== 'string' && (item.key ?? null) === fiber.key) return true
   const from = item.props as Record<string, unknown>
   const to = fiber.memoizedProps ?? {}
+  // A container may change any prop of a component it clones, but it keeps the
+  // content. The same component around other content is a second one: an input
+  // and the button handed to it can each have a tooltip.
+  if (typeof item.type !== 'string' && (item.key ?? null) === fiber.key && from.children === to.children) return true
   return from.children === to.children && Object.keys(from).every((name) => merged.test(name) || from[name] === to[name])
 }
 
