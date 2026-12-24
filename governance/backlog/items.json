@@ -55097,8 +55097,8 @@
               "anchor": "export function iconNames(exports"
             },
             {
-              "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:515",
-              "anchor": "const originOf = ({ component, within, icon }: Identity)"
+              "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:587",
+              "anchor": "title={'圖示來自 ' + node.icon.from}"
             }
           ],
           "reason": "「是否可以看得出用了套件的哪個icon？」:看得出。列出位置、套件和舊名,例如「Button 內 · lucide-react」「舊名 Filter」",
@@ -55113,8 +55113,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:537",
-              "anchor": "function IconOrigin({ node }: { node: Identity })"
+              "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:571",
+              "anchor": "function Origin({ node, icon, names }"
             }
           ],
           "reason": "「Dev Mode 顯示圖示名稱,照圖上這樣放進這一版可以嗎?」:問他的題目;照圖上的樣子放進這一版",
