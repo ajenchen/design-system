@@ -14,7 +14,7 @@ description: 一批 bug 修完後跑一次:從每個修正 commit 抽出根因�
 ## When to invoke
 
 **要跑(整批修完跑一次,不是每修一個跑一次)**:
-- 這條分支有 ≥ 2 個修正 commit(標題含「修」或 fix)、還沒掃過。DS repo 專用:由 `npm run release:status`「防線健康」列成到期,判定在 `scripts/lib/defense-health.mjs` 的 `isFixCommit` / `recordsSimilarBugsScan`;使用端沒有這個提醒,自己數。純視覺的修正也算:同一類要一次找完(user 2026-12-07:「請確保所有此類情況都要修正好」)。
+- 這條分支有 ≥ 2 個修正 commit(標題含「修」或 fix)、還沒掃過。DS repo 專用:由 `npm run release:status`「防線健康」列成到期,判定在 `scripts/lib/defense-health.mjs` 的 `isFixCommit` / `recordsSimilarBugsScan`;使用端沒有這個提醒,自己數。純視覺的修正也算:同一類要一次找完(user 2026-12-17 看到選單捲動區的邊距被切掉時問:「整個ds到底有多少這樣的情況？root cause是什麼？」)。
 - user 說「掃同類 bug / 看其他元件有沒有 / 全 DS scan」
 
 跑完在 commit 訊息加獨立一行 `Similar-Bugs-Scan: <範圍與結果>`,只提到技能名不算掃過。提醒只看標題,分不出下面「不跑」那幾種;照樣列出來時,這一行寫「不適用」和原因【AI 推導 2026-12-24】。

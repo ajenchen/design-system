@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:76b7560a4d500ab4832cee771eeba62dd2e277611a04463c1b33c1f86710cdb4",
+      "hash": "sha256:86759e9913374095c0508953a243813b1a4a2dfff50b8047976f1dfe15998e0c",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 152,
-      "hash": "sha256:0be66dede5c62f537fb0f3ee0cf7987b72ec082a0cbf3543198ccf09fe610edc",
+      "hash": "sha256:89cd4bb7522672647657d8a5d20e42da48ed03ea910d90b5a838d233b442698c",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3306,10 +3306,10 @@
           "targetDigest": "sha256:21b41422a69e52aa456db527b6f870924066423a8aed41d158213cd7760d3023"
         },
         {
-          "expectedTargetDigest": "sha256:2cc2bc0b7e3a4bf4a962e1770fad38adc56b8a55ac35d8823a281ad6da4ed527",
+          "expectedTargetDigest": "sha256:674e6a554a93f77b3bdc3b6b772d64d0d1e762014499cc2d5edc3a0d5f71d971",
           "name": "scan-similar-bugs",
-          "sourceDigest": "sha256:4e15661e3a6ceb1181364d6de6c49f39de2b6aff83eb4b155fce919d1f94077a",
-          "targetDigest": "sha256:2cc2bc0b7e3a4bf4a962e1770fad38adc56b8a55ac35d8823a281ad6da4ed527"
+          "sourceDigest": "sha256:666cf1d5e126b85e9ee5fcf69181f14a7633ff74875f7118501b5124e35d4861",
+          "targetDigest": "sha256:674e6a554a93f77b3bdc3b6b772d64d0d1e762014499cc2d5edc3a0d5f71d971"
         },
         {
           "expectedTargetDigest": "sha256:2047dad7b01f0f962a771d0c5475235b447530a96ee3bc0fa936a09cc368ffde",
@@ -3529,10 +3529,10 @@
           "targetDigest": "sha256:8a6bc29cd889fa4b716ecf8fca8f64fd52d1bfa01271c70ce08e249788b5afbb"
         },
         {
-          "expectedTargetDigest": "sha256:1afca5c5a28accd21d9326e2fdd9c8e8b38d637c871a9b95dfe484d9427b2133",
+          "expectedTargetDigest": "sha256:e4a5ce8fa8594fa1f1f20e77f5447ad4f2a0a816978802b43f82a24a8e9ba655",
           "name": "scan-similar-bugs",
-          "sourceDigest": "sha256:4e15661e3a6ceb1181364d6de6c49f39de2b6aff83eb4b155fce919d1f94077a",
-          "targetDigest": "sha256:1afca5c5a28accd21d9326e2fdd9c8e8b38d637c871a9b95dfe484d9427b2133"
+          "sourceDigest": "sha256:666cf1d5e126b85e9ee5fcf69181f14a7633ff74875f7118501b5124e35d4861",
+          "targetDigest": "sha256:e4a5ce8fa8594fa1f1f20e77f5447ad4f2a0a816978802b43f82a24a8e9ba655"
         },
         {
           "expectedTargetDigest": "sha256:b78cc63eb126b315c0b990b1336395a16db75f70c80064f5cb0a529ee8a32709",
