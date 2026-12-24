@@ -774,7 +774,7 @@ export const ViewAlignmentContract: Story = {
 // 前後對照圖 → test-only(story-rules.md「Technical probe visibility」);size 由閘以網址 args 切(不給 = 看同組同高怎麼解)。
 const readingArgTypes = { size: { control: 'inline-radio', options: ['sm', 'md'] } } as const
 export const ReadingContextDetail: StoryObj<{ size?: 'sm' | 'md' }> = {
-  name: '閱讀情境:工作項目與行事曆事件詳情', tags: ['test-only'], argTypes: readingArgTypes,
+  name: '閱讀情境:標籤在左與標籤在上', tags: ['test-only'], argTypes: readingArgTypes,
   render: (args) => <ReadingContextDemo size={args.size} />,
 }
 export const ReadingContextContract: StoryObj<{ size?: 'sm' | 'md' }> = {

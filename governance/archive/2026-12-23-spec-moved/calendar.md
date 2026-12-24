@@ -191,3 +191,9 @@ user(問句)「但我也想知道詳情的標頭標題是否應該大一點？�
 ## 「事件詳情浮層」外殼:三件客製的原話(同樣兩句逐字在決策總帳 DT-CUSTOM(定) 列)
 
 - 大檔、欄與欄 `tight`、標題列不畫底線三件的原話(152 決策頁第 3 題,逐字,問句):「針對這種就地編輯的詳情 popover,對此 popover 開 layout space 的 lg mode⏎field之間的間距是 tight,其他間距都按照規範，然後把header下底線拿掉⏎針對這種情境客製化成這樣,如何？」;2026-11-28 確認(逐字節錄)「…行事曆詳情確實是我確認也覺得沒問題的…」。
+
+## 「依賴的跨元件工作」整段(做行事曆時一起改的別的元件,都做完了)
+
+2026-12-24 搬來。規則各自留在那些元件的規格,`calendar.spec.md` 不再列。
+
+**依賴的跨元件工作(已完成)**:Popover 展開型定位與可用高;清單類浮層高度上限可調 + 半列原則【C9】;InlineEdit「卸載時仍在編輯 = 提交」;Select 選項帶類別色(`SelectOption.tagVariant`,不上擴到 SelectMenu,`../Select/select.spec.md`「tag 模式」);`categorical-color.ts` 的 `CAT_ACCENT` 給色條、neutral 事件色;全 DS 日期元件預設 zh-TW 與週起始日從 `Intl` 推【Q9(定)、WS(定)】;focus-canonical / keyboard-model-canonical 的 Calendar 列。

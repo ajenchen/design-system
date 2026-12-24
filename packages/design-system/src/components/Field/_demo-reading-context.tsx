@@ -1,6 +1,6 @@
 // ── 閱讀情境的畫面與驗證夾具(field.spec.md「閱讀情境」)──────────────────────────────────────────────
-// 兩支都只給 test-only story 用(field.stories.tsx「閱讀情境:工作項目與行事曆事件詳情」「閱讀情境驗證」):
-//   ReadingContextDemo     真實情境 —— 工作項目詳情(標籤在左)+ 行事曆事件詳情(標籤在上),各有文字、日期、類別 Tag、負責人頭像、
+// 兩支都只給 test-only story 用(field.stories.tsx「閱讀情境:標籤在左與標籤在上」「閱讀情境驗證」):
+//   ReadingContextDemo     真實情境 —— 工作項目詳情(標籤在左)+ 會議詳情(標籤在上),各有文字、日期、類別 Tag、負責人頭像、
 //                          開關、勾選框、editable=false 鎖定的值。給 scripts/gates/browser/reading-context-invariant.mjs 量,也是給 user 看的前後對照圖的唯一來源。
 //   ReadingContextFixture  邊界 —— 只有一個就地編輯的組(編輯中不翻轉)、包一層的就地編輯、巢狀組(範圍 = 最外層)、不在組裡的單一欄位、
 //                          不能改的值(LK 標籤在左 / LKV 標籤在上:editable={false} 的文字與開關、標籤旁 ⓘ 說明為什麼不能改、
@@ -136,7 +136,7 @@ function LockedToggle({ initial, label }: { initial: boolean; label: string }) {
 // 最上面是標題的卡片:上 tight、左右下 loose(同 inline-edit.stories.tsx 的詳情卡;user 2026-12-22「文字在最上面時（靠上對齊），預設建議可以距離上方tight」)
 const CARD = 'rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]'
 
-/** 真實情境:工作項目詳情(標籤在左)+ 行事曆事件詳情(標籤在上) */
+/** 真實情境:工作項目詳情(標籤在左)+ 會議詳情(標籤在上) */
 export function ReadingContextDemo({ size }: { size?: FieldSize }) {
   const viewSize = size ?? 'sm'
   return (

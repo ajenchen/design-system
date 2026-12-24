@@ -380,7 +380,7 @@ interface CalendarEvent {
 
 - **出處**:AI 建議(BL-1056)。user 2026-12-24 看過算法:「這個方向感覺可以」;再答「1，2，3確認是最佳實務就照你建議」(3 = 上限只寫在行事曆)。別家的共用層也沒有上限數字(`../Field/field-group.spec.md`「標籤欄寬」出處)。
 - 需要的寬是量的:繁中、簡中、英、日、德 × 兩種時制,兩年裡每一天、一天裡每一分鐘,取最寬的(2026-12-24;數字住 `./calendar-geometry.ts` `DETAIL_DATE_TIME_BOX_PX`,上限由算式算出來)。日期寫法、字型或浮層寬改了要重量,閘 `scripts/gates/browser/calendar-month-invariant.mjs` DT-time-fit 會紅。產品自己換成更長的日期寫法(例:加星期)時,框裡照既有規則截成「…」。
-- 內建欄位的標籤都是一行:繁中、英、日、德(範例「任務用內建詳情」可切換)裡最長的是德文「Beschreibung」90。產品加的欄位標籤更長就換行:英文 12 小時制「Teams meeting」100、德文 24 小時制「Teams-Besprechung」136(在連字號斷開)都是兩行,第一行對值的第一行,其他列不動。
+- 內建欄位的標籤都是一行:繁中、英、日、德(範例「任務用內建詳情」可切換)裡最長的是德文「Beschreibung」90。產品加的欄位標籤更長就換行(範例裡會議自己加的那一欄:英文 12 小時制 100、德文 24 小時制 136 都是兩行,德文在連字號斷開),其他列不動。
 - 值太長照就地編輯的既有規則:單行欄位截成「…」、滑過看全文,說明多行換行(`../InlineEdit/inline-edit.spec.md`「單行 view 恆一行」)。標題欄截斷時,標題列本來就有全名。
 
 | 欄位 | 平常 | 編輯 | 依據 |
@@ -392,9 +392,9 @@ interface CalendarEvent {
 | 地點 | 文字;空值顯示「加上地點…」 | InlineEdit 預設 `<Input>` | `inline-edit.spec.md`「空值」 |
 | 說明 | 多行文字;空值顯示「加上說明…」 | InlineEdit `multiline` | `inline-edit.spec.md`「型別化 view + 多行 + 鍵盤 SSOT」 |
 | 類別 | 類別 Tag(字 = 類別名、色 = 類別色;`Select` 檢視 `display="tag"`);空值顯示「選擇類別…」 | InlineEdit → `Select`(`display="tag"`,選項帶類別色 = `SelectOption.tagVariant`、`clearable`);選了 → `categoryId` 與 `color` 一起交回;清空(×)→ 兩個一起交回 `null`,欄位回到「選擇類別…」、事件的顏色回到來源色 → blue | 【COLORFIELD(定)】欄名「類別」、產品傳 `{ id, name, color }` 清單、沒傳就不顯示;【COLOR-CLEAR(定)】可以清空(類別一定要填的產品,在 `onEventChange` 收到 `null` 時不寫回);`color` 一起換【AI 推導:月格畫的是 `event.color`,同一下換才不會一筆事件兩種顏色】;不用圓點(Badge dot 已佔用) |
-| 額外 | `eventDetail.renderExtra(event)` | 產品自己放 | 例:與會者、會議連結、任務的截止日 / 負責人 / 狀態;放在同一個 FieldGroup 裡(同一個閱讀情境範圍),用 `Field` + `InlineEdit` 組成;標籤在左、標籤欄等寬由組往下帶,產品不用寫(直接回 `Field`,不包 `div`) |
+| 額外 | `eventDetail.renderExtra(event)` | 產品自己放 | 例:與會者、會議連結、任務的截止日 / 負責人 / 狀態;放在同一個 FieldGroup 裡(同一個閱讀情境範圍),用 `Field` + `InlineEdit` 組成;標籤在左、標籤欄等寬由組往下帶,產品不用寫(直接回 `Field`,好幾欄用 `<>…</>` 包,不包 `div`) |
 
-- 欄位順序 = 上表由上而下(標題 → 開始 → 結束 → 全天 → 地點 → 說明 → 類別 → 額外)【AI 推導,含標題排第一】;只能看時少「標題」(【DT-TITLE(定)】)與「全天」(【ALLDAY-VIEW(定)】),其餘順序不變。
+- 欄位順序 = 上表由上而下【AI 推導】。可編輯時空欄位照樣列出(顯示 placeholder);`isEditable` 為 false 時空欄位不列、各欄位 InlineEdit `editable={false}`(不亮、不灰)【AI 推導】;「標題」「全天」只能看時不列(見上表)。
 - **起訖為什麼是兩個 Field**【DT-SPLIT(定);原話見總帳】:一個 Field 只有一個控件槽(`../Field/field.spec.md`,`FieldContext` 一個 id,標籤只指一個控件),`../DatePicker/date-picker.spec.md` 的 `DatePicker.Range` 只有橫排兩端一種排法 —— 所以不是一個 Field 兩列【AI 推導】。
 - **結束早於開始怎麼擋**:早於開始的**日子**,日曆把開始日之前畫成不可選(`disabledDate`),同 `DatePicker.Range` 的既有規則(`../DatePicker/date-picker.spec.md` showTime 行為「Range cell disable」)。同一天、比開始早的**時刻**,DatePicker 沒有停用時刻的參數,走錯誤態:按「確定」不提交、**留在編輯中**,結束欄紅框(DatePicker `error`)+ 欄下一句「結束不能早於開始」(`labels.detailErrorEndBeforeStart`,畫在 Field 的錯誤區,離開編輯即收回);改成不早於開始再按「確定」才提交。Esc = 取消、回到原值;帶著錯的值離開(點外面)= 不交回、回到原值【AI 推導:InlineEdit 點外面一律結算】。
   - 依據:`../InlineEdit/inline-edit.spec.md`「驗證」(edit 態的驗證經 `renderEdit` 傳帶 `error` 的 Field 控件,reject 時不呼叫真正的資料更新)、`../Field/form-validation.spec.md`「驗證分層」(紅框之外必有文字訊息)。世界級同樣擋:MUI X「an invalid, unparseable, or inverted range blocks the save.」(<https://mui.com/x/react-scheduler/components/event-dialog/>)、Outlook 增益集 API 回錯誤 `InvalidEndTime`「The appointment end time is before the appointment start time.」(<https://learn.microsoft.com/en-us/javascript/api/outlook/office.time?view=outlook-js-1.11>)。
@@ -412,7 +412,6 @@ interface CalendarEvent {
   | `eventDateFormat` | 同本元件 `eventTimeFormat`(事件 + 部位 + `Format`,前者管時間段、這個管日期段);值的型別 = DatePicker 匯出的 `DateFormatOptions`(`formatOptions` + `locale` + `format`,`../DatePicker/date-picker.tsx#DateFormatOptions`),產品給 DatePicker 的那一份可原樣傳 | 日期 / 時間格式成對的參數:Syncfusion Schedule `dateFormat`「It is also possible to manually set specific date format by using the `dateFormat` property.」與 `timeFormat`(<https://github.com/syncfusion/ej2-javascript-ui-controls/blob/master/controls/schedule/src/schedule/base/schedule.ts>),編輯視窗的日期欄也讀它(<https://github.com/syncfusion/ej2-javascript-ui-controls/blob/master/controls/schedule/src/schedule/popups/event-window.ts>);Mobiscroll Eventcalendar `dateFormat`「The format for parsed and displayed dates:」與 `timeFormat`(<https://mobiscroll.com/docs/react/eventcalendar/api>);值用 Intl 選項同 FullCalendar「Date formatting configs have the same properties as the native DateTimeFormat」(<https://fullcalendar.io/docs/date-formatting>) | 無:`eventDateFormat` 在 DS 0 處;`dateFormat` 只在 `../DatePicker/date-picker.tsx` 的 v1 限制註解(將來打字解析的樣式字串,不是公開參數) |
 
 - **切換「全天」時的時間**【Q16(定)】:有時段切成全天 → 只留日期,記住原本的時間;切回有時段 → 記得就還原;原本就是全天的事件切成有時段 → 開始日 09:00 起、長度一小時(一小時為【AI 推導】)。切換時「開始」「結束」兩欄的編輯控件跟著換(有 / 沒有時間)。記住的時間是 **UI 記憶、不是事件資料**:只存在 Calendar 存活期間(重新整理就沒了)【AI 推導】,不違反「禁止事項」第 2 條 —— 詳情顯示的一律是 `events` 裡那一筆的值,consumer 沒把 patch 寫回時詳情照舊。切換一律從當下最新的那一筆算(`calendar-layout.ts` `toggleAllDayPatch`;寫回的時刻是牆上時間字串,不是加毫秒,日光節約那天也是 09:00 – 10:00)。世界級:MUI X 切全天只隱藏時間欄、值留著,關掉後原時間回來(<https://mui.com/x/react-scheduler/event-calendar/preferences/>);Syncfusion 編輯既有事件時切全天值不動、會還原(<https://github.com/syncfusion/ej2-javascript-ui-controls/blob/master/controls/schedule/src/schedule/popups/event-window.ts>)。
-- 【AI 推導】可編輯時空欄位照樣列出(顯示 placeholder);`isEditable` 為 false 時空欄位不列、各欄位 InlineEdit `editable={false}`(不亮、不灰,`inline-edit.spec.md`「editable 閘」)—— 同一組不混放純顯示與就地編輯(`../InlineEdit/inline-edit.spec.md`「editable 閘」、同檔「何時不用」)。「全天」只能看時整欄不畫(不是 AI 推導:【ALLDAY-VIEW(定)】,見上表「全天」列)。
 - **位置**【DT-DIRECTION(定)2026-11-26】:格陣與「+N」清單都照 DS 子選單擺法 —— **開在被點那一項的右側、上緣對齊**(`side="right"`、`align="start"`,其餘用 Popover 預設;`../Popover/popover.spec.md`「禁止事項」允許的用法 (2)),不依那一天在星期的哪一半換邊。右側放不下 → 由 Popover 的碰撞翻面翻到左側;**左右兩側都放不下**(窄視窗、整週長條、日檢視整欄寬的時段方塊)→ 改開哪一側、怎麼對齊全照 `../../tokens/elevation/elevation.spec.md`「擺放」第 3 條(Popover 本體做,本元件不寫自己的方向邏輯;寬不變)。詳情比可用高還高時內文捲(閘 `scripts/gates/browser/calendar-detail-viewport-invariant.mjs`:六種視窗 × 月 / 週 / 日)。
   - 錨點【AI 推導】= 被點的那個元素(格內事件列、那一段長條、清單裡那一列)。從清單打開時水平貼著清單浮層的外緣(同樣先右、放不下翻左)、垂直對齊被點那一列的上緣(虛擬錨點:左右取清單外框、上下取那一列,錨點元素 = 那一列)。改了日期讓事件移到別天:新位置還在畫面上 → 跟過去;不在 → 留在原位(回上一次量到的矩形,不回 0×0)。實作:換一個新的錨點物件,Radix 只在錨點物件換了才重算(`../Popover/popover.tsx` PopoverAnchor 上方「換錨點 = 換一個包裝物件」)。
   - 被點的那一段 / 那一列在詳情開著時維持自己的滑過色,格陣裡與清單裡都套(`data-detail-open`;色表 `../../tokens/categorical-color.ts` `CAT_EVENT_OPEN` / `CAT_EVENT_NEUTRAL.open`、透明列 `--neutral-hover`)【AI 推導】。世界級:Google Calendar 詳情在事件旁、頂端對齊(<https://calendar.google.com/calendar/embed?src=j7gov1cmnqr9tvg14k621j7t5c%40group.calendar.google.com&mode=MONTH&dates=20261201%2F20261228&ctz=UTC&hl=en>);Toast UI 開在右側、放不下翻左(<https://github.com/nhn/tui.calendar/blob/main/apps/calendar/src/components/popup/eventDetailPopup.tsx>)。
@@ -442,10 +441,6 @@ interface CalendarEvent {
 
 第一段不做任何選取或拖拉;第二段做拖選多天新增(拖選中的樣子與放開後的回呼見 `./calendar-views.spec.md`「選取與拖拉」,實作排第二批);拖曳移動 / 拉長之後再議。第二段實作提醒:單擊空白新增與拖選共存,點擊或拖曳一律看「放開點離按下點的距離」(AGENTS.md 失敗記憶索引)。世界級:Apple 月檢視從開始日拖到結束日建多日事件(<https://support.apple.com/guide/calendar/icl1018/mac>)、React Big Calendar `selectable`(<https://github.com/jquense/react-big-calendar/blob/master/src/Calendar.js>)。
 
-## 週 / 日 / 議程(原「待定」BL-004 Q12 / Q13 / Q13b / Q14b,2026-11-28 定案)
-
-規格住 `./calendar-views.spec.md`;user 原話逐字收在 `./calendar-decision-ledger.spec.md`「2026-11-28 第二段」表(VIEW-KB / AGENDA / WEEK-LOOK / OVERLAP / MORE-BLOCK)。本檔之前已定的照舊:議程整段沒有事件寫「沒有事件」【Q11(定)】、不做「月格 + 清單」【Q8(定)】、週數點了切週檢視【Q10b(定)】、拖選中不得與今天的實心底相同【C8(定)】。
-
 ## 禁止事項
 
 - ❌ 不用 `<DayPicker>` 為底層;不把月格寫成 `<table>`(長條與第二段的時間軸需要 grid 自由佈局)
@@ -455,14 +450,6 @@ interface CalendarEvent {
 - ❌ 不手刻浮層標題列 —— 清單與詳情浮層一律消費 `PopoverHeader`(M23;閘 `scripts/gates/browser/calendar-month-invariant.mjs`:清單找不到 `[data-slot="surface-header"]` = 儀器失效、詳情量不到標題列 = DT-head 紅;見「「+N」清單浮層」外殼)
 - ❌ 格內不寫死尺寸(`p-1.5` / `gap-0.5` / `min-h-28` 這類)—— 一律從「間距」表的 token / 元件規格推【SPACING(定)】
 - ❌ 不重造 date math —— 一律 `date-fns`;唯一例外是每 render 分桶事件的 hot path 可用原生 timestamp 迭代(限縮在 memo 內),逐日仍用日曆日不用固定毫秒;週起始日不讀 `date-fns` 語系物件【WS(定)】
-
-## 依賴的跨元件工作
-
-**依賴的跨元件工作(已完成)**:Popover 展開型定位與可用高;清單類浮層高度上限可調 + 半列原則【C9】;InlineEdit「卸載時仍在編輯 = 提交」;Select 選項帶類別色(`SelectOption.tagVariant`,不上擴到 SelectMenu,`../Select/select.spec.md`「tag 模式」);`categorical-color.ts` 的 `CAT_ACCENT` 給色條、neutral 事件色;全 DS 日期元件預設 zh-TW 與週起始日從 `Intl` 推【Q9(定)、WS(定)】;focus-canonical / keyboard-model-canonical 的 Calendar 列。
-
-## 決定來源總帳 → `calendar-decision-ledger.spec.md`(2026-11-27 抽出)
-
-「user 決定」表、「維持」表(先前的 user 決定)、「總帳更正 #1–#9」與「AI 推導清單」四塊整段住在 `./calendar-decision-ledger.spec.md`(本檔各處【代號】的原話與判定都查那裡);本檔只留這個指標。
 
 ## Anatomy N/A rationale
 

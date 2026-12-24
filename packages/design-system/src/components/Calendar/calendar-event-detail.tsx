@@ -88,7 +88,7 @@ export interface CalendarEventDetail<E = unknown> {
    * 每次打開詳情問一次,同一個月曆裡會議與任務可以不同(例:任務只留 `['title', 'description']`,截止日 / 負責人 / 狀態用 `renderExtra` 放;會議回 `undefined`)。
    */
   fields?: (event: E) => readonly CalendarEventDetailField[] | undefined
-  /** 內建欄位下方的額外欄位(放在同一個 FieldGroup 裡,例:與會者、會議連結、任務的截止日與負責人);用 Field + 就地編輯組成,直接回 Field(不包 div):排法與標籤欄寬跟著內建欄位,不用寫 */
+  /** 內建欄位下方的額外欄位(放在同一個 FieldGroup 裡,例:與會者、會議連結、任務的截止日與負責人);用 Field + 就地編輯組成,直接回 Field,好幾欄用 `<>…</>` 包(不包 div):排法與標籤欄寬跟著內建欄位,不用寫 */
   renderExtra?: (event: E) => React.ReactNode
   /** 類別清單;沒傳 = 不顯示「類別」欄【COLORFIELD(定)】 */
   categories?: readonly CalendarCategory[]
@@ -228,7 +228,7 @@ export function CalendarEventDetailPopover<E>({
                 客製(calendar.spec.md「事件詳情浮層」標題列):不畫底線(border-b-0,先例 calendar-more-list.tsx「+N」清單、agent-panel.tsx 決策卡);
                 標題 16px = text-body-lg(同 Dialog / Sheet 標題,user 2026-11-27「1. 照你建議」);右側按鈕佔位 = 標題那一行的高 24
                 (overlay-chrome-sizing.spec.md「slot = 標題那一行的高」;= Dialog 標題列 slot,overlay-surface.tsx CHROME_UNBOUNDED_SLOT 的預設
-                calc(--font-body-lg-size × 1.5))→ ⋮ / × 中線 = 標題中線。標題字底 → 第一欄標籤頂 = loose,只由標題列的下內距給(內文頂 0;
+                calc(--font-body-lg-size × 1.5))→ ⋮ / × 中線 = 標題中線。標題字底 → 第一欄頂 = loose,只由標題列的下內距給(內文頂 0;
                 同「+N」清單「只由標題列的下內距給」的寫法)。 */}
             {/* @layout-space-magic-ok: 標題列下內距 loose(通則 tight)= 事件詳情客製,user 2026-11-27「詳情感覺可以照你建議」(標題 → 第一欄 = loose,calendar.spec.md「事件詳情浮層」標題列) */}
             <PopoverHeader className="border-b-0 pb-[var(--layout-space-loose)] [--surface-chrome-slot-h:calc(var(--font-body-lg-size)*1.5)]" closeAriaLabel={labels.detailClose} actions={detail.actions?.(shown.event)}>
