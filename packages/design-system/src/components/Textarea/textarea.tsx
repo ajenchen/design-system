@@ -348,6 +348,10 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       : undefined
     // 撐滿:框最矮 = rows 行(欄變矮時縮到這裡就停,再矮由外層捲)
     const sizingStyle: React.CSSProperties | undefined = fill ? { minHeight: rowsHeight(rows) } : autoSizeStyle
+    // 框的底畫成底圖(`bg-scroller-*`;ScrollArea/scroll-area.spec.md「邊界案例」),會蓋住使用端用 style 只換的底色 → 那時收掉底圖。
+    // class 的 `bg-*` 由 tailwind-merge 整個取代、`background` 簡寫自己會收底圖,都不用管;CSS 檔裡的 `background-color` 這裡看不到,要寫成 `background`
+    const { background, backgroundColor, backgroundImage } = props.style ?? {}
+    const ownFillStyle = backgroundColor && background === undefined ? { backgroundImage: backgroundImage ?? 'none' } : undefined
 
     const control = (
       <textarea
@@ -381,7 +385,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         // 停用又沒有值畫「-」,不畫提示字(field-controls.spec.md「null / undefined 值」);仍是原生輸入元素,框高與計數不變
         placeholder={resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder}
         // 置於 {...props} 後、合併外面的 style:放在前面時 {...props} 帶的 style 會整個取代撐滿 / 自動長高的尺寸
-        style={sizingStyle ? { ...sizingStyle, ...props.style } : props.style}
+        style={sizingStyle || ownFillStyle ? { ...sizingStyle, ...props.style, ...ownFillStyle } : props.style}
         // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
         // 開始編輯就收掉「超過上限」那一行(form-validation.spec.md 規則 5)
         onChange={(e) => {
