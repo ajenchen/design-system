@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import {
+  reviewUsageOf, addReviewUsage,
   buildMergeEntry, ciHeadVerdict, ledgerText, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, draftBudgetsOf, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
   backlogIdsOf, capsProblems, mergeStops, summarizeStops, wholeSince, windowProblem, STOP_WITHDRAWAL_RULES, stopOutcomeFor, followUpStillHits, resendJqProgram,
   CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, homeAgnosticText, summarizeContextCost,
@@ -1374,6 +1375,105 @@ test('G-14 --usage-for 寫出來的花費交件要收(兩面):只交草稿、分
     const { entry } = buildMergeEntry({ id: 'x', at: '2026-12-24T09:00:00Z', version: 'v', groups, usageReasons: reasons, packageNames: ['p'], requiredFixes: {}, ciRunId: null, ciFirst: null })
     assert.deepEqual([entry.packages[0].tokens.fresh, entry.packages[0].split, reasons], [61, null, {}])
   } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('G-14 核對報告帶花費(兩面):核對那台寫進報告 → 讀進那一包的核對欄;沒帶、寫壞、記到實作者自己的 → 量不到並指名,不記 0', () => {
+  const repo = resolve(import.meta.dirname, '../../..')
+  const dir = mkdtempSync(join(tmpdir(), 'review-usage-'))
+  try {
+    const report = join(dir, 'r.md')
+    const sessionFile = join(dir, 'R1.jsonl')
+    writeFileSync(sessionFile, [toolLine('m1', '2026-12-24T08:13:00.000Z', 'Read', { file_path: 'a' }), toolLine('m2', '2026-12-24T08:23:00.000Z', 'Read', { file_path: 'a' }), toolLine('m3', '2026-12-24T09:30:00.000Z', 'Read', { file_path: 'a' })].join('\n') + '\n')
+    writeFileSync(report, '必修 0 條。\n做多 0 處。\n')
+    const run = () => spawnSync(process.execPath, ['--', READBACK_CLI, `--usage-for=${report}`, `--session=${sessionFile}`, '--since=2026-12-24T08:00:00Z', '--until=2026-12-24T09:00:00Z'], { cwd: repo, encoding: 'utf8' })
+    assert.equal(run().status, 0)
+    const once = readFileSync(report, 'utf8')
+    assert.ok(once.startsWith('必修 0 條。\n做多 0 處。\n'), '報告原文一個字都沒動')
+    assert.equal(run().status, 0)
+    assert.equal(readFileSync(report, 'utf8'), once, '重跑換掉那一行,不會多一行')
+    const usage = reviewUsageOf([{ label: 'r.md', text: once }])
+    assert.deepEqual([usage.tokens.fresh, usage.wallMinutes, usage.agents], [122, 10, ['R1#2026-12-24T08:00:00Z..2026-12-24T09:00:00Z']], '只算窗裡的兩則')
+    assert.equal(homeAgnosticText(usage.agents[0]), usage.agents[0], '識別寫進帳本時不會被換掉')
+
+    // 沒帶、寫兩行、寫壞、寫 0、有一份沒帶 → 量不到並指名那一份
+    const line = once.trim().split('\n').at(-1)
+    const zero = line.replace(/\d+(?=[,}])/g, '0')
+    for (const [text, why] of [['必修 0 條。', /r2\.md:沒帶核對花費/], [`${line}\n${line}`, /寫了 2 行/], [line.replace('"fresh":122', '"fresh":1'), /形狀不對/], [zero, /形狀不對/], [line.replace(/\{.*\}/, '{壞'), /形狀不對/], [`說明:${line}`, /沒帶/], [line.replace(/\{.*\}/, '{"unmeasured":"那台的紀錄已回收"}'), /那台的紀錄已回收/]]) {
+      assert.match(reviewUsageOf([{ label: 'r.md', text: once }, { label: 'r2.md', text }]).unmeasured, why)
+    }
+
+    // 併進那一包:實作在草稿、核對在報告
+    const tokens = { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, total: 10, fresh: 7 }
+    const agent = (id, role) => ({ id, role, tokens, category: 'tool', stops: {}, preToolStops: {}, firstAt: '2026-12-24T07:00:00Z', lastAt: '2026-12-24T07:30:00Z', backlog: [] })
+    const own = usageForDraft({ session: 'I1', main: agent('I1'), mainCategory: 'tool', agents: [] })
+    const withSub = usageForDraft({ session: 'I2', main: agent('I2'), mainCategory: 'tool', agents: [agent('sub', 'review')] })
+    const none = { unmeasured: 'r.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)' }
+    const budget = { agents: 2, tokens: 100, wallMinutes: 90, governanceSharePercent: 0 }
+    const rows = [
+      { pkg: 'both', usage: own, budget, review: { reports: 1, overreach: 0, usage } },
+      { pkg: 'bare', usage: own, review: { reports: 1, overreach: 0, usage: none } },
+      { pkg: 'old', usage: own, review: { reports: 1, overreach: 0 } },
+      { pkg: 'self', usage: own, review: { reports: 1, overreach: 0, usage: { ...usage, agents: ['I1#a..b'] } } },
+      { pkg: 'coord', usage: own, review: { reports: 1, overreach: 0, usage: { ...usage, agents: ['C1#a..b'] } } },
+      { pkg: 'sub', usage: withSub, review: { reports: 1, overreach: 0, usage: none } },
+      { pkg: 'only', review: { reports: 1, overreach: 0, usage } },
+      { pkg: 'noreport', usage: own, review: { reports: 0, overreach: null, reason: '沒有規格核對報告' } },
+    ]
+    const ledger = { merges: [], alignments: [{ version: 'v', packages: rows }] }
+    const packageNames = rows.map((row) => row.pkg)
+    const draft = draftUsageOf(ledger, 'v')
+    const { groups, reasons } = addReviewUsage({ groups: draft.groups, ledger, version: 'v', packageNames, coordinatorSession: 'C1' })
+    const { entry } = buildMergeEntry({ id: 'x', at: '2026-12-24T10:00:00Z', version: 'v', groups, usageReasons: draft.reasons, reviewReasons: reasons, packageNames, requiredFixes: Object.fromEntries(packageNames.map((name) => [name, 0])), ciRunId: null, ciFirst: null })
+    const got = Object.fromEntries(entry.packages.map((pkg) => [pkg.name, pkg]))
+    assert.deepEqual([got.both.roles, got.both.perRole.implement.fresh, got.both.perRole.review.fresh, got.both.tokens.fresh, got.both.split, got.both.over], [{ implement: 1, review: 1 }, 7, 122, 129, { product: 0, tool: 7, readOnly: 122 }, ['tokens']])
+    for (const name of ['bare', 'old', 'self', 'coord']) assert.deepEqual([got[name].roles.review, got[name].perRole.review, got[name].tokens.fresh, typeof got[name].reviewUnmeasured], [null, null, 7, 'string'], `${name}:量不到,不記 0`)
+    assert.match(got.self.reviewUnmeasured, /分不出/)
+    assert.deepEqual([got.sub.roles.review, got.sub.perRole.review.fresh, got.sub.reviewUnmeasured], [1, 7, undefined], '同一個工作階段讀到的核對代理不重算')
+    assert.deepEqual([got.only.roles, got.only.tokens.fresh, typeof got.only.usageUnmeasured, got.only.preToolStops], [{ implement: 0, review: 1 }, 122, 'string', undefined], '只讀到核對:實作照舊寫量不到')
+    assert.deepEqual([got.noreport.roles.review, got.noreport.reviewUnmeasured], [0, undefined], '沒有核對報告 = 沒人核對,0 是真的')
+    const problems = (pkg) => validateLedger({ schemaVersion: 1, merges: [{ ...entry, packages: [pkg] }] }).filter((line) => line.includes('Unmeasured'))
+    for (const pkg of entry.packages) assert.deepEqual(problems(pkg), [], pkg.name)
+    assert.equal(problems({ ...got.bare, roles: { implement: 1, review: 1 } }).length, 1, '讀到核對代理又寫量不到 → 擋')
+    assert.equal(problems({ ...got.bare, perRole: { ...got.bare.perRole, review: { fresh: 0, total: 0 } } }).length, 1, '量不到卻記 0 → 擋')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('G-14 記帳真的把核對花費併進去(真 git、真 CLI):帶了 → 數字;沒帶 → 理由,不記 0', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'token-readback-review-'))
+  assert.ok(repo && repo.length > 5, 'mkdtemp 沒拿到目錄')
+  try {
+    const git = (...args) => { const out = spawnSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', ...args], { cwd: repo, encoding: 'utf8' }); assert.equal(out.status, 0, out.stderr) }
+    const commit = (file) => { writeFileSync(join(repo, file), `${file}\n`); git('add', '-A'); git('commit', '-qm', file) }
+    git('init', '-q', '-b', 'main'); commit('base.txt'); git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    git('switch', '-qc', 'stage'); git('switch', '-qc', 'pkg/a'); commit('a.txt'); git('switch', '-q', 'stage'); git('merge', '-q', '--no-ff', '-m', '合 a 包', 'pkg/a')
+    const tokens = { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, total: 10, fresh: 7 }
+    const own = (id) => ({ agents: [id], tokens, wallMinutes: 5, roles: { implement: 1, review: 0 }, perRole: { implement: { fresh: 7, total: 10 }, review: { fresh: 0, total: 0 } }, split: { product: 0, tool: 7, readOnly: 0 }, stops: {}, preToolStops: {} })
+    const ledgerFile = join(repo, 'ledger.json')
+    const sessionFile = join(repo, 'C1.jsonl')
+    writeFileSync(sessionFile, `${toolLine('m1', '2026-12-24T08:13:00.000Z', 'Read', { file_path: 'a' })}\n`)
+    writeFileSync(ledgerFile, JSON.stringify({ schemaVersion: 1, merges: [], alignments: [{ version: '9.9.9', packages: [
+      { pkg: 'a', usage: own('I1'), review: { reports: 1, overreach: 0, usage: { agents: ['R1'], tokens, wallMinutes: 3 } } },
+      { pkg: 'b', usage: own('I2'), review: { reports: 1, overreach: 0, usage: { unmeasured: 'r.md:沒帶核對花費' } } },
+    ] }] }))
+    const out = spawnSync(process.execPath, ['--', READBACK_CLI, `--ledger=${ledgerFile}`, `--session=${sessionFile}`, '--record=m1', '--version=9.9.9', '--packages=a,b', '--required-fixes=a:0,b:0', '--ci-run=7', '--ci-first=success'], { cwd: repo, encoding: 'utf8' })
+    assert.equal(out.status, 0, out.stderr)
+    const [a, b] = JSON.parse(readFileSync(ledgerFile, 'utf8')).merges[0].packages
+    assert.deepEqual([a.roles, a.perRole.review, a.tokens.fresh, a.reviewUnmeasured], [{ implement: 1, review: 1 }, { fresh: 7, total: 10 }, 14, undefined])
+    assert.deepEqual([b.roles, b.perRole.review, b.tokens.fresh, b.reviewUnmeasured], [{ implement: 1, review: null }, null, 7, 'r.md:沒帶核對花費'])
+  } finally { rmSync(repo, { recursive: true, force: true }) }
+})
+
+test('G-14 同一個工作階段連做兩包、各算一段(兩面):識別帶時間窗,帳本不互減;同一包重記只算一次', () => {
+  const tokens = { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, total: 10, fresh: 7 }
+  const main = { tokens, stops: {}, preToolStops: {}, firstAt: null, lastAt: null }
+  const usage = (window) => usageForDraft({ session: 'S1', main, mainCategory: 'tool', agents: [], window })
+  const [a, b] = [usage({ since: '2026-12-24T07:00:00Z', until: '2026-12-24T07:30:00Z' }), usage({ since: '2026-12-24T07:30:00Z', until: '2026-12-24T08:00:00Z' })]
+  assert.deepEqual(usage({ since: null, until: null }).agents, ['S1'], '沒給窗的照舊')
+  const merge = (id, at, ...usages) => ({ id, at, version: 'v', coordinator: { session: 'C1', since: null, until: at, tokens }, packages: usages.map((row, i) => ({ name: `p${i}`, ...row, backlog: [] })) })
+  const minus = (merges) => countLedgerReadings(merges).filter((row) => row.kind === 'package').map((row) => row.minus.length)
+  assert.deepEqual(minus([merge('m1', '2026-12-24T09:00:00Z', a, b)]), [0, 0])
+  assert.deepEqual(minus([merge('m1', '2026-12-24T09:00:00Z', { ...a, agents: ['S1'] }, { ...b, agents: ['S1'] })]), [0, 1], '對照組:識別不帶窗 → 第二包減掉第一包')
+  assert.deepEqual(minus([merge('m1', '2026-12-24T09:00:00Z', a), merge('m2', '2026-12-24T10:00:00Z', a)]), [0, 1], '同一包重記只算一次')
 })
 
 test('G-14 花費補不回的理由(兩面):沒讀到實作的收,量到的、沒理由的、不存在的、要改寫舊理由的都不寫', () => {

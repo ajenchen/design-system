@@ -137,6 +137,10 @@
 //   別台機器做的包(G-04 / G-14 / G-31):交件前在那一台跑 node scripts/tools/agent-token-readback.mjs --usage-for=<草稿.json> [--since=<ISO>] [--dry-run]
 //   —— 自動找這個工作階段的對話紀錄,把花費、牆鐘、實作與核對各幾支寫進草稿 usage(讀不到寫 { unmeasured: 理由 });merge-point --apply 存進
 //   alignments 那一包的列,--record 在這台沒有那一包的對話紀錄時用它(兩邊都沒有 → usageUnmeasured 寫理由)。
+//   核對者在別的工作階段(G-14):交報告前在核對那一台對報告檔跑同一支 --usage-for=<報告.md> --since=<開工> --until=<交件>,在報告留一行
+//   REVIEW_USAGE_MARK 註解(重跑就換掉那一行)。merge-point --apply 讀進同一列的 review.usage;--record 併進那一包的 roles / perRole.review /
+//   tokens(addReviewUsage)。報告沒帶 → 那一包寫 reviewUnmeasured 理由,roles.review 與 perRole.review 是 null,不記 0。
+//   同一個工作階段連做好幾包:給了時間窗的,識別後面帶那一段(windowedId),讀者才不會把兩包當成同一份讀數互減。
 //   預算先記帳、後進草稿的包:下一次 --record 自動補,或 --fill-budgets --version=<版號> [--dry-run](fillDraftBudgets)。
 //   事後補不回的花費 → --usage-unmeasured=<合回點>/<包>,…:<理由>(可重複)[--dry-run]:只寫那幾包的 usageUnmeasured,不碰數字;實作量到的不收。
 //   技能一次執行的花費:node scripts/tools/agent-token-readback.mjs --session=<…> --skills
@@ -691,11 +695,93 @@ export function draftUsageOf(ledger, version, budgets = draftBudgetsOf(ledger, v
   }
   return { groups, reasons }
 }
+/**
+ * 只算一段時間的讀數,識別後面帶那一段(純函式)。帳本讀者(defense-health countLedgerReadings)看到識別相同就當成同一份累計讀數、後一筆減前一筆;
+ * 同一個工作階段連做兩包、各算各的時間窗時,不帶窗會把第二包減掉第一包。同一包重記一次,窗一樣、識別一樣,照舊只算一次。
+ */
+export const windowedId = (id, { since = null, until = null } = {}) => (since || until ? `${id}#${since ?? ''}..${until ?? ''}` : id)
+const bareId = (id) => String(id).split('#')[0]
 /** 這台的對話紀錄(主 session + 子代理)→ 草稿 usage(純函式)。主 session 算實作;子代理照 roleOf 分實作 / 核對。模型名稱不寫(公開內容不寫),核對者只記是不是另一支代理。 */
-export function usageForDraft({ session, main, mainCategory, agents }) {
+export function usageForDraft({ session, main, mainCategory, agents, window = {} }) {
   const all = groupByPackage([{ id: session, package: 'draft', role: 'implement', tokens: main.tokens, category: mainCategory, models: [], stops: main.stops, preToolStops: main.preToolStops, firstAt: main.firstAt, lastAt: main.lastAt, backlog: [] }, ...agents.map((agent) => ({ ...agent, models: [], package: 'draft', role: agent.role ?? 'implement' }))])[0]
   const plain = ({ fresh, total }) => ({ fresh, total })
-  return { agents: all.agents, tokens: all.tokens, wallMinutes: all.wallMinutes, roles: all.roles, perRole: { implement: plain(all.perRole.implement), review: plain(all.perRole.review) }, split: all.split, stops: all.stops ?? {}, preToolStops: all.preToolStops ?? {} }
+  return { agents: all.agents.map((id) => windowedId(id, window)), tokens: all.tokens, wallMinutes: all.wallMinutes, roles: all.roles, perRole: { implement: plain(all.perRole.implement), review: plain(all.perRole.review) }, split: all.split, stops: all.stops ?? {}, preToolStops: all.preToolStops ?? {} }
+}
+
+/** 核對報告裡記花費的那一行(整行恰好是這個註解;讀的人看不到)。寫的人 = withReviewUsageLine,讀的人 = reviewUsageOf。 */
+export const REVIEW_USAGE_MARK = 'review-usage'
+const REVIEW_USAGE_LINE = new RegExp(`^<!-- ${REVIEW_USAGE_MARK}: (.*) -->$`)
+/** 核對那一台的花費寫進報告(純函式):只留代理識別、token、牆鐘;整個工作階段都算核對。已有那一行就換掉,其他一個字都不動。 */
+export function withReviewUsageLine(text, usage) {
+  const row = usage.unmeasured ? { unmeasured: usage.unmeasured } : { agents: usage.agents, tokens: usage.tokens, wallMinutes: usage.wallMinutes }
+  const kept = String(text).split('\n').filter((line) => !REVIEW_USAGE_LINE.test(line)).join('\n').replace(/\n*$/, '')
+  return `${kept}\n\n<!-- ${REVIEW_USAGE_MARK}: ${JSON.stringify(row)} -->\n`
+}
+const reviewUsageShapeOk = (row) => Array.isArray(row?.agents) && row.agents.length > 0 && row.agents.every((id) => typeof id === 'string' && id)
+  && [...TOKEN_FIELDS, 'total', 'fresh'].every((field) => Number.isInteger(row.tokens?.[field]) && row.tokens[field] >= 0)
+  && row.tokens.total === TOKEN_FIELDS.reduce((sum, field) => sum + row.tokens[field], 0) && row.tokens.total > 0
+  && row.tokens.fresh === row.tokens.input + row.tokens.output + row.tokens.cacheWrite
+  && (row.wallMinutes === null || (Number.isFinite(row.wallMinutes) && row.wallMinutes >= 0))
+/**
+ * 一包的核對花費(純函式;merge-point --apply 寫進那一包的列 review.usage)。reports = [{ label, text }],每份恰好一行、形狀對才算量到;
+ * 有一份沒帶、寫了兩行、讀不出來或自己寫了量不到 → { unmeasured: 指名那一份的理由 },不拿其他份的數字當全部,也不當成 0。
+ */
+export function reviewUsageOf(reports) {
+  const bad = []
+  const rows = []
+  for (const { label, text } of reports) {
+    const found = String(text ?? '').split('\n').map((line) => REVIEW_USAGE_LINE.exec(line.replace(/\r$/, ''))?.[1]).filter((json) => json !== undefined)
+    let row = null
+    try { row = found.length === 1 ? JSON.parse(found[0]) : null } catch { row = null }
+    if (!found.length) bad.push(`${label}:沒帶核對花費(核對那一台沒對報告跑 --usage-for)`)
+    else if (found.length > 1) bad.push(`${label}:核對花費寫了 ${found.length} 行`)
+    else if (typeof row?.unmeasured === 'string' && row.unmeasured.trim().length >= 6) bad.push(`${label}:${row.unmeasured.trim()}`)
+    else if (!reviewUsageShapeOk(row)) bad.push(`${label}:核對花費那一行的形狀不對(要由 --usage-for 寫,不手填)`)
+    else rows.push(row)
+  }
+  if (!reports.length) return { unmeasured: '沒有規格核對報告' }
+  if (bad.length) return { unmeasured: bad.join(';') }
+  const walls = rows.map((row) => row.wallMinutes)
+  return {
+    agents: [...new Set(rows.flatMap((row) => row.agents))],
+    tokens: Object.fromEntries([...TOKEN_FIELDS, 'total', 'fresh'].map((field) => [field, rows.reduce((sum, row) => sum + row.tokens[field], 0)])),
+    wallMinutes: walls.includes(null) ? null : Math.round(walls.reduce((sum, value) => sum + value, 0) * 100) / 100,
+  }
+}
+/**
+ * 核對者在別的工作階段時,把報告帶來的花費併進那一包(純函式;--record 用)。只看有核對報告的包(alignments 那一列 review.reports > 0):
+ *   量得到 → tokens、roles.review、perRole.review 加上去(分類算只讀),預算照合計重判(草稿 budget 的代理數本來就含核對者);
+ *   量不到、或報告記的就是實作者 / 協調者那個工作階段(分不出核對花多少)→ 只回理由,呼叫端寫 reviewUnmeasured;
+ *   這一包已經從同一個工作階段讀到核對代理 → 不動(同一支不加兩次)。
+ * 這台與草稿都沒有實作花費的包 → 只帶核對的數字,實作照舊寫量不到。回 { groups, reasons(包 → 核對量不到的理由) }。
+ */
+export function addReviewUsage({ groups, ledger, version, packageNames, coordinatorSession = null, budgets = new Map() }) {
+  const entry = version && Array.isArray(ledger?.alignments) ? ledger.alignments.filter((item) => item?.version === version).at(-1) : null
+  const reasons = {}
+  const out = [...groups]
+  for (const name of packageNames) {
+    const review = entry?.packages?.find((row) => row.pkg === name)?.review
+    if (!(review?.reports > 0)) continue
+    const index = out.findIndex((group) => group.name === name)
+    const group = index < 0 ? null : out[index]
+    const usage = review.usage ?? { unmeasured: '合回當時的工具還沒讀核對花費' }
+    const known = new Set([...(group?.agents ?? []), ...(coordinatorSession ? [coordinatorSession] : [])].map(bareId))
+    const shared = !usage.unmeasured && usage.agents.some((id) => known.has(bareId(id)))
+    if (usage.unmeasured || shared) {
+      if (!(group?.roles?.review > 0)) reasons[name] = usage.unmeasured ?? '報告記的是實作者或協調者那個工作階段,分不出核對花多少'
+      continue
+    }
+    const { agents, tokens } = usage
+    const reviewed = { ...(group?.perRole?.review ?? {}), fresh: (group?.perRole?.review?.fresh ?? 0) + tokens.fresh, total: (group?.perRole?.review?.total ?? 0) + tokens.total }
+    if (!group) {
+      out.push({ name, agents, tokens: { ...tokens }, wallMinutes: usage.wallMinutes, roles: { implement: 0, review: agents.length }, perRole: { implement: { fresh: 0, total: 0 }, review: reviewed }, split: { product: 0, tool: 0, readOnly: tokens.fresh }, backlog: [], models: [], stops: {}, preToolStops: null, errors: [], budget: budgets.get(name) ?? null, judgement: { over: [], unmeasured: ['transcript'] } })
+      continue
+    }
+    const sum = Object.fromEntries([...TOKEN_FIELDS, 'total', 'fresh'].map((field) => [field, group.tokens[field] + tokens[field]]))
+    out[index] = { ...group, agents: [...group.agents, ...agents], tokens: sum, roles: { ...group.roles, review: group.roles.review + agents.length }, perRole: { ...group.perRole, review: reviewed },
+      split: group.split ? { ...group.split, readOnly: group.split.readOnly + tokens.fresh } : null, judgement: judgeBudget({ budget: group.budget, tokens: sum, wallMinutes: group.wallMinutes }) }
+  }
+  return { groups: out, reasons }
 }
 /** 派工預算自動補只從這一天記的合回點起(更早的不追補)。 */
 export const DRAFT_BUDGET_FILL_FROM = '2026-12-22'
@@ -1356,6 +1442,7 @@ export function validateLedger(ledger) {
         if (models !== undefined && !(Array.isArray(models) && models.every((model) => typeof model === 'string' && model))) errors.push(`${at}.perRole.${role}.models 要是模型名稱陣列`)
       }
       if (pkg?.usageUnmeasured !== undefined && !(isReason(pkg.usageUnmeasured) && (pkg.tokens === null || pkg.roles?.implement === 0))) errors.push(`${at}.usageUnmeasured 要是理由(至少 6 個字),而且實作的花費真的沒讀到`)
+      if (pkg?.reviewUnmeasured !== undefined && !(isReason(pkg.reviewUnmeasured) && !(pkg.roles?.review > 0) && !Number.isFinite(pkg.perRole?.review?.fresh))) errors.push(`${at}.reviewUnmeasured 要是理由(至少 6 個字),而且核對的花費真的沒讀到(不記 0)`)
       errors.push(...stopsProblems(pkg?.stops, `${at}.stops`))
       errors.push(...preToolStopsProblems(pkg?.preToolStops, `${at}.preToolStops`))
     }
@@ -1711,7 +1798,7 @@ export function ciHeadVerdict({ head, ciHead = null, headTree = null, ciHeadTree
 }
 
 /** 合回點一筆(純函式):packages = groupByPackage 的結果裡被點名的那幾包;requiredFixes = { 包: 數 }、fixesUnmeasured = { 包: 理由 };transcriptUnmeasured = 沒有對話紀錄的理由。ciHead = ciHeadVerdict 通過的 commit(沒有 = null)。 */
-export function buildMergeEntry({ id, at, version, head = null, covers = [], coversByTrailer = [], groups, packageNames, requiredFixes, fixesUnmeasured = {}, transcriptUnmeasured = null, ciRunId, ciFirst, ciRounds = null, ciRoundsRead = null, ciHead = null, ciFirstFailures = null, coordinator, coordinatorAgents = [], skills = [], contextCost = null, ciCost = null, budgets = new Map(), usageReasons = {}, returns = {} }) {
+export function buildMergeEntry({ id, at, version, head = null, covers = [], coversByTrailer = [], groups, packageNames, requiredFixes, fixesUnmeasured = {}, transcriptUnmeasured = null, ciRunId, ciFirst, ciRounds = null, ciRoundsRead = null, ciHead = null, ciFirstFailures = null, coordinator, coordinatorAgents = [], skills = [], contextCost = null, ciCost = null, budgets = new Map(), usageReasons = {}, reviewReasons = {}, returns = {} }) {
   const missing = packageNames.filter((name) => !groups.some((group) => group.name === name))
   const packages = packageNames.map((name) => {
     const group = groups.find((item) => item.name === name)
@@ -1721,14 +1808,15 @@ export function buildMergeEntry({ id, at, version, head = null, covers = [], cov
       agents: group?.agents ?? [],
       tokens: group && !group.errors.length ? { ...group.tokens } : null,
       wallMinutes: group?.wallMinutes ?? null,
-      roles: group?.roles ?? null,
-      perRole: group?.perRole ?? null,
+      // 有核對報告、花費量不到(addReviewUsage)→ 核對那一格是 null 加理由,不記 0
+      roles: group?.roles ? { ...group.roles, ...(reviewReasons[name] ? { review: null } : {}) } : null,
+      perRole: group?.perRole ? { ...group.perRole, ...(reviewReasons[name] ? { review: null } : {}) } : null,
       split: group?.split ?? null,
       backlog: group?.backlog ?? [],
       models: group?.models ?? [],
       stops: group?.stops ?? {},
       // 寫入前 hook 擋下帳(BL-501);找不到對話紀錄的包 = 不寫這一欄(量不到,不當成 0 次)
-      ...(group ? { preToolStops: group.preToolStops ?? {} } : {}),
+      ...(group && group.preToolStops !== null ? { preToolStops: group.preToolStops ?? {} } : {}),
       budget: group?.budget ?? budgets.get(name) ?? null,
       over: group?.judgement.over ?? [],
       unmeasured: group ? [...group.judgement.unmeasured, ...(group.errors.length ? ['tokens-read'] : [])] : ['transcript'],
@@ -1737,7 +1825,8 @@ export function buildMergeEntry({ id, at, version, head = null, covers = [], cov
       // 退回重做幾次(packageReturnsOf;沒傳 = 不寫這一欄)
       ...(returns[name] ?? {}),
       // 這台讀不到、草稿也沒帶花費:寫為什麼(不留空)
-      ...(!group && usageReasons[name] ? { usageUnmeasured: usageReasons[name] } : {}),
+      ...((!group || group.roles?.implement === 0) && usageReasons[name] ? { usageUnmeasured: usageReasons[name] } : {}),
+      ...(reviewReasons[name] ? { reviewUnmeasured: reviewReasons[name] } : {}),
     }
   })
   return { entry: { id, at, version: version ?? null, head: head ?? null, covers: [...covers], ...(coversByTrailer.length ? { coversByTrailer: coversByTrailer.map((row) => ({ sha: row.sha, packages: [...row.packages] })) } : {}), packages, ...(transcriptUnmeasured ? { unmeasured: { transcript: transcriptUnmeasured } } : {}), coordinator: coordinator ?? null, coordinatorAgents, skills, contextCost: contextCost ?? null, ciCost: ciCost ?? null, ci: { runId: ciRunId === null ? null : String(ciRunId), firstReadback: ciFirst, rounds: ciRoundsRead?.state === 'measured' ? ciRoundsRead.rounds : Number.isInteger(ciRounds) ? ciRounds : null, ...(ciRoundsRead ? { roundsRead: ciRoundsRead } : {}), ...(ciHead ? { head: ciHead } : {}), ...(ciFirstFailures ? { firstFailures: ciFirstFailures } : {}) } }, missing }
@@ -2272,11 +2361,12 @@ function noteUsageCli(args) {
   return 0
 }
 
-/** --usage-for=<草稿>:在做這一包的那台跑,算好這個工作階段的花費寫進草稿 usage;讀不到寫 { unmeasured: 理由 }。merge-point --check-draft 不代跑 —— 協調者重驗別人的草稿時會把自己的花費算進去。 */
+/** --usage-for=<草稿 .json | 核對報告 .md>:報告檔寫成一行註解(withReviewUsageLine),其餘同下。草稿:在做這一包的那台跑,算好這個工作階段的花費寫進草稿 usage;讀不到寫 { unmeasured: 理由 }。merge-point --check-draft 不代跑 —— 協調者重驗別人的草稿時會把自己的花費算進去。 */
 async function usageForCli(args) {
   const draftFile = resolve(String(args['usage-for']))
+  const isReport = /\.md$/i.test(draftFile)
   let text
-  try { text = readFileSync(draftFile, 'utf8') } catch (error) { console.error(`✗ 讀不到草稿 ${draftFile}(${error.message})`); return 2 }
+  try { text = readFileSync(draftFile, 'utf8') } catch (error) { console.error(`✗ 讀不到${isReport ? '核對報告' : '草稿'} ${draftFile}(${error.message})`); return 2 }
   const window = { since: args.since || null, until: args.until || null }
   const badWindow = windowProblem(window)
   if (badWindow) { console.error(`✗ ${badWindow}`); return 2 }
@@ -2295,12 +2385,17 @@ async function usageForCli(args) {
       if (!agent.outsideWindow && !agent.error) agents.push(agent)
     }
     // 用指令改檔的讀不到檔名 → 從草稿 changedRange 的 git 差異拿;子代理只有在整段沒動到產品看得見的檔時才認得出(工具類)
-    const range = JSON.parse(text).changedRange
+    const range = isReport ? null : JSON.parse(text).changedRange
     const diff = range ? spawnSync('git', ['diff', '--name-only', range.base, range.head], { encoding: 'utf8' }) : null
     const changed = diff?.status === 0 ? diff.stdout.split('\n').filter(Boolean) : []
     const mainCategory = categoryOf(main.bashWrote ? [...main.touched, ...changed] : main.touched, PRODUCT_VISIBLE, main.bashWrote)
     if (changed.length && categoryOf(changed, PRODUCT_VISIBLE) === 'tool') for (const agent of agents) if (agent.category === 'unknown') agent.category = 'tool'
-    usage = main.replies ? usageForDraft({ session: sessionIdOf(sessionFile), main, mainCategory, agents }) : { unmeasured: '對話紀錄裡 0 則回覆帶 usage,證明不了讀得到花費' }
+    usage = main.replies ? usageForDraft({ session: sessionIdOf(sessionFile), main, mainCategory, agents, window }) : { unmeasured: '對話紀錄裡 0 則回覆帶 usage,證明不了讀得到花費' }
+  }
+  if (isReport) {
+    if (!args['dry-run']) writeFileSync(draftFile, withReviewUsageLine(text, usage))
+    console.log(usage.unmeasured ? `⚠️ 核對花費量不到,報告寫了理由:${usage.unmeasured}` : `${args['dry-run'] ? '(--dry-run,不寫)' : '✓'} 核對花費寫進報告:新處理 ${fmt(usage.tokens.fresh)}、四項合計 ${fmt(usage.tokens.total)}、牆鐘 ${fmt(usage.wallMinutes)} 分(整個工作階段都算核對;跟實作同一個工作階段的不用跑)`)
+    return 0
   }
   const draft = { ...JSON.parse(text), usage }
   if (!args['dry-run']) writeFileSync(draftFile, `${JSON.stringify(draft, null, 2)}\n`)
@@ -2434,8 +2529,10 @@ async function main() {
     // 這台沒有那一包的對話紀錄 → 用草稿帶進來的花費(draftUsageOf;G-04 / G-14)
     const fromDraft = draftUsageOf(ledger, args.version || null, draftBudgets)
     const recorded = [...groups, ...fromDraft.groups.filter((group) => packageNames.includes(group.name) && !groups.some((item) => item.name === group.name))]
+    // 核對者在別的工作階段 → 用核對報告帶進來的花費(addReviewUsage;G-14)
+    const reviewed = addReviewUsage({ groups: recorded, ledger, version: args.version || null, packageNames, coordinatorSession: coordinatorRow()?.session ?? null, budgets: draftBudgets })
     const { entry, missing } = buildMergeEntry({
-      id: String(args.record), at: new Date().toISOString(), version: args.version || null, head: headSha, covers, coversByTrailer, groups: recorded, usageReasons: fromDraft.reasons, packageNames, requiredFixes: fixes.fixes, fixesUnmeasured: fixes.unmeasured,
+      id: String(args.record), at: new Date().toISOString(), version: args.version || null, head: headSha, covers, coversByTrailer, groups: reviewed.groups, usageReasons: fromDraft.reasons, reviewReasons: reviewed.reasons, packageNames, requiredFixes: fixes.fixes, fixesUnmeasured: fixes.unmeasured,
       transcriptUnmeasured: args['no-transcript'] === undefined ? null : args['no-transcript'].trim(), ciRunId: args['ci-run'] ?? null, ciFirst: args['ci-first'] ?? null, ciRounds: args['ci-rounds'] === undefined ? null : Number(args['ci-rounds']), ciRoundsRead, ciHead: ciHeadCheck.ciHead, ciFirstFailures,
       coordinator: coordinatorRow(), coordinatorAgents,
       skills: skillRows,

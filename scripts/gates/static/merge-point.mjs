@@ -7,7 +7,7 @@
  * @implements governance/backlog/README.md#規則 「`--brief` 把判定紀錄印在逐句覆蓋表後面(AI 的判定,不是規格基準)」
  * @implements governance/backlog/README.md#規則 「**未結項要有查證**:`open` / `in-progress` / `blocked` 必附 `verifiedAt`(查證時的 commit 短碼)與 `evidence`」
  * @implements governance/backlog/README.md#規則 「`done` 必附 `doneRef`(版號或 commit),`dropped` 必附 `droppedReason`」
- * @implements packages/design-system/ds-canonical/rules/work-process.md#派工單 「途中新發現預設只記錄、排下一版;排這一版要在 orderReason 寫分診依據(AGENTS.md「分診與預算」①②③,③ 附這一項的原話)」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#派工單 「途中新發現預設只記錄、排下一版;排這一版要在 orderReason 寫分診依據(AGENTS.md「分診與預算」)」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「派工前查各包手寫檔交集(有就串行派或併包)、交件前驗草稿、合回時套草稿與查解衝突,都用 `scripts/gates/static/merge-point.mjs`(形狀與用法見檔頭)。」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI 交 CI 量,無 CI 明列給人看」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「合回點一次合一包、那一輪 CI 讀完才推下一包時,紅的就是那一包,不另交收據」
@@ -228,6 +228,7 @@
 //       returns(G-22)= 草稿 returns 原樣:規格核對判必修 > 0、退回實作者重做、再交一次的次數 { count } 或 { unmeasured: 理由 };沒寫只提醒(讀者記量不到)。
 //       review(G-33 前半,overreachRecord)= { reports: 份數, overreach: 規格核對判「做多」幾處 | null, reason? } —— 從 manifest 指的規格核對報告
 //         讀「做多 N 處」那一行(一份恰好一行;程式碼框、「…」、`…` 裡的不算);沒寫 / 寫兩行 / 沒有報告 → null(量不到,不擋)。
+//         有報告時另有 usage(G-14,agent-token-readback reviewUsageOf)= 核對花費 { agents, tokens, wallMinutes },報告沒帶 = { unmeasured: 理由 }(不擋、不記 0)。
 //     同一個目標兩包以上指到不同項 → 表上標 ⚠、不停(目標很大,底下本來就有多個不同缺口;
 //     同一個缺口開兩項由上面的新項同族擋)。判部分 / 違反的列指到的項,套上草稿後是 done / dropped(佔號取號後也一樣)→ 停
 //     (缺口要由未結項承接;alignmentOpenItemProblems,--check-draft 與 --apply 同一套)。
@@ -2542,9 +2543,11 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
   // 逐狀態對照摘要(BL-708):每包交了沒、幾處差異、收據路徑,寫進這一包的列(讀不到的照實記量不到)
   for (const d of drafts) d.stateCompare = await stateCompareSummary({ repo, raw: d.raw, draftDir: d.dir })
   // 規格核對判「做多」幾處(G-33 前半):從 manifest 指的報告讀「做多 N 處」那一行,寫進這一包的列(沒寫 = 量不到,不擋)
+  const { reviewUsageOf } = await import('../../tools/agent-token-readback.mjs')
   for (const d of drafts) {
-    d.review = overreachRecord({ reports: d.reports, noReport: d.noReport })
+    d.review = { ...overreachRecord({ reports: d.reports, noReport: d.noReport }), ...(d.reports?.length ? { usage: reviewUsageOf(d.reports) } : {}) }
     out(`規格核對做多 ${d.pkg}:${d.review.overreach === null ? `量不到(${d.review.reason})` : `${d.review.overreach} 處(${d.review.reports} 份報告)`}`)
+    if (d.review.usage) out(`規格核對花費 ${d.pkg}:${d.review.usage.unmeasured ? `量不到(${d.review.usage.unmeasured})` : `新處理 ${d.review.usage.tokens.fresh} token`}`)
   }
   const table = accumulateAlignment(priorAlignment, alignmentTable(drafts.map((d) => ({ pkg: d.pkg, raw: d.raw, waived: Boolean(d.waiver), stateCompare: d.stateCompare, review: d.review })), res.idMaps), new Date().toISOString())
   for (const d of drafts) out(`逐狀態對照 ${d.pkg}:${d.stateCompare.required === null ? `要不要交量不到(${d.stateCompare.reason})` : d.stateCompare.required ? (d.stateCompare.submitted ? `交了 ${d.stateCompare.receipts.length} 份,差異 ${d.stateCompare.receipts.map((row) => row.diffs ?? '量不到').join('、')} 處` : '改到預覽看得見的檔卻沒交收據') : (d.stateCompare.submitted ? `沒改到看得見的檔,仍交了 ${d.stateCompare.receipts.length} 份` : '沒改到看得見的檔,不用交')}`)
@@ -3538,10 +3541,18 @@ async function selftest() {
     expect(ar.code === 1 && ar.said.includes('syn 報告 rep-bad.md:3 標了「記追蹤」'), `合回:report 的「記追蹤」行沒寫草稿編號 → 紅並指名行號(實得 exit ${ar.code})`)
     ar = await applyWith({ ...waived, report: 'rep-old.md' })
     expect(ar.code === 2 && ar.said.includes('syn 報告 儀器失效 rep-old.md:沒寫「記追蹤 N 條」') && ar.said.includes('一個檔都沒寫'), `合回(BL-636 對照組):報告沒宣告也沒標記、該進草稿的 BL-NEW-9 一行都比不到 → 儀器失效 exit 2、不寫檔(實得 exit ${ar.code})`)
+    // 核對花費(G-14):報告帶了 → 印數字;沒帶 → 印量不到並指名那一份,照收(不擋、不當成 0);沒有報告 → 不印
+    const { withReviewUsageLine } = await import('../../tools/agent-token-readback.mjs')
+    const reviewCost = { agents: ['selftest-reviewer'], tokens: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, total: 10, fresh: 7 }, wallMinutes: 5 }
+    writeFileSync(join(mdir, 'rep-cost.md'), withReviewUsageLine(readFileSync(join(mdir, 'rep-ok.md'), 'utf8'), reviewCost))
+    ar = await applyWith({ ...waived, report: 'rep-cost.md' })
+    expect(ar.code === 0 && ar.said.includes('規格核對花費 syn:新處理 7 token'), `合回:報告帶核對花費 → 讀得到(實得 exit ${ar.code})`)
+    ar = await applyWith({ ...waived, report: ['rep-cost.md', 'rep-ok.md'] })
+    expect(ar.code === 0 && ar.said.includes('規格核對花費 syn:量不到(rep-ok.md:沒帶核對花費'), `合回:兩份報告有一份沒帶 → 量不到並指名,照收(實得 exit ${ar.code})`)
     ar = await applyWith({ ...waived, report: ['rep-ok.md'] })
     expect(ar.code === 0, `合回:report 的「記追蹤」行寫了草稿裡的 ${engOpen.id} → 綠(實得 exit ${ar.code}:${ar.said.split('\n').filter((l) => l.includes('✗')).join(' | ')})`)
     ar = await applyWith({ ...waived, noReport: 'selftest:這一包沒有規格核對' })
-    expect(ar.code === 0 && ar.said.includes('不對報告 syn:selftest:這一包沒有規格核對'), `合回:noReport 寫了理由 → 綠並照印(實得 exit ${ar.code})`)
+    expect(ar.code === 0 && ar.said.includes('不對報告 syn:selftest:這一包沒有規格核對') && !ar.said.includes('規格核對花費 syn'), `合回:noReport 寫了理由 → 綠並照印(實得 exit ${ar.code})`)
     ar = await applyWith({ ...waived, noReport: '略' })
     expect(ar.code === 2 && ar.said.includes('noReport 要寫理由'), 'noReport 沒寫理由 → 用法錯(exit 2)')
     ar = await applyWith({ ...waived, noReport: 'selftest:兩個都寫', report: 'rep-ok.md' })

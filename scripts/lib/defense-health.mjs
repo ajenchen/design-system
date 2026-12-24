@@ -1107,14 +1107,18 @@ export function checkLedger({ ledger, version, backlogItems = null, stopChecks =
     const pkgOf = (k) => ledger.merges[readings[k].merge]?.packages?.[readings[k].pkg]
     const own = readings.map((_, k) => k).filter((k) => readings[k].version === v && readings[k].kind === 'package' && pkgOf(k)?.name !== GOAL_REVIEW_PACKAGE)
     const superseded = new Set(own.flatMap((k) => readings[k].minus))
-    const isReviewed = (k) => (pkgOf(k)?.roles?.review ?? 0) > 0
+    // 有核對報告、花費沒帶(reviewUnmeasured;BL-279 G-14)= 核對過、花多少量不到:算進包數,花費另列幾包,不當成 0
+    const costUnread = (k) => Boolean(pkgOf(k)?.reviewUnmeasured)
+    const isReviewed = (k) => (pkgOf(k)?.roles?.review ?? 0) > 0 || costUnread(k)
+    const live = own.filter((k) => isReviewed(k) && !superseded.has(k))
     const reviewed = own.filter(isReviewed).map(pkgOf)
     const reviewFresh = (k) => pkgOf(k)?.perRole?.review?.fresh ?? 0
     return {
       packages: own.length,
-      reviewed: own.filter((k) => isReviewed(k) && !superseded.has(k)).length,
+      reviewed: live.length,
+      costUnread: live.filter(costUnread).length,
       requiredFixes: reviewed.every((pkg) => Number.isInteger(pkg.requiredFixes)) ? reviewed.reduce((sum, pkg) => sum + pkg.requiredFixes, 0) : null,
-      fresh: own.some((k) => readings[k].gap || (readings[k].unclear && reviewFresh(k) > 0)) ? null : own.reduce((sum, k) => sum + reviewFresh(k) - readings[k].minus.reduce((minus, j) => minus + reviewFresh(j), 0), 0),
+      fresh: (live.length > 0 && live.every(costUnread)) || own.some((k) => readings[k].gap || (readings[k].unclear && reviewFresh(k) > 0)) ? null : own.reduce((sum, k) => sum + reviewFresh(k) - readings[k].minus.reduce((minus, j) => minus + reviewFresh(j), 0), 0),
     }
   }
   const findings = []
@@ -1753,7 +1757,7 @@ export function formatCheckLedgerLines(account, health = {}) {
     lines.push(`      判回覆文字的檢查只改說法的比例(樣本不滿 ${STOP_REWORD_SAMPLE_MIN} 次往前逐版加):${pooled.map((reading) => `[${reading.id}] ${reading.unmeasured && !reading.versions.length ? '' : `${reading.span} 擋 ${reading.blocks}、只改說法 ${reading.rewordOnly}${reading.percent === null ? '' : `(${reading.percent}%)`}—— `}${verdict(reading)}`).join(';')}`)
   }
   const reviews = account.reviews
-  if (reviews) lines.push(`      規格核對:核對 ${reviews.reviewed} 包、必修合計 ${n(reviews.requiredFixes)}、核對花費 ${n(reviews.fresh)} 新處理 token`)
+  if (reviews) lines.push(`      規格核對:核對 ${reviews.reviewed} 包、必修合計 ${n(reviews.requiredFixes)}、核對花費 ${n(reviews.fresh)} 新處理 token${reviews.costUnread ? `(另有 ${reviews.costUnread} 包的報告沒帶花費,沒算進來)` : ''}`)
   const zero = health?.zeroCatch
   const falseReds = health?.falseReds
   lines.push(`      PR CI 的步驟:${zero?.ok ? `最近 ${zero.prs} 個 PR 的 ${zero.window} 次 PR CI 有 ${zero.failedRuns} 次失敗、${zero.cancelledRuns} 次被取代,擋過 ${zero.caught} 步、零捕獲候選 ${zero.candidates.length} 步、量不到 ${zero.unmeasured?.length ?? 0} 步` : '真擋量不到'};${falseReds?.ok ? `重跑才綠 ${falseReds.families.length} 族` : '誤擋量不到'};每個 job 的機器分鐘、排隊、離最長路徑見 CI 各檢查的成本`)

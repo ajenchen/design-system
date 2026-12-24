@@ -535,6 +535,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Evidence for work-process.md v33: the pre-push group of 29 repo-wide static checks took 270 seconds including builds against an expected saving of 130 seconds, and it would not have caught either of the two rounds that saving was derived from. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-24-work-process-evidence-v34.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v34: of 259 packages in this version only 25 carried a measured cost and 2 a recorded reviewer, and 20 of those 25 shared a session with another package so the ledger reader subtracted one from the other. Reference only; the rule lives in work-process.md."
     }
   ]
 }
