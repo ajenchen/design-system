@@ -84,9 +84,11 @@ export const panelStyles = `
   & .fact > .part-list {display:grid;gap:6px;line-height:1.45;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));justify-items:start}
   & .part-list button {max-width:100%;gap:6px;border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-weight:550}
   & .part-list svg {color:var(--token)}
-  /* Short of room, the name an engineer can import is the last to be cut. */
-  & .part-list svg + span, & .trail .name {flex-shrink:9999}
-  & .trail .name {min-width:2em}
+  /* Short of room, a part's own name and the name an engineer can import both stay readable. The second grows back first. */
+  & .part-list :is(svg + span,.component) {flex:1 1 6em;max-width:max-content}
+  & .part-list .component {flex-grow:9999}
+  /* In the hierarchy the name an engineer can import is the last to be cut. */
+  & .trail .name {flex-shrink:9999;min-width:2em}
   & .part-list span, & .trail .name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   & .part-list small {flex:none;color:var(--sub);white-space:nowrap;font-size:11px;font-weight:400}
   & .pager {color:var(--sub)}

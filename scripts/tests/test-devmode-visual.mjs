@@ -720,6 +720,8 @@ const LATE_NAMES = [
   { width: 320, story: FIELD_STORY, pick: '[data-field-mode]', title: '欄位', rows: ['Combobox'], early: true },
   // 不是元件的圖層。
   { story: FIELD_STORY, pick: 'div:has(> div > [data-field-mode])', at: { x: 40, y: 4 }, title: '容器', rows: [], next: '[data-field-mode]' },
+  // 子層的名稱和元件名都很長，一張小卡放不下。
+  { story: 'design-system-patterns-item-anatomy--inline-action-open-triggers', pick: 'div:has(> [data-probe="menu"])', at: { x: 10, y: 8 }, deep: true, title: '文字', rows: [], next: '[data-probe="menu"]' },
   // 旁邊有元件，也有容器。量距離時只換第一列。
   { story: 'design-system-components-button-展示--icon-only', pick: 'button', title: '按鈕', rows: ['Button'], compare: 'button' },
   // 面板很窄。舊名放不下只能截短，不能多折一行。四個方向的距離折成兩行，量距離時只寫一行，那一列的高度也不能變。
@@ -734,7 +736,8 @@ const LATE_NAMES = [
 ]
 /** 標題區的規則，面板在右側和下方都一樣。第一行只有標題，最右邊是「父層」「階層」。往下每一列都是標籤和值：標籤對著值的第一行，
  * 值從同一條線開始，列和列之間是面板原有的那種線。整個元素的尺寸在下面第一個段落標題的最右邊。
- * 整個面板只列有話說的列。沒有值的不出現，不寫「無」「—」，也不留白。 */
+ * 整個面板只列有話說的列。沒有值的不出現，不寫「無」「—」，也不留白。
+ * 子層和同層的小卡放不下時，名稱和元件名都要看得懂：名稱至少留六個字寬，再窄就不比元件名短。 */
 const readHeader = (page, width) => page.evaluate((width) => {
   const root = document.querySelector('.ds-devmode-root'), panel = root.getBoundingClientRect()
   const all = (selector) => [...root.querySelectorAll(selector)]
@@ -767,6 +770,7 @@ const readHeader = (page, width) => page.evaluate((width) => {
     ].filter(([, now, want]) => Math.abs(now - want) > 0.6).map(([what, now, want]) => `${what} ${now.toFixed(1)} px，應該是 ${want} px`)
       .concat(new Set(lines).size > 1 ? [`列和列之間的線和工具列下方的不一樣：${lines.join('、')}`] : [])
       .concat(cut.map((el) => `「${el.textContent}」被截短`))
+      .concat(all('.part-list svg + span').filter((name) => name.scrollWidth > name.clientWidth && rect(name).width + 0.6 < Math.min(6 * parseFloat(getComputedStyle(name).fontSize), rect(name.nextElementSibling).width)).map((name) => `小卡「${name.textContent}」只剩 ${rect(name).width.toFixed(1)} px，看不懂；旁邊的「${name.nextElementSibling.textContent}」有 ${rect(name.nextElementSibling).width.toFixed(1)} px`))
       .concat(all('.fact').filter((row) => /^[無—-]?$/.test(row.lastElementChild.textContent.trim())).map((row) => `「${row.firstElementChild.textContent}」沒有值，還佔一列寫「${row.lastElementChild.textContent}」`)),
   }
 }, width)
