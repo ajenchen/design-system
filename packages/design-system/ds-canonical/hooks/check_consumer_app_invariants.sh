@@ -28,6 +28,8 @@
 # @implements packages/design-system/src/tokens/motion/motion.spec.md#產品怎麼寫動效 「產品可以自己做任何轉場和動畫。只有一條規則:時間用 DS 的值。」
 # @implements packages/design-system/src/tokens/token-system.spec.md#產品可以改到 DS 元件的哪裡(2026-12-22) 「**自己的東西自由改;DS 畫在元件裡面的東西,寫一句理由才放行**」
 # @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「`indicator="switch"` 開關外觀 = 單獨一個即時生效的設定(全寬顯示)」
+# @implements packages/design-system/src/tokens/color/color.spec.md#Surface 分層（非常重要） 「(黏住的欄頭、操作列)也是遮蓋別人,底要不透明」
+# @implements packages/design-system/src/components/FileItem/file-item.spec.md#`surface="form"`(預設)— 表單 / 訊息附件 「| Row-click | **`onClick` 為主要 affordance** → **預設 FileViewer 開啟**」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 # 共用註解遮罩(2026-11-27 r72:r3 的 C24 / C25 對遮掉註解後的內容判,註解裡引用的範例碼不算;豁免標記照舊對原文判)
@@ -1068,7 +1070,7 @@ case " $DROPDOWN_ITEM_CONTROL " in *" ext "*)
   fi ;;
 esac
 
-# C26–C31(BL-712 / BL-654,0.1.0-beta.168;下游 workspace ENG-32 回報):六條「規格已寫明、看文字就判得出」的寫法,一支分析器跑完
+# C26–C31(BL-712 / BL-654)、C35–C36(BL-885 / BL-886),0.1.0-beta.168:「規格已寫明、看文字就判得出」的寫法,一支分析器跑完
 # (同一份 JSX 切法:開標籤結尾以大括號深度 + 屬性字串判、子樹以同名標籤配對;DS 匯入別名 `X as Y` 照原名判)。
 #   C26 對話框 / 側板 / 浮層頁尾(Dialog/Sheet/Surface/PopoverFooter 子樹)裡,文字是 取消 / 返回 / 關閉 / Cancel / Back / Close 的 <Button>
 #       明寫 variant 不是 tertiary → 紅;沒寫 variant 不紅(button.tsx cva 預設 tertiary)。button.spec.md Variant 表 tertiary 列
@@ -1098,8 +1100,13 @@ esac
 #       裡 if (空值判斷) { toast…(…); return } → 紅。空值判斷 = !x.trim() / x.length === 0 / x === "" / !<useState 值>;
 #       !res.ok 這類不是欄位值的判斷、toast.success、catch 裡的伺服器錯誤不算;檔內已用 useFormValidation 不判。
 #       toast.spec.md「何時不用」欄位級驗證錯誤 → Field error;form-validation.spec.md「需要填的欄位只有一個」行為「不用 Toast」。
+#   C35 會蓋住內容的一層用了 bg-surface(BL-885):同一個元素在同一種狀態下是 sticky / fixed / absolute、底色又是 bg-surface → 紅。
+#       深色的 bg-surface 是 8% 白,底下捲過去的字會透上來(color.spec.md「Surface 分層」)。後寫的底色贏;max-sm: 這類前綴只在那個寬度下算;
+#       二選一的兩個 class 不會同時成立,不判;排在內容後面的(-z-)、before: / [&>…]: 這種選到別的元素的前綴、style 裡的 position、先存成常數的 class 不判。
+#   C36 附件沒接點擊(BL-886):<FileItem> 沒有 status、不是 upload-manager,也沒有 onClick → 紅(file-item.spec.md「surface="form"」Row-click)。
+#       只有 onDownload 一樣紅:沒有 status 時元件不畫下載鈕。用 {...props} 傳進來的看不出來,不判。
 # 豁免(整檔,理由必填):@footer-cancel-variant-ok: / @size-param-classname-ok: / @empty-value-ok: / @submit-disabled-ok: / @landmark-muted-ok: /
-#   @form-validation-ok:(C31 與 handcraft-form-validation 共用)
+#   @form-validation-ok:(C31 與 handcraft-form-validation 共用)。C35、C36 沒有自己的標記,用只放行那一處的 @ds-misuse-allow:
 # 分析器原始碼先讀進變數再交給 python3(不寫成 $( … <<'PY' ):macOS 內建 bash 3.2 掃 $( ) 時會把 heredoc 內容裡落單的
 # 引號 / 括號當成 shell 語法,整支 hook 語法錯誤(實測 2026-12-19)。
 JSX_RULE_PY=""
@@ -1670,10 +1677,10 @@ for m in re.finditer(r"<((?:DS\.)?[A-Za-z0-9_]+)", src):
         hits.append("C29:%d:%s" % (line_of(m.start()), re.sub(r"\s+", " ", dis)[:60]))
 
 # ── C30 地標整塊塗 bg-muted ──
-def unconditional_strings(v):
-    """className 值裡「無條件」會套上的字串:前面不是 && / ? / : / ||、後面不是 :(物件 key);模板字串先拿掉 ${…}。"""
+def class_groups(v):
+    """className 值裡的每個字串 → (字串, 是不是條件式)。條件式 = 前面是 && / ? / : / ||、後面是 :(物件 key);樣板字串先拿掉 ${…}。"""
     if v[0] in "\"'":
-        yield v[1:-1]
+        yield v[1:-1], False
         return
     for sm in STRLIT.finditer(v):
         val = next(g for g in sm.groups() if g is not None)
@@ -1681,9 +1688,11 @@ def unconditional_strings(v):
             val = re.sub(r"\$\{[^}]*\}", " ", val)
         before = v[:sm.start()].rstrip()
         after = v[sm.end():].lstrip()
-        if before.endswith(("&&", "?", ":", "||")) or after.startswith(":"):
-            continue
-        yield val
+        yield val, before.endswith(("&&", "?", ":", "||")) or after.startswith(":")
+
+
+def unconditional_strings(v):
+    return (text for text, conditional in class_groups(v) if not conditional)
 
 
 LANDMARK_ROLE = re.compile(r"\brole=\{?\s*[\"'](?:region|complementary|navigation|banner|main|contentinfo)[\"']")
@@ -1781,12 +1790,54 @@ if not re.search(r"\buseFormValidation\b", src):
                 seen.add(p0)
                 hits.append("C31:%d:if (%s)" % (line_of(p0), re.sub(r"\s+", " ", src[p0 + 1:p1])[:50]))
 
+# ── C35 會蓋住內容的一層用了 bg-surface ──
+POSITION = ("sticky", "fixed", "absolute", "relative", "static")
+NOT_A_COLOR = re.compile(r"bg-(?:\[(?:image|url|length|size|position)|(?:none|cover|contain|auto|fixed|local|scroll|center|top|bottom|left|right|repeat|no-repeat)$|(?:clip|origin|blend|gradient|linear|radial|conic|repeat)-)")
+OTHER_ELEMENT = re.compile(r"before:|after:|\[&|\*|placeholder:|file:|marker:|selection:|backdrop:|first-l")
+
+
+def covering_surface(groups):
+    """有一種狀態同時是 sticky / fixed / absolute、底色又是 bg-surface → 回那個定位字;沒有 → None。"""
+    groups = list(groups)
+    for on in [None] + [k for k, (_, conditional) in enumerate(groups) if conditional]:
+        words = [w for k, (text, conditional) in enumerate(groups) if not conditional or k == on for w in text.split()]
+        picked = {}
+        for w in words:
+            name = bare_class(w)
+            prefix = w[:w.rindex(name)].rstrip("!") if name else ""
+            kind = "position" if name in POSITION else "behind" if re.match(r"-z-|z-\[-", name) else "paint" if name.startswith("bg-") and not NOT_A_COLOR.match(name) else None
+            if kind and not OTHER_ELEMENT.search(prefix):
+                picked.setdefault(prefix, {})[kind] = name
+        base_state = picked.get("", {})
+        for state in picked.values():
+            state = {**base_state, **state}
+            if state.get("position") in POSITION[:3] and state.get("paint") == "bg-surface" and "behind" not in state:
+                return state["position"]
+    return None
+
+
+for m in TAG.finditer(src):
+    v = attr_value(src[m.start():tag_end(src, m.start()) + 1], "className")
+    word = covering_surface(class_groups(v)) if v and "bg-surface" in v else None
+    if word:
+        hits.append("C35:%d:<%s> %s" % (line_of(m.start()), m.group(1).replace("LOCAL_", ""), word))
+
+# ── C36 附件沒接點擊 ──
+for raw, start, end in ELEMENTS:
+    open_tag = src[start:end + 1]
+    if base(raw) != "FileItem" or attr_value(open_tag, "onClick") or attr_value(open_tag, "status"):
+        continue
+    if any(open_tag.count("{", 0, m.start()) == open_tag.count("}", 0, m.start()) for m in re.finditer(r"\{\s*\.\.\.", open_tag)):
+        continue
+    if re.fullmatch(r"\{?[\"']form[\"']\}?", attr_value(open_tag, "surface") or '"form"'):
+        hits.append("C36:%d:<FileItem>" % line_of(start))
+
 import sys
 sys.stdout.buffer.write(("\n".join(hits)).encode("utf-8"))
 PY
-# 每條各自一定要有的字:C7 SelectMenu / C12 w- / C18 }` / C20 underline / C26 Footer / C27 尺寸 class / C28 空值字面 / C29 .trim( / C30 bg-muted / C31 toast;一個都沒有就不開分析器。
+# 每條各自一定要有的字:C7 SelectMenu / C12 w- / C18 }` / C20 underline / C26 Footer / C27 尺寸 class / C28 空值字面 / C29 .trim( / C30 bg-muted / C31 toast / C35 bg-surface / C36 FileItem;一個都沒有就不開分析器。
 JSX_RULE_HITS=''
-if _r3_has SelectMenu ')`}' underline Footer size- w- h- N/A n/a N/a n/A — – '.trim(' bg-muted toast; then
+if _r3_has SelectMenu ')`}' underline Footer size- w- h- N/A n/a N/a n/A — – '.trim(' bg-muted toast bg-surface FileItem; then
 JSX_RULE_DATA=$(neutralize_local_tags "$JSX_RULE_MASKED") || governance_hook_integrity_fail 'local component mapping failed'
 JSX_RULE_HITS=$(R3_DS_SRC="$R3_DS_SRC" python3 -S -c "$GOVERNANCE_REPLAY_MEMO_PY"$'\n'"$JSX_RULE_PY" 3<<<"$JSX_RULE_DATA") || {
   printf '🚨 GOVERNANCE_INTEGRITY: consumer jsx rule analyzer failed for:%s\n' "$FILE" >&2
@@ -1822,6 +1873,12 @@ if grep -q '^C28:' <<<"$JSX_RULE_HITS" && ! grep -q '@empty-value-ok:' <<<"$CONT
 fi
 if grep -q '^C30:' <<<"$JSX_RULE_HITS" && ! grep -q '@landmark-muted-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 版面區塊(aside / nav / header / main / section / footer 或地標 role)整塊塗 bg-muted($(_JSX_LIST C30))→ bg-muted 只給「還沒準備好 / 不可操作 / placeholder」的靜態面(color.spec.md「Static Subtle Background」判斷法);一般側欄 / 區塊用 bg-surface 或不塗底,分隔用 border-divider(overlay-surface.spec.md 兩欄:右欄 <aside> 自持 border-l border-divider)。特例 → @landmark-muted-ok: <rationale>\n"
+fi
+if grep -q '^C35:' <<<"$JSX_RULE_HITS"; then
+  VIOLATIONS="${VIOLATIONS}  - 會蓋住內容的一層(sticky / fixed / absolute)用了 bg-surface($(_JSX_LIST C35))→ 深色的 bg-surface 是半透明,底下的字會透上來,淺色看不出來。換成不透明的底:黏住的列站在頁面上 → bg-canvas;站在 bg-surface 的容器裡 → bg-canvas bg-[image:linear-gradient(var(--surface),var(--surface))];浮在內容上的一塊 → bg-surface-raised(color.spec.md「Surface 分層」)。\n"
+fi
+if grep -q '^C36:' <<<"$JSX_RULE_HITS"; then
+  VIOLATIONS="${VIOLATIONS}  - 附件沒接點擊,點了沒反應、檔案打不開($(_JSX_LIST C36))→ 接 onClick,預設用 <FileViewer> 打開(file-item.spec.md「surface=\"form\"」Row-click);只給 onDownload 不夠,沒有 status 時元件不畫下載鈕。上傳中的列給 status。\n"
 fi
 if grep -q '^C31:' <<<"$JSX_RULE_HITS" && ! grep -q '@form-validation-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 送出時欄位沒填用 Toast 擋($(_JSX_LIST C31))→ 欄位錯誤顯示在欄位下方(Field error),不用 Toast(toast.spec.md「何時不用」欄位級驗證錯誤;form-validation.spec.md「需要填的欄位只有一個」行為「按下時在欄位下方顯示錯誤…不用 Toast」);用 useFormValidation 接 Field。伺服器回錯、送出成功的 Toast 不在此列。特例 → @form-validation-ok: <rationale>\n"
