@@ -125,7 +125,7 @@ const OPEN_FOCUS_CONTROLS = ['input', 'textarea', 'select', 'button', '[role="co
  * Sheet / Popover 同一套):`scope` 裡(給了 `region` 就只看那一區)按文件順序第一個**此刻在 Tab 路上**的控件;`kind: 'button'` 只認按鈕(頁尾那一步)。
  * roving 複合元件(RadioGroup / SegmentedControl / Tabs)整組算一個控件,落它的停靠項(選中的 → 第一個可用的;`lib/roving-list-keyboard.ts` `compositeTabStopOf`,
  * W3C APG 單選群組 / 分頁的鍵盤說明,原文與出處在 `components/Dialog/dialog.spec.md`「A11y 預設」開啟落點)。
- * 不算:停用(`:disabled` / `aria-disabled="true"`)、標題列的 ×(`data-dismiss`)、不在 Tab 路上(`isTabbableElement`:tabindex=-1、type=hidden、
+ * 不算:停用(`:disabled` / `aria-disabled="true"`;清單 = 沒有一列可選)、標題列的 ×(`data-dismiss`)、不在 Tab 路上(`isTabbableElement`:tabindex=-1、type=hidden、
  * 隱藏、inert)、在 `aria-hidden` 子樹裡。修前各寫一份 `input:not([disabled])…`:Select 給表單提交用的鏡像輸入框(aria-hidden + tabindex=-1)
  * 排在觸發欄位前面就被選中 —— 讀屏念不到名字、Enter / 方向鍵打不開清單、Tab 跳過那一格(b160 審查 N9 探針實測)。
  */
@@ -133,6 +133,7 @@ export function firstOpenFocusTarget(scope: HTMLElement, region: string | null, 
   const selector = (kind === 'button' ? ['button'] : OPEN_FOCUS_CONTROLS).map((k) => (region ? `${region} ${k}` : k)).join(',')
   for (const el of Array.from(scope.querySelectorAll<HTMLElement>(selector))) {
     if (el.matches('[aria-disabled="true"],[data-dismiss]') || el.closest('[aria-hidden="true"]')) continue
+    if (el.hasAttribute('cmdk-list') && !el.querySelector('[cmdk-item]:not([aria-disabled="true"])')) continue
     if (isTabbableElement(el)) return el
     const rovingStop = compositeTabStopOf(el)
     if (rovingStop) return rovingStop

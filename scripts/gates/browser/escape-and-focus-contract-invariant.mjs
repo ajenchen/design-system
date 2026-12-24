@@ -10,6 +10,9 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「選單打字跳到項目」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「每一列都標 `aria-posinset` / `aria-setsize`」
  * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「`Tab` 停在清單,`↑` / `↓` 換列,`Enter` 或空白鍵選這一列(勾選清單 = 勾 / 取消),再按 `Tab` 離開到底部按鈕;浮層打開時焦點也落在清單」
+ * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「沒有一列 `↑` / `↓` 停得到時(空的、載入中、全部停用)也不佔,浮層打開時焦點照「開啟落點」往下找。」
+ * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「全部停用但帶 `disabledReason` 的停得到,照樣佔一站,打開時焦點一樣不落在清單。」
+ * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「搜尋框、選項、停用後來才換的,當下跟著改。」
  * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「**焦點交接:離開 Toast 時,焦點去使用者要去的地方**」
  * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「點 Toast、焦點進到 Toast 都不算點外面、不關它們」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Creatable 「單選選完收起、多選不收,跟選既有選項同一條」
@@ -202,6 +205,10 @@
  *                      Tab 走得出去也走得回來;有搜尋框的對照:清單不另佔一站(修前清單 tabindex=-1、開啟落到底部按鈕,鍵盤完全到不了)
  *   F-list-one-stop(2026-12-24)同一種清單長到要捲:還是只有清單這一站(修前前面多一站沒有名字的捲動區,空白鍵只會捲、不會選);
  *                      有搜尋框的對照:捲動區照舊是一站(清單裡沒有別的可聚焦元素,拿掉就捲不到)
+ *   F-open-landing-no-option(2026-12-24)同一種清單沒有一列可選(空的 / 全部停用):鍵盤開啟 → 焦點在底部第一顆按鈕,Tab 繞一圈不停在清單
+ *                      (修前停在看不出焦點的清單上,Enter 沒反應);每一列都帶停用原因的,打開也在底部按鈕、清單仍是一站,↓ 停得到
+ *   F-list-stop-follows(2026-12-24)搜尋框、選項、停用由旁邊的小元件後來才換(清單自己沒重繪)→ 佔不佔一站跟著換;停用的長清單由捲動區接回這一站;
+ *                      焦點正停在清單上時選項被拿光,焦點不掉
  *   CTRL-confirm-close-parent(對照)同一個疊法、確認框不擋還焦點(先還給外層 ×、外層再關)→ 焦點在外層的觸發鈕
  *   CTRL-leave(對照)  彈出層關著時 Tab 離開必填 Select → 驗證跑一次
  *   B-overflow         必填 Combobox(非搜尋型,窄欄位、四個 Tag)焦點在觸發區,用滑鼠按「+N」浮出清單裡的 ×(焦點搬進卡)→ consumer 的 onBlur 不跑;
@@ -304,6 +311,7 @@
  *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal / F-alert-return;
  *   焦點困在另一層收起中的浮層裡仍當成「已被接走」、對話框收完也不再還 → F-confirm-close-parent / F-menu-delete-parent;只認已 inert 的那一層 → F-menu-delete-parent;
  *   沒有搜尋框的清單不在 Tab 路上(連 F-list-one-stop)/ 開啟落點不認它 → F-open-landing-list;長到要捲時外面的捲動區不讓開 / 連有搜尋框的也讓開 → F-list-one-stop;
+ *   沒有一列可選的清單照樣佔一站(連 F-list-stop-follows)/ 開啟落點認它 / 帶原因的停用列不算停得到 → F-open-landing-no-option;只在掛上時判一次 → F-list-stop-follows;
  *   並存浮層把剛從自己開出來的那一層也當成旁邊 → E-coexist-child-esc;
  *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
@@ -1267,8 +1275,30 @@ const MUTANTS = [
     id: 'list-without-search-not-a-stop',
     what: '沒有搜尋框的 Command 清單不在 Tab 路上(cmdk 寫死的 tabindex=-1;2026-12-22 前)',
     file: 'components/Command/command-row-roles.ts',
-    expectRed: ['F-open-landing-list', 'F-list-one-stop'],
+    // 帶原因的停用清單、後來才有選項的清單也要這一站 → 另外兩列連帶紅
+    expectRed: ['F-open-landing-list', 'F-list-one-stop', 'F-open-landing-no-option', 'F-list-stop-follows'],
     apply: (src) => replaceOnce(src, /setRovingTabIndex\(list, ownStop \? 0 : -1\)/, 'setRovingTabIndex(list, -1)'),
+  },
+  {
+    id: 'list-stop-without-option',
+    what: '沒有搜尋框的清單沒有一列可選也佔一站(2026-12-24 前)',
+    file: 'components/Command/command-row-roles.ts',
+    expectRed: ['F-open-landing-no-option', 'F-list-stop-follows'],
+    apply: (src) => replaceOnce(src, / && !!list\.querySelector\(REACHABLE_ROW_SELECTOR\)/, ''),
+  },
+  {
+    id: 'list-stop-explained-disabled-unreachable',
+    what: '每一列都帶停用原因的清單不佔一站(鍵盤讀不到原因)',
+    file: 'components/Command/command-row-roles.ts',
+    expectRed: ['F-open-landing-no-option'],
+    apply: (src) => replaceOnce(src, /, \[cmdk-item\]\[data-disabled-reason\]/, ''),
+  },
+  {
+    id: 'list-stop-judged-once',
+    what: '清單佔不佔一站只在掛上時判一次(搜尋框、選項、停用後來才換時不跟著換;2026-12-24 前只在清單自己重繪時判)',
+    file: 'components/Command/command-row-roles.ts',
+    expectRed: ['F-list-stop-follows'],
+    apply: (src) => replaceOnce(src, /observer\.observe\(root, \{[^\n]*\}\)/, 'void observer'),
   },
   {
     id: 'long-list-scroller-second-stop',
@@ -1281,7 +1311,8 @@ const MUTANTS = [
     id: 'long-search-list-scroller-unreachable',
     what: '有搜尋框的長清單也把捲動區拿出 Tab 路(鍵盤捲不到清單)',
     file: 'components/Command/command.tsx',
-    expectRed: ['F-list-one-stop'],
+    // 停用的長清單也靠捲動區這一站 → F-list-stop-follows 連帶紅
+    expectRed: ['F-list-one-stop', 'F-list-stop-follows'],
     apply: (src) => replaceOnce(src, /viewportTabIndex=\{isStop \? -1 : undefined\}/, 'viewportTabIndex={-1}'),
   },
   {
@@ -1290,6 +1321,13 @@ const MUTANTS = [
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing-list'],
     apply: (src) => replaceOnce(src, /, '\[cmdk-list\]'\]/, ']'),
+  },
+  {
+    id: 'open-focus-list-without-option',
+    what: '開啟落點落在沒有一列可選的清單(每一列都停用但帶原因,清單還在 Tab 路上)',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing-no-option'],
+    apply: (src) => replaceOnce(src, /if \(el\.hasAttribute\('cmdk-list'\) && [^\n]* continue\n/, '\n'),
   },
   {
     id: 'exit-start-focus-return-off',
@@ -2959,7 +2997,15 @@ function FooterLandingScene({ kind }) {
 // 分頁(專案設定,選中分頁的內容裡有輸入框)。
 // F-open-landing-list / N-list-keys(2026-12-22;command.spec.md「A11y 預設」沒有搜尋框的清單):勾選清單放在 Popover / Dialog / Sheet 裡、沒有搜尋框。
 // search = 對照:有搜尋框時焦點在搜尋框,清單不另佔一站。
-function ListLandingScene({ kind, search, long }) {
+// F-open-landing-no-option / F-list-stop-follows(2026-12-24):rows = 換掉那三列(null = 空的);top = 搜尋框那個位置。
+// LateSwap = 清單旁邊或裡面的小元件自己換(收到 list-swap 才換),CommandList 不重繪。
+function LateSwap({ from, to }) {
+  const [on, setOn] = React.useState(false)
+  React.useEffect(() => { const swap = () => setOn((v) => !v); window.addEventListener('list-swap', swap); return () => window.removeEventListener('list-swap', swap) }, [])
+  return on ? to : from
+}
+const stateRows = (props, names = ['未開始', '進行中', '已完成']) => names.map((name) => <CommandItem key={name} value={name} {...props}>{name}</CommandItem>)
+function ListLandingScene({ kind, search, long, rows, top }) {
   const [open, setOpen] = React.useState(false)
   const [picked, setPicked] = React.useState(['todo'])
   window.__closeScene = () => setOpen(false)
@@ -2967,8 +3013,9 @@ function ListLandingScene({ kind, search, long }) {
   const list = (
     <CommandRoot gutter="surface">
       {search && <CommandInput placeholder="搜尋狀態" />}
+      {top}
       <CommandList label="狀態">
-        {[['todo', '未開始'], ['doing', '進行中'], ['done', '已完成'], ...(long ? Array.from({ length: 40 }, (_, i) => ['stage' + i, '第 ' + (i + 1) + ' 階段審查中']) : [])].map(([value, label]) => (
+        {rows !== undefined ? rows : [['todo', '未開始'], ['doing', '進行中'], ['done', '已完成'], ...(long ? Array.from({ length: 40 }, (_, i) => ['stage' + i, '第 ' + (i + 1) + ' 階段審查中']) : [])].map(([value, label]) => (
           <CommandItem key={value} value={value} checked={picked.includes(value)}
             onSelect={() => setPicked((p) => (p.includes(value) ? p.filter((x) => x !== value) : [...p, value]))}>{label}</CommandItem>
         ))}
@@ -3736,6 +3783,17 @@ const SCENES = {
   listLandingSearch: () => <ListLandingScene kind="dialog" search />,
   listLandingLong: () => <ListLandingScene kind="dialog" long />,
   listLandingLongSearch: () => <ListLandingScene kind="dialog" search long />,
+  listEmptyPopover: () => <ListLandingScene kind="popover" rows={null} />,
+  listEmptyDialog: () => <ListLandingScene kind="dialog" rows={null} />,
+  listEmptySheet: () => <ListLandingScene kind="sheet" rows={null} />,
+  listDisabledDialog: () => <ListLandingScene kind="dialog" rows={stateRows({ disabled: true })} />,
+  listExplainedDialog: () => <ListLandingScene kind="dialog" rows={stateRows({ disabled: true, disabledReason: '只有專案擁有者可以改狀態' })} />,
+  listLongDisabled: () => <ListLandingScene kind="dialog" rows={stateRows({ disabled: true }, Array.from({ length: 40 }, (_, i) => '第 ' + (i + 1) + ' 階段審查中'))} />,
+  listLateSearch: () => <ListLandingScene kind="dialog" top={<LateSwap from={null} to={<CommandInput placeholder="搜尋狀態" />} />} />,
+  listLateRows: () => <ListLandingScene kind="dialog" rows={<LateSwap from={null} to={stateRows()} />} />,
+  listLateEnabled: () => <ListLandingScene kind="dialog" rows={<LateSwap from={stateRows({ disabled: true })} to={stateRows()} />} />,
+  listLateDisabled: () => <ListLandingScene kind="dialog" rows={<LateSwap from={stateRows()} to={stateRows({ disabled: true })} />} />,
+  listLateGone: () => <ListLandingScene kind="dialog" rows={<LateSwap from={stateRows()} to={null} />} />,
   rovingRadio: () => <RovingLandingScene kind="radio" />,
   rovingSegmented: () => <RovingLandingScene kind="segmented" />,
   rovingTabs: () => <RovingLandingScene kind="tabs" />,
@@ -5551,6 +5609,57 @@ async function runChecks(page, only, claim = () => true) {
   }
   check('F-list-one-stop', 'contract', '沒有搜尋框的清單長到要捲:從底部按鈕 Shift+Tab 到清單、再一下就離開清單(到關閉鈕),中間沒有捲動區那一站;有搜尋框的對照:捲動區照舊是一站,再一下回搜尋框',
     stops.Long.join() === 'list,BUTTON' && stops.LongSearch.join() === 'scroller,input', stops)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-open-landing-no-option / F-list-stop-follows(沒有東西可選的清單;command.spec.md「A11y 預設」、dialog.spec.md「A11y 預設」開啟落點)──
+  const at = () => page.evaluate(() => {
+    const a = document.activeElement
+    return a?.hasAttribute('cmdk-list') ? 'list' : a?.hasAttribute('cmdk-input') ? 'input' : a?.hasAttribute('data-radix-scroll-area-viewport') ? 'scroller' : a?.closest('[data-list-footer]') ? (a.textContent ?? '').trim() : (a?.tagName ?? null)
+  })
+  const openList = async (name) => {
+    await scene(name)
+    // 空的清單沒有高度,等不到「看得見」→ 等底部按鈕,再確認清單真的在
+    await d.focus('[data-open]'); await d.press('Enter'); await waitSel('[data-list-footer]', `${name} 沒開`); await d.focusStable()
+    needs(await page.evaluate(() => !!document.querySelector('[cmdk-list]')), `${name} 裡沒有清單`, null)
+  }
+  const landed = {}
+  for (const kind of ['EmptyPopover', 'EmptyDialog', 'EmptySheet', 'DisabledDialog', 'ExplainedDialog']) {
+    await openList(`list${kind}`)
+    const round = [await at()]
+    // 走到回到起點為止(底部兩顆 + 關閉鈕 + 至多一份清單 = 至多四站)
+    for (let i = 0; i < 5 && (i === 0 || round.at(-1) !== round[0]); i += 1) { await d.press('Tab'); round.push(await at()) }
+    landed[kind] = { round }
+    if (kind === 'ExplainedDialog') {
+      await d.press('Shift+Tab'); await d.press('ArrowDown')
+      landed[kind].down = [await at(), await page.evaluate(() => document.querySelector('[cmdk-item][data-selected="true"]')?.textContent?.trim() ?? null)]
+    }
+    await closeOverlay()
+  }
+  check('F-open-landing-no-option', 'contract', '沒有搜尋框的清單沒有一列可選(空的放在 Popover / Dialog / Sheet、全部停用),用鍵盤開啟 → 焦點在底部第一顆按鈕,Tab 繞一圈不停在清單(修前停在看不出焦點的清單,Enter 沒反應);每一列都帶停用原因的,打開也在底部按鈕、清單仍是一站,↓ 停到第一列',
+    ['EmptyPopover', 'EmptyDialog', 'EmptySheet', 'DisabledDialog'].every((k) => landed[k].round.join() === '清除,套用,BUTTON,清除')
+      && landed.ExplainedDialog.round.join() === '清除,套用,BUTTON,list,清除' && landed.ExplainedDialog.down.join() === 'list,未開始', landed)
+
+  // 換完之後從底部按鈕 Shift+Tab 往回走:走到的就是清單那一帶此刻的停點
+  const follows = {}
+  const rowsNow = () => page.evaluate(() => ({ all: document.querySelectorAll('[cmdk-item]').length, disabled: document.querySelectorAll('[cmdk-item][aria-disabled="true"]').length, input: !!document.querySelector('[cmdk-input]') }))
+  const swap = async () => { await page.evaluate(() => window.dispatchEvent(new Event('list-swap'))); await d.settle(); await d.focusStable() }
+  for (const [kind, want] of [['LateSearch', { all: 3, disabled: 0, input: true }], ['LateRows', { all: 3, disabled: 0, input: false }], ['LateEnabled', { all: 3, disabled: 0, input: false }],
+    ['LateDisabled', { all: 3, disabled: 3, input: false }], ['LateGone', { all: 0, disabled: 0, input: false }], ['LongDisabled', { all: 40, disabled: 40, input: false }]]) {
+    await openList(`list${kind}`)
+    if (kind === 'LateGone') await d.focus('[cmdk-list]') // 不靠開啟落點(那是 F-open-landing-list 量的)
+    if (kind !== 'LongDisabled') await swap()
+    const got = await rowsNow()
+    needs(JSON.stringify(got) === JSON.stringify(want), `${kind}:清單沒有換成要量的樣子`, got)
+    const kept = await at()
+    await d.focus('[data-list-footer] button')
+    await d.press('Shift+Tab')
+    follows[kind] = { kept, back: await at() }
+    await closeOverlay()
+  }
+  check('F-list-stop-follows', 'contract', '清單佔不佔一站跟著當下換(換的是旁邊的小元件,清單自己沒重繪):搜尋框後來才出現 → 從底部按鈕 Shift+Tab 直接到搜尋框;選項後來才有、停用後來放行 → 到清單;後來全部停用、選項被拿光 → 跳過清單到關閉鈕,拿光那一下焦點原本在清單上也不掉;停用的長清單 → 到捲動區(鍵盤捲得動)',
+    follows.LateSearch.back === 'input' && follows.LateRows.back === 'list' && follows.LateEnabled.back === 'list' && follows.LateDisabled.back === 'BUTTON'
+      && follows.LateGone.back === 'BUTTON' && follows.LateGone.kept === 'list' && follows.LongDisabled.back === 'scroller', follows)
   })
 
   await part(STYLED, async () => {
