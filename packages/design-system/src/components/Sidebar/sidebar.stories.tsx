@@ -42,11 +42,10 @@ import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-h
 import { DataTable, type DataTableProps } from '@/design-system/components/DataTable/data-table'
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import { demoPersonData, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
-import { Button } from '@/design-system/components/Button/button'
-import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { Field, FieldError, FieldGroup, FieldLabel, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { Switch } from '@/design-system/components/Switch/switch'
+import { SaveButtons } from '@/design-system/stories-helpers/scene/save-buttons'
 
 const meta: Meta = {
   title: 'Design System/Components/Sidebar/展示',
@@ -1090,11 +1089,7 @@ function WorkspaceGeneralForm({ hidden }: { hidden: boolean }) {
           <FieldError>{form.errors.url}</FieldError>
         </Field>
       </FieldGroup>
-      {/* 欄位 → 表單按鈕列 = loose × 2(layoutSpace.spec.md 規則 3「組 ↔ 組」;同 Field 展示「表單驗證」) */}
-      <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
-        <Button type="submit" variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting}>儲存</Button>
-        <Button variant="tertiary" disabled={!form.isDirty} onClick={form.reset}>還原</Button>
-      </ButtonGroup>
+      <SaveButtons form={form} />
     </form>
   )
 }

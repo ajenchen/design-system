@@ -7,7 +7,6 @@ import {
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
 import { Button } from '@/design-system/components/Button/button'
-import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { Field, FieldLabel, FieldDescription, FieldError, FieldGroup, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
@@ -24,6 +23,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/design-system/componen
 import { SidebarProvider, SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/design-system/components/Sidebar/sidebar'
 import { samplePersonCard, demoPersonPhoto, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
 import { PROJECT_MEMBERS, ProjectMembers } from '@/design-system/stories-helpers/scene/project-members'
+import { SaveButtons } from '@/design-system/stories-helpers/scene/save-buttons'
 
 /**
  * 通知設定 —— 對話框裡直接改的設定列
@@ -934,19 +934,6 @@ const workflowStatusColumns = (onRowOpen: (row: WorkflowStatus) => void): DataTa
   { accessorKey: 'tasks', header: '任務數', meta: { type: 'number', width: 96 } },
 ]
 
-/**
- * 存完留在原地的那一對按鈕(dialog.spec.md「Footer 按鈕」):緊接在欄位下方、靠左;還原 = 回到上次儲存的值。
- * 欄位 → 按鈕列 = loose × 2(layoutSpace.spec.md 規則 3「組 ↔ 組」;同 Field 展示「表單驗證」)。
- */
-function SaveButtons({ form }: { form: Pick<ReturnType<typeof useFormValidation>, 'submitDisabled' | 'isSubmitting' | 'isDirty' | 'reset'> }) {
-  return (
-    <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
-      <Button type="submit" variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting}>儲存</Button>
-      <Button variant="tertiary" disabled={!form.isDirty} onClick={form.reset}>還原</Button>
-    </ButtonGroup>
-  )
-}
-
 /** 右側編輯面板。換一列 = 換一個 key 重掛,表單回到那一列存下的值;儲存後比對基準換成剛存的值(useFormValidation intent 'update') */
 function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, onSave, onDelete, onClose, onDirtyChange }: {
   status: WorkflowStatus
@@ -1460,7 +1447,7 @@ export const ResizeWhileOpen = {
   name: '開著換寬度:新增事件或任務',
   parameters: {
     docs: {
-      description: { story: '在「事件」和「任務」之間切換。事件只有幾個欄位，用 md。任務多了一張表格，換成 lg，每一欄才看得清楚。高度固定，切換時上下不會跳動。系統開啟「減少動態」時，寬度直接切換。' },
+      description: { story: '在「事件」和「任務」之間切換。事件只有幾個欄位，用 md。任務多了一張表格，換成 lg，每一欄才看得清楚。高度固定，切換時上下不會跳動。分頁對話框也是同一個寫法：把目前那一頁的寬度檔給 `width` 就會滑過去，給固定值就不動。系統開啟「減少動態」時，寬度直接切換。' },
     },
   },
   render: () => (

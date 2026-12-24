@@ -251,7 +251,7 @@ dismiss_context = re.compile(
 # B 只管「拿有字的按鈕當角落的關閉 ×」(button.spec.md「Dismiss 視覺類(X close only)」、
 # inline-action.spec.md「Dismiss canonical — X close only」的位置表:Chrome corner 才是 dismiss)。
 # 頁腳的「取消 / 關閉」是頁腳的動作鈕,不是 ×:dialog.spec.md「Footer 按鈕」、overlay-surface.spec.md
-# 「底部區域:按鈕列 vs 列式」典型內容「取消 / 儲存 / … / 套用」、「左導覽 + 右內容」底部「DialogFooter(取消 / 儲存)」。
+# 「底部區域:按鈕列 vs 列式」典型內容「取消 / 儲存 / … / 套用」。
 # 2026-11-27 前只看上下 4 行有沒有 setOpen(false) 等字,旁邊主鈕「套用後關閉」的 setOpen(false) 讓頁腳的取消被當成違規
 # (dialog.stories.tsx 標籤選擇 / 匯入預覽兩則;h46 線回報)。判準改成:按鈕在頁腳元素裡面 → 不是 B。
 # 頁腳深度 = 按鈕之前出現的 <XFooter 開頭 − 自閉合的 <XFooter … /> − </XFooter>,在整段文字上算(標籤可跨行、可同一行)。

@@ -23,14 +23,14 @@ import { cn } from '@/lib/utils'
  * 放進對話框時不配頁尾:改權限、移除都是改了就生效,沒有要一起確認的動作;關閉靠標題列 ×
  * (user 2026-12-12「我認為圖二不用footer」,BL-448;dialog.spec.md「Footer 按鈕」)。
  */
-type MemberAccess = 'editor' | 'viewer'
-const ACCESS_LABEL: Record<MemberAccess, string> = { editor: '編輯者', viewer: '檢視者' }
+type MemberAccess = 'admin' | 'editor' | 'viewer'
+const ACCESS_LABEL: Record<MemberAccess, string> = { admin: '管理員', editor: '編輯者', viewer: '檢視者' }
 
 /** 說明那一行 = 辨認用的短資料(職稱 · 信箱;外部協作者加到期日)→ 快速找(item-anatomy.spec.md「兩種閱讀模式」) */
 export type ProjectMember = { id: string; name: DemoPersonName; role: string; email: string; access: MemberAccess; external?: boolean; expires?: string }
 
 export const PROJECT_MEMBERS: ProjectMember[] = [
-  { id: 'ada', name: 'Ada Chen', role: '設計主管', email: 'ada.chen@acme.com', access: 'editor' },
+  { id: 'ada', name: 'Ada Chen', role: '設計主管', email: 'ada.chen@acme.com', access: 'admin' },
   { id: 'bob', name: 'Bob Wang', role: '後端工程師', email: 'bob.wang@acme.com', access: 'editor' },
   // 外部協作者:名字後面一枚「外部」標籤;說明多一段到期日(窄的容器裡會換成兩行,頭像與列尾仍留在前兩行中間)
   { id: 'carol', name: 'Carol Lee', role: '品牌顧問', email: 'carol.lee@northwind.studio', access: 'viewer', external: true, expires: '12/31' },
@@ -163,6 +163,7 @@ export function ProjectMembers({ project = '官網改版', members, onMembersCha
                         {/* 只列角色名:權限的解釋是要讀完的句子,不放進這份快速找的選單(item-anatomy.spec.md「兩種閱讀模式」) */}
                         <DropdownMenuRadioItem value="viewer">檢視者</DropdownMenuRadioItem>
                         <DropdownMenuRadioItem value="editor">編輯者</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="admin">管理員</DropdownMenuRadioItem>
                       </DropdownMenuRadioGroup>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem className="text-error" onSelect={() => askRemove(member)}>移除</DropdownMenuItem>

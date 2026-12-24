@@ -23,6 +23,7 @@ export const UsageGuidance: Story = {
   render: () => {
     const [saved, setSaved] = React.useState({ agree: false, newsletter: false })
     const [draft, setDraft] = React.useState(saved)
+    const dirty = draft.agree !== saved.agree || draft.newsletter !== saved.newsletter
     return (
       <TutorialPage>
         <UsageSection kind="when">
@@ -47,7 +48,7 @@ export const UsageGuidance: Story = {
           </TutorialList>
           <TutorialRule
             title="✅ 同意條款要等儲存才生效"
-            note="試著改變勾選再按「取消」，兩項都會回復到上次儲存的選擇。"
+            note="試著改變勾選再按「還原」，兩項都會回到上次儲存的選擇。"
           >
             <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
               {/* @checkbox-group-handcraft-ok: checkbox.spec.md:63「單一同意」—— 同意條款和訂閱通知是獨立的決定。 */}
@@ -65,8 +66,8 @@ export const UsageGuidance: Story = {
                 />
               </div>
               <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
-                <Button variant="primary" onClick={() => { setSaved(draft); toast({ variant: 'success', title: '設定已儲存' }) }}>儲存</Button>
-                <Button variant="tertiary" onClick={() => setDraft(saved)}>取消</Button>
+                <Button variant="primary" disabled={!dirty} onClick={() => { setSaved(draft); toast({ variant: 'success', title: '設定已儲存' }) }}>儲存</Button>
+                <Button variant="tertiary" disabled={!dirty} onClick={() => setDraft(saved)}>還原</Button>
               </ButtonGroup>
             </div>
           </TutorialRule>

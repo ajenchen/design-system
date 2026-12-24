@@ -29,7 +29,7 @@ const TOL = 0.6
 const DENSITIES = ['md', 'lg']
 
 export const CASES = [
-  { id: 'field-update', story: 'design-system-components-field-展示--form-validation', button: '儲存變更' },
+  { id: 'field-update', story: 'design-system-components-field-展示--form-validation', button: '儲存' },
   { id: 'field-create', story: 'design-system-components-field-展示--form-validation', button: '建立專案' },
   { id: 'rating-in-field', story: 'design-system-components-rating-展示--in-field', button: '送出評分' },
   { id: 'select-submit', story: 'design-system-components-select-設計原則--immediate-vs-submit-rule', button: '儲存' },
