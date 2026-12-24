@@ -239,7 +239,7 @@ exit 2
 }
 
 # @ds-misuse-allow 只放行寫了理由的那一處(同一行,或緊接上一行的獨立註解;理由至少 8 個字,與 lint-ds-internal-imports.mjs 同一個判法):
-# 把那一行的程式換成空白再判;開標籤或模板字串從那一行開始、跨到後面幾行的,換到它結尾。以前一句標記放行整個檔、三十幾條規則一起不跑。
+# 把那一行的程式換成空白再判;開標籤或模板字串從那一行開始、跨到後面幾行的,換到它結尾(屬性大括號裡另外寫的元素不算,照判)。以前一句標記放行整個檔、三十幾條規則一起不跑。
 _r3_drop_allowed() {
   [[ "$1" == *'@ds-misuse-allow:'* ]] || { printf '%s' "$1"; return 0; }
   local masked
@@ -262,22 +262,27 @@ _r3_drop_allowed() {
       $cover{$n} = 1 if $n <= $#raw;
     }
     for my $n (keys %cover) {
-      my ($from, $to) = ($at[$n], $at[$n] + length $code[$n]); my $end = $to;
+      my ($from, $to) = ($at[$n], $at[$n] + length $code[$n]); my @span = ([$from, $to]);
       pos($view) = $from;
       while ($view =~ /(?<![\w)\]])<[A-Za-z][\w.]*/g && $-[0] < $to) {
-        my ($k, $depth) = ($+[0], 0);
+        my ($k, $depth, $start, @own) = ($+[0], 0, $-[0]);
         pos($view) = $k;
-        while ($view =~ /("[^"]*"|\x27[^\x27\n]*\x27|\x60[^\x60]*\x60|[{}>])/g) {
-          my $t = $1;
-          if ($t eq "{") { $depth++ } elsif ($t eq "}") { last if --$depth < 0 }
-          elsif ($t eq ">" && !$depth) { $end = pos $view if pos($view) > $end; last }
+        while ($view =~ /("[^"]*"|\x27[^\x27\n]*\x27|\x60[^\x60]*\x60|(?<![\w)\]])<[A-Za-z]|[{}>])/g) {
+          my ($t, $here) = ($1, $-[0]);
+          if ($t eq "{") { $depth++ } elsif ($t eq "}") { last if --$depth < 0; $start = $here if !$depth && !defined $start }
+          elsif ($t =~ /^</) { if ($depth && defined $start) { push @own, [$start, $here]; $start = undef } }
+          elsif ($t eq ">" && !$depth) { push @span, @own, [$start, pos $view]; last }
         }
         pos($view) = $k;
       }
-      my $before = () = substr($view, 0, $from) =~ /\x60/g; my $inside = () = $code[$n] =~ /\x60/g;
-      if ($before % 2 == 0 && $inside % 2) { my $close = index $view, "\x60", $to; $end = $close + 1 if $close + 1 > $end }
-      (my $gap = substr $text, $from, $end - $from) =~ s/[^\n]/ /g;
-      substr($text, $from, $end - $from) = $gap;
+      (my $ticks = $view) =~ s/(["\x27])\x60\1/   /g; # 單獨一個反引號的字串不是模板字串的開頭
+      my $before = () = substr($ticks, 0, $from) =~ /\x60/g; my $inside = () = substr($ticks, $from, $to - $from) =~ /\x60/g;
+      if ($before % 2 == 0 && $inside % 2) { my $close = index $ticks, "\x60", $to; push @span, [$to, $close + 1] if $close >= 0 }
+      for (@span) {
+        my ($a, $size) = ($_->[0], $_->[1] - $_->[0]);
+        (my $gap = substr $text, $a, $size) =~ s/[^\n]/ /g;
+        substr($text, $a, $size) = $gap;
+      }
     }
     print $text;
   '
