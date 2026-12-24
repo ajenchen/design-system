@@ -457,7 +457,7 @@ export const RowAutoHeightModes: Story = {
       <ExampleSection title="每一格都是一行" description="整列內容垂直置中，太長的文字會截斷。">
         <DataTable columns={baseColumns} data={sampleData} maxHeight="none" />
       </ExampleSection>
-      <ExampleSection title="備註可換行" description="長備註會撐高該列，其他欄靠上對齊第一行。備註欄開放編輯時，列高也會跟著輸入的文字增加。">
+      <ExampleSection title="備註可換行" description={<>長備註會撐高該列，其他欄靠上對齊第一行。備註欄開放編輯時，列高也會跟著輸入的文字增加。每一列固定一樣高時，才用 <code>verticalAlign="middle"</code> 改成置中。</>}>
         <DataTable columns={columnsWithNote} data={dataWithNotes} maxHeight="none" />
       </ExampleSection>
     </ExampleStack>
@@ -609,8 +609,10 @@ const IMPORT_PREVIEW_ERRORS: Record<string, string | string[]> = {
   '3:member': 'Email 格式不正確(缺少網域)',
   '4:department': ['找不到部門「行銷二部」', '請改成組織裡已有的部門,或先建立這個部門'],
 }
+// 測試專用:讀者看「欄位錯誤訊息」;這一則給 data-table-invariants 與 reading-context-invariant 量。
 export const CellErrorsImportPreview: Story = {
   name: '匯入名單（有提示的列靠上對齊）',
+  tags: ['test-only'],
   parameters: {
     docs: { description: { story: '沒有換行欄，也不能就地編輯時，頭像、姓名和其他欄沿整列中線對齊。第 3、4 行有匯入錯誤，第 5 行提示角色即將更新，只有這三列靠上對齊。錯誤由 `cellErrors` 提供，自訂提示用 `getRowHasExtraContent` 標記。' } },
   },
@@ -662,8 +664,10 @@ const EXPENSE_CLAIMS: ExpenseClaim[] = [
   { id: 'EXP-2025-0321', person: SELLERS[4], department: '客戶成功部', reason: '香港客戶教育訓練講義印製與快遞,客戶要求紙本並於訓練前一天送達會場', amount: 5240, submittedAt: '2025/03/21' },
   { id: 'EXP-2025-0322', person: SELLERS[5], department: '業務三部', reason: '雪梨出差住宿兩晚', amount: 15800, submittedAt: '2025/03/22' },
 ]
+// 測試專用:讀者看「自動行高」;這一則給 data-table-invariants I52 量。
 export const RowHeightMiddleWrapExpenses: Story = {
   name: '費用報銷（換行後仍置中）',
+  tags: ['test-only'],
   parameters: {
     docs: { description: { story: '報銷事由最多兩行，申請人資料固定三行，所以每列一樣高。這時可設 `verticalAlign="middle"` 置中。若換行使列高不一，保留預設的靠上對齊。' } },
   },
@@ -1781,7 +1785,7 @@ export const CellErrors: Story = {
   render: () => (
     <CellErrorsDemo>
       <DocText>
-        只有出錯的列會加高。試著把 PRD-002 的數量改成正整數，兩則提示會在編輯時隱藏，儲存後清除。
+        只有出錯的列會加高，並靠上對齊。試著把 PRD-002 的數量改成正整數，兩則提示會在編輯時隱藏，儲存後清除。格子裡放自己的提示時，用 <code>getRowHasExtraContent</code> 標出那幾列。
       </DocText>
     </CellErrorsDemo>
   ),
@@ -2311,9 +2315,10 @@ export const TreeOpenableTitleProbe: Story = {
   render: () => <TreeTitleProbeTables />,
 }
 
-/* ── 虛擬捲動（大量資料）── 1 萬筆,讀者在這裡試捲動;捲動效能與虛擬捲動的檢查也量這一則。 */
+/* ── 虛擬捲動（大量資料）── 測試專用:1 萬筆,給捲動效能與虛擬捲動的檢查量。讀者看「容器高度」。 */
 export const VirtualScroll: Story = {
   name: '大量資料',
+  tags: ['test-only'],
   render: () => {
     const largeData = React.useMemo(() => generateLargeData(10000), [])
     return (

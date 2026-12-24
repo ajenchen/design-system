@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
-import { PersonDisplay } from '@/design-system/components/PeoplePicker/person-display'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { SAMPLE_PEOPLE, samplePersonCard, samplePersonData } from '@/design-system/stories-helpers/scene/person-card'
+import { SAMPLE_PEOPLE, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
 
 const meta: Meta = {
   title: 'Design System/Components/ProfileCard/設計原則',
@@ -45,10 +44,8 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="whenNot">
-        <TutorialRule title="成員清單只需方便找人" note="每列保留頭像與姓名，滑過頭像再看詳情，方便快速掃過整份名單。">
-          <PersonDisplay value={samplePersonData(alice)} />
-        </TutorialRule>
         <TutorialList>
+          <li>成員清單每列只留頭像與姓名，滑過頭像再看<StoryLink kind="Design System/Components/ProfileCard/展示" name="懸停展開 ProfileCard">詳情</StoryLink>，方便快速掃過整份名單。</li>
           <li>需要常駐的介紹，直接排在頁面上。名片的外框和定位來自浮層，單獨放會缺少這些樣式。</li>
           <li>編輯角色或權限用 Dialog 或專用頁面。切換自己的帳號或登出，用 AccountMenu。</li>
         </TutorialList>

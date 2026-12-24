@@ -36,30 +36,6 @@ function LiveTimePicker({ value: initial, ...rest }: React.ComponentProps<typeof
   return <TimePicker {...rest} value={value} onChange={setValue} />
 }
 
-export const MeetingSlot: Story = {
-  name: '會議時段',
-  parameters: { layout: 'fullscreen', docs: { description: { story: '會議室每 15 分鐘開放一個時段，分鐘欄只有 00、15、30、45。開始和結束各自調整。' } } },
-  render: () => {
-    const [start, setStart] = React.useState<string>('09:00')
-    const [end, setEnd] = React.useState<string>('10:00')
-    return (
-      // 表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」;不寫在 FieldGroup 上)
-      <WidthContainer maxWidth={320} data-layout-body="hug">
-        <FieldGroup>
-          <Field>
-            <FieldLabel>會議開始</FieldLabel>
-            <TimePicker value={start} onChange={setStart} minuteStep={15} />
-          </Field>
-          <Field>
-            <FieldLabel>會議結束</FieldLabel>
-            <TimePicker value={end} onChange={setEnd} minuteStep={15} />
-          </Field>
-        </FieldGroup>
-      </WidthContainer>
-    )
-  },
-}
-
 export const ShopBusinessHours: Story = {
   name: '店家營業時間',
   render: () => {
@@ -129,6 +105,32 @@ export const EmployeeShiftSchedule: Story = {
       </WidthContainer>
     </>
   ),
+}
+
+// 測試專用:讀者看設計規格「元件檢閱器」切換 minuteStep;這一則給 virtual-cursor-modality-invariant.mjs 與基準圖量。
+export const MeetingSlot: Story = {
+  name: '會議時段',
+  tags: ['test-only'],
+  parameters: { layout: 'fullscreen', docs: { description: { story: '會議室每 15 分鐘開放一個時段，分鐘欄只有 00、15、30、45。開始和結束各自調整。' } } },
+  render: () => {
+    const [start, setStart] = React.useState<string>('09:00')
+    const [end, setEnd] = React.useState<string>('10:00')
+    return (
+      // 表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」;不寫在 FieldGroup 上)
+      <WidthContainer maxWidth={320} data-layout-body="hug">
+        <FieldGroup>
+          <Field>
+            <FieldLabel>會議開始</FieldLabel>
+            <TimePicker value={start} onChange={setStart} minuteStep={15} />
+          </Field>
+          <Field>
+            <FieldLabel>會議結束</FieldLabel>
+            <TimePicker value={end} onChange={setEnd} minuteStep={15} />
+          </Field>
+        </FieldGroup>
+      </WidthContainer>
+    )
+  },
 }
 
 // 量測依據 field-open-border-invariant.mjs, readonly-focus-pointer-invariant.mjs, virtual-cursor-modality-invariant.mjs,

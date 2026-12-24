@@ -34,7 +34,7 @@ export const UsageGuidance: Story = {
           <li>讓顧客<StoryLink kind="Design System/Components/Rating/展示" name="包在 Field 內">為一次服務給分</StoryLink>，送出前能改分。</li>
           <li>一排星星只評一件事。若要分別評價餐點與服務，各用一個有明確標籤的評分欄。</li>
           <li><StoryLink kind="Design System/Components/Rating/設計規格" name="色彩對照表">黃色星星</StoryLink>表示評分，灰色表示尚未點亮。滑過時只改變亮起的顆數。</li>
-          <li><StoryLink kind="Design System/Components/Rating/展示" name="商品列表平均分">商品平均分</StoryLink>代表多人意見，固定為唯讀。</li>
+          <li>商品平均分代表多人意見，固定為唯讀。</li>
         </TutorialList>
         <TutorialRule title="平均分要保留小數" note="同樣是 4.7 星，整排星星會四捨五入到 5 星。唯讀版顯示一位小數，有評論數時交給 count 加上千分位。">
           <Example>

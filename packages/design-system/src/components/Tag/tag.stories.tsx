@@ -71,9 +71,10 @@ export const DismissHoverState: Story = {
   },
 }
 
-/* ── 截斷 + Tooltip ── */
+/* ── 截斷 + Tooltip ── 測試專用:讀者看「可移除」裡被截斷的分類;這一則給 overlay-story-contract-invariant.mjs 量 */
 export const Truncation: Story = {
   name: '截斷 + Tooltip',
+  tags: ['test-only'],
   render: () => (
     <ExampleSection description="只有超過 160px 的標籤會截斷，滑過或按 Tab 聚焦可讀取全文。">
       <div className="flex max-w-[300px] flex-col gap-[var(--layout-space-loose)]">

@@ -25,20 +25,6 @@ const meta: Meta<typeof LinkInput> = {
 export default meta
 type Story = StoryObj<typeof LinkInput>
 
-/* ── 基本用法:有網址時的樣子 ── */
-export const Default: Story = {
-  name: '基本用法',
-  render: () => {
-    const [value, setValue] = React.useState('https://github.com')
-    return (
-      <ExampleGroup className="max-w-sm">
-        <DocText>點網域或旁邊的空白處，在新分頁開啟網站。按鉛筆修改網址。</DocText>
-        <LinkInput value={value} onChange={setValue} aria-label="程式碼倉庫" />
-      </ExampleGroup>
-    )
-  },
-}
-
 /* ── 錯誤說明:不是網址時框下那一行 ── */
 // link-input.spec.md「錯誤說明」:網址不合法時框下自帶一行說明,`errorText` 換字;照 blur 驗證(form-validation.spec.md「驗證時機」),
 // 外面存進來的值一掛上不驗、離開欄位後才出現。兩欄只差說明的字;不放 FieldDescription(user 確認頁留言:這則主要展示錯誤狀態怎麼顯示,化繁為簡)。
@@ -88,6 +74,21 @@ function ClearableDemo() {
       </ExampleSection>
     </ExampleStack>
   )
+}
+
+/* ── 基本用法:有網址時的樣子 ── 測試專用:讀者看設計原則「使用指引」;這一則給 link-input-clear-invariant.mjs 與基準圖量 */
+export const Default: Story = {
+  name: '基本用法',
+  tags: ['test-only'],
+  render: () => {
+    const [value, setValue] = React.useState('https://github.com')
+    return (
+      <ExampleGroup className="max-w-sm">
+        <DocText>點網域或旁邊的空白處，在新分頁開啟網站。按鉛筆修改網址。</DocText>
+        <LinkInput value={value} onChange={setValue} aria-label="程式碼倉庫" />
+      </ExampleGroup>
+    )
+  },
 }
 
 /* ── 儲存時查出的錯:使用端自己給的錯 ── */
