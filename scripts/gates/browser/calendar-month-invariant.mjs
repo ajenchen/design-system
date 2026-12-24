@@ -5,6 +5,7 @@
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#工具列 「- **一列 `sm` 控件,在格子區的框外**」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「| 日期框 | 24 × 24(高 = 一列的高),離格頂 4、離格左 4」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「欄位回到「選擇類別…」、事件的顏色回到來源色 → blue」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#日期格與事件方塊:可點或唯讀 「- **事件一律點得開**【EVENT-OPEN(定)】:畫得出來的事件就有資訊可看,點了就要看得到」
 /**
  * @gate-contract
  *   保證: Calendar 月檢視畫出來的骨架與間距照 calendar.spec.md(量像素與讀屏樹,不看 class —— M32):
@@ -782,13 +783,13 @@ const ratio = (a, b) => { const x = srgbLum(a), y = srgbLum(b); return (Math.max
 const DETAIL_SEL = '[data-calendar-event-detail]'
 /**
  * 讀打開的詳情:有幾個、名稱(瀏覽器算好的讀屏名稱)、有沒有同時開了「新增事件」、列了哪幾欄、欄位裡 / 欄位外有哪些可以操作的東西;
- * poke = 逐欄點一下值那一行,看哪一欄進了編輯。5 秒內沒有開好的詳情 = details 0,由呼叫端判紅(「點不開」正是要抓的事,不是儀器失效)。
+ * poke = 逐欄點一下值那一行,看哪一欄進了編輯。wait 內(預設 5 秒)沒有開好的詳情 = details 0,由呼叫端判紅(「點不開」正是要抓的事,不是儀器失效)。
  */
-async function readDetail({ poke = false } = {}) {
+async function readDetail({ poke = false, wait = 5000 } = {}) {
   await page.waitForFunction((s) => {
     const el = document.querySelector(s)
     return Boolean(el && el.getAttribute('data-state') === 'open' && !el.getAnimations().some((a) => a.playState === 'running'))
-  }, DETAIL_SEL, { timeout: 5000 }).catch(() => {})
+  }, DETAIL_SEL, { timeout: wait }).catch(() => {})
   await frames(3)
   const read = () => page.evaluate((s) => {
     const all = [...document.querySelectorAll(s)], d = all[0]
@@ -2817,7 +2818,7 @@ const BLOCKS = {
       const tile = page.locator(`[data-calendar-event-id="${id}"]`).first()
       if ((await tile.count()) === 0) { instrumentFails.push({ cell: 'RO2', detail: `${where}:找不到「${title}」(範例資料改了?)` }); return }
       await (press ? press() : tile.click({ timeout: 5000 }))
-      const d = await readDetail({ poke: true })
+      const d = await readDetail({ poke: true, wait: rows.length > 0 && rows.every((r) => r.details === 0) ? 1000 : 5000 }) // 前面每一筆都點不開,後面就不必每筆等滿
       await page.keyboard.press('Escape')
       await page.waitForFunction((s) => !document.querySelector(s), DETAIL_SEL, { timeout: 3000 }).catch(() => {})
       await frames(4)
@@ -2976,12 +2977,12 @@ const BLOCKS = {
         tips.push({ what, width, title, cut: at.cut, tip })
       }
     }
-    for (const readOnly of [true, false]) {
+    const passes = mutate ? [true] : [true, false] // 弄壞的都是唯讀那一邊,可以改的那一趟只在正式跑量
+    for (const readOnly of passes) {
       const who = readOnly ? '唯讀' : '可以改'
-      const only = readOnly ? mutate : null // 突變只套在唯讀那一趟:紅的列指得出是唯讀的壞了
-      if (!(await open(STORY.inspector, { label: `欄窄 ${who} 月`, args: `readOnly:!${readOnly}`, mutate: only }))) return
+      if (!(await open(STORY.inspector, { label: `欄窄 ${who} 月`, args: `readOnly:!${readOnly}`, mutate }))) return
       await sweep(`月格有時段的列(${who})`, 'e1', '設計審查', READ_ONLY_COLS, { spoken: true })
-      if (!(await openCalendarView(STORY.inspector, { label: `欄窄 ${who} 週`, args: `readOnly:!${readOnly};views[0]:week;defaultView:week`, mutate: only }))) return
+      if (!(await openCalendarView(STORY.inspector, { label: `欄窄 ${who} 週`, args: `readOnly:!${readOnly};views[0]:week;defaultView:week`, mutate }))) return
       await sweep(`週檢視的方塊(${who})`, 'e4', '季度檢討', [500, 1200], { isWeek: true })
     }
     if (!(await open(STORY.team, { label: '欄窄 單筆唯讀的長條', mutate }))) return
@@ -2991,7 +2992,7 @@ const BLOCKS = {
       if (!mine.some((t) => t.cut) || !mine.some((t) => !t.cut)) { instrumentFails.push({ cell: 'NT5', detail: `${what}:掃過的寬度沒有同時遇到「放得下」與「被截短」(${mine.map((t) => `${t.width} ${t.cut ? '截' : '放得下'}`).join('、')})` }); return }
     }
     const saidBad = said.filter((r) => (r.shown !== null) !== (r.width > TITLE_ONLY_MAX) || r.name !== '設計審查,上午10:00')
-    check('NT4', said.length === 2 * READ_ONLY_COLS.length && saidBad.length === 0,
+    check('NT4', said.length === passes.length * READ_ONLY_COLS.length && saidBad.length === 0,
       `欄寬 ${READ_ONLY_COLS.join(' / ')} × 唯讀、可以改:不符 ${saidBad.map((r) => `${r.what} ${r.width}(畫面時間 ${r.shown ?? '無'}、讀屏「${r.name}」)`).join('、') || '0 個'}(規格:≤ ${TITLE_ONLY_MAX} 畫面不寫時間,讀屏名稱照樣念時間)`)
     const tipBad = tips.filter((t) => t.tip !== (t.cut ? t.title : null))
     check('NT5', tipBad.length === 0,

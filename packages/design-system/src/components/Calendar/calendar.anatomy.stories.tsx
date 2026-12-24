@@ -497,7 +497,8 @@ export const MoreListOpen: Story = {
     const list = await within(document.body).findByRole('dialog', { name: title })
     await expect(within(list).getAllByRole('listitem')).toHaveLength(13)
     // 唯讀的那一筆也是按鈕;沒有變成「新增事件」
-    await expect(within(list).getByRole('button', { name: /^場地布置/ })).toBeVisible()
+    // 只驗「在、是按鈕」:清單剛掛上的頭幾格還在淡入(透明度 0),toBeVisible 會時好時壞
+    await expect(within(list).getByRole('button', { name: /^場地布置/ })).toBeInTheDocument()
     await expect(within(document.body).queryByRole('dialog', { name: /^新增/ })).toBeNull()
   },
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「- **命中區**【Q6(定)、總帳更正 #3】:滑過有樣式變化的位置,按下去就必須觸發它」
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「| 可點的事件列 / 長條 | 開詳情(或呼叫 `onEventClick`);**不新增**(格子略過)」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「| 事件列 / 長條(含唯讀) | 開詳情(或呼叫 `onEventClick`);**不新增**(格子略過)」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「- **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)」
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#現在時間線(D9) 「沒傳 `today` 時切進週 / 日當下取一次」
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#鍵盤【VIEW-KB(定):甲 方向鍵走得到每個時段】 「週 / 日的停靠點 = 進格那一格(同 `Esc` 出格),不是那天的第一格」
