@@ -551,3 +551,218 @@ test('沒有備註的流程維持原來的間距', () => {
   assert.equal(g.frames[0].x, 42)
   assert.equal(g.noteScale, undefined)
 })
+
+// 任兩個標籤在畫布上顯示標籤的最小比例時也不重疊。標籤最寬 92px，再加 4px 空隙。
+function apart(lines) {
+  for (const [i, a] of lines.entries())
+    for (const b of lines.slice(i + 1))
+      assert.ok(
+        Math.abs(a.lx - b.lx) >= 96 / 0.62 ||
+          Math.abs(a.ly - b.ly) + 0.01 >= (labelHeight(a.edge.action) + labelHeight(b.edge.action)) / 2,
+        a.edge.action + ' 與 ' + b.edge.action + ' 重疊',
+      )
+}
+
+test('分支畫面的兩個操作接回主線同一格時，標籤不疊在一起，也不壓到前一條線', () => {
+  const save = { from: 'draft', to: 'saved', action: '儲存' }
+  const enter = { from: 'draft', to: 'saved', action: '儲存並關閉視窗' }
+  const task = { id: 'edit', path: ['list', 'saved'] }
+  const flow = {
+    start: 'list',
+    journeys: [task, { id: 'draft', branchOf: 'edit', path: ['list', 'draft'] }],
+    nodes: {
+      list: {},
+      saved: { from: 'list', action: '修改' },
+      draft: { from: 'list', action: '草稿' },
+    },
+    links: [save, enter],
+  }
+  const at = { x: 400, y: 500, width: 40, height: 20 }
+  const edges = [
+    { from: 'list', to: 'saved', action: '修改', ...at },
+    { from: 'list', to: 'draft', action: '草稿', ...at },
+    { ...save, ...at },
+    { ...enter, ...at, y: 450 },
+  ]
+  const draw = (links, w = 288) =>
+    scene({ ...flow, links }, { width: 1440, height: 900, edges }, task, w, false, false).lines
+  for (const w of [260, 288, 710]) {
+    const lines = draw([save, enter], w)
+    const [first, second] = lines.filter((line) => line.kind === 'resume')
+    apart(lines)
+    assert.ok(second.lx - first.lx > 48, '第二條線要從前一個標籤旁邊過去')
+    // 只有一條時位置不變。
+    assert.deepEqual(
+      draw([save], w).find((line) => line.kind === 'resume'),
+      first,
+    )
+  }
+})
+
+test('同一步的兩個操作都畫出來，不藏進返回線，標籤不重疊', () => {
+  const at = { x: 400, y: 500, width: 40, height: 20 }
+  const back = { from: 'draft', to: 'list', action: '取消' }
+  const task = { id: 'edit', path: ['list', 'saved'] }
+  // 分支自己的下一格，和主線的下一格。
+  for (const main of [false, true])
+    for (const action of ['按清單', '按清單的最後一列也可以']) {
+      const enter = { from: 'draft', to: 'result', action }
+      const flow = {
+        start: 'list',
+        journeys: main
+          ? [{ ...task, path: ['list', 'draft', 'result'] }]
+          : [
+              task,
+              {
+                id: 'draft',
+                branchOf: 'edit',
+                path: ['list', 'draft', 'result'],
+              },
+            ],
+        nodes: {
+          list: {},
+          ...(main ? {} : { saved: { from: 'list', action: '修改' } }),
+          draft: { from: 'list', action: '草稿' },
+          result: { from: 'draft', action: '送出這一份草稿給負責人' },
+        },
+      }
+      const edges = [
+        ...(main ? [] : [{ from: 'list', to: 'saved', action: '修改', ...at }]),
+        { from: 'list', to: 'draft', action: '草稿', ...at, y: 460 },
+        {
+          from: 'draft',
+          to: 'result',
+          action: flow.nodes.result.action,
+          ...at,
+          y: 450,
+        },
+        { ...enter, ...at },
+        { ...back, ...at, x: 700, y: 700 },
+      ]
+      const draw = (links, narrow, returns, w) => {
+        const used = edges.filter(
+          (e) => ![enter, back].some((link) => link.action === e.action && !links.includes(link)),
+        )
+        return scene(
+          { ...flow, links },
+          { width: 1440, height: 900, edges: used },
+          flow.journeys[0],
+          w,
+          narrow,
+          returns,
+        )
+      }
+      assert.equal(hasReturnPaths({ ...flow, links: [enter] }), false, '同一步的線不是返回線')
+      assert.equal(hasReturnPaths({ ...flow, links: [enter, back] }), true)
+      for (const narrow of [false, true])
+        for (const w of narrow ? [218, 710] : [260, 288, 358, 710]) {
+          // 返回線先宣告也一樣。
+          const closed = draw([back, enter], narrow, false, w)
+          const open = draw([back, enter], narrow, true, w)
+          const lines = closed.lines.filter((line) => line.edge.to === 'result')
+          assert.deepEqual(
+            lines.map((line) => line.kind),
+            ['go', 'go'],
+          )
+          apart(closed.lines)
+          // 開關返回線時，其他線和畫面都不動。
+          assert.deepEqual(
+            open.lines.filter((line) => line.kind !== 'return'),
+            closed.lines,
+          )
+          assert.deepEqual(open.frames, closed.frames)
+          for (const { path, dst } of lines) {
+            // 線要停在下一格的邊上。
+            const [, , x, y] = segments(path).at(-1)
+            assert.ok(x === dst.x || x === dst.x + w, path)
+            assert.ok(y > dst.y && y < dst.y + closed.h, path)
+          }
+          // 只有一條，或畫面夠高時，第一條不動。
+          const alone = draw([], narrow, false, w).lines.find((line) => line.edge.to === 'result')
+          if (!narrow) assert.ok(alone.ly === alone.dst.y + closed.h * 0.47)
+          if (!narrow && w >= (action.length < 5 ? 358 : 710)) assert.deepEqual(lines[0], alone)
+        }
+    }
+})
+
+test('同一格分出的兩條支線，在畫面上至少隔一個分道', () => {
+  const names = ['first', 'second', 'third']
+  const flow = {
+    ...graph,
+    nodes: {
+      ...graph.nodes,
+      ...Object.fromEntries(names.map((id) => [id, { from: 'list', action: id }])),
+    },
+    journeys: [journey, ...names.map((id) => ({ id, branchOf: journey.id, path: ['list', id] }))],
+    links: [],
+  }
+  const draw = (at, narrow = false) =>
+    scene(
+      flow,
+      {
+        ...legacy,
+        edges: [
+          edit,
+          ...at.map(([x, y], i) => ({
+            ...edit,
+            to: names[i],
+            action: names[i],
+            x,
+            y,
+          })),
+        ],
+      },
+      journey,
+      360,
+      narrow,
+      false,
+    ).lines.filter((line) => line.kind === 'branch')
+  // 直線往下走的那一段落在哪個 x。
+  const down = ({ path, src }) => {
+    const long = segments(path).filter(([x1, y1, x2, y2]) => x1 === x2 && y2 - y1 > 30 && y1 < src.y + 225)
+    assert.equal(long.length, 1, path)
+    return long[0][0]
+  }
+  for (const narrow of [false, true]) {
+    for (const at of [
+      [
+        [500, 300],
+        [520, 500],
+        [900, 500],
+      ],
+      [
+        [520, 500],
+        [500, 300],
+        [510, 400],
+      ],
+      [
+        [500, 300],
+        [500, 400],
+        [500, 500],
+      ],
+    ]) {
+      const lines = draw(at, narrow)
+      const x = lines.map(down).sort((a, b) => a - b)
+      assert.ok(x[1] - x[0] > 13.9 && x[2] - x[1] > 13.9, x.join(' '))
+      // 起點仍在操作上，最低的那條直接往下。
+      for (const line of lines) {
+        assert.ok(line.path.startsWith('M ' + line.sx + ' ' + line.sy + ' '))
+        // 往下走完接著轉彎，中間不折角。
+        const turn = /[VL] [\d. ]+ [CQ] ([\d.]+) /.exec(line.path)
+        assert.ok(!turn || Math.abs(Number(turn[1]) - down(line)) < 0.01, line.path)
+      }
+      const lowest = lines.reduce((a, b) => (b.sy > a.sy ? b : a))
+      assert.equal(down(lowest), lowest.sx)
+    }
+    // 本來就隔得夠開的照舊直走。同一個操作分出的線共用起點，也共用這一段。
+    const straight = draw(
+      [
+        [300, 300],
+        [700, 500],
+        [700, 500],
+      ],
+      narrow,
+    )
+    for (const line of straight) assert.equal(down(line), line.sx)
+  }
+})

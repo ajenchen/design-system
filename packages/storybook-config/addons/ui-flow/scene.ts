@@ -119,6 +119,10 @@ type Line = {
   dst: Frame
 }
 
+// Every link names its action. The step that leads to a screen takes it from that screen.
+type Path = { from: string; to: string; kind: Line['kind']; action?: string }
+const isStep = (p: Path) => p.kind === 'go' && !p.action
+
 // Only optional links depend on the keyboard demo. A declared primary
 // transition is part of the path required to reach its destination.
 function routes(graph: Flow, task: Journey) {
@@ -127,20 +131,23 @@ function routes(graph: Flow, task: Journey) {
     .filter((j) => j.branchOf === task.id)
     .map((j) => j.path.slice(j.path.findIndex((id, i) => task.path[i] !== id)))
   const visible = new Set([...keys, ...branches.flat()])
-  const links = []
+  const links: { link: Flow['links'][number]; kind: Line['kind'] }[] = []
   for (const link of graph.links) {
     const { from, to, trigger } = link
     if (!visible.has(from) || !visible.has(to)) continue
     if (trigger?.key && graph.nodes[from].keyboardDemo !== true) continue
+    // A second control for the same step is not a way back. The wire that
+    // opens a branch has its own row and stays as it was.
+    const again = graph.nodes[to].from === from && !branches.some((tail) => tail[0] === to)
     const resume = !keys.includes(from) && keys.indexOf(to) > keys.indexOf(graph.nodes[from].from ?? '')
-    links.push({ link, resume })
+    links.push({ link, kind: again ? 'go' : resume ? 'resume' : 'return' })
   }
   return { keys, branches, links }
 }
 
 export function hasReturnPaths(graph: Flow) {
   return graph.journeys.some(
-    (task) => !task.branchOf && routes(graph, task).links.some(({ resume }) => !resume),
+    (task) => !task.branchOf && routes(graph, task).links.some(({ kind }) => kind === 'return'),
   )
 }
 
@@ -192,7 +199,7 @@ export function scene(
   const dx = w + gap
   const dy = h + (narrow ? gap : 164)
   const frames: Frame[] = []
-  const paths: { from: string; to: string; kind: Line['kind'] }[] = []
+  const paths: Path[] = []
   const number = (i: number) => String(i + 1).padStart(2, '0')
   for (const [i, id] of keys.entries()) {
     frames.push({
@@ -230,16 +237,19 @@ export function scene(
     }
     row++
   }
-  for (const { link, resume } of links) {
-    if (resume || returns) paths.push({ ...link, kind: resume ? 'resume' : 'return' })
-  }
-  // Hidden returns keep their place too, so the toggle never shifts a
-  // screen the reader is looking at.
+  // Returns come last and keep their place when hidden, so the toggle never
+  // shifts anything the reader is looking at.
+  const every = [
+    ...paths,
+    ...links.filter(({ kind }) => kind !== 'return').map(({ link, kind }): Path => ({ ...link, kind })),
+    ...links.filter(({ kind }) => kind === 'return').map(({ link, kind }): Path => ({ ...link, kind })),
+  ]
   const laneOf = new Map<string, number>()
-  const laneKey = (p: { from: string; to: string; kind: Line['kind']; action?: string }) =>
-    JSON.stringify([p.from, p.to, p.kind, p.action])
-  const every = [...paths]
-  if (!returns) for (const { link, resume } of links) if (!resume) every.push({ ...link, kind: 'return' })
+  type Shared = { lane: number; drop: number; bottom: number }
+  const dropOf = new Map<string, Shared>()
+  const lastOf = new Map<string, Shared>()
+  const laneKey = (p: Path) => JSON.stringify([p.from, p.to, p.kind, p.action])
+  const pairKey = (p: Path) => JSON.stringify([p.from, p.to])
   const actionOf = (p: { to: string; action?: string }): string | undefined =>
     p.action ?? graph.nodes[p.to].action
   if (narrow) {
@@ -251,13 +261,13 @@ export function scene(
       f.y += shift
       let bottom = 0
       for (const p of every) {
-        if (p.from !== f.id || p.kind === 'go') continue
+        if (p.from !== f.id || isStep(p)) continue
         const height = labelHeight(actionOf(p))
         const center = bottom ? bottom + height / 2 : Math.max(31, height / 2)
         laneOf.set(laneKey(p), center)
         bottom = center + height / 2
       }
-      const next = every.find((p) => p.from === f.id && p.kind === 'go')
+      const next = every.find((p) => p.from === f.id && isStep(p))
       // Whole pixels only. Layout snaps fractions, which a 26x zoom reveals.
       const need = bottom + (next ? labelHeight(actionOf(next)) : 0) + titleHeight
       shift += Math.ceil(Math.max(0, need - gap))
@@ -270,23 +280,65 @@ export function scene(
       used.set(p.from, lane + 1)
       laneOf.set(laneKey(p), lane)
     }
+    // Two controls on one screen can lead to the same screen. Each later wire
+    // runs below the label of the one before it.
+    for (const p of every) {
+      if (p.kind !== 'resume' && p.kind !== 'go') continue
+      const last = lastOf.get(pairKey(p))
+      const half = labelHeight(actionOf(p)) / 2
+      const drop = last ? last.bottom + half : 0
+      const own = { lane: last ? last.lane + 1 : 0, drop, bottom: drop + half }
+      lastOf.set(pairKey(p), own)
+      dropOf.set(laneKey(p), own)
+    }
   }
   const width = Math.max(...frames.map((f) => f.x + w)) + pad
-  const lines: Line[] = []
-  for (const p of every) {
+  // Keep the frames and their links available while anchors are loading.
+  const wired = every.flatMap((p) => {
     const src = frames.find((f) => f.id === p.from)!
     const dst = frames.find((f) => f.id === p.to)!
     const action = actionOf(p)
     const edge = data.edges.find((e) => e.from === p.from && e.to === p.to && e.action === action)
-    // Keep the frames and their links available while anchors are loading.
-    if (!edge) continue
+    if (!edge) return []
     const sx = edge.key ? src.x + w - 30 : src.x + (edge.x! + edge.width! / 2) * scale
     const sy = edge.key ? src.y - 20 : src.y + ((edge.y! + edge.height! / 2) * h) / data.height
+    return [{ p, src, dst, action, edge, sx, sy }]
+  })
+  // Branches run straight down from their controls. Where two controls sit
+  // almost above each other, the higher wire steps aside by one lane, so it
+  // also clears the dot below it. Wires from the same dot share their way.
+  const laneWidth = 14
+  const stepOf = new Map<Path, { x: number; path: string }>()
+  for (const { id } of frames) {
+    const placed: { x: number; sx: number; sy: number; path: string }[] = []
+    const leaving = wired.filter(({ p }) => p.kind === 'branch' && p.from === id)
+    for (const { p, sx, sy } of leaving.sort((a, b) => b.sy - a.sy)) {
+      const same = placed.find((o) => o.sx === sx && o.sy === sy)
+      const close = (x: number) => placed.find((o) => Math.abs(o.x - x) < laneWidth - 0.01)
+      const first = close(sx)
+      let x = sx
+      let path = ''
+      if (!same && first) {
+        const side = sx > first.x ? laneWidth : -laneWidth
+        for (let o: typeof first | undefined = first; o; o = close(x)) x = o.x + side
+        const turn = Math.min(28, first.sy - sy)
+        path = `C ${sx} ${sy + turn / 2} ${x} ${sy + turn / 2} ${x} ${sy + turn} `
+      }
+      const step = same ?? { x, sx, sy, path }
+      if (!same) placed.push(step)
+      stepOf.set(p, step)
+    }
+  }
+  const lines: Line[] = []
+  for (const { p, src, dst, action, edge, sx, sy } of wired) {
     let path = '',
       lx = 0,
       ly = 0
-    const start = 'M ' + sx + ' ' + sy + ' '
-    if ((narrow && p.kind === 'go') || (!narrow && p.kind === 'branch')) {
+    const step = stepOf.get(p)
+    const start = 'M ' + sx + ' ' + sy + ' ' + (step?.path ?? '')
+    // Where the wire runs down from.
+    const run = step?.x ?? sx
+    if ((narrow && isStep(p)) || (!narrow && p.kind === 'branch')) {
       // The entire strip above a frame belongs to its independently scaled
       // Play link. Use the existing gutter and enter the side of the image.
       const lane = dst.x - (narrow ? 18 : 34)
@@ -302,7 +354,7 @@ export function scene(
         const bottom = src.y + h
         path =
           start +
-          `V ${bottom + 4} C ${sx} ${bottom + 30} ${lx} ${bottom + 30} ${lx} ${ly - 12} ` +
+          `V ${bottom + 4} C ${run} ${bottom + 30} ${lx} ${bottom + 30} ${lx} ${ly - 12} ` +
           `Q ${lx} ${ly} ${lx - 12} ${ly} `
       }
       path += `H ${lane + 12} Q ${lane} ${ly} ${lane} ${ly + 12} V ${ty} H ${dst.x}`
@@ -315,11 +367,13 @@ export function scene(
       ly = src.y + h + laneOf.get(laneKey(p))!
       path =
         start +
-        `L ${sx} ${ly - 14} Q ${sx} ${ly} ${sx + (right ? 12 : -12)} ${ly} ` +
+        `L ${run} ${ly - 14} Q ${run} ${ly} ${run + (right ? 12 : -12)} ${ly} ` +
         `H ${rx} V ${ey} H ${ex}`
     } else if (p.kind === 'go') {
       const tx = dst.x,
-        ty = dst.y + h * 0.47
+        // Move up only when the last of several wires would miss the image.
+        first = Math.min(h * 0.47, h - 14 - lastOf.get(pairKey(p))!.drop),
+        ty = dst.y + first + dropOf.get(laneKey(p))!.drop
       lx = dst.x - gap / 2
       ly = ty
       path =
@@ -339,10 +393,12 @@ export function scene(
         ' H ' +
         tx
     } else if (p.kind === 'resume') {
-      const tx = dst.x + w * 0.5,
+      // Labels are at most 96px wide. Step right far enough to pass them.
+      const { lane, drop } = dropOf.get(laneKey(p))!
+      const tx = dst.x + Math.min(w * 0.5 + 56 * lane, w - 14),
         ty = dst.y + h
       lx = tx
-      ly = src.y + h * 0.47
+      ly = src.y + h * 0.47 + drop
       path =
         start +
         'C ' +
@@ -375,8 +431,9 @@ export function scene(
       // slightly and keep each label clear of the previous one on the line.
       const lane = laneOf.get(laneKey(p)) ?? 0
       const ty = dst.y + h
-      const tx = dst.x + 14 * lane + w * (back ? (src.x - dst.x > dx || src.alternate ? 0.42 : 0.68) : 0.38)
-      ly = src.y + h + 40 + (src.alternate ? 16 : back && src.x - dst.x > dx ? 42 : 0) + 14 * lane
+      const tx =
+        dst.x + laneWidth * lane + w * (back ? (src.x - dst.x > dx || src.alternate ? 0.42 : 0.68) : 0.38)
+      ly = src.y + h + 40 + (src.alternate ? 16 : back && src.x - dst.x > dx ? 42 : 0) + laneWidth * lane
       lx = src.x + (back ? -gap / 2 : w + gap / 2)
       if (!back) lx = (sx + tx) / 2
       lx += (gap - 4) * lane
