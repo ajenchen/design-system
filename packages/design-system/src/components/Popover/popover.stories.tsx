@@ -12,7 +12,7 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-// 狀態篩選面板 —— 篩選浮層的唯一一份內容住 stories-helpers/scene/status-filter-popover.tsx(設計規格 / 設計原則 / Coachmark / Sheet 也用它),
+// 狀態篩選面板 —— 篩選浮層的唯一一份內容住 stories-helpers/scene/status-filter-popover.tsx(設計規格「元件檢閱器」也用它),
 // 這裡的互動版與截圖版共用,避免只改一邊造成漂移。內容依據(清單走選單列、暫存 → 套用、footer 順序、align)寫在該檔檔頭。
 export const FilterPanel: Story = {
   name: '篩選面板',

@@ -81,8 +81,8 @@ function NotificationSettings() {
  * - description = 「職稱｜ID｜員工編號」(full-width 「｜」separator;世界級成員卡以職稱辨識工作身份)
  */
 const MEMBER_ROLES = ['Design', 'Engineering', 'Product', 'Research'] as const
-// 照片走照片名冊(stories-helpers/data/people.ts):同一支檔裡不同人不共用臉(閘 demo-people-roster-invariant),合格的臉只有 26 張 —— 這份清單 25 人,另一張給「設定」對話框的候選人 Emma Yang。
-// 2026-11-15 前 30 人;名冊重篩後合格的臉只剩 29 張,拿掉 Peggy Qin;2026-11-17 再剔除 3 張 → 剩 26 張,拿掉 Mark Tseng / Sophia Fei / Tom Liang;2026-12-24 本檔多了 Emma Yang → 拿掉同一張臉的 Elena Xu
+// 照片走照片名冊(stories-helpers/data/people.ts):這份清單 25 人,一人一張臉,合格的臉只有 26 張;「設定」對話框的四人來自 scene/project-members.tsx,各跟這份清單裡一人同臉(閘 demo-people-roster-invariant 看不到從別的模組來的名字),還沒換。
+// 2026-11-15 前 30 人;名冊重篩後合格的臉只剩 29 張,拿掉 Peggy Qin;2026-11-17 再剔除 3 張 → 剩 26 張,拿掉 Mark Tseng / Sophia Fei / Tom Liang;2026-12-24「設定」對話框當時的一位候選人用了同一張臉 → 拿掉 Elena Xu(候選人後來換了,清單維持 25 人)
 // (理由見 people.ts DEMO_FACE_UNUSABLE 檔頭;清單只需「長到要捲」,不讓人改顯示縮寫)
 const MEMBERS: { name: DemoPersonName; empId: string; empNum: string }[] = [
   { name: 'Alan Chen', empId: 'D-0042', empNum: 'EMP-1001' },

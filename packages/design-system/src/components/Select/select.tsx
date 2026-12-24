@@ -394,7 +394,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
             // + codex cite W3C CSS Overflow / MDN / Mozilla Bug 972664#c1):
             // 原 `inline-flex items-center truncate` 套同一 span,text 變 anonymous flex item →
             // `text-overflow:ellipsis` 對 anonymous item 不 styleable → ellipsis dots 不可見(text 純 clip)。
-            // 對齊 `person-display.tsx:172` 既有 DS canonical:outer flex container + inner truncate 真實 box。
+            // 對齊 `person-display.tsx` `PersonDisplay` 既有 DS canonical:outer flex container + inner truncate 真實 box。
             // DS-wide grep 29 個 truncate 都遵此 pattern,只本處違反 — 修齊。
             // 2026-10-13:疊在搜尋框那一格(不是整段):有起始圖示時名字從輸入處開始,不再壓在圖示上。
             <span
@@ -842,7 +842,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         aria-controls={listboxId}
         aria-label={ariaLabel}
         // a11y(2026-07-04):div-based role=combobox 的 <label for> 無效,接 FieldLabel labelId
-        // (field-context.ts labelId jsDoc 明文);consumer aria-label 優先(對齊 slider.tsx:190 guard canonical)。
+        // (field-context.ts labelId jsDoc 明文);consumer aria-label 優先(對齊 slider.tsx 把手的命名:有 ariaLabel 就用它,沒有才接欄位標籤)。
         aria-labelledby={labelledBy}
         aria-invalid={error || undefined}
         // 值處理中(Field 家族 loading):跟 Input wrapper 同樣標 aria-busy(field-controls.spec.md「Loading state」)

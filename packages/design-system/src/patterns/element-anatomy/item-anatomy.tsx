@@ -1300,9 +1300,9 @@ export function rowEndSuffixStyle(rowPaddingEnd: string, rowColumnGap: string = 
 
 /**
  * @internal 滑過才出現的東西,**裡面有一顆開著的彈出觸發點**(選單 / 浮層開著:`aria-haspopup` + `aria-expanded="true"`)時保持看得見
- * (2026-12-02,BL-173;inline-action.spec.md「Overlay trigger canonical」:「trigger 維持 host hover 樣式直到浮層關閉」)。
+ * (2026-12-02,BL-173;inline-action.spec.md「Overlay trigger canonical」:「浮層開著就維持滑過的樣子」)。
  * 修前只認滑過與鍵盤焦點:點 ⋯ 開選單、指標一離開列,⋯ 透明度 0 消失,選單指向一顆看不見的鈕。
- * 認 `aria-haspopup` 不認 `data-state="open"`:Collapsible 的展開鈕也寫 data-state=open(就地展開,不是浮層 —— 同 spec「overlay vs in-place 語意分離」),
+ * 認 `aria-haspopup` 不認 `data-state="open"`:Collapsible 的展開鈕也寫 data-state=open(就地展開,不是浮層 —— 同 spec「誰算浮層的觸發鈕」),
  * 而且 data-state 會被外層 Tooltip 蓋掉(lib/toggle-under-tooltip.tsx);彈出觸發點(Radix DropdownMenu / Popover Trigger)兩個 aria 屬性都會寫。
  * 這一條只切透明度,給**不在列尾、不收寬**的滑過才出現(AgentPanel 訊息工具列:縱向、疊在訊息間空隙,不在 BL-221 的範圍);
  * 列尾後綴用下方 SUFFIX_HOVER_REVEAL_BASE 那一條、格內的鈕用 styles/base.css `hover-reveal-overlay`(同一個選擇器,改一處必須同步改另兩處),Tailwind 掃得到這一行的字面字串。

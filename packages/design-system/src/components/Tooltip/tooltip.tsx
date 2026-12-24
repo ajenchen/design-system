@@ -90,7 +90,7 @@ const FocusScrollGuardContext = React.createContext<React.MutableRefObject<Focus
 // 做法:提示內容掛上去的那一刻(與內容換字時),拿 Radix 給讀屏的那份(`role="tooltip"` 的節點)比觸發點的讀屏名稱;
 // 同字 → 觸發點不掛;不同字(截斷字的全文 vs 欄位名稱、有補充的說明)照 Radix 掛。consumer 自己傳的 aria-describedby 一律照留。
 // 判不出來(找不到觸發點 / 內容節點)= 照 Radix 掛 —— 錯也只錯在「多念一次」,不會把該念的描述拿掉。
-// Radix 兩種形狀都認(BL-233 依賴升版回歸;0.1.0-beta.163 起 DS package.json 是 ^1.4.4,只裝得到 1.4.2 起的那一種;1.2.8 是升版前的形狀):
+// Radix 兩種形狀都認(BL-233 依賴升版回歸;0.1.0-beta.165 起 DS package.json 是 ^1.4.4,只裝得到 1.4.2 起的那一種;1.2.8 是升版前的形狀):
 // - 給讀屏的那份:1.2.8 一律是內容裡的 VisuallyHidden(dist/index.mjs:350);1.4.2 起沒有 aria-label 時 role / id 掛在內容本身(1.4.4 dist/index.mjs:351-352),
 //   有 aria-label 才是 VisuallyHidden(1.4.4 dist/index.mjs:369)→ 先看內容本身是不是 role="tooltip",不是再找子層(TooltipContent compareWithTriggerName)。
 // - 拿掉描述:1.2.8 把 aria-describedby 寫在 consumer props 之前,傳 undefined 就蓋得掉;1.4.2 起先把它從 props 拿走、打開時自己接上提示 id

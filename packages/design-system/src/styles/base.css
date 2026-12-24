@@ -80,9 +80,9 @@
      元件端**不需要也不應該**再寫一次(抄一遍 = H1c 那類贅碼);
      要改成往內畫的才加 `focus-ring-inset`(見下方 @utility)。
      `:not([data-pointer-focus])`(2026-11-05,3f G-16):按著修飾鍵點下去也是滑鼠點,不畫框 —— Chromium 把單獨的 Shift
-     算成鍵盤操作,點過的按鈕再按 Shift 就出框;`lib/pointer-focus-guard.ts` 只在三種地方掛這個屬性:DS 自己定義了「修飾鍵+點擊」的控件;
+     算成鍵盤操作,點過的按鈕再按 Shift 就出框;`lib/pointer-focus-guard.ts` 只在四種地方掛這個屬性:DS 自己定義了「修飾鍵+點擊」的控件;
      唯讀欄位裡滑鼠給的焦點(2026-11-11,唯讀滑鼠點不畫;那裡的指示是欄位邊框,這條外描邊本來就被壓掉);
-     滑鼠這一下點擊還沒結束時由程式給焦點的控件(Tabs 分頁、Slider 把手、DatePicker.Range 起訖兩顆、DropdownMenu 觸發鈕、DataTable 捲動停點)。
+     滑鼠這一下點擊還沒結束時由程式給焦點的控件(Tabs 分頁、Slider 把手、DatePicker.Range 起訖兩顆、DropdownMenu 觸發鈕、DataTable 捲動停點);點欄位標籤時由程式給焦點的控件(Field/field.tsx)。
      其餘元素永遠不帶它,行為與瀏覽器完全相同。用 focus-ring-inset 的元素寫 `focus-visible:not-data-pointer-focus:focus-ring-inset`。
      第二行:驗證錯誤的欄位用鍵盤打開自己的浮層,焦點搬進浮層後照畫同一圈(field.spec.md「Error × focus 疊加 canonical」;
      記號由 `lib/composite-field-focus.ts` 掛)。 */

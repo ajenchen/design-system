@@ -16,7 +16,7 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-// 元件檢閱器的浮層 = 範例共用的「依狀態篩選」(stories-helpers/scene/status-filter-popover.tsx;展示 / 設計原則同一份,不另抄);
+// 元件檢閱器的浮層 = 範例共用的「依狀態篩選」(stories-helpers/scene/status-filter-popover.tsx;跟展示同一份,不另抄);
 // 元件總覽只列部位,不再放一顆關著的同一個按鈕。
 // 2026-11-29 前這裡自己一份「依類型篩選」(選項其實是狀態),總覽沒傳 align → 預設置中:觸發鈕左緣 16、寬 90,浮層 288 置中後被視窗左緣推回 8,
 // 左緣對不齊觸發鈕(user:「為何這個popover與觸發點的左側看起來沒有對齊」)。共用那份預設 align="start"(elevation.spec.md「擺放」第 2 條:觸發點在左 → start)。

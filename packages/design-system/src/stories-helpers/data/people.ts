@@ -71,7 +71,7 @@ export const DEMO_PERSON_PHOTO = {
   陳美惠: 21,
   // ── ProfileCard 長姓名換行 ──
   'Alexander Benjamin Christopher Davidson-Williams III': 17,
-  // ── Dialog 成員清單(25 人;連同「設定」對話框的 Emma Yang,同一支檔 26 人、26 張臉互不重複) ──
+  // ── Dialog 成員清單(25 人,清單內一人一張臉;同一支檔的「設定」對話框另用 scene/project-members.tsx 的四人,那四人各跟清單裡一人同臉,還沒換) ──
   'Charlie Lee': 70, // 2026-11-17:原 63 照剔除表不合格(黑白、深色眼鏡、畫面有第二人)→ 接手 70(原 Tom Liang;Charlie Lee 在 Dialog 的任務 / 留言範例也出現,留在清單)
   'Diana Kim': 43,
   'Ethan Park': 12,
@@ -113,8 +113,8 @@ export type DemoPersonName = keyof typeof DEMO_PERSON_PHOTO
  * 剔除後合格的臉 26 張:照 2026-11-15 同一個做法(「盡量都用真實圖片」,不改顯示縮寫),Dialog 成員清單改 26 人 —— 拿掉 Mark Tseng /
  * Sophia Fei / Tom Liang(Charlie Lee 在同檔任務與留言範例也出現,留下並接手 Tom Liang 的 70);Carol Wu / Ben Liu 換成各自檔裡
  * 沒人用的合格臉 32 / 54【AI 推導 2026-11-17】。
- * 2026-12-24 同一個做法:dialog.stories.tsx 的「設定」對話框多了候選人 Emma Yang(5),26 張臉都有人用、沒有第 27 張可換 → 成員清單拿掉用 5 的
- * Elena Xu、改 25 人【AI 推導 2026-12-24】。
+ * 2026-12-24 同一個做法:dialog.stories.tsx 的「設定」對話框當時有一位候選人用 5,26 張臉都有人用、沒有第 27 張可換 → 成員清單拿掉用 5 的
+ * Elena Xu、改 25 人【AI 推導 2026-12-24】。同日候選人改成清單裡的同事,那個人不在這支檔了;清單維持 25 人。
  */
 export const DEMO_FACE_UNUSABLE = {
   1: '兩人同框',

@@ -3291,8 +3291,8 @@ function DataTableInner<TData extends RowData>(
   // ── C1 修:dnd-kit 會播報假的成功(2026-09-07)──────────────────────────
   // 根因:dnd-kit 從它自己的 onDragEnd 播報「Draggable item X was dropped over Y」
   //(core.esm.js:64-72 的英文預設),**完全不知道我們的守衛已經 return、根本沒重排**。
-  // handleDragEnd 有 7 個提早 return(無 over / 同 id / 找不到 index / isReorderNoop /
-  // 未跨中點 / 跨 parent / 非同層),其中任何一個發生時,螢幕閱讀器仍會聽到「已放到 X」。
+  // handleDragEnd 的任何提早 return(例:沒有 over、放回自己、不能換的位置)
+  // 發生時,螢幕閱讀器仍會聽到「已放到 X」。
   // 這是對輔助科技宣稱假結果,不是措辭問題。
   //
   // 修法:dnd-kit 的 dispatch 順序是 `handler?.(event)` 先跑、`dispatchMonitorEvent`
@@ -4154,10 +4154,10 @@ function DataTableInner<TData extends RowData>(
         syncedScrollRef.current.proxyY = vProxyRef.current?.scrollTop ?? null
       }
       markOverlayProxyScrolling('y')
-      // 指標底下那一列在捲動事件當下就標好 hover(2026-12-14 規格核對再驗 M-1):`useFlushSync: false`(B-9)之後列的重畫排在事件之後,
-      // 原本「每次捲動 commit 後對一次」晚了一幀 —— 指標不動、列從它底下捲過去,那一幀底下那列沒有底色
+      // 指標底下那一列在捲動事件當下就標好 hover(2026-12-14 規格核對再驗 M-1):2026-12-14 到 12-22 之間 `useFlushSync: false`(B-9),列的重畫排在事件之後,
+      // 只靠「每次捲動 commit 後對一次」晚了一幀 —— 指標不動、列從它底下捲過去,那一幀底下那列沒有底色
       // (`data-table-row-under-pointer-invariant.mjs` 本機(CI 同參數)紅在 1/151、1/133、1/94 幀)。捲動事件在同一幀的 rAF 與繪製之前派送,
-      // 這時已掛上的列已經移到新位置,在這裡對一次就回到 flushSync 時的時序(那時 commit 與這一次對照都在同一個捲動事件裡);
+      // 這時已掛上的列已經移到新位置,在這裡對一次就趕得上。12-22 起 `useFlushSync` 改回 true,這一次對照留著,拿掉要重跑上面那支閘;
       // commit 之後那一次照留(補齊重畫換掉指標底下的節點時要再對)。`elementFromPoint` 若遇到前一次 commit 弄髒的版面,會把這一幀本來就要做的
       // 版面計算提前做;快速捲動的成本以 `data-table-fast-scroll.mjs --mode=pinned` 同機前後對照為準(數字在待辦 BL-011 evidence)。
       syncHoverUnderPointer()
