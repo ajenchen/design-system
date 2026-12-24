@@ -168,6 +168,7 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 ## readonly / disabled 的 Tag
 
 - 沒有 dismiss 按鈕——不可操作
+- disabled 的 Tag 換成停用的底與字色,同 Select(`../Select/select.spec.md`「選項顏色 `tagVariant`」);產品用 `tagRenderer` 自己畫的由產品換
 - ChevronDown:**readonly 不顯示**(純值、不可開下拉)/ **disabled 保留**(類型身份 indicator,`fg-disabled`,`pointer-events-none`)/ naked cell 依 `showDisplayEndIcon`。打開時要不要換成搜尋圖示,住 `../Field/field-controls.spec.md`「下拉箭頭（Select / Combobox）與類型身份 indicator」段
 - 沒有 clear 按鈕——不可清除
 - 溢出行為與 edit 模式相同（+N 指示器）

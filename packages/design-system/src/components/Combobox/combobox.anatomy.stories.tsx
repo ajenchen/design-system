@@ -166,7 +166,7 @@ export const Overview = {
                 ['searchIn', "'menu' | 'trigger'", "'menu'", 'menu 在選單內搜尋，勾選後保留關鍵字。trigger 在欄位內搜尋，勾選後清空關鍵字'],
                 ['searchPlaceholder', 'string', "'搜尋…'", '搜尋框的提示文字'],
                 ['onSearchChange', '(value: string) => void', '—', '搜尋文字改變時呼叫，清空也會呼叫'],
-                ['filterOption', 'boolean', 'true', '選項由伺服器篩好時設為 false，元件不再自己篩'],
+                ['filterOption', 'boolean | (option, search) => boolean', 'true', '選項由伺服器篩好時設為 false，元件不再自己篩。傳函式可以自訂哪些選項留下'],
                 ['suggestions', 'ComboboxOption[]', '—', '遠端搜尋尚未輸入時顯示的建議項目'],
                 ['optionsLoading', 'boolean', 'false', '讀取選項時，清單內顯示載入提示'],
                 ['creatable', 'boolean', 'false', '可以新增選項。輸入文字且沒有完全同名的選項時，清單多一列「直接使用…」'],

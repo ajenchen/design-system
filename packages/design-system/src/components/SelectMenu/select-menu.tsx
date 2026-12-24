@@ -4,7 +4,7 @@ import * as React from 'react'
 import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useControllable } from '@/design-system/hooks/use-controllable'
-import type { SelectMenuOption, SelectMenuGroupConfig } from '@/design-system/components/SelectMenu/select-menu-option'
+import type { SelectMenuFilterOption, SelectMenuOption, SelectMenuGroupConfig } from '@/design-system/components/SelectMenu/select-menu-option'
 import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { Command, CommandInput, CommandList, CommandEmpty, CommandLoading, CommandGroup, CommandItem, type CommandActiveOption } from '@/design-system/components/Command/command'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
@@ -18,7 +18,8 @@ import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-a
 import { applySelectAll } from '@/design-system/lib/multi-select-ordering'
 // 觸發欄位 ↔ 清單的鍵盤橋接(方向鍵轉送 / aria-activedescendant / 開著按 Tab / 不可打字單選的空白鍵)住在 select-menu-keyboard.ts
 import { isPointerOnTrigger, useSelectMenuPopupKeys, useTriggerSearch } from '@/design-system/components/SelectMenu/select-menu-keyboard'
-import { SelectMenuOptionRows, rankOptions } from '@/design-system/components/SelectMenu/select-menu-option-rows'
+import { SelectMenuOptionRows } from '@/design-system/components/SelectMenu/select-menu-option-rows'
+import { searchOptions } from '@/design-system/components/SelectMenu/select-menu-search'
 import { useSelectMenuText } from '@/design-system/components/SelectMenu/select-menu-text'
 // 「不限」列的出現條件與開發模式警告住在 select-menu-unrestricted.ts(2026-12-08 拆檔,見該檔檔頭)
 import { showUnrestrictedRow, warnUnrestrictedMisuse } from '@/design-system/components/SelectMenu/select-menu-unrestricted'
@@ -70,8 +71,9 @@ export interface SelectMenuProps {
    * 遠端模式下(2026-09-09 user 拍板「遠端搜尋時清掉舊選項,我覺得可以」):`optionsLoading` 期間**舊選項不顯示**(只剩載入訊息列),
    * 關鍵字空時顯示 `suggestions`
    * (建議群組),沒建議就一列「輸入關鍵字搜尋」提示。本機過濾不清舊清單(2026-07-04 Q3 對本機模式仍成立)。
+   * 傳函式 = 還是本機清單,只是「這一項留不留」由產品決定(例:用代碼或別名也找得到);其餘跟 `true` 一樣。
    */
-  filterOption?: boolean
+  filterOption?: SelectMenuFilterOption
   /** 可建立新選項 */
   creatable?: boolean
   /** 建立新選項 callback */
@@ -309,34 +311,25 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   )
 
   // ── 清單來源(2026-09-09 user 拍板;owner:select-menu.spec.md「遠端搜尋」「Suggestions」)──
-  // 本機過濾:options(浮層內搜尋框 → cmdk 自己過濾;搜尋字在觸發欄位 → 下方 labelMatchesSearch;舊清單不清)。
+  // 本機過濾:從 options 篩(select-menu-search.ts;搜尋框在浮層裡或在觸發欄位同一條,舊清單不清)。
   // 遠端搜尋(filterOption=false):
   //   關鍵字空 + 有給 suggestions → 建議清單(部分選項,DS 加「建議」標題);
   //   抓資料中 → 舊 options 不顯示(只剩載入訊息列);
   //   其餘 → options(伺服器結果;關鍵字空時也視為部分清單,加「建議」標題)。
   const isRemote = !filterOption
   const isIdle = search.trim() === ''
-  // 搜尋字在觸發欄位(受控 search、本元件不畫搜尋框):cmdk 看不到這個字,本機過濾在這裡做 —— **一條規則**:
-  // label 含關鍵字(去頭尾空白、不分大小寫;與下方建立列的同名判定同樣 trim)。2026-09-30 前 Select / Combobox 各寫一份且漂移
-  // (Select trim、Combobox 不 trim:「fu 」在 Combobox 得 0 筆),「不限」列又完全不看這個字(見下方),收回這裡一份。
-  const isTriggerSearch = isSearchControlled && !searchable
-  const searchQuery = search.trim().toLowerCase()
-  const labelMatchesSearch = React.useCallback((label: string) => label.toLowerCase().includes(searchQuery), [searchQuery])
-  // 搜尋字在浮層裡、本機過濾,平常由 cmdk 逐列算分;列不全在 DOM 時算不到,改由資料算(rankOptions 用 Command 同一支 commandFilter)
-  const ranksHere = virtualScroll && searchable && !isRemote && !isIdle
+  const isTriggerSearch = isSearchControlled && !searchable // 搜尋字在觸發欄位
   const visibleOptions = React.useMemo<SelectMenuOption[]>(() => {
-    if (ranksHere) return rankOptions(options, search)
-    if (!isRemote) return isTriggerSearch && !isIdle ? options.filter((o) => labelMatchesSearch(o.label)) : options
+    if (!isRemote) return searchOptions(options, search, filterOption)
     if (isIdle && suggestions !== undefined) return suggestions
     return optionsLoading ? [] : options
-  }, [ranksHere, search, isRemote, isTriggerSearch, isIdle, labelMatchesSearch, suggestions, optionsLoading, options])
+  }, [isRemote, options, search, filterOption, isIdle, suggestions, optionsLoading])
   // 遠端 + 關鍵字空 + 有東西可列 = 部分清單 → 必有群組標題,讓使用者知道選項不只這些(2026-09-09 user 原則)
   const showSuggestionHeading = isRemote && isIdle && visibleOptions.length > 0
 
   // ── 不限:什麼時候出現(2026-09-18 user 拍板;兩條規則與出處、兩條開發模式警告住 select-menu-unrestricted.ts)──
   const showUnrestricted = showUnrestrictedRow({
-    multiple, unrestricted, optionsLoading, isIdle, isRemote: isRemote || ranksHere, isTriggerSearch, visibleOptionCount: visibleOptions.length,
-    search, unrestrictedValue, unrestrictedLabel, labelMatchesSearch,
+    multiple, unrestricted, optionsLoading, isIdle, visibleOptionCount: visibleOptions.length, search, unrestrictedLabel,
   })
   warnUnrestrictedMisuse({ unrestricted, multiple, isRemote, unrestrictedValue, options })
 
@@ -477,10 +470,8 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
     if (ungrouped.length) {
       grouped.unshift({ key: '__default', label: defaultLabel, options: ungrouped })
     }
-    // 依分數排過的:群組跟著組內最高分的那一項走(visibleOptions 已由高到低;cmdk sort() 同一個順序)
-    if (ranksHere) grouped.sort((a, b) => visibleOptions.indexOf(a.options[0]) - visibleOptions.indexOf(b.options[0]))
     return grouped
-  }, [groups, visibleOptions, showSuggestionHeading, suggestionsLabel, ranksHere])
+  }, [groups, visibleOptions, showSuggestionHeading, suggestionsLabel])
 
   // ── 讀屏的「第幾項、共幾項」(只有 virtualScroll 要自己標:沒畫的列不在 DOM)── 不限 → 各組選項 → 建立列
   const itemCount = visibleOptions.length + (showUnrestricted ? 1 : 0) + (showCreate ? 1 : 0)
@@ -615,7 +606,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
           onActiveOptionChange={onActiveOptionChange}
           // B11 / L7:不可打字時焦點在浮層的清單上,Tab 與空白鍵的規則掛在這裡
           onKeyDown={popupKeys.onKeyDown}
-          shouldFilter={searchable && filterOption && !virtualScroll}
+          shouldFilter={false} // 清單已由 visibleOptions 篩好
           // 2026-07-06 cursor 起點修:單選已有值時 cmdk virtual focus 落在已選項而非第一項。
           // cmdk 1.1.1 初始 state 取 defaultValue、item mount 的 selectFirstItem 有
           // `state.value ||` guard 不覆蓋(dist source 驗證);Popover 關閉即 unmount(無
@@ -677,7 +668,6 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
               <CommandGroup>
                 <CommandItem
                   value={unrestrictedValue}
-                  keywords={[unrestrictedLabel]}
                   onSelect={() => handleSelect(unrestrictedValue)}
                   checkbox
                   checked={isUnrestrictedSelected}
@@ -722,7 +712,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
                     {...positionOf(itemCount)}
                     // 2026-07-06:`__create__` 前綴防 identity 撞名 — 選項 row 改用 opt.value 識別後,
                     // search 恰等於某 option.value 時裸 search 會與該 row 同 value(cmdk 雙亮 + Enter
-                    // 選錯)。value 含去掉頭尾空白的搜尋字(commandFilter 比的就是它),照樣命中;onSelect closure 讀 search
+                    // 選錯)。onSelect closure 讀 search
                     // 不受影響。
                     value={`__create__${search}`}
                     // 單選:建立 = 選定,跟選既有選項一樣收起(關鍵字由「浮層關閉 → 清空」清);2026-12-22 前只清關鍵字、清單不收(產品端回報)。

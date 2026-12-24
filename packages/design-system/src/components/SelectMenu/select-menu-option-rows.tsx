@@ -11,7 +11,6 @@
 import * as React from 'react'
 import { useCommandState } from 'cmdk'
 import { CommandItem } from '@/design-system/components/Command/command'
-import { commandFilter } from '@/design-system/components/Command/command-search'
 import { WindowedRows, useWindowedRowAttributes, widestTextIndex } from '@/design-system/lib/windowed-rows'
 import type { SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu-option'
 
@@ -41,9 +40,8 @@ function OptionRow({ option, multiple, isSelected, onSelect, renderLabel }: Opti
   const rowAttributes = useWindowedRowAttributes()
   return (
     <CommandItem
-      // cmdk 以 value 當 identity;label 進 keywords 保搜尋命中(2026-07-06)
+      // cmdk 以 value 當 identity(2026-07-06);搜尋從資料篩,不經 cmdk(select-menu-search.ts)
       value={option.value}
-      keywords={searchKeywords(option)}
       disabled={option.disabled} disabledReason={option.disabledReason}
       onSelect={() => onSelect(option.value)}
       // 視覺 anatomy(icon / avatar / description / checkbox / 選中 × 鍵盤框、內層 role=presentation)全在 CommandItem 內的 MenuItem(2026-09-08 收斂,原本這裡自己再包一層 MenuItem + 手刻選中框)
@@ -62,9 +60,6 @@ function OptionRow({ option, multiple, isSelected, onSelect, renderLabel }: Opti
     </CommandItem>
   )
 }
-
-/** 搜尋比對的字:名字 + 說明(cmdk 的 keywords 與下面的 `rankOptions` 同一份) */
-const searchKeywords = (option: SelectMenuOption) => (option.description ? [option.label, option.description] : [option.label])
 
 /** 量到之前先用的列高(`--field-height-*` 的 md 密度值)。畫出第一列之後就換成實量。 */
 const ROW_HEIGHT_ESTIMATE = { sm: 28, md: 32, lg: 36 } as const
@@ -87,16 +82,4 @@ function VirtualOptionRows({ options, size, positionOffset, setSize, ...shared }
       setSize={setSize}
     />
   )
-}
-
-/**
- * `virtualScroll` 時的本機搜尋:cmdk 是「每一列都掛著、各自算分、再搬 DOM」,列不在 DOM 就算不到,所以由資料算 —— 用同一支
- * `commandFilter`、同一份關鍵字,分數高的排前面(cmdk 1.1.1 `sort()` 同樣依分數排列、再依組內最高分排群組)。
- */
-export function rankOptions(options: SelectMenuOption[], search: string): SelectMenuOption[] {
-  return options
-    .map((option) => ({ option, score: commandFilter(option.value, search, searchKeywords(option)) }))
-    .filter(({ score }) => score > 0)
-    .sort((a, b) => b.score - a.score)
-    .map(({ option }) => option)
 }

@@ -7,7 +7,7 @@
       "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md(元件與範例的母集)",
       "產品端:@qijenchen/design-system/ds-story-manifest.json(範本 README「Before composing a DS component」)"
     ],
-    "generatedAt": "2026-12-24T01:37:12.655Z"
+    "generatedAt": "2026-12-24T02:02:03.569Z"
   },
   "components": {
     "accordion": {
@@ -530,6 +530,7 @@
           "design-system-components-combobox-展示--size-alignment",
           "design-system-components-combobox-展示--searchable-inline-wrap",
           "design-system-components-combobox-展示--inline-search-focus-contract",
+          "design-system-components-combobox-展示--search-match-contract",
           "design-system-components-combobox-展示--field-keys-contract",
           "design-system-components-combobox-展示--loading-first-open",
           "design-system-components-combobox-展示--value-loading",
@@ -1272,6 +1273,7 @@
           "design-system-components-peoplepicker-展示--sole-person-parity-contract",
           "design-system-components-peoplepicker-展示--overflow-remove-focus-contract",
           "design-system-components-peoplepicker-展示--async-directory-load",
+          "design-system-components-peoplepicker-展示--filter-by-employee-number-contract",
           "design-system-components-peoplepicker-展示--loading-first-open",
           "design-system-components-peoplepicker-展示--value-loading",
           "design-system-components-peoplepicker-展示--remote-search",
@@ -1960,5 +1962,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1008
+  "totalStories": 1010
 }

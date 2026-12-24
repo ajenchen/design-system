@@ -5,7 +5,7 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
-import { Combobox } from './combobox'
+import { Combobox, type ComboboxProps } from './combobox'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
 import '@/design-system/components/DataTable/column-types'
@@ -285,6 +285,59 @@ export const InlineSearchFocusContract: Story = {
     await expect(input).toHaveFocus()
     await expect(input).toHaveValue('f')
     await userEvent.clear(input)
+  },
+}
+
+// 回歸鎖:同一份清單、同一個字,搜尋框在浮層裡、在欄位裡、清單只畫看得到的列(virtualScroll),篩出來的選項與順序都一樣(select-menu.spec.md「遠端搜尋」
+// 表格第一列)。每一格都打三個字:要相連的「報告」、只在說明裡的「差旅」、只在看不見的 value 裡的「hr-7」。
+// 三種擺法各再放一格由產品決定比對的(`filterOption` 收函式,比名稱和看不見的代碼、不比說明):打「HR-7」只剩報名公告、打「差旅」沒有。
+// 對照組:換回字母不必相連的比對 →「報名公告」「提報公告」多出來;select-menu-search.ts 不看函式 → 打「HR-7」沒有選項 → 這裡都丟錯。
+const SEARCH_MATCH_OPTIONS = [
+  { value: 'fin-1', label: '季度報告' },
+  { value: 'cs-2', label: '客訴報告' },
+  { value: 'hr-7', label: '報名公告' },
+  { value: 'hr-8', label: '提報公告' },
+  { value: 'fin-9', label: '出差申請', description: '差旅與住宿' },
+]
+const SEARCH_MATCH_PLACES = [
+  { name: '浮層內搜尋', props: { searchIn: 'menu' as const } },
+  { name: '浮層內搜尋,只畫看得到的列', props: { searchIn: 'menu' as const, virtualScroll: true } },
+  { name: '欄位內搜尋', props: { searchIn: 'trigger' as const } },
+]
+const SEARCH_MATCH_RULES: { rule: string; filterOption?: ComboboxProps['filterOption']; typed: [string, string[]][] }[] = [
+  { rule: '文件類型', typed: [['報告', ['季度報告', '客訴報告']], ['差旅', ['出差申請']], ['hr-7', []]] },
+  { rule: '文件代碼', filterOption: (option, search) => option.label.includes(search) || option.value === search.toLowerCase(), typed: [['HR-7 ', ['報名公告']], ['報告', ['季度報告', '客訴報告']], ['差旅', []]] },
+]
+const SEARCH_MATCH_CASES = SEARCH_MATCH_RULES.flatMap(({ rule, filterOption, typed }) =>
+  SEARCH_MATCH_PLACES.map(({ name, props }) => ({ name: `${rule}(${name})`, props: { ...props, filterOption }, typed })))
+export const SearchMatchContract: Story = {
+  name: '搜尋比對驗證',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
+      {SEARCH_MATCH_CASES.map(({ name, props }) => (
+        <LiveCombobox key={name} options={SEARCH_MATCH_OPTIONS} value={[]} searchable {...props} placeholder="選擇文件類型…" aria-label={name} />
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const doc = canvasElement.ownerDocument
+    const page = within(doc.body)
+    const listed = () => page.queryAllByRole('option').map((row) => SEARCH_MATCH_OPTIONS.find((o) => row.textContent?.includes(o.label))?.label)
+    for (const { name, props, typed } of SEARCH_MATCH_CASES) {
+      await userEvent.click(await within(canvasElement).findByRole(props.searchIn === 'trigger' ? 'textbox' : 'combobox', { name }))
+      await waitFor(() => expect(listed()).toHaveLength(SEARCH_MATCH_OPTIONS.length))
+      await expect(page.getByRole('button', { name: '全選' })).toBeInTheDocument() // 給了函式也還是本機清單:全選照舊
+      const input = doc.activeElement as HTMLInputElement
+      for (const [text, want] of typed) {
+        await userEvent.type(input, text)
+        await waitFor(() => expect(listed()).toEqual(want))
+        await userEvent.clear(input)
+        await waitFor(() => expect(listed()).toHaveLength(SEARCH_MATCH_OPTIONS.length))
+      }
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(page.queryAllByRole('option')).toHaveLength(0))
+    }
   },
 }
 

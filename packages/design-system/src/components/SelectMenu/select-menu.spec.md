@@ -210,11 +210,16 @@ Popover（浮動容器，handle 展開 / 定位）
 
 | 選項從哪來 | 傳什麼 | 誰過濾 |
 |---|---|---|
-| 一次全部載好(預設)| 完整 `options`(`filterOption` 預設 `true`)| 本機:浮層內搜尋框交給 cmdk(`shouldFilter`);搜尋字在觸發欄位時 cmdk 看不到那個字,由本元件的 `labelMatchesSearch` 過濾(label 含關鍵字,去頭尾空白、不分大小寫)|
+| 一次全部載好(預設)| 完整 `options`(`filterOption` 預設 `true`)| 本機:選項的名稱或 `description` **含有打的那一段字**就留下(去頭尾空白、不分大小寫),順序照原本的清單。搜尋框在浮層裡或在欄位裡同一條,住 `select-menu-search.ts` |
+| 一次全部載好,產品自己決定怎麼比(例:打國碼「jp」也找得到日本)| 完整 `options`,`filterOption={(option, search) => 留不留}` | 本機:函式回 `true` 的留下。`search` 已去頭尾空白、大小寫照打的;還沒打字不呼叫。其餘跟第一列一樣(順序、全選、兩種搜尋框位置、`virtualScroll`),不是遠端搜尋 |
 | 每打一個字問伺服器 | `filterOption={false}`,`onSearchChange` 回呼裡抓資料(清空也會回呼)、切 `optionsLoading` | 伺服器:回什麼列什麼,不再被新的字二次過濾 —— 本機過濾會把伺服器用別名命中的結果藏掉 |
 
-- 過濾規則只住本元件,產品不自己先過濾一次;Select / Combobox / PeoplePicker 同名轉發這三個參數。搜尋字在觸發欄位的那幾種,另把字以受控 `search` 交進來,清單才分得出「關鍵字空」與「抓資料中」。
-- 已知落差(未處理;狀態以待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` OE28 為準):浮層內搜尋框的 cmdk 比對是模糊比對、而且連 `description` 與選項的 `value` 一起比(同樣去頭尾空白),觸發欄位內只比 label 子字串 —— 同一個字在兩種位置可能得到不同結果。
+- 過濾規則只住本元件,產品不自己先過濾一次;要換比對就給函式。Select / Combobox / PeoplePicker 同名轉發這三個參數。搜尋字在觸發欄位的那幾種,另把字以受控 `search` 交進來,清單才分得出「關鍵字空」與「抓資料中」。
+- **比對函式**(user 2026-12-24 原話「照你建議，但消費者應該可以合理自訂義搜尋邏輯？」;不另開參數):
+  - 收到的是產品給的那一項:Select / Combobox / SelectMenu 是選項,PeoplePicker 是 `people` 裡那一位(可以比員工編號)。DS 自己加的列(「不限」、建立新選項)不交給它。
+  - 只決定留不留,不改順序。寫得進 `description` 的字先寫進去(預設就比得到,使用者也看得出為什麼列出這一項);函式留給不適合寫在畫面上的代碼與別名(AI 推導)。
+  - 同名先例:Ant Design Select `filterOption`(布林或函式,參數順序是打的字、選項,<https://ant.design/components/select>)、react-select `filterOption`(函式或 `null`,參數順序是選項、打的字,<https://github.com/JedWatson/react-select/blob/master/packages/react-select/src/Select.tsx>)。DS 照 react-select 的順序,跟 `Array.filter` 一樣先收那一項(AI 推導)。
+- 預設只比看得到的字:選項的 `value` 不比 —— 打到看不見的代碼會列出找不到原因的選項。字母不必相連的比對只留給指令面板(`../Command/command.spec.md`),那裡找的是記得一半的指令名。
 
 **遠端模式的清單狀態機**(SSOT = `select-menu.tsx` 的 `visibleOptions`;三個消費者不另定義):
 
