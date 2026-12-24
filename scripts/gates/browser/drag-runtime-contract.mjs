@@ -31,7 +31,7 @@
 //   (C5b) **表格的欄:線畫在哪裡,放開就換到哪裡;沒有線,放開就不換**(drag-canonical.md「欄的落點」)。
 //        修前放開比的是拖影中心、畫線沒有同一道條件:往左拖線一直都在,放開卻多半不換(拖影的左上角貼著指標,中心永遠在指標右邊半欄);
 //        C5 只往右拖、也沒有看欄的順序,所以抓不到。這裡往左、往右都拖,停在過半與沒過半的地方,每一格比三件事:線在哪一欄哪一側、
-//        放開後欄的順序、線有出現 = 順序有變。鍵盤也量(會橫捲的表格往右、往左各移一格):下一欄要捲才到得了時,瀏覽器自己的捲動會打斷換欄。同 C3b 用 DS 原始碼現場打包,同一趟帶對照組(COLUMN_MUTANTS),各自必須紅。
+//        放開後欄的順序、線有出現 = 順序有變。鍵盤也量(會橫捲的表格往右、往左各移一格,再連按三下):下一欄要捲才到得了時,瀏覽器自己的捲動會打斷換欄,平滑捲會讓連按少移。同 C3b 用 DS 原始碼現場打包,同一趟帶對照組(COLUMN_MUTANTS),各自必須紅。
 //
 //   (C6) **拖影掛到 body 之後長相跟原物一樣**(2026-12-20,BL-023;drag-canonical.md「共同 invariant」第 1 條):
 //        拖影經 lib/drag-overlay-portal.tsx portal 到 body,CSS 繼承改從 <html> 起算,原物那一區的主題與密度拿不到 ——
@@ -232,7 +232,7 @@ async function runSortable(page, css, mutate, only) {
   return results
 }
 // ── (C5b) 表格的欄:線畫在哪裡,放開就換到哪裡(見檔頭)──
-/** 每個場景的欄序(columns = 範例「調整欄位」,sku 鎖定;pinned = 前兩欄凍結;wide = 會橫捲)。每格:拖哪一欄、指標停在哪一欄的百分之幾(或 `key`:先捲到 `scrollLeft`,空白鍵提起、按一下、空白鍵放下)、線應該在哪、放開後的順序(null = 沒有線、不換) */
+/** 每個場景的欄序(columns = 範例「調整欄位」,sku 鎖定;pinned = 前兩欄凍結;wide = 會橫捲)。每格:拖哪一欄、指標停在哪一欄的百分之幾(或 `key`:先捲到 `scrollLeft`,空白鍵提起、按 `times` 下(預設 1)、每下隔 `gap` 毫秒、空白鍵放下)、線應該在哪、放開後的順序(null = 沒有線、不換) */
 const COLUMN_ORDER = {
   columns: ['sku', 'name', 'category', 'price', 'stock', 'updatedAt', 'seller'],
   pinned: ['number', 'task', 'owner', 'status', 'due'],
@@ -252,12 +252,15 @@ const COLUMN_ROWS = [
   { id: 'zone-over', scene: 'pinned', what: '中間的欄拖到凍結區', source: 'owner', over: 'task', at: 0.25, line: null, want: null },
   { id: 'key-right', scene: 'wide', what: '會橫捲的表格,鍵盤往右移一格', source: 'owner', key: 'ArrowRight', scrollLeft: 0, line: 'status after', want: ['number', 'task', 'status', 'owner', 'due', 'priority', 'hours', 'team', 'updated', 'note'] },
   { id: 'key-left', scene: 'wide', what: '會橫捲的表格,鍵盤往左移一格', source: 'hours', key: 'ArrowLeft', scrollLeft: 640, line: 'priority before', want: ['number', 'task', 'owner', 'status', 'due', 'hours', 'priority', 'team', 'updated', 'note'] },
+  ...[300, 120, 30].map((gap) => ({ id: `key-fast-${gap}`, scene: 'wide', what: `會橫捲的表格,每 ${gap}ms 按一下、連按三下移三格`, source: 'owner', key: 'ArrowRight', times: 3, gap, scrollLeft: 0, line: 'priority after', want: ['number', 'task', 'status', 'due', 'priority', 'owner', 'hours', 'team', 'updated', 'note'] })),
 ]
 const COLUMN_LIB = 'components/DataTable/lib/column-drop.ts'
 /** 方向鍵不擋瀏覽器預設:小型清單與表格的欄吃同一處,C3b 與 C5b 各拿它當對照組 */
 const makeNativeScroll = () => mutantFor(SORTABLE_ROOT, 'lib/drag-visual.ts', (src) => replaceOnce(src, /if \(!axis\) return\n    event\.preventDefault\(\)/, 'if (!axis) return'))
 const COLUMN_MUTANTS = [
-  { id: 'native-scroll', what: '方向鍵不擋瀏覽器預設(表格自己又橫捲 40px,打斷換欄)', rows: ['key-right', 'key-left'], make: makeNativeScroll },
+  { id: 'native-scroll', what: '方向鍵不擋瀏覽器預設(表格自己又橫捲 40px,快按時打斷換欄)', rows: ['key-fast-30'], make: makeNativeScroll },
+  { id: 'smooth-scroll', what: '平滑捲過去(還沒停就再按,從半路算下一格)', rows: ['key-fast-120', 'key-fast-30'],
+    make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /scrollBehavior: 'auto' as const/, "scrollBehavior: 'smooth' as const")) },
   { id: 'ghost-centre', what: '比拖影的中心,不比指標(修前放開的比法)', rows: ['left-past', 'left-wide', 'right-short'],
     make: () => mutantFor(SORTABLE_ROOT, COLUMN_LIB, (src) => replaceOnce(src, /pointerX \?\? ghostRect\.left/, 'ghostRect.left')) },
   { id: 'no-midline', what: '碰到就換,不用過一半(修前畫線的條件)', rows: ['left-short', 'right-short'],
@@ -306,6 +309,9 @@ async function runColumns(page, css, mutate, only) {
         await drive.focus(`#stage [role="columnheader"][data-column-id="${row.source}"]`)
         await drive.press('Space')
         if (!(await started())) throw new InstrumentError(`${row.id}:拖曳沒有啟動`)
+        // 平滑捲只在「沒有減少動態效果」時才看得到,這一段照一般使用者的設定按
+        await page.emulateMedia({ reducedMotion: 'no-preference' })
+        for (let i = 1; i < (row.times ?? 1); i++) { await page.keyboard.press(row.key); await page.waitForTimeout(row.gap) }
         await drive.press(row.key)
       } else {
         const over = before.find((h) => h.id === row.over)
@@ -318,6 +324,7 @@ async function runColumns(page, css, mutate, only) {
       }
       const drawn = await line()
       await (row.key ? page.keyboard.press('Space') : page.mouse.up())
+      await page.emulateMedia({ reducedMotion: 'reduce' })
       await drive.settle()
       const order = (await heads()).map((h) => h.id)
       const moved = order.join() !== initial.join()

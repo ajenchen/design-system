@@ -7737,7 +7737,8 @@ function DataTableInner<TData extends RowData>(
   const dndSensorOptions = React.useMemo(
     () => ({
       pointer: { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } },
-      keyboard: { coordinateGetter: keyboardCoordinateGetter },
+      // 捲動直接到位:平滑捲還沒停就再按,是從半路算下一格,連按會少移
+      keyboard: { coordinateGetter: keyboardCoordinateGetter, scrollBehavior: 'auto' as const },
     }),
     [keyboardCoordinateGetter],
   )
