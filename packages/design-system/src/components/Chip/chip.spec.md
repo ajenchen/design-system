@@ -186,7 +186,7 @@ Chip 的 overflow 處理有三種模式(細節見「Overflow 三種模式」;該
 
 **鍵盤有兩條路,同時可用**:Tab 進 ChipGroup 後用方向鍵在所有 chip 之間移動(焦點移到的 chip 由 `useRevealSelected` 置中);或 Tab 到 ⌄ 用選單。
 
-**讀屏名稱(`labels`,2026-11-29)**:⌄ 與左右箭頭可換字,I18nProvider key = `chip.*`,⌄ 預設「選項選單(共 N 個)」;形狀、取值順序、箭頭預設字見 `../../patterns/horizontal-overflow/horizontal-overflow.spec.md`「元件」的「讀屏名稱換字」。
+**讀屏名稱(`labels`,2026-11-29)**:⌄ 與左右箭頭可換字,I18nProvider key = `chip.*`,⌄ 預設「選項選單（共 N 個）」;形狀、取值順序、箭頭預設字見 `../../patterns/horizontal-overflow/horizontal-overflow.spec.md`「元件」的「讀屏名稱換字」。
 
 **menu 模式需要 controlled ChipGroup**:選單項透過 `onValueChange` 改選取,所以要傳 `value` + `onValueChange`;只給 `defaultValue` 時選單跟 chip 無法同步(dev 模式警告)。
 

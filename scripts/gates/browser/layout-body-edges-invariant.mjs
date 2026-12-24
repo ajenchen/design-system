@@ -1336,7 +1336,7 @@ export const listClickables = () => {
   const ok = (el) => el.getClientRects().length > 0 && !el.disabled && el.getAttribute('aria-disabled') !== 'true' && !el.closest('[inert]')
   const pick = (sel, attr) => {
     // 字一樣的取「使用者碰得到的那一顆」(2026-12-22):窄視窗的 Menu 浮層打開時,底下那份側欄還在頁面上、整段 aria-hidden,
-    // 兩份各有一顆「帳號與設定」;取文件順序第一顆會點到底下那顆,它本來就不開(浮層只從碰得到的那一份開)
+    // 兩份各有一顆同名的帳號列;取文件順序第一顆會點到底下那顆,它本來就不開(浮層只從碰得到的那一份開)
     const found = new Map()
     for (const el of root ? document.querySelectorAll(sel) : []) {
       if (!ok(el)) continue

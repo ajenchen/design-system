@@ -366,7 +366,7 @@ async function fixtureCheck(expect) {
       await page.setContent(`
         <div data-sidebar="wrapper"><div data-sidebar="sidebar">
           <button id="current" data-sidebar="menu-button" aria-current="page"><span data-sidebar="menu-label">報表</span></button>
-          <button id="account" aria-haspopup="menu">帳號與設定</button>
+          <button id="account" aria-haspopup="menu">林雅婷,帳號與設定</button>
         </div><header><h1>報表</h1></header></div>
         <div role="menu" data-state="closed" tabindex="-1" hidden aria-labelledby="account"><div role="menuitem">設定</div></div>`)
       await page.evaluate((broken) => {
@@ -476,7 +476,7 @@ function onStarterPage({ ok, rows }, expected) {
 
 // 只在出貨範本切離首頁後實按一次。先找選單再驗名稱,才能同時回報失名和換頁。
 async function accountIssues(page, expected) {
-  const name = '帳號與設定'
+  const name = '林雅婷,帳號與設定' // 看得到的人名在前;範本漏掉人名,這裡就找不到按鈕
   const trigger = page.getByRole('button', { name, exact: true })
   const original = await trigger.elementHandle({ timeout: 3000 })
   const menu = page.getByRole('menu')

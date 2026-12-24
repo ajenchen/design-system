@@ -1369,10 +1369,10 @@ function UrlRegistryScene({ initial }: { initial?: SceneInitial }) {
   )
 }
 
-// 示意(假資料):v14 條 A–G 的互動一次演完。真正的註冊表(誰有 URL、由誰確認)在產品／導航層,
+// v14 條 A–G 的互動一次演完,目的地清單是假資料。真正的註冊表(誰有 URL、由誰確認)在產品／導航層,
 // DS 沒有也不該有;`persistentElements` 不讀 URL、不建立資格。(開發備忘用一般註解,不進 docs —— 稽核 L136;讀者看的說明在 docs.description)
 export const UrlRegistryDemo: Story = {
-  name: '示意(假資料)— 網址註冊表:誰能與代理並存',
+  name: '邊問代理邊處理任務',
   parameters: {
     docs: {
       description: {
@@ -1383,11 +1383,11 @@ export const UrlRegistryDemo: Story = {
   render: () => <UrlRegistryScene />,
 }
 
-// 入口鈕畫面探針(test-only;BL-219,2026-12-03):同一則「網址註冊表」+ 左下角紀錄框,給下游 owner 在 github.io 上取證(那台開不了 DevTools)。
+// 入口鈕畫面探針(test-only;BL-219,2026-12-03):同一則「邊問代理邊處理任務」+ 左下角紀錄框,給下游 owner 在 github.io 上取證(那台開不了 DevTools)。
 // story id 已先告訴下游:design-system-components-agentpanel-展示--url-registry-demo-fab-probe —— 改名要同時通知(待辦 BL-219)。
 // 只服務取證、不是讀者範例(story-rules「Technical probe visibility」:不進側欄與 Autodocs,仍在 index / 直連)。探針原文 → ./_fab-click-probe.tsx。
 export const UrlRegistryDemoFabProbe: Story = {
-  name: '入口鈕畫面探針(網址註冊表)',
+  name: '入口鈕畫面探針(邊問代理邊處理任務)',
   tags: ['test-only'],
   render: () => (
     <>

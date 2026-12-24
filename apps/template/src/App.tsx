@@ -115,7 +115,7 @@ function AppSidebar() {
             <DropdownMenu>
               <SidebarMenuButton asChild tooltip="林雅婷">
                 <DropdownMenuTrigger asChild>
-                  <button type="button" aria-label="帳號與設定">
+                  <button type="button" aria-label="林雅婷,帳號與設定">
                     <ItemAvatar alt="林雅婷" color="blue" />
                     <span data-sidebar="menu-label" className="min-w-0 flex-1 truncate">林雅婷</span>
                   </button>

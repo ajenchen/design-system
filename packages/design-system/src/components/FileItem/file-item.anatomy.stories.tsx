@@ -158,9 +158,9 @@ export const ColorMatrix: Story = {
             </thead>
             <tbody>
               <tr><Td mono>rich + surface=form(all status)</Td><Td><TokenCell token="--surface" /> + <TokenCell token="--border" /></Td><Td>附件放在表單或訊息裡，靠邊框讓每個檔案各自成一張卡片。</Td></tr>
-              <tr><Td mono>rich + surface=upload-manager(all status)</Td><Td><code>無邊框無 bg、直角(列鋪滿面板寬)</code></Td><Td>面板自身是容器,avatar 作 item 邊界。詳 spec「邊框 / 背景」表</Td></tr>
-              <tr><Td mono>compact 無 status</Td><Td><TokenCell token="--secondary" /> (= neutral-3)</Td><Td>靜態 pill,對齊 Badge low / ProgressBar track SSOT</Td></tr>
-              <tr><Td mono>compact 有 status</Td><Td><code>transparent</code></Td><Td>底部 progress bar 作 permanent affordance(分隔線型)</Td></tr>
+              <tr><Td mono>rich + surface=upload-manager(all status)</Td><Td><code>無邊框無 bg、直角(列鋪滿面板寬)</code></Td><Td>面板本身就是容器，列再加邊框會變成兩層。檔案之間靠左側的縮圖分開。</Td></tr>
+              <tr><Td mono>compact 無 status</Td><Td><TokenCell token="--secondary" /> (= neutral-3)</Td><Td>用灰底標出一個檔案的範圍。和 Badge 的 low、進度條的軌道同色。</Td></tr>
+              <tr><Td mono>compact 有 status</Td><Td><code>transparent</code></Td><Td>列底的進度條一直看得到，已經標出這一列，不再加底色。</Td></tr>
               <tr><Td mono>滑過:rich + surface=form + onClick</Td><Td><TokenCell token="--surface" /> + 疊 <TokenCell token="--neutral-hover" />(bg-interaction-hover)</Td><Td>「底」不換色,疊一層</Td></tr>
               <tr><Td mono>滑過:compact 無 status + onClick</Td><Td><TokenCell token="--secondary-hover" /></Td><Td>自己的填色換成下一階,不借透明底的配對</Td></tr>
               <tr><Td mono>滑過:透明的列(compact 有 status、upload-manager)+ onClick</Td><Td><TokenCell token="--neutral-hover" /></Td><Td>透明底的配對;upload-manager 的列鋪滿面板寬</Td></tr>

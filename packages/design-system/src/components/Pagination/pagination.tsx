@@ -49,7 +49,7 @@ type PaginationSlot = number | 'ellipsis-start' | 'ellipsis-end'
 /**
  * 窄容器階梯:每一階砍掉的都**不是導覽模型本身**,所以數字頁碼一路活到最窄。
  *
- *   0 full         第 1–20 筆,共 128 筆   ◀ 1 … 4 [5] 6 … 12 ▶   [20 筆/頁 ▾]
+ *   0 full         第 1–20 筆，共 128 筆   ◀ 1 … 4 [5] 6 … 12 ▶   [20 筆/頁 ▾]
  *   1 no-sizer     ── 收「每頁筆數」(是**設定**,不是導覽)
  *   2 compact      ── 格位 7 → 5(**同一模式,視窗變小**;轉 sibling 參數)
  *   3 pages-only   ── 收「第 x–y 筆」(是 opt-in **資訊**)
@@ -157,7 +157,7 @@ export interface PaginationProps extends React.ComponentPropsWithoutRef<'nav'> {
   onPageChange?: (page: number) => void
   /** 每頁筆數變更 callback。 */
   onPageSizeChange?: (pageSize: number) => void
-  /** 完整形態:左側顯示「第 x–y 筆,共 N 筆」range 資訊(三家同款,各家格式與出處見 pagination.spec.md「完整形態」;opt-in)。 */
+  /** 完整形態:左側顯示「第 x–y 筆，共 N 筆」range 資訊(三家同款,各家格式與出處見 pagination.spec.md「完整形態」;opt-in)。 */
   showTotal?: boolean
   /** 完整形態:頁碼右側渲染「N 筆/頁」選單(消費 Select sm;Ant showSizeChanger 同款,opt-in)。 */
   pageSizeOptions?: number[]
@@ -167,7 +167,7 @@ export interface PaginationProps extends React.ComponentPropsWithoutRef<'nav'> {
   nextAriaLabel?: string
   /**
    * 完整形態兩段帶數字的字(Partial 傳入、與 DS 預設合併 —— 同 Coachmark `labels.step(current, total)` 的函式寫法;
-   * 2026-12-01 起也可經 I18nProvider `pagination.range` / `.pageSizeOption` 給函式;2026-11-26 前寫死、改不了)。預設「第 x–y 筆,共 N 筆」「N 筆/頁」,
+   * 2026-12-01 起也可經 I18nProvider `pagination.range` / `.pageSizeOption` 給函式;2026-11-26 前寫死、改不了)。預設「第 x–y 筆，共 N 筆」「N 筆/頁」,
    * 規則見 pagination.spec.md「完整形態」。其他讀屏名稱照舊走個別 prop / I18nProvider(`pagination.*`)。
    */
   labels?: Partial<PaginationLabels>
@@ -185,7 +185,7 @@ export interface PaginationLabels {
 // range 格式的依據與出處見 pagination.spec.md「完整形態」;「N 筆/頁」= Ant「20 / page」內嵌同款
 //(rc-pagination 英文語系 `items_per_page: '/ page'`,https://github.com/react-component/pagination/blob/f71d381edfabb6047ff5f1f3d8a82651f1377fcd/src/locale/en_US.ts )
 const DEFAULT_PAGINATION_LABELS: PaginationLabels = {
-  range: (start, end, total) => `第 ${formatCount(start)}–${formatCount(end)} 筆,共 ${formatCount(total)} 筆`,
+  range: (start, end, total) => `第 ${formatCount(start)}–${formatCount(end)} 筆，共 ${formatCount(total)} 筆`,
   pageSizeOption: (size) => `${formatCount(size)} 筆/頁`,
 }
 
@@ -367,7 +367,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
         {...props}
       >
         {hasExtras && (
-          // 字 = `labels.range`(預設「第 x–y 筆,共 N 筆」,DEFAULT_PAGINATION_LABELS);showTotal=false 時渲染
+          // 字 = `labels.range`(預設「第 x–y 筆，共 N 筆」,DEFAULT_PAGINATION_LABELS);showTotal=false 時渲染
           // 空 span 佔 justify-between 左位,不含 stray 文字節點
           // `whitespace-nowrap` + `shrink-0`:資訊文字**永遠不會超過一行**(2026-09-04 user 要求)。
           // 沒有這兩個,flex 會把它壓到剩一個字寬再逐字斷行 —— 實測 440px 容器下分頁列高度
