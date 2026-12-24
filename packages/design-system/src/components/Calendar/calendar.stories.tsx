@@ -5,7 +5,7 @@ import { addDays, format } from 'date-fns'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
-import { CALENDAR_NARROW_COLUMN_MAX_PX } from './calendar-geometry'
+import { CALENDAR_TITLE_ONLY_COLUMN_MAX_PX } from './calendar-geometry'
 import { CalendarPlus, ChevronDown, Download, Filter, Layers, ListTodo, Plus, Settings } from 'lucide-react'
 import {
   Calendar,
@@ -662,13 +662,14 @@ export const NarrowWindow: Story = {
     docs: {
       description: {
         story:
-          '分割畫面時，看月曆每欄還剩多少空間。欄寬不超過 60px 時，星期縮成一字，事件省去開始時間，讀屏仍會報出完整日期和時間。',
+          '分割畫面時，看月曆每欄還剩多少空間。欄寬不超過 134px 時，事件先省去開始時間；不超過 60px 時，星期也縮成一字，讀屏仍會報出完整日期和時間。',
       },
     },
   },
   render: () => {
-    // 結帳頁改版的里程碑(全天,end 不含 → 隔天),加上線前一天的審查會議(有時段)
+    // 結帳頁改版的里程碑(全天,end 不含 → 隔天),加上線前一天的審查會議(有時段)與跨三天的資料搬移(有時段、滿 24 小時 = 長條)
     const events: CalendarEvent[] = [
+      { id: 'n6', title: '資料搬移', start: `${thisMonth}-06T09:00`, end: `${thisMonth}-08T18:00`, color: 'turquoise' },
       { id: 'n1', title: '設計定稿', start: `${thisMonth}-10`, end: `${thisMonth}-11`, color: 'purple', allDay: true },
       { id: 'n2', title: '金流測試', start: `${thisMonth}-17`, end: `${thisMonth}-18`, color: 'blue', allDay: true },
       { id: 'n3', title: '問答更新', start: `${thisMonth}-22`, end: `${thisMonth}-23`, color: 'green', allDay: true },
@@ -748,7 +749,7 @@ export const FillMainAreaBorderless: Story = {
     docs: {
       description: {
         story:
-          '行事曆獨占主畫面時，格線貼齊左右和底部，工具列仍與頁首對齊。旁邊還有其他內容時，保留外框標示捲動範圍。視窗換成窄的，欄寬不超過 60px，星期縮成一字，事件省去開始時間。頁首已有「建立」時，工具列不重複放按鈕。只准從按鈕新增時，關掉「點日期新增」，事件仍可點開。',
+          '行事曆獨占主畫面時，格線貼齊左右和底部，工具列仍與頁首對齊。旁邊還有其他內容時，保留外框標示捲動範圍。視窗換成窄的，事件先省去開始時間、留下名稱；欄寬不超過 60px 時，星期也縮成一字。頁首已有「建立」時，工具列不重複放按鈕。只准從按鈕新增時，關掉「點日期新增」，事件仍可點開。',
       },
     },
   },
@@ -1791,7 +1792,7 @@ export const EnglishLabelsOverride: Story = {
       if (!width) throw new Error('日曆欄寬尚未就緒')
       const review = canvas.getByRole('button', { name: 'Design review, 10:00' })
       const time = review.querySelector('[data-calendar-time]')
-      return width <= CALENDAR_NARROW_COLUMN_MAX_PX
+      return width <= CALENDAR_TITLE_ONLY_COLUMN_MAX_PX
         ? expect(time).not.toBeInTheDocument()
         : expect(time).toHaveTextContent(/^10:00$/)
     })

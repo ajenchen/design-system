@@ -174,7 +174,7 @@ interface CalendarEvent {
 - **時區**:帶 offset 或 `Z` = 絕對時間;不帶 offset 的時刻 = 本地時間;只有日期 = 不帶時區的「那一天」。第一段的格子、「今天」與時間字一律用瀏覽器時區;顯示用時區參數 `timeZone` 第二段再定(見「API(第一段)」下方那條)。逐日計算一律用日曆日(`date-fns` `addDays`),不用「+ 86400000 毫秒」(日光節約那天會錯一天);「滿 24 小時」用實際時間差判。
 - **異常資料**:`start` 晚於 `end` → 當成開始那一刻的零長度事件畫在開始那天,開發期警告。
 - **時間顯示**:月格只顯示**開始時間**,詳情顯示完整起訖。寫法:預設 `Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' })`(zh-TW「上午10:00」、en-US「10:00 AM」),12 / 24 小時跟語系(CLDR:zh-TW、en-US 12 小時,en-GB 24 小時)【DATE-TIME(定)】,與 DatePicker / TimePicker 讀同一份常數(`../DatePicker/range-format.ts` `DEFAULT_TIME_FORMAT_OPTIONS`)。`eventTimeFormat` 可覆寫(傳了就整份取代預設、不合併;同名參數 FullCalendar `eventTimeFormat`,<https://fullcalendar.io/docs/eventTimeFormat>)。數字日期一律補零、不給補零開關【DATE-TIME(定)】。
-  - 畫在哪【AI 推導】:有時段事件的標題前;滿 24 小時的有時段長條只在含真起點的那一段(`segment.isStart`)標題前;全天不畫;窄寬時都不畫(「窄寬度」(1))。事件的讀屏名稱(「A11y 預設」事件列)、詳情開始 / 結束兩欄的時間都用同一份(`eventTimeFormat` 或預設):同一個畫面只有一種時間寫法【AI 推導】。
+  - 畫在哪【AI 推導】:有時段事件的標題前;滿 24 小時的有時段長條只在含真起點的那一段(`segment.isStart`)標題前;全天不畫;寬度不夠時不畫(「窄寬度」)。事件的讀屏名稱(「A11y 預設」事件列)、詳情開始 / 結束兩欄的時間都用同一份(`eventTimeFormat` 或預設):同一個畫面只有一種時間寫法【AI 推導】。
 - **語系**【Q9(定)】:`locale` 預設 `'zh-TW'`(Calendar / DatePicker / TimePicker 同一批改);標題、星期名、時間格式都跟 `locale` 走。
 - **週起始日**【WS(定)】:`weekStartsOn` 是本元件自己的參數,有傳就用;沒傳時照 `../DateGrid/date-grid.spec.md`「週起始日」從語系的 CLDR 週資料推(規則、後備表與世界級對照都住那一節;唯一實作 `../../lib/date-locale.ts` `resolveWeekStartsOn`),日期選擇器與表格「本週」篩選同一條 —— 不讀 `date-fns` 語系物件的週起始日【總帳更正 #2】。
 
@@ -275,7 +275,7 @@ interface CalendarEvent {
 | 事件列 | 高 24(`--tag-height-md`)、`text-body` 14px `font-normal`、`rounded-md` | Tag md(`tag.spec.md`「尺寸」表) |
 | 事件文字左內距 | 8 = 4 + 4 | Tag 的「Tag px」4 + 「Text px」4(`tag.spec.md`「尺寸」表;結構見同檔「內部結構」) |
 | 有時段的色條 | 離列左 2 + 色條寬 2 + 間隔 4,文字同在 8;色條離列上 / 下各 2、高 = 列高 − 4(24 的列 = 20)、圓角(`rounded-sm`)【BAR-2PX(定)】 | 離左 2 + 寬 2 佔「Tag px」那 4、間隔 = 「Text px」4 → 有沒有色條的字左緣在同一條線;寬 / 離邊 = `calendar-geometry.ts` `CALENDAR_ACCENT_WIDTH_PX` / `CALENDAR_ACCENT_INSET_PX`;圓角 = `../../tokens/radius/radius.css` sm「短邊 ≤ 10px 的色塊 / 標記」(寬 2 時兩端半圓);與有底色長相的來源色條同一套(「事件的兩種長相」) |
-| 有時段的時間 → 標題 | 4 | = 格內空隙;時間與標題是同一行文字,一起截斷、省略號在行尾(欄寬不夠時先吃標題,時間仍在)【AI 推導】 |
+| 有時段的時間 → 標題 | 4 | = 格內空隙;時間與標題是同一行文字,一起截斷、省略號在行尾(欄寬不夠時先吃標題;標題連兩個字都放不下時改成不寫時間,「窄寬度」)【AI 推導】 |
 | 列距(格內與「+N」清單) | 4 | `item-anatomy.spec.md`「連續 item 貼邊合法性」對照表 standalone pill 列;混合清單取最保守的 gap(同檔「混合視覺語言 list」那一條);也等於 Tag 與 Tag 之間 4(`tag.spec.md`「圓角與間距」) |
 | 格子左右內距 | 4 | 與列距同值 → 格邊到事件列 = 事件列到事件列,四邊等距(同 Tag 放進欄位時「四邊等距」的做法,`tag.spec.md`「圓角與間距」) |
 | 格子上 / 下內距 | 上 4(日期框離格頂);下 4【AI 推導:四邊等距】 | 同上 |
@@ -423,9 +423,10 @@ interface CalendarEvent {
 ## 窄寬度(桌機 RWD)【Q8(定)、總帳更正 #8】
 
 - DS 以桌機為主(`../../tokens/typography/typography.spec.md`「DS 主場景是 desktop」;`../../../ds-canonical/references/hit-area-canonical.md`「本 DS 不採納觸控尺寸建議」)。只做桌機 RWD:容器變窄時**縮減內容**,不換版面、也不自動切議程【AI 推導】;不做手機版面與「月格 + 當天清單」。
-- **欄寬 ≤ 60 = 窄**(`calendar-geometry.ts` `CALENDAR_NARROW_COLUMN_MAX_PX`;起點取 FullCalendar 的 micro 門檻 60)【AI 推導】。看**欄寬**、不看視窗寬:欄寬 = 一個日期格的外框寬,ResizeObserver 量版面上的寬,不量畫面上被祖先縮放後的寬(Dialog / Popover 開場有 `zoom-in-95`,欄寬 62 會被量成 58.9);欄是 `minmax(0, 1fr)`,縮內容不改欄寬,旗標不會來回跳。**縮什麼**:(1) 有時段列拿掉時間,只留色條 + 標題(滿 24 小時的有時段長條第一段的開始時間也拿掉【AI 推導】);(2) 星期縮一字(`Intl` `weekday: 'narrow'`,zh-TW「日」);(3) 計數本來就是「+N」;(4) 筆數照「每格筆數」依格高;(5) 1 號只顯示「1」。工具列另外看自己的寬(「工具列」窄寬那條)。
-- **欄寬 61 到約 100 時,有時段的事件只看得到時間、看不到標題**(已知,還沒有定(BL-966):門檻照現值 60【AI 推導】,要不要調高要先看過圖):一列可放字的寬 = 欄寬 − 25(格線 1 + 格子左右內距 8 + 色條與間隔 8 + 右內距 8),zh-TW 時間字連間隔約 62–68 → 欄寬 61 起時間字就出現,標題要到約 101–107 才放得下一個中文字、約 115–121 放得下兩個。範例「行事曆頁:填滿主畫面或留外框」把「視窗」切成「分割畫面的窄視窗」,看得到欄寬 ≤ 60 的樣子。
-- 世界級同類(只縮內容):FullCalendar 欄寬 ≤ 60px 為 micro,拿掉時間、只顯示「+N」、星期縮成一個字(<https://github.com/fullcalendar/fullcalendar/blob/main/packages/preact/src/daygrid/components/DayGridLayoutNormal.tsx#L78>、<https://github.com/fullcalendar/fullcalendar/blob/main/packages/preact/src/daygrid/components/DayGridRow.tsx#L541>);MUI X 窄寬主要縮字級、月格仍放事件(<https://github.com/mui/mui-x/blob/master/docs/data/scheduler/event-calendar/responsiveness/responsiveness.md>)。
+- **欄寬 ≤ 60 = 窄**(`calendar-geometry.ts` `CALENDAR_NARROW_COLUMN_MAX_PX`;起點取 FullCalendar 的 micro 門檻 60)【AI 推導】。看**欄寬**、不看視窗寬:欄寬 = 一個日期格的外框寬,ResizeObserver 量版面上的寬,不量畫面上被祖先縮放後的寬(Dialog / Popover 開場有 `zoom-in-95`,欄寬 62 會被量成 58.9);欄是 `minmax(0, 1fr)`,縮內容不改欄寬,旗標不會來回跳。**縮什麼**:(1) 有時段的事件不寫時間(這一項在更寬時就開始,見下一條);(2) 星期縮一字(`Intl` `weekday: 'narrow'`,zh-TW「日」);(3) 計數本來就是「+N」;(4) 筆數照「每格筆數」依格高;(5) 1 號只顯示「1」。工具列另外看自己的寬(「工具列」窄寬那條)。範例「行事曆頁:填滿主畫面或留外框」把「視窗」切成「分割畫面的窄視窗」,看得到這個樣子。
+- **寬度不夠時先留標題、拿掉時間**(AI 建議,使用者 2026-12-24「不違背世界級的設計的話就照你建議」;查證後不違背,見下方「世界級同類」;門檻 134 是量出來的):**欄寬 ≤ 134**(`calendar-geometry.ts` `CALENDAR_TITLE_ONLY_COLUMN_MAX_PX`)時,有時段列只留色條 + 標題,讀屏名稱照舊;點開事件看得到時間。跨日的長條看自己那一段的寬(欄寬 × 橫跨幾欄,同一個 134):滿 24 小時的有時段長條,第一段夠寬就照寫開始時間;欄寬 ≤ 60 時一律不寫。
+  - **為什麼是 134**:時間與標題並排時,標題連兩個中文字都放不下的最寬欄寬。一列可放字的寬 = 欄寬 − 25(格線 1 + 格子左右內距 8 + 色條與間隔 8 + 右內距 8);最長的時間字「上午10:00」連間隔約 68,加兩個字 28 與省略號約 14 = 約 110,所以欄寬 135 起才放得下。不提早拿掉的話,欄寬 61 到約 119 只看得到時間、看不到是什麼事件。時間寫法較短時(例:24 小時制「10:00」)不另算:門檻是一個數字,不隨語系或時間格式變。
+- 世界級同類(只縮內容;放不下時先留標題的四家,2026-12-24 查各家發布的程式):FullCalendar 7.2.0 欄寬 ≤ 60px 為 micro,拿掉時間、只顯示「+N」、星期縮成一個字(<https://github.com/fullcalendar/fullcalendar/blob/v7.2.0/packages/preact/src/daygrid/components/DayGridLayoutNormal.tsx#L78>、<https://github.com/fullcalendar/fullcalendar/blob/v7.2.0/packages/preact/src/daygrid/components/DayGridRow.tsx#L541>);Syncfusion 36.1.30 月檢視在手機、平板模式把時間藏起來、只留標題(<https://unpkg.com/@syncfusion/ej2-schedule@36.1.30/src/schedule/event-renderer/month.js> 第 541–547 行);React Big Calendar 1.20.0 與 Mantine Schedule 9.9.1 的月檢視預設就只放標題(<https://github.com/jquense/react-big-calendar/blob/v1.20.0/src/EventCell.js#L42-L59>、<https://github.com/mantinedev/mantine/blob/9.9.1/packages/@mantine/schedule/src/components/ScheduleEvent/ScheduleEvent.tsx#L215>);MUI X 窄寬主要縮字級、月格仍放事件(<https://github.com/mui/mui-x/blob/master/docs/data/scheduler/event-calendar/responsiveness/responsiveness.md>)。
 
 ## 選取與拖拉【Q14(定)】
 

@@ -70,7 +70,8 @@ interface CalendarMonthGridProps {
   onDateClick: ((date: Date, details: { allDay: boolean }) => void) | null
   dayStopOf: (cell: HTMLElement) => HTMLElement | null
   dayStopByIso: (iso: string) => HTMLElement | null
-  eventText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, inList?: boolean) => { time: string | null; name: string }
+  /** columns = 這一段橫跨幾欄(寬夠不夠寫時間);「+N」清單裡 = null,不看欄寬 */
+  eventText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null) => { time: string | null; name: string }
   eventModeOf: (event: CalendarEvent) => EventPieceMode
   eventColorOf: (event: CalendarEvent) => CategoricalColor
   barOf: (event: CalendarEvent) => { color: CategoricalColor; onFill: boolean }
@@ -376,7 +377,7 @@ export function CalendarMonthGrid({
                           const { event } = piece.entry
                           // 長相由版面的 kind 決定(長條 / 有時段);這裡決定顏色(事件自己的 → 所屬來源的 → 都沒有 / 認不得 = blue)、時間與名稱、可點 / 唯讀(eventModeOf),
                           // 色表在 MonthEventPiece 裡按名字取(見 ./calendar-event-piece.tsx「事件的顏色」)
-                          const { time, name } = eventText(piece.entry, piece.segment)
+                          const { time, name } = eventText(piece.entry, piece.segment, piece.span)
                           return (
                             <MonthEventPiece
                               key={`${event.id}@${piece.startCol}`}
@@ -417,7 +418,7 @@ export function CalendarMonthGrid({
                             renderRows={() => layoutDay({ day: date, events: normalizedEvents, locale }).map(({ entry, segment }) => {
                               // 清單的列 = 格內同一個元件(MonthEventPiece),只換宿主:可點的是原生 <button>、唯讀是純文字;
                               // 順序同格內排序、跨日事件以「這一天」為範圍算兩端(calendar-layout.ts layoutDay)
-                              const { time, name } = eventText(entry, segment, true)
+                              const { time, name } = eventText(entry, segment, null)
                               return (
                                 <div key={entry.event.id} role="listitem">
                                   <MonthEventPiece
