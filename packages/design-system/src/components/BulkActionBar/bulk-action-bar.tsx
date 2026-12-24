@@ -134,8 +134,9 @@ const TABLE_SELECTOR = '[data-data-table-outer]'
 const SELECTED_IN_TABLE = '[data-column-id="__select__"] [role="checkbox"]:not([aria-checked="false"])'
 
 /**
- * 本列服務的那張表格:從本列往外,第一層裝著表格的。同一層有好幾張 → 有選到列的優先(本列就是因為它才出現),再取本列前面最近的那一張
- * (spec「Placement」:本列接在表格下方),前面沒有才取後面第一張;格子裡再放的表格不算。在對話框 / Popover 裡 → null(那裡由 useFocusLayer 交給浮層自己)。
+ * 本列服務的那張表格 = 有選到列的那一張(本列就是因為它才出現):從本列往外找,第一層有的就是;同一層有好幾張 → 取本列前面最近的那一張
+ * (spec「Placement」:本列接在表格下方),前面沒有才取後面第一張;格子裡再放的表格不算。
+ * 一張選到列的都沒有 → null:本列服務的是別種清單,同一頁的表格跟它無關。在對話框 / Popover 裡 → null(那裡由 useFocusLayer 交給浮層自己)。
  */
 function tableBeside(bar: HTMLElement): HTMLElement | null {
   if (bar.closest(PLACEMENT_CONTAINER_SELECTOR)) return null
@@ -143,12 +144,10 @@ function tableBeside(bar: HTMLElement): HTMLElement | null {
     const area = scope
     const tables = Array.from(area.querySelectorAll<HTMLElement>(TABLE_SELECTOR)).filter((table) => {
       const host = table.parentElement?.closest(TABLE_SELECTOR)
-      return !host || !area.contains(host)
+      return (!host || !area.contains(host)) && table.querySelector(SELECTED_IN_TABLE)
     })
-    if (tables.length === 0) continue
-    const selected = tables.filter((table) => table.querySelector(SELECTED_IN_TABLE))
-    const candidates = selected.length > 0 ? selected : tables
-    return candidates.filter((table) => table.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).pop() ?? candidates[0]
+    const nearest = tables.filter((table) => table.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).pop() ?? tables[0]
+    if (nearest) return nearest
   }
   return null
 }
