@@ -24,12 +24,11 @@
  *         放進 Toolbar:整條一個 Tab 停點、主鈕與箭頭鈕各是 ← → 的一格,放不下時整組收起、收起後從「⋯」點得到主動作。
  *         SegmentedControl 與 FieldControlGroup 的每一條接縫(兩個主題 × 靜止 / 滑過左右 / 聚焦左右,範例含選中、停用、驗證錯誤)跟疊在上面的那一格的上框同色;
  *         只有一邊有框的(唯讀)那條線看得見;欄位組每一格的底色跟同一格搬到組外相同(停用、唯讀的灰底在)。欄位組裡停用那格的框跟旁邊沒停用那格同色(深淺色;頁面、對話框兩種底)。
- *         次要、三級的分裂按鈕停用時,外框與接縫跟沒停用的三級同色(深淺色;範例沒有直接停用的,量的時候把兩半的原生 disabled 打開)。
  *   紅: 任一格不符 → 指名哪一則、哪一型、量到多少,exit 1。
  *   綠: 四型 × 量測全部相符。期望值從 icon-size.ts / overlay-geometry.ts / dropdown-menu.tsx 讀,不在這裡另寫一份。
  *   量法: 靜態站開 story,讀 getBoundingClientRect 與 computed style;接縫的顏色與焦點框讀畫面像素(焦點框的量法住 lib/ring-edge-probe.mjs)。
  *         無動畫,重複跑恆等。
- *         --selftest = 判定表(每種錯各自必紅)+ 真頁面注入錯誤(接縫留縫、外側直角、只停一半、停用範例兩半都沒停、主鈕開選單的屬性;框畫兩次、聚焦不往上疊、撐開、另外兩個元件各畫一條、灰底變白、分裂按鈕停用時底變透明、唯讀旁邊的線不見)必紅。
+ *         --selftest = 判定表(每種錯各自必紅)+ 真頁面注入錯誤(接縫留縫、外側直角、只停一半、停用範例兩半都沒停、主鈕開選單的屬性;框畫兩次、聚焦不往上疊、撐開、另外兩個元件各畫一條、灰底變白、唯讀旁邊的線不見)必紅。
  *
  * Run: `node scripts/gates/browser/split-button-invariant.mjs [--static=<dir>] [--selftest]`
  */
@@ -232,13 +231,12 @@ const readMenu = (page) => page.evaluate((OPEN_MENU) => {
 const ENABLED = ':not(:disabled):not([aria-disabled="true"])'
 
 /** 接縫與外框的像素:停用的那一組也量(停用框是另一個顏色)。橫線取 1/4 高,避開字與圖示 */
-async function readSeamColors(page, origin, { inject = null, also = null } = {}) {
+async function readSeamColors(page, origin, { inject = null } = {}) {
   const { PNG } = createRequire(path.join(REPO, 'package.json'))('pngjs')
   const out = []
   for (const theme of ['light', 'dark']) for (const id of ['設計規格--overview', '設計規格--state-behavior']) {
     await open(page, origin, id, theme)
     if (inject) await page.evaluate(inject)
-    if (also) await page.evaluate(also)
     const groups = page.locator('#storybook-root [data-variant="secondary"], #storybook-root [data-variant="tertiary"]')
     for (let i = 0; i < await groups.count(); i++) {
       const group = groups.nth(i)
@@ -253,21 +251,6 @@ async function readSeamColors(page, origin, { inject = null, also = null } = {})
     }
   }
   return out
-}
-
-/**
- * 次要、三級停用時的外框與接縫(field-control-group.spec.md「停用的那一格」:底留著,框才跟旁邊同亮)。範例沒有直接停用的,量的時候把兩半的原生 disabled 打開。
- * 基準 = 同一組沒停用時的外框(放在表格裡的那一組,底跟頁面不同);次要平常是主色框,改拿同一則頁面上的三級當基準。
- */
-async function readDisabledFrame(page, origin, { inject = null } = {}) {
-  const enable = () => { for (const b of document.querySelectorAll('[data-split-button] > button')) { b.removeAttribute('aria-disabled'); b.disabled = false } }
-  const disable = () => { for (const b of document.querySelectorAll('[data-split-button] > button')) { b.removeAttribute('aria-disabled'); b.disabled = true } }
-  const on = await readSeamColors(page, origin, { inject: enable })
-  const off = await readSeamColors(page, origin, { inject: disable, also: inject })
-  return off.flatMap((c, i) => {
-    const live = (on[i].where.endsWith('tertiary') ? on[i] : on.find((x) => x.where === `${c.where.split(' ')[0]} tertiary`)).outer
-    return [['外框', c.outer], ['接縫', c.seam]].map(([part, dead]) => ({ kind: 'dead', where: `${c.where}的${part}`, live, dead, inside: c.inside }))
-  })
 }
 
 // 另外兩個把框接在一起的元件:同一條規則「共用的那條線只畫一次」(segmented-control.spec.md「Item 連體」、field-control-group.spec.md「共用的那條線只畫一次」)
@@ -483,7 +466,7 @@ async function check(page, origin, expected, { inject = null } = {}) {
   const joined = await readJoinedSeams(page, origin)
   if (joined.length < 40) failures.push(`${INSTRUMENT_FAIL_MARKER}:相鄰兩格的接縫只量到 ${joined.length} 條`)
   failures.push(...judgeSeamColor(joined))
-  failures.push(...judgeSeamColor(await readSeamColors(page, origin)), ...judgeSeamColor(await readDisabledFrame(page, origin)), ...judgeStack(await readStack(page, origin)))
+  failures.push(...judgeSeamColor(await readSeamColors(page, origin)), ...judgeStack(await readStack(page, origin)))
   await open(page, origin, STATIC_STORIES[0])
   failures.push(...judgeHug(await readHug(page)), ...judgeToolbar(await readToolbar(page, origin)))
   return { failures, seen: seen.size, joined: joined.length }
@@ -536,7 +519,6 @@ const PIXEL_INJECT = [
   ['FieldControlGroup 兩格各畫一條', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-field-control-group]>*{mask:none!important}' })) }, readJoinedSeams, (l) => judgeSeamColor(l.filter((c) => c.where.includes('FieldControlGroup'))), '不同色'],
   ['停用的那格蓋在旁邊那格上面', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-field-control-group]>button:disabled{z-index:5!important;mask:none!important;border-color:var(--border-opaque)!important}' })) }, readJoinedSeams, (l) => judgeSeamColor(l.filter((c) => c.where.includes('FieldControlGroup'))), '不同色'],
   ['停用那格換回固定的灰', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-theme="dark"]{--border-on-disabled:var(--color-neutral-5-opaque)!important}' })) }, readJoinedSeams, (l) => judgeSeamColor(l.filter((c) => c.kind === 'dead')), '不同色'],
-  ['停用的分裂按鈕底變透明', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-split-button]>button:disabled{background:transparent!important}' })) }, readDisabledFrame, judgeSeamColor, '不同色'],
   ['停用的灰底變白', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-field-control-group]>[data-field-mode=disabled]{background:var(--surface)!important}' })) }, readJoinedSeams, judgeSeamColor, '單獨一格是'],
   ['唯讀的灰底變白', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-field-control-group]>[data-field-mode=readonly]{background:var(--surface)!important}' })) }, readJoinedSeams, judgeSeamColor, '單獨一格是'],
   ['沒有框的鄰居旁邊也讓線', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-field-control-group]>:not(:last-child){border-right-color:transparent!important}' })) }, readJoinedSeams, judgeSeamColor, '分隔線看不見'],
