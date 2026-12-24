@@ -66,7 +66,7 @@ export const FormValidation: Story = {
 }
 
 // ── 垂直(測試專用)────────────────────────────────────────────────────
-// 標準圖與 agent-decision-card-validation-invariant 量它的欄位間距與錯誤字樣;讀者看設計規格「方向與控制元件對照」「狀態行為」。
+// 標準圖與 agent-decision-card-validation-invariant 量它的欄位間距與錯誤字樣;讀者看設計規格「方向與控制元件對照」與展示「建立與更新時的表單驗證」。
 
 // 一進頁停在剛離開必填欄位的樣子;開始輸入就收起錯誤,離開時再檢查(form-validation.spec.md「已出錯的欄位」)
 function PasswordField() {

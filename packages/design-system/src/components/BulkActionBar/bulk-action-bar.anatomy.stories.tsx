@@ -14,7 +14,7 @@ import { StatusInfoIcon } from '@/design-system/patterns/element-anatomy/status-
 // 只動說明頁的小標與說明文字,BulkActionBar 元件本身與各則範例的長相不動(user 2026-10-21「bulkactionbar原本就是正確正常的，你他媽不要給我改壞喔」
 // 講的是元件本身與範例 —— user 2026-11-15 更正 AI 把它讀成「整頁一律不動」)
 
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
@@ -85,7 +85,11 @@ export const Overview: Story = {
 
 export const Inspector: Story = {
   name: '元件檢閱器',
-  render: () => <InspectorInner />,
+  render: () => (
+    <ExampleSection title="改變選取數量" description="數字跟著選取總數變。歸零或按「清除選取」後，整列消失。">
+      <InspectorInner />
+    </ExampleSection>
+  ),
 }
 
 function InspectorInner() {
@@ -144,26 +148,9 @@ export const Accessibility: Story = {
         <TutorialList>
           <li>在操作列與清單的共同外層監聽 Esc，呼叫 <code>onClearSelection</code>，不要監聽整個頁面。清空後，若焦點仍在操作列，元件會將焦點還給進入前的控制項。</li>
           <li>工具列只停一次 Tab。左右鍵移動焦點，Home 和 End 前往首尾，不循環。</li>
+          <li>缺少權限時，保留停用的按鈕，用 <code>disabledReason</code> 說明所需權限，滑過或用方向鍵走到就看得到。到<StoryLink kind="Design System/Components/BulkActionBar/展示" name="表格的批次操作">表格的批次操作</StoryLink>按「⋯」，走到「刪除」看原因。</li>
           <li>提示列的句中連結是 <code>{'<Button variant="link" inline>'}</code>(原生 button),Tab 停得到、Enter / 空白觸發</li>
         </TutorialList>
-      </ExampleSection>
-
-      <ExampleSection
-        title="說明停用原因"
-        description={<>缺少權限時，保留停用的「刪除」按鈕。用 <code>disabledReason</code> 說明所需權限，滑過或用方向鍵聚焦就能查看。</>}
-      >
-        <div className="border border-divider rounded-md">
-          <BulkActionBar
-            selection={['a', 'b', 'c']}
-            actions={
-              <>
-                <Button variant="tertiary" size="md" startIcon={Archive}>封存</Button>
-                <Button variant="tertiary" size="md" startIcon={Trash2} disabled disabledReason="只有專案管理員可以刪除檔案">刪除</Button>
-              </>
-            }
-            onClearSelection={() => {}}
-          />
-        </div>
       </ExampleSection>
     </ExampleStack>
   ),

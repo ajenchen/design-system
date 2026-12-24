@@ -4,9 +4,8 @@ import { useState } from 'react'
 import { useArgs } from 'storybook/preview-api'
 import { Star, Tag as TagIcon } from 'lucide-react'
 import { Chip, ChipGroup } from './chip'
-import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { DocText, ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 type InspectorArgs = {
   type: 'single' | 'multiple'
@@ -30,19 +29,9 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection
-        title="Anatomy"
+        title="Props 速查"
         description={<>篩選選項放入 ChipGroup，指定 <code>type</code> 為 single 或 multiple。選項彼此以 <code>gap-2</code> 分開。獨立動作用 <code>variant="assist"</code>。文字維持一行，最寬到容器的寬度，放不下以「…」結尾。只有被截斷的，滑過或用鍵盤聚焦時才會顯示全文。</>}
       >
-        <ChipGroup type="multiple" defaultValue={['electronics', 'food']}>
-          <Chip value="electronics">電子產品</Chip>
-          <Chip value="furniture">家具</Chip>
-          <Chip value="food">食品</Chip>
-          <Chip value="clothing">服飾</Chip>
-          <Chip value="books">書籍</Chip>
-        </ChipGroup>
-      </ExampleSection>
-
-      <ExampleSection title="Props 速查">
         <DocTable>
             <thead><tr><Th>元件</Th><Th>主要 Props</Th></tr></thead>
             <tbody>
@@ -133,17 +122,25 @@ export const ColorMatrix: Story = {
     <ExampleStack>
       <ExampleSection title="各狀態的色彩" description={<>底色固定為 <code>--surface</code>，圖示跟隨文字變色。停用時即使已選取，也會移除選取色。</>}>
         <DocTable>
-            <thead><tr><Th>狀態</Th><Th>底色</Th><Th>邊框</Th><Th>文字與圖示</Th></tr></thead>
+            <thead><tr><Th>狀態</Th><Th>樣子</Th><Th>底色</Th><Th>邊框</Th><Th>文字與圖示</Th></tr></thead>
             <tbody>
               {[
-                ['未選取', '--border', '--fg-secondary'],
-                ['滑過未選取項目', '--border-hover', '--foreground'],
-                ['已選取', '--primary', '--primary'],
-                ['滑過已選取項目', '--primary-hover', '--primary-hover'],
-                ['停用', '--border', '--fg-disabled'],
-              ].map(([state, border, text]) => (
+                { state: '未選取', border: '--border', text: '--fg-secondary', sample: { selected: false, disabled: false } },
+                { state: '滑過未選取項目', border: '--border-hover', text: '--foreground', sample: null },
+                { state: '已選取', border: '--primary', text: '--primary', sample: { selected: true, disabled: false } },
+                { state: '滑過已選取項目', border: '--primary-hover', text: '--primary-hover', sample: null },
+                { state: '停用', border: '--border', text: '--fg-disabled', sample: { selected: false, disabled: true } },
+                { state: '已選取後停用', border: '--border', text: '--fg-disabled', sample: { selected: true, disabled: true } },
+              ].map(({ state, border, text, sample }) => (
                 <tr key={state}>
                   <Td>{state}</Td>
+                  <Td>
+                    {sample ? (
+                      <ChipGroup type="multiple" aria-label={state} defaultValue={sample.selected ? ['electronics'] : []}>
+                        <Chip value="electronics" disabled={sample.disabled}>電子產品</Chip>
+                      </ChipGroup>
+                    ) : '滑過上一列的選項'}
+                  </Td>
                   <Td><TokenCell token="--surface" /></Td>
                   <Td><TokenCell token={border} /></Td>
                   <Td><TokenCell token={text} /></Td>
@@ -151,35 +148,6 @@ export const ColorMatrix: Story = {
               ))}
             </tbody>
           </DocTable>
-      </ExampleSection>
-
-      <ExampleSection title="視覺並列對照" description="比較一般、已選、停用與已選後停用的差異。">
-        <div className="flex flex-wrap items-center gap-8 px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider">
-          <ExampleGroup align="start">
-            <SpecLabel mono>default</SpecLabel>
-            <ChipGroup type="multiple" defaultValue={[]}>
-              <Chip value="electronics">電子產品</Chip>
-            </ChipGroup>
-          </ExampleGroup>
-          <ExampleGroup align="start">
-            <SpecLabel mono>selected</SpecLabel>
-            <ChipGroup type="multiple" defaultValue={['electronics']}>
-              <Chip value="electronics">電子產品</Chip>
-            </ChipGroup>
-          </ExampleGroup>
-          <ExampleGroup align="start">
-            <SpecLabel mono>disabled</SpecLabel>
-            <ChipGroup type="multiple" defaultValue={[]}>
-              <Chip value="electronics" disabled>電子產品</Chip>
-            </ChipGroup>
-          </ExampleGroup>
-          <ExampleGroup align="start">
-            <SpecLabel mono>selected + disabled</SpecLabel>
-            <ChipGroup type="multiple" defaultValue={['electronics']}>
-              <Chip value="electronics" disabled>電子產品</Chip>
-            </ChipGroup>
-          </ExampleGroup>
-        </div>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -203,11 +171,6 @@ export const SizeMatrix: Story = {
               <tr><Td>Typography</Td><Td mono>text-body font-medium</Td><Td>14px 500 leading-compact</Td></tr>
             </tbody>
           </DocTable>
-        <ChipGroup type="single" defaultValue="all">
-          <Chip value="all">全部</Chip>
-          <Chip value="active">進行中</Chip>
-          <Chip value="done">已完成</Chip>
-        </ChipGroup>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -217,13 +180,6 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="篩選條件" description="滑過「新品」和已選取的「精選」，再按一下切換選取。停用的「下架」不會跟著變色，也不能選取。">
-        <ChipGroup type="multiple" aria-label="商品狀態" defaultValue={['featured']}>
-          <Chip value="new">新品</Chip>
-          <Chip value="featured">精選</Chip>
-          <Chip value="discontinued" disabled>下架</Chip>
-        </ChipGroup>
-      </ExampleSection>
       <ExampleSection title="失效的附件" description="附件不能開啟時，滑過或按 Tab 聚焦仍能讀到原因。">
         <Chip variant="assist" disabled disabledReason="寄件人已移除這份附件">商品報價單.pdf</Chip>
       </ExampleSection>

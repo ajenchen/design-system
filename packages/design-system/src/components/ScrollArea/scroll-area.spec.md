@@ -154,7 +154,7 @@ Radix primitive + 本 DS a11y 橋接:
 
 ScrollArea 是**捲動容器 primitive**,本身**無互動狀態**(見「邊界案例」段:無 disabled,內容捲動由瀏覽器原生處理)。唯一的 state 是「scrollbar visible / hidden」,但這由 Radix 依 overflow 自動偵測,非 consumer 或元件 prop 可控。重寫 StateBehavior 會讓 consumer 誤以為有 hover / focus / disabled prop 可切。orientation(水平 / 垂直 / 雙向)的結構變化由元件特有 `OrientationBehavior` own。
 
-對應 anatomy story:`Overview` + `Inspector`(含捲軸厚度與內距) + `ColorMatrix`(scrollbar track / thumb 色)+ `Accessibility` + 元件特有 `OrientationBehavior`。
+對應 anatomy story:`Overview`(含捲軸厚度與內距)+ `ColorMatrix`(scrollbar track / thumb 色)+ `Accessibility` + 元件特有 `OrientationBehavior`。
 
 ---
 

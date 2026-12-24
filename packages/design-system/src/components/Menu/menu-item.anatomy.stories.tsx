@@ -642,30 +642,26 @@ export const SizeMatrix = {
 
       {/* Avatar sizing */}
       <ExampleSection
-        title="頭像尺寸與對齊"
-        description="只要有一列同時放頭像和說明，整份選單都用大頭像。子選單獨立判斷。小頭像最多 24 px，對齊第一行。"
+        title="頭像尺寸"
+        description="只要有一列同時放頭像和說明，整份選單都用大頭像。子選單獨立判斷。"
       >
         <DocTable>
             <thead><tr>
               <Th>頭像用途</Th>
               {SIZES.map((sz) => <Th key={sz}>{sz}</Th>)}
-              <Th>前綴對齊</Th>
             </tr></thead>
             <tbody>
               <tr>
                 <Td>小頭像</Td>
                 {SIZES.map((sz) => <Td key={sz} mono>{AVATAR_SIZE.inline[sz]}px</Td>)}
-                <Td mono>一行文字高度</Td>
               </tr>
               <tr>
                 <Td>大頭像（快速找）</Td>
                 {SIZES.map((sz) => <Td key={sz} mono>{AVATAR_SIZE.block[sz]}px</Td>)}
-                <Td mono>名稱與說明的垂直中心</Td>
               </tr>
               <tr>
                 <Td>大頭像（閱讀）</Td>
                 {SIZES.map((sz) => <Td key={sz} mono>{AVATAR_SIZE.blockReading[sz]}px</Td>)}
-                <Td mono>名稱與說明的垂直中心</Td>
               </tr>
             </tbody>
           </DocTable>

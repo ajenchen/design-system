@@ -312,7 +312,7 @@ export const Inspector = {
 export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
-    <ExampleSection title="勾選與互動狀態" description="半選與全選共用底色，以橫槓和勾號區分。">
+    <ExampleSection title="勾選與互動狀態" description="半選與全選共用底色，以橫槓和勾號區分。停用時方框改用停用底色，仍看得出原本有沒有勾選。">
       <DocTable>
           <thead><tr><Th>State</Th>{INTERACTION_STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
           <tbody>
@@ -346,7 +346,7 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="方框、圖示與列高">
+      <ExampleSection title="方框與圖示">
         {/* Token comparison table */}
         <DocTable>
             <thead><tr>
@@ -371,31 +371,14 @@ export const SizeMatrix = {
                   })}
                 </tr>
               ))}
-            </tbody>
-          </DocTable>
-
-        {/* Visual preview: unchecked + checked per size */}
-      </ExampleSection>
-      <ExampleSection title="預覽">
-        <DocTable align="middle">
-            <thead><tr>
-              <Th>Size</Th>
-              <Th>Unchecked</Th>
-              <Th>Checked</Th>
-              <Th>label prop</Th>
-            </tr></thead>
-            <tbody>
-              {SIZES.map((sz) => (
-                <tr key={sz}>
-                  <Td mono>{sz}</Td>
-                  <Td><Checkbox size={sz} aria-label={`${sz} 尺寸未勾選 Checkbox`} /></Td>
-                  <Td><Checkbox size={sz} defaultChecked aria-label={`${sz} 尺寸已勾選 Checkbox`} /></Td>
-                  <Td>
-                    {/* 公開 API:`<Checkbox label>` 內部自動包 SelectionItem + wire id/htmlFor(selection-item.spec.md 禁裸用) */}
-                    <Checkbox size={sz} defaultChecked label="接收通知" />
-                  </Td>
-                </tr>
-              ))}
+              <tr>
+                <Td>未勾選</Td>
+                {SIZES.map((sz) => <Td key={sz}><Checkbox size={sz} aria-label={`${sz} 尺寸未勾選 Checkbox`} /></Td>)}
+              </tr>
+              <tr>
+                <Td>已勾選，附標籤</Td>
+                {SIZES.map((sz) => <Td key={sz}><Checkbox size={sz} defaultChecked label="接收通知" /></Td>)}
+              </tr>
             </tbody>
           </DocTable>
       </ExampleSection>
@@ -411,14 +394,6 @@ export const StateBehavior = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="停用時保留勾選結果" description="方框改用停用底色，勾號與橫槓仍可辨識。">
-        <CheckboxGroup aria-label="匯出報表">
-          <Checkbox label="全選" disabled checked="indeterminate" />
-          <Checkbox label="銷售明細" disabled checked />
-          <Checkbox label="退貨明細" disabled />
-        </CheckboxGroup>
-      </ExampleSection>
-
       {/* Vertical Group */}
       <ExampleSection title="直排列距" description="列距來自每列的上下內距，各為欄位高度減去一行文字高度後的一半。外層不用加間距。">
         <div className="flex gap-8 max-md:flex-wrap">
@@ -447,7 +422,7 @@ export const StateBehavior = {
 
       {/* Multiline alignment */}
       <ExampleSection title="換行後仍對齊首行中心">
-        <CheckboxGroup aria-label="活動通知" className="max-w-sm">
+        <CheckboxGroup aria-label="活動通知" className="max-w-56">
           <Checkbox label="活動前一天寄送提醒" />
           <Checkbox label="活動地點或報到時間異動時，同時寄送電子郵件和簡訊" />
           <Checkbox label="活動結束後寄送講義" description="僅提供講師授權分享的檔案" />

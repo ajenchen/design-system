@@ -47,7 +47,7 @@
  *         同結構同高、等距、筆距 = tight / loose、每筆有框或帶只放圖示的動作鈕(尾端「加一筆」同筆距算最後一筆)= 一串條目;列裡有看得見的 label
  *         (表單欄位 / 設定列 / 勾選群組的選項;列本身是 <label> 也算)不算,開關 / 勾選 / 單選鈕不算「只放圖示的動作鈕」(BL-082 ③)。量到「像清單 / 條目卻沒走那條規則」→ 紅(沒標記的清單另點名缺標記)。
  *         守門列 GUARDS:已定義的情境(DataTable 篩選面板、欄位顯示面板、+N 清單、AI 面板決策卡、Coachmark、Popover 設計原則「進階篩選」「欄位顯示」(2026-11-29 起只剩 Popover 版)、
- *         Popover 設計規格「元件總覽」「元件檢閱器」的依狀態篩選;每列的出處分清楚哪一句是 user 原話、哪一句是規格 / 協調者判)
+ *         Popover 設計規格「元件檢閱器」的依狀態篩選;每列的出處分清楚哪一句是 user 原話、哪一句是規格 / 協調者判)
  *         頂 / 底的值固定,值一變就紅、範例換了對不到也紅。--compare=<json>:同一次量測裡新舊判法(judgeRow legacy)一起算、寫出判得不同的每一筆。
  *         對照組:--selftest 判定表 visualRole 13 格 + 判定 / 守門列;真建置 ο(Command 清單拿掉標記仍認得出、紅「應 0…缺標記」;再拿掉 role 照樣認得出,舊判法認不出、當一般元素要 48)、
  *         π(手寫三筆「檔名 + 移除鈕」+ footer → 紅,舊判法綠;底改筆距 → 綠)、ρ(三個表單欄位 + footer、勾選群組 → 不誤判、綠)、
@@ -969,12 +969,11 @@ export const GUARDS = [
   { key: 'popover-principles-column-visibility', story: 'design-system-components-popover-設計原則--visual-alignment-rule', pick: { trigger: '欄位顯示', header: '欄位顯示', container: BODY }, want: POPOVER_MD(0, 0),
     source: 'Popover 設計原則的欄位顯示 = 自帶內距的清單 → 頂 0、底 0(layoutSpace.spec.md 規則 2 開頭 / 規則 4 表 unbounded 列;overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列」(2026-09-17 user 拍板));user 2026-11-28 原話同上一列' },
   // 2026-11-29 拿掉同一則的 Dialog 版欄位顯示(user 在審核頁:「我覺得這個範例很不切實際看是那拿掉還是怎樣，不會有人把這種快捷篩選做成這種這麼厚重又難以開開關關的 modal 吧？通常這種情境都還是以popover元件比較常見吧？」)→ 守門列跟著拿掉
-  // Popover 設計規格「元件總覽」(點「狀態:…」開)與「元件檢閱器」(一開就開著)的「依狀態篩選」:浮層的主體是一份可選清單 → Command 勾選清單 → 頂 0、底 0
-  // (2026-11-29 起兩則與展示 / 設計原則共用 stories-helpers/scene/status-filter-popover.tsx;之前是設計規格自己一份「依類型篩選」,觸發鈕「篩選設定」)
-  { key: 'popover-spec-overview-type-filter', story: 'design-system-components-popover-設計規格--overview', pick: { trigger: '狀態:', header: '依狀態篩選', container: BODY }, want: POPOVER_MD(0, 0),
-    source: 'overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列」(2026-09-17 user 拍板)+ layoutSpace.spec.md 規則 4 表 unbounded 列;這類浮層不得變 48(協調者 2026-11-28 判機械落地)' },
+  // Popover 設計規格「元件檢閱器」(一開就開著)的「依狀態篩選」:浮層的主體是一份可選清單 → Command 勾選清單 → 頂 0、底 0
+  // (2026-12-24 起元件總覽只留部位清單,不再放同一顆觸發鈕)
+  // (2026-11-29 起跟展示 / 設計原則共用 stories-helpers/scene/status-filter-popover.tsx;之前是設計規格自己一份「依類型篩選」,觸發鈕「篩選設定」)
   { key: 'popover-spec-inspector-type-filter', story: 'design-system-components-popover-設計規格--inspector', pick: { header: '依狀態篩選', container: BODY }, want: POPOVER_MD(0, 0),
-    source: '同上一列(元件檢閱器與元件總覽共用同一份 StatusFilterPopover)' },
+    source: 'overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列」(2026-09-17 user 拍板)+ layoutSpace.spec.md 規則 4 表 unbounded 列;這類浮層不得變 48(協調者 2026-11-28 判機械落地)' },
 ]
 
 /** 新舊判法比對(同一份量測):角色、期望值、量到的值、紅綠任一不同就列出;每一筆附量畫面判看到的那一串(tailRun),供逐則寫原因。 */

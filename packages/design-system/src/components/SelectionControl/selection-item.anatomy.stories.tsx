@@ -64,11 +64,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="選項列結構" description="選項控件在最前方，圖示或頭像放在控件與文字之間。單行列高對齊同尺寸的 Input。">
-        <Checkbox defaultChecked icon={Mail} label="讀取電子郵件地址" description="用於寄送登入通知" />
-      </ExampleSection>
-
-      <ExampleSection title="各部位的排列">
+      <ExampleSection title="各部位的排列" description="選項控件在最前方，圖示或頭像放在控件與文字之間。單行列高對齊同尺寸的 Input。">
         <DocTable aria-label="各部位的排列表">
             <thead>
               <tr>

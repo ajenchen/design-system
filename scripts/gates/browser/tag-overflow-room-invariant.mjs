@@ -100,6 +100,7 @@ export const STORIES = Object.freeze([
   'design-system-components-combobox-設計規格--inspector',
   'design-system-components-combobox-設計規格--size-matrix',
   'design-system-components-combobox-設計規格--state-behavior',
+  'design-system-components-combobox-設計規格--tag-layout-probe',
   'design-system-components-combobox-設計原則--usage-guidance',
   'design-system-components-combobox-設計原則--wrap-rule',
   'design-system-components-peoplepicker-設計原則--usage-guidance',
@@ -112,7 +113,7 @@ export const STORIES = Object.freeze([
   // AgentPanel 輸入盒附件列(與 Combobox 同一份 OverflowTagList)
   'design-system-components-agentpanel-展示--attachments',
   'design-system-components-agentpanel-展示--resizable-width',
-  'design-system-components-agentpanel-設計規格--overview',
+  'design-system-components-agentpanel-設計規格--attachment-room',
   // 內部元件層(OverflowIndicator 的 Combobox 範例、SelectMenu 多選)—— 2026-10-13 第一次用 import 圖上界全掃時才找到
   'design-system-internal-overflowindicator-展示--combobox-tag-overflow',
   'design-system-components-selectmenu-展示--multi-select',

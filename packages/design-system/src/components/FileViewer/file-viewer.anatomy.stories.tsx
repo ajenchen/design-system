@@ -45,13 +45,12 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="檢視器的四個區域" description="開啟後，工具列固定在上方，檔案填滿剩餘空間。按 I 展開右側資訊面板，多檔瀏覽時可在下方加上縮圖列。">
+      <ExampleSection title="檢視器的四個區域" description="開啟後，工具列固定在上方，檔案填滿剩餘空間。資訊面板在右側，縮圖列在下方。">
         <DocTable>
             <thead>
               <tr>
                 <Th>區塊</Th>
                 <Th>條件</Th>
-                <Th>尺寸與樣式</Th>
                 <Th>作用</Th>
               </tr>
             </thead>
@@ -59,26 +58,22 @@ export const Overview: Story = {
               <tr>
                 <Td mono>工具列</Td>
                 <Td>永遠顯示</Td>
-                <Td mono>--chrome-header-height, bg-surface-raised, border-b</Td>
                 <Td>顯示檔名，依序放置縮放、資訊、下載與關閉。</Td>
               </tr>
               <tr>
                 <Td mono>檢視區</Td>
                 <Td>永遠顯示</Td>
-                <Td mono>flex-1</Td>
                 <Td>顯示目前檔案，左右兩側放換檔箭頭。</Td>
               </tr>
               <tr>
                 <Td mono>資訊面板</Td>
                 <Td mono>infoOpen === true</Td>
-                <Td mono>w-80 shrink-0, border-l</Td>
-                <Td>包含說明欄和檔案資料，預設收起。</Td>
+                <Td>包含說明欄和檔案資料，預設收起。按 I 或點資訊按鈕切換。</Td>
               </tr>
               <tr>
                 <Td mono>縮圖列</Td>
                 <Td mono>showFilmstrip && files.length &gt; 1</Td>
-                <Td mono>h-24, bg-surface-raised, border-t, pt-px</Td>
-                <Td>水平捲動，可直接跳到指定檔案。</Td>
+                <Td>可直接跳到指定檔案。放不下時可以左右捲動，換檔後目前的縮圖會捲到中間。</Td>
               </tr>
             </tbody>
           </DocTable>
@@ -209,12 +204,6 @@ export const Inspector: Story = {
             <DocText>只有一個檔案時，縮圖與換檔箭頭都會隱藏。按 I 讀取或編輯說明，修改只保留在這個頁面。</DocText>
           </ExampleGroup>
         </ExampleSection>
-
-        <ExampleSection
-          title="設定結果"
-          description={<>{files.length} 個檔案，{showFilmstrip && files.length > 1 ? '顯示縮圖列' : '隱藏縮圖列'}，
-            {readOnly ? '說明唯讀' : '可編輯說明'}，{allowDownload ? '顯示下載按鈕' : '隱藏下載按鈕'}。</>}
-        />
       </ExampleStack>
     )
   },
@@ -461,7 +450,7 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="圖片縮放與平移">
+      <ExampleSection title="圖片縮放與平移" description="放大、縮小、回到 100% 和符合頁面的按鍵，見下方「快捷鍵與畫面操作」。">
         <DocTable>
             <thead>
               <tr>
@@ -477,24 +466,9 @@ export const StateBehavior: Story = {
                 <Td>圖片載入後自動置中，調整到符合頁面的比例。</Td>
               </tr>
               <tr>
-                <Td>放大</Td>
-                <Td mono>+ / = 鍵 / ＋ 按鈕</Td>
-                <Td>往上選一級，預設比例為 10、25、50、75、100、125、150、200、400%。</Td>
-              </tr>
-              <tr>
-                <Td>縮小</Td>
-                <Td mono>- 鍵 / − 按鈕</Td>
-                <Td>往下選一級。</Td>
-              </tr>
-              <tr>
                 <Td>連續縮放</Td>
                 <Td mono>滾輪或輸入百分比</Td>
                 <Td>可使用預設級距之外的比例。滾輪一格約縮放 3%。</Td>
-              </tr>
-              <tr>
-                <Td>原始尺寸</Td>
-                <Td mono>0 鍵</Td>
-                <Td>回到 100%。</Td>
               </tr>
               <tr>
                 <Td>切換比例</Td>
@@ -502,9 +476,9 @@ export const StateBehavior: Story = {
                 <Td>目前比例與符合頁面相差不到 5 個百分點時放到 100%，其他情況回到符合頁面。</Td>
               </tr>
               <tr>
-                <Td>符合頁面或寬度</Td>
-                <Td mono>F 鍵或縮放選單</Td>
-                <Td>F 讓整張圖片完整可見。要填滿寬度，從選單選擇符合寬度。</Td>
+                <Td>符合寬度</Td>
+                <Td mono>縮放選單</Td>
+                <Td>圖片填滿檢視區的寬度。</Td>
               </tr>
               <tr>
                 <Td>平移</Td>
@@ -535,16 +509,6 @@ export const StateBehavior: Story = {
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <Td>資訊面板</Td>
-                <Td mono>infoOpen === true</Td>
-                <Td>預設收起。按 I 或點資訊按鈕切換。</Td>
-              </tr>
-              <tr>
-                <Td>縮圖列</Td>
-                <Td mono>showFilmstrip && files.length &gt; 1</Td>
-                <Td>單檔自動隱藏。放不下時可以左右捲動，換檔後目前的縮圖會捲到中間。</Td>
-              </tr>
               <tr>
                 <Td>換檔箭頭</Td>
                 <Td mono>files.length &gt; 1</Td>
@@ -595,7 +559,7 @@ export const StateBehavior: Story = {
               </tr>
               <tr>
                 <Td mono>+ / =</Td>
-                <Td>放大一級</Td>
+                <Td>放大一級，預設比例為 10、25、50、75、100、125、150、200、400%</Td>
                 <Td mono>capabilities.zoom</Td>
                 <Td>工具列「放大」、縮放選單的百分比</Td>
               </tr>
@@ -613,7 +577,7 @@ export const StateBehavior: Story = {
               </tr>
               <tr>
                 <Td mono>F</Td>
-                <Td>符合頁面</Td>
+                <Td>符合頁面，讓整張圖片完整可見</Td>
                 <Td mono>capabilities.zoom</Td>
                 <Td>縮放選單「符合頁面」</Td>
               </tr>

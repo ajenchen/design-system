@@ -24,7 +24,7 @@ const P = { A: 'Alan Chen', B: 'Betty Wu', C: 'Charlie Lee' } as const
 const P_SRC = { A: demoPersonPhoto(P.A, 48), B: demoPersonPhoto(P.B, 48), C: demoPersonPhoto(P.C, 48) } as const
 import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/OverflowIndicator/設計規格',
@@ -101,11 +101,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="計數與預覽" description={<><code>count</code> 是未顯示的項目數。滑過或聚焦計數時，<code>HoverCard</code> 會顯示傳入的 <code>children</code>。</>}>
-        <WithVisibleItems shape="tag" size="md" count={3} />
-      </ExampleSection>
-
-      <ExampleSection title="結構">
+      <ExampleSection title="結構" description={<>接在頭像或標籤後面的樣子，見<StoryLink kind="Design System/Internal/OverflowIndicator/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>。</>}>
         <DocTable aria-label="OverflowIndicator 結構表">
             <thead>
               <tr>
@@ -172,7 +168,7 @@ export const Overview: Story = {
                 <Td mono>children</Td>
                 <Td mono>ReactNode</Td>
                 <Td>—(必填)</Td>
-                <Td>HoverCard 內展開的隱藏內容</Td>
+                <Td>滑過或聚焦計數時，在 HoverCard 裡展開的隱藏內容。比畫面高時在卡片裡捲動。</Td>
               </tr>
               <tr>
                 <Td mono>className</Td>
@@ -229,14 +225,16 @@ function OverflowInspector() {
           </div>
         </ExampleSection>
 
-        <ExampleSection title="尺寸藍圖">
+        <ExampleSection title="規格">
           <DocTable>
             <tbody>
-              <tr><Th scope="row">設定</Th><Td><code>shape={shape}</code>、<code>size={size}</code></Td></tr>
-              <tr><Th scope="row">觸發器</Th><Td>{shape === 'circle' ? <>正圓，寬高都是 {spec.heightPx}px；10 個以上寫 <code>9+</code></> : <>高 {spec.heightPx}px，寬度隨數字變；照實寫 <code>+{count}</code></>}</Td></tr>
-              <tr><Th scope="row">字級</Th><Td><code>{textClass}</code>（{textPx}px，{shape} shape）</Td></tr>
-              <tr><Th scope="row">展開內容</Th><Td><code>HoverCardContent</code> 使用 dark tooltip surface；清單以 <code>flex-wrap gap-1 p-2 max-w-[280px]</code> 收斂</Td></tr>
-              <tr><Th scope="row">互動</Th><Td>滑鼠移入或鍵盤聚焦觸發器後，列出每一個收起的項目；比畫面高時在卡片裡捲動</Td></tr>
+              <tr><Th scope="row">寬高</Th><Td>{shape === 'circle' ? <>寬高都是 {spec.heightPx}px</> : <>高 {spec.heightPx}px，寬度隨數字變</>}</Td></tr>
+              <tr><Th scope="row">寫法</Th><Td>{shape === 'circle' ? <>10 個以上寫 <code>9+</code></> : <>照實寫 <code>+{count}</code></>}</Td></tr>
+              <tr><Th scope="row">字級</Th><Td><code>{textClass}</code>（{textPx}px）</Td></tr>
+              <tr><Th scope="row">底色</Th><Td><TokenCell token="--secondary" display={shape === 'circle' ? '--secondary(內層圓)' : 'tagVariants neutral (--secondary)'} /></Td></tr>
+              <tr><Th scope="row">圓角</Th><Td><code>{shape === 'circle' ? 'rounded-full' : 'rounded-md'}</code></Td></tr>
+              <tr><Th scope="row">展開前等待</Th><Td><code>MOTION_DELAY_PLAIN_MS</code>（500ms）</Td></tr>
+              <tr><Th scope="row">收起前等待</Th><Td><code>MOTION_DELAY_CLOSE_MS</code>（200ms）</Td></tr>
             </tbody>
           </DocTable>
         </ExampleSection>
@@ -262,37 +260,6 @@ function OverflowInspector() {
             <Slider min={1} max={HIDDEN_LABELS.length} value={[count]} onValueChange={(v) => setCount(v[0] ?? 1)} aria-label="調整隱藏項目數量" />
             <SpecLabel as="p">隱藏 {count} 項</SpecLabel>
           </ExampleGroup>
-        </ExampleSection>
-
-        <ExampleSection title="Inspect">
-          <DocTable>
-            <tbody>
-              <tr>
-                <Td mono>height</Td>
-                <Td mono>{spec.heightPx}px</Td>
-              </tr>
-              <tr>
-                <Td mono>font-size</Td>
-                <Td mono>{textClass} · {textPx}px</Td>
-              </tr>
-              <tr>
-                <Td mono>bg</Td>
-                <Td><TokenCell token="--secondary" display={shape === 'circle' ? '--secondary(內層圓)' : 'tagVariants neutral (--secondary)'} /></Td>
-              </tr>
-              <tr>
-                <Td mono>rounded</Td>
-                <Td mono>{shape === 'circle' ? 'rounded-full' : 'rounded-md'}</Td>
-              </tr>
-              <tr>
-                <Td mono>openDelay</Td>
-                <Td><code>MOTION_DELAY_PLAIN_MS</code>（500ms）</Td>
-              </tr>
-              <tr>
-                <Td mono>closeDelay</Td>
-                <Td><code>MOTION_DELAY_CLOSE_MS</code>（200ms）</Td>
-              </tr>
-            </tbody>
-          </DocTable>
         </ExampleSection>
       </ExampleStack>
     </div>

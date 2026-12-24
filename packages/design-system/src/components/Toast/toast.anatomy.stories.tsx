@@ -35,11 +35,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="觸發通知" description={<>在應用程式根層放一個 <code>{'<Toaster />'}</code>。操作完成後呼叫 <code>toast()</code>，預設在視窗右下角顯示，寬 360px。視窗窄到 600px 以下時改成滿寬。它對齊整個視窗，不會避開側邊面板。</>}>
-        <Button variant="tertiary" onClick={() => toast({ variant: 'success', title: '專案已儲存', description: '變更已同步至雲端' })}>
-          儲存專案
-        </Button>
-      </ExampleSection>
+      <ExampleSection title="擺放位置與寬度" description={<>在應用程式根層放一個 <code>{'<Toaster />'}</code>。操作完成後呼叫 <code>toast()</code>，預設在視窗右下角顯示，寬 360px。視窗窄到 600px 以下時改成滿寬。它對齊整個視窗，不會避開側邊面板。</>} />
 
       <ExampleSection title="通知參數（ToastOptions）">
         <DocTable>
@@ -69,7 +65,6 @@ export const Overview: Story = {
             </tbody>
           </DocTable>
       </ExampleSection>
-      <Toaster />
     </ExampleStack>
   ),
 }
@@ -163,23 +158,6 @@ export const ColorMatrix: Story = {
         <ExampleCaption>neutral/success 的 bg + data-theme 在同一層,因為 <code>bg-surface-raised</code> 需要跟 data-theme 一起翻轉。</ExampleCaption>
         </ExampleGroup>
       </ExampleSection>
-
-      <ExampleSection title="預覽各類通知">
-        <div className="flex flex-wrap gap-2">
-          {([
-            { variant: 'neutral', label: 'neutral', title: '已複製到剪貼簿', description: '連結已加入剪貼簿' },
-            { variant: 'info', label: 'info', title: '有新版本可用', description: '重新整理即可套用更新' },
-            { variant: 'success', label: 'success', title: '訂單已寄送', description: '預計 3 個工作天送達' },
-            { variant: 'warning', label: 'warning', title: '連線不穩', description: '部分變更可能尚未同步' },
-            { variant: 'error', label: 'error', title: '匯入失敗', description: '檔案格式不符,請改用 CSV' },
-          ] as const).map(({ variant, label, title, description }) => (
-            <Button key={variant} variant="tertiary" size="sm" onClick={() => toast({ variant, title, description })}>
-              {label}
-            </Button>
-          ))}
-        </div>
-        <Toaster />
-      </ExampleSection>
     </ExampleStack>
   ),
 }
@@ -194,7 +172,8 @@ export const StateBehavior: Story = {
             <tbody>
               <tr><Td mono>進場</Td><Td mono>toast()</Td><Td>由下往上滑入 + fade-in + stacking shift</Td><Td mono>~400ms(sonner 內建)</Td></tr>
               <tr><Td mono>自動關閉</Td><Td><code>duration</code> 到期</Td><Td>fade-out + 往下滑出</Td><Td mono>duration ?? (action ? 10000 : 4000) ms</Td></tr>
-              <tr><Td mono>手動 dismiss</Td><Td>X button / 向右或向下滑動</Td><Td>立即 fade-out。按 X 或向下滑動會往下滑出，向右滑動則往右滑出</Td><Td mono>滑動 ≥ 45px 或速度夠快(velocity {'>'} 0.11)</Td></tr>
+              <tr><Td mono>手動 dismiss</Td><Td>X button / 向右或向下滑動</Td><Td>立即 fade-out，往滑動的方向滑出，按 X 則往下。滑得不夠遠會彈回原位</Td><Td mono>滑動 ≥ 45px 或速度夠快(velocity {'>'} 0.11)</Td></tr>
+              <tr><Td mono>按下動作後關閉</Td><Td>按動作按鈕</Td><Td>先執行 <code>action.onClick</code>，再關閉原通知，避免重複執行</Td><Td>—</Td></tr>
               <tr><Td mono>Pause on hover</Td><Td>Hover 任一 toast</Td><Td>暫停倒數，移開後繼續</Td><Td mono>sonner 預設開啟</Td></tr>
             </tbody>
           </DocTable>
@@ -212,32 +191,6 @@ export const StateBehavior: Story = {
           }}
         >
           依序收到四則通知
-        </Button>
-      </ExampleSection>
-
-      <ExampleSection title="拖曳關閉" description="把右下角的通知往右或往下拖，就會關閉。拖得不夠遠會彈回原位。">
-        <Button
-          variant="tertiary"
-          onClick={() => toast({ variant: 'neutral', title: '報表已匯出', description: '「Q3 營收報表.csv」已下載' })}
-        >
-          匯出報表
-        </Button>
-      </ExampleSection>
-
-      <ExampleSection title="按下動作後關閉" description={<>按「復原」會先執行 <code>action.onClick</code>，再關閉原通知，避免重複執行。</>}>
-        <Button
-          variant="tertiary"
-          onClick={() => toast({
-            variant: 'success',
-            title: '已刪除 3 則訊息',
-            description: '訊息已移至「已刪除」',
-            action: {
-              label: '復原',
-              onClick: () => toast({ variant: 'info', title: '已復原' }),
-            },
-          })}
-        >
-          刪除 3 則訊息
         </Button>
       </ExampleSection>
       <Toaster />

@@ -8,7 +8,7 @@ import { AccountMenu } from './account-menu'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { fn } from 'storybook/test'
 import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<typeof AccountMenu> = {
   title: 'Design System/Components/AccountMenu/設計規格',
@@ -28,16 +28,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack className="max-w-3xl">
-      <ExampleSection title="帳號入口" description="頭像按鈕固定為 24px，選單預設與按鈕右緣對齊。開啟後先顯示 user.name。">
-        <AccountMenu
-          user={DEMO_USER}
-          onViewProfile={fn().mockName('個人資料')}
-          onOpenSettings={fn().mockName('設定')}
-          onSignOut={fn().mockName('登出')}
-        />
-      </ExampleSection>
-
-      <ExampleSection title="固定結構">
+      <ExampleSection title="固定結構" description={<>頭像按鈕固定為 24px，選單預設與按鈕右緣對齊。開啟後先顯示 user.name。到<StoryLink kind="Design System/Components/AccountMenu/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>打開選單對照。</>}>
         <DocTable>
             <thead><tr><Th>部位</Th><Th>設定</Th><Th>作用</Th></tr></thead>
             <tbody>

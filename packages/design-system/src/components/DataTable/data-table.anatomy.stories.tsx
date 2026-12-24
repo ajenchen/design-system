@@ -13,7 +13,7 @@ import { DataTable } from './data-table'
 import type { SelectOption } from '@/design-system/components/Select/select'
 import './column-types'
 import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import type { ProductRow as Product } from '@/design-system/stories-helpers/data/product-catalog'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -54,37 +54,22 @@ const CATEGORY_OPTIONS = [
 
 export const Overview: Story = {
   name: '元件總覽',
-  render: () => {
-    const col = createDataTableColumnHelper<Product>()
-    const columns = [
-      col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 } }),
-      col.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, width: 140 } }),
-      col.accessor('stock', { header: 'Stock', meta: { type: 'select', options: STATUS_OPTIONS, width: 140 } }),
-      col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 120 } }),
-      col.accessor('available', { header: 'Available', meta: { type: 'boolean', width: 100 } }),
-      col.accessor('launchDate', { header: 'Launch', meta: { type: 'date', width: 140 } }),
-    ]
-
-    return (
-      <ExampleStack>
-        <ExampleSection title="表格結構" description="一列代表一件商品。從左到右可核對品名、分類、庫存、單價、供貨狀態與上架日期。">
-          <DataTable columns={columns} data={SAMPLE_DATA} maxHeight="none" />
-        </ExampleSection>
-
-        <ExampleSection title="各區行為">
-          <DocTable>
-              <thead><tr><Th>區域</Th><Th>行為</Th><Th>相關設定</Th></tr></thead>
-              <tbody>
-                <tr><Td>表頭</Td><Td>和表身共用捲動區。上下捲動時，表頭固定在頂端。</Td><Td mono>maxHeight</Td></tr>
-                <tr><Td>資料列</Td><Td>以標準列高為起點，內容換行時整列一起長高。</Td><Td mono>size / standardRowHeight</Td></tr>
-                <tr><Td>儲存格</Td><Td>依欄位類型決定格式、對齊方式與編輯器。</Td><Td mono>meta.type / meta.editable</Td></tr>
-                <tr><Td>釘選欄</Td><Td>左右捲動時，保留兩側指定的欄位。空間不足時會自動解除釘選。</Td><Td mono>pinnedLeftColumns / pinnedRightColumns</Td></tr>
-              </tbody>
-            </DocTable>
-        </ExampleSection>
-      </ExampleStack>
-    )
-  },
+  render: () => (
+    <ExampleSection
+      title="表格結構"
+      description={<>表格分成四個區域，各由右欄的設定控制。逐項切換設定，看<StoryLink kind="Design System/Components/DataTable/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>。</>}
+    >
+      <DocTable>
+        <thead><tr><Th>區域</Th><Th>行為</Th><Th>相關設定</Th></tr></thead>
+        <tbody>
+          <tr><Td>表頭</Td><Td>和表身共用捲動區。上下捲動時，表頭固定在頂端。</Td><Td mono>maxHeight</Td></tr>
+          <tr><Td>資料列</Td><Td>以標準列高為起點，內容換行時整列一起長高。</Td><Td mono>size / standardRowHeight</Td></tr>
+          <tr><Td>儲存格</Td><Td>依欄位類型決定格式、對齊方式與編輯器。</Td><Td mono>meta.type / meta.editable</Td></tr>
+          <tr><Td>釘選欄</Td><Td>左右捲動時，保留兩側指定的欄位。空間不足時會自動解除釘選。</Td><Td mono>pinnedLeftColumns / pinnedRightColumns</Td></tr>
+        </tbody>
+      </DocTable>
+    </ExampleSection>
+  ),
 }
 
 // ── Inspector ─────────────────────────────────────────────────────────────

@@ -20,15 +20,6 @@ import { Toaster, toast } from '@/design-system/components/Toast/toast'
 
 // 範例裡的按鈕做它說的那件事(稽核 L020;user 2026-09-08 F-S2 看得到的按鈕都要能動)
 const done = (title: string) => () => toast({ variant: 'success', title })
-const copyInviteLink = async () => {
-  try {
-    await navigator.clipboard.writeText('https://app.example.com/invite/acme-design')
-    toast({ variant: 'neutral', title: '邀請連結已複製' })
-  } catch {
-    toast({ variant: 'error', title: '無法存取剪貼簿,請改從瀏覽器網址列複製' })
-  }
-}
-
 type InspectorArgs = {
   iconKey: 'none' | 'Inbox' | 'Search' | 'FileText' | 'FolderOpen' | 'Bell' | 'Users'
   title: string
@@ -61,19 +52,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="空狀態結構" description="說明必填。圖示、標題和動作可依情境省略。">
-        <div className="border border-border rounded-md px-[var(--layout-space-loose)]">
-          <Empty
-            placement="framed"
-            icon={Users}
-            title="還沒有團隊成員"
-            description="把邀請連結傳給同事，加入後名單就會顯示在這裡。"
-            action={<Button variant="primary" onClick={copyInviteLink}>複製邀請連結</Button>}
-          />
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="內容與間距">
+      <ExampleSection title="內容與間距" description="說明必填。圖示、標題和動作可依情境省略。">
         <DocTable>
             <thead><tr><Th>Slot</Th><Th>可選</Th><Th>Typography</Th><Th>上方間距</Th></tr></thead>
             <tbody>

@@ -5,7 +5,8 @@
 //   StateBehavior N/A — 不能互動,只有出現與拿掉兩種;什麼時候關掉脈動在 Accessibility。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Skeleton } from './skeleton'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Skeleton/設計規格',
@@ -17,26 +18,37 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <ExampleStack>
-      <ExampleSection title="底色與形狀" description={<>預設為 <code>bg-muted</code>、<code>rounded-md</code> 和 <code>animate-pulse</code>。用 <code>className</code> 指定寬高，必要時覆寫圓角。</>}>
-        <Skeleton className="h-4 w-48" />
-      </ExampleSection>
-      <ExampleSection title="圓形頭像" description={<>寬高相同，使用 <code>h-10 w-10 rounded-full</code> 預留 40px。</>}>
-        <Skeleton className="h-10 w-10 rounded-full" />
-      </ExampleSection>
-      <ExampleSection title="可伸縮的段落" description={<>前兩行用 <code>w-full</code> 隨容器伸縮，最後一行用 <code>w-3/4</code> 留出行尾。</>}>
-        <div className="flex flex-col gap-2 max-w-md">
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-3/4" />
-        </div>
-      </ExampleSection>
-      <ExampleSection title="封面或圖片" description={<>用 <code>h-32 w-full</code> 留出和圖片一樣的高度，圖片出現時，下方的內容不會移動。</>}>
-        <div className="max-w-md">
-          <Skeleton className="h-32 w-full" />
-        </div>
-      </ExampleSection>
-    </ExampleStack>
+    <ExampleSection title="底色與形狀" description={<>預設為 <code>bg-muted</code>、<code>rounded-md</code> 和 <code>animate-pulse</code>。用 <code>className</code> 指定寬高，必要時覆寫圓角。</>}>
+      <DocTable aria-label="Skeleton 形狀表" align="middle">
+        <thead><tr><Th>用在哪</Th><Th>className</Th><Th>預覽</Th><Th>說明</Th></tr></thead>
+        <tbody>
+          <tr>
+            <Td>圓形頭像</Td>
+            <Td mono>h-10 w-10 rounded-full</Td>
+            <Td><div className="w-60"><Skeleton className="h-10 w-10 rounded-full" /></div></Td>
+            <Td>寬高相同，預留 40px。</Td>
+          </tr>
+          <tr>
+            <Td>段落</Td>
+            <Td mono>h-4 w-full，最後一行 h-4 w-3/4</Td>
+            <Td>
+              <div className="flex w-60 flex-col gap-2">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-3/4" />
+              </div>
+            </Td>
+            <Td>隨容器伸縮，最後一行留出行尾。</Td>
+          </tr>
+          <tr>
+            <Td>封面或圖片</Td>
+            <Td mono>h-32 w-full</Td>
+            <Td><div className="w-60"><Skeleton className="h-32 w-full" /></div></Td>
+            <Td>和圖片一樣高，圖片出現時，下方的內容不會移動。</Td>
+          </tr>
+        </tbody>
+      </DocTable>
+    </ExampleSection>
   ),
 }
 

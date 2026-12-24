@@ -1,5 +1,6 @@
 // @anatomy-rationale: (2026-12-23 複查)
-//   SizeMatrix N/A — 捲軸只有一種厚度、沒有尺寸可選,10px 與內距寫在 Inspector 的說明與部位表。
+//   Inspector N/A — 沒有可以切換的條件,部位、尺寸與樣式在 Overview 的部位表。
+//   SizeMatrix N/A — 捲軸只有一種厚度、沒有尺寸可選,10px 與內距寫在 Overview 的說明與部位表。
 //   StateBehavior N/A — 沒有可以切換的狀態:滑塊變深在 ColorMatrix,捲動方向與捲軸何時出現在 OrientationBehavior。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ScrollArea, ScrollBar } from './scroll-area'
@@ -55,7 +56,24 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="捲動區 ScrollArea" description="外層決定可用尺寸，內容在內層捲動。捲軸疊在內容上方，不會改變欄寬。">
+      <ExampleSection title="部位" description="外層決定可用尺寸，內容在內層捲動。將指標移入清單，右側會浮出捲軸，疊在內容上方，文字不會被推開。兩個方向的捲軸都固定 10px，不隨內容字級或頁面密度改變。">
+        <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
+          <ScrollArea className="h-[200px] w-[320px] max-w-full border border-border rounded-md bg-surface">
+            <PreviewList />
+          </ScrollArea>
+          <DocTable aria-label="ScrollArea 部位表">
+            <thead><tr><Th>部位</Th><Th>尺寸</Th><Th>樣式</Th></tr></thead>
+            <tbody>
+              <tr><Td>可視區</Td><Td>填滿外框</Td><Td mono>flex-1 min-h-0 w-full rounded-[inherit]</Td></tr>
+              <tr><Td>垂直捲軸</Td><Td>寬 10px</Td><Td mono>w-2.5 border-l border-l-transparent</Td></tr>
+              <tr><Td>滑塊與軌道邊緣的內距</Td><Td>1px</Td><Td mono>p-[1px]</Td></tr>
+              <tr><Td>滑塊端點</Td><Td>全圓角</Td><Td mono>rounded-full</Td></tr>
+            </tbody>
+          </DocTable>
+        </div>
+      </ExampleSection>
+
+      <ExampleSection title="捲動區 ScrollArea">
         {/* doc-table:規格說明對照(說明文字非業務資料)— raw table 為 anatomy doc-table 慣例,不消費 DataTable */}
         <DocTable aria-label="ScrollArea 屬性表">
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>說明</Th></tr></thead>
@@ -92,29 +110,6 @@ export const Overview: Story = {
           </DocTable>
       </ExampleSection>
     </ExampleStack>
-  ),
-}
-
-export const Inspector: Story = {
-  name: '元件檢閱器',
-  render: () => (
-    <ExampleSection title="捲軸與滑塊" description="將指標移入清單，右側會浮出捲軸，文字不會被推開。可以拖曳滑塊，或按 Tab 聚焦後用方向鍵捲動。兩個方向的捲軸都固定 10px，不隨內容字級或頁面密度改變。">
-      <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
-        <ScrollArea className="h-[200px] w-[320px] max-w-full border border-border rounded-md bg-surface">
-          <PreviewList />
-        </ScrollArea>
-        <DocTable>
-          <thead><tr><Th>部位</Th><Th>尺寸</Th><Th>樣式</Th></tr></thead>
-          <tbody>
-            <tr><Td>可視區</Td><Td>填滿外框</Td><Td mono>flex-1 min-h-0 w-full rounded-[inherit]</Td></tr>
-            <tr><Td>垂直捲軸</Td><Td>寬 10px</Td><Td mono>w-2.5 border-l border-l-transparent</Td></tr>
-            <tr><Td>滑塊與軌道邊緣的內距</Td><Td>1px</Td><Td mono>p-[1px]</Td></tr>
-            <tr><Td>滑塊端點</Td><Td>全圓角</Td><Td mono>rounded-full</Td></tr>
-            <tr><Td>鍵盤焦點框</Td><Td>往內 2px</Td><Td mono>focus-visible:focus-ring-inset</Td></tr>
-          </tbody>
-        </DocTable>
-      </div>
-    </ExampleSection>
   ),
 }
 

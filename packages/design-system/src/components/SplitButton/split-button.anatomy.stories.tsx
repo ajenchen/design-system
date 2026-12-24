@@ -1,7 +1,7 @@
 // @anatomy-rationale:(依據 split-button.spec.md)
 //   ColorMatrix N/A — 兩半的顏色就是 Button 各 variant 的顏色(button.anatomy.stories.tsx「色彩對照表」),本元件不另定色;
 //     本頁「元件總覽」並排四型的靜止樣子,「狀態行為」列出滑過 / 開著 / 停用 / 直排 ButtonGroup 裡時哪一半變、誰往上疊。
-//   Inspector:「元件檢閱器」切換型別與尺寸,看同一顆 SplitButton 量到的箭頭鈕寬高與交接處。
+//   Inspector N/A — 能切換的只有型別與尺寸:四型量到的寬高與交接處在 Overview 並排,四個尺寸在 SizeMatrix 並排。
 //   SizeMatrix:四個尺寸 × 有字 / 只有圖示,箭頭鈕的寬高都是頁面上量到的。
 //   StateBehavior:見「狀態行為」。
 import * as React from 'react'
@@ -11,9 +11,8 @@ import { SplitButton, type SplitButtonSize } from './split-button'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
  * SplitButton 設計規格 —— 四型的接縫、箭頭鈕的寬、選單以整組為基準。
@@ -106,14 +105,14 @@ function HighlighterSplit({ size }: { size?: SplitButtonSize }) {
 type Kind = 'primary' | 'secondary' | 'tertiary' | 'text'
 
 /** 一型一格:SplitButton + 量到的值 */
-function KindCell({ kind, size = 'md' }: { kind: Kind; size?: SplitButtonSize }) {
+function KindCell({ kind }: { kind: Kind }) {
   const ref = React.useRef<HTMLDivElement>(null)
   const g = useMeasured(ref)
   return (
     <div ref={ref} className="flex flex-col items-start gap-2">
       {kind === 'text'
-        ? <HighlighterSplit size={size} />
-        : <SplitButton variant={kind} size={size} startIcon={Plus} menuLabel="更多建立方式" menu={CREATE_MENU}>建立任務</SplitButton>}
+        ? <HighlighterSplit />
+        : <SplitButton variant={kind} startIcon={Plus} menuLabel="更多建立方式" menu={CREATE_MENU}>建立任務</SplitButton>}
       <SpecLabel>
         {g ? `箭頭鈕 ${g.arrowW} × ${g.arrowH} · 箭頭 ${g.arrowIcon} · ${seamText(g)}` : '量測中'}
       </SpecLabel>
@@ -175,35 +174,6 @@ export const Overview: Story = {
 }
 
 const SIZES: SplitButtonSize[] = ['xs', 'sm', 'md', 'lg']
-
-// ── Inspector ────────────────────────────────────────────────────────────────
-
-function InspectorDemo() {
-  const [kind, setKind] = React.useState<Kind>('primary')
-  const [size, setSize] = React.useState<SplitButtonSize>('md')
-  return (
-    <div className="flex flex-col items-start gap-[var(--layout-space-loose)]">
-      <div className="flex flex-wrap items-center gap-[var(--layout-space-tight)]">
-        <SegmentedControl size="sm" aria-label="型別" value={kind} onValueChange={(v) => setKind(v as Kind)}>
-          {KINDS.map((k) => <SegmentedControlItem key={k.kind} value={k.kind}>{k.kind}</SegmentedControlItem>)}
-        </SegmentedControl>
-        <SegmentedControl size="sm" aria-label="尺寸" value={size} onValueChange={(v) => setSize(v as SplitButtonSize)}>
-          {SIZES.map((s) => <SegmentedControlItem key={s} value={s}>{s}</SegmentedControlItem>)}
-        </SegmentedControl>
-      </div>
-      <KindCell key={`${kind}-${size}`} kind={kind} size={size} />
-    </div>
-  )
-}
-
-export const Inspector: Story = {
-  name: '元件檢閱器',
-  render: () => (
-    <ExampleSection title="切換型別與尺寸" description={<>切到 text 看箭頭鈕寬度縮成箭頭本身；切 secondary / tertiary 看交接處共用一條框。按箭頭鈕打開選單，選單從整組的起點對齊。兩半的高度、字級和顏色都是 Button 的，到 Button 的<StoryLink kind="Design System/Components/Button/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>對照。</>}>
-      <InspectorDemo />
-    </ExampleSection>
-  ),
-}
 
 /** 尺寸表的一列:量到的箭頭鈕寬高 */
 function SizeRow({ size }: { size: SplitButtonSize }) {

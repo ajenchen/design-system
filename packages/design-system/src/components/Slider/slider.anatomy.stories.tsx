@@ -1,3 +1,5 @@
+// @anatomy-rationale:
+//   Inspector N/A — 只有軌道和把手，單值與區間看「元件總覽」，三種高度看「尺寸對照表」，停用的顏色看「色彩對照表」，步階看「無障礙與鍵盤」。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Slider } from './slider'
 import { useState } from 'react'
@@ -45,38 +47,6 @@ export const Overview: Story = {
   ),
 }
 
-export const Inspector: StoryObj<typeof Slider> = {
-  name: '元件檢閱器',
-  args: {
-    'aria-label': '音量',
-    defaultValue: [60],
-    min: 0,
-    max: 100,
-    step: 1,
-    size: 'md',
-    disabled: false,
-  },
-  argTypes: {
-    defaultValue: {
-      control: 'object',
-      description: '單值用 [60]，區間用 [20, 80]',
-    },
-    min: { control: { type: 'number' } },
-    max: { control: { type: 'number' } },
-    step: { control: { type: 'number', min: 1 } },
-    size: { control: 'radio', options: ['sm', 'md', 'lg'] },
-    disabled: { control: 'boolean' },
-  },
-  render: (args) => (
-    <ExampleSection
-      title="元件檢閱器"
-      description={<>把 defaultValue 改成 [20, 80] 查看區間，再調整 step 並按方向鍵比較每次移動的距離。放進唯讀或純顯示的 Field 時，滑桿只顯示數值，對照見<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}
-    >
-      <Slider key={JSON.stringify(args.defaultValue)} {...args} className="max-w-md" />
-    </ExampleSection>
-  ),
-}
-
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
@@ -112,7 +82,7 @@ export const StateBehavior: Story = {
       <ExampleSection title="滑過與拖曳" description={<>靜止時，把手邊框和選取區間同色。將滑鼠移到其中一端，只有那個把手的邊框改用 <code>--primary-hover</code>，並加上 <code>--elevation-100</code> 的陰影。按住拖曳時換成 <code>--primary-active</code> 和 <code>--elevation-200</code>。區間填色不變。</>}>
         <Slider defaultValue={[20, 80]} aria-label="價格區間" />
       </ExampleSection>
-      <ExampleSection title="停用" description="顏色變灰，仍能從把手位置和填色長度看出目前的值。把手底色改用不透明的頁面背景色，避免透出下方軌道。滑過時不顯示陰影，也無法拖動。">
+      <ExampleSection title="停用" description={<>顏色變灰，仍能從把手位置和填色長度看出目前的值。把手底色改用不透明的頁面背景色，避免透出下方軌道。滑過時不顯示陰影，也無法拖動。放進唯讀或純顯示的 Field 時，滑桿只顯示數值，見<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}>
         <Slider defaultValue={[20, 80]} disabled aria-label="價格區間（停用）" />
       </ExampleSection>
     </ExampleStack>

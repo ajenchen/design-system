@@ -1,8 +1,8 @@
 // @anatomy-rationale: 複查 2026-12-23
 //   SizeMatrix N/A — Accordion 沒有 size:字級、上下內距、箭頭都是固定值,不隨密度變,五個值都在「元件檢閱器」的 Inspect 面板。
+//   StateBehavior N/A — 開合、停用與動畫都在「元件檢閱器」操作得到,各狀態的顏色在「色彩對照表」。
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { ChevronDown } from 'lucide-react'
 import {
   Accordion,
   AccordionItem,
@@ -10,7 +10,7 @@ import {
   AccordionContent,
 } from './accordion'
 import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -24,28 +24,24 @@ type Story = StoryObj
    1. Overview — 結構 + Props 速查
    ═══════════════════════════════════════════════════════════════════════════ */
 
+const PARTS: readonly (readonly [part: React.ReactNode, note: React.ReactNode])[] = [
+  [<code>AccordionTrigger</code>, '標題按鈕，整列都能按。文字和箭頭對齊底線兩端。'],
+  ['箭頭', '元件自動加上，收合時朝下、展開時朝上。'],
+  [<code>AccordionContent</code>, '展開後才出現的內容。開合時裁掉超出的部分，停下來後不裁。'],
+  [<code>AccordionItem</code>, '一段標題加內容。底部都有分隔線，包括最後一段。'],
+]
+
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection
-        title="結構"
-        description={<>每個 <code>AccordionItem</code> 包含標題按鈕 <code>AccordionTrigger</code> 與展開內容 <code>AccordionContent</code>。每段底部都有分隔線，包括最後一段。</>}
-      >
-        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-[640px]">
-          <Accordion type="single" collapsible defaultValue="anatomy">
-            <AccordionItem value="anatomy">
-              <AccordionTrigger>退款要多久才會入帳？</AccordionTrigger>
-              <AccordionContent>
-                信用卡退款通常在 5 至 10 個工作天內入帳。
-              </AccordionContent>
-            </AccordionItem>
-            <AccordionItem value="item-2">
-              <AccordionTrigger>退款會扣手續費嗎？</AccordionTrigger>
-              <AccordionContent>退款不收手續費。</AccordionContent>
-            </AccordionItem>
-          </Accordion>
-        </div>
+      <ExampleSection title="部位" description={<>畫面見<StoryLink kind="Design System/Components/Accordion/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>，展開、收合都能試。</>}>
+        <DocTable>
+          <thead><tr><Th>部位</Th><Th>說明</Th></tr></thead>
+          <tbody>
+            {PARTS.map(([part, note], index) => <tr key={index}><Td className="whitespace-nowrap">{part}</Td><Td>{note}</Td></tr>)}
+          </tbody>
+        </DocTable>
       </ExampleSection>
 
       <ExampleSection title="Props 速查">
@@ -90,7 +86,7 @@ export const Overview: Story = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   2. Inspector — 即時預覽 + 藍圖 + Inspect 面板
+   2. Inspector — 操作 + 規格面板
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const Inspector: Story = {
@@ -105,9 +101,9 @@ const InspectorView = () => {
 
   return (
     <div className="grid grid-cols-[1fr_320px] max-md:grid-cols-1 gap-[calc(var(--layout-space-loose)*2)]">
-      {/* 左:即時預覽 + 藍圖 */}
+      {/* 左:操作 */}
       <ExampleStack>
-        <ExampleSection title="即時預覽">
+        <ExampleSection title="展開、收合與停用" description={<>按標題切換 <code>data-state</code>（open 或 closed）。箭頭旋轉 180°，與內容同步在 200ms 內完成切換。開啟「減少動態」時直接切換。停用的那段按了沒有反應。</>}>
           <ExampleGroup>
             <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
               <Accordion
@@ -126,36 +122,13 @@ const InspectorView = () => {
                   <AccordionTrigger>支援 SSO 嗎?</AccordionTrigger>
                   <AccordionContent>企業方案支援 SAML 2.0。</AccordionContent>
                 </AccordionItem>
+                <AccordionItem value="item-3" disabled>
+                  <AccordionTrigger>進階分析(升級 Pro 解鎖)</AccordionTrigger>
+                  <AccordionContent>此區塊需 Pro 方案才可使用。</AccordionContent>
+                </AccordionItem>
               </Accordion>
             </div>
             <DocText>目前展開的項目為 <code>{open || '無'}</code>。</DocText>
-          </ExampleGroup>
-        </ExampleSection>
-
-        <ExampleSection title="藍圖(Blueprint)" description="標題左右各留 4px，再用負外距維持文字和箭頭對齊底線兩端。鍵盤焦點框與文字相隔 2px。">
-          <ExampleGroup className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-[520px] bg-muted/40">
-            <div className="border border-dashed border-primary-hover py-1 px-2 rounded">
-              <ExampleGroup>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-body font-medium text-foreground">如何更改訂閱方案？</span>
-                  <ChevronDown size={16} className="text-fg-muted shrink-0" aria-hidden />
-                </div>
-                <SpecLabel as="p" mono>
-                  py-4 · text-body · font-medium · flex items-center justify-between · gap-2
-                </SpecLabel>
-              </ExampleGroup>
-            </div>
-            <div className="border border-dashed border-fg-muted py-2 px-2 rounded">
-              <ExampleGroup>
-                <p className="text-body text-fg-secondary">在帳單設定中選擇新方案。</p>
-                <SpecLabel as="p" mono>
-                  pb-4 · text-body · text-fg-secondary · overflow-hidden(打開且動畫停下後 overflow-visible)
-                </SpecLabel>
-              </ExampleGroup>
-            </div>
-            <SpecLabel as="p" mono>
-              AccordionItem: border-b border-divider
-            </SpecLabel>
           </ExampleGroup>
         </ExampleSection>
       </ExampleStack>
@@ -172,17 +145,6 @@ const InspectorView = () => {
               <li><SpecLabel tone="foreground" mono>trigger gap</SpecLabel> · <SpecLabel tone="foreground" mono>gap-2</SpecLabel> (8px)</li>
               <li><SpecLabel tone="foreground" mono>chevron size</SpecLabel> · <SpecLabel tone="foreground" mono>16px</SpecLabel></li>
               <li><SpecLabel tone="foreground" mono>item border</SpecLabel> · <SpecLabel tone="foreground" mono>border-b</SpecLabel></li>
-            </ul>
-          </ExampleGroup>
-          <ExampleGroup>
-            <SpecLabel as="p" mono>COLOR</SpecLabel>
-            <ul className="flex flex-col gap-1">
-              <li><TokenCell token="--foreground" display="trigger · text-foreground" /></li>
-              <li><TokenCell token="--fg-secondary" display="hover · text-fg-secondary" /></li>
-              <li><TokenCell token="--fg-muted" display="chevron · text-fg-muted" /></li>
-              <li><TokenCell token="--fg-secondary" display="content · text-fg-secondary" /></li>
-              <li><TokenCell token="--divider" display="item border · border-divider" /></li>
-              <li><TokenCell token="--ring" display="focus ring · focus-ring-inset" /></li>
             </ul>
           </ExampleGroup>
           <ExampleGroup>
@@ -292,39 +254,6 @@ export const ColorMatrix: Story = {
               </tr>
             </tbody>
           </DocTable>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   4. State 行為
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-export const StateBehavior: Story = {
-  name: '狀態行為',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection
-        title="展開、收合與停用"
-        description={<>按標題切換 <code>data-state</code>（open 或 closed）。箭頭旋轉 180°，與內容同步在 200ms 內完成切換。開啟「減少動態」時直接切換。</>}
-      >
-        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-[640px]">
-          <Accordion type="single" collapsible defaultValue="a">
-            <AccordionItem value="a">
-              <AccordionTrigger>個人資料</AccordionTrigger>
-              <AccordionContent>姓名、聯絡方式與頭像設定。</AccordionContent>
-            </AccordionItem>
-            <AccordionItem value="b" disabled>
-              <AccordionTrigger>進階分析(升級 Pro 解鎖)</AccordionTrigger>
-              <AccordionContent>此區塊需 Pro 方案才可使用。</AccordionContent>
-            </AccordionItem>
-            <AccordionItem value="c">
-              <AccordionTrigger>通知偏好</AccordionTrigger>
-              <AccordionContent>Email 每日摘要、@提及立即通知。</AccordionContent>
-            </AccordionItem>
-          </Accordion>
-        </div>
       </ExampleSection>
     </ExampleStack>
   ),

@@ -3,7 +3,7 @@ import { useArgs } from 'storybook/preview-api'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Steps, StepItem, StepLabel, StepDescription, StepContent } from './steps'
 import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
@@ -124,7 +124,7 @@ export const Inspector: Story = {
   render: function StepsInspector(args) {
     const [, updateArgs] = useArgs<{ value: string }>()
     return (
-      <ExampleSection title="元件檢閱器" description={<>設定目前步驟，切換排列和尺寸。關閉 <code>linear</code> 後，試著跳到後面的步驟。</>}>
+      <ExampleSection title="元件檢閱器" description={<>設定目前步驟，切換排列和尺寸。依序前進時，可回到已完成或有錯誤的步驟，也能前往第一個未完成的步驟。關閉 <code>linear</code> 後，可前往任何未停用的步驟，略過的步驟仍未完成。</>}>
         <InspectorSteps {...args} onValueChange={(value) => updateArgs({ value })} />
       </ExampleSection>
     )
@@ -248,7 +248,7 @@ export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="三種 Size" description="小尺寸只有圓點，看不出是第幾步。可以點的步驟，整列標題和說明都能點，不只指示點。">
+      <ExampleSection title="三種 Size" description="小尺寸只有圓點，看不出是第幾步。各尺寸都以第一行標題的中線對齊指示點，說明的行數不影響位置。可以點的步驟，整列標題和說明都能點，不只指示點。">
         <DocTable>
             <thead><tr><Th>Size</Th><Th>指示點</Th><Th>圖示</Th><Th>數字與標題</Th><Th>說明</Th><Th>用在哪裡</Th></tr></thead>
             <tbody>
@@ -263,28 +263,18 @@ export const SizeMatrix: Story = {
           </DocTable>
         <div className="flex flex-col gap-4">
           {(['sm', 'md', 'lg'] as const).map(size => (
-            <ExampleGroup key={size} className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+            <ExampleGroup key={size} className="max-w-lg border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
               <SpecLabel as="div" mono>size="{size}"</SpecLabel>
-              <Steps aria-label="訂單流程進度" readOnly size={size} value="b" completedValues={['a']}>
-                <StepItem value="a"><StepLabel>填寫資料</StepLabel></StepItem>
-                <StepItem value="b"><StepLabel>確認訂單</StepLabel></StepItem>
-                <StepItem value="c"><StepLabel>完成付款</StepLabel></StepItem>
+              <Steps aria-label="商家開通進度" readOnly size={size} value="b" completedValues={['a']}>
+                <StepItem value="a"><StepLabel>驗證電子信箱</StepLabel></StepItem>
+                <StepItem value="b">
+                  <StepLabel>完善公司資料</StepLabel>
+                  <StepDescription>準備營業登記號碼、負責人身分證明和收款銀行帳戶。審核約需三個工作天，通過後即可收款。</StepDescription>
+                </StepItem>
+                <StepItem value="c"><StepLabel>啟用收款</StepLabel></StepItem>
               </Steps>
             </ExampleGroup>
           ))}
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="標題與指示點對齊" description="各尺寸都以第一行標題的中線對齊指示點，說明的行數不影響位置。">
-        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
-          <Steps aria-label="商家開通進度" readOnly orientation="vertical" value="b" completedValues={['a']}>
-            <StepItem value="a"><StepLabel>驗證電子信箱</StepLabel></StepItem>
-            <StepItem value="b">
-              <StepLabel>完善公司資料</StepLabel>
-              <StepDescription>準備營業登記號碼、負責人身分證明和收款銀行帳戶，審核通過後即可收款。</StepDescription>
-            </StepItem>
-            <StepItem value="c"><StepLabel>啟用收款</StepLabel></StepItem>
-          </Steps>
         </div>
       </ExampleSection>
     </ExampleStack>
@@ -292,7 +282,7 @@ export const SizeMatrix: Story = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   狀態行為 — 進度流轉 / linear / 付款失敗
+   狀態行為 — 進度流轉 / 付款失敗(linear 前後在元件檢閱器切)
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const CHECKOUT_STEPS = [
@@ -337,39 +327,6 @@ const ProgressFlow = () => {
   )
 }
 
-const LinearVsNonlinear = () => {
-  return (
-    <div className="flex flex-wrap gap-6">
-      <ExampleGroup className="min-w-[240px]">
-        <ExampleCaption><code>linear</code>(預設)</ExampleCaption>
-        <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
-          <Steps aria-label="結帳進度" defaultValue="shipping" completedValues={['cart']} orientation="vertical">
-            {CHECKOUT_STEPS.slice(0, 4).map((s) => (
-              <StepItem key={s.value} value={s.value}>
-                <StepLabel>{s.label}</StepLabel>
-              </StepItem>
-            ))}
-          </Steps>
-        </div>
-        <ExampleCaption>可回到「購物車」，還不能跳到「付款」。</ExampleCaption>
-      </ExampleGroup>
-      <ExampleGroup className="min-w-[240px]">
-        <ExampleCaption><code>linear={'{false}'}</code>(可以跳著填)</ExampleCaption>
-        <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
-          <Steps aria-label="結帳進度" defaultValue="shipping" completedValues={['cart']} linear={false} orientation="vertical">
-            {CHECKOUT_STEPS.slice(0, 4).map((s) => (
-              <StepItem key={s.value} value={s.value}>
-                <StepLabel>{s.label}</StepLabel>
-              </StepItem>
-            ))}
-          </Steps>
-        </div>
-        <ExampleCaption>可直接前往「付款」，略過的步驟仍未完成。</ExampleCaption>
-      </ExampleGroup>
-    </div>
-  )
-}
-
 const PaymentFailed = () => {
   const [value, setValue] = useState('payment')
   return (
@@ -392,10 +349,6 @@ export const StateBehavior: Story = {
     <ExampleStack>
       <ExampleSection title="進度流轉" description="按「下一步」，配送資訊會標為完成，通往付款的線變藍。按「上一步」只移動目前步驟，完成紀錄留著。">
         <ProgressFlow />
-      </ExampleSection>
-
-      <ExampleSection title="可切換的步驟" description={<>循序模式可回到已完成或有錯誤的步驟，也能前往第一個未完成的步驟。關閉 <code>linear</code> 後，可前往任何未停用的其他步驟。</>}>
-        <LinearVsNonlinear />
       </ExampleSection>
 
       <ExampleSection title="付款失敗時保留哪些進度" description={<>把付款加入 <code>errorValues</code>，那一步的指示點、標題和外環一起變紅，前面的勾號留著。點「購物車」再回到「付款」，外環跟著移動，錯誤標記還在，由表單決定何時清除。改過的資料要重新驗證時，才把那一步從 <code>completedValues</code> 移除。</>}>

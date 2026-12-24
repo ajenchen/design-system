@@ -50,7 +50,7 @@ export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
     <ExampleSection title="無障礙設計" paragraph>
-      <DocText>分隔線不取得焦點，也沒有鍵盤操作。預設為 <code>role="none"</code>，螢幕閱讀器會略過。設定 <code>decorative=&#123;false&#125;</code> 後，角色為 <code>separator</code>。水平是預設方向，只有垂直線會加上 <code>aria-orientation="vertical"</code>。</DocText>
+      <DocText>分隔線不取得焦點，也沒有鍵盤操作。預設為 <code>role="none"</code>，螢幕閱讀器會略過。設定 <code>decorative=&#123;false&#125;</code> 後，角色為 <code>separator</code>，垂直線再加上 <code>aria-orientation="vertical"</code>。</DocText>
     </ExampleSection>
   ),
 }

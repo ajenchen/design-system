@@ -476,9 +476,6 @@ export const SizeMatrix = {
             </tbody>
           </DocTable>
 
-        {/* Visual preview — edit */}
-      </ExampleSection>
-      <ExampleSection title="預覽 — 各尺寸 edit">
         <div className="flex flex-col gap-3">
           {SIZES.map((sz) => (
             <div key={sz} className="flex items-center gap-3">
@@ -497,83 +494,49 @@ export const SizeMatrix = {
    5. 狀態行為
    ═══════════════════════════════════════════════════════════════════════════ */
 
+const OVERFLOW_VALUES = ['electronics', 'furniture', 'food', 'lifestyle', 'clothing']
+
 export const StateBehavior = {
   name: '狀態行為',
-  render: () => {
-    const allValues = ['electronics', 'furniture', 'food', 'lifestyle', 'clothing']
-    const [overflowV, setOverflowV] = useState(allValues)
-    const [wrapV, setWrapV] = useState(allValues)
-    const [dismissV, setDismissV] = useState(['electronics', 'food', 'lifestyle'])
+  render: () => (
+    <ExampleStack>
+      <ExampleSection
+        title="單行溢出"
+        description={<>依序量測標籤與 +N 的實際寬度，完整放不下的標籤收進 +N。欄位或內容寬度改變時重新計算。編輯時的樣子見<StoryLink kind="Design System/Components/Combobox/設計原則" name="何時讓標籤換行">何時讓標籤換行</StoryLink>。下面是唯讀，指向 +N 仍能查看收起的標籤，但無法移除。</>}
+      >
+        <div className="w-64">
+          <Combobox
+            mode="readonly"
+            options={categoryOptions}
+            value={OVERFLOW_VALUES}
+            aria-label="商品分類(readonly 溢出範例)"
+          />
+        </div>
+      </ExampleSection>
 
-    return (
-      <ExampleStack>
-        <ExampleSection title="單行溢出" description="依序量測標籤與 +N 的實際寬度，完整放不下的標籤收進 +N。欄位或內容寬度改變時重新計算。">
-          <div className="w-64">
-            <Combobox
-              options={categoryOptions}
-              value={overflowV}
-              onChange={setOverflowV}
-              aria-label="產品分類(單行溢出 +N 範例)"
-            />
-          </div>
-        </ExampleSection>
+      <ExampleSection title="換行（wrap）">
+        <DocText>全部標籤都可見，右側按鈕與第一行標籤對齊。在欄位內搜尋時，搜尋框接在最後一個標籤後面，字放不下才換到下一列。在<StoryLink kind="Design System/Components/Combobox/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>打開 Wrap，可以對照編輯、唯讀與停用。</DocText>
+      </ExampleSection>
 
-        {/* Overflow readonly */}
-        <ExampleSection title="唯讀時的溢出" description="指向 +N 仍能查看收起的標籤，但無法移除。停用時同樣沒有移除與清除按鈕。">
-          <div className="w-64">
-            <Combobox
-              mode="readonly"
-              options={categoryOptions}
-              value={overflowV}
-              aria-label="商品分類(readonly 溢出範例)"
-            />
-          </div>
-        </ExampleSection>
+      <ExampleSection title="逐項移除">
+        <DocText>按標籤上的 ×，或在清單中取消勾選。設定 clearable 可一次清空。停用而已選的項目沒有 ×，一次清空時也會留著。移除按鈕原本有焦點時，焦點先移到下一個可見的移除按鈕，沒有下一個才移到前一個。最後一個移除後回到欄位。標籤不能改名或拖曳排序。</DocText>
+      </ExampleSection>
+    </ExampleStack>
+  ),
+}
 
-        {/* Wrap mode */}
-        <ExampleSection title="換行（wrap）" description="全部標籤都可見，右側按鈕與第一行標籤對齊。調整左側選項可同步檢查唯讀外觀。在欄位內搜尋時，搜尋框接在最後一個標籤後面，字放不下才換到下一列。">
-          <div className="flex flex-wrap gap-6">
-            <div className="flex flex-col gap-1">
-              <SpecLabel>edit wrap</SpecLabel>
-              <div className="w-56">
-                <Combobox
-                  options={categoryOptions}
-                  value={wrapV}
-                  onChange={setWrapV}
-                  wrap
-                  aria-label="產品分類(換行模式範例)"
-                />
-              </div>
-            </div>
-            <div className="flex flex-col gap-1">
-              <SpecLabel>readonly wrap</SpecLabel>
-              <div className="w-56">
-                <Combobox
-                  mode="readonly"
-                  options={categoryOptions}
-                  value={wrapV}
-                  wrap
-                  aria-label="產品分類(readonly 換行模式範例)"
-                />
-              </div>
-            </div>
-          </div>
-        </ExampleSection>
-
-        <ExampleSection title="逐項移除" description="按標籤上的 ×，或在清單中取消勾選。設定 clearable 可一次清空。停用而已選的項目沒有 ×，一次清空時也會留著。移除按鈕原本有焦點時，焦點先移到下一個可見的移除按鈕，沒有下一個才移到前一個。最後一個移除後回到欄位。標籤不能改名或拖曳排序。">
-          <div className="flex items-center gap-4">
-            <Combobox
-              options={categoryOptions}
-              value={dismissV}
-              onChange={setDismissV}
-              width={288}
-              aria-label="產品分類(個別移除 Tag 範例)"
-            />
-          </div>
-        </ExampleSection>
-      </ExampleStack>
-    )
-  },
+// 只供量測(tag-overflow-room-invariant.mjs、tag-field-vertical-inset.mjs 量單行收合與換行內距):讀者看設計原則「何時讓標籤換行」與設計規格「元件檢閱器」
+export const TagLayoutProbe = {
+  name: '標籤溢出與換行(量測)',
+  tags: ['test-only'],
+  render: () => (
+    <ExampleStack>
+      <div className="w-64"><LiveCombobox options={categoryOptions} value={OVERFLOW_VALUES} aria-label="產品分類(單行溢出 +N 範例)" /></div>
+      <div className="w-64"><Combobox mode="readonly" options={categoryOptions} value={OVERFLOW_VALUES} aria-label="商品分類(readonly 溢出範例)" /></div>
+      <div className="w-56"><LiveCombobox options={categoryOptions} value={OVERFLOW_VALUES} wrap aria-label="產品分類(換行模式範例)" /></div>
+      <div className="w-56"><Combobox mode="readonly" options={categoryOptions} value={OVERFLOW_VALUES} wrap aria-label="產品分類(readonly 換行模式範例)" /></div>
+    </ExampleStack>
+  ),
 }
 
 // ── Accessibility ─────────────────────────────────────────────────────────

@@ -81,25 +81,9 @@ export const Overview: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection
-        title="桌面版與行動版的月訪問量"
+        title="API 速查"
         description={<>圖表透過 <code>dataKey</code> 找到各系列的數值，提示與圖例則共用 <code>ChartConfig</code> 的名稱和配色。</>}
       >
-        <div className="max-w-2xl">
-          <ChartContainer config={visitorConfig}>
-            <BarChart accessibilityLayer data={visitorData}>
-              <CartesianGrid vertical={false} />
-              <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
-              <YAxis tickLine={false} axisLine={false} />
-              <ChartTooltip content={<ChartTooltipContent indicator="dot" />} />
-              <ChartLegend content={<ChartLegendContent />} />
-              <Bar dataKey="desktop" fill="var(--color-desktop)" radius={4} />
-              <Bar dataKey="mobile" fill="var(--color-mobile)" radius={4} />
-            </BarChart>
-          </ChartContainer>
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="API 速查">
         <DocTable>
             <thead><tr><Th>Export</Th><Th>角色</Th><Th>說明</Th></tr></thead>
             <tbody>

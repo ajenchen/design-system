@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { InlineEdit } from './inline-edit'
 import { Field, FieldGroup, FieldLabel } from '@/design-system/components/Field/field'
-import { DocTable, DocText, ExampleSection, ExampleStack, Td, Th, TutorialList, TutorialPage } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, DocText, ExampleSection, ExampleStack, StoryLink, Td, Th, TutorialList, TutorialPage } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SpecLabel, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 // 就地編輯無 disabled 態的世界級對照(cite,per M22):
 //   MUI X isCellEditable/cellMode https://mui.com/x/react-data-grid/editing/
@@ -40,8 +40,17 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="閱讀與編輯" description="移到標題上會出現底色，點一下就切換成輸入框。相同尺寸的文字和輸入框共用高度與內距，切換時文字起點保持一致。">
-        <Stateful value="第三季營運報告" label="報告標題" />
+      <ExampleSection
+        title="閱讀與編輯"
+        description={<>同一個位置有兩種樣子。在<StoryLink kind="Design System/Components/InlineEdit/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>點一下就能切換。</>}
+      >
+        <DocTable aria-label="InlineEdit 的兩種樣子">
+          <thead><tr><Th>樣子</Th><Th>什麼時候</Th><Th>顯示什麼</Th></tr></thead>
+          <tbody>
+            <tr><Td>閱讀</Td><Td>平常，以及儲存或取消之後</Td><Td>文字。可以編輯時，移到上面會出現底色。</Td></tr>
+            <tr><Td>編輯</Td><Td>點一下文字之後</Td><Td>同尺寸的輸入框。高度與內距和閱讀時相同，文字起點不動。</Td></tr>
+          </tbody>
+        </DocTable>
       </ExampleSection>
       <ExampleSection title="屬性">
         <PropertyTable />
@@ -114,11 +123,8 @@ export const ColorMatrix: Story = {
   render: () => (
     <TutorialPage>
       <DocText>
-        檢視時滑過只改底色，鍵盤聚焦才顯示邊框。編輯時沿用對應欄位的色彩。滑過下方的標題，再按 Tab 比較兩者。
+        檢視時滑過只改底色，鍵盤聚焦才顯示邊框。編輯時沿用對應欄位的色彩。到<StoryLink kind="Design System/Components/InlineEdit/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>滑過文字，再按 Tab 比較兩者。
       </DocText>
-      <div className="max-w-md">
-        <Stateful value="第三季營運報告" label="報告標題" />
-      </div>
       <DocTable aria-label="InlineEdit 色彩表">
           <thead>
             <tr>
@@ -176,7 +182,7 @@ export const StateBehavior: Story = {
       <ExampleSection title="空值" description="沒有內容時顯示提示。填寫後清空再按 Enter，可回到提示文字。">
         <Stateful value="" label="負責人" placeholder="指派負責人…" />
       </ExampleSection>
-      <ExampleSection title="不能修改" description="關閉編輯後，滑過沒有底色，Tab 也會略過。沒有內容時顯示短橫線，不顯示填寫提示。">
+      <ExampleSection title="不能修改" description="關閉編輯後，滑過沒有底色，點了也不會切換。沒有內容時顯示短橫線，不顯示填寫提示。">
         <FieldGroup labelWidth={96}>
           <Field orientation="horizontal">
             <FieldLabel>任務編號</FieldLabel>

@@ -8,7 +8,7 @@ import type { DateRange } from 'react-day-picker'
 import { DateGrid, DATE_GRID_CLASSNAMES } from './date-grid'
 import { DocTable, SpecLabel, Td, Th, TokenCell, DocText } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { WideFigure } from '@/design-system/stories-helpers/examples/document'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/DateGrid/設計規格',
@@ -47,9 +47,9 @@ interface PartSpec {
 
 const PARTS: Record<PartKey, PartSpec> = {
   caption:      { label: '月份標題',    bg: 'transparent',     text: '--foreground',  border: 'transparent', extra: 'text-body font-medium' },
-  nav:          { label: 'Nav 按鈕',    bg: 'transparent',     text: '--foreground',  border: 'transparent', extra: 'Button variant=text size=xs iconOnly' },
-  weekday:      { label: '星期標頭',    bg: 'transparent',     text: '--foreground',  border: 'transparent', extra: 'text-body font-medium · h-field-sm(28/32 隨 density)' },
-  day:          { label: '日格(default)', bg: 'transparent',   text: '--foreground',  border: 'transparent', extra: 'h-field-sm w-[var(--field-height-sm)] rounded-full' },
+  nav:          { label: 'Nav 按鈕',    bg: 'transparent',     text: '--foreground',  border: 'transparent', extra: 'Button variant=text' },
+  weekday:      { label: '星期標頭',    bg: 'transparent',     text: '--foreground',  border: 'transparent', extra: 'text-body font-medium' },
+  day:          { label: '日格(default)', bg: 'transparent',   text: '--foreground',  border: 'transparent', extra: 'rounded-full' },
   daySelected:  { label: 'Selected',     bg: '--primary',       text: '--on-emphasis',   border: 'transparent' },
   dayToday:     { label: 'Today(未選)', bg: 'transparent',     text: '--foreground',  border: 'transparent', extra: '數字下方 --primary 底線(underline bar)' },
   dayHover:     { label: 'Hover',        bg: 'transparent',     text: '--foreground',  border: '--primary-hover', extra: '未選日外圈 1.5px，背景透明' },
@@ -87,28 +87,14 @@ const AnatomyBox = ({
   </div>
 )
 
-function SelectableMonth({ initialDay }: { initialDay: number }) {
-  const [selected, setSelected] = useState<Date | undefined>(() => storyDate(initialDay))
-  return (
-    <DateGrid
-      mode="single"
-      selected={selected}
-      onSelect={setSelected}
-      defaultMonth={STORY_TODAY}
-      today={STORY_TODAY}
-      locale={zhTW}
-    />
-  )
-}
-
 export const Overview = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="月曆結構" description="年月與換月按鈕共用一列，下方依序是星期和日期。單月的兩顆按鈕靠右，多月時分居最外側。">
+      <ExampleSection title="月曆結構" description="年月與換月按鈕共用一列，下方依序是星期和日期。單月時年月靠左，兩顆按鈕一起靠右。多月並排時年月置中，按鈕分居最外側。">
         <WideFigure aria-label="月曆結構圖">
           <div className="inline-flex flex-col gap-2 border-2 border-dashed border-primary/30 rounded-md p-4 bg-surface">
-            {/* 單月標頭(D16):caption 靠左、‹ › 相鄰靠右 —— 與下方「視覺一覽」實際渲染的同一排法 */}
+            {/* 單月標頭(D16):caption 靠左、‹ › 相鄰靠右 —— 與「狀態行為」實際渲染的同一排法 */}
             <div className="flex items-center justify-between gap-2">
               <AnatomyBox label="caption_label" color="success" />
               <div className="flex items-center gap-2">
@@ -117,7 +103,7 @@ export const Overview = {
               </div>
             </div>
             <div className="grid grid-cols-7 gap-1">
-              {/* 星期順序照下方實際渲染的 zhTW(週日起,語系的 CLDR;2026-11-24 前是 date-fns 物件寫的週一起) */}
+              {/* 星期順序照「狀態行為」實際渲染的 zhTW(週日起,語系的 CLDR;2026-11-24 前是 date-fns 物件寫的週一起) */}
               {['日', '一', '二', '三', '四', '五', '六'].map((d) => (
                 <AnatomyBox key={d} label="weekday" color="warning">{d}</AnatomyBox>
               ))}
@@ -127,12 +113,6 @@ export const Overview = {
             </div>
           </div>
         </WideFigure>
-      </ExampleSection>
-
-      <ExampleSection title="視覺一覽" description="底色標示選取的日期，底線標示今天。">
-        <div className="inline-flex bg-surface-raised border border-border rounded-md w-fit">
-          <SelectableMonth initialDay={STORY_TODAY.getDate() - 1} />
-        </div>
       </ExampleSection>
 
       <ExampleSection title="屬性速查">
@@ -249,7 +229,7 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="月曆與日期格尺寸" description="星期欄與日期欄靠表格對齊。多月並排時，每張月曆保留自身內距，不另加間隔。">
+      <ExampleSection title="月曆與日期格尺寸" description={<>星期欄與日期欄靠表格對齊。兩個月並排的樣子，見展示的<StoryLink kind="Design System/Internal/DateGrid/展示" name="範圍 — 分析時段 / 訂單範圍">營收報表時段</StoryLink>。</>}>
         <DocTable>
             <thead>
               <tr>
@@ -270,13 +250,13 @@ export const SizeMatrix = {
                 <Td mono>月份 caption</Td>
                 <Td mono>h 24px</Td>
                 <Td mono>h-field-xs</Td>
-                <Td>單月時年月靠左，‹ › 一起靠右。多月並排時年月置中，‹ 在第一張左邊，› 在最後一張右邊。</Td>
+                <Td>與換月按鈕同高</Td>
               </tr>
               <tr>
                 <Td mono>Nav 按鈕</Td>
                 <Td mono>24×24</Td>
                 <Td mono>size=xs iconOnly</Td>
-                <Td>Button variant=text,視覺次要</Td>
+                <Td>—</Td>
               </tr>
               <tr>
                 <Td mono>星期標頭</Td>
@@ -304,21 +284,6 @@ export const SizeMatrix = {
               </tr>
             </tbody>
           </DocTable>
-
-        <div className="flex flex-wrap gap-6 items-start">
-          <div className="flex flex-col gap-2">
-            <SpecLabel strong>單月(預設)</SpecLabel>
-            <div className="bg-surface-raised border border-border rounded-md">
-              <DateGrid mode="single" defaultMonth={STORY_TODAY} today={STORY_TODAY} locale={zhTW} />
-            </div>
-          </div>
-          <div className="flex flex-col gap-2">
-            <SpecLabel strong>雙月並排(range 常用)</SpecLabel>
-            <div className="bg-surface-raised border border-border rounded-md">
-              <DateGrid mode="single" defaultMonth={STORY_TODAY} today={STORY_TODAY} locale={zhTW} numberOfMonths={2} />
-            </div>
-          </div>
-        </div>
       </ExampleSection>
     </ExampleStack>
   ),

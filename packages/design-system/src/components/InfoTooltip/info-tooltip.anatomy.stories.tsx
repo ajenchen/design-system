@@ -7,7 +7,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { InfoTooltip } from './info-tooltip'
 import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/InfoTooltip/設計規格',
@@ -20,14 +20,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="圖示位置" description={<>標題與圖示並排置中，由外層的 <code>gap-1</code> 留出 4px。圖示本身沒有外距。</>}>
-        <span className="inline-flex items-center gap-1">
-          <span className="text-body text-foreground">帳單資訊</span>
-          <InfoTooltip info="每月 1 日結算上個月的用量" />
-        </span>
-      </ExampleSection>
-
-      <ExampleSection title="Props 速查">
+      <ExampleSection title="Props 速查" description={<>圖示本身沒有外距，與文字的 4px 由外層的 <code>gap-1</code> 留出，放法見展示的<StoryLink kind="Design System/Components/InfoTooltip/展示" name="區塊標題旁">區塊標題旁</StoryLink>。</>}>
         <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>

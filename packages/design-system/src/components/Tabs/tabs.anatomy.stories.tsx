@@ -88,8 +88,8 @@ export const Inspector: Story = {
     size: 'sm',
     overflow: 'none',
     value: 'overview',
-    withIcons: true,
-    withBadges: true,
+    withIcons: false,
+    withBadges: false,
   },
   argTypes: {
     size: {
@@ -211,7 +211,7 @@ export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="TabsTrigger 四態色彩" description="未選取時滑過只改變文字色。選中項目另有一條 2px 的主色底線。">
+      <ExampleSection title="TabsTrigger 四態色彩" description="未選取時滑過只改變文字色。選中項目另有一條 2px 的主色底線。切換分頁不影響計數徽章，它維持自身的強調程度。">
         <ExampleGroup>
         <DocTable>
             <thead>
@@ -251,27 +251,6 @@ export const ColorMatrix: Story = {
           </DocTable>
         <ExampleCaption>選取底線覆蓋 1px 的分隔線，兩者底部對齊。</ExampleCaption>
         </ExampleGroup>
-      </ExampleSection>
-
-      <ExampleSection title="計數徽章的顏色" description="切換分頁只改變標題和底線。徽章維持自身的強調程度。">
-        <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
-          <Tabs defaultValue="members">
-            <TabsList>
-              <TabsTrigger value="files" startIcon={FileText}>文件</TabsTrigger>
-              <TabsTrigger value="members" startIcon={Users} badge={<Badge count={3} variant="low" />}>
-                成員
-              </TabsTrigger>
-              <TabsTrigger value="notifications" startIcon={Bell} badge={<Badge count={12} variant="high" />}>
-                通知
-              </TabsTrigger>
-              <TabsTrigger value="settings" startIcon={Settings}>設定</TabsTrigger>
-            </TabsList>
-            <TabsContent value="files" className="text-body text-fg-secondary">專案文件與附件清單</TabsContent>
-            <TabsContent value="members" className="text-body text-fg-secondary">成員名單（3 人待邀請）</TabsContent>
-            <TabsContent value="notifications" className="text-body text-fg-secondary">12 則未讀通知(提及、指派、留言回覆)</TabsContent>
-            <TabsContent value="settings" className="text-body text-fg-secondary">專案設定(一般、權限、整合)</TabsContent>
-          </Tabs>
-        </div>
       </ExampleSection>
     </ExampleStack>
   ),
