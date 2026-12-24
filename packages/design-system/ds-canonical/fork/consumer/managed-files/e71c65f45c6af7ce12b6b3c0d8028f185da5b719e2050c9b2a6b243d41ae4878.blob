@@ -71,6 +71,7 @@
 //
 // **截字與撐破**(2026-12-22):同兩種寬度,量入口頁與宣告頁剛打開的樣子,不量互動狀態。單行文字被切掉而且滑過去看不到全文 = `ui-geometry-text-cut`;字畫到框外 = `ui-geometry-text-spill`。
 // 「看不看得到全文」用真的滑鼠移上去看,所以 DS 元件自帶的提示、產品自己的提示都算;量法、不判的情況與引用的規格句住 DS 的 tools/ui-geometry/text-fit.mjs。
+// 登記的是**哪一格**,不是幾列(一格一個代號):列數跟著這台電腦的字型寬窄變,同一份產品會在自己電腦過、在 CI 紅。登記過的那一格不再切字 → 紅,要 --prune。
 //
 // **瀏覽器順序**(2026-12-19,0.1.0-beta.168 系統瀏覽器):setup 裝的鎖定版 Chromium(從 Playwright CDN 或宣告的 playwrightBrowserMirror 裝進來的都是它)
 // → 這台電腦已經裝好的 Google Chrome / Microsoft Edge(scripts/lib/playwright-runtime.mjs findSystemChromium)→ 都沒有才照上一段:
@@ -433,6 +434,7 @@ function closedKeys(value, keys, label) {
 function debtKey(app, ruleId) {
   return `${app}|${ruleId}`
 }
+const TEXT_FIT_KEY = /(?:\||--)ui-geometry-text-/
 const compareText = (left, right) => (left < right ? -1 : left > right ? 1 : 0)
 
 /** registrations + entries 的摘要;寫入端與判定端用同一支 */
@@ -519,12 +521,16 @@ export function createConsumerA11yFingerprints(violationsByApp) {
  * 判定表:新規則或節點數變多 → regressions(紅);變少或消失 → improved(綠 + 提示 --prune)。
  * `unmeasured` = 這次量不到的 app(INSTRUMENT-FAIL):它們的登記**不得**算成「0 個 → 變少」—— 沒量到不是沒有(M37 第八種形狀;
  * 2026-12-04 BL-107 第 1 項:修前把量不到的 app 的每一筆登記印成「N recorded → 0 now」並提示 --prune)。改列 notMeasured。
+ * 截字與撐破一格一條(textFitAxeViolations):登記過的那一格不再切 → gone(紅,要 --prune,免得以後同一格又切卻被舊登記蓋住);
+ * 還是會切、只是這台的字型放得下(在 `fits` 裡)→ fitting(只印,--prune 也不刪)。
  */
-export function evaluateConsumerA11yDebt({ fingerprints, baseline, unmeasured = [] }) {
+export function evaluateConsumerA11yDebt({ fingerprints, baseline, unmeasured = [], fits = new Set() }) {
   const skip = new Set(unmeasured)
   const regressions = []
   const improved = []
   const notMeasured = []
+  const gone = []
+  const fitting = []
   for (const [key, now] of [...fingerprints.entries()].sort(([left], [right]) => compareText(left, right))) {
     const recorded = baseline.entries.get(key)?.nodes || 0
     if (now > recorded) regressions.push({ key, recorded, now })
@@ -532,17 +538,19 @@ export function evaluateConsumerA11yDebt({ fingerprints, baseline, unmeasured = 
   for (const [key, { nodes }] of baseline.entries) {
     if (skip.has(key.slice(0, key.indexOf('|')))) { notMeasured.push({ key, recorded: nodes }); continue }
     const now = fingerprints.get(key) || 0
-    if (now < nodes) improved.push({ key, recorded: nodes, now })
+    if (now >= nodes) continue
+    const list = !TEXT_FIT_KEY.test(key) ? improved : fits.has(key) ? fitting : gone
+    list.push({ key, recorded: nodes, now })
   }
-  return { ok: regressions.length === 0, regressions, improved, notMeasured }
+  return { ok: regressions.length === 0 && gone.length === 0, regressions, improved, notMeasured, gone, fitting }
 }
 
 /**
  * --record / --prune 寫出的下一份清單(純函式)。record:只變長 —— 新規則或節點數變多的條目改成量到的數、指向這次的登記;
- * 其他條目原樣保留(變少的不在這裡縮,縮短只走 prune)。prune:只變短 —— 每條取 min(登記, 量到),量到 0 的拿掉,沒有條目的登記拿掉並重新編號。
+ * 其他條目原樣保留(變少的不在這裡縮,縮短只走 prune)。prune:只變短 —— 每條取 min(登記, 量到),量到 0 的拿掉(`fits` 裡的留著),沒有條目的登記拿掉並重新編號。
  * 回傳 null = 沒有東西要寫。
  */
-export function proposeA11yDebtBaseline({ mode, fingerprints, baseline, by, reason, recordedAt, release }) {
+export function proposeA11yDebtBaseline({ mode, fingerprints, baseline, by, reason, recordedAt, release, fits = new Set() }) {
   const byKey = new Map([...baseline.entries].map(([key, value]) => [key, { ...value }]))
   let registrations = baseline.registrations.map(registration => ({ ...registration }))
   let changed = false
@@ -558,7 +566,7 @@ export function proposeA11yDebtBaseline({ mode, fingerprints, baseline, by, reas
   } else if (mode === 'prune') {
     for (const [key, value] of [...byKey]) {
       const now = fingerprints.get(key) || 0
-      if (now >= value.nodes) continue
+      if (now >= value.nodes || fits.has(key)) continue
       changed = true
       if (now === 0) byKey.delete(key)
       else value.nodes = now
@@ -874,25 +882,43 @@ export function uiGeometryAxeViolations({ measurements, geometry }) {
   return { violations: [...byId.values()], counts }
 }
 
-/** 截字與撐破(DS tools/ui-geometry/text-fit.mjs)併進同一個形狀:代號 ui-geometry-text-cut / ui-geometry-text-spill,兩種寬度都有算兩個 */
+/**
+ * 截字與撐破(DS tools/ui-geometry/text-fit.mjs)併進同一個形狀。代號 = ui-geometry-text-cut / ui-geometry-text-spill + 那一格(cell)的摘要,
+ * 所以清單登記的是一格一條:登記了這一格,蓋不到別格;同一格切幾列、哪幾種寬度切,都是同一條。
+ * 回 { violations, fits };fits = 這次沒有切、換一套較寬的字型仍會切的格子(滑過看得到全文的不算)。
+ */
 export function textFitAxeViolations({ measurements, textFit }) {
   if (!Array.isArray(measurements) || measurements.length !== UI_GEOMETRY_VIEWPORTS.length
-    || measurements.some(({ viewport, rows }, i) => viewport?.width !== UI_GEOMETRY_VIEWPORTS[i].width || !Array.isArray(rows))) {
+    || measurements.some((entry, i) => entry.viewport?.width !== UI_GEOMETRY_VIEWPORTS[i].width || !['rows', 'readable', 'clips'].every(name => Array.isArray(entry[name])))) {
     throw new Error('截字與撐破沒有量到完整寬度')
   }
-  const byId = new Map()
-  for (const { viewport, rows } of measurements) for (const row of rows) {
-    const rule = textFit.rules[row.id]
-    if (!rule) throw new Error(`截字量具回傳不認得的規則 ${row.id}`)
-    const id = `${UI_GEOMETRY_RULE_PREFIX}${row.id}`
-    const group = byId.get(id) ?? byId.set(id, { id, description: `${rule.text}(DS 規格 ${rule.spec})`, nodes: [] }).get(id)
-    group.nodes.push({
-      html: `<${row.tag}${row.cls ? ` class="${row.cls.slice(0, 160)}"` : ''}>`,
-      target: [`寬 ${viewport.width}px › <${row.tag}>`],
-      failureSummary: `寬 ${viewport.width}px <${row.tag} class="${row.cls.slice(0, 120)}">:${textFit.describe(row)}`,
-    })
+  const ruleId = ({ id, cell }) => {
+    if (!textFit.rules[id]) throw new Error(`截字量具回傳不認得的規則 ${id}`)
+    if (typeof cell !== 'string' || !cell) throw new Error('截字量具沒有回傳這段字在哪一格(cell)')
+    return `${UI_GEOMETRY_RULE_PREFIX}${id}--${createHash('sha256').update(cell).digest('hex').slice(0, 8)}`
   }
-  return [...byId.values()]
+  const cut = new Map()
+  for (const { viewport, rows } of measurements) for (const row of rows) {
+    const id = ruleId(row)
+    const { seen } = cut.get(id) ?? cut.set(id, { row, seen: new Map() }).get(id)
+    seen.set(viewport.width, (seen.get(viewport.width) ?? 0) + 1)
+  }
+  const settled = new Set([...cut.keys(), ...measurements.flatMap(({ readable }) => readable.map(ruleId))])
+  return {
+    violations: [...cut].map(([id, { row, seen }]) => {
+      const where = [...seen].map(([width, count]) => `寬 ${width}px ${count} 處`).join('、')
+      return {
+        id,
+        description: `${textFit.rules[row.id].text}(DS 規格 ${textFit.rules[row.id].spec})`,
+        nodes: [{
+          html: `<${row.tag}${row.cls ? ` class="${row.cls.slice(0, 160)}"` : ''}>`,
+          target: [`${where} › <${row.tag}>`],
+          failureSummary: `${where} <${row.tag} class="${row.cls.slice(0, 120)}">:${textFit.describe(row)}`,
+        }],
+      }
+    }),
+    fits: [...new Set(measurements.flatMap(({ clips }) => clips.map(ruleId)))].filter(id => !settled.has(id)),
+  }
 }
 
 /**
@@ -1429,7 +1455,7 @@ async function measureAuditPage(context, {
     await page.setViewportSize(viewport)
     const settled = await settleAfterInteraction(page, { frames: Math.max(1, settleFrames), capMs: healthTimeoutMs })
     if (!settled.ok) throw new Error(`寬 ${viewport.width}px 時版面沒有連續靜止，截字沒量到`)
-    textFit.push({ viewport: { ...viewport }, rows: await uiGeometry.textFit.measure(page) })
+    textFit.push({ viewport: { ...viewport }, ...await uiGeometry.textFit.measure(page) })
   }
   const states = []
   for (const state of auditStates) {
@@ -1641,6 +1667,7 @@ export async function runConsumerA11yAudit({
   let skipped
   const errors = []
   const violationsByApp = {}
+  const fits = new Set()
   let manualReview = false
   const devWarningsByApp = {}
 
@@ -1824,8 +1851,9 @@ export async function runConsumerA11yAudit({
         const axe = measuredAxe(sample, page ? `${name} ` : name)
         if (layout.length) bindEntryLayout(sample.geometry, layout)
         const verdict = uiGeometryAxeViolations({ measurements: sample.geometry, geometry: uiGeometry })
-        const textFit = uiGeometry.textFit ? textFitAxeViolations({ measurements: sample.textFit, textFit: uiGeometry.textFit }) : []
-        const findings = validateAxeViolations([...axe, ...verdict.violations, ...textFit, ...(page ? [] : buildNoticesViolations(join(appsDir, app)))])
+        const textFit = uiGeometry.textFit ? textFitAxeViolations({ measurements: sample.textFit, textFit: uiGeometry.textFit }) : { violations: [], fits: [] }
+        for (const id of textFit.fits) fits.add(debtKey(app, prefix + id))
+        const findings = validateAxeViolations([...axe, ...verdict.violations, ...textFit.violations, ...(page ? [] : buildNoticesViolations(join(appsDir, app)))])
         if (page) {
           logger.log(`  ${name} (${page.path})：axe 與 UI 幾何已量測，${findings.length} 條違規${page.html === null ? '' : '。建置裡沒有這個檔，照主機導回 index.html 的方式開'}`)
         } else {
@@ -1918,7 +1946,7 @@ export async function runConsumerA11yAudit({
 
   logger.log('')
   const fingerprints = createConsumerA11yFingerprints(violationsByApp)
-  const verdict = evaluateConsumerA11yDebt({ fingerprints, baseline, unmeasured: errors.filter((item) => item.auditError).map((item) => item.app) })
+  const verdict = evaluateConsumerA11yDebt({ fingerprints, baseline, fits, unmeasured: errors.filter((item) => item.auditError).map((item) => item.app) })
   // **「儀器失效」與「產品有問題」要分開報**(2026-09-21)。
   // 原本兩者共用 errors 陣列、共用同一句「N app(s) have a11y issues」——
   // 於是瀏覽器起不來會被報成「這個 app 有無障礙問題」,指控一個不存在的問題。
@@ -1942,6 +1970,7 @@ export async function runConsumerA11yAudit({
       mode: debt.mode,
       fingerprints,
       baseline,
+      fits,
       by: debt.by,
       reason: debt.reason,
       recordedAt: now().toISOString(),
@@ -1966,6 +1995,14 @@ export async function runConsumerA11yAudit({
     logger.error('   Fix them, or — when an accepted product decision keeps them — register them in the PR with '
       + '`npm run audit:a11y -- --record --by <who> --reason <why>` (docs: governance/consumer-governance.md「Recorded a11y debt」)')
   }
+  if (verdict.gone.length > 0) {
+    logger.error(`❌ ${verdict.gone.length} recorded place(s) no longer cut text — remove them with \`npm run audit:a11y -- --prune\`, so that a new cut there blocks again:`)
+    for (const { key } of verdict.gone) logger.error(`   - ${key.replace('|', ' › ')}`)
+  }
+  if (verdict.fitting.length > 0) {
+    logger.log(`ℹ️ ${verdict.fitting.length} recorded place(s) fit with this machine's fonts and stay recorded (wider fonts still cut them):`)
+    for (const { key } of verdict.fitting) logger.log(`   - ${key.replace('|', ' › ')}`)
+  }
   const devVerdict = evaluateDsDevWarnings({ recordsByApp: devWarningsByApp, claims: claims.claims, registry: devWarningRegistry.registry })
   const devWarningsRed = reportDsDevWarnings({ verdict: devVerdict, claimErrors: [], logger })
   if (verdict.improved.length > 0) {
@@ -1974,7 +2011,7 @@ export async function runConsumerA11yAudit({
     logger.log(`ℹ️ ${verdict.improved.length} recorded entr${verdict.improved.length === 1 ? 'y' : 'ies'} now below the recorded count — ${action} \`npm run audit:a11y -- --prune\`:`)
     for (const { key, recorded, now: count } of verdict.improved) logger.log(`   - ${key.replace('|', ' › ')}:${recorded} recorded → ${count} now`)
   }
-  if (infrastructure.length > 0 || verdict.regressions.length > 0 || devWarningsRed) return 1
+  if (infrastructure.length > 0 || !verdict.ok || devWarningsRed) return 1
   const skippedNote = skipped.length > 0 ? ` (skipped ${skipped.length} non-web app(s): ${skipped.join(', ')})` : ''
   const pending = '⚠️ Browser checks complete, manual review pending'
   if (fingerprints.size > 0) {

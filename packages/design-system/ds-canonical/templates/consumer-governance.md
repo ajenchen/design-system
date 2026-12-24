@@ -250,7 +250,17 @@ same as an empty one). `npm run audit:a11y` (in `Verify consumer`) reads it: eac
 × one axe rule (or one DS UI-geometry rule, `ui-geometry-<rule>`, measured at 1440 and 1024 px wide; `ui-geometry-text-cut` = one-line text that is cut off and shows
 no full text on hover, `ui-geometry-text-spill` = text drawn outside its own box or past the page edge; or `third-party-notices`: a Vite app that bundles the DS without a valid
 `dist/THIRD_PARTY_NOTICES.txt`) × the
-number of violating nodes. A recorded count does not block; a rule that is not
+number of violating nodes. The two `ui-geometry-text-*` rules record places, not counts, because
+how many rows are cut depends on the fonts of the machine that measures: the rule name ends in a code
+for the place (`ui-geometry-text-cut--3030a1d3`). Rows built from the same markup are one place: every row
+of a list, and another list on the page built the same way. A list with other markup, another kind of line
+in the row or another table column is another place, and recording one never covers another.
+Once text at a recorded place is no longer cut, the audit blocks until `--prune` removes that entry; a
+place that merely fits with this machine's fonts stays recorded. `--record` writes only the places cut on
+this machine: when CI's wider fonts cut one more, fix it, or record it where those fonts are installed. New
+markup around a place gives it a new code: prune the old entry and record the new one with the same reason.
+For every other rule: a recorded
+count does not block; a rule that is not
 recorded, or more nodes than recorded, blocks; fewer nodes than recorded passes and prints the entries to
 shrink with `npm run audit:a11y -- --prune` (the list only shrinks). An app that could not be measured
 (`INSTRUMENT-FAIL`) blocks whatever the list says, and `--record` / `--prune` refuse to write after an
