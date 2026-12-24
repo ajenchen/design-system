@@ -300,7 +300,7 @@
  *   焦點困在另一層收起中的浮層裡仍當成「已被接走」、對話框收完也不再還 → F-confirm-close-parent / F-menu-delete-parent;只認已 inert 的那一層 → F-menu-delete-parent;
  *   沒有搜尋框的清單不在 Tab 路上(連 F-list-one-stop)/ 開啟落點不認它 → F-open-landing-list;長到要捲時外面的捲動區不讓開 / 連有搜尋框的也讓開 → F-list-one-stop;
  *   並存浮層把剛從自己開出來的那一層也當成旁邊 → E-coexist-child-esc;
- *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-menu-select / F-menu-select-still / F-popover-titled;把 Popover 自己的標題、或頁面上的標題當成觸發鈕 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、跑出外層對話框、不問 Alert 進來之前在哪、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 型選單只認 aria-controls、不用打開時的紀錄 → F-menu-select / F-menu-select-still;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
+ *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-menu-select / F-menu-select-still / F-popover-titled;把 Popover 自己的標題、或頁面上的標題當成觸發鈕 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 型選單只認 aria-controls、不用打開時的紀錄 → F-menu-select / F-menu-select-still;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
@@ -617,6 +617,13 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-opener-gone'],
     apply: (src) => replaceOnce(src, /\n {4}if \(before && canTakeFocus\(before\)\) return before\n/, '\n    void before\n'),
+  },
+  {
+    id: 'opener-gone-layer-unchecked',
+    what: '一站都沒有時不看外層對話框自己接不接得住就給它:jsdom 量不到大小,對話框裡再開一個、關掉後焦點不回原本那一顆(弄壞產品的單元測試)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-opener-gone'],
+    apply: (src) => replaceOnce(src, /\?\? \(layer && canTakeFocus\(layer\) \? layer : null\)/, '?? layer'),
   },
   {
     id: 'opener-gone-trigger-left-to-radix',
@@ -4440,17 +4447,19 @@ async function runChecks(page, only, claim = () => true) {
 
   await part(STYLED, async () => {
   // ── F-opener-gone(打開它的那一顆停用了、或不見了;keyboard-model-canonical.md「關了之後焦點去哪」)──
-  /** 按「全部清空」(選單是「更多」→ 選單項)→ 對話框裡按「清空」(`cancel` = 改按 Esc)→ 焦點在哪、有沒有畫鍵盤框 */
-  const afterOpenerGone = async (how, { mouse, cancel, before } = {}) => {
+  /** 按「全部清空」(選單是「更多」→ 選單項)→ 對話框裡按「清空」(`cancel` = 改按 Esc)→ 焦點在哪、有沒有畫鍵盤框;`noLayout` = 關的時候量不到大小(產品單元測試用的 jsdom) */
+  const afterOpenerGone = async (how, { mouse, cancel, before, noLayout } = {}) => {
     const press = async (selector) => { if (mouse) { await d.click(selector) } else { await d.focus(selector); await d.press('Enter') } }
     await scene('openerGone-' + how)
     if (how === 'boxed') { await d.click('[data-act="outer"]'); await waitSel('[data-act="clear"]', '外層對話框沒開') }
     if (before) await d.focus(before)
     await press('[data-act="clear"]')
     await waitSel('[data-act="confirm"]', '按了之後沒開')
+    if (noLayout) await page.evaluate(() => { window.__clientRects = Element.prototype.getClientRects; Element.prototype.getClientRects = () => [] })
     if (cancel) await d.press('Escape')
     else await press('[data-act="confirm"]')
     await page.waitForSelector('[data-act="confirm"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('對話框(或選單)收不掉') })
+    if (noLayout) await page.evaluate(() => { Element.prototype.getClientRects = window.__clientRects })
     await d.settle(); await d.focusStable()
     return page.evaluate(() => `${window.__describe(document.activeElement)}${document.activeElement.matches(':focus-visible') ? '|框' : ''}`)
   }
@@ -4458,12 +4467,13 @@ async function runChecks(page, only, claim = () => true) {
     '停用': await afterOpenerGone('disabled'), '停用,滑鼠': await afterOpenerGone('disabled', { mouse: true }), '停用,DialogTrigger': await afterOpenerGone('trigger'),
     '不見了': await afterOpenerGone('removed'), '停用,選單': await afterOpenerGone('menu'), '停用,在外層對話框裡': await afterOpenerGone('boxed'),
     '按了自己就不畫': await afterOpenerGone('vanish'), '同一下關掉 Alert': await afterOpenerGone('alert', { before: '[data-act="add"]', cancel: true }), '同一下關掉 Alert,滑鼠直接按': await afterOpenerGone('alert', { mouse: true, cancel: true }),
+    '沒停用,量不到大小': await afterOpenerGone('boxed', { cancel: true, noLayout: true }),
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })
   gone['減少動態,停用'] = await afterOpenerGone('disabled')
   await page.emulateMedia({ reducedMotion: null })
   check('F-opener-gone', 'contract', '打開對話框(或選單)的那一顆在關掉時停用了、不見了,或按下那一刻就跟著消失 → 焦點到它原來位置的下一站,沒有才上一站;在外層對話框裡只在那裡面找;跟 Alert 一起消失的 → 進 Alert 之前的那一顆;滑鼠的不畫框(修前都掉到 body)',
-    JSON.stringify(gone) === JSON.stringify({ '停用': 'BUTTON:新增項目|框', '停用,滑鼠': 'BUTTON:新增項目', '停用,DialogTrigger': 'BUTTON:新增項目|框', '不見了': 'BUTTON:匯入|框', '停用,選單': 'BUTTON:新增項目|框', '停用,在外層對話框裡': 'BUTTON:匯入|框', '按了自己就不畫': 'BUTTON:匯入|框', '同一下關掉 Alert': 'BUTTON:新增項目|框', '同一下關掉 Alert,滑鼠直接按': 'BUTTON:匯入|框', '減少動態,停用': 'BUTTON:新增項目|框' }), gone)
+    JSON.stringify(gone) === JSON.stringify({ '停用': 'BUTTON:新增項目|框', '停用,滑鼠': 'BUTTON:新增項目', '停用,DialogTrigger': 'BUTTON:新增項目|框', '不見了': 'BUTTON:匯入|框', '停用,選單': 'BUTTON:新增項目|框', '停用,在外層對話框裡': 'BUTTON:匯入|框', '按了自己就不畫': 'BUTTON:匯入|框', '同一下關掉 Alert': 'BUTTON:新增項目|框', '同一下關掉 Alert,滑鼠直接按': 'BUTTON:匯入|框', '沒停用,量不到大小': 'BUTTON:全部清空|框', '減少動態,停用': 'BUTTON:新增項目|框' }), gone)
   })
 
   await part(async () => {

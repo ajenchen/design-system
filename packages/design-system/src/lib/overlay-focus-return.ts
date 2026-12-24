@@ -253,7 +253,7 @@ export function takeRemovedOpenerReplacement(...keys: (Element | null | undefine
  * 開啟者不見了、或停用了(從對話框裡按「確定」清空,「清空」自己停用)→ 從它原來的位置往下的第一站(同按 `Tab`),沒有才往上(同「鍵盤移除接力」的順序);
  * 規則住 keyboard-model-canonical.md「關了之後焦點去哪」。原來的位置 = 它自己;已經不見 → 打開那一刻它外面的每一層裡最近、還在畫面上的那一塊
  * (那一塊自己就是一站 → 它);路上經過自己也消失的 Alert / 批次動作列(`useFocusLayer`)→ 進來之前的那一顆。選單 / 浮層不在這裡問:開的時候 `persistentOpenerOf` 已經換成它的觸發鈕。
- * 只在它原來那一層裡找:在對話框 / Popover 裡的不跑到底下的頁面,一站都沒有就給那一層本身;通知、疊在上面的浮層、關閉鈕(× 按了就關掉外層)不算。
+ * 只在它原來那一層裡找:在對話框 / Popover 裡的不跑到底下的頁面,一站都沒有就給那一層本身(它也接不住 → null,照舊交回開啟者:jsdom 量不到大小,產品的單元測試因此不變);通知、疊在上面的浮層、關閉鈕(× 按了就關掉外層)不算。
  * 世界級:W3C dialog「The invoking element no longer exists. Then, focus is set on another element that provides logical work flow.」;
  * React Aria 往外找還在的那一層、給裡面第一個;Radix、MUI 兩種都沒處理(出處同上面那一節)。
  */
@@ -270,7 +270,7 @@ function landingNear(opener: HTMLElement): HTMLElement | null {
   const layer = place.closest<HTMLElement>(OVERLAY_SELECTOR)
   const stations = tabbableOrder(layer ?? doc.body, (el) => el.closest(OVERLAY_SELECTOR) !== layer || el.matches('[data-dismiss]') || inToastList(el))
   const on = (side: number) => stations.filter((el) => el === place || place.compareDocumentPosition(el) & side)
-  return on(Node.DOCUMENT_POSITION_FOLLOWING)[0] ?? on(Node.DOCUMENT_POSITION_PRECEDING).pop() ?? layer
+  return on(Node.DOCUMENT_POSITION_FOLLOWING)[0] ?? on(Node.DOCUMENT_POSITION_PRECEDING).pop() ?? (layer && canTakeFocus(layer) ? layer : null)
 }
 
 /** 正在拿掉的那一層裡、焦點停著的那一顆:同一次更新裡,清單的列可能排在它後面才拆,那時焦點已經掉到 body,要從這裡接著找。這次更新一結束就清掉。 */
