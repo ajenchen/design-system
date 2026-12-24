@@ -1,4 +1,4 @@
-// @anatomy-rationale:
+// @anatomy-rationale: (2026-12-24 複查)
 //   ColorMatrix N/A — 只有一組顏色，沒有樣式或狀態可以對照，每個部位的色彩 token 列在「元件檢閱器」。
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'

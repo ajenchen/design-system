@@ -1,5 +1,5 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
-// @anatomy-rationale:
+// @anatomy-rationale: (2026-12-24 複查)
 //   StateBehavior 只講在線狀態的五種點。圖片失效時換成什麼,跟「元件總覽」的顯示順序是同一件事,寫在那裡。
 import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'

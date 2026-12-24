@@ -1,4 +1,4 @@
-// @anatomy-rationale:
+// @anatomy-rationale: (2026-12-24 複查)
 //   Inspector N/A — 只有軌道和把手，單值與區間看「元件總覽」，三種高度看「尺寸對照表」，停用的顏色看「色彩對照表」，步階看「無障礙與鍵盤」。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Slider } from './slider'

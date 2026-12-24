@@ -1,4 +1,4 @@
-// @anatomy-rationale:
+// @anatomy-rationale: (2026-12-24 複查)
 //   StateBehavior N/A — 到首尾、循環與只有一張時的變化,都在「元件檢閱器」用開關切換。
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'

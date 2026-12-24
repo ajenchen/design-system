@@ -1,4 +1,4 @@
-// @anatomy-rationale:
+// @anatomy-rationale: (2026-12-24 複查)
 //   Inspector N/A — 尺寸、純圖示、寬度已經並排在 SizeMatrix,停用在 StateBehavior;沒有別頁看不到的值。
 //   ColorMatrix represented as StateBehavior「視覺狀態對照」段 — SegmentedControl
 //     不分 variant 色彩(全 DS 統一 surface / fg-secondary unselected,primary
