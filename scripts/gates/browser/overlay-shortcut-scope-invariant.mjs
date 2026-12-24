@@ -117,7 +117,6 @@ const CASES: Record<string, () => React.ReactNode> = {
   'viewer-broken': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), { id: 'c', name: '驗收報告.pdf', url: 'https://media.example.com/report', mimeType: 'application/pdf' }]} showFilmstrip aria-label="附件" />,
   'viewer-kinds': () => <FileViewer defaultOpen files={KINDS.map((name) => ({ id: name, name, url: 'https://media.example.com/missing/' + encodeURIComponent(name), mimeType: 'application/octet-stream' }))} showFilmstrip aria-label="附件" />,
   'file-rows': () => <div style={{ width: 400 }}>{KINDS.map((name) => <FileItem key={name} mode="rich" name={name} />)}<FileItem mode="rich" name="廠區平面圖.svg" thumbnailSrc="https://media.example.com/missing/plan.svg" /><FileItem mode="rich" name="設備立面圖.svg" thumbnailSrc="https://media.example.com/96x96/unit.svg" /></div>,
-  'viewer-broken-fast': () => <FileViewer defaultOpen files={[{ id: 'a', name: '廠區平面圖.png', url: 'data:image/png;base64,AAAA', mimeType: 'image/png' }]} aria-label="附件" />,
   'viewer-broken-locked': () => <FileViewer defaultOpen allowDownload={false} files={[image('a', '廠區平面圖.svg', 'missing')]} aria-label="附件" />,
 }
 const root = createRoot(document.getElementById('root')!)
@@ -236,18 +235,25 @@ const outsideRow = (id, what, judge, control = false) => ({ id, group: 'carousel
 
 const MEDIA_ROWS = [
   // 要排第一:整頁第一次打開檢視器(圖片那一段程式才剛載入)時才會漏接,之後的列就量不到了
-  { id: 'viewer-image-failed-fast', group: 'viewer-failed', show: 'chart-default', what: '忙碌時打開內嵌的壞圖(失敗得很快)→ 照樣換成說明', run: async ({ page }) => {
-    // 放慢 CPU:圖失敗的時候,React 的一般 effect 還沒跑 —— 不放慢時順序相反,量不到
-    const cdp = await page.context().newCDPSession(page)
-    try {
-      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 })
-      await page.evaluate(() => window.__show('viewer-broken-fast'))
-      const s = await failedNotice(page)
-      return [s.text === '廠區平面圖.png圖片載入失敗。請下載後檢視。' && !s.broken, JSON.stringify(s)]
-    } finally {
-      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
-      await cdp.detach()
-    }
+  { id: 'viewer-image-failed-fast', group: 'viewer-failed', show: 'chart-default', what: '圖片壞得比一般 effect 早(內嵌的壞圖、已失效的本機網址)→ 照樣換成說明', run: async ({ page }) => {
+    // 先後由這裡決定,不靠放慢 CPU 去湊(機器忙的時候順序會反過來,弄壞也不紅):ImageRenderer 的一般 effect 讀 `complete` 那一刻就讓圖失敗 ——
+    // layout effect 都跑完了,外層的一般 effect 還沒跑。開發模式的 effect 會重跑一次,所以同一輪裡每讀一次就失敗一次
+    const asked = await page.evaluate(() => new Promise((done) => {
+      const proto = HTMLImageElement.prototype
+      const real = Object.getOwnPropertyDescriptor(proto, 'complete')
+      const stop = (hit) => { Object.defineProperty(proto, 'complete', real); clearTimeout(cap); done(hit) }
+      const cap = setTimeout(() => stop(false), 10_000)
+      let ending = 0
+      Object.defineProperty(proto, 'complete', { ...real, get() {
+        ending ||= setTimeout(() => stop(true))
+        this.dispatchEvent(new Event('error'))
+        return real.get.call(this)
+      } })
+      window.__show('viewer')
+    }))
+    if (!asked) throw new InstrumentError('檢視器打開圖片時沒有讀 `complete`,造不出「失敗得比一般 effect 早」')
+    const s = await failedNotice(page)
+    return [s.text === '廠區平面圖.svg圖片載入失敗。請下載後檢視。' && !s.broken, JSON.stringify(s)]
   } },
   outsideRow('carousel-outside-one', '只有一張、箭頭放外側 → 不讓位、兩顆箭頭都收起', (s) => s.pad === 0 && s.arrows === '0/0'),
   outsideRow('carousel-outside-one-vertical', '同上,垂直', (s) => s.pad === 0 && s.arrows === '0/0'),
