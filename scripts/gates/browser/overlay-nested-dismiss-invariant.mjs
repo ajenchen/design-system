@@ -311,7 +311,7 @@ const MUTANTS = [
     what: '上面那一層剛掛上、還沒接手 Esc 時,收到的下層照樣關自己(修前:宿主先關、彈出層跟著沒了)',
     file: 'lib/overlay-escape.ts',
     expectRed: ['E-popover-select-esc-at-open', 'E-dialog-select-esc-at-open', 'E-sheet-select-esc-at-open', 'E-dialog-menu-esc-at-open'],
-    apply: (src) => replaceOnce(src, /if \(content && !handedUp\.has\(event\) && hasOpenChildLayer\(content\)\) \{/, 'if (false) {'),
+    apply: (src) => replaceOnce(src, /if \(childLayerOpen\) \{/, 'if (false) {'),
   },
   {
     id: 'esc-eaten-by-closing-layer',
