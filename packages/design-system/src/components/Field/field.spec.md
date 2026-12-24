@@ -135,9 +135,9 @@ Label 在左、control + description + error 在右欄垂直堆疊。Label 與 c
           [Error]
 ```
 
-適用：① 要逐欄左右對照、那一區又固定夠寬時【AI 推導】;② 大部分時間拿來看、偶爾改一欄的詳情(「閱讀情境」),例:行事曆事件詳情(user 2026-12-24,逐字節錄「我覺得行事曆詳情的就地編輯要改成橫式」)、工作項目詳情【行事曆是 user 定的;推到同一類的詳情是 AI 推導】。一列一個開關的設定列不用 Field,用自帶標題的 Switch(`../Switch/switch.spec.md`「設定列 vs 水平 Field」)。標籤欄的寬由 `labelWidth` 控制(數字 = px;也收 CSS 寬度字串,例 `"30%"`、`"fit-content(120px)"`);不寫時,在組裡 = 整組等寬、跟著最長的標籤,單獨一個 Field = 自己的標籤多寬就多寬。數字 = px 是全 DS 長度參數的同一條規則(`ds-canonical/references/props-naming.md`「尺寸參數」)。
+適用：① 要逐欄左右對照、那一區又固定夠寬時【AI 推導】;② 大部分時間拿來看、偶爾改一欄的詳情(「閱讀情境」)也可以放左邊,例:行事曆事件詳情(user 2026-12-24,逐字節錄「我覺得行事曆詳情的就地編輯要改成橫式」)、工作項目詳情【行事曆是 user 定的;推到同一類的詳情是 AI 推導】。一列一個開關的設定列不用 Field,用自帶標題的 Switch(`../Switch/switch.spec.md`「設定列 vs 水平 Field」)。標籤欄的寬由 `labelWidth` 控制(數字 = px;也收 CSS 寬度字串,例 `"30%"`、`"fit-content(120px)"`);不寫 = 自己的標籤多寬就多寬,在 `FieldGroup` 裡改照整組。數字 = px 是全 DS 長度參數的同一條規則(`ds-canonical/references/props-naming.md`「尺寸參數」)。
 
-**硬規則(2026-06-10;查無 user 原話,AI 推導,BL-269)**:同一表單的多個 horizontal Field **標籤欄一律等寬**,值才從同一條線開始。放進同一個 `FieldGroup` 就等寬,不用填數字;寬怎麼來、怎麼設上限、太長怎麼換行只寫在 `./field-group.spec.md`「標籤欄寬」。
+**同一張表單有好幾個水平 Field → 放進同一個 `FieldGroup`**,標籤欄才等寬。為什麼、寬怎麼來、怎麼設上限、太長怎麼換行,都只寫在 `./field-group.spec.md`「標籤欄寬」。
 
 ## Horizontal 模式 label 垂直對齊
 
@@ -145,7 +145,7 @@ Label 在左、control + description + error 在右欄垂直堆疊。Label 與 c
 
 **A. Inline control**(Input/Button/Switch/SegmentedControl)— control 有固定 `--field-height-{size}`,可談中線。
 - label ≤ field-height → 第一行中線對齊 control 中線(視覺置中)
-- label > field-height → 齊頂對齊 control top;標籤欄的寬看內容時(`./field-group.spec.md`「標籤欄寬」表前兩列)改成第一行對值的第一行:上下各補 `calc((field-height - 1lh)/2)`,一行時位置不變【AI 推導,BL-1056】
+- label > field-height → 看標籤欄的寬怎麼來(`./field-group.spec.md`「標籤欄寬」表):看內容(前兩列)= 第一行對值的第一行,上下各補 `calc((field-height - 1lh)/2)`(一行的標籤位置不變)【AI 推導,BL-1056】;寫死(第三列)= 齊頂對齊 control top(2026-12-24 照舊,既有畫面不動)
 - 實作:`min-h-field-{size} flex flex-col justify-center`(內容 < min-h → justify-center 置中;內容 > min-h → 容器被撐大,top 對齊)
 - `{size}` 是 **Field 的尺寸**(Field 寫的 → 同組偏好 → 控件型別的偏好 → 所在區域 → md;`field.tsx` 解析順序),不是控件上單獨寫的 `size`:控件寫的尺寸跟 Field 不同時,標籤列照 Field、中線會差(例:區域給 sm、只在 Input 寫 md → 差 2px)—— 要標籤列與控件同一個尺寸,寫在 Field 上(`../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」;2026-12-20 BL-684)
 
@@ -309,7 +309,7 @@ label 文字後可帶 info icon(ℹ)hover 出 tooltip 補充說明:`<FieldLabel 
 
 ## 閱讀情境(2026-11-25;本段是唯一住所,其他規格只指過來)
 
-**什麼時候算**:一個**範圍**裡有就地編輯(`InlineEdit`,含 `editable={false}` 鎖定的值)或 Field 層純顯示(`<Field mode="view">`)= 閱讀情境 —— 這組值大部分時間是被讀的(`../InlineEdit/inline-edit.spec.md`「何時用」);兩種都沒有 = 一般表單。範圍 = 最外層 `FieldGroup`,不在組裡的 `Field` 就是它自己(巢狀的組不另算範圍;`labelWidth` 照舊最近一層覆寫)。
+**什麼時候算**:一個**範圍**裡有就地編輯(`InlineEdit`,含 `editable={false}` 鎖定的值)或 Field 層純顯示(`<Field mode="view">`)= 閱讀情境 —— 這組值大部分時間是被讀的(`../InlineEdit/inline-edit.spec.md`「何時用」);兩種都沒有 = 一般表單。範圍 = 最外層 `FieldGroup`,不在組裡的 `Field` 就是它自己(巢狀的組不另算範圍;標籤欄寬不看範圍,照 `./field-group.spec.md`「標籤欄寬」)。
 
 | 範圍裡有 | 標籤色(效果 ①) | 沒有框的值內縮(效果 ②) | 同組同高(效果 ③) |
 |---|---|---|---|
@@ -317,7 +317,7 @@ label 文字後可帶 info icon(ℹ)hover 出 tooltip 補充說明:`<FieldLabel 
 | 只有 Field 層純顯示 | `fg-secondary` | 不內縮:純顯示的值本來就齊控件欄左緣 | 不跟:純顯示不宣告偏好尺寸 |
 | 都沒有(一般表單,含整組按「編輯」變成表單之後) | `foreground` | 不內縮 | 不跟 |
 
-**對齊線**:水平排 = 標籤欄(同組等寬,上方「硬規則」)+ 12(「樣式規範」表)+ 控件框。看得見的值都落在同一條線:水平排 = 框內字線(`--field-bleed` = 框寬 + `--field-px` = 13,`../../tokens/uiSize/uiSize.spec.md`「Field 外框寬與框內字線」),垂直排 = 標籤左緣。
+**對齊線**:水平排 = 標籤欄(同組等寬,`./field-group.spec.md`「標籤欄寬」)+ 12(「樣式規範」表)+ 控件框。看得見的值都落在同一條線:水平排 = 框內字線(`--field-bleed` = 框寬 + `--field-px` = 13,`../../tokens/uiSize/uiSize.spec.md`「Field 外框寬與框內字線」),垂直排 = 標籤左緣。
 
 | 東西 | 水平排(標籤在左) | 垂直排(標籤在上) |
 |---|---|---|
@@ -332,7 +332,7 @@ label 文字後可帶 info icon(ℹ)hover 出 tooltip 補充說明:`<FieldLabel 
   - 列距不是閱讀情境的效果:照一般表單 `loose`(`./field-group.spec.md`「欄位垂直間距」)。
 - **不變與邊界**:
   - 進編輯後,同範圍的標籤色、開關位置、列高都不變。
-  - **容器左右內距 ≥ `--field-bleed`**:垂直排的框會外伸進容器內距(詳情面板 / 卡片的 16 夠;12 的表格格子會凸 1px,規格本來就不在格子裡放 InlineEdit)。
+  - **容器左右內距 ≥ `--field-bleed`**:垂直排的框會外伸進容器內距(16 夠;12 的表格格子會凸 1px,規格本來就不在格子裡放 InlineEdit)。
   - 有就地編輯的範圍裡不能改的值一律 `editable={false}`(不放停用的列、不直接寫 `mode="view"`;readonly 可用、有代價;滑過不出鎖頭,要說明原因用標籤旁 ⓘ)—— 規則與出處住 `../InlineEdit/inline-edit.spec.md`「editable 閘」。
   - 閱讀情境的 FieldDescription 與標籤同色同字級:已知行為,目前 0 用法、未定義。
   - **Field 層純顯示 `<Field mode="view">` 只有一種用途** = 整組按「編輯」才變表單的區塊平常的樣子(唯讀清單仍用 DescriptionList,下方「何時不用」)。切成表單後每一列都是 `mode="edit"`,標籤回到 `foreground`;表單裡不能改的欄位用 `readonly`、不用 `view`(`./field-controls.spec.md` 開頭「每個元件統一以 `mode` prop 切換樣態」第 1 點),所以整張表單不會變成閱讀情境。
@@ -346,7 +346,7 @@ label 文字後可帶 info icon(ℹ)hover 出 tooltip 補充說明:`<FieldLabel 
 
   導覽類(打開網址、前往另一頁)優先不放按鈕,改用 `<LinkInput mode="view">` 的文字連結(`./field-controls.spec.md`「LinkInput / PeoplePicker 預設 view 路徑不包 wrapper」)。只看這一個 Field 自己(同組裡一般表單那一列的按鈕不收),只認控件槽的直接子元素(控件自帶的按鈕,例 LinkInput 的編輯鉛筆,不算)。出處:user 2026-11-26 第五輪決策卡 C9 留言(逐字)「為何不是直接像 link input 一樣放文字連結？如果真的要放按鈕才去確保視覺對齊，但是按鈕又分有框和沒框，所以我不確定邏輯是否複雜，但視覺的原則就是很一致吧？反正就是可見元素的邊界要看起來對齊」;「有框看框、沒框看字」與收法 = AI 依這句推導。
 - **機制**:React 只掛記號,判斷與變數只住 `./field.css`(為什麼變數設在讀它的元素上、不支援 `:has()` 時的退路,看該檔檔頭)。記號四個:`data-field-scope`(範圍的根)、`data-field-reading`(InlineEdit 兩個根)、`data-field-frameless-value`(開關、單一勾選框)、`data-field-frameless-action`(沒有框且不是只有圖示的按鈕);Field 層純顯示不另掛,認 Field 根本來就有的 `data-field-mode="view"` + `data-field-orientation`(控件外框也有前一個,兩個都有才是 Field 層)。包 wrapper / memo / HOC 照樣成立。
-- **閘**:`scripts/gates/browser/reading-context-invariant.mjs`(CI;量哪些列、對照組看檔頭);夾具 = `field.stories.tsx` 三則 test-only「閱讀情境:工作項目與行事曆事件詳情」「閱讀情境驗證」「純顯示齊標籤驗證」。一般表單另有像素基準圖:精選場景 `field-mixed-control-alignment`(`scripts/data/visual-assertions.json`,視覺回歸 workflow,不是 PR 必過檢查)。
+- **閘**:`scripts/gates/browser/reading-context-invariant.mjs`(CI;量哪些列、對照組看檔頭);夾具 = `field.stories.tsx` 三則 test-only「閱讀情境:標籤在左與標籤在上」「閱讀情境驗證」「純顯示齊標籤驗證」。一般表單另有像素基準圖:精選場景 `field-mixed-control-alignment`(`scripts/data/visual-assertions.json`,視覺回歸 workflow,不是 PR 必過檢查)。
 - **出處**(M36;決策卡問句與逐題經過 → `governance/archive/2026-12-23-spec-moved/field.md`):
   - 值齊左、標籤與框不交錯:user 2026-11-25 「你先不要關我說了什麼，但我要的結果就是水平排的時候，可見的視覺元素的值應該要按規格齊左，合理吧？然後要確保標籤跟輸入框至少有一定的間距不會交錯在一起，然後上述合理的話，再基於此去想最SSOT乾淨且好維護好擴充的解法吧？」
   - 開關對齊不論方向都要成立、寫進 SSOT:user 2026-11-25 「我覺得可以改成垂直，但是開關對齊的問題無論什麼排列方式都要解決根本問題吧？都要確保是能夠對齊的吧？要確保 ssot 吧？」

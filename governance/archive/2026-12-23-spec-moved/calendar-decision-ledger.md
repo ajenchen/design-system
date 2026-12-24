@@ -95,6 +95,13 @@ SOURCE-STRIP 原話三則(逐字;2026-12-01 同日由 CLICKUP-BAR 取代,原話�
 - SHORT-30 列「決定」欄末:「開始在 23:30 之後的怎麼畫見下一列 MIDNIGHT-EXTEND(定)(2026-12-09 前只畫到 24:00 =【AI 推導】,已取代)」
 - MIDNIGHT-EXTEND 列「決定」欄中段:「**取代** `packages/design-system/src/components/Calendar/calendar-views.spec.md`「事件方塊」位置原本的「只畫到 24:00、字被裁掉、出完整標題提示」(AI 推導)。三個做法由 AI 擬、附對照圖:甲 = 壓回 24:00(字被裁)、乙 = 整塊往上挪、丙 = 往下畫過 24:00」
 
+## FIELD-ORIENT(定)「詳情欄位垂直排」那半句(2026-11-25,2026-12-24 由 FIELD-HORIZONTAL 取代)
+
+規則留在 `calendar-decision-ledger.spec.md`「決定來源總帳」。
+
+- FIELD-ORIENT 列「決定」欄:「詳情欄位垂直排(標籤在上);值欄對齊不論方向都要成立、寫進 SSOT(`../Field/field.spec.md`「閱讀情境」);2026-11-25 決策總帳」。原話留在總帳那一列(後半句「對齊不論方向都要成立」仍有效)。
+- `calendar.spec.md`「事件詳情浮層」內文欄位當時寫:「(**垂直排**:`Field` + `FieldLabel`、標籤在上(Field 預設方向),包在一個 `FieldGroup` 裡)」;外殼當時寫:「垂直排的就地編輯框外伸 `--field-bleed`(13)進這 24 裡」。
+
 ## U1 第二種情境的需求來源
 
 規則留在 `calendar-decision-ledger.spec.md`「決定來源總帳」。

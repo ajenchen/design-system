@@ -19,7 +19,7 @@
  *         S4  --field-border-width = 1px、--field-bleed = calc(框寬 + --field-px)、InlineEdit 垂直外伸與可編輯標題列讓位都讀 --field-bleed
  *         S5  用到 DataTableCellContent 的每個 .tsx(含範例與夾具):元素裡不寫死 text-fg-muted、不用 ItemContent(閱讀模式 14px)——
  *             格裡的說明行 = caption 12 + fg-secondary(第二行用 description;會換行的提示照它手寫;2026-12-04)
- *         瀏覽器段(真實情境「閱讀情境:工作項目與行事曆事件詳情」+ 邊界「閱讀情境驗證」,淺 / 深 × 不指定 / sm / md):
+ *         瀏覽器段(真實情境「閱讀情境:標籤在左與標籤在上」+ 邊界「閱讀情境驗證」,淺 / 深 × 不指定 / sm / md):
  *         G1  值線:閱讀範圍每一列靜止時第一個看得見的東西(字用 DOM 文字範圍、不用字形墨跡;輸入框用內容盒)
  *             標籤在左 = 控件欄左緣 + --field-bleed(框內字線),標籤在上 = 標籤左緣,±0.5;文字列進編輯後字的位置不變 ±0.5(零跳)。
  *             InlineEdit 各範例裡的 Field 也量(取代手動探針 probe-inline-edit-align.mjs 第一組);

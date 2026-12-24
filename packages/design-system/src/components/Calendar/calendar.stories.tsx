@@ -367,7 +367,7 @@ function TaskExtraFields({ event, update, language }: { event: CalendarEvent; up
     </>
   )
 }
-// 會議自己多一欄:要不要開 Teams 會議。開關直接切換,跟內建的「全天」同一種排法
+// 會議自己多一欄:要不要開線上會議。開關直接切換,跟內建的「全天」同一種排法
 function MeetingExtraFields({ event, update, language }: { event: CalendarEvent; update: (patch: Partial<CalendarEvent>) => void; language: DetailLanguage }) {
   return (
     <Field>
