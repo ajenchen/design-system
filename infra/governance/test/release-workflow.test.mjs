@@ -192,7 +192,7 @@ test('canonical release workflow validates and exposes exactly five AUTO steps',
 })
 
 test('decision authority has one ASK class, and its human-only list is exactly the one in AGENTS.md', () => {
-  // 正本 = AGENTS.md「Human-only boundaries」那一句,JSON 是給發版流程讀的抄本(BL-940:抄本少了七項沒人知道)。
+  // 正本 = AGENTS.md#canonical-decision-authority「Human-only boundaries」那一句,JSON 是給發版流程讀的抄本(BL-940:抄本少了七項沒人知道)。
   // 逐項照那一句的順序對:那一句多一項、少一項、換順序,或 JSON 自己多寫一項,都要紅。
   // 句尾「以及上述產品決策」不進這份名單,它就是 ask 那一類。
   const sentence = /\*\*Human-only boundaries\*\*:僅 (.+?),以及上述產品決策。/u.exec(readFileSync(resolve(ROOT, 'AGENTS.md'), 'utf8'))?.[1]

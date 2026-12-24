@@ -1809,7 +1809,8 @@
       "errata": [
         {"supersedes":"0.1.0-beta.160/product-story-film.golden-exact","spec":"ds-canonical/skills/product-story-film/references/edit.md「改引擎：golden test」"},
         {"supersedes":"0.1.0-beta.151/storybook-10","spec":"ds-canonical/rules/story-rules.md「Storybook 版本與匯入路徑」"},
-        {"supersedes":"0.1.0-beta.151/Field.view-usage","spec":"src/components/Field/field-controls.spec.md「Field 框架地圖(兩軸 + InlineEdit 疊上層)— SSOT(2026-07-09 原記 user 拍板收斂,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)」"}
+        {"supersedes":"0.1.0-beta.151/Field.view-usage","spec":"src/components/Field/field-controls.spec.md「Field 框架地圖(兩軸 + InlineEdit 疊上層)— SSOT(2026-07-09 原記 user 拍板收斂,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)」"},
+        {"supersedes":"0.1.0-beta.153/AppShell.full-page-state-top","spec":"src/components/Empty/empty.spec.md「整頁狀態(404 / 403 / 載入失敗)」"}
       ],
       "added": [
         {"id":"0.1.0-beta.168/UseOverflowCollapseOptions","target":"UseOverflowCollapseOptions","note":"useOverflowCollapse 的選填參數型別:orientation 給 'vertical' 就量高度(直向圖示欄),不給照舊量寬。","spec":"src/patterns/action-bar/action-bar.spec.md「群組溢出的操作列」","paths":["packages/design-system/src/hooks/use-overflow-items.ts"]},

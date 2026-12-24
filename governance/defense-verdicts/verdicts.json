@@ -1443,6 +1443,19 @@
       "commit": "5f3b706cfc9f6ec102cbe27c7d36baf487ee5982",
       "fingerprint": "c254e42cd32d1b67",
       "at": "2026-12-24T00:12:58.293Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(virtual cursor + form validation control groups) › Overlay story contract — judgment + control groups (browser)",
+      "verdict": "keep",
+      "reason": "讀了兩邊都紅的四次(run 50719493768、51017998333、51036597044、51499214115)的日誌:浮層這一步三次紅在自己的 S1(換主題的那一層沒寫字色)、一次是範例頁說明數沒量到;另一步那四次紅在升版說明、對外介面、文件指標、權責文件、範例品質等別的檢查。另一步的日誌寫明 overlay-story-contract 留給夜間、當場沒有跑,所以抓不到這裡抓的東西。突變確認量不到(突變組只在自己的量測裡注入)。拿掉就少一道沒有別人守的檢查 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 212
+      },
+      "commit": "cc4468531a61f35c3ebf5c163a5f896e08a8acc7",
+      "fingerprint": "6e2fda37211ad00a",
+      "at": "2026-12-24T04:11:46.111Z"
     }
   ]
 }

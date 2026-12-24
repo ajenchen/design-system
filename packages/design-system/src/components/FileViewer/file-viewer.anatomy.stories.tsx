@@ -304,7 +304,7 @@ export const ColorMatrix: Story = {
                   <Td>
                     <TokenCell token="--fg-muted" display="text-fg-muted" />
                   </Td>
-                  <Td>非圖片檔案的縮圖以圖示和副檔名表示。</Td>
+                  <Td>沒有預覽圖的縮圖以圖示和副檔名表示。</Td>
                 </tr>
                 <tr>
                   <Td>目前縮圖</Td>
@@ -321,7 +321,7 @@ export const ColorMatrix: Story = {
                   <Td>預設 1 px 外框，指標移入改用 ring-border-hover。</Td>
                 </tr>
                 <tr>
-                  <Td>非圖片的縮圖底色</Td>
+                  <Td>沒有預覽圖的縮圖底色</Td>
                   <Td>
                     <TokenCell token="--muted" display="bg-muted" />
                   </Td>

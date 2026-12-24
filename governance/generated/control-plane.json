@@ -133,7 +133,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:49e247ef6d8b8b5d65acd40a472ac6a42b9f397fc3fa8d374e86f5b780e8fdeb",
+      "hash": "sha256:05a972ae808be6d5d8e09c486dac73506dc966075cd41ef1a9f2eed1139a84ea",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1606,7 +1606,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:8a9f67404ee5d33516c4fcd7df997f172dfb72aff4c2fe937316f520464d432b",
+      "hash": "sha256:8c7b7c21efde4c6075a21ccbc4827aa625ef7b938e0c681a29d6bbef64134216",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2548,7 +2548,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 1,
-      "hash": "sha256:c6268ad3ccbbd6ba26cc3ccfdcfd027cc8513a3538abc17b453b6d8b48a1bc6c",
+      "hash": "sha256:32eefa67f0e6c7358b3798bb053c88f1405a591ba55c572ba7df5fe2a773106b",
       "id": "provider-neutral-defense-verdicts",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2974,12 +2974,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:8fb15588eca2fe9f3cc9ab31562e910b797b445c0d63194c7098b87b1ad01640",
+      "hash": "sha256:a3c4e9d61578478d28f5f441a4ab0c1a2f3ed75c12c4b3dc32df9f42cdc477e5",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 399960,
+      "size": 399989,
       "type": "file"
     },
     {

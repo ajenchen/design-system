@@ -558,7 +558,7 @@ $(LC_ALL=C awk -v mode=code "$DIRECT_SPLIT_AWK" <<< "$HANDOFF_SOURCE")"
   #      (1) 同一則散文裡所有行內反引號裡的指令(TRACKER R102 補法);
   #      (2) 交辦子句本身沒有指令時,同一行它後面的子句(沒加反引號的「跑 git pull」)。
   #   ⑤ 唯一豁免 = 交出去的每一條都是互動登入 / 授權:`gh auth login`、`gh auth refresh`(OAuth 授權範圍)、`npm login` /
-  #      `npm adduser`(同一個指令的別名)、`gcloud auth login`、`claude` 的 `/login`。依據 AGENTS.md「Human-only boundaries」
+  #      `npm adduser`(同一個指令的別名)、`gcloud auth login`、`claude` 的 `/login`。依據 AGENTS.md#canonical-decision-authority「Human-only boundaries」
   #      的 login / MFA / OAuth;那一句的其他幾項(帳單 / 法律 / 帳號權限…)不是要 user 打的指令。判法是把這幾條字串從指令行拿掉後,
   #      還剩任何指令開頭 = 擋 —— 寫了「登入」「account-holder-platform-action」都不算數。
   # 已知誤擋(改用引號或 > 引述就放行):同一則回覆裡交辦登入、另有一個與交辦無關的指令程式碼區塊(程式碼區塊不分是不是交辦那一段)。
