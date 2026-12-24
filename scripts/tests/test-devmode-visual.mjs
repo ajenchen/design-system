@@ -49,6 +49,7 @@ import {
   openStory,
 } from '../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
+import { describeCjkFont, probeCjkFont } from '../lib/cjk-font-probe.mjs'
 
 /** 儀器失效:沒量到(story / manager / 目標元素 / 伺服器),不是 addon 的問題。 */
 class InstrumentStepError extends Error {}
@@ -773,7 +774,7 @@ async function checkLateNames(origin) {
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
     const wrong = [], starts = {}
-    let cutNames = 0
+    let cutNames = 0, font
     for (const { side = 'right', width, story, pick, at, deep, title, rows, compare, early } of LATE_NAMES) {
       if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
       await page.goto(`${origin}/?path=/story/${encodeURIComponent(story)}&panel=${side}`)
@@ -789,6 +790,12 @@ async function checkLateNames(origin) {
       await (title === '圖示' ? layer.dblclick() : layer.click({ position: at, modifiers: deep ? ['ControlOrMeta'] : [] }))
       const panel = page.locator('.ds-devmode-root')
       await instrumentStep(`「${story}」沒有選到「${title}」`, panel.locator('.path strong').filter({ hasText: new RegExp('^' + title) }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+      // 放不放得下、斷不斷行，看的是中文字寬。面板裡的中文不是中文字型畫的，量到的不算數。
+      if (!font) {
+        font = await probeCjkFont(page, { within: '.ds-devmode-root' })
+        if (!font.ok) throw new InstrumentStepError(describeCjkFont(font))
+        console.log(`  ${describeCjkFont(font)}`)
+      }
       // 每次畫面更新都看一次，移過去又移回來也算。
       await page.evaluate(() => {
         const seen = (window.tops = {})
