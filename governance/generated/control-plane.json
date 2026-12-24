@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:bb9dce59688f1f86837ff2c294c312ee99f9485e0249adbace24314e289049ac",
+      "hash": "sha256:e62b0f60c8c64ece5d5c28d1d94507172b6e285ab5ac81f0b22162b4a6265961",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 152,
-      "hash": "sha256:e5387225f6223e057557e9af319cf8eed4d04483d65100409919a013a6db47b0",
+      "hash": "sha256:0be66dede5c62f537fb0f3ee0cf7987b72ec082a0cbf3543198ccf09fe610edc",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3306,10 +3306,10 @@
           "targetDigest": "sha256:21b41422a69e52aa456db527b6f870924066423a8aed41d158213cd7760d3023"
         },
         {
-          "expectedTargetDigest": "sha256:fce1b39d5ff11a97ae2b6ed4c526ae4ec8e1e111a7c5666eecaac0c4ebbf7840",
+          "expectedTargetDigest": "sha256:2cc2bc0b7e3a4bf4a962e1770fad38adc56b8a55ac35d8823a281ad6da4ed527",
           "name": "scan-similar-bugs",
-          "sourceDigest": "sha256:e13aeeeb2fbbb9efb6f7633edb1e2b8395cd9f333656d3fed0a518c76f314093",
-          "targetDigest": "sha256:fce1b39d5ff11a97ae2b6ed4c526ae4ec8e1e111a7c5666eecaac0c4ebbf7840"
+          "sourceDigest": "sha256:4e15661e3a6ceb1181364d6de6c49f39de2b6aff83eb4b155fce919d1f94077a",
+          "targetDigest": "sha256:2cc2bc0b7e3a4bf4a962e1770fad38adc56b8a55ac35d8823a281ad6da4ed527"
         },
         {
           "expectedTargetDigest": "sha256:2047dad7b01f0f962a771d0c5475235b447530a96ee3bc0fa936a09cc368ffde",
@@ -3529,10 +3529,10 @@
           "targetDigest": "sha256:8a6bc29cd889fa4b716ecf8fca8f64fd52d1bfa01271c70ce08e249788b5afbb"
         },
         {
-          "expectedTargetDigest": "sha256:23273442701a191f065a5743c1c81b8a0a667c387cf9cc9c81ae1edc404b142e",
+          "expectedTargetDigest": "sha256:1afca5c5a28accd21d9326e2fdd9c8e8b38d637c871a9b95dfe484d9427b2133",
           "name": "scan-similar-bugs",
-          "sourceDigest": "sha256:e13aeeeb2fbbb9efb6f7633edb1e2b8395cd9f333656d3fed0a518c76f314093",
-          "targetDigest": "sha256:23273442701a191f065a5743c1c81b8a0a667c387cf9cc9c81ae1edc404b142e"
+          "sourceDigest": "sha256:4e15661e3a6ceb1181364d6de6c49f39de2b6aff83eb4b155fce919d1f94077a",
+          "targetDigest": "sha256:1afca5c5a28accd21d9326e2fdd9c8e8b38d637c871a9b95dfe484d9427b2133"
         },
         {
           "expectedTargetDigest": "sha256:b78cc63eb126b315c0b990b1336395a16db75f70c80064f5cb0a529ee8a32709",
