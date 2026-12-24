@@ -73,7 +73,7 @@ import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, requireStorybookBuild,
+  closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, requireStorybookBuild,
   StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
 import { GEOMETRY_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
@@ -930,7 +930,7 @@ async function scanBuild(staticDir, { fresh = true, neutralize = 'none', log = c
       const cut = selfCuts.find((c) => c.strip === strip.key)
       log(`  ${strip.label}:${cells.filter((c) => c.strip === strip.key).map((c) => `${c.input}${c.ok ? '✓' : '✗'}`).join(' ')}${cut ? `  〔自備幾何:天然排版下剛點的那一項太靠端點,縮放量不到「需要置中」的格子,可視寬改成 ${cut.width}px 再量〕` : ''}`)
     }
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
   return { cells, totals, selfCuts }
 }
 
@@ -1302,7 +1302,7 @@ export async function scanFixture(staticDir, { runs = FIXTURE_MAIN_RUNS, lateTri
       out.runs.push({ run, cells, planned: plannedFixtureKeys([run]) })
     }
     if (lateTrigger) out.late = await lateTriggerControl(page, fixture)
-  } finally { await browser.close(); await fixture.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await fixture.stop() }
   return out
 }
 

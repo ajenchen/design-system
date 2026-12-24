@@ -199,8 +199,8 @@ export async function launchBrowserOrSkip(options = {}, onFailure = {}) {
   }
 }
 
-/** closeBrowsersAtExit 等瀏覽器自己關掉的上限(毫秒)。正常關閉不到 1 秒;這只是收尾上限,不是判定條件。 */
-// @value-role: output-cap — 收尾時等瀏覽器自己關掉的上限,等不到就照原 exitCode 結束行程;不是通過與否的判準(判定的 exitCode 在閘的 try 裡設)
+/** closeBrowsersAtExit / closeBrowserBetweenRounds 等瀏覽器自己關掉的上限(毫秒)。正常關閉不到 1 秒;這只是收尾上限,不是判定條件。 */
+// @value-role: output-cap — 收尾時等瀏覽器自己關掉的上限,等不到就照原 exitCode 結束行程,或接著跑下一輪;不是通過與否的判準(判定的 exitCode 在閘的 try 裡設)
 export const BROWSER_CLOSE_CAP_MS = 5_000
 
 /**
@@ -236,6 +236,33 @@ export async function closeBrowsersAtExit(browsers, { capMs = BROWSER_CLOSE_CAP_
   await Promise.all([process.stdout, process.stderr].map((stream) => new Promise((flushed) => stream.write('', () => flushed()))))
   exit(process.exitCode)
   return 'exited'
+}
+
+/**
+ * 一支檢查依序開很多次瀏覽器時,**每一輪**的收尾:等它自己關掉,最多等 capMs 就往下走,不結束行程(0.1.0-beta.168)。
+ *
+ * 為什麼:原因同 closeBrowsersAtExit —— 關不掉的瀏覽器每個要等 30 秒,一輪開一個就多等「輪數 × 30 秒」,撞到夜間的單支上限。
+ * 沒關掉的那一個由 Playwright 在 30 秒後強制關;行程先結束的話一起關。
+ * 行程的最後一步用 closeBrowsersAtExit:這個函式不結束行程,最後一輪沒關掉時,自然結束的行程仍要等 Playwright 的計時器。
+ * close() 丟的錯照原樣往外丟(過了時限才丟的不處理)。
+ * 兩面(DS repo 專用):scripts/tests/test-close-browsers-at-exit.mjs。
+ * @param {{ close: () => Promise<unknown> } | null | undefined} browser
+ * @param {{ capMs?: number, log?: (line: string) => void }} [options]
+ * @returns {Promise<'closed' | 'cap'>}
+ */
+export async function closeBrowserBetweenRounds(browser, { capMs = BROWSER_CLOSE_CAP_MS, log = (line) => console.log(line) } = {}) {
+  if (!browser) return 'closed'
+  let timer
+  try {
+    const outcome = await Promise.race([
+      browser.close().then(() => 'closed'),
+      new Promise((resolveCap) => { timer = setTimeout(() => resolveCap('cap'), capMs) }),
+    ])
+    if (outcome === 'cap') log(`· 收尾:這一輪的瀏覽器 ${capMs / 1000} 秒內沒有關掉 —— 不再等,接著往下跑(Playwright 會強制關掉它)`)
+    return outcome
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 /**

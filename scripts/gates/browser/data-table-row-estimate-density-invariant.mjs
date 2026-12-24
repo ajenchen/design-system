@@ -68,7 +68,7 @@ import { fileURLToPath } from 'node:url'
 import { isDirectRun, runViaSymlink } from '../../lib/direct-run.mjs'
 import {
   BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, SKIPPED_ENV_MARKER, STALE_BUILD_MARKER,
-  launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
+  closeBrowserBetweenRounds, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
   STORY_WAIT_CAP_MS,
 } from '../../lib/launch-browser.mjs'
 import { GEOMETRY_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
@@ -867,7 +867,7 @@ async function measure({ sabotage = null, cells = true, hug = true } = {}) {
     const hugTrips = []
     if (hug) for (const spec of HUG_TRIPS) hugTrips.push(await measureHugTrip(page, server.origin, spec, server.notFound))
     return { trips, hugTrips }
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
 }
 
 // ── 輸出 ────────────────────────────────────────────────────────────────────────────────────────────────

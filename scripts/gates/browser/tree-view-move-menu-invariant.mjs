@@ -23,7 +23,7 @@
  */
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -134,7 +134,7 @@ const runAll = async (breakName) => {
     const only = breakName ? new Set([...BREAKS[breakName].expectRed, ...BREAKS[breakName].expectGreen]) : null
     return await runOn(browser, breakName, only)
   } finally {
-    await browser.close().catch(() => null)
+    await closeBrowserBetweenRounds(browser).catch(() => null)
   }
 }
 const runOn = async (browser, breakName, only) => {
