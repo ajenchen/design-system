@@ -82,6 +82,7 @@ export const STORIES = Object.freeze([
   'design-system-components-combobox-展示--modes',
   'design-system-components-combobox-展示--modes-remove-focus-contract',
   'design-system-components-combobox-展示--size-alignment',
+  'design-system-components-combobox-展示--search',
   'design-system-components-combobox-展示--searchable',
   'design-system-components-combobox-展示--inline-search-focus-contract',
   'design-system-components-combobox-展示--field-keys-contract',
