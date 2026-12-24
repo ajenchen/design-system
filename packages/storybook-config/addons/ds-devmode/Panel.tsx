@@ -134,36 +134,44 @@ function Notes({ p, emit }: { p: InspectPayload; emit: Emit }) {
 
 const boxless = (p: InspectPayload) => p.layers?.path.at(-1)?.box === null
 
+const guideRows = [
+  { kind: 'peer', label: '距相鄰元件', hint: '從選取框到該方向最近的元件邊緣' },
+  { kind: 'parent', label: '距容器外框', hint: '從選取框到容器外緣，包含容器的邊框與內距' },
+]
+
+/** While two layers are compared, the payload only has the distance between them. The selected layer is still
+ * where it was, so its other rows stay. The first row takes the new text at its old height, and nothing below moves. */
 function Spacing({ p }: { p: InspectPayload }) {
-  const { siblingDistance: gap, guides = [] } = p
-  if ((!gap && !guides.length) || boxless(p)) return null
-  const group = (kind: 'peer' | 'parent', label: string, hint: string) => {
-    const items = guides.filter(g => g.kind === kind)
-    if (!items.length) return null
-    return (
-      <div className="fact" title={hint}>
-        <span>{label}</span>
-        <div>{items.map(g => distance(g.side, g.to - g.from))}</div>
-      </div>
-    )
-  }
+  const [alone, keep] = React.useState(p)
+  const { siblingDistance: gap } = p
+  if (!gap && alone !== p) keep(p)
+  const key = p.layers?.path.at(-1)?.key
+  const known = !gap || (key && key === alone.layers?.path.at(-1)?.key)
+  const guides = (known && (gap ? alone : p).guides) || []
+  const rows: { label: string; hint: string; values: React.ReactNode[]; held?: React.ReactNode[] }[] = guideRows
+    .map(({ kind, label, hint }) => ({ label, hint, values: guides.filter(g => g.kind === kind).map(g => distance(g.side, g.to - g.from)) }))
+    .filter(({ values }) => values.length)
+  if (gap)
+    rows.splice(0, 1, {
+      label: '兩者距離',
+      hint: '從選取框到比較對象的邊緣',
+      values: [
+        ...(gap.overlap ? [distance('overlap', 0)] : []),
+        ...(gap.horizontal !== null ? [distance('horizontal', gap.horizontal)] : []),
+        ...(gap.vertical !== null ? [distance('vertical', gap.vertical)] : []),
+      ],
+      held: rows[0]?.values,
+    })
+  if (!rows.length || boxless(p)) return null
   return (
     <section data-ds-spacing="" aria-label="間距">
-      {gap ? (
-        <div className="fact measure">
-          <span>Sibling distance</span>
-          <div>
-            {gap.overlap && distance('overlap', 0)}
-            {gap.horizontal !== null && distance('horizontal', gap.horizontal)}
-            {gap.vertical !== null && distance('vertical', gap.vertical)}
-          </div>
+      {rows.map(({ label, hint, values, held }) => (
+        <div key={label} className="fact" title={hint}>
+          <span>{label}</span>
+          {held && <div aria-hidden="true">{held}</div>}
+          <div>{values}</div>
         </div>
-      ) : (
-        <>
-          {group('peer', '距相鄰元件', '從選取框到該方向最近的元件邊緣')}
-          {group('parent', '距容器外框', '從選取框到容器外緣，包含容器的邊框與內距')}
-        </>
-      )}
+      ))}
     </section>
   )
 }

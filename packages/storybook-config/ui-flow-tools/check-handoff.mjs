@@ -493,7 +493,7 @@ try {
         await img.evaluate(checkOutlines, { key, rect, recorded })
         await p.mouse.move(1, 1)
         await compare.waitFor({ state: 'detached' })
-        await panel.locator('[data-ds-spacing] .measure').waitFor({ state: 'hidden' })
+        await panel.locator('[data-ds-spacing]').getByText('兩者距離', { exact: true }).waitFor({ state: 'hidden' })
         await img.evaluate(checkOutlines, { key, rect, recorded })
         console.log(
           'PASS hover and return',

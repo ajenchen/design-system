@@ -2,7 +2,7 @@
 export const panelStyles = `
 .ds-devmode-root {
   --ink:#182231; --sub:#526174; --muted:#5d697b; --line:#e1e6ec; --paper:#fff; --tint:#f3f5f8;
-  --link:#075bc9; --selected:#e8f2ff; --token:#6535bc; --chip:#f4efff; --dist:#b72524; --red-bg:#fff0ef;
+  --link:#075bc9; --selected:#e8f2ff; --token:#6535bc; --chip:#f4efff; --dist:#b72524;
   --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
   --gutter:16px; --pad:7px; --row:calc(12px*1.45 + 10px); --label:max(68px,27%);
   height:100%; container-type:inline-size; box-sizing:border-box; overflow:auto; isolation:isolate;
@@ -11,7 +11,7 @@ export const panelStyles = `
 }
 .ds-devmode-root[data-dark=true] {
   color-scheme:dark; --ink:#f2f5fa; --sub:#c0c8d5; --muted:#acb8cb; --line:#3d4858; --paper:#1c222c;
-  --tint:#293240; --link:#8dbfff; --selected:#203c61; --token:#c8acff; --chip:#352956; --dist:#ff9a91; --red-bg:#47292d;
+  --tint:#293240; --link:#8dbfff; --selected:#203c61; --token:#c8acff; --chip:#352956; --dist:#ff9a91;
 }
 .ds-devmode-root {
   & * {box-sizing:border-box;min-width:0}
@@ -67,6 +67,8 @@ export const panelStyles = `
   & .fact {align-items:start;color:var(--sub)}
   & .fact > * {display:flex;align-items:center;line-height:calc(11px*1.4 + 4px);white-space:nowrap}
   & .fact > div {flex-wrap:wrap;gap:4px 10px}
+  & .fact > :not(:first-child) {grid-area:1/2}
+  & .fact > [aria-hidden] {visibility:hidden}
   & .fact .token + .note {margin-left:-4px}
   & .fact .note {overflow:hidden;text-overflow:ellipsis}
   & :is(.layers,[data-ds-spacing]) > .fact {padding:var(--pad) var(--gutter)}
@@ -100,11 +102,8 @@ export const panelStyles = `
   & .box .inside {display:flex;align-items:center;justify-content:center;gap:6px;color:var(--ink);background:var(--paper);padding:5px 2px;border-radius:4px;font-weight:650;font-size:12px}
   & .box .inside i {font:11px/1.4 system-ui;color:var(--sub)}
   & .grid .fact {margin-top:5px}
-  & [data-ds-spacing] {display:flow-root;padding:0}
-  & [data-ds-spacing] .fact > div, & .measure {color:var(--dist);font-weight:650}
-  /* As high as the row it replaces, so comparing two layers moves nothing below. */
-  & [data-ds-spacing] > .measure {margin:calc(var(--pad) - 5px) calc(var(--gutter) - 8px);padding:5px 8px;background:var(--red-bg);border-radius:6px;
-    grid-template-columns:minmax(var(--label),max-content) minmax(0,1fr)}
+  & [data-ds-spacing] {padding:0}
+  & [data-ds-spacing] .fact > div {color:var(--dist);font-weight:650}
   & .notes {display:grid;gap:2px;padding:6px calc(var(--gutter) - 8px)}
   & .notes > div {display:flex;align-items:flex-start;gap:8px;padding:6px 8px;border-radius:6px;font-size:13px;line-height:20px;color:var(--sub)}
   & .notes > [data-on=true] {background:var(--selected);color:var(--ink)}

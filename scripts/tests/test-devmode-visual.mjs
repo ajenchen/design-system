@@ -4,7 +4,7 @@
  *   1. Position layer renders for `position: absolute` element
  *   2. Canvas redline at small distance(< 8px)— no number label, line only
  *   3. Compact red label visual width verification
- *   4. Sibling distance(pin one element, hover another)
+ *   4. 兩者距離(pin one element, hover another)
  *   5. UI flow canvas(只供測試的小流程:取景、版面、手勢、交接、元件名稱、等待回饋;只在靜態建置上量)
  *
  * Each case:
@@ -32,7 +32,7 @@
  *     2026-12-11(BL-432 連結三種樣子之後):「變體選擇」的 link 那一條不再放範例,「前往設定」不在了 ——
  *     button-link-span 改量「三種連結怎麼選」按鈕組裡的按鈕型連結「匯入既有專案」,far-sibling 的遠端改成「查看更多」。
  *   · 固定睡眠一律換成等「那件事本身」:工具列按鈕變成 Disable、iframe 裡出現紅線 overlay、
- *     面板出現 Layer properties / Sibling distance。
+ *     面板出現 Layer properties / 兩者距離。
  *   · 滑鼠點完面板分頁後停在分頁上,視窗拉高後那個位置落進預覽 iframe,真實 hover 會把釘選模式的 sibling
  *     換掉(far-sibling 截到的是別的元素)—— 現在先把滑鼠停到 manager 左上角,sibling hover 放在最後一次版面變動之後。
  */
@@ -308,7 +308,7 @@ async function runCase(t) {
     //(2026-09-25 實測:far-sibling 截圖裡量的是「pressed prop」說明文字,不是當時的遠端「前往設定」)。
     await page.mouse.move(1, 1)
 
-    // sibling 測距:hover 另一個元素,等面板出現 Sibling distance。放在最後一個版面變動(拉高視窗)之後、截圖之前
+    // sibling 測距:hover 另一個元素,等面板出現 兩者距離。放在最後一個版面變動(拉高視窗)之後、截圖之前
     let siblingBottom = null
     const hoverSibling = async () => {
       if (!t.siblingHover) return
@@ -324,8 +324,8 @@ async function runCase(t) {
       console.log(`  Sibling gap: ${gap}px (MAX_LINE ${limit}px)`)
       if (gap < 1 || (gap > limit) !== Boolean(t.far)) throw new InstrumentStepError(`按鈕邊距 ${gap}px 不符${t.far ? '遠' : '近'}距離案例`)
       await sibling.evaluate((el) => el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, cancelable: true })))
-      const distance = page.getByText('Sibling distance', { exact: true }).first()
-      await addonStep('hover sibling 後面板沒有出現 Sibling distance', distance.waitFor({ state: 'visible', timeout: STEP_TIMEOUT_MS }))
+      const distance = page.getByText('兩者距離', { exact: true }).first()
+      await addonStep('hover sibling 後面板沒有出現 兩者距離', distance.waitFor({ state: 'visible', timeout: STEP_TIMEOUT_MS }))
       console.log(`  Sibling: ${(await distance.locator('..').textContent())?.replace(/\s+/g, ' ').trim()}`)
     }
 
@@ -688,6 +688,10 @@ const LATE_NAMES = [
   { width: 320, story: FIELD_STORY, pick: '[data-field-mode]', title: '欄位', rows: ['Combobox'] },
   // 不是元件的圖層最後沒有名稱，也不能少一列。
   { story: FIELD_STORY, pick: 'div:has(> div > [data-field-mode])', at: { x: 40, y: 4 }, title: '容器', rows: ['無'] },
+  // 旁邊有元件，也有容器。量距離時只換第一列。
+  { story: 'design-system-components-button-展示--icon-only', pick: 'button', title: '按鈕', rows: ['Button'], compare: 'button' },
+  // 四個方向的距離折成兩行。量距離時只寫一行，那一列的高度也不能變。
+  { width: 280, story: 'design-system-patterns-item-anatomy--inline-action-open-triggers', pick: 'button', title: '按鈕', rows: ['ItemInlineActionButton'], compare: 'button' },
   // 四個子層都有名稱。點兩顆頭像中間的空白，選到整排。
   { side: 'bottom', story: 'design-system-components-avatar-展示--modes', pick: 'div:has(> :nth-child(4):last-child)', at: { x: 56, y: 30 }, title: '水平排列', rows: ['無'] },
 ]
@@ -726,6 +730,11 @@ const readHeader = (page, whole) => page.evaluate((whole) => {
       .concat(cut.map((el) => `「${el.textContent}」被截短`)),
   }
 }, whole)
+/** 選取框到旁邊的距離，每一列長什麼樣子。量兩個元件時，第一列換成「兩者距離」，只有字不一樣。 */
+const spacingRows = (panel) => panel.locator('[data-ds-spacing] > .fact').evaluateAll((rows) => rows.map((row) => [row, row.firstElementChild, row.lastElementChild].map((el, i) => {
+  const { color, fontWeight, backgroundColor, borderRadius } = getComputedStyle(el), { left, top, height } = el.getBoundingClientRect()
+  return `${['整列', '標籤', '數值'][i]}：左 ${left.toFixed(1)}、上 ${top.toFixed(1)}${i < 2 ? `、高 ${height.toFixed(1)}` : ''}、${color}、粗細 ${fontWeight}、底色 ${backgroundColor}、圓角 ${borderRadius}`
+}).join('；')))
 async function checkLateNames(origin) {
   const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查晚到的名稱。' })
   try {
@@ -780,11 +789,15 @@ async function checkLateNames(origin) {
       await steady('等名稱到齊時')
       await layout('名稱到齊後')
       if (compare) {
+        const alone = await spacingRows(panel), distance = panel.getByText('兩者距離', { exact: true })
         await preview.locator(compare).last().hover()
-        await addonStep(`「${story}」移到另一個元件後沒有寫出兩者的距離`, panel.locator('.measure').waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await addonStep(`「${story}」移到另一個元件後沒有寫出兩者的距離`, distance.waitFor({ timeout: STEP_TIMEOUT_MS }))
+        const both = await spacingRows(panel)
+        if (both.join('\n') !== alone.join('\n')) wrong.push(`${where}量兩個元件時，距離那幾列和平常長得不一樣。\n平常：\n${alone.join('\n')}\n量距離：\n${both.join('\n')}\n`)
+        await layout('和另一個元件比較時')
         await steady('和另一個元件比較時')
         await layer.hover()
-        await addonStep(`「${story}」移回來後仍寫著和另一個元件的距離`, panel.locator('.measure').waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS }))
+        await addonStep(`「${story}」移回來後仍寫著和另一個元件的距離`, distance.waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS }))
       }
       const drop = () => panel.locator('.parts').evaluate((el) => (el.getBoundingClientRect().top - el.closest('.layers').getBoundingClientRect().top).toFixed(1))
       if (title === '圖示') {
