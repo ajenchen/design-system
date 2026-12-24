@@ -1,6 +1,6 @@
 # FieldGroup 設計原則(field 的分節)
 
-> **本檔是 FieldGroup(多 Field 垂直堆疊)的規格**。Field 本身的結構、Orientation(含「硬規則」:同一表單的多個 horizontal Field 必經 `FieldGroup labelWidth` 統一 label 寬)與閱讀情境(範圍 = 最外層 FieldGroup)住 `./field.spec.md`;程式碼對應 `field.tsx` 的 `FieldGroup`。
+> **本檔是 FieldGroup(多 Field 垂直堆疊)的規格**。Field 本身的結構、Orientation(含「硬規則」:同一表單的多個 horizontal Field 標籤欄等寬)與閱讀情境(範圍 = 最外層 FieldGroup)住 `./field.spec.md`;程式碼對應 `field.tsx` 的 `FieldGroup`。
 >
 > **Layout Family**:同 `field.spec.md`(不屬於 4-Family Model 的 element layout families,是 form composition pattern);本檔不另立 family。
 
@@ -21,7 +21,7 @@
 </FieldGroup>
 ```
 
-**同一組欄位預設同一種方向(建議,不強制、不加閘)**:一組裡的欄位都用同一種 `orientation`,有合理理由才混搭(什麼算合理理由沒有清單);DS 自己的範例一律同一方向。user 2026-11-27 原話:「因爲那是你沒經過我同意自己生的啊，我還是建議預設應該同一種方向，有合理理由才混搭」、「不要強制，我們這邊就是建議且預設如此，然後我們也不該生成非建議的範例吧？這是範例產生的規範吧？ds有說吧？」。
+**同一組欄位預設同一種方向(建議,不強制、不加閘)**:一組裡的欄位都用同一種 `orientation`,有合理理由才混搭(什麼算合理理由沒有清單);DS 自己的範例一律同一方向。整組同一種方向寫在組上就好(`<FieldGroup orientation="horizontal">`),單一 Field 自己寫的優先。user 2026-11-27 原話:「因爲那是你沒經過我同意自己生的啊，我還是建議預設應該同一種方向，有合理理由才混搭」、「不要強制，我們這邊就是建議且預設如此，然後我們也不該生成非建議的範例吧？這是範例產生的規範吧？ds有說吧？」。
 
 **欄位垂直間距 = `--layout-space-loose`,不開放 per-instance 選檔。** 標準密度 16、寬鬆密度 24;`FieldGroup` 直接吃這個 token,**沒有 `gap` prop**。
 
@@ -32,13 +32,28 @@
 
 **退役紀錄**:`gap?: 'compact' | 'normal' | 'loose'` 已在 2026-09-12 拿掉,不要加回來 —— 三檔是寫死的數字、不跟著密度變,全庫 33 個用法只有 2 個傳過;shadcn 的 `FieldGroup` 也沒有這個參數,間距由元件固定([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/field.tsx#L44))。盤點、出處更正與撤回 tight 的經過逐字住 `governance/archive/2026-12-23-spec-moved/field-group.md`。
 
-### FieldGroup `labelWidth` cascade(2026-04-20;2026-11-15 前叫 `horizontalLabelWidth`)
+### 標籤欄寬
 
-同一畫面 / 同一 FieldGroup 內多個 horizontal Field **必須共用 label 欄寬度**,由 `FieldGroup labelWidth`(數字 = px)一次給:每一列的控件從同一條線開始,列與列才排成掃得過去的格網。每個 Field 各自傳(或省略 → 內容撐開)的話,label 一長一短,Switch / Input 的左緣就參差不齊。
+一組裡的水平欄位共用一條標籤欄:每一列的值從同一條線開始,才掃得過去(原本就有的硬規則,`./field.spec.md`「horizontal」)。2026-12-24 起不用自己填寬度,**寬由最長的那個標籤決定**:
 
-- `FieldGroup labelWidth` 經 React Context 傳給所有子 Field;`vertical` 的 Field 沒有 label 欄,不受影響。
-- 單一 Field 自己寫 `labelWidth` 會蓋過群組的(罕見,通常照群組的就對)。
-- 群組與單一 Field 用同一個名字,因為管的是同一個值【AI 推導 2026-11-15】;舊名 `horizontalLabelWidth` 已移除(`ds-canonical/references/props-naming.md`「相容政策」)。
+| 組的 `labelWidth` | 標籤欄 |
+|---|---|
+| 不寫(預設) | 整組等寬 = 最長的那個標籤。換語言、換字級跟著重排,不用填數字 |
+| `"fit-content(上限)"` | 同上,最寬到上限,更長的標籤換行 |
+| 數字(px)或長度字串 | 就是那個寬 |
+
+- **組本身沒有上限**:要不要上限看值那一欄需要多寬,由用的地方從自己的內容算(例:`../Calendar/calendar.spec.md`「事件詳情浮層」標籤欄多寬)。
+- **標籤太長一律換行,不截成「…」**(`./field.spec.md`「Field 次要 action 的預留位置」實作表「標籤(可換行)」)。拆不開的長字(德文複合字)在字中間斷;要斷在好讀的地方,在翻譯字串裡放軟連字號(U+00AD)。標籤欄的寬看內容時(上表前兩列),換行後第一行仍對值的第一行。
+- **只管直接放在組裡的水平欄位**,巢狀 FieldGroup 裡的也接同一條線;中間多包一層 `div` 就各算各的。組裡有撐滿高度的欄位(`data-field-fill`)時也各算各的,要對齊就寫數字。
+- 單一 Field 自己寫的 `labelWidth` 只管那一列(寫 `"auto"` = 跟自己的標籤一樣寬)。群組與單一 Field 同一個名字,因為管的是同一個值【AI 推導 2026-11-15】;舊名 `horizontalLabelWidth` 已移除(`ds-canonical/references/props-naming.md`「相容政策」)。
+- 機制:純 CSS(`./field.css`「標籤欄」,subgrid),不用 JS 量。
+- **出處**:AI 建議(BL-1056),user 2026-12-24 看過前後圖:「1，2，3確認是最佳實務就照你建議」(1 = 本節)。最佳實務:React Spectrum 的表單把標籤放旁邊時,標籤欄是 `auto`,整張表單共用一條(`side: ['[label] auto', '[field] 1fr']`,<https://unpkg.com/@react-spectrum/s2@1.9.0/src/Form.tsx>);Elastic EUI 說明清單的欄式是 `minmax(auto, max-content)`(<https://unpkg.com/@elastic/eui@124.1.0/es/components/description_list/description_list.styles.js>)。兩家的共用層都沒有上限數字。
+
+### 方向由組往下帶
+
+`FieldGroup orientation` 設一次,整組都用這一種水平 / 垂直(同單一 Field 的參數名與值):單一 Field 自己寫的優先;內層的 FieldGroup 沒寫就沿用外層;都沒寫 = `vertical`。只到這一層:從組裡打開的對話框、面板是另一張表單,不跟著變(同區域尺寸,`../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」)。用途:欄位不是同一個人寫的時候也排成同一種,例:行事曆詳情裡產品自己加的欄位(`eventDetail.renderExtra`)不用寫就跟著標籤在左。
+
+- **出處**:AI 建議(BL-1056),user 2026-12-24:「1，2，3確認是最佳實務就照你建議」(2 = 本節)。最佳實務:React Spectrum 的 `labelPosition` 設在 Form、往下帶給每個欄位,欄位自己寫的優先(同上 `Form.tsx` 的 `FormContext` / `useFormProps`);Ant Design 的 `layout` 設在 Form,單一 `Form.Item` 可以自己改(<https://unpkg.com/antd@6.7.5/es/form/Form.d.ts>、<https://unpkg.com/antd@6.7.5/es/form/FormItem/index.d.ts>);PatternFly 的 `isHorizontal` 設在 Form(<https://unpkg.com/@patternfly/react-core@6.7.0/dist/js/components/Form/Form.d.ts>)。
 
 ## 表單寬度不歸 FieldGroup(2026-12-16,BL-586)
 

@@ -43,6 +43,8 @@ type CalendarDemoProps = Omit<CalendarProps, 'onDateClick' | 'onEventClick' | 'e
   readOnlyDates?: boolean
   /** 新增的是什麼(對話框標題「新增{noun}」、欄位「{noun}名稱」、送出後「{noun}已新增」);預設「事件」 */
   noun?: string
+  /** 介面換成別的語言時給整組字;給了就不看 `noun` */
+  words?: CalendarDemoWords
   /** 詳情的類別清單(`eventDetail.categories`;沒傳 = 詳情沒有「類別」欄) */
   categories?: readonly CalendarCategory[]
   /** 這一筆能不能改(`eventDetail.isEditable`;預設全部可改) */
@@ -71,13 +73,13 @@ export const TASK_STATUSES: SelectOption[] = [
  * 不自己拼「7 月 12 日」—— 同一頁不出現第三種日期寫法。
  * 畫在哪幾天照元件同一份資料語意(calendar-layout.ts normalizeEvents:end 不含、只有日期 → 全天、未滿 24 小時只算開始那天)。
  */
-const eventWhen = (event: CalendarEvent, locale: string) => {
+const eventWhen = (event: CalendarEvent, locale: string, allDay: string) => {
   const [entry] = normalizeEvents([event])
   if (!entry) return ''
   const dayText = new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric' })
   const s = dayText.format(entry.firstDay)
   const e = dayText.format(entry.lastDay)
-  return `${s === e ? s : `${s} – ${e}`}${entry.allDay ? ' · 全天' : ''}`
+  return `${s === e ? s : `${s} – ${e}`}${entry.allDay ? ` · ${allDay}` : ''}`
 }
 
 /** 英文產品給 `labels` 的整份字(已有個別參數的字串 —— ‹ › / 月份導覽 / 今天 / 新事件 —— 不在這裡;calendar.spec.md「A11y 預設」字串可覆寫) */
@@ -130,16 +132,54 @@ export const ENGLISH_CALENDAR_LABELS: CalendarLabels = {
   toolbar: 'Calendar toolbar',
 }
 
+/** 示範殼自己的字(刪除、新增對話框、產品的任務對話框);沒傳 = 繁中,換語言的範例從 ./_detail-languages.ts 給 */
+export interface CalendarDemoWords {
+  moreActions: string
+  remove: string
+  removed: string
+  undo: string
+  createTitle: string
+  name: string
+  namePlaceholder: string
+  nameRequired: string
+  date: string
+  cancel: string
+  create: string
+  created: string
+  allDay: string
+  assignee: string
+  status: string
+  statuses: Readonly<Record<'todo' | 'in-progress' | 'done', string>>
+}
+const demoWordsZh = (noun: string): CalendarDemoWords => ({
+  moreActions: '更多操作',
+  remove: '刪除',
+  removed: `${noun}已刪除`,
+  undo: '復原',
+  createTitle: `新增${noun}`,
+  name: `${noun}名稱`,
+  namePlaceholder: '例:設計審查',
+  nameRequired: `${noun}名稱必填`,
+  date: '日期',
+  cancel: '取消',
+  create: '新增',
+  created: `${noun}已新增`,
+  allDay: '全天',
+  assignee: '負責人',
+  status: '狀態',
+  statuses: { todo: '待處理', 'in-progress': '進行中', done: '已完成' },
+})
+
 /** 月曆 + 三個點擊目標的結果 + 這一則 story 自己的 Toaster(toast.spec.md「app-level-one」允許 Storybook 每個 story root 一個) */
 export function CalendarDemo({
-  events: initialEvents = [], readOnlyDates, noun = '事件', today, categories, isEditable, detailFields, renderExtra, extraActions, onEventChange, portalContainer,
+  events: initialEvents = [], readOnlyDates, noun = '事件', words = demoWordsZh(noun), today, categories, isEditable, detailFields, renderExtra, extraActions, onEventChange, portalContainer,
   hideCreate = false, createRef, productDetailFor, ...rest
 }: CalendarDemoProps) {
   const [events, setEvents] = React.useState<CalendarEvent[]>(initialEvents)
   const [createOpen, setCreateOpen] = React.useState(false)
   const form = useFormValidation({
     initialValues: { title: '', date: isoOf(today ?? new Date()) },
-    validate: { title: (v) => (String(v).trim() ? undefined : `${noun}名稱必填`) },
+    validate: { title: (v) => (String(v).trim() ? undefined : words.nameRequired) },
     onSubmit: (values) => {
       const date = String(values.date)
       // 從週 / 日時間格點空白時段打開的:在那個時刻新增一小時(長度由產品定,calendar-views.spec.md「空白時段」;示範取一小時)
@@ -148,14 +188,14 @@ export function CalendarDemo({
         const start = `${date}T${time}`
         const endAt = format(addHours(parseEventDate(start), 1), "yyyy-MM-dd'T'HH:mm")
         setEvents((prev) => [...prev, { id: `new-${prev.length + 1}`, title: String(values.title).trim(), start, end: endAt, color: 'blue' }])
-        toast({ variant: 'success', title: `${noun}已新增` })
+        toast({ variant: 'success', title: words.created })
         setCreateOpen(false)
         return
       }
       // 新增的是那一天的全天事件:end 不含 → 寫隔天(calendar.spec.md「資料語意」;寫同一天會被當成零長度、開發期警告)
       const end = isoOf(addDays(parseEventDate(date), 1))
       setEvents((prev) => [...prev, { id: `new-${prev.length + 1}`, title: String(values.title).trim(), start: date, end, color: 'blue' }])
-      toast({ variant: 'success', title: `${noun}已新增` })
+      toast({ variant: 'success', title: words.created })
       setCreateOpen(false)
     },
   })
@@ -172,7 +212,7 @@ export function CalendarDemo({
     setEvents((prev) => prev.map((e) => (e.id === target.id ? { ...e, ...patch } : e)))
   const removeEvent = (target: CalendarEvent) => {
     setEvents((prev) => prev.filter((e) => e.id !== target.id))
-    toast({ variant: 'success', title: `${noun}已刪除`, action: { label: '復原', onClick: () => setEvents((prev) => [...prev, target]) } })
+    toast({ variant: 'success', title: words.removed, action: { label: words.undo, onClick: () => setEvents((prev) => [...prev, target]) } })
   }
   // 產品自己處理的那幾筆(productDetailFor):開任務對話框;anchor = 被點的那一段 / 那一列,關掉時焦點還給它(對話框沒有觸發鈕)
   const [openEvent, setOpenEvent] = React.useState<CalendarEvent | null>(null)
@@ -205,10 +245,10 @@ export function CalendarDemo({
         {canDelete && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="text" iconOnly size="sm" startIcon={MoreVertical} aria-label="更多操作" />
+            <Button variant="text" iconOnly size="sm" startIcon={MoreVertical} aria-label={words.moreActions} />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem startIcon={Trash2} className="text-error" onSelect={() => removeEvent(event)}>刪除</DropdownMenuItem>
+            <DropdownMenuItem startIcon={Trash2} className="text-error" onSelect={() => removeEvent(event)}>{words.remove}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         )}
@@ -220,7 +260,7 @@ export function CalendarDemo({
     // 依事件分流:productDetailFor 回 true 的那幾筆交給產品(shouldOpenDetail 回 false → onEventClick),其餘開內建詳情
     ? { eventDetail: detail, shouldOpenDetail: (event: CalendarEvent) => !productDetailFor(event), onEventClick: openProductDetail }
     : { eventDetail: detail }
-  const openStatus = TASK_STATUSES.find((status) => status.value === openEvent?.metadata?.status)
+  const openStatus = (['todo', 'in-progress', 'done'] as const).find((status) => status === openEvent?.metadata?.status)
   return (
     <>
       <Toaster />
@@ -233,9 +273,9 @@ export function CalendarDemo({
             <DialogHeader><DialogTitle>{openEvent?.title}</DialogTitle></DialogHeader>
             <DialogBody>
               <DescriptionList>
-                <DescriptionItem label="日期">{openEvent ? eventWhen(openEvent, rest.locale ?? DEFAULT_DATE_LOCALE) : null}</DescriptionItem>
-                <DescriptionItem label="負責人">{typeof openEvent?.metadata?.assignee === 'string' ? openEvent.metadata.assignee : null}</DescriptionItem>
-                <DescriptionItem label="狀態">{openStatus?.label}</DescriptionItem>
+                <DescriptionItem label={words.date}>{openEvent ? eventWhen(openEvent, rest.locale ?? DEFAULT_DATE_LOCALE, words.allDay) : null}</DescriptionItem>
+                <DescriptionItem label={words.assignee}>{typeof openEvent?.metadata?.assignee === 'string' ? openEvent.metadata.assignee : null}</DescriptionItem>
+                <DescriptionItem label={words.status}>{openStatus ? words.statuses[openStatus] : null}</DescriptionItem>
               </DescriptionList>
             </DialogBody>
           </DialogContent>
@@ -244,23 +284,23 @@ export function CalendarDemo({
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         {/* 兩個欄位的短表單,開著的時候內容高度不變 → hug(dialog.spec「高度軸」判準,同建立專案) */}
         <DialogContent height="hug" portalContainer={portalContainer}>
-          <DialogHeader><DialogTitle>新增{noun}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{words.createTitle}</DialogTitle></DialogHeader>
           <DialogBody>
             <div className="flex flex-col gap-[var(--layout-space-loose)]">
               <Field required invalid={!!form.errors.title}>
-                <FieldLabel>{noun}名稱</FieldLabel>
-                <Input placeholder="例:設計審查" {...form.getInputProps('title')} />
+                <FieldLabel>{words.name}</FieldLabel>
+                <Input placeholder={words.namePlaceholder} {...form.getInputProps('title')} />
                 <FieldError>{form.errors.title}</FieldError>
               </Field>
               <Field>
-                <FieldLabel>日期</FieldLabel>
+                <FieldLabel>{words.date}</FieldLabel>
                 <DatePicker {...form.getInputProps('date')} />
               </Field>
             </div>
           </DialogBody>
           <DialogFooter>
-            <DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose>
-            <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>新增</Button>
+            <DialogClose asChild><Button variant="tertiary">{words.cancel}</Button></DialogClose>
+            <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>{words.create}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

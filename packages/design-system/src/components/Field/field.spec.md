@@ -84,7 +84,7 @@ Field 若需要次要 action（如「重設」「全選」「從範本帶入」�
 | 元素 | 原生 `<button type="button">`,字級行高 = `FIELD_TEXT_CLASS`(同 FieldLabel)、`whitespace-nowrap`、沒有任何內距 / 高度 class | 上面「形式」「硬約束」(1)(2)(3) |
 | 顏色與字重 | 主色字、滑過 `primary-hover`、按下 `primary-active`、`font-medium`,同 Button `link` variant(`../Button/button.tsx` `link:` 那一組);滑過瞬間換色 | 「超連結樣文字」= DS 既有的連結樣按鈕長相(M23);`../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」 |
 | 標籤行 | `[標籤(可換行)][動作(貼右端、不縮)]`,兩者 `items-start`、間距 `gap-x-3` | 兩端對齊;同「說明在左、計數在右端」那一行(`./field-controls.spec.md`「字數計數」,`field-count.tsx` `FieldDescriptionRow`)。長標籤換行時動作停在第一行右端,不另起一行(Polaris `LabelWrapper` 是 `flex-wrap: wrap`([Labelled.module.css](https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/Labelled/Labelled.module.css#L19-L23)),動作會掉到下一行 = 標籤行變高,違反上面的硬約束,不跟) |
-| 水平排 | 動作在標籤欄的右端(標籤欄 = 水平排的「label 行」);對齊公式(第一行中線對控件中線)照舊作用在整行上 | 「label 行最右端」逐字落地;`labelWidth` 不寫時標籤欄寬 = 標籤 + 12 + 動作 |
+| 水平排 | 動作在標籤欄的右端(標籤欄 = 水平排的「label 行」);對齊公式(第一行中線對控件中線)照舊作用在整行上 | 「label 行最右端」逐字落地;標籤欄的寬看內容時,這一列要的寬 = 標籤 + 12 + 動作 |
 | 不在 `<label>` 裡 | 有動作時 FieldLabel 拆成「外層 span + 內層 `<label>` 只包星號與文字」,動作是它的兄弟;點標籤行其他空白處照舊交給控件 | 同 `info` ⓘ 那一條(HTML 不准 `<label>` 含按鈕,`FieldLabel` 註解;2026-11-26 C8 (b)) |
 | 停用 | Field `disabled`(或 `mode="disabled"`)→ 動作跟著停用(停用色、不能按);也收自己的 `disabled`。**按了之後自己變停用**(「重設」把值改回預設)或握著焦點時 Field 被停用:焦點留在動作上(`aria-disabled` + 擋觸發,焦點離開後才換回原生停用;與 Button 同一份 `lib/focusable-disabled.ts`) | M24 停用優先;`../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」 |
 | 讀屏 | 名稱 = 按鈕上的字;`aria-describedby` 預設指向這個欄位的標籤,同一頁好幾個「重設」時聽得出是哪一欄 | WCAG 2.4.4「Link Purpose (In Context)」的「programmatically determined link context」 |
@@ -135,9 +135,9 @@ Label 在左、control + description + error 在右欄垂直堆疊。Label 與 c
           [Error]
 ```
 
-適用：要逐欄左右對照、那一區又固定夠寬時【AI 推導】(一列一個開關的設定列不用 Field,用自帶標題的 Switch,見 `../Switch/switch.spec.md`「設定列 vs 水平 Field」)。Horizontal 模式下 label 的欄寬由 `labelWidth` prop 控制(數字 = px;也收任何 CSS length 字串,比例寬如 `"30%"` 只能用字串),預設 `auto` 由 label 內容撐開。值直接寫進 grid 的第一欄。數字 = px 是全 DS 長度參數的同一條規則(`ds-canonical/references/props-naming.md`「尺寸參數」)。
+適用：① 要逐欄左右對照、那一區又固定夠寬時【AI 推導】;② 大部分時間拿來看、偶爾改一欄的詳情(「閱讀情境」),例:行事曆事件詳情(user 2026-12-24,逐字節錄「我覺得行事曆詳情的就地編輯要改成橫式」)、工作項目詳情【行事曆是 user 定的;推到同一類的詳情是 AI 推導】。一列一個開關的設定列不用 Field,用自帶標題的 Switch(`../Switch/switch.spec.md`「設定列 vs 水平 Field」)。標籤欄的寬由 `labelWidth` 控制(數字 = px;也收 CSS 寬度字串,例 `"30%"`、`"fit-content(120px)"`);不寫時,在組裡 = 整組等寬、跟著最長的標籤,單獨一個 Field = 自己的標籤多寬就多寬。數字 = px 是全 DS 長度參數的同一條規則(`ds-canonical/references/props-naming.md`「尺寸參數」)。
 
-**硬規則(2026-06-10;查無 user 原話,AI 推導,BL-269)**:同一表單的多個 horizontal Field **必經 `FieldGroup labelWidth` 統一 label 寬**(單行 `labelWidth` 覆寫)——禁各自 `auto` 造成控件起點不對齊。機制詳 `./field-group.spec.md`「FieldGroup `labelWidth` cascade」段。
+**硬規則(2026-06-10;查無 user 原話,AI 推導,BL-269)**:同一表單的多個 horizontal Field **標籤欄一律等寬**,值才從同一條線開始。放進同一個 `FieldGroup` 就等寬,不用填數字;寬怎麼來、怎麼設上限、太長怎麼換行只寫在 `./field-group.spec.md`「標籤欄寬」。
 
 ## Horizontal 模式 label 垂直對齊
 
@@ -145,7 +145,7 @@ Label 在左、control + description + error 在右欄垂直堆疊。Label 與 c
 
 **A. Inline control**(Input/Button/Switch/SegmentedControl)— control 有固定 `--field-height-{size}`,可談中線。
 - label ≤ field-height → 第一行中線對齊 control 中線(視覺置中)
-- label > field-height → 齊頂對齊 control top
+- label > field-height → 齊頂對齊 control top;標籤欄的寬看內容時(`./field-group.spec.md`「標籤欄寬」表前兩列)改成第一行對值的第一行:上下各補 `calc((field-height - 1lh)/2)`,一行時位置不變【AI 推導,BL-1056】
 - 實作:`min-h-field-{size} flex flex-col justify-center`(內容 < min-h → justify-center 置中;內容 > min-h → 容器被撐大,top 對齊)
 - `{size}` 是 **Field 的尺寸**(Field 寫的 → 同組偏好 → 控件型別的偏好 → 所在區域 → md;`field.tsx` 解析順序),不是控件上單獨寫的 `size`:控件寫的尺寸跟 Field 不同時,標籤列照 Field、中線會差(例:區域給 sm、只在 Input 寫 md → 差 2px)—— 要標籤列與控件同一個尺寸,寫在 Field 上(`../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」;2026-12-20 BL-684)
 
@@ -305,7 +305,7 @@ label 文字後可帶 info icon(ℹ)hover 出 tooltip 補充說明:`<FieldLabel 
 
 ## FieldGroup → `field-group.spec.md`(2026-11-27 抽出)
 
-「FieldGroup — 多 Field 垂直堆疊」(欄位垂直間距 = `--layout-space-loose`、`gap` 檔位退役紀錄)與「FieldGroup `labelWidth` cascade」整段住在 `./field-group.spec.md`;本檔只留這個指標。
+「FieldGroup — 多 Field 垂直堆疊」(欄位垂直間距 = `--layout-space-loose`、`gap` 檔位退役紀錄)、標籤欄寬、方向往下帶,整段住在 `./field-group.spec.md`;本檔只留這個指標。
 
 ## 閱讀情境(2026-11-25;本段是唯一住所,其他規格只指過來)
 
