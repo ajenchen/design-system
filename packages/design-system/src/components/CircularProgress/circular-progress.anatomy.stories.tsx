@@ -49,7 +49,7 @@ export const Overview: Story = {
             <tbody>
               {[
                 ['value', 'number (0-100)', '—', '有值時圓弧顯示完成比例，省略時四分之一圓弧旋轉'],
-                ['size', 'number', '24', '直徑，以像素計。儲存格與 sm、md 欄位用 16，lg 欄位用 20，整頁等待用 48'],
+                ['size', 'number', '24', '直徑，以像素計。sm、md 的欄位與表格用 16，lg 用 20，整頁等待用 48'],
                 ['label', 'string', '—', '右側文字繼承外層字級，顏色為 text-fg-muted'],
                 ['affix', "'value' | ReactNode", '—', '有進度值時，右側可顯示百分比或自訂內容'],
                 ['className', 'string', '—', '使用 text-current 繼承外層文字顏色'],

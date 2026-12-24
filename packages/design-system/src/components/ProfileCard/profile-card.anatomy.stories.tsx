@@ -1,6 +1,6 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
 // @anatomy-rationale: 規則主人 = packages/design-system/src/components/ProfileCard/profile-card.spec.md(2026-12-23 複查)
-//   Inspector N/A — 沒有「改了會變的值」:五種狀態在 ColorMatrix、哪一段何時出現在 Overview「區段與顯示條件」、只停用語音通話在展示;關掉區段的名片是規格已取消的精簡版,不示範。
+//   Inspector N/A — 沒有「改了會變的值」:五種狀態在 ColorMatrix、哪一段何時出現在 Overview「區段與顯示條件」、只停用其中一顆動作寫在 Overview 屬性表「actions」;關掉區段的名片是規格已取消的精簡版,不示範。
 //   SizeMatrix N/A — 沒有 size prop,卡寬固定 320px;頭像、內距與間距列在 Overview「Layout Token」。
 import type { CSSProperties, ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'

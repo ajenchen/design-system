@@ -2,7 +2,7 @@
 // @anatomy-rationale:
 //   SizeMatrix N/A — Alert 固定 md tier(由消費的 Notice primitive 決定),
 //     不隨 density 縮放(僅 placement="fixed" 的水平 px 走 --layout-space-loose,density-aware)。Placement(inline / fixed)取代 size 作為佈局決策,
-//     已由 PlacementMatrix 涵蓋。
+//     兩種位置的圓角、邊框與內距寫在 Overview「Props 速查」的 placement 那一列。
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Alert, type AlertProps } from './alert'
@@ -38,7 +38,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="部位" description={<>圖示、右側動作和關閉按鈕都對齊標題那一行。換類型、加說明與動作的畫面見<StoryLink kind="Design System/Components/Alert/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>。</>}>
+      <ExampleSection title="部位" description={<>圖示、右側動作和關閉按鈕都對齊標題那一行。換類型、加說明的畫面見<StoryLink kind="Design System/Components/Alert/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>，加動作的畫面見<StoryLink kind="Design System/Components/Alert/展示" name="附操作按鈕">附操作按鈕</StoryLink>。</>}>
         <DocTable>
           <thead><tr><Th>部位</Th><Th>說明</Th></tr></thead>
           <tbody>
@@ -54,7 +54,7 @@ export const Overview: Story = {
               {[
                 ['variant', "'neutral' | 'info' | 'success' | 'warning' | 'error'", "'neutral'", '決定圖示、色彩與朗讀優先順序'],
                 ['appearance', "'subtle' | 'solid'", "'subtle'", '淺底或實心底色'],
-                ['placement', "'inline' | 'fixed'", "'inline'", '內嵌有圓角（rounded-md，4px）和 1px 邊框，左右內距固定 16px（--notice-px）。頁首橫幅沒有圓角和邊框，左右內距跟著密度變（--layout-space-loose）'],
+                ['placement', "'inline' | 'fixed'", "'inline'", '內嵌有圓角（rounded-md，4px），淺底另有 1px 邊框，左右內距固定 16px（--notice-px）。頁首橫幅沒有圓角和邊框，左右內距跟著密度變（--layout-space-loose）'],
                 ['icon', 'LucideIcon', '照 variant', '替換預設圖示，保留原色'],
                 ['title', 'ReactNode', '必填', '主要訊息。句中動作用 Button variant="link" inline'],
                 ['description', 'ReactNode', '—', '補充說明'],

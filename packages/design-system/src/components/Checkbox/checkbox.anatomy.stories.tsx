@@ -123,7 +123,7 @@ export const Overview = {
                 ['checked', "boolean | 'indeterminate'", '—', '受控值，部分勾選用 indeterminate'],
                 ['defaultChecked', "boolean | 'indeterminate'", 'false', '非受控模式的初始選取狀態'],
                 ['onCheckedChange', "(checked: boolean | 'indeterminate') => void", '—', '勾選變更時回傳新狀態'],
-                ['mode', "'edit'|'view'|'readonly'|'disabled'", "'edit'", '與其他輸入欄位共用的四種模式，明確指定時優先於 disabled'],
+                ['mode', "'edit'|'view'|'readonly'|'disabled'", "'edit'", '與其他輸入欄位共用的四種模式'],
                 ['disabled', 'boolean', 'false', '禁止互動'],
                 ['required', 'boolean', 'false', '必填標記'],
                 ['name', 'string', '—', '表單欄位名稱'],

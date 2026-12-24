@@ -65,7 +65,7 @@ export const Overview: Story = {
           <tr><Td>表頭</Td><Td>和表身共用捲動區。上下捲動時，表頭固定在頂端。</Td><Td mono>maxHeight</Td></tr>
           <tr><Td>資料列</Td><Td>以標準列高為起點，內容換行時整列一起長高。</Td><Td mono>size / standardRowHeight</Td></tr>
           <tr><Td>儲存格</Td><Td>依欄位類型決定格式、對齊方式與編輯器。</Td><Td mono>meta.type / meta.editable</Td></tr>
-          <tr><Td>釘選欄</Td><Td>左右捲動時，保留兩側指定的欄位。空間不足時會自動解除釘選。</Td><Td mono>pinnedLeftColumns / pinnedRightColumns</Td></tr>
+          <tr><Td>釘選欄</Td><Td>左右捲動時，保留兩側指定的欄位。空間不足時，左側釘選會自動解除，右側不會。</Td><Td mono>pinnedLeftColumns / pinnedRightColumns</Td></tr>
         </tbody>
       </DocTable>
     </ExampleSection>

@@ -1292,7 +1292,7 @@ export const IconColorsAndPresets = {
 
           {/* Suffix indicator: fg-muted */}
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <SpecLabel strong>指示方向：淡一階</SpecLabel>
+            <SpecLabel strong>指示方向：用 fg-muted</SpecLabel>
             <MenuFrame width={280}>
               <MenuItem role="presentation"
                 size="md"
@@ -1323,7 +1323,7 @@ export const IconColorsAndPresets = {
 
           {/* 頁面清單的箭頭:同一條規則;列尾的位置由 row-suffix-first-line 量(列自己給左右 loose、列距 gap-3) */}
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <SpecLabel strong>頁面清單的箭頭也淡一階</SpecLabel>
+            <SpecLabel strong>頁面清單的箭頭也用 fg-muted</SpecLabel>
             <div className="w-[280px] rounded-md border border-divider overflow-hidden bg-surface">
               <ListItemPreview
                 size="md"

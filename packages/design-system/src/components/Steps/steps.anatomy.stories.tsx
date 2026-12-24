@@ -149,7 +149,7 @@ export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="指示點、標題與連接線" description="下表為中、大尺寸。小尺寸只有圓點，目前和可前往的步驟是空心圓點。錯誤優先於已完成，兩者都優先於目前步驟的一般樣式。目前步驟的標題加深，另加一圈外環，指示點的底色不變。">
+      <ExampleSection title="指示點、標題與連接線" description="下表為中、大尺寸。小尺寸只有圓點，目前和可前往的步驟是空心圓點；關閉 linear 時，目前步驟改為灰色實心圓點。錯誤優先於已完成，兩者都優先於目前步驟的一般樣式。目前步驟的標題加深，另加一圈外環，指示點的底色不變。">
         <DocTable>
             <thead>
               <tr>

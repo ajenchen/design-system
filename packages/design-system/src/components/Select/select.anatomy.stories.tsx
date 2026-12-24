@@ -553,7 +553,7 @@ export const TagColorContract = {
 export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
-    <ExampleSection title="標籤離邊框多遠" description="標籤離上緣、下緣和左緣一樣遠，四種模式都相同。右側固定留 12px 給箭頭。欄位高度、字級與圖示大小，在元件檢閱器切換尺寸就看得到。">
+    <ExampleSection title="標籤離邊框多遠" description="標籤離上緣、下緣和左緣一樣遠，編輯、唯讀和停用都相同。檢視沒有外框，標籤貼齊左緣。右側固定留 12px 給箭頭。欄位高度、字級與圖示大小，在元件檢閱器切換尺寸就看得到。">
       <DocTable align="middle">
         <thead><tr><Th>尺寸</Th><Th>標籤高度</Th><Th>離邊框的距離</Th><Th>預覽</Th></tr></thead>
         <tbody>

@@ -173,7 +173,7 @@ traits:
 - 高 24;代理**最後一則**常駐(由 AgentConversation 判定,在流內佔位);其他訊息懸停 / 鍵盤聚焦(`has-[:focus-visible]`,滑鼠點過不常駐)時**瞬間出現**(`tokens/motion/motion.spec.md`「hover 回饋不做過渡」),絕對定位於輪距內、不推擠版面。
 - `[複製][ButtonDivider][讚][倒讚]`=Button text xs + Tooltip;各鈕 aria-label。產品要多一顆(例:「更多」⋯)當 `children` 傳,接在三顆後面;它開的選單開著時,指標離開訊息工具列也不收(BL-173)。
 - **個別停用(BL-185)**:`actionStates={{ like: { disabled, disabledReason } }}`(鍵 `copy` / `like` / `dislike`,欄位照 Button)。給原因 = Tab 停得到、按了不做事、Tooltip 名稱一行 + 原因一行、讀屏念原因;沒原因照舊原生停用。鈕照舊恆渲染(固定 anatomy)。規則 `../../../ds-canonical/references/keyboard-model-canonical.md`「單獨的按鈕與 assist chip」。附件 chip 同一套:`AgentAttachment.disabled` / `disabledReason`(例:檔案已被刪除)。
-- **文案可換語系**:三顆鈕的名稱(iconOnly 的提示也由它產生)接 DS i18n opt-in —— key 為 `agent-panel.copy` / `agent-panel.like` / `agent-panel.dislike`,沒包 `I18nProvider` 或沒給這三個 key 時照舊顯示「複製 / 讚 / 倒讚」(`../../lib/i18n/README.md`「Fallback chain」)。面板其他字串(標題列、歷史浮層、改名 / 刪除對話框、輸入盒、附件 chip、寬度把手、入口鈕)同樣經 I18nProvider `agent-panel.<鍵>` 換(入口鈕 `labels` 的鍵加前綴 `fab`,同決策卡 `decision*`;鍵清單 `../../lib/i18n/README.md`)。範例:設計規格「元件檢閱器」的 I18nProvider 那一列。
+- **文案可換語系**:三顆鈕的名稱(iconOnly 的提示也由它產生)接 DS i18n opt-in —— key 為 `agent-panel.copy` / `agent-panel.like` / `agent-panel.dislike`,沒包 `I18nProvider` 或沒給這三個 key 時照舊顯示「複製 / 讚 / 倒讚」(`../../lib/i18n/README.md`「Fallback chain」)。面板其他字串(標題列、歷史浮層、改名 / 刪除對話框、輸入盒、附件 chip、寬度把手、入口鈕)同樣經 I18nProvider `agent-panel.<鍵>` 換(入口鈕 `labels` 的鍵加前綴 `fab`,同決策卡 `decision*`;鍵清單 `../../lib/i18n/README.md`)。範例:設計規格「元件總覽」的 I18nProvider 那一列。
 
 ### 7. AgentPromptInput(複合輸入盒)
 

@@ -119,7 +119,7 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="視覺狀態對照" description="相鄰邊框重疊 1px，只有最外側兩端保留圓角。選中的框和鍵盤焦點框都不會被旁邊的選項蓋住。">
+      <ExampleSection title="視覺狀態對照" description="相鄰邊框重疊 1px，只有最外側兩端保留圓角。鍵盤焦點框不會被旁邊的選項蓋住。淺色主題中，焦點停在選中項旁邊時，會蓋住選中項的那一邊。">
         <DocTable>
             <thead><tr><Th>State</Th><Th>Bg</Th><Th>Text</Th><Th>Border</Th><Th>Z-index</Th></tr></thead>
             <tbody>

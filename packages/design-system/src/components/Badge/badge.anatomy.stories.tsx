@@ -382,7 +382,7 @@ export const Accessibility = {
   render: () => (
     // 標題 → 一段文字 = tight、文字之間 = tight(純文字的內容之間是 tight,A4;原本 mb-1 + gap-3 = 16 / 12 寫死、不跟密度)
     <ExampleSection title="無障礙設計" paragraph>
-      <DocText>徽章預設使用 <code>role="status"</code>，數量更新時讀屏可播報變化。外層已經唸出數量，或同一頁有很多顆會一起更新時，傳 <code>role="img"</code> 關掉播報。焦點及鍵盤操作由外層按鈕或連結負責。</DocText>
+      <DocText>徽章預設使用 <code>role="status"</code>，數量更新時讀屏可播報變化。外層自己也會在數量改變時唸出來，或同一頁有很多顆會一起更新時，傳 <code>role="img"</code> 關掉播報。按鈕的 <code>aria-label</code> 寫著數量不算，它只在焦點移到按鈕時才唸，所以通知鈴鐺照預設。焦點及鍵盤操作由外層按鈕或連結負責。</DocText>
       <TutorialList>
         <li>純圖示按鈕的 <code>aria-label</code> 需包含數量及用途，例如「通知，3 則未讀」。</li>
         <li>圓點必須提供 <code>aria-label</code>，並搭配可見文字說明狀態。</li>

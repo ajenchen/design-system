@@ -357,7 +357,7 @@ export const ColorMatrix: Story = {
                 <tr>
                   <Td>有時段事件（未滿 24 小時）</Td>
                   <Td mono><TokenLines lines={TIMED_EVENT_CLASS_GUIDE} /></Td>
-                  <Td>在月檢視沒有底色。左側色條寬 2，離左、上、下各 2，與標題間隔 4。開始時間用 <code>text-fg-secondary</code>，標題用 <code>text-foreground</code>。時間格式照語系（zh-TW「上午10:00」），可用 <code>eventTimeFormat</code> 更換。欄寬 60 以下時不寫時間。圓角在滑過與聚焦時才看得見。</Td>
+                  <Td>在月檢視沒有底色。左側色條寬 2，離左、上、下各 2，與標題間隔 4。開始時間用 <code>text-fg-secondary</code>，標題用 <code>text-foreground</code>。時間格式照語系（zh-TW「上午10:00」），可用 <code>eventTimeFormat</code> 更換。欄寬 134 以下時不寫時間。圓角在滑過與聚焦時才看得見。</Td>
                 </tr>
                 <tr>
                   <Td>neutral（不屬於任何類別）</Td>

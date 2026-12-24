@@ -31,7 +31,7 @@ export const Overview: Story = {
               {[
                 ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", '編輯、檢視、唯讀或停用'],
                 ['size', "'sm' | 'md' | 'lg'", "'md'", '字級及上下內距'],
-                ['rows', 'number', '3', '初始行數，撐滿或依內容增高時為最少行數'],
+                ['rows', 'number', '3', '初始行數，撐滿時為最少行數。依內容增高時，有寫才當最少行數，沒寫就從一行開始'],
                 ['height', "'fill'", '—', '填滿直向容器的剩餘空間'],
                 ['autoSize', 'boolean | { maxRows?: number }', 'false', '依內容增高，超過 maxRows 後捲動'],
                 ['maxLength', 'number', '—', '可輸入的字數上限'],

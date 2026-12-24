@@ -382,7 +382,7 @@ export const SizeMatrix: Story = {
         </div>
       </ExampleSection>
 
-      <ExampleSection title="側欄自己的寬與高" description={<>收合寬是左右各一個 <code>--layout-space-loose</code>，中間放一個圖示，所以展開和收合時圖示停在原位。在 AppShell 裡，能拉多窄、多寬由 AppShell 決定。</>}>
+      <ExampleSection title="側欄自己的寬與高" description={<>收合寬是左右各一個 <code>--layout-space-loose</code>，中間放一個圖示，所以展開和收合時圖示停在原位。在 AppShell 裡，最窄、一開始與最寬由 <code>widthRange</code> 設定，最寬一定要給。</>}>
         <DocTable aria-label="側欄寬與高的設計變數表">
           <thead>
             <tr>

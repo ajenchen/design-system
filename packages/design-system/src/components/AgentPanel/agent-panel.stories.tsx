@@ -1403,7 +1403,7 @@ export const UrlRegistryDemoFabProbe: Story = {
 // 英文介面(2026-11-26,產品 canary 回報 C19):產品在 app 根包一次 I18nProvider,訊息工具列三顆鈕的名稱與提示換成英文;
 // 沒給的 key 照舊中文(lib/i18n/README.md「Fallback chain」)。
 const AGENT_TOOLBAR_EN = { 'agent-panel': { copy: 'Copy', like: 'Helpful', dislike: 'Not helpful' } }
-// 只供互動測試(產品字表換成英文後三顆鈕的名稱):讀者看設計規格「元件檢閱器」的 I18nProvider 那一列
+// 只供互動測試(產品字表換成英文後三顆鈕的名稱):讀者看設計規格「元件總覽」的 I18nProvider 那一列
 export const ToolbarI18n: Story = {
   name: '英文介面的訊息工具列',
   tags: ['test-only'],
