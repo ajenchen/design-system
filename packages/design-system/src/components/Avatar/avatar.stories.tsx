@@ -23,41 +23,13 @@ const meta: Meta = {
 }
 export default meta
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   1. 頭像內容
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-export const Modes = {
-  name: '頭像內容與缺少資料時的顯示',
-  render: () => (
-    // 標題 ↔ 說明 2px、標題區 → 範例 loose(ExampleSection;2026-10-28 A4,之前兩層 tight 疊 12 / 16)
-    <ExampleSection title="照片、圖示與姓名首字" description="滑過照片或首字即可查看名片。缺少身分資料時只顯示通用人像。">
-      <div className="flex items-center gap-[var(--layout-space-loose)]">
-        {/* 刻意示範內容模式優先序:姓名首字 / 預設 User icon 兩項**必須**無 src(fallback 行為
-            示範 story,2026-07-08 demo 人像真實化 sweep 豁免保留) */}
-        {[
-          { label: '人員照片', el: <Avatar size={40} src={demoPersonPhoto('Alice Chen', 80)} alt={alice.name} hoverCard={samplePersonCard(alice)} /> },
-          { label: '組織圖示', el: <Avatar size={40} icon={Building2} shape="square" color="blue" alt="Acme Inc" /> },
-          { label: '姓名首字', el: <Avatar size={40} alt={bob.name} color="purple" hoverCard={samplePersonCard({ ...bob, avatarSrc: undefined })} /> },
-          { label: '缺少身分資料', el: <Avatar size={40} /> },
-        ].map(({ label, el }) => (
-          <ExampleGroup key={label} align="center">
-            {el}
-            <ExampleCaption>{label}</ExampleCaption>
-          </ExampleGroup>
-        ))}
-      </div>
-    </ExampleSection>
-  ),
-}
-
 /* @story-history: Shapes / Colors / AllSizes retired 2026-05-17 per audit Dim 24 —
  *   anatomy.stories.tsx SizeMatrix(含 circle/square shape axis)+ ColorMatrix(12 hue + neutral × subtle/solid)
- *   已 cover trait grids,照片失效的替代順序由 StateBehavior 的表涵蓋。展示層保留 typical real-product 情境(Modes / InContext),
+ *   已 cover trait grids,照片失效的替代順序由 StateBehavior 的表涵蓋。展示層保留 typical real-product 情境(InContext),
  *   避免跟 anatomy trait grid 重複。 */
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   2. In Context — MenuItem
+   1. In Context — MenuItem
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const InContext = {
@@ -106,6 +78,36 @@ export const InContext = {
             </MenuGroup>
           </div>
         </ExampleGroup>
+      </div>
+    </ExampleSection>
+  ),
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   2. 頭像內容(test-only)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+// 量測依據 avatar-anchor-box-inventory.json、visual-assertions.json、ds-harness-theme-vars-invariant.mjs;讀者看的在設計規格「元件總覽」與「狀態行為」。
+export const Modes = {
+  name: '頭像內容與缺少資料時的顯示',
+  tags: ['test-only'],
+  render: () => (
+    // 標題 ↔ 說明 2px、標題區 → 範例 loose(ExampleSection;2026-10-28 A4,之前兩層 tight 疊 12 / 16)
+    <ExampleSection title="照片、圖示與姓名首字" description="滑過照片或首字即可查看名片。缺少身分資料時只顯示通用人像。">
+      <div className="flex items-center gap-[var(--layout-space-loose)]">
+        {/* 刻意示範內容模式優先序:姓名首字 / 預設 User icon 兩項**必須**無 src(fallback 行為
+            示範 story,2026-07-08 demo 人像真實化 sweep 豁免保留) */}
+        {[
+          { label: '人員照片', el: <Avatar size={40} src={demoPersonPhoto('Alice Chen', 80)} alt={alice.name} hoverCard={samplePersonCard(alice)} /> },
+          { label: '組織圖示', el: <Avatar size={40} icon={Building2} shape="square" color="blue" alt="Acme Inc" /> },
+          { label: '姓名首字', el: <Avatar size={40} alt={bob.name} color="purple" hoverCard={samplePersonCard({ ...bob, avatarSrc: undefined })} /> },
+          { label: '缺少身分資料', el: <Avatar size={40} /> },
+        ].map(({ label, el }) => (
+          <ExampleGroup key={label} align="center">
+            {el}
+            <ExampleCaption>{label}</ExampleCaption>
+          </ExampleGroup>
+        ))}
       </div>
     </ExampleSection>
   ),

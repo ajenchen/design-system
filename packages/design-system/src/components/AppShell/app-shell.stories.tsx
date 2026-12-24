@@ -56,7 +56,7 @@ const meta: Meta<typeof AppShell> = {
 }
 export default meta
 // 示範用的控制項:同一頁換一個條件就看得到差別的,做成控制項、不另開一則(story-rules.md「範例最高準則」)
-type DemoArgs = { composer?: boolean; reason?: UnreachableReason; viewport?: 'full' | 'narrow'; noSelection?: boolean }
+type DemoArgs = { reason?: UnreachableReason; viewport?: 'full' | 'narrow'; noSelection?: boolean; pageTabs?: boolean; panelTabs?: boolean }
 type Story = StoryObj<React.ComponentProps<typeof AppShell> & DemoArgs>
 
 // Helpers(AcmeSidebar / PageHeader / WorkspaceBrand / UserFooter / MAIN_NAV / navLabel)從 ./_demo-helpers
@@ -226,65 +226,7 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
 // - Main:Toolbar(search + filter + sort)+ DataTable(對齊 data-table.stories WithBulkActions)
 // - Aside:always-on header + close X + issue detail content
 // (開發備忘用一般註解,不進 docs —— 稽核 L136;讀者看的說明在 docs.description)
-/** 主側欄佈局的議題追蹤殼(「主側欄佈局」與「右側面板還沒選議題」共用;兩則只差一開始選了哪一筆) */
-function PrimarySidebarIssueTracker({ initialSelected }: { initialSelected: Issue | null }) {
-  const [activeId, setActiveId] = React.useState<string>('inbox')
-  const [asideOpen, setAsideOpen] = React.useState(true)
-  const [selected, setSelected] = React.useState<Issue | null>(initialSelected)
-
-  return (
-    <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
-      <AppShell
-        layout="primary-sidebar"
-        mainMinWidth={MAIN_MIN_WIDTH}
-        sidebar={<AcmeSidebar />}
-        header={
-          <PageHeader
-            title={navLabel(activeId)}
-          />
-        }
-        aside={
-          <AppShellAside title={selected ? selected.id : '詳情'} contentType="issue-detail" widthRange={ISSUE_DETAIL_WIDTH}>
-            <IssueDetail issue={selected} />
-          </AppShellAside>
-        }
-        asideOpen={asideOpen}
-        onAsideOpenChange={setAsideOpen}
-      >
-        <IssuesView
-          selectedId={selected?.id}
-          onSelectIssue={setSelected}
-        />
-      </AppShell>
-    </SidebarProvider>
-  )
-}
-
-export const PrimarySidebar: Story = {
-  name: '主側欄佈局 — Linear 式議題追蹤',
-  args: { noSelection: false },
-  argTypes: { noSelection: { name: '還沒選議題', control: 'boolean' } },
-  parameters: {
-    controls: { include: ['還沒選議題'] },
-    docs: { description: { story: '按任一列的「詳情」，在右側查看議題。左側導覽維持原位。還沒選議題時，面板開著也只放一句提示，靠面板上緣。' } },
-  },
-  // 換一種就重新掛載:一開始選了哪一筆只在掛載時讀一次
-  render: ({ noSelection }) => <PrimarySidebarIssueTracker key={String(noSelection)} initialSelected={noSelection ? null : ISSUES[0]} />,
-}
-
-// 右側面板開著、還沒選議題(BL-392):面板主體只放一個 Empty、不傳 placement → DS 擺成靠上、上下各 2 × bottom
-// (empty.spec.md「垂直定位」:面板下緣是視窗底、不算邊 → 無框;layoutSpace.css「其他 DS 容器」)。閘:scripts/gates/browser/header-first-gap-invariant.mjs 的 appshell-aside-empty-top
-// 只供量測(header-first-gap-invariant.mjs 量空狀態靠上):讀者在「主側欄佈局」切換「還沒選議題」
-export const AsideNothingSelected: Story = {
-  name: '右側面板還沒選議題',
-  tags: ['test-only'],
-  parameters: {
-    docs: { description: { story: '尚未選取議題時，提示靠面板上緣顯示。按「詳情」可換成議題內容。' } },
-  },
-  render: () => <PrimarySidebarIssueTracker initialSelected={null} />,
-}
-
-/** 右側面板底部的留言輸入盒(「標頭分頁」那一則的控制項與量測夾具 AsideFooterComposer 共用) */
+/** 右側面板底部的留言輸入盒 */
 function IssueCommentComposer() {
   const [comment, setComment] = React.useState('')
   // 底部區的長相 = SurfaceFooter(overlay-surface.spec.md「底部區域:按鈕列 vs 列式」:輸入框 + 按鈕不鋪滿兩側 → SurfaceFooter,
@@ -299,47 +241,6 @@ function IssueCommentComposer() {
       </SurfaceFooter>
     </form>
   )
-}
-
-// 右側面板的底部區(AppShellAside `footer`,BL-147):議題詳情捲動,留言輸入盒固定在面板底部、不跟著捲。
-// 內容與內距由產品自帶(app-shell.spec.md「Aside 底部區」;同 body 的 Pattern B)。scripts/gates/browser/app-shell-aside-footer-invariant.mjs 量這一則。
-// 只供量測(app-shell-aside-footer-invariant.mjs 量底部區不跟著捲):讀者在「右側面板標頭分頁」打開「底部放留言輸入盒」
-export const AsideFooterComposer: Story = {
-  name: '右側面板底部的留言輸入盒',
-  tags: ['test-only'],
-  parameters: {
-    docs: { description: { story: '捲動議題詳情時，留言輸入框固定在面板底部。' } },
-  },
-  render: function AsideFooterComposerStory() {
-    const [activeId, setActiveId] = React.useState<string>('inbox')
-    const [asideOpen, setAsideOpen] = React.useState(true)
-    const [selected, setSelected] = React.useState<Issue | null>(ISSUES[0])
-    return (
-      <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
-        <AppShell
-          layout="primary-sidebar"
-          mainMinWidth={MAIN_MIN_WIDTH}
-          sidebar={<AcmeSidebar />}
-          header={<PageHeader title={navLabel(activeId)} />}
-          aside={
-            <AppShellAside
-              title={selected ? selected.id : '詳情'}
-              contentType="issue-detail"
-              widthRange={ISSUE_DETAIL_WIDTH}
-              footer={<IssueCommentComposer />}
-            >
-              <IssueDetail issue={selected} />
-            </AppShellAside>
-          }
-          asideOpen={asideOpen}
-          onAsideOpenChange={setAsideOpen}
-        >
-          <IssuesView selectedId={selected?.id} onSelectIssue={setSelected} />
-        </AppShell>
-        <Toaster />
-      </SidebarProvider>
-    )
-  },
 }
 
 // 右側面板標頭分頁(2026-12-11,BL-427;app-shell.spec.md「Aside 標頭」):
@@ -401,62 +302,6 @@ const ASIDE_TABS = [
   { value: 'attachments', label: '附件' },
 ] as const
 
-export const AsideHeaderTabs: Story = {
-  name: '右側面板標頭分頁:議題詳情 / 活動 / 附件',
-  args: { composer: false },
-  argTypes: { composer: { name: '底部放留言輸入盒', control: 'boolean' } },
-  parameters: {
-    controls: { include: ['底部放留言輸入盒'] },
-    docs: { description: { story: '切換「詳情」「活動」「附件」，觀察標題列的操作和分頁如何一起保留。議題可以隨時留言時，把「底部放留言輸入盒」打開，捲動內容時輸入盒固定在面板底部。' } },
-  },
-  render: function AsideHeaderTabsStory({ composer }) {
-    const [activeId, setActiveId] = React.useState<string>('inbox')
-    const [asideOpen, setAsideOpen] = React.useState(true)
-    const [selected, setSelected] = React.useState<Issue>(ISSUES[0])
-    const [tab, setTab] = React.useState<string>('detail')
-    return (
-      <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
-        <AppShell
-          layout="primary-sidebar"
-          mainMinWidth={MAIN_MIN_WIDTH}
-          sidebar={<AcmeSidebar />}
-          header={<PageHeader title={navLabel(activeId)} />}
-          aside={
-            <Tabs value={tab} onValueChange={setTab} className="contents">
-              <AppShellAside
-                title={`${selected.id} ${selected.title}`}
-                contentType="issue-detail"
-                widthRange={ISSUE_DETAIL_WIDTH}
-                tabsSlot={
-                  <TabsList size="sm">
-                    {ASIDE_TABS.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}
-                  </TabsList>
-                }
-                actions={
-                  <>
-                    <Button variant="text" size="sm" iconOnly startIcon={Link2} aria-label="複製議題連結" onClick={() => toast({ title: `已複製 ${selected.id} 的連結` })} />
-                    <Button variant="text" size="sm" iconOnly startIcon={ExternalLink} aria-label="在新分頁開啟" onClick={() => toast({ title: `在新分頁開啟 ${selected.id}` })} />
-                  </>
-                }
-                footer={composer ? <IssueCommentComposer /> : undefined}
-              >
-                <TabsContent value="detail" className="mt-0 focus-visible:focus-ring-inset"><IssueDetail issue={selected} /></TabsContent>
-                <TabsContent value="activity" className="mt-0 focus-visible:focus-ring-inset"><IssueActivityList issue={selected} /></TabsContent>
-                <TabsContent value="attachments" className="mt-0 focus-visible:focus-ring-inset"><IssueAttachmentList issue={selected} /></TabsContent>
-              </AppShellAside>
-            </Tabs>
-          }
-          asideOpen={asideOpen}
-          onAsideOpenChange={setAsideOpen}
-        >
-          <IssuesView selectedId={selected?.id} onSelectIssue={setSelected} />
-        </AppShell>
-        <Toaster />
-      </SidebarProvider>
-    )
-  },
-}
-
 // primary-sidebar + header tabs(W1-W6 canonical 落地範例)。
 // @usage-ref: patterns/header-canonical/header-canonical.spec.md(W1-W6 + Background ownership)
 // @usage-consumes: ChromeHeader tabsSlot + Tabs + TabsList + TabsTrigger + TabsContent
@@ -474,57 +319,145 @@ const ISSUE_TABS: { value: IssueScope; label: string }[] = [
   { value: 'done', label: '已完成' },
 ]
 
+/**
+ * 主側欄佈局的議題追蹤殼。「主側欄佈局」用控制項切換;下面四則只供量測的範例各固定一種,只差這幾個參數。
+ * 還沒選議題時沒有東西可以分頁或留言,右側面板照樣只放一句提示。
+ */
+function PrimarySidebarIssueTracker({ initialSelected = ISSUES[0], pageTabs = false, panelTabs = false, composer = false }: {
+  initialSelected?: Issue | null
+  /** 頁首第二列放分頁,只換下面的清單 */
+  pageTabs?: boolean
+  /** 右側面板的標題列放操作與分頁(詳情 / 活動 / 附件) */
+  panelTabs?: boolean
+  /** 右側面板底部放留言輸入盒 */
+  composer?: boolean
+}) {
+  const [activeId, setActiveId] = React.useState<string>('inbox')
+  const [asideOpen, setAsideOpen] = React.useState(true)
+  const [selected, setSelected] = React.useState<Issue | null>(initialSelected)
+  const [panelTab, setPanelTab] = React.useState<string>('detail')
+  const footer = composer && selected ? <IssueCommentComposer /> : undefined
+
+  const aside = panelTabs && selected ? (
+    <Tabs value={panelTab} onValueChange={setPanelTab} className="contents">
+      <AppShellAside
+        title={`${selected.id} ${selected.title}`}
+        contentType="issue-detail"
+        widthRange={ISSUE_DETAIL_WIDTH}
+        tabsSlot={
+          <TabsList size="sm">
+            {ASIDE_TABS.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}
+          </TabsList>
+        }
+        actions={
+          <>
+            <Button variant="text" size="sm" iconOnly startIcon={Link2} aria-label="複製議題連結" onClick={() => toast({ title: `已複製 ${selected.id} 的連結` })} />
+            <Button variant="text" size="sm" iconOnly startIcon={ExternalLink} aria-label="在新分頁開啟" onClick={() => toast({ title: `在新分頁開啟 ${selected.id}` })} />
+          </>
+        }
+        footer={footer}
+      >
+        <TabsContent value="detail" className="mt-0 focus-visible:focus-ring-inset"><IssueDetail issue={selected} /></TabsContent>
+        <TabsContent value="activity" className="mt-0 focus-visible:focus-ring-inset"><IssueActivityList issue={selected} /></TabsContent>
+        <TabsContent value="attachments" className="mt-0 focus-visible:focus-ring-inset"><IssueAttachmentList issue={selected} /></TabsContent>
+      </AppShellAside>
+    </Tabs>
+  ) : (
+    <AppShellAside title={selected ? selected.id : '詳情'} contentType="issue-detail" widthRange={ISSUE_DETAIL_WIDTH} footer={footer}>
+      <IssueDetail issue={selected} />
+    </AppShellAside>
+  )
+
+  const shell = (
+    <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
+      <AppShell
+        layout="primary-sidebar"
+        mainMinWidth={MAIN_MIN_WIDTH}
+        sidebar={<AcmeSidebar />}
+        header={
+          <PageHeader
+            title={navLabel(activeId)}
+            tabsSlot={pageTabs ? (
+              <TabsList size="sm">
+                {ISSUE_TABS.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}
+              </TabsList>
+            ) : undefined}
+          />
+        }
+        aside={aside}
+        asideOpen={asideOpen}
+        onAsideOpenChange={setAsideOpen}
+      >
+        {/* 分頁內容撐滿主區的高(h-full):AppShell 的 <main> 是一般區塊(overflow-y-auto,不是 flex),flex-1 撐不到高 ——
+            議題表格(maxHeight 100%)才會在自己的捲動區裡捲、離主區底 loose,跟沒有分頁時一樣(BL-354 同族) */}
+        {pageTabs
+          ? ISSUE_TABS.map((t) => (
+              <TabsContent key={t.value} value={t.value} className="mt-0 h-full min-h-0 flex flex-col focus-visible:focus-ring-inset">
+                <IssuesView scope={t.value} selectedId={selected?.id} onSelectIssue={setSelected} />
+              </TabsContent>
+            ))
+          : <IssuesView selectedId={selected?.id} onSelectIssue={setSelected} />}
+      </AppShell>
+      {(panelTabs || composer) && <Toaster />}
+    </SidebarProvider>
+  )
+  return pageTabs ? <Tabs defaultValue="all">{shell}</Tabs> : shell
+}
+
+export const PrimarySidebar: Story = {
+  name: '主側欄佈局 — Linear 式議題追蹤',
+  args: { noSelection: false, pageTabs: false, panelTabs: false },
+  argTypes: {
+    noSelection: { name: '還沒選議題', control: 'boolean' },
+    pageTabs: { name: '頁首放分頁', control: 'boolean' },
+    panelTabs: { name: '右側面板放分頁和留言', control: 'boolean' },
+  },
+  parameters: {
+    controls: { include: ['還沒選議題', '頁首放分頁', '右側面板放分頁和留言'] },
+    docs: { description: { story: '按任一列的「詳情」，在右側查看議題。左側導覽維持原位。還沒選議題時，面板開著也只放一句提示，靠面板上緣。清單要分狀態看，分頁放在頁首，只換下面的清單。議題內容多時，右側面板的標題列也能放操作和分頁，留言輸入盒固定在面板底部。' } },
+  },
+  // 換一種就重新掛載:一開始選了哪一筆只在掛載時讀一次
+  render: ({ noSelection, pageTabs, panelTabs }) => (
+    <PrimarySidebarIssueTracker
+      key={[noSelection, pageTabs, panelTabs].join()}
+      initialSelected={noSelection ? null : ISSUES[0]}
+      pageTabs={pageTabs}
+      panelTabs={panelTabs}
+      composer={panelTabs}
+    />
+  ),
+}
+
+// ── 只供量測的四則:「主側欄佈局」的控制項各固定一種,ID 給瀏覽器檢查開;讀者在「主側欄佈局」切換 ──
+
+// 右側面板開著、還沒選議題(BL-392):面板主體只放一個 Empty、不傳 placement → DS 擺成靠上、上下各 2 × bottom
+// (empty.spec.md「垂直定位」:面板下緣是視窗底、不算邊 → 無框;layoutSpace.css「其他 DS 容器」)。閘:scripts/gates/browser/header-first-gap-invariant.mjs 的 appshell-aside-empty-top
+export const AsideNothingSelected: Story = {
+  name: '右側面板還沒選議題',
+  tags: ['test-only'],
+  render: () => <PrimarySidebarIssueTracker initialSelected={null} />,
+}
+
+// 右側面板的底部區(AppShellAside `footer`,BL-147):議題詳情捲動,留言輸入盒固定在面板底部、不跟著捲。
+// 內容與內距由產品自帶(app-shell.spec.md「Aside 底部區」;同 body 的 Pattern B)。scripts/gates/browser/app-shell-aside-footer-invariant.mjs 量這一則。
+export const AsideFooterComposer: Story = {
+  name: '右側面板底部的留言輸入盒',
+  tags: ['test-only'],
+  render: () => <PrimarySidebarIssueTracker composer />,
+}
+
+// 右側面板標題列的分頁與操作(BL-427):scripts/gates/browser/header-tabs-slot-invariants.mjs 與 layout-body-edges-invariant.mjs 量這一則
+export const AsideHeaderTabs: Story = {
+  name: '右側面板標頭分頁:議題詳情 / 活動 / 附件',
+  tags: ['test-only'],
+  render: () => <PrimarySidebarIssueTracker panelTabs />,
+}
+
+// 頁首分頁:scripts/gates/browser/header-first-gap-invariant.mjs 與 action-bar-toolbar-invariant.mjs 量這一則
 export const PrimarySidebarWithTabs: Story = {
   name: '主側欄佈局 + 頁面分頁',
-  parameters: {
-    docs: { description: { story: '在頁首切換「全部」「未完成」「已完成」，只更新下方的清單。' } },
-  },
-  render: () => {
-    const [activeId, setActiveId] = React.useState<string>('inbox')
-    const [asideOpen, setAsideOpen] = React.useState(true)
-    const [selected, setSelected] = React.useState<Issue | null>(ISSUES[0])
-
-    return (
-      <Tabs defaultValue="all">
-        <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
-          <AppShell
-            layout="primary-sidebar"
-            mainMinWidth={MAIN_MIN_WIDTH}
-            sidebar={<AcmeSidebar />}
-            header={
-              <PageHeader
-                title={navLabel(activeId)}
-                tabsSlot={
-                  <TabsList size="sm">
-                    {ISSUE_TABS.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}
-                  </TabsList>
-                }
-              />
-            }
-            aside={
-              <AppShellAside title={selected ? selected.id : '詳情'} contentType="issue-detail" widthRange={ISSUE_DETAIL_WIDTH}>
-                <IssueDetail issue={selected} />
-              </AppShellAside>
-            }
-            asideOpen={asideOpen}
-            onAsideOpenChange={setAsideOpen}
-          >
-            {/* 分頁內容撐滿主區的高(h-full):AppShell 的 <main> 是一般區塊(overflow-y-auto,不是 flex),flex-1 撐不到高 ——
-                議題表格(maxHeight 100%)才會在自己的捲動區裡捲、離主區底 loose,跟沒有分頁的「主側欄佈局」一樣(BL-354 同族) */}
-            {ISSUE_TABS.map((t) => (
-              <TabsContent key={t.value} value={t.value} className="mt-0 h-full min-h-0 flex flex-col focus-visible:focus-ring-inset">
-                <IssuesView
-                  scope={t.value}
-                  selectedId={selected?.id}
-                  onSelectIssue={setSelected}
-                />
-              </TabsContent>
-            ))}
-          </AppShell>
-        </SidebarProvider>
-      </Tabs>
-    )
-  },
+  tags: ['test-only'],
+  render: () => <PrimarySidebarIssueTracker pageTabs />,
 }
 
 // 看板檢視頁(照抄下游 Tasks 的 Board 檢視;DS 沒有看板元件,待辦 BL-060 dropped,卡片照 BL-156 用 token + item anatomy 自組)。

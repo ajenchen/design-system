@@ -25,10 +25,11 @@ export const UsageGuidance: Story = {
       <UsageSection kind="when">
         <TutorialList>
           <li>填寫<StoryLink kind="Design System/Components/DatePicker/展示" name="設定專案截止日">截止日</StoryLink>可選完就套用。只有能留空且可編輯的日期才提供清除。</li>
-          <li><StoryLink kind="Design System/Components/DatePicker/展示" name="確認合約生效日">合約生效日</StoryLink>會影響計費，讓使用者核對後再按「確定」。起訖日期也能這樣設，兩端都選好才按一次。</li>
+          <li>合約生效日這類會影響計費的日期，加上 <code>needConfirm</code>，讓使用者核對後再按「確定」。起訖日期也能這樣設，兩端都選好才按一次。</li>
           <li>入住與退房要一起選<StoryLink kind="Design System/Components/DatePicker/展示" name="訂機票與住宿的起訖日期">起訖日期</StoryLink>。還要指定幾點時，改選<StoryLink kind="Design System/Components/DatePicker/展示" name="選擇活動起訖時間">起訖時間</StoryLink>。</li>
           <li>記得日期的人要直接打，開放<StoryLink kind="Design System/Components/DatePicker/展示" name="可直接輸入日期">直接輸入</StoryLink>。要對照星期的人仍可點圖示開月曆。</li>
           <li>門市公休這類不能選的日子，<StoryLink kind="Design System/Components/DatePicker/展示" name="不可選日期:門市維修預約">在月曆上停用</StoryLink>。</li>
+          <li>不同地區的人要核對同一天時，<StoryLink kind="Design System/Components/DatePicker/設計規格" name="狀態行為">把月份寫成字</StoryLink>。4 月 5 日只寫數字，容易被看成 5 月 4 日。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
@@ -41,8 +42,10 @@ export const UsageGuidance: Story = {
   ),
 }
 
+// 量測依據 field-text-left-edge-inventory.json;讀者看的在「使用指引」與設計規格「狀態行為」的日期格式與語系。
 export const FormattingRule: Story = {
   name: '日期如何避免誤讀',
+  tags: ['test-only'],
   render: () => {
     const [deadline, setDeadline] = React.useState('2026-04-05')
     return (

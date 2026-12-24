@@ -239,7 +239,7 @@ check('規則出處仍在(原句被改掉,閘的說明就會指錯地方)', () =
     ['packages/design-system/src/components/Field/form-validation.spec.md', '不看填了沒、填對沒,一律 enabled'],
     ['packages/design-system/src/components/Field/form-validation.spec.md', '❌ 對 Create form 用 disabled-until-dirty Submit button'],
     ['packages/design-system/src/components/Field/form-validation.spec.md', 'Create always-enabled / Update disabled-until-dirty 不對稱'],
-    // (c) 不收 span 的出處:chrome 文字(workspace brand / user name)明文用 text-body-lg font-medium
+    // (c) 不收 span 的出處:標頭文字(workspace brand)明文用 text-body-lg font-medium
     ['packages/design-system/src/components/Sidebar/sidebar.spec.md', '**一律使用 `text-body-lg font-medium`**'],
     // @layout-space-magic-ok 標記最常引用的幾列(右欄「刻意固定」的各類 + 判準一句話)
     ...['同範疇 / bundled', '緊密相關(同一組值的起迄)', '同質 list 的列間距', 'micro / icon / 控件內部', '為視覺平衡 / 對稱 刻意調的值', '元件自身刻意固定', '判準一句話']

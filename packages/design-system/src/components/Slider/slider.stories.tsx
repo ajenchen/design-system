@@ -3,7 +3,7 @@ import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Slider } from './slider'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'
-import { Field, FieldLabel } from '@/design-system/components/Field/field'
+import { Field, FieldLabel, FieldDescription } from '@/design-system/components/Field/field'
 
 const meta: Meta<typeof Slider> = {
   title: 'Design System/Components/Slider/展示',
@@ -41,30 +41,31 @@ export const WithNumberInput: Story = {
   ),
 }
 
+// 店裡的商品價格:放開把手後,用它算出這個上限內有幾件
+const PRODUCT_PRICES = [390, 490, 680, 790, 890, 980, 1180, 1280, 1490, 1680, 1980, 2280, 2480, 2680, 2980, 3280, 3680, 4280, 4980, 5680, 6480, 7280, 8480, 9800]
+
 export const OnCommit: Story = {
   name: '放開把手後套用價格上限',
-  parameters: { docs: { description: { story: '可設定 0 到 10,000 元。拖動時先預覽，放開才套用。按方向鍵每次調整 100 元，立即套用。' } } },
+  parameters: { docs: { description: { story: '拖動時金額跟著變，放開才重新篩選商品，件數那時才更新。按方向鍵每次調整 100 元，立即篩選。' } } },
   render: () => {
-    const [preview, setPreview] = React.useState([3000])
+    const [price, setPrice] = React.useState([3000])
     const [applied, setApplied] = React.useState([3000])
+    const matches = PRODUCT_PRICES.filter((p) => p <= applied[0]!).length
     return (
       <div className="max-w-[360px] flex flex-col gap-[var(--layout-space-tight)]">
         <Field>
           <FieldLabel>價格上限</FieldLabel>
           <Slider
-            value={preview}
-            onValueChange={setPreview}
+            value={price}
+            onValueChange={setPrice}
             onValueCommit={setApplied}
             min={0}
             max={10000}
             step={100}
           />
+          <FieldDescription>NT${price[0]?.toLocaleString('zh-TW')} 以下</FieldDescription>
         </Field>
-        {/* @layout-space-magic-ok: 兩行讀數(即時預覽 / 已套用查詢)同一文字塊 4px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(ec7466f5 同值) */}
-        <div className="flex flex-col gap-1 text-caption">
-          <span className="text-fg-secondary">預覽 NT${preview[0]?.toLocaleString('zh-TW')}</span>
-          <span className="text-foreground font-medium">已套用 NT${applied[0]?.toLocaleString('zh-TW')}</span>
-        </div>
+        <p className="text-body text-foreground">符合 {matches} 件商品</p>
       </div>
     )
   },

@@ -141,7 +141,7 @@
 //         · 同一層後面至少接一個「不是純文字」的兄弟(元件、控件、含子元素的區塊、helper 的 `{children}`),或它是 <section> 的第一個子節點 ——
 //           後面只接說明文字、又不是區段開頭的是「名稱 + 說明」(item-anatomy 的 label / description:人名 + 職稱、
 //           商品名 + 價格),不是標題。
-//       不收 <span>:span 是行內文字槽 —— chrome 的 workspace brand / user name 明文用 span + text-body-lg font-medium
+//       不收 <span>:span 是行內文字槽 —— 標頭的 workspace brand 明文用 span + text-body-lg font-medium
 //       (sidebar.spec.md「Chrome 內的 text element:統一 typography」),列裡的成員名、欄位標籤也是 span;<strong> 是強調語意,同樣不在範圍
 //       (2026-10-01 收斂:第一版連 div / span 的列標籤與 chrome brand 都當標題,擋到 DS 自己的 canonical)。
 //       <p> 2026-10-06 起收:段落語意的 p 不會同時是「標題字級 + 加粗 + 只有文字 + 後面接著它命名的區塊」,四個條件都成立的

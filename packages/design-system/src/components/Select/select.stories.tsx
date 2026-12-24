@@ -125,7 +125,7 @@ export const HugWidth: Story = {
     const [filter, setFilter] = React.useState({ status: 'low_stock', category: 'electronics' })
     const [form, setForm] = React.useState({ status: 'in_stock', category: 'furniture' })
     return (
-      <ExampleStack className="max-w-md">
+      <ExampleStack className="max-w-md">{/* width-container-allow: 有說明文字的範例排版欄 —— 用 ExampleStack 疊標題旁、篩選列、表單三段範例,欄寬是文件排版,不是表單的最大寬 */}
         <ExampleSection title="標題旁，貼合內容">
           <div className="flex items-center justify-between gap-[var(--layout-space-tight)]">
             <h4 className="text-body-lg font-medium text-foreground">商品清單</h4>

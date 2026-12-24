@@ -7,7 +7,7 @@
       "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md(元件與範例的母集)",
       "產品端:@qijenchen/design-system/ds-story-manifest.json(範本 README「Before composing a DS component」)"
     ],
-    "generatedAt": "2026-12-24T07:19:21.417Z"
+    "generatedAt": "2026-12-24T07:29:55.254Z"
   },
   "components": {
     "accordion": {
@@ -187,8 +187,8 @@
     "avatar": {
       "tiers": {
         "展示": [
-          "design-system-components-avatar-展示--modes",
           "design-system-components-avatar-展示--in-context",
+          "design-system-components-avatar-展示--modes",
           "design-system-components-avatar-展示--fill-parent"
         ],
         "設計規格": [
@@ -201,8 +201,7 @@
         ],
         "設計原則": [
           "design-system-components-avatar-設計原則--usage-guidance",
-          "design-system-components-avatar-設計原則--with-badge-overlay-rule",
-          "design-system-components-avatar-設計原則--presence-dot-placement-rule"
+          "design-system-components-avatar-設計原則--with-badge-overlay-rule"
         ]
       },
       "openSnapshotIds": [],
@@ -1804,8 +1803,7 @@
           "design-system-components-textarea-設計規格--accessibility"
         ],
         "設計原則": [
-          "design-system-components-textarea-設計原則--usage-guidance",
-          "design-system-components-textarea-設計原則--readonly-rule"
+          "design-system-components-textarea-設計原則--usage-guidance"
         ]
       },
       "openSnapshotIds": [],
@@ -1953,5 +1951,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1002
+  "totalStories": 1000
 }
