@@ -534,12 +534,16 @@ function ComponentName({ node }: { node: Identity }) {
 
 /** The name of an icon needs the first line for itself. Its place, package and older names go below. */
 function IconOrigin({ node }: { node: Identity }) {
-  if (!node.icon) return null
+  const was = formerly(node)
   return (
-    <div className="origin">
+    <>
       <ComponentName node={node} />
-      {node.icon.was && <span className="note">{formerly(node)}</span>}
-    </div>
+      {was && (
+        <span className="note" title={was}>
+          {was}
+        </span>
+      )}
+    </>
   )
 }
 
@@ -589,6 +593,14 @@ function LayerNav({
   const focusAfter = React.useRef(false)
   const send = (command: LayerCommand) => emit(EVENTS.LAYER, command)
   const owner = current.key
+  // When names arrive after an icon was picked, they fill room kept from the first answer on,
+  // even if it turns out to have none. Nothing below moves while it is being read.
+  const waits = current.tag === 'svg' && !current.icon && !!names
+  const [late, setLate] = React.useState<number>()
+  const kept = waits || late === owner ? owner : undefined
+  if (kept !== late) setLate(kept)
+  const below = !!current.icon || kept !== undefined
+  const note = names && <NamesNote key={names} names={names} />
   React.useLayoutEffect(() => {
     if (focusAfter.current) heading.current?.focus()
     focusAfter.current = false
@@ -666,7 +678,7 @@ function LayerNav({
         <strong ref={heading} tabIndex={-1} title={nameOf(current.name, current) + ' <' + current.tag + '>'}>
           {display(current)}
         </strong>
-        {!current.icon && <ComponentName node={current} />}
+        {!below && <ComponentName node={current} />}
         <span className="dims">{current.box ? size(current.box) + ' px' : '無獨立外框'}</span>
         {parent && <span className="push" />}
         {parent &&
@@ -684,8 +696,12 @@ function LayerNav({
           </button>
         )}
       </div>
-      <IconOrigin node={current} />
-      {names && <NamesNote key={names} names={names} />}
+      {below && (
+        <div className="origin" data-late={kept === undefined ? undefined : ''}>
+          {waits ? note : <IconOrigin node={current} />}
+        </div>
+      )}
+      {!below && note}
       {expanded && (
         <div ref={trail} className="trail" aria-label="圖層路徑">
           {path.slice(0, -1).map((node, index) =>
