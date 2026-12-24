@@ -214,10 +214,10 @@
     },
     {
       "file": "coachmark-new-features.png",
-      "reviewedAfterSha256": "9b8703396c058863208cea3ed9a55508b081f5fdb217269667897822388fad17",
-      "reviewedBeforeSha256": "2ba2af923f0a01432b6b54cb4ae4bca9767b9236507d8adf4e6ee9322e9934fc",
+      "reviewedAfterSha256": "bf396c62e0369b97d919b3213d017b02e7ed5bc66e4627813a0a5acda40dc2a5",
+      "reviewedBeforeSha256": "9b8703396c058863208cea3ed9a55508b081f5fdb217269667897822388fad17",
       "userVerbatim": "可以改",
-      "approvedAt": "2026-12-24T18:20:44+08:00"
+      "approvedAt": "2026-12-25T00:38:05+08:00"
     },
     {
       "file": "columns-notification-settings.png",
@@ -326,10 +326,10 @@
     },
     {
       "file": "fileitem-color-matrix.png",
-      "reviewedAfterSha256": "b669cc3de66de3c4aa2a3d4c792783d0b751a99f44025cf0482cf4f801f2944d",
-      "reviewedBeforeSha256": "5149eec8386e46b9aeefb8eb12a8791665211b509bdf70ed81ddde65a5597171",
+      "reviewedAfterSha256": "1483b284716b8ced04c3995b50e7d9320fe63ba7d1cedc2c2657e510491dee64",
+      "reviewedBeforeSha256": "b669cc3de66de3c4aa2a3d4c792783d0b751a99f44025cf0482cf4f801f2944d",
       "userVerbatim": "可以改",
-      "approvedAt": "2026-12-24T18:20:44+08:00"
+      "approvedAt": "2026-12-25T00:38:05+08:00"
     },
     {
       "file": "fileitem-rich.png",
@@ -554,6 +554,27 @@
       "reviewedBeforeSha256": null,
       "userVerbatim": "1.可以改",
       "approvedAt": "2026-12-24T18:41:57+08:00"
+    },
+    {
+      "file": "pagination-full-bar.png",
+      "reviewedAfterSha256": "d90378cc58cd75beaf3a3c38f49473a46c9e27e826cd6a186dff96cfa1c2cc2c",
+      "reviewedBeforeSha256": "38c2254aeaf76db04f8d8cba5e72d5831f40a0d132fc5e705cafd1cd83f02b67",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-25T00:38:05+08:00"
+    },
+    {
+      "file": "coachmark-tips-multistep.png",
+      "reviewedAfterSha256": "453f9ce1fb33e4d8bb492f75ba2629c4785deb8ed82046c0a6d0701cda4266b1",
+      "reviewedBeforeSha256": "a2e3464a68622a73da8d56f7bd8c3af59b39a46ebf3d0a6d27ecca7fa0a97f81",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-25T00:38:05+08:00"
+    },
+    {
+      "file": "switch-with-label.png",
+      "reviewedAfterSha256": "2487e14e34abae5eb1451f7cd839b54aadec2ac7d847aef7a901355df3a6e515",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-25T00:38:05+08:00"
     }
   ]
 }
