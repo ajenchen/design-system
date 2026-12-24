@@ -170,7 +170,7 @@ indicator 容器(垂直 / 水平)一律用 `patterns/element-anatomy` 的 `<Item
 | 為什麼不可點 | 游標 | 能不能持有焦點 |
 |---|---|---|
 | **鎖住**:`disabled`、linear 的 `upcoming` | 禁止游標 `cursor-not-allowed` | 不能(`outline-none`) |
-| **你就在這裡**:`value` 指到的那一步 | 一般箭頭(它沒有被禁止,只是點了不會發生任何事) | 能:保留 `tabIndex=-1`、焦點框照畫(理由見「目前那一步可不可以點」) |
+| **你就在這裡**:`value` 指到的那一步 | 一般箭頭(它沒有被禁止,只是點了不會發生任何事) | 能:保留 `tabIndex=-1`,但不畫焦點框(理由見「目前那一步可不可以點」) |
 | **純追蹤**:`readOnly` 的每一步 | 一般箭頭 | 不能 |
 
 ### 點擊 completed step 的行為
@@ -202,7 +202,7 @@ indicator 容器(垂直 / 水平)一律用 `patterns/element-anatomy` 的 `<Item
 
 **不可點**:不是按鈕、不進 Tab 序、一般箭頭游標(不是手形、也不是禁止符號)。點它什麼都不會發生 —— `onValueChange` 收到同一個值,內容又只跟著 `value` 走;而本元件的鍵盤規則是「Tab — focus 每個 **clickable** step」,點了不會發生事的東西不是 clickable。
 
-**它仍保留 `tabIndex=-1`**(不進 Tab 序,但能持有焦點):鍵盤使用者按 Enter / Space 跳到某一步時,焦點所在的那一列正好變成「目前那一步」;若它同時變成不可聚焦,瀏覽器會把焦點丟回頁首,下一個 Tab 得從頭來。焦點框照全域 `:focus-visible` 畫(用滑鼠點過去不會出現框)。
+**它仍保留 `tabIndex=-1`**(不進 Tab 序,但能持有焦點):鍵盤使用者按 Enter / Space 跳到某一步時,焦點所在的那一列正好變成「目前那一步」;若它同時變成不可聚焦,瀏覽器會把焦點丟回頁首,下一個 Tab 得從頭來。**這時不畫焦點框**:它不能操作,不能操作就不畫(`../../../ds-canonical/references/focus-canonical.md`「問題一」);停在哪一步,看它自己的外環(`./steps-state-visuals.spec.md`)。
 
 對照:Atlassian([`stage.js#L69-L73`](https://cdn.jsdelivr.net/npm/@atlaskit/progress-tracker@11.4.4/dist/es2019/internal/stage.js))、Carbon([`ProgressIndicator.tsx#L315-L323`](https://github.com/carbon-design-system/carbon/blob/v11.117.0/packages/react/src/components/ProgressIndicator/ProgressIndicator.tsx#L315-L323))、Ant([`steps/style/index.ts#L183-L185`](https://github.com/ant-design/ant-design/blob/6.6.5/components/steps/style/index.ts#L183-L185))都不給目前那一步手形游標;Tab 停不停,Atlassian 不停、Carbon / Ant 仍停,本 DS 取不停(停上去沒有任何事可做)。
 
@@ -346,7 +346,7 @@ Steps 要一整條鏈才看得出設計,所以主路徑是並排對照:`Overview
 - Enter / Space — navigate to step(`role=button` 元素必同時支援)
 - **不提供方向鍵 roving**:每步是各自的 tab stop,同 Carbon(每步原生 `<button>`、無方向鍵處理,[ProgressIndicator.tsx#L312](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/react/src/components/ProgressIndicator/ProgressIndicator.tsx#L312))。MUI([Stepper.js#L84-L101](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/Stepper/Stepper.js#L84-L101))/ Angular Material([stepper.md#L215-L238](https://github.com/angular/components/blob/5856d87e9ebd802c6e608b9079f220ea9d5b84d1/src/material/stepper/stepper.md#L215-L238))的「tablist + 方向鍵」是另一派,本 DS 不採(那要把 `role=button` 改寫成 `role=tab`)。
 
-**Focus**:focus-visible ring 對齊 DS canonical(`outline: 2px solid var(--ring)`);focus management 由元件 own。
+**Focus**:可點的 step 的 focus-visible ring 對齊 DS canonical(`outline: 2px solid var(--ring)`);focus management 由元件 own。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
