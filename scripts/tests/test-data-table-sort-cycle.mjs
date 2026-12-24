@@ -429,8 +429,8 @@ const COLUMN_SWITCH_TABLE = [
   ['篩選:什麼都沒寫 → 可以', 'columnAllowsFilter', {}, {}, true],
   ['篩選:enableColumnFilter: false → 收起', 'columnAllowsFilter', { enableColumnFilter: false }, {}, false],
   ['篩選:meta.filterable: false → 收起', 'columnAllowsFilter', { meta: { filterable: false } }, {}, false],
-  ['篩選:整張表 enableColumnFilters: false → 收起', 'columnAllowsFilter', {}, { enableColumnFilters: false }, false],
-  ['篩選:整張表 enableFilters: false → 收起', 'columnAllowsFilter', {}, { enableFilters: false }, false],
+  ['篩選:整張表 enableColumnFilters: false → 照列(篩選面板不走 TanStack 的逐欄篩選)', 'columnAllowsFilter', {}, { enableColumnFilters: false }, true],
+  ['篩選:整張表 enableFilters: false → 照列', 'columnAllowsFilter', {}, { enableFilters: false }, true],
   ['篩選:關的是欄寬 → 不受影響', 'columnAllowsFilter', { enableResizing: false, meta: { resizable: false } }, {}, true],
   ['欄寬:什麼都沒寫 → 可以', 'columnAllowsResize', {}, {}, true],
   ['欄寬:meta.resizable: false → 收起', 'columnAllowsResize', { meta: { resizable: false } }, {}, false],
@@ -475,9 +475,9 @@ const must = [
   ['⌄ 觸發鈕只在清單有項目時畫(與選單內容讀同一份)', /\{columnMenu\.length > 0 && <ItemSuffix data-col-menu/],
   ['整張表開關 enableColumnMenu 交給同一份清單(預設 true)', /enableColumnMenu = true,/],
   ['清單的 enabled = enableColumnMenu', /enabled: enableColumnMenu,/],
-  ['「依此欄篩選」看這一欄有沒有關掉篩選', /canFilter: Boolean\(onColumnFilterTrigger\) && columnAllowsFilter\(header\.column\.columnDef, table\.options\) &&/],
+  ['「依此欄篩選」看這一欄有沒有關掉篩選', /canFilter: Boolean\(onColumnFilterTrigger\) && columnAllowsFilter\(header\.column\.columnDef\) &&/],
   ['「自動調整寬度」與欄寬把手看同一支開關', /canAutoFit: canResizeColumn\(header\.column\)[\s\S]*const isResizable = canResizeColumn\(header\.column\)/],
-  ['「依此欄篩選…」只在面板選得到這一欄時列(canStartColumnFilter)', /table\.options\) && canStartColumnFilter\(header\.column\.columnDef\.meta\),/],
+  ['「依此欄篩選…」只在面板選得到這一欄時列(canStartColumnFilter)', /columnDef\) && canStartColumnFilter\(header\.column\.columnDef\.meta\),/],
   ['分隔線只畫在組與組之間', /\{columnMenu\.map\(\(group, groupIndex\) => \([\s\S]{0,80}\{groupIndex > 0 && <DropdownMenuSeparator \/>\}/],
   ['⌄ 選單「升冪排序」:按了經 nextSorting set asc', /case 'sortAscending': return applyHeaderSorting\(header\.column\.id, \{ kind: 'set', direction: 'asc' \}\)/],
   ['⌄ 選單「降冪排序」:按了經 nextSorting set desc', /case 'sortDescending': return applyHeaderSorting\(header\.column\.id, \{ kind: 'set', direction: 'desc' \}\)/],
@@ -503,7 +503,7 @@ if (setSortingCalls !== 1) fail++
 console.log(`${setSortingCalls === 1 ? '✓' : '✗'} 呼叫端 table.setSorting 只有一處(applyHeaderSorting),沒有繞過 nextSorting 的入口 | 實得 ${setSortingCalls} 處`)
 
 const panelSrc = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table-filter-panel.tsx'), 'utf8')
-if (!/if \(!columnAllowsFilter\(col\)\) continue/.test(panelSrc)) { fail++; console.log('✗ 篩選面板沒有讀同一支 columnAllowsFilter') } else console.log('✓ 篩選面板與 ⌄ 選單讀同一支 columnAllowsFilter')
+if (!/closed: !columnAllowsFilter\(col\),/.test(panelSrc)) { fail++; console.log('✗ 篩選面板沒有讀同一支 columnAllowsFilter') } else console.log('✓ 篩選面板與 ⌄ 選單讀同一支 columnAllowsFilter')
 
 console.log(fail ? `✗ ${fail} 項不符` : '✅ 表頭排序判定表 PASS')
 process.exit(fail ? 1 : 0)
