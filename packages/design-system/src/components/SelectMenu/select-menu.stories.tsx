@@ -232,6 +232,7 @@ const LoadErrorProbe = () => {
       {cell('button', (s) => <SelectMenu options={[]} searchable aria-label="倉庫" {...s}><Button variant="tertiary" size="sm" endIcon={ChevronDown}>倉庫</Button></SelectMenu>)}
       {cell('people', (s) => <PeoplePicker value={null} people={[]} aria-label="指派人員" {...s} />)}
       <div className="max-w-xs" data-probe="kept"><Select options={releaseOptions} defaultValue={null} aria-label="部署版本" optionsError={{ onRetry: () => {} }} /></div>
+      <div className="max-w-xs" data-probe="suggested"><Select options={[]} suggestions={releaseIssueOptions} searchable filterOption={false} defaultValue={null} aria-label="關聯工單" optionsError={{ onRetry: () => {} }} /></div>
       <div className="max-w-xs" data-probe="message"><Select options={[]} defaultValue={null} aria-label="貨架" optionsError={{ onRetry: () => {}, message: '沒有網路連線' }} /></div>
       <div className="max-w-xs" data-probe="empty"><Select options={[]} defaultValue={null} aria-label="部署範本" /></div>
     </ExampleStack>

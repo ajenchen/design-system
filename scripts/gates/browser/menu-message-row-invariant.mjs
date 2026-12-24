@@ -8,6 +8,10 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Suggestions 「**預設版型 = 一個群組 + 標題「建議」**(`suggestionsLabel`,可覆寫)」
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#Message row 「md 一列訊息 = 8 + 32 + 8 = 48px,與 1 筆選項等高;沒有任何最小高度」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#遠端搜尋 「| 非空 | true | **不顯示舊選項** | 「載入選項中」 |」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#遠端搜尋 「關鍵字空而且有給 `suggestions` → 照列;其餘不顯示 `options`」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「Tab(清單寫著「選項載入失敗，請重試」)— 先到「重試」」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#Loading state 「不轉、也不變紅,用 `optionsError`,只在選單內說」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#載入失敗 「選項抓失敗時,清單寫**一列**「選項載入失敗，請重試」,「重試」是句中連結」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#載入失敗 「位置、列高、字色跟「沒有選項」那一列相同(「Empty state」訊息列規格),沒有另外一列「重試」」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#載入失敗 「呼叫 `onRetry`。選單不關、搜尋字不清」
  * 選單訊息列閘(2026-09-08 user 拍板;2026-09-09 user 拍板改版:兩個字兩件事 / 遠端清舊清單 / 建議群組)
@@ -40,10 +44,10 @@
  *   M11 提示列:遠端搜尋、沒有建議、沒在載入 → 一列「輸入關鍵字搜尋」(role=presentation、同幾何),不是「沒有選項」
  *   M12 載入失敗(BL-978;不可打字的單選 / 欄位內搜尋的單選與多選 / 浮層內搜尋的單選與多選 / 選人員各走一次):
  *      恰一列「選項載入失敗，請重試」、清單裡沒有任何選項列(含建立列、「不限」),位置 / 高 / 字色 / 字級逐項等於「沒有選項」那一列;
- *      「重試」有底線、滑鼠打得到;讀屏區恰好一處寫著整句;欄位不變紅。
+ *      「重試」有底線、滑鼠打得到;讀屏區恰好一處寫著整句;欄位不變紅、不轉圈。
  *      鍵盤:Tab 到「重試」而且選單不關 → Shift+Tab 回原處 → 再 Tab → Enter / 空白鍵 → onRetry 恰一次、選單不關、搜尋字還在、
  *      換成「載入選項中」、焦點回原處;在「重試」上再按 Tab 照原本的 Tab 規則離開。滑鼠按也恰一次、焦點回原處。
- *      對照:已經有選項的清單帶著失敗 → 照列選項、沒有失敗列;自訂的句子裡沒有「重試」→ 連結接在句尾
+ *      對照:已經有選項的清單帶著失敗 → 照列選項、沒有失敗列;遠端關鍵字空時的建議也照列,打了字才寫失敗;自訂的句子裡沒有「重試」→ 連結接在句尾
  *
  * 數字出處(本檔不新造任何數字):
  *   列高 sm 28 / md 32 / lg 36 = `--field-height-{sm,md,lg}`(packages/design-system/src/tokens/uiSize/uiSize.css 的 `:root` 段 `--field-height-*`);
@@ -84,8 +88,8 @@ const CENTER_TOL = 1
 // 共識文案(消費端可覆寫;這裡只驗 DS 預設值出現的 story)
 const TEXT = { selectEmpty: '沒有選項', peopleEmpty: '沒有人員', loading: '載入選項中', hint: '輸入關鍵字搜尋', suggestions: '建議', loadError: '選項載入失敗，請重試', retry: '重試' }
 const EXPECT = SELFTEST
-  ? { row: { sm: 0, md: 0, lg: 0 }, pad: 0, icon: { sm: 0, md: 0, lg: 0 }, tol: -1, hint: '不存在的提示', loadError: '不存在的失敗字', retries: '0', suggestions: '不存在的標題', headingWeight: 9999, spinnerAbsent: false }
-  : { row: ROW_H, pad: GROUP_PAD, icon: ICON, tol: CENTER_TOL, hint: TEXT.hint, loadError: TEXT.loadError, retries: '1', suggestions: TEXT.suggestions, headingWeight: 500, spinnerAbsent: true }
+  ? { row: { sm: 0, md: 0, lg: 0 }, pad: 0, icon: { sm: 0, md: 0, lg: 0 }, tol: -1, hint: '不存在的提示', loadError: '不存在的失敗字', retries: '0', suggested: -1, suggestions: '不存在的標題', headingWeight: 9999, spinnerAbsent: false }
+  : { row: ROW_H, pad: GROUP_PAD, icon: ICON, tol: CENTER_TOL, hint: TEXT.hint, loadError: TEXT.loadError, retries: '1', suggested: 3, suggestions: TEXT.suggestions, headingWeight: 500, spinnerAbsent: true }
 const emptyH = (size) => EXPECT.pad * 2 + EXPECT.row[size]
 const listH = (size, n) => EXPECT.pad * 2 + EXPECT.row[size] * n
 
@@ -577,7 +581,7 @@ const m12State = (key) => page.evaluate(([k, sel]) => {
   const lb = link && box(link)
   return {
     open: field.getAttribute('aria-expanded') === 'true' && !!document.querySelector('[cmdk-list]'),
-    at, typed, retried: host.dataset.retried, invalid: host.querySelectorAll('[aria-invalid="true"]').length,
+    at, typed, retried: host.dataset.retried, invalid: host.querySelectorAll('[aria-invalid="true"]').length, busy: host.querySelectorAll('[aria-busy="true"], [role="progressbar"], .animate-spin').length,
     options: document.querySelectorAll('[cmdk-item]').length, rows: window.__mm.rows().length, text: row?.textContent ?? '',
     row: row && pop ? { x: box(row).x - box(pop).x, y: box(row).y - box(pop).y, w: box(row).w, h: box(row).h, popH: box(pop).h, emptyH: box(empty).h, color: rowCs.color, fontSize: rowCs.fontSize, fontWeight: rowCs.fontWeight } : null,
     link: link ? { tag: link.tagName, text: link.textContent, underline: linkCs.textDecorationLine, color: linkCs.color, hit: document.elementFromPoint(lb.x + lb.w / 2, lb.y + lb.h / 2) === link, inside: row.contains(link), describedBy: document.getElementById(link.getAttribute('aria-describedby') ?? '')?.textContent ?? '' } : null,
@@ -614,7 +618,7 @@ for (const c of M12_CELLS) await section(async () => {
   ck(`${L} M12 「${TEXT.retry}」是句中連結:按鈕、有底線、字色跟旁邊的字不同`, s0.link.tag === 'BUTTON' && s0.link.text === TEXT.retry && s0.link.inside && s0.link.underline === 'underline' && s0.link.color !== s0.row.color, `${s0.link.tag}「${s0.link.text}」${s0.link.underline} ${s0.link.color}(旁邊 ${s0.row.color})`)
   ck(`${L} M12 滑鼠打得到「${TEXT.retry}」`, s0.link.hit)
   ck(`${L} M12 讀屏區恰好一處寫著失敗、連結的說明是整句`, s0.said === 1 && s0.link.describedBy === EXPECT.loadError, `${s0.said} 處;說明「${s0.link.describedBy}」`)
-  ck(`${L} M12 欄位不變紅`, s0.invalid === 0)
+  ck(`${L} M12 欄位不變紅、不轉圈`, s0.invalid === 0 && s0.busy === 0, `紅 ${s0.invalid}、轉圈 ${s0.busy}`)
   ck(`${L} M12 焦點起點在${HOME_NAME[c.home]}`, s0.at === c.home, s0.at)
   await press('ArrowDown')
   await press('Tab'); const s1 = await m12State(c.key)
@@ -648,6 +652,13 @@ await section(async () => {
   if (!(await m12Open({ key: 'kept' }))) { bad('已有選項又載入失敗 前提:選單有打開'); return }
   const s = await m12State('kept')
   ck('已有選項又載入失敗 M12 照列選項、沒有失敗列', s.options === 3 && s.rows === 0 && !s.link, `${s.options} 筆、訊息列 ${s.rows}`)
+})
+await section(async () => {
+  if (!(await m12Open({ key: 'suggested' }))) { bad('遠端有建議又載入失敗 前提:選單有打開'); return }
+  const s = await m12State('suggested')
+  ck('遠端有建議又載入失敗 M12 關鍵字空 → 照列建議、沒有失敗列', s.options === EXPECT.suggested && !s.link, `${s.options} 筆、連結 ${s.link ? '有' : '沒有'}`)
+  await page.keyboard.type('不'); await settled(); const t = await m12State('suggested')
+  ck('遠端有建議又載入失敗 M12 打了字 → 不列建議、寫失敗', t.options === 0 && t.text === EXPECT.loadError, `${t.options} 筆;「${t.text}」`)
 })
 await section(async () => {
   if (!(await m12Open({ key: 'message' }))) { bad('自訂失敗句 前提:選單有打開'); return }
