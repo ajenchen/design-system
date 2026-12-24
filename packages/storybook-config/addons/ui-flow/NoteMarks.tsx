@@ -63,8 +63,9 @@ type Props = {
   zoom?: number
   read: (origin: HTMLElement) => void
 }
-/** A number beside the element. Once the canvas is large enough, it leads the
- * text outside the frame and leaves a point at the element. */
+/** A number beside the element. Once the canvas is large enough, the text unfolds
+ * outside the frame. While all of it is in view, it carries the number and only
+ * a point stays at the element. */
 export function NoteMark({ screen, note: { number, text }, place, zoom = 1, read }: Props) {
   const { side, at, px, py, card, badge } = place
   const pin = useRef<HTMLElement | null>(null)
