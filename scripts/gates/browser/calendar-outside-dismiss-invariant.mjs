@@ -36,11 +36,10 @@
  *   M-date                                         月檢視:點日期鈕 → 浮層關、到 document、onDateClick 剛好 1
  *   W-tile / W-more                                週檢視:點事件方塊 / 時間格「+N」→ 浮層關、到 document、onDateClick 0
  *   F-week / F-day / F-week-bar                    週 / 日檢視詳情開著、事件被移走,Esc → 焦點在原本那一格(時段格 / 全天格)
- *   F-agenda-moved / -gone / -last                 議程:事件改到別天 → 它的新列;最後一列移走 → 上一列;清空 → 議程本身
+ *   F-agenda-moved / -next / -gone / -last         議程:事件改到別天 → 它的新列;中間那一列移走 → 下一列;最後一列移走 → 上一列;清空 → 議程本身
  *   N-week / N-day                                 09:00 掛月檢視、14:00 切週 / 日 → 現在線在 14:00
  *   T-grow / T-shrink / T-idle                     工具列標題短 → 長有提示、長 → 短沒有(兩者 DOM 節點不換)、字沒換的重畫讀 scrollWidth 0 次
  *   C-focus-month / C-focus-stay / C-tip-long      [對照] 月檢視移走 → 日期鈕;沒移走 → 原方塊;標題一開始就長 → 有提示
- *   C-agenda-next                                  [對照] 議程中間那一列移走 → 下一列(DS 共用的「開啟者不見了就去下一站」也落在同一列,單靠它分不出議程自己的接力)
  *   F 列的場景裡,行事曆後面還有一顆別的按鈕:開啟者不見、行事曆自己又沒接手時,共用的那一支(`lib/overlay-focus-return.ts` landingNear)會走到那一顆,
  *   不會剛好落回該去的格子 —— 少了這顆,拿掉行事曆自己的接手也全綠(2026-12-24)
  *   C-month-blank / C-week-blank                   [對照] 點格內空白 → 浮層關、到 document、onDateClick 1(修前就對;證明量具看得到「關」與「新增」)
@@ -85,10 +84,10 @@ const FOCUS_ROWS = {
   'F-day': { view: 'day', id: 'e1', change: 'gone', expect: '[data-calendar-slot="2026-03-12|18"]', title: '日檢視:事件移走 → 原本那一格(9:00)' },
   'F-week-bar': { view: 'week', id: 'bar', date: 17, at: 'center', change: 'away', expect: '[data-calendar-slot="2026-03-17|allday"]', title: '週檢視:跨日長條移走 → 點的那一天的全天格' },
   'F-agenda-moved': { view: 'agenda', id: 'e1', change: 'moved', expect: '[data-calendar-agenda-day="2026-03-14"] [data-calendar-event-id="e1"]', title: '議程:事件改到 3/14 → 它的新列' },
+  'F-agenda-next': { view: 'agenda', id: 'e3', change: 'away', expect: '[data-was-next-row]', title: '議程:中間那一列移走 → 下一列' },
   'F-agenda-gone': { view: 'agenda', id: 'e2', keep: ['e1', 'e2'], change: 'away', expect: '[data-calendar-list-row][data-calendar-event-id="e1"]', title: '議程:最後一列移走 → 上一列' },
   'F-agenda-last': { view: 'agenda', id: 'e1', keep: ['e1'], change: 'gone', expect: '[data-calendar-view="agenda"]', title: '議程:最後一筆移走 → 議程本身' },
   'C-focus-month': { view: 'month', id: 'e1', change: 'away', expect: '[data-calendar-day="2026-03-12"]', control: true, title: '月檢視:事件移走 → 日期鈕' },
-  'C-agenda-next': { view: 'agenda', id: 'e1', change: 'away', expect: '[data-was-next-row]', control: true, title: '議程:中間那一列移走 → 下一列' },
   'C-focus-stay': { view: 'week', id: 'e1', change: null, expect: '[data-calendar-tile][data-calendar-event-id="e1"]', control: true, title: '週檢視:事件沒動 → 原方塊' },
 }
 /** 標題列寬:「2026年3月」放得下、跨月那一週的標題放不下(前提在頁面上量,不成立 = 儀器失效) */
@@ -149,6 +148,14 @@ const MUTANTS = [
     file: 'components/Calendar/calendar-agenda.tsx',
     expectRed: ['F-agenda-moved', 'F-agenda-gone', 'F-agenda-last'],
     apply: (src) => replaceOnce(src, /\n\s*ref=\{gridRef\}/, ''),
+  },
+  {
+    id: 'relay-previous-first',
+    block: 'focus',
+    what: '接力順序顛倒:先找上一列、沒有才找下一列(議程與別的清單共用這一支)',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-agenda-next'],
+    apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = prev ?? next ?? fallback'),
   },
   {
     id: 'clock-only-interval',
