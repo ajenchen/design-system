@@ -389,9 +389,9 @@ const MEDIA_ROWS = [
   } },
   failedRow('viewer-image-failed', 'viewer-broken', '圖片載入失敗。請下載後檢視。'),
   failedRow('viewer-image-failed-locked', 'viewer-broken-locked', '圖片載入失敗。'),
-  { id: 'viewer-thumb-failed', group: 'viewer-failed', show: 'viewer-broken', what: '底部縮圖載入失敗 → 那種檔案的圖示(38、在 64 的正中間、顏色不透明)、沒有字,樣子跟 PDF 一樣;讀屏名稱有檔名與載入失敗;載得出來的照樣是圖', run: async ({ page }) => {
+  { id: 'viewer-thumb-failed', group: 'viewer-failed', show: 'viewer-broken', what: '底部縮圖載入失敗 → 那種檔案的圖示(20、在 64 的正中間、跟檔名同色)、沒有字,樣子跟 PDF 一樣;讀屏名稱有檔名與載入失敗;載得出來的照樣是圖', run: async ({ page }) => {
     const s = await failedNotice(page)
-    return [s.thumbs === 'file-image/圖/file-text' && s.sameThumb && s.look?.startsWith('[38,38,13,13,') && !JSON.parse(s.look)[5].includes('/') && s.thumbName === '1 / 3:廠區平面圖.svg, 圖片載入失敗。', `${s.thumbs}|${s.look}|同一個樣子 ${s.sameThumb}|${s.thumbName}`]
+    return [s.thumbs === 'file-image/圖/file-text' && s.sameThumb && s.look?.startsWith('[20,20,22,22,') && !JSON.parse(s.look)[5].includes('/') && s.thumbName === '1 / 3:廠區平面圖.svg, 圖片載入失敗。', `${s.thumbs}|${s.look}|同一個樣子 ${s.sameThumb}|${s.thumbName}`]
   } },
   { id: 'viewer-file-icon', group: 'file-icon', show: 'viewer-kinds', what: '沒有預覽圖的檔案:工具列、中間、縮圖列是同一顆那種檔案的圖示,都不寫副檔名', run: async ({ page }) => {
     const got = []
@@ -479,8 +479,10 @@ const MEDIA_MUTANTS = [
   { id: 'viewer-thumb-stays-failed', group: 'viewer-failed', what: '再選到時縮圖不重新載入', file: VIEWER, red: ['viewer-image-recovers'],
     apply: (s) => replaceOnce(s, /activeUrl !== undefined && urls\.has\(activeUrl\)/, 'false') },
   { id: 'viewer-thumb-own-look', group: 'viewer-failed', what: '載入失敗的縮圖自成一種樣子(圖示比較小)', file: VIEWER, red: ['viewer-thumb-failed'],
-    apply: (s) => replaceOnce(s, /size=\{THUMB_ICON_SIZE\}/, 'size={failed ? 20 : THUMB_ICON_SIZE}') },
-  { id: 'viewer-thumb-translucent', group: 'viewer-failed', what: '縮圖的圖示用半透明的顏色(線條交疊的地方比較亮)', file: VIEWER, red: ['viewer-thumb-failed'],
+    apply: (s) => replaceOnce(s, /size=\{THUMB_ICON_SIZE\}/, 'size={failed ? 16 : THUMB_ICON_SIZE}') },
+  { id: 'viewer-thumb-scaled', group: 'viewer-failed', what: '縮圖的圖示照頭像的比例跟著縮圖放大(64 × 0.6)', file: VIEWER, red: ['viewer-thumb-failed'],
+    apply: (s) => replaceOnce(s, /size=\{THUMB_ICON_SIZE\}/, 'size={Math.round(THUMB_SIZE * 0.3) * 2}') },
+  { id: 'viewer-thumb-translucent', group: 'viewer-failed', what: '縮圖的圖示用輔助圖示的灰(要跟檔名同色)', file: VIEWER, red: ['viewer-thumb-failed'],
     apply: (s) => replaceOnce(s, /(size=\{THUMB_ICON_SIZE\} className=")text-foreground/, '$1text-fg-muted') },
   { id: 'viewer-thumb-label', group: 'viewer-failed', what: '縮圖的圖示旁邊又寫副檔名', file: VIEWER, red: ['viewer-thumb-failed', 'viewer-image-recovers'],
     apply: (s) => replaceOnce(s, /(<TypeIcon size=\{THUMB_ICON_SIZE\}[^\n]*\/>)/, "$1<span>{file.name.split('.').pop()}</span>") },

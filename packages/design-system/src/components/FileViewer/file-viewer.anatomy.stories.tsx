@@ -357,7 +357,7 @@ export const SizeMatrix: Story = {
               </tr>
               <tr>
                 <Td>縮圖裡的檔案圖示</Td>
-                <Td mono>38 px</Td>
+                <Td mono>20 px</Td>
                 <Td>沒有預覽圖時才出現。</Td>
               </tr>
               <tr>

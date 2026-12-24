@@ -253,7 +253,7 @@ registerFileRenderer({
   - 哪種檔案配哪個圖示只有一份對照:`../../lib/file-type-icon.ts`(照副檔名,認不得的用一般檔案)。同類產品也照檔案種類換圖示、認不得的給一般檔案:[Uppy](https://unpkg.com/@uppy/dashboard@6.0.4/src/utils/getFileTypeIcon.tsx)、[Atlassian](https://unpkg.com/@atlaskit/media-ui@31.21.0/dist/es2019/mime-type-icon.js)、[Fluent](https://unpkg.com/@fluentui/react-file-type-icons@8.18.4/lib/FileTypeIconMap.js)
   - 跟 FileItem 的縮圖只共用這一份對照。這裡是切換檔案的按鈕,那裡是列前面的識別圖,框、大小、選中與焦點各照各的規格
   - 同一個檔案在工具列、看不到內容的版面、縮圖列是同一顆【AI 推導】
-  - 縮圖列裡的圖示大小見 `../../tokens/uiSize/uiSize.spec.md`「Icon 尺寸 Tier」的 FileViewer thumb 列;顏色照上面「File-type icon 顏色規則」用 `text-foreground`(半透明的 `text-fg-muted` 放到這麼大,線條交疊的地方會比較亮)
+  - 縮圖列裡的圖示固定 20,不照 Avatar 放圖示的比例跟著 64 放大。user 2026-12-24:「圖二這個的圖示按照原本的大小就好」(圖二 = 縮圖列,原本 = 20)。顏色照上面「File-type icon 顏色規則」
 - **圖片載入失敗的縮圖**:讀屏名稱在檔名後加上「圖片載入失敗。」(`imageLoadFailedNoDownload`);再選到那一張時跟大圖一起重新載入
 - **A11y**:整個 strip `role="group"` + `aria-label`,每個 thumb `<button>` + `aria-current`(當前)。**非 `tablist`**——filmstrip 是「選圖導航」非「切換 N 個 tabpanel」,lightbox 單一 viewport 不符 W3C tabs pattern(tab MUST 對應自己的 tabpanel + roving)。對齊 APG grouped-carousel(https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/carousel/carousel-pattern.html#L182)
 
