@@ -289,18 +289,32 @@ try {
   assert(await origin.evaluate((el) => el.ownerDocument.activeElement === el), '滑鼠返回保留入口位置')
   assert(!(await origin.evaluate(cue)), '滑鼠返回不顯示鍵盤框')
   // Storybook's own way to open a story alone keeps what was picked in the toolbar.
-  const choose = async (look) => {
+  // A story can fix its own theme or density. The toolbar cannot change that part.
+  const choose = async (picked) => {
     // Density moves the screens. One that ends up under the pointer loads its review data.
     await p.mouse.move(0, 0)
-    await p.evaluate((globals) => window.__STORYBOOK_ADDONS_CHANNEL__.emit('updateGlobals', { globals }), look)
+    const look = await p.evaluate(
+      (globals) =>
+        new Promise((done) => {
+          const channel = window.__STORYBOOK_ADDONS_CHANNEL__
+          channel.once('globalsUpdated', ({ storyGlobals }) =>
+            done(Object.fromEntries(Object.entries(globals).map(([key, value]) => [key, storyGlobals[key] ?? value]))),
+          )
+          channel.emit('updateGlobals', { globals })
+        }),
+      picked,
+    )
     await top.waitForFunction(
       ({ theme, density }) =>
         document.documentElement.dataset.theme === theme && document.documentElement.dataset.density === density,
       look,
     )
+    return look
   }
   const before = await top.evaluate(shown)
-  await choose({ theme: 'dark', density: 'lg' })
+  const other = await choose({ theme: 'dark', density: 'lg' })
+  const pinned = [other.theme !== 'dark' && '主題', other.density !== 'lg' && '密度'].filter(Boolean)
+  if (pinned.length) console.log('這個 story 自己固定了' + pinned.join('與') + '，工具列換不動，只核對新分頁相同')
   await visit(() => origin.click())
   await choose(before)
   assert.equal(opened, 3)
