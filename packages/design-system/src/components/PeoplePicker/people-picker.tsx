@@ -95,7 +95,7 @@ export interface PeoplePickerProps extends Omit<React.HTMLAttributes<HTMLDivElem
   emptyText?: string
   /** 多選 footer 全選按鈕文字 —— 還沒全選時。轉發 Combobox → SelectMenu(SSOT 住 SelectMenu);default「全選」 */
   selectAllLabel?: string
-  /** 多選 footer 全選按鈕文字 —— 已全選時,點下去清空;default「取消全選」 */
+  /** 多選 footer 全選按鈕文字 —— 已全選時,點下去取消(停用而已選的留著);default「取消全選」 */
   deselectAllLabel?: string
   /** 「這個值」在讀取 / 驗證 / 儲存(Field 家族 `loading` SSOT,field-controls.spec.md「Loading state」;2026-09-09 user 拍板
    *  收窄語意):機械轉發 wrapped Select / Combobox —— 觸發點右側、箭頭左邊的轉圈 + `aria-busy`。**不是**名錄載入;名錄載入用

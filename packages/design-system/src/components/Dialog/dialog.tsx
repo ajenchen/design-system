@@ -12,7 +12,7 @@ import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { surfaceMotion, surfaceResizeMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
-import { useOverlayCoexistence, CoexistenceMask, createPersistentGuard } from "@/design-system/lib/overlay-coexistence"
+import { useOverlayCoexistence, useKeptOverlayShard, CoexistenceMask, createPersistentGuard } from "@/design-system/lib/overlay-coexistence"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
@@ -83,7 +83,7 @@ type DialogWidthTier = keyof typeof DIALOG_WIDTH_TIERS
 const DIALOG_BLOCK_WIDTH = '100%'
 // 所在區塊的高(min(100svh, 100%))住 overlay-geometry.ts 的 MODAL_AVAILABLE_HEIGHT(2026-11-24 起;理由同上,也寫在那邊)。
 // 並存捲動鎖的「沒有 shards」:同一個參照,預設路徑的 effect 設回它時 React 會 bail out,不多一次 render。
-const NO_SCROLL_SHARDS: Array<{ current: Element }> = []
+const NO_SCROLL_SHARDS: Array<React.RefObject<Element>> = []
 
 const DialogOverlay = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Overlay>,
@@ -215,13 +215,14 @@ const DialogContent = React.forwardRef<
   // 沒傳 persistentElements 時 shards 恆為同一個空陣列、不掛 RemoveScroll,預設路徑一個位元不變(Radix 自己已鎖)。
   // `removeScrollBar` 保留預設 true,與一般 modal 同款:body 有捲軸時拿掉並以 padding 補寬防跳版;並排佈局 body 沒捲軸 → gap 0,
   // 開關對話框常駐區 0px 位移(閘量)。
-  // **限制**:常駐區自己 portal 到 body 的非模態浮層不在 shards 裡,滾輪會被擋。
+  // 常駐區自己開出來的浮層(下拉清單)portal 到 body,由 keptOverlayShard 在每次滾輪 / 觸控當下認出來,同樣是 shard。
   // 閘:scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs(舞台空白處合成滾輪 scrollTop 不變 / 常駐區清單會動 / 一般 modal 照舊鎖;--selftest 在頁面上拆掉鎖必紅)。
-  const [scrollShards, setScrollShards] = React.useState<Array<{ current: Element }>>(NO_SCROLL_SHARDS)
+  const keptOverlayShard = useKeptOverlayShard(!!contentEl, persistentElements)
+  const [scrollShards, setScrollShards] = React.useState(NO_SCROLL_SHARDS)
   React.useEffect(() => {
     if (!persistentElements || !contentEl) { setScrollShards(NO_SCROLL_SHARDS); return }
-    setScrollShards(persistentElements().map((current) => ({ current })))
-  }, [persistentElements, contentEl])
+    setScrollShards([...persistentElements().map((current) => ({ current })), keptOverlayShard])
+  }, [persistentElements, contentEl, keptOverlayShard])
 
   // 非模態分支會在「互動或焦點跑到框外」時 dismiss(`DialogContentNonModal` 追蹤
   // `hasInteractedOutsideRef`)。並存的時候這正好會反咬:**把焦點移進常駐區域就等於框外互動**,

@@ -20,8 +20,9 @@ export { FixtureInstrumentError }
 /**
  * 打包夾具、起本機靜態站。
  * @param {string} staticRoot 正在服務的 storybook 建置根目錄(閘的主伺服器的 servedRoot)
+ * @param {object} [mutate] 只給 selftest 對照組:對 DS 原始碼的突變(storybook-css-fixture.mjs 同名參數)
  * @returns {Promise<{ url: string, notFound: string[], stop: () => Promise<void> }>}
  */
-export async function startDialogCoexistenceFixture(staticRoot) {
-  return startStorybookCssFixture(staticRoot, { source: COEXIST_FIXTURE_SOURCE, label: LABEL, title: 'Dialog 並存夾具' })
+export async function startDialogCoexistenceFixture(staticRoot, mutate) {
+  return startStorybookCssFixture(staticRoot, { source: COEXIST_FIXTURE_SOURCE, label: LABEL, title: 'Dialog 並存夾具', mutate })
 }

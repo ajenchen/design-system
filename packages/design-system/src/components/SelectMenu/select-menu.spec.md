@@ -102,8 +102,8 @@ Popover（浮動容器，handle 展開 / 定位）
 | | 全選鈕 | `footer`(排在全選之後)|
 |---|---|---|
 | 何時出現 | 多選、本機清單、沒在搜尋、至少有一個沒停用的選項,而且 `showSelectAll`(預設 true)| 有給就一直在,搜尋中也在 |
-| 做什麼 | 沒選滿 →「全選」:沒停用的選項全部加進值,已選的順序不動;已選滿 →「取消全選」:值清空 | 只放**附加動作**:「新增來源」開對話框、「管理…」換頁 |
-| 不做什麼 | 「全選」不碰停用的選項 | **不放提交**(套用 / 儲存):要按套用才生效 = 要草稿 → 面板(`../Popover/popover.spec.md`「按鈕彈出的清單」第 1 步)|
+| 做什麼 | 沒選滿 →「全選」:沒停用的選項全部加進值,已選的順序不動;已選滿 →「取消全選」:沒停用的選項全部拿掉 | 只放**附加動作**:「新增來源」開對話框、「管理…」換頁 |
+| 不做什麼 | 「全選」「取消全選」都不碰停用的選項:沒選的不會選到,已選的留著 | **不放提交**(套用 / 儲存):要按套用才生效 = 要草稿 → 面板(`../Popover/popover.spec.md`「按鈕彈出的清單」第 1 步)|
 
 - 底部的左右內距跟列同一行 `px-[var(--item-px,var(--field-px))]`:本元件沒有標題列,內容左邊界就是列(判準 owner `../../patterns/overlay-surface/overlay-surface.spec.md`「要對齊誰」;閘 `scripts/gates/browser/overlay-footer-gutter-invariant.mjs`)。
 - **API 命名紀錄**:`footer` 同 DS `AppShell` `footer`、Atlassian PopupSelect(<https://atlassian.design/components/select/popup-select/code>)與 Ant Design Transfer(<https://ant.design/components/transfer>)的 `footer`;`showSelectAll` 照 DS 既有 `show*` 布林(`showTime` / `showSeconds` / `showWeekNumbers`),同 Primer SelectPanel(<https://github.com/primer/react/blob/657b86cfa4bce61eff6298df759de5f4a627f5b6/packages/react/src/SelectPanel/SelectPanel.tsx#L176-L181>)與 Ant Design Transfer 的 `showSelectAll`。按鈕觸發不另開元件:同一個 SelectMenu 加參數就做得到。

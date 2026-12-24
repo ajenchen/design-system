@@ -15,7 +15,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { OVERLAY_LIST_MAX_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, OVERLAY_SIDE_OFFSET, OVERLAY_VIEWPORT_MAX_WIDTH } from '@/design-system/tokens/elevation/overlay-geometry'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { applySelectAll, clearSelection } from '@/design-system/lib/multi-select-ordering'
+import { applySelectAll } from '@/design-system/lib/multi-select-ordering'
 // 觸發欄位 ↔ 清單的鍵盤橋接(方向鍵轉送 / aria-activedescendant / 開著按 Tab / 不可打字單選的空白鍵)住在 select-menu-keyboard.ts
 import { isPointerOnTrigger, useSelectMenuPopupKeys, useTriggerSearch } from '@/design-system/components/SelectMenu/select-menu-keyboard'
 import { SelectMenuOptionRows, rankOptions } from '@/design-system/components/SelectMenu/select-menu-option-rows'
@@ -112,7 +112,7 @@ export interface SelectMenuProps {
    * 兩條路互斥,本 DS 選「標籤會變」那條,所以兩個狀態各需一段文字。
    */
   selectAllLabel?: string
-  /** 多選 footer 的全選按鈕文字 —— **已全選時**顯示這個,點下去清空(見 `selectAllLabel` 的規範依據)。 */
+  /** 多選 footer 的全選按鈕文字 —— **已全選時**顯示這個,點下去取消(停用而已選的留著;見 `selectAllLabel` 的規範依據)。 */
   deselectAllLabel?: string
   /**
    * 多選時底部要不要有全選 / 取消全選(預設 true = 照舊)。清單的目的不是「挑一批」、全選沒有意義時傳 `false`
@@ -417,19 +417,19 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
 
   // 2026-05-16 SSOT canonical fix(Claude+Codex M31 Round 4 共識 + user verbatim「就照你們
   // 的共識做到完美確保有 SSOT」):
-  //
   // 原 fully-replace `selectableOptions.map(v)` = source order reset,會打亂
   // 使用者已經選好的順序。
   // 改 `applySelectAll(selectedValues, all)` SSOT primitive:
   //   `Array.from(new Set([...prevKeys, ...keys]))` — preserve existing + append unselected。
-  //
   // SSOT in `@/design-system/lib/multi-select-ordering` — 未來新 multi-select with Select All
   // footer 必 consume 此 primitive(hook `check_select_all_canonical.sh` 機械強制),
   // 不再各自 reimplement → 防 ordering policy drift。
   const handleSelectAll = React.useCallback(() => {
     if (!multiple) return
     if (allState === true) {
-      onValueChange?.(clearSelection())
+      // 取消全選只拿掉全選勾得到的那些:停用而已選的留著(select-menu.spec.md「架構」;DataTable 表頭同一個做法)
+      const locked = new Set(visibleOptions.filter((o) => o.disabled).map((o) => o.value))
+      onValueChange?.(selectedValues.filter((v) => locked.has(v)))
     } else {
       // 先把「不限」濾掉再交給 `applySelectAll`(2026-09-18):那支共用工具的語意是
       // 既有選取保留原順序、未選的依來源順序接在後(`multi-select-ordering.ts`,回傳 `[...existing, ...unselected]`),
@@ -443,7 +443,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
       onValueChange?.(applySelectAll(existing, selectableOptions.map((o) => o.value)))
     }
     clearAfterPick()
-  }, [multiple, allState, selectableOptions, selectedValues, onValueChange, unrestricted, unrestrictedValue, clearAfterPick])
+  }, [multiple, allState, visibleOptions, selectableOptions, selectedValues, onValueChange, unrestricted, unrestrictedValue, clearAfterPick])
 
   // ── Creatable ──
   const showCreate = React.useMemo(() => {
@@ -567,7 +567,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
       <FieldMenuAlignScope enabled={align == null}>
       <PopoverContent
         ref={popupKeys.contentRef}
-        id={contentId}
+        {...(contentId && { id: contentId })} // 沒傳就留 Radix 自己的 id:觸發鈕的 aria-controls 指著它
         {...fieldFocus.popup}
         // B11:Tab 收起時不讓 Radix 在關閉動畫後把焦點搶回觸發欄位(焦點已走到下一格);指標挑選收起 → 還焦點不畫鍵盤框(Command 同一支);最後補量欄位的 blur
         onCloseAutoFocus={(e) => { popupKeys.onCloseAutoFocus(e); returnFocusToOpener(e, popupKeys.triggerRef.current); fieldFocus.popupClosed() }}
