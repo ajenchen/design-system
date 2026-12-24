@@ -521,6 +521,8 @@ check_coverage "22c 只有隱藏的範例畫出錯誤" isInputLike "export const
 export const WithError = { tags: ['test-only'], render: () => <FieldError>請填原因</FieldError> }" "isInputLike → missing"
 check_coverage "22d 名字叫 WithError，裡面沒有錯誤" isInputLike "export const WithError = { render: () => <Foo /> }" "isInputLike → missing"
 check_coverage "22e 只驗到沒有標成錯誤" isInputLike "export const Basic = { play: async () => { await expect(input).not.toHaveAttribute('aria-invalid', 'true') } }" "isInputLike → missing"
+check_coverage "22f 只有隱藏的範例，操作步驟驗到標成錯誤" isInputLike "export const Basic = { render: () => <Foo /> }
+export const Typed = { tags: ['test-only'], play: async () => { await expect(input).toHaveAttribute('aria-invalid', 'true') } }" "isInputLike → missing"
 teardown_proj
 
 # ── Summary ─────────────────────────────────────────────────────────────────
