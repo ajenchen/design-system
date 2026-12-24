@@ -225,8 +225,9 @@ export function placeBadges(
 export function lead(
   { x, y, at, skip }: Badge,
   { side, card }: Pick<NotePlace, 'side' | 'card'>,
-  frame: { x: number },
+  frame: { x: number; y: number },
   w: number,
+  h: number,
 ) {
   if (!card) return {}
   const out = (14 + skip) / noteScale(w)
@@ -234,6 +235,10 @@ export function lead(
   const edge = side === 'left' ? frame.x : frame.x + w
   const start = `M ${x} ${y} H ${turn} V ${card.cy} H `
   const over = side === 'left' ? turn < edge : turn > edge
+  // A text above or below the screen takes its line out over that edge.
+  const level = Math.max(frame.y, Math.min(frame.y + h, card.cy))
+  if (!over && level !== card.cy)
+    return { inside: `M ${x} ${y} H ${turn} V ${level}`, outside: `M ${turn} ${level} V ${card.cy} H ${card.x}` }
   return {
     inside: over ? '' : start + edge,
     outside: over ? start + card.x : `M ${edge} ${card.cy} H ${card.x}`,

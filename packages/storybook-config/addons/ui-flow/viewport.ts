@@ -445,6 +445,8 @@ function camera(
     const edge = 24
     const title = 32
     const mid = center()
+    // A panel can cover the whole canvas. Keep the view until there is room again.
+    if (!mid.x || !mid.y) return
     const value = clamp(
       Math.min((2 * (mid.x - edge)) / screen.w, (2 * (mid.y - edge) - title) / screen.h, 1 / base),
       minimum(),

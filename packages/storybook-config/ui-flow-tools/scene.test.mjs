@@ -371,10 +371,26 @@ test('文字展開後，留在元素旁的編號也不疊在一起，不壓到�
     notes: { ...data.notes, list: [{ x: 1298, y: 32, width: 118, height: 32 }, data.notes.list[1]] },
     edges: data.edges.map((e) => (e.from === 'list' ? { ...e, x: 1386, y: 88, width: 32, height: 32 } : e)),
   }
+  // 按鈕自己是一條流程的起點，正下方又有另一條。文字被流程線擠到比畫面上緣還高。
+  const button = { x: 1298, y: 32, width: 118, height: 32 }
+  const archive = {
+    ...flow,
+    journeys: [...flow.journeys, { id: 'archive', path: ['list', 'archived'], branchOf: 'main' }],
+    nodes: { ...flow.nodes, archived: { from: 'list', action: '封存', trigger: { name: '封存' } } },
+  }
+  const above = {
+    ...data,
+    notes: { ...data.notes, list: [button, data.notes.list[1]] },
+    edges: [
+      ...data.edges.map((e) => (e.from === 'list' ? { ...e, ...button } : e)),
+      { from: 'list', to: 'archived', action: '封存', x: 1386, y: 92, width: 28, height: 28 },
+    ],
+  }
   let moved = 0
-  for (const set of [data, close, below])
+  let cut = 0
+  for (const [graph, set] of [[flow, data], [flow, close], [flow, below], [archive, above]])
     for (const w of [260, 296, 430, 710]) {
-      const g = scene(flow, set, flow.journeys[0], w, false, true)
+      const g = scene(graph, set, graph.journeys[0], w, false, true)
       const notes = g.frames.flatMap((f) => f.notes.map((note) => ({ id: f.id, ...note })))
       assert.equal(notes.length, 8)
       for (const { id, index, at, px, py, card, beside } of notes) {
@@ -386,6 +402,14 @@ test('文字展開後，留在元素旁的編號也不疊在一起，不壓到�
         const [first, last] = [segments(beside.inside || beside.outside)[0], segments(beside.outside).at(-1)]
         assert.deepEqual(first.slice(0, 2), [beside.x, beside.y], `${w} ${id} ${index} 引導線沒有從編號出發`)
         assert.deepEqual(last.slice(2), [card.x, card.cy], `${w} ${id} ${index} 引導線沒有接到文字框`)
+        // 畫面裡用白底上的畫法，出了畫面的任何一邊就用畫布上的畫法。兩段要接得起來。
+        const frame = g.frames.find((f) => f.id === id)
+        const inside = beside.inside ? segments(beside.inside) : []
+        if (inside.length && (card.cy < frame.y || card.cy > frame.y + g.h)) cut++
+        for (const [x1, y1, x2, y2] of inside)
+          for (const [x, y] of [[x1, y1], [x2, y2]])
+            assert.ok(x >= frame.x && x <= frame.x + g.w && y >= frame.y && y <= frame.y + g.h, `${w} ${id} ${index} 引導線出了畫面還用畫面裡的畫法`)
+        if (inside.length) assert.deepEqual(inside.at(-1).slice(2), segments(beside.outside)[0].slice(0, 2), `${w} ${id} ${index} 引導線斷成兩截`)
       }
       for (let zoom = g.noteScale; (zoom * w) / data.width < 4; zoom *= 1.07) {
         const px = 1 / zoom
@@ -402,6 +426,7 @@ test('文字展開後，留在元素旁的編號也不疊在一起，不壓到�
       }
     }
   assert.ok(moved, '沒有一則需要移開，這一組資料量不到')
+  assert.ok(cut, '沒有一則的文字比畫面高或低，這一組資料量不到')
 })
 
 test('整條流程的備註連續編號，同一張畫面在每一段都是同一號', () => {
