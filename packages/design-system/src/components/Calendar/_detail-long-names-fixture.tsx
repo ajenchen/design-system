@@ -3,6 +3,11 @@
 // 一筆會議列出全部內建欄位,產品再加三欄:前兩欄的名字都比上限長(德文第二欄是一個拆不開的複合字),最後一欄是一行的短名字。加的 Field 不寫排列方向,跟著詳情那一組走。
 // 短名字放最後:最後一列要是換行的名字,面板下緣最近的就是字、不是值的框,layout-body-edges-invariant.mjs 量不到底距。
 // 四種語言其餘的字共用 ./_detail-languages.ts;這裡的日文、德文沒有經過母語者校對,讀者看不到這一則。
+// @story-baseline: packages/design-system/src/components/Calendar/calendar.stories.tsx#TaskBuiltInDetail
+// ── 消費的 SSOT ──
+// - components: [Calendar(經 ./_calendar-demo.tsx 的示範殼), Field / FieldLabel, InlineEdit]
+// - patterns: [lib/i18n I18nProvider(整組字換語言), ./_detail-languages.ts(四種語言的字)]
+// - spec refs: [calendar.spec.md「事件詳情浮層」(標籤欄上限、換行不截短)]
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'

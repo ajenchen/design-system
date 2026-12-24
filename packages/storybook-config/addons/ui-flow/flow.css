@@ -341,12 +341,16 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
 }
 /* 24 pixels to press around a 14 pixel icon. The last one reaches past the edge by
    the empty part, so what lines up with the frame is the icon you see. */
+.uf-frame h3 {
+  --uf-press: 24px;
+  --uf-glyph: 14px;
+}
 .uf-frame h3 > :not(.uf-title) {
   flex: none;
-  width: 24px;
+  width: var(--uf-press);
 }
 .uf-frame h3 > :last-child {
-  margin-inline-end: -5px;
+  margin-inline-end: calc((var(--uf-glyph) - var(--uf-press)) / 2);
 }
 /* From far away the line is 21 pixels high, at the bottom. The three above it are
    empty and belong to the button too, which needs 24 to press. */
