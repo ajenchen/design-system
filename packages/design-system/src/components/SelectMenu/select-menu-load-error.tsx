@@ -8,6 +8,11 @@
  * 焦點:訊息列不是選項,方向鍵走不到,「重試」是 Tab 的一格。按了之後這一列換成「載入選項中」、連結卸載 ——
  * 握著的焦點要回到進來之前的地方(搜尋框 / 清單),不然方向鍵與打字都沒有人接。
  */
+// ── 消費的 SSOT ──
+// - components/Menu/menu-item（MenuItem message）：跟「沒有選項」同一種訊息列
+// - components/Button（variant="link" inline）：句中的「重試」
+// - components/Command/command-empty-text、SelectMenu/select-menu-text：預設文字
+// - spec: components/SelectMenu/select-menu-load-error.spec.md
 import * as React from 'react'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import { Button } from '@/design-system/components/Button/button'

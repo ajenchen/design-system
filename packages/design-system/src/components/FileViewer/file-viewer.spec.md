@@ -243,18 +243,18 @@ registerFileRenderer({
 
 - **僅在 `showFilmstrip === true && files.length > 1` 顯示**
 - **Thumb 固定 64×64**——小到能塞 10+ 檔在畫面上,大到能辨識內容
-- **縮圖列高 96(`h-24`)含上框線,補 `pt-px`**:置中格變 94(偶數),64 的縮圖上緣落在整數像素(離列頂 17);不補時是 16.5。補在框線同一邊、跟頁首相反(頁首補在框線對面):縮圖列跟表格的列一樣以看得到的區域置中(縮圖中線離列頂 49,不是總高 ÷ 2 的 48),頁首為什麼用含線的整框見 `../../patterns/header-canonical/header-canonical.spec.md`「3. Vertical rhythm」。anatomy 的兩張示意圖照抄同一組 class
+- **縮圖列高 96(`h-24`)含上框線,補 `pt-px`**:置中格變 94(偶數),64 的縮圖上緣落在整數像素(離列頂 17);不補時非影像縮圖(圖示 + 副檔名)的內容會比自己的框高 1px。補在框線同一邊、跟頁首相反(頁首補在框線對面):縮圖列跟表格的列一樣以看得到的區域置中(縮圖中線離列頂 49,不是總高 ÷ 2 的 48),頁首為什麼用含線的整框見 `../../patterns/header-canonical/header-canonical.spec.md`「3. Vertical rhythm」。anatomy 的兩張示意圖照抄同一組 class
 - **thumb gap `gap-[var(--layout-space-tight)]`**:縮圖列是一整條導覽,緊密間距讓它讀成一組
 - **當前 thumb**:`ring-2 ring-primary`(明顯 outline);其他 `ring-1 ring-border` + `hover:ring-border-hover`
 - **鍵盤焦點框往內畫**(`focus-ring-inset`):縮圖列捲到邊時,邊上那張緊貼裁切邊、淨空 0;判準 → `ds-canonical/references/focus-canonical.md`「問題二:畫在外面還是裡面?」
 - **選到就露出來**:目前那張(`aria-current`)置中 —— 切換檔案(點縮圖、← →、程式改 index)、Tab 鍵焦點移到縮圖、視窗縮放都觸發,兩端到底時夾住;用 `horizontal-overflow` 的 `useRevealSelected`(契約與 user 選 B 的原話見 `horizontal-overflow.spec.md`「選到就露出來」)
 - **捲動區到邊**:縮圖列左右的 loose 放在捲動內容裡(內層群組),捲動區、箭頭與淡出遮罩都貼縮圖列左右邊 —— 靜止時第一張照樣離左邊 loose,縮圖捲到一半時一路到邊才被切,捲到最左 / 最右才露出 loose(`../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界」)
 - **消費 `horizontal-overflow` pattern**:隱藏 native scrollbar + fade-mask + scroll arrows(canScroll 時);箭頭的讀屏名稱走 `labels.scrollLeft` / `labels.scrollRight`(預設「向左捲動」/「向右捲動」,住 `horizontal-overflow.tsx` `OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS`)。FileViewer 的 `labels` 逐鍵解析:prop → I18nProvider `file-viewer.<鍵>` → DS 預設(BL-087)
-- **Thumb 內容**:image 用 `<img object-cover>`;非 image、或圖片載入失敗,放最接近那種檔案的圖示,不寫字。user 2026-12-24:「我覺得方向不對，為何不能直接抓一個最接近該檔名的icon作為placeholder就好，不要給label⏎此外file item的縮圖和 file viewer的縮圖是一樣的東西嗎？為何要套用一樣的ssot?⏎雖然我覺得兩者的placeholder都可以用最接近該檔名的icon作為placeholder就好，不要給label」
-  - 哪種檔案配哪個圖示只有一份對照:`../../lib/file-type-icon.ts`(照副檔名,認不得的用一般檔案)。同類產品也照檔案種類換圖示、認不得的給一般檔案:[Uppy](https://unpkg.com/@uppy/dashboard@6.0.4/src/utils/getFileTypeIcon.tsx)、[Atlassian](https://unpkg.com/@atlaskit/media-ui@31.21.0/dist/es2019/mime-type-icon.js)、[Fluent](https://unpkg.com/@fluentui/react-file-type-icons@8.18.4/lib/FileTypeIconMap.js)
-  - 跟 FileItem 的縮圖只共用這一份對照。這裡是切換檔案的按鈕,那裡是列前面的識別圖,框、大小、選中與焦點各照各的規格
+- **Thumb 內容**:image 用 `<img object-cover>`;非 image、或圖片載入失敗,用同一個圖示 + 副檔名(user 2026-12-24「符合我們一致的ds設計語言就照你建議」),兩者同色(`text-fg-muted`)、相距 2px(`gap-0.5`)、整組置中;字級見 `../../tokens/typography/typography.spec.md` 的 `text-footnote`,沒有副檔名的寫 `labels.extensionFallback`(預設「檔」)。user 2026-12-24 看過只放圖示的樣子之後:「然後我覺得 file viewer 的縮圖的placeholder還是可以照舊加上 label確保樣式一樣符合ds一致的設計語言」
+  - 圖示照檔案種類選最接近的一顆,對照只有一份:`../../lib/file-type-icon.ts`(照副檔名,認不得的用一般檔案)。同類產品也照檔案種類換圖示、認不得的給一般檔案:[Uppy](https://unpkg.com/@uppy/dashboard@6.0.4/src/utils/getFileTypeIcon.tsx)、[Atlassian](https://unpkg.com/@atlaskit/media-ui@31.21.0/dist/es2019/mime-type-icon.js)、[Fluent](https://unpkg.com/@fluentui/react-file-type-icons@8.18.4/lib/FileTypeIconMap.js)
+  - 跟 FileItem 的縮圖只共用這一份對照。這裡是切換檔案的按鈕,那裡是列前面的識別圖、不寫字(`../FileItem/file-item.spec.md`「Mode」),框、大小、選中與焦點各照各的規格
   - 同一個檔案在工具列、看不到內容的版面、縮圖列是同一顆【AI 推導】
-  - 縮圖列裡的圖示固定 20,不照 Avatar 放圖示的比例跟著 64 放大。user 2026-12-24:「圖二這個的圖示按照原本的大小就好」(圖二 = 縮圖列,原本 = 20)。顏色照上面「File-type icon 顏色規則」
+  - 圖示固定 20,不照 Avatar 放圖示的比例跟著 64 放大。user 2026-12-24:「圖二這個的圖示按照原本的大小就好」(圖二 = 縮圖列,原本 = 20)
 - **圖片載入失敗的縮圖**:讀屏名稱在檔名後加上「圖片載入失敗。」(`imageLoadFailedNoDownload`);再選到那一張時跟大圖一起重新載入
 - **A11y**:整個 strip `role="group"` + `aria-label`,每個 thumb `<button>` + `aria-current`(當前)。**非 `tablist`**——filmstrip 是「選圖導航」非「切換 N 個 tabpanel」,lightbox 單一 viewport 不符 W3C tabs pattern(tab MUST 對應自己的 tabpanel + roving)。對齊 APG grouped-carousel(https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/carousel/carousel-pattern.html#L182)
 

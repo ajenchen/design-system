@@ -1,5 +1,9 @@
 import { createLucideIcon, type LucideIcon } from 'lucide-react'
 
+// ── 消費的 SSOT ──
+// - tokens/color/color.spec.md（success / error / warning / info 四組）：淡底上用文字色、白底與灰底上用飽和色
+// - spec: patterns/element-anatomy/item-anatomy.spec.md「狀態圖示」
+
 /**
  * 狀態圖示 —— 成功、失敗、警告、資訊四顆實心圖示與它們的顏色,全 DS 只有這一份,產品也直接用。
  * 何時用實心、何時用線框、哪種底用哪個顏色 → `item-anatomy.spec.md`「狀態圖示」。
