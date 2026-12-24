@@ -202,6 +202,11 @@ export interface SelectProps
    * (avatar + name)而非純文字 label;DataTable status 欄 icon+text。對齊 PeoplePicker = Select wrapper SSOT。
    */
   selectedItemRenderer?: (selectedOpt: SelectOption) => React.ReactNode
+  /**
+   * @internal PeoplePicker 內部協議 — end-user 勿用。已選、但不在 `options` / `suggestions` 裡的那一項:選單不列它,
+   * 只在別處都查不到時拿來畫欄位上的值與移除播報(識別值是人員編號時,少了它就把編號當名字畫出來)。
+   */
+  unlistedSelected?: SelectOption[]
   /** 沒有任何可選項目時的訊息:選項是空的,或搜尋沒有結果(2026-07-04 Q4 拍板接線 — 原 spec 宣稱可覆寫但 prop 從未轉發)。
    *  Forward 給 SelectMenu primitive SSOT(default 在 SelectMenu 層「沒有選項」);能不能搜尋都生效。 */
   emptyText?: string
@@ -610,7 +615,7 @@ function ReadonlyDisplay({
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const Select = React.forwardRef<HTMLDivElement, SelectProps>(
-  ({ mode, variant: variantProp, filterOption = true, onSearchChange, width, maxHeight, virtualScroll, minWidth, error: errorProp = false, size: sizeProp, options, groups, value: valueProp, defaultValue, onChange, placeholder, className, disabled: disabledProp, name, required, form, clearable = false, display = 'plain', startIcon: StartIcon, searchable = false, loading, optionsLoading, optionsError, suggestions, suggestionsLabel, searchHintText, emptyText, creatable = false, onCreate, createLabel, defaultOpen = false, onOpenChange, selectedItemRenderer, showDisplayEndIcon, id: idProp, 'aria-describedby': ariaDescribedByProp, 'aria-errormessage': ariaErrorMessageProp, 'aria-label': ariaLabel, onKeyDown: onKeyDownProp, onBlur: onBlurProp, style: styleProp,
+  ({ mode, variant: variantProp, filterOption = true, onSearchChange, width, maxHeight, virtualScroll, minWidth, error: errorProp = false, size: sizeProp, options, groups, value: valueProp, defaultValue, onChange, placeholder, className, disabled: disabledProp, name, required, form, clearable = false, display = 'plain', startIcon: StartIcon, searchable = false, loading, optionsLoading, optionsError, suggestions, suggestionsLabel, searchHintText, emptyText, creatable = false, onCreate, createLabel, defaultOpen = false, onOpenChange, selectedItemRenderer, unlistedSelected, showDisplayEndIcon, id: idProp, 'aria-describedby': ariaDescribedByProp, 'aria-errormessage': ariaErrorMessageProp, 'aria-label': ariaLabel, onKeyDown: onKeyDownProp, onBlur: onBlurProp, style: styleProp,
     ...rest }, ref) => {
     const fieldCtx = useFieldContext()
     // 換字管道(I18nProvider `select.*`):觸發欄位的空值字 / 搜尋框提示字與讀屏名稱在這裡解析,交給 CustomSelectTriggerContent(它不呼叫 hook)
@@ -663,9 +668,9 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
     //   原本 useMemo(L280, L291) 在 early return 之後 = latent bug,K13 觸發(filter Op 從 disabled
     //   變 edit 當 user 選欄位)。修法:把所有 useMemo 提到 early return 之前。
     // 已選項先查 options,再查 suggestions(2026-09-09:從建議群組選的值不在 options 裡),最後查「看過的選項」
-    // (遠端搜尋關閉後結果被清掉、值還在 → 不能退成 id;hooks/use-known-options.ts)
+    // (遠端搜尋關閉後結果被清掉、值還在 → 不能退成 id;hooks/use-known-options.ts),都沒有才用呼叫端帶來的那一項
     const findKnown = useKnownOptions([options, suggestions], (o) => o.value)
-    const selectedOpt = options?.find(o => o.value === value) ?? suggestions?.find(o => o.value === value) ?? findKnown(value)
+    const selectedOpt = options?.find(o => o.value === value) ?? suggestions?.find(o => o.value === value) ?? findKnown(value) ?? unlistedSelected?.find(o => o.value === value)
     // 唯讀 / 檢視 / 停用分支只拿得到 options:把已選但不在 options 裡的那一項補上,label 才查得到
     const optionsForDisplay = React.useMemo(() => (selectedOpt && !options?.some(o => o.value === selectedOpt.value) ? [...(options ?? []), selectedOpt] : options), [options, selectedOpt])
     // 2026-05-06 v9.1:value 不在 options 也要顯示原值(不沉默丟失)。原 fallback `''` 致

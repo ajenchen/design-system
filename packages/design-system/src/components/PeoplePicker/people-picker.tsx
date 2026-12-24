@@ -257,6 +257,8 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     return indexPeople(base, missing)
   }, [resolvedMode, people, suggestions, value, findKnownPerson])
   const toOption = (p: PersonValue) => personToSelectOption(p, directory.keyOf(p))
+  // 只帶名字與頭像;停用與否照名單,不在名單的人照舊拿得掉
+  const unlistedSelected = directory.unlistedById.map(([key, p]) => ({ ...personToSelectOption(p, key), disabled: undefined, disabledReason: undefined }))
   const optionFilter: SelectMenuFilterOption = typeof filterOption === 'function' ? (opt, search) => filterOption(directory.personOf(opt.value), search) : filterOption
 
   // 2026-07-05 D3 P0 修:以下派生 + 4 hooks 原宣告在 view/readonly/single/pill 四個 early return
@@ -436,6 +438,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         size={size}
         variant={resolvedVariant}
         options={people.map(toOption)}
+        unlistedSelected={unlistedSelected}
         value={selectedKeys[0] ?? null}
         onChange={handleSingleChange}
         searchable
@@ -493,6 +496,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         size={size}
         variant={resolvedVariant}
         options={people.map(toOption)}
+        unlistedSelected={unlistedSelected}
         value={selectedKeys}
         onChange={handleMultiChange}
         searchable
@@ -575,6 +579,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       size={size}
       variant={resolvedVariant}
       options={people.map(toOption)}
+      unlistedSelected={unlistedSelected}
       value={selectedKeys}
       onChange={handleMultiChange}
       searchable

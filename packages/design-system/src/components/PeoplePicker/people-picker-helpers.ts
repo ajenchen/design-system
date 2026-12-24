@@ -96,7 +96,8 @@ export function isSamePerson(a: PersonValue, b: PersonValue): boolean {
 
 /**
  * 選單選項的識別值。平常就是姓名(表單送出、移除播報沿用);名單裡有兩位以上同名、`id` 不同的人時,那幾位改用 `id`,否則點第二位會選到第一位。
- * `unlisted` = 已選但不在這次名單裡的人:選單沒有他們的列,Combobox / Select 只能把識別值當名稱念出來,所以姓名沒被占用就留姓名。
+ * `unlisted` = 已選但不在這次名單裡的人:姓名沒被占用就留姓名;被同名的人占用了才改用 `id`,他的名字與頭像由 `unlistedById` 帶給欄位
+ * (選單沒有他那一列,Combobox / Select 查不到就會把 `id` 當名字畫出來、念出來)。
  */
 export function indexPeople(listed: PersonValue[], unlisted: PersonValue[] = []) {
   const idsByName = new Map<string, Set<string>>()
@@ -125,6 +126,8 @@ export function indexPeople(listed: PersonValue[], unlisted: PersonValue[] = [])
       const at = unlisted.findIndex((person) => isSamePerson(person, value))
       return at >= 0 ? unlistedKeys[at] : resolvePerson(value).name
     },
+    /** 已選、不在名單、識別值是 `id` 的人 → `[識別值, 人]` */
+    unlistedById: unlisted.map((person, i): [string, PersonValue] => [unlistedKeys[i], person]).filter(([key, person]) => key !== resolvePerson(person).name),
     /** 識別值 → 人;找不到時就是那串字(值只給了姓名) */
     personOf: (key: string): PersonValue => byKey.get(key) ?? key,
   }
