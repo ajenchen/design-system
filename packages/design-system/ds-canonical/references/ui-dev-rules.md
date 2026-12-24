@@ -63,7 +63,7 @@ Icon 尺寸按 context 分三類:
 |---------|------|---|
 | **Row primitive 內**(MenuItem / TreeItem / SelectionItem / FileItem slot)| `ICON_SIZE[size]` 讀 `RowSizeContext`(自動 size-aware) | `<ItemIcon icon={User} />` 內部走 `ICON_SIZE[contextSize]` |
 | **Button startIcon / endIcon** | Button 自己 mapping(固定 16/16/20 by size)| `<Button size="lg" startIcon={Save} />` 自動走 20px |
-| **一次性 / 非 row / 非 Button**(chrome / decorative / toolbar)| inline `size={n}`,**n 只用 16 / 20 / 24**,不自創。例外:控件裡的狀態記號(勾、減、叉)10–12px、≥ 32px 的大型插圖(兩種的線條粗細見下一段),其餘看 `tokens/uiSize/uiSize.spec.md`「Icon 尺寸 Tier」下面的例外表| `<FileIcon size={16} />` |
+| **一次性 / 非 row / 非 Button**(chrome / decorative / toolbar)| inline `size={n}`,**n 只用 16 / 20**,不自創,也不能省略(lucide 預設是 24)。例外:控件裡的狀態記號(勾、減、叉)10–12px、≥ 32px 的大型插圖(兩種的線條粗細見下一段)、品牌標誌;其餘例外,和產品自己要用 24 怎麼寫,看 `tokens/uiSize/uiSize.spec.md`「Icon 尺寸 Tier」| `<FileIcon size={16} />` |
 
 **禁止**:Tailwind `w-4 h-4` / `size-4` 表達 icon size(是 dimension 非 semantic)/ Row 內手刻 `<Icon size={16} />` 繞過 Context(density 切換不聯動)/ 自創非 uiSize 值(`size={18}` / `size={22}`)。
 

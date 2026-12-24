@@ -206,7 +206,9 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 | `field-height-xs / sm / md` | 16px | 16px（內部 icon 12px） | text-body(14px);Button xs 例外 = text-caption(12px),見 `components/Button/button.spec.md`「Pill Layout（Family 3 SSOT）」 |
 | `field-height-lg` | 20px | 20px（內部 icon 16px） | text-body-lg(16px) |
 
-這是離散的兩組配對，不存在中間值，不需要公式推導。判斷依據是元件自身的 size prop 對應到哪個 field-height token，與全域 density 設定無關（density 只負責等比放大 field-height 的 px 值）。
+這是離散的兩組配對，不存在中間值，也沒有 24 這一檔，不需要公式推導。判斷依據是元件自身的 size prop 對應到哪個 field-height token，與全域 density 設定無關（density 只負責等比放大 field-height 的 px 值）。
+
+**產品自己要用 24 可以**：這兩檔只管 DS 自己的元件與範例。產品自己畫的圖示直接寫大小（`<FileText size={24} />`），沒有型別或檢查會因為是 24 就擋；把圖示元件交給 DS 元件（例：`<Button startIcon={Download}>`）時，大小由那個元件決定（user 2026-12-24「只留16和20的話,消費者依然可以合理地客製化自行把圖示改成24，對嗎？」）。
 
 **Stroke icon 尺寸的下限是 12px**（例外見下表；出現在 Checkbox 等指示器容器內部）。Filled indicator（如 Radio 的實心圓點）不受此限制——實心形狀在任何尺寸都清晰可辨。
 
@@ -218,6 +220,7 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 |---|---|---|---|
 | Rating star(可以點的評分;唯讀精簡版走 icon tier) | `components/Rating/rating.spec.md`「為什麼不完全對齊 icon tier」 | Identity scale `{sm:20, md:24, lg:24}` 不走 icon tier | Ant 20(`starSize = controlHeight × 0.625`)/ MUI 24(medium),出處在 owner 段 |
 | Avatar 內 icon | `components/Avatar/avatar.spec.md`「內部元素比例」 | `round_even(size × 0.6)` formula | Material / Apple HIG |
+| 品牌標誌(產品與 AI 助理的標誌) | `components/AgentPanel/agent-panel.spec.md`「2. AgentPanelHeader(標題列)」 | 照各自的規格(標題列與入口鈕 24) | 標誌是品牌識別,不算一般圖示 |
 | Empty illustration | `components/Empty/empty.tsx`(LucideIcon 分支包 `<Avatar size={48}>`) | Avatar 48 wrap → icon 28(Avatar formula derived)| Empty-state canonical |
 | FileViewer thumb | `components/FileViewer/file-viewer.tsx#Filmstrip`(`THUMB_SIZE` 與 `FileText size={20}`) | thumb 64 → icon 20(file-type indicator hardcode 無公式)| Thumbnail UI 慣例 |
 | CircularProgress | `components/CircularProgress/circular-progress.tsx#strokeWidth` | `strokeWidth = max(2, round(size/10))` stroke ring 厚度非 icon | Geometric scaling |

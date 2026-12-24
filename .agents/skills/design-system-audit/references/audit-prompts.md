@@ -464,7 +464,7 @@ Report per hit: `spec.md:line — hardcoded [value] — should live in [componen
 
 Don't flag:
 - `tokens/*.spec.md` (token specs legitimately declare values)
-- `patterns/element-anatomy/inline-action.spec.md`(documents why 16/20/24 size tiers — pattern rationale, belongs here)
+- `patterns/element-anatomy/inline-action.spec.md`(documents why 16/20 size tiers — pattern rationale, belongs here)
 - Historical bug anchors(「曾發生 padding 8px 錯位」is narrative, not instruction)
 
 End: `N specs checked, M hardcoded violations, top 5: [list]`. Under 400 words. Don't fix.

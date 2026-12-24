@@ -4,6 +4,7 @@
  * @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Dismiss canonical 「自刻 `<button><X /></button>` — 繞過 `ItemInlineAction` / Button `dismiss` 的 a11y + 尺寸自動化」
  * @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Escape hatch 「**`Button` 不放進宿主的這兩種 slot(`endSlot` / `inlineActionsSlot`)**」
  * @implements packages/design-system/src/components/Input/input.spec.md#endAction 的常見模式 「**不要改用 `endSlot` + `Button`**」
+ * @implements packages/design-system/ds-canonical/references/ui-dev-rules.md#Icon size 來源分層規則 「**n 只用 16 / 20**,不自創」
  * @gate-contract
  *   保證: DS 原始碼(packages/design-system/src/**\/*.tsx,含 stories)裡沒有「手刻的行內動作鈕」——
  *         (A) 只放圖示的原生 `<button>`(inline-action.spec.md「Dismiss canonical — X close only」的「❌ 禁止」:「自刻 `<button><X /></button>`」);
@@ -11,7 +12,7 @@
  *             icon-only `<Button>` 或原生 `<button>`(inline-action.spec.md「Real case 表(所有 DS 用法一覽)」、「Inline action 共用元件」段「Host 走宣告式 API … 不自刻 button JSX」);
  *         (E) 寫在宿主 slot(Input / NumberInput 的 `endSlot`、TreeItem / SidebarMenuButton 的 `inlineActionsSlot`)裡的 icon-only `<Button>`
  *             (inline-action.spec.md「Escape hatch」;2026-12-22 BL-704。同名 slot 掛在別的元件上不算 —— 產品自己的區段標題列 `endSlot` 放 Button 是對的)。
- *         (F) 看字面就能確定的手刻錯(只有色點沒有字、長名字擠掉同列動作、圖示奇數尺寸、範例佔位字;與產品端同一支 `findPlainMistakes`)。
+ *         (F) 看字面就能確定的手刻錯(只有色點沒有字、長名字擠掉同列動作、圖示奇數尺寸、一般圖示用了 16 / 20 以外的檔(18、22–30,含沒寫大小 = lucide 預設 24)、範例佔位字;與產品端同一支 `findPlainMistakes`)。
  *         合法例外只准寫在 ALLOWLIST,每筆帶理由與 spec 出處;清單裡對不到任何命中的條目 = 過期豁免 → 紅。
  *   紅: --selftest 把合成的「TreeItem 裡的 <button><Trash2/></button>」「MenuItem 裡的 <Button iconOnly>」
  *       「Tag 裡 DropdownMenuTrigger asChild 包的 <Button iconOnly>」「TreeItem inlineActionsSlot / Input endSlot 裡的 <Button iconOnly>」「抄 primitive 形狀(span 底色層在圖示旁邊,或包在圖示外面)的原生鈕」
@@ -55,7 +56,7 @@
 //       實測 2026-12-22:DS 0 筆;workspace 1 處 2 顆(共用編輯器的尋找列,已回報過,改用公開的 ItemInlineAction,寫法照 input.spec.md「在內容裡尋找」),另 2 處是產品自己的 SectionHeader.endSlot(不算)。
 //   (C) ALLOWLIST 每筆 `file#icon` 必須對得到至少一筆命中;對不到 = 豁免對象已經不存在 → 紅(過期豁免比沉默貴,M37)。
 //   (F) 元件與範例裡看字面就能確定的手刻錯(2026-12-22 BL-842;判法住 scripts/lint-ds-internal-imports.mjs `findPlainMistakes`,產品端同一支):
-//       只有色點沒有字、長名字把同列的動作擠出去、圖示奇數尺寸。範例的 Option A/B/C 佔位字也在同一支。實測 2026-12-22:DS 633 個檔 0 筆。
+//       只有色點沒有字、長名字把同列的動作擠出去、圖示奇數尺寸、一般圖示用了 16 / 20 以外的檔。範例的 Option A/B/C 佔位字也在同一支。實測 2026-12-22:DS 633 個檔 0 筆。
 //   (D) 掃到 0 個檔 / 0 顆按鈕 → 儀器失效紅(M37:沒量到 ≠ 沒發生)。
 //
 // 不判(超出本閘、由別的 owner 管):
@@ -193,6 +194,12 @@ function selftest() {
   write('src/bad/name.tsx', 'export const F2 = ({ name, action }: P) => <div className="flex items-center gap-2"><span className="whitespace-nowrap">{name}</span>{action}</div>\n')
   write('src/good/name.tsx', 'export const F2 = ({ name, action }: P) => <div className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate whitespace-nowrap">{name}</span>{action}</div>\n')
   write('src/bad/icon.tsx', "import { ChevronDown } from 'lucide-react'\nexport const F3 = () => <ChevronDown size={15} aria-hidden />\n")
+  const icon = "import { ShieldCheck, type LucideIcon } from 'lucide-react'\n"
+  write('src/bad/icon-24.tsx', `${icon}export const F5 = () => <h2><ShieldCheck size={24} aria-hidden />雙重驗證</h2>\n`)
+  write('src/bad/icon-unsized.tsx', `${icon}export const F6 = () => <h2><ShieldCheck aria-hidden className={cn('shrink-0', 'text-info')} />雙重驗證</h2>\n`)
+  write('src/bad/icon-class.tsx', `${icon}export const F7 = () => <h2><ShieldCheck aria-hidden className="size-6 shrink-0" />雙重驗證</h2>\n`)
+  write('src/bad/icon-prop.tsx', `${icon}export const F8 = ({ icon: Icon }: { icon: LucideIcon }) => <h2><Icon size={24} aria-hidden />雙重驗證</h2>\n`)
+  write('src/good/icon-sizes.tsx', `${icon}export const F9 = ({ icon: Icon, px, sized, ...rest }: P) => <><ShieldCheck size={16} /><ShieldCheck size={20} /><ShieldCheck size={48} /><Icon size={px} /><Icon className={sized} /><ShieldCheck className="size-4" /><ShieldCheck style={{ width: px }} /><ShieldCheck {...rest} /><AgentLogo size={24} /></>\n`)
   write('src/good/icon.tsx', "import { ChevronDown } from 'lucide-react'\nexport const F3 = () => <ChevronDown size={14} aria-hidden />\n")
   write('src/bad/names.stories.tsx', 'export const F4 = () => <ul><li>Option A</li><li>Option B</li></ul>\n')
   write('src/good/names.stories.tsx', 'export const F4 = () => <ul><li>A 棟倉庫</li><li>B 棟倉庫</li></ul>\n')
@@ -226,9 +233,9 @@ function selftest() {
       expect(byFile(good).length === 0, `${good} 應 0 筆,實得 ${JSON.stringify(byFile(good).map(describe))}`)
     }
     expect(r.findings.length === 8, `合成夾具應恰好 8 筆違規,實得 ${r.findings.length}`)
-    // 3b. (F):四種各一筆錯的、一筆對的
+    // 3b. (F):五種各一筆錯的、一筆對的
     const plainOf = (name) => r.plain.filter((i) => i.file === `src/${name}`).map((i) => i.rule).join('|')
-    for (const [name, want] of [['bad/dot.tsx', 'color-dot-only'], ['bad/name.tsx', 'name-pushes-row'], ['bad/icon.tsx', 'icon-odd-size'], ['bad/names.stories.tsx', 'placeholder-example'], ['good/dot.tsx', ''], ['good/name.tsx', ''], ['good/icon.tsx', ''], ['good/names.stories.tsx', '']]) {
+    for (const [name, want] of [['bad/dot.tsx', 'color-dot-only'], ['bad/name.tsx', 'name-pushes-row'], ['bad/icon.tsx', 'icon-odd-size'], ['bad/icon-24.tsx', 'icon-off-scale'], ['bad/icon-unsized.tsx', 'icon-off-scale'], ['bad/icon-class.tsx', 'icon-off-scale'], ['bad/icon-prop.tsx', 'icon-off-scale'], ['good/icon-sizes.tsx', ''], ['bad/names.stories.tsx', 'placeholder-example'], ['good/dot.tsx', ''], ['good/name.tsx', ''], ['good/icon.tsx', ''], ['good/names.stories.tsx', '']]) {
       expect(plainOf(name) === want, `${name} 應「${want}」,實得「${plainOf(name)}」`)
     }
     // 4. 允許清單的兩面:對得到 → 不算違規;對不到 → 過期紅;缺理由 → 拒收
