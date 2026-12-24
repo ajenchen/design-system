@@ -19811,6 +19811,19 @@
           "at": "2026-12-24T00:51:56.219Z"
         },
         {
+          "pkg": "coord28",
+          "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"不適用","G7":"滿足","G8":"滿足","G9":"滿足","G10":"滿足","G11":"滿足","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"不適用","G18":"滿足","G19":"滿足","G20":"滿足"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":9,"tokens":6000000,"metric":"fresh","wallMinutes":600,"governanceSharePercent":30,"source":"協調者接手時的估計,不是使用者給的上限"},
+          "usage": {"unmeasured":"協調者分工與合回時順手做,沒有分開量"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:協調者自己的登記草稿,沒有程式改動,不用規格核對)"},
+          "at": "2026-12-24T01:46:09.355Z"
+        },
+        {
           "pkg": "coord3",
           "goals": {"G1":"滿足","G2":"不適用","G3":"滿足","G4":"滿足","G5":"滿足","G6":"滿足","G7":"滿足","G8":"滿足","G9":"滿足","G10":"不適用","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"不適用","G18":"滿足"},
           "items": {},
@@ -20281,6 +20294,19 @@
           "at": "2026-12-22T12:11:52.002Z"
         },
         {
+          "pkg": "last-b-motion",
+          "goals": {"G1":"滿足","G2":"滿足","G3":"不適用","G4":"滿足","G5":"滿足","G6":"不適用","G7":"滿足","G8":"滿足","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":600000,"metric":"fresh","wallMinutes":45,"governanceSharePercent":100,"source":"協調者 2026-12-24T00:12Z 的派工;00:45Z 前交件,花費是估計"},
+          "usage": {"agents":["627f7130-d874-56a6-ab03-76a8d3c130c9"],"tokens":{"input":1270,"output":846948,"cacheRead":169431560,"cacheWrite":3545821,"total":173825599,"fresh":4394039},"wallMinutes":782.79,"roles":{"implement":1,"review":0},"perRole":{"implement":{"fresh":4394039,"total":173825599},"review":{"fresh":0,"total":0}},"split":{"product":0,"tool":4394039,"readOnly":0},"stops":{},"preToolStops":{}},
+          "returns": {"count":0},
+          "review": {"reports":1,"overreach":0},
+          "at": "2026-12-24T01:46:09.355Z"
+        },
+        {
           "pkg": "last-d",
           "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"不適用","G7":"滿足","G8":"滿足","G9":"滿足","G10":"滿足","G11":"滿足","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"滿足"},
           "items": {},
@@ -20449,6 +20475,19 @@
           "at": "2026-12-23T09:26:13.185Z"
         },
         {
+          "pkg": "p1-q59",
+          "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"不適用","G5":"滿足","G6":"不適用","G7":"滿足","G8":"滿足","G9":"滿足","G10":"滿足","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":2,"c":0,"derived":[]},
+          "consumerImpact": {"files":4,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":true,"receipts":[{"path":"steps-state-compare.json","diffs":null,"unexplained":null}],"reason":"1 份收據在合回這台讀不到(差異數量不到)"},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":62,"governanceSharePercent":0,"source":"派工單沒寫花費,只寫 23:58Z 派、01:00Z 交齊五題程式;花費是這一欄自己補的量級,不是派工單給的"},
+          "usage": {"unmeasured":"這一台連著做了整輪知識整理,讀回工具只能讀整台、分不出這兩題各用多少"},
+          "returns": {"count":0},
+          "review": {"reports":1,"overreach":0},
+          "at": "2026-12-24T01:46:09.355Z"
+        },
+        {
           "pkg": "p2-bugs",
           "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"不適用","G7":"滿足","G8":"滿足","G9":"滿足","G10":"滿足","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
           "items": {},
@@ -20459,6 +20498,32 @@
           "returns": {"count":0},
           "review": {"reports":1,"overreach":0},
           "at": "2026-12-23T23:19:19.687Z"
+        },
+        {
+          "pkg": "p3-rules",
+          "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"不適用","G7":"滿足","G8":"滿足","G9":"滿足","G10":"不適用","G11":"滿足","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"不適用","G18":"滿足","G19":"滿足","G20":"滿足"},
+          "items": {},
+          "basis": {"a":0,"b":2,"c":3,"derived":[{"decision":"不用 cva 的門檻改成兩種情況有一種成立就可以,不必三題都成立","item":"BL-804","shown":"看不到:只影響元件程式怎麼寫,現有元件一支都沒改"},{"decision":"拖曳時指標離開目標不算取消,照現在的程式寫,不改操作","item":"BL-804","shown":"看不到:操作沒有動,只改說明文字"},{"decision":"不為手機另做那一段,既有的觸控行為用舉例、不寫總數","item":"BL-804","shown":"看不到:只改說明文字,那幾個行為本身沒動"}]},
+          "consumerImpact": {"files":11,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":1,"tokens":1500000,"metric":"fresh","wallMinutes":40,"governanceSharePercent":100,"source":"派工單只給了交件時間(00:40Z),沒有寫花費;這裡是主線開工時的估計"},
+          "usage": {"unmeasured":"讀回工具只能讀整個工作階段,分不出這一小包;整段的花費已經寫在 prune2-checks 那一份,這裡再寫會重複算"},
+          "returns": {"count":0},
+          "review": {"reports":1,"overreach":0},
+          "at": "2026-12-24T01:46:09.355Z"
+        },
+        {
+          "pkg": "p4-957",
+          "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"滿足","G7":"滿足","G8":"滿足","G9":"滿足","G10":"滿足","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":1,"derived":[{"decision":"圖片載入失敗換成跟不支援的檔案同一個版面","item":"BL-957","shown":"看過:2026-12-24 選擇頁第 3 題的圖,使用者選了建議"}]},
+          "consumerImpact": {"files":3,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":true,"receipts":[{"path":"state-compare.json","diffs":0,"unexplained":0}]},
+          "budget": {"agents":1,"tokens":2000000,"metric":"fresh","wallMinutes":60,"governanceSharePercent":30,"source":"派工單:00:02Z 起、程式 01:00Z 前(約 60 分鐘,兩題合計)。沒有寫花費與治理佔比,這兩個數字是交件時補的估計,不是派工上限"},
+          "usage": {"agents":["6caea4c1-8ea1-58fd-96c6-d86e320f61cb"],"tokens":{"input":203,"output":126378,"cacheRead":25377115,"cacheWrite":523640,"total":26027336,"fresh":650221},"wallMinutes":98.59,"roles":{"implement":1,"review":0},"perRole":{"implement":{"fresh":650221,"total":26027336},"review":{"fresh":0,"total":0}},"split":{"product":650221,"tool":0,"readOnly":0},"stops":{},"preToolStops":{}},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:規格核對的報告還在寫,這一輪只登記升版說明,結案等下一輪附報告)"},
+          "at": "2026-12-24T01:46:09.355Z"
         },
         {
           "pkg": "page",

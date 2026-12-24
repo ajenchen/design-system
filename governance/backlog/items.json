@@ -37710,8 +37710,9 @@
         "defense-health/merge-point/ci-first-red",
         "2026-12-23 零捕獲候選列出的 3 步是還原共用的參考範例站,不是檢查:scripts/lib/defense-overlap.mjs 的 BUILD_PREREQUISITE_LINE 只認 --pack=、--restore=,要補認 --restore-reference=(可帶 --expect-commit=)並加測試",
         "2026-12-23 第三輪(檢查、CI、工具、資料檔):1,004 個檔逐一判過,每一個退場的檔由誰接手,寫在各個提交的訊息裡。退場的每一支檢查都弄壞一次看接手的那支變紅;產品拿得到的檔刪 0 支。ci.yml 450,254 → 276,086 bytes(收短的多半是註解),job 48 → 47;scripts 與 infra 的 .mjs 968 → 816 支,其中 130 支是只有一行的測試殼;弄壞對照只在夜間跑的檢查 32 → 26 支",
-        "2026-12-23 知識整理第二輪的後續 33 件(都不擋 0.1.0-beta.168,沒有一條改到畫面):\n- 改一段文字時,欄位那支檢查看的是「原檔加這次片段」:同一次編輯刪掉 `nakedCellRowModeAlign`,寫入當下放行,要等 CI 才紅(packages/design-system/ds-canonical/hooks/check_field_family_invariants.sh)。建議:在 `registrations.json` 替它登記 `proposed-text-v1`,跟另外三支一樣判改完的整份\n- CI 把既有的檔重播一次時,拿來比的「寫入前」就是同一份,所以本來就有的違規永遠報不出來(packages/design-system/ds-canonical/hooks/check_item_list_gap.sh:181)。建議:重播時不比寫入前那一份,補一格測試;改完先看會多出幾筆\n- 三條稽核規則,hook 只判一部分:浮層只看 Dialog、Sheet、Popover;停用色只看提示字,而且一處有寫就整檔放行;撐滿高度只看寫了固定寬的那一層(packages/design-system/ds-canonical/hooks/lib/_overlay_handcraft.sh、packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh)。建議:現在寫明其餘由 AI 判;要不要擴大先量誤擋\n- 規格寫產品不准裸用 `SelectionItem`,hook 看到它就放行(packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh)。建議:改成擋;`test_check_consumer_ds_primitive_misuse.sh` 第 11 格現在把這種寫法當合格,要一起改\n- 最後報告少寫幾個維度時,不擋也不印(packages/design-system/ds-canonical/hooks/check_audit_post_report_validator.sh)。建議:少哪幾個就印出來\n- 規則說提方案前要三個來源,hook 查過兩次就不提醒(packages/design-system/ds-canonical/hooks/check_propose_without_benchmark.sh)。建議:次數改成 3,同一個網址只算一次\n- 規則說同一件事第二次提就截圖,hook 同一個詞超過 10 次才提醒(packages/design-system/ds-canonical/hooks/stop_self_audit.sh)。建議:檔內寫明是為了少誤報;先用真的對話重播量誤報再定\n- 兩支 hook 對「範例有沒有開著」判法不同:一支只認 `defaultOpen` 與 `open={true}`,一支也認 `play()`(packages/design-system/ds-canonical/hooks/check_overlay_open_focus_escape_probe.sh)。建議:收成一份判法;技能現在寫了兩支都會過的做法\n- 技能寫派稽核時不准抽樣、沒有例外,hook 卻認得整份派工放行的標記 `@audit-sample-allow`(packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh:412)。建議:標記拿掉,或把它寫進技能\n- 提示訊息指到的檔整個不在時,指向檢查不會紅(只判檔還在、段名不在)(packages/design-system/ds-canonical/hooks/tests/test_hook_integrity_classification.sh)。建議:整個檔不在也判\n- 盲讀的「幾題答對」是報告自己寫的,程式驗不了真的有人答過(scripts/gates/static/validate-knowledge-prune-run.mjs)。建議:報告要附題目與答案的檔;驗證程式查那個檔在、題數對得上\n- 三支寫入前檢查改看改完的整份檔後,檔裡本來就有違規時,改別行也會被擋(現在庫裡沒有這種檔)(packages/design-system/ds-canonical/hooks/check_canonical_propagation.sh、packages/design-system/ds-canonical/hooks/check_wrapper_primitive_schema_drift.sh、packages/design-system/ds-canonical/hooks/check_datatable_invariants.sh)。建議:補一格「原本就有違規、改別行」的測試,再定要放行還是擋\n- 稽核報告出現「抽樣」這類字:規則說擋,hook 只提醒(packages/design-system/ds-canonical/hooks/check_audit_post_report_validator.sh)。建議:拿掉判不準的英文字,先量誤擋幾次,再升成擋\n- 規格長度只數行數,一行可以很長(packages/design-system/ds-canonical/hooks/check_file_size_budget.sh)。建議:加字數上限,先只提醒;兩面證明後再談擋\n- 截圖的字色對比把 18px 以上、粗體 14px 以上當大字,色彩規格寫的是 24px、粗體 19px:20px 的小標題對比 3.5 會過(scripts/gates/browser/visual-audit.mjs:354)。建議:改成跟規格同一組數字,補一格 20px 的測試;另有每個 PR 的 a11y 檢查用正確門檻量全部範例\n- 截圖場景裡有操作的都是滑過,沒有鍵盤焦點、也沒有按下(scripts/data/visual-assertions.json)。建議:補鍵盤焦點與按下的場景,先補按鈕與提示\n- 雲端對話中途才加第二個 repo,那個 repo 的 hook 會不會跑:官方說不會,12-22 實測說會(governance/memory/reference_cloud_governance_loading.md:26)。建議:重測一次;現在寫「不保證,照只接一個 repo 開」\n- 工作流程叫人照記憶的 Sub-rule 7 篩,那條規則已搬到技能(packages/design-system/ds-canonical/rules/work-process.md:68)。建議:改指 propose-options 的「給 user 的決策頁」;這個檔的句子被 51 處引用,要跟版本表一起改\n- 五筆待辦住在沒有程式讀的欄位裡(packages/design-system/ds-canonical/references/principle-dim-map.json:550)。建議:逐筆登記或判不做,再刪 `auditOnlyGaps`\n- 縮放一格的上限 1.25 沒有一手出處,查到的是 1.1 與 1.2(packages/design-system/ds-canonical/skills/visual-audit/references/visual-checklist.md:75)。建議:已標 AI 推導的初值;下次改縮放時一起定\n- 拖曳落點的表寫「指標離開合法 target 就要取消」,同一段的範例和兩處程式在指標不在任何目標上時會退回看拖影(packages/design-system/ds-canonical/references/drag-canonical.md:118、packages/design-system/src/components/DataTable/data-table.tsx:8088、packages/design-system/src/components/AppShell/_board-drag.tsx:199)。建議:先在瀏覽器重現;會動到操作就交給使用者選,不自己改\n- cva 的三個現有例外各只過一題,跟「三題的答案都指向不用 cva 才加例外」對不上(packages/design-system/ds-canonical/references/cva-patterns.md:20)。建議:逐個重判:不合的改用 cva,真的該留的把理由寫清楚;要改門檻先提\n- 產品端沒有跑視覺稽核截圖的指令,技能只能看使用者給的圖(packages/design-system/ds-canonical/skills/visual-audit/SKILL.md)。建議:要不要給產品一支,先看有沒有人要\n- 設計系統 repo 不檢查 `apps/` 底下比稿檔的型別(package.json)。建議:`typecheck:stories` 只收 `packages/design-system/src`;加一段\n- 產品版技能把「DS repo 專用」那一行的指令換成產品的三支指令,跟後半句的 `--scope` 對不起來(packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md:31)。建議:產生器遇到「DS repo 專用」的行整行拿掉\n- 六行忽略規則指到已經沒有程式會寫的檔(.claude/logs/.gitignore、.gitignore:30)。建議:刪掉那六行\n- 相容政策跟參數取名住同一份檔,讀的人不同(packages/design-system/ds-canonical/references/props-naming.md)。建議:約 90 處指到它,要單獨一包才搬\n- 深度稽核有 14 個維度各開一個代理,其中 7 個全由程式判(packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md)。建議:那 7 個改成只讀 CI 結果,少開 7 個代理\n- 收尾驗證比段名時沒有把『』當引號,指得到的段被列成斷掉(scripts/gates/static/validate-knowledge-prune-run.mjs:481)。建議:多去掉一種引號,加一格測試\n- 影片技能還沒用另一種產品從頭實跑過一支(packages/design-system/ds-canonical/skills/product-story-film/SKILL.md)。建議:下次做片時順便驗\n- 看板範例引用沒有公開的 `DragOverlayPortal`,產品照抄會引不到(packages/design-system/src/components/AppShell/_board-view.tsx:31)。建議:公開它,或把範例改成公開的寫法\n- 六處註解指到舊的段名或說錯對象(packages/design-system/src/hooks/use-input-modality.ts:31、packages/design-system/src/components/Field/field-wrapper.tsx:73、packages/design-system/src/lib/composite-field-focus.ts:4、packages/design-system/src/lib/README.md:60、packages/design-system/src/components/AgentPanel/agent-panel.tsx:200、packages/design-system/src/components/OverflowIndicator/overflow-indicator.tsx:218)。建議:下次改到那支元件時一起改;行為沒有錯\n- 九處註解或訊息指到的段名早就改掉了,檔還在,照著找會找不到(packages/design-system/src/components/Button/button.stories.tsx:233、packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx:554、packages/design-system/src/components/Sidebar/sidebar.anatomy.stories.tsx:478、packages/design-system/src/stories-helpers/examples/demo-actions.tsx:31、scripts/gates/browser/calendar-month-invariant.mjs:3261、scripts/gates/browser/data-table-scroll-cost.mjs:583、scripts/gates/browser/overlay-story-contract-invariant.mjs:553、scripts/gates/static/story-layer-drift-invariant.mjs:70、scripts/gates/static/field-label-binding-invariant.mjs:570)。建議:換成現在的段名;前兩處改指 visual-audit 技能的 `references/audit-architecture.md`",
-        "evidence[72](稽核報告檢查讀不到清單時退回過期的數字)已改:讀不到就停下來說量不到,不再拿寫死的數字頂著(packages/design-system/ds-canonical/hooks/lib/audit-report-validator.mjs;知識整理第二輪)"
+        "2026-12-23 知識整理第二輪的後續 33 件(都不擋 0.1.0-beta.168,沒有一條改到畫面):\n- 改一段文字時,欄位那支檢查看的是「原檔加這次片段」:同一次編輯刪掉 `nakedCellRowModeAlign`,寫入當下放行,要等 CI 才紅(packages/design-system/ds-canonical/hooks/check_field_family_invariants.sh)。建議:在 `registrations.json` 替它登記 `proposed-text-v1`,跟另外三支一樣判改完的整份\n- CI 把既有的檔重播一次時,拿來比的「寫入前」就是同一份,所以本來就有的違規永遠報不出來(packages/design-system/ds-canonical/hooks/check_item_list_gap.sh:181)。建議:重播時不比寫入前那一份,補一格測試;改完先看會多出幾筆\n- 三條稽核規則,hook 只判一部分:浮層只看 Dialog、Sheet、Popover;停用色只看提示字,而且一處有寫就整檔放行;撐滿高度只看寫了固定寬的那一層(packages/design-system/ds-canonical/hooks/lib/_overlay_handcraft.sh、packages/design-system/ds-canonical/hooks/check_pattern_invariants.sh)。建議:現在寫明其餘由 AI 判;要不要擴大先量誤擋\n- 規格寫產品不准裸用 `SelectionItem`,hook 看到它就放行(packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh)。建議:改成擋;`test_check_consumer_ds_primitive_misuse.sh` 第 11 格現在把這種寫法當合格,要一起改\n- 最後報告少寫幾個維度時,不擋也不印(packages/design-system/ds-canonical/hooks/check_audit_post_report_validator.sh)。建議:少哪幾個就印出來\n- 規則說提方案前要三個來源,hook 查過兩次就不提醒(packages/design-system/ds-canonical/hooks/check_propose_without_benchmark.sh)。建議:次數改成 3,同一個網址只算一次\n- 規則說同一件事第二次提就截圖,hook 同一個詞超過 10 次才提醒(packages/design-system/ds-canonical/hooks/stop_self_audit.sh)。建議:檔內寫明是為了少誤報;先用真的對話重播量誤報再定\n- 兩支 hook 對「範例有沒有開著」判法不同:一支只認 `defaultOpen` 與 `open={true}`,一支也認 `play()`(packages/design-system/ds-canonical/hooks/check_overlay_open_focus_escape_probe.sh)。建議:收成一份判法;技能現在寫了兩支都會過的做法\n- 技能寫派稽核時不准抽樣、沒有例外,hook 卻認得整份派工放行的標記 `@audit-sample-allow`(packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh:412)。建議:標記拿掉,或把它寫進技能\n- 提示訊息指到的檔整個不在時,指向檢查不會紅(只判檔還在、段名不在)(packages/design-system/ds-canonical/hooks/tests/test_hook_integrity_classification.sh)。建議:整個檔不在也判\n- 盲讀的「幾題答對」是報告自己寫的,程式驗不了真的有人答過(scripts/gates/static/validate-knowledge-prune-run.mjs)。建議:報告要附題目與答案的檔;驗證程式查那個檔在、題數對得上\n- 三支寫入前檢查改看改完的整份檔後,檔裡本來就有違規時,改別行也會被擋(現在庫裡沒有這種檔)(packages/design-system/ds-canonical/hooks/check_canonical_propagation.sh、packages/design-system/ds-canonical/hooks/check_wrapper_primitive_schema_drift.sh、packages/design-system/ds-canonical/hooks/check_datatable_invariants.sh)。建議:補一格「原本就有違規、改別行」的測試,再定要放行還是擋\n- 稽核報告出現「抽樣」這類字:規則說擋,hook 只提醒(packages/design-system/ds-canonical/hooks/check_audit_post_report_validator.sh)。建議:拿掉判不準的英文字,先量誤擋幾次,再升成擋\n- 規格長度只數行數,一行可以很長(packages/design-system/ds-canonical/hooks/check_file_size_budget.sh)。建議:加字數上限,先只提醒;兩面證明後再談擋\n- 截圖的字色對比把 18px 以上、粗體 14px 以上當大字,色彩規格寫的是 24px、粗體 19px:20px 的小標題對比 3.5 會過(scripts/gates/browser/visual-audit.mjs:354)。建議:改成跟規格同一組數字,補一格 20px 的測試;另有每個 PR 的 a11y 檢查用正確門檻量全部範例\n- 截圖場景裡有操作的都是滑過,沒有鍵盤焦點、也沒有按下(scripts/data/visual-assertions.json)。建議:補鍵盤焦點與按下的場景,先補按鈕與提示\n- 雲端對話中途才加第二個 repo,那個 repo 的 hook 會不會跑:官方說不會,12-22 實測說會(governance/memory/reference_cloud_governance_loading.md:26)。建議:重測一次;現在寫「不保證,照只接一個 repo 開」\n- 工作流程叫人照記憶的 Sub-rule 7 篩,那條規則已搬到技能(packages/design-system/ds-canonical/rules/work-process.md:68)。建議:改指 propose-options 的「給 user 的決策頁」;這個檔的句子被 51 處引用,要跟版本表一起改\n- 五筆待辦住在沒有程式讀的欄位裡(packages/design-system/ds-canonical/references/principle-dim-map.json:550)。建議:逐筆登記或判不做,再刪 `auditOnlyGaps`\n- 縮放一格的上限 1.25 沒有一手出處,查到的是 1.1 與 1.2(packages/design-system/ds-canonical/skills/visual-audit/references/visual-checklist.md:75)。建議:已標 AI 推導的初值;下次改縮放時一起定\n- (已定:照現在,AI 推導)拖曳時指標離開目標不算取消:拖影還碰到別的目標時,那個目標仍是落點。文件已照現在的程式改寫(packages/design-system/ds-canonical/references/drag-canonical.md「Collision canonical」),操作沒有動。瀏覽器重現(表格「欄可以拖曳換位」那一則,欄頭列高 38px、拖影高 38px):往下拖出欄頭列 1 到 120px,都沒有落點、放開不會動;往上拖出 1 到 30px 還有落點,拖出 10px、停在第 4 或第 5 欄左邊四分之一處放開,欄換了位置;拖出 40px 就沒有落點\n- (已改)cva 的三個現有例外各只過一題,跟「三題都要」對不上:三個逐一重判都該留,錯的是門檻。改成兩種情況有一種成立就不用 cva(packages/design-system/ds-canonical/references/cva-patterns.md「新增例外判斷法」),跟同一頁的表一致\n- 產品端沒有跑視覺稽核截圖的指令,技能只能看使用者給的圖(packages/design-system/ds-canonical/skills/visual-audit/SKILL.md)。建議:要不要給產品一支,先看有沒有人要\n- 設計系統 repo 不檢查 `apps/` 底下比稿檔的型別(package.json)。建議:`typecheck:stories` 只收 `packages/design-system/src`;加一段\n- 產品版技能把「DS repo 專用」那一行的指令換成產品的三支指令,跟後半句的 `--scope` 對不起來(packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md:31)。建議:產生器遇到「DS repo 專用」的行整行拿掉\n- 六行忽略規則指到已經沒有程式會寫的檔(.claude/logs/.gitignore、.gitignore:30)。建議:刪掉那六行\n- 相容政策跟參數取名住同一份檔,讀的人不同(packages/design-system/ds-canonical/references/props-naming.md)。建議:約 90 處指到它,要單獨一包才搬\n- 深度稽核有 14 個維度各開一個代理,其中 7 個全由程式判(packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md)。建議:那 7 個改成只讀 CI 結果,少開 7 個代理\n- 收尾驗證比段名時沒有把『』當引號,指得到的段被列成斷掉(scripts/gates/static/validate-knowledge-prune-run.mjs:481)。建議:多去掉一種引號,加一格測試\n- 影片技能還沒用另一種產品從頭實跑過一支(packages/design-system/ds-canonical/skills/product-story-film/SKILL.md)。建議:下次做片時順便驗\n- 看板範例引用沒有公開的 `DragOverlayPortal`,產品照抄會引不到(packages/design-system/src/components/AppShell/_board-view.tsx:31)。建議:公開它,或把範例改成公開的寫法\n- 六處註解指到舊的段名或說錯對象(packages/design-system/src/hooks/use-input-modality.ts:31、packages/design-system/src/components/Field/field-wrapper.tsx:73、packages/design-system/src/lib/composite-field-focus.ts:4、packages/design-system/src/lib/README.md:60、packages/design-system/src/components/AgentPanel/agent-panel.tsx:200、packages/design-system/src/components/OverflowIndicator/overflow-indicator.tsx:218)。建議:下次改到那支元件時一起改;行為沒有錯\n- 九處註解或訊息指到的段名早就改掉了,檔還在,照著找會找不到(packages/design-system/src/components/Button/button.stories.tsx:233、packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx:554、packages/design-system/src/components/Sidebar/sidebar.anatomy.stories.tsx:478、packages/design-system/src/stories-helpers/examples/demo-actions.tsx:31、scripts/gates/browser/calendar-month-invariant.mjs:3261、scripts/gates/browser/data-table-scroll-cost.mjs:583、scripts/gates/browser/overlay-story-contract-invariant.mjs:553、scripts/gates/static/story-layer-drift-invariant.mjs:70、scripts/gates/static/field-label-binding-invariant.mjs:570)。建議:換成現在的段名;前兩處改指 visual-audit 技能的 `references/audit-architecture.md`",
+        "evidence[72](稽核報告檢查讀不到清單時退回過期的數字)已改:讀不到就停下來說量不到,不再拿寫死的數字頂著(packages/design-system/ds-canonical/hooks/lib/audit-report-validator.mjs;知識整理第二輪)",
+        "2026-12-24 補上一格:「內部單元一定要有 `@internal` 標記」原本只在 `scripts/gates/static/gen-design-system-barrel.mjs --check` 裡判,沒有流程在真的 repo 上跑它,漏標會照樣通過。`scripts/tests/gates/static/test-gen-design-system-barrel.mjs` 加 C11(夾具漏標會紅並指名)與 C12(真的 repo 跑一次 `--check`),每個 PR 都跑;拿掉 Notice 或 horizontal-overflow 的標記各紅一次,還原後綠"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -38232,7 +38233,8 @@
         "核對(C 台 canvas-4)記的一條,已修(c2975e86e,只動檢查):「後面不是整數倍就收回」原本沒有檢查守著,拿掉照樣全過。check-gestures 加一列「Windows 滑鼠,一格分 12 筆,第一筆併成 80」,4 格放大量每格 31.1%(共 2.95 倍),上限寫 32%;拿掉那條規則是每格 45.5%(共 4.48 倍),檢查紅在這一列。第一筆當下和本機放大 150% 的一整格一樣,分不出來,所以第一格會多三分之一",
         "記追蹤,排 0.1.0-beta.169:按住 Ctrl 又用觸控板捏合,一下放大 2.6(正常 0.4)。獨立驗證用模擬數字量到的",
         "記追蹤:指著備註編號往回縮,備註編號換形那一刻(小點換回編號),編號離游標 40 到 53 px(加了測試備註的長流程最遠 63 px),約 0.2 秒滑回 3 px 內,停下是 0,每次跨過只有一次、不累積。兩個東西本來就在不同位置,核對判不是錯;產品 17 條流程目前沒有備註",
-        "記追蹤:還不準的情況,前三種 README「縮放」有寫。畫布嵌在別的網站,或瀏覽器只傳畫面回來時,拆筆的滑鼠不準,網頁超過 150% 每格變小;焦點在網址列時按住 Ctrl 轉拆筆的滑鼠,一格會大到兩倍以上,滑鼠動一下就恢復;一格拆 15 筆的滑鼠,網頁 300% 以上差兩到四成。第四種 README 沒寫:Linux 真的按住 Ctrl 兩指滑,開頭連著兩筆以上剛好是一格的幾分之幾時,會少放大 6% 到 22%,往回也回不到原處,隨機走法 120 條有 3 條;觸控板捏合不受影響"
+        "記追蹤:還不準的情況,前三種 README「縮放」有寫。畫布嵌在別的網站,或瀏覽器只傳畫面回來時,拆筆的滑鼠不準,網頁超過 150% 每格變小;焦點在網址列時按住 Ctrl 轉拆筆的滑鼠,一格會大到兩倍以上,滑鼠動一下就恢復;一格拆 15 筆的滑鼠,網頁 300% 以上差兩到四成。第四種 README 沒寫:Linux 真的按住 Ctrl 兩指滑,開頭連著兩筆以上剛好是一格的幾分之幾時,會少放大 6% 到 22%,往回也回不到原處,隨機走法 120 條有 3 條;觸控板捏合不受影響",
+        "2026-12-24「取景與原型交接」紅一格(檢閱畫布 未完成來回縮放)查清並修好(1ca2b9821,只動檢查)。這支檢查停手後固定等 160 毫秒就量寬度;畫布每畫一格才往前走一步,機器忙到這段時間沒畫,就在最後一小段走完前被量。停手後讓畫面卡 170、200、300、500 毫秒,舊檢查每次都差 1.1 px 而紅,同一次等到停下是 0;三個版本裡這支檢查與畫布程式都相同,9abcdbad6 的建置照樣重現。改成等畫布自己停下、途中每一格都量對齊,仍要小於 1 px,60 格沒停就紅:卡住與降速 4 倍都綠,縮小每筆少 1% 紅(差 1.8 px),永遠不停紅。GitHub 那一次當下差幾 px,舊檢查沒有印,查不到;沒有人為卡住時,本機沒有重現"
       ],
       "quoteCoverage": [
         {
@@ -49082,7 +49084,7 @@
       "id": "BL-957",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "valueGate": "recordOnly",
       "title": "檢視器的圖片載入失敗時,畫面沒有任何說明",
       "rootCause": "image-renderer-has-no-load-error-state",
@@ -49373,22 +49375,25 @@
         "component": "quality-design"
       },
       "orderReason": "排 0.1.0-beta.169:要使用者選樣子或規則,這一版維持現在,附圖再問。① 不符:13 處照現行規格畫,沒有畫錯,是兩種寫法要選哪一種。② 不符:沒有檢查紅。③ 不符:使用者沒有提過這一件",
-      "suggestion": "一題附一張現在與改後的對照圖再問。(1) 同一頁有表格與表單都出錯:甲 = 表格改用表單那個較深的錯誤字色;乙 = 維持現在兩種顏色。建議甲。(2) 欄位是紅框、選單關著,用鍵盤走過去:甲 = 錯誤狀態另外畫出焦點;乙 = 維持現在看不出來。建議甲。(3) 月曆欄寬 61 到約 100,有時段的事件只看得到時間:甲 = 門檻提高到約 107,先拿掉時間留標題(星期縮成一字也會提早);乙 = 維持。建議甲。(4) 主區旁邊開著代理面板時,並存的對話框:甲 = 維持現在,在扣掉面板後的範圍置中;乙 = 在整個視窗置中。建議甲。(5) 步驟條目前那一步不能點,鍵盤走到時畫不畫焦點框。現在的樣子(畫)跟使用者 2026-09-07 的原話字面相反,排第一題:甲 = 不畫,跟原話字面一致;乙 = 照畫,登記成例外;焦點留在原地,不畫就看不出自己在哪。建議乙。(6) 點樹狀清單列上的按鈕(⋯),那一列要不要也變成選取:甲 = 不選取,跟檔案列、表格一樣;乙 = 維持會選取。建議甲。(7) 分段按鈕的焦點框畫在外面還是裡面:甲 = 改成裡面,跟同樣緊貼的分裂按鈕一樣;乙 = 維持外面,登記成例外。建議甲。(8) 檔案檢視器的說明欄打到一半按 Esc:甲 = 第一下先回到原本的說明,第二下才關;乙 = 維持整個關掉、打的字不存。建議甲。(9) 停用的圖表、地圖,滑過去要不要出現禁止符號:甲 = 要,跟其他停用的東西一樣;乙 = 不要,寫成例外。建議甲。(10) 頁面清單每一列的左右留白:甲 = 一律跟頁首對齊(寬鬆密度 24);乙 = 固定 16 與跟密度變兩種都准。建議甲。(11) 進度跑完、失敗用哪顆圖示:甲 = 照圖示表,圈起來的勾與叉,範例一起改;乙 = 維持範例現在的單勾。建議甲。(12) 一般圖示有沒有 24 這個大小:甲 = 拿掉,品牌標誌寫成例外;乙 = 留著。建議甲。(13) 整頁載入失敗(500)長什麼樣:先畫兩三種再選。先問第 (5) 題:只有它跟使用者的原話相反",
+      "suggestion": "一題附一張現在與改後的對照圖再問。(1) 同一頁有表格與表單都出錯:甲 = 表格改用表單那個較深的錯誤字色;乙 = 維持現在兩種顏色。建議甲。(2) 欄位是紅框、選單關著,用鍵盤走過去:甲 = 錯誤狀態另外畫出焦點;乙 = 維持現在看不出來。建議甲。(3) 月曆欄寬 61 到約 100,有時段的事件只看得到時間:甲 = 門檻提高到約 107,先拿掉時間留標題(星期縮成一字也會提早);乙 = 維持。建議甲。(4) 主區旁邊開著代理面板時,並存的對話框:甲 = 維持現在,在扣掉面板後的範圍置中;乙 = 在整個視窗置中。建議甲。(5) 已定,不用問:步驟條目前那一步不能點,照使用者 2026-09-07 的原話不畫焦點框。(6) 點樹狀清單列上的按鈕(⋯),那一列要不要也變成選取:甲 = 不選取,跟檔案列、表格一樣;乙 = 維持會選取。建議甲。(7) 已定,不用問:分段按鈕的焦點框維持畫在外面(AI 推導;試過畫在裡面,看不出焦點停在哪)。(8) 檔案檢視器的說明欄打到一半按 Esc:甲 = 第一下先回到原本的說明,第二下才關;乙 = 維持整個關掉、打的字不存。建議甲。(9) 已定,不用問:停用的圖表、地圖滑過去出現禁止符號,照「停用的用禁止符號」。(10) 頁面清單每一列的左右留白:甲 = 一律跟頁首對齊(寬鬆密度 24);乙 = 固定 16 與跟密度變兩種都准。建議甲。(11) 進度跑完、失敗用哪顆圖示:甲 = 照圖示表,圈起來的勾與叉,範例一起改;乙 = 維持範例現在的單勾。建議甲。(12) 一般圖示有沒有 24 這個大小:甲 = 拿掉,品牌標誌寫成例外;乙 = 留著。建議甲。(13) 整頁載入失敗(500)長什麼樣:先畫兩三種再選",
       "evidence": [
         "DS 既有立場:packages/design-system/src/components/DataTable/data-table.spec.md:716(表格格子的錯誤訊息用 text-error)、packages/design-system/src/tokens/color/color.spec.md:396(表單欄位的錯誤字色)。為什麼收斂不了:兩份規格各寫各的,照哪一份另一邊的畫面都會變",
         "DS 既有立場:packages/design-system/src/components/Field/field.spec.md:456(錯誤聚焦時看不出聚焦,寫成取捨)、packages/design-system/ds-canonical/references/focus-canonical.md:120(每個項目要有一個看得到的指示器)。為什麼收斂不了:兩句相反,改哪一句都會動到畫面或通則",
         "DS 既有立場:packages/design-system/src/components/Calendar/calendar.spec.md:427(窄到只剩時間、看不到標題)。為什麼收斂不了:門檻提高,標題回來,但星期縮成一字也會提早",
         "DS 既有立場:packages/design-system/src/components/AppShell/app-shell.spec.md:385(並存對話框在扣掉代理面板後的範圍置中;舊規格寫上線前要先給使用者看,找不到看過的紀錄)。為什麼收斂不了:兩種置中各有道理,差在面板開著時對話框偏左還是在正中央",
-        "DS 既有立場:packages/design-system/src/components/Steps/steps.spec.md:205(焦點框照畫)、packages/design-system/ds-canonical/references/focus-canonical.md:185(使用者原話)。為什麼收斂不了:原話與規格字面相反,只有使用者能說這是不是例外",
+        "DS 既有立場:packages/design-system/src/components/Steps/steps.spec.md:205(焦點框照畫)、packages/design-system/ds-canonical/references/focus-canonical.md:185(使用者原話)。已定,不用再問:照使用者 2026-09-07 原話,目前那一步不畫",
         "DS 既有立場:packages/design-system/src/components/TreeView/tree-view.spec.md:128(也會選取該列)、packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:384(列要略過落在按鈕上的點擊)。為什麼收斂不了:兩份規格相反,改哪一份都會動到點下去的結果",
-        "DS 既有立場:packages/design-system/src/components/SegmentedControl/segmented-control.spec.md:226(外描邊)、packages/design-system/ds-canonical/references/focus-canonical.md:323(緊貼的畫裡面)。為什麼收斂不了:兩種畫法都有人用,差在看得到的框",
+        "DS 既有立場:packages/design-system/src/components/SegmentedControl/segmented-control.spec.md:226(外描邊)、packages/design-system/ds-canonical/references/focus-canonical.md:323(緊貼的畫裡面)。已定,不用再問:維持畫在外面(AI 推導;試過畫在裡面,看不出焦點停在哪)",
         "DS 既有立場:packages/design-system/src/components/FileViewer/file-viewer.spec.md:274(整個關閉)、packages/design-system/ds-canonical/references/keyboard-model-canonical.md:259(控件自己那一層先收)。為什麼收斂不了:規格與共用規則相反,改了會動到按鍵結果",
-        "DS 既有立場:packages/design-system/src/tokens/color/color.spec.md:662(一併關掉指標事件,游標出不來)、packages/design-system/ds-canonical/references/hit-area-canonical.md:46(停用的用禁止符號)。為什麼收斂不了:兩條規則不能同時成立",
+        "DS 既有立場:packages/design-system/src/tokens/color/color.spec.md:662(一併關掉指標事件,游標出不來)、packages/design-system/ds-canonical/references/hit-area-canonical.md:46(停用的用禁止符號)。已定,不用再問:照「停用的用禁止符號」,容器留著接指標、只關掉裡面的",
         "DS 既有立場:packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:744(兩種都准)、packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:327(不准固定 16)。為什麼收斂不了:寬鬆密度下兩種差 8px,看得出來",
         "DS 既有立場:packages/design-system/ds-canonical/references/props-naming.md:209(圈起來的勾)、packages/design-system/src/components/CircularProgress/circular-progress.spec.md:129(範例是單勾)。為什麼收斂不了:圖示表是從現有元件歸納的,沒有人選過",
         "DS 既有立場:packages/design-system/ds-canonical/references/ui-dev-rules.md:66(有 24)、packages/design-system/src/tokens/uiSize/uiSize.spec.md:333(只有 16 與 20)。為什麼收斂不了:拿掉會讓產品少一個可用的大小",
         "DS 既有立場:packages/design-system/src/components/Empty/empty.spec.md:175(寫明還沒定)。為什麼收斂不了:沒有現成的樣子可以比",
-        "found-by/not-user-followup:這些要選樣子的題是整理規格時自己查出、早就登記好的;使用者 2026-12-23T23:54:07.371Z 那句是問為什麼不排這一版"
+        "found-by/not-user-followup:這些要選樣子的題是整理規格時自己查出、早就登記好的;使用者 2026-12-23T23:54:07.371Z 那句是問為什麼不排這一版",
+        "第 (5) 題有答案,已照做、不再問:使用者 2026-09-07「要不要畫的根本決定因素是該元件可不可以被操作吧?不能被操作就不用畫,可以被操作才畫」(packages/design-system/ds-canonical/references/focus-canonical.md「問題一」)。目前那一步不能點,所以不畫;焦點照樣停在原地。2026-09-26 那批步驟條修正,使用者有條件同意(要符合一致的設計語言、避免漂移);紀錄只寫了游標與 Tab,沒有寫到會畫焦點框。畫框跟「不能被操作就不用畫」相反,不在他同意的條件內。檢查 scripts/gates/browser/steps-content-follows-current-invariant.mjs 加了鍵盤跳步:可點時有框、變成目前那一步之後沒有框、焦點還在",
+        "第 (9) 題有答案,已照做、不再問:packages/design-system/ds-canonical/references/hit-area-canonical.md「停用的用禁止符號(滑過會出原因提示的也一樣)」。packages/design-system/src/tokens/color/color.spec.md 那一句改成容器放禁止符號、只關掉裡面的指標,跟停用的評分(packages/design-system/src/components/Rating/rating.tsx)同一種寫法。在真的長條圖上量過:舊寫法滑過是一般箭頭,新寫法是禁止符號,兩種都不會跳出數值提示。DS 自己沒有停用的圖表或地圖,畫面沒有改變",
+        "第 (7) 題不改、不問(AI 推導):試過畫在裡面(範例「檢視模式」)。選中的那一格本來就有主色邊框,往內畫只比它粗 1px,看不出焦點停在這裡;停在沒選的那一格,又像同時選了兩格。所以維持畫在外面"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -49816,6 +49821,44 @@
       "suggestion": "動作名稱:桌機寬時的上限改成放得下常見的五到六個字(手機寬的上限 140 px 現在就是一行)。箭頭:同一個畫面有好幾條紅線進來時,終點錯開一個箭頭的寬度。兩個都會改到畫面,改之前先給使用者看",
       "evidence": [
         "packages/storybook-config/addons/ui-flow/flow.css 桌機寬時動作名稱上限 86 px 加內距共 92 px,「封存第一筆」要 94 px,差 2 px 就折行;手機寬上限 140 px,同一句一行"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-984",
+      "oldIds": [],
+      "order": 110,
+      "kind": "user-directed",
+      "status": "in-progress",
+      "title": "檢視器看不到內容時(圖片載入失敗、不能預覽的檔案),點旁邊一下就關掉、背後頁面的字透上來跟說明疊在一起",
+      "rootCause": "viewer-no-content-state-shares-image-stage",
+      "goalLink": {
+        "none": "一個元件的畫面與操作,由使用者看圖指出;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "orderReason": "排 0.1.0-beta.168(user 2026-12-24「這個狀態感覺很容易就不小心點擊遮罩關閉」;附圖給他選)",
+      "source": [
+        {
+          "date": "2026-12-24",
+          "quote": "這個狀態感覺很容易就不小心點擊遮罩關閉且背景資訊很容易跟狀態混在一起，研究一下該怎麼辦",
+          "ref": "session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T01:25:49.373Z(user 親口,附「圖片載入失敗」整頁截圖)",
+          "goal": {
+            "notTaken": "一個元件的畫面與操作,不是長期目標"
+          }
+        }
+      ],
+      "suggestion": "看不到內容時說明放在不透明的底上,點旁邊不關,只有 × 與 Esc 關;看得到圖時不變。另一種:整個檢視區改成不透明深色",
+      "evidence": [
+        "found-by/user-followup",
+        "根因:圖片與說明共用同一個檢視區 —— 規格讓檢視區透出背後頁面、點內容範圍外就關,這兩條是為看得到圖寫的;看不到內容時內容範圍只剩中間幾行字",
+        "各家(發布的程式):Atlassian media-viewer 54.15.3 整區不透明 #22272b;lightGallery 3.0.0、yet-another-react-lightbox 3.33.2 不透明黑(後者預設點背景不關);PhotoSwipe 5.4.4 黑 80%;Ant 6.7.4 半透明遮罩"
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "這個狀態感覺很容易就不小心點擊遮罩關閉且背景資訊很容易跟狀態混在一起，研究一下該怎麼辦",
+          "state": "open",
+          "reason": "「研究一下該怎麼辦」:兩種做法附實際畫面給他選,選了才改;接手 pkg/b168-viewer-notice"
+        }
       ],
       "verifiedAt": "2f991b841"
     }
@@ -52703,6 +52746,13 @@
       "at": "2026-12-24T00:35:59.154Z",
       "quote": "要我決策的趕快給我",
       "reason": "催要他選的題:當下把附圖的 16 題、產品 8 題與三個不用看圖的題一次給他",
+      "goal": false
+    },
+    {
+      "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+      "at": "2026-12-24T01:26:23.517Z",
+      "quote": "產品要我決策的部分呢",
+      "reason": "催產品那幾題:當下把附圖的產品選擇頁給他",
       "goal": false
     }
   ]
