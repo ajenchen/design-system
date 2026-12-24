@@ -208,7 +208,7 @@ Slider 是**同步輸入 primitive**,沒有「載入中的值」。資料尚未�
 
 ### Readonly 與 View(僅 Field cascade,無獨立 prop)
 
-Slider 沒有獨立的 `readOnly` prop;放進 `<Field mode="readonly">` 或 `<Field mode="view">` 時**不畫軌道與把手,只顯示數值**,區間寫「20 – 60」。兩者的值一樣,差別只有唯讀那圈灰底框(跟 RadioGroup、Checkbox 同一條;規則住 `../Field/field-controls.spec.md`「Mode」),唯讀按 Tab 停得到。數值照 `value` 原樣,單位寫在欄位標籤(「完成度(%)」)。
+Slider 沒有獨立的 `readOnly` prop;放進 `<Field mode="readonly">` 或 `<Field mode="view">` 時**不畫軌道與把手,只顯示數值**,區間寫「20 – 60」。兩者的值一樣,差別只有唯讀那圈灰底框(跟 RadioGroup、Checkbox 同一條;規則住 `../Field/field-controls.spec.md`「Mode」),唯讀按 Tab 停得到。數值照 `value` 原樣,單位寫在欄位標籤(「完成度(%)」)。給了 `name` 的滑桿照舊隨原生表單送出目前的值(區間是 `name[]` 兩筆);自己寫 `disabled` 的不送。
 
 來源:user 2026-12-22「02-003研究一下純顯示是否直接跟唯讀一樣的顯示值的方式即可,不延伸其他問題包括對齊問題似乎就可以一致？可能更ssot?然後滑桿按照類似邏輯應該也是顯示值即可？」;唯讀加灰框是照家族既有規則推得【AI 推導】。
 
