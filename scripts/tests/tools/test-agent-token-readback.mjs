@@ -19,7 +19,7 @@ import {
   countCiRounds, fillPendingRounds, formatRounds, readCiRounds, roundRangeOf, roundsReadProblems,
   fillMergeEntry, requiredFixesOf, requiredFixesProblems, backfillRounds, earlierRounds, readMergeRounds, recordRoundsTarget, packageReturnsOf, returnCountsOf, returnsProblems, promisesProblems, withPromise,
   citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK, workChanged, usageForDraft, draftUsageOf, fillDraftBudgets, noteUsageUnmeasured, bashWritesFiles } from '../../tools/agent-token-readback.mjs'
-import { mergePointRecordCheck } from '../../gates/static/merge-point.mjs'
+import { draftShapeProblems, mergePointRecordCheck } from '../../gates/static/merge-point.mjs'
 import { branchMergeCommits, branchIntegrations, classifyMergePoints, compactCiCost, expandCiCost, formatDefenseHealthLines, versionStops, countLedgerReadings } from '../../lib/defense-health.mjs'
 import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
 
@@ -1349,6 +1349,31 @@ test('G-04 用指令改檔的分類(兩面):認得出有寫 → 量不到,不當
   const line = (command) => JSON.stringify({ type: 'assistant', timestamp: '2026-12-22T00:00:00Z', message: { id: 'm', usage: { input_tokens: 1 }, content: [{ type: 'tool_use', id: 't', name: 'Bash', input: { command } }] } })
   const wrote = (command) => { const acc = createUsageAccumulator(); acc.add(parseTranscriptLine(line(command))); return acc.result().bashWrote }
   assert.deepEqual([wrote('git commit -m x'), wrote('git status')], [true, false])
+})
+
+test('G-14 --usage-for 寫出來的花費交件要收(兩面):只交草稿、分類量不到的包照帶花費;分類寫錯形狀照擋', () => {
+  const repo = resolve(import.meta.dirname, '../../..')
+  const dir = mkdtempSync(join(tmpdir(), 'usage-for-'))
+  try {
+    const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).stdout.trim()
+    const draftFile = join(dir, 'draft.json')
+    const sessionFile = join(dir, 'S1.jsonl')
+    // 只用指令改檔(讀不到檔名),起訖同一個 commit = 庫裡一個檔都沒改
+    writeFileSync(sessionFile, `${toolLine('m1', '2026-12-24T08:13:00.000Z', 'Bash', { command: 'git commit -m x' })}\n`)
+    writeFileSync(draftFile, JSON.stringify({ changedRange: { base: head, head } }))
+    const out = spawnSync(process.execPath, ['--', READBACK_CLI, `--usage-for=${draftFile}`, `--session=${sessionFile}`], { cwd: repo, encoding: 'utf8' })
+    assert.equal(out.status, 0, out.stderr)
+    const draft = JSON.parse(readFileSync(draftFile, 'utf8'))
+    assert.deepEqual([draft.usage.split, draft.usage.tokens.fresh], [null, 61], '分類量不到 ≠ 花費量不到')
+    assert.deepEqual(draftShapeProblems(draft, 'p'), [])
+    const withSplit = (split) => draftShapeProblems({ ...draft, usage: { ...draft.usage, split } }, 'p').length
+    assert.equal(withSplit({ product: 0, tool: 61, readOnly: 0 }), 0)
+    for (const bad of [undefined, 'unknown', 0, [], {}, { product: 1, tool: 1 }, { product: -1, tool: 1, readOnly: 0 }, { product: null, tool: null, readOnly: null }]) assert.ok(withSplit(bad) > 0, `分類寫 ${JSON.stringify(bad)} 要擋`)
+    // 讀者:花費照算,分類留空(不當成 0)
+    const { groups, reasons } = draftUsageOf({ alignments: [{ version: 'v', packages: [{ pkg: 'p', usage: draft.usage }] }] }, 'v')
+    const { entry } = buildMergeEntry({ id: 'x', at: '2026-12-24T09:00:00Z', version: 'v', groups, usageReasons: reasons, packageNames: ['p'], requiredFixes: {}, ciRunId: null, ciFirst: null })
+    assert.deepEqual([entry.packages[0].tokens.fresh, entry.packages[0].split, reasons], [61, null, {}])
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
 test('G-14 花費補不回的理由(兩面):沒讀到實作的收,量到的、沒理由的、不存在的、要改寫舊理由的都不寫', () => {
