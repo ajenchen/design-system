@@ -29,7 +29,7 @@ TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,�
 | Target scope | 合法 tree node；排除 self/descendant/disabled | 只傳 `onRowReorder`:same-parent sibling;樹狀模式:排除 self / descendant / 原位,其餘問產品的 `canDropRow` | visible、non-system、non-locked column |
 | Collision | 指標底下、看得見的那一列;指標不在任何一列上(樹的空白處、外緣)→ 改看拖影蓋到哪一列,那一列也要看得見 | 指標底下、看得見的那一列;指標不在任何一列上 → 沒有落點 | 指標過了哪一欄的一半;指標不在可放的欄頭上(鍵盤也是)再看拖影的中心(「欄的落點」) |
 | No-op / cancel | 無合法 target 不 commit | 仍在 source 列、相鄰 noop、cross-parent(只傳 `onRowReorder`)、判斷回呼不允許、自己的子孫、表頭上、表格外(含被裁掉的預掛列)、gap 都不 commit | noop + 未跨 target midpoint 不 commit |
-| Keyboard | 列上真焦點的 Cmd/Ctrl+Shift+方向鍵;另有列 ⋯ 選單 | 無鍵盤拖曳(原因見 invariant 6);替代 = 列 ⋯ 選單「上移 / 下移 / 移到…」 | dnd-kit KeyboardSensor,一按跳到隔壁合法的欄(`createStepToNeighborCoordinateGetter`);隔壁欄要橫捲才到得了時,表格自己捲過去,一按還是一欄 |
+| Keyboard | 列上真焦點的 Cmd/Ctrl+Shift+方向鍵;另有列 ⋯ 選單 | 無鍵盤拖曳(原因見 invariant 6);替代 = 列 ⋯ 選單「上移 / 下移 / 移到…」 | dnd-kit KeyboardSensor,一按跳到隔壁合法的欄(`createStepToNeighborCoordinateGetter`);隔壁欄要橫捲才到得了時,表格直接捲到位(不平滑捲),按多快都是一按一欄 |
 | Indicator | row line + inside highlight | row line;樹狀模式 inside = 整列 `dropIndicatorInside` | column pseudo line |
 | Overlay | node ghost | reconstructed full-row ghost | header ghost |
 
