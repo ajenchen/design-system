@@ -4,6 +4,7 @@
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**剛打開就按在外面也算**:Radix 掛上後要等一個計時器才開始聽,主執行緒忙時緊接著的那一下沒有人收到 → 不擋背景的浮層(選單、Popover 與用它做的下拉 / 日曆)由 `../../lib/overlay-early-press.ts` 補上、照同一個順序處理;Dialog / Sheet 不補(這麼早的一下是衝著蓋住前的畫面按的)。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` 的 `*-blank-at-open`。」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「**一次 `Esc` 只關焦點所在的那一個暫時性浮層**」
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**正在收起的那一層不算**,這一下交給下一層,不等收起動畫播完」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「控件與頁面自己的處理照樣只收到一次;不收 `Esc` 的浮層(固定在角落的導覽卡片、產品自己寫的)不算一層」
  * @gate-contract
  *   保證: 欄位的彈出層(Select / 可搜尋的 Select / Combobox 兩種搜尋位置 / PeoplePicker 單選與多選 / DatePicker / TimePicker / DropdownMenu)
  *        放在**另一個浮層裡**(Popover 面板、Dialog、Sheet;DataTable 的排序面板與篩選面板)時,「點外面關閉」照樣成立 ——
@@ -44,7 +45,11 @@
  *   E-closing-<浮層>       對話框裡的那一層正在收起(收起動畫還在播,同一個工作裡派送,不靠時間)的那一刻按 Esc → 對話框關,不被正在收起的那一層吃掉;
  *                          submenu-all = 在子選單選一項,兩層選單一起在收;submenu = 只有子選單在收 → 關上一層選單、對話框留著 [對照]
  *   E-gone-<浮層>          同上,但減少動態:那一層沒有收起動畫、當下卸掉,下面那一層要等下一次重繪才開始聽 → 這一下仍要關到對話框(hovercard = 對照)
+ *   E-gone-select-in-<宿主>  同上,等著接手的那一層是 Popover / Sheet
  *   E-swap-<下>-<上>       按下面那一層的東西打開上面那一層:下面正在收、上面剛掛上的那一刻按 Esc → 上面那一層關(例:有提示的按鈕打開對話框)
+ *   E-page-corner / -own   頁面用 Esc 開合一塊面板,旁邊開著不收 Esc 的浮層(固定在右下角的導覽卡片 / 產品自己寫的,兩種都有 role="dialog" + data-state="open")
+ *                          → 頁面收到使用者按的那一下、剛好一次,浮層不關;一般與減少動態各一次
+ *   E-page-handover        E-closing / E-gone / E-swap / E-*-esc-at-open 的每一下 → 頁面只收到一次,而且已經標成有人用掉(defaultPrevented)
  *   D-<宿主>-<欄位>-blank-at-open  彈出層剛掛上、Radix 還沒開始聽「按在外面」的那一刻按宿主空白處(BL-305;同一個工作裡派送,不靠時間)→ 彈出層關、宿主不關;
  *                          欄位 = context:兩列各一個右鍵選單,甲列的開著、乙列再按右鍵,乙列那一份剛掛上就按
  *   P-sort-blank / P-sort-next     DataTable 排序面板(Popover):第 1 列的欄位選單開著 → 點面板標題 / 點同一列的方向選單(一下打開、剛好 1 個)
@@ -143,6 +148,8 @@ const NESTING_SENSITIVE = ['date', 'time']
 
 /** E-closing 列:對話框裡、正在收起的那一層(每一種各一列;新增一種會收 Esc 的浮層就加在這裡) */
 const CLOSING = ['tooltip', 'hovercard', 'select', 'date', 'menu', 'submenu-all', 'popover', 'dialog', 'sheet']
+/** E-gone 另外量的宿主:對話框以外,等著接手的那一層是它們 */
+const GONE_HOSTS = ['popover', 'sheet']
 /** E-swap 列:[正在收起的下面那一層, 剛掛上的上面那一層] */
 const SWAPS = [['tooltip', 'dialog'], ['tooltip', 'popover'], ['popover', 'dialog'], ['hovercard', 'dialog'], ['menu', 'dialog']]
 
@@ -306,22 +313,36 @@ const MUTANTS = [
     id: 'esc-unheard-dropped',
     what: '換手的空檔沒有任何一層在聽,這一下 Esc 就不見了(2026-12-24 前:減少動態下上一層當下卸掉、或選單項目打開對話框,下一層要等下一次重繪才開始聽)',
     file: 'lib/overlay-escape.ts',
-    expectRed: [...CLOSING.filter((k) => k !== 'hovercard').map((k) => `E-gone-${k}`), 'E-swap-menu-dialog'],
-    apply: (src) => replaceOnce(src, /if \(unheardRedelivery\.has\(event\) \|\| /, 'if (true || unheardRedelivery.has(event) || '),
+    expectRed: [...CLOSING.filter((k) => k !== 'hovercard').map((k) => `E-gone-${k}`), ...GONE_HOSTS.map((h) => `E-gone-select-in-${h}`), 'E-swap-menu-dialog', 'E-page-handover'],
+    apply: (src) => replaceOnce(src, /if \(event\.defaultPrevented \|\| isImeComposing\(event\) \|\| unheardRedelivery/, 'if (true || event.defaultPrevented || isImeComposing(event) || unheardRedelivery'),
+  },
+  {
+    id: 'esc-any-dialog-attribute-is-a-layer',
+    what: '「有會收 Esc 的浮層開著」改認 role="dialog" + data-state="open" 這種通用屬性(固定在角落的導覽卡片、產品自己寫的浮層也中:頁面收到的不再是使用者按的那一下)',
+    file: 'lib/overlay-escape.ts',
+    expectRed: ['E-page-corner', 'E-page-own'],
+    apply: (src) => replaceOnce(src, /const OPEN_LISTENER = .*\n/, `const OPEN_LISTENER = '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [data-radix-popper-content-wrapper] > [data-state]:not([data-state="closed"])'\n`),
+  },
+  {
+    id: 'esc-held-but-still-delivered',
+    what: '要重派的那一下原本的照樣往下傳:按一次,頁面自己的 Esc 處理被叫兩次(開合一塊面板 = 開了又關)',
+    file: 'lib/overlay-escape.ts',
+    expectRed: ['E-page-handover'],
+    apply: (src) => replaceOnce(src, /  event\.preventDefault\(\)\n  event\.stopPropagation\(\)\n/, '  event.preventDefault()\n'),
   },
   {
     id: 'esc-tooltip-unguarded',
     what: '提示沒接共用的 Esc 守門(只修彈出框與對話框:帶提示的按鈕打開對話框後按 Esc,仍被正在淡出的提示吃掉)',
     file: 'components/Tooltip/tooltip.tsx',
     expectRed: ['E-closing-tooltip', ...SWAPS.filter(([low]) => low === 'tooltip').map(([low, up]) => `E-swap-${low}-${up}`)],
-    apply: (src) => replaceOnce(src, /onEscapeKeyDown=\{withOverlayEscape\(props\.onEscapeKeyDown, \(\) => contentNodeRef\.current\)\}/, ''),
+    apply: (src) => replaceOnce(src, /\{\.\.\.withOverlayEscape\(props\.onEscapeKeyDown, \(\) => contentNodeRef\.current\)\}/, ''),
   },
   {
     id: 'esc-hovercard-unguarded',
     what: '懸停卡沒接共用的 Esc 守門',
     file: 'components/HoverCard/hover-card.tsx',
     expectRed: ['E-closing-hovercard', 'E-swap-hovercard-dialog'],
-    apply: (src) => replaceOnce(src, /onEscapeKeyDown=\{withOverlayEscape\(props\.onEscapeKeyDown, \(\) => contentNodeRef\.current\)\}/, ''),
+    apply: (src) => replaceOnce(src, /\{\.\.\.withOverlayEscape\(props\.onEscapeKeyDown, \(\) => contentNodeRef\.current\)\}/, ''),
   },
   {
     id: 'esc-menu-closing-kept',
@@ -374,6 +395,7 @@ import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
 import { DataTableSortManager } from '@/design-system/components/DataTable/data-table-sort-manager'
 import { DataTableFilterPanel } from '@/design-system/components/DataTable/data-table-filter-panel'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { Coachmark } from '@/design-system/components/Coachmark/coachmark'
 
 const STATUS = [{ value: 'todo', label: '待處理' }, { value: 'doing', label: '進行中' }, { value: 'review', label: '審查中' }, { value: 'done', label: '已完成' }]
 const LABELS = [{ value: 'bug', label: 'Bug' }, { value: 'ux', label: '使用者體驗' }, { value: 'perf', label: '效能' }, { value: 'docs', label: '文件' }]
@@ -616,6 +638,21 @@ function SwapScene({ low, up }) {
   return <><HoverCard open={lowOpen} onOpenChange={setLowOpen}><HoverCardTrigger asChild><button type="button" data-t>王小明</button></HoverCardTrigger><HoverCardContent data-top><Button data-go variant="secondary" onClick={go}>傳訊息</Button></HoverCardContent></HoverCard>{dialog}</>
 }
 
+/** E-page:頁面自己用 Esc 開合「近期搜尋」,旁邊開著一個不收 Esc 的浮層 */
+function PageScene({ kind }) {
+  const [recent, setRecent] = React.useState(true)
+  const [beside, setBeside] = React.useState(true)
+  window.__closeScene = () => setBeside(false)
+  return (
+    <div onKeyDown={(e) => { if (e.key === 'Escape') setRecent((v) => !v) }}>
+      <label>搜尋工單<input data-page-input /></label>
+      {recent && <p data-page-recent>登入逾時</p>}
+      {kind === 'corner'
+        ? <Coachmark data-beside open={beside} onOpenChange={setBeside} kind="new-features" title="儲存檢視" description="把目前的篩選存成檢視" onNext={() => setBeside(false)} isLastStep />
+        : beside && <div role="dialog" data-state="open" data-beside aria-label="客服對話" style={{ position: 'fixed', right: 16, bottom: 16, width: 240, height: 120 }}>有什麼需要幫忙?</div>}
+    </div>
+  )
+}
 function Host({ host, children }) {
   const [open, setOpen] = React.useState(false)
   window.__closeScene = () => setOpen(false)
@@ -666,6 +703,7 @@ function App() {
       <main data-scene={scene.host + ':' + scene.ctl + ':' + scene.key} style={{ padding: 24 }}>
         {scene.host === 'nest' ? <NestScene key={scene.key} />
           : scene.host === 'closing' ? <ClosingScene key={scene.key} kind={scene.ctl} />
+          : scene.host === 'page' ? <PageScene key={scene.key} kind={scene.ctl} />
           : scene.host === 'swap' ? <SwapScene key={scene.key} low={scene.ctl.split('-')[0]} up={scene.ctl.split('-')[1]} /> : <Host key={scene.key} host={scene.host}>{body}</Host>}
       </main>
     </TooltipProvider>
@@ -703,7 +741,10 @@ window.__layerOpen = (id) => {
 }
 /** E-closing / E-swap:會先收起的那一層(有 data-top 用它;Select / DatePicker 的彈出層 = 不裝著宿主的那個 popper 殼) */
 window.__topLayer = () => document.querySelector('[data-top]') ?? [...document.querySelectorAll('[data-radix-popper-content-wrapper] > *')].find((el) => !el.closest('#scene-host')) ?? null
-window.__pressEscape = () => { (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, composed: true })) }
+/** 頁面自己的監聽收到的每一下 Esc:trusted = 使用者按的(不是重派的)、taken = 已經標成有人用掉 */
+window.__escapesHeard = []
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.__escapesHeard.push({ trusted: e.isTrusted, taken: e.defaultPrevented }) })
+window.__pressEscape = () => { window.__escapesHeard.length = 0; (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, composed: true })) }
 window.__hostOpen = () => {
   const host = document.getElementById('scene-host')
   if (!host || host.getAttribute('data-state') === 'closed') return false
@@ -853,6 +894,9 @@ async function runChecks(page) {
     }
   }
 
+  /** E-page-handover:換手的時刻按的那一下,頁面自己的監聽收到幾次 */
+  const handovers = {}
+  const pageHears = async (id) => { handovers[id] = await page.evaluate(() => [...window.__escapesHeard]) }
   // ── 剛打開就按 Esc(BL-300):Radix 的下層要等自己重繪才放掉 Esc,這一段空檔收到的是下層 ──
   // ── 剛打開就按在外面(BL-305):Radix 要等一個計時器才開始聽「按在外面」,這一段空檔沒有人收到 ──
   for (const [act, host, ctl] of [
@@ -872,10 +916,7 @@ async function runChecks(page) {
     const opened = await page.evaluate(([sel, how2open, capMs, how, earlier]) => new Promise((done) => {
       const trigger = document.querySelector(sel)
       const deliver = () => {
-        if (how === 'esc') {
-          ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, composed: true }))
-          return true
-        }
+        if (how === 'esc') { window.__pressEscape(); return true }
         const blank = document.querySelector('[data-blank]')
         if (!blank) return false
         const at = blank.getBoundingClientRect()
@@ -913,6 +954,7 @@ async function runChecks(page) {
     await d.settle()
     const after = { layers: await layers(), host: await hostOpen() }
     const [id, key] = act === 'esc' ? [`E-${host}-${ctl}-esc-at-open`, '按 Esc'] : [`D-${host}-${ctl}-blank-at-open`, `按 ${host} 的空白處`]
+    if (act === 'esc') await pageHears(id)
     check(id, 'contract', `${host} 裡的 ${ctl} ${ctl === 'context' ? '甲列開著、乙列再開' : '剛打開'}的那一刻${key} → 只關 ${ctl}、${host} 不關`,
       after.layers.length === 0 && after.host, after)
     await finish()
@@ -944,10 +986,13 @@ async function runChecks(page) {
     const el = document.querySelector(sel)
     return !el || el.dataset.state === 'closed'
   }, selector, { timeout: CLOSE_GRACE_MS }).then(() => true, () => false)
-  for (const [phase, motion, kind] of [['closing', 'no-preference'], ['gone', 'reduce']].flatMap((m) => [...CLOSING, 'submenu'].map((k) => [...m, k]))) {
+  for (const [phase, motion, kind, host] of [
+    ...[['closing', 'no-preference'], ['gone', 'reduce']].flatMap((m) => [...CLOSING, 'submenu'].map((k) => [...m, k])),
+    ...GONE_HOSTS.map((h) => ['gone', 'reduce', 'select', h]),
+  ]) {
     await page.emulateMedia({ reducedMotion: motion })
-    await sceneOf('closing', kind)
-    await openTop(kind, kind === 'select' || kind === 'date' ? '[data-kind] [role="combobox"]' : '[data-t]')
+    await sceneOf(host ?? 'closing', kind)
+    await openTop(kind, host ? triggerOf(kind) : kind === 'select' || kind === 'date' ? '[data-kind] [role="combobox"]' : '[data-t]')
     const pressed = page.evaluate(([how, capMs]) => new Promise((done) => {
       const top = window.__topLayer()
       const observer = new MutationObserver(() => {
@@ -968,12 +1013,15 @@ async function runChecks(page) {
     const moment = phase === 'closing' ? '正在收起的那一刻' : '(減少動態)當下卸掉的那一刻'
     if (kind === 'submenu') {
       const seen = { menuClosed: await goneWithin('[data-menu-root]'), host: await hostOpen() }
+      await pageHears(`E-${phase}-submenu`)
       check(`E-${phase}-submenu`, 'control', `對話框裡的子選單${moment}按 Esc → 關上一層選單、對話框不關(一下只少一層)`, seen.menuClosed && seen.host, seen)
     } else {
       const seen = { hostClosed: await goneWithin('#scene-host') }
       // 懸停卡在減少動態下,改前就關得到對話框(沒有哪個弄壞能讓它紅)→ 對照
       const role = phase === 'gone' && kind === 'hovercard' ? 'control' : 'contract'
-      check(`E-${phase}-${kind}`, role, `對話框裡的 ${kind} ${moment}按 Esc → 對話框關`, seen.hostClosed, seen)
+      const id = `E-${phase}-${kind}${host ? `-in-${host}` : ''}`
+      await pageHears(id)
+      check(id, role, `${host ?? '對話框'}裡的 ${kind} ${moment}按 Esc → ${host ?? '對話框'}關`, seen.hostClosed, seen)
     }
     await clearScene(kind)
   }
@@ -999,8 +1047,26 @@ async function runChecks(page) {
     }), WAIT_CAP_MS)
     if (!pressed) throw new InstrumentError(`${low} → ${up}:沒有等到「下面正在收、上面剛掛上」的那一刻`)
     const seen = { upClosed: await goneWithin('[data-up]') }
+    await pageHears(`E-swap-${low}-${up}`)
     check(`E-swap-${low}-${up}`, 'contract', `${low} 正在收起、${up} 剛掛上的那一刻按 Esc → ${up} 關`, seen.upClosed, seen)
     await clearScene(`${low} → ${up}`)
+  }
+  const misheard = Object.entries(handovers).filter(([, heard]) => heard.length !== 1 || !heard[0].taken)
+  check('E-page-handover', 'contract', `換手的時刻按一下 Esc(上面 ${Object.keys(handovers).length} 個時刻)→ 頁面自己的監聽剛好收到一次,而且已經標成有人用掉`, misheard.length === 0, Object.fromEntries(misheard))
+  for (const [kind, name] of [['corner', '固定在右下角的導覽卡片'], ['own', '產品自己寫的浮層']]) {
+    const seen = {}
+    for (const motion of ['no-preference', 'reduce']) {
+      await page.emulateMedia({ reducedMotion: motion })
+      await page.evaluate((k) => window.__setScene('page', k), kind)
+      await waitIn((k) => !!document.querySelector(`main[data-scene^="page:${k}:"] [data-page-recent]`) && !!document.querySelector('[data-beside]'), kind, `場景 page:${kind} 沒有渲染`)
+      await page.focus('[data-page-input]')
+      await page.evaluate(() => { window.__escapesHeard.length = 0 })
+      await page.keyboard.press('Escape')
+      await d.settle()
+      seen[motion] = await page.evaluate(() => ({ heard: [...window.__escapesHeard], recent: !!document.querySelector('[data-page-recent]'), beside: document.querySelector('[data-beside]')?.getAttribute('data-state') ?? null }))
+    }
+    check(`E-page-${kind}`, 'contract', `${name}開著、焦點在頁面的輸入框,按一下 Esc → 頁面收到使用者按的那一下、剛好一次(面板收起),${name}不關`,
+      Object.values(seen).every((s) => s.heard.length === 1 && s.heard[0].trusted && !s.heard[0].taken && !s.recent && s.beside === 'open'), seen)
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await parkPointer(page)

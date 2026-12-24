@@ -714,7 +714,7 @@ const TooltipContentImpl = React.forwardRef<
       style={style}
       {...props}
       // 正在淡出的提示不收 Esc,交給下一層(lib/overlay-escape.ts;overlay-surface.spec.md「A11y 預設」)
-      onEscapeKeyDown={withOverlayEscape(props.onEscapeKeyDown, () => contentNodeRef.current)}
+      {...withOverlayEscape(props.onEscapeKeyDown, () => contentNodeRef.current)}
     >
       {/* @theme-boundary-ok: 外層 Content 已宣告 text-on-emphasis,這層只讓子元件的 token 解析成深色,字色照外層 */}
       <div data-theme="dark" className="contents">{children}</div>

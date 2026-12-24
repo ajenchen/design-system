@@ -309,7 +309,7 @@ const DropdownMenuContent = React.forwardRef<
       // 選單開著按 Tab = 收起全部、從開啟者往下 / 往上走(B11;蓋掉 Radix 的擋 Tab)
       onKeyDown={menuKeyboard.onKeyDown}
       onCloseAutoFocus={menuKeyboard.onCloseAutoFocus}
-      onEscapeKeyDown={menuKeyboard.onEscapeKeyDown}
+      {...menuKeyboard.escapeProps}
       onInteractOutside={menuKeyboard.onInteractOutside}
     >
       <FieldMenuAlignContext.Provider value={false}><MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody></FieldMenuAlignContext.Provider>
@@ -369,7 +369,7 @@ const DropdownMenuSubContent = React.forwardRef<
       asChild={false}
       onPointerMove={touchAsHover(props.onPointerMove)}
       onKeyDown={subKeyboard.onKeyDown}
-      onEscapeKeyDown={subKeyboard.onEscapeKeyDown}
+      {...subKeyboard.escapeProps}
     >
       <MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody>
     </DropdownMenuPrimitive.SubContent>

@@ -178,7 +178,7 @@ const HoverCardContent = React.forwardRef<
       {...props}
       asChild={false}
       // Esc 由誰處理 = 全 DS 同一道守門(lib/overlay-escape.ts;正在淡出的卡片不收,交給下一層)
-      onEscapeKeyDown={withOverlayEscape(props.onEscapeKeyDown, () => contentNodeRef.current)}
+      {...withOverlayEscape(props.onEscapeKeyDown, () => contentNodeRef.current)}
       // 觸控也走滑過(BL-006,同 HoverCardTrigger):手指移進 / 移出卡片照滑鼠那條路取消 / 排關閉
       onPointerEnter={(event) => { onPointerEnter?.(event); treatTouchAsHover(event) }}
       onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}
