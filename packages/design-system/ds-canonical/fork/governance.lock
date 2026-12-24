@@ -951,7 +951,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/ux-audit/SKILL.md",
-      "sha256": "8851bdcb3e9ab07a65a8ee6c65558aeac8f88dd8dd9e52ff4cbd4a29f415a11b",
+      "sha256": "6ce08d1314a2716a9c88f4fa7575cdcd721875cdee7b3e297ab9eca3669b25a2",
       "source": "providers/codex/skills/ux-audit",
       "classification": null,
       "destination": null
@@ -2871,7 +2871,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/ux-audit/SKILL.md",
-      "sha256": "4cd5ed1c16a48093c62e98785a76a6d6181ba25dfd39dd89bb84523d37c931fa",
+      "sha256": "0ef2b73a44aea07a14bbceb7066022aefffb774db882725af6986c9aa67b0699",
       "source": "skills/ux-audit/SKILL.md",
       "classification": null,
       "destination": null
@@ -3847,7 +3847,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/ux-audit/SKILL.md",
-      "sha256": "8851bdcb3e9ab07a65a8ee6c65558aeac8f88dd8dd9e52ff4cbd4a29f415a11b",
+      "sha256": "6ce08d1314a2716a9c88f4fa7575cdcd721875cdee7b3e297ab9eca3669b25a2",
       "source": "skills/ux-audit/SKILL.md",
       "classification": null,
       "destination": null
@@ -4895,7 +4895,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/ux-audit/SKILL.md",
-      "sha256": "eaef5fd257173cd15c4822940fbbd552e7e4125a8597a30f9a9ca7736736b89a",
+      "sha256": "dd89a9649daff8316bb3d9988724cb04be137e1bee98e77894224a4e90b2aaf9",
       "source": null,
       "classification": null,
       "destination": null

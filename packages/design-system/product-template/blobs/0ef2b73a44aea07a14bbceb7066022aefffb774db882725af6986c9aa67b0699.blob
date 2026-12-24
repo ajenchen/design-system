@@ -3,7 +3,7 @@ name: ux-audit
 description: Behavior audit by operating the screen — keyboard, focus, ARIA state, motion, drag/zoom, empty/loading/error states. Invoke when user says「鍵盤用不了」「focus 跑飛」「動畫怪怪的」「無障礙檢查」, auto-invoked by `/component-quality-gate` Phase 4.5 (advanced mode) and `/design-system-audit` Dimension D4. Not for pixels (/visual-audit) or code (/product-ui-audit).
 ---
 
-<!-- _generated: canonical provider skill projection; source: skills/ux-audit/SKILL.md; provider: codex; do not edit this adapter view. -->
+<!-- _generated: canonical provider skill projection; source: skills/ux-audit/SKILL.md; provider: claude; do not edit this adapter view. -->
 <!-- @implements AGENTS.md#稽核 canonical 「D1 設計語言 / D2 程式語言 / D3 效能 / D4 UX / D5 視覺 / D6 原則自檢」 -->
 <!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M11 「改完 UI 後 present 前必親自走 7 題 self-test(static / hover / focus-visible / active / keyboard / 範例真實性 / CSS 對稱)」 -->
 
@@ -75,7 +75,7 @@ description: Behavior audit by operating the screen — keyboard, focus, ARIA st
 1. **缺值**:沒有標籤、空陣列、表情符號、超長單字、由右到左的文字,都不當掉、不撐破版面。
 2. **沒有資料**:用 `Empty`,看得出下一步要做什麼。
 3. **載入中**:該讓人繼續打字的欄位不鎖住。連按兩下不會送出兩次,按鈕載入時焦點留在原處(`node_modules/@qijenchen/design-system/src/components/Button/button.spec.md`「loading」)。產品自己畫的載入區塊要有 `aria-busy`(DS 元件自己會加)。
-4. **出錯**:區塊載入失敗用 `<Alert variant="error">` 加重試;欄位填錯用 `<FieldError>`。非同步失敗也要看得到,不能沒反應。整頁載入失敗的版面 DS 還沒決定(`node_modules/@qijenchen/design-system/src/components/Empty/empty.spec.md`「500(載入失敗)的版面尚未定」),遇到就記成規格缺口並問 user。
+4. **出錯**:區塊載入失敗用 `<Alert variant="error">` 加重試;欄位填錯用 `<FieldError>`。非同步失敗也要看得到,不能沒反應。整頁都載入不出來時,用 `Empty` 加「重新載入」,寫法見 `node_modules/@qijenchen/design-system/src/components/Empty/empty.spec.md`「整頁狀態」。
 5. **成功**:看得到結果(提示訊息、行內打勾、狀態改變)。
 6. **變動中的資料**:選項代號重複;已選的項目被刪掉;停用時外部改了值;中途從不受控變成受控(元件規格寫明不支援的除外);超過 50 筆;關掉對話框後非同步才回來。都不當掉、不留舊值。
 

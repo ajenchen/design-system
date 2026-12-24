@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:8a234d290171116e0432fdf9ed8ad752e27f1758ed1bcd54ad305c113a1622cb",
+      "hash": "sha256:424cfa44b3e324fa1108d880396e1eca16066619d4ec161acf814e7aa7936f28",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 152,
-      "hash": "sha256:f5d545f0dbc3c9b969552ce0bccb755123520556332f7982256ecd7a1b9dde29",
+      "hash": "sha256:8bfef1a57ed5e6886808b700cee87ca40c8c5789db93b59d2cbfd819614be2e1",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3330,10 +3330,10 @@
           "targetDigest": "sha256:589f8382fdfea05c70edc16e8150b31e86775f389d5a1cff36e20f33442babc6"
         },
         {
-          "expectedTargetDigest": "sha256:2251791c7331d76dc7101e9126937f0ced2ce670d026d70d4c7ee14cdf22e266",
+          "expectedTargetDigest": "sha256:afd0c1474b10a2b0bf8b641d127eeda96fbe92a382f70712584597b25ea84fe8",
           "name": "ux-audit",
-          "sourceDigest": "sha256:985bfdfc0a48343f156ef54b3a72a4c848e0d7dbac18ed674929a96802e1391f",
-          "targetDigest": "sha256:2251791c7331d76dc7101e9126937f0ced2ce670d026d70d4c7ee14cdf22e266"
+          "sourceDigest": "sha256:039feb41c489713401b7a9d912dc0d94e043e5049f7c93d2bb2a3a99b12dd589",
+          "targetDigest": "sha256:afd0c1474b10a2b0bf8b641d127eeda96fbe92a382f70712584597b25ea84fe8"
         },
         {
           "expectedTargetDigest": "sha256:e66908d2e69501c949481b9c73028951c76078460587426c080f98c30a1efcf8",
@@ -3553,10 +3553,10 @@
           "targetDigest": "sha256:0248589295398e20fdb7cc740f9d71d261bbaaba985b479acba4e04eaf024e5e"
         },
         {
-          "expectedTargetDigest": "sha256:bb53f1c5488184efeb0c0ab08645002e773d6cf63e96a4058f165f1ad35169df",
+          "expectedTargetDigest": "sha256:87ad995213fef2f91d59ce09c2f729a2685457be1237480127f11331f77d8c1f",
           "name": "ux-audit",
-          "sourceDigest": "sha256:985bfdfc0a48343f156ef54b3a72a4c848e0d7dbac18ed674929a96802e1391f",
-          "targetDigest": "sha256:bb53f1c5488184efeb0c0ab08645002e773d6cf63e96a4058f165f1ad35169df"
+          "sourceDigest": "sha256:039feb41c489713401b7a9d912dc0d94e043e5049f7c93d2bb2a3a99b12dd589",
+          "targetDigest": "sha256:87ad995213fef2f91d59ce09c2f729a2685457be1237480127f11331f77d8c1f"
         },
         {
           "expectedTargetDigest": "sha256:5c5892875a55c6751dabc92e6e1cc0790f8730fecfca5516342c12c9b4bd5223",

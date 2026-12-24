@@ -73,7 +73,7 @@ description: Behavior audit by operating the screen — keyboard, focus, ARIA st
 1. **缺值**:沒有標籤、空陣列、表情符號、超長單字、由右到左的文字,都不當掉、不撐破版面。
 2. **沒有資料**:用 `Empty`,看得出下一步要做什麼。
 3. **載入中**:該讓人繼續打字的欄位不鎖住。連按兩下不會送出兩次,按鈕載入時焦點留在原處(`node_modules/@qijenchen/design-system/src/components/Button/button.spec.md`「loading」)。產品自己畫的載入區塊要有 `aria-busy`(DS 元件自己會加)。
-4. **出錯**:區塊載入失敗用 `<Alert variant="error">` 加重試;欄位填錯用 `<FieldError>`。非同步失敗也要看得到,不能沒反應。整頁載入失敗的版面 DS 還沒決定(`node_modules/@qijenchen/design-system/src/components/Empty/empty.spec.md`「500(載入失敗)的版面尚未定」),遇到就記成規格缺口並問 user。
+4. **出錯**:區塊載入失敗用 `<Alert variant="error">` 加重試;欄位填錯用 `<FieldError>`。非同步失敗也要看得到,不能沒反應。整頁都載入不出來時,用 `Empty` 加「重新載入」,寫法見 `node_modules/@qijenchen/design-system/src/components/Empty/empty.spec.md`「整頁狀態」。
 5. **成功**:看得到結果(提示訊息、行內打勾、狀態改變)。
 6. **變動中的資料**:選項代號重複;已選的項目被刪掉;停用時外部改了值;中途從不受控變成受控(元件規格寫明不支援的除外);超過 50 筆;關掉對話框後非同步才回來。都不當掉、不留舊值。
 
