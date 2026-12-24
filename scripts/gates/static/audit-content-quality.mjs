@@ -3,6 +3,7 @@
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「檢閱器的值須與所選條件及實際顯示的部位一致。」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#規格與範例雙向檢閱 「改名、調整程式排版或改寫文件介紹，不能讓同一示範算兩次。」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「同頁公開範例應有不同名稱與內容。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「說不出，或同元件別的公開頁已經寫過、畫過，就合併。」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「至少一例，不指定 `Default`。」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「總覽必備，其餘依適用性逐章檢閱。」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#三層定位 「一則完整的 `UsageGuidance` 即可。既有分篇須回答至少兩種不同的判斷問題。」
@@ -38,7 +39,7 @@
 /**
  * @gate-contract
  *   保證: Storybook story 的內容品質不漂移 —— 非 anatomy 的序號名、literal Markdown / 反引號、Autodocs 缺說明、
- *         anatomy 顯示名漂移、兩個 CSF 共用 title、複製到剪貼簿的 Toast 用了 success、範例的做法跟規格相反等(下面 Detects 清單逐條),
+ *         anatomy 顯示名漂移、兩個 CSF 共用 title、同一個元件兩頁寫了同一句、複製到剪貼簿的 Toast 用了 success、範例的做法跟規格相反等(下面 Detects 清單逐條),
  *         --check 在 PR 必過跑(2026-11-04 起,原本只在夜間 meta lane)
  *   紅: 注入任一條違規(序號名、literal 反引號、缺 Autodocs 說明、複製類 Toast 寫 success…)→ --check 必須指名該檔並 exit 1;
  *       對照組在 scripts/tests/gates/static/test-audit-content-quality.mjs
@@ -79,11 +80,14 @@
 //         (color.spec.md「文字色 Step 原則」)。
 //      c. 拿主功能(訂單 / 顧客 / 產品 / 商品)當頁籤:要在說明寫「沒有側欄」、用 `size="lg"`、不到 3 個;標題是 ❌ 的反例不算
 //         (tabs.spec.md「何時不用」、sidebar.spec.md「何時不用」)。
+//  12. 同一個元件的兩則公開範例寫了同一句。只看說明(文件頁描述、ExampleSection 的說明、DocText、清單、對照表格子),不看示範資料;
+//      去掉標點空白後 10 字以上、一字不差才算,比整句,也比逗號後面那半句(前半句常是條件,同一個條件可以有兩種結果)。
+//      抓不到的:換個講法說同一件事(靠寫的人照 story-rules.md「範例最高準則」比)、寫在 story 物件外面同檔小元件裡的字。
 //
 // Usage from Stop hook: `node scripts/gates/static/audit-content-quality.mjs --check` (silent if OK, warn if drift).
 
 import { globSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
-import { join, basename } from 'node:path';
+import { join, basename, dirname } from 'node:path';
 import ts from 'typescript';
 import { realMarkers } from '../../lib/real-marker.mjs';
 import { maskComments } from '../../lib/source-comments.mjs';
@@ -616,6 +620,43 @@ function checkReaderStories(file, stories) {
   }
 }
 
+// Detects 12:同一個元件的公開範例,同一句說明寫了兩次(說明見檔頭)
+const EXPLAINING_TAGS = new Set(['DocText', 'li', 'Td', 'ExampleCaption']);
+const toldBefore = new Map(); // 元件資料夾 → Map(去標點的一句 → 第一次寫的那一則)
+function explainingTexts(definition) {
+  const texts = [];
+  const visit = node => {
+    if (ts.isJsxElement(node) && EXPLAINING_TAGS.has(jsxTag(node))) { texts.push(jsxText(node)); return; }
+    if (jsxTag(node) === 'ExampleSection') texts.push(jsxPropText(node, 'description'));
+    if (ts.isPropertyAssignment(node) && propertyName(node) === 'story') texts.push(literalText(node.initializer) ?? '');
+    // 屬性表也有寫成 [[名稱, 型別, 預設, 說明], …] 的
+    if (ts.isArrayLiteralExpression(node) && ts.isArrayLiteralExpression(node.parent)) texts.push(...node.elements.filter(ts.isStringLiteralLike).map(cell => cell.text));
+    ts.forEachChild(node, visit);
+  };
+  visit(definition);
+  return texts;
+}
+function checkRepeatedSentences(file, stories) {
+  const told = toldBefore.get(dirname(file)) ?? new Map();
+  toldBefore.set(dirname(file), told);
+  const page = file.endsWith('.anatomy.stories.tsx') ? '設計規格' : file.endsWith('.principles.stories.tsx') ? '設計原則' : '展示';
+  for (const [exportName, { displayName, definition }] of stories) {
+    if (!definition) continue;
+    const here = `${page}「${displayName ?? exportName}」`;
+    for (const sentence of explainingTexts(definition).join('。').replace(/\s+/gu, '').split(/[。；]/u)) {
+      for (const part of [sentence, ...sentence.split('，').slice(1)]) {
+        const key = part.replace(/[^\p{L}\p{N}]/gu, '');
+        if (key.length < 10 || !/\p{Script=Han}{5}/u.test(key)) continue;
+        const before = told.get(key) ?? here;
+        told.set(key, before);
+        if (before === here) continue;
+        violations.duplicateStories.push({ file, issue: `${before} 與 ${here} 寫了同一句:${part}。留一處;每頁都要的操作提示,抽成同檔共用的一段` });
+        break;
+      }
+    }
+  }
+}
+
 function anatomyRationaleHeader(content) {
   const firstImport = content.search(/^import\s/m);
   const header = content.slice(0, firstImport < 0 ? content.length : firstImport);
@@ -707,7 +748,7 @@ const violations = {
   // === New(2026-04-26 rules-derived audit gap fix)===
   anatomyCanonicalName: [], // anatomy 6-canonical export / 中文顯示名 / omission rationale 漂移
   showcaseRepresentative: [], // showcase 缺任何 reader-facing representative story
-  duplicateStories: [],     // 同頁同名或僅改名複製
+  duplicateStories: [],     // 同頁同名或僅改名複製;同一個元件兩頁寫了同一句(Detects 12)
   showcaseMatrix: [],       // 規格對照表錯放在展示頁
   perSizeSplit: [],         // hasSizes 卻拆 Small/Medium/Large(該放設計規格 SizeMatrix)
   principlesCore: [],       // principles 缺完整 integrated 或 split decision core
@@ -944,6 +985,7 @@ for (const file of walk(STORIES_DIR)) {
   ));
   const readerExports = [...readerStories.keys()];
   checkReaderStories(file, readerStories);
+  checkRepeatedSentences(file, readerStories);
   for (const hit of findCopyToastSuccess(file, content)) violations.copyToastSuccess.push({ file, ...hit });
   for (const hit of findStoryNameIssues(content, !isAnatomy && !isPrinciples)) violations.storyName.push({ file, ...hit });
   for (const m of content.matchAll(HAND_WRITTEN_TABLE_SCROLL)) violations.tableScroll.push({ file, line: content.slice(0, m.index).split('\n').length });
@@ -1325,7 +1367,7 @@ if (violations.showcaseRepresentative.length > 0) {
 }
 
 if (violations.duplicateStories.length > 0) {
-  console.log(`\n[P0] 同頁公開範例重複: ${violations.duplicateStories.length}`);
+  console.log(`\n[P0] 公開範例重複: ${violations.duplicateStories.length}`);
   violations.duplicateStories.slice(0, 10).forEach(v => console.log(`  • ${v.file}: ${v.issue}`));
 }
 

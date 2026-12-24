@@ -589,7 +589,6 @@ export const Accessibility = {
     <TutorialList>
       <li>Tab 依序移到可操作的元件。點標籤可聚焦對應的輸入框，標籤旁的說明與動作可獨立操作。</li>
       <li>Enter 和 Escape 的行為由輸入元件或表單決定。展開選單時，先按 Escape 收起選單。</li>
-      <li>有外框的輸入元件聚焦時，1 px 邊框轉為主色。驗證錯誤時邊框維持錯誤色，關著的下拉類欄位用鍵盤聚焦時，外面多一圈焦點框。唯讀時只在鍵盤聚焦時變色。</li>
       <li>錯誤訊息用 <code>role="alert"</code> 播報。</li>
     </TutorialList>
   ),

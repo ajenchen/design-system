@@ -138,7 +138,7 @@ export const Overview = {
   render: () => (
     <ExampleStack>
       {/* A4:標題 ↔ 說明 2px、標題區 → 內容 loose(ExampleSection);三段之間維持原本的 32 */}
-      <ExampleSection title="結構（Anatomy）" description="依序放置動作圖示、文字、計數及展開箭頭。純圖示按鈕呈正方形，以 aria-label 提供提示。">
+      <ExampleSection title="結構（Anatomy）" description="依序放置動作圖示、文字、計數及展開箭頭。純圖示按鈕呈正方形。">
         <div className="flex gap-8 max-md:flex-wrap">
           {/* Standard layout */}
           <div className="flex flex-col gap-2 items-start">
@@ -787,7 +787,7 @@ export const Accessibility = {
 
       <TutorialList>
         <li>原生按鈕用 Tab 聚焦，按 Enter 或空白鍵執行。鍵盤聚焦時顯示焦點框。</li>
-        <li>純圖示按鈕用 <code>aria-label</code> 說明動作。切換鈕以 <code>aria-pressed</code> 表達開關狀態。</li>
+        <li>純圖示按鈕的名稱寫在 <code>aria-label</code>，滑過或用 Tab 停上去時會顯示。切換鈕以 <code>aria-pressed</code> 表達開關狀態。</li>
         <li>原生 <code>disabled</code> 會跳過 Tab 順序。加上 <code>disabledReason</code> 後改用 <code>aria-disabled</code>，保留焦點以便讀取原因。</li>
         <li>載入時同時設定 <code>aria-disabled</code>、<code>data-disabled-focusable</code> 和 <code>aria-busy</code>，保留焦點且不重複執行。</li>
       </TutorialList>

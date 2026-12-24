@@ -377,7 +377,7 @@ export const Accessibility = {
             <tbody>
               <tr><Td>表格結構</Td><Td>一般模式使用 <code>table</code> 和 <code>cell</code>，試算表模式使用 <code>grid</code> 和 <code>gridcell</code>。兩者都標明列與欄標題。</Td></tr>
               <tr><Td>編輯器名稱</Td><Td>預設使用欄名，例如「數量」。可用 <code>meta.ariaLabel</code> 依列命名，例如「無線耳機數量」。</Td></tr>
-              <tr><Td>選取</Td><Td>勾選框預設讀作「選取此列」或「全選可見列」。選取狀態由勾選框或單選鈕傳達。</Td></tr>
+              <tr><Td>選取</Td><Td>勾選框預設讀作「選取此列」或「全選可見列」。</Td></tr>
               <tr><Td>排序與拖曳</Td><Td>排序變更時播報方向與順位。拖曳列或欄時播報移動位置及結果。</Td></tr>
             </tbody>
           </DocTable>
