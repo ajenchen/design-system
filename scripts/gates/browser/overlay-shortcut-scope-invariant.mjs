@@ -135,6 +135,7 @@ const CASES: Record<string, () => React.ReactNode> = {
     { ...image('d', '廠區空拍.svg', '1600x900'), thumbnailSrc: 'https://media.example.com/96x54/aerial.svg' },
     { ...image('e', '屋頂空拍.svg', '1600x900'), thumbnailSrc: 'https://media.example.com/missing/roof.svg' },
   ]} showFilmstrip aria-label="附件" />,
+  'viewer-thumb-once': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', '1600x900'), image('b', '設備立面圖.svg', 'once-' + Date.now())]} showFilmstrip aria-label="附件" />,
   'viewer-broken-locked': () => <FileViewer defaultOpen allowDownload={false} files={[image('a', '廠區平面圖.svg', 'missing')]} aria-label="附件" />,
 }
 const root = createRoot(document.getElementById('root')!)
@@ -142,11 +143,16 @@ w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; w.__log = []; root.render
 root.render(<p data-harness-ready="">ready</p>)
 `
 
+const askedOnce = new Set()
 /** 圖檔由網址裡的寬高現畫;每次 __show 換新網址 = 一定沒快取(#12 只在沒快取時發生) */
 const mediaPage = async (page) => { page.on('filechooser', () => {}); await page.route('https://media.example.com/**', (route) => {
   const size = new URL(route.request().url()).pathname.split('/')[1]
   if (size === 'pending') return // 一直載入中
   if (size === 'missing') return route.fulfill({ status: 404, body: '' })
+  if (size.startsWith('once-')) { // 第一次抓不到,之後都抓得到
+    const url = route.request().url(), again = askedOnce.has(url); askedOnce.add(url)
+    return again ? route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="100%" height="100%" fill="#888"/></svg>' }) : route.fulfill({ status: 404, body: '' })
+  }
   const [w, h] = size.split('x')
   return route.fulfill({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#888"/></svg>` })
 }) }
@@ -509,6 +515,24 @@ const MEDIA_ROWS = [
     await page.unroute(restored)
     return [after === '/missing/spec.svg|2 / 5:施工規範.pdf', `${before} → ${after}`]
   } },
+  { id: 'viewer-thumb-fails-as-selected', group: 'viewer-thumb-source', show: 'chart-default', what: '縮圖剛好在選到它的同一刻載入失敗 → 照樣重新載入,不留破圖', run: async ({ page }) => {
+    // 先後由這裡決定:React 的失敗處理一跑完,同一個事件裡就點那一張
+    const hit = await page.evaluate(() => new Promise((done) => {
+      const cap = setTimeout(() => stop(false), 10_000)
+      const stop = (ok) => { document.removeEventListener('error', aim, true); clearTimeout(cap); done(ok) }
+      const aim = (e) => {
+        const thumb = e.target.closest?.('[data-thumb-index="1"]')
+        if (thumb) e.target.addEventListener('error', () => { thumb.click(); stop(true) }, { once: true })
+      }
+      document.addEventListener('error', aim, true)
+      window.__show('viewer-thumb-once')
+    }))
+    if (!hit) throw new InstrumentError('第二張縮圖沒有載入失敗,造不出「失敗跟選到同一刻」')
+    await page.waitForFunction(() => document.querySelector('[data-thumb-index="1"] img')?.naturalWidth > 0, null, { timeout: 5_000 }).catch(() => {}) // 留著破圖 = 下面判紅
+    await page.waitForFunction(() => document.querySelector('.react-transform-wrapper img')?.naturalWidth > 0, null, { timeout: 10_000 }).catch(() => { throw new InstrumentError('中間的大圖沒有載入') })
+    const [, thumb] = await strip(page), big = await bigImage(page)
+    return [/^\/once-\d+\/b-\d+\.svg\|2 \/ 2:設備立面圖\.svg$/.test(thumb) && big.startsWith('/once-'), `${thumb};大圖 ${big}`]
+  } },
   { id: 'viewer-image-failed-next', group: 'viewer-failed', show: 'viewer-broken', control: true, what: '對照:失敗後切到下一張 → 圖片與縮放照常', run: async ({ page }) => {
     await failedNotice(page)
     await page.keyboard.press('ArrowRight')
@@ -600,11 +624,11 @@ const MEDIA_MUTANTS = [
   { id: 'viewer-ignores-load-error', group: 'viewer-failed', what: '圖片載入失敗沒有人接(留一張破圖)', file: IMAGE, red: ['viewer-image-failed', 'viewer-image-failed-locked', 'viewer-image-failed-fast'],
     apply: (s) => replaceOnce(s, /onError=\{onLoadError\}/, '') },
   { id: 'viewer-thumb-keeps-broken', group: 'viewer-failed', what: '縮圖載入失敗沒有人接(留一張破圖)', file: VIEWER, red: ['viewer-thumb-failed'],
-    apply: (s) => replaceOnce(s, /onError=\{\(\) => setFailedUrls[^\n]*\}/, '') },
+    apply: (s) => replaceOnce(s, /onError=\{\(\) => setLoads[^\n]*\}/, '') },
   { id: 'viewer-failure-cleared-late', group: 'viewer-failed', what: '清掉上一張的失敗改回一般 effect(把這一張剛記下的失敗也清掉)', file: VIEWER, red: ['viewer-image-failed-fast'],
     apply: (s) => replaceOnce(s, /React\.useLayoutEffect\(\(\) => setFailedUrl\(null\)/, 'React.useEffect(() => setFailedUrl(null)') },
   { id: 'viewer-thumb-stays-failed', group: 'viewer-failed', what: '再選到時縮圖不重新載入', file: VIEWER, red: ['viewer-image-recovers'],
-    apply: (s) => replaceOnce(s, /activeSrc !== undefined && urls\.has\(activeSrc\)/, 'false') },
+    apply: (s) => replaceOnce(s, /return last\?\.failed \?/, 'return false ?') },
   { id: 'viewer-thumb-own-look', group: 'viewer-failed', what: '載入失敗的縮圖自成一種樣子(圖示比較小)', file: VIEWER, red: ['viewer-thumb-failed'],
     apply: (s) => replaceOnce(s, /size=\{THUMB_ICON_SIZE\}/, 'size={failed ? 16 : THUMB_ICON_SIZE}') },
   { id: 'viewer-thumb-scaled', group: 'viewer-failed', what: '縮圖的圖示照頭像的比例跟著縮圖放大(64 × 0.6)', file: VIEWER, red: ['viewer-thumb-failed'],
@@ -632,11 +656,13 @@ const MEDIA_MUTANTS = [
   { id: 'viewer-thumb-source-images-only', group: 'viewer-thumb-source', what: '只有圖片檔才用給的縮圖', file: VIEWER, red: ['viewer-thumb-source', 'viewer-thumb-source-recovers'],
     apply: (s) => replaceOnce(s, /file\.thumbnailSrc \|\| \(canRenderImage\(file\) \? file\.url : undefined\)/, '(canRenderImage(file) ? file.thumbnailSrc || file.url : undefined)') },
   { id: 'viewer-thumb-source-falls-back', group: 'viewer-thumb-source', what: '給的縮圖載入失敗又去抓原圖', file: VIEWER, red: ['viewer-thumb-source'],
-    apply: (s) => replaceOnce(s, /const src = thumbSource\(file\)/, "const src = canRenderImage(file) && failedUrls.has(file.thumbnailSrc ?? '') ? file.url : thumbSource(file)") },
+    apply: (s) => replaceOnce(s, /const src = thumbSource\(file\)/, "const src = canRenderImage(file) && loads.get(file.thumbnailSrc ?? '')?.failed ? file.url : thumbSource(file)") },
   { id: 'viewer-thumb-source-says-failed', group: 'viewer-thumb-source', what: '給的縮圖載入失敗,讀屏說成檔案載入失敗', file: VIEWER, red: ['viewer-thumb-source'],
     apply: (s) => replaceOnce(s, /failed && src === file\.url \?/, 'failed ?') },
   { id: 'viewer-thumb-source-stays-failed', group: 'viewer-thumb-source', what: '再選到時只重抓原圖,不重抓給的縮圖', file: VIEWER, red: ['viewer-thumb-source-recovers'],
     apply: (s) => replaceOnce(s, /thumbSource\(files\[activeIndex\]\)/, 'files[activeIndex]?.url') },
+  { id: 'viewer-thumb-keeps-same-img', group: 'viewer-thumb-source', what: '重新載入時不換掉壞掉的那張 <img>', file: VIEWER, red: ['viewer-thumb-fails-as-selected'],
+    apply: (s) => replaceOnce(s, /key=\{`\$\{src\} \$\{retries\}`\}/, 'key={src}') },
   { id: 'viewer-failed-always-download', group: 'viewer-failed', what: '沒有下載鈕也叫人下載', file: VIEWER, red: ['viewer-image-failed-locked'],
     apply: (s) => replaceOnce(s, /allowDownload \? labels\.imageLoadFailed : labels\.imageLoadFailedNoDownload/, 'labels.imageLoadFailed') },
   { id: 'viewer-white-main-missing', group: 'viewer-white', what: '大圖後面沒有墊白', file: IMAGE, red: ['viewer-image-white'],
