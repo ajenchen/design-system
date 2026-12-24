@@ -170,12 +170,13 @@ export const hasNotes = (graph: Flow) => Object.values(graph.nodes).some((node) 
 // The strip above a frame that holds its counter-scaled title.
 const titleHeight = 51
 // Labels counter-scale up to this ratio, so reserve their largest height.
-// They wrap at 140px on narrow canvases. Wide glyphs take about twice the
-// room of a Latin letter.
+// They wrap at 140px on narrow canvases, which leaves 104px beside the arrow.
+// On wide canvases there is no arrow: a way forward leaves 76px, a way back to
+// the main route 126px. Wide glyphs take about twice the room of a Latin letter.
 export const maxLabelScale = 2.35
-export function labelHeight(action = '') {
-  const text = Array.from(action).reduce((sum, c) => sum + (c.codePointAt(0)! > 0x2e7f ? 13 : 7.5), 36)
-  return (text > 140 ? 46 : 28) * maxLabelScale
+export function labelHeight(action = '', room = 104) {
+  const text = Array.from(action).reduce((sum, c) => sum + (c.codePointAt(0)! > 0x2e7f ? 13 : 7.5), 0)
+  return (text > room ? 46 : 28) * maxLabelScale
 }
 
 export function scene(
@@ -285,7 +286,7 @@ export function scene(
     for (const p of every) {
       if (p.kind !== 'resume' && p.kind !== 'go') continue
       const last = lastOf.get(pairKey(p))
-      const half = labelHeight(actionOf(p)) / 2
+      const half = labelHeight(actionOf(p), p.kind === 'go' ? 76 : 126) / 2
       const drop = last ? last.bottom + half : 0
       const own = { lane: last ? last.lane + 1 : 0, drop, bottom: drop + half }
       lastOf.set(pairKey(p), own)
@@ -393,7 +394,7 @@ export function scene(
         ' H ' +
         tx
     } else if (p.kind === 'resume') {
-      // Labels are at most 96px wide. Step right far enough to pass them.
+      // Step right far enough to pass a short label.
       const { lane, drop } = dropOf.get(laneKey(p))!
       const tx = dst.x + Math.min(w * 0.5 + 56 * lane, w - 14),
         ty = dst.y + h
