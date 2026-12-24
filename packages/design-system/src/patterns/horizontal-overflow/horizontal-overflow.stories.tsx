@@ -1,18 +1,10 @@
-// @story-baseline: components/Tabs/tabs.stories.tsx#OverflowMenu — scroll / menu 兩模式的正式 consumer 視覺基準;本頁只組 scroll 模式(horizontal-overflow.spec.md「典型 scroll 模式組裝」);menu 模式的畫面看 Tabs
+// @story-baseline: components/Chip/chip.principles.stories.tsx#LayoutRule — 本頁直接放 ChipGroup 的捲動模式;選單模式的畫面看 Chip 與 Tabs
 //
-// Internal Pattern 參照 story。本 module 是「樂高」utility primitives(非組裝好的 UI 元件):
-// Tabs / ChipGroup / FileViewer filmstrip 等 consumer 自組 outer wrapper,
-// overflow affordance(scroll arrows / menu trigger / fade mask)一律從這裡取用。
-// 本頁給 DS contributor 看 primitive 的組裝方式與 canonical 規則。
+// Internal Pattern 參照 story。這個 module 只有零件(偵測邊緣、淡出、箭頭、選單鈕),自己沒有畫面;
+// 用捲動模式的真元件是 Tabs、ChipGroup、FileViewer 縮圖列,所以範例放真元件,不另外手畫一排卡片。組法看 horizontal-overflow.spec.md「典型 scroll 模式組裝」。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, waitFor, within } from 'storybook/test'
-import {
-  useScrollEdges,
-  useScrollByPage,
-  buildFadeMask,
-  ARROW_BUTTON_WIDTH_CSS,
-  OverflowScrollArrow,
-} from './horizontal-overflow'
+import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { ExampleSection, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -25,53 +17,15 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-/** 簡報頁面縮圖(對標 FileViewer filmstrip consumer 場景) */
-const SLIDE_TITLES = [
-  '封面', '議程', '年度目標回顧', 'Q2 營收摘要', '客戶成長曲線',
-  '產品線更新', '競品分析', '人力規劃', '風險與對策', '下一步行動',
-]
+const CASE_TYPES = ['帳號登入', '付款失敗', '退款申請', '物流延遲', '商品瑕疵', '發票開立', '訂單修改', '會員權益', '系統錯誤', '合作洽詢']
 
-/** 典型 scroll 模式組裝(抄 spec「典型 scroll 模式組裝」):
- *  useScrollEdges 偵測邊緣 → buildFadeMask 算漸變 → OverflowScrollArrow 疊在容器兩端。 */
-function FilmstripScrollDemo() {
-  const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
-  const scrollByPage = useScrollByPage(scrollRef)
-  const maskImage = buildFadeMask({
-    canScroll,
-    atStart,
-    atEnd,
-    reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS,
-  })
-
+/** 客服案件清單上方的篩選列:高度固定只能排一行,放不下就捲動 */
+function CaseTypeFilter() {
   return (
-    <div className="relative w-[480px] max-w-full">
-      <div
-        ref={scrollRef}
-        tabIndex={0}
-        aria-label="簡報頁面縮圖"
-        className="overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={{ maskImage, WebkitMaskImage: maskImage }}
-      >
-        {/* @layout-space-magic-ok: 膠片列上下 4px(給縮圖焦點框空間)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-        <div className="flex w-fit gap-[var(--layout-space-tight)] py-1">
-          {SLIDE_TITLES.map((title, i) => (
-            <div
-              key={title}
-              // @layout-space-magic-ok: 產品畫面裡 96×64 的縮圖,不是範例框的內距(複查 2026-12-22)
-              className="flex h-16 w-24 shrink-0 flex-col justify-between rounded-md border border-border bg-surface p-2"
-            >
-              <span className="truncate text-caption text-foreground">{title}</span>
-              <span className="text-footnote text-fg-muted">第 {i + 1} 頁</span>
-            </div>
-          ))}
-        </div>
-      </div>
-      {!atStart && canScroll && (
-        <OverflowScrollArrow direction="left" onClick={() => scrollByPage('left')} />
-      )}
-      {!atEnd && canScroll && (
-        <OverflowScrollArrow direction="right" onClick={() => scrollByPage('right')} />
-      )}
+    <div className="max-w-[480px]">
+      <ChipGroup type="multiple" layout="scroll" aria-label="問題類型">
+        {CASE_TYPES.map((label) => <Chip key={label} value={label}>{label}</Chip>)}
+      </ChipGroup>
     </div>
   )
 }
@@ -80,9 +34,9 @@ export const ScrollMode: Story = {
   name: '捲動模式',
   render: () => (
     <ExampleSection
-      description={<>淡出的邊緣表示還有縮圖。按箭頭捲動約八成寬度，到底後該側箭頭消失。要讓人直接跳到某一項，改放 <code>OverflowMenuTriggerButton</code> 開選單，兩種做法看 <StoryLink kind="Design System/Components/Tabs/展示" name="放不下時用選單或捲動">Tabs 的對照</StoryLink>。產品頁直接用 Tabs 或 Chip，不必自己組。</>}
+      description={<>客服案件依問題類型篩選，一列放不下。淡出的邊緣表示那一側還有選項。按箭頭捲動約八成寬度，到底後該側箭頭消失。要讓人直接跳到某一項，改放 <code>OverflowMenuTriggerButton</code> 開選單，兩種做法看 <StoryLink kind="Design System/Components/Tabs/展示" name="放不下時用選單或捲動">Tabs 的對照</StoryLink>。產品頁直接用 Tabs 或 Chip，不必自己組。</>}
     >
-      <div className="max-w-[480px]"><FilmstripScrollDemo /></div>
+      <CaseTypeFilter />
     </ExampleSection>
   ),
 }
@@ -97,7 +51,7 @@ export const ArrowUnmountHandsOffFocus: Story = {
   tags: ['test-only'],
   // @example-basis: packages/design-system/ds-canonical/rules/story-rules.md「示範時的焦點」段:「滑鼠移過 / 鍵盤聚焦、焦點鎖、焦點接力、play 裡明寫 `.focus()` 或 `userEvent.keyboard`」
   parameters: { demoFocus: 'keep' },
-  render: () => <FilmstripScrollDemo />,
+  render: () => <CaseTypeFilter />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     // 容器的標記由 useScrollEdges 的 effect 在掛載後才寫上;慢的 runner 上 play 可能先於 passive effect 跑到,
