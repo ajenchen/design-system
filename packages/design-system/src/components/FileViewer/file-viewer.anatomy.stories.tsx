@@ -255,6 +255,15 @@ export const ColorMatrix: Story = {
                   <Td>檢視區透明，圖片周圍可見下層遮罩。</Td>
                 </tr>
                 <tr>
+                  <Td>圖片後面</Td>
+                  <Td>
+                    <div data-theme="light" className="w-fit rounded-md bg-surface text-foreground">
+                      <TokenCell token="--surface" display='data-theme="light" bg-surface' />
+                    </div>
+                  </Td>
+                  <Td>背景透明的圖墊白底，深色線條才看得到。縮圖也一樣。</Td>
+                </tr>
+                <tr>
                   <Td>看不到內容時的檢視區</Td>
                   <Td>
                     <TokenCell token="--surface-raised" display="bg-surface-raised" />

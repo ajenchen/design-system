@@ -174,6 +174,7 @@ registerFileRenderer({
 - 消費 `react-zoom-pan-pinch`(zoom + pan 行為 primitive,無 UI)；DS 自己擁有 toolbar、倍率顯示與 fit policy
 - **圖 render 走 natural size**(不 object-contain):transform scale 管實際顯示大小;避免 CSS pre-scale 跟 transform scale 雙重縮放導致 fit-to-* 算法混淆
 - **onLoad 自動 fit-to-page**:取寬、高比例較小的那個當倍率,透過 `onZoomChange` 回報 shell 顯示真實倍率(例:40%);先看見完整內容,不是固定 100%。**邊界**:倍率最小 10%,更大的圖仍會溢出;倍率捨去到整數,留約 1% 空隙保持上下左右對稱(`image-renderer.tsx` `clampToPct`)
+- **圖片後面墊白底**(`data-theme="light"` 的 `bg-surface`),大圖與縮圖列的縮圖都墊:背景透明的圖多半畫給白紙看,深色線條直接放在深色底上會看不到(user 2026-12-24「左邊還不錯啊」,看的是「底照舊、圖後面墊白底」)。圖片載入後才墊,載入中不會先閃一塊白;不透明的照片看不出差別。代價:背景透明、線條是白色的圖會看不清楚
 - **zoom = 100% 語義 = natural pixel size**(使用者說「放到 100%」預期看到的是原圖每一個像素),不是 CSS-contained 的 fit scale
 - Scroll wheel 縮放;圖片超出檢視區時可拖曳 pan
 - **滑鼠滾一格約 3%**(原 10% 在連續滾動時跳幅過大);觸控板的小步照捲動量等比變小。套件的 `wheel.step` 會乘上這一下的捲動量(一格 = 100),所以寫 `step: 0.0003`,寫成 `0.03` 一格會從 83% 跳到 383%;`smooth` 不關,關了觸控板每個小步都算一整格

@@ -667,6 +667,7 @@ const THUMB_SIZE = 64 // px, 固定
 // (files=prop / activeIndex=primitive / onSelect=setIndex useCallback / labels=useMemo)→ memo 真命中。
 const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, labels }: FilmstripProps) {
   const [failedUrls, setFailedUrls] = React.useState<ReadonlySet<string>>(() => new Set())
+  const [loadedUrls, setLoadedUrls] = React.useState<ReadonlySet<string>>(() => new Set())
   // 選到的那張重新載入,跟大圖一致(網路恢復後切回來,大圖與縮圖一起好);用 layout effect 的理由同 ImageOrFailure
   const activeUrl = files[activeIndex]?.url
   React.useLayoutEffect(() => {
@@ -774,8 +775,11 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
                     src={file.url}
                     alt=""
                     aria-hidden
-                    className="w-full h-full object-cover"
+                    // 跟大圖同一個白底,也是載入後才墊(image-renderer.tsx)
+                    data-theme="light"
+                    className={cn('w-full h-full object-cover', loadedUrls.has(file.url) && 'bg-surface')}
                     draggable={false}
+                    onLoad={() => setLoadedUrls((urls) => new Set(urls).add(file.url))}
                     onError={() => setFailedUrls((urls) => new Set(urls).add(file.url))}
                   />
                 ) : (

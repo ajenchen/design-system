@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { cn } from '@/lib/utils'
 import {
   TransformWrapper,
   TransformComponent,
@@ -292,7 +293,9 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
             // 內容範圍:點在圖片上不關檢視器、點圖片外的暗色處才關(file-viewer.spec.md「內容範圍」)
             data-file-content=""
             // natural size(**不走 object-contain**)— transform scale 管實際顯示大小
-            className="max-w-none max-h-none select-none"
+            // 圖後面墊白底:透明背景的圖,深色線條才看得到(file-viewer.spec.md「ImageRenderer 規則」)。載入後才墊,不先閃一塊白
+            data-theme="light"
+            className={cn('max-w-none max-h-none select-none', loaded && 'bg-surface')}
             style={{ pointerEvents: 'none' }}
           />
         </TransformComponent>
