@@ -847,6 +847,11 @@
           "note": "對話框 / 側板 / 浮層頁尾的取消、返回、關閉鈕明寫 tertiary 以外的 variant(沒寫 variant 不擋;BL-712)"
         },
         {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C37 「更多」鈕畫了框",
+          "note": "只有三點圖示的「更多」鈕明寫 primary / secondary / tertiary(規格一律無框;沒寫 variant、有字的不擋;BL-997)"
+        },
+        {
           "kind": "step",
           "ref": "lint:imports",
           "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
