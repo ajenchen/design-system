@@ -839,7 +839,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "469003ea78f591ad446db16cf21a23db2cea03aa9e489f9ba4f444475c6b6f79",
+      "sha256": "d34836eddf3340a492ba706790d5bc940be6e054fd37d471cb120a810d3aad7b",
       "source": "providers/codex/skills/product-ui-audit",
       "classification": null,
       "destination": null
@@ -2759,7 +2759,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "469003ea78f591ad446db16cf21a23db2cea03aa9e489f9ba4f444475c6b6f79",
+      "sha256": "d34836eddf3340a492ba706790d5bc940be6e054fd37d471cb120a810d3aad7b",
       "source": "skills/product-ui-audit/references/audit-checks.md",
       "classification": null,
       "destination": null
@@ -3735,7 +3735,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "469003ea78f591ad446db16cf21a23db2cea03aa9e489f9ba4f444475c6b6f79",
+      "sha256": "d34836eddf3340a492ba706790d5bc940be6e054fd37d471cb120a810d3aad7b",
       "source": "skills/product-ui-audit/references/audit-checks.md",
       "classification": null,
       "destination": null
@@ -3895,7 +3895,7 @@
     {
       "schemaVersion": 1,
       "file": "references/story-baseline-registry.json",
-      "sha256": "44ae5688b4d27ff28a877e90b5047b36d91bb9e55253f8f4daedcbcbaed812c3",
+      "sha256": "d2638e6fcf587010cf5d6d0726531d46b67c392218ba359f1e9826f698bb9d36",
       "source": "packages/design-system/ds-canonical/references/story-baseline-registry.json",
       "classification": null,
       "destination": null
@@ -4783,7 +4783,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-ui-audit/references/audit-checks.md",
-      "sha256": "469003ea78f591ad446db16cf21a23db2cea03aa9e489f9ba4f444475c6b6f79",
+      "sha256": "d34836eddf3340a492ba706790d5bc940be6e054fd37d471cb120a810d3aad7b",
       "source": null,
       "classification": null,
       "destination": null

@@ -226,7 +226,7 @@ Slider 沒有獨立的 `readOnly` prop;放進 `<Field mode="readonly">` 或 `<Fi
 
 ## 常見誤解
 
-- 「兩個選項可以用 Range mode」——錯。Range 是連續值區間(value = [start, end]),二元 / 布林選擇用 Switch / SegmentedControl
+- 「兩個選項可以用 Range mode」——錯。Range 是連續值區間(value = [start, end]);兩個選項挑一個、一件事的是 / 否照 `../Checkbox/checkbox.spec.md`「該用哪一個」
 
 ---
 

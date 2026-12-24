@@ -5,6 +5,7 @@ import {
   Folder, FileText, Plus, MoreVertical,
   User, LogOut, Settings, StarOff,
   Mail, Calendar, RefreshCw,
+  type LucideIcon,
 } from 'lucide-react'
 import {
   SidebarProvider,
@@ -323,12 +324,10 @@ const FILE_VERSIONS: Record<string, FileVersionRow[]> = {
  * 所以 pt = loose(md 16 / lg 24),四邊同為 loose。
  * 閘 `scripts/gates/browser/header-first-gap-invariant.mjs`(2026-11-10 前兩處誤寫 tight —— 抄當時的 TableSection(第一個是區段標題 = element = tight)沒依第一個東西的角色重推規則 2)。
  */
-function ProjectTreeView({ id }: { id: string }) {
-  const node = PROJECTS_TREE.flatMap((p) => [p, ...(p.children ?? [])]).find((n) => n.id === id)
-  if (!node) return null
-  if (node.icon === Folder) return <MainTable label={`${node.label} 裡的檔案`} columns={FILE_COLUMNS} data={FOLDER_FILES[id] ?? []} />
+function ProjectTreeView({ node }: { node: ProjectNode }) {
+  if (node.icon === Folder) return <MainTable label={`${node.label} 裡的檔案`} columns={FILE_COLUMNS} data={FOLDER_FILES[node.id] ?? []} />
   // 樹上唯一的檔案是 README.md(iOS / Android 是 Mobile App 底下的平台資料夾,見 PROJECTS_TREE)
-  return <MainTable label={`${node.label} 的版本紀錄`} columns={FILE_VERSION_COLUMNS} data={FILE_VERSIONS[id] ?? []} />
+  return <MainTable label={`${node.label} 的版本紀錄`} columns={FILE_VERSION_COLUMNS} data={FILE_VERSIONS[node.id] ?? []} />
 }
 
 // ── 1. 完整佈局(icon 收合模式,預設推薦)────────────────────────────────
@@ -434,9 +433,10 @@ const PROJECTS_SEED: { id: string; label: string; children?: { id: string; label
   { id: 'notify', label: '支付失敗通知' },
 ]
 const PROJECTS_BACKLOG = ['會員等級重算', '發票寄送']
+// 只給量測閘用(test-only):量不可收合群組的加號、未讀數與主區跟著選到的專案換。給人看的加號與未讀數在「混合內容」。
 export const GroupAction: Story = {
   name: '新增專案與未讀數',
-  parameters: { docs: { description: { story: '按「所有專案」旁的加號，清單會新增一筆專案。專案底下可以再放子專案，所以用樹狀清單。未讀數只標在 Inbox，其他列不放。收合側欄時，未讀數和整組專案一起隱藏。' } } },
+  tags: ['test-only'],
   render: function GroupActionStory() {
     const [activeId, setActiveId] = React.useState<string>('checkout')
     const [projects, setProjects] = React.useState(PROJECTS_SEED)
@@ -539,7 +539,7 @@ export const LongGroupTitles: Story = {
 // ── 1c. 收件匣未讀數(SidebarMenuBadge)──────────────────────────────────
 // 側欄只有「要你處理的未讀」標數量,其他列不放(sidebar.spec.md「側欄的數量徽章」)。level 照 badge.spec.md「選 level 的流程」:未讀 = 有感影響的待辦 → high。
 // 徽章是列鈕的同層兄弟、不在按鈕裡,所以數字併進列鈕的讀屏名、徽章本身 aria-hidden(badge.spec.md「aria-label 模式」:由父層整合主內容 + 計數,不念兩次)。
-// 只給量測閘用(test-only):scripts/gates/browser/sidebar-main-follows-selection-invariant.mjs 量「點專案、點導覽,主區跟著換」。給人看的未讀數在「新增專案與未讀數」。
+// 只給量測閘用(test-only):scripts/gates/browser/sidebar-main-follows-selection-invariant.mjs 量「點專案、點導覽,主區跟著換」。給人看的未讀數在「混合內容」。
 export const NavCountBadge: Story = {
   name: '收件匣未讀數',
   tags: ['test-only'],
@@ -660,7 +660,7 @@ export const NavBadgeTruncationProbe: Story = {
 
 // ── 2. 混合內容(SidebarMenu + TreeView)─────────────────────────────────
 
-const PROJECTS_TREE = [
+const PROJECTS_TREE: ProjectNode[] = [
   { id: 'web', label: 'Web App', icon: Folder, children: [
     { id: 'frontend', label: 'frontend', icon: Folder },
     { id: 'backend', label: 'backend', icon: Folder },
@@ -683,7 +683,8 @@ const FAVORITES_SEED = [
   { id: 'fav-reconcile', label: '對帳批次' },
   { id: 'fav-notify', label: '支付失敗通知' },
 ]
-const treeLabel = (id: string) => PROJECTS_TREE.flatMap((p) => [p, ...(p.children ?? [])]).find((n) => n.id === id)?.label
+type ProjectNode = { id: string; label: string; icon: LucideIcon; children?: ProjectNode[] }
+const findProject = (projects: ProjectNode[], id: string) => projects.flatMap((p) => [p, ...(p.children ?? [])]).find((n) => n.id === id)
 
 /** 收藏列的兩顆動作鈕(寫法同 TreeView 展示的 DocRowActions:⋯ = 真的 DropdownMenu、＋ = 宣告式行內動作):
  *  「更多動作 → 取消收藏」把這一列拿掉;「新增」在這個專案新增一筆議題(Toast 回報,同 UD-B26「送出跳 Toast」)。 */
@@ -712,7 +713,7 @@ function FavoriteRowActions({ project, onUnfavorite, menuOpen = false }: { proje
 
 export const MixedContent: Story = {
   name: '混合內容',
-  parameters: { docs: { description: { story: '先選下方專案，再切到上方的 Inbox。底色只標示目前頁面。收合側欄後，專案樹會隱藏。' } } },
+  parameters: { docs: { description: { story: '先選下方專案，再切到上方的 Inbox。底色只標示目前頁面。按「Projects」旁的加號，清單最上面會多一個專案。未讀數只標在 Inbox，其他列不放。收合側欄後，專案樹和未讀數會隱藏。' } } },
   // openMenu 只有檔尾兩則 test-only 快照會給;這一則不給 = 選單都關著
   render: ({ openMenu }: { openMenu?: string }) => {
     // 單一 active state 跨整個 sidebar——SidebarProvider 內建 single-selection,
@@ -720,10 +721,19 @@ export const MixedContent: Story = {
     // TreeView 的 selectedIds 需要手動同步(TreeView 有自己的 selection state)。
     const [activeId, setActiveId] = React.useState<string>('frontend')
     const isInMainNav = MAIN_NAV.some((n) => n.id === activeId)
-    // Show-more 展示:預設只顯示前 2 個 project,點「查看更多」展開全部
+    // Show-more 展示:預設只顯示前 2 個 project,點「查看更多」展開全部。剛建立的放最上面、不算進那 2 個,按完就看得到
     const [showAllProjects, setShowAllProjects] = React.useState(false)
-    const visibleProjects = showAllProjects ? PROJECTS_TREE : PROJECTS_TREE.slice(0, 2)
+    const [createdProjects, setCreatedProjects] = React.useState<ProjectNode[]>([])
+    const visibleProjects = [...createdProjects, ...(showAllProjects ? PROJECTS_TREE : PROJECTS_TREE.slice(0, 2))]
     const remainingCount = PROJECTS_TREE.length - 2
+    const currentProject = findProject([...createdProjects, ...PROJECTS_TREE], activeId)
+    // 群組收著時按「建立專案」也要看得到結果 → 一併展開
+    const [projectsOpen, setProjectsOpen] = React.useState(true)
+    const createProject = () => {
+      const n = createdProjects.length + 1
+      setCreatedProjects([{ id: `new-project-${n}`, label: n === 1 ? 'New project' : `New project ${n}`, icon: Folder }, ...createdProjects])
+      setProjectsOpen(true)
+    }
     const [favorites, setFavorites] = React.useState(FAVORITES_SEED)
     const [showArchived, setShowArchived] = React.useState(true)
     const currentFavorite = favorites.find((x) => x.id === activeId)
@@ -754,6 +764,8 @@ export const MixedContent: Story = {
             <SidebarGroup>
               <SidebarGroupContent>
                 <SidebarMenu>
+                  {/* 側欄只有「要你處理的未讀」標數量,其他列不放(sidebar.spec.md「側欄的數量徽章」)。徽章是列鈕的同層兄弟、不在按鈕裡,
+                      所以數字併進列鈕的讀屏名、徽章本身 aria-hidden(badge.spec.md「aria-label 模式」) */}
                   {MAIN_NAV.map((item) => (
                     <SidebarMenuItem key={item.id}>
                       <SidebarMenuButton
@@ -761,9 +773,11 @@ export const MixedContent: Story = {
                         ref={item.id === 'inbox' ? inboxRef : undefined}
                         startIcon={item.icon}
                         tooltip={item.label}
+                        aria-label={item.id === 'inbox' ? 'Inbox, 12 unread' : undefined}
                       >
                         {item.label}
                       </SidebarMenuButton>
+                      {item.id === 'inbox' && <SidebarMenuBadge count={12} max={99} variant="high" aria-hidden />}
                     </SidebarMenuItem>
                   ))}
                 </SidebarMenu>
@@ -774,9 +788,11 @@ export const MixedContent: Story = {
                 `collapsible` 讓整個 group 可收合——label 尾端自動加 chevron button 作為
                 Collapsible.Trigger(label 本身維持 presentation div,不升格為 button),
                 content 用 Radix Collapsible 包起來。
-                群組之間的分隔線由 SidebarGroup 的 [&+&]:before 自動處理。 */}
-            <SidebarGroup collapsible value="projects" className="group-data-[collapsible=icon]:hidden">
+                群組之間的分隔線由 SidebarGroup 的 [&+&]:before 自動處理。
+                標題右邊的加號 = 這一組的「新增一筆」,跟收合箭頭並排(sidebar.spec.md「行內動作的命中區 = 懸停底色」)。 */}
+            <SidebarGroup collapsible value="projects" open={projectsOpen} onOpenChange={setProjectsOpen} className="group-data-[collapsible=icon]:hidden">
               <SidebarGroupLabel>Projects</SidebarGroupLabel>
+              <SidebarGroupAction icon={Plus} aria-label="建立專案" onClick={createProject} />
               <SidebarGroupContent>
                 <TreeView
                   aria-label="Projects"
@@ -860,10 +876,10 @@ export const MixedContent: Story = {
           </SidebarFooter>
         </Sidebar>
 
-        <PageContent title={(isInMainNav ? navLabel(activeId) : treeLabel(activeId) ?? favorites.find((x) => x.id === activeId)?.label) ?? ''}>
+        <PageContent title={(isInMainNav ? navLabel(activeId) : (currentProject ?? currentFavorite)?.label) ?? ''}>
           {isInMainNav ? <PendingIssuesView />
             : currentFavorite ? <ProjectIssuesView project={currentFavorite.label} />
-            : <ProjectTreeView id={activeId} />}
+            : currentProject && <ProjectTreeView node={currentProject} />}
         </PageContent>
         <Toaster />
       </SidebarProvider>

@@ -1,7 +1,7 @@
 // @anatomy-rationale:(依據 packages/design-system/src/components/WidthContainer/width-container.spec.md;2026-12-23 複查)
 //   ColorMatrix N/A — WidthContainer 本身不畫任何東西(沒有底色、邊框),沒有 color token。
 //   SizeMatrix N/A — 唯一的尺寸是使用端給的 maxWidth 數字,loose 跟密度走;不是元件檔位。
-//   Inspector N/A — 能調的只有使用端給的 maxWidth;寬於 / 等於 / 窄於門檻與不設上限,在展示頁「切換區塊寬度」操作,不放兩份。
+//   Inspector N/A — 能調的只有使用端給的 maxWidth;寬於 / 窄於上限與不設上限,在展示頁「切換區塊寬度」操作,不放兩份。
 //   StateBehavior N/A — 非互動容器,沒有 hover / focus / active / disabled。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { PANEL_WIDTH, Region, THRESHOLD_WIDTH } from './_region'

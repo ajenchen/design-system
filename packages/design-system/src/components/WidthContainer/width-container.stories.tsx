@@ -1,7 +1,8 @@
+// @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#ExtraLargeSettings (超大對話框的內容排法)
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { WidthContainer } from './width-container'
-import { PANEL_WIDTH, Region, THRESHOLD_WIDTH } from './_region'
+import { PANEL_WIDTH, Region } from './_region'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetBody, SheetFooter, SheetClose } from '@/design-system/components/Sheet/sheet'
@@ -34,23 +35,22 @@ const TIMEZONE_OPTIONS: SelectOption[] = [
 
 // ── 切換區塊寬度 ──────────────────────────────────────────────────────────────
 // 同一張表單、同一個上限,只換外面那一塊的寬:哪裡置中、哪裡跟著縮、不包這一層會怎樣,在同一格看完。
+// 剛好等於門檻與量到的數字是給檢查看的,住設計規格「寬窄對照」(test-only),這裡不放。
 const REGION_PRESETS = [
-  { key: 'panel', label: '面板 360', width: PANEL_WIDTH, maxWidth: 480 },
-  { key: 'threshold', label: '剛好門檻', width: THRESHOLD_WIDTH, maxWidth: 480 },
-  { key: 'main', label: '主區 800', width: '800px', maxWidth: 480 },
+  { key: 'main', label: '主區', width: '800px', maxWidth: 480 },
+  { key: 'panel', label: '右側面板', width: PANEL_WIDTH, maxWidth: 480 },
   { key: 'unlimited', label: '不設上限', width: '800px', maxWidth: null },
 ]
 
 function RegionWidthDemo() {
   const [preset, setPreset] = React.useState('main')
-  const current = REGION_PRESETS.find((p) => p.key === preset) ?? REGION_PRESETS[2]
+  const current = REGION_PRESETS.find((p) => p.key === preset) ?? REGION_PRESETS[0]
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       <SegmentedControl size="sm" aria-label="區塊寬" value={preset} onValueChange={setPreset}>
         {REGION_PRESETS.map((p) => <SegmentedControlItem key={p.key} value={p.key}>{p.label}</SegmentedControlItem>)}
       </SegmentedControl>
-      {/* key:兩個 800 同寬,換選項時要重新掛上,量到的數字才會更新 */}
-      <Region key={current.key} width={current.width} maxWidth={current.maxWidth}>{current.label}</Region>
+      <Region width={current.width} maxWidth={current.maxWidth} measured={false} />
     </div>
   )
 }
@@ -59,7 +59,7 @@ export const SwitchRegionWidth: Story = {
   name: '切換區塊寬度',
   parameters: {
     layout: 'padded',
-    docs: { description: { story: '表單上限為 480px。主區較寬時，多出的空間左右平分。面板較窄時，表單跟著縮，兩側內距不變。切到「剛好門檻」後改變密度，觀察兩側內距如何影響容器所需的最小寬度。切到「不設上限」，800px 寬的主區裡，表單會用滿兩側內距之間的空間。虛線框左右各占 1px，量測值已扣除框線。' } },
+    docs: { description: { story: '虛線框是內容區的邊，表單上限為 480px。主區較寬，多出的空間左右平分。右側面板較窄，表單跟著縮，兩側內距不變。切到「不設上限」，表單會用滿主區兩側內距之間的空間。' } },
   },
   render: () => <RegionWidthDemo />,
 }

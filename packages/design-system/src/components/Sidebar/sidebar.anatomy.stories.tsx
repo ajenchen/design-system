@@ -429,7 +429,7 @@ export const ColorMatrix: Story = {
         <div className="border border-border rounded-md p-[var(--layout-space-loose)] bg-surface max-w-md">
           <SidebarProvider style={{ minHeight: 'auto' }}>
             <div className="flex flex-col w-full">
-              {/* 頻道只有一層,不會再放子頻道 → 一般選單(sidebar.spec.md「判斷規則」);會長成樹的清單,新增放群組標題右邊(展示「新增專案與未讀數」) */}
+              {/* 頻道只有一層,不會再放子頻道 → 一般選單(sidebar.spec.md「判斷規則」);會長成樹的清單,新增放群組標題右邊(展示「混合內容」) */}
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton id="product" startIcon={Hash}>產品討論</SidebarMenuButton>

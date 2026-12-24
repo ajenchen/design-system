@@ -25,9 +25,9 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <DocText>只需列出導覽選項時用 Sidebar。還要安排主內容和詳情面板時，先在<StoryLink kind="Design System/Components/AppShell/設計規格" name="狀態行為">四區版面</StoryLink>試最窄的桌面寬度，確認放得下收合後的側欄、主內容與詳情面板。</DocText>
         <TutorialList>
-          <li><StoryLink kind="Design System/Components/AppShell/展示" name="主側欄佈局 + 頁面分頁">議題清單</StoryLink>用 SidebarProvider 包住整個外框。主內容自行留白，外框不再加內距。</li>
+          <li><StoryLink kind="Design System/Components/AppShell/展示" name="主側欄佈局 — Linear 式議題追蹤">議題清單</StoryLink>用 SidebarProvider 包住整個外框。主內容自行留白，外框不再加內距。</li>
           <li>開著時還要操作清單、連續看好幾筆，用右側面板。看完或改完就關、期間不碰清單，用 Sheet。</li>
-          <li><StoryLink kind="Design System/Components/AppShell/展示" name="右側面板標頭分頁:議題詳情 / 活動 / 附件">詳情面板</StoryLink>的標題只放一行，說明放進內文。分頁和右側操作分別用 <code>tabsSlot</code> 與 <code>actions</code>。</li>
+          <li>詳情面板的標題只放一行，說明放進內文。分頁和右側操作分別用 <code>tabsSlot</code> 與 <code>actions</code>，在<StoryLink kind="Design System/Components/AppShell/展示" name="主側欄佈局 — Linear 式議題追蹤">議題清單</StoryLink>打開「右側面板放分頁和留言」就看得到。</li>
         </TutorialList>
       </UsageSection>
     </TutorialPage>
