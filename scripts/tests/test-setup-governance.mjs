@@ -3695,6 +3695,12 @@ test('plain mistakes are reported only when the text settles them', async () => 
     [page('<ul><li>Option A</li><li>Option B</li></ul>')],
     [page('<td>\n{/* @ds-misuse-allow: 圖例的色樣,旁邊的表頭已寫狀態 */}\n<span className="size-2 rounded-full bg-error" /></td>')],
   ]) assert.equal(rules(code, file), '', code)
+  // 註解寫成兩三行(結尾的大括號自己一行也算)照樣管下一行程式;中間隔了別的程式就不管
+  const long = '{/* @ds-misuse-allow: 圖例的色樣,旁邊的表頭已寫狀態,'
+  for (const close of ['\n第二行還在說 */}', '\n第二行還在說\n*/}', '\n第二行還在說 */\n}']) {
+    assert.equal(rules(page(`<td>\n${long}${close}\n<span className="size-2 rounded-full bg-error" /></td>`)), '', close)
+    assert.equal(rules(page(`<td>\n${long}${close}\n<b>甲</b>\n<span className="size-2 rounded-full bg-error" /></td>`)), 'color-dot-only', close)
+  }
   // 標記前面有別的程式 = 只管自己那一行,下一行照報(跟寫入檢查同一個判法);同一行的保留
   const dot = '<span className="size-2 rounded-full bg-error" />'
   assert.equal(rules(page(`<td><b>甲</b>{/* @ds-misuse-allow: 圖例的色樣,旁邊的表頭已寫狀態 */}\n${dot}</td>`)), 'color-dot-only')

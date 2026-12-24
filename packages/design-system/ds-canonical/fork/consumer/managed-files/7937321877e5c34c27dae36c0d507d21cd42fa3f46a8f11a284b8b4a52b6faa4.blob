@@ -1132,7 +1132,12 @@ function exemptLines(ts, source, pattern) {
     ts.forEachTrailingCommentRange(text, n.pos, collect)
   })(source)
   let code = text
-  for (const [pos, end] of comments) code = code.slice(0, pos) + text.slice(pos, end).replace(/[^\n]/g, ' ') + code.slice(end)
+  for (let [pos, end] of comments) {
+    // The braces of `{/* … */}` belong to the comment: a closing brace left on its last line is not the next line of code.
+    const before = /\{\s*$/.exec(text.slice(0, pos)), after = /^\s*\}/.exec(text.slice(end))
+    if (before && after) { pos = before.index; end += after[0].length }
+    code = code.slice(0, pos) + text.slice(pos, end).replace(/[^\n]/g, ' ') + code.slice(end)
+  }
   const raw = text.split('\n'), rows = code.split('\n'), lines = []
   for (const [pos, end] of comments) {
     const found = pattern.exec(text.slice(pos, end))
