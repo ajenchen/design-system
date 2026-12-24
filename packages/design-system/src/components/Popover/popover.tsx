@@ -282,20 +282,25 @@ function useElementAnchorHandOff<T>(ref: (node: T | null) => void, enabled: bool
   return React.useCallback((node: T | null) => ref(node), [ref, round])
 }
 
-const PopoverAnchor = React.forwardRef<
-  React.ElementRef<typeof PopoverPrimitive.Anchor>,
-  React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Anchor>
->(({ virtualRef, ...props }, ref) => {
-  const composedRef = useRegisterOverlayNode("popover", "anchor", ref)
-  // 元素錨點:每次接上之後再交一次給 Radix(見上方「元素錨點交回自己」)
-  const handedRef = useElementAnchorHandOff(composedRef, !virtualRef)
-  // virtualRef 時 Radix 不畫元素(callback ref 拿不到節點)→ 登記 ref 本身,密度改從它指到的元素那一區讀
-  useRegisterVirtualAnchor("popover", virtualRef)
-  // 交給 Radix 的是包過一層的虛擬錨點(見上方「蓋在錨點上」;consumer 換錨點 = 換一個包裝,Radix 才會重算);沒開 coverAnchor 時它原樣回 virtualRef 指到的那個東西的矩形
-  const radixVirtualRef = useCoverAwareAnchor(virtualRef, useOverlayAnchorRegistry("popover"))
-  return <PopoverPrimitive.Anchor ref={handedRef} {...props} virtualRef={radixVirtualRef as React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Anchor>["virtualRef"]} />
-})
-PopoverAnchor.displayName = PopoverPrimitive.Anchor.displayName
+// 整段標 `@__PURE__`(= 沒有副作用):只有自己指定錨點的浮層用得到它;不標的話打包工具不敢丟,每個用到 Popover 的元件(Combobox …)都白帶
+// 這一段與它的三支錨點 hook(gzip 後約 0.7 kB)。同 tokens/elevation/overlay-geometry.ts 的 `listCaps`。
+const PopoverAnchor = /* @__PURE__ */ (() => {
+  const Anchor = React.forwardRef<
+    React.ElementRef<typeof PopoverPrimitive.Anchor>,
+    React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Anchor>
+  >(({ virtualRef, ...props }, ref) => {
+    const composedRef = useRegisterOverlayNode("popover", "anchor", ref)
+    // 元素錨點:每次接上之後再交一次給 Radix(見上方「元素錨點交回自己」)
+    const handedRef = useElementAnchorHandOff(composedRef, !virtualRef)
+    // virtualRef 時 Radix 不畫元素(callback ref 拿不到節點)→ 登記 ref 本身,密度改從它指到的元素那一區讀
+    useRegisterVirtualAnchor("popover", virtualRef)
+    // 交給 Radix 的是包過一層的虛擬錨點(見上方「蓋在錨點上」;consumer 換錨點 = 換一個包裝,Radix 才會重算);沒開 coverAnchor 時它原樣回 virtualRef 指到的那個東西的矩形
+    const radixVirtualRef = useCoverAwareAnchor(virtualRef, useOverlayAnchorRegistry("popover"))
+    return <PopoverPrimitive.Anchor ref={handedRef} {...props} virtualRef={radixVirtualRef as React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Anchor>["virtualRef"]} />
+  })
+  Anchor.displayName = PopoverPrimitive.Anchor.displayName
+  return Anchor
+})()
 const PopoverClose = PopoverPrimitive.Close
 
 // AutoFocus canonical(對齊 Dialog / Sheet)—

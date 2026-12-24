@@ -390,7 +390,7 @@ const MUTANTS = [
     what: 'DialogContent 預設不還焦點給開啟者(Radix 只還給 DialogTrigger,受控開啟掉到 body)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['R-return'],
-    apply: (src) => replaceOnce(src, /returnFocusToOpener\(event, trigger \?\? opener, trigger && canTakeFocus\(trigger\) \? \{\} : \{ noTrigger: true, modal \}\)/, 'void opener'),
+    apply: (src) => replaceOnce(src, /returnFocusToOpener\(event, trigger \?\? openerNow\(openerRef\.current\), trigger && canTakeFocus\(trigger\) \? \{\} : \{ noTrigger: true, modal \}\)/, 'void openerRef'),
   },
   {
     id: 'button-loading-native-disabled',
