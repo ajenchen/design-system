@@ -58,4 +58,27 @@
     /* Storybook 給行內程式碼的外框、外距、上下內距,與寫死的淺色主題字色(深色主題下看不見)→ 字色跟著所在的句子 */
     & :not(pre) > code { border: 0; margin: 0; padding-block: 0; color: inherit; }
   }
+
+  /* 參數表(Storybook 的 <Controls />):外框、表頭、格子、說明字 = 文件樣式的表格;最後一欄的控制項是 Storybook 的,不改 */
+  & .docblock-argstable {
+    & > tbody { filter: none; }
+    & > :where(thead, tbody) > :where(tr) > :where(th, td) { background: none; border-radius: 0; }
+    @apply document-table;
+
+    & > tbody > tr > td:first-child { @apply document-table-cell-start; }
+    & > tbody > tr > td > span:first-child,
+    & > tbody > tr > td:nth-child(2) > div { font: inherit; color: inherit; }
+    /* 型別與預設值的小框:Storybook 用 span 畫,照表格裡的程式碼,跟文字排在同一行 */
+    & > tbody > tr :is(td:nth-child(2) > div > div, td:nth-child(3) > div) {
+      display: contents;
+
+      & > span {
+        @apply document-code-small;
+        border: 0;
+        margin-block: 0;
+        padding-block: 0;
+        color: inherit;
+      }
+    }
+  }
 }

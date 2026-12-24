@@ -4,6 +4,7 @@
  * @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「頁內各往下一級 —— 不同級、不倒掛」
  * @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「**標題下方不另外留**:底下第一塊用它自己的上方距離,不看底下有幾塊」
  * @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「**距離不跟密度變**:換密度看的是範例裡的元件,說明文字不動」
+ * @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「說明文字(標題、段落、清單、連結、行內程式碼、表格、圖說)的樣子」
  * @gate-contract
  *   保證: 說明頁(設計規格、設計原則、展示的單頁與自動「文件」頁)**每一個**看得到的文件標題 —— 建置裡全部 story 逐則開、不抽樣 —— 畫出來是文件樣式那個樣子:
  *         H1 標籤 h1–h4 = 樣式名 document-h1–h4(同一個級數);
@@ -12,17 +13,20 @@
  *            標準(md)與寬鬆(lg)密度要一樣:同一組期望值兩種密度各量一次;
  *         H5 不寬於 --document-measure(760);
  *         H6 頁內往下一次只降一級(2 → 3 → 4,不跳級);
- *         H7 自動文件頁:範例裡的標題比那一則範例的名稱低至少一級、字也比較小(不同級、不倒掛)。
+ *         H7 自動文件頁:範例裡的標題比那一則範例的名稱低至少一級、字也比較小(不同級、不倒掛);
+ *         T1 自動文件頁的參數表(Storybook 的 <Controls />)外框、表頭、格子、說明字 = 同一頁當場畫的一張 document-table,逐格比字體、字級、粗細、行高、字色、底色、內距、格線
+ *            (最後一欄的控制項是 Storybook 的,只比格子、不比裡面)。
  *         期望值不在這裡寫第二份:級數表讀規格(lib/doc-heading-zones.mjs documentHeadingSpec,靜態檢查 tutorial-page-invariant.mjs R14 用同一支拿它比 document.css)、
  *         字級讀頁面、最寬讀頁面的 --document-measure;塊距 = --spacing × 3 讀頁面。
- *   範圍: 帶 document-h* 樣式名的標題;標 test-only 的 story 不收(不是說明頁);story-layer-drift 基準裡還有 document-text 數字的檔(還沒換完)照量、只列不判。頁面自己手寫的說明標題沒有這個樣式名、這裡看不到 —— 那一種由靜態檢查 story-layer-drift-invariant.mjs (f) 擋。
+ *   範圍: 帶 document-h* 樣式名的標題,與每一頁自動「文件」頁的參數表(淺色、標準密度);標 test-only 的 story 不收(不是說明頁);story-layer-drift 基準裡還有 document-text 數字的檔(還沒換完)照量、只列不判。頁面自己手寫的說明標題沒有這個樣式名、這裡看不到 —— 那一種由靜態檢查 story-layer-drift-invariant.mjs (f) 擋。
  *         上方距離量不到的不判:那個框的第一塊(框的內距不是文件樣式)、並排的那一格;同理下方是框的最後一塊(lib 的 distance 註解)。
- *   紅: 任一個標題不符 → 指名 story、標題字、密度、量到的值與應有值,exit 1。
+ *   紅: 任一個標題或參數表的任一種格子不符 → 指名頁、那格的字、密度、量到的值與應有值,exit 1。
  *       量不到 = 儀器失效(INSTRUMENT-FAIL、exit 2;不是產品裁決,也不算通過):index.json 0 則、任一則開不起來 / 沒輪到、規格表讀不到、頁面讀不到字級或最寬、
- *       寬鬆密度沒套上、同一則兩種密度的標題對不上;完整掃描時標題 2 / 標題 3 / 自動文件頁任一種 0 個、上方或下方量得到的 0 個。
+ *       寬鬆密度沒套上、同一則兩種密度的標題對不上;完整掃描時標題 2 / 標題 3 / 自動文件頁任一種 0 個、上方或下方量得到的 0 個、參數表 0 個。
  *   綠: 全部量完、零筆 → exit 0。同一份建置重複跑恆等(無取樣、無時鐘,等被量的東西本身與版面靜止)。
  *   --selftest: 判定表(不開瀏覽器);真頁面(CONTROL_STORY 與它的自動文件頁)現況全綠(前提),再各注入一次破壞,紅的集合必須正好是那一條:
  *       上方多 4px → 只紅 H3;下方那一塊多 4px → 只紅 H4;字級改小 → 只紅 H2;放寬 → 只紅 H5;自動文件頁的範例名稱縮成跟標題 3 一樣大 → 只紅 H7;
+ *       參數表的表頭沒有底色、說明字縮成 12px → 各只紅 T1;
  *       不存在的 story、假建置 → 儀器失效 + 結束碼 2;經符號連結叫自己、給不存在的建置 → 缺建置標記 + 結束碼 2。
  *   2026-12-22 前本閘量的是「標題底下有幾塊」的判定(原文收在 design-system-audit/references/historical-bugs.md「LayoutSpace 規則 3 與教學頁共用元件:說明頁的標題與間距」);user 逐字「一律全部換成文件樣式，確保樣式SSOT」後那套判法移除。
  *
@@ -129,7 +133,7 @@ export function judgeHeadings(headings, expected, density) {
 export function judgeInventory(pages, specRows, { full = false } = {}) {
   const findings = []
   const instrument = []
-  const counts = { pages: pages.length, headings: 0, docs: 0, above: 0, below: 0, byLevel: { 1: 0, 2: 0, 3: 0, 4: 0 } }
+  const counts = { pages: pages.length, headings: 0, docs: 0, tables: 0, above: 0, below: 0, byLevel: { 1: 0, 2: 0, 3: 0, 4: 0 } }
   for (const page of pages) {
     for (const density of ['md', 'lg']) {
       const probe = page[density]
@@ -143,6 +147,11 @@ export function judgeInventory(pages, specRows, { full = false } = {}) {
       }
       findings.push(...judgeHeadings(probe.headings, expected, density).map((f) => ({ page: page.id, ...f })))
       if (density !== 'md') continue
+      if (probe.table) {
+        counts.tables += 1
+        if (!probe.table.usable) instrument.push(`「${page.id}」畫不出拿來比的 document-table(表頭沒有底色),參數表沒有比`)
+        else findings.push(...judgeParameterTable(probe.table, density).map((f) => ({ page: page.id, ...f })))
+      }
       for (const h of probe.headings) {
         counts.headings += 1
         counts.byLevel[h.level] += 1
@@ -153,7 +162,7 @@ export function judgeInventory(pages, specRows, { full = false } = {}) {
     }
   }
   if (full) {
-    const floor = { '標題 2': counts.byLevel[2], '標題 3': counts.byLevel[3], '自動文件頁裡的標題': counts.docs, '量得到上方距離的標題': counts.above, '量得到下方距離的標題': counts.below }
+    const floor = { '標題 2': counts.byLevel[2], '標題 3': counts.byLevel[3], '自動文件頁裡的標題': counts.docs, '量得到上方距離的標題': counts.above, '量得到下方距離的標題': counts.below, '自動文件頁的參數表': counts.tables }
     for (const [what, n] of Object.entries(floor)) if (n === 0) instrument.push(`完整掃描量到 0 個${what} —— 看不到要量的東西,不當綠燈`)
   }
   return { findings, instrument, counts }
@@ -170,10 +179,17 @@ export function splitPending(findings, pathOf, pending) {
   return { red: findings.filter((f) => !isPending(f)), waiting: findings.filter(isPending) }
 }
 
+/** 參數表跟文件樣式的表不一樣的地方 → [{ check: 'T1', … }];同一種不一樣只列第一格。 */
+export function judgeParameterTable(table, density) {
+  const kinds = new Map()
+  for (const d of table.diffs) kinds.set(`${d.part}|${d.prop}`, kinds.get(`${d.part}|${d.prop}`) ?? { check: 'T1', title: `${d.part}「${d.text}」的 ${d.prop}`, density, got: d.got, want: d.want })
+  return [...kinds.values()]
+}
+
 /** 'instrument'(有任何一處沒量到)> 'red' > 'green'。 */
 export const verdictOf = ({ findings, instrument }) => (instrument.length ? 'instrument' : findings.length ? 'red' : 'green')
 const EXIT = { green: 0, red: 1, instrument: 2 }
-const LABEL = { H1: '標籤與樣式不同級', H2: '字級 / 粗細', H3: '上方距離', H4: '下方距離', H5: '最寬', H6: '跳級', H7: '跟範例名稱倒掛或同級' }
+const LABEL = { H1: '標籤與樣式不同級', H2: '字級 / 粗細', H3: '上方距離', H4: '下方距離', H5: '最寬', H6: '跳級', H7: '跟範例名稱倒掛或同級', T1: '參數表跟文件樣式的表不一樣' }
 const describe = (f) => `${f.check} ${LABEL[f.check]}:「${f.page}」@${f.density}「${f.title}」${f.got},應 ${f.want}`
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -181,6 +197,61 @@ const describe = (f) => `${f.check} ${LABEL[f.check]}:「${f.page}」@${f.densit
 // ═══════════════════════════════════════════════════════════════════════════
 
 const entryUrl = (origin, { id, type }, density) => `${origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=${type}&globals=${encodeURIComponent(`theme:light;density:${density}`)}`
+
+/**
+ * 頁面內執行:自動文件頁的參數表 → 跟當場畫的一張 document-table(同樣幾列幾欄、文件樣式的正本 class)逐格比。沒有這張表 → null。
+ * 期望值就是那張對照表算出來的樣子,這裡不寫任何數值。
+ */
+export function readParameterTableInPage() {
+  const table = document.querySelector('[data-ds-docs] .docblock-argstable')
+  if (!table) return null
+  // sb-unstyled:Storybook 給文件裡表格的預設樣式不套進來
+  const host = document.createElement('div')
+  host.className = 'sb-unstyled'
+  const model = document.createElement('table')
+  model.className = 'document-table'
+  for (const section of [table.tHead, ...table.tBodies]) {
+    const part = model.appendChild(document.createElement(section.tagName))
+    for (const row of section.rows) {
+      const tr = part.appendChild(document.createElement('tr'))
+      for (const cell of row.cells) tr.appendChild(document.createElement(cell.tagName)).innerHTML = '字<code>字</code>'
+    }
+  }
+  host.append(model)
+  document.querySelector('[data-ds-docs]').append(host)
+  const TEXT = ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'color']
+  const EDGES = ['Top', 'Right', 'Bottom', 'Left']
+  const BOX = ['backgroundColor', ...EDGES.map((e) => `padding${e}`), ...EDGES.flatMap((e) => [`border${e}Width`, `border${e}Style`]), 'borderBottomColor', 'borderTopLeftRadius']
+  const diffs = []
+  const compare = (part, got, want, props) => {
+    const a = getComputedStyle(got)
+    const b = getComputedStyle(want)
+    for (const prop of props) if (a[prop] !== b[prop]) diffs.push({ part, prop, text: got.textContent.trim().slice(0, 20), got: a[prop], want: b[prop] })
+  }
+  compare('外框', table, model, [...TEXT, ...BOX])
+  const modelRows = [...model.rows]
+  let cells = 0
+  ;[...table.rows].forEach((row, r) => [...row.cells].forEach((cell, c) => {
+    const want = modelRows[r].cells[c]
+    const head = cell.tagName === 'TH'
+    cells += 1
+    compare(head ? '表頭' : '格子', cell, want, [...TEXT, ...BOX])
+    if (!head && c === row.cells.length - 1) return
+    for (const el of cell.querySelectorAll('*')) {
+      if (![...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim())) continue
+      // 格子裡的字只有兩種樣子:跟著格子,或表格裡的程式碼(型別、預設值)
+      const code = want.querySelector('code')
+      if (getComputedStyle(el).fontFamily.includes('mono')) compare('型別', el, code, [...TEXT, 'backgroundColor', 'paddingLeft', 'paddingTop', 'borderTopWidth', 'borderTopLeftRadius'])
+      else compare(head ? '表頭的字' : '說明字', el, want, TEXT)
+    }
+  }))
+  const headCell = model.tHead?.rows[0]?.cells[0]
+  const usable = Boolean(headCell) && getComputedStyle(headCell).backgroundColor !== getComputedStyle(host).backgroundColor
+  host.remove()
+  return { usable, cells, diffs }
+}
+
+const readDocsPage = async (page) => ({ ...await page.evaluate(listDocumentHeadingsInPage), table: await page.evaluate(readParameterTableInPage) })
 
 /** 開一則 story 或一頁自動文件 → 等它畫好而且版面靜止 → 列標題。量不到 = 丟 StoryRenderInstrumentError。`css` = selftest 的注入。 */
 async function measureEntry(page, server, entry, density, { css = null } = {}) {
@@ -191,13 +262,13 @@ async function measureEntry(page, server, entry, density, { css = null } = {}) {
   if (entry.type === 'docs') {
     await page.goto(url)
     await waitForDocsRender(page, { docsId: entry.id, url, ...settle })
-    probe = await page.evaluate(listDocumentHeadingsInPage)
+    probe = await readDocsPage(page)
   } else ({ probe } = await openStory(page, url, { probe: listDocumentHeadingsInPage, ...settle }))
   if (css) {
     await page.addStyleTag({ content: css })
     const settled = await settleAfterInteraction(page, { frames: DOC_HEADING_SETTLE_FRAMES })
     if (!settled.ok) throw new StoryRenderInstrumentError({ storyId: label, url, kind: 'not-settled', reason: '注入樣式之後版面等不到靜止' })
-    probe = await page.evaluate(listDocumentHeadingsInPage)
+    probe = entry.type === 'docs' ? await readDocsPage(page) : await page.evaluate(listDocumentHeadingsInPage)
   }
   if (!Array.isArray(probe?.headings)) throw new StoryRenderInstrumentError({ storyId: label, url, kind: 'heading-list', reason: '列標題的頁面函式沒有回清單' })
   return probe
@@ -256,7 +327,7 @@ async function runScan(firstBrowser, server, shard) {
       for (let entry = queue.shift(); entry; entry = queue.shift()) {
         try {
           const probe = await measureEntry(page, server, entry, density)
-          if (probe.headings.length || records.has(entry.id)) records.set(entry.id, { ...(records.get(entry.id) ?? { id: entry.id, type: entry.type, path: entry.importPath.replace(/^\.\//, '') }), [density]: probe })
+          if (probe.headings.length || probe.table || records.has(entry.id)) records.set(entry.id, { ...(records.get(entry.id) ?? { id: entry.id, type: entry.type, path: entry.importPath.replace(/^\.\//, '') }), [density]: probe })
         } catch (error) {
           instrument.push(instrumentLine(`${entry.id} @${density}`, error))
           if (page.isClosed() || !page.context().browser()?.isConnected()) { done += 1; break }
@@ -273,8 +344,8 @@ async function runScan(firstBrowser, server, shard) {
     await pass('標準密度', 'md', stories)
     const withHeadings = stories.filter((e) => records.has(e.id))
     await pass('寬鬆密度', 'lg', withHeadings)
-    // 自動文件頁只開「有哪一則範例帶文件標題」的那幾個元件(同一個 title);其他頁裡沒有要比的標題
-    const titles = new Set(withHeadings.map((e) => e.title))
+    // 自動文件頁每一頁都開:沒有文件標題的元件也可能有參數表
+    const titles = new Set(stories.map((e) => e.title))
     await pass('自動文件頁', 'md', entries.filter((e) => e.type === 'docs' && titles.has(e.title)))
     return { pages: [...records.values()], total: stories.length, instrument }
   } finally {
@@ -295,6 +366,8 @@ function writeDump(file, pages) {
 /** 對照頁:有標題 2 與標題 3、上下都有鄰居的設計原則頁;自動文件頁 = Avatar 展示(範例裡有標題 3)。 */
 const CONTROL_STORY = { id: 'design-system-components-popover-設計原則--usage-guidance', type: 'story' }
 const CONTROL_DOCS = { id: 'design-system-components-avatar-展示--docs', type: 'docs' }
+/** 有參數表的自動文件頁(參數有說明字、有型別)。 */
+const CONTROL_TABLE = { id: 'design-system-components-button-展示--docs', type: 'docs' }
 // @value-role: control-injection — 對照組注入的位移,驗閘抓得到而且數字正好多這麼多
 const SHIFT_PX = 4
 const BREAKS = [
@@ -303,6 +376,8 @@ const BREAKS = [
   { name: '標題 3 的字改成 16px', entry: CONTROL_STORY, check: 'H2', css: '.document-h3 { font-size: var(--font-h5-size) !important; }' },
   { name: '標題放寬到 900px', entry: CONTROL_STORY, check: 'H5', css: '.document-h2 { max-inline-size: none !important; inline-size: 900px !important; }' },
   { name: '自動文件頁的範例名稱縮成跟標題 3 一樣大', entry: CONTROL_DOCS, check: 'H7', css: '#storybook-docs .sb-anchor > h2 { font-size: var(--font-h4-size) !important; }' },
+  { name: '參數表的表頭沒有底色', entry: CONTROL_TABLE, check: 'T1', css: '.docblock-argstable th { background: none !important; }' },
+  { name: '參數表的說明字縮成 12px', entry: CONTROL_TABLE, check: 'T1', css: '.docblock-argstable td > div { font-size: var(--font-caption-size) !important; }' },
 ]
 
 function judgeTable(specRows) {
@@ -353,7 +428,7 @@ function judgeTable(specRows) {
   let refused = false
   try { pendingFiles({}) } catch { refused = true }
   expect(refused, '名單讀不到 → 丟例外,不當成全部放行')
-  expect(judgeInventory([], specRows, { full: true }).instrument.length === 5 && verdictOf(judgeInventory([], specRows)) === 'green', '完整掃描 0 個標題 → 五條地板都是沒量到;有 --limit 時不判地板')
+  expect(judgeInventory([], specRows, { full: true }).instrument.length === 6 && verdictOf(judgeInventory([], specRows)) === 'green', '完整掃描 0 個標題 → 六條地板都是沒量到;有 --limit 時不判地板')
   return { failures, rows: table.length + 11 }
 }
 
@@ -381,10 +456,10 @@ async function runSelftest(browser, server, specRows) {
     if (entry.type === 'story') record.lg = await measureEntry(page, server, entry, 'lg', options)
     return { record, ...judgeInventory([record], specRows) }
   }
-  for (const entry of [CONTROL_STORY, CONTROL_DOCS]) {
+  for (const [entry, what, n] of [[CONTROL_STORY, '標題', 'headings'], [CONTROL_DOCS, '標題', 'headings'], [CONTROL_TABLE, '參數表', 'tables']]) {
     const base = await judge(entry)
-    if (verdictOf(base) !== 'green' || !base.counts.headings) return [`前提不成立:未破壞的「${entry.id}」${base.counts.headings} 個標題、不是全綠:${[...base.instrument, ...base.findings.map(describe)].slice(0, 4).join(' ; ')}`]
-    out(`✓ 現況:「${entry.id}」${base.counts.headings} 個標題全綠(前提成立)`)
+    if (verdictOf(base) !== 'green' || !base.counts[n]) return [`前提不成立:未破壞的「${entry.id}」${base.counts[n]} 個${what}、不是全綠:${[...base.instrument, ...base.findings.map(describe)].slice(0, 4).join(' ; ')}`]
+    out(`✓ 現況:「${entry.id}」${base.counts[n]} 個${what}全綠(前提成立)`)
   }
   for (const { name, entry, check, css } of BREAKS) {
     const broken = await judge(entry, { css })
@@ -459,12 +534,12 @@ if (isDirectRun(import.meta.url)) {
       }
       for (const line of result.instrument) console.log(`✗ ${line.includes(INSTRUMENT_FAIL_MARKER) ? '' : `${INSTRUMENT_FAIL_MARKER}:`}${line}`)
       const { counts } = result
-      console.log(`標題 ${counts.headings} 個(${counts.pages} 頁;標題 1–4:${Object.values(counts.byLevel).join(' / ')};自動文件頁裡 ${counts.docs};量得到上方 ${counts.above}、下方 ${counts.below})`)
+      console.log(`標題 ${counts.headings} 個(${counts.pages} 頁;標題 1–4:${Object.values(counts.byLevel).join(' / ')};自動文件頁裡 ${counts.docs};參數表 ${counts.tables} 張;量得到上方 ${counts.above}、下方 ${counts.below})`)
       const verdict = verdictOf(result)
       exitCode = EXIT[verdict]
       if (verdict === 'instrument') console.log(`✗ ${GATE_NAME}:儀器失效 —— 這次沒有量完(exit 2;不是產品裁決,也不算通過;${seconds()} 秒)`)
-      else if (verdict === 'red') console.log(`\n✗ ${GATE_NAME}:${scan.total} 則 story 裡有 ${result.findings.length} 處標題不是文件樣式的樣子(逐筆見上;${seconds()} 秒)`)
-      else console.log(`\n✅ ${GATE_NAME}:${scan.total} 則 story${SHARD.n > 1 ? `(第 ${SHARD.k}/${SHARD.n} 片)` : ''}${LIMIT ? `(--limit=${LIMIT})` : ''},${waiting.length ? '已換成文件樣式的頁' : ''}每個文件標題的級數、字級、上下距、最寬都照文件樣式,兩種密度相同${waiting.length ? ';還沒換的見上,沒判' : ''}(${seconds()} 秒)`)
+      else if (verdict === 'red') console.log(`\n✗ ${GATE_NAME}:${scan.total} 則 story 裡有 ${result.findings.length} 處標題或參數表不是文件樣式的樣子(逐筆見上;${seconds()} 秒)`)
+      else console.log(`\n✅ ${GATE_NAME}:${scan.total} 則 story${SHARD.n > 1 ? `(第 ${SHARD.k}/${SHARD.n} 片)` : ''}${LIMIT ? `(--limit=${LIMIT})` : ''},${waiting.length ? '已換成文件樣式的頁' : ''}每個文件標題的級數、字級、上下距、最寬都照文件樣式,兩種密度相同;自動文件頁的參數表跟文件樣式的表逐格相同${waiting.length ? ';還沒換的見上,沒判' : ''}(${seconds()} 秒)`)
     }
   } catch (error) {
     // 閘自己的程式錯照舊往外丟(finally 先收尾);只有「沒量到」走儀器失效的出口

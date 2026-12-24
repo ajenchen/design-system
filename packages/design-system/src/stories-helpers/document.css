@@ -208,6 +208,7 @@
     @apply border-divider px-[var(--table-cell-px)] text-body;
     /* 1px = 格子底下那條格線,列高含這條線(同 DataTable) */
     padding-block: calc((var(--table-row-md) - 1lh - 1px) / 2);
+    border-style: solid;
     border-width: 0;
     border-block-end-width: 1px;
     border-inline-end-width: 1px;
@@ -229,6 +230,10 @@
   & > :is(thead, tbody, tfoot) > tr > :is(th, td) code {
     @apply document-code-small;
   }
+}
+/* Storybook 的參數表把第一欄的左內距寫死成 !important,要用同樣的權重才蓋得掉;值同上面的格子 */
+@utility document-table-cell-start {
+  padding-inline-start: var(--table-cell-px) !important;
 }
 /* 表格的外框容器:至少跟說明文字同寬,欄位多時可以寬到整個內容區,再放不下就橫向捲(捲動由 ScrollArea 負責) */
 @utility document-table-frame {
