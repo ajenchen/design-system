@@ -260,7 +260,7 @@ export const DATA_TABLE_DEFAULT_LABELS: DataTableLabels = {
   ...DATA_TABLE_CELL_DEFAULT_LABELS,
   rowDragHandle: '拖曳重排此列', // i18n-allow: DS 預設(中文);labels prop / I18nProvider 可換
   rowDragHandleDisabled: '排序中無法拖曳', // i18n-allow: DS 預設
-  rowDragDisabledTooltip: '排序中無法拖曳,清除排序後可重排', // i18n-allow: DS 預設
+  rowDragDisabledTooltip: '排序中無法拖曳，清除排序後可重排', // i18n-allow: DS 預設
   rowDragDisabledReason: '這一列無法移動', // i18n-allow: DS 預設(同 moveRowSorted 的「無法移動」)
   selectAllVisibleRows: '全選可見列', // i18n-allow: DS 預設
   columnMenu: (column) => `${column} 欄位選單`, // i18n-allow: DS 預設(帶參數的句子;labels prop / I18nProvider 可換)
@@ -280,7 +280,7 @@ export const DATA_TABLE_DEFAULT_LABELS: DataTableLabels = {
   moveRowTo: '移到…', // i18n-allow: DS 預設
   moveRowAtFirst: '已經在最前面', // i18n-allow: DS 預設
   moveRowAtLast: '已經在最後面', // i18n-allow: DS 預設
-  moveRowSorted: '排序中無法移動,清除排序後可移動', // i18n-allow: DS 預設(同 rowDragDisabledTooltip 的句型)
+  moveRowSorted: '排序中無法移動，清除排序後可移動', // i18n-allow: DS 預設(同 rowDragDisabledTooltip 的句型)
   moveRowNotAllowed: '不能移到這個位置', // i18n-allow: DS 預設
   moveRowNoTarget: '沒有可以放的上層', // i18n-allow: DS 預設
   moveRowDialogTitle: (name) => (name ? `移動「${name}」` : '移動列'), // i18n-allow: DS 預設
@@ -529,7 +529,7 @@ export interface DataTableProps<TData extends RowData>
    * 拖曳改 default order via `onRowReorder` callback。
    *
    * Sort × Drag 互斥:`sorting.length > 0` 時 drag handle 視覺 disabled + Tooltip
-   * 「排序中無法拖曳,清除排序後可重排」。
+   * 「排序中無法拖曳，清除排序後可重排」。
    *
    * **必填 `getRowId`**:enableRowDrag 為 true 時 consumer 必傳 `getRowId`,用穩定 row identity 作 dnd source / target id。否則 dnd 用 row.index 會在 reorder 後錯位(runtime 不會 throw,但 reorder 行為不正確)。
    *

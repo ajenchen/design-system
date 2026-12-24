@@ -443,7 +443,7 @@ export interface OverflowMenuTriggerButtonProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   /**
    * Accessible label。消費者應傳入有語境的 label,例如
-   * `"頁籤選單(共 5 個)"` 或 `"分類選單(共 8 個)"`。必填。
+   * `"頁籤選單（共 5 個）"` 或 `"分類選單（共 8 個）"`。必填。
    */
   'aria-label': string
 }
