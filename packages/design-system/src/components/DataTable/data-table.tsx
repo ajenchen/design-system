@@ -74,6 +74,7 @@ import { sortFnForColumnType } from './lib/column-sorting'
 import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRowVerticalAlign, resolveVerticalAlign, rowHeightVariesWarning, splitExtraContentHits, undeclaredExtraContentRows, undeclaredExtraContentWarning } from './lib/vertical-align'
 import { fitPinnedLeft } from './lib/pinned-fit'
 import { rowDividerAttr } from './lib/row-divider'
+import { columnDropSide, resolveColumnDropTarget } from './lib/column-drop'
 import { useCellErrorAnnouncement } from './lib/cell-error-announcement'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
@@ -2676,6 +2677,11 @@ function DataTableInner<TData extends RowData>(
   const columnPinningState = React.useMemo(
     () => ({ start: effectivePinnedLeft, end: pinnedRightColumns ?? EMPTY_COLUMN_IDS }),
     [effectivePinnedLeft, pinnedRightColumns],
+  )
+  // 這一欄在哪一區;欄只在自己那一區裡換位(凍結區的順序由釘選清單決定,換到別區畫面不會動)
+  const columnZoneOf = React.useCallback(
+    (id: string) => (columnPinningState.start.includes(id) ? 'start' : columnPinningState.end.includes(id) ? 'end' : 'center'),
+    [columnPinningState],
   )
   // v9:`useTable` 每次 render 回傳一個新的包裝物件(`{ ...table, options, state }`,@tanstack/react-table 9.3.1 `useTable.js`),
   // 方法與 `store` 指向同一個核心表格。本檔的 memo 與列元素快取把 `table` 當依賴(v8 的表格身分固定),所以改拿第一次的那一份當穩定把手
@@ -7670,13 +7676,13 @@ function DataTableInner<TData extends RowData>(
   // 沒有它的話,dnd-kit 預設每按一次箭頭只移 25px,而欄寬 100–240px,實測「把一欄往右移一格」
   // 要按 **11 次**(2026-09-07 真瀏覽器)。有了它就是一次一格。
   // 落點合法性交給 getter 的 predicate:型別要相同(列不能跳到欄),鎖定欄本來就沒註冊成
-  // droppable,所以「左邊只剩鎖定欄」自然就是不動,不需要另外寫規則。
+  // droppable,所以「左邊只剩鎖定欄」自然就是不動,不需要另外寫規則。欄另外只在自己那一區(columnZoneOf)。
   const keyboardCoordinateGetter = React.useMemo(
     () => createStepToNeighborCoordinateGetter((targetId, activeId, ctx) => {
       const type = (id: string) => ctx.droppableContainers.get(id)?.data?.current?.type
-      return type(targetId) === type(activeId)
+      return type(targetId) === type(activeId) && (type(targetId) !== 'column' || columnZoneOf(targetId) === columnZoneOf(activeId))
     }),
-    [],
+    [columnZoneOf],
   )
   // 2026-09-08 捲動卡頓的最上游根因(fiber 歸因實測,dnd-kit 6.3.1 源碼對照):`useSensor(Sensor, options)` 是
   // `useMemo(..., [sensor, options])`,options 若是 render 內的物件字面值就每次換新 → `useSensors` 換新 →
@@ -7914,13 +7920,8 @@ function DataTableInner<TData extends RowData>(
     // (source 在 target 之前 → drop after / source 在 target 之後 → drop before)
     const dragType = active.data?.current?.type ?? 'row'
     if (dragType === 'column') {
-      const activeIdx = reorderableColumnIdsRef.current.indexOf(String(active.id))
-      const overIdx = reorderableColumnIdsRef.current.indexOf(String(over.id))
-      if (activeIdx === -1 || overIdx === -1) { setDropIndicator(null); return }
-      const side: 'before' | 'after' = activeIdx < overIdx ? 'after' : 'before'
-      // **v15.3 noop suppress**:drop position 等同原位 → 不顯 indicator(對齊 handleDragEnd noop guard)
-      if (isReorderNoop(activeIdx, overIdx, side)) { setDropIndicator(null); return }
-      setDropIndicatorIfChanged({ id: String(over.id), side, type: 'column' })
+      // over = 放開會換到的那一欄(dndCollisionDetection 判好的;不會換時沒有 over),與 handleDragEnd 讀同一個
+      setDropIndicatorIfChanged({ id: String(over.id), side: columnDropSide(reorderableColumnIdsRef.current, String(active.id), String(over.id)), type: 'column' })
     } else if (treeMove) {
       const drop = resolveTreeRowDrop(String(active.id), String(over.id), e.collisions)
       if (!drop) { setDropIndicator(null); return }
@@ -8022,32 +8023,11 @@ function DataTableInner<TData extends RowData>(
     }
 
     if (type === 'column') {
-      // Column reorder:用 reorderableColumnIds 算 before/after
-      const oldIdx = reorderableColumnIds.indexOf(sourceId)
-      const newIdx = reorderableColumnIds.indexOf(targetId)
-      if (oldIdx === -1 || newIdx === -1) return
-      const position: 'before' | 'after' = oldIdx < newIdx ? 'after' : 'before'
-      // **v15.3 noop guard SSOT**(共用 isReorderNoop helper)
-      if (isReorderNoop(oldIdx, newIdx, position)) return
-      // 2026-05-12 Q1 fix(user 抓:column 一拉起來就一定要換位置(轉述))—
-      // cursor 必須過 next column **50% midpoint** 才換,沒過 → snap back。
-      // dnd-kit 預設 over=column-under-pointer 一拉到鄰格就 reorder。加 midpoint threshold 對齊
-      // 世界級 column reorder UX。對齊 row drag noop SSOT(`isReorderNoop`)+ Material X
-      // `columnReorder` midpoint canonical(https://mui.com/x/react-data-grid/column-ordering/)。
-      const activeRect = active.rect.current.translated ?? active.rect.current.initial
-      const overRect = over.rect
-      if (activeRect && overRect) {
-        const ghostCenter = activeRect.left + activeRect.width / 2
-        const targetCenter = overRect.left + overRect.width / 2
-        // Moving right(oldIdx < newIdx):ghost 必過 target center 才換
-        if (oldIdx < newIdx && ghostCenter < targetCenter) return
-        // Moving left(oldIdx > newIdx):ghost 必過 target center(從右側)才換
-        if (oldIdx > newIdx && ghostCenter > targetCenter) return
-      }
+      // 有 over = 會換(拖過一欄的一半才換,判斷只在 dndCollisionDetection → ./lib/column-drop.ts;落點線讀的是同一個 over)
       // 放下後落在目標欄原本的位置(見 describeDragItem 註解);名字取被拖的那一欄
       const landed = describeDragItem(over)
       reorderOutcomeRef.current = { kind: 'column', name: describeDragItem(active).name, position: landed.position, count: landed.count }
-      onColumnReorder?.(sourceId, targetId, position)
+      onColumnReorder?.(sourceId, targetId, columnDropSide(reorderableColumnIds, sourceId, targetId))
       return
     }
 
@@ -8079,16 +8059,26 @@ function DataTableInner<TData extends RowData>(
   const dndCollisionDetection: CollisionDetection = React.useCallback((args) => {
     const activeData = args.active?.data?.current as { type?: 'row' | 'column' } | undefined
     if (activeData?.type === 'column') {
-      const filtered = args.droppableContainers.filter(c => {
-        const cData = c.data?.current as { type?: 'row' | 'column' } | undefined
-        return cData?.type === 'column' && c.id !== args.active?.id
+      const sourceId = String(args.active.id)
+      const columns = args.droppableContainers.filter(c => (c.data?.current as { type?: 'row' | 'column' } | undefined)?.type === 'column')
+      const inZone = columns.filter(c => String(c.id) !== sourceId && columnZoneOf(String(c.id)) === columnZoneOf(sourceId))
+      // 凍結欄蓋在捲動的欄上面:兩個都命中時,指標其實在凍結欄上
+      const under = pointerWithin({ ...args, droppableContainers: columns })
+      const top = under.find(h => columnZoneOf(String(h.id)) !== 'center') ?? under[0]
+      if (String(top?.id) === sourceId) return [] // 指標還在自己的欄頭上
+      const pointer = top && inZone.some(c => c.id === top.id) ? top : undefined
+      const hit = pointer ?? rectIntersection({ ...args, droppableContainers: inZone })[0]
+      const overRect = hit && args.droppableRects.get(hit.id)
+      if (!hit || !overRect) return []
+      // 回傳的 = 放開會換到的那一欄,不會換 = 沒有落點;落點線、播報、放開都讀它(./lib/column-drop.ts)
+      const targetId = resolveColumnDropTarget({
+        order: reorderableColumnIdsRef.current, sourceId, overId: String(hit.id), overRect,
+        pointerX: pointer && args.pointerCoordinates ? args.pointerCoordinates.x : null, ghostRect: args.collisionRect,
       })
-      const filteredArgs = { ...args, droppableContainers: filtered }
-      const pointer = pointerWithin(filteredArgs)
-      return pointer.length > 0 ? pointer : rectIntersection(filteredArgs)
+      return targetId === null ? [] : [{ id: targetId }]
     }
     return rowDropCollisionDetection(args)
-  }, [rowDropCollisionDetection])
+  }, [rowDropCollisionDetection, columnZoneOf])
 
   // ── L5 分頁列(2026-07-06,詳 data-table.spec.md「L5:分頁」段)────────────────
   // 間距 tight = layoutSpace spec 規則 3「跨範疇 functional 交互」;頁碼靠右

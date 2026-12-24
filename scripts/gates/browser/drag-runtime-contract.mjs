@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「外層帶原物那一區的主題與密度兩軸,拖影長相與修前就地渲染時相同」
+// @implements packages/design-system/ds-canonical/references/drag-canonical.md#Collision canonical 「**線畫在哪裡,放開就換到哪裡;沒有線,放開就不換。**」
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**無意圖不得 commit**：沒有合法 target、仍在 source、等價相鄰位置或未跨越 column midpoint」
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**讀屏播報念名稱 + 位置;沒有名稱只念種類 + 位置;永不念內部 id**」
 // @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「`draggable` prop 啟用後整列可拖(無 grip handle,整列就是把手),`PointerSensor` 移動超過 `lib/drag-visual.ts` 的 `DRAG_ACTIVATION_DISTANCE_PX` 才算拖曳,區分 click / drag。」
@@ -26,6 +27,11 @@
 //
 //   (C5) **拖曳中的 ghost 不得進無障礙樹**。overlay 是 source 的 outerHTML 完整複製,
 //        連 role 一起複製 → 7 欄的表格在拖曳中會查到 8 個 columnheader。
+//
+//   (C5b) **表格的欄:線畫在哪裡,放開就換到哪裡;沒有線,放開就不換**(drag-canonical.md「欄的落點」)。
+//        修前放開比的是拖影中心、畫線沒有同一道條件:往左拖線一直都在,放開卻多半不換(拖影的左上角貼著指標,中心永遠在指標右邊半欄);
+//        C5 只往右拖、也沒有看欄的順序,所以抓不到。這裡往左、往右都拖,停在過半與沒過半的地方,每一格比三件事:線在哪一欄哪一側、
+//        放開後欄的順序、線有出現 = 順序有變。同 C3b 用 DS 原始碼現場打包,同一趟帶對照組(COLUMN_MUTANTS),各自必須紅。
 //
 //   (C6) **拖影掛到 body 之後長相跟原物一樣**(2026-12-20,BL-023;drag-canonical.md「共同 invariant」第 1 條):
 //        拖影經 lib/drag-overlay-portal.tsx portal 到 body,CSS 繼承改從 <html> 起算,原物那一區的主題與密度拿不到 ——
@@ -55,6 +61,7 @@
 //        (b) 由上往下拖到資料夾列的正中 → 放進去(修前只在換列那一刻算一次位置,往下進來永遠停在「之前」);
 //        (c) 拖到展開資料夾最後一項的下半、指標收到最外層 → 落在資料夾之後(指示線、播報與真的落點同一個)。
 //        對照組:同一趟把捲動容器放開(看得到那一列)再拖到同一個位置,必須有落點 —— 否則 (a) 的綠燈可能只是拖曳沒啟動。
+//        (d) 拖回原位 → 沒有指示線、順序不變、念「未變更順序」(修前有指示線,還念「已移動」);對照組:多拖半列就會換。
 //
 // 為什麼用「播報有沒有出現」當拖曳啟動的證明,而不用 `aria-pressed`:
 // 那個屬性在拖曳結束後就被清掉,拿它做事後斷言會量到 null 而誤判(2026-09-07 踩過)。
@@ -73,6 +80,7 @@
 // Run: `node scripts/gates/browser/drag-runtime-contract.mjs`
 //      `--sortable-only [--root=<dir>]`:只跑 (C3b),不需要 storybook 建置(本機改 SortableList / lib/drag-sortable-list.ts 時用;
 //      範圍內最新依賴的 lane 用 `--root` 量那棵樹;CI 另跑完整的)
+//      `--columns-only [--root=<dir>]`:只跑 (C5b),同樣不需要 storybook 建置(本機改欄拖曳時用)
 
 import { statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -88,7 +96,10 @@ import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
 import * as tabsStories from '@/design-system/components/Tabs/tabs.stories'
 import * as tableStories from '@/design-system/components/DataTable/data-table.stories'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { dropIndicatorColumn } from '@/design-system/lib/drag-visual'
 
+window.__columnLine = { before: dropIndicatorColumn.pseudoBefore.split(' '), after: dropIndicatorColumn.pseudoAfter.split(' ') }
 const NAMES = ['任務', '負責人', '截止日', '優先順序', '狀態', '標籤']
 function Fields({ names, locked = [], height }) {
   const [order, setOrder] = React.useState(names)
@@ -107,6 +118,25 @@ function Fields({ names, locked = [], height }) {
     </div>
   )
 }
+// 前兩欄凍結;換位時釘選清單與欄序一起跟著改(凍結區的順序由釘選清單決定)
+const PINNED_TABLE_IDS = ['number', 'task', 'owner', 'status', 'due']
+function PinnedColumns() {
+  const [ids, setIds] = React.useState(PINNED_TABLE_IDS)
+  const [pins, setPins] = React.useState(['number', 'task'])
+  const columns = React.useMemo(() => PINNED_TABLE_IDS.map((id) => ({ id, accessorKey: id, header: id, meta: { width: 160 } })), [])
+  const state = React.useMemo(() => ({ state: { columnOrder: ids } }), [ids])
+  const place = (list, source, target, side) => {
+    if (!list.includes(source) || !list.includes(target)) return list
+    const next = list.filter((id) => id !== source)
+    next.splice(next.indexOf(target) + (side === 'after' ? 1 : 0), 0, source)
+    return next
+  }
+  return (
+    <DataTable columns={columns} data={PINNED_ROWS} pinnedLeftColumns={pins} tableOptions={state} enableColumnReorder
+      onColumnReorder={(source, target, side) => { setIds((prev) => place(prev, source, target, side)); setPins((prev) => place(prev, source, target, side)) }} />
+  )
+}
+const PINNED_ROWS = [{ number: 'T-1', task: '確認需求', owner: '陳小美', status: '進行中', due: '2026-12-31' }]
 function StoryScene({ story }) { return story.render() }
 const SCENES = {
   list: () => <Fields names={NAMES} />,
@@ -114,6 +144,8 @@ const SCENES = {
   scroll: () => <Fields names={Array.from({ length: 24 }, (_, i) => '欄位 ' + (i + 1))} height={200} />,
   tabs: () => <StoryScene story={tabsStories.ProjectViewsOverflow} />,
   table: () => <StoryScene story={tableStories.WithBulkActions} />,
+  columns: () => <StoryScene story={tableStories.ColumnReorder} />,
+  pinned: () => <PinnedColumns />,
 }
 function Root() {
   const [scene, setScene] = React.useState(null)
@@ -195,8 +227,82 @@ async function runSortable(page, css, mutate, only) {
   } finally { dispose() }
   return results
 }
+// ── (C5b) 表格的欄:線畫在哪裡,放開就換到哪裡(見檔頭)──
+/** 每個場景的欄序(columns = 範例「調整欄位」,sku 鎖定;pinned = 前兩欄凍結)。每格:拖哪一欄、指標停在哪一欄的百分之幾、線應該在哪、放開後的順序(null = 沒有線、不換) */
+const COLUMN_ORDER = {
+  columns: ['sku', 'name', 'category', 'price', 'stock', 'updatedAt', 'seller'],
+  pinned: ['number', 'task', 'owner', 'status', 'due'],
+}
+const COLUMN_ROWS = [
+  { id: 'left-past', what: '往左拖過 Price 的一半', source: 'updatedAt', over: 'price', at: 0.25, line: 'price before', want: ['sku', 'name', 'category', 'updatedAt', 'price', 'stock', 'seller'] },
+  { id: 'left-between', what: '往左整欄拖過 Stock、還沒過 Price 的一半', source: 'updatedAt', over: 'price', at: 0.75, line: 'stock before', want: ['sku', 'name', 'category', 'price', 'updatedAt', 'stock', 'seller'] },
+  { id: 'left-short', what: '往左還沒過隔壁欄的一半', source: 'updatedAt', over: 'stock', at: 0.75, line: null, want: null },
+  { id: 'left-wide', what: '往左拖進比自己寬的欄、過一半', source: 'category', over: 'name', at: 0.4, line: 'name before', want: ['sku', 'category', 'name', 'price', 'stock', 'updatedAt', 'seller'] },
+  { id: 'right-past', what: '往右拖過 Stock 的一半', source: 'category', over: 'stock', at: 0.75, line: 'stock after', want: ['sku', 'name', 'price', 'stock', 'category', 'updatedAt', 'seller'] },
+  { id: 'right-between', what: '往右整欄拖過 Price、還沒過 Stock 的一半', source: 'category', over: 'stock', at: 0.25, line: 'price after', want: ['sku', 'name', 'price', 'category', 'stock', 'updatedAt', 'seller'] },
+  { id: 'right-short', what: '往右還沒過隔壁欄的一半', source: 'category', over: 'price', at: 0.25, line: null, want: null },
+  { id: 'own', what: '還在自己的欄頭上', source: 'name', over: 'name', at: 0.9, line: null, want: null },
+  { id: 'zone-in', scene: 'pinned', what: '凍結的欄往左換', source: 'task', over: 'number', at: 0.25, line: 'number before', want: ['task', 'number', 'owner', 'status', 'due'] },
+  { id: 'zone-out', scene: 'pinned', what: '凍結的欄拖到中間那一區', source: 'task', over: 'status', at: 0.75, line: null, want: null },
+  { id: 'zone-over', scene: 'pinned', what: '中間的欄拖到凍結區', source: 'owner', over: 'task', at: 0.25, line: null, want: null },
+]
+const COLUMN_LIB = 'components/DataTable/lib/column-drop.ts'
+const COLUMN_MUTANTS = [
+  { id: 'ghost-centre', what: '比拖影的中心,不比指標(修前放開的比法)', rows: ['left-past', 'left-wide', 'right-short'],
+    make: () => mutantFor(SORTABLE_ROOT, COLUMN_LIB, (src) => replaceOnce(src, /pointerX \?\? ghostRect\.left/, 'ghostRect.left')) },
+  { id: 'no-midline', what: '碰到就換,不用過一半(修前畫線的條件)', rows: ['left-short', 'right-short'],
+    make: () => mutantFor(SORTABLE_ROOT, COLUMN_LIB, (src) => replaceOnce(src, /\* step >= 0\) return overId/, '* step >= -Infinity) return overId')) },
+  { id: 'dead-gap', what: '整欄拖過的不算(停在下一欄的前半就不換)', rows: ['left-between', 'right-between'],
+    make: () => mutantFor(SORTABLE_ROOT, COLUMN_LIB, (src) => replaceOnce(src, /passed === from \? null : order\[passed\]/, 'passed !== undefined ? null : order[passed]')) },
+  { id: 'any-zone', what: '別區的欄也當落點', rows: ['zone-out', 'zone-over'],
+    make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /String\(c\.id\) !== sourceId && columnZoneOf\(String\(c\.id\)\) === columnZoneOf\(sourceId\)/, 'String(c.id) !== sourceId')) },
+  { id: 'line-elsewhere', what: '線畫在另一側(線與放開對不上)', rows: ['left-past', 'right-past'],
+    make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /side: columnDropSide\(reorderableColumnIdsRef\.current, String\(active\.id\), String\(over\.id\)\)/, 'side: columnDropSide(reorderableColumnIdsRef.current, String(over.id), String(active.id))')) },
+]
+/** 跑指定的格,回 [{ id, what, got: { line, order }, pass }] */
+async function runColumns(page, css, mutate, only) {
+  const code = await bundleDsHarness({ root: SORTABLE_ROOT, harness: SORTABLE_HARNESS, harnessName: 'column-drop-harness.tsx', mutate })
+  mutate?.assertApplied()
+  const { dispose } = await mountHarness(page, code, '#ready')
+  const drive = makeDriver(page)
+  const results = []
+  // 只看 #stage 裡的欄頭:拖影那一份掛在 body 底下
+  const heads = () => page.evaluate(() => [...document.querySelectorAll('#stage [role="columnheader"][data-column-id]')]
+    .map((el) => { const b = el.getBoundingClientRect(); return { id: el.dataset.columnId, x: b.left, w: b.width, y: b.top + b.height / 2 } }).sort((a, b) => a.x - b.x))
+  const line = () => page.evaluate(() => [...document.querySelectorAll('#stage [role="columnheader"][data-column-id]')]
+    .flatMap((el) => ['before', 'after'].filter((side) => window.__columnLine[side].every((c) => el.classList.contains(c))).map((side) => `${el.dataset.columnId} ${side}`)).join(' + ') || null)
+  try {
+    await page.addStyleTag({ content: css })
+    for (const row of COLUMN_ROWS.filter((r) => !only || only.includes(r.id))) {
+      await page.evaluate(() => window.__scene(null))
+      await page.waitForSelector('#stage', { state: 'detached' })
+      const initial = COLUMN_ORDER[row.scene ?? 'columns']
+      await page.evaluate((scene) => window.__scene(scene), row.scene ?? 'columns')
+      await page.waitForSelector('#stage [role="columnheader"][data-column-id][aria-roledescription]', { timeout: 10_000 })
+      await drive.settle()
+      const before = await heads()
+      if (before.map((h) => h.id).join() !== initial.join()) throw new InstrumentError(`${row.id}:範例的欄序是 ${before.map((h) => h.id).join()}`)
+      const source = before.find((h) => h.id === row.source)
+      const over = before.find((h) => h.id === row.over)
+      const x = source.x + source.w / 4
+      const to = over.x + over.w * row.at
+      await page.mouse.move(x, source.y)
+      await page.mouse.down()
+      for (const f of [0.1, 0.5, 0.9, 1]) { await page.mouse.move(x + (to - x) * f, source.y, { steps: 4 }); await drive.settle() }
+      const started = await page.evaluate(() => !!document.querySelector('[data-drag-overlay-portal] [aria-hidden="true"]'))
+      if (!started) throw new InstrumentError(`${row.id}:拖曳沒有啟動`)
+      const drawn = await line()
+      await page.mouse.up()
+      await drive.settle()
+      const order = (await heads()).map((h) => h.id)
+      const moved = order.join() !== initial.join()
+      results.push({ ...row, got: { line: drawn, order }, pass: drawn === row.line && moved === (drawn !== null) && order.join() === (row.want ?? initial).join() })
+    }
+  } finally { dispose() }
+  return results
+}
 /** @returns {Promise<{ lines: string[], failed: number, instrument: string|null }>} */
-async function sortableKeyboardChecks() {
+async function sourceBuiltChecks({ sortable, columns }) {
   const lines = []
   let failed = 0
   // 自己開、自己關一個瀏覽器:`--single-process`(launch-browser.mjs SANDBOX_ARGS)下一個瀏覽器只開得起一個 context,
@@ -207,14 +313,25 @@ async function sortableKeyboardChecks() {
     const page = await (await browser.newContext({ viewport: { width: 1200, height: 800 }, reducedMotion: 'reduce' })).newPage()
     await installPendingTimerLedger(page, { currentDocument: true })
     const css = await compileDsCss({ root: SORTABLE_ROOT, extraSources: [SORTABLE_HARNESS] })
-    for (const r of await runSortable(page, css, undefined)) {
+    if (sortable) for (const r of await runSortable(page, css, undefined)) {
       if (!r.pass) failed++
       lines.push(`${r.pass ? '✓' : '✗'} C3b ${r.what}:按一下移一格 | 每按一下落在第 ${JSON.stringify(r.got)} 列(應 ${JSON.stringify(r.want)}),放下後第 ${r.dropped}`)
     }
-    for (const mutant of SORTABLE_MUTANTS) {
+    if (sortable) for (const mutant of SORTABLE_MUTANTS) {
       const green = (await runSortable(page, css, mutant.make(), mutant.rows)).filter((r) => r.pass).map((r) => r.id)
       if (green.length) failed++
       lines.push(`${green.length ? '✗' : '✓'} C3b 對照組「${mutant.what}」→ ${mutant.rows.join(' / ')} 必須紅${green.length ? ` | 還是綠:${green.join(' / ')}` : ''}`)
+    }
+    if (columns) {
+      for (const r of await runColumns(page, css, undefined)) {
+        if (!r.pass) failed++
+        lines.push(`${r.pass ? '✓' : '✗'} C5b ${r.what}:線在哪裡就換到哪裡 | 線 ${r.got.line ?? '沒有'}(應 ${r.line ?? '沒有'}),放開後 ${r.got.order.join()}${r.want ? '' : '(應不換)'}`)
+      }
+      for (const mutant of COLUMN_MUTANTS) {
+        const green = (await runColumns(page, css, mutant.make(), mutant.rows)).filter((r) => r.pass).map((r) => r.id)
+        if (green.length) failed++
+        lines.push(`${green.length ? '✗' : '✓'} C5b 對照組「${mutant.what}」→ ${mutant.rows.join(' / ')} 必須紅${green.length ? ` | 還是綠:${green.join(' / ')}` : ''}`)
+      }
     }
     return { lines, failed, instrument: null }
   } catch (error) {
@@ -222,11 +339,13 @@ async function sortableKeyboardChecks() {
     return { lines, failed, instrument: error.message }
   } finally { await browser.close() }
 }
-if (process.argv.includes('--sortable-only')) {
-  const { lines, failed, instrument } = await sortableKeyboardChecks()
+const onlyFlag = ['--sortable-only', '--columns-only'].find((flag) => process.argv.includes(flag))
+if (onlyFlag) {
+  const part = onlyFlag === '--sortable-only' ? 'C3b' : 'C5b'
+  const { lines, failed, instrument } = await sourceBuiltChecks({ sortable: part === 'C3b', columns: part === 'C5b' })
   console.log(lines.join('\n'))
-  if (instrument) console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER} C3b:${instrument}`)
-  console.log(failed || instrument ? `\n✗ C3b ${failed} 項未通過` : '\n✓ C3b 全部通過(--sortable-only:其餘各項沒有量)')
+  if (instrument) console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER} ${part}:${instrument}`)
+  console.log(failed || instrument ? `\n✗ ${part} ${failed} 項未通過` : `\n✓ ${part} 全部通過(${onlyFlag}:其餘各項沒有量)`)
   process.exit(failed || instrument ? 1 : 0)
 }
 const S=join(process.cwd(),'storybook-static')
@@ -237,6 +356,7 @@ requireFreshStorybookBuild(S, ['packages/design-system/src/lib/drag-announcement
                                'packages/design-system/src/lib/drag-sortable-list.ts', // 面板的感測器與把手接線(2026-11-29 收成一份)
                                'packages/design-system/src/components/SortableList/sortable-list.tsx', // 面板的清單本身(0.1.0-beta.160 收成元件,BL-078)
                                'packages/design-system/src/components/DataTable/data-table.tsx',
+                               'packages/design-system/src/components/DataTable/lib/column-drop.ts',
                                'packages/design-system/src/components/TreeView/tree-view.tsx',
                                'packages/design-system/src/components/DataTable/data-table-column-visibility-panel.tsx'])
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
@@ -253,10 +373,10 @@ const SETTLE_FRAMES = 10
 let instrumentFailure = null
 try {
   {
-    const sortable = await sortableKeyboardChecks()
+    const sortable = await sourceBuiltChecks({ sortable: true, columns: true })
     out.push(...sortable.lines)
     fail += sortable.failed
-    if (sortable.instrument) { fail++; out.push(`✗ ${INSTRUMENT_FAIL_MARKER} C3b:${sortable.instrument}`) }
+    if (sortable.instrument) { fail++; out.push(`✗ ${INSTRUMENT_FAIL_MARKER} C3b / C5b:${sortable.instrument}`) }
   }
   const pg=await br.newPage({viewport:{width:1600,height:1000}})
   await installPendingTimerLedger(pg, { currentDocument: true })
@@ -488,8 +608,10 @@ try {
       await pg.mouse.move(from.x, from.y); await pg.mouse.down()
       for (const f of [0.05, 0.3, 0.6, 0.9, 1]) { await pg.mouse.move(from.x + (x - from.x) * f, from.y + (y - from.y) * f, { steps: 4 }); await untilSettled(pg) }
       const mid = await live()
+      // 指示線 = lib/drag-visual.ts dropIndicatorRow(同 data-table-invariants.mjs 的認法)
+      const line = await pg.evaluate(() => !!document.querySelector('[data-tree-id] .h-0\\.5.bg-primary'))
       await pg.mouse.up(); await untilSettled(pg)
-      return { started: mid.length > 0, end: await live() }
+      return { started: mid.length > 0, line, end: await live() }
     }
     const storyId = 'design-system-components-treeview-展示--drag-and-drop'
     for (const clipped of [true, false]) {
@@ -531,6 +653,18 @@ try {
         const landed = after.findIndex((r) => r.text === source.text)
         ck('C7 (c) TreeView 指標收到最外層 → 落在資料夾之後,跟指示線同一個', after[landed]?.level === 1 && after[landed - 1]?.text === leaf.text, JSON.stringify(after.map((r) => `${r.level}:${r.text}`)).slice(0, 200))
       }
+    }
+    // (d) 拖回原位(第一個子項拖到第二個子項的上緣):沒有指示線、順序不變、念「未變更順序」;對照組:同一項拖到它的下緣就會換
+    for (const [at, want] of [[0.12, false], [0.88, true]]) {
+      await open(storyId, '[data-tree-row]')
+      const rows = await treeRows()
+      const first = rows.findIndex((r, i) => r.level === 2 && rows[i + 1]?.level === 2)
+      if (first < 0) { ck('C7 (d) 找得到相鄰的兩個子項', false, JSON.stringify(rows).slice(0, 160)); break }
+      const [source, target] = [rows[first], rows[first + 1]]
+      const before = await order()
+      const { started, end, line } = await dragTo(source, target.x, target.top + target.h * at)
+      const moved = (await order()) !== before
+      ck(`C7 (d) TreeView 拖到下一項的${want ? '下緣 → 有指示線、換過去(對照組)' : '上緣(= 原位)→ 沒有指示線、不換、念「未變更順序」'}`, started && line === want && moved === want && end.some((x) => (want ? /已移動/ : /未變更順序/).test(x.t)), JSON.stringify({ started, line, moved, end }).slice(0, 200))
     }
   }
 } catch (e) {

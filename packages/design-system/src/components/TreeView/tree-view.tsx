@@ -667,6 +667,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     // Ref for toggleExpand — handleDragOver 定義在 toggleExpand 之前(hook 順序限制),
     // 用 ref 打斷 temporal dead zone。
     const toggleExpandRef = React.useRef<(id: string) => void>(() => {})
+    // 放開後還在原位?(下方 treeDropPlacement 算;同上用 ref 打斷順序)原位不算落點:不畫指示線、放開不發事件(drag-canonical.md 共同 invariant 2)
+    const staysInPlaceRef = React.useRef<(sourceId: string, dt: { id: string; position: TreeDropPosition }) => boolean>(() => false)
 
     // ── Node registry ──(2026-07-14 上移至 drag handlers 之前:isInSubtree 消費 getNodeInfo,
     // 而 handleDragOver / handleDragEnd / 鍵盤 reorder 都消費 isInSubtree)
@@ -803,6 +805,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
             if (parentId && parentId !== String(active.id)) {
               const parentDepth = Number(parentRow?.getAttribute('aria-level') ?? 1) - 1
               finalDepth = parentDepth
+              if (staysInPlaceRef.current(String(active.id), { id: parentId, position: 'after' })) { setDropTarget(null); return }
               setDropTarget(prev => prev && prev.id === parentId && prev.position === 'after' && prev.depth === parentDepth ? prev : { id: parentId, position: 'after', depth: parentDepth })
               return
             }
@@ -812,7 +815,9 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
 
       // 2026-07-06 D3 perf:bail-out — drop target 未變(每 dragOver 跨 row 才變)時回傳 prev,
       // React 對相同 reference bail out,避免每次 over 事件重建 contextValue → 全樹 TreeItem re-render。
+      const inPlace = staysInPlaceRef.current(String(active.id), { id: String(over.id), position })
       setDropTarget(prev => {
+        if (inPlace) return null
         const id = String(over.id)
         return prev && prev.id === id && prev.position === position && prev.depth === finalDepth ? prev : { id, position, depth: finalDepth }
       })
@@ -883,6 +888,13 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       if (nextParent === null) return { parent: null }
       return { parent: { name: dragItemInfo(nextParent).name } }
     }, [parentIdOf, dragItemInfo])
+    staysInPlaceRef.current = (sourceId, dt) => {
+      // 已經畫著線的落點上一次判過了:每一步移動都會問,不必每次重掃整棵樹
+      if (dropTargetRef.current?.id === dt.id && dropTargetRef.current.position === dt.position) return false
+      if (treeDropDestination(sourceId, dt) !== undefined) return false
+      const { position } = treeDropPlacement(sourceId, dt)
+      return position !== undefined && position === dragItemInfo(sourceId).position
+    }
     // 指標拖曳的播報走 polite 區域 + 操作說明(2026-09-27 OE10;先前交給 dnd-kit 寫死的 assertive 區域)
     const drag = useDragAccessibility({ getOutcome: () => dragOutcomeRef.current, kind: 'item', describe: (item) => dragItemInfo(String(item.id)) })
 
