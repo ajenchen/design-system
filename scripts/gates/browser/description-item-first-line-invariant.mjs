@@ -22,7 +22,7 @@
  *   保證: DescriptionList horizontal 的每一列,標籤第一行的字與值第一行的字在同一條基線上(差 ≤ 0.5px);值以頭像開頭時,
  *         頭像中線對標籤第一行中線(差 ≤ 0.5px);值以頭像開頭的列(人員兩格、多人頭像疊)與只有一排 Tag 的列(帶圖示 / 不帶圖示 / 同一排兩個)
  *         列高 = 純文字列(差 ≤ 0.5px);
- *         換成多排的一組 Tag 排距 = 4px(差 ≤ 0.5px)、最後一排下緣不超過這一列的底線(divided 開)或下一列的頂(divided 關)。
+ *         小的 Tag 三格列高比純文字列多不到 1px;換成多排的一組 Tag 排距 = 4px(差 ≤ 0.5px)、列高 = 純文字列 + 第二排以後的高、最後一排下緣不超過這一列的底線(divided 開)或下一列的頂(divided 關)。
  *         量展示頁「工單詳情」九格,另插放大的總計(text-h4;後面接圖示的、後面接 Tag 的各一格)、圖示加字、小的 Tag 三格(一個、一組換行、後面接字;從 Tag 尺寸對照頁取真元件;
  *         Tag 旁邊有字的格,Tag 裡的字與旁邊的字也同一條基線),與直接放進 dd 的沒有字的行內盒(量具自己插,值 = 元件根元素本身,中線對標籤、列高 = 純文字列),divided 開與關各一次:
  *         「人員」那格 24 頭像的複本(BL-642),與從 Avatar / Rating 自己的設計規格頁(尺寸對照)取來的真元件 HTML —— 頭像 20 / 32(Avatar 預設)/ 40、
@@ -99,7 +99,7 @@ const TAG_ROW_GAP_PX = 4
 // @value-source: packages/design-system/src/components/DescriptionList/description-list.spec.md 「`--item-gap-label-desc-reading` token(2px)」
 const LABEL_VALUE_GAP_PX = 2
 
-// 水平:每一格量什麼:text = 字的基線;avatar = 頭像中線;oneRow = 只有一行(頭像或一排 Tag)、列高 = 純文字列;rows = 多排 Tag 的排距與下緣;lines = 值要排成幾行
+// 水平:每一格量什麼:text = 字的基線;avatar = 頭像中線;oneRow = 只有一行(頭像或一排 Tag)、列高 = 純文字列;rows = 多排 Tag 的排距、下緣與列高(扣掉第二排以後 = 純文字列);rowLimit = 小的 Tag 照基線低一點,列高准多不到 1px;lines = 值要排成幾行
 const H_CELLS = {
   text: { label: '純文字', text: true },
   'two-line': { label: '兩行描述', text: true, lines: 2 },
@@ -125,9 +125,9 @@ const H_CELLS = {
   // 範例頁沒有這一格(真實工單只有幾個標籤,2026-12-23 BL-891):量具把「同一排兩個 Tag」那一格的 Tag 重複到換成多排
   'tag-wrap': { label: '多排的一組 Tag', text: true, rows: true, injected: true },
   // 小的 Tag:從 Tag 尺寸對照頁取真元件(FOREIGN_SOURCES)。beside = Tag 旁邊有字,Tag 裡的字與那段字同一條基線
-  'tag-sm': { label: '小的 Tag', text: true, injected: true },
-  'tag-sm-wrap': { label: '多排的一組小 Tag', text: true, rows: true, injected: true },
-  'tag-sm-beside': { label: '小的 Tag 後面接字', text: true, beside: true, injected: true },
+  'tag-sm': { label: '小的 Tag', text: true, oneRow: true, rowLimit: 1, injected: true },
+  'tag-sm-wrap': { label: '多排的一組小 Tag', text: true, rows: true, rowLimit: 1, injected: true },
+  'tag-sm-beside': { label: '小的 Tag 後面接字', text: true, beside: true, oneRow: true, rowLimit: 1, injected: true },
 }
 // 直式:lead = 值第一行畫出來的是什麼(字 = 行框頂、頭像 / Tag = 它自己的盒頂),量標籤行框底到它的頂;頭像開頭的另量值那一行(dd 的第一個子項)的高 = 一行字(不撐高)
 const V_CELLS = {
@@ -289,6 +289,7 @@ const PROBE = (cellKeys) => {
       rowHeight: +rowRect.height.toFixed(2),
       avatarImage: avatar ? Boolean(avatar.querySelector('img')) : null,
       tagRowCount: tagRows.length,
+      extraRowsHeight: tagRows.length ? +(tagRows[tagRows.length - 1].bottom - tagRows[0].bottom).toFixed(2) : 0,
       tagRowGaps: tagRows.slice(1).map((g, i) => +(g.top - tagRows[i].bottom).toFixed(2)),
       // 最後一排下緣的界線:divided 開 = 這一列底線的上緣;關 = 下一列的頂(沒有下一列 = 這一列的底)
       tagBottomOver: tagRows.length ? +(tagRows[tagRows.length - 1].bottom - (borderBottom > 0 ? rowRect.bottom - borderBottom : (next ? next.getBoundingClientRect().top : rowRect.bottom))).toFixed(2) : null,
@@ -502,7 +503,7 @@ function judge(results, quiet = false) {
       if (spec.beside) check(key, 'Tag 裡的字與旁邊的字的基線', m.besideDiff, FIRST_LINE_TOLERANCE_PX)
       if (spec.avatar) check(key, '值的頭像中線與標籤第一行中線', m.centerDiff, FIRST_LINE_TOLERANCE_PX)
       if (spec.rating) check(key, '值的星列中線與標籤第一行中線', m.starsCenterDiff, FIRST_LINE_TOLERANCE_PX)
-      if (spec.oneRow) check(key, '列高與純文字列', +(m.rowHeight - measured.text.rowHeight).toFixed(2), FIRST_LINE_TOLERANCE_PX)
+      if (spec.oneRow || spec.rows) check(key, `列高${spec.rows ? '(扣掉第二排以後)' : ''}與純文字列`, +(m.rowHeight - (spec.rows ? m.extraRowsHeight : 0) - measured.text.rowHeight).toFixed(2), spec.rowLimit ?? FIRST_LINE_TOLERANCE_PX)
       if (spec.rows) {
         m.tagRowGaps.forEach((gap, i) => check(key, `第 ${i + 1}、${i + 2} 排的排距與 ${TAG_ROW_GAP_PX}px `, +(gap - TAG_ROW_GAP_PX).toFixed(2), FIRST_LINE_TOLERANCE_PX))
         // 單向:最後一排下緣只准在界線之內(超過 = 壓到底線或下一列)
