@@ -17,6 +17,8 @@
  *                    預設上限 = 群組上內距 8 + 列高 32 ×(N + 0.5),N = 9 → 312px;沒有群組標題的一組捲在頂端時,捲動區底邊剛好切在第 N + 1 列的一半(容差 1px);
  *                    選項帶說明(兩行列,列高 49.6)時 N = 5 → 280.8px,同樣切在第 N + 1 列的一半(SelectMenu 自己帶的預設);
  *                    傳 maxHeight = min(可用高, 此值)(取代預設、可比預設高);外殼不超過可用高。
+ *         K          指令面板(CommandDialog;command.spec.md「邊界案例」「外框固定高」):外框 = 搜尋列(欄位高 32 + 8)+ 清單上限 + 上下框線 2,
+ *                    只有 3 項、載入中(一項都沒有)都一樣高;CommandList 傳 maxHeight → 外框跟著變。打字過程動不動由 dialog-height-invariant H6 量。
  *         C          放在 Popover 裡的 ProfileCard 根元素上限 = 它讀到的可用高。
  *         N          「+N」的名單(OverflowIndicator):放不下時卡片停在可用高、名單在裡面捲得到最後一個,焦點留在 +N 上用鍵盤也捲得動;
  *                    對照列:放得下時卡片包住內容、捲不動。
@@ -40,7 +42,8 @@
  *       (d) submenu    DropdownMenuSubContent 拿掉 maxHeight(修前的缺口)           → S 紅
  *       (e) select-menu-width  SelectMenu 面板拿掉 maxWidth(修前:沒有視窗上限,360 寬時面板 665、右緣超出 313)→ W-select-menu-narrow 紅(W-select-menu-wide 是對照列,照綠)
  *       (f) overflow-names-*  「+N」名單拿掉捲動區 / 觸發點不捲 / 捲動區自己當 Tab 停點  → N-overflow-long 紅
- *       (g) own-layer  樣式表拿掉外殼的 will-change(修前:只有 1.5 倍以上螢幕由 floating-ui 寫) → 每一格都紅
+ *       (h) command-dialog-*  外框改回跟著內容 → K-dialog、K-dialog-loading 紅;CommandList 不告訴外框它的上限 → K-dialog-cap 紅
+ *       (g) own-layer  樣式表拿掉外殼的 will-change(修前:只有 1.5 倍以上螢幕由 floating-ui 寫) → 每一格都紅(K 除外:對話框不是錨定浮層,沒有定位外殼)
  *       任一種沒改寫到 / 改寫了卻沒紅 = 儀器失效,exit 1。
  *       夾具打包失敗、找不到建置 CSS、浮層沒開起來、可用高讀不到(NaN)= INSTRUMENT-FAIL(exit 1),不是通過也不是產品裁決;
  *       沒有 storybook 建置 = MISSING-BUILD(exit 2)。
@@ -74,6 +77,9 @@ const LIST_CAP_PX = LIST_TOP_PAD_PX + LIST_ROW_PX * (LIST_ROWS + 0.5)
 const DESCRIBED_ROWS = 5
 // @value-source: packages/design-system/src/tokens/elevation/overlay-geometry.ts:128 「兩行列高 49.6:N = 5 → 280.8、N = 6 → 330.4,取 5(差 19.2)」
 const DESCRIBED_ROW_PX = 49.6
+/** 指令面板的外框裡,清單以外的部分:搜尋列(標準密度 md 欄位高 32 + 8)+ 上下框線各 1 */
+// @value-source: packages/design-system/src/components/Command/command-dialog-height.ts 「外框高 = 搜尋列(CommandInput 的最小高)+ 清單捲動上限 + 外框上下框線各 1px」
+const COMMAND_DIALOG_EXTRA_PX = 32 + 8 + 2
 const DESCRIBED_CAP_PX = LIST_TOP_PAD_PX + DESCRIBED_ROW_PX * (DESCRIBED_ROWS + 0.5)
 
 /** cap:undefined = 不傳;數字 = px;'<n>rem' = n × 根字級 */
@@ -93,6 +99,9 @@ const CASES = [
   { id: 'L-list-described', q: { case: 'select-menu-described' }, list: true, half: true, listCap: DESCRIBED_CAP_PX, rows: DESCRIBED_ROWS, rowPx: DESCRIBED_ROW_PX, what: `SelectMenu 40 個帶說明的選項(兩行列)→ 上限 ${DESCRIBED_CAP_PX}px、捲動區底邊切在第 ${DESCRIBED_ROWS + 1} 列的一半` },
   { id: 'L-list-cap', q: { case: 'command-list', cap: '200' }, list: true, listCap: 200, what: 'CommandList maxHeight={200} → 清單上限 min(可用高, 200)(比預設矮)' },
   { id: 'L-list-cap-tall', q: { case: 'command-list', cap: '400' }, list: true, listCap: 400, what: 'CommandList maxHeight={400} → 清單上限 min(可用高, 400)(比預設高:取代預設,不是再取小)' },
+  { id: 'K-dialog', q: { case: 'command-dialog' }, dialog: true, what: `指令面板只有 3 項 → 外框照樣 ${LIST_CAP_PX + COMMAND_DIALOG_EXTRA_PX}px,不縮` },
+  { id: 'K-dialog-loading', q: { case: 'command-dialog-loading' }, dialog: true, what: '指令面板載入中(一項都沒有)→ 外框同高' },
+  { id: 'K-dialog-cap', q: { case: 'command-dialog', cap: '200' }, dialog: true, listCap: 200, what: '指令面板的 CommandList maxHeight={200} → 外框跟著變矮' },
   { id: 'C-profile', q: { case: 'profile-card' }, standalone: true, what: 'Popover 裡的 ProfileCard 根元素上限 = 它讀到的可用高' },
   { id: 'N-overflow-long', q: { case: 'overflow-long' }, names: 'scroll', what: '「+N」名單 60 個 → 卡片停在可用高、名單在裡面捲得到最後一個;焦點在 +N 上按 End / Home 捲得動、按 Tab 不會停進卡片' },
   { id: 'N-overflow-short', q: { case: 'overflow-short' }, names: 'fits', what: '對照列:「+N」名單 4 個 → 卡片包住內容、不是捲動區' },
@@ -110,12 +119,14 @@ const MUTATIONS = [
   { name: 'list-described', what: '兩行列的 N 從 5 改成 7', re: /(described: )5( \})/g, to: '$17$2', mustFail: ['L-list-described'] },
   { name: 'list-whole-row', what: '清單預設上限少了半列(最後一列切在列與列之間 —— 半列原則失效)', re: /( \+ \$\{rowHeight\d*\} \/ 2\))/g, to: ')', mustFail: ['L-list', 'L-list-half', 'L-list-described'] },
   { name: 'list-cap', what: 'CommandList 不理會 maxHeight 參數(一律用預設)', re: /(capHeight\d*\(OVERLAY_AVAILABLE_HEIGHT\d*, )maxHeight\d* \?\? (OVERLAY_LIST_MAX_HEIGHT\d*\.single\[\w+\]\))/g, to: '$1$2', mustFail: ['L-list-cap', 'L-list-cap-tall'] },
+  { name: 'command-dialog-hug', what: '指令面板的外框改回跟著內容', re: /maxHeight: commandDialogHeight\d*\(\w+, \w+\)/g, to: 'height: "hug"', mustFail: ['K-dialog', 'K-dialog-loading'] },
+  { name: 'command-dialog-cap', what: 'CommandList 不告訴指令面板它的上限(外框不跟 maxHeight)', re: /setListCap\d*\?\.\(cap\d*\)/g, to: 'void 0', mustFail: ['K-dialog-cap'] },
   { name: 'submenu', what: 'DropdownMenuSubContent 拿掉 maxHeight(修前的缺口)', re: /(minWidth: DROPDOWN_MENU_MIN_WIDTH_PX\d*), maxHeight: capHeight\d*\(OVERLAY_AVAILABLE_HEIGHT\d*\)/g, /* 2026-12-11 BL-380 L-21:子選單的 180 收成常數 DROPDOWN_MENU_MIN_WIDTH_PX(打包後同名,可能帶數字尾碼) */ to: '$1', mustFail: ['S-available'] },
   { name: 'overflow-names-scroll', what: '「+N」名單拿掉捲動區(修前:超出卡片的被裁掉)', re: /ScrollArea\d*, (\{ ref: namesRef, fillX: true, viewportTabIndex: -1, )/g, to: '"div", $1', mustFail: ['N-overflow-long'] },
   { name: 'overflow-names-keys', what: '「+N」觸發點不捲名單(只有滑鼠捲得到)', re: /onKeyDown: scrollNames/g, to: 'onKeyDown: undefined', mustFail: ['N-overflow-long'] },
   { name: 'overflow-names-tab-stop', what: '「+N」名單的捲動區自己當 Tab 停點', re: /(ref: namesRef, fillX: true, )viewportTabIndex: -1, /g, to: '$1', mustFail: ['N-overflow-long'] },
   { name: 'select-menu-width', what: 'SelectMenu 面板拿掉 maxWidth(修前:沒有視窗上限)', re: /(: "max\(var\(--radix-popover-trigger-width\), 15rem\)"),\s*maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH\d*/g, to: '$1', mustFail: ['W-select-menu-narrow'] },
-  { name: 'own-layer', css: true, what: '樣式表拿掉定位外殼的 will-change(修前)', re: /(\[data-radix-popper-content-wrapper\]\s*\{\s*)will-change:\s*transform;?/g, to: '$1', mustFail: CASES.map((c) => c.id) },
+  { name: 'own-layer', css: true, what: '樣式表拿掉定位外殼的 will-change(修前)', re: /(\[data-radix-popper-content-wrapper\]\s*\{\s*)will-change:\s*transform;?/g, to: '$1', mustFail: CASES.filter((c) => !c.dialog).map((c) => c.id) },
 ]
 
 requireStorybookBuild(join(STATIC, 'index.json'))
@@ -208,7 +219,14 @@ async function runAll(mutation = null) {
   const rows = []
   for (const c of CASES) {
     await page.setViewportSize(c.viewport ?? VIEWPORT)
-    await openStory(page, urlOf(c.q), { waitFor: '#oh-content', settleFrames: 5, notFound: fx.notFound, label: `夾具 ${c.id}` })
+    await openStory(page, urlOf(c.q), { waitFor: c.dialog ? '[role="dialog"]' : '#oh-content', settleFrames: 5, notFound: fx.notFound, label: `夾具 ${c.id}` })
+    if (c.dialog) {
+      // 指令面板不是錨定浮層:沒有定位外殼與可用高變數,只量外框
+      const h = await page.evaluate(() => document.querySelector('[role="dialog"]')?.getBoundingClientRect().height ?? NaN)
+      const wantH = (c.listCap ?? LIST_CAP_PX) + COMMAND_DIALOG_EXTRA_PX
+      rows.push({ id: c.id, what: c.what, ok: near(h, wantH, 0.5), detail: `外框 ${h.toFixed(1)}、應為 ${wantH}` })
+      continue
+    }
     const m = await page.evaluate(MEASURE, LONG_LABEL)
     if (!m) throw new StoryRenderInstrumentError({ storyId: `夾具 ${c.id}`, url: urlOf(c.q), kind: 'missing-overlay', reason: '等到 #oh-content 之後量測當下它不在了', failedRequests: [] })
     if (!Number.isFinite(m.avail) || m.avail <= 0) {
