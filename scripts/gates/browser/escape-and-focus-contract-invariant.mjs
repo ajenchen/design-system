@@ -301,11 +301,11 @@
  *   SortableList 的 Esc 層只掛在清單根(不掛到呼叫端給的面板根)→ E-drag-pointer
  *   Combobox 丟掉 name / data-* → E-combobox / C-combobox-focus / C-people-focus;PeoplePicker 解構了 name 卻不轉下去 → C-people-focus;表單 Esc 不看 Radix 已用掉 → E-combobox-popup(+ 接著量的 E-combobox;也不認領 → F-rename)
  *   複合欄位的 blur 一律轉呼叫 → B-popup / B-overflow / B-leave-* / N-esc-tab;彈出層關掉的那一下不補量 → B-leave-blank / -next / -tab;
- *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal;
+ *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal / F-alert-return;
  *   焦點困在另一層收起中的浮層裡仍當成「已被接走」、對話框收完也不再還 → F-confirm-close-parent / F-menu-delete-parent;只認已 inert 的那一層 → F-menu-delete-parent;
  *   沒有搜尋框的清單不在 Tab 路上(連 F-list-one-stop)/ 開啟落點不認它 → F-open-landing-list;長到要捲時外面的捲動區不讓開 / 連有搜尋框的也讓開 → F-list-one-stop;
  *   並存浮層把剛從自己開出來的那一層也當成旁邊 → E-coexist-child-esc;
- *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
+ *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
@@ -313,7 +313,7 @@
  *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm / F-remove-table-own;選單關閉不問移除接力 → F-remove-menu / F-remove-table-own;對話框還焦點不問移除接力 → F-remove-confirm;
  *   內建接力晚一步才登記落點 → F-remove-table-dialog(DataTable)/ F-remove-tree-dialog(TreeView);登記的落點不看焦點已被接走 → F-remove-table-dialog-undo;TreeView 的列搬到別層時不給落點 → F-move-tree-dialog;
  *   接力放焦點時不說是滑鼠造成的(共用那一支、DataTable、TreeView、選單關閉各一個)→ F-remove-ring-mouse(共用那一支連帶 F-bulk-remove);鍵盤造成的也說不畫 → F-remove-ring-key;
- *   批次動作列拿掉時不還焦點、把從確認框回來當成進來 → F-bulk-return / F-bulk-remove;Alert 拿掉時不還焦點 → F-alert-return,連經過提示列的兩列;從對話框外面進來也照記、停在對話框外框、進來之前的那一顆拿掉後不從所在的浮層往回找(接力、落點各一個)、一般頁面不找它的下一站、整段換掉也找、不交給確認框關閉那一步 → F-alert-return;一打開就選好時只認表格 → F-bulk-return / F-bulk-remove,樹只認畫出來的列、認成旁邊勾著的篩選、還給樹的那一列時自己捲 → F-bulk-return;登記的那一顆還在就當成沒有落點、清單不認得它是一層、只在列先拆掉時才算得出來、表格不認得勾選框那一格、表格不管停在「全選」的焦點、把停用的「全選」當成接得住、在對話框裡把清單接好的焦點再搬走、一打開就選好時不拿它服務的那張表格頂替進來之前的那一顆、拿到旁邊沒選的那一張(服務的是表格、是自組清單都算)→ F-bulk-remove;
+ *   批次動作列拿掉時不還焦點、把從確認框回來當成進來 → F-bulk-return / F-bulk-remove;Alert 拿掉時不還焦點 → F-alert-return,連經過提示列的兩列;從對話框外面進來也照記、停在對話框外框、進來之前的那一顆拿掉後不從所在的浮層往回找(接力、落點各一個)、一般頁面不找它的下一站、整段換掉也找、不交給確認框關閉那一步 → F-alert-return;一打開就選好時只認表格 → F-bulk-return / F-bulk-remove,樹只認畫出來的列、認成旁邊勾著的篩選、還給樹的那一列時自己捲 → F-bulk-return;登記的那一顆還在就當成沒有落點、清單不認得它是一層、只在列先拆掉時才算得出來、表格不認得勾選框那一格、表格不管停在「全選」的焦點、把停用的「全選」當成接得住、在對話框裡把清單接好的焦點再搬走、一打開就選好時不拿它服務的那張表格頂替進來之前的那一顆、拿到旁邊沒選的那一張(服務的是表格、是自組清單都算;連帶 F-bulk-return)→ F-bulk-remove;
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   背景判斷只看 aria-hidden → K-cmdb-live / K-cmddot-modal;把 Popover 當 modal → K-cmddot-popover;⌘. 不看 modal → K-cmddot-modal;右側面板不還焦點 → F-aside-*;
  *   決策卡沒有高度上限 → F-decision-short;「混合內容」範例取消收藏不換頁 / 不接焦點 → F-unfavorite-page / F-unfavorite-focus
@@ -595,7 +595,8 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     // 「名字算不算觸發鈕」只有一支(triggerByLabel),找浮層開啟者的那一支也問它:確認框自己的標題被當成開啟者 → 批次動作列「全選 → ⋯ → 移除… → 確定」的接力跟著斷(2026-12-24 實跑,單獨重量一次相同)
     // F-popover-titled 不連帶(BL-1052):記到的那一顆跟著 Popover 不見後,landingNear 會問打開那個 Popover 的是哪一顆;那一列由 popover-page-heading-taken-as-trigger 管
-    expectRed: ['F-bulk-remove'],
+    // F-aside-return 連帶:從有標題的 Popover 裡打開右側面板,面板給了退路、不往回問,只靠這裡找對觸發鈕
+    expectRed: ['F-bulk-remove', 'F-aside-return'],
     apply: (src) => replaceOnce(src, /if \(!label \|\| content\.contains\(label\)\) return null/, 'if (!label) return null\n  if (content.contains(label)) return label'),
   },
   {
@@ -944,7 +945,8 @@ const MUTANTS = [
     id: 'bulk-bar-origin-ignores-selection',
     what: '批次動作列拿最近的那一張表格頂替,不看它有沒有選到列(同一頁有兩張表格、或服務的是產品自組清單時,焦點落在沒動過的那張表格上)',
     file: 'components/BulkActionBar/bulk-action-bar.tsx',
-    expectRed: ['F-bulk-remove'],
+    // F-bulk-return 連帶:「選好了沒畫成勾選框」那一種旁邊放了一張沒選過的表格,本來不該搬焦點,這樣寫就落在那張表格上(2026-12-24 分片實跑,單獨重跑一次相同)
+    expectRed: ['F-bulk-remove', 'F-bulk-return'],
     apply: (src) => replaceOnce(src, /\(el\.matches\(TABLE_SELECTOR\) \? el\.querySelector\(SELECTED_IN_TABLE\) : canTakeFocus\(el\)\)/, '(void SELECTED_IN_TABLE, canTakeFocus(el))'),
   },
   {
@@ -1309,7 +1311,8 @@ const MUTANTS = [
     id: 'modal-exit-keeps-aria-hidden',
     what: 'modal 收起那一刻不撤這次開啟加上的 aria-hidden(焦點提早還進一塊讀屏看不到的區域;2026-10-21 沒把這支套到 Dialog / Sheet 的原因)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['N-esc-tab-modal'],
+    // F-alert-return 連帶:對話框裡的 Alert 先問過一次才消失 —— 確認框收起的那一刻外層對話框還蓋著 aria-hidden,裡面每一顆都接不住,焦點停在外框、不到下一站「取消」
+    expectRed: ['N-esc-tab-modal', 'F-alert-return'],
     apply: (src) => replaceOnce(src, /for \(const el of revealed\) el\.removeAttribute\('aria-hidden'\)/, 'void revealed'),
   },
   {
