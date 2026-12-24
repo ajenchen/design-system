@@ -31,7 +31,7 @@
 **二、一鍵清空 ×**(`clearable`;全 DS 同一顆 `./field-clear-button.tsx` `FieldClearButton`)
 
 - **何時出現**:有值,**或**欄位裡有打的字 —— 字打在欄位裡的那幾種:Select 可搜尋 / PeoplePicker 單人、Combobox / PeoplePicker 多人 `searchIn='trigger'`、DatePicker 可打字(打到一半、還不是合法日期也算)。浮層內搜尋框的字在浮層裡,欄位上的 × 不管它。只聚焦不算。
-- **按下清什麼**:一律清掉打的字 + 值(單日的日曆草稿、區間兩端一起)。
+- **按下清什麼**:一律清掉打的字 + 值(單日的日曆草稿、區間兩端一起)。多選裡停用而已選的留著,只剩它時 × 不出現(`../Combobox/combobox.spec.md`「停用而已選的那一項」)。
 - **清完之後**:單一值的欄位(Select、PeoplePicker 單人、單日、日期加時間、TimePicker、區間)**一律收起**;多選(Combobox、PeoplePicker 多人)**不收**,反白回第一列(`../SelectMenu/select-menu.spec.md`「一鍵清空之後反白回第一列」K2)。關著時按 × 只清、不打開。
 - **焦點**:留在欄位(× 隨清空卸載,卸載前交給欄位 —— `./field-wrapper.tsx` `keepFieldFocusBeforeUnmount`;可打字時 = 打字處;Select 的搜尋框只在清單開著時存在,收起後落在觸發欄位)。× 的按下不算「按在外面」(以元件樹認,`../../lib/composite-field-focus.ts` `useOwnTreeEvents`):收起由 × 自己照上一條做,Radix 不再多關一次,consumer 的 `onOpenChange(false)` 只收到一次。
 - **讀屏名稱**:每個元件一個名稱(清除選取 / 清除全部 / 清除日期 / 清除日期區間 / 清除時間),不分「只有字 / 有值」—— × 做的是同一件事【AI 推導】。
