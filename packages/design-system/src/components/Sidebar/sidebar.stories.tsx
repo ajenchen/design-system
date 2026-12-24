@@ -882,13 +882,42 @@ const CONNECTED_SERVICES = [
   { id: 'team-calendar', label: '團隊行事曆', icon: Calendar },
   { id: 'drive', label: '雲端資料夾', icon: Folder },
 ]
+// 主區 = 這個服務同步哪些帳號(MainTable;不用 DescriptionList 當主內容,見上方 FileVersionRow 的 user 2026-11-10 留言)
+type SyncAccountRow = { account: string; scope: string; syncedAt: string }
+const SYNC_ACCOUNT_COLUMNS: DataTableProps<SyncAccountRow>['columns'] = [
+  { accessorKey: 'account', header: '帳號', meta: { type: 'string', width: 280 } },
+  { accessorKey: 'scope', header: '同步範圍', meta: { type: 'string', width: 280 } },
+  { accessorKey: 'syncedAt', header: '上次同步', meta: { type: 'string', width: 160 } },
+]
+const SYNC_ACCOUNTS: Record<string, SyncAccountRow[]> = {
+  mailbox: [
+    { account: 'support@example.com', scope: '收件匣與寄件備份', syncedAt: '12 分鐘前' },
+    { account: 'billing@example.com', scope: '收件匣', syncedAt: '12 分鐘前' },
+    { account: 'hr@example.com', scope: '最近 90 天的郵件', syncedAt: '1 小時前' },
+  ],
+  'team-calendar': [
+    { account: 'product@example.com', scope: '產品團隊的行程', syncedAt: '35 分鐘前' },
+    { account: 'rooms@example.com', scope: '會議室預約', syncedAt: '35 分鐘前' },
+    { account: 'holidays@example.com', scope: '公司假日', syncedAt: '1 天前' },
+  ],
+  drive: [
+    { account: 'design@example.com', scope: '設計稿與圖片', syncedAt: '2 小時前' },
+    { account: 'finance@example.com', scope: '報價單與合約', syncedAt: '2 小時前' },
+    { account: 'marketing@example.com', scope: '活動素材', syncedAt: '3 小時前' },
+  ],
+}
 const SYNC_DELAY = 2500
 const SyncServices = () => {
   const [activeId, setActiveId] = React.useState(CONNECTED_SERVICES[0].id)
   const [syncing, setSyncing] = React.useState<string[]>([])
+  const [synced, setSynced] = React.useState<string[]>([])
+  const accounts = React.useMemo(
+    () => (SYNC_ACCOUNTS[activeId] ?? []).map((row) => (synced.includes(activeId) ? { ...row, syncedAt: '剛剛' } : row)),
+    [activeId, synced],
+  )
   const start = (id: string, label: string) => {
     setSyncing((prev) => [...prev, id])
-    setTimeout(() => { setSyncing((prev) => prev.filter((x) => x !== id)); toast({ variant: 'success', title: `「${label}」已同步` }) }, SYNC_DELAY)
+    setTimeout(() => { setSyncing((prev) => prev.filter((x) => x !== id)); setSynced((prev) => [...prev, id]); toast({ variant: 'success', title: `「${label}」已同步` }) }, SYNC_DELAY)
   }
   return (
     <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
@@ -916,7 +945,9 @@ const SyncServices = () => {
           </SidebarGroup>
         </SidebarContent>
       </Sidebar>
-      <PageContent title={CONNECTED_SERVICES.find((s) => s.id === activeId)?.label ?? ''}><PendingIssuesView /></PageContent>
+      <PageContent title={CONNECTED_SERVICES.find((s) => s.id === activeId)?.label ?? ''}>
+        <MainTable label="同步的帳號" columns={SYNC_ACCOUNT_COLUMNS} data={accounts} />
+      </PageContent>
       <Toaster />
     </SidebarProvider>
   )
@@ -924,7 +955,7 @@ const SyncServices = () => {
 
 export const RowSync: Story = {
   name: '重新同步一列',
-  parameters: { docs: { description: { story: '滑過「團隊行事曆」，按「重新同步」，那顆按鈕會原地轉圈。移開滑鼠它也不會消失，做完才收起來。' } } },
+  parameters: { docs: { description: { story: '滑過「公司信箱」，按「重新同步」，那顆按鈕會原地轉圈。移開滑鼠它也不會消失，做完才收起來，右邊的上次同步變成「剛剛」。' } } },
   render: () => <SyncServices />,
 }
 
