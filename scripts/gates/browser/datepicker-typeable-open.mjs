@@ -152,7 +152,7 @@ const H_ROWS={
       const c=getComputedStyle(b); return `「${b.textContent.trim()}」底 ${c.backgroundColor} 字 ${c.color} 框 ${c.borderTopWidth} ${c.borderTopColor}${b.disabled||b.getAttribute('aria-disabled')==='true'?' 停用':''}` })
     await h.show({kind:'time',value:'14:30'}); await h.d.click(hField); const want=await look(); await h.d.press('Escape')
     const day='2026-12-25T14:30:00', bad=[]
-    for(const [name,kind,value,needConfirm] of [['單日不需確認','date',day,false],['單日不需確認、沒選','date',null,false],['區間不需確認','range',[day,'2026-12-26T14:30:00'],false],['區間不需確認、沒選','range',null,false],['單日要確認','date',day,true]]){
+    for(const [name,kind,value,needConfirm] of [['單日不需確認','date',day,false],['單日不需確認、沒選','date',null,false],['區間不需確認','range',[day,'2026-12-26T14:30:00'],false],['區間不需確認、沒選','range',null,false],['單日要確認','date',day,true],['區間要確認','range',[day,'2026-12-26T14:30:00'],true]]){
       await h.show({kind,value,props:{showTime:true,needConfirm}}); await h.d.click(kind==='range'?'#field [data-range-end="start"]':hField)
       const got=await look(); if(got!==want){ bad.push(`${name}:${got},要 ${want}`); continue }
       if(needConfirm) continue
@@ -218,6 +218,7 @@ const H_MUTANTS=[
   {title:'單日只選日期仍寫「此刻」',file:H_DP,red:['H-now-words','H-now-own-words'],run:['H-now-step'],apply:(s)=>replaceOnce(s,/label=\{showTime \? labels\.now : labels\.today\}/,'label={labels.now}')},
   {title:'區間只選日期仍寫「此刻」',file:H_DP,red:['H-now-words'],run:['H-now-own-words'],apply:(s)=>replaceOnce(s,/unavailable=\{isDayDisabled\(new Date\(\)\)\} label=\{labels\.today\}/,'unavailable={isDayDisabled(new Date())} label={labels.now}')},
   {title:'單日不需確認時又是灰框「關閉」',file:H_DP,red:['H-done-button'],run:['H-no-confirm'],apply:(s)=>replaceOnce(s,/<Button variant="primary" size="sm" onClick=\{needConfirm \? handleConfirm : \(\) => setOpen\(false\)\} disabled=\{needConfirm && !draft\}>\{labels\.confirm\}<\/Button>/,'<Button variant={needConfirm ? "primary" : "tertiary"} size="sm" onClick={needConfirm ? handleConfirm : () => setOpen(false)} disabled={needConfirm && !draft}>{needConfirm ? labels.confirm : "關閉"}</Button>')},
+  {title:'區間要確認時的「確定」變成灰框',file:H_DP,red:['H-done-button'],run:['H-range-now'],apply:(s)=>replaceOnce(s,/<Button\n\s*variant="primary"\n\s*size="sm"\n\s*\/\/ 不需確認時只收起面板,同單日那一顆/,'<Button variant={needConfirm ? "tertiary" : "primary"} size="sm"')},
   {title:'區間不需確認時按「確定」又送一次值',file:H_DP,red:['H-done-button'],run:['H-range-now'],apply:(s)=>replaceOnce(s,/\/\/ 不需確認時只收起面板,同單日那一顆\n\s*onClick=\{needConfirm \? handleConfirm : \(\) => setOpen\(false\)\}/,'onClick={() => { onChange?.(draft); setOpen(false) }}')},
   {title:'產品只給了 now,只選日期時還是冒出預設的字',file:H_DP,red:['H-now-own-words'],run:['H-now-words'],apply:(s)=>replaceOnce(s,/return \{ \.\.\.labels, today \}/,'return labels')},
   {title:'區間「今天」只看不可選清單、不看順序',file:H_DP,red:['H-range-now'],run:['H-range-time-first'],apply:(s)=>replaceOnce(s,/unavailable=\{isDayDisabled\(new Date\(\)\)\}/,'unavailable={Boolean(disabledDate?.(new Date()))}')},
