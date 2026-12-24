@@ -20,7 +20,7 @@
  * 彈出層與「+N」卡都在 portal 裡、不是觸發欄位的 DOM 子孫,所以要逐一點名 —— 漏點名的零件,焦點搬進去就會被當成離開。
  *
  * 使用者(清單住 `README.md` 本模組那一列):SelectMenu(替 Select 桌機觸發區 / Combobox 觸發區(含「+N」浮出清單)/ PeoplePicker 掛;2026-10-21 起)、
- * DatePicker(觸發區與可打字欄位)、TimePicker —— 都經下方 `useCompositeFieldBlur`。
+ * DatePicker(觸發區與可打字欄位;日期區間的起訖兩顆鈕,2026-12-24 起)、TimePicker —— 都經下方 `useCompositeFieldBlur`。
  *
  * **兩邊都要聽,關的那一下還要補量一次**(2026-10-21,r1b fields F1;下方 `useCompositeFieldBlur`):
  * 2026-10-01 版只把判準掛在觸發欄位的 `onBlur`。彈出層在 portal 裡、在 React 樹上是觸發欄位的兄弟(SelectMenu 的 PopoverContent、
