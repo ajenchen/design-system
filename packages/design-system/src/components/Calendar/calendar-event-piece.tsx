@@ -311,13 +311,14 @@ export function MonthEventPiece({
       ? cn(CAT_EVENT_NEUTRAL.event, CAT_EVENT_NEUTRAL.open)
       : cn(CAT_EVENT[color], CAT_EVENT_OPEN[color])
     // 時間放不下就整個不寫,刪節號只會是標題的(calendar-views.spec.md「事件方塊」內容):每一列固定一行高、可以換行、裁掉多的 ——
-    // 時間放得下就在同一行,放不下就換到看不見的下一行,不會截成半個時間,也不用量字寬。提示因此只看標題那一段。
+    // 時間放得下就在同一行,放不下就整個換到看不見的下一行(字自己不折行:折了會有半行往上頂進看得見的那一行),不會截成半個時間,也不用量字寬。
+    // 提示因此只看標題那一段。
     const lines = (
       <>
         {/* 字列 24 高、但不超過方塊:半小時方塊只有 24 − 2 − 1 = 21 高,固定 24 會讓字偏下 1.5(2026-11-29 user 審核頁問「是否因為格子太小導致…文字…偏下」) */}
         <div className="flex flex-wrap gap-x-[var(--calendar-gap)] h-[var(--tag-height-md)] max-h-full overflow-hidden">
           <div className="flex items-center h-full max-w-full"><span ref={truncationRef} className="min-w-0 truncate">{event.title}</span></div>
-          {block.lines === 1 && <div data-calendar-time="" className="flex items-center h-full">{block.startText}</div>}
+          {block.lines === 1 && <div data-calendar-time="" className="flex items-center h-full whitespace-nowrap">{block.startText}</div>}
         </div>
         {block.lines === 2 && (
           // 開頭那個零寬的空格子佔住第一行,時間區間放不下時才換得到下一行(一行裡唯一的一格不會換行)
