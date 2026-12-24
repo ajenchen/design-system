@@ -196,6 +196,46 @@ try {
     }
   }
 
+  // 點標題放大之後，標題要整個看得到。那張畫面有多寬，標題就能有多長，再長才截短。示範的標題都短，
+  // 所以把第一張的標題換成長的：一次剛好放得下，一次放不下。
+  for (const [width, height] of [[1140, 506], [1620, 686], [1920, 1080]]) {
+    await p.setViewportSize({ width, height })
+    await p.waitForFunction((w) => document.querySelector('.uf-world').offsetWidth === w, width)
+    await p.locator('[data-step] h3 > .uf-title').first().click()
+    await settle(p)
+    const cut = await p.evaluate(() => {
+      const issues = []
+      const measure = (h3) => {
+        const frame = h3.parentElement.getBoundingClientRect()
+        const text = h3.querySelector('b')
+        const number = h3.querySelector('.uf-title span')
+        const last = h3.lastElementChild.getBoundingClientRect()
+        const row = h3.getBoundingClientRect()
+        const name = h3.parentElement.dataset.step
+        if (number.scrollWidth > number.clientWidth + 1) issues.push(name + ' 的編號被切掉')
+        if (Math.max(row.right, last.right) > frame.right + 1) issues.push(name + ' 的標題超出自己的畫面')
+        return { cut: text.scrollWidth > text.clientWidth + 1, room: frame.right - last.right }
+      }
+      for (const h3 of document.querySelectorAll('[data-step] h3')) {
+        const { cut, room } = measure(h3)
+        if (cut && room > 1) issues.push(h3.parentElement.dataset.step + ' 的標題還有位置卻截短了')
+      }
+      const h3 = document.querySelector('[data-step] h3')
+      const [title, number] = [h3.querySelector('b'), h3.querySelector('.uf-title span')]
+      const kept = [title.textContent, number.textContent]
+      number.textContent = '02a2'
+      const { width } = h3.parentElement.getBoundingClientRect()
+      const size = parseFloat(getComputedStyle(title).fontSize)
+      title.textContent = '長'.repeat(Math.floor((width - 130) / (size + 0.1)))
+      if (measure(h3).cut) issues.push('標題放得下卻截短了，字寬 ' + title.scrollWidth + ' 只看得到 ' + title.clientWidth)
+      title.textContent = '長'.repeat(Math.ceil((width + 40) / size))
+      if (!measure(h3).cut) issues.push('比畫面還長的標題沒有截短')
+      ;[title.textContent, number.textContent] = kept
+      return issues
+    })
+    assert.deepEqual(cut, [], `${width}×${height} 點標題放大後`)
+  }
+
   // 下方面板拉到最上面會把畫布整個蓋住。收下來之後，要回到剛才放大的那張畫面。
   await p.setViewportSize({ width: 1140, height: 560 })
   await p.waitForFunction(() => document.querySelector('.uf-world').offsetWidth === 1140)
