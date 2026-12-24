@@ -248,8 +248,9 @@ try {
 // 2026-12-23 knowledge-prune 第四次釘回實量 76,970 → 70,794(−6,176):開場四檔同一件事只留一份。
 // 2026-12-24 0.1.0-beta.168(v34)明改 70,794 → 71,211(+417 = work-process.md 加「說好的時間」一段與版本列;
 // 規則寫了但沒有東西提醒,說好的時間晚了 4 次、其中 2 次沒記)。「交件前記花費」那一條靠刪重複字塞進原上限,沒佔這裡的額度(出處檔末)。
-// @value-source: governance/planning/2026-12-14-bl494-meta-patterns-enforcement-move.md 「**2026-12-24 加「說好的時間」後的開場固定載入上限 = 71211 bytes**」
-const OPENING_FILES_MAX_BYTES = 71_211
+// 同日再明改 71,211 → 71,300(+89 = meta-patterns.md M36 (a) 加「使用條件與理由要寫出處」一句,使用者 2026-12-24 同意)。
+// @value-source: governance/planning/2026-12-14-bl494-meta-patterns-enforcement-move.md 「**2026-12-24 再加「寫出處」一句後的開場固定載入上限 = 71300 bytes**」
+const OPENING_FILES_MAX_BYTES = 71_300
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {
