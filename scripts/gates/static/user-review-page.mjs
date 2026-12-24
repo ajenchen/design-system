@@ -16,6 +16,8 @@
  *       spec-restored 引的那一行是 frontmatter / 標題 / 程式碼框、引別的元件的規格、自己的規格但改動旁沒寫也沒指名、共用檔改動旁沒寫 → 上頁;
  *       對照組各一面:正文規則句 / 自己元件(或 @split-from 來源)的規格 + 改動旁寫規格檔名與「段名」或規則句原文、或規則句指名該元件 → 不上頁(BL-462)
  *       「改動旁」只認這一版新增或改到的行:舊註解剛好在改動旁、改動本身沒引 → 上頁;改動那幾行自己寫了引用 → 不上頁(BL-756)
+ *       頁上的圖對不上拍圖紀錄(手排的、事後裁過的、從別則或別版拍的、為了拍圖改過別的範例檔、改過卻沒說)→ 不出頁;「現在」講到的操作在還沒改的那一版
+ *       沒做過、或沒記看到什麼 → 不出頁;點名了畫面卻拿「畫面不會變」當沒圖的理由 → 不出頁;每一條各有拿掉就紅的對照(BL-889)
  *   綠: 每個候選都有驗得過的理由 → 給看集合為空;不看時間、不抽樣,同一份輸入兩次結果相同
  *
  * 規則正本(本檔只照做,不重述):
@@ -31,6 +33,11 @@
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「新的範例頁也要跟上一版同一個元件比,有變就寫出來。」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每張「之後」圖附量到的數字對規則」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「圖只從讀者看得到的正式範例拍,圖旁寫是哪一則範例」
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「產生器拿紀錄對每一張圖,對不上就不出頁」
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「裁切也在拍的時候做」
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「為了拍圖改過範例,只准改那一則自己的檔,頁上寫改了什麼」
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「「現在」寫的每一種操作,先在還沒改的那一版真的做一次、記下看到什麼」
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「題目點名了畫面就要有圖,不拿「畫面不會變」當沒有圖的理由」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「候選與分類由 `node scripts/gates/static/user-review-page.mjs` 從 PR 對上一個發布 tag 的差異機器算出,不給看的理由寫在帳本條目 `reviewPage` 欄、驗得過才不上頁(欄位 → `references/props-naming.md`「相容政策」發版說明登記規則第 6 條)。」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「查證頁 / 對照頁 / 研究頁同一條範圍」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「基準圖候選也由同一支 `scripts/gates/static/user-review-page.mjs` 算(上一個發布 tag 以來有變的每一張),不給看的理由同樣寫帳本 `reviewPage`。」
@@ -111,17 +118,20 @@
  *                                                                               卡片頁:一張卡一件事,同一個原因的項目併成一張;清單與圖由作者給(形狀見 buildCards),
  *                                                                               給看的每一項要嘛在某張卡、要嘛有理由不放(cardCoverage;逐項寫進 <html>.left.json),不默默漏掉;
  *                                                                               決策題要寫是哪一項待辦(id 就是 BL-###,或另寫 backlog);有任何問題就不出頁
+ *                                                                               圖用 scripts/tools/shoot-review-pictures.mjs 拍,清單檔的 records 指到它寫的 shots.json
  *   (三種頁有「要你決定」的題目時)--asks=[<名稱>=]<清點檔>,…            各台的使用者訊息清點(scripts/lib/session-asks.mjs):題目在裡面已有答覆 → 指名那一則、不出頁(BL-839);
  *                                                                               只有這一台在工作 → 改寫 --single-session。兩個都沒寫 → 停(沒讀清點不是沒答過)
  *   node scripts/gates/static/user-review-page.mjs --verify-page=<html>                      驗頁面:項目 ⊆ 給看集合、骨架沒被改、head 沒過期、要你看的前後圖或「沒有圖:理由」、
  *                                                                               圖檔都在頁面旁且內容雜湊 = 檔名、同一張圖只放一次
  *   node scripts/gates/static/user-review-page.mjs --check                                   CI:帳本 reviewPage 欄形狀 + 印分類結果
  *   node scripts/gates/static/user-review-page.mjs --selftest
- *   node scripts/gates/static/user-review-page.mjs --page --out=<html> --images=<json>       {"<項目 id>": [{ "src", "caption", "width"? }]}(width = 顯示寬,兩倍解析度的圖填像素寬的一半) 補充的圖只能這樣放進骨架(ai-note 不准放圖)
+ *   node scripts/gates/static/user-review-page.mjs --page --out=<html> --images=<json> --storybook=<建置> --records=<shots.json,…>
+ *                                                                               {"<項目 id>": [{ "src", "story", "caption", "width"?, "before"?, "adapted"? }]}(width = 顯示寬,兩倍解析度的圖填像素寬的一半)
+ *                                                                               補充的圖只能這樣放進骨架(ai-note 不准放圖);跟卡片同一條:拿拍圖紀錄對,對不上不出頁(BL-889)
  * 寫入當下另有 check_review_page_publish.sh(發布前同一套判定,hooks/lib/review-page-guard.mjs)。
  * 受保護的發布路:claude-artifacts publish_version / publish_files / edit_version、Claude Code 內建的 Artifact、Claude Docs batch / update / create、
  * 傳檔工具 SendUserFile(BL-725:像檢視頁的 .html 一律擋,產生器出的也擋 —— 手機的檔案檢視只顯示原始碼)。
- * 不受保護(寫明,不假裝有):聊天回覆裡的圖與連結(回覆文字沒有 PreToolUse 可掛)、推播(只帶一句話與連結)、upload_asset 上傳的素材與傳檔送的圖
+ * 不受保護(寫明,不假裝有):聊天回覆裡的圖與連結(回覆文字沒有 PreToolUse 可掛;圖在送出前由沒參與做圖的代理用 shoot-review-pictures.mjs --check-pictures 對)、推播(只帶一句話與連結)、upload_asset 上傳的素材與傳檔送的圖
  * (只是圖檔,要進頁面仍得經產生器的 --images)、Netlify 預覽連結本身(那是產品,不是檢視頁)。hook 只在 Claude Code 生效,且要合進 main、
  * 主資料夾同步之後才生效;其他 provider 與這之前發的頁不受它保護。
  */
@@ -138,6 +148,8 @@ import { verifyBuildManifest } from '../../lib/storybook-static-snapshot.mjs'
 import { PRODUCT_VISIBLE } from '../../tools/release-orchestrator.mjs'
 import { lastReleaseTag, resolveCurrentVersion } from './public-surface-invariant.mjs'
 import { decisionCandidates } from '../../generators/backlog.mjs'
+import { createImportReach } from '../../lib/story-import-reach.mjs'
+import { mergeRecords, noFigureProblem, operationsIn, recordLine, shotJudge } from '../../lib/review-shots.mjs'
 import { scheduledVersionLabel } from '../../lib/schedule-deferral.mjs'
 import { mayContainTestOnlyStory, readerVisibleStorySource } from '../../lib/reader-visible-story.mjs'
 import { hasAnswerClause, verbatimOnRecord } from '../../lib/user-verbatim.mjs'
@@ -1803,6 +1815,10 @@ export const PAGE_STYLE = [
   '@media (max-width:600px){body{margin:1rem auto}section{padding:.75rem}dd{margin-left:0}section figure,section figure.shot{margin-left:-.75rem;margin-right:-.75rem}section figcaption,section .cap{padding:0 .75rem}}',
 ].join('')
 
+// 只有選擇題的一頁:「現在」灰底、「建議」左邊色條(跟 now / change 同一套),另一種是一般字;手機上滿版的圖不畫左右框線,才不會蓋住卡片的框
+const CHOICES_STYLE = '.suggest,.pick{border-left:4px solid var(--link)}.suggest{padding:.25rem .75rem;margin:.75rem 0}.cap.was,.cap.pick{width:fit-content;max-width:100%;margin-bottom:.4rem;color:var(--fg);padding:0 .5rem}.cap.pick,.cap.other{padding-top:1px;padding-bottom:1px}.cap.other{margin-bottom:.4rem}.was{background:var(--surface);border:1px solid var(--border);border-radius:6px}.pick{font-weight:600}figcaption{color:var(--fg)}'
+  + '@media (max-width:600px){body{padding:0 .4rem}h1,.lead,h2,h2+p{padding-left:.5rem;padding-right:.5rem}section figure img{border-left:0;border-right:0;border-radius:0}section figure img.in{margin-left:var(--in);border:1px solid var(--border);border-radius:4px}section .cap.was,section .cap.pick{margin-left:.75rem;margin-right:.75rem;padding:0 .5rem}}'
+
 // ── 給 user 看的字(白話;SKILL「給 user 的決策頁」第 3、6 點,BL-328)──────────────────────
 // 檔名、編號、指令、機器理由一律收進每項最後的「出處」摺疊段(<details data-review-source>);出處段以外的字由
 // review-page-guard.mjs jargonProblems 擋(發布 hook 與 --verify-page 同一支)。
@@ -1865,7 +1881,7 @@ export function plainNone(none) {
   if (raw.startsWith('沒有圖:量到的')) return '拍到的畫面改前改後幾乎一樣(差異小到看不出來),改動可能在互動或行為上,請打開預覽站操作看看。'
   return '改前改後的畫面這次比不了,請直接打開預覽站看。'
 }
-const sourceBlock = (lines) => `<details class="source" data-review-source><summary>出處(檔案、編號與機器紀錄)</summary><ul>${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`
+const sourceBlock = (lines, label = '出處(檔案、編號與機器紀錄)') => `<details class="source" data-review-source><summary>${label}</summary><ul>${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`
 
 /** 頁內錨點:場景圖檔名的雜湊(檔名可能有中文或符號)。 */
 export const shotAnchor = (file) => `shot-${createHash('sha256').update(String(file)).digest('hex').slice(0, 16)}`
@@ -2066,29 +2082,45 @@ export const CARD_DECISION_MAX = 200
  * 卡片頁(--page --cards=<json>):一張卡 = 一件看得見的改動,同一個原因的改動併成一張。要你決定(最上)→ 請你說「可以改」的基準圖 → 要你看 → 頁尾。
  * 樣式、標記、圖檔規則跟逐項頁同一套(PAGE_STYLE、ds-review-page、img/<sha256>.png),所以發布前的檢查不用另寫一套。
  * 清單檔另寫 storybook(這一版建置的目錄);shots 每一組寫 story(範例 id),由 exampleOf 驗是讀者看得到的範例。
+ * 清單檔另寫 records(拍圖紀錄 shots.json 的路徑,可以好幾份):每一張圖拿 sha256 對紀錄(lib/review-shots.mjs shotJudge)——
+ *   沒有紀錄(手排的、事後裁過的)、範例跟頁上寫的不同、版本不對、為了拍圖改過別的範例檔、改過範例卻沒寫 adapted → 不出頁(BL-889)。
+ *   「現在」講到的操作,要在還沒改的那一版真的做過、記了看到什麼:左邊那張圖的紀錄,或 nowFrom: ['<只操作不拍的那一筆>']。
+ *   noFigure(為什麼沒有圖)不收「畫面不會變」,只要題目點名了畫面。
  * card = { id, title, where, now, change, why?, basis(依據,見 cardJudge), compared?(新範例沒有前後圖時,跟上一版同一個元件比出什麼), measured?(量到的數字對哪一條規則,白話), noBefore?, shots: [{ before?, after, caption, beforeLabel?, afterLabel?, width?(圖畫幾像素寬;圖比手機寬就縮到頁寬) }], source: [字串] };
  * before 不給 = 上一版沒有得比,只放一張(noBefore 寫原因,預設「那時還沒有這個」)。
+ * shots[].adapted = 照那則範例改了哪裡(選項還沒做出來、範例裡沒有那種資料時;一句白話),接在圖旁的範例名稱後面。
  * nowLabel / changeLabel = 兩段開頭的字;決策題比兩個做法時寫「甲」「乙」,圖的 beforeLabel / afterLabel 也用同一組字。
  * decisions = [{ id, title, now, change, why?, ask }](字由協調者給;沒有就寫「還在整理」或「沒有」)。
+ * choicesOnly = 只有選擇題的一頁:一題 = 一句題目(title)、一句建議(suggest)、左現在右建議的圖;怎麼回只在最上面寫一次,目標版本收進出處。
+ *   lead = 標題下面的一句話(例:接續哪一份);replyExample = 「怎麼回」裡的例子(照這一頁真的有的選項寫);suggestLabel = 建議那一段開頭的字(他已經選好的題寫「已選」)。
+ *   askText = 換掉最上面「怎麼回」那一句(整頁只問一句「這些圖照這樣更新，可以改嗎」時用);footNote = 最後一句(例:還有幾張,做好另外給)。
+ *   list = 建議下面逐條列的幾處;fyi = 不用選、會跟著變的卡片,放在題目後面(標題 fyiHeading)。
+ *   圖的 pick: 'before' = 建議的是左邊(現在)那張。product = 產品的題目:圖拍產品畫面,寫 screen(哪個畫面、怎麼打開),不對待辦編號。
+ *   「要你看」與「可以改」另出一頁,所以不對帳沒放上卡片的項目。
  */
-export function renderCards({ heading, version = '', base = '', head = '', repo = '', decisions = [], decisionsPending = false, approve = [], cards, textOnlyCount = 0, operate = [], notes = [] }) {
+export function renderCards({ heading, version = '', base = '', head = '', repo = '', decisions = [], decisionsPending = false, approve = [], cards, textOnlyCount = 0, operate = [], notes = [], choicesOnly = false, lead = '', replyExample = '3 用另一種，9 維持現在', askText = '', footNote = '', fyi = [], fyiHeading = '' }) {
   const block = (cls, label, text) => (text ? `<div class="${cls}"><strong>${label}</strong> ${esc(text)}</div>` : '')
-  const said = (c) => `<div class="note"><!--ai-note:${esc(c.id)}-->${block('now', c.nowLabel ?? '現在', c.now)}${block('change', c.changeLabel ?? '改成', c.change)}${block('why', '為什麼', c.why)}${basisList(c.basis).filter((b) => b.inferred).map((b) => block('why inferred', '這是推的，不是你說的', b.inferred)).join('')}${block('why', '跟上一版比', c.compared)}${block('measured hint', '量到', c.measured)}${block('suggest', '建議', c.suggest)}${block('ask', '要你回', c.ask)}<!--/ai-note:${esc(c.id)}--></div>`
-  const size = (s) => (Number.isFinite(s.width) && s.width > 0 ? ` width="${Math.round(s.width)}"` : '')
+  const said = (c) => `<div class="note"><!--ai-note:${esc(c.id)}-->${block('now', c.nowLabel ?? '現在', c.now)}${block('change', c.changeLabel ?? '改成', c.change)}${block('why', '為什麼', c.why)}${basisList(c.basis).filter((b) => b.inferred).map((b) => block('why inferred', '這是推的，不是你說的', b.inferred)).join('')}${block('why', '跟上一版比', c.compared)}${block('measured hint', '量到', c.measured)}${block('suggest', c.suggestLabel ?? '建議', c.suggest)}${(c.list ?? []).length ? `<ul>${c.list.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${block('ask', '要你回', c.ask)}<!--/ai-note:${esc(c.id)}--></div>`
+  // 選擇題的一頁,手機上卡片裡面寬 360:圖剛好 360 就滿版;窄一點的往內縮(最多 12 = 字的左緣),不貼著框的一邊
+  const inset = (w) => (choicesOnly && w < 360 ? ` class="in" style="--in:${Math.max(0, Math.min(12, Math.floor((358 - w) / 2)))}px"` : '')
+  const size = (s) => (Number.isFinite(s.width) && s.width > 0 ? ` width="${Math.round(s.width)}"${inset(Math.round(s.width))}` : '')
   // 標籤一律在圖的上方:手機上前後圖上下排,寫在下方會像是下一張的標題
-  const cap = (text) => `<p class="cap">${esc(text)}</p>`
-  const from = (s) => (s.example ? cap(`範例：${s.example}`) : '')
-  const figure = (s) => (s.before
-    ? `<figure class="shot" data-review-shot="${esc(s.file)}">${s.caption ? `<figcaption><strong>${esc(s.caption)}</strong></figcaption>` : ''}${from(s)}<div class="pair"><div>${cap(s.beforeLabel ?? '改之前(上一版)')}<img src="${esc(s.before.src)}" alt="${esc(s.beforeLabel ?? '改之前')}"${size(s)}></div><div>${cap(s.afterLabel ?? '改之後(這一版)')}<img src="${esc(s.after.src)}" alt="${esc(s.afterLabel ?? '改之後')}"${size(s)}></div></div></figure>`
-    : `<figure class="shot" data-new-shot="${esc(s.file)}"><figcaption><strong>${esc(s.caption ?? '這一版新增')}</strong></figcaption>${from(s)}<img src="${esc(s.after.src)}" alt="${esc(s.caption ?? '這一版新增')}"${size(s)}></figure>`)
-  const card = (c, decision = false) => `<section ${'data-review-item'}="${esc(c.id)}" ${decision === true ? 'data-card data-decision' : 'data-card'}>
+  const cap = (text, cls = '') => `<p class="cap${choicesOnly && cls ? ` ${cls}` : ''}">${esc(text)}</p>`
+  const [strong, unstrong] = choicesOnly ? ['', ''] : ['<strong>', '</strong>']
+  const [beforeText, afterText, beforeOf, afterOf] = choicesOnly ? ['現在', '建議', '', ''] : ['改之前', '改之後', '(上一版)', '(這一版)']
+  // 選擇題的一頁:同一題的幾張圖拍同一則範例時,範例名稱只在第一張寫一次
+  const from = (s, prev) => (s.example && !(choicesOnly && prev?.example === s.example) ? cap(`${s.screen ? '畫面' : '範例'}：${s.example}`) : '')
+  const figure = (s, i, all) => (s.before
+    ? `<figure class="shot" data-review-shot="${esc(s.file)}">${s.caption ? `<figcaption><strong>${esc(s.caption)}</strong></figcaption>` : ''}${from(s, all[i - 1])}<div class="pair"><div>${cap(s.beforeLabel ?? `${beforeText}${beforeOf}`, s.pick === 'before' ? 'pick' : 'was')}<img src="${esc(s.before.src)}" alt="${esc(s.beforeLabel ?? beforeText)}"${size(s)}></div><div>${cap(s.afterLabel ?? `${afterText}${afterOf}`, s.pick === 'before' ? 'other' : 'pick')}<img src="${esc(s.after.src)}" alt="${esc(s.afterLabel ?? afterText)}"${size(s)}></div></div></figure>`
+    : `<figure class="shot" data-new-shot="${esc(s.file)}"><figcaption>${strong}${esc(s.caption ?? '這一版新增')}${unstrong}</figcaption>${from(s, all[i - 1])}<img src="${esc(s.after.src)}" alt="${esc(s.caption ?? '這一版新增')}"${size(s)}></figure>`)
+  const card = (c, decision = false) => `<section ${'data-review-item'}="${esc(c.id)}" ${decision !== true ? 'data-card' : choicesOnly ? 'data-card data-decision data-choice' : 'data-card data-decision'}>
 <h3>${esc(c.title ?? '(標題待補)')}</h3>
-${decision === true ? `<p class="hint">目標版本：${esc(c.version ?? `${version}(這一版)`)}</p>` : ''}
+${decision === true && !choicesOnly ? `<p class="hint">目標版本：${esc(c.version ?? `${version}(這一版)`)}</p>` : ''}
 ${c.where ? `<p class="hint">在哪裡看：${esc(c.where)}</p>` : ''}
 ${said(c)}
 ${c.noFigure ? `<p class="hint" data-no-figure>沒有圖：${esc(c.noFigure)}</p>` : (c.shots ?? []).length && c.shots.every((s) => !s.before) ? `<p class="hint">上一版<span data-no-figure>沒有圖：${esc(c.noBefore ?? '那時還沒有這個')}</span></p>` : ''}
 ${(c.shots ?? []).map(figure).join('\n')}
-${sourceBlock(c.source ?? [])}
+${sourceBlock([...(decision === true && choicesOnly ? [`目標版本:${c.version ?? `${version}(這一版)`}`] : []), ...(c.source ?? [])], ...(choicesOnly ? ['出處'] : []))}
 </section>`
   const decide = decisions.length
     ? decisions.map((d) => card(d, true)).join('\n') + (decisionsPending ? '\n<p>其他題目還在整理，定稿前會補上。</p>' : '')
@@ -2098,18 +2130,19 @@ ${sourceBlock(c.source ?? [])}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="ds-review-page" content="${REVIEW_PAGE_FORMAT};repo=${esc(repo)};head=${esc(head)};digest=">
 <title>${esc(heading)}</title>
-<style>${PAGE_STYLE}.shot img{max-width:100%}.cap{color:var(--muted);font-size:14px;margin:.25rem 0 0}</style>
+<style>${PAGE_STYLE}.shot img{max-width:100%}.cap{color:var(--muted);font-size:14px;margin:.25rem 0 0}${choicesOnly ? CHOICES_STYLE : ''}</style>
 </head><body>
 <h1>${esc(heading)}</h1>
-<p>只放畫面真的有變、你還沒看過成品的。「現在」和「改之前」是上一版，「改成」和「改之後」是這一版。數字的單位都是像素。</p>
+${choicesOnly ? `${lead ? `<p class="lead">${esc(lead)}</p>\n` : ''}<div class="ask">${esc(askText || `都照建議，就回一句「都照建議」。哪一題不照，回題號和你要的，例：「${replyExample}」。`)}</div>
+${decide}` : `<p>只放畫面真的有變、你還沒看過成品的。「現在」和「改之前」是上一版，「改成」和「改之後」是這一版。數字的單位都是像素。</p>
 <p class="hint">「在哪裡看」是展示站左邊選單的位置。</p>
 <h2>要你決定</h2>
 ${decide}
-${approve.length ? `<h2>請你說「可以改」(${approve.length} 組)</h2>\n<div class="ask">每次改版，電腦會拿新畫面跟存好的「標準圖」比，不一樣就提醒。看過下面 ${approve.length} 組沒問題，請回「可以改」，我們才換這幾組的標準圖。哪一組不對，請回那一組的標題和哪裡不對。</div>\n${approve.map(card).join('\n')}` : ''}
-<h2>要你看(${cards.length} 件)</h2>
+`}${approve.length ? `<h2>請你說「可以改」(${approve.length} 組)</h2>\n<div class="ask">每次改版，電腦會拿新畫面跟存好的「標準圖」比，不一樣就提醒。看過下面 ${approve.length} 組沒問題，請回「可以改」，我們才換這幾組的標準圖。哪一組不對，請回那一組的標題和哪裡不對。</div>\n${approve.map(card).join('\n')}` : ''}
+${choicesOnly && fyi.length ? `<h2>${esc(fyiHeading || '會跟著變，不用選')}</h2>\n<p>沒問題不用回。哪一件不對，請回標題和哪裡不對。</p>\n${fyi.map((c) => card(c, 'fyi')).join('\n')}\n` : ''}${choicesOnly && footNote ? `<p class="lead">${esc(footNote)}</p>\n` : ''}${choicesOnly ? '' : `<h2>要你看(${cards.length} 件)</h2>
 <p>看完沒問題不用回。哪一件不對，請回標題和哪裡不對。</p>
 ${cards.map(card).join('\n') || '<p>沒有。</p>'}
-<footer>
+`}<footer>
 ${operate.length ? `<h2>圖拍不到、要操作才看得到</h2><ul>${operate.map((o) => `<li data-operate>${esc(o)}</li>`).join('')}</ul>` : ''}
 ${textOnlyCount ? `<p data-text-only-count>另有 ${textOnlyCount} 項不用你看：文字與說明頁、操作與朗讀軟體的修正、照既有規則的小修，還有你已經看過的。</p>` : ''}
 ${sourceBlock([`比較範圍:${base} → ${head.slice(0, 12)}`, `版本:${version}`, '產生這一頁的程式:scripts/gates/static/user-review-page.mjs --page --cards', ...notes])}
@@ -2221,13 +2254,19 @@ const cardBacklogId = (d) => String(d.backlog ?? d.id)
  * 讀卡片清單與圖(圖的路徑相對清單檔),比過前後圖再組頁。前後一樣的圖不放(touched = 有像素變)。
  * 回 { html, assets, manifest, coverage, problems }。
  */
-export function buildCards({ spec, readImage, items, version, base, head, repo, sameMachine, judge, stories = null }) {
+export function buildCards({ spec, readImage, items, version, base, head, repo, sameMachine, judge, stories = null, shots: shotSource = { records: null, builds: null } }) {
   const all = [...(spec.approve ?? []), ...(spec.cards ?? [])]
   const asked = spec.decisions ?? []
   const problems = []
-  const dup = [...asked, ...all].map((c) => c.id).filter((id, i, a) => a.indexOf(id) !== i)
+  const choicesOnly = spec.choicesOnly === true
+  if (choicesOnly && (all.length || !asked.length)) problems.push('只有選擇題的頁(choicesOnly)要有題目,而且不放「可以改」與「要你看」—— 那兩區另出一頁')
+  const fyiSpec = spec.fyi ?? []
+  if (fyiSpec.length && !choicesOnly) problems.push('fyi(不用選的卡片)只放在選擇題的頁(choicesOnly);檢視頁用 cards')
+  if (spec.product && !choicesOnly) problems.push('product(產品的題目)只用在選擇題的頁(choicesOnly)')
+  const dup = [...asked, ...all, ...fyiSpec].map((c) => c.id).filter((id, i, a) => a.indexOf(id) !== i)
   if (dup.length) problems.push(`卡片 id 重複:${dup.join('、')}`)
   const assets = new Map()
+  const pictures = shotJudge(shotSource)
   const put = (file) => {
     const buf = readImage(file)
     if (!buf) { problems.push(`讀不到圖 ${file}`); return null }
@@ -2238,19 +2277,37 @@ export function buildCards({ spec, readImage, items, version, base, head, repo, 
   const touched = {}
   // 標準圖那一區不驗範例:圖就是那個標準圖場景本身
   const place = (c, i0, all0, baseline = false) => ({ ...c, shots: (c.shots ?? []).flatMap((s, i) => {
-    const example = baseline ? {} : exampleOf(stories, s.story)
+    const example = baseline ? {} : spec.product ? (s.screen ? { label: s.screen } : { problem: '沒寫拍的是哪個產品畫面(screen)' }) : exampleOf(stories, s.story)
     if (example.problem) problems.push(`「${c.id}」第 ${i + 1} 組圖:${example.problem}`)
     const after = put(s.after)
     const before = s.before ? put(s.before) : undefined
     if (!after || before === null) return []
+    for (const [side, image] of [['before', before], ['after', after]]) if (image) problems.push(...pictures.picture({ bytes: image.buf, story: s.story, screen: s.screen, side, choices: choicesOnly, adapted: s.adapted }).map((p) => `「${c.id}」第 ${i + 1} 組圖的${side === 'before' ? '左邊(改之前)' : '右邊(改之後)'}:${p}`))
     const file = `${c.id}-${i + 1}`
     const d = before ? pngDiffOf(before.buf, after.buf) : null
-    touched[file] = before ? d.verdict === 'dimension-mismatch' || d.diffPixels > 0 : null
+    // 產品的題目是同一處 1:1 裁的兩張,差別可以只是整片底色淡一階(pixelmatch 的容許值看不出來)→ 改比每個像素的值
+    const faint = () => spec.product === true && !PngImage.sync.read(before.buf).data.equals(PngImage.sync.read(after.buf).data)
+    touched[file] = before ? d.verdict === 'dimension-mismatch' || d.diffPixels > 0 || faint() : null
     if (touched[file] === false) problems.push(`卡片「${c.id}」第 ${i + 1} 組圖前後一樣 —— 不放`)
-    return [{ file, caption: s.caption, example: example.label, beforeLabel: s.beforeLabel, afterLabel: s.afterLabel, width: s.width, after: { src: after.src }, ...(before ? { before: { src: before.src } } : {}) }]
+    return [{ file, caption: s.caption, example: s.adapted && example.label ? `${example.label}，${s.adapted}` : example.label, beforeLabel: s.beforeLabel, afterLabel: s.afterLabel, pick: s.pick, screen: spec.product ? s.screen : undefined, width: s.width, after: { src: after.src }, ...(before ? { before: { src: before.src } } : {}) }]
   }) })
+  // 「現在」寫的樣子與操作,要有還沒改的那一版的圖或操作紀錄;runs 印給核對的人逐句對
+  const evidence = []
+  for (const c of [...asked, ...all, ...fyiSpec]) {
+    const lefts = (c.shots ?? []).filter((s) => s.before)
+    const texts = [c.now, ...lefts.flatMap((s) => [s.beforeLabel, s.caption]), ...(asked.includes(c) && lefts.length ? [c.title] : [])]
+    // 這一版才有的東西,「現在」寫「沒有這個」就好;講到操作、或寫了跟上一版比出什麼的,照樣要依據
+    const claims = lefts.length || (c.nowFrom ?? []).length || c.compared || operationsIn(c.now).length
+    const { problems: missing, runs } = !claims ? { problems: [], runs: [] } : pictures.now({ texts, befores: lefts.map((s) => readImage(s.before)).filter(Boolean), from: c.nowFrom ?? [], choices: choicesOnly, screen: Boolean(spec.product) })
+    problems.push(...missing.map((p) => `「${c.id}」${p}`))
+    if (runs.length) evidence.push({ id: c.id, texts: texts.filter(Boolean), runs })
+    const none = c.noFigure && !(c.shots ?? []).length ? noFigureProblem([c.title, c.now, c.suggest, ...(c.list ?? [])].filter(Boolean).join(' '), c.noFigure) : null
+    if (none) problems.push(`「${c.id}」${none}`)
+  }
   const decisions = asked.map((d) => place(d))
-  problems.push(...asked.filter((d) => !BACKLOG_REF.test(cardBacklogId(d))).map((d) => `決策題「${d.id}」沒寫是哪一項待辦 —— id 用 BL-###,或另寫 backlog(清點靠它認出使用者答過沒有)`))
+  const fyi = fyiSpec.map((c) => place(c))
+  problems.push(...[...asked, ...fyiSpec].filter((d) => spec.product && !(d.source ?? []).length).map((d) => `產品的題目「${d.id}」沒寫出處(source)`))
+  problems.push(...asked.filter((d) => !spec.product && !BACKLOG_REF.test(cardBacklogId(d))).map((d) => `決策題「${d.id}」沒寫是哪一項待辦 —— id 用 BL-###,或另寫 backlog(清點靠它認出使用者答過沒有)`))
   problems.push(...asked.filter((d) => !(d.shots ?? []).length && !d.noFigure).map((d) => `決策題「${d.id}」沒有圖也沒寫為什麼沒有(noFigure)`))
   const approve = (spec.approve ?? []).map((c, i, a) => place(c, i, a, true))
   const cards = (spec.cards ?? []).map((c) => place(c))
@@ -2268,17 +2325,58 @@ export function buildCards({ spec, readImage, items, version, base, head, repo, 
       problems.push(`卡片「${c.id}」只有這一版的圖,可是元件上一版就有 —— 放改之前的圖,或在 compared 寫跟上一版同一個元件比出什麼(有哪些線、間距、顏色也變了)`)
     }
   }
-  const coverage = cardCoverage(items, all, spec.left, judge)
+  const coverage = choicesOnly ? { left: [], problems: [] } : cardCoverage(items, all, spec.left, judge)
   problems.push(...coverage.problems)
-  const html = renderCards({ heading: spec.heading ?? `${version} 請你看`, version, base, head, repo, decisions, decisionsPending: spec.decisionsPending === true, approve, cards, textOnlyCount: coverage.left.length, operate: spec.operate ?? [], notes: spec.notes ?? [] })
-  const placed = [...decisions, ...approve, ...cards]
+  const html = renderCards({ heading: spec.heading ?? `${version} 請你看`, version, base, head, repo, decisions, decisionsPending: spec.decisionsPending === true, approve, cards, textOnlyCount: coverage.left.length, operate: spec.operate ?? [], notes: spec.notes ?? [], choicesOnly, lead: spec.lead ?? '', replyExample: spec.replyExample, askText: spec.askText ?? '', footNote: spec.footNote ?? '', fyi, fyiHeading: spec.fyiHeading ?? '' })
+  const placed = [...decisions, ...fyi, ...approve, ...cards]
   const ids = placed.map((c) => c.id)
   const figures = Object.fromEntries(placed.map((c) => {
     const pairs = c.shots.filter((s) => s.before).map((s) => s.file)
     return [c.id, { measured: pairs, shown: pairs, refs: [], none: pairs.length ? null : `沒有圖:${c.noFigure ?? c.noBefore ?? '那時還沒有這個'}` }]
   }))
   const cardState = Object.fromEntries(placed.map((c) => [c.id, { touched: c.shots.some((s) => touched[s.file] !== false), isNew: c.shots.every((s) => !s.before) }]))
-  return { html, assets, coverage, problems, manifest: { head, ids, look: Object.keys(figures), figures, cards: cardState, sameMachine, skeletonDigest: skeletonDigest(html) } }
+  // 頁上每一張圖從哪裡拍的(寫進 manifest,核對的人對得到)
+  const shotOf = Object.fromEntries([...assets].map(([src, buf]) => [src, pictures.find(buf)]).filter(([, r]) => r).map(([src, r]) => [src, recordLine(r)]))
+  return { html, assets, coverage, problems, evidence, manifest: { head, ids, look: Object.keys(figures), figures, cards: cardState, sameMachine, shots: shotOf, skeletonDigest: skeletonDigest(html) } }
+}
+/** 範例檔(會改到範例長相的檔):範例本身、範例共用的小零件、展示站的設定。 */
+const EXAMPLE_FILE = /\.stories\.[jt]sx?$|(?:^|\/)stories-helpers\/|^(?:\.storybook|packages\/storybook-config|apps\/template\/\.storybook)\//
+/**
+ * 拍圖紀錄的提交在哪一版、那一版另外改了哪些檔(lib/review-shots.mjs shotJudge 的 builds)。
+ * base = 上一個發布版、head = 這一頁的提交(都是完整 sha);改了哪些檔 = 分支自己改的 + 建置當時沒提交的,只算進得了建置的檔。
+ */
+export function shotBuilds({ base, head, git, tryGit }) {
+  const lines = (...a) => git(a).split('\n').filter(Boolean)
+  const memo = (fn) => { const seen = new Map(); return (key) => { if (!seen.has(key)) seen.set(key, fn(key)); return seen.get(key) } }
+  const whereIs = memo((commit) => {
+    if (!tryGit(['cat-file', '-e', `${commit}^{commit}`])) return null
+    if (commit === base) return 'last'
+    if (commit === head) return 'head'
+    if (!tryGit(['merge-base', '--is-ancestor', commit, head])) return 'trial'
+    return renderingChanges(lines('-c', 'core.quotePath=false', 'diff', '--name-only', commit, head)).length ? 'earlier' : 'head'
+  })
+  const branchChanges = memo((commit) => (whereIs(commit) === 'trial' ? lines('-c', 'core.quotePath=false', 'diff', '--name-only', git(['merge-base', head, commit]).trim(), commit) : []))
+  const treeOf = memo((commit) => { const files = new Set(lines('-c', 'core.quotePath=false', 'ls-tree', '-r', '--name-only', commit)); return { has: (p) => files.has(p), read: memo((p) => git(['show', `${commit}:${p}`])) } })
+  const uses = (r, file) => /^(?:\.storybook|packages\/storybook-config|apps\/template\/\.storybook)\//.test(file) || createImportReach(treeOf(r.commit), (p) => p === file)(r.storyFile).reaches
+  return {
+    where: (r) => whereIs(r.commit),
+    edits: (r) => {
+      const changed = [...new Set([...branchChanges(r.commit), ...renderingChanges(r.dirty ?? [])])].filter((p) => renderingChanges([p]).length)
+      const example = changed.filter((p) => EXAMPLE_FILE.test(p))
+      return { own: example.includes(r.storyFile), others: example.filter((p) => p !== r.storyFile && uses(r, p)), parts: changed.filter((p) => !EXAMPLE_FILE.test(p)) }
+    },
+  }
+}
+/** 逐項頁補充的圖(--images)跟卡片走同一條:寫 story,拿拍圖紀錄對。回 problems。 */
+export function extraImageProblems(images, { readImage, stories, shots }) {
+  const { picture } = shotJudge(shots)
+  return Object.entries(images).flatMap(([id, list]) => list.flatMap((im, i) => {
+    const at = `「${id}」補充的第 ${i + 1} 張圖`
+    const bytes = readImage(im.src)
+    if (!bytes) return [`${at}讀不到 ${im.src}`]
+    const example = exampleOf(stories, im.story)
+    return [...(example.problem ? [example.problem] : []), ...picture({ bytes, story: im.story, side: im.before ? 'before' : 'after', adapted: im.adapted })].map((p) => `${at}:${p}`)
+  }))
 }
 /**
  * 卡片頁驗頁(版型共用的檢查 —— 標記、深色、手機、白話、圖檔 —— 在 review-page-guard.mjs pageProblems)。下面量的是字面形狀,綠燈只代表形狀對、不代表內容對:
@@ -2291,16 +2389,18 @@ export function cardProblems(html, manifest) {
   const out = []
   const seen = new Map()
   const inner = (s) => String(s ?? '').replace(/<strong>[^<]*<\/strong>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, '')
-  for (const sec of String(html).split('<section data-review-item="').slice(1).map((s) => s.slice(0, s.indexOf('</section>'))).filter((s) => /^[^"]*" data-card(?: data-decision)?>/.test(s))) {
+  for (const sec of String(html).split('<section data-review-item="').slice(1).map((s) => s.slice(0, s.indexOf('</section>'))).filter((s) => /^[^"]*" data-card(?: data-decision(?: data-choice)?)?>/.test(s))) {
     const id = sec.slice(0, sec.indexOf('"'))
-    const decision = /^[^"]*" data-card data-decision>/.test(sec)
+    const choice = /^[^"]*" data-card data-decision data-choice>/.test(sec)
+    const decision = choice || /^[^"]*" data-card data-decision>/.test(sec)
     const part = (cls) => inner(new RegExp(`<div class="${cls}">([\\s\\S]*?)</div>`).exec(sec)?.[1])
     const title = inner(/<h3>([\s\S]*?)<\/h3>/.exec(sec)?.[1])
-    if (!part('now') || !part('change')) out.push(`「${id}」要寫「現在」和「改成」`)
+    if (!choice && (!part('now') || !part('change'))) out.push(`「${id}」要寫「現在」和「改成」`)
+    if (choice && !part('suggest')) out.push(`選擇題「${id}」要寫一句「建議」`)
     if (!sec.includes('在哪裡看：') && !decision) out.push(`「${id}」沒寫在哪裡看`)
-    if (decision && (!part('suggest') || !part('ask'))) out.push(`決策題「${id}」要寫「建議」和「要你回」`)
+    if (decision && !choice && (!part('suggest') || !part('ask'))) out.push(`決策題「${id}」要寫「建議」和「要你回」`)
     const max = decision ? CARD_DECISION_MAX : CARD_BODY_MAX
-    const length = [...`${title}${part('now')}${part('change')}${part('why')}`].length
+    const length = [...`${title}${part('now')}${part('change')}${part('why')}${choice ? part('suggest') : ''}`].length
     if (length > max) out.push(`「${id}」正文 ${length} 字 > ${max}`)
     const measured = [...part('measured hint')].length
     if (measured > CARD_MEASURED_MAX) out.push(`「${id}」「量到」那一行 ${measured} 字 > ${CARD_MEASURED_MAX}`)
@@ -2522,15 +2622,27 @@ export function run({ base = null, head = 'HEAD', ledgerFile = null, backlogFile
  * --page --cards=<json>:寫卡片頁、圖檔、manifest,與 <頁面>.left.json(沒放上卡片的每一項與理由)。
  * 決策題先過各台清點(askedBefore,跟另外兩種頁同一道);有任何問題就印出來、一個檔都不寫、回 false —— 照寫的話,擋不住的那幾類會被拿去發布。
  */
+/** 拍圖紀錄(shots.json,一份或好幾份)+ 每一筆在哪一版;沒寫 = 查不出圖從哪裡拍的(判定那邊擋)。 */
+function shotSourceOf(r, records, dir) {
+  const files = [records ?? []].flat().map((f) => resolve(dir, f))
+  if (!files.length) return { records: null, builds: null }
+  const sha = (ref) => mustGit(['rev-parse', `${ref}^{commit}`], ref).trim()
+  return {
+    records: mergeRecords(files.map((file) => ({ file, json: JSON.parse(readFileSync(file, 'utf8')) }))),
+    builds: shotBuilds({ base: sha(r.base), head: sha(r.head), git: (a) => mustGit(a, '讀拍圖紀錄的提交'), tryGit: (a) => git(a).status === 0 }),
+  }
+}
 function writeCardPage(r, cardsFile, out, { asks, single, manifest = manifestFile() }) {
   const spec = JSON.parse(readFileSync(cardsFile, 'utf8'))
   const readImage = (f) => { const file = resolve(dirname(cardsFile), f); return existsSync(file) ? readFileSync(file) : null }
   const index = spec.storybook ? join(resolve(dirname(cardsFile), spec.storybook), 'index.json') : null
   const stories = index && existsSync(index) ? JSON.parse(readFileSync(index, 'utf8')).entries : null
-  const page = buildCards({ spec, readImage, stories, items: r.items, version: r.version, base: r.base, head: r.head, repo: ROOT, sameMachine: { base: r.base, head: r.head }, judge: cardJudge({ ctx: r.ctx, rows: r.rows }) })
+  const page = buildCards({ spec, readImage, stories, items: r.items, version: r.version, base: r.base, head: r.head, repo: ROOT, sameMachine: { base: r.base, head: r.head }, judge: cardJudge({ ctx: r.ctx, rows: r.rows }), shots: shotSourceOf(r, spec.records, dirname(cardsFile)) })
   const problems = [...askedBefore((spec.decisions ?? []).map(cardBacklogId), { asks, single }), ...page.problems, ...cardProblems(page.html, page.manifest)]
   for (const p of problems) console.error(`✘ ${p}`)
   if (problems.length) return false
+  // 給沒參與做頁的人逐句對:頁上寫的現況 ↔ 還沒改的那一版真的做了什麼、看到什麼(沒看到的結果不寫在頁上)
+  for (const e of page.evidence) console.log(`核對\t${e.id}\t頁上寫:${e.texts.join(' / ')}\n${e.runs.map((x) => `\t做過:${recordLine(x)}\n\t看到:${x.saw?.length ? x.saw.join('、') : '(只看那張圖)'}`).join('\n')}`)
   writeFileSync(out, page.html)
   for (const [src, bytes] of page.assets) { const f = join(dirname(out), src); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, bytes) }
   mkdirSync(dirname(manifest), { recursive: true })
@@ -3408,7 +3520,7 @@ function selftest() {
   t('卡片頁(--page --cards):一張卡一件事;每條一面紅、好卡一面綠;沒放上卡片的項目不默默漏掉', () => {
     const A = paint([TEXT, COMP])
     const B = paint([TEXT, COMP, [60, 115, 60, 20]])
-    const files = { 'a.png': A, 'b.png': B, 'same.png': A, 'wide.png': framedCrop(A, { x: 0, y: 0, w: 20, h: 20 }) }
+    const files = { 'a.png': A, 'b.png': B, 'same.png': A, 'wide.png': framedCrop(A, { x: 0, y: 0, w: 20, h: 20 }), 'c.png': framedCrop(B, { x: 0, y: 0, w: 12, h: 12 }), 'faint.png': (() => { const p = PngImage.sync.read(A); for (let i = 0; i < p.data.length; i += 4) if (p.data[i] > 250) p.data[i] = 245; return PngImage.sync.write(p) })() }
     const items = [{ id: 'X', candidates: [{ type: 'file', path: TSX }] }, { id: 'Y', candidates: [{ type: 'spec', path: 'packages/design-system/src/components/Tag/tag.spec.md' }] }]
     const S = 'x-components-tag-展示--default'
     const stories = { [S]: { type: 'story', title: 'X/Components/Tag/展示', name: '預設', tags: ['dev'] }, 'x--probe': { type: 'story', title: 'X/Components/Tag/展示', name: '量測', tags: ['test-only'] }, 'x--internal': { type: 'story', title: 'X/Internal/Menu/展示', name: '內部零件', tags: ['test', 'manifest'] } }
@@ -3416,7 +3528,11 @@ function selftest() {
     // 依據判定用正本那一支(cardJudge),看得見 / 上一版有沒有 / 標準圖這三件由各格指定
     const by = (id) => cardJudge({ ctx: ctx({ commitsTouching: () => [{ sha: 'a'.repeat(40), date: '2026-12-07T15:00', message: `高度(${id})` }] }) })
     const judge = { ...by(B1), unseen: () => false, existed: () => false, baseline: () => ({ show: true }) }
-    const make = (over = {}, spec = {}) => buildCards({ spec: { cards: [{ ...good, ...over }], ...spec }, readImage: (f) => files[f] ?? null, stories: 'stories' in spec ? spec.stories : stories, items, version: '9.9.9', base: 'v9', head: 'c'.repeat(40), repo: '/r', sameMachine: { base: 'v9', head: 'c'.repeat(40) }, judge: { ...judge, ...(spec.judge ?? {}) } })
+    // 拍圖紀錄:a = 上一版拍的,其餘 = 這一版拍的;recs 可以改某幾張、拿掉某幾張(對照組)
+    const recordsOf = (over = {}) => Object.entries(files).map(([name, buf]) => ({ name, sha256: createHash('sha256').update(buf).digest('hex'), story: S, storyFile: 'packages/design-system/src/components/Tag/tag.stories.tsx', commit: 'c'.repeat(40), dirty: [], args: {}, steps: [], at: buf === A ? 'last' : 'head', own: false, others: [], parts: [], ...over[name] })).filter((x) => over[x.name] !== null)
+      .concat({ name: 'old-run', sha256: null, story: S, storyFile: 'packages/design-system/src/components/Tag/tag.stories.tsx', commit: 'b'.repeat(40), dirty: [], args: {}, steps: [{ see: '叉叉' }], saw: ['看到「叉叉」'], at: 'last', own: false, others: [], parts: [] })
+    const shotsOf = (over) => ({ records: recordsOf(over), builds: { where: (x) => x.at, edits: (x) => ({ own: x.own, others: x.others, parts: x.parts }) } })
+    const make = (over = {}, spec = {}) => buildCards({ spec: { cards: [{ ...good, ...over }], ...spec }, readImage: (f) => files[f] ?? null, stories: 'stories' in spec ? spec.stories : stories, items, version: '9.9.9', base: 'v9', head: 'c'.repeat(40), repo: '/r', sameMachine: { base: 'v9', head: 'c'.repeat(40) }, judge: { ...judge, ...(spec.judge ?? {}) }, shots: 'shots' in spec ? spec.shots : shotsOf(spec.recs) })
     const check = (r) => [...r.problems, ...cardProblems(r.html, r.manifest), ...pageProblems(r.html, r.manifest, { currentHead: 'c'.repeat(40), readImage: (src) => r.assets.get(src) ?? null })]
     const red = (r, word, why) => eq(check(r).some((p) => p.includes(word)), true, why)
     eq(check(make()), [], '好卡 → 綠(檔名只在出處)')
@@ -3427,6 +3543,31 @@ function selftest() {
     red(make({ shots: [{ ...good.shots[0], story: 'x--probe' }] }), '只給自動檢查用', '拿自動檢查用的畫面當範例 → 紅')
     red(make({ shots: [{ ...good.shots[0], story: 'x--internal' }] }), '不在側欄', '側欄看不到的內部範例 → 紅')
     red(make({}, { stories: null }), '沒寫 storybook', '沒帶建置 → 查不出,紅')
+    // BL-889 補洞(2026-12-24):範例名稱填對、圖卻不是從那一則拍的(選擇頁有一題是手排的畫面)
+    const both = (n) => ({ 'a.png': n, 'same.png': n })
+    red(make({}, { recs: { 'b.png': null } }), '沒有這張圖的拍圖紀錄', '範例名稱對、圖沒有拍圖紀錄(手排的)→ 紅')
+    red(make({}, { shots: undefined }), '沒寫 records', '清單檔沒給拍圖紀錄 → 查不出,紅')
+    red(make({}, { recs: { 'b.png': { story: 'x--other' } } }), '頁上寫', '圖是從別則拍的 → 紅')
+    red(make({}, { recs: both({ at: 'trial' }) }), '不是從上一版拍的', '改之前放試做的圖 → 紅')
+    red(make({}, { recs: { 'b.png': { at: 'earlier' } } }), '不是這一版的樣子', '改之後是舊的一版 → 紅')
+    red(make({}, { recs: { 'b.png': { own: true } } }), '沒寫改了什麼', '為了拍圖改過範例、頁上沒說 → 紅')
+    red(make({ shots: [{ ...good.shots[0], adapted: '標籤換成有顏色的' }] }, { recs: { ...both({ own: true }), 'b.png': { own: true, others: ['packages/design-system/src/stories-helpers/examples/demo.tsx'] } } }), '只准改這一則自己的檔', '還改了別的範例檔 → 紅')
+    eq(check(make({ shots: [{ ...good.shots[0], adapted: '標籤換成有顏色的' }] }, { recs: { ...both({ own: true }), 'b.png': { own: true } } })), [], '只改這一則自己的檔、頁上寫了改什麼 → 綠')
+    // 「現在」沒操作過就寫(選擇頁第 2 題寫「整個檢視器關掉」,沒查打到一半的字有沒有存)
+    const esc = { now: '打到一半按 Esc,整個檢視器關掉' }
+    red(make(esc), '沒有這樣操作過', '現在講到按 Esc、上一版沒操作過 → 紅')
+    red(make(esc, { recs: both({ steps: [{ type: '改到一半' }, { press: 'Escape' }] }) }), '沒記看到什麼', '按了、沒記看到什麼 → 紅')
+    const did = both({ steps: [{ type: '改到一半' }, { press: 'Escape' }, { gone: '檢視器' }], saw: ['「檢視器」不在畫面上'] })
+    eq(check(make(esc, { recs: did })), [], '上一版照做過、記了看到什麼 → 綠')
+    eq(make(esc, { recs: did }).evidence.map((e) => [e.id, e.runs[0].saw]), [['c1', ['「檢視器」不在畫面上']]], '頁上寫的與看到的一起印給核對的人')
+    red(make({ nowFrom: ['no-such'] }), '不在拍圖紀錄裡', '指到不存在的操作紀錄 → 紅')
+    // 點名了畫面卻說「畫面不會變」不放圖(2026-12-24「平台和首頁的圓形和說明用的頁面,具體指的是什麼東西?」)
+    const naked = (noFigure) => make({}, { decisions: [{ id: 'BL-9', title: '平台和首頁的圓形照舊', now: '照舊', change: '照舊', suggest: '照舊', ask: '好不好', noFigure }] })
+    red(naked('畫面都不會變'), '點名了畫面', '點名畫面、拿不會變當理由 → 紅')
+    eq(naked('正式範例拍不到').problems.some((x) => x.includes('點名了畫面')), false, '寫拍不到的原因 → 不擋')
+    // 逐項頁補充的圖走同一條
+    const extra = (im, over) => extraImageProblems({ X: [{ src: 'b.png', story: S, ...im }] }, { readImage: (f) => files[f] ?? null, stories, shots: shotsOf(over) })
+    eq([extra({}), extra({ story: undefined }).length > 0, extra({}, { 'b.png': null }).length], [[], true, 1], '--images 的圖也要有範例與拍圖紀錄')
     red(make({ change: '' }), '要寫「現在」和「改成」', '沒寫改成 → 紅')
     red(make({ where: '' }), '沒寫在哪裡看', '沒寫位置 → 紅')
     red(make({ why: '見 avatar.spec.md' }), '檔案路徑', '出處以外有檔名 → 紅')
@@ -3458,9 +3599,11 @@ function selftest() {
     const guess = make({ basis: { inferred: '線要跟側欄連成一線,所以畫滿整個頁首' } })
     eq([check(guess), guess.html.includes('<strong>這是推的，不是你說的</strong> 線要跟側欄連成一線')], [[], true], '推的放上頁 → 綠,而且頁上寫明是推的')
     red(make({ shots: [{ story: S, after: 'b.png' }] }, { judge: { existed: () => true } }), '元件上一版就有', '新範例沒跟上一版的元件比 → 紅')
-    eq(check(make({ shots: [{ story: S, after: 'b.png' }], compared: '分隔線 28 變 48，其他一樣' }, { judge: { existed: () => true } })), [], '寫了跟上一版比出什麼 → 綠')
+    eq(check(make({ shots: [{ story: S, after: 'b.png' }], nowFrom: ['old-run'], compared: '分隔線 28 變 48，其他一樣' }, { judge: { existed: () => true } })), [], '寫了跟上一版比出什麼、「現在」指到上一版的操作紀錄 → 綠')
+    red(make({ shots: [{ story: S, after: 'b.png' }], compared: '分隔線 28 變 48，其他一樣' }, { judge: { existed: () => true } }), '「現在」沒有依據', '只有這一版的圖、「現在」沒有上一版的紀錄 → 紅')
+    red(make({ shots: [{ story: S, after: 'b.png' }], now: '點開之後要再按一次才會關' }), '「現在」沒有依據', '沒有改之前的圖、「現在」卻講到操作 → 紅')
     // BL-540:「請你說可以改」整組都不該給看 → 擋,不是照放;順便一起問的那種寫法也不收
-    const ask = (over = {}, spec = {}) => make({}, { approve: [{ ...good, id: 'a1', items: undefined, baseline: ['chip-x.png'], shots: [{ story: S, after: 'wide.png' }], ...over }], ...spec })
+    const ask = (over = {}, spec = {}) => make({}, { approve: [{ ...good, id: 'a1', items: undefined, baseline: ['chip-x.png'], nowFrom: ['old-run'], shots: [{ story: S, after: 'wide.png' }], ...over }], ...spec })
     eq(check(ask()), [], '範例真的變了的標準圖 → 綠')
     red(ask({}, { judge: { baseline: (f) => ({ show: false, detail: `${f} 不用問 user` }) } }), '不用問 user', '機器判得出不用問 → 紅')
     red(ask({ baseline: undefined, items: ['X'] }), '沒寫是哪幾張標準圖', '沒列檔名 → 紅')
@@ -3479,6 +3622,41 @@ function selftest() {
     red(decide({ backlog: undefined }), '沒寫是哪一項待辦', '決策題認不出是哪一項待辦 → 紅')
     red(decide({ noFigure: undefined }), '沒有圖也沒寫為什麼沒有', '決策題沒圖又沒說原因 → 紅')
     red(decide({ change: '很長'.repeat(110) }), '正文', '決策題超過上限 → 紅')
+    // 只有選擇題的一頁:一句題目、一句建議、左現在右建議;怎麼回只寫一次
+    const choose = (over = {}, spec = {}) => make({}, { choicesOnly: true, cards: [], decisions: [{ id: 'q1', backlog: B5, title: '1. 要不要', suggest: '換成轉圈', shots: [{ story: S, before: 'a.png', after: 'b.png' }], ...over }], ...spec })
+    const page = choose().html
+    eq(check(choose()), [], '選擇題寫齊 → 綠(不用寫「現在」「改成」「要你回」,也不對帳沒放上卡片的項目)')
+    eq([page.split('<div class="ask">').length - 1, page.includes('>現在</p>'), page.includes('>建議</p>'), /要你看|改之前|<p class="hint">目標版本/.test(page), page.includes('目標版本:9.9.9(這一版)')], [1, true, true, false, true], '怎麼回只寫一次、圖標「現在」「建議」、沒有「要你看」、目標版本在出處')
+    const adapted = choose({ shots: [{ story: S, before: 'a.png', after: 'b.png', adapted: '換了欄位名稱' }, { story: S, after: 'wide.png', caption: '另一種', adapted: '換了欄位名稱' }] }, { recs: { ...both({ own: true }), 'b.png': { own: true }, 'wide.png': { own: true, at: 'trial', parts: ['packages/design-system/src/components/Tag/tag.tsx'] } } })
+    eq(check(adapted), [], '照正式範例改過再拍的圖、右邊是試做的元件 → 綠')
+    red(choose({}, { recs: both({ at: 'trial' }) }), '不是從還沒改的那一版拍的', '選擇題左邊放試做的圖 → 紅')
+    red(choose({ title: '1. 打到一半按 Esc 要不要關' }), '沒有這樣操作過', '題目講到操作、左邊那張沒有照做 → 紅')
+    eq(check(choose({}, { recs: both({ at: 'head' }) })), [], '還沒發布的這一版當「現在」→ 綠(選擇題)')
+    eq(adapted.html.split('，換了欄位名稱</p>').length - 1, 1, '改了哪裡接在範例名稱後面;同一題拍同一則範例只寫一次')
+    eq([page.includes('<p class="cap was">現在</p>'), page.includes('<p class="cap pick">建議</p>'), page.includes('<summary>出處</summary>'), page.includes('class="lead"')], [true, true, true, false], '「現在」與「建議」分得出來、出處只寫「出處」、沒給開頭就不放')
+    const chosen = choose({ suggestLabel: '已選' }, { lead: '接續前一份' }).html
+    eq([chosen.includes('<p class="lead">接續前一份</p>'), chosen.includes('<strong>已選</strong>'), adapted.html.includes('<strong>另一種</strong>')], [true, true, false], '開頭那一句、已選的題、另一種不用粗體')
+    const listed = renderCards({ heading: '幾題', choicesOnly: true, cards: [], decisions: [{ id: 'q1', title: '1. 要不要', suggest: '可以', list: ['第一處', '第二處'], shots: [] }], fyi: [{ id: 'f1', title: '按鈕變灰框', shots: [] }], fyiHeading: '會跟著變' })
+    eq([listed.includes('例：「3 用另一種，9 維持現在」'), renderCards({ heading: '一題', choicesOnly: true, cards: [], replyExample: '1 換成深灰', decisions: [{ id: 'q1', title: '1. 要不要', suggest: '不換', shots: [] }] }).includes('例：「1 換成深灰」')], [true, true], '怎麼回的例子可以照這一頁的選項寫')
+    eq([listed.includes('<ul><li>第一處</li><li>第二處</li></ul>'), listed.indexOf('<h2>會跟著變</h2>') > listed.indexOf('第二處'), page.includes('會跟著變')], [true, true, false], '逐條列的幾處、不用選的放在題目後面;沒給就不放')
+    const onScreens = (a, c) => ({ 'a.png': { screen: a }, 'same.png': { screen: a }, 'b.png': { screen: a }, 'faint.png': { screen: a }, 'c.png': { screen: c }, 'wide.png': { screen: c } })
+    const product = (over = {}, spec = {}) => make({}, { recs: onScreens(over.shots?.[0]?.screen ?? 'Docs，按搜尋', 'Tasks'), choicesOnly: true, product: true, cards: [], decisions: [{ id: 'p1', title: '1. 要不要', suggest: '維持', source: ['產品分支的說明'], shots: [{ screen: 'Docs，按搜尋', before: 'a.png', after: 'b.png', pick: 'before' }], ...over }], fyi: [{ id: 'f1', title: '按鈕變灰框', where: 'Tasks', now: '藍色', change: '灰框', source: ['規格'], shots: [{ screen: 'Tasks', before: 'c.png', after: 'wide.png' }] }], ...spec })
+    eq(check(product()), [], '產品的題目:圖拍產品畫面、不對待辦編號,不用選的卡片放在後面 → 綠')
+    eq([product().html.includes('畫面：Docs，按搜尋'), product().html.includes('<p class="cap pick">現在</p>'), product().html.includes('<p class="cap other">建議</p>')], [true, true, true], '寫哪個畫面;建議左邊那張時色條在左邊')
+    red(product({ shots: [{ before: 'a.png', after: 'b.png' }] }), '沒寫拍的是哪個產品畫面', '產品的圖沒寫畫面 → 紅')
+    red(product({ source: [] }), '沒寫出處', '產品的題目沒出處 → 紅')
+    red(product({}, { recs: { ...onScreens('Docs，按搜尋', 'Tasks'), 'b.png': null } }), '沒有這張圖的拍圖紀錄', '產品的圖沒有拍圖紀錄 → 紅')
+    red(product({}, { recs: { ...onScreens('Docs，按搜尋', 'Tasks'), 'b.png': { screen: '首頁' } } }), '頁上寫「Docs，按搜尋」', '產品的圖拍的是別的畫面 → 紅')
+    const twoShots = (after) => ({ shots: [{ screen: '首頁', before: 'a.png', after }] })
+    eq(check(product(twoShots('faint.png'))), [], '產品的圖只差整片底色淡一階 → 綠')
+    red(product(twoShots('same.png')), '前後一樣', '產品的圖兩張一模一樣 → 紅')
+    red(make({}, { product: true }), '只用在選擇題的頁', '檢視頁不收產品的題目 → 紅')
+    red(choose({ suggest: '' }), '要寫一句「建議」', '選擇題沒寫建議 → 紅')
+    red(choose({ shots: undefined }), '沒有圖也沒寫為什麼沒有', '選擇題沒圖又沒說原因 → 紅')
+    red(choose({ shots: [{ story: S, before: 'a.png', after: 'same.png' }] }), '前後一樣', '現在與建議同一張 → 紅')
+    red(choose({ suggest: '很長'.repeat(110) }), '正文', '選擇題超過上限 → 紅')
+    red(choose({}, { cards: [good] }), '另出一頁', '混進「要你看」→ 紅')
+    red(choose({}, { decisions: [] }), '要有題目', '沒有題目 → 紅')
     const two = make({ shots: [{ story: S, after: 'wide.png', caption: '新元件' }] }, { decisions: [{ ...asked, nowLabel: '甲', changeLabel: '乙', noFigure: undefined, shots: [{ story: S, before: 'a.png', after: 'b.png', beforeLabel: '甲:直接開', afterLabel: '乙:先出選單' }] }] })
     eq(check(two), [], '決策題比兩個做法:文字與圖都標甲、乙 → 綠')
     eq([two.html.includes('<strong>甲</strong> 甲'), two.html.includes('<strong>乙</strong> 乙'), two.html.includes('alt="甲:直接開"'), two.html.includes('alt="改之前"')], [true, true, true, false], '甲、乙的字與圖的替代文字照給的寫,不寫成「改之前」')
@@ -3869,7 +4047,14 @@ if (isMain) {
       const { figures, sameMachine } = pageFigures(decisionsOnly ? [] : r.items, r.ctx)
       // BL-540:檢視頁與決策頁都放正本全部的決策題,逐題標目標版本(targetVersion,這一版的在前)。每題帶它改的規格(decisionSpecs)
       const pageDecisions = r.allDecisions.map((d) => ({ ...d, specs: decisionSpecs(d.id, r) }))
-      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: pageDecisions, settled: r.settled, preview: opt('preview') ?? '', images: opt('images') ? JSON.parse(readFileSync(opt('images'), 'utf8')) : {}, figures, sameMachine, decisionsOnly, follows: (opt('follows') ?? '').split(',').map((u) => u.trim()).filter(Boolean) })
+      const images = opt('images') ? JSON.parse(readFileSync(opt('images'), 'utf8')) : {}
+      if (Object.keys(images).length) {
+        const index = opt('storybook') ? join(resolve(opt('storybook')), 'index.json') : null
+        const wrong = extraImageProblems(images, { readImage: (src) => { const f = join(dirname(resolve(out)), src); return existsSync(f) ? readFileSync(f) : null }, stories: index && existsSync(index) ? JSON.parse(readFileSync(index, 'utf8')).entries : null, shots: shotSourceOf(r, opt('records')?.split(','), process.cwd()) })
+        for (const p of wrong) console.error(`✘ ${p}`)
+        if (wrong.length) process.exit(1)
+      }
+      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: pageDecisions, settled: r.settled, preview: opt('preview') ?? '', images, figures, sameMachine, decisionsOnly, follows: (opt('follows') ?? '').split(',').map((u) => u.trim()).filter(Boolean) })
       writeFileSync(out, page.html)
       // 圖是頁面旁的獨立檔(BL-446):<頁面目錄>/img/<內容 sha256>.png;發布時頁面與 img/ 一起(publish_files)
       for (const [src, bytes] of page.assets) { const f = join(dirname(resolve(out)), src); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, bytes) }
