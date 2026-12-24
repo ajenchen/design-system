@@ -51,7 +51,12 @@ export type FieldChromeHost =
    * (`focus-visible:` + `has-[:is(input,textarea):focus-visible]`,都排除 `data-pointer-focus`);裡面其他自己會畫框的東西(連結、頭像)
    * 聚焦時外框不亮 —— 一個 tab stop 一個指示器。欄位自己的浮層開著時維持**聚焦**的框(`data-[field-open]`,見下方 error:false / error:true 兩條)。 */
   | 'wrapper'
-  /** 宿主本身就是可聚焦控件(`<textarea>`):readonly 邊框用 `focus-visible:`(排除 `data-pointer-focus`),無 overlay 開啟態。 */
+  /** 宿主本身就是可聚焦控件(`<textarea>`):readonly 邊框用 `focus-visible:`(排除 `data-pointer-focus`),無 overlay 開啟態。
+   * 底色畫成底圖、`background-color` 留透明:這個元素自己會捲,而自動隱藏的捲軸(macOS 預設)滑塊要黑要白,Chromium 看的是**會捲的那個元素自己的**
+   * `background-color` —— 不是全透明就只看亮度、不管透明度(`third_party/blink/renderer/core/scroll/scrollable_area.cc`
+   * `RecalculateOverlayScrollbarColorScheme`)。深色的 `--surface` / `--bg-readonly` / `--bg-disabled` 都是半透明白,會被當成淺底、畫出黑滑塊;
+   * 底圖不算,瀏覽器改看 `color-scheme` → 深色白滑塊、淺色照舊。畫面顏色不變。外框宿主自己不捲,照舊用底色。
+   * 防線:scripts/gates/browser/color-scheme-invariant.mjs C4。 */
   | 'control'
 
 /**
@@ -65,7 +70,12 @@ export function fieldDefaultChromeCompounds(host: FieldChromeHost) {
       mode: 'edit' as const,
       variant: 'default' as const,
       // 框寬一律讀 --field-border-width(tokens/uiSize/uiSize.css;欄位家族不寫裸 `border`,閘 scripts/gates/browser/reading-context-invariant.mjs 靜態段)。framed-control = 看得見框的控件的記號、沒有樣式(BL-082 C2 / C3):edit / readonly / disabled 三態都帶,view 與 naked 不帶;貼內容的小容器那一邊直接碰到它時容器自己給 loose(規則與誰帶記號只住 tokens/layoutSpace/layoutSpace.spec.md「元件角色」的「看得見框的控件的記號」;選擇器在 layoutSpace.css top- / bottom-framed-control)
-      className: ['framed-control', 'bg-surface border-[length:var(--field-border-width)] border-border', 'hover:border-border-hover'],
+      className: [
+        'framed-control',
+        wrapper ? 'bg-surface' : 'bg-transparent bg-[image:linear-gradient(var(--surface),var(--surface))]',
+        'border-[length:var(--field-border-width)] border-border',
+        'hover:border-border-hover',
+      ],
     },
     // 開啟中(`data-field-open`,欄位外框自己掛的記號)= 維持**聚焦**的框:欄位 + 它自己打開的浮層 = 同一個欄位(field.spec.md「Field state machine」表)。
     // 焦點移進浮層時 focus-within 不成立,少了這條框色就取決於焦點落在哪(改前實測:可打字的 Select 藍、不可打字的灰;可打字的 DatePicker 滑鼠點開藍、
@@ -95,9 +105,17 @@ export function fieldDefaultChromeCompounds(host: FieldChromeHost) {
       //   承擔者:同一行的 focus-visible:not-data-pointer-focus:!border-primary(邊框轉色就是這個 tab stop 的框,與編輯態同一種長相)
       className: ['framed-control', wrapper
         ? 'bg-readonly border-[length:var(--field-border-width)] border-transparent focus-visible:not-data-pointer-focus:!border-primary has-[:is(input,textarea):focus-visible:not([data-pointer-focus])]:!border-primary focus-visible:outline-none'
-        : 'bg-readonly border-[length:var(--field-border-width)] border-transparent focus-visible:not-data-pointer-focus:!border-primary'],
+        : 'bg-transparent bg-[image:linear-gradient(var(--bg-readonly),var(--bg-readonly))] border-[length:var(--field-border-width)] border-transparent focus-visible:not-data-pointer-focus:!border-primary'],
     },
-    { mode: 'disabled' as const, variant: 'default' as const, className: ['framed-control', 'bg-disabled border-[length:var(--field-border-width)] border-transparent cursor-not-allowed'] },
+    {
+      mode: 'disabled' as const,
+      variant: 'default' as const,
+      className: [
+        'framed-control',
+        wrapper ? 'bg-disabled' : 'bg-transparent bg-[image:linear-gradient(var(--bg-disabled),var(--bg-disabled))]',
+        'border-[length:var(--field-border-width)] border-transparent cursor-not-allowed',
+      ],
+    },
     // 錯誤欄位的外框自己拿到焦點(關著的下拉類)時**不關**全域焦點框:紅框不變色,少了那一圈就看不出停在哪(field.spec.md「Error × focus 疊加 canonical」)。
     // 四周沒有空間的兩處改畫在裡面:表格格子 = 下方 naked × error 那條、併排欄位組 = field-control-group.tsx。
     // @focus-suppress B — 產品把這份外框直接掛在可以打字的元素上(contentEditable 編輯器,`:read-write`);承擔者:caret

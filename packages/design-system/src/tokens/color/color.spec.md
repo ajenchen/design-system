@@ -112,6 +112,8 @@
 | `bg-surface` | 不遮蓋別人的容器 | 卡片、側欄、表格;深色是半透明 |
 | `bg-surface-raised` | 遮蓋別人的浮層 | Dialog、Popover、選單;必須不透明,底下的內容才不會透出來 |
 
+**固定在原地、內容會從底下捲過去的那一條**(黏住的欄頭、操作列)也是遮蓋別人,底要不透明。要跟旁邊的 `bg-surface` 同色,就寫 `bg-canvas bg-[image:linear-gradient(var(--surface),var(--surface))]`:實底上疊同一層顏色,沒捲的時候看起來一樣。只寫 `bg-surface`,淺色看不出錯,深色底下的字會透上來。例:看板分泳道的欄頭、月曆時間格的「+N」。
+
 **唯一的例外:直接站在照片、影片上的按鈕**(目前只有輪播的箭頭),可以半透明:
 
 - 整顆標 `data-theme="dark"`,底 `bg-surface-raised/85`、圖示 `text-foreground`、沒有邊框 —— 就是深色主題的浮層底加一點透明,不另外做 token。
