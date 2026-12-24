@@ -545,6 +545,10 @@
           {
             "path": "scripts/tests/gates/browser/test-calendar-month-invariant.mjs",
             "timeoutMs": 600000
+          },
+          {
+            "path": "scripts/tools/open-close-motion-invariant.mjs",
+            "timeoutMs": 720000
           }
         ],
         "totalTimeoutMs": 9420000,
