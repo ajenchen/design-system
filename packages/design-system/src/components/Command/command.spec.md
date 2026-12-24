@@ -74,6 +74,7 @@ Consumer 保留 cmdk 原結構、使用 `<CommandInput>` / `<CommandList>` / `<C
 
 - **角色與名稱**:清單 `role="listbox"`,名稱預設「選項」(傳 `label` 覆寫;CommandList 上的 `aria-label` 會被 cmdk 靜默蓋掉)。搜尋框 `role="combobox"` + `aria-expanded` / `aria-controls` 指向清單;**它的讀屏名稱 = Command 根的 `label`**:`CommandDialog` 預設「搜尋指令」、SelectMenu 傳 `searchAriaLabel`、AgentPanel 歷史傳「歷史對話」。**inline `<Command>` 沒有預設**,沒傳 = 名稱空白,而且 axe 量不到。
 - **沒有搜尋框的清單自己佔一站**(2026-12-22【AI 推導:`../../patterns/overlay-surface/overlay-surface.spec.md`「預設:浮層的 body 是一份可選清單 → 走選單列」的「容器必須提供鍵盤與 listbox 結構」】):清單放在 Dialog / Sheet / Popover 主體裡、沒有 `CommandInput` 時,`Tab` 停在清單,`↑` / `↓` 換列,`Enter` 或空白鍵選這一列(勾選清單 = 勾 / 取消),再按 `Tab` 離開到底部按鈕;浮層打開時焦點也落在清單(`../Dialog/dialog.spec.md`「開啟落點」)。
+  - 清單長到要捲也只佔這一站:外面的捲動區讓開(`../ScrollArea/scroll-area.spec.md`「鍵盤捲動」的 `{-1}`)。
   - 有搜尋框時焦點停在搜尋框,清單不另佔一站。
   - SelectMenu 的清單不算在內:它的 `Tab` 與空白鍵由觸發欄位那一套管(`../SelectMenu/select-menu.spec.md`「A11y 預設」)。
   - 機制 `command-row-roles.ts` `useListTabStop`;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-open-landing-list。

@@ -55,19 +55,22 @@ export function syncCommandRows(root: HTMLElement) {
  * 沒有搜尋框的清單自己在 Tab 路上(command.spec.md「A11y 預設」「沒有搜尋框的清單」):Tab 停在清單、↑↓ 換列、Enter 或空白鍵選這一列。
  * 有搜尋框時焦點停在搜尋框,清單不另佔一站。cmdk 把清單的 tabindex 寫死成 -1(1.1.1 `dist/index.mjs` List),所以直接寫 DOM(同本檔的角色)。
  * 使用端明寫 `tabIndex` 就照它:SelectMenu 傳 -1,它的 Tab 與空白鍵由觸發欄位那一套管(select-menu-keyboard.ts)。
+ * `isStop` = 清單自己是停點:外面的捲動區這時不能再佔一站(command.tsx 的 `viewportTabIndex`)。
  */
 export function useListTabStop(tabIndex: number | undefined, activeOptionOf: (list: HTMLElement) => HTMLElement | null) {
   const listRef = React.useRef<HTMLDivElement | null>(null)
+  const [isStop, setIsStop] = React.useState(false)
   React.useLayoutEffect(() => {
     const list = listRef.current
     if (!list) return
     const ownStop = tabIndex === undefined ? !list.closest('[cmdk-root]')?.querySelector('[cmdk-input]') : tabIndex >= 0
     setRovingTabIndex(list, ownStop ? 0 : -1)
+    setIsStop(ownStop)
   })
   const onSpace = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== ' ' || event.defaultPrevented || event.target !== event.currentTarget || event.currentTarget.tabIndex < 0) return
     event.preventDefault() // 不讓空白鍵捲動清單
     activeOptionOf(event.currentTarget)?.click()
   }
-  return { listRef, onSpace }
+  return { listRef, onSpace, isStop }
 }

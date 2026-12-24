@@ -193,6 +193,8 @@
  *                      (修前落 body:詳情先還焦點那一刻選單已進收起、還沒 inert,被當成「已被接走」)。同樣要有收起動畫才量得到
  *   F-open-landing-list(2026-12-22)沒有搜尋框的勾選清單放在 Popover / Dialog / Sheet:鍵盤開啟 → 焦點在清單、↓ 換列、空白鍵 / Enter 勾選、
  *                      Tab 走得出去也走得回來;有搜尋框的對照:清單不另佔一站(修前清單 tabindex=-1、開啟落到底部按鈕,鍵盤完全到不了)
+ *   F-list-one-stop(2026-12-24)同一種清單長到要捲:還是只有清單這一站(修前前面多一站沒有名字的捲動區,空白鍵只會捲、不會選);
+ *                      有搜尋框的對照:捲動區照舊是一站(清單裡沒有別的可聚焦元素,拿掉就捲不到)
  *   CTRL-confirm-close-parent(對照)同一個疊法、確認框不擋還焦點(先還給外層 ×、外層再關)→ 焦點在外層的觸發鈕
  *   CTRL-leave(對照)  彈出層關著時 Tab 離開必填 Select → 驗證跑一次
  *   B-overflow         必填 Combobox(非搜尋型,窄欄位、四個 Tag)焦點在觸發區,用滑鼠按「+N」浮出清單裡的 ×(焦點搬進卡)→ consumer 的 onBlur 不跑;
@@ -1118,8 +1120,22 @@ const MUTANTS = [
     id: 'list-without-search-not-a-stop',
     what: '沒有搜尋框的 Command 清單不在 Tab 路上(cmdk 寫死的 tabindex=-1;2026-12-22 前)',
     file: 'components/Command/command-row-roles.ts',
-    expectRed: ['F-open-landing-list'],
+    expectRed: ['F-open-landing-list', 'F-list-one-stop'],
     apply: (src) => replaceOnce(src, /setRovingTabIndex\(list, ownStop \? 0 : -1\)/, 'setRovingTabIndex(list, -1)'),
+  },
+  {
+    id: 'long-list-scroller-second-stop',
+    what: '沒有搜尋框的長清單外面多一站沒有名字的捲動區(2026-12-24 前)',
+    file: 'components/Command/command.tsx',
+    expectRed: ['F-list-one-stop'],
+    apply: (src) => replaceOnce(src, / viewportTabIndex=\{isStop \? -1 : undefined\}/, ''),
+  },
+  {
+    id: 'long-search-list-scroller-unreachable',
+    what: '有搜尋框的長清單也把捲動區拿出 Tab 路(鍵盤捲不到清單)',
+    file: 'components/Command/command.tsx',
+    expectRed: ['F-list-one-stop'],
+    apply: (src) => replaceOnce(src, /viewportTabIndex=\{isStop \? -1 : undefined\}/, 'viewportTabIndex={-1}'),
   },
   {
     id: 'open-focus-no-list',
@@ -2744,7 +2760,7 @@ function FooterLandingScene({ kind }) {
 // 分頁(專案設定,選中分頁的內容裡有輸入框)。
 // F-open-landing-list / N-list-keys(2026-12-22;command.spec.md「A11y 預設」沒有搜尋框的清單):勾選清單放在 Popover / Dialog / Sheet 裡、沒有搜尋框。
 // search = 對照:有搜尋框時焦點在搜尋框,清單不另佔一站。
-function ListLandingScene({ kind, search }) {
+function ListLandingScene({ kind, search, long }) {
   const [open, setOpen] = React.useState(false)
   const [picked, setPicked] = React.useState(['todo'])
   window.__closeScene = () => setOpen(false)
@@ -2753,7 +2769,7 @@ function ListLandingScene({ kind, search }) {
     <CommandRoot gutter="surface">
       {search && <CommandInput placeholder="搜尋狀態" />}
       <CommandList label="狀態">
-        {[['todo', '未開始'], ['doing', '進行中'], ['done', '已完成']].map(([value, label]) => (
+        {[['todo', '未開始'], ['doing', '進行中'], ['done', '已完成'], ...(long ? Array.from({ length: 40 }, (_, i) => ['stage' + i, '第 ' + (i + 1) + ' 階段審查中']) : [])].map(([value, label]) => (
           <CommandItem key={value} value={value} checked={picked.includes(value)}
             onSelect={() => setPicked((p) => (p.includes(value) ? p.filter((x) => x !== value) : [...p, value]))}>{label}</CommandItem>
         ))}
@@ -3503,6 +3519,8 @@ const SCENES = {
   listLandingDialog: () => <ListLandingScene kind="dialog" />,
   listLandingSheet: () => <ListLandingScene kind="sheet" />,
   listLandingSearch: () => <ListLandingScene kind="dialog" search />,
+  listLandingLong: () => <ListLandingScene kind="dialog" long />,
+  listLandingLongSearch: () => <ListLandingScene kind="dialog" search long />,
   rovingRadio: () => <RovingLandingScene kind="radio" />,
   rovingSegmented: () => <RovingLandingScene kind="segmented" />,
   rovingTabs: () => <RovingLandingScene kind="tabs" />,
@@ -5225,7 +5243,7 @@ async function runChecks(page, only, claim = () => true) {
     const plain = document.querySelector('[cmdk-item]:not([data-selected="true"])')
     const look = (el) => { const c = el && getComputedStyle(el); return c ? c.boxShadow + c.outline : null }
     return {
-      at: a?.hasAttribute('cmdk-list') ? 'list' : a?.hasAttribute('cmdk-input') ? 'input' : a?.closest('[data-list-footer]') ? (a.textContent ?? '').trim() : (a?.tagName ?? null),
+      at: a?.hasAttribute('cmdk-list') ? 'list' : a?.hasAttribute('cmdk-input') ? 'input' : a?.hasAttribute('data-radix-scroll-area-viewport') ? 'scroller' : a?.closest('[data-list-footer]') ? (a.textContent ?? '').trim() : (a?.tagName ?? null),
       row: row?.textContent?.trim() ?? null, framed: !!row && look(row) !== look(plain), picked: (window.__picked ?? []).join(','),
     }
   })
@@ -5251,6 +5269,19 @@ async function runChecks(page, only, claim = () => true) {
       return r.opened.at === 'list' && r.opened.row === '未開始' && r.opened.framed && r.ArrowDown.at === 'list' && r.ArrowDown.row === '進行中' && r.ArrowDown.framed
         && r.Space.picked === 'todo,doing' && r.Enter.picked === 'todo' && r.Tab.at === '清除' && r['Shift+Tab'].at === 'list' && r['Shift+Tab'].framed
     }) && listRows.Search.opened.at === 'input' && listRows.Search.Tab.at === '清除', listRows)
+  // ── F-list-one-stop(長到要捲的清單;command.spec.md「A11y 預設」、scroll-area.spec.md「鍵盤捲動」)── 從底部按鈕往回走兩步
+  const stops = {}
+  for (const kind of ['Long', 'LongSearch']) {
+    await scene(`listLanding${kind}`)
+    await d.focus('[data-open]'); await d.press('Enter'); await waitSel('[cmdk-list]', `${kind} 沒開`); await d.focusStable()
+    needs(await page.evaluate(() => { const v = document.querySelector('[cmdk-list]').closest('[data-radix-scroll-area-viewport]'); return v.scrollHeight > v.clientHeight + 1 }), `${kind}:清單沒有長到要捲`)
+    await d.focus('[data-list-footer] button')
+    stops[kind] = []
+    for (let i = 0; i < 2; i += 1) { await d.press('Shift+Tab'); stops[kind].push((await readList()).at) }
+    await closeOverlay()
+  }
+  check('F-list-one-stop', 'contract', '沒有搜尋框的清單長到要捲:從底部按鈕 Shift+Tab 到清單、再一下就離開清單(到關閉鈕),中間沒有捲動區那一站;有搜尋框的對照:捲動區照舊是一站,再一下回搜尋框',
+    stops.Long.join() === 'list,BUTTON' && stops.LongSearch.join() === 'scroller,input', stops)
   })
 
   await part(STYLED, async () => {
