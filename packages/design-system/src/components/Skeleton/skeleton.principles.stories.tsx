@@ -46,7 +46,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="siblings">
         <TutorialList>
           <li>首次載入<StoryLink kind="Design System/Components/Skeleton/展示" name="文件載入">文件</StoryLink>時，預留標題、作者和段落的位置。</li>
-          <li>確認沒有資料用 Empty，載入失敗用 Alert 說明原因和重試方式。</li>
+          <li>確認沒有資料用 Empty，頁面裡的一區載入失敗用 Alert 說明原因和重試方式。</li>
           <li>表格使用 DataTable 的<StoryLink kind="Design System/Components/DataTable/展示" name="載入中">載入狀態</StoryLink>，讓表頭和每欄的骨架對齊。</li>
           <li>按鈕送出後等待回應，用 CircularProgress。能取得完成比例的批次工作用 ProgressBar。</li>
         </TutorialList>

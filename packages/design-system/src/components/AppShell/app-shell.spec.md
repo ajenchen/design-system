@@ -368,7 +368,7 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 - 出處:user 2026-11-11 在 Insights 頁(當時表格上方有區段標題 + 一句說明)留言(逐字):「標題距離上方標頭和描述距離下方表格的距離都是一樣的？按照layout space設計原則都是tight? 此外我覺得其實大部分的情境根本不用在主內容區又放上標題和描述，因為通常的情境是標頭的標題就可以完整表示這個頁面要幹嘛了吧」。
 - 範例:AppShell `_demo-helpers.tsx` ActiveSprintView、Sidebar 展示的主區、範本 `apps/template/src/App.tsx` DashboardPage(= `ds-canonical/templates/dashboard-app.tsx`);閘 `scripts/gates/browser/header-first-gap-invariant.mjs`(第一個內容要是有框的那一塊)+ `scripts/gates/browser/sidebar-main-follows-selection-invariant.mjs`(Sidebar 展示每一步主區都不得有區段標題)。
 
-**整頁 404 / 403**:打開的那一頁不存在或沒有權限看時,主內容區只放一個 Empty、貼上方(不傳 `placement`),導覽照常。組法(h1、動作、位置、本頁標頭)與出處只住 `../Empty/empty.spec.md`「整頁狀態」;範例:展示「整頁打不開 — 已刪除或沒有權限」(兩種原因用控制項切換)。
+**整頁 404 / 403 / 載入失敗**:打開的那一頁不存在、沒有權限看、或整頁都載入不出來時,主內容區只放一個 Empty、貼上方(不傳 `placement`),導覽照常。組法(h1、動作、圖示、位置、本頁標頭)與出處只住 `../Empty/empty.spec.md`「整頁狀態」;範例:展示「整頁打不開 — 已刪除、沒有權限或載入失敗」(三種原因用控制項切換)。
 
 **Scroll ownership**(per Atlassian Layout 慣例 <https://atlassian.design/components/navigation-system>):
 - 垂直:Main 自帶 scroll(`overflow-y: auto` + `min-h-0`),Right panel / Menu / AI agent 各自帶 scroll;AppShell 根節點垂直不捲

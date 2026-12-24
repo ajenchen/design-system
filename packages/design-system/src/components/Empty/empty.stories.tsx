@@ -21,7 +21,7 @@ const meta: Meta<typeof Empty> = {
     docs: {
       description: {
         component:
-          '確定沒有可顯示的內容時，用 Empty 說明原因與下一步。仍在載入時用 Skeleton 或 CircularProgress，載入失敗時用 Alert。',
+          '確定沒有可顯示的內容時，用 Empty 說明原因與下一步。仍在載入時用 Skeleton 或 CircularProgress。頁面裡的一區載入失敗用 Alert，整頁都載入不出來才用 Empty 加「重新載入」。',
       },
     },
   },

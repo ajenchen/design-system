@@ -161,7 +161,7 @@ export const ScenarioMatrix: Story = {
             <tr><Td>上方還有搜尋框、邀請欄或表單</Td><Td>靠上</Td><Td><code>placement="page"</code></Td></tr>
             <tr><Td>沒有外框的頁面區段</Td><Td>靠上</Td><Td><code>placement="page"</code></Td></tr>
             <tr><Td>表格、區塊卡片</Td><Td>高度跟著內容，上下留白相同</Td><Td>表格放進 <code>emptyState</code>，卡片用 <code>placement="framed"</code></Td></tr>
-            <tr><Td>對話框、側邊面板、整頁 404 或 403，裡面只有空狀態</Td><Td>由外層決定</Td><Td>直接放 Empty，不用寫 <code>placement</code></Td></tr>
+            <tr><Td>對話框、側邊面板、整頁打不開，裡面只有空狀態</Td><Td>由外層決定</Td><Td>直接放 Empty，不用寫 <code>placement</code></Td></tr>
           </tbody>
         </DocTable>
       </ExampleSection>
@@ -189,7 +189,7 @@ export const Accessibility = {
   render: () => (
     <ExampleSection title="無障礙設計" paragraph>
       <TutorialList>
-        <li>整頁 404 或 403 用 <code>titleAs="h1"</code>，頁面區段可用 <code>titleAs="h2"</code>。需要區域名稱時，替外層 section 加上 aria-label。</li>
+        <li>整頁 404、403 或載入失敗用 <code>titleAs="h1"</code>，頁面區段可用 <code>titleAs="h2"</code>。需要區域名稱時，替外層 section 加上 aria-label。</li>
         <li>搜尋或篩選讓結果變空時，替結果外層加上 <code>aria-live="polite"</code>，並在標題寫出搜尋詞。</li>
         <li>空狀態本身不取得焦點，按 Tab 可以移到操作按鈕。</li>
       </TutorialList>

@@ -167,10 +167,11 @@ export const SIDES = {
   'agentpanel-chat-user-first': { last: 'element', box: 'fill', pattern: 'AB' },
   'agentpanel-chat-agent-first': { last: 'element', box: 'fill', pattern: 'AB' },
   'agentpanel-new-conversation': { last: 'element', box: 'fill', pattern: 'AB' },
-  // 整頁 404 / 403(2026-11-26 建;2026-11-28 改貼上方,empty.spec.md「整頁狀態」第 4 點):主內容區撐滿、沒有外框 → 底 = 2 × bottom(原閘 unframed;
+  // 整頁 404 / 403 / 載入失敗(2026-11-26 建、2026-12-24 加載入失敗;2026-11-28 改貼上方,empty.spec.md「整頁狀態」第 4 點):主內容區撐滿、沒有外框 → 底 = 2 × bottom(原閘 unframed;
   // empty.spec.md「垂直定位」無框那一列),左右由包層給 loose(規則 1);最後一個東西是動作鈕(控件 = element)。原閘用 CASES body 指名主內容區(全域標頭的下一塊是整列),本檔量同一塊。
   'appshell-full-page-404': { last: 'element', box: 'fill', pattern: 'AB' },
   'appshell-full-page-403': { last: 'element', box: 'fill', pattern: 'AB' },
+  'appshell-full-page-500': { last: 'element', box: 'fill', pattern: 'AB' },
   // DS 自動擺(2026-12-12 BL-392):看板分頁內容、右側面板還沒選只有空狀態 = 無框 → 底 2 × bottom(原閘 unframed;右側面板 BL-392 第一版登記置中,同日改靠上)
   'appshell-board-tab-empty': { last: 'element', box: 'fill', pattern: 'AB' },
   'appshell-aside-empty-top': { last: 'element', box: 'fill', pattern: 'AB' },
@@ -329,7 +330,7 @@ function selftest() {
   // 整頁 404 / 403(2026-11-28 起原閘登記 unframed;empty.spec.md「垂直定位」無框 → 上下 2 × bottom):底 = 96 綠;改回置中的底 0、規則 4 第 1 列的 48 都紅「無框」;
   // 左改 tight 紅;對照組:拿掉 unframed(= 當一般撐滿容器)→ 修後的底 96 紅「應 48」,證明這一支真的在起作用
   const UNFRAMED = CASES.filter((c) => c.unframed).map((c) => c.id)
-  expect(JSON.stringify([...UNFRAMED].sort()) === JSON.stringify(['appshell-aside-empty-top', 'appshell-board-tab-empty', 'appshell-full-page-403', 'appshell-full-page-404', 'sheet-empty-no-footer']), `無框的格應是整頁 404 / 403、看板分頁、右側面板、沒有底部列的側滑面板只有空狀態(BL-392 / 2026-12-12;與原閘同一份登記),實得 ${UNFRAMED.join(', ')}`)
+  expect(JSON.stringify([...UNFRAMED].sort()) === JSON.stringify(['appshell-aside-empty-top', 'appshell-board-tab-empty', 'appshell-full-page-403', 'appshell-full-page-404', 'appshell-full-page-500', 'sheet-empty-no-footer']), `無框的格應是整頁 404 / 403 / 載入失敗、看板分頁、右側面板、沒有底部列的側滑面板只有空狀態(BL-392 / 2026-12-12;與原閘同一份登記),實得 ${UNFRAMED.join(', ')}`)
   for (const id of UNFRAMED) {
     expect(judge(DENSITIES.map((d) => row(id, d, { bottom: 96 }))).length === 0, `${id} 無框的格底 96 應綠,實得 ${JSON.stringify(judge(DENSITIES.map((d) => row(id, d, { bottom: 96 }))))}`)
     for (const b of [0, 48]) expect(judge(DENSITIES.map((d) => row(id, d, { bottom: b }))).filter((s) => s.includes(`底 = ${b}px,應 96`) && s.includes('無框')).length === DENSITIES.length, `${id} 無框的格底 ${b} 應兩密度都紅「應 96 … 無框」`)

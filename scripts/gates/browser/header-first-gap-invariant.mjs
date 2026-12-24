@@ -23,11 +23,12 @@
  *       登記 topException 的格(目前只有對話區「代理文字在前」一格):頂距期望值改用例外寫的 token,紅燈訊息附例外的理由;角色仍照登記比對。
  *       登記 centered 的格(新對話空白頁、對話框主體只有空狀態、2026-12-01 起兩種設定對話框的空狀態 —— 分頁裡 / 左導覽右欄,BL-151;
  *       這兩格另登記 minCenteredGap:上段 < 該值 = 主體沒撐滿,紅 —— 主體只有內容高時上下也相等,首跑分頁那一格就是這樣假綠):不比規則 2 的值,改比「標頭底 → 內容頂」與「內容底 → 下一塊頂」差 > 0.5px → 紅(不在可用範圍正中)。
- *       登記 unframed 的格(整頁 404 / 403):無框容器裡的狀態 = empty.spec.md「垂直定位」無框那一列「頂部對齊 + 上下 2 × bottom」——
+ *       登記 unframed 的格(整頁 404 / 403 / 載入失敗):無框容器裡的狀態 = empty.spec.md「垂直定位」無框那一列「頂部對齊 + 上下 2 × bottom」——
  *       不比規則 2 的值,改比「標頭底 → 內容頂」= 2 × `--layout-space-bottom`(從同一處讀,隨密度;差 > 0.5px → 紅;讀不到 bottom → 儀器失效)。
  *       整頁 404 / 403(2026-11-26 加,當時登記 centered;2026-11-28 改 unframed:user 選研究頁的甲,原話逐字節錄「我覺得是照你建議的甲，因為原本ds就這樣定義」,
  *       取代第六輪決策卡 C22 選項 A(AI 撰寫、意見欄空白)的「狀態置中」;empty.spec.md「整頁狀態」第 4 點):另驗頁面上看得見的 h1 只有一個、在主內容區裡、
- *       字 = 狀態標題,主內容區裡看得到那顆動作鈕 —— 少了任一樣紅(CASES fullPage)。這兩則沒有本頁標頭,標頭 = 全域標頭,用 CASES body 指名主內容區。
+ *       字 = 狀態標題,主內容區裡看得到那顆動作鈕 —— 少了任一樣紅(CASES fullPage)。這幾則沒有本頁標頭,標頭 = 全域標頭,用 CASES body 指名主內容區。
+ *       載入失敗(2026-12-24 加,user 選「帶圖示」那一張;同段第 5 點)另驗標題上方看得到圖示 —— 沒有就紅(CASES fullPage.icon)。
  *       量的當下第一個內容所在的捲動區沒有捲在最上面(捲回頂端後讀回的捲動位置不是 0)→ 儀器失效,那一格不再往下判 —— 不拿被捲走的距離指控產品(見量法)。
  *       空狀態上方是別的內容的格(BELOW_CONTENT_CASES,2026-12-09 加;empty.spec.md「垂直定位」判準:空狀態那一塊有一邊是別的內容 → 無框 → 靠上):
  *       上方那個內容的底 → 空狀態內容的頂、空狀態內容的底 → 空狀態外框的底,兩段都 = 2 × `--layout-space-bottom`(差 > 0.5px → 紅;在剩下的高度裡置中時訊息點名);
@@ -72,9 +73,9 @@
  *         空白頁不在可用範圍正中(A5 建置以本閘視窗 1280×900 實測 標頭底 → 空狀態頂 308.5 / 300.5、空狀態底 → 輸入框頂 344.5 / 332.5)必紅、
  *         沒量到 / 距離 NaN / 置中的下一段量不到 / 密度沒套上 / 沒捲在最上面 / 沒讀到捲動位置判儀器失效、修後形狀必綠;(b) classifyFirst 逐列;
  *         整頁 404 / 403 每格 × 兩密度:修後(頂距 = 2 × bottom = 96)綠、置中(2026-11-26 的形狀:beta.152 線上實量 1440×900 頂距 375)紅、
- *         貼頂沒給內距(0)紅、第二個 h1 / 沒有 h1 / h1 不在主內容區 / 字不對紅、拿掉動作紅、h1 / 動作沒量到與 bottom 讀不到判儀器失效;
- *         (d) 整頁狀態對照(真建置、真瀏覽器;(c) 之後跑):整頁 404 / 403 兩格 @md,先量現況 → 綠;同一頁注入一行 CSS 把包層改回置中(撐滿高、
- *         justify-content: center、上下內距 0 = 2026-11-26 的寫法)→ 紅「無框」;把 h1 換成 div → 紅「唯一的 h1」;藏起動作鈕 → 紅「一定附動作」(每一步量完還原,證明量具看得到這三件事)。
+ *         貼頂沒給內距(0)紅、第二個 h1 / 沒有 h1 / h1 不在主內容區 / 字不對紅、拿掉動作紅、載入失敗拿掉圖示紅、h1 / 動作 / 圖示沒量到與 bottom 讀不到判儀器失效;
+ *         (d) 整頁狀態對照(真建置、真瀏覽器;(c) 之後跑):整頁 404 / 403 / 載入失敗三格 @md,先量現況 → 綠;同一頁注入一行 CSS 把包層改回置中(撐滿高、
+ *         justify-content: center、上下內距 0 = 2026-11-26 的寫法)→ 紅「無框」;把 h1 換成 div → 紅「唯一的 h1」;藏起動作鈕 → 紅「一定附動作」;載入失敗藏起圖示 → 紅「要有圖示」(每一步量完還原,證明量具看得到這幾件事)。
  *         (c) 對話溢出對照(真建置、真瀏覽器;(a)(b) 先過才跑;沒有建置 / 起不了瀏覽器照共用政策印缺前置 / 略過標記):對話區兩格 × 兩密度,
  *         把視窗高縮到對話內容真的比捲動區高(從 300 往下試,量到捲得動才算數;都造不出溢出 = 對照組不成立 = selftest 失敗 —— 不靠範例現在剛好多長),
  *         同一頁量兩次:不先捲(把對話捲到底,= 進頁自動捲到底的那個狀態)→ 必須判成儀器失效「對話沒有捲在最上面」而且沒有任何一行指控產品;
@@ -113,8 +114,8 @@ const AGENT_PANEL_HEADER = '[data-agent-panel-mode] header'
  * framed = 有框、高度跟著內容的容器裡只有空狀態(empty.spec.md「垂直定位」判準第 1 條:上下各 bottom;2026-12-12 user「照你建議」;目前:height="hug" 的對話框):
  *   不比規則 2 的值,改驗「標頭底 → 內容頂」= `--layout-space-bottom`;底由 layout-body-edges 與姊妹閘比(modal → 撐滿 → bottom)。
  * body = 標頭之後那一塊的選擇器(沒寫 = pageKit.findBody 找同層下一個看得見的兄弟)。只給「標頭的下一塊不是內容區」的格(整頁狀態:全域標頭的下一塊是 Menu + 主內容欄整列)。
- * fullPage = { heading, action }:整頁 404 / 403(empty.spec.md「整頁狀態」)—— 頁面上看得見的 h1 只能有一個、在那一塊裡、字 = heading;
- *   那一塊裡要看得到字 = action 的按鈕 / 連結。少了任一樣 → 紅(產品,不是儀器失效);沒量到 → 儀器失效。
+ * fullPage = { heading, action, icon? }:整頁 404 / 403 / 載入失敗(empty.spec.md「整頁狀態」)—— 頁面上看得見的 h1 只能有一個、在那一塊裡、字 = heading;
+ *   那一塊裡要看得到字 = action 的按鈕 / 連結;icon: true = 標題上方要看得到圖示。少了任一樣 → 紅(產品,不是儀器失效);沒量到 → 儀器失效。
  * topException = { want: 'loose' | 'tight', why }:頂距不照角色查規則 2 表、改用這個 token 的格(理由寫在 why,紅燈訊息會印出來);角色仍照 role 比對。
  *   只准登記真的「容器只有一個值、不知道第一個是誰」的格(目前只有對話區「代理文字在前」一格,selftest 鎖數量)。
  * scroller = 第一個內容所在的捲動區在訊息裡怎麼稱呼(沒捲在最上面時點名用;沒寫 = 「第一個內容所在的捲動區」)。寫了這一欄的格 = 進頁會自己捲動的格
@@ -191,6 +192,8 @@ export const CASES = [
   // 全域標頭的下一塊是整列(Menu + 主內容欄),所以用 body 指名主內容區。fullPage:頁面唯一的 h1 = 狀態標題、在主內容區裡;主內容區裡有這顆動作鈕。
   { id: 'appshell-full-page-404', story: `${C}appshell-展示--full-page-not-found`, header: 'header', headerText: 'Acme Inc', body: '#app-shell-main', waitFor: '#app-shell-main h1', role: 'element', unframed: true, fullPage: { heading: '找不到這個專案', action: '回到 Dashboard' }, src: `${DS}components/AppShell/app-shell.stories.tsx#FullPageState`, label: 'AppShell 整頁 404 → 狀態(無框、貼上方:全域標頭底 → 標題頂 = 2 × bottom;唯一的 h1 = 狀態標題;有「回到 Dashboard」)' },
   { id: 'appshell-full-page-403', story: `${C}appshell-展示--full-page-no-access`, header: 'header', headerText: 'Acme Inc', body: '#app-shell-main', waitFor: '#app-shell-main h1', role: 'element', unframed: true, fullPage: { heading: '你沒有這個專案的存取權限', action: '申請存取' }, src: `${DS}components/AppShell/app-shell.stories.tsx#FullPageState`, label: 'AppShell 整頁 403 → 狀態(無框、貼上方:全域標頭底 → 標題頂 = 2 × bottom;唯一的 h1 = 狀態標題;有「申請存取」)' },
+  // 載入失敗(2026-12-24 user 選「帶圖示」那一張):第一個東西是圖示的圓圈(有底色 = bounded),量的是 全域標頭底 → 圓圈頂;位置規則同上兩格
+  { id: 'appshell-full-page-500', story: `${C}appshell-展示--full-page-load-failed`, header: 'header', headerText: 'Acme Inc', body: '#app-shell-main', waitFor: '#app-shell-main h1', role: 'bounded', unframed: true, fullPage: { heading: '這一頁載入不出來', action: '重新載入', icon: true }, src: `${DS}components/AppShell/app-shell.stories.tsx#FullPageState`, label: 'AppShell 整頁載入失敗 → 狀態(無框、貼上方:全域標頭底 → 圖示頂 = 2 × bottom;唯一的 h1 = 狀態標題;有圖示與「重新載入」)' },
   // DS 容器只放一個 Empty、不傳 placement → DS 自動擺(2026-12-12 BL-392;layoutSpace.css「其他 DS 容器」,empty.spec.md「垂直定位」)。上面 404 / 403 兩格
   // 同日起也是測自動擺(FullPageState 不再傳 placement)。看板的分頁內容 = 無框 → 貼上方(分頁列底 → 空狀態頂 = 2 × bottom);右側面板主體 = 下緣是視窗底、
   // 不算邊 → 無框 → 也貼上方(面板標頭底 → 空狀態頂 = 2 × bottom;BL-392 第一版登記 centered,2026-12-12 同日依 user 方向「基本上是甲的方向」改,
@@ -287,14 +290,15 @@ export function judge(rows) {
       const why = r.topException ? `例外:${r.topException.why}` : `規則 2:${RULE[r.role]}`
       if (Math.abs(r.gap - want) > TOL) failures.push(`${where} 標頭底 → 第一個內容頂 = ${r.gap}px,應 ${want}(${why};第一個內容 = ${r.first ?? '?'})`)
     }
-    // 整頁 404 / 403(empty.spec.md「整頁狀態」第 2、3 點;user 2026-11-26 第六輪決策卡 C22 選 A):唯一的 h1 = 狀態標題、在主內容區裡;一定附動作
+    // 整頁 404 / 403 / 載入失敗(empty.spec.md「整頁狀態」第 2、3、5 點;user 2026-11-26 第六輪決策卡 C22 選 A、2026-12-24 選帶圖示):唯一的 h1 = 狀態標題、在主內容區裡;一定附動作;登記 icon 的格標題上方有圖示
     if (r.fullPage) {
       const got = r.fullPageGot
-      if (!got || !Array.isArray(got.h1s) || !Array.isArray(got.actions)) failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 整頁狀態沒量到頁面上的 h1 / 主內容區裡的動作`)
+      if (!got || !Array.isArray(got.h1s) || !Array.isArray(got.actions) || (r.fullPage.icon && typeof got.icon !== 'boolean')) failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 整頁狀態沒量到頁面上的 h1 / 主內容區裡的動作或圖示`)
       else {
         const h = got.h1s
         if (!(h.length === 1 && h[0].inBody && h[0].text === r.fullPage.heading)) failures.push(`${where} 整頁狀態的標題要是這一頁唯一的 h1、在主內容區裡、字 =「${r.fullPage.heading}」(empty.spec.md「整頁狀態」第 2 點:Empty 的 title + titleAs="h1"),量到看得見的 h1 = ${JSON.stringify(h)}`)
         if (!got.actions.includes(r.fullPage.action)) failures.push(`${where} 整頁狀態一定附動作「${r.fullPage.action}」(empty.spec.md「整頁狀態」第 3 點),主內容區裡看得見的按鈕 / 連結 = ${JSON.stringify(got.actions)}`)
+        if (r.fullPage.icon && !got.icon) failures.push(`${where} 整頁載入失敗的範例標題上方要有圖示(empty.spec.md「整頁狀態」第 5 點:傳 Empty 的 icon),標題上方看不到圖示`)
       }
     }
     // 主區只有一張表、不放區段標題的頁(app-shell.spec.md「Main 內塞什麼」):表格的讀屏名稱是那個標題唯一剩下的地方 —— 拿掉不能沒人知道
@@ -322,7 +326,7 @@ function selftest() {
   // 有框、高度跟著內容的格(CASES framed):頂距期望 = bottom
   const framedRow = (id, density, gap) => ({ ...row(id, 'element', 'element', density, gap), framed: true })
   // 整頁狀態的格(CASES fullPage):量測另帶頁面上看得見的 h1 與主內容區裡的動作(修後 = 唯一的 h1 是狀態標題、動作在)
-  const fullGot = (c, over = {}) => ({ h1s: [{ text: c.fullPage.heading, inBody: true }], actions: [c.fullPage.action], ...over })
+  const fullGot = (c, over = {}) => ({ h1s: [{ text: c.fullPage.heading, inBody: true }], actions: [c.fullPage.action], icon: !!c.fullPage.icon, ...over })
   const withFull = (c) => (c.fullPage ? { fullPage: c.fullPage, fullPageGot: fullGot(c) } : {})
   const good = CASES.flatMap((c) => DENSITIES.map((d) => (c.centered ? { ...centeredRow(c.id, d, 326.5), ...withFull(c) }
     : c.unframed ? { ...unframedRow(c.id, d, 2 * T[d].bottom), ...withFull(c) }
@@ -368,7 +372,7 @@ function selftest() {
   // 空狀態底 → 輸入框頂 344.5 / 332.5,兩密度都必紅(不是儀器失效);修後在可用範圍正中(326.5 / 326.5、316.5 / 316.5)綠;內容貼頂必紅;
   // 下一段量不到 / 缺 → 儀器失效;登記必須是 centered
   const EMPTY = 'agentpanel-new-conversation'
-  const FULL = ['appshell-full-page-404', 'appshell-full-page-403']
+  const FULL = ['appshell-full-page-404', 'appshell-full-page-403', 'appshell-full-page-500']
   const DIALOG_EMPTY = 'dialog-empty-centered'
   const SETTINGS_EMPTY = ['dialog-tab-empty-centered', 'dialog-column-empty-centered'] // 2026-12-01 BL-151
   const ASIDE_EMPTY = 'appshell-aside-empty-top' // 2026-12-12 BL-392(DS 自動擺;同日由置中改靠上)
@@ -447,8 +451,9 @@ function selftest() {
   // 整頁 404 / 403(2026-11-28 起 unframed;empty.spec.md「整頁狀態」第 4 點,user 選研究頁的甲):每一格 × 兩密度的對照組 ——
   //   修後(頂距 = 2 × bottom = 96、唯一的 h1 = 狀態標題、動作在)綠;改回置中(2026-11-26 的寫法;beta.152 線上 1440×900 實量 全域標頭底 → 狀態頂 375)紅「無框」;
   //   貼頂沒給上內距(0)紅;本頁標頭放回來(第二個 h1)、標題改傳 Empty 的 title(沒有 h1)、h1 跑出主內容區、h1 字不對 → 紅「唯一的 h1」;
-  //   拿掉動作 → 紅「一定附動作」;h1 / 動作沒量到、bottom 讀不到 → 儀器失效;登記必須是 unframed + body(不得帶 centered)
+  //   拿掉動作 → 紅「一定附動作」;載入失敗拿掉圖示 → 紅「要有圖示」(404 / 403 沒有圖示照樣綠);h1 / 動作 / 圖示沒量到、bottom 讀不到 → 儀器失效;登記必須是 unframed + body(不得帶 centered)
   const fullCases = CASES.filter((c) => c.fullPage)
+  expect(JSON.stringify(fullCases.filter((c) => c.fullPage.icon).map((c) => c.id)) === JSON.stringify(['appshell-full-page-500']), `登記圖示的格應只有載入失敗,實得 ${JSON.stringify(fullCases.filter((c) => c.fullPage.icon).map((c) => c.id))}`)
   expect(JSON.stringify(fullCases.map((c) => c.id).sort()) === JSON.stringify([...FULL].sort()) && fullCases.every((c) => c.unframed && !c.centered && c.body === '#app-shell-main' && c.fullPage.heading && c.fullPage.action),
     `整頁狀態的格應是 ${FULL.join(' / ')},且登記 unframed + body #app-shell-main + heading / action、不帶 centered,實得 ${JSON.stringify(fullCases.map((c) => c.id))}`)
   for (const c of fullCases) for (const d of DENSITIES) {
@@ -467,6 +472,11 @@ function selftest() {
     }
     const noAction = judge([fr(want, fullGot(c, { actions: [] }))])
     expect(noAction.length === 1 && noAction[0].includes('一定附動作') && !noAction[0].includes(INSTRUMENT_FAIL_MARKER), `${where} 拿掉動作應紅「一定附動作」,實得 ${JSON.stringify(noAction)}`)
+    const noIcon = judge([fr(want, fullGot(c, { icon: false }))])
+    if (c.fullPage.icon) {
+      expect(noIcon.length === 1 && noIcon[0].includes('要有圖示') && !noIcon[0].includes(INSTRUMENT_FAIL_MARKER), `${where} 拿掉圖示應紅「要有圖示」,實得 ${JSON.stringify(noIcon)}`)
+      expect(judge([fr(want, fullGot(c, { icon: undefined }))]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER) && s.includes('圖示')), `${where} 圖示沒量到應判儀器失效`)
+    } else expect(noIcon.length === 0, `${where} 沒登記圖示的格沒有圖示應綠,實得 ${JSON.stringify(noIcon)}`)
     expect(judge([fr(want, undefined)]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER) && s.includes('整頁狀態沒量到')), `${where} h1 / 動作沒量到應判儀器失效`)
     expect(judge([{ ...fr(want, fullGot(c)), bottom: NaN }]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER) && s.includes('--layout-space-bottom')), `${where} bottom 讀不到應判儀器失效`)
   }
@@ -720,10 +730,12 @@ export const probeFirst = ({ header, headerText = null, nth = 0, scroll = 'top',
   // availableEnd = 'body'(那一塊之後沒有下一塊,例:主內容區):可用範圍到那一塊的內容框底
   const bodyCs = getComputedStyle(body)
   const bodyEnd = body.getBoundingClientRect().bottom - parseFloat(bodyCs.borderBottomWidth) - parseFloat(bodyCs.paddingBottom)
-  // 整頁狀態(CASES fullPage):頁面上看得見的每一個 h1(字、在不在那一塊裡)與那一塊裡看得見的按鈕 / 連結的字
+  // 整頁狀態(CASES fullPage):頁面上看得見的每一個 h1(字、在不在那一塊裡)、那一塊裡看得見的按鈕 / 連結的字、標題上方有沒有看得見的圖示或插圖
+  const fullH1 = body.querySelector('h1')
   const fullPageGot = fullPage ? {
     h1s: [...document.querySelectorAll('h1')].filter(K.vis).map((e) => ({ text: (e.textContent ?? '').trim(), inBody: body.contains(e) })),
     actions: [...body.querySelectorAll('button, a[href], [role="button"]')].filter(K.vis).map((e) => (e.textContent ?? '').trim()),
+    icon: !!fullH1 && [...body.querySelectorAll('svg, img')].some((e) => K.vis(e) && e.getBoundingClientRect().bottom <= fullH1.getBoundingClientRect().top),
   } : undefined
   // 捲完讀回:第一個內容往上到那一塊的每一層,量的當下捲在哪(scrolled)、內容比捲動區高出多少(scrollOverflow,只供列印與對照組的前提)
   const at = K.scrollOffset(pick.el, body)
@@ -849,8 +861,8 @@ async function selftestOverflow() {
 /**
  * --selftest (d):整頁狀態對照(真建置、真瀏覽器)。CASES 裡登記 fullPage 的每一格 @md:同一頁先量現況(必須綠),再各弄壞一件事量一次、量完還原 ——
  *   注入 CSS 把包層改回置中(撐滿高、justify-content: center、上下內距 0 = 2026-11-26 的寫法)→ 必須紅「無框」;h1 換成 div → 必須紅「唯一的 h1」;
- *   藏起動作鈕 → 必須紅「一定附動作」。
- *   三種都不得判成儀器失效(量具真的看到了東西,只是產品壞了)。
+ *   藏起動作鈕 → 必須紅「一定附動作」;登記圖示的格(載入失敗)藏起圖示 → 必須紅「要有圖示」。
+ *   每一種都不得判成儀器失效(量具真的看到了東西,只是產品壞了)。
  *   DS 自動擺(2026-12-12 BL-392;404、看板分頁、右側面板還沒選、側滑面板沒有底部列四格):從樣式表拿掉 layoutSpace.css「其他 DS 容器」那一條 → 必須紅「無框」,
  *   放回 → 綠;看板那格另把分頁面板換回 TabsContent 預設上外距(綠)、再拿掉「只有一個 Empty 就不給上外距」的 class(紅「無框」);
  *   側滑面板沒有底部列那格另塞一個底部列(紅「無框」)、拿掉(綠);有底部列那格拿掉底部列標記(紅「在可用範圍正中」)、放回(綠)。
@@ -888,9 +900,17 @@ async function selftestFullPage() {
       const noAction = await measureNow()
       expect(noAction.some((s) => s.includes('一定附動作') && !s.includes(INSTRUMENT_FAIL_MARKER)), `${where} 藏起動作鈕應紅「一定附動作」,實得 ${plain(noAction)}`)
       await page.evaluate(() => document.querySelectorAll('[data-selftest-hidden]').forEach((b) => { b.style.display = ''; b.removeAttribute('data-selftest-hidden') }))
+      // ④ 藏起圖示(只有登記圖示的格)
+      if (c.fullPage.icon) {
+        const setIcon = (value) => page.evaluate((v) => document.querySelectorAll('#app-shell-main svg').forEach((e) => { e.style.display = v }), value)
+        await setIcon('none')
+        const noIcon = await measureNow()
+        expect(noIcon.some((s) => s.includes('要有圖示') && !s.includes(INSTRUMENT_FAIL_MARKER)), `${where} 藏起圖示應紅「要有圖示」,實得 ${plain(noIcon)}`)
+        await setIcon('')
+      }
       const restored = await measureNow()
       expect(restored.length === 0, `${where} 還原後應綠,實得 ${plain(restored)}`)
-      console.log(`  (d) ${where}:現況綠 / 改回置中紅 ${centeredBack.length} 筆 / h1 換成 div 紅 / 藏起動作紅 / 還原綠`)
+      console.log(`  (d) ${where}:現況綠 / 改回置中紅 ${centeredBack.length} 筆 / h1 換成 div 紅 / 藏起動作紅${c.fullPage.icon ? ' / 藏起圖示紅' : ''} / 還原綠`)
     }
     // 對話框主體只有空狀態(2026-11-27 H10):同一頁先量現況(綠),再拿掉「內層撐滿可視高」(ScrollArea fillY 的包層 min-height 與內層 min-h-full)
     // = 修前形狀:內層只有內容高、空狀態貼著主體頂 → 必須紅「在可用範圍正中」、不判儀器失效;還原後綠
