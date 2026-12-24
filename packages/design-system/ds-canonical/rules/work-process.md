@@ -68,6 +68,10 @@ AI 推的、使用者看得到的決定(草稿 `basis` c 的 `shown`)合回時�
 
 收尾給 user 看或決定的頁照 `governance/memory/feedback_propose_discipline.md` Sub-rule 7 篩;每項先寫出它改的 UI/UX 規格 檔:行(或範例本身的畫面變化),寫不出就 AI 自查。
 
+## 說好的時間
+
+DS repo 專用。對使用者說了完成時間就當場記帳(`scripts/tools/agent-token-readback.mjs --promise`)。離說好的時間不到 20 分或已經過了、還沒做完:協調者先告訴使用者新的時間與原因並記改期,再加人、並行或換順序;先不做哪幾項只能由使用者決定。`npm run release:status` 與合回點記帳時會提醒。
+
 ## 依據
 
 歷次量測(輕做法對重流程、本機對 CI)→ historical-bugs.md「多包 / 多步工作流程的依據與舊版本列」;首版 `governance/planning/2026-11-20-work-process-evidence.md`(DS repo 專用)。
@@ -82,4 +86,4 @@ AI 推的、使用者看得到的決定(草稿 `basis` c 的 `shown`)合回時�
 
 | 版本 | 日期 | 改了什麼 | 證據 |
 |---|---|---|---|
-| v34 | 2026-12-24 | 花費含核對 | `governance/planning/2026-12-24-work-process-evidence-v34.md` |
+| v34 | 2026-12-24 | 花費含核對;說好的時間提醒 | `governance/planning/2026-12-24-work-process-evidence-v34.md` |

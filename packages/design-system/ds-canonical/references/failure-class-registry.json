@@ -1909,6 +1909,7 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/ds-canonical/rules/work-process.md#說好的時間","sha":"cf6a94af8964","rest":true,"reason":"2026-12-24 v34 新增。AI 仍要做:「協調者先告訴使用者新的時間與原因並記改期,再加人、並行或換順序」與「先不做哪幾項只能由使用者決定」是協調者對話裡的動作,程式看不到對話,只在記帳時驗格式(改期要寫原因、趕上後不能再改)。離說好的時間不到 20 分、過了沒做完由 defense-health.mjs promiseReadings 判、formatPromiseNotice 印;記帳與記帳後的提醒由 agent-token-readback.mjs 做(兩支都有宣告)。check-agents-bootstrap.mjs 只在上限註解說這一段佔了多少 bytes,不判內容"},
   {"ref":"packages/design-system/src/patterns/action-bar/action-bar.spec.md#六、溢出選單","sha":"4fffdb6d6c1c","rest":true,"reason":"「溢出按鈕一律最低視覺重量」改成「溢出按鈕預設最低視覺重量」,拿掉「不隨業務層有框/無框而改變」、換成「同一排別的鈕有框，不是替它加框的理由」,另加「產品有自己的合理理由可以加框，在那一顆上面寫一句理由」(user 2026-12-24)。唯一的實作 check_consumer_app_invariants.sh C37 一起改:沒寫理由的框照擋、提示寫明怎麼放行;放行用原本就有的 @ds-misuse-allow,判定沒有放寬。測試 99d(寫了理由的過)、99e(理由只管那一顆)、99f(標記沒寫理由照擋)。理由合不合理看文字分不出來,由收工前的產品畫面稽核照 product-ui-audit「D6a 合理性」讀"},
   {"ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md#SidebarMenuButton variant","sha":"d607152264fc","reason":"典型用法原本列「user data item」,跟同檔的判斷規則相反(使用者建立的資料用樹);改成「收藏、釘選的捷徑」。兩種樣式沒變,沒有檢查讀這一格"},
   {"ref":"packages/design-system/src/components/Columns/columns.spec.md#參數與值的名字(命名三重 test;AI 推導 2026-12-24)","sha":"bcbdf82f75b4","rest":true,"reason":"2026-12-24 新增段:`columnGap` / `rowGap` 與三個建議值名字的命名三重 test 作答(AI 推導),不是畫面規則;改名或加值時 AI 照這段重答。欄數、欄寬「沒有明確需求」不做,是範圍判斷;每一家的名字旁邊都附了連結(Grid、SimpleGrid、Space、LegacyStack、InlineGrid)。「不做欄數、欄寬參數」這一句搬到 API 那一段,同一件事只寫一次;三個名字的對照沒動,沒有檢查讀這一段"},

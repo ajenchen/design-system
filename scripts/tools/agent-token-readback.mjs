@@ -3,6 +3,8 @@
 // @takes-over packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果(怎麼記、住哪、誰讀、何時停:`scripts/tools/agent-token-readback.mjs` 檔頭)。這是「迭代」要附的證據來源。」
 // @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果(怎麼記、住哪、誰讀、何時停:`scripts/tools/agent-token-readback.mjs` 檔頭)。」
 // @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果」
+// @implements packages/design-system/ds-canonical/rules/work-process.md#說好的時間 「對使用者說了完成時間就當場記帳(`scripts/tools/agent-token-readback.mjs --promise`)」
+// @implements packages/design-system/ds-canonical/rules/work-process.md#說好的時間 「`npm run release:status` 與合回點記帳時會提醒」
 // 檢查的帳(BL-338):
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#檢查的帳 「由 `scripts/tools/agent-token-readback.mjs --record` 與 `scripts/lib/defense-health.mjs` 算,不由人填;讀不到 = 量不到,不當成 0」
 //
@@ -126,7 +128,8 @@
 //        doneAt: <真的做完的時間;還沒 = null>, reason?: <改期原因> }]
 //   說好一次記一筆:node scripts/tools/agent-token-readback.mjs --promise=<代號> --version=<版號> --what=<一句> --due=<起>/<迄> --said-at=<ISO> [--dry-run]
 //   改期 = 同一個代號再記一筆、多帶 --reason=<為什麼改>(舊的那筆不動;沒寫原因不寫)。做完 = --promise=<代號> --version=<版號> --done-at=<ISO>
-//   (寫在最後那一筆;已經有的不覆寫)。讀者 lib/defense-health.mjs promiseReadings:release:status「這一版走到哪」印說好 / 趕上 / 晚了 / 還沒到。
+//   (寫在最後那一筆;已經有的不覆寫)。讀者 lib/defense-health.mjs promiseReadings:release:status「這一版走到哪」印說好 / 趕上 / 晚了 / 還沒到;
+//   快到了或過了、還沒做完也沒記改期 → 那裡與 --record 記帳後各印一行 🔔,寫該做什麼(formatPromiseNotice;規則 = work-process.md「說好的時間」)。
 //   一筆帶 head 與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,從 git 算,lib/defense-health.mjs
 //   mergePointCovers);covers 是空的 = 這個 head 沒有帶進新的合回、不是新的合回點,不寫。M37 三問見 lib/defense-health.mjs 檔頭。
 //   不經 merge commit 的合回(G-31,0.1.0-beta.168 起):直接帶入、套補丁、cherry-pick 的合回 commit 訊息寫獨立一行
@@ -170,7 +173,7 @@ import { createReadStream, existsSync, readdirSync, readFileSync, realpathSync, 
 import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-import { MERGE_PACKAGE_TRAILER, REPO_HOOK_ENTRY, currentSessionFile, sessionStartFolder, startLoadsHooks, packageTrailersOf, branchIntegrations, ciCostDelta, ciCostSnapshot, compactCiCost, jobListProblem, localVsCiSteps, mergePointCovers, readCiCost, readCiDocsAtSha, readJobPages, readRunJobCost } from '../lib/defense-health.mjs'
+import { MERGE_PACKAGE_TRAILER, formatPromiseNotice, promiseReadings, REPO_HOOK_ENTRY, currentSessionFile, sessionStartFolder, startLoadsHooks, packageTrailersOf, branchIntegrations, ciCostDelta, ciCostSnapshot, compactCiCost, jobListProblem, localVsCiSteps, mergePointCovers, readCiCost, readCiDocsAtSha, readJobPages, readRunJobCost } from '../lib/defense-health.mjs'
 import { ciJobKeys } from '../lib/defense-overlap.mjs'
 import { localSamples, localSecondsProblems, measuredReceiptStep, placementMedian, readReceiptTiming, receiptSeconds } from '../lib/check-placement.mjs'
 import { registeredHookNames } from '../lib/hook-fire-observability.mjs'
@@ -2549,6 +2552,7 @@ async function main() {
     if (budgetFill.filled.length) console.log(`  前面沒對到預算的包,從草稿補上:${budgetFill.filled.join('、')}`)
     for (const id of pendingFill?.filled ?? []) console.log(`  前面還沒收的「${id}」補上:${formatRounds(next.merges.find((m) => m.id === id).ci.roundsRead)}`)
     console.log(`✓ 已記一筆合回點「${entry.id}」(head ${headSha.slice(0, 8)},涵蓋 ${covers.length} 個合回 commit)到 ${ledgerFile}${entry.unmeasured ? `(⚠️ 沒有對話紀錄,花費全部記量不到:${entry.unmeasured.transcript};拿回來後 --fill=${entry.id} 補)` : missing.length ? `(⚠️ 找不到這幾包的對話紀錄,token 記成量不到:${missing.join('、')})` : ''}`)
+    for (const line of formatPromiseNotice(promiseReadings({ promises: next.promises, version: args.version || null }))) console.log(line)
   }
   if (args.json) console.log(JSON.stringify({ agents, packages: groups, coordinator, skills: executions, contextCost }, null, 2))
   else { printTable(agents, groups, coordinator); console.log(formatContextCost(contextCost)); if (args.skills) printSkills(executions) }
