@@ -133,7 +133,7 @@ export function ownQuoteCheck(doc, coverage) {
       if (!source?.quote || isGoalTagged(source)) continue
       for (const unit of row.state === 'split' ? row.parts : [row]) {
         const text = unit.to ?? [unit.reason ?? '', ...(unit.planned || [])].join('\n')
-        const ids = text.match(/BL-\d{3}/g)
+        const ids = text.match(/BL-\d{3,}/g)
         if (!ids || matchesGoal(unit.text ?? row.sentence ?? source.quote)) continue
         for (const id of ids) if (id !== holder.id) specificTakers.add(id)
       }

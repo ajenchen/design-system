@@ -83,7 +83,7 @@ const REVIEW_PAGE_KEYS = Object.freeze({
   'text-only': ['skip'],
 })
 /** DS 待辦正本(governance/backlog/items.json)的編號形狀;帳本的 backlog 只收這種 */
-export const BACKLOG_ID = /^BL-\d{3}$/
+export const BACKLOG_ID = /^BL-\d{3,}$/
 const SECTION_KEYS = new Set(['changes', 'errata', ...Object.keys(LEDGER_NOTE_KINDS), 'noVisibleChange', 'productAwaiting'])
 /** productAwaiting 一條的欄位:有產品在等(repository / ref / waitsFor),或明寫沒有(none) */
 const AWAITING_KEYS = new Set(['repository', 'ref', 'waitsFor'])

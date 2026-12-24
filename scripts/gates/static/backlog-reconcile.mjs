@@ -76,10 +76,10 @@ import { isDirectRun } from '../../lib/direct-run.mjs'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const ITEMS_PATH = 'governance/backlog/items.json'
 const OPEN = new Set(['open', 'in-progress', 'blocked'])
-const ID_RE = /\bBL-\d{3}\b/g
+const ID_RE = /\bBL-\d{3,}\b/g
 export const ERRATA_KEY = 'Backlog-Id-Errata'
 const ERRATA_LINE_RE = new RegExp(`^${ERRATA_KEY}:(.*)$`, 'gm')
-const ERRATA_BODY_RE = /^[ \t]*([0-9a-f]{7,40})[ \t]+((?:BL-\d{3}[ \t]+)+)((?!BL-\d{3}\b)\S.*)$/
+const ERRATA_BODY_RE = /^[ \t]*([0-9a-f]{7,40})[ \t]+((?:BL-\d{3,}[ \t]+)+)((?!BL-\d{3,}\b)\S.*)$/
 
 /** 訊息裡的勘誤行與拿掉勘誤行之後的文字(勘誤行本身不算提到編號)。純函式。 */
 export function parseErrata(message) {

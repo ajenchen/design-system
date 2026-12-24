@@ -217,7 +217,7 @@ export function affirmativeApproval(verbatim) {
   return { ok: false, reason: `沒有一處肯定的「${APPROVAL_PHRASE}」(${reasons.join(';')})—— 問句與否定不算核准(M36)` }
 }
 
-/** commit 訊息有沒有列這個待辦編號(BL-27 不算 BL-270;BL-270 也不算 BL-2701)。 */
+/** commit 訊息有沒有列這個待辦編號(前面少一碼或後面多一碼的編號都不算)。 */
 export function listsBacklogId(message, backlogId) {
   if (!BACKLOG_ID.test(backlogId)) return false
   return new RegExp(`(?<![A-Za-z0-9-])${backlogId}(?![0-9])`).test(String(message))

@@ -87,7 +87,7 @@ const LIST_EXT_RE = /\.(?:md|json|jsonl|txt|csv|ya?ml|html)$/i
 const SPEC_PENDING_RE = /待\s*user\s*(?:決定|拍板)|待決|待定(?!義)/
 const CODE_EXT_RE = /\.(?:[cm]?[jt]sx?|sh|py|css)$/
 const CODE_MARKER_RE = /(?:^|\s)(?:\/\/+|#+|\/?\*+|<!--)\s*(?:TODO|FIXME)\b/
-const BL_REF_RE = /BL-\d{3}/g
+const BL_REF_RE = /BL-\d{3,}/g
 const OPEN_ROW_STATUS_RE = /^(?:\*\*)?\s*(?:待做|待決|待查|待篩|待辦|未開始|研究中|進行中|待\s*user|open\b|todo\b)/i
 
 function fail(errors, message) { errors.push(message) }
@@ -407,7 +407,7 @@ export function decisionProblems(doc, { markerAfter = DECISION_MARKER_AFTER } = 
 export const QUOTE_CLAIM_AFTER = '2026-12-15'
 const QUOTE_FRAGMENT_RE = /「([^「」]{2,})」/g
 // 下面兩個樣式只寫半形標點:quoteClaimProblems 先把整段換成半形再判(2026-12-22 前字元類別寫了兩次半形,全形的「原話：「…」」整個漏判)
-const QUOTE_CLAIM_TARGET_RE = /^[^「」。;\n]{0,8}?在\s*(BL-\d{3})\s*(?:的\s*)?source(?:\[(\d+)\])?/
+const QUOTE_CLAIM_TARGET_RE = /^[^「」。;\n]{0,8}?在\s*(BL-\d{3,})\s*(?:的\s*)?source(?:\[(\d+)\])?/
 const ORIGINAL_MARKER_RE = /原話(?:是|為)?(?:\([^「」()\n]{0,16}\))?\s*:?\s*$/u
 const squash = (text) => halfWidthPunctuation(text).replace(/⏎/g, '').replace(/\s+/gu, '')
 /** 引文(可含刪節號)逐字在 texts 某一則裡:各段依序出現在同一則。 */
@@ -1166,11 +1166,11 @@ export function scanSingleHome({ files, registry, knownIds }) {
     const lines = file.text.split('\n')
     lines.forEach((line, index) => {
       const at = `${file.path}:${index + 1}`
-      if (isSpec && SPEC_PENDING_RE.test(line) && !/BL-\d{3}/.test(line)
+      if (isSpec && SPEC_PENDING_RE.test(line) && !/BL-\d{3,}/.test(line)
         && !SPEC_PENDING_ALLOWLIST.some(entry => entry.path === file.path && line.includes(entry.includes))) {
         fail(errors, `${at}: 規格的「待 user 決定 / 待決 / 待定」必須帶 BL 編號(題目與狀態只住 ${ITEMS_PATH})`)
       }
-      if (isCode && CODE_MARKER_RE.test(line) && !/BL-\d{3}/.test(line)) {
+      if (isCode && CODE_MARKER_RE.test(line) && !/BL-\d{3,}/.test(line)) {
         fail(errors, `${at}: 程式的 TODO / FIXME 註解必須帶 BL 編號(先在 ${ITEMS_PATH} 開一項)`)
       }
       for (const ref of line.match(BL_REF_RE) || []) {
@@ -1963,9 +1963,9 @@ function selftest(root = ROOT) {
     // 真實正本:原樣綠;把 BL-314 evidence 裡「在 BL-537 source」那一句的引文換一個字 → 紅並點名 BL-314
     expect('原樣:正本裡宣稱是原話的字', quoteClaimProblems(doc), false)
     const real = clone()
-    const target = real.items.find(item => (item.evidence || []).some(entry => /」在 BL-\d{3} source/.test(entry)))
+    const target = real.items.find(item => (item.evidence || []).some(entry => /」在 BL-\d{3,} source/.test(entry)))
     if (!target) { results.push(false); console.log('FAIL  原話宣稱真實樣本:正本裡找不到「…」在 BL-xxx source 的寫法(儀器失效:沒有樣本)') } else {
-      target.evidence = target.evidence.map(entry => entry.replace(/「([^「」]{2,})」(在 BL-\d{3} source)/, (_, text, tail) => `「${text.slice(0, -1)}嗎」${tail}`))
+      target.evidence = target.evidence.map(entry => entry.replace(/「([^「」]{2,})」(在 BL-\d{3,} source)/, (_, text, tail) => `「${text.slice(0, -1)}嗎」${tail}`))
       const red = quoteClaimProblems(real)
       expect(`弄壞:真實正本 ${target.id} 的「…」在 BL-xxx source 引文改一個字`, red.filter(error => error.startsWith(`${target.id}:`)), true)
     }
@@ -2105,7 +2105,7 @@ if (isMain) {
         try { goals = briefGoals(readJson(root, GOAL_COVERAGE_PATH)) } catch { goals = null }
         if (!goals) console.error(`(讀不到 ${GOAL_COVERAGE_PATH} 的目標原話:這份 brief 沒有印「所有任務共同的目標原話」段 —— 量不到,不是沒有目標)`)
       }
-      const ids = process.argv.slice(3).filter(arg => /^BL-\d{3}$/.test(arg))
+      const ids = process.argv.slice(3).filter(arg => /^BL-\d{3,}$/.test(arg))
       if (!ids.length) throw new Error(`${mode} 要給至少一個 BL 編號`)
       const selected = ids.map(id => {
         const item = doc.items.find(entry => entry.id === id)

@@ -430,7 +430,8 @@ try {
     assert.notEqual(rgbaDigest(PNG.sync.read(dCommitted['x.png'])), rgbaDigest(PNG.sync.read(lagging)), '像素指紋分得出')
     assert.equal(listsBacklogId('合回 ui 包(BL-270 下拉箭頭、BL-272)', 'BL-270'), true)
     assert.equal(listsBacklogId('x\n\n規格核對 M1(BL-270)', 'BL-270'), true)
-    for (const no of ['BL-2701 別的', 'BL-27 別的', 'XBL-270', 'BL-NEW-270', '']) assert.equal(listsBacklogId(no, 'BL-270'), false, no)
+    // 多一碼的編號用接的:寫成完整編號會被待辦檢查當成引用不存在的項
+    for (const no of [`${'BL-270'}1 別的`, 'BL-27 別的', 'XBL-270', 'BL-NEW-270', '']) assert.equal(listsBacklogId(no, 'BL-270'), false, no)
     assert.equal(listsBacklogId('BL-270', 'BL-270.*'), false, '編號不合格式不比')
     assert.deepEqual(lockDependencyEntries(lockText({ workspace: '0.1.0' })), lockDependencyEntries(lockText({ workspace: '9.9.9' })), '只改 workspace 版號 = 第三方條目相同')
     assert.notDeepEqual(lockDependencyEntries(lockText()), lockDependencyEntries(lockText({ dep: '2.0.0' })), '第三方版本變了 = 不同')

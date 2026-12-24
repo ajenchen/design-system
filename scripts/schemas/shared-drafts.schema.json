@@ -524,7 +524,7 @@
       "additionalProperties": false,
       "required": ["id"],
       "properties": {
-        "id": { "type": "string", "pattern": "^BL-\\d{3}$" },
+        "id": { "type": "string", "pattern": "^BL-\\d{3,}$" },
         "status": { "enum": ["open", "in-progress", "blocked", "done", "dropped"] },
         "doneRef": { "type": "string", "description": "只有 status done 才寫:版號,或寫「這一版」(合回 --apply 換成 manifest 的版號,不用合回時手改;holistic S14);不是 done 會被拿掉" },
         "title": { "type": "string", "minLength": 1, "description": "整句取代。部分完成時改成「只剩什麼」" },

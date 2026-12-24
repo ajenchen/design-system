@@ -5151,7 +5151,7 @@ evidence.exemptions = {
 const PRODUCT_BACKLOG_STATUSES = ['open', 'in-progress', 'blocked', 'waiting-upstream', 'done', 'dropped']
 const PRODUCT_BACKLOG_UNRESOLVED = new Set(['open', 'in-progress', 'blocked', 'waiting-upstream'])
 const PRODUCT_BACKLOG_ITEM_KEYS = new Set(['id', 'title', 'status', 'dsBacklog', 'blockedReason', 'doneRef', 'droppedReason', 'evidence', 'verifiedAt', 'notes'])
-const DS_BACKLOG_ID = /^BL-\d{3}$/
+const DS_BACKLOG_ID = /^BL-\d{3,}$/
 const DS_WORKAROUND_SOURCE = /\.(?:[cm]?[jt]sx?|mdx|css|html|sh|py)$/
 // 標記只認註解記號後面緊接的 @ds-workaround(BL-202;判法 = 上面 REAL_MARKER,與豁免標記同一條)。註解說明文字提到標記名稱
 // (「這裡不標 @ds-workaround」)、字串與正則裡的字樣都不是標記;寫成標記形狀但格式不對的照樣是 GOV-DS-WORKAROUND-002。
@@ -5161,7 +5161,7 @@ const dsWorkaroundMarkerRest = (line) => {
   }
   return null
 }
-const DS_WORKAROUND_FORM = /^\s+(BL-\d{3}):\s*(\S.*)$/
+const DS_WORKAROUND_FORM = /^\s+(BL-\d{3,}):\s*(\S.*)$/
 const WAITING_ON_DS_TEXT = /等上游|等\s*DS|等設計系統|waiting (?:on|for) (?:the )?(?:upstream|design[ -]?system|DS)\b/i
 const productBacklogFile = join(repo, PRODUCT_BACKLOG_PATH)
 // 升版逐條交代的紀錄(寫的人 = 套件 tools/codemods/accounting.mjs `account`;格式的唯一住處 = consumer-governance.md「Accounting for an upgrade」)。

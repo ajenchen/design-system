@@ -873,11 +873,11 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
   // 正式檢查同一套判定:只擋「套用前沒有、套用後才有」的問題
   const after = allProblems({ doc, ledger, ledgerText: newLedgerText, coverage, backlogSchema, coverageSchema, files: filesAfter })
   // 逐條判過的(帳本寫了未結的編號)不再由整份檢查重報一次
-  const perEntryIds = new Set(problems.flatMap((p) => [...p.matchAll(/backlog 寫了 (BL-\d{3})/g)].map((m) => m[1])))
+  const perEntryIds = new Set(problems.flatMap((p) => [...p.matchAll(/backlog 寫了 (BL-\d{3,})/g)].map((m) => m[1])))
   const fresh = after.filter((p) => !before.has(p) && ![...perEntryIds].some((id) => p.includes(`寫 ${id} 已解掉`)))
   for (const p of fresh) {
     const who = new Set()
-    for (const id of p.match(/BL-\d{3}/g) ?? []) for (const pkg of touchedBy.get(id) ?? []) who.add(pkg)
+    for (const id of p.match(/BL-\d{3,}/g) ?? []) for (const pkg of touchedBy.get(id) ?? []) who.add(pkg)
     const m = /releases\["([^"]+)"\]\.(\w+)\[(\d+)\]/.exec(p)
     if (m && m[1] === version) { const pkg = origin.get(ledger.releases[version][m[2]]?.[Number(m[3])]); if (pkg) who.add(pkg) }
     problems.push(`套用後才有的問題:${p}${who.size ? `(動到它的草稿:${[...who].join('、')})` : ''}`)
