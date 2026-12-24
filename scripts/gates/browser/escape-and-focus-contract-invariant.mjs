@@ -3,6 +3,7 @@
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件還有東西可撤銷時,這一下 `Esc` 由控件撤銷,浮層不關;控件乾淨後,下一下才輪到浮層。」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件自己的彈出層(清單 / 日曆)開著時,彈出層才是最內層:這一下只關彈出層,控件**不得**同時回復。」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#鍵盤支援 「第一下回到存著的那一份、viewer 不關,第二下才關」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#鍵盤支援 「第一下回到目前的比例」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#按了之後自己變停用 「**焦點留在那顆按鈕上,不掉到 `<body>`**」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「**預設 `false`,不開就跟以前完全一樣**:每一列都在 DOM。」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「方向鍵、`Home` / `End` 走到真正的下一列與真正的頭尾(停用的列照樣跳過)」
@@ -103,6 +104,7 @@
  *   E-datepicker-draft Dialog 裡可打字的 DatePicker:點欄位(日曆開)打字 → Esc 只關日曆、草稿不動 → Esc 還原草稿 → 第 3 下關
  *   E-viewer-description FileViewer「詳細資訊」的說明打了字還沒存 → Esc 回到存著的那一份、焦點留在說明欄、檢視器不關、onDescriptionChange 0 次
  *                      → 第 2 下關(2026-12-24 BL-966;修前第一下就關掉整個檢視器)
+ *   E-viewer-zoom      FileViewer 工具列的縮放比例打了數字、還沒按 Enter → Esc 回到目前的比例、焦點留在輸入框、檢視器不關 → 第 2 下關
  *   E-datatable-cursor Dialog 裡試算表模式的 DataTable:點格(格游標)→ Esc 清游標、焦點留在表格 → 第 2 下關
  *   E-calendar-tile    Dialog 裡的 Calendar:從跨日長條的第 2 天 F2 進格內(焦點在長條;DOM 在第 1 天那格)→ Esc 出格回第 2 天的日期鈕 → 第 2 下關
  *   E-drag             Popover 裡的排序面板:焦點在拖曳把手按空白鍵提起 → ↓ → Esc 只取消拖曳(播報「已取消」)、面板不關 → 第 2 下關
@@ -285,7 +287,7 @@
  *   LinkInput 無效的 Enter 也記「要還焦點」、離開欄位不作廢 → F-link-enter-next;endAction 卸載不交焦點 → F-end-action;endAction 以名字當 key → F-end-action-keep
  *   輸入盒外框不留焦點 → C-composer-mouse;輸入盒不接力 → C-composer-keyboard
  *   DatePicker 收起日曆不還焦點給輸入框 → F-date-return;共用的可聚焦停用握著焦點時仍轉原生 disabled → F-pagination / F-look / F-label-action;FieldLabelAction 不接共用那一份 → F-label-action;改名「儲存」空白仍可按 / 有字也按不了 → F-rename
- *   FileViewer 說明改過不宣告 Esc 層 / 宣告了卻不還原 → E-viewer-description;
+ *   FileViewer 說明改過不宣告 Esc 層 / 宣告了卻不還原 → E-viewer-description;縮放比例同樣兩種 → E-viewer-zoom;
  *   DataTable 游標的有效性不看欄是否可見 → E-datatable-hidden-col;守門不驗收(沒人認領也不重新派)→ E-unchained;
  *   DatePicker 草稿乾淨時也替 consumer 認領 → E-unchained;Combobox 不把「+N」卡算進欄位 → B-overflow;
  *   可聚焦的停用保留 aria-disabled 那一組長相(2026-10-07 前的寫法:滑過變回原本的填色)→ F-look
@@ -596,6 +598,20 @@ const MUTANTS = [
     file: 'components/FileViewer/file-viewer.tsx',
     expectRed: ['E-viewer-description'],
     apply: (src) => replaceOnce(src, /\n    setDraft\(saved\)\n/, '\n'),
+  },
+  {
+    id: 'fileviewer-zoom-no-escape-layer',
+    what: 'FileViewer 的縮放比例打了、還沒按 Enter 時不宣告 Esc 層(2026-12-24 前的形狀:第一下 Esc 就關掉整個檢視器)',
+    file: 'components/FileViewer/file-viewer.tsx',
+    expectRed: ['E-viewer-zoom'],
+    apply: (src) => replaceOnce(src, /\n\s+\{\.\.\.escapeLayerProps\(typing\)\}\n/, '\n'),
+  },
+  {
+    id: 'fileviewer-zoom-no-restore',
+    what: 'FileViewer 的縮放比例宣告了 Esc 層、卻不還原(每一下都被它接走,檢視器關不掉)',
+    file: 'components/FileViewer/file-viewer.tsx',
+    expectRed: ['E-viewer-zoom'],
+    apply: (src) => replaceOnce(src, /isEscapeForControl\(e\)\) setDraft\(shown\)\n/, 'isEscapeForControl(e)) return\n'),
   },
   {
     id: 'fileupload-no-removed-basis',
@@ -1770,6 +1786,18 @@ function ViewerDescriptionScene() {
     </div>
   )
 }
+// 圖片檢視器工具列的縮放比例:按 Enter 或離開才套用,打到一半是輸入框自己的一層
+function ViewerZoomScene() {
+  const [open, setOpen] = React.useState(false)
+  window.__closeScene = () => setOpen(false)
+  return (
+    <div>
+      <Button data-open onClick={() => setOpen(true)}>看封面</Button>
+      <FileViewer id="scene-dialog" open={open} onOpenChange={setOpen}
+        files={[{ id: 'f1', url: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"/>'), name: '商品封面.svg', mimeType: 'image/svg+xml', size: 2048 }]} />
+    </div>
+  )
+}
 // 行事曆「來源」選單的「新增來源」:底部按鈕在同一個 handler 裡收起選單、打開對話框
 function MenuSelectScene() {
   const [menuOpen, setMenuOpen] = React.useState(false)
@@ -2820,6 +2848,7 @@ const SCENES = {
   menu: () => <MenuScene />,
   menuFileViewer: () => <MenuFileViewerScene />,
   viewerDescription: () => <ViewerDescriptionScene />,
+  viewerZoom: () => <ViewerZoomScene />,
   menuSelect: () => <MenuSelectScene />,
   remove: () => <RemoveScene />,
   members: () => <MemberListScene />,
@@ -2875,6 +2904,7 @@ window.__describe = (el) => {
 const q = (sel) => document.querySelector(sel)
 window.__extra = {
   viewer: () => ({ text: q('#scene-dialog textarea')?.value ?? null, calls: window.__calls.viewer ?? 0 }),
+  viewerZoom: () => ({ text: q('#scene-dialog input')?.value ?? null }),
   link: () => ({ url: q('[data-url]')?.textContent, input: !!q('#scene-dialog input[type=url]'), inputValue: q('#scene-dialog input[type=url]')?.value ?? null, invalid: q('#scene-dialog input[type=url]')?.getAttribute('aria-invalid') === 'true', calls: window.__calls.link ?? 0 }),
   inline: () => ({ value: q('[data-inline]')?.textContent, editing: !!q('#scene-dialog input'), calls: window.__calls.inline ?? 0 }),
   // 編輯中 = [data-editing="true"](檢視態那一層也帶 data-editing="false");draft = 編輯控件(Select 觸發欄位)此刻顯示的字;list = 選單開著
@@ -3651,6 +3681,20 @@ async function runChecks(page, only) {
   steps = await escapeUntilClosed('viewer')
   check('E-viewer-description', 'contract', 'FileViewer 的說明打了字還沒存 → 第一下 Esc 回到存著的那一份、焦點留在說明欄、檢視器不關、沒有存 → 第二下關',
     steps.length === 2 && steps[0].dialog && steps[0].text === '封面用這張' && steps[0].active.startsWith('TEXTAREA') && !steps[1].dialog && steps[1].calls === 0 && neverBody(steps), { viewerTyped, steps })
+  })
+
+  await part(async () => {
+  // ── E-viewer-zoom ──(BL-966:縮放比例打了、還沒按 Enter,是輸入框自己的一層)
+  await scene('viewerZoom'); await openDialog()
+  await waitSel(`${DIALOG} input`, '圖片檢視器的工具列沒有縮放比例')
+  await d.settle()
+  const zoomWas = (await snap('viewerZoom')).text
+  await d.click(`${DIALOG} input`); await d.press('ControlOrMeta+a'); await d.type('37')
+  const zoomTyped = await snap('viewerZoom')
+  needs(/^\d+%$/.test(zoomWas ?? '') && zoomTyped.text === '37', '縮放比例沒打進字', { zoomWas, zoomTyped })
+  steps = await escapeUntilClosed('viewerZoom')
+  check('E-viewer-zoom', 'contract', 'FileViewer 的縮放比例打了數字、還沒按 Enter → 第一下 Esc 回到目前的比例、焦點留在輸入框、檢視器不關 → 第二下關',
+    steps.length === 2 && steps[0].dialog && steps[0].text === zoomWas && steps[0].active.startsWith('INPUT') && !steps[1].dialog && neverBody(steps), { zoomWas, zoomTyped, steps })
   })
 
   await part(async () => {

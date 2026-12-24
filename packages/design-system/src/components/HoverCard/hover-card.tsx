@@ -10,6 +10,7 @@ import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETAC
 import { MOTION_DELAY_RICH_MS, MOTION_DELAY_CLOSE_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
+import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
@@ -121,7 +122,9 @@ const HoverCardContent = React.forwardRef<
   })
   const attachPlacement = overlayPlacement.attach
   const placement = overlayPlacement.placement
+  const contentNodeRef = React.useRef<React.ElementRef<typeof HoverCardPrimitive.Content> | null>(null)
   const visibilityRef = React.useCallback((node: React.ElementRef<typeof HoverCardPrimitive.Content> | null) => {
+    contentNodeRef.current = node
     attachAnchorVisibility(node)
     attachPlacement(node)
     layerRef(node)
@@ -174,6 +177,8 @@ const HoverCardContent = React.forwardRef<
       style={{ maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight), ...style }}
       {...props}
       asChild={false}
+      // Esc 由誰處理 = 全 DS 同一道守門(lib/overlay-escape.ts;正在淡出的卡片不收,交給下一層)
+      onEscapeKeyDown={withOverlayEscape(props.onEscapeKeyDown, () => contentNodeRef.current)}
       // 觸控也走滑過(BL-006,同 HoverCardTrigger):手指移進 / 移出卡片照滑鼠那條路取消 / 排關閉
       onPointerEnter={(event) => { onPointerEnter?.(event); treatTouchAsHover(event) }}
       onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}

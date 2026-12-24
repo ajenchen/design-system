@@ -275,7 +275,7 @@ registerFileRenderer({
 - 焦點在 Toast 裡 → 只離開 Toast,再按一下才關(`../Toast/toast.spec.md`「A11y 預設」)。
 - 從檢視器開出來的另一層還開著(例:倍率選單、按鈕的提示)→ 先關那一層。
 - 輸入法組字中(縮放比例 / 說明欄選字時的 Esc 是取消選字)。
-- 焦點所在的控件宣告了自己還有一層 → 那一下歸控件(全 DS 一條,`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」;與上一種都由 `../../lib/overlay-escape.ts` `withOverlayEscape` 掛上)〔UD-U1021-28〕。**說明改過、還沒存**就是這一種:第一下回到存著的那一份、viewer 不關,第二下才關;打到一半的字不會存。
+- 焦點所在的控件宣告了自己還有一層 → 那一下歸控件(全 DS 一條,`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」;與上一種都由 `../../lib/overlay-escape.ts` `withOverlayEscape` 掛上)〔UD-U1021-28〕。**說明改過、還沒存**就是這一種:第一下回到存著的那一份、viewer 不關,第二下才關;打到一半的字不會存。**縮放比例打了、還沒按 `Enter`** 也是:第一下回到目前的比例。
 - 並存時焦點在旁邊的 AI 面板裡 → 那一下歸面板(`../AgentPanel/agent-panel.spec.md`「Esc 與關閉語意」)。
 
 ---
