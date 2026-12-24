@@ -54,7 +54,10 @@ function controls(world: HTMLElement, origin: DOMRect, unit: number) {
     const own = ratio || 1
     const mark = el.parentElement!
     const [w, h] = [el.offsetWidth, el.offsetHeight]
-    return [{ mark, x: left + dx * own, y: top + dy * own, dx, dy, w, h, open: 'open' in mark.dataset }]
+    const pin = mark.querySelector<HTMLElement>('.uf-pin')!
+    const at = (name: string) => parseFloat(pin.style.getPropertyValue(name))
+    const away = Math.hypot(at('--beside-x') - at('--x'), at('--beside-y') - at('--y'))
+    return [{ mark, pin, away, x: left + dx * own, y: top + dy * own, dx, dy, w, h, open: 'open' in mark.dataset }]
   })
   const arrows = Array.from(world.querySelectorAll('marker'), (el) => ({
     el,
@@ -205,6 +208,10 @@ function camera(
       return hang(el)
     }
   }
+  // A note shows its number, the same number in a place of its own once texts
+  // unfold, or a dot.
+  const form = (el: Element) =>
+    !el.matches('.uf-pin') ? undefined : el.closest('.uf-note[data-open]') ? 'dot' : world.dataset.notes
   // Where a label hangs, read off the picture on display.
   function hang(el: HTMLElement): Grip {
     const r = el.getBoundingClientRect()
@@ -214,7 +221,7 @@ function camera(
     const { e, f } = new DOMMatrix(css.transform)
     return {
       el,
-      notes: el.matches('.uf-pin') ? world.dataset.notes : undefined,
+      notes: form(el),
       x: (r.left - seen.left + ((left - e) * r.width) / el.offsetWidth + stable.x) / scale,
       y: (r.top - seen.top + ((top - f) * r.height) / el.offsetHeight + stable.y) / scale,
     }
@@ -225,7 +232,7 @@ function camera(
    * must pan to bring the one on display to the pointer. */
   function trade(held: Grip, at: Point, rests = true): Point | undefined {
     pointed = rests ? { at, held, view: stable } : undefined
-    if (!held.notes || held.notes === world.dataset.notes || !held.el.isConnected) return
+    if (!held.notes || held.notes === form(held.el) || !held.el.isConnected) return
     Object.assign(held, hang(held.el))
     const r = held.el.getBoundingClientRect()
     const x = r.left - seen.left
@@ -242,7 +249,12 @@ function camera(
     items = controls(world, origin, origin.width / world.offsetWidth)
     decorate()
   }
-  function decorate() {
+  // The label a zoom holds on to, unless something else moved the view since.
+  const kept = () =>
+    pointed && pointed.view.scale === stable.scale && distance(pointed.view, stable) < 0.5
+      ? pointed.held.el
+      : undefined
+  function decorate(holding = kept()) {
     if (!items) return
     const ratio = Math.min(1 / scale, maxLabelScale)
     const size = Math.min(28, arrowSize / scale)
@@ -272,12 +284,15 @@ function camera(
     for (const one of items.cards) {
       const left = one.x * scale - stable.x - one.dx * shown
       const top = one.y * scale - stable.y - one.dy * shown
+      // Held by a zoom, the dot will slide to where its number is now and the text
+      // moves along. Without room for that, the two would trade places forever.
+      const room = one.pin === holding && !one.open ? one.away * scale + 24 : -1
       const open =
         notes === 'text' &&
-        left > -1 &&
-        top > -1 &&
-        left + one.w * shown < 2 * lastCenter.x + 1 &&
-        top + one.h * shown < 2 * lastCenter.y + 1
+        left > room &&
+        top > room &&
+        left + one.w * shown < 2 * lastCenter.x - room &&
+        top + one.h * shown < 2 * lastCenter.y - room
       if (one.open === open) continue
       one.mark.toggleAttribute('data-open', (one.open = open))
     }
@@ -307,10 +322,11 @@ function camera(
     change(scale * base, minimum() * base)
   }
   function transform(x: number, y: number, left: number, top: number) {
+    const holding = kept()
     translation = { x: left - x, y: top - y }
     world.style.transform = `translate(${translation.x}px, ${translation.y}px) scale(${scale})`
     stable = { x: left - translation.x, y: top - translation.y, scale }
-    decorate()
+    decorate(holding)
   }
   // Rebase once, atomically. The browser rounds or clamps native offsets,
   // so the compensating transform uses the actual final scroll position.
@@ -381,6 +397,7 @@ function camera(
       transform(x, y, left, top)
     } else {
       if (endFrame) cancel()
+      pointed = undefined
       rebase(x, y)
     }
     framing = 'manual'
