@@ -311,7 +311,7 @@ async function runColumns(page, css, mutate, only) {
         if (!(await started())) throw new InstrumentError(`${row.id}:拖曳沒有啟動`)
         // 平滑捲只在「沒有減少動態效果」時才看得到,這一段照一般使用者的設定按
         await page.emulateMedia({ reducedMotion: 'no-preference' })
-        for (let i = 1; i < (row.times ?? 1); i++) { await page.keyboard.press(row.key); await page.waitForTimeout(row.gap) }
+        for (let i = 1; i < (row.times ?? 1); i++) { await page.keyboard.press(row.key); await page.waitForTimeout(row.gap) } // 固定等待:兩下按鍵的間隔就是這一格要量的東西,不是在等畫面
         await drive.press(row.key)
       } else {
         const over = before.find((h) => h.id === row.over)
