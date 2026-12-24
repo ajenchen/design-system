@@ -49706,7 +49706,7 @@
         "block": "quality",
         "component": "quality-design"
       },
-      "orderReason": "排 0.1.0-beta.169:要使用者選樣子或規則,這一版維持現在,附圖再問。① 不符:規格沒有定圖片載入失敗的樣子,兩份規格說法還相反,要先選。② 不符:沒有檢查紅。③ 不符:使用者沒有提過這一件",
+      "orderReason": "排 0.1.0-beta.168(③):使用者 2026-12-24 看圖後回了三次,第一次「照你建議，但下面縮圖是placeholder的概念，有需要寫字？」,第三次「符合我們一致的ds設計語言就照你建議」;做法定了,這一版也做完",
       "suggestion": "檢視器裡圖片載入失敗,用「不能預覽」已經在用的版面(圖示 + 檔名 + 一句說明);下面的縮圖跟本來就沒有預覽圖的檔案共用同一種,縮圖長相見 BL-986",
       "evidence": [
         "修前瀏覽器實測:404 的圖片畫出 102×21px 的破圖示與檔名,縮放照樣寫 100%",
@@ -52945,6 +52945,26 @@
         "block": "quality",
         "component": "quality-downstream-ai"
       },
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1002",
+      "title": "多選欄位裡已選、但停用的那一項,標籤上的 × 還按得掉",
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "combobox-tag-remove-ignores-disabled-option",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:0.1.0-beta.167 就是這樣,這一版沒有弄壞;停用的那一項該不該拿得掉規格沒寫,要先查標竿再附圖給使用者看)",
+      "suggestion": "先查標竿的多選欄位怎麼處理停用而已選的標籤,再決定那一顆要不要畫 ×;鍵盤 Backspace 走同一條規則",
+      "evidence": [
+        "做給使用者看的圖時在瀏覽器親手按過:停用而已選的那一項按標籤的 ×,欄位就變空",
+        "「全選」「取消全選」都不碰停用的選項(select-menu.spec.md「架構」),單顆標籤沒有寫"
+      ],
+      "oldIds": [],
       "verifiedAt": "2f991b841"
     }
   ],
