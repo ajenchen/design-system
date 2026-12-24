@@ -94,7 +94,7 @@ export const WithSuffix: Story = {
     return (
       <>
         <Tabs defaultValue="review" className="w-[700px]">
-          <TabsList>
+          <TabsList overflow="menu">
             <TabsTrigger value="all">全部任務</TabsTrigger>
             <TabsTrigger value="review" badge={<Badge count={12} variant="high" />}>待審核</TabsTrigger>
             {dueViews.map((name) => (
