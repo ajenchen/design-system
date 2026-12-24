@@ -99,15 +99,8 @@ const FileViewerLabelsContext = React.createContext<Required<FileViewerLabels> |
 /** 有沒有下載鈕(`allowDownload`);兜底畫面用它決定要不要叫人下載 */
 const FileViewerAllowDownloadContext = React.createContext(true)
 
-/**
- * Fallback renderer — 無 renderer 能處理時兜底。
- * 顯示 Empty 佈局:icon + 檔名 + 「請下載檢視」提示。
- */
-const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesChange }) => {
-  // 說明字 = shell 解析好的 labels(`labels` prop → I18nProvider `file-viewer.previewUnavailable` → 預設),經檔內 context 傳下來;
-  // renderer 的公開契約(FileRendererProps)不加欄位
-  const labels = React.useContext(FileViewerLabelsContext) ?? DEFAULT_LABELS
-  const allowDownload = React.useContext(FileViewerAllowDownloadContext)
+/** 看不到內容時的版面:圖示 + 檔名 + 一句說明。兩種情況共用:不支援的檔案類型(FallbackRenderer)、圖片載入失敗(ImageOrFailure) */
+const FileNotice: React.FC<Pick<FileRendererProps, 'file' | 'onCapabilitiesChange'> & { description: string }> = ({ file, onCapabilitiesChange, description }) => {
   // Contract(file-viewer-types.ts `onCapabilitiesChange` doc):「第一個 renderer mount
   // 時必須 emit」。fallback 不支援 zoom → emit { zoom: false };不 emit 的話 shell 會沿用
   // 上一個 renderer 的 capability(image → 未知檔切換時 toolbar 殘留 zoom controls,
@@ -130,9 +123,24 @@ const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesCha
         data-file-content=""
         icon={FileText}
         title={file.name}
-        description={(allowDownload ? labels.previewUnavailable : labels.previewUnavailableNoDownload)(file.mimeType || 'unknown')}
+        description={description}
       />
     </ScrollArea>
+  )
+}
+
+/** Fallback renderer — 無 renderer 能處理時兜底。 */
+const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesChange }) => {
+  // 說明字 = shell 解析好的 labels(`labels` prop → I18nProvider `file-viewer.previewUnavailable` → 預設),經檔內 context 傳下來;
+  // renderer 的公開契約(FileRendererProps)不加欄位
+  const labels = React.useContext(FileViewerLabelsContext) ?? DEFAULT_LABELS
+  const allowDownload = React.useContext(FileViewerAllowDownloadContext)
+  return (
+    <FileNotice
+      file={file}
+      onCapabilitiesChange={onCapabilitiesChange}
+      description={(allowDownload ? labels.previewUnavailable : labels.previewUnavailableNoDownload)(file.mimeType || 'unknown')}
+    />
   )
 }
 
@@ -168,10 +176,27 @@ const LazyImageRenderer = React.lazy(() =>
   import('./image-renderer').then((m) => ({ default: m.ImageRenderer })),
 )
 
+/** 圖片載入失敗 → 換成 FileNotice(file-viewer.spec.md「狀態處理的職責邊界」);縮放控制跟著收掉。切到別的檔再切回來會重新載入 */
+const ImageOrFailure: React.FC<FileRendererProps> = (props) => {
+  const { file, onCapabilitiesChange } = props
+  const labels = React.useContext(FileViewerLabelsContext) ?? DEFAULT_LABELS
+  const allowDownload = React.useContext(FileViewerAllowDownloadContext)
+  const [failedUrl, setFailedUrl] = React.useState<string | null>(null)
+  React.useEffect(() => setFailedUrl(null), [file.id, file.url])
+  if (failedUrl !== file.url) return <LazyImageRenderer {...props} onLoadError={() => setFailedUrl(file.url)} />
+  return (
+    <FileNotice
+      file={file}
+      onCapabilitiesChange={onCapabilitiesChange}
+      description={allowDownload ? labels.imageLoadFailed : labels.imageLoadFailedNoDownload}
+    />
+  )
+}
+
 const imageRenderer: FileRenderer = {
   id: 'image',
   canRender: canRenderImage,
-  component: LazyImageRenderer,
+  component: ImageOrFailure,
 }
 
 // Registry 是 module-singleton:新 renderer 透過 registerFileRenderer 加入。
@@ -621,13 +646,26 @@ const InfoPanel = React.memo(function InfoPanel({
   )
 })
 
+/** 縮圖格的內容:圖片;不是圖片 → 圖示 + 副檔名;圖片載入失敗 → 只有圖示(file-viewer.spec.md「Filmstrip 規則」) */
+const ThumbContent: React.FC<{ src?: string; ext: string; failed: boolean; onLoadError: () => void }> = ({ src, ext, failed, onLoadError }) => {
+  if (src && !failed) {
+    return <img src={src} alt="" aria-hidden className="w-full h-full object-cover" draggable={false} onError={onLoadError} />
+  }
+  return (
+    <div className="w-full h-full flex flex-col items-center justify-center gap-0.5 bg-muted">
+      <FileText size={20} className="text-fg-muted" aria-hidden />
+      {!failed && <span className="text-footnote text-fg-muted font-medium">{ext}</span>}
+    </div>
+  )
+}
+
 // ─── Filmstrip ────────────────────────────────────────────────────────────────
 
 interface FilmstripProps {
   files: FileInfo[]
   activeIndex: number
   onSelect: (index: number) => void
-  labels: Pick<Required<FileViewerLabels>, 'filmstripLabel' | 'scrollLeft' | 'scrollRight' | 'extensionFallback'>
+  labels: Pick<Required<FileViewerLabels>, 'filmstripLabel' | 'scrollLeft' | 'scrollRight' | 'extensionFallback' | 'imageLoadFailedNoDownload'>
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
@@ -637,6 +675,7 @@ const THUMB_SIZE = 64 // px, 固定
 // re-render,Filmstrip(N thumbs × cn + buildFadeMask)是最貴的無關 subtree。props 已全穩定
 // (files=prop / activeIndex=primitive / onSelect=setIndex useCallback / labels=useMemo)→ memo 真命中。
 const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, labels }: FilmstripProps) {
+  const [failedUrls, setFailedUrls] = React.useState<ReadonlySet<string>>(() => new Set())
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
   const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS })  // 箭頭實際寬(跟著密度;horizontal-overflow 單一來源,2026-12-17 起不再寫死 32)
@@ -695,12 +734,13 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
           const active = i === activeIndex
           const isImage = canRenderImage(file)
           const ext = file.name.split('.').pop()?.toUpperCase() ?? labels.extensionFallback
+          const failed = failedUrls.has(file.url)
           return (
             <button
               key={file.id}
               type="button"
               aria-current={active ? 'true' : undefined}
-              aria-label={`${i + 1} / ${files.length}:${file.name}`}
+              aria-label={`${i + 1} / ${files.length}:${file.name}${failed ? `, ${labels.imageLoadFailedNoDownload}` : ''}`}
               data-thumb-index={i}
               onClick={() => onSelect(i)}
               className={cn(
@@ -731,20 +771,13 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
               style={{ width: THUMB_SIZE, height: THUMB_SIZE }}
             >
               <AspectRatio ratio={1} className="w-full h-full">
-                {isImage ? (
-                  <img
-                    src={file.url}
-                    alt=""
-                    aria-hidden
-                    className="w-full h-full object-cover"
-                    draggable={false}
-                  />
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center gap-0.5 bg-muted">
-                    <FileText size={20} className="text-fg-muted" aria-hidden />
-                    <span className="text-footnote text-fg-muted font-medium">{ext}</span>
-                  </div>
-                )}
+                <ThumbContent
+                  key={file.url}
+                  src={isImage ? file.url : undefined}
+                  ext={ext}
+                  failed={failed}
+                  onLoadError={() => setFailedUrls((urls) => new Set(urls).add(file.url))}
+                />
               </AspectRatio>
             </button>
           )
@@ -814,6 +847,10 @@ export interface FileViewerLabels {
   previewUnavailable?: (mimeType: string) => string
   /** 同上,但 `allowDownload={false}`(沒有下載鈕)時用 —— 不叫人下載 */
   previewUnavailableNoDownload?: (mimeType: string) => string
+  /** 圖片載入失敗時的說明 */
+  imageLoadFailed?: string
+  /** 同上,但 `allowDownload={false}`(沒有下載鈕)時用 —— 不叫人下載 */
+  imageLoadFailedNoDownload?: string
   /** InfoPanel 說明欄位的標籤 */
   descriptionLabel?: string
   /** InfoPanel 檔案資訊「檔名」列 */
@@ -853,6 +890,8 @@ const DEFAULT_LABELS: Required<FileViewerLabels> = {
   ...OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
   previewUnavailable: (mimeType) => `無法在瀏覽器中預覽此檔案類型（${mimeType}）。請下載後檢視。`,
   previewUnavailableNoDownload: (mimeType) => `無法在瀏覽器中預覽此檔案類型（${mimeType}）。`,
+  imageLoadFailed: '圖片載入失敗。請下載後檢視。',
+  imageLoadFailedNoDownload: '圖片載入失敗。',
   descriptionLabel: '說明',
   fileNameLabel: '檔名',
   fileTypeLabel: '類型',

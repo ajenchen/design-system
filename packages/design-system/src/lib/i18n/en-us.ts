@@ -487,6 +487,8 @@ export const EN_US_LABELS = {
     filmstripLabel: 'Files',
     fitPage: 'Fit to page',
     fitWidth: 'Fit to width',
+    imageLoadFailed: 'This image couldn’t be loaded. Download it to view.',
+    imageLoadFailedNoDownload: 'This image couldn’t be loaded.',
     infoToggleCollapse: 'Collapse details panel',
     infoToggleExpand: 'Expand details panel',
     nextFile: 'Next file',
