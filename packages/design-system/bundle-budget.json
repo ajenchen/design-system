@@ -19,7 +19,8 @@
       "generatedAt": "2026-12-06",
       "unit": "kB = 1000 bytes(size-limit 的單位;上面 totalKB / entriesKB 是 1024 進位)",
       "rule": "每項設現值 +10%(含相依套件、壓縮後;react / react-dom 列在 ignore 的不算);與上面的原始 byte budget 同一支 --init 重設、同一個 headroom",
-      "calendarRaise": "2026-12-22 只調 Calendar 這一格(BL-800):現值 192.62 kB × 1.1 = 211.9。修前 190.57,多 2.05 kB 全是修使用者看得到的錯。逐模組(壓縮前 byte):Field/field-end-actions +1128、DatePicker/date-picker +1006、Calendar/calendar-detail-state +858、Command/command-search +367、TimePicker/now-button +347、hooks/use-truncated +332、lib/collection-removal-focus +241、Switch +231、lib/focus-landing +215、TimePicker/time-columns +208、lib/scroll +137、SegmentedControl +111、Command +103、InlineEdit +79、Calendar +70、其餘 +147、減 106。沒有誤打包;其他大塊(react-day-picker、date-fns、Select)拿不掉,延後載入會多一段空白"
+      "calendarRaise": "2026-12-22 只調 Calendar 這一格(BL-800):現值 192.62 kB × 1.1 = 211.9。修前 190.57,多 2.05 kB 全是修使用者看得到的錯。逐模組(壓縮前 byte):Field/field-end-actions +1128、DatePicker/date-picker +1006、Calendar/calendar-detail-state +858、Command/command-search +367、TimePicker/now-button +347、hooks/use-truncated +332、lib/collection-removal-focus +241、Switch +231、lib/focus-landing +215、TimePicker/time-columns +208、lib/scroll +137、SegmentedControl +111、Command +103、InlineEdit +79、Calendar +70、其餘 +147、減 106。沒有誤打包;其他大塊(react-day-picker、date-fns、Select)拿不掉,延後載入會多一段空白",
+      "appShellRaise": "2026-12-24 只調 AppShell 這一格(按 Esc 只關最上面一層的修正帶來的):現值 62.39 kB × 1.1 = 68.6。比 14696e86e 多 0.91 kB,全是修使用者看得到的錯。逐模組(壓縮前 byte):lib/overlay-escape +2485、lib/overlay-nesting +266、Tooltip +39、lib/overlay-portal +34,其餘 0。沒有誤打包;提示框淡出時要把 Esc 讓給下一層,靠的就是這一支,拿不掉"
     },
     "checks": [
       {
@@ -121,7 +122,7 @@
       {
         "name": "AppShell(layout primitive)",
         "path": "packages/design-system/dist/components/AppShell/app-shell.js",
-        "limit": "61.9 kB",
+        "limit": "68.6 kB",
         "gzip": true,
         "ignore": [
           "react",
