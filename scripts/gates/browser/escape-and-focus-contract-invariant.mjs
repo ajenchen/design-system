@@ -37,6 +37,7 @@
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#放不下時(AppShell 的 Menu) 「被蓋住的那一份不畫浮層」
  * @implements packages/design-system/src/components/Command/command.spec.md#定位 「比對前去掉頭尾空白(cmdk 自己不去,「日本 」會找不到「日本」)」
  * @implements packages/design-system/src/components/Command/command.spec.md#定位 「搜尋字清空後清單回到原本的順序」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#遠端搜尋 「順序照原本的清單」
  * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#A11y 預設 「**按 ‹ › 換月,焦點留在按的那一顆**(可以連續按)」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「Enter / Space(focus 在全選按鈕,或 `footer` 放的按鈕)— 按那一顆按鈕,不會動到反白的那一項」
  * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「焦點在列以外、同一個面板裡的按鈕或連結上(例:選單底部的「全選」「新增來源」)時,`Enter` 也是按那一顆,不選反白列」
@@ -229,7 +230,9 @@
  *                      CTRL-virtual-off 對照:不開 → 600 列全在 DOM、同一組按鍵成立
  *   F-month-nav        DateGrid 按 ‹ › 換月(單月與雙月並排)→ 焦點留在按的那一顆、連按兩下前進兩個月(date-grid.spec.md「A11y 預設」;修前掉到 body)
  *   F-list-active      不可打字的 Select 打開 → 握著焦點的元素帶 aria-activedescendant、指到反白那一項(select-menu.spec.md「A11y 預設」Focus;修前要先按一次方向鍵)
- *   V-search-trim / V-search-order  浮層內搜尋:「日本 」照樣找到日本、「user 」仍有建立列;打「be」再清空 → 群組與選項回到原本的順序
+ *   V-search-trim / V-search-order  選值清單的浮層內搜尋:「日本 」照樣找到日本、「user 」仍有建立列;打「b」→ 留下的照原順序,再清空 → 整份回來、
+ *                      順序跟打字前逐項相同(select-menu.spec.md「遠端搜尋」;2026-12-24 起選值清單從資料篩,不再由 cmdk 依分數重排)
+ *   V-command-trim / V-command-order  直接用 Command 的清單(cmdk 自己過濾、會把分數高的往前排):「日本 」照樣找到日本;打「be」再清空 → 回到原本的順序
  *                      (command.spec.md「定位」搜尋字的前後空白與清空)
  *   F-inline-disabled  行內動作鈕自身停用(SidebarGroupAction disabled):游標 not-allowed、字色 = text-fg-disabled、滑過 / 按住字色與底色釘在靜止
  *                      (與 F-look 同一類「停用不給互動回饋」;inline-action.spec.md「自身停用」列;2026-11-26 產品 canary 回報 C20)。CTRL-inline-hover 對照:可用那顆滑過會變
@@ -287,6 +290,7 @@
  *   LinkInput 無效的 Enter 也記「要還焦點」、離開欄位不作廢 → F-link-enter-next;endAction 卸載不交焦點 → F-end-action;endAction 以名字當 key → F-end-action-keep
  *   輸入盒外框不留焦點 → C-composer-mouse;輸入盒不接力 → C-composer-keyboard
  *   DatePicker 收起日曆不還焦點給輸入框 → F-date-return;共用的可聚焦停用握著焦點時仍轉原生 disabled → F-pagination / F-look / F-label-action;FieldLabelAction 不接共用那一份 → F-label-action;改名「儲存」空白仍可按 / 有字也按不了 → F-rename
+ *   選值清單搜尋不去頭尾空白 → V-search-trim;打字重排、清空沒還原(各自一個)→ V-search-order;Command 同樣兩種 → V-command-trim / V-command-order;
  *   FileViewer 說明改過不宣告 Esc 層 / 宣告了卻不還原 → E-viewer-description;縮放比例同樣兩種 → E-viewer-zoom;
  *   DataTable 游標的有效性不看欄是否可見 → E-datatable-hidden-col;守門不驗收(沒人認領也不重新派)→ E-unchained;
  *   DatePicker 草稿乾淨時也替 consumer 認領 → E-unchained;Combobox 不把「+N」卡算進欄位 → B-overflow;
@@ -1055,17 +1059,40 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /content\.querySelector<HTMLElement>\('\[cmdk-list\]'\) \?\? /, ''),
   },
   {
-    id: 'command-search-untrimmed',
-    what: '浮層內搜尋不去頭尾空白(cmdk 原樣;2026-12-22 前)',
-    file: 'components/Command/command-search.tsx',
+    id: 'select-search-untrimmed',
+    what: '選值清單的搜尋不去頭尾空白',
+    file: 'components/SelectMenu/select-menu-search.ts',
     expectRed: ['V-search-trim'],
+    apply: (src) => replaceOnce(replaceOnce(src, /const query = search\.trim\(\)\.toLowerCase\(\)/, 'const query = search.toLowerCase()'), /const query = search\.trim\(\)/, 'const query = search'),
+  },
+  {
+    id: 'select-search-ranks',
+    what: '選值清單打字時把比較像的往前排(2026-12-24 前交給 cmdk 依分數重排),清空後有還原',
+    file: 'components/SelectMenu/select-menu-search.ts',
+    expectRed: ['V-search-order'],
+    apply: (src) => replaceOnce(src, /return options\.filter\((.*)\)\n/, (_, keep) => `return options.filter(${keep}).sort((a, b) => a.label.length - b.label.length)\n`),
+  },
+  {
+    id: 'select-search-not-restored',
+    what: '選值清單打字時順序對,清空後沒有還原(停在上一次篩剩的那幾項)',
+    file: 'components/SelectMenu/select-menu-search.ts',
+    expectRed: ['V-search-order'],
+    apply: (src) => 'const lastFound = new WeakMap<object, SelectMenuOption[]>()\n' + replaceOnce(
+      replaceOnce(src, /if \(query === ''\) return options/, "if (query === '') return lastFound.get(options) ?? options"),
+      /return options\.filter\((.*)\)\n/, (_, keep) => `const found = options.filter(${keep}); lastFound.set(options, found); return found\n`),
+  },
+  {
+    id: 'command-search-untrimmed',
+    what: 'Command 的搜尋不去頭尾空白(cmdk 原樣;2026-12-22 前)',
+    file: 'components/Command/command-search.tsx',
+    expectRed: ['V-command-trim'],
     apply: (src) => replaceOnce(src, /const query = search\.trim\(\)/, 'const query = search'),
   },
   {
     id: 'command-order-stays',
-    what: '搜尋字清空後清單不回到原本的順序(cmdk 原樣;2026-12-22 前)',
+    what: 'Command 的搜尋字清空後清單不回到原本的順序(cmdk 原樣;2026-12-22 前)',
     file: 'components/Command/command-search.tsx',
-    expectRed: ['V-search-order'],
+    expectRed: ['V-command-order'],
     apply: (src) => replaceOnce(src, /idle && sorts \? last\.round \+ 1 : last\.round/, 'last.round'),
   },
   {
@@ -1445,7 +1472,7 @@ import { Pagination } from '@/design-system/components/Pagination/pagination'
 import { SidebarProvider, Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarGroupAction, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, useSidebar } from '@/design-system/components/Sidebar/sidebar'
 import { Plus, X, MoreHorizontal, ChevronUp, ChevronDown, Eye, EyeOff } from 'lucide-react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
-import { Command as CommandRoot, CommandInput, CommandList, CommandItem } from '@/design-system/components/Command/command'
+import { Command as CommandRoot, CommandInput, CommandList, CommandGroup, CommandItem } from '@/design-system/components/Command/command'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
 import { Field, FieldLabel, FieldLabelAction, FieldDescription } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
@@ -2662,7 +2689,7 @@ function MonthNavScene({ months }) {
   const [month, setMonth] = React.useState(new Date(2026, 6, 1))
   return <div><DateGrid mode="single" month={month} onMonthChange={setMonth} numberOfMonths={months} /><p data-shown-month>{month.getFullYear() + '-' + (month.getMonth() + 1)}</p></div>
 }
-// F-list-active / V-search-*:三組城市,打「be」時 cmdk 把分數高的 Beijing 搬到 Bukhara East 前面
+// F-list-active / V-search-* / V-command-*:三組城市。選值清單打「b」時照原順序 Bukhara East 在 Beijing 前;Command 打「be」時 cmdk 把分數高的 Beijing 搬到前面
 const CITY_GROUPS = [{ key: 'na', label: '北美' }, { key: 'asia', label: '亞洲' }, { key: 'eu', label: '歐洲' }]
 const CITIES = [
   { value: 'c1', label: 'Bar Exchange', group: 'na' }, { value: 'c2', label: '日本', group: 'asia' }, { value: 'c3', label: 'Bukhara East', group: 'asia' },
@@ -2679,6 +2706,20 @@ function CityScene() {
     </div>
   )
 }
+
+// V-command-*:同一批城市直接用 Command 排,由 cmdk 自己過濾與排序(指令面板同一條路)
+const cityCommand = (
+  <CommandRoot>
+    <CommandInput data-city="command" placeholder="搜尋城市" />
+    <CommandList label="城市">
+      {CITY_GROUPS.map((g) => (
+        <CommandGroup key={g.key} heading={g.label}>
+          {CITIES.filter((c) => c.group === g.key).map((c) => <CommandItem key={c.value} value={c.label}>{c.label}</CommandItem>)}
+        </CommandGroup>
+      ))}
+    </CommandList>
+  </CommandRoot>
+)
 
 // F-combobox-field-list:搜尋框放在欄位裡(searchIn="trigger")、但沒開搜尋 —— 焦點留在欄位,清單在另一層
 function ComboFieldListScene() {
@@ -2823,6 +2864,7 @@ const SCENES = {
   monthNav: () => <MonthNavScene months={1} />,
   monthNavTwo: () => <MonthNavScene months={2} />,
   city: () => <CityScene />,
+  cityCommand: () => cityCommand,
   leave: () => <LeaveScene />,
   modalExit: () => <ModalExitScene />,
   confirmParentDialog: () => <ConfirmParentScene kind="dialog" prevent />,
@@ -3820,21 +3862,31 @@ async function runChecks(page, only) {
   })
 
   await part(async () => {
-  // ── V-search-trim / V-search-order ──
-  await scene('city')
-  await d.focus('[data-city="search"]'); await d.press('Enter')
-  await waitSel('[cmdk-input]', '城市選單的搜尋框沒開')
+  // ── V-search-trim / V-search-order(選值清單)、V-command-trim / V-command-order(直接用 Command)──
   // 群組標題 + 選項,照 DOM 順序(= 看到的順序);cmdk 把沒有命中的群組留在 DOM 加 hidden
   const listed = () => page.evaluate(() => [...document.querySelectorAll('[cmdk-list] [cmdk-group-heading], [cmdk-list] [cmdk-item]')]
     .filter((el) => !el.closest('[hidden]')).map((el) => el.textContent.trim()).join(','))
-  const original = await listed()
-  await d.type('be')
-  const ranked = await listed()
-  needs(original === '北美,Bar Exchange,亞洲,日本,Bukhara East,Beijing,歐洲,Berlin' && ranked.includes('Beijing,Bukhara East'), '打「be」後順序沒有變,量不到還原', { original, ranked })
-  await d.clearFocused()
-  const restored = { list: await listed(), active: (await activeOption()).focused, highlighted: (await activeOption()).highlighted }
-  check('V-search-order', 'contract', '浮層內搜尋打「be」(命中的往前排)再清空 → 群組與選項回到原本的順序、反白在第一項、焦點仍在搜尋框',
-    restored.list === original && restored.highlighted === 'Bar Exchange' && restored.active.startsWith('INPUT'), { original, ranked, restored })
+  const ORIGINAL = '北美,Bar Exchange,亞洲,日本,Bukhara East,Beijing,歐洲,Berlin'
+  // 打「b」、再打「e」、再清空:打字前、兩次打字後、清空後各讀一次順序,加上清空後的反白與焦點
+  const typeThenClear = async () => {
+    const original = await listed()
+    needs(original === ORIGINAL, '城市清單打開時不是預期的順序,量不到有沒有還原', { original })
+    await d.type('b')
+    const first = await listed()
+    await d.type('e')
+    const typed = await listed()
+    await d.clearFocused()
+    const after = await activeOption()
+    return { first, typed, cleared: await listed(), highlighted: after.highlighted, active: after.focused }
+  }
+  const isRestored = (r) => r.cleared === ORIGINAL && r.highlighted === 'Bar Exchange' && r.active.startsWith('INPUT')
+
+  await scene('city')
+  await d.focus('[data-city="search"]'); await d.press('Enter')
+  await waitSel('[cmdk-input]', '城市選單的搜尋框沒開')
+  const selectOrder = await typeThenClear()
+  check('V-search-order', 'contract', '選值清單打「b」→ 留下的照原順序(Bukhara East 仍在 Beijing 前)、接著打「e」→ 只剩含有「be」的;清空 → 整份回來、順序跟打字前逐項相同,反白在第一項、焦點仍在搜尋框',
+    selectOrder.first === '北美,Bar Exchange,亞洲,Bukhara East,Beijing,歐洲,Berlin,建立 b' && selectOrder.typed === '亞洲,Beijing,歐洲,Berlin,建立 be' && isRestored(selectOrder), selectOrder)
   await d.type('日本 ')
   const trailing = await listed()
   await d.clearFocused(); await d.type('user ')
@@ -3842,6 +3894,18 @@ async function runChecks(page, only) {
   await d.press('Escape')
   check('V-search-trim', 'contract', '浮層內搜尋「日本 」(字尾多一個空白)照樣找到日本;「user 」找不到但仍有「建立 user」那一列',
     trailing === '亞洲,日本' && creating === '建立 user', { trailing, creating })
+
+  await scene('cityCommand')
+  await d.focus('[data-city="command"]')
+  const commandOrder = await typeThenClear()
+  // 重排是 cmdk 自己的行為:沒有重排就證明不了「清空後有還原」
+  needs(commandOrder.typed.includes('Beijing,Bukhara East'), 'Command 打「be」後順序沒有變,量不到還原', commandOrder)
+  check('V-command-order', 'contract', '直接用 Command 的清單打「be」(命中的往前排)再清空 → 群組與選項回到原本的順序、反白在第一項、焦點仍在搜尋框',
+    isRestored(commandOrder), commandOrder)
+  await d.type('日本 ')
+  const commandTrailing = await listed()
+  await d.clearFocused()
+  check('V-command-trim', 'contract', '直接用 Command 的清單打「日本 」(字尾多一個空白)照樣找到日本', commandTrailing === '亞洲,日本', { commandTrailing })
   })
 
   await part(async () => {
