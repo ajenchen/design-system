@@ -673,7 +673,7 @@ interface FilmstripProps {
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const THUMB_SIZE = 64 // px, 固定
-const THUMB_ICON_SIZE = 38 // px;64 × 0.6 取偶數,跟頭像放圖示同一個比例(uiSize.spec.md「Icon 尺寸 Tier」FileViewer thumb 那一列)
+const THUMB_ICON_SIZE = 20 // px, 固定,不跟著縮圖放大(file-viewer.spec.md「Filmstrip 規則」Thumb 內容)
 
 // React.memo(2026-07-06 D3):wheel-zoom 每 tick(trackpad 60Hz+)setZoom → shell 全 chrome
 // re-render,Filmstrip(N thumbs × cn + buildFadeMask)是最貴的無關 subtree。props 已全穩定
