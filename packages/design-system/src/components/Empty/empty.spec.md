@@ -39,7 +39,7 @@ benchmark:
 |------|------|------|
 | Loading 中(資料還沒來) | `Skeleton` / `CircularProgress` | Empty 是「確定沒有」,Loading 是「還沒確定」 |
 | 下拉選單 0 筆 / 搜尋無結果(SelectMenu / Select / Combobox / PeoplePicker / Command) | 一列 `MenuItem message`(`CommandEmpty` own) | 選單裡的 0 筆只是一句提示,沒有解釋、圖示與動作;走選項的列幾何、與 1 筆等高(`../SelectMenu/select-menu.spec.md`「Empty state」,2026-09-08) |
-| 錯誤 / 失敗狀態 | `Alert` + 重試按鈕 | Error 需要明確告知「發生什麼問題」+ 解決途徑，Empty 是中性提示 |
+| 錯誤 / 失敗狀態 | `Alert` + 重試按鈕 | Error 需要明確告知「發生什麼問題」+ 解決途徑，Empty 是中性提示。例外:FileViewer 的圖片載入失敗,跟不支援的檔案同一個版面(`../FileViewer/file-viewer.spec.md`「狀態處理的職責邊界」) |
 | Disabled 狀態 | 禁用元件本身 | Empty 是「沒東西」，disabled 是「不能操作」 |
 
 ## Slots
@@ -262,7 +262,7 @@ Empty primitive 不自帶 role；consumer 擁有 table、search region 或 initi
 | AppShell 整頁 404 / 403(範例 `../AppShell/app-shell.stories.tsx#FullPageState`) | 主內容區裡直接放 `<Empty titleAs="h1" title description action className="px-[var(--layout-space-loose)]" />`,不傳 `placement`(見「整頁狀態」第 2、4 點) | `layoutSpace.css`「其他 DS 容器」給上下 2 × `--layout-space-bottom`、Empty 的 `className` 給左右 `--layout-space-loose` |
 | AppShell 看板搜尋 / 篩選無結果(`../AppShell/_board-view.tsx`) | `<Empty placement="page" icon description … />`(看板沒有外框) | Empty:`placement="page"` |
 | 範例裡沒有內容的頁與分頁(`../AppShell/app-shell.stories.tsx#BoardPageNote`) | 主內容區或主內容區直接放的 `TabsContent` 裡只放 `<Empty icon description className="px-[var(--layout-space-loose)]" />`,不傳 `placement` | `layoutSpace.css`「其他 DS 容器」給上下、`TabsContent` 不給上外距(範例本來就寫 `mt-0`) |
-| FileViewer 不支援的檔案(`../FileViewer/file-viewer.tsx#FallbackRenderer`) | 舞台的捲動區裡直接放 `<Empty placement="framed" className="p-8" … />`(有框置中;`p-8` 四邊同值,帶 `@empty-placement-ok` 理由) | Empty |
+| FileViewer 不支援的檔案、圖片載入失敗(`../FileViewer/file-viewer.tsx#FileNotice`) | 舞台的捲動區裡直接放 `<Empty placement="framed" className="p-8" … />`(有框置中;`p-8` 四邊同值,帶 `@empty-placement-ok` 理由) | Empty |
 | SelectMenu | **不再消費 Empty**(2026-09-08):選單訊息列走 `MenuItem message`,由 `CommandEmpty` own(`../SelectMenu/select-menu.spec.md`「Empty state」);spinner-only loading 走 `CommandLoading` 訊息列(列圖示尺寸轉圈) | —(無 Empty) |
 | Select / Combobox / PeoplePicker | 透過 SelectMenu → 同上,不消費 Empty | — |
 

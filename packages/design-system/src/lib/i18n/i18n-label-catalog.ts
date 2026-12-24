@@ -426,6 +426,8 @@ export interface I18nLabelCatalog {
     filmstripLabel: string
     fitPage: string
     fitWidth: string
+    imageLoadFailed: string
+    imageLoadFailedNoDownload: string
     infoToggleCollapse: string
     infoToggleExpand: string
     nextFile: string

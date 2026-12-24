@@ -33,12 +33,14 @@ const MAX_SCALE = 4.0 // 400%
 
 type FitMode = 'fit-width' | 'fit-page'
 
-export const ImageRenderer: React.FC<FileRendererProps> = ({
+/** `onLoadError` 只給 file-viewer.tsx 用(換成失敗的版面),不進公開契約 FileRendererProps */
+export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => void }> = ({
   file,
   zoom,
   onZoomChange,
   fitRequest,
   onCapabilitiesChange,
+  onLoadError,
 }) => {
   const apiRef = React.useRef<ReactZoomPanPinchContentRef | null>(null)
   const imgRef = React.useRef<HTMLImageElement | null>(null)
@@ -285,6 +287,7 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
             src={file.url}
             alt={file.name}
             onLoad={handleImageLoad}
+            onError={onLoadError}
             draggable={false}
             // 內容範圍:點在圖片上不關檢視器、點圖片外的暗色處才關(file-viewer.spec.md「內容範圍」)
             data-file-content=""
