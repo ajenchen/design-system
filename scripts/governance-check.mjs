@@ -4222,6 +4222,7 @@ const normalizeContentDebtText = (line, roots) => {
   return text.replace(/[0-9]+/g, '#').replace(/\s+/g, ' ').trim()
 }
 /** 一行報告寫進基準的樣子:指紋是整行的,字只存前面這麼多 */
+// @value-source: infra/governance/schemas/content-debt-baseline.schema.json 「"text": {"type": "string", "maxLength": 240}」
 const CONTENT_DEBT_TEXT_LIMIT = 240
 const contentDebtItem = ({ fingerprint, text }) => ({ fingerprint, text: text.slice(0, CONTENT_DEBT_TEXT_LIMIT) })
 // 一份報告逐行:指紋與 text 是正規化後的(比對、登記用),line 是原文(只進訊息:只去掉 repo / 暫存根、空白收成一格,行號與數字照留)。
