@@ -379,7 +379,7 @@ const MUTANTS = [
     what: '「焦點掉了」只認 null / body / 已卸載,不認浮層外框接住的那種(= 2026-11-27 前 DataTable 兩條分支的寫法;workspace H 組 H16)',
     file: 'lib/overlay-focus-return.ts',
     // F-select-pick-in-dialog:2026-12-04 起 returnFocusToOpener 也經 isFocusLost 判「焦點掉了沒」(Dialog 裡可搜尋 Select 選定後停在外框)
-    expectRed: ['F-datatable-edit-in-dialog', 'F-select-pick-in-dialog'],
+    expectRed: ['F-datatable-edit-in-dialog', 'F-select-pick-in-dialog', 'F-bulk-remove'],
     apply: (src) => replaceOnce(src, /return !!host && now !== host && now\.contains\(host\)/, 'return false'),
   },
   {
@@ -3352,7 +3352,7 @@ const SCENES = {
   bulkBarOwn: () => <BulkBarScene list="own" />,
   bulkBarTree: () => <BulkBarScene list="tree" always />,
   bulkBarHint: () => <BulkBarScene always hint />,
-  bulkBarBoxed: () => <BulkBarScene always boxed />,
+  bulkBarBoxed: () => <BulkBarScene always hint boxed />,
   bulkBarBoxedNarrow: () => <BulkBarScene boxed />,
   alert: () => <AlertScene />,
   alertStays: () => <AlertScene stays />,
@@ -4641,13 +4641,13 @@ async function runChecks(page, only) {
     '樹 移除': await bulk('bulkBarTree', ['p2'], ['移除']),
     '全選 → 移除': await bulk('bulkBar', ['全選'], ['移除']),
     '全選 → ⋯ → 移除… → 確定': await bulk('bulkBarWhen', ['全選'], ['⋯', 1, '確定']),
-    '全選 → 經過提示列 → 移除… → 確定': await bulk('bulkBarHint', ['全選', '提示列'], ['移除…', '確定']),
     '勾選 → Delete': await bulk('bulkBar', pair, ['Delete']),
+    '對話框裡 全選 → 經過提示列 → 移除… → 確定': await bulk('bulkBarBoxed', ['全選', '提示列'], ['移除…', '確定']),
     '對話框裡 全部移除': await bulk('bulkBarBoxed', [...pair, '張美玲'], ['移除']),
     '對話框裡 ⋯ → 移除': await bulk('bulkBarBoxedNarrow', pair, ['⋯', 2]),
   }
   check('F-bulk-remove', 'contract', '從批次動作列移除勾選的列(直接、從確認框、收進「⋯」的;表格、產品自組清單、樹),或停在勾選框上按 Delete → 焦點到下一列的勾選框(樹 = 下一列),清空(逐一勾完、按「全選」)→ 表格本身,滑鼠的不畫框;整塊放在對話框裡也一樣(修前都掉到 body)',
-    JSON.stringify(onward) === JSON.stringify({ '移除': 'BUTTON:選取 張美玲|框', '移除,滑鼠': 'BUTTON:選取 張美玲', '移除… → 確定': 'BUTTON:選取 張美玲|框', '⋯ → 移除,有選取才掛': 'BUTTON:選取 張美玲|框', '全部移除': 'DIV:姓名沒有資料|框', '自組清單 ⋯ → 移除': 'BUTTON:選取 張美玲|框', '樹 移除': 'DIV:張美玲|框', '全選 → 移除': 'DIV:姓名沒有資料|框', '全選 → ⋯ → 移除… → 確定': 'DIV:姓名沒有資料|框', '全選 → 經過提示列 → 移除… → 確定': 'DIV:姓名沒有資料|框', '勾選 → Delete': 'BUTTON:選取 張美玲|框', '對話框裡 全部移除': 'DIV:姓名沒有資料|框', '對話框裡 ⋯ → 移除': 'BUTTON:選取 張美玲|框' }), onward)
+    JSON.stringify(onward) === JSON.stringify({ '移除': 'BUTTON:選取 張美玲|框', '移除,滑鼠': 'BUTTON:選取 張美玲', '移除… → 確定': 'BUTTON:選取 張美玲|框', '⋯ → 移除,有選取才掛': 'BUTTON:選取 張美玲|框', '全部移除': 'DIV:姓名沒有資料|框', '自組清單 ⋯ → 移除': 'BUTTON:選取 張美玲|框', '樹 移除': 'DIV:張美玲|框', '全選 → 移除': 'DIV:姓名沒有資料|框', '全選 → ⋯ → 移除… → 確定': 'DIV:姓名沒有資料|框', '勾選 → Delete': 'BUTTON:選取 張美玲|框', '對話框裡 全選 → 經過提示列 → 移除… → 確定': 'DIV:姓名沒有資料|框', '對話框裡 全部移除': 'DIV:姓名沒有資料|框', '對話框裡 ⋯ → 移除': 'BUTTON:選取 張美玲|框' }), onward)
   })
 
   await part(STYLED, async () => {
