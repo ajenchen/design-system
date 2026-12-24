@@ -75,9 +75,12 @@
    或組寫了 fit-content(…) 這種看內容的值)= data-field-label-auto;寫死長度的不掛、寬照舊寫在它自己的 style。
 
    組裡直接放著這種欄位 → 這一組變兩欄(標籤欄 = 最長的那個標籤;控件欄 = 剩下的),那幾列用 subgrid 接同一條欄線,內層的 FieldGroup 也接同一條;
-   其他東西橫跨兩欄、跟原本一樣。這裡沒有上限:要上限由使用端的 labelWidth 給(值經 --group-label-column 進來)。
+   其他東西橫跨兩欄。直欄換成 grid 之後左右靠的軸不同(直欄看 align-*,grid 看 justify-*),所以 self-* / items-* 照樣補成左右靠、
+   組的 justify-* 補成上下靠,按鈕、連結、區塊的寬與位置才跟直欄一樣(0.1.0-beta.167)。只認 DS 用的這幾個 class,
+   加斷點的(sm:self-start)與寫在 style 的認不到:外面包一層 div 再靠邊。
+   這裡沒有上限:要上限由使用端的 labelWidth 給(值經 --group-label-column 進來)。
    欄距 12 = 水平欄位自己的 gap-x-3。換語言、換字級都由瀏覽器重排,不量也不寫回。
-   組裡有撐滿高度的欄位(data-field-fill)→ 不變兩欄:剩下的高要靠 flex 直欄分給那一列。
+   組裡有撐滿高度的欄位(data-field-fill),或有別的東西要吃掉剩下的高(flex-1、grow、mt-auto …)→ 不變兩欄:剩下的高要靠 flex 直欄分給那一個,各列標籤各算各的寬。
    寫在 @layer base:使用端的 class 一律蓋得過(例 hidden;同 tokens/layoutSpace/layoutSpace.css)。
    不支援 :has() / subgrid 的瀏覽器:停在直欄、每一列的標籤各自撐開。
    ═══════════════════════════════════════════════════════════════════════ */
@@ -89,27 +92,59 @@
   [data-field-label-auto] {
     grid-template-columns: var(--group-label-column, auto) minmax(0, 1fr);
   }
-  [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill])) {
+  [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-auto, .grow, .mt-auto, .mb-auto, .my-auto):not([data-field-label-auto]))) {
     display: grid;
     grid-template-columns: var(--group-label-column, auto) minmax(0, 1fr);
     align-content: start;
   }
-  [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill])) > * {
+  [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-auto, .grow, .mt-auto, .mb-auto, .my-auto):not([data-field-label-auto]))) > * {
     grid-column: 1 / -1;
   }
-  [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill])) > :is([data-field-label-auto], [data-field-group]:has(> [data-field-label-auto])) {
+  [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-auto, .grow, .mt-auto, .mb-auto, .my-auto):not([data-field-label-auto]))) > :is([data-field-label-auto], [data-field-group]:has(> [data-field-label-auto])) {
     grid-template-columns: subgrid;
   }
+  /* 直欄的左右靠:組寫的 items-* 先、那一個自己寫的 self-* 後 */
+  [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-auto, .grow, .mt-auto, .mb-auto, .my-auto):not([data-field-label-auto]))):is(.items-start, .items-baseline) > :not([data-field-label-auto], [data-field-group]) {
+    justify-self: start;
+  }
+  [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-auto, .grow, .mt-auto, .mb-auto, .my-auto):not([data-field-label-auto]))).items-center > :not([data-field-label-auto], [data-field-group]) {
+    justify-self: center;
+  }
+  [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-auto, .grow, .mt-auto, .mb-auto, .my-auto):not([data-field-label-auto]))).items-end > :not([data-field-label-auto], [data-field-group]) {
+    justify-self: end;
+  }
+  [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-auto, .grow, .mt-auto, .mb-auto, .my-auto):not([data-field-label-auto]))) > :is(.self-start, .self-baseline):not([data-field-label-auto], [data-field-group]) {
+    justify-self: start;
+  }
+  [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-auto, .grow, .mt-auto, .mb-auto, .my-auto):not([data-field-label-auto]))) > .self-center:not([data-field-label-auto], [data-field-group]) {
+    justify-self: center;
+  }
+  [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-auto, .grow, .mt-auto, .mb-auto, .my-auto):not([data-field-label-auto]))) > .self-end:not([data-field-label-auto], [data-field-group]) {
+    justify-self: end;
+  }
+  [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-auto, .grow, .mt-auto, .mb-auto, .my-auto):not([data-field-label-auto]))) > .self-stretch:not([data-field-label-auto], [data-field-group]) {
+    justify-self: stretch;
+  }
+  /* 直欄的上下靠 */
+  [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-auto, .grow, .mt-auto, .mb-auto, .my-auto):not([data-field-label-auto]))).justify-center {
+    align-content: center;
+  }
+  [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-auto, .grow, .mt-auto, .mb-auto, .my-auto):not([data-field-label-auto]))).justify-end {
+    align-content: end;
+  }
+  [data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-auto, .grow, .mt-auto, .mb-auto, .my-auto):not([data-field-label-auto]))).justify-between {
+    align-content: space-between;
+  }
   /* 比標籤欄長的一個字(德文複合字)在字中間斷,不撐開欄、不蓋到值上 */
-  [data-field-group]:not(:has(> [data-field-fill])) > [data-field-label-auto] > [data-field-slot="label"] {
+  [data-field-group]:not(:has(> [data-field-fill], > :is(.flex-1, .flex-auto, .grow, .mt-auto, .mb-auto, .my-auto):not([data-field-label-auto]))) > [data-field-label-auto] > [data-field-slot="label"] {
     overflow-wrap: anywhere;
   }
   /* 沒有標籤的那一列,控件照樣落在控件欄 */
-  [data-field-group]:not(:has(> [data-field-fill])) > [data-field-label-auto] > :not([data-field-slot="label"]) {
+  [data-field-group]:not(:has(> [data-field-fill], > :is(.flex-1, .flex-auto, .grow, .mt-auto, .mb-auto, .my-auto):not([data-field-label-auto]))) > [data-field-label-auto] > :not([data-field-slot="label"]) {
     grid-column: 2;
   }
 }
 /* 這一組的 gap 只管欄位與欄位的上下距離;欄距固定 12。不放 @layer:要蓋過 FieldGroup 自己的 gap class */
-[data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill])) {
+[data-field-group]:has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-auto, .grow, .mt-auto, .mb-auto, .my-auto):not([data-field-label-auto]))) {
   column-gap: calc(var(--spacing) * 3);
 }
