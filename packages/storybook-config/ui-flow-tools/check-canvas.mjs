@@ -227,6 +227,75 @@ try {
     assert.deepEqual(cut, [], `${width}×${height} 看全圖`)
   }
 
+  // 從最小一路放大到原尺寸，每一檔都要：標題放得下就整個看得到。空間不夠時先收兩個圖示旁的空白，圖示
+  // 剩自己的 14 寬，能按的寬度仍是 24。還不夠，二十個字寬以內的標題用滿整張畫面，圖示往右讓到外面；更長的
+  // 標題和看全圖時，圖示留在畫面裡。每一檔都把標題換成那時剛好放得下的長度，再換成放不下的。
+  const fingers = await p.context().newCDPSession(p)
+  const pinch = async (times) => {
+    const at = (reach) => [500, 940].map((x, id) => ({ id, x: 720 + (x - 720) * reach, y: 520 }))
+    for (const [type, points] of [['touchStart', at(1)], ['touchMove', at(times)], ['touchEnd', []]])
+      await fingers.send('Input.dispatchTouchEvent', { type, touchPoints: points })
+    await settle(p)
+  }
+  await p.setViewportSize({ width: 1440, height: 900 })
+  await p.waitForFunction(() => document.querySelector('.uf-world').offsetWidth === 1440)
+  await get('全圖').click()
+  await settle(p)
+  const shown = () => p.evaluate(() => document.querySelector('[data-step] img').getBoundingClientRect().width)
+  for (let last = Infinity; (await shown()) < last - 0.5; await pinch(0.6)) last = await shown()
+  const stops = new Set()
+  for (let i = 0; i < 60 && (await shown()) < data.width; i++) {
+    const { pct, bad } = await p.evaluate(() => {
+      const bad = []
+      const pane = document.querySelector('.uf-scroll').getBoundingClientRect()
+      const wide = (one) => one.getBoundingClientRect().width
+      // 差一點點也會出現刪節號，所以量文字本身，不看取整數的 scrollWidth。
+      const cut = (title) => {
+        const text = document.createRange()
+        text.selectNodeContents(title)
+        return wide(text) > wide(title) + 0.02
+      }
+      for (const h3 of document.querySelectorAll('[data-step] h3')) {
+        const [title, ...icons] = [h3.querySelector('b'), ...[...h3.children].slice(1).filter((one) => wide(one) > 1)]
+        const frame = h3.parentElement.getBoundingClientRect()
+        const k = wide(h3) / h3.offsetWidth
+        const kept = title.textContent
+        if (cut(title)) bad.push(kept + ' 截短了')
+        title.textContent = '長'.repeat(10)
+        const each = title.scrollWidth / 10 * k
+        const lead = title.getBoundingClientRect().left - h3.getBoundingClientRect().left
+        const gap = icons[0].getBoundingClientRect().left - title.getBoundingClientRect().right
+        const kits = icons.length * (gap + 14 * k)
+        const whole = document.querySelector('.uf-world').dataset.overview !== 'true' && Math.min(frame.width, 280 * k)
+        const room = Math.max(frame.width - kits, whole)
+        const fits = Math.floor((room - lead - 1) / each)
+        title.textContent = '長'.repeat(fits)
+        if (cut(title)) bad.push(`${kept} 的位置放得下 ${fits} 個字卻截短了`)
+        for (const icon of icons) {
+          const { left, right, top, bottom } = icon.getBoundingClientRect()
+          const y = (top + bottom) / 2
+          if (left < pane.left + 24 || right > pane.right - 24 || y < pane.top || y > pane.bottom) continue
+          const mine = (x) => icon.contains(document.elementFromPoint(x, y))
+          let [from, to] = [(left + right) / 2, (left + right) / 2]
+          while (mine(from - 0.5)) from -= 0.5
+          while (mine(to + 0.5)) to += 0.5
+          if (to - from < 24 * k - 1) bad.push(`${kept} 的圖示只剩 ${(to - from).toFixed(1)} 寬能按`)
+        }
+        title.textContent = '長'.repeat(fits + 3)
+        if (!cut(title)) bad.push(kept + ' 的位置放不下卻沒有截短')
+        if (Math.max(...icons.map((icon) => icon.getBoundingClientRect().right)) > frame.left + room + kits + 1)
+          bad.push(kept + ' 的圖示超出太多')
+        title.textContent = kept
+      }
+      return { pct: document.querySelector('.uf-pct').textContent, bad }
+    })
+    assert.deepEqual(bad, [], `縮放到 ${pct}`)
+    stops.add(pct)
+    await pinch(1.08)
+  }
+  assert(stops.size > 20, '縮放沒有一檔一檔停下來，只量到 ' + [...stops].join(' '))
+  console.log(`標題從 ${[...stops][0]} 到 ${[...stops].at(-1)} 停了 ${stops.size} 檔，放得下的都整個看得到`)
+
   // 點標題放大之後，標題要整個看得到。那張畫面有多寬，標題就能有多長，再長才截短。示範的標題都短，
   // 所以把第一張的標題換成長的：一次剛好放得下，一次放不下。
   for (const [width, height] of [[1140, 506], [1620, 686], [1920, 1080]]) {
