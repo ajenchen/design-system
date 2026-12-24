@@ -510,5 +510,6 @@ SelectMenu 是 **composite**(觸發點 + 搜尋框 + 捲動清單 + 浮動面),�
 - `overflow-indicator.spec.md`
 - `people-picker.spec.md`
 - `popover.spec.md`
+- `select-menu-load-error.spec.md`
 - `select-menu-unrestricted.spec.md`
 - `select.spec.md`

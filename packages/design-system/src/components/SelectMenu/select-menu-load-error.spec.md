@@ -29,3 +29,10 @@
 - **同樣做法**:Cloudscape Select 的 `statusType="error"` 在下拉裡寫錯誤字加重試(<https://github.com/cloudscape-design/components/blob/e564e9e0d7bb0306b5fea2091571c9b576a29029/src/internal/components/dropdown-status/index.tsx>)、Primer SelectPanel 的 `message` 有 `variant: 'error'` 與 `action`(<https://github.com/primer/react/blob/4dca8fd23d53c4b5686ac9302d999750942f2590/packages/react/src/SelectPanel/SelectPanel.tsx#L143-L152>)、Elastic EuiSelectable 的 `errorMessage` 取代清單(<https://github.com/elastic/eui/blob/4df2c1b7100988f28635a38fd107febfa75956fe/packages/eui/src/components/selectable/selectable.tsx#L191-L193>)。
 
 閘:`scripts/gates/browser/menu-message-row-invariant.mjs` M12。
+
+## 被引用(auto-maintained,Dim 3 reciprocal audit)
+
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+
+- `people-picker.spec.md`
+- `select-menu.spec.md`

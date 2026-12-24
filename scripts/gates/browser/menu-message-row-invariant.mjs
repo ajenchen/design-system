@@ -12,7 +12,7 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「Tab(清單寫著「選項載入失敗，請重試」)— 先到「重試」」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#Loading state 「不轉、也不變紅,用 `optionsError`,只在選單內說」
  * @implements packages/design-system/src/components/SelectMenu/select-menu-load-error.spec.md#載入失敗 「選項抓失敗時,清單寫**一列**「選項載入失敗，請重試」,「重試」是句中連結」
- * @implements packages/design-system/src/components/SelectMenu/select-menu-load-error.spec.md#載入失敗 「位置、列高、字色跟「沒有選項」那一列相同(「Empty state」訊息列規格),沒有另外一列「重試」」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu-load-error.spec.md#載入失敗 「位置、列高、字色跟「沒有選項」那一列相同(`./select-menu.spec.md`「Empty state」訊息列規格),沒有另外一列「重試」」
  * @implements packages/design-system/src/components/SelectMenu/select-menu-load-error.spec.md#載入失敗 「呼叫 `onRetry`。選單不關、搜尋字不清」
  * 選單訊息列閘(2026-09-08 user 拍板;2026-09-09 user 拍板改版:兩個字兩件事 / 遠端清舊清單 / 建議群組)
  *
