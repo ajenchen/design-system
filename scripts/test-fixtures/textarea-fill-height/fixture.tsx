@@ -9,6 +9,7 @@
 //   ?group=1        兩個欄位包在 FieldGroup 裡(FieldGroup 跟著長高)
 //   ?layout=horizontal  兩個欄位水平排(標籤在左)
 //   ?fill=0         名單框不撐滿(對照組:撐滿欄位的底 loose 只給登記撐滿的欄位,沒登記的照一般欄位 48;BL-775)
+//   ?auto=rows|plain|min  名單框改成跟著內容長高、空的(rows={2} + maxRows 8 / 沒寫 rows / rows={2} 再加產品自己的 min-h)→ 最少行數
 //   ?custom=1       名單框換成產品自己做的控件(標籤框),經公開的 useFieldFillHeight 撐滿(BL-775)
 // 夾具自己的版面用行內樣式:這個檔不在 Tailwind 的 @source 範圍裡,寫 class 不會產生樣式;DialogBody 的 class 只用 DS 原始碼裡已有的
 // (flex / flex-col / gap-[var(--layout-space-loose)],dialog.stories.tsx 同款)。
@@ -27,6 +28,7 @@ const inGroup = params.get('group') === '1'
 const orientation = params.get('layout') === 'horizontal' ? 'horizontal' : 'vertical'
 const noFill = params.get('fill') === '0'
 const custom = params.get('custom') === '1'
+const auto = params.get('auto')
 const ROLE_OPTIONS = [
   { value: 'member', label: '成員' },
   { value: 'viewer', label: '檢視者' },
@@ -62,9 +64,11 @@ function Fields() {
       <Field orientation={orientation} labelWidth={orientation === 'horizontal' ? 96 : undefined} data-tf="field">
         <FieldLabel>Email(一行一個)</FieldLabel>
         {custom ? <TagImportBox /> : <Textarea
-          height={noFill ? undefined : 'fill'}
-          rows={4}
-          value={emails}
+          height={noFill || auto ? undefined : 'fill'}
+          rows={!auto ? 4 : auto === 'plain' ? undefined : 2}
+          {...(auto ? { autoSize: { maxRows: 8 } } : {})}
+          {...(auto === 'min' ? { className: 'min-h-32' } : {})}
+          value={auto ? '' : emails}
           onChange={(e) => setEmails(e.target.value)}
           data-tf="control"
           {...(withCount ? { maxLength: 2000, showCount: true } : {})}

@@ -13,6 +13,8 @@
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#判斷 3 題(scope-relative) 「→ 照一般欄位,整頁尺度的容器底 48」
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「撐滿剩下高度的欄位(`loose`,③ 第 2 條)」
  * @implements packages/design-system/src/components/Field/field.spec.md#產品自己寫的控件怎麼接 aria-* 「在控件裡呼叫根出口的 **`useFieldFillHeight(active = true)`**」
+ * @implements packages/design-system/src/components/Textarea/textarea.spec.md#Rows / 高度控制 「同時寫 `rows` = 最少幾行(空的也有這麼高,沒寫就從一行開始)」
+ * @implements packages/design-system/src/components/Textarea/textarea.spec.md#Rows / 高度控制 「消費者可透過 Tailwind utility 覆寫最小高度」
  * @gate-contract
  *   保證: Textarea `height="fill"`(textarea.spec.md「Rows / 高度控制」;2026-12-01 BL-154 甲,user 2026-12-01「…然後決策頁其他的部分照你建議」=
  *         研究建議甲「Textarea 加 height="fill"」)在 `height="fill"` 對話框裡、主體寫 flex flex-col 時(批次匯入成員:上面角色、下面名單框):
@@ -25,11 +27,15 @@
  *         F7 撐滿的欄位是主體最後一個 → 主體底部內距 = loose(不收尾;layoutSpace.spec.md 總原則 ④,BL-775),Field 根帶 data-field-fill
  *         F8 對照面:名單框不撐滿(?fill=0)→ 主體底部內距 = bottom(48,一般欄位收尾),Field 根沒有 data-field-fill
  *         F9 產品自己做的控件(?custom=1)呼叫公開的 useFieldFillHeight:同 F1 的撐滿 + 同 F7 的底 loose(field.spec.md「產品自己寫的控件怎麼撐滿剩下的高度」)
+ *         F10 跟著內容長高(autoSize)又寫 rows={2}、空的:框高 = 2 行 + 上下內距 + 上下框
+ *         F11 對照面:跟著內容長高、沒寫 rows、空的:框高 = 1 行 + 上下內距 + 上下框(DS 自己的四處都是這種,不變)
+ *         F12 同 F10 再加產品自己的 min-h-32:框高 = 128(產品的最小高度照舊蓋得過)
  *         期望值全從同一頁量(主體捲動區的可視框、版面容器 [data-layout-body] 的 padding-bottom、框的 computed min-height),不讀元件常數(M32)。
- *   紅: 任一格不符。`--selftest` 在同一份夾具的打包檔上做九種破法,各自必須讓指定的格紅、而且破法真的套上了(改寫數 ≥ 1):
+ *   紅: 任一格不符。`--selftest` 在同一份夾具的打包檔上做十一種破法,各自必須讓指定的格紅、而且破法真的套上了(改寫數 ≥ 1):
  *       N1 Field 的根不長高 → F1 紅;N2 控件那一層不長高 → F1 紅;N3 框的最矮改成 0(常見的 flex-1 min-h-0 寫法)→ F5 紅;
  *       N4 拖拉手把沒關 → F6 紅;N5 框自己不長高 → F1 紅;N6 FieldGroup 不跟著長高 → F3 紅;N7 水平排右欄不撐高 → F4 紅;
- *       N8 Field 根不帶撐滿記號(= 改回收尾 48)→ F7、F9 紅;N9 自訂控件沒呼叫 useFieldFillHeight → F9 紅。
+ *       N8 Field 根不帶撐滿記號(= 改回收尾 48)→ F7、F9 紅;N9 自訂控件沒呼叫 useFieldFillHeight → F9 紅;
+ *       N10 跟著內容長高時不理 rows(= 修前)→ F10 紅;N11 最少行數改寫成行內 min-height → F12 紅。
  *       任一種沒改寫到 / 改寫了卻沒紅 = 儀器失效,exit 1。
  *       夾具打包失敗、找不到建置 CSS、頁面沒渲染出對話框 = INSTRUMENT-FAIL(exit 1),不是通過也不是產品裁決;沒有 storybook 建置 = MISSING-BUILD(exit 2)。
  *   綠: 全部格相符。夾具每次從這次 checkout 的原始碼重新打包(lib/storybook-css-fixture.mjs),樣式取指定建置的 preview CSS;
@@ -64,6 +70,9 @@ const CASES = [
   { id: 'F7', vp: TALL, q: {}, what: '撐滿的欄位在主體最後:主體底部內距 = loose(不收尾)、Field 根帶撐滿記號', check: 'end-loose' },
   { id: 'F8', vp: TALL, q: { fill: '0' }, what: '對照面:不撐滿的欄位在主體最後 → 底部內距 = bottom(48)、沒有撐滿記號', check: 'end-bottom' },
   { id: 'F9', vp: TALL, q: { custom: '1' }, what: '產品自己做的控件呼叫 useFieldFillHeight:撐到主體可視底 − 底部內距、底部內距 = loose', check: 'custom' },
+  { id: 'F10', vp: TALL, q: { auto: 'rows' }, what: '跟著內容長高 + rows={2}、空的:框高 = 2 行', check: 'auto', rows: 2 },
+  { id: 'F11', vp: TALL, q: { auto: 'plain' }, what: '對照面:跟著內容長高、沒寫 rows、空的:框高 = 1 行', check: 'auto', rows: 1 },
+  { id: 'F12', vp: TALL, q: { auto: 'min' }, what: '同 F10 + 產品自己的 min-h-32:框高 = 128', check: 'auto', px: 128 },
 ]
 
 /** 對照組:同一份夾具打包檔上的破法(esbuild 沒壓縮的輸出;撞名加數字尾碼,所以容許 \d*) */
@@ -77,6 +86,8 @@ const MUTATIONS = [
   { name: 'N7', what: '水平排右欄不撐高', re: /fillsHeight\d* && "self-stretch"/g, to: 'false', mustFail: ['F4'] },
   { name: 'N8', what: 'Field 根不帶撐滿記號(改回收尾 48)', re: /"data-field-fill": fillsHeight\d* \? "" : void 0/g, to: '"data-field-fill": void 0', mustFail: ['F7', 'F9'] },
   { name: 'N9', what: '自訂控件沒呼叫 useFieldFillHeight', re: /useFieldFillHeight\d*\(\);/g, to: ';', mustFail: ['F9'] },
+  { name: 'N10', what: '跟著內容長高時不理 rows(修前)', re: /"min-h-\[var\(--textarea-min-height\)\]"/g, to: 'false', mustFail: ['F10'] },
+  { name: 'N11', what: '最少行數寫成行內 min-height', re: /"--textarea-min-height": rowsHeight/g, to: 'minHeight: rowsHeight', mustFail: ['F12'] },
 ]
 
 requireStorybookBuild(join(STATIC, 'index.json'))
@@ -112,6 +123,7 @@ const measure = () => page.evaluate(() => {
   return {
     controlTop: r(control).top, controlBottom: r(control).bottom, controlHeight: r(control).height,
     minHeight: parseFloat(cs.minHeight), resize: cs.resize,
+    line: parseFloat(cs.lineHeight), chrome: ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce((sum, k) => sum + parseFloat(cs[k]), 0),
     labelBottom: label ? r(label).bottom : null, labelTop: label ? r(label).top : null, fieldTop: r(field).top,
     rowTop: row ? r(row).top : null, rowBottom: row ? r(row).bottom : null,
     visibleBottom: r(viewport).bottom, paddingBottom: parseFloat(getComputedStyle(layoutBody).paddingBottom),
@@ -144,6 +156,10 @@ async function judge(c) {
     if ((c.check === 'fill' || c.check === 'custom') && !near(m.controlTop, (m.labelBottom ?? NaN) + 4)) p.push(`框頂 ${fmt(m.controlTop)} ≠ 標籤下緣 ${fmt(m.labelBottom)} + 4`)
     if (c.check === 'horizontal' && !near(m.labelTop, m.fieldTop)) p.push(`標籤頂 ${fmt(m.labelTop)} ≠ 欄位頂 ${fmt(m.fieldTop)}(標籤不該跟著撐高置中)`)
     if (c.check === 'resize' && m.resize !== 'none') p.push(`resize = ${m.resize}(撐滿時應為 none)`)
+  } else if (c.check === 'auto') {
+    const want = c.px ?? c.rows * m.line + m.chrome
+    if (!(want > 0)) p.push(`量不到行高 ${fmt(m.line)} / 內距與框 ${fmt(m.chrome)} —— 儀器失效`)
+    else if (!near(m.controlHeight, want)) p.push(`框高 ${fmt(m.controlHeight)} ≠ ${fmt(want)}${c.px ? '(產品自己寫的最小高度)' : `(${c.rows} 行 × ${fmt(m.line)} + 內距與框 ${fmt(m.chrome)})`}`)
   } else if (c.check === 'count') {
     if (m.rowTop == null) p.push('找不到計數那一行')
     else {

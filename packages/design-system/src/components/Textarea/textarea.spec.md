@@ -68,7 +68,7 @@ Textarea 是**多行文字**的輸入與顯示元件——Input 的多行版本�
 ## Rows / 高度控制
 
 - **`rows` prop**：預設 `3`，控制初始可見行數
-- **`autoSize` prop**：預設關；`true` = 依內容長高；`{ maxRows }` = 超過幾行改在框內捲動；`height="fill"` 時不作用
+- **`autoSize` prop**：預設關；`true` = 依內容長高；`{ maxRows }` = 超過幾行改在框內捲動；同時寫 `rows` = 最少幾行(空的也有這麼高,沒寫就從一行開始)；`height="fill"` 時不作用
 - **`resize-y`**：使用者可手動拖拉下邊緣垂直 resize
 - **`variant="naked"` 例外**：cell-as-input substrate（DataTable cell）naked 僅 edit/view 兩 mode（readonly/disabled×naked 死格 2026-07-16 移除），一律 `!resize-none` 覆蓋 `resize-y`，並以 `!h-full` 撐滿 cell——cell 內手動 resize 會破壞表格佈局（`textarea.tsx` naked compoundVariants，intentional divergence）
 - **`min-h-*` className**：消費者可透過 Tailwind utility 覆寫最小高度
