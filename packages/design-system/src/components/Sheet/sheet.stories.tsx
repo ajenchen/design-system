@@ -52,7 +52,7 @@ function EditUserSheet() {
     intent: 'update',
     validate: {
       displayName: (v) => (String(v).trim() ? undefined : '顯示名稱必填'),
-      email: (v) => (/^\S+@\S+\.\S+$/.test(String(v)) ? undefined : 'Email 格式不正確'),
+      email: (v) => (!String(v).trim() ? 'Email 必填' : /^\S+@\S+\.\S+$/.test(String(v)) ? undefined : 'Email 格式不正確'),
     },
     onSubmit: (values) => {
       setSavedName(String(values.displayName).trim())

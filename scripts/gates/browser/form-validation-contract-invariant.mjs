@@ -92,7 +92,7 @@
  *   評分用鍵盤送出(Tab 到送出鈕、按 Enter):焦點交給整張表單,表單不能操作,所以不畫焦點框(focus-canonical.md「問題一」;這一段掛上真的樣式量)。
  *   R-sole(2026-11-17,規格「Submit Button 狀態」第三列「需要填的欄位只有一個」;同一則 Rating story 原始碼,soleRequiredField
  *     `{ name: 'rating', emptyValue: 0 }`):剛掛上沒給分 →「送出評分」停用;給 3 星 → 可按(接著就是 T-rating 的送出)。
- *   T-email 步驟引導、Sheet「編輯成員詳情」、「表單驗證」的更新與建立表單:Email 打錯 → 只有欄位下方那一則錯誤、瀏覽器自己的驗證沒有插手;地址尾巴多一個空格照樣送得出去;
+ *   T-email 步驟引導、Sheet「編輯成員詳情」、「表單驗證」的更新與建立表單:Email 沒填就送出 → 報必填;打錯 → 只有欄位下方那一則錯誤、瀏覽器自己的驗證沒有插手;地址尾巴多一個空格照樣送得出去;
  *   T-dialog / T-sheet(2026-10-07;放在浮層裡、送出成功就關的三則 story 原始碼:Dialog「表單」、Sheet「建立新專案」「編輯成員詳情」):
  *     空白送出 → 欄位報錯、浮層不關、沒有 Toast;填好送出 → 多一則該文案的 Toast、浮層關閉;再打開 → 建立表單是空白、更新表單是剛存的值
  *     (修前:沒有 Toast;建立表單再打開還留著上次打的字。Toast 以「該文案的 [data-sonner-toast] 多一則」判,不讀朗讀區 ——
@@ -500,8 +500,8 @@ const MUTANTS = [
     id: 'create-form-blank-email-says-format',
     what: '建立表單的 Email 沒填就送出,報的是格式不正確而不是必填',
     file: 'components/Field/field.stories.tsx',
-    expectRed: ['T-create'],
-    apply: (src) => replaceOnce(src, /!String\(v\)\.trim\(\) \? 'Email 必填' : /, ''),
+    expectRed: ['T-create', 'T-email'],
+    apply: (src) => replaceOnce(src, /(function CreateProjectForm[\s\S]*?)!String\(v\)\.trim\(\) \? 'Email 必填' : /, '$1'),
   },
   {
     id: 'field-label-beats-own-name',
@@ -674,6 +674,27 @@ const MUTANTS = [
     file: 'components/Field/field.stories.tsx',
     expectRed: ['T-email'],
     apply: (src) => replaceOnce(src, /<Input type="email" placeholder="pm@company\.com"/, '<Input placeholder="pm@company.com"'),
+  },
+  {
+    id: 'email-blank-says-format-steps',
+    what: 'Email 沒填就送出,報的是格式不正確而不是必填',
+    file: 'components/Steps/steps.stories.tsx',
+    expectRed: ['T-email'],
+    apply: (src) => replaceOnce(src, /!String\(v\)\.trim\(\) \? '電子郵件必填' : /, ''),
+  },
+  {
+    id: 'email-blank-says-format-sheet',
+    what: 'Email 沒填就送出,報的是格式不正確而不是必填',
+    file: 'components/Sheet/sheet.stories.tsx',
+    expectRed: ['T-email'],
+    apply: (src) => replaceOnce(src, /!String\(v\)\.trim\(\) \? 'Email 必填' : /, ''),
+  },
+  {
+    id: 'email-blank-says-format-update-form',
+    what: 'Email 沒填就送出,報的是格式不正確而不是必填',
+    file: 'components/Field/field.stories.tsx',
+    expectRed: ['T-email'],
+    apply: (src) => replaceOnce(src, /(function UpdateProjectSettingsForm[\s\S]*?)!String\(v\)\.trim\(\) \? 'Email 必填' : /, '$1'),
   },
   {
     id: 'email-native-bubble',
@@ -2074,26 +2095,28 @@ async function runChecks(page) {
   // ═══ Email 欄:打錯只有欄位下方那一則,尾巴多一個空格照樣送得出去 ═══
   await page.evaluate(() => { window.__nativeInvalid = 0; document.addEventListener('invalid', () => { window.__nativeInvalid += 1 }, true) })
   const emails = []
-  for (const [where, story, scope, name, message, submit, others, passed] of [
-    ['步驟引導', 'story-steps', 'form[aria-label="基本資料"]', 'email', '電子郵件格式不正確', '下一步', { name: 'Ada Chen', phone: '0912345678' }, () => !!document.querySelector('form[aria-label="帳號設定"]')],
-    ['編輯成員詳情', 'story-sheet-edit', OPEN, 'email', 'Email 格式不正確', '儲存變更', {}, () => !document.querySelector('[role="dialog"][data-state="open"]')],
-    ['更新表單', 'story-field', formSel(UPDATE), 'ownerEmail', 'Email 格式不正確', '', {}, () => document.querySelectorAll('[data-sonner-toast]').length > 0],
-    ['建立表單', 'story-field', formSel(CREATE), 'ownerEmail', 'Email 格式不正確', '', { name: 'Checkout revamp' }, () => document.querySelectorAll('[data-sonner-toast]').length > 0],
+  for (const [where, story, scope, name, message, required, submit, others, passed] of [
+    ['步驟引導', 'story-steps', 'form[aria-label="基本資料"]', 'email', '電子郵件格式不正確', '電子郵件必填', '下一步', { name: 'Ada Chen', phone: '0912345678' }, () => !!document.querySelector('form[aria-label="帳號設定"]')],
+    ['編輯成員詳情', 'story-sheet-edit', OPEN, 'email', 'Email 格式不正確', 'Email 必填', '儲存變更', {}, () => !document.querySelector('[role="dialog"][data-state="open"]')],
+    ['更新表單', 'story-field', formSel(UPDATE), 'ownerEmail', 'Email 格式不正確', 'Email 必填', '', {}, () => document.querySelectorAll('[data-sonner-toast]').length > 0],
+    ['建立表單', 'story-field', formSel(CREATE), 'ownerEmail', 'Email 格式不正確', 'Email 必填', '', { name: 'Checkout revamp' }, () => document.querySelectorAll('[data-sonner-toast]').length > 0],
   ]) {
     await view(page, story, story === 'story-sheet-edit' ? 'button' : scope)
     if (story === 'story-sheet-edit') await openOverlay('編輯 Ada Chen')
     const field = `${scope} input[name="${name}"]`, send = submit ? `${scope} button:has-text("${submit}")` : `${scope} button[type="submit"]`
     for (const [key, text] of Object.entries(others)) { await click(page, `${scope} input[name="${key}"]`); await type(page, text) }
     await page.evaluate(() => { window.__nativeInvalid = 0 })
-    await click(page, field); await clearFocused(page); await type(page, 'ada@')
+    await click(page, field); await clearFocused(page); await click(page, send); await focusStable(page)
+    const blank = await after(scope)
+    await click(page, field); await type(page, 'ada@')
     await click(page, send); await focusStable(page)
     const wrong = { ...(await after(scope)), native: await page.evaluate(() => window.__nativeInvalid) }
     await click(page, field); await clearFocused(page); await type(page, 'ada@acme.com ')
     await click(page, send)
     const sent = await waitForOutcome(page, passed)
-    if (wrong.errors.join() !== message || wrong.focus !== name || wrong.native !== 0 || !sent) emails.push({ where, wrong, sent, errors: (await after('body')).errors })
+    if (blank.errors.join() !== required || blank.focus !== name || wrong.errors.join() !== message || wrong.focus !== name || wrong.native !== 0 || !sent) emails.push({ where, blank, wrong, sent, errors: (await after('body')).errors })
   }
-  check('T-email', 'contract', '四處 Email 欄(步驟引導、編輯成員詳情、更新與建立表單):打錯只有欄位下方那一則、瀏覽器自己的驗證沒有插手;尾巴多一個空格照樣送得出去', emails.length === 0, emails)
+  check('T-email', 'contract', '四處 Email 欄(步驟引導、編輯成員詳情、更新與建立表單):沒填就送出報必填;打錯只有欄位下方那一則、瀏覽器自己的驗證沒有插手;尾巴多一個空格照樣送得出去', emails.length === 0, emails)
 
   // ═══ 並排面板關掉、刪掉一列之後,焦點回列尾的筆(dialog.stories.tsx focusPencil)═══
   // 掛上真的樣式:沒有樣式,表頭那份隱形的筆也算看得見,量不出找錯顆。減少動態:確認框按下就收起,不用等淡出

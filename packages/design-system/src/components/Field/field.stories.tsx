@@ -687,7 +687,7 @@ function UpdateProjectSettingsForm() {
     intent: 'update', // Update:disabled-until-dirty(沒改就不用存)
     validate: {
       name: (v) => (String(v).trim() ? undefined : '專案名稱必填'),
-      ownerEmail: (v) => (/^\S+@\S+\.\S+$/.test(String(v)) ? undefined : 'Email 格式不正確'),
+      ownerEmail: (v) => (!String(v).trim() ? 'Email 必填' : /^\S+@\S+\.\S+$/.test(String(v)) ? undefined : 'Email 格式不正確'),
     },
     onSubmit: (values) => {
       if (EXISTING_PROJECT_NAMES.includes(String(values.name).trim())) {

@@ -63,7 +63,7 @@ function ContactStep({ draft, onPass }: { draft: SignUpDraft; onPass: (patch: Pa
     initialValues: { name: draft.name, email: draft.email, phone: draft.phone },
     validate: {
       name: requiredText('姓名'),
-      email: (v) => (/^\S+@\S+\.\S+$/.test(String(v)) ? undefined : '電子郵件格式不正確'),
+      email: (v) => (!String(v).trim() ? '電子郵件必填' : /^\S+@\S+\.\S+$/.test(String(v)) ? undefined : '電子郵件格式不正確'),
       phone: (v) => (/^0\d{8,9}$/.test(String(v).replace(/[\s-]/g, '')) ? undefined : '電話是 0 開頭的 9 到 10 位數字'),
     },
     onSubmit: onPass,
