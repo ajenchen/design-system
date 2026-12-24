@@ -4,6 +4,7 @@ import { useFlowFocus } from './focus'
 import { FlowCanvas, loadMap } from './FlowCanvas'
 import { replayFailed, signalReady, usePrototypeGuard } from './inspect'
 import { checkpointRoots, pathTo, replay, type Flow } from './replay'
+import { pickedLook } from './storyUrl'
 
 export type { Flow, FlowNote } from './replay'
 export { defineUiFlow } from './definition'
@@ -126,11 +127,17 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
         return { flowMap: map }
       },
     ],
-    render: ({ node }, { id, loaded }) =>
+    render: ({ node }, { id, loaded, globals, initialGlobals }) =>
       loaded?.definition ? (
         <pre data-uf-definition>{loaded.definition}</pre>
       ) : node === 'overview' ? (
-        <FlowCanvas graph={graph} storyId={id} status={status} initialMap={loaded?.flowMap} />
+        <FlowCanvas
+          graph={graph}
+          storyId={id}
+          status={status}
+          initialMap={loaded?.flowMap}
+          look={pickedLook(globals, initialGlobals)}
+        />
       ) : (
         <Prototype key={node} App={loaded.flowApp ?? prototype} />
       ),

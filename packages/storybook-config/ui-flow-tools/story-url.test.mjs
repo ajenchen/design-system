@@ -4,7 +4,7 @@ import { stripTypeScriptTypes } from 'node:module'
 import test from 'node:test'
 
 const source = new URL('../addons/ui-flow/storyUrl.ts', import.meta.url)
-const { storyUrl, playUrl } = existsSync(source)
+const { storyUrl, playUrl, pickedLook } = existsSync(source)
   ? await import(
       'data:text/javascript;base64,' +
         Buffer.from(stripTypeScriptTypes(readFileSync(source, 'utf8'))).toString('base64')
@@ -36,4 +36,20 @@ for (const prefix of ['/', '/preview/design-system/']) {
       uf: 'play',
     })
   })
+  test('外開帶著工具列換過的主題與密度，其餘不變 ' + prefix, () => {
+    const plain = new URL(playUrl(base, 'orders-flow--shipping', 'empty-list'))
+    const link = new URL(playUrl(base, 'orders-flow--shipping', 'empty-list', 'theme:dark;density:lg'))
+    assert.equal(link.searchParams.get('globals'), 'theme:dark;density:lg')
+    link.searchParams.delete('globals')
+    assert.equal(link.href, plain.href)
+  })
 }
+
+test('只寫跟預設不同的主題與密度，寫法和 Storybook 自己的網址相同', () => {
+  const defaults = { theme: 'light', density: 'md', a11y: { manual: false } }
+  assert.equal(pickedLook(defaults, defaults), '')
+  assert.equal(pickedLook({ ...defaults, theme: 'dark' }, defaults), 'theme:dark')
+  assert.equal(pickedLook({ ...defaults, theme: 'dark', density: 'lg' }, defaults), 'theme:dark;density:lg')
+  assert.equal(pickedLook({ theme: 'dark', a11y: { manual: true }, locale: 'en' }, defaults), 'theme:dark')
+  assert.equal(pickedLook(undefined, undefined), '')
+})
