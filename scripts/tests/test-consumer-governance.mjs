@@ -1891,7 +1891,8 @@ export const OrderActions = () => (
     writeFileSync(pathOf(longFile), longLine('warehouse'))
     expectRules('前 240 字相同、後面是另一段程式', longFile, 'GOV-CONTENT-001 + GOV-CONTENT-DEBT-002')
     writeFileSync(pathOf(longFile), longLine('supplier') + longLine('supplier'))
-    expectRules('同一檔多一處一樣的', longFile, 'GOV-CONTENT-001')
+    // 這支檢查把同一檔的幾處併成一行印,多一處 = 舊的那一行也不見了
+    expectRules('同一檔多一處一樣的', longFile, 'GOV-CONTENT-001 + GOV-CONTENT-DEBT-002')
     writeFileSync(pathOf(longFile), longLine('supplier'))
     writeFileSync(debtBaselinePath, recordedWith())
     writeFileSync(pathOf(`New${separatorFile}`), separator)
