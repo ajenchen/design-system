@@ -4221,8 +4221,9 @@ const normalizeContentDebtText = (line, roots) => {
   for (const root of roots) text = text.split(`${root}/`).join('').split(root).join('<root>')
   return text.replace(/[0-9]+/g, '#').replace(/\s+/g, ' ').trim()
 }
-/** 一行報告寫進基準的樣子 */
-const contentDebtItem = ({ fingerprint, text }) => ({ fingerprint, text: text.slice(0, 240) })
+/** 一行報告寫進基準的樣子:指紋是整行的,字只存前面這麼多 */
+const CONTENT_DEBT_TEXT_LIMIT = 240
+const contentDebtItem = ({ fingerprint, text }) => ({ fingerprint, text: text.slice(0, CONTENT_DEBT_TEXT_LIMIT) })
 // 一份報告逐行:指紋與 text 是正規化後的(比對、登記用),line 是原文(只進訊息:只去掉 repo / 暫存根、空白收成一格,行號與數字照留)。
 const contentDebtReportLines = (detail) => {
   const roots = contentDebtVolatileRoots()
@@ -4286,7 +4287,7 @@ const validateContentDebtBaseline = (document) => {
     if (!Array.isArray(entry.items) || entry.items.length === 0) fail(`entry[${index}].items must be a nonempty array`)
     for (const [itemIndex, item] of entry.items.entries()) {
       closed(item, ['fingerprint', 'text', 'registration'], `entry[${index}].items[${itemIndex}]`)
-      if (!/^[a-f0-9]{16}$/.test(item.fingerprint) || typeof item.text !== 'string' || item.text.length > 240) fail(`entry[${index}].items[${itemIndex}] fingerprint/text is invalid`)
+      if (!/^[a-f0-9]{16}$/.test(item.fingerprint) || typeof item.text !== 'string' || item.text.length > CONTENT_DEBT_TEXT_LIMIT) fail(`entry[${index}].items[${itemIndex}] fingerprint/text is invalid`)
       if (!registrationIds.has(item.registration)) fail(`entry[${index}].items[${itemIndex}] names an unknown registration`)
       referenced.add(item.registration)
     }
@@ -4361,11 +4362,13 @@ const hookStartsOf = (hookText) => {
 /**
  * 一行發現裡檢查自己沒寫死的那幾段 = 抓到的內容(原始碼、class、名字),不管印在句子的哪裡(「→」後面、括號裡都算)。
  * 只有一個英文字串的段不當成寫死的:`tertiary` 這種字檢查裡一定找得到,但它也可能就是抓到的值。只剩行號的段不算內容。
+ * after = 只要結尾超過這個位置的段(跨過去的整段都算)。
  */
-const contentDebtCaptured = (text, hookText) => {
+const contentDebtCaptured = (text, hookText, after = 0) => {
   const line = plainHookText(text)
   const starts = hookStartsOf(hookText)
   const pieces = ['']
+  const ends = [0]
   for (let at = 0; at < line.length;) {
     let size = 0
     for (const start of starts.get(line.slice(at, at + 4)) || []) {
@@ -4374,9 +4377,9 @@ const contentDebtCaptured = (text, hookText) => {
       while (end > size && !/^ *(?:$|[\n"'`$%])/.test(hookText.slice(start + end, start + end + 8))) end -= 1
       if (end > size && !/^[!-~]*$/.test(line.slice(at, at + end).trim())) size = end
     }
-    if (size) { at += size; pieces.push('') } else { pieces[pieces.length - 1] += line[at]; at += 1 }
+    if (size) { at += size; pieces.push(''); ends.push(0) } else { pieces[pieces.length - 1] += line[at]; at += 1; ends[ends.length - 1] = at }
   }
-  return pieces.map((piece) => piece.trim()).filter((piece) => /[^\s#第行L:：、,，;；~\-–()（）]/u.test(piece))
+  return pieces.filter((_, index) => ends[index] > after).map((piece) => piece.trim()).filter((piece) => /[^\s#第行L:：、,，;；~\-–()（）]/u.test(piece))
 }
 /** 這幾段是不是都在登記的那一行裡;同一段出現兩次就要登記過兩次 */
 const recordedHolds = (recordedText, pieces) => {
@@ -4446,9 +4449,13 @@ const compareContentDebt = ({ file, hook, rows }, recorded) => {
     const finding = contentDebtFinding(row.text)
     if (!finding) { (fixedText(row) ? notes : fresh).push(row); continue }
     const captured = contentDebtCaptured(row.text, hookText)
-    // 登記檔只存前 240 字:存不下的那幾行看不出後面有沒有多東西,只認逐字相同
     const at = available.findIndex((item) => {
-      const known = item.text.length < 240 ? contentDebtFinding(item.text) : null
+      // 存滿上限的登記看不到後面的字:存下的那一段要逐字相同,而且這一行後面只剩檢查自己寫死的字(改的是說明)。
+      // 後面還有抓到的內容(例:很長的一行程式)就分不出是不是同一筆,照擋
+      if (item.text.length >= CONTENT_DEBT_TEXT_LIMIT) {
+        return row.text.startsWith(item.text) && contentDebtCaptured(row.text, hookText, plainHookText(item.text).length).length === 0
+      }
+      const known = contentDebtFinding(item.text)
       // 登記時沒報位置(at 是空的)= 那時就是整檔算一筆;之後開始報位置,還是同一筆
       return known !== null && (known.at === finding.at || (known.rule !== '' && known.at === ''))
         && recordedHolds(item.text, captured) && isRewordedRule(known, finding, hookText)
