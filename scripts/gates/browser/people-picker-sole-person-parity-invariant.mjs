@@ -285,6 +285,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   'same-pill': () => <Picker multiple multiDisplay="pill" people={SAME} initial={[]} />,
   'plain-names': () => <Picker multiple people={['Alice Chen', 'Bob Lin']} initial={[]} />,
   'gone-single': () => <Picker people={[SAME[0], SAME[2]]} initial={LEGAL} />,
+  'gone-twins': () => <Picker people={SAME} initial={LEGAL} />,
   'gone-stack': () => <Picker multiple people={[SAME[0], SAME[2]]} initial={[SAME[2], LEGAL]} />,
   'gone-pill': () => <Picker multiple multiDisplay="pill" people={[SAME[0], SAME[2]]} initial={[SAME[2], LEGAL]} />,
   'gone-remote': () => <Remote />,
@@ -365,6 +366,7 @@ const SOURCE_ROWS = [
     await page.keyboard.type('legal'); await d.settle(); await page.locator('[role="option"]').first().click(); await d.settle()
     const emitted = await page.evaluate(() => window.__emitted.at(-1)); if (JSON.stringify(emitted) !== '["p-09"]') throw new InstrumentError(`gone-remote:沒選到搜尋回來的那一位(${JSON.stringify(emitted)})`)
   }),
+  goneSingleRow('gone-twins', '單選:名單裡有兩位同名的別人(那兩位的識別值是編號,姓名空出來)→ 同上'),
   goneMultiRow('gone-stack', '多選(頭像堆疊):同上,移除時念名字'),
   goneMultiRow('gone-pill', '多選(標籤):同上'),
   goneSingleRow('gone-unique', '對照:不在名單、也沒有同名的人 → 名字', true),
@@ -383,8 +385,10 @@ const byContainerWidth = (s) => replaceOnce(s, /containerRoomPx\(container, wrap
 const SOURCE_MUTANTS = [
   { id: 'key-is-name', group: 'same-name', what: '識別值一律用姓名', file: HELPERS, red: ['same-single', 'same-stack', 'same-pill'],
     apply: (s) => replaceOnce(s, /return id && \(idsByName\.get\(name\)\?\.size \?\? 0\) > 1 \? id : name/, 'return name') },
-  { id: 'unlisted-not-forwarded', group: 'gone', what: '不在名單的人沒把名字與頭像帶給欄位', file: PICKER, red: ['gone-single', 'gone-remote', 'gone-stack', 'gone-pill'],
-    apply: (s) => replaceOnce(s, /directory\.unlistedById\.map/, '([] as typeof directory.unlistedById).map') },
+  { id: 'unlisted-not-forwarded', group: 'gone', what: '不在名單的人沒把名字與頭像帶給欄位', file: PICKER, red: ['gone-single', 'gone-remote', 'gone-twins', 'gone-stack', 'gone-pill'],
+    apply: (s) => replaceOnce(s, /directory\.unlistedNamesakes\.map/, '([] as typeof directory.unlistedNamesakes).map') },
+  { id: 'unlisted-forwarded-only-by-id', group: 'gone', what: '只帶識別值是編號的人(名單裡有兩位同名的別人時,他的識別值是姓名,欄位少了頭像)', file: 'components/PeoplePicker/people-picker-helpers.ts', red: ['gone-twins'],
+    apply: (s) => replaceOnce(s, / \|\| listed\.some\(\(other\) => resolvePerson\(other\)\.name === key\)/, '') },
   { id: 'measure-container', group: 'fit', what: '每種寬都拿容器(含內距)減外框開銷', file: OVERFLOW, red: ['padded-edit', 'padded-readonly', 'labelled-row', 'fixed-width', 'hug-padded'],
     apply: (s) => byContainerWidth(replaceOnce(s, /return wrapper\?\.classList\.contains\('w-fit'\) \? wrapper : null/, 'return wrapper')) },
   { id: 'hug-ignores-padding', group: 'fit', what: '依內容寬時容器內距沒扣', file: OVERFLOW, red: ['hug-padded'], apply: byContainerWidth },
