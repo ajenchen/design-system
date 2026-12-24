@@ -557,8 +557,9 @@ function StepItemHeader({ children, className, style }: { children: React.ReactN
           : isHere
             // 目前那一步:一般箭頭游標 —— 它不是被禁止,只是「你就在這裡」
             //(待辦總帳 N44;出處在 steps.spec.md「目前那一步可不可以點」)。
-            // 不抑制焦點框:鍵盤跳過來時焦點停在這一列(見上方 tabIndex 註解),框照全域 :focus-visible 畫、rounded-md 給框圓角。
-            ? 'rounded-md'
+            // 不畫焦點框(focus-canonical.md「問題一」:不能被操作就不用畫)。焦點仍停在這一列(見上方 tabIndex 註解)。
+            // @focus-suppress N — 不適用(目前那一步不能點 → 問題一);承擔者:目前那一步自己的外環(圓外面那一圈)
+            ? 'outline-none'
             // @focus-suppress N — 不適用(不可操作 → 問題一);承擔者:鎖住的步驟(停用 / linear 未解鎖)不可聚焦 → 問題一
             : 'outline-none cursor-not-allowed',
         className,
