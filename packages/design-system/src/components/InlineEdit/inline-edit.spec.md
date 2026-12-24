@@ -99,7 +99,7 @@ InlineEdit 本體只給:**對齊盒(左右外伸,依標籤位置)+ 委派 view �
 - **標籤在左(水平排)** → `w-full min-w-0`,**不外伸**:框 = 一般輸入框的位置與寬(標籤欄 + 12 + 控件框),字在框內 13。同組沒有框的值(開關 / 勾選框)由 Field 內縮到同一條框內字線 —— 規則、範圍與其他效果住 `../Field/field.spec.md`「閱讀情境」(唯一住所,本段不重述)。
 - **edit 態完全繼承原 field**(2026-07-17 記為 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269):edit **不套** field-px 統一,tag 保留 tagPadding 等原生樣式 —— 進入編輯就是那個欄位本人,使用者看到的控件跟表單裡一模一樣。純文字 view↔edit 零跳;Tag 進 edit 左移 9px(只來自 edit 的 tagPadding,可接受)。像素量測:`scripts/gates/browser/reading-context-invariant.mjs`(CI;值線、進編輯零跳、標籤↔框、框不出容器,InlineEdit 各範例一併掃)
 
-**多行(multiline)**:view = `items-start py-[var(--field-control-py-{size})]`,**= Textarea edit 同尺寸的上下內距**(同一個 token,`../../tokens/uiSize/uiSize.spec.md`「Field Control Vertical Padding」);`scripts/gates/static/inline-edit-view-geometry-invariant.mjs` 鎖住(Textarea 的內距一改即紅)。
+**多行(multiline)**:view = `items-start py-[var(--field-control-py-{size})]`,**= Textarea edit 同尺寸的上下內距**(同一個 token,`../../tokens/uiSize/uiSize.spec.md`「Field Control Vertical Padding」);`scripts/gates/static/inline-edit-view-geometry-invariant.mjs` 鎖住(Textarea 的內距一改即紅)。`renderRead` 放的內容可能換行時也寫 `multiline`:只有一行時高度不變,換行時第一行照樣對齊左邊的標籤;不寫就是單行,內容自己截成一行(下方「單行 view 恆一行」)【AI 推導,BL-1056】。
 
 **「底色範圍 = 輸入框範圍」不變量**:view 與 edit 兩態共用同一對齊盒(同寬、同一條 `--field-border-width` 邊框盒),幾何同源(`fieldViewGeometry` = edit 幾何減 chrome),故 hover 底色與 edit 輸入框逐 pixel 對齊、態切換零位移。
 

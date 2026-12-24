@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**3. 左右兩側都放不下**」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「最寬的字由瀏覽器量」
 /**
  * @gate-contract
  *   保證: Calendar 事件詳情浮層(`PopoverContent side="right" align="start"`)在各種視窗大小都整塊留在視窗內、開在有空間的那一側
@@ -15,6 +16,8 @@
  *         S  詳情比可用高還高時內文會捲(內文區 scrollHeight > clientHeight 且 overflow-y 是 auto / scroll);上面六種視窗都放得下整個詳情,
  *            另加一個矮視窗 1280×420(協調者 2026-12-08 實測「420 高時內文會捲」)讓這一列一定量得到 —— 一筆都沒量到 = 儀器失效。
  *         N  user 點名的那一筆(「v2.0 發布週」)每個視窗都有量到,而且只要有一側放得下就不蓋在長條上(詳情與長條的矩形不相交)。
+ *         L  (只在 `--selftest` 的範例頁量)標籤長到頂住上限時,「開始」編輯中的日期加時間仍不被切:韓文 = 語言預設 12 小時制、
+ *            加拿大法文 = 語言預設 24 小時制,兩種時制裡字最寬的語言(BL-1056;寫死一個字寬時這兩種會被切)。
  *         期望值由本檔照規格算,間隔 / 邊距 8 照規格回寫的數字逐字寫(間隔 = elevation.spec.md「浮層間距（sideOffset）」;邊距 = popover.spec.md「Viewport 邊距 canonical」),
  *         詳情寬讀畫面上量到的寬,不寫死(2026-12-09 起寬 = 360,calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX【DT-WIDTH-360(定)】;2026-12-08 到 12-09 是 Popover 預設 288;判定模式改寬不必改本閘;
  *         `--selftest` 的情境列是照詳情的寬與自然高校準的,改寬 / 改高後由基準那一趟的前提核對報儀器失效、要重校 SELFTEST_ROWS)。
@@ -24,7 +27,7 @@
  *       月檢視 768×1024 / 390×844 等溢出的那幾筆(196 列 79 紅:V 37、P 36、N 6);修後 196 / 196 綠。
  *       `--selftest`(對照組,不需要 storybook):把 DS 原始碼連同一頁行事曆範例打包進空白頁(scripts/lib/ds-source-harness.mjs),
  *       判定用同一組 V / P / S / N 函式;在原始碼上各造一個根因突變(MUTANTS:拿掉整條改擺 = 修前、左右放不下直接推回首選側(蓋住長條)、
- *       推回不留 8、上下側不留間隔、下方放不下就不試上方、首選側放得下也改擺、內文區不捲),每個突變必須**剛好**紅它負責的那幾列,
+ *       推回不留 8、上下側不留間隔、下方放不下就不試上方、首選側放得下也改擺、內文區不捲、標籤欄上限用寫死的字寬),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;現行原始碼必須全綠。
  *   綠: 每一格都開得到 story、每一筆都開得到詳情且量到。story 開不起來 / 詳情等不到 / 某一格挑不到任何事件 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *   開 story 走 lib/launch-browser.mjs openStory(等 Storybook 回報渲染完成與格陣出現);點開後等詳情出現、再等版面靜止(settleAfterInteraction),不睡固定時間。
@@ -152,6 +155,23 @@ async function openAndMeasure(page, tile) {
   return d ? { d } : { why: '量不到開著的詳情' }
 }
 
+/** L:詳情開著,把「開始」點進編輯,量日期欄的字(要多寬 / 有多寬)與標籤欄有沒有頂到上限;回 { need, have, text, wrapped } 或 { why } */
+async function measureStartEditing(page) {
+  await page.locator(`${DETAIL} [data-calendar-detail-field="start"] button`).first().click()
+  const settled = await settleAfterInteraction(page, { frames: 10 })
+  if (settled && settled.ok === false) return { why: '「開始」進編輯後版面等不到靜止' }
+  const got = await page.evaluate((sel) => {
+    const detail = [...document.querySelectorAll(sel)].at(-1)
+    const box = detail?.querySelector('[data-calendar-detail-field="start"] [aria-haspopup="dialog"]')
+    const text = box && [box, ...box.querySelectorAll('*')].find((el) => getComputedStyle(el).textOverflow === 'ellipsis')
+    if (!text) return null
+    const lines = [...detail.querySelectorAll('[data-field-slot="label"]')].map((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))
+    return { need: text.scrollWidth, have: text.clientWidth, text: text.textContent, wrapped: Math.max(...lines) > 1.5 }
+  }, DETAIL)
+  if (!got) return { why: '「開始」編輯中找不到日期欄的字' }
+  return got.wrapped ? got : { why: '沒有一個標籤換行 —— 標籤欄沒有頂到上限,量不到「不被切」' }
+}
+
 async function closeDetail(page) {
   for (let i = 0; i < 3; i++) {
     if (!(await page.evaluate(detailOpen, DETAIL))) return
@@ -198,6 +218,12 @@ function premiseProblem(row, exp, d) {
   }
   return null
 }
+// L 列:月檢視、一般視窗;一個內建標籤換成很長的字,標籤欄才會頂到上限(上限由元件照當下語言最寬的那一串算)
+const LONG_LABEL = { labels: { detailDescription: 'Recording and transcription notes' } }
+const LANGUAGE_ROWS = [
+  { id: 'R5', locale: 'ko-KR', what: '韓文(12 小時制)' },
+  { id: 'R6', locale: 'fr-CA', what: '加拿大法文(24 小時制)' },
+].map((row) => ({ ...row, view: 'month', vw: 1440, vh: 900, title: '結帳頁上線', kinds: ['L'], props: { locale: row.locale, ...LONG_LABEL } }))
 const GEOMETRY = 'tokens/elevation/overlay-geometry.ts'
 const MUTANTS = [
   {
@@ -250,6 +276,13 @@ const MUTANTS = [
     // 捲動層同一串 class 後面可以接別的(BL-510 起接 isolate),突變只拿掉 overflow-y-auto、其餘照留
     apply: (src) => replaceOnce(src, /'flex-1 min-h-0 overflow-y-auto((?: [^' ]+)*)',/, "'flex-1 min-h-0$1',"),
   },
+  {
+    id: 'detail-text-width-fixed',
+    what: '標籤欄上限用寫死的字寬(繁中 24 小時制那一串的 126),不量當下語言',
+    file: 'components/Calendar/calendar-geometry.ts',
+    expectRed: ['L:R5', 'L:R6'],
+    apply: (src) => replaceOnce(src, /Math\.ceil\(dateTimeTextPx\)/, '126'),
+  },
 ]
 
 const HARNESS = `
@@ -265,6 +298,8 @@ const EVENTS = [
   { id: 'w2', title: '設計審查', start: D(14, '09:30'), end: D(14, '10:30'), color: 'blue', categoryId: 'meeting', description: '結帳頁改版第二輪:確認信用卡分期的金額顯示與錯誤訊息。' },
   { id: 'w3', title: 'Q3 規劃工作坊', start: D(15, '14:00'), end: D(15, '16:30'), color: 'green', categoryId: 'review', location: '台北辦公室 3F 大會議室' },
   { id: 'w4', title: '每日站會', start: D(16, '09:30'), end: D(16, '10:00'), color: 'blue', categoryId: 'meeting', location: 'Slack 語音頻道' },
+  // 兩位數的日與時:日期加時間最長的樣子(L 列)
+  { id: 'w5', title: '結帳頁上線', start: D(22, '10:00'), end: D(22, '10:30'), color: 'green', categoryId: 'review' },
 ]
 const CATEGORIES = [{ id: 'meeting', label: '會議', color: 'blue' }, { id: 'review', label: '檢討', color: 'green' }]
 function Scene() {
@@ -294,7 +329,7 @@ async function runSelftest() {
     try {
       await page.addStyleTag({ content: STYLE })
       const checks = []
-      for (const row of SELFTEST_ROWS) {
+      for (const row of [...SELFTEST_ROWS, ...LANGUAGE_ROWS]) {
         await page.setViewportSize({ width: row.vw, height: row.vh })
         await page.evaluate(() => window.__scene(null))
         await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${row.id}:場景清不掉`) })
@@ -306,6 +341,12 @@ async function runSelftest() {
         if (!tile) throw new InstrumentError(`${row.id}:${row.view}@${row.vw}x${row.vh} 找不到看得見的「${row.title}」`)
         const got = await openAndMeasure(page, tile)
         if (got.why) throw new InstrumentError(`${row.id}:${got.why}`)
+        if (row.locale) {
+          const m = await measureStartEditing(page)
+          if (m.why) throw new InstrumentError(`${row.id}:${m.why}`)
+          checks.push({ id: `L:${row.id}`, pass: m.need <= m.have, title: `${row.what}:「開始」編輯中的日期加時間不被切`, detail: `「${m.text}」要 ${m.need}、只有 ${m.have}` })
+          continue // 下一列先把整個場景卸掉
+        }
         const { exp, checks: judged } = judge(tile, got.d, row.named)
         // 前提只在基準那一趟核對(情境與現行原始碼的詳情大小決定前提;突變改的是擺法,不改錨點與詳情大小)
         const premise = mutate ? null : premiseProblem(row, exp, got.d)

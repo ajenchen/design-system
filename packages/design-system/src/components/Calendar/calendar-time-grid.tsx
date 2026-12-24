@@ -18,8 +18,10 @@ import {
   CALENDAR_SLOT_MINUTES,
   CALENDAR_SLOTS_PER_DAY,
   CALENDAR_TIME_EVENT_MIN_MINUTES,
+  calendarFontOf,
   calendarMoreBlockWidth,
   calendarPastMidnightPx,
+  calendarTextRuler,
   calendarTimeBlockBox,
 } from './calendar-geometry'
 import {
@@ -163,8 +165,7 @@ export function TimeGridView({
       const style = getComputedStyle(cell)
       const outer = layoutBorderBox(cell).width
       setColumn({ inner: outer - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth), outer })
-      // canvas 量字用同一個字型;不用 `font` 簡寫(有的瀏覽器取不到簡寫的計算值),自己組
-      setFont(`${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`)
+      setFont(calendarFontOf(cell)) // canvas 量字用同一個字型
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
@@ -174,9 +175,8 @@ export function TimeGridView({
   }, [days.length])
   const narrow = column !== null && column.outer <= CALENDAR_NARROW_COLUMN_MAX_PX
   const moreWidth = React.useMemo(() => {
-    const context = font && typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null
-    if (context && font) context.font = font
-    return (count: number) => calendarMoreBlockWidth(context ? context.measureText(moreLabel(count)).width : 0)
+    const width = calendarTextRuler(font)
+    return (count: number) => calendarMoreBlockWidth(width(moreLabel(count)))
   }, [font, moreLabel])
 
   // ── 版面:每一天一欄各自算(calendar-layout.ts layoutTimeDay);全天列 = 月格長條同一支(layoutMonth,上限 3 列)──

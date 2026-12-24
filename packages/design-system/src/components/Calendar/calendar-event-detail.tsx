@@ -7,11 +7,11 @@ import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
 import { Field, FieldGroup, FieldLabel } from '@/design-system/components/Field/field'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
-import { resolveTimePanelFormat } from '@/design-system/components/DatePicker/range-format'
+import { dateSegmentSlotOptions } from '@/design-system/components/DatePicker/range-format'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { useFieldContext, type FieldSize } from '@/design-system/components/Field/field-context'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
-import { CALENDAR_EVENT_DETAIL_WIDTH_PX, calendarDetailLabelMaxPx } from './calendar-geometry'
+import { CALENDAR_EVENT_DETAIL_WIDTH_PX, calendarDetailLabelMaxPx, calendarFontOf, calendarTextRuler } from './calendar-geometry'
 import { endChangePatch, parseEventDate, startChangePatch } from './calendar-layout'
 
 /**
@@ -249,6 +249,17 @@ export function CalendarEventDetailPopover<E>({
 const isEditableOf = <E,>(detail: CalendarEventDetail<E>, entry: CalendarEventDetailEntry<E>) => detail.isEditable?.(entry.event) ?? true
 
 /**
+ * 這個語言、這個時制最寬的一串「日期 時間」有多寬(px):內建的日期寫法,一天每個整點各寫一次(上午 / 下午不一樣寬),
+ * 數字換成這個字型裡最寬的那一個 —— 選到哪一天、幾點幾分都不會更寬,不用逐日逐分量。
+ */
+function widestDateTimePx(element: Element, locale: string, timed: Intl.DateTimeFormatOptions): number {
+  const width = calendarTextRuler(calendarFontOf(element))
+  const digit = [...'0123456789'].reduce((widest, next) => (width(next) > width(widest) ? next : widest))
+  const formatter = new Intl.DateTimeFormat(locale, dateSegmentSlotOptions(timed))
+  return Math.max(...Array.from({ length: 24 }, (_, hour) => width(formatter.format(new Date(2026, 11, 22, hour, 22)).replace(/\d/g, digit))))
+}
+
+/**
  * 內文欄位(calendar.spec.md「事件詳情浮層」內文欄位):**標籤在左**【FIELD-HORIZONTAL(定)】,包在一個 FieldGroup 裡 ——
  * 方向與標籤欄寬都由這一組往下帶(../Field/field-group.spec.md),產品的 `renderExtra` 不用寫;
  * 組裡有就地編輯 = 閱讀情境(../Field/field.spec.md「閱讀情境」:標籤次要色、同組同高,自動生效,本檔不另寫)。
@@ -284,8 +295,12 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
   )
   // 開始 / 結束兩欄共用的寫法(DATE-TIME(定)2026-11-26:看和改同一份 —— 日期兩位數月日、時間同月格的 eventTimeFormat)
   const formatOptions = showTime ? readFormat.timed : readFormat.allDay
-  // 標籤欄跟著最長的標籤,最寬到「編輯中的日期加時間不被切」為止;12 / 24 小時制與日曆面板同一支判斷
-  const labelMax = React.useMemo(() => calendarDetailLabelMaxPx(resolveTimePanelFormat(locale, readFormat.timed, false).clock !== null), [locale, readFormat])
+  // 標籤欄跟著最長的標籤,最寬到「編輯中的日期加時間不被切」為止;畫出來之前量好,打開時不跳
+  const groupRef = React.useRef<HTMLDivElement | null>(null)
+  const [labelMax, setLabelMax] = React.useState(0)
+  React.useLayoutEffect(() => {
+    if (groupRef.current) setLabelMax(calendarDetailLabelMaxPx(widestDateTimePx(groupRef.current, locale, readFormat.timed)))
+  }, [locale, readFormat])
   // 開始那一天(本地 00:00;結束欄 disabledDate 比的是日曆日)—— 只取日期那一段,與事件資料同一支解析(calendar-layout.ts parseEventDate)
   const startDay = parseEventDate(range[0].slice(0, 10))
   // 起訖拆成兩欄(2026-12-08 BL-353,user「popover內我覺得好像可以把起訖拆開」):開始、結束各自一個 Field,各自就地改一端 ——
@@ -352,7 +367,7 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
     // user 提法(逐字節錄,問句)「…field之間的間距是 tight,其他間距都按照規範…針對這種情境客製化成這樣,如何？」;user 2026-11-28(逐字節錄)
     //「…行事曆詳情確實是我確認也覺得沒問題的…」(calendar.spec.md「事件詳情浮層」外殼)。
     // @layout-space-magic-ok: FieldGroup 欄距 tight(通則 loose)= 事件詳情客製,依據見上三行與 calendar.spec.md「事件詳情浮層」
-    <FieldGroup orientation="horizontal" labelWidth={`fit-content(${labelMax}px)`} className="gap-[var(--layout-space-tight)]">
+    <FieldGroup ref={groupRef} orientation="horizontal" labelWidth={`fit-content(${labelMax}px)`} className="gap-[var(--layout-space-tight)]">
       {/* 標題:可改時才列,第一欄(Field + InlineEdit,與其他欄同一套);只能看時不列 —— 事件名稱已在標題列(同「全天」只能看時不畫的邏輯)【DT-TITLE(定)】。
           清空後提交 = 還原原值(不交回空標題) */}
       {editable && picked.has('title') && (
