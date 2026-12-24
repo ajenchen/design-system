@@ -17,6 +17,8 @@
  *         **跟內容長的虛擬表,捲到中段才切密度**(2026-12-02 第六輪,BL-180;【AI 推導,工程修正】):S-hug(第一行夾具,自動行高、沒有釘選)/
  *           S-pin(同上 + 釘選左欄 + 列尾操作)/ S-rah(展示「自動行高」第 4 張表)各兩個方向(標準 → 寬鬆、寬鬆 → 標準),S-pin 另加兩趟
  *           「切完立刻讀版面」:表身捲到 900 → 切密度 → 頂端那一列的列號相同、列內位置 = 原露出比例 × 新列高(差 ≤ 2px)、相鄰列不重疊。
+ *           S-eq(展示「大量資料」,每一列都一樣高;2026-12-24 加)也跑兩個方向:切密度時表頭一起長高,瀏覽器自己的捲動定位(scroll anchoring)
+ *           先補一次、表格再照錨點換算一次,列內位置偏 7–10px。S 那一格只看「同一列」,這種偏法是綠的;列高不一的表骨架鋪法不同,瀏覽器挑到的定位點也不同。
  *           這幾趟沒有「捲動總高 = 列數 × 列高」那條(只對固定列高成立)。修前(f4ad3f4c)S-rah 標準 → 寬鬆 18 → 24、S-pin 19 → 23 / 16 → 17。
  *         **外層由 React 改密度**(2026-12-04,BL-181;【AI 推導,工程修正】):夾具外層的 data-density 由 __tblPatch({ density }) 改(與表格的列同一次
  *           React 重畫)× S-hug / S-pin / S-fix(固定列高)× 兩個方向,斷言同上。實跑:修前建置(b70c5f2d5,BL-180 錨點在觀察者收到屬性那一刻才算)
@@ -34,8 +36,8 @@
  *       X 收不到 data-ui-size → 五格的狀態必須正好是「C 紅、M / D / E / S 綠」;Y 收不到 html 以外元素的 data-density → 正好「D 紅、M / C / E / S 綠」
  *       (修前 = c78b35e1 之前只盯最近一個帶 data-density 的祖先,X + Y 合起來就是它);破法讀回「標記到 0 個觀察器 / 該紅的那一趟丟掉 0 筆」
  *       = 產品換了機制、對照組不成立 → 自測失敗;破法 Z 攔掉產品換算之後補發的那次 scroll 事件(isTrusted 為 false 的那一筆)→
- *       只斷言每一趟都攔到 ≥ 1 筆(建置裡每一次換算都真的補發了)、十八趟結果照印,不斷言紅(只攔這一筆的紅不穩定,理由見 blockSyntheticScrollInPage);
- *       破法 A 把表身的 overflow-anchor 蓋回 auto(= 拿掉產品關掉瀏覽器捲動錨定的那一行)→ 跟內容長 / 固定列高四種表各至少一趟紅;
+ *       只斷言每一趟都攔到 ≥ 1 筆(建置裡每一次換算都真的補發了)、二十趟結果照印,不斷言紅(只攔這一筆的紅不穩定,理由見 blockSyntheticScrollInPage);
+ *       破法 A 把表身的 overflow-anchor 蓋回 auto(= 拿掉產品關掉瀏覽器捲動錨定的那一行)→ 跟內容長 / 固定列高每種表各至少一趟紅;
  *       判定表另含跟內容長那幾趟每一種紅 / 綠 / 量不到,與原始碼規則式七個突變(拿掉補發、錨點改回在 effect 裡當場算、觀察者不用 scroll 事件當下的錨點、
  *       scroll 事件不記錨點、觀察者改回「位置有沒有被動過」、scroll 事件不歸零補償旗標、scrollToFn 不記補償)都必須不成立;
  *       (a2) 機制層對照(tanstackStaleOffsetCheck,不開瀏覽器):拿 @tanstack/virtual-core 的 Virtualizer + 假捲動元素重演「補償幾波 → 換算 → 再一次列高變動」,
@@ -167,11 +169,13 @@ const HUG_TABLES = {
   'S-hug': { what: '第一行夾具:自動行高、長短混排、60 列、表身上限 300(沒有釘選)', story: FIXTURE_STORY, cfg: HUG_FIXTURE },
   'S-pin': { what: '第一行夾具:同上 + 釘選左欄 + 列尾操作', story: FIXTURE_STORY, cfg: PIN_FIXTURE },
   'S-rah': { what: '展示「自動行高」頁上第一張虛擬捲動的表(第 4 張;釘選 + 自動行高)', story: RAH_STORY, cfg: null },
+  'S-eq': { what: '展示「大量資料」:每一列都一樣高(一萬列)', story: STORY, cfg: null, fixed: true },
   'S-fix': { what: '第一行夾具:固定列高、60 列、表身上限 300(沒有釘選;只跑外層由 React 改密度、同任務程式捲動再切密度那四趟)', story: FIXTURE_STORY, cfg: FIX_FIXTURE, fixed: true },
 }
 const DIRECTIONS = [['md', 'lg', '標準 → 寬鬆'], ['lg', 'md', '寬鬆 → 標準']]
 const HUG_TRIPS = [
   ...Object.keys(HUG_TABLES).filter((cell) => !HUG_TABLES[cell].fixed).flatMap((cell) => DIRECTIONS.map(([from, to, dir]) => ({ id: `${cell} ${dir}`, cell, from, to, readNow: false }))),
+  ...DIRECTIONS.map(([from, to, dir]) => ({ id: `S-eq ${dir}`, cell: 'S-eq', from, to, readNow: false })),
   ...DIRECTIONS.map(([from, to, dir]) => ({ id: `S-pin ${dir}(切完立刻讀版面)`, cell: 'S-pin', from, to, readNow: true })),
   // 外層由 React 改密度(2026-12-04 BL-181):夾具外層的 data-density 由 __tblPatch({ density }) 改 —— 與表格的列同一次 React 重畫
   // (產品用 React 狀態控制外層容器的密度就走這條)。固定列高 / 自動行高 / 釘選 × 兩個方向;修前(BL-180 錨點在觀察者收到屬性那一刻才記)
@@ -295,7 +299,7 @@ export function sabotageProblem(mode, trips) {
   return null
 }
 
-/** 破法 a 有沒有真的打到(純函式):每一趟捲動盒讀回的 overflow-anchor 都是 auto,而且四種表各至少一趟紅。 */
+/** 破法 a 有沒有真的打到(純函式):每一趟捲動盒讀回的 overflow-anchor 都是 auto,而且每種表各至少一趟紅。 */
 export function anchorSabotageProblem(hugTrips, status) {
   for (const t of hugTrips) if (t.sab?.mode !== 'a' || t.sab.anchor !== 'auto') return `${t.id} 那一趟表身的 overflow-anchor 讀回 ${t.sab?.anchor ?? '(讀不到)'},不是 auto —— 破法沒有裝上`
   const calm = Object.keys(HUG_TABLES).filter((cell) => !HUG_TRIPS.some((s) => s.cell === cell && status[s.id] === 'red'))
@@ -1086,10 +1090,10 @@ function selftestTable() {
   expect(typeof hugSabotageProblem(HUG_TRIPS.map((s) => ({ id: s.id, cell: s.cell, sab: null }))) === 'string', '破法 Z:讀不到破法狀態 應不成立')
   rows += 3
 
-  // 破法 a 有沒有打到:每一趟讀回 auto,四種表各至少一趟紅
+  // 破法 a 有沒有打到:每一趟讀回 auto,每種表各至少一趟紅
   const as = (anchor) => HUG_TRIPS.map((s) => ({ id: s.id, cell: s.cell, sab: { mode: 'a', anchor } }))
   const redExcept = (cell) => Object.fromEntries(HUG_TRIPS.map((s) => [s.id, s.cell === cell ? 'green' : 'red']))
-  expect(anchorSabotageProblem(as('auto'), redExcept(null)) === null, '破法 A:讀回 auto、四種表都紅 應成立')
+  expect(anchorSabotageProblem(as('auto'), redExcept(null)) === null, '破法 A:讀回 auto、每種表都紅 應成立')
   expect(typeof anchorSabotageProblem(as('none'), redExcept(null)) === 'string', '破法 A:讀回 none(破法沒裝上)應不成立')
   expect(typeof anchorSabotageProblem(as('auto'), redExcept('S-fix')) === 'string', '破法 A:S-fix 一趟都沒紅 應不成立')
   rows += 3
@@ -1167,10 +1171,10 @@ async function selftest() {
   if (floor) return instrumentExit([floor])
   if (!staticArg) requireFreshStorybookBuild(STATIC, SOURCES)
 
-  // (b) 真建置:現況必綠(固定列高五格 + 跟內容長十八趟),再各裝一種破法
+  // (b) 真建置:現況必綠(固定列高五格 + 跟內容長二十趟),再各裝一種破法
   //   x / y 只動「訂了密度屬性的觀察器」,跟內容長那幾趟走整頁 html 的 data-density,不受影響 → 只量固定列高五格;
-  //   a 只量跟內容長十八趟:四種表各至少一趟紅(哪幾趟紅不逐一點名:多推多少看表頭長高多少,方向與寫法不同都可能剛好落在容許差裡);
-  //   z 只量跟內容長十八趟:不斷言紅綠(理由見 blockSyntheticScrollInPage),只斷言沒有量不到、每一趟都攔到 ≥ 1 筆補發,十八趟結果照印。
+  //   a 只量跟內容長二十趟:每種表各至少一趟紅(哪幾趟紅不逐一點名:多推多少看表頭長高多少,方向與寫法不同都可能剛好落在容許差裡);
+  //   z 只量跟內容長二十趟:不斷言紅綠(理由見 blockSyntheticScrollInPage),只斷言沒有量不到、每一趟都攔到 ≥ 1 筆補發,二十趟結果照印。
   const GREEN = { M: 'green', C: 'green', D: 'green', E: 'green', S: 'green' }
   const HUG_GREEN = Object.fromEntries(HUG_IDS.map((id) => [id, 'green']))
   const runs = [
@@ -1191,11 +1195,11 @@ async function selftest() {
     const cellsOk = !want || sameStatus(verdict.status, want)
     const hugOk = !wantHug || wantHug === 'any' || sameHugStatus(hugVerdict.status, wantHug)
     if (!cellsOk || !hugOk) {
-      failures.push(`${name}:${cellsOk ? '' : `固定列高五格應 ${showStatus(want)},實得 ${showStatus(verdict.status)};`}${hugOk ? '' : `跟內容長十八趟應 ${showHugStatus(wantHug)},實得 ${showHugStatus(hugVerdict.status)}`}${reds.length ? `\n    ${reds.join('\n    ')}` : ''}${mode ? '' : '\n    基準不乾淨,對照組沒有意義'}`)
+      failures.push(`${name}:${cellsOk ? '' : `固定列高五格應 ${showStatus(want)},實得 ${showStatus(verdict.status)};`}${hugOk ? '' : `跟內容長二十趟應 ${showHugStatus(wantHug)},實得 ${showHugStatus(hugVerdict.status)}`}${reds.length ? `\n    ${reds.join('\n    ')}` : ''}${mode ? '' : '\n    基準不乾淨,對照組沒有意義'}`)
     } else if (hit) failures.push(`${name}:${hit}`)
     else {
       const how = mode === 'z' ? `;每一趟攔到補發的 scroll 事件:${hugTrips.map((t) => `${t.id} ${t.sab.blocked} 筆`).join('、')}`
-        : mode === 'a' ? `;四種表各至少一趟紅(共 ${reds.length} 筆)`
+        : mode === 'a' ? `;每種表各至少一趟紅(共 ${reds.length} 筆)`
         : mode ? `;標記到 ${trips[0].sab.observers} 個觀察器、${SABOTAGES[mode].red} 那一趟丟掉 ${trips.find((t) => t.cell === SABOTAGES[mode].red).sab.dropped} 筆紀錄` : ''
       say(`✓ ${name}:${want ? showStatus(verdict.status) : '(固定列高五格不受這個破法影響,不重量)'}${wantHug ? `\n    ${showHugStatus(hugVerdict.status)}` : ''}${how}${reds.length ? `\n    ${reds.join('\n    ')}` : ''}`)
     }
@@ -1211,7 +1215,7 @@ async function selftest() {
     console.error('❌ data-table-row-estimate-density selftest FAIL')
     return 1
   }
-  say('✅ data-table-row-estimate-density selftest PASS(判定表 + 原始碼規則式七個突變 + 機制層對照(不補發錨點列跑掉、補發留住;兩面假套件各紅)+ 現況五格與跟內容長十八趟綠 + 破法 X 只紅 C、Y 只紅 D、破法 Z 每一趟都攔到補發 + 破法 A 四種表各至少一趟紅 + 假建置走儀器失效出口)')
+  say('✅ data-table-row-estimate-density selftest PASS(判定表 + 原始碼規則式七個突變 + 機制層對照(不補發錨點列跑掉、補發留住;兩面假套件各紅)+ 現況五格與跟內容長二十趟綠 + 破法 X 只紅 C、Y 只紅 D、破法 Z 每一趟都攔到補發 + 破法 A 每種表各至少一趟紅 + 假建置走儀器失效出口)')
   return 0
 }
 
@@ -1226,7 +1230,7 @@ async function main() {
   const verdict = judge(trips)
   const hugVerdict = judgeHug(hugTrips)
   report(trips, verdict)
-  console.log('\n--- 跟內容長的虛擬表,捲到中段才切密度(S-hug / S-pin / S-rah)---')
+  console.log('\n--- 跟內容長的虛擬表,捲到中段才切密度(S-hug / S-pin / S-rah / S-eq / S-fix)---')
   reportHug(hugTrips, hugVerdict)
   if (rule.problem) console.log(`✗ [原始碼] ${PRODUCT_SOURCE}:${rule.problem}`)
   else console.log('✓ [原始碼] 密度觀察者在切密度那一刻記錨點;換算只用同一次訊號的錨點,scrollToOffset 之後緊接著補發 scroll 事件')
