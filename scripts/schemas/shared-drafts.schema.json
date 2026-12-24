@@ -279,7 +279,8 @@
               }
             },
             "split": {
-              "type": "object",
+              "description": "新處理的 token 分類。null = 分類量不到(只用指令改檔、讀不到檔名,changedRange 裡也沒有改到庫裡的檔;例:只交草稿的包),不當成 0,也不歸只讀",
+              "type": ["object", "null"],
               "additionalProperties": false,
               "required": [
                 "product",
