@@ -305,7 +305,7 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
   - 常駐區**自己開出來的浮層**(下拉清單、它的面板裡再開的下拉)也照常可捲:它 portal 到 body,認法同上面「框外事件的守衛」第 2 條(`lib/overlay-coexistence.ts` `useKeptOverlayShard`)。
   - 四家預設都鎖背景捲動:[Radix](https://www.radix-ui.com/primitives/docs/components/dialog) `modal` 預設 `true`、[MUI](https://mui.com/material-ui/api/modal/) `disableScrollLock` 預設 `false`、[Ant Design](https://ant.design/components/modal) `scrollLock` 預設 `true`、[Chakra UI v2](https://v2.chakra-ui.com/docs/components/modal/props) `blockScrollOnMount` 預設 `true`。
 - **`portalContainer`**:Content 預設傳送到 body;帶 transform 的容器(舞台)讓 `fixed` 定位以它為準,modal 與遮罩不會跑出舞台。寬高上限也以這個容器計算(四邊各 48,見「Viewport Inset」):舞台寬小於「檔位 + 96」時縮到「舞台寬 − 96」。
-  - **在 AppShell 裡的舞台 = `useAppShell().coexistence.portalContainer`**(AppShell 看得到的範圍扣掉並排中的 AI agent;常駐節點 = 同一個 `coexistence.persistentElements`;`../AppShell/app-shell.spec.md`「Dialog / Sheet / Popover 互動」)。例:AI agent 並排、定位框只剩 Main 最小寬 600 時,`md` 照原寬,`lg` / `xl` 都是 504【AI 推導,閘 W3 實量】。
+  - **在 AppShell 裡的舞台 = 並存定位框 `useAppShell().coexistence.portalContainer`**(範圍怎麼算住 `../AppShell/app-shell.spec.md`「Dialog / Sheet / Popover 互動」;常駐節點 = 同一個 `coexistence.persistentElements`)。例:AI agent 並排、定位框只剩 Main 最小寬 600 時,`md` 照原寬,`lg` / `xl` 都是 504【AI 推導,閘 W3 實量】。
   - story 的「模擬瀏覽器畫布」、產品的嵌入式畫布傳自己的容器。
 - **`maskContainer`**:並存遮罩預設與本體同一個容器、蓋住舞台;遮罩要蓋的宿主比本體置中的範圍大時(AppShell 外還有平台 App Bar → 宿主 = 整頁)另傳宿主的容器,本體照舊在 `portalContainer` 置中;AppShell 裡傳 `coexistence.maskContainer`。只在傳 `persistentElements` 時有作用。
   - 傳了之後遮罩**分兩段**:一段跟本體在同一個容器、在本體之下蓋舞台;舞台以外的宿主由傳到 `maskContainer` 的另一段蓋(讓出舞台那一塊,接縫對齊裝置像素)。兩段都只替常駐節點挖洞(`../../lib/overlay-coexistence.ts` `CoexistenceMask`,Dialog 與 FileViewer 共用)。

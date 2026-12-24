@@ -200,11 +200,7 @@ Popover（浮動容器，handle 展開 / 定位）
 - **讀屏照樣念得出「第幾項、共幾項」**:每一列都標 `aria-posinset` / `aria-setsize`。沒畫的列不在 DOM,瀏覽器自己算會念成「共 20 項」(WAI-ARIA 1.2:全部都在 DOM 時才可以不標,<https://www.w3.org/TR/wai-aria-1.2/#aria-setsize>)。選單以一個 `DropdownMenuGroup` 為一份。
 - **列要用本元件的列**:選單的列可以包一層自己的元件,裡面仍要是 `DropdownMenuItem` 這一族;同一種列(有沒有說明文字算兩種)當作一樣高,先估、畫出來再量。打字跳到項目靠 `children` 是字串或 `textValue`,包了自己的元件就把 `textValue` 一起傳出來。
 
-**為什麼是選用而不是一律開**:頁內搜尋找不到、測試要先捲動,是每一份清單都要付的代價,一般長度的清單換不到東西。參數名照 Cloudscape Select 的 `virtualScroll`(<https://raw.githubusercontent.com/cloudscape-design/components/main/src/dropdown/interfaces.ts>)。
-
-開與不開的實測時間 → `governance/planning/2026-12-13-bl481-component-performance.md`「長清單虛擬化」。
-
-閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` V-virtual 四列(對照:不開 → 每一列都在 DOM)。
+**為什麼是選用而不是一律開**:頁內搜尋找不到、測試要先捲動,是每一份清單都要付的代價,一般長度的清單換不到東西。參數名照 Cloudscape Select 的 `virtualScroll`(<https://raw.githubusercontent.com/cloudscape-design/components/main/src/dropdown/interfaces.ts>)。開與不開的實測時間 → `governance/planning/2026-12-13-bl481-component-performance.md`「長清單虛擬化」。閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` V-virtual 四列(對照:不開 → 每一列都在 DOM)。
 
 ## 遠端搜尋(`filterOption` / `onSearchChange`,2026-09-08 user 拍板「併」(原話開頭逐字「併，然後把所有 select menu 相關問題全部追根究底按著我們的結論處理完」,對話紀錄 b1e3fe19 第 103374 行;題目見 `governance/planning/2026-09-06-focus-and-drag-remediation.md`「AD36 第二批」);2026-09-09 抓資料中清舊清單 = user 原話「遠端搜尋時清掉舊選項，我覺得可以」,登記簿 UD-H14)
 
@@ -214,10 +210,9 @@ Popover（浮動容器，handle 展開 / 定位）
 | 一次全部載好,產品自己決定怎麼比(例:打國碼「jp」也找得到日本)| 完整 `options`,`filterOption={(option, search) => 留不留}` | 本機:函式回 `true` 的留下。`search` 已去頭尾空白、大小寫照打的;還沒打字不呼叫。其餘跟第一列一樣(順序、全選、兩種搜尋框位置、`virtualScroll`),不是遠端搜尋 |
 | 每打一個字問伺服器 | `filterOption={false}`,`onSearchChange` 回呼裡抓資料(清空也會回呼)、切 `optionsLoading` | 伺服器:回什麼列什麼,不再被新的字二次過濾 —— 本機過濾會把伺服器用別名命中的結果藏掉 |
 
-- 過濾規則只住本元件,產品不自己先過濾一次;要換比對就給函式。Select / Combobox / PeoplePicker 同名轉發這三個參數。搜尋字在觸發欄位的那幾種,另把字以受控 `search` 交進來,清單才分得出「關鍵字空」與「抓資料中」。
+- 過濾規則只住本元件,產品不自己先過濾一次;要換比對就給函式。Select / Combobox / PeoplePicker 同名轉發這三個參數;字由誰持有見「誰持有關鍵字、誰清」。
 - **比對函式**(user 2026-12-24 原話「照你建議，但消費者應該可以合理自訂義搜尋邏輯？」;不另開參數):
-  - 收到的是產品給的那一項:Select / Combobox / SelectMenu 是選項,PeoplePicker 是 `people` 裡那一位(可以比員工編號)。DS 自己加的列(「不限」、建立新選項)不交給它。只決定留不留,不改順序。寫得進 `description` 的字先寫進去(預設就比得到,使用者也看得出為什麼列出這一項);函式留給不適合寫在畫面上的代碼與別名(AI 推導)。
-  - 同名先例:Ant Design Select `filterOption`(布林或函式,參數順序是打的字、選項,<https://ant.design/components/select>)、react-select `filterOption`(函式或 `null`,參數順序是選項、打的字,<https://github.com/JedWatson/react-select/blob/master/packages/react-select/src/Select.tsx>)。DS 照 react-select 的順序,跟 `Array.filter` 一樣先收那一項(AI 推導)。
+  - 先收產品給的那一項、再收打的字(順序同 `Array.filter`;AI 推導):Select / Combobox / SelectMenu 是選項,PeoplePicker 是 `people` 裡那一位(可以比員工編號)。DS 自己加的列(「不限」、建立新選項)不交給它。只決定留不留,不改順序。寫得進 `description` 的字先寫進去(預設就比得到,使用者也看得出為什麼列出這一項);函式留給不適合寫在畫面上的代碼與別名(AI 推導)。
 - 預設只比看得到的字:選項的 `value` 不比 —— 打到看不見的代碼會列出找不到原因的選項。字母不必相連的比對只留給指令面板(`../Command/command.spec.md`),那裡找的是記得一半的指令名。
 
 **遠端模式的清單狀態機**(SSOT = `select-menu.tsx` 的 `visibleOptions`;三個消費者不另定義):
@@ -230,20 +225,16 @@ Popover（浮動容器，handle 展開 / 定位）
 | 非空 | false | `options`(伺服器結果) | 0 筆 → 「沒有選項」(`emptyText`) |
 | 空或非空 | false,帶 `optionsError` | 關鍵字空而且有給 `suggestions` → 照列;其餘不顯示 `options` | 「選項載入失敗，請重試」(見「載入失敗」) |
 
-**為什麼抓資料中清掉舊選項**(user 原話在本段標題):遠端結果跟舊關鍵字綁在一起,新關鍵字下舊清單是假結果;本機過濾沒有這個問題,舊選項照留。由 DS 在 SelectMenu 內做,產品不必自己 `setOptions([])`。**遠端搜尋沒有全選**:清單永遠是部分選項,「全部」語意不成立。
-
-機械閘:`scripts/gates/browser/menu-message-row-invariant.mjs` M8 / M10 / M11。
+**為什麼抓資料中清掉舊選項**(user 原話在本段標題):遠端結果跟舊關鍵字綁在一起,新關鍵字下舊清單是假結果;本機過濾沒有這個問題,舊選項照留。由 DS 在 SelectMenu 內做,產品不必自己 `setOptions([])`。**遠端搜尋沒有全選**:清單永遠是部分選項,「全部」語意不成立。機械閘:`scripts/gates/browser/menu-message-row-invariant.mjs` M8 / M10 / M11。
 
 ## Suggestions(建議群組)
 
-遠端搜尋還沒打字時,選單不該是空的 —— 給一份**建議**(最近用過 / 常用 / 伺服器先給幾筆),consumer 傳 `suggestions`(`SelectMenuOption[]`;Select / Combobox 同名、型別走各自 extends 的 option schema,PeoplePicker 傳 `PersonValue[]` 自動轉)。何時列建議、何時換成載入列或提示列,照「遠端搜尋」的狀態表。
+遠端搜尋還沒打字時,選單不該是空的 —— 給一份**建議**(最近用過 / 常用 / 伺服器先給幾筆),consumer 傳 `suggestions`(`SelectMenuOption[]`;Select / Combobox 同名、型別走各自 extends 的 option schema,PeoplePicker 傳 `PersonValue[]` 自動轉)。何時列建議、何時換成載入列或提示列,照「遠端搜尋」的狀態表;清掉關鍵字時建議自己回來,不必重抓(DS 保存 `suggestions`)。
 
 **根本原則(user 2026-09-09 原話)**:「若提供的選項並非全部而是部分選項，且只有一個群組，那需要有群組標題名叫Suggestion之類的，原則是要讓使用者明確知道實際上所有的選項不只選單上的內容，若消費者要自行客製化此選單也應基於此根本理念去客製化」。落地:
 
 - **預設版型 = 一個群組 + 標題「建議」**(`suggestionsLabel`,可覆寫):沒填 `group` 的建議項目由 DS 自動包成有標題的群組。
 - **消費者自訂**:在建議項目上填 `group` + `groups`(「最近指派」「同團隊」)→ 每組都有標題;沒填 group 的仍歸「建議」。**不存在「沒有標題的部分清單」**:遠端模式關鍵字空時列出的任何東西(含沒給 `suggestions` 時退回的 `options`)都加標題。
-- 沒給建議、`options` 也空、也沒在載入:一列「輸入關鍵字搜尋」(`searchHintText`,可覆寫),**不是**「沒有選項」(文案為 AI 建議、user 未逐字拍板;判準原話住「Empty state」文案段)。
-- 清掉關鍵字 → 建議回來,不需重抓(DS 保存 `suggestions`)。
 - **為什麼叫 `suggestions`**:DS 內 `default*` 是非受控初始值(`defaultValue` / `defaultOpen`),沿用 react-select 的 `defaultOptions`(<https://github.com/JedWatson/react-select/blob/master/packages/react-select/src/useAsync.ts>)會同字異義;沿用 `options`、只加標題的話,關鍵字清空後產品得自己把 `options` 換回建議。
 - 從建議選的值:Select / Combobox / PeoplePicker 回查 label 時同時查 `options` 與 `suggestions`(`select.tsx` `selectedOpt` / `combobox.tsx` `items` / `people-picker.tsx` `directory`)。
 - 本機過濾(`filterOption` 預設 true)忽略 `suggestions`:完整清單不需要建議;要「Recent / All」分區用 `groups`(見「分組」)。
@@ -258,7 +249,7 @@ Popover（浮動容器，handle 展開 / 定位）
 - **沒有任何最小高度**:0 筆與 1 筆一樣高,不撐 3 列
 - 不放圖示、**不用 `Empty` 元件**:Empty 是頁面 / 區塊層級「有解釋、可帶圖示與動作」的空狀態(`../Empty/empty.spec.md`「何時用」);選單裡的 0 筆只是一句提示
 
-**文案(三態;user 原話(逐字)2026-09-08「確保消費端可覆寫即可，目前可以一致「No option」之類的文案」〔UD-H13〕、2026-09-09「總之，只有實際上真的沒有任何選項可以選的時候才會顯示沒有結果的狀態」〔UD-H14〕,對話紀錄 b1e3fe19;三句字樣由 AI 擬)**:一句到底、consumer 可覆寫。
+**文案(載入失敗那一句住「載入失敗」;其餘三句:user 原話(逐字)2026-09-08「確保消費端可覆寫即可，目前可以一致「No option」之類的文案」〔UD-H13〕、2026-09-09「總之，只有實際上真的沒有任何選項可以選的時候才會顯示沒有結果的狀態」〔UD-H14〕,對話紀錄 b1e3fe19;三句字樣由 AI 擬)**:一句到底、consumer 可覆寫。
 - **「沒有選項」**(`emptyText`,對應 No options;PeoplePicker 預設「沒有人員」,`../PeoplePicker/people-picker.spec.md`「搜尋」):**只在真的沒有任何可選時** —— 本機過濾無結果、打開就沒選項、或遠端回傳空(關鍵字非空且沒在載入)。
 - **「載入選項中」**(`loadingText`):`optionsLoading` 且清單裡沒有可顯示選項(見「Loading」)。
 - **「輸入關鍵字搜尋」**(`searchHintText`):遠端搜尋、關鍵字空、沒有建議也沒在載入(見「Suggestions」)。
@@ -273,8 +264,8 @@ Popover（浮動容器，handle 展開 / 定位）
 | `optionsLoading`(SelectMenu;Select / Combobox / PeoplePicker 同名轉發) | **選項清單**在抓 | **只在選單內**:清單裡沒有任何可顯示的選項時,Empty 槽渲 `<CommandLoading label={loadingText} />`,一列訊息、前綴轉圈;listbox 帶 `aria-busy`。**觸發點 / 搜尋列不轉圈** | 本 spec |
 | `loading`(Select / Combobox / PeoplePicker;SelectMenu 沒有) | **這個值**在讀取 / 驗證 / 儲存 | 觸發點右側、ChevronDown 左邊轉圈 + 觸發點 `aria-busy`;選單照常可開可選 | `../Field/field-controls.spec.md`「Loading state」 |
 
-- **載入列**:轉圈 = 列圖示尺寸(`ICON_SIZE[size]`:sm/md 16、lg 20),文字 `loadingText` 預設「載入選項中」、可覆寫;`role="status"` 直接播報;列高同「Empty state」(md 48px = 8 + 32 + 8),**不經 Empty**(`../Empty/empty.spec.md`「禁止事項」)。
-- **清單裡已經有選項時**:本機過濾照樣顯示、選單不關、沒有任何轉圈;遠端搜尋抓資料中舊選項不顯示,所以載入列必然可見(見「遠端搜尋」)。
+- **載入列**:轉圈 = 列圖示尺寸(`ICON_SIZE[size]`:sm/md 16、lg 20),文字 `loadingText` 預設「載入選項中」、可覆寫;`role="status"` 直接播報;列高同「Empty state」(md 48px = 8 + 32 + 8),**不經 Empty**(不用 `Empty` 元件,`../Empty/empty.spec.md`「禁止事項」)。
+- **清單裡已經有選項時**:本機過濾照樣顯示、選單不關、沒有任何轉圈;遠端搜尋照「遠端搜尋」的狀態表。
 - **為什麼拆成兩個字**:用同一個 `loading` 表達兩件事,同一時刻會出現兩顆轉圈;`loading` 在 Field 家族早已是「這個值」的意思,選項載入才改名 `optionsLoading`。user 2026-09-09 原話:「Props改名照你建議，確保符合我們一致的設計語言且不違背世界級的設計即可」。
 
 ## 載入失敗(`optionsError`)→ `select-menu-load-error.spec.md`(獨立 SSOT)
@@ -283,17 +274,10 @@ Popover（浮動容器，handle 展開 / 定位）
 
 ## 禁止事項
 
-- ❌ 欄位觸發卻直接在 JSX 用 `<SelectMenu>`(見「何時用」)
+- ❌ 各段已經寫明的:欄位觸發卻直接用 `<SelectMenu>`(「何時用」)、`footer` 放提交按鈕(「架構」)、超過 50 個選項不開搜尋(「何時開搜尋」)、部分選項的清單不加群組標題(「Suggestions」)、用觸發點或搜尋列的轉圈表達「選項在抓」(「Loading」)、遠端搜尋還沒打字就寫「沒有選項」(「Empty state」)
 - ❌ 跳過 SelectMenu 自建 Popover + Command 組合——會漂移出共用 layout 與 item-layout 規則(2026-12-03 前行事曆「來源」就是這樣手拼的,列內距 16 跟 SelectMenu 的 12 不同)
 - ❌ 不搭配 trigger 使用——SelectMenu 是浮層，一定需要觸發元件(欄位或按鈕)
-- ❌ `footer` 放提交按鈕(套用 / 儲存)——見「架構」
-- ❌ 超過 50 個選項不開搜尋(見「何時開搜尋」)
-- ❌ 分組少於 2 組——分組本身是視覺成本,只有一組等於沒分組。例外三種:
-  - **部分選項的建議清單**,一組也必有標題(見「Suggestions」);沒接搜尋的本機建議清單同理,標題用 `groups` 給(例:Calendar 側欄的＋)
-  - **建立列**、**「不限」列**各自成一組、沒有標題,只為了自動分隔線跟選項隔開
-- ❌ 遠端搜尋關鍵字空時只列部分選項卻不加群組標題——使用者會以為選項只有這些
-- ❌ 用觸發點 / 搜尋列的轉圈表達「選項在抓」——那顆轉圈是「這個值在處理」(見「Loading」)
-- ❌ 遠端搜尋還沒打字就顯示「沒有選項」——要嘛建議、要嘛載入列、要嘛「輸入關鍵字搜尋」
+- ❌ 分組少於 2 組——分組本身是視覺成本,只有一組等於沒分組。例外:**部分選項的建議清單**,一組也必有標題(見「Suggestions」;沒接搜尋的本機建議清單同理,標題用 `groups` 給,例:Calendar 側欄的＋沒接搜尋時);**建立列**、**「不限」列**各自成一組、沒有標題,只為了自動分隔線跟選項隔開
 
 ## 邊界案例
 
@@ -304,7 +288,6 @@ Popover（浮動容器，handle 展開 / 定位）
   - 滑鼠從可選項移到停用項(兩種都算)→ 沒有任何一項反白、`Enter` 不選(與 DropdownMenu 一致;owner `../Command/command.spec.md`「邊界案例」「滑鼠移到停用項上:清掉反白」,BL-134)。
 - **Disabled trigger**:由 Select / Combobox / PeoplePicker 的 `disabled` 管,本元件不另外停用觸發點。
 - **列高**跟 `MenuItem`(sm / md / lg,隨密度),**深色模式**跟 Popover / MenuItem 的語意 token,本元件都不另訂。
-- **大量選項(> 100)**:先靠搜尋或遠端搜尋收斂;真的上千個、開得慢 → `virtualScroll`(見「長清單只畫看得到的列」)。
 
 ## 為何無 ColorMatrix
 
@@ -385,13 +368,13 @@ SelectMenu 是 **composite**(觸發點 + 搜尋框 + 捲動清單 + 浮動面),�
 - Space(menu 開啟 + **多選、不可打字**)— **勾選 / 取消反白的那一項**,與 Enter 相同,清單不收起;焦點在全選按鈕時是按那顆按鈕(2026-12-22)
 - Enter / Space(focus 在全選按鈕,或 `footer` 放的按鈕)— 按那一顆按鈕,不會動到反白的那一項(閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` `E-menu-footer-enter`)
 - Tab(清單寫著「選項載入失敗，請重試」)— 先到「重試」,見「載入失敗」
-- Tab / Shift+Tab(menu 開啟 + **單選**)— **選定反白那一項** → **收起** → 焦點落到**觸發欄位的下一個 / 上一個**可 Tab 元素,也就是選單關著時從觸發欄位按會到的同一格(往下、開了 `clearable` 而且有值時,就是清除 ×;這一下 Tab 剛選定的也算有值)
+- Tab / Shift+Tab(menu 開啟 + **單選**)— **選定反白那一項** → **收起** → 焦點落到**觸發欄位的下一個 / 上一個**可 Tab 元素,也就是選單關著時從觸發欄位按會到的同一格(往下、開了 `clearable` 而且有值時,就是清除 ×;這一下 Tab 剛選定的也算有值)。收起時不回觸發欄位:`onCloseAutoFocus` 擋掉 Radix 還焦點那一步
   - 反白的已是目前值 → 不重發 `onValueChange`;反白在建立列、或沒有反白 → 只收起(Tab 不替使用者建立新選項)
   - 觸發欄位在對話框 / 小面板(`role="dialog"`)裡 → 只在那一層裡走、到邊緣繞回(`../Popover/popover.spec.md`「A11y 預設」);頁面上已經沒有下一格 → 焦點留在觸發欄位(「下一格」與選單同一份 `../../lib/focus-after-trigger.ts`)
 - Tab / Shift+Tab(menu 開啟 + **多選**)— **行為不變:Tab 在面板裡繞圈**(浮層內搜尋框(有的話)→ 清單捲動區(選項多到要捲動時才是一格)→ 底部的按鈕(全選、`footer`,有的話)→ 回到第一格);選項不是 Tab 的一格,用方向鍵走。離開面板用 `Esc` 或點外面。理由:面板裡有搜尋框和按鈕、焦點會進到面板,是對話框型的彈出
   - 焦點停在開啟時的程式落點(清單 `[cmdk-list]`,tabIndex -1)時也一樣留在面板裡
   - 搜尋框在觸發欄位內(`searchIn='trigger'`)時焦點不在面板裡,Tab 照頁面順序走:觸發欄位後面還有可 Tab 的元素 → 走到那裡、面板隨之關;觸發欄位已是頁面最後一格 → 走進掛在 body 最後的浮層,在裡面繞圈(清單型的標準形狀另案,待辦總帳 OE27)
-- Esc — 關閉(一次只關最內層)
+- Esc — 關閉(一次只關最內層),焦點回觸發欄位
 
 `Backspace`,**關鍵字空白時** — **等於按「最後一個值」的 ×**;還有關鍵字時只刪字(2026-10-07,待辦總帳 K1;user 2026-10-06「可以跟」= 跟 MUI(<https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/useAutocomplete/useAutocomplete.js#L1096-L1118>)/ rc-select(<https://github.com/react-component/select/blob/59dd34ad6e216a3935fa2b5c50521cd3f0448567/src/BaseSelect/index.tsx#L503-L530>)/ react-select(<https://github.com/JedWatson/react-select/blob/052e864b4990a67c4ee416851c34d1eb7b58267b/packages/react-select/src/Select.tsx#L1597-L1610>)三家)。先看焦點在哪,再看欄位:
 
@@ -436,11 +419,11 @@ SelectMenu 是 **composite**(觸發點 + 搜尋框 + 捲動清單 + 浮動面),�
 - Combobox「+N」浮出清單裡的 Tag × 與卡片本身:它是隱藏的那幾個 Tag,只是掛在另一個 portal(卡片上掛同一支判準,`onContentMouseDown`)。按卡片本身**選單也不關、關鍵字不動**。卡片裡的名片頭像另開的名片(ProfileCard)是別的控件:焦點照原生,但按它同樣不關選單。
 - 搜尋框在觸發欄位內時,浮層底部的按鈕。
 
-**例外:搜尋框在浮層內**(對話框型)時,浮層裡的真控件照原生拿焦點 —— 底部的按鈕、列上的按鈕與搜尋框在同一個 Tab 序上。
+**例外:搜尋框在浮層內**(對話框型)時,浮層裡的真控件照原生拿焦點 —— 底部的按鈕、「重試」與搜尋框在同一個 Tab 序上。
 
 **觸發欄位的開關只認按在觸發欄位 DOM 裡的 click**(2026-10-01,AI 推導):名片、「+N」浮出清單掛在 body 的另一層,按在上面的 click 照 React 元件樹冒到觸發欄位(<https://github.com/reactjs/react.dev/blob/75ef18a9172e4c100b5d5650ae14c395c5c8ef42/src/content/reference/react-dom/createPortal.md#L61>),但那不是點欄位。所以只有 click 的 target 在觸發欄位 DOM 裡時才開關選單(`select-menu.tsx` `handleTriggerClick` / `handlePopoverOpenChange`;Select / Combobox / PeoplePicker 都經這裡)。
 
-- **兩個方向同一條**:開著時按名片 / 「+N」卡片不關選單、關鍵字不動;關著時按它們也不打開選單。
+- 關著時按名片、「+N」卡片,也不打開選單。
 - **不擋事件**:只讓這一次開關不生效,click 照常往上冒,觸發欄位的祖先(例:DataTable 儲存格)收得到,卡片裡連結的預設動作也在。
 - 焦點不在這條管:按名片空白處,焦點照原生落到 body。
 - **按在觸發欄位 DOM 裡的 click,開著時關不關**:照 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」一(判準 `../../lib/pointer-press.ts` `fieldClickToggles`);欄位內搜尋框本身也照這條。
@@ -460,8 +443,7 @@ SelectMenu 是 **composite**(觸發點 + 搜尋框 + 捲動清單 + 浮動面),�
 
 | 按下的東西 | 浮層內 × 多選 | 觸發欄位內 × 多選 | 觸發欄位內 × 單選 | 不可打字 |
 |---|---|---|---|---|
-| 欄位上的 Tag ×(滑鼠,浮層開著;可打字時已打了關鍵字) | 移除該項;焦點留在浮層內搜尋框、關鍵字不動、浮層不關 | 移除該項;焦點留在欄位內搜尋框、關鍵字不動、浮層不關 | —(單選沒有 Tag) | 照原生:焦點到那顆 ×,移除後交給下一顆 × → 前一顆 → 觸發欄位 |
-| 「+N」浮出清單裡的 Tag ×(滑鼠;浮層開著、已打了關鍵字) | 同上一列:移除該項;焦點留在浮層內搜尋框、關鍵字不動、浮層不關 | 同上一列:焦點留在欄位內搜尋框 | —(單選沒有 Tag) | 照原生:焦點到那顆 ×,移除後交回觸發欄位(卡片裡的 × 不在欄位的 Tag 接力序上);不掉到 body |
+| 欄位上的 Tag ×、「+N」浮出清單裡的 Tag ×(滑鼠,浮層開著;可打字時已打了關鍵字) | 移除該項;焦點留在浮層內搜尋框、關鍵字不動、浮層不關 | 移除該項;焦點留在欄位內搜尋框、關鍵字不動、浮層不關 | —(單選沒有 Tag) | 照原生:焦點到那顆 ×。移除後,欄位上的交給下一顆 × → 前一顆 → 觸發欄位;「+N」卡片裡的交回觸發欄位(它不在欄位的 Tag 接力序上),不掉到 body |
 | footer 的全選 / 取消全選(滑鼠) | 照原生:焦點移到那顆鈕(面板 Tab 序上,見上方例外) | 焦點留在欄位內搜尋框,接著打的字直接進去 | —(單選沒有全選) | 照原生:焦點移到那顆鈕 |
 | 一鍵清空 ×(滑鼠,浮層開著) | 清空(值與關鍵字);焦點留在浮層內搜尋框 | 清空(值與關鍵字);焦點留在欄位內搜尋框 | 清空(值與關鍵字)、**收起**;焦點回觸發欄位 | 照原生:焦點到 ×,清空後交回觸發欄位;單選收起、多選不收 |
 | Tag ×(鍵盤,浮層關著、Tab 走到 ×) | 下一顆 × → 前一顆 → 觸發欄位(`../Combobox/combobox.spec.md`「Tag 操作」) | 下一顆 × → 前一顆 → 欄位內搜尋框 | — | 同浮層內 |
@@ -480,9 +462,7 @@ SelectMenu 是 **composite**(觸發點 + 搜尋框 + 捲動清單 + 浮動面),�
 
 焦點被 modal 停到外框上也不算「互動過外面」:Dialog / Sheet 裡的可搜尋 Select 選定後,搜尋框隨收起卸載、FocusScope 把焦點停到對話框外框 —— 那是焦點掉了,由 `../../lib/overlay-focus-return.ts` `returnFocusToOpener` 還給觸發欄位(閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-select-pick-in-dialog)。
 
-**收起後焦點回觸發點的長相**:指標收起(滑鼠點選項、點觸發欄位)→ 還焦點時明說 `focusVisible: false`,不畫鍵盤框;鍵盤收起(`Enter` / `Esc`)→ 照瀏覽器規則(Button 觸發畫框、Field 家族觸發只有邊框轉色)。例外:欄位內搜尋框握著焦點、框裡沒字時點欄位收起,焦點本來就留在搜尋框、不必還(框裡有字時點欄位不收)。原因、寫法與瀏覽器限制見 `../Command/command.spec.md`「A11y 預設」。
-
-選完 / `Esc` 關閉時焦點回觸發欄位;**單選按 Tab 收起時焦點走到下一格、不回 trigger**(由 `onCloseAutoFocus` 擋掉 Radix 還焦點那一步,否則關閉動畫結束後會把焦點搶回來)。
+**收起後焦點回觸發點的長相**:指標收起(滑鼠點選項、點觸發欄位)→ 還焦點時明說 `focusVisible: false`,不畫鍵盤框;鍵盤收起(`Enter` / `Esc`)→ 照瀏覽器規則(Button 觸發畫框、Field 家族觸發只有邊框轉色)。例外:多選的欄位內搜尋框握著焦點、框裡沒字時點欄位收起,焦點本來就留在搜尋框、不必還(框裡有字時點欄位不收)。原因、寫法與瀏覽器限制見 `../Command/command.spec.md`「A11y 預設」。
 
 **焦點所在的那個搜尋框必須帶 `aria-activedescendant`,指向目前反白選項的 id**(兩種位置都一樣;2026-09-30 user 同意「其他部分我覺得”可以”」):少了它,讀屏在打開、打字過濾時念不到反白項。清單 0 筆、沒有反白、浮層關閉時不寫 —— id 必須指向 DOM 裡真的存在的節點。
 

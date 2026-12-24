@@ -206,3 +206,9 @@ user 原話(2026-09-09):「只有實際上真的沒有任何選項可以選的�
 規則留在 `select-menu.spec.md`「元件封裝慣例例外說明(稽核第 9 維)」。
 
 SelectMenu 是 **composite**(Popover trigger + Command search + 滾動 MenuItem list + 浮動 surface),純 declarative API。**套 `forwardRef` 簽名但 ref 不附著、無 `...props` spread**(DS 元件結構統一 forwardRef + displayName,`ds-canonical/rules/ui-development.md`「結構」;`select-menu.tsx#SelectMenu` 上方的 rationale)([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/content/docs/%28root%29/tailwind-v4.mdx#L13)、[來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/select.tsx#L8-L11)):
+
+## 比對函式的外部對照(2026-12-24)
+
+規則留在 `select-menu.spec.md`「遠端搜尋」。
+
+- 同名先例:Ant Design Select `filterOption`(布林或函式,參數順序是打的字、選項,<https://ant.design/components/select>)、react-select `filterOption`(函式或 `null`,參數順序是選項、打的字,<https://github.com/JedWatson/react-select/blob/master/packages/react-select/src/Select.tsx>)。DS 照 react-select 的順序,跟 `Array.filter` 一樣先收那一項(AI 推導)。

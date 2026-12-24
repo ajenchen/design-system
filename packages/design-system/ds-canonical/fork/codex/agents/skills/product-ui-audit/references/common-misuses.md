@@ -14,7 +14,7 @@
 | 刪除確認的最後一顆只寫 `variant="primary"` | `<Button variant="primary" danger>確定刪除</Button>`,取消用 `tertiary` | `button.spec.md`「danger prop — 語意意圖」 |
 | 滑過才出現的一句提示用 `Popover` | `Tooltip`;要點開、裡面有東西可操作才用 `Popover` | `tooltip.spec.md`「何時用」 |
 | 載入中用 `Empty` | 知道版面長相用 `Skeleton`;不知道用 `CircularProgress`,整頁載入時外面包有名稱的 `role="status"` | `skeleton.spec.md`「Skeleton vs CircularProgress」 |
-| 載入失敗用 `Empty` | `<Alert variant="error">` 加重試按鈕 | `empty.spec.md`「何時不用」 |
+| 頁面裡的一區載入失敗用 `Empty` | `<Alert variant="error">` 加重試按鈕(整頁都載入不出來才用 `Empty`,附重新載入)| `empty.spec.md`「何時不用」 |
 | 不知道進度卻給 `ProgressBar` 一個假的數字 | `<CircularProgress>` 不傳 `value` | `progress-bar.spec.md`「何時不用」 |
 | 明明知道 45% 卻讓整個區塊只轉圈 | `<ProgressBar value={45} affix="value" />`;行內小空間用 `<CircularProgress value={45} affix="value" />` | `progress-bar.spec.md`「何時用」 |
 | 分頁裡放動作(「登出」做成一個分頁) | 動作放 `DropdownMenu` 或獨立按鈕;分頁只切換並列的內容 | `tabs.spec.md`「何時用」 |

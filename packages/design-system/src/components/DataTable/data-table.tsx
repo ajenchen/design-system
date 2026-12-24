@@ -2453,8 +2453,7 @@ function DataTableInner<TData extends RowData>(
   React.useLayoutEffect(() => { rangeAnchorRef.current = rangeAnchor }, [rangeAnchor])
   // 焦點在不在格線區(根節點 / 格內 / 浮層編輯器)—— 格游標框只在 true 時畫,位置由 selectedCellId 保留(見根節點 onFocus)
   const [gridHasFocus, setGridHasFocus] = React.useState(false)
-  // 2026-05-12 click-outside(**出處:程式既有行為 / user 原話查無,AI 判讀**):這段原本引「user 抓『選完 range 後點任何地方該清掉 / 選 cell 後點別處該取消』」,
-  // 2026-11-03 查無原文(05-12 當天沒有任何 user 訊息紀錄留存),不當 user 定案;規格 data-table.spec.md「試算表模式」同一條標【待確認】。
+  // 滑鼠按在本表以外 → 游標與區間一起清掉(user 2026-12-23 看過圖後選「取消」;原話與規則住 data-table.spec.md「試算表模式」)。
   // pointerdown 落在 table outer 外
   //  → clear selection + range。內 cell click 由 onClick 自處理(不衝突)。
   // 「外」= **本表**的外框以外(2026-11-03,n2 同族掃 / 交接稽核 G-18):修前寫成 `!target.closest('[data-data-table-outer]')`,
