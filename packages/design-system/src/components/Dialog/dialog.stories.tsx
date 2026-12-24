@@ -575,7 +575,7 @@ export const LargeWithTable = {
 // 右欄寬 288(w-72)= WM 工作項詳情同一欄寬。留言會增加 → 預設高度 fill(spec「高度軸」判準)。
 // 送出鈕在留言空白時停用:同 FileViewer 展示「評論側欄」的送出鈕(file-viewer.stories.tsx)。
 // 標題列的操作(actions slot,dialog.spec.md「Header actions slot」):操作對象是對話框承載的這筆任務本身 —— 上一筆 / 下一筆 / ⋮。
-// DS 自動在操作與內建 × 之間放分隔線(action-bar.spec.md「五、分隔線規則」第 3 條);按鈕 = `variant="text" iconOnly`(action-bar「溢出按鈕一律最低視覺重量」)。
+// DS 自動在操作與內建 × 之間放分隔線(action-bar.spec.md「五、分隔線規則」第 3 條);按鈕 = `variant="text" iconOnly`(action-bar.spec.md「六、溢出選單」)。
 // 換筆時標題、兩欄內容與留言一起換,兩欄捲回頂端(key);留言草稿跟著各自那一筆,切走再回來還在。到頭到尾時停用。
 const DETAIL_TASKS = [
   {

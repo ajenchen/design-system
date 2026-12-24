@@ -849,7 +849,7 @@
         {
           "kind": "hook",
           "ref": "check_consumer_app_invariants.sh##   C37 「更多」鈕畫了框",
-          "note": "只有三點圖示的「更多」鈕明寫 primary / secondary / tertiary(規格一律無框;沒寫 variant、有字的不擋;BL-997)"
+          "note": "只有三點圖示的「更多」鈕明寫 primary / secondary / tertiary(規格預設無框;沒寫 variant、有字的、寫了理由的不擋;BL-997)"
         },
         {
           "kind": "step",
