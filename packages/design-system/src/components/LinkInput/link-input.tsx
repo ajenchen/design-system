@@ -376,6 +376,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // 否則 mode 於 render 間切換 view↔edit 會改變 hook 呼叫數 → React #310 crash
     // (同 beta.76 Combobox 同款修法;僅搬位置,hook 邏輯不變)。
     const [editing, setEditing] = React.useState(false)
+    const [leaving, setLeaving] = React.useState(false) // 送出後等焦點落定的那一下:輸入框先不卸載
     const [localValue, setLocalValue] = React.useState(value ?? '')
     const [localError, setLocalError] = React.useState(false)
     // 指標按著時離開的:紅框與說明等這一下按完才出現(link-input.spec.md「驗證」第 1 點 = form-validation.spec.md 規則 2;同表單 hook、字數上限)。當場出現的話,
@@ -494,7 +495,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     }
 
     const hasValidValue = !!value && toWebUrl(value) != null
-    const showLink = isEditable && hasValidValue && !editing && !localError
+    const showLink = isEditable && hasValidValue && !editing && !leaving && !localError
     const error = fieldInvalid || errorShown
 
     const handleEdit = () => {
@@ -520,10 +521,12 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
       const webUrl = toWebUrl(trimmed)
       if (webUrl) {
         setLocalError(false)
-        // 滑鼠 / Tab 去下一欄:輸入框等焦點落定才卸載(lib/focus-landing.ts);原本是空欄、不算編輯中的,也要先撐住
-        setEditing(!!next)
+        // 滑鼠 / Tab 去下一欄:輸入框等焦點落定才卸載(lib/focus-landing.ts)。不借 editing 撐:空欄打的字不算編輯中,借了再關掉
+        // 會把框換回目前的值,產品晚換值或不收時打的字就不見了(2026-12-24)
+        setEditing(false)
+        setLeaving(!!next)
         onChange?.(webUrl)
-        afterFocusLands(next, () => setEditing(false))
+        afterFocusLands(next, () => setLeaving(false))
         return true
       }
       setLocalError(true)
