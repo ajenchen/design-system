@@ -40235,16 +40235,16 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/storybook-config/addons/ui-flow/flow.css:341",
-              "anchor": "A counter-scaled title stops at the edge of its frame too"
+              "at": "packages/storybook-config/addons/ui-flow/flow.css:323",
+              "anchor": "The row is as wide as its frame on screen."
             },
             {
-              "at": "packages/storybook-config/ui-flow-tools/check-canvas.mjs:200",
-              "anchor": "看全圖時，畫面右邊還有位置，標題就不能截短"
+              "at": "packages/storybook-config/ui-flow-tools/check-canvas.mjs:201",
+              "anchor": "標題放得下就整個看得到，放不下才截短，滑過有全文"
             },
             {
               "at": "packages/storybook-config/addons/ui-flow/viewport.ts:280",
-              "anchor": "A title keeps its size on screen, so a frame that grows has room for more of it."
+              "anchor": "A title keeps its size on screen, and its row is as wide as the frame."
             },
             {
               "at": "packages/storybook-config/addons/ui-flow/NoteMarks.tsx:110",
@@ -40328,11 +40328,11 @@
           "landed": [
             {
               "at": "packages/storybook-config/addons/ui-flow/viewport.ts:280",
-              "anchor": "A title keeps its size on screen, so a frame that grows has room for more of it."
+              "anchor": "A title keeps its size on screen, and its row is as wide as the frame."
             },
             {
-              "at": "packages/storybook-config/ui-flow-tools/check-canvas.mjs:261",
-              "anchor": "標題放得下卻截短了，字寬"
+              "at": "packages/storybook-config/ui-flow-tools/check-canvas.mjs:201",
+              "anchor": "標題放得下就整個看得到，放不下才截短，滑過有全文"
             }
           ],
           "reason": "「1. 流程畫布的長標題：就是剛傳的那張圖。」:這是問他的題目;改前改後的圖 09:41:57Z 傳給他,程式是 9ea45b232",
@@ -40348,11 +40348,11 @@
           "landed": [
             {
               "at": "packages/storybook-config/addons/ui-flow/viewport.ts:280",
-              "anchor": "A title keeps its size on screen, so a frame that grows has room for more of it."
+              "anchor": "A title keeps its size on screen, and its row is as wide as the frame."
             },
             {
-              "at": "packages/storybook-config/ui-flow-tools/check-canvas.mjs:261",
-              "anchor": "標題放得下卻截短了，字寬"
+              "at": "packages/storybook-config/ui-flow-tools/check-canvas.mjs:201",
+              "anchor": "標題放得下就整個看得到，放不下才截短，滑過有全文"
             }
           ],
           "reason": "「點標題放大後，標題和編號會完整顯示。」:題目。放得下就整個看得到,最長到那張畫面在螢幕上的寬度;超過才截短",
@@ -40368,11 +40368,11 @@
           "landed": [
             {
               "at": "packages/storybook-config/addons/ui-flow/viewport.ts:280",
-              "anchor": "A title keeps its size on screen, so a frame that grows has room for more of it."
+              "anchor": "A title keeps its size on screen, and its row is as wide as the frame."
             },
             {
-              "at": "packages/storybook-config/ui-flow-tools/check-canvas.mjs:261",
-              "anchor": "標題放得下卻截短了，字寬"
+              "at": "packages/storybook-config/ui-flow-tools/check-canvas.mjs:201",
+              "anchor": "標題放得下就整個看得到，放不下才截短，滑過有全文"
             }
           ],
           "reason": "「這樣可以嗎？」:題目",
@@ -40388,11 +40388,11 @@
           "landed": [
             {
               "at": "packages/storybook-config/addons/ui-flow/viewport.ts:280",
-              "anchor": "A title keeps its size on screen, so a frame that grows has room for more of it."
+              "anchor": "A title keeps its size on screen, and its row is as wide as the frame."
             },
             {
-              "at": "packages/storybook-config/ui-flow-tools/check-canvas.mjs:261",
-              "anchor": "標題放得下卻截短了，字寬"
+              "at": "packages/storybook-config/ui-flow-tools/check-canvas.mjs:201",
+              "anchor": "標題放得下就整個看得到，放不下才截短，滑過有全文"
             }
           ],
           "reason": "「可以」:他同意照那張圖:點標題放大後,長標題與編號完整顯示",

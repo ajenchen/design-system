@@ -320,41 +320,11 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
 .uf-app .uf-frame a.uf-play:hover {
   color: var(--uf-blue);
 }
-/* A title that runs out of room takes the empty space around the two icons first.
-   They look the same, and each still takes a press 24 pixels wide. What it lacks
-   reaches out into the gaps: past the icon by this share, before it by the rest.
-   In the gap between the two icons they meet and never overlap. */
-.uf-frame h3 > :not(.uf-title) {
-  --uf-past: 0.2;
-  position: relative;
-  flex-shrink: 99999;
-  width: 24px;
-  min-width: 14px;
-}
-.uf-frame h3 > :not(.uf-title)::after {
-  content: '';
-  position: absolute;
-  inset: 0 calc((100% - 24px) * var(--uf-past)) 0 calc((100% - 24px) * (1 - var(--uf-past)));
-}
-.uf-frame h3 > .uf-info {
-  --uf-past: 0.4;
-}
-/* If that is not enough, a title up to 20 characters wide takes its whole frame and
-   the icons move out past the edge. A longer one leaves them room inside. A flow
-   without notes has one icon. */
-.uf-world:not([data-overview='true']) .uf-frame .uf-title {
-  --uf-icons: 2;
-  flex: none;
-  max-width: max(100% - var(--uf-icons) * (14px + var(--uf-inset)), min(100%, 20em));
-}
-.uf-world:not([data-overview='true']) .uf-frame .uf-title:nth-last-child(2) {
-  --uf-icons: 1;
-}
-/* As long as its text, but never past the edge of its frame on screen. Zooming
-   sets that limit. */
+/* The row is as wide as its frame on screen. The title starts at the left edge and
+   the icons end at the right edge. A title that does not fit is cut short, and
+   pointing at it shows all of it. Zooming sets the width. */
 .uf-frame h3 {
-  width: max-content;
-  min-width: 62%;
+  width: 100%;
   position: absolute;
   bottom: 100%;
   left: 0;
@@ -366,24 +336,35 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   font-size: var(--font-body-size);
   font-weight: 550;
 }
-/* A counter-scaled title stops at the edge of its frame too, so it never covers
-   the next link in the row. Its line is 21 pixels high, at the bottom. The three
-   above it are empty and belong to the button too, which needs 24 to press. */
+.uf-frame h3 > .uf-title {
+  margin-inline-end: auto;
+}
+/* 24 pixels to press around a 14 pixel icon. The last one reaches past the edge by
+   the empty part, so what lines up with the frame is the icon you see. */
+.uf-frame h3 > :not(.uf-title) {
+  flex: none;
+  width: 24px;
+}
+.uf-frame h3 > :last-child {
+  margin-inline-end: -5px;
+}
+/* From far away the line is 21 pixels high, at the bottom. The three above it are
+   empty and belong to the button too, which needs 24 to press. */
 .uf-world[data-overview='true'] .uf-frame h3 {
   height: 24px;
   align-items: flex-end;
-  min-width: 0;
   font-size: var(--font-caption-size);
-  overflow: hidden;
 }
 .uf-world[data-overview='true'] .uf-frame h3 > * {
   height: 21px;
 }
 .uf-world[data-overview='true'] .uf-frame a.uf-play {
-  --uf-past: 0;
+  position: relative;
 }
 .uf-world[data-overview='true'] .uf-frame a.uf-play::after {
-  top: -3px;
+  content: '';
+  position: absolute;
+  inset: -3px 0 0;
 }
 /* From farther away the title shrinks, but a finger does not. The button reaches
    up until it is 24 pixels tall on screen, or two short of the frame above. All
@@ -722,7 +703,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
   z-index: 4;
 }
 .uf-app .uf-info {
-  max-width: 32px;
+  max-width: 24px;
   padding: calc(var(--uf-compact) - 1px) 0;
   color: var(--uf-dim);
 }
@@ -730,8 +711,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
   color: var(--uf-blue);
 }
 .uf-world[data-overview='true'] .uf-info {
-  width: 14px;
-  min-width: 0;
   max-width: 0;
   margin-inline-start: calc(-1 * var(--uf-inset));
   overflow: hidden;
@@ -744,7 +723,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
   /* Widths and opacity only. A changing type size draws new glyphs per paint. */
   .uf-world[data-moved] :is(.uf-frame h3 span, .uf-info) {
     transition: 0.16s ease-out;
-    transition-property: width, min-width, max-width, margin;
+    transition-property: max-width, margin;
   }
   .uf-world[data-moved] :is(.uf-action, .uf-card, .uf-note > svg, .uf-summary p) {
     transition: 0.16s ease-out;
