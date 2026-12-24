@@ -140,7 +140,7 @@
 //   核對者在別的工作階段(G-14):交報告前在核對那一台對報告檔跑同一支 --usage-for=<報告.md> --since=<開工> --until=<交件>,在報告留一行
 //   REVIEW_USAGE_MARK 註解(重跑就換掉那一行)。merge-point --apply 讀進同一列的 review.usage;--record 併進那一包的 roles / perRole.review /
 //   tokens(addReviewUsage)。報告沒帶 → 那一包寫 reviewUnmeasured 理由,roles.review 與 perRole.review 是 null,不記 0。
-//   同一個工作階段連做好幾包:給了時間窗的,識別後面帶那一段(windowedId),讀者才不會把兩包當成同一份讀數互減。
+//   同一個工作階段連做好幾包:給了時間窗的,識別後面帶那一段(windowedId),讀者照那一段比:不重疊各算各的、包住就取代、只重疊一部分記量不到。
 //   預算先記帳、後進草稿的包:下一次 --record 自動補,或 --fill-budgets --version=<版號> [--dry-run](fillDraftBudgets)。
 //   事後補不回的花費 → --usage-unmeasured=<合回點>/<包>,…:<理由>(可重複)[--dry-run]:只寫那幾包的 usageUnmeasured,不碰數字;實作量到的不收。
 //   技能一次執行的花費:node scripts/tools/agent-token-readback.mjs --session=<…> --skills
@@ -170,7 +170,7 @@ import { createReadStream, existsSync, readdirSync, readFileSync, realpathSync, 
 import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-import { MERGE_PACKAGE_TRAILER, REPO_HOOK_ENTRY, currentSessionFile, sessionStartFolder, startLoadsHooks, packageTrailersOf, branchIntegrations, ciCostDelta, ciCostSnapshot, compactCiCost, jobListProblem, localVsCiSteps, mergePointCovers, readCiCost, readCiDocsAtSha, readJobPages, readRunJobCost } from '../lib/defense-health.mjs'
+import { MERGE_PACKAGE_TRAILER, REPO_HOOK_ENTRY, idWindow, spansApart, spansOf, currentSessionFile, sessionStartFolder, startLoadsHooks, packageTrailersOf, branchIntegrations, ciCostDelta, ciCostSnapshot, compactCiCost, jobListProblem, localVsCiSteps, mergePointCovers, readCiCost, readCiDocsAtSha, readJobPages, readRunJobCost } from '../lib/defense-health.mjs'
 import { ciJobKeys } from '../lib/defense-overlap.mjs'
 import { localSamples, localSecondsProblems, measuredReceiptStep, placementMedian, readReceiptTiming, receiptSeconds } from '../lib/check-placement.mjs'
 import { registeredHookNames } from '../lib/hook-fire-observability.mjs'
@@ -679,28 +679,29 @@ export function draftBudgetsOf(ledger, version) {
 
 /**
  * 交件草稿帶進來的實際花費(G-04 / G-14 / G-31;純函式):別台機器做的包,對話紀錄不在協調者這台 —— 那一台交件前跑 --usage-for=<草稿>
- * 自動算好寫進草稿 usage,merge-point --apply 原樣存進帳本 alignments 那一包的列。回 { groups(形狀同 groupByPackage), reasons(包 → 量不到的理由) }。
+ * 自動算好寫進草稿 usage,merge-point --apply 原樣存進帳本 alignments 那一包的列。識別沒帶時間段的(從頭累計)補上「到套草稿那一刻為止」
+ * (那一列的 at):記帳比交件晚很多,拿記帳時間當窗尾會跟後面幾包的時間段假交錯。回 { groups(形狀同 groupByPackage), reasons(包 → 量不到的理由) }。
  */
 export function draftUsageOf(ledger, version, budgets = draftBudgetsOf(ledger, version)) {
   const groups = []
   const reasons = {}
   const entry = version && Array.isArray(ledger?.alignments) ? ledger.alignments.filter((item) => item?.version === version).at(-1) : null
-  for (const { pkg, usage } of entry?.packages ?? []) {
+  for (const { pkg, usage, at } of entry?.packages ?? []) {
     if (!usage) reasons[pkg] = '交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)'
     else if (usage.unmeasured) reasons[pkg] = usage.unmeasured
     else {
       const budget = budgets.get(pkg) ?? null
-      groups.push({ name: pkg, agents: usage.agents, tokens: usage.tokens, wallMinutes: usage.wallMinutes, roles: usage.roles, perRole: usage.perRole, split: usage.split, backlog: [], models: [], stops: usage.stops, preToolStops: usage.preToolStops, errors: [], budget, judgement: judgeBudget({ budget, tokens: usage.tokens, wallMinutes: usage.wallMinutes }) })
+      groups.push({ name: pkg, agents: usage.agents.map((id) => (idWindow(id).own ? id : windowedId(id, { until: at }))), tokens: usage.tokens, wallMinutes: usage.wallMinutes, roles: usage.roles, perRole: usage.perRole, split: usage.split, backlog: [], models: [], stops: usage.stops, preToolStops: usage.preToolStops, errors: [], budget, judgement: judgeBudget({ budget, tokens: usage.tokens, wallMinutes: usage.wallMinutes }) })
     }
   }
   return { groups, reasons }
 }
 /**
- * 只算一段時間的讀數,識別後面帶那一段(純函式)。帳本讀者(defense-health countLedgerReadings)看到識別相同就當成同一份累計讀數、後一筆減前一筆;
- * 同一個工作階段連做兩包、各算各的時間窗時,不帶窗會把第二包減掉第一包。同一包重記一次,窗一樣、識別一樣,照舊只算一次。
+ * 只算一段時間的讀數,識別後面帶那一段(純函式)。沒帶的,帳本讀者(defense-health countLedgerReadings)當成從頭累計、後一筆減前一筆;
+ * 同一個工作階段連做兩包、各算各的時間窗時,不帶窗會把第二包減掉第一包。帶了就照那一段比(同檔 idWindow)。
  */
 export const windowedId = (id, { since = null, until = null } = {}) => (since || until ? `${id}#${since ?? ''}..${until ?? ''}` : id)
-const bareId = (id) => String(id).split('#')[0]
+const bareId = (id) => idWindow(id).base
 /** 這台的對話紀錄(主 session + 子代理)→ 草稿 usage(純函式)。主 session 算實作;子代理照 roleOf 分實作 / 核對。模型名稱不寫(公開內容不寫),核對者只記是不是另一支代理。 */
 export function usageForDraft({ session, main, mainCategory, agents, window = {} }) {
   const all = groupByPackage([{ id: session, package: 'draft', role: 'implement', tokens: main.tokens, category: mainCategory, models: [], stops: main.stops, preToolStops: main.preToolStops, firstAt: main.firstAt, lastAt: main.lastAt, backlog: [] }, ...agents.map((agent) => ({ ...agent, models: [], package: 'draft', role: agent.role ?? 'implement' }))])[0]
@@ -724,7 +725,7 @@ const reviewUsageShapeOk = (row) => Array.isArray(row?.agents) && row.agents.len
   && (row.wallMinutes === null || (Number.isFinite(row.wallMinutes) && row.wallMinutes >= 0))
 /**
  * 一包的核對花費(純函式;merge-point --apply 寫進那一包的列 review.usage)。reports = [{ label, text }],每份恰好一行、形狀對才算量到;
- * 有一份沒帶、寫了兩行、讀不出來或自己寫了量不到 → { unmeasured: 指名那一份的理由 },不拿其他份的數字當全部,也不當成 0。
+ * 有一份沒帶、寫了兩行、讀不出來或自己寫了量不到、或兩份是同一個工作階段而且時間重疊 → { unmeasured: 指名那一份的理由 },不拿其他份的數字當全部,也不當成 0。
  */
 export function reviewUsageOf(reports) {
   const bad = []
@@ -737,9 +738,14 @@ export function reviewUsageOf(reports) {
     else if (found.length > 1) bad.push(`${label}:核對花費寫了 ${found.length} 行`)
     else if (typeof row?.unmeasured === 'string' && row.unmeasured.trim().length >= 6) bad.push(`${label}:${row.unmeasured.trim()}`)
     else if (!reviewUsageShapeOk(row)) bad.push(`${label}:核對花費那一行的形狀不對(要由 --usage-for 寫,不手填)`)
-    else rows.push(row)
+    else rows.push({ ...row, label })
   }
   if (!reports.length) return { unmeasured: '沒有規格核對報告' }
+  // 同一個人的兩份報告時間段有重疊 → 加起來會重複算,記量不到
+  const spans = rows.map((row) => spansOf(row.agents, null, null))
+  spans.forEach((later, i) => spans.slice(0, i).forEach((earlier, j) => {
+    if (later.some((b) => earlier.some((a) => a.base === b.base && !spansApart(a, b)))) bad.push(`${rows[j].label}、${rows[i].label}:同一個工作階段的核對時間重疊,相加會重複算`)
+  }))
   if (bad.length) return { unmeasured: bad.join(';') }
   const walls = rows.map((row) => row.wallMinutes)
   return {
