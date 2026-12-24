@@ -165,7 +165,7 @@ registerFileRenderer({
 })
 ```
 
-**內容範圍**:預覽元件在內容最外層標 `data-file-content`(圖片本身、文件的紙張;標好幾個就取合起來的外框)。點在範圍內、或從範圍內按下拖出去(選文字、拖曳放大的圖)都不關檢視器,點範圍外的暗色處才關。一個都沒標 = 檢視器不知道哪裡是空白,點預覽區不關(仍可按 × 或 `Esc`)。內建的圖片與後備畫面已標好。
+**內容範圍**:透明的地方點了會關,不透明的地方點了不關(user 2026-12-24 看圖後選定「就照你建議」)。透明 = 看得到背後的遮罩;不透明 = 檢視器的內容。預覽元件在內容最外層標 `data-file-content`(圖片本身、文件的紙張;標好幾個就取合起來的外框),從範圍內按下拖出去(選文字、拖曳放大的圖)也不關。一個都沒標 = 檢視器不知道哪裡是空白,點預覽區不關(仍可按 × 或 `Esc`)。內建的已標好:看得到圖時是圖片本身,看不到內容時是整塊檢視區。
 
 ---
 
@@ -174,6 +174,7 @@ registerFileRenderer({
 - 消費 `react-zoom-pan-pinch`(zoom + pan 行為 primitive,無 UI)；DS 自己擁有 toolbar、倍率顯示與 fit policy
 - **圖 render 走 natural size**(不 object-contain):transform scale 管實際顯示大小;避免 CSS pre-scale 跟 transform scale 雙重縮放導致 fit-to-* 算法混淆
 - **onLoad 自動 fit-to-page**:取寬、高比例較小的那個當倍率,透過 `onZoomChange` 回報 shell 顯示真實倍率(例:40%);先看見完整內容,不是固定 100%。**邊界**:倍率最小 10%,更大的圖仍會溢出;倍率捨去到整數,留約 1% 空隙保持上下左右對稱(`image-renderer.tsx` `clampToPct`)
+- **圖片後面墊白底**(`data-theme="light"` 的 `bg-surface`),大圖與縮圖列的縮圖都墊:背景透明的圖多半畫給白紙看,深色線條直接放在深色底上會看不到(user 2026-12-24「左邊還不錯啊」,看的是「底照舊、圖後面墊白底」)。圖片載入後才墊,載入中不會先閃一塊白;不透明的照片看不出差別。代價:背景透明、線條是白色的圖會看不清楚
 - **zoom = 100% 語義 = natural pixel size**(使用者說「放到 100%」預期看到的是原圖每一個像素),不是 CSS-contained 的 fit scale
 - Scroll wheel 縮放;圖片超出檢視區時可拖曳 pan
 - **滑鼠滾一格約 3%**(原 10% 在連續滾動時跳幅過大);觸控板的小步照捲動量等比變小。套件的 `wheel.step` 會乘上這一下的捲動量(一格 = 100),所以寫 `step: 0.0003`,寫成 `0.03` 一格會從 83% 跳到 383%;`smooth` 不關,關了觸控板每個小步都算一整格
@@ -291,6 +292,7 @@ registerFileRenderer({
 |------|-------|------|
 | Overlay | `bg-overlay` | 與 Dialog 共用;覆蓋背景頁面 |
 | Viewport bg | 無自身 bg(`bg-overlay` 透出) | outer 刻意不設 bg,半透明 Overlay 透出 image 周圍,讓使用者知道背後的頁面還在、關掉就回去 |
+| 看不到內容時的檢視區 | `bg-surface-raised` | 照「Surface 分層」(`../../tokens/color/color.spec.md`),跟工具列同一個底,背後頁面不會跟說明混在一起;點了不關照「內容範圍」 |
 | Toolbar / Panel / Filmstrip bg | `bg-surface-raised` | chrome 為遮蓋型浮層必須不透明;**不用 bg-surface**(dark = white α8 半透明,outer 透明時失去 backdrop 會洗白)|
 | 分隔線 | `border-divider` | Toolbar 底 / InfoPanel 左 / Filmstrip 頂 |
 | 檔名文字 | `text-body-lg text-foreground` | Dialog title 同級 |
@@ -310,9 +312,9 @@ registerFileRenderer({
 |------|---------|
 | **Loading**(圖片載入中) | 由 renderer 自己處理(例:`<img>` 的自然 loading,未來 PDFRenderer 可在內部秀 skeleton);shell 不提供全頁 loading state |
 | **Empty**(`files.length === 0`) | 不渲染整個 viewer(return null);consumer 透過 `open=false` 控制 |
-| **圖片載入失敗** | 換成跟不支援的檔案同一個版面(圖示 + 檔名 + 一句說明),說明用「圖片載入失敗。請下載後檢視。」(`imageLoadFailed`);`allowDownload={false}` 時只留「圖片載入失敗。」(`imageLoadFailedNoDownload`)。縮放控制收掉;切到別的檔再切回來會重新載入 |
+| **圖片載入失敗** | 換成跟不支援的檔案同一個版面,說明用「圖片載入失敗。請下載後檢視。」(`imageLoadFailed`);`allowDownload={false}` 時只留「圖片載入失敗。」(`imageLoadFailedNoDownload`)。縮放控制收掉;切到別的檔再切回來會重新載入 |
 | **renderer 執行出錯** | shell 不處理,由 renderer 自己處理 |
-| **Unknown file type** | FallbackRenderer 自動兜底,顯示 Empty + 「請下載後檢視」;`allowDownload={false}` 時不提下載(`previewUnavailableNoDownload`)(resolution 順序見「Renderer Registry」) |
+| **Unknown file type** | FallbackRenderer 自動兜底,用 Empty 顯示檔名與「請下載後檢視」(長相照 `../Empty/empty.spec.md`,檢視器只給底色與深色主題);`allowDownload={false}` 時不提下載(`previewUnavailableNoDownload`)(resolution 順序見「Renderer Registry」) |
 
 ---
 

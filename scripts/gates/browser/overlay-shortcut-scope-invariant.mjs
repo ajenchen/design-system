@@ -2,13 +2,17 @@
 /**
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Filmstrip 規則 「非 image、或圖片載入失敗,放最接近那種檔案的圖示,不寫字」
  * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Mode 「照檔名放最接近那種檔案的圖示(對照只有一份 `../../lib/file-type-icon.ts`,認不得的用一般檔案),不寫檔名第一個字、也不寫副檔名」
- * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#狀態處理的職責邊界 「換成跟不支援的檔案同一個版面(圖示 + 檔名 + 一句說明)」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#狀態處理的職責邊界 「換成跟不支援的檔案同一個版面」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Renderer Registry(延伸機制) 「透明的地方點了會關,不透明的地方點了不關」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#視覺 Token 「跟工具列同一個底,背後頁面不會跟說明混在一起」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#畫布自適應(container resize reflow,2026-07-08 codify — 原只活在 code 註解) 「一個 fit 請求只套用一次」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#鍵盤支援 「**帶 `Ctrl` / `Cmd` / `Alt` 的組合不接手**:上表都是單鍵,組合鍵留給瀏覽器與應用程式(尋找、頁面縮放、上一頁;同 `ds-canonical/references/keyboard-model-canonical.md`「修飾鍵組合」列)。`Shift` 不在此列,多數鍵盤的 `+` 要按它。」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#A11y 預設 「**其他本來就用方向鍵的控件也不接手**:單選鈕、滑桿、分頁列、清單、表格、樹、數字調整、選單與下拉的觸發欄位(組合元件的判斷 = 同檔 `nestedCompositeOf`),以及從投影片開出來的浮層;帶 `Ctrl` / `Cmd` / `Alt` 的組合留給瀏覽器(閘:`scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` 原始碼段)。」
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「直接包一層 `AspectRatio` primitive —— ChartContainer 是它的直接子層時讓出 aspect-video、改成填滿那個比例框(中間再隔一層 `div` 就不會,高度由那一層決定)」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#減少動態 「系統設了「減少動態」時換張直接到位、不滑(箭頭、dots、方向鍵同一條;`motion.spec.md`)。」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「大圖與縮圖列的縮圖都墊」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「圖片載入後才墊,載入中不會先閃一塊白」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「**滑鼠滾一格約 3%**(原 10% 在連續滾動時跳幅過大)」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#邊界狀態 「`outside` 一樣:兩顆箭頭收起,讓出的位置也一起收掉,投影片用滿整個寬度。」
  * 浮層快捷鍵的作用域必須限定在自己那一區(2026-09-08)
@@ -34,6 +38,7 @@
  *   FileUpload 收到產品的處理程式時內建行為照跑、Chart 直接包 AspectRatio 時照那個比例(chart.spec.md「覆寫為其他 ratio」)、
  *   只有一張的輪播把放外側的箭頭與空位收掉、
  *   檢視器的圖片載入失敗時換成說明、縮圖換成那種檔案的圖示,同一個檔案在工具列 / 中間 / 縮圖列與檔案清單是同一顆、
+ *   看不到內容時檢視區不透明(背後頁面換顏色,畫面一個像素都不變)、點旁邊不關、圖後面載入後墊白底、
  *   滾輪一格 ≤ 5%、減少動態下輪播換張直接到位(一般設定照滑)、
  *   數字軸的值(含 0)當提示標題、沒有軸時不把第幾筆當標題。
  *   --selftest 逐一把每個根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
@@ -118,6 +123,10 @@ const CASES: Record<string, () => React.ReactNode> = {
   'viewer-kinds': () => <FileViewer defaultOpen files={KINDS.map((name) => ({ id: name, name, url: 'https://media.example.com/missing/' + encodeURIComponent(name), mimeType: 'application/octet-stream' }))} showFilmstrip aria-label="附件" />,
   'file-rows': () => <div style={{ width: 400 }}>{KINDS.map((name) => <FileItem key={name} mode="rich" name={name} />)}<FileItem mode="rich" name="廠區平面圖.svg" thumbnailSrc="https://media.example.com/missing/plan.svg" /><FileItem mode="rich" name="設備立面圖.svg" thumbnailSrc="https://media.example.com/96x96/unit.svg" /></div>,
   'viewer-broken-fast': () => <FileViewer defaultOpen files={[{ id: 'a', name: '廠區平面圖.png', url: 'data:image/png;base64,AAAA', mimeType: 'image/png' }]} aria-label="附件" />,
+  'viewer-loading': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'pending')]} aria-label="附件" />,
+  'viewer-strip': () => <FileViewer defaultOpen showFilmstrip files={[image('a', '廠區平面圖.svg', '1600x900'), image('b', '設備立面圖.svg', '1000x1600')]} aria-label="附件" />,
+  'viewer-loading-two': () => <FileViewer defaultOpen showFilmstrip files={[image('a', '廠區平面圖.svg', 'pending'), image('b', '設備立面圖.svg', 'pending')]} aria-label="附件" />,
+  'viewer-unsupported': () => <FileViewer defaultOpen files={[{ id: 'c', name: '驗收報告.zip', url: 'https://media.example.com/report', mimeType: 'application/zip' }]} aria-label="附件" />,
   'viewer-broken-locked': () => <FileViewer defaultOpen allowDownload={false} files={[image('a', '廠區平面圖.svg', 'missing')]} aria-label="附件" />,
 }
 const root = createRoot(document.getElementById('root')!)
@@ -128,6 +137,7 @@ root.render(<p data-harness-ready="">ready</p>)
 /** 圖檔由網址裡的寬高現畫;每次 __show 換新網址 = 一定沒快取(#12 只在沒快取時發生) */
 const mediaPage = async (page) => { page.on('filechooser', () => {}); await page.route('https://media.example.com/**', (route) => {
   const size = new URL(route.request().url()).pathname.split('/')[1]
+  if (size === 'pending') return // 一直載入中
   if (size === 'missing') return route.fulfill({ status: 404, body: '' })
   const [w, h] = size.split('x')
   return route.fulfill({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#888"/></svg>` })
@@ -215,6 +225,40 @@ const failedRow = (id, show, want) => ({ id, group: 'viewer-failed', show, what:
   const s = await failedNotice(page)
   return [s.text === `廠區平面圖.svg${want}` && !s.broken && !s.zoom, JSON.stringify(s)]
 } })
+/** 點檢視區左緣(離圖片與箭頭都遠),回檢視器還在不在 */
+const pressBeside = async (page) => {
+  const box = await page.evaluate(() => { const r = document.querySelector('[role="dialog"]').getBoundingClientRect(); return { x: r.left + 8, y: r.top + 160 } })
+  await page.mouse.click(box.x, box.y)
+  await page.waitForTimeout(400)
+  return await page.locator('[role="dialog"]').count() > 0
+}
+/** 背後頁面整片換顏色,檢視器的截圖逐位元組相同 = 沒有一個像素透出背後頁面 */
+const opaque = async (page) => {
+  const shots = []
+  try {
+    for (const color of ['rgb(255, 0, 0)', 'rgb(0, 255, 0)']) {
+      await page.evaluate((c) => { document.documentElement.style.background = c; document.body.style.background = c }, color)
+      await page.waitForTimeout(200)
+      shots.push(await page.screenshot({ animations: 'disabled', caret: 'hide' }))
+    }
+  } finally {
+    await page.evaluate(() => { document.documentElement.style.background = ''; document.body.style.background = '' })
+  }
+  return shots[0].equals(shots[1])
+}
+/** 大圖與第一張縮圖後面的底色(畫進 canvas 讀 rgba,不比顏色字串的寫法) */
+const imageGrounds = (page) => page.evaluate(() => {
+  const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
+  const rgba = (el) => {
+    if (!el) return '沒有圖'
+    ctx.clearRect(0, 0, 1, 1)
+    ctx.fillStyle = getComputedStyle(el).backgroundColor
+    ctx.fillRect(0, 0, 1, 1)
+    return [...ctx.getImageData(0, 0, 1, 1).data].join(',')
+  }
+  const dialog = document.querySelector('[role="dialog"]')
+  return { main: rgba(dialog.querySelector('.react-transform-wrapper img')), thumb: rgba(dialog.querySelector('[data-thumb-index] img')) }
+})
 const titleRow = (id, what, want, control = false) => ({ id, group: 'chart', show: id, what, control, run: async ({ page }) => {
   await page.waitForSelector('.recharts-tooltip-wrapper [role="status"]', { timeout: 5000 }).catch(() => { throw new InstrumentError(`${id}:提示沒有畫出來`) })
   const title = await page.evaluate(() => document.querySelector('.recharts-tooltip-wrapper [role="status"] .font-medium')?.textContent ?? '(沒有標題)')
@@ -431,6 +475,49 @@ const MEDIA_ROWS = [
     const s = await viewerReady(page)
     return [s.title === '設備立面圖.svg' && s.fits && s.zoom === s.scale, JSON.stringify(s)]
   } },
+  { id: 'viewer-opaque-notice', group: 'viewer-ground', show: 'viewer-broken', what: '看不到內容時,背後頁面換顏色畫面一個像素都不變', run: async ({ page }) => {
+    await failedNotice(page)
+    return [await opaque(page), '紅底與綠底各拍一次']
+  } },
+  { id: 'viewer-clear-image', group: 'viewer-ground', show: 'viewer-broken', control: true, what: '對照:看得到圖時,圖片周圍照舊透出背後頁面', run: async ({ page }) => {
+    await failedNotice(page)
+    await page.keyboard.press('ArrowRight')
+    await viewerReady(page)
+    return [!(await opaque(page)), '紅底與綠底各拍一次']
+  } },
+  { id: 'viewer-image-white', group: 'viewer-white', show: 'viewer-strip', what: '圖載入後,大圖與縮圖後面都是白底', run: async ({ page }) => {
+    await viewerReady(page)
+    await page.waitForFunction(() => { const i = document.querySelector('[role="dialog"] [data-thumb-index] img'); return i?.complete && i.naturalWidth > 0 }, undefined, { timeout: 5000 }).catch(() => { throw new InstrumentError('縮圖沒有載入') })
+    await page.waitForTimeout(200)
+    const g = await imageGrounds(page)
+    return [g.main === '255,255,255,255' && g.thumb === '255,255,255,255', JSON.stringify(g)]
+  } },
+  { id: 'viewer-pending-clear', group: 'viewer-white', show: 'viewer-loading-two', what: '圖還在載入時,大圖與縮圖後面都不先墊白', run: async ({ page }) => {
+    await page.waitForSelector('[role="dialog"] .react-transform-wrapper img', { state: 'attached', timeout: 5000 }).catch(() => { throw new InstrumentError('載入中的圖沒有放進畫面') })
+    await page.waitForTimeout(200)
+    const g = await imageGrounds(page)
+    return [g.main === '0,0,0,0' && g.thumb === '0,0,0,0', JSON.stringify(g)]
+  } },
+  { id: 'viewer-press-failed', group: 'viewer-press', show: 'viewer-broken', what: '圖片載入失敗時點旁邊 → 不關', run: async ({ page }) => {
+    await failedNotice(page)
+    return [await pressBeside(page), '點檢視區左緣']
+  } },
+  { id: 'viewer-press-unsupported', group: 'viewer-press', show: 'viewer-unsupported', what: '不支援的檔案點旁邊 → 不關', run: async ({ page }) => {
+    await failedNotice(page)
+    return [await pressBeside(page), '點檢視區左緣']
+  } },
+  { id: 'viewer-press-loading', group: 'viewer-press', show: 'viewer-loading', control: true, what: '對照:圖片還在載入時檢視區照舊透明,點旁邊會關', run: async ({ page }) => {
+    await page.waitForSelector('[role="dialog"] .react-transform-wrapper img', { state: 'attached', timeout: 5000 }).catch(() => { throw new InstrumentError('載入中的圖沒有放進畫面') })
+    const clear = !(await opaque(page))
+    const closed = !(await pressBeside(page))
+    return [clear && closed, `透明 ${clear}、關閉 ${closed}`]
+  } },
+  { id: 'viewer-press-image', group: 'viewer-press', show: 'viewer-broken', control: true, what: '對照:看得到圖時點旁邊 → 照舊關閉', run: async ({ page }) => {
+    await failedNotice(page)
+    await page.keyboard.press('ArrowRight')
+    await viewerReady(page)
+    return [!(await pressBeside(page)), '點檢視區左緣']
+  } },
 ]
 
 /** 每個突變 = 把一個根因還原成修前 */
@@ -500,6 +587,18 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /\$\{failed \? `, \$\{labels\.imageLoadFailedNoDownload\}` : ''\}/, '') },
   { id: 'viewer-failed-always-download', group: 'viewer-failed', what: '沒有下載鈕也叫人下載', file: VIEWER, red: ['viewer-image-failed-locked'],
     apply: (s) => replaceOnce(s, /allowDownload \? labels\.imageLoadFailed : labels\.imageLoadFailedNoDownload/, 'labels.imageLoadFailed') },
+  { id: 'viewer-white-main-missing', group: 'viewer-white', what: '大圖後面沒有墊白', file: IMAGE, red: ['viewer-image-white'],
+    apply: (s) => replaceOnce(s, /loaded && 'bg-surface'/, "loaded && ''") },
+  { id: 'viewer-white-thumb-missing', group: 'viewer-white', what: '縮圖後面沒有墊白', file: VIEWER, red: ['viewer-image-white'],
+    apply: (s) => replaceOnce(s, /loadedUrls\.has\(file\.url\) && 'bg-surface'/, "loadedUrls.has(file.url) && ''") },
+  { id: 'viewer-white-dark-theme', group: 'viewer-white', what: '大圖後面用檢視器自己的深色底', file: IMAGE, red: ['viewer-image-white'],
+    apply: (s) => replaceOnce(s, /data-theme="light"/, 'data-theme="dark"') },
+  { id: 'viewer-white-too-early', group: 'viewer-white', what: '還沒載入就墊白(先閃一塊白)', file: IMAGE, red: ['viewer-pending-clear'],
+    apply: (s) => replaceOnce(s, /loaded && 'bg-surface'/, "'bg-surface'") },
+  { id: 'viewer-see-through', group: 'viewer-ground', what: '看不到內容時檢視區沒有底(背後頁面透上來)', file: VIEWER, red: ['viewer-opaque-notice'],
+    apply: (s) => replaceOnce(s, /w-full h-full bg-surface-raised"/, 'w-full h-full"') },
+  { id: 'viewer-notice-text-only', group: 'viewer-press', what: '只把說明文字當內容(點說明以外就關)', file: VIEWER, red: ['viewer-press-failed', 'viewer-press-unsupported'],
+    apply: (s) => replaceOnce(replaceOnce(s, /fillY data-file-content=""/, 'fillY'), /description=\{description\}/, 'description={<span data-file-content="">{description}</span>}') },
 ]
 const sourceExit = await runSourceRows({ name: 'overlay-shortcut-scope', harness: MEDIA_HARNESS, rows: MEDIA_ROWS, mutants: MEDIA_MUTANTS, selftest: SELFTEST, route: mediaPage })
 // --source:只跑原始碼段(不需要 storybook 建置)

@@ -255,6 +255,22 @@ export const ColorMatrix: Story = {
                   <Td>檢視區透明，圖片周圍可見下層遮罩。</Td>
                 </tr>
                 <tr>
+                  <Td>圖片後面</Td>
+                  <Td>
+                    <div data-theme="light" className="w-fit rounded-md bg-surface text-foreground">
+                      <TokenCell token="--surface" display='data-theme="light" bg-surface' />
+                    </div>
+                  </Td>
+                  <Td>背景透明的圖墊白底，深色線條才看得到。縮圖也一樣。</Td>
+                </tr>
+                <tr>
+                  <Td>看不到內容時的檢視區</Td>
+                  <Td>
+                    <TokenCell token="--surface-raised" display="bg-surface-raised" />
+                  </Td>
+                  <Td>圖片載入失敗或無法預覽時，整塊改成不透明，背後的頁面不會跟說明混在一起。</Td>
+                </tr>
+                <tr>
                   <Td>工具列、資訊面板與縮圖列</Td>
                   <Td>
                     <TokenCell token="--surface-raised" display="bg-surface-raised" />
@@ -616,7 +632,7 @@ export const StateBehavior: Story = {
               <tr>
                 <Td>關閉</Td>
                 <Td>Esc、關閉按鈕、點圖片以外的暗色處</Td>
-                <Td>點圖片、選取文字或拖曳圖片都不會關閉。</Td>
+                <Td>點圖片、選取文字或拖曳圖片都不會關閉。圖片載入失敗或無法預覽時，點哪裡都不會關閉。</Td>
               </tr>
               <tr>
                 <Td>說明還沒存</Td>

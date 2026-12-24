@@ -475,7 +475,8 @@ export const ChosenZoomSurvivesInfoPanel: Story = {
   },
 }
 
-// 點在預覽內容上、從內容上拖選文字都不關檢視器,點內容外的暗色處才關(file-viewer.spec.md「內容範圍」)
+// 點在預覽內容上、從內容上拖選文字都不關檢視器,點內容外的暗色處才關;
+// 看不到內容的檔案整塊都是不透明的內容,點哪裡都不關(file-viewer.spec.md「內容範圍」)
 registerFileRenderer({
   id: 'story-contract',
   canRender: (file) => file.mimeType === 'application/x-story-contract',
@@ -488,9 +489,9 @@ registerFileRenderer({
     )
   },
 })
-const pressTargets: { file: FileInfo; content: string }[] = [
-  { file: { id: 'contract', name: '租賃合約', mimeType: 'application/x-story-contract', url: 'about:blank' }, content: '第一條 甲方應於簽約後七日內付款。' },
-  { file: { id: 'zip', name: '備份.zip', mimeType: 'application/zip', url: 'about:blank' }, content: '無法在瀏覽器中預覽此檔案類型（application/zip）。請下載後檢視。' },
+const pressTargets: { file: FileInfo; content: string; blankCloses: boolean }[] = [
+  { file: { id: 'contract', name: '租賃合約', mimeType: 'application/x-story-contract', url: 'about:blank' }, content: '第一條 甲方應於簽約後七日內付款。', blankCloses: true },
+  { file: { id: 'zip', name: '備份.zip', mimeType: 'application/zip', url: 'about:blank' }, content: '無法在瀏覽器中預覽此檔案類型（application/zip）。請下載後檢視。', blankCloses: false },
 ]
 
 function PressContentDemo() {
@@ -509,7 +510,7 @@ export const PressContentKeepsOpen: Story = {
   render: () => <PressContentDemo />,
   play: async ({ canvasElement }) => {
     const dialog = () => document.querySelector('[role="dialog"]')
-    for (const { file, content } of pressTargets) {
+    for (const { file, content, blankCloses } of pressTargets) {
       await userEvent.click(within(canvasElement).getByRole('button', { name: file.name }))
       const text = await within(document.body).findByText(content)
       const r = text.getBoundingClientRect()
@@ -522,7 +523,12 @@ export const PressContentKeepsOpen: Story = {
       await frames(4)
       await expect(dialog(), `${file.name}:從內容拖選到外面不關`).not.toBeNull()
       await userEvent.pointer([{ keys: '[MouseLeft]', target: text.closest('.h-full') ?? text, coords: outside }])
-      await waitFor(() => expect(dialog(), `${file.name}:點內容外的暗色處關閉`).toBeNull())
+      if (!blankCloses) {
+        await frames(4)
+        await expect(dialog(), `${file.name}:看不到內容,點旁邊不關`).not.toBeNull()
+        await userEvent.keyboard('{Escape}')
+      }
+      await waitFor(() => expect(dialog(), `${file.name}:${blankCloses ? '點內容外的暗色處' : '按 Esc '}關閉`).toBeNull())
     }
   },
 }

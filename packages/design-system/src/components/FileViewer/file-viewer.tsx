@@ -114,12 +114,12 @@ const FileNotice: React.FC<Pick<FileRendererProps, 'file' | 'onCapabilitiesChang
   // 放得下時 Empty 在舞台正中(與修前同位置),放不下時 Empty 跟著內容長高、整個舞台從頂開始捲,視窗縮放時位置連續、不跳。
   // 捲動區照 ScrollArea 預設:放不下時才是 Tab 停點(鍵盤捲得到),放得下時不多這一站(同 DialogBody;BL-042,scroll-area.spec.md「鍵盤捲動」)。
   return (
-    <ScrollArea fillX fillY className="w-full h-full">
+    // 看不到內容 → 整塊檢視區是不透明的內容,點哪裡都不關(file-viewer.spec.md「內容範圍」)
+    <ScrollArea fillX fillY data-file-content="" className="w-full h-full bg-surface-raised">
       {/* @empty-placement-ok: p-8 是舞台四邊同值的內距(有框置中、上下同值,不改上下位置;empty.spec.md「垂直定位」有框那一列寫明 FileViewer 四邊 p-8) */}
       <Empty
         placement="framed"
         className="p-8"
-        data-file-content=""
         icon={fileTypeIcon(file.name)}
         title={file.name}
         description={description}
@@ -149,13 +149,7 @@ const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesCha
  * 用座標、不用 `closest`:縮放套件在圖片上面蓋了一層收拖曳,事件目標永遠不是 <img>。
  */
 function pressedOnFileContent(stage: Element, x: number, y: number): boolean {
-  const rects = Array.from(stage.querySelectorAll('[data-file-content]'), (el) => {
-    // 撐滿舞台的 Empty(後備畫面):它自己的框 = 整個舞台,範圍取裡面的圖示與文字
-    if (!el.matches('[data-empty]')) return el.getBoundingClientRect()
-    const range = document.createRange()
-    range.selectNodeContents(el)
-    return range.getBoundingClientRect()
-  })
+  const rects = Array.from(stage.querySelectorAll('[data-file-content]'), (el) => el.getBoundingClientRect())
   if (rects.length === 0) return true
   return x >= Math.min(...rects.map((r) => r.left)) && x <= Math.max(...rects.map((r) => r.right))
     && y >= Math.min(...rects.map((r) => r.top)) && y <= Math.max(...rects.map((r) => r.bottom))
@@ -680,6 +674,7 @@ const THUMB_ICON_SIZE = 20 // px, 固定,不跟著縮圖放大(file-viewer.spec.
 // (files=prop / activeIndex=primitive / onSelect=setIndex useCallback / labels=useMemo)→ memo 真命中。
 const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, labels }: FilmstripProps) {
   const [failedUrls, setFailedUrls] = React.useState<ReadonlySet<string>>(() => new Set())
+  const [loadedUrls, setLoadedUrls] = React.useState<ReadonlySet<string>>(() => new Set())
   // 選到的那張重新載入,跟大圖一致(網路恢復後切回來,大圖與縮圖一起好);用 layout effect 的理由同 ImageOrFailure
   const activeUrl = files[activeIndex]?.url
   React.useLayoutEffect(() => {
@@ -786,8 +781,11 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
                     src={file.url}
                     alt=""
                     aria-hidden
-                    className="w-full h-full object-cover"
+                    // 跟大圖同一個白底,也是載入後才墊(image-renderer.tsx)
+                    data-theme="light"
+                    className={cn('w-full h-full object-cover', loadedUrls.has(file.url) && 'bg-surface')}
                     draggable={false}
+                    onLoad={() => setLoadedUrls((urls) => new Set(urls).add(file.url))}
                     onError={() => setFailedUrls((urls) => new Set(urls).add(file.url))}
                   />
                 ) : (
@@ -1292,6 +1290,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
           {/* 鎖 dark subtree。Density 繼承 page(不另設 data-density)。
               header 高度透過 `--chrome-header-height` 自動 density-aware(md=48 / lg=56)。
               ── Q1 mask 透明度(2026-04-30)──
+              透明的地方點了會關、不透明的地方點了不關(file-viewer.spec.md「內容範圍」)。
               outer **不**設 bg → Overlay(`bg-overlay` α45/α65)透出 image 周圍區域,
               跟 Dialog mask 同 token。
               chrome(Toolbar / Filmstrip / InfoPanel)各自 `bg-surface-raised` opaque dark
