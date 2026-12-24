@@ -19397,6 +19397,177 @@
           "steps": []
         }
       }
+    },
+    {
+      "id": "168-mp-next36",
+      "at": "2026-12-24T05:16:58.404Z",
+      "version": "0.1.0-beta.168",
+      "head": "cbd27d40e5e996f43eee5d50278304ff0b872df0",
+      "covers": [
+        "9c1729cfddb60cf5b515d4171fdac57d5f964fe7",
+        "9cfb0c62bbf78bcac6e84305c0970141e040a948",
+        "f31da8e91968b1cbecf7752ae33f53e1d40185bb",
+        "beba84a561ff91aa3fa902ae88f9d05db6949edc",
+        "5d3f6f2b79b1fa3f003a9727ba4dc93ddef23709",
+        "134335b0ec3f9228f2917207c1a486a6d9621443",
+        "b98fda32c03b46d8c5846f5aa1dcd498a28e5b45",
+        "a2ae37df6596f960c3e94c2ab45476ea96df9510",
+        "fc289de5c17c3a526f2654e421d3f0291b97716d",
+        "ca2de61e4873e0d6a2f3af90a1d024a8760bed7f",
+        "5228f5de70337b66af54f464ff33c65195cbf912",
+        "63ee41473a3a87ba55e7e9a0bef91f53ef71137e",
+        "bfb48d25fde25c8ca4a10f9c62e4cdbeac819646",
+        "11d7b1f433a109c38791d7eb6f6a7658ff5e53f5",
+        "5d5bb0fb858eff07368c3ba053373f606c4c1641",
+        "56e7b67e39cdcf7ce9b4406f44eeed24e587de1b",
+        "e0ac2fab613290cb38c88f14c7ed1d8285a85024",
+        "8bb742180adf9d4ddea26ac4a4e6f5dfc46f3ac3",
+        "3d9558a105aa3723b61858521ff5324ea76b9586"
+      ],
+      "packages": [
+        {
+          "name": "p4-devmode",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": 0,
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "v-date-range",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": 0,
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "b-canvas",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": 0,
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 5095,
+          "output": 1848350,
+          "cacheRead": 653577985,
+          "cacheWrite": 14416444,
+          "total": 669847874,
+          "fresh": 16269889
+        },
+        "since": null,
+        "until": null,
+        "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+        "models": [],
+        "stops": {
+          "untagged": {"blocks":2,"amended":0,"acted":2,"rewordOnly":0,"noReply":0,"fresh":2797911}
+        },
+        "preToolStops": {}
+      },
+      "coordinatorAgents": [
+        "a0d59956b31a523a7",
+        "a5bd6735a9f576eab",
+        "ab167a2a74ab44b0f",
+        "ae6673376f19a38e3",
+        "aef81bf259d1251f1"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 2407,
+        "toolCalls": 4509,
+        "contextTokens": 675027938,
+        "over300kTokens": 32248835,
+        "subagentContextTokens": 7028414,
+        "fixedLoad": {
+          "at": "2026-12-24T05:04:15.302Z",
+          "files": ["~/workspace/CLAUDE.md","~/workspace/AGENTS.md","~/design-system/CLAUDE.md","~/design-system/AGENTS.md","~/design-system/.claude/rules/meta-patterns.md","~/design-system/.claude/rules/work-process.md"],
+          "instructionsChars": 61734,
+          "instructionsCjk": 13166,
+          "skillListingChars": 29111,
+          "skillListingCjk": 909,
+          "estTokens": 55955
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": null,
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": ["51510553583"],
+          "wallMinutes": 35.67,
+          "machineMinutes": 792.37,
+          "jobs": {"build-browser-artifact":2.2,"build-reference-artifact":2.05,"container-closed-git":2.23,"governance-control-plane":6.58,"hooks-ci-replay":20.18,"hooks-linux":14.35,"pack-release-candidate":3.02,"verify-authority-candidate":1.47,"verify-browser-a11y":23.85,"verify-browser-agent":20.32,"verify-browser-calendar-month":36.52,"verify-browser-control-groups":26.23,"verify-browser-cursor":10.9,"verify-browser-datatable":27.58,"verify-browser-datatable-baseline":34.02,"verify-browser-datatable-dpr2":11.4,"verify-browser-datatable-handles":29.52,"verify-browser-datatable-perception":14.42,"verify-browser-datatable-pinned":10.78,"verify-browser-datepicker-range-underline":6.22,"verify-browser-doc-headings":18.78,"verify-browser-escape-focus-control":34.48,"verify-browser-field-dialog-steps":19.65,"verify-browser-field-edges":8.75,"verify-browser-film":12.68,"verify-browser-focus-inputs":27.38,"verify-browser-footer-gutter":9.25,"verify-browser-horizontal-overflow":5.15,"verify-browser-interaction":14.38,"verify-browser-layout":16.22,"verify-browser-layout-edges":37.32,"verify-browser-nested-dismiss":91.08,"verify-browser-overlay":18.47,"verify-browser-overlay-rows":5.78,"verify-browser-range-latest":22.63,"verify-browser-searchable-fields":25,"verify-browser-searchable-menu-focus":15.08,"verify-browser-select-all":10.8,"verify-browser-sidebar-keyboard":9.27,"verify-browser-sweeps":11.12,"verify-browser-tree-navigation":11.93,"verify-fresh-consumer":12.25,"verify-nightly-harness-for-changes":44.9,"verify-static":4.48},
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next35"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "51510553583",
+        "firstReadback": "failure",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [{"id":"51510553583","sha":"cbd27d40e5e996f43eee5d50278304ff0b872df0","attempts":1,"conclusion":"failure"}],
+          "shas": ["cbd27d40e5e996f43eee5d50278304ff0b872df0","988f15ffefcb5dfe3b44dac5876609a15e8e79c7"],
+          "closed": true,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"hooks-ci-replay","jobName":"Hook CI replay(0/6)","step":"Replay blocking hooks over the DS tree(BL-279)"},{"job":"hooks-ci-replay","jobName":"Hook CI replay(1/6)","step":"Replay blocking hooks over the DS tree(BL-279)"},{"job":"hooks-ci-replay","jobName":"Hook CI replay(4/6)","step":"Replay blocking hooks over the DS tree(BL-279)"},{"job":"hooks-ci-replay","jobName":"Hook CI replay(5/6)","step":"Replay blocking hooks over the DS tree(BL-279)"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(0/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(2/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(3/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-authority-candidate","jobName":"Verify authority candidate without credentials","step":"Execute protected-base governance policy against candidate data"},{"job":"verify-browser-a11y","jobName":"Verify browser(a11y axe baseline gate) (0/3)","step":"Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)"},{"job":"verify-browser-a11y","jobName":"Verify browser(a11y axe baseline gate) (1/3)","step":"Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)"},{"job":"verify-browser-a11y","jobName":"Verify browser(a11y axe baseline gate) (2/3)","step":"Axe WCAG 2A + AA regression gate vs governed baseline (browser,全 story)"},{"job":"verify-browser-escape-focus-control","jobName":"Verify browser(escape and focus contract control group) (0/3)","step":"Escape and focus contract — control group (browser)"},{"job":"verify-browser-field-edges","jobName":"Verify browser(field edges + combobox single path + field open border) (a)","step":"Field text left edge (browser)"},{"job":"verify-browser-field-edges","jobName":"Verify browser(field edges + combobox single path + field open border) (b)","step":"Reading context (browser)"},{"job":"verify-browser-layout-edges","jobName":"Verify browser(layout body edges sweep) (0/5)","step":"Layout body edges sweep —— 每個容器的「最後一個東西 → 容器底」照規則 4(browser,全 story + 點開浮層)"},{"job":"verify-browser-control-groups","jobName":"Verify browser(virtual cursor + form validation control groups) (a)","step":"Virtual cursor modality + form validation contract control groups (browser)"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (a)","step":"Verify the shipped Storybook manifest"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (b)","step":"Focus and drag invariants (static)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
+        }
+      }
     }
   ],
   "alignments": [
