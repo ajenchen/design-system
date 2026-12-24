@@ -294,7 +294,8 @@
  *   複合欄位的 blur 一律轉呼叫 → B-popup / B-overflow / B-leave-* / N-esc-tab;彈出層關掉的那一下不補量 → B-leave-blank / -next / -tab;
  *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal;
  *   焦點困在另一層收起中的浮層裡仍當成「已被接走」、對話框收完也不再還 → F-confirm-close-parent / F-menu-delete-parent;只認已 inert 的那一層 → F-menu-delete-parent;
- *   沒有搜尋框的清單不在 Tab 路上 / 開啟落點不認它 → F-open-landing-list;
+ *   沒有搜尋框的清單不在 Tab 路上(連 F-list-one-stop)/ 開啟落點不認它 → F-open-landing-list;長到要捲時外面的捲動區不讓開 / 連有搜尋框的也讓開 → F-list-one-stop;
+ *   並存浮層把剛從自己開出來的那一層也當成旁邊 → E-coexist-child-esc;
  *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-menu-select / F-menu-select-still / F-popover-titled;把 Popover 自己的標題、或頁面上的標題當成觸發鈕 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、跑出外層對話框、不問 Alert 進來之前在哪、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 型選單只認 aria-controls、不用打開時的紀錄 → F-menu-select / F-menu-select-still;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
