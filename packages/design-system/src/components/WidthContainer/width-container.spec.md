@@ -85,14 +85,14 @@ M21 新元件三題:
 - **內容區裡要最大寬的那一整塊,不分內容種類**(表單、設定頁、文件文章、總覽卡片清單)—— 包 `WidthContainer`,寬螢幕上置中、窄了貼 loose。例:頁面主區的表單 / 設定頁,欄位撐到主區全寬會太長(1000px 以上的輸入框很難掃讀)。
 - **右側面板 / 寬側板裡的內容**:面板可以被拖寬時,同一個 `maxWidth` 讓內容在寬面板裡不無限拉長,在窄面板裡照常貼 loose。
 - **文件 / 文章頁與主區裡的長段說明文字**:要限一行字數時同樣包這一層;文章旁的目錄不包進來,見「邊界案例」。
-- **固定寬的浮層裡,比浮層窄很多的一頁**(BL-630):分頁、步驟寬窄不同,先讓每一頁各自選浮層的寬(`../Dialog/dialog.spec.md`「寬度檔位」);要從頭到尾固定寬才照最寬的那一頁選(例:匯入流程「對照欄位」那一步的表格要超大檔),只有兩個欄位的那一步撐滿會太長 —— 那一頁包 WidthContainer,放在浮層的 body 裡(見「版面規則」浮層 body 那一條)。
+- **固定寬的浮層裡,比浮層窄很多的一頁**(BL-630;上限是給太寬的容器用的,小容器見「何時不用」第一列):分頁、步驟寬窄不同,先讓每一頁各自選浮層的寬(`../Dialog/dialog.spec.md`「寬度檔位」);要從頭到尾固定寬才照最寬的那一頁選(例:匯入流程「對照欄位」那一步的表格要超大檔),只有兩個欄位的那一步撐滿會太長 —— 那一頁包 WidthContainer,放在浮層的 body 裡(見「版面規則」浮層 body 那一條)。
 - **Storybook 範例**:讀者會照抄的範例裡,多欄位表單要限寬一律用它(見「範例怎麼寫」)。
 
 ## 何時不用
 
 | 場景 | 改用 | 原因 |
 |---|---|---|
-| 浮層(Dialog / Sheet / Popover)的寬已照這份表單選好(預設) | 不包;表單填滿浮層 body,寬由浮層的 `width` 給(`../Dialog/dialog.spec.md`「寬度檔位」、`../Sheet/sheet.spec.md`);要整個浮層更窄改浮層的 `width` | 檔位照內容選時,浮層的寬就是表單寬。Atlassian:「The width of a form typically follows the width of where it lives, for example in a modal or page.」([Form usage](https://atlassian.design/components/form/usage));Carbon:「Dialogs and side panel forms will revert to a box model」([Forms pattern](https://carbondesignsystem.com/patterns/forms-pattern/)) |
+| 浮層(Dialog / Sheet / Popover)的寬已照這份表單選好(預設);小容器一律在這一列(彈出面板、sm / md 對話框) | 不包;欄位直接填滿浮層 body,寬由浮層的 `width` 給(`../Dialog/dialog.spec.md`「寬度檔位」、`../Sheet/sheet.spec.md`);要整個浮層更窄改浮層的 `width` | 上限是給**太寬**的容器用的:user 2026-12-24「通常表單要有最大寬度都是因為容器太大避免表單填滿容器會被拉伸得太長導致不好閱讀或是不好使用才會設定最大寬度，但小視窗裡的欄位直接填滿容器通常根本不會有問題」。檔位照內容選時,浮層的寬就是表單寬。Atlassian:「The width of a form typically follows the width of where it lives, for example in a modal or page.」([Form usage](https://atlassian.design/components/form/usage));Carbon:「Dialogs and side panel forms will revert to a box model」([Forms pattern](https://carbondesignsystem.com/patterns/forms-pattern/)) |
 | 只想讓**單一欄位**短一點(郵遞區號、數量) | 欄位自己的寬度軸 `width`(`../Field/field-controls.spec.md` 寬度那一段) | 欄位長短表達內容長度,不是版面最大寬 |
 | 有框的卡片 / 面板裡的表單 | 卡片自己的寬與內距(規則 1 的 A「元件自帶」) | 卡片是一個有邊界的表面,寬由卡片決定;卡片裡再包一層會變成兩層左右留邊 |
 | 整頁表格、看板、要用滿寬的資料清單 | 不包,照現況填滿 | 資料密集的區塊需要寬;同一頁可以「表格不包、表單包」並存。總覽卡片清單要不要最大寬由產品決定,給了就包(見「何時用」) |
@@ -135,7 +135,7 @@ import { WidthContainer } from '@qijenchen/design-system'
 ## 範例怎麼寫(Storybook 與產品頁同一條)
 
 - **多欄位表單(FieldGroup 或兩個以上 Field)要限寬** → `WidthContainer maxWidth={N}`,不在 FieldGroup / 外層 div 寫 `max-w-*` / `w-*`。
-- **Storybook 的畫布就是內容區**:用到 WidthContainer 的那則 story 設 `parameters: { layout: 'fullscreen' }`。padded / centered 版面的畫布外層自帶 1rem 內距,兩側會疊成 1rem + loose;centered 還會把畫布縮到內容寬,WidthContainer 的 `w-full` 跟著縮到比 maxWidth 還窄。上下內距由 WidthContainer 帶 `data-layout-body`(高度貼內容用 `hug`)給,不另寫 `py-*`。例外:WidthContainer 放在 Dialog / Sheet / Popover 裡、畫布上只有觸發鈕的那則用 `layout: 'centered'` —— 內容寬看浮層、不看畫布;`fullscreen` 會讓觸發鈕貼在畫布左上角。
+- **Storybook 的畫布就是內容區**:用到 WidthContainer 的那則 story 設 `parameters: { layout: 'fullscreen' }`。padded / centered 版面的畫布外層自帶 1rem 內距,兩側會疊成 1rem + loose;centered 還會把畫布縮到內容寬,WidthContainer 的 `w-full` 跟著縮到比 maxWidth 還窄。上下內距由 WidthContainer 帶 `data-layout-body`(高度貼內容用 `hug`)給,不另寫 `py-*`。例外:WidthContainer 放在太寬的浮層裡、畫布上只有觸發鈕的那則用 `layout: 'centered'` —— 內容寬看浮層、不看畫布;`fullscreen` 會讓觸發鈕貼在畫布左上角。
 - **不動的六種** —— 那個寬不是「body 裡一整塊內容的最大寬」【AI 推導 2026-12-16:決策頁「定案後的工作」第 2 點只分了「展示單一欄位的窄框(不動)」與「body 裡的表單(改用定案的做法)」兩種,其餘五種依同一個判準細分】:
   - 浮層本身的寬:`DialogContent` / `SheetContent` / `PopoverContent` 這一層寫的 `max-w-*` / `w-*` 是浮層多寬;浮層裡的表單預設不寫寬、跟著浮層寬。
   - 只展示單一欄位或單一控件寬度行為的窄框。
@@ -205,7 +205,7 @@ import { WidthContainer } from '@qijenchen/design-system'
 
 ## 機械強制
 
-- **量測閘**:`scripts/gates/browser/header-content-sides-invariant.mjs`「版心」段 —— 建置好的 Storybook 裡,原始碼用到 `<WidthContainer` 的每一個範例檔的每一則 story 都打開,頁面上每一個實例 md / lg 各量四次:現況、把所在區塊壓到門檻以下、撐到門檻以上、拿掉上限;判內容寬 = min(maxWidth, 區塊寬 − 2 × loose)、左右差 ≤ 1px、兩側 ≥ loose、窄於門檻兩側 = loose、拿掉上限 = 現況的填滿 body(兩側 = loose)。所在區塊 = 父層;放在浮層 body 裡(祖先宣告了 `--width-container-px`)= 往上第一個有左右內距的祖先,也就是 body 本身(BL-630;本元件展示的 test-only「開啟狀態」三則:對話框、側滑面板、彈出面板)。每次都跑對照組(把置中拿掉、把兩側內距拿掉(連所在區塊的一起)、所在區塊在現有內距上多一層 loose),沒紅 = 儀器失效;用到 WidthContainer 的範例檔在建置裡找不到、或一個實例都沒畫出來 = 儀器失效。
+- **量測閘**:`scripts/gates/browser/header-content-sides-invariant.mjs`「版心」段 —— 建置好的 Storybook 裡,原始碼用到 `<WidthContainer` 的每一個範例檔的每一則 story 都打開,頁面上每一個實例 md / lg 各量四次:現況、把所在區塊壓到門檻以下、撐到門檻以上、拿掉上限;判內容寬 = min(maxWidth, 區塊寬 − 2 × loose)、左右差 ≤ 1px、兩側 ≥ loose、窄於門檻兩側 = loose、拿掉上限 = 現況的填滿 body(兩側 = loose)。所在區塊 = 父層;放在浮層 body 裡(祖先宣告了 `--width-container-px`)= 往上第一個有左右內距的祖先,也就是 body 本身(BL-630)。浮層預設不包,所以三種 body(`DialogBody` / `SheetBody` / `SurfaceBody`)不靠範例量:各開一則已經打開的浮層,把 WidthContainer 放進 body 再量(閘的 `BODY_STORIES`;原始碼宣告了卻沒有對應的一則 → 紅)。每次都跑對照組(把置中拿掉、把兩側內距拿掉(連所在區塊的一起)、所在區塊在現有內距上多一層 loose),沒紅 = 儀器失效;用到 WidthContainer 的範例檔在建置裡找不到、或一個實例都沒畫出來 = 儀器失效。
 - **靜態檢查**:`scripts/gates/static/sizing-props-invariant.mjs` R7 —— 掃 `packages/design-system/src/**/*.stories.tsx` 與 `apps/**/*.tsx`:`FieldGroup` 自己寫 `max-w-*` / 固定 `w-*`,或外層元素寫 `max-w-*` / 固定 `w-*` 又直接包著 `FieldGroup` 或兩個以上 `Field`(沒用 WidthContainer)→ 紅;放行與逐行例外照「範例怎麼寫」最後一條,例外寫了卻沒有對應的寫法也紅。`--selftest` 用合成原始碼證明每一種該紅的都紅、每一種放行都不誤報。**盲區**:外層 `max-w-*` 包著表單子元件(`<div className="max-w-md"><SettingsForm/></div>`,FieldGroup / Field 寫在子元件裡)R7 看不到 —— 只看同一段 JSX 裡直接寫出來的 `FieldGroup` / `Field`;className 用變數傳進來的也看不到。這兩種要靠寫範例的人照「範例怎麼寫」判(2026-12-16 Steps 兩則就是這樣人工判出來的)。
 - **型別**:`maxWidth` 必填(不傳過不了 `npm run build:lib`)。
 

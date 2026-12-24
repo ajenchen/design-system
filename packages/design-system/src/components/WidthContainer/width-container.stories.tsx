@@ -6,8 +6,6 @@ import { WidthContainer } from './width-container'
 import { PANEL_WIDTH, Region } from './_region'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
-import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetBody, SheetFooter, SheetClose } from '@/design-system/components/Sheet/sheet'
-import { Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverTitle, PopoverBody, PopoverFooter, PopoverClose } from '@/design-system/components/Popover/popover'
 import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
@@ -65,9 +63,9 @@ export const SwitchRegionWidth: Story = {
   render: () => <RegionWidthDemo />,
 }
 
-// ── 浮層 body 裡的最大寬(BL-630;width-container.spec.md「版面規則」最後一條、「狀態疊加」浮層 body 那一欄)───────────────
-// 三則都只給閘量(test-only,不進文件頁):讀者照抄的寫法住規格「API」;浮層的寬照內容選、預設填滿,不必包這一層。
-// 對話框那一則 = 匯入訂單:後面「對照欄位」那一步是六欄的對照表,大檔 lg 放不下 → 超大檔 xl(dialog.spec.md「寬度檔位」);這一步只有兩個欄位,
+// ── 浮層 body 裡的最大寬(BL-630;width-container.spec.md「何時用」最後第二條)───────────────────────────────
+// 只給閘量(test-only,不進文件頁):浮層預設填滿、不包這一層,只有太寬的浮層才設上限。
+// 匯入訂單:後面「對照欄位」那一步是六欄的對照表,大檔 lg 放不下 → 超大檔 xl(dialog.spec.md「寬度檔位」);這一步只有兩個欄位,
 // 撐滿 xl 會長到 900 多 px → 包 WidthContainer。量測:header-content-sides-invariant.mjs 版心段(所在區塊 = DialogBody 給兩側 loose 的那一層,
 // 中間的 form 沒有內距、跳過)。
 export const WideDialogPageOpen: Story = {
@@ -107,100 +105,5 @@ export const WideDialogPageOpen: Story = {
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  ),
-}
-
-// 側滑面板與彈出面板的 body 也自帶兩側 loose(SheetBody / PopoverBody = SurfaceBody),同一條規則 —— 只給閘量(test-only):
-// 兩則的 WidthContainer 都是 body 的直接子層,body 拿掉宣告(--width-container-px)時窄於門檻兩側會變 2 × loose、版心段必紅。
-export const SheetBodyOpen: Story = {
-  name: '側滑面板主體裡的最大寬:開啟狀態',
-  tags: ['test-only'],
-  parameters: { layout: 'centered' },
-  render: () => (
-    <Sheet defaultOpen>
-      <SheetTrigger asChild>
-        <Button variant="tertiary">帳單資訊</Button>
-      </SheetTrigger>
-      <SheetContent width={720} className="flex flex-col">
-        <SheetHeader>
-          <SheetTitle>帳單資訊</SheetTitle>
-        </SheetHeader>
-        <SheetBody>
-          <WidthContainer maxWidth={480}>
-            <FieldGroup>
-              <Field required>
-                <FieldLabel>公司抬頭</FieldLabel>
-                <Input defaultValue="艾可美股份有限公司" />
-              </Field>
-              <Field required>
-                <FieldLabel>統一編號</FieldLabel>
-                <Input defaultValue="24536806" />
-              </Field>
-              <Field>
-                <FieldLabel>帳單寄送 Email</FieldLabel>
-                <Input type="email" defaultValue="finance@acme.com" />
-              </Field>
-            </FieldGroup>
-          </WidthContainer>
-        </SheetBody>
-        <SheetFooter>
-          <SheetClose asChild>
-            <Button variant="tertiary">取消</Button>
-          </SheetClose>
-          <Button variant="primary">儲存</Button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
-  ),
-}
-
-const ASSIGNEE_OPTIONS: SelectOption[] = [
-  { value: 'm1', label: 'Alan Chen' },
-  { value: 'm2', label: 'Betty Wu' },
-  { value: 'm3', label: 'Charlie Lee' },
-]
-
-function QuickIssueForm() {
-  const [assignee, setAssignee] = React.useState('m1')
-  return (
-    <FieldGroup>
-      <Field required>
-        <FieldLabel>標題</FieldLabel>
-        <Input placeholder="例:結帳頁加入 LINE Pay" />
-      </Field>
-      <Field>
-        <FieldLabel>指派給</FieldLabel>
-        <Select options={ASSIGNEE_OPTIONS} value={assignee} onChange={setAssignee} />
-      </Field>
-    </FieldGroup>
-  )
-}
-
-export const PopoverBodyOpen: Story = {
-  name: '彈出面板主體裡的最大寬:開啟狀態',
-  tags: ['test-only'],
-  parameters: { layout: 'centered' },
-  render: () => (
-    <Popover defaultOpen>
-      <PopoverTrigger asChild>
-        <Button variant="tertiary">快速新增議題</Button>
-      </PopoverTrigger>
-      <PopoverContent width={400}>
-        <PopoverHeader>
-          <PopoverTitle>快速新增議題</PopoverTitle>
-        </PopoverHeader>
-        <PopoverBody>
-          <WidthContainer maxWidth={320}>
-            <QuickIssueForm />
-          </WidthContainer>
-        </PopoverBody>
-        <PopoverFooter>
-          <PopoverClose asChild>
-            <Button variant="tertiary">取消</Button>
-          </PopoverClose>
-          <Button variant="primary">新增</Button>
-        </PopoverFooter>
-      </PopoverContent>
-    </Popover>
   ),
 }
