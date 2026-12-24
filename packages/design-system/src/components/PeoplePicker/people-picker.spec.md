@@ -42,7 +42,7 @@ PeoplePicker 是**人員選擇器**——專為「從人員清單中選一個或
 |------|------|------|
 | 在留言 / 文章的文字裡打 @ 叫人 | 目前沒有對應元件 | PeoplePicker 是一個欄位，值留在欄位裡，不會插進文字 |
 | 選的不是人（狀態 / 類別 / 專案 / 部門）| 一個用 `Select`、多個用 `Combobox` | PeoplePicker 靠頭像辨識,非人員沒有頭像可認;五個元件之間怎麼選見 `../Select/select.spec.md`「何時不用」 |
-| 只顯示單一人員（不需選擇）| `ProfileCard` + `Avatar` | PeoplePicker 是選擇器，純展示用 ProfileCard |
+| 只顯示單一人員（不需選擇）| `PersonDisplay`（頭像加名字）| PeoplePicker 是選擇器；完整資料由滑過頭像才出現的 `ProfileCard` 顯示 |
 | 顯示整個 team 成員列表 | `MultiPersonDisplay`(頭像堆疊)/ 自訂 list | PeoplePicker 是「選人」介面，不是「展示 team」 |
 
 ---

@@ -62,7 +62,7 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 | 單選 | `Select` | Combobox 永遠多選；單選場景強迫使用者每次手動清除再選新的 |
 | 2-5 個固定的選項且放得下全部;表單裡的法律、權限類不看個數 | `<CheckboxGroup>`| 全可見 + 掃視快 + 支援描述文字;判準見「與 Checkbox stack 的分界」 |
 | 階層結構（父/子節點）| `TreeView` | Combobox 是平面選項，沒有層級概念 |
-| 布林群組（多個獨立 on/off） | 多個 `Switch` | 每個開關是獨立功能，不是「從清單選」 |
+| 幾件事各自的是 / 否 | 照 `../Checkbox/checkbox.spec.md`「該用哪一個」 | 每一件各管各的，不是「從清單選」 |
 
 ### 與 Checkbox stack 的分界
 

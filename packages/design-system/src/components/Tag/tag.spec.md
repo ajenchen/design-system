@@ -98,7 +98,7 @@ Tag 是 inline label，用於分類標籤、狀態標記、多選已選值。不
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| Person 顯示（name + avatar）| `ProfileCard` / `Avatar + Text` | Tag 是單行 inline label，不承載人員資訊。例外:選好的人當成可移除的值時用 Tag 的 `avatar`(PeoplePicker 就是這樣) |
+| Person 顯示（name + avatar）| `PersonDisplay` | Tag 是單行 inline label，不承載人員資訊。例外:選好的人當成可移除的值時用 Tag 的 `avatar`(PeoplePicker 就是這樣) |
 | 可搜尋的多選入口 | `Combobox`（內部會渲染 Tag 陣列）| Combobox 才是選擇器，Tag 是選擇後的結果 |
 
 ---

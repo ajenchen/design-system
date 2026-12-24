@@ -48,7 +48,7 @@ benchmark:
 ## 何時用
 
 - **多頁 app 的主導覽**：左側 workspace + channel / project 清單(目的地多、要常駐可見)
-- **需要在所有頁面持續存在的次導覽**：文件的章節跳轉
+- **需要在所有頁面持續存在的次導覽**：文件網站的章節跳轉（主導覽在頁首、側欄只有這一個；主側欄旁邊再放一個側欄，DS 不定義，見「路徑 A」）
 - **workspace 切換 + 功能分組並存**：頂部 workspace switcher + 下方常用功能 + 底部 settings
 - **需要展開 / 收合但不消失**：放不下時收成細列（icon bar），放得下展開完整 label
 
@@ -659,7 +659,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 
 ## 禁止事項
 
-- ❌ **使用 SidebarMenuSub / 讓 SidebarMenu 超過 1 層**——用 TreeView 或 in-page secondary nav
+- ❌ **使用 SidebarMenuSub / 讓 SidebarMenu 超過 1 層**——用 TreeView，或頁面裡的 `Tabs`（「路徑 A」）
 - ❌ **Hover flyout / popover 顯示 tree 或 sub-items**——cascading menu 要滑鼠沿窄路徑移過去、稍偏就收起,觸控與鍵盤都用不到;要看子項就用 TreeView 展開或進頁面
 - ❌ **純分組 header 用 SidebarMenuItem**——icon 模式變死 icon，用 SidebarGroup
 - ❌ **點 icon 順便展開 sidebar**（expandOnClick 副作用）——行為不可預測
@@ -674,7 +674,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 
 - **TreeView**：放在 SidebarContent 內；icon 模式的隱藏見「規則 3」；`context="sidebar"` 讓 TreeView 使用 sidebar padding token
 - **Command（Cmd+K）**：icon 模式下深層頁面跳轉的逃生艙
-- **Tabs**：Settings 等頁面的 in-page secondary nav
+- **Tabs**：Settings 等頁面切換子頁（「路徑 A」）
 - **DropdownMenu**：SidebarHeader 的 workspace switcher、SidebarFooter 的 user menu
 - **Avatar**：SidebarFooter 顯示當前使用者
 
@@ -717,7 +717,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 
 - `../TreeView/tree-view.spec.md` — 階層樹元件（user data、任意深度）
 - `../DropdownMenu/dropdown-menu.spec.md` — Header / Footer 常用的下拉選單
-- `../Tabs/tabs.spec.md` — in-page secondary nav（不塞 sidebar 的子頁切換）
+- `../Tabs/tabs.spec.md` — 頁面裡切換子頁，不塞 sidebar
 - `../Menu/menu-item.spec.md` — SidebarMenuButton 的 item-layout 共用規則
 - `../Command/command.spec.md` — Command palette，icon 模式下的跳轉逃生艙
 - `../Sheet/sheet.spec.md` — Sheet，暫時性側邊面板的替代（Menu 浮層的承載，詳「A11y 預設」）

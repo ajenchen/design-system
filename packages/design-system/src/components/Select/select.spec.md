@@ -108,7 +108,7 @@ consumer 可選 controlled 或 uncontrolled,同 React `<input>`。**互斥規則
 | 2-5 個緊湊切換（filter / view mode） | `SegmentedControl` | 更 compact，跟 Button / Input 並排不違和。詳見 `segmented-control.spec.md` |
 | 2-5 個選項,要逐項讀完描述、互相比較才能選 | `RadioGroup` | Select 的選項可以帶描述、頭像、圖示,但收在清單裡要點開才看得到;攤開比較好讀。超過 5 個仍用 Select,見下「與 RadioGroup 的分界」 |
 | 多選 | `Combobox`(選人用 `PeoplePicker`) | Select 永遠單選 |
-| 布林切換（on / off） | `Switch` | 布林不需要「選一個」的心智模型 |
+| 一件事的是 / 否 | 照 `../Checkbox/checkbox.spec.md`「該用哪一個」 | 布林不需要「選一個」的心智模型 |
 
 ---
 

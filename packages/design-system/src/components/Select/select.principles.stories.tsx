@@ -67,7 +67,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="whenNot">
         <TutorialList>
           <li>商品可同時歸入多個分類時，用 Combobox 保留多個值。</li>
-          <li>只需開啟或關閉到貨通知時，用 Switch。</li>
+          <li>只需開啟或關閉到貨通知，且切換後立即生效，用 Switch。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="siblings">

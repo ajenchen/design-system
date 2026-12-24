@@ -109,7 +109,7 @@ HoverCard 是**純行為 primitive**,刻意不擁有變體:
 
 - ❌ 把關鍵資訊放在 HoverCard — 直接顯示在畫面上(理由見「何時不用」〔UD-U1021-27〕)
 - ❌ 動作只放在 HoverCard 裡 — 卡內按鈕鍵盤進不去;別處做不到的動作改用 Popover(點開),從哪裡點開見「與 Tooltip 的分界」
-- ❌ HoverCard 內塞表單 / 多步流程 — hover 離開可能誤關閉,複雜互動用 Dialog / Sheet
+- ❌ HoverCard 內塞表單 / 多步流程 — hover 離開可能誤關閉,複雜互動照 `../Dialog/dialog.spec.md`「對話框、側板、浮層、引導:用哪一個」
 - ❌ 自己手寫外殼(bg / border / shadow)— 只用「純行為 primitive」段的兩份常數,內距另加
 - ❌ HoverCard delay 設 0(立即彈出)— 滑鼠掃過所有 trigger 都彈,視覺雜訊;delay tier SSOT 見 `tokens/motion/motion.spec.md`(rich 700ms open / close 200ms,Root 內建預設;consumer 可 per-instance override — 如 OverflowIndicator 傳 plain)
 - ❌ 拿 HoverCard 當 Tooltip(純文字提示)— 用 Tooltip(統一深色背景 + ARIA `role="tooltip"`),HoverCard 是 interactive surface 角色不同

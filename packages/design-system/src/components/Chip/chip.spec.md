@@ -30,7 +30,6 @@ Chip 有兩個分支(Material 3 的分類,https://m3.material.io/components/chip
 
 - **Filter panel 的 tag 選取**：語言、狀態、類別、標籤
 - **Toolbar 上的多選過濾**：列表頁、搜尋結果頁
-- **標籤選取**：為內容選擇適合的 tags
 
 ## 何時不用
 跟勾選框、單選、開關怎麼選 → `../Checkbox/checkbox.spec.md`「該用哪一個」(唯一住所)。

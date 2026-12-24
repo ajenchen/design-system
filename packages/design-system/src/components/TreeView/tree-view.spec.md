@@ -48,7 +48,7 @@ TreeView 本身負責四件事:
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 平面資料（無階層）| `DataTable` / 自訂 list | TreeView 為階層而設計，沒 children 的平面用 list |
+| **永遠**只有一層的平面資料 | `DataTable` / 自訂 list（側欄的清單照下面「純視覺分段」那一列）| TreeView 為階層而設計，永遠沒有子層的才用 list |
 | 平面章節折疊（FAQ / 設定分組,無階層）| `Accordion`（`type="single"` 互斥 / `type="multiple"` 多開）| TreeView 是遞迴階層 node;平面章節不論單開或多開都屬 Accordion 範疇（accordion.spec.md「何時用」列 FAQ 為主要用途）|
 | 純視覺分段 / 確定永遠只有一層的選單(固定目的地、收藏、釘選) | `SidebarGroup` / `SidebarMenu` | 確定永遠只有 1 層 → SidebarMenu；有子層、或說不準會不會長出子層(專案、資料夾、頁面)→ TreeView（見 sidebar.spec.md「判斷規則」）|
 | 選單式展開（點完就關）| `DropdownMenu` + sub-menu | DropdownMenu 的 sub menu 是 temporary,TreeView 是 persistent |

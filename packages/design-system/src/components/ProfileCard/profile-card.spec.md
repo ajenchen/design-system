@@ -28,7 +28,7 @@ benchmark:
 |------|------|------|
 | 點擊進入人員 profile 頁 | `<a>` 或 Link | 點擊是導覽;帶連結的文字人名滑過仍可觸發名片(誰可以觸發見 `../Avatar/avatar.spec.md`「何時用」) |
 | 人員清單 row | `<ItemAvatar>`(照樣帶名片,見 `../Avatar/avatar.spec.md`「Avatar HoverCard 原則」;大小照 `../../patterns/element-anatomy/item-anatomy.spec.md`「Avatar 尺寸選擇」)+ `<ItemContent>` | ProfileCard 是滑過才展開的內容，不是 list row 樣式 |
-| 單純顯示一個名字 | `Avatar` + `Text` | ProfileCard 是完整資訊卡，單名字用更輕量元件 |
+| 單純顯示一個人（頭像加名字）| `PersonDisplay` | ProfileCard 是完整資訊卡，只在滑過頭像或人名時出現 |
 | 複雜人員表單（編輯角色 / 權限）| `Dialog` 或專用頁面 | ProfileCard 是快速預覽，不承載複雜互動 |
 
 ## 近親職責分界

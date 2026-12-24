@@ -59,7 +59,7 @@ Field 和 Field Controls（名單見 `./field-controls.spec.md`「哪些元件�
 
 (0.1.0-beta.158 前本段標題是「Field 次要 action 的預留位置（canonical,尚未實作）」—— 只有規則、沒有元件;0.1.0-beta.151 帳本條目以那個標題指到這裡。)
 
-Field 若需要次要 action（如「重設」「全選」「從範本帶入」），**唯一預留位置 = label 行最右端**（label 與 action 兩端對齊；整個面板的「重設」不在這裡:面板有底部按鈕列 → 放底部左側(`../../patterns/overlay-surface/overlay-surface.spec.md`「底部區域:按鈕列 vs 列式」),沒有 → 放標題列右側(例:表格篩選面板的「恢復預設」、設定頁右欄的「全部重設」)）：
+Field 若需要次要 action（如「重設」「全選」「從範本帶入」），**唯一預留位置 = label 行最右端**（label 與 action 兩端對齊；整個面板的「重設」不在這裡:面板有底部按鈕列 → 放底部左側(`../../patterns/overlay-surface/overlay-surface.spec.md`「底部區域:按鈕列 vs 列式」),沒有 → 放標題列右側(例:表格篩選面板的「恢復預設」、設定對話框右欄的「全部重設」)）：
 
 - 形式：超連結樣文字（link-like text），**字級與行高皆同 FieldLabel**（`text-body` 14px、同 label 的 leading）——同字級同行高即天然等高,標籤行「不增高」靠的就是這一條。「不增高」是 user 2026-08-05 原話「且該文字不能影響到 field label 那行的高度,避免 field 被稱高」;用同字級同行高達成 = AI 推導(BL-269)。
 - 硬約束：**不得增加 label 行高度**（避免 field 被撐高）。等高機制之外還需三個盒模型條件缺一不可：(1) **零垂直 padding、無固定高度盒**——禁用 DS `Button`（xs 也自帶 `h-field-xs` 固定盒 + 自身 leading，`button.tsx` xs variant），必須是純文字元素；(2) **單行 `whitespace-nowrap`**（換行即行盒 ×2）；(3) **不得用 padding 把盒子撐大**（padding 直接長高 label 行）；也**不得在文字外加一圈看不見的邊**——命中區恆等於可視／懸停回饋的形狀，超連結樣文字的目標就是那行文字本身（owner = `ds-canonical/references/hit-area-canonical.md`）。underline／focus ring 不佔佈局，無礙。經過(2026-09-24 撤回原文的「a11y 觸控目標」依據與外擴處方)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。

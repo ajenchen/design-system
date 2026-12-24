@@ -53,7 +53,7 @@ export const UsageGuidance: Story = {
       <UsageSection kind="whenNot">
         <TutorialList>
           <li>要開啟清單搜尋或新增選項時，用 Combobox。標籤只呈現選取結果。</li>
-          <li>通訊錄要顯示職務或聯絡方式時，用 Avatar 搭配 ProfileCard。</li>
+          <li>只顯示頭像和姓名，用 PersonDisplay。職務和聯絡方式放在滑過頭像才出現的 ProfileCard。</li>
         </TutorialList>
       </UsageSection>
 
