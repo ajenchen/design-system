@@ -4207,13 +4207,27 @@ function DataTableInner<TData extends RowData>(
   /**
    * 滑鼠停在釘選欄(左 / 右面板)上時在捲動盒標 `data-pinned-pointer`:捲到頂或底不帶動外面的頁面,跟 beta.167 一樣(規則與理由在 data-table.css)。
    * 只認滑鼠 —— 手指每滑一次都重新決定要捲誰,沒有「被外面那層佔住」的問題,到底照舊輪到頁面。
-   * 直接改屬性、不進 React state:滑鼠進出一次不該重畫整張表。面板拿掉時(取消釘選)不會有離開事件,由 ref 清掉。
+   * 直接改屬性、不進 React state:滑鼠進出一次不該重畫整張表。用原生事件:React 的 `onPointerLeave` 把從釘選欄開出去的選單也算在裡面,
+   * 滑鼠移進選單不算離開,選單在滑鼠底下關掉時標記就留在表上。面板拿掉時(取消釘選)不會有離開事件,在這裡清掉。
    */
-  const markPinnedPointer = React.useCallback((e: React.PointerEvent) => {
-    centerBodyRef.current?.toggleAttribute('data-pinned-pointer', e.type === 'pointerenter' && e.pointerType === 'mouse')
-  }, [])
-  const pinnedLaneRef = React.useCallback((el: HTMLDivElement | null) => {
-    if (!el) centerBodyRef.current?.removeAttribute('data-pinned-pointer')
+  const [pinnedLeftBind, pinnedRightBind] = React.useMemo(() => {
+    const bind = () => {
+      let off: (() => void) | null = null
+      return (el: HTMLElement | null) => {
+        off?.()
+        off = null
+        if (!el) return
+        const mark = (e: PointerEvent) => { centerBodyRef.current?.toggleAttribute('data-pinned-pointer', e.type === 'pointerenter' && e.pointerType === 'mouse') }
+        el.addEventListener('pointerenter', mark)
+        el.addEventListener('pointerleave', mark)
+        off = () => {
+          el.removeEventListener('pointerenter', mark)
+          el.removeEventListener('pointerleave', mark)
+          centerBodyRef.current?.removeAttribute('data-pinned-pointer')
+        }
+      }
+    }
+    return [bind(), bind()] as const
   }, [])
   // (單盒結構:表身上的滾輪 / 觸控橫滑不再轉發 —— 表頭、釘選 lane、中間區都在同一個 `overflow:auto` 捲動盒裡,直 / 橫都由瀏覽器原生捲;
   // 原本的 `makeBindWheelForward` / `onHeaderScroll` / `onSecondaryScroll` 隨表頭自己的捲動盒與面板一起退場。)
@@ -6886,13 +6900,13 @@ function DataTableInner<TData extends RowData>(
       //(WAI-ARIA 1.2 aria-busy;axe-core 4.11 aria-required-children 對 aria-busy="true" 的元素放行)
       <div ref={rowsContainerRef} role="rowgroup" aria-busy={loadingBody || undefined} data-datatable-rows="" className="relative flex" style={{ isolation: 'isolate', height: useVirtual ? virtualizer.getTotalSize() : loadingBody ? loadingHeight : undefined }}>
         {hasLeft && (
-          <div ref={pinnedLaneRef} data-datatable-panel="left" className="dtStickyLane" onPointerEnter={markPinnedPointer} onPointerLeave={markPinnedPointer} style={{ position: 'sticky', left: 0, zIndex: 3, width: leftWidth, flex: '0 0 auto' }}>{panelRows('left', leftCols, L)}</div>
+          <div ref={pinnedLeftBind} data-datatable-panel="left" className="dtStickyLane" style={{ position: 'sticky', left: 0, zIndex: 3, width: leftWidth, flex: '0 0 auto' }}>{panelRows('left', leftCols, L)}</div>
         )}
         {/* 中間 lane 自成堆疊層:裡面再高的層級(編輯格的 z-10)都留在 lane 裡,橫捲到釘選 lane(z 3)底下時蓋得住 ——
             2026-12-23 前沒有這層,選中 / 編輯中的格浮在釘選欄上面(以前三區各自裁切,擋得住)。 */}
         <div data-datatable-panel="center" className="relative" style={{ isolation: 'isolate', flex: '1 0 auto', minWidth: centerColsWidth + vT }}>{panelRows('center', centerCols, C)}</div>
         {hasRight && (
-          <div ref={pinnedLaneRef} data-datatable-panel="right" className="dtStickyLane" onPointerEnter={markPinnedPointer} onPointerLeave={markPinnedPointer} style={{ position: 'sticky', right: vT, zIndex: 3, width: rightWidth, flex: '0 0 auto' }}>{panelRows('right', rightCols, R)}</div>
+          <div ref={pinnedRightBind} data-datatable-panel="right" className="dtStickyLane" style={{ position: 'sticky', right: vT, zIndex: 3, width: rightWidth, flex: '0 0 auto' }}>{panelRows('right', rightCols, R)}</div>
         )}
       </div>
     )
