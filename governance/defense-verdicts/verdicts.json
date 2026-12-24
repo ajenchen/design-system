@@ -1456,6 +1456,32 @@
       "commit": "cc4468531a61f35c3ebf5c163a5f896e08a8acc7",
       "fingerprint": "6e2fda37211ad00a",
       "at": "2026-12-24T04:11:46.111Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(DS-wide story sweeps) › BulkActionBar overflow collapse (browser, DS source harness)",
+      "verdict": "keep",
+      "reason": "12-12 到 12-24 失敗或被取消的 260 次 PR CI 裡,這一步只紅過 2 次,兩次都是自我測試的對照寫法過期,另一邊紅的是分支比 main 慢,沒有共同原因;也沒有別支守「放不下就收進 ⋯」",
+      "window": {
+        "prs": 3,
+        "runs": 216
+      },
+      "commit": "9a60f4c7edbfc2808b7e996b2f445d996bb3eb30",
+      "fingerprint": "012609e58ff44be4",
+      "at": "2026-12-24T18:48:05.628Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(field edges + combobox single path + field open border) › Field text left edge (browser)",
+      "verdict": "keep",
+      "reason": "12-12 到 12-24 只一起紅過 2 次:一次是同一則範例自己拋錯,一次各紅各的;共用的是壞掉的範例,不是守的東西",
+      "window": {
+        "prs": 3,
+        "runs": 216
+      },
+      "commit": "9a60f4c7edbfc2808b7e996b2f445d996bb3eb30",
+      "fingerprint": "024934ae2d9d2350",
+      "at": "2026-12-24T18:48:05.831Z"
     }
   ]
 }
