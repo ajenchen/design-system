@@ -205,17 +205,19 @@ export const SizeMatrix: Story = {
   ),
 }
 
-/** 選單基準:量開著的選單與整組的左緣、寬 */
+/** 選單基準:量開著的選單與整組的左緣、寬。選單從 95% 放大進場,等它靜止才讀,不然讀到的寬偏小 */
 function MenuAnchorDemo({ label, icon: Icon }: { label: string; icon: typeof Plus }) {
   const ref = React.useRef<HTMLDivElement>(null)
   const [reading, setReading] = React.useState('點箭頭打開選單')
   const onOpenChange = (open: boolean) => {
     if (!open) return
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      const group = ref.current?.querySelector('[data-split-button]')?.getBoundingClientRect()
+    requestAnimationFrame(() => requestAnimationFrame(async () => {
       const arrow = ref.current?.querySelectorAll('[data-split-button] button')[1] as HTMLElement | undefined
-      const menu = arrow?.getAttribute('aria-controls') ? document.getElementById(arrow.getAttribute('aria-controls')!)?.getBoundingClientRect() : undefined
-      if (!group || !menu) return
+      const content = arrow?.getAttribute('aria-controls') ? document.getElementById(arrow.getAttribute('aria-controls')!) : null
+      await Promise.all((content?.getAnimations() ?? []).map((a) => a.finished.catch(() => undefined)))
+      const group = ref.current?.querySelector('[data-split-button]')?.getBoundingClientRect()
+      if (!group || !content?.isConnected) return
+      const menu = content.getBoundingClientRect()
       setReading(`整組寬 ${round(group.width)} → 選單寬 ${round(menu.width)};左緣差 ${round(menu.left - group.left)};與整組間距 ${round(menu.top - group.bottom)}`)
     }))
   }

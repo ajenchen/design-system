@@ -174,7 +174,7 @@ export const Overview: Story = {
                 <Td mono>className</Td>
                 <Td mono>string</Td>
                 <Td mono>undefined</Td>
-                <Td>額外套到 trigger pill 上(頭像堆疊不需要:疊合幾何由 Avatar 的堆疊 SSOT 負責)</Td>
+                <Td>加在計數上的 class。頭像堆疊不用傳，怎麼疊由 Avatar 決定。</Td>
               </tr>
               {/* 2026-10-21 r1b fields F7:以下兩個 prop 2026-09-30 / 10-07 加進 overflow-indicator.tsx,速查表沒跟上 */}
               <tr>

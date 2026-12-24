@@ -197,8 +197,8 @@ export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
     <ExampleSection title="無障礙設計" paragraph>
-      <DocText><b>ARIA / Pattern</b>:繼承 Radix toggle-group primitive 的無障礙預設——整組 <code>role="radiogroup"</code>,每個 item <code>role="radio"</code>(type="single" 互斥選一,<code>aria-checked</code> 標選中),鍵盤導覽由 primitive 處理。整組的 role 隨 Radix 版本:@radix-ui/react-toggle-group 1.2.2 起是 <code>radiogroup</code>,1.1.x 是 <code>group</code>。詳 <a href="https://www.radix-ui.com/primitives/docs/components/toggle-group#accessibility" target="_blank" rel="noopener noreferrer">Radix Accessibility docs</a>。</DocText>
-      {/* 根的 role 隨 Radix 版本變,是規格「繼承 Radix 預設」原則的直接結果(0.1.0-beta.160 起既有)。依據:1.2.2 dist/index.mjs:28(radiogroup)/ :155(radio);1.1.11 dist/index.mjs:107(group)。規格 segmented-control.spec.md「A11y 預設」同句 */}
+      <DocText>整組是 <code>radiogroup</code>，每個選項是 <code>radio</code>，選中的那一個標 <code>aria-checked</code>。完整 ARIA 細節參考 <a href="https://www.radix-ui.com/primitives/docs/components/toggle-group#accessibility" target="_blank" rel="noopener noreferrer">Radix Accessibility docs</a>。</DocText>
+      {/* 整組的 role 是底層套件給的,換版本會變:1.2.2 起是 radiogroup(dist/index.mjs:28,選項 :155),1.1.11 是 group(dist/index.mjs:107)。讀者用不到,只留在這裡;規格 segmented-control.spec.md「A11y 預設」有寫 */}
       <TutorialList>
         <li>按 Tab 進入選中項目。方向鍵只移動焦點，按 Enter 或空白鍵才會選取。</li>
         <li>在 Toolbar 內，左右鍵沿工具列移動，上下鍵在組內循環。</li>

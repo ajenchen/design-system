@@ -73,7 +73,7 @@ export const CreateTask: Story = {
   name: '建立任務',
   render: () => <TaskListDemo />,
   parameters: {
-    docs: { description: { story: '左半直接建立一筆空白任務；箭頭打開其他建立方式。選單左緣對齊整組，最窄 180px，整組比 180px 寬時跟整組同寬。' } },
+    docs: { description: { story: '左半直接建立一筆空白任務；箭頭打開其他建立方式。選單左緣對齊整組，最窄 180px，整組更寬時最窄就是整組的寬，內容長再變寬。' } },
   },
 }
 
