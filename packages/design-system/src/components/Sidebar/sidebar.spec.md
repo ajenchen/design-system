@@ -125,7 +125,7 @@ SidebarProvider              ← 全域 context（open 狀態、cookie、快捷�
 
 **SidebarFooter 屬「列式 footer」**:`border-t` + `py-2` + **左右內距 0**(左右留白由列自己帶),高度隨內容、不是固定高。判準住 `../../patterns/overlay-surface/overlay-surface.spec.md`「底部區域:按鈕列 vs 列式」:底部內容要**鋪滿容器兩側**用這個,底部放**按鈕**則用 `SurfaceFooter`。
 
-**SidebarFooter user 區必單行**:名字單行(`text-body-lg` truncate)。footer user 行 = **帳號入口**,點開**帳號選單(`DropdownMenu`)**;職稱/email/員工編號等身份資訊歸帳號選單頂部 `DropdownMenuLabel` 第二行(`text-caption`)。**自己的 avatar 不掛 ProfileCard hoverCard**(`../AppShell/app-shell.spec.md`「帳號入口(Account entry)放置 SSOT」的「入口開什麼」段)。shadcn nav-user 的「name + email `text-xs` 兩行」([nav-user.tsx#L58-L59](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/blocks/sidebar-07/components/nav-user.tsx#L58-L59))是 demo 慣例,本 DS 不採;registry antiPattern `sidebar-footer-two-line` 機械攔。
+**SidebarFooter user 區必單行**:名字單行截斷。它就是一列 `SidebarMenuButton`,字級與粗細跟那一列走(預設 14,`size="lg"` 才 16;`../../patterns/element-anatomy/item-anatomy.spec.md`「列的上下留白」),不另外寫。footer user 行 = **帳號入口**,點開**帳號選單(`DropdownMenu`)**;職稱/email/員工編號等身份資訊歸帳號選單頂部 `DropdownMenuLabel` 第二行(`text-caption`)。**自己的 avatar 不掛 ProfileCard hoverCard**(`../AppShell/app-shell.spec.md`「帳號入口(Account entry)放置 SSOT」的「入口開什麼」段)。shadcn nav-user 的「name + email `text-xs` 兩行」([nav-user.tsx#L58-L59](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/blocks/sidebar-07/components/nav-user.tsx#L58-L59))是 demo 慣例,本 DS 不採;registry antiPattern `sidebar-footer-two-line` 機械攔。
 
 **SidebarHeader brand 必單行**:Avatar 24 + 名稱單行,**無副標 slot** —— 固定高度的標頭長不高;plan / org 等第二行資訊歸 workspace switcher 的選單列(要看時點開才看)。shadcn TeamSwitcher demo 的兩行([team-switcher.tsx#L51-L52](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/blocks/sidebar-07/components/team-switcher.tsx#L51-L52))是 demo 慣例,本 DS 不採;registry antiPattern `sidebar-header-subtitle-second-line` 機械攔。
 
@@ -247,7 +247,7 @@ Modal header 不走這個:它可能多一行小標 / 說明,固定高度會切�
 
 ### Chrome 內的 text element:統一 typography
 
-所有住在 chrome header / footer 裡的 text element(workspace brand、page title、user name)**一律使用 `text-body-lg font-medium`**:16px 保留可讀性,medium 足以標示結構、不壓過頁面內容。
+標頭裡的文字(workspace 名稱、頁面標題)**一律使用 `text-body-lg font-medium`**:16px 保留可讀性,medium 足以標示結構、不壓過頁面內容。側欄底部的使用者名字不算,它是選單列(見「Size」段的「SidebarFooter user 區必單行」)。
 
 **原則:chrome 元素是 sibling,不用 size/weight 製造假階層** —— 它們是並排的結構槽位,不同 size 看起來像「A 是 B 的副標題」,不同 weight 像「哪個比較重要」。「當前位置」由 sidebar active item(`bg-neutral-selected`)負責,不靠 page title 的字重搶戲。
 

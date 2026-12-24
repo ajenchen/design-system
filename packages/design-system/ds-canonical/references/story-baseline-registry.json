@@ -44,7 +44,7 @@
           "id": "sidebar-footer-two-line",
           "regex": "<SidebarFooter[^>]*>.{0,255}(text-xs|leading-tight)",
           "severity": "block",
-          "rationale": "SidebarFooter user 區必單行(名字 only;職稱/email 等身份資訊歸帳號選單 DropdownMenuLabel 第二行 text-caption,sidebar.stories.tsx UserFooter canonical;自己的 avatar 不掛 ProfileCard hoverCard——rule owner app-shell.spec.md 帳號入口放置 SSOT)。shadcn nav-user 的「name + email text-xs 兩行」是強 LLM 先驗,且 text-xs 違反 chrome typography canonical(sidebar.spec『chrome 內 text 一律 text-body-lg』);255 字元窗符合 POSIX ERE RE_DUP_MAX 並限制 greediness"
+          "rationale": "SidebarFooter user 區必單行(名字 only;職稱/email 等身份資訊歸帳號選單 DropdownMenuLabel 第二行 text-caption,sidebar.stories.tsx UserFooter canonical;自己的 avatar 不掛 ProfileCard hoverCard——rule owner app-shell.spec.md 帳號入口放置 SSOT)。shadcn nav-user 的「name + email text-xs 兩行」是強 LLM 先驗,且名字的字級跟選單列走(sidebar.spec「SidebarFooter user 區必單行」),不自己寫 text-xs;255 字元窗符合 POSIX ERE RE_DUP_MAX 並限制 greediness"
         },
         {
           "id": "sidebar-handbuilt-account-trigger",
