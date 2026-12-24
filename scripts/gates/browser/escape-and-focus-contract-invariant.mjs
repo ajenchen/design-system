@@ -125,6 +125,8 @@
  *   F-menu-select      按鈕觸發的 SelectMenu,底部按鈕在同一刻收起選單、打開受控 Dialog → Esc → 焦點回觸發鈕(不是 body)
  *                      (2026-12-22:觸發鈕的 aria-controls 那一刻已經拿掉,只認它就找不到觸發鈕)
  *   F-menu-select-still 同上,使用者要求減少動態(沒有收起動畫,選單比對話框早一步拿掉、焦點已在 body)
+ *   F-popover-titled   有標題的 Popover 裡的按鈕打開受控 Dialog(Popover 跟著關)→ Esc → 焦點回 Popover 的觸發鈕(不是 body)
+ *                      (2026-12-24:Popover 的 aria-labelledby 指到自己裡面的標題,被當成觸發鈕就找不到真的那一顆)
  *   E-menu-footer-enter 多選 SelectMenu 開著、焦點走到底部按鈕(全選、產品的 footer 按鈕)按 Enter → 按到那顆按鈕,不勾 / 不取消反白的那一列
  *   F-remove           FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 焦點接到下一顆 ×(不是上傳鈕)
  *   F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(2026-11-29,下游工作區 H15 / H19)產品自組清單
@@ -281,7 +283,7 @@
  *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal;
  *   焦點困在另一層收起中的浮層裡仍當成「已被接走」→ F-confirm-close-parent / F-menu-delete-parent;只認已 inert 的那一層 → F-menu-delete-parent;
  *   沒有搜尋框的清單不在 Tab 路上 / 開啟落點不認它 → F-open-landing-list;
- *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-menu-select / F-menu-select-still;Popover 型選單只認 aria-controls、不用打開時的紀錄 → F-menu-select / F-menu-select-still;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
+ *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-menu-select / F-menu-select-still / F-popover-titled;把 Popover 自己的標題當成觸發鈕 → F-popover-titled;Popover 型選單只認 aria-controls、不用打開時的紀錄 → F-menu-select / F-menu-select-still;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
@@ -558,9 +560,16 @@ const MUTANTS = [
     what: '開啟者住在選單裡時不改記選單的觸發鈕',
     file: 'lib/overlay-focus-return.ts',
     // FileViewer 2026-10-20 起消費同一支 hook(useTriggerlessFocusReturn)→ 兩列一起紅,證明它們吃的是同一份
-    expectRed: ['F-menu', 'F-menu-fileviewer', 'F-menu-select', 'F-menu-select-still'],
+    expectRed: ['F-menu', 'F-menu-fileviewer', 'F-menu-select', 'F-menu-select-still', 'F-popover-titled'],
     // 2026-11-27 H20 起開啟者先記原樣(rawOpenerRef,preferLiveOpener 用)再換成持久觸發鈕 → 錨點跟著改成那一行
     apply: (src) => replaceOnce(src, /openerRef\.current = persistentOpenerOf\(rawOpenerRef\.current\)/, 'openerRef.current = rawOpenerRef.current'),
+  },
+  {
+    id: 'popover-title-taken-as-trigger',
+    what: '開啟者住在有標題的 Popover 裡時,把 aria-labelledby 指到的標題當成觸發鈕、不再往下找(2026-12-24 前的寫法)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-popover-titled'],
+    apply: (src) => replaceOnce(src, /\(label && !content\.contains\(label\) \? label : null\)/, 'label'),
   },
   {
     id: 'popover-opener-aria-controls-only',
@@ -1894,6 +1903,27 @@ function MenuSelectScene() {
     </div>
   )
 }
+// 有標題的 Popover 裡的按鈕打開對話框:焦點搬進對話框,Popover 跟著關
+function PopoverOpensDialogScene() {
+  const [open, setOpen] = React.useState(false)
+  return (
+    <div>
+      <Popover>
+        <PopoverTrigger asChild><Button data-menu-trigger>檢視設定</Button></PopoverTrigger>
+        <PopoverContent>
+          <PopoverHeader><PopoverTitle>檢視設定</PopoverTitle></PopoverHeader>
+          <PopoverBody><Button data-menu-add onClick={() => setOpen(true)}>另存新檢視</Button></PopoverBody>
+        </PopoverContent>
+      </Popover>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent id="scene-dialog" height="hug" width={440}>
+          <DialogHeader><DialogTitle>另存新檢視</DialogTitle></DialogHeader>
+          <DialogBody><label>名稱<input /></label></DialogBody>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
 function RemoveScene() {
   const [files, setFiles] = React.useState([
     { id: 'f1', name: 'spec.pdf', status: 'completed' }, { id: 'f2', name: 'mockup.png', status: 'completed' }, { id: 'f3', name: 'notes.md', status: 'completed' },
@@ -3032,6 +3062,7 @@ const SCENES = {
   viewerDescription: () => <ViewerDescriptionScene />,
   viewerZoom: () => <ViewerZoomScene />,
   menuSelect: () => <MenuSelectScene />,
+  popoverOpensDialog: () => <PopoverOpensDialogScene />,
   remove: () => <RemoveScene />,
   members: () => <MemberListScene />,
   rowMenu: () => <RowMenuScene />,
@@ -3945,6 +3976,19 @@ async function runChecks(page, only) {
   s = await closeDialogFromMenu(null)
   check('F-menu-select-still', 'contract', '按鈕觸發的 SelectMenu 底部按鈕在同一刻收起選單、打開受控 Dialog(減少動態,選單當下拿掉)→ Esc 關閉後焦點回觸發鈕「來源」(修前 body)',
     !s.dialog && s.active === 'BUTTON:來源', s)
+  })
+
+  await part(async () => {
+  // ── F-popover-titled ──
+  await scene('popoverOpensDialog')
+  await d.click('[data-menu-trigger]')
+  await waitSel('[data-menu-add]', '「檢視設定」沒開')
+  await d.click('[data-menu-add]')
+  await waitSel(`${DIALOG}[data-state="open"]`, 'Popover 裡的按鈕沒開對話框')
+  await d.press('Escape')
+  s = await snap()
+  check('F-popover-titled', 'contract', '有標題的 Popover 裡的按鈕打開受控 Dialog(Popover 跟著關)→ Esc 關閉後焦點回觸發鈕「檢視設定」(修前 body)',
+    !s.dialog && s.active === 'BUTTON:檢視設定', s)
   })
 
   await part(async () => {
