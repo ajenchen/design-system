@@ -784,11 +784,12 @@ jobs:
   verify-browser-datatable:
     name: Verify browser(DataTable pixel gates)
     runs-on: ubuntu-24.04
-    # DataTable 的表格閘(a 格)與快速捲動比值閘(b 格)。
+    # DataTable 的表格閘(a 格)、快速捲動比值閘(b 格)、捲動成本(c 格)。
     # 拆兩格:合在一格遇到慢機器會撞 25 分上限 —— PR #187 ab585208(2026-12-05,run 47528992749)跑滿被取消,每一步都比前兩輪慢約三成
     #(準備 5 分 38 秒、表格閘那段 10 分 04 秒),沒有加量重跑;正常時 18.7 / 21.4 分。切法照那一輪的時間戳:
-    # a = data-table-invariants + 欄間線 + 捲軸可見 + 捲動成本(10–12 分,不需要參考建置);b = 快速捲動比值閘三步(9 分以上)。
-    # 估每格(含準備)慢機器 16–19 分;a 格改成同時跑之前是 13.1 分(2026-12-22)。
+    # a = data-table-invariants + 欄間線 + 捲軸可見(不需要參考建置);b = 快速捲動比值閘三步。
+    # 2026-12-24 捲動成本移到 c 格:它要單獨跑完、別支才能開始,跟 a 疊在一起到 20.5 / 21.6 分(run 51604497777、51618605680;
+    # a 剩下的三支同時跑 12.3 分、捲動成本 8.1 分)。拆完每格(含準備約 1 分)估 13.4 / 8.2 / 9.2 分。
     # 超時就拆格,不調高上限(infra/governance/test/ci-workflow-scope.test.mjs);被上限砍掉的那一輪不是品質訊號。
     timeout-minutes: 25
     needs: [ci-scope, build-browser-artifact, build-reference-artifact]
@@ -796,7 +797,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b']
+        part: ['a', 'b', 'c']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -852,13 +853,18 @@ jobs:
       - name: DataTable pixel invariants (browser)
         if: matrix.part == 'a'
         run: |
-          # 量時間的那支先單獨跑完(不能跟別的瀏覽器搶處理器),標記之後三支才同時跑(規則:scripts/lib/ci-parallel-lines.mjs)。
-          node scripts/gates/browser/data-table-scroll-cost.mjs
+          # 三支同時跑(規則:scripts/lib/ci-parallel-lines.mjs);量時間的捲動成本不能跟別的瀏覽器搶處理器,自己在 c 格。
           # ci-parallel: 3
           node scripts/gates/browser/data-table-invariants.mjs
           # 表頭欄間線一致性:選取欄整條欄間線曾經不見(2026-09-24;理由見 scripts/gates/browser/data-table-column-divider-invariant.mjs 檔頭)。
           npm run test:datatable-column-divider
           node scripts/gates/browser/data-table-scrollbar-visibility.mjs --quick
+
+      - name: DataTable scroll cost (browser)
+        if: matrix.part == 'c'
+        run: |
+          # 量時間,不能跟別的瀏覽器搶處理器,所以這一格只跑它
+          node scripts/gates/browser/data-table-scroll-cost.mjs
 
       - name: DataTable fast-scroll ratio gates (browser)
         if: matrix.part == 'b'
@@ -1148,8 +1154,10 @@ jobs:
 
   verify-browser-control-groups:
     # 從 verify-browser-datatable-perception 拆出的兩支對照組(待辦總帳 G10:那個 job 貼著 25 分上限),加上後來放進來、要 Chromium 的兩支。
-    # a = 表單驗證契約第 0 片(含基準);b = 換字管道 + 浮層家族範例契約(判定與對照組都在這裡);c = 表單驗證契約第 1 片 + 虛擬游標模態。
+    # a = 表單驗證契約第 0 片(含基準);b = 換字管道 + 浮層家族範例契約(判定與對照組都在這裡);c = 表單驗證契約第 1 片 + 虛擬游標模態;
+    # d = 表單驗證契約第 2 片。
     # 表單驗證契約一格跑完時跑滿 25 分被切掉(run 51545745600):每一趟要走完全部列,列與對照組都變多了。上限 25 沿用原 job;不夠就再拆平行格,不調高(BL-046)。
+    # 2026-12-24 兩片 → 三片:兩片時 a 20.3–20.5 分、c 18.8–18.9 分(連三輪);三片估每格約 13.5 分。
     name: Verify browser(virtual cursor + form validation control groups)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -1158,7 +1166,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b', 'c']
+        part: ['a', 'b', 'c', 'd']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1191,14 +1199,14 @@ jobs:
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
 
-      - name: Form validation contract control group, slice 1 of 2 with the baseline (browser)
+      - name: Form validation contract control group, slice 1 of 3 with the baseline (browser)
         if: matrix.part == 'a'
         run: |
           # useFormValidation 契約:先跑基準(= 判定,CI 只在這裡跑,verify-browser-interaction 不另跑),再逐一造回修掉的根因,
-          # 每個突變必須剛好紅它負責的列、對照列全程綠;突變清單見腳本檔頭。不需要 storybook。另一片在第 c 格。
-          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=0/2
+          # 每個突變必須剛好紅它負責的列、對照列全程綠;突變清單見腳本檔頭。不需要 storybook。另外兩片在第 c、d 格。
+          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=0/3
 
-      - name: Virtual cursor modality + form validation contract control group, slice 2 of 2 (browser)
+      - name: Virtual cursor modality + form validation contract control group, slice 2 of 3 (browser)
         if: matrix.part == 'c'
         run: |
           # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
@@ -1206,8 +1214,14 @@ jobs:
           # 虛擬游標模態的對照組(待辦總帳 G5):把游標列釘回舊行為,游標長相的斷言必須全紅。判定在 verify-browser-cursor(上限 15),對照組照時間預算放這裡。
           # 夜間 meta-test 也跑它(infra/governance/providers/harness-source-inventory.json pairedMeta.lanes),PR 必過的是這一趟。
           node scripts/gates/browser/virtual-cursor-modality-invariant.mjs --selftest
-          # 表單驗證契約的另一半對照組(第 a 格的說明同)
-          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=1/2
+          # 表單驗證契約的第 1 片對照組(第 a 格的說明同)
+          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=1/3
+
+      - name: Form validation contract control group, slice 3 of 3 (browser)
+        if: matrix.part == 'd'
+        run: |
+          # 表單驗證契約的第 2 片對照組(第 a 格的說明同)
+          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=2/3
 
       - name: Labels override channel — judgment + control groups (browser)
         if: matrix.part == 'b'
@@ -3064,19 +3078,21 @@ jobs:
     timeout-minutes: 25
     needs: ci-scope
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-escape-focus-control')
-    # 五格(--shard):每個突變只走「它與鄰居突變(改同一支檔、或有共用的 expectRed)該紅的列 + 固定抽樣列」那幾段(腳本 rowsFor);基準與依賴環境的乾淨基準照走全部。
+    # 十二格(--shard):每個突變只走「它與鄰居突變(改同一支檔、或有共用的 expectRed)該紅的列 + 固定抽樣列」那幾段(腳本 rowsFor);基準與依賴環境的乾淨基準照走全部。
     # 每個突變都走完全部列時,突變長到 84–93 個,六格、十格都還有格跑滿 25 分被切掉。
     # 判斷力沒變的證據(2026-12-22):同一批 115 個突變,走全部列與只走相關的列,每個突變紅的列逐一相同。
     # 看不到的:改壞 A 檔、連帶紅的那一列屬於另一支檔、而且兩邊的 expectRed 沒有任何共用列。改這支閘的結構時加 --full 對照(突變也走全部段)。
     # 基準跟突變排同一個佇列、4 條 lane 一起跑:基準單獨先跑只用一個核,第 0 / 1 格跑滿 25 分被切掉(run 51017998333)。
-    # 三格不夠(2026-12-24):新加的批次動作列、提示列兩段本機 32 + 22 秒,168 個突變裡約 55 個要走;三格這一步估 27 / 20 / 21 分。
-    # 估法:每段本機秒數 × 要走它的突變 ÷ 4 條 lane × 1.1(同一算法估 run 51555166040 是 15.1 / 13.8 / 13.0 分,實測 15.1 / 13.0 / 13.1)。
-    # 五格估 14 / 15 / 13 / 11 / 14 分,加準備約 1 分 = 上限 25 分的 48–64%(第一次跑完用實測改寫)。
+    # 三格、五格都不夠(2026-12-24):突變一天內從 168 個變 197 個,全部段走一趟變成 695 秒。五格在 run 51637615587 實測
+    # 25 分以上(第 0 格,被切掉)/ 22.5 / 23.9 / 20.4 / 23.5 分。
+    # 估法:每段的秒數 × 要走它的突變,照佇列順序排進 4 條 lane(基準與依賴環境的乾淨基準各多一趟 695 秒),加準備 0.8 分;
+    # 同一算法估五格是 32 / 22.5 / 23.7 / 20.4 / 23.7 分,跟實測差 3% 以內。十二格估最長 15.1 分、次長 13.2 分、最短 8.1 分;
+    # 九到十一格最長還有 17.8–18.6 分(第一次跑完用實測改寫)。
     # 要留餘裕:main 那一輪有格被取消 = 沒有裁決,發版會停住(2026-11-28)。
     strategy:
       fail-fast: false
       matrix:
-        shard: ['0/5', '1/5', '2/5', '3/5', '4/5']
+        shard: ['0/12', '1/12', '2/12', '3/12', '4/12', '5/12', '6/12', '7/12', '8/12', '9/12', '10/12', '11/12']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'

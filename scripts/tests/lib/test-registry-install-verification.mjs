@@ -10,7 +10,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { builtinModules } from 'node:module'
 import * as net from 'node:net'
 import { tmpdir } from 'node:os'
@@ -78,7 +78,7 @@ import {
   unnamedInReverseIsolation,
   verifyChecksOf,
 } from '../../lib/registry-install-verification.mjs'
-import { CONTROL_E_REGISTRY, accountForUpgrade, assertLockThroughRegistry, controlVerifyConsumerViolation, verifyStarterNotices, withNoticesPlugin, withReadableTitles, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
+import { CONTROL_E_REGISTRY, accountForUpgrade, accountingProgram, assertLockThroughRegistry, controlVerifyConsumerViolation, verifyStarterNotices, withNoticesPlugin, withReadableTitles, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
 import { CANONICAL_NPM_REGISTRY } from '../../lib/npm-registry-mirror.mjs'
 import { NPM_RUNTIME_SECONDARY_OVERLAY_VERSION } from '../../lib/verified-exact-npm-runtime.mjs'
 import { captureGitVisibleWorktree } from '../../lib/worktree-fingerprint.mjs'
@@ -210,23 +210,77 @@ test('升級回合照升級說明補聲明外掛(BL-778):上一版範本的設�
   assert.ok(account > adopt && account < round.indexOf('runRepoCi('), '補完、交代完才跑 CI 步驟')
 })
 
+/** 上一版建出來、剛套上升級的產品專案:還沒 npm ci,所以沒有 node_modules。 */
+function upgradedProject(dir) {
+  mkdirSync(join(dir, 'apps/template/src'), { recursive: true })
+  mkdirSync(join(dir, 'governance/backlog'), { recursive: true })
+  writeFileSync(join(dir, 'package.json'), '{"name":"fixture","dependencies":{"@qijenchen/design-system":"0.1.0-beta.167"}}\n')
+  writeFileSync(join(dir, 'apps/template/src/App.tsx'), "import { DataTable } from '@qijenchen/design-system'\nexport const App = () => <DataTable />\n")
+  writeFileSync(join(dir, 'governance/backlog/items.json'), '{"schemaVersion":1,"items":[]}\n')
+  return dir
+}
+
+function assertAccounted(dir, { to, answered }) {
+  const { version } = JSON.parse(readFileSync(join(ROOT, 'packages/design-system/package.json'), 'utf8'))
+  const { dsUpgrade, items } = JSON.parse(readFileSync(join(dir, 'governance/backlog/items.json'), 'utf8'))
+  assert.equal(to, version)
+  assert.ok(answered > 0 && dsUpgrade.entries.length === answered)
+  assert.ok(dsUpgrade.entries.every((row) => row.outcome === 'not-applicable' && row.note))
+  assert.deepEqual([dsUpgrade.from, dsUpgrade.to, items], ['0.1.0-beta.161', version, []])
+}
+
 test('升級回合代替產品逐條交代:寫成 governance:check 收的紀錄,每一條都有理由;原本的待辦照留', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'upgrade-account-'))
   try {
-    mkdirSync(join(dir, 'apps/template/src'), { recursive: true })
-    mkdirSync(join(dir, 'governance/backlog'), { recursive: true })
-    writeFileSync(join(dir, 'package.json'), '{"name":"fixture","dependencies":{"@qijenchen/design-system":"0.1.0-beta.167"}}\n')
-    writeFileSync(join(dir, 'apps/template/src/App.tsx'), "import { DataTable } from '@qijenchen/design-system'\nexport const App = () => <DataTable />\n")
-    writeFileSync(join(dir, 'governance/backlog/items.json'), '{"schemaVersion":1,"items":[]}\n')
-    const { version } = JSON.parse(readFileSync(join(ROOT, 'packages/design-system/package.json'), 'utf8'))
-    const { to, answered } = await accountForUpgrade(dir, '0.1.0-beta.161')
-    const { dsUpgrade, items } = JSON.parse(readFileSync(join(dir, 'governance/backlog/items.json'), 'utf8'))
-    assert.equal(to, version)
-    assert.ok(answered > 0 && dsUpgrade.entries.length === answered)
-    assert.ok(dsUpgrade.entries.every((row) => row.outcome === 'not-applicable' && row.note))
-    assert.deepEqual([dsUpgrade.from, dsUpgrade.to, items], ['0.1.0-beta.161', version, []])
+    assertAccounted(upgradedProject(dir), await accountForUpgrade(dir, '0.1.0-beta.161'))
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
+
+test('逐條交代在產品的 repo 也跑得完:沒有設計系統原始碼就用候選套件帶的那一支,兩邊都沒有要丟錯', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'upgrade-account-product-'))
+  try {
+    // 真的打包:照套件的 files 出貨,證明這支程式有跟著候選出去
+    const packed = spawnSync('npm', ['pack', join(ROOT, 'packages/design-system'), '--ignore-scripts', '--pack-destination', dir], { cwd: dir, encoding: 'utf8' })
+    assert.equal(packed.status, 0, packed.stderr)
+    const tarball = join(dir, readdirSync(dir).find((name) => name.endsWith('.tgz')))
+    assert.equal(accountingProgram({ tarball, scratch: dir }), join(ROOT, 'packages/design-system/tools/codemods/accounting.mjs'), '設計系統的 repo 照舊用原始碼')
+
+    // 產品的 repo:有出貨的驗證程式與自己裝的 typescript,旁邊沒有 packages/design-system
+    const product = join(dir, 'product')
+    cpSync(join(ROOT, 'scripts/lib'), join(product, 'scripts/lib'), { recursive: true })
+    cpSync(join(ROOT, 'packages/governance/src'), join(product, 'packages/governance/src'), { recursive: true })
+    mkdirSync(join(product, 'node_modules'))
+    symlinkSync(realpathSync(join(ROOT, 'node_modules/typescript')), join(product, 'node_modules/typescript'), 'dir')
+    const project = upgradedProject(join(dir, 'project'))
+    const account = join(product, 'account.mjs')
+    writeFileSync(account, [
+      "import { accountForUpgrade, accountingProgram } from './scripts/lib/registry-install-runner.mjs'",
+      'const [project, tarball, scratch] = process.argv.slice(2)',
+      'const program = accountingProgram({ tarball, scratch })',
+      "console.log(JSON.stringify({ program, ...await accountForUpgrade(project, '0.1.0-beta.161', program) }))",
+    ].join('\n'))
+    const run = (candidate, scratch) => spawnSync(process.execPath, ['--', account, project, candidate, scratch], { cwd: product, encoding: 'utf8' })
+
+    const without = run('', '')
+    assert.notEqual(without.status, 0)
+    assert.match(without.stderr, /沒有設計系統原始碼/)
+
+    const scratch = join(dir, 'cell')
+    const done = run(tarball, scratch)
+    assert.equal(done.status, 0, done.stderr)
+    const { program, ...accounted } = JSON.parse(done.stdout)
+    assert.equal(program, join(scratch, 'account-program/package/tools/codemods/accounting.mjs'))
+    assertAccounted(project, accounted)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+
+  // 呼叫端:給的是這一格的候選;交代到別的版本那一格紅
+  const runner = readFileSync(join(ROOT, 'scripts/lib/registry-install-runner.mjs'), 'utf8')
+  const caller = runner.slice(runner.indexOf('async function commitUpgradeAccount('), runner.indexOf('async function upgradeRound('))
+  assert.match(caller, /ctx\.candidates\.find\(\(item\) => item\.name === DESIGN_SYSTEM_PACKAGE\)/)
+  assert.match(caller, /accountingProgram\(\{ tarball: candidate\.path, scratch: cell\.dir \}\)/)
+  assert.match(caller, /record\.to !== ctx\.plan\.init\.version\) \{ cell\.fail\(/)
+})
+
 const TEMPLATE = join(ROOT, 'template/ds-product-template')
 
 test('兩格(BL-541):一般網路 https 不登入 / http 封閉要登入;發布後只跑一般網路那一格;每格跑 CI 的範圍', () => {

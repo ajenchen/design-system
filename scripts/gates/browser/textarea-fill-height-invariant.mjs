@@ -82,7 +82,7 @@ const MUTATIONS = [
   { name: 'N3', what: '框的最矮改成 0(flex-1 min-h-0 的寫法)', re: /\{ minHeight: rowsHeight\d*\(rows\d*\) \}/g, to: '{ minHeight: 0 }', mustFail: ['F5'] },
   { name: 'N4', what: '拖拉手把沒關', re: /"grow resize-none"/g, to: '"grow"', mustFail: ['F6'] },
   { name: 'N5', what: '框自己不長高', re: /"grow resize-none"/g, to: '"resize-none"', mustFail: ['F1'] },
-  { name: 'N6', what: 'FieldGroup 不跟著長高', re: /("flex flex-col min-w-0 gap-\[var\(--layout-space-loose\)\]", )fillsHeight\d* && "grow", /g, to: '$1', mustFail: ['F3'] },
+  { name: 'N6', what: 'FieldGroup 不跟著長高', re: /("min-w-0 gap-\[var\(--layout-space-loose\)\]", )fillsHeight\d* && "grow", /g, to: '$1', mustFail: ['F3'] },
   { name: 'N7', what: '水平排右欄不撐高', re: /fillsHeight\d* && "self-stretch"/g, to: 'false', mustFail: ['F4'] },
   { name: 'N8', what: 'Field 根不帶撐滿記號(改回收尾 48)', re: /"data-field-fill": fillsHeight\d* \? "" : void 0/g, to: '"data-field-fill": void 0', mustFail: ['F7', 'F9'] },
   { name: 'N9', what: '自訂控件沒呼叫 useFieldFillHeight', re: /useFieldFillHeight\d*\(\);/g, to: ';', mustFail: ['F9'] },

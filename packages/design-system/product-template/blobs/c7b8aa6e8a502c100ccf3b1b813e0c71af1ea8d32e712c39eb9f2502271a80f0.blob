@@ -152,9 +152,10 @@
 import { spawnSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { lookup } from 'node:dns/promises'
-import { accessSync, constants as fsConstants, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { accessSync, constants as fsConstants, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -223,6 +224,8 @@ import {
 const SCRIPTS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const UPGRADE_TRANSACTION_MODULE = join(SCRIPTS_DIR, 'verify-upgrade-evidence.mjs')
 const PROVENANCE_MODULE = join(SCRIPTS_DIR, 'verify-upgrade-provenance.mjs')
+const DESIGN_SYSTEM_SOURCE = resolve(SCRIPTS_DIR, '../packages/design-system')
+const ACCOUNTING_FILE = 'tools/codemods/accounting.mjs'
 const MINUTE = 60_000
 const REGISTRY_CONFIG = 'governance/npm-registry.json'
 /** 對照組 (e) 寫進設定檔的網址:非 http(s) scheme,≤ 0.1.0-beta.162(只收 https)與 ≥ 0.1.0-beta.163(收 https / http)都擋;port 9 = discard,不會真的連。 */
@@ -1301,12 +1304,28 @@ function applyUpgradeNotes(cell, dir, env) {
 }
 
 /**
- * 升級回合代替產品逐條交代並提交(沒有紀錄的升級由 governance:check 的 GOV-DS-UPGRADE-002 擋)。
- * 用本 commit 出貨的同一支 account,不另寫格式;上一版範本只有起始畫面、沒有產品自己的內容,機器答不出來的一律記不適用。
- * 回 { to, answered };交代完還不算完成 → 丟錯。套件的安裝驗證也帶這支檔出去,所以只在設計系統這條路才載入 accounting.mjs。
+ * 升版逐條交代用哪一支程式。設計系統的 repo 有原始碼,用原始碼那一支;產品的 repo 沒有(只有這支驗證會出貨過去),用候選套件自己帶的那一支。
+ * 不用受測專案或這個 repo 裝的那一份:受測專案這時還沒 npm ci,這個 repo 裝的可能是別的版本(程式照自己那份套件的帳本列要交代的條目,版本不同就少列)。
+ * 解在這一格的暫存資料夾;它唯一的外部相依 typescript 借跑驗證的這個 repo 裝的(找不到就丟錯,那一格紅)。
  */
-export async function accountForUpgrade(dir, from) {
-  const { ACCOUNT_PATH, accountUpgrade } = await import(new URL('../../packages/design-system/tools/codemods/accounting.mjs', import.meta.url).href)
+export function accountingProgram({ tarball = null, scratch = null, source = DESIGN_SYSTEM_SOURCE } = {}) {
+  const own = join(source, ACCOUNTING_FILE)
+  if (existsSync(own)) return own
+  if (!tarball || !scratch) throw new Error(`這個 repo 沒有設計系統原始碼(${own}),也沒有給候選套件`)
+  const home = join(scratch, 'account-program')
+  extractTarball(readFileSync(tarball), home)
+  mkdirSync(join(home, 'node_modules'), { recursive: true })
+  symlinkSync(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), join(home, 'node_modules/typescript'), 'dir')
+  return join(home, 'package', ACCOUNTING_FILE)
+}
+
+/**
+ * 升級回合代替產品逐條交代並提交(沒有紀錄的升級由 governance:check 的 GOV-DS-UPGRADE-002 擋)。
+ * 用這一版出貨的同一支 account(accountingProgram),不另寫格式;上一版範本只有起始畫面、沒有產品自己的內容,機器答不出來的一律記不適用。
+ * 回 { to, answered };交代完還不算完成 → 丟錯。
+ */
+export async function accountForUpgrade(dir, from, program = accountingProgram()) {
+  const { ACCOUNT_PATH, accountUpgrade } = await import(pathToFileURL(program).href)
   const first = accountUpgrade({ repoRoot: dir, from })
   const path = join(dir, ACCOUNT_PATH)
   const document = JSON.parse(readFileSync(path, 'utf8'))
@@ -1319,7 +1338,10 @@ export async function accountForUpgrade(dir, from) {
 
 async function commitUpgradeAccount(cell, ctx, dir, env) {
   let record
-  try { record = await accountForUpgrade(dir, ctx.previousVersion) } catch (error) { cell.fail(`(upgrade)升版逐條交代失敗:${error.message}`); return false }
+  try {
+    const candidate = ctx.candidates.find((item) => item.name === DESIGN_SYSTEM_PACKAGE)
+    record = await accountForUpgrade(dir, ctx.previousVersion, accountingProgram({ tarball: candidate.path, scratch: cell.dir }))
+  } catch (error) { cell.fail(`(upgrade)升版逐條交代失敗:${error.message}`); return false }
   if (record.to !== ctx.plan.init.version) { cell.fail(`(upgrade)交代到 ${record.to},不是候選 ${ctx.plan.init.version}`); return false }
   if (!gitCommit(cell, dir, env, 'product: account for the upgrade')) return false
   cell.note(`(upgrade)升版逐條交代 ${record.answered} 條並提交`)
