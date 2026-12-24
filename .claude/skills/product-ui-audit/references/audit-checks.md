@@ -63,7 +63,7 @@ grep 只找得到長得像的,是不是真的該換,看那一段是什麼內容�
 grep -nE 'flex.*flex-col.*items-center.*text-center' {target}
 ```
 
-圖示、標題、說明三層疊在中間,而且是在講「沒有資料、第一次使用、拖檔案進來」這類狀態 → 該用 `Empty`。
+圖示、標題、說明三層疊在中間,而且是在講「沒有資料、第一次使用、拖檔案進來、整頁打不開」這類狀態 → 該用 `Empty`。
 
 **Severity**: P1。**Fix**: `<Empty placement="page" icon={Icon} title="..." description="..." />`(這是沒有外框的頁面區段的寫法);其他情況要不要傳 `placement`、傳哪個,照 `packages/design-system/src/components/Empty/empty.spec.md`「垂直定位(DS 擺,消費端不寫上下 class)」那張表選,這裡不重述。原本包層的上下內距 / 置中 class 拿掉(寫入時的檢查會擋)。
 
