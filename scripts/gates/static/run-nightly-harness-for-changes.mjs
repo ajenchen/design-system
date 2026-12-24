@@ -29,7 +29,7 @@
  * 候選(nightlyHarnessCandidates,純函式):
  *   - harness-source-inventory.json suites 裡 execution.kind = members 的成員(canonical-hook-behavioral 是整包 run-all.sh,hook 測試 PR 已在 hooks job 跑)
  *   - direct 的單支
- *   - pairedMeta core lane(保證沒有 Storybook 建置)裡的 meta-test:audit-gate-meta-test-coverage.baseline.json nightlyOnlyPairs 點名的,
+ *   - pairedMeta core lane(= 不建 Storybook 的 lane,storybook: absent:core 與從它拆出來平行跑的 core-2、core-3)裡的 meta-test:audit-gate-meta-test-coverage.baseline.json nightlyOnlyPairs 點名的,
  *     加上單支預算不超過 lane 預設(memberTimeoutMs;沒有 memberTimeoutOverrides 量過比預設慢)的每一支(BL-743,0.1.0-beta.168)。
  *     以前只收 nightlyOnlyPairs(閘自己的紅面只在排程跑的那一類):閘的 --selftest 在 PR 跑,不等於它的配對 meta-test 在 PR 跑 ——
  *     38c6e99db 改 run-all.sh 讓 test-hook-test-fixture-guard-invariant B1 紅,PR 全綠、夜間才看到。單支預算超過預設的照
@@ -124,23 +124,24 @@ export function nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciComman
     for (const path of suite.members) if (!out.has(path)) out.set(path, { path, part: suite.id, timeoutMs: suite.memberTimeoutMs, suiteMember: true })
   }
   for (const path of inventory.direct ?? []) if (!out.has(path)) out.set(path, { path, part: 'direct', timeoutMs: null, suiteMember: false })
-  for (const c of coreLaneMembers(inventory, nightlyOnlyPairs)) if (c.fits && !out.has(c.path)) out.set(c.path, { path: c.path, part: 'gate-meta core', timeoutMs: c.budgetMs, suiteMember: false })
+  for (const c of coreLaneMembers(inventory, nightlyOnlyPairs)) if (c.fits && !out.has(c.path)) out.set(c.path, { path: c.path, part: `gate-meta ${c.lane.id}`, timeoutMs: c.budgetMs, suiteMember: false })
   return [...out.values()].filter((c) => !ranInCi(ciCommandText, c.path) && !excluded.has(c.path)).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
 }
 
+/** core lane = 不建 Storybook 的每一條:認宣告的 storybook,不認名字 —— 名字會因為拆段變多(core、core-2、core-3),認名字會把拆出去的那幾支當成瀏覽器 lane */
+const isCoreLane = (lane) => lane.storybook === 'absent'
+
 /**
- * core lane 成員 → [{ path, budgetMs, fits, pair }]:pair = nightlyOnlyPairs 點名(閘自己的紅面只在排程跑;不論預算都收,BL-291 原規則);
+ * core lane 成員 → [{ path, budgetMs, fits, pair, lane }]:pair = nightlyOnlyPairs 點名(閘自己的紅面只在排程跑;不論預算都收,BL-291 原規則);
  * fits = 單支預算放得進 PR(coreLaneFitsPr)。配對 meta-test 住 scripts/tests/<受測閘的子資料夾>/(BL-315),stem 只對得到檔名 → 由 lane 成員的檔名找實際路徑
  *(成員是 test-<stem>.mjs,或閘自己 <stem>.mjs)
  */
 function coreLaneMembers(inventory, nightlyOnlyPairs) {
-  const core = (inventory.pairedMeta?.lanes ?? []).find((lane) => lane.id === 'core')
-  if (!core) return []
   const pairNames = new Set(nightlyOnlyPairs.flatMap((stem) => [`test-${stem}.mjs`, `${stem}.mjs`]))
-  return gateMetaLaneMemberBudgets(core).map(({ path, budgetMs }) => {
+  return (inventory.pairedMeta?.lanes ?? []).filter(isCoreLane).flatMap((lane) => gateMetaLaneMemberBudgets(lane).map(({ path, budgetMs }) => {
     const pair = pairNames.has(path.split('/').at(-1))
-    return { path, budgetMs, pair, fits: pair || coreLaneFitsPr(core, budgetMs) }
-  })
+    return { path, budgetMs, pair, lane, fits: pair || coreLaneFitsPr(lane, budgetMs) }
+  }))
 }
 
 /**
@@ -153,15 +154,14 @@ export function nightlyOnlyRemainder({ inventory, nightlyOnlyPairs, ciCommandTex
   const members = new Set([...nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciCommandText, exclusions: [] }).map((c) => c.path), ...coreMembers.map((c) => c.path)])
   const out = new Map()
   for (const { path, reason } of exclusions) if (members.has(path)) out.set(path, { path, reason })
-  const core = (inventory.pairedMeta?.lanes ?? []).find((lane) => lane.id === 'core')
   for (const c of coreMembers) {
     if (c.fits || out.has(c.path)) continue
-    out.set(c.path, { path: c.path, reason: `core lane 單支預算 ${c.budgetMs / 1000} 秒超過預設 ${core.memberTimeoutMs / 1000} 秒(harness-source-inventory.json memberTimeoutOverrides),PR 分格裝不下,照 rule-placement.md「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份」` })
+    out.set(c.path, { path: c.path, reason: `${c.lane.id} lane 單支預算 ${c.budgetMs / 1000} 秒超過預設 ${c.lane.memberTimeoutMs / 1000} 秒(harness-source-inventory.json memberTimeoutOverrides),PR 分格裝不下,照 rule-placement.md「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份」` })
   }
   // core 以外的 lane(瀏覽器 lane 1–6):夜間先建 Storybook 才跑,PR 這一格不建 —— 全部留夜間,被碰到時點名(2026-12-20 規格核對:116 支以前 PR 不跑、也不提醒)
   const candidatePaths = new Set(nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciCommandText, exclusions }).map((c) => c.path))
   for (const lane of inventory.pairedMeta?.lanes ?? []) {
-    if (lane.id === 'core') continue
+    if (isCoreLane(lane)) continue
     for (const path of lane.members ?? []) {
       if (out.has(path) || candidatePaths.has(path)) continue
       out.set(path, { path, reason: `${lane.id} lane 成員(storybook: ${lane.storybook ?? '未宣告'}),夜間先建 Storybook 才跑;PR 這一格只收不需建置的 core lane,照 rule-placement.md「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份」` })
