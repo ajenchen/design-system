@@ -115,9 +115,22 @@ function transientLayerJustRemoved(): HTMLElement | null {
 }
 
 /**
+ * 名字(`aria-labelledby`)指到的那一個,而且真的是打開這一層的按鈕:選單、子選單、Popover 的觸發點 Radix 都寫 `aria-haspopup`(開著時 `aria-controls` 指回這一層)。
+ * 頁面上的標題、欄位標籤只是拿來當名字的,不是觸發點(2026-12-24 前指到外面就算:Popover 用頁面標題命名、從裡面開對話框,關掉後還給聚焦不了的標題 =
+ * 焦點掉到 body;BL-1025);這一層自己裡面的標題也不是。
+ */
+function triggerByLabel(content: Element): HTMLElement | null {
+  const id = content.getAttribute('aria-labelledby')
+  const label = id ? content.ownerDocument.getElementById(id) : null
+  if (!label || content.contains(label)) return null
+  const controls = label.getAttribute('aria-controls')
+  return label.hasAttribute('aria-haspopup') && (!controls || controls === content.id) ? label : null
+}
+
+/**
  * 開啟者住在一個會跟著關掉的選單 / 浮層裡時,改記它的觸發鈕(往上一路找到頁面上常駐的那一顆):
  * Radix DropdownMenu / ContextMenu 的內容帶 `aria-labelledby` = 觸發鈕 id、子選單內容亦同(`@radix-ui/react-menu` 1.2.x dist `aria-labelledby: subContext.triggerId`);
- * Popover 內容沒有 `aria-labelledby` 指向觸發鈕(有標題時指到自己裡面的標題,不算),改找 `[aria-controls="<content id>"]`(Radix PopoverTrigger / DialogTrigger 都寫這個)。
+ * Popover 內容的 `aria-labelledby` 指到標題(自己裡面的、或頁面上的,都不算;`triggerByLabel`),改找 `[aria-controls="<content id>"]`(Radix PopoverTrigger / DialogTrigger 都寫這個)。
  * 這一層在同一刻關掉、另一層打開(選單底部的按鈕「收起選單 + 開對話框」)時,觸發鈕上的 `aria-controls` 已經拿掉(Radix 1.3 起)→ 用這一層打開時記下的開啟者(`layerOpeners`)。
  * 2026-12-22 前少了這一步:從行事曆「來源」選單開「新增來源」,關掉後焦點掉到 body。
  * 不在任何選單 / 浮層裡 → 原樣回傳。
@@ -129,13 +142,10 @@ export function persistentOpenerOf(opener: HTMLElement | null): HTMLElement | nu
     const content = current.closest<HTMLElement>(TRANSIENT_LAYER_SELECTOR)
     if (!content || seen.has(content)) return current
     seen.add(content)
-    const doc = current.ownerDocument
-    const labelledBy = content.getAttribute('aria-labelledby')
-    const label = labelledBy ? doc.getElementById(labelledBy) : null
-    const trigger = (label && !content.contains(label) ? label : null)
-      ?? (content.id ? doc.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(content.id)}"]`) : null)
+    const trigger: HTMLElement | null | undefined = triggerByLabel(content)
+      ?? radixTriggerOf(content)
       ?? layerOpeners.get(content)
-    if (!(trigger instanceof HTMLElement) || content.contains(trigger)) return current
+    if (!trigger || content.contains(trigger)) return current
     // 右鍵選單的觸發點是指標位置的透明錨點 → 換成右鍵當下的開啟者(上方 setAnchorOpener)
     current = throughAnchor(trigger)
   }
@@ -155,11 +165,8 @@ const overlayAround = (el: Element | undefined): HTMLElement | null => el?.paren
 function openerOfLayer(layer: Element): HTMLElement | null {
   const recorded = layerOpeners.get(layer)
   if (recorded) return recorded
-  const doc = layer.ownerDocument
-  const labelledBy = layer.getAttribute('aria-labelledby')
-  const byLabel = labelledBy ? doc.getElementById(labelledBy) : null
-  if (byLabel instanceof HTMLElement && !layer.contains(byLabel)) return throughAnchor(byLabel)
-  return radixTriggerOf(layer)
+  const byLabel = triggerByLabel(layer)
+  return byLabel ? throughAnchor(byLabel) : radixTriggerOf(layer)
 }
 
 /**
