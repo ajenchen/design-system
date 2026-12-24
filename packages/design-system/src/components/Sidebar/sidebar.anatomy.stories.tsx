@@ -150,7 +150,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="側欄結構" description="頁首固定高度，頁尾依內容決定高度。中間的 SidebarContent 可捲動，分組放入單層導覽或專案樹。">
+      <ExampleSection title="側欄結構" description={<>頁首固定高度，頁尾依內容決定高度。中間的 SidebarContent 可捲動，分組放入單層導覽或專案樹。畫面見<StoryLink kind="Design System/Components/Sidebar/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>，帶標題的分組見<StoryLink kind="Design System/Components/Sidebar/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>。</>}>
         <DocPre>{`SidebarProvider
   Sidebar
     SidebarHeader

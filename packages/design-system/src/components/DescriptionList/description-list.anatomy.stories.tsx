@@ -7,7 +7,7 @@
 //     cols / orientation / divided,在 Inspector 切換。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { DescriptionList, DescriptionItem } from './description-list'
-import { ExampleStack, ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleStack, ExampleSection, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
@@ -24,7 +24,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="文字樣式" description={<>每個 <code>DescriptionItem</code> 是一組標籤和值。直式把值放在標籤下方，橫式把值放在標籤右邊。兩者都用 14px 字級、1.5 倍行高，以顏色區分層級。</>}>
+      <ExampleSection title="文字樣式" description={<>每個 <code>DescriptionItem</code> 是一組標籤和值。直式把值放在標籤下方，橫式把值放在標籤右邊。兩者都用 14px 字級、1.5 倍行高，以顏色區分層級。畫面見<StoryLink kind="Design System/Components/DescriptionList/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>，直式與橫式都能切換。</>}>
         <DocTable aria-label="文字樣式">
             <thead><tr><Th>部位</Th><Th>HTML 標籤</Th><Th>文字樣式</Th></tr></thead>
             <tbody>
