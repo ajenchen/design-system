@@ -169,9 +169,9 @@ export interface FieldProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
   controlLayout?: FieldControlLayout
 }
 
-// ── FieldGroup Context(cascade horizontal labelWidth + 閱讀情境的範圍)──
-// 同一畫面多個 horizontal Field,label 寬度應統一對齊 → FieldGroup 提供 SSOT。
-// 下面 Field 組件自動 consume,consumer 可用 Field 的 labelWidth prop 覆寫單行。
+// ── FieldGroup Context(cascade orientation / labelWidth + 閱讀情境的範圍)──
+// 同一畫面多個 horizontal Field,label 寬度應統一對齊 → FieldGroup 提供 SSOT(沒寫 labelWidth 時由 ./field.css「標籤欄」整組等寬)。
+// 下面 Field 組件自動 consume,consumer 可用 Field 自己的 orientation / labelWidth prop 覆寫單行。
 //
 // 範圍(field.spec.md「閱讀情境」):最外層 FieldGroup;不在組裡的 Field,範圍就是它自己。標籤色、沒有框的值的內縮、同組同高三件事同一個範圍。
 // 最外層 FieldGroup 建 `scope`,內層 FieldGroup 原樣往下傳(labelWidth 照舊是最近一層覆寫,scope 不是)。
@@ -183,6 +183,8 @@ interface FieldScopeValue {
 }
 interface FieldGroupContextValue {
   labelWidth?: number | string
+  /** 組裡沒有自己寫 orientation 的 Field 用這一種(FieldGroup `orientation`) */
+  orientation?: FieldOrientation
   /** 有值 = 這個 Field / FieldGroup 在某個 FieldGroup 裡(值 = 最外層那一組的範圍) */
   scope?: FieldScopeValue
   /** 控件宣告撐滿(Textarea `height="fill"`)的 Field / 內層 FieldGroup 向最近一層 FieldGroup 登記(false = 收回;key = 登記者的 id):
@@ -210,7 +212,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
       id: idProp,
       mode = 'edit',
       variant = 'default',
-      orientation = 'vertical',
+      orientation: orientationProp,
       size: sizeProp,
       required = false,
       disabled: disabledProp = false,
@@ -230,9 +232,10 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     const defaultDescriptionId = `${id}-description`
     const errorId = `${id}-error`
 
-    // FieldGroup cascade:group 的 labelWidth 是 fallback,單行 labelWidth 覆寫;數字 = px
+    // FieldGroup cascade:group 的 labelWidth / orientation 是 fallback,單行自己寫的覆寫;labelWidth 數字 = px
     const groupCtx = React.useContext(FieldGroupContext)
     const scope = groupCtx.scope
+    const orientation = orientationProp ?? groupCtx.orientation ?? 'vertical'
     const labelWidthValue = labelWidth ?? groupCtx.labelWidth
     const effectiveLabelWidth = typeof labelWidthValue === 'number' ? `${labelWidthValue}px` : labelWidthValue
 
@@ -383,9 +386,10 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
         settleControlId,
         orientation,
         controlLayout,
+        labelAuto: effectiveLabelWidth == null,
         hasFieldWrapper: true,
       }),
-      [id, labelId, defaultDescriptionId, descriptionId, errorId, mode, variant, disabled, required, invalid, size, sizeExplicit, registerPreferredSize, registerControlError, countId, registerControlCount, registerControlHeight, claimControlId, settleControlId, orientation, controlLayout]
+      [id, labelId, defaultDescriptionId, descriptionId, errorId, mode, variant, disabled, required, invalid, size, sizeExplicit, registerPreferredSize, registerControlError, countId, registerControlCount, registerControlHeight, claimControlId, settleControlId, orientation, controlLayout, effectiveLabelWidth]
     )
 
     // Control area：兩種佈局模型,「第一行內容中線」都錨在 field-height/2,
@@ -431,10 +435,12 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
             className={cn('grid gap-x-3 items-start', fillsHeight && 'grow', className)}
             style={{
               // label 欄寬直接寫進欄定義(2026-11-15 前經元件內變數 --field-label-width 轉一手:那個名字的開頭
-              // 跟共用刻度 --field-* 同一族,看起來像全系統的值;它只在這個元素上設、只在這個元素上讀,稽核 P20)
-              gridTemplateColumns: `${effectiveLabelWidth ?? 'auto'} minmax(0, 1fr)`,
+              // 跟共用刻度 --field-* 同一族,看起來像全系統的值;它只在這個元素上設、只在這個元素上讀,稽核 P20)。
+              // 沒有人給寬 → 不寫,掛 data-field-label-auto:在 FieldGroup 裡跟整組共用一條標籤欄,不在組裡由標籤撐開(兩種欄定義都住 ./field.css「標籤欄」)
+              ...(effectiveLabelWidth == null ? null : { gridTemplateColumns: `${effectiveLabelWidth} minmax(0, 1fr)` }),
               ...style,
             }}
+            data-field-label-auto={effectiveLabelWidth == null ? '' : undefined}
             data-field-orientation="horizontal"
             data-field-scope={scope ? undefined : ''}
             data-field-mode={mode}
@@ -568,10 +574,13 @@ const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
         ? cn('flex flex-col justify-center', MIN_H_CLASS[size])
         : undefined
 
-    const horizontalBlockStyle: React.CSSProperties | undefined =
-      isHorizontal && controlLayout === 'block'
-        ? { paddingTop: `calc((${FIELD_HEIGHT_VAR[size]} - 1lh) / 2)` }
-        : undefined
+    // 沒有人給標籤欄寬(labelAuto)時,inline 也上下各補同一個值:一行 = 剛好 field-height、位置不變;超過上限換行時第一行照樣對值的第一行
+    // (寫了 labelWidth 的維持上面 2):齊頂)
+    const horizontalLinePad = `calc((${FIELD_HEIGHT_VAR[size]} - 1lh) / 2)`
+    const horizontalPadStyle: React.CSSProperties | undefined =
+      isHorizontal && controlLayout === 'block' ? { paddingTop: horizontalLinePad }
+        : isHorizontal && ctx?.labelAuto ? { paddingBlock: horizontalLinePad }
+          : undefined
 
     // ⓘ 是 <button>(HTML「可被標籤的元素」),HTML 不准它住在 <label> 裡(WHATWG label 的內容規定:不得含 labelable 後代,
     // 除了它標的那個控件;2026-11-26 產品 canary 回報 C8 (b))—— 住在裡面時,控件經 aria-labelledby / <label for> 算出的讀屏名稱
@@ -642,7 +651,7 @@ const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
           horizontalInlineClass,
           className
         )}
-        style={{ ...horizontalBlockStyle, ...style }}
+        style={{ ...horizontalPadStyle, ...style }}
         data-field-slot="label"
         data-field-disabled={disabled ? '' : undefined}
       >
@@ -778,13 +787,16 @@ export interface FieldGroupProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
    * 同一 group 內所有 horizontal Field 共用的 label 欄寬度 —— 跟單一 Field 的 `labelWidth` **同一個名字、同一種值**
    *(2026-11-15「尺寸:甲」:同一個值不再有兩個名字)。數字 = px;也收任何 CSS length 字串(`"10rem"` / `"30%"` 等)。
-   * 預設不指定——每個 Field 自動以 label 內容撐開(容易歪七扭八)。
-   *
-   * 用途:讓 setting list 一律 label 固定寬、control 右對齊,列與列整齊對齊。
+   * 不寫 = 整組等寬:標籤欄跟著最長的那個標籤,最多佔這一組的 36%,更長就換行(field-group.spec.md「標籤欄寬」)。
    *
    * 單一 Field 可以用自己的 `labelWidth` prop 覆寫 cascade 值。
    */
   labelWidth?: number | string
+  /**
+   * 組裡沒有自己寫 `orientation` 的 Field 都用這一種排法 —— 跟單一 Field 的 `orientation` 同一個名字、同一種值。
+   * 不寫 = 沿用外層 FieldGroup;外層也沒寫 = `'vertical'`(標籤在上)。單一 Field 自己寫的優先。
+   */
+  orientation?: FieldOrientation
 }
 
 // 欄位垂直間距 = `--layout-space-loose`,**不開放 per-instance 選檔**(2026-09-12 AI 建議、user 採納;出處住 field-group.spec.md)。
@@ -812,8 +824,9 @@ export interface FieldGroupProps extends React.HTMLAttributes<HTMLDivElement> {
 // 範圍(2026-11-25,field.spec.md「閱讀情境」):最外層 FieldGroup 掛 `data-field-scope`、持有同組同高的登記;內層 FieldGroup 沿用外層的範圍。
 // 同組同高是內部機制,FieldGroup **不新增**公開的 size 參數(某一列要固定尺寸,照舊在那個 Field 上寫 size)。
 const FieldGroup = React.forwardRef<HTMLDivElement, FieldGroupProps>(
-  ({ className, labelWidth, ...props }, ref) => {
+  ({ className, labelWidth, orientation: orientationProp, ...props }, ref) => {
     const parent = React.useContext(FieldGroupContext)
+    const orientation = orientationProp ?? parent.orientation
     const [preferences, setPreferences] = React.useState<Readonly<Record<string, FieldSize>>>({})
     const registerPreferredSize = React.useCallback((key: string, size: FieldSize | null) => {
       setPreferences((current) => {
@@ -852,14 +865,15 @@ const FieldGroup = React.forwardRef<HTMLDivElement, FieldGroupProps>(
       return () => registerFillToParent(groupKey, false)
     }, [registerFillToParent, groupKey, fillsHeight])
     const groupCtxValue = React.useMemo(
-      () => ({ labelWidth, scope, registerFill }),
-      [labelWidth, scope, registerFill],
+      () => ({ labelWidth, orientation, scope, registerFill }),
+      [labelWidth, orientation, scope, registerFill],
     )
     return (
       <FieldGroupContext.Provider value={groupCtxValue}>
         <div
           ref={ref}
-          className={cn('flex flex-col min-w-0 gap-[var(--layout-space-loose)]', fillsHeight && 'grow', className)}
+          // 直欄(display / flex-direction)與「整組共用一條標籤欄」的 grid 都住 ./field.css「標籤欄」(@layer base:使用端的 class 一律蓋得過,例 hidden)
+          className={cn('min-w-0 gap-[var(--layout-space-loose)]', fillsHeight && 'grow', className)}
           data-field-group=""
           data-field-scope={parent.scope ? undefined : ''}
           {...props}

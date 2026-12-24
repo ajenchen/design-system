@@ -76,6 +76,8 @@ export interface FieldContextValue {
   settleControlId?: () => void
   orientation: FieldOrientation
   controlLayout: FieldControlLayout
+  /** 標籤欄沒有人給寬(自己與 FieldGroup 都沒寫 `labelWidth`):水平排的標籤換行時第一行照樣對值的第一行(field-group.spec.md「標籤欄寬」) */
+  labelAuto?: boolean
   hasFieldWrapper: true
   /** 2026-05-12 Stream C Cluster B fix:surface 上下文(form / toolbar / table-cell)
    *  從 host(Field wrapper / DataTable cell registry)propagate 給 child controls。
