@@ -159,7 +159,7 @@ BulkActionBar 是 plain block(無 positioning 邏輯),consumer 用 flex column �
 | 1️⃣ Page 中一段 | `maxHeight="none"` | BulkActionBar 自然接在 table 下方 ✓ |
 | 2️⃣ Container fill(dialog body 等)| `maxHeight="100%"` | flex column,table flex-1,BulkActionBar 接尾 ✓ |
 | 3️⃣ Viewport-fill app | `maxHeight="100%"` 配 flex-1 | table 自動讓位 ✓ |
-| 4️⃣ 長 page scroll(BulkActionBar 不可 scroll 走)| `maxHeight="none"` | consumer **自行套** `<div className="sticky bottom-0">` 或 `fixed inset-x-0 bottom-0` wrapper(`fixed` 的寬預設由內容決定,少了 `inset-x-0` 就不會橫跨整寬、也量不出放不放得下) |
+| 4️⃣ 長 page scroll(BulkActionBar 不可 scroll 走)| `maxHeight="none"` | consumer **自行套** `<div className="sticky bottom-0">` 或 `fixed inset-x-0 bottom-0` wrapper(`fixed` 的寬預設由內容決定,少了 `inset-x-0` 就不會橫跨整寬、也量不出放不放得下);外層自己給不透明的底,不然捲過去的內容會透上來(用哪個底 → `../../tokens/color/color.spec.md`「Surface 分層」) |
 
 case 4 比較少見,consumer 知道自己 layout 時自加 wrapper 即可,DS primitive 不該替消費者決定 positioning。
 

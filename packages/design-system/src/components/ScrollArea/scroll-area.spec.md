@@ -140,9 +140,9 @@ Radix primitive + 本 DS a11y 橋接:
   在 `[data-theme="dark"]` 宣告 `color-scheme: dark`,巢狀 theme 邊界一併翻(沒宣告時,瀏覽器在 dark mode 照樣畫亮色捲軸)。
   機械閘 `scripts/gates/browser/color-scheme-invariant.mjs`(C1 計算值 = theme / C1b 巢狀邊界 / C2 用原生控制項當觀測器
   確認**瀏覽器真的照做**,不只驗宣告存在)。
-- **原生捲軸、元素又有自己的底色**(例:`Textarea`):底色畫成底圖,`background-color` 留透明。自動隱藏的捲軸(macOS 預設)要黑要白,
-  Chromium 先看會捲的那個元素自己的 `background-color` 亮不亮,不管它多透明;深色的 `--surface` 是半透明白,寫成底色滑塊就是黑的。
-  沒有底色時才看 `color-scheme`。寫法 → `../Field/field-wrapper.tsx` 的 `FieldChromeHost`;閘 `scripts/gates/browser/color-scheme-invariant.mjs` C4。
+- **原生捲軸、元素又有自己的底色**(例:`Textarea`):底用 `bg-scroller-*`(例:`bg-scroller-surface`,顏色跟 `bg-surface` 一樣),不用 `bg-*`。
+  自動隱藏的捲軸(macOS 預設)要黑要白,Chromium 先看會捲的那個元素自己的 `background-color` 亮不亮,不管它多透明;深色的 `--surface` 是半透明白,寫成底色滑塊就是黑的。
+  `bg-scroller-*` 把同一個顏色畫成底圖、`background-color` 留透明,瀏覽器就改看 `color-scheme`。閘 `scripts/gates/browser/color-scheme-invariant.mjs` C4。
 - **Density**:scrollbar 寬度不隨密度變(見「視覺 token」寬度列)
 - **Disabled**:ScrollArea 無互動狀態——內容是否可操作由 consumer 決定,captured 容器本身不 disable
 - **Empty**:內容為空時 scrollbar 不顯示(Radix 自動偵測 overflow,無溢出 → scrollbar 隱藏)
