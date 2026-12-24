@@ -7,7 +7,7 @@
  *        碰到這次改動的每一支,都在 PR 上用夜間同一套環境(與夜間執行器同一支 prepareIsolatedHarnessEnvironment:拿掉憑證、隔離 HOME / TMP、帶入外層驗過的 Playwright 瀏覽器快取、
  *        GOVERNANCE_HARNESS_ACTIVE=1,suite 成員另帶 SUITE_ACTIVE)跑過一次 —— 只限候選:逐支執行的 suite 成員、direct、core lane 單支預算
  *        放得進 PR 的 meta-test。其餘夜間才跑、ci.yml 沒點名的每一支都在留夜間清單(nightlyOnlyRemainder):NIGHTLY_ONLY 逐支附理由的那幾支
- *        (名字在 fast deterministic scope 禁列、或要已裝的 provider CLI)、core lane 單支預算超過 lane 預設的、瀏覽器 lane(browser-1…6,
+ *        (名字在 fast deterministic scope 禁列、或要已裝的 provider CLI)、core lane 單支預算超過 lane 預設的、瀏覽器 lane(browser-*,
  *        storybook: lane-build)的全部成員(理由由 inventory 算出;PR 這一格不建 Storybook)。留夜間的被改動碰到 → PR 不跑它,只在第 0 格
  *        印 ::warning 指名(PR 看得到「這次的改動要等夜間才知道」,BL-743),結束碼不變。新成員:suite / direct / core lane 的預設是候選,
  *        瀏覽器 lane 的預設在留夜間清單;兩份都不收的只有整包執行的 suite(canonical-hook-behavioral = run-all.sh,hook 測試 PR 在 hooks job 依改動跑)。
@@ -159,7 +159,7 @@ export function nightlyOnlyRemainder({ inventory, nightlyOnlyPairs, ciCommandTex
     if (c.fits || out.has(c.path)) continue
     out.set(c.path, { path: c.path, reason: `${c.lane.id} lane 單支預算 ${c.budgetMs / 1000} 秒超過預設 ${c.lane.memberTimeoutMs / 1000} 秒(harness-source-inventory.json memberTimeoutOverrides),PR 分格裝不下,照 rule-placement.md「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份」` })
   }
-  // core 以外的 lane(瀏覽器 lane 1–6):夜間先建 Storybook 才跑,PR 這一格不建 —— 全部留夜間,被碰到時點名(2026-12-20 規格核對:116 支以前 PR 不跑、也不提醒)
+  // core 以外的 lane(瀏覽器 lane):夜間先建 Storybook 才跑,PR 這一格不建 —— 全部留夜間,被碰到時點名(2026-12-20 規格核對:116 支以前 PR 不跑、也不提醒)
   const candidatePaths = new Set(nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciCommandText, exclusions }).map((c) => c.path))
   for (const lane of inventory.pairedMeta?.lanes ?? []) {
     if (isCoreLane(lane)) continue

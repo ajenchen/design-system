@@ -1488,7 +1488,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 19,
-      "hash": "sha256:afcd33dc71f7a6e8851af4cfd7855d6c737e6e4c6bb9f6e2dfa89be4935beb3e",
+      "hash": "sha256:594cdfecdc9ed41ad0cc6fa5d28c870d68e0278502882e3e316eb8bb38460751",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1672,12 +1672,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:941dd6f40a00d99dfa3ace8d48f39f07ad7c1f5e8268ef0af52b9e53692128b1",
+      "hash": "sha256:2de1986a49e74362ba510f0362daa72896fb9c978fa049c05b04963483c17ade",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/harness-registry.json",
-      "size": 44236,
+      "size": 46487,
       "type": "file"
     },
     {
@@ -1735,12 +1735,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:54c63aaae264e2955a5ff3ffa75cc6be9493d8d5a2896ec1e3330e291ccaade5",
+      "hash": "sha256:2afcd6e1814435f80b378ea185d0e7c0f89debfcbdec5b0b93e82b35e4f8f494",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/harness-source-inventory.json",
-      "size": 54259,
+      "size": 56374,
       "type": "file"
     },
     {
@@ -2415,7 +2415,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c7a8dc55b10bc21a27823954a17b98b4f91bc222ab5666666581c06fe38f5b54",
+      "hash": "sha256:e7a4f4e9c6972bb704bd378226dcbd81c3df92bfb436cddced3cd075e19babe9",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 864,
-      "hash": "sha256:1bf0905327bc8e22ddb9c2b5039290f6ac21427e2afe027a677cd8c2524b8f2e",
+      "hash": "sha256:d18116a335b00775bf8138bf5b6bd9e8e41ff6ad0dc4f9f008092a28237b5afa",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
