@@ -4,6 +4,7 @@
  * @implements packages/design-system/src/components/Field/field.spec.md#Field state machine SSOT 「優先序:錯誤 > 自己的浮層開著 = 聚焦 > 滑過 > 預設」
  * @implements packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md#States 「停用的成員一律在最底層、被滑過也不抬」
  * @implements packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md#States 「停用的那格不蓋掉旁邊的框,錯誤的那格因此四邊都紅」
+ * @implements packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md#States 「**次要、三級按鈕留著平常的底**:接成一排時跟旁邊同亮」
  * @gate-contract
  *   保證: 欄位自己的浮層開著時,外框**畫出來的顏色**就是它聚焦時的顏色 —— 一般欄位 = --primary、驗證錯誤的欄位 = --error(不是 error-hover);
  *        而且只認欄位**自己的**浮層(規則住 field.spec.md「Field state machine」表,2026-11-12 AI 建議、user 採納,原話「我覺得可以照你建議」;
@@ -31,10 +32,11 @@
  *          驗證錯誤那一組的限制:錯誤欄位靜止時 computed 就是 --error,所以它的 computed(K1 的前半、G1)分不出有沒有聚焦 / 開著;
  *          分得出的是像素列與層級列(沒抬高時右邊那條線被右鄰居蓋住 —— 破法 (d) 下 K1 / G2 紅的就是這一邊)。
  *        S 併排欄位組裡停用的成員同一個畫法:都在最底層、不蓋掉旁邊的框、框同一個顏色(field-control-group.spec.md 「停用的那一格」):story「設計規格 › 狀態行為」的
- *          停用下拉、停用輸入框、接在欄位後面的停用主要按鈕,加夾具一組停用多選 / 停用三級按鈕 / 忙碌的主要按鈕,逐一量:
+ *          停用下拉、停用輸入框、接在欄位後面的停用主要按鈕,加夾具一組停用多選 / 停用三級按鈕 / 忙碌的主要按鈕 / 停用次要按鈕,逐一量:
  *          S1 靜止與滑鼠停在它上面時 computed z-index 都是 0(滑過不抬);S2 滑過時四邊中點的像素 = 靜止時同一點(停用的被滑過畫面不變);
  *          S3 靜止與滑過時四邊 computed 都是 --border-on-disabled(K12;跟旁邊沒停用那格同色由 split-button-invariant 量像素);
  *          S4 忙碌的按鈕停得住焦點,鍵盤聚焦時 z-index 4(焦點框才不會被鄰居蓋住)。另一組夾具「錯誤 / 停用 / 錯誤」量 S5:靜止與滑鼠停在停用那格上,兩格錯誤的四邊像素都是 --error,深淺色各一次。
+ *          S6 夾具那一組整排停用:每一格上框的像素都跟第一格(停用的多選)同色,深淺色各一次。computed 相同、像素不同的那種暗(框是半透明的,底是透明的那格少疊一層)只有這一列量得到。
  *          2026-12-24 前停用下拉的層級是 2、滑過抬到 3,會蓋掉旁邊錯誤那格的一邊紅框;停用按鈕沒有那個框(BL-961)。
  *        T 觸控上、裡面有原生 <option disabled> 的啟用成員不被當成停用(同一個分頁用 CDP 開觸控模擬,量完關掉;DS 的 Select 2026-12-22 起不渲原生 <select>,
  *          所以由量具在成員裡放一顆看不見的原生 <select>,模擬產品自己放的原生控制項;
@@ -56,7 +58,7 @@
  *        (只有 G1 與 C1 綠),只能當「沒抬高會紅」的旁證,不能當「改前長這樣」的證據。
  *        停用那條規則寫成寬的 `:has([disabled])` 的建置(2026-11-18 那兩份)在 T 段:38649f5a(只有靜止那條)→ T0、T1 紅(靜止 / 聚焦都是 0,
  *        聚焦的框右邊那條被 DOM 較後的右鄰居蓋住)、T2 綠(「聚焦又被滑過」那條權重較高,4);0fe1a44b(另補了寬的 `:hover` 那條)→ T0–T2 全紅。
- *        `--selftest` 在真建置上跑九種破法,每一列照表該紅的紅、該綠的綠,破法拿掉之後同一格當場回綠:
+ *        `--selftest` 在真建置上跑每一種破法,每一列照表該紅的紅、該綠的綠,破法拿掉之後同一格當場回綠:
  *        (a) css:開著的框改回 hover 色(--border-hover / --error-hover)→ 全部 O 列、G1 / G2、滑過鄰居的像素列 G3 / G5(中間那格還在最上面,但它的框已不是
  *            期望色)、X2 紅;K0 / C1 / X1 / Z、G 的層級列 G4 / G6 / G7、鍵盤聚焦那一段 K1–K6(沒開,破法碰不到)綠。
  *        (b) mark:記號一出現就拿掉(= 元件漏接記號)→ 開著而焦點不在欄位裡的 O 列紅(錯誤欄位只有滑鼠停在欄位上那一列紅 —— 靜止時本來就是 --error);
@@ -79,7 +81,8 @@
  *        (h) dispaint:停用的成員被滑過時框改成 --primary(層級不動)→ S2 紅(露在外面的邊變色)、S3 紅、S1 與 S5 綠。
  *        (j) dismember:兩道處理各認各的(= 2026-12-24 修之前):裡面沒有原生停用控制項的停用欄位、忙碌的按鈕回到 2、滑過 3,停用按鈕的框回到透明
  *            → 停用下拉 / 多選 S1 紅、停用按鈕 S3 紅、忙碌按鈕 S1 / S3 / S4 紅、S5 紅,停用輸入框全綠。
- *        (g)(h)(j) 只跑 S 那一段,每個成員各多一列「還原」。
+ *        (k) nofill:停用的次要、三級按鈕的底回到透明(= 2026-12-24 補之前)→ S6 深色紅(71 對 85),淺色與 S1–S5 綠(框的 computed 沒變)。
+ *        (g)(h)(j)(k) 只跑 S 那一段,每個成員各多一列「還原」。
  *        (i) widehas:把寬的 `:has([disabled])` 放回去(併排欄位組裡任何成員只要裡面有 [disabled] 就壓到 0,不論聚焦 / 滑過)→ T0–T2 紅;
  *            S1–S3 與 S5 綠(停用的成員本來就該是 0)。只跑 S 與 T 兩段,各多一列「還原」。
  *        找不到欄位 / 浮層沒開 / 滑鼠不在該在的地方 / 顏色一直在變 / 實際量的列數 ≠ 排定的列數 = INSTRUMENT-FAIL(exit 2),不當成通過也不當成紅。
@@ -174,11 +177,14 @@ const DISABLED_MEMBERS = [
   { who: '停用的多選(夾具)', target: { fixture: 'group-disabled' }, group: '[data-fob-cell="group-disabled"] [data-field-control-group]', at: 0, raised: true },
   { who: '停用的三級按鈕(夾具)', target: { fixture: 'group-disabled' }, group: '[data-fob-cell="group-disabled"] [data-field-control-group]', at: 1, bare: true },
   { who: '忙碌的主要按鈕(夾具)', target: { fixture: 'group-disabled' }, group: '[data-fob-cell="group-disabled"] [data-field-control-group]', at: 2, focusable: true, raised: true, bare: true },
+  { who: '停用的次要按鈕(夾具)', target: { fixture: 'group-disabled' }, group: '[data-fob-cell="group-disabled"] [data-field-control-group]', at: 3, bare: true },
 ]
+/** S6:整排停用的那一組 */
+const ALL_DISABLED = '[data-fob-cell="group-disabled"] [data-field-control-group]'
 /** S5:停用的下拉夾在兩格驗證錯誤中間 */
 const BETWEEN_ERRORS = '[data-fob-cell="group-disabled-error"] [data-field-control-group]'
 /** 只動停用成員的破法(只跑 S 那一段) */
-const DISABLED_BREAKS = new Set(['dishover', 'dispaint', 'dismember'])
+const DISABLED_BREAKS = new Set(['dishover', 'dispaint', 'dismember', 'nofill'])
 /** T:觸控上啟用的成員,裡面有原生 <option disabled>(DS 沒有這種成員了,用一顆原生 select 模擬) */
 const TOUCH_STORY = story('datatable-展示--filter-panel-states')
 /** reachRed:外面那層開著時,欄位外框上的 data-state 會不會是 "open"(Tooltip 寫的是 instant-open,破法 (c) 選不到它) */
@@ -222,24 +228,26 @@ const instrument = (name, detail) => { instrumentFail = true; console.log(`✗ $
  *   self  只有「聚焦 / 開著又被滑過」壓回 3 → selfz 紅;其餘三種量的時候中間那格沒被滑過 → 綠。
  *   css / mark 只動「開著」的那格,鍵盤聚焦那一段(when = 'focus')一律綠。開著那一段:
  *   css   框色改掉、層級沒動 → 像素紅、層級與 selfz 綠;mark 記號沒了(焦點又不在欄位裡)→ 不抬高 → 都紅(停在自己上面只剩滑過的 3)。
- *   停用成員(S;只在 real 與 (g)(h)(i)(j) 跑;raised / bare = 那個成員修之前不在最底層 / 沒有框):
+ *   停用成員(S;只在 real 與 (g)(h)(i)(j)(k) 跑;raised / bare = 那個成員修之前不在最底層 / 沒有框):
  *   disz    靜止與滑過時的 z-index 0(S1)—— dishover 把它抬回 3 → 紅;dispaint 只改框色 → 綠;widehas 把它壓到 0 → 綠;dismember 照 raised。
  *   dispx   滑過時四邊中點像素 = 靜止時(S2)—— dispaint 改框色 → 紅;dishover 只改層級,兩格同色 → 綠;widehas、dismember 滑過與靜止同一個樣子 → 綠。
  *   disfoc  忙碌的按鈕鍵盤聚焦時 z-index 4(S4)—— dismember 照 raised;其餘只動被滑過或沒聚焦的 → 綠。
  *   discol  靜止與滑過時四邊 = --border-on-disabled(S3)—— dispaint → 紅;dismember 照 bare;其餘不動框色 → 綠。
  *   diserr  停用那格旁邊的錯誤格四邊都是 --error(S5)—— dishover(滑過時蓋上來)、dismember(平常就蓋著)→ 紅;dispaint 只改停用那格的框、widehas 壓到 0 → 綠。
+ *   dissame 整排停用時每一格的上框同色(S6)—— nofill 深色 → 紅、淺色(框疊在白底上)→ 綠;dismember 停用按鈕的框透明 → 兩個主題都紅;其餘不動靜止的框與底 → 綠。
  *   觸控上啟用、裡面有原生 <option disabled> 的成員(T;只在 real 與 (i) 跑):
  *   touch   T0 預設層 2 / T1、T2 聚焦 4 且四邊 --primary —— widehas 把它壓到 0 → 三列全紅(T1 / T2 的框被 DOM 較後的右鄰居蓋掉右邊那條)。
  */
 const GROUP_FAMILIES = new Set(['kbase', 'nbpx', 'layer', 'selfz'])
-function expectOf(mode, family, { m, error = false, reachRed = false, side, when, raised = false, bare = false } = {}) {
+function expectOf(mode, family, { m, error = false, reachRed = false, side, when, raised = false, bare = false, dark = false } = {}) {
   if (mode === 'real' || family === 'closed' || family === 'restore') return 'green'
+  if (family === 'dissame') return mode === 'dismember' || (mode === 'nofill' && dark) ? 'red' : 'green'
   if (family === 'disz' || family === 'dispx' || family === 'discol' || family === 'disfoc' || family === 'diserr') {
     if (mode === 'dishover') return family === 'disz' || family === 'diserr' ? 'red' : 'green'
     if (mode === 'dispaint') return family === 'dispx' || family === 'discol' ? 'red' : 'green'
     if (mode === 'dismember') return family === 'diserr' || ((family === 'disz' || family === 'disfoc') && raised) || (family === 'discol' && bare) ? 'red' : 'green'
-    if (mode === 'widehas') return 'green'
-    throw new TypeError(`expectOf:${family} 只在 real 與 dishover / dispaint / dismember / widehas 跑,實得 ${mode}`)
+    if (mode === 'widehas' || mode === 'nofill') return 'green'
+    throw new TypeError(`expectOf:${family} 只在 real 與 dishover / dispaint / dismember / widehas / nofill 跑,實得 ${mode}`)
   }
   if (family === 'touch') {
     if (mode === 'widehas') return 'red'
@@ -378,7 +386,7 @@ const installBreakInPage = (mode) => {
       const on = h.getAttribute('data-state') === 'open' || !!h.querySelector('[data-state="open"], [aria-expanded="true"]')
       if (on) force(h, 'var(--primary)'); else release(h)
     })
-  } else if (['stack', 'tie', 'self', 'dishover', 'dispaint', 'dismember', 'widehas'].includes(mode)) { // 頁面端函式:不得引用外層的 DISABLED_BREAKS
+  } else if (['stack', 'tie', 'self', 'dishover', 'dispaint', 'dismember', 'nofill', 'widehas'].includes(mode)) { // 頁面端函式:不得引用外層的 DISABLED_BREAKS
     // 併排欄位組的七種破法都用樣式表:聚焦 / 滑過不會改任何屬性,MutationObserver 追不到。元件的 z-index 與停用框色那幾條 utility 都不帶 !important,
     // 所以這裡帶了就一定贏(上面說的「贏不了」只發生在對方是分層而且也帶 !important 的宣告)。
     // (d) stack:聚焦或開著的那格不再浮到鄰居上面(壓到跟靜止的鄰居同一層 2)。2026-11-13 審查前只壓「開著」的那格(行內樣式),碰不到鍵盤聚焦
@@ -389,6 +397,7 @@ const installBreakInPage = (mode) => {
     // (i) widehas:寬的 `:has([disabled])` 放回去 —— 成員裡面有任何 [disabled](含 <option disabled>)就壓到 0,不論聚焦 / 滑過
     //     (T 段量的靜止 / 聚焦 / 聚焦又被滑過三種狀態 = 0fe1a44b 那份:它靜止那條排在聚焦那條後面、多帶 :hover 那條排在「聚焦又被滑過」後面,同權重都贏)
     // (j) dismember:兩道處理各認各的(= 2026-12-24 修之前):層級只認原生 [disabled]、框只認 data-field-mode="disabled"
+    // (k) nofill:停用的次要、三級按鈕的底回到透明(Button 自己的停用底)
     // 「停用的成員」照元件認的寫(成員自己的 data-field-mode="disabled" 或停用 / 忙碌的按鈕):(g)(h) 不該碰到裡面有原生 <option disabled> 的成員
     const MEMBER = '[data-field-control-group] > :is(:focus-within, [data-field-open])'
     const DISABLED = '[data-field-control-group] > :is([data-field-mode="disabled"], :disabled, [data-disabled-focusable]):hover'
@@ -397,6 +406,7 @@ const installBreakInPage = (mode) => {
       stack: `${MEMBER} { z-index: 2 !important; }`, tie: `${MEMBER} { z-index: 3 !important; }`, self: `${MEMBER}:hover { z-index: 3 !important; }`,
       dishover: `${DISABLED} { z-index: 3 !important; }`, dispaint: `${DISABLED} { border-color: var(--primary) !important; }`,
       dismember: `${NO_NATIVE} { z-index: 2 !important; } ${NO_NATIVE}:hover { z-index: 3 !important; } [data-field-control-group] > button:is(:disabled, [data-disabled-focusable]) { border-color: transparent !important; }`,
+      nofill: '[data-field-control-group] > button:disabled { background: transparent !important; }',
       widehas: '[data-field-control-group] > :has([disabled]) { z-index: 0 !important; }',
     }[mode]
     filter = ['data-field-open']
@@ -913,7 +923,38 @@ async function runBetweenErrors(mode) {
     instrument(name, String(error?.message ?? error).split('\n')[0].slice(0, 300))
   }
 }
-const runDisabled = async (mode) => { for (const member of DISABLED_MEMBERS) await runDisabledMember(member, mode); await runBetweenErrors(mode) }
+/** S6:整排停用的那一組,每一格上框中點的像素都跟第一格同色(深淺色) */
+async function runSameFrame(mode) {
+  const name = 'S 整排停用(夾具:多選 / 三級 / 忙碌的主要 / 次要)'
+  planned += rowsOf(mode, 2)
+  const tops = async () => {
+    const at = await page.evaluate((group) => [...document.querySelector(group).children].map((el) => { const r = el.getBoundingClientRect(); return { x: Math.round((r.left + r.right) / 2), y: Math.round(r.top) } }), ALL_DISABLED)
+    const png = PNG.sync.read(await page.screenshot())
+    const colors = at.map((p) => px(png, p.x, p.y)), inside = px(png, at[0].x, at[0].y + 3)
+    if (colors.length !== 4 || colors.some((c) => !c) || near(colors[0], inside)) throw new InstrumentError(`S6:沒截到四格的上框(${colors.map(rgb).join(' / ')},第一格的底 ${rgb(inside)})`)
+    return { ok: colors.every((c) => near(c, colors[0])), text: colors.map(rgb).join(' / ') }
+  }
+  const setTheme = (theme) => page.evaluate((theme) => { document.documentElement.classList.toggle('dark', theme === 'dark'); document.documentElement.setAttribute('data-theme', theme) }, theme)
+  try {
+    await openTarget({ fixture: 'group-disabled' }, `${ALL_DISABLED} > *`, mode)
+    await page.evaluate((group) => document.querySelector(group).scrollIntoView({ block: 'center', behavior: 'instant' }), ALL_DISABLED)
+    await parkPointer(page)
+    for (const theme of ['light', 'dark']) {
+      await setTheme(theme)
+      await settle(`S6 換成${theme === 'dark' ? '深色' : '淺色'}`)
+      const r = await tops()
+      check(mode, `${name} | S6 ${theme === 'dark' ? '深色' : '淺色'}:每一格的上框同色`, r.ok, r.text, expectOf(mode, 'dissame', { dark: theme === 'dark' }))
+    }
+    if (mode !== 'real') {
+      await stopBreak()
+      const r = await tops()
+      check(mode, `${name} | 還原(破法拿掉、深色)→ 每一格的上框同色`, r.ok, r.text, expectOf(mode, 'restore'))
+    }
+  } catch (error) {
+    instrument(name, String(error?.message ?? error).split('\n')[0].slice(0, 300))
+  }
+}
+const runDisabled = async (mode) => { for (const member of DISABLED_MEMBERS) await runDisabledMember(member, mode); await runBetweenErrors(mode); await runSameFrame(mode) }
 
 // ── T:觸控上啟用的成員(裡面有原生 <option disabled>)不被當成停用 ──────────────────────────────────────────────────
 /**
@@ -1099,13 +1140,14 @@ const MODE_TITLE = {
   dispaint: '(h) dispaint:併排欄位組裡停用的成員被滑過時框改成 --primary(層級不動)',
   widehas: '(i) widehas:寬的 :has([disabled]) 放回去(成員裡面有任何 [disabled],含 <option disabled>,就壓到 0)',
   dismember: '(j) dismember:停用的兩道處理各認各的(= 2026-12-24 修之前:下拉不在最底層、按鈕沒有框)',
+  nofill: '(k) nofill:停用的次要、三級按鈕的底回到透明(深色的框比旁邊暗)',
 }
 const BREAK_MODES = Object.keys(MODE_TITLE)
 async function runMode(mode) {
   if (mode !== 'real') console.log(`\n── 破法 ${MODE_TITLE[mode]} ──`)
   // (d)(e)(f) 只動併排欄位組的 z-index,別的格不受影響 → 只跑那一段(兩組都跑)
   if (KEYBOARD_BREAKS.has(mode)) { for (const group of GROUPS) await runGroup(group, mode); return }
-  // (g)(h)(j) 只動停用的成員 → 只跑 S 那一段;S 不在其他破法下跑(那幾種只動得到開著 / 聚焦的成員,停用的成員碰不到)
+  // (g)(h)(j)(k) 只動停用的成員 → 只跑 S 那一段;S 不在其他破法下跑(那幾種只動得到開著 / 聚焦的成員,停用的成員碰不到)
   if (DISABLED_BREAKS.has(mode)) { await runDisabled(mode); return }
   // (i) 只動「裡面有 [disabled] 的成員」的層級 → 跑 S(停用的成員,該綠)與 T(觸控上啟用、裡面有原生 <option disabled> 的成員,該紅)
   if (mode === 'widehas') { await runDisabled(mode); await runTouch(mode); return }

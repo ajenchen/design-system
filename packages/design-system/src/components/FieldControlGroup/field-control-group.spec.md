@@ -159,7 +159,7 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 - **疊放**:停用的成員一律在最底層、被滑過也不抬,所以停用的那格不蓋掉旁邊的框,錯誤的那格因此四邊都紅。忙碌的按鈕還握著焦點時照聚焦那一層,焦點框才完整。
 - **框色**:停用格的框看起來跟旁邊沒停用那格一樣亮,深淺色都是。讀 `--border-on-disabled`(`../../tokens/color/semantic.css`);兩個主題的值不同,是因為底不同:淺色的一般底是不透明的白、停用底是灰,半透明的 `--border` 疊上去會比較深,所以用不透明的 neutral-5;深色兩種底都是 8% 白,用 `--border` 同一顆就同色(不透明那顆是拿純黑混的,在一般頁面上是 64,旁邊是 85)。不透明框色的前例:Ant Design 的 [`colorBorderSecondary`](https://ant.design/docs/react/customize-theme#seedtoken) 用在表格外框與列分隔線。
 - **認誰**:只看成員自己停用了沒有 —— Field 控件(外框帶 `data-field-mode="disabled"`)、Button 停用或忙碌(兩種長相相同,`../Button/button.spec.md`「loading」)。平常就沒有框的文字鈕不補框。不算停用的有兩種:有原因的停用按鈕(`disabledReason`)保留原本的框、整顆變淡(`../Button/button.spec.md`「狀態疊加」);產品自己放進來的原生 `<select>` 帶 `<option disabled>`,說的是「這個選項不能選」,成員本身是啟用的(閘 `scripts/gates/browser/field-open-border-invariant.mjs` T 段;經過逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」)。
-- **深色還差一點的**:次要、三級按鈕停用時底是透明的,框少疊一層 8% 白,比旁邊暗(一般頁面 71 對 85);單獨放時也是這樣。
+- **次要、三級按鈕留著平常的底**:接成一排時跟旁邊同亮 —— 停用時底仍是 `--surface`,深色的框疊在上面才跟鄰格同色;淺色的底本來就是白的,看不出差別。分裂按鈕停用時兩半也是。單獨放時沒有鄰格可比,照按鈕自己的停用樣子(底是透明的)。
 - **灰底不拿掉**:停用格要有底色才看得出狀態【AI 推導】(原記「user 明確要求」,查無原話,2026-12-22 更正,BL-269)。
 
 **整 row error**:目前 v1 不支援 row-level error(走 cell-level)。未來若需可走 outer border-error wrapper,但 v1 follow Ant 不做([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/space/index.en-US.md#L76-L82))。

@@ -119,6 +119,8 @@ const FieldControlGroup = React.forwardRef<HTMLDivElement, FieldControlGroupProp
           // 停用格的框(K12);為什麼補、兩個主題的顏色為什麼不同 → field-control-group.spec.md「停用的那一格」。灰底照全域 `bg-disabled`,不動。
           // 認 `framed-control` 記號 = 平常就沒有框的文字鈕不補;多帶自己的屬性 = 權重高過 Button 自己「停用又被滑過 / 按住」的框色
           '[&[data-field-control-group]>:is([data-field-mode=disabled],button.framed-control:is(:disabled,[data-disabled-focusable]))]:border-[var(--border-on-disabled)]',
+          // 停用的次要、三級按鈕留著平常的底(Button 自己停用時底是透明的,深色的框少疊那一層就比旁邊暗)→ 同一段。按下的切換鈕停用時照 Button 自己的底
+          '[&[data-field-control-group]>button.framed-control:is(:disabled,[data-disabled-focusable]):not(.text-on-emphasis,[aria-pressed=true],[data-state=on])]:bg-surface',
           className,
         )}
         data-field-control-group=""
@@ -144,7 +146,7 @@ export const fieldControlGroupMeta = {
   sizes: {},  // self-contained wrapper;children 尺寸自管
   states: ['default', 'children-hover', 'children-focus', 'children-open', 'children-disabled'],
   tokens: {
-    bg: [],  // structural wrapper has no own bg
+    bg: ['var(--surface)'],  // disabled secondary / tertiary button cell keeps its resting bg
     fg: [],
     border: ['var(--border-on-disabled)'],  // K12 disabled cell border
   },

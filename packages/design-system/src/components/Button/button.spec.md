@@ -310,7 +310,7 @@ icon-only 不是獨立尺寸——加上 `iconOnly` prop 讓任何尺寸變正�
 | 給了原因(`disabledReason`,配 `disabled`;2026-12-04,BL-185) | 不轉原生 `disabled`,改 `aria-disabled` + 擋掉觸發;滑過或聚焦出 Tooltip 說原因(沒有字的鈕:名稱一行、原因一行),讀屏固定念原因(`aria-describedby`)。`asChild` 不適用 | 停得到 | 下方「狀態疊加」表 `aria-disabled` 列 |
 | **握著焦點的那一刻被停用**(2026-10-01) | 不轉原生 `disabled`,改 `aria-disabled` + `data-disabled-focusable` + 擋掉觸發;焦點留在原鈕,離開後才回原生 disabled | 離開後跳過 | 與原生停用相同 |
 
-停用的長相:互動色與狀態色完全移除,統一回到 neutral,避免「可用但弱化」的誤導;`danger` 的紅也消失,`pressed` 的底色由停用色取代(`aria-pressed` 保留)。跟欄位接成一排時多一圈框 → `../FieldControlGroup/field-control-group.spec.md`「停用的那一格」。
+停用的長相:互動色與狀態色完全移除,統一回到 neutral,避免「可用但弱化」的誤導;`danger` 的紅也消失,`pressed` 的底色由停用色取代(`aria-pressed` 保留)。跟欄位接成一排時多一圈框,次要、三級留著平常的底(分裂按鈕也是)→ `../FieldControlGroup/field-control-group.spec.md`「停用的那一格」。
 
 後兩列的規則、根因與各家出處住 `ds-canonical/references/keyboard-model-canonical.md`:給了原因看「一串裡停用、但說明原因的項目」的「單獨的按鈕與 assist chip」,握著焦點看「按了之後自己變停用:焦點留在原處」。後者 user 2026-10-21 回:「照你建議，但是這裡我看不懂你在講什麼，但你之前丟給我的deploy preview，我認為看起來沒有大礙」。
 
