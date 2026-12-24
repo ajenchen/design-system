@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:3c24f562407539fa7d78e2ca8331d1ebd7dc1db04a09ff8702224db1bcbf7fd1",
+      "hash": "sha256:50c8c7b26332d704e7c21fb02fe5f1cd2ba18ee79181eb162552e66f3323c2d4",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:bbee2d653ade22c79e89124e8e218442901fd39458fb1c79cff3ec67b7b3483f",
+      "hash": "sha256:c4935decf1a2f7cd984044d984ea5c141e7e15b11c4cba78a5c18ca4a1e14996",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132576,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:a7485da0371de18919d6faa97bdacfc8a619b80b9757ea9ed34c31903373db6a",
+  "inputDigest": "sha256:3a51a2ffce28ce9af9dee479af06340ad478c1e30a13a5ae15b575a116c6216d",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -210,10 +210,10 @@
           "targetDigest": "sha256:2047dad7b01f0f962a771d0c5475235b447530a96ee3bc0fa936a09cc368ffde"
         },
         {
-          "expectedTargetDigest": "sha256:62ee950b5ec1cf1f0f347a38f3122b0ef9a111c630f9ab8774f6e7c606a5baca",
+          "expectedTargetDigest": "sha256:2d27edaa7da08d2b5e22473473bc2076737b00908cff5288cf9251d0105ba550",
           "name": "story-writing",
-          "sourceDigest": "sha256:e2c49192e82e78541ef9be4a0c9e9858f9a477833369c7f304d05d98dbf58521",
-          "targetDigest": "sha256:62ee950b5ec1cf1f0f347a38f3122b0ef9a111c630f9ab8774f6e7c606a5baca"
+          "sourceDigest": "sha256:a31983e92052c10d7c63bc54013a150e94235e9c9cfef4cdf9472cb251cdd55b",
+          "targetDigest": "sha256:2d27edaa7da08d2b5e22473473bc2076737b00908cff5288cf9251d0105ba550"
         },
         {
           "expectedTargetDigest": "sha256:589f8382fdfea05c70edc16e8150b31e86775f389d5a1cff36e20f33442babc6",
@@ -433,10 +433,10 @@
           "targetDigest": "sha256:b78cc63eb126b315c0b990b1336395a16db75f70c80064f5cb0a529ee8a32709"
         },
         {
-          "expectedTargetDigest": "sha256:7d8a7d3936a55f3e5fd9188b6ba8285dcea93dd363eb91f5cc98d2f2b65cf252",
+          "expectedTargetDigest": "sha256:234b5c609aa7ccc1508b7815f2500471c9c00809299962d398792123e01a32fe",
           "name": "story-writing",
-          "sourceDigest": "sha256:e2c49192e82e78541ef9be4a0c9e9858f9a477833369c7f304d05d98dbf58521",
-          "targetDigest": "sha256:7d8a7d3936a55f3e5fd9188b6ba8285dcea93dd363eb91f5cc98d2f2b65cf252"
+          "sourceDigest": "sha256:a31983e92052c10d7c63bc54013a150e94235e9c9cfef4cdf9472cb251cdd55b",
+          "targetDigest": "sha256:234b5c609aa7ccc1508b7815f2500471c9c00809299962d398792123e01a32fe"
         },
         {
           "expectedTargetDigest": "sha256:0248589295398e20fdb7cc740f9d71d261bbaaba985b479acba4e04eaf024e5e",
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:fba5af43186f86bb20f3ec4b0fbbaa2ef3abbbf1e1f5bc8c32bc359b7c83ed2d",
+  "snapshotDigest": "sha256:c8ed74fb4ba2d93e9e58b8c52b4a0c64dcc73a23e99fdedc7cbeefdfa950a201",
   "sources": [
     {
       "hash": "sha256:a77806f9c7bef41e77e8e79a4b322a1f06170fba639a6b026a87b02f571b2bf9",
@@ -667,7 +667,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:98051737b29e458d413831564b72c07a1c4b7f84ac8a93d383f3129bf520c594",
+      "hash": "sha256:2ac2c975c7cc07dc9c6aa5e78b5043cb566083a71ab103c41edcd20a6a48b952",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -678,7 +678,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:d042033b2a23e63f62a5bb4f73aaf45e503d662f5727ba46c996f5c11544cf0b",
+      "hash": "sha256:f2b9b4249b2028ed63155607189819f379e4b3a1b4b7d9f8d5d7bcfc7b6d90ab",
       "id": "canonical-rules",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -689,7 +689,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 152,
-      "hash": "sha256:190717e62cd572d98486d69f5bb589a1d1cb8f79f40a767ce03741ed9fcc3c09",
+      "hash": "sha256:531b9aceb7b43888ea2d96b62259f9646ed19a3d2764bfd5b086b9ec8dbb9697",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
