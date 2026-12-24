@@ -45,6 +45,8 @@ import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { CAT_ACCENT, CATEGORICAL_HUES, type CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { useTruncated } from '@/design-system/hooks/use-truncated'
 
 const meta: Meta<typeof Calendar> = {
   title: 'Design System/Components/Calendar/展示',
@@ -1399,14 +1401,21 @@ const ticketEvents: CalendarEvent[] = [
  */
 function TicketTile({ event }: { event: CalendarEvent }) {
   const ticket = event.metadata as TicketMeta
+  const { ref: titleRef, isTruncated } = useTruncated<HTMLSpanElement>()
   return (
-    // @layout-space-magic-ok: 事件方塊內部的微間距(元件內部不對外的微幾何,layoutSpace.spec.md「刻意固定值 OK」micro 列);4 = 內建事件方塊的間距與左右內距
-    <span className="flex h-full w-full min-w-0 items-center gap-1 rounded-[inherit] px-1 text-body hover:bg-neutral-hover">
-      {/* 優先度與工單編號不縮(格子窄時先截標題,P1 / OPS-142 要完整看得到) */}
-      <span className="shrink-0"><Tag size="sm" color={TICKET_PRIORITY_COLOR[ticket.priority]}>{ticket.priority}</Tag></span>
-      <span className="shrink-0 text-fg-secondary tabular-nums">{ticket.key}</span>
-      <span className="min-w-0 truncate text-foreground">{event.title}</span>
-    </span>
+    // 標題放不下時,滑過整個方塊就出完整標題(同內建事件方塊;格子很窄時標題寬度是 0,只包標題會滑不到)
+    <Tooltip open={isTruncated ? undefined : false}>
+      <TooltipTrigger asChild>
+        {/* @layout-space-magic-ok: 事件方塊內部的微間距(元件內部不對外的微幾何,layoutSpace.spec.md「刻意固定值 OK」micro 列);4 = 內建事件方塊的間距與左右內距 */}
+        <span className="flex h-full w-full min-w-0 items-center gap-1 rounded-[inherit] px-1 text-body hover:bg-neutral-hover">
+          {/* 優先度與工單編號不縮(格子窄時先截標題,P1 / OPS-142 要完整看得到) */}
+          <span className="shrink-0"><Tag size="sm" color={TICKET_PRIORITY_COLOR[ticket.priority]}>{ticket.priority}</Tag></span>
+          <span className="shrink-0 text-fg-secondary tabular-nums">{ticket.key}</span>
+          <span ref={titleRef} className="min-w-0 truncate text-foreground">{event.title}</span>
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>{event.title}</TooltipContent>
+    </Tooltip>
   )
 }
 
