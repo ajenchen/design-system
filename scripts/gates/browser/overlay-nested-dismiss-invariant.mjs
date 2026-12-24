@@ -55,6 +55,7 @@
  *   E-page-corner / -own   頁面用 Esc 開合一塊面板,旁邊開著不收 Esc 的浮層(固定在右下角的導覽卡片 / 產品自己寫的,兩種都有 role="dialog" + data-state="open")
  *                          → 頁面收到使用者按的那一下、剛好一次,浮層不關;一般與減少動態各一次
  *   E-page-handover        E-closing / E-gone / E-swap / E-*-esc-at-open 的每一下 → 頁面只收到一次,而且已經標成有人用掉(defaultPrevented)
+ *   E-page-keycode         同一批 → 頁面收到的那一下 keyCode、which 都是 27(舊寫法 event.keyCode === 27 的也收得到)
  *   D-<宿主>-<欄位>-blank-at-open  彈出層剛掛上、Radix 還沒開始聽「按在外面」的那一刻按宿主空白處(BL-305;同一個工作裡派送,不靠時間)→ 彈出層關、宿主不關;
  *                          欄位 = context:兩列各一個右鍵選單,甲列的開著、乙列再按右鍵,乙列那一份剛掛上就按
  *   P-sort-blank / P-sort-next     DataTable 排序面板(Popover):第 1 列的欄位選單開著 → 點面板標題 / 點同一列的方向選單(一下打開、剛好 1 個)
@@ -340,6 +341,13 @@ const MUTANTS = [
     file: 'lib/overlay-escape.ts',
     expectRed: ['E-page-handover'],
     apply: (src) => replaceOnce(src, /  event\.preventDefault\(\)\n  event\.stopPropagation\(\)\n/, '  event.preventDefault()\n'),
+  },
+  {
+    id: 'esc-redelivered-without-keycode',
+    what: '補派的那一下沒帶 keyCode / which(用 event.keyCode === 27 判斷的頁面,剛關掉那一刻按的 Esc 收不到)',
+    file: 'lib/overlay-escape.ts',
+    expectRed: ['E-page-keycode'],
+    apply: (src) => replaceOnce(src, / keyCode: 27, which: 27,/, ''),
   },
   {
     id: 'esc-tooltip-unguarded',
@@ -822,8 +830,8 @@ window.__layerOpen = (id) => {
 window.__topLayer = () => document.querySelector('[data-top]') ?? [...document.querySelectorAll('[data-radix-popper-content-wrapper] > *')].find((el) => !el.closest('#scene-host')) ?? null
 /** 頁面自己的監聽收到的每一下 Esc:trusted = 使用者按的(不是重派的)、taken = 已經標成有人用掉 */
 window.__escapesHeard = []
-window.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.__escapesHeard.push({ trusted: e.isTrusted, taken: e.defaultPrevented }) })
-window.__pressEscape = () => { window.__escapesHeard.length = 0; (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, composed: true })) }
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.__escapesHeard.push({ trusted: e.isTrusted, taken: e.defaultPrevented, codes: [e.keyCode, e.which] }) })
+window.__pressEscape = () => { window.__escapesHeard.length = 0; (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true, composed: true })) }
 window.__hostOpen = () => {
   const host = document.getElementById('scene-host')
   if (!host || host.getAttribute('data-state') === 'closed') return false
@@ -1132,6 +1140,8 @@ async function runChecks(page) {
   }
   const misheard = Object.entries(handovers).filter(([, heard]) => heard.length !== 1 || !heard[0].taken)
   check('E-page-handover', 'contract', `換手的時刻按一下 Esc(上面 ${Object.keys(handovers).length} 個時刻)→ 頁面自己的監聽剛好收到一次,而且已經標成有人用掉`, misheard.length === 0, Object.fromEntries(misheard))
+  const codeless = Object.entries(handovers).filter(([, heard]) => heard.some((h) => h.codes.some((c) => c !== 27)))
+  check('E-page-keycode', 'contract', '同一批時刻 → 頁面收到的那一下 keyCode、which 都是 27(用 event.keyCode === 27 判斷的舊寫法也收得到)', codeless.length === 0, Object.fromEntries(codeless))
   for (const [kind, name] of [['corner', '固定在右下角的導覽卡片'], ['own', '產品自己寫的浮層']]) {
     const seen = {}
     for (const motion of ['no-preference', 'reduce']) {

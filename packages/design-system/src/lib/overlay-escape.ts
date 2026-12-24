@@ -161,6 +161,14 @@ function holdEscape(event: KeyboardEvent): void {
 }
 
 /**
+ * 補派的那一下(原本那一下停在 `holdEscape`)。舊寫法讀的 `keyCode`、`which` 也要帶:不帶就是 0,用 `event.keyCode === 27` 判斷的頁面收不到。
+ * 兩個都寫:規格裡是兩個欄位、各自預設 0(https://www.w3.org/TR/uievents/ 「Legacy UIEvent / KeyboardEvent supplemental interface」)。
+ */
+function escapeAgain(): KeyboardEvent {
+  return new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true, composed: true })
+}
+
+/**
  * 留住的這一下派送完還沒人認領 → 把同一個 `Esc` 重新派給焦點所在處,這一次守門不留(見檔頭「宣告 ≠ 處理」)。
  * 等到下一個 task 再看:Radix 的捕獲監聽、控件的 React handler、冒泡到 window 的監聽都跑完了;控件就算 `stopPropagation` 也看得到結果。
  * 重新派的事件從原本的目標出發(它若已不在畫面上,改從此刻的焦點):Radix 只交給最上層的那一層,所以關的仍是同一層。
@@ -174,7 +182,7 @@ function redispatchIfUnclaimed(native: KeyboardEvent, content: Element): void {
     const doc = origin instanceof Node ? origin.ownerDocument ?? document : document
     const target = origin instanceof Node && origin.isConnected ? origin : (doc.activeElement ?? doc.body)
     if (!target) return
-    const again = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, composed: true })
+    const again = escapeAgain()
     unclaimedRedispatch.add(again)
     target.dispatchEvent(again)
   }, 0)
@@ -196,7 +204,7 @@ function handUpToChildLayer(event: KeyboardEvent, content: Element): void {
 function redeliverEscape(doc: Document, origin: EventTarget | null, mark: (again: KeyboardEvent) => void): void {
   flushSync(() => { doc.dispatchEvent(new CustomEvent('dismissableLayer.update')) })
   setTimeout(() => {
-    const again = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, composed: true })
+    const again = escapeAgain()
     mark(again)
     ;(origin instanceof Node && origin.isConnected ? origin : doc.activeElement ?? doc.body).dispatchEvent(again)
   }, 0)
