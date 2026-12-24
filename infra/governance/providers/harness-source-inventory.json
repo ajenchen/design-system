@@ -710,16 +710,16 @@
             "timeoutMs": 720000
           },
           {
-            "path": "scripts/gates/browser/form-validation-contract-invariant.mjs",
-            "timeoutMs": 1200000
-          },
-          {
             "path": "scripts/gates/browser/layer-order-invariant.mjs",
             "timeoutMs": 660000
           },
           {
             "path": "scripts/gates/browser/searchable-field-keys-invariant.mjs",
             "timeoutMs": 1140000
+          },
+          {
+            "path": "scripts/tests/gates/browser/test-form-validation-contract-invariant.mjs",
+            "timeoutMs": 1200000
           },
           {
             "path": "scripts/tests/gates/browser/test-radius-usage-invariant.mjs",
@@ -738,7 +738,6 @@
           "scripts/gates/browser/data-table-row-under-pointer-invariant.mjs",
           "scripts/gates/browser/disabled-reason-invariant.mjs",
           "scripts/gates/browser/field-open-border-invariant.mjs",
-          "scripts/gates/browser/form-validation-contract-invariant.mjs",
           "scripts/gates/browser/hover-color-pair-invariant.mjs",
           "scripts/gates/browser/layer-order-invariant.mjs",
           "scripts/gates/browser/searchable-field-keys-invariant.mjs",
@@ -746,6 +745,7 @@
           "scripts/gates/browser/toast-viewport-placement-invariant.mjs",
           "scripts/tests/gates/browser/test-dialog-coexist-scroll-lock-invariant.mjs",
           "scripts/tests/gates/browser/test-doc-heading-inventory-invariant.mjs",
+          "scripts/tests/gates/browser/test-form-validation-contract-invariant.mjs",
           "scripts/tests/gates/browser/test-radius-usage-invariant.mjs"
         ]
       },

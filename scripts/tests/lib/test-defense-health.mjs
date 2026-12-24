@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { judgeDue } from '../../lib/frozen-list-due.mjs'
+import { summarizeReleaseReport } from '../../lib/output-summary.mjs'
 import {
   classifyMergePoints, classifyShouldFire, defenseFindings, defenseMergeStop, dueAiSkills, frozenListGrowth, dueHumanReviews, scheduleCauses, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
   lastSkillRun, lastSkillRunAcross, newestDeepAuditEvidenceAcross, newestSkillRun, remoteRepositoryKey, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, windowByPrs,
@@ -24,7 +25,7 @@ import {
   contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir,
 } from '../../lib/defense-health.mjs'
 import {
-  alignmentRowLines, mergePointCounts, formatMergePointCounts, promiseReadings, currentSessionFile, formatHookLoadLines, formatVersionProgressLines, readReleaseCadence, hookLoadOf, hookLoadState, startLoadsHooks, versionProgress,
+  alignmentRowLines, mergePointCounts, formatMergePointCounts, promiseReadings, PROMISE_NOTICE_MINUTES, currentSessionFile, formatHookLoadLines, formatVersionProgressLines, readReleaseCadence, hookLoadOf, hookLoadState, startLoadsHooks, versionProgress,
   ciJobCost, ciRedUnread, claudeProjectTranscriptDir, describeUnreadJobLists, formatCiCostLines, formatCiRedUnreadLines, formatHookLatencyLines, governanceCostFindings, governanceTimeText,
   hookLatencyReading, hookLatencySamplesFromText, jobListProblem, onlyAdvisoryRed, readCiRedUnread, readHookLatency, readJobPages,
   ciCostDelta, ciCostSnapshot, localVsCiSteps, readRunJobCost,
@@ -2647,7 +2648,7 @@ test('G-09 有沒有趕上說好的時間(兩面):趕上 / 晚了 / 還沒到 / 
   const row = (id, to, doneAt = null, v = version) => ({ version: v, id, what: `事情 ${id}`, due: { from: to, to }, doneAt })
   const now = new Date('2026-12-23T00:00:00Z')
   const read = (promises) => promiseReadings({ promises, version, now })
-  assert.deepEqual(read([row('a', '2026-12-22T10:00Z', '2026-12-22T10:00Z'), row('b', '2026-12-24T00:00Z')]), { total: 2, moved: 0, kept: 1, waiting: 1, late: [] })
+  assert.deepEqual(read([row('a', '2026-12-22T10:00Z', '2026-12-22T10:00Z'), row('b', '2026-12-24T00:00Z')]), { total: 2, moved: 0, kept: 1, waiting: 1, late: [], notice: [] })
   const moved = read([row('a', '2026-12-22T10:00Z'), row('a', '2026-12-22T12:00Z', '2026-12-22T11:30Z')])
   assert.deepEqual([moved.total, moved.moved, moved.kept, moved.late.map((item) => [item.minutes, item.done])], [2, 1, 1, [[90, true]]], '第一次說的照它自己的時間判:晚 90 分;改期後那次趕上')
   assert.deepEqual(read([row('a', '2026-12-22T22:00Z')]).late.map((item) => [item.minutes, item.done]), [[120, false]], '過了還沒做完 = 晚了,算到現在')
@@ -2657,4 +2658,27 @@ test('G-09 有沒有趕上說好的時間(兩面):趕上 / 晚了 / 還沒到 / 
   assert.match(line(undefined), /說好的時間:量不到/)
   assert.doesNotMatch(line(undefined), /趕上/)
   assert.match(line([row('a', '2026-12-22T22:00Z')]), /說好 1 次\(其中改期 0 次\)、趕上 0 次、晚了 1 次\(事情 a 晚 2 小時,還沒做完\)、還沒到 0 次/)
+})
+
+test('G-09 說好的時間快到了或過了就提醒先告訴使用者(兩面):不到 20 分 / 過了還沒做完 → 點名;還早 / 做完了 / 記了新時間 → 不出聲;精簡輸出也看得到', () => {
+  const version = '0.1.0-beta.90'
+  const row = (id, to, doneAt = null, v = version) => ({ version: v, id, what: `事情 ${id}`, due: { from: to, to }, doneAt })
+  const now = new Date('2026-12-23T00:00:00Z')
+  const lines = (promises) => formatVersionProgressLines(versionProgress({ version, backlogItems: [], ledger: { merges: [], promises }, releasedAt: null, now })).filter((text) => text.includes('🔔'))
+  const said = (promises) => lines(promises).map((text) => /說好的時間(.+?),還沒做完:「(.+?)」\(說好 (.+?)\)/.exec(text)?.slice(1, 4))
+  assert.equal(PROMISE_NOTICE_MINUTES, 20)
+  assert.deepEqual(said([row('a', '2026-12-23T00:19:00Z')]), [['只剩 19 分', '事情 a', '2026-12-23T00:19:00Z']])
+  assert.deepEqual(said([row('a', '2026-12-22T22:00Z')]), [['已經過了 2 小時', '事情 a', '2026-12-22T22:00Z']])
+  for (const [why, promises] of [
+    ['還有 20 分以上', [row('a', '2026-12-23T00:20:00Z')]],
+    ['做完了(趕上)', [row('a', '2026-12-23T00:05:00Z', '2026-12-22T23:50Z')]],
+    ['做完了(晚了照樣算晚,不用再提醒)', [row('a', '2026-12-22T22:00Z', '2026-12-22T23:00Z')]],
+    ['過了,但記了新的時間 = 已經告訴使用者', [row('a', '2026-12-22T22:00Z'), row('a', '2026-12-23T03:00Z')]],
+    ['別版的', [row('a', '2026-12-22T22:00Z', null, '0.1.0-beta.89')]],
+    ['沒有紀錄', undefined],
+  ]) assert.deepEqual(lines(promises), [], why)
+  assert.deepEqual(said([row('a', '2026-12-22T20:00Z'), row('b', '2026-12-23T00:10:00Z'), row('a', '2026-12-22T22:00Z')]), [['只剩 10 分', '事情 b', '2026-12-23T00:10:00Z'], ['已經過了 2 小時', '事情 a', '2026-12-22T22:00Z']], '改期又過了:同一件事只點名最後說的那次')
+  const [text] = lines([row('a', '2026-12-22T22:00Z')])
+  for (const part of ['協調者先告訴使用者新的時間與原因', '--promise=a … --reason=', '先不做哪幾項只能由使用者決定']) assert.ok(text.includes(part), `要寫出該做的事:${part}`)
+  assert.ok(summarizeReleaseReport([text, '   ⓘ 一般資訊']).lines.includes(text), '本機預設只印要處理的行:這一行要留著')
 })
