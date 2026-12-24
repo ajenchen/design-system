@@ -2482,7 +2482,18 @@
         {"backlog":["BL-717"],"reason":"檢查覆蓋表與檢查速度的登記;元件、範例與畫面都沒有動。"},
         {"backlog":["BL-709"],"reason":"表格沒追上標竿的幾格已把量到的數字告知完畢;這一條只登記待辦做完,元件的差別寫在 DataTable 各條。"},
         {"backlog":["BL-995"],"reason":"只動設計系統公開站的建置與讀回:Storybook 建好後接著產生流程畫布的縮圖與連線檔。產品裝到的元件、工具與畫面不變。"},
-        {"backlog":["BL-011"],"reason":"只登記逐句核對的結果與下一版接手的幾件;表格這一版的改動登記在同一節 0.1.0-beta.168/DataTable.single-scroll-box。"}
+        {"backlog":["BL-011"],"reason":"只登記逐句核對的結果與下一版接手的幾件;表格這一版的改動登記在同一節 0.1.0-beta.168/DataTable.single-scroll-box。"},
+        {"backlog":["BL-313"],"reason":"只記做事的花費、次數與說好的時間;元件、範例與畫面都沒有動。"},
+        {"backlog":["BL-839"],"reason":"使用者說過的話逐則對到待辦的清點與總帳;元件、範例與畫面都沒有動。"},
+        {"backlog":["BL-279"],"reason":"DS repo 自己的記帳與待辦:每一包誰實作、誰核對、各花多少分開記,量不到的寫原因。沒有元件、樣式或 API 變化"},
+        {"backlog":["BL-055"],"reason":"夜間檢查合併前整套跑過一輪都綠;元件、範例與畫面都沒有動。"},
+        {"backlog":["BL-212"],"reason":"三種定期檢查合併前各讀到一次綠;畫面的差別寫在各元件自己的條目。"},
+        {"backlog":["BL-186"],"reason":"只新增行事曆兩張比對用的標準圖;元件與公開範例的畫面不變。"},
+        {"backlog":["BL-757"],"reason":"只新增四個元件的比對場景與標準圖;元件與公開範例的畫面不變。"},
+        {"backlog":["BL-828"],"reason":"設計系統說明頁的字、表格與參數表都換成同一套文件樣式;元件、參數與產品畫面不變。"},
+        {"paths":["infra/governance/baseline/visual/curated/coachmark-new-features.png","infra/governance/baseline/visual/curated/coachmark-tips-multistep.png","infra/governance/baseline/visual/curated/fileitem-color-matrix.png","infra/governance/baseline/visual/curated/pagination-full-bar.png","infra/governance/baseline/visual/curated/switch-with-label.png"],"backlog":["BL-212"],"reason":"比對用的標準圖換了五張(四張換新、一張新增),都是使用者看過、說可以改的那一版,逐張內容雜湊與核准清單相同。標準圖只給自動比對用,不隨套件出貨,預設文字的逗號改全形寫在各元件自己的條目。","reviewPage":{"skip":"decided","backlog":"BL-212","quote":"兩張表的欄名和說明改成白話中文。\"可以改","seen":"可以改"}},
+        {"backlog":["BL-1058"],"reason":"只把三個貼著時間上限的 CI job 拆成更多平行格;元件、範例與畫面都沒有動。"},
+        {"backlog":["BL-1073"],"reason":"只修安裝驗證程式在產品 repo 裡找檔的位置;元件、範例與畫面都沒有動,產品不用做事。"}
       ],
       "productAwaiting": [
         {"repository":"ajenchen/workspace","ref":"AI 推導(協調者依各項 source 判,可改成 none 加理由):workspace 2026-12-16 / 2026-12-18 回報的 BL-596(使用端 setup 卡住)、BL-669(Breadcrumb 自訂連結被硬切)、BL-682(Popover 內欄位尺寸)與 TT 轉述擁有者對產品的要求 BL-703(尋找列放進框內)都在這一版做完,workspace 等這一版升級;BL-751(Pagination 每頁筆數選單換長字被截斷,workspace Message Center 因此不能改用 DS Pagination;2026-12-20 TT 回報、已回覆排 168)也在這一版做完,協調者在合回點 mp-bl751 加進 waitsFor","waitsFor":["BL-596","BL-669","BL-682","BL-703","BL-751"]}

@@ -3996,12 +3996,12 @@
     {
       "id": "BL-055",
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "verifiedAt": "2f991b841",
       "oldIds": [
         "T17"
       ],
-      "title": "夜間 Governance harnesses 合併前讀回:最後候選用請求檔跑一輪整套,每一段都綠才結(合併後在主線再讀一次由 BL-909 接)",
+      "title": "夜間 Governance harnesses 合併前讀回:18 段都在候選 0b1c8e1ff 上讀到綠,之後只再動安裝驗證那一支(7b2628140)、帳與請求檔(合併後在主線再讀一次由 BL-909 接)",
       "rootCause": "nightly-all-harness-red-since-2026-08-11",
       "valueGate": "③",
       "suggestion": "根因修法(純工程,不需 user 決定):.github/workflows/governance-harnesses.yml 改成 matrix,每條 pairedMeta lane(infra/governance/providers/harness-source-inventory.json)與非 meta 套件各一個 job、各自 timeout-minutes = 該 lane 外層上限 + 準備;同步改三處契約 —— infra/governance/bin/run-harnesses.mjs 收「只跑第 k 支 registry 指令」的參數(現在只收零參數、整份一次跑)、infra/governance/lib/harness-runner.mjs 的 All-Harness 收據改成各 job 的摘要合起來才寫(現在整份全過才寫)、infra/governance/test/harness-registry.test.mjs:871-880「只准一個 job 上限、≥ lane 合計 + 45、≤ 360」改成每個 job 各自的不等式;再把 test-link-input-clear-invariant / test-link-input-error-text-invariant 宣告到 storybook: lane-build 的 lane。修完讀回下一次排程綠才結案。",
@@ -4066,9 +4066,16 @@
         "2026-12-24 版面邊緣那支檢查(scripts/gates/browser/layout-body-edges-invariant.mjs)夜間從 298 秒(run 51576280190)長到 397 秒(run 51581625455),單支上限 420 秒。多出來的是等瀏覽器關閉:有的瀏覽器不理會關閉指令,一次要等 30 秒才被強制關掉;PR CI(run 51565263133)五個分片有四片看得到同樣停約 30 秒。15cf7f21a 把掃完關其餘瀏覽器、最後關第一個這兩處改用 closeBrowserBetweenRounds,每次最多等 5 秒;判準、門檻、單支上限都沒有動。模擬每一個都要 30 秒才關得掉(只掃 4 則):改前 63 秒、改後 13 秒,判定一樣。夜間那台的實際用時還沒量到,照數字估約 320 秒",
         "2026-12-24 三支夜間檢查的時限照實測 × 1.5 重訂(ab2a7bc5f;倍數沿用同一段既有的寫法):表單驗證契約第 0 片 20 → 32 分(實測 1,269 秒,run 51604487385 被 20 分切掉)、出錯欄位的外框 12 → 15 分(596 秒)、表格點外面 4 → 5 分(199 秒);所在三段的總時限跟著加。檢查內容一條都沒動。新時限下夜間真的跑完,要看下一輪",
         "2026-12-24 scripts/tests/test-devmode-visual.mjs「名稱晚到」那一格量之前先確認中文字型(8d44eebf5):沒有中文字型的機器算沒量到,不判產品對錯;夜間 ci-workflow-scope.test 因此全綠(25 / 25)",
-        "2026-12-24 夜間 browser-2 紅(job 159548596630):scripts/tools/open-close-motion-invariant.mjs 的對照組「P2[AI 決策卡的陰影・停穩前空一段]」沒有紅。根因:空掉的那一段約 57ms,機器剛好卡住就一格都沒畫出來;畫面沒變時本來就不送張,所以檢查分不出「沒變」和「漏拍」。故意卡住主執行緒可以重現:三種浮層的那一格都沒紅,正式判定則讀成過。437c975de 起多拍一輪帶時鐘的:相鄰兩張畫的時刻差超過 50ms 就重拍那一段,最多六趟,拍不全報儀器失效;原本三輪照舊不帶時鐘,因為帶了可能量不到一閃而過的那種(會閃的那一版,24 次閃 6 次變成 0 次)。對照組加兩格故意卡住,漏拍的算法另外只餵數字比七種情形。判準沒有放寬。夜間那台的結果要看下一輪"
+        "2026-12-24 夜間 browser-2 紅(job 159548596630):scripts/tools/open-close-motion-invariant.mjs 的對照組「P2[AI 決策卡的陰影・停穩前空一段]」沒有紅。根因:空掉的那一段約 57ms,機器剛好卡住就一格都沒畫出來;畫面沒變時本來就不送張,所以檢查分不出「沒變」和「漏拍」。故意卡住主執行緒可以重現:三種浮層的那一格都沒紅,正式判定則讀成過。437c975de 起多拍一輪帶時鐘的:相鄰兩張畫的時刻差超過 50ms 就重拍那一段,最多六趟,拍不全報儀器失效;原本三輪照舊不帶時鐘,因為帶了可能量不到一閃而過的那種(會閃的那一版,24 次閃 6 次變成 0 次)。對照組加兩格故意卡住,漏拍的算法另外只餵數字比七種情形。判準沒有放寬。夜間那台的結果要看下一輪",
+        "2026-12-24 合併前先後跑過兩輪整套,都是 18 段裡 15 段綠、3 段紅,每一個紅都查到原因並修掉。第一輪 run 51576280190(07f6dccc0):core(升版說明漏登記兩個檔、四個請求檔內容相同、前景色那支測試等瀏覽器關閉等到逾時)、browser-11(表單驗證那支的反例把「該紅沒紅」當成沒量到)、browser-3(網址欄錯誤說明那支超過單支 5 分的上限)。第二輪 run 51581625455(c01e6152c):browser-3(同一支;弄壞的對照組長到 26 種,每一種都把整支走完)、browser-5(表格列高估算那支;瀏覽器關不掉,每一次等 30 秒)、non-meta(收尾寫法的檢查點名前景色那支)",
+        "2026-12-24 紅不是重跑到綠:網址欄那支的對照組只跑點名的那一段;瀏覽器關不掉的那幾支改成最多等 5 秒;版面邊緣那支 397 秒、上限 420 秒,還沒紅也用同一個做法改掉。判準、門檻、單支上限都沒有動",
+        "2026-12-24 第二輪的 non-meta 多花 30 分:收尾寫法那支測試印完結果後程式沒有結束,等到單支上限才被停掉。同一支在 PR CI 沒有卡,在 c01e6152c 上照夜間的啟動方式重跑 4 次也沒有,判斷是偶發。那一組最慢的一支只要 76 秒,單支上限 30 分偏寬",
+        "2026-12-24 哪幾支會打開流程畫布,查全了:瀏覽器段 119 支測試,連同它們用到的檔。Dev Mode 的兩支以外,還有四支把每一則範例都開一遍:browser-4 的 select-all-footer、browser-6 的 field-text-left-edge、browser-8 的 story-demo-focus、browser-9 的 overlay-footer-gutter。先前說「只有兩支」不完整",
+        "2026-12-24 每一顆瀏覽器都關不掉的時候(注入),改過的五支都在單支上限內、結束碼都是 0:foreground-opaque 32 秒(上限 180;改之前跑到 180 秒被停掉)、overflow-reveal-selected 231 秒(上限 420)、data-table-row-estimate-density 210 秒(上限 300)、tree-view-move-menu 128 秒(上限 300)、field-view-font-size 117 秒(上限 180)。為什麼 GitHub 的機器上會關不掉沒有量到:本機自然開關 150 次,一次都沒出現",
+        "2026-12-24 候選 0b1c8e1ff 上,夜間整套 18 段同一輪全部綠(run 51648161128,2026-12-24T18:56:24Z 到 2026-12-24T19:40:11Z)。一次跑完,沒有引用別輪,也沒有只重跑紅的那幾段"
       ],
-      "orderReason": "排 0.1.0-beta.168。依 BL-804 source[7]，與其餘已併入的治理工作同版處理。合併後才有的執行結果留在本版讀回。"
+      "orderReason": "排 0.1.0-beta.168。依 BL-804 source[7]，與其餘已併入的治理工作同版處理。合併後才有的執行結果留在本版讀回。",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-056",
@@ -7193,9 +7200,9 @@
       "id": "BL-186",
       "oldIds": [],
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "verifiedAt": "2f991b841",
-      "title": "只剩:行事曆有來源的兩張視覺基準(calendar-event-sources-month.png / calendar-event-sources-week.png)在最後候選重拍、寫入標準圖;user 2026-12-24 已對這兩張說「可以改」。場景與 test-only 週檢視夾具已在 0.1.0-beta.162 加上",
+      "title": "行事曆有來源的兩張標準圖(月、週)已照使用者說的「可以改」寫入,候選 0b1c8e1ff 的視覺回歸比過、差別在上限內;場景與只給檢查用的週檢視夾具在 0.1.0-beta.162 加上",
       "rootCause": "visual-baseline-missing-calendar-source-strip-and-period-title",
       "valueGate": "②",
       "suggestion": "在 scripts/visual-assertions.json / curated 場景加一則有 eventSources 的月檢視(有底色 + 只有色條兩種)與一則週檢視(含 1.5 小時方塊色條四角 + 標題「2026年7月」);新增場景的基準圖照 rebake-request 流程交 user「可以改」。未排版本(等協調者在最後分支提交 rebake-request.json、user 對重拍審查包說「可以改」)",
@@ -7210,9 +7217,11 @@
         "使用者看過那一頁、沒有留言:月檢視、週檢視共 2 張,放在看圖頁第三版第 23 卡(頁首寫「1 到 24 都可以的話，回我一句『都可以改』」)。他的留言一路留到最後的 A 到 E 題,第 23 卡沒有;看完後說了一句總括的話:「我把所有有意見的都留言在成品了，你把那些我沒意見的清理乾淨」(使用者 2026-12-23T00:17:02Z,逐字)。這不是逐張說可以,也不是「可以改」",
         "還沒有「可以改」這句話,所以不能寫進標準圖:apply-approved-baselines.mjs 的 affirmativeApproval 拿這句實跑,結果是拒絕(原話裡沒有「可以改」)",
         "2026-12-23 對帳:還沒拍第一張標準圖的不只行事曆 2 張,另有 Columns 2、WidthContainer 3、SplitButton 8、AgentPanel 6,合計 21 張;同一次重拍一起拍",
-        "2026-12-24 使用者 10:11:18Z 回「可以改」(整則),答的是協調者 10:10:33Z 的「這 8 張可以的話,請回「可以改」」;圖 10:10:31Z 傳給他。這一項是其中行事曆的 2 張;候選上重拍的跟他看過的不一樣就要重給他看"
+        "2026-12-24 使用者 10:11:18Z 回「可以改」(整則),答的是協調者 10:10:33Z 的「這 8 張可以的話,請回「可以改」」;圖 10:10:31Z 傳給他。這一項是其中行事曆的 2 張;候選上重拍的跟他看過的不一樣就要重給他看",
+        "2026-12-24 calendar-event-sources-month.png、calendar-event-sources-week.png 在 a2747df3a 寫入,檔案指紋跟核准清單逐張相同;候選 0b1c8e1ff 的視覺回歸 run 51648161101 比過,差別都在 0.5% 上限內"
       ],
-      "orderReason": "排 0.1.0-beta.168(②:CI 紅 —— visual-regression push run 50438367272 第 14 步 Visual regression diff(scope=all)紅,其中 calendar-展示--source-strip-week-baseline-probe 與 calendar-展示--sidebar-date-navigator-and-sources 兩張 baseline-missing(BL-212 evidence 2026-12-19 sched 包讀回;main 12-16 run 49821155498 同樣);跟 BL-212 同一份收尾重拍審查包;重判 2026-12-20,AGENTS.md「分診與預算」)"
+      "orderReason": "排 0.1.0-beta.168(②:CI 紅 —— visual-regression push run 50438367272 第 14 步 Visual regression diff(scope=all)紅,其中 calendar-展示--source-strip-week-baseline-probe 與 calendar-展示--sidebar-date-navigator-and-sources 兩張 baseline-missing(BL-212 evidence 2026-12-19 sched 包讀回;main 12-16 run 49821155498 同樣);跟 BL-212 同一份收尾重拍審查包;重判 2026-12-20,AGENTS.md「分診與預算」)",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-188",
@@ -8020,9 +8029,9 @@
       "id": "BL-212",
       "oldIds": [],
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "verifiedAt": "2f991b841",
-      "title": "只剩最後候選用請求檔跑焦點深掃、套件大小、視覺回歸(一般模式,要真的跑到比圖那一步)各讀到一次綠;直排表單淺色與深色、步驟、批次操作列四張標準圖 user 2026-12-24 已說「可以改」,同一次重拍寫入(行事曆兩張歸 BL-186;合併後在主線讀回排程由 BL-909 接;verify-published-consumer 由 BL-220 接)",
+      "title": "候選 0b1c8e1ff 的焦點深掃、套件大小、視覺回歸各讀到一次綠;直排表單淺色與深色、步驟、批次操作列四張標準圖已照使用者說的「可以改」寫入(合併後在主線讀回排程由 BL-909 接;verify-published-consumer 由 BL-220 接)",
       "rootCause": "tar-advisories-2026-12-02-evening-unassessed",
       "valueGate": "②",
       "suggestion": "照 governance/planning/2026-12-02-tar-advisories-evidence.md 的方法逐則實跑(經 npm 11.19.0 的 pacote 打不打得到):打不到 → 加 exposure-0 列 + 證據段(工程 AUTO);打得到且 7.x 沒有修正版 → accepted-risk 需要 user 原話(程式要求 userQuote;user 2026-12-02 的同意只涵蓋當時那幾則,BL-193)→ 先備好唯一方案再問 user 一個 exact action。改完本機 npm audit --package-lock-only 與依賴檢查兩面對照(修前紅、修後綠)再推;下游 PR 稽核是差集、目前不受影響;消費端本機 setup:all 是否走全量要先查,會紅就跟 BL-194 修補層遷移一起處理。同族第 4 起(BL-129 glob、cross-spawn、12-02 上午 tar 19 則):評估排程(Bundle Size 每日跑)紅在新公告時主動通知,不要等 PR 撞到。",
@@ -8091,9 +8100,136 @@
         "批次操作列那張在他看過之後又變了:數字加了千分位(BL-875,他說「加，現在做一做」)",
         "defense-health/schedule-cause/visual-regression.yml/Monitor visual regression drift(curated scenarios)/Install and audit with the lock-verified npm runtime",
         "2026-12-24 四張(直排表單淺色與深色、步驟、批次操作列)還沒有「可以改」:前後對照圖 10:11:18.861Z 才傳到,使用者 10:11:18.234Z 的「可以改」是在那之前送出的,答的是另外 8 張(BL-186、BL-757),不涵蓋這四張",
-        "2026-12-24 使用者 10:20:44Z 回「可以改」(那一則的第一段,自成一段),答的是協調者 10:16:41Z 的題目:左右分欄 2 張、直排表單淺色與深色、步驟、批次操作列 4 張、看圖頁上他說過「其他都可以」的 43 張,共 49 張。圖都在題目之前傳給他(10:11:18Z、10:13:53Z、10:16:31Z)。這一項是其中直排表單 2、步驟 1、批次操作列 1;候選上重拍的跟他看過的不一樣就要重給他看"
+        "2026-12-24 使用者 10:20:44Z 回「可以改」(那一則的第一段,自成一段),答的是協調者 10:16:41Z 的題目:左右分欄 2 張、直排表單淺色與深色、步驟、批次操作列 4 張、看圖頁上他說過「其他都可以」的 43 張,共 49 張。圖都在題目之前傳給他(10:11:18Z、10:13:53Z、10:16:31Z)。這一項是其中直排表單 2、步驟 1、批次操作列 1;候選上重拍的跟他看過的不一樣就要重給他看",
+        "2026-12-24 候選 0b1c8e1ff:焦點深掃 run 51648161130 綠;套件大小 run 51648161190 綠;視覺回歸一般模式 run 51648161101 真的跑到比圖那一步,165 張標準圖全部比過,超過 0.5% 上限的 0 張,缺圖、尺寸不合、畫不出來都是 0;上限以內的小差這一輪不逐張印,已知偏舊的圖由 BL-1057 換掉",
+        "2026-12-24 四張標準圖(field-vertical、field-vertical--dark、steps-default、bulkactionbar-overview)在 a2747df3a 寫入,檔案指紋跟核准清單 infra/governance/baseline/visual/approvals.json 逐張相同"
       ],
-      "orderReason": "排 0.1.0-beta.168(②:CI 紅 —— visual-regression push run 50438367272 第 14 步紅在 field-展示--vertical / 深色、steps-展示--default、bulkactionbar-設計規格--overview 1.29%(本項 evidence 2026-12-19);(3) verify-published-consumer 尾段註解已拆給 BL-804 傘項(notes/b168/rejudge/coord-rulings.md),本項只剩 (1)(2);重判 2026-12-20,AGENTS.md「分診與預算」)"
+      "orderReason": "排 0.1.0-beta.168(②:CI 紅 —— visual-regression push run 50438367272 第 14 步紅在 field-展示--vertical / 深色、steps-展示--default、bulkactionbar-設計規格--overview 1.29%(本項 evidence 2026-12-19);(3) verify-published-consumer 尾段註解已拆給 BL-804 傘項(notes/b168/rejudge/coord-rulings.md),本項只剩 (1)(2);重判 2026-12-20,AGENTS.md「分診與預算」)",
+      "doneRef": "0.1.0-beta.168",
+      "source": [
+        {
+          "date": "2026-12-24",
+          "quote": "\"1. 分頁列：「第幾筆」後面的逗號改成全形。舊圖比較舊，所以也看得到上方少一行說明、停在第 3 頁。\n2. 引導卡（新功能介紹）：左下角的逗號改成全形。\n3. 引導卡（使用技巧）：同樣是逗號；中間那段說明早就換過，這次一起更新。\n4. 開關：原本拍的是只給檢查用的範例，那則已經拿掉，改拍「搭配標籤」那一則。\n5. 檔案列表的規格頁：兩張表的欄名和說明改成白話中文。\"可以改",
+          "ref": "session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T16:38:05.139Z(對話,同一則的最後一段;引號裡是協調者 16:31:50Z 列的五張標準圖說明,圖在同一則對照圖;由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "答的是這五張標準圖,都是這一版的安排"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "\"1. 分頁列：「第幾筆」後面的逗號改成全形。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Pagination/pagination.tsx:188",
+              "anchor": "range: (start, end, total) => `第 ${formatCount(start)}–${formatCount(end)} 筆，共 ${formatCount(total)} 筆`"
+            }
+          ],
+          "reason": "「1. 分頁列：「第幾筆」後面的逗號改成全形。」:分頁列的預設字用全形逗號,標準圖跟著換",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者(W 台),2026-12-24:打開 pagination-full-bar.png 看:「第 41–60 筆，共 85 筆」逗號是全形"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "舊圖比較舊，所以也看得到上方少一行說明、停在第 3 頁。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/data/visual-assertions.json:573",
+              "anchor": "\"file\": \"pagination-full-bar.png\""
+            }
+          ],
+          "reason": "「舊圖比較舊，所以也看得到上方少一行說明、停在第 3 頁。」:比對用的圖換成現在的範例拍的那一張",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者(W 台),2026-12-24:同一張圖:上方沒有說明那一行,停在第 3 頁"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "2. 引導卡（新功能介紹）：左下角的逗號改成全形。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Coachmark/coachmark.tsx:113",
+              "anchor": "step: (current, total) => `第 ${formatCount(current)} 步，共 ${formatCount(total)} 步`"
+            }
+          ],
+          "reason": "「2. 引導卡（新功能介紹）：左下角的逗號改成全形。」:引導卡的步數用全形逗號,標準圖跟著換",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者(W 台),2026-12-24:打開 coachmark-new-features.png 看:左下角「第 1 步，共 3 步」是全形"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "3. 引導卡（使用技巧）：同樣是逗號；中間那段說明早就換過，這次一起更新。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Coachmark/coachmark.tsx:113",
+              "anchor": "step: (current, total) => `第 ${formatCount(current)} 步，共 ${formatCount(total)} 步`"
+            }
+          ],
+          "reason": "「3. 引導卡（使用技巧）：同樣是逗號；中間那段說明早就換過，這次一起更新。」:同一句預設字;中間那段說明是範例早就改過的,圖這次一起更新",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者(W 台),2026-12-24:打開 coachmark-tips-multistep.png 看:逗號全形,中間是「輸入檔名、指令或設定名稱…」新說明"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "4. 開關：原本拍的是只給檢查用的範例，那則已經拿掉，改拍「搭配標籤」那一則。",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/data/visual-assertions.json:646",
+              "anchor": "\"file\": \"switch-with-label.png\""
+            }
+          ],
+          "reason": "「4. 開關：原本拍的是只給檢查用的範例，那則已經拿掉，改拍「搭配標籤」那一則。」:場景改拍公開的「搭配標籤」那一則",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者(W 台),2026-12-24:打開 switch-with-label.png 看:拍的是三列有標籤的開關(兩開一關)"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "5. 檔案列表的規格頁：兩張表的欄名和說明改成白話中文。\"",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/data/visual-assertions.json:347",
+              "anchor": "\"file\": \"fileitem-color-matrix.png\""
+            }
+          ],
+          "reason": "「5. 檔案列表的規格頁：兩張表的欄名和說明改成白話中文。」:規格頁的表格已經是白話中文,標準圖換成現在的樣子",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者(W 台),2026-12-24:打開 fileitem-color-matrix.png 看:兩張表的欄名與說明都是白話中文,等寬字是程式名稱、沒改"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "可以改",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/data/visual-assertions.json:144",
+              "anchor": "\"file\": \"coachmark-new-features.png\""
+            }
+          ],
+          "reason": "「可以改」:使用者看過五張前後圖說可以改;五張照看過的那一版寫入,核准清單逐張記內容雜湊",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者(W 台),2026-12-24:五張都換了,而且標準圖只動這五張;檔案指紋跟核准清單五筆相同"
+          }
+        }
+      ]
     },
     {
       "id": "BL-213",
@@ -10171,10 +10307,10 @@
       "id": "BL-279",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
       "verifiedAt": "2f991b841",
       "rootCause": "defense-trigger-model-missing",
-      "title": "防線的觸發模型(決策表、清單、PR CI 與排程的分工、防線健康、門檻出處、人為觸發的到期條件)都已上線;觸發暫時偏離的 3 列各有一項接手(BL-910、BL-1008、BL-1009);目標缺口 G-14 的工具都好了,只剩讀回:最後一批合完,帳本每一包的實作與核對花費都有數字或理由",
+      "title": "防線的觸發模型(決策表、清單、PR CI 與排程的分工、防線健康、門檻出處、人為觸發的到期條件)都已上線;觸發暫時偏離的 3 列各有一項接手(BL-910、BL-1008、BL-1009);每一包誰實作、誰核對、各花多少分開記,量不到的寫原因",
       "source": [
         {
           "date": "2026-12-06",
@@ -10205,7 +10341,7 @@
         }
       ],
       "order": 47,
-      "orderReason": "排 0.1.0-beta.168(goals 包);只剩目標缺口 G-14 的讀回,要等最後一批合完才量得到。觸發暫時偏離 3 列在這一版都收不掉,各自排 0.1.0-beta.169",
+      "orderReason": "排 0.1.0-beta.168(goals 包);最後一塊是目標缺口 G-14 的讀回,2026-12-24 量完。觸發暫時偏離 3 列在這一版都收不掉,各自排 0.1.0-beta.169",
       "suggestion": "(1) rule-placement.md 加「觸發層級」決策表(唯一住處;依序問、第一個是就停):需要人的產品 / UI / UX 判斷 → 人為,但「需要人看」由機器偵測提出;只在發布時有意義 → 發版步驟;沒有 commit 也會變壞(上游公告、到期日、已發布產物)→ 排程,紅超過 N 天升級成必處理;確定性、防壞東西進 main → PR CI 必過(能 1 秒內在寫入當下判的另加 hook 當加速器,hook 不是信任邊界);要 AI 判斷但不需要人 → AI 執行,觸發必須是機械條件(門檻 / 計數 / 事件);以上皆否 → 不該存在或併入既有。(2) failure-class-registry.json 每道防線一列加:觸發層級、理由(決策表第幾題)、成本、退場條件;「有沒有接上」不寫,由機器從 workflows / registrations.json / package.json / 技能鏈算。(3) gate-reachability-invariant 擴到技能(description 寫了定期 / 自動卻算不到觸發 → 紅)與排程;新增 / 刪除 / 改觸發沒同步清單 → 紅。(4) 單位是每一項檢查,不是技能:deep audit 只在叫它時才跑的 5 條確定性指令(code-quality-audit、dogfood-prepublish-verify、canonical-mirror-freshness、compile-stories drift → PR CI;verify-published-deploy → 發版讀回)與 check_file_size_budget.sh(只在 hook / session_start)進 CI,技能只讀同 commit 的 CI 結果不重跑;只住 hook 的確定性檢查一律要有 CI 那一份。(5) release:status 加「防線健康」:每道防線該出手次數 vs 成功次數(成功 0 且該出手 ≥ N → 升級成必處理;第一個實例 BL-280)、job 耗時對 timeout 趨勢、假紅次數按病根歸族(例 BL-276)、排程紅天數;一段期間零捕獲且病根已被別道涵蓋 → 退場候選交 knowledge-prune。(6) 閘的門檻一律讀該領域 spec / token(清單加「數值出處」欄),沒有出處 → 紅。每一步附兩面對照組。規格核對者用 Fable 5.2(≤ 3 支:全部防線分類逐列核對、決策表本身 M10 三維、新閘對抗核對);與實作者同一家 provider,算 work-process 第 2 點規格核對,不是 Independent second opinion。設計草稿全文:tmp/work-2026-11-25-backup/notes/b161/trigger-model-draft.md。",
       "evidence": [
         "盤點(2026-12-06,main eae97767):宣稱定期 / 自動的技能 13 個,真有觸發 4、只靠人叫的上層串接 5、完全沒觸發 4;排程 workflow 7 支 6 紅;Governance harnesses 自 2026-08-11 連 113 次沒綠",
@@ -10344,7 +10480,9 @@
         "2026-12-24 同一次找到並修掉:同一個工作階段連做兩包、各自只算一段時間,但交件沒寫是哪一段,帳本就把第二包減掉第一包。實例:168-mp-next33 的 p4-957(新處理 650,221)被減掉 168-mp-next32 的 last-p4(332,410)。沒給時間窗的是從頭累計,互減是對的。新工具把時間窗寫進識別,帳本讀者照那一段比:不重疊各算各的、包住就取代、只重疊一部分記量不到。舊的沒寫是哪一種,錯了幾包量不到",
         "2026-12-24 補不回來的:這一版在 v34 之前合進的包,當時沒帶花費、或報告沒帶核對花費的,事後對不出是哪一段對話,維持「量不到」。從 v34 之後交件的包起才會都有。讀回條件:最後一批記完帳,release:status 的「規格核對」那一行沒有「報告沒帶花費」的包,或每一包都有寫下來的理由",
         "合回點 168-mp-next38 的 p-density 多記了 1 條必修:核對的人判必修 0,記帳時把 CI 紅了才修的那件(切換密度後列的位置偏一點)算了進去。記帳工具對已經有數的必修數不覆寫,帳本照留,讀這一筆時以 0 為準",
-        "2026-12-24 看 edab8fcb6 的合回點帳本,目標缺口 G-14 還不能刪:花費工具上線後的第一批(168-mp-next39,40 包)每一包都有數字或理由,實作 31 包有數字、9 包寫理由,核對 19 包有數字、21 包寫理由。最後一批 19 份草稿的實作花費也都帶齊,核對花費 18 份帶齊、1 份(V1)沒有核對報告;但這一批還沒記進 merges,只有草稿,讀不到。差的一步:對最後一批跑一次 agent-token-readback.mjs --record,也記這一版最後補的標題那一包;V1 補核對報告或寫明為什麼沒有。讀回齊了 G-14 就能刪、本項結項。工具上線前合進的包補不回來,照 v34 的證據檔不算"
+        "2026-12-24 看 edab8fcb6 的合回點帳本,目標缺口 G-14 還不能刪:花費工具上線後的第一批(168-mp-next39,40 包)每一包都有數字或理由,實作 31 包有數字、9 包寫理由,核對 19 包有數字、21 包寫理由。最後一批 19 份草稿的實作花費也都帶齊,核對花費 18 份帶齊、1 份(V1)沒有核對報告;但這一批還沒記進 merges,只有草稿,讀不到。差的一步:對最後一批跑一次 agent-token-readback.mjs --record,也記這一版最後補的標題那一包;V1 補核對報告或寫明為什麼沒有。讀回齊了 G-14 就能刪、本項結項。工具上線前合進的包補不回來,照 v34 的證據檔不算",
+        "2026-12-24 目標缺口 G-14 讀回(4b1cdabd2 的合回點帳本 alignments):記帳工具上線後合進的 85 包,每一包的實作與核對都有數字或原因,缺 0 包。實作 45 包有數字、40 包寫原因;核對 39 包有數字、46 包寫原因,其中 8 包帳本上沒有掛核對報告(V1、B2、P4t、S2t、S2u、S3g、W3、W4;W3、W4 同日由另一台補核,必修 0)。寫原因的幾乎都是同一段時間跟別的包交錯做、切不開,或合計寫在另一份報告,沒有補估計值。工具上線前合進的 259 包補不回來,照 v34 的證據檔不算;merges 裡實作花費兩樣都沒有的是 101 包次,全在 168-mp-next14 到 168-mp-next38",
+        "2026-12-24 最後一批 34 包的花費補進 merges:這一批是直接提交,沒有合回 commit,agent-token-readback.mjs --record 原本拒記,release:status 的花費加總就讀不到;下一顆提交的訊息帶這 34 包的 Merge-Package 尾行,推上去、CI 讀完後記成 168-mp-next41。其中 B2、D3、D4、D5、S3b 前面記過一次,這次記的是再交的那一件"
       ],
       "quoteCoverage": [
         {
@@ -10684,13 +10822,31 @@
             },
             {
               "text": "確保整個是有被聰明的模型驗證看過的",
-              "state": "open",
-              "reason": "「確保整個是有被聰明的模型驗證看過的」:每包有一位沒參與實作的人逐項核對,每版有一位沒參與規劃的人從目標往下重拆;還差的是記帳分不出「誰實作、誰核對」(目標缺口 G-14)與各花多少。2026-12-24 查到差兩件:每包要帶量得到的花費、核對者在另一個工作階段時也要記得到;工具與派工規則(work-process.md v34)都補好了,還差最後一批合完的讀回。接手 BL-279(本項,排 0.1.0-beta.168、該做的項)"
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/ds-canonical/rules/work-process.md:26",
+                  "anchor": "一位沒參與實作的審查者只做兩件事"
+                },
+                {
+                  "at": "packages/design-system/ds-canonical/rules/work-process.md:20",
+                  "anchor": "交件前記花費(DS repo 專用)"
+                },
+                {
+                  "at": "scripts/tools/agent-token-readback.mjs:145",
+                  "anchor": "報告沒帶 → 那一包寫 reviewUnmeasured 理由,roles.review 與 perRole.review 是 null,不記 0"
+                },
+                {
+                  "at": "scripts/lib/defense-health.mjs:1139",
+                  "anchor": "有核對報告、花費沒帶(reviewUnmeasured;BL-279 G-14)= 核對過、花多少量不到"
+                }
+              ],
+              "reason": "「確保整個是有被聰明的模型驗證看過的」:每包由一位沒參與實作的人逐項核對,每版由一位沒參與規劃的人從目標往下重拆。差的那一塊是記帳分不出誰實作、誰核對、各花多少;現在兩邊分開記,量不到的要寫原因,不當成 0。4b1cdabd2 讀回:記帳工具上線後的 85 包,兩邊都有數字或原因,一包都沒缺。其中 6 包沒有另外的核對報告,原因都寫了:5 包只登記待辦,1 包是核對時改好的必修、由同一位核對者重驗。工具上線前有幾包當時沒派核對,2026-12-24 補核完;零星幾顆沒有單獨核對的,由 26b345d3a 那次全庫稽核蓋到。哪個模型核對的不記,公開的檔不寫模型名稱"
             }
           ],
           "review": {
-            "verdict": "漏做",
-            "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-279 第 16 列:判「部分」,差什麼見該列"
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(W 台),2026-12-24,底 4b1cdabd2;帳本寫沒派核對、又改到檔的包都補看過,必修 0;26b345d3a 以前零星沒有單獨核對的,由全庫稽核蓋到;W3、W4、coord-ci 由另一台核"
           }
         },
         {
@@ -10724,7 +10880,8 @@
             "by": "沒參與實作的核對者(W 台),2026-12-23,底 983aa49db;報告 quotes-52.md BL-279 第 18 列"
           }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-280",
@@ -12177,9 +12334,9 @@
       "id": "BL-313",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
       "rootCause": "token-and-self-iteration-unmeasured",
-      "title": "「不浪費 token」與「自我迭代」量具:讀 token 的程式(依包 / 實作與核對 / 產品類與工具類 / 技能一次執行)、合回點紀錄(欄位 / 寫入者 / 讀者;每個合回點一筆 = 合回 → 推送 → 讀回 CI 一次,帶推送的 head 與它涵蓋的合回 merge commit)、預算對實際、防線健康每一種發現沒有未結待辦以整條鍵點名就合併前停 已在 0.1.0-beta.161 落地;只剩:說好的時間做完時補 --done-at,和這一版最後一個合回點記帳後讀回。hook 觸發遙測不開(既有立場:hooks/_log-fire.sh:59–63「永遠不是預設」、hooks/README.md:51 未 opt-in 不寫任何 telemetry bytes、knowledge-prune/SKILL.md:137 遙測開關寫進量不到;技能那一半改由 attributionSkill 讀回,不需要遙測)(0.1.0-beta.168 writers 包已落地 G-22 / G-31 的寫入那一半:記帳自己算這個 head 範圍的 CI 到綠的輪數、認 commit 訊息的 Merge-Package 尾行讓不經 merge commit 的合回也算進 covers;讀者那一半接手 = readers 包 pkg/b168-readers)",
+      "title": "每個合回點記一筆花費、檢查輪數、退回重做與說好的時間,程式讀得到;防線健康的每一種發現沒有待辦接手,合併前就停",
       "source": [
         {
           "date": "2026-12-07",
@@ -12188,7 +12345,7 @@
         }
       ],
       "order": 51,
-      "orderReason": "排 0.1.0-beta.168:CI 輪數、退回重做、說好的時間都有地方記也讀得到;只剩說好的時間要在做完時補 --done-at,和這一版最後一個合回點記帳後讀回",
+      "orderReason": "排 0.1.0-beta.168:花費、輪數、退回重做、說好的時間都有地方記也讀得到。說好的時間這一版自己沒有做到,由 BL-804 接到下一版",
       "suggestion": "讀本機對話紀錄的 usage 欄位,每個合回點記一次各包實際 token / 牆鐘 / 必修數 / CI 第一次讀回;預算對實際有讀回與超支動作;防線健康的發現自動開待辦或停下,不只印。",
       "evidence": [
         "tmp/work-2026-11-25-backup/notes/b161/reports/coverage-review.md(Fable 5.2 目標覆蓋核對,2026-12-07) G3 與 4.2",
@@ -12230,7 +12387,10 @@
         "2026-12-24「如期」補上做法:work-process.md 加「說好的時間」一段;離說好的時間不到 20 分或已經過了、還沒做完也沒記新的時間 → release:status「這一版走到哪」與合回點記帳後各印一行 🔔,寫該做什麼(scripts/lib/defense-health.mjs promiseReadings / formatPromiseNotice、scripts/tools/agent-token-readback.mjs --record);只印不擋。弄壞 10 種都紅。這一版說過的 4 次都沒趕上,照實記帳【AI 推導】",
         "2026-12-24 推出最後版本到請使用者決定要兩小時的根因:夜間整套最長一段 89–98 分(run 51499207979、51338803769),排在最後版本推出去之後才開始。work-process.md「說好的時間」加一句:超過 30 分鐘的檢查先用當時的整合分支跑一輪,最後候選只重跑受影響的;哪一顆是最後候選由協調者當場決定,程式判不了,登記為只有文字的規則(證據 governance/planning/2026-12-24-work-process-evidence-v34.md)【AI 推導】",
         "2026-12-24 核對這一包時記的追蹤已修:只改 scripts/data/ 的三份清單(select-all-footer、switch-thumb-ring、field-text-left-edge)時,工具會說讀網頁的段可以引用,因為測試照路徑讀它們;現在照每一段讀得到的範圍列(scripts/gates/static/run-nightly-harness-for-changes.mjs「nightlyPartsToRerun」),三份各有對照【AI 推導】",
-        "2026-12-24 「說好的時間」那一句「最後候選只重跑受影響的」指到的工具補齊:改到元件就列出要重跑的段(scripts/gates/static/run-nightly-harness-for-changes.mjs「nightlyPartsToRerun」);那一段照新內容重判,有沒有照著重跑仍由協調者看【AI 推導】"
+        "2026-12-24 「說好的時間」那一句「最後候選只重跑受影響的」指到的工具補齊:改到元件就列出要重跑的段(scripts/gates/static/run-nightly-harness-for-changes.mjs「nightlyPartsToRerun」);那一段照新內容重判,有沒有照著重跑仍由協調者看【AI 推導】",
+        "2026-12-24 最後一個合回點 168-mp-next43(2026-12-24T19:46Z)記帳後讀回:分支上合回的提交,沒記到的 0 個。這一版 102 個合回點、485 包次;有花費的 203 包次、寫了 token 預算的 279 包次、記了退回重做的 180 包次共 86 次;第一次檢查就全過的 13 個合回點。沒記的多半是早先的包,紀錄在另一台電腦,不回頭猜",
+        "說好的時間這一版說過 48 次、45 次是改期,寫了做完時間又趕上的 1 次。快到或過了會提醒先告訴使用者,只印不擋;照說好的時間交由 BL-804 接到下一版",
+        "原標題寫的既有立場照舊:hook 觸發遙測不開(既有立場:hooks/_log-fire.sh:59–63「永遠不是預設」、hooks/README.md:51 未 opt-in 不寫任何 telemetry bytes、knowledge-prune/SKILL.md:137 遙測開關寫進量不到;技能那一半改由 attributionSkill 讀回,不需要遙測)"
       ],
       "verifiedAt": "2f991b841",
       "quoteCoverage": [
@@ -12261,14 +12421,37 @@
               "reason": "「且確保SSOT的最佳實務」:規則 ↔ 檢查的 SSOT 與最佳實務對照由 BL-311 承接(trace 包)"
             },
             {
-              "text": "並確保所有都是以確保產出品質如期完美完整為前提之下",
-              "state": "open",
-              "reason": "「並確保所有都是以確保產出品質如期完美完整為前提之下」:品質那一半有讀數(失效類別 × 儀器 × 紅燈證明,印在防線健康);「如期」的三問都有地方讀(release:status「這一版走到哪」、帳本 promises),但說好的 2 次都沒寫做完的時間,而且都過期了;退回重做的次數 301 包次只有 26 包次有數。接手 BL-313(本項,排 0.1.0-beta.168、該做的項)"
+              "text": "並確保所有都是以確保產出品質",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/ds-canonical/references/failure-class-registry.json:4",
+                  "anchor": "每類被抓過的 failure class 必須終有 ship 到 consumer 的機械防線"
+                }
+              ],
+              "reason": "「並確保所有都是以確保產出品質」:抓到的錯逐類登記,每類要有檢查守著,少了防線健康會點名"
+            },
+            {
+              "text": "如期",
+              "state": "out-of-scope",
+              "to": "BL-804",
+              "reason": "「如期」:這一版沒有做到,由 BL-804 接到下一版,使用者 2026-12-24T12:14:42Z 同意。說過的時間都有記帳,快到或過了會提醒先告訴他,但提醒不會擋人。這一版說過 48 次、45 次是改期,有 4 次是過了說好的時間才改期:請他決定 2026-12-23T02:00Z 那次晚 24.6 小時、2026-12-24T04:30Z 那次晚 4.5 小時;推最後版本 2026-12-24T08:45Z 那次晚 14 分、2026-12-24T12:00Z 那次晚 7 分。推最後版本第一次說 2026-12-24T08:45Z,給他看的第一顆 14:26:39Z 才推出;他 14:34:05Z 要再修兩件、15:14:44Z 要改行事曆詳情,修好的兩顆 15:50Z、17:47Z 推出;要發布的那一顆最後說 20:25Z,寫這一句時還沒推出。請他決定那一次最後說 13:30Z,他 12:19:30Z 決定了,之後內容又改過,再問了一次,他 17:38:40Z 又決定了一次"
+            },
+            {
+              "text": "完美完整為前提之下",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "scripts/lib/defense-health.mjs:647",
+                  "anchor": "export function goalGapHandover("
+                }
+              ],
+              "reason": "「完美完整為前提之下」:目標缺口的接手項沒做完、又沒有使用者同意延後,發版工具就停,不會為了趕時間放行"
             },
             {
               "text": "盡可能地加速且最有效率且",
               "state": "out-of-scope",
-              "reason": "「盡可能地加速且最有效率且」:草稿 PR 依改動只跑相關的 job、合併前才跑全套(packages/design-system/ds-canonical/rules/work-process.md「草稿 PR 依改動選 job」),本機只跑改到的檢查;第一次檢查就全過的比例這一版沒有變好(94 個合回點只有 12 個),使用者 2026-12-24T07:11Z 同意這一塊留到下一版繼續改,由 BL-1021 接手",
+              "reason": "「盡可能地加速且最有效率且」:草稿 PR 依改動只跑相關的 job、合併前才跑全套(packages/design-system/ds-canonical/rules/work-process.md「草稿 PR 依改動選 job」),本機只跑改到的檢查;第一次檢查就全過的比例這一版沒有變好(到 168-mp-next43,102 個合回點只有 13 個),使用者 2026-12-24T07:11Z 同意這一塊留到下一版繼續改,由 BL-1021 接手",
               "to": "BL-1021"
             },
             {
@@ -12294,8 +12477,8 @@
             }
           ],
           "review": {
-            "verdict": "漏做",
-            "by": "沒參與實作的核對者(W 台),2026-12-24,看 439bbc6b9;報告 W-k-close2-verdicts.json"
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(W 台),2026-12-24,看 0b1c8e1ff;報告 W-goals-final.md"
           }
         }
       ],
@@ -12304,7 +12487,8 @@
           "oldId": "G-09",
           "text": "「如期」沒有讀數(多久發一版、卡在哪);目標原話「品質如期」那段逐句覆蓋仍 open(規劃 2.0 G-09)"
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-314",
@@ -13226,7 +13410,8 @@
         "2026-12-24 0.1.0-beta.168:第 (1)、(2) 點做完。/visual-audit、/ux-audit、/performance-audit、/component-quality-gate、/code-quality-audit、/scan-similar-bugs、/story-writing、/governance-health 照技能步驟跑過,較早審過的部分只補改到的,各有一筆執行紀錄。/canonical-reviewer 是同一家供應商審,結論 REVIEW-BLOCKED,不算獨立審查",
         "2026-12-24 補跑稽核裡靠 AI 判讀的 26 維:只看上次全庫稽核 26b345d3a 之後到 55e4dee11 改到的檔(元件程式 192、規格 110、範例 229),之後到 4b1cdabd2 的差異也讀過。查到必修 48 條、其餘 99 條;其中 1 條是刻意改的、已撤回;連同之後讀差異時另外找到的,同一件事合併後共 54 條必修,全部修好、都在這一顆裡;其餘記在 BL-1048、BL-1011 與各自的待辦。逐維的檔案清單、看法與發現在執行紀錄 scoped-audit/0.1.0-beta.168.json。這不是正式深度稽核:沒有凍結清單,也沒有另一家審",
         "2026-12-24 還差第 (3) 點:正式深度稽核這一版沒有跑,鍵 defense-health/unmeasured/design-system-audit 照留",
-        "0.1.0-beta.168 合回點 S2k 草稿加上暫緩(userHold):依 source[0] user 原話「第三件標示暫緩」"
+        "0.1.0-beta.168 合回點 S2k 草稿加上暫緩(userHold):依 source[0] user 原話「第三件標示暫緩」",
+        "2026-12-24 範圍稽核之後又讀到 0b1c8e1ff:4b1cdabd2 之後的差異也看過,找到的都已改好"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "延後理由(user 原話):「第三件標示暫緩」(出處:session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T14:36:12.016Z;答的是協調者 2026-12-24T14:31:56Z 問的四件(第一件 = 鍵盤位置跳回頁首剩下的情形,第二件 = 18 處小錯,第三件 = 正式深度稽核,第四件 = 新工作))",
@@ -35455,7 +35640,7 @@
     {
       "id": "BL-757",
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "rootCause": "visual-assertions-no-scenario-for-new-component",
       "valueGate": "②",
       "oldIds": [],
@@ -35464,7 +35649,7 @@
         "component": "quality-design"
       },
       "orderReason": "排 0.1.0-beta.168(②:這一版必過的關卡過不了 —— WidthContainer(2026-12-16,17a321147,BL-586)與 Columns(2026-12-19,ce4389642,BL-724)是這一版新增、還沒發布的元件,AGENTS.md「稽核 canonical」新元件 merge 必過 Tier 1 /component-quality-gate;D5 Layer A visual-audit --scope=component 印 INSTRUMENT-FAIL 對不到任何 scenario,不補場景就過不了;AgentPanel 同族一起補;協調者核定 notes/b168/rejudge/coord-rulings.md)",
-      "title": "WidthContainer、Columns、AgentPanel、SplitButton 的視覺場景都補了,剩 18 張 Ubuntu 基準圖沒寫入:AgentPanel 6、Columns 2、SplitButton 8、WidthContainer 2,user 2026-12-24 都看圖後說過「可以改」",
+      "title": "WidthContainer、Columns、AgentPanel、SplitButton 的視覺場景與 18 張標準圖都寫入了:AgentPanel 6、Columns 2、SplitButton 8、WidthContainer 2,使用者 2026-12-24 看圖後都說過「可以改」",
       "suggestion": "在 scripts/data/visual-assertions.json 補 WidthContainer 的場景(展示「設定頁與右側面板」、設計規格「寬窄對照」;浮層 body 那幾則開啟狀態可加 padding4Sided horizontal 斷言),照 .github/workflows/visual-regression.yml 檔頭 update_baseline 流程補 Ubuntu 基準圖(新場景沒有基準圖時一般模式記 diff error、fail-closed);Columns 與 AgentPanel 同一件事一起補(規格核對照 visual-audit.mjs 的比對法掃 71 個元件,沒有場景的就這三個)",
       "evidence": [
         "2026-12-20 wc 包(da8e7a8b7 的乾淨建置):node scripts/gates/browser/visual-audit.mjs --static --scope=component:WidthContainer 結束碼 1,印「[visual-audit] ✗ INSTRUMENT-FAIL scope=component:WidthContainer 對不到任何 scenario」;scripts/data/visual-assertions.json 147 個場景沒有一個 id 含 -widthcontainer- 或 -columns-(filterScenarios 以 `-${元件名}-` 比對 id)。補場景要推送後跑 workflow_dispatch 補拍基準圖,本包不推送,交協調者",
@@ -35484,9 +35669,11 @@
         "2026-12-24:WidthContainer 原本 3 張場景,彈出面板那一張不拍了(範例刪掉,bc486747c);剩「主區」與「寬窄對照」2 張",
         "2026-12-24 使用者 10:20:44Z 回「可以改」(那一則的第一段,自成一段),答的是協調者 10:16:41Z 的題目:左右分欄 2 張、直排表單淺色與深色、步驟、批次操作列 4 張、看圖頁上他說過「其他都可以」的 43 張,共 49 張。圖都在題目之前傳給他(10:11:18Z、10:13:53Z、10:16:31Z)。這一項是其中左右分欄(Columns)2 張",
         "2026-12-24 重新核對:「兩組新元件可以改」(2026-12-22T15:03Z)是他還沒看到圖時回的,不能拿來當 SplitButton 8、WidthContainer 3 的核准。SplitButton 總覽淺、深兩張後來又變了,WidthContainer「切換區塊寬度」改成三個選項、拿掉量測數字。這 11 張 10:27:59Z 傳了現在的圖給他",
-        "2026-12-24 使用者 10:39:52Z 要求把第 11 張(WidthContainer「彈出面板主體裡的最大寬」)那則範例整個刪掉,標準圖一起拿掉;其他 10 張 10:41:57Z 回「1.可以改」。候選上重拍的跟他看過的不一樣就要重給他看"
+        "2026-12-24 使用者 10:39:52Z 要求把第 11 張(WidthContainer「彈出面板主體裡的最大寬」)那則範例整個刪掉,標準圖一起拿掉;其他 10 張 10:41:57Z 回「1.可以改」。候選上重拍的跟他看過的不一樣就要重給他看",
+        "2026-12-24 18 張在 a2747df3a 寫入,檔案指紋跟核准清單逐張相同;候選 0b1c8e1ff 的視覺回歸 run 51648161101 比過,差別都在 0.5% 上限內"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-758",
@@ -41008,9 +41195,9 @@
     {
       "id": "BL-828",
       "oldIds": [],
-      "title": "設計規格 / 設計原則 / 展示三種單頁範例全部換成文件樣式,樣式只留一份正本(user 2026-12-22 拍板)—— 正本、共用小工具、檢查與逐頁換都做完,18 句圖說與輪播也改完,剩重拍視覺基準與給 user 看成品圖",
+      "title": "設計規格、設計原則、展示三種單頁範例與自動「文件」頁全部換成文件樣式,樣式只留一份正本(使用者 2026-12-22 拍板)",
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
       "order": 134,
       "orderReason": "排 0.1.0-beta.168(user 2026-12-22「一律全部換成文件樣式，確保樣式SSOT」)",
       "rootCause": "example-page-text-style-handwritten-outside-ds-type-scale",
@@ -41093,14 +41280,40 @@
         "2026-12-22 readout 包:合回點帳本 0.1.0-beta.168 的 anatomy-type 包原本沒寫待辦編號,補上這一項,它的花費從此算得到這裡;這一項本身的狀態與剩下的工作沒有變",
         "2026-12-22 核對現況:18 句圖說都已改成內文(6f33fd159 改 17 句,5b55dd64a 改輪播那一句並移到範例上面),輪播三則也已合回(1ec844310、12e264e77)",
         "2026-12-23 user 看步驟頁問(逐字)「這張圖看起來文件樣式沒有套好？此外為何有些標題粗有些標題沒粗？」:操作說明被當成圖說(只有元件名 A–L 逐句看過),14 個範例檔改成內文放在範例上面;998 頁裡 498 頁的第一個標題從標題 3 開始所以不粗,改成每頁最外層一律標題 2;story-layer-drift-invariant.mjs 加「操作說明不得寫成圖說」",
-        "2026-12-24 逐句核對時找到最後一處沒套的(601152446):自動「文件」頁裡 13 頁有參數表(Storybook 的 <Controls />),字級、字體、表頭與格線都還是 Storybook 自己的。外框、表頭、格子、說明字、型別小框改套既有的 document-table 與 document-code-small,沒有另寫數值;控制項的操作沒有改,單選鈕旁邊的字跟著表格變 14px。doc-heading-inventory-invariant.mjs 加 T1:每一頁自動文件都開,參數表跟同一頁當場畫的 document-table 逐格比,一張表都沒量到不算通過"
+        "2026-12-24 逐句核對時找到最後一處沒套的(601152446):自動「文件」頁裡 13 頁有參數表(Storybook 的 <Controls />),字級、字體、表頭與格線都還是 Storybook 自己的。外框、表頭、格子、說明字、型別小框改套既有的 document-table 與 document-code-small,沒有另寫數值;控制項的操作沒有改,單選鈕旁邊的字跟著表格變 14px。doc-heading-inventory-invariant.mjs 加 T1:每一頁自動文件都開,參數表跟同一頁當場畫的 document-table 逐格比,一張表都沒量到不算通過",
+        "2026-12-24 逐句核對(C 台,沒有參與實作):11 句都做到。第一次核時 4 句沒做到,是同一個缺口(自動「文件」頁 13 頁的參數表),601152446 補上後重核。沒量到:深色只看了參數表,其他頁沒有逐頁量",
+        "2026-12-24 標準圖:候選 0b1c8e1ff 的視覺回歸 run 51648161101 真的跑到比圖那一步,165 張標準圖全部比過,超過 0.5% 上限的 0 張,缺圖、尺寸不合、畫不出來都是 0;上限以內的小差這一輪不逐張印,已知偏舊的圖由 BL-1057 換掉",
+        "2026-12-24 成品圖不另外請使用者看:使用者 2026-12-22T15:34:43Z 說過,不是元件也不是元件範例的地方造成的畫面變動不用給他看(BL-540 source[3])。「其他範例」那行標題拿掉,沒有單獨跟使用者講過;參數表換樣式的前後圖,2026-12-24T13:48Z 與 14:29Z 傳給使用者,17:08Z 又列了一次;使用者 17:23Z 回「圖都可以」",
+        "2026-12-24 留到下一版:手機寬(390)時,參數表的還原圖示蓋到「Control」這個字(BL-1054)"
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "codex當初有跟我說所有範例都有套用我們workspace定義好的文件樣式，但圖片看起來好像不是？",
-          "state": "open",
-          "reason": "「codex當初有跟我說所有範例都有套用我們workspace定義好的文件樣式，但圖片看起來好像不是？」:當時只有自動「文件」總頁套了。頁面自己寫的說明字樣式已從 400 處降到 0,測試不准任何一頁再留數字;18 句圖說與輪播都已改完合回,剩重拍視覺基準與給 user 看成品圖。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/static/story-layer-drift-invariant.mjs:167",
+              "anchor": "(f) 頁面自己寫說明文字的樣式(2026-12-22"
+            },
+            {
+              "at": "scripts/gates/browser/doc-heading-inventory-invariant.mjs:9",
+              "anchor": "畫出來是文件樣式那個樣子"
+            },
+            {
+              "at": ".storybook/docs-page.css:63",
+              "anchor": "& .docblock-argstable {"
+            },
+            {
+              "at": "scripts/gates/browser/doc-heading-inventory-invariant.mjs:17",
+              "anchor": "T1 自動文件頁的參數表"
+            }
+          ],
+          "reason": "「codex當初有跟我說所有範例都有套用我們workspace定義好的文件樣式，但圖片看起來好像不是？」:看到的是對的,當時只有自動「文件」總頁套了。現在三種單頁與自動「文件」頁都套同一份文件樣式;643 則範例與 78 頁文件逐頁開過,最後缺的 13 頁參數表也補上了",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者(C 台),2026-12-24,看 786bb3f49:當時截圖的 Button 設計規格頁打開看過,標題、說明、標籤、表格都是文件樣式;範例頁那支檢查綠,沒有一頁留數字"
+          }
         },
         {
           "source": 0,
@@ -41108,56 +41321,100 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/gates/static/story-layer-drift-invariant.mjs:161",
+              "at": "scripts/gates/static/story-layer-drift-invariant.mjs:167",
               "anchor": "(f) 頁面自己寫說明文字的樣式(2026-12-22"
             },
             {
-              "at": "scripts/gates/browser/doc-heading-inventory-invariant.mjs:8",
+              "at": "scripts/gates/browser/doc-heading-inventory-invariant.mjs:9",
               "anchor": "畫出來是文件樣式那個樣子"
             }
           ],
-          "reason": "「不是的話,ｒｏｏｔ cause是？」:根因 = 換樣式那一批只改自動「文件」總頁,而檢查也只看總頁,單頁範例寫死的字級沒有人擋。現在兩支檢查都看單頁範例:原始碼那支擋頁面自己寫字級與沒寫 class 的段落 / 清單,瀏覽器那支逐則量標題的字級、粗細與上方距離",
+          "reason": "「不是的話,ｒｏｏｔ cause是？」:根因 = 換樣式那一批只改自動「文件」總頁,檢查也只看總頁,單頁範例寫死的字級沒有人擋。現在兩支檢查都逐頁看:原始碼那支擋頁面自己寫字級與沒寫 class 的段落、清單,瀏覽器那支逐則量標題的字級、粗細與上方距離",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理"
+            "by": "沒有參與實作的核對者(C 台),2026-12-24,看 786bb3f49:根因寫在待辦裡,兩支檢查都改成逐頁看"
           }
         },
         {
           "source": 1,
           "sentence": "一律全部換成文件樣式，確保樣式SSOT",
           "state": "split",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者(C 台),2026-12-24,看 786bb3f49:兩半分開判都做到;正本只有一份那一支檢查綠、自測也過"
+          },
           "parts": [
             {
               "text": "一律全部換成文件樣式，",
-              "state": "open",
-              "reason": "「一律全部換成文件樣式」:頁面自己寫的說明字樣式已從 400 處降到 0,測試不准任何一頁再留數字;18 句圖說與輪播都已改完合回,剩重拍視覺基準與給 user 看成品圖。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "scripts/gates/static/story-layer-drift-invariant.mjs:167",
+                  "anchor": "(f) 頁面自己寫說明文字的樣式(2026-12-22"
+                },
+                {
+                  "at": "scripts/gates/browser/doc-heading-inventory-invariant.mjs:9",
+                  "anchor": "畫出來是文件樣式那個樣子"
+                },
+                {
+                  "at": ".storybook/docs-page.css:63",
+                  "anchor": "& .docblock-argstable {"
+                },
+                {
+                  "at": "scripts/gates/browser/doc-heading-inventory-invariant.mjs:17",
+                  "anchor": "T1 自動文件頁的參數表"
+                }
+              ],
+              "reason": "「一律全部換成文件樣式」:三種單頁都換了;643 則範例與 78 頁文件逐頁開過,最後缺的 13 頁參數表也補上了"
             },
             {
               "text": "確保樣式SSOT",
               "state": "landed",
               "landed": [
                 {
-                  "at": "packages/design-system/src/stories-helpers/document.css:136",
+                  "at": "packages/design-system/src/stories-helpers/document.css:137",
                   "anchor": "@utility document-text"
                 },
                 {
-                  "at": "packages/design-system/src/tokens/typography/typography.spec.md:58",
+                  "at": "packages/design-system/src/tokens/typography/typography.spec.md:63",
                   "anchor": "**正本只有一份**"
                 },
                 {
-                  "at": "scripts/gates/static/tutorial-page-invariant.mjs:85",
+                  "at": "scripts/gates/static/tutorial-page-invariant.mjs:88",
                   "anchor": "(R14) 文件樣式只有一份(2026-12-22"
                 }
               ],
-              "reason": "「確保樣式SSOT」:字級、粗細、行高、顏色、標題上方距離、清單、連結、程式碼、表格與最寬只寫在 document.css 一份;自動「文件」總頁與三種單頁的小工具只套樣式名,別處再定義一次或小工具自己寫字級就紅"
+              "reason": "「確保樣式SSOT」:字級、粗細、行高、顏色、標題上方距離、清單、連結、程式碼、表格與最寬只寫在 document.css 一份;自動「文件」頁與三種單頁的小工具只套樣式名,別處再定義一次或小工具自己寫字級就紅"
             }
           ]
         },
         {
           "source": 2,
           "sentence": "我不是說所有都要套用嗎？",
-          "state": "open",
-          "reason": "「我不是說所有都要套用嗎？」:頁面自己寫的說明字樣式已從 400 處降到 0,測試不准任何一頁再留數字;18 句圖說與輪播都已改完合回,剩重拍視覺基準與給 user 看成品圖。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/static/story-layer-drift-invariant.mjs:167",
+              "anchor": "(f) 頁面自己寫說明文字的樣式(2026-12-22"
+            },
+            {
+              "at": "scripts/gates/browser/doc-heading-inventory-invariant.mjs:9",
+              "anchor": "畫出來是文件樣式那個樣子"
+            },
+            {
+              "at": ".storybook/docs-page.css:63",
+              "anchor": "& .docblock-argstable {"
+            },
+            {
+              "at": "scripts/gates/browser/doc-heading-inventory-invariant.mjs:17",
+              "anchor": "T1 自動文件頁的參數表"
+            }
+          ],
+          "reason": "「我不是說所有都要套用嗎？」:同 source[1] 的前半;643 則範例與 78 頁文件逐頁開過,最後缺的 13 頁參數表也補上了",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者(C 台),2026-12-24,看 786bb3f49:同「一律全部換成文件樣式」"
+          }
         },
         {
           "source": 2,
@@ -41165,29 +41422,51 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/stories-helpers/document.css:136",
+              "at": "packages/design-system/src/stories-helpers/document.css:137",
               "anchor": "@utility document-text"
             },
             {
-              "at": "packages/design-system/src/tokens/typography/typography.spec.md:58",
+              "at": "packages/design-system/src/tokens/typography/typography.spec.md:63",
               "anchor": "**正本只有一份**"
             },
             {
-              "at": "scripts/gates/static/tutorial-page-invariant.mjs:85",
+              "at": "scripts/gates/static/tutorial-page-invariant.mjs:88",
               "anchor": "(R14) 文件樣式只有一份(2026-12-22"
             }
           ],
           "reason": "「套用的同時也要確保這些樣式有ssot」:同 source[1] 的「確保樣式SSOT」,正本一份、兩支檢查擋第二份",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理"
+            "by": "沒有參與實作的核對者(C 台),2026-12-24,看 786bb3f49:721 頁實際畫出來,標題 2、標題 3、內文、清單、圖說各自只有一種字級、粗細、行高與字色"
           }
         },
         {
           "source": 3,
           "sentence": "這個問題就是全部storybook都要套用",
-          "state": "open",
-          "reason": "「這個問題就是全部storybook都要套用」:頁面自己寫的說明字樣式已從 400 處降到 0,測試不准任何一頁再留數字;18 句圖說與輪播都已改完合回,剩重拍視覺基準與給 user 看成品圖。接手 BL-828(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/static/story-layer-drift-invariant.mjs:167",
+              "anchor": "(f) 頁面自己寫說明文字的樣式(2026-12-22"
+            },
+            {
+              "at": "scripts/gates/browser/doc-heading-inventory-invariant.mjs:9",
+              "anchor": "畫出來是文件樣式那個樣子"
+            },
+            {
+              "at": ".storybook/docs-page.css:63",
+              "anchor": "& .docblock-argstable {"
+            },
+            {
+              "at": "scripts/gates/browser/doc-heading-inventory-invariant.mjs:17",
+              "anchor": "T1 自動文件頁的參數表"
+            }
+          ],
+          "reason": "「這個問題就是全部storybook都要套用」:同 source[1] 的前半;643 則範例與 78 頁文件逐頁開過,最後缺的 13 頁參數表也補上了",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者(C 台),2026-12-24,看 786bb3f49:643 則範例與 78 頁文件都量過"
+          }
         },
         {
           "source": 4,
@@ -41195,14 +41474,14 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/gates/static/story-layer-drift-invariant.mjs:183",
+              "at": "scripts/gates/static/story-layer-drift-invariant.mjs:185",
               "anchor": "2026-12-22:步驟那一則的操作說明貼在最後一步底下"
             }
           ],
           "reason": "「這張圖看起來文件樣式沒有套好？」:操作說明被當成圖說,改成內文放在範例上面;檢查加「操作說明不得寫成圖說」",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理"
+            "by": "沒有參與實作的核對者(C 台),2026-12-24,看 786bb3f49:操作說明不再寫成圖說,檢查會擋;步驟的文件頁打開看過"
           }
         },
         {
@@ -41218,7 +41497,7 @@
           "reason": "「此外為何有些標題粗有些標題沒粗？」:998 頁裡 498 頁的第一個標題從標題 3 開始所以不粗;改成每頁最外層一律標題 2,段落底下才是標題 3",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理"
+            "by": "沒有參與實作的核對者(C 台),2026-12-24,看 786bb3f49:量 643 則、1,115 個標題全過,標題 2 都是 24px 粗體、標題 3 都是 20px 中粗"
           }
         },
         {
@@ -41229,12 +41508,20 @@
             {
               "at": "packages/design-system/src/stories-helpers/examples/section-heading.tsx:33",
               "anchor": "export const useSectionLevel"
+            },
+            {
+              "at": ".storybook/docs-page.css:63",
+              "anchor": "& .docblock-argstable {"
+            },
+            {
+              "at": "scripts/gates/browser/doc-heading-inventory-invariant.mjs:17",
+              "anchor": "T1 自動文件頁的參數表"
             }
           ],
-          "reason": "「全ds套用workspace 文件樣式做完了嗎？」:當時還沒,漏的是標題層級與操作說明;同一批補完,標題只留一套寫法",
+          "reason": "「全ds套用workspace 文件樣式做完了嗎？」:做完了。當時還沒,漏的是標題層級與操作說明;2026-12-24 逐句核對又找到 13 頁的參數表,補上後沒有剩的",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(看圖頁那一批的逐則複驗,2026-12-23):標題只留一套,說明頁逐則開過"
+            "by": "沒有參與實作的核對者(C 台),2026-12-24,看 786bb3f49:第一次核時還差 13 頁的參數表,補上後沒有剩的"
           }
         },
         {
@@ -41243,18 +41530,19 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/gates/static/story-layer-drift-invariant.mjs:183",
+              "at": "scripts/gates/static/story-layer-drift-invariant.mjs:185",
               "anchor": "2026-12-22:步驟那一則的操作說明貼在最後一步底下"
             }
           ],
           "reason": "「圖一看起來沒有套用」:那一頁的操作說明被當成圖說,改成內文放在範例上面,檢查會擋",
           "review": {
             "verdict": "做到",
-            "by": "規格核對代理(看圖頁那一批的逐則複驗,2026-12-23):那一頁改後開過"
+            "by": "沒有參與實作的核對者(C 台),2026-12-24,看 786bb3f49:同「這張圖看起來文件樣式沒有套好」"
           }
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-829",
@@ -41970,9 +42258,9 @@
     {
       "id": "BL-839",
       "oldIds": [],
-      "title": "多台一起做時,user 對任何一台說的每一則都要對到待辦並追到收尾:工具與做法都做好了,只剩發版前各台再清點一次",
+      "title": "多台一起做時,user 對任何一台說的每一則都要對到待辦並追到收尾:工具與做法都做好了,發版前各台也再清點過",
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
       "order": 137,
       "orderReason": "排 0.1.0-beta.168(user 2026-12-22「確保所有我要求的東西都有好好追蹤直到完美收尾」)",
       "rootCause": "user-messages-to-other-sessions-not-reconciled-at-merge-point",
@@ -42064,14 +42352,26 @@
         "2026-12-22 128e33ff9:使用者在成品頁、決策頁上的留言也收進來 —— 讀到留言的那一台逐字存進私人資料夾的留言檔,session-asks.mjs --comments= 一則一列、標明來源、照樣要對到待辦並進總帳;標題底下沒有原話就停;留言不能抵掉對話紀錄裡少的那一則。工具讀不到成品頁,有沒有抄全要靠讀留言的那一台",
         "2026-12-22 109f1bfa0:收尾總帳產了一版,每一則再拆到每一個要求。補登正本漏掉的(BL-193、BL-815、BL-816、BL-722、BL-829、BL-844、BL-807、BL-808,另開一項刪舊遠端分支 各一則);改正 6 則的舊佔號。整則對得到待辦、裡面卻有單句沒人接的,列表交協調者。之後各台再有新訊息要重跑一次",
         "2026-12-22 規格核對:12 句裡 8 句做到(出題前先讀清點、漏接的訊息列得出來、題目備妥就先送);其餘 4 句等最後一次清點",
-        "2026-12-23 最後清點(71fb96eef):15 份清點檔加協調者那份共 312 則。做完 147、進行中 70、等使用者 2、已回答 93。沒對到待辦的 3 則都是產品端改動(文字欄位標籤、簽核搜尋框名稱),做在產品那邊、沒有編號;27 則對到的新項還在別包草稿裡沒取號,那兩份合回後重跑一次才算收完"
+        "2026-12-23 最後清點(71fb96eef):15 份清點檔加協調者那份共 312 則。做完 147、進行中 70、等使用者 2、已回答 93。沒對到待辦的 3 則都是產品端改動(文字欄位標籤、簽核搜尋框名稱),做在產品那邊、沒有編號;27 則對到的新項還在別包草稿裡沒取號,那兩份合回後重跑一次才算收完",
+        "2026-12-24 發版前最後一次清點:22 台都回了,接手(2026-12-23)以後使用者說的 149 則逐則對過。總帳:做完 65、進行中 58、已回答 26、對不上 0;進行中的每一則都掛在還沒結的待辦上。正本還沒登記的都補進同一批草稿:只有 1 則是要做的(釘選欄的底色怎麼疊,BL-902),做法早就在,補的是登記;其餘是問句、催促、傳話、請我們重看,或對排程與發版的回答。沒參與的 C 台抽查,抓到 4 則只因為字一樣就掛錯待辦;K 台再用時間逐則比對全部,又找到 4 則各多掛一項,都改了。總檢查一輪沒有變短:2026-12-22 約 36 分,2026-12-23 22 時到 24 日 11 時的 9 輪是 36 到 43 分",
+        "那次清點之後到 2026-12-24T17:38:40.080Z 又收了 25 則,來自協調者、P 與行事曆示意圖三台,逐則從伺服器上的對話紀錄核對原字與時間後登記。現在合計 174 則:做完 89、進行中 56、已回答 29、對不上 0;進行中的都掛在待辦上。其餘各台沒有再逐台讀一遍;協調者 2026-12-24T17:51:01Z 說,就他所知沒有別台再直接收到使用者的話"
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "確保你和其他所有 session都沒有因為我直接傳送訊息而造成該做的任務遺漏、中斷或是換掉，確保所有我要求的東西都有好好追蹤直到完美收尾",
-          "state": "open",
-          "reason": "「確保你和其他所有 session都沒有因為我直接傳送訊息而造成該做的任務遺漏、中斷或是換掉，確保所有我要求的東西都有好好追蹤直到完美收尾」:十一台都在清點,中斷過的逐台確認接回;檢查加進合回點。接手 BL-839(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "scripts/gates/static/merge-point.mjs:130",
+              "anchor": "兩台以上:紀錄不在這台的每一台都要附 asks"
+            }
+          ],
+          "reason": "「確保你和其他所有 session都沒有因為我直接傳送訊息而造成該做的任務遺漏、中斷或是換掉，確保所有我要求的東西都有好好追蹤直到完美收尾」:22 台都回了最後一次清點,149 則逐則對到待辦或標成已回答,對不上 0 則;字一樣就掛錯的 8 則都改了;正本還沒登記的都補了,其中只有 1 則是要做的(BL-902 釘選欄底色),東西早就做好,漏的是登記。之後合回時,任何一台沒附清點、有一則沒對到、或送出卻沒進到對話沒人補看,都會停。還沒做完的由各自的待辦接手,到收尾之前不會從總帳消失",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 55e4dee11"
+          }
         },
         {
           "source": 1,
@@ -42124,20 +42424,58 @@
         {
           "source": 2,
           "sentence": "為何要那麼久？",
-          "state": "open",
-          "reason": "「為何要那麼久？」:根因是合併排隊、核對沒人做、總檢查一輪 36 分且同時只有 40 格,已回答;三處都改了分工,實際省多少等下一輪讀回。接手 BL-839(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/rules/work-process.md:55",
+              "anchor": "上一輪 CI 還沒讀完不推新版"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/rules/work-process.md:75",
+              "anchor": "推最後候選前,超過 30 分鐘的檢查先用當時的整合分支跑一輪"
+            }
+          ],
+          "reason": "「為何要那麼久」:問句,當時已回答:合併排隊、核對沒人做、總檢查一輪約 36 分。改法寫進規則:上一輪沒讀完不推新版,超過 30 分鐘的檢查提早跑。照實說:一輪總檢查沒有變短,2026-12-23 晚到 24 日的 9 輪是 36 到 43 分;檢查太久由 BL-867、第一次就全過的比例由 BL-1021 接著改",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 55e4dee11"
+          }
         },
         {
           "source": 2,
           "sentence": "機器無限欸",
-          "state": "open",
-          "reason": "「機器無限欸」:再開合併預備、第二台核對、縮短總檢查、強制高對比、元件驗收、必修收尾共六台。接手 BL-839(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/rules/work-process.md:73",
+              "anchor": "再加人、並行或換順序"
+            }
+          ],
+          "reason": "「機器無限欸」:從 2026-12-22 的 11 台加到 2026-12-24 的 22 台,核對、量速度、產品驗證、收紅燈各有自己的一台;規則寫明快來不及時,先告訴使用者新的時間與原因,再加人、並行或換順序",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 55e4dee11"
+          }
         },
         {
           "source": 3,
           "sentence": "你確保你有仔細研究思考過如何分配這些資源並確保所有該做的任務都有在掌握中持續追蹤直到收尾",
-          "state": "open",
-          "reason": "「你確保你有仔細研究思考過如何分配這些資源並確保所有該做的任務都有在掌握中持續追蹤直到收尾」:未結的每一項都對到人與時間,寫成一張追蹤表,每次收件後更新到收尾。接手 BL-839(本項,排 0.1.0-beta.168、該做的項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/rules/work-process.md:73",
+              "anchor": "對使用者說了完成時間就當場記帳"
+            },
+            {
+              "at": "governance/backlog/items.json:42061",
+              "anchor": ", \"2026-12-22 重排:未結 83 項逐項對到人與時間"
+            }
+          ],
+          "reason": "「你確保你有仔細研究思考過如何分配這些資源並確保所有該做的任務都有在掌握中持續追蹤直到收尾」:未結的每一項對到人與時間,寫成追蹤表,每次收件後更新;說好的時間記進帳本,快到或過了還沒做完會提醒。做得不夠好的地方照實說:說好的時間改了 18 次,由 BL-804 接手",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者(C 台),2026-12-24,看 55e4dee11"
+          }
         },
         {
           "source": 4,
@@ -42220,7 +42558,8 @@
           }
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-840",
@@ -49770,9 +50109,9 @@
         "2026-12-23 規格核對者在另一份副本把四個 TanStack 套件換成最新版(react-table 9.3.7、react-virtual 3.15.4)重建:型別與建置過,捲動盒結構與鍵盤順序相同,列高估計、緩衝列數、大量捲動、捲動成本、釘選對齊全過。沒有結果的:data-table-invariants.mjs 寫這段時還沒跑完,快速捲動與效能沒有量",
         "2026-12-24 比兩版原始碼:virtual-core 3.21.1→3.22.2 改到捲動位置、捲到某一列與列高改變時的重算;table-core 9.3.1→9.3.7 重寫篩選。兩者表格都用到。npm 當天最新是 react-table 9.3.7、react-virtual 3.15.4",
         "2026-12-24 在副本試升,底 6d11a0c43,分兩顆,協調者決定 0.1.0-beta.168 兩顆都不收、一起排 0.1.0-beta.169。第一顆:react-table 9.3.1→9.3.7、react-virtual 3.15.1→3.15.4(virtual-core 3.21.1→3.22.2);主鎖檔只動四個 TanStack 套件。第二顆:其餘 23 個直接相依升到相依鎖那一組,連帶 19 個間接相依(Radix 內部、floating-ui)。react、react-dom、react-is 兩邊大版不同,沒有動",
-        "2026-12-24 第一顆的檢查:建置、型別、大小過(DataTable 301.4→304.6 KB);到 17:01Z 跑完的表格、虛擬捲動、樹狀清單、長選單瀏覽器檢查沒有產品紅。像素基準、dpr2 那組、快速捲動比值沒有跑",
+        "2026-12-24 第一顆的檢查:建置、型別、大小過(DataTable 301.4→304.6 KB);表格、虛擬捲動、樹狀清單、長選單的瀏覽器檢查全部跑完,沒有產品紅,多數帶弄壞對照。像素基準、dpr2 那組、快速捲動比值、整套 CI 沒有跑",
         "2026-12-24 第一顆的捲動速度(升級前後輪替、同一台):沒有一項判成變差,但快滾時指標在釘選欄、只剩骨架底最長 441 對約 300 毫秒,13 輪多 145(95% 範圍 −15 到 +230),分不出是真是雜訊,要再多好幾倍輪數;滑鼠快捲多 5(−96 到 +278),也分不出。沒有量的:程式下指令的平順捲動、捲到底被夾住後的重試",
-        "2026-12-24 第二顆:建置、兩份型別、大小過;瀏覽器檢查當天 17:01Z 還沒開始。上游真的改到、設計系統有用到的是定位、巢狀浮層關閉、焦點歸還、傳送門與滑桿把手定位;accordion、tabs、toggle、toggle-group、switch、progress、separator、aspect-ratio、slot、checkbox、scroll-area 自己的程式一字未改",
+        "2026-12-24 第二顆:建置、兩份型別、大小過;浮層、焦點、日期、選單、對話框、表格共 36 支瀏覽器檢查全綠,全站無障礙掃 1,055 則,跟登記的基準逐筆比對新增 0(沒有用 CI 的 --gate 跑),滑桿 10 則範例、20 個把手升級前後位置與畫面相同;多數沒跑弄壞對照,像素基準與整套 CI 沒有跑。上游真的改到、設計系統有用到的是定位、巢狀浮層關閉、焦點歸還、傳送門與滑桿把手定位;accordion、tabs、toggle、toggle-group、switch、progress、separator、aspect-ratio、slot、checkbox、scroll-area 自己的程式一字未改",
         "2026-12-24 generate-product-template-package-lock.mjs --refresh-dependency-lock 會連無關套件一起升到當天最新(當天 10 個,例 immer、lucide-react 1.96.0);試升時退回那 10 個、只留 TanStack,守這份鎖的檢查照過。套件版號改了,BL-011 的 8 個落地錨點與 data-table.spec.md 的版號要同一次改,不然 governance:check 紅"
       ],
       "verifiedAt": "2f991b841",
@@ -51161,7 +51500,8 @@
       "evidence": [
         "scripts/tools/run-deterministic-deep-audit.mjs:214「command process group did not terminate」:逾時後只等 1.0 秒;雲端容器的 1 號行程要 1.90–1.96 秒才收掉死掉的孤兒行程。test:governance-evidence-control-plane 因此紅 1 條,起點的版本也紅",
         "npm run test:governance-control-plane 的「foreign node candidates that are not the running interpreter keep blessed provenance validation」:紅在 Closed node executable source is unsafe;起點的版本也紅",
-        "infra/governance/test/managed-host-assurance.test.mjs 一共 23 條,有 3 條在雲端容器紅,起點的版本也紅"
+        "infra/governance/test/managed-host-assurance.test.mjs 一共 23 條,有 3 條在雲端容器紅,起點的版本也紅",
+        "2026-12-24 在 9d60bed6c 上照夜間那一段的指令(HARNESS_PART=core)在雲端容器跑:131 支過 129 支,GitHub 同一顆是 131 支全過。紅的兩支都是環境造成:一支就是上面第一條的深度稽核計畫;另一支是 scripts/tests/gates/static/test-hook-test-fixture-guard-invariant.mjs —— 以最高權限帳號跑時,它會改用一般帳號再跑一次自己,但夜間工具的暫存夾只有最高權限進得去,所以報「找不到檔」。換成一般的暫存夾就過(結束碼 0);深度稽核計畫那支放進會馬上收掉結束行程的環境,14 條全過"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -54095,7 +54435,8 @@
         "Netlify 建置機起得了瀏覽器:圖不在版本庫裡,預覽站 6d11a0c43 兩則都有連線檔與縮圖。瀏覽器下載秒數沒有量",
         "使用者說的「沒有裝進storybook內」指的是 Dev Mode,不是側欄:他 2026-12-24T03:33:47Z 自己說明「我點了畫布流程裡面的元素不會出現 dev mode,感覺像是沒裝進 storybook裡面」(source 第二則)。兩則示範標 test-only、側欄不列是刻意的(packages/design-system/src/stories-helpers/ui-flow/order-flow.stories.tsx:129、136;packages/storybook-config/addons/ds-devmode/manager.tsx:25),給連結時附一句「側欄不列,要用連結開」",
         "預覽站 6d11a0c43 實際打開(Chromium 147):管理訂單 5 張、查看訂單 2 張縮圖都載入,沒有檔讀不到。在畫布裡點 10 個位置,Dev Mode 都寫得出名稱、元件與尺寸;6 顆觸發鈕的尺寸跟連線檔相同。7 顆外開鈕的網址都帶外框,實際開了 2 張,狀態正確、Dev Mode 可用。最後候選推上去要再點一次",
-        "候選 9d60bed6c 的預覽站再點一次:兩則 7 張縮圖都載入,畫布裡點 10 個位置 Dev Mode 都寫得出名稱、元件與尺寸,外開的新分頁帶工具列、Dev Mode 可用"
+        "候選 9d60bed6c 的預覽站再點一次:兩則 7 張縮圖都載入,畫布裡點 10 個位置 Dev Mode 都寫得出名稱、元件與尺寸,外開的新分頁帶工具列、Dev Mode 可用",
+        "2026-12-24 候選 0b1c8e1ff 的預覽站再點一次:25 項全過,19 張截圖跟 9d60bed6c 逐像素相同"
       ],
       "quoteCoverage": [
         {
@@ -58478,27 +58819,30 @@
     {
       "id": "BL-1058",
       "oldIds": [],
-      "title": "表單驗證契約那支檢查,分支請求上的第一格用到上限的八成二,機器慢兩成就會被切掉",
+      "title": "表單驗證契約那支檢查在分支請求上拆成三片,每片離 25 分上限都有餘裕;焦點契約與表格的捲動成本同一次拆開",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "recordOnly",
       "rootCause": "ci-form-validation-shard-near-limit",
       "goalLink": {
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 不符:跟產品的畫面與操作無關;② 不符:這一版每次都在上限內跑完;③ 不符:沒有使用者的話要求這一件",
+      "orderReason": "排 0.1.0-beta.168:候選的 CI 有一個貼著上限的 job 跑滿 25 分被切掉,同一族一起拆(9a60f4c7e)。原本建議的「弄壞對照改成同時跑 8 個」不用做了:拆片之後每片都有餘裕;之後又變多再用",
       "suggestion": "先把弄壞對照從同時跑 4 個改成 8 個(scripts/gates/browser/form-validation-contract-invariant.mjs 的預設,讀法改用 scripts/lib/browser-lanes.mjs 的 lanesFromArgs);片數、弄壞對照、判準都不動。改法寫好了,還沒完整跑過一次:要先跑完夜間那支與分支請求兩格,再決定夜間單支上限要不要降回來。之後弄壞對照又變多、還是裝不下,才照 .github/workflows/ci.yml 那一格寫的「不夠就再拆平行格,不調高」多分一片",
       "evidence": [
         "2026-12-24 run 51604497777:a 格(job 159502141407)從 14:46:19Z 跑到 15:06:47Z,20 分 28 秒,是 25 分上限的八成二;其中檢查本身 1,164 秒。機器慢兩成就會被切掉,紅的不是產品",
         "2026-12-24 同一支在夜間已經碰到:上限 20 分,被切掉一次(run 51604487385 browser-11),時限先照實測改成 32 分",
         "2026-12-24 為什麼變慢:弄壞對照從 66 個(c01e6152c)變成 79 個(4b1cdabd2),第 0 片從 34 趟變成 41 趟、同時跑 4 個要排 11 輪。逐個記時 80 趟,每趟 104–126 秒,沒有哪一個特別久,也沒有卡住的",
         "2026-12-24 一趟約 103 秒裡 86% 在等版面與焦點靜止(版面 433 次共 79 秒、焦點 102 次共 10 秒);每次都接在一個動作後面,拿掉就是放寬判準",
-        "2026-12-24 4 核的機器同時跑 8 個:處理器用兩成,每趟 110–112 秒;同一批同時跑 4 個時是 106–107 秒。照逐趟用時排,第 0 片從 19.2 分降到 11.0 分(排出來的,不是跑完量到的)",
+        "2026-12-24 4 核的機器同時跑 8 個:每趟 110–112 秒;同一批同時跑 4 個時是 106–107 秒。照逐趟用時排,第 0 片從 19.2 分降到 11.0 分(排出來的,不是跑完量到的);這裡原本寫「處理器用兩成」,是跑到一分鐘時看一眼的數字,不是平均,已拿掉",
         "2026-12-24 這一版先拆片(9a60f4c7e):候選 9d60bed6c 的 CI(run 51637615587)有一個 job 跑滿 25 分被切掉,是焦點契約對照組的第 0 格;同一顆把貼著上限的三個一起拆 —— 焦點契約對照組 5 → 12 格、表單驗證 2 → 3 片(連三輪第一格 20.3–20.5 分、另一格 18.8–18.9 分;三片估每格約 13.5 分)、表格的捲動成本自己一格(疊在一起最多到 21.6 分)。上限 25 分、弄壞對照、判準都沒有動。拆完的實測還沒有,讀到三片各跑幾分才結",
-        "2026-12-24 沒有參與實作的核對者(W 台)看 9a60f4c7e:可收,必修 0 條、記追蹤 0 條、做多 0 處。比對新舊 ci.yml:每個對照組剛好落在一片、基準只在第 0 片,捲動成本的指令相同;job 清單、名字與等待的對象都沒有變,上限都還是 25 分。把 ci.yml 弄壞五種(少最後一片、同一片跑兩次、拿掉 d 格、捲動成本移回 a、拿掉 c 格),ci-workflow-scope 都紅,不改是綠"
+        "2026-12-24 沒有參與實作的核對者(W 台)看 9a60f4c7e:可收,必修 0 條、記追蹤 0 條、做多 0 處。比對新舊 ci.yml:每個對照組剛好落在一片、基準只在第 0 片,捲動成本的指令相同;job 清單、名字與等待的對象都沒有變,上限都還是 25 分。把 ci.yml 弄壞五種(少最後一片、同一片跑兩次、拿掉 d 格、捲動成本移回 a、拿掉 c 格),ci-workflow-scope 都紅,不改是綠",
+        "2026-12-24 同時跑 8 個,把夜間那支完整跑完一次:12 分 38 秒、結束碼 0;處理器平均 37%(每 5 秒記一次)。前半有別的瀏覽器檢查同時在跑,只剩它自己時是 34–48%。處理器沒有用滿,8 個同時跑可行;分支請求那幾格還沒有這樣跑過",
+        "2026-12-24 候選 0b1c8e1ff 的 CI(run 51648175130)三片都在上限 25 分內跑完,綠:第一片 13.9 分、第二片 13 分、第三片 13.1 分。同一輪焦點契約 12 格最長 14.9 分,表格捲動成本那一格 8.5 分,也都綠"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1059",
@@ -58950,6 +59294,50 @@
         "2026-12-24 想重現:短的 80 次(每次只拍轉圈那一段)、長的 3 次各 700 格,機器刻意弄忙、低優先權,一次都沒有",
         "拍法:頁面用 1 倍開(capture.cjs:872),每一格再用 3 倍截圖(capture.cjs:991),等於每一格都要重畫一次;機器忙時可能還有一塊沒畫好就截了。這一句是推論,還沒有證明",
         "2026-12-24 拍攝程式最後一次改動(2026-12-22 444c0de33)之前,CI 跑完 72 次,這一種紅 0 次,其中 8 次是程式中斷、沒量到這一條;之後跑完 51 次,紅 1 次。照之後的比例,之前那 64 次一次都沒碰到的機會約 28 %,次數太少,分不出是不是它造成的"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1073",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "valueGate": "recordOnly",
+      "title": "在產品的 repo 驗設計系統的候選版時,安裝驗證「只連得到 npm、從上一版升級」那一格不再停在逐條交代:沒有設計系統原始碼時,改用候選套件自己帶的那一支",
+      "rootCause": "shared-install-verification-upgrade-account-loads-ds-source-path",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.168:② 這一版自己加的步驟(bdc31bb85)讓出貨的驗證程式在產品的 repo 一定紅,0.1.0-beta.167 沒有這一步;合併前修掉,產品照著驗才走得完",
+      "suggestion": "沒有設計系統原始碼時,改用候選套件自己帶的那一支,解在那一格的暫存資料夾;不用產品裝的那一份,版本不同會少列要交代的條目。兩邊都沒有就丟錯,那一格紅",
+      "evidence": [
+        "2026-12-24 拿候選 0b1c8e1ff 的三包在一個真實產品的 repo 跑 node scripts/verify-registry-install.mjs --candidate=<三包>:四格裡三格綠,「只連得到 npm、從上一版升級」那一格紅。升級 0.1.0-beta.167 → 0.1.0-beta.168 整段跑完,接著停在「升版逐條交代失敗:Cannot find module … packages/design-system/tools/codemods/accounting.mjs」,這一格後面的 setup:all 與 governance:check 沒跑到",
+        "根因:scripts/lib/registry-install-runner.mjs:1309 寫死載入 ../../packages/design-system/tools/codemods/accounting.mjs,產品的 repo 沒有這個位置。這一步是這一版才加的(bdc31bb85),0.1.0-beta.167 沒有",
+        "範圍:只有驗設計系統的候選版、又跑到那一格才會走到。出貨給產品的程式逐支看過(兩個人各看一次),會真的去載入設計系統原始碼位置的只有這一處",
+        "做完(7b2628140):scripts/lib/registry-install-runner.mjs:1343「record = await accountForUpgrade(dir, ctx.previousVersion, accountingProgram({ tarball: candidate.path, scratch: cell.dir }))」;測試 scripts/tests/lib/test-registry-install-verification.mjs:239「逐條交代在產品的 repo 也跑得完:沒有設計系統原始碼就用候選套件帶的那一支,兩邊都沒有要丟錯」",
+        "兩面都驗過(2026-12-24):真的打包候選,在旁邊沒有設計系統原始碼的資料夾裡把交代跑完,結束碼 0、交代到候選那一版;拿掉修正,同一條測試結束碼 1。另外弄壞三種(沒有原始碼也不換、找不到 typescript、呼叫的地方沒給候選)都紅;設計系統的 repo 照舊用原始碼那一支,原本的測試照樣綠",
+        "整格跑完:2026-12-24 19:50–19:54(UTC)在真實產品的資料夾裡,用 0b1c8e1ff 的三包跑 verify-registry-install --mode=http-closed --round=upgrade。修前停在「升版逐條交代」(要載入的程式只有設計系統原始碼裡有);換上修正後的 registry-install-runner.mjs,結束碼 0、25 項全過、逐條交代 7 條。中間有一次沒量到:同一台機器同時建兩個 Storybook,記憶體不夠被系統中止,單獨重跑後過。這次只換那一支檔;用重新打的包再裝一次由 BL-711 讀回"
+      ],
+      "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-1074",
+      "oldIds": [],
+      "kind": "consumer-report",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "產品的待辦寫「不再等上游」,檢查只看到「等上游」就當成還在等,把 governance:check 擋下來",
+      "rootCause": "waiting-on-upstream-text-ignores-negation",
+      "goalLink": {
+        "none": "產品端遇到的誤擋;八塊量的是治理與檢查本身的大小與速度,沒有這個組成"
+      },
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 不符,不是畫面上的錯;② 不符,0.1.0-beta.167 就是同一條比對,換一個說法就過;③ 不符,使用者沒有要求",
+      "suggestion": "判斷「說自己在等設計系統」時,前面有「不再」「不用」「已經不」或 no longer、not 的不算。兩份清單各跑一次當證明:寫「還在等上游」又沒填 dsBacklog 照擋,寫「不再等上游」放行。改的地方是 packages/design-system/ds-canonical/fork/consumer/governance-check.mjs 的 WAITING_ON_DS_TEXT",
+      "evidence": [
+        "產品端需求(下游資料,不是使用者原話):2026-12-24 一個真實產品裝候選 0b1c8e1ff,有一列把等的事做完,說明改寫成「不再等上游」,governance:check 以 GOV-DS-WORKAROUND-003 擋下,訊息說它在等設計系統卻沒填 dsBacklog;改寫說法後過",
+        "2026-12-24 用同一條比對直接試三句:「還在等上游」對到(該擋),「這一列不再等上游」與 no longer waiting on upstream 也對到(不該擋)",
+        "根因:packages/design-system/ds-canonical/fork/consumer/governance-check.mjs:5173 的 WAITING_ON_DS_TEXT 只找「等上游」這幾個字,不看前面是不是否定"
       ],
       "verifiedAt": "2f991b841"
     }
