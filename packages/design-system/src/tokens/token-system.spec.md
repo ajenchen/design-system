@@ -94,7 +94,7 @@
   - 只管產品。設計系統裡的元件之間照樣可以寫(第 0 題 (c),例:`Command` 的 `gutter` 寫 `--item-px`)。
 - **產品要「設定」元件的值,走元件參數,不覆寫 token**(user 2026-11-10 拍板 token 第 4 題「4甲」)。理由(AI 寫的,不是 user 原話):參數有型別、寫錯會報錯,覆寫變數寫錯沒有任何提示;參數名是對外合約,元件內部改版不會讓它靜默失效([React Spectrum](https://github.com/adobe/react-spectrum/blob/360e35170568dfc99a2baaa78e6b7bdd36458d91/packages/dev/docs/pages/react-spectrum/styling.mdx#L239-L241) 也用這個理由)。參數收的數字一律是 px(`../../ds-canonical/references/props-naming.md`「尺寸參數」規則 2)。
   - 例,側欄寬:放在 AppShell 裡用 Sidebar 的 `widthRange`(`initial` = 產品要的預設寬);`defaultWidth` 是產品存下來的使用者寬度紀錄,不是預設寬;`--sidebar-width` 只是產品沒設時的預設。單獨使用的 Sidebar 沒有寬度參數,寬度就是 `--sidebar-width`。
-- **產品要「對齊」**(自己排的東西要跟 DS 一樣高、一樣內距):讀共用刻度(user 2026-11-10 拍板 token 第 5 題「5甲」:共用尺寸 12 顆 —— 輸入框高度 4、上下內距 3、左右內距 1、堆疊間距 1、樹狀縮排 3 —— 開放讀、不開放覆寫;標頭高照 `uiSize/uiSize.spec.md`「Chrome Header Height」可讀),或讀主人規格點名可讀的元件的值(目前只有表格列高 3 顆與儲存格左右內距,`components/DataTable/data-table.spec.md`「Inline create row」)。要輸入框還是用元件,不拿 token 自己刻。展示頁:Storybook `Design System/Tokens/UiSize`「產品對齊用的共用尺寸」。
+- **產品要「對齊」**(自己排的東西要跟 DS 一樣高、一樣內距):讀共用刻度(user 2026-11-10 拍板 token 第 5 題「5甲」:共用尺寸 12 顆 —— 輸入框高度 4、上下內距 3、左右內距 1、堆疊間距 1、樹狀縮排 3 —— 開放讀、不開放覆寫;標頭高照 `uiSize/uiSize.spec.md`「Chrome Header Height」可讀),或讀主人規格點名可讀的元件的值(目前只有表格列高 3 顆與儲存格左右內距,`components/DataTable/data-table.spec.md`「Inline create row」)。要輸入框還是用元件,不拿 token 自己刻。展示頁:Storybook `Design System/Tokens/UiSize`「總覽」。
 - **主人規格怎麼點名**:寫一句以「主人規格點名・產品可讀」開頭、到句號為止,句中寫完整名字。點名與分類表的 `product` 要兩邊一致,閘 C7 兩個方向都比。
 - 產品端違規由閘 C7 擋(本 repo `apps/`);設計系統以外的產品 repo 看不到,登記在分類表 `known.productExternal`。
 

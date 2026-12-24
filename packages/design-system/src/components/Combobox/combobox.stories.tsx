@@ -1,5 +1,5 @@
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#WithBulkActions
-// @story-trait-rationale: isInputLike -> UnrestrictedOption — 清空指定分類就看得到錯誤外框與修正提示,補選類別或「不限」後消失。複查 2026-12-23
+// @story-trait-rationale: isInputLike -> Unrestricted — 清空類別就看得到錯誤外框與修正提示,補選類別或「不限」後消失。複查 2026-12-23
 // Combobox 為主元件;當 stories 內 wrap DataTable 演示 cell-context,baseline = DataTable WithBulkActions(per .claude/references/story-baseline-registry.json#DataTable)
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -34,12 +34,32 @@ function LiveCombobox({ value: initial, ...rest }: React.ComponentProps<typeof C
 
 
 /* ── 搜尋 ── */
-// 兩格都用下方內容後台的文章標籤(articleTagOptions,中文);2026-11-18 前用共用的英文商品類別(Electronics / Food…),
-// 範例夾英文、說明寫程式寫法(searchable / searchIn='trigger')—— 稽核 A113(AGENTS.md「範例必真實業務場景」「單一檔案不中英夾雜」)。
-// 「打『設計』可以連勾」要有兩個以上標籤含同一段字:設計系統 / 介面設計 / 互動設計。
-export const Searchable: Story = {
+// 用下方內容後台的文章標籤(articleTagOptions,中文):打「設計」可以連勾,要有兩個以上標籤含同一段字 —— 設計系統 / 介面設計 / 互動設計。
+// 真的表單只有一個「文章標籤」欄位,兩種搜尋位置用切換看,不上下各放一個。
+export const Search: StoryObj<{ searchIn: 'menu' | 'trigger' }> = {
   name: '搜尋',
-  parameters: { docs: { description: { story: '在兩個欄位分別輸入「設計」，選取「介面設計」，再試著加上「互動設計」。' } } },
+  args: { searchIn: 'menu' },
+  argTypes: { searchIn: { name: '搜尋框的位置', control: { type: 'inline-radio', labels: { menu: '選單裡', trigger: '欄位裡' } }, options: ['menu', 'trigger'] } },
+  parameters: {
+    controls: { include: ['搜尋框的位置'] },
+    docs: { description: { story: '輸入「設計」，選取「介面設計」，再試著加上「互動設計」。搜尋框在選單裡時，勾選後關鍵字還在，可以接著選。在欄位裡時，勾選後就清空，直接找下一個。' } },
+  },
+  render: function SearchStory({ searchIn }) {
+    const [value, setValue] = React.useState<string[]>(['frontend'])
+    return (
+      <Field className="max-w-sm">
+        <FieldLabel>文章標籤</FieldLabel>
+        <Combobox options={articleTagOptions} value={value} onChange={setValue} searchable searchIn={searchIn} />
+      </Field>
+    )
+  },
+}
+
+// 只供量測(field-open-border、select-tab-leave、tag-overflow-room、virtual-cursor-modality 量兩種搜尋位置,視覺標準圖也用):
+// 讀者在「搜尋」切換位置
+export const Searchable: Story = {
+  name: '搜尋位置對照',
+  tags: ['test-only'],
   render: () => {
     const [value, setValue] = React.useState<string[]>(['frontend'])
     const [value2, setValue2] = React.useState<string[]>(['frontend'])
@@ -470,10 +490,26 @@ export const RemoteSearch: Story = {
  * 所以它是一個獨立的值,不會被展開成具體選項;選了它就不能再選別的(互斥)。
  * 只選「不限」時欄位不渲 tag,跟一般填值的單選欄位長得一樣。
  */
-export const UnrestrictedOption: Story = {
+export const Unrestricted: Story = {
   name: '不限',
-  parameters: { docs: { description: { story: '「全選」只包含目前的類別。「不限」也適用於未來新增的類別，選取後會取代個別類別。清空所有類別則是還沒選，欄位會提示補選。' } } },
+  parameters: { docs: { description: { story: '「不限」也適用於未來新增的類別，改選個別類別後就會取消。「全選」只包含目前的類別。全部取消則是還沒選，欄位會提示補選。' } } },
   render: function UnrestrictedStory() {
+    const [value, setValue] = React.useState<string[]>(['__unrestricted__'])
+    return (
+      <Field required invalid={value.length === 0} className="max-w-sm">
+        <FieldLabel>商品類別</FieldLabel>
+        <Combobox unrestricted options={categoryOptions} value={value} onChange={setValue} />
+        {value.length === 0 && <FieldError>請選擇商品類別。不想限制範圍時，選「不限」。</FieldError>}
+      </Field>
+    )
+  },
+}
+
+// 只供量測(unrestricted-option、combobox-single-path、tag-overflow-room 量「只選個別類別」與「只選不限」兩格並列):讀者看「不限」
+export const UnrestrictedOption: Story = {
+  name: '不限:兩種已選值',
+  tags: ['test-only'],
+  render: function UnrestrictedOptionStory() {
     // 欄位名與選項對得上(稽核 M100:選項是商品類別,欄位就叫商品類別)
     const [category, setCategory] = React.useState<string[]>(['electronics'])
     const [any, setAny] = React.useState<string[]>(['__unrestricted__'])

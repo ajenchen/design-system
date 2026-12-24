@@ -145,9 +145,8 @@ function SingleRowDemo() {
   )
 }
 
-// 檔案的第一則不能是測試專用:文件頁沿用第一則的標籤,會整頁從側欄消失
 // header 含分頁列(對標 FileViewer InfoPanel / 設定頁 header):傳 tabsSlot 自動進兩列結構 —— 第一列標題、第二列分頁列全寬畫線
-export const WithTabs = () => (
+const WithTabsDemo = () => (
   <Closable>
     {(close) => (
       <Panel>
@@ -196,9 +195,70 @@ export const WithTabs = () => (
     )}
   </Closable>
 )
-WithTabs.parameters = {
-  docs: { description: { story: '第一列保留專案名稱，第二列放分頁。切換分頁時仍能辨認專案。兩列之間不畫線，只有分頁底下一條。' } },
+
+// 檔案的第一則不能是測試專用:文件頁沿用第一則的標籤,會整頁從側欄消失 → 總覽排最前面
+// 總覽:頁首帶分頁、浮層標題列,與 leadingRail 槽位該去哪裡看。leadingRail 專為「跟 sidebar 收合 icon 對齊」而生(寬 = sidebar 收合寬),
+// 只在有 sidebar 時有意義 → 示範在 AppShell 主標頭佈局(leadingRail = <SidebarTrigger />),不在此孤立展示
+// (2026-06-08 per user:孤立 demo 會誤導成通用 slot,且 icon 易被亂換)。
+export const Overview = () => (
+  // 教學框 = 共用教學頁元件(2026-10-20 T7 甲 / T8)
+  <TutorialPage>
+    <TutorialRule
+      title="標題一列、分頁一列"
+      note="第一列保留專案名稱，第二列放分頁。切換分頁時仍能辨認專案。兩列之間不畫線，只有分頁底下一條。"
+      paragraph={false}
+    >
+      <WithTabsDemo />
+    </TutorialRule>
+    <TutorialRule
+      title="浮層標題列"
+      note="標題維持單行，放不下時可滑過看全文。右側的關閉按鈕保持可見。"
+      paragraph={false}
+    >
+      <Closable>
+        {(close) => (
+          // 浮層外殼 = 浮層的共同契約(rounded-lg + border-border + bg-surface-raised + elevation-200,同 popover.tsx 的 PopoverContent、
+          // overlay-surface.stories.tsx 的 Shell —— 2026-06-08 這裡手刻成 rounded-md + border-divider,稽核 M094)
+          <div className="overflow-hidden rounded-lg border border-border bg-surface-raised shadow-[var(--elevation-200)]">
+            <SurfaceHeader>
+              {/* 浮層標題照 overlay-surface.spec.md 的浮層標題列,不套 action-bar.spec.md「搜尋框 / 標題」:浮層右側只有圖示工具與 ×、
+                  沒有要收的有字按鈕,套過去是跨類別外推(BL-183 盤點判定,AI / 協調者) */}
+              <h2 className="min-w-0 flex-1 text-body-lg font-medium text-foreground">
+                <TruncatedText display="block">編輯專案設定</TruncatedText>
+              </h2>
+              <Button iconOnly dismiss size="sm" startIcon={X} aria-label="關閉" onClick={close} />
+            </SurfaceHeader>
+            {/* 浮層 body 消費 SurfaceBody(px-loose py-tight,不手刻殼);標籤 / 值兩組用 DescriptionList */}
+            <SurfaceBody>
+              <DescriptionList cols={1}>
+                <DescriptionItem label="專案名稱">Acme 品牌改版專案</DescriptionItem>
+                <DescriptionItem label="可見範圍">團隊成員（12 人）</DescriptionItem>
+              </DescriptionList>
+            </SurfaceBody>
+          </div>
+        )}
+      </Closable>
+    </TutorialRule>
+    <TutorialRule
+      title="側欄收起後仍要對齊"
+      note={
+        <>
+          有側欄時，將開關放入 <code>leadingRail</code>，讓它與收合後的側欄圖示對齊。見{' '}
+          <StoryLink kind="Design System/Components/AppShell/展示" name="主標頭佈局 — 全域+本地兩層">AppShell 展示「主標頭佈局」</StoryLink>
+          。
+        </>
+      }
+    />
+  </TutorialPage>
+)
+Overview.parameters = {
+  docs: { description: { story: '頁首帶分頁時怎麼排、浮層標題列的結構，與側欄開關的對齊方式。' } },
 }
+Overview.storyName = '總覽'
+
+// 測試專用:讀者看「總覽」第一段;這一則留給 header-first-gap 與 header-tabs-slot 兩支閘量帶分頁的標頭,視覺標準圖也用
+export const WithTabs = () => <WithTabsDemo />
+WithTabs.tags = ['test-only']
 WithTabs.storyName = '含分頁列'
 
 /* tabsSlot × overflow(scroll / menu)— header 分頁列在窄容器的溢出模式。
@@ -279,56 +339,3 @@ WithTabsOverflowMenu.parameters = {
   docs: { description: { story: '知道要找哪一頁時，從右側選單直接切換。' } },
 }
 WithTabsOverflowMenu.storyName = '含分頁列 — 溢出 ⌄ 導覽選單'
-
-// 總覽:只放前面各則沒教到的 —— 浮層標題列,與 leadingRail 槽位該去哪裡看(稽核 L130:原本把「單列」「含分頁列」原封不動再畫一次,
-// leadingRail 那段只有一句叫人去別頁看、沒有連結)。leadingRail 專為「跟 sidebar 收合 icon 對齊」而生(寬 = sidebar 收合寬),
-// 只在有 sidebar 時有意義 → 示範在 AppShell 主標頭佈局(leadingRail = <SidebarTrigger />),不在此孤立展示
-// (2026-06-08 per user:孤立 demo 會誤導成通用 slot,且 icon 易被亂換)。
-export const Overview = () => (
-  // 教學框 = 共用教學頁元件(2026-10-20 T7 甲 / T8)
-  <TutorialPage>
-    <TutorialRule
-      title="浮層標題列"
-      note="標題維持單行，放不下時可滑過看全文。右側的關閉按鈕保持可見。"
-      paragraph={false}
-    >
-      <Closable>
-        {(close) => (
-          // 浮層外殼 = 浮層的共同契約(rounded-lg + border-border + bg-surface-raised + elevation-200,同 popover.tsx 的 PopoverContent、
-          // overlay-surface.stories.tsx 的 Shell —— 2026-06-08 這裡手刻成 rounded-md + border-divider,稽核 M094)
-          <div className="overflow-hidden rounded-lg border border-border bg-surface-raised shadow-[var(--elevation-200)]">
-            <SurfaceHeader>
-              {/* 浮層標題照 overlay-surface.spec.md 的浮層標題列,不套 action-bar.spec.md「搜尋框 / 標題」:浮層右側只有圖示工具與 ×、
-                  沒有要收的有字按鈕,套過去是跨類別外推(BL-183 盤點判定,AI / 協調者) */}
-              <h2 className="min-w-0 flex-1 text-body-lg font-medium text-foreground">
-                <TruncatedText display="block">編輯專案設定</TruncatedText>
-              </h2>
-              <Button iconOnly dismiss size="sm" startIcon={X} aria-label="關閉" onClick={close} />
-            </SurfaceHeader>
-            {/* 浮層 body 消費 SurfaceBody(px-loose py-tight,不手刻殼);標籤 / 值兩組用 DescriptionList */}
-            <SurfaceBody>
-              <DescriptionList cols={1}>
-                <DescriptionItem label="專案名稱">Acme 品牌改版專案</DescriptionItem>
-                <DescriptionItem label="可見範圍">團隊成員（12 人）</DescriptionItem>
-              </DescriptionList>
-            </SurfaceBody>
-          </div>
-        )}
-      </Closable>
-    </TutorialRule>
-    <TutorialRule
-      title="側欄收起後仍要對齊"
-      note={
-        <>
-          有側欄時，將開關放入 <code>leadingRail</code>，讓它與收合後的側欄圖示對齊。見{' '}
-          <StoryLink kind="Design System/Components/AppShell/展示" name="主標頭佈局 — 全域+本地兩層">AppShell 展示「主標頭佈局」</StoryLink>
-          。
-        </>
-      }
-    />
-  </TutorialPage>
-)
-Overview.parameters = {
-  docs: { description: { story: '浮層標題列的結構與側欄開關的對齊方式。' } },
-}
-Overview.storyName = '總覽'
