@@ -104,7 +104,7 @@ const inScope = (issue: Issue, scope: IssueScope) => scope === 'all' || (scope =
 // onOpenIssue(並存對話框那幾則):列尾「詳情」改開這一筆的議題詳情對話框(有自己網址的 modal),不開 Right panel
 function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: { selectedId?: string; onSelectIssue: (issue: Issue) => void; onOpenIssue?: (issue: Issue) => void; scope?: IssueScope }) {
   // 點列上的「詳情」= 使用者主動要求 Right panel 顯示內容(app-shell.spec.md「版面規則」§4):關著就打開、開著就換看這一筆
-  const { asideOpen, requestAside } = useAppShell()
+  const { asideOpen, setAsideOpen, requestAside } = useAppShell()
   const [search, setSearch] = React.useState('')
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [filterTree, setFilterTree] = React.useState<FilterTree>(() => createEmptyFilterTree('flat'))
@@ -185,28 +185,33 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
       </DataToolbar>
       {/* DataTable:naked structure,layoutSpace 規則 1B 父層 mx 對齊 chrome 內容左右邊界。
           rowActions:per data-table.spec L153 rowActions canonical(Button text xs iconOnly,固定 24px)+
-          pressed={row.id === selectedId} 顯示當前選中(per codex D3 active visual)。 */}
+          pressed = 右側面板正開著這一筆(per codex D3 active visual),再按一次收起。 */}
       <div className="flex-1 min-h-0 mx-[var(--layout-space-loose)] mb-[var(--layout-space-loose)]">
         <DataTable
           columns={ISSUE_COLUMNS as any}
           data={filtered}
           maxHeight="100%"
           bordered
-          rowActions={(row: Issue) => (
-            <Button
-              variant="text"
-              size="xs"
-              iconOnly
-              startIcon={Info}
-              aria-label={`開啟 ${row.id} 詳情`}
-              pressed={row.id === selectedId && (onOpenIssue ? true : asideOpen)}
-              onClick={() => {
-                onSelectIssue(row)
-                if (onOpenIssue) onOpenIssue(row)
-                else requestAside('issue-detail')
-              }}
-            />
-          )}
+          rowActions={(row: Issue) => {
+            const pressed = row.id === selectedId && (onOpenIssue ? true : asideOpen)
+            return (
+              <Button
+                variant="text"
+                size="xs"
+                iconOnly
+                startIcon={Info}
+                aria-label={`開啟 ${row.id} 詳情`}
+                pressed={pressed}
+                onClick={() => {
+                  // 右側面板開著這一筆時再按一次 = 收起面板(button.spec.md「pressed（toggle）」);開對話框的那幾則表格被蓋住,按不到第二次
+                  if (pressed && !onOpenIssue) { setAsideOpen(false); return }
+                  onSelectIssue(row)
+                  if (onOpenIssue) onOpenIssue(row)
+                  else requestAside('issue-detail')
+                }}
+              />
+            )
+          }}
         />
       </div>
     </div>

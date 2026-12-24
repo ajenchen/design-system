@@ -73,7 +73,7 @@ export const SizeMatrix: Story = {
             <tbody>
               <tr><Td mono>sm</Td><Td mono>400</Td><Td mono>368 / 352</Td><Td>單一決定或一個欄位，例如確認刪除或重新命名</Td></tr>
               <tr><Td mono>md（預設）</Td><Td mono>480</Td><Td mono>448 / 432</Td><Td>單欄表單、成員清單</Td></tr>
-              <tr><Td mono>lg</Td><Td mono>640</Td><Td mono>608 / 592</Td><Td>表格、拖放上傳區或圖片預覽。只有幾筆的表格不自己捲動，跟著主體一起捲動</Td></tr>
+              <tr><Td mono>lg</Td><Td mono>640</Td><Td mono>608 / 592</Td><Td>整張表格、拖放上傳區或圖片預覽。只有幾筆的表格不自己捲動，跟著主體一起捲動</Td></tr>
               <tr><Td mono>xl</Td><Td mono>960</Td><Td mono>928 / 912</Td><Td>兩欄並排或 lg 放不下的表格</Td></tr>
             </tbody>
           </DocTable>

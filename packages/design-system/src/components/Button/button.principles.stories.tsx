@@ -206,10 +206,10 @@ export const OrderRule: Story = {
               <Button variant="primary" onClick={done('已確認送出')}>確認</Button>
               <Button variant="tertiary">取消</Button>
             </ButtonGroup>
-            <ExampleCaption>沒有標題 → 靠左，primary 最左（整頁表單、頁面步驟列）</ExampleCaption>
+            <ExampleCaption>按鈕自己一列 → 靠左，primary 最左（接在欄位下方、頁面步驟列）</ExampleCaption>
           </div>
           <div className="flex items-center justify-between w-full">
-            <ExampleCaption>有標題（標題在左）或浮層頁腳 → 靠右，primary 最右</ExampleCaption>
+            <ExampleCaption>跟標題同一列，或在浮層頁腳 → 靠右，primary 最右</ExampleCaption>
             <ButtonGroup align="end">
               <Button variant="tertiary">取消</Button>
               <Button variant="primary" onClick={done('已確認送出')}>確認</Button>
