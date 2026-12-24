@@ -4050,7 +4050,9 @@
         "2026-12-24 瀏覽器六段再拆:run 51499207979 各跑 33–87 分,最長的一段是推出最後版本後最久的等待。照那一輪每支的用時搬出最重的 21 支,拆成 13 段,測試本身每段約 28–35 分、加準備約 5 分;119 支還是 119 支,單支上限與要不要先建 Storybook 都沒動(infra/governance/providers/harness-source-inventory.json)。拆完還沒有完整跑過一輪,這一項照舊要每一段都讀到綠才結【AI 推導】",
         "2026-12-24 引用上一輪的條件由程式列(scripts/gates/static/run-nightly-harness-for-changes.mjs「nightlyPartsToRerun」):改到產品檔、依賴、Node 版本或夜間自己的跑法 → 讀網頁的段全部要重跑;改到某一段的測試、它 import 的模組或它用路徑讀的夾具與清單 → 那一段重跑;只改待辦、升版說明這類紀錄 → 讀網頁的段可以引用,而且上一輪那一段要真的綠;掃整個 repo 的段有改動就重跑。核對兩次各抓到一種漏看(只改 dialog.tsx 說「挑到 0 支」;改夾具說可以引用),都有對照【AI 推導】",
         "2026-12-24 夜間「檢查寫完結論、瀏覽器卻不肯關」有三處改法,判準、門檻、時間上限都沒有動。(1) 前景色檢查的收尾搬到最外層,收尾寫法那支測試才認得出來(02a933239)。(2) 依序開很多次瀏覽器的檢查,每一輪關瀏覽器最多等 5 秒就往下走:三支瀏覽器檢查與共用的逐則量法改用同一個關法(scripts/lib/launch-browser.mjs「closeBrowserBetweenRounds」,af3187167)。(3) 網址錯誤說明那支的 26 種弄壞法,每一種只跑它點名的那幾段(scripts/gates/browser/link-input-error-text-invariant.mjs「SEGMENTS」,87a00f7c2):以前每種都把四段全量一遍,對照那一趟 271 秒,跟現況那一趟加起來超過單支上限 300 秒,夜間跑到一半被切掉。改後同一台 93 秒,26 種照樣全部紅在點名的那幾組,現況 57 條全過",
-        "2026-12-24 版面邊緣那支檢查(scripts/gates/browser/layout-body-edges-invariant.mjs)夜間從 298 秒(run 51576280190)長到 397 秒(run 51581625455),單支上限 420 秒。多出來的是等瀏覽器關閉:有的瀏覽器不理會關閉指令,一次要等 30 秒才被強制關掉;PR CI(run 51565263133)五個分片有四片看得到同樣停約 30 秒。15cf7f21a 把掃完關其餘瀏覽器、最後關第一個這兩處改用 closeBrowserBetweenRounds,每次最多等 5 秒;判準、門檻、單支上限都沒有動。模擬每一個都要 30 秒才關得掉(只掃 4 則):改前 63 秒、改後 13 秒,判定一樣。夜間那台的實際用時還沒量到,照數字估約 320 秒"
+        "2026-12-24 版面邊緣那支檢查(scripts/gates/browser/layout-body-edges-invariant.mjs)夜間從 298 秒(run 51576280190)長到 397 秒(run 51581625455),單支上限 420 秒。多出來的是等瀏覽器關閉:有的瀏覽器不理會關閉指令,一次要等 30 秒才被強制關掉;PR CI(run 51565263133)五個分片有四片看得到同樣停約 30 秒。15cf7f21a 把掃完關其餘瀏覽器、最後關第一個這兩處改用 closeBrowserBetweenRounds,每次最多等 5 秒;判準、門檻、單支上限都沒有動。模擬每一個都要 30 秒才關得掉(只掃 4 則):改前 63 秒、改後 13 秒,判定一樣。夜間那台的實際用時還沒量到,照數字估約 320 秒",
+        "2026-12-24 三支夜間檢查的時限照實測 × 1.5 重訂(ab2a7bc5f;倍數沿用同一段既有的寫法):表單驗證契約第 0 片 20 → 32 分(實測 1,269 秒,run 51604487385 被 20 分切掉)、出錯欄位的外框 12 → 15 分(596 秒)、表格點外面 4 → 5 分(199 秒);所在三段的總時限跟著加。檢查內容一條都沒動。新時限下夜間真的跑完,要看下一輪",
+        "2026-12-24 scripts/tests/test-devmode-visual.mjs「名稱晚到」那一格量之前先確認中文字型(8d44eebf5):沒有中文字型的機器算沒量到,不判產品對錯;夜間 ci-workflow-scope.test 因此全綠(25 / 25)"
       ],
       "orderReason": "排 0.1.0-beta.168。依 BL-804 source[7]，與其餘已併入的治理工作同版處理。合併後才有的執行結果留在本版讀回。"
     },
@@ -8253,7 +8255,8 @@
         "協調者裁定(2026-12-09):AgentPanel 網址註冊表示範在遮罩有洞時,遮罩盒子裡約 4.8% 的像素亮 1/255,算「畫面不變」—— 理由:這是遮罩合成那一步的取整差(底色 245 × 0.55 = 134.75,改前截去成 134、改後四捨五入成 135),肉眼看不出,不是層級、形狀或顏色值的改變。核對者以自己的改前(origin/pkg/b162)/ 改後(2f014d5d)兩份建置驗前提(Playwright Chromium 無頭,1440×900,DPR 1 與 2):藏起遮罩後兩版逐像素相同;有遮罩時差異只在遮罩有畫的像素、一律 +1(DPR 1 55,141 px、DPR 2 219,666 px,沒有任何大於 1 的差),遮罩沒畫到的地方 0 差;遮罩畫到的像素平均亮度比 0.5488 → 0.5491;遮罩沒洞的狀態(開任務)兩版 0 差;AppShell 並存只差在洞的邊緣。像素基線不受影響:PR 閘不比像素,每週 visual-regression 的 pixelmatch threshold 0.1 遠大於 1/255,基線圖也沒有 AgentPanel 遮罩有洞的畫面,不用另外宣告。",
         "owner 2026-12-09 兩台讀回(TT 轉述,owner 原話:「我的一台電腦確實跟ds確認的一樣，但另外一台只有 f,g,y有亮」):電腦 1 = 與 DS 無頭瀏覽器相同(九格只有 X 暗,DS 無頭代碼 C147M-D1)→ 那台每一種寫法都畫對;電腦 2 = A–E、X 暗,F、G、Y 亮 → 判讀表第 4 列(H3,clip-path 挖洞不可靠),與 user 12/9 在 DS session 回的「a,b,c,d,e,x都是暗的」同一台。結論:只在部分機器壞;F(mask-image)兩台都亮,修法照 bl215fix 不變、目標 162;owner 讀回改在電腦 2 看(含入口鈕貼邊),兩台讀數代碼 owner 都沒給,判讀不需要。已回 TT(workspace UP-39)。",
         "2026-12-13 前提到位(tmp/work-2026-11-25-backup/notes/b163/consumer-feedback-2026-12-13-tt-162-readback.md 第二則):workspace PR 94「升級設計系統到 0.1.0-beta.162(ENG-20)」merged 2026-12-13T11:47:55Z,merge commit 1931134f98 = workspace main head;main 的 package-lock.json @qijenchen/design-system 與 @qijenchen/storybook-config 都是 0.1.0-beta.162,integrity 與 registry 一致(163 協調者 GitHub 只讀 API + registry 實讀)。TT 說的 PR 頭 99bc5fc 的 Verify consumer / Denylist 綠、root package.json 與 governance/lock.json 釘 exact:無法驗證(治理權杖讀 workspace check-runs / status 回 403)。workspace 正式站是否已部署這個 main 未讀(DS 沒有那邊的部署權限);剩 owner 在電腦 2 肉眼讀回入口鈕不再變暗(在家與貼邊各一次),由 workspace 回報",
-        "2026-12-22 misc 包:修法(挖洞改 mask-image)從 0.1.0-beta.162 起出貨,scripts/tests/test-overlay-mask-geometry.mjs 綠;之後沒有新的回報。剩一步(擁有者):在電腦 2 開 workspace 正式站的 Tasks 任務詳情,看入口鈕在原位與拖到貼邊各一次 —— 兩次都跟旁邊一樣亮就算過"
+        "2026-12-22 misc 包:修法(挖洞改 mask-image)從 0.1.0-beta.162 起出貨,scripts/tests/test-overlay-mask-geometry.mjs 綠;之後沒有新的回報。剩一步(擁有者):在電腦 2 開 workspace 正式站的 Tasks 任務詳情,看入口鈕在原位與拖到貼邊各一次 —— 兩次都跟旁邊一樣亮就算過",
+        "2026-12-24:本項寫的「AgentPanel 網址註冊表示範」改名為「邊問代理邊處理任務」,網址不變(design-system-components-agentpanel-展示--url-registry-demo)"
       ],
       "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:",
       "quoteCoverage": [
@@ -8729,7 +8732,8 @@
         "2026-12-19 0.1.0-beta.168 quote 包(BL-314 G-28)確認追問預判:是 —— owner 自己在範例上看到入口打不開才回報(source[0]、source[1] 同一天),不是 AI 先發現",
         "found-by/user-followup",
         "2026-12-22 misc 包:兩個正式站同一則探針實測:github.io 與 Netlify 各 10 次全開;放開位移 3 / 7px 打開、8 / 20px 不打開(8px 是既有值,見 agent-panel-fab.spec.md「兩種形態點一下都直接開面板」,這次不動)。只要放開時座標跳 20px 就能重現 owner 的紀錄(每次都沒開、移動事件 0–2 次)",
-        "2026-12-22 misc 包:探針加記螢幕座標位移與縮放比:頁面座標跳、螢幕座標沒動 = 瀏覽器或外掛造成;兩個都動 = 手移動。在模擬頁面(jsdom)按三次,紀錄分別是 0px(螢幕 0px)、20px(螢幕 0px)、20px(螢幕 20px),分得出這兩種。owner 的一步:升到 168 之後,在回報那台電腦開 https://ajenchen.github.io/design-system/iframe.html?id=design-system-components-agentpanel-展示--url-registry-demo-fab-probe&viewMode=story ,關掉面板、點入口鈕 10 次,看頁上的紀錄:10 次都寫「打開」就算過;有「沒開」就把那一行的「螢幕」數字貼回來"
+        "2026-12-22 misc 包:探針加記螢幕座標位移與縮放比:頁面座標跳、螢幕座標沒動 = 瀏覽器或外掛造成;兩個都動 = 手移動。在模擬頁面(jsdom)按三次,紀錄分別是 0px(螢幕 0px)、20px(螢幕 0px)、20px(螢幕 20px),分得出這兩種。owner 的一步:升到 168 之後,在回報那台電腦開 https://ajenchen.github.io/design-system/iframe.html?id=design-system-components-agentpanel-展示--url-registry-demo-fab-probe&viewMode=story ,關掉面板、點入口鈕 10 次,看頁上的紀錄:10 次都寫「打開」就算過;有「沒開」就把那一行的「螢幕」數字貼回來",
+        "2026-12-24:本項寫的「示意(假資料)— 網址註冊表」改名為「邊問代理邊處理任務」,探針那一則改名為「入口鈕畫面探針(邊問代理邊處理任務)」;兩則的網址都不變"
       ],
       "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:",
       "quoteCoverage": [
@@ -13180,11 +13184,11 @@
       "id": "BL-327",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "blocked",
       "rootCause": "release-time-skill-runs-missing",
-      "title": "稽核技能在最後候選上跑過並記下結果;治理審查只有同一家供應商審,結論照實記 REVIEW-BLOCKED、不算獨立審查",
+      "title": "正式深度稽核還沒做,使用者 2026-12-24 說暫緩;其餘稽核技能這一版都跑過並留了紀錄",
       "valueGate": "recordOnly",
-      "suggestion": "(1) 最後候選推上去後,對先前審過之後改到的部分補跑,每支記一筆執行紀錄。(2) /canonical-reviewer 由同一家供應商審,結論只能是 REVIEW-BLOCKED;換供應商的獨立審查只在使用者明確要求時啟動,不擋這一版,也不得寫成已獨立審查。(3) 深度稽核在最後候選記紀錄。三件的紀錄都在才結,並把對應的鍵從 evidence 移掉",
+      "suggestion": "跑 /design-system-audit 深度稽核並留下證據。它要另一家模型一起審;不找另一家時,要使用者明說這一次免(design-system-audit/SKILL.md 的 --second-opinion-waiver user),AI 不代寫。做完把 defense-health/unmeasured/design-system-audit 從 evidence 移掉再結。不擋發版",
       "evidence": [
         "defense-health/unmeasured/design-system-audit",
         "0.1.0-beta.161 release:status(e052aa75)防線健康列出;各包實作者與規格核對者在包內做過同族盤點(M10 同族全修),但沒有 batch-end 的全庫掃描,也沒有獨立 context 的治理審查紀錄",
@@ -13204,10 +13208,53 @@
         "2026-12-19 0.1.0-beta.168 skills 包:第 (4) 點再判一次 —— ds168、ds168-skills、ds168-fix 三份 git 目錄都沒有 deep-audit 證據 → 仍量不到、算不出是否到期;deep audit 屬 Tier 3,本包不開,鍵 defense-health/unmeasured/design-system-audit 留本項點名。第 (2) 點 /canonical-reviewer 由協調者另派第 2 段",
         "defense-health/skill-due/governance-health",
         "2026-12-22 goals 包:這份副本的 git 目錄沒有深度稽核證據,照舊量不到",
-        "2026-12-24 條件寫清楚,沒有放寬:原本就寫「只在使用者明確要求時啟動」,技能本身也規定同一家審不得判 PASS。這一版沒有要求換供應商"
+        "2026-12-24 條件寫清楚,沒有放寬:原本就寫「只在使用者明確要求時啟動」,技能本身也規定同一家審不得判 PASS。這一版沒有要求換供應商",
+        "2026-12-24 0.1.0-beta.168:第 (1)、(2) 點做完。/visual-audit、/ux-audit、/performance-audit、/component-quality-gate、/code-quality-audit、/scan-similar-bugs、/story-writing、/governance-health 照技能步驟跑過,較早審過的部分只補改到的,各有一筆執行紀錄。/canonical-reviewer 是同一家供應商審,結論 REVIEW-BLOCKED,不算獨立審查",
+        "2026-12-24 補跑稽核裡靠 AI 判讀的 26 維:只看上次全庫稽核 26b345d3a 之後到 55e4dee11 改到的檔(元件程式 192、規格 110、範例 229),之後到 4b1cdabd2 的差異也讀過。查到必修 48 條、其餘 99 條;其中 1 條是刻意改的、已撤回;連同之後讀差異時另外找到的,同一件事合併後共 54 條必修,全部修好、都在這一顆裡;其餘記在 BL-1048、BL-1011 與各自的待辦。逐維的檔案清單、看法與發現在執行紀錄 scoped-audit/0.1.0-beta.168.json。這不是正式深度稽核:沒有凍結清單,也沒有另一家審",
+        "2026-12-24 還差第 (3) 點:正式深度稽核這一版沒有跑,鍵 defense-health/unmeasured/design-system-audit 照留",
+        "0.1.0-beta.168 合回點 S2k 草稿加上暫緩(userHold):依 source[0] user 原話「第三件標示暫緩」"
       ],
       "verifiedAt": "2f991b841",
-      "orderReason": "排 0.1.0-beta.168(goals 包);兩支都不是這一包做得到的:換供應商的審查只在明確要求時啟動,深度稽核的證據只住各份副本"
+      "orderReason": "延後理由(user 原話):「第三件標示暫緩」(出處:session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T14:36:12.016Z;答的是協調者 2026-12-24T14:31:56Z 問的四件(第一件 = 鍵盤位置跳回頁首剩下的情形,第二件 = 18 處小錯,第三件 = 正式深度稽核,第四件 = 新工作))",
+      "blockedReason": "使用者 2026-12-24 說「第三件標示暫緩」:不主動開工、不再問,使用者開口再做。要做時,它需要另一家模型一起審,或使用者明說這一次免",
+      "source": [
+        {
+          "date": "2026-12-24",
+          "quote": "第一二件可以全速修一修，第三件標示暫緩",
+          "ref": "session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T14:36:12.016Z(對話,整則;答的是協調者 2026-12-24T14:31:56Z 問的四件(第一件 = 鍵盤位置跳回頁首剩下的情形,第二件 = 18 處小錯,第三件 = 正式深度稽核,第四件 = 新工作);由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "這一次先後順序的取捨,不是長期目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "第一二件可以全速修一修，第三件標示暫緩",
+          "state": "split",
+          "parts": [
+            {
+              "text": "第一二件可以全速修一修",
+              "state": "out-of-scope",
+              "to": "BL-1049",
+              "reason": "「第一二件可以全速修一修」:第一件是 BL-1049、BL-1052,第二件是 BL-980;三項這一版都修,各由自己那一項結案"
+            },
+            {
+              "text": "第三件標示暫緩",
+              "state": "open",
+              "reason": "「第三件標示暫緩」:接手 BL-327(本項):已照這句標成暫緩,使用者開口才做。第四件沒有答到,不算同意"
+            }
+          ]
+        }
+      ],
+      "userHold": {
+        "date": "2026-12-24",
+        "quote": "第三件標示暫緩",
+        "ref": "session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T14:36:12.016Z(對話,整則;答的是協調者 2026-12-24T14:31:56Z 問的四件(第一件 = 鍵盤位置跳回頁首剩下的情形,第二件 = 18 處小錯,第三件 = 正式深度稽核,第四件 = 新工作);由協調者逐字轉述)(source[0])",
+        "goal": {
+          "notTaken": "這一次先後順序的取捨,不是長期目標"
+        }
+      }
     },
     {
       "id": "BL-328",
@@ -32986,7 +33033,11 @@
         "2026-12-22 consumer 包 b37af8e5f:覆蓋表 scripts/data/consumer-uiux-coverage.json 收完 —— 規格條文全部歸到 18 族,每個缺口有接手項或判不出的理由;閘 consumer-uiux-coverage-invariant.mjs 綠。各道檢查在產品端實際抓到多少要等產品收據(BL-711)。",
         "2026-12-22 consumer 包 1d3cc95dc:規格核對指出理由與現況不符的幾格已改 —— 原生 color / background 寫死的色值整檔判讀時會擋,只剩複合背景、hsl 等其他語法與變數來源判不出;浮層密度、截字、日期格式、圖示尺寸原本寫「由產品畫面稽核看」但稽核沒有這幾條,已補進 product-ui-audit/references/audit-checks.md「判斷類逐類判」(連同多個主要動作共五列)。",
         "2026-12-22 consumer 包 959d567aa:產品端用候選版實測到的兩個誤擋已修 —— 一排 Tag 的 flex flex-wrap gap-1(tag.spec.md「圓角與間距」、description-list.spec.md「一組 = dd 底下直接裝 Tag 的容器」)放行,同樣 class 包別的內容照擋;.css 的 inline-flex + 對齊 + 4px / 8px 跟 .tsx 同一支分類器判。test_check_layout_space_magic_numbers.sh 的 TR1–TR12、CSS 對照 7 列、CSS1–CSS3 兩面都有。",
-        "2026-12-24 更正:「囊括所有 UI/UX」先前記做到,跟量到的相反。兩位不知道版本的評審在用這一版(f9febe3c6)做出來的三份產品上列了 25 種跟規格不一樣的地方;同一份原始碼用 f302a0ddc 的 10 支寫入檢查(13 個檔、130 次)與 lint:imports 重跑,兩個人各跑一次都是 0 種被擋。放一個故意寫錯的檔,寫入檢查三支紅、lint:imports 也紅,所以不是沒掃到。沒量到:收工前的畫面稽核沒有重跑"
+        "2026-12-24 更正:「囊括所有 UI/UX」先前記做到,跟量到的相反。兩位不知道版本的評審在用這一版(f9febe3c6)做出來的三份產品上列了 25 種跟規格不一樣的地方;同一份原始碼用 f302a0ddc 的 10 支寫入檢查(13 個檔、130 次)與 lint:imports 重跑,兩個人各跑一次都是 0 種被擋。放一個故意寫錯的檔,寫入檢查三支紅、lint:imports 也紅,所以不是沒掃到。沒量到:收工前的畫面稽核沒有重跑",
+        "2026-12-24 截字檢查的登記單位從「幾處」改成「哪一格」。原本產品在自己電腦過、在 CI 紅:幾列會被切看那段字多寬,多寬看電腦裝了哪一套字型,同一套字型又看瀏覽器怎麼算字寬(產品的同一句話在 228 px 的格子裡,Inter 量到 229 或 232,DejaVu Sans 量到 246)。改成 packages/design-system/tools/ui-geometry/text-fit.mjs 每一筆回傳那段字在哪一格,scripts/audit-consumer-a11y.mjs 用它當代號,一格一條;那一格修好後要 --prune,還會切、只是這台字型放得下的留著",
+        "2026-12-24 截字檢查的讀數:產品三個 app 的同一份頁面,兩種寬度合計的列數,Inter 配鎖定版瀏覽器 30、50、44,Inter 配一般 Chrome 58、50、42,DejaVu Sans 66、114、46,文泉驛 28、20、40。換成數格子是 7 格:用 Inter 配鎖定版登記一次,三套字型 × 兩種瀏覽器六種組合都通過;改之前的寫法同樣登記,換成 DejaVu Sans 就紅。CI 用 DejaVu Sans 是推得的:同一個工具列距離,CI 紀錄 357.92,本機 DejaVu Sans 358、Inter 367.98、Liberation Sans 382",
+        "2026-12-24 截字檢查核對時找到、一起補的三種:行事曆事件的時間放不下就換到看不見的下一行,被當成切字(時間跟標題同一列的,1440 寬 10 筆、1024 寬 4 筆;時間自己佔一列的,兩種寬度合計 16 筆);同一列有兩行長相相同時,標題新冒出的切字會被期限的登記蓋住;斷不開的長編號用寬字型登記、換窄字型變紅。scripts/tests/test-audit-consumer-a11y.mjs 的 --decision-table 走完整支檢查,--text-fit 用真的瀏覽器量 51 個樣本;故意弄壞量具 33 種都抓到。固定高度把整行裁光、只露出半截、整張卡片一個字都看不到的照樣紅",
+        "2026-12-24 截字檢查在行事曆 48 則範例 × 兩種寬度還報 14 處,用真滑鼠逐一滑過:9 處是自訂事件方塊的範例沒有帶提示(記在 BL-1048),4 處被打開的「+N」清單蓋住,1 處是檢查專用的範例自己先點過、移開再滑就有。元件自己畫的事件都有提示:「+N」清單裡被切的標題量 15 個、詳情開著時底下露出來的活動量 9 個,滑過全部看得到全文"
       ],
       "source": [
         {
@@ -50732,7 +50783,8 @@
         "scripts/lib/defense-inventory.mjs 的 defensePath、ciMachineMinutes、verdictsByJob、formatInventoryTable:弄壞了沒有測試會紅",
         "scripts/tests/gates/browser/test-visual-audit.mjs(88 題)只在夜間跑,PR 改壞判定函式要隔天才知道;run-nightly-harness-for-changes.mjs 明文不收這個名字,要先改那一條",
         "npm 發了、GitHub Release 沒建成:release:status 與 release:auto 看得到(scripts/tools/release-orchestrator.mjs:2882),每天的排程不比這件事;沒有人跑那兩支就沒有人知道",
-        "「焦點放到外面會被拉回對話框」只由 AI 面板示範頁的檢查順帶守著,一般對話框自己沒有一格"
+        "「焦點放到外面會被拉回對話框」只由 AI 面板示範頁的檢查順帶守著,一般對話框自己沒有一格",
+        "2026-12-24(從 BL-980 接過來):scripts/gates/browser/row-suffix-first-line-invariant.mjs 防的是「外層字級跟標籤不同時,開關偏 1.5px」,但量的範例外層字級都是 14/21,拿掉元件裡設字級的那一行也照綠。可以加一種自測:量的時候把外層改成 16/24,現在的元件照綠,拿掉那一行 6 處全紅(低 1.5px)"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -50760,7 +50812,8 @@
         "規則段判定紀錄 failure-class-registry.json 裡 I55 那一句寫死行號 3015,讀規格的那一行現在在 data-table-invariants.mjs:3021;拿掉行號,只留 I55",
         "resolveTagCommit 有兩份:scripts/tools/release-github-release.mjs:81、scripts/tools/release-npm-publish.mjs:65;scripts/verify-upgrade-evidence.mjs:74 匯入了沒用到的 REVIEWED_CONTROL_PLANE_UPDATE_ROUTE;scripts/tests/tools/test-agent-token-readback.mjs:1214 的 @cite-fixture 寫了兩次",
         "scripts/gates/browser/datepicker-typeable-open.mjs:5、:6 的規格引文整段照抄,規格改一個字就要跟著重判;改成引一句",
-        "2026-12-23 盤點:28 支測試的檔頭沒寫守什麼、17 個匯出只有測試在用,還沒逐個判;開工時重算"
+        "2026-12-23 盤點:28 支測試的檔頭沒寫守什麼、17 個匯出只有測試在用,還沒逐個判;開工時重算",
+        "2026-12-24(從 BL-980 接過來):還有 9 處註解或檢查訊息用舊名「網址註冊表 / URL 註冊表」指 AgentPanel 的 UrlRegistryDemo,改寫匯出名即可:scripts/gates/browser/toast-viewport-placement-invariant.mjs:33、241、505,scripts/gates/browser/layer-order-invariant.mjs:426,scripts/tests/test-overlay-mask-geometry.mjs:323,scripts/lib/clip-path-shape.mjs:18,packages/design-system/src/stories-helpers/scene/data-toolbar.tsx:8,scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs:30,packages/design-system/src/components/AgentPanel/agent-panel.tsx:206"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -52809,15 +52862,15 @@
     {
       "id": "BL-980",
       "oldIds": [],
-      "title": "範例收斂途中看到的小錯,元件的畫面與操作不受影響:還有 18 處(Email 欄那兩條已經修好:尾巴多一個空白、沒填時寫「格式不正確」)",
+      "title": "範例收斂途中看到的小錯都修好了:預設文字的標點、範例的說明與名稱、檢查裡找錯的位置、指到已經不在的範例的註解",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "small-leftovers-seen-while-pruning-stories",
       "valueGate": "recordOnly",
       "goalLink": {
         "none": "散在幾個元件的字句與註解;八塊量的是治理與檢查本身,沒有這個組成"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:都不影響使用;這一輪不改元件)",
+      "orderReason": "排 0.1.0-beta.168。使用者 2026-12-24 說「第一二件可以全速修一修」(登記在 BL-327),原本要排下一版",
       "suggestion": "下一次改到那個元件時順手修;預設文字的標點會出現在畫面上,改之前先看所有語言的寫法",
       "evidence": [
         "packages/design-system/src/components/FileUpload/file-upload.tsx:223 的預設文字用半形逗號「拖曳檔案到這裡,或點擊選取」,畫面上看得到;公開範例與其他元件用全形",
@@ -52840,9 +52893,24 @@
         "packages/design-system/src/components/LinkInput/link-input.tsx:36 的預設文字用半形逗號「請輸入網址,例如 acme.com」,畫面上看得到",
         "示範的帳號列按鈕,讀屏名稱寫死成「帳號與設定」,蓋掉畫面上看得到的人名:packages/design-system/src/components/Sidebar/sidebar.stories.tsx:107、packages/design-system/src/components/AppShell/_demo-helpers.tsx:134、packages/design-system/ds-canonical/templates/dashboard-app.tsx:118、apps/template/src/App.tsx:118。0.1.0-beta.167 就是這樣;有幾支檢查靠這個名稱找按鈕,要一起改",
         "2026-12-24 做完(1ecadda29):packages/design-system/src/components/Field/field.stories.tsx「建立新專案」的 Email 沒填就按建立,改寫「Email 必填」,跟旁邊的「專案名稱必填」一樣;form-validation-contract-invariant.mjs 的 T-create 多量沒填就送出,對照組 create-form-blank-email-says-format 會紅",
-        "2026-12-24 同一批 Email 欄再補一處(a75581182):沒填就送出,步驟引導「基本資料」、「編輯成員詳情」、「更新專案」三處原本報「格式不正確」,改報「必填」,跟「建立專案」同一種寫法。form-validation-contract 的 T-email 四處都多量「沒填就送出」,加三個弄壞會紅的對照"
+        "2026-12-24 同一批 Email 欄再補一處(a75581182):沒填就送出,步驟引導「基本資料」、「編輯成員詳情」、「更新專案」三處原本報「格式不正確」,改報「必填」,跟「建立專案」同一種寫法。form-validation-contract 的 T-email 四處都多量「沒填就送出」,加三個弄壞會紅的對照",
+        "2026-12-24 做完(1380e8673):畫面上看得到的中文預設字改用全形標點 —— FileUpload 的標題、Pagination 的筆數、LinkInput 的錯誤句,和同一種寫法的 DataTable「排序中無法拖曳」「排序中無法移動」兩句、TabsList 與 ChipGroup 選單鈕的「（共 N 個）」。規格、範例、檢查的比對字一起改。會紅:scripts/tools/i18n-labels-override-invariant.mjs 的 P-defaults、DT-defaults、F-type-mismatch、TB-defaults、CH-defaults 逐字比對,另加 FW-upload、FW-link、FW-table 三格與各自的弄壞對照;把六支元件換回改之前的內容,這八格都紅",
+        "2026-12-24 做完(1380e8673):file-upload.anatomy.stories.tsx 的「純 border-driven」「handler isBlocked guard」改成白話;link-input.anatomy.stories.tsx 的示意圖改用共用的 WideFigure。這裡原本寫「效果一樣」不準:原本的外框被捲動區裁掉一邊,改完四邊都看得到,跟其他結構頁一樣",
+        "2026-12-24 做完(9eec3658e):側欄帳號列按鈕的讀屏名稱改成以看得到的人名開頭(「Alan Chen,帳號與設定」「林雅婷,帳號與設定」),四處同一種寫法 —— packages/design-system/src/components/Sidebar/sidebar.stories.tsx、packages/design-system/src/components/AppShell/_demo-helpers.tsx、packages/design-system/ds-canonical/templates/dashboard-app.tsx、apps/template/src/App.tsx;規格補在 packages/design-system/src/components/Sidebar/sidebar.spec.md「A11y 預設」。scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs 加 S11:Tab 路上每一列的名稱以看得到的字開頭;拿改前的建置跑,三則有帳號列的範例各紅一條,對照組把名稱改回去也剛好紅三條",
+        "同一顆提交(9eec3658e):靠舊名稱找這顆按鈕的檢查一起改 —— scripts/gates/browser/sidebar-label-matches-header-invariant.mjs(範本;漏掉人名就找不到按鈕,拿改前的建置跑會紅)、scripts/gates/browser/pointer-focus-ring-inventory.mjs、scripts/tests/test-devmode-visual.mjs、scripts/lib/registry-install-runner.mjs。AccountMenu 只有頭像、沒有看得到的字,名稱照舊是「帳號與設定」。全庫 34 個自己寫名稱的可互動元素掃過,沒有別處蓋掉看得到的字",
+        "2026-12-24 做完(9eec3658e、642c6537c):apps/template/src/App.stories.tsx 與 apps/template/src/PrimaryHeaderApp.stories.tsx 的頁面說明各改成三句,寫什麼時候用這一種、要改哪裡,拿掉「SSOT 鐵律」「DS canonical」;原本多出來的用法都在 App.tsx、PrimaryHeaderApp.tsx 開頭的註解",
+        "2026-12-24 做完八處(05cadf2c6、94fff5c9c、7984b1375、33d029d0f、ffa75c749):SplitButton「選單基準」等選單靜止才讀數(原本讀到 171,靜止是 180);SplitButton「建立任務」說明補上「內容長再變寬」;TreeView 無障礙頁拿掉「尚未用螢幕閱讀器實測。」;FileItem 規格頁「色彩對照表」「尺寸對照表」的英文欄名與內部用語、OverflowIndicator 一格改白話;SegmentedControl 拿掉底層套件各版本的 role 差異;AgentPanel 範例名改成「邊問代理邊處理任務」,另一則拿掉「示意(假資料)」前綴;表單規格與範例輔助檔指到它的 4 行改寫匯出名 UrlRegistryDemo;TreeView、Tabs 兩處註解改指現在的位置。沒有新檢查:選單本身的位置與寬由 split-button-invariant 量(這次跑過,綠);範例畫面上印的那行讀數、各句說明沒有檢查守",
+        "2026-12-24 記追蹤(還沒做):還有 9 處註解或檢查訊息用舊名「網址註冊表 / URL 註冊表」指 AgentPanel 的 UrlRegistryDemo,改寫匯出名即可:scripts/gates/browser/toast-viewport-placement-invariant.mjs:33、241、505,scripts/gates/browser/layer-order-invariant.mjs:426,scripts/tests/test-overlay-mask-geometry.mjs:323,scripts/lib/clip-path-shape.mjs:18,packages/design-system/src/stories-helpers/scene/data-toolbar.tsx:8,scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs:30,packages/design-system/src/components/AgentPanel/agent-panel.tsx:206",
+        "2026-12-24 記追蹤(還沒做):packages/design-system/src/components/FileItem/file-item.anatomy.stories.tsx「尺寸對照表」寫的內距只適用一般表單(surface=form);上傳面板(upload-manager)的內距不同(file-item.spec.md「Padding」),表上沒有註明。這一版改字之前就這樣",
+        "2026-12-24 做完(b8562e4e3):scripts/gates/browser/steps-connector-geometry-invariant.mjs 的尺寸名改讀 `.document-label-mono`,紅的時候說得出 sm / md / lg;認不出尺寸就當沒量到。弄壞會紅:--selftest 加「垂直的線壓到 10px」,三個尺寸各自點名;把選擇器改回去,一般跑與自測都紅",
+        "2026-12-24 做完(b8562e4e3):scripts/gates/browser/row-suffix-first-line-invariant.mjs 改量公開的 Switch「搭配標籤」,下限 1 → 3;只供量測的「內建標籤與說明」刪掉。少量到的「有說明、關著」:實際按一下關掉再量,三顆的位置與高都沒變。弄壞會紅:--selftest 把控件往下推 3px;下限改成 4 時紅「只量到 3 個」",
+        "2026-12-24 做完(b8562e4e3):scripts/data/visual-assertions.json 的標準圖改拍公開的 Switch「搭配標籤」(switch-with-label.png),舊的 switch-states.png 與只供量測的「通知總開關」一起拿掉;新圖還沒拍,要由雲端固定的繪圖環境補一張",
+        "還沒做(2026-12-24 核對時看到,原本就有):scripts/gates/browser/row-suffix-first-line-invariant.mjs 防的是「外層字級跟標籤不同時,開關偏 1.5px」,但量的範例外層字級都是 14/21,拿掉元件裡設字級的那一行也照綠。可以加一種自測:量的時候把外層改成 16/24,現在的元件照綠,拿掉那一行 6 處全紅(低 1.5px)",
+        "2026-12-24 使用者說這一版就修,四台分著做完:範例與規格頁八處(05cadf2c6、94fff5c9c、7984b1375、33d029d0f)、檢查與標準圖三處(b8562e4e3)、預設文字的標點與結構頁五處(1380e8673)、帳號列的讀屏名稱與範本頁說明兩處(9eec3658e、642c6537c),18 處逐條對過都有修到",
+        "2026-12-24 上面標「還沒做」的 3 件是修的時候才看到的,改由 BL-1048、BL-943、BL-944 接,本項照樣結案"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-981",
@@ -56848,7 +56916,8 @@
       "evidence": [
         "2026-12-24:可搜尋的多選欄位(combobox-searchable.png)與表格的展開箭頭(datatable-nested-rows-expander-hover-state.png)元件沒變,說明字離元件近了,整塊往上移;GitHub 那一輪量到超過 0.5%,換圖工具就要一句「可以改」",
         "現有兩路都走不了:逐張核准一定要「可以改」;「已拍板的決定」那一路要求上一版到現在每一顆改到畫面的提交都列同一個編號(scripts/tools/apply-approved-baselines.mjs decisionScope)",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "2026-12-24:同一個缺口還有更大的一塊。規則寫「舊基準圖落後由 AI 逐張自查後自己換」(packages/design-system/ds-canonical/skills/propose-options/SKILL.md 決策頁第 5 點),工具卻沒有這一路:標準圖跟上一版重拍的結果不同時,只能靠使用者說「可以改」(scripts/gates/static/visual-approved-baselines.mjs beforeIsReference 的說明)。這一版有 58 張舊圖因此沒換(BL-1057)。加新的一路時要一起收「舊圖落後、AI 自查過」,並附得出自查證據:前後圖、來源的決定、範例的樣子與結構有沒有變"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -57305,7 +57374,9 @@
         "設計規格頁其他:章節順序跟標準不同的 8 頁、另加的章沒放最後的 13 則(anatomy-standard.md:7);Dialog :89、Field :173、FileUpload :156 把兩種密度的數值並列寫死;Tag :286 寫 h-5 / h-6、元件讀 --tag-height-*;PeoplePicker :143 說看得到載入提示、實際要一個人都沒有才出現;DescriptionList :102 少了規格說的「元件當值」;Menu 整頁側欄看不到、規格卻請人去查(menu-item.anatomy.stories.tsx:21);SegmentedControl :69 少了 xs 圖示 16px;TimePicker :88 拿掉了「焦點移到面板時欄位維持主色框線」;DatePicker :177 的預設提示字只對單日成立;DataTable :60 說「逐項切換」、有三項沒有開關;Pagination :79 的 NarrowLadder 排在無障礙前面;Switch :125 兩個開關按了不動",
         "範例頁:自訂控件接上 Field 的錯誤,離開過一次後每打一個字就重算(field.anatomy.stories.tsx:533);OverflowIndicator 使用指引把分頁與篩選說成收進「更多」,規格是橫向捲動(overflow-indicator.principles.stories.tsx:25);標題列總覽把關閉鈕放在內容裡,沒用 dismiss(header-canonical.stories.tsx:229);密度頁教 data-density,規格寫 data-layout-space(density.stories.tsx:62);帳號選單的英文介面開關漏了兩個字(account-menu.stories.tsx:62);item-anatomy.stories.tsx:1259 的樣本沒有淡底、:1441 選單不用寫 overlayTrigger;alert.spec.md:148 沒說實色底沒有邊框",
         "要先決定的兩處(側欄):使用者能新增、但永遠一層的清單,規格兩句給相反答案(sidebar.anatomy.stories.tsx:493,sidebar.spec.md「判斷規則」與「禁止事項」);Inbox 未讀用 high,徽章規格把未讀訊息列為 critical(sidebar.stories.tsx:540),要看這個 Inbox 是通知還是訊息",
-        "範例頁註解指錯章:alert.stories.tsx:24、avatar.stories.tsx:28"
+        "範例頁註解指錯章:alert.stories.tsx:24、avatar.stories.tsx:28",
+        "DS 範例「自訂事件方塊:工單編號與優先度」的標題放不下時被截斷,滑過去沒有完整標題(packages/design-system/src/components/Calendar/calendar.stories.tsx:1408;1440 寬量到 4 筆,0.1.0-beta.167 就這樣)。產品照抄會被截字檢查擋下來;建議範例改用 `<TruncatedText>`",
+        "2026-12-24(從 BL-980 接過來):packages/design-system/src/components/FileItem/file-item.anatomy.stories.tsx「尺寸對照表」寫的內距只適用一般表單(surface=form);上傳面板(upload-manager)的內距不同(file-item.spec.md「Padding」),表上沒有註明。這一版改字之前就這樣"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -57320,7 +57391,7 @@
       "goalLink": {
         "none": "公開元件的行為;八塊量的是治理與檢查本身,沒有這個組成"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:修好表格之前的 87a00f7c2 就是這樣,不是修 BL-1028 弄壞的;滑鼠操作不畫焦點框,看不到差別;表格那一種 BL-1028 這一版已修)",
+      "orderReason": "排 0.1.0-beta.168。使用者 2026-12-24 說「第一二件可以全速修一修」(登記在 BL-327),原本要排下一版",
       "suggestion": "樹:落在樹的停靠點那一列,清空時落在樹本身。產品自己組的清單:批次動作列不知道清單是哪一個,先決定由產品指定,還是由公開做法 focusAfterCollectionRemoval 在焦點停在批次動作列時也接手",
       "evidence": [
         "在瀏覽器裡實際操作,滑鼠按「移除」與「清除選取」:TreeView、勾選框加 ul 的清單,4 種都落在頁面最外層;87a00f7c2 與修好表格的 99fc78de2 都一樣",
@@ -57380,7 +57451,7 @@
       "goalLink": {
         "none": "公開元件的行為;八塊量的是治理與檢查本身,沒有這個組成"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:第一種在這一版動手前的 87a00f7c2 就是這樣,第二種在 a75581182 量到、更早的沒量;其他情形這一版已經補好;keyboard-model-canonical.md「關了之後焦點去哪」還沒寫到這兩種,核對的人判不擋)",
+      "orderReason": "排 0.1.0-beta.168。使用者 2026-12-24 說「第一二件可以全速修一修」(登記在 BL-327),原本要排下一版",
       "suggestion": "都在 lib/overlay-focus-return.ts 一處處理,用同一節現成的「它原來位置的下一站」接住:情境一,landingNear 往外找時連對話框也問「打開它的是哪一顆」(layerOpeners 已經記著,現在只問 Alert、批次動作列這種區塊);情境二,returnFocusFromDetachingLayer 在一般頁面沒有浮層可退時改問 landingNear;規則與 escape-and-focus-contract-invariant.mjs 的 F-opener-gone / F-alert-return 跟著改",
       "evidence": [
         "情境一:對話框裡的按鈕同一下關掉自己那個對話框、打開另一個,再關掉第二個 → 焦點在頁面最外層。核對 BL-1031 時找到,修前 87a00f7c2 與修後 27c396f1e 都一樣;ea75681b8 上按「完成」、滑鼠按「完成」、Esc、減少動態各量一次都在 body",
@@ -57450,6 +57521,189 @@
         "keyboard-model-canonical.md:同樣是「自己變停用」,一處寫去下一站、一處寫留在原處,分辨的那句藏在依據最後",
         "docs/figma-make-setup.md 還說 Dev Mode 只在這個庫裡;它早就隨套件出貨",
         "第二位沒看過的人讀完指出的四句:storybook-config 的 README「裡面留白」沒說是整列不出現還是沒有字;date-picker.spec.md「時只收起面板」少了主詞;只有日期的區間沒說選了開始那端有沒有先送一次;field.spec.md 沒說落在外層的名稱會不會被念到"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1056",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "in-progress",
+      "order": 194,
+      "rootCause": "calendar-detail-horizontal-labels",
+      "title": "行事曆詳情的就地編輯改成橫式(欄位名稱在左邊),名稱那一欄多寬由設計系統統一定、換語言也放得下;整件做完再整理一次規格",
+      "suggestion": "(1) 詳情的欄位改水平排;(2) 名稱那一欄:同一組的欄位等寬,照最長的那個名稱,由 FieldGroup 統一量,放不下就換行;最寬多少只寫在行事曆,由「編輯時日期與時間不被切掉」量出來 —— 使用者交給我們定,規格標【AI 推導】、附圖告知;產品裡沒寫 labelWidth 的水平欄位也會變成全組等寬,升版說明要寫;(3) 設計系統的檢查量中、英、日、德四種語言,產品另用自己的五種語言查一次:名稱看得完整、值那一欄不會被擠到難讀;(4) 做完整理:總帳、規格、檢查裡寫「垂直排」的都換成現在的決定,重複的收成一處",
+      "evidence": [
+        "2026-12-24 現況:詳情的欄位是垂直排(packages/design-system/src/components/Calendar/calendar-event-detail.tsx),依據是使用者 2026-11-25「我覺得可以改成垂直，但是開關對齊的問題無論什麼排列方式都要解決根本問題吧？」(calendar-decision-ledger.spec.md 的 FIELD-ORIENT(定))。這一則是比較新的決定,取代「垂直」那半句;「值要對齊」那半句照舊。檢查 calendar-month-invariant.mjs 的 DT-vertical 要跟著換",
+        "2026-12-24 同族查過,都沒有涵蓋這一件:BL-353(詳情挑欄位、起訖拆兩列,已結)、BL-1013(設定頁的欄位名稱放上面,已結;那是表單,這裡是大部分時間拿來看的詳情)"
+      ],
+      "source": [
+        {
+          "date": "2026-12-24",
+          "quote": "我覺得行事曆詳情的就地編輯要改成橫式，然後 label 你看要怎麼定比較好、比較符合我們ds一致的設計語言，會支援多語系，然後整個完成之後也要knowledge prune然後你看要怎麼分配機器資源，全速前進",
+          "ref": "session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T15:14:47.862Z(對話,整則;由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "單一元件的版面取捨;「一致的設計語言」已經是目標 G9,不另收"
+          }
+        },
+        {
+          "date": "2026-12-24",
+          "quote": "這有哪邊不是原本ds定義的？共用規則的部分要加什麼？標籤不會變點點點是ds定義的嗎？標籤最多佔寬是四成的依據又是？",
+          "ref": "session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T15:31:35.053Z(對話,整則,附截圖;由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "問這一次的規則憑什麼;「沒有明確需求就不自己推導」已經是目標 G16,不另收"
+          }
+        }
+      ],
+      "orderReason": "排 0.1.0-beta.168。使用者 2026-12-24 說「全速前進」(本項 source[0]),跟這一版一起出",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "我覺得行事曆詳情的就地編輯要改成橫式，然後 label 你看要怎麼定比較好、比較符合我們ds一致的設計語言，會支援多語系，然後整個完成之後也要knowledge prune然後你看要怎麼分配機器資源，全速前進",
+          "state": "split",
+          "parts": [
+            {
+              "text": "我覺得行事曆詳情的就地編輯要改成橫式",
+              "state": "open",
+              "reason": "「我覺得行事曆詳情的就地編輯要改成橫式」:接手 BL-1056(本項):詳情的欄位改水平排"
+            },
+            {
+              "text": "然後 label 你看要怎麼定比較好、比較符合我們ds一致的設計語言",
+              "state": "open",
+              "reason": "「然後 label 你看要怎麼定比較好、比較符合我們ds一致的設計語言」:接手 BL-1056(本項):名稱那一欄同組等寬、照最長的名稱,標【AI 推導】並附圖告知"
+            },
+            {
+              "text": "會支援多語系",
+              "state": "open",
+              "reason": "「會支援多語系」:接手 BL-1056(本項):設計系統的檢查量中、英、日、德四種,產品另用自己的五種語言查一次"
+            },
+            {
+              "text": "然後整個完成之後也要knowledge prune",
+              "state": "open",
+              "reason": "「然後整個完成之後也要knowledge prune」:接手 BL-1056(本項):做完整理總帳、規格與檢查裡過時的「垂直排」"
+            },
+            {
+              "text": "然後你看要怎麼分配機器資源，全速前進",
+              "state": "open",
+              "reason": "「然後你看要怎麼分配機器資源，全速前進」:接手 BL-1056(本項):分工由協調者排,跟這一版一起出"
+            }
+          ]
+        },
+        {
+          "source": 1,
+          "sentence": "這有哪邊不是原本ds定義的？",
+          "state": "open",
+          "reason": "「這有哪邊不是原本ds定義的？」:接手 BL-1056(本項):原本就有的規則是:一組水平的欄位,名稱那一欄要等寬(field.spec.md「硬規則」)。這次才加的要在規格裡分清楚,標【AI 推導】"
+        },
+        {
+          "source": 1,
+          "sentence": "共用規則的部分要加什麼？",
+          "state": "open",
+          "reason": "「共用規則的部分要加什麼？」:接手 BL-1056(本項):只加兩條:沒寫 labelWidth 時,同一組自動等寬、等於最長的名稱;欄位怎麼排由組往下帶"
+        },
+        {
+          "source": 1,
+          "sentence": "標籤不會變點點點是ds定義的嗎？",
+          "state": "open",
+          "reason": "「標籤不會變點點點是ds定義的嗎？」:接手 BL-1056(本項):是。field.spec.md 的標籤那一行寫的就是「標籤(可換行)」,太長會換行,不會截成刪節號"
+        },
+        {
+          "source": 1,
+          "sentence": "標籤最多佔寬是四成的依據又是？",
+          "state": "open",
+          "reason": "「標籤最多佔寬是四成的依據又是？」:接手 BL-1056(本項):沒有依據,是協調者估的,已經撤掉。上限只寫在行事曆自己的規格,由「編輯時日期與時間不被切掉」量出來,標【AI 推導】"
+        }
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1057",
+      "oldIds": [],
+      "title": "比對用的標準圖有 58 張比現在的畫面舊,檢查卻一直是綠的:門檻看整張圖的百分比,小元件整個換掉也不到 0.5%",
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "visual-baseline-budget-blind-to-small-components",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.169,排在前面做。延後理由(分診不符):① 不符:標準圖只給自動比對用、不出貨,前後圖看過,產品的畫面沒有壞;② 不符:檢查現在是綠的,沒有東西因此變壞;③ 不符:沒有使用者的話要求這一件",
+      "suggestion": "依序做:① 先做 BL-1033,換圖工具多收「舊圖落後、AI 自查過」這一路;② 換掉證據列的那幾張。多數是範例換了內容,不全符合「範例的樣子與結構都沒變」,不符合的照規則放上給使用者看的頁面;③ 比圖的門檻除了整張的百分比,加看「最大的一塊連續差異」,弄壞對照要有一個小元件整個換掉、佔整張不到 0.5% 的例子,改前綠、改後紅",
+      "evidence": [
+        "2026-12-24 量法:同一台雲端機器把 165 張全部重拍(Visual Regression run 51611207577),跟標準圖資料夾逐像素比。沒列在這裡的每一張一個像素都沒差,所以差別都是真的、不是機器造成的。58 張有差,最大的 linkinput-basic 0.49%,都低於門檻 0.5%(PIXEL_DIFF_PCT_BUDGET,scripts/lib/visual-audit-exit-policy.mjs),所以一直是綠的",
+        "2026-12-24 看得出差別的每一張都看過前後放大圖:畫面沒有壞(沒有字疊在一起、被切掉或跑位),是標準圖沒跟上。同一天重拍寫入的那批,只挑了超過門檻的張數,低於門檻的沒有列給人看",
+        "範例自己換了內容(範例合併與照規格修正),33 張:datepicker-show-time-range、linkinput-basic、overflowindicator-combobox-tag-overflow、coachmark-tips-multistep、item-anatomy-icon-action-decision、sortablelist-project-views、sortablelist-with-end-content、sortablelist-board-columns、empty-search-no-results、info-tooltip-section-heading、breadcrumb-default、tooltip-default、selectmenu-single-select、header-with-tabs、hovercard-person-profile-card、tabs-default、header-with-tabs-overflow-menu、header-with-tabs-overflow-scroll、fileviewer-jira、calendar-event-team、fileviewer-figma、fileupload-resume-upload、fileviewer-gmail、accordion-faq、checkbox-states、timepicker-modes、circularprogress-default、separator-horizontal、progressbar-default、descriptionlist-user-profile、treeview-file-browser、dialog-destructive、contextmenu-table-rows",
+        "文件樣式與範例排版(BL-828),10 張:info-tooltip-metric-label-hover、button-icon-only、datatable-nested-rows-expander-hover-state、button-dismiss-hover-state、combobox-searchable、select-modes、numberinput-modes、timepicker-meeting、carousel-gallery、rating-in-field",
+        "狀態圖示改成實心(BL-993),4 張:alert-corner-action-group(範例從黃色警告換成藍色通知、句子換了;圖示變實心)、alert-with-description(標題與說明換了;圖示變實心)、fileitem-compact(檔名與錯誤說明換了;失敗、成功的圖示變實心)、notice-deployment(句子換了;圖示變實心)",
+        "檔案種類圖示(BL-986)與傳完的檔案改靜態樣式(BL-878),3 張:fileitem-hover-swap(檔名第一個字換成檔案種類圖示;失敗、成功的圖示變實心)、fileviewer-open-snapshot(左上角的檔案圖示換成圖片檔的圖示)、fileupload-remove-hover-state(傳完的檔案不再有綠色進度條與勾,改成灰底)",
+        "差別太小或只差 1px 以內,沒有追是哪一顆造成的,8 張:sidebar-icon-collapse--dark、sidebar-icon-collapse、appshell-overview、button-tooltip-visible、carousel-hero、sheet-open-snapshot、skeleton-document-loading、textarea-default。其中 sidebar-icon-collapse 深淺兩張跟 0.1.0-beta.167 拍出來一樣,是更早就舊了",
+        "2026-12-24 試算新判準:把相鄰的差異併成一塊,看得出差別的每一張,最大的一塊都有 189 像素以上;沒變的圖每一張都是 0。門檻訂在兩者中間就抓得到,小元件整個換掉也會紅"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1058",
+      "oldIds": [],
+      "title": "表單驗證契約那支檢查,分支請求上的第一格用到上限的八成二,機器慢兩成就會被切掉",
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "rootCause": "ci-form-validation-shard-near-limit",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 不符:跟產品的畫面與操作無關;② 不符:這一版每次都在上限內跑完;③ 不符:沒有使用者的話要求這一件",
+      "suggestion": "先把弄壞對照從同時跑 4 個改成 8 個(scripts/gates/browser/form-validation-contract-invariant.mjs 的預設,讀法改用 scripts/lib/browser-lanes.mjs 的 lanesFromArgs);片數、弄壞對照、判準都不動。改法寫好了,還沒完整跑過一次:要先跑完夜間那支與分支請求兩格,再決定夜間單支上限要不要降回來。之後弄壞對照又變多、還是裝不下,才照 .github/workflows/ci.yml 那一格寫的「不夠就再拆平行格,不調高」多分一片",
+      "evidence": [
+        "2026-12-24 run 51604497777:a 格(job 159502141407)從 14:46:19Z 跑到 15:06:47Z,20 分 28 秒,是 25 分上限的八成二;其中檢查本身 1,164 秒。機器慢兩成就會被切掉,紅的不是產品",
+        "2026-12-24 同一支在夜間已經碰到:上限 20 分,被切掉一次(run 51604487385 browser-11),時限先照實測改成 32 分",
+        "2026-12-24 為什麼變慢:弄壞對照從 66 個(c01e6152c)變成 79 個(4b1cdabd2),第 0 片從 34 趟變成 41 趟、同時跑 4 個要排 11 輪。逐個記時 80 趟,每趟 104–126 秒,沒有哪一個特別久,也沒有卡住的",
+        "2026-12-24 一趟約 103 秒裡 86% 在等版面與焦點靜止(版面 433 次共 79 秒、焦點 102 次共 10 秒);每次都接在一個動作後面,拿掉就是放寬判準",
+        "2026-12-24 4 核的機器同時跑 8 個:處理器用兩成,每趟 110–112 秒;同一批同時跑 4 個時是 106–107 秒。照逐趟用時排,第 0 片從 19.2 分降到 11.0 分(排出來的,不是跑完量到的)"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1059",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "行事曆同一個時間有兩種說法:單一時刻寫「下午9:00」,一段時間寫「晚上9:00至10:00」",
+      "rootCause": "calendar-zh-tw-format-vs-formatrange-day-period",
+      "goalLink": {
+        "none": "產品功能的小缺口;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "orderReason": "排 0.1.0-beta.169(協調者 2026-12-24 判定;價值閘 recordOnly:時間沒有寫錯,只是同一頁說法不一致,而且原本就這樣)。改法牽涉各語言的區間字,不趕這一版",
+      "suggestion": "區間的起、訖兩端都跟單一時刻用同一個說法。集中在 calendar-formatters.ts 的 formatRangeText 處理,不逐個畫面補;DatePicker 選填的區間合併走 range-format.ts,同一個來源,一起看。其他語言的區間字(例如英文把 PM 合併到最後)要維持原樣",
+      "evidence": [
+        "根因是語言資料本身,不是 DS 寫的字。繁體中文 Intl.DateTimeFormat('zh-TW', { hour: 'numeric', minute: '2-digit' }) 對 21:00:format() 回「下午9:00」,formatRange() 到 22:00 回「晚上9:00至10:00」(2026-12-24 用 Node 24、ICU 78.2 量)",
+        "凌晨也一樣:2:00 的 format() 回「上午2:00」,formatRange() 到 3:00 回「凌晨2:00至3:00」。上午 9:00、下午 2:00 兩種寫法一致;zh-CN、ja-JP、ko-KR、en-US、de-DE 同樣的時刻沒有這個分歧",
+        "畫面上看得到:設計規格頁 calendar-設計規格--late-night-short-events,短的事件「發版檢討」寫「下午11:00」,一小時的「週末巡檢」寫「晚上9:00至10:00」;同一個「發版檢討」讀屏念「晚上11:00至11:30」(4b1cdabd2 之上的建置,瀏覽器裡讀回)",
+        "來源:packages/design-system/src/components/Calendar/calendar-formatters.ts:37 有 formatRange 就直接用它的字;calendar.tsx:554 起訖相同才改用 format()"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1060",
+      "oldIds": [],
+      "title": "其餘的中文預設字還有半形標點:畫面上看得到的剩 Chat 三句,只有讀屏念的 34 行",
+      "kind": "engineering",
+      "status": "open",
+      "rootCause": "default-text-half-width-punctuation",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "none": "元件預設字的標點;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:途中新發現,多半畫面上看不到,改名會動到三十幾支檢查與產品測試;Chat 的三句等畫面解凍)",
+      "suggestion": "逗號、冒號、括號、問號改全形,數字與日期不動,英文、日文、德文照各自的寫法。Chat 的三句等畫面解凍,只換標點不換字。改了要寫升版說明:產品用讀屏名稱找元素的測試會受影響",
+      "evidence": [
+        "範圍是 AI 推導,不是使用者要求:BL-980 只點名上傳區、分頁列、網址欄;同一種寫法全庫查過,表格、頁籤、篩選條那幾句已跟著改,引導卡的「第 1 步,共 3 步」與 Steps 的同一句這一版另一包改,剩下的列在這裡(行號對 1380e8673)",
+        "畫面上看得到 3 句(Chat,畫面凍結中):packages/design-system/src/components/AgentPanel/agent-panel.tsx:942 刪除確認的「?」、:1693「(建議)」、:1721「(選填)」。比對字在 agent-decision-card-validation-invariant.mjs、agent-decision-card-clear-invariant.mjs、i18n-labels-override-invariant.mjs;規格是 agent-decision-card.spec.md",
+        "只有讀屏念的 34 行:AgentPanel/agent-panel.tsx:1189、1719;LinkInput/link-input.tsx:76;Calendar/calendar-props.tsx:268、270、272、277、279、304、315、316、317、320、321、322;Carousel/carousel.tsx:258;DataTable/data-table.tsx:275;DataTable/lib/sort-cycle.ts:138;DateGrid/date-grid.tsx:202、203;Field/field-count.tsx:92、93;FileViewer/file-viewer.tsx:926;Rating/rating.tsx:111;Slider/slider.tsx:109;TreeView/tree-view.tsx:220、232;lib/drag-announcements.ts:168、169、181、184、185、186、187",
+        "改之前先用每一句的字搜 scripts/:scripts/gates/browser 有 30 支檔出現這些字的片段,要逐一看是不是比對字"
       ],
       "verifiedAt": "2f991b841"
     }
@@ -60612,6 +60866,20 @@
         "notTaken": "這一版發版的決定與催促,不是新的長期目標"
       },
       "reason": "發版同意(由 release:consent 收據記錄);前半是催進度。檢查照跑、全過才發,未另開工作"
+    },
+    {
+      "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+      "at": "2026-12-24T14:45:45.694Z",
+      "quote": "你幫我開一個子session，我沒有要改東西，就是單純好奇這個事件詳情的就地編輯改成橫式的話，這個事件詳情會長怎樣可以生一個圖片給我看看",
+      "goal": false,
+      "reason": "好奇事件詳情改成橫式會長怎樣,只要示意圖,使用者自己寫明沒有要改東西。示意圖已給;同一天 15:14Z 另一則才定要改,登記在 BL-1056"
+    },
+    {
+      "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+      "at": "2026-12-24T14:51:32.588Z",
+      "quote": "有什麼要我決定的嗎",
+      "goal": false,
+      "reason": "問句:問現在有沒有要決定的事。協調者當場回現在沒有,推完這一版再一次問。沒有新的待辦"
     }
   ]
 }
