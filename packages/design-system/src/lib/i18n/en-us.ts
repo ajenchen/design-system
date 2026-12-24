@@ -479,7 +479,6 @@ export const EN_US_LABELS = {
     detailsHeading: 'Details',
     dialogTitle: (fileName) => `File viewer: ${fileName}`,
     download: 'Download file',
-    extensionFallback: 'File',
     fileInfoHeading: 'File info',
     fileNameLabel: 'File name',
     fileSizeLabel: 'Size',

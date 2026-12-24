@@ -57,7 +57,7 @@ export const Overview: Story = {
                 ['status', "'uploading' | 'completed' | 'error'", '—', '上傳狀態(不傳=已上傳靜態)'],
                 ['progress', 'number', '0', '範圍 0 到 100。完成時固定為 100。'],
                 ['description', 'ReactNode', '—', '豐富樣式皆可顯示，緊湊樣式僅在失敗時顯示。'],
-                ['thumbnailSrc', 'string', '—', '豐富樣式的縮圖網址。沒有提供或載入失敗時，顯示檔名第一個字。'],
+                ['thumbnailSrc', 'string', '—', '豐富樣式的縮圖網址。沒有提供或載入失敗時，顯示代表那種檔案的圖示。'],
                 ['actions', 'ReactNode', '—', '列尾操作，例如取消或移除。'],
                 ['onDownload', '() => void', '—', '完成時，移入指標或聚焦後可下載。'],
                 ['onRetry', '() => void', '—', '失敗時，移入指標或聚焦後可重試。'],
@@ -187,7 +187,7 @@ export const SizeMatrix: Story = {
               </tr>
             </thead>
             <tbody>
-              <tr><Td>Prefix</Td><Td mono>Paperclip 16px(fg-muted)</Td><Td mono>Avatar 48px square(縮圖或 fallback)</Td></tr>
+              <tr><Td>Prefix</Td><Td mono>Paperclip 16px(fg-muted)</Td><Td mono>Avatar 48px square(縮圖,或 28px 檔案圖示)</Td></tr>
               <tr><Td>Row 高度(無 bar)</Td><Td mono>px-3 py-2(content 1lh)</Td><Td mono>content col minHeight 48(avatar)+ py-3</Td></tr>
               <tr><Td>Typography</Td><Td mono>text-body leading-compact(掃描模式)</Td><Td mono>text-body leading-compact(掃描模式;兩 mode 統一 scanning)</Td></tr>
               <tr><Td>Description</Td><Td>僅 error 才顯示</Td><Td>任何場景都可顯示</Td></tr>

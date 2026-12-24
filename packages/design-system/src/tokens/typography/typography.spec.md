@@ -47,7 +47,7 @@ Typography 由三個獨立維度組成，分開疊加：
 
 **小字的限制**（2026-07-17）：
 
-- `text-footnote`（10px）只給**非必要的附帶資訊**（法律細字、來源標注）；正式元件只有 FileViewer 膠卷縮圖的副檔名字樣用它。**使用者需理解才能操作的資訊禁止只靠 10px**。
+- `text-footnote`（10px）只給**非必要的附帶資訊**（法律細字、來源標注）；正式元件目前沒有地方用它。**使用者需理解才能操作的資訊禁止只靠 10px**。
 - 兩處登記過的例外不走 `text-footnote`、直接寫 `text-[10px]`:數字徽章（`../../components/Badge/badge.spec.md`「字體例外」）與小尺寸「+N」圓（`../../components/OverflowIndicator/overflow-indicator.spec.md`「尺寸」）。
 - 說明頁的標籤與附註用 `text-caption`（下方「文件樣式」），不用 10px。
 - 任何 ≤12px 的用途,上線前要驗放大到 200%（WCAG 1.4.4）不裁切。
@@ -233,6 +233,5 @@ Material 3 也是每個字級角色各有一個字距([來源](https://github.co
 
 - `agent-panel.spec.md`
 - `empty.spec.md`
-- `file-viewer.spec.md`
 - `layoutSpace.spec.md`
 - `popover.spec.md`

@@ -418,7 +418,6 @@ export interface I18nLabelCatalog {
     detailsHeading: string
     dialogTitle: (fileName: string) => string
     download: string
-    extensionFallback: string
     fileInfoHeading: string
     fileNameLabel: string
     fileSizeLabel: string

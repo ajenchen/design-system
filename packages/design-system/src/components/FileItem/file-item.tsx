@@ -9,6 +9,7 @@ import { RESULT_STATUS_ICON } from './file-item-status'
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { fileTypeIcon } from '@/design-system/lib/file-type-icon'
 
 /** 整列 onClick 略過的點擊:列裡的按鈕 / 連結(hover-swap 鈕、鍵盤用的透明主動作鈕)與 `actions` 那一層(2026-12-04 BL-214,取代各自擋冒泡) */
 const FILE_ITEM_OWN_CLICK = 'button, a[href], [data-file-item-actions]'
@@ -26,7 +27,7 @@ const FILE_ITEM_OWN_CLICK = 'button, a[href], [data-file-item-actions]'
  *   description 只有 error 才顯示。
  *   bar 跟文字左邊對齊（在 icon 右邊的 column 內）。
  *
- * rich: Avatar 48px square 在左（顯示檔案內容縮圖）。右側 content + bar。
+ * rich: Avatar 48px square 在左（顯示檔案內容縮圖;沒有縮圖或載入失敗 → 那種檔案的圖示,不寫字）。右側 content + bar。
  *   多行 description（size / status message）。
  *   有 bar → justify-between（bar 底部對齊 avatar;item-anatomy.spec.md「前綴比兩行字高」那一節的例外,file-item.spec.md「Rich Avatar 對齊的明文例外」）
  *   無 bar → justify-center（文字垂直置中對齊 avatar;item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」:48 縮圖比兩行字高）
@@ -420,7 +421,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           {...props}
         >
           {keyboardPrimaryAction}
-          <Avatar src={thumbnailSrc} alt={name} size={AVATAR_SIZE} shape="square" className="shrink-0" />
+          <Avatar src={thumbnailSrc} icon={fileTypeIcon(name)} alt={name} size={AVATAR_SIZE} shape="square" className="shrink-0" />
           {/* Rich layout invariant(2026-04-23 user 校準):
               - content col minHeight = AVATAR_SIZE(48),確保 1-line desc 時內容 ≥ avatar 高
               - `justify-between`(有 bar)/`justify-center`(無 bar):

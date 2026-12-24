@@ -12,8 +12,6 @@ import {
   ChevronDown,
   Plus,
   Minus,
-  File as FileIcon,
-  FileText,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { OVERLAY_SIDE_OFFSET } from '@/design-system/tokens/elevation/overlay-geometry'
@@ -56,6 +54,7 @@ import type {
 } from './file-viewer-types'
 import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { HIDE_AT_END_UNLESS_KEYBOARD } from "@/design-system/lib/focusable-disabled"
+import { fileTypeIcon } from "@/design-system/lib/file-type-icon"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { escapeLayerProps, isEscapeForControl, withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { pressLandedInDom } from "@/design-system/lib/pointer-press"
@@ -121,7 +120,7 @@ const FileNotice: React.FC<Pick<FileRendererProps, 'file' | 'onCapabilitiesChang
         placement="framed"
         className="p-8"
         data-file-content=""
-        icon={FileText}
+        icon={fileTypeIcon(file.name)}
         title={file.name}
         description={description}
       />
@@ -443,6 +442,7 @@ const Toolbar: React.FC<ToolbarProps> = ({
   onClose,
   labels,
 }) => {
+  const TypeIcon = fileTypeIcon(file.name)
   return (
     <ChromeHeader
       // Density:繼承 page(2026-06-15 canonical)。原 lockDensity="lg" 只鎖在 header、沒鎖 body →
@@ -458,11 +458,11 @@ const Toolbar: React.FC<ToolbarProps> = ({
         'bg-surface-raised',
       )}
     >
-      {/* 檔名(左,佔據可用寬度,ellipsis)—— file-type icon 代表檔名的意象(這是什麼檔),
+      {/* 檔名(左,佔據可用寬度,ellipsis)—— file-type icon 代表檔名的意象(這是什麼檔;跟底部縮圖、看不到內容時同一份對照),
           對齊 item-anatomy.spec.md「Icon 色彩原則」(icon 代表內容 = 與 label 同色):icon 走 text-foreground
           不走 text-fg-muted(後者是裝飾性 / 輔助 icon 的色階) */}
       <div className="flex items-center gap-2 min-w-0 flex-1">
-        <FileIcon size={16} className="text-foreground shrink-0" aria-hidden />
+        <TypeIcon size={16} className="text-foreground shrink-0" aria-hidden />
         {/* 檔名截斷才出 DS Tooltip 補全(同 DialogTitle;truncated-text.spec.md 單一 SSOT)。
             2026-10-28 前用瀏覽器原生 title 屬性:灰色系統小框、樣式不是 DS Tooltip。
             display="block":外層是 flex 項目,inline span 量不到 clientWidth(同 dialog.tsx DialogTitle 的理由) */}
@@ -668,11 +668,12 @@ interface FilmstripProps {
   files: FileInfo[]
   activeIndex: number
   onSelect: (index: number) => void
-  labels: Pick<Required<FileViewerLabels>, 'filmstripLabel' | 'scrollLeft' | 'scrollRight' | 'extensionFallback' | 'imageLoadFailedNoDownload'>
+  labels: Pick<Required<FileViewerLabels>, 'filmstripLabel' | 'scrollLeft' | 'scrollRight' | 'imageLoadFailedNoDownload'>
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const THUMB_SIZE = 64 // px, 固定
+const THUMB_ICON_SIZE = 38 // px;64 × 0.6 取偶數,跟頭像放圖示同一個比例(uiSize.spec.md「Icon 尺寸 Tier」FileViewer thumb 那一列)
 
 // React.memo(2026-07-06 D3):wheel-zoom 每 tick(trackpad 60Hz+)setZoom → shell 全 chrome
 // re-render,Filmstrip(N thumbs × cn + buildFadeMask)是最貴的無關 subtree。props 已全穩定
@@ -701,8 +702,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
       className={cn(
         // Chrome — bg-surface-raised 同 Toolbar / InfoPanel(token semantic「遮蓋型浮層」)
         'relative shrink-0 h-24 bg-surface-raised border-t border-divider',
-        // 補 pt-px:置中格 = 96 − 上框線 1 − 1 = 94(偶數),64 的縮圖上緣落在整數像素(17)。不補時置中格 95、上緣 16.5 ——
-        // 影像縮圖 Chrome 吸到整數看不出差,非影像縮圖(圖示 + 副檔名)的內容比框高 1px(BL-647 實量)。置中格取偶數同 chrome-header.tsx(BL-634);
+        // 補 pt-px:置中格 = 96 − 上框線 1 − 1 = 94(偶數),64 的縮圖上緣落在整數像素(17)。不補時置中格 95、上緣 16.5(BL-647)。置中格取偶數同 chrome-header.tsx(BL-634);
         // 頁首補在框線對面,這裡補在同一邊、縮圖框留在改前畫出來的位置(file-viewer.spec.md「Filmstrip 規則」:以看得到的區域置中、取偶數)
         'pt-px',
         // 左右 loose 不放這一層:捲動區、箭頭(left-0 / right-0)與淡出遮罩都要貼縮圖列左右邊,loose 放進捲動內容(下面的內層群組),
@@ -741,7 +741,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
         {files.map((file, i) => {
           const active = i === activeIndex
           const isImage = canRenderImage(file)
-          const ext = file.name.split('.').pop()?.toUpperCase() ?? labels.extensionFallback
+          const TypeIcon = fileTypeIcon(file.name)
           const failed = failedUrls.has(file.url)
           return (
             <button
@@ -753,7 +753,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
               onClick={() => onSelect(i)}
               className={cn(
                 // 底色不掛在按鈕上:`bg-muted` 是「靜態非互動 surface」(color.spec.md「能不能當可互動元素的靜止底」:
-                // `--muted` 不可以),縮圖鈕是可點的;它只當**佔位層**(沒有預覽圖時的檔案圖示 + 副檔名)的底,
+                // `--muted` 不可以),縮圖鈕是可點的;它只當**佔位層**(沒有預覽圖時的檔案圖示)的底,
                 // 有圖時圖填滿整格、看不到底(待辦總帳 A9③,2026-09-29;畫面不變)。
                 'shrink-0 rounded-md overflow-hidden',
                 // 2026-09-07 C14:選中與鍵盤焦點原本都是 `ring-2` + `--ring: var(--primary)`
@@ -779,7 +779,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
               style={{ width: THUMB_SIZE, height: THUMB_SIZE }}
             >
               <AspectRatio ratio={1} className="w-full h-full">
-                {/* 不是圖片、或圖片載入失敗 → 同一個圖示 + 副檔名(file-viewer.spec.md「Filmstrip 規則」) */}
+                {/* 不是圖片、或圖片載入失敗 → 那種檔案的圖示,不寫字(file-viewer.spec.md「Filmstrip 規則」) */}
                 {isImage && !failed ? (
                   <img
                     key={file.url}
@@ -791,9 +791,8 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
                     onError={() => setFailedUrls((urls) => new Set(urls).add(file.url))}
                   />
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center gap-0.5 bg-muted">
-                    <FileText size={20} className="text-fg-muted" aria-hidden />
-                    <span className="text-footnote text-fg-muted font-medium">{ext}</span>
+                  <div className="w-full h-full flex items-center justify-center bg-muted">
+                    <TypeIcon size={THUMB_ICON_SIZE} className="text-foreground" aria-hidden />
                   </div>
                 )}
               </AspectRatio>
@@ -877,8 +876,6 @@ export interface FileViewerLabels {
   fileTypeLabel?: string
   /** InfoPanel 檔案資訊「大小」列 */
   fileSizeLabel?: string
-  /** 縮圖佔位層讀不到副檔名時顯示的字 */
-  extensionFallback?: string
   /** 檢視器對話框的讀屏標題(視覺隱藏);參數 = 目前檔名 */
   dialogTitle?: (fileName: string) => string
 }
@@ -914,7 +911,6 @@ const DEFAULT_LABELS: Required<FileViewerLabels> = {
   fileNameLabel: '檔名',
   fileTypeLabel: '類型',
   fileSizeLabel: '大小',
-  extensionFallback: '檔',
   dialogTitle: (fileName) => `檔案檢視器:${fileName}`,
 }
 

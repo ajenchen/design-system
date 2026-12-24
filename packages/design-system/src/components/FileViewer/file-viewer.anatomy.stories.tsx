@@ -287,7 +287,7 @@ export const ColorMatrix: Story = {
                   <Td>
                     <TokenCell token="--fg-muted" display="text-fg-muted" />
                   </Td>
-                  <Td>非圖片檔案的縮圖以圖示和副檔名表示。</Td>
+                  <Td>縮圖列裡沒有預覽圖的檔案，用代表那種檔案的圖示。</Td>
                 </tr>
                 <tr>
                   <Td>目前縮圖</Td>
@@ -361,6 +361,11 @@ export const SizeMatrix: Story = {
                 <Td>單張縮圖</Td>
                 <Td mono>64×64 px</Td>
                 <Td>超出寬度時可水平捲動。</Td>
+              </tr>
+              <tr>
+                <Td>縮圖裡的檔案圖示</Td>
+                <Td mono>38 px</Td>
+                <Td>沒有預覽圖時才出現。</Td>
               </tr>
               <tr>
                 <Td>縮圖間距</Td>
