@@ -1483,7 +1483,7 @@ async function main() {
     }
     if (!SELFTEST) {
       if (v.failures.length) { console.log(`\n✗ ${v.failures.length} 列不符(族:${[...new Set(v.failures.map((f) => f.family))].join(' / ')})`); return 1 }
-      console.log(`\n✓ 可搜尋欄位的按鍵與值顯示:${ROWS.length} 列全符合(K1 / K1b Backspace 與播報 / K2 清空後反白 / X 一鍵清空 × / C 開著點欄位 / I 打開時搜尋圖示 / K3 欄位本身打字 / F1 收起後焦點 / K4 值讓位給關鍵字、讓位不改欄寬 / K7 單選依內容寬打開不變寬 / D 設計規格頁寫到 K1 / F3 空值提示字放得下、換行不多一列、頭像堆疊依內容寬畫全、換行空值提示字同高)`)
+      console.log(`\n✓ 可搜尋欄位的按鍵與值顯示:${ROWS.length} 列全符合(K1 / K1b Backspace 與播報 / K2 清空後反白 / X 一鍵清空 × / C 開著點欄位 / I 打開時搜尋圖示 / K3 欄位本身打字 / F1 收起後焦點 / K4 值讓位給關鍵字、讓位不改欄寬 / K7 單選依內容寬打開不變寬 / L 停用而已選的那一項拿不掉 / D 設計規格頁寫到 K1 / F3 空值提示字放得下、換行不多一列、頭像堆疊依內容寬畫全、換行空值提示字同高)`)
       return 0
     }
     if (v.failures.length) { console.error(`❌ selftest FAIL:沒動頁面時就紅了(先修產品,對照組才有意義)`); return 1 }
