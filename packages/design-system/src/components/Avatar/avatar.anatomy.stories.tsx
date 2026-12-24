@@ -142,7 +142,7 @@ export const Overview = {
                 ['solid', 'boolean', 'false', '深底。色相的底用色階 6，yellow、amber、lime 配深字，其餘色相配白字；neutral 的底用 --color-neutral-9，文字用 --inverse-fg'],
                 ['status', "'online' | 'busy' | 'do-not-disturb' | 'away' | 'offline'", '—', '在線狀態點（presence），顯示在右下角；五種狀態各一個形狀（綠底白勾 / 實心 / 忙碌色加白橫槓 / 黃底深色時鐘 / 灰色空心圈加叉）；可與 badgeCount（右上）並存'],
                 ['badgeCount', 'number', '—', '未讀 / 通知計數 badge，顯示在右上角（消費 Badge critical，>99 顯示 99+）；可與 status（右下）並存'],
-                ['hoverCard', 'ReactNode', '—', 'hover 時彈出的內容（如 ProfileCard），person avatar 預設必帶'],
+                ['hoverCard', 'ReactNode', '—', '滑過時彈出的內容（如 ProfileCard）。人員頭像都要傳，元件不會自己帶'],
                 ['stacked', 'boolean', 'false', '放在頭像堆疊裡：前面有看得見的頭像時，重疊處挖空 + 2px 縫（露出真正的背景，不透色）'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>

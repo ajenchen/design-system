@@ -220,7 +220,7 @@ export const Overview = {
                 ['showSeconds', 'boolean', 'false', '多一欄選秒，用 secondStep 設定每幾秒一格。'],
                 ['placeholder', 'string', 'YYYY/MM/DD', '沒有值時的提示字。DatePicker.Range 傳兩個，分別給開始和結束。'],
                 ['onOpenChange', '(open: boolean) => void', '—', '月曆打開或關閉時通知。'],
-                ['formatOptions', 'Intl.DateTimeFormatOptions', '—', '未傳 → 預設 YYYY/MM/DD 直接組（locale-independent）；傳此 prop / locale 才走 Intl.DateTimeFormat（內部 fallback options 為 year:numeric / month,day:2-digit）'],
+                ['formatOptions', 'Intl.DateTimeFormatOptions', '—', '日期寫法，用 Intl.DateTimeFormat 的選項。這個和 locale 都沒傳，寫成 YYYY/MM/DD；只傳 locale，年月日的順序照語系，月和日仍是兩位數'],
                 ['locale', 'string', "'zh-TW'", '文字格式只在傳 formatOptions / locale 啟用 Intl 時生效（沒傳 = zh-TW）；未傳任何格式 prop 時直接組 YYYY/MM/DD。日曆面的週首日也由它推（語系的 CLDR）'],
                 ['weekStartsOn', '0 | 1 | 2 | 3 | 4 | 5 | 6', '由 locale 推', '日曆面一週從哪天開始（0 = 週日）；沒傳 = 語系的 CLDR（zh-TW = 週日）'],
                 ['formatRange', 'boolean', 'false', '僅 DatePicker.Range：mode="view" 兩端都有值時寫成一段（Intl formatRange：同一天合併、跨日寫兩端、起訖相同只寫一個值）；只有一端有值等合併不了時照兩段版面，日期寫法與合併相同（兩位數月日、時間跟語系）；edit / readonly / disabled 不變。範例見「狀態行為」'],
@@ -514,7 +514,7 @@ export const StateBehavior = {
                 </Td>
               </tr>
               <tr>
-                <Td mono>locale: 'zh-TW'</Td>
+                <Td mono>month: 'long' · locale: 'zh-TW'</Td>
                 <Td>
                   <DatePicker mode="readonly" value="2026-04-02" locale="zh-TW" formatOptions={{ year: 'numeric', month: 'long', day: 'numeric' }} />
                 </Td>
@@ -543,7 +543,7 @@ export const StateBehavior = {
               ))}
             </tbody>
           </DocTable>
-        <DocText>日期一律寫成兩位數的月和日。時間用 12 還是 24 小時跟著語系：繁中寫「上午10:00」，美式英文寫「10:00 AM」。期間包含結束那一天。</DocText>
+        <DocText>沒傳 <code>formatOptions</code> 時，月和日一律寫成兩位數。時間用 12 還是 24 小時跟著語系：繁中寫「上午10:00」，美式英文寫「10:00 AM」。期間包含結束那一天。</DocText>
       </ExampleSection>
 
       {/* Empty value display */}

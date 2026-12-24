@@ -148,7 +148,7 @@
       "components/Tabs/tabs.stories.tsx#ProjectViewsInHeader": "components/Tabs/tabs.stories.tsx#ProjectViews",
       "components/Tabs/tabs.stories.tsx#ProjectViewsSingle": "components/Tabs/tabs.stories.tsx#ProjectViews",
       "components/Tag/tag.principles.stories.tsx#DismissRule": "components/Tag/tag.principles.stories.tsx#UsageGuidance",
-      "components/Textarea/textarea.principles.stories.tsx#ReadonlyRule": "components/Textarea/textarea.anatomy.stories.tsx#ModeMatrix",
+      "components/Textarea/textarea.principles.stories.tsx#ReadonlyRule": "components/Textarea/textarea.anatomy.stories.tsx#Inspector",
       "components/Textarea/textarea.principles.stories.tsx#ResizeRule": "components/Textarea/textarea.principles.stories.tsx#UsageGuidance",
       "components/Toast/toast.principles.stories.tsx#DurationRule": "components/Toast/toast.principles.stories.tsx#UsageGuidance",
       "components/Toast/toast.principles.stories.tsx#VariantRule": "components/Toast/toast.principles.stories.tsx#UsageGuidance",

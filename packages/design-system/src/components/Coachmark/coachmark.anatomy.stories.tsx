@@ -233,14 +233,14 @@ export const StateBehavior: Story = {
       description={<>計數靠左，按鈕靠右。沒有計數與可用動作時省略頁腳。實際走一遍見<StoryLink kind="Design System/Components/Coachmark/展示" name="單步驟新功能介紹">單步介紹</StoryLink>和<StoryLink kind="Design System/Components/Coachmark/展示" name="多步新手導覽">多步導覽</StoryLink>。</>}
     >
       <DocTable>
-        <thead><tr><Th>情境</Th><Th>Footer 渲染</Th></tr></thead>
+        <thead><tr><Th>傳了什麼</Th><Th>頁腳顯示</Th></tr></thead>
         <tbody>
-          <tr><Td>無 step、無 callback</Td><Td>Footer 不渲染(僅 media + body)</Td></tr>
-          <tr><Td>只 onNext</Td><Td>Footer 有推進鍵;左側保留 space(justify-between)</Td></tr>
-          <tr><Td>isLastStep + onNext，沒有 onPrev</Td><Td>只有「知道了」</Td></tr>
-          <tr><Td>step + onSkip + onNext</Td><Td>左 step 計數 / 右 略過 + 下一步</Td></tr>
-          <tr><Td>step + onPrev + onSkip + onNext</Td><Td>左 step 計數 / 右 上一步 + 下一步(有「上一步」時不顯示「略過」)</Td></tr>
-          <tr><Td>isLastStep + onNext + onPrev</Td><Td>「上一步」與「完成」</Td></tr>
+          <tr><Td>沒有 step，也沒有動作</Td><Td>不顯示頁腳</Td></tr>
+          <tr><Td>只有 onNext</Td><Td>「下一步」</Td></tr>
+          <tr><Td>isLastStep + onNext，沒有 onPrev</Td><Td>「知道了」</Td></tr>
+          <tr><Td>step + onSkip + onNext</Td><Td>左邊計數，右邊「略過」和「下一步」</Td></tr>
+          <tr><Td>step + onPrev + onSkip + onNext</Td><Td>左邊計數，右邊「上一步」和「下一步」。有「上一步」就不顯示「略過」</Td></tr>
+          <tr><Td>step + isLastStep + onPrev + onNext</Td><Td>左邊計數，右邊「上一步」和「完成」</Td></tr>
         </tbody>
       </DocTable>
     </ExampleSection>
