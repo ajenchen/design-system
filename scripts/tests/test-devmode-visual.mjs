@@ -682,6 +682,8 @@ const LATE_NAMES = [
   { story: 'design-system-components-alert-展示--fixed', pick: 'svg', title: '圖示', named: '[data-ds-component^="Status"]' },
   // 面板在下方時，名稱接在標題後面，要跟標題同一條中線。
   { side: 'bottom', story: 'design-system-components-button-展示--icon-only', pick: 'svg.lucide-trash', title: '圖示', named: '[title*="lucide-react"]' },
+  // 自己畫的圖示，只有名稱晚到那一次在標題下面多一行。線條清單不能跟著換位置。
+  { side: 'bottom', story: 'design-system-components-alert-展示--fixed', pick: 'svg', title: '圖示', named: '[data-ds-component^="Status"]' },
   // 其他圖層的名稱接在標題後方，等待提示先放在那裡。子層排成兩排，名稱到了清單不能變高，「子層」要對第一排。
   { story: 'design-system-components-combobox-展示--remote-search-hint', pick: '[data-field-mode]', title: '欄位', named: '.part-list [data-ds-component]' },
   // 窄面板的標題一行放不下。有名稱不能多折一行，不是元件也不能少一行。
@@ -758,6 +760,21 @@ async function checkLateNames(origin) {
         await panel.getByRole('button', { name: 'DOM', exact: true }).click()
         await addonStep(`「${story}」切到 DOM 後沒有列出圖示裡的線條`, lines.first().waitFor({ timeout: STEP_TIMEOUT_MS }))
         await layout('切到 DOM 後')
+        if (side === 'bottom') {
+          const drop = () => panel.locator('.layers').evaluate((el) => (el.querySelector('.parts').getBoundingClientRect().top - el.querySelector('.path').getBoundingClientRect().top).toFixed(1))
+          const drops = [await drop()]
+          await panel.getByRole('button', { name: /^階層/ }).press('Enter')
+          await addonStep(`「${story}」按 Enter 沒有展開階層`, panel.locator('.trail').waitFor({ timeout: STEP_TIMEOUT_MS }))
+          drops.push(await drop())
+          await page.keyboard.press('Escape')
+          const heading = panel.locator('.path strong')
+          for (const [key, wanted] of [['ArrowUp', false], ['ArrowDown', true]]) {
+            await page.keyboard.press(key)
+            await addonStep(`「${story}」按 ${key} 沒有換到${wanted ? '圖示' : '上層'}`, heading.filter({ [wanted ? 'hasText' : 'hasNotText']: /^<svg>/ }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+          }
+          drops.push(await drop())
+          if (new Set(drops).size > 1) wrong.push(`${where}線條清單剛列出、展開階層、換選再回來，離標題 ${drops.join('、')} px`)
+        }
       } else if (named) {
         // 標題和名稱放不下會截短。展開階層看得到全名，鍵盤也到得了。
         await panel.getByRole('button', { name: /^階層/ }).press('Enter')

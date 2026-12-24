@@ -659,6 +659,7 @@ function LayerNav({
     <nav
       aria-label="圖層"
       className="layers"
+      data-icon={icon ? '' : undefined}
       onKeyDown={e => {
         // Focus moves to the layer name after a panel selection. Continue
         // walking the same DOM, including nodes beyond this page of children.
