@@ -19,7 +19,7 @@ import { toast } from '@/design-system/components/Toast/toast'
  *
  * 根因:各則範例把輸入盒寫成 `value="" onValueChange={noop}`、送出 / 加附件 / 工具列 / 決策卡 / 標題列的 + 與歷史都接空函式,
  * 讀者點了沒反應(user 2026-09-08 點名代理示意「一堆按鈕都無法正常反應」;ssot F-S2:畫面上看得到的按鈕都要能動)。
- * 只有網址註冊表那則有一份能動的對話模型(原 agent-panel.stories.tsx `useSessions`),其餘各自擺死值。
+ * 只有 UrlRegistryDemo 那則有一份能動的對話模型(原 agent-panel.stories.tsx `useSessions`),其餘各自擺死值。
  * 這裡把那一份模型收成一支(行為照原樣),AgentPanel 展示 / 設計規格、AppShell 展示 / 設計規格的代理範例都消費它:
  * - 輸入盒:打得進字;送出 = 這則訊息(連同附件)加進目前的對話、輸入盒清空;`reply` 有給才另外接一則代理回覆。
  * - 加附件:開瀏覽器的檔案選擇器,選到的檔名變成輸入盒裡的 Tag(× 移除);沒選就不變。
@@ -51,7 +51,7 @@ export interface DemoSession {
   messages: DemoMessage[]
 }
 
-/** 標題最多取第一則訊息的前 16 字(網址註冊表示意原本的規則) */
+/** 標題最多取第一則訊息的前 16 字(UrlRegistryDemo 原本的規則) */
 const TITLE_MAX = 16
 
 /** 開瀏覽器的檔案選擇器;選到檔案才回呼(取消 = 不動) */
@@ -152,7 +152,7 @@ export function useAgentDemo({ sessions: initialSessions, activeId, startEmpty, 
       const fresh = emptySession(st.seq + 1)
       return { ...st, sessions: [fresh], activeId: fresh.id, seq: st.seq + 1 }
     })
-  /** 重新整理 = 回到新的空對話(歷史留著,當前對話與草稿不保留;網址註冊表示意 v14 條 F) */
+  /** 重新整理 = 回到新的空對話(歷史留著,當前對話與草稿不保留;UrlRegistryDemo v14 條 F) */
   const reset = () =>
     setState((st) => {
       const fresh = emptySession(st.seq + 1)
