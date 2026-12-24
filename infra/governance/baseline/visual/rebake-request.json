@@ -1,8 +1,0 @@
-{
-  "schemaVersion": 1,
-  "branch": "pkg/b168",
-  "update_baseline": false,
-  "reference_ref": "",
-  "reason": "0.1.0-beta.168 標準圖換好之後,全部場景只比對、不寫回",
-  "requestedAt": "2026-12-25T02:49:40+08:00"
-}
