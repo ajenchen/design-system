@@ -141,6 +141,7 @@
  *   F-remove-table-dialog / F-remove-tree-dialog(2026-12-24)DataTable / TreeView 在對話框裡、× 開確認框按「移除」(產品只更新資料):確認框一收焦點就到
  *                      下一列(表格再移除最後一列 → 上一列),逐格看從不落 body 或對話框外框(修前落點晚一步登記:先掉到 body,這時對話框裡有節點被拿掉就停在外框)
  *   F-remove-table-dialog-undo 同一張表從 ⋯ 選單移除、產品同時把焦點放到剛出現的「復原」→ 停在「復原」,內建接力不搶
+ *   F-move-tree-dialog 同一棵樹從確認框把一列搬進資料夾(列連同按鈕重掛)→ 焦點到搬過去之後那一列的同一顆按鈕,不是下一列
  *   F-enter-commit     Dialog 裡的 LinkInput 編輯後按 Enter → 回連結狀態、onChange 一次、焦點在鉛筆;InlineEdit 同(回檢視、onCommit 一次、焦點在檢視鈕)
  *   F-link-enter-stay  LinkInput 打了不合法網址按 Enter → 留在輸入框、紅框、焦點在輸入框;清空按 Enter → onChange('')、焦點仍在輸入框
  *   F-link-enter-next  LinkInput 打了不合法網址按 Enter → 改好後用滑鼠點下一個控件 → 焦點在點的那個控件;改點頁面上的字 → 焦點不在鉛筆(修前都被搶回鉛筆)
@@ -286,7 +287,7 @@
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
  *   頁尾那一步退回自寫選擇器(Dialog / Sheet)→ F-open-landing-footer
  *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm / F-remove-table-own;選單關閉不問移除接力 → F-remove-menu / F-remove-table-own;對話框還焦點不問移除接力 → F-remove-confirm;
- *   內建接力晚一步才登記落點 → F-remove-table-dialog(DataTable)/ F-remove-tree-dialog(TreeView);登記的落點不看焦點已被接走 → F-remove-table-dialog-undo;
+ *   內建接力晚一步才登記落點 → F-remove-table-dialog(DataTable)/ F-remove-tree-dialog(TreeView);登記的落點不看焦點已被接走 → F-remove-table-dialog-undo;TreeView 的列搬到別層時不給落點 → F-move-tree-dialog;
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   背景判斷只看 aria-hidden → K-cmdb-live / K-cmddot-modal;把 Popover 當 modal → K-cmddot-popover;⌘. 不看 modal → K-cmddot-modal;右側面板不還焦點 → F-aside-*;
  *   決策卡沒有高度上限 → F-decision-short;「混合內容」範例取消收藏不換頁 / 不接焦點 → F-unfavorite-page / F-unfavorite-focus
@@ -681,7 +682,7 @@ const MUTANTS = [
     id: 'dialog-return-no-relay',
     what: '對話框還焦點時開啟者已不在、不問移除接力(確認框關閉後焦點掉到 body)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog'],
+    expectRed: ['F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog'],
     apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener \? connected\(takeRemovedOpenerReplacement\(opener, surface instanceof Element \? surface : null\)\) : null\)\n/, '\n'),
   },
   {
@@ -716,8 +717,15 @@ const MUTANTS = [
     id: 'tree-relay-registers-late',
     what: 'TreeView 內建接力等到 microtask 才登記落點(同 table-relay-registers-late;2026-12-24 前)',
     file: 'components/TreeView/tree-view.tsx',
-    expectRed: ['F-remove-tree-dialog'],
+    expectRed: ['F-remove-tree-dialog', 'F-move-tree-dialog'],
     apply: (src) => replaceOnce(src, /replaceRemovedOpener\(\[element, \.\.\.layers\], handOver, 'builtin'\)/, "queueMicrotask(() => replaceRemovedOpener([element, ...layers], handOver, 'builtin'))"),
+  },
+  {
+    id: 'tree-relay-drops-moved-row',
+    what: 'TreeView 的列只是搬到別層時,接力不給落點(移入 / 移出、或產品的對話框搬走後焦點掉到 body)',
+    file: 'components/TreeView/tree-view.tsx',
+    expectRed: ['F-move-tree-dialog'],
+    apply: (src) => replaceOnce(src, /return to \? \(getActionButtons\(to\)\[buttonIndex\] \?\? to\) : landing\(\)/, 'return to ? null : landing()'),
   },
   {
     id: 'removal-relay-owner-unrecorded',
@@ -1502,7 +1510,7 @@ import { MixedContent } from '@/design-system/components/Sidebar/sidebar.stories
 import { LayersInsideMenu, LayersOutsideMenu } from '@/design-system/components/AppShell/app-shell.stories'
 import { Pagination } from '@/design-system/components/Pagination/pagination'
 import { SidebarProvider, Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarGroupAction, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, useSidebar } from '@/design-system/components/Sidebar/sidebar'
-import { Plus, X, MoreHorizontal, ChevronUp, ChevronDown, Eye, EyeOff } from 'lucide-react'
+import { Plus, X, MoreHorizontal, ChevronUp, ChevronDown, Eye, EyeOff, Archive as ArchiveIcon } from 'lucide-react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { Command as CommandRoot, CommandInput, CommandList, CommandGroup, CommandItem } from '@/design-system/components/Command/command'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
@@ -2059,20 +2067,33 @@ function RemoveConfirm({ name, open, onOpenChange, onConfirm }) {
     </Dialog>
   )
 }
-// F-remove-tree-dialog(2026-12-24):同一件事換成樹狀清單(列由 TreeView 內建接力);確認框寫在樹前面 —— 那樣同一次更新裡先收確認框、後拆列
+// F-remove-tree-dialog / F-move-tree-dialog(2026-12-24):同一件事換成樹狀清單(列由 TreeView 內建接力);確認框寫在樹前面 —— 那樣同一次更新裡先收確認框、後拆列。
+// 「封存」= 同一個確認框改成把這一列搬進「封存」資料夾:換了上層,列連同按鈕重掛
 function TreeRemoveDialogScene() {
   const [items, setItems] = React.useState(['合約', '報價單', '驗收單'])
+  const [archived, setArchived] = React.useState(['舊合約'])
   const [pending, setPending] = React.useState(null)
   const [confirming, setConfirming] = React.useState(false)
+  const ask = (label, archive) => { setPending({ label, archive }); setConfirming(true) }
+  const node = (label) => (
+    <TreeItem key={label} id={label} label={label}
+      inlineActionsSlot={<>
+        <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={'移除 ' + label} onClick={() => ask(label, false)} />
+        <Button variant="text" size="xs" iconOnly startIcon={ArchiveIcon} aria-label={'封存 ' + label} onClick={() => ask(label, true)} />
+      </>} />
+  )
   return (
     <Shell title="專案檔案">
-      <RemoveConfirm name={pending} open={confirming} onOpenChange={setConfirming}
-        onConfirm={() => { count('treeRemoveDialog'); setItems((all) => all.filter((x) => x !== pending)); setConfirming(false) }} />
-      <TreeView aria-label="專案檔案">
-        {items.map((label) => (
-          <TreeItem key={label} id={label} label={label}
-            inlineActionsSlot={<Button variant="text" size="xs" iconOnly startIcon={X} aria-label={'移除 ' + label} onClick={() => { setPending(label); setConfirming(true) }} />} />
-        ))}
+      <RemoveConfirm name={pending?.label} open={confirming} onOpenChange={setConfirming}
+        onConfirm={() => {
+          count('treeRemoveDialog')
+          setItems((all) => all.filter((x) => x !== pending.label))
+          if (pending.archive) setArchived((all) => [...all, pending.label])
+          setConfirming(false)
+        }} />
+      <TreeView aria-label="專案檔案" defaultExpandedIds={['封存']}>
+        {items.map(node)}
+        <TreeItem id="封存" label="封存">{archived.map(node)}</TreeItem>
       </TreeView>
     </Shell>
   )
@@ -3112,7 +3133,7 @@ window.__extra = {
   tableRemove: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemove ?? 0, onTable: document.activeElement?.hasAttribute('data-data-table-outer') ?? false }),
   tableRemoveOwn: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemoveOwn ?? 0, tableItselfFocused: window.__calls.tableItselfFocused ?? 0 }),
   tableRemoveDialog: () => ({ rows: q('[data-table-remove]') ? new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size : null, removes: window.__calls.tableRemoveDialog ?? 0, saved: window.__calls.tableRemoveSaved ?? 0 }),
-  treeRemoveDialog: () => ({ rows: document.querySelectorAll('#scene-dialog [data-tree-row]').length, removes: window.__calls.treeRemoveDialog ?? 0 }),
+  treeRemoveDialog: () => ({ rows: document.querySelectorAll('#scene-dialog [data-tree-row]').length, removes: window.__calls.treeRemoveDialog ?? 0, archived: Array.from(document.querySelectorAll('#scene-dialog [data-tree-row][aria-level="2"]')).map((e) => e.dataset.treeRow) }),
   comp: () => ({ tags: document.querySelectorAll('[data-collection-remove]').length, value: q('textarea')?.value }),
   rename: () => {
     const dlg = Array.from(document.querySelectorAll('[role="dialog"]')).find((el) => document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() === '改名對話')
@@ -4162,7 +4183,7 @@ async function runChecks(page, only) {
   })
 
   await part(STYLED, async () => {
-  // ── F-remove-table-dialog / -undo、F-remove-tree-dialog(在對話框裡、從浮層移除;落點要在拆列那一刻就登記)──
+  // ── F-remove-table-dialog / -undo、F-remove-tree-dialog、F-move-tree-dialog(在對話框裡、從浮層移除或搬走;落點要在拆列那一刻就登記)──
   // 要真的 DS 樣式:確認框有收起動畫,修前的空窗才存在
   await scene('tableRemoveDialog'); await openDialog()
   const viaConfirm = []
@@ -4189,9 +4210,17 @@ async function runChecks(page, only) {
   await d.focus('[data-tree-row="報價單"] button[aria-label="移除 報價單"]'); await d.press('Enter')
   const viaTree = await confirmRemoval()
   s = await snap('treeRemoveDialog')
-  needs(s.removes === 1 && s.rows === 2, '確認框的「移除」沒有拿掉那一項', s)
+  needs(s.removes === 1 && s.rows === 4, '確認框的「移除」沒有拿掉那一項', s)
   check('F-remove-tree-dialog', 'contract', '對話框裡的 TreeView,列上的 × 開確認框按「移除」→ 確認框一收焦點就到下一列(驗收單),逐格看從不落 body 或對話框外框',
     viaTree.length === 2 && viaTree[1].startsWith('DIV:') && viaTree[1].includes('驗收單'), viaTree)
+
+  await scene('treeRemoveDialog'); await openDialog()
+  await d.focus('[data-tree-row="報價單"] button[aria-label="封存 報價單"]'); await d.press('Enter')
+  const viaMove = await confirmRemoval()
+  s = await snap('treeRemoveDialog')
+  needs(s.removes === 1 && s.rows === 5 && s.archived.includes('報價單'), '那一列沒有搬進「封存」', s)
+  check('F-move-tree-dialog', 'contract', '同一棵樹,從確認框把一列搬進資料夾(換了上層、列連同按鈕重掛)→ 確認框一收焦點就到搬過去之後那一列的同一顆按鈕,不是下一列、也不落 body(修前掉到 body)',
+    JSON.stringify(viaMove.slice(1)) === JSON.stringify(['BUTTON:封存 報價單']), viaMove)
   })
 
   await part(async () => {

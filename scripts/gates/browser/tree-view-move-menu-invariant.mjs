@@ -7,7 +7,7 @@
  *         (Ctrl+Shift+↑ / ↓ / → / ←)的結果逐一相同(樹的結構 + 播報句),而且真的動了;移入 / 移出的播報句逐字等於換了上層的共用句
  *         「已移動項目『X』到『Y』底下 / 到最上層,第 n 項,共 m 項」(lib/drag-announcements.ts movedToParent;2026-12-06 BL-250 乙);做不到的項停用、帶原因,原因 = 鍵盤按同一鍵念的那一句;
  *         沒有自己動作的列 DS 補一顆 ⋯,有自己 ⋯ 的列 DS 不再多補;從鍵盤操作選單搬完,焦點回到被移動那一列的 ⋯(同層搬 = 原本那顆;
- *         移出換了上層、列重掛 = 搬過去之後那一列的 ⋯);在選單項上按住拖動,不會拖起那一列(選單是 portal,按下照元件樹冒到列上)。
+ *         移出、移入換了上層、列重掛 = 搬過去之後那一列的 ⋯);在選單項上按住拖動,不會拖起那一列(選單是 portal,按下照元件樹冒到列上)。
  *   紅: 任一項點了沒動 / 動得跟鍵盤不一樣 / 移入、移出念的不是換了上層的共用句 / 停用項沒有原因或原因跟鍵盤念的不同 / DS 該補的 ⋯ 沒補、不該補的多補 / 焦點掉到別處 /
  *       在選單項上按住拖動就拖起了列。
  *       `--selftest` 在頁面上逐一注入九種壞法(四項各自「點了沒反應」、停用項的原因被拿掉、DS 補的 ⋯ 被拿掉、有自己選單的列又多一顆 DS 補的 ⋯、
@@ -273,11 +273,11 @@ const runOn = async (browser, breakName, only) => {
   }
 
   // F:從鍵盤操作選單搬完,焦點回到被移動那一列的 ⋯(tree-view.spec.md「點得到的替代路徑」第一點)——
-  // 同層搬(上移:原本那顆還在)與換上層(移出:列重掛、原本那顆不在了)兩種
+  // 同層搬(上移:原本那顆還在)與換上層(移出、移入:列重掛、原本那顆不在了)
   if (want('F-focus')) {
     const focusRows = []
     let focusOk = true
-    for (const c of [{ row: 'about', action: 'up' }, { row: 'home', action: 'out' }]) {
+    for (const c of [{ row: 'about', action: 'up' }, { row: 'home', action: 'out' }, { row: 'settings', action: 'inside' }]) {
       await open(DRAG, c.row)
       const before = await snapshot(DRAG)
       await page.locator(`${DRAG.tree} [data-tree-row="${c.row}"]`).focus()
@@ -312,7 +312,7 @@ const runOn = async (browser, breakName, only) => {
       if (!ok) focusOk = false
       focusRows.push(`${c.action}@${c.row}:→ 進 ⋯=${onTrigger} 選單=${menuUp} 搬完焦點=${JSON.stringify(focusAfter)}`)
     }
-    ck('F-focus', 'F-focus 鍵盤打開 ⋯ 選搬移項後,焦點回到被移動那一列的 ⋯(上移:原本那顆;移出:列重掛後的那顆)', focusOk, '\n    ' + focusRows.join('\n    '))
+    ck('F-focus', 'F-focus 鍵盤打開 ⋯ 選搬移項後,焦點回到被移動那一列的 ⋯(上移:原本那顆;移出、移入:列重掛後的那顆)', focusOk, '\n    ' + focusRows.join('\n    '))
   }
 
   // P:在選單項上按住往下拖,不會拖起打開選單的那一列(選單畫在 body,按下照元件樹冒到列上;tree-view.tsx 拖曳 listener 只認 DOM 上落在列裡的按下)
