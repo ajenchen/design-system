@@ -6,7 +6,7 @@ import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { dsDevWarn, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
-import { hasProductRemovedOpenerReplacement, isFocusLost, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import {
   DndContext,
@@ -1833,7 +1833,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
         if (row.isConnected || !tree.isConnected) return
         if (layers.length > 0 && (movedRow() || hasProductRemovedOpenerReplacement(element))) return
         // 沒掉 = 還在浮層裡(上面登記過了),或有人(consumer 的對話框等)已經接走焦點
-        if (isFocusLost(document.activeElement, tree)) landing().focus({ preventScroll: true })
+        if (isFocusLost(document.activeElement, tree)) handFocusTo(landing(), { preventScroll: true })
       })
     }, [])
 

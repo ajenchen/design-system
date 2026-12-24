@@ -142,6 +142,8 @@
  *                      下一列(表格再移除最後一列 → 上一列),逐格看從不落 body 或對話框外框(修前落點晚一步登記:先掉到 body,這時對話框裡有節點被拿掉就停在外框)
  *   F-remove-table-dialog-undo 同一張表從 ⋯ 選單移除、產品同時把焦點放到剛出現的「復原」→ 停在「復原」,內建接力不搶
  *   F-move-tree-dialog 同一棵樹從確認框把一列搬進資料夾(列連同按鈕重掛)→ 焦點到搬過去之後那一列的同一顆按鈕,不是下一列
+ *   F-remove-ring-mouse / F-remove-ring-key(2026-12-24)從列上的 ⋯ 選單移除(DataTable、TreeView、產品自組清單)或移出到上一層(TreeView):
+ *                      接到焦點的那一顆,滑鼠造成的不畫鍵盤框、鍵盤造成的要畫(修前表格、樹、移出三種滑鼠操作都畫)
  *   F-enter-commit     Dialog 裡的 LinkInput 編輯後按 Enter → 回連結狀態、onChange 一次、焦點在鉛筆;InlineEdit 同(回檢視、onCommit 一次、焦點在檢視鈕)
  *   F-link-enter-stay  LinkInput 打了不合法網址按 Enter → 留在輸入框、紅框、焦點在輸入框;清空按 Enter → onChange('')、焦點仍在輸入框
  *   F-link-enter-next  LinkInput 打了不合法網址按 Enter → 改好後用滑鼠點下一個控件 → 焦點在點的那個控件;改點頁面上的字 → 焦點不在鉛筆(修前都被搶回鉛筆)
@@ -288,6 +290,7 @@
  *   頁尾那一步退回自寫選擇器(Dialog / Sheet)→ F-open-landing-footer
  *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm / F-remove-table-own;選單關閉不問移除接力 → F-remove-menu / F-remove-table-own;對話框還焦點不問移除接力 → F-remove-confirm;
  *   內建接力晚一步才登記落點 → F-remove-table-dialog(DataTable)/ F-remove-tree-dialog(TreeView);登記的落點不看焦點已被接走 → F-remove-table-dialog-undo;TreeView 的列搬到別層時不給落點 → F-move-tree-dialog;
+ *   接力放焦點時不說是滑鼠造成的(共用那一支、DataTable、TreeView、選單關閉各一個)→ F-remove-ring-mouse;鍵盤造成的也說不畫 → F-remove-ring-key;
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   背景判斷只看 aria-hidden → K-cmdb-live / K-cmddot-modal;把 Popover 當 modal → K-cmddot-popover;⌘. 不看 modal → K-cmddot-modal;右側面板不還焦點 → F-aside-*;
  *   決策卡沒有高度上限 → F-decision-short;「混合內容」範例取消收藏不換頁 / 不接焦點 → F-unfavorite-page / F-unfavorite-focus
@@ -666,17 +669,17 @@ const MUTANTS = [
     id: 'removal-ignores-layer',
     what: '公開做法不認浮層裡的焦點(焦點在 ⋯ 選單 / 確認框裡 → 當成焦點不在清單裡、不動;2026-11-29 前的寫法)',
     file: 'lib/collection-removal-focus.ts',
-    // F-remove-table-own 的第二步與「混合內容」範例的取消收藏也是從 ⋯ 選單裡呼叫公開做法,給的退路沒被登記 → 連帶紅
-    expectRed: ['F-remove-menu', 'F-remove-confirm', 'F-remove-table-own', 'F-unfavorite-focus'],
+    // F-remove-table-own 的第二步、「混合內容」範例的取消收藏、F-remove-ring-* 的產品清單也是從 ⋯ 選單裡呼叫公開做法,給的退路沒被登記 → 連帶紅
+    expectRed: ['F-remove-menu', 'F-remove-confirm', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key'],
     apply: (src) => replaceOnce(src, /const viaLayer = !!resting && resting\.layers\.length > 0 && /, 'const viaLayer = false && '),
   },
   {
     id: 'menu-close-no-relay',
     what: 'DropdownMenu 關閉時不問移除接力(觸發鈕跟著列移除了,照 Radix 還給它 → body)',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
-    // F-remove-table-own 的第二步與「混合內容」範例的取消收藏也從 ⋯ 選單移除,產品給的退路就是在選單關閉這一步交焦點 → 連帶紅
-    expectRed: ['F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus'],
-    apply: (src) => replaceOnce(src, /\n {6}const replacement = takeRemovedOpenerReplacement\([^\n]*\n {6}if \(!replacement\) return\n {6}event\.preventDefault\(\)\n {6}replacement\.focus\(\)\n/, '\n'),
+    // F-remove-table-own 的第二步、「混合內容」範例的取消收藏、F-remove-ring-* 也從 ⋯ 選單移除,落點就是在選單關閉這一步交焦點 → 連帶紅
+    expectRed: ['F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key'],
+    apply: (src) => replaceOnce(src, /\n {6}const replacement = takeRemovedOpenerReplacement\([^\n]*\n {6}if \(!replacement\) return\n {6}event\.preventDefault\(\)\n {6}handFocusTo\(replacement\)\n/, '\n'),
   },
   {
     id: 'dialog-return-no-relay',
@@ -689,7 +692,7 @@ const MUTANTS = [
     id: 'table-row-detach-no-relay',
     what: 'DataTable 列卸載時不接力(2026-11-29 前:產品不在 onClick 呼叫公開做法,焦點就掉到 body)',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-dialog'],
+    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-dialog', 'F-remove-ring-mouse', 'F-remove-ring-key'],
     apply: (src) => replaceOnce(src, /\n {12}else if \(attachedRow\) relayFocusFromDetachingRow\([^\n]*\n/, '\n'),
   },
   {
@@ -724,8 +727,43 @@ const MUTANTS = [
     id: 'tree-relay-drops-moved-row',
     what: 'TreeView 的列只是搬到別層時,接力不給落點(移入 / 移出、或產品的對話框搬走後焦點掉到 body)',
     file: 'components/TreeView/tree-view.tsx',
-    expectRed: ['F-move-tree-dialog'],
+    expectRed: ['F-move-tree-dialog', 'F-remove-ring-mouse', 'F-remove-ring-key'],
     apply: (src) => replaceOnce(src, /return to \? \(getActionButtons\(to\)\[buttonIndex\] \?\? to\) : landing\(\)/, 'return to ? null : landing()'),
+  },
+  {
+    id: 'relay-ring-ignores-pointer',
+    what: '程式放焦點時不說是滑鼠造成的(接力的落點、還給開啟者都畫出鍵盤框)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-remove-ring-mouse'],
+    apply: (src) => replaceOnce(src, /, \.\.\.\(getLastUserInput\(\)\.kind === 'pointer' \? \{ focusVisible: false \} : null\) \}/, ' }'),
+  },
+  {
+    id: 'relay-ring-hides-keyboard',
+    what: '程式放焦點時一律說不畫框(鍵盤移除後看不到焦點在哪)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-remove-ring-key'],
+    apply: (src) => replaceOnce(src, /, \.\.\.\(getLastUserInput\(\)\.kind === 'pointer' \? \{ focusVisible: false \} : null\) \}/, ', focusVisible: false }'),
+  },
+  {
+    id: 'table-relay-plain-focus',
+    what: 'DataTable 內建接力直接 focus()(2026-12-24 前:滑鼠從 ⋯ 選單移除一列,下一列的按鈕畫出鍵盤框)',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['F-remove-ring-mouse'],
+    apply: (src) => replaceOnce(src, /if \(to\) handFocusTo\(to\)/, 'to?.focus()'),
+  },
+  {
+    id: 'tree-relay-plain-focus',
+    what: 'TreeView 內建接力直接 focus()(同 table-relay-plain-focus)',
+    file: 'components/TreeView/tree-view.tsx',
+    expectRed: ['F-remove-ring-mouse'],
+    apply: (src) => replaceOnce(src, /handFocusTo\(landing\(\), \{ preventScroll: true \}\)/, 'landing().focus({ preventScroll: true })'),
+  },
+  {
+    id: 'menu-relay-plain-focus',
+    what: '選單關閉那一步把焦點交給接力的落點時直接 focus()(滑鼠移出到上一層、從產品自組清單移除 → 落點畫出鍵盤框)',
+    file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
+    expectRed: ['F-remove-ring-mouse'],
+    apply: (src) => replaceOnce(src, /handFocusTo\(replacement\)/, 'replacement.focus()'),
   },
   {
     id: 'removal-relay-owner-unrecorded',
@@ -2098,6 +2136,35 @@ function TreeRemoveDialogScene() {
     </Shell>
   )
 }
+// F-remove-ring-*(2026-12-24):列上只有一顆 ⋯ 選單、產品只更新資料;表格與樹走各自的內建接力,移出(換了上層、列連同按鈕重掛)由選單關閉那一步交焦點
+function RelayRingScene() {
+  const [rows, setRows] = React.useState(RECIPIENTS)
+  const [archived, setArchived] = React.useState(['舊合約', '報價單', '驗收單'])
+  const [out, setOut] = React.useState([])
+  const dropArchived = (label) => setArchived((all) => all.filter((x) => x !== label))
+  const menu = (name, actions) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild><Button variant="text" size="xs" iconOnly startIcon={MoreHorizontal} aria-label={'更多動作:' + name} data-row-menu /></DropdownMenuTrigger>
+      <DropdownMenuContent>{Object.entries(actions).map(([label, run]) => <DropdownMenuItem key={label} onSelect={() => { count('relayRing'); run() }}>{label}</DropdownMenuItem>)}</DropdownMenuContent>
+    </DropdownMenu>
+  )
+  const node = (label) => (
+    <TreeItem key={label} id={label} label={label}
+      inlineActionsSlot={menu(label, { 移除: () => dropArchived(label), 移出: () => { dropArchived(label); setOut((all) => [...all, label]) } })} />
+  )
+  return (
+    <div>
+      <div data-table-remove>
+        <DataTable columns={RCOLS} data={rows} getRowId={(r) => r.id} maxHeight="none"
+          rowActions={(r) => menu(r.name, { 移除: () => setRows((rs) => rs.filter((x) => x.id !== r.id)) })} />
+      </div>
+      <TreeView aria-label="專案檔案" defaultExpandedIds={['封存']}>
+        <TreeItem id="封存" label="封存">{archived.map(node)}</TreeItem>
+        {out.map(node)}
+      </TreeView>
+    </div>
+  )
+}
 function ComposerScene() {
   const [value, setValue] = React.useState('')
   const [attachments, setAttachments] = React.useState([{ id: 'a1', label: 'brief.pdf' }, { id: 'a2', label: 'logo.svg' }])
@@ -3039,6 +3106,7 @@ const SCENES = {
   tableRemoveOwn: () => <TableRemoveOwnScene />,
   tableRemoveDialog: () => <TableRemoveDialogScene />,
   treeRemoveDialog: () => <TreeRemoveDialogScene />,
+  relayRing: () => <RelayRingScene />,
   composer: () => <ComposerScene />,
   rename: () => <RenameScene />,
   pagination: () => <PaginationScene />,
@@ -3133,6 +3201,7 @@ window.__extra = {
   tableRemove: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemove ?? 0, onTable: document.activeElement?.hasAttribute('data-data-table-outer') ?? false }),
   tableRemoveOwn: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemoveOwn ?? 0, tableItselfFocused: window.__calls.tableItselfFocused ?? 0 }),
   tableRemoveDialog: () => ({ rows: q('[data-table-remove]') ? new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size : null, removes: window.__calls.tableRemoveDialog ?? 0, saved: window.__calls.tableRemoveSaved ?? 0 }),
+  relayRing: () => ({ removes: window.__calls.relayRing ?? 0 }),
   treeRemoveDialog: () => ({ rows: document.querySelectorAll('#scene-dialog [data-tree-row]').length, removes: window.__calls.treeRemoveDialog ?? 0, archived: Array.from(document.querySelectorAll('#scene-dialog [data-tree-row][aria-level="2"]')).map((e) => e.dataset.treeRow) }),
   comp: () => ({ tags: document.querySelectorAll('[data-collection-remove]').length, value: q('textarea')?.value }),
   rename: () => {
@@ -4221,6 +4290,41 @@ async function runChecks(page, only) {
   needs(s.removes === 1 && s.rows === 5 && s.archived.includes('報價單'), '那一列沒有搬進「封存」', s)
   check('F-move-tree-dialog', 'contract', '同一棵樹,從確認框把一列搬進資料夾(換了上層、列連同按鈕重掛)→ 確認框一收焦點就到搬過去之後那一列的同一顆按鈕,不是下一列、也不落 body(修前掉到 body)',
     JSON.stringify(viaMove.slice(1)) === JSON.stringify(['BUTTON:封存 報價單']), viaMove)
+  })
+
+  await part(async () => {
+  // ── F-remove-ring-mouse / -key(移除 / 搬走後程式放焦點,框照輸入方式;keyboard-model-canonical.md「指標收起不畫鍵盤框」)──
+  // 接到哪一顆由上面各列判,這裡只要求接到了;鍵盤那一輪先走:滑鼠那一輪開始前「剛按過鍵盤」,⋯ 按下時不拿焦點、瀏覽器不會自己改記成滑鼠
+  const RELAYS = [
+    { what: '表格移除', key: 'relayRing', opener: '[data-table-remove] [data-row-index] ' + ROW_MENU('陳大文'), item: 0 },
+    { what: '樹移除', key: 'relayRing', opener: '[data-tree-row="報價單"] ' + ROW_MENU('報價單'), item: 0 },
+    { what: '樹移出', key: 'relayRing', opener: '[data-tree-row="報價單"] ' + ROW_MENU('報價單'), item: 1 },
+    { what: '產品清單移除', key: 'rowMenu', opener: ROW_MENU('陳大文'), item: 0 },
+  ]
+  const relayAll = async (byMouse) => {
+    const seen = {}
+    for (const r of RELAYS) {
+      await scene(r.key)
+      const removesBefore = (await snap(r.key)).removes
+      if (byMouse) await d.click(r.opener)
+      else { await d.focus(r.opener); await d.press('Enter') }
+      await waitSel('[role="menuitem"]', '⋯ 選單沒開')
+      if (byMouse) await d.click(`[role="menuitem"] >> nth=${r.item}`)
+      else { for (let i = 0; i < r.item; i += 1) await d.press('ArrowDown'); await d.press('Enter') }
+      await page.waitForFunction(() => !document.querySelector('[role="menu"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('⋯ 選單收不掉') })
+      await d.settle(); await d.focusStable()
+      needs((await snap(r.key)).removes === removesBefore + 1, `${r.what}:⋯ 選單的那一項沒有呼叫到`, r)
+      seen[r.what] = await page.evaluate(() => ({ active: window.__describe(document.activeElement), ring: document.activeElement.matches(':focus-visible') }))
+    }
+    return seen
+  }
+  const handedOver = (seen, ring) => Object.values(seen).every((r) => !lost(r.active) && r.ring === ring)
+  const relayByKey = await relayAll(false)
+  const relayByMouse = await relayAll(true)
+  check('F-remove-ring-key', 'contract', '用鍵盤從列上的 ⋯ 選單移除(DataTable、TreeView、產品自組清單)或移出到上一層(TreeView)→ 接到焦點的那一顆畫鍵盤框',
+    handedOver(relayByKey, true), relayByKey)
+  check('F-remove-ring-mouse', 'contract', '同樣四種換成滑鼠點 ⋯、點選單項 → 焦點接到同一顆,不畫鍵盤框(修前表格移除、樹移除、樹移出、產品清單移除都畫)',
+    handedOver(relayByMouse, false), relayByMouse)
   })
 
   await part(async () => {

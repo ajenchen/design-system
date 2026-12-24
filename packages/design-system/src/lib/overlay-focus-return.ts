@@ -60,6 +60,17 @@ export function isFocusLost(now: Element | null, host: Element | null): boolean 
 }
 
 /**
+ * @internal 程式把焦點交給 `target`:還給開啟者,或那一項被移除 / 搬走了、交給接力的落點。滑鼠造成的明說 `focusVisible: false`、不畫鍵盤框
+ * (檔頭「為什麼」),鍵盤造成的照瀏覽器、要畫。接力一律走這支、不直接 `target.focus()`:⋯ 選單的觸發鈕按下時不拿焦點(Radix 擋掉),
+ * Chromium 沒記到「上一次聚焦是滑鼠給的」(`SelectorChecker::MatchesFocusVisiblePseudoClass`),接著由程式聚焦就畫框
+ * (2026-12-24 實測 Chromium 147:滑鼠從 ⋯ 選單移除一列、把一項移出到上一層,接到焦點的按鈕都畫出框)。
+ */
+export function handFocusTo(target: HTMLElement, options?: FocusOptions): void {
+  // focusVisible 還不在本 repo 的 TypeScript DOM 型別裡(HTML 標準已有,見檔頭出處)
+  target.focus({ ...options, ...(getLastUserInput().kind === 'pointer' ? { focusVisible: false } : null) } as FocusOptions)
+}
+
+/**
  * 開啟的那一刻記下「此刻握著焦點的元素」(= 之後要還的對象);焦點在 body / 沒有 → null。
  * 焦點在通知(Toast)裡 → 先請通知把焦點還給頁面再記(`lib/toast-focus.ts`):否則浮層一把焦點接走,通知清單又把它搬回頁面 ——
  * 非 modal 的對話框當場關掉、modal 的焦點停在遮罩底下;而且記到的會是等一下就消失的通知按鈕,關閉後還不回去。
@@ -302,8 +313,7 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
   if (!noTrigger && !pointerInside && !parkedOnShell && !strandedIn) return // Radix 有觸發點:鍵盤收起 / 按在外面收起照 Radix 原樣
   event.preventDefault()
   if (byPointer && !pointerInside && !modal) return // 非 modal、按在外面收起:不搶
-  // focusVisible 還不在本 repo 的 TypeScript DOM 型別裡(HTML 標準已有,見檔頭出處)
-  target.focus({ preventScroll: byPointer, ...(byPointer ? { focusVisible: false } : null) } as FocusOptions)
+  handFocusTo(target, { preventScroll: byPointer })
 }
 
 /**
