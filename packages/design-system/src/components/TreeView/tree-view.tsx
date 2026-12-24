@@ -1849,10 +1849,9 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       // 點在列上的按鈕(或對它按 Enter 合成的 click)→ 焦點留在那顆按鈕上,不搶(總帳 B9)。
       const fromActionCell = (e.target as HTMLElement).closest('[data-tree-actions]')
       if (fromActionCell) {
-        // 列上的按鈕:沿用既有「點到按鈕也會選取該列」(見 spec「展開/收合」),但**不**開合 / 不跳步 ——
-        // 步驟導覽的那套只屬於點列的文字(2026-10-07 前 expandOnSelect 連按鈕也會開合)。沒有自己頁面的列本來就不能選。
+        // 列上的按鈕只做自己的事:不選取這一列、不開合、不跳步(tree-view.spec.md「展開/收合」;
+        // 通則 item-anatomy.spec.md「suffix 可以塞什麼」:列的 click 略過落在按鈕上的點擊)。
         setFocusedId(id)
-        if (selectable) select(id)
         return
       }
       // 點列的文字(含 icon / 空白):步驟判斷 + 連點保護(同一列的連點只處理選取、不開合;tree-step-navigation.ts isRepeatClick)
