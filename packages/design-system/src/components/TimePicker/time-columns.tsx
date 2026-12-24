@@ -134,15 +134,20 @@ export function isTimeDisabled(parts: TimeParts, disabledAt: (parts: TimeParts) 
 
 /**
  * 把時刻落到可選的格子:時 → 分 → 秒,停用的那一欄改成第一個可選的(停用清單隨前一欄重算;同切上下午「改選第一個可選的時」)。
+ * `from`(手上那個時刻)本身就停用時(舊資料、規則後來才收緊),停用的那一欄改成往前最近的可選(沒有才第一個可選)—— 只改分不會把 20 點跳回 09 點。
  * 沒動到停用的就原樣;整欄都停用 = null(沒有可選的時刻,呼叫端不寫值)。
  */
 export function toEnabledTime(
   parts: TimeParts,
   disabledAt: (parts: TimeParts) => TimeColumnsDisabled,
-  { minuteStep, secondStep, showSeconds }: { minuteStep: TimeStep; secondStep: TimeStep; showSeconds: boolean },
+  { minuteStep, secondStep, showSeconds, from }: { minuteStep: TimeStep; secondStep: TimeStep; showSeconds: boolean; from?: TimeParts },
 ): TimeParts | null {
-  const pick = (current: number, values: number[], off: number[] | undefined) =>
-    off?.includes(current) ? (values.find((v) => !off.includes(v)) ?? current) : current
+  const nearest = from !== undefined && isTimeDisabled(from, disabledAt, showSeconds)
+  const pick = (current: number, values: number[], off: number[] | undefined) => {
+    if (!off?.includes(current)) return current
+    const enabled = values.filter((v) => !off.includes(v))
+    return (nearest ? [...enabled].reverse().find((v) => v < current) : undefined) ?? enabled[0] ?? current
+  }
   let next = { ...parts }
   next = { ...next, hours: pick(next.hours, buildRange(24, 1), disabledAt(next).hours) }
   next = { ...next, minutes: pick(next.minutes, buildRange(60, minuteStep), disabledAt(next).minutes) }

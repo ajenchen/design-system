@@ -305,9 +305,10 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
       return disabledAt(draft)
     }, [disabledTime, disabledAt, draft])
 
-    // 停用清單隨時重算,換了時之後原本的分可能變成不可選 → 落到可選的那一格再送,不把停用的時刻寫出去
+    // 停用清單隨時重算,換了時之後原本的分可能變成不可選 → 落到可選的那一格再送,不把停用的時刻寫出去;
+    // 手上那個時刻本身就停用時,落在往前最近的(spec「驗證時機」)
     const commitDraft = (picked: TimeParts) => {
-      const next = toEnabledTime(picked, disabledAt, { minuteStep, secondStep, showSeconds })
+      const next = toEnabledTime(picked, disabledAt, { minuteStep, secondStep, showSeconds, from: draft })
       if (!next) return
       setDraft(next)
       onChange?.(timePartsToString(next, showSeconds))
