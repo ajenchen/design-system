@@ -283,7 +283,7 @@
  *   Combobox 丟掉 name / data-* → E-combobox / C-combobox-focus / C-people-focus;PeoplePicker 解構了 name 卻不轉下去 → C-people-focus;表單 Esc 不看 Radix 已用掉 → E-combobox-popup(+ 接著量的 E-combobox;也不認領 → F-rename)
  *   複合欄位的 blur 一律轉呼叫 → B-popup / B-overflow / B-leave-* / N-esc-tab;彈出層關掉的那一下不補量 → B-leave-blank / -next / -tab;
  *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal;
- *   焦點困在另一層收起中的浮層裡仍當成「已被接走」→ F-confirm-close-parent / F-menu-delete-parent;只認已 inert 的那一層 → F-menu-delete-parent;
+ *   焦點困在另一層收起中的浮層裡仍當成「已被接走」、對話框收完也不再還 → F-confirm-close-parent / F-menu-delete-parent;只認已 inert 的那一層 → F-menu-delete-parent;
  *   沒有搜尋框的清單不在 Tab 路上 / 開啟落點不認它 → F-open-landing-list;
  *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-menu-select / F-menu-select-still / F-popover-titled;把 Popover 自己的標題當成觸發鈕 → F-popover-titled;Popover 型選單只認 aria-controls、不用打開時的紀錄 → F-menu-select / F-menu-select-still;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
@@ -928,10 +928,12 @@ const MUTANTS = [
   },
   {
     id: 'confirm-parent-stranded-as-taken',
-    what: '焦點困在另一層收起中(inert)的浮層裡時,仍當成「已被別的東西接走」不還(2026-12-11 BL-430 前的判準:疊在對話框上的確認框關掉整個外層後焦點落 body)',
+    what: '焦點困在另一層收起中(inert)的浮層裡時,仍當成「已被別的東西接走」不還(2026-12-11 BL-430 前的判準:疊在對話框上的確認框關掉整個外層後焦點落 body);對話框收完再還一次的那一步也一起拿掉(只拿前一道,那一步會接回來)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-confirm-close-parent', 'F-menu-delete-parent'],
-    apply: (src) => replaceOnce(src, /const strandedIn = active && active !== doc\.body && !surface\?\.contains\(active\) \? active\.closest\(CLOSING_LAYER_SELECTOR\) : null/, 'const strandedIn: Element | null = null'),
+    apply: (src) => replaceOnce(
+      replaceOnce(src, /const strandedIn = active && active !== doc\.body && !surface\?\.contains\(active\) \? active\.closest\(CLOSING_LAYER_SELECTOR\) : null/, 'const strandedIn: Element | null = null'),
+      /if \(!\(latest\.current\.modal && lost\)\) \{/, 'if (true) {'),
   },
   {
     id: 'closing-layer-inert-only',
