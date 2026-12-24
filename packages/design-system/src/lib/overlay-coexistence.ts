@@ -475,6 +475,8 @@ function createKeptOverlayFinder() {
 }
 
 /**
+ * @internal 只給 Dialog 用。
+ *
  * 並存捲動鎖的 shard:保留區自己開出來的浮層(下拉清單)。它 portal 到 body、開關不定,掛鎖時列不出來 ——
  * 所以每次滾輪 / 觸控先在 window 捕獲階段認一次目標落在哪個浮層(同並存守衛第 2 條),鎖在 document 冒泡階段讀 `current` 時就是它。
  */

@@ -877,6 +877,7 @@ export type {
 //   - lib/composite-field-focus.ts:useOwnTreeEvents(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/i18n/i18n-context.tsx:resolveI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/i18n/i18n-context.tsx:useI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-coexistence.ts:useKeptOverlayShard(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - patterns/element-anatomy:LINE_END_ICON_COLOR
 //   - patterns/element-anatomy:LINE_END_TEXT_ATTR
 //   - patterns/element-anatomy:REVEAL_WHILE_POPUP_OPEN
@@ -975,5 +976,6 @@ export { I18nProvider, useI18n } from './lib/i18n/i18n-context'
 export type { I18nHookResult, I18nLabelValue, I18nLabels, I18nProviderProps, I18nTranslate } from './lib/i18n/i18n-context'
 export * from './lib/i18n/i18n-label-catalog'
 export * from './lib/multi-select-ordering'
-export * from './lib/overlay-coexistence'
+export { CoexistenceMask, createPersistentGuard, useOverlayCoexistence } from './lib/overlay-coexistence'
+export type { CoexistenceTargets } from './lib/overlay-coexistence'
 export * from './lib/utils'
