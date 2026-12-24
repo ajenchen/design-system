@@ -6546,7 +6546,7 @@ function i61Measure(scope) {
 //   (3) 「名片空白」的落點先證明在名片裡、不在任何按鈕上。
 // 試算表模式讀游標:點名片的按鈕焦點會移到按鈕上,格游標框只在焦點在格線區時才畫(gridHasFocus)→ 點完把焦點還給表格根節點
 //   (程式 focus,不命中 :focus-visible → 不會替空游標放第一格)再讀 `[data-selected-cell-id]`。修好後點外清除會先把游標清掉,
-//   所以斷言寫「不是頭像那一格」,不寫「保留原格」(點外清除本身在 data-table.spec.md 試算表段標【待確認】)。
+//   所以斷言寫「不是頭像那一格」,不寫「保留原格」(點外清除本身是 user 2026-12-23 選定,data-table.spec.md「焦點離開格線區時格游標框收起」)。
 // 對照組:建置複本把 `pressLandedInDom` 的判斷改成恆真(等同修前)→ 本段一般模式 6 條與試算表 2 條必紅、對照列照綠。
 {
   const INLINE_URL = `${BASE}/iframe.html?id=design-system-components-datatable-展示--inline-edit&viewMode=story`

@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "86070af0f1b204d08437ce1982648df101f99a7387186726d6087834ad2693c5",
+      "sha256": "01d6fc14811790ab3951c5fe4a990d8362abf3c66455e71851b5d2f0b9f4aec8",
       "mode": "644"
     },
     {
@@ -1730,7 +1730,7 @@
     },
     {
       "path": "scripts/lint-ds-internal-imports.mjs",
-      "sha256": "cf32082396c63d2d89edc744992c7d098bc36ee53974e3230cb17dcb49e292ba",
+      "sha256": "eebee227a1002a2ed44854a542391adaa60eb684460800a07e474ab49d276f20",
       "mode": "644"
     },
     {

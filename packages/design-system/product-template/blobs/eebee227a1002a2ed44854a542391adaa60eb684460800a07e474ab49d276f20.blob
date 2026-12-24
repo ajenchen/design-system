@@ -226,7 +226,7 @@ export function rowPartIssues(ts, node, tagOf) {
 const ROW_FIX = {
   vertical: '列的上下留白用 ROW_TEXT_PADDING[scanning | reading][sm | md | lg]；列和列之間有分隔線時用 --layout-space-tight；外層已留白的標頭用 0。',
   divided: '列和列之間有分隔線時，上下留白用 --layout-space-tight，最後一列下面不留。',
-  'field-px': '列的左右用 16（px-4）；容器已有左右留白時用 0；選單用 --item-px。',
+  'field-px': '列的左右用 px-[var(--layout-space-loose)]，跟頁首對齊；容器已有左右留白時用 0；選單用 --item-px。',
   avatar: '名單裡有說明的列，頭像用 <ItemAvatar mode="block">，同一份名單每一列都一樣。',
 }
 
