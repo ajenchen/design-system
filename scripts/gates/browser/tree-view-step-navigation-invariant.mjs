@@ -484,7 +484,7 @@ const SECTIONS = {
         const visible = svg && getComputedStyle(svg).display !== 'none' && svg.getBoundingClientRect().width > 0
         const c = visible ? getComputedStyle(svg).color : ''
         const cls = visible ? svg.getAttribute('class') ?? '' : ''
-        const icon = !visible ? '' : /circle-check/.test(cls) ? 'check' : /circle-x|x-circle/.test(cls) ? 'x' : `?${cls}`
+        const icon = !visible ? '' : /status-success-icon/.test(cls) ? 'check' : /status-error-icon/.test(cls) ? 'x' : `?${cls}`
         out[r.dataset.treeRow] = visible ? `${icon}:${c === ok ? 'success' : c === err ? 'error' : c === dis ? 'disabled' : c}` : ''
       }
       return out
