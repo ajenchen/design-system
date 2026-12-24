@@ -1500,6 +1500,7 @@ for bar in '<div className="sticky bottom-0 z-10 bg-surface">x</div>' \
   '<div className="bg-surface max-sm:sticky max-sm:bottom-0">x</div>' \
   '<div className={cn("bg-surface p-2", stuck && "sticky bottom-0")}>x</div>' \
   '<div className={cn("absolute inset-0", flat ? "bg-surface" : "bg-canvas")}>x</div>' \
+  '<div className="sticky top-0 bg-surface bg-[image:linear-gradient(var(--surface),var(--surface))]">x</div>' \
   '<div className={`sticky top-0 bg-surface ${extra}`}>x</div>'; do
   run_hook "$PROD_TSX" "import { cn } from '@qijenchen/design-system'
 export const A = () => $bar"
@@ -1512,6 +1513,7 @@ for bar in '<div className="sticky bottom-0 bg-canvas">x</div>' \
   '<div className={cn("bg-surface p-2", stuck && "sticky bottom-0 bg-canvas")}>x</div>' \
   '<div className={stuck ? "sticky bottom-0" : "bg-surface"}>x</div>' \
   '<div className="bg-surface max-sm:sticky max-sm:bg-canvas">x</div>' \
+  '<div className="max-sm:sticky md:bg-surface">x</div>' \
   '<div className="absolute inset-0 -z-10 bg-surface">x</div>' \
   '<div className="absolute [&>p]:bg-surface before:bg-surface">x</div>'; do
   run_hook "$PROD_TSX" "export const A = () => $bar"
