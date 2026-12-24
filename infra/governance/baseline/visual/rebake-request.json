@@ -4,5 +4,5 @@
   "update_baseline": true,
   "reference_ref": "4b1cdabd2c43b1e5d0ed943a10ace630fd7ae3d4",
   "reason": "BL-980 的字句與範例改動要換的標準圖:switch-with-label.png(新)、fileitem-color-matrix.png、pagination-full-bar.png;參考用改動前的那一顆,其餘每一張都該逐像素相同",
-  "requestedAt": "2026-12-24T23:01:45+08:00"
+  "requestedAt": "2026-12-24T23:03:44+08:00"
 }

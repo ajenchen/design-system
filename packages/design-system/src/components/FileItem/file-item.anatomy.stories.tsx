@@ -154,7 +154,7 @@ export const ColorMatrix: Story = {
       >
         <DocTable>
             <thead>
-              <tr><Th>Mode / State</Th><Th>Background</Th><Th>Rationale</Th></tr>
+              <tr><Th>樣式與狀態</Th><Th>底色</Th><Th>原因</Th></tr>
             </thead>
             <tbody>
               <tr><Td mono>rich + surface=form(all status)</Td><Td><TokenCell token="--surface" /> + <TokenCell token="--border" /></Td><Td>附件放在表單或訊息裡，靠邊框讓每個檔案各自成一張卡片。</Td></tr>
@@ -162,10 +162,10 @@ export const ColorMatrix: Story = {
               <tr><Td mono>compact 無 status</Td><Td><TokenCell token="--secondary" /> (= neutral-3)</Td><Td>用灰底標出一個檔案的範圍。和 Badge 的 low、進度條的軌道同色。</Td></tr>
               <tr><Td mono>compact 有 status</Td><Td><code>transparent</code></Td><Td>列底的進度條一直看得到，已經標出這一列，不再加底色。</Td></tr>
               <tr><Td mono>滑過:rich + surface=form + onClick</Td><Td><TokenCell token="--surface" /> + 疊 <TokenCell token="--neutral-hover" />(bg-interaction-hover)</Td><Td>「底」不換色,疊一層</Td></tr>
-              <tr><Td mono>滑過:compact 無 status + onClick</Td><Td><TokenCell token="--secondary-hover" /></Td><Td>自己的填色換成下一階,不借透明底的配對</Td></tr>
-              <tr><Td mono>滑過:透明的列(compact 有 status、upload-manager)+ onClick</Td><Td><TokenCell token="--neutral-hover" /></Td><Td>透明底的配對;upload-manager 的列鋪滿面板寬</Td></tr>
+              <tr><Td mono>滑過:compact 無 status + onClick</Td><Td><TokenCell token="--secondary-hover" /></Td><Td>本來就有灰底，滑過時換成下一階的灰。</Td></tr>
+              <tr><Td mono>滑過:透明的列(compact 有 status、upload-manager)+ onClick</Td><Td><TokenCell token="--neutral-hover" /></Td><Td>本來沒有底色，滑過時才出現。upload-manager 的底色鋪滿面板寬。</Td></tr>
               <tr><Td mono>滑過:沒有 onClick</Td><Td><code>無變化</code></Td><Td>點了沒反應 → 不上色;hover-swap 的鈕仍有自己的滑過色</Td></tr>
-              <tr><Td mono>error</Td><Td><code>容器不變</code></Td><Td>只升階 description / bar / icon,不染容器——避免整 row 轉紅蓋過其他 metadata</Td></tr>
+              <tr><Td mono>error</Td><Td><code>容器不變</code></Td><Td>只有說明、進度條和圖示變紅。整列不變色，免得蓋過其他資訊。</Td></tr>
             </tbody>
           </DocTable>
       </ExampleSection>
