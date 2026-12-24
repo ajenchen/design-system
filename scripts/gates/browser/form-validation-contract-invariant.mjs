@@ -127,7 +127,7 @@
  * Button 焦點離開後不回原生 disabled → R9-leave;送出成功不重設基準 → R4-saved / R9-leave / R9-saved / T-sheet;可聚焦停用不擋 click → R9-busy;
  * 三則 story 各拿掉 toast() → T-update / T-create / T-rating(前兩則連帶 T-email);建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;四處 Email 欄改回一般文字欄 / 表單沒寫 noValidate → T-email;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;並排面板還焦點時拿到看不見的那顆筆 → T-panel-focus;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
  * 送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;
- * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 → G-one-id;不讓下一個接手 → G-takeover;照掛載先後認第一個 → G-first;不看自帶名稱 → G-own-name;蓋掉原生標籤 → G-own-label;格子也算 Field 的控件 → G-cell;
+ * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 / 拖放區的名稱指到 Field 的 id → G-one-id;不讓下一個接手 → G-takeover;照掛載先後認第一個 → G-first;不看自帶名稱 → G-own-name;蓋掉原生標籤 → G-own-label;格子也算 Field 的控件 → G-cell;
  * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
  * Dialog「表單」拿掉 toast() / 打開時不 reset() → T-dialog;Sheet「編輯成員詳情」拿掉 toast() / 「建立新專案」打開時不 reset() → T-sheet。
  *
@@ -460,6 +460,13 @@ const MUTANTS = [
     file: 'components/PeoplePicker/people-picker.tsx',
     expectRed: ['G-one-id'],
     apply: (src) => replaceOnce(src, /useFieldControlIdentity\(\{ id: rest\.id \}, [^\n]+\)/, "{ id: React.useContext(FieldContext)?.id }").replace('import { useFieldControlIdentity,', 'import { FieldContext,'),
+  },
+  {
+    id: 'dropzone-named-by-field-id',
+    what: '拖放區的名稱指到 Field 的 id、不是自己的(同一格前面有輸入框時念不到拖放區裡的字)',
+    file: 'components/FileUpload/file-upload.tsx',
+    expectRed: ['G-one-id'],
+    apply: (src) => replaceOnce(src, /isButton \? ownTextId : triggerId\}/, 'isButton ? ownTextId : fieldCtx.id}'),
   },
   {
     id: 'field-id-no-takeover',
@@ -1057,7 +1064,7 @@ const CODES = [{ value: '+886', label: '+886' }, { value: '+81', label: '+81' }]
 const SECONDS = {
   Input: <Input />, Textarea: <Textarea />, NumberInput: <NumberInput />, LinkInput: <LinkInput />, Select: <Select options={CODES} />,
   Combobox: <Combobox options={CODES} />, DatePicker: <DatePicker />, TimePicker: <TimePicker />, PeoplePicker: <PeoplePicker people={[]} />,
-  Checkbox: <Checkbox />, Switch: <Switch />, FileUpload: <FileUpload variant="button" buttonLabel="附上照片" />,
+  Checkbox: <Checkbox />, Switch: <Switch />, FileUpload: <FileUpload variant="button" buttonLabel="附上照片" />, FileUploadDropzone: <FileUpload>把照片拖到這裡</FileUpload>,
 }
 // 原生控件:使用端可以用原生 <label> 命名(G-own-label)
 const OWN_LABEL = {
@@ -1200,6 +1207,7 @@ async function bundle(mutate) {
 const GROUP_SECONDS = [
   ['Input', 'textbox'], ['Textarea', 'textbox'], ['NumberInput', 'textbox'], ['LinkInput', 'textbox'], ['Select', 'combobox'], ['Combobox', 'combobox'],
   ['DatePicker', 'combobox'], ['TimePicker', 'combobox'], ['PeoplePicker', 'combobox'], ['Checkbox', 'checkbox'], ['Switch', 'switch'], ['FileUpload', 'button', ' 附上照片'],
+  ['FileUploadDropzone', 'button', ' 把照片拖到這裡'],
 ]
 /** 點標籤那一列的第一個控件(同 harness 的 FIRSTS) */
 const LABEL_FIRSTS = ['Select', 'Combobox', 'PeoplePicker', 'DatePicker', 'DateRange', 'TimePicker', 'NumberInput', 'Checkbox', 'Switch', 'LinkValue']

@@ -209,12 +209,12 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     const isButton = variant === 'button'
     // 同一格先有別的控件(證號 + 附上照片)時用自己的 id(field.spec.md「一個 Field 放一組控件」)
     const { id: triggerId } = useFieldControlIdentity({ id: isButton ? undefined : props.id }, !displayOnly)
-    // 名稱 = 欄位標籤 + 觸發外觀自己的字;說明 = 欄位說明,出錯時再加錯誤訊息。
-    // 「自己的字」指到包著字的那一層、不指觸發元件的 id:那個 id 可能是 Field 的,`aria-labelledby` 指到同一個 id 的別的元素時就念不到按鈕上的字
+    // 名稱 = 欄位標籤 + 觸發外觀自己的字;說明 = 欄位說明,出錯時再加錯誤訊息。按鈕的字是本元件畫的,指到包著它的那一層。
+    // 拖放區指回自己(WCAG 技術 ARIA7,同 slider.tsx 的把手),內容外面不包一層:多一層,產品寫給直接子元素的樣式(`*:mb-10`)就套不到(spec「children 插槽」)
     const ownTextId = React.useId()
     const fieldA11y = fieldCtx ? {
       id: triggerId,
-      'aria-labelledby': !fieldCtx.labelId || (!isButton && props['aria-label']) ? undefined : `${fieldCtx.labelId} ${ownTextId}`, // 沒有 labelId = 在表格格子裡
+      'aria-labelledby': !fieldCtx.labelId || (!isButton && props['aria-label']) ? undefined : `${fieldCtx.labelId} ${isButton ? ownTextId : triggerId}`, // 沒有 labelId = 在表格格子裡
       'aria-describedby': [fieldCtx.descriptionId, invalid && fieldCtx.errorId].filter(Boolean).join(' ') || undefined,
       'aria-invalid': invalid || undefined,
     } : undefined
@@ -588,24 +588,21 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
             e.target.value = ''
           }}
         />
-        {/* contents:只給讀屏名稱一個指得到的層,不參與排版 */}
-        <div id={fieldCtx ? ownTextId : undefined} className="contents">
-          {loading ? (
-            <div role="status" aria-label={loadingTitle} className="flex flex-col items-center text-center">
-              <div className="mb-4"><CircularProgress size={48} /></div>
-              <span aria-hidden className="text-body-lg font-medium text-foreground">{loadingTitle}</span>
-            </div>
-          ) : (
-            children ?? (
-              <Empty
-                icon={UploadIcon}
-                title={title}
-                description={description}
-                disabled={disabled}
-              />
-            )
-          )}
-        </div>
+        {loading ? (
+          <div role="status" aria-label={loadingTitle} className="flex flex-col items-center text-center">
+            <div className="mb-4"><CircularProgress size={48} /></div>
+            <span aria-hidden className="text-body-lg font-medium text-foreground">{loadingTitle}</span>
+          </div>
+        ) : (
+          children ?? (
+            <Empty
+              icon={UploadIcon}
+              title={title}
+              description={description}
+              disabled={disabled}
+            />
+          )
+        )}
       </div>
       )}
       {fileListNode}
