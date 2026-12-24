@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "branch": "pkg/b168",
-  "update_baseline": false,
-  "reference_ref": "",
-  "reason": "0.1.0-beta.168 最後候選(行事曆、參數表都進來之後):只比對標準圖、不寫回",
-  "requestedAt": "2026-12-24T22:06:35+08:00"
+  "update_baseline": true,
+  "reference_ref": "4b1cdabd2c43b1e5d0ed943a10ace630fd7ae3d4",
+  "reason": "0.1.0-beta.168 定案前:三張標準圖在這一顆上重拍,參考用改動前的那一顆",
+  "requestedAt": "2026-12-24T23:44:17+08:00"
 }
