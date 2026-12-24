@@ -13,7 +13,6 @@ import {
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup, ButtonDivider } from '@/design-system/components/Button/button-group'
-import { Alert } from '@/design-system/components/Alert/alert'
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuItem,
   DropdownMenuRadioGroup, DropdownMenuRadioItem,
@@ -417,32 +416,6 @@ export const Overflow: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="低頻操作先集中在一個「更多」"
-        note="用無框圖示按鈕放在末端，不參與主要操作的排序。"
-      >
-          <ToolbarFrame title="專案">
-            <ButtonGroup>
-              <Button variant="tertiary" size="sm" startIcon={Download} onClick={done('已匯出專案列表')}>匯出</Button>
-              <Button variant="primary" size="sm" startIcon={Plus} onClick={done('已新增「未命名專案」')}>新增</Button>
-              <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入專案列表')} />
-              <SettingsMenuTrigger><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="設定" /></SettingsMenuTrigger>
-              <DemoMenu items={[{ label: '封存專案', done: '已封存專案' }, { label: '複製專案範本', done: '已複製專案範本' }]}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="全部操作" /></DemoMenu>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption>有框操作直接接工具。</ExampleCaption>
-          <ToolbarFrame title="資料表">
-            <ButtonGroup>
-              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={on} onClick={flip} />}</Toggle>
-              <Toggle>{(on, flip) => <Button variant="text" size="sm" iconOnly startIcon={ArrowUpDown} aria-label="排序" pressed={on} onClick={flip} />}</Toggle>
-              <ButtonDivider />
-              <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入資料表')} />
-              <DemoMenu items={[{ label: '匯出 CSV', done: '已匯出 CSV' }, '列印']}><Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="全部操作" /></DemoMenu>
-            </ButtonGroup>
-          </ToolbarFrame>
-          <ExampleCaption>無框操作與工具之間加線。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
         title="合在一起會混淆時，各組才分開收納"
         note="格式和插入各自收合，在群組選單右側加線。用左右鍵在工具間移動。"
       >
@@ -492,20 +465,6 @@ export const Overflow: Story = {
       </TutorialRule>
     </TutorialPage>
   ),
-}
-
-/** 關閉之後原位留「重新顯示」把它叫回來(同 ToolbarFrame 的「重新開啟」) */
-function DismissibleAlert() {
-  const [open, setOpen] = useState(true)
-  if (!open) return <Button variant="tertiary" size="sm" className="self-start" onClick={() => setOpen(true)}>重新顯示通知</Button>
-  return (
-    <Alert
-      variant="info"
-      title="系統將於今晚 23:00 維護"
-      description="維護期間約 30 分鐘無法存檔，請先儲存文件。"
-      onDismiss={() => setOpen(false)}
-    />
-  )
 }
 
 /* 直向的圖示欄放不下(2026-12-22 workspace UP-54;action-bar.spec.md 第七節「直向」)。
@@ -591,31 +550,6 @@ export const VerticalOverflowOpenSnapshot: Story = {
     await expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(collapsed)
     await waitFor(() => expect(menu.getBoundingClientRect().left, '選單要開在圖示欄的右側').toBeGreaterThanOrEqual(more.getBoundingClientRect().right))
   },
-}
-
-export const DismissVsDanger: Story = {
-  name: '關閉通知或移除資料',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="只關閉訊息"
-        note="用關閉圖示收起提醒，保留原本的資料。"
-      >
-          {/* 稽核 L098 / B07:關閉通知直接用 DS 的 Alert(它的 ✕ 就是 Button iconOnly dismiss),不另刻一條假的通知列 */}
-          <DismissibleAlert />
-          <ExampleCaption>關閉後可以重新顯示。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="移到垃圾桶"
-        note="常用且可以復原的操作，才直接顯示垃圾桶按鈕。永久刪除放在「更多」裡。按下後先確認要移除的草稿。"
-      >
-        <ToolbarFrame title="草稿整理">
-          <ConfirmTrash noun="草稿" target="「季度報告」">{(open) => <Button iconOnly variant="text" size="sm" startIcon={Trash2} aria-label="移到垃圾桶" onClick={open} />}</ConfirmTrash>
-        </ToolbarFrame>
-      </TutorialRule>
-    </TutorialPage>
-  ),
 }
 
 /* ── 收合量測(test-only)── 客服回覆編輯器的富文字工具列,群組溢出(action-bar.spec.md 第六節)+ 空間不足時的降級(第七節)。

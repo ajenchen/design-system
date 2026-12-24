@@ -1,7 +1,7 @@
 {
   "note": "avatar-anchor-box-invariant 的覆蓋清單:每則 story 量到幾個 hover card 觸發點的 Avatar(虛擬捲動表格在捲動視窗外的預掛列不算)。只准由本閘 --write-inventory 全掃重寫;少量就紅。",
   "generatedBy": "node scripts/gates/browser/avatar-anchor-box-invariant.mjs --write-inventory",
-  "storyCount": 98,
+  "storyCount": 97,
   "triggerCount": 665,
   "stories": {
     "design-system-components-agentpanel-展示--unsaved-changes-guard": 1,
@@ -83,8 +83,7 @@
     "design-system-components-sidebar-展示--nav-badge-truncation-probe": 4,
     "design-system-components-sidebar-展示--nav-count-badge": 4,
     "design-system-components-sidebar-展示--offcanvas": 4,
-    "design-system-components-skeleton-設計原則--shape-match-rule": 1,
-    "design-system-components-skeleton-設計原則--usage-guidance": 1,
+    "design-system-components-skeleton-設計原則--usage-guidance": 2,
     "design-system-components-tag-設計原則--icon-rule": 2,
     "design-system-components-tag-設計原則--usage-guidance": 2,
     "design-system-internal-hovercard-展示--person-profile-card": 1,

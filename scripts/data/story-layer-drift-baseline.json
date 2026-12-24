@@ -19,7 +19,7 @@
     "unknown-typography": 0,
     "document-text": 0,
     "story-counter-example": 0,
-    "layout-space-magic-ok": 135,
+    "layout-space-magic-ok": 134,
     "story-product-text": 1
   },
   "files": {
@@ -353,14 +353,6 @@
         "count": 1,
         "hits": [
           "074f90cb5eee"
-        ]
-      }
-    },
-    "packages/design-system/src/tokens/motion/motion.stories.tsx": {
-      "layout-space-magic-ok": {
-        "count": 1,
-        "hits": [
-          "12dc45ba9f04"
         ]
       }
     },

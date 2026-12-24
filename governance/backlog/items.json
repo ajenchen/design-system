@@ -18309,7 +18309,7 @@
               "anchor": "icon={StatusInfoIcon}"
             },
             {
-              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.stories.tsx:138",
+              "at": "packages/design-system/src/components/BulkActionBar/bulk-action-bar.anatomy.stories.tsx:63",
               "anchor": "icon={StatusInfoIcon}"
             },
             {

@@ -1521,7 +1521,7 @@ export const IconActionPrimitiveDecision = {
       <TutorialRule
         paragraph={false}
         title="關閉、刪除和清空有什麼差別？"
-        note={<>關閉視窗或忽略訊息才用 dismiss。即使同樣畫成 ×，清空欄位和移除項目仍要用各自的操作。按下後的差別見<StoryLink kind="Design System/Patterns/Action Bar" name="關閉通知或移除資料">關閉通知或移除資料</StoryLink>。</>}
+        note={<>關閉視窗或忽略訊息才用 dismiss。即使同樣畫成 ×，清空欄位和移除項目仍要用各自的操作。工具列上的刪除放哪裡，看<StoryLink kind="Design System/Patterns/Action Bar" name="排列與結構">排列與結構</StoryLink>。</>}
       >
         <DocTable>
             <thead>

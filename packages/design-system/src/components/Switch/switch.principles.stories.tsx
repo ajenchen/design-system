@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Switch } from './switch'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Switch/設計原則',
@@ -8,8 +7,6 @@ const meta: Meta = {
 }
 export default meta
 type Story = StoryObj
-
-const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'max-w-md' })
 
 export const UsageGuidance: Story = {
   name: '使用指引',
@@ -19,6 +16,7 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li>藍牙、自動儲存等設定只有開和關，切換後立即生效。</li>
           <li>點<StoryLink kind="Design System/Components/Switch/展示" name="搭配標籤">通知設定的標籤</StoryLink>也能切換。關閉總開關後，子項變淡，仍可從顏色和圓鈕位置看出恢復後的設定。</li>
+          <li>由管理員代為設定時用<StoryLink kind="Design System/Components/Switch/設計規格" name="狀態行為">唯讀</StoryLink>，保留開關原色，並寫明誰能變更。缺少必要條件時才停用，並寫出下一步，例如先驗證手機號碼。設定列裡的 Checkbox 和 RadioGroup 也這樣做。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
@@ -32,20 +30,6 @@ export const UsageGuidance: Story = {
           <li>同樣是通知，立即開啟推播用 Switch。勾選多種通知管道再一併儲存，用<StoryLink kind="Design System/Components/Checkbox/設計原則" name="使用指引">Checkbox</StoryLink>。</li>
         </TutorialList>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const ReadonlyVsDisabledRule: Story = {
-  name: '唯讀與停用',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule title="唯讀時，重點是看清目前設定" note="管理員代為設定時，保留開關原色，並說明誰能變更。設定列裡的 Checkbox 和 RadioGroup 也這樣做。放進 Field 的唯讀欄位則改用灰底框。">
-        <Switch readOnly defaultChecked label="雙重驗證" description="由管理員統一開啟" />
-      </TutorialRule>
-      <TutorialRule title="停用時，說明何時可以操作" note="缺少必要條件時，淡化開關並指出下一步。">
-        <Switch disabled label="簡訊通知" description="請先驗證手機號碼" />
-      </TutorialRule>
     </TutorialPage>
   ),
 }
