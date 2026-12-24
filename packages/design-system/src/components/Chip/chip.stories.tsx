@@ -22,11 +22,11 @@ type Story = StoryObj<typeof ChipGroup>
 
 export const SingleSelection: Story = {
   name: '單選',
-  parameters: { docs: { description: { story: '任務一次只看一種狀態。切換到「進行中」時，「全部」會取消選取。數字表示各組的任務數。' } } },
+  parameters: { docs: { description: { story: '任務一次只看一種狀態。切換到「進行中」時，「全部」會取消選取。再按一次「進行中」，會回到「全部」。數字表示各組的任務數。' } } },
   render: () => {
     const [value, setValue] = useState('all')
     return (
-      <ChipGroup type="single" value={value} onValueChange={(v) => v && setValue(v as string)}>
+      <ChipGroup type="single" value={value} onValueChange={(v) => setValue((v as string) || 'all')}>
         <Chip value="all" badge={<Badge count={24} />}>全部</Chip>
         <Chip value="active" badge={<Badge count={3} />}>進行中</Chip>
         <Chip value="done" badge={<Badge count={21} />}>已完成</Chip>

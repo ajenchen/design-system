@@ -138,7 +138,7 @@ const weekEvents: CalendarEvent[] = [
   { id: 'w6', title: '設計審查', start: `${thisMonth}-14T09:30`, end: `${thisMonth}-14T10:30`, color: 'blue', categoryId: 'meeting', description: '結帳頁改版第二輪:確認信用卡分期的金額顯示與錯誤訊息。' },
   { id: 'w7', title: '與 Sarah 一對一', start: `${thisMonth}-14T10:00`, end: `${thisMonth}-14T10:30`, color: 'purple', categoryId: 'one-on-one', location: '小會議室 B' },
   { id: 'w8', title: '每日站會', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T10:00`, color: 'blue', categoryId: 'meeting', location: 'Slack 語音頻道' },
-  { id: 'w9', title: '前端工程師面試', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T10:00`, color: 'orange', categoryId: 'customer', location: '小會議室 A' },
+  { id: 'w9', title: '前端工程師面試', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T10:00`, color: 'blue', categoryId: 'meeting', location: '小會議室 A' },
   { id: 'w10', title: '宏達工業電話', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T10:00`, color: 'orange', categoryId: 'customer' },
   { id: 'w11', title: 'Q3 預算覆核', start: `${thisMonth}-15T09:30`, end: `${thisMonth}-15T10:00`, color: 'green', categoryId: 'review' },
   { id: 'w12', title: '與 Sarah 一對一', start: `${thisMonth}-15T10:00`, end: `${thisMonth}-15T10:30`, color: 'purple', categoryId: 'one-on-one', location: '小會議室 B' },
