@@ -30,6 +30,7 @@
 # @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「`indicator="switch"` 開關外觀 = 單獨一個即時生效的設定(全寬顯示)」
 # @implements packages/design-system/src/tokens/color/color.spec.md#Surface 分層（非常重要） 「(黏住的欄頭、操作列)也是遮蓋別人,底要不透明」
 # @implements packages/design-system/src/components/FileItem/file-item.spec.md#`surface="form"`(預設)— 表單 / 訊息附件 「| Row-click | **`onClick` 為主要 affordance** → **預設 FileViewer 開啟**」
+# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#六、溢出選單 「**溢出按鈕一律最低視覺重量（無框 icon-only）**，不隨業務層有框/無框而改變」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 # 共用註解遮罩(2026-11-27 r72:r3 的 C24 / C25 對遮掉註解後的內容判,註解裡引用的範例碼不算;豁免標記照舊對原文判)
@@ -1070,7 +1071,7 @@ case " $DROPDOWN_ITEM_CONTROL " in *" ext "*)
   fi ;;
 esac
 
-# C26–C31(BL-712 / BL-654)、C35–C36(BL-885 / BL-886),0.1.0-beta.168:「規格已寫明、看文字就判得出」的寫法,一支分析器跑完
+# C26–C31(BL-712 / BL-654)、C35–C37(BL-885 / BL-886 / BL-997),0.1.0-beta.168:「規格已寫明、看文字就判得出」的寫法,一支分析器跑完
 # (同一份 JSX 切法:開標籤結尾以大括號深度 + 屬性字串判、子樹以同名標籤配對;DS 匯入別名 `X as Y` 照原名判)。
 #   C26 對話框 / 側板 / 浮層頁尾(Dialog/Sheet/Surface/PopoverFooter 子樹)裡,文字是 取消 / 返回 / 關閉 / Cancel / Back / Close 的 <Button>
 #       明寫 variant 不是 tertiary → 紅;沒寫 variant 不紅(button.tsx cva 預設 tertiary)。button.spec.md Variant 表 tertiary 列
@@ -1105,8 +1106,11 @@ esac
 #       二選一的兩個 class 不會同時成立,不判;排在內容後面的(-z-)、before: / [&>…]: 這種選到別的元素的前綴、style 裡的 position、先存成常數的 class 不判。
 #   C36 附件沒接點擊(BL-886):<FileItem> 沒有 status、不是 upload-manager,也沒有 onClick → 紅(file-item.spec.md「surface="form"」Row-click)。
 #       只有 onDownload 一樣紅:沒有 status 時元件不畫下載鈕。用 {...props} 傳進來的看不出來,不判。
+#   C37 「更多」鈕畫了框(BL-997):<Button> 只有三點圖示、沒有字,variant 寫 primary / secondary / tertiary → 紅
+#       (action-bar.spec.md「六、溢出選單」:一律無框,旁邊的鈕有框也一樣)。本來就可以有框的不判:有字的「更多 ▾」、寫著目前值的選單鈕、
+#       SplitButton 的箭頭。橫的三點也用來省略路徑與頁碼(props-naming.md),名稱說它是更多 / 操作才判。
 # 豁免(整檔,理由必填):@footer-cancel-variant-ok: / @size-param-classname-ok: / @empty-value-ok: / @submit-disabled-ok: / @landmark-muted-ok: /
-#   @form-validation-ok:(C31 與 handcraft-form-validation 共用)。C35、C36 沒有自己的標記,用只放行那一處的 @ds-misuse-allow:
+#   @form-validation-ok:(C31 與 handcraft-form-validation 共用)。C35–C37 沒有自己的標記,用只放行那一處的 @ds-misuse-allow:
 # 分析器原始碼先讀進變數再交給 python3(不寫成 $( … <<'PY' ):macOS 內建 bash 3.2 掃 $( ) 時會把 heredoc 內容裡落單的
 # 引號 / 括號當成 shell 語法,整支 hook 語法錯誤(實測 2026-12-19)。
 JSX_RULE_PY=""
@@ -1832,12 +1836,26 @@ for raw, start, end in ELEMENTS:
     if re.fullmatch(r"\{?[\"']form[\"']\}?", attr_value(open_tag, "surface") or '"form"'):
         hits.append("C36:%d:<FileItem>" % line_of(start))
 
+# ── C37 「更多」鈕畫了框 ──
+MORE_ICON = re.compile(r"\{\s*(?:Lucide)?(?:(MoreVertical|EllipsisVertical)|MoreHorizontal|Ellipsis)(?:Icon)?\s*\}")
+for raw, start, end in ELEMENTS:
+    open_tag = src[start:end + 1]
+    icon = MORE_ICON.fullmatch(attr_value(open_tag, "startIcon") or "")
+    if base(raw) != "Button" or not icon or src[end + 1:subtree_end(src, raw, end)].strip():
+        continue
+    label = attr_value(open_tag, "aria-label") or ""
+    if not icon.group(1) and (not re.search(r"更多|操作|動作|more|action", label, re.I) or re.search(r"路徑|頁碼|path|breadcrumb|page", label, re.I)):
+        continue
+    framed = [v for v in footer_values(attr_value(open_tag, "variant") or "") if v in ("primary", "secondary", "tertiary")]
+    if framed:
+        hits.append("C37:%d:%s" % (line_of(start), framed[0]))
+
 import sys
 sys.stdout.buffer.write(("\n".join(hits)).encode("utf-8"))
 PY
-# 每條各自一定要有的字:C7 SelectMenu / C12 w- / C18 }` / C20 underline / C26 Footer / C27 尺寸 class / C28 空值字面 / C29 .trim( / C30 bg-muted / C31 toast / C35 bg-surface / C36 FileItem;一個都沒有就不開分析器。
+# 每條各自一定要有的字:C7 SelectMenu / C12 w- / C18 }` / C20 underline / C26 Footer / C27 尺寸 class / C28 空值字面 / C29 .trim( / C30 bg-muted / C31 toast / C35 bg-surface / C36 FileItem / C37 三點圖示;一個都沒有就不開分析器。
 JSX_RULE_HITS=''
-if _r3_has SelectMenu ')`}' underline Footer size- w- h- N/A n/a N/a n/A — – '.trim(' bg-muted toast bg-surface FileItem; then
+if _r3_has SelectMenu ')`}' underline Footer size- w- h- N/A n/a N/a n/A — – '.trim(' bg-muted toast bg-surface FileItem MoreVertical MoreHorizontal Ellipsis; then
 JSX_RULE_DATA=$(neutralize_local_tags "$JSX_RULE_MASKED") || governance_hook_integrity_fail 'local component mapping failed'
 JSX_RULE_HITS=$(R3_DS_SRC="$R3_DS_SRC" python3 -S -c "$GOVERNANCE_REPLAY_MEMO_PY"$'\n'"$JSX_RULE_PY" 3<<<"$JSX_RULE_DATA") || {
   printf '🚨 GOVERNANCE_INTEGRITY: consumer jsx rule analyzer failed for:%s\n' "$FILE" >&2
@@ -1879,6 +1897,9 @@ if grep -q '^C35:' <<<"$JSX_RULE_HITS"; then
 fi
 if grep -q '^C36:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - 附件沒接點擊,點了沒反應、檔案打不開($(_JSX_LIST C36))→ 接 onClick,預設用 <FileViewer> 打開(file-item.spec.md「surface=\"form\"」Row-click);只給 onDownload 不夠,沒有 status 時元件不畫下載鈕。上傳中的列給 status。\n"
+fi
+if grep -q '^C37:' <<<"$JSX_RULE_HITS"; then
+  VIOLATIONS="${VIOLATIONS}  - 「更多」鈕(只有三點圖示)畫了框($(_JSX_LIST C37))→ 一律不畫框,旁邊的鈕有框也一樣:拿掉 variant(只有圖示的 Button 預設無框)或寫 variant=\"text\"(action-bar.spec.md「六、溢出選單」)。圖示用直的 MoreVertical。\n"
 fi
 if grep -q '^C31:' <<<"$JSX_RULE_HITS" && ! grep -q '@form-validation-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 送出時欄位沒填用 Toast 擋($(_JSX_LIST C31))→ 欄位錯誤顯示在欄位下方(Field error),不用 Toast(toast.spec.md「何時不用」欄位級驗證錯誤;form-validation.spec.md「需要填的欄位只有一個」行為「按下時在欄位下方顯示錯誤…不用 Toast」);用 useFormValidation 接 Field。伺服器回錯、送出成功的 Toast 不在此列。特例 → @form-validation-ok: <rationale>\n"

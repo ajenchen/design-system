@@ -85,6 +85,7 @@ benchmark:
 - **`actions`**:產品給 **md** 的 `<Button>`(為什麼是 md 見「Size canonical」),**一律 `variant=tertiary`**【AI 推導】:
   - 不用 primary:primary 留給確認對話框裡最後那一顆。
   - 刪除等危險動作也一樣,不上 danger 紅底:這裡按下去是**開確認對話框**、不是直接刪,紅色留給對話框裡不可逆的那一步;圖示(`Trash`)加字已經看得出危險【AI 推導】。
+  - 自己放的「⋯」不算動作,一律無框(`../../patterns/action-bar/action-bar.spec.md`「六、溢出選單」)。
 - **count 區**:`已選 {N} 項`(內建,N 加千分位:`../../lib/i18n/README.md`「帶參數的句子 = 函式」)。N 一律是選取的總數:`totalSelected` 是數字時用它,否則 `selection.length`。DataTable 開 `preserveSelectionOnFilter` 時,篩選後看不到的已選列也算在 N 裡(例:5 列已選、篩選後只看得到其中 3 列 → 照樣「已選 5 項」),不另標被篩選隱藏幾個(為什麼見「API」`hiddenByFilter` 那段)
 - **clear**:`<Button iconOnly size=md variant=text dismiss />`(內建,觸發 `onClearSelection`)
 

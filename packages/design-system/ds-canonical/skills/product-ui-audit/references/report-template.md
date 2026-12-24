@@ -46,6 +46,8 @@
 | 元件 | 讀了哪幾段、哪些參數 | 對不上的是哪一句(沒有就寫「無」) |
 |---|---|---|
 | `Dialog` | 禁止事項、A11y 預設、寫給產品的句子;`width`、`onOpenChange` | 無 |
+| `data-layout-*`(沒有 import) | 規則 4;`Detail.tsx:72` 寫 `fill`、`Panel.tsx:30` 寫 `hug` | 無 |
+| 四邊同值的包層(沒有 import) | ③ 貼邊的是什麼;`Panel.tsx:41` 四邊 `loose`:上下貼的是有外框的表格 → `loose` | 無 |
 
 ## 要使用者決定(沒有就省略)
 

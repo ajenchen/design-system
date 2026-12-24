@@ -1558,6 +1558,36 @@ export const A = () => <>
 </>"
 expect_block "98e. C36 理由只管那一處,同檔另一處照擋 → BLOCK" '點了沒反應、檔案打不開(第 5 行 <FileItem>)'
 
+# C37 「更多」鈕畫了框(BL-997)
+for more in '<Button variant="tertiary" iconOnly startIcon={MoreVertical} aria-label={t.moreBulkActions} />' \
+  '<Button variant="tertiary" iconOnly startIcon={MoreHorizontal} aria-label="更多整批操作" />' \
+  '<Button iconOnly size="sm" variant={"secondary"} startIcon={EllipsisVertical} aria-label="任務" />' \
+  '<Button iconOnly variant={compact ? "text" : "primary"} startIcon={MoreVertical} aria-label="更多"></Button>' \
+  '<Button variant="tertiary" iconOnly startIcon={Ellipsis} aria-label={tx.moreActions} />'; do
+  run_hook "$PROD_TSX" "import { Button } from '@qijenchen/design-system'
+export const A = () => <><Button variant=\"tertiary\">匯出</Button>
+$more</>"
+  expect_block "99a. C37 $more → BLOCK,指出行號" '「更多」鈕(只有三點圖示)畫了框(第 3 行'
+done
+for more in '<Button variant="text" iconOnly startIcon={MoreVertical} aria-label="更多操作" />' \
+  '<Button iconOnly startIcon={MoreVertical} aria-label="更多操作" />' \
+  '<Button variant={variant} iconOnly startIcon={MoreVertical} aria-label="更多操作" />' \
+  '<Button variant="tertiary" startIcon={MoreVertical}>更多</Button>' \
+  '<Button variant="tertiary" endIcon={ChevronDown}>更多</Button>' \
+  '<SplitButton variant="tertiary" menuLabel="更多匯出方式" menu={<DropdownMenuItem>CSV</DropdownMenuItem>}>匯出</SplitButton>' \
+  '<Button variant="tertiary" iconOnly startIcon={Filter} aria-label="更多篩選" />' \
+  '<Button variant="tertiary" iconOnly startIcon={open ? X : MoreVertical} aria-label="更多操作" />' \
+  '<Button variant="tertiary" iconOnly startIcon={MoreHorizontal} aria-label="顯示折疊的層級" />' \
+  '<Button variant="tertiary" iconOnly startIcon={MoreHorizontal} aria-label="Show more breadcrumbs" />' \
+  '<Tag startIcon={MoreVertical} variant="primary" />'; do
+  run_hook "$PROD_TSX" "import { Button, SplitButton, Tag } from '@qijenchen/design-system'
+export const A = () => <>$more</>"
+  expect_silent "99b. C37 $more → silent"
+done
+run_hook "$PROD_TSX" "import { Button } from './button'
+export const A = () => <Button variant=\"tertiary\" iconOnly startIcon={MoreVertical} aria-label=\"更多操作\" />"
+expect_silent "99c. C37 產品自己的 Button → silent"
+
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"
 if [ "$FAIL" -gt 0 ]; then
