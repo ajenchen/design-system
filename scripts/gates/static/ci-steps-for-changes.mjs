@@ -141,7 +141,7 @@ export function buildUpstreams(doc, job) {
   return [job?.needs ?? []].flat().filter((key) => typeof key === 'string' && key !== SCOPE_JOB && Object.hasOwn(doc?.jobs ?? {}, key))
 }
 /** 改到這些 = 全部步驟都可能受影響(依賴、執行環境、CI 本身) */
-const GLOBAL = [/^package-lock\.json$/, /^\.node-version$/, /^scripts\/\.node-version$/]
+export const GLOBAL = [/^package-lock\.json$/, /^\.node-version$/, /^scripts\/\.node-version$/]
 /**
  * 自己依改到的檔挑要跑什麼的指令行(BL-291,2026-12-08):改到任何檔都列,實際跑哪幾支由它執行時用同一份 importClosure 算
  *(scripts/gates/static/run-nightly-harness-for-changes.mjs:夜間才跑的 harness 測試,改到的檔落在它的 import 閉包才跑)。

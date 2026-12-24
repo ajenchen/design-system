@@ -107,12 +107,21 @@ jobs:
           # 同一次讀回,用到單支預算九成以上的三支照實測 × 1.5 重訂,原因各不同:巢狀收合 706 → 1041 秒(對照組多了八個)→ 27 分;產品 repo 無障礙 429 → 503 秒
           #(檔案沒改,那一輪的機器整體慢 1.26 倍)→ 13 分;表格標題列同步捲動 598 秒(第一次進夜間,先前沒量過,用的是預設 10 分)→ 15 分。
           # core-2、core-3、browser-3 的 lane 與這裡跟著改。
-          - { part: browser-1, timeout: 269 }
-          - { part: browser-2, timeout: 173 }
-          - { part: browser-3, timeout: 203 }
-          - { part: browser-4, timeout: 198 }
-          - { part: browser-5, timeout: 181 }
-          - { part: browser-6, timeout: 182 }
+          # 2026-12-24(同日):瀏覽器六段各 33–87 分(run 51499207979),是推出最後版本後最久的等待。照那一輪每支的用時搬出最重的 21 支,拆成 13 段:
+          # 測試本身每段約 28–35 分,加準備 5 分,跟 PR 檢查一輪(約 40 分)差不多。119 支還是 119 支,單支上限沒有動;每段時限 = 新成員的單支預算加起來。
+          - { part: browser-1, timeout: 126 }
+          - { part: browser-2, timeout: 137 }
+          - { part: browser-3, timeout: 135 }
+          - { part: browser-4, timeout: 127 }
+          - { part: browser-5, timeout: 120 }
+          - { part: browser-6, timeout: 143 }
+          - { part: browser-7, timeout: 100 }
+          - { part: browser-8, timeout: 87 }
+          - { part: browser-9, timeout: 84 }
+          - { part: browser-10, timeout: 83 }
+          - { part: browser-11, timeout: 76 }
+          - { part: browser-12, timeout: 77 }
+          - { part: browser-13, timeout: 77 }
           - { part: core, timeout: 56 }
           - { part: core-2, timeout: 55 }
           - { part: core-3, timeout: 75 }
