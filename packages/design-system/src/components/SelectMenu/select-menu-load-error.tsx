@@ -1,4 +1,4 @@
-// @story-baseline: packages/design-system/src/components/SelectMenu/select-menu.stories.tsx#LoadErrorRetry
+// @story-baseline: packages/design-system/src/components/SelectMenu/select-menu.stories.tsx#OptionStates
 /**
  * @internal — 選單「選項載入失敗」那一列與它句中的「重試」(BL-978)。規則只住 select-menu-load-error.spec.md,這裡是實作。
  *

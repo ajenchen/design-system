@@ -37,21 +37,6 @@ const PhotoSlide = ({ label, image, height = 160 }: { label: string; image: stri
   </div>
 )
 
-/** 指示點樣本 = 真的 Carousel + CarouselDots(點距 / 寬度 / 顏色都是元件本身,不手抄 carousel.tsx 的點幾何)。
- *  反例只在「現張那一點」上覆寫成「同寬、只換色」—— 元件本身畫不出反例,覆寫是反例本身。 */
-const DotsSample = ({ label, dotsClassName }: { label: string; dotsClassName?: string }) => (
-  <Carousel aria-label={label} className="w-48">
-    <CarouselContent>
-      {cityPhotos.slice(0, 3).map((c) => (
-        <CarouselItem key={c.label}>
-          <div className="h-16 rounded-md bg-cover bg-center" style={{ backgroundImage: `url(${c.image})` }} />
-        </CarouselItem>
-      ))}
-    </CarouselContent>
-    <CarouselDots className={dotsClassName} />
-  </Carousel>
-)
-
 /** 照片下緣的亮暗對照:兩組只差照片,箭頭固定顯示方便一起看 */
 const PhotoSample = ({ label, photos }: { label: string; photos: readonly { label: string; seed: string }[] }) => (
   <Carousel aria-label={label} className="w-60">
@@ -101,7 +86,7 @@ export const ArrowHoverOnly: Story = {
         note="箭頭只疊在照片或背景上。把標題放在下緣，切換圖片時就能讀完城市名稱。"
       >
         <ExampleGroup className="w-[480px] max-w-full">
-          <DocText>先移入指標，再移開並按 Tab。箭頭取得鍵盤焦點時仍然可見。看完最後一張再按下一張，會回到第一張。</DocText>
+          <DocText>先移入指標，再移開並按 Tab。箭頭取得鍵盤焦點時仍然可見。</DocText>
           <Carousel aria-label="推薦目的地" opts={{ loop: true }}>
             <CarouselContent>
               {cityPhotos.map((c) => (
@@ -114,16 +99,6 @@ export const ArrowHoverOnly: Story = {
             <CarouselNext />
             <CarouselDots />
           </Carousel>
-        </ExampleGroup>
-      </TutorialRule>
-      <TutorialRule title="以寬度標示目前位置" note="即使照片底色使色差不明顯，仍然能從指示點的形狀辨認目前是哪張。">
-        <ExampleGroup>
-          <DotsSample label="目前位置的指示點加寬" />
-          <ExampleCaption>目前所在的指示點較寬。</ExampleCaption>
-        </ExampleGroup>
-        <ExampleGroup>
-          <DotsSample label="僅以顏色標示位置" dotsClassName="[&>[aria-current=true]]:w-1.5 [&>[aria-current=true]]:bg-info" />
-          <ExampleCaption warn>若只改顏色，相同寬度的點就難以辨認。</ExampleCaption>
         </ExampleGroup>
       </TutorialRule>
       <TutorialRule

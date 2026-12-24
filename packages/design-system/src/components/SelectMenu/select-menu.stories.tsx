@@ -148,17 +148,6 @@ const LoadErrorSelect = () => {
   )
 }
 
-export const LoadErrorRetry: StoryObj = {
-  name: '選項載入失敗',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="按「重試」再抓一次" description="打開會看到「選項載入失敗，請重試」。按「重試」，清單不會關，等一下客戶就回來了。只用鍵盤時按 Tab 到「重試」，再按 Enter。">
-        <div className="max-w-xs"><LoadErrorSelect /></div>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
 const OptionStatesDemo = () => {
   const [value, setValue] = React.useState<string>('staging')
   const releases = useServerOptions<(typeof releaseOptions)[number]>(2000)
@@ -204,6 +193,9 @@ const OptionStatesDemo = () => {
           />
         </div>
       </ExampleSection>
+      <ExampleSection title="選項載入失敗" description="打開會看到「選項載入失敗，請重試」。按「重試」，清單不會關，等一下客戶就回來了。只用鍵盤時按 Tab 到「重試」，再按 Enter。">
+        <div className="max-w-xs"><LoadErrorSelect /></div>
+      </ExampleSection>
     </ExampleStack>
   )
 }
@@ -214,7 +206,7 @@ export const OptionStates: StoryObj = {
   render: () => <OptionStatesDemo />,
 }
 
-// 量測用:menu-message-row-invariant M12。搜尋框在哪、單選或多選各一格,讀者看上面「選項載入失敗」。
+// 量測用:menu-message-row-invariant M12。搜尋框在哪、單選或多選各一格,讀者看「選項狀態」最後一段。
 const LoadErrorProbe = () => {
   const [retried, setRetried] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState<string | null>(null)
