@@ -384,7 +384,7 @@ DatePicker **不是**例外 —— footer 對齊日曆第一格,寫法見 `../..
 - **兩欄頂端不要求對齊**(左欄第一列離標題列 8、右欄標題離 12,差 4 是對的):左欄照 Sidebar 的規則(清單自帶上下內距),右欄照 `../../tokens/layoutSpace/layoutSpace.spec.md`(內容區上方 = 規則 2,第一個是標題 / 欄位等一般元素 → `tight`;有欄內標頭時從標頭底下算起);欄內標頭自己的高度 / 內距 / 字級 / 底線照 `../header-canonical/header-canonical.spec.md`(由 `DialogPaneHeader` 給)。兩欄的頂不為了彼此對齊而另開例外。
   依據:user 2026-11-27 決策卡 H24a「確保左邊是 sidebar 右邊有按照 layout space 設計原則即可，若右邊有用到 header也是確保有維持header設計原則即可」。
 - **寬 `xl`、高 `fill`**:兩欄 → `xl`(`../../components/Dialog/dialog.spec.md`「寬度檔位」選檔規則);切換分類時內容高度會變 → `fill`(同檔「高度軸」)。
-- **底部沒有頁尾**:每一類各自存,關閉走標題列的 ×;要按才存的那一類,按鈕放哪 → `../../components/Dialog/dialog.spec.md`「Footer 按鈕」。
+- **底部沒有頁尾**:為什麼、要按才存的那一類按鈕放哪、怎麼關 → `../../components/Dialog/dialog.spec.md`「Footer 按鈕」。
 - **子頁的返回鈕**:右欄用欄內標頭,返回鈕在標題同一列最前面(`DialogPaneHeader` 的 `onBack`),規則與依據住 `../../components/Dialog/dialog.spec.md`「欄內標頭(DialogPaneHeader)」。
 
 **世界級**:IBM Carbon for IBM Products Tearsheet 也是先畫標題列、側欄放在標題列下面的內文區

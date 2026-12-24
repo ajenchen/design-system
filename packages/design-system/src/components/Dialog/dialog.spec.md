@@ -4,9 +4,9 @@ family: composite
 variants: {}
 sizes:
   sm: { when: "寬度檔位 400px —— 只有一件事:一兩句話(確認、刪除確認、告知、離開不儲存)或一個控制項(改名輸入框、一個選單)" }
-  md: { when: "寬度檔位 480px ★ 預設 —— 幾件事疊成一欄:多欄位表單、說明加欄位、成員清單;不確定時用它" }
-  lg: { when: "寬度檔位 640px —— 有一件東西本身就寬:表格、拖放上傳區、圖片預覽;只有文字時不用" }
-  xl: { when: "寬度檔位 960px —— 兩欄並排(主內容 + 資訊欄)或 lg 放不下的表格;建議上限" }
+  md: { when: "寬度檔位 480px ★ 預設 —— 幾件事疊成一欄:多欄位表單(帶一張簡單的小表格也算)、說明加欄位、成員清單;不確定時用它" }
+  lg: { when: "寬度檔位 640px —— 有一件東西本身就寬:整張資料表、拖放上傳區、圖片預覽;只有文字時不用" }
+  xl: { when: "寬度檔位 960px —— 兩欄並排(主內容 + 資訊欄,或左分類導覽 + 右內容)或 lg 放不下的表格;建議上限" }
 traits:
   - isOverlay
 benchmark:
@@ -155,12 +155,12 @@ Ant Design(不宣告高度,超出時由外層 `-wrap` 的 `overflow: 'auto'` 捲
 寬度不隨密度變;內距隨密度變(本檔「Density」:md 16 / lg 24),所以內容寬列兩組。
 
 **選檔規則**:一件 → `sm`;多件疊成一欄 → `md`;有一件很寬 → `lg`;兩欄 → `xl`。**內容不得橫向捲動,放不下往上一檔**。
-- 確認框沒有獨立元件,走 `width="sm"`;確認文字超過兩句或帶欄位時升 `md`。疊在別的對話框上時也一樣(「疊層」)。
-- **表單裡帶一張簡單的小表格**(兩三欄,例:子任務)仍照表單選檔,不因此換寬;要換檔的是整張資料表 —— 欄位多、這一檔放不下(例:專案設定的「成員」)。user 2026-12-24 逐字「任務那個看起來也是一個表單，只是帶有簡單的表格資訊的表單吧？真的要換檔次的是那種整張大張帶有很多資訊的複雜的 data table 吧？」。
+- 確認框沒有獨立元件,走 `width="sm"`;確認文字超過兩句或帶欄位時升 `md`。
+- **表單裡帶一張簡單的小表格**(兩三欄【AI 推導】,例:子任務)仍照表單選檔,不因此換寬;要換檔的是整張資料表 —— 欄位多、這一檔放不下(例:專案設定的「成員」)。user 2026-12-24 逐字「任務那個看起來也是一個表單，只是帶有簡單的表格資訊的表單吧？真的要換檔次的是那種整張大張帶有很多資訊的複雜的 data table 吧？」。
 - **打開後內容會變多的,照最多的那一刻選**【AI 推導】:先只有一個下拉、選了才多出一份清單 → 一開始就 `md`,不先 `sm` 再換檔;開著換寬是整份內容換成另一種、或換到另一頁時用的(「動畫」的「開著換寬」那一列)。
-- **分頁 / 左導覽每一頁寬窄不同時,各頁照上面選自己的檔**:`width={目前那一頁的檔}`,切頁時對話框滑到新的寬(「動畫」的「開著換寬」),內容照樣填滿、左右不留空白。要從頭到尾固定寬 → 只給一個值(照最寬的那一頁),這時窄的那一頁才包 WidthContainer。沒有另外的開關;每一頁都同一檔就不會動,不為了有動畫把內容做寬。跟上一條的界線:同一頁裡內容變多 → 一開始就選夠寬的;換到另一頁 → 各選各的。起因 user 2026-12-24 逐字「因為每個 tab 的內容可能都不同，是否可以在選進 tab item 之後自動動畫流暢過場對話框爲適合內容的寬度檔次？」「然後此過場可以是預設，但也可以關閉就讓對話框永遠固定寬度」(問句,寫法 =【AI 推導】)。
+- **分頁 / 左導覽每一頁寬窄不同時,各頁照上面選自己的檔**:`width={目前那一頁的檔}`,切頁時對話框滑到新的寬(「動畫」的「開著換寬」),內容照樣填滿、左右不留空白。要從頭到尾固定寬 → 只給一個值(照最寬的那一頁),這時窄的那一頁才包 WidthContainer。沒有另外的開關;每一頁都同一檔就不會動,不為了有動畫把內容做寬;左導覽的對話框是兩欄,每一頁都從 `xl` 起算,平常不會動。跟上一條的界線:同一頁裡內容變多 → 一開始就選夠寬的;換到另一頁 → 各選各的。起因 user 2026-12-24 逐字「因為每個 tab 的內容可能都不同，是否可以在選進 tab item 之後自動動畫流暢過場對話框爲適合內容的寬度檔次？」「然後此過場可以是預設，但也可以關閉就讓對話框永遠固定寬度」(問句,寫法 =【AI 推導】)。
 - `xl` 不放長流程:超過 3 步或接近全螢幕的流程照「禁止事項」改獨立頁面。
-- 範例:展示頁「標頭內含分頁:專案設定」(「一般」幾個欄位 = md,切到「成員」整張資料表 = xl)「超大檔位:兩欄記錄詳情」「個人設定」;確認框、一欄表單散在展示與設計原則頁。設定對話框(左分類導覽 + 右內容,標題列與 × 跨全寬)的版面規則不在本檔:見 `../../patterns/overlay-surface/overlay-surface.spec.md`「兩欄 dialog 組合 canonical」的「左導覽 + 右內容」。
+- 範例:展示頁「標頭內含分頁:專案設定」(「一般」幾個欄位 = md,切到「成員」是六欄的資料表、lg 放不下 = xl)「超大檔位:兩欄記錄詳情」「個人設定」;確認框、一欄表單散在展示與設計原則頁。設定對話框(左分類導覽 + 右內容,標題列與 × 跨全寬)的版面規則不在本檔:見 `../../patterns/overlay-surface/overlay-surface.spec.md`「兩欄 dialog 組合 canonical」的「左導覽 + 右內容」。
 
 **最大寬、四邊 48、沒有下限**:檔位與數字都是**最大寬** —— 實際寬 = min(檔位或數字, 所在區塊寬 − 2 × `--layout-space-viewport-inset`(48))。窄了往內縮、四邊至少 48;**沒有下限**(過小值不擋,內容溢出走 body 捲動,由 consumer 自負)。所在區塊是誰、高度怎麼吃同一條留白,見「Viewport Inset」。
 - 開始內縮的視窗寬 = 檔位 + 96:sm < 496、md < 576、lg < 736、xl < 1056。例:1024 寬的筆電上 xl = 928(近乎滿版);375 寬時每一檔都是 279【AI 推導 2026-11-15,公式換算】。
@@ -228,7 +228,7 @@ Header 級操作(記錄 prev / next 導覽、header 級溢出選單 ⋮ 等「�
 
 預設 size `md`，與 Field 系統表單元件尺寸一致。按鈕靠右對齊（`justify-end`），間距 `gap-2`。哪一顆用 `primary`:`../Button/button.spec.md`「Variant — 視覺強調等級」。
 
-**按鈕放哪**(全 DS 只寫在這裡,其他規格指過來)—— **預設放頁尾**。例外是按鈕只管區塊裡的一部分(分頁或左導覽的某一頁、頁面裡的一張表單)時,緊接在那一部分的欄位下方。只看這些按鈕管多大一塊:
+**按鈕放哪**(全 DS 只寫在這裡,其他規格指過來)—— **預設放頁尾**;要不要換地方,只看這些按鈕管多大一塊:
 
 | 按鈕管什麼 | 放哪 | 範例(展示) |
 |---|---|---|
@@ -243,11 +243,11 @@ Header 級操作(記錄 prev / next 導覽、header 級溢出選單 ⋮ 等「�
 - 為了一件事打開的(建立、新增、編輯一筆、確認)→ 做完就關,另一顆是「取消」。
 - 留著接著改的(分頁或左導覽設定的某一頁、並排面板、右側面板、頁面)→ 不關、Toast 回報,另一顆是「還原」;沒改過時「儲存」「還原」都停用。
 - 「還原」= 回到上次儲存的值,不是回到產品的預設值【AI 推導】。
-- **沒有頁尾的設定對話框**,關閉靠標題列的 × 與 Esc(點外面同)。還有沒存的修改 → 先問(「何時用」的「離開不儲存」);並排面板關掉或換一筆時也先問;切到別頁不問,改到一半的值要留著。有頁尾、做完就關的要不要問,還沒定(BL-975)。
+- **沒有頁尾的設定對話框**,關閉靠標題列的 × 與 Esc(點外面同)。還有沒存的修改 → 先問(「何時用」的「離開不儲存」);並排面板關掉或換一筆時也先問;切到別頁不問,改到一半的值要留著【AI 推導】。有頁尾、做完就關的要不要問,還沒定(BL-975)。
 
 **依據**:
 - 整個區塊放頁尾、短的可以拿掉:user 2026-12-24 逐字「如果是整個區塊的 submit/reset 等按鈕還是預設放在 footer,但消費者還是可以合理地調整是否改成拿掉 footer 緊跟在表單內容之後，例如表單內容非常短的時候」。
-- 只管某一頁的接在下方:同日逐字「應該是在form下方緊接著 Submit/reset 按鈕吧？然後每個 tab 看是即時存還是要多按按鈕才存，如果即時存就不會有submit/reset」「這種tabs型的設定對話框不應該直接關閉吧？因為使用者可能還有其他的事情要做？」(問句,讀成照這樣做)。「管整個還是管一部分」這個判準由這兩則合起來推【AI 推導】。
+- 只管某一頁的接在下方:同日逐字「應該是在form下方緊接著 Submit/reset 按鈕吧？然後每個 tab 看是即時存還是要多按按鈕才存，如果即時存就不會有submit/reset」「這種tabs型的設定對話框不應該直接關閉吧？因為使用者可能還有其他的事情要做？」(問句,讀成照這樣做)。「管整個還是管一部分」這個判準由這兩則合起來推【AI 推導】。附兩種放法的圖問過,同日逐字「「儲存／還原」就照甲(接在欄位下方)嗎?照你建議」(前半是 AI 擬的題目)。
 - 世界級,同一條線:Carbon「The primary button will be left-aligned and positioned to the left of the secondary/tertiary button on in-page forms」、「The primary button will be right-aligned and appear to the right of the secondary/tertiary button within progressive forms, wizards, and forms in structured containers like dialog windows or side panels.」(<https://carbondesignsystem.com/patterns/forms-pattern/>);Primer「Default to placing the submit button at the bottom left of the form.」「If the save button is used in a dialog, place the button at the bottom right of the dialog.」(<https://primer.style/product/ui-patterns/saving/>)。
 - 一頁一種存法:Primer 同頁「Avoid mixing explicit and automatic save patterns on a single page with multiple forms, and never mix save patterns in a single form.」。設定對話框可以沒有按鈕列:Salt「If your preferences dialog does not need a button bar, instead display a close button in the top-right corner of the dialog.」(<https://www.saltdesignsystem.com/salt/patterns/preferences-dialog/>)。
 
@@ -313,7 +313,7 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 
 - **這裡跟別家不同**,照實寫:Carbon「One modal should never trigger another modal.」(<https://carbondesignsystem.com/patterns/dialog-pattern/>)、Atlassian「Don't use dialogs to trigger other dialogs, as this is inaccessible and confusing.」(<https://atlassian.design/components/modal-dialog/usage>)都建議不要疊。
 - **建議:好幾步的流程在同一個對話框裡換步驟**,不要一步開一層 —— 使用者會看不出自己在第幾步。這講的是流程怎麼排,不是層數限制。
-- 每一層照「寬度檔位」選自己的寬,不因為疊著就換檔。
+- 每一層照「寬度檔位」選自己的寬,不因為疊著就換檔(確認框照樣 `sm`)【AI 推導】。
 - **DS 保證**(每一層都一樣,產品不用寫):Esc 與點外面只關最上面那一層;關掉後焦點回到下一層裡打開它的那一顆;每一層各有自己的遮罩,底下的層點不到、讀屏也讀不到;整頁直到最後一層關掉才恢復捲動。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` 疊三層走一遍。
 
 ---
