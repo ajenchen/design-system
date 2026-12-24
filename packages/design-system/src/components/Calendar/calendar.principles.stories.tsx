@@ -46,11 +46,12 @@ export const UsageGuidance: Story = {
       <TutorialPage>
         <UsageSection kind="when">
           <TutorialList>
-            <li>核對<StoryLink kind="Design System/Components/Calendar/展示" name="產品上線週">發版與輪值</StoryLink>有沒有重疊，用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆">月檢視</StoryLink>。只有全天事件時不開週檢視和日檢視，那裡只會是空的時間格。月檢視和議程照樣有內容。</li>
+            <li>核對發版與輪值有沒有重疊，用月檢視。只有全天事件時不開週檢視和日檢視，那裡只會是空的時間格。月檢視和議程照樣有內容。</li>
             <li>跨天找空檔用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:切換日、週、月、議程">週檢視</StoryLink>，同時段會議太多時切到日檢視並排核對。</li>
             <li>只需依序讀接下來的行程，用議程跳過沒有活動的日子。</li>
             <li>排班只看上班日時隱藏週末，工廠以「第 29 週」溝通時顯示週次，兩者都能在<StoryLink kind="Design System/Components/Calendar/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>切換比較。</li>
             <li>週檢視還沒做好時，仍把它放在切換鈕上停用，寫明「即將推出」。</li>
+            <li>公司假日只供查閱，日期格和事件都設成唯讀。方向鍵仍能瀏覽日期，新增假日從工具列進入。</li>
           </TutorialList>
         </UsageSection>
         <UsageSection kind="whenNot">
@@ -189,8 +190,10 @@ export const FullEditInDialogRule: Story = {
 }
 
 // ── 原則 — 日期格與事件方塊:可點就接回調,不可點就明說唯讀(2026-09-26,待辦總帳 L8 / C15)──────────────
+// calendar-month-invariant.mjs 開這一則;讀者看「使用指引」最後一條與設計規格「狀態行為」
 export const ReadOnlyRule: Story = {
   name: '唯讀的日期格與事件',
+  tags: ['test-only'],
   render: () => (
     <TutorialPage>
       <TutorialRule

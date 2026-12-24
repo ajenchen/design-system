@@ -20,25 +20,6 @@ export default meta
 
 type Story = StoryObj<typeof ChipGroup>
 
-// ── Default ──────────────────────────────────────────────────────────────────
-
-export const Default: Story = {
-  name: '多選',
-  parameters: { docs: { description: { story: '文章可以同時符合多個分類。再按一次就取消，也能一個都不選。' } } },
-  render: () => {
-    const [value, setValue] = useState<string[]>(['TypeScript'])
-    return (
-      <ChipGroup type="multiple" value={value} onValueChange={setValue}>
-        <Chip value="JavaScript">JavaScript</Chip>
-        <Chip value="TypeScript">TypeScript</Chip>
-        <Chip value="Python">Python</Chip>
-        <Chip value="Rust">Rust</Chip>
-        <Chip value="Go">Go</Chip>
-      </ChipGroup>
-    )
-  },
-}
-
 export const SingleSelection: Story = {
   name: '單選',
   parameters: { docs: { description: { story: '任務一次只看一種狀態。切換到「進行中」時，「全部」會取消選取。數字表示各組的任務數。' } } },
@@ -49,6 +30,25 @@ export const SingleSelection: Story = {
         <Chip value="all" badge={<Badge count={24} />}>全部</Chip>
         <Chip value="active" badge={<Badge count={3} />}>進行中</Chip>
         <Chip value="done" badge={<Badge count={21} />}>已完成</Chip>
+      </ChipGroup>
+    )
+  },
+}
+
+// 標準圖(visual-assertions.json)與 agent-message-overflow-invariant.mjs 都開這一則;讀者看設計規格「狀態行為」
+export const Default: Story = {
+  name: '多選',
+  tags: ['test-only'],
+  parameters: { docs: { description: { story: '文章可以同時符合多個分類。再按一次就取消，也能一個都不選。' } } },
+  render: () => {
+    const [value, setValue] = useState<string[]>(['TypeScript'])
+    return (
+      <ChipGroup type="multiple" value={value} onValueChange={setValue}>
+        <Chip value="JavaScript">JavaScript</Chip>
+        <Chip value="TypeScript">TypeScript</Chip>
+        <Chip value="Python">Python</Chip>
+        <Chip value="Rust">Rust</Chip>
+        <Chip value="Go">Go</Chip>
       </ChipGroup>
     )
   },
