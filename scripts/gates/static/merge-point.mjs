@@ -1456,7 +1456,7 @@ export function reportTrackingCheck(reportText, raw, label = 'report') {
     const count = bare.match(TRACKING_COUNT_RE)
     if (count) { declarations.push({ line: i + 1, n: Number(count[1]) }); return }
     marked++
-    const refs = [...new Set(line.match(/\bBL-(?:\d{3}|NEW-\d+)\b/g) ?? [])]
+    const refs = [...new Set(line.match(/\bBL-(?:\d{3,}|NEW-\d+)\b/g) ?? [])]
     if (refs.some((r) => ids.has(r))) return
     problems.push(`${label}:${i + 1} 標了「${TRACKING_MARK}」,${refs.length ? `提到的 ${refs.join('、')} 都不在草稿裡` : '沒寫待辦編號'} —— 非必修發現以草稿交件(併進既有未結項寫 evidenceAdd,否則 newItems 佔號 BL-NEW-<n>),這一行寫上那個編號(work-process.md「每一包」第 6 點)`)
   })
@@ -3234,6 +3234,9 @@ async function selftest() {
   expect(tc.problems.length === 0 && tc.instrument.length === 0 && tc.marked === 1 && tc.declared === 1, `引號與行內程式碼裡提到「記追蹤」不算標記、也不算宣告;標記行的編號寫在程式碼裡照認(實得 ${JSON.stringify(tc)})`)
   tc = reportTrackingCheck(['記追蹤 1 條', '| N1 | 新的問題 | 記追蹤 → BL-NEW-2 |', '| N2 | 用字 | 不修、不另記追蹤 |', 'N3 沒有記追蹤的必要'].join('\n'), trackDraft, 'r.md')
   expect(tc.problems.length === 0 && tc.marked === 1, `否定句「不另記追蹤」「沒有記追蹤」不算標記(BL-762;實得 ${JSON.stringify(tc)})`)
+  // 四碼編號(BL-1000 起)也要認得;錨:0.1.0-beta.168 一份核對報告寫「BL-1011」,被說成沒寫編號
+  tc = reportTrackingCheck('記追蹤 2 條\n| N1 | 四碼的既有項 | 記追蹤 → BL-1011 |\n| N2 | 四碼、不在草稿 | 記追蹤 → BL-1012 |', { backlog: [{ id: 'BL-1011' }] }, 'r.md')
+  expect(tc.problems.length === 1 && tc.problems[0].startsWith('r.md:3 ') && tc.problems[0].includes('BL-1012 都不在草稿裡'), `四碼編號:在草稿裡的綠,不在的紅並寫出是哪一個(實得 ${JSON.stringify(tc)})`)
   tc = reportTrackingCheck(['記追蹤 0 條', '| N1 | 新的問題 | 不修,記追蹤 |'].join('\n'), trackDraft, 'r.md')
   expect(tc.marked === 1 && tc.problems.some((p) => p.includes('沒寫待辦編號')), `對照組:「不修,記追蹤」不是否定記追蹤 → 照算、照紅(實得 ${JSON.stringify(tc)})`)
   tc = reportTrackingCheck(['記追蹤 1 條', '```', '貼上的輸出', '```', '| N1 | 新的問題 | 記追蹤 |'].join('\n'), trackDraft, 'r.md')
