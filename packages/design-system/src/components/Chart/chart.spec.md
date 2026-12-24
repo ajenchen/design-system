@@ -23,7 +23,7 @@ Chart 把一組數列(時間、類別、比例)畫成折線 / 柱狀 / 圓餅 / 
 
 **高度**:`ChartContainer` **預設 `aspect-video`(16:9)**,寬跟著容器走、高由比例算,使用端不必每張圖給高度。外層沒有高度時 Recharts 會塌掉([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/chart.tsx#L67))。
 
-**覆寫為其他 ratio**:用 `className` 換掉預設比例(如下);或直接包一層 `AspectRatio` primitive —— ChartContainer 是它的直接子層時讓出 aspect-video、改成填滿那個比例框(中間再隔一層 `div` 就不會,高度由那一層決定):
+**覆寫為其他 ratio**:用 `className` 換掉預設比例(如下);或直接包一層 `AspectRatio` primitive —— ChartContainer 是它唯一的直接子層時讓出 aspect-video、改成填滿那個比例框(旁邊還有標題、或中間再隔一層 `div` 就不會,維持 16:9);自己給了高度或比例(`h-[200px]`、`aspect-[2/1]`、`style`)時照自己給的:
 
 ```tsx
 {/* 2:1 寬 stat tile */}

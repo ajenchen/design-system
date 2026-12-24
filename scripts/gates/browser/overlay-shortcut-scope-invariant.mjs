@@ -10,7 +10,7 @@
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#鍵盤支援 「**帶 `Ctrl` / `Cmd` / `Alt` 的組合不接手**:上表都是單鍵,組合鍵留給瀏覽器與應用程式(尋找、頁面縮放、上一頁;同 `ds-canonical/references/keyboard-model-canonical.md`「修飾鍵組合」列)。`Shift` 不在此列,多數鍵盤的 `+` 要按它。」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#A11y 預設 「**其他本來就用方向鍵的控件也不接手**:單選鈕、滑桿、分頁列、清單、表格、樹、數字調整、選單與下拉的觸發欄位(組合元件的判斷 = 同檔 `nestedCompositeOf`),以及從投影片開出來的浮層;帶 `Ctrl` / `Cmd` / `Alt` 的組合留給瀏覽器(閘:`scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` 原始碼段)。」
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。」
- * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「直接包一層 `AspectRatio` primitive —— ChartContainer 是它的直接子層時讓出 aspect-video、改成填滿那個比例框(中間再隔一層 `div` 就不會,高度由那一層決定)」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「直接包一層 `AspectRatio` primitive —— ChartContainer 是它唯一的直接子層時讓出 aspect-video、改成填滿那個比例框(旁邊還有標題、或中間再隔一層 `div` 就不會,維持 16:9);自己給了高度或比例(`h-[200px]`、`aspect-[2/1]`、`style`)時照自己給的」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「沒有那條軸時 Recharts 給的是第幾筆,標題用系列名,資料裡剛好有編號 0、1、2 也一樣」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#減少動態 「系統設了「減少動態」時換張直接到位、不滑(箭頭、dots、方向鍵同一條;`motion.spec.md`)。」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「大圖與縮圖列的縮圖都墊」
@@ -97,6 +97,8 @@ const carousel = (first: React.ReactNode, orientation: 'horizontal' | 'vertical'
 const radios = <div><label><input type="radio" name="result" value="ok" defaultChecked data-t="target" />正常</label><label><input type="radio" name="result" value="ng" />異常</label></div>
 const menu = <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-t="target">更多</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>複製</DropdownMenuItem><DropdownMenuItem>刪除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
 const chart = <ChartContainer config={{ count: { label: '件數' } }} data-t="chart"><BarChart data={[{ m: '一月', count: 3 }]}><Bar dataKey="count" isAnimationActive={false} /></BarChart></ChartContainer>
+// 突變 chart-fill-with-siblings 用到的 class(樣式照這份原文編) [:where([data-radix-aspect-ratio-wrapper]>*)>&]:aspect-auto [:where([data-radix-aspect-ratio-wrapper]>*)>&]:h-full
+const sized = (props: any) => React.cloneElement(chart, props)
 const yearly = [{ year: 0, name: '草創', count: 3 }, { year: 2024, name: '擴編', count: 5 }]
 const numbered = [{ id: 0, count: 3 }, { id: 1, count: 5 }]
 const YearAxis = () => <XAxis dataKey="year" />
@@ -128,6 +130,9 @@ const CASES: Record<string, () => React.ReactNode> = {
   'chart-default': () => <div style={{ width: 400 }}>{chart}</div>,
   'chart-square': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={1}>{chart}</AspectRatio></div>,
   'chart-wide': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={4}>{chart}</AspectRatio></div>,
+  'chart-own-height': () => <div style={{ width: 400 }}>{[{ className: 'h-[200px]' }, { className: 'aspect-[2/1]' }, { className: 'md:h-[200px]' }, { style: { height: 200 } }].map((p, i) => <AspectRatio key={i} ratio={1}>{sized(p)}</AspectRatio>)}</div>,
+  'chart-inner-selector': () => <div style={{ width: 400 }}>{['[&_.recharts-layer]:h-4', 'h-full'].map((c) => <AspectRatio key={c} ratio={1}>{sized({ className: c })}</AspectRatio>)}</div>,
+  'chart-with-title': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={4 / 3}><div style={{ height: 40 }}>各月營收</div>{chart}</AspectRatio></div>,
   'viewer-broken': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), { id: 'c', name: '驗收報告.pdf', url: 'https://media.example.com/report', mimeType: 'application/pdf' }]} showFilmstrip aria-label="附件" />,
   'viewer-kinds': () => <FileViewer defaultOpen files={KINDS.map((name) => ({ id: name, name, url: 'https://media.example.com/missing/' + encodeURIComponent(name), mimeType: 'application/octet-stream' }))} showFilmstrip aria-label="附件" />,
   'file-rows': () => <div style={{ width: 400 }}>{KINDS.map((name) => <FileItem key={name} mode="rich" name={name} />)}<FileItem mode="rich" name="廠區平面圖.svg" thumbnailSrc="https://media.example.com/missing/plan.svg" /><FileItem mode="rich" name="設備立面圖.svg" thumbnailSrc="https://media.example.com/96x96/unit.svg" /></div>,
@@ -459,6 +464,18 @@ const MEDIA_ROWS = [
   { id: 'chart-wide', group: 'chart', show: 'chart-wide', what: '圖表直接包 AspectRatio 4:1:不溢出比例框', run: async ({ page }) => {
     const h = await heights(page); return [Math.abs(h.box - 100) < 1 && Math.abs(h.chart - h.box) < 1, `框 ${h.box}、圖 ${h.chart}`]
   } },
+  { id: 'chart-own-height', group: 'chart', show: 'chart-own-height', what: 'AspectRatio 裡自己給了高度或比例:照產品給的', run: async ({ page }) => {
+    const seen = await page.evaluate(() => [...document.querySelectorAll('[data-t="chart"]')].map((c) => Math.round(c.getBoundingClientRect().height)))
+    return [JSON.stringify(seen) === '[200,200,200,200]', `h-[200px] / aspect-[2/1] / md:h-[200px] / style 高 ${seen.join('、')}`]
+  } },
+  { id: 'chart-inner-selector', group: 'chart', show: 'chart-inner-selector', control: true, what: '對照:高度是給圖裡面元素的(`[&_…]:h-4`)、或 h-full → 照樣填滿', run: async ({ page }) => {
+    const seen = await page.evaluate(() => [...document.querySelectorAll('[data-t="chart"]')].map((c) => { const r = c.getBoundingClientRect(); return `${Math.round(r.width)}×${Math.round(r.height)}` }))
+    return [seen.join() === '400×400,400×400', seen.join('、')]
+  } },
+  { id: 'chart-with-title', group: 'chart', show: 'chart-with-title', what: 'AspectRatio 4:3 裡上面還有標題:圖不超出比例框', run: async ({ page }) => {
+    const over = await page.evaluate(() => document.querySelector('[data-t="chart"]').getBoundingClientRect().bottom - document.querySelector('[data-t="box"]').getBoundingClientRect().bottom)
+    return [over <= 0, `離框底 ${Math.round(-over)}px`]
+  } },
   titleRow('chart-title-year', '數字軸(年份):提示標題是軸的值,不是系列名', '2024'),
   titleRow('chart-title-zero', '數字軸的值是 0:照樣當標題', '0'),
   titleRow('chart-title-text', '對照:文字軸', '擴編', true),
@@ -639,8 +656,12 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /return !!ticks\?\.length &&/, 'return false &&') },
   { id: 'chart-title-drops-zero', group: 'chart', what: '0 被當成沒有標題', file: 'components/Chart/chart.tsx', red: ['chart-title-zero'],
     apply: (s) => replaceOnce(s, /if \(value == null \|\| value === false \|\| value === ''\) return null/, 'if (!value) return null') },
-  { id: 'chart-keeps-video', group: 'chart', what: 'AspectRatio 裡仍鎖 16:9', file: 'components/Chart/chart.tsx', red: ['chart-square', 'chart-wide'],
-    apply: (s) => replaceOnce(s, /'\[\[data-radix-aspect-ratio-wrapper\]>\*>&\]:aspect-auto[^']*',/, '') },
+  { id: 'chart-keeps-video', group: 'chart', what: 'AspectRatio 裡仍鎖 16:9', file: 'components/Chart/chart.tsx', red: ['chart-square', 'chart-wide', 'chart-inner-selector'],
+    apply: (s) => replaceOnce(s, /!ownHeight && FILL_RATIO_BOX,/, '') },
+  { id: 'chart-fill-beats-own', group: 'chart', what: '不管產品有沒有給高度或比例都填滿', file: 'components/Chart/chart.tsx', red: ['chart-own-height'],
+    apply: (s) => replaceOnce(s, /!ownHeight && FILL_RATIO_BOX,/, 'FILL_RATIO_BOX,') },
+  { id: 'chart-fill-with-siblings', group: 'chart', what: '旁邊還有標題也填滿', file: 'components/Chart/chart.tsx', red: ['chart-with-title'],
+    apply: (s) => { const m = s.replaceAll(':where(:only-child)', ''); if (m === s) throw new InstrumentError('突變沒套上'); return m } },
   { id: 'viewer-ignores-load-error', group: 'viewer-failed', what: '圖片載入失敗沒有人接(留一張破圖)', file: IMAGE, red: ['viewer-image-failed', 'viewer-image-failed-locked', 'viewer-image-failed-fast'],
     apply: (s) => replaceOnce(s, /onError=\{onLoadError\}/, '') },
   { id: 'viewer-thumb-keeps-broken', group: 'viewer-failed', what: '縮圖載入失敗沒有人接(留一張破圖)', file: VIEWER, red: ['viewer-thumb-failed'],

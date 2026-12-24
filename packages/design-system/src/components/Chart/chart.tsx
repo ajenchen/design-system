@@ -91,6 +91,18 @@ function useIsAxisValue(axes: string, label: unknown, payload: RechartsTooltipPa
 
 // ── ChartContainer ─────────────────────────────────────────────────────────
 
+// 直接包一層 <AspectRatio ratio={n}> 時填滿那個比例框:它的內層是絕對定位的滿版盒,不會自己壓過預設的 16:9。
+// 只認「唯一的直接子層」:旁邊還有標題或註解時,填滿會把整張圖擠出框外,維持 16:9。
+const FILL_RATIO_BOX =
+  '[:where([data-radix-aspect-ratio-wrapper]>*)>&:where(:only-child)]:aspect-auto [:where([data-radix-aspect-ratio-wrapper]>*)>&:where(:only-child)]:h-full'
+
+/**
+ * 產品自己給了高度或比例(`h-*` / `size-*` / `aspect-*`,含 `md:` 這種前綴,或 `style`)就照產品的,不填滿。
+ * 不能只靠權重:只給比例(`aspect-[2/1]`)時沒有任何 class 會蓋掉填滿的高度。`h-full` 就是要填滿,照填;
+ * `[&_…]:h-4` 是給裡面元素的,不算
+ */
+const OWN_HEIGHT = /(?:^|\s)(?:[\w-]+:)*!?(?:h-(?!full(?:\s|$))|size-(?!full(?:\s|$))|aspect-)/
+
 interface ChartContainerProps extends React.ComponentProps<'div'> {
   config: ChartConfig
   children: React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>['children']
@@ -121,6 +133,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
     const innerRef = React.useRef<HTMLDivElement | null>(null)
     const setRef = useComposedRefs<HTMLDivElement>(innerRef, ref)
     usePieOutOfTabOrder(innerRef)
+    const ownHeight = OWN_HEIGHT.test(className ?? '') || props.style?.height != null || props.style?.aspectRatio != null
     const chartId = `chart-${id || uniqueId.replace(/:/g, '')}`
     // Memoize provider value(2026-04-22 D3 perf audit):避免 render 重建 wrapper object
     const axes = readAxes(children)
@@ -149,10 +162,9 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
           className={cn(
             // 整體視覺套用本 DS typography + token
             // 預設 aspect-video(16:9)— Recharts ResponsiveContainer 需 parent 有高度。
-            // Consumer 若需其他比例,直接包一層 <AspectRatio ratio={n}>:它的內層是絕對定位的滿版盒,不會自己壓過這裡的 16:9,
-            // 所以在它裡面要讓出比例、改成填滿。只認直接子層(中間再隔一層時高度由那一層決定)。
+            // Consumer 若需其他比例:用 className 換掉,或直接包一層 <AspectRatio>(FILL_RATIO_BOX)。
             'flex aspect-video justify-center text-caption',
-            '[[data-radix-aspect-ratio-wrapper]>*>&]:aspect-auto [[data-radix-aspect-ratio-wrapper]>*>&]:h-full',
+            !ownHeight && FILL_RATIO_BOX,
             // recharts 內部預設樣式覆寫:grid / axis / tooltip shadow 等
             "[&_.recharts-cartesian-grid_line]:stroke-divider",
             "[&_.recharts-cartesian-axis-tick_text]:fill-fg-muted",
