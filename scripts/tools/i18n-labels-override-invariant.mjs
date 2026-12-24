@@ -4,6 +4,8 @@
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#L5:分頁 「`DataTablePaginationOptions` 的 `labels?: Partial<PaginationLabels>`(range 資訊與「N 筆/頁」兩段帶數字的字)、`prevAriaLabel?` / `nextAriaLabel?` 原樣轉發 `<Pagination>` 的同名參數」
  * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#5. AgentThinking 「取值順序 = `labels` → I18nProvider 的 `agent-panel` 那一組(AgentPanel 家族共用的 componentKey;鍵名同上)→ DS 預設「思考中 / 思考過程」」
  * @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「取值順序(每個鍵)= `labels` → I18nProvider 的 `agent-panel` 那一組」
+ * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#Props 結構 「有值則 footer 左側顯示步驟計數(預設「第 2 步，共 3 步」,與 Steps 的讀屏文字同一句話)」
+ * @implements packages/design-system/src/components/Steps/steps.spec.md#A11y 預設 「每個 step header 含 visually-hidden `<span>`「第 N 步，共 M 步，{已完成 / 進行中 / 錯誤 / 未開始}」」
  * @implements packages/design-system/src/components/Tabs/tabs.spec.md#讀屏名稱 「⌄ 與左右箭頭的讀屏名稱可換(`TabsList labels`),I18nProvider key = `tabs.*`,⌄ 預設「頁籤選單（共 N 個）」」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「念的都是同一個欄名 = `meta.headerName` → 字串的 `header` → 欄 id」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「格裡的勾選框 / 開關與各型編輯器以 `meta.ariaLabel` 為名 —— 字串 = 整欄同一個、`(row) => string` = 每一列各自的名字、沒給 = 欄名」
@@ -37,7 +39,8 @@
  *         (F) I18nProvider 收函式(2026-12-01,0.1.0-beta.158 BL-086;README「帶參數的句子」):帶參數的句子(Pagination `range` / `pageSizeOption`、
  *             TabsList ⌄ 的 `overflowMenu(count)`)經 I18nProvider 給函式 → 畫面 / 讀屏名稱換上,labels prop 仍勝過它;字表給錯型別(該給函式卻給字串)
  *             → 不採用、回 DS 預設、不丟例外;巢狀時外層的函式鍵照樣生效。修前 I18nProvider 只收字串,這幾格全紅(F-* 與 TB-i18n-menu)。
- *         (FW)畫面上看得到的中文預設字用全形標點(2026-12-24,BL-980):上傳區標題、網址欄錯誤句、表格「排序中無法拖曳 / 移動」兩句各一格;
+ *         (FW)畫面上看得到的中文預設字用全形標點(2026-12-24,BL-980):上傳區標題、網址欄錯誤句、表格「排序中無法拖曳 / 移動」兩句、
+ *             Coachmark 步驟計數各一格,Steps 的讀屏句跟 Coachmark 是同一句話(coachmark.spec.md「Props 結構」),也一格;
  *             分頁列、頁籤、篩選條那三句由 P-defaults / TB-defaults / CH-defaults 逐字釘。改回半形逗號或括號就紅。
  *         (I) I18nProvider 巢狀合併(2026-11-27,workspace H 組 H23;README「巢狀 provider 會合併」):內層只寫別的 componentKey → 外層的字照樣換上;
  *             同一個 componentKey 兩層都寫 → 內層那一組為準(整組)。修前內層整份取代 → I-nest-other-key 退回預設中文(`--root=` 修前樹實跑紅)。
@@ -82,6 +85,8 @@ const CHECKBOX = 'components/Checkbox/checkbox.tsx'
 const SWITCH = 'components/Switch/switch.tsx'
 const FILE_UPLOAD = 'components/FileUpload/file-upload.tsx'
 const LINK_INPUT = 'components/LinkInput/link-input.tsx'
+const COACHMARK = 'components/Coachmark/coachmark.tsx'
+const STEPS = 'components/Steps/steps.tsx'
 
 /**
  * (TB / CH)Tabs 與 ChipGroup 溢出工具鈕的讀屏名稱(2026-11-29,0.1.0-beta.154 BL-012 片;tabs.spec.md / chip.spec.md「讀屏名稱」):
@@ -112,10 +117,12 @@ const P_LABELS_SRC = '{ range: (s: number, e: number, t: number) => `Showing ${s
 /** (F)I18nProvider 給的函式字(與 prop 那一份不同字,才分得出誰勝) */
 const P_I18N_SRC = '{ range: (s: number, e: number, t: number) => `Items ${s}–${e} of ${t}`, pageSizeOption: (n: number) => `${n} / page` }'
 const P_TOTAL = 128
-// (FW)畫面上看得到、會帶標點的預設字。網址欄的錯誤句要離開欄位、表格兩句要滑過把手或開列尾選單才出現 → 靜態比對
+// (FW)畫面上看得到、會帶標點的預設字。網址欄的錯誤句要離開欄位、表格兩句要滑過把手或開列尾選單才出現、Coachmark 的卡片畫在浮層裡 → 靜態比對
 const FW_UPLOAD = '拖曳檔案到這裡，或點擊選取'
 const FW_LINK = "const LINK_INPUT_DEFAULT_ERROR_TEXT = '請輸入網址，例如 acme.com'"
 const FW_TABLE = ["rowDragDisabledTooltip: '排序中無法拖曳，清除排序後可重排'", "moveRowSorted: '排序中無法移動，清除排序後可移動'"]
+const FW_COACHMARK = 'step: (current, total) => `第 ${formatCount(current)} 步，共 ${formatCount(total)} 步`'
+const FW_STEPS = '第 1 步，共 2 步，進行中'
 const DT_TOTAL = 45
 const T_PROP = { titleThinking: 'Thinking', titleDone: 'Thought process' }
 const T_I18N = { titleThinking: 'Working it out', titleDone: 'How I got here' }
@@ -173,6 +180,8 @@ import { Pagination } from '@/design-system/components/Pagination/pagination'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { AgentThinking, AgentDecisionCard } from '@/design-system/components/AgentPanel/agent-panel'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
+import { Coachmark } from '@/design-system/components/Coachmark/coachmark'
+import { Steps, StepItem, StepLabel } from '@/design-system/components/Steps/steps'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
@@ -256,6 +265,8 @@ const SCENES: Record<string, React.ReactElement> = {
   'hn-i18n': <I18nProvider labels={{ 'data-table': { columnResizeHandle: (c: string) => 'Resize ' + c + ' column' } }}>{hnTable()}</I18nProvider>,
   'hn-both': <I18nProvider labels={{ 'data-table': { columnResizeHandle: (c: string) => 'Resize ' + c + ' column' } }}>{hnTable({ labels: { columnResizeHandle: (c: string) => 'Width of ' + c } })}</I18nProvider>,
   'upload-default': <FileUpload onUpload={noop} />,
+  'steps-default': <Steps defaultValue="account" aria-label="註冊流程進度"><StepItem value="account"><StepLabel>建立帳號</StepLabel></StepItem><StepItem value="team"><StepLabel>邀請成員</StepLabel></StepItem></Steps>,
+  'coachmark-anchor': <Coachmark title="用看板追蹤進度" step={{ current: 1, total: 3 }}><button type="button">看板</button></Coachmark>,
   'pagination-default': <Pagination total={${P_TOTAL}} pageSize={20} showTotal pageSizeOptions={[10, 20, 50]} />,
   'pagination-labels': <Pagination total={${P_TOTAL}} pageSize={20} showTotal pageSizeOptions={[10, 20, 50]} labels={P_LABELS} />,
   // (F) I18nProvider 收函式:provider 給、prop 勝過 provider、型別錯回預設、巢狀時外層的函式鍵照樣生效
@@ -505,6 +516,8 @@ const ROWS = [
   ['FW-upload', 'FileUpload 不傳 title → 預設「拖曳檔案到這裡，或點擊選取」', (o) => has(o['upload-default'], FW_UPLOAD)],
   ['FW-link', 'LinkInput 不合法、不傳 errorText → 預設「請輸入網址，例如 acme.com」(靜態比對 link-input.tsx)', (o) => o.src.linkInput.includes(FW_LINK)],
   ['FW-table', 'DataTable 排序中不能拖、不能移的兩句預設字(靜態比對 data-table.tsx)', (o) => FW_TABLE.every((line) => o.src.dataTable.includes(line))],
+  ['FW-coachmark', 'Coachmark 步驟計數預設「第 N 步，共 M 步」(靜態比對 coachmark.tsx;畫出來的字由 overlay-story-contract R11 量)', (o) => o.src.coachmark.includes(FW_COACHMARK)],
+  ['FW-steps', 'Steps 的讀屏句跟 Coachmark 同一句「第 N 步，共 M 步，狀態」', (o) => has(o['steps-default'], FW_STEPS)],
   // ── (F) I18nProvider 收函式(BL-086)──
   ['F-i18n-fn', 'I18nProvider pagination.range / .pageSizeOption 給函式 → range 資訊與每頁筆數換字(帶對三個數字)', (o) => has(o['pagination-i18n'], `Items 1–20 of ${P_TOTAL}`) && has(o['pagination-i18n'], '20 / page') && !has(o['pagination-i18n'], '筆，共')],
   ['F-prop-over-i18n', 'Pagination 兩層都給函式 → labels prop 勝過 I18nProvider', (o) => has(o['pagination-both'], `Showing 1–20 of ${P_TOTAL}`) && !has(o['pagination-both'], `Items 1–20`)],
@@ -616,6 +629,12 @@ const MUTANTS = [
   { id: 'table-sorted-halfwidth', what: 'DataTable「排序中無法移動…」用半形逗號(= 2026-12-24 前)', file: DATA_TABLE,
     expectRed: ['FW-table'],
     apply: (src) => replaceOnce(src, /'排序中無法移動，清除排序後可移動'/, "'排序中無法移動,清除排序後可移動'") },
+  { id: 'coachmark-step-halfwidth', what: 'Coachmark 步驟計數用半形逗號(= 2026-12-24 前)', file: COACHMARK,
+    expectRed: ['FW-coachmark'],
+    apply: (src) => replaceOnce(src, /formatCount\(current\)\} 步，共/, 'formatCount(current)} 步,共') },
+  { id: 'steps-position-halfwidth', what: 'Steps 的讀屏句用半形逗號(= 2026-12-24 前)', file: STEPS,
+    expectRed: ['FW-steps'],
+    apply: (src) => replaceOnce(src, /formatCount\(step\)\} 步，共/, 'formatCount(step)} 步,共') },
   { id: 'pagination-labels-ignored', what: 'Pagination 不理 labels(= 2026-11-26 前兩段字寫死)', file: PAGINATION,
     expectRed: ['P-range', 'P-size', 'DT-range', 'DT-size', 'F-prop-over-i18n'],
     apply: (src) => replaceOnce(src, /resolveI18nLabels\(t, 'pagination', DEFAULT_PAGINATION_LABELS, labelsOverride\)/, "resolveI18nLabels(t, 'pagination', DEFAULT_PAGINATION_LABELS, undefined)") },
@@ -794,7 +813,8 @@ async function runOnce(page, mutant) {
   const out = await measure(mutate)
   out.ui = await measureInteractive(page, mutate)
   out.ov = await measureOverflowLabels(page, mutate)
-  out.src = { dataTable: readDsSource(DATA_TABLE, mutant), columnMeta: readDsSource(COLUMN_META, mutant), linkInput: readDsSource(LINK_INPUT, mutant) }
+  out.src = { dataTable: readDsSource(DATA_TABLE, mutant), columnMeta: readDsSource(COLUMN_META, mutant), linkInput: readDsSource(LINK_INPUT, mutant),
+    coachmark: readDsSource(COACHMARK, mutant) }
   mutate?.assertApplied?.()
   return judge(out)
 }

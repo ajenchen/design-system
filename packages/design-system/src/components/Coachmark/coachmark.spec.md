@@ -91,8 +91,8 @@ SSOT 規則:**Coachmark 不重寫 Popover 的任何視覺 token**,只加自己�
 │   Description                  │
 │ · · · · · · · · · · · · · · ·  │  ← 不畫線:Footer 拿掉 PopoverFooter 預設的上分隔線(見「與 Popover 的關係」)
 │ Footer(justify-between)        │  ← 左 step 計數 / 右 actions
-│ 第 1 步,共 3 步 [略過][下一步] │     多步驟第一步:有略過,無上一步
-│ 第 2 步,共 3 步 [上一步][下一步]│     多步驟中段:有上一步,略過自動隱藏
+│ 第 1 步，共 3 步[略過][下一步] │     多步驟第一步:有略過,無上一步
+│ 第 2 步，共 3 步[上一步][下一步]│     多步驟中段:有上一步,略過自動隱藏
 │                  [知道了]      │     單步驟:無步驟計數 / 上一步 / 略過,只 CTA
 └────────────────────────────────┘
 ```
@@ -108,11 +108,11 @@ Media + Body 合稱**內容區**:超過可用高度時只有這一區捲動,Head
 - `image` — ReactNode 媒體區;不傳則不渲染
 - `mediaRatio` — Media 長寬比(預設 `16/9`,見「Media 區規則」)
 - `title` / `description` — 文字內容;兩個都不傳則整個 Body 不渲染
-- `step` — `{ current, total }`;有值則 footer 左側顯示步驟計數(預設「第 2 步,共 3 步」,與 Steps 的讀屏文字同一句話)
+- `step` — `{ current, total }`;有值則 footer 左側顯示步驟計數(預設「第 2 步，共 3 步」,與 Steps 的讀屏文字同一句話)
 - `onSkip` / `onNext` / `onPrev` — footer 按鈕 callback;無 callback 不渲染該按鈕
 - `isLastStep` — `true` 影響 CTA 文字(見下方「CTA 語義表」)
 - `doneLabel` — 單步驟 CTA 自訂文字(預設 `'知道了'`)
-- `labels` — 卡片文案覆寫 `Partial<{ previous; skip; next; finish; step(current, total); kindTips; kindNewFeatures; ariaLabel }>`,逐鍵 `labels` → I18nProvider `coachmark.<鍵>` → DS 預設(同 `../FileViewer/file-viewer.spec.md` 的 `labels` 先例;`doneLabel` 同一條路,鍵 `coachmark.doneLabel`)。**DS 預設文案 = 中文**〔UD-U1021-20〕(`../../lib/i18n/README.md`「Fallback chain」3:上一步 / 略過 / 下一步 / 完成 / 第 N 步,共 M 步)
+- `labels` — 卡片文案覆寫 `Partial<{ previous; skip; next; finish; step(current, total); kindTips; kindNewFeatures; ariaLabel }>`,逐鍵 `labels` → I18nProvider `coachmark.<鍵>` → DS 預設(同 `../FileViewer/file-viewer.spec.md` 的 `labels` 先例;`doneLabel` 同一條路,鍵 `coachmark.doneLabel`)。**DS 預設文案 = 中文**〔UD-U1021-20〕(`../../lib/i18n/README.md`「Fallback chain」3:上一步 / 略過 / 下一步 / 完成 / 第 N 步，共 M 步)
 - `open` / `onOpenChange` — controlled 控制(多步 tour 由 consumer 管理);`defaultOpen` — 非受控的初始開關(進頁面就要出現時傳)
 - `side` / `align` / `sideOffset` — 定位,對齊 Popover props(`align` 跟隨 trigger 位置,規則住 `../../tokens/elevation/elevation.spec.md`「擺放」第 2 條);只在有 `children`(錨點)時作用
 
@@ -243,7 +243,7 @@ const steps = [
 - **Esc、×、點外面(僅錨定時)**:都只觸發 `onOpenChange(false)`,**不觸發 `onSkip`**(那是「關閉浮層」,不是「明確略過」);要記錄看過與否請接 `onOpenChange`
 - **ARIA**:trigger 自動 `aria-expanded` / `aria-controls`,content `role="dialog"`(Radix 預設)
 - **不指定錨點(固定在畫面右下角)時**:焦點、`Esc`、鍵盤跳入與播報跟上面不同 —— 開啟不搶焦點、`Esc` 只在焦點在卡片裡才關、`⌥T` / `Alt+T` 跳進卡片、polite 播報,規則見「固定在畫面右下角(不指定錨點)」
-- **Step 計數 tabular-nums**:螢幕閱讀器讀「第 2 步,共 3 步」語意清楚(完整句子,與 Steps 讀屏文字同一句)
+- **Step 計數 tabular-nums**:螢幕閱讀器讀「第 2 步，共 3 步」語意清楚(完整句子,與 Steps 讀屏文字同一句)
 
 ---
 
@@ -251,7 +251,7 @@ const steps = [
 
 disabled / layout-space 繼承 Popover(鎖 `data-layout-space="md"` 保持 header py-tight 精簡;ui-size / 控件大小跟觸發點那一區 —— 不指定錨點時沒有觸發點,跟頁面),SSOT 見 `../../tokens/density/density.spec.md` 情境 1「浮層跟觸發點」;empty(title + description 都不傳)則 Body 不渲染(已於「Props 結構」規定);loading 由 consumer 決定。
 
-- **步數 > 5**:元件不機械限制 — `step.total` 照實顯示(如「第 6 步,共 8 步」);≤ 5 是設計建議(見 Multi-step Tour),超過應改靜態 onboarding 頁
+- **步數 > 5**:元件不機械限制 — `step.total` 照實顯示(如「第 6 步，共 8 步」);≤ 5 是設計建議(見 Multi-step Tour),超過應改靜態 onboarding 頁
 - **無 `image`**:整個 Media 區不渲染(非 skeleton 佔位,見「Props 結構」)
 - **Multi-step 中途 Esc**:浮層關閉(`onOpenChange(false)`),step state 由 consumer 持有不受影響 — 再開啟從原 step 續;不觸發 `onSkip`(見「A11y 預設」)
 

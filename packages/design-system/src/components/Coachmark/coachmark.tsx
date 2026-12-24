@@ -104,13 +104,13 @@ export interface CoachmarkLabels {
 }
 
 // DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— consumer 經 `labels` / I18nProvider `coachmark.*` 覆寫。
-// 步驟計數沿用 Steps 的同一句話(steps.tsx 讀屏文字「第 N 步,共 M 步」),全 DS 一種說法。
+// 步驟計數沿用 Steps 的同一句話(steps.tsx 讀屏文字「第 N 步，共 M 步」),全 DS 一種說法。
 const DEFAULT_LABELS: CoachmarkLabels = {
   previous: '上一步',
   skip: '略過',
   next: '下一步',
   finish: '完成',
-  step: (current, total) => `第 ${formatCount(current)} 步,共 ${formatCount(total)} 步`,
+  step: (current, total) => `第 ${formatCount(current)} 步，共 ${formatCount(total)} 步`,
   kindTips: '使用技巧',
   kindNewFeatures: '新功能介紹',
   ariaLabel: '提示',
@@ -152,7 +152,7 @@ export interface CoachmarkProps extends Omit<React.HTMLAttributes<HTMLDivElement
   title?: React.ReactNode
   /** 說明文字(normal weight,多行 OK) */
   description?: React.ReactNode
-  /** 步驟計數(預設顯示「第 2 步,共 3 步」);若需多步導覽 consumer 自行管理 current */
+  /** 步驟計數(預設顯示「第 2 步，共 3 步」);若需多步導覽 consumer 自行管理 current */
   step?: CoachmarkStep
   /** 略過鍵 callback;不傳則不顯示略過鍵。多步驟中間 / 最後步自動隱藏(有 onPrev 時) */
   onSkip?: () => void
