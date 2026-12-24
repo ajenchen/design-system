@@ -32,8 +32,6 @@ const BUILD = resolve(ROOT, arg('build', 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
 
 const DRAG = { id: 'design-system-components-treeview-展示--drag-and-drop', tree: '[role="treegrid"][aria-label="拖曳排序"]' }
-// 「拖曳排序」裡只有這一列用產品自己的選單(搬移項在第二組),其他列由 DS 補 ⋯
-const OWN_ROW_IN_DRAG = 'guide'
 const WIKI = { id: 'design-system-components-treeview-展示--move-from-row-menu', tree: '[role="treegrid"][aria-label="團隊知識庫"]' }
 const WIKI_OPEN = { id: 'design-system-components-treeview-展示--move-from-row-menu-open', tree: WIKI.tree }
 
@@ -69,11 +67,11 @@ const BREAKS = {
   'strip-reason': { expectRed: ['D-reason'], expectGreen: ITEMS.map((o) => o.id) },
   // D-reason 的停用項量在 DS 補的 ⋯ 上:⋯ 被拿掉時它也要紅(量不到原因 ≠ 有原因,不得讀成通過)
   'no-auto-menu': { expectRed: ['A-auto', 'D-reason'], expectGreen: ['A-own'] },
-  'extra-auto-menu': { expectRed: ['A-auto'], expectGreen: ['A-own'] },
+  'extra-auto-menu': { expectRed: ['A-own'], expectGreen: ['A-auto'] },
   'steal-focus-to-row': { expectRed: ['F-focus'], expectGreen: [] },
   'portal-press-to-row': { expectRed: ['P-drag'], expectGreen: [] },
 }
-const BREAK_SCRIPT = ({ which, ownRow }) => {
+const BREAK_SCRIPT = ({ which, ownTree }) => {
   // 打開選單的那一列(⋯ 觸發鈕此刻 aria-expanded="true")
   const openerRow = () => document.querySelector('[data-tree-row] [aria-haspopup="menu"][aria-expanded="true"]')?.closest('[data-tree-row]') ?? null
   if (which === 'steal-focus-to-row') {
@@ -113,7 +111,7 @@ const BREAK_SCRIPT = ({ which, ownRow }) => {
       for (const el of document.querySelectorAll('[data-tree-move-item][aria-describedby]')) el.removeAttribute('aria-describedby')
     }
     if (which === 'no-auto-menu') for (const el of document.querySelectorAll('[data-tree-move-menu]')) el.remove()
-    if (which === 'extra-auto-menu') for (const row of document.querySelectorAll(`[data-tree-row="${ownRow}"]`)) {
+    if (which === 'extra-auto-menu') for (const row of document.querySelectorAll(`${ownTree} [data-tree-row]`)) {
       if (row.querySelector('[data-tree-move-menu]')) continue
       const extra = document.createElement('button')
       extra.setAttribute('data-tree-move-menu', ''); extra.setAttribute('aria-label', '更多操作'); extra.tabIndex = -1
@@ -140,7 +138,7 @@ const runAll = async (breakName) => {
 const runOn = async (browser, breakName, only) => {
   const want = (...ids) => !only || ids.some((id) => only.has(id))
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-  if (breakName) await page.addInitScript(BREAK_SCRIPT, { which: breakName, ownRow: OWN_ROW_IN_DRAG })
+  if (breakName) await page.addInitScript(BREAK_SCRIPT, { which: breakName, ownTree: WIKI.tree })
   const results = []
   const ck = (id, 名, 通過, 細節 = '') => results.push({ id, 名, 通過, 細節 })
 
@@ -189,13 +187,11 @@ const runOn = async (browser, breakName, only) => {
       const tree = document.querySelector(treeSel)
       return [...tree.querySelectorAll('[data-tree-row]')].map((row) => {
         const menus = row.querySelectorAll('[data-tree-move-menu]')
-        const triggers = row.querySelectorAll('[data-tree-actions] [aria-haspopup="menu"]').length
-        return { id: row.dataset.treeRow, n: menus.length, triggers, name: menus[0]?.getAttribute('aria-label') ?? null, tab: menus[0]?.tabIndex ?? null }
+        return { id: row.dataset.treeRow, n: menus.length, name: menus[0]?.getAttribute('aria-label') ?? null, tab: menus[0]?.tabIndex ?? null }
       })
     }, DRAG.tree)
-    ck('A-auto', 'A-auto 「拖曳排序」八列裡,沒有自己動作的七列各有一顆 DS 補的 ⋯,讀屏名「更多操作」、不在 Tab 路上;有自己選單的那一列 DS 不補,只有產品那一顆',
-      auto.length === 8 && auto.filter((r) => r.id === OWN_ROW_IN_DRAG).length === 1 &&
-      auto.every((r) => r.triggers === 1 && (r.id === OWN_ROW_IN_DRAG ? r.n === 0 : r.n === 1 && r.name === '更多操作' && r.tab === -1)), JSON.stringify(auto))
+    ck('A-auto', 'A-auto 沒有自己動作的列(「拖曳排序」每一列)各有一顆 DS 補的 ⋯,讀屏名「更多操作」、不在 Tab 路上',
+      auto.length === 8 && auto.every((r) => r.n === 1 && r.name === '更多操作' && r.tab === -1), JSON.stringify(auto))
     await open(WIKI, 'meeting-notes')
     const own = await page.evaluate((treeSel) => {
       const tree = document.querySelector(treeSel)

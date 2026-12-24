@@ -1060,7 +1060,7 @@ export const DeleteHandoff: Story = {
 
 // ── Drag and Drop (functional — items actually move) ────────────────────
 
-interface DemoNode { id: string; label: string; icon: LucideIcon; children?: DemoNode[]; hasOwnMenu?: boolean }
+interface DemoNode { id: string; label: string; icon: LucideIcon; children?: DemoNode[] }
 
 function removeNode(nodes: DemoNode[], id: string): [DemoNode[], DemoNode | null] {
   let removed: DemoNode | null = null
@@ -1093,11 +1093,11 @@ function insertNode(nodes: DemoNode[], targetId: string, node: DemoNode, positio
   return result
 }
 
-/** `menuOf`:列本來就有自己選單的,回傳那顆 ⋯;沒有的列由元件自己補 */
-function renderNodes(nodes: DemoNode[], menuOf: (n: DemoNode) => React.ReactNode) {
+/** `menuOf`:每一列都用產品自己的選單時,回傳那顆 ⋯;不傳 = 整棵由元件自己補 */
+function renderNodes(nodes: DemoNode[], menuOf?: (n: DemoNode) => React.ReactNode) {
   return nodes.map(n => (
     // acceptsChildren:資料夾裡的東西全拖走後還是資料夾,拖得回去
-    <TreeItem key={n.id} id={n.id} icon={n.icon} label={n.label} acceptsChildren={n.children != null} inlineActionsSlot={menuOf(n)}>
+    <TreeItem key={n.id} id={n.id} icon={n.icon} label={n.label} acceptsChildren={n.children != null} inlineActionsSlot={menuOf?.(n)}>
       {n.children && renderNodes(n.children, menuOf)}
     </TreeItem>
   ))
@@ -1111,7 +1111,7 @@ const INITIAL_TREE: DemoNode[] = [
   ]},
   { id: 'docs', label: 'Docs', icon: Folder, children: [
     { id: 'intro', label: 'Introduction', icon: FileCode },
-    { id: 'guide', label: 'Getting Started', icon: FileCode, hasOwnMenu: true },
+    { id: 'guide', label: 'Getting Started', icon: FileCode },
   ]},
   { id: 'settings', label: 'Settings', icon: Settings },
 ]
@@ -1242,9 +1242,13 @@ export const EmptyFolderAcceptsItems: Story = {
   },
 }
 
-export const DragAndDrop: Story = {
+// 同一棵樹的列選單只有一種(tree-view.spec.md「點得到的替代路徑」Uniform):一打開整棵由元件補 ⋯,切換後整棵改用產品自己的選單。
+export const DragAndDrop: StoryObj<{ rowMenu: 'built-in' | 'own' }> = {
   name: '拖曳重排',
-  render: () => {
+  args: { rowMenu: 'built-in' },
+  argTypes: { rowMenu: { name: '列選單', control: { type: 'inline-radio', labels: { 'built-in': '元件補的', own: '產品自己的' } }, options: ['built-in', 'own'] } },
+  parameters: { controls: { include: ['列選單'] } },
+  render: function DragAndDropStory({ rowMenu }) {
     const [tree, setTree] = React.useState(INITIAL_TREE)
     const copies = React.useRef(0)
     const duplicate = (n: DemoNode) => {
@@ -1257,7 +1261,7 @@ export const DragAndDrop: Story = {
         <Toaster />
         {/* 操作說明放在樹的上方,用內文(ExampleSection 的 description)。
             2026-10-27 前旁邊還有「重設」鈕與「移動紀錄」欄(稽核 H20):拖曳的結果就是樹的順序變了,不需要讀數;鍵盤重排的播報由元件的 live region 負責 */}
-        <ExampleSection description="拖到另一列的上方或下方可換順序，拖到資料夾中間可移入。不想拖曳時，從列尾的「更多操作」搬移，或按住 Cmd/Ctrl + Shift，用上下鍵排序、左右鍵改層級。灰色的搬移項，滑過或用方向鍵移到就能看原因。「Getting Started」本來就有自己的選單，搬移項放在同一個選單的第二組。">
+        <ExampleSection description="拖到另一列的上方或下方可換順序，拖到資料夾中間可移入。不想拖曳時，從列尾的「更多操作」搬移，或按住 Cmd/Ctrl + Shift，用上下鍵排序、左右鍵改層級。灰色的搬移項，滑過或用方向鍵移到就能看原因。列本來就有自己的選單時，搬移項放在同一個選單的第二組。">
           {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
           <div className="w-[280px] border border-divider rounded-md bg-surface overflow-hidden py-2">
             <TreeView
@@ -1272,8 +1276,8 @@ export const DragAndDrop: Story = {
                 })
               }}
             >
-              {/* 有自己選單的列 = 產品的項目 + TreeItemMoveItems(tree-view.spec.md「點得到的替代路徑」);其他列不傳,元件自己補 ⋯ */}
-              {renderNodes(tree, (n) => (n.hasOwnMenu ? <WikiPageMenu page={n} onDuplicate={() => duplicate(n)} /> : undefined))}
+              {/* 產品自己的選單 = 產品的項目 + TreeItemMoveItems(tree-view.spec.md「點得到的替代路徑」);不傳就由元件補 ⋯ */}
+              {renderNodes(tree, rowMenu === 'own' ? (n) => <WikiPageMenu page={n} onDuplicate={() => duplicate(n)} /> : undefined)}
             </TreeView>
           </div>
         </ExampleSection>
@@ -1383,7 +1387,7 @@ const WikiMoveTree = ({ openMenuOf }: { openMenuOf?: string }) => {
 }
 
 // 只給量測閘用(test-only):scripts/gates/browser/tree-view-move-menu-invariant.mjs(搬移項在同一個選單的第二組)與 hover-reveal-uniform-actions-invariant.mjs(每列滑過出現的動作一樣)。
-// 給讀者看的在「拖曳重排」:同樣的搬移項、停用原因,「Getting Started」那一列示範放進產品自己的選單。
+// 給讀者看的在「拖曳重排」:同樣的搬移項、停用原因;「列選單」切到「產品自己的」,每一列的搬移項就放進產品自己的選單。
 export const MoveFromRowMenu: Story = {
   name: '列選單裡的搬移',
   tags: ['test-only'],
