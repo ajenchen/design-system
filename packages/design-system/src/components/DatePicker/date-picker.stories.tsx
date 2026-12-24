@@ -347,7 +347,7 @@ export const ShowTimeRangePopoverOpen: Story = {
   argTypes: { minuteStep: { options: [1, 15], control: 'inline-radio' } },
   parameters: {
     controls: { include: ['minuteStep', 'clearable'] },
-    docs: { description: { story: '先選開始的日期和時間，按「確定」換到結束。再選結束的日期和時間，按「確定」才套用。藍底是正在改的那一端，滑過另一天出現的藍框是改完後的期間。手機寬度下，時間欄排在月曆下面。同一天的結束時間早於開始時間，月曆不會擋，要在送出時檢查。將 minuteStep 設為 15 可改為每 15 分鐘一格。' } },
+    docs: { description: { story: '先選開始的日期和時間，按「確定」換到結束。再選結束的日期和時間，按「確定」才套用。藍底是正在改的那一端，滑過另一天出現的藍框是改完後的期間。手機寬度下，時間欄排在月曆下面。比開始日早的結束日選不到，但同一天的結束時間早於開始時間，月曆不會擋，要在送出時檢查。將 minuteStep 設為 15 可改為每 15 分鐘一格。' } },
   },
   render: ({ minuteStep, clearable }, { viewMode }) => {
     const [range, setRange] = React.useState<[string | null, string | null]>([

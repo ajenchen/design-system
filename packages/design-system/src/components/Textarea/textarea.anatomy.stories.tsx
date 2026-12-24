@@ -1,5 +1,5 @@
 // @anatomy-rationale: 規則主人 = textarea.spec.md(2026-12-23 複查)
-//   StateBehavior N/A — 聚焦、錯誤、唯讀、停用跟所有輸入欄位相同,看 Field 規格 StateBehavior 與 Field 展示 ValueInsteadOfControl;多行唯讀保留底色和內距,寫在 Inspector。
+//   StateBehavior N/A — 聚焦、錯誤、唯讀、停用跟所有輸入欄位相同,看 Field 規格 StateBehavior 與 Field 展示 ValueInsteadOfControl;多行唯讀填灰底、保留內距,寫在 Inspector。
 //   ColorMatrix N/A — 各狀態的底色、邊框、文字色跟所有輸入欄位相同,看 Field 規格 ColorMatrix。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Textarea } from './textarea'
@@ -71,7 +71,7 @@ export const Inspector: Story = {
   render: (args) => (
     <ExampleSection
       className="max-w-md"
-      description={<>切換 <code>mode</code>，看同一段兩行文字怎麼呈現。唯讀保留底色和內距，標出整段文字的範圍，文字可以選取、複製。什麼情況用哪一種，見 Field 的<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">四種模式怎麼選</StoryLink>。字級和外框色跟其他輸入欄位相同，見 <StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">Field 設計規格</StoryLink>。</>}
+      description={<>切換 <code>mode</code>，看同一段兩行文字怎麼呈現。唯讀時換成灰底、沒有外框，內距不變，標出整段文字的範圍，文字可以選取、複製。什麼情況用哪一種，見 Field 的<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">四種模式怎麼選</StoryLink>。字級和外框色跟其他輸入欄位相同，見 <StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">Field 設計規格</StoryLink>。</>}
     >
       <Textarea {...args} />
     </ExampleSection>

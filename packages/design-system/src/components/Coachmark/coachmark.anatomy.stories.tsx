@@ -76,16 +76,16 @@ export const Overview: Story = {
               <tr><Td mono>children</Td><Td mono>ReactElement</Td><Td mono>—</Td><Td>傳入一個觸發元件，省略時卡片固定在視窗右下角</Td></tr>
               <tr><Td mono>open / onOpenChange</Td><Td mono>boolean / (o) =&gt; void</Td><Td mono>—</Td><Td>由外層控制開關與導覽進度</Td></tr>
               <tr><Td mono>defaultOpen</Td><Td mono>boolean</Td><Td mono>—</Td><Td>未指定 open 時的初始狀態</Td></tr>
-              <tr><Td mono>kind</Td><Td mono>'tips' | 'new-features' | ReactNode</Td><Td mono>—</Td><Td>有值則渲染 Header(tour-level title);'tips'→「使用技巧」、'new-features'→「新功能介紹」、ReactNode→自訂;multi-step tour 建議傳</Td></tr>
+              <tr><Td mono>kind</Td><Td mono>'tips' | 'new-features' | ReactNode</Td><Td mono>—</Td><Td>有值才有標題列和關閉按鈕，多步導覽建議傳。'tips' 寫「使用技巧」，'new-features' 寫「新功能介紹」，也可以傳自己的標題</Td></tr>
               <tr><Td mono>image</Td><Td mono>ReactNode</Td><Td mono>—</Td><Td>頂部 media 區;不傳則不渲染</Td></tr>
               <tr><Td mono>mediaRatio</Td><Td mono>number</Td><Td mono>16/9</Td><Td>media 長寬比(寬/高);可傳 4/3 / 1/1 / 3/4 覆寫</Td></tr>
               <tr><Td mono>title</Td><Td mono>ReactNode</Td><Td mono>—</Td><Td>標題(text-body-lg font-medium)</Td></tr>
               <tr><Td mono>description</Td><Td mono>ReactNode</Td><Td mono>—</Td><Td>說明文字(text-body text-fg-secondary)</Td></tr>
               <tr><Td mono>step</Td><Td mono>{'{ current, total }'}</Td><Td mono>—</Td><Td>步驟計數;有值 footer 左顯示「第 2 步,共 3 步」</Td></tr>
-              <tr><Td mono>onSkip</Td><Td mono>() =&gt; void</Td><Td mono>—</Td><Td>略過鍵;不傳則不渲染</Td></tr>
+              <tr><Td mono>onSkip</Td><Td mono>() =&gt; void</Td><Td mono>—</Td><Td>「略過」。有 onPrev 或只有一步時不顯示</Td></tr>
               <tr><Td mono>onNext</Td><Td mono>() =&gt; void</Td><Td mono>—</Td><Td>推進鍵(下一步 / 完成 / 知道了);不傳則不渲染</Td></tr>
               <tr><Td mono>onPrev</Td><Td mono>() =&gt; void</Td><Td mono>—</Td><Td>上一步(第 2+ 步);不傳則不渲染</Td></tr>
-              <tr><Td mono>isLastStep</Td><Td mono>boolean</Td><Td mono>false</Td><Td>true 時「下一步」改「完成」(單步驟改 doneLabel)</Td></tr>
+              <tr><Td mono>isLastStep</Td><Td mono>boolean</Td><Td mono>false</Td><Td>最後一步。「下一步」改寫「完成」，沒有 onPrev 時改寫 doneLabel</Td></tr>
               <tr><Td mono>doneLabel</Td><Td mono>string</Td><Td mono>'知道了'</Td><Td>單步介紹的完成按鈕文字</Td></tr>
               <tr><Td mono>labels</Td><Td mono>{'Partial<CoachmarkLabels>'}</Td><Td mono>—</Td><Td>逐項自訂按鈕、計數、標題列與朗讀文字，沒給的項目用預設文字</Td></tr>
               <tr><Td mono>side</Td><Td mono>'top' | 'right' | 'bottom' | 'left'</Td><Td mono>'bottom'</Td><Td>對齊 Popover props</Td></tr>

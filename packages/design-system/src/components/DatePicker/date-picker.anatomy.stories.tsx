@@ -221,7 +221,7 @@ export const Overview = {
                 ['placeholder', 'string', 'YYYY/MM/DD', '沒有值時的提示字。DatePicker.Range 傳兩個，分別給開始和結束。'],
                 ['onOpenChange', '(open: boolean) => void', '—', '月曆打開或關閉時通知。'],
                 ['formatOptions', 'Intl.DateTimeFormatOptions', '—', '日期寫法，用 Intl.DateTimeFormat 的選項。這個和 locale 都沒傳，寫成 YYYY/MM/DD；只傳 locale，年月日的順序照語系，月和日仍是兩位數'],
-                ['locale', 'string', "'zh-TW'", '文字格式只在傳 formatOptions / locale 啟用 Intl 時生效（沒傳 = zh-TW）；未傳任何格式 prop 時直接組 YYYY/MM/DD。日曆面的週首日也由它推（語系的 CLDR）'],
+                ['locale', 'string', "'zh-TW'", '日期照哪個語系寫，也決定月曆一週從哪天開始。只傳 formatOptions 時用 zh-TW'],
                 ['weekStartsOn', '0 | 1 | 2 | 3 | 4 | 5 | 6', '由 locale 推', '日曆面一週從哪天開始（0 = 週日）；沒傳 = 語系的 CLDR（zh-TW = 週日）'],
                 ['formatRange', 'boolean', 'false', '僅 DatePicker.Range：mode="view" 兩端都有值時寫成一段（Intl formatRange：同一天合併、跨日寫兩端、起訖相同只寫一個值）；只有一端有值等合併不了時照兩段版面，日期寫法與合併相同（兩位數月日、時間跟語系）；edit / readonly / disabled 不變。範例見「狀態行為」'],
                 ['labels', 'Partial<DatePickerLabels>', '—', '面板上的字，只傳要換的。today 和 now 是面板左下那顆按鈕：只選日期時用 today（預設「今天」），帶時間時用 now（預設「此刻」），只傳 now 時兩種都用它。nowDisabledReason 是那顆按鈕停用的原因（預設「今天不可選」）。panelLabel / rangePanelLabel 是面板的讀屏名稱（預設「日期選擇」／「日期區間選擇」）。DatePicker.Range 收同一個 labels'],
@@ -486,7 +486,7 @@ export const StateBehavior = {
   render: () => (
     <ExampleStack>
       {/* Format options */}
-      <ExampleSection title="日期格式與語系">
+      <ExampleSection title="日期格式與語系" description={<>下表的 <code>month</code> 寫在 <code>formatOptions</code> 裡，要連 <code>year: 'numeric'</code>、<code>day: 'numeric'</code> 一起傳。只傳 <code>month</code> 會只剩月份。</>}>
         <DocTable align="middle">
             <thead><tr><Th>設定</Th><Th>readonly 預覽</Th><Th>view 預覽</Th></tr></thead>
             <tbody>

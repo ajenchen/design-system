@@ -2013,7 +2013,7 @@ export const RowEndPositions = {
             列照「頁面列表(以 slot 零件組)」:面板已留左右 → 列左右 0、頭像到文字 12;
             預覽是要讀的句子 → 閱讀,上下 = 閱讀那一排的共用寫法、頭像查表 40、名字 medium */}
         <ConversationPanel />
-        <ExampleCaption>沒有未讀訊息時，第二行右邊留空，時間仍排在同一欄。滑過對話或用 Tab 移到「更多」，時間與未讀數會暫時隱藏，移開後再出現，讀屏軟體仍可讀出。</ExampleCaption>
+        <ExampleCaption>沒有未讀訊息時，第二行右邊留空，時間仍排在同一欄。「更多」對齊頭像，跟時間不同高，所以滑過對話或用 Tab 移到它時，時間與未讀數會暫時隱藏，移開後再出現，讀屏軟體仍可讀出。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule

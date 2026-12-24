@@ -53,7 +53,7 @@ export const Overview: Story = {
                 ['  expandedIds / onExpandedChange', 'Set<string> / handler', '—', '展開狀態受控'],
                 ['  defaultExpandedIds', 'string[]', '—', '初始展開（uncontrolled）'],
                 ['  defaultSelectedIds', 'string[]', '—', '初始選取（uncontrolled）'],
-                ['  expandOnSelect', 'boolean', 'false', '點名稱也會展開。會改變選取時只展開、不收合；選取不變（例如單選時點目前那一列）才切換展開和收合。沒開時只有箭頭能開合'],
+                ['  expandOnSelect', 'boolean', 'false', '點名稱也會展開。會改變選取時只展開、不收合，多選時每次點都是；選取不變（例如單選時點目前那一列）才切換展開和收合。沒開時只有箭頭能開合'],
                 ['  stepNavigation', 'boolean', 'false', '步驟導覽樹（只用在單選）：包含 expandOnSelect，另開灰底代顯、列尾結果與 aria-current="step"'],
                 ['  draggable / onDragEnd', 'boolean / handler', 'false', '拖曳重排'],
                 ['  moveActions', "('up' | 'down' | 'inside' | 'out')[]", "全部四項", '列 ⋯ 選單裡的搬移項與順序（拖曳的點得到的替代路徑）；[] = 不放、也不補 ⋯。有自己 ⋯ 的列在選單裡放 <TreeItemMoveItems />'],
@@ -426,7 +426,7 @@ function StateBehaviorDemo() {
 
       <ExampleSection
         title="列上的動作"
-        description={<>滑過列，或鍵盤焦點在這一列時，列尾才顯示動作，其他時候隱藏。每一列都放同一組動作。要等一下才做完的動作，按下的那顆按鈕會<StoryLink kind="Design System/Components/Sidebar/展示" name="重新同步一列">原地轉圈</StoryLink>，移開滑鼠也不會消失。從「更多操作」選的就由「更多操作」轉。按鍵怎麼走見<StoryLink kind="Design System/Components/TreeView/設計規格" name="無障礙與鍵盤">無障礙與鍵盤</StoryLink>。</>}
+        description={<>滑過列，或鍵盤焦點在這一列時，列尾才顯示動作，其他時候隱藏。每一列都放同一組動作。要等一下才做完的動作傳 <code>loading</code>，那顆按鈕會<StoryLink kind="Design System/Components/Sidebar/展示" name="重新同步一列">原地轉圈</StoryLink>，移開滑鼠也不會消失。從「更多操作」選的就由「更多操作」轉，提示也換成正在做的事，例如「正在重新同步」。按鍵怎麼走見<StoryLink kind="Design System/Components/TreeView/設計規格" name="無障礙與鍵盤">無障礙與鍵盤</StoryLink>。</>}
       >
         <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
           <TreeView aria-label="工程團隊樹" defaultExpandedIds={['eng', 'frontend']}>
