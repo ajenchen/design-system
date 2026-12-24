@@ -288,6 +288,51 @@ export const InlineSearchFocusContract: Story = {
   },
 }
 
+// 回歸鎖:同一份清單、同一個字,搜尋框在浮層裡、在欄位裡、清單只畫看得到的列(virtualScroll),篩出來的選項與順序都一樣(select-menu.spec.md「遠端搜尋」
+// 表格第一列)。每一格都打三個字:要相連的「報告」、只在說明裡的「差旅」、只在看不見的 value 裡的「hr-7」。
+// 對照組:select-menu.tsx 的 `filter={selectMenuFilter}` 拿掉(回到字母不必相連的比對)→「報名公告」「提報公告」多出來 → 這裡丟錯。
+const SEARCH_MATCH_OPTIONS = [
+  { value: 'fin-1', label: '季度報告' },
+  { value: 'cs-2', label: '客訴報告' },
+  { value: 'hr-7', label: '報名公告' },
+  { value: 'hr-8', label: '提報公告' },
+  { value: 'fin-9', label: '出差申請', description: '差旅與住宿' },
+]
+const SEARCH_MATCH_CASES = [
+  { name: '文件類型(浮層內搜尋)', props: { searchIn: 'menu' as const } },
+  { name: '文件類型(浮層內搜尋,只畫看得到的列)', props: { searchIn: 'menu' as const, virtualScroll: true } },
+  { name: '文件類型(欄位內搜尋)', props: { searchIn: 'trigger' as const } },
+]
+export const SearchMatchContract: Story = {
+  name: '搜尋比對驗證',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
+      {SEARCH_MATCH_CASES.map(({ name, props }) => (
+        <LiveCombobox key={name} options={SEARCH_MATCH_OPTIONS} value={[]} searchable {...props} placeholder="選擇文件類型…" aria-label={name} />
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const doc = canvasElement.ownerDocument
+    const page = within(doc.body)
+    const listed = () => page.queryAllByRole('option').map((row) => SEARCH_MATCH_OPTIONS.find((o) => row.textContent?.includes(o.label))?.label)
+    for (const { name, props } of SEARCH_MATCH_CASES) {
+      await userEvent.click(await within(canvasElement).findByRole(props.searchIn === 'trigger' ? 'textbox' : 'combobox', { name }))
+      await waitFor(() => expect(listed()).toHaveLength(SEARCH_MATCH_OPTIONS.length))
+      const input = doc.activeElement as HTMLInputElement
+      for (const [typed, want] of [['報告', ['季度報告', '客訴報告']], ['差旅', ['出差申請']], ['hr-7', []]] as const) {
+        await userEvent.type(input, typed)
+        await waitFor(() => expect(listed()).toEqual(want))
+        await userEvent.clear(input)
+        await waitFor(() => expect(listed()).toHaveLength(SEARCH_MATCH_OPTIONS.length))
+      }
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(page.queryAllByRole('option')).toHaveLength(0))
+    }
+  },
+}
+
 // 欄位上的按鍵契約 probe(2026-10-07,待辦總帳 K1–K3 與同族焦點修正):兩種搜尋框位置各一格,都開一鍵清空、開場兩個 Tag。
 // 閘 `scripts/gates/browser/searchable-field-keys-invariant.mjs` 逐格量:關鍵字空白按 Backspace 刪最後一個 Tag(連發 / 組字中不刪)、清單開著按 × 反白回第一列、
 // 焦點在欄位本身打字 = 打開清單且字進搜尋框(含輸入法第一鍵)、按過 × / Tag × 再 Esc 焦點回觸發欄位。

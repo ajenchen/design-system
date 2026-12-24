@@ -210,11 +210,11 @@ Popover（浮動容器，handle 展開 / 定位）
 
 | 選項從哪來 | 傳什麼 | 誰過濾 |
 |---|---|---|
-| 一次全部載好(預設)| 完整 `options`(`filterOption` 預設 `true`)| 本機:浮層內搜尋框交給 cmdk(`shouldFilter`);搜尋字在觸發欄位時 cmdk 看不到那個字,由本元件的 `labelMatchesSearch` 過濾(label 含關鍵字,去頭尾空白、不分大小寫)|
+| 一次全部載好(預設)| 完整 `options`(`filterOption` 預設 `true`)| 本機:選項的名稱或 `description` **含有打的那一段字**就留下(去頭尾空白、不分大小寫),順序照原本的清單。搜尋框在浮層裡或在欄位裡同一條,住 `select-menu-search.ts` |
 | 每打一個字問伺服器 | `filterOption={false}`,`onSearchChange` 回呼裡抓資料(清空也會回呼)、切 `optionsLoading` | 伺服器:回什麼列什麼,不再被新的字二次過濾 —— 本機過濾會把伺服器用別名命中的結果藏掉 |
 
 - 過濾規則只住本元件,產品不自己先過濾一次;Select / Combobox / PeoplePicker 同名轉發這三個參數。搜尋字在觸發欄位的那幾種,另把字以受控 `search` 交進來,清單才分得出「關鍵字空」與「抓資料中」。
-- 已知落差(未處理;狀態以待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` OE28 為準):浮層內搜尋框的 cmdk 比對是模糊比對、而且連 `description` 與選項的 `value` 一起比(同樣去頭尾空白),觸發欄位內只比 label 子字串 —— 同一個字在兩種位置可能得到不同結果。
+- 只比看得到的字:選項的 `value` 不比 —— 打到看不見的代碼會列出找不到原因的選項。字母不必相連的比對只留給指令面板(`../Command/command.spec.md`),那裡找的是記得一半的指令名。
 
 **遠端模式的清單狀態機**(SSOT = `select-menu.tsx` 的 `visibleOptions`;三個消費者不另定義):
 

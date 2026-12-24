@@ -53,9 +53,9 @@
 
 | 模式 | 誰負責比對 |
 |---|---|
-| 本機、浮層內搜尋框(cmdk `shouldFilter=true`)| **照渲染出來,交給 cmdk**,用 `value` + `keywords` 比,跟其他選項同一套規則 |
-| 本機、搜尋字在觸發欄位(cmdk 不過濾,清單由 SelectMenu 依受控 `search` 過濾)| 跟同一份清單的一般選項**同一條** `labelMatchesSearch`(`./select-menu.spec.md`「遠端搜尋」段首的本機過濾規則)|
-| 遠端(cmdk 不過濾)| 自己呼叫本機過濾用的**同一支** `commandFilter`(`../Command/command-search.tsx`:去掉頭尾空白 + cmdk 的 `defaultFilter`)比一次;「等結果回傳」由 `!optionsLoading` 保證 |
+| 本機、浮層內搜尋框(cmdk `shouldFilter=true`)| **照渲染出來,交給 cmdk**,跟其他選項同一條(`select-menu-search.ts`)|
+| 本機、搜尋字在觸發欄位(cmdk 不過濾,清單由 SelectMenu 依受控 `search` 過濾)| 跟同一份清單的一般選項**同一條** `matchesSearch`(`./select-menu.spec.md`「遠端搜尋」段首的本機過濾規則)|
+| 遠端(cmdk 不過濾)| 自己呼叫本機過濾用的**同一支** `matchesSearch` 比一次;「等結果回傳」由 `!optionsLoading` 保證 |
 
 ❌ **不得用兩套比對規則**:同一個字在本機與遠端清單會有不同結果。
 

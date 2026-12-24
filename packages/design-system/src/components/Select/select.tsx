@@ -684,8 +684,8 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
       deps: [open, isTextDisplay && value ? selectedLabel : ''],
     })
     const triggerTooltipActive = isTextDisplay && !!value && triggerTruncated && !open
-    // 過濾選項:搜尋字在觸發欄位時由 SelectMenu 依受控 `search` 過濾(label 含關鍵字、去頭尾空白;2026-09-30 自本檔與 combobox.tsx
-    // 兩份收回 SelectMenu 一份,「不限」列同一條 —— select-menu.tsx labelMatchesSearch),這裡只轉換。
+    // 過濾選項:搜尋字在觸發欄位時由 SelectMenu 依受控 `search` 過濾(名稱或說明含關鍵字、去頭尾空白;2026-09-30 自本檔與 combobox.tsx
+    // 兩份收回 SelectMenu 一份,「不限」列同一條 —— select-menu-search.ts matchesSearch),這裡只轉換。
     // ── 轉換 SelectOption → SelectMenuOption(必在 early return 前) ──
     // 全 DS 一支 `toSelectMenuOption`(select-menu.tsx,鍵表 + 型別斷言:SelectMenuOption 加欄位沒轉 → build:lib 紅;2026-11-26 前這裡手寫一份、漏轉 iconClassName)。
     // tag 模式選單列是純文字(欄位上是 Tag):前綴圖形(icon / startContent)不給。同一份 mapping 給 options 與 suggestions(2026-09-09 建議清單)。

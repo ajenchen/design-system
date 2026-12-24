@@ -7,7 +7,7 @@
       "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md(元件與範例的母集)",
       "產品端:@qijenchen/design-system/ds-story-manifest.json(範本 README「Before composing a DS component」)"
     ],
-    "generatedAt": "2026-12-23T22:36:18.717Z"
+    "generatedAt": "2026-12-24T01:54:04.942Z"
   },
   "components": {
     "accordion": {
@@ -529,6 +529,7 @@
           "design-system-components-combobox-展示--size-alignment",
           "design-system-components-combobox-展示--searchable-inline-wrap",
           "design-system-components-combobox-展示--inline-search-focus-contract",
+          "design-system-components-combobox-展示--search-match-contract",
           "design-system-components-combobox-展示--field-keys-contract",
           "design-system-components-combobox-展示--loading-first-open",
           "design-system-components-combobox-展示--value-loading",
@@ -1957,5 +1958,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1005
+  "totalStories": 1006
 }

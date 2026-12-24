@@ -1,5 +1,5 @@
 /**
- * @internal — 只給 command.tsx 與 SelectMenu 用,不進元件出口(gen-component-indexes 看檔頭 10 行的這個記號排除)。
+ * @internal — 只給 command.tsx 用(選值清單的比對另有一條:../SelectMenu/select-menu-search.ts),不進元件出口(gen-component-indexes 看檔頭 10 行的這個記號排除)。
  * Command 搜尋的兩件事(規則 command.spec.md「定位」搜尋字的前後空白與清空):
  *   (1) 比對前去頭尾空白 —— cmdk 只對選項的 value 去空白、搜尋字原樣拿去比,「日本 」就找不到「日本」。
  *   (2) 搜尋字清空 → 清單回到原本的順序 —— cmdk 1.1.1 `sort()` 直接搬 DOM,搜尋字變空時提早 return、不搬回去。
