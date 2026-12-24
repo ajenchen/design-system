@@ -668,6 +668,8 @@ interface FilmstripProps {
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const THUMB_SIZE = 64 // px, 固定
 const THUMB_ICON_SIZE = 20 // px, 固定,不跟著縮圖放大(file-viewer.spec.md「Filmstrip 規則」Thumb 內容)
+/** 縮圖列放哪一張圖:有給縮圖就用縮圖,圖片檔沒給就用原圖,其他檔案沒有圖(file-viewer.spec.md「Filmstrip 規則」Thumb 內容) */
+const thumbSource = (file: FileInfo | undefined) => file && (file.thumbnailSrc || (canRenderImage(file) ? file.url : undefined))
 
 // React.memo(2026-07-06 D3):wheel-zoom 每 tick(trackpad 60Hz+)setZoom → shell 全 chrome
 // re-render,Filmstrip(N thumbs × cn + buildFadeMask)是最貴的無關 subtree。props 已全穩定
@@ -676,10 +678,10 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
   const [failedUrls, setFailedUrls] = React.useState<ReadonlySet<string>>(() => new Set())
   const [loadedUrls, setLoadedUrls] = React.useState<ReadonlySet<string>>(() => new Set())
   // 選到的那張重新載入,跟大圖一致(網路恢復後切回來,大圖與縮圖一起好);用 layout effect 的理由同 ImageOrFailure
-  const activeUrl = files[activeIndex]?.url
+  const activeSrc = thumbSource(files[activeIndex])
   React.useLayoutEffect(() => {
-    setFailedUrls((urls) => (activeUrl !== undefined && urls.has(activeUrl) ? new Set([...urls].filter((url) => url !== activeUrl)) : urls))
-  }, [activeIndex, activeUrl])
+    setFailedUrls((urls) => (activeSrc !== undefined && urls.has(activeSrc) ? new Set([...urls].filter((url) => url !== activeSrc)) : urls))
+  }, [activeIndex, activeSrc])
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
   const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS })  // 箭頭實際寬(跟著密度;horizontal-overflow 單一來源,2026-12-17 起不再寫死 32)
@@ -736,16 +738,17 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
         >
         {files.map((file, i) => {
           const active = i === activeIndex
-          const isImage = canRenderImage(file)
+          const src = thumbSource(file)
           const TypeIcon = fileTypeIcon(file.name)
           const ext = fileExtension(file.name).toUpperCase() || labels.extensionFallback
-          const failed = failedUrls.has(file.url)
+          const failed = src !== undefined && failedUrls.has(src)
           return (
             <button
               key={file.id}
               type="button"
               aria-current={active ? 'true' : undefined}
-              aria-label={`${i + 1} / ${files.length}:${file.name}${failed ? `, ${labels.imageLoadFailedNoDownload}` : ''}`}
+              // 檔案本身(原圖)載入失敗才說;給的縮圖載不出來等於沒有縮圖,檔案照樣打得開
+              aria-label={`${i + 1} / ${files.length}:${file.name}${failed && src === file.url ? `, ${labels.imageLoadFailedNoDownload}` : ''}`}
               data-thumb-index={i}
               onClick={() => onSelect(i)}
               className={cn(
@@ -776,19 +779,19 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
               style={{ width: THUMB_SIZE, height: THUMB_SIZE }}
             >
               <AspectRatio ratio={1} className="w-full h-full">
-                {/* 不是圖片、或圖片載入失敗 → 那種檔案的圖示 + 副檔名(file-viewer.spec.md「Filmstrip 規則」) */}
-                {isImage && !failed ? (
+                {/* 沒有圖、或圖載入失敗 → 那種檔案的圖示 + 副檔名(file-viewer.spec.md「Filmstrip 規則」) */}
+                {src && !failed ? (
                   <img
-                    key={file.url}
-                    src={file.url}
+                    key={src}
+                    src={src}
                     alt=""
                     aria-hidden
                     // 跟大圖同一個白底,也是載入後才墊(image-renderer.tsx)
                     data-theme="light"
-                    className={cn('w-full h-full object-cover', loadedUrls.has(file.url) && 'bg-surface')}
+                    className={cn('w-full h-full object-cover', loadedUrls.has(src) && 'bg-surface')}
                     draggable={false}
-                    onLoad={() => setLoadedUrls((urls) => new Set(urls).add(file.url))}
-                    onError={() => setFailedUrls((urls) => new Set(urls).add(file.url))}
+                    onLoad={() => setLoadedUrls((urls) => new Set(urls).add(src))}
+                    onError={() => setFailedUrls((urls) => new Set(urls).add(src))}
                   />
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center gap-0.5 bg-muted">

@@ -37,23 +37,28 @@ const img = (seed: string, w = 1200, h = 800) =>
 // 照片在別的網域 → 必須自己接 onDownload(file-viewer.spec.md「右 Action」);預設做法只會另開分頁。範例沒有真的檔案可存,跳通知代替(同 FileItem 範例)。
 const startDownload = (file: FileInfo) => { toast({ title: `已開始下載 ${file.name}` }) }
 
-// ── Story 1:工單附件檢視(商品頁圖片與說明欄)─────────────────────────
+// ── Story 1:工單附件檢視(商品頁圖片、規格文件與說明欄)─────────────────────────
 
-const productPhotos: FileInfo[] = [
+// 規格表第一頁的縮圖(產品裡由後端產生):標題、機身圖、規格
+const specSheetPage = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><path fill="#fff" d="M0 0h120v120H0z"/><path fill="#333" d="M14 14h56v8H14z"/><path fill="#9bd" d="M14 30h92v36H14z"/><path fill="#bbb" d="M14 74h92v4H14zm0 10h92v4H14zm0 10h92v4H14zm0 10h56v4H14z"/></svg>')}`
+
+const ticketAttachments: FileInfo[] = [
   { id: 'jira-1', url: img('demo-1977'), name: '筆電使用情境.jpg', mimeType: 'image/jpeg', size: 412_800, description: '封面改用這張，保留雙手與鍵盤。' },
   { id: 'jira-2', url: img('demo-693'), name: '桌面俯視.jpg', mimeType: 'image/jpeg', size: 296_400, description: '第二張配圖可裁掉右側空白。' },
   { id: 'jira-3', url: img('demo-129'), name: '機身側面.jpg', mimeType: 'image/jpeg', size: 524_000, description: '商品頁的厚度說明旁使用這張。' },
+  { id: 'jira-4', url: 'about:blank', name: '筆電規格表.pdf', mimeType: 'application/pdf', thumbnailSrc: specSheetPage, size: 1_240_000, description: '尺寸與重量以這份為準。' },
+  { id: 'jira-5', url: 'about:blank', name: '保固條款.pdf', mimeType: 'application/pdf', size: 186_000, description: '連結放在商品頁最下方。' },
 ].map(file => ({ ...file, metadata: { 回報人: '黃欣怡', 工單: 'WEB-4821' } }))
 
 export const JiraAttachments: Story = {
   name: '核對工單附件與回報人',
   parameters: {
-    docs: { description: { story: '打開工單附件，按 I 核對回報人與照片用途。修改說明後移開焦點，再切回同一張確認結果。' } },
+    docs: { description: { story: '打開工單附件，按 I 核對回報人與附件用途。修改說明後移開焦點，再切回同一個附件確認結果。規格表給了 `thumbnailSrc`，底部縮圖就是它的第一頁。保固條款沒給，顯示圖示和副檔名。' } },
   },
   render: () => {
     const [open, setOpen] = React.useState(false)
     const [index, setIndex] = React.useState(0)
-    const [files, setFiles] = React.useState(productPhotos)
+    const [files, setFiles] = React.useState(ticketAttachments)
 
     const handleDescriptionChange = (fileId: string, description: string) => {
       setFiles((prev) =>
@@ -72,7 +77,7 @@ export const JiraAttachments: Story = {
             setOpen(true)
           }}
         >
-          檢視商品頁工單的 3 張附件
+          檢視商品頁工單的 5 個附件
         </Button>
         <FileViewer
           files={files}
