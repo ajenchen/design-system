@@ -125,7 +125,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon。箭頭本身就是共用
 |---|---|
 | 點整行(label / icon / 空白) | select,不 expand(預設所有 node 可選;`selectable={false}` 的列見「步驟導覽樹」) |
 | 點 chevron | toggle expand,不 select |
-| 點列上的按鈕 | 按鈕自己的事;**也會**選取該列(既有行為),焦點留在按鈕上,不觸發 `expandOnSelect` 的展開 / 開合 |
+| 點列上的按鈕 | 只做按鈕自己的事:**不選取**該列、不觸發 `expandOnSelect` 的展開 / 開合,焦點留在按鈕上(通則 `../../patterns/element-anatomy/item-anatomy.spec.md`「suffix 可以塞什麼」) |
 | 鍵盤 | `→` 展開、`←` 收合或回上一層(見「鍵盤導覽」) |
 
 **預設 label 不 expand**——chevron 是展開唯一控件。理由:select / expand 語意獨立(sidebar「Documents」點 label 進頁面,點 chevron 才展開子列表)。
@@ -199,7 +199,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon。箭頭本身就是共用
 | 子步驟(沒有子步驟的列)| 選它;已是目前那一步 → 不動 | 既有 |
 
 - 點**展開箭頭**:照舊每點一下開合一次、不選取(見「Chevron 的特殊性」),不受下面的連點保護管(雙擊箭頭 = 開合兩次)。
-- 點**列上的按鈕**:只做按鈕自己的事,不開合、不跳步;能選的列照既有「點到按鈕也會選取該列」。
+- 點**列上的按鈕**:只做按鈕自己的事,不選取、不開合、不跳步。
 - 有自己頁面的那兩列,Docusaurus 側欄分類([Category/index.tsx#L241-L262](https://github.com/facebook/docusaurus/blob/021ee05058b2df769306dd717246bd5967f4845a/packages/docusaurus-theme-classic/src/theme/DocSidebarItem/Category/index.tsx#L241-L262))與 VS Code 活動列([paneCompositeBar.ts#L813-L826](https://github.com/microsoft/vscode/blob/3dabe9b5512f025eb64934ce456f4867ec6a11c9/src/vs/workbench/browser/parts/paneCompositeBar.ts#L813-L826))是同一套(從別處點過去一律打開,已在那裡再點才收起)。「去第一個子步驟」(A2)是 user 的決定,不是照抄某一家:UI5 的同類父項點了只開合([#L134](https://github.com/UI5/webcomponents/blob/57be0294dd4b7aada63dd4b57ef95b852bdfcbff/packages/fiori/src/SideNavigationSelectableItemBase.ts#L134))。
 
 ### 連點保護(D 才需要)
