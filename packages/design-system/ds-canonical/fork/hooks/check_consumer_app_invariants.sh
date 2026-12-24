@@ -30,7 +30,8 @@
 # @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「`indicator="switch"` 開關外觀 = 單獨一個即時生效的設定(全寬顯示)」
 # @implements packages/design-system/src/tokens/color/color.spec.md#Surface 分層（非常重要） 「(黏住的欄頭、操作列)也是遮蓋別人,底要不透明」
 # @implements packages/design-system/src/components/FileItem/file-item.spec.md#`surface="form"`(預設)— 表單 / 訊息附件 「| Row-click | **`onClick` 為主要 affordance** → **預設 FileViewer 開啟**」
-# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#六、溢出選單 「**溢出按鈕一律最低視覺重量（無框 icon-only）**，不隨業務層有框/無框而改變」
+# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#六、溢出選單 「**溢出按鈕預設最低視覺重量（無框 icon-only）**：同一排別的鈕有框，不是替它加框的理由」
+# @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#六、溢出選單 「產品有自己的合理理由可以加框，在那一顆上面寫一句理由（`@ds-misuse-allow: <理由>`）」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 # 共用註解遮罩(2026-11-27 r72:r3 的 C24 / C25 對遮掉註解後的內容判,註解裡引用的範例碼不算;豁免標記照舊對原文判)
@@ -832,7 +833,7 @@ if [[ "$CONTENT" == *Separator* && "$CONTENT" == *'<'* && "$CONTENT" =~ orientat
   case "$SEP_CLASSIFICATION" in
     clean) ;;
     violation:*)
-      VIOLATIONS="${VIOLATIONS}  - vertical <Separator> 旁邊是按鈕(這次寫入的第 ${SEP_CLASSIFICATION#violation:} 行)= action region 群組線 → 改用 <ButtonDivider/>(長度與間距內建;寫了 mx- 也不行,action-bar.spec.md「分隔線幾何」)。同一列的內容分組(例:作者 | 更新時間 | 頁數)才用 Separator(separator.spec.md「Consumer 手動放」),間距由父層 gap 給、Separator 不帶 mx(Separator 範例「垂直」);版面切分(欄界、pane 邊界)用 border,不用 Separator。特例 → 在那一個 Separator 前寫 {/* @separator-geometry-ok: <理由> */}(只管緊接的下一個 Separator)\n" ;;
+      VIOLATIONS="${VIOLATIONS}  - vertical <Separator> 旁邊是按鈕(這次寫入的第 ${SEP_CLASSIFICATION#violation:} 行)= action region 群組線 → 改用 <ButtonDivider/>(長度與間距內建;寫了 mx- 也不行,action-bar.spec.md「分隔線幾何」)。同一列的內容分組(例:作者 | 更新時間 | 頁數)才用 Separator(separator.spec.md「Consumer 手動放」),間距由父層 gap 給、Separator 不帶 mx(Separator 範例「文件資訊與內文」);版面切分(欄界、pane 邊界)用 border,不用 Separator。特例 → 在那一個 Separator 前寫 {/* @separator-geometry-ok: <理由> */}(只管緊接的下一個 Separator)\n" ;;
     *)
       printf '🚨 GOVERNANCE_INTEGRITY: separator classifier returned invalid state:%s\n' "$SEP_CLASSIFICATION" >&2
       exit 70 ;;
@@ -1104,10 +1105,10 @@ esac
 #   C35 會蓋住內容的一層用了 bg-surface(BL-885):同一個元素在同一種狀態下是 sticky / fixed / absolute、底色又是 bg-surface → 紅。
 #       深色的 bg-surface 是 8% 白,底下捲過去的字會透上來(color.spec.md「Surface 分層」)。後寫的底色贏;max-sm: 這類前綴只在那個寬度下算;
 #       二選一的兩個 class 不會同時成立,不判;排在內容後面的(-z-)、before: / [&>…]: 這種選到別的元素的前綴、style 裡的 position、先存成常數的 class 不判。
-#   C36 附件沒接點擊(BL-886):<FileItem> 沒有 status、不是 upload-manager,也沒有 onClick → 紅(file-item.spec.md「surface="form"」Row-click)。
+#   C36 附件沒接點擊(BL-886):<FileItem> 沒有 status、不是 upload-manager,也沒有 onClick → 紅(file-item.spec.md「`surface="form"`(預設)— 表單 / 訊息附件」Row-click)。
 #       只有 onDownload 一樣紅:沒有 status 時元件不畫下載鈕。用 {...props} 傳進來的看不出來,不判。
 #   C37 「更多」鈕畫了框(BL-997):<Button> 只有三點圖示、沒有字,variant 寫 primary / secondary / tertiary → 紅
-#       (action-bar.spec.md「六、溢出選單」:一律無框,旁邊的鈕有框也一樣)。本來就可以有框的不判:有字的「更多 ▾」、寫著目前值的選單鈕、
+#       (action-bar.spec.md「六、溢出選單」:預設無框;產品有自己的理由,在那一顆上面寫 @ds-misuse-allow: 就放行)。本來就可以有框的不判:有字的「更多 ▾」、寫著目前值的選單鈕、
 #       SplitButton 的箭頭。橫的三點也用來省略路徑與頁碼(props-naming.md),名稱說它是更多 / 操作才判。
 # 豁免(整檔,理由必填):@footer-cancel-variant-ok: / @size-param-classname-ok: / @empty-value-ok: / @submit-disabled-ok: / @landmark-muted-ok: /
 #   @form-validation-ok:(C31 與 handcraft-form-validation 共用)。C35–C37 沒有自己的標記,用只放行那一處的 @ds-misuse-allow:
@@ -1896,10 +1897,10 @@ if grep -q '^C35:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - 會蓋住內容的一層(sticky / fixed / absolute)用了 bg-surface($(_JSX_LIST C35))→ 深色的 bg-surface 是半透明,底下的字會透上來,淺色看不出來。換成不透明的底:黏住的列站在頁面上 → bg-canvas;站在 bg-surface 的容器裡 → bg-canvas bg-[image:linear-gradient(var(--surface),var(--surface))];浮在內容上的一塊 → bg-surface-raised(color.spec.md「Surface 分層」)。\n"
 fi
 if grep -q '^C36:' <<<"$JSX_RULE_HITS"; then
-  VIOLATIONS="${VIOLATIONS}  - 附件沒接點擊,點了沒反應、檔案打不開($(_JSX_LIST C36))→ 接 onClick,預設用 <FileViewer> 打開(file-item.spec.md「表單 / 訊息附件」Row-click);只給 onDownload 不夠,沒有 status 時元件不畫下載鈕。上傳中的列給 status。\n"
+  VIOLATIONS="${VIOLATIONS}  - 附件沒接點擊,點了沒反應、檔案打不開($(_JSX_LIST C36))→ 接 onClick,預設用 <FileViewer> 打開(file-item.spec.md「\`surface=\"form\"\`(預設)— 表單 / 訊息附件」Row-click);只給 onDownload 不夠,沒有 status 時元件不畫下載鈕。上傳中的列給 status。\n"
 fi
 if grep -q '^C37:' <<<"$JSX_RULE_HITS"; then
-  VIOLATIONS="${VIOLATIONS}  - 「更多」鈕(只有三點圖示)畫了框($(_JSX_LIST C37))→ 一律不畫框,旁邊的鈕有框也一樣:拿掉 variant(只有圖示的 Button 預設無框)或寫 variant=\"text\"(action-bar.spec.md「六、溢出選單」)。圖示用直的 MoreVertical。\n"
+  VIOLATIONS="${VIOLATIONS}  - 「更多」鈕(只有三點圖示)畫了框($(_JSX_LIST C37))→ 預設不畫框,旁邊的鈕有框不是理由:拿掉 variant(只有圖示的 Button 預設無框)或寫 variant=\"text\"。這一顆真的有理由要框 → 在它上面寫 @ds-misuse-allow: <理由>,就放行(action-bar.spec.md「六、溢出選單」)。圖示用直的 MoreVertical。\n"
 fi
 if grep -q '^C31:' <<<"$JSX_RULE_HITS" && ! grep -q '@form-validation-ok:' <<<"$CONTENT"; then
   VIOLATIONS="${VIOLATIONS}  - 送出時欄位沒填用 Toast 擋($(_JSX_LIST C31))→ 欄位錯誤顯示在欄位下方(Field error),不用 Toast(toast.spec.md「何時不用」欄位級驗證錯誤;form-validation.spec.md「需要填的欄位只有一個」行為「按下時在欄位下方顯示錯誤…不用 Toast」);用 useFormValidation 接 Field。伺服器回錯、送出成功的 Toast 不在此列。特例 → @form-validation-ok: <rationale>\n"
