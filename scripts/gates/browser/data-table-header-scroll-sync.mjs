@@ -16,6 +16,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「選單跟著藏起來,捲回來再出現」
  * @implements packages/design-system/src/components/DataTable/data-table-known-defects.spec.md#六之二之零、單一 「改成一個捲動盒 + 兩條代理捲軸之後要自己補」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「列首把手、拖曳中的影子、兩條捲軸的交會方塊」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「外面的頁面不動,往回滾表格馬上動」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「**黏在捲動區邊上的東西蓋住的那幾條也算看不到**」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**同一個理由適用於每一個「量出來、寫回 CSS 長度」的地方**」
  * @gate-contract
@@ -78,6 +79,8 @@
  *     B13 停在捲動盒外面、會接指標的零件上滾,直橫都要捲動整張表:列首把手(中心、左右兩半)、兩條捲軸的交會方塊、拖著一列 / 一欄時的影子;
  *         把手一捲就藏起來,停手後指標不動再滾一次也要捲。表還沒到底時外層頁面一點都不動;拖著的兩種另外停在半個像素上再滾一次
  *         (影子左上角貼著指標,差半個像素瀏覽器就判成停在影子旁邊,2026-12-23),再各拖到表格外面滾一次。零件清單用掃的核對:表格外框裡每隔 5px 打一點,打不到捲動盒、也不是上面這幾種零件的,指名紅(新零件不會漏)
+ *     B14 停在釘選欄上捲到底(頂)再同方向滾,外面的頁面不動,馬上往回滾表格就動;移到中間欄、或從釘選欄打開的選單關掉後,到底照舊輪到頁面;
+ *         直向沒得捲的表格,停在釘選欄上滾,整頁照常捲。修前(2026-12-24):到底後頁面跟著捲,往回滾也是頁面在動,表格要停半秒或移動滑鼠才動
  *   `--only=proxy` 只跑這一段。
  *
  * `--selftest`:不改產品,在頁面注入兩種破法,各自必須讓對應斷言變紅(儀器先證明它會紅,M32):
@@ -825,6 +828,10 @@ const PROXY_SABOTAGE = {
   stuck: { css: '[data-covered-edges] * { scroll-margin: 0 !important }' },
   select: { stealFocus: true }, // 修前的時機:按下後馬上把焦點交給停點
   tint: { css: '[data-datatable-vscroll-proxy],[data-datatable-hscroll-proxy]{background-color:var(--surface) !important}' },
+  // 釘選欄到底也帶動頁面(修前)/ 離開釘選欄沒有還原 / 整張表都不帶動頁面
+  pinned: { css: '[data-datatable-hscroll]{overscroll-behavior-y:auto !important}' },
+  left: { events: ['pointerleave'], sel: '[data-datatable-panel]' },
+  contain: { css: '[data-datatable-hscroll]{overscroll-behavior-y:contain !important}' },
   touch: { css: '[data-datatable-vscroll-proxy][data-active],[data-datatable-hscroll-proxy][data-active]{pointer-events:auto !important}' },
 }
 const PROXY_SEL = '[data-datatable-hscroll-proxy],[data-datatable-vscroll-proxy],[data-datatable-vscroll-start],[data-datatable-vscroll-start-hit]'
@@ -1002,10 +1009,52 @@ async function runProxyLane(page, name, { touch = false } = {}) {
     }
     await page.keyboard.press('Escape'); await page.mouse.up(); await settle(page)
   }
-  await page.evaluate(() => { document.getElementById('b13-pad').remove(); document.getElementById('b13-style').remove() })
   const dead = outside.filter(([, , moved]) => !(moved > 60))
   check(`B13 ${lane}:停在捲動盒外面的零件上滾,直橫都捲得動(${outside.length} 種)`, dead.length === 0, dead.map(([k, axis, moved]) => `${k}往${axis}捲了 ${moved}px`).join('、') || '每一種都捲了')
   check(`B13 ${lane}:表還沒到底時,停在這些零件上滾頁面不動`, leaked.length === 0, leaked.join('、') || '頁面都沒動')
+  // B14:頁面停在上下都還能捲的位置
+  if (!g.right) instrument(`B14 ${lane}`, '這張表沒有右釘選欄')
+  else {
+    /** 表格捲到底(頂)之後,同一串滾輪再往前 240px、接著往回 240px:回傳 [頁面最多被帶動多少, 表格往回動了多少]。
+     *  用 CDP 的連續手勢:`mouse.wheel` 每一格自成一串,瀏覽器每次重新決定捲誰,量不到「同一串留在頁面那一層」 */
+    const cdp = await page.context().newCDPSession(page)
+    const turn = async (pt, sign) => {
+      await page.evaluate(() => scrollTo(0, 200)); await boxTo(page, 0, sign > 0 ? 1e7 : 0)
+      const x = Math.round(pt.x), y = Math.round(pt.y)
+      await page.mouse.move(x, y - 20); await page.mouse.move(x, y)
+      await page.waitForTimeout(700) // 固定等待:同上,讓這一段是新的一串
+      const a = await boxAt(page)
+      await page.evaluate(() => { window.__b14 = 0; window.onscroll = () => { window.__b14 = Math.max(window.__b14, Math.abs(scrollY - 200)) } })
+      await cdp.send('Input.synthesizeScrollGesture', { x, y, yDistance: -240 * sign, yOverscroll: -240 * sign, speed: 1600, gestureSourceType: 'mouse' })
+      const z = await boxSettled(page)
+      return [await page.evaluate(() => { window.onscroll = null; return Math.round(window.__b14) }), (a.y - z.y) * sign]
+    }
+    const pinnedAt = (r) => ({ x: (r.l + r.r) / 2, y: mid.y }), turns = []
+    await sabotage('pinned')
+    for (const [k, r] of [['左釘選欄', g.left], ['右釘選欄', g.right]]) for (const [end, sign] of [['底', 1], ['頂', -1]]) turns.push([`${k}捲到${end}`, ...(await turn(pinnedAt(r), sign))])
+    check(`B14 ${lane}:停在釘選欄上捲到底(頂)再滾,頁面不動`, turns.every(([, out]) => out === 0), turns.map(([k, out]) => `${k} ${out}px`).join('、'))
+    check(`B14 ${lane}:停在釘選欄上捲到底(頂),往回滾表格馬上動`, turns.every(([, , back]) => back > 200), turns.map(([k, , back]) => `${k} ${back}px`).join('、'))
+    await sabotage('left')
+    const [moved] = await turn(mid, 1)
+    check(`B14 ${lane}:從釘選欄移到中間欄,捲到底照舊輪到頁面`, moved > 150, `頁面動了 ${moved}px`)
+    await cdp.detach()
+    // 選單伸到中間欄上方:滑鼠移進去再用 Esc 關掉,底下就是中間欄
+    await boxTo(page, 0, 0); await page.mouse.move(g.right.l + 4, mid.y); await settle(page)
+    const more = await page.evaluate(() => { const e = [...document.querySelectorAll('[data-datatable-rows] > [data-datatable-panel="right"] button[aria-haspopup="menu"]')].find((n) => { const r = n.getBoundingClientRect(); return r.top > 160 && r.bottom < innerHeight / 2 }); const r = e?.getBoundingClientRect(); return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
+    if (more) await page.mouse.click(more.x, more.y)
+    const item = more && (await page.waitForSelector('[role="menu"] [role="menuitem"]', { timeout: 3000 }).catch(() => null)) && await page.evaluate(() => { const r = document.querySelector('[role="menu"] [role="menuitem"]').getBoundingClientRect(); return { x: r.left + 8, y: r.top + r.height / 2 } })
+    if (!item || item.x > g.right.l - 8) instrument(`B14 ${lane}`, `從右釘選欄打開的選單沒有伸到中間欄上方(${JSON.stringify(item)})`)
+    else {
+      await page.mouse.move(item.x, item.y, { steps: 4 }); await page.keyboard.press('Escape')
+      await page.waitForSelector('[role="menu"]', { state: 'detached', timeout: 3000 }).catch(() => {}); await settle(page)
+      await page.evaluate(() => scrollTo(0, 0)); await boxTo(page, 0, 1e7)
+      await page.mouse.wheel(0, 240); await boxSettled(page)
+      const went = (await pageAt()).y
+      check(`B14 ${lane}:從釘選欄打開的選單關掉後,底下的中間欄捲到底照舊輪到頁面`, went > 200, `頁面動了 ${went}px`)
+    }
+    await page.evaluate(() => scrollTo(0, 0))
+  }
+  await page.evaluate(() => { document.getElementById('b13-pad').remove(); document.getElementById('b13-style').remove() })
   // B7 / B5
   if (g.overlay) {
     await sabotage('tint')
@@ -1173,6 +1222,22 @@ async function runProxyLane(page, name, { touch = false } = {}) {
     const z = await boxSettled(page)
     check(`B11 ${lane}:對話框裡指標在${k}上按 Shift+滾輪會橫捲`, z.x > 0, `位移 ${z.x}px`)
   }
+  // B14:直向沒得捲的表格
+  if (!(await open(page, 'pinned-columns'))) return
+  await sabotage('contain')
+  await page.addStyleTag({ content: 'body{padding-bottom:2000px !important}' })
+  const still = await page.evaluate(proxyGeometry)
+  if (still.maxY > 1 || !still.left || !still.right) instrument(`B14 ${lane}`, `要一張有左右釘選欄、直向沒得捲的表:${JSON.stringify(still)}`)
+  else {
+    const went = []
+    for (const [k, r] of [['左', still.left], ['右', still.right]]) {
+      await page.evaluate(() => scrollTo(0, 0)); await page.mouse.move((r.l + r.r) / 2, (still.header.b + still.box.b) / 2)
+      await page.waitForTimeout(700) // 固定等待:同上,新的一串
+      await page.mouse.wheel(0, 120); await boxSettled(page)
+      went.push([k, await page.evaluate(() => Math.round(scrollY))])
+    }
+    check(`B14 ${lane}:直向沒得捲的表格,停在釘選欄上滾,整頁照常捲`, went.every(([, y]) => y > 100), went.map(([k, y]) => `${k}釘選欄 ${y}px`).join('、'))
+  }
   // B8:唯讀、捲得動的表
   if (!(await open(page, 'virtual-scroll'))) return
   await sabotage('select')
@@ -1245,5 +1310,5 @@ if (instrumentFail) {
 }
 console.log(failCount
   ? `\n✗ ${failCount} 項未通過`
-  : `\n✓ ${SELFTEST ? '對照組:拿掉裁切 / 表頭偏 3px / 注入錯值 / 表頭改回 auto / 攔下轉發 / 表頭一律吞滾輪 / 拿掉捲動區停點 / 攔下根節點讓位 / RadioGroup 根改回停點 / 關掉代理捲軸與釘選欄的各項修法時 H1–H3、T1–T3、A1–A5、B1–B13 如預期變紅(儀器有效)' : '表頭 / 表身兩種捲軸幾何下逐影格對齊;transform 祖先下版面量測不變;表頭不是捲動區、表頭上橫滑照樣捲;勾選表的捲動區鍵盤到得了、表頭控件走得到、Shift+Tab 走得出,全通過'}`)
+  : `\n✓ ${SELFTEST ? '對照組:拿掉裁切 / 表頭偏 3px / 注入錯值 / 表頭改回 auto / 攔下轉發 / 表頭一律吞滾輪 / 拿掉捲動區停點 / 攔下根節點讓位 / RadioGroup 根改回停點 / 關掉代理捲軸與釘選欄的各項修法時 H1–H3、T1–T3、A1–A5、B1–B14 如預期變紅(儀器有效)' : '表頭 / 表身兩種捲軸幾何下逐影格對齊;transform 祖先下版面量測不變;表頭不是捲動區、表頭上橫滑照樣捲;勾選表的捲動區鍵盤到得了、表頭控件走得到、Shift+Tab 走得出,全通過'}`)
 process.exit(failCount ? 1 : 0)
