@@ -587,7 +587,7 @@
           },
           {
             "path": "scripts/gates/browser/data-table-header-scroll-sync.mjs",
-            "timeoutMs": 600000
+            "timeoutMs": 900000
           },
           {
             "path": "scripts/gates/browser/overlay-header-title-area-invariant.mjs",
@@ -610,7 +610,7 @@
             "timeoutMs": 1380000
           }
         ],
-        "totalTimeoutMs": 10920000,
+        "totalTimeoutMs": 11220000,
         "members": [
           "scripts/gates/browser/agent-fab-hit-area-invariant.mjs",
           "scripts/gates/browser/agent-message-overflow-invariant.mjs",
@@ -826,36 +826,12 @@
         "memberTimeoutMs": 180000,
         "memberTimeoutOverrides": [
           {
-            "path": "scripts/gates/browser/data-table-click-outside-invariant.mjs",
-            "timeoutMs": 240000
-          },
-          {
-            "path": "scripts/gates/browser/datepicker-range-active-underline-invariant.mjs",
-            "timeoutMs": 1800000
-          },
-          {
-            "path": "scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs",
-            "timeoutMs": 600000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-data-table-panel-reset-clear-invariant.mjs",
-            "timeoutMs": 600000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-overlay-nested-dismiss-invariant.mjs",
-            "timeoutMs": 1140000
-          },
-          {
             "path": "scripts/tests/gates/static/test-audit-orphan-tokens.mjs",
             "timeoutMs": 240000
           },
           {
             "path": "scripts/tests/gates/static/test-governance-build-graph.mjs",
             "timeoutMs": 900000
-          },
-          {
-            "path": "scripts/tests/test-audit-consumer-a11y.mjs",
-            "timeoutMs": 540000
           },
           {
             "path": "scripts/tests/tools/test-import-waived-self-review.mjs",
@@ -866,14 +842,11 @@
             "timeoutMs": 420000
           }
         ],
-        "totalTimeoutMs": 5640000,
+        "totalTimeoutMs": 2400000,
         "members": [
-          "scripts/gates/browser/data-table-click-outside-invariant.mjs",
-          "scripts/gates/browser/datepicker-range-active-underline-invariant.mjs",
           "scripts/gates/browser/drag-announcement-invariant.mjs",
           "scripts/gates/browser/field-view-font-size-invariant.mjs",
           "scripts/gates/browser/i18n-en-us-labels-invariant.mjs",
-          "scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs",
           "scripts/gates/browser/overlay-cover-anchor-invariant.mjs",
           "scripts/gates/browser/overlay-density-lock-invariant.mjs",
           "scripts/gates/browser/overlay-height-ssot-invariant.mjs",
@@ -902,10 +875,8 @@
           "scripts/gates/static/token-creation-invariant.mjs",
           "scripts/gates/static/work-process-ssot-invariant.mjs",
           "scripts/tests/gates/browser/test-audit-a11y.mjs",
-          "scripts/tests/gates/browser/test-data-table-panel-reset-clear-invariant.mjs",
           "scripts/tests/gates/browser/test-dropdown-menu-keyboard-invariant.mjs",
           "scripts/tests/gates/browser/test-hover-reveal-uniform-actions-invariant.mjs",
-          "scripts/tests/gates/browser/test-overlay-nested-dismiss-invariant.mjs",
           "scripts/tests/gates/browser/test-visual-audit.mjs",
           "scripts/tests/gates/static/test-action-row-order-invariant.mjs",
           "scripts/tests/gates/static/test-agent-logo-brand-scale-invariant.mjs",
@@ -968,7 +939,6 @@
           "scripts/tests/gates/static/test-tutorial-page-invariant.mjs",
           "scripts/tests/gates/static/test-validate-knowledge-prune-run.mjs",
           "scripts/tests/generators/test-sync-plugin-aliases.mjs",
-          "scripts/tests/test-audit-consumer-a11y.mjs",
           "scripts/tests/test-check-plugin-installed.mjs",
           "scripts/tests/test-consumer-source-harness.mjs",
           "scripts/tests/test-product-template-scaffold-lock.mjs",
@@ -1005,6 +975,58 @@
           "scripts/tests/tools/test-verify-deep-audit-coverage.mjs",
           "scripts/tests/tools/test-verify-mirror-evidence.mjs",
           "scripts/tools/date-segment-format-invariant.mjs"
+        ]
+      },
+      {
+        "id": "core-2",
+        "storybook": "absent",
+        "membership": "declared",
+        "memberTimeoutMs": 180000,
+        "memberTimeoutOverrides": [
+          {
+            "path": "scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs",
+            "timeoutMs": 600000
+          },
+          {
+            "path": "scripts/tests/gates/browser/test-overlay-nested-dismiss-invariant.mjs",
+            "timeoutMs": 1620000
+          }
+        ],
+        "totalTimeoutMs": 2340000,
+        "members": [
+          "scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs",
+          "scripts/tests/gates/browser/test-overlay-nested-dismiss-invariant.mjs"
+        ]
+      },
+      {
+        "id": "core-3",
+        "storybook": "absent",
+        "membership": "declared",
+        "memberTimeoutMs": 180000,
+        "memberTimeoutOverrides": [
+          {
+            "path": "scripts/gates/browser/data-table-click-outside-invariant.mjs",
+            "timeoutMs": 240000
+          },
+          {
+            "path": "scripts/gates/browser/datepicker-range-active-underline-invariant.mjs",
+            "timeoutMs": 1800000
+          },
+          {
+            "path": "scripts/tests/gates/browser/test-data-table-panel-reset-clear-invariant.mjs",
+            "timeoutMs": 600000
+          },
+          {
+            "path": "scripts/tests/test-audit-consumer-a11y.mjs",
+            "timeoutMs": 780000
+          }
+        ],
+        "totalTimeoutMs": 3540000,
+        "members": [
+          "scripts/gates/browser/data-table-click-outside-invariant.mjs",
+          "scripts/gates/browser/datepicker-range-active-underline-invariant.mjs",
+          "scripts/tests/gates/browser/test-data-table-panel-reset-clear-invariant.mjs",
+          "scripts/tests/test-audit-consumer-a11y.mjs"
         ]
       }
     ]

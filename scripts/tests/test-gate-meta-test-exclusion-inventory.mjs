@@ -265,6 +265,21 @@ try {
     'the generator names a stale declared member instead of dropping it into the remainder lane',
   )
 
+  // 不建 Storybook 的 lane 可以不只一條(2026-12-24 core 拆成平行的三段):拆出去的是人寫的宣告、remainder 自動收剩下的;
+  // 兩段都列同一支、或拆出去的 lane 收了需要建置的那支,照樣紅
+  const split = (overrides = {}) => lane({ id: 'core-2', membership: 'declared', members: ['scripts/test-c.mjs'], ...overrides })
+  assert.deepEqual(
+    synchronizeGateMetaLaneMembers(document2([browser(), lane(), split()]), { runnablePaths: paths }).lanes.map(({ id, members }) => [id, members]),
+    [['browser-1', ['scripts/test-b.mjs', 'scripts/test-d.mjs']], ['core', ['scripts/test-a.mjs']], ['core-2', ['scripts/test-c.mjs']]],
+    'the remainder lane keeps everything the split-off lane does not declare',
+  )
+  rejects([browser(), core, split()], /scripts\/test-c\.mjs is declared in two lanes:core and core-2/, 'a split-off test left in the remainder would run twice')
+  assert.throws(
+    () => validateGateMetaLanes(document2([browser(), lane({ members: ['scripts/test-a.mjs'] }), split()]), { runnablePaths: paths, storybookRequiredPaths: ['scripts/test-c.mjs'] }),
+    /scripts\/test-c\.mjs@core-2/,
+    'a split-off lane without a build may not hold a test that needs one',
+  )
+
   // 需要 storybook-static 的 meta-test 不得落在 storybook "absent" 的 lane(2026-12-06,BL-055 夜間 core lane 8 支放錯 lane)—— 兩面對照:
   // 同一支 test-c 在 absent 的 core → 紅且指名「路徑@lane」;同一份宣告、需要建置的是 lane-build 裡的 test-d → 過;
   // 產生器(synchronize)不得把需要建置、卻沒宣告的那支默默收進 remainder,而是指名它。

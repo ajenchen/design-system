@@ -1205,8 +1205,8 @@ for (const [list, bad] of [
     ],
     direct: ['scripts/test-direct.mjs'],
     pairedMeta: { lanes: [
-      { id: 'core', memberTimeoutMs: 2000, memberTimeoutOverrides: [{ path: 'scripts/test-slow-gate.mjs', timeoutMs: 5000 }], members: ['scripts/test-night-gate.mjs', 'scripts/test-pr-gate.mjs', 'scripts/test-slow-gate.mjs'] },
-      { id: 'browser-1', memberTimeoutMs: 2000, memberTimeoutOverrides: [], members: ['scripts/test-browser-gate.mjs'] },
+      { id: 'core', storybook: 'absent', memberTimeoutMs: 2000, memberTimeoutOverrides: [{ path: 'scripts/test-slow-gate.mjs', timeoutMs: 5000 }], members: ['scripts/test-night-gate.mjs', 'scripts/test-pr-gate.mjs', 'scripts/test-slow-gate.mjs'] },
+      { id: 'browser-1', storybook: 'lane-build', memberTimeoutMs: 2000, memberTimeoutOverrides: [], members: ['scripts/test-browser-gate.mjs'] },
     ] },
   }
   const doc = { jobs: { j: { steps: [{ run: 'node scripts/test-in-pr.mjs\nnpm run --silent alias:x' }] } } }
@@ -1223,6 +1223,25 @@ for (const [list, bad] of [
     assert.equal(rest[0].reason, '手寫理由')
     assert.match(rest[2].reason, /單支預算 5 秒超過預設 2 秒/)
     assert.ok(coreLaneFitsPr({ memberTimeoutMs: 2000 }, 2000) && !coreLaneFitsPr({ memberTimeoutMs: 2000 }, 2001), '界線:等於預設放得進,多 1 毫秒就放不進')
+  })
+  // 2026-12-24:core 拆成 core / core-2 / core-3 平行跑。拆出去的那幾支仍是不建 Storybook 的 lane:預算放得進 PR 的照樣是候選、放不進的理由照樣是預算
+  check('core 拆成幾段:拆出去的 lane 照宣告的 storybook 認,不照名字 —— 預設預算的成員仍是候選、超過預設的留夜間且理由是預算;對照組:同一條 lane 宣告成 lane-build → 不是候選、理由是要先建 Storybook', () => {
+    const lane = (storybook) => ({ id: 'core-2', storybook, memberTimeoutMs: 2000, memberTimeoutOverrides: [{ path: 'scripts/test-split-slow.mjs', timeoutMs: 5000 }], members: ['scripts/test-split-fast.mjs', 'scripts/test-split-slow.mjs'] })
+    const of = (storybook) => {
+      const args = { inventory: { suites: [], direct: [], pairedMeta: { lanes: [inventory.pairedMeta.lanes[0], lane(storybook)] } }, nightlyOnlyPairs: [], ciCommandText: '', exclusions: [] }
+      return {
+        picked: nightlyHarnessCandidates(args).filter((c) => c.path.includes('split')).map((c) => `${c.path}@${c.part}`),
+        nightly: Object.fromEntries(nightlyOnlyRemainder(args).filter((r) => r.path.includes('split')).map((r) => [r.path, r.reason])),
+      }
+    }
+    const split = of('absent')
+    assert.deepEqual(split.picked, ['scripts/test-split-fast.mjs@gate-meta core-2'])
+    assert.deepEqual(Object.keys(split.nightly), ['scripts/test-split-slow.mjs'])
+    assert.match(split.nightly['scripts/test-split-slow.mjs'], /^core-2 lane 單支預算 5 秒超過預設 2 秒/)
+    const built = of('lane-build')
+    assert.deepEqual(built.picked, [])
+    assert.deepEqual(Object.keys(built.nightly), ['scripts/test-split-fast.mjs', 'scripts/test-split-slow.mjs'])
+    for (const reason of Object.values(built.nightly)) assert.match(reason, /^core-2 lane 成員\(storybook: lane-build\)/)
   })
   // 2026-12-20 規格核對必修 2:瀏覽器 lane 1–6 的 116 支 meta-test 以前 PR 不跑、被碰到也不提醒 —— 改成全部進留夜間清單,碰到就點名(PR 跑的支數不變)
   check('BL-743 判定表(瀏覽器 lane):成員不是候選、在留夜間清單附 lane 理由;改到它閉包裡的檔 → 點名;ci.yml 已點名的不列;對照組:修前的留夜間清單(只算 NIGHTLY_ONLY + core 超預算)點名不到、改閉包外的檔不點名', () => {
@@ -1257,7 +1276,7 @@ for (const [list, bad] of [
   const SHARED = 'scripts/lib/gate-selftest-meta.mjs'
   check('成員是閘自己:ci.yml 只跑它的現況、只帶 --selftest、或共用跑法點名的是別支 → 照樣是候選(瀏覽器 lane:照樣留夜間);共用跑法點名它 → PR 已跑,都不列', () => {
     const lists = (id, ciCommandText) => {
-      const args = { inventory: { suites: [], direct: [], pairedMeta: { lanes: [{ id, memberTimeoutMs: 2000, memberTimeoutOverrides: [], members: [OWN] }] } }, nightlyOnlyPairs: [], ciCommandText, exclusions: [] }
+      const args = { inventory: { suites: [], direct: [], pairedMeta: { lanes: [{ id, storybook: id === 'core' ? 'absent' : 'lane-build', memberTimeoutMs: 2000, memberTimeoutOverrides: [], members: [OWN] }] } }, nightlyOnlyPairs: [], ciCommandText, exclusions: [] }
       return [nightlyHarnessCandidates(args), nightlyOnlyRemainder(args)].map((list) => list.map((c) => c.path))
     }
     for (const line of ['', `node ${OWN}`, `node ${OWN} --selftest`, `node ${SHARED} scripts/gates/static/other-invariant.mjs`]) {
@@ -1267,7 +1286,7 @@ for (const [list, bad] of [
     for (const id of ['core', 'browser-2']) assert.deepEqual(lists(id, `node ${SHARED} ${OWN}`), [[], []], id)
   })
   check('成員是閘自己:nightlyOnlyPairs 點名的不論預算都收(配對名對得到閘的檔名);沒點名又超過預設預算 → 留夜間', () => {
-    const lane = { id: 'core', memberTimeoutMs: 2000, memberTimeoutOverrides: [{ path: OWN, timeoutMs: 9000 }], members: [OWN] }
+    const lane = { id: 'core', storybook: 'absent', memberTimeoutMs: 2000, memberTimeoutOverrides: [{ path: OWN, timeoutMs: 9000 }], members: [OWN] }
     const inv = { suites: [], direct: [], pairedMeta: { lanes: [lane] } }
     assert.deepEqual(nightlyHarnessCandidates({ inventory: inv, nightlyOnlyPairs: ['own-selftest-invariant'], ciCommandText: '' }).map((c) => [c.path, c.timeoutMs]), [[OWN, 9000]])
     assert.deepEqual(nightlyHarnessCandidates({ inventory: inv, nightlyOnlyPairs: [], ciCommandText: '' }), [])
@@ -1387,10 +1406,10 @@ for (const [list, bad] of [
     assert.equal(selectNightlyHarness(['README.md'], realRemainder).length, 0)
   })
   check('BL-743:真 repo 的留夜間清單 = NIGHTLY_ONLY 全部 + core lane 單支預算超過預設的 + 瀏覽器 lane 全部成員(ci.yml 已點名的除外);都不是候選', () => {
-    const core = realInventory.pairedMeta.lanes.find((l) => l.id === 'core')
-    const slow = core.memberTimeoutOverrides.filter((o) => o.timeoutMs > core.memberTimeoutMs && !realPairs.includes(o.path.split('/').at(-1).replace(/^test-|\.mjs$/g, ''))).map((o) => o.path)
+    const core = realInventory.pairedMeta.lanes.filter((l) => l.storybook === 'absent')
+    const slow = core.flatMap((lane) => lane.memberTimeoutOverrides.filter((o) => o.timeoutMs > lane.memberTimeoutMs && !realPairs.includes(o.path.split('/').at(-1).replace(/^test-|\.mjs$/g, '')))).map((o) => o.path)
     assert.ok(slow.length > 0, '量具前提:core lane 有單支預算超過預設的成員')
-    const browser = realInventory.pairedMeta.lanes.filter((l) => l.id !== 'core').flatMap((l) => l.members)
+    const browser = realInventory.pairedMeta.lanes.filter((l) => l.storybook !== 'absent').flatMap((l) => l.members)
     assert.ok(browser.length > 100, `量具前提:瀏覽器 lane 成員拿得到資料(只有 ${browser.length} 支)`)
     // 成員是閘自己時,檔名在 ci.yml 出現多半只是跑現況;共用跑法點名它才算「已點名」
     const inPr = gateMetaCommandTargets(realText)
@@ -1399,12 +1418,12 @@ for (const [list, bad] of [
     for (const r of realRemainder) assert.ok(!realCands.some((c) => c.path === r.path), `${r.path} 同時是候選`)
   })
   check('BL-743 真 repo(瀏覽器 lane):改到某支瀏覽器 lane meta-test 閉包裡的模組 → 留夜間清單點名它;對照組:修前的留夜間清單(拿掉瀏覽器 lane)同一個改動點名不到', () => {
-    const lanes = realInventory.pairedMeta.lanes.filter((l) => l.id !== 'core')
+    const lanes = realInventory.pairedMeta.lanes.filter((l) => l.storybook !== 'absent')
     const target = lanes.flatMap((l) => l.members).find((p) => realRemainder.some((r) => r.path === p) && [...memberClosure(p)].some((f) => f !== p))
     assert.ok(target, '量具前提:找得到閉包裡有別的檔、而且在留夜間清單的瀏覽器 lane 成員')
     const module = [...memberClosure(target)].filter((f) => f !== target).sort()[0]
     assert.ok(selectNightlyHarness([module], realRemainder).some((p) => p.path === target), `改 ${module} 沒點名 ${target}`)
-    const before = nightlyOnlyRemainder({ inventory: { ...realInventory, pairedMeta: { ...realInventory.pairedMeta, lanes: realInventory.pairedMeta.lanes.filter((l) => l.id === 'core') } }, nightlyOnlyPairs: realPairs, ciCommandText: realText })
+    const before = nightlyOnlyRemainder({ inventory: { ...realInventory, pairedMeta: { ...realInventory.pairedMeta, lanes: realInventory.pairedMeta.lanes.filter((l) => l.storybook === 'absent') } }, nightlyOnlyPairs: realPairs, ciCommandText: realText })
     assert.equal(selectNightlyHarness([module], before).some((p) => p.path === target), false, '對照組(修前)竟然點名到')
   })
   check('真 repo(成員是閘自己):改到那支閘、或改到共用跑法 → 選中(core)/ 點名(瀏覽器 lane);對照組:改到閉包外的檔不選', () => {

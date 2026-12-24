@@ -1006,7 +1006,7 @@ function judgeNightlyHarnessMatrix(source, parts) {
 test('nightly harness matrix judge: missing / extra / short / over-360 / unwired parts are red, the real workflow is green', () => {
   const parts = harnessExecutionParts(registry, { repoRoot: DEFAULT_REPO_ROOT })
   const workflow = readFileSync(resolve(DEFAULT_REPO_ROOT, '.github/workflows/governance-harnesses.yml'), 'utf8')
-  assert.ok(parts.length >= 3 && parts.at(-1).part === HARNESS_REST_PART, 'parts = every lane + the non-meta rest')
+  assert.ok(parts.length >= 3 && parts.at(-1).part === HARNESS_REST_PART, 'parts = every lane + the split-off suites + the non-meta rest')
   assert.deepEqual(parts.flatMap(item => item.commands).map(command => JSON.stringify(command)).sort(),
     [...new Set(registry.entries.flatMap(entry => entry.commands).map(command => JSON.stringify(command)))].sort(),
     'the parts must cover every registered command exactly once')
@@ -1015,7 +1015,12 @@ test('nightly harness matrix judge: missing / extra / short / over-360 / unwired
   const firstRow = new RegExp(`^(\\s+-\\s*\\{\\s*part:\\s*${first.part}\\s*,\\s*timeout:\\s*)(\\d+)(\\s*\\}\\s*)$`, 'm')
   assert.match(workflow, firstRow, 'fixture premise: the first part has a matrix row')
   const cells = [
-    ['one part missing', workflow.replace(firstRow, ''), /missing harness part/],
+    // 逐段拿掉都要紅:拆成更多段之後,漏列任何一段 = 那一段的測試夜間沒人跑(2026-12-24 core 與其餘那一段各拆開時加)
+    ...parts.map(({ part }) => [
+      `part ${part} missing`,
+      workflow.replace(new RegExp(`^\\s+-\\s*\\{\\s*part:\\s*${part}\\s*,[^\\n]*\\n`, 'm'), ''),
+      new RegExp(`missing harness part ${part}$`),
+    ]),
     ['extra part', workflow.replace(firstRow, (row) => `${row}\n          - { part: not-a-part, timeout: 60 }`), /not a harness part/],
     ['deadline below the part outer deadlines + setup', workflow.replace(firstRow, (_, a, __, c) => `${a}${Math.ceil(first.timeoutMs / 60_000)}${c}`), /< outer deadlines/],
     ['deadline over 360', workflow.replace(firstRow, (_, a, __, c) => `${a}361${c}`), /> GitHub-hosted max 360/],
