@@ -16,7 +16,7 @@ import { PINNED as CJK_FONT, decide as cjkFontDecide, fcListHasFamily, verifyDeb
 import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/lib/cjk-font-probe.mjs'
 import { browserJobsToScope, commandLines, FAN_IN_JOB, FULL_SUITE_BASE_WAIT_MS, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition, scriptsOfCommand, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { managedScriptPathsOnDisk } from '../../../scripts/lib/script-placement.mjs'
-import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, expectedCiJobNames, fullSuiteNameExpression } from '../../../scripts/lib/ci-full-suite.mjs'
+import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, JOBS_PER_PAGE, expectedCiJobNames, fullSuiteNameExpression } from '../../../scripts/lib/ci-full-suite.mjs'
 import { MODE_IDS as REGISTRY_INSTALL_MODES, ROUNDS as REGISTRY_INSTALL_ROUNDS } from '../../../scripts/lib/registry-install-verification.mjs'
 import { maskComments } from '../../../scripts/lib/source-comments.mjs'
 
@@ -1762,7 +1762,8 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
       'while [ $# -gt 0 ]; do case "$1" in --paginate) ;; --allow-escape-sequences) allow=1 ;; --jq) shift; expr="$1" ;; --method) shift; method="$1" ;; *) path="$1" ;; esac; shift; done',
       'out="$FAKE_GH/gh-out.$$"',
       'case "$method $path" in',
-      '  "GET repos/o/r/actions/runs/123/attempts/1/jobs?per_page=100") jq -r "$expr" < "$FAKE_GH/jobs.json" > "$out" ;;',
+      // 一頁幾筆照 ci-full-suite.mjs 的 JOBS_PER_PAGE;別的筆數(100 筆時一百多個 job 的那一輪 GitHub 固定回 502)在這裡就是「unexpected」
+      `  "GET repos/o/r/actions/runs/123/attempts/1/jobs?per_page=${JOBS_PER_PAGE}") jq -r "$expr" < "$FAKE_GH/jobs.json" > "$out" ;;`,
       '  "GET repos/o/r/actions/jobs/"*/logs) id="${path#repos/o/r/actions/jobs/}"; cat "$FAKE_GH/logs/${id%/logs}.log" > "$out" 2>/dev/null || : > "$out" ;;',
       '  "GET repos/o/r/actions/runs/123") jq -r "$expr" < "$FAKE_GH/run.json" > "$out" ;;',
       '  "POST repos/o/r/actions/runs/123/rerun-failed-jobs") echo "{}" > "$out" ;;',

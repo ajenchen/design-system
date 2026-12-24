@@ -20,7 +20,7 @@ import { SETTLED_NOT_USER, consentPromptProvenance, consentSessionProvenance, co
 import { nextConsumerVersion, withdrawnRelease, withdrawnReleaseMessage } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
-import { classifyFullSuite, expectedCiJobNames, readBaseCiEvidence as readBaseCiEvidenceVia, runIsFullSuiteGreen, skippableJobs } from '../lib/ci-full-suite.mjs'
+import { classifyFullSuite, expectedCiJobNames, readBaseCiEvidence as readBaseCiEvidenceVia, readRunJobs, runIsFullSuiteGreen, skippableJobs } from '../lib/ci-full-suite.mjs'
 import { fullOutputRequested, summarizeReleaseReport, writeFullOutput } from '../lib/output-summary.mjs'
 import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, mainFolderGitDir, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readLocalHookLatency, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readHandinFolders, readJobPages, parseCandidateRecord } from '../lib/defense-health.mjs'
 import { createRequire } from 'node:module'
@@ -1771,23 +1771,32 @@ const gitHubApiUrl = path => (/^https?:/.test(path) ? path : `https://api.github
 const gitHubBaseHeaders = token => ['-H', `Authorization: Bearer ${token}`,
   '-H', 'Accept: application/vnd.github+json', '-H', 'User-Agent: release-orchestrator']
 
-function curlGitHub(method, path, { headers = [], body = null, token = null, follow = false } = {}) {
+// 請求還沒送出去的 curl 結束碼:5、6 代理 / 主機名稱解不開,7 連不上,35 TLS 交握沒完成(https://curl.se/docs/manpage.html「EXIT CODES」)
+const CURL_EXIT_NOT_SENT = new Set([5, 6, 7, 35])
+// 請求本文走標準輸入,不放命令列參數:Linux 單一參數上限 131,072 位元組(MAX_ARG_STRLEN)、macOS 全部參數合計約 1 MB,
+// 合併時自己串的 squash 說明(squashMessageFor)會超過 → spawn E2BIG,合併那一步失敗(與 BL-474 的 GitHub Release 說明同因)。
+// 唯讀的 GET 遇到 5xx 照 gitHubRetryDelayMs 再讀(1、4、9 秒):讀一次就定論會把「GitHub 當下慢」當成讀不到,停在合併或發布之前。
+// 會改東西的(PUT / POST / PATCH / DELETE)收到 5xx、或送出後斷線都不重送:伺服器可能已經做完,照實回碼,由下一輪讀回狀態判;
+// 只有 curl 說請求還沒送出去(CURL_EXIT_NOT_SENT)才重試。`wait(ms)` 可注入(測試不真的睡)。
+export function curlGitHub(method, path, { headers = [], body = null, token = null, follow = false, wait = ms => sleep(ms) } = {}) {
   const url = gitHubApiUrl(path)
   // follow:job 日誌回 302 轉到儲存主機;curl -L 換主機時不帶自訂的 Authorization 過去(7.58 起;ci-instrument-rerun.yml「讀」同一條)
   const args = ['-sS', ...(follow ? ['-L'] : []), '-X', method, ...gitHubBaseHeaders(token || governanceGitHubToken()),
     '-w', '\n__HTTP_STATUS__:%{http_code}']
   for (const header of headers) args.push('-H', header)
-  if (body !== null) args.push('-H', 'Content-Type: application/json', '-d', body)
+  if (body !== null) args.push('-H', 'Content-Type: application/json', '--data-binary', '@-')
   args.push(url)
   for (let attempt = 0; ; attempt += 1) {
-    const result = spawnSync('curl', args, { encoding: 'utf8', maxBuffer: (follow ? 128 : 16) * 1024 * 1024 })
+    const result = spawnSync('curl', args, { encoding: 'utf8', input: body ?? '', maxBuffer: (follow ? 128 : 16) * 1024 * 1024 })
     if (result.error) throw result.error
     const raw = `${result.stdout}`
     const marker = raw.lastIndexOf('__HTTP_STATUS__:')
     const code = marker >= 0 ? Number(raw.slice(marker + 16).trim()) : 0
     const text = marker >= 0 ? raw.slice(0, marker).replace(/\n$/, '') : raw
     // 瞬時網路抖動(HTTP 0 = curl 連線層失敗)重試兩次再定論,避免長輪詢被單次抖動打斷
-    if (code === 0 && attempt < 2) { sleep(3000); continue }
+    if (code === 0 && attempt < 2 && (method === 'GET' || CURL_EXIT_NOT_SENT.has(result.status))) { wait(3000); continue }
+    const delay = method === 'GET' && code >= 500 ? gitHubRetryDelayMs({ code }, attempt) : null
+    if (delay !== null) { wait(delay); continue }
     return { code, ok: code >= 200 && code < 300, text }
   }
 }
@@ -2051,27 +2060,6 @@ export function latestCheckRows(items) {
   }
   return items.filter(item => winner.get(item.key) === item)
 }
-/**
- * 一輪 workflow run 的 job 清單讀全(jobs API 一頁最多 100 筆;BL-499 之後 CI 一輪 101 個 job,只讀第一頁會漏掉第 101 個以後的 job)。
- * request(path) → { ok, text };jobsPath = …/runs/<id>/jobs?…per_page=100(不帶 page)。逐頁讀到 total_count(沒有 total_count 就讀到不滿 100 筆的那一頁);
- * 任一頁讀不到 / 不是 JSON / 讀完仍少於 total_count / 超過 maxPages → null(讀不到 ≠ 沒有,交給呼叫端 fail closed)。
- * 一次並行補讀一批的版本在 lib/defense-health.mjs 的 readJobPages(趨勢那幾輪用它)。
- */
-export function readRunJobs(request, jobsPath, { maxPages = 5 } = {}) {
-  const jobs = []
-  for (let page = 1; page <= maxPages; page += 1) {
-    const response = request(`${jobsPath}&page=${page}`)
-    let body = null
-    try { body = response?.ok ? JSON.parse(response.text) : null } catch { body = null }
-    if (!body || !Array.isArray(body.jobs)) return null
-    jobs.push(...body.jobs)
-    const total = Number.isInteger(body.total_count) ? body.total_count : null
-    if (total !== null ? jobs.length >= total : body.jobs.length < 100) return jobs
-    if (!body.jobs.length) return null
-  }
-  return null
-}
-
 export function shimCheckRows(repository, headSha, transport = curlGitHub) {
   const response = transport('GET', `repos/${repository}/commits/${headSha}/check-runs?per_page=100&page=1`)
   if (response.ok) {
@@ -2113,10 +2101,10 @@ export function shimCheckRows(repository, headSha, transport = curlGitHub) {
   if (!runsResponse.ok) return null
   const rows = []
   for (const run of JSON.parse(runsResponse.text).workflow_runs || []) {
-    const runJobs = readRunJobs((path) => transport('GET', path), `repos/${repository}/actions/runs/${run.id}/jobs?per_page=100`)
+    const runJobs = readRunJobs((path) => transport('GET', path), `repos/${repository}/actions/runs/${run.id}/jobs`)
     // BL-281 同族(2026-12-06):以前讀不到某一輪的 jobs 就 `continue` —— 那一輪的 check 從清單消失,
     // 「剩下的都綠」就被讀成全綠(讀不到 ≠ 沒有)。整份讀不齊 = 讀不到,交給呼叫端 fail closed。
-    // 第 2 頁以後也要讀(readRunJobs):只讀第一頁時,第 101 個以後的 job 一樣會從清單消失。
+    // 每一頁都要讀(readRunJobs):只讀第一頁時,後面的 job 一樣會從清單消失。
     if (!runJobs) return null
     for (const job of runJobs) {
       rows.push({ job, run, startedAt: job.started_at, key: `${job.name}/${run.name}/${run.event}` })
@@ -2135,22 +2123,62 @@ function flagValue(args, flag) {
  * protected main 紅、發布被擋。該檢查的前提是「squash 說明 = PR 每個 commit 的說明串起來」(該檔檔頭判定段「squash 型」),
  * 所以超過上限時改由本機 git 串出全部說明、合併時明寫;格式照 GitHub(「* 」+ 每個 commit 的說明,由舊到新)。
  * 沒超過就不帶欄位(行為與 GitHub 預設相同);超過卻串不齊(本機缺 commit、數量對不上)→ 不合併(M37:說明齊全要直接驗)。
+ * 串出來太大 → 只留出處與主線還要讀的行(SQUASH_MESSAGE_MAX_BYTES);「跳過 CI / 部署」的字樣不帶進主線(withoutSkipMarkers)。
  */
 export const GITHUB_SQUASH_DEFAULT_COMMIT_CAP = 250
+
+/**
+ * 自己串的說明最多幾位元組。超過就不逐則列,只留三樣:筆數、讀回逐則說明的指令(refs/pull/<號>/head 在分支刪掉後仍讀得到)、主線還要讀的行(LINES_READ_ON_MAIN)。
+ * 為什麼要上限:GitHub 列執行紀錄時每一筆都帶整份說明(head_commit.message)。0.1.0-beta.168 有三千多個 commit、串起來 2.4 MB,
+ * 主線那一頁只要 7 筆就超過 curlGitHub 的 16 MiB → 讀不到主線 CI,發布停住。
+ * 250,000:主線一頁最多讀 50 筆(protectedMainCiRows、planCiRerun),50 份仍在 16 MiB 內;也低於自己串、送過、讀回齊全的最大一次(PR 199,299,693)。
+ */
+export const SQUASH_MESSAGE_MAX_BYTES = 250_000
+/**
+ * 不逐則列時仍要留的行,連同那個 commit 的標題行:開工作階段的檢查到主線上找最近一次知識整理,讀它的基準、算距上次全盤幾天
+ *(session_start_governance_check.sh last_prune_commit:同一則說明裡要有整理的標題行與 Phase0-After)。不留就退回上一版的基準,之後每次開工都誤報。
+ */
+const LINES_READ_ON_MAIN = /^(?:Phase0-After|Prune-Items|Prune-Scope|Prune-Priority):/
+
+/**
+ * 看到就整次不跑的字樣:分支上的 commit 為了省部署會寫;串進主線的說明,主線的 CI 或正式站的部署就整次跳過,而且沒有任何地方變紅。
+ * 出處:https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs(五種字樣與 skip-checks 尾行)、
+ * https://docs.netlify.com/deploy/manage-deploys/manage-deploys-overview/「Skip a deploy」(分支與正式部署:寫在說明的任何地方都算)。
+ */
+export function withoutSkipMarkers(text) {
+  return `${text}`
+    .replace(/[ \t]*\[(?:skip ci|ci skip|no ci|skip actions|actions skip|skip netlify)\]/gi, '')
+    .replace(/^skip-checks:[ \t]*true[ \t]*$\n?/gim, '')
+}
 
 export function squashMessageFor(pull, headSha, readCommitMessages, repository = null, setting = undefined) {
   const total = Number(pull?.commits)
   if (!Number.isInteger(total) || total < 0) return { ok: false, reason: `讀不到 PR 的 commit 數(pull.commits = ${pull?.commits}),不知道 GitHub 的 squash 說明收不收得齊 —— 不合併` }
-  // 沒超過上限也只有 repo 設定是 COMMIT_MESSAGES 時 GitHub 才會串;設定被改成別的(BLANK / PR_BODY)就自己串(BL-476)。設定讀不到(沒有權限)= 照 GitHub 預設
   const overCap = total > GITHUB_SQUASH_DEFAULT_COMMIT_CAP
-  if (!overCap && (!setting || setting === 'COMMIT_MESSAGES')) return { ok: true, fields: {} }
   const read = readCommitMessages({ baseSha: pull?.base?.sha, headSha, repository })
-  const why = overCap ? `超過 GitHub squash 說明的 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個上限` : `repo 的 squash 說明設定是 ${setting}、不是 COMMIT_MESSAGES`
+  const skips = read.ok && read.messages.some((message) => withoutSkipMarkers(message) !== message)
+  // 沒超過上限也只有 repo 設定是 COMMIT_MESSAGES 時 GitHub 才會串;設定被改成別的(BLANK / PR_BODY)就自己串(BL-476)。設定讀不到(沒有權限)= 照 GitHub 預設。
+  // 說明裡有「跳過」的字樣也自己串(GitHub 會原樣帶進主線);本機讀不到說明(別的 repo 的 PR)就照 GitHub 預設
+  if (!overCap && !skips && (!setting || setting === 'COMMIT_MESSAGES')) return { ok: true, fields: {} }
+  const why = overCap ? `超過 GitHub squash 說明的 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個上限`
+    : skips ? '有 commit 說明帶著「跳過 CI / 部署」的字樣' : `repo 的 squash 說明設定是 ${setting}、不是 COMMIT_MESSAGES`
   if (!read.ok) return { ok: false, reason: `PR 有 ${total} 個 commit,${why},要用本機 git 串出完整說明,但讀不到:${read.reason} —— 不合併` }
   if (read.messages.length !== total) return { ok: false, reason: `本機串出 ${read.messages.length} 則 commit 說明,PR 有 ${total} 個 commit,對不上 —— 不合併` }
+  const messages = read.messages.map((message) => withoutSkipMarkers(message).trimEnd())
+  const every = messages.map((message) => `* ${message}`).join('\n\n')
+  const bytes = Buffer.byteLength(every)
+  // 待辦編號一律拿掉:勘誤行沒有跟著留,留下編號會被 main 上的待辦回寫檢查當成指錯(0.1.0-beta.162 的 main 就是這樣紅的)
+  const readOnMain = () => messages.flatMap((message) => {
+    const [subject, ...lines] = message.split('\n')
+    const kept = lines.filter((line) => LINES_READ_ON_MAIN.test(line))
+    return kept.length ? [[`* ${subject}`, ...kept].join('\n')] : []
+  }).join('\n\n').replace(/[ \t]*\bBL-\d+/g, '')
   return { ok: true, fields: {
-    commit_title: `${pull.title} (#${pull.number})`,
-    commit_message: read.messages.map((message) => `* ${message}`).join('\n\n'),
+    commit_title: withoutSkipMarkers(`${pull.title} (#${pull.number})`),
+    commit_message: bytes <= SQUASH_MESSAGE_MAX_BYTES ? every : [
+      `這個 PR 有 ${total} 個 commit,說明合計 ${bytes} 位元組,超過合併說明的上限 ${SQUASH_MESSAGE_MAX_BYTES} 位元組,這裡不逐則列。\n逐則說明:git fetch origin refs/pull/${pull.number}/head && git log --reverse ${pull?.base?.sha}..${headSha}`,
+      readOnMain(),
+    ].filter(Boolean).join('\n\n'),
   } }
 }
 
@@ -2503,18 +2531,9 @@ export function readFullSuiteState(repository, headSha, ciWorkflowFile, {
     .sort((a, b) => `${b.created_at}`.localeCompare(`${a.created_at}`) || (b.id ?? 0) - (a.id ?? 0))
     .slice(0, 5)
   for (const candidate of finished) {
-    const jobs = []
-    let readable = true
-    for (let page = 1; page <= 5; page += 1) {
-      const res = transport('GET', `repos/${repository}/actions/runs/${candidate.id}/jobs?filter=latest&per_page=100&page=${page}`)
-      let body = null
-      try { body = res.ok ? JSON.parse(res.text) : null } catch { body = null }
-      if (!body || !Array.isArray(body.jobs)) { readable = false; break }
-      jobs.push(...body.jobs)
-      if (jobs.length >= (body.total_count ?? 0) || !body.jobs.length) break
-    }
-    jobsByRun[candidate.id] = readable ? jobs : null
-    if (readable && runIsFullSuiteGreen({ run: candidate, jobs, headSha, expectedNames: expected.names, gatingNames: expected.gating, skippable }).full) break
+    const jobs = readRunJobs((path) => transport('GET', path), `repos/${repository}/actions/runs/${candidate.id}/jobs?filter=latest`)
+    jobsByRun[candidate.id] = jobs
+    if (jobs && runIsFullSuiteGreen({ run: candidate, jobs, headSha, expectedNames: expected.names, gatingNames: expected.gating, skippable }).full) break
   }
   return classifyFullSuite({ headSha, runs, jobsByRun, expectedNames: expected.names, gatingNames: expected.gating, ciWorkflowFile, skippable, base })
 }
@@ -2548,9 +2567,16 @@ export function readBaseCiEvidence(repository, sha, ciWorkflowFile, { transport 
   return readBaseCiEvidenceVia(repository, sha, ciWorkflowFile, { transport })
 }
 
-function protectedMainCiRows(workflow, repository, sha) {
+/**
+ * 一個 commit 上某一支 workflow 的 run 清單。只列那一支,不列「這個 commit 的全部 run 再挑」:main 的 commit 會一直被掛上排程、workflow_run、
+ * repository_dispatch 的 run(清單新到舊),約一天後 ci.yml 那一輪就掉到第 50 筆以後(2026-12-24 實測排第 429),讀成「沒有」→
+ * 隔天續跑發版停在發布之前。
+ */
+const workflowRunsOfCommit = (repository, workflowFile, sha) => `repos/${repository}/actions/workflows/${encodeURIComponent(workflowFile)}/runs?head_sha=${sha}`
+
+export function protectedMainCiRows(workflow, repository, sha, { transport = curlGitHub } = {}) {
   const ciWorkflowFile = workflow.automation.ciWorkflow.file
-  const response = curlGitHub('GET', `repos/${repository}/actions/runs?head_sha=${sha}&per_page=50`)
+  const response = transport('GET', `${workflowRunsOfCommit(repository, ciWorkflowFile, sha)}&per_page=50`)
   if (!response.ok) return null
   let runs
   try { runs = JSON.parse(response.text).workflow_runs || [] } catch { return null }
@@ -2753,7 +2779,7 @@ function planCiRerun(workflow, repository, sha, { stage, curl = curlGitHub, read
   const short = String(sha).slice(0, 12)
   const pullRequest = stage === 'pull-request'
   const where = pullRequest ? `PR head(${short})` : `protected main(${short})`
-  const runsResponse = curl('GET', `repos/${repository}/actions/runs?head_sha=${sha}${pullRequest ? '&event=pull_request' : ''}&per_page=50`)
+  const runsResponse = curl('GET', `${workflowRunsOfCommit(repository, workflow.automation.ciWorkflow.file, sha)}${pullRequest ? '&event=pull_request' : ''}&per_page=50`)
   if (!runsResponse.ok) return { rerun: false, note: `讀不到 ${where}的 CI 執行紀錄,不自動重跑` }
   let runs
   try { runs = JSON.parse(runsResponse.text).workflow_runs || [] } catch { return { rerun: false, note: `${where}的 CI 執行紀錄不是 JSON,不自動重跑` } }
@@ -2776,8 +2802,8 @@ function planCiRerun(workflow, repository, sha, { stage, curl = curlGitHub, read
   }
   // 剛送出的重跑在 API 上可能還顯示舊的那一次(run_attempt 仍是 1)→ 不重送第二次,回頭等它開始
   if (requested.has(run.id)) return { rerun: true, note: `CI 執行 ${run.id} 的重跑已送出,等它開始` }
-  // 讀全每一頁(readRunJobs):只讀第一頁時,第 101 個以後有裁決的紅 job 看不到,會被誤判成「只有安裝失敗」而自動重跑
-  const jobs = readRunJobs((path) => curl('GET', path), `repos/${repository}/actions/runs/${run.id}/jobs?per_page=100`)
+  // 讀全每一頁(readRunJobs):只讀第一頁時,後面有裁決的紅 job 看不到,會被誤判成「只有安裝失敗」而自動重跑
+  const jobs = readRunJobs((path) => curl('GET', path), `repos/${repository}/actions/runs/${run.id}/jobs`)
   if (!jobs) return { rerun: false, note: `讀不到 CI 執行 ${run.id} 的完整 job 清單(讀不到、不是 JSON 或少於 total_count),不自動重跑` }
   const token = readToken()
   let decision = decideMainCiRerun({ runAttempt: run.run_attempt, jobs, tokenAvailable: Boolean(token) })
@@ -3641,9 +3667,9 @@ export function readScheduledMonitors(repository, { github = null, githubBatch =
       if (/^\d+$/.test(`${latest.id}`)) {
         // job 也要對:每一個都屬於這一次 run(`filter=latest` 沒生效時會混進較早那一輪的 job)
         const attempt = Number.isInteger(latest.run_attempt) ? latest.run_attempt : null
-        ask(`repos/${repository}/actions/runs/${latest.id}/jobs?filter=latest&per_page=100`, response => {
+        ask(`repos/${repository}/actions/runs/${latest.id}/jobs?filter=latest&per_page=50`, response => {
           const jobs = response.ok && Array.isArray(response.body?.jobs) ? response.body.jobs : null
-          // 只讀第 1 頁(排程 workflow 只有幾個 job):total_count 比讀到的多 = 不完整,照讀不到處理,不拿半份當全份
+          // 只讀第 1 頁(排程 workflow 最多約 20 個 job):total_count 比讀到的多 = 不完整,照讀不到處理,不拿半份當全份
           const complete = jobs && (!Number.isInteger(response.body?.total_count) || jobs.length >= response.body.total_count)
           item.jobs = complete && jobs.every(job => job && job.run_id === latest.id && (attempt === null || job.run_attempt === attempt)) ? jobs : null
         })
@@ -3859,19 +3885,10 @@ export function readCiTimeoutHeadroom(repository, {
     return { ok: false, run: runInfo, reason: `解析 ${file} 失敗:${error instanceof Error ? error.message : error}` }
   }
   if (!ciJobs.length) return { ok: false, run: runInfo, reason: `${file} 解析出來沒有任何 job(量具失效)` }
-  const runJobs = []
-  let total = null
-  for (let page = 1; page <= 5; page += 1) {
-    const response = github(`repos/${repository}/actions/runs/${run.id}/jobs?per_page=100&page=${page}`)
-    const body = response.ok ? json(response) : null
-    if (!body || !Array.isArray(body.jobs)) return { ok: false, run: runInfo, reason: `讀不到 run ${run.id} 的 job 清單(HTTP ${response.code})` }
-    total = Number.isInteger(body.total_count) ? body.total_count : total
-    for (const job of body.jobs) runJobs.push({ name: job.name, startedAt: job.started_at, completedAt: job.completed_at, conclusion: job.conclusion })
-    if (!body.jobs.length || (total !== null && runJobs.length >= total)) break
-  }
-  if (!runJobs.length || (total !== null && runJobs.length < total)) {
-    return { ok: false, run: runInfo, reason: `run ${run.id} 的 job 清單不完整(讀到 ${runJobs.length} / ${total ?? '?'})` }
-  }
+  let lastCode = 0
+  const jobs = readRunJobs((path) => { const response = github(path); lastCode = response.code; return response }, `repos/${repository}/actions/runs/${run.id}/jobs`)
+  if (!jobs?.length) return { ok: false, run: runInfo, reason: `run ${run.id} 的 job 清單讀不到或不完整(最後一頁 HTTP ${lastCode})` }
+  const runJobs = jobs.map(job => ({ name: job.name, startedAt: job.started_at, completedAt: job.completed_at, conclusion: job.conclusion }))
   // 趨勢:其餘幾輪的 job 一次並行讀(第 1 頁並行,超過 100 個 job 的那幾輪再一次並行補讀其餘頁 —— readJobPages;
   // BL-499 之後每輪 101 個 job,只讀第 1 頁會把每一輪都判不完整、趨勢只剩 1 個點;補讀仍不完整的那一輪整輪丟掉、不拿半份當一個點)
   const older = recentRuns.slice(1).filter(item => item?.id)
@@ -4580,8 +4597,11 @@ function consumerCheckReadback(target, pullRequest, desired) {
     // 出處強度不變:workflow 檔路徑、觸發事件、**exact PR head**、run 成功,四條一條沒少,
     // 全部仍 fail-closed。少掉的只有「job 要叫什麼名字」這個與出處無關的巧合。
     // (能讀 check-runs 時仍走上面的主路徑,那裡連 check-run 的 name / app / 結論都驗。)
-    const jobs = ghJson(['api', `repos/${target.repository}/actions/runs/${workflowRun.id}/jobs?per_page=100`], { allowFailure: true })
-    const job = (jobs?.jobs || []).find(item => item.status === 'completed' && item.conclusion === 'success')
+    const jobs = readRunJobs(path => {
+      const body = ghJson(['api', path], { allowFailure: true })
+      return { ok: body !== null, text: JSON.stringify(body) }
+    }, `repos/${target.repository}/actions/runs/${workflowRun.id}/jobs`)
+    const job = (jobs || []).find(item => item.status === 'completed' && item.conclusion === 'success')
     if (job) return { trusted: true, checkRunId: job.id, workflowRunId: workflowRun.id }
   }
   return { trusted: false, reason: `${expected.context} is not bound to ${expected.producerWorkflow} ${expected.producerEvent}` }

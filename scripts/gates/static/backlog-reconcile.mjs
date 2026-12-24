@@ -53,7 +53,8 @@
 //   勘誤也要對得上:E1 格式不合 / E2 短碼不是這個區間裡唯一的一個 commit / E3 那個 commit 的訊息沒提到該編號 / E4 正本其實有這個編號
 //   (那就是真的待辦編號,不能勘誤掉)→ 紅並指名。理由必填,而且不能以 BL-### 開頭(否則最後一個編號會被當成理由)→ E1。
 //   錨:e6a0df68(ledger 包)訊息寫了兩個合成編號(九九九、五百號)→ R2 紅,已推、已被三包分支包含,不改歷史。
-//   squash 型(2026-12-08 規格核對必修 3-A):PR 用 squash 合進 main(release-orchestrator.mjs --squash,squash 說明 = PR 每個 commit 的說明串起來),
+//   squash 型(2026-12-08 規格核對必修 3-A):PR 用 squash 合進 main(release-orchestrator.mjs --squash,squash 說明 = PR 每個 commit 的說明串起來;
+//   超過 SQUASH_MESSAGE_MAX_BYTES 不逐則列,那時說明裡沒有待辦編號也沒有勘誤行,這一段沒有對象),
 //   push 到 main 時區間只有那一個 squash commit,被勘誤的 commit 不在區間裡。這時勘誤行所在的 commit 自己的說明(勘誤行以外)就有那幾個編號
 //   = 被勘誤的那則已經併進來 → 只對「這個 commit 的這幾個編號」放行;它自己的說明沒有的編號照 E2 / E3,正本有的照 E4。
 // 用法:

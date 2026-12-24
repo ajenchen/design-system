@@ -35,6 +35,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { ciSteps } from '../gates/static/ci-steps-for-changes.mjs'
+import { JOBS_PER_PAGE } from './ci-full-suite.mjs'
 import { gateBaselineCommands } from './script-placement.mjs'
 
 // shell 續行(行尾 `\` + 換行)先接成一行,再把空白收成一格
@@ -296,8 +297,8 @@ export async function readCiRunForHead({ ghGet, workflowFile, head }) {
   const run = [...list].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)) || (b.run_attempt ?? 0) - (a.run_attempt ?? 0))[0]
   const jobs = []
   let total = null
-  for (let page = 1; page <= 10; page += 1) {
-    const response = await ghGet(`actions/runs/${run.id}/jobs?filter=latest&per_page=100&page=${page}`)
+  for (let page = 1; page <= 30; page += 1) {
+    const response = await ghGet(`actions/runs/${run.id}/jobs?filter=latest&per_page=${JOBS_PER_PAGE}&page=${page}`)
     if (!Array.isArray(response?.jobs)) return { error: `讀不到執行 ${run.id} 的 job` }
     total = response.total_count
     jobs.push(...response.jobs)

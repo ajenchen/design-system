@@ -86,7 +86,8 @@ jobs:
           mkdir -p "$work/logs"
           # 第 1 次嘗試的全部 job,一行一個(id、結論、名稱)。名稱是 PR 控制的:裡面的控制字元(含 ESC、換行、tab)一律換成「?」——
           # 一來 @tsv 一行一個 job 不會被拆,二來輸出永遠不含終端跳脫序列,gh 不會因為一個 job 名稱拒絕輸出(BL-280 同一類)
-          gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/1/jobs?per_page=100" \
+          # 一頁 20 筆 = scripts/lib/ci-full-suite.mjs 的 JOBS_PER_PAGE:一頁 100 筆時,一百多個 job 的那一輪 GitHub 固定回 502
+          gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/1/jobs?per_page=20" \
             --jq '.jobs[] | [.id, (.conclusion // "null"), (.name | explode | map(if . < 32 or (. >= 127 and . < 160) then 63 else . end) | implode)] | @tsv' > "$work/jobs.tsv"
           # 結論是 failure 的 run 一定有 job:讀到 0 個 = 查詢壞了,不是「沒有失敗」(不默默當成不用重跑)
           [ -s "$work/jobs.tsv" ] || { echo "✗ 讀到 0 個 job —— 查詢壞了,判不了" >&2; exit 1; }

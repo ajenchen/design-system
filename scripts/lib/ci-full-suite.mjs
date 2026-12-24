@@ -221,6 +221,35 @@ export function baseEvidenceVerdict({ skippable, skippedKeys = [], base }) {
 }
 
 /**
+ * 讀 `…/jobs` 一頁幾筆:release:auto 與 CI 只用這一個數(ci-instrument-rerun.yml 那一行由 ci-workflow-scope.test.mjs 對它)。
+ * GitHub 組一頁 job(帶 steps)超過 10 秒就回 HTTP 502,同一個網址再讀也一樣。實測 2026-12-24 run 51165835121(111 個 job),每頁
+ * 100 筆:5 次都 502;50 筆:6.6–7.5 秒;30 筆:7 次 2.9–4.7 秒、1 次 502;20 筆:5 次都讀到,2.7–3.7 秒。
+ */
+export const JOBS_PER_PAGE = 20
+
+/**
+ * 一輪 workflow run 的 job 清單讀全(BL-499 之後 CI 一輪一百多個 job,只讀第一頁會漏掉後面的)。
+ * request(path) → { ok, text };jobsPath = …/jobs 或 …/jobs?filter=latest(不帶 per_page / page,由這裡接)。逐頁讀到 total_count
+ *(沒有 total_count 就讀到不滿一頁的那一頁);任一頁讀不到 / 不是 JSON / 讀完仍少於 total_count / 超過 maxPages(30 頁 = 600 個 job)→
+ * null(讀不到 ≠ 沒有,交給呼叫端 fail closed)。一次並行補讀一批的版本在 lib/defense-health.mjs 的 readJobPages(趨勢那幾輪用它)。
+ */
+export function readRunJobs(request, jobsPath, { maxPages = 30 } = {}) {
+  if (/[?&](?:per_)?page=/.test(jobsPath)) throw new Error(`readRunJobs 自己決定一頁幾筆,網址不要帶 per_page / page:${jobsPath}`)
+  const jobs = []
+  for (let page = 1; page <= maxPages; page += 1) {
+    const response = request(`${jobsPath}${jobsPath.includes('?') ? '&' : '?'}per_page=${JOBS_PER_PAGE}&page=${page}`)
+    let body = null
+    try { body = response?.ok ? JSON.parse(response.text) : null } catch { body = null }
+    if (!body || !Array.isArray(body.jobs)) return null
+    jobs.push(...body.jobs)
+    const total = Number.isInteger(body.total_count) ? body.total_count : null
+    if (total !== null ? jobs.length >= total : body.jobs.length < JOBS_PER_PAGE) return jobs
+    if (!body.jobs.length) return null
+  }
+  return null
+}
+
+/**
  * 比較基準那個 main commit 上守護 main 的那一輪 CI(event = push、ci.yml;最新那一筆、最新一次嘗試的 jobs,翻完頁)—— baseEvidenceVerdict 的 base。
  * 回 { status: 'read' | 'running' | 'unreadable', sha, runId, jobs, detail };沒有 push 那一輪 = unreadable(沒有證據 ≠ 綠)。
  * 讀法只有這一份,兩個呼叫端注入各自的傳輸(transport(method, path) → { ok, code, text },同步):release:auto 用 curlGitHub
@@ -242,15 +271,8 @@ export function readBaseCiEvidence(repository, sha, ciWorkflowFile, { transport 
     .sort((a, b) => `${b.created_at}`.localeCompare(`${a.created_at}`) || (b.id ?? 0) - (a.id ?? 0))[0]
   if (!latest) return none(`main ${sha.slice(0, 12)} 沒有 push 的 ${ciWorkflowFile} run`)
   if (latest.status !== 'completed') return { status: 'running', sha, runId: latest.id, jobs: null, detail: null }
-  const jobs = []
-  for (let page = 1; page <= 5; page += 1) {
-    const res = transport('GET', `repos/${repository}/actions/runs/${latest.id}/jobs?filter=latest&per_page=100&page=${page}`)
-    let body = null
-    try { body = res.ok ? JSON.parse(res.text) : null } catch { body = null }
-    if (!body || !Array.isArray(body.jobs)) return none(`讀不到 run ${latest.id} 的 jobs`)
-    jobs.push(...body.jobs)
-    if (jobs.length >= (body.total_count ?? 0) || !body.jobs.length) break
-  }
+  const jobs = readRunJobs((path) => transport('GET', path), `repos/${repository}/actions/runs/${latest.id}/jobs?filter=latest`)
+  if (!jobs) return none(`讀不到 run ${latest.id} 的 jobs`)
   return { status: 'read', sha, runId: latest.id, jobs, detail: null }
 }
 
