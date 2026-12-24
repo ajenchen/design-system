@@ -1,3 +1,4 @@
+// @story-baseline: packages/design-system/src/patterns/element-anatomy/item-anatomy.stories.tsx#RowRemovalFocus
 import * as React from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
@@ -14,14 +15,17 @@ import { demoPersonPhoto, samplePersonCard, type DemoPersonName } from '@/design
 import { cn } from '@/lib/utils'
 
 /**
- * 專案成員:邀請欄 + 已加入的人 —— 範例裡要管理「誰在這個專案」時一律用這一份。
+ * 專案成員:邀請欄 + 已加入的人,每人一列的名單 —— 範例裡「把東西分享給誰」時用這一份;整張資料表的成員管理見 Dialog「專案設定」的「成員」。
  *
  * 消費者:Item Anatomy「分享名單:角色選擇器與移除確認」(整塊 `ProjectMembers`)、「列後面的三個位置」成員名單
- * (`InviteRow` + `RemoveMemberConfirm`,列尾是 ×)、Dialog「專案設定」的「成員」分頁(整塊 `ProjectMembers`)。
- * 頁面上要排序、篩選的成員管理用表格(DataTable「專案成員（整列置中）」)。
+ * (`InviteRow` + `RemoveMemberConfirm`,列尾是 ×)、Dialog「專案設定」(角色選項 `MEMBER_ACCESS_OPTIONS`、名單資料、`RemoveMemberConfirm`)。
  *
  * 放進對話框時不配頁尾:改權限、移除都是改了就生效,沒有要一起確認的動作;關閉靠標題列 ×
  * (user 2026-12-12「我認為圖二不用footer」,BL-448;dialog.spec.md「Footer 按鈕」)。
+ *
+ * ── 消費的 SSOT ──
+ * - 規格:patterns/element-anatomy/row-suffix.spec.md「列尾移除:要不要先確認」、item-anatomy.spec.md「兩種閱讀模式」、components/Dialog/dialog.spec.md「疊層」
+ * - 元件:ItemAvatar / ItemContent / ItemSuffix、DropdownMenu(角色)、Field + Input(邀請)、Dialog(移除前確認)
  */
 export type MemberAccess = 'admin' | 'editor' | 'viewer'
 const ACCESS_LABEL: Record<MemberAccess, string> = { admin: '管理員', editor: '編輯者', viewer: '檢視者' }

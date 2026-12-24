@@ -927,9 +927,9 @@
       ]
     },
     {
-      "id": "design-system-components-widthcontainer-展示--settings-page",
-      "file": "widthcontainer-settings-page.png",
-      "rationale": "WidthContainer(BL-757):寬的主內容區放一份表單(最大寬生效、置中)。放在右側面板那一格見 Columns「通知設定隨面板寬度換欄」。",
+      "id": "design-system-components-widthcontainer-展示--switch-region-width",
+      "file": "widthcontainer-switch-region-width.png",
+      "rationale": "WidthContainer(BL-757):一進頁的「主區 800」—— 區塊比上限寬,表單停在最大寬、置中。放在右側面板那一格見 Columns「通知設定隨面板寬度換欄」。",
       "assertions": [
         {
           "name": "主區的兩側留白由 WidthContainer 給一個 loose(16)",

@@ -1,3 +1,4 @@
+// @story-baseline: packages/design-system/src/components/WidthContainer/width-container.stories.tsx#SwitchRegionWidth
 import * as React from 'react'
 import { WidthContainer } from './width-container'
 import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'

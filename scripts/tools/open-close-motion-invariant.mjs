@@ -17,8 +17,8 @@
  *            派送 tooltip.open 把包著它的提示關掉),Tooltip delayed-open 另以「同一次派送的第二個計時器晚到」固定慢機器的順序再量一次;
  *         (C)跟著開合旋轉的箭頭,旋轉過渡的時長與曲線 = 它打開的那個東西這一次開 / 關動畫的時長與曲線(motion.spec.md
  *            「展開箭頭跟它打開的東西同步」,AI 建議「乙」、user 2026-10-07 採納,原話見 motion.spec.md)—— 直接量兩個元素的計算樣式,不看 class 名
- *         (W)開著的對話框換寬(motion.spec.md「在畫面上變化」,0.1.0-beta.155 BL-071 user 選甲,原話見該段)—— Dialog 展示「開著換寬度」切事件 / 任務
- *            (md ↔ lg)兩個方向各量一次:W1 對話框上真的開始一個寬度過渡,計算後的時長 = 250ms、曲線 = cubic-bezier(0.2, 0, 0, 1);
+ *         (W)開著的對話框換寬(motion.spec.md「在畫面上變化」,0.1.0-beta.155 BL-071 user 選甲,原話見該段)—— Dialog 展示「專案設定」切「一般」/「成員」
+ *            (md ↔ xl)兩個方向各量一次:W1 對話框上真的開始一個寬度過渡,計算後的時長 = 250ms、曲線 = cubic-bezier(0.2, 0, 0, 1);
  *            W1b 過渡途中至少一格的寬在新舊之間(真的在內插),而且每一格的水平中心與換檔前相差 ≤ 1px(中心不動、左右同時長 / 收);
  *            W2 減少動態下換檔沒有任何寬度過渡、每一格不是舊寬就是新寬;W3 打開那一下沒有寬度過渡,進場動畫第一格的寬 = 停下來的寬
  *            (不會「從 0 寬長出來」)
@@ -636,10 +636,10 @@ async function runEnter(m, e) {
 // 規格值(motion.spec.md 表 `--motion-duration-surface` / `--motion-easing-standard`):量計算後的樣式,不看 class 名、也不讀 token 名
 const RESIZE_SPEC = { duration: '250ms', easing: 'cubic-bezier(0.2, 0, 0, 1)' }
 const RESIZE = {
-  key: 'Dialog 開著換寬', story: 'design-system-components-dialog-展示--resize-while-open',
+  key: 'Dialog 開著換寬', story: 'design-system-components-dialog-展示--with-tabs-in-header',
   open: (p) => p.locator('#storybook-root button[aria-haspopup="dialog"]').first().click(),
-  // 類型的分段控制(SegmentedControl = Radix ToggleGroup 單選,每一顆 role=radio)—— 認「對話框裡、文字是任務 / 事件的那一顆」
-  to: (label) => (p) => p.locator('body > [role="dialog"] [role="radio"]').filter({ hasText: new RegExp(`^${label}$`) }).first().click(),
+  // 標題列的分頁 —— 認「對話框裡、文字是一般 / 成員的那一個」
+  to: (label) => (p) => p.locator('body > [role="dialog"] [role="tab"]').filter({ hasText: new RegExp(`^${label}$`) }).first().click(),
 }
 async function runResize(mode) {
   const tag = `[${RESIZE.key}]`
@@ -662,13 +662,13 @@ async function runResize(mode) {
       ck(`W3${tag} 打開那一下沒有寬度過渡,進場第一格的寬 = 停下來的寬(不從 0 寬長出來)`, opened.runs.length === 0 && Math.abs(first - opened.now.w) <= 1,
         `寬度過渡 ${opened.runs.length} 個${opened.runs.length ? `(${opened.runs.map((r) => `${r.property} ${r.duration} ${r.easing}`).join(', ')})` : ''};第一格 ${first}px、停下 ${opened.now.w}px`)
     }
-    for (const [label, act] of [['md → lg', RESIZE.to('任務')], ['lg → md', RESIZE.to('事件')]]) {
+    for (const [label, act] of [['md → xl', RESIZE.to('成員')], ['xl → md', RESIZE.to('一般')]]) {
       await page.evaluate(() => window.__resizeArm())
       const before = (await page.evaluate(() => window.__resizeReport())).now
       await act(page)
       // 等寬度真的換了,再等過渡跑完(document.getAnimations 含 CSS 過渡)
       const changed = await page.waitForFunction((w0) => Math.abs((window.__resizeReport().now?.w ?? w0) - w0) > 8, before.w, { timeout: 8_000, polling: 'raf' }).then(() => true, () => false)
-      if (!changed) return instrument.push(`${tag} W0 ${label}:點了類型之後 8 秒內對話框寬度沒有變(${before.w}px)—— 量不到換寬`)
+      if (!changed) return instrument.push(`${tag} W0 ${label}:切了分頁之後 8 秒內對話框寬度沒有變(${before.w}px)—— 量不到換寬`)
       if (!(await waitQuiet(page))) return instrument.push(`${tag} W0 ${label}:換寬之後 8 秒內動畫沒停`)
       const rep = await page.evaluate(() => window.__resizeReport())
       const after = rep.now
