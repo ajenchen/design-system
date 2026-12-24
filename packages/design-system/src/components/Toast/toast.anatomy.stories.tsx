@@ -11,7 +11,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { useInverseTheme } from '@/design-system/components/Notice/notice'
 import { DocTable, Swatch, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Toast/設計規格',
@@ -35,7 +35,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="擺放位置與寬度" description={<>在應用程式根層放一個 <code>{'<Toaster />'}</code>。操作完成後呼叫 <code>toast()</code>，預設在視窗右下角顯示，寬 360px。視窗窄到 600px 以下時改成滿寬。它對齊整個視窗，不會避開側邊面板。</>} />
+      <ExampleSection title="擺放位置與寬度" description={<>在應用程式根層放一個 <code>{'<Toaster />'}</code>。操作完成後呼叫 <code>toast()</code>，預設在視窗右下角顯示，寬 360px。視窗窄到 600px 以下時改成滿寬。它對齊整個視窗，不會避開側邊面板。畫面見<StoryLink kind="Design System/Components/Toast/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>，按「顯示通知」就會出現。</>} />
 
       <ExampleSection title="通知參數（ToastOptions）">
         <DocTable>
