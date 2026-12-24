@@ -34,6 +34,7 @@
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「每張「之後」圖附量到的數字對規則」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「圖只從讀者看得到的正式範例拍,圖旁寫是哪一則範例」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「產生器拿紀錄對每一張圖,對不上就不出頁」
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「裁切也在拍的時候做」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「為了拍圖改過範例,只准改那一則自己的檔,頁上寫改了什麼」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「「現在」寫的每一種操作,先在還沒改的那一版真的做一次、記下看到什麼」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「題目點名了畫面就要有圖,不拿「畫面不會變」當沒有圖的理由」

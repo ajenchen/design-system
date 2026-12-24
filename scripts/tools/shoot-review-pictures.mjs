@@ -2,6 +2,7 @@
 /**
  * 拍給 user 看的圖,拍的當下寫下這張圖從哪裡拍的(BL-889)。
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「圖只用 `scripts/tools/shoot-review-pictures.mjs` 拍」
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「它把範例、哪一版、做了什麼操作、圖的雜湊寫成紀錄」
  *
  * 為什麼要有這一支:2026-12-24 有一題的圖是手排的畫面,頁上卻寫成正式範例;另一題的「現在」沒操作過就寫,寫錯。
  * 圖由這一支開建置裡的範例、照步驟操作、裁好再存,同時把範例 id、建置的提交、步驟、看到什麼、圖的 sha256 寫進圖旁邊的 shots.json;
