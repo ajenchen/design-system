@@ -46,6 +46,8 @@
  *            放不下的唯讀 Input 照樣畫得出來、滑過看得到全文,可編輯 ↔ 唯讀 ↔ 停用來回切換輸入框是同一個元素、焦點還在;
  *            T-provider-shared = 外層有一份時一律用外層的:剛離開一個提示、滑到下一個立刻出現(instant-open)。每個提示各補一份
  *            (= 自包、劫持應用層設定)時掃描窗口不共用,第二個要重新等 0.5 秒(delayed-open)。
+ *            2026-12-24(BL-NEW-1):T-held-outer = 產品自己控制開關的提示包著放不下的字:這次不開 → 讀得到全文;
+ *            開了(當下或晚 200 毫秒)→ 只留外層那一個。
  *         A  Popover 同時有 `PopoverAnchor virtualRef` 與 `PopoverTrigger`(2026-12-18 BL-665,workspace 回報;popover.spec.md「邊界案例」
  *            「PopoverAnchor 與 PopoverTrigger 並存」):另打包一支 **React 19 開發版** harness(StrictMode 重放與 `<Activity>` 由藏到顯會重掛 ref 是 React 19 才有的;
  *            DS 鎖檔 React 18 時改用 apps/template 照範本裝的 React 19,REACT19_FROM),A-virtual-anchor-trigger = StrictMode 掛載、Activity 藏了再顯之後
@@ -271,6 +273,20 @@ const MUTANTS = [
     file: 'components/Tooltip/tooltip.tsx',
     expectRed: ['T-provider-shared'],
     apply: (src) => replaceOnce(src, /return insideProvider \? tooltip : <TooltipProvider>/, 'return <TooltipProvider>'),
+  },
+  {
+    id: 'tooltip-yields-to-held-outer',
+    what: '產品控制、這次不開的外層也讓位(修前):全文與說明兩個都不出',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-held-outer'],
+    apply: (src) => replaceOnce(src, /    if \(layer\.heldClosed\) \{\n      if \(trigger\.contains\(el\)\) layer\.waiting\.add\(self\)\n      continue\n    \}\n/, ''),
+  },
+  {
+    id: 'tooltip-held-outer-keeps-inner',
+    what: '外層晚一點才開時不收裡面的:兩個提示互蓋(BL-816)',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-held-outer'],
+    apply: (src) => replaceOnce(src, /for \(const inner of layer\.waiting\) inner\.dismiss\(\)/, 'void 0'),
   },
   {
     id: 'popover-anchor-no-reconnect-wrap',
@@ -765,6 +781,7 @@ const TRIGGER_HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { Input } from '@/design-system/components/Input/input'
 
 window.__tErrors = []
@@ -839,6 +856,19 @@ function BareInputCase({ id }) {
   window.__tMode[id] = setMode
   return <div style={{ width: 120 }}><Input data-t="" mode={mode} aria-label="合約名稱" defaultValue="北區門市三年期設備維護合約" style={{ width: 100, minWidth: 0 }} /></div>
 }
+/** 產品控制的外層提示包著放不下的字:'closed' 這次不開、'open' 要就開、'late' 要了之後 200 毫秒才開 */
+function HeldOuterCase({ mode }) {
+  const [open, setOpen] = React.useState(false)
+  const onOpenChange = (next) => { if (mode === 'late') setTimeout(() => setOpen(next), 200); else if (mode === 'open') setOpen(next) }
+  // 這一支 harness 不載 DS 樣式,截斷那三條自己補(量的是誰出、誰讓,不是樣式)
+  return (
+    <Tooltip open={open} onOpenChange={onOpenChange}>
+      <style>{'[data-t] .truncate { display: block; overflow: hidden; white-space: nowrap }'}</style>
+      <TooltipTrigger asChild><div data-t="" style={{ width: 96 }}><TruncatedText>北區門市三年期設備維護合約</TruncatedText></div></TooltipTrigger>
+      <TooltipContent>合約已結案,不能修改</TooltipContent>
+    </Tooltip>
+  )
+}
 /** 外層一份 Provider、兩顆相鄰的圖示鈕(工具列逐一掃描) */
 function ScanCase() {
   return (
@@ -858,7 +888,7 @@ window.__tMount = (which, strict) => {
   host.setAttribute('data-t-host', id)
   host.style.cssText = 'position:fixed;left:200px;top:' + (40 + Object.keys(window.__tEffects).length * 60) + 'px'
   document.body.appendChild(host)
-  const Case = { style: StyleCase, 'style-late': StyleLateCase, focus: FocusOnMountCase, supp: SuppressedThenOpen, bare: BareInputCase, scan: ScanCase }[which]
+  const Case = { style: StyleCase, 'style-late': StyleLateCase, focus: FocusOnMountCase, supp: SuppressedThenOpen, bare: BareInputCase, scan: ScanCase, 'held-closed': () => <HeldOuterCase mode="closed" />, 'held-open': () => <HeldOuterCase mode="open" />, 'held-late': () => <HeldOuterCase mode="late" /> }[which]
   const parts = <><EffectProbe id={id} /><Case id={id} /></>
   const el = which === 'bare' ? parts : <TooltipProvider>{parts}</TooltipProvider>
   const root = createRoot(host)
@@ -986,6 +1016,26 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
     const scanRuns = [await runScan(false), await runScan(true)]
     check('T-provider-shared', 'contract', '外層有一份 TooltipProvider:第一顆等 0.5 秒才出、滑到相鄰那顆立刻出(掃描窗口共用外層那一份,沒有自包;一般模式與 StrictMode;BL-816)',
       scanRuns.every((r) => r.ok), scanRuns.map(({ id, first, second, opened }) => ({ id, first, second, opened })))
+    // 產品控制的外層提示:這次不開 → 裡面放不下的字照出全文;開了(當下或晚一點)→ 只留外層那一個
+    const runHeld = async (mode) => {
+      const id = await page.evaluate((k) => window.__tMount(k, false), `held-${mode}`)
+      await frames(6)
+      const at = `[data-t-host="${id}"] [data-t]`
+      if (!await page.$eval(`${at} .truncate`, (el) => el.scrollWidth > el.clientWidth)) throw new InstrumentError(`${id}:字放得下,量不到全文提示`)
+      await page.hover(at)
+      const want = mode === 'closed' ? '北區門市三年期設備維護合約' : '合約已結案,不能修改'
+      const tips = () => page.evaluate(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper]')].map((n) => n.textContent))
+      await page.waitForFunction((t) => [...document.querySelectorAll('[data-radix-popper-content-wrapper]')].some((n) => n.textContent.includes(t)), want, { timeout: WAIT_CAP_MS }).catch(() => {})
+      // 兩個計時器差不多同時到期,晚到的那個會關掉先開的:再等 400 毫秒才讀,看留下來的是誰
+      await page.waitForTimeout(400)
+      const shown = await tips()
+      await unmount(id)
+      return { id, shown, ok: shown.length === 1 && shown[0].includes(want) }
+    }
+    const heldRuns = []
+    for (const mode of ['closed', 'open', 'late']) heldRuns.push(await runHeld(mode))
+    check('T-held-outer', 'contract', '產品控制開關的提示包著放不下的字:這次不開 → 讀得到全文;開了(當下或晚 200 毫秒)→ 只留外層那一個(BL-NEW-1)',
+      heldRuns.every((r) => r.ok), heldRuns)
     const react = await page.evaluate(() => window.__tReact)
     if (react19 && !(Number.parseInt(react, 10) >= 19)) throw new InstrumentError(`React 19 那一趟打包到的是 React ${react}`)
     // 沒包 Provider 那兩掛不列入:修前整棵樹在掛上時就被卸掉、effect 一次都不跑,那是契約紅,不是 harness 壞了

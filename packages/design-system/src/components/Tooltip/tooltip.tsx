@@ -129,6 +129,8 @@ const TooltipLiveContext = React.createContext(true)
 // 而外層某個提示這一次也會開 → 裡面的不開,只留外層的(外層是使用端刻意寫的說明)。不是截斷提示的(圖示鈕的名稱等)照舊各開各的。
 // 「外層這一次也會開」要逐項成立,少一項就不讓位,免得兩個都不開:
 // - 外層沒有壓著、而且有內容(原因是空的時候外層不畫,見 TooltipContentImpl 的空內容);
+// - 外層不是「產品自己控制、現在關著」的:開不開由產品決定,滑過當下不知道(例:只有停用時才開)→ 裡面的照排,
+//   外層真的開了再把裡面的收掉(layer.waiting → dismiss)。不能反過來等外層:產品這次不開,全文就讀不到;
 // - 兩個出在同一側才會互相蓋住。停用選項的原因出在行尾那一側(DropdownMenu / Command 的 `side="right"`)、選項全名出在上方,兩個都讀得到,照舊都開;
 // - 裡面的元素真的在外層觸發點的 DOM 裡(欄位的選單、日曆畫在 Portal,React 事件雖然冒泡得到,看起來卻不在外層裡面);
 // - 聚焦時外層只在自己就是聚焦的那個元素才開(下方 TooltipTrigger onFocus),所以焦點落在裡面的元素時由裡面的開。
@@ -144,6 +146,16 @@ type TooltipLayer = {
   /** 提示出在觸發點的哪一側;null = 沒有內容、不會畫出來 */
   contentSide: React.ComponentProps<typeof TooltipPrimitive.Content>["side"] | null
   trigger: React.MutableRefObject<HTMLElement | null> | null
+  /** 產品自己控制、現在關著 */
+  heldClosed: boolean
+  /** 照排了、等著看這個外層開不開的截斷提示;外層開了就收掉 */
+  waiting: Set<TooltipLayer>
+  /** 取消排著的開啟、收掉開著的 */
+  dismiss: () => void
+  /** 外層要求打開時送的 `tooltip.open` 正要關掉自己,等外層回報是不是它送的(見 handleOpenChange) */
+  closing: boolean
+  /** 取消排著的開啟(Radix 的計時器;TooltipTrigger 給) */
+  cancelPending: (() => void) | null
 }
 /** 自己這一組(Root 給 Trigger / Content) */
 const TooltipLayerContext = React.createContext<TooltipLayer | null>(null)
@@ -155,10 +167,20 @@ function yieldsToOuterTooltip(self: TooltipLayer | null, el: HTMLElement, by: "h
   for (let layer = self.outer; layer; layer = layer.outer) {
     const trigger = layer.trigger?.current
     if (layer.suppressed || !trigger || layer.contentSide === null || layer.contentSide !== self.contentSide) continue
+    if (layer.heldClosed) {
+      if (trigger.contains(el)) layer.waiting.add(self)
+      continue
+    }
     if (by === "hover" ? trigger.contains(el) : trigger === el) return true
   }
   return false
 }
+
+/**
+ * 取消排著的開啟時交給 Radix onPointerLeave 的假事件:Radix 讀到離開只清計時器(react-tooltip 1.4.4 dist/index.mjs onTriggerLeave)。
+ * 不清的話,外層已經開了、裡面的計時器才到期,Radix 會派送 `tooltip.open` 把外層關掉(見上方 TooltipSuppressedContext)。
+ */
+const CANCEL_PENDING_OPEN = {} as React.PointerEvent<HTMLButtonElement>
 
 /** 這一次滑過由裡面哪些提示接手(出在哪一側);裡面的 onPointerMove 先跑、外層的後跑,同一顆事件 */
 const hoverClaims = new WeakMap<Event, TooltipLayer["contentSide"][]>()
@@ -262,22 +284,45 @@ const Tooltip = ({
   const [echoed, setEchoed] = React.useState(false)
   const descriptionEcho = React.useMemo(() => ({ echoed, setEchoed }), [echoed])
   React.useEffect(installScrollTracker, [])
-  const handleOpenChange = React.useCallback(
-    (nextOpen: boolean) => {
-      if (!nextOpen && shouldKeepOpenThroughFocusScroll(guardRef)) return
-      if (openProp === undefined) setInternalOpen(nextOpen)
-      onOpenChange?.(nextOpen)
-    },
-    [onOpenChange, openProp],
-  )
-
   // 壓住不開:受控為 false、而且沒有 onOpenChange 可以接手(見上方 TooltipSuppressedContext)
   const suppressed = openProp === false && onOpenChange === undefined
   // 截斷提示 = 掛上時就壓著的那一種(見上方「外層已經有自己的提示時,裡面的截斷提示讓位」);整個生命週期不換
   const outer = React.useContext(OuterTooltipContext)
-  const [layer] = React.useState<TooltipLayer>(() => ({ outer, yields: suppressed, suppressed, contentSide: null, trigger: null }))
+  const [layer] = React.useState<TooltipLayer>(() => ({
+    outer, yields: suppressed, suppressed, contentSide: null, trigger: null,
+    heldClosed: false, waiting: new Set(), closing: false, dismiss: () => { layer.cancelPending?.(); setInternalOpen(false) }, cancelPending: null,
+  }))
   layer.outer = outer
   layer.suppressed = suppressed
+  layer.heldClosed = openProp === false && !suppressed
+  const handleOpenChange = React.useCallback(
+    (nextOpen: boolean) => {
+      if (!nextOpen && shouldKeepOpenThroughFocusScroll(guardRef)) return
+      // 外層由產品控制、只是「要求打開」時,Radix 也先送 `tooltip.open`(react-tooltip 1.4.4 dist/index.mjs:98-106)把照排的裡面那個關掉,
+      // 緊接著才同步問產品開不開 —— 產品不開就兩個都沒了。裡面的先記著不關:同一段程式裡外層回報是它送的 → 留著(真的開了再由 waiting 收);
+      // 沒人回報(別處的提示開了)→ 這一段跑完就照關。
+      if (nextOpen && layer.heldClosed) for (const inner of layer.waiting) inner.closing = false
+      if (!nextOpen && layer.yields && window.event?.type === 'tooltip.open') {
+        layer.closing = true
+        queueMicrotask(() => {
+          if (!layer.closing) return
+          layer.closing = false
+          setInternalOpen(false)
+        })
+        return
+      }
+      if (openProp === undefined) setInternalOpen(nextOpen)
+      onOpenChange?.(nextOpen)
+    },
+    [layer, onOpenChange, openProp],
+  )
+
+  // 外層開了(產品決定要開)→ 收掉當初照排的截斷提示;還沒開的就不開,已經開著的(產品晚一點才決定)照平常淡出
+  React.useLayoutEffect(() => {
+    if (!open || !layer.waiting.size) return
+    for (const inner of layer.waiting) inner.dismiss()
+    layer.waiting.clear()
+  }, [open, layer])
   // Radix 的觸發點與內容:從一開始就壓住的先不掛,第一次不壓住起一直掛著(見上方 TooltipLiveContext;render 中設 state = React 的「由 props 推導」寫法)
   const [everLive, setEverLive] = React.useState(!suppressed)
   if (!suppressed && !everLive) setEverLive(true)
@@ -437,7 +482,7 @@ TriggerBridge.displayName = "TooltipTriggerBridge"
 const TooltipTrigger = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Trigger>
->(({ onFocus, onBlur, onPointerMove, asChild, children, ...props }, ref) => {
+>(({ onFocus, onBlur, onPointerMove, onPointerLeave, asChild, children, ...props }, ref) => {
   const guardRef = React.useContext(FocusScrollGuardContext)
   const descriptionEcho = React.useContext(TooltipDescriptionEchoContext)
   const suppressed = React.useContext(TooltipSuppressedContext)
@@ -455,6 +500,7 @@ const TooltipTrigger = React.forwardRef<
   const nodeRef = React.useRef<HTMLElement | null>(null)
   const radixRef = React.useRef<{ ref: React.Ref<HTMLElement>; node: HTMLElement | null } | null>(null)
   const radixProps = React.useRef<RelayProps>({})
+  if (layer?.yields) layer.cancelPending = () => (radixProps.current.onPointerLeave as ((event: unknown) => void) | undefined)?.(CANCEL_PENDING_OPEN)
   const trampolines = React.useRef(new Map<string, (event: unknown) => void>())
   const [relayed, setRelayed] = React.useState<Relayed | null>(null)
   // 最後一次交給 setRelayed 的值(比對用,不從 state 的 prev 讀):見 relay 的註解
@@ -518,6 +564,11 @@ const TooltipTrigger = React.forwardRef<
           treatTouchAsHover(event)
         }
       }}
+      onPointerLeave={(event) => {
+        if (event === CANCEL_PENDING_OPEN) return
+        onPointerLeave?.(event)
+        layer?.waiting.clear()
+      }}
       onFocus={(event) => {
         onFocus?.(event)
         // 程式搬來的焦點不開提示(2026-11-26,truncated-text.spec.md「A11y 預設」;tooltip.spec.md「A11y 預設」):
@@ -572,6 +623,7 @@ const TooltipTrigger = React.forwardRef<
       onClick: keepClickTarget,
       ...props,
       onPointerMove,
+      onPointerLeave,
       onFocus: (event: React.FocusEvent<HTMLButtonElement>) => {
         onFocus?.(event)
         installScrollTracker()
