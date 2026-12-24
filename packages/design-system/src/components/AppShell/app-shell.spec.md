@@ -399,7 +399,7 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 | **Skip-to-main link** | `Tab` 第一站 focus 「跳到主要內容」連結 → `main`(見下) | A11y WCAG 2.4.1 bypass blocks;對齊 Atlassian Layout skip-link([來源](https://atlassian.design/components/page-layout/examples)) |
 
 - **`⌘B`** 由 Sidebar 自己接,AppShell **不重複 register**;住在 AppShell 裡的 `<Sidebar>` 把版面的開關處理登記回 `SidebarProvider`,所以照「版面規則」§3 走。
-- **`⌘.`** 由 AppShell 自己接。輸入法組字中、modal 開著時不接,與 ⌘B 同兩條(`../Sidebar/sidebar.spec.md`「持久化與快捷鍵」;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` K-cmddot-modal);焦點在輸入框裡仍會觸發(跟 ⌘B 不同)。
+- **`⌘.`** 由 AppShell 自己接。輸入法組字中、modal 開著時不接,與 ⌘B 同兩條;例外也相同:焦點在自己的 Menu 浮層裡時照接,Right panel 開著就收起、關著就打開(`../Sidebar/sidebar.spec.md`「持久化與快捷鍵」;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` K-cmddot-modal、K-cmddot-menu);焦點在輸入框裡仍會觸發(跟 ⌘B 不同)。
 - **「跳到主要內容」要是整頁的第一站**:AppShell 外還有可聚焦的東西排在前面(平台 App Bar 在左側 / 上方)時,產品傳 `skipToMain={false}`、把根出口的 `<SkipToMain />` 放在那些東西之前(2026-12-01,BL-140;GOV.UK Design System Skip link「Usually, you should place the skip link immediately after the opening `<body>` tag.」[來源](https://design-system.service.gov.uk/components/skip-link/);閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS7)。
 
 ---
