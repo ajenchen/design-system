@@ -348,10 +348,14 @@ test('檢閱畫面可逐層選取、翻頁、量距，換選後拒收舊圖層�
   assert.equal(recordedPick(frame, { ...point, repeatFrom: { x: 0.32, y: 0.2 } }), nodes[1].spec)
   assert.equal(recordedPick(frame, { ...point, repeatFrom: { x: 0.23, y: 0.2 } }), nodes[2].spec)
   assert.equal(recordedPick(frame, { ...point, deep: true }), nodes[2].spec)
-  const icon = { ...nodes[2].spec, tag: 'svg', recorded: '圖示' }
+  const identity = { within: 'Button', icon: { name: 'Funnel', was: ['Filter'], from: 'lucide-react' } }
+  const icon = { ...nodes[2].spec, tag: 'svg', recorded: '圖示', ...identity }
   const withIcon = { ...frame, nodes: nodes.map((node, i) => i === 2 ? { ...node, spec: icon } : node) }
   assert.equal(recordedPick(withIcon, { ...point, repeatFrom: point }), icon)
   assert.equal(recordedPick(withIcon, { ...point, deep: true }), undefined)
+  // 只選到按鈕時，圖層清單就說得出裡面是哪一個圖示。
+  const [part] = createRecordedLayers(withIcon, nodes[1].spec).payload().layers.children
+  assert.deepEqual({ within: part.within, icon: part.icon }, identity)
   const model = createRecordedLayers(frame, initial)
   const send = command => model.command({ owner: model.owner, ...command })
   const layers = () => model.payload().layers
