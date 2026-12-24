@@ -67,7 +67,7 @@
  *   R8-stale 送出收到業務錯誤(掛在沒有 validate 的「代號」)→ 只改名稱再送出成功,代號的錯誤不留著(規則 8「每次都先清掉上一次的錯誤」);
  * 欄位自己的值與錯誤(同一張畫面 field-family;2026-12-22):
  *   N-blank NumberInput 全選按空白 → onChange(null),不是 0;N-finite 打 Infinity / 1e999 → 不呼叫 onChange(CN 對照:打 12 → 12);
- *   L-external LinkInput 打錯變紅後使用端換 value → 紅框與說明消失(空欄位打錯、按鉛筆改錯兩種);焦點還在輸入框時換成合法網址 → 焦點在鉛筆,不掉到 body;
+ *   L-external LinkInput 打錯 → 紅框與說明出現(按別處離開的,這一下按完才出現),使用端換 value → 消失(空欄位打錯、按鉛筆改錯兩種);焦點還在輸入框時換成合法網址 → 焦點在鉛筆,不掉到 body;
  * 一個 Field 放一組控件(畫面 field-group;field.spec.md 同名段,2026-12-22):
  *   G-one-id 輸入框跟每一種控件放同一格(下面 GROUP_SECONDS;編輯、唯讀、停用)→ 整頁沒有重複的 id、每個控件的讀屏名稱都對、點標籤焦點到第一個;
  *   G-own-name 自帶 aria-label 的四種觸發欄位 / 輸入框 → 名稱是自己的,不被欄位標籤蓋掉;
@@ -114,7 +114,7 @@
  * getInputProps 不掛歸屬標記(只剩 `<form>` 界定)→ R2d-footer / R8b;沒標記的元素不以 `<form>` 界定 → R8c;
  * 拿掉按壓中的延後(按著時也當場驗 = 2026-10-01 第一輪修好後的 hook)→ R2d-cancel / R2d-footer / R2d-submit / R2d-touch;
  * 按壓只認 pointer 事件、不認觸控補發的 mousedown / mouseup → R2d-touch;
- * 延後的驗證永遠不跑 → R2d-drag / R2d-later;延後的驗證不管焦點回來了沒 → R1-refocus;
+ * 延後的事永遠不做 → R2d-drag / R2d-later / L-external;延後的驗證不管焦點回來了沒 → R1-refocus;
  * 原生拖曳不算按壓結束(pointercancel 只放掉 pointer、不聽 dragend = 驗證抓到的那一版)→ R2d-drag;
  * 取消只結束被取消的那一個 pointer(筆的按壓留著,來源被移出頁面時 dragend 也救不回)→ R2d-drag;
  * (上面「觸控補發 / 延後永遠不跑 / 原生拖曳 / 取消只結束一個」四個突變的目標是 lib/press-settle.ts —— 整頁按壓追蹤 2026-11-04 自 hook 搬出、與決策卡共用)
@@ -332,8 +332,8 @@ const MUTANTS = [
   {
     id: 'drop-deferred',
     file: 'lib/press-settle.ts',
-    what: '延後的驗證永遠不跑(按壓結束後沒有補驗)',
-    expectRed: ['R2d-drag', 'R2d-later'],
+    what: '延後的事永遠不做(按壓結束後沒有補驗;LinkInput 按別處離開,錯誤也等不到顯示)',
+    expectRed: ['L-external', 'R2d-drag', 'R2d-later'],
     apply: (src) => replaceOnce(src,
       /setTimeout\(\(\) => \{ for \(const run of due\) run\(\) \}, 0\)/,
       'void due'),
@@ -1478,25 +1478,27 @@ async function runChecks(page) {
     return { input: input?.value ?? null, invalid: input?.getAttribute('aria-invalid') === 'true', alert: box.querySelector('[role="alert"]')?.textContent ?? null,
       href: box.querySelector('a')?.getAttribute('href') ?? null, active: ae === document.body ? 'BODY' : (ae?.getAttribute('aria-label') ?? ae?.tagName) }
   }, label)
-  const mustBeWrong = (s) => { if (!s.invalid || !s.alert) throw new InstrumentError(`LinkInput 打錯後沒有變紅,量不到清不清得掉:${JSON.stringify(s)}`) }
+  // 打錯後先要看得到錯誤,才談得上清不清得掉;按別處離開時,錯誤是這一下按完才顯示(link-input.spec.md「驗證」、lib/press-settle.ts),沒出現 = 這一列紅
+  const wrong = (s) => s.invalid && !!s.alert
   const settled = (s, url) => s.href === url && s.input === null && s.alert === null
   await click(page, 'input[aria-label="文件連結"]'); await type(page, 'foo bar'); await click(page, '[data-elsewhere]')
-  mustBeWrong(await linkSnap('文件'))
+  const emptyWrong = await linkSnap('文件')
   await page.evaluate(() => window.__setDoc('https://ok.com')); await settle(page)
   const fromEmpty = await linkSnap('文件')
   await click(page, 'section[aria-label="官網"] button[aria-label="編輯連結"]'); await focusStable(page)
   await clearFocused(page); await type(page, 'foo bar'); await click(page, '[data-elsewhere]')
-  mustBeWrong(await linkSnap('官網'))
+  const editingWrong = await linkSnap('官網')
   await page.evaluate(() => window.__setSite('https://new.acme.com')); await settle(page)
   const fromEditing = await linkSnap('官網')
   await page.evaluate(() => window.__setDoc('')); await settle(page)
   await click(page, 'input[aria-label="文件連結"]'); await type(page, 'foo bar'); await press(page, 'Enter')
-  mustBeWrong(await linkSnap('文件'))
+  const focusedWrong = await linkSnap('文件')
   await page.evaluate(() => window.__setDoc('https://ok.com')); await settle(page); await focusStable(page)
   const whileFocused = await linkSnap('文件')
-  check('L-external', 'contract', 'LinkInput 打錯變紅後使用端換成合法網址 → 紅框與說明消失、回連結狀態(空欄位打錯 / 按鉛筆改錯);焦點還在輸入框時換 → 焦點在鉛筆,不掉到 body',
-    settled(fromEmpty, 'https://ok.com') && settled(fromEditing, 'https://new.acme.com') && settled(whileFocused, 'https://ok.com') && whileFocused.active === '編輯連結',
-    { fromEmpty, fromEditing, whileFocused })
+  check('L-external', 'contract', 'LinkInput 打錯(按別處離開 / 按 Enter)→ 紅框與說明出現;使用端換成合法網址 → 消失、回連結狀態(空欄位打錯 / 按鉛筆改錯);焦點還在輸入框時換 → 焦點在鉛筆,不掉到 body',
+    [emptyWrong, editingWrong, focusedWrong].every(wrong)
+      && settled(fromEmpty, 'https://ok.com') && settled(fromEditing, 'https://new.acme.com') && settled(whileFocused, 'https://ok.com') && whileFocused.active === '編輯連結',
+    { emptyWrong, fromEmpty, editingWrong, fromEditing, focusedWrong, whileFocused })
 
   // ═══ 一個 Field 放一組控件(field.spec.md 同名段)═══
   await view(page, 'field-group', '[data-pair="cell"]')
