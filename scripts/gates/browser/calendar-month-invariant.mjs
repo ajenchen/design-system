@@ -76,7 +76,7 @@
  *           NT3 滿 24 小時的有時段長條(「資料搬移」,橫跨三欄)看自己那一段的寬:欄寬 61 起就寫時間,≤ 60 照樣不寫。
  *           唯讀的與可以改的同一條規則(元件檢閱器,欄寬 55 / 61 / 100 / 134 / 140 / 200 × 唯讀、可以改):NT4 畫面不寫時間時,讀屏名稱照樣念得到時間;
  *           NT5 滑過的提示只在標題被截短時出現、內容 = 完整標題(月格有時段的列、月格長條「公司創立紀念日」、週檢視的方塊;有沒有被截短由頁面的幾何現算)。
- *         EL 有刪節號的一定是標題(calendar-views.spec.md「事件方塊」內容;月 / 週 / 日 × 寬 1280 / 1024):EL1 看得見的時間一定整段畫完(放不下就整個不寫),提示 = 標題有沒有被截短。
+ *         EL 有刪節號的一定是標題(calendar-views.spec.md「事件方塊」內容;月 / 週 / 日 × 寬 1280 / 1024 / 760):EL1 看得見的時間一定整段畫完(放不下就整個不寫),提示 = 標題有沒有被截短。
  *         CR 時間字與標題在透明列 / 滑過底上的對比 ≥ 4.5,淺色與深色各量(畫面合成後的畫素)。
  *         CT renderEventTile 回傳過大的內容裁在這一段的外層裡(格子不裁左右,由外層裁;「唯讀日期 × 自訂事件方塊」的 Tag 撐成 60 高、400 寬、不換行):
  *           CT1 外層下一列的位置點不到這個方塊、沒畫到;CT2 隔壁格點不到、沒畫到;CT3 F2 進方塊後外層自己的焦點框照樣畫在外面(外 3px 兩點聚焦前後變色)。
@@ -206,7 +206,7 @@
  *       有時段列滑過借了別的配對、neutral 回落成 blue、12 色相色條錯位、eventTimeFormat 沒接上、窄寬沒拿掉時間、時間字太淡、
  *       唯讀的事件(2026-12-24):長相跟別筆不同 / 點不開 / 關掉後焦點不回來 / 詳情有一欄還能改 / 標題列還有「刪除」、欄窄時讀屏聽不到時間、
  *       標題沒被截短也出提示 / 唯讀的被截短卻沒有提示 / 提示多寫時間、
- *       週 / 日方塊的時間跟標題一起截(刪節號落在時間上)、
+ *       週 / 日方塊的時間跟標題一起截(刪節號落在時間上)、時間折成兩行露出半截、
  *       「+N」焦點歸還失效 / 改回淡灰小字 / 焦點框往內 / 點擊冒泡到格子、清單沒蓋在格子上 / 比格子窄 / 標題列畫回分隔線 / body 恢復上內距 / 順序倒過來 /
  *       清單裡唯讀的列點不開 / 可點列改回 inline-block(列高由字型撐)/ 沒有高度上限 / 標題列跟著捲 / 底部沒有內距 / 點外面後焦點被搶回「+N」、
  *       週 / 日 / 議程(2026-11-29):時間欄三塊改回左右 4、事件方塊與「+N」方塊下緣貼線(高多 1)、星期列改回靠左、議程有框時框撐滿容器 / 放不下也不縮、
@@ -265,7 +265,7 @@ const SHARD = (() => {
 // 2026-12-09(BL-356 MIDNIGHT-EXTEND)新區塊 midnight(近午夜畫過 24:00:週 / 日 × 貼邊 / 不貼邊 × 兩種密度 + 日檢視沒有超出的那一天;6 個突變)放第 0 片;秒數見回報的 ⏱。
 // 2026-12-09(BL-356 同包 HOUR-LABEL-ON-LINE)views 多 1 格(V14 刻度字壓線)、2 個突變,仍在第 1 片。
 // 2026-12-24 新區塊 narrowReadOnly(欄窄時的讀屏名稱與提示,唯讀與可以改的同一條;4 個突變)放第 2 片;
-// readOnlyHover 換成 readOnlyOpen(唯讀的事件點得開、詳情只能看;5 個突變),仍在第 0 片;titleEllipsis(有刪節號的一定是標題;1 個突變)放第 1 片;秒數見回報的 ⏱。
+// readOnlyHover 換成 readOnlyOpen(唯讀的事件點得開、詳情只能看;5 個突變),仍在第 0 片;titleEllipsis(有刪節號的一定是標題;2 個突變)放第 1 片;秒數見回報的 ⏱。
 // 2026-12-22 讀回 CI run 51091757939:三片的步驟是 4.5 / 6.4 / 11.9 分,第 2 片超過 10 分 → 把它的 weekNumbers、moreList、viewShell、sourceStrip 拆成第 3 片(⏱ 合計約 370 秒)。
 const CALENDAR_MONTH_SHARDS = [
   ['squeeze', 'namesReadOnly', 'hideWeekends', 'bars', 'rowsFit', 'underlay', 'customTile', 'readOnlyOpen', 'timeFormat', 'detail@0/3', 'weekdayHead', 'midnight'],
@@ -3034,18 +3034,19 @@ const BLOCKS = {
       `滑過 ${tips.length} 次(標題被截短 ${tips.filter((t) => t.cut).length} 次),提示不符 ${tipBad.map((t) => `${t.what} 寬 ${t.width}(標題${t.cut ? '被截短' : '放得下'},提示「${t.tip ?? '無'}」)`).join('、') || '0 次'}(規格:標題被截短才有提示、內容是完整標題,唯讀與可以改同一條)`)
   },
   // ── 有刪節號的一定是標題(calendar-views.spec.md「事件方塊」內容那一條、calendar.spec.md「窄寬度」)──
-  // EL1 月 / 週 / 日 × 寬 1280 / 1024,每一筆事件:看得見的時間一定整段畫完(放不下就整個不畫,不會截成「下午3:…」);
-  //     滑過的提示 = 標題有沒有被截短(每一種檢視、每個寬各抽兩筆被截短的、兩筆放得下的 —— 放得下的先抽時間沒畫完整的那幾筆)。
+  // EL1 月 / 週 / 日 × 寬 1280 / 1024 / 760,每一筆事件:看得見的時間一定整段畫完(放不下就整個不畫,不會截成「下午3:…」,也不會折成兩行露出半截);
+  //     滑過的提示 = 標題有沒有被截短(1280 / 1024 各抽兩筆被截短的、兩筆放得下的 —— 放得下的先抽時間沒畫完整的那幾筆)。
   async titleEllipsis(mutate) {
     const seen = [], tips = []
     for (const [view, story] of [['月', STORY.team], ['週', STORY.week], ['日', STORY.day]]) {
       if (!(await openCalendarView(story, { label: `有刪節號的一定是標題 ${view}`, mutate }))) return
-      for (const width of [1280, 1024]) {
+      for (const width of [1280, 1024, 760]) {
         await page.evaluate((w) => { document.querySelector('#storybook-root').style.width = `${w}px` }, width)
         await frames(8)
         const where = `${view} ${width}`
         const all = (await readPieceTexts()).map((r) => ({ ...r, where }))
         seen.push(...all)
+        if (width === 760) continue // 最窄這一趟只看時間有沒有露出半截;提示在上面兩個寬滑過了
         const reach = all.filter((r) => r.x !== null && r.clips)
         const lost = (r) => Number(r.time === 'none' || r.time === 'part')
         const fits = reach.filter((r) => !r.cut).sort((a, b) => lost(b) - lost(a))
@@ -3065,7 +3066,7 @@ const BLOCKS = {
     }
     const list = (rows, say) => rows.slice(0, 6).map(say).join('、') + (rows.length > 6 ? `…共 ${rows.length} 筆` : '')
     check('EL1', part.length === 0 && tipBad.length === 0,
-      `月 / 週 / 日 × 1280 / 1024 共 ${seen.length} 筆(標題被截短 ${seen.filter((r) => r.cut).length}、時間完整 ${seen.filter((r) => r.time === 'full').length}、時間放不下沒畫 ${seen.filter((r) => r.time === 'none').length}):`
+      `月 / 週 / 日 × 1280 / 1024 / 760 共 ${seen.length} 筆(標題被截短 ${seen.filter((r) => r.cut).length}、時間完整 ${seen.filter((r) => r.time === 'full').length}、時間放不下沒畫 ${seen.filter((r) => r.time === 'none').length}):`
       + `時間只露出一部分 ${list(part, (r) => `${r.where}「${r.title}」${r.timeText}`) || '0 筆'};滑過 ${tips.length} 筆,提示不符 ${list(tipBad, (r) => `${r.where}「${r.title}」(標題${r.cut ? '被截短' : '放得下'},提示「${r.tip ?? '無'}」)`) || '0 筆'}(規格:時間放不下就整個不寫,有刪節號的一定是標題)`)
   },
   // ── 時間字的對比(兩個主題,靜止 / 滑過;團隊行事曆「設計審查」)──
@@ -4374,6 +4375,8 @@ const MUTANTS = [
   } },
   // 2026-12-24 前的寫法:標題與時間同一段字一起截,刪節號落在時間上
   { name: '週 / 日方塊的時間跟標題一起截', block: 'titleEllipsis', expect: ['EL1'], css: '[data-calendar-block] div:has(> [data-calendar-time]) { display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; } [data-calendar-block] div:has(> [data-calendar-time])::before { display: none !important; } [data-calendar-block] div:has(> [data-calendar-time]) * { display: inline !important; overflow: visible !important; }' },
+  // 很窄的方塊裡時間自己折成兩行、上半截露在標題底下(2026-12-24 改寫法時真的發生過:週檢視 1280、四筆並排)
+  { name: '週檢視窄方塊的時間折成兩行、露出半截', block: 'titleEllipsis', expect: ['EL1'], css: '[data-calendar-block] [data-calendar-time] { white-space: normal !important; }' },
   // 長條改看欄寬、不看自己那一段的寬(= 沒把橫跨幾欄算進去):長條的時間在 134 以下被拿掉
   { name: '跨日長條只看一欄的寬', block: 'narrowTime', expect: ['NT3'], dom: () => {
     const fix = () => document.querySelectorAll('[role="grid"] [data-calendar-covers]').forEach((el) => { if (!el.querySelector('[data-calendar-accent]')) el.querySelectorAll('[data-calendar-time]').forEach((t) => { t.removeAttribute('data-calendar-time') }) })
