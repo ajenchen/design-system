@@ -13,7 +13,7 @@
  *             FileUpload 的 fileActions 回 false、Notice 的 endContent(× 前不畫分隔線)、ChromeHeader / SurfaceHeader 的插槽、
  *             AppShell 右側面板標頭 actions、行事曆來源列 actions、Command 的 shortcut、Checkbox / Switch / RadioGroup 的 label、
  *             Switch 的 description、MenuItem 的 tag、DropdownMenuItem 的 badge / tag、SelectMenu 的 footer、思考過程的 currentStep、
- *             AppShell 的 agent 與右側面板 footer;另有一格「真的有東西」的對照(badge 傳 <span>)必須跟不傳不同 —— 量具看得到差別。
+ *             AppShell 的 agent 與右側面板 footer;DropdownMenuItem 的 badge 傳 0 / 空字串也逐字等於不傳;另有一格「真的有東西」的對照(badge 傳 <span>)必須跟不傳不同 —— 量具看得到差別。
  *             ChipGroup 溢出選單、RadioGroup 檢視文字、AgentConversation 最後一則、Field 的標籤與說明、一個步驟的名稱 / 說明 / 內容:用 Fragment 包起來跟直接寫一樣;
  *             工具列的收合鈕與「⋯」、行事曆的「…」:固定項目是 Fragment 包著沒成立的條件時跟沒給一樣(不常駐);
  *             Select 檢視 / 唯讀沒有值時,以及每一種欄位停用又沒有值時,有沒有寫 placeholder 都畫「-」。
@@ -27,6 +27,7 @@
  *       Steps / Carousel 改回「連空位一起數」(COUNT_MUTANT)時它們那幾格逐一紅;
  *       (B) 在掃描輸入多塞一行 `badge != null` 的假檔必紅;ALLOW 裡有一格在原始碼找不到(行被改掉了)→ 紅(表不准放著過期)。
  *       ProfileCard 不把空字串當缺值、Select / Input / Textarea 檢視、停用畫提示字(FIELD_MUTANT)時它們那幾格逐一紅;攤平看不進 Fragment(FRAGMENT_MUTANT)時 Fragment 那幾格逐一紅;
+ *       選單項的 badge 只看 hasSlotContent(BADGE_MUTANT)時 0 與空字串那兩格紅;
  *   綠: node --test 全過。純靜態(esbuild + react-dom/server、TypeScript 型別檢查),不開瀏覽器、不讀時間。
  *   不涵蓋: Tabs 的 endContent={false}(DOM 刻意跟不傳不同,理由在 ALLOW 表);浮層的 Portal 與右側面板的寬在靜態渲染下用替身(render-in-place),真實位置與寬由瀏覽器閘量。
  */
@@ -162,6 +163,8 @@ const CASES = [
   ['MenuItem tag(帶說明的列)', <MenuItem description="每週一上午 9 點寄出" descriptionLineEndContent={<span>啟用中</span>}>週報</MenuItem>, <MenuItem description="每週一上午 9 點寄出" descriptionLineEndContent={<span>啟用中</span>} tag={false}>週報</MenuItem>],
   ['DropdownMenuItem badge', menu(<DropdownMenuItem description="跨專案找議題" descriptionLineEndContent={<span>⌘K</span>}>搜尋</DropdownMenuItem>), menu(<DropdownMenuItem description="跨專案找議題" descriptionLineEndContent={<span>⌘K</span>} badge={false}>搜尋</DropdownMenuItem>)],
   ['DropdownMenuItem tag', menu(<DropdownMenuItem description="指派給我的" descriptionLineEndContent={<span>3 筆</span>}>收件匣</DropdownMenuItem>), menu(<DropdownMenuItem description="指派給我的" descriptionLineEndContent={<span>3 筆</span>} tag={false}>收件匣</DropdownMenuItem>)],
+  // 選單項的 badge 另外把 0 與空字串當沒有:badge={count && <Badge/>} 數量 0 時交來的就是 0(要顯示 0 用 <Badge count={0} />)
+  ...[['0', 0], ['空字串', '']].map(([n, v]) => ['DropdownMenuItem badge ' + n, menu(<DropdownMenuItem>收件匣</DropdownMenuItem>), menu(<DropdownMenuItem badge={v}>收件匣</DropdownMenuItem>)]),
   ['SelectMenu footer', select({}), select({ footer: false })],
   ['AgentPanel 思考過程 currentStep', <AgentThinking open thinking steps={[<span key="1">已讀取 48 筆待辦</span>]} />, <AgentThinking open thinking steps={[<span key="1">已讀取 48 筆待辦</span>]} currentStep={false} />],
   ...['vertical', 'horizontal'].flatMap((o) => [
@@ -198,7 +201,7 @@ const CASES = [
 const SENSE = ['Button badge 有東西', <Button>匯出</Button>, <Button badge={<span>3</span>}>匯出</Button>]
 // 浮層與面板那幾格真的畫出了內容(浮層沒展開 / 面板回 null 時,不傳與傳 false 當然相同 = 沒有眼睛)
 const VISIBLE = {
-  'DropdownMenuItem badge': '搜尋', 'DropdownMenuItem tag': '收件匣', 'SelectMenu footer': '資安',
+  'DropdownMenuItem badge': '搜尋', 'DropdownMenuItem badge 0': '收件匣', 'DropdownMenuItem badge 空字串': '收件匣', 'DropdownMenuItem tag': '收件匣', 'SelectMenu footer': '資安',
   'Fragment ChipGroup 溢出選單的項目數': '3', 'Fragment 群組收合鈕的固定項目沒成立': '更多格式', 'Fragment 工具列末端「⋯」的固定項目沒成立': '更多操作', 'Fragment 行事曆「…」的固定項目沒成立': '更多操作', 'Fragment RadioGroup 檢視的已選文字': '專業版', 'Fragment AgentConversation 最後一則的工具列': '共 3 筆', 'Fragment Field 的標籤與說明': '名稱重複', 'Fragment Steps vertical 的名稱、說明與內容': '公司名稱欄位', 'Fragment Steps horizontal 的名稱、說明與內容': '基本資料', 'Select readonly 空值有提示字(文字)': '>-<', ...Object.fromEntries(DISABLED_EMPTY.map(([n]) => ['停用空值 ' + n, /^(Input|Textarea)/.test(n) ? 'placeholder="-"' : '>-<'])),
   'Carousel 條件圖片': '共 2 張', 'Steps vertical 中間的條件步驟': '確認並送出',
   'AgentPanel 思考過程 currentStep': '已讀取 48 筆待辦', 'AppShell 右側面板 footer': '付款頁在 Safari 白畫面',
@@ -237,8 +240,13 @@ export const FIELD_MUTANT = [
     ['{endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : emptyDisplay}', '{endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : resolvedPlaceholder[1]}']] },
 ]
 
-/** mutate:false = 現行;true = SELFTEST_MUTANT;'count' = COUNT_MUTANT;'field' = FIELD_MUTANT;'fragment' = FRAGMENT_MUTANT */
-const SWAPS = { field: FIELD_MUTANT, count: COUNT_MUTANT, fragment: FRAGMENT_MUTANT }
+/** 選單項的 badge 改回只看 hasSlotContent(0 與空字串算有東西)的突變(對照組) */
+export const BADGE_MUTANT = [
+  { filter: /DropdownMenu[\\/]dropdown-menu\.tsx$/, swaps: [['const badge = badgeProp || undefined', 'const badge = badgeProp']] },
+]
+
+/** mutate:false = 現行;true = SELFTEST_MUTANT;'count' = COUNT_MUTANT;'field' = FIELD_MUTANT;'fragment' = FRAGMENT_MUTANT;'badge' = BADGE_MUTANT */
+const SWAPS = { field: FIELD_MUTANT, count: COUNT_MUTANT, fragment: FRAGMENT_MUTANT, badge: BADGE_MUTANT }
 export async function measure({ mutate = false } = {}) {
   mkdirSync(join(ROOT, 'scripts/.gate-bundles'), { recursive: true })
   // 浮層的 Portal 在靜態渲染下不畫(要 document):換成就地畫的 div;右側面板的寬要瀏覽器量,換成固定值。兩個替身都不碰被測的插槽判斷。
@@ -274,7 +282,7 @@ export async function measure({ mutate = false } = {}) {
         const { readFileSync } = await import('node:fs')
         let src = readFileSync(args.path, 'utf8')
         for (const [from, to] of swaps) {
-          if (src.split(from).length !== 2) throw new Error(`突變點找不到(儀器失效):${args.path} 的「${from.trim()}」,更新 COUNT_MUTANT / FIELD_MUTANT / FRAGMENT_MUTANT`)
+          if (src.split(from).length !== 2) throw new Error(`突變點找不到(儀器失效):${args.path} 的「${from.trim()}」,更新 COUNT_MUTANT / FIELD_MUTANT / FRAGMENT_MUTANT / BADGE_MUTANT`)
           src = src.replace(from, () => to)
         }
         return { contents: src, loader: args.path.endsWith('.ts') ? 'ts' : 'tsx' }
@@ -292,7 +300,7 @@ export async function measure({ mutate = false } = {}) {
       })
     },
   }] : [inPlace]
-  const outName = mutate === 'fragment' ? 'slot-content-false-probe-fragment-mutant.mjs' : mutate === 'field' ? 'slot-content-false-probe-field-mutant.mjs' : mutate === 'count' ? 'slot-content-false-probe-count-mutant.mjs' : mutate ? 'slot-content-false-probe-mutant.mjs' : 'slot-content-false-probe.mjs'
+  const outName = mutate === 'badge' ? 'slot-content-false-probe-badge-mutant.mjs' : mutate === 'fragment' ? 'slot-content-false-probe-fragment-mutant.mjs' : mutate === 'field' ? 'slot-content-false-probe-field-mutant.mjs' : mutate === 'count' ? 'slot-content-false-probe-count-mutant.mjs' : mutate ? 'slot-content-false-probe-mutant.mjs' : 'slot-content-false-probe.mjs'
   let built
   try {
     built = await build({
@@ -310,7 +318,7 @@ export async function measure({ mutate = false } = {}) {
   const foreign = foreignModulesInMeta(built.metafile, { cwd: ROOT })
   if (foreign.length) throw new Error(`前提不成立(儀器失效):探針打包進 repo 以外的 node_modules 檔 ${foreign.length} 個(例 ${foreign.slice(0, 3).join('、')})`)
   // import() 只准字面字串(scripts/.gate-bundles/README.md)
-  const mod = mutate === 'fragment' ? await import('../.gate-bundles/slot-content-false-probe-fragment-mutant.mjs') : mutate === 'field' ? await import('../.gate-bundles/slot-content-false-probe-field-mutant.mjs') : mutate === 'count' ? await import('../.gate-bundles/slot-content-false-probe-count-mutant.mjs') : mutate ? await import('../.gate-bundles/slot-content-false-probe-mutant.mjs') : await import('../.gate-bundles/slot-content-false-probe.mjs')
+  const mod = mutate === 'badge' ? await import('../.gate-bundles/slot-content-false-probe-badge-mutant.mjs') : mutate === 'fragment' ? await import('../.gate-bundles/slot-content-false-probe-fragment-mutant.mjs') : mutate === 'field' ? await import('../.gate-bundles/slot-content-false-probe-field-mutant.mjs') : mutate === 'count' ? await import('../.gate-bundles/slot-content-false-probe-count-mutant.mjs') : mutate ? await import('../.gate-bundles/slot-content-false-probe-mutant.mjs') : await import('../.gate-bundles/slot-content-false-probe.mjs')
   if (!mod.out || !Array.isArray(mod.out.cases)) throw new Error('探針沒有輸出(儀器失效)')
   return JSON.parse(JSON.stringify(mod.out))
 }
@@ -429,10 +437,10 @@ if (isMain || process.env.NODE_TEST_CONTEXT) {
   test('(A) 對照組:hasSlotContent 改回 != null 時 badge / 字 / 插槽格逐一紅', async () => {
     const out = await measure({ mutate: true })
     const red = new Set(caseProblems(out).map((p) => p.name))
-    for (const name of ['Button badge', 'Chip badge', 'Tabs badge', 'Tabs inlineAction', 'SegmentedControl badge', 'DataTableCellContent description', 'Notice endContent(× 前的分隔線)', 'ChromeHeader tabsSlot', 'SurfaceHeader actions(有 ×,分隔線)', 'AppShell 右側面板標頭 actions', '行事曆來源列 actions', 'Checkbox label', 'Switch label', 'RadioGroup label', 'MenuItem tag(帶說明的列)', 'DropdownMenuItem badge', 'DropdownMenuItem tag', 'SelectMenu footer', 'AgentPanel 思考過程 currentStep', 'AppShell agent', 'AppShell 右側面板 footer']) {
+    for (const name of ['Button badge', 'Chip badge', 'Tabs badge', 'Tabs inlineAction', 'SegmentedControl badge', 'DataTableCellContent description', 'Notice endContent(× 前的分隔線)', 'ChromeHeader tabsSlot', 'SurfaceHeader actions(有 ×,分隔線)', 'AppShell 右側面板標頭 actions', '行事曆來源列 actions', 'Checkbox label', 'Switch label', 'RadioGroup label', 'MenuItem tag(帶說明的列)', 'DropdownMenuItem tag', 'SelectMenu footer', 'AgentPanel 思考過程 currentStep', 'AppShell agent', 'AppShell 右側面板 footer']) {
       assert.ok(red.has(name), `對照組沒紅:${name}(量具看不到差別)`)
     }
-    // FileUpload 那一格不經 hasSlotContent(isRenderableNode 先排掉),突變後仍綠;沒有說明 / 行尾操作的 MenuItem tag 不組行尾容器,突變後也不變(帶說明的那一格會紅)
+    // FileUpload 那一格不經 hasSlotContent(isRenderableNode 先排掉),突變後仍綠;選單項的 badge 先把 0、空字串與 false 收成沒有(下面 'badge' 那一組對照);沒有說明 / 行尾操作的 MenuItem tag 不組行尾容器,突變後也不變(帶說明的那一格會紅)
     assert.ok(!red.has('FileUpload fileActions 回 false'), 'FileUpload 那一格不該受 hasSlotContent 突變影響')
   })
 
@@ -455,6 +463,11 @@ if (isMain || process.env.NODE_TEST_CONTEXT) {
     const expected = out.cases.map((c) => c.name).filter((name) => /^(ProfileCard |Select |停用空值 (Input|Textarea|Select|DatePicker\.Range\(只有))/.test(name))
     assert.equal(expected.length, 19, `ProfileCard / Select / 停用空值的格數 ${expected.length}(應 19)`)
     assert.deepEqual(caseProblems(out).map((p) => p.name), expected)
+  })
+
+  test('(A) 對照組:選單項的 badge 把 0 與空字串當有東西時,那兩格紅、其他格不變', async () => {
+    const out = await measure({ mutate: 'badge' })
+    assert.deepEqual(caseProblems(out).map((p) => p.name), ['DropdownMenuItem badge 0', 'DropdownMenuItem badge 空字串'])
   })
 
   test('(B) DS 原始碼的 ReactNode 位置都排掉 false(型別掃描)', () => {

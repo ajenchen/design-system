@@ -28,7 +28,7 @@ import * as React from 'react'
 import { getCursorMover } from '@/design-system/hooks/use-input-modality'
 import { Tooltip, TooltipContent, TooltipTrigger, markFocusAsHover } from '@/design-system/components/Tooltip/tooltip'
 
-const blockDisabledSelect = (e: React.MouseEvent) => { e.preventDefault() }
+export const blockDisabledSelect = (e: React.MouseEvent) => { e.preventDefault() }
 const focusFromHoverIsHover = (e: React.FocusEvent<HTMLElement>) => { if (getCursorMover() === 'pointer') markFocusAsHover(e) }
 /** consumer 自己傳的、會被停用原因用到的三個屬性(要接起來,不能被蓋掉)。 */
 interface DisabledReasonConsumerProps {

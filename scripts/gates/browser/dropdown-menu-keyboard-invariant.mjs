@@ -3,17 +3,20 @@
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「子選單 → 只關這一層、焦點回上一層打開它的那一項(與 `←` 同效果)」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「**收起全部層(含子選單),焦點從開啟選單的那顆鈕往下 / 往上走一站** —— 效果等於在觸發鈕上按 `Tab` / `Shift+Tab`。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「`Escape` 或選了項目 → 回觸發鈕;點外面 → 留在點的地方」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「列高、留白、整列寬與停用時按了不做事都跟一般項目一樣,不論那個元素原本怎麼排字。」
  * @gate-contract
  *   保證: 選單開著時真按鍵的結果符合待辦總帳 B10 / B11 —— 子選單 Esc 每按一次只少一層、焦點回上一層打開它的那一項;
  *         按 Tab / Shift+Tab 收起全部層、焦點落在「選單關著時在觸發鈕上按同一鍵」的落點;AI 浮鈕選單只有 Esc 把焦點還給浮鈕、點外面不搶;
  *         開關外觀的項目(indicator="switch",2026-11-27 H41)整列 = menuitemcheckbox + aria-checked、列尾開關只是畫面(不可聚焦、移出無障礙樹、在列尾),
- *         點字 / 空白鍵 / Enter 都整列切換且選單不關
+ *         點字 / 空白鍵 / Enter 都整列切換且選單不關;選單項是使用端的元素(`asChild`:連結、按鈕、自己畫字的元件、字是函式的 router Link)時,列的位置、寬、高、字的起點
+ *         與滑鼠滑過的樣子跟一般項目一樣,停用時 Enter、空白鍵、點擊都不跑元素自己的 onClick
  *   紅: --selftest 以 capture 監聽把 Radix 舊行為造回來(Tab 被吞、Esc 一次全關、點外面後搶回浮鈕),每個情境(E / R / L / Q / T / S / C1 / C2 / F1–F3)都必須判紅;
  *       R 另有修前實跑(2026-12-06,BL-233 升版回歸 D1;同一段送鍵邏輯的探針,建置 = 新鎖檔 dismissable-layer 1.2.2、DS 還沒接
  *       routeEscapeToTopLayer 的 398f16c1):6 輪 6 輪剩 0 層、焦點「更多動作」;修後同一支探針 6 輪 0 輪錯;
  *       L 的對照組在 Radix 各層聽完之後、DS 的保險之前攔下 Esc(只拿掉 DS 的保險)必須判紅;另有修前實跑(2026-12-07,
  *       建置 = 新鎖檔、DS 還沒有 recoverUnhandledEscape 的 edc64ebd):6 輪 6 輪判紅(剩 1 層、焦點「移動到」),修後 6 輪 0 輪錯;
  *       W1 把開關改回可聚焦且在無障礙樹裡(= Switch 自己接點擊的舊寫法)、W2 點了列就送 Esc(= 選了就關)、W3 吞掉整列上的空白鍵 / Enter,三格都必須判紅;
+ *       O1 / O2 的對照組改的是 DS 原始碼(OWN_MUTANTS,一次一個根因),每一個都必須剛好紅它負責的那幾列、其他列照樣綠;
  *       story 開不起來或層數 / 焦點量不到 = INSTRUMENT-FAIL,不算通過也不算對照組抓到
  *   綠: 沒弄壞時必須綠;「下一站」的正確答案由瀏覽器在選單關著時實按一次得出(不由本閘自算),每個情境重開 story,
  *       層數與焦點身分以 waitForFunction 逐影格等到再判,判定式是純函式(判定表 scripts/tests/gates/browser/test-dropdown-menu-keyboard-invariant.mjs,含量不到那幾格)
@@ -54,6 +57,10 @@
  *   CH1 Chip 展示「單選:放不下時的選單」:溢出選單每一項是 menuitem、沒有 menuitemcheckbox 與勾選框,剛好一項帶選中底色(量算繪背景色)= 目前那一類
  *       (item-anatomy.spec.md 規則 B;2026-11-27 前單選也畫勾選項 —— 對照組把角色改回 menuitemcheckbox 必紅)
  *   CH2 同一則選「工程筆記」→ 選單關、那一顆 chip 選中(對照組吞掉選單項點擊必紅)
+ *   O1 選單項是使用端的元素(0.1.0-beta.168;0.1.0-beta.167 的樣子不能掉):同一個選單裡放一列一般項目當答案,連結、按鈕、自己畫字的連結 / 按鈕、字是函式、Fragment 各一列,
+ *      每一列的 role、字、左緣、寬、高、字的起點,以及「鍵盤打開選單、滑鼠滑過」時的底色與框都要跟一般項目一樣(judgeOwnElementRow)。不用 story:DS 原始碼直接打包進空白頁(ds-source-harness)
+ *   O2 停用而且有原因的按鈕(按鈕自己有 onClick):停在它上面按 Enter、空白鍵、再用滑鼠點 → onClick 一次都沒跑、選單還開著;
+ *      旁邊沒停用的同一種按鈕按 Enter 一定要跑到(跑不到 = 沒有眼睛,儀器失效)(judgeDisabledOwnElement)
  * 對照組(--selftest):在頁面上掛 capture 監聽把舊行為造回來 ——
  *   Tab 被吞(= Radix 擋 Tab)、Esc 改成「點外面」(= 一次全關)、浮鈕選單**卸載後**下一個 macrotask 把焦點搶回浮鈕
  *   (= 舊 onCloseAutoFocus 的真實時序,不是閘自己睡完再 .focus())—— 每個情境都必須被判紅,儀器才算有效。
@@ -64,6 +71,7 @@
 import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { bundleDsHarness, compileDsCss, InstrumentError, mountHarness, mutantFor, replaceOnce } from '../../lib/ds-source-harness.mjs'
 
 // ── 純判定(scripts/tests/gates/browser/test-dropdown-menu-keyboard-invariant.mjs 用判定表測這幾支,含「沒量到」那幾格)──
 
@@ -149,6 +157,63 @@ export function judgeChipSinglePick({ openAfter, chipOnText, picked }) {
   if (unmeasured(openAfter) || unmeasured(picked)) return 'instrument'
   return openAfter === 0 && chipOnText === picked ? 'pass' : 'fail'
 }
+
+/**
+ * 選單項是使用端的元素(`asChild`):跟同一個選單裡的一般項目比,role、字、左緣、寬、高、字的起點都一樣(差 0.5px 以內),滑鼠滑過的底色與框也一樣。
+ * 一般項目自己量不到 → 沒有答案,'instrument';一般項目量到了、這一列卻不在 → 'fail'(元素接不到選單項的角色)。
+ */
+export function judgeOwnElementRow({ plain, row }) {
+  if (!plain || Object.values(plain).some(unmeasured)) return 'instrument'
+  if (!row) return 'fail'
+  return row.role === plain.role && row.text === plain.text && row.hover === plain.hover && ['left', 'width', 'height', 'textLeft', 'textTop'].every((k) => Math.abs(row[k] - plain[k]) <= 0.5) ? 'pass' : 'fail'
+}
+
+/** 停用的項目:元素自己的 onClick 一次都沒跑、選單還開著。沒停用的那一顆按 Enter 沒跑到 = 量具看不到 onClick,'instrument' */
+export function judgeDisabledOwnElement({ ranDisabled, openAfter, ranEnabled }) {
+  if (unmeasured(ranDisabled) || unmeasured(openAfter) || ranEnabled !== 1) return 'instrument'
+  return ranDisabled === 0 && openAfter === 1 ? 'pass' : 'fail'
+}
+
+// ── 選單項是使用端的元素(O1 / O2):DS 原始碼直接打包進空白頁 ──
+const OWN_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+// 產品常見的導覽元件:字由自己畫,傳進來的 children 不收
+const NavItem = React.forwardRef(({ button, label, children: _unused, ...props }, ref) => button ? <button ref={ref} type="button" {...props}>{label}</button> : <a ref={ref} href="#settings" {...props}>{label}</a>)
+// 跟 React Router 的 NavLink 一樣:字可以是函式
+const NavLink = React.forwardRef(({ children, ...props }, ref) => <a ref={ref} href="#settings" {...props}>{typeof children === 'function' ? children({ isActive: true }) : children}</a>)
+const ran = (name) => () => { window.__ran.push(name) }
+window.__ran = []
+const ROWS = [
+  ['一般項目', <DropdownMenuItem>設定</DropdownMenuItem>],
+  ['連結', <DropdownMenuItem asChild><a href="#settings">設定</a></DropdownMenuItem>],
+  ['按鈕', <DropdownMenuItem asChild><button type="button">設定</button></DropdownMenuItem>],
+  ['自己畫字的連結', <DropdownMenuItem asChild><NavItem label="設定" /></DropdownMenuItem>],
+  ['自己畫字的按鈕', <DropdownMenuItem asChild><NavItem button label="設定" /></DropdownMenuItem>],
+  ['字是函式', <DropdownMenuItem asChild><NavLink>{({ isActive }) => (isActive ? '設定' : '其他設定')}</NavLink></DropdownMenuItem>],
+  ['Fragment', <DropdownMenuItem asChild><>設定</></DropdownMenuItem>],
+  ['停用的按鈕', <DropdownMenuItem asChild disabled disabledReason="只有管理員能封存"><button type="button" onClick={ran('停用的按鈕')}>封存專案</button></DropdownMenuItem>],
+  ['可以按的按鈕', <DropdownMenuItem asChild><button type="button" onClick={ran('可以按的按鈕')}>複製專案連結給團隊成員</button></DropdownMenuItem>],
+]
+createRoot(document.getElementById('root')).render(<TooltipProvider><DropdownMenu>
+  <DropdownMenuTrigger asChild><button type="button" data-trigger>更多動作</button></DropdownMenuTrigger>
+  <DropdownMenuContent>{ROWS.map(([name, item]) => React.cloneElement(item, { key: name, 'data-row': name }))}</DropdownMenuContent>
+</DropdownMenu></TooltipProvider>)
+`
+const OWN_ROWS = ['連結', '按鈕', '自己畫字的連結', '自己畫字的按鈕', '字是函式', 'Fragment']
+const OWN_DISABLED = '停用的按鈕'
+const OWN_FILE = 'components/DropdownMenu/dropdown-menu-own-element.ts'
+/** 對照組:一次改回一個根因,該紅的剛好是 red 那幾列 */
+const OWN_MUTANTS = [
+  { id: '只補 block,不補整列寬與靠左', apply: (src) => replaceOnce(src, /'block w-full text-start'/, "'block'"), red: ['按鈕', '自己畫字的按鈕'] },
+  { id: '自己畫字的元件不補列的留白', apply: (src) => replaceOnce(src, /drawsItself\(own\) && \['px-\[var\(--item-px,var\(--field-px\)\)\]', ROW_TEXT_PADDING\[readingMode\]\[size\]\]/, 'false'), red: ['自己畫字的連結', '自己畫字的按鈕'] },
+  { id: '自己畫字的元件多帶一份鍵盤框', apply: (src) => replaceOnce(src, /ROW_TEXT_PADDING\[readingMode\]\[size\]\]/, "ROW_TEXT_PADDING[readingMode][size], 'focus-visible:focus-ring-inset']"), red: ['自己畫字的連結', '自己畫字的按鈕'] },
+  { id: '字是函式時當成一般內容', apply: (src) => replaceOnce(src, /typeof label === 'function'/, 'false'), red: ['字是函式'] },
+  { id: 'Fragment 也當選單項', apply: (src) => replaceOnce(src, / && children\.type !== React\.Fragment/, ''), red: ['Fragment'] },
+  { id: '停用時不擋元素自己的 onClick', apply: (src) => replaceOnce(src, /disabled \? \{ onClick: blockDisabledSelect \} : undefined/, 'undefined'), red: [OWN_DISABLED] },
+]
 
 // ── 瀏覽器量測 ──
 const isMain = isDirectRun(import.meta.url)
@@ -617,6 +682,59 @@ async function main() {
   })
 
   await browser.close(); await server.stop()
+
+  // O1 / O2:選單項是使用端的元素(另開一個瀏覽器,每種弄壞在同一頁重掛)
+  const ownBrowser = await launchBrowser(); const own = await ownBrowser.newPage({ viewport: { width: 1280, height: 800 } })
+  try {
+    const css = await compileDsCss({ root: REPO, extraSources: [OWN_HARNESS] })
+    for (const mutant of SELFTEST ? OWN_MUTANTS : [null]) {
+      const mutate = mutant && mutantFor(REPO, OWN_FILE, mutant.apply)
+      const code = await bundleDsHarness({ root: REPO, harness: OWN_HARNESS, harnessName: 'dropdown-menu-own-element-harness.tsx', mutate: mutate ?? undefined })
+      mutate?.assertApplied()
+      const mounted = await mountHarness(own, code, '[data-trigger]')
+      await own.addStyleTag({ content: css })
+      await own.locator('[data-trigger]').focus(); await own.keyboard.press('Enter')
+      const settled = await settleAfterInteraction(own, { frames: 10 })
+      const measured = await own.evaluate((names) => Object.fromEntries(names.map((name) => {
+        const el = document.querySelector(`[role="menu"] [data-row="${name}"]`)
+        if (!el) return [name, null]
+        const node = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode()
+        const range = document.createRange(); if (node) range.selectNodeContents(node)
+        const box = el.getBoundingClientRect(), text = node ? range.getBoundingClientRect() : null
+        return [name, { role: el.getAttribute('role'), text: el.textContent, left: box.left, width: box.width, height: box.height, textLeft: text ? text.left - box.left : null, textTop: text ? text.top - box.top : null }]
+      })), ['一般項目', ...OWN_ROWS])
+      // 滑過:選單是鍵盤打開的,滑鼠移到哪一列,那一列只換底色、不畫鍵盤框
+      for (const name of Object.keys(measured).filter((n) => measured[n])) {
+        const at = own.locator(`[role="menu"] [data-row="${name}"]`)
+        const box = await at.boundingBox()
+        await own.mouse.move(box.x + box.width - 20, box.y + box.height / 2, { steps: 3 })
+        await own.waitForFunction((n) => document.querySelector(`[role="menu"] [data-row="${n}"]`)?.hasAttribute('data-highlighted'), name, { timeout: 3000 }).catch(() => {})
+        measured[name].hover = await at.evaluate((el) => { const s = getComputedStyle(el); return `${el.hasAttribute('data-highlighted') ? '反白' : '沒反白'} 底 ${s.backgroundColor} 框 ${s.outlineStyle === 'none' ? '無' : `${s.outlineWidth} ${s.outlineStyle}`}` })
+      }
+      const note = mutant ? `(${mutant.id})` : ''
+      const show = (r) => (r ? `${r.role}「${r.text}」寬 ${r.width.toFixed(1)} 高 ${r.height.toFixed(1)} 字起點 ${r.textLeft?.toFixed(1)},${r.textTop?.toFixed(1)} 滑過 ${r.hover}` : '沒有這一列')
+      for (const name of OWN_ROWS) {
+        rec(`O1${note} ${name}:跟一般項目同一個樣子`, settled.ok ? judgeOwnElementRow({ plain: measured['一般項目'], row: measured[name] }) : 'instrument', `${show(measured[name])};一般項目 ${show(measured['一般項目'])}`, { sabotaged: mutant?.red.includes(name) })
+      }
+      const ranOf = (name) => own.evaluate((n) => window.__ran.filter((x) => x === n).length, name)
+      const row = (name) => own.locator(`[role="menu"] [data-row="${name}"]`)
+      await row(OWN_DISABLED).focus()
+      await own.keyboard.press('Enter'); await own.keyboard.press(' ')
+      if (await row(OWN_DISABLED).count()) await row(OWN_DISABLED).click({ force: true })
+      await settleAfterInteraction(own, { frames: 10 })
+      const ranDisabled = await ranOf(OWN_DISABLED), openAfter = await own.evaluate(() => document.querySelectorAll('[role="menu"][data-state="open"]').length)
+      if (!openAfter) await own.locator('[data-trigger]').click()
+      await row('可以按的按鈕').focus(); await own.keyboard.press('Enter')
+      const ranEnabled = await ranOf('可以按的按鈕')
+      rec(`O2${note} 停用的按鈕按 Enter、空白鍵、點擊都不做事`, judgeDisabledOwnElement({ ranDisabled, openAfter, ranEnabled }), `跑了 ${ranDisabled} 次、選單開著 ${openAfter} 層;沒停用的那一顆跑了 ${ranEnabled} 次`, { sabotaged: mutant?.red.includes(OWN_DISABLED) })
+      mounted.dispose()
+    }
+  } catch (error) {
+    if (!(error instanceof InstrumentError)) throw error
+    rec('O1 / O2', 'instrument', error.message)
+  }
+  await ownBrowser.close()
+
   if (instrumentFails.length) {
     console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrumentFails.length} 個情境沒量到 —— 不是產品裁決,但這次不能宣稱選單鍵盤正確${SELFTEST ? ',也不能宣稱對照組紅得對' : ''}:`)
     for (const f of instrumentFails) console.log(`  · 情境 ${f.scenario}:${f.detail}`)
