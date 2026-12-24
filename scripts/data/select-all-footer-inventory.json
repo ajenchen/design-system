@@ -1,8 +1,8 @@
 {
   "note": "select-all-footer-invariant 的覆蓋清單:每則 story 開到幾個帶全選 footer 的面板。只准由本閘 --write-inventory 全掃重寫;少量就紅。",
   "generatedBy": "node scripts/gates/browser/select-all-footer-invariant.mjs --write-inventory",
-  "storyCount": 38,
-  "footerCount": 92,
+  "storyCount": 40,
+  "footerCount": 100,
   "stories": {
     "design-system-components-combobox-展示--field-keys-contract": 2,
     "design-system-components-combobox-展示--groups-and-min-width": 1,
