@@ -568,7 +568,7 @@ async function checkComponentNames(page, canvas) {
   }, keep)
   await instrumentStep('讀不到畫布圖片的 React 屬性', redrawn(true).then((missing) => { if (missing !== 0) throw Error(`${missing} 張`) }))
   await pick('list', buttons[0].rect)
-  const label = page.locator('.ds-devmode-root .path [data-ds-component]')
+  const label = page.locator('.ds-devmode-root .layers > .fact:not(.parts) [data-ds-component]')
   await addonStep('面板沒有顯示元件名稱', label.first().waitFor({ timeout: STEP_TIMEOUT_MS }))
   const shown = await label.first().getAttribute('data-ds-component')
   if (shown !== 'Button') throw new AddonStepError(`面板應顯示 Button，實得 ${shown}`)
@@ -657,16 +657,16 @@ async function checkWaiting(origin) {
         await page.locator(DEVMODE_TOGGLE).click()
         await target.click()
         const panel = page.locator('.ds-devmode-root')
-        await addonStep('元件名稱還沒到時，尺寸也沒有出現', panel.locator('.path .dims').waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await addonStep('元件名稱還沒到時，尺寸也沒有出現', panel.locator('.dims').waitFor({ timeout: STEP_TIMEOUT_MS }))
         await page.clock.runFor(500)
-        const note = panel.locator('.path [role="status"]')
+        const note = panel.locator('.layers [role="status"]')
         const says = (text) => addonStep(`沒有顯示「${text}」`, note.filter({ hasText: text }).waitFor({ timeout: STEP_TIMEOUT_MS }))
         await says('正在載入設計系統元件名稱…')
         await page.clock.runFor(10000)
         await says('載入較久')
         release()
         await page.clock.resume()
-        await addonStep('名稱到齊後沒有顯示，或提示仍留著', panel.locator('.path [data-ds-component="Button"]').first().waitFor({ timeout: STEP_TIMEOUT_MS }).then(() => note.waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS })))
+        await addonStep('名稱到齊後沒有顯示，或提示仍留著', panel.locator('.layers > .fact:not(.parts) [data-ds-component="Button"]').first().waitFor({ timeout: STEP_TIMEOUT_MS }).then(() => note.waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS })))
       } finally {
         await browser.close()
       }
@@ -674,55 +674,70 @@ async function checkWaiting(origin) {
   ])
 }
 
-/** 元件和圖示的名稱比面板晚到。第一次選取時，從選到、出現等待提示到名稱到齊，下面的內容一次都不能移，標題區每一刻都要對齊。 */
+/** 元件和圖示的名稱比面板晚到。第一次選取時，從選到、出現等待提示到名稱到齊，下面的內容一次都不能移，標題區每一刻都要對齊。
+ * rows 是名稱到齊後「元件」「圖示來源」的值，寫開頭的字。 */
+const FIELD_STORY = 'design-system-components-combobox-展示--remote-search-hint'
 const LATE_NAMES = [
-  // 行內「更多」的位置和舊名都長，預設寬度放不下一行，名稱到了也不能折成兩行。
-  { story: 'design-system-patterns-item-anatomy--inline-action-open-triggers', pick: '[data-probe="menu"] svg', title: '圖示', named: '[title*="lucide-react"]' },
-  // 設計系統自己畫的圖示沒有套件名稱，留的位置也不能收掉。
-  { story: 'design-system-components-alert-展示--fixed', pick: 'svg', title: '圖示', named: '[data-ds-component^="Status"]' },
-  // 面板在下方時，名稱接在標題後面，要跟標題同一條中線。
-  { side: 'bottom', story: 'design-system-components-button-展示--icon-only', pick: 'svg.lucide-trash', title: '圖示', named: '[title*="lucide-react"]' },
-  // 自己畫的圖示，只有名稱晚到那一次在標題下面多一行。線條清單不能跟著換位置。
-  { side: 'bottom', story: 'design-system-components-alert-展示--fixed', pick: 'svg', title: '圖示', named: '[data-ds-component^="Status"]' },
-  // 其他圖層的名稱接在標題後方，等待提示先放在那裡。子層排成兩排，名稱到了清單不能變高，「子層」要對第一排。
-  { story: 'design-system-components-combobox-展示--remote-search-hint', pick: '[data-field-mode]', title: '欄位', named: '.part-list [data-ds-component]' },
-  // 窄面板的標題一行放不下。有名稱不能多折一行，不是元件也不能少一行。
-  { width: 320, story: 'design-system-components-combobox-展示--remote-search-hint', pick: '[data-field-mode]', title: '欄位', named: '.path [data-ds-component]' },
-  { width: 320, story: 'design-system-components-datatable-展示--with-bulk-actions', pick: '[role="cell"]:nth-child(3)', title: '儲存格' },
-  // 面板在下方時標題和子層並排。等待提示和名稱長短不同，不能把旁邊的四個子層擠成兩行。點兩顆頭像中間的空白，選到整排。
-  { side: 'bottom', story: 'design-system-components-avatar-展示--modes', pick: 'div:has(> :nth-child(4):last-child)', at: { x: 56, y: 30 }, title: '水平排列' },
+  // 位置和舊名都長，名稱到了不能多折一行。
+  { story: 'design-system-patterns-item-anatomy--inline-action-open-triggers', pick: '[data-probe="menu"] svg', title: '圖示', rows: ['ItemInlineActionButton 內', 'lucide-react舊名'] },
+  { side: 'bottom', story: 'design-system-components-button-展示--icon-only', pick: 'svg.lucide-trash', title: '圖示', rows: ['Button 內', 'lucide-react舊名'], compare: 'button' },
+  // 設計系統自己畫的圖示不在套件裡，這一列一開始就在，名稱到了才寫明。
+  { side: 'bottom', story: 'design-system-components-alert-展示--fixed', pick: 'svg', title: '圖示', rows: ['Status', '不在 lucide-react 裡'] },
+  // 前兩個子層並排剛好放得下，補上元件名稱就放不下。名稱到了不能多折一行。
+  { story: FIELD_STORY, pick: '[data-field-mode]', title: '欄位', rows: ['Combobox'] },
+  { width: 320, story: FIELD_STORY, pick: '[data-field-mode]', title: '欄位', rows: ['Combobox'] },
+  // 不是元件的圖層最後沒有名稱，也不能少一列。
+  { story: FIELD_STORY, pick: 'div:has(> div > [data-field-mode])', at: { x: 40, y: 4 }, title: '容器', rows: ['無'] },
+  // 四個子層都有名稱。點兩顆頭像中間的空白，選到整排。
+  { side: 'bottom', story: 'design-system-components-avatar-展示--modes', pick: 'div:has(> :nth-child(4):last-child)', at: { x: 56, y: 30 }, title: '水平排列', rows: ['無'] },
 ]
-/** 標題區是一塊：每一行離上一行的字 8 px（間距規格「標題塊」），說明和名稱從標題的字開始，「子層」對第一排標籤。面板在下方時都排在同一條中線。 */
-const headerProblems = (page, side) => page.evaluate((side) => {
-  const box = (selector) => document.querySelector(`.ds-devmode-root .layers > ${selector}`)?.getBoundingClientRect()
-  const middle = (rect) => (rect.top + rect.bottom) / 2
-  const [title, path, below, name, parts, label, first] = ['.path strong', '.path', '.origin', '.origin > *', '.parts', '.parts > .note', '.parts button'].map(box)
-  return [
-    ...(side === 'right'
-      ? [
-          below && ['標題到下一行', below.top - path.bottom, 8],
-          name && ['下一行和標題的左緣相差', name.left - title.left, 0],
-          parts && ['子層到上一行', parts.top - (below ?? path).bottom, 8],
-        ]
-      : [
-          name && ['名稱和標題的中線相差', middle(name) - middle(title), 0],
-          // 標題後面接了名稱，子層就自成一行。
-          parts && (below ? ['子層到上一行', parts.top - path.bottom, 8] : ['子層和標題的中線相差', middle(first) - middle(title), 0]),
-        ]),
-    parts && ['「子層」和第一排標籤的中線相差', middle(label) - middle(first), 0],
-  ].filter((row) => row && Math.abs(row[1] - row[2]) > 0.6).map(([what, now, want]) => `${what} ${now.toFixed(1)} px，應該是 ${want} px`)
-}, side)
+/** 標題區的規則，面板在右側和下方都一樣。第一行只有標題，最右邊是「父層」「階層」。往下每一列都是標籤和值：標籤對著值的第一行，
+ * 值從同一條線開始，列和列之間是面板原有的那種線。整個元素的尺寸在下面第一個段落標題的最右邊。 */
+const readHeader = (page, whole) => page.evaluate((whole) => {
+  const root = document.querySelector('.ds-devmode-root'), panel = root.getBoundingClientRect()
+  const all = (selector) => [...root.querySelectorAll(selector)]
+  const rect = (el) => el.getBoundingClientRect()
+  const middle = (el) => (rect(el).top + rect(el).bottom) / 2
+  const line = (el, side) => {
+    const style = getComputedStyle(el), { left, width } = rect(el)
+    return [style[`border${side}Width`], style[`border${side}Style`], style[`border${side}Color`], Math.round(left - panel.left), Math.round(root.clientWidth - width)].join(' ')
+  }
+  const title = root.querySelector('.path strong'), path = rect(title.parentElement), buttons = all('.path button')
+  const rows = all('.layers > .fact, [data-ds-spacing] > .fact'), head = root.querySelector('section .head'), size = head.querySelector('.dims')
+  const lines = [line(root.querySelector('.bar'), 'Bottom'), ...rows.map((row) => row.previousElementSibling ? line(row, 'Top') : line(row.parentElement.previousElementSibling, 'Bottom')), line(rows.at(-1).parentElement, 'Bottom')]
+  // 面板在下方時，下面分成三欄，另外兩欄有自己的起點。
+  const values = [...all('.fact > :last-child'), ...(panel.width < 850 ? all('.val') : [])].map((value) => rect(value).left)
+  const cut = all('.dims, .fact > div:not(.part-list) *' + (whole ? ', .path strong' : '')).filter((el) => el.scrollWidth > el.clientWidth + 1 || rect(el).right > path.right + 0.6)
+  return {
+    start: (values[0] - panel.left).toFixed(1),
+    size: size?.textContent,
+    problems: [
+      ...(buttons.length ? [['「階層」離第一行的右緣', path.right - rect(buttons.at(-1)).right, 0]] : []),
+      ...buttons.map((button) => ['「父層」「階層」和標題的中線相差', middle(button) - middle(title), 0]),
+      ...rows.map((row) => {
+        const [label, value] = row.children
+        return [`「${label.textContent}」和值的第一行，中線相差`, middle(label.firstElementChild ?? label) - middle(value.firstElementChild ?? value), 0]
+      }),
+      ...rows.map((row) => [`「${row.firstElementChild.textContent}」和標題的左緣相差`, rect(row.firstElementChild).left - path.left, 0]),
+      ...values.map((left) => ['每一列的值，左緣相差', left - values[0], 0]),
+      ...(size ? [['尺寸離段落標題的右緣', rect(head).right - rect(size).right, 0]] : []),
+    ].filter(([, now, want]) => Math.abs(now - want) > 0.6).map(([what, now, want]) => `${what} ${now.toFixed(1)} px，應該是 ${want} px`)
+      .concat(new Set(lines).size > 1 ? [`列和列之間的線和工具列下方的不一樣：${lines.join('、')}`] : [])
+      .concat(cut.map((el) => `「${el.textContent}」被截短`)),
+  }
+}, whole)
 async function checkLateNames(origin) {
   const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查晚到的名稱。' })
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
-    const wrong = []
-    for (const { side = 'right', width, story, pick, at, title, named } of LATE_NAMES) {
+    const wrong = [], starts = {}
+    for (const { side = 'right', width, story, pick, at, title, rows, compare } of LATE_NAMES) {
       if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
       await page.goto(`${origin}/?path=/story/${encodeURIComponent(story)}&panel=${side}`)
       if (width) await page.addStyleTag({ content: `.ds-devmode-root {width:${width}px !important}` })
-      const layer = page.frameLocator('#storybook-preview-iframe').locator(`#storybook-root ${pick}`).first()
+      const preview = page.frameLocator('#storybook-preview-iframe').locator('#storybook-root'), layer = preview.locator(pick).first()
       await instrumentStep(`「${story}」沒有「${pick}」`, layer.waitFor({ timeout: STEP_TIMEOUT_MS }))
+      const box = await layer.evaluate((el) => { const { width, height } = el.getBoundingClientRect(); return [width, height].map((n) => Number(n.toFixed(2))).join(' × ') })
       let release
       const gate = new Promise((resolve) => (release = resolve))
       const files = /\/assets\/.*\.js/
@@ -733,26 +748,45 @@ async function checkLateNames(origin) {
       await instrumentStep(`「${story}」沒有選到「${title}」`, panel.locator('.path strong').filter({ hasText: new RegExp('^' + title) }).waitFor({ timeout: STEP_TIMEOUT_MS }))
       // 每次畫面更新都看一次，移過去又移回來也算。
       await page.evaluate(() => {
-        const seen = (window.tops = [])
+        const seen = (window.tops = {})
         const look = () => {
-          const top = document.querySelector('.ds-devmode-root .layers')?.nextElementSibling?.getBoundingClientRect().top.toFixed(1)
-          if (top && seen.at(-1) !== top) seen.push(top)
+          for (const part of ['.parts', '[data-ds-spacing]', '.grid']) {
+            const top = document.querySelector(`.ds-devmode-root ${part}`)?.getBoundingClientRect().top.toFixed(1)
+            if (top && seen[part]?.at(-1) !== top) (seen[part] ??= []).push(top)
+          }
           requestAnimationFrame(look)
         }
         look()
       })
-      const where = `面板在${side === 'right' ? '右側' : '下方'}${width ? ` ${width} px` : ''}，「${story}」`
-      const layout = async (when) => { for (const problem of await headerProblems(page, side)) wrong.push(`${where}${when}${problem}`) }
+      const place = `面板在${side === 'right' ? '右側' : '下方'}${width ? ` ${width} px` : ''}`, where = `${place}，「${story}」`
+      const layout = async (when) => {
+        const { problems, start, size } = await readHeader(page, !width)
+        ;(starts[place] ??= new Set()).add(start)
+        for (const problem of new Set(problems)) wrong.push(`${where}${when}${problem}`)
+        if (size !== `整個元素的尺寸 ${box} px`) wrong.push(`${where}${when}第一個段落標題右邊是「${size ?? ''}」，應該是「整個元素的尺寸 ${box} px」`)
+      }
+      const steady = async (what) => {
+        const tops = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(window.tops)))))
+        if (!tops['.grid']) throw new InstrumentStepError(`「${story}」的面板沒有內容可以量`)
+        for (const all of Object.values(tops)) if (all.length > 1) wrong.push(`${where}${what}，下面的內容移到 ${all.join(' → ')} px`)
+      }
       const note = panel.locator('.layers [role="status"]')
       await addonStep(`「${story}」選到「${title}」後沒有說明名稱還在載入`, note.filter({ hasText: '正在載入設計系統元件名稱…' }).waitFor({ timeout: STEP_TIMEOUT_MS }))
       await layout('等名稱時')
       release()
       await addonStep(`「${story}」的名稱到齊後仍說明正在載入`, note.waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS }))
-      if (named) await addonStep(`「${story}」的名稱到齊後沒有寫出來`, panel.locator('.layers').locator(named).first().waitFor({ timeout: STEP_TIMEOUT_MS }))
-      const tops = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(window.tops)))))
-      if (!tops.length) throw new InstrumentStepError(`「${story}」的面板沒有內容可以量`)
-      if (tops.length > 1) wrong.push(`${where}下面的內容移到 ${tops.join(' → ')} px`)
+      const said = await panel.locator('.layers > .fact:not(.parts) > :last-child').allTextContents()
+      if (said.length !== rows.length || rows.some((text, i) => !said[i].startsWith(text))) wrong.push(`${where}名稱到齊後寫「${said.join('」「')}」，應該是「${rows.join('」「')}」`)
+      await steady('等名稱到齊時')
       await layout('名稱到齊後')
+      if (compare) {
+        await preview.locator(compare).last().hover()
+        await addonStep(`「${story}」移到另一個元件後沒有寫出兩者的距離`, panel.locator('.measure').waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await steady('和另一個元件比較時')
+        await layer.hover()
+        await addonStep(`「${story}」移回來後仍寫著和另一個元件的距離`, panel.locator('.measure').waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS }))
+      }
+      const drop = () => panel.locator('.parts').evaluate((el) => (el.getBoundingClientRect().top - el.closest('.layers').getBoundingClientRect().top).toFixed(1))
       if (title === '圖示') {
         // 圖示是一個整體。內部線條只在 DOM 模式列出，那裡看的是頁面怎麼組成。
         const lines = panel.locator('.part-list button')
@@ -760,31 +794,36 @@ async function checkLateNames(origin) {
         await panel.getByRole('button', { name: 'DOM', exact: true }).click()
         await addonStep(`「${story}」切到 DOM 後沒有列出圖示裡的線條`, lines.first().waitFor({ timeout: STEP_TIMEOUT_MS }))
         await layout('切到 DOM 後')
+        // 階層從按鈕下方展開。收起、換選再回來，線條清單仍在原處。
+        const before = await drop()
+        await panel.getByRole('button', { name: /^階層/ }).press('Enter')
+        await addonStep(`「${story}」按 Enter 沒有展開階層`, panel.locator('.title-block .trail').waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await page.keyboard.press('Escape')
         if (side === 'bottom') {
-          const drop = () => panel.locator('.layers').evaluate((el) => (el.querySelector('.parts').getBoundingClientRect().top - el.querySelector('.path').getBoundingClientRect().top).toFixed(1))
-          const drops = [await drop()]
-          await panel.getByRole('button', { name: /^階層/ }).press('Enter')
-          await addonStep(`「${story}」按 Enter 沒有展開階層`, panel.locator('.trail').waitFor({ timeout: STEP_TIMEOUT_MS }))
-          drops.push(await drop())
-          await page.keyboard.press('Escape')
           const heading = panel.locator('.path strong')
           for (const [key, wanted] of [['ArrowUp', false], ['ArrowDown', true]]) {
             await page.keyboard.press(key)
             await addonStep(`「${story}」按 ${key} 沒有換到${wanted ? '圖示' : '上層'}`, heading.filter({ [wanted ? 'hasText' : 'hasNotText']: /^<svg>/ }).waitFor({ timeout: STEP_TIMEOUT_MS }))
           }
-          drops.push(await drop())
-          if (new Set(drops).size > 1) wrong.push(`${where}線條清單剛列出、展開階層、換選再回來，離標題 ${drops.join('、')} px`)
         }
-      } else if (named) {
-        // 標題和名稱放不下會截短。展開階層看得到全名，鍵盤也到得了。
+        const after = await drop()
+        if (after !== before) wrong.push(`${where}收起階層、換選再回來，線條清單離面板上緣從 ${before} 變成 ${after} px`)
+      } else if (title === '欄位') {
+        // 標題放不下會截短。展開階層看得到全名，鍵盤也到得了。
         await panel.getByRole('button', { name: /^階層/ }).press('Enter')
         const row = panel.locator('.trail [aria-current]')
         await addonStep(`「${story}」按 Enter 沒有展開階層`, row.waitFor({ timeout: STEP_TIMEOUT_MS }))
         const cut = await row.locator(':scope > *').evaluateAll((all) => all.filter((el) => el.clientWidth && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent))
         if (cut.length) wrong.push(`${where}階層裡的「${cut.join('」「')}」被截短`)
+        // Code 沒有盒模型，尺寸仍在同一個位置。
+        await panel.getByRole('button', { name: 'Code', exact: true }).click()
+        await addonStep(`「${story}」切到 Code 後沒有 CSS`, panel.locator('pre').first().waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await layout('切到 Code 後')
+        await panel.getByRole('button', { name: 'List', exact: true }).click()
       }
       await page.unroute(files)
     }
+    for (const [place, all] of Object.entries(starts)) if (all.size > 1) wrong.push(`${place}換選時，值的左緣會左右移：${[...all].join('、')} px`)
     if (wrong.length) throw new AddonStepError(wrong.join('；'))
   } finally {
     await browser.close()
