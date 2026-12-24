@@ -3734,7 +3734,7 @@ function DataTableInner<TData extends RowData>(
     // 整張表藏起來時每一列都量到 0:當成真的 0,再打開時上方的列一列列「長回來」,直向位置就被補償推走 —— 沿用藏之前的高(2026-12-24)
     measureElement: (el, entry, instance) => {
       const size = measureElement(el, entry, instance)
-      if (size > 0) return size
+      if (size > 0 || (instance.scrollElement?.clientWidth ?? 0) > 0) return size
       const index = instance.indexFromElement(el)
       return instance.itemSizeCache.get(instance.options.getItemKey(index)) ?? instance.options.estimateSize(index)
     },
