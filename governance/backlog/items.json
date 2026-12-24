@@ -48526,7 +48526,7 @@
       "id": "BL-931",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "title": "欄位內搜尋、只選一顆、欄位又很窄時,看不到自己打的字",
       "rootCause": "single-tag-has-no-minimum-width-to-yield-to-typing",
@@ -48534,13 +48534,19 @@
         "block": "quality",
         "component": "quality-design"
       },
-      "orderReason": "排 0.1.0-beta.168。①:欄位約 122px、只選一顆時,打的字被標籤擠出欄位看不到;照現有規格就知道怎麼修,不往後排",
-      "suggestion": "先訂標籤最窄多寬,再讓只有一顆時照多顆的規則讓位給打的字;人員選擇、附件列、表格格子共用同一層,一起看",
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-23 派工:使用者看得到、照現有規格就知道怎麼修的錯不往後排)。①:欄寬約 122px 時,打字的位置被標籤擠出欄位,看不到自己打的字",
+      "suggestion": "只有一顆時照多顆的規則讓位:還沒打字時標籤留著,放不下就自己縮、讓出插入點;打的字和標籤一起放不下,標籤收成「+1」,字刪光就回來。不必另訂標籤最窄多寬",
       "evidence": [
         "多顆時照「打的字的寬 + 插入點」留位,放不下的收成 +N;只有一顆時不走這條",
-        "2 則範例在 122px 重現(「可搜尋」與欄位內搜尋的量測範例);0.1.0-beta.167 寫法相同,沒有在那一版上實測"
+        "2 則範例在 122px 重現(「可搜尋」與欄位內搜尋的量測範例);0.1.0-beta.167 實測也一樣:122px 打「設計」看不到",
+        "修前(39f4f5f28,「搜尋」範例只留一個標籤):欄寬 122px 時標籤 81px 佔滿整列、輸入框 0px;160px 時打 7 個字母要 49px、只露出 25px",
+        "同一個原因還有更嚴重的:輸入框寬 0 時用注音輸入法打「高雄辦」,值變成「辦雄高」、插入點停在最前面、倒退鍵刪不掉(瀏覽器模擬組字實測,122px);修後順序對、刪得掉",
+        "修後:122px 打一個字露出 44px、標籤收成「+1」,字刪光標籤回來;還沒打字時標籤 73px、插入點看得見;標籤和打的字一起放得下時(這個標籤是 200px)兩者的寬都跟修前相同",
+        "tag-overflow-room-invariant「只有一顆也讓位」量三步(沒打字、打一個字、字刪光):修前的建置跑會紅,--selftest (6) 把搜尋框要的寬拿掉也紅",
+        "人員欄位頭像堆疊只有 1 位時讓位的是名字、頭像留著,所以在那裡明講可見數是 1;不寫的話打長字時頭像會換成同樣大的「+1」,什麼也沒讓出來(122px 實測)"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-932",
@@ -49099,7 +49105,7 @@
       "id": "BL-958",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "title": "並存的對話框開著時,旁邊那一區的下拉清單捲不動",
       "rootCause": "coexist-scroll-lock-blocks-portaled-list",
@@ -49107,19 +49113,22 @@
         "block": "quality",
         "component": "quality-classes"
       },
-      "orderReason": "排 0.1.0-beta.168。①:並存的對話框開著時,旁邊下拉的選項超過一頁就選不到後面的;照現有規格就知道怎麼修,不往後排",
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-23 派工;使用者 2026-12-23 授權照建議)。①:選項超過一頁就選不到後面的",
       "suggestion": "讓並存的捲動鎖把旁邊那一區開出來的浮層也算進去;修好後拿掉 dialog.spec.md「並存」裡寫明的限制",
       "evidence": [
         "瀏覽器實測(40 個選項):對話框開著時滾四格,清單捲了 0;對話框沒開時同一份清單捲了 400",
-        "所以規格寫的限制還在,這一版規格不改"
+        "所以規格寫的限制還在,這一版規格不改",
+        "修後:滾四格捲 400、手指拖得動;旁邊那一區能開的 12 種清單都量過(含可搜尋的、按鈕開的、面板裡再開的)。dialog-coexist-scroll-lock-invariant 多四格,兩種改壞都紅",
+        "dialog.spec.md「並存」寫的限制拿掉了"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-959",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "title": "「取消全選」會連停用而已選的選項一起清掉",
       "rootCause": "deselect-all-clears-disabled-selected",
@@ -49127,33 +49136,40 @@
         "block": "quality",
         "component": "quality-classes"
       },
-      "orderReason": "排 0.1.0-beta.168。①:「取消全選」把停用、不能點掉的已選選項一起清掉;跟全選不會選到停用的不對稱;照現有規格就知道怎麼修,不往後排",
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-23 派工;使用者 2026-12-23 授權照建議)。①:系統固定勾著、不能點掉的成員會不見",
       "suggestion": "取消全選時留下停用而已選的,跟全選不會選到停用的選項對稱",
       "evidence": [
         "瀏覽器實測:三個已選、其中一個停用,按「取消全選」後值是空的",
-        "select-menu.spec.md「架構」只寫「值清空」,沒提停用的"
+        "select-menu.spec.md「架構」只寫「值清空」,沒提停用的",
+        "修後:同一個動作留下停用的那一個。escape-and-focus-contract-invariant S-deselect-keeps-disabled,改壞必紅",
+        "select-menu.spec.md「架構」寫明「全選」「取消全選」都不碰停用的選項"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-960",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
-      "title": "唯讀的評分停用時沒有禁止游標",
+      "title": "唯讀的評分停用時用哪一種游標,規格沒寫",
       "rootCause": "readonly-disabled-rating-has-no-blocked-cursor",
       "goalLink": {
         "block": "quality",
         "component": "quality-classes"
       },
-      "orderReason": "排 0.1.0-beta.168。①:查過規則,唯讀的評分用一般箭頭是對的,規格少一句;照現有規格就知道怎麼修,不往後排",
-      "suggestion": "先定唯讀的值停用時要不要禁止游標;要的話跟可評分的同一個做法",
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-23 派工)。①:跟可以點的評分停用時不一樣,看規格分不出是刻意還是漏掉",
+      "suggestion": "維持一般箭頭:唯讀的值本來就不能操作,不是停用的控件。規格寫明並指回滑過原則第四條",
       "evidence": [
         "瀏覽器實測:唯讀停用是一般箭頭(整顆不接指標),可評分停用與停用按鈕都是禁止游標",
-        "影響低:只差滑鼠游標的樣子,照樣點不動"
+        "影響低:只差滑鼠游標的樣子,照樣點不動",
+        "判定:hit-area-canonical.md「四、其他東西滑過不變」點名唯讀的評分,照它維持一般箭頭【AI 推導:照第四條】;規則已經點名,不另找外部來源",
+        "落地:rating.spec.md「邊界案例」唯讀又停用那一條補上游標;程式不動",
+        "兩面:field-label-binding-invariant 保證(六)量可以點的停用 = 禁止符號、唯讀的停用 = 一般箭頭;兩種弄壞法各自只紅自己那一列"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-961",
@@ -49181,7 +49197,7 @@
       "id": "BL-962",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
       "title": "MenuItem 自己當可打勾的列時,多帶一個讀屏用的已選標記",
       "rootCause": "menu-item-role-override-keeps-aria-selected",
@@ -49189,12 +49205,16 @@
         "block": "quality",
         "component": "quality-classes"
       },
-      "orderReason": "排 0.1.0-beta.168。①:可打勾的選單列多帶一個不屬於它的讀屏標記,無障礙檢查會報;照現有規格就知道怎麼修,不往後排",
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-23 派工)。①:那個標記不屬於這種角色,無障礙檢查會報。DS 內沒有這種用法",
       "suggestion": "role 不是 option 時不輸出 aria-selected,或在規格寫明 switchIndicator 只給 DropdownMenu 用",
       "evidence": [
-        "瀏覽器實測:role=\"menuitemcheckbox\" 同時帶 aria-checked 與 aria-selected"
+        "瀏覽器實測:role=\"menuitemcheckbox\" 同時帶 aria-checked 與 aria-selected",
+        "落地:menu-item.tsx 只在角色是 option 時輸出 aria-selected;menu-item.spec.md「A11y 預設」補一句,有沒有打勾由使用端傳 aria-checked",
+        "兩面:field-label-binding-invariant 保證(六)量三種選單項(自己是選項、換成可打勾的角色、巢在外層選單裡);兩種弄壞法各自只紅自己那一列",
+        "選單的畫面不變:MenuItem、DropdownMenu、SelectMenu 的範例逐狀態對照 0 處不同"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-963",
@@ -49367,7 +49387,8 @@
         "DS 既有立場:packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:744(兩種都准)、packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md:327(不准固定 16)。為什麼收斂不了:寬鬆密度下兩種差 8px,看得出來",
         "DS 既有立場:packages/design-system/ds-canonical/references/props-naming.md:209(圈起來的勾)、packages/design-system/src/components/CircularProgress/circular-progress.spec.md:129(範例是單勾)。為什麼收斂不了:圖示表是從現有元件歸納的,沒有人選過",
         "DS 既有立場:packages/design-system/ds-canonical/references/ui-dev-rules.md:66(有 24)、packages/design-system/src/tokens/uiSize/uiSize.spec.md:333(只有 16 與 20)。為什麼收斂不了:拿掉會讓產品少一個可用的大小",
-        "DS 既有立場:packages/design-system/src/components/Empty/empty.spec.md:175(寫明還沒定)。為什麼收斂不了:沒有現成的樣子可以比"
+        "DS 既有立場:packages/design-system/src/components/Empty/empty.spec.md:175(寫明還沒定)。為什麼收斂不了:沒有現成的樣子可以比",
+        "found-by/not-user-followup:這些要選樣子的題是整理規格時自己查出、早就登記好的;使用者 2026-12-23T23:54:07.371Z 那句是問為什麼不排這一版"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -49395,7 +49416,7 @@
       "id": "BL-968",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "title": "範例有三處跟規格寫的不一樣,要改都會動到看得到的畫面:「移到垃圾桶」的確認鈕是紅底、頁籤範例沒說前提是沒有側欄、看板的進行中圖示深了一階",
       "rootCause": "example-disagrees-with-spec",
       "valueGate": "①",
@@ -49403,20 +49424,26 @@
         "block": "quality",
         "component": "quality-design"
       },
-      "orderReason": "排 0.1.0-beta.168。①:三處範例跟規格寫的不一樣,產品會照範例抄;照現有規格就知道怎麼修,不往後排",
+      "orderReason": "排 0.1.0-beta.168(協調者 2026-12-23 派工)。①:產品會照範例抄,三處改了都看得見",
       "suggestion": "三處都照規格改,改完附前後圖給使用者看。(1) 「移到垃圾桶」的確認鈕改成一般主按鈕,紅底留給救不回來的刪除。(2) 頁籤那一則寫明「沒有側欄時」,並改用大號。(3) 看板的進行中、等待中圖示改用 `text-info`,跟其他元件在白底用的同一階",
       "evidence": [
         "packages/design-system/src/stories-helpers/examples/demo-actions.tsx:111(確認框最後一顆一律紅底,30 天內救得回來的「移到垃圾桶」也用它)。規格:packages/design-system/src/components/Button/button.spec.md:225(紅底主按鈕 = 立即且不可逆)",
         "packages/design-system/src/components/Tabs/tabs.principles.stories.tsx:94(拿訂單、顧客這些主功能示範頁籤,沒說前提)。規格:packages/design-system/src/components/Tabs/tabs.spec.md:51(有側欄時主功能放側欄,沒有側欄才用大號頁籤)",
-        "packages/design-system/src/components/AppShell/_board-meta.tsx:37、:42(用 `text-info-text`)。規格:packages/design-system/src/tokens/color/color.spec.md:395(白底上的狀態圖示用 `text-info`)"
+        "packages/design-system/src/components/AppShell/_board-meta.tsx:37、:42(用 `text-info-text`)。規格:packages/design-system/src/tokens/color/color.spec.md:395(白底上的狀態圖示用 `text-info`)",
+        "落地:demo-actions.tsx 的 ConfirmTrash 傳 danger={false};_board-meta.tsx 進行中與等待中改 text-info;tabs.principles.stories.tsx「每一頁處理不同工作，用 Tabs」寫明沒有側欄、改用大尺寸",
+        "頁籤那一則另把分頁從四個收成兩個:主功能 3 個以上要用側欄(tabs.spec.md 與 sidebar.spec.md 的「何時不用」),只加「沒有側欄」還是跟規格相反",
+        "同類掃過:src 底下全部 story 檔、示範檔與 stories-helpers,跟規格相反的只有這三個檔、四行",
+        "規格自己也有同一個例子:tabs.spec.md「常見灰色地帶」最後一列拿三個主功能說沒有側欄就用大尺寸 Tabs,跟「何時不用」的「主功能 3 個以上就用側欄」相反;例子改成兩個主功能,規則不動",
+        "兩面:audit-content-quality 第 11 條;真檔各改回舊寫法共六種,每種都紅在自己那一檔,九種照規格的寫法都不誤報;拿修前的程式量,正好列出那四行"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-969",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "title": "圖片輪播只有一張、箭頭又放在外側時,左右的空位與兩顆按不動的箭頭還在",
       "rootCause": "carousel-outside-arrows-stay-with-one-slide",
       "valueGate": "①",
@@ -49428,9 +49455,12 @@
       "suggestion": "只有一張時,外側的空位與兩顆箭頭一起收掉,跟疊在圖上的箭頭一樣,產品不用自己分情況。收掉後,規格「只有一張時不傳 `outside`」那句一起拿掉。畫面會變,附前後圖",
       "evidence": [
         "packages/design-system/src/components/Carousel/carousel.tsx:195(箭頭在外側時固定讓出左右空位)、:352、:405(兩顆箭頭到端點只變停用,不看有幾張)",
-        "packages/design-system/src/components/Carousel/carousel.spec.md:270(寫明會留下兩顆停用的箭頭)"
+        "packages/design-system/src/components/Carousel/carousel.spec.md:270(寫明會留下兩顆停用的箭頭)",
+        "修後:只有一個停靠位置時,外側讓出的位置是 0、兩顆箭頭都收起(橫向與直向);兩張時照舊讓 96px、箭頭一直看得到。落地 carousel.spec.md「邊界狀態」",
+        "overlay-shortcut-scope-invariant 的 carousel-outside-one、carousel-outside-one-vertical、carousel-outside-two(對照);留著空位、或留著箭頭,各自只紅該紅的列"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-970",
@@ -49730,6 +49760,62 @@
         "scripts/gates/browser/row-suffix-first-line-invariant.mjs:165 量的 Switch 範例只為它留著;公開的「搭配標籤」量得到同樣幾種,可以改量那一則再刪",
         "packages/design-system/src/components/SplitButton/split-button.anatomy.stories.tsx:244 打開選單後兩格就讀數,選單還在放大(從 95% 開始),讀到的寬偏小。那一則只供量測,檢查自己會等靜止再量",
         "scripts/data/visual-assertions.json:645 的標準圖還拍只供量測的 Switch 範例;改拍公開的「搭配標籤」要重拍一張"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-981",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "①",
+      "title": "工具列選了深色或寬鬆,從流程畫布外開的新分頁變回淺色、預設密度",
+      "rootCause": "canvas-open-link-drops-toolbar-globals",
+      "goalLink": {
+        "none": "流程畫布這個產品功能的操作;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "orderReason": "排 0.1.0-beta.168。①:看得到的錯,畫布是深色,按標題後方的外開按鈕開出來是淺色;外開改成按鈕是這一版做的,同一版補齊",
+      "suggestion": "外開連結多帶 `globals`,只寫跟預設不同的主題與密度,跟 Storybook 自己的「Open in isolation mode」同一種寫法;兩個都沒換時網址一字不變。工具列換了,按鈕的連結立刻跟著換",
+      "evidence": [
+        "改前:工具列選深色,Storybook 自己的「Open in isolation mode」開出來是深色,畫布的外開按鈕開出來是淺色;密度同樣掉回預設。改後兩邊的網址寫法相同(`globals=theme:dark;density:lg`),重新整理後也一樣",
+        "packages/storybook-config/ui-flow-tools/check-handoff.mjs 每次外開都比新分頁與畫布的主題、密度,另把工具列換成深色加寬鬆再外開一次。弄壞三種都紅、各自說出差在哪:連結不帶 `globals`、只帶主題、換了工具列連結沒跟著換",
+        "packages/storybook-config/ui-flow-tools/story-url.test.mjs 三格:連結帶 `globals` 時其餘參數不變、只寫跟預設不同的值、沒有值不會壞"
+      ]
+    },
+    {
+      "id": "BL-982",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "手機橫放看流程畫布,Storybook 自己的目錄與下方面板幾乎蓋滿,畫布只剩 0 到 4 px 高",
+      "rootCause": "storybook-chrome-leaves-no-room-in-phone-landscape",
+      "goalLink": {
+        "none": "流程畫布這個產品功能的操作;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 不符,不是畫布做壞的,同一個尺寸開一般範例也一樣被擠,按一下「Hide addon panel」畫布就有 271 到 304 px 高、全圖自己放好;② 不符,檢查都綠,0.1.0-beta.167 就這樣;③ 不符,使用者沒有要求",
+      "suggestion": "要做的話:高度很矮時預設把下方面板收起來(Storybook 的 `layout` 設定可以做到),一般範例一起受惠。先問使用者平常會不會橫放著看",
+      "evidence": [
+        "844×390 與 667×375 兩種橫放尺寸:預覽區只剩 50 到 90 px 高,扣掉畫布自己的工具列後畫布 0 到 4 px;收起下方面板後 271 到 304 px"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-983",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "流程畫布的連線有兩處小地方:桌機寬時長一點的動作名稱折成兩行、手機看全圖時第一個紅色箭頭被另一條紅線蓋住一半",
+      "rootCause": "flow-line-label-cap-and-arrow-overlap",
+      "goalLink": {
+        "none": "流程畫布這個產品功能的操作;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 不符,字都讀得到、箭頭看得出指向哪一張,放大就分得開;② 不符,檢查都綠,沒有弄壞別的;③ 不符,使用者沒有要求",
+      "suggestion": "動作名稱:桌機寬時的上限改成放得下常見的五到六個字(手機寬的上限 140 px 現在就是一行)。箭頭:同一個畫面有好幾條紅線進來時,終點錯開一個箭頭的寬度。兩個都會改到畫面,改之前先給使用者看",
+      "evidence": [
+        "packages/storybook-config/addons/ui-flow/flow.css 桌機寬時動作名稱上限 86 px 加內距共 92 px,「封存第一筆」要 94 px,差 2 px 就折行;手機寬上限 140 px,同一句一行"
       ],
       "verifiedAt": "2f991b841"
     }
@@ -52575,6 +52661,48 @@
       "at": "2026-12-23T20:11:52.479Z",
       "quote": "連結在哪？",
       "reason": "問預覽連結:已給表格與流程畫布兩個連結",
+      "goal": false
+    },
+    {
+      "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+      "at": "2026-12-23T23:47:12.011Z",
+      "quote": "有什麼要我決策？",
+      "reason": "問還有什麼要他決定:已列四題(第一次全過的比例、產品約 30 檔舊寫法、產品那個改動合不合併、21 個要選樣子的小地方),還沒回",
+      "goal": false
+    },
+    {
+      "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+      "at": "2026-12-23T23:54:07.371Z",
+      "quote": "3.可以，不用經過同意 \n其他為什麼不能這版改？原因？",
+      "reason": "第 3 題:產品那個改動可以合併、不等別人按同意,當場合併了;「其他為什麼不能這版改」是問原因,已回答,要選樣子的改成這一版就附圖讓他選,由 BL-966 與同批的幾項接手",
+      "goal": false
+    },
+    {
+      "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+      "at": "2026-12-24T00:02:48.587Z",
+      "quote": "chat 的凍結指的是畫面的凍結，沒有影響到畫面的部分都可以直接改",
+      "reason": "說的是產品 Chat 的凍結範圍(只凍結畫面),產品 repo 的事,已交產品那一台記進產品規則;同一則的前半(停用成員的畫法)登記在 BL-961",
+      "goal": false
+    },
+    {
+      "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+      "at": "2026-12-24T00:06:58.551Z",
+      "quote": "此外等候ds發版的同時是否有需要先把workspace repo的樹清理乾淨？",
+      "reason": "問產品 repo 的舊分支要不要先清:已回答不需要先清、等兩邊都發完再清;同一則的前半(停用成員的畫法全照建議改)登記在 BL-961",
+      "goal": false
+    },
+    {
+      "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+      "at": "2026-12-24T00:09:01.924Z",
+      "quote": "Message center平台負責人是否有推送新的東西？",
+      "reason": "問產品 repo 裡別人的進度,查過後已回答",
+      "goal": false
+    },
+    {
+      "session": "08974bd6-7211-55c9-ba8e-36d09bee2f12",
+      "at": "2026-12-24T00:35:59.154Z",
+      "quote": "要我決策的趕快給我",
+      "reason": "催要他選的題:當下把附圖的 16 題、產品 8 題與三個不用看圖的題一次給他",
       "goal": false
     }
   ]

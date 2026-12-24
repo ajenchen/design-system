@@ -19587,6 +19587,19 @@
           "at": "2026-12-23T23:37:51.962Z"
         },
         {
+          "pkg": "coord27",
+          "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"不適用","G7":"滿足","G8":"滿足","G9":"滿足","G10":"滿足","G11":"滿足","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"不適用","G18":"滿足","G19":"滿足","G20":"滿足"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":9,"tokens":6000000,"metric":"fresh","wallMinutes":600,"governanceSharePercent":30,"source":"協調者接手時的估計,不是使用者給的上限"},
+          "usage": {"unmeasured":"協調者分工與合回時順手做,沒有分開量"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:協調者自己的登記草稿,沒有程式改動,不用規格核對)"},
+          "at": "2026-12-24T00:51:56.219Z"
+        },
+        {
           "pkg": "coord3",
           "goals": {"G1":"滿足","G2":"不適用","G3":"滿足","G4":"滿足","G5":"滿足","G6":"滿足","G7":"滿足","G8":"滿足","G9":"滿足","G10":"不適用","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"不適用","G18":"滿足"},
           "items": {},
@@ -20055,6 +20068,70 @@
           "budget": {"agents":0,"tokens":3000000,"wallMinutes":480,"governanceSharePercent":10,"source":"派工單沒有寫數字;這裡是實作者照實際工作量補的上限,協調者有原本的數字請換掉"},
           "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:獨立核對報告在交接夾 reviews/spec3.md,草稿已照改)"},
           "at": "2026-12-22T12:11:52.002Z"
+        },
+        {
+          "pkg": "last-d",
+          "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"不適用","G7":"滿足","G8":"滿足","G9":"滿足","G10":"滿足","G11":"滿足","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"滿足"},
+          "items": {},
+          "basis": {"a":0,"b":0,"c":1,"derived":[{"decision":"外開的新分頁帶工具列目前的主題與密度,只寫跟預設不同的","item":"BL-981","shown":"還沒:工具列選了深色或寬鬆時,從畫布外開的新分頁會是深色、寬鬆;選預設時沒有變。改前改後各一張圖附在交件夾"}]},
+          "consumerImpact": {"files":4,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":true,"receipts":[{"path":"state-compare-link-look.json","diffs":36,"unexplained":0}]},
+          "budget": {"agents":1,"tokens":2600000,"metric":"fresh","wallMinutes":38,"governanceSharePercent":30,"source":"派工只給了截止時間:23:47Z 派、00:25Z 前交(38 分鐘、一個代理)。沒有寫花費與治理佔比,花費照前一包每分鐘的量折算,治理佔比沿用前一包;都不是派工上限"},
+          "usage": {"unmeasured":"同一個工作階段還做了捲動根因查證與流程畫布的驗收,分不出這一包花多少"},
+          "returns": {"count":0},
+          "review": {"reports":1,"overreach":0},
+          "at": "2026-12-24T00:51:56.219Z"
+        },
+        {
+          "pkg": "last-p",
+          "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"不適用","G7":"滿足","G8":"滿足","G9":"滿足","G10":"滿足","G11":"滿足","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":1,"derived":[{"decision":"「取消全選」不碰停用的選項","item":"BL-959","shown":"還沒:多選清單按「取消全選」後,停用而已選的那一列留著勾;使用者 2026-12-23 授權照建議"}]},
+          "consumerImpact": {"files":11,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":true,"receipts":[{"path":"state-compare-last-P.json","diffs":null,"unexplained":null}],"reason":"1 份收據在合回這台讀不到(差異數量不到)"},
+          "budget": {"agents":1,"tokens":600000,"metric":"fresh","wallMinutes":55,"governanceSharePercent":30,"source":"派工單 23:33Z,要求 00:25Z 交;沒有寫花費與治理佔比,這兩個是實作者的估計"},
+          "returns": {"count":1},
+          "review": {"reports":1,"overreach":0},
+          "at": "2026-12-24T00:51:56.219Z"
+        },
+        {
+          "pkg": "last-p4",
+          "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"滿足","G7":"滿足","G8":"不適用","G9":"滿足","G10":"滿足","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":3,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":true,"receipts":[{"path":"state-compare.json","diffs":72,"unexplained":0}]},
+          "budget": {"agents":1,"tokens":2000000,"metric":"fresh","wallMinutes":52,"governanceSharePercent":30,"source":"派工單:23:33Z 派、00:25Z 交(52 分鐘,含移出的 BL-957)。沒有寫花費與治理佔比,這兩個數字是交件時補的估計,不是派工上限"},
+          "usage": {"agents":["6caea4c1-8ea1-58fd-96c6-d86e320f61cb"],"tokens":{"input":80,"output":49752,"cacheRead":8861845,"cacheWrite":282578,"total":9194255,"fresh":332410},"wallMinutes":27.72,"roles":{"implement":1,"review":0},"perRole":{"implement":{"fresh":332410,"total":9194255},"review":{"fresh":0,"total":0}},"split":{"product":332410,"tool":0,"readOnly":0},"stops":{},"preToolStops":{}},
+          "returns": {"count":0},
+          "review": {"reports":1,"overreach":1,"where":["/tmp/claude-0/s/803902289513/scratchpad/last/W-last-fixes.md"]},
+          "at": "2026-12-24T00:51:56.219Z"
+        },
+        {
+          "pkg": "last-s3",
+          "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"不適用","G7":"滿足","G8":"滿足","G9":"滿足","G10":"滿足","G11":"滿足","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"滿足","G19":"滿足","G20":"滿足"},
+          "items": {},
+          "basis": {"a":0,"b":4,"c":1,"derived":[{"decision":"唯讀的評分停用時維持一般箭頭","item":"BL-960","shown":"看不到:游標跟改之前一樣,只補規格一句"}]},
+          "consumerImpact": {"files":8,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":true,"receipts":[{"path":"state-compare-confirm.json","diffs":4,"unexplained":0},{"path":"state-compare-rest.json","diffs":128,"unexplained":0}]},
+          "budget": {"agents":1,"tokens":1500000,"metric":"fresh","wallMinutes":52,"governanceSharePercent":10,"source":"派工單沒寫上限;這是本台交件時補的估計,不是事前給的上限"},
+          "usage": {"unmeasured":"這一台同一天還做了別的包,紀錄分不出這一包花了多少"},
+          "returns": {"count":0},
+          "review": {"reports":1,"overreach":1,"where":["/tmp/claude-0/s/803902289513/scratchpad/last/W-last-fixes.md"]},
+          "at": "2026-12-24T00:51:56.219Z"
+        },
+        {
+          "pkg": "last-s4",
+          "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"不適用","G7":"滿足","G8":"滿足","G9":"滿足","G10":"滿足","G11":"滿足","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":1,"derived":[{"decision":"只有一個標籤、還沒打字時標籤留著,自己縮、讓出插入點(關著也一樣),不照多個標籤那樣收成「+1」","item":"BL-931","shown":"還沒:欄寬約 122px、只選一個、還沒打字時,標籤從 81px 縮成 73px"}]},
+          "consumerImpact": {"files":5,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":true,"receipts":[{"path":"state-compare-BL-931.json","diffs":0,"unexplained":0}]},
+          "budget": {"agents":1,"tokens":1500000,"metric":"fresh","wallMinutes":52,"governanceSharePercent":30,"source":"派工單只給期限:23:33Z 派、00:25Z 交(52 分鐘、一個代理);沒有寫花費與治理佔比,這兩格是實作者的估計,不是派工上限"},
+          "usage": {"unmeasured":"同一個工作階段還在做給使用者看的那一頁,分不出這一包花多少"},
+          "returns": {"count":0},
+          "review": {"reports":1,"overreach":0},
+          "at": "2026-12-24T00:51:56.219Z"
         },
         {
           "pkg": "lg2",
