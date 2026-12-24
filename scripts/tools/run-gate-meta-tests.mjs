@@ -51,6 +51,7 @@ import {
   validateGateMetaLanes,
 } from '../lib/gate-meta-test-inventory.mjs'
 import { ANNOTATION_LIMIT } from '../lib/visual-audit-annotations.mjs'
+import { BROWSER_RELAUNCH_LOG_ENV } from '../lib/browser-gate-markers.mjs'
 
 export { createDisposableRepositorySnapshot, fingerprintCallerRepository }
 
@@ -326,7 +327,7 @@ function createMemberTerminator(child, readTable = readProcessTable) {
 export function memberTimingLines(timings) {
   return [...timings]
     .sort((a, b) => a.durationMs - b.durationMs)
-    .map(({ file, budgetMs, durationMs, status }) => `${formatDuration(durationMs)} / ${formatDuration(budgetMs)}(${budgetMs ? Math.round((durationMs / budgetMs) * 100) : 0}%)${status} ${file}`)
+    .map(({ file, budgetMs, durationMs, status, relaunches = 0 }) => `${formatDuration(durationMs)} / ${formatDuration(budgetMs)}(${budgetMs ? Math.round((durationMs / budgetMs) * 100) : 0}%)${status} ${file}${relaunches ? ` 重開瀏覽器 ${relaunches} 次` : ''}`)
 }
 
 /** 逾時終止那一行的尾巴:逃出群組的子孫收了哪些 / 沒有 / 量不到(量不到照實寫,不寫成「沒有」) */
@@ -512,6 +513,10 @@ export async function runGateMetaTests({
     const environment = disposableSnapshotEnvironment(snapshot)
     if (lane.storybook === 'lane-build') environment.GOVERNANCE_BROWSER_REQUIRED = '1'
     else delete environment.GOVERNANCE_BROWSER_REQUIRED
+    // 瀏覽器剛開就當掉、共用啟動又開一次:判定不變,但通過的自測不印輸出,所以共用啟動另記到這個檔,跑完一支就讀出來印(BL-055)
+    const relaunchLog = join(environment.TMPDIR, 'browser-relaunch.log')
+    environment[BROWSER_RELAUNCH_LOG_ENV] = relaunchLog
+    let relaunchesSeen = 0
     const members = gateMetaLaneMemberBudgets(lane)
     const prefix = `[gate-meta ${lane.id}]`
     log(`${prefix} lane 開始:${members.length} 支,storybook=${lane.storybook},單支預算預設 ${formatDuration(lane.memberTimeoutMs)}`
@@ -571,7 +576,9 @@ export async function runGateMetaTests({
         member: file,
       })
       verifyDisposableSnapshotToolProfile(snapshot)
-      const record = { stem, file, budgetMs, durationMs: child.durationMs }
+      const relaunched = existsSync(relaunchLog) ? readFileSync(relaunchLog, 'utf8').trim().split('\n').slice(relaunchesSeen) : []
+      relaunchesSeen += relaunched.length
+      const record = { stem, file, budgetMs, durationMs: child.durationMs, ...(relaunched.length ? { relaunches: relaunched.length } : {}) }
       let status
       let message
       if (child.timedOut && stopReason === 'lane-deadline') {
@@ -611,6 +618,7 @@ export async function runGateMetaTests({
       record.status = status
       timings.push(record)
       log(message)
+      for (const line of relaunched) log(indent(line))
       if (status === 'passed' || status === 'skipped') {
         pass += 1
         if (status === 'skipped') skipped.push(stem)
