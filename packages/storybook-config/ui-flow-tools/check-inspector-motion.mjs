@@ -152,9 +152,21 @@ export async function testInspectorMotion(img, point) {
       pane.removeEventListener('uf-viewchange', moved)
       pane.removeEventListener('uf-viewend', settled)
     }
-    await new Promise((resolve) => setTimeout(resolve, 160)) // 固定等待：觀測窗，停手後仍要對齊
+    // The canvas moves with every paint, not with the clock. Right after the last
+    // sample a busy machine can go 160 ms without a single one. Wait until the canvas
+    // itself says it rests, aligned all the way. The slowest stop measured is 22 paints.
+    let rest = 0
+    for (; pane.dataset.animating; rest++) {
+      require(rest < 60, '停手後畫了 60 格還沒停下')
+      await next()
+      check()
+    }
+    await next()
     check()
-    require(zoomed && Math.abs(rect(image).width - start.width) < 1, '未完成來回縮放')
+    const off = rect(image).width - start.width
+    require(zoomed && Math.abs(off) < 1, zoomed ?
+      '停下後沒有回到原本大小，寬度差 ' + off.toFixed(2) + ' px，停手後 ' + rest + ' 格，最近幾格 ' + gaps.slice(-4).map(Math.round) :
+      '沒有放大')
     if (doc) require(getComputedStyle(slot).willChange === 'auto', '停下後原型仍沿用縮放前的貼圖，放大會模糊')
     gaps.sort((a, b) => a - b)
     return {
@@ -165,6 +177,7 @@ export async function testInspectorMotion(img, point) {
       max: gaps[59],
       missed60Hz: gaps.reduce((sum, d) => sum + Math.max(0, Math.round(d * 0.06) - 1), 0),
       peak,
+      rest,
       guides: lines.length,
       rangeWrites,
       layoutWrites,
