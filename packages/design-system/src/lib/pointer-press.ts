@@ -33,6 +33,8 @@
  *     欄位自己跳出的提示(放不下的全文、動作鈕的名稱)、`endSlot` 裡的選單與彈出框也畫在 body,點它們不搬焦點、不開關浮層;欄位標籤同一條(`field.tsx` `focusLabelledControl`,手上只有原生節點,直接判包含)
  *   - TreeView 列(`components/TreeView/tree-view.tsx` `handleRowClick` + 拖曳的按下,2026-12-04):列上 ⋯ 選單裡的點擊不選列、不搶焦點、不起拖曳
  *
+ * 第四個同族判準 `createDragReleaseGuard`(2026-12-25):拖過之後放開的那一下 click 不算點擊。宿主:DataTable 表頭排序區(拖欄)、TreeView(拖列)。
+ *
  * 第三個同族判準 `fieldClickToggles`(2026-12-09,dptype):欄位類浮層開著時,點觸發欄位 = 收起,還是只開不關。
  * 規則只住 `components/Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」。
  */
@@ -73,6 +75,19 @@ export function pressLandedOnInner(event: DomPressEvent, selector: string): bool
   if (!(event.target instanceof Element)) return false
   const hit = event.target.closest(selector)
   return hit !== null && hit !== event.currentTarget && event.currentTarget.contains(hit)
+}
+
+/**
+ * 拖過之後(放下,或按 Esc 取消後才放開)的那一下 click 不算點擊(ds-canonical/references/drag-canonical.md「共同 invariant」第 8 點)。
+ * 拖曳套件只擋結束後 50ms 內的 click,過了才放開,瀏覽器照樣算成點一下。旗標由下一次按下清掉、不靠計時器;鍵盤與讀屏合成的 click(detail 0)放行。
+ */
+export function createDragReleaseGuard() {
+  let dragged = false
+  return {
+    dragStarted: () => { dragged = true },
+    pressed: () => { dragged = false },
+    isRelease: (event: { readonly detail: number }) => dragged && event.detail !== 0,
+  }
 }
 
 /**

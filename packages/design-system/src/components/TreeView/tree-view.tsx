@@ -4,7 +4,7 @@ import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { dsDevWarn, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
-import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { createDragReleaseGuard, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, isGivenBackByPointer, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
@@ -667,6 +667,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
 
     // ── Drag state ──
     const [draggingId, setDraggingId] = React.useState<string | null>(null)
+    const [dragRelease] = React.useState(createDragReleaseGuard)
     const [dropTarget, setDropTarget] = React.useState<{ id: string; position: TreeDropPosition; depth: number } | null>(null)
     const autoExpandTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
     const autoExpandIdRef = React.useRef<string | null>(null)
@@ -706,7 +707,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
 
     const handleDragStart = React.useCallback((event: DragStartEvent) => {
       setDraggingId(String(event.active.id))
-    }, [])
+      dragRelease.dragStarted()
+    }, [dragRelease])
 
     // 落點 = 畫面上指標底下那一列(BL-178,同 DataTable 列重排 BL-177 的做法)。dnd-kit 預設只比矩形相交、不看裁切:
     // 樹放在會捲動的容器裡、拖出容器下緣時,指示線與落點會落在被裁掉、看不到的那一列。
@@ -1391,6 +1393,9 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         // consumer 的 onKeyDownCapture 由 handleKeyDownCapture 先呼叫再接手(同 SidebarMenu)
         {...props}
         ref={treeRef}
+        onPointerDownCapture={(e) => { dragRelease.pressed(); props.onPointerDownCapture?.(e) }}
+        // 拖過之後放開的那一下:列、展開箭頭、勾選框、列上按鈕都不動作
+        onClickCapture={(e) => { if (dragRelease.isRelease(e)) { e.preventDefault(); e.stopPropagation() } else props.onClickCapture?.(e) }}
         // 2026-09-25 總帳 B9:tree → treegrid。W3C 只在樹狀表格定義了「列上的按鈕」怎麼走
         // (來源見 tree-view.spec.md「A11y 預設」);容器本身不再可聚焦,唯一的 Tab 停靠點是 tabStopId 那一列。
         role="treegrid"

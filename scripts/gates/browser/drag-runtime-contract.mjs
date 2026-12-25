@@ -56,6 +56,8 @@
 //        放下句 =「已移動項目『Settings』到『Docs』底下,第 3 項,共 3 項」(DragOutcome.destination 的 `{ parent }`;tree-view.tsx treeDropDestination;
 //        2026-12-06 BL-250 乙起與鍵盤移入 / 移出、DataTable 樹狀搬移同一句 movedToParent,修前念「到『Docs』」)。
 //
+//   (C8) **取消之後才放開的那一下不算點擊**(2026-12-25;drag-canonical.md「共同 invariant」第 8 點):拖一列、Esc、隔 200ms 放開,那一列不被選取、不開合。
+//        修前(0.1.0-beta.167 也是)會被選取。
 //   (C7) **TreeView 的落點 = 指標底下、看得見的那一列**(BL-178;drag-canonical.md「共同 invariant」第 5 條):
 //        (a) 樹放在會捲動的容器裡,拖到容器下緣外放開 → 沒有落點、順序不變(修前落在被裁掉、看不到的那一列,指示線也畫在容器外);
 //        (b) 由上往下拖到資料夾列的正中 → 放進去(修前只在換列那一刻算一次位置,往下進來永遠停在「之前」);
@@ -663,6 +665,24 @@ try {
       const end = await live()
       ck('C2b TreeView 拖進資料夾 → 放下句念「到『Docs』底下」與位置', end.some(x => x.t === '已移動項目『Settings』到『Docs』底下,第 3 項,共 3 項'), JSON.stringify(end).slice(0, 160))
     }
+  }
+
+  // ── C8:TreeView 拖一列、按 Esc 取消、隔 200ms 才放開 → 那一下不算點擊(拖曳套件只擋取消後 50ms 內的 click);之後真的點一下照樣選取。對照組 = 放開前先送一次按下(清掉旗標)──
+  for (const cleared of [false, true]) {
+    await open('design-system-components-treeview-展示--drag-and-drop', '[data-tree-row]')
+    const state = () => pg.evaluate(() => [...document.querySelectorAll('[data-tree-row]')].map((r) => `${(r.closest('[role="row"]') ?? r).getAttribute('aria-selected')}/${(r.closest('[role="row"]') ?? r).getAttribute('aria-expanded')}`).join(' '))
+    const at = await pg.evaluate(() => { const r = document.querySelectorAll('[data-tree-row]')[1].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
+    const before = await state()
+    await pg.mouse.move(at.x, at.y); await pg.mouse.down(); await pg.mouse.move(at.x + 20, at.y + 4, { steps: 6 }); await untilSettled(pg)
+    const started = (await live()).some((x) => x.t)
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(200) // 固定等待:量的就是過了 50ms 才放開
+    if (cleared) await pg.evaluate(({ x, y }) => document.elementFromPoint(x, y).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), at)
+    await pg.mouse.up(); await untilSettled(pg)
+    const after = await state()
+    if (cleared) { ck('C8 (對照組)旗標清掉 → 放開就選取了那一列', started && after !== before, `${before} → ${after}`); continue }
+    ck('C8 TreeView 拖一列按 Esc 取消後才放開 → 不選取、不開合', started && after === before, `${before} → ${after}`)
+    await pg.mouse.click(at.x, at.y); await untilSettled(pg)
+    ck('C8 之後點一下照樣選取', (await state()) !== before, await state())
   }
 
   // ── C7:TreeView 的落點 = 指標底下、看得見的那一列(BL-178)──
