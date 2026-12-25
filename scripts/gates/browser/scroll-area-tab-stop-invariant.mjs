@@ -31,6 +31,9 @@
 //   E. SurfaceBody 被鍵盤聚焦時不改變疊放、框不畫到外層外面(2026-12-25):同一則範例,body 裡放一整面的遮罩(fixed、z 50),蓋得住 body 後面有定位的按鈕;
 //      外殼沒給 `--surface-inner-radius` 時不疊畫那一圈框(那一圈是 fixed,外殼放在會捲的頁面裡時會畫到外層範圍外)。0.1.0-beta.167 兩件都對。
 //
+//   F. 使用端在 ScrollArea 上自己寫 `after:` 時照寫的位置畫(2026-12-25):底下一條 4px 的色條要貼底,不會被我們的框圖層的 `inset-0` 釘到頂端;
+//      鍵盤聚焦時框圖層照樣畫;沒有焦點時 Root 裡不多一個元素(會改到使用端 `[&>*]`、`last:` 選到的東西);使用端寫 `[&>*]:bg-*` 時,聚焦的那段時間內容不被塗滿的框圖層蓋住。0.1.0-beta.167 沒有框圖層,本來就對。
+//
 // 判定是純函式 judge;`--selftest` 只跑判定表(三格:修前形狀必紅、放不下卻沒停點必紅、正確形狀必綠),不開瀏覽器。
 // 量測一律等「被量的元素本身」出現(lib/launch-browser.mjs openStory),等不到 = 儀器失效 exit 1,不是產品裁決。
 //
@@ -40,7 +43,7 @@
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「元件把它跟 `role="region"` 一起掛在真正捲動、會聚焦的 Viewport 上,只在捲得動時掛,放得下時兩者都不掛」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**放得下時不掛 tabindex、不多一個 Tab 停點**」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**Focus 可見**:聚焦的 Viewport 顯示 DS 焦點框(`focus-visible:focus-ring-inset`,往內 2px),非瀏覽器原生 focus ring(`scroll-area.tsx` Viewport 的 class)。」
-// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「框另在 Root 上疊一層與 Viewport 同形同大的框圖層(Root 的 `::after`,z 1,疊在 z 1 以內的捲動內容上面;Viewport 自己不 `isolate`,放在捲動區裡的全螢幕層才蓋得過旁邊的面板),內容的 z 值在 1 以內時四邊每一點都畫得出來 —— 框只畫在 Viewport 自己身上時,捲動內容裡有定位的東西(DataTable 的格與黏頂表頭、`relative` 的列)畫在它上面,框缺一段(2026-12-16 BL-510;幾何不變,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」)。」
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「框另在 Root 上疊一層與 Viewport 同形同大的框圖層(Root 裡的一個元素,Viewport 有焦點時才放進來,z 1,疊在 z 1 以內的捲動內容上面;不佔 Root 的 `::after`,使用端自己寫的 `after:` 照寫的位置畫;Viewport 自己不 `isolate`,放在捲動區裡的全螢幕層才蓋得過旁邊的面板),內容的 z 值在 1 以內時四邊每一點都畫得出來 —— 框只畫在 Viewport 自己身上時,捲動內容裡有定位的東西(DataTable 的格與黏頂表頭、`relative` 的列)畫在它上面,框缺一段(2026-12-16 BL-510;幾何不變,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」)。」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「SurfaceBody 被聚焦時,同一圈框在捲動內容上面再畫一次,捲到上下緣的有定位的內容(勾選框、`relative` 的列)蓋不掉框的一段」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「沒給的外殼(例:放在頁面裡、跟著頁面捲)只有 SurfaceBody 自己那一圈。聚焦不改變疊放:body 裡的整面遮罩照樣蓋得住標題區與底部區。」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「使用端寫在它身上的版面寫法(`hidden`、`absolute inset-0`、固定寬、跨欄、順序、外距、行內樣式)管得到它佔多大」
@@ -56,6 +59,7 @@
 //       --selftest 判定表另三格(被蓋、量不到、一則都沒量)必紅。
 //       (D)對照組 = 多包一層的建置:body 收起來後外殼裡還有一個 div 佔著 189px(0.1.0-beta.168 候選實測,2026-12-24),紅並指名那一塊;--selftest 判定表兩格(還佔位、量不到)必紅。
 //       (E)對照組 = 聚焦時 body `isolate`、框不看外殼給沒給變數的建置(0.1.0-beta.168 候選,2026-12-25):遮罩蓋不住按鈕、沒給變數的外殼照樣畫,兩條都紅;--selftest 判定表三格必紅。
+//       (F)對照組 = 框圖層用 Root 的 `::after` 畫的原始碼(0.1.0-beta.168 修前):貼底的色條跑到頂端(離頂端 0px),紅;--selftest 判定表五格必紅。
 //   綠: 修後建置必綠;量的是 DOM 的 tabindex 與 scrollHeight - clientHeight / scrollWidth - clientWidth(穩態值,不是時間取樣),每則先等被量的
 //       viewport 出現(openStory)、等不到 = 儀器失效不算綠;本機與審查各自重跑多次結果相同,不是抽籤。
 
@@ -195,6 +199,29 @@ const RING_SELFTEST_TABLE = [
   ['SurfaceBody 正確:整圈畫出', [{ name: 'SurfaceBody「內文捲動(焦點框量測)」', instrument: [], total: 0, segs: [] }], true],
 ]
 
+/**
+ * (F)使用端在 ScrollArea 上自己寫的 `after:`(4px 貼底色條)。`top` = 色條離頂端多遠(量 `bottom` 看不出來,瀏覽器照寫的值回 0)、
+ * `ring` = 鍵盤聚焦時框圖層有畫、`extra` = 沒有焦點時就在 Root 裡的框圖層數、`painted` = 聚焦時使用端的 `[&>*]:bg-*` 塗到框圖層
+ * @param {{ top?: number, area?: number, ring?: boolean, extra?: number, painted?: boolean }} row
+ */
+export function judgeOwnAfter({ top, area, ring, extra, painted }) {
+  if (!area) return ['使用端自己的 after::沒量到(夾具沒畫出來),儀器失效不算通過']
+  const bad = []
+  if (top !== area - 4) bad.push(`使用端自己的 after::寫貼底的 4px 色條離頂端 ${top}px(捲動區高 ${area},要 ${area - 4})—— 框圖層又佔了 Root 的 ::after(scroll-area.tsx)`)
+  if (!ring) bad.push('使用端自己的 after::鍵盤聚焦時框圖層沒有畫')
+  if (painted) bad.push('使用端寫 [&>*]:bg-* 時,聚焦的框圖層被塗滿、蓋住整塊內容(scroll-area.tsx:外面那層要是 `contents`)')
+  if (extra) bad.push(`沒有焦點時 Root 裡就有框圖層 ${extra} 個(scroll-area.tsx:只在 Viewport 有焦點時放)`)
+  return bad
+}
+const OWN_AFTER_TABLE = [
+  ['修前形狀:貼底的色條跑到頂端', { top: 0, area: 160, ring: true, extra: 0 }, false],
+  ['聚焦時框圖層沒畫', { top: 156, area: 160, ring: false, extra: 0 }, false],
+  ['沒有焦點時就多一個元素', { top: 156, area: 160, ring: true, extra: 1 }, false],
+  ['聚焦時框圖層被塗滿、蓋住內容', { top: 156, area: 160, ring: true, extra: 0, painted: true }, false],
+  ['沒量到 = 紅', {}, false],
+  ['正確', { top: 156, area: 160, ring: true, extra: 0 }, true],
+]
+
 function selftest() {
   let fail = 0
   for (const [name, cases, wantPass] of RING_SELFTEST_TABLE) {
@@ -214,6 +241,12 @@ function selftest() {
     const ok = pass === wantPass
     if (!ok) fail++
     console.log(`${ok ? '✓' : '✗'} selftest(聚焦疊放)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
+  }
+  for (const [name, row, wantPass] of OWN_AFTER_TABLE) {
+    const pass = judgeOwnAfter(row).length === 0
+    const ok = pass === wantPass
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} selftest(自己的 after:)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
   }
   for (const [name, cases, wantPass] of SELFTEST_TABLE) {
     const pass = judge(cases).length === 0
@@ -368,9 +401,37 @@ const ownBox = await pg.evaluate(() => {
   return { before, left }
 })
 console.log(`  佔位 SurfaceBody:收起前 ${ownBox.before}px,收起後外殼裡其他東西 ${JSON.stringify(ownBox.left)}`)
+// (F)使用端自己寫 `after:`:直接用元件原始碼畫,範例裡沒有這種寫法
+const { bundleDsHarness, compileDsCss } = await import('../../lib/ds-source-harness.mjs')
+const AFTER_HARNESS = `import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
+const rows = <div style={{ height: 600 }}><p>任務</p></div>
+createRoot(document.getElementById('root')!).render(<ScrollArea data-bar="" className="h-40 after:absolute after:inset-x-0 after:bottom-0 after:h-1 after:bg-error [&>*]:bg-surface">{rows}</ScrollArea>)`
+const [afterCode, afterCss] = await Promise.all([bundleDsHarness({ root: process.cwd(), harness: AFTER_HARNESS, harnessName: 'own-after.tsx' }), compileDsCss({ root: process.cwd(), extraSources: [AFTER_HARNESS] })])
+await pg.setContent('<!doctype html><html><body><div id="root"></div></body></html>')
+await pg.addStyleTag({ content: afterCss }); await pg.addScriptTag({ content: afterCode })
+await pg.waitForSelector(`[data-bar] > ${VP}[tabindex="0"]`, { timeout: 10000 }).catch(() => {})
+await pg.keyboard.press('Shift')
+const rest = await pg.evaluate((vp) => {
+  const bar = document.querySelector('[data-bar]')
+  if (!bar?.querySelector(vp)) return {}
+  const out = { top: parseFloat(getComputedStyle(bar, '::after').top), area: bar.clientHeight, extra: bar.querySelectorAll('[data-scroll-ring]').length }
+  bar.querySelector(vp).focus()
+  return out
+}, VP)
+await settle()
+const ownAfter = { ...rest, ...await pg.evaluate(() => {
+  const ring = document.querySelector('[data-scroll-ring]'), drawn = !!ring && ring.getClientRects().length > 0, s = ring && getComputedStyle(ring)
+  // 從框圖層往外到 Root:有盒子、又有底色的 = 塗在內容上面
+  let painted = false
+  for (let e = ring; e && !e.matches('[data-bar]'); e = e.parentElement) painted ||= e.getClientRects().length > 0 && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)'
+  return { ring: drawn && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0, painted }
+}) }
+console.log(`  使用端自己的 after::${JSON.stringify(ownAfter)}`)
 await br.close(); await sv.stop()
 if (ringRows.some((r) => r.instrument?.length)) console.error('✗ INSTRUMENT-FAIL 焦點框有量不到的(見上)')
-const bad = [...judge(cases), ...judgeRing(ringRows), ...judgeFocusLayers({ name: 'SurfaceBody「內文捲動(焦點框量測)」', ...focusLayers }), ...judgeOwnBox({ name: 'SurfaceBody「內文捲動(焦點框量測)」', ...ownBox })]
+const bad = [...judge(cases), ...judgeRing(ringRows), ...judgeFocusLayers({ name: 'SurfaceBody「內文捲動(焦點框量測)」', ...focusLayers }), ...judgeOwnBox({ name: 'SurfaceBody「內文捲動(焦點框量測)」', ...ownBox }), ...judgeOwnAfter(ownAfter)]
 for (const b of bad) console.log(`✗ ${b}`)
 console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;SurfaceBody 聚焦時不改變疊放、收起來就不佔位)`)
 process.exit(bad.length ? 1 : 0)

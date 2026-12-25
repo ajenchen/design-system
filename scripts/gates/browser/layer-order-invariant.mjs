@@ -455,14 +455,16 @@ const layerRow = (show, scroller, focused) => ({
     return [Object.values(m.at).every((v) => v === '蓋住'), JSON.stringify(m.at)]
   },
 })
-/** 框圖層平常不接指標;量的時候讓它接,點到的是 ScrollArea 外層 = 框圖層在最上面 */
+/** 框圖層有焦點時才在、平常不接指標;量的時候聚焦並讓它接,點到它 = 框圖層在最上面 */
 const ringOnTop = async (page, d, scroll) => {
-  const style = await page.addStyleTag({ content: '[data-area]::after { pointer-events: auto !important }' })
+  const style = await page.addStyleTag({ content: '[data-scroll-ring] { pointer-events: auto !important }' })
+  await page.keyboard.press('Shift')
+  await page.evaluate((s) => document.querySelector(s).focus({ preventScroll: true }), AREA_VIEWPORT)
   await page.evaluate((y) => { const o = document.querySelector('[data-outer]'); if (o) o.scrollTop = y }, scroll)
   await d.settle()
   const m = await page.evaluate((y) => {
     const area = document.querySelector('[data-area]'), a = area.getBoundingClientRect(), h = document.querySelector('[data-header]')?.getBoundingClientRect()
-    const at = (py) => document.elementFromPoint(a.x + 60, py) === area
+    const at = (py) => !!document.elementFromPoint(a.x + 60, py)?.matches('[data-area] [data-scroll-ring]')
     return { control: at(a.bottom - 20), at: at(y ? h.bottom - 10 : a.y + 10), overlap: !y || a.y < h.bottom - 10 }
   }, scroll)
   await style.evaluate((e) => e.remove()) // 同一頁接著量別列,不留下來
@@ -571,8 +573,8 @@ const LAYER_MUTANTS = [
   { id: 'area-isolate', what: 'ScrollArea 捲動區恆 isolate(改動前)', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area', 'G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'rounded-[inherit] isolate focus-visible') },
   { id: 'area-isolate-on-focus', what: 'ScrollArea 捲動區只在聚焦時 isolate', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'rounded-[inherit] focus-visible:isolate focus-visible') },
   { id: 'bar-no-z', what: '捲軸沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-bar'], apply: (s) => replaceOnce(s, /'z-\[1\] flex touch-none/, "'flex touch-none") },
-  { id: 'ring-too-high', what: 'ScrollArea 的框圖層 z 20', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-header'], apply: (s) => replaceOnce(s, /after:z-\[1\] /, 'after:z-20 ') },
-  { id: 'ring-no-z', what: 'ScrollArea 的框圖層沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-content'], apply: (s) => replaceOnce(s, /after:z-\[1\] /, '') },
+  { id: 'ring-too-high', what: 'ScrollArea 的框圖層 z 20', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-header'], apply: (s) => replaceOnce(s, /absolute inset-0 z-\[1\] /, 'absolute inset-0 z-20 ') },
+  { id: 'ring-no-z', what: 'ScrollArea 的框圖層沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-content'], apply: (s) => replaceOnce(s, /absolute inset-0 z-\[1\] /, 'absolute inset-0 ') },
 ].map((m) => ({ ...m, group: 'layer' }))
 current = 'G'
 rec(await runSourceRows({ name: 'layer-order', harness: LAYER_HARNESS, rows: [...LAYER_ROWS, ...OWN_ROWS], mutants: [...LAYER_MUTANTS, ...OWN_MUTANTS], selftest: SELFTEST }) === 0, '主內容區裡的全螢幕層不被面板壓住;產品自己加的 class 與 style 有作用(逐列見上)')

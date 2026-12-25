@@ -66,25 +66,12 @@ const ScrollArea = React.forwardRef<
   const [viewport, setViewport] = React.useState<HTMLDivElement | null>(null)
   const overflows = useViewportOverflows(viewportTabIndex === undefined || named ? viewport : null)
   const tabIndex = viewportTabIndex === undefined ? (overflows ? 0 : undefined) : (viewportTabIndex ?? undefined)
+  const [focused, setFocused] = React.useState(false)
   const names = { 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby }
   return (
   <ScrollAreaPrimitive.Root
     ref={ref}
-    className={cn(
-      'relative flex flex-col overflow-hidden',
-      // 焦點框圖層(2026-12-16,BL-510;focus-canonical.md「框怎麼畫」捲動區列):Viewport 聚焦時,在 Root 上與 Viewport 同形同大、
-      // 疊在捲動內容上面的 ::after 再畫一次 `focus-ring-inset`。框只畫在 Viewport 自己身上時,貼邊的內容(有定位的格、溢出的字、
-      // 被瀏覽器提成獨立圖層的捲動內容)都畫在它上面,框缺一段;這一層 z 1(與捲軸同層,同值時後畫的在上)
-      // 疊在 z 1 以內的內容上面;不給更大,否則捲到外層頁面的黏頂頁首底下時,框會畫到頁首上。
-      // 幾何不變(線寬 / 顏色 / 往內 2px / 圓角跟 Root),不接指標;Viewport 自己的框照舊留著(兩者同位置)。
-      // Viewport 不加 `isolate`:圈住的話,放在捲動區裡的全螢幕層(`fixed`)出不去,會被旁邊的面板壓住。
-      // Root 自己也不加(2026-12-17):捲軸是 Root 的子代,consumer 給它的 z 值要能跟 Root 外面的鄰居比 —— 側欄直捲軸 `z-[2]`
-      // 疊在右緣調寬把手 `z-[1]` 上面、重疊那段由捲軸收(elevation.spec.md「疊放順序」第 1 列;閘 sidebar-handle-scrollbar-hit-invariant.mjs H1)。
-      // Root 一圈住,捲軸的 z 值出不去,那一段就變成把手收(加了 isolate 的那一版 H1 實測 x235–239 打到把手)。
-      'after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-[inherit]',
-      'has-[>[data-radix-scroll-area-viewport]:focus-visible]:after:focus-ring-inset',
-      className,
-    )}
+    className={cn('relative flex flex-col overflow-hidden', className)}
     {...(ownRole ? { role, ...names } : undefined)}
     {...props}
   >
@@ -100,6 +87,8 @@ const ScrollArea = React.forwardRef<
     <ScrollAreaPrimitive.Viewport
       ref={setViewport}
       tabIndex={tabIndex}
+      onFocus={(event) => { if (event.target === event.currentTarget) setFocused(true) }}
+      onBlur={(event) => { if (event.target === event.currentTarget) setFocused(false) }}
       {...(named && overflows ? { role: 'region', ...names } : undefined)}
       className={cn(
         'flex-1 min-h-0 w-full rounded-[inherit] focus-visible:focus-ring-inset',
@@ -115,6 +104,23 @@ const ScrollArea = React.forwardRef<
     </ScrollAreaPrimitive.Viewport>
     <ScrollBar />
     <ScrollAreaPrimitive.Corner />
+    {/* 焦點框圖層(2026-12-16,BL-510;focus-canonical.md「框怎麼畫」捲動區列):Viewport 聚焦時,在 Root 裡與 Viewport 同形同大、
+        疊在捲動內容上面的一層再畫一次 `focus-ring-inset`。框只畫在 Viewport 自己身上時,貼邊的內容(有定位的格、溢出的字、
+        被瀏覽器提成獨立圖層的捲動內容)都畫在它上面,框缺一段;這一層 z 1(與捲軸同層,同值時後畫的在上)
+        疊在 z 1 以內的內容上面;不給更大,否則捲到外層頁面的黏頂頁首底下時,框會畫到頁首上。
+        幾何不變(線寬 / 顏色 / 往內 2px / 圓角跟 Root),不接指標;Viewport 自己的框照舊留著(兩者同位置)。
+        是一個元素、只在 Viewport 有焦點時才放進來(2026-12-25):用 Root 的 `::after` 畫會跟使用端自己寫的 `after:`(色條、淡出)搶同一個偽元素,
+        一直放著會改到使用端 `[&>*]`、`last:` 選到的東西。要不要畫由 `:focus-visible` 決定,滑鼠點進來時不畫。
+        外面那層 `contents` 不產生盒子:使用端的 `[&>*]:bg-*` 塗不到,不會在聚焦時蓋住整塊內容。
+        Viewport 不加 `isolate`:圈住的話,放在捲動區裡的全螢幕層(`fixed`)出不去,會被旁邊的面板壓住。
+        Root 自己也不加(2026-12-17):捲軸是 Root 的子代,consumer 給它的 z 值要能跟 Root 外面的鄰居比 —— 側欄直捲軸 `z-[2]`
+        疊在右緣調寬把手 `z-[1]` 上面、重疊那段由捲軸收(elevation.spec.md「疊放順序」第 1 列;閘 sidebar-handle-scrollbar-hit-invariant.mjs H1)。
+        Root 一圈住,捲軸的 z 值出不去,那一段就變成把手收(加了 isolate 的那一版 H1 實測 x235–239 打到把手)。 */}
+    {focused && (
+      <span aria-hidden className="hidden rounded-[inherit] [[data-radix-scroll-area-viewport]:focus-visible~&]:contents">
+        <span data-scroll-ring="" className="pointer-events-none absolute inset-0 z-[1] rounded-[inherit] focus-ring-inset" />
+      </span>
+    )}
   </ScrollAreaPrimitive.Root>
   )
 })
