@@ -659,6 +659,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
             // Menu 右緣拖寬(user 2026-10-14 規格 U:4);範圍 = [最小, 可拉上限](「版面規則」§5)
             <ResizeHandle
               direction="horizontal"
+              className="will-change-[opacity]" // 自己一層,旁邊的捲動區開始捲才不用等主執行緒(resize-handle.tsx 檔頭)
               position="end"
               value={panel.width}
               min={panel.range.min}
@@ -767,6 +768,7 @@ function SidebarOverlay({
           // 浮層也可以拖曳調寬(U:55);範圍 = 最小 ~ min(最大, 版面寬 − 48)(U:56-59);放不下最小寬時只剩一個值、拖不動
           <ResizeHandle
             direction="horizontal"
+            className="will-change-[opacity]" // 自己一層,旁邊的捲動區開始捲才不用等主執行緒(resize-handle.tsx 檔頭)
             position="end"
             value={panel.width}
             min={panel.range.min}

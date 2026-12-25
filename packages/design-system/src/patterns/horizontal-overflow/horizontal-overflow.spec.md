@@ -35,6 +35,7 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 
 - **三種輸入都要走得到**:鍵盤方向鍵、觸控板兩指橫滑、滑鼠。滑鼠滾輪要按住 `Shift` 才橫捲,不易發現,所以一定要有箭頭(`scroll`)或 ⌄(`menu`)。
 - **淡出用遮罩(`mask-image`),不用漸層色塊蓋在上面**:遮罩淡化內容本身,放在任何背景上都對;色塊要寫死背景色,換底色就露出來。
+- **開始捲要不要等主執行緒,各元件自己決定**(BL-907;2026-12-25):Tabs 的捲動區與箭頭各自一層,不用等;標籤列與縮圖列沒有給,因為圓角邊緣會差幾階。理由與數字 → `../../components/DataTable/data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」已知限制。
 - **`menu` 不藏任何一項**:項目照舊排在同一個捲動容器裡、可以橫滑;⌄ 只在放不下時出現,列出**全部**(不是只列看不到的)、標出目前選中的。底層要是真的捲動容器(不用 `overflow-hidden`、不套 `invisible`):置中靠 `scrollLeft`,觸控板橫滑也靠它;捲軸用 CSS 藏。
 - **鍵盤兩條路並存**:方向鍵走過整排,或 Tab 到 ⌄ 開選單直接跳。
 
