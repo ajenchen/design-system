@@ -386,6 +386,8 @@ try {
           actions.add(b.dataset.ufEdge)
           if (!(b instanceof HTMLButtonElement) || b.disabled)
             issues.push('連線標示無法操作 ' + b.dataset.route)
+          // 常見的動作名稱是五、六個字，折成兩行比一行難讀。
+          if (Array.from(b.textContent).length <= 6 && b.offsetHeight > 32) issues.push('動作名稱折成兩行 ' + b.textContent)
           const a = b.getBoundingClientRect()
           for (const [n, r] of labels)
             if (
@@ -434,6 +436,9 @@ try {
           if (Math.max(outside, inside) > 0.5) issues.push('missed ' + e.to)
         }
         if (actions.size) issues.push('有標示缺少對應連線')
+        // 往更遠畫面的線會經過別條線的終點，箭頭要畫在所有線的上面才不會被劃掉。
+        const drawn = Array.from(task.querySelectorAll('.uf-wires path'), (path) => (path.hasAttribute('marker-end') ? 'end' : path.dataset.wire ? 'wire' : '')).filter(Boolean)
+        if (drawn.filter((one) => one === 'end').length !== drawn.filter((one) => one === 'wire').length || drawn.lastIndexOf('wire') > drawn.indexOf('end')) issues.push('箭頭沒有畫在所有線的上面')
         // 放大是為了讀畫面，線不能跟著變粗蓋住文字。
         for (const wire of task.querySelectorAll('[data-wire]')) {
           const width = parseFloat(getComputedStyle(wire).strokeWidth) * wire.getScreenCTM().a

@@ -110,6 +110,8 @@ type Frame = {
 type Line = {
   edge: Anchor
   path: string
+  /** The last bit of the path, under the arrow. */
+  end: string
   sx: number
   sy: number
   lx: number
@@ -463,7 +465,11 @@ export function scene(
         ' V ' +
         ty
     }
-    lines.push({ edge, path, sx, sy, lx, ly, src, dst, kind: p.kind })
+    // Every path ends in a straight run. The largest arrow is 28px, its tip 10/12 along.
+    const [fx, fy, tx, ty] = segments(path).at(-1)!
+    const part = Math.min(1, 23 / (Math.hypot(tx - fx, ty - fy) || 1))
+    const end = `M ${tx - (tx - fx) * part} ${ty - (ty - fy) * part} L ${tx} ${ty}`
+    lines.push({ edge, path, end, sx, sy, lx, ly, src, dst, kind: p.kind })
   }
   const shown = returns ? lines : lines.filter((line) => line.kind !== 'return')
   // Hidden returns count as obstacles too. Toggling them moves nothing.
