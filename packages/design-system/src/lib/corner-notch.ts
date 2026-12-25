@@ -188,14 +188,14 @@ type Seen = { corner: Set<Element>; closed: Set<Element> }
 const overflowsFrame = (frame: HTMLElement) => frame.scrollHeight - frame.clientHeight > 1 || frame.scrollWidth - frame.clientWidth > 1
 /**
  * 外框自己有沒有用偽元素畫東西(壓在邊上的箭頭、整塊蓋色),或替子元素寫了會畫到外面的類名。不認得的類名本身不算:產品常拿來找元素,沒有樣式。
- * `::before` 是 DS 的陰影那一層(elevation-200-apart),大小跟外框一樣才是它。
+ * `::before` 是 DS 的陰影那一層(elevation-200-apart),大小跟外框一樣才是它(比沒縮放的大小:淡入動畫正在縮放)。
  */
-function frameDraws(frame: HTMLElement, outer: DOMRect): boolean {
+function frameDraws(frame: HTMLElement): boolean {
   if ([...frame.classList].some((token) => { const [when] = splitClass(token); return /(?:^|:)(?:before|after)(?:$|:)/.test(when) || (/&[>_ ]|\*/.test(when) && !layoutOnly(token)) })) return true
   return ['::before', '::after'].some((part) => {
     const drawn = getComputedStyle(frame, part)
     if (drawn.content === 'none' || drawn.content === 'normal') return false
-    const shadow = part === '::before' && frame.classList.contains('elevation-200-apart') && Math.abs(parseFloat(drawn.width) - outer.width) <= 8 && Math.abs(parseFloat(drawn.height) - outer.height) <= 8
+    const shadow = part === '::before' && frame.classList.contains('elevation-200-apart') && Math.abs(parseFloat(drawn.width) - frame.offsetWidth) <= 8 && Math.abs(parseFloat(drawn.height) - frame.offsetHeight) <= 8
     return !shadow
   })
 }
@@ -279,7 +279,7 @@ function whatToFix(frame: HTMLElement, seen: Seen): Fixes | null {
     return element instanceof SVGElement || children(element)
   }
   const children = (parent: Element) => [...parent.children].every(safe)
-  if (!frame.querySelector(SCROLLERS) || frameDraws(frame, outer) || !children(frame)) return null
+  if (!frame.querySelector(SCROLLERS) || frameDraws(frame) || !children(frame)) return null
   return fixes
 }
 
@@ -338,7 +338,8 @@ export function useOverlayFrame() {
     // 漸變、動畫從中間滑到角上時,過程中沒有屬性改變可以聽;停下來再看一次。只換顏色的,只有本來就貼到角的才要看
     const settled = (event: Event) => {
       const target = event.target as Element, property = (event as TransitionEvent).propertyName
-      if (target !== frame && (!property || !/color|fill|stroke|opacity|shadow/.test(property) || seen.corner.has(target)) && matters(target)) changed()
+      if (target === frame) { if (!frame.hasAttribute('data-corners-free')) changed() } // 淡入做完:放大途中看不準的再看一次
+      else if ((!property || !/color|fill|stroke|opacity|shadow/.test(property) || seen.corner.has(target)) && matters(target)) changed()
     }
     for (const name of SETTLED) frame.addEventListener(name, settled)
     watch()
