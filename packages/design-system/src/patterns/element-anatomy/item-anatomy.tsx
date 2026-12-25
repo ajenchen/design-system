@@ -569,8 +569,8 @@ export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivEleme
    */
   descriptionClamp?: number
   /**
-   * Description `break-words`(default `false`,僅在 consumer 需要時 opt-in)。
-   * 使用情境:SelectionItem / Steps 這類 description 可能塞長英文 token 需 break。
+   * 可換行的說明遇到沒有空白的長字(網址、檔名)時,在字中斷行(default `true`;spec「單行截斷 → tooltip」長字那兩條)。
+   * 限行數的說明由 `lineClampClass` 自己帶,單行截斷的不換行,都不看這個參數。
    */
   descriptionBreakWords?: boolean
   /**
@@ -650,7 +650,7 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
       descriptionTone = "secondary",
       descriptionWrap = true,
       descriptionClamp,
-      descriptionBreakWords = false,
+      descriptionBreakWords = true,
       labelTruncate = true,
       labelClassName,
       descriptionClassName,
@@ -732,7 +732,7 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
               descriptionLine ? "min-w-0 flex-1" : [descriptionGapClass, modeClass],
               toneClass,
               clampClass,
-              descriptionBreakWords && "break-words",
+              descriptionWrap && descriptionBreakWords && "break-words",
               !descriptionWrap && "truncate",
               descriptionClassName,
             )}

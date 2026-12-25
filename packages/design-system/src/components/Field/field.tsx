@@ -771,6 +771,7 @@ const FieldDescription = /* @__PURE__ */ named('FieldDescription', /* @__PURE__ 
       id={identity.id}
       className={cn(
         FIELD_TEXT_CLASS,
+        'break-words',
         disabled ? 'text-fg-disabled' : 'text-fg-secondary',
         className
       )}
@@ -800,7 +801,7 @@ const FieldError = React.forwardRef<
     <p
       ref={ref}
       id={idProp ?? ctx?.errorId}
-      className={cn(FIELD_TEXT_CLASS, 'text-error-text', className)}
+      className={cn(FIELD_TEXT_CLASS, 'break-words text-error-text', className)}
       data-field-slot="error"
       role="alert"
       {...props}

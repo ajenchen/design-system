@@ -249,6 +249,7 @@
 
 - **Hover-only**:提示掛在字上,那段字**不加 `tabIndex`** —— 選單列的方向鍵焦點在整列上,字再多一個停靠點會打斷它([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/menubar/menu-and-menubar-pattern.html#L60-L65))。鍵盤與讀屏沒有損失:列的名稱本來就念完整文字。
 - **限行數的字要能在字中間斷**:沒有空白的長字(網址、檔名、編號)一行放不下就斷開,看得到的最後一行尾端有「…」,不切掉半個字;放得下的字不變,欄寬與選單寬也不變。寫法只有 `lib/utils.ts` 的 `lineClampClass` 一份,元件裡不直接寫 `line-clamp-N`。
+- **可換行的字也一樣**:名字、說明、提示這類可以換行的字,裡面沒有空白的長字放不下時在字中斷行、往下多一行,不跑出容器、也不把容器撐寬;有空白的字照舊只在空白處換行。`ItemContent` 的說明(Alert、Toast、FileItem 都用它)、Empty、`FieldDescription` / `FieldError`、Coachmark、`DialogDescription` / `SheetDescription` 由元件做,產品不用寫 class。閘 `scripts/gates/browser/agent-message-overflow-invariant.mjs` I。
 - **兩行以上的截斷不出提示**(`descriptionClamp >= 2` / `descMaxLines >= 2`):點進詳情看全文(`../../components/Tooltip/tooltip.spec.md`「何時用」)【AI 推導】。
 
 ### 前綴比兩行字高:字對前綴置中

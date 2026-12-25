@@ -383,12 +383,12 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
               // 中文 / 長句中置會「每行起點不同」造成閱讀鋸齒,左對齊最穩。
               <PopoverBody className="flex flex-col">
                 {title && (
-                  <h3 id={!headerTitle ? bodyTitleId : undefined} className="text-body-lg font-medium text-foreground">{title}</h3>
+                  <h3 id={!headerTitle ? bodyTitleId : undefined} className="text-body-lg font-medium text-foreground break-words">{title}</h3>
                 )}
                 {description && (
                   // title(body-lg 16)+ desc(body 14)→ reading-lg token(label tier 決定)
                   // 對齊 Dialog / Sheet canonical;移除原 gap-1(4px)drift
-                  <p className="mt-[var(--item-gap-label-desc-reading-lg)] text-body text-fg-secondary">{description}</p>
+                  <p className="mt-[var(--item-gap-label-desc-reading-lg)] text-body text-fg-secondary break-words">{description}</p>
                 )}
               </PopoverBody>
             )}
