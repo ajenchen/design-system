@@ -122,7 +122,7 @@
  * errors 以物件身分 memo(RHF 原地改 errors;2026-12-06 起在 rhfFloorEnv = RHF 範圍下緣 7.80 的 setError / clearErrors 環境裡做,同環境不動 hook 的乾淨對照必全綠)→ R2 / R2d-drag / R2d-later / R2d-submit / R2d-tab / R2d-touch / R4b-error / R5 / R6 / R7 / R8-stale(+ T-update 的業務錯誤對照、T-dialog / T-sheet 的空白送出報錯);
  * Escape 改回 resetField(本 hook 不 register → 無作用)→ R4a / R4b-value;
  * 焦點改回整頁 getElementsByName 第一個 → R2d-footer / R2d-submit / R2d-touch / R8 / R8b / R8c;
- * getInputProps 不掛歸屬標記(只剩 `<form>` 界定)→ R2d-footer / R8b;沒標記的元素不以 `<form>` 界定 → R8c;
+ * getInputProps 不掛歸屬標記(只剩 `<form>` 界定)→ R2d-footer / R7-locked / R8b;沒標記的元素不以 `<form>` 界定 → R8c;
  * 拿掉按壓中的延後(按著時也當場驗 = 2026-10-01 第一輪修好後的 hook)→ R2d-cancel / R2d-footer / R2d-submit / R2d-touch;
  * 按壓只認 pointer 事件、不認觸控補發的 mousedown / mouseup → R2d-touch;
  * 延後的事永遠不做 → R2d-drag / R2d-later / L-external;延後的驗證不管焦點回來了沒 → R1-refocus;
@@ -315,7 +315,8 @@ const MUTANTS = [
   {
     id: 'no-owner-marker', file: HOOK_FILE,
     what: 'getInputProps 不掛歸屬標記,只剩被送出的 <form> 界定(2026-10-01 第一版修法)',
-    expectRed: ['R2d-footer', 'R8b'],
+    // R7-locked:字數超過上限的框也靠這個標記認是哪張表單的;認不出來,解鎖後只剩負責人那一欄報錯
+    expectRed: ['R2d-footer', 'R7-locked', 'R8b'],
     apply: (src) => replaceOnce(src, /\n +\[OWNER_ATTR\]: owner,\n/, '\n'),
   },
   {
@@ -1725,9 +1726,8 @@ async function runChecks(page) {
   const lockedSubmit = await submitLocked()
   await page.evaluate(() => window.__unlock()); await settle(page)
   const unlockedSubmit = await submitLocked()
-  if (unlockedSubmit.errors !== 'code,note,owner') throw new InstrumentError(`解鎖後三欄應該都報錯,量具看不到:${JSON.stringify(unlockedSubmit)}`)
   check('R7-locked', 'contract', '規則 7:停用、唯讀的欄位不擋送出(字數超過上限、鎖著的必填沒有值)→ 送出一次、沒有錯誤;解鎖後同一張表三欄都報錯',
-    lockedSubmit.submits === 1 && lockedSubmit.errors === '' && unlockedSubmit.submits === 1, { lockedSubmit, unlockedSubmit })
+    lockedSubmit.submits === 1 && lockedSubmit.errors === '' && unlockedSubmit.submits === 1 && unlockedSubmit.errors === 'code,note,owner', { lockedSubmit, unlockedSubmit })
 
   // 每次都從「有值」起手:全選後整段換成 text(insertText = 一次 input 事件),回這一下送出的值
   const typePrice = async (text) => {
