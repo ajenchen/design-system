@@ -1310,7 +1310,7 @@
     },
     {
       "path": "AGENTS.md",
-      "sha256": "3461f9095941c8e00e260b5717eb164f7c7f1a4d8630c211f349ef80ff8d09ca",
+      "sha256": "04cb1ea81f35f0fc1b3cef61d409bdd180814ddbd7c189f9cd1dbab5d4e720b3",
       "mode": "644"
     },
     {
@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "c10e092df8ef410efc94ac04dcd22057e1cc76709341b0bca1212d6545ccd17b",
+      "sha256": "c4d461c852c7a9bacdb18a23f8a63fb4e77b5ef5b98c26dde2e366f3c0d55f68",
       "mode": "644"
     },
     {
