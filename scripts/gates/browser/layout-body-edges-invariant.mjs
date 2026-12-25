@@ -2493,7 +2493,8 @@ async function selftestBrowser(browser, server, ex) {
         el.removeAttribute('data-layout-region')
         el.style.flex = '1 1 0'
         el.style.minWidth = '0'
-        if (drop) el.removeAttribute('data-data-table-outer')
+        // 記號同時宣告框色變數(`--dt-outer-hold`),拿掉之後框色會退回文字色、元素自己長出框;補回透明才是「自己量不到框」
+        if (drop) { el.removeAttribute('data-data-table-outer'); el.style.borderColor = 'transparent' }
         box.append(el)
       }
     }, dropMark)

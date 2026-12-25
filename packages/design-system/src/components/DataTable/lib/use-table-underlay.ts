@@ -2,7 +2,7 @@ import * as React from 'react'
 
 const VARS = ['--dt-underlay', '--dt-underlay-tint', '--dt-underlay-tint-color', '--dt-surface', '--dt-outer-inset'] as const
 const OWN_FRAME = 'data-own-frame'
-const STATE_EVENTS = ['pointerenter', 'pointerleave', 'focusin', 'focusout', 'transitionend'] as const
+const STATE_EVENTS = ['pointerenter', 'pointerleave', 'focusin', 'focusout'] as const
 const SIDES = ['Top', 'Right', 'Bottom', 'Left'] as const
 /** 計算後的顏色字串帶不帶透明度(CSSOM 序列化:不透明一律寫成沒有斜線的形式,`rgba(` 只用在半透明) */
 const translucent = (color: string) => /^rgba|\//.test(color)
@@ -100,9 +100,9 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
       root.style.setProperty(VARS[2], 'transparent')
     }
     sync()
-    // 外面每一層的屬性(class、style、data-theme、狀態屬性)變了就重看
+    // 自己與外面每一層的屬性(class、style、data-theme、`data-invalid` 這類狀態屬性)變了就重看;自己寫的標記與顏色也會進來一次,看到沒變就停
     const observer = new MutationObserver(sync)
-    observer.observe(root, { attributeFilter: ['class', 'style'] })
+    observer.observe(root, { attributes: true })
     // 產品的外觀也可能跟著斷點(`max-md:border-x-0`)、滑過或聚焦(`hover:border-error`)換,class 不變。等到下一格畫面之前再讀,那時狀態已經定了。
     // 捲動不改根節點的大小,不會進來。
     let look = 0
@@ -110,12 +110,14 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
     const size = new ResizeObserver(lookAgain)
     size.observe(root)
     window.addEventListener('resize', lookAgain)
-    for (const type of STATE_EVENTS) root.addEventListener(type, lookAgain)
+    root.addEventListener('transitionend', lookAgain)
     const outer: Element[] = []
     for (let el = root.parentElement; el; el = el.parentElement) {
       outer.push(el)
       observer.observe(el, { attributes: true })
     }
+    // 外面那幾層也可能滑過、聚焦才換底色(深色的表看得到),它們的底不經過表格也會變
+    for (const el of [root, ...outer]) for (const type of STATE_EVENTS) el.addEventListener(type, lookAgain)
     // 外面有任何一層的底色在漸變,每一格重看一次,全部走完才停(只在走完時看,漸變期間表格會停在舊顏色:亮換暗時整張表一片白)。
     // 停不停看瀏覽器當下還有沒有在走的漸變,不數事件:幾層一起變、同一層中途改去別的顏色,事件的先後都不影響。平常不跑。
     const fading = (el: Element) => el.getAnimations().some((a) => a.playState === 'running' && 'transitionProperty' in a && a.transitionProperty === 'background-color')
@@ -135,7 +137,8 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
       cancelAnimationFrame(look)
       size.disconnect()
       window.removeEventListener('resize', lookAgain)
-      for (const type of STATE_EVENTS) root.removeEventListener(type, lookAgain)
+      root.removeEventListener('transitionend', lookAgain)
+      for (const el of [root, ...outer]) for (const type of STATE_EVENTS) el.removeEventListener(type, lookAgain)
       document.removeEventListener('transitionrun', onFade)
       document.removeEventListener('transitionend', onFade)
     }
