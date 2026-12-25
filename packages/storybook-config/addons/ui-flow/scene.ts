@@ -475,6 +475,8 @@ export function scene(
     }
   }
   return {
+    /** Where the first screen of a task starts, and with it the title above. */
+    start: pad,
     width,
     height: Math.max(...frames.map((f) => f.y + h)) + (returns ? 102 : 48),
     w,

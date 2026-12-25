@@ -234,9 +234,8 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
     [graph, layout, tasks, baseWidth, returns],
   )
   const firstNote = useMemo(() => noteNumbers(graph, scenes), [graph, scenes])
-  // A single plane, shared by the overview, focused journeys and inspection.
-  // Keep the order of journeys in the DOM identical to the toolbar order.
-  const lanes = tasks.length >= 4 ? Math.max(2, Math.round(Math.sqrt(tasks.length / 2))) : 1
+  // A single plane, shared by the overview, focused journeys and inspection. Every task
+  // has a row of its own, in the order of the tabs, and starts where its title starts.
   const track = Math.max(planeWidth, ...scenes.map((g) => g.width))
   function triggerFor(edge: Wire['edge']) {
     const destination = graph.nodes[edge.to]
@@ -721,15 +720,10 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
             <div
               ref={world}
               className="uf-world"
-              data-plane-width={track * lanes}
+              data-plane-width={track}
               data-base={baseWidth / layout.width}
               data-note-scale={scenes[0]?.noteScale}
-              style={{
-                width: planeWidth,
-                display: 'grid',
-                gridTemplateColumns: 'repeat(' + lanes + ', ' + track + 'px)',
-                alignItems: 'start',
-              }}
+              style={{ width: planeWidth, '--uf-start': scenes[0]?.start + 'px' } as CSSProperties}
             >
               {planes}
             </div>
