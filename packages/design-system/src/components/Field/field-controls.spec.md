@@ -165,7 +165,7 @@ Field 經 context 給的 key 是 `invalid`(**非 `error`**);各控件以 `useRes
 |---|---|---|
 | size | `useResolvedFieldSize(prop, fallback?)` | prop > Field 明確指定的 size(寫了 `size`、Field 解析出控件偏好尺寸,或 Field 收了所在區域的預設尺寸)> 所在區域的預設尺寸(哪幾種區域、各給哪一檔只住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」;控件在那一區的 Field 裡時,Field 已先收了它)> 控件傳的 fallback > Field 預設 md > 表格 surface size(沒有 Field 時)> `'md'`(傳了 fallback 就不接表格尺寸:Switch / Checkbox / SegmentedControl / Slider 傳 `'md'`;區域排在 fallback 之前,所以 Button 這類傳 `'md'` 的在區域裡也收區域給的那一檔) |
 | disabled | `useResolvedFieldDisabled(prop)` | prop > fieldCtx.disabled > false |
-| mode | `useResolvedFieldMode({ mode, disabled, readOnly })` | 顯式 mode prop > 有效 disabled→`'disabled'` > fieldCtx.mode 是 view / readonly / disabled > readOnly > `'edit'`(Field 的 `edit` 不蓋控件的 readOnly,見「原生屬性與 mode」) |
+| mode | `useResolvedFieldMode({ mode, disabled, readOnly })` | 顯式 mode prop(勾選框與開關明寫 `edit` 時例外)> 有效 disabled→`'disabled'` > fieldCtx.mode 是 view / readonly / disabled > readOnly > `'edit'`(Field 的 `edit` 不蓋控件的 readOnly,見「原生屬性與 mode」) |
 | variant | `useResolvedFieldVariant(prop)` | prop > fieldCtx.variant > `'default'` |
 | error/invalid | `useResolvedFieldInvalid(prop)` | prop OR fieldCtx.invalid |
 

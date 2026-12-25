@@ -184,7 +184,7 @@ Dismiss 是 Inline Action，icon 色**依宿主是否有色彩分兩支**(判斷
 - 本元件的 cva。程式對照常數 `tag.tsx` `TAG_HEIGHT_PX`(兩邊相等由 `scripts/tools/token-twin-invariant.mjs` 鎖住；畫出來的高度由 `scripts/gates/browser/tag-field-vertical-inset.mjs` I7 量)。
 - `Field/field-wrapper.tsx` 的 `fieldTagInsetX` / `fieldTagInsetY`(下方「圓角與間距」的四邊等距公式)。
 - `DatePicker.Range` 作用端盒子的高(`../DatePicker/date-picker.spec.md`「Active-end 機制」)。
-- `DescriptionList` horizontal 值裡的 Tag(一個或一組)：上下各收 (1lh − Tag md 盒高)/2，不撐高那一行(`../DescriptionList/description-list.tsx` `VALUE_TAG_LINE`，`../DescriptionList/description-list.spec.md`「標籤與值的對齊」做法第 3 點)。
+- `DescriptionList` horizontal 值裡的 Tag(一個或一組)：md / lg 上下各收 (1lh − Tag md 盒高)/2，不撐高那一行；sm 比一行矮，不收(`../DescriptionList/description-list.tsx` `VALUE_TAG_LINE`，`../DescriptionList/description-list.spec.md`「標籤與值的對齊」做法第 3 點)。
 - `Calendar` 的事件列、日期框、「+N」列、星期列內容盒的高 = Tag md 盒高(`../Calendar/calendar.spec.md`「間距」；JS 側 `calendar-geometry.ts` 與 `TAG_HEIGHT_PX.md` 同值，由 `scripts/gates/static/calendar-geometry-invariant.mjs` 鎖住)。
 
 分類與誰可以讀 → `tokens/token-registry.json`「--tag-height-」那一列。

@@ -71,7 +71,7 @@ WAI-ARIA 只管後件:宣告了 `tree` / `listbox` / `menu`…,就要是單一�
 
 **反過來,某一段該是導覽清單**:啟動一定換 URL、深度有界,每一筆只是指到別處的目的地或捷徑(收藏、釘選這類使用者能增減的也算)。別家的導覽清單容許 2–4 層、用 disclosure 收合;本 DS 的側欄只收永遠 1 層的,有子層就用 `TreeView`(`sidebar.spec.md`「判斷規則」)。
 
-對照:Notion 的 Search / Home / Inbox 是導覽清單,Teamspaces / Private 的頁面階層是樹;GitHub 的 Code / Issues / PRs 是導覽清單,code view 的檔案階層是樹。分界是**誰產生這些項目、使用者能不能改動它們**。
+對照:Notion 的 Search / Home / Inbox 是導覽清單,Teamspaces / Private 的頁面階層是樹;GitHub 的 Code / Issues / PRs 是導覽清單,code view 的檔案階層是樹。分界是上面五條一起看,不是只看誰產生、能不能改動:使用者自己新增、但永遠只有一層的(例:聊天頻道)仍是導覽清單。
 
 ### `aria-current` 與 `aria-selected` 是兩件事,而且可以同時出現
 
@@ -93,7 +93,7 @@ WAI-ARIA 只管後件:宣告了 `tree` / `listbox` / `menu`…,就要是單一�
 | `Toolbar`、`BulkActionBar`、`Calendar` 的工具列 | 工具列 | 整條一站 + `←` `→`(「工具列」) |
 | `Pagination`、頁面導覽連結、對話框底部的按鈕 | 兩種理由都沒有 | 每顆一站 |
 
-側欄放哪一種照 `sidebar.spec.md`「判斷規則」:確定永遠只有 1 層 → `SidebarMenu`;有子層、說不準會不會長出子層、或是使用者建立的資料 → `TreeView`。兩種都有 → 分成兩區(同檔「混用」)。
+側欄放哪一種照 `sidebar.spec.md`「判斷規則」:確定永遠只有 1 層 → `SidebarMenu`;有子層、或說不準會不會長出子層 → `TreeView`。兩種都有 → 分成兩區(同檔「混用」)。
 
 **方向鍵走到頭:小組繞回,長清單停住**【AI 推導,照現在的程式寫】:
 
