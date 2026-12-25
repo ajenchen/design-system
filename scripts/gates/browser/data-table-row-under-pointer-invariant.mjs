@@ -98,8 +98,10 @@ async function measureOnce() {
     }, [X, Y])
 
     await cdp.send('Input.synthesizeScrollGesture', { x: X, y: Y, yDistance: -4000, speed: 6000 })
-    // 2500ms 是取樣窗:手勢結束後頁內逐幀取樣繼續跑,涵蓋捲動停下後的列補齊期間(不變式要求「整段捲動與補齊期間」)
-    await page.waitForTimeout(2500) // 固定等待:取樣窗:手勢結束後逐幀取樣,涵蓋整段補齊期間
+    // 取樣窗 = 至少 2500ms,而且等到捲動後的列補齊、畫面停下來才關(不變式要求「整段捲動與補齊期間」)。
+    // 只等固定 2500ms 時,慢機器還沒補完窗就關了:三趟都只有 13–14 幀(2026-12-25,run 51862412603;本機重現時補列那一下就占 2.3 秒)。
+    await page.waitForTimeout(2500) // 固定等待:取樣窗的下限;遲到的補正也在這段內
+    await untilSettled(page, '捲動手勢', { frames: MIN_ROW_UNDER_POINTER_FRAMES }) // 停下來之後再連續取滿規格要的幀數:取樣夠不夠不再看機器快慢
     return { before, samples: await page.evaluate(() => window.__RUP.rows) }
   } finally {
     await browser.close()
