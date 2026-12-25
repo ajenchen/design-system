@@ -83,6 +83,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { startTrace } from '../../lib/cdp-trace-summary.mjs'
 import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 
@@ -406,6 +407,8 @@ import { AgentPanel, AgentPanelHeader, AgentConversation } from '@/design-system
 import { AgentPanelDock, AgentFabDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
 import * as Menus from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -439,9 +442,11 @@ const Nested = ({ depth }: any) => <Menus.DropdownMenuSub open={depth > 0}><Menu
 const NestedMenu = ({ depth }: any) => <div className="p-20"><Menus.DropdownMenu open modal={false}><Menus.DropdownMenuTrigger asChild><button type="button">更多</button></Menus.DropdownMenuTrigger><Menus.DropdownMenuContent data-main="" maxHeight={240}><Menus.DropdownMenuItem>複製</Menus.DropdownMenuItem><Nested depth={depth} />{Array.from({ length: 20 }, (_, i) => <Menus.DropdownMenuItem key={i}>需求 {i + 1}</Menus.DropdownMenuItem>)}</Menus.DropdownMenuContent></Menus.DropdownMenu></div>
 const CASES: Record<string, () => React.ReactNode> = {
   // 圓角外框裡的捲動區放產品自己寫的 fixed:整頁遮罩、自己寫的浮層(類名與行內各一)
-  ...Object.fromEntries([['none', null], ['own', <><button type="button" data-row-drag-handle="" style={{ position: 'fixed', left: 0, top: 0 }} /><span data-fixed-origin-probe="" style={{ position: 'fixed' }} /><div id="DndLiveRegion-0" role="status" aria-live="assertive" style={{ position: 'fixed', width: 1, height: 1 }} /></>], ['class', <div data-own="" className="fixed left-[420px] top-[40px] h-10 w-40 bg-surface">自己寫的浮層</div>], ['bang', <div data-own="" className="fixed! left-[420px] top-[40px] h-10 w-40 bg-surface">自己寫的浮層</div>], ['inline', <div data-own="" style={{ position: 'fixed', inset: 0, background: 'rgb(0 0 0 / .4)' }}>整頁遮罩</div>]].map(([way, own]: any) => ['fixed-' + way, () => (
+  ...Object.fromEntries([['none', null], ['own', <><button type="button" data-row-drag-handle="" style={{ position: 'fixed', left: 0, top: 0 }} /><span data-fixed-origin-probe="" style={{ position: 'fixed' }} /><div id="DndLiveRegion-0" role="status" aria-live="assertive" style={{ position: 'fixed', width: 1, height: 1 }} /></>], ['class', <div data-own="" className="fixed left-[420px] top-[40px] h-10 w-40 bg-surface">自己寫的浮層</div>], ['bang', <div data-own="" className="fixed! left-[420px] top-[40px] h-10 w-40 bg-surface">自己寫的浮層</div>], ['live', <div data-own="" role="status" aria-live="polite" className="bg-surface" style={{ position: 'fixed', left: 420, top: 40, width: 160, height: 40 }}>已儲存</div>], ['inline', <div data-own="" style={{ position: 'fixed', inset: 0, background: 'rgb(0 0 0 / .4)' }}>整頁遮罩</div>]].map(([way, own]: any) => ['fixed-' + way, () => (
     <div className="p-20" data-shadow-apart=""><ScrollArea className="h-[200px] w-[240px] rounded-lg border border-divider"><Rows />{own}</ScrollArea></div>)])),
   'cover-absolute': () => <div className="relative h-[400px] w-[500px] bg-surface"><div data-corner-frame="" data-card="" className="absolute right-[60px] top-[40px] flex h-[200px] w-[240px] flex-col overflow-hidden rounded-lg border border-divider corner-notch:overflow-visible"><ScrollArea className="min-h-0 flex-1"><Rows /></ScrollArea></div></div>,
+  'drag-table': () => <Dialog defaultOpen><DialogContent width="lg" height="hug"><DialogHeader><DialogTitle>調整商品上架順序</DialogTitle></DialogHeader><DialogBody><DataTable size="sm" maxHeight={140} getRowId={(row: any) => row.id} enableRowDrag onRowReorder={() => {}}
+    columns={[{ accessorKey: 'name', header: '商品' }, { accessorKey: 'price', header: '售價' }] as any} data={Array.from({ length: 12 }, (_, i) => ({ id: 'p' + i, name: '商品 ' + (i + 1), price: 100 + i }))} /></DialogBody></DialogContent></Dialog>,
   'menu-closed': () => <NestedMenu depth={0} />, 'menu-one': () => <NestedMenu depth={1} />, 'menu-two': () => <NestedMenu depth={2} />,
   ...Object.fromEntries(ANY.flatMap((own: string, i: number) => [
     ['card-any-' + i, () => <Person own={' ' + own} />], ['hint-any-' + i, () => <Hint own={own} />], ['panel-any-' + i, () => <Panel own={own} />], ['menu-any-' + i, () => <Menu own={own} />], ['sub-any-' + i, () => <Sub own={own} />], ['ask-any-' + i, () => <Ask own={own} />],
@@ -522,7 +527,7 @@ const LAYER_ROWS = [
     const m = await page.evaluate(() => { const track = document.querySelector('[data-corner-track]'), root = track.closest('[data-corner-frame]'); return { track: getComputedStyle(track).display, frame: getComputedStyle(root).overflowY } })
     return [m.track === 'block' && m.frame === 'visible', JSON.stringify(m)]
   } },
-  ...[['class', '自己寫的浮層(fixed 類名)'], ['bang', '自己寫的浮層(帶 ! 的 fixed 類名)'], ['inline', '整頁遮罩(行內 position: fixed)']].map(([way, name]) => ({ id: `G-fixed-${way}`, group: 'layer', show: `fixed-${way}`, what: `圓角捲動區裡放${name}:照視窗定位、整塊點得到`, run: async ({ page, d }) => {
+  ...[['class', '自己寫的浮層(fixed 類名)'], ['bang', '自己寫的浮層(帶 ! 的 fixed 類名)'], ['live', '通知(行內 position: fixed、aria-live)'], ['inline', '整頁遮罩(行內 position: fixed)']].map(([way, name]) => ({ id: `G-fixed-${way}`, group: 'layer', show: `fixed-${way}`, what: `圓角捲動區裡放${name}:照視窗定位、整塊點得到`, run: async ({ page, d }) => {
     await d.settle()
     const m = await page.evaluate((id) => {
       const el = document.querySelector('[data-own]'), r = el.getBoundingClientRect(), at = [[2, 2], [r.width / 2, r.height / 2], [r.width - 2, r.height - 2]]
@@ -530,6 +535,26 @@ const LAYER_ROWS = [
     }, way)
     return [m.box.every((v, i) => Math.abs(v - m.want[i]) < 0.6) && m.hit.every(Boolean), JSON.stringify(m)]
   } })),
+  // 拖曳把手滑過列才出現,所以滑鼠真的停在列上再滾;「回主」= 開始捲時瀏覽器回主執行緒問要捲誰,頁面忙的時候就要等(同 data-table-scroll-cost)
+  { id: 'G-drag-table', group: 'layer', show: 'drag-table', what: '對話框裡可拖曳的表格,滑鼠停在列上開始捲:不回主執行緒', run: async ({ page, d }) => {
+    const box = page.locator('[role="dialog"] [data-datatable-hscroll]').first(), b = await box.boundingBox()
+    await page.mouse.move(b.x + b.width / 2 - 9, b.y + b.height - 30)
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height - 30)
+    await page.waitForSelector('[role="dialog"] [data-row-drag-handle]')
+    await d.settle()
+    const count = async () => {
+      const tracer = await startTrace(page.context().browser(), { categories: ['input', 'cc', 'latencyInfo'] })
+      for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, i % 2 ? -60 : 60); await page.waitForTimeout(400) }
+      const events = await tracer.stop(), n = (name) => events.filter((e) => e.name.includes(name)).length
+      return { begins: n('InputHandler::ScrollBegin'), main: n('PostingHitTestToMainThread') }
+    }
+    const now = await count(), clip = await page.addStyleTag({ content: '[role="dialog"] { overflow: hidden !important }' })
+    await d.settle()
+    const clipped = await count()
+    await clip.evaluate((el) => el.remove())
+    if (!now.begins || !clipped.main) throw new InstrumentError(`外框照圓角裁也量不到回主執行緒,這把尺沒有在量:${JSON.stringify({ now, clipped })}`)
+    return [now.main === 0, `回主 ${now.main} 次(外框照圓角裁的對照 ${clipped.main} 次)`]
+  } },
   { id: 'G-cover-absolute', group: 'layer', show: 'cover-absolute', what: '頁面上圓角的卡片寫 absolute、裡面放 ScrollArea:四個角蓋住時位置照寫的', run: async ({ page, d }) => {
     await d.settle()
     const m = await page.evaluate(() => { const a = document.querySelector('[data-card]'), r = a.getBoundingClientRect(), o = a.parentElement.getBoundingClientRect(); return { covered: a.hasAttribute('data-corner-cover'), position: getComputedStyle(a).position, at: [o.right - r.right, r.y - o.y] } })
@@ -762,9 +787,11 @@ const OWN_MUTANTS = [
 ].map((m) => ({ ...m, group: 'own' }))
 const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /corner-notch:rounded-none outline-none/
 const LAYER_MUTANTS = [
+  { id: 'drag-counts-as-fixed', what: 'DS 自己的拖曳把手、探針也算 fixed,放表格的對話框照舊裁圓角(改動前)', red: ['G-drag-table'], css: '[data-corners-free]:has([data-row-drag-handle], [data-fixed-origin-probe]) { overflow: hidden !important }' },
+  { id: 'live-not-counted', what: '讀屏播報的一律不算,產品的通知也被裁(改動前)', red: ['G-fixed-live'], css: "[data-corner-notch]:has([aria-live]:not([id^='DndLiveRegion'])) > [data-corner-window] > [data-corner-track] { display: block !important; transform: translateY(0) !important }" },
   { id: 'own-fixed-counts', what: 'DS 自己的 fixed 也算(改動前)', red: ['G-fixed-own'], css: "[data-corner-notch]:has([data-row-drag-handle]) > [data-corner-window] > [data-corner-track] { display: contents !important }" },
   { id: 'cover-relative', what: '蓋角把外框一律改成 relative(改動前)', red: ['G-cover-absolute'], css: '[data-corner-cover] { position: relative !important }' },
-  { id: 'sub-inside-track', what: '捲動內容裡有開著的浮層時照樣加會動的位移(改動前)', red: ['G-menu-one', 'G-menu-two', 'G-fixed-class', 'G-fixed-bang', 'G-fixed-inline'], css: '[data-corner-notch] > [data-corner-window] > [data-corner-track] { display: block !important; transform: translateY(0) !important }' },
+  { id: 'sub-inside-track', what: '捲動內容裡有開著的浮層時照樣加會動的位移(改動前)', red: ['G-menu-one', 'G-menu-two', 'G-fixed-class', 'G-fixed-bang', 'G-fixed-live', 'G-fixed-inline'], css: '[data-corner-notch] > [data-corner-window] > [data-corner-track] { display: block !important; transform: translateY(0) !important }' },
   { id: 'main-isolate', what: '主內容區恆 isolate(改動前)', file: 'components/AppShell/app-shell.tsx', red: ['G-main', 'G-area', 'G-main-focus', 'G-area-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto isolate focus-visible') },
   { id: 'main-isolate-on-focus', what: '主內容區只在聚焦時 isolate', file: 'components/AppShell/app-shell.tsx', red: ['G-main-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto focus-visible:isolate focus-visible') },
   { id: 'area-isolate', what: 'ScrollArea 捲動區恆 isolate(改動前)', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area', 'G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'corner-notch:rounded-none isolate outline-none') },
