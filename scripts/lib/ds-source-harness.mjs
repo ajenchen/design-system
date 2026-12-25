@@ -184,6 +184,26 @@ export const POPPER_NO_REASSERT_ENV = Object.freeze({
 })
 
 /**
+ * 依賴環境:**範圍滑桿的 Home / End 固定改第一顆 / 最後一顆**(BL-911)= `@radix-ui/react-slider` 1.6.4 以前。
+ * 1.7 起改的是正在操作的那一顆(dist/index.mjs 的 onHomeKeyDown / onEndKeyDown 用 `valueIndexToChangeRef.current`);這個環境改回舊行為,證明上游改回去時檢查會紅。
+ */
+export const SLIDER_FIXED_EDGE_ENV = Object.freeze({
+  id: 'slider-home-end-fixed-thumb',
+  title: '範圍滑桿的 Home / End 固定改第一顆 / 最後一顆(react-slider 1.6.4 以前)',
+  filter: /[\\/]node_modules[\\/]@radix-ui[\\/]react-slider[\\/]dist[\\/]index\.mjs$/,
+  apply(src, path) {
+    const swap = (from, to) => {
+      const hits = src.split(from).length - 1
+      if (hits !== 1) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${path}:\`${from}\` 出現 ${hits} 次(應剛好 1 次)—— 套件改了寫法,環境重現不了`)
+      src = src.replace(from, to)
+    }
+    swap('updateValues(min, valueIndexToChangeRef.current, { commit: true })', 'updateValues(min, 0, { commit: true })')
+    swap('updateValues(max, valueIndexToChangeRef.current, { commit: true })', 'updateValues(max, values.length - 1, { commit: true })')
+    return src
+  },
+})
+
+/**
  * React 開發版:esbuild 把 `process.env.NODE_ENV` 定成 production(bundleDsHarness),StrictMode 的「掛載時 effect 多跑一次」只在開發版發生 ——
  * 這裡在打包時把 react / react-dom / scheduler 發行檔裡的 `process.env.NODE_ENV` 換成 "development",只動這三個套件,DS 原始碼與其他依賴照 production。
  * (2026-12-22 由 overlay-placement-invariant.mjs 搬來;下面的 --react19-strict 也用它。)

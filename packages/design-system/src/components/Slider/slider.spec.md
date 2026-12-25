@@ -219,7 +219,7 @@ Slider 沒有獨立的 `readOnly` prop;放進 `<Field mode="readonly">` 或 `<Fi
 - **Left / Right Arrow**:- / + `step`
 - **Up / Down Arrow**:+ / - `step`
 - **PageUp / PageDown**:± `step × 10`(Radix 預設)
-- **Home / End**:跳到 `min` / `max`
+- **Home / End**:把**正在操作的那一顆**(焦點所在的把手)移到 `min` / `max`。範圍滑桿越過另一顆時,兩個值照大小重排,焦點跟著剛移動的那一顆:20–60 焦點在右邊按 Home → 0–20,焦點在 0;焦點在左邊按 End → 60–100,焦點在 100
 - **Tab**:在多個 thumb 間切換焦點(range mode);停用時 thumb 不佔 Tab 停留點
 
 ---

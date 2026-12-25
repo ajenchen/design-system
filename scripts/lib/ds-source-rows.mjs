@@ -4,7 +4,7 @@
  * 呼叫端給:harness(要掛 `window.__show(<案例>)`,每次換一棵新的樹並把 `<div data-case="<案例>">` 畫出來;載入時先畫一個看得見的 `data-harness-ready`)、rows、mutants。
  *   row    { id, group, show, what, control?, motion?, run({ page, d }) → [成立, 量到什麼] };control = 對照列,任何突變下都必須綠。
  *          motion = 系統的「減少動態」設定('reduce' 預設 / 'no-preference')。
- *   mutant { id, group, what, file, apply, red: [列 id] };只重跑同 group 的列,必須剛好紅 `red` 那幾列。改樣式的突變給 `css`(接在 `styles` 檔尾)代替 file / apply。
+ *   mutant { id, group, what, file, apply, red: [列 id] };只重跑同 group 的列,必須剛好紅 `red` 那幾列。改樣式的突變給 `css`(接在 `styles` 檔尾)、換回套件舊行為的給 `depEnv`(ds-source-harness.mjs 的依賴環境)代替 file / apply。
  *   styles = 樣式從哪一支編起(相對 repo 根;預設 DS 自己的樣式)。畫 story 裡的範例要給 `.storybook/storybook.css`,範例頁自己的樣式才在。
  * selftest 另外要求:現行原始碼全綠、每一條非對照列至少被一個突變打紅過(沒有的話它的綠燈是零證據)。
  * 量不到(打包失敗、頁面例外、等不到)= 儀器失效,不讀成通過。回傳結束碼 0 / 1。
@@ -52,8 +52,8 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, vi
     await installPendingTimerLedger(page, { currentDocument: true }) // 案例裡的 untilSettled 要看排隊中的計時器
     if (route) await route(page)
 
-    const measure = async (label, targets, mutate, sheet = css) => {
-      const code = await bundleDsHarness({ root, harness, harnessName: `${name}-source-rows.tsx`, mutate })
+    const measure = async (label, targets, mutate, sheet = css, depEnv) => {
+      const code = await bundleDsHarness({ root, harness, harnessName: `${name}-source-rows.tsx`, mutate, depEnv })
       mutate?.assertApplied()
       const { pageErrors, dispose } = await mountHarness(page, code, '[data-harness-ready]')
       const results = []
@@ -88,7 +88,7 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, vi
     for (const m of mutants) {
       const targets = rows.filter((r) => r.group === m.group)
       const label = `突變 ${m.id}:${m.what}`
-      const red = m.css ? await measure(label, targets, undefined, await compileCss(m.css)) : await measure(label, targets, mutantFor(root, m.file, m.apply))
+      const red = m.css ? await measure(label, targets, undefined, await compileCss(m.css)) : m.depEnv ? await measure(label, targets, undefined, css, m.depEnv) : await measure(label, targets, mutantFor(root, m.file, m.apply))
       const extra = red.filter((id) => !m.red.includes(id))
       const lack = m.red.filter((id) => !red.includes(id))
       if (extra.length || lack.length) problems.push(`${m.id}:多紅 ${extra.join(', ') || '無'};該紅沒紅 ${lack.join(', ') || '無'}`)
