@@ -32,6 +32,7 @@
  *            這則 story 沒有 Toaster,所以用同值的一層代替真 Toast:比的是「拖影跟整頁比、在 Toast 那一層之上」,不是 sonner 本身(sonner 在整頁那一層由 A / B / C 量)。
  *          G 主內容區裡的全螢幕層(原始碼段,不需要 storybook;2026-12-24):層直接放 `<main>` 或放在主內容區的 ScrollArea 裡,
  *            沒聚焦與焦點停在捲動區時都蓋住右側面板與 AI 入口鈕;ScrollArea 的捲軸與焦點框圖層在 z 1 的黏頂列上面;ScrollArea 捲到外層頁面 z 2 的黏頂頁首底下時,框圖層不畫到頁首上。
+ *          H 產品自己加的 class(原始碼段;2026-12-25):名片、提示、決策卡加 `relative` 時陰影還在、框外跟沒加的逐像素一樣;決策卡的 `max-h-*` 有作用。
  *   紅: 任一條不符 → exit 1。`--selftest` 每個對照組都必須紅在它該紅的地方,少一個 = 量具沒在量它宣稱的東西 → exit 1:
  *       S:在原始碼注入未登記的值 / 在未登記的檔用已登記的值 / 拿掉一個成員 / 把 Toast 的值改到 Tooltip 之上 / 局部列塞 35 / 程式不再用某個登記值 /
  *         拖曳影像壓到 Tooltip 之下;同一個未登記值換六種非 utility 寫法注入(JSX 屬性、setProperty、cssText、樣板 CSS、簡寫、style['z-index'])、
@@ -88,6 +89,7 @@ const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const DS_SRC = path.join(REPO, 'packages/design-system/src')
 const SPEC = 'packages/design-system/src/tokens/elevation/elevation.spec.md'
 const ts = createRequire(path.join(REPO, 'package.json'))('typescript')
+const { PNG } = createRequire(path.join(REPO, 'package.json'))('pngjs')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const SELFTEST = process.argv.includes('--selftest')
 const STATIC_ONLY = process.argv.includes('--static-only')
@@ -399,15 +401,27 @@ import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app
 import { AgentPanel, AgentPanelHeader, AgentConversation } from '@/design-system/components/AgentPanel/agent-panel'
 import { AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
+import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
+import { AgentPromptInput, AgentDecisionCard } from '@/design-system/components/AgentPanel/agent-panel'
 const Rows = () => <div><div className="sticky top-0 h-10 bg-surface" style={{ zIndex: 1 }}>需求單</div>{Array.from({ length: 60 }, (_, i) => <div key={i} className="h-10">需求 {i + 1}</div>)}</div>
-// 突變用的樣式要先編得到: focus-visible:isolate 
+// 突變用的樣式要先編得到: focus-visible:isolate before:!absolute 
 const Full = () => <div data-full="" className="bg-surface" style={{ position: 'fixed', inset: 0, zIndex: 46 }}>簡報模式</div>
 const Shell = ({ children }: any) => <AppShell asideOpen onAsideOpenChange={() => {}}
   aside={<AppShellAside title="ENG-1038">內容</AppShellAside>}
   agent={<AgentPanelDock defaultOpen={false}>{({ close }: any) => <AgentPanel onClose={close}><AgentPanelHeader title="對話" onClose={close} /><AgentConversation>你好</AgentConversation></AgentPanel>}</AgentPanelDock>}
 >{children}</AppShell>
 const inArea = (layer: boolean) => <Shell><div className="flex h-full flex-col"><ScrollArea data-area="" className="min-h-0 flex-1"><Rows />{layer && <Full />}</ScrollArea></div></Shell>
+// 產品自己加的 relative / max-h-*(H 段);左右兩份一樣,只差產品那個 class
+const Person = ({ own }: any) => <div className="p-20"><HoverCard open><HoverCardTrigger asChild><button type="button">林雅婷</button></HoverCardTrigger><HoverCardContent data-apart="" className={HOVER_CARD_SURFACE_CLASS + own}><div className="h-16 w-40">採購部</div></HoverCardContent></HoverCard></div>
+const Hint = ({ own }: any) => <div className="p-20"><Tooltip open><TooltipTrigger asChild><button type="button">匯出</button></TooltipTrigger><TooltipContent data-apart="" className={own}>匯出成試算表</TooltipContent></Tooltip></div>
+const Ask = ({ own }: any) => <div style={{ height: 600, width: 400 }}><AgentPanel onClose={() => {}}><AgentPanelHeader title="發布公告" onClose={() => {}} /><AgentConversation>你好</AgentConversation>
+  <div className="relative"><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} /><AgentDecisionCard data-apart="" className={own} onSubmit={() => {}} onCancel={() => {}}
+    questions={[{ id: 'when', label: '什麼時候公布?', type: 'single', options: ['今天下午', '明天早上', '下週一'].map((label, i) => ({ value: 'o' + i, label, description: '寄給全公司' })) }] as any} /></div></AgentPanel></div>
 const CASES: Record<string, () => React.ReactNode> = {
+  card: () => <Person own="" />, 'card-own': () => <Person own=" relative" />,
+  hint: () => <Hint own="" />, 'hint-own': () => <Hint own="relative" />,
+  ask: () => <Ask own="" />, 'ask-own': () => <Ask own="relative" />, 'ask-short': () => <Ask own="max-h-[200px]" />,
   main: () => <Shell><Rows /><Full /></Shell>,
   area: () => inArea(true),
   bar: () => inArea(false),
@@ -470,6 +484,57 @@ const LAYER_ROWS = [
     return [top === '捲軸', `最上面是「${top}」`]
   } },
 ]
+// ── H:浮層本體上產品自己加的 class(原始碼段;2026-12-25)──
+// 陰影自己一層的三處(名片、提示、決策卡):本體加 relative,陰影不能被本體裁掉 —— 外面真的有陰影,而且框外跟沒加的那一份逐像素一樣
+const around = async ({ page, d }, show) => {
+  await page.evaluate((id) => window.__show(id), show)
+  await page.waitForSelector(`[data-case="${show}"]`, { state: 'attached' })
+  await page.waitForSelector('[data-apart]')
+  await d.settle()
+  const b = await page.locator('[data-apart]').first().boundingBox()
+  const clip = { x: Math.max(0, b.x - 24), y: Math.max(0, b.y - 24), width: b.width + 48, height: b.height + 48 }
+  const box = { left: Math.floor(b.x - clip.x), top: Math.floor(b.y - clip.y), right: Math.ceil(b.x - clip.x + b.width), bottom: Math.ceil(b.y - clip.y + b.height) }
+  const lit = await page.screenshot({ clip })
+  const off = await page.addStyleTag({ content: '[data-apart], [data-apart]::before { box-shadow: none !important }' })
+  const flat = await page.screenshot({ clip })
+  await off.evaluate((el) => el.remove())
+  return { lit, box, shadow: outside(lit, flat, box) }
+}
+// 只比框外:relative 讓本體的 z 值生效,::before 改畫在半透明邊框上面,框內邊緣的像素差幾階、眼睛看不出來;陰影在框外,要一樣
+const outside = (own, plain, box) => {
+  const [p, q] = [own, plain].map((x) => PNG.sync.read(x))
+  if (p.width !== q.width || p.height !== q.height) return 255
+  let most = 0
+  for (let y = 0; y < p.height; y++) for (let x = 0; x < p.width; x++) {
+    if (x >= box.left - 1 && x <= box.right && y >= box.top - 1 && y <= box.bottom) continue
+    const k = (y * p.width + x) * 4
+    for (let c = 0; c < 3; c++) most = Math.max(most, Math.abs(p.data[k + c] - q.data[k + c]))
+  }
+  return most
+}
+const OWN_ROWS = [
+  ...[['card', '名片'], ['hint', '提示'], ['ask', '決策卡']].map(([show, name]) => ({
+    id: `H-${show}`, group: 'own', show: `${show}-own`, what: `${name}加 relative:停穩後陰影還在,樣子跟沒加的一樣`,
+    run: async (ctx) => {
+      const own = await around(ctx, `${show}-own`), plain = await around(ctx, show)
+      if (!plain.shadow) throw new InstrumentError(`沒加 relative 的${name}也沒有陰影,比不出來`)
+      const off = outside(own.lit, plain.lit, plain.box)
+      return [own.shadow === plain.shadow && off === 0, `框外的陰影最深 ${own.shadow} / 255(沒加的 ${plain.shadow}),兩份框外最多差 ${off}`]
+    },
+  })),
+  { id: 'H-ask-short', group: 'own', show: 'ask-short', what: '決策卡自己的 max-h-[200px] 有作用,標題列與按鈕都還在', run: async ({ page, d }) => {
+    await d.settle()
+    const m = await page.evaluate(() => { const c = document.querySelector('[data-apart]'), r = c.getBoundingClientRect(), last = [...c.querySelectorAll('button')].at(-1).getBoundingClientRect(); return { height: r.height, inside: last.bottom <= r.bottom && last.top >= r.top } })
+    return [Math.abs(m.height - 200) < 0.5 && m.inside, JSON.stringify(m)]
+  } },
+]
+const OWN_MUTANTS = [
+  ...[['H-card', '名片', 'components/HoverCard/hover-card.tsx', /rounded-lg elevation-200-apart'/, "rounded-lg elevation-200-apart before:!absolute'"],
+    ['H-hint', '提示', 'components/Tooltip/tooltip.tsx', /break-words elevation-200-apart"/, 'break-words elevation-200-apart before:!absolute"'],
+    ['H-ask', '決策卡', 'components/AgentPanel/agent-panel.tsx', /'elevation-200-apart',/, "'elevation-200-apart before:!absolute',"]].map(([row, name, file, from, to]) => (
+    { id: `shadow-by-body-${row.slice(2)}`, what: `${name}的陰影那一層以本體為準(改動前的 absolute)`, file, red: [row], apply: (s) => replaceOnce(s, from, to) })),
+  { id: 'limit-on-card', what: '高度上限寫在卡片上(改動前)', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-short'], apply: (s) => replaceOnce(s, /anchor\.style\.maxHeight/, 'card.style.maxHeight') },
+].map((m) => ({ ...m, group: 'own' }))
 const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /rounded-\[inherit\] focus-visible/
 const LAYER_MUTANTS = [
   { id: 'main-isolate', what: '主內容區恆 isolate(改動前)', file: 'components/AppShell/app-shell.tsx', red: ['G-main', 'G-area', 'G-main-focus', 'G-area-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto isolate focus-visible') },
@@ -481,7 +546,7 @@ const LAYER_MUTANTS = [
   { id: 'ring-no-z', what: 'ScrollArea 的框圖層沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-content'], apply: (s) => replaceOnce(s, /after:z-\[1\] /, '') },
 ].map((m) => ({ ...m, group: 'layer' }))
 current = 'G'
-rec(await runSourceRows({ name: 'layer-order', harness: LAYER_HARNESS, rows: LAYER_ROWS, mutants: LAYER_MUTANTS, selftest: SELFTEST }) === 0, '主內容區裡的全螢幕層不被面板壓住(逐列見上)')
+rec(await runSourceRows({ name: 'layer-order', harness: LAYER_HARNESS, rows: [...LAYER_ROWS, ...OWN_ROWS], mutants: [...LAYER_MUTANTS, ...OWN_MUTANTS], selftest: SELFTEST }) === 0, '主內容區裡的全螢幕層不被面板壓住;產品自己加的 class 不讓陰影不見、不被高度上限蓋掉(逐列見上)')
 if (process.argv.includes('--source')) process.exit(redBy.G ? 1 : 0)
 
 const { startDialogCoexistenceFixture, FixtureInstrumentError } = await import('../../lib/dialog-coexistence-fixture.mjs')

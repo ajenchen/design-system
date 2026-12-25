@@ -1717,7 +1717,7 @@ const MUTANTS = [
     what: '決策卡沒有高度上限(2026-12-22 前:比面板高時題目與 × 被切在畫面外、捲不到)',
     file: 'components/AgentPanel/agent-decision-card-bounds.ts',
     expectRed: ['F-decision-short'],
-    apply: (src) => replaceOnce(src, /if \(anchor\) card\.style\.maxHeight/, 'if (false && anchor) card.style.maxHeight'),
+    apply: (src) => replaceOnce(src, /if \(anchor instanceof HTMLElement\) anchor\.style\.maxHeight/, 'if (false && anchor instanceof HTMLElement) anchor.style.maxHeight'),
   },
   {
     id: 'story-unfavorite-keeps-page',
@@ -6795,10 +6795,11 @@ async function runChecks(page, only, claim = () => true) {
     const viewport = card.querySelector('[data-radix-scroll-area-viewport]')
     const options = [...card.querySelectorAll('[class~="group/agent-option"]')]
     const height = card.offsetHeight
-    const limit = card.style.maxHeight
-    card.style.maxHeight = 'none'
+    const frame = card.parentElement // 上限寫在卡片外面那一層(agent-decision-card-bounds.ts)
+    const limit = frame.style.maxHeight
+    frame.style.maxHeight = 'none'
     const natural = card.offsetHeight
-    card.style.maxHeight = limit
+    frame.style.maxHeight = limit
     viewport.scrollTop = viewport.scrollHeight
     const last = box(options.at(-1)), area = box(viewport)
     viewport.scrollTop = 0

@@ -2214,7 +2214,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
       </div>
     )
     // 定位交給外框:陰影自己一層時以它為準,才不會被卡片的 overflow 裁掉(styles/base.css「elevation-200-apart」)
-    return <div data-shadow-apart="" className="absolute inset-x-0 bottom-0 z-10">{card}</div>
+    return <div data-shadow-apart="" className="absolute inset-x-0 bottom-0 z-10 flex flex-col [contain:layout]">{card}</div>
   },
 )
 AgentDecisionCard.displayName = 'AgentDecisionCard'

@@ -715,7 +715,7 @@
 /* ── 自己會捲的元素(原生捲軸)的底:`bg-scroller-surface` = 顏色跟 `bg-surface` 一樣,畫成底圖、background-color 留透明 ──
    為什麼:自動隱藏的捲軸(macOS 預設)要黑要白,瀏覽器看會捲的那個元素自己的 background-color,而且不管透明度;
    規則住 components/ScrollArea/scroll-area.spec.md「邊界案例」。
-   tailwind-merge 把它當底色:產品寫在後面的 `bg-*` 會整個取代它,不會留一層底圖蓋在上面(scripts/tests/test-line-anchor-utilities.mjs (6))。 */
+   tailwind-merge 把它當底色:產品寫在後面的 `bg-*` 會整個取代它,不會留一層底圖蓋在上面(scripts/tests/test-line-anchor-utilities.mjs (6))。帶條件的(`hover:bg-*`)取代不了,Textarea 那時改用一般底色(textarea.tsx)。 */
 @utility bg-scroller-* {
   background-color: transparent;
   background-image: linear-gradient(--value(--color-*), --value(--color-*));

@@ -16,7 +16,7 @@ import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } fr
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
-import { hideFromRadixOpen, matchesFocusVisible } from "@/design-system/components/Tooltip/tooltip"
+import { hideFromRadixOpen, matchesFocusVisible } from "@/design-system/lib/radix-open-guard"
 import { FieldInnerLayerProvider, FieldSurfaceSizeProvider, type FieldSize } from "@/design-system/components/Field/field-context"
 
 /**

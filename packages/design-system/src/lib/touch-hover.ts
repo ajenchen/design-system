@@ -21,7 +21,7 @@ import type * as React from 'react'
 //   2026-12-04 第一版只盤到 Tooltip / HoverCard(待辦 BL-006 parts R94 的 user 原話「那每個元件都像這樣擋掉觸控，那加那一行的意義何在？」「為何不能通盤解決root cause就好」)。
 // 做法:包裝處在 Radix 讀 `pointerType` 的那一次報成 'mouse' —— 觸控指標走跟滑鼠同一條路(開啟延遲、Provider 的略過延遲、離開的寬限區、
 // 點擊 / 按下收起,全部照 Radix),不另寫觸控規則、不改任何計時;滑鼠 / 筆的事件一律原樣,桌機行為不變。
-// 機制同 tooltip.tsx `hideFromRadixOpen`:Radix 的 handler = composeEventHandlers(包裝處的 handler, Radix 的判斷),包裝處先跑
+// 機制同 radix-open-guard.ts `hideFromRadixOpen`:Radix 的 handler = composeEventHandlers(包裝處的 handler, Radix 的判斷),包裝處先跑
 // → 只讓緊接著那一次讀取看到 'mouse',讀完當場還原成 'touch';沒人讀(consumer 擋掉 / 日後 Radix 改寫)就在這次派送結束時還原。
 // **疊在同一顆事件上**(2026-12-20):同一次派送裡兩個包裝處各自補一次 —— 選單項外面包著停用原因的 Tooltip(dropdown-menu-disabled-reason.tsx
 // withDisabledReason;Slot 合併時項目自己的 handler 先跑、提示的後跑,接著才是選單的 whenMouse)—— 第二次不能自己去讀 `pointerType`
