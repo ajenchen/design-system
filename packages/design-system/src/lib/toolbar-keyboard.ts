@@ -37,7 +37,7 @@ import {
 export const ToolbarRadiosContext = React.createContext(false)
 
 /** 焦點在哪一顆控件上:取**最裡面**的那一顆 —— 有值的下拉與日期,外框自己是一顆,裡面的「移除」「清除」又各是一顆;取外框的話,從裡面那顆按 → 永遠回到它自己 */
-const controlAt = (controls: HTMLElement[], target: HTMLElement) => controls.filter((el) => el.contains(target)).at(-1)
+const controlAt = (controls: HTMLElement[], target: HTMLElement): HTMLElement | undefined => controls.filter((el) => el.contains(target)).pop()
 
 /**
  * 工具列的鍵盤(keyboard-model-canonical.md「工具列:整條一站 + ← →」)。宿主把回傳的 ref、role 與兩個處理程式接在工具列根元素上(捕獲階段)。
