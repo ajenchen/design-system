@@ -440,13 +440,15 @@ export const AsideNothingSelected: Story = {
 
 // 右側面板的底部區(AppShellAside `footer`,BL-147):議題詳情捲動,留言輸入盒固定在面板底部、不跟著捲。
 // 內容與內距由產品自帶(app-shell.spec.md「Aside 底部區」;同 body 的 Pattern B)。scripts/gates/browser/app-shell-aside-footer-invariant.mjs 量這一則。
+// 讀者看「主側欄佈局」:控制項「右側面板放分頁和留言」切開,面板底部就是這個輸入盒(文件頁第一則下面的表就能切)。
 export const AsideFooterComposer: Story = {
   name: '右側面板底部的留言輸入盒',
   tags: ['test-only'],
   render: () => <PrimarySidebarIssueTracker composer />,
 }
 
-// 右側面板標題列的分頁與操作(BL-427):scripts/gates/browser/header-tabs-slot-invariants.mjs 與 layout-body-edges-invariant.mjs 量這一則
+// 右側面板標題列的分頁與操作(BL-427):scripts/gates/browser/header-tabs-slot-invariants.mjs 與 layout-body-edges-invariant.mjs 量這一則。
+// 讀者看「主側欄佈局」:控制項「右側面板放分頁和留言」切開,面板標題列就是這三個分頁與兩顆操作鈕。
 export const AsideHeaderTabs: Story = {
   name: '右側面板標頭分頁:議題詳情 / 活動 / 附件',
   tags: ['test-only'],
