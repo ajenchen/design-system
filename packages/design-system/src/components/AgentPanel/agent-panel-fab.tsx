@@ -643,7 +643,9 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
       // 把文件撐寬、連鎖長出兩根捲軸(2026-09-03 實測:拖到右緣時 scrollWidth−clientWidth 由 0 變 12,放開還留著)。
       // `overflow-clip` 只裁不捲:不會變成捲動容器、也不會成為 fixed 的包含塊,任何狀態都長不出捲軸;光圈被視窗邊緣切一半正是該有的樣子。
       // 圖層自己 `pointer-events-none`,按鈕仍是 `pointer-events-auto`,命中不受影響。
-      <div className="pointer-events-none absolute inset-0 overflow-clip">
+      // `will-change: top`:這一層蓋滿整塊,不自己一層的話旁邊接指標的東西會併進來,停在表格上開始捲就要等主執行緒(focus-canonical.md「看不見的框圖層」)。
+      // 不用 `opacity`:那會自成疊放層,產品在 `className` 寫的 `z-*` 就出不去;也不用 `invisible`:讀屏快照會整塊略過。
+      <div className="pointer-events-none absolute inset-0 overflow-clip will-change-[top]">
         {/* 磁吸區底色:矩形直接來自區域表(邏輯與視覺同一份);淡入淡出 150ms、減動作直接落定;不攔指標。 */}
         {SNAP_ZONES.map((zone, i) => {
           const r = zone.rect(stage)
@@ -675,7 +677,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
             // (實測:hover 鈕中心 → tooltip 開;往左移 6px → 命中的是底下的表格、tooltip 仍開著;點下去面板不開)。
             // 殼是 `right` 錨定的,寬度縮到內容大小時右緣一樣不動,形態過渡(40→28)照樣不會凸出舞台,
             // 所以固定 40 這件事本來就沒有必要 —— 拿掉之後「殼 = 鈕」,不可能再有看不見的死區。
-            // `will-change: opacity`:收起的鈕疊在表格上時,不自己一層,停在表格上開始捲就要等主執行緒(focus-canonical.md「看不見的框圖層」)
+            // 鈕的外框也自己一層,才不會併回外面那一層
             'group/dock pointer-events-none absolute z-20 flex w-fit justify-end will-change-[opacity]',
             // 落點修正 / 飛回家 250ms + enter;拖曳中跟指標不過渡。
             ready && !dragging && !reflowing && !reduced &&
