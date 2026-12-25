@@ -93,20 +93,28 @@ export const Manage = { ...flow, name: '管理訂單', play: flow.play }
 ```tsx
 import { defineUiFlow } from '@qijenchen/storybook-config/ui-flow'
 
-// openList、openOrder 和 viewOrderLabel 取自產品的測試步驟和文字。
+// openList、openForm 和 saveEmpty 操作真實原型，沿用產品的測試步驟。
 export const orders = defineUiFlow({
-  title: '查看訂單',
+  title: '管理訂單',
   start: 'list',
   nodes: {
-    list: { title: '訂單清單', detail: '列出可查看的訂單。', run: openList },
-    order: {
+    list: { title: '訂單清單', detail: '列出處理中的訂單。', run: openList },
+    form: {
       from: 'list',
-      action: '查看明細',
-      trigger: { role: 'button', name: viewOrderLabel },
-      title: '訂單明細',
-      detail: '核對這筆訂單的收件地址。',
-      run: openOrder,
-      links: [{ action: '關閉', trigger: { role: 'button', name: '關閉' }, to: 'list' }],
+      action: '新增訂單',
+      trigger: { role: 'button', name: '新增訂單' },
+      title: '填寫訂單',
+      detail: '收件地址必填。',
+      run: openForm,
+      links: [{ action: '取消', trigger: { role: 'button', name: '取消' }, to: 'list' }],
+    },
+    invalid: {
+      from: 'form',
+      action: '儲存',
+      trigger: { role: 'button', name: '儲存' },
+      title: '地址沒填',
+      detail: '指出缺少的收件地址，訂單還沒儲存。',
+      run: saveEmpty,
     },
   },
 })
