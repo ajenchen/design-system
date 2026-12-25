@@ -419,18 +419,17 @@ const inArea = (layer: boolean) => <Shell><div className="flex h-full flex-col">
 // 產品自己加的 relative / max-h-*(H 段);左右兩份一樣,只差產品那個 class
 const Person = ({ own, style }: any) => <div className="p-20"><HoverCard open><HoverCardTrigger asChild><button type="button">林雅婷</button></HoverCardTrigger><HoverCardContent data-apart="" className={HOVER_CARD_SURFACE_CLASS + own} style={style}><div className="h-16 w-40">採購部</div></HoverCardContent></HoverCard></div>
 const Hint = ({ own, style }: any) => <div className="p-20"><Tooltip open><TooltipTrigger asChild><button type="button">匯出</button></TooltipTrigger><TooltipContent data-apart="" className={own} style={style}>匯出成試算表</TooltipContent></Tooltip></div>
-// 沒列在「確定安全」裡的寫法隨便挑幾種;每一種另有一份明寫一般陰影的(= 沒拆成兩層時的樣子)當對照
+// 沒列在「確定安全」裡的寫法隨便挑幾種
 const ANY = ${JSON.stringify(ANY_CLASSES)}
-const PLAIN_SHADOW = ' shadow-[var(--elevation-200)]'
 const Ask = ({ own }: any) => <div style={{ height: 600, width: 400 }}><AgentPanel onClose={() => {}}><AgentPanelHeader title="發布公告" onClose={() => {}} /><AgentConversation>你好</AgentConversation>
   <div className="relative"><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} /><AgentDecisionCard data-apart="" className={own} onSubmit={() => {}} onCancel={() => {}}
     questions={[{ id: 'when', label: '什麼時候公布?', type: 'single', options: ['今天下午', '明天早上', '下週一'].map((label, i) => ({ value: 'o' + i, label, description: '寄給全公司' })) }] as any} /></div></AgentPanel></div>
 const Fab = ({ over, ...own }: any) => <div data-stage="" className="relative bg-surface" style={{ width: 400, height: 300 }}><AgentFabDock aria-label="開啟智慧代理" {...own} />{over && <div style={{ position: 'absolute', inset: 0, zIndex: 30 }} />}</div>
 const FABS: Record<string, any> = { plain: {}, 'opacity-0': { style: { opacity: 0 } }, invisible: { style: { visibility: 'hidden' } }, 'display-none': { style: { display: 'none' } }, hidden: { hidden: true }, gray: { style: { filter: 'grayscale(1)' } } }
 const CASES: Record<string, () => React.ReactNode> = {
-  ...Object.fromEntries(ANY.flatMap((own: string, i: number) => [['', ''], ['-ref', PLAIN_SHADOW]].flatMap(([ref, shadow]) => [
-    ['card-any-' + i + ref, () => <Person own={' ' + own + shadow} />], ['hint-any-' + i + ref, () => <Hint own={own + shadow} />], ['ask-any-' + i + ref, () => <Ask own={own + shadow} />],
-  ]))),
+  ...Object.fromEntries(ANY.flatMap((own: string, i: number) => [
+    ['card-any-' + i, () => <Person own={' ' + own} />], ['hint-any-' + i, () => <Hint own={own} />], ['ask-any-' + i, () => <Ask own={own} />],
+  ])),
   ...Object.fromEntries(Object.entries(FABS).map(([id, own]) => ['fab-' + id, () => <Fab {...own} />])),
   'fab-z-class': () => <Fab over className="z-50" />, 'fab-z-css': () => <><style>{'.product-fab { z-index: 50 }'}</style><Fab over className="product-fab" /></>,
   card: () => <Person own="" />, 'card-own': () => <Person own=" relative" />,
@@ -515,7 +514,7 @@ const around = async ({ page, d }, show) => {
   const off = await page.addStyleTag({ content: '[data-apart], [data-apart]::before { box-shadow: none !important }' })
   const flat = await page.screenshot({ clip })
   await off.evaluate((el) => el.remove())
-  return { lit, box, shadow: outside(lit, flat, box) }
+  return { lit, box, clip, shadow: outside(lit, flat, box) }
 }
 // 只比框外:relative 讓本體的 z 值生效,::before 改畫在半透明邊框上面,框內邊緣的像素差幾階、眼睛看不出來;陰影在框外,要一樣
 const outside = (own, plain, box) => {
@@ -570,6 +569,9 @@ const FAB_MUTANTS = [
   { id: 'fab-z-class-inside', what: 'z-* 只掛在裡面的殼', red: ['H-fab-z-class', 'H-fab-z-css'], apply: (s) => replaceOnce(replaceOnce(s, /, zClassesOf\(className\)\)\}>/, ')}>'), /layer\.style\.zIndex = productZ/, 'void productZ') },
   { id: 'fab-z-css-inside', what: '產品自己 CSS 的 z-index 只管到裡面的殼(改動前)', red: ['H-fab-z-css'], apply: (s) => replaceOnce(s, /layer\.style\.zIndex = productZ/, 'void productZ') },
 ].map((m) => ({ ...m, file: FAB_FILE }))
+/** 強制陰影由本體自己畫(= 沒拆成兩層時的樣子,`ring-*` 照樣疊得上);拆出來的那一層藏掉 */
+const ONE_LAYER = `[data-apart] { --tw-shadow: var(--elevation-200); box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow) !important }
+[data-apart].elevation-200-apart::before { display: none !important }`
 /** 整塊逐像素比(連框內) */
 const whole = (a, b) => outside(a, b, { left: 0, top: 0, right: -1, bottom: -1 })
 const OWN_ROWS = [
@@ -578,8 +580,10 @@ const OWN_ROWS = [
     run: async (ctx) => {
       const off = []
       for (const [i, own] of ANY_CLASSES.entries()) {
-        const [now, ref] = [await around(ctx, `${show}-any-${i}`), await around(ctx, `${show}-any-${i}-ref`)]
-        const most = whole(now.lit, ref.lit)
+        const now = await around(ctx, `${show}-any-${i}`), one = await ctx.page.addStyleTag({ content: ONE_LAYER })
+        const ref = await ctx.page.screenshot({ clip: now.clip })
+        await one.evaluate((el) => el.remove())
+        const most = whole(now.lit, ref)
         if (most) off.push(`${own} 差 ${most}`)
       }
       return [!off.length, off.join('、') || `${ANY_CLASSES.length} 種都一樣`]
@@ -626,11 +630,12 @@ const OWN_ROWS = [
 const OWN_MUTANTS = [
   ...FAB_MUTANTS,
   { id: 'ask-shadow-apart', what: '決策卡有自己的 class 時陰影仍不用一般寫法', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask-any'], apply: (s) => replaceOnce(s, /z-10 shadow-\[var\(--elevation-200\)\]'/, "z-10 elevation-200-apart'") },
-  { id: 'ask-frame-stays', what: '決策卡有自己的 class 時外框仍佔位(改動前)', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask-place'], apply: (s) => replaceOnce(s, /const custom = .*\n/, 'const custom = false\n') },
+  { id: 'ask-no-shadow', what: '決策卡有自己的 class 時沒有陰影', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask', 'H-ask-any'], apply: (s) => replaceOnce(s, /z-10 shadow-\[var\(--elevation-200\)\]'/, "z-10'") },
+  { id: 'no-own-shadow', what: '拆不成兩層時本體沒有接手畫陰影', file: 'lib/overlay-own-shadow.ts', red: ['H-card', 'H-card-any', 'H-card-blur', 'H-hint', 'H-hint-any', 'H-hint-blur'], apply: (s) => replaceOnce(s, /'shadow-\[var\(--elevation-200\)\]'/, "''") },
+  { id: 'ask-frame-stays', what: '決策卡有自己的 class 時外框仍佔位(改動前)', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask-place', 'H-ask-any'], apply: (s) => replaceOnce(s, /const custom = .*\n/, 'const custom = false\n') },
   { id: 'limit-over-own', what: '高度上限蓋掉產品自己的', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-short'], apply: (s) => replaceOnce(s, /maxHeight === 'none' \? limit : .*\n/, 'limit\n') },
-  { id: 'shadow-not-a-shadow', what: 'tailwind-merge 不認得自己一層的陰影(改動前)', file: 'lib/utils.ts', red: ['H-card-none', 'H-hint-none'], apply: (s) => replaceOnce(s, /'shadow': \['elevation-200-apart'\],/, '') },
-  { id: 'shadow-never-own', what: '本體變成定位基準、或 style 換陰影時不畫回本體(改動前)', file: 'lib/overlay-own-shadow.ts', red: ['H-card-any', 'H-card-force', 'H-card-when', 'H-card-style', 'H-card-blur', 'H-hint-any', 'H-hint-force', 'H-hint-when', 'H-hint-style', 'H-hint-blur'], apply: (s) => replaceOnce(s, /return touched \?/, 'return false && touched ?') },
-  { id: 'class-all-safe', what: '產品的 class 一律當成安全', file: 'lib/overlay-own-shadow.ts', red: ['H-card-any', 'H-card-force', 'H-card-when', 'H-card-blur', 'H-hint-any', 'H-hint-force', 'H-hint-when', 'H-hint-blur'], apply: (s) => replaceOnce(s, /&& !SAFE_CLASS\.test\(one\)/, '&& false') },
+  { id: 'shadow-never-own', what: '本體變成定位基準、或 style 換陰影時不畫回本體(改動前)', file: 'lib/overlay-own-shadow.ts', red: ['H-card-any', 'H-card-none', 'H-card-force', 'H-card-when', 'H-card-style', 'H-card-blur', 'H-hint-any', 'H-hint-none', 'H-hint-force', 'H-hint-when', 'H-hint-style', 'H-hint-blur'], apply: (s) => replaceOnce(s, /return touched \?/, 'return false && touched ?') },
+  { id: 'class-all-safe', what: '產品的 class 一律當成安全', file: 'lib/overlay-own-shadow.ts', red: ['H-card-any', 'H-card-none', 'H-card-force', 'H-card-when', 'H-card-blur', 'H-hint-any', 'H-hint-none', 'H-hint-force', 'H-hint-when', 'H-hint-blur'], apply: (s) => replaceOnce(s, /&& !SAFE_CLASS\.test\(one\)/, '&& false') },
 ].map((m) => ({ ...m, group: 'own' }))
 const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /rounded-\[inherit\] focus-visible/
 const LAYER_MUTANTS = [
