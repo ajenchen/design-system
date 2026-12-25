@@ -25,6 +25,7 @@
  *        input-<宿主> BulkActionBar / Toolbar / Calendar 工具列裡有搜尋框:role=group、Tab 與 Shift+Tab 每顆都走得到、打完字往後走按得到「套用」;
  *                    搜尋框收掉 → 整條一站、再出現 → 每顆一站,焦點都留在原來那一顆;
  *        slider      工具列裡有滑桿:同上,走得到滑桿後面的按鈕;
+ *        pickers     工具列裡有值的多選(1 項、放不下的 3 項)、單選、日期、時間:整條照舊一站,→ 逐顆走過裡面的移除 / 清除鈕到後面的按鈕,← 原路回來;
  *        custom      包了一層元件的動作照原樣留在列上(不收、不消失);
  *        focus-back  從勾選框進列 → 開「⋯」→ 鍵盤選「封存」清掉選取 → 焦點回勾選框;
  *        no-grow     放在有剩餘高度的直排容器裡,列高不變;
@@ -49,7 +50,7 @@ const TOL = 0.5
 const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` })))
 const CHECK_IDS = [
   ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
-  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider',
+  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'pickers',
 ].sort()
 
 const HARNESS = `
@@ -63,6 +64,10 @@ import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdo
 import { Calendar, CalendarNavigation, CalendarNextButton, CalendarPrevButton, CalendarTitle } from '@/design-system/components/Calendar/calendar'
 import { Input } from '@/design-system/components/Input/input'
 import { Slider } from '@/design-system/components/Slider/slider'
+import { Select } from '@/design-system/components/Select/select'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { Toolbar, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import * as flatten from 'ds-gate-flatten'
@@ -98,9 +103,18 @@ function App({ scene, n, merge, total, extra, off, last }) {
     </TooltipProvider>
   )
 }
+const STATUS = [{ value: 'a', label: '進行中' }, { value: 'b', label: '待確認' }, { value: 'c', label: '完成' }]
+// 點開來選的控件:外框是一顆,有值時裡面的「移除」「清除」又各是一顆
+const PICKERS = {
+  one: <Combobox aria-label="狀態" options={STATUS} onChange={() => {}} value={['a']} className="w-60" />,
+  many: <Combobox aria-label="狀態" options={STATUS} onChange={() => {}} value={['a', 'b', 'c']} className="w-48" />,
+  select: <Select aria-label="狀態" options={STATUS} onChange={() => {}} value="a" clearable className="w-40" />,
+  date: <DatePicker aria-label="到期日" onChange={() => {}} value="2026-07-08" clearable className="w-44" />,
+  time: <TimePicker aria-label="時間" onChange={() => {}} value="09:00" clearable className="w-40" />,
+}
 // 工具列裡有輸入框 / 滑桿:三個宿主(BulkActionBar、Toolbar、Calendar 工具列)同一組
 function Inputs({ host, field }) {
-  const input = field === 'slider' ? <Slider aria-label="門檻" defaultValue={[50]} className="w-24" /> : field ? <Input aria-label="搜尋" defaultValue="急件" className="w-24" /> : null
+  const input = PICKERS[field] ?? (field === 'slider' ? <Slider aria-label="門檻" defaultValue={[50]} className="w-24" /> : field ? <Input aria-label="搜尋" defaultValue="急件" className="w-24" /> : null)
   const apply = <Button key="apply" variant="tertiary" onClick={press('套用')}>套用</Button>
   const cancel = <Button key="cancel" variant="tertiary">取消</Button>
   return (
@@ -355,6 +369,18 @@ async function runVariant(page, label, mutate) {
     await d.focus('#before')
     const slid = [(await barState()).role, ...await walk('Tab', 4)]
     add('slider', slid[0] === 'group' && slid.at(-1) === '取消' && slid.includes('套用'), slid.join(' → '))
+    // 點開來選的:整條照舊一站;→ 逐顆走過裡面的移除 / 清除鈕,到得了後面的按鈕,← 原路回來
+    const pickers = {}
+    for (const field of ['one', 'many', 'select', 'date', 'time']) {
+      await mount({ host: 'toolbar', field })
+      const shape = await barState()
+      await d.focus('[data-host] button:has-text("第一")')
+      const total = await page.evaluate(() => [...document.querySelectorAll('[data-host] button, [data-host] [tabindex]')].filter((e) => e.getClientRects().length && !e.disabled && !e.closest('[inert], [aria-hidden="true"]')).length)
+      const forth = await walk('ArrowRight', total - 1)
+      const back = await walk('ArrowLeft', total - 1)
+      pickers[field] = { ok: shape.role === 'toolbar' && shape.stops === 1 && total >= 5 && new Set(forth).size === forth.length && same(forth.slice(-2), ['套用', '取消']) && same(back, ['第一', ...forth.slice(0, -1)].reverse()), forth, back }
+    }
+    add('pickers', Object.values(pickers).every((p) => p.ok), Object.entries(pickers).map(([k, p]) => `${k}:→ ${p.forth.join(' → ')}${p.ok ? '' : ` ✗(← ${p.back.join(' → ')})`}`).join(';'))
     const keys = await page.evaluate(() => window.__keys)
     add('keys', keys && new Set(keys).size === keys.length, keys ? keys.join(' ') : '沒有 lib/flatten-children.ts')
     if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
@@ -399,6 +425,7 @@ const MUTANTS = [
   { id: 'grow', what: '列搶剩餘高度(Toolbar 給橫排用的 flex-1)', file: BAB, apply: (s) => replaceOnce(s, /'flex-initial flex-nowrap'/, "'flex-nowrap'"), redWhen: (id) => id === 'no-grow' },
   { id: 'many-stops', what: '每一顆都是 Tab 停點', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /setRovingTabIndex\(el, el === stop \? 0 : -1\)/, 'setRovingTabIndex(el, 0)'), redWhen: (id) => id === 'one-stop' || INPUTS.includes(id) },
   { id: 'input-in-toolbar', what: '有輸入框也當工具列(= 0.1.0-beta.168 修前)', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /&& !controls\.some\(usesArrowsForValue\) /, ''), redWhen: (id) => id === 'slider' || INPUTS.includes(id) },
+  { id: 'picker-frame-first', what: '焦點在裡面的移除 / 清除鈕時,認成外框(0.1.0-beta.168 修前)', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /controls\.filter\(\(el\) => el\.contains\(target\)\)\.at\(-1\)/, 'controls.find((el) => el.contains(target))'), redWhen: (id) => id === 'pickers' },
   { id: 'slider-in-toolbar', what: '只認文字輸入、不認滑桿', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /return isTextEntryElement\(el\) \|\| el\.matches\([^)]*\)/, 'return isTextEntryElement(el)'), redWhen: (id) => id === 'slider' },
   { id: 'remount-on-role', what: '身分一變整條重掛', file: 'components/Calendar/calendar.tsx', apply: (s) => replaceOnce(s, /<ToolbarRadiosContext\.Provider value=/, '<ToolbarRadiosContext.Provider key={toolbarKeyboard.role} value='), redWhen: (id) => id === 'input-calendar' },
   { id: 'toolbar-of-two', what: '2 顆也當工具列', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /(?<=const TOOLBAR_MIN_CONTROLS) = 3/, ' = 2'), redWhen: (id) => id === 'group' },

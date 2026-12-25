@@ -36,6 +36,9 @@ import {
  */
 export const ToolbarRadiosContext = React.createContext(false)
 
+/** 焦點在哪一顆控件上:取**最裡面**的那一顆 —— 有值的下拉與日期,外框自己是一顆,裡面的「移除」「清除」又各是一顆;取外框的話,從裡面那顆按 → 永遠回到它自己 */
+const controlAt = (controls: HTMLElement[], target: HTMLElement) => controls.filter((el) => el.contains(target)).at(-1)
+
 /**
  * 工具列的鍵盤(keyboard-model-canonical.md「工具列:整條一站 + ← →」)。宿主把回傳的 ref、role 與兩個處理程式接在工具列根元素上(捕獲階段)。
  *   - 走得到的控件 ≥ `TOOLBAR_MIN_CONTROLS`、而且裡面沒有自己要用 ← → 填值的控件(`usesArrowsForValue`:文字輸入、滑桿)才是工具列(`role` 回 `toolbar`);否則回 `group`,本函式不動任何 tabindex(改過的還原)、不接鍵。
@@ -113,7 +116,7 @@ export function useToolbarKeyboard<T extends HTMLElement>(): {
     const root = rootRef.current
     const target = event.target as HTMLElement
     if (!root || !root.contains(target) || roleRef.current !== 'toolbar') return
-    const control = listToolbarControls(root).find((el) => el === target || el.contains(target))
+    const control = controlAt(listToolbarControls(root), target)
     if (!control) return
     remembered.current = control
     sync()
@@ -123,7 +126,7 @@ export function useToolbarKeyboard<T extends HTMLElement>(): {
     const target = event.target as HTMLElement
     if (!root || !root.contains(target) || roleRef.current !== 'toolbar') return
     const controls = listToolbarControls(root)
-    const current = controls.find((el) => el === target || el.contains(target))
+    const current = controlAt(controls, target)
     const insideNestedComposite = Boolean(nestedCompositeOf(root, target))
     if (!current && !insideNestedComposite) return
     // 單選分段的一項:同一組走得到的項目(↑ ↓ 在組裡繞)
