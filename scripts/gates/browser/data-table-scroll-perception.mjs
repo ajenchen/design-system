@@ -24,6 +24,10 @@ import {
   analyzeContent,
   quantileSummary as quant,
   slowMachineVerdict,
+  perceptionFailures,
+  onlyRowMaxOver,
+  rowMaxVerdict,
+  ROW_MAX_SAMPLES,
 } from "../../lib/data-table-content-metrics.mjs";
 const arg = (n, d) =>
   process.argv.find((x) => x.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d;
@@ -50,6 +54,11 @@ const SETTLE_FRAMES = 10;
 // 次數 3 → 5(2026-09-11):dpr2 的每張 PNG 是 dpr1 的四倍畫素,編碼一慢就踩到 100ms 送幀缺口門檻;
 // c34e035c 的 dpr2 job 連三次都是 104 / 104 / 123ms(其餘覆蓋率全部正常:輸入區間 99%、行程 100%、首尾偏移準確),
 // 這是 runner 擷取跟不上,不是表格。**門檻一格都沒放寬**,只是多給幾次機會;真的每次都缺口照樣紅。
+// 單列最長超線時補量(2026-12-25,BL-905)【AI 推導】:0.1.0-beta.168 快捲時,最前緣的列比 0.1.0-beta.167 晚約 0.1 秒才有字(同機各 10 次,單列最長的中位 120 對 0ms)。
+// 這是已知並登記的差別,BL-905 接手縮短;不是機器停頓。這一項每次量到的差很多,單次常貼著線:GitHub 上同一份做法單次 47–87ms,也出現過 129ms(線約 104)。
+// 所以**只有**單列最長超線、其他每一項都過、而且列早就在頁面裡(domLatency 0)時,換新頁面補量,湊滿 5 次取中位;線一格不動,湊不滿照樣紅。
+// 補量的那幾次只要有任何別的一項沒過,當場紅。整窗跳轉與送幀缺口的那幾次照舊作廢、不算數。
+// 沒有處理:整窗跳轉(跳過 3/4 視窗)走慢機器判準、不看延遲,所以慢很多的機器在這一項仍然比較寬。那條分界也管其他判定,另外處理。
 // 冷卻後再一輪(2026-11-17,A26):一輪全部作廢(整窗跳轉、沒有一次擷取有效 → 原本直接 INSTRUMENT-FAIL)時,呼叫端有給截止時刻
 // (DT_PERCEPTION_DEADLINE_EPOCH)而且放得進,就冷卻 30 秒、同一步再跑一輪;沒給 / 放不進照舊紅。判準一格不動。
 // 結束碼契約(與檔頭「儀器失效 … exit 1」一致):表格未過 = 1;儀器失效(story 沒渲染完成 / 沒有本次 summary / 全部作廢)也是 1。
@@ -80,6 +89,8 @@ if (!process.env.DT_PERCEPTION_ATTEMPT) {
   const deadlineMs = deadlineMsFromEnv();
   const wallMs = []; // 每次嘗試的牆鐘(spawn → 子程序結束;CI 上收尾常多 ~30 秒,估延長輪要用真的數字)
   const slowestMs = () => Math.max(...wallMs);
+  const latencyAssert = arg("latency-assert", "on") !== "off";
+  let rowMaxSamples = null; // 補量中 = 已經算數的那幾次(第一次就是超線的那一次)
   for (let attempt = 1; attempt <= limit; attempt++) {
     const inRound = extended ? attempt - MAX_ATTEMPTS : attempt;
     fs.rmSync(attemptDirOf(String(attempt)), { recursive: true, force: true });
@@ -102,6 +113,20 @@ if (!process.env.DT_PERCEPTION_ATTEMPT) {
     } else attemptLog.push({ attempt, round: extended ? 2 : 1, wallMs: wallMs.at(-1), exit: r.status, summary: "沒有本次的 summary.json(儀器失效)" });
     writeAttempts();
     if (summary && (summary.run !== RUN_NONCE || summary.attempt !== attempt)) summary = null;
+    if (rowMaxSamples && summary) {
+      const voided = summary.stalled || (summary.captureCoverageValid === false && perceptionFailures(summary, { latencyAssert }).every((f) => ["capture", "row-max", "p95", "unmapped"].includes(f)));
+      const others = voided ? (summary.stalled && summary.captureCoverageValid ? slowMachineVerdict(summary).reasons : []) : perceptionFailures(summary, { latencyAssert }).filter((f) => f !== "row-max");
+      if (others.length) { console.log(`✗ 補量時有別的一項沒過(${others.join(" / ")})—— 不看中位,直接紅`); code = 1; break; }
+      if (voided) console.log(`  補量:這一次作廢(${summary.stalled ? `整窗跳轉 ${summary.maxScrollEventJumpPx}px` : "送幀缺口"}),不算數`);
+      else rowMaxSamples.push(summary);
+      const listed = rowMaxSamples.map((x) => `${Math.round(x.pixelLatencyMs.max)}/${Math.round(3 * x.latencyLimitMs)}`).join("、");
+      const verdict = rowMaxVerdict(rowMaxSamples), backoffMs = voided ? retryBackoffMs(1) : 0;
+      const late = Number.isFinite(deadlineMs) && !attemptFits({ nowMs: Date.now(), deadlineMs, slowestAttemptMs: slowestMs(), backoffMs });
+      if (!verdict.enough && attempt < limit && !late) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, backoffMs); continue; }
+      code = verdict.ok ? 0 : 1;
+      console.log(`${verdict.ok ? "✓" : "✗"} 單列最長補量:${listed}(每一次的 ms / 那一次的線)${verdict.enough ? `,中位是線的 ${Math.round(verdict.median * 100)}%(要 ≤ 100%)` : `,只湊到 ${rowMaxSamples.length} 次算數、要 ${ROW_MAX_SAMPLES} 次 —— 照原本那一次判紅`};已知差別見 BL-905`);
+      break;
+    }
     if (!summary) {
       // 沒量到 ≠ 停頓、也 ≠ 通過:子程序沒寫出本次的 summary(story 沒渲染完成 / 中途崩潰),訊息已由子程序印出
       console.log(`✗ 第 ${attempt} 次沒有產出本次的 summary.json(子程序 exit ${r.status ?? r.signal})—— 儀器失效:沒量到,不是表格的裁決,不重跑`);
@@ -128,6 +153,13 @@ if (!process.env.DT_PERCEPTION_ATTEMPT) {
       );
       console.log(`  ↷ 退避 ${backoffMs}ms 再重跑`);
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, backoffMs);
+      continue;
+    }
+    // 送幀缺口、整窗跳轉那兩條已經在上面分走;到這裡只剩「量得到、沒過」。延長輪不補量(它是量不到才開的)
+    if (code !== 0 && !extended && !summary.stalled && !captureGap && onlyRowMaxOver(summary, { latencyAssert })) {
+      rowMaxSamples = [summary];
+      limit = attempt + 2 * (ROW_MAX_SAMPLES - 1); // 作廢的次數最多跟要補的一樣多
+      console.log(`↷ 只有單列最長超線(${Math.round(summary.pixelLatencyMs.max)}ms,線 ${Math.round(3 * summary.latencyLimitMs)}),其他每一項都過、列早就在頁面裡:換新頁面補量到 ${ROW_MAX_SAMPLES} 次取中位(線不動)`);
       continue;
     }
     if (wantRetry) console.log(`  延長輪第 ${inRound} 次之後,下一次(退避 ${backoffMs}ms + 最慢一次 ${Math.round(slowestMs() / 1000)}s)放不進截止 —— 停在第 ${attempt} 次下判定`);
@@ -342,7 +374,10 @@ try {
         // 從掛上起算的 160ms 在它進畫面前就過完了 —— 像素上什麼都沒延遲,對照組量不到自己造的故障
         //(0.1.0-beta.168 整合分支 CI 49907116669:meta-test「Actual delayed PNG content must be detected」紅;預掛 20 列 × 列高 40px
         //  = 800px,對照組速度 1500px/s 要 533ms 才到)。"mount" 保留舊起算點,只給兩面對照用。
+        // "late":每 25 列有一列整列晚 200ms 才畫出來(列早就在頁面裡、不是殼)= 只有單列最長超線的那一種壞法,補量之後中位必須照紅
+        const isLate = (row) => sabotage === "late" && Number(row.dataset.rowIndex) % 25 === 20;
         const hideRow = (row) => {
+          if (sabotage === "late") { if (isLate(row)) row.style.opacity = "0"; return; }
           if (sabotage === "on") row.dataset.rowShell = "";
           for (const c of row.querySelectorAll('[role="cell"],[role="gridcell"]'))
             c.style.visibility = "hidden";
@@ -351,12 +386,13 @@ try {
         };
         const showRowLater = (row) =>
           setTimeout(() => {
+            if (sabotage === "late") { row.style.opacity = ""; return; }
             if (sabotage === "on") row.removeAttribute("data-row-shell");
             for (const c of row.querySelectorAll('[role="cell"],[role="gridcell"]'))
               c.style.visibility = "";
             if (sabotage === "on")
               row.querySelector("[data-r17-code]")?.remove();
-          }, 160);
+          }, sabotage === "late" ? 200 : 160);
         const inBand = (row) => {
           const r = row.getBoundingClientRect();
           return r.bottom > rect.y && r.top < rect.y + rect.height;
@@ -755,29 +791,15 @@ try {
   console.log(`· 內容延遲 p95 ${Math.round(summary.pixelLatencyMs.p95)}ms(線 ${Math.round(summary.latencyLimitMs)})、單列最長 ${Math.round(summary.pixelLatencyMs.max)}ms(線 ${Math.round(3 * summary.latencyLimitMs)});殼 ${summary.pixelShellFrames} 幀、整列空白 ${summary.pixelBlankFullFrames} 幀`);
   if (
     arg("assert", "off") === "on" &&
-    (summary.wheelCoalesced ||
-      summary.stalled ||
-      summary.pixelRows < 10 ||
-      summary.castFrames < 10 ||
-      summary.errors.length ||
-      Math.abs(summary.finalY - summary.inputDistance) > 2 ||
-      // 解不出任何完整列的幀(unmapped)只在斷言延遲時算:dpr2 在共享 runner 上是 raster 成本決定(6fdbd788:4500 dpr2 延遲 p95 154ms、
-      // 4 幀還沒把任何一列畫完整;同 peak 的 dpr1 是 0),那是「機器畫不完」不是表格;零殼 / 空白 / 擷取覆蓋照斷言。
-      (arg("latency-assert", "on") !== "off" && summary.unmappedFrames > 0) ||
-      !summary.captureCoverageValid ||
-      summary.pixelFullContentSamples < 10 ||
-      summary.pixelBlankFullFrames > 0 ||
-      // 延遲:p95 ≤ 兩幀(門檻 = max(34ms, 2 × 這台機器的幀距);系統性慢一定會反映在 p95),且單列最長 ≤ 3 × 門檻(≈ 6 幀;真正的卡死仍紅)。
-      // 不用 max ≤ 34:共享 2 vCPU 的 runner 幀距 ~30ms,~100 列裡出現一次 3 幀的停頓是機器雜訊,不是表格(ddd758a8 / 5d4e7b06 讀回)。
-      // --latency-assert=off:dpr2 在共享 2 vCPU runner 上是 raster 成本決定延遲(幀距正常 16ms 但 p95 72 / 最長 100),
-      // 本機 2× 節流對照 main p95 83 / 117 vs 本分支 0 / 17、4× 235 / 268 vs 132 / 148 —— 本分支嚴格優於 main,runner 的數字是機器不是表格。
-      // dpr2 仍斷言零殼 / 擷取 / 空白;延遲在 dpr1 斷言(runner 上穩定 0)。
-      (arg("latency-assert", "on") !== "off" &&
-        (summary.pixelLatencyMs.p95 > summary.latencyLimitMs ||
-          summary.pixelLatencyMs.max > 3 * summary.latencyLimitMs)) ||
-      summary.pixelShellFrames > 0 ||
-      summary.shellAreaCssPxMs > 0 ||
-      summary.unresolved.length)
+    // 判準一項一項住 lib/data-table-content-metrics.mjs perceptionFailures(父程序要認得「只有單列最長超線」,兩邊用同一份)。各項的理由:
+    // - 解不出任何完整列的幀(unmapped)只在斷言延遲時算:dpr2 在共享 runner 上是 raster 成本決定(6fdbd788:4500 dpr2 延遲 p95 154ms、
+    //   4 幀還沒把任何一列畫完整;同 peak 的 dpr1 是 0),那是「機器畫不完」不是表格;零殼 / 空白 / 擷取覆蓋照斷言。
+    // - 延遲:p95 ≤ 兩幀(門檻 = max(34ms, 2 × 這台機器的幀距);系統性慢一定會反映在 p95),且單列最長 ≤ 3 × 門檻(≈ 6 幀;真正的卡死仍紅)。
+    //   不用 max ≤ 34:共享 2 vCPU 的 runner 幀距 ~30ms,~100 列裡出現一次 3 幀的停頓是機器雜訊,不是表格(ddd758a8 / 5d4e7b06 讀回)。
+    // - --latency-assert=off:dpr2 在共享 2 vCPU runner 上是 raster 成本決定延遲(幀距正常 16ms 但 p95 72 / 最長 100),
+    //   本機 2× 節流對照 main p95 83 / 117 vs 本分支 0 / 17、4× 235 / 268 vs 132 / 148 —— 本分支嚴格優於 main,runner 的數字是機器不是表格。
+    //   dpr2 仍斷言零殼 / 擷取 / 空白;延遲在 dpr1 斷言。
+    perceptionFailures(summary, { latencyAssert: arg("latency-assert", "on") !== "off" }).length > 0
   )
     process.exitCode = 1;
 } catch (error) {

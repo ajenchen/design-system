@@ -332,6 +332,41 @@ export function analyzeContent(rawPixels, setup, inputEnd, input = {}) {
 // 列在視窗裡只待 5–6 幀(≈90ms)就被捲走,那是機器沒趕上,不是表格(2026-09-10,4ec7eb19 dpr2 4500 讀回:
 // 列 39–41 殼 90ms 後離開視窗、列 52 殼 280ms 其中 240ms 是主執行緒凍結;輸入結束後 13 列全滿、零殼零缺列)。
 // 一般速度的路徑仍斷言 unresolved = 0(停頓的那一跑會重跑,不會走到這裡)。
+/**
+ * 一次量測哪幾項沒過(data-table-scroll-perception.mjs 的判準,唯一住處;[] = 過)。'row-max' = 只有單列最長超線的那一項,
+ * 父程序據此決定要不要補量(同檔「單列最長超線時補量」);其他任何一項都不補量。
+ * latencyAssert = false:dpr2 在共享 2 vCPU runner 上延遲由光柵成本決定,只斷言零殼 / 擷取 / 空白(理由見呼叫端)。
+ */
+export function perceptionFailures(x, { latencyAssert = true } = {}) {
+  const out = [];
+  const add = (bad, name) => { if (bad) out.push(name); };
+  add(x.wheelCoalesced, "coalesced");
+  add(x.stalled, "stalled");
+  add(!(x.pixelRows >= 10) || !(x.castFrames >= 10), "samples");
+  add(x.errors.length > 0, "errors");
+  add(!(Math.abs(x.finalY - x.inputDistance) <= 2), "input");
+  add(latencyAssert && x.unmappedFrames > 0, "unmapped");
+  add(!x.captureCoverageValid, "capture");
+  add(!(x.pixelFullContentSamples >= 10), "full-samples");
+  add(x.pixelBlankFullFrames > 0, "blank");
+  add(latencyAssert && !(x.pixelLatencyMs.p95 <= x.latencyLimitMs), "p95");
+  add(latencyAssert && !(x.pixelLatencyMs.max <= 3 * x.latencyLimitMs), "row-max");
+  add(x.pixelShellFrames > 0 || x.shellAreaCssPxMs > 0, "shell");
+  add(x.unresolved.length > 0, "unresolved");
+  return out;
+}
+/** 只有單列最長超線、而且那些列早就在頁面裡(DOM 沒有晚)→ 可以補量 */
+export const onlyRowMaxOver = (x, opts) => {
+  const failures = perceptionFailures(x, opts);
+  return failures.length === 1 && failures[0] === "row-max" && x.domLatencyMs?.max === 0;
+};
+/** 補量夠了怎麼判:每一次用自己那一次的線(線跟著那一次的幀距),取「單列最長 ÷ 線」的中位,> 1 = 紅。次數不夠 = 紅。 */
+export const ROW_MAX_SAMPLES = 5;
+export function rowMaxVerdict(samples) {
+  const ratios = samples.map((x) => { const r = x.pixelLatencyMs.max / (3 * x.latencyLimitMs); return Number.isFinite(r) ? r : Infinity; }).sort((a, b) => a - b);
+  const enough = ratios.length >= ROW_MAX_SAMPLES, median = ratios[Math.floor(ratios.length / 2)];
+  return { ok: enough && median <= 1, enough, median };
+}
 export function slowMachineVerdict(x) {
   const reasons = [];
   if (x.pixelBlankFullFrames !== 0) reasons.push(`滿列留白 ${x.pixelBlankFullFrames} 幀`);
