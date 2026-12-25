@@ -91,7 +91,8 @@
  * 用法:
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs                判定(現行原始碼)
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --selftest     對照組(全部單一根因突變)
- *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --selftest --shard=<k>/<n>   CI matrix 用:只在第 1 片跑(只有一片時第 0 片),其他片印略過、exit 0(見 SHARD)
+ *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --selftest --shard=<k>/<n>   CI matrix 用:只跑第 k 片的突變;基準與原始碼段只在第 1 片(見 SHARD)
+ *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --selftest --lanes=<n>       同時開幾個瀏覽器(見 LANES)
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --root=<dir>   改量另一棵原始碼(例:修改前的基準樹)
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --shot=<dir>   另存每列動作後的畫面(前後圖用;不影響判定)
  */
@@ -112,16 +113,23 @@ import {
   resolveSourceRoot,
   shardFromArgs,
 } from '../../lib/ds-source-harness.mjs'
+import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 /**
- * `--shard=<k>/<n>`(CI matrix 用,2026-11-26):整支只在第 1 片跑(第 0 片已多帶幾支的基準,2026-12-22 跑滿 25 分被切掉;只有一片時就是第 0 片),其他片印略過原因、exit 0 —— 這支一趟(判定 + 對照組)只要數十秒,
- * 不值得分片;同一個 matrix 每格都跑 = 同一份原始碼、同一組列一次 CI 跑 n 次。由閘自己依 k 判斷、與 n 無關(不在 workflow 寫
- * `if: matrix.shard == …`:格數改了那種條件會讓步驟全被略過);matrix 必須剛好涵蓋 0..n−1,由 ci-workflow-scope.test.mjs 驗。不給 = 照常跑。
+ * `--shard=<k>/<n>`(CI matrix 用):每片只跑分到的突變(每個突變仍量全部列,紅的列必須剛好等於 expectRed);基準(一趟完整判定)、突變對契約列的靜態覆蓋、
+ * (K)(Q)原始碼段只在第 1 片(只有一片時第 0 片)跑。突變不分給第 0 片:那一格最滿(同格別支的基準也在那裡,2026-12-25 CI 19.9 分)。
+ * 2026-12-25 前整支塞在第 1 片:列與突變加到二十趟,那一格跑滿 25 分被取消。分片由閘自己依 k 判斷(不在 workflow 寫 `if: matrix.shard == …`:
+ * 格數改了那種條件會讓步驟全被略過);matrix 必須剛好涵蓋 0..n−1,由 ci-workflow-scope.test.mjs 驗。不給 = 全跑。
  */
 const SHARD = shardFromArgs()
-if (SHARD && SHARD.k !== 1 % SHARD.n) { console.log(`· data-table-click-outside:分片 ${SHARD.k}/${SHARD.n} 不跑(只在第 ${1 % SHARD.n} 片跑;一趟數十秒,各片都跑 = 重複)`); process.exit(0) }
+const OWNER = !SHARD || SHARD.k === 1 % SHARD.n
+if (SHARD && SHARD.n > 1 && SHARD.k === 0) { console.log(`· data-table-click-outside:分片 ${SHARD.k}/${SHARD.n} 不跑(基準在第 1 片,突變分在第 1 片以後)`); process.exit(0) }
+/** 第 i 個突變在哪一片:從第 2 片起輪到第 n−1 片,最後才輪到帶基準的第 1 片 */
+const shardOfMutant = (i, n) => (n === 1 ? 0 : n === 2 ? 1 : 1 + ((i + 1) % (n - 1)))
+/** `--lanes=<n>`:基準與每個突變彼此獨立,分給幾個瀏覽器同時做(每條線一個瀏覽器;預設照核心數、最多 4)。這支幾乎都在等版面靜止;印的順序跟一件一件跑時相同。 */
+const LANES = lanesFromArgs()
 const SHOT_DIR = process.argv.find((a) => a.startsWith('--shot='))?.slice('--shot='.length)
 /** 「應該清掉 / 應該變成」的列最多等多久(成立就提早往下;慢機器上晚到也不會誤紅 —— M32 第四題) */
 const GRACE_MS = EXPECTED_CHANGE_CAP_MS
@@ -954,14 +962,14 @@ const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
 /** 判定紅的那一行 —— 判定模式與 selftest 基準共用(npm 別名與 CI 只跑 --selftest,基準紅就是產品裁決,不能只印「量具不可信」) */
 const verdictRedLine = (red) => `\n✗ 試算表點外清除 / 選取保留 / 各區等高 / 藏後位置 / Tab 存檔:${red.length} 條不符(${red.join(' / ')})—— SSOT data-table.spec.md「試算表模式」、data-table.tsx 點外清除`
 
-let browser
 try {
-  browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-  const context = await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })
-  const page = await context.newPage()
+  const lanes = pageLanes({
+    launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
+    openPage: async (browser) => (await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage(),
+  })
   const rootLabel = SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT
   if (!SELFTEST) {
-    const result = await runVariant(page, `原始碼 = ${rootLabel}`, null)
+    const [result] = await runLanes({ items: [null], ...lanes, run: (_, { page }) => runVariant(page, `原始碼 = ${rootLabel}`, null) })
     report(result)
     const red = redIds(result.checks)
     if (red.length) {
@@ -971,39 +979,52 @@ try {
       console.log(`\n✓ 試算表點外清除 / 選取保留 / 各區等高 / 藏後位置 / Tab 存檔:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
     }
   } else {
-    const baseline = await runVariant(page, '現行原始碼(selftest 基準,必須全綠)', null)
-    report(baseline)
     const problems = []
-    if (redIds(baseline.checks).length) {
-      console.log(verdictRedLine(redIds(baseline.checks)))
-      problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`)
-    }
-    const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
-    const covered = new Set()
-    for (const m of MUTANTS) {
-      let result
-      try {
-        result = await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
-      } catch (error) {
-        if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
-        throw error
+    const mine = MUTANTS.filter((_, i) => !SHARD || shardOfMutant(i, SHARD.n) === SHARD.k)
+    if (!OWNER) console.log(`· 分片 ${SHARD.k}/${SHARD.n}:${mine.length} 個突變;基準、靜態覆蓋與原始碼段只在第 ${1 % SHARD.n} 片跑`)
+    if (!OWNER && !mine.length) throw new InstrumentError(`第 ${SHARD.k}/${SHARD.n} 片沒有分到任何突變(片數比突變多)—— 不得讀成通過`)
+    let contractIds = null
+    const onBaseline = (baseline) => {
+      report(baseline)
+      if (redIds(baseline.checks).length) {
+        console.log(verdictRedLine(redIds(baseline.checks)))
+        problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`)
       }
+      contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
+    }
+    const onMutant = (result, m) => {
       report(result)
       const red = redIds(result.checks)
       const want = [...m.expectRed].sort()
       const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
       if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
       if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
-      for (const id of red) covered.add(id)
     }
-    const uncovered = contractIds.filter((id) => !covered.has(id))
+    await runLanes({
+      items: [...(OWNER ? [null] : []), ...mine], // null = 現行原始碼(基準)
+      lanes: LANES,
+      ...lanes,
+      run: async (m, { page }) => {
+        if (!m) return runVariant(page, '現行原始碼(selftest 基準,必須全綠)', null)
+        try {
+          return await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
+        } catch (error) {
+          if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
+          throw error
+        }
+      },
+      onResult: (result, m) => (m ? onMutant(result, m) : onBaseline(result)),
+    })
+    // 每個突變紅的列都必須剛好等於 expectRed(上面判),所以全部突變的 expectRed 涵蓋契約列 = 每一條契約列都真的紅過(分片時各片合起來)
+    const covered = new Set(MUTANTS.flatMap((m) => m.expectRed))
+    const uncovered = (contractIds ?? []).filter((id) => !covered.has(id))
     if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) {
       console.log('\n✗ selftest:量具不可信 ——')
       for (const p of problems) console.log(`  - ${p}`)
       process.exitCode = 1
     } else {
-      console.log(`\n✓ selftest:${MUTANTS.length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條全被覆蓋),對照列全程綠 —— 量具會紅`)
+      console.log(`\n✓ selftest${SHARD ? ` 第 ${SHARD.k}/${SHARD.n} 片` : ''}:${mine.length} 個根因突變各自剛好紅了該紅的列(${contractIds ? `契約 ${contractIds.length} 條全被覆蓋` : '契約覆蓋由帶基準的那一片驗'}),對照列全程綠 —— 量具會紅`)
     }
   }
 } catch (error) {
@@ -1013,8 +1034,6 @@ try {
   } else {
     throw error
   }
-} finally {
-  await browser?.close()
 }
 
 // ── (K)格子裡的群組與列上的選單:Tab / Shift+Tab;(Q)藏起來再打開 ──────────────────────────────
@@ -1183,4 +1202,4 @@ const SOURCE_MUTANTS = [
   { id: 'hidden-frame-zero', group: 'pins', what: '藏著時把表格框寬記成 0', file: DATA_TABLE, red: ['Q-pins-keep'],
     apply: (src) => replaceOnce(src, /if \(w > 0\) setFrameWidth\(w\)/, 'setFrameWidth(w)') },
 ]
-if (await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST })) process.exitCode = 1
+if (OWNER && await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST, lanes: LANES })) process.exitCode = 1
