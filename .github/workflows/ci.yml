@@ -2120,7 +2120,10 @@ jobs:
           # 並存時的捲動鎖(2026-09-29 待辦總帳 OE13,user「第二題照你建議」):舞台鎖捲動、常駐區照常可捲、一般 modal 照舊鎖
           npm run test:dialog-coexist-scroll-lock
           # 一般 modal(Dialog / Sheet / FileViewer)開著時整頁沒有會攔的滾輪監聽,而背景照鎖、捲到底不外流、Esc / 點遮罩 / 收起動畫照舊;判定與對照組同一趟(BL-907)
-          npm run test:modal-scroll-lock
+          node scripts/gates/static/modal-scroll-lock-invariant.mjs --selftest --part=free
+          node scripts/gates/static/modal-scroll-lock-invariant.mjs --selftest --part=page
+          node scripts/gates/static/modal-scroll-lock-invariant.mjs --selftest --part=coexist
+          node scripts/gates/static/modal-scroll-lock-invariant.mjs --selftest --part=close
           # 浮層快捷鍵的作用域;對照組驗焦點在裡面時仍然切得動,否則就是把功能弄壞換綠燈
           npm run test:overlay-shortcut-scope
 

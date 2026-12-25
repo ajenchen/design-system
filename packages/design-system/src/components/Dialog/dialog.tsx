@@ -1,7 +1,5 @@
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
-import { Slot } from "@radix-ui/react-slot"
-import { RemoveScroll } from "react-remove-scroll"
 import { X as XIcon, ArrowLeft } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -18,7 +16,7 @@ import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/o
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
-import { ModalMask, ModalOpenProvider, ModalWheelScope } from "@/design-system/lib/modal-scroll-lock"
+import { CoexistScrollLock, ModalMask, ModalOpenProvider, ModalWheelScope } from "@/design-system/lib/modal-scroll-lock"
 import { useControllable } from "@/design-system/hooks/use-controllable"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
@@ -186,6 +184,8 @@ const DialogContent = React.forwardRef<
   const persistentElementsCtx = React.useContext(DialogCoexistContext)
   const persistentElements = persistentElementsProp ?? persistentElementsCtx
   const modal = React.useContext(DialogModalContext) && !persistentElementsProp
+  // 捲動鎖看這幾個地方在不在頁面內部的捲動區裡(lib/modal-scroll-lock.tsx)
+  const within = () => [portalContainer, persistentElements && maskContainer]
   // 關閉後焦點還給開啟者(2026-10-01 預設,待辦總帳 OE29):受控 `open`、沒有 DialogTrigger 開的對話框,Radix 沒有東西可還 → 焦點掉到 body。
   // 內容掛上時記下開啟者(住在選單裡的開啟者改記選單的觸發鈕),關閉時找不到 Radix 觸發點就由全 DS 一支 lib/overlay-focus-return.ts 還;
   // consumer 自己接了 onOpenAutoFocus / onCloseAutoFocus 的(AgentPanel 改名 / 刪除對話框)照舊先跑、擋了預設就不接。
@@ -198,11 +198,13 @@ const DialogContent = React.forwardRef<
   // **對話框自己被 inert 掉**(2026-09-08,對照組那一條當場紅)。
   // state 一變 effect 就重跑,節點掛上的那一刻保留集合才完整。
   const [contentEl, setContentEl] = React.useState<HTMLDivElement | null>(null)
+  // 並存遮罩也放進保留集合(同 AgentPanel):被標成 inert 的話,指標與滾輪會穿過它、落到裝著常駐區的那個捲動區(BL-907)
+  const maskRef = React.useRef<HTMLDivElement | null>(null)
   // 並存:保留集合 = 這個 Content + 呼叫端指定的常駐區域。
   // 沒傳 persistentElements 時 keep 是 undefined,hook 直接 no-op,預設路徑一個位元不變。
   const keep = React.useMemo(
     () => (persistentElements
-      ? () => [contentEl, ...persistentElements()].filter((el): el is Element => !!el)
+      ? () => [contentEl, maskRef.current, ...persistentElements()].filter((el): el is Element => !!el)
       : undefined),
     [persistentElements, contentEl],
   )
@@ -216,12 +218,10 @@ const DialogContent = React.forwardRef<
   // 掛捲動鎖:react-dialog `DialogOverlayImpl` 逐字 `<RemoveScroll as={Slot} allowPinchZoom shards={[contentRef, …]}>`、
   // `DialogOverlay` 在 `context.modal` 為 false 時回 null(https://github.com/radix-ui/primitives/blob/main/packages/react/dialog/src/dialog.tsx)。
   // 並存走 `modal={false}` → 非模態分支沒有任何捲動處理,滾輪落在舞台就把宿主捲走(修前實測)。
-  // 這裡用 Radix 同款機制、同一個套件(react-remove-scroll,Radix 的相依,現列為 DS 直接相依、與 lock 同版):
-  //   · Content 自己是鎖的根(`as={Slot}` 把 onWheelCapture / onTouchMoveCapture 與 ref 合進 Content,不多一層 DOM);
-  //   · 常駐節點是 shards ——「鎖外、但准捲」:滾輪落在常駐區,react-remove-scroll 只擋它捲到底之後的溢出,自己的捲動照常;
-  //   · 其餘一切(舞台、遮罩)的 wheel / touchmove 被 preventDefault;上面再疊一個一般 modal 時,它的鎖成為 lockStack 最上層接手(所以那一層照舊用 RemoveScroll,lib/modal-scroll-lock.tsx)。
-  // shards 在 effect 內取(與上方 keep 同一個理由:ref 那時才有值),react-remove-scroll 在事件當下才讀它們;
-  // 沒傳 persistentElements 時 shards 恆為同一個空陣列、不掛 RemoveScroll,一般 modal 由 lib/modal-scroll-lock.tsx 鎖。
+  // 鎖的做法、什麼時候走哪一條住 lib/modal-scroll-lock.tsx `CoexistScrollLock`(2026-12-25 BL-907 起平常用 CSS 鎖,開始捲不用等主執行緒)。
+  // 走 react-remove-scroll 那條時:Content 是鎖的根(`as={Slot}`,不多一層 DOM);常駐節點是 shards ——「鎖外、但准捲」,只擋它捲到底之後的溢出;
+  // 其餘一切(舞台、遮罩)的 wheel / touchmove 被 preventDefault。上面再疊一個一般 modal 時由它的鎖接手。
+  // shards 在 effect 內取(與上方 keep 同一個理由:ref 那時才有值),react-remove-scroll 在事件當下才讀它們。
   // `removeScrollBar` 保留預設 true,與一般 modal 同款:body 有捲軸時拿掉並以 padding 補寬防跳版;並排佈局 body 沒捲軸 → gap 0,
   // 開關對話框常駐區 0px 位移(閘量)。
   // 常駐區自己開出來的浮層(下拉清單)portal 到 body,由 keptOverlayShard 在每次滾輪 / 觸控當下認出來,同樣是 shard。
@@ -395,7 +395,7 @@ const DialogContent = React.forwardRef<
           指到(consumer 的值蓋過 Radix 的預設)、hidden 不佔版面也不進無障礙樹;consumer 沒指定時不放(那時照 lib/overlay-description.ts 的判斷) */}
       {props['aria-describedby'] != null && <DialogPrimitive.Description hidden />}
       {/* 外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸不往對話框裡傳:對話框是 md(overlay-chrome-sizing.spec.md「Size canonical」;field-context.ts FieldSurfaceSizeBoundary) */}
-      <DescriptionPresenceContext.Provider value={descriptionPresence.register}><FieldSurfaceSizeBoundary><ModalWheelScope modal={modal} portalContainer={portalContainer}>{children}</ModalWheelScope></FieldSurfaceSizeBoundary></DescriptionPresenceContext.Provider>
+      <DescriptionPresenceContext.Provider value={descriptionPresence.register}><FieldSurfaceSizeBoundary><ModalWheelScope modal={modal} within={within}>{children}</ModalWheelScope></FieldSurfaceSizeBoundary></DescriptionPresenceContext.Provider>
     </DialogPrimitive.Content>
   )
 
@@ -408,12 +408,10 @@ const DialogContent = React.forwardRef<
       {/* 並存(modal={false})時 Radix 不畫 Overlay;user 2026-09-08 問為何 modal 沒有遮罩 —— 它仍是 modal,
           宿主要被遮,只有保留節點挖洞。一般 modal 的遮罩是 z-50(lib/modal-scroll-lock.tsx)。 */}
       {/* 洞只挖給常駐節點;Content 本來就在遮罩上層(z-40 > z-30),挖給它反而會留下開場動畫縮放中量到的錯位白框 */}
-      {persistentElements ? <CoexistenceMask keep={persistentElements} maskContainer={maskContainer} /> : <ModalMask modal={modal} portalContainer={portalContainer} {...modalMaskProps} className={DIALOG_MASK_CLASS} />}
-      {/* 並存:Content 當捲動鎖的根、常駐節點當 shards(理由與限制見上方 scrollShards 註解);預設路徑直接渲染 Content,不多任何一層 */}
+      {persistentElements ? <CoexistenceMask ref={maskRef} keep={persistentElements} maskContainer={maskContainer} /> : <ModalMask modal={modal} within={within} {...modalMaskProps} className={DIALOG_MASK_CLASS} />}
+      {/* 並存:捲動鎖包在 Content 外面、不多一層 DOM(理由見上方 scrollShards 註解);預設路徑直接渲染 Content */}
       {persistentElements ? (
-        <RemoveScroll as={Slot} allowPinchZoom shards={scrollShards}>
-          {content}
-        </RemoveScroll>
+        <CoexistScrollLock within={within} keep={persistentElements} shards={scrollShards}>{content}</CoexistScrollLock>
       ) : content}
     </DialogPortal>
   )
