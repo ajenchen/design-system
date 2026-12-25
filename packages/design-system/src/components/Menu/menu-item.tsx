@@ -5,7 +5,7 @@
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { cn, maxLinesClass } from '@/lib/utils'
 // 「這個位置有沒有東西要畫」:null / undefined / false 都算沒有(全 DS 一份,lib/slot-content.ts;BL-370 規格核對必修 2 在本檔先立、BL-766 收成共用)
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { CheckboxIndicatorBox } from '@/design-system/components/Checkbox/checkbox-box'
@@ -176,7 +176,7 @@ export interface MenuItemProps
    * Label 最大行數(line-clamp 截斷,超過顯示 ellipsis)。
    *
    * - `undefined`(預設 prop 值未傳)→ 套用元件預設 `1`(單行截斷,符合選單快速掃視需求)
-   * - 數字(1-6)→ 截斷到該行數;>6 超出 line-clamp utility 支援範圍 → 不截斷(同 'none',見 lineClampClass)
+   * - 數字(1-6)→ 截斷到該行數;>6 超出 line-clamp utility 支援範圍 → 不截斷(同 'none',見 maxLinesClass)
    * - `'none'` → **明確**不截斷,自然 wrap 任意行數
    *
    * 為什麼用 `'none'` 而不是 `undefined` 表達不截斷?React props 的 destructure default
@@ -188,7 +188,7 @@ export interface MenuItemProps
    * Description 最大行數。
    *
    * - `undefined`(預設 prop 值未傳)→ 套用元件預設 `1`(跟 label 對稱,維持掃視節奏)
-   * - 數字(1-6)→ 截斷到該行數;>6 超出 line-clamp utility 支援範圍 → 不截斷(同 'none',見 lineClampClass)
+   * - 數字(1-6)→ 截斷到該行數;>6 超出 line-clamp utility 支援範圍 → 不截斷(同 'none',見 maxLinesClass)
    * - `'none'` → 明確不截斷
    *
    * 為什麼預設 1?Menu 的設計目的是「快速掃視多個選項挑一個」,垂直空間是
@@ -197,18 +197,6 @@ export interface MenuItemProps
    * Consumer 若有合理理由要 2 行 description,可顯式 override。
    */
   descMaxLines?: number | 'none'
-}
-
-/** 把 maxLines 轉成 line-clamp class;'none' / 0 → 空字串 */
-function lineClampClass(maxLines: number | 'none'): string {
-  if (maxLines === 'none' || !maxLines) return ''
-  if (maxLines === 1) return 'line-clamp-1'
-  if (maxLines === 2) return 'line-clamp-2'
-  if (maxLines === 3) return 'line-clamp-3'
-  if (maxLines === 4) return 'line-clamp-4'
-  if (maxLines === 5) return 'line-clamp-5'
-  if (maxLines === 6) return 'line-clamp-6'
-  return ''
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
@@ -243,8 +231,8 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     ref
   ) => {
     const sizeKey = size ?? 'md'
-    const labelClampClass = lineClampClass(labelMaxLines)
-    const descClampClass = lineClampClass(descMaxLines)
+    const labelClampClass = maxLinesClass(labelMaxLines)
+    const descClampClass = maxLinesClass(descMaxLines)
     const iconPx = ICON_SIZE[sizeKey]
 
     // ── 決定 avatar 容器尺寸 + 對齊模式(item-anatomy.spec.md「Avatar 尺寸選擇」)──

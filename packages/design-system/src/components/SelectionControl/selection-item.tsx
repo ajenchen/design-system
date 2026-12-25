@@ -5,7 +5,7 @@
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { cn, maxLinesClass } from '@/lib/utils'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, useRowAvatarScope } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
@@ -131,18 +131,6 @@ export interface SelectionItemProps extends React.HTMLAttributes<HTMLDivElement>
   className?: string
 }
 
-/** 把 maxLines 轉成 line-clamp class;'none' / 0 → 空字串 */
-function lineClampClass(maxLines: number | 'none'): string {
-  if (maxLines === 'none' || !maxLines) return ''
-  if (maxLines === 1) return 'line-clamp-1'
-  if (maxLines === 2) return 'line-clamp-2'
-  if (maxLines === 3) return 'line-clamp-3'
-  if (maxLines === 4) return 'line-clamp-4'
-  if (maxLines === 5) return 'line-clamp-5'
-  if (maxLines === 6) return 'line-clamp-6'
-  return ''
-}
-
 // ── PrefixSlot — 24px 閾值規則 ──
 // icon(永遠 ≤24px)→ inline;avatar + 無 desc → inline;avatar + 有 desc → block(centered on text block)
 type PrefixSlotProps = {
@@ -180,8 +168,8 @@ type ContentSlotProps = {
   label: React.ReactNode
   description: React.ReactNode | undefined
   sizeKey: SizeKey
-  labelClampClass: string
-  descClampClass: string
+  labelClampClass: string | undefined
+  descClampClass: string | undefined
 }
 // 說明的字級與名字↔說明的間距照 ItemContent 同一張(item-anatomy.tsx ItemContent 的 mode × size):
 // 閱讀 = 永遠 body 14;快速找 = sm / md caption 12、lg body 14(行高 leading-compact 由列容器 ROW_TEXT_PADDING.scanning 給)
@@ -279,8 +267,8 @@ const SelectionItem = React.forwardRef<HTMLDivElement, SelectionItemProps>(
           label={label}
           description={description}
           sizeKey={sizeKey}
-          labelClampClass={lineClampClass(labelMaxLines)}
-          descClampClass={lineClampClass(descMaxLines)}
+          labelClampClass={maxLinesClass(labelMaxLines)}
+          descClampClass={maxLinesClass(descMaxLines)}
         />
       </div>
     )

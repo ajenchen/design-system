@@ -248,6 +248,7 @@
 列上名字、說明的**單行截斷**(`truncate` 或 `line-clamp-1`)一定要配「僅實際截斷時顯示」的 tooltip。`<ItemLabel>` 與 `<ItemContent>` 已經內建;手刻字的列要自己接 `useTruncated`。什麼時候用 → `components/Tooltip/tooltip.spec.md`「何時用」;怎麼量、多行為什麼不出 → `truncated-text.spec.md`「何時用 / 何時不用」。
 
 - **Hover-only**:提示掛在字上,那段字**不加 `tabIndex`** —— 選單列的方向鍵焦點在整列上,字再多一個停靠點會打斷它([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/menubar/menu-and-menubar-pattern.html#L60-L65))。鍵盤與讀屏沒有損失:列的名稱本來就念完整文字。
+- **限行數的字要能在字中間斷**:沒有空白的長字(網址、檔名、編號)一行放不下就斷開,看得到的最後一行尾端有「…」,不切掉半個字;放得下的字不變,欄寬與選單寬也不變。寫法只有 `lib/utils.ts` 的 `lineClampClass` 一份,元件裡不直接寫 `line-clamp-N`。
 - **兩行以上的截斷不出提示**(`descriptionClamp >= 2` / `descMaxLines >= 2`):點進詳情看全文(`../../components/Tooltip/tooltip.spec.md`「何時用」)【AI 推導】。
 
 ### 前綴比兩行字高:字對前綴置中

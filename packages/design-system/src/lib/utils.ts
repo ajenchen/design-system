@@ -130,5 +130,11 @@ export function lineClampClass(n: number | undefined | null): string | undefined
       dsDevWarn('line-clamp/out-of-range', `[DS] line-clamp 值 ${n} 超出 canonical 範圍 1-6(或非整數)→ clamp 回 6。請傳 1-6 整數。`)
     }
   }
-  return LINE_CLAMP[Math.min(6, Math.max(1, rounded))]
+  // 限行數一定同時帶斷字:沒有空白的長字(網址、檔名、編號)不斷的話會撐出格子、被切掉半個字,也沒有「…」。
+  // 用 break-words 不用 wrap-anywhere:它不改內容的最小寬度,欄寬與選單寬照舊;放得下的字不受影響。
+  return `${LINE_CLAMP[Math.min(6, Math.max(1, rounded))]} break-words`
+}
+/** 列的 `labelMaxLines` / `descMaxLines`(MenuItem、SelectionItem):'none'、0 與超過 6 都不截(兩個 prop 的說明)。 */
+export function maxLinesClass(maxLines: number | 'none'): string | undefined {
+  return maxLines === 'none' || maxLines > 6 ? undefined : lineClampClass(maxLines)
 }
