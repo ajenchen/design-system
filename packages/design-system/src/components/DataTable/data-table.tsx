@@ -49,7 +49,8 @@ import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-hand
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { type DragItemInfo, type DragItemRef, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
-import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'
+import { registerTabOrder, tabbableOrder } from '@/design-system/lib/focus-after-trigger'
+import { compositeRootOf } from '@/design-system/lib/roving-list-keyboard'
 import { dsDevSubjectOf, dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { dragSourceStyle, dragGhostClass, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter, dropIndicatorInside } from '@/design-system/lib/drag-visual'
 import { DragOverlayPortal } from '@/design-system/lib/drag-overlay-portal'
@@ -4005,7 +4006,8 @@ function DataTableInner<TData extends RowData>(
     // - 真實 resize(viewport 縮 / aside toggle):δ 必 ≫ 4px + 跨多 frame,timer 自然 settle
     // 對齊 TanStack Virtual `observeElementRect` 的做法。
     const compute = () => {
-      if (!tableRef.current) return
+      // 整張表藏著(寬 0):格子高量到 0 不是真的 0,留著藏之前的上限;再出現時觀察器會重量
+      if (!tableRef.current || tableRef.current.offsetWidth === 0) return
       // ⭐ 量 outer 真正拿到的格子(父層內容盒 − 剛性兄弟 − gap;不受 child 反向影響),量不到父層才退回 outer 自己
       const slot = measureFillHeightSlot(tableRef.current)
       const slotH = slot?.height ?? layoutBoxHeight(tableRef.current)
@@ -4563,6 +4565,7 @@ function DataTableInner<TData extends RowData>(
       // 版面寬(offsetWidth,整數),不是畫面寬:祖先縮放中量 getBoundingClientRect 會把縮放後的值寫給表身面板,
       // 操作欄表頭 / 表身永久錯開(Dialog zoom-in-95 進場後差 1px、Storybook 縮放 1.25 時 48 / 60)。見檔頭 layoutBoxHeight 說明。
       const w = el.offsetWidth
+      if (w === 0 && !tableRef.current?.offsetWidth) return // 整張表藏著:不是真的 0,留著藏之前的(同 measureScrollbarGutters)
       setMeasuredRightWidth(w)
     }
     measure()
@@ -4587,7 +4590,7 @@ function DataTableInner<TData extends RowData>(
   React.useLayoutEffect(() => {
     const el = tableRef.current
     if (!el || !hasRequestedLeftPins) { setFrameWidth(0); return }
-    const measure = () => { const w = el.clientWidth; setFrameWidth(w) }
+    const measure = () => { const w = el.clientWidth; if (w > 0) setFrameWidth(w) } // 0 = 整張表藏著,留著藏之前的
     measure()
     const obs = new ResizeObserver(measure)
     obs.observe(el)
@@ -6854,6 +6857,18 @@ function DataTableInner<TData extends RowData>(
     doc.addEventListener('keydown', onKey, true)
     return () => { doc.removeEventListener('keydown', onKey, true); window.clearTimeout(timer) }
   }, [])
+  // 列上的選單、格子裡的下拉開著時按 Tab,下一站由它們自己算 —— 登記同一份順序,開著或關著按 Tab 到的是同一站(不登記就照 DOM,會走回捲動區停點)
+  React.useLayoutEffect(() => {
+    const box = centerBodyRef.current
+    if (!box) return
+    return registerTabOrder(box, {
+      order: (stops) => bodyTabOrder(box, stops),
+      beforeFocus: (stop) => {
+        tabKeyRef.current = null // 這一站已經照本表的順序算好,不是從表外走進來 —— onBodyFocusIn 不要再轉一次
+        return stop === scrollStopRef.current ? { preventScroll: true } : undefined
+      },
+    })
+  }, [bodyTabOrder])
   const onBodyFocusIn = React.useCallback((e: React.FocusEvent<HTMLDivElement>) => {
     const key = tabKeyRef.current
     if (!key) return
@@ -6873,7 +6888,9 @@ function DataTableInner<TData extends RowData>(
   const onBodyTabKey = React.useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'Tab' || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
     const box = e.currentTarget
-    const dom = tabbableOrder(box)
+    // 往回走時跳過目前這一項的群組根(單選鈕、分段控制):焦點給它會轉回同一項,走不出去(見 compositeRootOf)
+    const ownRoot = e.shiftKey && document.activeElement ? compositeRootOf(document.activeElement) : null
+    const dom = tabbableOrder(box, (el) => el === ownRoot)
     const order = bodyTabOrder(box, dom)
     const i = order.indexOf(document.activeElement as HTMLElement)
     if (i < 0) return
@@ -7090,18 +7107,22 @@ function DataTableInner<TData extends RowData>(
   // 不另存一份「被聚焦的格」:試算表模式寫的就是格游標(selectedCellId,同點一下那一格),一般模式直接把 DOM 焦點放到那一格的
   // Tab 停靠點 / 格裡第一個控件(同 Tab 走到那裡)。請求放在 state,等這一輪 commit 完再放焦點 —— 試算表模式根節點的 onFocus
   // 要看到已經寫好的格游標(否則它會把游標設成第一格);虛擬捲動時那一格還沒掛上,逐幀等它掛上(上限 30 幀,掛不上就放棄)。
+  // 一次請求只放一次焦點:放好或放棄就記下(handledCellFocusRef)。之後換尺寸、換密度讓這個 effect 重跑時,不再把焦點從別處搶回來。
   const [cellFocusRequest, setCellFocusRequest] = React.useState<{ cellId: string; rowIndex: number } | null>(null)
+  const handledCellFocusRef = React.useRef<typeof cellFocusRequest>(null)
   React.useEffect(() => {
-    if (!cellFocusRequest) return
+    if (!cellFocusRequest || handledCellFocusRef.current === cellFocusRequest) return
     const { cellId, rowIndex } = cellFocusRequest
     let frames = 0
     let raf = 0
     const attempt = () => {
       const root = tableRef.current
       if (!root) return
+      const cell = spreadsheetMode ? null : scrollCellIntoView(cellId, rowIndex)
+      if (!spreadsheetMode && !cell && ++frames < 30) { raf = requestAnimationFrame(attempt); return }
+      handledCellFocusRef.current = cellFocusRequest
       if (spreadsheetMode) { root.focus({ preventScroll: true }); return }  // 捲動由上方游標格那個 layout effect 負責
-      const cell = scrollCellIntoView(cellId, rowIndex)
-      if (!cell) { if (++frames < 30) raf = requestAnimationFrame(attempt); return }
+      if (!cell) return
       const target = cell.tabIndex >= 0 ? cell : cell.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
       target?.focus({ preventScroll: true })
     }
