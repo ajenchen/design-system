@@ -5,6 +5,9 @@ import * as React from 'react'
 import { ResizeHandle } from './resize-handle'
 import { Button } from '@/design-system/components/Button/button'
 import { DataTable, type DataTableProps } from '@/design-system/components/DataTable/data-table'
+import { Field, FieldLabel } from '@/design-system/components/Field/field'
+import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
+import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app-shell'
 import { ActiveSprintView, ISSUES, ISSUE_DETAIL_WIDTH, IssueDetail, PageHeader } from '@/design-system/components/AppShell/_demo-helpers'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
@@ -107,12 +110,49 @@ function PanelWidthDemo() {
   )
 }
 
+const RUN_LOG: { at: string; text: string }[] = [
+  { at: '14:02:10', text: '連線到訂單資料庫' },
+  { at: '14:02:10', text: '檢查查詢語法，沒有錯誤' },
+  { at: '14:02:11', text: '讀取 orders，共 12,480 筆' },
+  { at: '14:02:12', text: '讀取 customers，共 3,216 筆' },
+  { at: '14:02:13', text: '合併兩張表，12,480 筆都對得上' },
+  { at: '14:02:14', text: '依金額由大到小排序' },
+  { at: '14:02:14', text: '取出前 100 筆' },
+  { at: '14:02:15', text: '幣別都是新台幣，不用換算' },
+  { at: '14:02:15', text: '寫入暫存結果，保留 24 小時' },
+  { at: '14:02:16', text: '通知訂閱這份報表的 4 位成員' },
+  { at: '14:02:16', text: '完成，共花 6.1 秒' },
+]
+
+/** 執行紀錄在下半部,把手貼在它的上緣;面板拉高就多看到幾行,上面的查詢語法跟著縮。 */
 function PanelHeightDemo() {
-  const [height, setHeight] = React.useState(120)
+  const [height, setHeight] = React.useState(200)
   return (
-    <div className="relative bg-surface border border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] w-[300px]" style={{ height }}>
-      <span className="text-body">查詢結果面板 · 高 {height}px</span>
-      <ResizeHandle direction="vertical" position="end" value={height} min={80} max={240} ariaLabel="調整結果面板高度" onValueChange={setHeight} />
+    <div className="flex h-[440px] w-full max-w-3xl flex-col rounded-md border border-divider bg-surface">
+      <div className="flex min-h-0 flex-1 flex-col px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
+        <Field className="min-h-0 flex-1">
+          <FieldLabel>查詢語法</FieldLabel>
+          <Textarea
+            height="fill"
+            rows={2}
+            defaultValue={'SELECT o.id, o.amount, c.name\nFROM orders o JOIN customers c ON c.id = o.customer_id\nORDER BY o.amount DESC\nLIMIT 100'}
+          />
+        </Field>
+      </div>
+      <div className="relative flex shrink-0 flex-col gap-[var(--layout-space-tight)] py-[var(--layout-space-tight)]" style={{ height }}>
+        <ResizeHandle direction="vertical" position="start" value={height} min={120} max={320} ariaLabel="調整執行紀錄高度" onValueChange={setHeight} />
+        <span className="px-[var(--layout-space-loose)] text-body font-medium">執行紀錄</span>
+        <ScrollArea className="min-h-0 flex-1">
+          <ol className="flex flex-col gap-1 px-[var(--layout-space-loose)] text-body">
+            {RUN_LOG.map((line) => (
+              <li key={line.text} className="flex gap-[var(--layout-space-tight)]">
+                <span className="shrink-0 tabular-nums text-fg-secondary">{line.at}</span>
+                <span>{line.text}</span>
+              </li>
+            ))}
+          </ol>
+        </ScrollArea>
+      </div>
     </div>
   )
 }
@@ -131,18 +171,23 @@ export const Default: Story = {
   ),
 }
 
-// 測試專用:上下拖(direction="vertical")。DS 目前沒有元件用到這個方向,找不到真的畫面可以示範,
-// 所以不給讀者看;留一則讓互動與無障礙測試仍跑得到這個方向。
 export const PanelHeight: Story = {
-  name: '調整高度(上下拖)',
-  tags: ['test-only'],
-  parameters: { demoFocus: 'keep' },
+  name: '調整面板高度',
+  parameters: {
+    // 互動測試要連按兩下,焦點不能在中途被收走;最後自己放開,讀者打開時看不到鍵盤框
+    demoFocus: 'keep',
+    docs: { description: { story: '把手貼在下方面板的上緣，設 `direction="vertical"` 和 `position="start"`。往上拖，或聚焦後按上鍵，面板會變高，多看到幾行紀錄，上方的查詢語法跟著變矮。`min` 是 120px、`max` 是 320px，按 Home 和 End 直接跳到兩端。面板改放在上方時，把手貼它的下緣，設 `position="end"`，往下拖會變高。' } },
+  },
   render: () => <PanelHeightDemo />,
+  // 上鍵變高、下鍵變回來;最後把焦點放開,畫面回到初始狀態
   play: async ({ canvasElement }) => {
-    const handle = within(canvasElement).getByRole('separator', { name: '調整結果面板高度' })
+    const handle = within(canvasElement).getByRole('separator', { name: '調整執行紀錄高度' })
     await expect(handle).toHaveAttribute('aria-orientation', 'horizontal')
     handle.focus()
+    await userEvent.keyboard('{ArrowUp}')
+    await expect(handle).toHaveAttribute('aria-valuenow', '216')
     await userEvent.keyboard('{ArrowDown}')
-    await expect(handle).toHaveAttribute('aria-valuenow', '136')
+    await expect(handle).toHaveAttribute('aria-valuenow', '200')
+    handle.blur()
   },
 }
