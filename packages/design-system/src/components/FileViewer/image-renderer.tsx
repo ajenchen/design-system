@@ -20,7 +20,7 @@ import type { FileRendererProps } from './file-viewer-types'
  *   - `+/-` preset 改 zoom 對應 natural 倍率,精準
  *
  * ── 實作細節 ──
- * image 不走 CSS `object-contain`(那會 pre-scale,導致 transform.scale 解讀錯誤);
+ * image 不走 CSS 「object-contain」(那會 pre-scale,導致 transform.scale 解讀錯誤);
  * 改走 **natural size + transform scale 管實際顯示**。onLoad 時算 fit-page scale
  * 再 `onZoomChange(fitPct)` 將 UI zoom 同步到真實倍率。
  *
@@ -288,7 +288,7 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
         centerOnInit
         centerZoomedOut
         // image viewer 走 chat-app lightbox 慣例(2026-04-23)—
-        // drag 時 image 保持在 canvas bounds 內(zoom-fit 時 drag 無意義,zoom-in 時 drag pan 有限制)。
+        // drag 時 image 保持在 canvas bounds 內(zoom-fit 時 drag 無意義,「zoom-in」 時 drag pan 有限制)。
         // `limitToBounds=true`:
         // 避免畫布式「可 drag 到任意位置」的無界體驗混淆 viewer 語境。
         limitToBounds={true}

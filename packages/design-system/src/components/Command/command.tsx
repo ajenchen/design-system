@@ -375,7 +375,7 @@ Command.displayName = CommandPrimitive.displayName
 /**
  * CommandDialog —— Cmd+K 指令面板。內容**就是** SelectMenu 那一套(同一個 CommandInput 搜尋列、
  * 同一個 MenuItem 項目、同一個 MenuItem header 分組),殼是 DS Dialog。
- * 2026-09-08 刪掉這裡對 cmdk 的 8 條 `[&_[cmdk-…]]` 尺寸覆寫(input h-12 / item py-3 / svg h-5 …)——
+ * 2026-09-08 刪掉這裡對 cmdk 的 8 條 `[&_[cmdk-…]]` 尺寸覆寫(input 「h-12」 / item py-3 / svg h-5 …)——
  * 它們就是 user 指出 Command 每一支 story 都跟 SelectMenu 不同一套的來源:同一個 primitive
  * 在面板裡被第二份樣式改寫。指令面板 = 「同一份清單樣式 + 對話框殼」:清單長相只有一個來源,面板只負責浮層外殼,兩處才不會各自漂移。
  * 指令面板依世界級慣例不畫可見標題;`title` 只給讀屏器(Radix 要求 DialogContent 有 Title)。
@@ -411,7 +411,7 @@ const CommandDialog = ({ children, title: titleProp, label: labelProp, ...props 
 /**
  * CommandInput —— 浮層/面板內的搜尋列。**唯一實作**:SelectMenu(Select / Combobox / PeoplePicker 的 searchable
  * 模式)、CommandDialog、inline Command 三種形態都用它(2026-09-08 之前 SelectMenu 自己另寫一份 raw cmdk input,
- * 這裡又一份 h-11 的,兩份漂移 —— user 2026-09-08:「儘管是不同元件也要是相同樣式的ssot吧?他應該要長得跟我們的input 一模一樣吧?」(登記簿 B18))。
+ * 這裡又一份 「h-11」 的,兩份漂移 —— user 2026-09-08:「儘管是不同元件也要是相同樣式的ssot吧?他應該要長得跟我們的input 一模一樣吧?」(登記簿 B18))。
  * 尺寸/字級/placeholder/disabled 全部吃 Field 輸入控件的 token(`--field-height-*` + 8px 內距、text-body(-lg)、
  * placeholder:text-fg-muted、disabled 依 M24 切 fg-disabled);**沒有外框**(它是浮層內的一列,底部用分隔線收邊),
  * 這是跟 `Input` 唯一的差別 —— 搜尋列嵌在面板頂端,面板自己的外框已經圈出範圍,搜尋列只用底部分隔線跟清單分開。
@@ -496,9 +496,9 @@ const CommandList = React.forwardRef<
   /* @story-baseline: overlay-surface.spec.md「Viewport-aware scroll chain invariant」(M25 SSOT owner)
       owner spec: overlay-surface.spec.md「SurfaceBody」+ overlay-chrome-sizing.spec.md「為什麼 SurfaceHeader 是 padding-based」(2026-09-27 拆檔前兩段都在 overlay-surface.spec.md)—— 「浮層 body 永遠 flex-1 min-h-0 overflow-y-auto;
         中間 wrapper 都必 flex flex-col h-full min-h-0;viewport 太小 body 內壓縮捲動」。
-      conflicting code(修前): 本 ScrollArea 固定 max-h-300 無 flex-1 → 在夾住的 SelectMenu PopoverContent
+      conflicting code(修前): 本 ScrollArea 固定 「max-h-300」 無 flex-1 → 在夾住的 SelectMenu PopoverContent
         (max-h=available-height)內撐破外殼、底部選項被裁(320px viewport 實測 bottom 425 > 320 溢出)。
-      修: 加 flex-1 min-h-0(對齊 M25 canonical + HoverCard/Popover),max-h-300 降為上限。Command root 已
+      修: 加 flex-1 min-h-0(對齊 M25 canonical + HoverCard/Popover),「max-h-300」 降為上限。Command root 已
         `flex h-full flex-col`(command.tsx#Command)= chain 完整;非 flex 容器內 flex-1 不起作用(放在任何容器都安全【AI 推導 2026-11-16:讀行為推出來的理由,原文只寫了相容】)。
       清單捲動上限:capHeight(可用高, maxHeight ?? 半列預設)—— 預設住 tokens/elevation/overlay-geometry.ts 的 OVERLAY_LIST_MAX_HEIGHT
         (2026-11-24 C9:從寫死 300px 改成半列原則,依列的 size;command.spec.md「清單捲動上限(半列原則)」;只有 CommandList 在讀 →

@@ -69,7 +69,7 @@ const menuItemVariants = cva(
     // 鍵盤游標一律畫框、不上底色(focus-canonical 規則二,user 2026-09-09 拍板)。
     // 列撐滿容器、選項間無 gap → 內描邊(問題二「淨空 < 4px 往裡」)。本節點預設是 <div role="option"> 無 tabIndex,
     // 只有 consumer 給了真焦點(如 SelectMenu 全選列 tabIndex=0)這行才會 match;巢在 Radix / cmdk 內時游標由外層畫。
-    // 2026-09-09 之前這裡是 `outline-none` + `focus-visible:bg-neutral-hover`(底色當游標,AI 推導自 cmdk 慣例,user 撤回)。
+    // 2026-09-09 之前這裡是 `outline-none` + 「focus-visible:bg-neutral-hover」(底色當游標,AI 推導自 cmdk 慣例,user 撤回)。
     'focus-visible:focus-ring-inset',
   ],
   {
@@ -412,7 +412,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           <div data-prefix-align={isBlockAlign ? 'block' : undefined} className={cn(itemPrefixAlignVariants({ align: prefixAlign }))}>
             {checkbox && (
               // 純視覺的狀態指示:checked 由外層 row 單一 owner 宣告(Radix menuitemcheckbox / cmdk option /
-              // select-all row role="checkbox",見上方「ARIA 單一 owner gate」)。aria-hidden 移出無障礙樹、inert 移出焦點順序
+              // 「select-all」 row role="checkbox",見上方「ARIA 單一 owner gate」)。aria-hidden 移出無障礙樹、inert 移出焦點順序
               //(可聚焦的勾選框巢在互動列裡 = axe nested-interactive,tabIndex=-1 不夠);長相與真的勾選框同一份 `Checkbox/checkbox-box.tsx`。
               <CheckboxIndicatorBox size={CHECKBOX_SIZE[sizeKey]} checked={checked ?? false} color={checkboxColor} disabled={disabled} />
             )}

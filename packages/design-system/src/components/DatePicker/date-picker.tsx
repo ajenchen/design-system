@@ -293,7 +293,7 @@ function addDays(date: Date, n: number): Date {
 //   - mb-3 = 12px gap 對齊 DateGrid month_caption mb-3
 //   → title text center Y = 12 + 12 = 24px(from CalendarTimeContainer top)
 //   → calendar caption text center Y = 12(月曆上內距 var(--field-px))+ 12(caption row half)= 24px ✓ 同一 Y
-// 2026-09-18:原本兩邊各寫死 `p-3` / `pt-3`(都是字面 12),靠這行 ⚠️ 註解提醒人「改一邊要記得改另一邊」。
+// 2026-09-18:原本兩邊各寫死 「p-3」 / `pt-3`(都是字面 12),靠這行 ⚠️ 註解提醒人「改一邊要記得改另一邊」。
 // DateGrid 每張月曆的**上下**內距讀 `var(--field-px)`(左右才讀 `--item-px`,2026-12-05 拆開),這裡跟著讀同一個運算式 ——
 // 兩邊綁在同一個來源,不再有「其中一邊忘了跟」的空間(先前那種靠註解的雙鎖是紙老虎)。
 // 下方 `mb-3`(caption → 星期列的 12px)兩邊仍是字面值,但它不受根內距影響,維持原樣。
@@ -1377,7 +1377,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     // Range visual modifiers(自管,不靠 RDP mode='range'):
     //   rangeStart:start 那天 → 圓底白字
     //   rangeEnd:end 那天 → 圓底白字
-    //   rangeMiddle:start+1 ~ end-1 之間的所有天 → 灰底矩形 track
+    //   rangeMiddle:start+1 ~ 「end-1」 之間的所有天 → 灰底矩形 track
     const rangeModifiers = React.useMemo(() => {
       const mods: Record<string, Date | { from: Date; to: Date } | undefined> = {}
       if (startDate) mods.rangeStart = startDate
@@ -1796,7 +1796,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                     // Cell 的 top-left + bottom-left corner triangle:pseudo 不蓋 + button 不蓋 →
                     // popover white 顯露(乾淨 breathing)
                     rangeStart: cn(
-                      // 2026-08-11 修偏移:!bg-primary 連 hover 也壓死 → 端點 hover 零回饋,違反
+                      // 2026-08-11 修偏移:「!bg-primary」 連 hover 也壓死 → 端點 hover 零回饋,違反
                       // date-grid.spec.md「選中日 hover 底色升階」(端點可再點
                       // 重選範圍 = 可取消家族,依 user 原則該有回饋)。補顯式 hover 升階(同 !important,
                       // hover 變體更特定故 hover 時勝出;ring-0 壓制照舊,date-grid.spec.md「組合狀態(state stacking order)」)。
@@ -1814,7 +1814,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                     ),
                     rangeMiddle: cn(
                       RANGE_TRACK_CLASSNAMES.middle,
-                      // 2026-09-23 拿掉 `!text-foreground`:它是 2026-04-21 為了壓過 RDP range 模式中段自帶的 selected 白字而加,
+                      // 2026-09-23 拿掉 「!text-foreground」:它是 2026-04-21 為了壓過 RDP range 模式中段自帶的 selected 白字而加,
                       // 2026-05-03 改成 mode="single" 自管區間時原封抄來 —— 這條路徑的中段不掛 selected,!important 沒有任務,
                       // 卻讓鄰月淡字永遠輸給它(全 repo 從沒定義過 outside × range;兩月時鄰月現已不渲染)。字色回到 day_button 預設。
                       '[&>button]:!bg-transparent',

@@ -21,12 +21,12 @@ import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
  * 尺寸 / 內距 / 格距 / 標頭排法的正本 = date-grid.spec.md「Spacing canonical」「Nav button canonical」「Weekday header canonical」;
  * 每種日期格狀態(today / disabled / outside / selected / range 端點與中段 / hover / range 預覽框 / focus-visible)的視覺 = 同檔「五種 cell state canonical」狀態表;
  * class 的正本 = 下方 DATE_GRID_CLASSNAMES 與 dateGridHeaderClassNames(DatePicker anatomy 對照表直接 import 顯示)。
- * 先前這裡抄了一份對照表(外距 `p-3`、五種狀態),實作搬到 `--item-px` / `--field-px` 後沒跟著改(BL-384)。
+ * 先前這裡抄了一份對照表(外距 「p-3」、五種狀態),實作搬到 `--item-px` / `--field-px` 後沒跟著改(BL-384)。
  *
  * ── Range track 高度 canonical(2026-05-03 v6,M8 4 家對照)──
  * Ant Design([picker source](https://github.com/ant-design/ant-design/blob/master/components/date-picker/style/panel.ts))/ Material X DateRangePicker([mui-x source](https://github.com/mui/mui-x/tree/master/packages/x-date-pickers-pro/src/DateRangeCalendar))/ Apple Calendar `@benchmark-unverified`(closed-source)/ Google Calendar `@benchmark-unverified`(closed-source)共識:
  * **range track 為連續 stadium**,跟 selected 圓緊貼成連續 pill。
- * 實作:bg 走 `before:` pseudo 用 `inset-y-0`(滿 cell 高度)+ `-inset-x-[2px]`
+ * 實作:bg 走 `before:` pseudo 用 `inset-y-0`(滿 cell 高度)+ 「-inset-x-[2px]」
  * (左右各外擴 2px bridge 相鄰 cell gap)→ 相鄰 cell 的 pseudo 連續銜接 = 橫向連貫;
  * day cell 本身就是 button 容器(L102-105 day = h-field-sm cell),故滿 cell 高 = 滿 button 高。
  *
@@ -84,7 +84,7 @@ export const RANGE_TRACK_CLASSNAMES = Object.freeze({
   ),
 })
 
-// 框的顏色與粗細逐字沿用單日 hover 圈(day_button 的 hover:ring-[1.5px] hover:ring-primary-hover):同一套語言,
+// 框的顏色與粗細逐字沿用單日 hover 圈(day_button 的 hover:ring-[1.5px] 「hover:ring-primary-hover」):同一套語言,
 // 不新增第二種「暫定」表達(user 2026-09-23 Q2 拍板選實線,不用虛線)。
 // **用 ring(box-shadow)畫、不用 border**:瀏覽器把 border-width 1.5px 在 DPR 1 取整成 1px(閘實測 computed 1px),
 // box-shadow 不取整 —— 只有這樣才跟 hover 圈同一種筆觸(同色、同粗、同反鋸齒),不是「看起來差不多」。
@@ -296,7 +296,7 @@ function MonthNav({ 'aria-label': _ariaLabel, ...props }: React.ComponentProps<t
 
 // ── 格陣的 class:唯一住處(2026-12-11 從 DayPicker 的 `classNames` 抽到模組層)──
 // DayPicker 的 `classNames` 只從這裡拿(下方 DateGrid);DatePicker anatomy「月曆與日期格配色」的對照表直接 import 這一份顯示,
-// 不另抄 class 字串(先前對照表手抄的 h-7 / p-3 在這裡改掉後沒跟著改)。數值與為什麼的正本 = date-grid.spec.md「Spacing canonical」與狀態表。
+// 不另抄 class 字串(先前對照表手抄的 「h-7」 / 「p-3」 在這裡改掉後沒跟著改)。數值與為什麼的正本 = date-grid.spec.md「Spacing canonical」與狀態表。
 // 只有標頭三格(年月列、‹ ›)跟單月 / 多月走,住在下一支 dateGridHeaderClassNames。
 export const DATE_GRID_CLASSNAMES = Object.freeze({
   // **兩張月曆之間不設 gap**(2026-09-18 user 裁示)。
@@ -353,7 +353,7 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
     // 不弱化(撤銷 v3 fg-secondary 的 mistake)。對齊 icon-only Button 預設 neutral-9 一致。
     'text-foreground text-body font-medium',
     // h-field-sm(md=28/lg=32 隨 density):對齊 day cell 同 token 同 row cadence
-    // (date-grid.spec.md「Spacing canonical」既定 canonical;Ant 36/36、Carbon 40/40 header/day 同節奏;2026-07-14 修 h-7 固定 drift)
+    // (date-grid.spec.md「Spacing canonical」既定 canonical;Ant 36/36、Carbon 40/40 header/day 同節奏;2026-07-14 修 「h-7」 固定 drift)
     'h-[var(--field-height-sm)] align-middle text-center',
   ),
   week: '',  // tr default
@@ -370,7 +370,7 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
     'font-normal text-body rounded-full',
     // Hover 藍圈 1.5px(對齊 Apple HIG / Ant `@benchmark-unverified` visual ring measurement)— ring 在 button 之上 + 透明 bg 不擋 range track
     // 2026-07-07 user 拍板統一:瞬時 hover 進 primary 家族 = hover 階(FileUpload dropzone /
-    // Slider thumb hover 同族;base 專屬持續選中與 focus)——ring-primary → ring-primary-hover
+    // Slider thumb hover 同族;base 專屬持續選中與 focus)——ring-primary → 「ring-primary-hover」
     'hover:ring-[1.5px] hover:ring-primary-hover hover:bg-transparent',
     // 鍵盤焦點框往內畫(focus-canonical「問題二」):格與格只隔 4px,而區間 track(::before)與預覽框(::after)
     // 就跑在那 4px 縫裡 —— 往外畫的 2px 框正好壓在框線上(user 2026-09-23:「date 的鍵盤焦點感覺要改成
@@ -378,7 +378,7 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
     'focus-visible:focus-ring-inset',
     // 命中區 = 懸停回饋形狀(上面那圈 1.5px 藍圈就畫在這顆圓上)= 可視形狀 = 這顆 28×28(lg 32)的圓,不外擴
     //(hit-area-canonical「一-4 細則:控件的懸停回饋形狀 ≡ 命中區」;理由與實測數字寫在 date-grid.spec.md「日期格的命中區 = 可視形狀」)。
-    // 2026-09-23 這裡曾有一條 `before:-inset-[2px]`,用四邊各 2px 的**不畫任何東西**的帶去補格間 4px 縫,
+    // 2026-09-23 這裡曾有一條 「before:-inset-[2px]」,用四邊各 2px 的**不畫任何東西**的帶去補格間 4px 縫,
     // 解的是「跨格時區間框閃一下」。帶是對的解嗎?不是 —— 閃動的根因是**停留日在縫裡被清掉**,
     // 幾何外擴只是讓縫裡也有人收 enter。根因層的解法寫在下方 DateGrid 元件裡的 handleDayMouseLeave(只在指標真的離開整張格陣時才清),
     // 那正是同一條註解當時就引到的 MUI 作法。
@@ -393,7 +393,7 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
     '[&>button]:after:w-[40%] [&>button]:after:h-[1.5px] [&>button]:after:rounded-full',
     '[&>button]:after:bg-primary',
     // today + selected:bar 切 on-emphasis(白)— 只為「藍底白字圓」的選中日/端點設計;
-    // range 中段(淺灰底)由 range_middle 的 !bg-primary 覆寫回藍(2026-07-07 user 拍板)。
+    // range 中段(淺灰底)由 range_middle 的 「!bg-primary」 覆寫回藍(2026-07-07 user 拍板)。
     '[&[data-selected=true]>button]:after:bg-on-emphasis',
   ),
   // 2026-09-07 修 M24 違反(user 抓圖:「明明都是disabled的日期,有些日期的文字比較深有些比較淺」):
@@ -493,7 +493,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
   // 指標經過這些地方時瀏覽器必然先送一次 leave、再送 enter,消費端(DatePicker 的 previewAnchor)因此把整條區間
   // 預覽框卸掉再補回 —— user 2026-09-23 回報從某日水平移動到隔日時,藍色區間框線會閃動一下。
   //
-  // 先前的解法是給 button 一條 `before:-inset-[2px]` 的隱形帶,讓縫裡也有人收 enter。
+  // 先前的解法是給 button 一條 「before:-inset-[2px]」 的隱形帶,讓縫裡也有人收 enter。
   // 那是**表層**解:它改的是命中幾何,而閃動的根因是「停留日被清掉」。而且它讓命中區(32)大於
   // 懸停回饋(28 圓 + 1.5px ring),違反 hit-area-canonical「懸停回饋的形狀 ≡ 命中區」,
   // 而日期格既不是線也不是點,吃不到那條唯一例外。

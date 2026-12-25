@@ -1,7 +1,7 @@
 /**
  * @internal — 「元素在版面上多大」的唯一量法:不受祖先 transform 影響(2026-11-29,待辦 BL-040;workspace 0.1.0-beta.154 回報 C4b)。
  *
- * `getBoundingClientRect()` 量的是**畫面上**的大小:祖先正在 `transform: scale()`(Dialog / Popover 的 `zoom-in-95` 進場動畫、
+ * `getBoundingClientRect()` 量的是**畫面上**的大小:祖先正在 `transform: scale()`(Dialog / Popover 的 「zoom-in-95」 進場動畫、
  * Storybook 工具列縮放)時量到的是縮放後的值。拿它去做「放不放得下」的決定(工具列收幾顆、標籤列顯示幾顆、分頁列降到哪一階),
  * 掛載當下正在縮放就多收;縮放結束版面尺寸沒變、ResizeObserver 不會再叫,錯的決定就一直留著。
  * 這裡一律量**版面盒**:`getComputedStyle` 的 width / height 是版面上的使用值(DS `styles/base.css` 全域 border-box → 就是外框;

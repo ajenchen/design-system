@@ -498,7 +498,7 @@ export const ItemLabel = /* @__PURE__ */ named("ItemLabel", /* @__PURE__ */ Reac
  *
  * ── 存在的唯一理由 ──
  * 封裝「flex-col + label + description + canonical label/description gap」結構,
- * 避免 13+ 消費者各自 hard-code `mt-0.5`。改 token 一處,全 DS 同步。
+ * 避免 13+ 消費者各自 hard-code 「mt-0.5」。改 token 一處,全 DS 同步。
  *
  * ── 截斷 → tooltip(內建,consumer 免自接)──
  * label(`truncate` 或 `line-clamp-1` escape)與單行截斷 description 在實際截斷時 hover 顯
@@ -1090,7 +1090,7 @@ export interface ItemInlineActionButtonProps
    * 與浮層開著的那一態(維持 `bg-neutral-hover`;見下方 `overlayTrigger`)。
    *
    * Consumer 須**同時**包含 hover + active 兩態 selector,例:
-   * `'group-hover/action:bg-[var(--my-hover)] group-active/action:bg-[var(--my-active)]'`
+   * `'「group-hover/action:bg-[var(--my-hover)]」 「group-active/action:bg-[var(--my-active)]」'`
    *
    * Use case:Tag solid(blue/green/red 等)需 hover bg 跟 host 色相一致(非 neutral)。
    */
@@ -1161,7 +1161,7 @@ export const ItemInlineActionButton = React.forwardRef<
         !disabled && "[&:where([aria-haspopup][aria-expanded=true])]:text-fg-secondary",
         // HoverCard 不寫 aria-haspopup:呼叫端宣告 overlayTrigger 才認 data-state
         overlayTrigger && "data-[state=open]:text-fg-secondary",
-        // 2026-09-07:刪掉本地 focus-visible:outline-2 + outline-ring —— 與全域
+        // 2026-09-07:刪掉本地 「focus-visible:outline-2」 + 「outline-ring」 —— 與全域
       // styles/base.css 全域 `:focus-visible` 逐字等價(同 2px、同 --ring、offset 也吃全域的 2px),
       // 且本區塊無 outline-none,全域本來就生效。刪除為零視覺變化。
         className
@@ -1285,7 +1285,7 @@ export function rowEndSuffixStyle(rowPaddingEnd: string, rowColumnGap: string = 
 //   列距不是 8 的列另傳 `rowColumnGap`(列自己寫 gap 的值,例頁面列表 `gap-3` → "0.75rem")
 // - `hoverReveal` opt-in:父層 row 滑過 / 鍵盤焦點 / 裡面選單開著才出現;**沒出現不佔位、出現時內容截斷讓位**
 //   (2026-12-03 user 逐表面拍板,BL-221;規則 = row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」;
-//   兩態的 CSS 只住 styles/base.css `hover-reveal-collapsed` / `hover-reveal-expanded`)。
+//   兩態的 CSS 只住 styles/base.css `hover-reveal-collapsed` / 「hover-reveal-expanded」)。
 //   **瞬間出現,不淡入**(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 延伸到滑過才出現的按鈕,待辦總帳 L9 / N4(3))
 //   列尾跟前綴那條線、不在第一行的列(大前綴或列尾 > 24px + 說明),它出現時同一列 `<ItemContent>` 的行尾藏起(成組切換,下方 observeRowEndShown)
 //
@@ -1308,7 +1308,7 @@ export const REVEAL_WHILE_POPUP_OPEN = "has-[[aria-haspopup][aria-expanded=true]
 
 /**
  * 滑過才出現的列尾後綴,各組共用的部分:收起(寬 0 + 透明 + 裁掉,`styles/base.css` `hover-reveal-collapsed`)+ 裡面選單開著就出現
- *(同 REVEAL_WHILE_POPUP_OPEN 的選擇器,BL-173)。出現 = `hover-reveal-expanded`(同檔):寬回到內容寬、內容截斷讓位。
+ *(同 REVEAL_WHILE_POPUP_OPEN 的選擇器,BL-173)。出現 = 「hover-reveal-expanded」(同檔):寬回到內容寬、內容截斷讓位。
  * 裡面有一顆還在跑(`aria-busy`)也一樣出現:藏起來就看不到進度(inline-action.spec.md「處理中」,BL-970)。
  * 2026-12-03 前只切透明度(`opacity-0` → `opacity-100`)= 沒出現也佔著整顆的寬,內容提早截斷、後面留白(BL-221,workspace 回報)。
  */
@@ -1348,7 +1348,7 @@ const SUFFIX_HOVER_REVEAL_OVERLAY = "hover-reveal-collapsed hover-reveal-overlay
  * - 與內容的距離:rowPaddingEnd 補的那段(右內距 − 列距)改寫成 margin-inline-start —— 收起時盒子才真的是寬 0(padding 會算進盒子的寬)。
  *   這樣寫就沒有 `ml-auto`:宿主的內容要是撐滿的那一格(flex-1;TreeView 主格、MenuItem 的 ItemContent 都是),後綴才在列尾。
  * - 收起時抵掉的寬:列距(預設 8,ROW_GAP;列傳了 rowColumnGap 就用它)+ 上面那段 → 負的 margin-inline-end,後綴寬 0 時內容拿回整列寬;
- *   出現時 `hover-reveal-expanded`(styles/base.css)用 !important 把它歸零 → 內容截斷讓位。
+ *   出現時 「hover-reveal-expanded」(styles/base.css)用 !important 把它歸零 → 內容截斷讓位。
  * 前提:後綴是列裡最後一個排版中的子項、前面隔著列距(MenuItem / TreeItem / 欄位外殼 / DataTable 表頭格都是 gap-2;
  * 絕對定位的 Sidebar 列尾不吃這段,寬 0 時位移看不見)。
  */
@@ -1403,7 +1403,7 @@ export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {
    * `hoverGroup="cell"`(表格的格)出現時**不讓位、浮在字上**,被蓋住的字淡出;前一個元素要掛 `hover-reveal-overlay-content`,最多兩顆
    *(2026-12-06 BL-251,row-suffix.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」)。
    * 對齊 TreeView / SidebarMenuButton inline action 行為。預設 false(永遠顯示,如 Badge)。
-   * 宿主要另加出現條件時掛 `<條件>:hover-reveal-expanded`(例 TreeView `group-focus-visible/tree-item:hover-reveal-expanded`),不要只掛 `opacity-100` —— 那樣仍是寬 0。
+   * 宿主要另加出現條件時掛 `<條件>:「hover-reveal-expanded」`(例 TreeView `「group-focus-visible/tree-item:hover-reveal-expanded」`),不要只掛 `opacity-100` —— 那樣仍是寬 0。
    *
    * 用 `group-has-[:focus-visible]` 而非 `group-focus-within`——後者會被 mouse click 觸發,
    * 導致 click 後 suffix 永久顯示直到焦點移走。focus-visible 只在鍵盤 tab 時啟動。

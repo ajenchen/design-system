@@ -20,9 +20,9 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
  * ── 視覺 token ──
  * Tooltip: bg-surface-raised / border-border / shadow-[var(--elevation-200)] / rounded-md(+ 記號 lifted-item:不是浮層外殼,radius.spec.md「四檔」的「其餘」)
  * Legend text: text-fg-secondary / text-caption
- * Grid: stroke-divider
+ * Grid: 「stroke-divider」
  * Axis tick: text-fg-muted / text-caption
- * 滑過指示(Recharts tooltip cursor):長條圖的帶 fill-neutral-hover / 折線等的直線 stroke-border
+ * 滑過指示(Recharts tooltip cursor):長條圖的帶 「fill-neutral-hover」 / 折線等的直線 「stroke-border」
  */
 
 export type ChartConfig = {
@@ -100,9 +100,9 @@ const FILL_RATIO_BOX =
   '[:where([data-radix-aspect-ratio-wrapper]>*)>&:where(:only-child)]:aspect-auto [:where([data-radix-aspect-ratio-wrapper]>*)>&:where(:only-child)]:h-full'
 
 /**
- * 產品自己給了高度或比例(`h-*` / `size-*` / `aspect-*` / `[height:…]` / `[aspect-ratio:…]`,或 `style`)就照產品的,不填滿。
- * 不能只靠權重:只給比例(`aspect-[2/1]`)時沒有任何 class 會蓋掉填滿的高度。`h-full` 就是要填滿,照填。
- * 前綴什麼寫法都算(`md:`、`@xs:`、`min-[300px]:`、`[@media(…)]:`),只有給裡面元素的不算(`*:h-4`、`[&_svg]:h-4`)
+ * 產品自己給了高度或比例(`h-*` / `size-*` / `aspect-*` / 「[height:…]」 / 「[aspect-ratio:…]」,或 `style`)就照產品的,不填滿。
+ * 不能只靠權重:只給比例(「aspect-[2/1]」)時沒有任何 class 會蓋掉填滿的高度。`h-full` 就是要填滿,照填。
+ * 前綴什麼寫法都算(`md:`、`@xs:`、`min-[300px]:`、`[@media(…)]:`),只有給裡面元素的不算(「*:h-4」、「[&_svg]:h-4」)
  */
 const IN_BRACKETS = String.raw`(?:[^\s[\]]|\[[^\s[\]]*\])*`
 const FOR_INNER = String.raw`\*|\[${IN_BRACKETS}&${IN_BRACKETS}[_>~+]`

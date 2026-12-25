@@ -23,7 +23,7 @@ import {
 // 取不到全文的內容(含 icon、svg、i18n 元件等自訂元件)不包:包了會把 icon 一起塞進截斷層(連結 gap-2 對齊跑掉),
 // tooltip 也拿不到正確全文 → 照原規則由 consumer 自管截斷(在連結元素裡自己放 `<TruncatedText>`;items 寫法的 asChild 項例外,見下方 itemsLinkLabel)。
 // 並排兩塊以上、裡面有標籤(`<span>#12</span><span>北區</span>`)也不包,一樣由 consumer 自管:它們是連結的直接子元素、由連結的 gap-2 排開,
-// 包了兩塊會黏在一起,寫給直接子元素的樣式(`*:mr-4`)也套不到(breadcrumb.spec.md「Truncate-on-overflow + tooltip canonical」)。
+// 包了兩塊會黏在一起,寫給直接子元素的樣式(「*:mr-4」)也套不到(breadcrumb.spec.md「Truncate-on-overflow + tooltip canonical」)。
 // 2026-12-18:原本只認 `typeof children === 'string'`,JSX `{count} 個專案` 這種陣列子節點因此完全不截斷、溢出壓到下一項。
 function plainTextOf(node: React.ReactNode): string | undefined {
   if (typeof node === 'string' || typeof node === 'number') return String(node)

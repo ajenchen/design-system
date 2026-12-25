@@ -416,7 +416,7 @@ MultiPersonDisplay.displayName = 'MultiPersonDisplay'
 //     (AI 把只講類別色的「實心底字色原則」套過來,沒問過 user;深色看不清楚)。要再換 = 產品 / UI / UX 決策,先問 user。
 //   - **X icon size=10 strokeWidth=3**(比 12 的底小一圈,四周各留 1px;粗細規則 SSOT →
 //     packages/design-system/ds-canonical/references/ui-dev-rules.md「小尺寸 icon stroke 補償」)
-//   - **位置 `absolute -top-px -right-1`**(top -1px / right -4px,右緣凸出 avatar 外 4px —
+//   - **位置 `absolute 「-top-px」 -right-1`**(top -1px / right -4px,右緣凸出 avatar 外 4px —
 //     v15.15 起上下左右不對稱【AI 推導:原標「user-confirmed」,查無 user 原話】,理由見下方註解)
 //
 // **a11y**(codex P1 fix):`opacity-0` 而非 `display:none` — element 在 DOM/tab-order,

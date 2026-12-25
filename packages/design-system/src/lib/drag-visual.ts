@@ -6,7 +6,7 @@
  *
  * ## Pattern
  *
- * - **Source element**(被拖中的 row/column):`opacity-disabled`(= var(--opacity-disabled) 0.45 半透,user 仍看得到原位;2026-05-06 v14.5.2 由 opacity-30 改)
+ * - **Source element**(被拖中的 row/column):`opacity-disabled`(= var(--opacity-disabled) 0.45 半透,user 仍看得到原位;2026-05-06 v14.5.2 由 「opacity-30」 改)
  *   — 不是 `opacity:0` 全隱形,因 user 拖太遠看不到「源頭」會迷失方向。對齊 TreeView 最早 v1 + Notion / Atlassian / Linear。
  * - **Ghost preview**(浮動 follow cursor):透過 dnd-kit `<DragOverlay>`(經 `./drag-overlay-portal.tsx` portal 到 body,BL-023),clone source 的 outerHTML
  *   strip transform/transition/opacity → render 在 `position: fixed` 的 overlay 層,visually 跟 cursor 走。
@@ -15,7 +15,7 @@
  *   - **Row context**(TreeView / table row drag):水平線 在 target row 的 top(before)/ bottom(after)
  *   - **Column context**(table column reorder):垂直線 在 target column 的 left(before)/ right(after)
  * - **Inside-drop highlight**(nested target,如拖到 TreeView 子層 / Table nested row 內):整 row `bg-drop-target`
- *   (2026-09-03:由 `bg-primary-subtle` 改為 DS「可放下的區域」配對 —— 它蓋在該列自己的內容之上,依 color.spec
+ *   (2026-09-03:由 「bg-primary-subtle」 改為 DS「可放下的區域」配對 —— 它蓋在該列自己的內容之上,依 color.spec
  *   「Drop target」段必須半透明;`--primary-subtle` 是元件自己的不透明淡底,語意不同)
  *
  * ## Why centralize
@@ -138,7 +138,7 @@ export const dropIndicatorInside = 'bg-drop-target hover:bg-drop-target' as cons
  * (`@dnd-kit/core` core.esm.js:3432 起的 memoizedAttributes)。它假設 activator 是一顆
  * `role="button"` 的切換鈕,但我們的 activator 有三種都不是:
  *   1. **拖曳把手**是 `<Button>`,而本 DS 的 Button 把 `aria-pressed` 解讀成「toggle 按下」
- *      (button.tsx `aria-pressed:bg-primary-subtle / text-primary / border-transparent`),
+ *      (button.tsx 「aria-pressed:bg-primary-subtle」 / `text-primary / border-transparent`),
  *      於是非 toggle 的把手在拖曳中被畫成藍底藍字無框 —— 沒有人決定過這個外觀。
  *   2. **欄位表頭**是 `role="columnheader"`;`aria-pressed` 依 ARIA 只用於 `button` 角色,
  *      放在 columnheader 上是**無效 ARIA**。

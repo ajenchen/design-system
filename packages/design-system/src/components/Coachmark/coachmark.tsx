@@ -72,7 +72,7 @@ import { formatCount } from '@/design-system/lib/format-count'
  *      寬照舊,視窗比卡片還窄時夾在「視窗寬 − 左右各一份距離」裡(自然縮小)。
  *   2. 鍵盤:⌥T / Alt+T(= Toast 的熱鍵)從頁面跳進卡片;焦點已在卡片裡時這一下照舊交給 Toast(sonner 跳進通知清單)。
  *   3. Esc:只有焦點在卡片裡才關(lib/overlay-escape.ts useEscapeRegion);開啟不搶焦點;讀屏 polite 播報卡片名稱與熱鍵。
- *   層級不變(經 Popover 外殼的 z-50):Toast(z-[60])出現時暫時蓋在卡片上,不避讓(toast.spec.md「落點」〔UD-H31〕)。
+ *   層級不變(經 Popover 外殼的 z-50):Toast(「z-[60]」)出現時暫時蓋在卡片上,不避讓(toast.spec.md「落點」〔UD-H31〕)。
  */
 
 interface CoachmarkStep {

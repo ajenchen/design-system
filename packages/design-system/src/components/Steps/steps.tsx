@@ -380,8 +380,8 @@ const stepItemVariants = cva('group/step-item outline-none', {
       vertical: 'relative flex flex-col',
       // flex-1 等寬;Connector 在 item 內部(不是 items 之間的獨立元素)。
       // 最後一步 = 跟前面每一步一起分寬、但最多長到自己的自然寬(`last:max-w-max`):
-      // - 寬度夠時:分到的寬 > 自然寬 → 夾在自然寬,多出來的由前面每一步(連接線)吃掉 = 修前 `last:flex-none` 的畫面,一模一樣;
-      // - 放不下時:最後一步也縮、和前面每一步一樣寬,步驟名一起截斷。修前是 `last:flex-none last:shrink-0`(不准縮),
+      // - 寬度夠時:分到的寬 > 自然寬 → 夾在自然寬,多出來的由前面每一步(連接線)吃掉 = 修前 「last:flex-none」 的畫面,一模一樣;
+      // - 放不下時:最後一步也縮、和前面每一步一樣寬,步驟名一起截斷。修前是 `「last:flex-none」 「last:shrink-0」`(不准縮),
       //   最後一步名字長時前面每一步都被擠成「…」(steps.spec.md「水平版步驟名放不下」;user 2026-11-26 E12「照你建議」)。
       horizontal: 'flex-1 min-w-0 last:max-w-max',
     },
@@ -542,7 +542,7 @@ function StepItemHeader({ children, className, style }: { children: React.ReactN
         // scanning 波及(避免 改A壞B)。對齊 MenuItem 把 leading-compact 放 row 容器之原則(item-anatomy.tsx `ROW_PADDING_BY_SIZE`)。
         'leading-compact',
         // 2026-09-07 修 WCAG 2.4.7:原本這裡是**無條件** `outline-none`,而下一行的
-        // `focus-visible:outline-2` 只設寬度、樣式吃 `var(--tw-outline-style)` —— 被上面那個
+        // 「focus-visible:outline-2」 只設寬度、樣式吃 `var(--tw-outline-style)` —— 被上面那個
         // outline-none 設成 none 之後,**那三個 focus-visible class 從寫下起就沒畫過任何東西**。
         // 可點的 header 有 role="button" + tabIndex={0} + onClick + onKeyDown(上方同一個 div 的四個屬性)= 可操作,
         // 依 focus-canonical「可操作就必須有可見焦點指示」必須畫。

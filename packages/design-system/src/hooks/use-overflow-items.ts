@@ -536,7 +536,7 @@ function floorsChanged(floors: Map<HTMLElement, string>, axis: CollapseAxis): bo
  * ── 量法(與 OverflowTagList 同一套,決定是同一支 `decideCollapsedCount`)──
  *   ① **攤開**:每一項都顯示、觸發鈕轉成量尺(絕對定位、看不見、不佔位)、分隔線都顯示、沒註冊的可壓縮子項(標題、並排的下拉)不撐開、以下限計 —— 量到的寬與上一次決定無關。
  *   ② **量**(一次讀版面):容器內容寬;同一排每個子項連外距的寬 + 欄距(全部攤開時的總寬);每一項、每顆觸發鈕、每條分隔線各自的寬。
- *      一律量**版面盒**(`lib/layout-box.ts`),不量畫面上的大小:Dialog / Popover 開場 `zoom-in-95` 時祖先正在縮放,
+ *      一律量**版面盒**(`lib/layout-box.ts`),不量畫面上的大小:Dialog / Popover 開場 「zoom-in-95」 時祖先正在縮放,
  *      量畫面會多收、縮放結束 ResizeObserver 不再叫(2026-11-29 BL-040;修前門檻上方 0–6px 內多收 1–2 顆)。
  *   ③ **決定**:全部攤開放得下 → 不收、不出觸發鈕;否則依收起順序(`orderCollapseSteps`:收成圖示 / 收進觸發鈕兩種步驟排成一列)
  *      一步一步做,每個候選都把「那時會出現的觸發鈕」算進去,取第一個放得下的。
@@ -558,7 +558,7 @@ function floorsChanged(floors: Map<HTMLElement, string>, axis: CollapseAxis): bo
  *     會縮但不撐開的並排下拉。每一個都要寫明確下限(`min-w-*`,不得是 0),hook 量的時候不讓它撐開、以下限計 —— 先縮到下限、按鈕才收,
  *     收到哪一階只看容器寬,與它的內容(標題、下拉的值)長短無關;下限是 0 卻有內容的帶 `data-overflow-floor-missing`。
  *     平常標題照 `flex-1` 拿剩下的全部寬、碰到按鈕才截斷。與按鈕的間距由它自己的 `margin-inline-end` 補足(量的時候連外距一起算)。
- *     下限可以隨視窗斷點變(`min-w-30 md:min-w-40` 這種寫法):視窗尺寸變了就比對下限,變了照新的下限重收,標題列寬沒變也一樣;
+ *     下限可以隨視窗斷點變(`「min-w-30」 「md:min-w-40」` 這種寫法):視窗尺寸變了就比對下限,變了照新的下限重收,標題列寬沒變也一樣;
  *     視窗沒變、容器與項目寬也沒變時下限因別的原因變了(切 class、容器查詢),要等下一次寬度變化才重收。
  *   - 項目與觸發鈕一律渲染、不要自己條件渲染;hook 會把它們設成不可壓縮(`flex-shrink: 0`,第七節「操作群不可壓縮」),
  *     看不看得見寫在 `hidden` 上(`display: none`:不佔位、不在 Tab 路上、讀屏略過)。收起的項目由呼叫端放進觸發鈕的選單。
@@ -784,7 +784,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       child.style.flexGrow = '0'
       child.style.flexBasis = '0px'
     }
-    // 攤開了還是不佔位的(例:`hidden 2xl:inline-flex` 在小螢幕)也不收、不進選單。容器自己沒排版時每一顆都不佔位 → 不判(下面 contentW ≤ 0 沿用上一次的決定)
+    // 攤開了還是不佔位的(例:`hidden 「2xl:inline-flex」` 在小螢幕)也不收、不進選單。容器自己沒排版時每一顆都不佔位 → 不判(下面 contentW ≤ 0 沿用上一次的決定)
     if (container.getClientRects().length > 0) {
       for (const [i, r] of mounted) if (axis.box(r.el) < 0.5 && axis.scroll(r.el) < 0.5) absent.current.add(i)
     }
@@ -1012,7 +1012,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       commit(decide(), true)
     })
     mo.observe(container, { childList: true })
-    // 標題的下限隨視窗斷點變(例 `min-w-30 md:min-w-40`):跨過斷點時容器可能不變寬窄(固定寬、被側欄撐住),項目也沒變,
+    // 標題的下限隨視窗斷點變(例 `「min-w-30」 「md:min-w-40」`):跨過斷點時容器可能不變寬窄(固定寬、被側欄撐住),項目也沒變,
     // ResizeObserver 不會叫 —— 視窗尺寸變了就直接比對下限本身,變了才重量(2026-12-04 BL-183 實測:修前停在舊的那一階 ——
     // 跨到下限較大的一側,標題被撐到新下限、列溢出;跨到下限較小的一側,多收、放不回去;閘 action-bar-toolbar-invariant「標題列」斷點案)
     const onViewport = () => {

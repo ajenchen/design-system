@@ -307,7 +307,7 @@ const watchTagRow = (row: TagRow, list: HTMLElement): (() => void) =>
  *   數字的字寬不一樣(+1 33.02 / +2 34.97 / +10 41.69px),拿「全部收起時的 +N」或「看過最寬的 +N」代表每一個候選,
  *   會在邊界附近留下一段「明明放得下,卻顯示 +N」的寬度(2026-10-13 獨立驗證:2px;收起數有兩位數時 6–8px)。只在邊界附近多量一兩次。
  * - 可用寬與 Tag 寬同一種單位(小數 px)。修前可用寬用整數 `clientWidth`,272.36 讀成 272、三顆 Tag 272.35 就放不下(K6)。
- *   一律量**版面盒**(`../../lib/layout-box.ts`,2026-11-29 BL-040):Dialog / Popover 開場 `zoom-in-95` 時祖先正在縮放,
+ *   一律量**版面盒**(`../../lib/layout-box.ts`,2026-11-29 BL-040):Dialog / Popover 開場 「zoom-in-95」 時祖先正在縮放,
  *   量畫面上的大小(`getBoundingClientRect`)會量到縮小後的寬,門檻附近多收一顆、縮放結束不重算。
  * - 量的是「全部攤開」那一刻的版面:先把 Tag 全部顯示、「+N」轉成量尺、Tag 寬上限變數拿掉,再量。所以量到的寬不受上一次決定影響 ——
  *   依內容寬(`width="hug"`)的欄位攤開時被父層(`max-w-full`)擋住的地方,就是它真的能用的寬(與 PeoplePicker 頭像堆疊 2026-09-07 拆的棘輪同一類:
@@ -400,9 +400,9 @@ export type OverflowTagShape = 'circle' | 'tag'
 
 // 2026-05-16 fix:overflow chip wrapper 必能跟 tag wrapper 套同 overlap class
 // (per user 物理模型:avatar 和 +N 都是同尺寸圓形 + 同 step)。原 chip wrapper
-// 只有 `shrink-0`,在 stack 模式 -ml-0.5 不 apply → chip 不 overlap → 視覺多 22px
+// 只有 `shrink-0`,在 stack 模式 「-ml-0.5」 不 apply → chip 不 overlap → 視覺多 22px
 // 額外空間 → length=4→4 / length=5→2+3 saw bug 物理根因。
-// PeoplePicker stack mode pass `'-ml-0.5 first:ml-0 relative inline-flex'` 對齊。
+// PeoplePicker stack mode pass `'「-ml-0.5」 first:ml-0 relative inline-flex'` 對齊。
 export interface OverflowTagListProps {
   items: { value: string; label: string }[]
   size: 'sm' | 'md' | 'lg'
@@ -429,12 +429,12 @@ export interface OverflowTagListProps {
   /**
    * Optional class merged into each tag's outer measurement wrapper `<div className="shrink-0">`.
    * (2026-05-07 v15.13)為 PeoplePicker stack mode 提供 hook point — 讓 stack avatar 走
-   * `-ml-0.5 first:ml-0 relative inline-flex group/avatar` 達成 overlap + dismiss group selector,
+   * `「-ml-0.5」 first:ml-0 relative inline-flex group/avatar` 達成 overlap + dismiss group selector,
    * 同時保留 `useOverflowCount` 量測 wrapper(必要,不可移除)。
    * (stack 模式的可見數走 `visibleCountOverride` 公式,不經 DOM 量測,負 margin 不影響。)
    */
   tagWrapperClassName?: string
-  /** 2026-05-16 fix:overflow chip 圓形 wrapper 套此 class(stack 模式套 `-ml-0.5` overlap),
+  /** 2026-05-16 fix:overflow chip 圓形 wrapper 套此 class(stack 模式套 「-ml-0.5」 overlap),
    *  讓 chip 跟 avatar 同 step 物理 — 避免「chip 多 24px 額外空間」造成 saw transition。*/
   overflowWrapperClassName?: string
   /**

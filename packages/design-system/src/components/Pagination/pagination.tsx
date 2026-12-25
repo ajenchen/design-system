@@ -383,7 +383,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
               size="sm"
               aria-label={t('pagination', 'pageSize', '每頁筆數')} // i18n-allow: DS default
               // 依內容寬(FieldWidth hug,../Field/field-controls.spec.md「寬度軸」):觸發鈕上的字可經 labels.pageSizeOption 換成
-              // 英 / 德 / 日等較長的字,寬度跟著字走才不截斷(2026-12-20 BL-751;修前寫死 w-28 = 112px,長字被省略號吃掉)
+              // 英 / 德 / 日等較長的字,寬度跟著字走才不截斷(2026-12-20 BL-751;修前寫死 「w-28」 = 112px,長字被省略號吃掉)
               width="hug"
               value={String(safePageSize)}
               onChange={(v) => {

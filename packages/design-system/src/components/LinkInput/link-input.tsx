@@ -96,7 +96,7 @@ function LinkAnchor({ value, label, stretch, coverBorder, icon }: { value: strin
         // 延伸區(::before)的定位祖先在連結外面,不受連結的 overflow 裁切(同修前)
         icon && 'inline-flex items-center gap-2',
         stretch && "before:absolute before:content-[''] [&>*]:relative",
-        // 多蓋的那一圈 = 欄位框寬(--field-border-width;2026-11-25 前寫死 -inset-px,值不變)
+        // 多蓋的那一圈 = 欄位框寬(--field-border-width;2026-11-25 前寫死 「-inset-px」,值不變)
         stretch && (coverBorder ? 'before:-inset-[var(--field-border-width)]' : 'before:inset-0'),
       )}
     >

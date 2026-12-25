@@ -588,7 +588,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
       : railCollapsed ? "var(--sidebar-width-icon)" : 0
     // 內容的版面寬,與上方外框寬讀同一個 railCollapsed(sidebar.spec.md「Collapsible」的「收起後的寬」):
     //   - 收成細列(含收合過渡)= 外框此刻的寬,捲動區的內容層也鎖在這個寬(SidebarContent 的 ScrollArea 開 `fillX`)、
-    //     列鈕右內距歸零(sidebarMenuButtonVariants 的 `!pr-0`)—— 細列裡放什麼,列鈕的版面都不比看得到的寬。Tooltip / 從列鈕打開的選單錨在**列鈕自己的版面矩形**
+    //     列鈕右內距歸零(sidebarMenuButtonVariants 的 「!pr-0」)—— 細列裡放什麼,列鈕的版面都不比看得到的寬。Tooltip / 從列鈕打開的選單錨在**列鈕自己的版面矩形**
     //     (Radix Popper 量觸發元素的 getBoundingClientRect,不扣祖先裁掉的部分;elevation.spec.md「浮層間距」),焦點框與選中底色也畫在那個矩形上。
     //     2026-05-21 起(`1100022c` 提出、`b4934ed0` 內層給展開寬、`5e2b7db4` 外框補 overflow-x-hidden)到 2026-10-27,細列也保持展開寬、
     //     只靠外框裁(修前實測:列鈕版面 240、看得到 47),Tooltip 錨在被裁掉的右緣、離細列 201px,鍵盤焦點框缺右邊
@@ -865,7 +865,7 @@ const SidebarHeader = React.forwardRef<
     //   - Collapsed mode:靠左,左內距 = 下方 v14 公式 `(sidebar-width-icon − avatar)/2`、右內距 0;WorkspaceBrand text
     //     已 `group-data-[collapsible=icon]:hidden`,collapsed 只剩 avatar 24px,avatar 中心落在細列中線 = menu icon 中心 ✓
     //     (2026-12-12 前這裡寫「內距歸零、內容置中」,是 v9 的做法;v14 起改公式靠左,註解沒跟著改,稽核 L-35)
-    // v7 leadingRail / v8 -ml-1 surgical 全撤回。
+    // v7 leadingRail / v8 「-ml-1」 surgical 全撤回。
     <ChromeHeader
       ref={ref}
       tabsSlot={tabsSlot}
@@ -966,7 +966,7 @@ const SidebarContent = React.forwardRef<
       // `fillX`:SidebarContent 只會垂直捲,內容層照 ScrollArea 垂直捲動的做法鎖在捲動區寬(`../ScrollArea/scroll-area.spec.md`
       // 「Radix Viewport `display:table` 陷阱 + `fillX`」)。不開時 Radix 的內容層是 `display: table`,細列裡任何比細列寬的子元素
       // (例:`SidebarMenuSkeleton` 最小寬 = 兩側 loose + 圖示 + gap,標準密度 56;`SidebarInput` 裡原生 input 的最小寬)都會把它撐開,
-      // 所有列鈕跟著變寬 → Tooltip 離細列不是 8px、焦點框右邊被裁。列鈕自己的內距由 sidebarMenuButtonVariants 的 `!pr-0` 管。
+      // 所有列鈕跟著變寬 → Tooltip 離細列不是 8px、焦點框右邊被裁。列鈕自己的內距由 sidebarMenuButtonVariants 的 「!pr-0」 管。
       // 收成細列時捲動區寬 = 細列寬(見 Sidebar 的 innerWidth):內容比視窗高時,指標在細列上(含用滾輪捲動)照 ScrollArea 通則浮出直捲軸,
       // 只用鍵盤捲動時不出捲軸、聚焦項自己捲進視野(Radix `type="hover"` 只聽 pointerenter / pointerleave;`../ScrollArea/scroll-area.spec.md`
       // 「為什麼需要 ScrollArea」);捲軸貼細列右緣、不蓋到圖示與頭像。細列的捲軸軌道不接指標、只有滑塊接 —— 列鈕被捲軸蓋到的那段照樣點得到、會變色、會開 Tooltip
@@ -1566,7 +1566,7 @@ SidebarMenuItem.displayName = "SidebarMenuItem"
  *   - horizontal: px = var(--layout-space-loose)
  *   - vertical:   py = calc((--field-height-{size} - 1lh) / 2)
  *   - typography: text-body leading-compact(sm/md)/ text-body-lg(lg)+ font-medium
- *   - icon:       size-4 (sm/md) / size-5 (lg)
+ *   - icon:       size-4 (sm/md) / 「size-5」 (lg)
  *   - hover:      bg-neutral-hover
  *   - selected:   bg-neutral-selected(data-active=true)
  *
@@ -1590,7 +1590,7 @@ const sidebarMenuButtonVariants = cva(
     //   寬度過渡中會讓圖示瞬間跳位;row geometry 永遠 stable = px-loose + items-start + gap-2 + height auto)。
     //   label 走 sr-only(SR 讀到、供 accessible name,見下方 v5/D4 註解);badge / action / inline-actions display:none
     //   (視覺 + SR 一併隱藏 —— collapsed 供名責任在 label,badge 計數屬補充資訊);prefix 走下方 pl 公式、右內距歸零。
-    //   列鈕寬 = 細列寬(Sidebar 的 innerWidth + SidebarContent 的 ScrollArea `fillX` 管容器,下方 `!pr-0` 管列鈕自己的內距)——
+    //   列鈕寬 = 細列寬(Sidebar 的 innerWidth + SidebarContent 的 ScrollArea `fillX` 管容器,下方 「!pr-0」 管列鈕自己的內距)——
     //   Tooltip(僅提示、不供名)、焦點框、選中底色都畫在列鈕自己的矩形上。
     //   出處更正(2026-10-27):這裡原寫「對齊 MUI MiniDrawer + shadcn canonical(width morph + overflow clip + row geometry 不變)」,
     //   兩家實際都是**內容跟著外框一起縮**,不是內層保持展開寬、外框裁:
@@ -1654,12 +1654,12 @@ const sidebarMenuButtonVariants = cva(
     // a11y tree,button 仍有 accessible name;absolute 移出 flex flow,layout 效果同
     // display:none(icon 置中公式不變)。
     "group-data-[collapsible=icon]:[&_[data-sidebar=menu-label]]:sr-only",
-    // 細列時右內距歸零(同 SidebarHeader 的 `group-data-[collapsible=icon]:!pr-0`):右側已沒有任何東西(字 sr-only、動作 / 徽章 display:none)。
+    // 細列時右內距歸零(同 SidebarHeader 的 `「group-data-[collapsible=icon]:!pr-0」`):右側已沒有任何東西(字 sr-only、動作 / 徽章 display:none)。
     // 內容層由 SidebarContent 的 `fillX` 鎖在細列寬,這一行管的是列鈕**自己**:有列尾動作的列,右內距是預留給動作的
-    // (上方 inline paddingRight = loose + 動作寬 + loose,或 `group-has-[…menu-action]:pr-[…reserve]`),細列時動作收掉了、預留還在;
+    // (上方 inline paddingRight = loose + 動作寬 + loose,或 「group-has-[…menu-action]:pr-[…reserve]」),細列時動作收掉了、預留還在;
     // border-box 的寬不會小於左右內距之和,左側置中公式的 pl 加上它比細列寬(size md:標準密度 16 + 40 = 56 > 看得到的 47、寬鬆 24 + 48 = 72 > 63)
     // → 列鈕被撐寬,Tooltip 離細列不是 8px、焦點框右邊被裁(`scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs` 量)。
-    // `!` 蓋過 inline paddingRight 與 `group-has-[…menu-action]:pr-[…reserve]`。
+    // `!` 蓋過 inline paddingRight 與 「group-has-[…menu-action]:pr-[…reserve]」。
     "group-data-[collapsible=icon]:!pr-0",
     // 2026-05-22 Approach 9 — 收合時所有 prefix center 鎖回 rail center
     // (--sidebar-width-icon/2 = GlobalHeader toggle geometry SSOT)。
@@ -1799,7 +1799,7 @@ const SidebarMenuButton = React.forwardRef<
     // 所以 asChild 的 consumer 自行放 icon + label(記得 prefix 要包在 h-[1lh] 容器,
     // label span 要有 data-sidebar="menu-label" attribute 才能參與 icon 模式自動隱藏)。
     //
-    // Label span 在 icon 模式下透過 cva base 的 `[&_[data-sidebar=menu-label]]:sr-only`
+    // Label span 在 icon 模式下透過 cva base 的 「[&_[data-sidebar=menu-label]]:sr-only」
     // 視覺隱藏(2026-07-05 D4:sr-only 非 display:none,SR 保留 accessible name;
     // absolute 移出 flex flow),這樣 flex 只剩 icon 一個 in-flow child,置中公式不變。
     // Sidebar 寬度 transition 200ms 是唯一持續動畫,使用者視線跟著寬度走,不會察覺 label 的瞬切。
@@ -2017,7 +2017,7 @@ SidebarMenuAction.displayName = "SidebarMenuAction"
 // Consumer 傳入 Badge 的所有 props(count / variant / max 等)
 // 列鈕替它讓出 `loose + 徽章寬 + loose`(同 SidebarMenuAction;2026-12-03 BL-067):徽章量自己的版面寬(lib/layout-box.ts,
 // 祖先縮放 / 抽屜滑入時也是不縮放的寬),經 SidebarMenuBadgeWidthContext 寫到列上;數字變寬(9 → 99+)時 ResizeObserver 重量。
-// 細列時徽章 display:none(量不到寬)→ 不回報、留著上一次的寬;那時列鈕右內距由 cva 的 `!pr-0` 歸零,用不到它。
+// 細列時徽章 display:none(量不到寬)→ 不回報、留著上一次的寬;那時列鈕右內距由 cva 的 「!pr-0」 歸零,用不到它。
 const SidebarMenuBadge = React.forwardRef<
   React.ElementRef<typeof Badge>,
   React.ComponentProps<typeof Badge>

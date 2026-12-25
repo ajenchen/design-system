@@ -45,7 +45,7 @@ import { DropdownMenuKeyboardProvider, DropdownMenuLevelProvider, useDropdownMen
  *   - 不會在 click 後留殘影(Radix 內部已處理)
  *   - 跨瀏覽器一致(不依賴 `:focus-visible` 的 heuristic)
  *
- * 曾經用過 `focus-visible:bg-neutral-hover` 的理由:避免 click 後殘影。但實測:mouse hover
+ * 曾經用過 「focus-visible:bg-neutral-hover」 的理由:避免 click 後殘影。但實測:mouse hover
  * 觸發 Radix 程式化 `.focus()`,Chromium / Safari / Firefox 對 programmatic focus 是否 fire
  * `:focus-visible` 行為不一致,導致 mouse hover 有時無 bg。改用 `data-[highlighted]:` 後行為
  * 一致 —— Radix 用 `data-highlighted` 標記目前項目,滑鼠移過與鍵盤移動共用同一個狀態,比 `:focus` 可靠(shadcn 現行版反而是 `focus:bg-accent`,本 DS 刻意不同)。(來源:https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/dropdown-menu.tsx#L76)

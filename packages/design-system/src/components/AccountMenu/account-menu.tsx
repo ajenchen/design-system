@@ -155,7 +155,7 @@ export const AccountMenu = React.forwardRef<HTMLButtonElement, AccountMenuProps>
           {/* 互動感由 focus-visible ring 提供(無 hover bg,chrome 輕量 entry),不放大到 field height
               — per app-shell.spec.md「Avatar 尺寸 + 邊距」+ header-canonical.spec.md 4.5 */}
           {/* 寬高 = 頭像尺寸的幾何鎖:trigger 是 Radix 的 anchor box,沒鎖尺寸時 flex 預設
-              align-items: stretch 會把按鈕撐高(實測 min-h-32 容器 → 96px anchor → 選單視覺間距
+              align-items: stretch 會把按鈕撐高(實測 「min-h-32」 容器 → 96px anchor → 選單視覺間距
               44px,遠離 elevation.spec.md 的 8px canonical)。鎖死後 anchor ≡ avatar,任何容器
               都維持 sideOffset=8 的視覺意圖;shrink-0 防壓縮對偶。user 2026-08-04 拍板。
               寬高讀跟裡面 Avatar 同一個常數 CHROME_HEADER_AVATAR_PX(header-canonical.spec.md 4.5「Sync invariant」;

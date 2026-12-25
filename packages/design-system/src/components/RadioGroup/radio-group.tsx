@@ -192,7 +192,7 @@ const RadioGroup = React.forwardRef<
         className={cn(
           fieldWrapperStyles({ size: boxSize, mode: 'readonly', variant: 'default' }),
           // 焦點指示全由 fieldWrapperStyles 的 readonly compound 承擔(鍵盤聚焦 → 邊框轉主色 1px;滑鼠點不變,2026-11-11)——
-          // 這裡不另寫 ring / outline(2026-09-07 刪掉本地重抄的 `ring-2 ring-ring`;2026-09-10 起改邊框轉色,註解原寫「全域外描邊接手」已過時)。
+          // 這裡不另寫 ring / outline(2026-09-07 刪掉本地重抄的 `ring-2 「ring-ring」`;2026-09-10 起改邊框轉色,註解原寫「全域外描邊接手」已過時)。
           className,
         )}
       >

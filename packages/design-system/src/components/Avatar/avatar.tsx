@@ -102,7 +102,7 @@ function useDocumentTheme(): string | null {
 // **挖空,不是外圈**:後面那顆被前面那顆蓋住的地方,連同外面一圈縫,整片從畫面上拿掉。
 // 縫裡露出的是**真正在後面的東西**(畫布 / 唯讀欄位 / 滑過的表格列 / 深色欄位),所以:
 //   - 半透明的底色(neutral `--muted`、深色主題的彩色淡底、+N)不會再疊在別人身上透出下面那顆;
-//   - 不必猜「後面是什麼顏色」—— 舊做法 `ring-2 ring-[var(--surface)]` 寫死 `--surface`,
+//   - 不必猜「後面是什麼顏色」—— 舊做法 `ring-2 「ring-[var(--surface)]」` 寫死 `--surface`,
 //     深色主題它自己是半透明(變成一道亮月牙),唯讀欄位 / 滑過列上又變成一圈白邊。
 // 一手出處:GitHub Primer AvatarStack(@primer/react 38.40.0,`AvatarStack.module.css` L168-L194:
 //   第 2 顆起 `mask-composite: exclude` + 圓形 `radial-gradient` 遮罩,挖掉「前一顆的圓 + `--avatar-border-width`」)

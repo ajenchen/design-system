@@ -62,7 +62,7 @@ const HOLD = '0 0 1 1'
 /** 環向漸層(同 AgentLogo 兩緞帶代表色;藍在左下 = 220° 起點)。 */
 const RING_GRADIENT = `conic-gradient(from 220deg, ${AGENT_BRAND.blue}, ${AGENT_BRAND.purple}, ${AGENT_BRAND.blue})`
 
-/** className 裡的 `z-*` 類名(含 `md:z-50` 這類變體、`-z-1`、`!z-50`)。AgentFabDock 把它們也掛到最外層。 */
+/** className 裡的 `z-*` 類名(含 「md:z-50」 這類變體、`-z-1`、「!z-50」)。AgentFabDock 把它們也掛到最外層。 */
 const zClassesOf = (className?: string) => className?.split(/\s+/).filter((c) => /(?:^|:)!?-?z-[^:\s]+$/.test(c)).join(' ')
 
 export interface AgentFabProps
@@ -767,7 +767,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
                   // 舊註解說「焦點圈要畫在可視形狀上,不是那個沒有圓角的按鈕盒」——
                   // 但按鈕上面第 3 行就有 `spec.radius`,而且 `p-0` 讓按鈕盒與可視形狀是**同一個框**,
                   // 那個理由早就不成立了。改由全域外描邊直接畫在按鈕上:圓角正確、間隙透明
-                  // (原本 ring-offset-2 的間隙寫死白色,深色主題會露一圈白)。
+                  // (原本 「ring-offset-2」 的間隙寫死白色,深色主題會露一圈白)。
                 )}
                 {...buttonProps}
                 // **尺寸寫在 spread 之後**:可視形狀改成 `h-full w-full` 之後,寬高的唯一住所就是這裡;

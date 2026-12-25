@@ -663,7 +663,7 @@ const TooltipContentImpl = React.forwardRef<
         // - Bootstrap / Ant / Radix / shadcn 完全不設(Bootstrap scss/_tooltip.scss@v5.3.8、Ant components/tooltip/style/index.ts、shadcn new-york-v4 tooltip.tsx 整檔都沒有 pointer-events)。(來源:https://github.com/twbs/bootstrap/blob/v5.3.8/scss/_tooltip.scss https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tooltip/style/index.ts https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/tooltip.tsx)
         // 註:tooltip 與觸發點恆距 8px(`OVERLAY_SIDE_OFFSET`),兩者不重疊 ——
         // 「tooltip 擋住觸發點的點擊」本來就不會發生,穿透解決的不是這個問題。
-        // `z-[70]`:蓋在 Toast(`z-[60]`)與所有 modal / 浮層(`z-50`)之上(其上只有拖曳影像,經 portal 掛到 body);
+        // `z-[70]`:蓋在 Toast(「z-[60]」)與所有 modal / 浮層(`z-50`)之上(其上只有拖曳影像,經 portal 掛到 body);
         // 層級表與理由的唯一住所 → tokens/elevation/elevation.spec.md「疊放順序」(user 2026-10-13 採納:所有提示都蓋在 Toast 上面)。
         // @layout-space-magic-ok: 內距 px-3 py-2(12 / 8)是已發布版同值(ec7466f5 同一串 class,F-S8),規格沒寫這兩個值(放行章 (d));本行在 PR 只多了 z-[70]
         "z-[70] overflow-hidden rounded-md px-3 py-2 text-body font-normal text-on-emphasis bg-tooltip max-w-[280px] break-words elevation-200-apart",

@@ -21,6 +21,7 @@
       "rule": "每項設現值 +10%(含相依套件、壓縮後;react / react-dom 列在 ignore 的不算);與上面的原始 byte budget 同一支 --init 重設、同一個 headroom",
       "calendarRaise": "2026-12-22 只調 Calendar 這一格(BL-800):現值 192.62 kB × 1.1 = 211.9。修前 190.57,多 2.05 kB 全是修使用者看得到的錯。逐模組(壓縮前 byte):Field/field-end-actions +1128、DatePicker/date-picker +1006、Calendar/calendar-detail-state +858、Command/command-search +367、TimePicker/now-button +347、hooks/use-truncated +332、lib/collection-removal-focus +241、Switch +231、lib/focus-landing +215、TimePicker/time-columns +208、lib/scroll +137、SegmentedControl +111、Command +103、InlineEdit +79、Calendar +70、其餘 +147、減 106。沒有誤打包;其他大塊(react-day-picker、date-fns、Select)拿不掉,延後載入會多一段空白",
       "dependencyRaise": "2026-12-25 調六格(BL-911 底層套件升到最新),上限 = 現值 × 1.01,不留一成:整包 85.95、Button 46.57、DataTable 310.35、Sidebar 99.10、Combobox 114.23、Dialog 75.16 kB。比升版前多 1.03、1.14、6.07、2.77、2.91、2.77 kB,全是套件新版自己長大。逐模組(壓縮前 byte,Dialog):@radix-ui/utils +3575、react-dismissable-layer +1344(疊在上層的浮層誰先收)、react-focus-scope +1110、react-portal +1079、react-popper +320、react-tooltip +287、react-presence +219、其餘 +577、減 901;DataTable 另有 table-core +3717、virtual-core +3357、react-day-picker +490。沒有重複安裝的版本;都是浮層與表格開著就要用的,拿不掉。Combobox 升版前已是 111.32(上限 111.2),那 0.12 kB 不是套件帶來的",
+      "dsCssLower": "2026-12-25 只調 DS CSS 這一格,往下 35.0 → 33.1:這一格不再算範例檔用到的樣式,同一棵樹拿掉前 36,185、拿掉後 34,259 位元組,差 1,926,上限跟著降 1.9(33.074 照本檔慣例進位到 0.1)。沒有放寬:之後註解裡寫到的 class 不再產生樣式,現值 33.04",
       "appShellRaise": "2026-12-24 只調 AppShell 這一格(按 Esc 只關最上面一層的修正帶來的):現值 62.39 kB × 1.1 = 68.6。比 14696e86e 多 0.91 kB,全是修使用者看得到的錯。逐模組(壓縮前 byte):lib/overlay-escape +2485、lib/overlay-nesting +266、Tooltip +39、lib/overlay-portal +34,其餘 0。沒有誤打包;提示框淡出時要把 Esc 讓給下一層,靠的就是這一支,拿不掉"
     },
     "checks": [
@@ -33,7 +34,7 @@
       {
         "name": "DS CSS(globals + tokens)",
         "path": "dist/assets/index-*.css",
-        "limit": "35.0 kB",
+        "limit": "33.1 kB",
         "gzip": true
       },
       {
