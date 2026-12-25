@@ -114,7 +114,7 @@ const ScrollArea = React.forwardRef<
       tabIndex={tabIndex}
       {...(named && overflows ? { role: 'region', ...names } : undefined)}
       className={cn(
-        // @focus-suppress A — 焦點框畫在 Root 的 ::after(同形同大、疊在內容上面),這裡不再畫一份:外框不裁之後,直角的框會從圓角露出來
+        // @focus-suppress A — 焦點框畫在 Root 的 ::after(同形同大、疊在內容上面),這裡不再畫一份:外框不裁之後,直角的框會從圓角露出來;承擔者:scroll-area.tsx#ScrollArea
         'flex-1 min-h-0 w-full rounded-[inherit] corner-notch:rounded-none outline-none',
         fillX && '[&>div]:!block [&>div]:!w-full [&>div]:!min-w-0',
         // fillY:包層改單格 grid + 至少撐滿可視高 —— grid 在只有 min-height 時仍把 auto 列撐到那個高(CSS Grid「Stretch auto Tracks」:
