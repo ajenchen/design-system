@@ -133,6 +133,10 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
   --uf-return-picked: color-mix(in srgb, var(--uf-return), var(--foreground) 50%);
   --uf-lift: 15%;
 }
+/* 紫色在深色底上比別種線暗，標籤要再亮一點才讀得清楚。 */
+[data-theme='dark'] .uf-transition[data-kind='return'] {
+  --uf-lift: 20%;
+}
 /* 白邊讓線在畫面上分得開。深色底不需要那麼亮，否則線看起來比淺色粗一倍。 */
 [data-theme='dark'] .uf-wires [data-halo] {
   stroke-opacity: 0.3;
