@@ -25,6 +25,7 @@
  *        input-<宿主> BulkActionBar / Toolbar / Calendar 工具列裡有搜尋框:role=group、Tab 與 Shift+Tab 每顆都走得到、打完字往後走按得到「套用」;
  *                    搜尋框收掉 → 整條一站、再出現 → 每顆一站,焦點都留在原來那一顆;
  *        slider      工具列裡有滑桿:同上,走得到滑桿後面的按鈕;
+ *        no-loop-error 寬 300–620,計數從 9 變 5370、要收起按鈕時,頁面沒有多丟「ResizeObserver loop」錯誤,收完放得下;
  *        pickers     工具列裡有值的多選(1 項、放不下的 3 項)、單選、日期、時間:整條照舊一站,→ 逐顆走過裡面的移除 / 清除鈕到後面的按鈕,← 原路回來;
  *        custom      包了一層元件的動作照原樣留在列上(不收、不消失);
  *        focus-back  從勾選框進列 → 開「⋯」→ 鍵盤選「封存」清掉選取 → 焦點回勾選框;
@@ -50,7 +51,7 @@ const TOL = 0.5
 const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` })))
 const CHECK_IDS = [
   ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
-  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'pickers',
+  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'no-loop-error', 'pickers',
 ].sort()
 
 const HARNESS = `
@@ -369,6 +370,35 @@ async function runVariant(page, label, mutate) {
     await d.focus('#before')
     const slid = [(await barState()).role, ...await walk('Tab', 4)]
     add('slider', slid[0] === 'group' && slid.at(-1) === '取消' && slid.includes('套用'), slid.join(' → '))
+    // 「已選 N 項」變寬、要收起一顆:頁面不多丟 ResizeObserver loop 錯誤;放得下(下一格就對,不等第二次)
+    await show(1280, { scene: 'list', n: 4, total: 9 })
+    const grown = await page.evaluate(async () => {
+      let errors = 0
+      const count = (e) => { if (/ResizeObserver loop/.test(e.message)) errors++ }
+      window.addEventListener('error', count)
+      const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+      const bar = document.querySelector('[data-bar]')
+      const seen = () => [...bar.querySelectorAll('button')].filter((b) => b.getClientRects().length).length
+      let collapsed = 0
+      const loops = []
+      const wide = []
+      for (let w = 300; w <= 620; w += 16) {
+        bar.parentElement.style.width = w + 'px'
+        window.__show({ scene: 'list', n: 4, total: 9 }, true)
+        await frame(); await frame()
+        const before = seen()
+        errors = 0
+        window.__show({ scene: 'list', n: 4, total: 5370 }, true)
+        await frame(); await frame()
+        if (seen() !== before) collapsed++
+        if (errors) loops.push(w)
+        if (bar.scrollWidth > bar.clientWidth + 1) wide.push(w)
+      }
+      window.removeEventListener('error', count)
+      return { collapsed, loops, wide }
+    })
+    if (!grown.collapsed) throw new InstrumentError('寬 300–620 沒有一格因為計數變寬而收按鈕,錯誤數讀不出東西')
+    add('no-loop-error', !grown.loops.length && !grown.wide.length, `${grown.collapsed} 格收了按鈕;丟錯的寬 ${grown.loops.join('、') || '無'};放不下的寬 ${grown.wide.join('、') || '無'}`)
     // 點開來選的:整條照舊一站;→ 逐顆走過裡面的移除 / 清除鈕,到得了後面的按鈕,← 原路回來
     const pickers = {}
     for (const field of ['one', 'many', 'select', 'date', 'time']) {
@@ -425,6 +455,7 @@ const MUTANTS = [
   { id: 'grow', what: '列搶剩餘高度(Toolbar 給橫排用的 flex-1)', file: BAB, apply: (s) => replaceOnce(s, /'flex-initial flex-nowrap'/, "'flex-nowrap'"), redWhen: (id) => id === 'no-grow' },
   { id: 'many-stops', what: '每一顆都是 Tab 停點', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /setRovingTabIndex\(el, el === stop \? 0 : -1\)/, 'setRovingTabIndex(el, 0)'), redWhen: (id) => id === 'one-stop' || INPUTS.includes(id) },
   { id: 'input-in-toolbar', what: '有輸入框也當工具列(= 0.1.0-beta.168 修前)', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /&& !controls\.some\(usesArrowsForValue\) /, ''), redWhen: (id) => id === 'slider' || INPUTS.includes(id) },
+  { id: 'collapse-while-observing', what: '裡面的東西變寬時,一邊看一邊收同一層的按鈕(0.1.0-beta.168 修前)', file: HOOK, apply: (s) => replaceOnce(s, /if \(!entries\.some\(\(entry\) => entry\.target === container\)\) \{/, 'if (!entries.length) {'), redWhen: (id) => id === 'no-loop-error' },
   { id: 'picker-frame-first', what: '焦點在裡面的移除 / 清除鈕時,認成外框(0.1.0-beta.168 修前)', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /controls\.filter\(\(el\) => el\.contains\(target\)\)\.pop\(\)/, 'controls.find((el) => el.contains(target))'), redWhen: (id) => id === 'pickers' },
   { id: 'slider-in-toolbar', what: '只認文字輸入、不認滑桿', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /return isTextEntryElement\(el\) \|\| el\.matches\([^)]*\)/, 'return isTextEntryElement(el)'), redWhen: (id) => id === 'slider' },
   { id: 'remount-on-role', what: '身分一變整條重掛', file: 'components/Calendar/calendar.tsx', apply: (s) => replaceOnce(s, /<ToolbarRadiosContext\.Provider value=/, '<ToolbarRadiosContext.Provider key={toolbarKeyboard.role} value='), redWhen: (id) => id === 'input-calendar' },
