@@ -168,8 +168,8 @@ M19 trigger phrase:
 fi
 if grep -q "Topic.*repeated" <<<"${WARNINGS_BEHAVIORAL}${WARNINGS_SCORE}"; then
   DIRECTIVE="${DIRECTIVE}
-M10 proactive exhaustive scan:
-  Topic 重複表示 prior turns 落地不徹底。grep DS-wide 同 pattern 批量修,不只 user 點到的那個 case。"
+🚨 **DIRECTIVE — M10 proactive exhaustive scan**:
+  Topic 重複表示 prior turns 落地不徹底。**必須 grep DS-wide 同 pattern 批量修**(不只 user 點到的那個 case),否則持續 reactive。"
 fi
 if grep -q "Claim-verify gap" <<<"${WARNINGS_BEHAVIORAL}${WARNINGS_SCORE}"; then
   DIRECTIVE="${DIRECTIVE}
