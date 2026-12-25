@@ -627,9 +627,8 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const fieldCtx = useFieldContext()
     const size = useResolvedFieldSize(sizeProp)  // B 組 cascade fix:<Field size>/cell surface-size 對 DatePicker 生效
     const error = useResolvedFieldInvalid(errorProp)
-    const disabled = useResolvedFieldDisabled(disabledProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode;修 <Field mode="view"> 漏 cascade
-    const resolvedMode = useResolvedFieldMode({ mode, disabled })
+    const resolvedMode = useResolvedFieldMode({ mode, disabled: useResolvedFieldDisabled(disabledProp) })
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
     const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: ariaLabelProp, ariaLabelledBy: ariaLabelledByProp }, resolvedMode !== 'view')
     const emptyDisplay = useFieldEmptyDisplay()
@@ -898,8 +897,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 // 第二個未命名 tab stop(雙重焦點站)。非 typeable 維持原 div-as-combobox canonical。
                 id={typeable ? undefined : controlId}
                 role={typeable ? undefined : 'combobox'}
-                tabIndex={typeable ? undefined : (disabled ? -1 : 0)}
-                aria-disabled={typeable ? undefined : (disabled || undefined)}
+                tabIndex={typeable ? undefined : 0}
                 aria-label={typeable ? undefined : accessibleName}
                 aria-labelledby={typeable ? undefined : labelledBy}
                 aria-invalid={typeable ? undefined : (error || undefined)}
@@ -969,7 +967,6 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                     aria-describedby={ariaDescribedByProp ?? fieldCtx?.descriptionId}
                     // 自己驗出的格式錯沒有文字(說明由外層 Field 給,date-picker.spec.md「驗證時機」):Field 沒標錯就沒有錯誤那一行,不指過去
                     aria-errormessage={ariaErrorMessageProp ?? (error ? fieldCtx?.errorId : undefined)}
-                    disabled={disabled}
                     className={cn(bareInputStyles, 'truncate', !inputDraft && 'placeholder:text-fg-muted')}
                     value={inputDraft}
                     placeholder={resolvedPlaceholder}
@@ -1285,9 +1282,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     const fieldCtx = useFieldContext()
     const size = useResolvedFieldSize(sizeProp)  // B 組 cascade fix:<Field size>/cell surface-size 對 DatePicker 生效
     const error = useResolvedFieldInvalid(errorProp)
-    const disabled = useResolvedFieldDisabled(disabledProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode;修 <Field mode="view"> 漏 cascade
-    const resolvedMode = useResolvedFieldMode({ mode, disabled })
+    const resolvedMode = useResolvedFieldMode({ mode, disabled: useResolvedFieldDisabled(disabledProp) })
     // 起訖兩顆鈕 + 日曆浮層 = 同一個欄位,consumer 的 onBlur 一次離開只跑一次(同單日版 fieldFocus;lib/composite-field-focus.ts)
     const popupId = React.useId()
     const fieldFrameRef = React.useRef<HTMLDivElement>(null)

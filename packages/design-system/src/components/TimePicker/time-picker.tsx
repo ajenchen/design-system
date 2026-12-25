@@ -236,9 +236,8 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const error = useResolvedFieldInvalid(errorProp)
     // 觸發欄位 + 它的面板 = 同一個欄位(lib/composite-field-focus.ts):面板用這個 id 讓 onBlur 認得「焦點只是搬進面板」
     const popupId = React.useId()
-    const disabled = useResolvedFieldDisabled(disabledProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode;修 <Field mode="view"> 漏 cascade
-    const resolvedMode = useResolvedFieldMode({ mode, disabled })
+    const resolvedMode = useResolvedFieldMode({ mode, disabled: useResolvedFieldDisabled(disabledProp) })
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
     const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
     const emptyDisplay = useFieldEmptyDisplay()
@@ -424,8 +423,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             ref={ref}
             id={controlId}
             role="combobox"
-            tabIndex={disabled ? -1 : 0}
-            aria-disabled={disabled || undefined}
+            tabIndex={0}
             aria-labelledby={labelledBy}
             aria-invalid={error || undefined}
             aria-required={fieldCtx?.required || undefined}
@@ -452,7 +450,6 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 `{...props}` 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)
             {...fieldOpenProps(open)}
             onKeyDown={(e) => {
-              if (disabled) return
               // consumer 先跑(getInputProps 的 Esc 回復:只在這一下歸它時,lib/overlay-escape.ts),擋了預設就不走元件的
               onKeyDownProp?.(e)
               if (e.defaultPrevented) return

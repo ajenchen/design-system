@@ -621,11 +621,10 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
     // 換字管道(I18nProvider `select.*`):觸發欄位的空值字 / 搜尋框提示字與讀屏名稱在這裡解析,交給 CustomSelectTriggerContent(它不呼叫 hook)
     const { t } = useI18n()
     const error = useResolvedFieldInvalid(errorProp)
-    const disabled = useResolvedFieldDisabled(disabledProp)
     // 2026-05-31 #11:size 從 Field context cascade(對齊 Input/NumberInput)
     const size = useResolvedFieldSize(sizeProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode(prop > 有效 disabled > fieldCtx.mode > 'edit');修 <Field mode="view"> 漏 cascade
-    const resolvedMode = useResolvedFieldMode({ mode, disabled })
+    const resolvedMode = useResolvedFieldMode({ mode, disabled: useResolvedFieldDisabled(disabledProp) })
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
     const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel }, resolvedMode !== 'view')
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
@@ -795,7 +794,6 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
           if (matched) setValue(matched.value)
         }}
         required={required || undefined}
-        disabled={disabled}
         aria-hidden="true"
         tabIndex={-1}
         className="absolute bottom-0 left-0 w-full opacity-0 pointer-events-none"
