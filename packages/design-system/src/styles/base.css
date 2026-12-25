@@ -491,11 +491,11 @@
     }
   }
 }
-/* 標籤列選中的那一個有自己的實底,淺色、1.5 倍以下時字的邊緣是次像素的;併進會位移的軌道就變灰階,自己一層才保得住。
- * 要在位移掛上之前就分好層,所以不看放不放得下;晚一步瀏覽器就不再改回次像素。深色與 1.5 倍以上本來就是灰階,加了反而會變 */
+/* 標籤列第一個選中時有自己的實底,淺色、1.5 倍以下時字的邊緣是次像素的;併進會位移的軌道就變灰階,自己一層才保得住。
+ * 要在位移掛上之前就分好層,所以不看放不放得下;晚一步瀏覽器就不再改回次像素。不是第一個、深色、1.5 倍以上本來就是灰階,加了反而會變 */
 @layer components {
   @media (max-resolution: 1.49dppx) {
-    :root:not([data-theme='dark']) [data-overflow-fade-track] :is([aria-pressed='true'], [aria-checked='true']) { will-change: opacity; }
+    :root:not([data-theme='dark']) [data-overflow-fade-track] :is([aria-pressed='true'], [aria-checked='true']):first-child { will-change: opacity; }
   }
 }
 
