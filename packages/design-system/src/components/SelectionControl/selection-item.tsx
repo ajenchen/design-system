@@ -30,7 +30,7 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 // code-quality-allow: dead-export — public API surface — consumer-exposed for future use
 export const selectionItemStyles = cva(
-  'flex items-start gap-2',
+  'group/selection-item flex items-start gap-2',
   {
     variants: {
       // py 公式的唯一住所 = field-wrapper.tsx `fieldRowPaddingY`(Switch 自帶標題的設定列同一份)
@@ -197,9 +197,10 @@ function ContentSlot({ mode, htmlFor, disabled, label, description, sizeKey, lab
         // 2026-06-10 a11y:styled-disabled label 明告 inactive(WCAG 1.4.3 豁免可機判;對齊 FieldLabel 同修;a11y 補強不動 SSOT = AUTO 分權,user 要求所有任務都做到完美完整)
         aria-disabled={disabled || undefined}
         className={cn(
-          'cursor-pointer block break-words',
+          'block break-words',
           labelClampClass,
-          disabled ? 'text-fg-disabled cursor-not-allowed' : 'text-foreground',
+          // 唯讀點了不會變,游標是一般箭頭(selection-item.spec.md「唯讀」)。唯讀記號在控件上(整組唯讀由 RadioGroup 往下傳),這裡看它,不用每個使用端再說一次
+          disabled ? 'text-fg-disabled cursor-not-allowed' : 'text-foreground cursor-pointer group-has-[[data-readonly=true]]/selection-item:cursor-default',
         )}
       >
         {label}
