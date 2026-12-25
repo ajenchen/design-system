@@ -718,17 +718,34 @@ function siblingRows(message, missing = null) {
 const STYLE_NAME = /^[a-z[][\w:[\]./%#*~+-]*-[\w:[\]./%#*~+-]+$/
 const styleNames = (line) => [...new Set(line.split(/[\s'"`,(){}<>;=?&|!]+/).filter((word) => STYLE_NAME.test(word)))]
 
+/** 一行 → 那些樣式名真的設了哪些 CSS 屬性(連 hover: 這類狀態),問 Tailwind 自己的編譯器,不自己列對照表。沒裝套件 → null */
+async function loadCssReader() {
+  const sheet = await import('@tailwindcss/node').then(({ __unstable__loadDesignSystem: load }) => load(['tailwindcss', './packages/design-system/src/styles/tokens.css', './packages/design-system/src/styles/base.css'].map((path) => `@import "${path}";`).join('\n'), { base: ROOT })).catch(() => null)
+  if (!sheet) return null
+  const known = new Map()
+  return (line) => {
+    const names = [...new Set(line.match(/(?:[\w:./%#*~+&>!@-]|\[(?!['"`])[^\]\s]*\])+/g) ?? [])], fresh = names.filter((name) => !known.has(name))
+    sheet.candidatesToCss(fresh).forEach((css, index) => {
+      const state = /^(?:(?:[^:[\]]|\[[^\]]*\])+:)*/.exec(fresh[index])[0]
+      known.set(fresh[index], new Set([...(css ?? '').matchAll(/^\s+([a-z][a-z-]+): /gm)].map((hit) => state + hit[1])))
+    })
+    return names.map((name) => ({ name, sets: known.get(name) })).filter(({ sets }) => sets.size)
+  }
+}
+
 const TOP_LEVEL = /^(?:export )?(?:default )?(?:async )?(?:function|const) (\w+)/
 
 /**
- * 最可疑的同類由這裡點名,不靠寫的人自己想(拿修好的寫法去搜,壞掉的那個正好搜不到)。三種,最多 8 個檔:
+ * 最可疑的同類由這裡點名,不靠寫的人自己想(拿修好的寫法去搜,壞掉的那個正好搜不到)。四種,最多 8 個檔:
  *   同名:改到的那個函式 / 常數,別的檔自己也有一份
  *   同一組:這次加了樣式 / 屬性名 F 的那幾行,別的檔有同樣的一組(兩個以上只有三個檔以內在用的名字),卻沒有 F
  *   常一起寫:別處寫了 T 的行有六成也寫 F(兩個以上的檔),那個檔寫了 T 卻沒寫 F
- * 點不到的:別處還沒有人寫對、修法也沒有留下上面三種痕跡的 —— 所以沒點名不等於沒有(checkSiblings 會說出來)。
+ *   效果一樣、名字不同:同「常一起寫」,但 F 換成這次加的樣式真的設了的 CSS 屬性(readCss);wrap-anywhere 與 break-words 是同一個屬性。
+ *     只看全庫 40 行以內在設的屬性:display、position 這種到處都有,拿來比只會點到不相干的
+ * 點不到的:別處還沒有人寫對、修法也沒有留下上面四種痕跡的 —— 所以沒點名不等於沒有(checkSiblings 會說出來)。
  * before / after = 這次改的元件檔:路徑 → 拿掉註解的內容
  */
-function suspects(rev, before, after) {
+function suspects(rev, before, after, readCss) {
   const linesOf = (texts) => [...texts.values()].flatMap((text) => text.split('\n').map((line) => line.trim()).filter(Boolean))
   const was = new Set(linesOf(before)), now = new Set(linesOf(after)), count = (texts, name) => linesOf(texts).filter((line) => styleNames(line).includes(name)).length
   const fresh = [...now].filter((line) => !was.has(line)).map(styleNames)
@@ -767,14 +784,30 @@ function suspects(rev, before, after) {
       for (const { path, line } of spots.filter((spot) => !both.includes(spot))) name(path, line, both.length / spots.length, `寫了 ${has} 卻沒有這次加的 ${lacks}(全庫 ${spots.length} 行有 ${both.length} 行兩個一起寫)`)
     }
   }
+  const setsOf = (line) => new Set((readCss?.(line) ?? []).flatMap(({ sets }) => [...sets])), setBy = (texts, prop) => linesOf(texts).filter((line) => setsOf(line).has(prop)).length
+  const addedSets = [...new Set([...now].filter((line) => !was.has(line)).flatMap((line) => [...setsOf(line)]))].filter((prop) => setBy(after, prop) > setBy(before, prop))
+  if (addedSets.length) {
+    const lines = [...texts].flatMap(([path, all]) => (path.endsWith('.css') ? [] : maskComments(all.join('\n'), { path }).split('\n').map((text, index) => ({ path, line: index + 1, css: readCss(text), sets: setsOf(text) })))).filter(({ css }) => css.length)
+    const users = new Map()
+    for (const spot of lines) for (const { name: has, sets } of spot.css) { if (!users.has(has)) users.set(has, { sets, spots: [] }); users.get(has).spots.push(spot) }
+    for (const prop of addedSets) {
+      if (lines.filter(({ sets }) => sets.has(prop)).length > 40) continue
+      for (const [has, { sets, spots }] of users) {
+        const both = spots.filter((spot) => spot.sets.has(prop))
+        if (sets.has(prop) || new Set(both.map(({ path }) => path)).size < 2 || both.length / spots.length < 0.6) continue
+        for (const { path, line } of spots.filter((spot) => !both.includes(spot))) name(path, line, both.length / spots.length, `寫了 ${has} 卻沒有設這次加的 ${prop}(全庫 ${spots.length} 行有 ${both.length} 行兩個一起設)`)
+      }
+    }
+  }
   return [...found.values()].sort((a, b) => b.score - a.score).slice(0, 8)
 }
 
 /** sha = null → 暫存區。只看四件:有沒有那一段、有沒有看別的檔、引的那一行真的在那裡、suspects 點名的都列了;不判寫得對不對 */
-function checkSiblings(commits, say = () => {}) {
+const COMPONENT_FIX = /^(?:fix(?:\(|!|:)|修正[(\uff08:\uff1a])/i
+function checkSiblings(commits, readCss, say = () => {}) {
   const problems = []
   commits.forEach(({ sha, subject, message }, index) => {
-    if (!/^(?:fix(?:\(|!|:)|修正[(\uff08:\uff1a])/i.test(subject)) return
+    if (!COMPONENT_FIX.test(subject)) return
     if (sha && !gitResult(['show', `${sha}^:${SELF_PATH}`]).stdout.includes('SIBLING_SHAPE')) return
     const names = (args) => git([...args, '-z']).split('\0').filter(Boolean)
     const own = names(sha ? ['diff-tree', '-r', '--no-commit-id', '--name-only', '--no-renames', sha] : ['diff', '--cached', '--name-only', '--no-renames'])
@@ -800,8 +833,9 @@ function checkSiblings(commits, say = () => {}) {
     }
     if (!rows.length) why.push('修了元件,訊息沒有「同類元件:」那一段')
     else if (!elsewhere && !why.length) why.push('「同類元件:」列的都是這次自己改的檔')
-    const all = suspects(old, before, after), named = all.filter(({ path }) => !listed.has(path))
+    const all = suspects(old, before, after, readCss), named = all.filter(({ path }) => !listed.has(path))
     if (named.length) why.push(`這 ${named.length} 個檔很可能有同樣的錯,打開看過、各寫一列(真的有就這次一起修):${named.map(({ path, line, why: reason }) => `${path.replace('packages/design-system/src/', '')}:${line} ${reason}`).join('、')}`)
+    if (!readCss) say('這台還沒裝套件,這次只比名字、不比效果;CI 會兩個都比。')
     if (!all.length) say('檢查沒有點名到可疑的檔,不代表沒有:它只認得別處已經寫對、或同一段程式有兩份的。請自己看同一個規格的其他成員。')
     if (why.length) problems.push(`${sha ? sha.slice(0, 8) : ''}「${short(subject, 40)}」${why.join(';')}。${SIBLING_SHAPE}${sha ? `\n已經推上去的不改歷史:在後面的 commit 寫「同類元件(補 ${sha.slice(0, 9)}):」` : ''}`)
   })
@@ -1174,15 +1208,17 @@ async function runCommitsOnly(spec, marker) {
     : `· 標記 ${marker.slice(0, 8)} 不在 ${head} 的祖先鏈(或 repo 裡沒有它):照原區間 ${all.length} 個 commit 檢查`
   const { problems, notes, summary } = checkCommits(commits)
   return print([{ letter: 'i', title: 'prune commit 的 Prune-Items / Phase0-After', problems, detail: summary },
-    { letter: 'n', title: '修元件的 commit 寫了同類元件', problems: checkSiblings(commits) }], [markerNote, ...notes])
+    { letter: 'n', title: '修元件的 commit 寫了同類元件', problems: checkSiblings(commits, commits.some(({ subject }) => COMPONENT_FIX.test(subject)) ? await loadCssReader() : null) }], [markerNote, ...notes])
 }
 
 /** 提交當下只看 (n)。合併、還原、揀選、rebase 途中不看;--amend 只改字時暫存區沒有元件程式,自然不看 */
-function runCommitMsg(path) {
+async function runCommitMsg(path) {
   const gitDir = git(['rev-parse', '--git-dir']).trim()
   if (['MERGE_HEAD', 'REVERT_HEAD', 'CHERRY_PICK_HEAD', 'rebase-merge', 'rebase-apply'].some((name) => existsSync(resolve(process.cwd(), gitDir, name)))) return EXIT.green
   const message = readFileSync(path, 'utf8').split(/^# -+ >8 -+$/m)[0].replace(/^#.*\n?/gm, '').trim()
-  const problems = checkSiblings([{ sha: null, message, subject: message.split('\n')[0].trim() }], (note) => console.error(`ℹ️ ${note}`))
+  const subject = message.split('\n')[0].trim()
+  if (!COMPONENT_FIX.test(subject)) return EXIT.green
+  const problems = checkSiblings([{ sha: null, message, subject }], await loadCssReader(), (note) => console.error(`ℹ️ ${note}`))
   for (const problem of problems) console.error(`❌ ${problem}`)
   return problems.length ? EXIT.red : EXIT.green
 }
@@ -1222,7 +1258,7 @@ async function main(argv) {
     if (args.marker && !args['commits-only']) throw new InstrumentError('--marker 只配 --commits-only')
     if (args.limit && !args.inventory) throw new InstrumentError('--limit 只配 --inventory')
     if (args.inventory) return runInventory(args.inventory, args.limit)
-    if (args['commit-msg']) return runCommitMsg(args['commit-msg'])
+    if (args['commit-msg']) return await runCommitMsg(args['commit-msg'])
     return args['commits-only'] ? await runCommitsOnly(args['commits-only'], args.marker ?? COMMITS_ONLY_MARKER) : runFull(args)
   } catch (error) {
     if (!(error instanceof InstrumentError)) throw error

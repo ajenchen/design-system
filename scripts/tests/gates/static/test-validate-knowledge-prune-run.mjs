@@ -674,8 +674,9 @@ try {
     const BASE_CSS = `${SRC}styles/base.css`, STORY = `${SRC}components/Chip/chip.stories.tsx`, CHIP_SPEC = `${SRC}components/Chip/chip.spec.md`
     const HOOK = `${SRC}hooks/use-fit.ts`, TOKEN = `${SRC}tokens/ui-size.css`, UTILS = `${SRC}lib/utils.ts`, INLINE = `${SRC}components/InlineEdit/inline-edit.tsx`, PAIR = `${SRC}lib/pair.ts`, ONE = `${SRC}lib/one.ts`
     const was = { [RULE_FILE]: '// SIBLING_SHAPE\n', [CHIP]: "// 籤\nconst chip = 'on:bg'\n", [TABS]: "const tabs = 1\n  className: 'on:bg off:fg'\n", [LOCK]: 'export const lock = 1\n', [BASE_CSS]: '.ring { outline: 1px }\n', [STORY]: 'const a = 1\n', [CHIP_SPEC]: '# 籤\n',
-      [HOOK]: 'export const useFit = 1\n', [TOKEN]: ':root { --a: 1px }\n', [UTILS]: 'export function clampClass(n) {\n  return n\n}\n', [INLINE]: "const view = 'pre-wrap'\n", [`${SRC}components/Badge/badge.tsx`]: '// pre-wrap 只在註解裡,不算寫了\nconst badge = 1\n', [PAIR]: "export const pair = 'clamp-1 clamp-2'\n", [ONE]: "export const one = 'clamp-1'\n",
-      [`${SRC}components/Textarea/textarea.tsx`]: "const a = 'pre-wrap break-words'\n", [`${SRC}components/LinkInput/link-input.tsx`]: "const b = 'pre-wrap break-words'\n",
+      [HOOK]: 'export const useFit = 1\n', [TOKEN]: ':root { --a: 1px }\n', [UTILS]: 'export function clampClass(n) {\n  return n\n}\n', [INLINE]: "const view = 'whitespace-pre-wrap'\n", [`${SRC}components/Badge/badge.tsx`]: '// whitespace-pre-wrap 只在註解裡,不算寫了\nconst badge = 1\n', [PAIR]: "export const pair = 'clamp-1 clamp-2'\n", [ONE]: "export const one = 'clamp-1'\n",
+      [`${SRC}components/Textarea/textarea.tsx`]: "const a = 'whitespace-pre-wrap break-words'\n", [`${SRC}components/LinkInput/link-input.tsx`]: "const b = 'whitespace-pre-wrap break-words'\n",
+      [`${SRC}components/Avatar/avatar.tsx`]: `${"const a = 'grid gap-1'\n".repeat(21)}`, [`${SRC}components/Badge/badge-row.tsx`]: `${"const b = 'grid gap-1'\n".repeat(20)}const c = 'gap-1'\n`,
       [`${SRC}components/Menu/menu.tsx`]: "function clampClass(n) {\n  return n > 1 ? 'clamp-1' : 'clamp-2'\n}\n" }
     const fixed = { [CHIP]: "// 籤\nconst chip = 'on:bg off:fg'\n" }, FIX = 'fix(chip): 選中又停用看得出來'
     const ROW = `- Tabs — 選中又停用 — 沒有同樣的錯 — ${TABS}:2「className: 'on:bg off:fg'」`, OWN = `- Chip — 選中又停用 — 有同樣的錯 — ${CHIP}:2「const chip」`
@@ -705,13 +706,16 @@ try {
     commitMsg('標題下面空一行再列', fixed, withRows('', ROW), 0)
     commitMsg('改 hook 也算', { [HOOK]: 'export const useFit = 2\n' }, 'fix(fit): 量得到\n', 1, ['沒有「同類元件:」那一段'])
     commitMsg('改 token 樣式也算', { [TOKEN]: ':root { --a: 2px }\n' }, 'fix(token): 大一號\n', 1, ['沒有「同類元件:」那一段'])
-    // 最可疑的由檢查點名。was 裡:Textarea 與 LinkInput 寫 pre-wrap 的那行都有 break-words、InlineEdit 沒有;Menu 自己也有一份 clampClass
-    const WRAP = { [CHIP]: "// 籤\nconst chip = 'on:bg break-words'\n" }, asInline = (state) => `- InlineEdit — 長網址 — ${state} — inline-edit.tsx:1「pre-wrap」`
-    commitMsg('沒寫那一段,連點名的一起印', WRAP, `${FIX}\n`, 1, ['沒有「同類元件:」那一段', 'components/InlineEdit/inline-edit.tsx:1 寫了 pre-wrap 卻沒有這次加的 break-words(全庫 3 行有 2 行兩個一起寫)'])
-    commitMsg('只列了好的,漏了點名的', WRAP, withRows(ROW), 1, ['這 1 個檔很可能有同樣的錯', 'inline-edit.tsx:1 寫了 pre-wrap'])
-    commitMsg('寫「沒有同類」也要列點名的', WRAP, withRows('- 沒有同類 — 搜 break-words 都有'), 1, ['inline-edit.tsx:1 寫了 pre-wrap'])
+    // 最可疑的由檢查點名。was 裡:Textarea 與 LinkInput 寫 whitespace-pre-wrap 的那行都有 break-words、InlineEdit 沒有;Menu 自己也有一份 clampClass
+    const WRAP = { [CHIP]: "// 籤\nconst chip = 'on:bg break-words'\n" }, asInline = (state) => `- InlineEdit — 長網址 — ${state} — inline-edit.tsx:1「whitespace-pre-wrap」`
+    commitMsg('沒寫那一段,連點名的一起印', WRAP, `${FIX}\n`, 1, ['沒有「同類元件:」那一段', 'components/InlineEdit/inline-edit.tsx:1 寫了 whitespace-pre-wrap 卻沒有這次加的 break-words(全庫 3 行有 2 行兩個一起寫)'])
+    commitMsg('只列了好的,漏了點名的', WRAP, withRows(ROW), 1, ['這 1 個檔很可能有同樣的錯', 'inline-edit.tsx:1 寫了 whitespace-pre-wrap'])
+    commitMsg('寫「沒有同類」也要列點名的', WRAP, withRows('- 沒有同類 — 搜 break-words 都有'), 1, ['inline-edit.tsx:1 寫了 whitespace-pre-wrap'])
     commitMsg('點名的列了', WRAP, withRows(asInline('沒有同樣的錯')), 0)
-    commitMsg('點名的這次一起修了', { ...WRAP, [INLINE]: "const view = 'pre-wrap break-words'\n" }, withRows(ROW), 0)
+    commitMsg('點名的這次一起修了', { ...WRAP, [INLINE]: "const view = 'whitespace-pre-wrap break-words'\n" }, withRows(ROW), 0)
+    for (const same of ['wrap-anywhere', '[overflow-wrap:anywhere]', 'wrap-break-word']) commitMsg(`換一個效果一樣的寫法照樣點到(${same})`, { [CHIP]: `// 籤\nconst chip = 'on:bg ${same}'\n` }, withRows(ROW), 1, ['inline-edit.tsx:1 寫了 whitespace-pre-wrap 卻沒有設這次加的 overflow-wrap(全庫 3 行有 2 行兩個一起設)'])
+    commitMsg('滑過才有的不算同一個', { [CHIP]: "// 籤\nconst chip = 'on:bg hover:wrap-anywhere'\n" }, withRows(ROW), 0, ['沒有點名到可疑的檔'])
+    commitMsg('到處都在設的屬性不拿來比', { [CHIP]: "// 籤\nconst chip = 'on:bg inline-flex'\n" }, withRows(ROW), 0, ['沒有點名到可疑的檔'])
     commitMsg('改到的函式別的檔也有一份', { [UTILS]: was[UTILS].replace('return n', 'return n + 1') }, withRows(ROW), 1, ['components/Menu/menu.tsx:1 自己也有一份 clampClass'])
     commitMsg('同一組名字,別的檔少了這次加的', { [PAIR]: "export const pair = 'clamp-1 clamp-2 z-[3]'\n" }, withRows(ROW), 1, ['components/Menu/menu.tsx:2 寫了 clamp-1 卻沒有這次加的 z-[3]'])
     commitMsg('只有一個名字一樣不點名,並說清楚沒點名不代表沒有', { [ONE]: "export const one = 'clamp-1 z-[3]'\n" }, withRows(ROW), 0, ['沒有點名到可疑的檔,不代表沒有'])
