@@ -19,9 +19,11 @@ import {
   X,
 } from 'lucide-react'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
+import { Field, FieldLabel, FieldError, FieldGroup, useFormValidation } from '@/design-system/components/Field/field'
+import { Input } from '@/design-system/components/Input/input'
+import { Select } from '@/design-system/components/Select/select'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
-import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider, ButtonGroup } from '@/design-system/components/Button/button-group'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
@@ -198,12 +200,67 @@ const WithTabsDemo = () => (
   </Closable>
 )
 
+const VISIBILITY_OPTIONS = [
+  { value: 'team', label: '團隊成員' },
+  { value: 'company', label: '全公司' },
+  { value: 'invited', label: '受邀的人' },
+]
+
+// 編輯專案:標題帶專案名稱,名稱長過對話框 → 看得到單行截斷與「滑過看全文」。寫法同 Dialog 展示「表單」(footer 送出、成功後 Toast 再關、打開時 reset);
+// 更新既有資料 → intent 'update',沒改時「儲存」停用(form-validation.spec.md「Submit Button 狀態」)。每一欄都是單行 → height="hug"
+function EditProjectDialog() {
+  const [open, setOpen] = React.useState(false)
+  const [savedName, setSavedName] = React.useState('Acme 品牌改版專案：官網、行銷素材與元件庫第二季同步上線')
+  const form = useFormValidation({
+    intent: 'update',
+    initialValues: { name: savedName, visibility: 'team' },
+    validate: { name: (v) => (String(v).trim() ? undefined : '專案名稱必填') },
+    onSubmit: ({ name }) => {
+      setSavedName(name.trim())
+      toast({ variant: 'success', title: '專案已更新' })
+      setOpen(false)
+    },
+  })
+  return (
+    <Dialog open={open} onOpenChange={(next) => { if (next) form.reset(); setOpen(next) }}>
+      <DialogTrigger asChild>
+        <Button variant="tertiary">編輯專案</Button>
+      </DialogTrigger>
+      <DialogContent height="hug">
+        <DialogHeader>
+          <DialogTitle>{`編輯 ${savedName}`}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <FieldGroup>
+            <Field required invalid={!!form.errors.name}>
+              <FieldLabel>專案名稱</FieldLabel>
+              <Input {...form.getInputProps('name')} />
+              <FieldError>{form.errors.name}</FieldError>
+            </Field>
+            <Field>
+              <FieldLabel>可見範圍</FieldLabel>
+              <Select options={VISIBILITY_OPTIONS} {...form.getInputProps('visibility')} />
+            </Field>
+          </FieldGroup>
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="tertiary">取消</Button>
+          </DialogClose>
+          <Button variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>儲存</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 // 檔案的第一則不能是測試專用:文件頁沿用第一則的標籤,會整頁從側欄消失 → 總覽排最前面
 // 總覽:頁首帶分頁、浮層標題列,與 leadingRail 槽位該去哪裡看。leadingRail 專為「跟 sidebar 收合 icon 對齊」而生(寬 = sidebar 收合寬),
 // 只在有 sidebar 時有意義 → 示範在 AppShell 主標頭佈局(leadingRail = <SidebarTrigger />),不在此孤立展示
 // (2026-06-08 per user:孤立 demo 會誤導成通用 slot,且 icon 易被亂換)。
 export const Overview = () => (
-  // 教學框 = 共用教學頁元件(2026-10-20 T7 甲 / T8)
+  <>
+  {/* 教學框 = 共用教學頁元件(2026-10-20 T7 甲 / T8) */}
   <TutorialPage>
     <TutorialRule
       title="標題一列、分頁一列"
@@ -216,23 +273,7 @@ export const Overview = () => (
       title="浮層標題列"
       note="打開對話框，標題維持單行，放不下時可滑過看全文。右側的關閉按鈕保持可見。"
     >
-      <Dialog>
-        <DialogTrigger asChild>
-          <Button variant="tertiary">查看專案資訊</Button>
-        </DialogTrigger>
-        {/* 只讀兩項、開著時高度不變 → hug;標題長過對話框才看得到「滑過看全文」 */}
-        <DialogContent height="hug">
-          <DialogHeader>
-            <DialogTitle>Acme 品牌改版專案：官網、行銷素材與元件庫第二季同步上線</DialogTitle>
-          </DialogHeader>
-          <DialogBody>
-            <DescriptionList cols={1}>
-              <DescriptionItem label="專案名稱">Acme 品牌改版專案</DescriptionItem>
-              <DescriptionItem label="可見範圍">團隊成員（12 人）</DescriptionItem>
-            </DescriptionList>
-          </DialogBody>
-        </DialogContent>
-      </Dialog>
+      <EditProjectDialog />
     </TriggerRule>
     <TutorialRule
       title="側欄收起後仍要對齊"
@@ -245,6 +286,9 @@ export const Overview = () => (
       }
     />
   </TutorialPage>
+  {/* 儲存成功的 Toast:每個獨立 story root 掛一個(toast.spec.md) */}
+  <Toaster />
+  </>
 )
 Overview.parameters = {
   docs: { description: { story: '頁首帶分頁時怎麼排、浮層標題列的結構，與側欄開關的對齊方式。' } },
