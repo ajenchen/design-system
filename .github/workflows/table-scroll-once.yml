@@ -1,0 +1,82 @@
+# 只跑一次的量測(0.1.0-beta.168,BL-905):同一台 GitHub 機器上,把兩個版本的表格快捲內容延遲交錯量,分清楚是機器慢還是版本變慢。
+# 只放在推送它的那條旁邊分支上,不進最後版本、不是必過檢查。量具就是 scripts/gates/browser/data-table-scroll-perception.mjs(只量不判)。
+name: Table scroll(one-off)
+
+on:
+  push:
+    branches: [claude/funny-shannon-dh0ko6]
+    paths:
+      - .github/workflows/table-scroll-once.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: table-scroll-once-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.label }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        include:
+          - { label: now, sha: 120ba92cdbc2b1743285267b64dd6798faf2d374 }
+          - { label: prev, sha: eea9998cade933944cefad7bf2ffc07af7f3da70 }
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm run --silent setup:dependencies
+      - run: npm run build:lib
+      - run: npm run build-storybook
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: storybook-${{ matrix.label }}
+          path: storybook-static
+          if-no-files-found: error
+          retention-days: 3
+
+  measure:
+    name: Measure (${{ matrix.n }})
+    needs: [build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          ref: 120ba92cdbc2b1743285267b64dd6798faf2d374
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm run --silent setup:dependencies
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: storybook-now, path: sb-now }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: storybook-prev, path: sb-prev }
+      - run: npx --no-install playwright install chromium
+      - name: Measure, taking turns
+        run: |
+          end=$(( $(date +%s) + 11 * 60 )); i=0
+          grep -m1 'model name' /proc/cpuinfo
+          while [ "$(date +%s)" -lt "$end" ]; do
+            i=$((i + 1))
+            if [ $((i % 2)) = 1 ]; then order="now prev"; else order="prev now"; fi
+            for v in $order; do
+              DT_PERCEPTION_ATTEMPT=1 DT_PERCEPTION_RUN=$v-$i node scripts/gates/browser/data-table-scroll-perception.mjs --static=sb-$v --dpr=1 --peak=4500 --assert=off --out=tmp/m-$v > log.txt 2>&1 || true
+              node -e 'const s=JSON.parse(require("fs").readFileSync("tmp/m-"+process.argv[1]+"/attempt-1/summary.json","utf8"));console.log("ROW",process.argv[1],process.argv[2],s.run===process.argv[1]+"-"+process.argv[2]?"ok":"stale",s.stalled?"stalled":"valid",s.maxScrollEventJumpPx,s.pixelLatencyMs.p95,s.pixelLatencyMs.max,s.captureCoverageValid)' "$v" "$i" || tail -5 log.txt
+            done
+          done
