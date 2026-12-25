@@ -796,7 +796,7 @@ const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
         <ChromeHeader tabsSlot={tabsSlot}>
           <AppShellAsideHeaderContent title={title} actions={actions} onClose={() => setAsideOpen(false)} panelMinWidth={range.min} titleMinWidth={titleMinWidth} />
         </ChromeHeader>
-        <ScrollArea className="flex-1 min-h-0" data-app-shell-aside-body="">
+        <ScrollArea className="flex-1 min-h-0" data-app-shell-aside-body="" data-scroll-ground="">
           {children}
         </ScrollArea>{hasSlotContent(footer) && <div data-app-shell-aside-footer="" className="shrink-0">{footer}</div>}{/* 底部區:捲動區之外、不捲(BL-147) */}
       </aside>

@@ -2,6 +2,7 @@ import * as React from 'react'
 import * as ScrollAreaPrimitive from '@radix-ui/react-scroll-area'
 import { cn } from '@/lib/utils'
 import { useCornerNotch } from '@/design-system/lib/corner-notch'
+import { useScrollGround } from './use-scroll-ground'
 
 /**
  * ScrollArea — 自訂樣式的捲動區(Radix ScrollArea primitive 包裝)
@@ -65,7 +66,9 @@ const ScrollArea = React.forwardRef<
   const named = !ownRole && !!(ariaLabel || ariaLabelledby)
   // 不傳 viewportTabIndex、或有名稱時才量(量的是 viewport 本身捲不捲得動);其餘照傳的值,不掛觀察器
   const [viewport, setViewport] = React.useState<HTMLDivElement | null>(null)
+  useRoundedRoot(viewport)
   useCornerNotch(viewport)
+  useScrollGround(viewport, 'data-scroll-ground' in props)
   const overflows = useViewportOverflows(viewportTabIndex === undefined || named ? viewport : null)
   const tabIndex = viewportTabIndex === undefined ? (overflows ? 0 : undefined) : (viewportTabIndex ?? undefined)
   const names = { 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby }
@@ -74,8 +77,8 @@ const ScrollArea = React.forwardRef<
     ref={ref}
     data-corner-frame=""
     className={cn(
-      // 圓角不由這一層裁(BL-907):捲動內容自己切角,開始捲才不用等主執行緒(styles/base.css「圓角外框裡的捲動內容自己切角」)
-      'relative flex flex-col min-h-0 min-w-0 overflow-hidden corner-notch:overflow-visible',
+      // 自己有圓角時(`data-rounded`)不裁(BL-907):捲動內容自己切角,開始捲才不用等主執行緒(styles/base.css「圓角外框裡的捲動內容自己切角」)
+      'relative flex flex-col overflow-hidden corner-notch:data-[rounded]:overflow-visible corner-notch:data-[rounded]:min-h-0 corner-notch:data-[rounded]:min-w-0',
       // 焦點框圖層(2026-12-16,BL-510;focus-canonical.md「框怎麼畫」捲動區列):Viewport 聚焦時,在 Root 上與 Viewport 同形同大、
       // 疊在捲動內容上面的 ::after 再畫一次 `focus-ring-inset`。框只畫在 Viewport 自己身上時,貼邊的內容(有定位的格、溢出的字、
       // 被瀏覽器提成獨立圖層的捲動內容)都畫在它上面,框缺一段;這一層 z 20(局部列的上限,同值時後畫的在上)恆在內容上面。
@@ -151,6 +154,19 @@ function useViewportOverflows(viewport: HTMLElement | null) {
     return () => observer.disconnect()
   }, [viewport])
   return overflows
+}
+
+/** Root 自己有沒有圓角(使用端用 className 給的)。跟切角一樣等 ResizeObserver 的回呼再讀,不在掛載當下同步讀;class 換了也重看。 */
+function useRoundedRoot(viewport: HTMLElement | null) {
+  React.useLayoutEffect(() => {
+    const root = viewport?.parentElement
+    if (!root || typeof ResizeObserver === 'undefined') return
+    const sync = () => root.toggleAttribute('data-rounded', getComputedStyle(root).borderRadius !== '0px')
+    const size = new ResizeObserver(sync), look = new MutationObserver(sync)
+    size.observe(root)
+    look.observe(root, { attributeFilter: ['class', 'style'] })
+    return () => { size.disconnect(); look.disconnect() }
+  }, [viewport])
 }
 
 const ScrollBar = React.forwardRef<

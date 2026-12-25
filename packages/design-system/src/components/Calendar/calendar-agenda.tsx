@@ -67,7 +67,7 @@ export function AgendaView({ gridRef, days, events, locale, labels, listName, fr
       data-corner-frame={framed ? '' : undefined}
       data-calendar-view="agenda"
     >
-      <ScrollArea fillX viewportTabIndex={null} className={cn('min-h-0', !framed && 'flex-1')}>
+      <ScrollArea fillX viewportTabIndex={null} data-scroll-ground="" className={cn('min-h-0', !framed && 'flex-1')}>
         {dayRows.length === 0 ? (
           // 整段沒有事件【Q11(定)】
           <p className="p-[var(--layout-space-loose)] text-body text-fg-secondary">{labels.agendaEmpty}</p>

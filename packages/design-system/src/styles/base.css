@@ -284,6 +284,14 @@
   }
 }
 
+/* 浮層裡的捲動區自己一層(2026-12-25,BL-907)
+   為什麼:1.5 倍以下的螢幕,瀏覽器不給透明底的捲動區自己一層,每捲一格都要主執行緒重畫,頁面忙多久就等多久。
+   浮層裡的字本來就不是次像素的,自己一層不會改到字。頁面上的捲動區相反(字會變灰階),改成墊同色的實底:
+   components/ScrollArea/use-scroll-ground.ts。1.5 倍以上本來就自己一層,這條沒有作用。 */
+:is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) [data-radix-scroll-area-viewport] {
+  will-change: scroll-position;
+}
+
 /* 焦點框(填色元素上的內描邊)—— 第三種幾何,只給**底色就是主色**的元素(DateGrid 的選中日 / 區間端點、SplitButton 主色樣式的兩半)。
  *
  * SSOT:`ds-canonical/references/focus-canonical.md`「問題二」→「填色元素上的內描邊」(2026-09-23 user 拍板)。

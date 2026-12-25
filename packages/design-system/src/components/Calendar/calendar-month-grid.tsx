@@ -112,6 +112,8 @@ export function CalendarMonthGrid({
         // 滑鼠進格那一天:同樣委派在格陣上(見 ./calendar-month-keyboard.ts「滑鼠進格那一天」)。
         onPointerDown={handleGridPointerDown}
       >
+        {/* 直角裁切:同 calendar-time-grid.tsx */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {/* 星期列:不畫底色、字 text-fg-secondary text-body font-medium、置中、不畫直線、底線保留(calendar.spec.md「Cell 規則」星期列條
             【WEEKDAY-HEAD-PLAIN(定)】,2026-11-29 user「圖可以」;取代 bg-muted 灰底【總帳更正 #9】與 text-foreground【P6、總帳更正 #6】)。
             內距【AI 推導】:左右 = 格子內距、上下讓列高 = 4 + 列高單位 24 + 4 = 32
@@ -142,14 +144,21 @@ export function CalendarMonthGrid({
 
         {/* 週列:每一週等高(calendar.spec.md「每一週等高」【C3】),列 = minmax(格最小高, 1fr) —— 平分格陣高度、不被內容撐高;
             容器比「週數 × 格最小高」還矮時在 ScrollArea 裡捲,工具列與星期列不捲【AI 推導】。
-            fillX + fillY(scroll-area.tsx):內層滿寬、至少撐滿可視高,週列被拉到同高才平分得到;週列比可視高還高時內層跟著長高 ——
-            內層要包得住全部內容,圓角外框的切角才對得上(styles/base.css「圓角外框裡的捲動內容自己切角」)。容器高度不確定時(外層沒給高)
-            照內容排開、不捲。2026-11-25 前格陣直接 flex-1、列高 auto(被內容撐高,稽核 D7),
+            fillX:Radix Viewport 內層 display:table 改 block(scroll-area.tsx fillX);內層再給 h-full,週列的 h-full 才有確定高度可分
+            (Root className 選到 Radix 的內層,同 sidebar.tsx 從 Root 選 Radix 捲軸的寫法)。內層同時至少「週數 × 格最小高」:要包得住全部週列,
+            圓角外框的切角才對得上(styles/base.css「圓角外框裡的捲動內容自己切角」)。容器高度不確定時(外層沒給高)
+            h-full 退成 auto,週列照內容排開、不捲。2026-11-25 前格陣直接 flex-1、列高 auto(被內容撐高,稽核 D7),
             根節點 overflow-hidden 把下面的週裁掉、沒有捲軸(稽核 D8)。 */}
-        <ScrollArea fillX fillY viewportTabIndex={null} className="flex-1 min-h-0">
+        <ScrollArea
+          fillX
+          viewportTabIndex={null}
+          data-scroll-ground=""
+          className="flex-1 min-h-0 [&>[data-radix-scroll-area-viewport]>div]:h-full [&>[data-radix-scroll-area-viewport]>div]:min-h-[var(--calendar-weeks-min-h)]"
+          style={{ '--calendar-weeks-min-h': `calc(${weekCount} * var(--calendar-cell-min-h))` } as React.CSSProperties}
+        >
           <div
             ref={weeksGridRef}
-            className="grid text-body"
+            className="grid h-full text-body"
             style={{ gridTemplateColumns, gridTemplateRows: `repeat(${weekCount}, minmax(var(--calendar-cell-min-h), 1fr))` }}
           >
             {/* WAI-ARIA grid 要求 row > gridcell 階層:每一週包成 role="row"(display:contents 保 CSS grid 佈局) */}
@@ -448,6 +457,7 @@ export function CalendarMonthGrid({
             })}
           </div>
         </ScrollArea>
+        </div>
       </div>
   )
 }

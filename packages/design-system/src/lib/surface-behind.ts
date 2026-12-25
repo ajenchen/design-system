@@ -1,0 +1,76 @@
+/** 一塊東西底下看起來是什麼顏色:往外找到第一層不透明的底,把中間半透明的疊上去。表格的實底與捲動區的實底共用(2026-12-25 由 use-table-underlay.ts 搬出來)。 */
+
+const STATE_EVENTS = ['pointerenter', 'pointerleave', 'focusin', 'focusout', 'transitionend'] as const
+/** 計算後的顏色字串帶不帶透明度(CSSOM 序列化:不透明一律寫成沒有斜線的形式,`rgba(` 只用在半透明) */
+export const translucent = (color: string) => /^rgba|\//.test(color)
+
+/** 由下往上疊幾層顏色,回傳疊出來的不透明色;瀏覽器不給畫布時回 null */
+export function flatten(layers: string[]): string | null {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 1
+  const pen = canvas.getContext('2d', { willReadFrequently: true })
+  if (!pen) return null
+  for (const color of layers) {
+    pen.fillStyle = color
+    pen.fillRect(0, 0, 1, 1)
+  }
+  const [r, g, b] = pen.getImageData(0, 0, 1, 1).data
+  return `rgb(${r} ${g} ${b})`
+}
+
+/** 從 `start` 往外,到第一層不透明的底為止,由下往上列出每一層底色;`image` = 中間有漸層或圖片,沒有單一顏色 */
+export function layersBehind(start: Element | null): { colors: string[]; image: boolean } {
+  const colors: string[] = []
+  let image = false
+  for (let el = start; el && !image; el = el.parentElement) {
+    const { backgroundColor: color, backgroundImage } = getComputedStyle(el)
+    image = backgroundImage !== 'none'
+    if (color === 'rgba(0, 0, 0, 0)') continue
+    colors.unshift(color)
+    if (!translucent(color)) break
+  }
+  return { colors, image }
+}
+
+/** `root` 自己或外面任何一層的底色可能變了就叫 `sync`(可以叫很多次,由 `sync` 自己比有沒有變)。回傳收拾用的函式。 */
+export function watchSurfaces(root: Element, sync: () => void): () => void {
+  // 外面每一層的屬性(class、style、data-theme、狀態屬性)變了就重看
+  const observer = new MutationObserver(sync)
+  observer.observe(root, { attributeFilter: ['class', 'style'] })
+  // 產品的外觀也可能跟著斷點(`max-md:border-x-0`)、滑過或聚焦(`hover:border-error`)換,class 不變。等到下一格畫面之前再讀,那時狀態已經定了。
+  // 捲動不改根節點的大小,不會進來。
+  let look = 0
+  const lookAgain = () => { look ||= requestAnimationFrame(() => { look = 0; sync() }) }
+  const size = new ResizeObserver(lookAgain)
+  size.observe(root)
+  window.addEventListener('resize', lookAgain)
+  for (const type of STATE_EVENTS) root.addEventListener(type, lookAgain)
+  const outer: Element[] = []
+  for (let el = root.parentElement; el; el = el.parentElement) {
+    outer.push(el)
+    observer.observe(el, { attributes: true })
+  }
+  // 外面有任何一層的底色在漸變,每一格重看一次,全部走完才停(只在走完時看,漸變期間表格會停在舊顏色:亮換暗時整張表一片白)。
+  // 停不停看瀏覽器當下還有沒有在走的漸變,不數事件:幾層一起變、同一層中途改去別的顏色,事件的先後都不影響。平常不跑。
+  const fading = (el: Element) => el.getAnimations().some((a) => a.playState === 'running' && 'transitionProperty' in a && a.transitionProperty === 'background-color')
+  let frame = 0
+  const follow = () => {
+    sync()
+    frame = outer.some(fading) ? requestAnimationFrame(follow) : 0
+  }
+  const onFade = (e: TransitionEvent) => {
+    if (!frame && e.propertyName === 'background-color' && outer.includes(e.target as Element)) follow()
+  }
+  document.addEventListener('transitionrun', onFade)
+  document.addEventListener('transitionend', onFade)
+  return () => {
+    observer.disconnect()
+    cancelAnimationFrame(frame)
+    cancelAnimationFrame(look)
+    size.disconnect()
+    window.removeEventListener('resize', lookAgain)
+    for (const type of STATE_EVENTS) root.removeEventListener(type, lookAgain)
+    document.removeEventListener('transitionrun', onFade)
+    document.removeEventListener('transitionend', onFade)
+  }
+}
