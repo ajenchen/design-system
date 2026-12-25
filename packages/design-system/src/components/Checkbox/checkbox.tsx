@@ -273,7 +273,7 @@ const Checkbox = React.forwardRef<
           )}
         >
           <BooleanValueIcon checked={resolvedChecked} size={boxSize} />
-          {resolvedChecked === true && <ReadonlyFormValue mode="readonly" name={name} form={form} value={String(value ?? 'on')} />}
+          {resolvedChecked === true && <ReadonlyFormValue mode="readonly" disabled={effectiveDisabled} name={name} form={form} value={String(value ?? 'on')} />}
         </div>
       )
     }

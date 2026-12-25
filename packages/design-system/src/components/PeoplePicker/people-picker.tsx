@@ -245,8 +245,10 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   const personKey = (p: PersonValue) => (typeof p === 'string' ? p : p.name)
   const findKnownPerson = useKnownOptions([people, suggestions], personKey)
   const findKnownById = useKnownOptions([people, suggestions], (p) => resolvePerson(p).id ?? '') // 同名的人各記各的
+  const submitsReadonly = resolvedMode === 'readonly' && !disabled && !isMulti && !!name
   const directory = React.useMemo(() => {
-    if (resolvedMode !== 'edit') return indexPeople([]) // 只有編輯態要對照名單,檢視 / 唯讀直接畫值
+    // 檢視 / 唯讀直接畫值,不用對照名單;唯讀的單選要隨表單送值時照編輯態對(名單有同名的人時送的是編號)
+    if (resolvedMode !== 'edit' && !submitsReadonly) return indexPeople([])
     const base = suggestions?.length ? [...people, ...suggestions] : people
     // 已選但不在名錄裡的人(遠端搜尋關閉後結果被清掉):從「看過的人」補回,名字不同時照值(`mergeSamePerson`);先比編號、沒有才比名字,記得的是另一位時只用值自己帶的
     const selected = Array.isArray(value) ? value : value ? [value] : []
@@ -257,7 +259,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         return known && isSamePerson(known, v) ? mergeSamePerson(v, known) : v
       })
     return indexPeople(base, missing, selected)
-  }, [resolvedMode, people, suggestions, value, findKnownPerson, findKnownById])
+  }, [resolvedMode, submitsReadonly, people, suggestions, value, findKnownPerson, findKnownById])
   const toOption = (p: PersonValue) => personToSelectOption(p, directory.keyOf(p))
   const optionFilter: SelectMenuFilterOption = typeof filterOption === 'function' ? (opt, search) => filterOption(directory.listedOf(opt.value), search) : filterOption
 
@@ -419,7 +421,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
               : <PersonDisplay value={value as PersonValue} size={size} disabled={resolvedMode === 'disabled'} />}
         </span>
         {/* 只有單選可以改時送得出值(背後是 Select);多選的 `name` 只用來定位錯誤欄位 */}
-        {!isMulti && <ReadonlyFormValue mode={resolvedMode} name={name} value={selectedKeys[0] ?? ''} />}
+        {!isMulti && <ReadonlyFormValue mode={resolvedMode} disabled={disabled} name={name} value={selectedKeys[0] ?? ''} />}
         {/* 2026-06-26 類型身份 indicator:edit 顯示 / readonly 不顯示 / disabled 保留(fg-disabled,對齊原生 <select disabled>);naked cell 依 showDisplayEndIcon */}
         {(resolvedVariant === 'naked' ? showDisplayEndIcon : resolvedMode === 'disabled') && (
           <ItemSuffix className="pointer-events-none">

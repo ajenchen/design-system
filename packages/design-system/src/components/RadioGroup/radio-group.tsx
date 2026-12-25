@@ -7,7 +7,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 import type { FieldMode, FieldVariant } from "@/design-system/components/Field/field-types"
 import { useFieldContext, useResolvedFieldMode, useResolvedFieldDisabled, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
-import { ItemTextWhenSelected, SelectedItemText, useShowsSelectedText } from "@/design-system/components/SelectionControl/selected-item-text"
+import { ReportSelectedItemText, SelectedItemText, useShowsSelectedText } from "@/design-system/components/SelectionControl/selected-item-text"
 import { SelectionItem, selectionItemStyles, selectionGroupLayoutClass } from "@/design-system/components/SelectionControl/selection-item"
 import { RowAvatarScope, type RowTextKind } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import type { LucideIcon } from "lucide-react"
@@ -88,6 +88,7 @@ const RadioGroup = React.forwardRef<
 >(({ className, mode, variant: _chrome, value, defaultValue, onValueChange, children, ...props }, ref) => {
   // 2026-06-08 SSOT cascade:resolvedMode 經 resolver hook 讀 fieldCtx(原 root 完全不讀 → <Field disabled>/<Field mode> 失效)
   const resolvedMode = useResolvedFieldMode({ mode, disabled: (props as { disabled?: boolean }).disabled })
+  const resolvedDisabled = useResolvedFieldDisabled((props as { disabled?: boolean }).disabled)
   const emptyDisplay = useFieldEmptyDisplay()
   const fieldCtx = useFieldContext()
   // readonly 灰框 size:走 SSOT resolver(RadioGroup 無 size prop → ctx > 'md')
@@ -201,7 +202,7 @@ const RadioGroup = React.forwardRef<
         {selectedValue
           ? <span className="text-foreground">{selectedLabel ?? <SelectedItemText selected={selectedValue}>{children}</SelectedItemText>}</span>
           : <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>}
-        {selectedValue && <ReadonlyFormValue mode="readonly" name={name} value={selectedValue} />}
+        {selectedValue && <ReadonlyFormValue mode="readonly" disabled={resolvedDisabled} name={name} value={selectedValue} />}
       </div>
     )
   }
@@ -416,7 +417,7 @@ const RadioGroupItem = React.forwardRef<
       </RadioGroupPrimitive.Item>
     )
 
-    if (showsSelectedText) return <ItemTextWhenSelected value={props.value} text={label} />
+    if (showsSelectedText) return <ReportSelectedItemText value={props.value} text={label} />
 
     // 無 label → 只渲染 radio 本體
     if (!hasSlotContent(label)) return rootEl

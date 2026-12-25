@@ -636,10 +636,10 @@ export function readonlyFieldAria(
 
 /**
  * 唯讀的值照舊隨原生表單送出(field-controls.spec.md「Mode — 表單三態」原生表單送出那一段):唯讀時控件換成一塊文字,原本的 input 不在了,這裡補一個看不見的。
- * 沒給 `name` 就不放。勾選與開關沒勾、單選沒選時由呼叫端不放,跟可以改時一樣。
+ * 沒給 `name`、或同時停用(明寫 mode="readonly" 又停用時畫面照唯讀)就不放。勾選與開關沒勾、單選沒選時由呼叫端不放,跟可以改時一樣。
  */
-export function ReadonlyFormValue({ mode, name, form, value }: { mode: string | undefined; name?: string; form?: string; value: string }) {
-  return mode === 'readonly' && name ? <input type="hidden" name={name} form={form} value={value} /> : null
+export function ReadonlyFormValue({ mode, disabled, name, form, value }: { mode: string | undefined; disabled: boolean; name?: string; form?: string; value: string }) {
+  return mode === 'readonly' && !disabled && name ? <input type="hidden" name={name} form={form} value={value} /> : null
 }
 
 // ── Empty Value Display ─────────────────────────────────────────────────────

@@ -25,8 +25,8 @@
 //         (1b) 同一種違規寫在 'image/*' 與網址字串後面,閘也必須照樣指名 Badge(BL-817 同族);
 //         (10) 2026-12-22:FileUpload 改回只看自己的 disabled / 觸發元件不接 Field,閘必須 exit 1 且指名 FileUpload 那幾格
 //         (11) 2026-12-24:浮層邊界不清掉組給的排法 / Field 不看組給的排法,閘必須 exit 1 且指名 orientation:overlayInside / orientation:group
-//         (12) 2026-12-24:滑桿唯讀時不放隱形 input / 區間的名稱少了 [],閘必須 exit 1 且指名 submit: 那幾格;分段選擇不讓選項自己畫字,指名 text:segmentedWrapped
-//         (13) 2026-12-25:唯讀時不補隱形 input,閘必須 exit 1 且指名勾選那一格;單選不讓選項自己畫字,指名 text:radioWrapped
+//         (12) 2026-12-24:滑桿唯讀時不放隱形 input / 區間的名稱少了 [],閘必須 exit 1 且指名 submit: 那幾格
+//         (13) 2026-12-25:唯讀時不補隱形 input,閘必須 exit 1 且指名勾選那一格;明寫唯讀又停用照送、同名的人送姓名,各自指名那一格
 //         (14) 2026-12-25:內層的組不沿用外層寫死的標籤欄寬 / 浮層邊界不清掉它,閘必須 exit 1 且指名 labelWidth:nestedGroup / labelWidth:overlayInside
 //   紅: 現況就紅(repo 已有真違規)、任一注入後閘仍 exit 0 或沒指名該指名的格(偵測失效)、突變錨點沒命中剛好一次、或還原後不綠
 //       → 印出是哪一步並 exit 1
@@ -143,10 +143,10 @@ const sizeMutants = [
   // 2026-12-24:只顯示值的滑桿照舊隨原生表單送出
   { file: 'packages/design-system/src/components/Slider/slider.tsx', find: "text={<>{currentValue.join(' – ')}{formInputs}</>}", replace: "text={currentValue.join(' – ')}", named: 'submit:sliderReadonly: 期望「progress=30」,實際「」', what: '滑桿唯讀時不放隱形 input' },
   { file: 'packages/design-system/src/components/Slider/slider.tsx', find: 'currentValue.length > 1 ? `${name}[]` : name', replace: 'name', named: 'submit:sliderRangeReadonly', what: '滑桿區間的名稱少了 []' },
-  { file: 'packages/design-system/src/components/SegmentedControl/segmented-control.tsx', find: 'text={resolvedValue ? <SelectedItemText selected={resolvedValue}>{children}</SelectedItemText> : null}', replace: 'text={resolvedValue || null}', named: 'text:segmentedWrapped: 期望「看板」,實際「board」', what: '分段選擇唯讀時只顯示值' },
-  // 2026-12-25:可以改時送得出的控件,唯讀照送;單選的選項包在產品自己的元件裡時照樣顯示選項的字
-  { file: 'packages/design-system/src/components/Field/field-wrapper.tsx', find: "return mode === 'readonly' && name ?", replace: 'return false && name ?', named: 'submit:checkboxReadonly: 期望「agree=on」,實際「」', what: '唯讀時不補隱形 input' },
-  { file: 'packages/design-system/src/components/RadioGroup/radio-group.tsx', find: 'if (showsSelectedText) return <ItemTextWhenSelected value={props.value} text={label} />', replace: 'if (showsSelectedText) return null', named: 'text:radioWrapped: 期望「電子郵件」', what: '單選的選項不自己畫字' },
+  // 2026-12-25:可以改時送得出的控件,唯讀照送;同名的人送編號;明寫唯讀又停用不送
+  { file: 'packages/design-system/src/components/Field/field-wrapper.tsx', find: "return mode === 'readonly' && !disabled && name ?", replace: 'return false && name ?', named: 'submit:checkboxReadonly: 期望「agree=on」,實際「」', what: '唯讀時不補隱形 input' },
+  { file: 'packages/design-system/src/components/Field/field-wrapper.tsx', find: "&& !disabled && name ?", replace: '&& name ?', named: 'submit:selectReadonlyDisabled: 期望「」,實際「country=tw」', what: '明寫唯讀又停用照送' },
+  { file: 'packages/design-system/src/components/PeoplePicker/people-picker.tsx', find: "resolvedMode !== 'edit' && !submitsReadonly", replace: "resolvedMode !== 'edit'", named: 'submit:personSameNameReadonly: 期望「owner=u-9」,實際「owner=王小明」', what: '同名的人唯讀送姓名' },
   { file: 'packages/design-system/src/components/Dialog/dialog.tsx', find: '<FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary>', replace: '{children}', named: 'Dialog/dialog.tsx', what: 'DialogContent 沒掛邊界' },
   // 2026-12-20(BL-689 / BL-688):標頭不再給區域 → 判定表的標頭格紅;HoverCard 內容根不再是區域 → 區域處數紅
   { file: 'packages/design-system/src/patterns/header-canonical/chrome-header.tsx', find: '<FieldSurfaceSizeProvider size={HEADER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>', replace: '<>{children}</>', named: 'header:surfaceProbe', what: 'HeaderSizeRegion 不給預設尺寸' },

@@ -262,7 +262,7 @@ const Switch = React.forwardRef<
           )}
         >
           <BooleanValueIcon checked={isChecked} size={boxSize} />
-          {isChecked && <ReadonlyFormValue mode="readonly" name={name} form={form} value={String(value ?? 'on')} />}
+          {isChecked && <ReadonlyFormValue mode="readonly" disabled={effectiveDisabled} name={name} form={form} value={String(value ?? 'on')} />}
         </div>
       )
     }

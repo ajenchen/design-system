@@ -183,7 +183,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           >
             {value == null ? emptyDisplay : formatNumber(value, { precision, prefix, suffix, locale })}
           </TruncatedText>
-          <ReadonlyFormValue mode={resolvedMode} name={props.name} form={props.form} value={value == null ? '' : String(value)} />
+          <ReadonlyFormValue mode={resolvedMode} disabled={disabled} name={props.name} form={props.form} value={value == null ? '' : String(value)} />
         </div>
       )
     }

@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, useRowAvatarScope } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
-import { ItemTextWhenSelected, useShowsSelectedText } from './selected-item-text'
+import { ReportSelectedItemText, useShowsSelectedText } from './selected-item-text'
 
 // ── Selection Item Styles ───────────────────────────────────────────────────
 // Checkbox 和 RadioGroup 共用的 item 佈局。
@@ -264,7 +264,7 @@ const SelectionItem = React.forwardRef<HTMLDivElement, SelectionItemProps>(
     // 每一列都設(沒有就 0),不從外層繼承。
     const rowMinH = bigAvatar && !description ? avatarPx : 0
     // RadioGroup 純顯示 / 唯讀:只畫選中那一項的名稱(selection-item.spec.md「唯讀」)
-    if (useShowsSelectedText()) return <ItemTextWhenSelected value={React.isValidElement<{ value?: unknown }>(control) ? control.props.value : undefined} text={label} />
+    if (useShowsSelectedText()) return <ReportSelectedItemText value={React.isValidElement<{ value?: unknown }>(control) ? control.props.value : undefined} text={label} />
 
     return (
       <div

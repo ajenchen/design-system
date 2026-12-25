@@ -455,7 +455,7 @@ CustomSelectTriggerContent.displayName = 'CustomSelectTriggerContent'
 
 // ── Shared readonly/disabled/view render ─────────────────────────────────
 function ReadonlyDisplay({
-  mode, variant: variantProp, width, size, options, value, display, startIcon: StartIcon, className, showDisplayEndIcon, selectedItemRenderer, ariaLabel, labelledBy, id, aria, name, form,
+  mode, variant: variantProp, width, size, options, value, display, startIcon: StartIcon, className, showDisplayEndIcon, selectedItemRenderer, ariaLabel, labelledBy, id, aria, name, form, disabled,
 }: Pick<SelectProps, 'name' | 'form' | 'mode' | 'width' | 'size' | 'options' | 'value' | 'display' | 'startIcon' | 'className' | 'showDisplayEndIcon' | 'selectedItemRenderer'> & {
   /** @internal 2026-07-14 API 策展 E:內部 render helper 吃 FieldVariantInternal(naked 由 cell-registry 通道傳入)*/
   variant?: FieldVariantInternal
@@ -465,6 +465,8 @@ function ReadonlyDisplay({
   labelledBy?: string
   /** 與編輯態的觸發欄位同一個 id(Select 本體算好) */
   id?: string
+  /** 停用時不送表單值(Select 本體算好;明寫 mode="readonly" 又停用時 mode 仍是 readonly) */
+  disabled: boolean
   /** 唯讀外殼念的說明、錯誤、必填(Select 本體算好) */
   aria?: ReadonlyFieldAria
 }) {
@@ -571,7 +573,7 @@ function ReadonlyDisplay({
   // 豁免 disabled 文字的 color-contrast(WCAG 1.4.3 inactive UI 例外)。
   const showIndicator = variant === 'naked' ? !!showDisplayEndIcon : resolvedMode === 'disabled'
   const ariaDisabled = resolvedMode === 'disabled' ? true : undefined
-  const formValue = <ReadonlyFormValue mode={resolvedMode} name={name} form={form} value={value ?? ''} />
+  const formValue = <ReadonlyFormValue mode={resolvedMode} disabled={disabled} name={name} form={form} value={value ?? ''} />
 
   // 2026-07-08 A 案回歸修正:readonly / disabled 同樣消費 selectedItemRenderer(值內容 4-mode
   // 共享,field-controls.spec.md contract (a);對照 PeoplePicker readonly/disabled 渲 PersonDisplay
@@ -732,7 +734,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
 
     // Early return AFTER all hooks(disabled / readonly / view mode 走 ReadonlyDisplay)
     if (resolvedMode !== 'edit') {
-      return <ReadonlyDisplay mode={resolvedMode} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} display={display} startIcon={StartIcon} className={className} showDisplayEndIcon={showDisplayEndIcon} selectedItemRenderer={selectedItemRenderer} ariaLabel={ariaLabel} labelledBy={labelledBy} id={controlId} aria={readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error, required })} name={name} form={form} />
+      return <ReadonlyDisplay mode={resolvedMode} disabled={disabled} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} display={display} startIcon={StartIcon} className={className} showDisplayEndIcon={showDisplayEndIcon} selectedItemRenderer={selectedItemRenderer} ariaLabel={ariaLabel} labelledBy={labelledBy} id={controlId} aria={readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error, required })} name={name} form={form} />
     }
 
     // 2026-05-21 D3 Phase B codex 抓:Custom clear 用 setValue 不直接 onChange,uncontrolled clear 才能真清 internal state。

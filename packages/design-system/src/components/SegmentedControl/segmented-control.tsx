@@ -4,7 +4,7 @@ import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useOwnFieldLabelId, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode } from '@/design-system/components/Field/field-context'
-import { ItemTextWhenSelected, SelectedItemText, useShowsSelectedText } from '@/design-system/components/SelectionControl/selected-item-text'
+import { ReportSelectedItemText, SelectedItemText, useShowsSelectedText } from '@/design-system/components/SelectionControl/selected-item-text'
 import { FieldValueDisplay } from '@/design-system/components/Field/field-value-display'
 import type { SizingMode } from '@/design-system/components/Field/field-types'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
@@ -13,6 +13,7 @@ import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-radios-context'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 
 /**
  * SegmentedControl — 互斥多選一的 value 選擇器
@@ -138,9 +139,13 @@ const SegmentedControl = React.forwardRef<
     // 純顯示 / 唯讀的欄位裡只顯示選中的文字(segmented-control.spec.md「狀態」)
     const mode = useResolvedFieldMode({ mode: undefined, disabled })
     if (mode === 'view' || mode === 'readonly') {
+      // 直接寫的選項從 children 就讀得到字;包在產品自己的元件裡的由選項自己交上來(SelectedItemText)
+      const own = flattenChildren(children).find((child): child is React.ReactElement<SegmentedControlItemProps> =>
+        React.isValidElement<SegmentedControlItemProps>(child) && child.type === SegmentedControlItem && child.props.value === resolvedValue)
+      const ownText = own ? segmentText(own.props) : null
       return (
         <FieldValueDisplay mode={mode} size={resolvedSize === 'xs' ? 'sm' : resolvedSize} aria-label={props['aria-label']} aria-labelledby={labelledBy} id={props.id}
-          text={resolvedValue ? <SelectedItemText selected={resolvedValue}>{children}</SelectedItemText> : null} className={className} ref={ref as React.Ref<HTMLDivElement>} />
+          text={resolvedValue ? ownText ?? <SelectedItemText selected={resolvedValue}>{children}</SelectedItemText> : null} className={className} ref={ref as React.Ref<HTMLDivElement>} />
       )
     }
 
@@ -389,12 +394,15 @@ const SegmentedControlButton = React.forwardRef<
 })
 SegmentedControlButton.displayName = 'SegmentedControlButton'
 
+/** 一項的字:有文字用文字,只有圖示用它的 aria-label */
+const segmentText = (props: SegmentedControlItemProps) => (hasSlotContent(props.children) ? props.children : props['aria-label'] ?? props.value)
+
 const SegmentedControlItem = React.forwardRef<
   React.ElementRef<typeof ToggleGroupPrimitive.Item>,
   SegmentedControlItemProps
 >((props, ref) => {
-  // 純顯示 / 唯讀:不畫按鈕,有文字用文字,只有圖示用它的 aria-label
-  if (useShowsSelectedText()) return <ItemTextWhenSelected value={props.value} text={hasSlotContent(props.children) ? props.children : props['aria-label'] ?? props.value} />
+  // 純顯示 / 唯讀:不畫按鈕,選中的把字交給外層
+  if (useShowsSelectedText()) return <ReportSelectedItemText value={props.value} text={segmentText(props)} />
   return <SegmentedControlButton {...props} ref={ref} />
 })
 SegmentedControlItem.displayName = 'SegmentedControlItem'
