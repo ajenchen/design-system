@@ -471,7 +471,7 @@ const ringOnTop = async (page, d, scroll) => {
   await d.settle()
   const m = await page.evaluate((y) => {
     const area = document.querySelector('[data-area]'), a = area.getBoundingClientRect(), h = document.querySelector('[data-header]')?.getBoundingClientRect()
-    const at = (py) => document.elementFromPoint(a.x + 60, py)?.parentElement === area && document.elementFromPoint(a.x + 60, py).hasAttribute('data-scroll-ring')
+    const at = (py) => !!document.elementFromPoint(a.x + 60, py)?.matches('[data-area] [data-scroll-ring]')
     return { control: at(a.bottom - 20), at: at(y ? h.bottom - 10 : a.y + 10), overlap: !y || a.y < h.bottom - 10 }
   }, scroll)
   await style.evaluate((e) => e.remove()) // 同一頁接著量別列,不留下來

@@ -32,7 +32,7 @@
 //      外殼沒給 `--surface-inner-radius` 時不疊畫那一圈框(那一圈是 fixed,外殼放在會捲的頁面裡時會畫到外層範圍外)。0.1.0-beta.167 兩件都對。
 //
 //   F. 使用端在 ScrollArea 上自己寫 `after:` 時照寫的位置畫(2026-12-25):底下一條 4px 的色條要貼底,不會被我們的框圖層的 `inset-0` 釘到頂端;
-//      鍵盤聚焦時框圖層照樣畫;沒有焦點時 Root 裡不多一個元素(會改到使用端 `[&>*]`、`last:` 選到的東西)。0.1.0-beta.167 沒有框圖層,本來就對。
+//      鍵盤聚焦時框圖層照樣畫;沒有焦點時 Root 裡不多一個元素(會改到使用端 `[&>*]`、`last:` 選到的東西);使用端寫 `[&>*]:bg-*` 時,聚焦的那段時間內容不被塗滿的框圖層蓋住。0.1.0-beta.167 沒有框圖層,本來就對。
 //
 // 判定是純函式 judge;`--selftest` 只跑判定表(三格:修前形狀必紅、放不下卻沒停點必紅、正確形狀必綠),不開瀏覽器。
 // 量測一律等「被量的元素本身」出現(lib/launch-browser.mjs openStory),等不到 = 儀器失效 exit 1,不是產品裁決。
@@ -59,7 +59,7 @@
 //       --selftest 判定表另三格(被蓋、量不到、一則都沒量)必紅。
 //       (D)對照組 = 多包一層的建置:body 收起來後外殼裡還有一個 div 佔著 189px(0.1.0-beta.168 候選實測,2026-12-24),紅並指名那一塊;--selftest 判定表兩格(還佔位、量不到)必紅。
 //       (E)對照組 = 聚焦時 body `isolate`、框不看外殼給沒給變數的建置(0.1.0-beta.168 候選,2026-12-25):遮罩蓋不住按鈕、沒給變數的外殼照樣畫,兩條都紅;--selftest 判定表三格必紅。
-//       (F)對照組 = 框圖層用 Root 的 `::after` 畫的原始碼(0.1.0-beta.168 修前):貼底的色條跑到頂端(離頂端 0px),紅;--selftest 判定表四格必紅。
+//       (F)對照組 = 框圖層用 Root 的 `::after` 畫的原始碼(0.1.0-beta.168 修前):貼底的色條跑到頂端(離頂端 0px),紅;--selftest 判定表五格必紅。
 //   綠: 修後建置必綠;量的是 DOM 的 tabindex 與 scrollHeight - clientHeight / scrollWidth - clientWidth(穩態值,不是時間取樣),每則先等被量的
 //       viewport 出現(openStory)、等不到 = 儀器失效不算綠;本機與審查各自重跑多次結果相同,不是抽籤。
 
@@ -201,14 +201,15 @@ const RING_SELFTEST_TABLE = [
 
 /**
  * (F)使用端在 ScrollArea 上自己寫的 `after:`(4px 貼底色條)。`top` = 色條離頂端多遠(量 `bottom` 看不出來,瀏覽器照寫的值回 0)、
- * `ring` = 鍵盤聚焦時框圖層有畫、`extra` = 沒有焦點時就在 Root 裡的框圖層數
- * @param {{ top?: number, area?: number, ring?: boolean, extra?: number }} row
+ * `ring` = 鍵盤聚焦時框圖層有畫、`extra` = 沒有焦點時就在 Root 裡的框圖層數、`painted` = 聚焦時使用端的 `[&>*]:bg-*` 塗到框圖層
+ * @param {{ top?: number, area?: number, ring?: boolean, extra?: number, painted?: boolean }} row
  */
-export function judgeOwnAfter({ top, area, ring, extra }) {
+export function judgeOwnAfter({ top, area, ring, extra, painted }) {
   if (!area) return ['使用端自己的 after::沒量到(夾具沒畫出來),儀器失效不算通過']
   const bad = []
   if (top !== area - 4) bad.push(`使用端自己的 after::寫貼底的 4px 色條離頂端 ${top}px(捲動區高 ${area},要 ${area - 4})—— 框圖層又佔了 Root 的 ::after(scroll-area.tsx)`)
   if (!ring) bad.push('使用端自己的 after::鍵盤聚焦時框圖層沒有畫')
+  if (painted) bad.push('使用端寫 [&>*]:bg-* 時,聚焦的框圖層被塗滿、蓋住整塊內容(scroll-area.tsx:外面那層要是 `contents`)')
   if (extra) bad.push(`沒有焦點時 Root 裡就有框圖層 ${extra} 個(scroll-area.tsx:只在 Viewport 有焦點時放)`)
   return bad
 }
@@ -216,6 +217,7 @@ const OWN_AFTER_TABLE = [
   ['修前形狀:貼底的色條跑到頂端', { top: 0, area: 160, ring: true, extra: 0 }, false],
   ['聚焦時框圖層沒畫', { top: 156, area: 160, ring: false, extra: 0 }, false],
   ['沒有焦點時就多一個元素', { top: 156, area: 160, ring: true, extra: 1 }, false],
+  ['聚焦時框圖層被塗滿、蓋住內容', { top: 156, area: 160, ring: true, extra: 0, painted: true }, false],
   ['沒量到 = 紅', {}, false],
   ['正確', { top: 156, area: 160, ring: true, extra: 0 }, true],
 ]
@@ -405,7 +407,7 @@ const AFTER_HARNESS = `import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 const rows = <div style={{ height: 600 }}><p>任務</p></div>
-createRoot(document.getElementById('root')!).render(<ScrollArea data-bar="" className="h-40 after:absolute after:inset-x-0 after:bottom-0 after:h-1 after:bg-error">{rows}</ScrollArea>)`
+createRoot(document.getElementById('root')!).render(<ScrollArea data-bar="" className="h-40 after:absolute after:inset-x-0 after:bottom-0 after:h-1 after:bg-error [&>*]:bg-surface">{rows}</ScrollArea>)`
 const [afterCode, afterCss] = await Promise.all([bundleDsHarness({ root: process.cwd(), harness: AFTER_HARNESS, harnessName: 'own-after.tsx' }), compileDsCss({ root: process.cwd(), extraSources: [AFTER_HARNESS] })])
 await pg.setContent('<!doctype html><html><body><div id="root"></div></body></html>')
 await pg.addStyleTag({ content: afterCss }); await pg.addScriptTag({ content: afterCode })
@@ -419,7 +421,13 @@ const rest = await pg.evaluate((vp) => {
   return out
 }, VP)
 await settle()
-const ownAfter = { ...rest, ring: await pg.evaluate(() => { const ring = document.querySelector('[data-scroll-ring]'); return !!ring && getComputedStyle(ring).outlineStyle !== 'none' && parseFloat(getComputedStyle(ring).outlineWidth) > 0 }) }
+const ownAfter = { ...rest, ...await pg.evaluate(() => {
+  const ring = document.querySelector('[data-scroll-ring]'), drawn = !!ring && ring.getClientRects().length > 0, s = ring && getComputedStyle(ring)
+  // 從框圖層往外到 Root:有盒子、又有底色的 = 塗在內容上面
+  let painted = false
+  for (let e = ring; e && !e.matches('[data-bar]'); e = e.parentElement) painted ||= e.getClientRects().length > 0 && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)'
+  return { ring: drawn && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0, painted }
+}) }
 console.log(`  使用端自己的 after::${JSON.stringify(ownAfter)}`)
 await br.close(); await sv.stop()
 if (ringRows.some((r) => r.instrument?.length)) console.error('✗ INSTRUMENT-FAIL 焦點框有量不到的(見上)')

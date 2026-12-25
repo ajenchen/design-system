@@ -111,11 +111,16 @@ const ScrollArea = React.forwardRef<
         幾何不變(線寬 / 顏色 / 往內 2px / 圓角跟 Root),不接指標;Viewport 自己的框照舊留著(兩者同位置)。
         是一個元素、只在 Viewport 有焦點時才放進來(2026-12-25):用 Root 的 `::after` 畫會跟使用端自己寫的 `after:`(色條、淡出)搶同一個偽元素,
         一直放著會改到使用端 `[&>*]`、`last:` 選到的東西。要不要畫由 `:focus-visible` 決定,滑鼠點進來時不畫。
+        外面那層 `contents` 不產生盒子:使用端的 `[&>*]:bg-*` 塗不到,不會在聚焦時蓋住整塊內容。
         Viewport 不加 `isolate`:圈住的話,放在捲動區裡的全螢幕層(`fixed`)出不去,會被旁邊的面板壓住。
         Root 自己也不加(2026-12-17):捲軸是 Root 的子代,consumer 給它的 z 值要能跟 Root 外面的鄰居比 —— 側欄直捲軸 `z-[2]`
         疊在右緣調寬把手 `z-[1]` 上面、重疊那段由捲軸收(elevation.spec.md「疊放順序」第 1 列;閘 sidebar-handle-scrollbar-hit-invariant.mjs H1)。
         Root 一圈住,捲軸的 z 值出不去,那一段就變成把手收(加了 isolate 的那一版 H1 實測 x235–239 打到把手)。 */}
-    {focused && <span aria-hidden data-scroll-ring="" className="pointer-events-none absolute inset-0 z-[1] rounded-[inherit] [[data-radix-scroll-area-viewport]:focus-visible~&]:focus-ring-inset" />}
+    {focused && (
+      <span aria-hidden className="hidden rounded-[inherit] [[data-radix-scroll-area-viewport]:focus-visible~&]:contents">
+        <span data-scroll-ring="" className="pointer-events-none absolute inset-0 z-[1] rounded-[inherit] focus-ring-inset" />
+      </span>
+    )}
   </ScrollAreaPrimitive.Root>
   )
 })
