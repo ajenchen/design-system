@@ -349,7 +349,7 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
     // 合成的不能取消的事件 = 瀏覽器放行的手勢;它們自己不會捲,瀏覽器有沒有接手由這裡決定
     const start = 60
     const send = (selector) => page.evaluate(([sel, step]) => document.querySelector(sel).dispatchEvent(new WheelEvent('wheel', { deltaY: -step, bubbles: true, cancelable: false })), [selector, EDGE_RUN_PX])
-    const wait = (ms) => page.evaluate((t) => new Promise((done) => setTimeout(done, t)), ms)
+    const wait = (ms) => page.evaluate((t) => new Promise((done) => setTimeout(done, t)), ms) // 固定等待:手勢的分界看的就是兩下滾輪隔多久
     const pane = async () => (await page.evaluate(STATE)).pane
     const reset = async () => { await page.evaluate((top) => { document.getElementById('pane').scrollTop = top }, start); await wait(GESTURE_GAP_MS * 3); await page.mouse.move(...(await centre('#own'))); await settled(); await send('#own > div') } // 固定等待:上一次手勢結束
     await reset(); const taken = await pane()

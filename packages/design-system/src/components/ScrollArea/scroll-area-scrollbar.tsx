@@ -10,6 +10,10 @@
  * ── 其餘照 Radix ────────────────────────────────────────────────────────
  * DOM、`data-*`、CSS 變數名、四種 `type` 的出現時機、延遲、最小長度、拖曳與點軌道的換算、右到左、離場動畫都與 Radix 相同
  * (行為出處 https://github.com/radix-ui/primitives/blob/main/packages/react/scroll-area/src/scroll-area.tsx ,MIT)。
+ *
+ * ── 消費的 SSOT ──
+ * - `scroll-area.spec.md`「捲軸」(什麼時候出現、粗細、在哪一層)
+ * - 顏色與 class 由 `scroll-area.tsx` 的 `ScrollBar` 給,這裡不寫
  */
 import * as React from 'react'
 import { flushSync } from 'react-dom'

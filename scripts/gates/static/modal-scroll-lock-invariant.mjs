@@ -174,4 +174,4 @@ const MUTANTS = [
   { id: 'state-stuck', group: 'close', what: '遮罩的 data-state 不跟著關', file: LIB, red: ['exit-dialog', 'exit-controlled', 'exit-sheet', 'exit-viewer'], apply: (s) => replaceOnce(s, /data-state=\{open \? "open" : "closed"\}/, 'data-state={open === null ? "closed" : "open"}') },
 ].map((m) => ({ group: 'lock', ...m }))
 
-process.exit(await runSourceRows({ name: 'modal-scroll-lock', harness: HARNESS, rows: ROWS, mutants: MUTANTS, selftest: process.argv.includes('--selftest') }))
+process.exit(await runSourceRows({ name: 'modal-scroll-lock', harness: HARNESS, rows: ROWS, mutants: MUTANTS, selftest: process.argv.includes('--selftest'), lanes: 4 }))
