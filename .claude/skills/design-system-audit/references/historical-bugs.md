@@ -220,7 +220,7 @@ After the 2026-04-21 governance rebuild, each historical bug maps to one of the 
 
 ### M32 — Audit script 必 pixel-quantified verify(儀器要先有對照組)
 - (h) 跨網域效能比較(2026-11-21 knowledge-prune WP-META,D3-01,從 meta-patterns.md M32 第 2 欄逐字搬來;完整經過與量測表在 `governance/memory/reference_perf_validation_same_host.md`):經過(兩天追不到、LoAF 歸因到 `thin-client-min.js`、唯一變數是網域)→ `governance/memory/reference_perf_validation_same_host.md`。
-- 2026-05-12 split 前吸收的 4 筆 audit-vs-visual gap(meta-patterns.md M32 第 3 欄「詳 historical-bugs.md」所指;2026-12-06 knowledge-prune 從 `skills/bug-fix-rhythm/SKILL.md`「歷史 absorbed failures(M32 split 來源)」逐字搬來,split 後該 skill 承接 (c)(d)(h1)(h2)):
+- 2026-05-12 split 前吸收的 4 筆 audit-vs-visual gap(meta-patterns.md M32 第 3 欄「詳 historical-bugs.md」所指;2026-12-06 knowledge-prune 從 `/bug-fix-rhythm` 技能的「歷史 absorbed failures(M32 split 來源)」那一節逐字搬來(那一節已移走),split 後該 skill 承接 (c)(d)(h1)(h2)):
   1. cell-align audit「Δ=0 ALL PASS」但 user 抓 SKU/Qty 視覺垂直置中於 88px 高 row(audit 沒驗 Field collapse)
   2. divider 2px audit「ALL PASS」但 pinned panel 邊仍 2px(audit 沒驗 pixel overlap)
   3. breadcrumb tooltip audit「ALL PASS」但 user 連抓 hover 不 fire(audit 沒驗 Portal DOM bounding rect)
