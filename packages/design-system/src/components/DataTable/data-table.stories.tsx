@@ -667,12 +667,11 @@ const EXPENSE_CLAIMS: ExpenseClaim[] = [
   { id: 'EXP-2025-0321', person: SELLERS[4], department: '客戶成功部', reason: '香港客戶教育訓練講義印製與快遞,客戶要求紙本並於訓練前一天送達會場', amount: 5240, submittedAt: '2025/03/21' },
   { id: 'EXP-2025-0322', person: SELLERS[5], department: '業務三部', reason: '雪梨出差住宿兩晚', amount: 15800, submittedAt: '2025/03/22' },
 ]
-// 測試專用:讀者看「自動行高」;這一則給 data-table-invariants I52 量。
+// 「自動行高」的換行表是靠上;明寫置中只有這一則看得到畫面。data-table-invariants I52 也量它。
 export const RowHeightMiddleWrapExpenses: Story = {
   name: '費用報銷（換行後仍置中）',
-  tags: ['test-only'],
   parameters: {
-    docs: { description: { story: '報銷事由最多兩行，申請人資料固定三行，所以每列一樣高。這時可設 `verticalAlign="middle"` 置中。若換行使列高不一，保留預設的靠上對齊。' } },
+    docs: { description: { story: '有換行欄的表，每一列都一定一樣高時，才設 `verticalAlign="middle"` 置中。這裡報銷事由最多兩行，申請人資料固定三行，事由再長也撐不高那一列。列高會跟著內容變的表，保留預設的靠上對齊。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<ExpenseClaim>[] = [
