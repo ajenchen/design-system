@@ -10,6 +10,8 @@ export const CORNER_FRAME = '[data-corner-frame]'
 export const LOW_RESOLUTION = '(max-resolution: 1.49dppx)'
 /** 浮層:裡面的字本來就不是次像素的(同 styles/base.css「浮層裡的捲動區自己一層」) */
 export const OVERLAY = '[data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"], [data-shadow-apart]'
+/** 裡面有 `position: fixed` 的東西(styles/base.css「圓角外框裡的捲動內容自己切角」同一份清單) */
+const HOLDS_FIXED = "[data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed']"
 const CORNERS = [['tl', 'Left', 'Top'], ['tr', 'Right', 'Top'], ['br', 'Right', 'Bottom'], ['bl', 'Left', 'Bottom']] as const
 
 function framesOf(scroller: HTMLElement): HTMLElement[] {
@@ -51,8 +53,8 @@ function cornerRadii(scroller: HTMLElement, frames: HTMLElement[]): { radii: Rec
   let bare = false
   for (const frame of frames) {
     const outer = frame.getBoundingClientRect(), style = getComputedStyle(frame)
-    // 裡面有開著的浮層時外框暫時改回自己裁(styles/base.css),量法不變:關掉的那一刻沒有東西會叫這裡重量
-    if (style.overflowX !== 'visible' && !frame.querySelector('[data-radix-popper-content-wrapper]')) continue
+    // 裡面有 fixed 的東西時外框暫時改回自己裁,量法不變:那個東西拿掉的那一刻沒有東西會叫這裡重量
+    if (style.overflowX !== 'visible' && !frame.querySelector(HOLDS_FIXED)) continue
     for (const [name, x, y] of CORNERS) {
       const wide = parseFloat(style[`border${x}Width`]), tall = parseFloat(style[`border${y}Width`])
       const near = (side: 'Left' | 'Right' | 'Top' | 'Bottom', border: number) => {
