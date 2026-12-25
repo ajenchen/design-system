@@ -191,7 +191,8 @@ const ctrlWheel = async (page) => {
 }
 /**
  * 在頁面裡連捏(合成事件,游標在檢視區由左算起 at 的位置;跟畫面更新的先後要排死,從外面送、或放慢 CPU 去撞都不一定撞得到)。
- * afterPaint:下一下落在「新的百分比剛畫上工具列、React 的 effect 還沒跑」那一刻 = 頁面忙時的捏合;不給就全部擠在同一格。thenKey:捏完同一刻按這個鍵。
+ * afterPaint:第一下照常,其餘全部落在「第一下的百分比剛畫上工具列、React 的 effect 還沒跑」那一刻 = 頁面忙時的捏合;不給就全部擠在同一格。
+ * thenKey:捏完同一刻按這個鍵。
  * 回傳捏完的狀態;left = 工具列不再更新、沒捏完的下數。
  */
 async function pinchInPage(page, deltas, { afterPaint = false, at = 0.5, thenKey } = {}) {
@@ -199,9 +200,10 @@ async function pinchInPage(page, deltas, { afterPaint = false, at = 0.5, thenKey
     const pane = document.querySelector('.react-transform-wrapper'), r = pane.getBoundingClientRect()
     const point = { clientX: r.left + r.width * at, clientY: r.top + r.height / 2 }
     const pinch = () => pane.querySelector('img').dispatchEvent(new WheelEvent('wheel', { ...point, deltaY: deltas.shift(), ctrlKey: true, bubbles: true, cancelable: true }))
-    if (!afterPaint) while (deltas.length) pinch()
+    const rest = () => { while (deltas.length) pinch() }
+    if (!afterPaint) rest()
     else await new Promise((done) => {
-      const watch = new MutationObserver(() => { if (deltas.length) pinch(); else { watch.disconnect(); done() } })
+      const watch = new MutationObserver(() => { watch.disconnect(); rest(); done() })
       watch.observe(document.querySelector('[role="dialog"] input'), { attributes: true })
       setTimeout(() => { watch.disconnect(); done() }, 3000)
       pinch()
