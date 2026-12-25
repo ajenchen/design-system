@@ -343,6 +343,7 @@
     "gate:scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/data-table-pinned-alignment.mjs": "ui-render",
     "gate:scripts/gates/browser/data-table-pinned-resize-invariant.mjs": "ui-render",
+    "gate:scripts/gates/browser/data-table-real-wheel.mjs": "ui-render",
     "gate:scripts/gates/browser/data-table-row-estimate-density-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/data-table-row-under-pointer-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/data-table-scroll-cost.mjs": "ui-perf",
