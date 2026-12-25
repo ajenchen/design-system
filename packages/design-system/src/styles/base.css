@@ -434,8 +434,9 @@
 }
 
 /* 最上層有那一圈時,捲動內容自成一疊:裡面有 z 的東西(行事曆的事件、頭像的「+1」)才不會疊到那一圈上面 ——
-   疊上去會從圓角露出來,字也會從次像素變成灰階。 */
-:is([data-corner-cover], [data-corner-cap]) [data-radix-scroll-area-viewport] > div { isolation: isolate; }
+   疊上去會從圓角露出來,字也會從次像素變成灰階。寫 `will-change: isolation` 不寫 `isolation: isolate`:一樣自成一疊、也不會變成 absolute / fixed 的
+   定位基準,差在後者會讓對比檢查(axe)把裡面的字全部判成「被別的元素蓋住」、量不到顏色。 */
+:is([data-corner-cover], [data-corner-cap]) [data-radix-scroll-area-viewport] > div { will-change: isolation; }
 
 /* 浮層裡的捲動區自己一層(2026-12-25,BL-907)
    為什麼:1.5 倍以下的螢幕,瀏覽器不給透明底的捲動區自己一層,每捲一格都要主執行緒重畫,頁面忙多久就等多久。
