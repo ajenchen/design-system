@@ -76,7 +76,7 @@
  *        這個突變會多紅 A-rename、「應剛好是」對不上 → 量具不可信,逼人回來看。
  *   node scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs --root=<dir>   改量另一棵原始碼(修改前的基準樹 / 範圍內最新依賴的樹)
  */
-import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
+import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
@@ -809,8 +809,11 @@ console.log(`── 擋冒泡盤點(${Object.keys(ALLOWED_STOPS).length} 個檔�
 if (inventory.length) { for (const p of inventory) console.log(`  ✗ ${p}`); process.exitCode = 1 } else console.log('  ✓ DS 原始碼的 stopPropagation() 逐檔與 ALLOWED_STOPS 相等')
 
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
-/** 突變分幾個瀏覽器同時跑(`--lanes=<n>`);每個突變自己重新打包、重新載入頁面,彼此不相干 */
-const LANES = lanesFromArgs()
+/**
+ * 基準與突變排同一個佇列,分幾個瀏覽器同時跑(`--lanes=<n>`);每一件自己重新打包、重新載入頁面,彼此不相干。
+ * 預設是共用值的兩倍:這支幾乎都在等版面靜止與計時器,4 個瀏覽器同時跑時 4 核還閒著約八成(2026-12-25 實量)。
+ */
+const LANES = lanesFromArgs(process.argv, DEFAULT_BROWSER_LANES * 2)
 /** 判定與對照組的每個分頁都一樣開:互動之前就裝計時器帳本,untilSettled 才看得到排隊中的計時器 */
 const openPage = async (b) => {
   const page = await (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
@@ -824,31 +827,37 @@ const mutantLanes = pageLanes({
 
 let browser
 try {
-  browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-  const page = await openPage(browser)
   const rootLabel = `${SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT}(@radix-ui/react-popover ${versions.popover ?? '?'} / react-dismissable-layer ${versions.layer ?? '?'} / react ${versions.react ?? '?'})`
   if (!versions.popover || !versions.layer || !versions.react) throw new InstrumentError(`這棵樹解析不到 Radix / React 版本(popover ${versions.popover} / dismissable-layer ${versions.layer} / react ${versions.react})`)
   if (!SELFTEST) {
-    const result = await runVariant(page, `原始碼 = ${rootLabel}`, null)
+    browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
+    const result = await runVariant(await openPage(browser), `原始碼 = ${rootLabel}`, null)
     report(result)
     const red = redIds(result.checks)
     if (red.length) { console.log(verdictRedLine(red)); process.exitCode = 1 } else console.log(`\n✓ 浮層開著時點元件裡的零件:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
   } else {
     // 基準(= 一趟完整判定)與宣告覆蓋只在第 0 片跑(同 job 其他閘的做法:同一個 commit,其他片的突變紅燈歸因靠第 0 片的基準全綠)
     const problems = []
-    if (!SHARD || SHARD.k === 0) {
-      problems.push(...declaredCoverageProblems())
-      const baseline = await runVariant(page, `現行原始碼(selftest 基準 = 一趟完整判定,必須全綠)= ${rootLabel}`, null)
-      report(baseline)
-      if (redIds(baseline.checks).length) { console.log(verdictRedLine(redIds(baseline.checks))); problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`) }
-    }
+    const withBaseline = !SHARD || SHARD.k === 0
+    if (withBaseline) problems.push(...declaredCoverageProblems())
     const mine = VERSION_DEPENDENT ? MUTANTS.filter((m) => m.versionDependent) : MUTANTS.filter((m, i) => !SHARD || i % SHARD.n === SHARD.k)
     if (VERSION_DEPENDENT && versions.deferOutside == null) throw new InstrumentError('這棵樹讀不出 Popover 是否延到 click 才判點外 —— 版本相依突變該紅哪幾列無從決定')
-    if (SHARD) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:跑 ${mine.length} / ${MUTANTS.length} 個突變(${mine.map((m) => m.id).join(', ')})`)
+    const announceShard = () => { if (SHARD) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:跑 ${mine.length} / ${MUTANTS.length} 個突變(${mine.map((m) => m.id).join(', ')})`) }
+    if (!withBaseline) announceShard()
+    const baselineLabel = `現行原始碼(selftest 基準 = 一趟完整判定,必須全綠)= ${rootLabel}`
     await runLanes({
-      items: mine, lanes: LANES, ...mutantLanes,
-      run: (m, { page: lanePage }) => runVariant(lanePage, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply)),
+      items: withBaseline ? [null, ...mine] : mine, lanes: LANES, ...mutantLanes, // null = 基準(原始碼不動)
+      run: (m, { page }) => (m
+        ? runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
+        : runVariant(page, baselineLabel, null)),
       onResult: (result, m) => {
+        if (!m) {
+          report(result)
+          const red = redIds(result.checks)
+          if (red.length) { console.log(verdictRedLine(red)); problems.push(`現行原始碼本身就紅(${red.join(' / ')}),突變的紅燈無法歸因`) }
+          announceShard()
+          return
+        }
         report(result)
         const red = redIds(result.checks)
         const want = [...m.expectRed].sort()
