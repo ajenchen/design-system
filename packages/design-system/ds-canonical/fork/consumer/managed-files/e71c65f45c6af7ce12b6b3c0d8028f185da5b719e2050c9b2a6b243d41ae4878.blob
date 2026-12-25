@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「它整個算工具列的**一顆**控件」
+// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **宣告了就要有**:`role="toolbar"` 也受「鐵律」管;產品端由 `scripts/audit-consumer-a11y.mjs` 量。」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「WCAG AA contrast ≥ 4.5:1(text)/ 3:1(large text / UI)」
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#7. Element contract(實作層,2026-05-20) 「產品端 `npm run verify:consumer` 的 `audit:a11y` 在建置後的頁面靠這幾個記號找到頁首、量總高 = `--chrome-header-height`(上方「3. Vertical rhythm」B 家族;對照表 `packages/design-system/tools/ui-geometry/contract.json` 的 `chrome-header-height` 列)—— 用 `className` 改了高(例 `h-14`)Tailwind 會換掉高度 class,記號不會跟著被換掉,所以量得到」
 // audit-consumer-a11y.mjs — Phase 5 consumer-side a11y check on built apps
