@@ -251,18 +251,18 @@ export const SizeMatrix: Story = {
         <ExampleSection title="尺寸來源" description="標題列高與對話區內距隨密度調整，下表是目前密度的數值。">
           <DocTable>
             <thead>
-              <tr><Th>用途</Th><Th>尺寸（px）</Th><Th>來源或計算方式</Th></tr>
+              <tr><Th>用途</Th><Th>尺寸</Th><Th>來源或計算方式</Th></tr>
             </thead>
             <tbody>
-              <tr><Td>入口鈕（右下角）</Td><Td mono>40</Td><Td>固定值，不隨密度變</Td></tr>
-              <tr><Td>入口鈕（貼邊）</Td><Td mono>28</Td><Td>固定值，不隨密度變</Td></tr>
-              <tr><Td>貼邊帶寬</Td><Td mono>36</Td><Td>固定值，不隨密度變</Td></tr>
-              <tr><Td>面板寬(預設 / 最小 / 最大)</Td><Td mono>400 / 360 / 640</Td><Td>AGENT_PANEL_WIDTH_DEFAULT / MIN / MAX</Td></tr>
+              <tr><Td>入口鈕（右下角）</Td><Td mono>40 px</Td><Td>固定值，不隨密度變</Td></tr>
+              <tr><Td>入口鈕（貼邊）</Td><Td mono>28 px</Td><Td>固定值，不隨密度變</Td></tr>
+              <tr><Td>貼邊帶寬</Td><Td mono>36 px</Td><Td>固定值，不隨密度變</Td></tr>
+              <tr><Td>面板寬(預設 / 最小 / 最大)</Td><Td mono>400 / 360 / 640 px</Td><Td>AGENT_PANEL_WIDTH_DEFAULT / MIN / MAX</Td></tr>
               <tr><Td>標題列高</Td><Td mono><LivePx length="--chrome-header-height" /></Td><Td mono>--chrome-header-height</Td></tr>
               <tr><Td>對話區內距（上、左右）</Td><Td mono><LivePx length="--layout-space-loose" /></Td><Td mono>--layout-space-loose</Td></tr>
-              <tr><Td>訊息間距</Td><Td mono>40</Td><Td>工具列高 24，上下各 8</Td></tr>
-              <tr><Td>使用者氣泡</Td><Td mono>8 / 12</Td><Td>上下 / 左右內距，靠右且寬度不超過 85%</Td></tr>
-              <tr><Td>最後一則 → 輸入盒</Td><Td mono>48</Td><Td mono>--layout-space-bottom</Td></tr>
+              <tr><Td>訊息間距</Td><Td mono>40 px</Td><Td>工具列高 24，上下各 8</Td></tr>
+              <tr><Td>使用者氣泡</Td><Td mono>8 / 12 px</Td><Td>上下 / 左右內距，靠右且寬度不超過 85%</Td></tr>
+              <tr><Td>最後一則 → 輸入盒</Td><Td mono>48 px</Td><Td mono>--layout-space-bottom</Td></tr>
             </tbody>
           </DocTable>
         </ExampleSection>

@@ -138,8 +138,8 @@
     },
     {
       "key": "stories-lg|design-system-components-datatable-設計規格--row-height-matrix",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 6092 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 18 點 6 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 400 → 421、幾何 271、class 260、style 151、像素 6110、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + 範例說明改寫",
+      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 6092 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 18 點 6 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 400 → 421、幾何 271、class 260、style 151、像素 6110、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變;2026-12-25 上方的列高對照表改成只列目前密度的數值(標準、寬鬆兩欄併成一欄),說明多半句;三張表格沒改"
     },
     {
       "key": "stories-lg|design-system-components-datatable-設計原則--column-type-rule",
@@ -398,8 +398,8 @@
     },
     {
       "key": "stories|design-system-components-datatable-設計規格--row-height-matrix",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 5043 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 18 點 6 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 400 → 421、幾何 271、class 260、style 151、像素 5061、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + 範例說明改寫",
+      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 5043 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 18 點 6 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 400 → 421、幾何 271、class 260、style 151、像素 5061、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變;2026-12-25 上方的列高對照表改成只列目前密度的數值(標準、寬鬆兩欄併成一欄),說明多半句;三張表格沒改"
     },
     {
       "key": "stories|design-system-components-datatable-設計原則--column-type-rule",
