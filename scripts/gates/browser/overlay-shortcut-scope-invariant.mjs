@@ -540,19 +540,29 @@ const MEDIA_ROWS = [
     const s = await viewerReady(page)
     return [s.title === '設備立面圖.svg' && s.fits && s.zoom === s.scale, JSON.stringify(s)]
   } },
-  { id: 'viewer-says-notice', group: 'viewer-announce', show: 'viewer-broken', what: '看不到內容時播報區念說明:打開的那張載入失敗、換到不支援的檔案', run: async ({ page }) => {
-    const said = async (text) => {
-      await page.waitForFunction(([s, t]) => document.querySelector(s)?.lastElementChild?.textContent.includes(t), [announcer, text], { timeout: 3000 }).catch(() => {})
-      return page.locator(announcer).evaluate((e) => ({ role: e.getAttribute('role'), text: e.lastElementChild?.textContent ?? '', onScreen: document.querySelector('[data-file-content]')?.textContent ?? '' }))
+  { id: 'viewer-says-notice', group: 'viewer-announce', show: 'viewer-broken', what: '看不到內容時念畫面上那句說明:載入失敗、不支援的檔案;同一句只有一份', run: async ({ page }) => {
+    // 讀屏只念「播報區已經在、之後才進去」的字 → 記下每次放進播報區的字,跟著播報區一起出現的不算
+    await failedNotice(page)
+    await page.evaluate(() => {
+      window.__said = []
+      new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => { if (m.target.closest?.('[role="status"]') && n.textContent) window.__said.push(n.textContent) }))).observe(document.body, { childList: true, subtree: true })
+    })
+    const said = async (keys, text) => {
+      await page.evaluate(() => { window.__said = [] })
+      for (const key of keys) { await page.keyboard.press(key); await viewerReady(page).catch(() => {}) }
+      await page.waitForFunction((t) => window.__said.some((x) => x.includes(t)), text, { timeout: 3000 }).catch(() => {})
+      return page.evaluate((t) => ({
+        times: window.__said.filter((x) => x.includes(t)).length,
+        copies: [...document.querySelectorAll('[role="dialog"] *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.includes(t))).length,
+      }), text)
     }
-    const failed = await said('圖片載入失敗')
-    await page.keyboard.press('ArrowRight'); await viewerReady(page); const seen = await said('')
-    await page.keyboard.press('ArrowRight'); const unsupported = await said('application/pdf')
-    const same = (m) => m.role === 'status' && m.text !== '' && m.onScreen.endsWith(m.text)
-    return [same(failed) && seen.text === '' && same(unsupported), JSON.stringify({ failed, seen: seen.text, unsupported })]
+    const unsupported = await said(['ArrowRight', 'ArrowRight'], 'application/pdf')
+    const failed = await said(['ArrowLeft', 'ArrowLeft'], '圖片載入失敗')
+    const once = (m) => m.times === 1 && m.copies === 1
+    return [once(failed) && once(unsupported), JSON.stringify({ failed, unsupported })]
   } },
   { id: 'viewer-says-file', group: 'viewer-announce', show: 'viewer-strip', what: '左右鍵換檔,播報區念第幾個、共幾個與檔名;剛打開時不念(對話框的名字已經有檔名)', run: async ({ page, d }) => {
-    const read = () => page.locator(announcer).evaluate((e) => e.firstElementChild?.textContent)
+    const read = () => page.locator(announcer).evaluate((e) => e.textContent)
     await viewerReady(page); const opened = await read()
     await d.press('ArrowRight'); const next = await read(); await d.press('ArrowLeft'); const back = await read()
     return [opened === '' && next === '2 / 2:設備立面圖.svg' && back === '1 / 2:廠區平面圖.svg', JSON.stringify({ opened, next, back })]
@@ -692,9 +702,11 @@ const MEDIA_MUTANTS = [
   { id: 'viewer-white-too-early', group: 'viewer-white', what: '還沒載入就墊白(先閃一塊白)', file: IMAGE, red: ['viewer-pending-clear'],
     apply: (s) => replaceOnce(replaceOnce(s, /loaded \? 'light' : undefined/, "'light'"), /loaded && 'bg-surface text-foreground'/, "'bg-surface text-foreground'") },
   { id: 'viewer-notice-silent', group: 'viewer-announce', what: '看不到內容的說明不念', file: VIEWER, red: ['viewer-says-notice'],
-    apply: (s) => replaceOnce(s, /    announceNotice\?\.\(description\)\n/, '') },
+    apply: (s) => replaceOnce(s, /setRound\(1\)/, 'setRound(0)') },
+  { id: 'viewer-notice-twice', group: 'viewer-announce', what: '說明另放一份看不到的給讀屏(逐段瀏覽碰到兩次)', file: VIEWER, red: ['viewer-says-notice'],
+    apply: (s) => replaceOnce(s, /<Empty\n        key=\{round\}/, '<span className="sr-only">{description}</span><Empty\n        key={round}') },
   { id: 'viewer-move-silent', group: 'viewer-announce', what: '換檔不念', file: VIEWER, red: ['viewer-says-file'],
-    apply: (s) => replaceOnce(s, /<span>\{moved \? position : ''\}<\/span>/, '<span />') },
+    apply: (s) => replaceOnce(s, /\{moved \? position : ''\}/, '') },
   { id: 'viewer-see-through', group: 'viewer-ground', what: '看不到內容時檢視區沒有底(背後頁面透上來)', file: VIEWER, red: ['viewer-opaque-notice'],
     apply: (s) => replaceOnce(s, /w-full h-full bg-surface-raised"/, 'w-full h-full"') },
   { id: 'viewer-notice-text-only', group: 'viewer-press', what: '只把說明文字當內容(點說明以外就關)', file: VIEWER, red: ['viewer-press-failed', 'viewer-press-unsupported'],

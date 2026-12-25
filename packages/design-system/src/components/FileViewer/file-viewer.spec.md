@@ -342,9 +342,9 @@ Radix DialogPrimitive 自動處理:
 自加的 a11y:
 - 所有 iconOnly button 皆有 `aria-label`(中文,跟 DS 其他元件風格一致)
 - InfoPanel 用 `<aside aria-label="檔案詳細資訊">` 語意標記
-- **換檔與看不到內容時念出來**:焦點留在檢視器本體上,對話框的名字換了讀屏也不會再念,所以另有一個看不到、不打斷的播報區(`role="status"`):
-  - 換檔(← →、左右箭頭鈕、縮圖、程式改 `index`)→ 念「2 / 3:檔名」,跟縮圖鈕的讀屏名稱同一句;剛打開時不念,對話框的名字已經有檔名。
-  - 圖片載入失敗、不支援的檔案 → 念畫面上那句說明。
+- **換檔與看不到內容時念出來**:焦點留在檢視器本體上,對話框的名字換了讀屏也不會再念,所以用不打斷的播報區(`role="status"`):
+  - 換檔(← →、左右箭頭鈕、縮圖、程式改 `index`)→ 看不到的播報區念「2 / 3:檔名」,跟縮圖鈕的讀屏名稱同一句;剛打開時不念,對話框的名字已經有檔名。
+  - 圖片載入失敗、不支援的檔案 → 念畫面上那一塊(檔名與說明)。那一塊自己就是播報區,字只有一份:另放一份給讀屏,逐段瀏覽時同一句會碰到兩次。
   - 三家同一種做法:[lightGallery](https://unpkg.com/lightgallery@3.0.0/lightgallery.es5.js) `announceSlide`「Image X of Y」、[Swiper](https://unpkg.com/swiper@14.5.0/modules/a11y.mjs) `slideLabelMessage`「{{index}} / {{slidesLength}}」、[yet-another-react-lightbox](https://unpkg.com/yet-another-react-lightbox@3.33.2/dist/index.js) 投影片區 `aria-live="polite"`。
   - 閘 `scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` `viewer-says-notice` / `viewer-says-file`
 - **關閉後焦點還給開啟者**:規則與時機住 `../Dialog/dialog.spec.md`「Focus return」,同一支 `../../lib/overlay-focus-return.ts` `useTriggerlessFocusReturn`(FileViewer 由受控 `open` 開、沒有 Radix 觸發點)。開啟者住在會跟著關掉的選單裡(附件列「⋯」選單的「預覽」)→ 還給那個選單的觸發鈕;並存時按在常駐區收起不搶焦點,仍在卸載時還。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-menu-fileviewer、N-esc-tab-modal
