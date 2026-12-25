@@ -78,7 +78,7 @@ const FUNCTION_LENGTH_BUDGET = 80
 // 同一條政策,這裡是 CI 那一份。
 // 2026-12-08 select-menu.tsx 拆出 select-menu-unrestricted.ts 後 787 行,降到 cap 以下移除(名單只准縮)。
 const FILE_SIZE_FROZEN = {
-  'AppShell/app-shell.tsx': 832, // 2026-12-22 838 → 832(⌘. 的登記拆成 app-shell-aside-shortcut.ts);2026-12-22 844 → 838(版面改兩列格線與共用 ref 合成後變短);2026-12-12 846 → 844(BL-382 M-01:標頭外層那段 4 行註解縮成 2 行,改寫成整頁只有一個 banner);2026-12-11 847 → 846(BL-429:多一行 import;一處開發提醒的 if 外層併成同一行 if (process.env.NODE_ENV !== 'production') dsDevWarn(…))
+  'AppShell/app-shell.tsx': 831, // 2026-12-25 832 → 831(捲動區的實底改由 ScrollArea 自己掛);2026-12-22 838 → 832(⌘. 的登記拆成 app-shell-aside-shortcut.ts);2026-12-22 844 → 838(版面改兩列格線與共用 ref 合成後變短);2026-12-12 846 → 844(BL-382 M-01:標頭外層那段 4 行註解縮成 2 行,改寫成整頁只有一個 banner);2026-12-11 847 → 846(BL-429:多一行 import;一處開發提醒的 if 外層併成同一行 if (process.env.NODE_ENV !== 'production') dsDevWarn(…))
   'AgentPanel/agent-panel-fab.tsx': 956,
 }
 const frozenKey = (f) => path.relative(`${DS_ROOT}/components`, f).split(path.sep).join('/')
