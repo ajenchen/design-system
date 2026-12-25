@@ -1308,7 +1308,7 @@ const unmountedSkeletonStyle = (
 
 // ── L4 Row Drag: SortableRowContext(v15 Path B;2026-07-14 JSDoc 對齊實作)──────
 // 每 region(left / center / right)各 mount 一次 SortableRowProvider,依 role 分流(v15.4 split):
-//   primary → SourceRowProvider(useDraggable + useDroppable)= 唯一 drag source;
+//   primary → SourceRowProvider(useDraggable;拖曳中才加掛 useDroppable)= 唯一 drag source;
 //   mirror  → MirrorRowProvider(不掛 dnd-kit hook;2026-12-04 起連 useDroppable 也拿掉,理由見該元件),isDragging 由父層傳。
 // 無 SortableContext / useSortable(v15.0 Path B 已砍,見檔頭 import 註解)。listeners 全走
 // RowDragHandle Button(v15.6 button-only;row 本身不接 listeners)。primary = left region 若存在否則 center。
@@ -1345,7 +1345,7 @@ const DataTableOverlayHostCtx = React.createContext<HTMLElement | null>(null)
 
 /** Per-region per-row drag wrapper(v15.4 architectural split)。
  *  同 row.id 在 left/center/right 三 region 各 mount 一次,但 hook mount tree 完全分離:
- *  primary → SourceRowProvider(useDraggable + useDroppable);mirror → MirrorRowProvider
+ *  primary → SourceRowProvider(useDraggable;拖曳中才加掛 useDroppable);mirror → MirrorRowProvider
  *  (不掛 dnd-kit hook,isDragging 由父層傳)。activator / listeners 只給
  *  primary 的 RowDragHandle Button(v15.6 button-only);mirror 不提供避免雙觸發。 */
 function SortableRowProvider(props: {
