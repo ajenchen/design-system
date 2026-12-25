@@ -1180,17 +1180,21 @@ const focusOnceRow = (show, what) => ({
     return [typed === 'ab', `搜尋欄 ${typed}`]
   },
 })
-/** 拖起中間一列(或某一欄),停在 at(幾何) 算出的位置;記下這之後每一下 scrollBy 給了誰、多少 */
-const startDrag = async (page, d, at, column) => {
-  await page.evaluate(() => {
+/**
+ * 拖起中間一列(或某一欄),停在 at(幾何) 算出的位置;記下這之後每一下 scrollBy 給了誰、多少。
+ * hold = 只記、不真的捲:往左 300 不到 0.2 秒就到底、自己停下來,機器忙時還沒開始量就停了(量每一下多少用不到真的捲)。
+ */
+const startDrag = async (page, d, at, column, hold = false) => {
+  await page.evaluate((hold) => {
     window.__scrollMiddle = () => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollTop = 8000; box.scrollLeft = 300 }
     if (!window.__by) {
       const native = Element.prototype.scrollBy
       window.__by = []
-      Element.prototype.scrollBy = function (x, y) { window.__by.push({ to: this.hasAttribute('data-datatable-hscroll') ? 'box' : this.id || this.tagName, x, y }); return native.call(this, x, y) }
+      Element.prototype.scrollBy = function (x, y) { window.__by.push({ to: this.hasAttribute('data-datatable-hscroll') ? 'box' : this.id || this.tagName, x, y }); if (!window.__hold) native.call(this, x, y) }
     }
+    window.__hold = hold
     window.__scrollMiddle()
-  })
+  }, hold)
   await d.settle()
   const g = await page.evaluate(() => {
     const q = (s) => document.querySelector(s)?.getBoundingClientRect(), box = q('[data-datatable-hscroll]'), head = q('[data-datatable-header-panel="center"]')
@@ -1214,24 +1218,28 @@ const startDrag = async (page, d, at, column) => {
   if (!(await page.evaluate(() => document.querySelector('[aria-pressed="true"], [data-dnd-dragging], .lifted-item')))) throw new InstrumentError('沒有拖起來')
   return g
 }
-/** 指標停好之後,每一下捲多少(停著不動時每一下都一樣);0.15 秒內一下都沒有 = 沒有在捲,回 null */
+/**
+ * 指標停好之後,每一下捲多少(停著不動時每一下都一樣);一下都沒有 = 沒有在捲,回 null。
+ * 要滿 0.15 秒**而且**頁面自己的 5 毫秒計時器輪到過 20 次:只看時間的話,機器忙到頁面整段沒輪到執行,也會讀成「不捲」(2026-12-25 CI 160303840190)。
+ */
 const stepNow = (page) => page.evaluate(async () => {
   const frame = () => new Promise(requestAnimationFrame)
   await frame(); await frame()
   window.__by.length = 0
-  for (const end = performance.now() + 150; performance.now() < end && window.__by.length < 2;) await new Promise((ok) => setTimeout(ok, 5)) // 固定等待:等下一下捲動,滿 0.15 秒一下都沒有才算「沒有在捲」
+  const end = performance.now() + 150
+  for (let turns = 0; (performance.now() < end || turns < 20) && window.__by.length < 2; turns++) await new Promise((ok) => setTimeout(ok, 5)) // 固定等待:等下一下捲動(捲動自己也是 5 毫秒一下)
   return window.__by.at(-1) ?? null
 })
 const near = (step, x, y) => (x === 0 && y === 0 ? step === null : step?.to === 'box' && Math.abs(step.x - x) < 0.05 && Math.abs(step.y - y) < 0.05)
 const say = (step) => (step ? `${step.to} ${step.x.toFixed(2)},${step.y.toFixed(2)}` : '不捲')
 /** dnd-kit 的公式;上下的範圍從表頭下緣量起,左右是整個捲動盒:離邊緣 20% 以內開始捲,到邊緣時每一下 10,超出去更快 */
 const expected = (at, start, end) => { const zone = (end - start) * 0.2; return at <= start + zone ? (-10 * (start + zone - at)) / zone : at >= end - zone ? (10 * (at - end + zone)) / zone : 0 }
-const dragRow = (id, what, column, places) => ({
+const dragRow = (id, what, column, places, hold) => ({
   id, group: 'drag', show: 'drag', what,
   run: async ({ page, d }) => {
     const out = []
     let ok = true
-    const g = await startDrag(page, d, (geo) => places(geo)[0], column)
+    const g = await startDrag(page, d, (geo) => places(geo)[0], column, hold)
     const middleX = (g.left + g.right) / 2
     for (const place of places(g)) {
       await page.evaluate(() => window.__scrollMiddle())
@@ -1250,8 +1258,8 @@ const SOURCE_ROWS = [
   dragRow('D-row-edges', '拖列停在上下緣 → 觸發區與每一下的量從表身算起(表頭不算在內)', undefined, (g) => [
     { at: '表頭正中', y: (g.head + g.top) / 2 }, { at: '表頭下 24', y: g.top + 24 }, { at: '表頭下 60', y: g.top + 60 }, { at: '中間', y: (g.top + g.bottom) / 2 }, { at: '底上 24', y: g.bottom - 24 }]),
   dragRow('D-row-sides', '拖列停在左右 → 捲左右;斜著停,上下左右一起捲', undefined, (g) => [
-    { at: '左緣內 10', x: g.left + 10, y: (g.top + g.bottom) / 2 }, { at: '右上', x: g.right - 10, y: g.top + 24 }]),
-  dragRow('D-column-sideways-only', '拖欄(指標就在表頭上)→ 只捲左右,列不會往上跑', 'c2', (g) => [{ at: '中間' }, { at: '左緣內 10', x: g.left + 10 }]),
+    { at: '左緣內 10', x: g.left + 10, y: (g.top + g.bottom) / 2 }, { at: '右上', x: g.right - 10, y: g.top + 24 }], true),
+  dragRow('D-column-sideways-only', '拖欄(指標就在表頭上)→ 只捲左右,列不會往上跑', 'c2', (g) => [{ at: '中間' }, { at: '左緣內 10', x: g.left + 10 }], true),
   { id: 'D-pinned-order', group: 'drag', show: 'drag-pins', what: '把第二個釘選欄拖到第一個前面 → 中間那一塊的橫向位置不動',
     run: async ({ page, d }) => {
       await startDrag(page, d, (g) => ({ x: g.left + 170 }), 'c1')
