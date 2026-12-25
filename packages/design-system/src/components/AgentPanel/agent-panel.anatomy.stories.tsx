@@ -406,3 +406,8 @@ export const Accessibility: Story = {
     </div>
   ),
 }
+
+// 型別守門(`npm run typecheck:stories`):入口鈕沒有停用的樣子,兩種入口鈕都不收 disabled —— 型別若放寬,
+// 下一行的 @ts-expect-error 變成沒用到而編不過(對照組)。
+// @ts-expect-error AgentFab 不收 disabled(agent-panel-fab.spec.md「沒有停用」)
+void ({ disabled: true } satisfies React.ComponentProps<typeof AgentFab>)

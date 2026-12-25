@@ -164,7 +164,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 
 ## 載入中
 
-本元件沒有載入狀態,也不接 `loading`:清單還沒抓到時不畫它,由面板的主體畫載入中(歸屬 → `../Popover/popover.spec.md` 的「空內容 / loading / error / validation ownership」;骨架還是轉圈 → `../CircularProgress/circular-progress.spec.md`「定位 + 姊妹元件分界(SSOT)」),抓到再換成清單。不先傳 `items={[]}` 佔位:空陣列什麼都不畫,看起來像真的沒有資料【AI 推導】。
+本元件沒有載入狀態,也不接 `loading`:清單還沒抓到時不畫它,第一次載入在同一個位置放 `<Skeleton>` 骨架列,形狀照列(`../CircularProgress/circular-progress.spec.md`「定位 + 姊妹元件分界(SSOT)」:第一次載入、知道版面長怎樣的清單;超過 3 秒怎麼換也在那裡),抓到再換成清單。放在浮層裡時由面板的主體負責畫(`../Popover/popover.spec.md` 的「空內容 / loading / error / validation ownership」)。不先傳 `items={[]}` 佔位:空陣列什麼都不畫,看起來像真的沒有資料【AI 推導】。
 
 ## 空值
 
