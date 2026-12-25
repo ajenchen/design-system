@@ -17,6 +17,7 @@ import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
 import { hideFromRadixOpen, matchesFocusVisible } from "@/design-system/lib/radix-open-guard"
+import { withOwnShadow } from "@/design-system/lib/overlay-own-shadow"
 import { FieldInnerLayerProvider, FieldSurfaceSizeProvider, type FieldSize } from "@/design-system/components/Field/field-context"
 
 /**
@@ -153,7 +154,7 @@ const HoverCardContent = React.forwardRef<
       data-side-fallback={placement?.fallbackSide}
       // 錨點失去版面時不畫(同 Tooltip;詳 tokens/elevation/overlay-geometry.ts)
       hideWhenDetached={hideWhenDetached}
-      className={cn(
+      className={withOwnShadow(cn(
         // @focus-suppress E — E 浮層程式落點;承擔者:浮層開啟時的程式落點
         "z-50 outline-none",
         // 2026-05-04 viewport-aware 高度上限(對齊 Popover):header/footer 永遠 in-viewport,body 壓縮 scroll。
@@ -172,7 +173,7 @@ const HoverCardContent = React.forwardRef<
         // 錨點看不到 → 藏;只露一小條、Radix 卻藏了外殼 → 蓋回可見(lib/overlay-anchor-visibility.ts)
         ANCHOR_VISIBILITY_CLASS,
         className,
-      )}
+      ), className, style)}
       // 高度上限 = capHeight(可用高, maxHeight)(與 Popover / DropdownMenu / Dialog 同一條公式);consumer 的 style 最後展開,仍可蓋
       style={{ maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight), ...style }}
       {...props}
