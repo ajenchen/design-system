@@ -132,7 +132,7 @@
   | Toast UI | 0 | 2 | 0(第一筆) | 並排間 2 | `defaultMarginBottom = 2`、`TIME_EVENT_CONTAINER_MARGIN_LEFT = 2`(<https://cdn.jsdelivr.net/npm/@toast-ui/calendar@2.1.3/dist/toastui-calendar.mjs>) |
   | Mantine | 1 | 1 | 1 | 1 | `.event {` `padding: 1px;`(<https://cdn.jsdelivr.net/npm/@mantine/schedule@9.8.3/esm/components/ScheduleEvent/ScheduleEvent.module.mjs.map>) |
 - **內容**:**標題在前**(研究第十節窄方塊實拍;MUI X `// Tall events stack the title over the full time range`,<https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/internals/components/event/time-grid-event/TimeGridEvent.tsx>;Syncfusion、DevExtreme 實拍同)。字級 `text-body` 一般字重、左右內距 8(同月格事件列)。寫幾行看那一天畫出來的長度(過夜事件看那一天的那一段):
-  - ≥ 1 小時:第一行標題(24 高、置中)、第二行時間區間(`formatRange`,`eventTimeFormat`)。
+  - ≥ 1 小時:第一行標題(24 高、置中)、第二行時間區間(`formatRange`,`eventTimeFormat`;上下午的字跟單一時刻同一個 ——「下午9:00至10:00」,`../DatePicker/date-picker.spec.md`「區間檢視合併(formatRange)」)。
   - 不到 1 小時:一行「標題 開始時間」;不到 30 分的照 30 分畫(見「位置」),一樣寫這一行、字級不縮【SHORT-30(定)】。
   - 時間(開始時間或區間)放不下就整個不寫,刪節號只會是標題的【AI 推導】;標題被截斷才出提示、內容是完整標題【EVENT-OPEN(定)】(`calendar.spec.md`「窄寬度」同一條規則)。這裡標題在前、時間在後,所以不看欄寬,看那一行放不放得下;不寫的時間看左邊的刻度。
 - **過夜事件**:時間格裡分兩天畫(各畫在那一天的部分,開始那天畫到 24 時、隔天從 0 時起),斷開那一端直角(同【Q3(定)】「一律」)【AI 推導;月格【Q7(定)】「只畫在開始那天」不變 —— 時間格的刻度只到 24 時(畫過 24:00 的只有撐到最短長度的那一段,見「事件方塊」位置)】。
@@ -199,7 +199,7 @@
 
 - **長相 = 丙**:日期放左邊一欄、同一天只寫一次、右邊是那天的事件列;沒有表頭。**間距全部 `--layout-space-loose`**(標準密度 16 / 寬鬆密度 24):每一天一格,格子四周 = loose,日期 → 事件 = loose,**日期與事件之間不畫直線**,日期框左右各 8 對稱 → 日期左右視覺等距;天與天 = loose + 1px `border-divider` + loose;框同月格外殼【AGENDA(定)】。日期欄寬 = 這一段最寬的日期框(各天對齊同一條線)【AI 推導】。
 - **日期框** = 月格日期框(24、`rounded-full`、`text-body font-medium`、左右 8、今天 `bg-info text-on-emphasis`);寫法 = 「+N」清單標題(`{ month: 'long', day: 'numeric', weekday: 'short' }`,zh-TW「7月15日 週三」);與那天第一筆頂端對齊;**不可點**(D19)。
-- **事件列** = 月格事件列(同幾何、同兩種長相 —— 有時段 = 無底 + 色條、全天 / 跨日 = 淡底長條,`calendar.spec.md`「事件的兩種長相」;列距 4),每筆一個原生 `<button>`、各一個 `Tab` 停靠點(D18,同「+N」清單的列)。時間寫**起訖**:有時段「上午10:00至11:00」(`formatRange` + `eventTimeFormat`)、全天寫「全天」、滿 24 小時的有時段長條寫起訖日期時刻(D17;寫法與語系同詳情的開始 / 結束兩欄,`eventDateFormat` 有傳就一起換,`calendar.spec.md`「事件詳情浮層」日期段格式)。跨日事件在涵蓋的每一天各列一次,這一天之前 / 之後還有的那一端直角(同「+N」清單)。
+- **事件列** = 月格事件列(同幾何、同兩種長相 —— 有時段 = 無底 + 色條、全天 / 跨日 = 淡底長條,`calendar.spec.md`「事件的兩種長相」;列距 4),每筆一個原生 `<button>`、各一個 `Tab` 停靠點(D18,同「+N」清單的列)。時間寫**起訖**:有時段「上午10:00至11:00」(`formatRange` + `eventTimeFormat`,上下午的字同「事件方塊」內容)、全天寫「全天」、滿 24 小時的有時段長條寫起訖日期時刻(D17;寫法與語系同詳情的開始 / 結束兩欄,`eventDateFormat` 有傳就一起換,`calendar.spec.md`「事件詳情浮層」日期段格式)。跨日事件在涵蓋的每一天各列一次,這一天之前 / 之後還有的那一端直角(同「+N」清單)。
 - **範圍**:從 `referenceDate` 起 `agendaDayCount` 天(預設 7,研究 Q2 甲)【AI 推導】;**不列空日子**(D16);整段沒有事件寫「沒有事件」(`labels.agendaEmpty`,【Q11(定)】)。載入中:三格骨架(日期框 + 一列)【AI 推導】。
 - **框的高度與捲動**:
   - 不貼邊(有框)時**框跟著內容長** —— 框底收在最後一天底下(載入中 = 三格骨架底下),放不下才停在容器高、框裡捲(框 = 捲動範圍的邊界,同月格);整段沒有事件時框只包「沒有事件」那一列。

@@ -3,7 +3,7 @@
 // 詳情開始 / 結束兩欄的日期段 = DatePicker 的預設日期寫法(兩位數月日);月格時間的預設 = DS 日期元件共用的時間寫法(12 / 24 跟語系)——
 // 同一份常數,不在 Calendar 另寫一份(DATE-TIME(定)2026-11-26;calendar.spec.md「資料語意」時間顯示、「事件詳情浮層」開始 / 結束兩欄)
 import * as React from 'react'
-import { DATE_RANGE_DEFAULT_DATE_OPTIONS, DEFAULT_TIME_FORMAT_OPTIONS, formatRangeWithDateSegment, formatWithDateSegment } from '@/design-system/components/DatePicker/range-format'
+import { DATE_RANGE_DEFAULT_DATE_OPTIONS, DEFAULT_TIME_FORMAT_OPTIONS, formatRangeWithDateSegment, formatWithDateSegment, matchRangeDayPeriods, type DateRangePart } from '@/design-system/components/DatePicker/range-format'
 import type { DateFormatOptions } from '@/design-system/components/DatePicker/date-picker'
 
 /**
@@ -27,14 +27,15 @@ function pickDateSegment(options: Intl.DateTimeFormatOptions): Intl.DateTimeForm
 
 /**
  * 區間字(週 / 議程標題、時間格方塊與議程的時間區間;calendar-views.spec.md「工具列」標題、「事件方塊」內容、「議程」事件列):
- * `Intl.DateTimeFormat#formatRange` 是 ES2021,本套件 tsconfig 的 lib 是 ES2020 —— 型別上沒有它、執行環境也另外判斷(同 DatePicker/range-format.ts
- * 的 RangeCapableFormatter 寫法);沒有時寫兩端。
+ * `Intl.DateTimeFormat#formatRangeToParts` 是 ES2021,本套件 tsconfig 的 lib 是 ES2020 —— 型別上沒有它、執行環境也另外判斷(同 DatePicker/range-format.ts
+ * 的 RangeCapableFormatter 寫法);沒有時寫兩端。上下午的字跟單一時刻同一個(短事件「下午11:00」、一小時的「下午9:00至10:00」;`matchRangeDayPeriods`)。
  */
 export function formatRangeText(formatter: Intl.DateTimeFormat, start: Date, end: Date, dateFormat?: (date: Date) => string): string {
   // 給了日期段寫法(`eventDateFormat.format`,BL-095):日期段換成它寫的字,其餘照 Intl(formatter 的選項已先經 dateSegmentSlotOptions);退路同下方兩端各寫一次
   if (dateFormat) return formatRangeWithDateSegment(formatter, start, end, dateFormat) ?? `${formatWithDateSegment(formatter, start, dateFormat)} – ${formatWithDateSegment(formatter, end, dateFormat)}`
-  const capable = formatter as Intl.DateTimeFormat & { formatRange?: (startDate: Date, endDate: Date) => string }
-  return typeof capable.formatRange === 'function' ? capable.formatRange(start, end) : `${formatter.format(start)} – ${formatter.format(end)}`
+  const capable = formatter as Intl.DateTimeFormat & { formatRangeToParts?: (startDate: Date, endDate: Date) => DateRangePart[] }
+  if (typeof capable.formatRangeToParts !== 'function') return `${formatter.format(start)} – ${formatter.format(end)}`
+  return matchRangeDayPeriods(capable.formatRangeToParts(start, end), formatter, start, end).map((part) => part.value).join('')
 }
 
 /**
