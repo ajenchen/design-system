@@ -150,7 +150,7 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,差在內容有沒有�
 |------|------|------|
 | `className` | **箭頭按鈕本身** | 疊在 DS default(`rounded-full` 等)之後,可覆寫按鈕樣式(className 指按鈕,非 wrapper) |
 | `wrapperClassName` | **定位層 wrapper** | 絕對定位 + hover-only 顯示層的 className(換位置 / 顯示邏輯用) |
-| `variant` / `size` | 箭頭按鈕 | default `tertiary` / `md`,可覆寫 |
+| `variant` / `size` | 箭頭按鈕 | default `tertiary` / `md`,可覆寫。照片上的深色底白圖示只給 `tertiary`;換成別的 variant 就照那個 variant 在頁面上的樣子,跟著頁面的深淺色 |
 | `startIcon` | 箭頭按鈕 | default `ChevronLeft` / `ChevronRight`,可覆寫圖標 |
 | `onClick` | 箭頭按鈕 | 與內部 `scrollPrev/Next` **compose**(先導覽再呼叫 consumer handler;analytics 用) |
 | `disabled` | 箭頭按鈕 | 與邊界態 **compose**(`!canScroll* \|\| disabled`;consumer 可強制 disable,不可強制在邊界 enable) |

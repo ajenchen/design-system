@@ -294,7 +294,8 @@ type ArrowProps = Omit<React.ComponentPropsWithoutRef<typeof Button>, 'iconOnly'
 }
 
 // 疊在照片上:固定深色主題、半透明的浮層底、沒有邊框,圖示永遠跟現張的指示點同色(color.spec.md「Surface 分層」);放外側的就是一般的 tertiary,只換成圓形。
-// 產品換了 variant 就照那個 variant 自己的底與框
+// 產品換了 variant 就照那個 variant 自己的底與框,也不換主題:別的 variant 沒有這片深色底,換成深色主題的白字只會看不清楚
+const arrowTheme = (outside: boolean, variant: ArrowProps['variant']) => (!outside && variant === 'tertiary' ? 'dark' : undefined)
 const arrowButtonClass = (outside: boolean, variant: ArrowProps['variant']) =>
   cn(
     'rounded-full',
@@ -332,7 +333,7 @@ const CarouselPrevious = React.forwardRef<HTMLButtonElement, ArrowProps>(
     const ariaLabel = ariaLabelProp ?? t('carousel', 'previous', '上一張')
     return (
       <div
-        data-theme={outside ? undefined : 'dark'}
+        data-theme={arrowTheme(outside, variant)}
         className={cn(
           'absolute z-10 text-foreground',
           !outside && arrowWrapperClass,
@@ -387,7 +388,7 @@ const CarouselNext = React.forwardRef<HTMLButtonElement, ArrowProps>(
     const ariaLabel = ariaLabelProp ?? t('carousel', 'next', '下一張')
     return (
       <div
-        data-theme={outside ? undefined : 'dark'}
+        data-theme={arrowTheme(outside, variant)}
         className={cn(
           'absolute z-10 text-foreground',
           !outside && arrowWrapperClass,

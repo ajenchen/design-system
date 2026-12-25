@@ -8,6 +8,7 @@
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#視覺 Token 「跟工具列同一個底,背後頁面不會跟說明混在一起」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#畫布自適應(container resize reflow,2026-07-08 codify — 原只活在 code 註解) 「一個 fit 請求只套用一次」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#鍵盤支援 「**帶 `Ctrl` / `Cmd` / `Alt` 的組合不接手**:上表都是單鍵,組合鍵留給瀏覽器與應用程式(尋找、頁面縮放、上一頁;同 `ds-canonical/references/keyboard-model-canonical.md`「修飾鍵組合」列)。`Shift` 不在此列,多數鍵盤的 `+` 要按它。」
+ * @implements packages/design-system/src/components/Carousel/carousel.spec.md#Arrow Props(API 契約,2026-07-18 決策14) 「換成別的 variant 就照那個 variant 在頁面上的樣子,跟著頁面的深淺色」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#A11y 預設 「**其他本來就用方向鍵的控件也不接手**:單選鈕、滑桿、分頁列、清單、表格、樹、數字調整、選單與下拉的觸發欄位(組合元件的判斷 = 同檔 `nestedCompositeOf`),以及從投影片開出來的浮層;帶 `Ctrl` / `Cmd` / `Alt` 的組合留給瀏覽器(閘:`scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` 原始碼段)。」
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「直接包一層 `AspectRatio` primitive —— ChartContainer 是它的直接子層時讓出 aspect-video、改成填滿那個比例框(中間再隔一層 `div` 就不會,高度由那一層決定)」
@@ -71,6 +72,8 @@ import { BarChart, Bar, LineChart, Line, XAxis } from 'recharts'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/design-system/components/Carousel/carousel'
+import { ChevronLeft } from 'lucide-react'
+import { Button } from '@/design-system/components/Button/button'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
@@ -112,6 +115,10 @@ const CASES: Record<string, () => React.ReactNode> = {
   'carousel-range': () => carousel(<input type="range" defaultValue={50} data-t="target" aria-label="音量" />),
   'carousel-slider': () => carousel(<Slider defaultValue={[50]} aria-label="音量" />),
   'carousel-menu': () => carousel(menu, 'vertical'),
+  'carousel-variants': () => <>{(['tertiary', 'primary', 'secondary', 'text', 'link'] as const).map((v) => <div key={v} data-variant-row={v}>
+    <Carousel aria-label={v} opts={{ loop: true }} style={{ width: 400 }}><CarouselContent style={{ height: 60 }}>{slide('一')}{slide('二')}{slide('三')}</CarouselContent><CarouselPrevious variant={v} /><CarouselNext variant={v} /></Carousel>
+    <Button data-t="plain" variant={v} iconOnly startIcon={ChevronLeft} aria-label="一般按鈕" />
+  </div>)}</>,
   upload: () => <div style={{ width: 400 }}><FileUpload /></div>,
   'upload-handlers': () => <div style={{ width: 400 }}><FileUpload onKeyDown={log('keydown')} onDragEnter={log('enter')} onDragLeave={log('leave')} onDragOver={log('over')} /></div>,
   'chart-title-year': () => titled(<BarChart data={yearly}><XAxis dataKey="year" /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
@@ -294,6 +301,11 @@ const titleRow = (id, what, want, control = false) => ({ id, group: 'chart', sho
   return [title === want, `標題「${title}」(應「${want}」)`]
 } })
 
+/** 每一種 variant:照片上兩顆箭頭、與頁面上同一種按鈕的底 / 圖示色 / 框 */
+const arrowLooks = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-variant-row]')].map((row) => {
+  const look = (el) => { const s = getComputedStyle(el); return `底 ${s.backgroundColor} 圖示 ${getComputedStyle(el.querySelector('svg')).color} 框 ${s.borderTopWidth}` }
+  return [row.dataset.variantRow, { arrows: [...row.querySelectorAll('[aria-roledescription="carousel"] button')].map(look), plain: look(row.querySelector('[data-t="plain"]')) }]
+})))
 /** 箭頭放外側:根容器兩側讓出多少、兩顆箭頭看不看得到 */
 const outsideBox = async (page) => {
   await page.waitForFunction(() => window.__api, null, { timeout: 5000 }).catch(() => { throw new InstrumentError('輪播沒有就緒') })
@@ -443,6 +455,15 @@ const MEDIA_ROWS = [
     return [a.zoom === 65 && up.zoom >= 69 && up.zoom <= 70, `${seen.join(' → ')} → 停在 ${up.zoom}%`]
   } },
   ...motionRows({ id: 'carousel-motion', group: 'carousel-motion', show: 'carousel-button', what: '輪播換張', move: async ({ page }) => traceMove(page, '[data-case] [aria-roledescription="slide"]', 'left', () => page.evaluate(() => window.__api.scrollNext())) }),
+  { id: 'carousel-arrow-variant', group: 'carousel-variant', show: 'carousel-variants', what: '照片上的箭頭換 variant:底、圖示、框跟頁面上同一種按鈕一樣', run: async ({ page }) => {
+    const seen = await arrowLooks(page)
+    const off = ['primary', 'secondary', 'text', 'link'].filter((v) => seen[v].arrows.some((a) => a !== seen[v].plain))
+    return [!off.length, off.length ? off.map((v) => `${v}:${seen[v].arrows[0]}(應 ${seen[v].plain})`).join('、') : '四種都一樣']
+  } },
+  { id: 'carousel-arrow-photo', group: 'carousel-variant', show: 'carousel-variants', control: true, what: '對照:沒換 variant 的照片箭頭仍是深色主題、沒有框', run: async ({ page }) => {
+    const { arrows, plain } = (await arrowLooks(page)).tertiary
+    return [arrows.every((a) => a !== plain && a.endsWith('框 0px')), arrows[0]]
+  } },
   { id: 'carousel-arrows', group: 'carousel', show: 'carousel-button', control: true, what: '對照:焦點在一般按鈕上按 → 換張', run: async ({ page, d }) => {
     await d.focus('[data-t="target"]'); await d.press('ArrowRight')
     const i = await slideIndex(page); return [i === 1, `第 ${i + 1} 張`]
@@ -656,6 +677,8 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, / && scrollSnaps\.length !== 1 && \(orientation/, ' && (orientation') },
   { id: 'carousel-outside-keeps-arrows', group: 'carousel-outside', what: '只有一張時外側兩顆箭頭還在', file: CAROUSEL, red: ['carousel-outside-one', 'carousel-outside-one-vertical'],
     apply: (s) => s.replaceAll('outside && scrollSnaps.length === 1 && HIDE_AT_END_UNLESS_KEYBOARD,', '') },
+  { id: 'carousel-dark-every-variant', group: 'carousel-variant', what: '不管哪一種 variant,照片上的箭頭都換成深色主題', file: CAROUSEL, red: ['carousel-arrow-variant'],
+    apply: (s) => replaceOnce(s, /!outside && variant === 'tertiary' \? 'dark'/, "!outside ? 'dark'") },
   { id: 'carousel-ignores-motion', group: 'carousel-motion', what: '輪播不看減少動態', file: CAROUSEL, red: ['carousel-motion'],
     apply: (s) => replaceOnce(s, /, breakpoints: \{ \.\.\.opts\?\.breakpoints, [^\n]*duration: 0 \} \} \},/, ' },') },
   { id: 'carousel-steals-arrows', group: 'carousel', what: '輪播只放過文字輸入', file: CAROUSEL, red: ['carousel-radio', 'carousel-range', 'carousel-slider', 'carousel-menu'],
