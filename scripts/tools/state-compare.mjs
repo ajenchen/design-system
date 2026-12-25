@@ -297,6 +297,8 @@ export async function shootSource({ source, out, filter = [], themes = ['light',
           const key = `${c.id}|${c.theme}|${state}`
           const file = `${c.id}__${c.theme}__${state}.png`
           const quiet = await settleAfterInteraction(page, { frames: 6, pendingTimers: true })
+          // 元件畫到一半丟錯時頁面改畫「ERR …」:兩邊丟同一個錯會長得一模一樣,要算沒拍到
+          thrown ??= await page.evaluate(() => /^ERR /.test(document.querySelector('#root [data-t]')?.textContent ?? '') ? document.querySelector('#root [data-t]').textContent.slice(4, 104) : null)
           if (thrown || !quiet.ok) { states[key] = { error: thrown ? `頁面丟錯:${thrown}` : '版面沒有靜止' }; return }
           try { await prepareStableScreenshot(page, { label: key }) } catch (e) { states[key] = { error: `畫面沒有穩定:${String(e.message).slice(0, 80)}` }; return }
           await page.screenshot({ path: join(out, file) })
@@ -498,6 +500,11 @@ async function selftest() {
     let d = diffDirs({ base: join(tmp, 'a'), head: join(tmp, 'b') })
     expect(d.counts.shots === 6 && !d.diffs.length && !d.missing.length, `同一棵樹拍兩次 → 0 差異(${d.counts.shots} 格)`)
     expect(receiptProblems(d).length > 0, '產品寫法的輸出拿去當交件收據 → 紅')
+    const broken = mutantFor(ROOT, 'components/ScrollArea/scroll-area.tsx', (src) => replaceOnce(src, /const \[viewport, setViewport\] = /, "if (String(className).includes('after:')) throw new Error('selftest-丟錯')\n  const [viewport, setViewport] = "))
+    await shootSource({ ...opt, out: join(tmp, 'x'), mutate: broken })
+    broken.assertApplied()
+    d = diffDirs({ base: join(tmp, 'x'), head: join(tmp, 'x') })
+    expect(d.missing.length === 1 && d.missing[0].key.startsWith('sa_afterBar|') && d.missing[0].why.includes('selftest-丟錯'), `兩邊丟同一個錯 → 算沒拍到,不算相同(${d.missing.map((m) => m.key).join('、') || '0 格'})`)
     const taken = mutantFor(ROOT, 'components/ScrollArea/scroll-area.tsx', (src) => replaceOnce(src, /className=\{cn\('relative flex flex-col overflow-hidden', className\)\}/, "className={cn('relative flex flex-col overflow-hidden after:pointer-events-none after:absolute after:inset-0', className)}"))
     await shootSource({ ...opt, out: join(tmp, 'c'), mutate: taken })
     taken.assertApplied()
