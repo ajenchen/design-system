@@ -32,7 +32,7 @@
  *            這則 story 沒有 Toaster,所以用同值的一層代替真 Toast:比的是「拖影跟整頁比、在 Toast 那一層之上」,不是 sonner 本身(sonner 在整頁那一層由 A / B / C 量)。
  *          G 主內容區裡的全螢幕層(原始碼段,不需要 storybook;2026-12-24):層直接放 `<main>` 或放在主內容區的 ScrollArea 裡,
  *            沒聚焦與焦點停在捲動區時都蓋住右側面板與 AI 入口鈕;ScrollArea 的捲軸與焦點框圖層在 z 1 的黏頂列上面;ScrollArea 捲到外層頁面 z 2 的黏頂頁首底下時,框圖層不畫到頁首上。
- *          H 產品自己加的 class(原始碼段;2026-12-25):名片、提示、決策卡加自己的 class 時陰影還在、框外跟沒加的逐像素一樣,名片與提示寫 `shadow-none`(帶 `!`、帶條件也算)或 style 時拿得掉;決策卡的位置、`z-*`、`max-h-*` 有作用。
+ *          H 產品自己加的 class(原始碼段;2026-12-25):名片、提示、決策卡加自己的 class 時陰影還在、框外跟沒加的逐像素一樣,名片與提示寫 `shadow-none`(帶 `!`、帶條件也算)或 style 時拿得掉;任意沒列到的 class 都跟陰影沒拆開時逐像素一樣;決策卡的位置、`z-*`、`max-h-*` 有作用。
  *            AI 入口鈕的 `hidden` 與藏起來、調濾鏡的 `style` 整顆有作用,`z-50` 與產品自己 CSS 的 z-index 都壓得過 z 30 的東西。
  *   紅: 任一條不符 → exit 1。`--selftest` 每個對照組都必須紅在它該紅的地方,少一個 = 量具沒在量它宣稱的東西 → exit 1:
  *       S:在原始碼注入未登記的值 / 在未登記的檔用已登記的值 / 拿掉一個成員 / 把 Toast 的值改到 Tooltip 之上 / 局部列塞 35 / 程式不再用某個登記值 /
@@ -395,6 +395,8 @@ if (STATIC_ONLY || (!SELFTEST && failed > 0) || (SELFTEST && (redBy['S-ctl'] || 
 // ── R 真建置 ───────────────────────────────────────────────────────────────
 const { startA11yStaticServer } = await import('../../lib/a11y-static-server.mjs')
 // ── G:主內容區裡的全螢幕層(原始碼段)──
+/** 沒列在 lib/overlay-own-shadow.ts「確定安全」裡的寫法:外距、位移、框、百分比寬、色條、半透明底、完全沒意思的名字 */
+const ANY_CLASSES = ['mt-6', 'relative -top-6', 'ring-2 ring-[rgb(255,0,0)]', 'w-1/2', "before:content-[''] before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[rgb(255,0,0)]", 'bg-[rgb(0,0,0,.3)]', 'not-a-known-class']
 const LAYER_HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
@@ -417,12 +419,18 @@ const inArea = (layer: boolean) => <Shell><div className="flex h-full flex-col">
 // 產品自己加的 relative / max-h-*(H 段);左右兩份一樣,只差產品那個 class
 const Person = ({ own, style }: any) => <div className="p-20"><HoverCard open><HoverCardTrigger asChild><button type="button">林雅婷</button></HoverCardTrigger><HoverCardContent data-apart="" className={HOVER_CARD_SURFACE_CLASS + own} style={style}><div className="h-16 w-40">採購部</div></HoverCardContent></HoverCard></div>
 const Hint = ({ own, style }: any) => <div className="p-20"><Tooltip open><TooltipTrigger asChild><button type="button">匯出</button></TooltipTrigger><TooltipContent data-apart="" className={own} style={style}>匯出成試算表</TooltipContent></Tooltip></div>
+// 沒列在「確定安全」裡的寫法隨便挑幾種;每一種另有一份明寫一般陰影的(= 沒拆成兩層時的樣子)當對照
+const ANY = ${JSON.stringify(ANY_CLASSES)}
+const PLAIN_SHADOW = ' shadow-[var(--elevation-200)]'
 const Ask = ({ own }: any) => <div style={{ height: 600, width: 400 }}><AgentPanel onClose={() => {}}><AgentPanelHeader title="發布公告" onClose={() => {}} /><AgentConversation>你好</AgentConversation>
   <div className="relative"><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} /><AgentDecisionCard data-apart="" className={own} onSubmit={() => {}} onCancel={() => {}}
     questions={[{ id: 'when', label: '什麼時候公布?', type: 'single', options: ['今天下午', '明天早上', '下週一'].map((label, i) => ({ value: 'o' + i, label, description: '寄給全公司' })) }] as any} /></div></AgentPanel></div>
 const Fab = ({ over, ...own }: any) => <div data-stage="" className="relative bg-surface" style={{ width: 400, height: 300 }}><AgentFabDock aria-label="開啟智慧代理" {...own} />{over && <div style={{ position: 'absolute', inset: 0, zIndex: 30 }} />}</div>
 const FABS: Record<string, any> = { plain: {}, 'opacity-0': { style: { opacity: 0 } }, invisible: { style: { visibility: 'hidden' } }, 'display-none': { style: { display: 'none' } }, hidden: { hidden: true }, gray: { style: { filter: 'grayscale(1)' } } }
 const CASES: Record<string, () => React.ReactNode> = {
+  ...Object.fromEntries(ANY.flatMap((own: string, i: number) => [['', ''], ['-ref', PLAIN_SHADOW]].flatMap(([ref, shadow]) => [
+    ['card-any-' + i + ref, () => <Person own={' ' + own + shadow} />], ['hint-any-' + i + ref, () => <Hint own={own + shadow} />], ['ask-any-' + i + ref, () => <Ask own={own + shadow} />],
+  ]))),
   ...Object.fromEntries(Object.entries(FABS).map(([id, own]) => ['fab-' + id, () => <Fab {...own} />])),
   'fab-z-class': () => <Fab over className="z-50" />, 'fab-z-css': () => <><style>{'.product-fab { z-index: 50 }'}</style><Fab over className="product-fab" /></>,
   card: () => <Person own="" />, 'card-own': () => <Person own=" relative" />,
@@ -562,7 +570,21 @@ const FAB_MUTANTS = [
   { id: 'fab-z-class-inside', what: 'z-* 只掛在裡面的殼', red: ['H-fab-z-class', 'H-fab-z-css'], apply: (s) => replaceOnce(replaceOnce(s, /, zClassesOf\(className\)\)\}>/, ')}>'), /layer\.style\.zIndex = productZ/, 'void productZ') },
   { id: 'fab-z-css-inside', what: '產品自己 CSS 的 z-index 只管到裡面的殼(改動前)', red: ['H-fab-z-css'], apply: (s) => replaceOnce(s, /layer\.style\.zIndex = productZ/, 'void productZ') },
 ].map((m) => ({ ...m, file: FAB_FILE }))
+/** 整塊逐像素比(連框內) */
+const whole = (a, b) => outside(a, b, { left: 0, top: 0, right: -1, bottom: -1 })
 const OWN_ROWS = [
+  ...[['card', '名片'], ['hint', '提示'], ['ask', '決策卡']].map(([show, name]) => ({
+    id: `H-${show}-any`, group: 'own', show: `${show}-any-0`, what: `${name}寫任意沒列到的 class:跟陰影沒拆成兩層時一樣`,
+    run: async (ctx) => {
+      const off = []
+      for (const [i, own] of ANY_CLASSES.entries()) {
+        const [now, ref] = [await around(ctx, `${show}-any-${i}`), await around(ctx, `${show}-any-${i}-ref`)]
+        const most = whole(now.lit, ref.lit)
+        if (most) off.push(`${own} 差 ${most}`)
+      }
+      return [!off.length, off.join('、') || `${ANY_CLASSES.length} 種都一樣`]
+    },
+  })),
   ...FAB_ROWS,
   ...[['card', '名片'], ['hint', '提示'], ['ask', '決策卡']].map(([show, name]) => ({
     id: `H-${show}`, group: 'own', show: `${show}-own`, what: `${name}加 ${show === 'ask' ? 'z-10' : 'relative'}:停穩後陰影還在,樣子跟沒加的一樣`,
@@ -603,15 +625,12 @@ const OWN_ROWS = [
 ]
 const OWN_MUTANTS = [
   ...FAB_MUTANTS,
-  ...[['H-card', '名片', 'components/HoverCard/hover-card.tsx', /rounded-lg elevation-200-apart'/, "rounded-lg elevation-200-apart before:!absolute'"],
-    ['H-hint', '提示', 'components/Tooltip/tooltip.tsx', /break-words elevation-200-apart"/, 'break-words elevation-200-apart before:!absolute"']].map(([row, name, file, from, to]) => (
-    { id: `shadow-by-body-${row.slice(2)}`, what: `${name}的陰影那一層以本體為準(改動前的 absolute)`, file, red: [row], apply: (s) => replaceOnce(s, from, to) })),
-  { id: 'ask-frame-apart', what: '決策卡有自己的 class 時陰影仍不畫回本體', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask'], apply: (s) => replaceOnce(s, /<div className="contents">\{card\}/, '<div data-shadow-apart="" className="contents">{card}') },
+  { id: 'ask-shadow-apart', what: '決策卡有自己的 class 時陰影仍不用一般寫法', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask-any'], apply: (s) => replaceOnce(s, /z-10 shadow-\[var\(--elevation-200\)\]'/, "z-10 elevation-200-apart'") },
   { id: 'ask-frame-stays', what: '決策卡有自己的 class 時外框仍佔位(改動前)', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask-place'], apply: (s) => replaceOnce(s, /const custom = .*\n/, 'const custom = false\n') },
   { id: 'limit-over-own', what: '高度上限蓋掉產品自己的', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-short'], apply: (s) => replaceOnce(s, /maxHeight === 'none' \? limit : .*\n/, 'limit\n') },
   { id: 'shadow-not-a-shadow', what: 'tailwind-merge 不認得自己一層的陰影(改動前)', file: 'lib/utils.ts', red: ['H-card-none', 'H-hint-none'], apply: (s) => replaceOnce(s, /'shadow': \['elevation-200-apart'\],/, '') },
-  { id: 'shadow-never-own', what: '本體變成定位基準、或 style 換陰影時不畫回本體(改動前)', file: 'lib/overlay-own-shadow.ts', red: ['H-card-force', 'H-card-when', 'H-card-style', 'H-card-blur', 'H-hint-force', 'H-hint-when', 'H-hint-style', 'H-hint-blur'], apply: (s) => replaceOnce(s, /return rebased \?/, 'return false && rebased ?') },
-  { id: 'shadow-only-plain', what: '帶 ! 或帶條件的 shadow-none 認不出來', file: 'lib/overlay-own-shadow.ts', red: ['H-card-force', 'H-card-when', 'H-hint-force', 'H-hint-when'], apply: (s) => replaceOnce(s, /UNMERGED_SHADOW_CLASS\.test\(className \?\? ''\) \|\| /, '') },
+  { id: 'shadow-never-own', what: '本體變成定位基準、或 style 換陰影時不畫回本體(改動前)', file: 'lib/overlay-own-shadow.ts', red: ['H-card-any', 'H-card-force', 'H-card-when', 'H-card-style', 'H-card-blur', 'H-hint-any', 'H-hint-force', 'H-hint-when', 'H-hint-style', 'H-hint-blur'], apply: (s) => replaceOnce(s, /return touched \?/, 'return false && touched ?') },
+  { id: 'class-all-safe', what: '產品的 class 一律當成安全', file: 'lib/overlay-own-shadow.ts', red: ['H-card-any', 'H-card-force', 'H-card-when', 'H-card-blur', 'H-hint-any', 'H-hint-force', 'H-hint-when', 'H-hint-blur'], apply: (s) => replaceOnce(s, /&& !SAFE_CLASS\.test\(one\)/, '&& false') },
 ].map((m) => ({ ...m, group: 'own' }))
 const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /rounded-\[inherit\] focus-visible/
 const LAYER_MUTANTS = [

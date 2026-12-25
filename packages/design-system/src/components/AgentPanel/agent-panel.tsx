@@ -2057,8 +2057,8 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
           // 繼承 Popover surface:rounded-lg/border/陰影;改寫:無下圓角、貼底、陰影自己一層。
           'flex flex-col overflow-hidden',
           'rounded-t-lg rounded-b-none border border-b-0 border-border bg-surface-raised',
-          'elevation-200-apart',
-          custom && 'absolute inset-x-0 bottom-0 z-10',
+          // 有自己的 class 時用一般陰影:產品的 `ring-*` 才疊得上去
+          custom ? 'absolute inset-x-0 bottom-0 z-10 shadow-[var(--elevation-200)]' : 'elevation-200-apart',
           'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none',
           className,
         )}
