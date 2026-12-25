@@ -5,6 +5,7 @@
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「`Escape` 或選了項目 → 回觸發鈕;點外面 → 留在點的地方」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「列高、留白、整列寬與停用時按了不做事都跟一般項目一樣,不論那個元素原本怎麼排字。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「照一般項目畫、放在字的位置,點這一列或按 `Enter` 時替使用者按它。」
+ * @implements packages/design-system/src/components/Chip/chip.spec.md#menu — 水平捲動 + show-all navigator dropdown 「選單項跟可見的 chip 一起停用,不能從選單改選取」
  * @font-independent: 選單項包使用端元素那一段的 Range 只取每一列字的左緣與上緣,跟同一個選單裡的一般項目比相對位置;字都靠左排、同一個字級,換字型兩邊一起動
  * @gate-contract
  *   保證: 選單開著時真按鍵的結果符合待辦總帳 B10 / B11 —— 子選單 Esc 每按一次只少一層、焦點回上一層打開它的那一項;
@@ -59,6 +60,8 @@
  *   CH1 Chip 展示「單選:放不下時的選單」:溢出選單每一項是 menuitem、沒有 menuitemcheckbox 與勾選框,剛好一項帶選中底色(量算繪背景色)= 目前那一類
  *       (item-anatomy.spec.md 規則 B;2026-11-27 前單選也畫勾選項 —— 對照組把角色改回 menuitemcheckbox 必紅)
  *   CH2 同一則選「工程筆記」→ 選單關、那一顆 chip 選中(對照組吞掉選單項點擊必紅)
+ *   CH3 Chip 整排停用(單選、多選各一排):⌄ 打得開、選單每一項都停用,點一項選取不變(修前選單項沒接到整排停用,點了照樣改;對照組把那一行接線改回去必紅)。
+ *       不用 story:DS 原始碼直接打包進空白頁(同 O1–O4)
  *   O1 選單項是使用端的元素(0.1.0-beta.168;0.1.0-beta.167 的樣子不能掉):同一個選單裡放一列一般項目當答案,連結、按鈕、自己畫字的連結 / 按鈕、沒接 ref 的連結、字是函式、Fragment 各一列(都有圖示與快捷鍵),
  *      每一列的 role、字、左緣、寬、高、字的起點,以及「鍵盤打開選單、滑鼠滑過」時的底色與框都要跟一般項目一樣(judgeOwnElementRow)。不用 story:DS 原始碼直接打包進空白頁(ds-source-harness)
  *   O2 停用的按鈕(按鈕自己有 onClick):有原因的停在它上面按 Enter、空白鍵、再用滑鼠點,自己畫字又沒有原因的由讀屏直接啟動(`click()`,列與裡面的按鈕各一次)→ onClick 一次都沒跑、選單還開著;
@@ -156,6 +159,12 @@ export function judgeChipSingleMenu({ items, checkboxItems, checkboxes, selected
   return items > 0 && checkboxItems === 0 && checkboxes === 0 && selectedTexts.length === 1 && selectedTexts[0] === chipOnText ? 'pass' : 'fail'
 }
 
+/** 整排停用的 Chip 溢出選單:每一項都停用,而且點了之後選中的那幾顆不變 */
+export function judgeChipGroupDisabledMenu({ items, disabledItems, before, after }) {
+  if ([items, disabledItems, before, after].some(unmeasured) || items === 0) return 'instrument'
+  return disabledItems === items && after === before ? 'pass' : 'fail'
+}
+
 /** 單選 Chip 溢出選單選了一項:選單關掉(0 層)、那一顆 chip 變成選中 */
 export function judgeChipSinglePick({ openAfter, chipOnText, picked }) {
   if (unmeasured(openAfter) || unmeasured(picked)) return 'instrument'
@@ -249,6 +258,23 @@ const OWN_MUTANTS = [
   { id: '停用時不擋元素自己的 onClick', apply: (src) => replaceOnce(src, /disabled \? blockDisabledSelect : /, ''), red: ['停用的按鈕'] },
   { id: '停用時不擋裡面的元素', apply: (src) => replaceOnce(src, / onClickCapture=\{disabled \? blockInside : undefined\}/, ''), red: ['停用、自己畫字的按鈕'] },
 ]
+
+// ── Chip 整排停用時的 ⌄ 選單(CH3):DS 原始碼直接打包進空白頁 ──
+const CHIP_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
+const CATEGORIES = ['全部', '產品公告', '設計規範', '工程筆記', '客戶案例', '資安通報', '人資公告', '財務報表']
+function Row({ type }) {
+  const [value, setValue] = React.useState(type === 'multiple' ? ['全部'] : '全部')
+  return <div data-chips={type} style={{ width: 320, padding: 16 }}><ChipGroup type={type} layout="menu" disabled value={value} onValueChange={setValue} aria-label="文章分類">{CATEGORIES.map((c) => <Chip key={c} value={c}>{c}</Chip>)}</ChipGroup></div>
+}
+createRoot(document.getElementById('root')).render(<TooltipProvider><Row type="single" /><Row type="multiple" /></TooltipProvider>)
+`
+const CHIP_FILE = 'components/Chip/chip.tsx'
+/** 對照組 = 修前:選單項不知道整排停用 */
+const CHIP_MUTANT = (src) => replaceOnce(src, /const groupDisabled = props\.disabled/, 'const groupDisabled = false')
 
 // ── 瀏覽器量測 ──
 const isMain = isDirectRun(import.meta.url)
@@ -803,6 +829,44 @@ async function main() {
     rec('O1–O4', 'instrument', error.message)
   }
   await ownBrowser.close()
+
+  // CH3:Chip 整排停用(另開一個瀏覽器,打包原始碼)
+  const chipBrowser = await launchBrowser(); const chips = await chipBrowser.newPage({ viewport: { width: 1280, height: 800 } })
+  try {
+    const css = await compileDsCss({ root: REPO, extraSources: [CHIP_HARNESS] })
+    const mutate = SELFTEST ? mutantFor(REPO, CHIP_FILE, CHIP_MUTANT) : undefined
+    const code = await bundleDsHarness({ root: REPO, harness: CHIP_HARNESS, harnessName: 'chip-group-disabled-harness.tsx', mutate })
+    mutate?.assertApplied()
+    const mounted = await mountHarness(chips, code, '[data-chips="multiple"] [data-slot="chip"]')
+    await chips.addStyleTag({ content: css })
+    for (const [type, label] of [['single', '單選'], ['multiple', '多選']]) {
+      await settleAfterInteraction(chips, { frames: 10 })
+      const chosen = () => chips.evaluate((t) => [...document.querySelectorAll(`[data-chips="${t}"] [data-slot="chip"][data-state="on"]`)].map((c) => c.textContent).join('、') || null, type)
+      const before = await chosen()
+      const more = chips.locator(`[data-chips="${type}"] button[aria-haspopup="menu"]`)
+      if (!await more.count()) { rec(`CH3 ${label}`, 'instrument', '沒有 ⌄(這一排沒有放不下?)'); continue }
+      // 用鍵盤打開:滑鼠點會留下上一顆 ⌄ 的提示,蓋住下一排的 ⌄
+      await more.focus(); await chips.keyboard.press('Enter')
+      const opened = await chips.waitForSelector('[role="menu"][data-state="open"]', { timeout: 3000 }).then(() => true, () => false)
+      if (!opened) { rec(`CH3 ${label}`, 'instrument', '整排停用時 ⌄ 打不開選單'); continue }
+      await settleAfterInteraction(chips, { frames: 10 })
+      const items = chips.locator('[role="menu"][data-state="open"] [role^="menuitem"]')
+      const m = { items: await items.count(), disabledItems: await chips.locator('[role="menu"][data-state="open"] [role^="menuitem"][data-disabled]').count(), before }
+      // 停用的項目 Playwright 的 click() 不肯按,用真指標座標
+      const box = await items.filter({ hasText: '工程筆記' }).first().boundingBox()
+      if (!box) { rec(`CH3 ${label}`, 'instrument', '選單裡沒有「工程筆記」'); continue }
+      await chips.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+      await settleAfterInteraction(chips, { frames: 6 })
+      const after = await chosen()
+      rec(`CH3 ${label}整排停用:⌄ 選單每一項都停用,點「工程筆記」選取不變`, judgeChipGroupDisabledMenu({ ...m, after }), `停用 ${m.disabledItems}/${m.items} 項,選中「${before}」→「${after}」`)
+      await chips.keyboard.press('Escape')
+    }
+    mounted.dispose()
+  } catch (error) {
+    if (!(error instanceof InstrumentError)) throw error
+    rec('CH3', 'instrument', error.message)
+  }
+  await chipBrowser.close()
 
   if (instrumentFails.length) {
     console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrumentFails.length} 個情境沒量到 —— 不是產品裁決,但這次不能宣稱選單鍵盤正確${SELFTEST ? ',也不能宣稱對照組紅得對' : ''}:`)
