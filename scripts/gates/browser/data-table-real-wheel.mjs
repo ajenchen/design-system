@@ -16,7 +16,7 @@
  * 對照組(每次都跑,任一不成立 = 儀器失效 exit 2):
  *   (1) 弄壞會紅:把骨架底藏掉、同樣快滾 → 必須量到全空;
  *   (2) 該綠會綠:捲動前停著的畫面 0 帶全空;
- *   (3) 真的有捲、讀螢幕夠密:捲動距離 > 0,產品那幾趟滾動中讀到的不同畫面至少 MIN_FRAMES 張(藏掉骨架底時整片空白、每張都一樣,不看這條)。
+ *   (3) 真的有捲、讀螢幕夠密:捲動距離 > 0,產品那幾趟滾動中讀到的不同畫面至少 MIN_SCROLL_SHOTS 張(藏掉骨架底時整片空白、每張都一樣,不看這條)。
  *   誰呼叫:.github/workflows/ci.yml「DataTable real wheel gate (browser)」。
  *   機器慢:慢只會露更多骨架底,不會變全空;讀螢幕太疏時由 (3) 擋下,不當成 0 張放行。
  *
@@ -40,7 +40,7 @@ const CORES = arg('cores', '0,1')
 const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'
 const RECORDER = fileURLToPath(new URL('../../lib/x11-wheel-recorder.py', import.meta.url))
 const TICKS = 40, NOTCHES = 6, TICK_MS = 16, TAIL_MS = 700
-const MIN_FRAMES = 15
+const MIN_SCROLL_SHOTS = 15
 const HIDE_SKELETON = '[data-row-shell-band],[data-row-shell]{display:none !important}'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const instrumentFail = (why) => { console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${why}`); process.exitCode = 2 }
@@ -120,7 +120,7 @@ async function main() {
     if (arg('json')) { mkdirSync(dirname(resolve(arg('json'))), { recursive: true }); writeFileSync(arg('json'), JSON.stringify({ broken, runs }, null, 1)) }
     const all = [broken, ...runs]
     if (all.some((r) => r.moved <= 0)) return instrumentFail('滾輪沒有捲動表格')
-    if (runs.some((r) => r.frames < MIN_FRAMES)) return instrumentFail(`滾動中讀到的畫面不到 ${MIN_FRAMES} 張`)
+    if (runs.some((r) => r.frames < MIN_SCROLL_SHOTS)) return instrumentFail(`滾動中讀到的畫面不到 ${MIN_SCROLL_SHOTS} 張`)
     if (all.some((r) => r.stillBare > 0)) return instrumentFail('停著的畫面被判成有全空的帶')
     if (broken.bareFrames === 0) return instrumentFail('把骨架底藏掉卻量不到全空')
     const bad = runs.filter((r) => r.bareFrames > 0)

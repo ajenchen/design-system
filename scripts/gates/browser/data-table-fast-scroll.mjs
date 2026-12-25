@@ -30,7 +30,7 @@
  *        (d) 主執行緒送出的每一幀,可視範圍都有列(2026-12-22;lib `uncoveredMainFrames`):捲動中每一筆 rAF 取樣,掛著的列要蓋滿可視列帶,
  *            0 幀才過,與機器快慢無關(收到位置的那個畫面更新就畫完,就不會缺)。`--selftest` 每次另跑一趟「捲動事件晚一個畫面更新才到表格」,必須紅。
  *            例外(BL-905):捲得比重畫快時元件一次只補幾列,那幾幀改成要求至少看得到一列;另判「落後時一次換幾列」(lib `lagFreshDecision`):
- *            一次重畫移動了一個視窗高以上時,新掛的列不得超過 8。`--selftest` 每次重畫多忙等 120 與 400ms 固定住落後,關掉分批每一次都要紅、開著每一次都要過。
+ *            一次重畫移動了一個視窗高以上時,新掛的列不得超過 8。`--selftest` 讓每個畫面更新都剛好移動 1.5 個視窗高(跟機器快慢無關)、多忙等 120 與 400ms,關掉分批每一次都要紅、開著每一次都要過。
  *        (e) 捲動時重算樣式的元素數不得超過參考的 1.5 倍(2026-12-22;lib `restyleDecision`;計分的追蹤趟在快捲量完之後,另外一次捲一列、捲 12 次量:
  *            快捲一次換十來列、本來就要重算大半個容器,規則寫壞只多三成;一次換一列時差好幾倍)。`--mode=pinned --selftest`
  *            另跑兩趟:原樣與注入一條「主體是 `*` 的相鄰兄弟規則」,後者必須超過。
@@ -261,9 +261,12 @@ const ASSERT_SHELL_FRAMES = arg('assert-max-shell-frames', '')
 //     busy  60ms → 呈現 66 幀、空白 59 幀、最長 1134-1168ms
 // 15ms 已經拿到全部訊號,再加重只是增加餓死風險。保留 `--busy-ms` 旋鈕供實驗。
 const SCROLL_BUSY_MS = Number(arg('busy-ms', 15))
-// 「落後時一次換幾列」對照組每次重畫多忙等多久。兩個值夾住元件的停捲判定(150ms),都離它夠遠:120 = 光這一段就捲過大半個視窗高,快機器上也一定落後
-// (60 不夠,重畫快的機器追得上,沒得判);400 = 主執行緒卡住比停捲判定久,捲動中不得被當成停住而退回整窗(2026-12-25 抓到過)
+// 「落後時一次換幾列」對照組每次捲動多忙等多久。落後由排位移的方式保證(runOnce 的 lagBusyMs),忙等只決定主執行緒卡多久,夾住元件的停捲判定(150ms):
+// 120 = 比它短;400 = 比它久,捲動中不得被當成停住而退回整窗(2026-12-25 抓到過)。
 const LAG_CONTROL_BUSY_MS = [120, 400]
+const LAG_CONTROL_STEPS = 10 // 每步 1.5 個視窗高,10 步還在這則範例的捲動範圍內
+const LAG_CONTROL_MIN = 5 // 一趟至少要有幾次落後的重畫才判;不到就重跑
+const LAG_CONTROL_TRIES = 3
 // 第三階對照組(強制隱藏列內容)在 `--selftest` 裡**每次都驗**,不管前兩階有沒有紅 —— 快機器上前兩階就通過了,
 // 第三階平常跑不到,不驗就是另一個沒被證明會紅的綠燈(M32)。它只多跑一趟 runOnce(約 20-30 秒),
 // 不是再跑一整支 selftest:2026-09-15 曾用第二次呼叫(`--selftest-force-ink`)做這件事,
@@ -732,8 +735,8 @@ const summarizeProfile = (profile, staticDir) => {
 }
 
 // ── 一次 run ──
-const runOnce = async ({ build, mode, base, server = null, sabotage, profile, busyMs = SCROLL_BUSY_MS, hideContent = false, pointer = 'pinned', trace = false, traceLayers = true, lateScroll = false, noBatch = false, gesturePx = GESTURE_PX, css = '' }) => {
-  const browser = await launchBrowser({ args: SMOOTH === 'off' ? ['--disable-smooth-scrolling'] : [] })
+const runOnce = async ({ build, mode, base, server = null, sabotage, profile, busyMs = SCROLL_BUSY_MS, hideContent = false, pointer = 'pinned', trace = false, traceLayers = true, lateScroll = false, noBatch = false, lagBusyMs = 0, css = '' }) => {
+  const browser = await launchBrowser({ args: SMOOTH === 'off' || lagBusyMs ? ['--disable-smooth-scrolling'] : [] })
   try {
     const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: DPR })
     const errors = []; page.on('pageerror', (e) => errors.push(e.message))
@@ -810,7 +813,27 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     if (hideContent) await page.addStyleTag({ content: '[data-datatable-panel="center"] [data-row-index]{visibility:hidden !important}' })
     // 追蹤趟(--trace,不計分):時間窗 = 出手前到觀測窗結束,錨用頁內 console.timeStamp(trace 的 ts 與 performance.now 不同源)
     if (trace) await page.evaluate(() => console.timeStamp('fs-trace-start'))
-    if (mode === 'gesture') {
+    if (lagBusyMs) {
+      // 落後對照組:每一個畫面更新都剛好移動 1.5 個視窗高,跟機器快慢無關。第一段由真滾輪起頭(平滑捲動關掉,一次到位);之後每次捲動事件忙等一段,
+      // 再在同一個畫面更新的 rAF 裡把下一段位移排好 → 下一個畫面更新一定又移動 1.5 個視窗高,中間沒有空檔。
+      // 不照時間送滾輪:快機器追得上、慢機器併成一次,都沒得判;等頁面通知再送,會晚一兩個畫面更新才到,忙等久的那格被元件當成真的停了。
+      const lx = mode === 'pinned' && pointer !== 'center' ? setup.px : setup.cx, ly = mode === 'pinned' && pointer !== 'center' ? setup.py : setup.cy
+      if (lx == null) return { noTarget: true }
+      const stepPx = Math.round(setup.H * 1.5)
+      await page.evaluate(({ ms, stepPx, steps }) => {
+        const el = document.querySelector('[data-datatable-hscroll]'); window.__fsLagSteps = 0
+        el.addEventListener('scroll', () => {
+          const b = performance.now(); while (performance.now() - b < ms) { /* busy */ }
+          if (++window.__fsLagSteps < steps) requestAnimationFrame(() => { el.scrollTop += stepPx })
+        }, { passive: true })
+      }, { ms: lagBusyMs, stepPx, steps: LAG_CONTROL_STEPS })
+      await page.mouse.move(lx, ly)
+      const t0 = Date.now()
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: lx, y: ly, deltaX: 0, deltaY: stepPx, modifiers: 0 })
+      // 走不完就照走到的判:落後次數不夠由呼叫端重跑、三趟都不夠報儀器失效
+      await page.waitForFunction((n) => window.__fsLagSteps >= n, LAG_CONTROL_STEPS, { timeout: 60_000 }).catch(() => {})
+      ticks = { applied: 1, wallMs: Date.now() - t0 }
+    } else if (mode === 'gesture') {
       // 真實呈現幀:合成手勢走原生輸入管線捲中央區;正對照 = 每個 scroll 事件忙等
       // 正對照 = 「儀器在該紅的時候會紅」。原本只忙等主執行緒,前提是「主執行緒卡住 ⇒ 一定空白」。
       // 2026-09-12 起這個前提**不再成立**:未掛載區已經預先鋪了骨架底(`[data-row-shell-band]`),
@@ -824,7 +847,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
         if (busyMs > 0) await page.evaluate((ms) => { document.querySelector('[data-datatable-hscroll]').addEventListener('scroll', () => { const b = performance.now(); while (performance.now() - b < ms) { /* busy */ } }, { passive: true }) }, busyMs)
       }
       const t0 = Date.now()
-      await cdp.send('Input.synthesizeScrollGesture', { x: setup.cx, y: setup.cy, yDistance: -gesturePx, speed: GESTURE_SPEED, gestureSourceType: 'mouse', preventFling: true })
+      await cdp.send('Input.synthesizeScrollGesture', { x: setup.cx, y: setup.cy, yDistance: -GESTURE_PX, speed: GESTURE_SPEED, gestureSourceType: 'mouse', preventFling: true })
       const wallMs = Date.now() - t0
       const gestureEnd = await page.evaluate(() => performance.now())
       await page.waitForTimeout(SETTLE_MS) // 停手後的觀測窗:繼續取樣,看空白要多久才補回、停捲那一次重畫有沒有長工 —— 固定等待:停手後的觀測窗本身
@@ -854,7 +877,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
       ticks = await page.evaluate(RUN_TICKS, { ticks: TICKS, tickMs: TICK_MS, deltas: DELTAS, target: mode, busyAt: sabotage ? BUSY_AT : null, busyMs: BUSY_MS })
       if (ticks.noTarget) return { noTarget: true }
     }
-    if (mode !== 'gesture') await page.waitForTimeout(SETTLE_MS) // 停手後的觀測窗:繼續取樣,看空白要多久才補回 —— 固定等待:停手後的觀測窗本身
+    if (mode !== 'gesture' || lagBusyMs) await page.waitForTimeout(SETTLE_MS) // 停手後的觀測窗:繼續取樣,看空白要多久才補回 —— 固定等待:停手後的觀測窗本身
     // 先停截圖、再停追蹤:反過來的話,停追蹤那段時間又送來的截圖沒有擷取紀錄可以對,整趟就只能用截圖時間(2026-12-23 滑鼠 36 趟有 12 趟)
     await cdp.send('Page.stopScreencast').catch(() => {})
     const windowEndTs = Date.now() / 1000 // 與 screencast metadata.timestamp 同為 epoch 秒
@@ -1196,10 +1219,18 @@ const measureTrip = async ({ build, base, server, mode, i }) => {
     const late = await runOnce({ build, mode, base, server, sabotage: false, profile: false, pointer, lateScroll: true })
     const plain = await runOnce({ build, mode, base, server, sabotage: false, profile: false, pointer })
     r.coverControl = { late: uncoveredMainFrames(late.frames), plain: uncoveredMainFrames(plain.frames) }
-    // 每次重畫多忙等一段、捲兩倍遠 = 一定落後:開著分批必須過、關掉必須紅
+    // 每一次重畫都移動 1.5 個視窗高 = 一定落後:開著分批必須過、關掉必須紅。落後的次數不夠 = 情境沒造出來,重跑;三趟都不夠算儀器失效
     r.lagControl = []
     for (const busyMs of LAG_CONTROL_BUSY_MS) {
-      const lag = async (noBatch) => lagFreshDecision((await runOnce({ build, mode, base, server, sabotage: true, profile: false, pointer, noBatch, busyMs, gesturePx: GESTURE_PX * 2 })).frames)
+      const lag = async (noBatch) => {
+        let got
+        for (let k = 1; k <= LAG_CONTROL_TRIES; k++) {
+          got = lagFreshDecision((await runOnce({ build, mode, base, server, sabotage: false, profile: false, pointer, noBatch, lagBusyMs: busyMs })).frames)
+          if (got.lagged >= LAG_CONTROL_MIN) break
+          console.log(`   ⟳ 落後對照組(忙等 ${busyMs}ms、分批${noBatch ? '關' : '開'})第 ${k} 趟只有 ${got.lagged} 次落後(需 ${LAG_CONTROL_MIN})`)
+        }
+        return got
+      }
       r.lagControl.push({ busyMs, off: await lag(true), on: await lag(false) })
     }
     if (mode === 'pinned') {
@@ -1517,8 +1548,13 @@ if (SELFTEST) {
       if (!pass) ok = false
     }
     for (const { busyMs, off, on } of r.lagControl ?? []) {
+      if (Math.min(off.lagged, on.lagged) < LAG_CONTROL_MIN) {
+        console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:落後對照組(忙等 ${busyMs}ms)${r.build}/${r.mode} 造不出落後的重畫(關 ${off.lagged} 次、開 ${on.lagged} 次,各需 ${LAG_CONTROL_MIN}),這一項沒量到`)
+        ok = false
+        continue
+      }
       const pass = off.verdict === 'fail' && off.over === off.lagged && on.verdict === 'pass'
-      console.log(`${pass ? '✓' : '✗'} selftest 落後時一次換幾列(每次重畫多忙等 ${busyMs}ms) ${r.build}/${r.mode}:關掉分批 → ${off.over}/${off.lagged} 次超過 ${LAG_FRESH_ROWS} 列、最多 ${off.worst}(需每一次都超過);開著 → ${on.over}/${on.lagged}、最多 ${on.worst}(需 0,且真的有落後)`)
+      console.log(`${pass ? '✓' : '✗'} selftest 落後時一次換幾列(每次多忙等 ${busyMs}ms) ${r.build}/${r.mode}:關掉分批 → ${off.over}/${off.lagged} 次超過 ${LAG_FRESH_ROWS} 列、最多 ${off.worst}(需每一次都超過);開著 → ${on.over}/${on.lagged}、最多 ${on.worst}(需 0,且真的有落後)`)
       if (!pass) ok = false
     }
     if (r.restyleControl) {
