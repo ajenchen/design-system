@@ -328,7 +328,7 @@ function MultiPersonDisplay({
 
   // 握著焦點的那一個頭像被收進「+N」(卸載)→ 焦點交給「+N」,不掉到 body
   React.useLayoutEffect(() => {
-    if (heldFocus.current && document.activeElement === document.body) Array.from(containerRef.current?.querySelectorAll<HTMLElement>('[tabindex="0"]') ?? []).at(-1)?.focus({ preventScroll: true })
+    if (heldFocus.current && document.activeElement === document.body) Array.from(containerRef.current?.querySelectorAll<HTMLElement>('[tabindex="0"]') ?? []).pop()?.focus({ preventScroll: true })
     heldFocus.current = false
   }, [measuredCount])
 
