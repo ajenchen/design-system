@@ -57,7 +57,7 @@ type Story = StoryObj
 // (https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/examples/command-demo.tsx#L23)——
 // 它不是浮層,不加浮層的底色與陰影。跟設計規格頁「元件總覽」同一個樣子;下面四則共用這一份。
 function InlineFrame({ children }: { children: ReactNode }) {
-  return <div data-corner-frame="" className="max-w-md rounded-md border border-border overflow-hidden corner-notch:overflow-visible">{children}</div>
+  return <div className="max-w-md rounded-md border border-border overflow-hidden">{children}</div>
 }
 
 // 範例裡「選了就跳到那一頁」:讀者不會真的離開 Storybook,改在 Actions 面板記一筆要去哪

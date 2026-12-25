@@ -17,8 +17,7 @@ import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input-modality'
 import { treatTouchAsHover } from '@/design-system/lib/touch-hover'
 import { useWindowedRowAttributes } from '@/design-system/lib/windowed-rows'
-import { MenuBody } from './dropdown-menu-rows'; import { inlineOwnShadow } from '@/design-system/lib/overlay-own-shadow'
-import { useOverlayFrame, OVERLAY_FRAME_CLASS } from '@/design-system/lib/corner-notch'
+import { MenuBody } from './dropdown-menu-rows'
 // 停用原因的接法(停得到、按了不做事、側邊 Tooltip、讀屏念原因)住在 dropdown-menu-disabled-reason.tsx(2026-12-08 拆檔,見該檔檔頭)
 import { disabledReasonItemProps, explainedDisabledClass, withDisabledReason } from './dropdown-menu-disabled-reason'
 import { useOwnElement, type OwnElementProps } from './dropdown-menu-own-element' // asChild
@@ -57,8 +56,7 @@ const DROPDOWN_MENU_MIN_WIDTH_PX = 180 // 動作選單最小寬度地板(px;主�
 // ── Floating layer 共用樣式 ──
 /** @internal — menu 形浮層共用 class(DropdownMenu/SelectMenu/Command 內部);consumer 不 hand-craft menu surface,用元件本身。root barrel 排除(subpath 仍可 wrap 後用)。 */
 const floatingLayerClass = [
-  OVERLAY_FRAME_CLASS,
-  'z-50 rounded-lg border border-border bg-surface-raised',
+  'z-50 overflow-hidden rounded-lg border border-border bg-surface-raised',
   // 何時播 / 收尾 / 減少動態由 overlayMotion 負責(tokens/motion/overlay-motion.ts);這裡只寫幾何
   overlayMotion,
   'data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0',
@@ -267,12 +265,12 @@ const DropdownMenuContent = React.forwardRef<
     reference: () => placementReferenceOf(anchorRegistry, "dropdown-menu"),
   })
   const attachPlacement = overlayPlacement.attach
-  const placement = overlayPlacement.placement, shadow = inlineOwnShadow(className, style)
-  const frameRef = useOverlayFrame(); const visibilityRef = React.useCallback((node: React.ElementRef<typeof DropdownMenuPrimitive.Content> | null) => {
+  const placement = overlayPlacement.placement
+  const visibilityRef = React.useCallback((node: React.ElementRef<typeof DropdownMenuPrimitive.Content> | null) => {
     attachAnchorVisibility(node)
     attachPlacement(node)
-    layerRef(node); frameRef(node)
-  }, [attachAnchorVisibility, attachPlacement, layerRef, frameRef])
+    layerRef(node)
+  }, [attachAnchorVisibility, attachPlacement, layerRef])
   // 觸發點那一區的兩軸檔位(lib/overlay-density.tsx;內容根元素掛上去才讀、關著不讀)
   const { attrs: regionDensity, ref: contentRef } = useTriggerRegionDensity("dropdown-menu", visibilityRef)
   return (
@@ -287,7 +285,6 @@ const DropdownMenuContent = React.forwardRef<
       avoidCollisions={avoidCollisions}
       collisionPadding={collisionPadding}
       data-side-fallback={placement?.fallbackSide}
-      data-corner-frame=""
       // 錨點失去版面時不畫(同 Tooltip;詳 tokens/elevation/overlay-geometry.ts)
       hideWhenDetached={hideWhenDetached}
       align={placement?.align ?? align}
@@ -297,8 +294,9 @@ const DropdownMenuContent = React.forwardRef<
       // Focus return on close:還給誰照 Radix 內建 default(close 時 focus 還 trigger;W3C APG menubar「Escape: …return focus to the element…from which the menu was opened」,
       // https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/menubar/menu-and-menubar-pattern.html#L153),
       // 時機改成關閉的那一刻(BL-415);Tab 離開 / 開啟者被移除兩條例外與時機的理由都住 dropdown-menu-keyboard.ts useMenuContentKeyboard。
-      className={cn(floatingLayerClass, shadow.className, 'flex flex-col min-h-0', ANCHOR_VISIBILITY_CLASS /* 錨點看不到 → 藏;只露一小條、Radix 卻藏了外殼 → 蓋回可見(lib/overlay-anchor-visibility.ts) */, className)}
-      style={{ ...shadow.style,
+      className={cn(floatingLayerClass, 'flex flex-col min-h-0', ANCHOR_VISIBILITY_CLASS /* 錨點看不到 → 藏;只露一小條、Radix 卻藏了外殼 → 蓋回可見(lib/overlay-anchor-visibility.ts) */, className)}
+      style={{
+        boxShadow: 'var(--elevation-200)',
         minWidth: minWidth != null
           ? `max(${DROPDOWN_MENU_MIN_WIDTH_PX}px, var(--radix-dropdown-menu-trigger-width), ${minWidth}px)`
           : `max(${DROPDOWN_MENU_MIN_WIDTH_PX}px, var(--radix-dropdown-menu-trigger-width))`,
@@ -346,11 +344,11 @@ const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /
     },
   })
   const attachPlacement = overlayPlacement.attach
-  const placement = overlayPlacement.placement, shadow = inlineOwnShadow(className, style)
-  const frameRef = useOverlayFrame(); const contentRef = React.useCallback((node: React.ElementRef<typeof DropdownMenuPrimitive.SubContent> | null) => {
+  const placement = overlayPlacement.placement
+  const contentRef = React.useCallback((node: React.ElementRef<typeof DropdownMenuPrimitive.SubContent> | null) => {
     attachPlacement(node)
-    layerRef(node); frameRef(node)
-  }, [attachPlacement, layerRef, frameRef])
+    layerRef(node)
+  }, [attachPlacement, layerRef])
   return (
     <DropdownMenuPrimitive.SubContent
       ref={contentRef}
@@ -364,12 +362,11 @@ const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /
       // 碰撞邊距與主選單同一個值(2026-12-08 BL-352 前沒傳 = Radix 預設 0,子選單可以貼死視窗邊)
       collisionPadding={collisionPadding}
       data-side-fallback={placement?.fallbackSide}
-      data-corner-frame=""
       // 高度上限與捲動同主選單(2026-11-24;elevation.spec.md「浮層高度上限」):修前子選單沒有任何上限、也沒有 ScrollArea,
       // 比可用高還高時超出視窗被切掉而且捲不到。現在夾到可用高、超過就在 ScrollArea 裡捲;
       // 短子選單 flex-1 貼內容,畫面與修前相同(py-2 搬到捲動區內層,跟 DropdownMenuContent 同一套)。
-      className={cn(floatingLayerClass, shadow.className, 'flex flex-col min-h-0', className)}
-      style={{ ...shadow.style, minWidth: DROPDOWN_MENU_MIN_WIDTH_PX, maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT), ...style }}
+      className={cn(floatingLayerClass, 'flex flex-col min-h-0', className)}
+      style={{ boxShadow: 'var(--elevation-200)', minWidth: DROPDOWN_MENU_MIN_WIDTH_PX, maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT), ...style }}
       {...props}
       asChild={false}
       onPointerMove={touchAsHover(props.onPointerMove)}

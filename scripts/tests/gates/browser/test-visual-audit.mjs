@@ -4,8 +4,7 @@
  *   保證: scripts/gates/browser/visual-audit.mjs 的幾何 / 顏色斷言引擎(契約 + 讀值 + 判定都住 lib/visual-audit-geometry.mjs)在該紅的時候會紅、該放的時候會放:
  *         padding4Sided 認得 symmetric(all / horizontal / vertical);gap 逐軸讀 row-gap / column-gap,computed `normal` 讀成 0、不再是 parseFloat NaN → 0 的假讀值;
  *         equalHeight / padding4Sided / gap / color / sharesRow 都對選到的全部元素判;選不到 = selectorMissing;場景的 globals(theme / density)與斷言契約壞了在載入時就 throw;
- *         sharesRow(2026-09-30):元素單獨佔一列 / 找不到 peers → 紅,與 peers 同列 → 綠;
- *         文字對比(lib/visual-audit-contrast.mjs):顏色畫在裁成字形的漸層上的字,讀漸層停住時的顏色,不把透明的 color 當純黑;指名行講得出哪個字、前景、背景
+ *         sharesRow(2026-09-30):元素單獨佔一列 / 找不到 peers → 紅,與 peers 同列 → 綠
  *   紅: (判定表)Field 控件水平內距 {0,12,0,12} 用 symmetric:'all' 判 → 紅;column-gap 12 的 grid(row 是 normal)用 axis:'both' 判 expected 12 → 紅;
  *        expected 對不上 / 第二顆矮 4px / 選不到元素 / 期望色不是合法顏色 / 第三顆顏色不同 → 紅;
  *        未知 type、未知欄位、symmetric 亂寫、axis 亂寫、globals 用 hc / rtl → 載入即 throw
@@ -38,8 +37,6 @@ import {
   readGeometryInPage,
   storybookGlobalsQuery,
 } from '../../../lib/visual-audit-geometry.mjs'
-import { scanContrast } from '../../../lib/visual-audit-contrast.mjs'
-import { visualAuditFailureItems } from '../../../lib/visual-audit-annotations.mjs'
 import { maskComments } from '../../../lib/source-comments.mjs'
 
 let checks = 0
@@ -249,28 +246,6 @@ try {
   ok(judge({ name: 'r', type: 'sharesRow', selector: '#row-alone input', peers: '[data-tag-root]', scope: '[role="combobox"]' }, rowAlone).length === 1, '→ 紅')
   const rowScoped = await read('#row-alone input', { name: 'r', type: 'sharesRow', selector: '#row-alone input', peers: '#row-ok [data-tag-root]' })
   ok(rowScoped.elements[0].peers === 2, 'sharesRow 沒給 scope → 整頁找 peers(給了 scope 才限在同一個欄位裡)')
-
-  // 文字對比:顏色畫在裁成字形的漸層上、`color` 全透明的字(「思考中」會閃光的字)。以前把透明當純黑:深底上看得清楚的字讀成 1.26(假紅),淺底上看不清楚的讀成 21(假綠)
-  await page.setContent(`
-    <style>
-      body { margin: 0; }
-      .shine { color: transparent; background-clip: text; -webkit-background-clip: text; }
-      #dark { background: rgb(30, 30, 30); }
-      .dark-ok { background-image: linear-gradient(110deg, oklch(1 0 0 / 0.65) 40%, oklch(1 0 0 / 0.45) 50%, oklch(1 0 0 / 0.65) 60%); }
-      #dark-bad { background-image: linear-gradient(110deg, rgb(60, 60, 60) 40%, rgb(255, 255, 255) 50%, rgb(60, 60, 60) 60%); }
-      #light-bad { background-image: linear-gradient(110deg, oklch(0 0 0 / 0.65) 40%, rgb(240, 240, 240) 60%); }
-      #plain-bad { color: rgb(60, 60, 60); }
-    </style>
-    <div id="dark"><p><span class="shine dark-ok">思考中</span></p><p><span class="shine dark-ok"><span>漸層畫在外面那一層</span></span></p><p><span id="dark-bad" class="shine">太暗的閃光字</span></p><p><span id="plain-bad">太暗的一般字</span></p></div>
-    <div style="background: rgb(255, 255, 255)"><span id="light-bad" class="shine">一頭太淡的閃光字</span></div>
-  `)
-  const seen = await scanContrast(page), failed = Object.fromEntries(seen.violations.map((v) => [v.text, v]))
-  ok(seen.sampled === 5 && !failed['思考中'] && !failed['漸層畫在外面那一層'], `深底上看得清楚的閃光字 → 綠(量了 ${seen.sampled} 個字)`)
-  ok(failed['太暗的閃光字']?.fg === 'rgb(60, 60, 60)' && failed['太暗的閃光字'].ratio < 2, `深底上太暗的閃光字 → 紅,前景讀到停住時的顏色,不是掃過去那一段亮的(${failed['太暗的閃光字']?.fg} / ${failed['太暗的閃光字']?.ratio})`)
-  ok(failed['一頭太淡的閃光字']?.ratio < 1.5, `漸層一頭太淡 → 紅(取頭尾較差的一個;${failed['一頭太淡的閃光字']?.ratio})`)
-  ok(failed['太暗的一般字']?.fg === 'rgb(60, 60, 60)', '對照組:一般字照舊讀 color → 紅')
-  const [line] = visualAuditFailureItems([{ id: 's', contrast: { violations: [failed['太暗的閃光字']] } }], { budgetPct: 0.1 })
-  ok(/「太暗的閃光字」 fg=rgb\(60, 60, 60\) bg=rgb\(30, 30, 30\)/.test(line.value), `指名行講得出哪個字、前景、背景(${line.value})`)
 } finally {
   await browser.close()
 }

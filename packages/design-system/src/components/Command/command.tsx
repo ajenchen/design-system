@@ -395,7 +395,7 @@ const CommandDialog = ({ children, title: titleProp, label: labelProp, ...props 
   return (
     <Dialog {...props}>
       {/* 寬 = 預設 md(搜尋列 + 清單疊成一欄;dialog.spec.md「寬度檔位」)。2026-11-15 前吃舊預設 512 */}
-      <DialogContent className="p-0 shadow-[var(--elevation-200)]" maxHeight={commandDialogHeight(size, listCap)}>
+      <DialogContent className="overflow-hidden p-0 shadow-[var(--elevation-200)]" maxHeight={commandDialogHeight(size, listCap)}>
         <DialogTitle className="sr-only">{title}</DialogTitle>
         {/* data-dialog-body:讓 DialogContent 的 onOpenAutoFocus 把焦點放進搜尋列(它只找 [data-dialog-body] 內
             第一個在 Tab 路上的控件,`lib/focus-after-trigger.ts` firstOpenFocusTarget)。2026-09-09 實測:沒有這個標記時焦點停在 dialog 殼上 —— 方向鍵到不了 cmdk(開了就是鍵盤死路,
@@ -427,7 +427,7 @@ const CommandInput = React.forwardRef<
   const inherited = useRowSize('md')
   const size = sizeProp ?? inherited
   return (
-  <div data-corner-part=""
+  <div
     className={cn(
       'flex shrink-0 items-center gap-2 px-3 py-1 border-b border-divider',
       size === 'lg' ? 'min-h-[calc(var(--field-height-lg)+8px)]'

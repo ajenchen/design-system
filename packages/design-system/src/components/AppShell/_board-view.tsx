@@ -289,7 +289,7 @@ export function BoardView({
   const board = prefs.groupByTaskGroup ? (
     // ── 依 Task group 分泳道:整個看板一起捲,欄頭一列固定在上面 ──
     // 捲動區用 DS ScrollArea(Tasks 原為原生 overflow-auto;DS 規定跨 OS 一致的捲軸,build-ui-canonicals.md「overflow 使用三規則」)
-    <ScrollArea background="canvas" className={cn('min-h-0 flex-1', BOARD_SCROLL_BLEED.scroller)}>
+    <ScrollArea className={cn('min-h-0 flex-1', BOARD_SCROLL_BLEED.scroller)}>
       {/* 底部 loose(BOARD_SCROLL_BLEED.content)接在最後一個泳道後面、跟著一起捲 */}
       <div className={cn('flex w-max flex-col', BOARD_SCROLL_BLEED.content)}>
         {/* 欄頭列 → 第一個泳道 = tight,這段底是欄頭列自己帶的:捲動時格子不會貼著欄頭滑進去。
@@ -377,7 +377,7 @@ export function BoardView({
     // 橫向捲動用 DS ScrollArea(Tasks 原為原生 overflow-x-auto);ScrollArea 的內層不給確定的高,欄的最大高改量外層的高(boardHeight)
     // 捲動區到主區底(橫向捲軸貼主區底);底部 loose 在捲動內容裡(BOARD_SCROLL_BLEED.content),所以欄的最大高扣掉它 → 欄最高停在離主區底 loose
     <div ref={setBoardFrame} className={cn('flex min-h-0 flex-1', BOARD_SCROLL_BLEED.scroller)}>
-      <ScrollArea background="canvas" className="min-w-0 flex-1">
+      <ScrollArea className="min-w-0 flex-1">
       <div className={cn('flex w-max items-start', BOARD_LAYOUT.columnGap, BOARD_SCROLL_BLEED.content)}>
         {columns.map(({ key, label }) => (
           <SortableCell
@@ -404,7 +404,7 @@ export function BoardView({
                 />
               ) : undefined,
             )}
-            <ScrollArea background="muted" className="min-h-0" fillX viewportTabIndex={-1}>
+            <ScrollArea className="min-h-0" fillX viewportTabIndex={-1}>
               <div className={BOARD_LAYOUT.body}>{lanes[0] && cellContent(lanes[0], key, label)}</div>
             </ScrollArea>
           </SortableCell>

@@ -75,7 +75,7 @@ import {
   SurfaceHeader, SurfaceEyebrow,
   SurfaceFooter,
   COMPACT_HEADER_SLOT,
-} from '@/design-system/patterns/overlay-surface/overlay-surface'; import { useOverlayFrame, OVERLAY_FRAME_CLASS } from '@/design-system/lib/corner-notch'
+} from '@/design-system/patterns/overlay-surface/overlay-surface'
 import {
   Popover,
   PopoverTrigger,
@@ -875,7 +875,7 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
             <PopoverContent
               align="start"
               aria-label={historyLabel}
-              className="p-0"
+              className="overflow-hidden p-0"
               // 滑鼠挑一則對話收起 → 焦點回標題但不畫鍵盤框(打過字之後尤其會冒出來;規則與唯一實作住 lib/overlay-focus-return.ts,
               // SelectMenu 同一支);鍵盤收起與「改名 / 刪除開了對話框」照原本(交還 Radix / 不搶)
               onCloseAutoFocus={(e) => returnFocusToOpener(e, triggerRef.current)}
@@ -1121,7 +1121,7 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
     }, [])
     return (
       // 捲軸必用 ScrollArea(跨 OS 一致;Dialog body 同法)。
-      <ScrollArea fillX className="min-h-0 flex-1" data-scroll-ground="">
+      <ScrollArea fillX className="min-h-0 flex-1">
         <div
           ref={logRef}
           role="log"
@@ -1932,7 +1932,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     // 用版面效果的收尾:React 卸載時先跑它、再把 DOM 拿掉,這一刻卡片還在、還看得到焦點在不在裡面。
     // consumer 送出後不卸載卡片(例如換成讀取中)就不會跑,焦點照舊留在原處。2026-11-11 前送出 / × 之後焦點落在 body(r3 實測)。
     // 輸入框比卡片晚出現(consumer 卡片顯示時不畫輸入框)→ 記下欠一次,輸入框一登記就接手(handOffFocusToComposer;2026-11-15 前這條掉到 body)。
-    const composedRootRef = useComposedRefs<HTMLDivElement>(rootRef, useOverlayFrame(), ref)
+    const composedRootRef = useComposedRefs<HTMLDivElement>(rootRef, ref)
     const composer = React.useContext(AgentComposerContext)
     React.useLayoutEffect(
       () => () => handOffFocusToComposer(rootRef.current, composer),
@@ -2055,14 +2055,14 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
         onKeyDown={onCardKeyDown}
         className={cn(
           // 繼承 Popover surface:rounded-lg/border/陰影;改寫:無下圓角、貼底、陰影自己一層。
-          OVERLAY_FRAME_CLASS, 'flex flex-col',
+          'flex flex-col overflow-hidden',
           'rounded-t-lg rounded-b-none border border-b-0 border-border bg-surface-raised',
-          // 有自己的 class 時用一般陰影:產品的 `ring-*` 才疊得上去
-          custom ? 'absolute inset-x-0 bottom-0 z-10 shadow-[var(--elevation-200)]' : 'elevation-200-apart',
+          'elevation-200-apart',
+          custom && 'absolute inset-x-0 bottom-0 z-10',
           'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none',
           className,
         )}
-        {...props} data-corner-frame=""
+        {...props}
       >
         {/* 標題列:N>1 時小標「n / N」(SurfaceEyebrow:字樣與距題目 2px 照 overlay-surface.spec.md「SurfaceHeader」)+ 題目 + ×(取消 = 不送答案,名字 / tooltip「取消」;另一個入口是 Esc;固定頂部、佔位 = 題目一行高);改寫:header 下無分隔線。 */}
         <SurfaceHeader

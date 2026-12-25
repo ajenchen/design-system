@@ -468,9 +468,8 @@ export const probeContainer = ({ k, followStep, exSel }) => {
   const scrollable = (n) => n.hasAttribute('data-radix-scroll-area-viewport') || /(auto|scroll)/.test(getComputedStyle(n).overflowY)
   // 分頁內容(role=tabpanel,Radix Tabs.Content)是內容高的包層,往上數時不算一層:右側面板的分頁內容在 ScrollArea 裡是 viewport > display:table 的包層 > tabpanel > 容器,
   // 同一個容器直接當面板內容時是 viewport > 包層 > 容器;只多一層分頁包層就把撐滿量成貼內容(2026-12-11 BL-427 核對必修 3;對照組 --selftest π)
-  // display: contents 的包層沒有自己的盒子,也不算一層(ScrollArea 切角用的兩層平常就是這樣;2026-12-25 BL-907;對照組 --selftest π)
   let boxEl = body
-  if (!scrollable(body)) for (let n = body.parentElement, up = 0; n && up < 2; n = n.parentElement) { if (scrollable(n)) { boxEl = n; break } if (n.getAttribute('role') !== 'tabpanel' && getComputedStyle(n).display !== 'contents') up++ }
+  if (!scrollable(body)) for (let n = body.parentElement, up = 0; n && up < 2; n = n.parentElement) { if (scrollable(n)) { boxEl = n; break } if (n.getAttribute('role') !== 'tabpanel') up++ }
   const things = K.collectThings(body)
   if (!things.length) return { ...base, empty: true }
   // 量外框的東西(底):按鈕 / 連結裡的圖示或字 → 按鈕外框(同 header-content-sides 的 asBox);設定列 / 選項列(<label> 裡有勾選 / 開關 / 單選)→ 列外框
@@ -2562,13 +2561,6 @@ async function selftestBrowser(browser, server, ex) {
       const bRed = bare.flatMap((r) => judgeRow(r, ex).failures)
       if (!(bare.length >= 1 && bRed.some((s) => s.includes('宣告 data-layout-body="fill"')))) problems.push(`π @${density} 對照組:拿掉 tabpanel 的 role 應量成貼內容、紅「宣告 fill」;實得 ${JSON.stringify(bRed).slice(0, 300)}`)
       else out(`  ✓ π @${density} 對照組:拿掉 tabpanel 的 role(= 一般包層)→ 量成貼內容、紅「宣告 fill」`)
-      // 不算一層的只有沒有盒子的包層:ScrollArea 裡那兩層換成真的盒子 → 照樣往上數滿兩層、量成貼內容、紅(證明跳過的是 display: contents,不是多幾層都放行)
-      const boxed = pickF(await measureStory(page, server.origin, server.notFound, ASIDE_TABS_STORY, density, {
-        exSel, triggers: false, explore: false, beforeMeasure: (p) => p.addStyleTag({ content: '[data-corner-window], [data-corner-track] { display: block !important }' }),
-      }))
-      const xRed = boxed.flatMap((r) => judgeRow(r, ex).failures)
-      if (!(boxed.length >= 1 && xRed.some((s) => s.includes('宣告 data-layout-body="fill"')))) problems.push(`π @${density} 對照組:沒有盒子的包層換成真的盒子應量成貼內容、紅「宣告 fill」;實得 ${JSON.stringify(xRed).slice(0, 300)}`)
-      else out(`  ✓ π @${density} 對照組:沒有盒子的包層換成真的盒子 → 量成貼內容、紅「宣告 fill」`)
     }
     // 圖晚到(BL-262):圖比開場動畫晚 1.5 秒才到 → 量到的位置要跟圖早就到齊時一樣;對照組不等圖 → 量到的位置不同(證明等圖那一步必要)
     {

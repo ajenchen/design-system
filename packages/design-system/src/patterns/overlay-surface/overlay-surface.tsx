@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { cn } from '@/lib/utils'; import { useComposedRefs } from '@/design-system/lib/compose-refs'; import { useBodyCorners } from '@/design-system/lib/corner-notch'; import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text' // 同一行:別處以行號引用本檔(見檔尾註)
+import { cn } from '@/lib/utils'; import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text' // 同一行:別處以行號引用本檔(見檔尾註)
 // W2 tabsSlot wrapper 契約 SSOT 在 header-canonical(跨家族 W-rule owner);SurfaceHeader 消費同一 const 不 hardcode。
 import { HEADER_TABS_SLOT_WRAPPER_CLASS, HeaderSizeRegion } from '@/design-system/patterns/header-canonical/chrome-header'; import { ButtonDivider } from '@/design-system/components/Button/button-group'; import { hasSlotContent } from '@/design-system/lib/slot-content'; import { named } from '@/design-system/lib/named-component' // 同一行(見檔尾註)
 
@@ -172,7 +172,7 @@ export const SurfaceHeader = /* @__PURE__ */ named('SurfaceHeader', /* @__PURE__
 export const SurfaceBody = /* @__PURE__ */ named('SurfaceBody', /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => { const [body, setBody] = React.useState<HTMLDivElement | null>(null); useBodyCorners(body); const bodyRef = useComposedRefs(setBody, ref); return (
+>(({ className, ...props }, ref) => (
   // 2026-05-04 viewport-aware scroll canonical:
   //   parent(PopoverContent / HoverCardContent / Dialog / Sheet)是 flex flex-col + max-h + overflow-hidden
   //   header / footer shrink-0;Body flex-1 min-h-0 overflow-y-auto → 視窗太小時 body 內 scroll
@@ -184,7 +184,7 @@ export const SurfaceBody = /* @__PURE__ */ named('SurfaceBody', /* @__PURE__ */ 
   //   外殼給了 --surface-inner-radius 就在捲動內容上面再畫一次框,捲到上下緣的有定位的內容蓋不掉它(「focus-ring-inset-over-scroll」,styles/base.css)。
   //   只有這一個 div,外面不多包:使用端寫的版面 class 要管得到 body 自己佔多大(隱藏、絕對定位、固定寬、跨欄、順序…)。
   <div
-    ref={bodyRef}
+    ref={ref}
     data-slot="surface-body"
     data-layout-body="hug"
     className={cn(
@@ -196,7 +196,7 @@ export const SurfaceBody = /* @__PURE__ */ named('SurfaceBody', /* @__PURE__ */ 
     )}
     {...props}
   />
-)}))
+)))
 
 export const SurfaceFooter = /* @__PURE__ */ named('SurfaceFooter', /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,

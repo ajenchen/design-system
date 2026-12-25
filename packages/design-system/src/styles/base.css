@@ -46,11 +46,6 @@
   :root {
     --removed-body-scroll-bar-size: 0px;
   }
-  /* 一般 modal 開著、而整頁由 `html` 自己捲時,連它一起鎖(lib/modal-scroll-lock.tsx 掛標記;規則住 `components/Dialog/dialog.spec.md`「效能」)。
-     `!important`:使用端把 overflow 寫在 `html` 的行內樣式時也要鎖得住,同 react-remove-scroll-bar 鎖 body 的寫法 */
-  html[data-modal-scroll-lock] {
-    overflow: hidden !important;
-  }
 
   /* modal 開著時擋外部指標的是遮罩本身,不是整頁(2026-12-16,BL-481;規則 `tokens/elevation/elevation.spec.md`「疊放順序」
      「畫在遮罩上面的就能操作」,實作與世界級出處 `lib/overlay-modal-mask.ts`)。Radix modal 開著時把 body 設成 `pointer-events: none`
@@ -214,8 +209,6 @@
     @container style(--surface-inner-radius) {
       anchor-name: --focus-ring-scroller;
       anchor-scope: --focus-ring-scroller;
-      /* 上面那一圈畫了,自己就不畫:外框不照圓角裁時(下面「浮層外框」),自己這一圈的直角會露在圓角外 */
-      outline: none;
     }
     &::after {
       @container style(--surface-inner-radius) {
@@ -237,29 +230,13 @@
   }
 }
 
-/* 浮層外框(2026-12-25,BL-907):下面「圓角外框裡的捲動內容自己切角」用在浮層上的寫法。外框標 `data-corner-frame`,ref 掛 `useOverlayFrame`(lib/corner-notch.ts)。
-   什麼時候不裁圓角:裡面有捲動區,而且不裁也不會有東西露出來。`useOverlayFrame` 看過之後標 `data-corners-free`:
-   貼到角的只有會自己切角的 ScrollArea、兩側有內距的 SurfaceBody,或沒畫東西的標題列、頁尾與容器;自己有底色的欄由它替那個角加同一個圓角。
-   照舊由外框裁:有東西畫到外框外(陰影、濾鏡、超出)、貼到角的有底色或產品自己的類名、是別的捲動層,
-   以及內容比外框還大(視窗很矮;`hidden` 讓 Tab 到看不見的按鈕時會自動捲出來)。樣子不變,只是開始捲要等。
-   不要給標題列與頁尾圓角 —— 對話框停在半個像素時,分隔線會變淡。
-   不多包一層:多一層,使用端寫在外框上管直接子元素的 class(`space-y-4`、`divide-y`、`[&>*]:p-2`)就管不到。
-   兩條的權重都是 0:使用端在 className 寫的 overflow-* 照樣蓋得過。 */
-@utility overlay-frame {
-  :where(&) { overflow: hidden; }
-  @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
-    /* fixed 的東西只在會切角的捲動內容裡面才要緊(位移會帶著它走);放在外面的(表格的定位探針、拖曳把手)不管 */
-    :where(&[data-corners-free]:not(:has([data-corner-notch] :is([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion'])), [data-corner-wait]))) { overflow: visible; }
-  }
-}
-
 /* 浮層陰影自己一層(2026-12-23)
    為什麼:陰影往外暈 32–48px,滑鼠停在旁邊的內容上,常常就落在陰影底下。陰影跟接指標的本體同一層時,瀏覽器判不出
    這一格要捲誰,每次開始捲都要等主執行緒(頁面忙 1.2 秒就等 1.2 秒)。拆成自己一層、不接指標,就直接捲。
    什麼時候拆:上一層是浮層的定位外框(Radix 的外框,或自己標 `data-shadow-apart` 的定位框)才拆 —— 以那個框為準,才不會
    被本體的 overflow 裁掉。用 `fixed` 不用 `absolute`:產品在本體加 `relative` 時,absolute 會改以本體為準而被裁掉;
    fixed 只認有 transform / contain 的上層,Radix 的外框有 transform,自己標的定位框要帶 `[contain:layout]`。
-   直接套在一般元素上照舊畫在本體上。產品給了可能影響這一層的 class 或 style 時也是(lib/overlay-own-shadow.ts)。
+   直接套在一般元素上照舊畫在本體上。本體自己變成定位基準、或產品用 style 換陰影時也是(lib/overlay-own-shadow.ts)。
    開合時不拆:本體有 transform,::before 會改以本體為準而被裁掉,所以那段時間本體自己畫。打開後再等一個動畫的長度才換手 ——
    位移在合成執行緒上跑,結束的時間跟這裡差一兩格,同一刻換會有一格沒陰影或疊兩份。
    誰來畫只看下面兩個變數:同一支動畫一起改,本體和 ::before 讀同一份,所以一定同一格換。::before 不可以另掛動畫,
@@ -301,183 +278,6 @@
 }
 @keyframes overlay-own-shadow {
   from, to { --overlay-shadow-own: var(--elevation-200); --overlay-shadow-apart: hidden; }
-}
-
-/* 圓角外框裡的捲動內容自己切角(2026-12-25,BL-907)
-   為什麼:捲動區的祖先(或自己)有「圓角 + 裁切」時,瀏覽器判不出這一格要捲誰,每次開始捲都要等主執行緒(頁面忙多久就等多久);
-   遮罩也一樣(Chromium 160 起)。所以外框只畫圓角、不裁,捲動區是直角,由捲動的內容切掉目前看得到的四個角。
-   怎麼跟著捲動走:內容外面多兩層 —— 外層釘住圓角形狀、跟著捲動量走,裡層放內容、反方向走同樣多。兩層都是位移,由合成器跑,跟捲動同一格;
-   改用會動的 clip-path 或遮罩會慢一格露出直角。貼到哪幾個角、多圓由 lib/corner-notch.ts 量好寫進 `--corner-*`,沒貼到 = 0 = 不切。
-   哪裡不用這個:頁面上 1.5 倍以下的螢幕 —— 內容放在會動的位移底下,次像素字會變灰階。那裡改成最上層蓋住四個角(下面 `[data-corner-cover]`),
-   外框後面不是單一顏色、蓋不了的,外框照舊裁圓角,畫面一樣,只是開始捲會等。不支援的瀏覽器也是外框自己裁。
-   動畫都寫 `!important`:產品整頁關動畫(`* { animation: none !important }`)時,角才不會停在開頭那一屏;兩層的位移本來就互相抵銷,內容不會不見。
-   捲動內容裡有 `position: fixed` 的東西時整段不用(選單的子選單沒有另外的傳送層,直接長在裡面;產品自己寫的整頁遮罩、浮層也是):
-   會動的位移會讓 fixed 改以內容為準,被捲動區裁掉。這段時間外框照舊裁圓角,樣子一樣,只是開始捲要等。
-   剛掛上時先等 0.15 秒才換手(`data-corner-wait`,這段時間外框照舊裁):浮層沒有打開動畫時(減少動態),一開始就跟著走會讓停在半個裝置像素的字
-   整片糊掉半個像素,之後也不會自己重畫(1.1、1.25、1.75 倍,時有時無)。
-   DS 自己放在裡面、自己會換算位置或看不見的不算(表格列的拖曳把手、量定位的探針、拖曳用的讀屏播報區),不然放表格的對話框又要等。
-   認 Radix 浮層的外層、`fixed` 類名、行內 `position: fixed`;寫在產品自己樣式表裡的認不出來。清單每一處都一樣(lib/corner-notch.ts 也有一份)。
-   拖曳套件(dnd-kit)給讀屏念的 `DndLiveRegion` 也是行內 fixed,但只有 1×1、看不到,排除;不排除的話,可以拖曳的清單與表格放進浮層都要等。
-   用法:外框寫 `data-corner-frame` 與 `overflow-hidden corner-notch:overflow-visible`;捲動區用 ScrollArea。 */
-/* 成立 = 外框不用自己裁:1.5 倍以上、在浮層裡、或四個角已經有東西蓋住 */
-@custom-variant corner-notch {
-  @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
-    @media (min-resolution: 1.5dppx) { &:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion'])), :has([data-corner-wait])) { @slot; } }
-    :is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) &:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion'])), :has([data-corner-wait])) { @slot; }
-  }
-  &[data-corner-cover] { @slot; }
-  [data-corner-cover] > & { @slot; }
-}
-@property --corner-tl { syntax: '<length>'; inherits: true; initial-value: 0px; }
-@property --corner-tr { syntax: '<length>'; inherits: true; initial-value: 0px; }
-@property --corner-br { syntax: '<length>'; inherits: true; initial-value: 0px; }
-@property --corner-bl { syntax: '<length>'; inherits: true; initial-value: 0px; }
-/* 圓角形狀釘在看得到的範圍上不動:外層(window)跟著捲動量走、裡層(track)反方向走同樣多,兩個都是位移,由合成器跑,跟捲動同一格。
-   1048576 = 2 的 20 次方:換算沒有誤差,字不會落在半個像素。外層先往上移一個自己的高、裡層移回來:外層的盒子永遠在看得到的範圍上面,不會撐長捲動範圍;形狀因此畫在盒子底下(100% 起)。
-   這一段固定的位移寫在 `translate`,不寫進關鍵影格:影格裡有百分比時,內容長高一次動畫就在合成器上重來一次,重來的那幾格會露角
-  (下拉邊捲邊量列高時,41 格露 19 格;改成固定像素後 0)。兩軸都捲的那一種 `translate` 已經用在橫向,只好寫進影格。 */
-@keyframes corner-window-y { to { transform: translateY(1048576px); } }
-@keyframes corner-track-y { to { transform: translateY(-1048576px); } }
-@keyframes corner-window-x { from { translate: -100% -100%; } to { translate: calc(1048576px - 100%) -100%; } }
-@keyframes corner-track-x { from { translate: 100% 100%; } to { translate: calc(100% - 1048576px) 100%; } }
-[data-corner-window], [data-corner-track] { display: contents; }
-[data-corner-notch]:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion']))) {
-  @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
-    min-height: 100%;
-    & > [data-corner-window], & > [data-corner-window] > [data-corner-track] {
-      display: block;
-      position: relative; /* 位移已經讓它自成一疊、當定位基準;多寫這句,對比檢查才認得出疊放順序、看得見裡面的字 */
-      min-height: inherit;
-      animation-duration: auto !important;
-      animation-delay: 0s !important;
-      animation-iteration-count: 1 !important;
-      animation-play-state: running !important;
-      animation-timing-function: linear !important;
-      animation-fill-mode: both !important;
-      animation-timeline: view(y) !important;
-      animation-range: exit-crossing 0px exit-crossing 1048576px !important;
-    }
-    /* fillY 的捲動區靠單格 grid 把內容拉滿;多出來的兩層也要是同一種 grid,不然內容拉不滿、底色只畫到字的下面 */
-    & > [data-corner-window='fill'], & > [data-corner-window='fill'] > [data-corner-track] { display: grid; grid-template-columns: minmax(0, 1fr); }
-    & > [data-corner-window] > [data-corner-track] { translate: 0 100%; animation-name: corner-track-y !important; }
-    & > [data-corner-window] {
-      translate: 0 -100%;
-      animation-name: corner-window-y !important;
-      --notch-top: 100%; --notch-left: 0px; --notch-right: calc(100% - var(--corner-w)); --notch-bottom: calc(-1 * var(--corner-h));
-      /* 沿內容外面走一圈(留 100vmax:超出內容盒的陰影、焦點框不能被裁),走到看得到的上、下緣時拐進去切一個角再原路退回外圈 */
-      --far: 100vmax;
-      /* 角的外側多切 1px:捲到半個裝置像素時,貼邊那一列才不會在圓角外面漏一條淡線 */
-      clip-path: shape(from calc(-1 * var(--far)) calc(-1 * var(--far)), hline to calc(100% + var(--far)),
-        vline to calc(var(--notch-top) - 1px), hline to calc(100% - var(--notch-right) - var(--corner-tr)), vline to var(--notch-top), arc by var(--corner-tr) var(--corner-tr) of var(--corner-tr) cw, hline to calc(100% - var(--notch-right) + 1px), vline to calc(var(--notch-top) - 1px), hline to calc(100% + var(--far)),
-        vline to calc(100% - var(--notch-bottom) + 1px), hline to calc(100% - var(--notch-right) + 1px), vline to calc(100% - var(--notch-bottom) - var(--corner-br)), hline to calc(100% - var(--notch-right)), arc by calc(-1 * var(--corner-br)) var(--corner-br) of var(--corner-br) cw, vline to calc(100% - var(--notch-bottom) + 1px), hline to calc(100% + var(--far)), vline to calc(100% + var(--far)), hline to calc(-1 * var(--far)),
-        vline to calc(100% - var(--notch-bottom) + 1px), hline to calc(var(--notch-left) + var(--corner-bl)), vline to calc(100% - var(--notch-bottom)), arc by calc(-1 * var(--corner-bl)) calc(-1 * var(--corner-bl)) of var(--corner-bl) cw, hline to calc(var(--notch-left) - 1px), vline to calc(100% - var(--notch-bottom) + 1px), hline to calc(-1 * var(--far)),
-        vline to calc(var(--notch-top) - 1px), hline to calc(var(--notch-left) - 1px), vline to calc(var(--notch-top) + var(--corner-tl)), hline to var(--notch-left), arc by var(--corner-tl) calc(-1 * var(--corner-tl)) of var(--corner-tl) cw, vline to calc(var(--notch-top) - 1px), hline to calc(-1 * var(--far)), close);
-    }
-  }
-}
-
-[data-corner-notch='xy']:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion']))) {
-  @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
-    & > [data-corner-window], & > [data-corner-window] > [data-corner-track] { animation-timeline: view(y), view(x) !important; }
-    & > [data-corner-window] { translate: -100% -100%; animation-name: corner-window-y, corner-window-x !important; --notch-left: 100%; --notch-right: calc(-1 * var(--corner-w)); }
-    & > [data-corner-window] > [data-corner-track] { translate: 100% 100%; animation-name: corner-track-y, corner-track-x !important; }
-  }
-}
-
-/* 圓角外框不裁之後照樣縮得下去(BL-907):`overflow: hidden` 的盒子放在 flex / grid 裡,最小可以縮到 0;改成 `visible` 就變成「最小 = 內容大小」,
-   有高度或寬度上限時縮不下去、裡面不捲(AI 決策卡在 360 高的視窗,送出鈕掉到畫面外)。補回 0;放在最弱的那一層,自己寫的 `min-h-*` / `min-w-*` 照樣有效。 */
-@layer base {
-  :where([data-corner-frame]) { min-width: 0; min-height: 0; }
-}
-
-/* 捲動區焦點框的圓角(2026-12-25,BL-907):ScrollArea 的 `::after` 平常跟它自己的圓角;外面的圓角外框不裁了,貼到哪幾個角就跟哪幾個角
-   (`--corner-ring` 由 lib/corner-notch.ts 量好寫在 ScrollArea 上)。 */
-[data-corner-frame]::after { border-radius: var(--corner-ring, inherit); }
-
-/* 頁面上的捲動區,焦點框那一層沒聚焦時藏起來(2026-12-25,BL-907):它蓋滿整塊,會跟旁邊或疊在上面、接指標的東西(工具列的按鈕、AI 決策卡)併成
-   同一層,每次開始捲都要等主執行緒。不改成自己一層(`will-change`):捲動內容裡疊得比它高的字會變灰階。浮層裡的不藏:停在半個像素的對話框,
-   裡面的線會移位(ds-canonical/references/focus-canonical.md「看不見的框圖層」)。 */
-[data-corner-frame]:not([data-product-pseudo]):has(> [data-radix-scroll-area-viewport]:not(:focus-visible)):not(:is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) *)::after {
-  visibility: hidden;
-}
-
-/* 頁面上的圓角外框:四個角用外框後面的底色蓋住(2026-12-25,BL-907)
-   外框不裁,由最上層、不接指標的一圈畫框線,圓角外面用陰影填底色、只留外框範圍內 = 剛好四個角。它不動,所以不會落後,開始捲也不用等。
-   低倍率螢幕上捲動區墊的直角實底會蓋掉框線的弧,也由這一圈補回來。標記與三個值由 lib/corner-cover.ts 寫;
-   外框後面是漸層、圖片時不標,外框照舊裁圓角。框線粗細讀外框算好的值:1px 在 1.5 倍螢幕是 0.667px,寫死會偏。 */
-/* 那一圈以外框為準;放在最弱的那一層,外框自己寫的 `absolute` / `fixed` / `sticky` 照樣有效 */
-@layer base { :where([data-corner-cover]) { position: relative; } }
-[data-corner-cover] {
-  border-color: transparent !important; /* 要贏過同一個元素上的 border-* 顏色類名 */
-  &::before {
-    content: '';
-    position: absolute;
-    inset: calc(-1 * var(--corner-line-w));
-    z-index: 1;
-    border: var(--corner-line);
-    border-radius: inherit;
-    box-shadow: 0 0 0 32px var(--corner-cover);
-    clip-path: inset(0);
-    pointer-events: none;
-    will-change: opacity;
-  }
-  /* 內容自成堆疊,裡面 z 比那一圈大的東西(行事曆的現在時間線是 2)才不會畫到圈的上面:畫上去會蓋掉角,也會被拆到另一張透明圖層,
-     低倍率螢幕上那幾段字的次像素邊緣就變灰階。外框原本就裁掉外面,裡面的東西不會跟外框外的比高低。 */
-  & > :where(:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion'])))) { will-change: isolation; } /* 有 fixed 的東西時不加:它要跟外面的東西比高低,不然整頁遮罩會被旁邊的面板壓住 */
-}
-
-/* 最上層有那一圈時,捲動內容自成一疊:裡面有 z 的東西(行事曆的事件、頭像的「+1」)才不會疊到那一圈上面 ——
-   疊上去會從圓角露出來,字也會從次像素變成灰階。寫 `will-change: isolation`,不寫 `isolation: isolate`:一樣自成一疊、也不會變成定位基準,
-   但後者會讓對比檢查(axe)把裡面的字全部判成「被別的元素蓋住」、量不到顏色。上面那一條同理。 */
-[data-corner-cover] [data-radix-scroll-area-viewport] > div:where(:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion'])))) { will-change: isolation; } /* fixed 的理由同上一條 */
-
-/* ScrollArea 明說底色(`background`)時,低倍率螢幕上真正在捲的那一層跟外框鋪同一份(2026-12-25,BL-907):瀏覽器只給不透明底的捲動區自己一層,
-   頁面忙的時候才捲得動。外框那一份不透明,疊兩次顏色不變。1.5 倍以上本來就自己一層;浮層裡走下一條。
-   圓角不會露出直角:低倍率螢幕上外框不是蓋住四個角(`[data-corner-cover]`),就是照舊自己裁。 */
-@media (max-resolution: 1.49dppx) {
-  [data-scroll-background]:not(:is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) *) > [data-radix-scroll-area-viewport] {
-    background: inherit;
-    background-attachment: local; /* 底圖要跟著內容捲,瀏覽器才把它算進捲動內容、認得是不透明的;單色,看起來沒差 */
-  }
-}
-
-/* 浮層裡的捲動區自己一層(2026-12-25,BL-907)
-   為什麼:1.5 倍以下的螢幕,瀏覽器不給透明底的捲動區自己一層,每捲一格都要主執行緒重畫,頁面忙多久就等多久。
-   浮層裡的字本來就不是次像素的,自己一層不會改到字;只有整塊內容都是提示框或自己不捲的表格時會,見下一條。
-   別為了那幾塊在內容層加 `will-change: translate`、`transform` 或 `filter`(2026-12-25 試過):它們會讓內容層變成 `absolute` 的定位基準,
-   釘在角落的按鈕會跟著內容捲走;前兩種還會讓停在半個像素的對話框整塊糊掉。頁面上的捲動區相反(字會變灰階),改成墊同色的實底:
-   components/ScrollArea/use-scroll-ground.ts。1.5 倍以上本來就自己一層,這條沒有作用。 */
-:is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) :is([data-radix-scroll-area-viewport], [data-slot='surface-body']) {
-  will-change: scroll-position;
-}
-/* 自己一層的捲動區,裁切的邊往內縮不到一個裝置像素(2026-12-25,BL-907):
-   為什麼:邊沒有落在整格時(1.1、1.25 倍,或對話框停在半格),瀏覽器替自己一層的捲動區往外取整,多畫一整排,蓋到下面的框線或頁尾的分隔線:
-   被切到一半的字壓在線上,有底色的內容讓線變淡。往內縮接近一格再往外取整,就等於往內取整:只占一部分的那一排不畫,最多少一排。
-   縮的量要在 0.8 到 1 個裝置像素之間(少了會蓋到線,滿 1 時落在整格的邊也會少一排),所以照倍率分段。1.5 倍以上捲動區本來就自己一層、
-   原本就這樣畫,只有貼到外框角的(外框不裁了)才要。裡面有 fixed 的東西時不加:裁切會連它一起裁,而且那時外框照舊自己裁。
-   要整個退回修前的裁法:刪掉這一段,並把 `overlay-frame` 的 `overflow: visible` 包進 `@media (max-resolution: 1.01dppx), (min-resolution: 2dppx)`。 */
-:is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) :is([data-radix-scroll-area-viewport], [data-slot='surface-body']):not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion']))) {
-  @media (max-resolution: 0.799dppx) { clip-path: inset(1.25px); }
-  @media (min-resolution: 0.8dppx) and (max-resolution: 0.99dppx) { clip-path: inset(1px); }
-  @media (min-resolution: 0.991dppx) and (max-resolution: 1.24dppx) { clip-path: inset(0.8px); }
-  @media (min-resolution: 1.241dppx) and (max-resolution: 1.49dppx) { clip-path: inset(0.66px); }
-  &:has(> [data-corner-notch]) {
-    @media (min-resolution: 1.5dppx) and (max-resolution: 1.86dppx) { clip-path: inset(0.535px); }
-    @media (min-resolution: 1.861dppx) and (max-resolution: 2.3dppx) { clip-path: inset(0.43px); }
-    @media (min-resolution: 2.301dppx) { clip-path: inset(0.3px); }
-  }
-}
-/* 浮層裡的提示框、自己不捲的表格,字維持灰階。瀏覽器一層一層決定:同一層裡每一段字底下都是實底,才用次像素的字。
-   捲動區自己一層之後,內容只有提示框或這種表格時就符合,字會從灰階變成次像素的;旁邊有一段沒有實底的字就不會。
-   自己會捲的表格本來就自己一層、本來就是次像素的,不加(加了字會變淡變細);側邊面板裡的表格 1.2 倍起也本來就是。
-   加一個不改顏色的濾鏡,瀏覽器在那一塊就不用次像素的字,跟原本一樣,位置也不動。只有會轉色相的濾鏡有用,`brightness(1)`、`opacity(1)`、`blur(0)` 都沒有。
-   濾鏡會讓它變成 absolute 的定位基準,所以只加在這兩種自己身上:裡面本來就沒有東西的定位要靠它外面(94 則範例、1,829 個 absolute 查過)。 */
-@media (max-resolution: 1.49dppx) {
-  :is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) [data-corner-banner],
-  :is([role='dialog'], [role='alertdialog']) :not([data-sheet-body] *)[data-datatable-hscroll]:not([data-scrolls-x], [data-scrolls-y]) { filter: hue-rotate(0deg); }
-}
-@media (max-resolution: 1.19dppx) {
-  [data-sheet-body] [data-datatable-hscroll]:not([data-scrolls-x], [data-scrolls-y]) { filter: hue-rotate(0deg); }
 }
 
 /* 焦點框(填色元素上的內描邊)—— 第三種幾何,只給**底色就是主色**的元素(DateGrid 的選中日 / 區間端點、SplitButton 主色樣式的兩半)。
@@ -535,49 +335,6 @@
   mask:
     linear-gradient(to right, black var(--seam-l, calc(var(--seam-yield) * 0)), transparent 0 calc(100% - var(--seam-r, calc(var(--seam-yield) * 0))), black 0) 0 0 / 100% 100% round exclude,
     linear-gradient(black 0 0) no-clip;
-}
-
-/* 橫向捲動區兩端的淡出(patterns/horizontal-overflow `OverflowFadeScroller`)。遮罩不掛在捲動盒上:Chromium 160 起,
- * 捲動區自己或祖先有遮罩時,每次開始捲都要等主執行緒。改掛在裡面的可視窗上:可視窗移 +捲動量、內容軌道移 −捲動量,
- * 都是捲動時間軸上的 transform,瀏覽器跟捲動同一格算好;漸層本身不隨捲動變,頁面忙的時候淡出也停在原位。
- * 行程固定 131072px(2 的 17 次方,夠長的列也走不完),不用量寬;寫成百分比會有極小的誤差,整列的字會糊一點。只在捲得動時套這個 class。
- * 不支援的瀏覽器、右到左的頁面(位移會反過來把捲動量推回 0):遮罩照舊掛在捲動盒上。 */
-@keyframes overflow-fade-window { to { transform: translateX(131072px); } }
-@keyframes overflow-fade-track { to { transform: translateX(-131072px); } }
-@keyframes overflow-fade-on { from, to { --overflow-fade-on: no-repeat; } }
-@utility overflow-fade-scroller {
-  mask-image: var(--overflow-fade, none);
-  @supports (animation-timeline: view(inline)) {
-    &:dir(ltr) {
-      mask-image: none;
-      /* 自己一層:少了這一層,1 倍螢幕上還是要等。isolation:照舊畫在尾端插槽之後,插槽的字才不會變灰階 */
-      will-change: scroll-position;
-      isolation: isolate;
-      /* 左右箭頭自己一層:跟分頁列的灰線併成同一層時照樣要等。用 opacity:分數倍率時才不會落到別的裝置像素 */
-      & ~ [data-overflow-arrow] { will-change: opacity; }
-      /* 漸層的開關 --overflow-fade-on 由第二條動畫給:只有位移在的時候才有漸層。動畫被整個關掉時(測試工具拍圖)只是沒有淡出,內容照樣在;
-         少了開關整列會被遮光。漸層本身不寫進動畫:那裡讀到的是動畫開始那一刻的值,捲動後不會更新。
-         開關那一條的範圍放寬、不留頭尾值:捲到底也在,動畫被快轉到結束時跟著消失。
-         `!important`:產品常寫 `* { animation: none !important }` 來減少動態,這裡的位移不是動態,要照常在。
-         no-clip:Chromium 160 起遮罩也擋點擊,範圍照上一格的位移算,不放開的話剛捲完那一下會點不到項目 */
-      & > [data-overflow-fade-window], & > [data-overflow-fade-window] > [data-overflow-fade-track] {
-        animation: linear both overflow-fade-track !important; animation-duration: auto !important;
-        animation-timeline: view(inline) !important; animation-range: exit-crossing 0px exit-crossing 131072px !important;
-      }
-      & > [data-overflow-fade-window] {
-        mask: var(--overflow-fade, none) var(--overflow-fade-on) no-clip;
-        animation-name: overflow-fade-window, overflow-fade-on !important; animation-fill-mode: both, none !important;
-        animation-range: exit-crossing 0px exit-crossing 131072px, exit-crossing -999px exit-crossing 132071px !important;
-      }
-    }
-  }
-}
-/* 標籤列第一個選中時有自己的實底,淺色、1.5 倍以下時字的邊緣是次像素的;併進會位移的軌道就變灰階,自己一層才保得住。
- * 要在位移掛上之前就分好層,所以不看放不放得下;晚一步瀏覽器就不再改回次像素。不是第一個、深色、1.5 倍以上本來就是灰階,加了反而會變 */
-@layer components {
-  @media (max-resolution: 1.49dppx) {
-    :root:not([data-theme='dark']) [data-overflow-fade-track] :is([aria-pressed='true'], [aria-checked='true']):first-child { will-change: opacity; }
-  }
 }
 
 /* 成組切換:滑過才出現的列尾出現時,同一列的行尾藏起(2026-12-20,BL-370)。

@@ -206,10 +206,7 @@ const CARRIER_PROPS = ['outlineStyle','outlineWidth','outlineColor','borderColor
 // FileItem / FileUpload 列底貼著進度條時,框改畫在 ::before 才能在進度條那段挖空)。原本只取元素本身的計算樣式,
 // 畫在 ::before 上的框對這支儀器是隱形的,會把「真的有畫」誤報成「承擔者零差異」(M37:沒觀察到 ≠ 沒發生)。
 // 只收外框三項:框圖層只畫外框;其餘屬性照舊看元素本身。
-// 2026-12-25:也看 `::after` —— 捲動區的框只由外層(ScrollArea 的 Root)的 `::after` 畫,捲動區自己不再另畫一份(外框不裁之後,
-// 直角的那一份會從圓角露出來);平常 `invisible` 的框圖層算沒有畫。
 const CARRIER_PSEUDO = ['outlineStyle','outlineWidth','outlineColor']
-const CARRIER_LAYERS = ['::before', '::after']
 // 聚焦前 / 後兩份快照 → 有可見差異的鄰域元素清單。值是 null = 那個元素量的時候已經不在文件裡,不比(脫離的節點
 // 計算樣式全是空字串,拿來比會把「被換掉」誤當「有畫」)。
 // 「可見」濾掉:outline-style 兩邊都是 none 時的 color / width 變化(畫不出來)。過渡中間值由取樣前的等待處理。
@@ -223,15 +220,13 @@ function carrierDiff(before, after, names) {
       if ((CARRIER_PROPS[q] === 'outlineColor' || CARRIER_PROPS[q] === 'outlineWidth') && before[k][0] === 'none' && after[k][0] === 'none') continue
       diff.push(CARRIER_PROPS[q])
     }
-    // 框圖層的外框(同一個「outline-style 為 none 時顏色/寬度變化畫不出來」過濾)
-    CARRIER_LAYERS.forEach((layer, n) => {
-      const P0 = CARRIER_PROPS.length + n * CARRIER_PSEUDO.length
-      for (let q = 0; q < CARRIER_PSEUDO.length; q++) {
-        if (before[k][P0 + q] === after[k][P0 + q]) continue
-        if (q > 0 && before[k][P0] === 'none' && after[k][P0] === 'none') continue
-        diff.push(layer + ' ' + CARRIER_PSEUDO[q])
-      }
-    })
+    // ::before 的外框(同一個「outline-style 為 none 時顏色/寬度變化畫不出來」過濾)
+    const P0 = CARRIER_PROPS.length
+    for (let q = 0; q < CARRIER_PSEUDO.length; q++) {
+      if (before[k][P0 + q] === after[k][P0 + q]) continue
+      if (q > 0 && before[k][P0] === 'none' && after[k][P0] === 'none') continue
+      diff.push('::before ' + CARRIER_PSEUDO[q])
+    }
     if (diff.length) changed.push(names[k] + '(' + diff.join(',') + ')')
   }
   return changed
@@ -480,8 +475,8 @@ try {
         // 對照組(--selftest):把所有焦點視覺全部釘死,承擔者證明就該全部變「零差異」。
         // 綠燈要能證明它「該紅的時候會紅」,否則這一段的通過不算證據(M32 sub-invariant)。
         if (SELFTEST) {
-          // `*::before,*::after{outline:none}`:承擔者證明也看框圖層(::before 2026-09-26、::after 2026-12-25),對照組要連它們一起釘死,否則這一段的紅燈是假的
-          await pg.addStyleTag({ content: `*,*::before,*::after{transition:none!important;border-color:#f00!important;background-color:transparent!important;text-decoration-color:#f00!important;box-shadow:none!important}*:focus,*:focus-visible,*::before,*::after{outline:none!important}` })
+          // `*::before{outline:none}`(2026-09-26):承擔者證明也看 ::before 框圖層了,對照組要連它一起釘死,否則這一段的紅燈是假的
+          await pg.addStyleTag({ content: `*,*::before,*::after{transition:none!important;border-color:#f00!important;background-color:transparent!important;text-decoration-color:#f00!important;box-shadow:none!important}*:focus,*:focus-visible,*::before{outline:none!important}` })
           // 上面那張樣式表**釘不住 Tailwind v4 的 `!` utility**(2026-10-27 實測):它們在 `@layer utilities` 裡,
           // 而 !important 比的時候「層裡的贏過沒層的」,與選擇器權重無關 —— `focus-within:!border-primary` 照樣把欄位外框
           // 轉主色,欄位家族的承擔者在對照組裡仍量得到變化(AgentPanel 的 textarea 就這樣沒被點名),這半邊等於沒有對照組。
@@ -504,7 +499,7 @@ try {
         // 而錯誤態聚焦依 field.spec.md「Error × focus 疊加 canonical」本來就視覺不變(文字框靠游標),
         // 於是量到的是儀器自己造出來的狀態、報成「承擔者沒在畫」(M37)。先等過渡停(切主題 / 注入樣式後的顏色過渡)。
         await settleAfterInteraction(pg, { frames: TAB_SETTLE_QUIET_FRAMES, capMs: SETTLE_CAP_MS })
-        await pg.evaluate(([props, pseudo, layers]) => {
+        await pg.evaluate(([props, pseudo]) => {
           const TABBABLE = 'a[href],button,input,select,textarea,summary,iframe,[tabindex],[contenteditable]:not([contenteditable="false"])'
           window.__chainOf = (e) => {
             const ch = []; let m = e
@@ -514,17 +509,15 @@ try {
           }
           window.__snapOne = (e) => {
             if (!e.isConnected) return null
-            const c = getComputedStyle(e)
-            // 藏起來的、或根本沒有的框圖層(content 是 none)不算有畫
-            const layer = (name) => { const b = getComputedStyle(e, name), shown = b.content !== 'none' && b.visibility !== 'hidden'; return pseudo.map((k) => (k === 'outlineStyle' && !shown ? 'none' : b[k])) }
-            return [...props.map((k) => c[k]), ...layers.flatMap(layer)]
+            const c = getComputedStyle(e), b = getComputedStyle(e, '::before')
+            return [...props.map((k) => c[k]), ...pseudo.map((k) => b[k])]
           }
           window.__pre = new Map()
           for (const e of document.querySelectorAll(TABBABLE)) { const ch = window.__chainOf(e); window.__pre.set(e, { chain: ch, vals: ch.map(window.__snapOne) }) }
           // 「第一次抵達」要真的是第一次:被聚焦過(繞回來、或等不到穩態第二次才量)的站不用這份快照,退回走訪後的量法
           window.__focusCount = new Map()
           document.addEventListener('focusin', (ev) => { window.__focusCount.set(ev.target, (window.__focusCount.get(ev.target) || 0) + 1) }, true)
-        }, [CARRIER_PROPS, CARRIER_PSEUDO, CARRIER_LAYERS])
+        }, [CARRIER_PROPS, CARRIER_PSEUDO])
         const seen=new Set(), rows=[]
         // 等不到穩態的站(名字 → 原因);之後繞回來同一站量到靜止就撤銷,只剩始終等不到的才算數
         const unsettled=new Map(), settleTries=new Map()

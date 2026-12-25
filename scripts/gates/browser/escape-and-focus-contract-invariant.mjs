@@ -306,7 +306,6 @@
  *   CTRL-cmddot(對照) 沒有浮層時按 ⌘. → 右側面板開 / 關、攔下
  *   F-aside-return     右側面板收起(× 按 Enter / 面板裡按 ⌘. / 滑鼠點 ×)→ 焦點回開啟它的那顆鈕(滑鼠不畫鍵盤框;從浮層裡的按鈕打開的 → 開那個浮層的鈕);焦點在面板外時按 ⌘. 不搬
  *   F-aside-fallback   開啟它的那顆鈕已不在 → 焦點到 #app-shell-main(app-shell.spec.md「Right panel」;修前都掉到 body)
- *   F-frame-still      外框最小高度被改回 auto(產品自己寫也一樣):放不下時改回裁、一秒內最多換 2 次;放得下了又不裁
  *   F-decision-short   決策卡比面板高(視窗高 360):題目、×、按鈕留在面板裡、選項區捲得到最後一格;放得下時(高 800)高度與不設上限時相同
  *   F-unfavorite-page / F-unfavorite-focus  Sidebar「混合內容」範例取消收藏:目前頁面被拿掉 → 換到鄰近那一項(清空 → Inbox)、焦點接到同一條順序(sidebar.spec.md「列由產品刪除時焦點去哪」)
  *   CTRL-cmdb(對照)   對話框關著、焦點在頁面上按 ⌘B → 頁面側欄收起、寫 cookie、攔下(量具看得到切換 / cookie / 攔截)
@@ -347,7 +346,7 @@
  *   批次動作列拿掉時不還焦點、把從確認框回來當成進來 → F-bulk-return / F-bulk-remove;Alert 拿掉時不還焦點 → F-alert-return,連經過提示列的兩列;從對話框外面進來也照記、停在對話框外框、進來之前的那一顆拿掉後不從所在的浮層往回找(接力、落點各一個)、一般頁面不找它的下一站、整段換掉也找、不交給確認框關閉那一步 → F-alert-return;一打開就選好時只認表格 → F-bulk-return / F-bulk-remove,樹只認畫出來的列、認成旁邊勾著的篩選、還給樹的那一列時自己捲 → F-bulk-return;登記的那一顆還在就當成沒有落點、清單不認得它是一層、只在列先拆掉時才算得出來、表格不認得勾選框那一格、表格不管停在「全選」的焦點、把停用的「全選」當成接得住、在對話框裡把清單接好的焦點再搬走、一打開就選好時不拿它服務的那張表格頂替進來之前的那一顆、拿到旁邊沒選的那一張(服務的是表格、是自組清單都算;連帶 F-bulk-return)→ F-bulk-remove;
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   背景判斷只看 aria-hidden → K-cmdb-live / K-cmddot-modal;把 Popover 當 modal → K-cmddot-popover;⌘. 不看 modal → K-cmddot-modal;右側面板不還焦點 → F-aside-*;
- *   不裁之後大小變了也不改回裁 → F-frame-still;決策卡沒有高度上限 → F-decision-short / F-frame-still;「混合內容」範例取消收藏不換頁 / 不接焦點 → F-unfavorite-page / F-unfavorite-focus
+ *   決策卡沒有高度上限 → F-decision-short;「混合內容」範例取消收藏不換頁 / 不接焦點 → F-unfavorite-page / F-unfavorite-focus
  *   結算 Enter 不 preventDefault → F-enter-commit;LinkInput Enter 一律 blur → F-link-enter-stay
  *   LinkInput 無效的 Enter 也記「要還焦點」、離開欄位不作廢 → F-link-enter-next;endAction 卸載不交焦點 → F-end-action;endAction 以名字當 key → F-end-action-keep
  *   輸入盒外框不留焦點 → C-composer-mouse;輸入盒不接力 → C-composer-keyboard
@@ -382,7 +381,6 @@ import {
   POINTERDOWN_OUTSIDE_ENV,
   FOCUS_SCOPE_BRANCH_FLOOR_ENV,
   REPO_ROOT,
-  EXPECTED_CHANGE_CAP_MS,
   WAIT_CAP_MS,
   bundleDsHarness,
   compileDsCss,
@@ -1749,18 +1747,10 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /document\.getElementById\('app-shell-main'\)/, '(null as HTMLElement | null)'),
   },
   {
-    id: 'frame-clip-flip-flop',
-    what: '浮層外框不裁之後大小變了也不改回裁(2026-12-25 前:變大小 → 重量 → 又裁,每一格來回換,頁面停不下來)',
-    file: 'lib/corner-notch.ts',
-    expectRed: ['F-frame-still'],
-    apply: (src) => replaceOnce(src, /if \(wanted && clipped !== span\(\)\)/, 'if (false)'),
-  },
-  {
     id: 'decision-card-no-max-height',
     what: '決策卡沒有高度上限(2026-12-22 前:比面板高時題目與 × 被切在畫面外、捲不到)',
     file: 'components/AgentPanel/agent-decision-card-bounds.ts',
-    // 沒有上限就沒有「放不下」:外框不會改回裁,F-frame-still 必然跟著紅
-    expectRed: ['F-decision-short', 'F-frame-still'],
+    expectRed: ['F-decision-short'],
     apply: (src) => replaceOnce(src, /if \(!\(anchor instanceof HTMLElement\)\) return\n/, 'return\n'), // 量之前就停:寫在外層與寫在卡片上兩種上限都不設
   },
   {
@@ -4232,9 +4222,6 @@ const neighboursOf = (m) => MUTANTS.filter((o) => o.file === m.file || o.expectR
 const rowsFor = (m) => FULL ? null : new Set([...SAMPLE_ROWS, ...neighboursOf(m).flatMap((o) => o.expectRed)])
 /** `part` 的第一個參數:這一段要真的 DS 樣式(量長相、版面、收起動畫),量完拿掉 */
 const STYLED = { styled: true }
-/** 裁與不裁:變一次大小,最多「先照舊、再改定」兩次 */
-// @value-source: packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md 「大小變一次,外框最多換 2 次(先照舊裁,再定)」
-const MAX_FLIPS = 2
 
 /**
  * @param only 只走含這些列的段(rowsFor);null = 全部
@@ -6920,44 +6907,9 @@ async function runChecks(page, only, claim = () => true) {
   const roomy = await measureCard()
   await page.setViewportSize({ width: VIEWPORT.width, height: 360 }); await d.settle()
   const short = await measureCard()
-  // 每一趟的對照:拿掉「外框不裁之後照樣縮得下去」(styles/base.css),卡片要變回內容高 —— 那條規則是 CSS,變異車道只改程式、弄不壞它。
-  // 分兩步:先只拿掉最小高度 0(產品自己寫 min-height: auto 也一樣)→ 不裁會改到大小,外框要自己改回裁,而且停下來;
-  // 放得下了(視窗變高、或內容變少)要再變回不裁。再強制不裁,這時撐住高度的只剩那條規則
-  const free = () => page.evaluate(() => document.querySelector('[data-decision]').hasAttribute('data-corners-free'))
-  const becomes = (want) => page.waitForFunction((w) => document.querySelector('[data-decision]').hasAttribute('data-corners-free') === w, want, { timeout: EXPECTED_CHANGE_CAP_MS }).then(() => true, () => false)
-  /** 做完 act 之後一秒內,裁與不裁換了幾次(量一次裡面的試探不算,那一格不會畫出來) */
-  const flips = async (act) => {
-    await page.evaluate(() => { const card = document.querySelector('[data-decision]'), now = () => card.hasAttribute('data-corners-free'); let was = now(); window.__flips = 0; window.__flipWatch = new MutationObserver(() => { if (now() !== was) { was = !was; window.__flips += 1 } }); window.__flipWatch.observe(card, { attributeFilter: ['data-corners-free'] }) })
-    await act()
-    return page.evaluate(async () => {
-      const end = performance.now() + 1000
-      while (performance.now() < end) await new Promise((next) => requestAnimationFrame(next))
-      window.__flipWatch.disconnect()
-      return window.__flips
-    })
-  }
-  let stiffStyle = null
-  const still = { freeBefore: await becomes(true) }
-  still.stiffFlips = await flips(async () => { stiffStyle = await page.addStyleTag({ content: '[data-corner-frame] { min-height: auto !important }' }); await page.evaluate(() => { document.querySelector('[data-decision]').style.setProperty('--nudge', '1') }) })
-  still.stiffClips = !(await free())
-  if (still.stiffFlips <= MAX_FLIPS) {
-    still.tallFlips = await flips(() => page.setViewportSize(VIEWPORT)); still.tallFrees = await becomes(true)
-    still.shortFlips = await flips(() => page.setViewportSize({ width: VIEWPORT.width, height: 360 })); still.shortClips = await becomes(false)
-    const hide = (value) => page.evaluate((v) => { document.querySelector('[data-decision] [class~="group/agent-option"]').style.display = v }, value)
-    still.lessFlips = await flips(() => hide('none')); still.lessFrees = await becomes(true)
-    still.moreFlips = await flips(() => hide('')); still.moreClips = await becomes(false)
-  }
-  check('F-frame-still', 'contract', `外框的最小高度被改回 auto、放不下時 → 外框改回裁圓角,一秒內最多換 ${MAX_FLIPS} 次(修前每一格都在換);視窗變高、內容變少放得下了 → 又不裁,放不下再裁`,
-    still.freeBefore && still.stiffClips && still.tallFrees && still.shortClips && still.lessFrees && still.moreClips
-    && [still.stiffFlips, still.tallFlips, still.shortFlips, still.lessFlips, still.moreFlips].every((n) => n <= MAX_FLIPS), still)
-  await stiffStyle.evaluate((el) => { el.textContent += '[data-decision] { overflow: visible !important }' }); await d.settle()
-  const stiff = await measureCard()
-  await stiffStyle.evaluate((el) => el.remove()); await d.settle()
   await page.setViewportSize(VIEWPORT); await d.settle()
   await decisionStyle.evaluate((el) => el.remove())
   needs(short.natural > short.panel.bottom - short.panel.top, '決策卡在 360 高放得下 —— 矮視窗的情境沒造出來', short)
-  // 比「內容高」不比「比剛才高」:沒有高度上限時剛才就已經是內容高,那由下面的契約列判紅,不是這個對照失效
-  needs(stiff.height >= short.natural, '拿掉外框的最小高度 0 之後卡片照樣縮得下去 —— 這一格守不住那條規則', { short, stiff })
   const within = (inner, outer) => inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5
   check('F-decision-short', 'contract', '決策卡比面板高(視窗高 360)→ × 與送出鈕在面板裡、選項區捲到底看得到最後一格;放得下時(高 800)高度與不設上限時相同、不捲(修前題目與 × 切在畫面外)',
     within(short.dismiss, short.panel) && within(short.submit, short.panel) && short.scrolls > 0 && within(short.last, short.area)

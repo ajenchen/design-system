@@ -256,7 +256,7 @@ export const EditableTitleHeaderProbe: Story = {
         if (!el) throw new Error(`${probeCase}:浮層還沒出現`)
         const rect = el.getBoundingClientRect()
         if (rect.top < 0 || rect.bottom > window.innerHeight) throw new Error(`${probeCase}:浮層還沒定位進畫面`)
-        if (el.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.timeline === document.timeline)) throw new Error(`${probeCase}:開啟動畫還在跑`)
+        if (el.getAnimations({ subtree: true }).some((a) => a.playState === 'running')) throw new Error(`${probeCase}:開啟動畫還在跑`)
         return el
       }, { timeout: 5000 })
       const header = content.querySelector<HTMLElement>('[data-slot="surface-header"]')

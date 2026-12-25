@@ -11,8 +11,6 @@ import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/o
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
-import { ModalMask, ModalOpenProvider, ModalWheelScope } from "@/design-system/lib/modal-scroll-lock"
-import { useControllable } from "@/design-system/hooks/use-controllable"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { DescriptionPresenceContext, useDescriptionPresence, useRegisterDescription } from "@/design-system/lib/overlay-description"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
@@ -53,17 +51,11 @@ import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field
 // Content 要知道自己是不是 modal(關閉後還焦點:modal 按遮罩收起也還、非 modal 點外面不搶;lib/overlay-focus-return.ts)。
 // Radix 沒有把 modal 暴露給 Content,由 Root 經 context 交下去(同 Dialog 的 DialogModalContext)。
 const SheetModalContext = React.createContext<boolean>(true)
-const Sheet = ({ modal, open: openProp, defaultOpen, onOpenChange, ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) => {
-  // 開關狀態由這裡拿著(理由同 Dialog 的 Root)
-  const [open, setOpen] = useControllable({ value: openProp, defaultValue: defaultOpen ?? false, onChange: onOpenChange })
-  return (
-    <SheetModalContext.Provider value={modal ?? true}>
-      <ModalOpenProvider value={open}>
-        <SheetPrimitive.Root modal={modal} open={open} onOpenChange={setOpen} {...props} />
-      </ModalOpenProvider>
-    </SheetModalContext.Provider>
-  )
-}
+const Sheet = ({ modal, ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) => (
+  <SheetModalContext.Provider value={modal ?? true}>
+    <SheetPrimitive.Root modal={modal} {...props} />
+  </SheetModalContext.Provider>
+)
 Sheet.displayName = 'Sheet'
 
 const SheetTrigger = SheetPrimitive.Trigger
@@ -72,12 +64,6 @@ const SheetClose = SheetPrimitive.Close
 
 const SheetPortal = createOverlayPortal(SheetPrimitive.Portal)
 
-// 遮罩的樣式:SheetContent 自己的遮罩(ModalMask)與公開的 SheetOverlay 同一份
-// 遮罩與面板同一組 何時播 / 時長 / 曲線 / 收尾 / 減少動態 = surfaceMotion(與 DialogOverlay、FileViewer 遮罩同一份;
-// dialog.spec.md「動畫」表 Overlay 列、motion.spec.md「進出場動畫 token」表 `--motion-duration-surface` 那列:「模態面板(Dialog/Sheet/FileViewer,面積大位移遠→慢一階)」)。
-// 2026-10-07 前這裡自己寫 animate-in/out + motion-reduce:animate-none:時長吃 tw-animate 預設 150ms/ease(沒接 token),
-// 減少動態守衛又輸給 data-[state=…] 的權重、從沒生效(待辦總帳 T7 / T8)。這裡只寫幾何。
-const SHEET_MASK_CLASS = cn("fixed inset-0 z-50 bg-overlay", surfaceMotion, "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0")
 const SheetOverlay = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof SheetPrimitive.Overlay>
@@ -85,7 +71,16 @@ const SheetOverlay = React.forwardRef<
   <SheetPrimitive.Overlay
     // 遮罩擋外部指標,畫在遮罩上面的(Toast、使用端疊在遮罩上的元素)照常可點,同 DialogOverlay(lib/overlay-modal-mask.ts;2026-12-16 BL-481)
     {...modalMaskProps}
-    className={cn(SHEET_MASK_CLASS, className)}
+    // 遮罩與面板同一組 何時播 / 時長 / 曲線 / 收尾 / 減少動態 = surfaceMotion(與 DialogOverlay、FileViewer 遮罩同一份;
+    // dialog.spec.md「動畫」表 Overlay 列、motion.spec.md「進出場動畫 token」表 `--motion-duration-surface` 那列:「模態面板(Dialog/Sheet/FileViewer,面積大位移遠→慢一階)」)。
+    // 2026-10-07 前這裡自己寫 animate-in/out + motion-reduce:animate-none:時長吃 tw-animate 預設 150ms/ease(沒接 token),
+    // 減少動態守衛又輸給 data-[state=…] 的權重、從沒生效(待辦總帳 T7 / T8)。這裡只寫幾何。
+    className={cn(
+      "fixed inset-0 z-50 bg-overlay",
+      surfaceMotion,
+      "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0",
+      className
+    )}
     {...props}
     ref={ref}
   />
@@ -193,10 +188,9 @@ const SheetContent = React.forwardRef<
     contentRef.current = node
     if (modal) attachExitFocus(node)
   }, [modal, attachExitFocus]), ref)
-  const within = () => [portalContainer] // 捲動鎖看它在不在頁面內部的捲動區裡(lib/modal-scroll-lock.tsx)
   return (
     <SheetPortal container={portalContainer ?? undefined}>
-      <ModalMask modal={modal} within={within} {...modalMaskProps} className={SHEET_MASK_CLASS} />
+      <SheetOverlay />
       <SheetPrimitive.Content
         ref={composedRef}
         onOpenAutoFocus={handleOpenAutoFocus}
@@ -215,7 +209,7 @@ const SheetContent = React.forwardRef<
         {/* consumer 自己指定 aria-describedby 時 Radix 誤報「Missing `Description`」的處理,同 DialogContent(理由與出處住 dialog.tsx 同一段註解) */}
         {props['aria-describedby'] != null && <SheetPrimitive.Description hidden />}
         {/* 外面區域給的預設尺寸不往側板裡傳(同 DialogContent;field-context.ts FieldSurfaceSizeBoundary) */}
-        <DescriptionPresenceContext.Provider value={descriptionPresence.register}><FieldSurfaceSizeBoundary><ModalWheelScope modal={modal} within={within}>{children}</ModalWheelScope></FieldSurfaceSizeBoundary></DescriptionPresenceContext.Provider>
+        <DescriptionPresenceContext.Provider value={descriptionPresence.register}><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></DescriptionPresenceContext.Provider>
       </SheetPrimitive.Content>
     </SheetPortal>
   )

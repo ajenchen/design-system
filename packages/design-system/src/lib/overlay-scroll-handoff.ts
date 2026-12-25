@@ -1,18 +1,19 @@
 /**
- * @internal — 指標停在浮層上捲動、浮層自己沒得捲(停的地方沒有清單,或清單的內容放得下)時,交給**錨點所在的捲動區**(規則住 `tokens/elevation/elevation.spec.md`「在浮層上捲動」)。
+ * @internal — 指標停在浮層上捲動、浮層自己沒得捲(沒有東西可捲,或那個方向已經到底)時,交給**錨點所在的捲動區**(規則住 `tokens/elevation/elevation.spec.md`「在浮層上捲動」)。
  *
  * ── 為什麼需要它 ──────────────────────────────────────────────────────
  * 錨定浮層 portal 到 `document.body`,瀏覽器的捲動只沿 DOM 祖先往外接 → 接不到錨點所在的捲動區。兩種結果都是「捲不動」:
- * - 錨點在 Dialog / Sheet 裡:背景鎖著,接到那裡也捲不動(還用 `react-remove-scroll` 的那幾種是直接擋掉,哪幾種見 `modal-scroll-lock.tsx`);
+ * - 錨點在 Dialog / Sheet 裡:浮層在捲動鎖外面,`react-remove-scroll` 把那一下擋掉;
  * - 錨點在頁面內部的捲動區:那一下接到文件,文件沒東西可捲。
  * 最容易遇到的是跟著選取文字走的小浮層:捲著捲著它移到指標底下,捲動就停住。
  *
  * ── 規則 ─────────────────────────────────────────────────────────────
- * 1. 指標停在浮層自己的清單上(指標到浮層根之間有內容放不下的捲動區)→ 只捲清單,到頂、到底就停住,**永遠不交給外面**(見 `staysInside`)。
- *    不看清單現在停在哪:瀏覽器捲在前、事件送到在後,拿「現在到底了」來判,同一格會清單捲一次、外面再捲一次。
+ * 1. 指標到浮層根之間有這個方向還捲得動的捲動區 → 先捲它;到底了就照第 2 條往外接,跟瀏覽器對巢狀捲動區的預設一樣
+ *    (浮層被可用高壓矮時,它自己常常只剩一小截可捲;到底就停 = 使用者眼中整個畫面捲不動)。
+ *    那個捲動區宣告了 `overscroll-behavior: contain / none` → 到底也不外流。
  *    指標不在那個捲動區上(停在浮層的標題列、底列、搜尋框)→ 不算,捲外面;停在它的捲軸上算停在它上面。
  *    例外:這次手勢是從錨點所在的捲動區開始的(浮層捲著捲著才移到指標底下)→ 繼續捲原本那個,浮層不中途搶走。
- * 2. 停在別的地方(沒有清單、清單的內容放得下)→ 從錨點往外找第一個「這個方向還捲得動」的捲動區捲它;錨點住在另一層浮層裡就接著從那一層的錨點往外找。
+ * 2. 浮層自己沒得捲 → 從錨點往外找第一個「這個方向還捲得動」的捲動區捲它;錨點住在另一層浮層裡就接著從那一層的錨點往外找。
  *    找不到 → 不接手,照瀏覽器原本的走(接到文件)。
  * 3. **使用者把指標移到那個捲動區上也捲不了的,不替他捲**:`inert`、`pointer-events: none`(模態浮層的背景)。
  * 4. 同一次手勢捲到底不換到更外面的捲動區;浮層跟著內容捲走、指標落到別的東西上,也繼續捲原本那個(同瀏覽器的捲動鎖定,scroll latching)。
@@ -26,8 +27,6 @@
  * 會擋的(非 passive)滾輪監聽讓瀏覽器每一下都先等主執行緒,滑鼠滾輪一格一格地停。所以**只掛在浮層自己身上**;整份文件只掛不擋的,
  * 例外是這裡正在接手的那一次手勢(停手就拿掉)與規則 8(指標一動就拿掉)。提示、名片一直跟著指標開開關關,整份文件掛會擋的 = 滑到哪裡卡到哪裡
  * (user 2026-12-23 在 Windows 回報;第二、三版就是這樣)。
- * 浮層身上的那支也只在**下一下可能真的要交給外面**時掛(`mustBlock`):錨點外面沒有捲得動的捲動區、或停在浮層自己的清單上
- * → 不掛,開始捲不用等。指標進出、換到別的元素、清單的大小變了就重判(都用不擋的監聽);不知道時掛著 —— 錯的那一邊只是等一下,不是捲不動。
  */
 
 /** 滾輪停多久算下一次手勢(毫秒):一次滑動的事件間隔在一兩個影格內,放開再滑一次遠大於它 */
@@ -36,7 +35,6 @@ const WHEEL_GESTURE_GAP_MS = 200
 const WHEEL_LINE_PX = 20
 
 type Axis = 'x' | 'y'
-const AXES = ['x', 'y'] as const
 
 /** 浮層內容根 → 它的錨點(同一個節點重掛只換錨點,監聽只掛一次;節點卸載後 WeakMap 自動放掉) */
 const anchors = new WeakMap<Element, () => Element | null>()
@@ -158,7 +156,7 @@ function onHeld(event: WheelEvent): void {
 function take(event: WheelEvent, gesture: WheelGesture, scroller: Element, axis: Axis, raw: number): void {
   hold(scroller.ownerDocument, gesture, scroller, axis)
   event.preventDefault()
-  // ScrollArea 的捲軸自己把停在它上面的滾輪轉給它的 viewport,而且不看 defaultPrevented → 接手了就別讓它也收到(不然兩邊同一下一起動)
+  // Radix 在 document 上把捲軸上的滾輪轉給它的 viewport,而且不看 defaultPrevented → 接手了就別讓它也收到(不然兩邊同一下一起動)
   if (event.target instanceof Element && onScrollbar(event.target)) event.stopPropagation()
   scrollAxis(scroller, axis, raw * wheelUnit(event, scroller, axis))
 }
@@ -167,7 +165,7 @@ function take(event: WheelEvent, gesture: WheelGesture, scroller: Element, axis:
 function pageScrolls(doc: Document): boolean {
   const page = doc.scrollingElement
   if (!page) return false
-  return AXES.some((axis) => {
+  return (['x', 'y'] as const).some((axis) => {
     const extent = axis === 'y' ? page.scrollHeight - page.clientHeight : page.scrollWidth - page.clientWidth
     return extent > 1 && [doc.documentElement, doc.body].every((el) => !/hidden|clip/.test(getComputedStyle(el)[axis === 'y' ? 'overflowY' : 'overflowX']))
   })
@@ -180,8 +178,8 @@ function pageScrolls(doc: Document): boolean {
  */
 const holdsGesture = (target: Element, root: HTMLElement): boolean =>
   !pageScrolls(root.ownerDocument)
-  && AXES.every((axis) => !staysInside(target, root, axis))
-  && AXES.some((axis) => reaches(root, axis))
+  && (['x', 'y'] as const).every((axis) => [1, -1].every((delta) => !scrollsItself(target, root, axis, delta)))
+  && (['x', 'y'] as const).some((axis) => [1, -1].some((delta) => anchorScroller(root, axis, delta)))
 
 /** 這一下主要往哪個方向、多少(原始單位) */
 function mainDelta(event: WheelEvent): { axis: Axis; raw: number } {
@@ -200,15 +198,11 @@ function wheelUnit(event: WheelEvent, scroller: Element, axis: Axis): number {
 
 const isOff = (node: Element) => node.getAttribute('data-scroll-handoff') === 'off'
 
-/** 樣式上是不是捲動區(不管現在內容夠不夠長) */
-function isScroller(el: Element, axis: Axis): boolean {
-  const style = getComputedStyle(el)
-  return /auto|scroll/.test(axis === 'y' ? style.overflowY : style.overflowX)
-}
-
 function overflows(el: Element, axis: Axis): boolean {
   const extent = axis === 'y' ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth
-  return extent > 1 && isScroller(el, axis)
+  if (extent <= 1) return false
+  const style = getComputedStyle(el)
+  return /auto|scroll/.test(axis === 'y' ? style.overflowY : style.overflowX)
 }
 
 function canScroll(el: Element, axis: Axis, delta: number): boolean {
@@ -236,60 +230,41 @@ function onScrollbar(target: Element): boolean {
   return false
 }
 
-/**
- * 指標停在浮層自己的清單上(指標到浮層根之間,含,有內容放不下的捲動區)→ 這個方向留給它,到頂、到底也不交出去。
- * 直的清單兩個方向都算;只有橫的捲動區(例:一列放不下的按鈕)只算橫向,直的照樣捲外面。
- */
-function staysInside(target: Element, root: Element, axis: Axis): boolean {
+/** 指標到浮層根(含)之間,這一下是不是該留給浮層自己的捲動區 */
+function scrollsItself(target: Element, root: Element, axis: Axis, delta: number): boolean {
   for (let node: Element | null = target; node && root.contains(node); node = node.parentElement) {
     const el = scrollerAt(node)
-    if (overflows(el, 'y') || overflows(el, axis)) return true
+    if (overflows(el, axis) && (canScroll(el, axis, delta) || containsOverscroll(el, axis))) return true
   }
   return false
 }
 
-/** 從錨點往外一個一個走;走到另一層浮層的內容根,接著從那一層的錨點往外走 */
-function* outward(root: Element): Generator<Element> {
+/** 從錨點往外第一個這個方向還捲得動的捲動區 */
+function anchorScroller(root: Element, axis: Axis, delta: number): Element | null {
   const seen = new Set<Element>([root])
   let el = anchors.get(root)?.() ?? null
   while (el && el !== el.ownerDocument.body && el !== el.ownerDocument.documentElement) {
-    yield el
+    if (overflows(el, axis)) {
+      if (el.closest('[inert]') || getComputedStyle(el).pointerEvents === 'none') return null
+      if (canScroll(el, axis, delta)) return el
+      if (containsOverscroll(el, axis)) return null
+    }
     const outer = anchors.get(el)
     if (outer) {
-      if (seen.has(el) || isOff(el)) return
+      if (seen.has(el) || isOff(el)) return null
       seen.add(el)
       el = outer()
     } else el = el.parentElement
   }
-}
-
-/** 從錨點往外第一個這個方向還捲得動的捲動區 */
-function anchorScroller(root: Element, axis: Axis, delta: number): Element | null {
-  for (const el of outward(root)) {
-    if (!overflows(el, axis)) continue
-    if (el.closest('[inert]') || getComputedStyle(el).pointerEvents === 'none') return null
-    if (canScroll(el, axis, delta)) return el
-    if (containsOverscroll(el, axis)) return null
-  }
   return null
 }
 
-/** 這個方向(正或負)外面接得住 */
-const reaches = (root: Element, axis: Axis): boolean => [1, -1].some((delta) => anchorScroller(root, axis, delta))
-
-/** 指標停在浮層上的這一下該交給誰;停在浮層自己的清單上、或沒有地方可交 → null */
+/** 指標停在浮層上的這一下該交給誰;浮層自己還有得捲、或沒有地方可交 → null */
 function handoffTo(root: HTMLElement, target: Element, axis: Axis, raw: number, gesture: WheelGesture): Element | null {
   const scroller = anchorScroller(root, axis, raw)
   const startedOutside = gesture.start instanceof Node && !!scroller?.contains(gesture.start)
-  return !startedOutside && staysInside(target, root, axis) ? null : scroller
+  return !startedOutside && scrollsItself(target, root, axis, raw) ? null : scroller
 }
-
-/**
- * 指標停在這裡的下一下,要不要讓瀏覽器先等我們 = 有沒有哪個方向要由這裡交給外面。target = null:不知道停在浮層的哪裡。
- * `ongoing` = 從浮層外面開始的那次捲動可能還沒完:浮層移到指標底下時,不准自己的清單搶走(規則 1 的例外),所以只要外面接得住就掛。
- */
-const mustBlock = (root: HTMLElement, target: Element | null, ongoing: boolean): boolean =>
-  !isOff(root) && AXES.some((axis) => (!target || ongoing || !staysInside(target, root, axis)) && reaches(root, axis))
 
 const scrollAxis = (el: Element, axis: Axis, delta: number) =>
   el.scrollBy({ left: axis === 'x' ? delta : 0, top: axis === 'y' ? delta : 0, behavior: 'instant' })
@@ -303,62 +278,15 @@ const listenedBox = (root: HTMLElement): HTMLElement => {
   return parent?.hasAttribute('data-radix-popper-content-wrapper') ? parent : root
 }
 
-/**
- * 會擋的兩支什麼時候掛:滾輪見 `mustBlock`;手指碰到的那一刻瀏覽器就決定等不等,來不及看停在哪 → 錨點外面有捲動區就掛(看樣式:內容之後才變長也算)。
- * 指標還沒進來時先當成不知道:浮層可能直接開在指標底下。這裡自己用的監聽都不擋。回傳 stop = 浮層關掉時收掉計時與大小的觀察。
- */
-function watchPointer(root: HTMLElement, box: HTMLElement, gesture: WheelGesture, onWheel: (event: WheelEvent) => void, onTouchMove: (event: TouchEvent) => void): { judge: () => void; stop: () => void } {
-  let target: Element | null = null
-  let later: ReturnType<typeof setTimeout> | undefined
-  // 同一支重複掛不會變成兩支。滾輪兩個階段都掛,由 `onWheel` 挑一個(從外面開始的那次捲動落到 ScrollArea 的捲軸上時,要搶在捲軸自己捲之前接手)
-  const listen = (type: 'wheel' | 'touchmove', on: boolean, handler: EventListener) => {
-    for (const capture of type === 'wheel' ? [true, false] : [false]) {
-      if (on) box.addEventListener(type, handler, { passive: false, capture })
-      else box.removeEventListener(type, handler, { capture })
-    }
-  }
-  const judge = () => {
-    clearTimeout(later)
-    const rest = WHEEL_GESTURE_GAP_MS - (performance.now() - gesture.at)
-    const ongoing = rest > 0 && !box.contains(gesture.start as Node | null)
-    listen('wheel', mustBlock(root, target, ongoing), onWheel as EventListener)
-    listen('touchmove', !isOff(root) && [...outward(root)].some((el) => isScroller(el, 'x') || isScroller(el, 'y')), onTouchMove as EventListener)
-    if (ongoing && target) later = setTimeout(judge, rest)
-  }
-  const sizes = new ResizeObserver(judge)
-  const stop = () => {
-    clearTimeout(later)
-    target = null
-    sizes.disconnect()
-  }
-  box.addEventListener('pointerover', ({ target: at }) => {
-    if (at === target || !(at instanceof Element)) return
-    target = at
-    sizes.disconnect()
-    for (let el: Element | null = at; el && box.contains(el); el = el.parentElement) sizes.observe(el)
-    judge()
-  }, { passive: true })
-  box.addEventListener('pointerleave', () => { stop(); judge() }, { passive: true })
-  // 漏了哪一種變化也只少這一次手勢:每一下都重判,下一次就對
-  box.addEventListener('wheel', judge, { passive: true })
-  judge()
-  return { judge, stop }
-}
-const pointers = new WeakMap<Element, ReturnType<typeof watchPointer>>()
-
 /** 掛在浮層內容根上;同一個節點可以重複呼叫(只更新錨點)。浮層卸載時呼叫回傳的函式。 */
 export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Element | null): () => void {
   const known = anchors.has(root)
   anchors.set(root, anchor)
   const box = listenedBox(root)
-  const { gesture, release: unwatch } = watch(root.ownerDocument, box)
-  const release = () => { unwatch(); pointers.get(root)?.stop() }
-  if (known) { pointers.get(root)?.judge(); return release }
+  const { gesture, release } = watch(root.ownerDocument, box)
+  if (known) return release
 
-  const onWheel = (event: WheelEvent) => {
-    // 停在 ScrollArea 的捲軸上 → 捕獲階段判:捲軸自己的監聽排在冒泡階段前面,從外面開始的那次捲動等它先捲,清單就搶走了。
-    // 其餘 → 冒泡階段判:等裡面的元件先處理,再看有沒有人接
-    if (event.target instanceof Element && onScrollbar(event.target) !== (event.eventPhase === Event.CAPTURING_PHASE)) return
+  box.addEventListener('wheel', (event) => {
     // 不能取消 = 瀏覽器可能正在捲這次手勢鎖定的捲動區,再捲就是兩倍
     if (!event.cancelable) return
     // ctrlKey = 縮放(觸控板捏合也是它);defaultPrevented = 裡面的元件自己處理了,或這次手勢已經由 onHeld 接著捲
@@ -367,14 +295,14 @@ export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Elem
     const scroller = raw ? handoffTo(root, event.target, axis, raw, gesture) : null
     if (scroller) take(event, gesture, scroller, axis, raw)
     else if (holdsGesture(event.target, root)) event.preventDefault()
-  }
+  }, { passive: false })
 
   let touch: { x: number; y: number; scroller?: Element; axis?: Axis } | null = null
   box.addEventListener('touchstart', (event) => {
     const point = event.touches.length === 1 ? event.touches[0] : null
     touch = point ? { x: point.clientX, y: point.clientY } : null
   }, { passive: true })
-  const onTouchMove = (event: TouchEvent) => {
+  box.addEventListener('touchmove', (event) => {
     const point = event.touches[0]
     if (!touch || !point || event.touches.length !== 1) return
     // 手指往上 = 內容往下捲
@@ -384,7 +312,7 @@ export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Elem
       if (!dx && !dy) return
       const axis: Axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
       const scroller = event.defaultPrevented || !event.cancelable || isOff(root) || !(event.target instanceof Element)
-        || ownsTouch(event.target, root) || staysInside(event.target, root, axis)
+        || ownsTouch(event.target, root) || scrollsItself(event.target, root, axis, axis === 'x' ? dx : dy)
         ? null : anchorScroller(root, axis, axis === 'x' ? dx : dy)
       // 第一下就決定這一次歸誰,整個手勢不換
       if (!scroller) { touch = null; return }
@@ -395,11 +323,10 @@ export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Elem
     scrollAxis(touch.scroller, touch.axis!, touch.axis === 'x' ? dx : dy)
     touch.x = point.clientX
     touch.y = point.clientY
-  }
+  }, { passive: false })
   const endTouch = () => { touch = null }
   box.addEventListener('touchend', endTouch, { passive: true })
   box.addEventListener('touchcancel', endTouch, { passive: true })
-  pointers.set(root, watchPointer(root, box, gesture, onWheel, onTouchMove))
   return release
 }
 

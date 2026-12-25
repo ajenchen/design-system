@@ -9,7 +9,6 @@ import { expect, within } from 'storybook/test'
 import * as React from 'react'
 import type { ReactNode } from 'react'
 import { X, ChevronUp, ChevronDown, Link2, MoreVertical, RotateCcw, Trash2 } from 'lucide-react'
-import { OVERLAY_FRAME_CLASS, useOverlayFrame } from '@/design-system/lib/corner-notch'
 import { cn } from '@/lib/utils'
 import { SurfaceHeader, SurfaceBody, SurfaceFooter, SurfaceEyebrow, COMPACT_HEADER_SLOT } from './overlay-surface'
 import { Button } from '@/design-system/components/Button/button'
@@ -36,17 +35,12 @@ const INERT_SPREAD = (Number.parseInt(React.version, 10) >= 19 ? { inert: true }
 
 /** 模擬 consumer Content 外殼——radius / border / shadow / bg 是浮層外殼職責,
  *  由 Dialog / Popover 的 Content 自己套(spec「不屬本 primitive 的職責」段 token 組)。 */
-function Shell({ children, className, inert, dialog }: { children: ReactNode; className?: string; inert?: boolean; /** 內文會捲的那幾則:跟真的對話框一樣帶角色與名稱(捲動區的圖層認這個角色,styles/base.css「浮層裡的捲動區自己一層」) */ dialog?: string }) {
+function Shell({ children, className, inert }: { children: ReactNode; className?: string; inert?: boolean }) {
   return (
     <div
       {...(inert ? INERT_SPREAD : {})}
-      {...(dialog ? { role: 'dialog', 'aria-label': dialog } : {})}
-      // 圓角怎麼裁跟真的浮層外框同一套(Dialog / Popover:三個一起用,lib/corner-notch.ts)
-      ref={useOverlayFrame()}
-      data-corner-frame=""
       className={cn(
-        OVERLAY_FRAME_CLASS,
-        'rounded-lg border border-border bg-surface-raised shadow-[var(--elevation-200)] [--surface-inner-radius:calc(var(--radius-lg)-1px)]',
+        'overflow-hidden rounded-lg border border-border bg-surface-raised shadow-[var(--elevation-200)] [--surface-inner-radius:calc(var(--radius-lg)-1px)]',
         className,
       )}
     >
@@ -147,7 +141,7 @@ function BodyScrollDialog() {
 // Shell 需 flex flex-col(viewport-aware scroll chain:中間 wrapper 斷鏈 = body 不捲);標題列與頁尾 inert。
 function BodyScrollFixture() {
   return (
-    <Shell dialog="服務條款更新" className="flex h-[280px] w-[420px] max-w-full flex-col">
+    <Shell className="flex h-[280px] w-[420px] max-w-full flex-col">
       <SurfaceHeader {...INERT_SPREAD}>
         <h2 className="flex-1 min-w-0 text-body-lg font-medium text-foreground"><TruncatedText display="block">服務條款更新</TruncatedText></h2>
         <Button iconOnly dismiss size="sm" startIcon={X} aria-label="關閉" />
@@ -208,7 +202,7 @@ export const BodyScrollRing: Story = {
   tags: ['test-only'],
   // @example-basis: overlay-surface.spec.md「Focus ownership」放不下時使用端傳 tabIndex={0} + role="region" + aria-label
   render: () => (
-    <Shell dialog="通知設定" className="flex h-[240px] w-[360px] flex-col">
+    <Shell className="flex h-[240px] w-[360px] flex-col">
       <SurfaceHeader {...INERT_SPREAD}>
         <h2 className="flex-1 min-w-0 text-body-lg font-medium text-foreground"><TruncatedText display="block">通知設定</TruncatedText></h2>
       </SurfaceHeader>

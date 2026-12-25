@@ -221,7 +221,7 @@ export const ColorMatrix: Story = {
       >
         {/* 表格放在檢視器自己的深色底上:色塊才會是檢視器裡實際看到的顏色,不跟著頁面主題變 */}
         <div data-theme="dark" className="w-fit max-w-full rounded-md bg-surface-raised text-foreground">
-          <DocTable background="none">
+          <DocTable>
               <thead>
                 <tr>
                   <Th>區塊</Th>

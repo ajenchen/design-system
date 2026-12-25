@@ -304,13 +304,12 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
     return (
       <div
         ref={ref}
-        // 上是名字、下是「查看更多」或捲動區;捲動區是 ScrollArea,貼到角會自己切(styles/base.css「浮層外框」)
         className={cn('w-[320px] flex flex-col overflow-hidden', className)}
         style={{ maxHeight: OVERLAY_AVAILABLE_HEIGHT, ...style }}
         {...props}
       >
         {/* ── HEADER(固定): profile + actions ── */}
-        <div data-corner-part="" className="shrink-0 flex flex-col">
+        <div className="shrink-0 flex flex-col">
           <div className="flex items-start gap-3 px-4 py-3">
             <Avatar
               src={avatar?.src}
@@ -392,7 +391,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
 
         {/* ── FOOTER(固定): View more,py-3 canonical(12px,比一般 link 按鈕多呼吸) ── */}
         {onViewMore && (
-          <div data-corner-part="" className="shrink-0 border-t border-divider px-4 py-3">
+          <div className="shrink-0 border-t border-divider px-4 py-3">
             <Button variant="link" size="sm" onClick={onViewMore} className="w-full" {...viewMoreState}>{viewMoreLabel}</Button>
           </div>
         )}
