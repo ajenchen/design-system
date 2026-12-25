@@ -423,8 +423,11 @@ export function FieldSurfaceSizeProvider({
  */
 export const FieldGroupOrientationContext = React.createContext<FieldOrientation | undefined>(undefined)
 
+/** FieldGroup `labelWidth` 給整組的標籤欄寬(field-group.spec.md「標籤欄寬」):內層的組沒寫就沿用外層寫死的寬;範圍同上,浮層裡不收 */
+export const FieldGroupLabelWidthContext = React.createContext<number | string | undefined>(undefined)
+
 /**
- * 浮層內容的根掛這一層:外面 FieldGroup 給的排法(上方 FieldGroupOrientationContext)不往裡傳;
+ * 浮層內容的根掛這一層:外面 FieldGroup 給的排法與標籤欄寬(上方兩個 context)不往裡傳;
  * 外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸也不往這一層浮層裡傳 —— 從區域裡打開的下拉、日期面板、
  * 對話框是另一個表面,用它自己的規格(overlay-chrome-sizing.spec.md「Size canonical」);裡面的控件也不算外面那個 Field 的控件(FieldInnerLayerProvider)。只跳過 region,表格格子的 cell 照舊穿過
  * (格子裡打開的浮層原本就接格子的尺寸,本層不改)。永遠渲染同一個 Provider(不依值換元素類型,外層變了子樹也不重掛)。
@@ -433,7 +436,7 @@ export const FieldGroupOrientationContext = React.createContext<FieldOrientation
 export function FieldSurfaceSizeBoundary({ children }: { children?: React.ReactNode }): React.ReactElement {
   let value = React.useContext(FieldSurfaceSizeContext)
   while (value && value.kind === 'region') value = value.outer
-  const inside = React.createElement(FieldGroupOrientationContext.Provider, { value: undefined }, children)
+  const inside = React.createElement(FieldGroupLabelWidthContext.Provider, { value: undefined }, React.createElement(FieldGroupOrientationContext.Provider, { value: undefined }, children))
   return React.createElement(FieldSurfaceSizeContext.Provider, { value }, React.createElement(FieldInnerLayerProvider, null, inside))
 }
 

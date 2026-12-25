@@ -14,6 +14,7 @@
 // @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#放進 Field 「放進 `<Field>` 就跟著它,不用另外傳」
 // @implements packages/design-system/src/components/Field/field-group.spec.md#方向由組往下帶 「單一 Field 自己寫的優先;內層的 FieldGroup 沒寫就沿用外層;都沒寫 = `vertical`」
 // @implements packages/design-system/src/components/Field/field-group.spec.md#方向由組往下帶 「從組裡打開的對話框、面板是另一張表單,不跟著變」
+// @implements packages/design-system/src/components/Field/field-group.spec.md#標籤欄寬 「外層寫死的寬(上表第三列)往內傳:內層沒寫就用外層的,內層自己寫的優先」
 // check-field-cascade-resolve.mjs — 機械防複發:Field 控件必經 resolver hook 解析 cascade(size / mode / disabled)
 //
 // 2026-06-08(取代舊 check-field-size-resolve.mjs,擴 size → size+mode+disabled cascade SSOT):
@@ -52,6 +53,7 @@
 //         沒寫 = sm、明寫 md 優先、從標頭打開的浮層不繼承)與給區域的地方都在(REGION_SITES:Popover 2 / HoverCard 1 / ChromeHeader 3 / SurfaceHeader 3;
 //         HoverCard 內容根 2026-12-20 起是區域,用 Portal 靜態渲染量不到,像素由 overlay-density-follows-trigger-invariant.mjs 的自組人員卡兩種量)
 //         2026-12-24 組給的排法(ORIENTATION_TABLE 6 格,真的 FieldGroup / Field:沒寫的跟著組、自己寫的優先、內層組沿用外層、從組裡打開的浮層不跟著變);
+//         2026-12-25 組給的標籤欄寬(LABEL_WIDTH_TABLE 5 格:內層的組沿用外層寫死的寬、自己寫的優先、看內容的寬不往內傳、從組裡打開的浮層不收);
 //         2026-12-24 只顯示值的滑桿照舊隨原生表單送出(VALUE_TABLE 的 submit: 5 格:唯讀 / 純顯示、一個值 / 區間、自己停用的不送、沒給 name 的不多放 input)、
 //         可以改時送得出的六種控件,唯讀照送、停用不送(submit: 10 格);
 //         分段選擇與單選顯示選中那一項的字(text: 7 格:直接寫、包在產品自己的元件裡、只有圖示、沒選);
@@ -262,6 +264,15 @@ export const ORIENTATION_TABLE = {
   'orientation:overlayInside': 'vertical',
 }
 
+/** 組給的標籤欄寬(FieldGroup `labelWidth`;field-group.spec.md「標籤欄寬」),量 Field 根的欄定義;'' = 沒寫死,跟著共用的標籤欄。浮層那一格同上 */
+export const LABEL_WIDTH_TABLE = {
+  'labelWidth:group': '120px',
+  'labelWidth:nestedGroup': '120px',
+  'labelWidth:nestedGroupOwnFirst': '200px',
+  'labelWidth:nestedGroupContentSized': '',
+  'labelWidth:overlayInside': '',
+}
+
 // 唯讀 / 純顯示時只顯示值的控件(slider.spec.md「Readonly 與 View」);情境:專案的「完成度」與「價格區間」
 //   submit: = 送出原生表單時會帶的 name=值(隱形 input,停用的不算);text: = 那一格看得到的字(值不在選項裡的要掛載後才補值,靜態渲染量不到)
 export const VALUE_TABLE = {
@@ -307,6 +318,17 @@ export function judgeOrientationTable(results) {
     const got = results?.[key]?.orientation
     if (typeof got !== 'string') { failures.push(`${key}: 沒量到排法(儀器)`); continue }
     if (got !== want) failures.push(`${key}: 期望 ${want},實際 ${got}`)
+  }
+  return failures
+}
+
+/** 純函式:每格量到的標籤欄寬 → 不符的格 */
+export function judgeLabelWidthTable(results) {
+  const failures = []
+  for (const [key, want] of Object.entries(LABEL_WIDTH_TABLE)) {
+    const got = results?.[key]?.labelWidth
+    if (typeof got !== 'string') { failures.push(`${key}: 沒量到標籤欄寬(儀器)`); continue }
+    if (got !== want) failures.push(`${key}: 期望「${want}」,實際「${got}」`)
   }
   return failures
 }
@@ -552,11 +574,19 @@ const uploadTrigger = (html: string) => {
   return { mode: /\\sdisabled=""/.test(tag) || attr('aria-disabled') === 'true' ? 'disabled' : 'edit', wired: missing.join(' / ') }
 }
 // 布林控件的按鈕自己說的狀態
+// 組給的標籤欄寬(LABEL_WIDTH_TABLE;同一個情境,都是標籤在左)
+const labelWidthCases: Record<string, React.ReactNode> = {
+  'labelWidth:group': <FieldGroup orientation="horizontal" labelWidth={120}>{recipient()}</FieldGroup>,
+  'labelWidth:nestedGroup': <FieldGroup orientation="horizontal" labelWidth={120}><FieldGroup>{recipient()}</FieldGroup></FieldGroup>,
+  'labelWidth:nestedGroupOwnFirst': <FieldGroup orientation="horizontal" labelWidth={120}><FieldGroup labelWidth={200}>{recipient()}</FieldGroup></FieldGroup>,
+  'labelWidth:nestedGroupContentSized': <FieldGroup orientation="horizontal" labelWidth="fit-content(160px)"><FieldGroup>{recipient()}</FieldGroup></FieldGroup>,
+  'labelWidth:overlayInside': <FieldGroup orientation="horizontal" labelWidth={120}><FieldSurfaceSizeBoundary><FieldGroup orientation="horizontal">{recipient()}</FieldGroup></FieldSurfaceSizeBoundary></FieldGroup>,
+}
 const toggleMode = (html: string) => {
   const tag = html.match(/<button[^>]*role="(?:checkbox|switch)"[^>]*>/)?.[0]
   return !tag ? null : /\\sdisabled=""/.test(tag) ? 'disabled' : /aria-readonly="true"/.test(tag) ? 'readonly' : 'edit'
 }
-const out: Record<string, { mode: string | null; wired?: string; nativeReadonly: boolean; size?: string | null; orientation?: string | null; shown?: string | null }> = {}
+const out: Record<string, { mode: string | null; wired?: string; nativeReadonly: boolean; size?: string | null; orientation?: string | null; labelWidth?: string | null; shown?: string | null }> = {}
 for (const [key, el] of Object.entries(cases)) {
   const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
   const slot = html.indexOf('data-field-slot="control"')
@@ -572,6 +602,11 @@ for (const [key, el] of Object.entries(sizeCases)) {
 for (const [key, el] of Object.entries(orientationCases)) {
   const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
   out[key] = { mode: null, nativeReadonly: false, orientation: html.match(/data-field-orientation="([^"]*)"/)?.[1] ?? null }
+}
+for (const [key, el] of Object.entries(labelWidthCases)) {
+  const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
+  const root = html.match(/<div[^>]*data-field-orientation=[^>]*>/)?.[0]
+  out[key] = { mode: null, nativeReadonly: false, labelWidth: root ? (root.match(/grid-template-columns:(\\S+) minmax/)?.[1] ?? '') : null }
 }
 for (const [key, el] of Object.entries(valueCases)) {
   const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
@@ -622,7 +657,7 @@ let modeFailures = []
 let modeInstrument = null
 try {
   const measured = await measureModeTable()
-  const judged = [...judgeModeTable(measured), ...judgeSizeTable(measured), ...judgeBoundarySites(countBoundarySites()), ...judgeRegionSites(countRegionSites()), ...judgeOrientationTable(measured), ...judgeValueTable(measured)]
+  const judged = [...judgeModeTable(measured), ...judgeSizeTable(measured), ...judgeBoundarySites(countBoundarySites()), ...judgeRegionSites(countRegionSites()), ...judgeOrientationTable(measured), ...judgeLabelWidthTable(measured), ...judgeValueTable(measured)]
   const gaps = judged.filter((f) => f.endsWith('(儀器)'))
   if (gaps.length) modeInstrument = `有格沒量到:${gaps.join(';')}`
   else modeFailures = judged
@@ -645,4 +680,4 @@ if (fail) {
   console.error('   SSOT:components/Field/field-context.ts + field-controls.spec.md「Field context cascade — SSOT」。')
   process.exit(1)
 }
-console.log(`✓ Field cascade-resolve gate:${checked} 個 fieldWrapperStyles 控件全呼叫 size+mode resolver;view/readonly-branch 控件全走 useResolvedFieldMode;0 散落 fieldCtx.size/mode/disabled(cascade SSOT 統一);mode 判定表 ${Object.keys(MODE_TABLE).length} 格 + Slider size ${Object.keys(SIZE_TABLE).length} 格 + 所在區域 size ${Object.keys(REGION_SIZE_TABLE).length} 格 + 浮層邊界 ${Object.keys(BOUNDARY_SITES).length} 檔 + 區域 ${Object.keys(REGION_SITES).length} 檔 + 組給的排法 ${Object.keys(ORIENTATION_TABLE).length} 格 + 只顯示值 ${Object.keys(VALUE_TABLE).length} 格全符合`)
+console.log(`✓ Field cascade-resolve gate:${checked} 個 fieldWrapperStyles 控件全呼叫 size+mode resolver;view/readonly-branch 控件全走 useResolvedFieldMode;0 散落 fieldCtx.size/mode/disabled(cascade SSOT 統一);mode 判定表 ${Object.keys(MODE_TABLE).length} 格 + Slider size ${Object.keys(SIZE_TABLE).length} 格 + 所在區域 size ${Object.keys(REGION_SIZE_TABLE).length} 格 + 浮層邊界 ${Object.keys(BOUNDARY_SITES).length} 檔 + 區域 ${Object.keys(REGION_SITES).length} 檔 + 組給的排法 ${Object.keys(ORIENTATION_TABLE).length} 格 + 組給的標籤欄寬 ${Object.keys(LABEL_WIDTH_TABLE).length} 格 + 只顯示值 ${Object.keys(VALUE_TABLE).length} 格全符合`)
