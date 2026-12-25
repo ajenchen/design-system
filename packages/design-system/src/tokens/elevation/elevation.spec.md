@@ -179,7 +179,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 - 手指落在自己管手勢的零件上(滑桿、拖曳把手)→ 歸那個零件。
 - 按著 Shift 滾是橫捲,同瀏覽器。接手的捲動沒有動畫,手指放開後不再滑行。
 
-**為什麼要 DS 自己接**:浮層畫在 `document.body` 底下,瀏覽器的捲動只沿祖先往外接,接不到錨點所在的捲動區;錨點在 Dialog / Sheet 裡時,對話框的捲動鎖還會把鎖外的捲動整個擋掉(`react-remove-scroll`,<https://github.com/theKashey/react-remove-scroll>)。實作 `../../lib/overlay-scroll-handoff.ts`,接在浮層登記處(`overlay-nesting.ts`),新的浮層登記了就有。
+**為什麼要 DS 自己接**:浮層畫在 `document.body` 底下,瀏覽器的捲動只沿祖先往外接,接不到錨點所在的捲動區;錨點在 Dialog / Sheet 裡時背景鎖著,接到那裡也捲不動(哪幾種對話框還會把鎖外的捲動整個擋掉,見 `../../components/Dialog/dialog.spec.md`「效能」)。實作 `../../lib/overlay-scroll-handoff.ts`,接在浮層登記處(`overlay-nesting.ts`),新的浮層登記了就有。
 
 **機械檢查**:`scripts/gates/browser/overlay-scroll-handoff-invariant.mjs`(瀏覽器:真滾輪在四種浮層 × 對話框內與頁面內部的捲動區、浮層裡再開的浮層、圓角與邊緣、底列、清單到底之後;手指在 Popover 與 DropdownMenu 上;加上不該捲的。捲動的是整頁時照瀏覽器原本的接續,只量 DS 沒有把它擋掉)。
 

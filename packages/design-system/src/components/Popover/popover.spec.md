@@ -50,7 +50,7 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 - **含標題**：組合 `<PopoverHeader>` + `<PopoverBody>`（下分隔線由 Header 提供）
 - **含操作按鈕列**：再加 `<PopoverFooter>`（上分隔線由 Footer 提供）
 
-**Dismiss 預設**(與 Dialog 一致):Popover **預設 dismissible** —— 點擊 trigger 外 / 按 Esc / 焦點被移到 content 樹之外(滑鼠點到別處、程式把焦點移走),三者任一皆關閉,consumer 不用接。**鍵盤 Tab 不是離開的路**:在面板內繞圈(見「A11y 預設」)。必須處理才能繼續的內容改用 `Dialog`;`modal={true}` 只讓背景點不到、焦點鎖在面板內,Esc 與點外面仍會關。
+**Dismiss 預設**(與 Dialog 一致):Popover **預設 dismissible** —— 點擊 trigger 外 / 按 Esc / 焦點被移到 content 樹之外(滑鼠點到別處、程式把焦點移走),三者任一皆關閉,consumer 不用接。**鍵盤 Tab 不是離開的路**:在面板內繞圈(見「A11y 預設」)。必須處理才能繼續的內容改用 `Dialog`;`modal={true}` 只讓背景點不到、焦點鎖在面板內,Esc 與點外面仍會關(頁面忙的時候開始捲要等,見 `../Dialog/dialog.spec.md`「效能」)。
 
 > 不在本檔的:標頭家族的邊框、內距 → `patterns/header-canonical/header-canonical.spec.md`(分頁列 `tabsSlot` 只有 Dialog / Sheet / 右側面板有,`PopoverHeader` 不收);× 的尺寸、佔位與標題列高的算法 → `patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」。
 

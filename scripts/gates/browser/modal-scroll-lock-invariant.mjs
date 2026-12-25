@@ -8,6 +8,7 @@
  *         背景捲不動(整頁由 body 捲、由 html 捲兩種)、框內捲到底不外流、關掉後能捲而且位置與行內樣式還原、Ctrl+滾輪沒被擋、
  *         點遮罩與 Esc 照關(產品包一層 stopPropagation 也關得掉)、焦點還給觸發鈕、收起動畫照播、多層只有最外層關掉才解鎖、
  *         框裡開的下拉自己捲得動、小浮層上滾捲得動對話框。傳了 portalContainer 時舞台外的捲動區不動;疊在並存對話框上的一般對話框自己捲得動。
+ *         例外(規格寫明照舊要等,known-* 列守著它們還在;哪天上游拿掉了會紅,就把例外與規格一起刪):選單、彈出面板設成 `modal`。
  *         不量的:開關跳版(無頭瀏覽器不畫佔寬的捲軸,補寬沿用同一套 react-remove-scroll-bar)、手指為主的裝置。
  *   紅: 任一列不符 → exit 1;`--selftest` 每個突變剛好紅它該紅的列(見 MUTANTS)。
  *   綠: 每一列都是先記起點、真的送滾輪,再等版面靜止才讀;情境沒造出來(背景本來就不能捲、浮層沒開)= 儀器失效,不算過。
@@ -27,6 +28,7 @@ import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetBody }
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import { Select } from '@/design-system/components/Select/select'
 import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 const lines = (n: number, t: string) => Array.from({ length: n }, (_, i) => <p key={i}>{t} {i + 1}</p>)
 const OPTIONS = Array.from({ length: 60 }, (_, i) => ({ value: 'v' + i, label: '負責人 ' + (i + 1) }))
 const FILES = [{ id: 'a', name: '合約.txt', url: 'data:text/plain,a', mimeType: 'text/plain' }] as any
@@ -35,6 +37,7 @@ const Inside = () => <>{lines(4, '條款')}<Select aria-label="負責人" option
 const D = ({ id = 'dlg', container, children, ...p }: any) => <Dialog {...p}><DialogTrigger asChild><Button id={id + '-open'}>開啟</Button></DialogTrigger>
   <DialogContent id={id} portalContainer={container}><DialogHeader><DialogTitle>採購單</DialogTitle></DialogHeader><DialogBody>{children ?? <Inside />}</DialogBody></DialogContent></Dialog>
 const Controlled = () => { const [o, s] = React.useState(false); return <D open={o} onOpenChange={s} /> }
+const Swap = () => { const [n, s] = React.useState(0); return <><Button id="dlg-open" onClick={() => s(1)}>開啟</Button><Dialog open={n === 1} onOpenChange={(o) => { if (!o) s(0) }}><DialogContent id={n === 2 ? undefined : 'dlg'}><DialogHeader><DialogTitle>採購單</DialogTitle></DialogHeader><DialogBody><Button id="next" onClick={() => s(2)}>下一步</Button></DialogBody></DialogContent></Dialog><Dialog open={n === 2} onOpenChange={(o) => { if (!o) s(0) }}><DialogContent id="inner"><DialogHeader><DialogTitle>確認</DialogTitle></DialogHeader><DialogBody>{lines(60, '條款')}</DialogBody></DialogContent></Dialog></> }
 const Viewer = () => { const [o, s] = React.useState(false); return <><Button id="dlg-open" onClick={() => s(true)}>開啟</Button><FileViewer id="dlg" files={FILES} open={o} onOpenChange={s} /></> }
 const Boxed = () => { const [c, s] = React.useState<HTMLElement | null>(null); return <div style={{ display: 'flex' }}><div id="stage-scroll" style={{ height: 300, width: 200, overflowY: 'auto' }}><div style={{ height: 2000 }}>舞台外的清單</div></div><div ref={s} style={{ transform: 'translate(0)', height: 380, flex: 1 }}>{c && <D container={c}><p>短內容</p></D>}</div></div> }
 const CASES: Record<string, () => React.ReactNode> = {
@@ -46,6 +49,9 @@ const CASES: Record<string, () => React.ReactNode> = {
   nested: () => <D><p>外層</p><D id="inner" /><>{lines(60, '外層條款')}</></D>,
   together: () => <D defaultOpen><p>外層</p><D id="inner" defaultOpen /><>{lines(60, '外層條款')}</></D>,
   boxed: () => <Boxed />,
+  swap: () => <Swap />,
+  menu: () => <DropdownMenu modal defaultOpen><DropdownMenuTrigger asChild><Button>更多</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>複製</DropdownMenuItem></DropdownMenuContent></DropdownMenu>,
+  panel: () => <Popover modal defaultOpen><PopoverTrigger asChild><Button>說明</Button></PopoverTrigger><PopoverContent><p>核准後不能改</p></PopoverContent></Popover>,
   over: () => <><D id="under" defaultOpen persistentElements={() => []}><p>並存</p></D><D /></>,
 }
 const w = window as any
@@ -91,6 +97,10 @@ const blockingWheel = async (page) => {
 const KINDS = ['dialog', 'sheet', 'viewer']
 const ROWS = [
   ...KINDS.map((k) => ({ id: `free-${k}`, group: 'lock', show: k, what: '開著時整頁沒有會攔的滾輪監聽', run: async (ctx) => { await open(ctx); const f = await blockingWheel(ctx.page); return [!f.length, f.join('、') || '0 支'] } })),
+  ...[['menu', '選單'], ['panel', '彈出面板']].map(([k, name]) => ({ id: `known-${k}`, group: 'lock', show: k, control: true, what: `例外:${name}設成 modal,document 上還有會攔的滾輪監聽`, run: async (ctx) => {
+    if (!(await ctx.page.locator('[data-radix-popper-content-wrapper]').count())) throw new InstrumentError(`${name}沒有打開`)
+    const f = await blockingWheel(ctx.page); return [f.join() === 'document', f.join('、') || '0 支:上游拿掉了,把例外與規格一起刪']
+  } })),
   ...KINDS.flatMap((k) => ['body', 'html'].map((kind) => ({ id: `bg-${k}-${kind}`, group: 'lock', show: k, what: `背景(由 ${kind} 捲)不動:遮罩上滾、框內捲到底再滾`, run: async (ctx) => {
     const a = await open(ctx, kind); await wheelAt(ctx, 6, 400, 300); const m = await read(ctx.page)
     await wheelAt(ctx, ...(await middle(ctx.page, '#dlg')), 900, 8); const z = await read(ctx.page)
@@ -126,6 +136,14 @@ const ROWS = [
     await d.press('Escape'); await wheelAt(ctx, 300, 400, 100); const z = await read(page)
     return [b.inner > 0 && b.outer === a.outer && [b, m, c, e].every((v) => v.y === a.y) && !mid[0] && mid[1] && e.outer > c.outer && z.y === a.y + 100, `上層 ${b.inner}、下層 ${a.outer} → ${b.outer} → ${e.outer}、背景 ${a.y} → ${e.y} → 解鎖後 ${z.y}`]
   } })),
+  { id: 'swap', group: 'lock', show: 'swap', what: '換手(舊的關、新的同一輪開;由 html 捲):背景還鎖著,全關才解', run: async (ctx) => {
+    const a = await open(ctx, 'html'); await ctx.page.click('#next'); await ctx.d.settle(); if (!(await isOpen(ctx.page, 'inner')) || await isOpen(ctx.page)) throw new InstrumentError('沒有換到第二個對話框')
+    await wheelAt(ctx, 6, 400, 300); const b = await read(ctx.page); await ctx.d.press('Escape'); await wheelAt(ctx, 300, 400, 100); const z = await read(ctx.page); return [b.y === a.y && z.y === a.y + 100, `背景 ${a.y} → ${b.y} → 解鎖後 ${z.y}`]
+  } },
+  { id: 'read-early', group: 'lock', show: 'dialog', what: '開啟時讀 html 的樣式在鎖 body 之前(之後才讀 = 多一次整頁樣式重算)', run: async (ctx) => {
+    await ctx.page.evaluate(() => { const real = window.getComputedStyle; window.__reads = []; window.getComputedStyle = (el, ...rest) => { if (el === document.documentElement) window.__reads.push(document.body.hasAttribute('data-scroll-locked')); return real(el, ...rest) }; window.__unspy = () => { window.getComputedStyle = real } })
+    try { await open(ctx); const reads = await ctx.page.evaluate(() => window.__reads); return [!reads.includes(true), `讀 ${reads.length} 次,鎖上之後讀的 ${reads.filter(Boolean).length} 次`] } finally { await ctx.page.evaluate(() => window.__unspy()) }
+  } },
   { id: 'on-coexist', group: 'lock', show: 'over', what: '並存對話框開著,再開一個一般對話框:上層捲得動,背景不動', run: async (ctx) => {
     const a = await open(ctx, 'body', 0); if (!(await isOpen(ctx.page, 'under'))) throw new InstrumentError('並存對話框沒有開著')
     await wheelAt(ctx, ...(await middle(ctx.page, '#dlg')), 200); const z = await read(ctx.page); return [z.outer > a.outer && z.y === a.y, `上層 ${a.outer} → ${z.outer}、背景 ${a.y} → ${z.y}`]
@@ -146,9 +164,11 @@ const LIB = 'lib/modal-scroll-lock.tsx'
 const BG = (kind) => KINDS.map((k) => `bg-${k}-${kind}`)
 const MUTANTS = [
   { id: 'radix-overlay', what: '遮罩改回 Radix 的(修前)', file: LIB, red: KINDS.map((k) => `free-${k}`), apply: (s) => replaceOnce(s, /return modal && known && !portalContainer && free/, 'return modal && known && !portalContainer && free && !document') },
-  { id: 'body-only', what: '只鎖 body', file: LIB, red: BG('html'), apply: (s) => replaceOnce(s, /if \(cssLocks\+\+ === 0 && /, 'if (cssLocks++ < 0 && ') },
+  { id: 'body-only', what: '只鎖 body', file: LIB, red: [...BG('html'), 'swap'], apply: (s) => replaceOnce(s, /if \(cssLocks\+\+ === 0 && /, 'if (cssLocks++ < 0 && ') },
+  { id: 'read-late', what: '鎖上之後才讀 html 的樣式', file: LIB, red: ['read-early'], apply: (s) => replaceOnce(s, /=== 0 && rootScrolls\)/, '=== 0 && (getComputedStyle(root).overflowY, rootScrolls))') },
+  { id: 'no-handoff', what: '換手時不看上一層的標記', file: LIB, red: ['swap'], apply: (s) => replaceOnce(s, /return root\.hasAttribute\("data-modal-scroll-lock"\) \|\| /, 'return ') },
   { id: 'no-body-lock', what: '不鎖 body', file: LIB, red: [...BG('body'), 'layers-nested', 'layers-together'], apply: (s) => replaceOnce(s, /<RemoveScrollBar \/>/, '<></>') },
-  { id: 'no-restore', what: '關掉後 html 沒解鎖', file: LIB, red: ['restore', 'layers-nested', 'layers-together'], apply: (s) => replaceOnce(s, /root\.removeAttribute\("data-modal-scroll-lock"\)/, 'void 0') },
+  { id: 'no-restore', what: '關掉後 html 沒解鎖', file: LIB, red: ['restore', 'layers-nested', 'layers-together', 'swap'], apply: (s) => replaceOnce(s, /root\.removeAttribute\("data-modal-scroll-lock"\)/, 'void 0') },
   { id: 'ignore-under', what: '不看底下有沒有別的鎖', file: LIB, red: ['on-coexist'], apply: (s) => replaceOnce(s, /> cssLocks$/m, '> Infinity') },
   { id: 'no-surface', group: 'close', what: '遮罩不登記成點了就關的表面', file: LIB, red: ['mask-stopped'], apply: (s) => replaceOnce(s, /useComposedRefs<HTMLDivElement>\(ref, useDismissableLayerSurface\(\)\)/, '(useDismissableLayerSurface(), useComposedRefs<HTMLDivElement>(ref))') },
   { id: 'state-stuck', group: 'close', what: '遮罩的 data-state 不跟著關', file: LIB, red: ['exit-dialog', 'exit-controlled', 'exit-sheet', 'exit-viewer'], apply: (s) => replaceOnce(s, /data-state=\{open \? "open" : "closed"\}/, 'data-state={open === null ? "closed" : "open"}') },

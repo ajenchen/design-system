@@ -53,11 +53,17 @@ export const ModalWheelScope = ({ children, ...scope }: LockScope & { children: 
 let cssLocks = 0
 /** `html` 自己會捲(overflow 是 auto / scroll)時,body 的 overflow 管不到整頁 → 掛標記,styles/base.css 連它一起鎖;多層只看第一層、最後一層關掉才解 */
 function useRootScrollLock() {
+  // 在 render 讀,不等 effect:那時 body 剛鎖上、樣式是髒的,再讀一次 = 開啟多一次整頁樣式重算(dialog.spec.md「效能」第一條)。
+  // 先看標記:換手時(舊的關、新的同一輪開)上一層還鎖著,讀到的 overflow 是鎖過的 hidden
+  const [rootScrolls] = React.useState(() => {
+    const root = document.documentElement
+    return root.hasAttribute("data-modal-scroll-lock") || /auto|scroll/.test(getComputedStyle(root).overflowY)
+  })
   React.useEffect(() => {
     const root = document.documentElement
-    if (cssLocks++ === 0 && /auto|scroll/.test(getComputedStyle(root).overflowY)) root.setAttribute("data-modal-scroll-lock", "")
+    if (cssLocks++ === 0 && rootScrolls) root.setAttribute("data-modal-scroll-lock", "")
     return () => { if (--cssLocks === 0) root.removeAttribute("data-modal-scroll-lock") }
-  }, [])
+  }, [rootScrolls])
 }
 
 type MaskProps = Omit<React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>, "forceMount" | "asChild">
