@@ -70,6 +70,8 @@
  *        滾 2 次有任何一筆回主執行緒 → 紅;後面晚一點才出現浮水印、或樣式檔晚一點才換成漸層,實底沒有拿掉 → 紅(會蓋掉產品鋪的背景)。一般的 ScrollArea 有任何一處墊底 → 紅。
  *        產品明說底色的 ScrollArea(`background`:畫布、卡片底、灰底各一則)同樣要自己一層、不回主執行緒;捲動的那一層跟外框的底不一樣 → 紅。
  *        沒有捲得動的區塊、滾了沒動 = 儀器失效(紅);對照組(拿掉墊的實底)仍然自己一層 = 紅,--selftest 車道也紅。
+ *        S0l:對話框、側邊面板、彈出面板裡捲得動的提示框、標籤、自己不捲的表格、自己會捲的表格(直接用元件原始碼),1 倍與 1.25 倍:字的邊緣帶不帶顏色跟 BL-907 之前不同 → 紅(會捲的表格要帶,側邊面板裡的表格 1.2 倍起要帶,其餘不帶);找不到那段字、字不在捲得動的區塊裡 = 儀器失效(紅);
+ *        對照組兩個:同樣的內容放在頁面的 ScrollArea 裡要量到帶顏色(量不到 = 這台的字型設定沒生效,綠燈不算數)、拿掉提示框與表格的濾鏡要量到帶顏色;任一個量不到 = 紅。
  *        S7:一列一列捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        對照組(每一步改骨架底的高度)量不到超標 = 紅,--selftest 車道也紅。
  *        一次滾 6,000px,任何一張截圖的表身有一整帶(40px)露出底色 → 紅;沒捲到、沒有截圖 = 儀器失效(紅);
@@ -131,11 +133,12 @@ import { INSTRUMENT_FAIL_MARKER } from '../../lib/browser-gate-markers.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { startTrace } from '../../lib/cdp-trace-summary.mjs'
 import { dtVisibleBand } from '../../lib/data-table-visible-band.mjs'
+import { bundleDsHarness, compileDsCss, mountHarness } from '../../lib/ds-source-harness.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const STATIC = process.env.DT_STATIC || join(REPO, 'storybook-static')
 const SELFTEST = process.argv.includes('--selftest')
-/** 分片(`--part=`;不給 = 全跑):cost = 逐步的捲動成本與 S1–S6、1px 儀器;start = 表格與整頁的開始捲(S0b / S0c / S0e / S0f)與骨架底 S7;surface = 浮層、淡出列、圓角外框(S0g–S0j)。 */
+/** 分片(`--part=`;不給 = 全跑):cost = 逐步的捲動成本與 S1–S6、1px 儀器;start = 表格與整頁的開始捲(S0b / S0c / S0e / S0f)與骨架底 S7;surface = 浮層、淡出列、圓角外框、頁面上的捲動區、浮層裡的字(S0g–S0l)。 */
 const PARTS = ['cost', 'start', 'surface']
 const PART = process.argv.find((a) => a.startsWith('--part='))?.slice('--part='.length) ?? null
 if (PART !== null && !PARTS.includes(PART)) { console.error(`✗ --part=${PART} 不認得(要 ${PARTS.join(' / ')})`); process.exit(2) }
@@ -557,6 +560,70 @@ const PAGE_AREA_STORIES = [
 ]
 /** 一般的 ScrollArea:底下是產品的東西,不准墊 */
 const PLAIN_AREA_STORY = 'design-system-components-scrollarea-展示--sidebar-nav'
+// ── S0l 浮層裡的字跟原本同一種(2026-12-25,BL-907;styles/base.css「浮層裡的提示框、自己不捲的表格,字維持灰階」)──
+// 同一層裡每一段字底下都是實底,瀏覽器才用次像素的字(邊緣帶顏色)。浮層的捲動區自己一層之後,內容只有提示框或表格就符合,所以每種單獨放、旁邊不放別的字。截圖比對抓不到:平常跑檢查的瀏覽器不開次像素的字,
+// 所以用自己的字型設定打開它。同一段字放在頁面上一定帶顏色,拿來證明這台真的有打開。
+const EDGE_TEXT = '量字的邊'
+const EDGE_ITEMS = ['提示框', '標籤', '不捲的表格', '會捲的表格']
+const EDGE_SHELLS = ['對話框', '側邊面板', '彈出面板']
+/** 改版前(BL-907 之前)就帶顏色的:自己會捲的表格(自己一層;彈出面板除外)、側邊面板裡的表格 1.2 倍起 */
+const edgeTinted = (where, item, scale) => (where === '對話框' && item === '會捲的表格') || (where === '側邊面板' && (item === '會捲的表格' || (item === '不捲的表格' && scale >= 1.2)))
+const EDGE_FILTER_OFF = '[data-corner-banner], [data-datatable-hscroll] { filter: none !important }'
+const EDGE_FONTS = `<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig><include ignore_missing="yes">/etc/fonts/fonts.conf</include>
+<match target="font"><edit name="antialias" mode="assign"><bool>true</bool></edit><edit name="rgba" mode="assign"><const>rgb</const></edit><edit name="lcdfilter" mode="assign"><const>lcddefault</const></edit></match>
+<match target="pattern"><edit name="rgba" mode="assign"><const>rgb</const></edit><edit name="antialias" mode="assign"><bool>true</bool></edit></match></fontconfig>`
+const EDGE_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { Alert } from '@/design-system/components/Alert/alert'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
+import { Popover, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
+import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/design-system/components/Sheet/sheet'
+import { Tag } from '@/design-system/components/Tag/tag'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+const TEXT = '${EDGE_TEXT}'
+const COLUMNS = [{ id: 'n', accessorKey: 'n', header: '名稱' }]
+const ROWS = Array.from({ length: 30 }, (_, i) => ({ n: i ? '任務 ' + i : TEXT }))
+const ITEMS = {
+  提示框: <Alert variant="error" title={TEXT} />,
+  標籤: <Tag>{TEXT}</Tag>,
+  不捲的表格: <DataTable selectable columns={COLUMNS} data={ROWS.slice(0, 1)} getRowId={(r) => r.n} defaultSelection={{ mode: 'include', ids: [TEXT] }} aria-label="任務" />,
+  會捲的表格: <DataTable selectable columns={COLUMNS} data={ROWS} maxHeight={120} getRowId={(r) => r.n} defaultSelection={{ mode: 'include', ids: [TEXT] }} aria-label="任務" />,
+}
+const SHELLS = {
+  對話框: (c) => <Dialog defaultOpen><DialogContent><DialogHeader><DialogTitle>標題</DialogTitle></DialogHeader><DialogBody>{c}</DialogBody></DialogContent></Dialog>,
+  側邊面板: (c) => <Sheet defaultOpen><SheetContent><SheetHeader><SheetTitle>標題</SheetTitle></SheetHeader><SheetBody>{c}</SheetBody></SheetContent></Sheet>,
+  彈出面板: (c) => <Popover defaultOpen><PopoverTrigger asChild><button type="button">開</button></PopoverTrigger><PopoverContent><PopoverBody>{c}</PopoverBody></PopoverContent></Popover>,
+  頁面: (c) => <div className="bg-surface" style={{ width: 400 }}><ScrollArea style={{ height: 300 }}>{c}</ScrollArea></div>,
+}
+const root = createRoot(document.getElementById('root'))
+window.__showEdge = (shell, item) => root.render(<TooltipProvider key={shell + item}><div id="ready">{SHELLS[shell](<div>{ITEMS[item]}<div style={{ height: 600 }} /></div>)}</div></TooltipProvider>)
+root.render(<div id="ready">ready</div>)`
+/** 那段字的筆畫有多少比例帶顏色(0 = 灰階;次像素的字五成以上);找不到、或不在捲得動的區塊裡 = null */
+const tintedShare = async (page) => {
+  const at = await page.evaluate((text) => {
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    while (walk.nextNode()) {
+      if (walk.currentNode.data !== text) continue
+      const range = document.createRange(); range.selectNodeContents(walk.currentNode)
+      const r = range.getBoundingClientRect(); if (r.width < 8 || r.right > innerWidth || r.bottom > innerHeight) continue
+      for (let e = walk.currentNode.parentElement; e; e = e.parentElement) if (/auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 4) return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, dpr: devicePixelRatio }
+    }
+    return null
+  }, EDGE_TEXT)
+  if (!at) return null
+  const png = PNG.sync.read(await page.screenshot({ animations: 'disabled' })), count = new Map()
+  for (let y = Math.floor(at.top * at.dpr); y < at.bottom * at.dpr; y++) for (let x = Math.floor(at.left * at.dpr); x < at.right * at.dpr; x++) { const key = png.data.readUIntBE((y * png.width + x) * 4, 3); count.set(key, (count.get(key) ?? 0) + 1) }
+  // 底 = 最多的顏色,字 = 離底最遠的顏色;每個像素三個色版各自算「離字多近」,三個不一樣近 = 帶顏色
+  const rgb = (key) => [key >> 16, (key >> 8) & 255, key & 255], seen = [...count], bg = rgb(seen.reduce((a, b) => (b[1] > a[1] ? b : a))[0])
+  const far = (c) => c.reduce((sum, v, i) => sum + Math.abs(v - bg[i]), 0), ink = seen.reduce((a, [key]) => (far(rgb(key)) > far(a) ? rgb(key) : a), bg)
+  let inked = 0, tinted = 0
+  for (const [key, n] of seen) { const near = rgb(key).map((v, i) => (v - bg[i]) / (ink[i] - bg[i] || 1)); if (Math.max(...near) < 0.12) continue; inked += n; if (Math.max(...near) - Math.min(...near) > 0.14) tinted += n }
+  return inked ? tinted / inked : null
+}
 /** 跟捲動內容一樣大的圖層有幾層;讀不到 = null。內容自己一層時多一層(裡面的表格可能本來就有一層一樣大的,所以要跟拿掉實底後比) */
 const contentsLayers = async (page) => {
   const cdp = await page.context().newCDPSession(page); let layers = null
@@ -1666,6 +1733,43 @@ try {
       if (laid.length) failed++
       console.log(`${laid.length ? '✗' : '✓'} S0k 一般的 ScrollArea 不墊底:有墊的 ${laid.length} 處(要 0;墊了會蓋掉產品鋪在後面的背景)`)
     } finally { await shell.close() }
+  }
+  // S0l:浮層裡的字維持灰階
+  if (runs('surface')) {
+    const fonts = join(probeDir, 'subpixel-fonts.conf'); writeFileSync(fonts, EDGE_FONTS)
+    const [css, code] = await Promise.all([compileDsCss({ root: REPO, extraSources: [EDGE_HARNESS] }), bundleDsHarness({ root: REPO, harness: EDGE_HARNESS, harnessName: 'overlay-text-edge.tsx' })])
+    for (const scale of [1, 1.25]) {
+      const shell = await launchBrowser({ env: { ...process.env, FONTCONFIG_FILE: fonts }, args: [`--force-device-scale-factor=${scale}`, '--window-size=1000,420'] })
+      try {
+        const page = await (await shell.newContext({ viewport: null, reducedMotion: 'reduce' })).newPage()
+        await installPendingTimerLedger(page); await mountHarness(page, code, '#ready'); await page.addStyleTag({ content: css })
+        const look = async (where, item) => { await page.evaluate(([w, i]) => window.__showEdge(w, i), [where, item]); await untilSettled(page); return tintedShare(page) }
+        const percent = (share) => `${Math.round(share * 100)}%`
+        for (const item of EDGE_ITEMS) {
+          const share = await look('頁面', item)
+          if (share === null) { instrument('S0l', `:頁面裡的${item}(${scale} 倍):找不到那段字,或它不在捲得動的區塊裡`); continue }
+          const ok = share > 0.3
+          if (!ok) { failed++; controlBad++ }
+          console.log(`${ok ? '✓' : '✗'} S0l 對照組(頁面裡的${item},${scale} 倍):筆畫帶顏色 ${percent(share)}(要 > 30%;量不到 = 次像素的字沒有打開,這條的綠燈不構成證據)`)
+        }
+        for (const where of EDGE_SHELLS) for (const item of EDGE_ITEMS) {
+          const share = await look(where, item), want = edgeTinted(where, item, scale)
+          if (share === null) { instrument('S0l', `:${where}裡的${item}(${scale} 倍):找不到那段字,或它不在捲得動的區塊裡`); continue }
+          const ok = want ? share > 0.3 : share < 0.05
+          if (!ok) failed++
+          console.log(`${ok ? '✓' : '✗'} S0l ${where}裡的${item}(${scale} 倍):筆畫帶顏色 ${percent(share)}(要${want ? ' > 30%' : ' 0'})${ok ? '' : ';跟改版前不同,看 styles/base.css「浮層裡的提示框、自己不捲的表格,字維持灰階」涵蓋的對不對'}`)
+        }
+        await page.addStyleTag({ content: EDGE_FILTER_OFF })
+        for (const item of ['提示框', '不捲的表格']) {
+          const share = await look('對話框', item), ok = share !== null && share > 0.3
+          if (!ok) { failed++; controlBad++ }
+          console.log(`${ok ? '✓' : '✗'} S0l 對照組(對話框裡的${item},${scale} 倍,拿掉濾鏡):筆畫帶顏色 ${share === null ? '沒量到' : percent(share)}(要 > 30%)`)
+        }
+      } catch (error) {
+        if (!(error instanceof StoryRenderInstrumentError)) throw error
+        instrumentFailures.push('S0l'); console.log(`✗ ${error.message}`)
+      } finally { await shell.close() }
+    }
   }
   // S0h:陰影自己一層的浮層,停穩時陰影只有一份(瀏覽器是單一行程,放不下第二頁,一則開一個)
   if (runs('surface')) for (const [name, story] of SHADOW_STORIES) {

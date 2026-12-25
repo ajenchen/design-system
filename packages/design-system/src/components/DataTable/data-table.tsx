@@ -7523,6 +7523,7 @@ function DataTableInner<TData extends RowData>(
           // 直 / 橫都由瀏覽器原生捲這個盒子(合成器捲整盒,表頭黏頂、釘選 lane sticky,零錯位、不靠 JS 同步);使用者看得到的捲軸是兩條代理(下方)。
           // `data-datatable-hscroll` 保留原名:量具與閘一直用它找「表身的捲動盒」(scrollTop / scrollLeft 的語意不變)。
           data-datatable-hscroll
+          data-scrolls-x={hasHOverflow ? '' : undefined} // 兩個都沒有 = 自己不捲(styles/base.css「浮層裡的提示框、自己不捲的表格」)
           data-scrolls-y={hasVOverflow ? '' : undefined}
           /**
            * 殼列決策的**可觀測出口**(2026-09-11;預設不掛,`window.__DT_DEBUG_SHELL = true` 才出現)。
