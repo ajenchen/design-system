@@ -482,6 +482,8 @@ async function checkContrast(origin) {
       const shown = await page.evaluate(() => document.documentElement.dataset.theme)
       if (shown !== theme) throw new InstrumentStepError(`主題沒有切到 ${theme}，實得 ${shown}`)
       const zoom = page.getByRole('button', { name: '放大', exact: true })
+      // 「返回線」平常沒按下，按下的樣子也要讀得清楚。
+      await page.getByRole('button', { name: '返回線', exact: true }).click()
       for (const step of ['總覽', '放大']) {
         // 放大到備註的文字展開，連結與內文才量得到。
         if (step === '放大') {
