@@ -810,7 +810,6 @@ DataTable 是 composite multi-section 元件,**不套 SizeMatrix / StateBehavior
 - `header-canonical.spec.md`
 - `link-input.spec.md`
 - `pagination.spec.md`
-- `popover.spec.md`
 - `scroll-area.spec.md`
 - `sortable-list.spec.md`
 - `tree-view.spec.md`

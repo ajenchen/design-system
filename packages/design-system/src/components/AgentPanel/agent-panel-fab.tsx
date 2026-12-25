@@ -693,8 +693,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
         >
           {/* 看得見的整塊(環、標誌、陰影):自己一層、不接指標,畫在透明的按鈕底下(BL-949)。陰影往外暈一大圈,跟接指標的東西同一層時,
               滑鼠停在鈕旁邊開始捲要等主執行緒(elevation.spec.md「陰影自己一層」)。
-              **自己一層的是不放大的外框,放大的是裡面那個**:反過來(自己一層的放在會放大的元素裡)整顆鈕滑過會糊。
-              也不只把陰影拆出來:圓的邊貼到圖層邊,會差幾階。
+              **自己一層的是不放大的外框,放大的是裡面那個**:反過來(自己一層的放在會放大的元素裡)整顆鈕滑過會糊。也不只把陰影拆出來:圓的邊貼到圖層邊,會差幾階。
               漸層環 = 自己的 2px padding,內層只負責面色。大小跟著外框(= 按鈕),圓角在兩態間過渡 150ms;放大與陰影升級跟按鈕同一組值、同一刻。 */}
           <span aria-hidden className="pointer-events-none absolute inset-0 -z-1 will-change-[opacity]">
             <span
@@ -757,11 +756,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
                   // **寫上 `spec.radius`,讓命中形狀 = 可視形狀**(2026-09-04 user 拍板:
                   // 「按鈕的視覺 = 觸發事件的範圍 = 會觸發 tooltip 的範圍」)。
                   // 圓角外的角落看不到,所以也不該點得到 —— 三者恆等,沒有例外可以解釋。
-                  // 先前寫成「按鈕保持矩形、圓角只畫內層」的理由是「角落才點得到」,那是把
-                  // **多**當成修正:使用者要的是相等,不是更大。
-                  // (2026-09-03 曾記錄「貼邊態 dy=±12 時最左 1–3px 點不到」並歸因於圓角命中 ——
-                  //  複核幾何後那是誤判:D 形在 dy=±12 的高度上,左緣本來就在 x≈6.8 而不是 x=0,
-                  //  那幾個點原本就在**視覺之外**,不該算死區。)
+                  // (2026-09-03 記過「貼邊態 dy=±12 時最左 1–3px 點不到」,是誤判:D 形在那個高度左緣本來就在 x≈6.8,那幾個點在**視覺之外**。)
                   'pointer-events-auto inline-flex touch-none cursor-[inherit] items-center justify-center border-none bg-transparent p-0',
                   spec.radius,
                   'transition-[width,height,transform] duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)] motion-reduce:transition-none',

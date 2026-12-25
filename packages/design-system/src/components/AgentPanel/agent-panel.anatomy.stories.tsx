@@ -26,9 +26,9 @@ const meta: Meta<typeof AgentPanel> = {
 export default meta
 
 // 型別守門(`npm run typecheck:stories`):入口鈕不停用(agent-panel-fab.spec.md「不停用」);任一顆型別再收 `disabled`,對應那行的 @ts-expect-error 變成沒用到而編不過。
-// @ts-expect-error AgentFab 不收 disabled
+// @ts-expect-error AgentFab 不收 disabled(agent-panel-fab.spec.md「不停用」)
 void ({ disabled: true } satisfies React.ComponentProps<typeof AgentFab>)
-// @ts-expect-error AgentFabDock 不收 disabled
+// @ts-expect-error AgentFabDock 不收 disabled(agent-panel-fab.spec.md「不停用」)
 void ({ disabled: true } satisfies React.ComponentProps<typeof AgentFabDock>)
 
 type Story = StoryObj<typeof AgentPanel>

@@ -6048,7 +6048,7 @@ await loadStory(FRAME_URL, '[role="row"]')
     const again = slip ? setInterval(() => { root.toggleAttribute('data-own-frame'); root.toggleAttribute('data-own-frame') }, 80) : 0
     setTimeout(() => { clearInterval(again); marks.disconnect(); done(n) }, 300)
   }), slip)
-  const fadeAt = await page.locator('[data-data-table-outer]').first().boundingBox(); await page.mouse.move(fadeAt.x + 60, fadeAt.y + 60); await page.waitForTimeout(300); const fadeOver = await nowLook(); await page.mouse.move(1, 1); await page.waitForTimeout(600)
+  const fadeAt = await page.locator('[data-data-table-outer]').first().boundingBox(); await page.mouse.move(fadeAt.x + 60, fadeAt.y + 60); await page.waitForTimeout(300); const fadeOver = await nowLook(); await page.mouse.move(1, 1); await page.waitForTimeout(600) // 固定等待:量的是漸變走完之後有沒有自己停下來;修前永遠停不下來,等畫面靜止會等不到
   const idle = await idleWrites(false); const looped = await idleWrites(true)
   if (!fadeOver.own || fadeOver.line !== '1px rgb(200, 0, 0)') record('I66', '外框帶漸變:離開後標記停下來', false, `INSTRUMENT-FAIL 滑過時外框沒換成產品的顏色(${JSON.stringify(fadeOver)})`)
   else record('I66', '外框帶漸變:離開後標記停下來', idle === 0, `靜止 300 毫秒內寫了 ${idle} 次(應為 0)`)

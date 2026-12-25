@@ -301,7 +301,7 @@ export const EndContentPressIsNotRowPress: Story = {
 }
 
 // 型別守門(`npm run typecheck:stories`):清單自己不管載入,產品在它的位置放骨架列(sortable-list.spec.md「載入中」);開了 `loading`,下一行的 @ts-expect-error 變成沒用到而編不過。
-// @ts-expect-error SortableList 沒有 loading
+// @ts-expect-error SortableList 沒有 loading(sortable-list.spec.md「載入中」)
 void ({ items: [], onReorder: () => {}, getItemName: () => '清單', itemKind: 'item', loading: true } satisfies Omit<React.ComponentProps<typeof SortableList>, 'children'>)
 
 // 固定在第一個的檢視:不能搬,但點了照樣切過去 → 名稱維持正文色,不能搬由鎖頭說;鎖定又不能點的列才是停用色(sortable-list.spec.md「結構」)。
