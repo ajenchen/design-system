@@ -358,6 +358,8 @@ Consumer 自行組合。兩種 mode 都用 **Button iconOnly `size="xs"`**(24 �
 } />
 ```
 
+**可點的檔案列**:點 `actions` 裡的鈕只做那顆鈕的事;旁邊的字、鈕之間的空隙照樣開檔(`../../patterns/element-anatomy/item-anatomy.spec.md`「suffix 可以塞什麼」)。
+
 **FileUpload 內建清單也走這個插槽**:`FileUpload` 的 `fileActions(file)`(產品自己的預覽 / 下載 / 複製連結)與移除鈕一起放進這裡,產品動作在前、移除鈕在最尾端,不另畫一份列尾(`../FileUpload/file-upload.spec.md`「檔案列的產品動作」)。
 
 **Trash/Delete 不是 dismiss 語意**:它是 `onRemove`(從集合移除一個 item,見 `ds-canonical/rules/ui-development.md`「元件 Props 命名」),**不套 Button `dismiss` prop**(`../Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」),用一般的 Button `variant="text"`(兩 mode 同)。
