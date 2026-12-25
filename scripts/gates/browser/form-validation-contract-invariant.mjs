@@ -484,7 +484,8 @@ const MUTANTS = [
     what: '唯讀 / 停用的人員選擇器直接寫 Field 的 id、不去領(同一格的輸入框跟它同 id、沒有名字)',
     file: 'components/PeoplePicker/people-picker.tsx',
     expectRed: ['G-one-id'],
-    apply: (src) => replaceOnce(src, /useFieldControlIdentity\(\{ id: rest\.id \}, [^\n]+\)/, "{ id: React.useContext(FieldContext)?.id }").replace('import { useFieldControlIdentity,', 'import { FieldContext,'),
+    // 第二個參數 = 這個控件要不要去領;給 false 就直接拿到 Field 的 id,名稱照舊接得到
+    apply: (src) => replaceOnce(src, /(useFieldControlIdentity\(\{ id: rest\.id, [^\n]*\}, )resolvedMode === 'readonly' \|\| resolvedMode === 'disabled'\)/, '$1false)'),
   },
   {
     id: 'dropzone-named-by-field-id',
@@ -595,7 +596,7 @@ const MUTANTS = [
   {
     id: 'tooltip-opens-on-pointer-focus',
     what: '提示不認指標焦點記號(點有網址的 LinkInput 標籤,鉛筆的提示跟著跳出來)',
-    file: 'components/Tooltip/tooltip.tsx',
+    file: 'lib/radix-open-guard.ts',
     expectRed: ['G-label-focus'],
     apply: (src) => replaceOnce(src, /el\.matches\(':focus-visible:not\(\[data-pointer-focus\]\)'\)/, "el.matches(':focus-visible')"),
   },
