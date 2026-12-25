@@ -40,6 +40,7 @@
 - **標籤太長一律換行,不截成「…」**(`./field.spec.md`「Field 次要 action 的預留位置」「標籤行」列)。拆不開的長字(德文複合字)在字中間斷;要斷在好讀的地方,在翻譯字串裡放軟連字號(U+00AD)。換行後怎麼跟值對齊見 `./field.spec.md`「Horizontal 模式 label 垂直對齊」。
 - **欄位要直接放在組裡**,才接得到這條線。巢狀的 FieldGroup 也接得到,前提是外層自己也直接放著欄位;外層只放組時,各組各算各的。外層寫死的寬(上表第三列)不往內傳,內層要自己寫。中間多包一層 `div`:方向照樣帶進去,但上下沒有間距,沒寫死寬時每一欄還各算各的寬;一次放好幾欄用 `<>…</>`。組裡有撐滿高度的欄位(`data-field-fill`)時也各算各的,要對齊就寫數字。
 - **自己把一組排成好幾欄**(`className` 寫 `grid-cols-*`、`flex-row`):要寫死 `labelWidth`;不寫時整組合成標籤與值兩欄,自己排的欄數不生效。
+- **組裡不是欄位的東西**(按鈕、連結、區塊)跟放在一般直欄裡同位置、同大小:`self-*`、組的 `items-*` / `justify-*`、`relative` 的組裡上下與左右都寫了位置的 `absolute` 都照樣。高度要看剩下多少的(`flex-1`、`grow-2`、`flex-[2]`、`basis-*`、`mt-auto`、`h-full`、`h-1/2`)也一樣,但那一組的標籤各算各的寬,同上面撐滿高度的欄位。只認直接寫的 class;帶斷點的靠法(`sm:self-start`)、寫在 `style` 的認不到,外面包一層 `div` 再靠邊。
 - 單一 Field 自己寫的 `labelWidth` 只管那一列(寫 `"auto"` = 跟自己的標籤一樣寬)。群組與單一 Field 同一個名字,因為管的是同一個值【AI 推導 2026-11-15】;舊名 `horizontalLabelWidth` 已移除(`ds-canonical/references/props-naming.md`「相容政策」)。
 - 機制:純 CSS(`./field.css`「標籤欄」,subgrid),不用 JS 量。
 - **出處**:AI 建議(BL-1056),user 2026-12-24 看過前後圖:「1，2，3確認是最佳實務就照你建議」(1 = 本節)。最佳實務:React Spectrum 的表單把標籤放旁邊時,標籤欄是 `auto`,整張表單共用一條(`side: ['[label] auto', '[field] 1fr']`,<https://unpkg.com/@react-spectrum/s2@1.9.0/src/Form.tsx>);Elastic EUI 說明清單的欄式是 `minmax(auto, max-content)`(<https://unpkg.com/@elastic/eui@124.1.0/es/components/description_list/description_list.styles.js>)。兩家的共用層都沒有上限數字。
