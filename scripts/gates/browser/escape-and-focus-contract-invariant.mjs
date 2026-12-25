@@ -274,9 +274,10 @@
  *                      多選(Combobox 兩種搜尋框位置)→ 不收、關鍵字清空(select-menu.spec.md「搜尋關鍵字何時保留、何時清空」;2026-12-22 產品端回報)
  *   F-breadcrumb-no-href Dialog 標題列的麵包屑第一層沒有 href → 焦點在最後一格按 Tab 繞回第一個連結、Shift+Tab 回最後一格(breadcrumb.spec.md「邊界案例」;
  *                      2026-12-22 產品端回報:修前輸出沒有 href 的 <a>,焦點鎖把它當第一格、放不上去,Tab 停住)
- *   V-virtual-keys / V-virtual-typeahead / V-virtual-scroll / V-virtual-position
+ *   V-virtual-keys / V-virtual-typeahead / V-virtual-scroll / V-virtual-position / V-virtual-data
  *                      長清單開 `virtualScroll`(DropdownMenu 與 Select 各 600 項、頭尾停用):DOM 裡不到 200 列,而 End / Home / ↑ 走到真正的頭尾與前一項、
- *                      打字跳得到沒畫的項目、捲到中間沒有空白、每一列標得出第幾項與共幾項(select-menu.spec.md「長清單只畫看得到的列」;BL-505)。
+ *                      打字跳得到沒畫的項目、捲到中間沒有空白、每一列標得出第幾項與共幾項(select-menu.spec.md「長清單只畫看得到的列」;BL-505);
+ *                      開著時前面多出 30 筆,焦點留在同一筆、↑ 走到它的前一筆(2026-12-25 修前選單的焦點掉到 body)。
  *                      CTRL-virtual-off 對照:不開 → 600 列全在 DOM、同一組按鍵成立
  *   F-month-nav        DateGrid 按 ‹ › 換月(單月與雙月並排)→ 焦點留在按的那一顆、連按兩下前進兩個月(date-grid.spec.md「A11y 預設」;修前掉到 body)
  *   F-list-active      不可打字的 Select 打開 → 握著焦點的元素帶 aria-activedescendant、指到反白那一項(select-menu.spec.md「A11y 預設」Focus;修前要先按一次方向鍵)
@@ -1620,6 +1621,13 @@ const MUTANTS = [
     file: 'lib/windowed-rows.tsx',
     expectRed: ['V-virtual-position'],
     apply: (src) => replaceOnce(src, /, 'aria-posinset': position\.posInSet, 'aria-setsize': position\.setSize \}/, ' }'),
+  },
+  {
+    id: 'virtual-focus-by-index',
+    what: 'virtualScroll:記焦點在第幾列、不記哪一筆(前面多出幾筆就把焦點那一列移出 DOM;2026-12-25 前)',
+    file: 'lib/windowed-rows.tsx',
+    expectRed: ['V-virtual-data'],
+    apply: (src) => replaceOnce(replaceOnce(src, /setFocusedKey\(rowKey\((Number\(row\.dataset\.windowedRow\))\)\)/, 'setFocusedKey($1)'), /activeIndex \?\? indexOfKey\(count, rowKey, focusedKey\)/, 'activeIndex ?? Number(focusedKey ?? -1)'),
   },
   {
     id: 'month-nav-inline',
@@ -3685,13 +3693,17 @@ const BIN_COUNT = 600
 const BINS = Array.from({ length: BIN_COUNT }, (_, i) => ({ value: 'b' + (i + 1), label: 'ABCDE'[i % 5] + (i + 1) + ' 貨位', disabled: i === 0 || i === BIN_COUNT - 1 }))
 function LongListScene({ virtual }) {
   const [bin, setBin] = React.useState(null)
+  // 開著的時候前面多出幾筆(V-virtual-data)
+  const [added, setAdded] = React.useState(0)
+  React.useEffect(() => { window.__addBins = setAdded }, [])
+  const bins = React.useMemo(() => [...Array.from({ length: added }, (_, i) => ({ value: 'n' + (i + 1), label: 'N' + (i + 1) + ' 貨位', disabled: false })), ...BINS], [added])
   return (
     <div>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild><button type="button" data-long="menu">移到貨位</button></DropdownMenuTrigger>
-        <DropdownMenuContent virtualScroll={virtual}><DropdownMenuRadioGroup><DropdownMenuLabel>全部貨位</DropdownMenuLabel>{BINS.map((b) => <DropdownMenuItem key={b.value} disabled={b.disabled}>{b.label}</DropdownMenuItem>)}<DropdownMenuSeparator /></DropdownMenuRadioGroup></DropdownMenuContent>
+        <DropdownMenuContent virtualScroll={virtual}><DropdownMenuRadioGroup><DropdownMenuLabel>全部貨位</DropdownMenuLabel>{bins.map((b) => <DropdownMenuItem key={b.value} disabled={b.disabled}>{b.label}</DropdownMenuItem>)}<DropdownMenuSeparator /></DropdownMenuRadioGroup></DropdownMenuContent>
       </DropdownMenu>
-      <div data-long="select" style={{ width: 240 }}><Select aria-label="貨位" options={BINS} value={bin} onChange={setBin} virtualScroll={virtual} /></div>
+      <div data-long="select" style={{ width: 240 }}><Select aria-label="貨位" options={bins} value={bin} onChange={setBin} virtualScroll={virtual} /></div>
     </div>
   )
 }
@@ -6363,6 +6375,9 @@ async function runChecks(page, only, claim = () => true) {
           viewport.scrollTop = viewport.scrollHeight / 2
         })
         await d.settle(); got.middle = await listState()
+        await page.evaluate(() => window.__addBins(30)); await d.settle(); got.added = await listState()
+        await d.press('ArrowUp'); got.addedUp = await listState()
+        await page.evaluate(() => window.__addBins(0)); await d.settle()
         await d.press('Escape')
         await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${sceneName}:${kind} 收不掉`) })
       }
@@ -6383,8 +6398,13 @@ async function runChecks(page, only, claim = () => true) {
     { menu: long['on-menu'].middle, select: long['on-select'].middle, scrollable: Object.fromEntries(Object.entries(long).map(([key, g]) => [key, g.opened.scrollable])) })
   check('V-virtual-position', 'contract', '開了 virtualScroll:每一列都標「第幾項、共 600 項」(aria-posinset / aria-setsize)',
     everyLong('on', (g) => g.opened.placed && g.end.placed && g.middle.placed), { menu: long['on-menu'].middle, select: long['on-select'].middle })
+  // 選單的焦點停在 E590(打字跳到的)、Select 的反白停在 B2(按過 Home)
+  const keepsRow = (mode) => [['menu', 'E590 貨位', 'D589 貨位'], ['select', 'B2 貨位', 'N30 貨位']]
+    .every(([kind, row, previous]) => long[`${mode}-${kind}`].middle.active === row && long[`${mode}-${kind}`].added.active === row && long[`${mode}-${kind}`].addedUp.active === previous)
+  check('V-virtual-data', 'contract', '開了 virtualScroll、清單開著時前面多出 30 筆:焦點 / 反白留在同一筆,↑ 走到它的前一筆',
+    keepsRow('on'), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, { before: long[key].middle.active, added: long[key].added.active, up: long[key].addedUp.active }])))
   check('CTRL-virtual-off', 'control', '對照:不開 → 600 列都在 DOM、沒有 aria-posinset / aria-setsize,同一組按鍵與捲動同樣成立(量具認得出兩種)',
-    everyLong('off', (g) => g.opened.drawn === 600 && g.middle.drawn === 600 && g.opened.unplaced && realEnds(g) && noBlank(g)) && long['off-menu'].typed.active === 'E590 貨位', long)
+    everyLong('off', (g) => g.opened.drawn === 600 && g.middle.drawn === 600 && g.opened.unplaced && realEnds(g) && noBlank(g)) && long['off-menu'].typed.active === 'E590 貨位' && keepsRow('off'), long)
   })
 
   await part(STYLED, async () => {
