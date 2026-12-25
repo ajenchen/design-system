@@ -102,6 +102,30 @@ export function nowTimeParts(now: Date, { minuteStep, secondStep, showSeconds }:
   }
 }
 
+/**
+ * 各欄的停用清單,連「選了也沒有時刻可用」的那一格一起算進去:某個時底下的分(分底下的秒)全部停用,那個時本身也停用
+ *(同「那半天 12 個時全部停用時,上下午那一格也停用」)。沒算進去時那一格看起來可選,滑鼠點了沒反應、方向鍵停在它前面過不去。
+ */
+export function withEmptySlotsDisabled(
+  disabledAt: (parts: TimeParts) => TimeColumnsDisabled,
+  { minuteStep, secondStep, showSeconds }: { minuteStep: TimeStep; secondStep: TimeStep; showSeconds: boolean },
+): (parts: TimeParts) => TimeColumnsDisabled {
+  const minuteEmpty = (parts: TimeParts) => {
+    const off = showSeconds ? disabledAt(parts).seconds : undefined
+    return Boolean(off?.length) && buildRange(60, secondStep).every((second) => off?.includes(second))
+  }
+  const hourEmpty = (parts: TimeParts) => {
+    const off = disabledAt(parts).minutes
+    return buildRange(60, minuteStep).every((minutes) => off?.includes(minutes) || minuteEmpty({ ...parts, minutes }))
+  }
+  return (parts) => {
+    const off = disabledAt(parts)
+    const hours = buildRange(24, 1).filter((hour) => !off.hours?.includes(hour) && hourEmpty({ ...parts, hours: hour }))
+    const minutes = buildRange(60, minuteStep).filter((minute) => !off.minutes?.includes(minute) && minuteEmpty({ ...parts, minutes: minute }))
+    return { ...off, hours: [...(off.hours ?? []), ...hours], minutes: [...(off.minutes ?? []), ...minutes] }
+  }
+}
+
 /** 這個時刻是不是不可選(停用清單依這個時刻自己算;沒有秒欄時不看秒) */
 export function isTimeDisabled(parts: TimeParts, disabledAt: (parts: TimeParts) => TimeColumnsDisabled, showSeconds: boolean): boolean {
   const off = disabledAt(parts)
@@ -110,15 +134,20 @@ export function isTimeDisabled(parts: TimeParts, disabledAt: (parts: TimeParts) 
 
 /**
  * 把時刻落到可選的格子:時 → 分 → 秒,停用的那一欄改成第一個可選的(停用清單隨前一欄重算;同切上下午「改選第一個可選的時」)。
+ * `from`(手上那個時刻)本身就停用時(舊資料、規則後來才收緊),停用的那一欄改成往前最近的可選(沒有才第一個可選)—— 只改分不會把 20 點跳回 09 點。
  * 沒動到停用的就原樣;整欄都停用 = null(沒有可選的時刻,呼叫端不寫值)。
  */
 export function toEnabledTime(
   parts: TimeParts,
   disabledAt: (parts: TimeParts) => TimeColumnsDisabled,
-  { minuteStep, secondStep, showSeconds }: { minuteStep: TimeStep; secondStep: TimeStep; showSeconds: boolean },
+  { minuteStep, secondStep, showSeconds, from }: { minuteStep: TimeStep; secondStep: TimeStep; showSeconds: boolean; from?: TimeParts },
 ): TimeParts | null {
-  const pick = (current: number, values: number[], off: number[] | undefined) =>
-    off?.includes(current) ? (values.find((v) => !off.includes(v)) ?? current) : current
+  const nearest = from !== undefined && isTimeDisabled(from, disabledAt, showSeconds)
+  const pick = (current: number, values: number[], off: number[] | undefined) => {
+    if (!off?.includes(current)) return current
+    const enabled = values.filter((v) => !off.includes(v))
+    return (nearest ? [...enabled].reverse().find((v) => v < current) : undefined) ?? enabled[0] ?? current
+  }
   let next = { ...parts }
   next = { ...next, hours: pick(next.hours, buildRange(24, 1), disabledAt(next).hours) }
   next = { ...next, minutes: pick(next.minutes, buildRange(60, minuteStep), disabledAt(next).minutes) }
