@@ -192,10 +192,10 @@ export const ColorMatrix: Story = {
                 <Td><TokenCell token="--primary" display="2px primary" /></Td>
               </tr>
               <tr>
-                <Td mono>disabled</Td>
+                <Td mono>disabled(含選中的)</Td>
                 <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
                 <Td>—</Td>
-                <Td>—</Td>
+                <Td><TokenCell token="--border" display="選中的 2px border" /></Td>
               </tr>
             </tbody>
           </DocTable>
@@ -259,6 +259,7 @@ export const SizeMatrix: Story = {
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
+    <ExampleStack>
     <ExampleSection title="互動狀態對照" description="選取「成員」或「通知」，底線會跟著移動。「設定」已停用，點不到，用方向鍵切換時也會跳過。">
         <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
           <Tabs defaultValue="overview">
@@ -275,6 +276,18 @@ export const StateBehavior: Story = {
           </Tabs>
         </div>
     </ExampleSection>
+    <ExampleSection title="整排停用" description="專案封存後不能切換。正在看的「總覽」跟其他分頁一樣變灰，滑過不變色，灰色底線標出現在看的是哪一個。">
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)]">
+          <Tabs defaultValue="overview">
+            <TabsList>
+              <TabsTrigger value="overview" disabled>總覽</TabsTrigger>
+              <TabsTrigger value="members" disabled>成員</TabsTrigger>
+            </TabsList>
+            <TabsContent value="overview" className="text-body text-fg-secondary">專案已於 12 月 20 日封存</TabsContent>
+          </Tabs>
+        </div>
+    </ExampleSection>
+    </ExampleStack>
   ),
 }
 

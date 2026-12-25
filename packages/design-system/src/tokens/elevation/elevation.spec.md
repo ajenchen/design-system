@@ -167,11 +167,14 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 
 **指標停在浮層上捲動、浮層自己沒得捲時,捲的是錨點所在的捲動區** —— 滾輪、觸控板與手指同一條;Popover(含 Select / DatePicker 等欄位浮層)、DropdownMenu 與子選單、HoverCard、Tooltip 都適用,對話框內外一樣。理由:浮層貼著錨點,在使用者眼中屬於那一塊內容;最容易遇到的是跟著選取文字走的小浮層,捲著捲著它移到指標底下,不接手畫面就停住。
 
-- 浮層自己有東西可捲 → 先捲浮層自己,那個方向到底了就接著捲錨點所在的捲動區(同瀏覽器對巢狀捲動區的預設)。理由:視窗矮時浮層被可用高壓矮,自己常只剩一小截可捲,到底就停等於整個畫面捲不動。捲動區宣告 `overscroll-behavior: contain` 就不外流。只算指標停在那個捲動區(含它的捲軸)上;停在浮層的標題列、底列、搜尋框上,捲的是錨點所在的捲動區。
+- **指標停在浮層自己的清單上 → 只捲清單,到頂、到底就停住,外面不動**(滾輪、手指同一條)。清單 = 內容放不下、直向真的有東西可捲的捲動區,含它的捲軸;內容放得下就不算,照上面那句捲外面。停在標題列、底列、搜尋框上,或只有橫向捲得動的一列上,直的照樣捲外面。捲動的是整頁(文件本身)時照瀏覽器原本的接續,DS 不管。
+  - 理由:捲選項的人要的是停在最後一項,不是背景跟著跑;滑鼠一格約 100px,常比清單剩下的長,接出去就是同一格清單和背景一起動。
+  - 先例:react-select 預設就停(`captureMenuScroll`:「When the user reaches the top/bottom of the menu, prevent scroll on the scroll-parent」,<https://unpkg.com/react-select@5.10.2/dist/declarations/src/Select.d.ts>);Base UI 的下拉範例在清單寫 `overscroll-contain`(<https://unpkg.com/@base-ui/react@1.10.0/docs/react/components/combobox.md>);Polaris 做成選用(`Popover.Pane` 的 `captureOverscroll`,<https://unpkg.com/@shopify/polaris@13.9.5/build/ts/src/components/Popover/components/Pane/Pane.d.ts>)。相反的也有:Ant Design 的虛擬清單到底停 50 毫秒後接給外面(<https://unpkg.com/rc-virtual-list@3.19.2/es/hooks/useOriginScroll.js>),不採。
 - 從錨點所在的捲動區開始的那次捲動,浮層中途移到指標底下 → 繼續捲原本那個,不改捲浮層。
 - 指標停在浮層的圓角上 → 一樣捲得動。
 - 指標停在浮層左緣、上緣外側不到 1px → 最多少第一下,之後捲底下的內容。理由:瀏覽器送事件與決定捲誰是兩套判定,在這條線上事件給了底下的內容、捲動卻找上浮層,不接手就永遠捲不動。除此之外指標不在浮層上時照瀏覽器的,DS 不補捲。
 - **不拖慢別處的捲動**:會擋的滾輪監聽只掛在浮層自己身上,整份文件只掛不擋的;正在接手的那一次手勢(停手就拿掉)與指標停在上一條那條線上(指標一動就拿掉)例外。理由:瀏覽器遇到會擋的監聽,每一下都要先等程式跑完才捲;提示與名片跟著指標開關,掛在整份文件上等於滑到哪裡卡到哪裡(2026-12-23 Windows 實機回報)。
+  - 浮層身上的那支,停在浮層自己的清單上、或錨點外面沒有捲得動的捲動區時也拿掉:那時不會交出去,開始捲不用等。
 - 從浮層上開始的那次捲動,浮層跟著內容離開指標、底下變成捲動區以外的東西 → 照樣捲完這一次。
 - 那次捲動的第一下沒得捲(偏左右、位移是 0)→ 也先接下來,後面才接得了手。整頁自己捲得動時不接,留給整頁捲。
 - 使用者本來就捲不了的背景(模態浮層擋住的、`inert` 的)→ 不替他捲。
@@ -181,7 +184,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 
 **為什麼要 DS 自己接**:浮層畫在 `document.body` 底下,瀏覽器的捲動只沿祖先往外接,接不到錨點所在的捲動區;錨點在 Dialog / Sheet 裡時,對話框的捲動鎖還會把鎖外的捲動整個擋掉(`react-remove-scroll`,<https://github.com/theKashey/react-remove-scroll>)。實作 `../../lib/overlay-scroll-handoff.ts`,接在浮層登記處(`overlay-nesting.ts`),新的浮層登記了就有。
 
-**機械檢查**:`scripts/gates/browser/overlay-scroll-handoff-invariant.mjs`(瀏覽器:真滾輪在四種浮層 × 對話框內與頁面內部的捲動區、浮層裡再開的浮層、圓角與邊緣、底列、清單到底之後;手指在 Popover 與 DropdownMenu 上;加上不該捲的。捲動的是整頁時照瀏覽器原本的接續,只量 DS 沒有把它擋掉)。
+**機械檢查**:`scripts/gates/browser/overlay-scroll-handoff-invariant.mjs`(瀏覽器:真滾輪在四種浮層 × 對話框內與頁面內部的捲動區、浮層裡再開的浮層、圓角與邊緣、底列、清單到頂與到底時外面不動;手指在 Popover、DropdownMenu 與清單上;加上不該捲的。捲動的是整頁時照瀏覽器原本的接續,只量 DS 沒有把它擋掉)。
 
 ## 浮層高度上限
 

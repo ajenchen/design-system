@@ -31,6 +31,7 @@ import {
   type TabsOverflowMenuItem,
   type TabsOverflowMenuRenderProps,
 } from './tabs-trailing'
+import { TabsRegistryContext, initialTabValue, useTabsDisabledFallback } from './tabs-disabled-fallback'
 import { TabsReorder, TabsReorderContext, useTabsSortableTrigger, type TabsReorderState, type TabsSortableTrigger } from './tabs-reorder'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
@@ -181,11 +182,25 @@ const Tabs = React.forwardRef<
   // Wrapper mirror 是 Tabs 與 overflow menu proxy 的共同 SSOT。空字串代表尚未選取，
   // 因此 Radix 從 mount 起恆為 controlled；未提供 defaultValue 的第一次選取也不會
   // 從 value=undefined 翻成字串而觸發 uncontrolled → controlled 警告。
+  // 預設頁停用時第一次畫就換成第一個可用的(tabs.spec.md「目前的分頁被停用時」;tabs-disabled-fallback.ts)
+  const [initialValue] = React.useState(() =>
+    value === undefined
+      ? initialTabValue(defaultValue ?? '', children, { trigger: TabsTrigger, skip: [Tabs, TabsContent] })
+      : defaultValue ?? '')
   const [currentValue, setCurrentValue] = useControllable<string>({
     value,
-    defaultValue: defaultValue ?? '',
+    defaultValue: initialValue,
     onChange: onValueChange,
   })
+  const registry = useTabsDisabledFallback({ value: currentValue, controlled: value !== undefined, select: setCurrentValue })
+  // 一開始就換過頁也要讓產品知道現在是哪一頁;只通知一次
+  const initialChange = React.useRef(value === undefined && initialValue !== (defaultValue ?? '') ? initialValue : null)
+  React.useEffect(() => {
+    if (initialChange.current === null) return
+    const next = initialChange.current
+    initialChange.current = null
+    onValueChange?.(next)
+  }, [onValueChange])
 
   const valueContext = React.useMemo(
     () => ({ value: currentValue, onValueChange: setCurrentValue }),
@@ -193,27 +208,29 @@ const Tabs = React.forwardRef<
   )
 
   return (
-    <TabsValueContext.Provider value={valueContext}>
-      <TabsPrimitive.Root
-        ref={ref}
-        value={currentValue}
-        onValueChange={setCurrentValue}
-        {...props}
-        // Root 本來是裸 Radix(`display: block`),在「高度受限的 flex column 容器」裡會**斷鏈**:
-        // Dialog / Sheet 的契約是 header/footer `shrink-0` + Body `flex-1 min-h-0` → 空間不夠時 body 內捲
-        // (`dialog.spec.md`「父層契約」:「內容溢出走 body 捲動」)。但只要中間夾一層 `display: block` 且
-        // `min-height: auto` 的 wrapper,那層就收縮不了,整包內容原樣頂出容器 —— 2026-09-12 user 截圖的
-        // 「dialog body 內容超出容器」正是這個:Tabs Root 在 204px 的 dialog 裡撐到 271px。
-        // Root 自己成為可收縮的 flex column 之後,這條鏈在任何容器裡都自然接上,consumer 不需要背咒語。
-        // 不受限的容器裡 `flex: 0 1 auto` 的 basis 仍是內容高,所以一般用法幾何完全不變(已逐 story 比對 Δ=0)。
-        className={cn(
-          'flex min-h-0 data-[orientation=horizontal]:flex-col data-[orientation=vertical]:flex-row',
-          props.className
-        )}
-      >
-        {children}
-      </TabsPrimitive.Root>
-    </TabsValueContext.Provider>
+    <TabsRegistryContext.Provider value={registry}>
+      <TabsValueContext.Provider value={valueContext}>
+        <TabsPrimitive.Root
+          ref={ref}
+          value={currentValue}
+          onValueChange={setCurrentValue}
+          {...props}
+          // Root 本來是裸 Radix(`display: block`),在「高度受限的 flex column 容器」裡會**斷鏈**:
+          // Dialog / Sheet 的契約是 header/footer `shrink-0` + Body `flex-1 min-h-0` → 空間不夠時 body 內捲
+          // (`dialog.spec.md`「父層契約」:「內容溢出走 body 捲動」)。但只要中間夾一層 `display: block` 且
+          // `min-height: auto` 的 wrapper,那層就收縮不了,整包內容原樣頂出容器 —— 2026-09-12 user 截圖的
+          // 「dialog body 內容超出容器」正是這個:Tabs Root 在 204px 的 dialog 裡撐到 271px。
+          // Root 自己成為可收縮的 flex column 之後,這條鏈在任何容器裡都自然接上,consumer 不需要背咒語。
+          // 不受限的容器裡 `flex: 0 1 auto` 的 basis 仍是內容高,所以一般用法幾何完全不變(已逐 story 比對 Δ=0)。
+          className={cn(
+            'flex min-h-0 data-[orientation=horizontal]:flex-col data-[orientation=vertical]:flex-row',
+            props.className
+          )}
+        >
+          {children}
+        </TabsPrimitive.Root>
+      </TabsValueContext.Provider>
+    </TabsRegistryContext.Provider>
   )
 })
 Tabs.displayName = 'Tabs'
@@ -664,6 +681,9 @@ const tabsTriggerVariants = cva(
     'disabled:hover:text-fg-disabled',
     // 停用的 tab 同樣不吃「指標在 inlineAction 上」的字色(與上一行同理;特異性 (0,3,0) 不靠輸出順序)
     'disabled:data-[action-hover]:text-fg-disabled',
+    // 選中又停用(整排都停用、或產品自己控制時):字與底線都變灰,底線留著才看得出在哪一頁(tabs.spec.md「目前的分頁被停用時」)。
+    // 少了字色那一段,同特異度、排在後面的 `data-[state=active]:text-foreground` 會蓋掉停用色 —— 字不變灰,滑過才變灰
+    'disabled:data-[state=active]:text-fg-disabled disabled:data-[state=active]:after:bg-border',
   ],
   {
     variants: {
@@ -761,6 +781,19 @@ const TabsTriggerBase = React.forwardRef<
       triggerElRef.current = el
       setSortableNodeRef?.(el)
     }, [setSortableNodeRef]), ref)
+  // 登記給 Tabs:目前這一頁停用時要換到哪一頁(tabs-disabled-fallback.ts)
+  const registry = React.useContext(TabsRegistryContext)
+  const { value: tabValue, disabled = false } = props
+  const wasDisabled = React.useRef(disabled)
+  const focusedBeforeDisable = React.useRef(false)
+  if (wasDisabled.current !== disabled) {
+    wasDisabled.current = disabled
+    focusedBeforeDisable.current = disabled && triggerElRef.current?.matches(':focus') === true
+  }
+  React.useLayoutEffect(() => {
+    const el = triggerElRef.current
+    return el && registry ? registry.register(tabValue, { el, disabled, hadFocus: focusedBeforeDisable.current }) : undefined
+  }, [registry, tabValue, disabled])
   // 拖曳中分頁以 transform 移動(ResizeObserver / scroll 都量不到)→ 位移一變就重算 inlineAction 位置,action 跟著分頁走
   const sortableTransform = sortable?.style.transform
   const [actionPos, setActionPos] = React.useState<{ left: number; top: number; height: number } | null>(null)
@@ -923,7 +956,7 @@ export const tabsMeta = {
   // 'selected' = 選中 tab(Radix DOM attr 為 data-state="active",meta 詞彙統一用 'selected' 避免與「按壓 active」混用;2026-07-07)
   states: ['default', 'hover', 'selected', 'focus-visible', 'disabled'],
   tokens: {
-    bg: ['bg-primary', 'bg-transparent', 'bg-divider'], // bg-divider:溢出模式的灰線 TabsOverflowBaseline(2026-11-17)
+    bg: ['bg-primary', 'bg-transparent', 'bg-divider', 'bg-border'], // bg-divider:溢出模式的灰線 TabsOverflowBaseline(2026-11-17);bg-border:選中又停用的底線
     fg: ['text-fg-disabled', 'text-fg-secondary', 'text-foreground'],
     ring: ['focus-ring-inset', '--ring'],
   },

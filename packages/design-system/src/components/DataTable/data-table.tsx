@@ -3531,7 +3531,7 @@ function DataTableInner<TData extends RowData>(
       // 位置沒變的重畫不是樣本:分批中沿用上一次的速度;已經停住、或還沒進入分批就歸零
       S.speedNext = sampled ? moved / elapsed : S.batch && !S.batchStop ? S.speed : 0
       S.rowMsNext = nextRowCostMs(S.rowMs, S.busyMs, S.paintedRows)
-      // 閘用開關(data-table-fast-scroll.mjs (d) 的對照組;正常執行沒有這個物件):設了 = 落後時照舊整窗重畫,用來證明那條檢查會紅
+      // 閘用開關(2026-12-25;data-table-fast-scroll.mjs (d) 的對照組;正常執行沒有這個物件):設了 = 落後時照舊整窗重畫,用來證明那條檢查會紅
       const batchOff = typeof window !== 'undefined' && (window as unknown as { __dtRowRenderStats?: { noScrollBatch?: boolean } }).__dtRowRenderStats?.noScrollBatch === true
       S.batchNext = nextScrollBatch(S.batch, {
         // 拖直捲軸時表格由主執行緒帶著走,列畫好才動,整窗重畫一定落在畫面上 —— 不分批
@@ -3723,6 +3723,7 @@ function DataTableInner<TData extends RowData>(
     if (S.outrunNext && !S.outrun) S.outran += 1
     S.outrun = S.outrunNext
     S.batch = S.batchNext; S.batchStop = false
+    // 閘用讀數(2026-12-25;同上一個物件,正常執行沒有它):這一次是不是分批
     const stats = typeof window !== 'undefined' ? (window as unknown as { __dtRowRenderStats?: { scrollBatch?: boolean } }).__dtRowRenderStats : undefined
     if (stats) stats.scrollBatch = S.batch
     S.speed = S.speedNext; S.rowMs = S.rowMsNext; S.paintedRows = S.newFull

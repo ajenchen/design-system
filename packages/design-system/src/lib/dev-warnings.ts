@@ -84,6 +84,7 @@ export const DS_DEV_WARNINGS = {
   'sidebar/collapsible-none-in-app-shell': { kind: 'misuse', summary: 'AppShell 的 Menu 用 collapsible="none"' },
   'sidebar/width-range-missing-in-app-shell': { kind: 'misuse', summary: 'AppShell 的 Menu 沒給 widthRange' },
   'switch/label-inside-field': { kind: 'misuse', summary: 'Field 裡的 Switch 傳 label / description,被忽略' },
+  'tabs/controlled-value-disabled': { kind: 'tradeoff', summary: 'Tabs 傳了 value,目前的分頁停用、還有別的可用;DS 不替產品換頁' },
   'tag/icon-and-avatar': { kind: 'misuse', summary: 'Tag 同時傳 icon 與 avatar' },
   'tree-view/step-navigation-needs-single-selection': { kind: 'misuse', summary: 'stepNavigation 用在非單選的樹' },
   'tree-view/step-tree-mixed-big-steps': { kind: 'misuse', summary: '步驟導覽樹混用有頁面與沒有頁面的大步驟' },

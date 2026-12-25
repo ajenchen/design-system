@@ -8,7 +8,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs'
 import type { TabsOverflowMenuRenderProps } from './tabs-trailing'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/design-system/components/Badge/badge'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
+import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetBody } from '@/design-system/components/Sheet/sheet'
 import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
@@ -283,6 +284,165 @@ export const StateContract: Story = {
 // Disabled story 2026-07-17 Dim 24 retire — 「可用 / 停用 / 可用」的 disabled 態
 // 已由 anatomy StateBehavior 的 disabled 列(selected / hover / disabled 三態並列)完整覆蓋,
 // 單獨一則展示屬重複。hasInteractiveStates trait 由 anatomy StateBehavior owns(見檔首 rationale)。
+
+// ── 目前的分頁被停用(2026-12-25;tabs.spec.md「目前的分頁被停用時」)──
+type WorkspaceRole = 'owner' | 'member'
+
+export const PermissionChange: Story = {
+  name: '權限改變後換到可用的分頁',
+  parameters: {
+    docs: { description: { story: '工作區設定停在「帳單」時，把預覽身分改成一般成員：「帳單」不能用，畫面會自動換到「成員」。原本那一頁的內容會收掉，裡面有還沒存的內容時，請改由產品傳 value 控制。改回擁有者後「帳單」可以再點，不會自己跳回去。' } },
+  },
+  render: function PermissionChangeStory() {
+    const [role, setRole] = React.useState<WorkspaceRole>('owner')
+    return (
+      <div className="flex w-[560px] flex-col items-start gap-[var(--layout-space-loose)]">
+        <SegmentedControl value={role} onValueChange={(next) => setRole(next as WorkspaceRole)} aria-label="預覽身分">
+          <SegmentedControlItem value="owner">擁有者</SegmentedControlItem>
+          <SegmentedControlItem value="member">一般成員</SegmentedControlItem>
+        </SegmentedControl>
+        <Tabs defaultValue="billing" className="w-full">
+          <TabsList aria-label="工作區設定">
+            <TabsTrigger value="members">成員</TabsTrigger>
+            <TabsTrigger value="billing" disabled={role === 'member'}>帳單</TabsTrigger>
+            <TabsTrigger value="integrations">整合</TabsTrigger>
+          </TabsList>
+          <TabsContent value="members" className="text-body text-fg-secondary">24 位成員，3 份邀請還沒接受。</TabsContent>
+          <TabsContent value="billing" className="text-body text-fg-secondary">團隊方案，下次扣款日是 1 月 15 日。</TabsContent>
+          <TabsContent value="integrations" className="text-body text-fg-secondary">已連接 Slack 和 GitHub。</TabsContent>
+        </Tabs>
+      </div>
+    )
+  },
+}
+
+/** 分頁包在產品自己的元件裡:Tabs 從 children 看不到,靠分頁自己登記 */
+function BillingTab({ disabled }: { disabled: boolean }) {
+  return <TabsTrigger value="billing" disabled={disabled}>帳單</TabsTrigger>
+}
+
+interface DisabledCaseProps {
+  id: string
+  initiallyDisabled?: boolean
+  /** 全部分頁一起停用 */
+  all?: boolean
+  controlled?: boolean
+  wrapped?: boolean
+  /** 「成員」跟「帳單」同時停用 */
+  both?: boolean
+}
+
+function DisabledCase({ id, initiallyDisabled = false, all = false, controlled = false, wrapped = false, both = false }: DisabledCaseProps) {
+  const [disabled, setDisabled] = React.useState(initiallyDisabled)
+  // 通知直接記在元素上、不經 React 狀態:父層跟著重畫會改變內容卸載的時機,對話框那兩格就量不到焦點停在浮層本身
+  const sectionRef = React.useRef<HTMLElement>(null)
+  const changes = React.useRef<string[]>([])
+  React.useEffect(() => { if (sectionRef.current) sectionRef.current.dataset.changes = changes.current.join(',') }, [])
+  const [mounted, setMounted] = React.useState(0)
+  const [value, setValue] = React.useState('billing')
+  const onValueChange = (next: string) => {
+    changes.current.push(next)
+    if (sectionRef.current) sectionRef.current.dataset.changes = changes.current.join(',')
+  }
+  return (
+    <section ref={sectionRef} data-disabled-case={id} data-billing-mounted={mounted}>
+      <Tabs {...(controlled ? { value } : { defaultValue: 'billing' })} onValueChange={onValueChange}>
+        <TabsList aria-label="工作區設定">
+          <TabsTrigger value="general" disabled>一般</TabsTrigger>
+          {wrapped ? <BillingTab disabled={disabled} /> : <TabsTrigger value="billing" disabled={disabled}>帳單</TabsTrigger>}
+          <TabsTrigger value="members" disabled={(all || both) && disabled}>成員</TabsTrigger>
+          <TabsTrigger value="integrations" disabled={all && disabled}>整合</TabsTrigger>
+        </TabsList>
+        <TabsContent value="billing">
+          <BillingPanel onMount={() => setMounted((n) => n + 1)} onDisable={() => setDisabled(true)} />
+        </TabsContent>
+        <TabsContent value="members">成員內容</TabsContent>
+        <TabsContent value="integrations">整合內容</TabsContent>
+      </Tabs>
+      <Button size="sm" variant="tertiary" onClick={() => setDisabled((prev) => !prev)}>切換停用</Button>
+      {controlled && <Button size="sm" variant="tertiary" onClick={() => setValue('members')}>產品換到成員</Button>}
+    </section>
+  )
+}
+
+function BillingPanel({ onMount, onDisable }: { onMount: () => void; onDisable: () => void }) {
+  const onMountRef = React.useRef(onMount)
+  React.useEffect(() => onMountRef.current(), [])
+  return (
+    <>
+      <Button size="sm" variant="tertiary" onClick={onDisable}>放棄帳單權限</Button>
+      <Dialog>
+        <DialogTrigger asChild><Button size="sm" variant="tertiary">轉移帳單</Button></DialogTrigger>
+        <DialogContent width="sm">
+          <DialogHeader><DialogTitle>轉移帳單</DialogTitle></DialogHeader>
+          <DialogBody>轉移後只有新的擁有者看得到帳單。</DialogBody>
+          <DialogFooter><Button onClick={onDisable}>轉移</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
+
+/** 分頁放在對話框 / 側板裡,停用的狀態在外面(伺服器通知權限變了):內容一卸載,浮層會先把焦點接到自己身上 */
+function OverlayDisabledCase({ id, sheet = false }: { id: string; sheet?: boolean }) {
+  const [disabled, setDisabled] = React.useState(false)
+  const tabs = (
+    <section data-disabled-case={id}>
+      <Tabs defaultValue="billing">
+        <TabsList aria-label="工作區設定">
+          <TabsTrigger value="billing" disabled={disabled}>帳單</TabsTrigger>
+          <TabsTrigger value="members">成員</TabsTrigger>
+        </TabsList>
+        <TabsContent value="billing"><Input aria-label="帳單備註" /></TabsContent>
+        <TabsContent value="members">成員內容</TabsContent>
+      </Tabs>
+      <Button size="sm" variant="tertiary" onClick={() => window.setTimeout(() => setDisabled(true), 0)}>切換停用</Button>
+    </section>
+  )
+  if (sheet) {
+    return (
+      <Sheet>
+        <SheetTrigger asChild><Button size="sm" variant="tertiary">在側板開啟設定</Button></SheetTrigger>
+        <SheetContent>
+          <SheetHeader><SheetTitle>工作區設定</SheetTitle></SheetHeader>
+          <SheetBody>{tabs}</SheetBody>
+        </SheetContent>
+      </Sheet>
+    )
+  }
+  return (
+    <Dialog>
+      <DialogTrigger asChild><Button size="sm" variant="tertiary">在對話框開啟設定</Button></DialogTrigger>
+      <DialogContent width="md">
+        <DialogHeader><DialogTitle>工作區設定</DialogTitle></DialogHeader>
+        <DialogBody>{tabs}</DialogBody>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export const DisabledContract: Story = {
+  name: '目前的分頁被停用(量測用)',
+  tags: ['test-only'],
+  parameters: { chromatic: { disableSnapshot: true } },
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      <DisabledCase id="initial" initiallyDisabled />
+      <DisabledCase id="wrapped" initiallyDisabled wrapped />
+      <DisabledCase id="later" />
+      <DisabledCase id="focus-tab" />
+      <DisabledCase id="focus-panel" />
+      <DisabledCase id="focus-overlay" />
+      <DisabledCase id="both" both />
+      <OverlayDisabledCase id="in-dialog" />
+      <OverlayDisabledCase id="in-sheet" sheet />
+      <DisabledCase id="controlled-follow" controlled />
+      <React.StrictMode><DisabledCase id="strict" initiallyDisabled wrapped /></React.StrictMode>
+      <DisabledCase id="all" initiallyDisabled all />
+      <DisabledCase id="controlled" initiallyDisabled controlled />
+    </div>
+  ),
+}
 
 // ── 專案檢視分頁(2026-11-29,0.1.0-beta.154;tabs.spec.md「尾端插槽」「⌄ 面板內容」)──
 // 情境:專案管理工具的「檢視」分頁(清單 / 行事曆 / 使用者自建的檢視),尾端「+」開「新增檢視」對話框。

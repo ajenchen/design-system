@@ -35,8 +35,7 @@ export type ChartConfig = {
   )
 }
 
-/** `axes`:圖上哪幾種軸畫的就是資料的值(`readAxes`),提示標題用 */
-type ChartContextProps = { config: ChartConfig; axes: string }
+type ChartContextProps = { config: ChartConfig }
 
 const ChartContext = React.createContext<ChartContextProps | null>(null)
 
@@ -55,47 +54,7 @@ function useChart() {
 // 原料色名的色相清單消費 CATEGORICAL_HUES(加上 neutral 與 white / black),不另寫一份。
 const RAW_COLOR_KEY = new RegExp(`^(?:white|black|(?:neutral|${CATEGORICAL_HUES.join('|')})-\\d+(?:-opaque)?)$`)
 
-// ── 提示標題的軸(chart.spec.md「提示標題是數字」)─────────────────────────
-// 圖上沒有軸時 Recharts 照樣給一個 label:第幾筆(0、1、2…);軸上的字是自己畫的、或根本沒畫時,label 是讀者沒看過的原始數字(時間戳記)。
-// 所以反過來判:讀者在軸上看得到同一個數字,才拿它當標題,其餘一律系列名。包在產品自己元件裡的軸看不到怎麼寫,也算其餘。
-// 認 Recharts 元件的 displayName、不引用元件本身:引用了,沒用到軸的產品也會把四種軸打包進去(+19 kB)。
-const AXES: Record<string, string> = { horizontal: 'XAxis', vertical: 'YAxis', centric: 'PolarAngleAxis', radial: 'PolarRadiusAxis' }
-type AxisProps = { children?: React.ReactNode; dataKey?: unknown; hide?: boolean; tick?: unknown; tickFormatter?: unknown }
-
-/** 圖的子元素(含 Fragment)裡,哪幾種軸畫的就是資料的值:有欄位、看得到、有刻度、字不是自己畫的;同一種寫了好幾條要每一條都是 */
-function readAxes(chart: React.ReactNode): string {
-  const plain = new Map<string, boolean>()
-  const walk = (nodes: React.ReactNode) => React.Children.forEach(nodes, (node) => {
-    if (!React.isValidElement<AxisProps>(node)) return
-    if (node.type === React.Fragment) walk(node.props.children)
-    if (typeof node.type === 'string') return
-    const { displayName = '' } = node.type as { displayName?: string }
-    if (!Object.values(AXES).includes(displayName)) return
-    const { dataKey, hide, tick, tickFormatter } = node.props
-    const ownTick = tick === false || typeof tick === 'function' || React.isValidElement(tick)
-    plain.set(displayName, plain.get(displayName) !== false && dataKey != null && !hide && !ownTick && !tickFormatter)
-  })
-  if (React.isValidElement<AxisProps>(chart)) walk(chart.props.children)
-  return [...plain].filter(([, ok]) => ok).map(([name]) => name).sort().join(' ')
-}
-
 // ── ChartContainer ─────────────────────────────────────────────────────────
-
-// 直接包一層 <AspectRatio ratio={n}> 時填滿那個比例框:它的內層是絕對定位的滿版盒,不會自己壓過預設的 16:9。
-// 只認「唯一的直接子層」:旁邊還有標題或註解時,填滿會把整張圖擠出框外,維持 16:9。
-const FILL_RATIO_BOX =
-  '[:where([data-radix-aspect-ratio-wrapper]>*)>&:where(:only-child)]:aspect-auto [:where([data-radix-aspect-ratio-wrapper]>*)>&:where(:only-child)]:h-full'
-
-/**
- * 產品自己給了高度或比例(`h-*` / `size-*` / `aspect-*` / 「[height:…]」 / 「[aspect-ratio:…]」,或 `style`)就照產品的,不填滿。
- * 不能只靠權重:只給比例(「aspect-[2/1]」)時沒有任何 class 會蓋掉填滿的高度。`h-full` 就是要填滿,照填。
- * 前綴什麼寫法都算(`md:`、`@xs:`、`min-[300px]:`、`[@media(…)]:`),只有給裡面元素的不算(「*:h-4」、「[&_svg]:h-4」)
- */
-const IN_BRACKETS = String.raw`(?:[^\s[\]]|\[[^\s[\]]*\])*`
-const FOR_INNER = String.raw`\*|\[${IN_BRACKETS}&${IN_BRACKETS}[_>~+]`
-const OWN_HEIGHT = new RegExp(
-  String.raw`(?:^|\s)(?:(?!${FOR_INNER})(?:[^\s:[\]]|\[${IN_BRACKETS}\])+:)*!?(?:(?:h|size)-(?!full!?(?:\s|$))|aspect-|\[(?:height|aspect-ratio):)`,
-)
 
 interface ChartContainerProps extends React.ComponentProps<'div'> {
   config: ChartConfig
@@ -127,11 +86,9 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
     const innerRef = React.useRef<HTMLDivElement | null>(null)
     const setRef = useComposedRefs<HTMLDivElement>(innerRef, ref)
     usePieOutOfTabOrder(innerRef)
-    const ownHeight = OWN_HEIGHT.test(className ?? '') || props.style?.height != null || props.style?.aspectRatio != null
     const chartId = `chart-${id || uniqueId.replace(/:/g, '')}`
     // Memoize provider value(2026-04-22 D3 perf audit):避免 render 重建 wrapper object
-    const axes = readAxes(children)
-    const ctxValue = React.useMemo(() => ({ config, axes }), [config, axes])
+    const ctxValue = React.useMemo(() => ({ config }), [config])
     // 開發期:系列名撞原料色名就警告(見上方 RAW_COLOR_KEY;只印訊息,不改行為)
     React.useEffect(() => {
       if (process.env.NODE_ENV === 'production') return
@@ -156,9 +113,8 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
           className={cn(
             // 整體視覺套用本 DS typography + token
             // 預設 aspect-video(16:9)— Recharts ResponsiveContainer 需 parent 有高度。
-            // Consumer 若需其他比例:用 className 換掉,或直接包一層 <AspectRatio>(FILL_RATIO_BOX)。
+            // Consumer 若需其他比例:用 className 換掉。
             'flex aspect-video justify-center text-caption',
-            !ownHeight && FILL_RATIO_BOX,
             // recharts 內部預設樣式覆寫:grid / axis / tooltip 陰影等
             "[&_.recharts-cartesian-grid_line]:stroke-divider",
             "[&_.recharts-cartesian-axis-tick_text]:fill-fg-muted",
@@ -283,10 +239,7 @@ const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContent
     },
     ref,
   ) => {
-    const { config, axes } = useChart()
-    const layout = RechartsPrimitive.useChartLayout()
-    // 數字的 label(年份、時數,含 0):直向圖看 X 軸、橫條圖看 Y 軸、雷達看角度軸
-    const isAxisValue = typeof label === 'number' && axes.split(' ').includes(AXES[layout ?? 'horizontal'])
+    const { config } = useChart()
 
     const tooltipLabel = React.useMemo(() => {
       if (hideLabel || !payload?.length) return null
@@ -294,13 +247,13 @@ const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContent
       const key = `${labelKey || item.dataKey || item.name || 'value'}`
       const itemConfig = getPayloadConfig(config, item, key)
       const value =
-        !labelKey && (typeof label === 'string' || isAxisValue)
-          ? config[String(label)]?.label || (label as string | number)
+        !labelKey && typeof label === 'string'
+          ? config[label as keyof typeof config]?.label || label
           : itemConfig?.label
       if (labelFormatter) return <div className={cn('font-medium', labelClassName)}>{labelFormatter(value, payload)}</div>
-      if (value == null || value === false || value === '') return null
+      if (!value) return null
       return <div className={cn('font-medium', labelClassName)}>{value}</div>
-    }, [label, labelFormatter, payload, hideLabel, labelClassName, config, labelKey, isAxisValue])
+    }, [label, labelFormatter, payload, hideLabel, labelClassName, config, labelKey])
 
     if (!active || !payload?.length) return null
 
