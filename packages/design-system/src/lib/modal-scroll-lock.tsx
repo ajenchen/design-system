@@ -176,7 +176,7 @@ function useKeptOverscroll(active: boolean, keep: () => Element[]) {
       release()
       window.removeEventListener("resize", arm)
     }
-  }, [active])
+  }, [active, keep]) // keep:常駐區可能在對話框打開之後才掛上(開著時才叫出 AI 面板),要重掛一次
 }
 
 /** 並存對話框的捲動鎖,包在本體外面、不多一層 DOM。`shards` 只有走 RemoveScroll 時用得到(鎖外、但准捲的常駐區)。 */
