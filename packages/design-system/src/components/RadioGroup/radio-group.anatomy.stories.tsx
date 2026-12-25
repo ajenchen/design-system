@@ -121,7 +121,7 @@ export const Overview = {
               {[
                 ['value / defaultValue', 'string', '—', '目前選中的值或初始值，都不給時整組都沒選'],
                 ['onValueChange', '(value: string) => void', '—', '改選時回傳新的值'],
-                ['orientation', "'vertical' | 'horizontal'", '—', '排列方向，方向鍵也只認這一軸。不設時直式排列，四個方向鍵都能用'],
+                ['orientation', "'vertical' | 'horizontal'", '—', '排列方向。不設時直式排列。不論怎麼排，四個方向鍵都能換選項'],
                 ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", '預設沿用 Field 模式'],
                 ['disabled', 'boolean', 'false', '停用整組'],
                 ['required', 'boolean', 'false', '標示必選，不會自動選一項'],
@@ -508,7 +508,7 @@ export const Accessibility = {
     <TutorialList>
       <li>用 Field 標籤或 <code>aria-label</code> 為整個 <code>radiogroup</code> 命名，每個 <code>radio</code> 另有自己的選項名稱。</li>
       <li>整組只佔一個 Tab 停留點。焦點進入已選項，尚未選取時進入第一個可用項。再按 Tab 離開。</li>
-      <li>方向鍵移動並選取，指定排列方向時只用該軸的方向鍵。按空白鍵選取焦點所在項目。</li>
+      <li>四個方向鍵都會移動並選取，直排橫排都一樣。按空白鍵選取焦點所在項目。</li>
     </TutorialList>
   ),
 }
