@@ -82,7 +82,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 |---|---|---|---|
 | Popover(Coachmark 經它) | bottom | center | 使用端照第 2 條傳 `align` |
 | DropdownMenu | bottom | start | 使用端照第 2 條傳 `align` |
-| DropdownMenu 子選單 | right | start | Radix 鎖死 side,傳了也無效(`@radix-ui/react-menu` 2.2.2 `dist/index.mjs:777`),右側放不下由碰撞翻到左側 |
+| DropdownMenu 子選單 | right | start | Radix 鎖死 side,傳了也無效(`@radix-ui/react-menu` 2.3.1 `dist/index.mjs:797`),右側放不下由碰撞翻到左側 |
 | HoverCard | bottom | center | 輕量浮層,不套第 2 條(見下) |
 | Tooltip | top | center | 同上 |
 | 欄位類選單(SelectMenu、DatePicker 與區間、TimePicker) | bottom | start | 比欄位寬時 align 照第 2 條由 DS 判 |
@@ -117,7 +117,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 - 間距、邊距照上一段「浮層間距」與「視窗邊緣碰撞」;高度上限照「浮層高度上限」,從擺好之後的位置量:左右側與第 4 步都是視窗高 − 上下各 8,內文比這還高才壓矮、內文捲;第 3 步的上下側本來就放得下全部內文,不會壓。
 - 第 1、2 步放得下時交給 Radix 的 `side` / `align` / `sideOffset` 原樣,畫面與只用 Radix 時完全相同;只有會跑出視窗的情況才換。
 - 首選就是上下側的浮層(`side="bottom"` / `"top"`)不套本條:它們的高度上限 = 那一側的可用高、內文捲,本來就不會跑出視窗。
-- **為什麼要 DS 自己判**:Radix 的碰撞只翻到對側、只沿對齊軸推回(`@radix-ui/react-popper` 1.4.1 `dist/index.mjs:149-157`:`flip()` 不帶 `fallbackPlacements`、`shift` 寫死 `crossAxis: false`),中介層不外露;寬又不能像高那樣壓,左右都放不下時整塊會跑出視窗(例:行事曆日檢視整欄寬的時段方塊,詳情左緣 −347)。
+- **為什麼要 DS 自己判**:Radix 的碰撞只翻到對側、只沿對齊軸推回(`@radix-ui/react-popper` 1.5.1 `dist/index.mjs:174-183`:`flip()` 不帶 `fallbackPlacements`;`shift` 要 `collisionStrategy` 設成 `shift` 才推另一軸,那時又不翻面),其餘中介層不外露;寬又不能像高那樣壓,左右都放不下時整塊會跑出視窗(例:行事曆日檢視整欄寬的時段方塊,詳情左緣 −347)。
 - **實作**(`useOverlayPlacement`,何時量、怎麼換算寫在檔頭):改擺時內容掛 `data-side-fallback="<那一側>"`。`coverAnchor`、`avoidCollisions={false}`、`collisionPadding` 給逐邊物件時不改擺。
 - **世界級**:同一個順序是 floating-ui `flip` 的 `fallbackAxisSideDirection: 'end'`(對側放不下再試垂直那一軸,右 / 左側先下後上)與 `fallbackStrategy: 'bestFit'`(都放不下取最合適的一側),再配 `shift({ crossAxis: true })` 推回視窗(<https://floating-ui.com/docs/flip>、<https://floating-ui.com/docs/shift>)。
 - **來源**:user 2026-12-08「螢幕小的時候，事件popover感覺很容易溢出」、「行事曆事件點開的詳情好像很容易溢出視窗外面…這應該本來就是popover的SSOT?」、「兩邊都放不下為何不是放在事件下？ssot?」 → 左右都放不下先開**下方**照最後一句;「再不行 → 上方」與第 4 步是協調者回覆這一問時補的順序【AI 推導】。

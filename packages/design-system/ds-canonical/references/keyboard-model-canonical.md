@@ -93,7 +93,7 @@ WAI-ARIA 只管後件:宣告了 `tree` / `listbox` / `menu`…,就要是單一�
 | `Toolbar`、`BulkActionBar`、`Calendar` 的工具列 | 工具列 | 整條一站 + `←` `→`(「工具列」) |
 | `Pagination`、頁面導覽連結、對話框底部的按鈕 | 兩種理由都沒有 | 每顆一站 |
 
-側欄放哪一種照 `sidebar.spec.md`「判斷規則」:確定永遠只有 1 層 → `SidebarMenu`;有子層、說不準會不會長出子層、或是使用者建立的資料 → `TreeView`。兩種都有 → 分成兩區(同檔「混用」)。
+側欄放哪一種照 `sidebar.spec.md`「判斷規則」:確定永遠只有 1 層 → `SidebarMenu`;有子層、或說不準會不會長出子層 → `TreeView`。兩種都有 → 分成兩區(同檔「混用」)。
 
 **方向鍵走到頭:小組繞回,長清單停住**【AI 推導,照現在的程式寫】:
 
