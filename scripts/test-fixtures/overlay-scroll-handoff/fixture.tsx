@@ -53,13 +53,23 @@ function SelectionLayer({ children }: { children: ReactNode }) {
 
 const short = <div style={text}>改寫這一段</div>
 const list = <div id="own" style={{ height: 120, overflowY: 'auto' }}>{NOTES.map((n) => <div key={n} style={text}>{n}</div>)}</div>
-const listContained = <div id="own" style={{ height: 120, overflowY: 'auto', overscrollBehavior: 'contain' }}>{NOTES.map((n) => <div key={n} style={text}>{n}</div>)}</div>
 const drag = <div id="drag" style={{ ...text, touchAction: 'none' }}>拖曳調整</div>
 
 const LAYERS: Record<string, ReactNode> = {
   popover: <SelectionLayer>{short}</SelectionLayer>,
   'own-scroll': <SelectionLayer>{list}</SelectionLayer>,
-  'own-contain': <SelectionLayer>{listContained}</SelectionLayer>,
+  // 一列放不下的按鈕:只有橫向捲得動
+  'own-row': <SelectionLayer><div style={{ width: 220, overflowX: 'auto' }}><div style={{ ...text, width: 600 }}>改寫這一段 縮短 展開 換個語氣 翻譯 摘要 列成清單</div></div></SelectionLayer>,
+  // 只有一份 DS 清單(Select、選單的樣子)
+  'ds-list': (
+    <SelectionLayer>
+      <ScrollArea style={{ height: 120 }} ref={(area) => { const viewport = area?.querySelector('[data-radix-scroll-area-viewport]'); if (viewport) viewport.id = 'own' }}>
+        {NOTES.map((n) => <div key={n} style={text}>{n}</div>)}
+      </ScrollArea>
+    </SelectionLayer>
+  ),
+  // DS 清單只有一列、沒滿:沒得捲
+  'short-list': <SelectionLayer><ScrollArea style={{ height: 120 }}><div style={text}>{NOTES[0]}</div></ScrollArea></SelectionLayer>,
   // 清單上下有標題列與底列,清單用 ScrollArea(捲軸是捲動區的兄弟)
   'own-parts': (
     <SelectionLayer>
