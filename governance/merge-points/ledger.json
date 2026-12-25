@@ -32983,6 +32983,18 @@
           "at": "2026-12-25T17:06:12.005Z"
         },
         {
+          "pkg": "T2end",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"滿足","G12":"不適用","G13":"不適用","G14":"滿足","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {},
+          "basis": {"a":1,"b":0,"c":0,"derived":[]},
+          "consumerImpact": {"files":6,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":4,"tokens":400000,"metric":"fresh","wallMinutes":20,"governanceSharePercent":0,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":1},
+          "review": {"reports":1,"overreach":0,"usage":{"agents":["30da3cdd-51eb-5eea-a21c-0bb485afcdde#2026-12-25T17:05:38Z..2026-12-25T17:44:00Z"],"tokens":{"input":118,"output":55624,"cacheRead":27643212,"cacheWrite":166816,"total":27865770,"fresh":222558},"wallMinutes":38.31}},
+          "at": "2026-12-25T17:44:17.876Z"
+        },
+        {
           "pkg": "T2goals",
           "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"滿足","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"滿足","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
           "items": {},
@@ -37388,6 +37400,18 @@
       "saidAt": "2026-12-25T16:37Z",
       "doneAt": null,
       "reason": "兩包核對各多修一輪,檢視器有一項檢查還會晃要先改穩"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "約 2:45 推上 GitHub(使用者手機時間)",
+      "due": {
+        "from": "2026-12-25T17:45Z",
+        "to": "2026-12-25T17:45Z"
+      },
+      "saidAt": "2026-12-25T17:31:45Z",
+      "doneAt": null,
+      "reason": "使用者 17:20Z 說可以重說一次發版,趁這次把 5 則範例說明文字補好,並等產品端登記與重跑"
     }
   ]
 }
