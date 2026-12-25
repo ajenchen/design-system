@@ -454,8 +454,10 @@ function InlineEditImpl<T = string>(
         isEmpty && (editable ? 'text-fg-muted' : fieldEmptyColorClass('view')),
       )}
     >
-      {isEmpty || multiline
-        ? (isEmpty ? (editable ? placeholder : readonlyEmptyDisplay) : String(value))
+      {isEmpty
+        ? (editable ? placeholder : readonlyEmptyDisplay)
+        // 多行:字要包一層 min-w-0(同 Textarea 檢視、下方單行)。外層是 flex,直接放在裡面的字最窄只縮到最長的那個字,break-words 斷不了,長網址會畫出欄外
+        : multiline ? <span className="min-w-0">{String(value)}</span>
         // 單行 view 恆一行:溢出改 ellipsis(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」);
         // tooltip 掛在外層 view 容器(見 truncationRef 註解——隱形 Pressable 吞 hover)。
         : <span ref={truncationRef} className="truncate min-w-0">{String(value)}</span>}
@@ -501,7 +503,7 @@ function InlineEditImpl<T = string>(
               // 讀屏名稱:I18nProvider `inline-edit.edit`(沒有 label 時參數是 undefined)→ DS 預設
               aria-label={t('inline-edit', 'edit', (name?: string) => (name ? `編輯 ${name}` : '編輯'))(label || undefined)}
               onClick={enterEdit}
-              // @focus-suppress C — C 隱形整列觸發器;承擔者:指示器在外層 div(見上方 inline-edit.tsx:485 的 `[&:has(button:focus-visible)]:border-primary`)
+              // @focus-suppress C — C 隱形整列觸發器;承擔者:指示器在外層 div(上方的 `[&:has(button:focus-visible)]:border-primary`)
               className="absolute -inset-[var(--field-border-width)] cursor-text rounded-md focus-visible:outline-none"
             />
           )}

@@ -77,6 +77,7 @@ import { fitPinnedLeft } from './lib/pinned-fit'
 import { rowDividerAttr } from './lib/row-divider'
 import { watchRowHeights, type RowHeightWatch } from './lib/row-height-watch'
 import { columnDropSide, resolveColumnDropTarget } from './lib/column-drop'
+import { createDragAutoScroll } from './lib/drag-auto-scroll'
 import { useCellErrorAnnouncement } from './lib/cell-error-announcement'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
@@ -969,7 +970,8 @@ const OVERLAY_HSCROLL_PX = 16
  * 面板右緣剛好落在半個裝置像素時(1.25 / 1.5 倍的整數寬、1 倍下置中的半像素位置),瀏覽器把 sticky 的位置往左取整、捲動盒的裁切往右取整,
  * 中間那一個裝置像素沒有面板蓋住,從底下捲過去的字就露出來。往外挪最小的一格,兩邊就往同一個方向取整。
  * 為什麼是 1/32:瀏覽器的版面座標以 1/64 個裝置像素為單位、不足一格捨去;1/64px 在縮小檢視(低於 100%)時會被捨成 0,
- * 1/32px 到縮小 50% 都還有一格。挪動遠小於一個裝置像素,可捲範圍不變。取整仍對不齊的零星位置由 data-table.css「右側釘選面板外側」那一層蓋住。
+ * 1/32px 到縮小 50% 都還有一格。挪動遠小於一個裝置像素,可捲範圍不變。
+ * 不在面板外側多畫一圈底來蓋:面板那一層就不再整塊不透明,瀏覽器會把裡面的字從彩色字邊改成灰階字邊。
  */
 const PINNED_RIGHT_OUTSET_PX = 1 / 32
 /**
@@ -2407,8 +2409,6 @@ function treeDropFromCollisions(collisions: ReadonlyArray<{ id: string | number;
 /** 捲動區焦點框的框圖層(捲動區停點是 0 大小、自己畫不出框,框畫在這一層;位置與何時出現見 DataTableInner 裡掛它的那一處)。
  *  抽成具名常數,停點的 `@focus-suppress C` 才能用宣告名指到承擔者(行號會隨上方改動偏掉)。 */
 const SCROLL_STOP_RING_CLASS = 'dtScrollStopRing pointer-events-none absolute bottom-0 z-[3] focus-ring-inset'
-/** 拖曳容器(DndContext)的自動捲動設定:只關掉版面位移補償(理由在用到 `DND_AUTO_SCROLL` 那一行的註解);放模組層,身分固定。 */
-const DND_AUTO_SCROLL = { layoutShiftCompensation: false } as const
 /** 拖影對齊游標的 modifier(理由在用到它的那一行);放模組層,身分固定。 */
 const DND_MODIFIERS = [snapToCursorModifier]
 /**
@@ -8047,6 +8047,12 @@ function DataTableInner<TData extends RowData>(
       return !!r && r.getIsExpanded() && r.subRows.length > 0
     },
   }
+  // 拖到邊緣時的自動捲動:這張表自己的捲動盒由表格捲(理由在 lib/drag-auto-scroll.ts),外層照 dnd-kit。只建一次:給 DndContext 的設定身分要固定
+  const [dragScroll] = React.useState(() => {
+    const own = createDragAutoScroll(() => centerBodyRef.current && { box: centerBodyRef.current, headerHeight: centerHeaderRef.current?.offsetHeight ?? 0 })
+    return { ...own, options: { layoutShiftCompensation: false, canScroll: own.canScroll } }
+  })
+  React.useEffect(() => dragScroll.stop, [dragScroll, enableRowDrag, enableColumnReorder])
   const rowDropCollisionDetection: CollisionDetection = React.useCallback((args) => {
     // 「被擋」只記指標底下有這張表的列、但那裡不能放的情形(BL-257 (c));每次判定先清 ——
     // 原位、表頭、表格外、還沒註冊的列、沒有指標座標 = 沒有落點,不算被擋
@@ -8145,6 +8151,7 @@ function DataTableInner<TData extends RowData>(
   const handleDragStart = React.useCallback((e: { activatorEvent: Event; active: { id: string | number; data: { current?: { type?: 'row' | 'column'; columnId?: string } } } }) => {
     const id = String(e.active.id)
     const type = e.active.data?.current?.type ?? 'row'
+    dragScroll.stop()
     pointerDragRef.current = 'clientX' in e.activatorEvent // 鍵盤事件沒有座標(同 lib/drag-visual.ts snapToCursorModifier 的判法)
     rejectedDropRef.current = null // 上一趟取消(Esc)時沒經 handleDragEnd 清掉的那一筆
     // 新的一趟(列或欄都算:播報區是同一個):上一趟還沒出來的寫回結果不念(BL-296)
@@ -8194,7 +8201,7 @@ function DataTableInner<TData extends RowData>(
         setDragOverlayWidth(ghost.width)
       }
     }
-  }, [columnDragRelease, rowWriteTrips])
+  }, [columnDragRelease, rowWriteTrips, dragScroll])
 
   // SSOT helpers `isReorderNoop` + `reconstructFullRowGhost` 已搬到 `lib/drag-visual.ts`
   // —— TreeView / DataTable row / DataTable column drag 三處 consumer 共享同一 invariant。
@@ -8255,13 +8262,14 @@ function DataTableInner<TData extends RowData>(
   }, [handleDragOver])
 
   const handleDragCancel = React.useCallback(() => {
+    dragScroll.stop()
     rejectedDropRef.current = null // Esc 取消 ≠ 放下被擋(BL-257 (c):onRowDropRejected 只在放開時)
     setActiveDragId(null)
     setActiveDragColId(null)
     setDragOverlayHtml(null)
     setDragOverlayWidth(null)
     setDropIndicator(null)
-  }, [])
+  }, [dragScroll])
 
   // Reorderable column ids(non-locked,non-system) — 用 TanStack runtime visible order
   // **v14.10 fix**:之前用 columnsWithSelection 的 declaration order,user 控的 columnOrder
@@ -8306,6 +8314,7 @@ function DataTableInner<TData extends RowData>(
   }, [table, allRowIds, parentMap, rowNameOf])
 
   const handleDragEnd = React.useCallback((e: DragEndEvent) => {
+    dragScroll.stop()
     reorderOutcomeRef.current = null
     const { active, over } = e
     const type = (active.data?.current as { type?: 'row' | 'column' } | undefined)?.type ?? 'row'
@@ -8360,7 +8369,7 @@ function DataTableInner<TData extends RowData>(
     if (isReorderNoop(oldIdx, newIdx, position)) return
     // 同一層第 newIdx + 1 列(往下放在目標之後、往上放在它之前,都落在目標原本的位置);名字見 describeDragItem
     reorderOutcomeRef.current = afterRowWrite(onRowReorder?.(sourceId, targetId, position), { kind: 'row', name: describeDragItem(active).name, position: newIdx + 1, count: siblings.length })
-  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, reorderableColumnIds, describeDragItem, treeMove, resolveTreeRowDrop, rowMoveOutcome, onRowMove, onRowDropRejected, announceMoved, announceUnchanged, rowWriteTrips])
+  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, reorderableColumnIds, describeDragItem, treeMove, resolveTreeRowDrop, rowMoveOutcome, onRowMove, onRowDropRejected, announceMoved, announceUnchanged, rowWriteTrips, dragScroll])
 
   // 2026-05-06 v11:column reorder collision detection — drag column 時 droppable filter
   // 只保留 column id(避免 over 觸發 row);drag row 走 rowDropCollisionDetection。
@@ -8368,6 +8377,7 @@ function DataTableInner<TData extends RowData>(
   // 解 user 報:ghost 出來但 indicator 沒 / 不能 reorder(轉述)snap-back 同類問題。
   const dndCollisionDetection: CollisionDetection = React.useCallback((args) => {
     const activeData = args.active?.data?.current as { type?: 'row' | 'column' } | undefined
+    dragScroll.follow(args.pointerCoordinates, activeData?.type === 'column')
     if (activeData?.type === 'column') {
       const sourceId = String(args.active.id)
       const columns = args.droppableContainers.filter(c => (c.data?.current as { type?: 'row' | 'column' } | undefined)?.type === 'column')
@@ -8390,7 +8400,7 @@ function DataTableInner<TData extends RowData>(
       return targetId === null ? [] : [{ id: targetId }]
     }
     return rowDropCollisionDetection(args)
-  }, [rowDropCollisionDetection, columnZoneOf])
+  }, [rowDropCollisionDetection, columnZoneOf, dragScroll])
 
   // ── L5 分頁列(2026-07-06,詳 data-table.spec.md「L5:分頁」段)────────────────
   // 間距 tight = layoutSpace spec 規則 3「跨範疇 functional 交互」;頁碼靠右
@@ -8521,12 +8531,12 @@ function DataTableInner<TData extends RowData>(
           // (`rowDropCollisionDetection` 註解,2026-12-02 BL-177),量測策略與列的落點無關;
           // 量法(`measuring`)也維持預設,不換成不扣 transform 的量法(見同一段註解)。閘:`scripts/gates/browser/data-table-scroll-cost.mjs`。
           collisionDetection={dndCollisionDetection}
-          // 自動捲動照 dnd-kit 預設,只關掉「版面位移補償」(`layoutShiftCompensation`,@dnd-kit/core 6.3.1 core.esm.js `useLayoutShiftScrollCompensation`
+          // 自動捲動照 dnd-kit 預設,只改兩件:這張表自己的捲動盒由表格捲(lib/drag-auto-scroll.ts);關掉「版面位移補償」(`layoutShiftCompensation`,@dnd-kit/core 6.3.1 core.esm.js `useLayoutShiftScrollCompensation`
           // :2778-2840):它在「被拖的那個節點出現」時比對當下位置與拖起時的位置,差多少就把最近的捲動容器 `scrollBy` 多少,而且每次節點從沒有變成有都重來一次。
           // 虛擬捲動的表,被拖的列捲出預掛範圍就卸載、再捲回範圍內又掛上 —— 那一刻它把整個表身拉回「那一列回到拖起時的畫面位置」:
           // 2026-12-17 實測(60 列自動行高、從最底拖起、往上捲 900px):列一重新掛上就 `scrollBy(+1012)` 回到最底(閘 I53 (e) 因此量不到新掛上的列)。
           // 拖起那一刻本來就沒有位移要補(拖影是 DragOverlay,來源列留在原位、高度不變),關掉只少了這個回拉。閘:data-table-invariants.mjs I53「拖曳中捲動的位置沒有被拉回去」。
-          autoScroll={DND_AUTO_SCROLL}
+          autoScroll={dragScroll.options}
           // **v15.11 Ghost-cursor SSOT 復活**:
           // - `snapToCursorModifier`(drag-visual.ts):ghost top-left 永遠對齊 cursor 位置,
           //   保證「ghost 跟 cursor 維持初始 mousedown 時的相對位置」(M17 SSOT idea)。

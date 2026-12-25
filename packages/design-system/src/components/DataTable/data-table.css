@@ -370,24 +370,6 @@
     inset 0 0 0 100000px var(--dt-surface),
     inset 0 0 0 100000px var(--dt-underlay-tint-color, transparent);
 }
-/* 右側釘選面板外側:面板往外多畫 1px 同樣的底(疊的層與面板自己的相同,表頭多一層 `--muted`)。
-   為什麼:縮放倍率不是整數時,面板右緣與捲動盒的裁切各自取整,偶爾差一個裝置像素,底下捲過去的字會從那一條露出來(data-table.tsx `PINNED_RIGHT_OUTSET_PX`
-   先把兩邊挪到同一個取整方向,這一層蓋住剩下對不齊的位置)。外陰影不佔版面、不增加可捲範圍;超出捲動盒的部分被裁掉,平常看不到。 */
-[data-datatable-rows] > [data-datatable-panel="right"].dtStickyLane {
-  box-shadow:
-    inset 0 0 0 100000px var(--dt-surface),
-    inset 0 0 0 100000px var(--dt-underlay-tint-color, transparent),
-    1px 0 0 0 var(--dt-surface),
-    1px 0 0 0 var(--dt-underlay-tint-color, transparent),
-    1px 0 0 0 var(--dt-underlay, var(--canvas));
-}
-[data-datatable-header-panel="right"].dtStickyLane {
-  box-shadow:
-    1px 0 0 0 var(--muted),
-    1px 0 0 0 var(--dt-surface),
-    1px 0 0 0 var(--dt-underlay-tint-color, transparent),
-    1px 0 0 0 var(--dt-underlay, var(--canvas));
-}
 /* 表格根節點的焦點框(試算表模式沒有格游標時由根節點畫 `focus-ring-inset`,data-table.spec.md「試算表模式」)要四邊完整 2px。
    單盒結構(2026-12-14,BL-011)下黏頂表頭(z 2)與釘選面板(z 3)是有層級的定位元素,畫在根節點的 outline 上面,
    蓋掉內側那 1px(規格核對 B-10:頂邊、左釘選、左下只剩 1px)。這一層照抄根節點此刻的 outline(inherit:根節點沒畫框時也是 none,

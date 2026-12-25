@@ -41,8 +41,9 @@
  *   綠: 現行原始碼每一格符合。harness 載不起來 / 找不到列 / 1280 放不下 6 顆(基準寬量不到)= 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *   不涵蓋: 收合的量法本身逐 1px 的行為(scripts/gates/browser/action-bar-toolbar-invariant.mjs);選單的長相(DropdownMenu 自己的範例)。
  *
- * 用法:node scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs [--selftest] [--root=<dir>]
+ * 用法:node scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs [--selftest] [--root=<dir>] [--lanes=<n>]
  */
+import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
@@ -585,44 +586,42 @@ const report = ({ label, checks }) => { console.log(`\n── ${label} ──`);
 const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
 const verdict = (red) => `\n✗ 批次操作列收合:${red.length} 格不符(${red.join(' / ')})—— SSOT bulk-action-bar.spec.md「寬度邊界」`
 
-// 每個突變一次完整量測約 9 秒,分給幾個各自獨立的瀏覽器跑(互不共用焦點與視窗)
-const LANES = SELFTEST ? 4 : 1
-const browsers = []
-const openPage = async () => {
-  const browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-  browsers.push(browser)
-  return (await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' })).newPage()
-}
+// 一趟完整量測約 70 秒,幾乎都在等版面靜止(一個瀏覽器用不到一成 CPU),所以基準與突變排同一個佇列、預設開共用值的兩倍(`--lanes=<n>`);
+// 每一件自己重新打包、自己的瀏覽器,互不共用焦點與視窗。2026-12-25 前固定 4 個、基準單獨先跑,整支 13 分以上。
+const LANES = lanesFromArgs(process.argv, DEFAULT_BROWSER_LANES * 2)
+const lanes = pageLanes({
+  launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
+  openPage: async (browser) => (await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' })).newPage(),
+})
 try {
-  const pages = [await openPage()]
-  const page = pages[0]
-  const base = await runVariant(page, SELFTEST ? '現行原始碼(selftest 基準,必須全綠)' : `原始碼 = ${SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT}`, null)
-  report(base)
-  const baseRed = redIds(base.checks)
-  if (baseRed.length) { console.log(verdict(baseRed)); process.exitCode = 1 }
-  if (!same(base.checks.map((c) => c.id).sort(), CHECK_IDS)) throw new InstrumentError('量到的格與 CHECK_IDS 不一致')
-  if (!SELFTEST) {
-    if (!baseRed.length) console.log(`\n✓ 批次操作列收合:${base.checks.length} 格全部符合`)
-  } else {
-    const problems = baseRed.length ? ['現行原始碼本身就紅,突變的紅燈無法歸因'] : []
-    const covered = new Set()
-    while (pages.length < LANES) pages.push(await openPage())
-    const results = new Map()
-    const queue = [...MUTANTS]
-    await Promise.all(pages.map(async (lane) => {
-      for (let m = queue.shift(); m; m = queue.shift()) {
-        try { results.set(m.id, await runVariant(lane, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))) }
-        catch (error) { if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`; throw error }
-      }
-    }))
-    for (const m of MUTANTS) {
-      const result = results.get(m.id)
-      const red = redIds(result.checks)
-      const want = CHECK_IDS.filter(m.redWhen)
-      for (const id of red) covered.add(id)
-      if (same(red, want)) console.log(`  → 突變 ${m.id}(${m.what})剛好紅了該紅的 ${want.length} 格:${want.join(' / ')}`)
-      else { report(result); problems.push(`${m.id}:多紅 ${red.filter((x) => !want.includes(x)).join(', ') || '無'};該紅沒紅 ${want.filter((x) => !red.includes(x)).join(', ') || '無'}`) }
-    }
+  const problems = []
+  const covered = new Set()
+  const onBase = (base) => {
+    report(base)
+    const baseRed = redIds(base.checks)
+    if (baseRed.length) { console.log(verdict(baseRed)); process.exitCode = 1; problems.push('現行原始碼本身就紅,突變的紅燈無法歸因') }
+    if (!same(base.checks.map((c) => c.id).sort(), CHECK_IDS)) throw new InstrumentError('量到的格與 CHECK_IDS 不一致')
+    if (!SELFTEST && !baseRed.length) console.log(`\n✓ 批次操作列收合:${base.checks.length} 格全部符合`)
+  }
+  const onMutant = (result, m) => {
+    const red = redIds(result.checks)
+    const want = CHECK_IDS.filter(m.redWhen)
+    for (const id of red) covered.add(id)
+    if (same(red, want)) console.log(`  → 突變 ${m.id}(${m.what})剛好紅了該紅的 ${want.length} 格:${want.join(' / ')}`)
+    else { report(result); problems.push(`${m.id}:多紅 ${red.filter((x) => !want.includes(x)).join(', ') || '無'};該紅沒紅 ${want.filter((x) => !red.includes(x)).join(', ') || '無'}`) }
+  }
+  await runLanes({
+    items: SELFTEST ? [null, ...MUTANTS] : [null], // null = 現行原始碼(基準)
+    lanes: LANES,
+    ...lanes,
+    run: async (m, { page }) => {
+      if (!m) return runVariant(page, SELFTEST ? '現行原始碼(selftest 基準,必須全綠)' : `原始碼 = ${SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT}`, null)
+      try { return await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply)) }
+      catch (error) { if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`; throw error }
+    },
+    onResult: (result, m) => (m ? onMutant(result, m) : onBase(result)),
+  })
+  if (SELFTEST) {
     const uncovered = CHECK_IDS.filter((id) => !covered.has(id))
     if (uncovered.length) problems.push(`${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) { console.log('\n✗ selftest:量具不可信 ——'); for (const p of problems) console.log(`  - ${p}`); process.exitCode = 1 }
@@ -632,4 +631,4 @@ try {
   if (!(error instanceof InstrumentError)) throw error
   console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
   process.exitCode = 1
-} finally { await Promise.all(browsers.map((b) => b.close())) }
+}

@@ -178,9 +178,14 @@ await section('A2', '放在 Storybook 外殼裡', async () => {
   const { page } = first
   await page.goto(`${site}/?path=/story/${encodeURIComponent(FLOW)}`)
   const inner = await (await page.waitForSelector('#storybook-preview-iframe', { timeout: 60000 })).contentFrame()
-  await ready(inner); const at = await calibrate(page)
-  const box = await page.evaluate(() => { const r = document.querySelector('#storybook-preview-iframe').getBoundingClientRect(); return [r.left, r.top] })
-  detail.storybook = await overCanvas(page, inner, { x: at.dx + box[0], y: at.dy + box[1] }, 'Storybook 外殼裡', 3, 2)
+  await ready(inner)
+  // 面板預設收著時,視窗中央落在內嵌頁裡,外殼收不到事件;從裡面那一頁量位置
+  const outer = await page.evaluate(() => { const r = document.querySelector('#storybook-preview-iframe').getBoundingClientRect(); return [screenX, screenY, outerWidth, outerHeight, innerWidth, innerHeight, r.left, r.top, r.width, r.height] })
+  await inner.evaluate(() => { window.__at = null; addEventListener('mousemove', (e) => { window.__at = [e.screenX - e.clientX, e.screenY - e.clientY] }, true) })
+  let at = null
+  for (const step of [0, 9, -9, 17]) { await osMouse.move(outer[0] + outer[6] + outer[8] / 2 + step, outer[1] + outer[3] - outer[5] + outer[7] + outer[9] / 2 + step); for (let i = 0; i < 10 && !at; i++) { await sleep(80); at = await inner.evaluate(() => window.__at) } if (at) break }
+  if (!at) throw new Error('游標進不了內嵌頁')
+  detail.storybook = await overCanvas(page, inner, { x: at[0], y: at[1] }, 'Storybook 外殼裡', 3, 2)
   await page.screenshot({ path: join(OUT, 'canvas-storybook.png') })
 })
 await section('A3', '放在別的網站的內嵌頁裡', async () => {

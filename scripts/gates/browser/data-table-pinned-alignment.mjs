@@ -9,7 +9,7 @@
  *   綠: 釘選欄與中央區由同一個捲動盒一起捲(瀏覽器在同一幀位移),或由任何機制做到每一幀都對齊
  *   另保證(2026-12-25): 右側釘選面板的右緣落在半個裝置像素時,面板跟捲動盒的裁切之間不露出底下捲過去的中央區(露出的點 = 0;1 倍與 1.25 倍)
  *   紅: 表頭或表身的右面板外側看得到中央區的任何一點
- *   綠: 兩種倍率、每一種寬度都 0 點;同一頁把面板的 `right` 改回整數、拿掉外側那 1px 底(對照組)每種倍率都要看得到(量不到 = 儀器失效)
+ *   綠: 兩種倍率、每一種寬度都 0 點;同一頁把面板的 `right` 改回整數(對照組)每種倍率都要看得到(量不到 = 儀器失效)
  *   現況(2026-12-13 BL-011 第 2 步落地後):CI 對分支斷言 0(`--assert-zero=branch`,三種手勢);main 只量不判(三容器結構下本來就會錯位,
  *       留作「儀器看得到錯位」的動態對照)。只量不判的那一份仍會紅的只有儀器失效(對照組不成立、手勢沒捲動、可量的幀不夠)。
  *
@@ -273,7 +273,7 @@ try {
 // 右緣(檔頭「另保證」):中央區的格整片塗桃紅,右面板左緣內 3 點起到捲動盒右緣外 2 點之間不該有桃紅。面板右緣要真的落過半個裝置像素才算量到
 const EDGE_SCALES = [1, 1.25], EDGE_WIDTHS = 8, EDGE_STORY = 'design-system-components-datatable-展示--row-actions'
 const EDGE_PAINT = ':is([data-datatable-panel="center"],[data-datatable-header-panel="center"]) :is([role="cell"],[role="gridcell"],[role="columnheader"]){background:rgb(255,0,255) !important;color:rgb(255,0,255) !important}'
-const EDGE_CONTROL = ':is([data-datatable-panel="right"],[data-datatable-header-panel="right"]){right:var(--table-vscroll-w,0px) !important;box-shadow:none !important}'
+const EDGE_CONTROL = ':is([data-datatable-panel="right"],[data-datatable-header-panel="right"]){right:var(--table-vscroll-w,0px) !important}'
 async function pinnedEdge(base, notFound, scale) {
   const scaled = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`, '--window-size=1200,900'] })
   try {

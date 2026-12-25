@@ -16,7 +16,3 @@ import { runGateSelftestMeta } from '../../../lib/gate-selftest-meta.mjs'
 // 夜間 meta-test 只需證明「量具會紅」:對照組只跑第 1 半(--selftest-half=1)(2026-12-06,BL-055 夜間第一次讀回 —— 現況 + 兩半對照組在 6 分上限被終止;PR 同一 commit 現況 238 秒、兩半 308 / 275 秒(run 47612195089))。
 // 其餘第 2 半在每次 PR 的 CI(.github/workflows/ci.yml verify-browser-agent 第 d 格 test:action-bar-toolbar-selftest-2)都會跑完;實測與預算依據見 harness-source-inventory.json 該 lane 的 memberTimeoutOverrides 與 nightly-impl 報告。
 runGateSelftestMeta('scripts/gates/browser/action-bar-toolbar-invariant.mjs', { selftestArgs: ['--selftest', '--selftest-half=1'] })
-
-// 同一族(一排動作放不下時收進「⋯」):bulk-action-bar-overflow-invariant。不需要 storybook(DS 原始碼 harness),只需要 Chromium ——
-// 所以掛在瀏覽器分道,不掛 PR 的 verify-static(那個 job 沒裝 Chromium)。出處:BL-633,批次操作列在 390 寬有 2–4 顆動作按不到。
-runGateSelftestMeta('scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs')
