@@ -2562,13 +2562,17 @@ jobs:
   verify-browser-cursor:
     # 「什麼時候畫焦點 / 浮層」的閘(docs 生命週期競態、虛擬游標、唯讀欄位焦點)與 Devmode addon 視覺驗證。
     # 2026-10-14 拆自 verify-browser-agent(待辦總帳 G10;疊在一起時貼到 15 分上限),上限沿用它的 15。
-    # 估約 13.5 分:docs 競態 + 虛擬游標 + Devmode 逐支計時合計 327–391 秒,唯讀欄位約 2.5 分,Devmode 的流程畫布(2026-12-22)再多 1.5–2 分。
-    # 第一輪讀回超過 13.5 分就把 devmode:test 搬到較空的 job。
+    # 2026-12-25 一格拆兩格(上限不調高):三支同時跑時 devmode:test 要 539–659 秒,整格 12.9 / 10.9 / 14.7 分,只差 19 秒就被取消;
+    # 流程畫布自己又同時開十幾個瀏覽器,跟別支搶 CPU 會把「頁面還沒打開」讀成「畫布沒有反應」。a = docs 競態、虛擬游標、唯讀欄位;b = Devmode。
     name: Verify browser(docs race + virtual cursor + devmode)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-cursor')
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2596,22 +2600,30 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      - name: Docs race, virtual cursor and Devmode gates (browser)
+      - name: Install Chromium + pinned CJK font
         run: |
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
+
+      - name: Docs race and virtual cursor gates (browser)
+        if: matrix.part == 'a'
+        run: |
           # Storybook docs 生命週期競態(2026-09-10 user:「剛進 storybook 時,點進範例裡,很常會出現此時不應該出現的選單在左上角」):
           # Docs 頁載入中點進 story,不得留下殭屍 docs 與飄在左上角的浮層。根因與量法在閘檔頭;先跑對照組(守衛關掉必須重現)。
           node scripts/gates/browser/storybook-docs-race-invariant.mjs --selftest
           node scripts/gates/browser/storybook-docs-race-invariant.mjs
           # 標記以上依序跑(準備,或量每一格畫面 / 每一段時間、同機並行會改變它量的東西);以下互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
-          # ci-parallel: 3
+          # ci-parallel: 2
           # 虛擬游標的框只在鍵盤模態下畫(user 2026-09-08 抓到滑鼠點開 Select 就出現鍵盤焦點框);各段在閘檔頭。
           # 對照組(--selftest)按預算放在 verify-browser-control-groups。
           npm run test:virtual-cursor-modality
           # 唯讀欄位滑鼠點不變、鍵盤進來才出 1px 主色邊框(2026-11-11 user「確認 polaris真的就是這樣的話那就照你建議」;focus-canonical.md 規則二)。
           # 別名一次跑判定與兩種破法;同屬「什麼時候畫焦點」,所以放這個 job。
           npm run test:readonly-focus-pointer
+
+      - name: Devmode gate (browser)
+        if: matrix.part == 'b'
+        run: |
           # DS Devmode addon 的定位層 / 紅線 / 標籤 / 兄弟距離與流程畫布,合計本機 95 秒;案例清單在腳本檔頭。
           npm run devmode:test
 

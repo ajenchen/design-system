@@ -126,8 +126,9 @@ else {
 }
 console.log(`Storybook:${BASE}${staticServer ? '(本次自起的靜態站,來源 storybook-static)' : '(外部指定)'}`)
 const OUT_DIR = 'tmp'
-// 每一步「等某個東西出現」的上限 —— 只是等不到的上限,不是「已經好了」的代理;成功一律由那個東西真的出現決定
-const STEP_TIMEOUT_MS = 20_000
+// 每一步「等某個東西出現」的上限 —— 只是等不到的上限,不是「已經好了」的代理;成功一律由那個東西真的出現決定。
+// 流程畫布的案例同時開十幾個瀏覽器,機器忙時光是把頁面打開就要 23–30 秒(4 核同開 22 個實測),20 秒會把慢讀成沒有。
+const STEP_TIMEOUT_MS = 60_000
 // 工具列開關(manager.tsx 的 ToggleButton:role=switch、aria-label 固定、狀態在 aria-checked)。
 // 2026-11-25 升 Storybook 10 前是 IconButton 的 title 文字(Enable / Disable …)—— 文字是狀態的代理,
 // 現在直接量開關本身的狀態(M37)。
@@ -600,7 +601,10 @@ async function withFlow(origin, run, prepare) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
     await prepare?.(page)
     await page.goto(`${origin}/?path=/story/${encodeURIComponent(FLOW_STORY)}`)
-    return await run(page, page.frameLocator('#storybook-preview-iframe'))
+    const canvas = page.frameLocator('#storybook-preview-iframe')
+    // 畫布還沒打開 = 沒量到,不能算成畫布沒有反應。
+    await instrumentStep('流程畫布沒有打開', canvas.locator('.uf-world').waitFor({ timeout: STEP_TIMEOUT_MS }))
+    return await run(page, canvas)
   } finally {
     await browser.close()
   }
