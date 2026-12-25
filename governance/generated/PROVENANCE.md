@@ -27,9 +27,9 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:f8723606ff61ca533e956b07d26ca69ce36f71be15bd0f16882e6060e4c7a320` |
 | canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:8a66fe2cda141acb8a7d3520a94dae71dccceaaa36430dbead793659d7c87527` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:a1489ee07f8c82e8cdd231b435d0bcc2959eed1e90618f1c0e0bf0b2dd69d8f4` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:dd560cedf2d0759e88393051cdeb89b3011e5e5b294307ab8ee643bda7b5aa18` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:ccaba0fd8d2c076e7a2df6a326b41ed49d59b33402277d2b9b3f6d44c39cd282` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:96b384085e7740da95c93cc3c9be8241c6131599594aeef05e9d604e2bb2a926` |
-| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:93647efe87e9cad19c26cec74f630a321ce353105578bf8996df76aa256ddcea` |
+| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:1af17693c3015e6875c9fb80b8335d36a678a0dd49387015991f1c55820012dd` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
 | claude-instruction-adapter | `packages/design-system/ds-canonical/adapters/claude-root-instructions.md` | `sha256:8906aba8d521ad93dbb96a555e6aa4b1f5422bec91cdf52ab320209582b1e126` |
 | claude-managed-plugin-manifest | `.claude-plugin/plugin.json` | `sha256:eb676342b6c049ae51d3647581fb41145aaed7437568a7b0d2763f4a690ba067` |

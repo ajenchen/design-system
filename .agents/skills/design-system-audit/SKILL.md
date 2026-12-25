@@ -43,7 +43,7 @@ Purpose: catch every bug class this project has shipped historically PLUS struct
 
 ## The audit dimensions(Groups A–Q,full list per below;count 以本表為準,下游寫死的數字由 `sync-governance-counters.mjs --check` 比對)
 
-怎麼分給代理:先跑 `node scripts/tools/dispatch-audit-dims.mjs --summary`。它列為 heavy 的,彼此獨立、又各要讀大量檔案的才各派一個代理(從批次裡抽出來);其餘照它印的批次併著跑。第 1、5、15 維要讀內容判的部分併在第 6、9 維一起讀(那兩列有寫),不另派代理。
+怎麼分給代理:先跑 `node scripts/tools/dispatch-audit-dims.mjs --summary`。它列為 heavy 的怎麼派,照 Group Q 表後那一段(各派一個的從批次裡抽出來);其餘照它印的批次併著跑。第 1、5、15 維要讀內容判的部分併在第 6、9 維一起讀(那兩列有寫),不另派代理。
 
 每列寫抓什麼、誰判。程式或 hook 判得到的,讀同一個 commit 的 PR CI 結果,不另寫搜尋重做(讀法見 [audit-prompts.md](references/audit-prompts.md) 開頭);要讀內容判的,該檔有同編號那一段就照那一段,沒有就照這一列。
 
@@ -282,7 +282,7 @@ User verbatim 2026-05-15:
 
 ### NO-SKIP(原 2026-05-15)
 - Sub-agent prompt 禁含「SKIP / too heavy / DEFERRED per instruction / 跳過 dim」keyword
-- 每 dim 必跑,heavy dim(清單見上方 Group Q 表後的「Heavy dim」段)彼此獨立、又各要讀大量檔案的才各派一個 sub-agent
+- 每 dim 必跑;heavy dim 有哪幾維、怎麼派,見上方 Group Q 表後的「Heavy dim」段
 - Context 不夠 → 拆 2-stage(per-component scan → cross-component synthesis)
 
 ### NO-SAMPLE(2026-05-15 補強 + 2026-05-17 P0 升級嚴格 no escape clause)
