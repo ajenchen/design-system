@@ -7,6 +7,9 @@
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「反向那一側只留已經掛著的列、不新掛」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「上一筆捲動處理完(含那一次重畫)之後安靜滿 150ms 才算停住」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#快滾時分批補列 「改成一次只補 4 列」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#快滾時分批補列 「視窗移動了一個視窗高以上時」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#快滾時分批補列 「整窗重畫的時間裡移動不到 0.7 個視窗高就退出」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#快滾時分批補列 「每一次移動不到一個視窗高的(追得上)不進入;拖直捲軸也不進入」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#快滾時分批補列 「位置滿 60ms 沒變就把看得到的補滿」
  * @gate-contract
  *   保證: DataTable「捲得比重畫快」的判定(components/DataTable/lib/scroll-outrun.ts `nextScrollOutrun`)照序列走:
