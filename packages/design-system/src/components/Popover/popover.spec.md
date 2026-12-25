@@ -22,7 +22,7 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 
 **Layout Family**：非上述 family — composite / multi-section（多區塊組合，自 own layout）。
 
-**視覺對齊 Dialog**：外殼 token 與 Dialog 完全一致（`bg-surface-raised` / `border-border` / `rounded-lg` / `elevation-200`）。差別兩點:(1) Popover 是 non-modal 輕量浮層,不阻斷背景;(2) **layout-space 鎖 `md`** — header / footer padding 不隨頁面放大;**ui-size 不鎖、跟觸發點那一區** — 內部控件跟觸發點同一檔(user「浮層密度:跟按鈕」,`tokens/density/density.spec.md`「浮層跟觸發點」、`lib/overlay-density.tsx`)。
+**視覺對齊 Dialog**：外殼 token 與 Dialog 完全一致（`bg-surface-raised` / `border-border` / `rounded-lg` / `elevation-200`，陰影自己一層，見 `tokens/elevation/elevation.spec.md`「浮層共用樣式」）。差別兩點:(1) Popover 是 non-modal 輕量浮層,不阻斷背景;(2) **layout-space 鎖 `md`** — header / footer padding 不隨頁面放大;**ui-size 不鎖、跟觸發點那一區** — 內部控件跟觸發點同一檔(user「浮層密度:跟按鈕」,`tokens/density/density.spec.md`「浮層跟觸發點」、`lib/overlay-density.tsx`)。
 
 **Content size canonical**:Popover 內欄位(Input / Select / Checkbox)與 footer 按鈕用哪一檔 size,只住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Size canonical」表的 Popover 列(本檔不重述檔位);那一檔的實際高度跟觸發點那一區的 ui-size 走(上一段)。`PopoverBody` / `PopoverFooter` 裡沒寫 size 的會自動拿到那一檔、明寫的優先(2026-12-18;機制與邊界只住同檔「沒寫 size 時由區域給」)。其餘細節:
 - Chrome corner buttons(close X / refresh / dismiss)→ `patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」(sm native + v5 trick)

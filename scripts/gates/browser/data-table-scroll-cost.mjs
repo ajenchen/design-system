@@ -58,9 +58,10 @@
  *        S0g:旁邊開著提示泡泡、名片、AI 決策卡或有收起的 AI 入口鈕時,滑鼠停在它的陰影底下滾一格(決策卡 1.5 倍,其餘 1 倍),有任何一筆回主執行緒 → 紅;浮層沒開、停的地方不在陰影底下、滾了沒動 = 儀器失效(紅);
  *        對照組(陰影畫回本體上)任一個量不到 = 紅,--selftest 車道也紅。
  *        S0h:放不下的分頁列、標籤列(各有箭頭、⌄ 兩種)、⌄ 面板開著的分頁列與檔案檢視的縮圖列橫向滾 2 次,有任何一筆回主執行緒 → 紅;滾了沒動 = 儀器失效(紅);
- *        對照組(捲動區、箭頭各自拿掉那一層,面板的陰影畫回本體)任一個量不到 = 紅,--selftest 車道也紅。
+ *        對照組(每一格拿掉捲動區那一層、分頁列拿掉箭頭那一層、面板的陰影畫回本體)任一個量不到 = 紅,--selftest 車道也紅。
  *        S0i:日期時間面板(單日與範圍)裡滾 2 次,有任何一筆回主執行緒 → 紅;沒有捲得動的區塊、滾了沒動 = 儀器失效(紅);
  *        對照組(外框照圓角裁切)任一個量不到 = 紅,--selftest 車道也紅。
+ *        S0j:彈出面板、選單欄位的清單、日期面板開著停穩時,陰影不是剛好一份 → 紅;對照組(用 style 再傳一份)量不到 = 紅。
  *        S7:一列一列捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        對照組(每一步改骨架底的高度)量不到超標 = 紅,--selftest 車道也紅。
  *        一次滾 6,000px,任何一張截圖的表身有一整帶(40px)露出底色 → 紅;沒捲到、沒有截圖 = 儀器失效(紅);
@@ -385,7 +386,7 @@ const ROW_STORIES = [
 ]
 const ROW_CONTROLS = [
   ['捲動區沒有自己的層(horizontal-overflow.tsx `fadeMaskStyle`)', '[data-overflow-scroller]{will-change:auto !important}', () => true],
-  ['箭頭沒有自己的層(horizontal-overflow.tsx `OverflowScrollArrow`)', '[data-overflow-arrow][data-overflow-arrow]{will-change:auto !important}', (name) => name.includes('箭頭')],
+  ['箭頭沒有自己的層(horizontal-overflow.tsx `OverflowScrollArrow`)', '[data-overflow-arrow][data-overflow-arrow]{will-change:auto !important}', (name) => name === '分頁列(箭頭)'], // 標籤列、縮圖列的箭頭併進去也是 0 次,不能當對照組
   ['面板的陰影畫回本體上(popover.tsx、styles/base.css `elevation-200-apart`)', '[data-radix-popper-content-wrapper] > .elevation-200-apart{box-shadow:var(--elevation-200) !important}[data-radix-popper-content-wrapper] > .elevation-200-apart::before{display:none !important}', (name) => name.includes('面板開著')],
 ]
 const rowScrollStart = async (page, browser, selector) => {
@@ -409,6 +410,10 @@ const rowScrollStart = async (page, browser, selector) => {
   } finally { await cdp.detach().catch(() => {}) }
 }
 
+// ── S0j 陰影自己一層的浮層,陰影只有一份(2026-12-25,BL-907)──
+// 外殼是同一個 PopoverContent;用 style 再傳一份陰影會跟自己一層的那份疊在一起、變深(SelectMenu 這樣疊過)
+const SHADOW_BODY = '[data-radix-popper-content-wrapper] > [data-state]'
+const SHADOW_STORIES = [['彈出面板', 'design-system-components-popover-展示--open-snapshot'], ['選單欄位的清單', 'design-system-components-select-展示--loading-first-open'], ['日期面板', 'design-system-components-datepicker-展示--range-popover-open']]
 // ── S0i 外框不裁圓角的浮層開始捲(2026-12-25,BL-907)──
 // 內容全由元件自己畫、碰不到四個角的浮層,外框不裁圓角就不用等;對照組把裁切加回去。視窗開矮,讓內容捲得動。
 const FRAME_STORIES = [
@@ -1400,6 +1405,28 @@ try {
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailures.push('S0i'); console.log(`✗ ${error.message}`)
+    } finally { await shell.close() }
+  }
+  // S0j:陰影自己一層的浮層,停穩時陰影只有一份
+  {
+    const shell = await launchBrowser()
+    try {
+      for (const [name, story] of SHADOW_STORIES) {
+        const page = await shell.newPage()
+        await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { waitFor: SHADOW_BODY, settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
+        const count = () => page.evaluate((q) => { const e = document.querySelector(q), b = getComputedStyle(e, '::before'); return (getComputedStyle(e).boxShadow !== 'none') + (b.content !== 'none' && b.boxShadow !== 'none' && b.visibility !== 'hidden') }, SHADOW_BODY)
+        const n = await count()
+        if (n !== 1) failed++
+        console.log(`${n === 1 ? '✓' : '✗'} S0j ${name}開著、停穩時陰影 ${n} 份(要 1)${n > 1 ? ';外殼已經有 elevation-200-apart,別再用 style 傳一份陰影' : ''}`)
+        await page.evaluate((q) => { document.querySelector(q).style.boxShadow = 'var(--elevation-200)' }, SHADOW_BODY)
+        const twice = await count()
+        if (twice !== 2) { failed++; controlBad++ }
+        console.log(`${twice === 2 ? '✓' : '✗'} S0j 對照組(${name}用 style 再傳一份):量到 ${twice} 份(要 2;量不到 = 這條的綠燈不構成證據)`)
+        await page.close()
+      }
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrumentFailures.push('S0j'); console.log(`✗ ${error.message}`)
     } finally { await shell.close() }
   }
   if (!dndMeasured) instrument(STORIES.join('、'), ':R7 每一則都沒量到拖曳容器 —— 找不到可拖曳的列或把手沒出現,不是「不適用」')
