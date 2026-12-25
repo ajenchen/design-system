@@ -125,8 +125,8 @@ export const panelStyles = `
   & .props {align-items:baseline}
   & .key {color:var(--sub)}
   & .note {color:var(--sub);font-size:12px}
-  /* Sentences to read, unlike the short remarks beside a label. */
-  & .note:not(.fact *), & .help {font-size:14px;line-height:21px;text-wrap:pretty}
+  /* Paragraphs to read. Not the short remarks beside a label, nor the hint while nothing is selected. */
+  & .note:not(.fact *, .empty *), & .help {font-size:14px;line-height:21px;text-wrap:pretty}
   & .val {padding:4px 0;display:flex;align-items:center;flex-wrap:wrap;gap:3px 7px}
   & .val code {font-weight:550}
   & .inherit {font-size:11px;color:var(--sub)}
