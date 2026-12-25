@@ -935,6 +935,7 @@
           "scripts/gates/browser/overlay-density-lock-invariant.mjs",
           "scripts/gates/browser/overlay-height-ssot-invariant.mjs",
           "scripts/gates/browser/overlay-placement-ssot-invariant.mjs",
+          "scripts/gates/browser/scroll-area-scrollbar-invariant.mjs",
           "scripts/gates/browser/sortable-list-invariant.mjs",
           "scripts/gates/static/agent-panel-dismissable-layer-invariant.mjs",
           "scripts/gates/static/anatomy-chip-palette-invariant.mjs",
