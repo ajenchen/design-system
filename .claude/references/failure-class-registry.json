@@ -612,7 +612,7 @@
     "when": "requested",
     "source": {
      "file": "packages/design-system/ds-canonical/skills/ui-flow/SKILL.md",
-     "quote": "把已完成的互動原型整理成一則可操作、可檢閱的 Storybook 流程。"
+     "quote": "把已完成的互動原型整理成可操作、可檢閱的 Storybook 流程。"
     }
    },
    "retire": "原型已能直接呈現並驗證完整操作流程時退場"
