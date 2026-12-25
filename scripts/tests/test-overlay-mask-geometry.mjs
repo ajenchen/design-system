@@ -11,6 +11,7 @@
  *             洞裡透明、洞外不透明;單一圓洞 = 一層放射漸層、與探針 F 格同形(owner 實機亮的那一格);
  *             非圓洞的拼塊只「重疊」不「相接」(每塊的邊落在洞裡的地方都被另一塊往內蓋過 0.6px;相接的接縫在非整數 DPR 漏亮線,逐點 alpha 算不出來);
  *         (3) 命中區(`hitPath`,evenodd、弧線細分後逐點算)= 外框扣掉每個洞,而且逐字等於 0.1.0-beta.161 的一筆畫 clip-path(命中照舊);
+ *             整個落在另一個洞裡的洞不另外算(evenodd 會抵消,中間那塊又接到指標;2026-12-25);
  *         (4) 宿主那段讓出舞台 = 最多四條矩形,互不重疊、不碰舞台、面積 = 宿主 − 舞台;整條被常駐節點蓋住的那一條 = `covered`。
  *   紅: 對照組 —— 161 的產生器(本檔逐字留存的 `legacyKeyhole161`)與 159 的讓出寫法對同一組輸入的輸出必須被判壞;
  *       畫法的突變(拿掉最底一層、`subtract` 改 `add`、圓洞的 `intersect` 改 `add`、最底一層改 `intersect`、圓洞漸層顛倒)與命中區突變必須被逐點比對抓到、
@@ -376,6 +377,18 @@ test('逐點比對會紅:畫法與命中區的突變一定被抓到(對照組)',
   assert.deepEqual(mismatches(p.W, p.H, p.holes, { ...pill, paint: join(noCross) }), [], '拿掉一塊重疊用的矩形,逐點仍對(逐點量不到接縫)')
   assert.ok(seams(p.W, p.H, p.holes, { ...pill, paint: join(noCross) }).length > 0, '接縫突變沒被抓到:膠囊拿掉中央直條')
   assert.deepEqual(seams(p.W, p.H, p.holes, pill), [], '膠囊原樣沒有接縫')
+})
+
+test('整個落在別的洞裡的洞不另外算:命中區是 evenodd,洞疊洞會抵消(AI 入口鈕的標誌在鈕裡)', () => {
+  const logo = (x, y, half) => ({ x1: x - half, y1: y - half, x2: x + half, y2: y + half, radii: SQUARE })
+  const home = fab(1387, 847), dock = { x1: 1378, y1: 500, x2: 1406, y2: 528, radii: [14, 0, 0, 14] }
+  for (const [name, outer, inner] of [['在家的圓鈕', home, logo(1387, 847, 12)], ['貼邊的半圓鈕', dock, logo(1392, 514, 8)], ['圓鈕裡的圓', home, { ...logo(1387, 847, 18), radii: [18, 18, 18, 18] }], ['一模一樣的兩個', home, home]]) {
+    assert.deepEqual(maskShape(1406, 900, [outer, inner]), maskShape(1406, 900, [outer]), name)
+    assert.deepEqual(maskShape(1406, 900, [inner, outer]), maskShape(1406, 900, [outer]), `${name}:順序反過來`)
+  }
+  // 角露在圓外的方塊、分開的兩個洞:照舊各算各的
+  assert.equal(maskClipGeometry(maskShape(1406, 900, [home, logo(1387, 847, 18)]).hitPath).holes.length, 2)
+  assert.equal(maskClipGeometry(maskShape(1406, 900, [home, dock]).hitPath).holes.length, 2)
 })
 
 test('沒有洞 / 外框沒有面積 / 洞在外框外 → plain;直角洞蓋住整個外框 → covered', () => {

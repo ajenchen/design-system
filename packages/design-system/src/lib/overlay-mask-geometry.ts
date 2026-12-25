@@ -164,13 +164,42 @@ function holePaint(holes: readonly MaskHole[]): MaskPaint {
   }
 }
 
+/** 點在不在洞裡(含邊;圓角外的角落不算) */
+function holeContains(h: MaskHole, x: number, y: number): boolean {
+  const e = 0.01
+  if (x < h.x1 - e || x > h.x2 + e || y < h.y1 - e || y > h.y2 + e) return false
+  const [tl, tr, br, bl] = h.radii
+  const outside = (r: number, cx: number, cy: number, corner: boolean) => corner && Math.hypot(x - cx, y - cy) > r + e
+  return !(outside(tl, h.x1 + tl, h.y1 + tl, x < h.x1 + tl && y < h.y1 + tl) || outside(tr, h.x2 - tr, h.y1 + tr, x > h.x2 - tr && y < h.y1 + tr)
+    || outside(br, h.x2 - br, h.y2 - br, x > h.x2 - br && y > h.y2 - br) || outside(bl, h.x1 + bl, h.y2 - bl, x < h.x1 + bl && y > h.y2 - bl))
+}
+
+/** 每個角的弧上五點(直角 = 角本身)。洞都是凸的,角都在另一個洞裡 → 整塊都在 */
+function cornerPoints(h: MaskHole): [number, number][] {
+  const [tl, tr, br, bl] = h.radii
+  const corners = [[tl, h.x1 + tl, h.y1 + tl, 180], [tr, h.x2 - tr, h.y1 + tr, 270], [br, h.x2 - br, h.y2 - br, 0], [bl, h.x1 + bl, h.y2 - bl, 90]]
+  return corners.flatMap(([r, cx, cy, from]) => [0, 22.5, 45, 67.5, 90].map((step): [number, number] => {
+    const a = ((from + step) * Math.PI) / 180
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)]
+  }))
+}
+
 /**
- * 一段遮罩(盒子 0, 0, width, height)替這些洞挖洞後的形狀。洞夾進外框;夾完沒有面積的略過。
+ * 整個落在另一個洞裡的洞拿掉:命中區是 evenodd,洞疊洞會互相抵消,中間那塊又接到指標
+ *(AI 入口鈕的標誌畫在按鈕底下、不是按鈕的子元素,標誌的洞在鈕的洞裡 → 點鈕正中央落在遮罩上)。一樣大的留第一個。
+ */
+function withoutInnerHoles(holes: readonly MaskHole[]): MaskHole[] {
+  const inside = (a: MaskHole, b: MaskHole) => cornerPoints(a).every(([x, y]) => holeContains(b, x, y))
+  return holes.filter((a, i) => !holes.some((b, j) => i !== j && inside(a, b) && (!inside(b, a) || j < i)))
+}
+
+/**
+ * 一段遮罩(盒子 0, 0, width, height)替這些洞挖洞後的形狀。洞夾進外框;夾完沒有面積的、整個落在別的洞裡的略過。
  * @returns 沒有洞(或外框沒有面積)→ `plain`;某個直角洞蓋住整個外框 → `covered`;其餘 → `holes`(畫法 + 命中區)。
  */
 export function maskShape(width: number, height: number, holes: readonly MaskHole[]): MaskShape {
   if (!(width > 0 && height > 0)) return { kind: 'plain' }
-  const clamped = holes.map((h) => clampHole(width, height, h)).filter((h): h is MaskHole => !!h)
+  const clamped = withoutInnerHoles(holes.map((h) => clampHole(width, height, h)).filter((h): h is MaskHole => !!h))
   if (clamped.length === 0) return { kind: 'plain' }
   if (clamped.some((h) => h.x1 <= 0 && h.y1 <= 0 && h.x2 >= width && h.y2 >= height && h.radii.every((r) => r === 0))) return { kind: 'covered' }
   return { kind: 'holes', hitPath: keyholePathData(width, height, clamped), paint: holePaint(clamped) }
