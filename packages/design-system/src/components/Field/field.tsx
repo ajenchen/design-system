@@ -3,6 +3,7 @@ import * as React from 'react'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { InfoTooltip } from '@/design-system/components/InfoTooltip/info-tooltip'
 import { cn } from '@/lib/utils'
+import { named } from '@/design-system/lib/named-component'
 import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { focusFromPointer } from '@/design-system/lib/pointer-focus-guard'
@@ -713,7 +714,7 @@ FieldLabel.displayName = 'FieldLabel'
  */
 export interface FieldLabelActionProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {}
 
-const FieldLabelAction = React.forwardRef<HTMLButtonElement, FieldLabelActionProps>(
+const FieldLabelAction = /* @__PURE__ */ named('FieldLabelAction', /* @__PURE__ */ React.forwardRef<HTMLButtonElement, FieldLabelActionProps>(
   ({ className, disabled: disabledProp, type, 'aria-describedby': describedBy, ...props }, ref) => {
     const ctx = useFieldContext()
     const disabled = Boolean(disabledProp) || (ctx?.disabled ?? false)
@@ -746,12 +747,11 @@ const FieldLabelAction = React.forwardRef<HTMLButtonElement, FieldLabelActionPro
       />
     )
   }
-)
-FieldLabelAction.displayName = 'FieldLabelAction'
+))
 
 // ── FieldDescription ────────────────────────────────────────────────────────
 
-const FieldDescription = React.forwardRef<
+const FieldDescription = /* @__PURE__ */ named('FieldDescription', /* @__PURE__ */ React.forwardRef<
   HTMLParagraphElement,
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, children, id: idProp, ...props }, ref) => {
@@ -777,8 +777,7 @@ const FieldDescription = React.forwardRef<
       {children}
     </p>
   )
-})
-FieldDescription.displayName = 'FieldDescription'
+}))
 
 // ── FieldError ──────────────────────────────────────────────────────────────
 
@@ -850,7 +849,7 @@ export interface FieldGroupProps extends React.HTMLAttributes<HTMLDivElement> {
 //
 // 範圍(2026-11-25,field.spec.md「閱讀情境」):最外層 FieldGroup 掛 `data-field-scope`、持有同組同高的登記;內層 FieldGroup 沿用外層的範圍。
 // 同組同高是內部機制,FieldGroup **不新增**公開的 size 參數(某一列要固定尺寸,照舊在那個 Field 上寫 size)。
-const FieldGroup = React.forwardRef<HTMLDivElement, FieldGroupProps>(
+const FieldGroup = /* @__PURE__ */ named('FieldGroup', /* @__PURE__ */ React.forwardRef<HTMLDivElement, FieldGroupProps>(
   ({ className, labelWidth, orientation: orientationProp, style, ...props }, ref) => {
     const parent = React.useContext(FieldGroupContext)
     const outerOrientation = React.useContext(FieldGroupOrientationContext)
@@ -911,8 +910,7 @@ const FieldGroup = React.forwardRef<HTMLDivElement, FieldGroupProps>(
       </FieldGroupContext.Provider>
     )
   }
-)
-FieldGroup.displayName = 'FieldGroup'
+))
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs
