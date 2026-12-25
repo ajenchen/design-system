@@ -13,7 +13,7 @@
  *   紅: 任一列不符 → exit 1;`--selftest` 每個突變剛好紅它該紅的列(見 MUTANTS)。
  *   綠: 每一列都是先記起點、真的送滾輪,再等版面靜止才讀;情境沒造出來(背景本來就不能捲、浮層沒開)= 儀器失效,不算過。
  * 原始碼段(lib/ds-source-rows.mjs),不需要 storybook 建置。`--root=<樹>` 量別棵樹(前後對照、範圍內最新依賴)。
- * 用法:node scripts/gates/browser/modal-scroll-lock-invariant.mjs [--root=<dir>] [--part=page|coexist|close] [--selftest](三組互不相關,CI 同時跑)
+ * 用法:node scripts/gates/browser/modal-scroll-lock-invariant.mjs [--root=<dir>] [--part=free|page|coexist|close] [--selftest](四組互不相關,CI 同時跑)
  */
 import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
@@ -127,10 +127,10 @@ const blockingWheel = async (page, at) => {
 }
 
 const KINDS = ['dialog', 'sheet', 'viewer']
-const FREE = { page: [...KINDS, 'boxed'], coexist: ['coexist', 'coexistPlain', 'narrow'] }
+const FREE = [...KINDS, 'boxed', 'coexist', 'coexistPlain', 'narrow']
 const ROWS = [
-  ...Object.entries(FREE).flatMap(([group, kinds]) => kinds.map((k) => ({ id: `free-${k}`, group, show: k, what: '開著、滑鼠在框裡時,整頁與滑鼠底下(含被蓋住的)沒有會攔的滾輪監聽', run: async (ctx) => { await open(ctx); const f = await blockingWheel(ctx.page, await hoverIn(ctx, '#dlg')); return [!f.length, f.join('、') || '0 支'] } }))),
-  ...[['menu', '選單'], ['panel', '彈出面板']].map(([k, name]) => ({ id: `known-${k}`, group: 'page', show: k, control: true, what: `例外:${name}設成 modal,document 上還有會攔的滾輪監聽`, run: async (ctx) => {
+  ...FREE.map((k) => ({ id: `free-${k}`, group: 'free', show: k, what: '開著、滑鼠在框裡時,整頁與滑鼠底下(含被蓋住的)沒有會攔的滾輪監聽', run: async (ctx) => { await open(ctx); const f = await blockingWheel(ctx.page, await hoverIn(ctx, '#dlg')); return [!f.length, f.join('、') || '0 支'] } })),
+  ...[['menu', '選單'], ['panel', '彈出面板']].map(([k, name]) => ({ id: `known-${k}`, group: 'free', show: k, control: true, what: `例外:${name}設成 modal,document 上還有會攔的滾輪監聽`, run: async (ctx) => {
     if (!(await ctx.page.locator('[data-radix-popper-content-wrapper]').count())) throw new InstrumentError(`${name}沒有打開`)
     const f = await blockingWheel(ctx.page); return [f.join() === 'document', f.join('、') || '0 支:上游拿掉了,把例外與規格一起刪']
   } })),
@@ -202,7 +202,7 @@ const ROWS = [
     return [seen.every(([, ok]) => ok), seen.map(([label, , at]) => `${label} ${at}`).join('、')]
   } },
   { id: 'stage-grow', group: 'coexist', show: 'innerStage', what: '傳了 portalContainer、容器在頁面自己的捲動區裡:打開後頁面才變長,對話框捲到底不帶動頁面', run: async (ctx) => {
-    await open(ctx, 'body', 0); await ctx.page.evaluate(() => window.__grow(3000)); await ctx.d.settle(); const { x, y } = await ctx.page.locator('#stage-scroll').boundingBox(); await wheelAt(ctx, x + 6, y + 220, 300, 2); const z = await read(ctx.page)
+    await open(ctx, 'body', 0); await ctx.page.evaluate(() => window.__grow(3000)); await ctx.d.settle(); const { x, y } = await ctx.page.locator('#stage-scroll').boundingBox(); await wheelAt(ctx, x + 6, y + 220, 600); const z = await read(ctx.page)
     return [z.stage === 0 && z.y === 0 && (await blockingWheel(ctx.page)).includes('document'), `頁面 ${z.stage}`]
   } },
   { id: 'coexist-nested', group: 'coexist', show: 'inner', what: '並存對話框裡再開一個對話框:只捲上層;關上層後背景還鎖著、常駐區捲得動', run: async (ctx) => {
@@ -217,7 +217,7 @@ const ROWS = [
     const swipe = async (x, y, by) => { const send = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at === undefined ? [] : [{ x, y: at }] }); await send('touchStart', y); for (let i = 1; i <= 8; i++) { await send('touchMove', y + (by * i) / 8); await page.waitForTimeout(16) } await send('touchEnd'); await page.waitForTimeout(250); await d.settle() } // 固定等待:手指放開後的滑行先過瀏覽器端
     try {
       await open(ctx, 'body', 0); await page.evaluate(() => window.__grow(3000)); await d.settle(); const { x, y } = await page.locator('#stage-scroll').boundingBox(); await swipe(x + 6, y + 200, -150); const m = await read(page)
-      const at = await middle(page, '#aside-list'); await swipe(at[0], at[1] + 50, -100); const b = await read(page); await page.evaluate(() => { const e = document.getElementById('aside-list'); e.scrollTop = e.scrollHeight }); await swipe(at[0], at[1] + 50, -100); const z = await read(page)
+      const at = await middle(page, '#aside-list'); await swipe(at[0], at[1] + 50, -100); const b = await read(page); await page.evaluate(() => { const e = document.getElementById('aside-list'); e.scrollTop = e.scrollHeight }); await d.settle(); await page.waitForTimeout(120); for (let i = 0; i < 3; i++) await swipe(at[0], at[1] + 50, -100); const z = await read(page) // 固定等待:合成器先收到新的捲動位置;多滑幾下,第一下可能還在用掉最後不到 1px
       return [m.stage === 0 && z.stage === 0 && z.y === 0 && b.aside > 0, `遮罩上滑 ${m.stage}、常駐區滑到 ${b.aside}、到底再滑 ${z.stage}`]
     } finally { await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }); await page.evaluate(() => window.__unmock()); await cdp.detach() }
   } },
@@ -226,7 +226,7 @@ const ROWS = [
     return [b.stage > a.stage && z.y > a.y, `舞台 ${a.stage} → ${b.stage}、整頁 ${a.y} → ${z.y}`]
   } },
   { id: 'coexist-in-scroller', group: 'coexist', show: 'coexistInScroller', what: '並存、定位框在頁面內部的捲動區裡:照舊走會攔的那條,遮罩上滾不帶動那個捲動區', run: async (ctx) => {
-    const a = await open(ctx); const { x, y } = await ctx.page.locator('#stage-scroll').boundingBox(); await wheelAt(ctx, x + 6, y + 200, 300, 2); const z = await read(ctx.page); const f = await blockingWheel(ctx.page)
+    const a = await open(ctx); const { x, y } = await ctx.page.locator('#stage-scroll').boundingBox(); await wheelAt(ctx, x + 6, y + 200, 600); const z = await read(ctx.page); const f = await blockingWheel(ctx.page)
     return [z.stage === a.stage && z.y === a.y && f.includes('document'), `捲動區 ${a.stage} → ${z.stage}、背景 ${a.y} → ${z.y}、監聽在 ${f.join('、') || '沒有'}`]
   } },
   { id: 'on-coexist', group: 'coexist', show: 'over', what: '並存對話框開著(走會攔的那條),再開一個一般對話框:上層捲得動,背景不動', run: async (ctx) => {
@@ -250,15 +250,15 @@ const BG = (kind) => KINDS.map((k) => `bg-${k}-${kind}`)
 // 同一種弄壞法會紅到兩組的列(red 照組分),就各列一次:runSourceRows 只重跑同組的列
 const both = ({ red, ...m }) => Object.entries(red).map(([group, ids]) => ({ ...m, group, id: group === 'page' ? m.id : `${m.id}-${group}`, red: ids }))
 const MUTANTS = [
-  ...both({ id: 'radix-overlay', what: '遮罩改回 Radix 的(修前)', file: LIB, red: { page: FREE.page.map((k) => `free-${k}`), coexist: FREE.coexist.map((k) => `free-${k}`) }, apply: (s) => replaceOnce(s, /return free && \(known \|\| !modal\)/, 'return free && !document && (known || !modal)') }),
+  { id: 'radix-overlay', group: 'free', what: '遮罩改回 Radix 的(修前)', file: LIB, red: FREE.map((k) => `free-${k}`), apply: (s) => replaceOnce(s, /return free && \(known \|\| !modal\)/, 'return free && !document && (known || !modal)') },
   ...both({ id: 'body-only', what: '只鎖 body', file: LIB, red: { page: [...BG('html'), 'swap'], coexist: ['coexist-html'] }, apply: (s) => replaceOnce(s, /if \(cssLocks\+\+ === 0 && /, 'if (cssLocks++ < 0 && ') }),
   { id: 'read-late', what: '鎖上之後才讀 html 的樣式', file: LIB, red: ['read-early'], apply: (s) => replaceOnce(s, /=== 0 && rootScrolls\)/, '=== 0 && (getComputedStyle(root).overflowY, rootScrolls))') },
-  ...both({ id: 'no-body-lock', what: '不鎖 body', file: LIB, red: { page: [...BG('body'), 'layers-nested', 'layers-together', 'container'], coexist: ['coexist-list'] }, apply: (s) => replaceOnce(s, /<RemoveScrollBar \/>/, '<></>') }),
+  ...both({ id: 'no-body-lock', what: '不鎖 body', file: LIB, red: { page: [...BG('body'), 'layers-nested', 'layers-together', 'container'], coexist: ['coexist-body', 'coexist-list', 'coexist-grow', 'coexist-nested', 'coexist-touch'] }, apply: (s) => replaceOnce(s, /<RemoveScrollBar \/>/, '<></>') }),
   ...both({ id: 'no-restore', what: '關掉後 html 沒解鎖', file: LIB, red: { page: ['restore', 'layers-nested', 'layers-together', 'swap'], coexist: ['coexist-close'] }, apply: (s) => replaceOnce(s, /root\.removeAttribute\("data-modal-scroll-lock"\)/, 'void 0') }),
   { id: 'ignore-under', group: 'coexist', what: '不看底下有沒有別的鎖', file: LIB, red: ['on-coexist'], apply: (s) => replaceOnce(s, /> cssLocks$/m, '> Infinity') },
-  { id: 'ignore-scroller', group: 'coexist', what: '不看在不在頁面內部的捲動區裡', file: LIB, red: ['coexist-in-scroller'], apply: (s) => replaceOnce(s, / && !within\?\.\(\)\.some\(\(el\) => el && insideScroller\(el\)\)/, '') },
-  { id: 'no-kept-guard', group: 'coexist', what: '常駐區外面的捲動區不守', file: LIB, red: ['coexist-narrow'], apply: (s) => replaceOnce(s, /^    arm\(\)$/m, '    void arm') },
-  { id: 'guard-on-scroller', group: 'coexist', what: '監聽掛在常駐區外面的捲動區上', file: LIB, red: ['free-narrow'], apply: (s) => replaceOnce(s, /keepRef\.current\(\)\.filter\(\(el\): el is HTMLElement => insideScroller\(el\.parentElement\)\)/, 'keepRef.current().map((el) => el.closest("#shell") as HTMLElement)') },
+  { id: 'ignore-scroller', group: 'coexist', what: '不看在不在頁面內部的捲動區裡', file: LIB, red: ['stage-grow', 'coexist-in-scroller'], apply: (s) => replaceOnce(s, / && !within\?\.\(\)\.some\(\(el\) => el && insideScroller\(el\)\)/, '') },
+  { id: 'no-kept-guard', group: 'coexist', what: '常駐區外面的捲動區不守', file: LIB, red: ['coexist-narrow', 'coexist-grow', 'coexist-nested', 'coexist-touch'], apply: (s) => replaceOnce(s, /^    arm\(\)$/m, '    void arm') },
+  { id: 'guard-on-scroller', group: 'free', what: '監聽掛在常駐區外面的捲動區上', file: LIB, red: ['free-coexist', 'free-coexistPlain', 'free-narrow'], apply: (s) => replaceOnce(s, /keepRef\.current\(\)\.filter\(\(el\): el is HTMLElement => insideScroller\(el\.parentElement\)\)/, 'keepRef.current().map((el) => el.closest("#shell") as HTMLElement)') },
   { id: 'live-overflow', group: 'coexist', what: '只看打開那一刻有沒有東西可捲', file: LIB, red: ['coexist-grow', 'stage-grow', 'coexist-nested', 'coexist-touch'], apply: (s) => replaceOnce(s, /if \(\/auto\|scroll\/\.test\(overflowX \+ overflowY\)\) return true/, 'if (/auto|scroll/.test(overflowX + overflowY) && (cur.scrollHeight > cur.clientHeight || cur.scrollWidth > cur.clientWidth)) return true') },
   { id: 'inert-mask', group: 'coexist', what: '並存遮罩不進保留集合(被標成 inert)', file: 'components/Dialog/dialog.tsx', red: ['coexist-grow', 'coexist-nested', 'coexist-touch'], apply: (s) => replaceOnce(s, /\[contentEl, maskRef\.current, \.\.\.persistentElements\(\)\]/, '[contentEl, ...persistentElements()]') },
   { id: 'no-touch-guard', group: 'coexist', what: '常駐區只擋滾輪不擋手指', file: LIB, red: ['coexist-touch'], apply: (s) => replaceOnce(s, /el\.addEventListener\("touchmove", touch, \{ passive: false \}\)/, 'void 0') },
