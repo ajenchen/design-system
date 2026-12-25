@@ -93,7 +93,7 @@ const WRAPPED = [
   ['FileItem', 'components-fileitem-展示--upload-manager-surface', ITEM_DESC],
   ['Empty', 'components-empty-展示--search-no-results', '[data-empty] > *'],
   ['Field', 'components-field-展示--form-validation', '[data-field-slot="description"]'],
-  ['InlineEdit', 'components-inlineedit-展示--metadata-fields', '[data-empty="false"]:not(:has(.truncate)), [data-empty="false"]:not(:has(.truncate)) > span'],
+  ['InlineEdit', 'components-calendar-設計規格--detail-open', '[data-empty="false"]:not(:has(.truncate)), [data-empty="false"]:not(:has(.truncate)) > span'],
   ['Coachmark', 'components-coachmark-展示--long-content', '[data-coachmark-content] :is(h3, p)'],
 ]
 const WRAP = [{ lines: 4, over: 0, pageGrew: 0 }]
