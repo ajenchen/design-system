@@ -8,7 +8,7 @@ import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { overlayIndicatorMotion } from '@/design-system/tokens/motion/overlay-motion'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
-import { readonlyTabStopProps, ReadonlyFormValue, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, nakedCellRowModeAlign, nakedCellTagAreaInsetView, nakedCellTagAreaInsetEdit, fieldDisplayTextClass, fieldTagInsetX, type FieldClearFocusOwner } from '@/design-system/components/Field/field-wrapper'
+import { readonlyTabStopProps, readonlyFieldAria, type ReadonlyFieldAria, ReadonlyFormValue, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, nakedCellRowModeAlign, nakedCellTagAreaInsetView, nakedCellTagAreaInsetEdit, fieldDisplayTextClass, fieldTagInsetX, type FieldClearFocusOwner } from '@/design-system/components/Field/field-wrapper'
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -455,7 +455,7 @@ CustomSelectTriggerContent.displayName = 'CustomSelectTriggerContent'
 
 // ── Shared readonly/disabled/view render ─────────────────────────────────
 function ReadonlyDisplay({
-  mode, variant: variantProp, width, size, options, value, display, startIcon: StartIcon, className, showDisplayEndIcon, selectedItemRenderer, ariaLabel, labelledBy, id, name, form,
+  mode, variant: variantProp, width, size, options, value, display, startIcon: StartIcon, className, showDisplayEndIcon, selectedItemRenderer, ariaLabel, labelledBy, id, aria, name, form,
 }: Pick<SelectProps, 'name' | 'form' | 'mode' | 'width' | 'size' | 'options' | 'value' | 'display' | 'startIcon' | 'className' | 'showDisplayEndIcon' | 'selectedItemRenderer'> & {
   /** @internal 2026-07-14 API 策展 E:內部 render helper 吃 FieldVariantInternal(naked 由 cell-registry 通道傳入)*/
   variant?: FieldVariantInternal
@@ -465,10 +465,12 @@ function ReadonlyDisplay({
   labelledBy?: string
   /** 與編輯態的觸發欄位同一個 id(Select 本體算好) */
   id?: string
+  /** 唯讀外殼念的說明、錯誤、必填(Select 本體算好) */
+  aria?: ReadonlyFieldAria
 }) {
   const resolvedMode = mode ?? 'readonly'
   // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段);view / disabled 只帶 id
-  const readonlyStop = readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel, labelledBy, id })
+  const readonlyStop = readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel, labelledBy, id, aria })
   // 檢視 / 唯讀 / 停用沒有值時一律「-」(可編輯的表格格子空白),不收 placeholder —— 提示字是給填寫的人看的(field-controls.spec.md「null / undefined 值」)
   const emptyDisplay = useFieldEmptyDisplay()
   const variant = variantProp ?? 'default'
@@ -730,7 +732,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
 
     // Early return AFTER all hooks(disabled / readonly / view mode 走 ReadonlyDisplay)
     if (resolvedMode !== 'edit') {
-      return <ReadonlyDisplay mode={resolvedMode} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} display={display} startIcon={StartIcon} className={className} showDisplayEndIcon={showDisplayEndIcon} selectedItemRenderer={selectedItemRenderer} ariaLabel={ariaLabel} labelledBy={labelledBy} id={controlId} name={name} form={form} />
+      return <ReadonlyDisplay mode={resolvedMode} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} display={display} startIcon={StartIcon} className={className} showDisplayEndIcon={showDisplayEndIcon} selectedItemRenderer={selectedItemRenderer} ariaLabel={ariaLabel} labelledBy={labelledBy} id={controlId} aria={readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error, required })} name={name} form={form} />
     }
 
     // 2026-05-21 D3 Phase B codex 抓:Custom clear 用 setValue 不直接 onChange,uncontrolled clear 才能真清 internal state。

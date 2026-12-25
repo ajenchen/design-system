@@ -573,7 +573,6 @@ const uploadTrigger = (html: string) => {
   ].filter(Boolean)
   return { mode: /\\sdisabled=""/.test(tag) || attr('aria-disabled') === 'true' ? 'disabled' : 'edit', wired: missing.join(' / ') }
 }
-// 布林控件的按鈕自己說的狀態
 // 組給的標籤欄寬(LABEL_WIDTH_TABLE;同一個情境,都是標籤在左)
 const labelWidthCases: Record<string, React.ReactNode> = {
   'labelWidth:group': <FieldGroup orientation="horizontal" labelWidth={120}>{recipient()}</FieldGroup>,
@@ -582,6 +581,7 @@ const labelWidthCases: Record<string, React.ReactNode> = {
   'labelWidth:nestedGroupContentSized': <FieldGroup orientation="horizontal" labelWidth="fit-content(160px)"><FieldGroup>{recipient()}</FieldGroup></FieldGroup>,
   'labelWidth:overlayInside': <FieldGroup orientation="horizontal" labelWidth={120}><FieldSurfaceSizeBoundary><FieldGroup orientation="horizontal">{recipient()}</FieldGroup></FieldSurfaceSizeBoundary></FieldGroup>,
 }
+// 布林控件的按鈕自己說的狀態
 const toggleMode = (html: string) => {
   const tag = html.match(/<button[^>]*role="(?:checkbox|switch)"[^>]*>/)?.[0]
   return !tag ? null : /\\sdisabled=""/.test(tag) ? 'disabled' : /aria-readonly="true"/.test(tag) ? 'readonly' : 'edit'

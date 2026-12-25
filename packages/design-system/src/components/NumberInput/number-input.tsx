@@ -3,7 +3,7 @@ import { type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import type { InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { readonlyTabStopProps, ReadonlyFormValue, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
+import { readonlyTabStopProps, readonlyFieldAria, ReadonlyFormValue, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
 import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
 import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -169,7 +169,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           // 否則 axe 把 fg-disabled 的格式化數字當一般文字誤報 color-contrast(4 則 story)。不是轉發 consumer 的 aria-*,是元件自己的狀態
           aria-disabled={resolvedMode === 'disabled' || undefined}
           // 唯讀 = 可 Tab、不可編輯(field-controls.spec.md「Focus 行為」readonly 那段;角色同編輯態的原生 input = textbox)
-          {...readonlyTabStopProps(resolvedMode, 'textbox', { ariaLabel: props['aria-label'], labelledBy, id: controlId })}
+          {...readonlyTabStopProps(resolvedMode, 'textbox', { ariaLabel: props['aria-label'], labelledBy, id: controlId, aria: readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error }) })}
         >
           {/* 放不下就截斷、滑過看全文(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」;data-table.spec.md 十一「截斷必顯 `...`」)。
               2026-12-22 前是沒有裁切的 span:窄欄的金額被外層直接切掉,沒有省略號也沒有提示,切過的數字會被當成完整的數字讀 */}

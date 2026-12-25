@@ -5,7 +5,7 @@ import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import { fieldWrapperStyles, ReadonlyFormValue, fieldWidthVariant, fieldWidthStyle, nakedCellRowModeAlign, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
-import { useFieldControlIdentity, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useFieldControlIdentity, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { useFieldSurface, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant } from '@/design-system/components/Field/field-context'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
@@ -233,6 +233,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled })
   // 唯讀 / 停用自己畫外框,跟其他控件走同一支領 id(field.spec.md「一個 Field 放一組控件」);編輯中由內層 Select / Combobox 領、檢視不掛 id
   const { id: controlId, labelledBy } = useFieldControlIdentity({ id: rest.id, ariaLabel, ariaLabelledBy: rest['aria-labelledby'] }, resolvedMode === 'readonly' || resolvedMode === 'disabled')
+  const fieldCtx = useFieldContext()
   const resolvedVariant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
   const isMulti = Array.isArray(value)
   const isEmpty = !value || (isMulti && value.length === 0)
@@ -390,6 +391,8 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
 
   // ── readonly / disabled — Field wrapper chrome,Avatar 視覺保留 ───────────
   if (resolvedMode !== 'edit') {
+    // 有名字的群組才接說明與錯誤;必填這個角色不准用,靠標籤的 `*`
+    const groupAria = ariaLabel || labelledBy ? { 'aria-describedby': fieldCtx?.descriptionId, 'aria-invalid': fieldCtx?.invalid || undefined, 'aria-errormessage': fieldCtx?.invalid ? fieldCtx.errorId : undefined } : undefined
     return (
       <div
         ref={ref}
@@ -402,6 +405,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         role={ariaLabel || labelledBy ? 'group' : undefined}
         aria-label={ariaLabel}
         aria-labelledby={labelledBy}
+        {...groupAria}
         {...rest}
         style={fieldWidthStyle(width, rest.style)}
       >

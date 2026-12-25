@@ -597,12 +597,13 @@ export const nakedCellEditableDisplayHover = 'hover:outline hover:outline-1 hove
  * tab stop 只在 mode === 'readonly' 才有:view 是純展示(不是表單欄位)、disabled 不可聚焦。`id` 三種都掛 ——
  * FieldLabel 的 `<label for>`、錯誤摘要的 `#id` 連結與 consumer 自己傳的 id,換成非編輯外殼之後照樣指得到這一格(BL-414;修前只有編輯態的 input / 觸發欄位有 id)。
  * 角色沿用該控件編輯態的角色 + aria-readonly(同 checkbox.tsx「mode='readonly' in Field」分支的先例);
+ * 說明、錯誤、必填與編輯態接同一組(field.spec.md「產品自己寫的控件怎麼接 aria-*」),呼叫端把 `readonlyFieldAria` 的結果放進 `aria`。
  * 焦點長相由 fieldWrapperStyles 的 readonly compound 承擔(邊框轉主色 1px,與編輯態同一種長相;只在鍵盤聚焦時畫,滑鼠點不變)。
  */
 export function readonlyTabStopProps(
   mode: string | undefined,
   role: 'combobox' | 'textbox',
-  name: { ariaLabel?: string; labelledBy?: string; id?: string },
+  name: { ariaLabel?: string; labelledBy?: string; id?: string; aria?: ReadonlyFieldAria },
 ): HTMLAttributes<HTMLElement> {
   if (mode !== 'readonly') return name.id ? { id: name.id } : {}
   return {
@@ -614,6 +615,22 @@ export function readonlyTabStopProps(
     'aria-label': name.ariaLabel,
     // accname 優先序:consumer aria-label > Field 標籤(同 select.tsx CustomSelect trigger 的寫法)
     'aria-labelledby': name.ariaLabel ? undefined : name.labelledBy,
+    ...name.aria,
+  }
+}
+
+export type ReadonlyFieldAria = Pick<React.AriaAttributes, 'aria-describedby' | 'aria-invalid' | 'aria-errormessage' | 'aria-required'>
+
+/** 唯讀外殼念的說明、錯誤、必填:consumer 明寫的優先,沒寫接所在的 Field */
+export function readonlyFieldAria(
+  field: { descriptionId?: string; errorId?: string; required?: boolean } | null | undefined,
+  own: { describedBy?: string; errorMessage?: string; error?: boolean; required?: boolean },
+): ReadonlyFieldAria {
+  return {
+    'aria-describedby': own.describedBy ?? field?.descriptionId,
+    'aria-invalid': own.error || undefined,
+    'aria-errormessage': own.errorMessage ?? (own.error ? field?.errorId : undefined),
+    'aria-required': own.required || field?.required || undefined,
   }
 }
 

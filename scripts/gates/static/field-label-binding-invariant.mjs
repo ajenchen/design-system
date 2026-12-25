@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Field/field.spec.md#驗證與 aria 屬性 「唯讀時換成一塊文字的控件,外殼接同一組說明、錯誤、必填」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#Focus 行為 「**換成唯讀 / 停用外殼,`id` 照帶**(BL-414):有原生輸入或觸發欄位的控件(Input / Textarea / NumberInput / LinkInput / Select / Combobox / DatePicker / TimePicker / PeoplePicker / Checkbox / Switch)三種狀態都剛好一個元素帶同一個 id(自己的 `id` > Field 的;一格放一組控件時 Field 的 id 只給第一個,`./field.spec.md`「一個 Field 放一組控件」),`<FieldLabel>` 的 `for` 與錯誤摘要的 `#id` 連結才不會指空。」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#Focus 行為 「Slider、Rating、選項群組不帶:它們靠 `aria-labelledby` 命名,帶了會搶走同一格裡輸入框的 `for`。閘:`scripts/gates/static/field-label-binding-invariant.mjs` 保證(五)。」
  * @implements packages/design-system/src/components/Field/field.spec.md#FieldContext — 子元件如何讀 Field 狀態 「| `id` | FieldLabel 自動 `htmlFor`、Input 自動 `id`;一格放一組控件時只給第一個(見「一個 Field 放一組控件」) |」
@@ -64,6 +65,7 @@
  *        (拖放區指回自己,掛載後的 id 才算數 → 那支瀏覽器閘的 G-one-id 量)。產品給拖放區的內容是它的直接子元素,欄位裡、外都不多包一層。
  *        評分、選項群組、唯讀的 Checkbox / Switch 自己給了 aria-label 也不被欄位標籤蓋掉(field.spec.md「一個 Field 放一組控件」)。
  *        選單項(MenuItem)的 aria-selected 只給 role=option;換成別的角色(可打勾的列)或巢在外層選單裡都不帶(BL-962)。
+ *        唯讀時換成一塊文字的控件(Select / Combobox / DatePicker / DatePickerRange / TimePicker / NumberInput / PeoplePicker)同樣接說明、錯誤、必填(群組不接必填)。
  *        評分停用時的游標:可以點的 = 禁止符號,唯讀的值 = 一般箭頭(BL-960)。
  *        放在 Field 裡的表格(內建型別的格子、產品自己寫的 cell、表頭、列操作):沒有一個控件拿到這個 Field 的 id;沒有另外命名的控件,
  *        只有下拉、群組、滑桿、評分接欄位標籤,其餘念自己的字(field.spec.md「一個 Field 放一組控件」;排序清單的列、從 Field 裡打開的浮層是同一條,浮層由那支瀏覽器閘的 G-popup 量)。
@@ -386,7 +388,10 @@ import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
 import { Select } from '@/design-system/components/Select/select'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
-import { DatePickerRange } from '@/design-system/components/DatePicker/date-picker'
+import { DatePicker, DatePickerRange } from '@/design-system/components/DatePicker/date-picker'
+import { NumberInput } from '@/design-system/components/NumberInput/number-input'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 const TOGGLES = {
   segmented: (props) => <SegmentedControl type="single" defaultValue="list" {...props}><SegmentedControlItem value="list">清單</SegmentedControlItem></SegmentedControl>,
@@ -406,6 +411,11 @@ const all = (props) => Object.fromEntries(Object.entries(CONTROLS).map(([name, c
 globalThis.__fieldControls = {
   plain: all({}), error: all({ invalid: true, required: true }), view: all({ mode: 'view' }), disabled: all({ disabled: true }),
   readonlyError: all({ mode: 'readonly', invalid: true, required: true }),
+  readonlyBoxes: Object.fromEntries(Object.entries({
+    combobox: { Select: <Select options={[{ value: 'open', label: '處理中' }]} value="open" />, Combobox: <Combobox options={[{ value: 'open', label: '處理中' }]} value={['open']} />, DatePicker: <DatePicker value="2026-05-01" />, DatePickerRange: <DatePickerRange />, TimePicker: <TimePicker value="10:00" /> },
+    textbox: { NumberInput: <NumberInput value={12} /> },
+    group: { PeoplePicker: <PeoplePicker people={[]} value={{ name: '林怡君' }} /> },
+  }).map(([role, controls]) => [role, Object.fromEntries(Object.entries(controls).map(([name, control]) => [name, inField(control, { mode: 'readonly', invalid: true, required: true })]))])),
   people: Object.fromEntries(['readonly', 'disabled'].map((mode) => [mode, {
     field: inField(<PeoplePicker people={[]} value={{ name: '林怡君' }} />, { mode }),
     named: inField(<PeoplePicker people={[]} value={{ name: '林怡君' }} aria-label="自訂名稱" />, { mode }),
@@ -576,6 +586,8 @@ export function controlAriaProblems(cases) {
     ['唯讀的 Checkbox', cases.readonlyError.checkbox, 'checkbox', { ...ERROR, 'aria-required': 'true' }],
     ['唯讀的 Switch', cases.readonlyError.switch, 'switch', { ...ERROR, 'aria-required': 'true' }],
     ['唯讀的 RadioGroup', cases.readonlyError.radio, 'group', { 'aria-describedby': 'f-description', 'aria-invalid': 'true' }],
+    // 唯讀時換成一塊文字的控件,外殼跟可以改時接同一組;群組不准用必填,靠標籤的 `*`
+    ...Object.entries(cases.readonlyBoxes).flatMap(([role, controls]) => Object.entries(controls).map(([name, html]) => [`唯讀的 ${name}`, html, role, { ...ERROR, 'aria-required': role === 'group' ? undefined : 'true' }])),
     ['日期區間的外框', cases.range.error, 'group', { 'aria-invalid': 'true', 'aria-describedby': undefined, 'aria-errormessage': undefined, 'aria-required': undefined }],
     ['唯讀的評分', cases.readonlyError.rating, 'img', { 'aria-describedby': 'f-description' }],
     ['停用的評分', cases.disabled.rating, 'img', { 'aria-describedby': 'f-description' }],
@@ -612,6 +624,8 @@ const CONTROL_MUTANTS = [
   ['把手一律 tabIndex 0(停用也停 Tab)', controlMutant('components/Slider/slider.tsx', /\{\.\.\.thumbNameProps\(i\)\}\n/u, '{...thumbNameProps(i)}\n          tabIndex={0}\n'),
     ['Field 停用的滑桿', 'disabled 的滑桿']],
   ['滑桿不接說明', controlMutant('components/Slider/slider.tsx', / +aria-describedby=\{fieldCtx\?\.descriptionId\}\n/u, ''), ['滑桿 的 aria-describedby']],
+  ['唯讀外殼只有名稱,不接說明、錯誤、必填', controlMutant('components/Field/field-wrapper.tsx', /    \.\.\.name\.aria,\n/u, ''),
+    ['Select', 'Combobox', 'DatePicker', 'DatePickerRange', 'TimePicker', 'NumberInput'].flatMap((name) => ['aria-describedby', 'aria-invalid', 'aria-errormessage', 'aria-required'].map((attr) => `唯讀的 ${name} 的 ${attr}`))],
   ['可以點的 / 停用的評分不接說明', controlMutant('components/Rating/rating.tsx', /(\{\.\.\.nameProps\}\n) +aria-describedby=\{fieldCtx\?\.descriptionId\}\n/u, '$1'), ['評分 的 aria-describedby', '停用的評分 的 aria-describedby']],
   ['停用 / 載入的評分只指欄位標籤', controlMutant('components/Rating/rating.tsx', /const nameProps = isInteractive\n/u, 'const nameProps = true\n'),
     ['停用的評分 的讀屏名稱', '停用的評分(欄位裡又自帶 aria-label)', '載入中的評分', '停用的評分(沒有任何名稱)']],
