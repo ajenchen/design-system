@@ -1099,6 +1099,23 @@ suite: try {
     && d.message.includes('apps/template/node_modules/@qijenchen/design-system'))) {
     throw new Error(`nested second design-system copy was not named:${JSON.stringify(nestedBlocked.report.diagnostics)}`)
   }
+  // BL-911:Radix 內部套件裝成兩份 → 紅,兩個位置與版號都點名;只有一份(不論裝在哪)不算
+  const focusScope = '@radix-ui/react-focus-scope'
+  const withFocusScope = (paths) => {
+    const lock = JSON.parse(originalWorkspaceLock.toString('utf8'))
+    for (const path of Object.keys(lock.packages)) if (`/${path}`.endsWith(`/node_modules/${focusScope}`)) delete lock.packages[path]
+    for (const [path, version] of Object.entries(paths)) lock.packages[path] = { version, resolved: `https://registry.npmjs.org/${focusScope}/-/react-focus-scope-${version}.tgz`, integrity: nestedLock.packages['apps/template/node_modules/@qijenchen/design-system'].integrity }
+    writeFileSync(workspaceLockPath, JSON.stringify(lock, null, 2) + '\n')
+  }
+  const rootCopy = `node_modules/${focusScope}`, nestedCopy = `node_modules/@radix-ui/react-dialog/node_modules/${focusScope}`
+  withFocusScope({ [rootCopy]: '1.3.4', [nestedCopy]: '1.3.5' })
+  const copiesBlocked = expectFailure('GOV-WORKSPACE-VERSION-002')
+  if (!copiesBlocked.report.diagnostics.some((d) => d.ruleId === 'GOV-WORKSPACE-VERSION-002'
+    && d.message.includes(`1.3.4 at ${rootCopy}`) && d.message.includes(`1.3.5 at ${nestedCopy}`))) {
+    throw new Error(`two copies of a Radix internal were not named:${JSON.stringify(copiesBlocked.report.diagnostics)}`)
+  }
+  withFocusScope({ [nestedCopy]: '1.3.5' })
+  if (runCheck().report?.diagnostics?.some((d) => d.message.includes(focusScope))) throw new Error('a single nested Radix copy was reported as two')
   writeFileSync(workspaceLockPath, originalWorkspaceLock)
   if (runCheck().status !== 0) throw new Error('workspace version fixture did not restore a passing snapshot')
   console.log('✅ negative: an app pinned apart from the root, or a nested second design-system copy, blocks and names the app')

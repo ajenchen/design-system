@@ -72,6 +72,9 @@ authority accepts a workspace manifest only when the change is exactly those ver
 `GOV-WORKSPACE-VERSION-001` names an app whose declaration differs from the root, and
 `GOV-WORKSPACE-VERSION-002` names a nested second copy in `package-lock.json`
 (`apps/<app>/node_modules/@qijenchen/design-system`), which is the copy that app would actually load.
+`GOV-WORKSPACE-VERSION-002` also names a Radix internal (`react-focus-scope`, `react-focus-guards`,
+`react-dismissable-layer`) installed more than once: overlays inside a dialog then lose focus. Set every
+`@radix-ui/*` your product depends on directly to the version the design system uses, and reinstall.
 
 To repair either one on the branch:
 
