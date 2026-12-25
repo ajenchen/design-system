@@ -52,9 +52,9 @@ export function applySelectAll<T>(existing: readonly T[], all: readonly T[]): T[
 }
 
 /**
- * Companion:clear all selection。
- * Trivial wrapper for symmetry(consumer 用 `applySelectAll` ↔ `clearSelection` pair 達成
- * 「全選 → 取消全選」 toggle canonical)。選項可以停用時,停用而已選的要留著,別直接用它(select-menu.spec.md「架構」)。
+ * 清掉全部選取,給沒有停用選項的清單用(`applySelectAll` 的反向)。
+ * 選項可以停用時別用它:停用而已選的要留著,只拿掉沒停用的(select-menu.spec.md「架構」)。DS 自己的 SelectMenu 就是這樣做,
+ * 所以 DS 裡沒有人呼叫這支;它是公開的匯出,留給產品。
  */
 export function clearSelection<T>(): T[] {
   return []

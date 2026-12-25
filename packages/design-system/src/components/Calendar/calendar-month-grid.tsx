@@ -399,7 +399,7 @@ export function CalendarMonthGrid({
                           )
                         })}
                         {/* 「+N」列與當天清單(./calendar-more-list.tsx):「+N」佔第 k 列、與事件列同高 24、左右內距 8(calendar.spec.md「間距」「+N」列、
-                            「每格筆數與「+N」」);N = 這一格車道 ≥ k−1 的筆數(看車道不看筆數,總帳更正 #7)。點它開當天完整清單、不會在這天新增(阻止冒泡)。
+                            「每格筆數與「+N」」);N = 這一格車道 ≥ k−1 的筆數(看車道不看筆數,總帳更正 #7)。點它開當天完整清單、不會在這天新增(格子略過,CALENDAR_OWN_CLICK)。
                             清單開在這一天時,即使這一格已放得下(「+N」不畫)也留著 Popover 根(見 calendar.tsx moreListDay)。 */}
                         {(cellLayout.moreCount > 0 || moreListDay === iso) && (
                           <CalendarMoreList
