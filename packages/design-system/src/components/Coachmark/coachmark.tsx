@@ -441,7 +441,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
               // 高度上限 = 視窗高扣上下距離(同「高度與捲動」:超過時內容區捲)
               availableHeight={viewportCornerAvailableHeight(cornerOffset)}
               data-coachmark-corner=""
-              className={cn('w-80 p-0 overflow-hidden', className)}
+              className={cn('w-80 p-0', className)}
               aria-labelledby={bodyTitleLabelledBy}
               aria-label={headerTitle || title ? undefined : labels.ariaLabel}
               {...surfaceProps}
@@ -479,7 +479,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
           side={side}
           align={align}
           sideOffset={sideOffset}
-          className={cn('w-80 p-0 overflow-hidden', className)}
+          className={cn('w-80 p-0', className)}
           // 禁止 Radix 開啟時自動 focus 第一個 focusable(預設會 focus 上一步 / 略過 / 下一步),
           // Coachmark 的 CTA 不該被 auto-focus 偷觸發(user 可能還在讀 body,按 Enter 就推進)。
           // 2026-07-05 D4:preventDefault 後必 focus content 容器本身(FocusScope 容器自帶 tabIndex=-1)——

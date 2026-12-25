@@ -1456,7 +1456,7 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
  */
 const HEAD_CENTER = () => {
   const grid = document.querySelector('[role="grid"][data-calendar-view]')
-  const row = grid?.querySelector(':scope > [role="row"]')
+  const row = grid?.querySelector(':scope > div > [role="row"]')
   if (!row) return null
   return [...row.querySelectorAll(':scope > [role="columnheader"]')].map((h) => {
     const hr = h.getBoundingClientRect(), cs = getComputedStyle(h)
@@ -1482,7 +1482,7 @@ function judgeHeadCenter(id, heads, want) {
  */
 const WEEKDAY_HEAD = () => {
   const grid = document.querySelector('[role="grid"]')
-  const rows = grid ? [...grid.querySelectorAll(':scope > [role="row"]')] : []
+  const rows = grid ? [...grid.querySelectorAll(':scope > div > [role="row"]')] : []
   const head = rows[0]
   if (!head) return null
   // 探針放在格陣外(Calendar 根節點):放進星期列會跟著被量的東西一起被改(對照組「字改回主色」把探針也染成主色,期望值跟著變 → 量不到,2026-11-29 實跑抓到)
@@ -3827,7 +3827,7 @@ const BLOCKS = {
         const rect = (el) => el?.getBoundingClientRect() ?? null
         const grid = document.querySelector('[role="grid"][data-calendar-view="week"]')
         if (!grid) return null
-        const rows = [...grid.querySelectorAll(':scope > [role="row"]')]
+        const rows = [...grid.querySelectorAll(':scope > div > [role="row"]')]
         const body = grid.querySelector('[data-radix-scroll-area-viewport]')
         const firstSlot = grid.querySelector('[data-calendar-slot$="|0"]')
         const timeCols = [rows[0]?.firstElementChild, rows[1]?.firstElementChild, body?.querySelector('[role="rowheader"]')].map((el) => rect(el)?.width ?? NaN)
@@ -3963,10 +3963,10 @@ const BLOCKS = {
       } else check('V3', false, `找不到 7/15 9:30 那一格或它的「+N」(格 ${m.inner ? '有' : '無'}、「+N」${m.moreRect ? '有' : '無'})`)
       check('V4', Boolean(m.now) && m.nowCount === 1 && m.now.inToday && Math.abs(m.now.mid - (10 * 60 + 20) * (SPEC.slot / 30)) <= 1 && near(m.now.left, m.todayCol.left) && near(m.now.right, m.todayCol.right) && m.now.bg === m.todayBg,
         m.now ? `現在時間線 ${m.nowCount} 條、在今天那一欄 ${m.now.inToday ? '是' : '否'}、中線離 0 時 ${f(m.now.mid)}(規格 620 × ${SPEC.slot} / 30 = ${f(620 * SPEC.slot / 30)} ±1)、左右 ${f(m.now.left)}–${f(m.now.right)}(那一欄 ${f(m.todayCol.left)}–${f(m.todayCol.right)})、顏色 ${m.now.bg}(今天日期框 ${m.todayBg})` : '找不到現在時間線')
-      const before = await page.evaluate(() => [...document.querySelectorAll('[role="grid"] > [role="row"]')].map((r) => r.getBoundingClientRect().top))
+      const before = await page.evaluate(() => [...document.querySelectorAll('[role="grid"] > div > [role="row"]')].map((r) => r.getBoundingClientRect().top))
       await page.evaluate(() => { const v = document.querySelector('[role="grid"] [data-radix-scroll-area-viewport]'); if (v) v.scrollTop += 200 })
       await frames(3)
-      const after = await page.evaluate(() => [...document.querySelectorAll('[role="grid"] > [role="row"]')].map((r) => r.getBoundingClientRect().top))
+      const after = await page.evaluate(() => [...document.querySelectorAll('[role="grid"] > div > [role="row"]')].map((r) => r.getBoundingClientRect().top))
       check('V5', near(m.scrollTop, 7 * 2 * SPEC.slot) && before.length === 2 && before.every((t, i) => near(t, after[i])),
         `一開始 scrollTop ${f(m.scrollTop)}(規格 7 × 2 × ${SPEC.slot} = ${7 * 2 * SPEC.slot});捲動區外的列 ${before.length} 列(規格 2:星期列、全天列),往下捲 200 後位移 ${before.map((t, i) => f(after[i] - t)).join(' / ')}(規格 0)`)
       check('V8', m.tabStops.length === 1 && m.tabStops[0] === '2026-07-15|14',
@@ -4740,17 +4740,17 @@ const MUTANTS = [
     lateDom: () => { if (!document.querySelector('[data-calendar-view][data-layout-region="bounded"]')) return; for (const el of document.querySelectorAll('[data-calendar-covers][data-calendar-end="1440"]')) el.style.height = `${el.getBoundingClientRect().height + 1}px` } },
   // 2026-11-29 星期列樣式【WEEKDAY-HEAD-PLAIN(定)】:四件各一個對照組(底色、字色、字重、直線),橫線兩條各一個;每個對照組四個檢視都要紅(全天列底線只在週 / 日)
   { name: '星期列放回淡灰底(--muted,2026-11-29 前)', block: 'weekdayHead', expect: ['WH1-month', 'WH1-weeknum', 'WH1-week', 'WH1-day'],
-    css: '[role="grid"] > [role="row"]:first-child { background-color: var(--muted) !important; }' },
+    css: '[role="grid"] > div > [role="row"]:first-child { background-color: var(--muted) !important; }' },
   { name: '星期列的字改回主色(--foreground,2026-11-29 前)', block: 'weekdayHead', expect: ['WH2-month', 'WH2-weeknum', 'WH2-week', 'WH2-day'],
-    css: '[role="grid"] > [role="row"]:first-child, [role="grid"] > [role="row"]:first-child * { color: var(--foreground) !important; }' },
+    css: '[role="grid"] > div > [role="row"]:first-child, [role="grid"] > div > [role="row"]:first-child * { color: var(--foreground) !important; }' },
   { name: '星期欄頭的字重掉成 400', block: 'weekdayHead', expect: ['WH2-month', 'WH2-weeknum', 'WH2-week', 'WH2-day'],
-    css: '[role="grid"] > [role="row"]:first-child [role="columnheader"][aria-label], [role="grid"] > [role="row"]:first-child [role="columnheader"][aria-label] * { font-weight: 400 !important; }' },
+    css: '[role="grid"] > div > [role="row"]:first-child [role="columnheader"][aria-label], [role="grid"] > div > [role="row"]:first-child [role="columnheader"][aria-label] * { font-weight: 400 !important; }' },
   { name: '星期列每欄畫回直線(週 / 日 2026-11-29 前 border-divider)', block: 'weekdayHead', expect: ['WH3-month', 'WH3-weeknum', 'WH3-week', 'WH3-day'],
-    css: '[role="grid"] > [role="row"]:first-child > * { border-right: 1px solid var(--divider) !important; }' },
+    css: '[role="grid"] > div > [role="row"]:first-child > * { border-right: 1px solid var(--divider) !important; }' },
   { name: '星期列底線拿掉', block: 'weekdayHead', expect: ['WH4-month', 'WH4-weeknum', 'WH4-week', 'WH4-day'],
-    css: '[role="grid"] > [role="row"]:first-child { border-bottom-width: 0 !important; }' },
+    css: '[role="grid"] > div > [role="row"]:first-child { border-bottom-width: 0 !important; }' },
   { name: '全天列底線拿掉(週 / 日)', block: 'weekdayHead', expect: ['WH4-week', 'WH4-day'],
-    css: '[role="grid"] > [role="row"]:nth-child(2) { border-bottom-width: 0 !important; }' },
+    css: '[role="grid"] > div > [role="row"]:nth-child(2) { border-bottom-width: 0 !important; }' },
   // 2026-11-29 日期段格式 eventDateFormat(BL-069)
   { name: '沒傳 eventDateFormat 時日期段卻寫成年在前(07/15/2026 → 2026/07/15)', block: 'dateFormat', expect: ['DF1'],
     afterOpen: () => { const f = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="start"]'); const w = f && document.createTreeWalker(f, NodeFilter.SHOW_TEXT); for (let n = w?.nextNode(); n; n = w.nextNode()) n.nodeValue = n.nodeValue.replace(/(\d{2})\/(\d{2})\/(\d{4})/gu, '$3/$1/$2') } },

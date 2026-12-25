@@ -414,6 +414,7 @@
     "gate:scripts/gates/browser/reading-context-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/readonly-focus-pointer-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/row-suffix-first-line-invariant.mjs": "ui-render",
+    "gate:scripts/gates/browser/scroll-area-scrollbar-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/scroll-area-tab-stop-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/searchable-field-keys-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/searchable-menu-focus-invariant.mjs": "ui-render",

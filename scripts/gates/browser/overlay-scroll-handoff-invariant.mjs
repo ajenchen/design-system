@@ -12,6 +12,8 @@
  *         B  指標停在小浮層的邊緣:四個圓角裡面(打到定位框)→ 每一點都捲得動;四邊外側 1px 內(瀏覽器兩套判定不一致的地方)→ 最多少第一下,之後每一下都捲、不捲兩倍,指標移開就放掉;
  *            外層浮層的清單裡再開的浮層也一樣;同一次手勢從底列移到清單的捲軸上 → 只捲原本那一個,不兩邊一起動;
  *         R  浮層開著、沒有在接手 → 整份文件沒有會擋的(非 passive)滾輪監聽,不拖慢別處的捲動;接手完放掉;浮層關掉全部拿掉;
+ *         A  開始捲不用等主執行緒:停在浮層自己的清單上而且哪個方向都不用交出去、或錨點外面沒有捲動區 → 瀏覽器不等我們(那一下的 cancelable 是 false),清單只捲一倍;
+ *            捲到底、內容變短之後馬上接得到外面(A-end、A-shrink);手指那支在外面沒有捲動區時不掛(A-touch);
  *         T  手指在浮層上滑 → 同上(Popover 對話框內、DropdownMenu 頁面內);
  *         N  不該捲的不捲:清單還沒到底(停在清單或它的捲軸上,只捲清單)、清單宣告不外流、模態浮層的背景、右鍵選單、手指落在 touch-action: none 的零件、按著 Shift(橫捲)。
  *         捲動的是整頁(文件本身)時照瀏覽器原本的接續,DS 不管(H-page 只量沒有把它擋掉)。
@@ -23,6 +25,7 @@
  *       (n) both 不擋 Radix 的捲軸滾輪 → B-hop 紅   (o) leak 關掉不放監聽、block 整份文件掛會擋的 → R-free 紅;keep 接手完不放 → R-free、B-ring、B-nested 紅
  *       (p) leave 接手後的下一下不接著捲 → F-leave、B-hop 紅   (q) first 沒得捲的第一下放過去 → H-first 紅   (r) page 不看整頁捲不捲得動 → H-page 紅
  *       (c) blocked 不看背景是否被擋 → N-modal 紅   (d) off 不理會 data-scroll-handoff → N-context-menu 紅   (e) touch 不看 touch-action → N-touch-none 紅
+ *       (u) always 會擋的一直掛著(BL-907 修前)→ A-list、A-bare 紅   (v) ongoing 不看外面那次捲動還沒完 → F-own-mid 紅   (w) scrolled 捲動後不重判 → A-end 紅   (x) resized 大小變了不重判 → A-shrink 紅   (y) finger 手指那支一直掛著 → A-touch 紅
  *   綠: 全部格相符。每一格都先確認前提:指標底下真的是那個浮層、捲動區真的捲得動、量「同一次手勢」的格子兩下滾輪沒有隔成兩次(隔開就整格重量);不成立 = INSTRUMENT-FAIL,不是通過。
  *       沒有 storybook 建置(樣式取它的 preview CSS)= MISSING-BUILD(exit 2)。
  *   量法: 夾具 scripts/test-fixtures/overlay-scroll-handoff/fixture.tsx 每次從原始碼重新打包;真滑鼠滾輪與 CDP 觸控事件(造不出真的才用合成事件:F-start、B-hop),讀 scrollTop。
@@ -59,6 +62,7 @@ const SELFTEST_LANES = 3
 const CASES = [
   { id: 'F-follow', q: 'dialog:popover', input: 'follow', moves: true, what: '指標停在編輯區一直捲,小浮層移到指標底下之後照樣捲得下去' },
   { id: 'F-own', q: 'dialog:own-scroll', input: 'follow', moves: true, what: '同上,小浮層自己有清單可捲 → 仍捲原本的捲動區,浮層不中途搶走' },
+  { id: 'F-own-mid', q: 'dialog:own-scroll', input: 'follow', ownAt: 600, moves: true, what: '同上,清單停在中間(兩邊都還捲得動)→ 仍捲原本的捲動區,清單不動' },
   { id: 'F-start', q: 'dialog:own-scroll', input: 'start', moves: true, what: '從浮層遠處的內容開始捲、每一下都攔得到(Firefox、Safari)→ 移到浮層的清單上仍捲原本的捲動區' },
   { id: 'E-wheel', q: 'dialog:own-scroll', own: 'end', moves: true, what: '浮層自己的清單捲到底 → 接著捲錨點所在的捲動區' },
   { id: 'E-touch', q: 'dialog:own-scroll', own: 'end', input: 'touch', moves: true, what: '清單已到底、手指再滑 → 捲錨點所在的捲動區' },
@@ -72,6 +76,9 @@ const CASES = [
   { id: 'H-page', q: 'document:popover', input: 'page', moves: true, what: '整頁直向捲、錨點在橫向捲得動的區塊裡 → 指標停在浮層上與邊緣外側都照樣捲整頁' },
   { id: 'W-dialog-popover', q: 'dialog:popover', moves: true, what: '對話框裡、指標停在 Popover 上' },
   { id: 'W-dialog-nested', q: 'dialog:nested', moves: true, what: '對話框裡、指標停在 Popover 裡再開的 Popover 上' },
+  { id: 'W-dialog-in-dialog', q: 'dialog-in-dialog:popover', moves: true, what: '對話框裡再開的對話框、指標停在 Popover 上' },
+  { id: 'E-dialog-in-dialog', q: 'dialog-in-dialog:own-scroll', own: 'end', moves: true, what: '同上,浮層自己的清單捲到底 → 接著捲錨點所在的捲動區' },
+  { id: 'N-dialog-in-dialog', q: 'dialog-in-dialog:own-scroll', own: 'start', moves: false, what: '同上,清單還沒到底 → 只捲清單' },
   { id: 'W-dialog-dropdown', q: 'dialog:dropdown', moves: true, what: '對話框裡、指標停在 DropdownMenu 上' },
   { id: 'W-dialog-hover-card', q: 'dialog:hover-card', moves: true, what: '對話框裡、指標停在 HoverCard 上' },
   { id: 'W-dialog-tooltip', q: 'dialog:tooltip', moves: true, what: '對話框裡、指標停在 Tooltip 上' },
@@ -88,32 +95,43 @@ const CASES = [
   { id: 'N-shift', q: 'dialog:popover', input: 'shift', moves: false, what: '按著 Shift 滾 = 橫捲 → 不直捲背景' },
   { id: 'N-modal', q: 'page:popover-modal', moves: false, what: '模態 Popover → 背景不捲' },
   { id: 'N-context-menu', q: 'page:context-menu', open: 'contextmenu', moves: false, what: '右鍵選單 → 背景不捲' },
+  { id: 'A-list', q: 'page:own-scroll', input: 'free-start', moves: false, spots: ['mid', 'top'], what: '停在浮層自己的清單上(清單在中間;或在頂端、外面也在頂端)開始捲 → 瀏覽器不等主執行緒,清單只捲一倍' },
+  { id: 'A-bare', q: 'bare:popover', input: 'free-start', moves: false, spots: ['none'], what: '錨點外面沒有捲動區 → 停在浮層上開始捲,瀏覽器不等主執行緒' },
+  { id: 'A-touch', q: 'bare:popover', input: 'finger', moves: false, what: '錨點外面沒有捲動區 → 不掛會擋的手指監聽;外面有 → 掛' },
+  { id: 'A-end', q: 'page:own-scroll', input: 'rejudge', moves: false, what: '指標不動,清單被鍵盤或捲軸捲到底 → 滾輪第一下就捲外面' },
+  { id: 'A-shrink', q: 'page:own-parts', input: 'rejudge', moves: false, what: '指標不動,清單的內容變短到沒得捲(篩選)→ 第一下就捲外面' },
+  { id: 'E-up', q: 'page:own-scroll', input: 'up', moves: false, what: '清單停在頂端、外面捲過 → 往上捲接得到外面,連續滾與一格一格滾都只捲一倍,清單不動' },
   { id: 'N-touch-none', q: 'dialog:touch-none', input: 'touch', at: '#drag', moves: false, what: '手指落在自己管手勢的零件 → 背景不捲' },
 ]
 const POSITIVE = CASES.filter((c) => c.moves).map((c) => c.id)
 
 /** 原始碼突變(lib/storybook-css-fixture.mjs mutate):每一種正好改一處 */
 const MUTATIONS = [
-  { name: 'handoff', what: '不接手(修前)', from: 'const known = anchors.has(root)', to: 'if (root) return () => {}\n  const known = anchors.has(root)', mustFail: POSITIVE.filter((id) => id !== 'H-page') },
-  { name: 'own', what: '不看浮層自己有沒有得捲', from: 'if (overflows(el, axis) && (canScroll(el, axis, delta) || containsOverscroll(el, axis))) return true', to: '', mustFail: ['B-nested', 'N-own', 'N-own-scrollbar', 'N-contain'] },
+  { name: 'handoff', what: '不接手(修前)', from: 'const known = anchors.has(root)', to: 'if (root) return () => {}\n  const known = anchors.has(root)', mustFail: [...POSITIVE.filter((id) => id !== 'H-page'), 'A-touch', 'A-end', 'A-shrink', 'E-up'] },
+  { name: 'own', what: '不看浮層自己有沒有得捲', from: 'if (overflows(el, axis) && (canScroll(el, axis, delta) || containsOverscroll(el, axis))) return true', to: '', mustFail: ['B-nested', 'N-dialog-in-dialog', 'N-own', 'N-own-scrollbar', 'N-contain', 'A-list'] },
   { name: 'scrollbar', what: '不認 ScrollArea 的捲軸', from: 'const el = scrollerAt(node)', to: 'const el = node', mustFail: ['N-own-scrollbar'] },
   { name: 'shift', what: '不看 Shift', from: 'event.shiftKey && !event.deltaX', to: 'false', mustFail: ['N-shift'] },
-  { name: 'edge', what: '清單到底也不往外接', from: '&& (canScroll(el, axis, delta) || containsOverscroll(el, axis))', to: '', mustFail: ['E-wheel', 'E-touch'] },
-  { name: 'steal', what: '浮層中途搶走捲動', from: '!startedOutside && ', to: '', mustFail: ['F-own', 'F-start'] },
+  { name: 'edge', what: '清單到底也不往外接', from: '&& (canScroll(el, axis, delta) || containsOverscroll(el, axis))', to: '', mustFail: ['E-wheel', 'E-touch', 'E-dialog-in-dialog', 'A-end', 'E-up'] },
+  { name: 'steal', what: '浮層中途搶走捲動', from: '!startedOutside && ', to: '', mustFail: ['F-own', 'F-own-mid', 'F-start'] },
   { name: 'contain', what: '不理會 overscroll-behavior', from: '|| containsOverscroll(el, axis)))', to: '))', mustFail: ['N-contain'] },
   { name: 'leave', what: '接手後的下一下不接著捲', from: 'if (raw && axis === taken.axis) take(', to: 'if (false) take(', mustFail: ['B-hop', 'F-leave'] },
   { name: 'first', what: '沒得捲的第一下放過去', from: 'else if (holdsGesture(event.target, root)) event.preventDefault()', to: '', mustFail: ['H-first'] },
   { name: 'page', what: '不看整頁捲不捲得動', from: 'const page = doc.scrollingElement', to: 'const page = null as Element | null', mustFail: ['H-page'] },
-  { name: 'corner', what: '只聽內容根,不含定位框', from: "parent?.hasAttribute('data-radix-popper-content-wrapper') ? parent : root", to: 'root', mustFail: ['B-corner'] },
+  { name: 'corner', what: '只聽內容根,不含定位框', from: "parent?.hasAttribute('data-radix-popper-content-wrapper') ? parent : root", to: 'root', mustFail: ['B-corner', 'A-touch'] },
   { name: 'strip', what: '邊緣外側不接手', from: 'if (!created.leaveEdge && !gesture.taken && onEdge(event, created.boxes)) watchEdge(doc, created)', to: '', mustFail: ['B-ring', 'B-nested'] },
   { name: 'stay', what: '指標移開不放掉邊緣那支監聽', from: "doc.addEventListener('pointermove', leave, { capture: true, passive: true })", to: '', mustFail: ['B-ring', 'B-nested'] },
-  { name: 'block', what: '整份文件掛會擋的滾輪監聽(第二、三版)', from: "doc.addEventListener('wheel', onWheel, { capture: true, passive: true })", to: "doc.addEventListener('wheel', onWheel, { capture: true, passive: false })", mustFail: ['R-free'] },
+  { name: 'block', what: '整份文件掛會擋的滾輪監聽(第二、三版)', from: "doc.addEventListener('wheel', onWheel, { capture: true, passive: true })", to: "doc.addEventListener('wheel', onWheel, { capture: true, passive: false })", mustFail: ['R-free', 'A-list', 'A-bare'] },
   { name: 'twice', what: '邊緣外側那支捲過了,接手那支再捲一次', from: '!taken?.scroller.isConnected || event.defaultPrevented ||', to: '!taken?.scroller.isConnected ||', mustFail: ['B-ring'] },
   { name: 'keep', what: '接手完不放掉監聽', from: "doc.removeEventListener('wheel', onHeld, { capture: true })", to: '', mustFail: ['B-ring', 'B-nested', 'R-free'] },
   { name: 'both', what: '接手時不擋 Radix 的捲軸滾輪', from: 'if (event.target instanceof Element && onScrollbar(event.target)) event.stopPropagation()', to: '', mustFail: ['B-hop'] },
   { name: 'leak', what: '關掉的浮層不放掉監聽', from: 'if (boxes.length) return\n', to: 'if (boxes) return\n', mustFail: ['R-free'] },
   { name: 'blocked', what: '不看背景是否被擋住', from: "if (el.closest('[inert]') || getComputedStyle(el).pointerEvents === 'none') return null", to: '', mustFail: ['N-modal'] },
   { name: 'off', what: '不理會 data-scroll-handoff="off"', from: "=== 'off'", to: "=== 'never'", mustFail: ['N-context-menu'] },
+  { name: 'always', what: '會擋的一直掛著(BL-907 修前)', from: "listen('wheel', mustBlock(root, target, ongoing), onWheel as EventListener)", to: "listen('wheel', !isOff(root), onWheel as EventListener)", mustFail: ['A-list', 'A-bare'] },
+  { name: 'ongoing', what: '不看外面那次捲動還沒完', from: 'const ongoing = rest > 0 && !box.contains(gesture.start as Node | null)', to: 'const ongoing = false', mustFail: ['F-own-mid'] },
+  { name: 'scrolled', what: '捲動後不重判', from: "doc.addEventListener('scroll', judge, { capture: true, passive: true })", to: '', mustFail: ['A-end'] },
+  { name: 'resized', what: '大小變了不重判', from: 'const sizes = new ResizeObserver(judge)', to: 'const sizes = new ResizeObserver(() => {})', mustFail: ['A-shrink'] },
+  { name: 'finger', what: '手指那支一直掛著', from: "!isOff(root) && [...outward(root)].some((el) => isScroller(el, 'x') || isScroller(el, 'y'))", to: '!isOff(root)', mustFail: ['A-touch'] },
   { name: 'touch', what: '不看 touch-action', from: "if (getComputedStyle(el).touchAction === 'none' || el.matches('input[type=\"range\"]')) return true", to: '', mustFail: ['N-touch-none'] },
 ]
 
@@ -184,7 +202,7 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
   if (c.open) { await page.locator('#anchor').click({ button: 'right' }); await page.locator('#layer').waitFor() }
   await settled()
   const before = await page.evaluate(STATE)
-  if (c.input !== 'page' && !before.scrollable) throw fail('捲動區捲不動')
+  if (c.input !== 'page' && !c.q.startsWith('bare:') && !before.scrollable) throw fail('捲動區捲不動')
 
   if (c.input === 'points') {
     // 每一點各自從頭捲一下:少一點不動,使用者停在那一點就永遠捲不動
@@ -287,6 +305,69 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
     return { ok: !opened.blocking && !!during.blocking && !after.blocking && closed.all < opened.all, detail: `會擋的:開著 ${opened.blocking}、接手中 ${during.blocking}、停手後 ${after.blocking};全部:開著 ${opened.all}、關掉後 ${closed.all}` }
   }
 
+  if (c.input === 'finger') {
+    // 讀定位框上真的註冊了幾支會擋的 touchmove(同一格外面有捲動區時要讀得到,不然就是讀法壞了)
+    const count = async () => {
+      const { result } = await cdp.send('Runtime.evaluate', { expression: "document.getElementById('layer').closest('[data-radix-popper-content-wrapper]')" })
+      return (await cdp.send('DOMDebugger.getEventListeners', { objectId: result.objectId })).listeners.filter((l) => l.type === 'touchmove' && !l.passive).length
+    }
+    const bare = await count()
+    await openStory(page, `${fx.url}?case=${encodeURIComponent('page:popover')}`, { waitFor: '#layer', settleFrames: 5, notFound: fx.notFound, label: `夾具 ${c.id}` })
+    const paned = await count()
+    return { ok: bare === 0 && paned === 1, detail: `會擋的手指監聽:外面沒有捲動區 ${bare} 支、有 ${paned} 支` }
+  }
+
+  if (c.input === 'rejudge') {
+    // A-end 只留一塊很高的內容:捲的時候指標底下一直是同一個元素(換了元素會另外重判,就量不到「捲動後重判」)
+    await page.evaluate((shrink) => { if (!shrink) [...document.getElementById('own').children].forEach((row, i) => { row.style.cssText = i ? 'display:none' : 'height:2000px' }) }, c.id === 'A-shrink')
+    await page.evaluate((shrink) => { document.getElementById('own').scrollTop = shrink ? 0 : 300 }, c.id === 'A-shrink')
+    await page.mouse.move(...(await centre('#own'))); await settled()
+    await page.evaluate((shrink) => {
+      const own = document.getElementById('own')
+      if (shrink) [...own.firstElementChild.children].slice(1).forEach((row) => { row.style.display = 'none' })
+      else own.scrollTop = own.scrollHeight
+    }, c.id === 'A-shrink')
+    await settled(); const from = (await page.evaluate(STATE)).pane
+    if (await page.evaluate(() => { const own = document.getElementById('own'); return own.scrollTop < own.scrollHeight - own.clientHeight - 1 })) return { ok: false, detail: `清單沒有捲到底(外面 ${before.pane} → ${from})` }
+    await page.evaluate((ms) => new Promise((done) => setTimeout(done, ms)), GESTURE_GAP_MS + 50) // 固定等待:下一下是新的一次手勢
+    await page.mouse.wheel(0, STEP_PX); await settled()
+    const now = (await page.evaluate(STATE)).pane
+    return { ok: from === before.pane && now - from === STEP_PX, detail: `清單沒得捲之後,外面 ${from} → ${now}` }
+  }
+
+  if (c.input === 'free-start' || c.input === 'up') {
+    const wait = (ms) => page.evaluate((t) => new Promise((done) => setTimeout(done, t)), ms)
+    const put = async (pane, own) => { await page.evaluate(([p, o]) => { document.getElementById('pane').scrollTop = p; const el = document.getElementById('own'); if (el) el.scrollTop = o }, [pane, own]); await settled() }
+    const firsts = () => page.evaluate(() => window.waits)
+    await page.evaluate(() => addEventListener('wheel', (event) => { (window.waits ??= []).push(event.cancelable) }, { capture: true, passive: true }))
+    const enter = async () => { await page.evaluate(() => { window.waits = [] }); await page.mouse.move(2, 2); await page.mouse.move(...(await centre(before.own === null ? '#layer' : '#own'))); await settled() }
+    const problems = []; const seen = []
+    if (c.input === 'free-start') {
+      for (const spot of c.spots) {
+        const from = { mid: [STEP_PX, 600], top: [0, 0], none: [0, 0] }[spot]
+        await put(...from); await enter()
+        await page.mouse.wheel(0, STEP_PX); await settled(); await wait(100) // 固定等待:瀏覽器自己捲的那一下送到
+        const now = await page.evaluate(STATE); const [waits] = await firsts()
+        if (waits === undefined) throw fail('沒有收到滾輪')
+        seen.push(`${spot} ${waits ? '要等' : '不等'}、清單 ${from[1]} → ${now.own}、外面 ${from[0]} → ${now.pane}`)
+        if (waits) problems.push(`${spot} 要等主執行緒`)
+        if (now.own !== null && now.own - from[1] !== STEP_PX) problems.push(`${spot} 清單捲錯量`)
+        if (now.pane !== from[0]) problems.push(`${spot} 外面不該動`)
+      }
+    } else if (c.input === 'up') {
+      // 間隔 100 = 同一次手勢;300 = 每一下都是新的一次
+      for (const gap of [100, 300]) {
+        await put(STEP_PX * 1.5, 0); await enter()
+        for (let i = 0; i < EDGE_RUN; i++) { await page.mouse.wheel(0, -EDGE_RUN_PX); await wait(gap) } // 固定等待:手轉滾輪的間隔
+        await settled()
+        const now = await page.evaluate(STATE)
+        seen.push(`每 ${gap}ms 一下:外面 ${STEP_PX * 1.5} → ${now.pane}`)
+        if (now.pane !== STEP_PX * 1.5 - EDGE_RUN_PX * EDGE_RUN || now.own !== 0) problems.push(`每 ${gap}ms 一下捲錯量`)
+      }
+    }
+    return { ok: !problems.length, detail: [...problems, ...seen].join(';') }
+  }
+
   if (c.input === 'first') {
     await page.evaluate(() => { window.firsts = []; addEventListener('wheel', (event) => window.firsts.push(event.defaultPrevented)) })
     await page.mouse.move(...(await centre('#layer'))); await page.mouse.wheel(STEP_PX, 0); await settled()
@@ -316,6 +397,7 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
     // 指標停在小浮層上緣再往上半格的地方:捲一格浮層就移上來蓋住它,之後的滾輪都落在它身上
     const box = await page.locator('#layer').boundingBox()
     const at = [box.x + box.width / 2, box.y - STEP_PX / 2]
+    if (c.ownAt) { await page.evaluate((top) => { document.getElementById('own').scrollTop = top }, c.ownAt); await settled() }
     await page.mouse.move(...at)
     if (await page.evaluate(HIT, at)) throw fail('起點不該在浮層上')
     await recordWheels(page)
@@ -330,7 +412,7 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
     if (!covered) throw fail('捲的過程中浮層沒有移到指標底下')
     const after = await page.evaluate(STATE)
     const want = STEP_PX * STEPS
-    return { ok: Math.abs(after.pane - before.pane - want) <= 1, detail: `捲動區 ${before.pane} → ${after.pane}(滾了 ${want};${covered} 格落在浮層上)` }
+    return { ok: Math.abs(after.pane - before.pane - want) <= 1 && (!c.ownAt || after.own === c.ownAt), detail: `${c.ownAt ? `清單 ${c.ownAt} → ${after.own}、` : ''}捲動區 ${before.pane} → ${after.pane}(滾了 ${want};${covered} 格落在浮層上)` }
   }
 
   const at = await centre(c.at ?? '#layer')

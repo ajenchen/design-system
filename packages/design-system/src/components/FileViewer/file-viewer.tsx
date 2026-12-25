@@ -39,11 +39,12 @@ import { ARROW_BUTTON_WIDTH_CSS,
   useScrollEdges,
   useScrollByPage,
   useRevealSelected,
-  buildFadeMask,
+  OverflowFadeScroller,
   OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
   OverflowScrollArrow,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { ModalMask, ModalOpenProvider, ModalWheelScope } from '@/design-system/lib/modal-scroll-lock'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { canRenderImage } from './can-render-image'
 import type {
@@ -702,7 +703,7 @@ const THUMB_ICON_SIZE = 20 // px, 固定,不跟著縮圖放大(file-viewer.spec.
 const thumbSource = (file: FileInfo | undefined) => file && (file.thumbnailSrc || (canRenderImage(file) ? file.url : undefined))
 
 // React.memo(2026-07-06 D3):wheel-zoom 每 tick(trackpad 60Hz+)setZoom → shell 全 chrome
-// re-render,Filmstrip(N thumbs × cn + buildFadeMask)是最貴的無關 subtree。props 已全穩定
+// re-render,Filmstrip(N thumbs × cn + 淡出)是最貴的無關 subtree。props 已全穩定
 // (files=prop / activeIndex=primitive / onSelect=setIndex useCallback / labels=useMemo)→ memo 真命中。
 const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, labels }: FilmstripProps) {
   // 每張縮圖(網址):現在是不是載入失敗、重新載入過幾次。次數放進 <img> 的 key,跟失敗記在同一份 ——
@@ -719,7 +720,6 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
   }, [activeIndex, activeSrc])
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
-  const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS })  // 箭頭實際寬(跟著密度;horizontal-overflow 單一來源,2026-12-17 起不再寫死 32)
 
   // 目前那張(aria-current)置中:切換檔案(點縮圖 / ← → / 程式改 index)、Tab 鍵焦點、縮放視窗 —— 同一個 primitive
   //(horizontal-overflow.spec.md「選到就露出來」,對齊 B;2026-11-11 前這裡自己寫一份 scrollIntoView,只看 activeIndex)
@@ -746,18 +746,14 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
       {canScroll && !atStart && (
         <OverflowScrollArrow direction="left" aria-label={labels.scrollLeft} onClick={() => scrollByPage('left')} />
       )}
-      <div
-        ref={scrollRef}
-        className={cn(
-          'flex items-center',
-          // 刻意隱藏 native scrollbar + 用 fade-mask(horizontal-overflow pattern)
-          'scrollbar-none overflow-x-auto overflow-y-hidden h-full py-2',
-          'w-full',
-        )}
-        style={{
-          maskImage,
-          WebkitMaskImage: maskImage,
-        }}
+      <OverflowFadeScroller
+        scrollRef={scrollRef}
+        canScroll={canScroll}
+        atStart={atStart}
+        atEnd={atEnd}
+        reserveArrowWidth={ARROW_BUTTON_WIDTH_CSS} // 箭頭實際寬(跟著密度;horizontal-overflow 單一來源,2026-12-17 起不再寫死 32)
+        className="h-full w-full"
+        trackClassName="flex h-full items-center py-2"
       >
         {/* 內層 wrapper:mx-auto 讓 thumbs 在少量時水平置中,多量溢出時 mx-auto = 0 自然轉 scroll。
             gap-[var(--layout-space-tight)] 走 DS density-aware token(不用 raw gap-1)——
@@ -839,7 +835,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
           )
         })}
         </div>
-      </div>
+      </OverflowFadeScroller>
       {canScroll && !atEnd && (
         <OverflowScrollArrow direction="right" aria-label={labels.scrollRight} onClick={() => scrollByPage('right')} />
       )}
@@ -1276,6 +1272,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   // Root 永遠餵 mirror(Radix 視角 controlled);uncontrolled 的 defaultOpen 由
   // useControllable internal state 承載,Radix Esc / dismiss 經 setOpen 同步回 mirror。
   return (
+    <ModalOpenProvider value={open}>
     <DialogPrimitive.Root open={open} onOpenChange={setOpen} modal={!persistentElements}>
       {/* 並存遮罩自己一個 Portal,容器一律 = 本體的容器(先掛、所以在容器裡排在本體前面,跟本體同一個疊放脈絡、在本體之下);
           傳了 maskContainer(宿主比舞台大)時,舞台以外的宿主由 CoexistenceMask 自己的另一段蓋(同 dialog.tsx;2026-11-29 起分兩段,BL-080) */}
@@ -1292,7 +1289,9 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
             FileViewer 永遠 dark(line 899 outer),mask 也須 dark token = α65 黑(更深)
             才語意一致。同 DropdownMenuContent Portal 處理(line 245)。 */}
         {/* @theme-boundary-ok: 遮罩沒有文字,data-theme 只讓 --overlay 解析成深色 */}
-        <DialogPrimitive.Overlay
+        <ModalMask
+          modal={isModal}
+          portalContainer={portalContainer}
           // 遮罩擋外部指標,畫在遮罩上面的(Toast、使用端疊在遮罩上的元素)照常可點,同 DialogOverlay(lib/overlay-modal-mask.ts;2026-12-16 BL-481)
           {...modalMaskProps}
           data-theme="dark"
@@ -1344,7 +1343,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
               **不**用 bg-surface — dark mode `--surface = white α8` 半透明,outer 透明時
               無 dark backdrop 撐 → 視覺洗白。
               外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸不往檢視器裡傳(field-context.ts FieldSurfaceSizeBoundary)。 */}
-          <FieldSurfaceSizeBoundary>
+          <FieldSurfaceSizeBoundary><ModalWheelScope modal={isModal} portalContainer={portalContainer}>
           <div
             data-theme="dark"
             className="w-full h-full flex flex-col text-foreground"
@@ -1474,10 +1473,11 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
               />
             )}
           </div>
-          </FieldSurfaceSizeBoundary>
+          </ModalWheelScope></FieldSurfaceSizeBoundary>
         </DialogPrimitive.Content>
       </ViewerPortal>
     </DialogPrimitive.Root>
+    </ModalOpenProvider>
   )
 })
 FileViewer.displayName = 'FileViewer'

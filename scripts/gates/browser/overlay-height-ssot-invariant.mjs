@@ -266,7 +266,7 @@ function selftest() {
     ['H1 CSS 讀 Radix 可用高', () => checkSource('.menu { max-height: var(--radix-select-content-available-height); }', `${DS}/components/Foo/foo.css`), 'H1'],
     ['H2+H1 把修前的 class 加回 popover.tsx', () => {
       const src = readRepo(POP)
-      return checkSource(mustChange(src, src.replace('"flex flex-col overflow-hidden min-h-0",', '"max-h-[var(--radix-popover-content-available-height,100vh)] flex flex-col overflow-hidden min-h-0",'), 'popover.tsx 外殼 class'), POP)
+      return checkSource(mustChange(src, src.replace('OVERLAY_FRAME_CLASS, "flex flex-col min-h-0",', 'OVERLAY_FRAME_CLASS, "max-h-[var(--radix-popover-content-available-height,100vh)] flex flex-col min-h-0",'), 'popover.tsx 外殼 class'), POP)
     }, 'H2'],
     ['H2 CommandList 改回寫死 class', () => {
       const src = readRepo(CMD)

@@ -397,7 +397,7 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
       // 否則洞停在算的那一刻的位置(2026-09-09 user:「當我把 fab推到邊緣去變成小fab之後又再拖回原本的地方,會在遮罩上挖出另一個圓形的洞？」:
       // 實測洞心停在飛行途中 1364,766、鈕心已到 1387,847)。ResizeObserver / MutationObserver 都看不到位置過渡。
       const animating = keep().some((el) => !!el && el.isConnected && typeof el.getAnimations === 'function'
-        && el.getAnimations({ subtree: true }).some((a) => a.playState === 'running'))
+        && el.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.timeline === el.ownerDocument.timeline)) // 跟著捲動走的(styles/base.css 切角)永遠是 running,不算
       if (animating) frame = requestAnimationFrame(compute)
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(compute) }

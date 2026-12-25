@@ -35,7 +35,7 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 
 - **三種輸入都要走得到**:鍵盤方向鍵、觸控板兩指橫滑、滑鼠。滑鼠滾輪要按住 `Shift` 才橫捲,不易發現,所以一定要有箭頭(`scroll`)或 ⌄(`menu`)。
 - **淡出用遮罩(`mask-image`),不用漸層色塊蓋在上面**:遮罩淡化內容本身,放在任何背景上都對;色塊要寫死背景色,換底色就露出來。
-- **開始捲要不要等主執行緒,各元件自己決定**(BL-907;2026-12-25):Tabs 的捲動區與箭頭各自一層,不用等;標籤列與縮圖列沒有給,因為圓角邊緣會差幾階。理由與數字 → `../../components/DataTable/data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」已知限制。
+- **遮罩不掛在捲動盒上**(`OverflowFadeScroller`;2026-12-25,BL-907):Chromium 160 起,捲動區自己或祖先有遮罩時,每次開始捲都要等主執行緒,頁面忙的時候就會頓一下。改掛在捲動盒裡面的可視窗:可視窗跟著捲動往前移、內容軌道再移回來,兩個位移都由瀏覽器跟捲動同一格算,頁面忙時淡出也停在原位。不支援捲動時間軸的瀏覽器退回掛在捲動盒上,畫面相同。閘:`data-table-scroll-cost.mjs` S0j。
 - **`menu` 不藏任何一項**:項目照舊排在同一個捲動容器裡、可以橫滑;⌄ 只在放不下時出現,列出**全部**(不是只列看不到的)、標出目前選中的。底層要是真的捲動容器(不用 `overflow-hidden`、不套 `invisible`):置中靠 `scrollLeft`,觸控板橫滑也靠它;捲軸用 CSS 藏。
 - **鍵盤兩條路並存**:方向鍵走過整排,或 Tab 到 ⌄ 開選單直接跳。
 
@@ -78,6 +78,7 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 
 ### Helpers
 
+- `<OverflowFadeScroller scrollRef canScroll atStart atEnd reserveArrowWidth reserveEndWidth className trackClassName>`:橫向捲動區 + 兩端淡出,DS 三處都用它。內距寫 `trackClassName`,不寫 `className` —— 淡出只蓋得到裡面,內距留在捲動盒上時,探出去的焦點框會被切掉
 - `buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth, reserveEndWidth })`:預留寬收 px 數字或 CSS 長度(`OverflowReserve`,例 `ARROW_BUTTON_WIDTH_CSS`);`reserveEndWidth` 是尾端預留,不傳就同 `reserveArrowWidth`
   回傳 `linear-gradient` 字串。`reserveArrowWidth` > 0 時,箭頭底下那一段全透明、淡出從箭頭內緣開始(箭頭是透明底的圖示鈕,底下露字會疊在一起);= 0 時直接從邊緣淡出。
 - `useScrollByPage(scrollRef)` → `(direction: 'left' | 'right') => void`
@@ -152,37 +153,32 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 import {
   useScrollEdges,
   useScrollByPage,
-  buildFadeMask,
+  OverflowFadeScroller,
   ARROW_BUTTON_WIDTH_CSS,
   OverflowScrollArrow,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
 
 const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
 const scrollByPage = useScrollByPage(scrollRef)
-const maskImage = buildFadeMask({
-  canScroll, atStart, atEnd,
-  reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS,   // 箭頭實際寬(跟著密度),不寫數字
-})
 
 return (
   <div className="relative">
     {/* 跨整排的分隔線畫在遮罩外、排在捲動容器前面(Tabs:TabsOverflowBaseline);沒有跨整排分隔線的消費者(Chip)不用 */}
     <div aria-hidden data-tabs-baseline className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-divider" />
-    <div
-      ref={scrollRef}
-      className="overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      style={{ maskImage, WebkitMaskImage: maskImage }}
+    <OverflowFadeScroller
+      scrollRef={scrollRef} canScroll={canScroll} atStart={atStart} atEnd={atEnd}
+      reserveArrowWidth={ARROW_BUTTON_WIDTH_CSS}   // 箭頭實際寬(跟著密度),不寫數字
     >
       {/* border-b 只留透明的 1px 列給選中底線疊合(TABS_OVERFLOW_LIST_CLASS = min-w-full border-transparent) */}
       <TabsPrimitive.List className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS)}>...</TabsPrimitive.List>
-    </div>
+    </OverflowFadeScroller>
     {!atStart && canScroll && <OverflowScrollArrow direction="left" onClick={() => scrollByPage('left')} />}
     {!atEnd && canScroll && <OverflowScrollArrow direction="right" onClick={() => scrollByPage('right')} />}
   </div>
 )
 ```
 
-> **遮罩會吃掉畫在捲動容器裡的分隔線(2026-11-17)**:`mask-image` 淡化的是捲動容器的整個內容,含裡面元素的 border。所以「跨整排、要連成一條」的分隔線(Tabs 的灰色底線)**不得**畫在捲動容器裡,改由外層畫一條(absolute 貼底、橫跨淡出區與箭頭 / ⌄ 底下),DOM 排在捲動容器前面 —— 捲動容器有遮罩時自成疊放層、沒有遮罩時項目本身是 relative,兩種情況項目都畫在線之上(Tabs 選中 2px 底線不被蓋)。項目**自己的**邊框(Chip 外框)跟著項目一起淡出是預期行為,不在此列。修法前 Tabs scroll 模式右箭頭底下沒有線、menu 模式淡出那段斷一格;閘 `scripts/gates/browser/header-tabs-slot-invariants.mjs` W1-連續 逐點量那一列的像素。Tabs 端的契約在 `tabs.spec.md`「TabsList 容器寬度」。
+> **遮罩會吃掉畫在捲動容器裡的分隔線(2026-11-17)**:淡出的遮罩淡化的是捲動容器的整個內容,含裡面元素的 border。所以「跨整排、要連成一條」的分隔線(Tabs 的灰色底線)**不得**畫在捲動容器裡,改由外層畫一條(absolute 貼底、橫跨淡出區與箭頭 / ⌄ 底下),DOM 排在捲動容器前面 —— 捲動容器有遮罩時自成疊放層、沒有遮罩時項目本身是 relative,兩種情況項目都畫在線之上(Tabs 選中 2px 底線不被蓋)。項目**自己的**邊框(Chip 外框)跟著項目一起淡出是預期行為,不在此列。修法前 Tabs scroll 模式右箭頭底下沒有線、menu 模式淡出那段斷一格;閘 `scripts/gates/browser/header-tabs-slot-invariants.mjs` W1-連續 逐點量那一列的像素。Tabs 端的契約在 `tabs.spec.md`「TabsList 容器寬度」。
 
 > **箭頭卸載時的焦點接力(2026-09-29,待辦總帳 OE26)**:箭頭是條件渲染,鍵盤使用者按到底的那一下焦點正停在它上面;`OverflowScrollArrow` 在 layout-effect cleanup(React 拿掉節點之前)看到焦點在自己身上,就交給同容器另一側箭頭,兩側都沒有(內容不再溢出)就交給捲動容器(`useScrollEdges` 在容器上標 `data-overflow-scroller`,必要時補 `tabindex=-1`)。消費者不用多傳任何東西;同 BulkActionBar / Dialog 的 return-focus 契約。閘:`horizontal-overflow.stories.tsx`「到底時焦點交給另一側箭頭」play。
 
@@ -193,21 +189,20 @@ return (
 ```tsx
 import {
   useScrollEdges,
-  buildFadeMask,
+  OverflowFadeScroller,
   OverflowMenuTriggerButton,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent } from '@/design-system/components/DropdownMenu/dropdown-menu'
 
 const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
-const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: 0 })
 
 return (
   <div className="relative flex items-stretch">   {/* items-stretch:⌄ 容器與捲動區同高;relative 給分隔線定位 */}
     {/* 分隔線一條畫到底(橫跨捲動區與 ⌄ 底下),在遮罩外、排在捲動容器前面;⌄ 容器不再自帶 border-b */}
     <div aria-hidden data-tabs-baseline className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-divider" />
-    <div ref={scrollRef} className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden ..." style={{ maskImage, WebkitMaskImage: maskImage }}>
+    <OverflowFadeScroller scrollRef={scrollRef} canScroll={canScroll} atStart={atStart} atEnd={atEnd} className="flex-1 min-w-0">
       <TabsPrimitive.List className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, canScroll && 'pr-[var(--layout-space-loose)]')}>...</TabsPrimitive.List>
-    </div>
+    </OverflowFadeScroller>
     {canScroll && (
       <div className="flex-shrink-0 pb-px flex items-center">   {/* 緊接捲動區:最後一個字到 ⌄ 的 loose 放進捲動內容(上面 list 的 pr),捲動中的分頁一路捲到 ⌄ 左緣才被切(scroll-area.spec.md「捲動區撐到邊界」);pb-px:讓出分隔線那一列,⌄ 與分頁文字同一條中線 */}
         <DropdownMenu>
@@ -233,7 +228,7 @@ return (
 
 ## 禁止事項
 
-❌ **禁止** 在其他元件抄一份 `ScrollArrow` 或 `buildFadeMask`——import 本 module 的版本。
+❌ **禁止** 在其他元件抄一份 `ScrollArrow`、`OverflowFadeScroller` 或 `buildFadeMask`——import 本 module 的版本。
 ❌ **禁止** 用 item 自身的視覺語言(chip shape、tab underline、segmented border 等)渲染 overflow trigger。trigger 永遠是 text button。
 ❌ **禁止** 重新定義 `FADE_WIDTH` / `ARROW_BUTTON_SIZE` / `ARROW_BUTTON_WIDTH_CSS` / `SCROLL_PAGE_RATIO`,也禁止在消費者裡寫死箭頭寬的數字(箭頭跟著密度變寬窄,寫死 = 某個密度下箭頭內緣外多一段全透明或箭頭底下露字)。有調整需求來改這裡一處,全系統同步。
 ❌ **禁止** 在消費者裡自己寫 `scrollIntoView` / `scrollLeft` 去揭露選中項,或只在某一個輸入路徑(例如選單處理程式)裡捲 —— 用 `useRevealSelected`,它看選中狀態,所有輸入同一條(2026-11-11 根因正是「只寫在選單處理程式裡」)。
@@ -244,7 +239,7 @@ return (
 
 - `components/Tabs/tabs.tsx` — `overflow="scroll" | "menu"`
 - `components/Chip/chip.tsx` — `layout="scroll" | "menu"`
-- `components/FileViewer/file-viewer.tsx` — Filmstrip(直接組裝 `useScrollEdges` / `useScrollByPage` / `useRevealSelected` / `buildFadeMask` / `OverflowScrollArrow`)
+- `components/FileViewer/file-viewer.tsx` — Filmstrip(直接組裝 `useScrollEdges` / `useScrollByPage` / `useRevealSelected` / `OverflowFadeScroller` / `OverflowScrollArrow`)
 - 三個消費者的 scroll / menu 模式都呼叫 `useRevealSelected`(「選到就露出來」)
 
 **Non-consumers**(明文不捲,做法見「一排東西放不下時怎麼辦」):

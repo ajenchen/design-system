@@ -264,6 +264,16 @@
       "why": "語意色:用途名字包著原料色、隨明暗主題切換;拿掉任何一個元件都還有意義 → 共用刻度。產品可讀(現況,token-mapping 不動組)"
     },
     {
+      "match": "--overflow-fade",
+      "class": "ignore",
+      "why": "橫向捲動區兩端淡出的漸層字串:patterns/horizontal-overflow 的 OverflowFadeScroller 依捲動位置算好寫在捲動盒上,由同一個元件掛的工具類 overflow-fade-scroller(styles/base.css)讀。別的元件不讀也不寫它,不是設計數值"
+    },
+    {
+      "match": "--overflow-fade-dir",
+      "class": "ignore",
+      "why": "工具類 overflow-fade-scroller(styles/base.css)自己傳給自己的內部變數:左到右 1、右到左 -1,決定淡出跟著捲動往哪邊移。元件不讀也不寫它,不是設計數值"
+    },
+    {
       "match": "--seam-l",
       "class": "ignore",
       "why": "工具類 seam-yield-left / seam-yield-right(styles/base.css)自己傳給自己的內部變數:要裁掉的左欄多寬,值就是 --seam-yield 那一顆。元件只掛類名,不讀也不寫它,不是設計數值"
@@ -691,6 +701,51 @@
       "match": "--overlay-shadow-own",
       "class": "ignore",
       "why": "工具類 elevation-200-apart(styles/base.css)自己傳給自己的內部變數:開合中與關閉時由本體自己畫,值就是 --elevation-200 那一顆;停穩後沒有值、改由 ::before 畫。元件只掛類名,不讀也不寫它,不是設計數值"
+    },
+    {
+      "match": "--corner-tl",
+      "class": "ignore",
+      "why": "圓角外框裡的捲動內容自己切角(styles/base.css)的內部變數:由 lib/corner-notch.ts 量外框的圓角後寫進去,值就是外框那個圓角,沒貼到角 = 0。元件與產品不讀也不寫它,不是設計數值(左上)"
+    },
+    {
+      "match": "--corner-tr",
+      "class": "ignore",
+      "why": "圓角外框裡的捲動內容自己切角(styles/base.css)的內部變數:由 lib/corner-notch.ts 量外框的圓角後寫進去,值就是外框那個圓角,沒貼到角 = 0。元件與產品不讀也不寫它,不是設計數值(右上)"
+    },
+    {
+      "match": "--corner-br",
+      "class": "ignore",
+      "why": "圓角外框裡的捲動內容自己切角(styles/base.css)的內部變數:由 lib/corner-notch.ts 量外框的圓角後寫進去,值就是外框那個圓角,沒貼到角 = 0。元件與產品不讀也不寫它,不是設計數值(右下)"
+    },
+    {
+      "match": "--corner-bl",
+      "class": "ignore",
+      "why": "圓角外框裡的捲動內容自己切角(styles/base.css)的內部變數:由 lib/corner-notch.ts 量外框的圓角後寫進去,值就是外框那個圓角,沒貼到角 = 0。元件與產品不讀也不寫它,不是設計數值(左下)"
+    },
+    {
+      "match": "--corner-ring",
+      "class": "ignore",
+      "why": "捲動區焦點框圖層的四個圓角(components/ScrollArea、styles/base.css):由 lib/corner-notch.ts 量外框的圓角後寫進去,沒有寫 = 跟捲動區自己的圓角。產品不讀也不寫它,不是設計數值"
+    },
+    {
+      "match": "--corner-bar-y",
+      "class": "ignore",
+      "why": "直的捲軸的外側兩個圓角(components/ScrollArea):由 lib/corner-notch.ts 量外框的圓角後寫進去,捲軸滑塊到底時才不會露出圓角外,沒有寫 = 不切。產品不讀也不寫它,不是設計數值"
+    },
+    {
+      "match": "--corner-bar-x",
+      "class": "ignore",
+      "why": "橫的捲軸的外側兩個圓角(components/ScrollArea):由 lib/corner-notch.ts 量外框的圓角後寫進去,捲軸滑塊到底時才不會露出圓角外,沒有寫 = 不切。產品不讀也不寫它,不是設計數值"
+    },
+    {
+      "match": "--corner-line",
+      "class": "ignore",
+      "why": "圓角外框的框線改由最上層一圈畫時的框線(styles/base.css「圓角外框的框線畫在最上面」):由 components/ScrollArea/use-scroll-ground.ts 讀外框自己的框線後寫進去,只在低倍率螢幕有。產品不讀也不寫它,不是設計數值"
+    },
+    {
+      "match": "--corner-line-w",
+      "class": "ignore",
+      "why": "同 --corner-line,只有粗細(那一圈要往外推多少)。產品不讀也不寫它,不是設計數值"
     },
     {
       "match": "--font-",

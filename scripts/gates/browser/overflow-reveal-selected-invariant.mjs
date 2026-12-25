@@ -78,6 +78,7 @@ import {
 } from '../../lib/launch-browser.mjs'
 import { GEOMETRY_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { FADE_MASK_INIT } from '../../lib/overflow-fade-mask.mjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { isDirectRun, missingBuildViaSymlinkControl } from '../../lib/direct-run.mjs'
 import { InstrumentError, replaceOnce, WAIT_CAP_MS } from '../../lib/ds-source-harness.mjs'
@@ -327,7 +328,7 @@ const measureInPage = ([scIndex, itemSel, targetIndex]) => {
     label: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24),
     left, right: left + r.width, width: sc.clientWidth, scrollLeft: sc.scrollLeft, maxScroll: sc.scrollWidth - sc.clientWidth,
     // 讀瀏覽器算好的值:元素上寫的字串含 var(--field-height-sm) / calc()(箭頭寬跟著密度,2026-12-17),算好的值已換成 px
-    mask: ((c) => (c.maskImage && c.maskImage !== 'none' ? c.maskImage : c.webkitMaskImage) || 'none')(getComputedStyle(sc)),
+    mask: window.__fadeMask(sc),
     arrowOverlap,
   }
 }
@@ -487,7 +488,7 @@ const edgeStateInPage = ([scIndex, menuLabel, sinceCalls]) => {
   return {
     scrollLeft: sc.scrollLeft, maxScroll: sc.scrollWidth - sc.clientWidth, width: sc.clientWidth,
     // 讀瀏覽器算好的值:元素上寫的字串含 var(--field-height-sm) / calc()(箭頭寬跟著密度,2026-12-17),算好的值已換成 px
-    mask: ((c) => (c.maskImage && c.maskImage !== 'none' ? c.maskImage : c.webkitMaskImage) || 'none')(getComputedStyle(sc)),
+    mask: window.__fadeMask(sc),
     arrows: { left: Boolean(host?.querySelector('[data-overflow-arrow="left"]')), right: Boolean(host?.querySelector('[data-overflow-arrow="right"]')) },
     menu: menuLabel ? Boolean(host?.querySelector(`button[aria-label^="${menuLabel}"]`)) : null,
     calls: calls.length, lastLeft: calls.length > sinceCalls ? calls[calls.length - 1].left : null,
@@ -731,6 +732,7 @@ async function scanBuild(staticDir, { fresh = true, neutralize = 'none', log = c
   let fontChecked = false
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    await page.addInitScript(FADE_MASK_INIT)
     await page.addInitScript(installRevealProbeInPage)
     for (const strip of STRIPS) {
       if (only && !only.includes(strip.key)) continue
@@ -1295,6 +1297,7 @@ export async function scanFixture(staticDir, { runs = FIXTURE_MAIN_RUNS, lateTri
   const out = { runs: [], late: null }
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    await page.addInitScript(FADE_MASK_INIT)
     await page.addInitScript(installRevealProbeInPage)
     for (const run of runs) {
       const cells = []

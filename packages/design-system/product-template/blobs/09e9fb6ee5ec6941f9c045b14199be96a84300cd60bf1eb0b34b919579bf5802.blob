@@ -86,6 +86,21 @@ const CLOSED_WHILE_LAUNCHING = /Target page, context or browser has been closed/
 const browserEndReason = (message) => [...message.matchAll(/<process did exit: ([^>]+)>|(Received signal [\w ]+)/gu)].map(([, exit, signal]) => exit ?? signal).join(';') || '沒有留下訊號或結束碼'
 
 /**
+ * 跟著捲動走的動畫(圓角外框裡的捲動內容切角,styles/base.css)不是時間在推,`playState` 永遠是 running:各閘用
+ * `getAnimations()` 等「開場動畫跑完」會一直等不到。量具這一側只看時間在推的動畫;每個頁面載入前裝好,一處改、各閘不用各寫。
+ */
+async function hideScrollAnimations(context) {
+  await context.addInitScript?.(() => {
+    if (typeof ScrollTimeline === 'undefined') return
+    for (const proto of [Document.prototype, Element.prototype]) {
+      const all = proto.getAnimations
+      if (all) proto.getAnimations = function (...args) { return all.apply(this, args).filter((animation) => !(animation.timeline instanceof ScrollTimeline)) }
+    }
+  })
+  return context
+}
+
+/**
  * 起 Chromium。開出來的每個 context(newContext / newPage)都接上 static-route-registry.mjs 登記的請求攔截供檔
  *(2026-12-13:本機不准開連接埠時,a11y-static-server.mjs 改登記攔截;沒有任何登記時什麼都不裝,行為不變)。
  * 用 setup 裝好、與 package-lock 對版的那一份瀏覽器(playwright-runtime.mjs launchProvisionedChromium,BL-021:映像的
@@ -107,11 +122,11 @@ export async function launchBrowser(options = {}, { browserType = chromium, ...l
     browser = await launch()
   }
   const newContext = browser.newContext.bind(browser)
-  browser.newContext = async (...contextArgs) => attachStaticRoutes(await newContext(...contextArgs))
+  browser.newContext = async (...contextArgs) => attachStaticRoutes(await hideScrollAnimations(await newContext(...contextArgs)))
   const newPage = browser.newPage.bind(browser)
   browser.newPage = async (...pageArgs) => {
     const page = await newPage(...pageArgs)
-    await attachStaticRoutes(page.context())
+    await attachStaticRoutes(await hideScrollAnimations(page.context()))
     return page
   }
   return browser
@@ -1398,6 +1413,8 @@ export async function prepareStableScreenshot(page, { frames = 3, capMs = 10_000
   const frozenAnimations = await page.evaluate(() => {
     let n = 0
     for (const animation of document.getAnimations()) {
+      // 跟著捲動走的動畫(圓角外框裡的捲動內容切角,styles/base.css)不是時間在推:停住會讓切角留在別的捲動位置
+      if (animation.timeline !== document.timeline) continue
       const end = animation.effect?.getComputedTiming?.().endTime
       if (Number.isFinite(end) || animation.playState !== 'running') continue
       animation.pause()

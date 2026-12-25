@@ -74,6 +74,7 @@
 
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
+import { FADE_MASK_INIT } from '../../lib/overflow-fade-mask.mjs'
 
 const TOL = 0.5
 const r1 = (v) => Math.round(v * 10) / 10
@@ -279,7 +280,7 @@ const EDGE_TARGETS = [
 const measureEdgePage = ({ find, axis }) => {
   const scrolls = (el, ax) => /auto|scroll/.test(getComputedStyle(el)[ax === 'x' ? 'overflowX' : 'overflowY'])
   const el = find === 'filmstrip'
-    ? [...document.querySelectorAll('[role="dialog"] [role="group"]')].map((g) => g.parentElement).find((p) => p && scrolls(p, 'x'))
+    ? [...document.querySelectorAll('[role="dialog"] [role="group"]')].map((g) => g.closest('[data-overflow-scroller]') ?? g.parentElement).find((p) => p && scrolls(p, 'x'))
     : document.querySelector(find)
   if (!el) return { missing: `找不到捲動元素(${find})` }
   if (!scrolls(el, axis)) return { missing: `捲動元素沿 ${axis} 軸不捲` }
@@ -356,8 +357,7 @@ const maskScrollMidPage = (nth) => {
 const maskBothFadedPage = ({ nth, arrows }) => {
   const sc = document.querySelectorAll('[data-overflow-scroller]')[nth]
   if (!sc) return false
-  const cs = getComputedStyle(sc)
-  const m = cs.maskImage && cs.maskImage !== 'none' ? cs.maskImage : cs.webkitMaskImage
+  const m = window.__fadeMask(sc)
   const clear = '(?:transparent|rgba\\(0, 0, 0, 0\\))'
   if (!m || !new RegExp(`^linear-gradient\\(to right, ${clear} `).test(m) || !new RegExp(`${clear} 100%\\)$`).test(m)) return false
   return !arrows || sc.parentElement.querySelectorAll('[data-overflow-arrow] button').length === 2
@@ -368,7 +368,9 @@ const maskPreparePage = ({ nth, start, end, red }) => {
   if (!sc) return { missing: '截圖前找不到捲動容器' }
   let st = document.getElementById('mask-edge-probe-style')
   if (!st) { st = document.createElement('style'); st.id = 'mask-edge-probe-style'; document.head.appendChild(st) }
-  sc.setAttribute('data-mask-edge-probe', '')
+  // 純紅要墊在帶淡出的那一層(舊建置 = 捲動盒自己)
+  const faded = window.__fadeLayer(sc)
+  faded.setAttribute('data-mask-edge-probe', '')
   st.textContent = `[data-mask-edge-probe] * { visibility: hidden !important }${red ? ' [data-mask-edge-probe] { background: rgb(255, 0, 0) !important }' : ''}`
   const r = sc.getBoundingClientRect()
   const host = sc.parentElement
@@ -400,14 +402,14 @@ const maskScrollEndPage = (nth) => {
   document.getElementById('mask-edge-probe-style')?.remove()
   const sc = document.querySelectorAll('[data-overflow-scroller]')[nth]
   if (!sc) return false
-  sc.removeAttribute('data-mask-edge-probe')
+  document.querySelectorAll('[data-mask-edge-probe]').forEach((e) => e.removeAttribute('data-mask-edge-probe'))
   sc.scrollLeft = sc.scrollWidth
   return true
 }
 /** 頁面函式(E 段):捲到底時最後一項右緣 → ⌄ 左緣,與項目之間的間距(項目那一層的 column-gap 實際值) */
 const maskEndSpacingPage = (nth) => {
   const sc = document.querySelectorAll('[data-overflow-scroller]')[nth]
-  const list = sc?.firstElementChild
+  const list = sc && (window.__fadeLayer(sc) === sc ? sc : window.__fadeLayer(sc).firstElementChild).firstElementChild
   const last = list?.lastElementChild
   const menu = sc && [...sc.parentElement.querySelectorAll('button[aria-haspopup]')].find((x) => !sc.contains(x))
   if (!sc || !last || !menu) return { gap: NaN, expect: NaN }
@@ -611,6 +613,7 @@ const br = await launchBrowserOrSkip({ ignoreDefaultArgs: ['--hide-scrollbars'] 
 const results = []
 // 同一個分頁逐則重開(--single-process 下關掉分頁會連瀏覽器一起關)
 const pg = await br.newPage({ viewport: { width: 1024, height: 640 } })
+await pg.addInitScript(FADE_MASK_INIT)
 try {
   for (const density of DENSITIES) {
     for (const run of RUNS) {
