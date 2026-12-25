@@ -91,9 +91,8 @@ export const dsSourceDir = (root) => resolve(root, 'packages/design-system/src')
  * 傳 `deferPointerDownOutside: true`),不是拿版號推(M37)。解析不到 = null,呼叫端當儀器失效。
  * `react` = 這棵樹從 DS 原始碼位置解析到的 react 版號(2026-12-07:inner-click-outside 的 popover-dropped-press-unguarded 只在 React 19 的樹上有洞,見該閘)。
  * `popper` / `anchorReasserts`(2026-12-18):popper 從 popover 自己的位置解析(同 dismissable-layer);`anchorReasserts` 量的是性質本身 ——
- * popper 發行檔的 PopperAnchor effect 每次重畫都把錨點交回自己(`virtualRef?.current || ref.current`,1.5.1 起)或只在 virtualRef 換了物件才交
- * (1.4.3 / 1.5.0 只看 virtualRef)。前者在元素 PopoverAnchor 寫在 PopoverTrigger 前面時會把錨點交回元素錨點;後者靠 DS popover.tsx「元素錨點交回自己」
- * (BL-667)—— overlay-placement-invariant.mjs A-anchor-element-before-trigger 兩種都要求貼錨點,這個值只記進實得;不拿版號推(M37)。
+ * popper 發行檔的 PopperAnchor effect 每次重畫都把錨點交回自己(`virtualRef?.current || ref.current`,1.5.1 起;1.5.0 以前只在 virtualRef 換了物件才交)。
+ * DS 的相依範圍下緣(popover ^1.4.1)保證是前者 —— overlay-placement-invariant.mjs A-anchor-element-before-trigger 只把這個值記進實得;不拿版號推(M37)。
  * @returns {{ popover: string|null, layer: string|null, deferOutside: boolean|null, react: string|null, popper: string|null, anchorReasserts: boolean|null }}
  */
 export function radixOverlayVersions(root) {
@@ -122,7 +121,7 @@ export function radixOverlayVersions(root) {
  * @radix-ui/react-popover 1.3 / react-dialog 1.3 起把 `deferPointerDownOutside: true` 傳給 DismissableLayer(popover 1.3.2 dist/index.mjs:278、
  * dialog 1.3.2 dist/index.mjs:292),dismissable-layer 1.2 在 true 時把 onPointerDownOutside 延到 click 才派送;false 時在 pointerdown 當下派送
  * (1.2.2 dist/index.mjs handlePointerDown 的 `if (!deferPointerDownOutside || event.button !== 0)` 那一支)= 1.1.11 的時點。
- * DS 的範圍是 `^1.3.4`,這個時點還走得到:左鍵以外的鍵(中鍵)照樣在按下當下判(0.1.0-beta.163 前範圍下緣是 1.1.15,連左鍵都是)。
+ * DS 的範圍是 `^1.4.1`,這個時點還走得到:左鍵以外的鍵(中鍵)照樣在按下當下判(0.1.0-beta.163 前範圍下緣是 1.1.15,連左鍵都是)。
  * DS 為那個時點寫的守門在左鍵(延到 click)上可能分不出有沒有作用,這個環境讓對照組用左鍵重現那個時點。用法:`bundleDsHarness({ …, depEnv: POINTERDOWN_OUTSIDE_ENV })`;
  * 用它的對照組必須配一趟「同環境、不突變」的乾淨基準(全綠),證明紅是突變造成的、不是環境本身。
  * 這棵樹的發行檔本來就沒有 `deferPointerDownOutside`(= 範圍下緣那種樹)→ 不用改、照原樣;有這個字卻不是 `deferPointerDownOutside: true` → 儀器失效。
@@ -168,6 +167,23 @@ export const FOCUS_SCOPE_BRANCH_FLOOR_ENV = Object.freeze({
 })
 
 /**
+ * 依賴環境:**Radix 不把 Popover 的錨點交回自己**(BL-911)= `@radix-ui/react-popper` 1.5.0 以前的 PopperAnchor effect:只在 virtualRef 換了物件時通知一次。
+ * 1.5.1 起每次重畫都交回(dist/index.mjs:96-101),DS 因此拿掉自己的兩段補救;這個環境把 1.5.1 的那一段改回舊行為,證明上游改回去時檢查會紅。
+ * 找不到那一段 → 儀器失效(套件改了寫法)。
+ */
+export const POPPER_NO_REASSERT_ENV = Object.freeze({
+  id: 'popper-anchor-no-reassert',
+  title: 'Radix 不把錨點交回自己(react-popper 1.5.0 以前)',
+  filter: /[\\/]node_modules[\\/]@radix-ui[\\/]react-popper[\\/]dist[\\/]index\.mjs$/,
+  apply(src, path) {
+    const block = /const desiredAnchor = virtualRef\?\.current \|\| ref\.current;\s*if \(context\.anchorRef\.current !== desiredAnchor\) \{\s*onAnchorChange\(desiredAnchor\);\s*\}/g
+    const hits = src.match(block)?.length ?? 0
+    if (hits !== 1) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${path}:PopperAnchor 交回錨點那一段出現 ${hits} 次(應剛好 1 次)—— 套件改了寫法,環境重現不了`)
+    return src.replace(block, 'const next = virtualRef?.current ?? null; if (ref.lastVirtual !== next) { ref.lastVirtual = next; if (next) onAnchorChange(next); }')
+  },
+})
+
+/**
  * React 開發版:esbuild 把 `process.env.NODE_ENV` 定成 production(bundleDsHarness),StrictMode 的「掛載時 effect 多跑一次」只在開發版發生 ——
  * 這裡在打包時把 react / react-dom / scheduler 發行檔裡的 `process.env.NODE_ENV` 換成 "development",只動這三個套件,DS 原始碼與其他依賴照 production。
  * (2026-12-22 由 overlay-placement-invariant.mjs 搬來;下面的 --react19-strict 也用它。)
@@ -206,7 +222,7 @@ export function createRoot(container, options) {
 `
 
 /**
- * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string, depEnv?: typeof POINTERDOWN_OUTSIDE_ENV, resolveFrom?: { dir: string, packages: string[] }, ownsReactMode?: boolean }} options
+ * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string, depEnv?: typeof POINTERDOWN_OUTSIDE_ENV | (typeof POINTERDOWN_OUTSIDE_ENV)[], resolveFrom?: { dir: string, packages: string[] }, ownsReactMode?: boolean }} options
  *   `ownsReactMode` = harness 自己掛一般 / StrictMode 對照(見 REACT19_STRICT 的例外):`--react19-strict` 不再包一層。
  *   harness 的 import 以 DS 原始碼目錄為 resolveDir:寫 `@/design-system/components/...` 或 `./components/...` 都可以。
  *   `resolveFrom`(2026-12-18,BL-665):`resolveFrom.packages` 列的套件(含子路徑,例 `react-dom/client`)不論誰 import,一律從 `dir` 往上解析 ——
@@ -222,7 +238,7 @@ export async function bundleDsHarness({ root, harness, harnessName, mutate, depE
   const srcDir = dsSourceDir(root)
   if (!ownsReactMode && /\bStrictMode\b/.test(harness)) throw new InstrumentError(`${harnessName}:harness 自己寫了 StrictMode 對照卻沒宣告 ownsReactMode —— 加跑 --react19-strict 時一般模式那一掛會被多包一層、對照失效`)
   const strict = REACT19_STRICT && platform === 'browser' && !resolveFrom && !ownsReactMode
-  const envs = [depEnv, strict ? REACT_DEV_ENV : null].filter(Boolean)
+  const envs = [...[depEnv].flat(), strict ? REACT_DEV_ENV : null].filter(Boolean)
   if (strict) {
     if (!harness.includes("'react-dom/client'")) throw new InstrumentError(`${harnessName}:--react19-strict 換不過去 —— harness 沒有 import 'react-dom/client'`)
     harness = harness.replace("'react-dom/client'", `'${STRICT_CLIENT}'`)

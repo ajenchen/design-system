@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:72c9f86e77b54d3034926147c4f29990d5543fa5bcc8db0cd967ed6b017ba925",
+      "hash": "sha256:fb882c17692d022806f9f51c176f67e77c6c4659be6a6abbacfd3155ceec2a31",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:b9bc3ea6cbf0d3caa04db93359535f1f00fce721aa0cfed5cbd9f0aad47fa96c",
+      "hash": "sha256:b65e72b174a892132efb687e0005d32475b7ed1c5d966bb647dbb6df65dfa19a",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132576,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:06594c859d62a37f6ecf24731ad8ea007179fc64ec50a6dd286fd4cf0dda68cf",
+  "inputDigest": "sha256:3b72921c13eedf7a174160fe486dd74605c5a26fec998ea7d9fcf5f7066367d6",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:f89c6226e2fdefbf0f14af944f29dce6653cf635c1d401b82a7d1ed529ffea42",
+  "snapshotDigest": "sha256:825452d89c2281ab8bbb1a8cbea68d2db3508014d1d9a894ca287d800cc39397",
   "sources": [
     {
       "hash": "sha256:a77806f9c7bef41e77e8e79a4b322a1f06170fba639a6b026a87b02f571b2bf9",
@@ -667,7 +667,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:b3de1d460e62bf4060aef752cbae6c313717c262c32dd46c90ec07a514d11bca",
+      "hash": "sha256:25d951157b90b295fcde76e08fda29aafa4757f7e267cb176fb138323e6b4761",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1176,7 +1176,7 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:8d281c16ae191011aa6c356afe0c1fa992ac5684023df62b49b89267f087367d",
+      "hash": "sha256:1957ddd089415ed4a5278e2bbfc16f8cc38519179189d2610ce4dd53dcb499d5",
       "id": "design-system-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2406,7 +2406,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0b852578cdbc4073779250e02c625ea326e5de690bcfb8ec90865bed8aea01a8",
+      "hash": "sha256:8aa1589507a45ce8a7520ce032c0538b244a10b6852354c687a55b44c9c7e1b2",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3378,7 +3378,7 @@
         "scripts/generated/"
       ],
       "files": 864,
-      "hash": "sha256:b168d651a46317b2737766d77f5c18a1e29fdf1aba03d7209acd6e031a18a5d2",
+      "hash": "sha256:90d0c3d592ae1767d472dba5d3217c990536257deabf56439596f86c204d9dd0",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3558,12 +3558,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a1e1ddb806a0cfbc29e488430f0eb8312e139d66198ec8d7bd9a856ac1ba44ad",
+      "hash": "sha256:b641a1a54e634157908204cad4e7ed0a2cfdcd7b2179c1a2eb08b55e32f51c12",
       "id": "workspace-lockfile",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package-lock.json",
-      "size": 380033,
+      "size": 380084,
       "type": "file"
     }
   ]

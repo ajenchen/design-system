@@ -6,8 +6,9 @@
  *        也就是「DS 測的版本 = 消費端拿到的版本」(BL-214 (C));lane 涵蓋每一支用 ds-source-harness 的閘(新閘沒歸類就紅),
  *        而且每支真的量這棵樹(認 `--root=`),這棵樹過了 registry 簽章與高風險弱點稽核。範圍的另一端也守:DS 每個依賴的範圍下緣 =
  *        鎖檔版本,所以消費端裝得到的最舊版就是其他每條 CI lane 跑的那一版,不必另造一棵下緣樹(BL-294)。
+ *        產品範本出貨的鎖檔裡,DS 直接依賴的版本也 = 根目錄鎖檔的版本(BL-911):DS 測的就是範本裝的。
  *   紅: lane 任一支閘紅 / 儀器失效 / 逾時(每支上限預設 600 秒,砍掉記紅)→ exit 1 並指名那一支;用到 harness 的新閘不在 lane 也不在
- *        NOT_IN_LANE、或 lane 裡的閘不認 `--root=`(`--check` 與 `--run` 都在安裝前驗)→ exit 1 並指名檔名;DS 某個依賴的範圍下緣不是鎖檔版本(同樣在安裝前驗)→ exit 1 並指名套件與兩個版本;`npm install` /
+ *        NOT_IN_LANE、或 lane 裡的閘不認 `--root=`(`--check` 與 `--run` 都在安裝前驗)→ exit 1 並指名檔名;DS 某個依賴的範圍下緣不是鎖檔版本(同樣在安裝前驗)→ exit 1 並指名套件與兩個版本;產品範本的鎖檔與根目錄鎖檔對不上(同樣在安裝前驗)→ exit 1 並指名套件與兩個版本;`npm install` /
  *        `npm audit signatures`(拿不到金鑰那一類隔 5 秒重試一次後仍失敗;簽章不符與其他錯不重試,BL-344 檔中 auditSignaturesWithRetry)/ `npm audit --audit-level=high` 任一失敗、或解析不到關鍵套件(Radix popover / popper / dismissable-layer、
  *        floating-ui)→ exit 1。兩面對照(2026-12-03 本機,規格核對報告 select-calendar-review.md):同一棵範圍內最新樹換成修前原始碼
  *        (b70c5f2d5)→ overlay-cover-anchor 只紅 V-clip-top-row、calendar-outside-dismiss 紅 7 列;歸類檢查拿複製的 scripts 加一支沒歸類的
@@ -34,9 +35,11 @@
  *     `--react19-strict`(React 開發版 + StrictMode = 使用端開發時的樣子;BL-666,2026-12-22)。
  *     每支 import scripts/lib/ds-source-harness.mjs 的閘都必須在 RANGE_LATEST_LANE 或 NOT_IN_LANE(附理由)—— 新閘沒歸類就紅,
  *     免得「lane 全綠」只是因為新閘根本沒進來;表裡的閘必須認 `--root=`(原始碼呼叫 resolveSourceRoot,或經 lib/ds-source-rows.mjs 的 runSourceRows),不認的在這棵樹上跑 = 量本 repo 的鎖檔版本
- *     (M37:跑了 ≠ 量了那棵樹)。兩項都在安裝之前驗(--check 只驗這兩項與範圍下緣、不安裝)。
+ *     (M37:跑了 ≠ 量了那棵樹)。兩項都在安裝之前驗(--check 只驗這兩項、範圍下緣與兩邊鎖檔、不安裝)。
  *   - 範圍下緣 = 鎖檔版本(2026-12-22 BL-294):鎖檔往前推而宣告沒跟著改時,消費端仍可能裝到沒有任何 CI lane 跑過的舊版。
  *     推鎖檔的那個 commit 把 packages/design-system/package.json 的 `^` 下緣改成同一版;Radix 的內部套件由 Radix 自己釘確切版本,跟著對齊。
+ *   - 兩邊鎖檔同一版(2026-12-24 BL-911):根目錄 package-lock.json 給 DS 自己的 CI,scripts/data/product-template-dependency-lock.json 給產品範本。
+ *     只推一邊時,範本裝到的就不是 DS 測過的那一版。推完根目錄鎖檔後跑 `node scripts/tools/generate-product-template-package-lock.mjs --refresh-dependency-lock`。
  *
  * 用法:
  *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir>                 造樹(dir 必須不存在或是空的)
@@ -44,7 +47,7 @@
  *        每支上限預設 600 秒,逾時砍掉、記紅 —— 2026-12-03 本機實測 field-label-binding 在 React 19 的樹上印完 PASS 卻不結束,
  *        沒有每支上限時整條 lane 卡到 job 逾時、看不出是哪一支)。--part 只跑一半:normal = 每支平常那一趟、strict = 使用端開發模式那幾趟;CI 兩格各跑一半,合起來 = 整條(--selftest 驗)
  *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir> --pin=<名稱@版本>,…   造樹,但某些套件釘在指定版本(本機兩面對照用:例 --pin=@radix-ui/react-popover@1.1.15)
- *   node scripts/gates/static/ds-range-latest-root.mjs --check                     只驗 lane 的歸類與範圍下緣(不造樹、不連網)
+ *   node scripts/gates/static/ds-range-latest-root.mjs --check                     只驗 lane 的歸類、範圍下緣與兩邊鎖檔(不造樹、不連網)
  * 結束碼:0 = 造好(--run:lane 全綠);1 = 參數錯 / lane 歸類不全 / 安裝失敗 / 簽章或弱點稽核失敗 / 解析不到關鍵套件 / lane 有閘紅或儀器失效
  *        (都不得讀成「新版沒問題」)。
  */
@@ -184,10 +187,33 @@ export function rangeFloorProblems(dependencies, lockPackages, exempt = RANGE_FL
   for (const name of Object.keys(exempt)) if (!(name in dependencies)) problems.push(`${name} 在 RANGE_FLOOR_EXEMPT 裡、DS 已經不依賴它`)
   return problems
 }
-const repoRangeFloorProblems = () => rangeFloorProblems(
-  JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/package.json'), 'utf8')).dependencies,
-  JSON.parse(readFileSync(join(REPO_ROOT, 'package-lock.json'), 'utf8')).packages,
-)
+const readJson = (path) => JSON.parse(readFileSync(join(REPO_ROOT, path), 'utf8'))
+const repoRangeFloorProblems = () => rangeFloorProblems(readJson('packages/design-system/package.json').dependencies, readJson('package-lock.json').packages)
+
+/** 產品範本的鎖檔可以跟根目錄鎖檔不同版的依賴(理由必填) */
+export const TEMPLATE_LOCK_EXEMPT = {
+  react: 'DS 自己的 CI 裝 React 18、產品範本裝 React 19,兩個主版都支援',
+  'react-dom': '同 react',
+}
+const lockedVersion = (packages, name) => (packages[`packages/design-system/node_modules/${name}`]
+  ?? packages[`node_modules/@qijenchen/design-system/node_modules/${name}`] ?? packages[`node_modules/${name}`])?.version
+/** DS 直接依賴在兩份鎖檔裡版本不同的問題(空陣列 = 每一個都相等);任一邊找不到也算問題 */
+export function templateLockProblems(dependencies, lockPackages, templatePackages, exempt = TEMPLATE_LOCK_EXEMPT) {
+  const problems = []
+  for (const name of Object.keys(dependencies)) {
+    if (name in exempt) continue
+    const ours = lockedVersion(lockPackages, name)
+    const theirs = lockedVersion(templatePackages, name)
+    if (!ours || !theirs) problems.push(`${name}:${ours ? '產品範本的鎖檔' : 'package-lock.json'}裡找不到`)
+    else if (ours !== theirs) problems.push(`${name}:package-lock.json 是 ${ours}、產品範本的鎖檔是 ${theirs}`)
+  }
+  for (const name of Object.keys(exempt)) if (!(name in dependencies)) problems.push(`${name} 在 TEMPLATE_LOCK_EXEMPT 裡、DS 已經不依賴它`)
+  return problems
+}
+const repoTemplateLockProblems = () => {
+  const ds = readJson('packages/design-system/package.json')
+  return templateLockProblems({ ...ds.dependencies, ...ds.peerDependencies }, readJson('package-lock.json').packages, readJson('scripts/data/product-template-dependency-lock.json').lock.packages)
+}
 
 /**
  * `npm audit signatures` 失敗的分類與唯一一種重試(BL-344,2026-12-08)。
@@ -249,6 +275,26 @@ export function rangeFloorSelftest() {
   ]
   return cases.flatMap(([label, dependencies, want]) => {
     const got = rangeFloorProblems(dependencies, lock, exempt)
+    return got.length === want ? [] : [`${label}:得 ${got.length} 個問題、要 ${want}(${got.join(';')})`]
+  })
+}
+
+/** --selftest:兩邊鎖檔同一版的兩面對照。回失敗清單。 */
+export function templateLockSelftest() {
+  const names = { a: '^1.0.0', is: '^19.0.0', react: '*' }
+  const exempt = { react: '理由' }
+  const lock = (a, more = {}) => ({ 'node_modules/a': { version: a }, 'node_modules/is': { version: '17.0.2' }, 'packages/design-system/node_modules/is': { version: '19.0.0' }, 'node_modules/react': { version: '18.0.0' }, ...more })
+  const template = (a, more = {}) => ({ 'node_modules/a': { version: a }, 'node_modules/is': { version: '19.0.0' }, 'node_modules/react': { version: '19.0.0' }, ...more })
+  const missing = template('1.4.0'); delete missing['node_modules/a']
+  const cases = [
+    ['兩邊同一版(DS 自己那層優先、react 豁免)→ 綠', names, lock('1.4.0'), template('1.4.0'), 0],
+    ['只推根目錄鎖檔 → 紅', names, lock('1.5.0'), template('1.4.0'), 1],
+    ['只推產品範本的鎖檔 → 紅', names, lock('1.4.0'), template('1.5.0'), 1],
+    ['產品範本的鎖檔缺一個 → 紅', names, lock('1.4.0'), missing, 1],
+    ['豁免的已不依賴 → 紅', { a: '^1.0.0' }, lock('1.4.0'), template('1.4.0'), 1],
+  ]
+  return cases.flatMap(([label, dependencies, ours, theirs, want]) => {
+    const got = templateLockProblems(dependencies, ours, theirs, exempt)
     return got.length === want ? [] : [`${label}:得 ${got.length} 個問題、要 ${want}(${got.join(';')})`]
   })
 }
@@ -335,6 +381,9 @@ if (isMain && process.argv.includes('--selftest')) {
   const floor = rangeFloorSelftest()
   if (floor.length) { console.error(`✗ 範圍下緣判定的對照組失敗:\n  - ${floor.join('\n  - ')}`); process.exit(1) }
   console.log('✓ 範圍下緣:等於鎖檔才綠;鎖檔往前推沒跟、讀不出下緣、鎖檔缺、過期豁免都紅')
+  const templates = templateLockSelftest()
+  if (templates.length) { console.error(`✗ 兩邊鎖檔判定的對照組失敗:\n  - ${templates.join('\n  - ')}`); process.exit(1) }
+  console.log('✓ 兩邊鎖檔:同一版才綠;只推任一邊、缺一個、過期豁免都紅')
   console.log('✓ npm audit signatures 重試分類:只有拿不到金鑰(EMISSINGSIGNATUREKEY / 取金鑰網路錯)重試一次;簽章不符與其他錯照紅;對照組(什麼錯都重試)會放行簽章不符')
   process.exit(0)
 }
@@ -352,10 +401,16 @@ if (isMain) {
     console.error('✗ DS 依賴的範圍下緣跟鎖檔不同:')
     for (const p of floors) console.error(`  - ${p}`)
   }
-  if (classification.length || floors.length) process.exit(1)
+  const templates = checking ? repoTemplateLockProblems() : []
+  if (templates.length) {
+    console.error('✗ 產品範本的鎖檔跟 package-lock.json 不同版(推完根目錄鎖檔要跑 node scripts/tools/generate-product-template-package-lock.mjs --refresh-dependency-lock):')
+    for (const p of templates) console.error(`  - ${p}`)
+  }
+  if (classification.length || floors.length || templates.length) process.exit(1)
   if (process.argv.includes('--check')) {
     console.log(`✓ 範圍內最新依賴 lane:${RANGE_LATEST_LANE.length} 支閘都認 --root,其餘 ${Object.keys(NOT_IN_LANE).length} 個用到 harness 的檔附理由不在 lane`)
     console.log('✓ DS 每個依賴的範圍下緣 = 鎖檔版本(消費端裝得到的最舊版就是 CI 跑的那一版)')
+    console.log('✓ DS 每個直接依賴在產品範本的鎖檔與 package-lock.json 是同一版')
     process.exit(0)
   }
   const outArg = arg('out')
