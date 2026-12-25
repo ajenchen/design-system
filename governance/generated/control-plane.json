@@ -2581,7 +2581,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 92,
-      "hash": "sha256:1833ce5520dbfdf1c652ee80f45d79b3b39dd1572466377d0b5910868188c6b1",
+      "hash": "sha256:1f99bf51e40e976663f5b860169ab046d25fd6963b41b81136b4e8a6e7d74864",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
