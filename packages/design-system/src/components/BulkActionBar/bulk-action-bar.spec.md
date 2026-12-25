@@ -43,7 +43,7 @@ benchmark:
 
 | 元件 | 觸發 | 視覺權重 |
 |---|---|---|
-| **BulkActionBar** | `selection.length > 0` | 高(selection 期間浮現)|
+| **BulkActionBar** | 有選取時(完整條件見「結構」的「出現條件」) | 高(selection 期間浮現)|
 | **Action Bar pattern** | 永遠 | 中(常駐 chrome) |
 | **Toolbar**(action-bar 變體)| 永遠 | 中 |
 | **Toast / Alert** | 系統訊息 | 低-中 |
@@ -54,7 +54,7 @@ benchmark:
 
 | 誤解 | 正解 |
 |------|------|
-| 「BulkActionBar 可替代 toolbar」 | 否——additive 派,toolbar 永遠保留(selection 期間 filter / sort / search 仍可用,見「Placement」) |
+| 「BulkActionBar 可替代 toolbar」 | 否——是另外加上去的一列,原本的 toolbar 照留(見「Placement」) |
 | 「批次主操作用 primary」 | 否——一律 tertiary(primary 留給 dialog 確認最終 action,見「禁止事項」) |
 | 「selection 為 0 顯示空 bar 佔位」 | 否——回 null 完全不佔 layout(見「結構」) |
 
@@ -136,11 +136,11 @@ benchmark:
 
 ## Placement — inline composition canonical(撤 top-replace 派)
 
-BulkActionBar 是 plain block(無 positioning 邏輯),consumer 用 flex column 容器自然排列。Selection > 0 時 Alert + BulkActionBar 接在 DataTable 下方,**toolbar 永遠保留**(filter / sort / search 在 selection 期間仍可用)。
+BulkActionBar 是 plain block(無 positioning 邏輯),consumer 用 flex column 容器自然排列。有選取時,Alert + BulkActionBar 接在 DataTable 下方,**toolbar 永遠保留**(filter / sort / search 在 selection 期間仍可用)。
 
 ```tsx
 <div className="flex flex-col">
-  <Toolbar />                                    {/* 永遠保留,selection 期間可用 */}
+  <Toolbar />
   <div className="mx-[var(--layout-space-loose)] mb-[var(--layout-space-loose)]">
     <DataTable selection={...} ... />
   </div>
@@ -151,7 +151,7 @@ BulkActionBar 是 plain block(無 positioning 邏輯),consumer 用 flex column �
 
 表格到底部這一帶(提示列 + 本列)留 `loose`,表格左右也各留 `loose`,本列自己橫跨整寬:值與理由住 `../../tokens/layoutSpace/layoutSpace.spec.md`「Page 情境」與規則 4,這裡只放指向。
 
-**為什麼撤 top-replace**:selection 期間若替換原 toolbar，filter / sort / search 會消失，像「先選 50 個、再 filter 出 status=error 子集」的 workflow 會斷裂。本 DS 採 additive composition，原 toolbar 永遠保留。
+**為什麼撤 top-replace**:selection 期間若替換原 toolbar，filter / sort / search 會消失，像「先選 50 個、再 filter 出 status=error 子集」的 workflow 會斷裂。
 
 ### Layout 行為(4 use case 全 covered by inline composition)
 
@@ -253,7 +253,6 @@ interface BulkActionBarLabels {
 
 - ❌ 不內建 page-level Submit / Save / page primary CTA(consumer 自擺,不耦合 selection)
 - ❌ 不直接擴 dataset 全選(必須 2-step:本頁全選 → hint 點擊 → 擴 dataset)
-- ❌ 不替換原本的 toolbar(選取期間也要在,見「Placement」)
 - ❌ 批次 action **不用 `variant="primary"` 或 `danger`**(理由見「Slot」)
 - ❌ 擴選提示列不在「全可見已選 + dataset 還有更多」之外的場景顯示(小 dataset 顯示提示是 noise);擴到全部後同一列改成「已選取全部 M 個項目。清除選取項目」
 - ❌ count 不另標「被篩選隱藏幾個」—— 篩選後保留的選取照樣算進總數(見「Slot」count 區;依據見「API」`hiddenByFilter` 那段)

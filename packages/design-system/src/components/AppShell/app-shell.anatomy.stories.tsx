@@ -33,7 +33,7 @@ import { AgentPanelDock } from '@/design-system/components/AgentPanel/agent-pane
 import { useAgentDemo, DemoConversation } from '@/design-system/stories-helpers/scene/agent-demo'
 import { ExampleSection, ExampleStack, TutorialList, TutorialSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { TITLE_ROW_TITLE_GAP, TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
-import { DocText, SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocText, LivePx, SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta<typeof AppShell> = {
   title: 'Design System/Components/AppShell/設計規格',
@@ -144,7 +144,7 @@ export const SizeMatrix: Story = {
             <li>側欄最小與初始寬預設為 240，初始值取自 <code>--sidebar-width</code>。最大寬由產品指定。</li>
             <li>詳情面板的 <code>widthRange</code> 預設為 240、320、640。</li>
             <li>任務助理預設為 360、400、640，依序對應 <code>AGENT_PANEL_WIDTH_MIN</code>、<code>AGENT_PANEL_WIDTH_DEFAULT</code>、<code>AGENT_PANEL_WIDTH_MAX</code>。</li>
-            <li>細列寬度由 <code>--sidebar-width-icon</code> 決定，標準密度 48、寬鬆密度 64。側欄使用 <code>size="lg"</code> 時各加 4。細列無法拖寬。</li>
+            <li>細列寬度由 <code>--sidebar-width-icon</code> 決定，目前密度下是 <LivePx length="--sidebar-width-icon" />。側欄使用 <code>size="lg"</code> 時再加 4。細列無法拖寬。</li>
           </TutorialList>
         </ExampleSection>
         <ExampleSection title="拖曳時最多能拉多寬？" paragraph>

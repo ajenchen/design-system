@@ -279,7 +279,8 @@
   will-change: transform;
 }
 /* 主要用手指操作的裝置(手機 / 平板):捲動中也不接 —— 那裡的捲軸只是指示,手指落在邊緣是要捲內容;接了的話,捲完馬上從邊緣往另一個方向滑,
-   會落在只捲得動一軸的代理上、表格不動(2026-12-23,瀏覽器自己的自動隱藏捲軸同樣不接手指)。 */
+   會落在只捲得動一軸的代理上、表格不動(2026-12-23,瀏覽器自己的自動隱藏捲軸同樣不接手指)。
+   這是早就有的例外,不當先例(ds-canonical/rules/ui-development.md「以桌機為準,不為手機另做」)。 */
 @media (pointer: coarse) {
   [data-datatable-hscroll-proxy][data-overlay],
   [data-datatable-vscroll-proxy][data-overlay] {

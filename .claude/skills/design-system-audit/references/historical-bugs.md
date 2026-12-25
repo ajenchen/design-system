@@ -220,7 +220,7 @@ After the 2026-04-21 governance rebuild, each historical bug maps to one of the 
 
 ### M32 — Audit script 必 pixel-quantified verify(儀器要先有對照組)
 - (h) 跨網域效能比較(2026-11-21 knowledge-prune WP-META,D3-01,從 meta-patterns.md M32 第 2 欄逐字搬來;完整經過與量測表在 `governance/memory/reference_perf_validation_same_host.md`):經過(兩天追不到、LoAF 歸因到 `thin-client-min.js`、唯一變數是網域)→ `governance/memory/reference_perf_validation_same_host.md`。
-- 2026-05-12 split 前吸收的 4 筆 audit-vs-visual gap(meta-patterns.md M32 第 3 欄「詳 historical-bugs.md」所指;2026-12-06 knowledge-prune 從 `skills/bug-fix-rhythm/SKILL.md`「歷史 absorbed failures(M32 split 來源)」逐字搬來,split 後該 skill 承接 (c)(d)(h1)(h2)):
+- 2026-05-12 split 前吸收的 4 筆 audit-vs-visual gap(meta-patterns.md M32 第 3 欄「詳 historical-bugs.md」所指;2026-12-06 knowledge-prune 從 `/bug-fix-rhythm` 技能的「歷史 absorbed failures(M32 split 來源)」那一節逐字搬來(那一節已移走),split 後該 skill 承接 (c)(d)(h1)(h2)):
   1. cell-align audit「Δ=0 ALL PASS」但 user 抓 SKU/Qty 視覺垂直置中於 88px 高 row(audit 沒驗 Field collapse)
   2. divider 2px audit「ALL PASS」但 pinned panel 邊仍 2px(audit 沒驗 pixel overlap)
   3. breadcrumb tooltip audit「ALL PASS」但 user 連抓 hover 不 fire(audit 沒驗 Portal DOM bounding rect)
@@ -2031,6 +2031,7 @@ v23:0.1.0-beta.168 合回點第一次 CI 讀回 34 / 44 輪紅;靜態紅出現�
 | v31 | 2026-12-22 | A 題加弄壞一次 | `governance/planning/2026-12-22-work-process-evidence-v31.md` |
 | v32 | 2026-12-23 | 派工的投入程度照工作內容;核對者打開範例看 | `governance/planning/2026-12-23-work-process-evidence-v32.md` |
 | v33 | 2026-12-23 | 全庫靜態檢查只在划算時先在本機跑(花費含前置建置) | `governance/planning/2026-12-23-work-process-evidence-v33.md` |
+| v34 | 2026-12-24 | 花費含核對;說好的時間提醒 | `governance/planning/2026-12-24-work-process-evidence-v34.md` |
 
 ## DataTable 自適應緩衝(2026-09-12 到 2026-12-14)
 

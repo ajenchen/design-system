@@ -2,7 +2,7 @@
 
 > `/bug-fix-rhythm` 的 reference。**流程本身不住這裡**:一次工作拆成多包、分給不同代理實作與審查時,怎麼實作、怎麼審查、審查幾輪、何時再修、合回怎麼走,只照 `packages/design-system/ds-canonical/rules/work-process.md`(DS repo 專用;使用端沒有這份流程,照本檔各條原則做);本檔不重述步驟、輪數或數字。
 > 本檔只收那份流程之外、多個代理同時動工才會撞到的 9 條原則。每條附「對照組怎麼做」:證明這條真的守得住的兩面量法 —— 違反時要紅、照做時要綠,只量到一面不算守住。
-> 數值門檻(全機同時跑的重工作條數、負載上限、等候上限等)不寫在 repo,由該批工作的狀態檔訂(design system repo 自己的批次工作:見交接 `state/schedule.json` 的 `settings`)。
+> 數值門檻:負載多高算沒量到、重檢查一次跑幾支,照 `packages/design-system/ds-canonical/rules/work-process.md`「本機檢查」(DS repo 專用)。那裡沒寫的(全機同時跑幾條重工作、等候上限等)不寫在 repo,由該批工作的狀態檔訂(design system repo 自己的批次工作:見交接 `state/schedule.json` 的 `settings`)。
 
 ## 1. 工作狀態只有一個來源,其他都是視圖
 

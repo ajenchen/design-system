@@ -33,7 +33,7 @@ python3 scripts/tts.py narration.json vo zh-TW-HsiaoChenNeural          # 只錄
 python3 scripts/tts.py narration.json vo zh-TW-HsiaoChenNeural R2 E2    # 指定只重錄這幾句；id 打錯會直接停下來
 ```
 
-錄完**閉上眼睛只用聽的**，逐句確認。唸錯的詞就改 `say` 的寫法，例如用空格分開。
+錄完**逐句確認有沒有唸錯**。AI 聽不到聲音：有語音轉文字的工具，就把每一句轉成文字跟旁白稿比；沒有，就把旁白檔交給負責人，請負責人閉上眼睛只用聽的。唸錯的詞就改 `say` 的寫法，例如用空格分開。
 
 ## 字幕
 

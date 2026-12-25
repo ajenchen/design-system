@@ -72,9 +72,9 @@ export const Overview: Story = {
                 ['  value', 'string', '必填', '唯一識別碼'],
                 ['  state', "'error'", '—', '直接把這一步標成錯誤，一般用 errorValues 就好'],
                 ['  disabled', 'boolean', 'false', '停用這一步'],
-                ['  <StepLabel>', 'children', '必填', '步驟名稱'],
-                ['  <StepDescription>', 'children', '—', '補充說明'],
-                ['  <StepContent>', 'children', '—', '只在目前步驟顯示，水平排列時不顯示'],
+                ['  <StepLabel>', 'children', '必填', '步驟名稱，例如「產生 DKIM 金鑰」'],
+                ['  <StepDescription>', 'children', '—', '名稱下方的補充說明，例如「到網域代管商貼上主機名稱與記錄值」'],
+                ['  <StepContent>', 'children', '—', '步驟下方的內容，例如主機名稱與 TXT 記錄值兩欄。只在目前步驟顯示，水平排列時不顯示'],
               ].map(([p, t, d, desc], i) => (
                 <tr key={i}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}

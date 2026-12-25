@@ -25,7 +25,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="結構" description={<>內容寬度取 <code>maxWidth</code> 與扣除兩側內距後的可用寬度兩者中較小的值。每側至少保留 <code>--layout-space-loose</code>，多出的空間左右平分。</>}>
+      <ExampleSection title="結構" description={<>內容寬度取 <code>maxWidth</code> 與扣除兩側內距後的可用寬度兩者中較小的值。每側至少保留 <code>--layout-space-loose</code>，多出的空間左右平分。圖中虛線框裡是可用寬度，兩個欄位的寬就是內容寬度。</>}>
         <Region width="720px" maxWidth={480}>工作區設定</Region>
       </ExampleSection>
       <ExampleSection title="屬性速查">

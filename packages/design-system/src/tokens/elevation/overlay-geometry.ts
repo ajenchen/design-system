@@ -77,7 +77,7 @@ export const MODAL_AVAILABLE_HEIGHT = `calc(${MODAL_BLOCK_HEIGHT} - ${MODAL_VIEW
  */
 export const VIEWPORT_CORNER_OFFSET = { wide: 24, narrow: 16 } as const
 
-/** @internal 上面那組距離從 `wide` 換成 `narrow` 的條件(= sonner 樣式表的 media query,原字串) */
+/** @internal 上面那組距離從 `wide` 換成 `narrow` 的條件(= sonner 樣式表的 media query,原字串)。照外部套件的預設,不算為手機另做(`ds-canonical/rules/ui-development.md`「以桌機為準,不為手機另做」) */
 export const VIEWPORT_CORNER_NARROW_QUERY = '(max-width: 600px)'
 
 /**
@@ -185,8 +185,8 @@ export function coverAnchorPosition(anchor: OverlayRect, size: OverlaySize, view
 // 每個錨定浮層(Popover / DropdownMenu 與子選單 / HoverCard / Tooltip;ContextMenu、SelectMenu、日期與時間選擇、Coachmark 經它們)交給 Radix 的
 // side / align / sideOffset / collisionPadding 只從本段與上方兩個常數來;何時改擺由 `lib/overlay-placement.ts` `useOverlayPlacement` 量了之後呼叫下面的純函式。
 // 靜態閘 scripts/gates/browser/overlay-placement-ssot-invariant.mjs、瀏覽器閘 scripts/gates/browser/overlay-placement-invariant.mjs。
-// Radix 的碰撞只翻到對側、只沿對齊軸推回(`@radix-ui/react-popper` 1.4.1 dist/index.mjs:149-157
-// `shift({ mainAxis: true, crossAxis: false })`、`flip()` 不給 fallbackPlacements),左右都放不下時浮層照樣跑出視窗;寬又不能像高那樣壓。
+// Radix 的碰撞只翻到對側、只沿對齊軸推回(`@radix-ui/react-popper` 1.5.1 dist/index.mjs:174-183:`shift` 要 `collisionStrategy` 設成 shift 才推另一軸、
+// 那時又不翻面;`flip()` 不給 fallbackPlacements),左右都放不下時浮層照樣跑出視窗;寬又不能像高那樣壓。
 
 export type OverlaySide = 'top' | 'right' | 'bottom' | 'left'
 export type OverlayAlign = 'start' | 'center' | 'end'
@@ -195,7 +195,7 @@ export interface OverlayPlacement { side: OverlaySide; align: OverlayAlign; side
 /**
  * @internal —— 只給 DS 的錨定浮層用,不進 root barrel。
  * 各浮層家族沒傳 side / align 時的首選擺法(= 改動前各自寫在元件裡、或 Radix 預設的值,畫面不變;`elevation.spec.md`「擺放」首選擺法表)。
- * 子選單的 side 由 Radix 鎖死(`@radix-ui/react-menu` 2.2.2 dist/index.mjs:777,在使用端參數之後寫 `side: dir === "rtl" ? "left" : "right"`),
+ * 子選單的 side 由 Radix 鎖死(`@radix-ui/react-menu` 2.3.1 dist/index.mjs:797,在使用端參數之後寫 `side: dir === "rtl" ? "left" : "right"`),
  * 這裡寫的是它鎖的值,改擺時改交 sideOffset / alignOffset(`lockedSideOffsets`)。
  */
 export const OVERLAY_PREFERRED_PLACEMENT = {

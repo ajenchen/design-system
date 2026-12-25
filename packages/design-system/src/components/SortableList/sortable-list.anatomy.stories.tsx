@@ -16,7 +16,7 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <ExampleSection title="零件與屬性" description={<><code>SortableList</code> 管理可拖曳項目的順序與讀屏播報。每一列用 <code>SortableListItem</code>，自訂列可用 <code>useSortableListItem(id)</code> 連接把手。</>}>
+    <ExampleSection title="零件與屬性" description={<><code>SortableList</code> 管理可拖曳項目的順序與讀屏播報。每一列用 <code>SortableListItem</code>，自訂列可用 <code>useSortableListItem(id)</code> 連接把手。整個清單的畫面見<StoryLink kind="Design System/Components/SortableList/展示" name="專案檢視清單">專案檢視清單</StoryLink>。</>}>
       <DocTable aria-label="SortableList 屬性表">
           <thead><tr><Th>零件</Th><Th>Prop</Th><Th>Default</Th><Th>說明</Th></tr></thead>
           <tbody>

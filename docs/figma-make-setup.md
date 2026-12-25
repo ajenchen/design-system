@@ -74,7 +74,7 @@ export default function App() {
 ## Known limitations in Figma Make
 
 - **Storybook addons not applicable** — Figma Make is a prototype runtime, not a dev environment. The `@qijenchen/storybook-config` package targets standalone dev setups (separate from Figma Make).
-- **DS Devmode addon not bundled** — same reason. The DS repo's internal Storybook devmode is repo-local.
+- **DS Devmode addon not available** — same reason. It ships in `@qijenchen/storybook-config` (`@qijenchen/storybook-config/addons/ds-devmode/preset`), which runs in Storybook, not in Figma Make.
 - **Pre-release versions** — `latest` follows every beta until the first stable release; pin the exact version with `-E` and upgrade on purpose.
 
 ## Troubleshooting

@@ -23,7 +23,7 @@
 //         只寫檔名的,檔名存在即算;帶路徑的要從那份 spec 所在資料夾解析得到,或是某份 spec 路徑的尾段(資料夾名打錯就紅);自己引用自己、同行或上一行有 @deadlink-allow: 的不算。
 //         (B) packages/design-system/src、ds-canonical、AGENTS.md 裡「<檔>.md「段名」」與「<檔>.md#段名」指標的段名,在目標檔找得到:
 //         正規化(去反引號 / 粗體 / 空白、全形括號換半形)後是某個 # 標題的一段(含「段名 — 後綴」只引前半、「甲 › 乙」逐段),
-//         或是目標檔內文裡的原句(「」也拿來逐字引一句話)。目標檔解析不到(檔名有歧義 / 不存在)的不判;同行或上一行 @deadlink-allow: 的不算。
+//         或是目標檔內文裡的原句(「」也拿來逐字引一句話)。同名不只一份的檔(AGENTS.md、SKILL.md、README.md):帶路徑的照路徑尾段認,只寫檔名的看往上每一層的同名檔、任一份有那一段就算(BL-933)。還是認不出是哪一份、或檔不存在的不判;同行或上一行 @deadlink-allow: 的不算。
 //   紅: --check 下 (A) 或 (B) 任一筆 → 印出「來源檔:行號 → 指到的名字 / 段名」並 exit 1;配對測試各注入一筆:
 //       overlay-surface.spec.md 加一行指向不存在的 spec(A)、加一行指向 item-anatomy.spec.md 不存在的段(B),本閘都必須紅、而且指名那一行
 //   綠: 0 筆時 exit 0 並印出掃了幾份檔、幾個指標;(B) 一個段落指標都沒讀到 = 解析壞了(儀器失效,exit 2)。只讀檔,不讀時間,重複跑結果相同
@@ -139,7 +139,7 @@ function sectionResolves({ hs, body }, quote, { slug = false } = {}) {
   if (parts.length > 1) { let at = 0; for (const part of parts) { const k = body.indexOf(part, at); if (k < 0) return false; at = k + part.length } return true }
   return body.includes(nq)
 }
-const SECTION_RE = /([\w./-]*?([\w-]+\.(?:spec\.md|md)))`?\s*(?:「([^」\n]{2,120})」|#([^\s)`'"」,;:、]{2,80}))/g
+const SECTION_RE = /([\w./-]*?([\w-]+\.(?:spec\.md|md)))`?\s*(?:「([^」\n]{2,120})」|#([^\s)）`'"「」,;:。、]{2,80}))/g
 const deadSections = []
 let sectionRefs = 0
 const sectionScan = [...SECTION_ROOTS.flatMap((r) => listFiles(join(ROOT, r), (n) => SECTION_EXT.test(n), [])), ...SECTION_FILES.filter((f) => existsSync(join(ROOT, f)))]
@@ -158,8 +158,13 @@ for (const f of sectionScan) {
       if (relPath.endsWith('.md') && existsSync(join(ROOT, relPath))) target = relPath
       else if (mdByBase.has(base)) {
         const all = mdByBase.get(base)
-        const pk = all.filter((p) => p.startsWith('packages/') || p === base)
-        target = pk.length === 1 ? pk[0] : all.length === 1 ? all[0] : null
+        // 隨套件出貨的副本(ds-canonical/fork/)與歸檔不是正本,不當目標
+        const own = all.filter((p) => !SECTION_SKIP.test(`/${p}`))
+        // 帶路徑 = 照路徑尾段認是哪一份;只寫檔名 = 這個檔往上每一層的同名檔(references/ 裡的 SKILL.md、元件規格裡的 AGENTS.md),任一份有那一段就算
+        const tail = ref.replace(/^(?:\.{0,2}\/)+/, '')
+        const named = ref.includes('/') ? own.filter((p) => p === tail || p.endsWith(`/${tail}`)) : own.filter((p) => dirname(p) === '.' || f.startsWith(`${dirname(p)}/`))
+        const pk = own.filter((p) => p.startsWith('packages/'))
+        target = named.length === 1 || (named.length && !ref.includes('/')) ? named.find((p) => sectionResolves(outlineOf(p), q, { slug: quote === undefined })) ?? named[0] : pk.length === 1 ? pk[0] : own.length === 1 ? own[0] : null
       }
       if (!target) continue
       sectionRefs++
@@ -177,7 +182,7 @@ if (sectionRefs === 0) {
 if (deadSections.length) {
   console.log(`\n❌ ${deadSections.length} 個段落指標指到目標檔找不到的段(標題與內文都沒有):\n`)
   for (const d of deadSections) console.log(`  ${d.from}:${d.line} → ${d.target}「${d.quote}」`)
-  console.log('\n修法:改指那段現在的標題(段落搬家 / 改名後漏改的指標);或同行 / 上一行加 @deadlink-allow: 理由。')
+  console.log('\n修法:改指那段現在的標題(段落搬家 / 改名後漏改的指標);只寫檔名、指的是別處同名的那一份 → 寫出完整路徑;或同行 / 上一行加 @deadlink-allow: 理由。')
 }
 if (deadLinks.length === 0) {
   if (deadSections.length === 0) console.log('✅ 0 死連結 — 所有 spec.md pointer 都指向存在的檔、段落指標都找得到段')

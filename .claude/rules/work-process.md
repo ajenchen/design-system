@@ -1,5 +1,5 @@
 # 多包 / 多步工作流程
-> **v34(2026-12-24)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
+> **v35(2026-12-25)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
 
 ## 適用
 
@@ -22,7 +22,7 @@
 
 ## 每一包
 
-1. **實作**:一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)與 repo 規則實作,依 `rules/self-verify.md` 自驗後 commit;檢查照「本機檢查」,回報附每支的 commit、指令、結束碼。(到「紅」為止 DS repo 專用;使用端照「本機檢查」5 項)改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔、只改註解的與新元件不算)時,交件另附逐狀態對照收據:`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因,收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅。規則落地若改變 user 已定過的畫面(決策紀錄 / 規格出處有 user 原話),停下回報,不得自行接受;user 沒要求的不動。交件草稿另填三欄 `goalAlignment` / `consumerImpact` / `basis`(各欄怎麼填只寫在 `scripts/schemas/shared-drafts.schema.json`,`merge-point.mjs --check-draft` 驗)。交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`。
+1. **實作**:一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)與 repo 規則實作,依 `rules/self-verify.md` 自驗後 commit;檢查照「本機檢查」,回報附每支的 commit、指令、結束碼。(到「紅」為止 DS repo 專用;使用端照「本機檢查」5 項)改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔、只改註解的與新元件不算)時,交件另附逐狀態對照收據(在本機拍,CI 沒有這一步;「要瀏覽器的交 CI」不含它):`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因,收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅。規則落地若改變 user 已定過的畫面(決策紀錄 / 規格出處有 user 原話),停下回報,不得自行接受;user 沒要求的不動。交件草稿另填三欄 `goalAlignment` / `consumerImpact` / `basis`(各欄怎麼填只寫在 `scripts/schemas/shared-drafts.schema.json`,`merge-point.mjs --check-draft` 驗)。交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`。
 2. **審查(規格核對)**:一位沒參與實作的審查者只做兩件事 ——
    - 規格逐項判「做到 / 漏做 / 做錯 / 做多」,每項附 檔:行;基準同第 1 點,user 類的報告第一張表 = 逐句覆蓋表逐列判定,協調者寫回 `review`(`governance/backlog/README.md` 第 11 條);同時逐列判草稿的 `goalAlignment` / `consumerImpact` / `basis` / `derivedShown`(同意 / 不同意 + 檔:行);有逐狀態對照收據的,逐處差異判原因跟規格對不對得上,對不上 = 做錯。
    - 跑改到的檔在 CI 對應的檢查,附指令與結果;實作者同一個 commit 有紀錄的引用、不重跑,只跑缺紀錄、commit 不符、與自己判「做錯」有關的。
@@ -88,4 +88,4 @@ DS repo 專用。對使用者說了完成時間就當場記帳(`scripts/tools/ag
 
 | 版本 | 日期 | 改了什麼 | 證據 |
 |---|---|---|---|
-| v34 | 2026-12-24 | 花費含核對;說好的時間提醒 | `governance/planning/2026-12-24-work-process-evidence-v34.md` |
+| v35 | 2026-12-25 | 逐狀態對照在本機拍 | `governance/planning/2026-12-25-work-process-evidence-v35.md` |

@@ -541,6 +541,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Evidence for work-process.md v34: of 259 packages in this version only 25 carried a measured cost and 2 a recorded reviewer, and 18 of those 25 shared a session with another package so the ledger reader subtracted one from the other; and four completion times told to the user in this version were all missed, two of them never recorded. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-25-work-process-evidence-v35.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v35: no workflow step runs state-compare.mjs, so the state receipt has to be shot locally; 944 cells took 266 and 270 seconds per build on a four-core machine. Reference only; the rule lives in work-process.md."
     }
   ]
 }

@@ -4,7 +4,7 @@ import { FileViewer, type FileInfo } from './file-viewer'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { DocPre, DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocPre, DocTable, DocText, LivePx, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -45,7 +45,7 @@ export const Overview: Story = {
   name: '元件總覽',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="檢視器的四個區域" description="開啟後，工具列固定在上方，檔案填滿剩餘空間。資訊面板在右側，縮圖列在下方。">
+      <ExampleSection title="檢視器的四個區域" description={<>開啟後，工具列固定在上方，檔案填滿剩餘空間。資訊面板在右側，縮圖列在下方。畫面見<StoryLink kind="Design System/Components/FileViewer/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>。</>}>
         <DocTable>
             <thead>
               <tr>
@@ -351,7 +351,7 @@ export const SizeMatrix: Story = {
               <tr>
                 <Td>工具列高度</Td>
                 <Td mono>--chrome-header-height</Td>
-                <Td>隨頁面密度調整，md 為 48 px，lg 為 56 px。</Td>
+                <Td>隨頁面密度調整，目前是 <LivePx length="--chrome-header-height" />。</Td>
               </tr>
               <tr>
                 <Td>資訊面板寬度</Td>
@@ -415,7 +415,7 @@ export const SizeMatrix: Story = {
               <tr>
                 <Td>左右內距</Td>
                 <Td mono>px-[var(--layout-space-loose)]</Td>
-                <Td>隨密度調整為 16 或 24 px。</Td>
+                <Td>隨密度調整，目前是 <LivePx length="--layout-space-loose" />。</Td>
               </tr>
               <tr>
                 <Td>上下內距</Td>
@@ -425,7 +425,7 @@ export const SizeMatrix: Story = {
               <tr>
                 <Td>區塊間距</Td>
                 <Td mono>2 × --layout-space-loose</Td>
-                <Td>說明與檔案資訊相隔 32 或 48 px。</Td>
+                <Td>說明與檔案資訊的距離，目前是 <LivePx length="calc(2 * var(--layout-space-loose))" />。</Td>
               </tr>
               <tr>
                 <Td>檔案資訊</Td>

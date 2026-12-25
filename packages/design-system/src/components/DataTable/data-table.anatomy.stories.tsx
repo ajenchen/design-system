@@ -12,7 +12,7 @@ import { createDataTableColumnHelper } from './data-table'
 import { DataTable } from './data-table'
 import type { SelectOption } from '@/design-system/components/Select/select'
 import './column-types'
-import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, LivePx, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import type { ProductRow as Product } from '@/design-system/stories-helpers/data/product-catalog'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
@@ -350,13 +350,13 @@ export const RowHeightMatrix: Story = {
       col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 120 } }),
     ]
     return (
-      <ExampleSection title="標準列高" description={<><code>size</code> 決定這張表的尺寸。切換全頁密度時，同一尺寸的列高也會改變。</>}>
+      <ExampleSection title="標準列高" description={<><code>size</code> 決定這張表的尺寸。切換全頁密度時，同一尺寸的列高也會改變，下表是目前密度的數值。</>}>
         <DocTable>
-            <thead><tr><Th>size</Th><Th>列高 token</Th><Th>標準密度</Th><Th>寬鬆密度</Th><Th>字級</Th><Th>用途</Th></tr></thead>
+            <thead><tr><Th>size</Th><Th>列高 token</Th><Th>列高</Th><Th>字級</Th><Th>用途</Th></tr></thead>
             <tbody>
-              <tr><Td mono>sm</Td><Td mono>--table-row-sm</Td><Td>32px</Td><Td>40px</Td><Td>text-body</Td><Td>快速比對交易紀錄</Td></tr>
-              <tr><Td mono>md（預設）</Td><Td mono>--table-row-md</Td><Td>40px</Td><Td>48px</Td><Td>text-body</Td><Td>一般商品清單</Td></tr>
-              <tr><Td mono>lg</Td><Td mono>--table-row-lg</Td><Td>48px</Td><Td>56px</Td><Td>text-body-lg</Td><Td>查看詳細資料</Td></tr>
+              <tr><Td mono>sm</Td><Td mono>--table-row-sm</Td><Td><LivePx length="--table-row-sm" /></Td><Td>text-body</Td><Td>快速比對交易紀錄</Td></tr>
+              <tr><Td mono>md（預設）</Td><Td mono>--table-row-md</Td><Td><LivePx length="--table-row-md" /></Td><Td>text-body</Td><Td>一般商品清單</Td></tr>
+              <tr><Td mono>lg</Td><Td mono>--table-row-lg</Td><Td><LivePx length="--table-row-lg" /></Td><Td>text-body-lg</Td><Td>查看詳細資料</Td></tr>
             </tbody>
           </DocTable>
         <div className="flex flex-col gap-[var(--layout-space-loose)]">
