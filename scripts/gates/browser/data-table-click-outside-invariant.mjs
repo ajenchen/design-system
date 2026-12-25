@@ -14,6 +14,8 @@
  *        (H)格子內容自己改高(展開明細、圖片晚載入、多行輸入框打字;不經過表格 render)→ 同一列左 / 中 / 右各區照樣等高,收起來跟著變矮,
  *        而且平常不多量(data-table.spec.md「三、三區域架構」三區等高);
  *        (P)捲到一半的表格藏起來(分頁籤 / 收合區塊切走)再打開 → 橫向、直向都停在原處(data-table.spec.md「三、三區域架構」代理捲軸那一段);
+ *        (K)格子裡放單選鈕群組 / 分段控制,Shift+Tab 走得出去;列上的選單開著按 Tab / Shift+Tab,到的那一站跟關著時一樣(data-table.spec.md「A11y 預設」);
+ *        (Q)有列尾操作、填滿高度、釘選欄放不下的表藏起來再打開 → 位置、高度、釘選欄數都不變(同(P));
  *        (E)網址格打完字按 Tab 離開 = 存檔,跟文字格一樣(data-table.spec.md「A11y 預設」編輯的 Tab)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *        契約列每一條都要被某個突變弄紅過。`--root=<修改前的整棵原始碼>` = 天然對照組(108a736f 基準樹:三條「另一張表」列紅,其餘綠)。
@@ -48,6 +50,7 @@
  *   P-hide-keeps-y           同上 → 藏著時列高總和不變、直向還在 100
  *   E-url-tab-commits        網址格(原本有網址)按鉛筆進編輯 → 打新網址 → Tab → 存進去的是新網址
  *   C-text-tab-commits       [對照] 同一張表的文字格照樣做 → 存進去(修前就對;證明量具看得到「存了」)
+ *   (K)(Q)的列與突變在檔尾 SOURCE_ROWS / SOURCE_MUTANTS(共用跑法 lib/ds-source-rows.mjs)
  *
  * ── 突變 → 該紅的列(--selftest;MUTANTS 是單一來源)──
  *   清選取改回比「此刻畫出來的列」(分頁後、收合後;修前的寫法)→ S-collapse-keeps-child / S-page-keeps-selection
@@ -88,6 +91,7 @@ import {
   replaceOnce,
   resolveSourceRoot,
 } from '../../lib/ds-source-harness.mjs'
+import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 /**
@@ -787,3 +791,141 @@ try {
 } finally {
   await browser?.close()
 }
+
+// ── (K)格子裡的群組與列上的選單:Tab / Shift+Tab;(Q)藏起來再打開 ──────────────────────────────
+const SOURCE_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+const names = ['工單', '通知方式', '負責人', '地區', '狀態', '更新日']
+const mk = (n: number) => Array.from({ length: n }, (_, r) => ({ id: 'r' + r, ...Object.fromEntries(names.map((h, i) => ['c' + i, h + (r + 1)])) }))
+const R3 = mk(3), R8 = mk(8), R40 = mk(40)
+const rowId = (r: any) => r.id
+const cols = (cells: any = {}, size = 220): any => names.map((h, i) => ({ id: 'c' + i, accessorKey: 'c' + i, header: h, size, ...(cells[i] ? { cell: cells[i] } : {}) }))
+const Radio = (c: any) => <RadioGroup aria-label={'通知方式 ' + c.row.id} defaultValue="mail"><RadioGroupItem value="mail" label="郵件" /><RadioGroupItem value="sms" label="簡訊" /></RadioGroup>
+const Seg = (c: any) => <SegmentedControl aria-label={'通知方式 ' + c.row.id} defaultValue="mail"><SegmentedControlItem value="mail">郵件</SegmentedControlItem><SegmentedControlItem value="sms">簡訊</SegmentedControlItem></SegmentedControl>
+const Menu = ({ id }: any) => <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-menu={id}>⋯</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>複製</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+const actions = (r: any) => <Menu id={'end-' + r.id} />
+const RADIO = cols({ 1: Radio }), SEG = cols({ 1: Seg }), PLAIN = cols(), MENUS = cols({ 0: (c: any) => <Menu id={'start-' + c.row.id} /> })
+const NO_SORT = { enableSorting: false }
+const PINS = ['c0'], PINS3 = ['c0', 'c1', 'c2']
+const Around = ({ wide, children }: any) => <div style={{ width: wide ? 1500 : 700 }}><button type="button" id="before">前</button>{children}<button type="button" id="after">後</button></div>
+const T = React.memo((p: any) => <DataTable getRowId={rowId} {...p} />)
+function Hide({ style, children }: any) { const [hidden, setHidden] = React.useState(false); (window as any).__hide = setHidden; return <div data-hide style={{ ...style, display: hidden ? 'none' : 'block' }}>{children}</div> }
+const CASES: any = {
+  radio: () => <Around><T columns={RADIO} data={R3} /></Around>,
+  first: () => <Around wide><T columns={RADIO} data={R3} tableOptions={NO_SORT} enableColumnMenu={false} /></Around>,
+  segmented: () => <Around><T columns={SEG} data={R3} /></Around>,
+  menus: () => <Around><T columns={MENUS} data={R8} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={200} /></Around>,
+  actions: () => <Hide style={{ width: 700 }}><T columns={PLAIN} data={R3} rowActions={actions} /></Hide>,
+  fill: () => <Hide style={{ width: 700, height: 420 }}><div style={{ display: 'flex', flexDirection: 'column', height: 420 }}><div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' }}><T columns={PLAIN} data={R40} maxHeight="100%" /></div></div></Hide>,
+  pins: () => <Hide style={{ width: 420 }}><T columns={PLAIN} data={R3} pinnedLeftColumns={PINS3} /></Hide>,
+}
+const root = createRoot(document.getElementById('root')!)
+let n = 0
+;(window as any).__show = (id: string) => root.render(<TooltipProvider><div key={n++} data-case={id} style={{ padding: 20 }}>{CASES[id]()}</div></TooltipProvider>)
+root.render(<div data-harness-ready>ready</div>)
+`
+const tabInto = async (page, d, row) => {
+  await page.locator('#before').focus()
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press('Tab')
+    if (await page.evaluate((r) => document.activeElement?.closest('[role="radiogroup"],[role="group"]')?.getAttribute('aria-label') === `通知方式 ${r}`, row)) return d.settle()
+  }
+  throw new InstrumentError(`Tab 40 下沒走進 ${row} 的群組`)
+}
+/** 走進群組 → Shift+Tab 一下就要離開那個群組,而且一路走得回表格前面的按鈕 */
+const groupRow = (show, row = 'r1') => ({
+  id: `K-${show}-back`, group: 'group', show, what: `格子裡的群組${row === 'r0' ? '(表格的第一站)' : ''}:Shift+Tab 走得出去,一路走回表格前面`,
+  run: async ({ page, d }) => {
+    await tabInto(page, d, row)
+    const inGroup = () => page.evaluate(() => document.activeElement?.closest('[role="radiogroup"],[role="group"]')?.getAttribute('aria-label') ?? null)
+    await page.keyboard.press('Shift+Tab')
+    const first = await inGroup()
+    let steps = 1
+    for (; steps < 40 && !(await page.evaluate(() => document.activeElement?.id === 'before')); steps++) await page.keyboard.press('Shift+Tab')
+    return [first !== `通知方式 ${row}` && steps < 40, `第 1 下在 ${first ?? '群組外'},${steps < 40 ? `${steps} 下走回前面` : '40 下還沒走出去'}`]
+  },
+})
+/** 同一顆選單鈕,關著按與開著按到的是同一個元素,表身也捲到同一個位置 */
+const menuRow = (id, trigger, key) => ({
+  id, group: 'menu', show: 'menus', what: `「${trigger}」選單開著按 ${key} = 關著按`,
+  run: async ({ page, d }) => {
+    const button = page.locator(`[data-menu="${trigger}"]:visible`).last()
+    const read = (slot) => page.evaluate((s) => {
+      const el = document.activeElement, box = document.querySelector('[data-datatable-hscroll]')
+      window[`__${s}`] = el
+      return { name: el.id || el.getAttribute('data-menu') || el.getAttribute('aria-label') || el.tagName, top: Math.round(box.scrollTop), left: Math.round(box.scrollLeft) }
+    }, slot)
+    const go = async (open, slot) => {
+      await button.focus()
+      await page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollLeft = 0 })
+      await d.settle()
+      if (open) { await page.keyboard.press('Enter'); await page.waitForSelector('[role="menu"]'); await d.settle() }
+      await page.keyboard.press(key)
+      if (open) await page.waitForSelector('[role="menu"]', { state: 'detached' })
+      await d.settle()
+      return read(slot)
+    }
+    const closed = await go(false, 'closed'), open = await go(true, 'open')
+    const same = await page.evaluate(() => window.__closed === window.__open)
+    return [same && closed.top === open.top && closed.left === open.left, `關著 ${JSON.stringify(closed)};開著 ${JSON.stringify(open)}`]
+  },
+})
+const hideRow = (id, show, what, prepare, read) => ({
+  id, group: show, show, what,
+  run: async ({ page, d }) => {
+    await page.evaluate(prepare)
+    await d.settle()
+    const before = await page.evaluate(read)
+    await page.evaluate(() => window.__hide(true))
+    await d.settle()
+    if (await page.evaluate(() => document.querySelector('[data-hide]').offsetWidth)) throw new InstrumentError('表沒有藏起來')
+    // 打開後逐格讀:先塌再長回來也算不對
+    const seen = await page.evaluate(async (source) => {
+      const now = new Function(`return (${source})()`), out = []
+      window.__hide(false)
+      while (!document.querySelector('[data-hide]').offsetWidth) await new Promise((r) => setTimeout(r, 0))
+      for (let i = 0; i < 20; i++) { out.push(now()); await new Promise(requestAnimationFrame) }
+      return out
+    }, read.toString())
+    await d.settle()
+    seen.push(await page.evaluate(read))
+    const bad = seen.filter((v) => v !== before)
+    return [before > 0 && bad.length === 0, `藏之前 ${before},打開後 ${[...new Set(seen)].join(' → ')}`]
+  },
+})
+const noop = () => {}
+const SOURCE_ROWS = [
+  groupRow('radio'), groupRow('segmented'), groupRow('first', 'r0'),
+  menuRow('K-menu-last-tab', 'end-r7', 'Tab'), menuRow('K-menu-first-back', 'end-r0', 'Shift+Tab'),
+  menuRow('K-menu-to-scroll-stop', 'start-r7', 'Tab'),
+  hideRow('Q-actions-keep-x', 'actions', '有列尾操作的表捲到最右 → 藏 → 打開 → 還在最右',
+    () => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollLeft = 1e6 },
+    () => Math.round(document.querySelector('[data-datatable-hscroll]').scrollLeft)),
+  hideRow('Q-fill-keep-height', 'fill', '填滿高度的表 → 藏 → 打開 → 高度沒有先塌下去', noop,
+    () => Math.round(document.querySelector('[data-data-table-outer]').getBoundingClientRect().height)),
+  hideRow('Q-pins-keep', 'pins', '釘選欄放不下、自動解除一部分的表 → 藏 → 打開 → 解除的還是解除', noop,
+    () => document.querySelector('[data-datatable-panel="left"]').querySelectorAll('[role="row"]:first-child [role="cell"], [role="row"]:first-child [role="gridcell"]').length),
+]
+const SOURCE_MUTANTS = [
+  { id: 'group-root-counts', group: 'group', what: '往回走時把目前這一項的群組根當成上一站', file: DATA_TABLE, red: ['K-radio-back', 'K-segmented-back', 'K-first-back'],
+    apply: (src) => replaceOnce(src, /compositeRootOf\(document\.activeElement\) : null/, 'null : null') },
+  { id: 'menu-uses-dom-order', group: 'menu', what: '從選單離開時照整頁 DOM 的先後算', file: 'lib/focus-after-trigger.ts', red: ['K-menu-last-tab', 'K-menu-first-back', 'K-menu-to-scroll-stop'],
+    apply: (src) => replaceOnce(src, /const order = pageTabOrder\(/, 'const order = tabbableOrder(') },
+  { id: 'stop-scrolls', group: 'menu', what: '從選單走到捲動區停點時讓瀏覽器去捲', file: DATA_TABLE, red: ['K-menu-first-back'],
+    apply: (src) => replaceOnce(src, /return stop === scrollStopRef\.current \? \{ preventScroll: true \} : undefined/, 'return undefined') },
+  { id: 'menu-landing-rerouted', group: 'menu', what: '把選單算好的那一站當成從表外走進來,再轉一次', file: DATA_TABLE, red: ['K-menu-first-back'],
+    apply: (src) => replaceOnce(src, /tabKeyRef\.current = null \/\/ 這一站/, '// 這一站') },
+  { id: 'hidden-actions-zero', group: 'actions', what: '藏著時把操作欄寬記成 0', file: DATA_TABLE, red: ['Q-actions-keep-x'],
+    apply: (src) => replaceOnce(src, /if \(w === 0 && !tableRef\.current\?\.offsetWidth\) return/, '') },
+  { id: 'hidden-fill-zero', group: 'fill', what: '藏著時把可用高度記成 0', file: DATA_TABLE, red: ['Q-fill-keep-height'],
+    apply: (src) => replaceOnce(src, /if \(!tableRef\.current \|\| tableRef\.current\.offsetWidth === 0\) return/, 'if (!tableRef.current) return') },
+  { id: 'hidden-frame-zero', group: 'pins', what: '藏著時把表格框寬記成 0', file: DATA_TABLE, red: ['Q-pins-keep'],
+    apply: (src) => replaceOnce(src, /if \(w > 0\) setFrameWidth\(w\)/, 'setFrameWidth(w)') },
+]
+if (await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST })) process.exitCode = 1

@@ -415,11 +415,20 @@ const readCompositeItem = (el: HTMLElement): CompositeItemState => ({
  */
 export function compositeTabStopOf(from: HTMLElement): HTMLElement | null {
   const first = from.matches(COMPOSITE_ITEM_SELECTOR) ? from : from.querySelector<HTMLElement>(COMPOSITE_ITEM_SELECTOR)
-  const root = first?.parentElement?.closest<HTMLElement>(COMPOSITE_ROOT_SELECTOR)
+  const root = first && compositeRootOf(first)
   if (!root) return null
   const items = Array.from(root.querySelectorAll<HTMLElement>(COMPOSITE_ITEM_SELECTOR))
     .filter((item) => item.hasAttribute('tabindex') && item.parentElement?.closest(COMPOSITE_ROOT_SELECTOR) === root)
   return pickCompositeTabStop(items, readCompositeItem)
+}
+
+/**
+ * 焦點停在複合元件的一項(或那一項裡面)時,它的根;不在複合元件裡 → null。
+ * 自己算「上一站」的地方要跳過它:Radix 的根也在 Tab 路上(tabindex=0),一拿到焦點就轉回同一項 —— 瀏覽器自己走時,Radix 會在同一次 Shift+Tab
+ * 先把根改成 -1(`isTabbingBackOut`),但那要等這次按鍵處理完才寫進 DOM,同一次按鍵裡算的人看到的還是 0。
+ */
+export function compositeRootOf(from: Element): HTMLElement | null {
+  return from.closest(COMPOSITE_ITEM_SELECTOR)?.parentElement?.closest<HTMLElement>(COMPOSITE_ROOT_SELECTOR) ?? null
 }
 
 /** 只在值不同時才寫:同值 setAttribute 也會產生 mutation record,會讓宿主的 MutationObserver 自我觸發。 */

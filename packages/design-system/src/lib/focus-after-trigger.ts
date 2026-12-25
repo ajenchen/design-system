@@ -84,6 +84,34 @@ export function tabbableOrder(scope: HTMLElement, exclude?: TabStopExclude): HTM
   return [...positive, ...candidates.filter((el) => tabIndexOf(el) === 0)]
 }
 
+/** 自己排 Tab 順序的區塊(DataTable 的捲動盒:捲動區停點的 DOM 位置不是它排的那一站) */
+interface TabOrderRegion {
+  /** 這一區在 DOM 裡的停點 → 真的走的順序(同一批元素,只換先後) */
+  order: (stops: HTMLElement[]) => HTMLElement[]
+  /** 就要把焦點放到這一區的這一站:回要帶的選項(例:停點不捲) */
+  beforeFocus: (stop: HTMLElement) => FocusOptions | undefined
+}
+const tabOrderRegions = new Map<HTMLElement, TabOrderRegion>()
+
+/** 登記一個自己排 Tab 順序的區塊,回傳取消登記。登記了,從彈出框離開時算的下一站就跟在那一區裡按 Tab 走的是同一份順序。 */
+export function registerTabOrder(box: HTMLElement, region: TabOrderRegion): () => void {
+  tabOrderRegions.set(box, region)
+  return () => { if (tabOrderRegions.get(box) === region) tabOrderRegions.delete(box) }
+}
+
+/** `tabbableOrder` 再套上各區自己的順序;外層的區先排(格子裡再放一張表時,內層照自己的) */
+function pageTabOrder(scope: HTMLElement, exclude?: TabStopExclude): HTMLElement[] {
+  const order = tabbableOrder(scope, exclude)
+  const regions = [...tabOrderRegions].filter(([box]) => scope.contains(box))
+    .sort(([a], [b]) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+  for (const [box, region] of regions) {
+    const at = order.flatMap((el, i) => (box.contains(el) ? [i] : []))
+    const moved = region.order(at.map((i) => order[i]))
+    at.forEach((i, k) => { order[i] = moved[k] })
+  }
+  return order
+}
+
 /** 觸發點外層的對話框 / 面板(`role="dialog"` / `"alertdialog"`):Tab 本來就在那個框裡繞圈(W3C dialog pattern) */
 function dialogScopeOf(trigger: HTMLElement): HTMLElement | null {
   return trigger.parentElement?.closest<HTMLElement>('[role="dialog"],[role="alertdialog"]') ?? null
@@ -97,7 +125,7 @@ function dialogScopeOf(trigger: HTMLElement): HTMLElement | null {
  */
 export function tabStopFromTrigger(trigger: HTMLElement, backward: boolean, exclude?: TabStopExclude): HTMLElement | null {
   const scope = dialogScopeOf(trigger)
-  const order = tabbableOrder(scope ?? trigger.ownerDocument.body, exclude)
+  const order = pageTabOrder(scope ?? trigger.ownerDocument.body, exclude)
   const at = order.indexOf(trigger)
   let target: HTMLElement | undefined
   if (at !== -1) {
@@ -149,8 +177,9 @@ export function firstOpenFocusTarget(scope: HTMLElement, region: string | null, 
  */
 export function focusFromTrigger(trigger: HTMLElement, backward: boolean, exclude?: TabStopExclude): HTMLElement {
   const next = tabStopFromTrigger(trigger, backward, exclude) ?? trigger
-  next.focus()
+  const land = () => next.focus(Object.assign({}, ...[...tabOrderRegions].map(([box, region]) => (box.contains(next) ? region.beforeFocus(next) : undefined))))
+  land()
   // 焦點被同一個 task 裡的關閉流程拉走時(modal 選單的焦點鎖卸載),下一個 macrotask 再給一次
-  if (next.ownerDocument.activeElement !== next) window.setTimeout(() => next.focus(), 0)
+  if (next.ownerDocument.activeElement !== next) window.setTimeout(land, 0)
   return next
 }
