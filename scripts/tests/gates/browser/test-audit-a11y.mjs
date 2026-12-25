@@ -29,6 +29,7 @@ import {
   mergeA11yIncompleteBaseline,
   parseA11yAuditArgs,
   planA11yBaselineDelta,
+  UNDECIDED_FONT_DRIFT,
   UNNAMED_CONTROL_RULE,
 } from '../../../lib/a11y-gate.mjs'
 import { resolveA11yStaticFile } from '../../../lib/a11y-static-server.mjs'
@@ -520,7 +521,13 @@ assert.match(productionSource, /cdp\.send\('Accessibility\.getFullAXTree'\)/, 'p
   assert.equal(blinded.regressions.length, 0, 'control: looking at violations alone calls this an improvement')
   assert.equal(blinded.ok, false, 'fewer violations with more undecided text must fail')
   assert.deepEqual(blinded.undecided.increased, [{ storyId: month, base: 1, now: 51, reasons: [{ reason: 'bgOverlap', base: 1, now: 51 }] }])
-  assert.equal(decide({ undecided: { [month]: count(1), [other]: count(4) } }).ok, false, 'one more undecided text fails even when violations are unchanged')
+  // 換一套西文字型會讓本來就有判不出的範例差幾個:範圍內只列出;超過、或不合格同時變少 → 紅
+  const drift = decide({ undecided: { [month]: count(1), [other]: count(3 + UNDECIDED_FONT_DRIFT) } })
+  assert.deepEqual([drift.ok, drift.undecided.increased.length, drift.undecided.drifted.map(({ storyId }) => storyId)], [true, 0, [other]], 'a small increase in a story that already had undecided text is listed, not blocked')
+  assert.equal(decide({ undecided: { [month]: count(1), [other]: count(4 + UNDECIDED_FONT_DRIFT) } }).ok, false, 'an increase beyond the font drift fails even when violations are unchanged')
+  assert.equal(decide({ violations: 4, undecided: { [month]: count(2), [other]: count(3) } }).ok, false, 'one violation turning into one undecided text fails whatever the size')
+  const clean = { ...document, incomplete: createA11yIncompleteMap({ [month]: count(1) }) }
+  assert.equal(decide({ baselineDocument: clean, undecided: { [month]: count(1), [other]: count(1) } }).ok, false, 'a story whose text was all decided must stay decided')
   assert.equal(decide({ undecided: { [other]: count(3) } }).ok, true, 'fewer undecided texts pass')
   assert.equal(decide({ undecided: { [month]: count(1, 'bgGradient'), [other]: count(3) } }).ok, true, 'the same text undecided for another reason is not a loss of coverage')
   // 基線沒有那一欄:說先重掃,不當成 0
@@ -533,9 +540,9 @@ assert.match(productionSource, /cdp\.send\('Accessibility\.getFullAXTree'\)/, 'p
   const split = [2, 3, 4, 5, 6, 7, 8].find((n) => a11yShardIndex(month, n) !== a11yShardIndex(other, n))
   const shardDecision = (undecided) => evaluateWithUndecided({ violationsByStory: {}, incompleteByStory: undecided, baselineDocument: document, scannedStoryIds: [other], shard: { k: a11yShardIndex(other, split), n: split } })
   assert.equal(shardDecision({ [other]: count(3) }).ok, true, 'a shard is compared with its own slice only')
-  assert.equal(shardDecision({ [other]: count(4) }).ok, false)
+  assert.equal(shardDecision({ [other]: count(4 + UNDECIDED_FONT_DRIFT) }).ok, false)
   // 別的平台字寬不同:只回報、不紅;寫基線保留 Linux 的數字
-  const mac = decide({ undecided: { [month]: count(9), [other]: count(3) }, platform: 'darwin' })
+  const mac = decide({ undecided: { [month]: count(10), [other]: count(3) }, platform: 'darwin' })
   assert.deepEqual([mac.ok, mac.undecided.judged, mac.undecided.increased.length], [true, false, 1], 'undecided counts are judged on Linux only')
   assert.deepEqual(mergeA11yIncompleteBaseline({ measured: { [`${month}|${ruleId}|bgOverlap`]: 9 }, previousDocument: document, platform: 'darwin', storyIds: [month] }), { [`${month}|${ruleId}|bgOverlap`]: 1 }, 'a macOS write keeps the Linux counts and drops removed stories')
   assert.throws(() => mergeA11yIncompleteBaseline({ measured: {}, previousDocument: legacy, platform: 'darwin', storyIds: [month] }), /只能在 Linux/, 'a macOS write must not invent the first Linux column')

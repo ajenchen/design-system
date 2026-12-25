@@ -147,7 +147,7 @@ export function createA11yFingerprintMap(violationsByStory) {
  *(字被別的元素蓋住、底是漸層或圖、前後補了內容、只有一個字)。判不出 ≠ 合格,axe 把它交給人看
  *(https://github.com/dequelabs/axe-core/blob/v4.11.3/doc/API.md「incomplete」)。
  * 修前本閘只讀 violations:一個樣式改動讓整塊字變成判不出,違規數變 0,閘照樣綠 —— 替捲動內容加 `isolation: isolate`,
- * 行事曆月檢視從 違規 5、判不出 1 變成 違規 0、判不出 51,畫面一點都沒變。所以判不出的字數也進基線,變多就紅。
+ * 行事曆月檢視從 違規 5、判不出 1 變成 違規 0、判不出 51,畫面一點都沒變。所以判不出的字數也進基線,變多就紅(splitUndecidedIncreases)。
  * 只收 color-contrast:其他規則的 incomplete 講的是結構(例:跳過連結),不是看不見的字。
  */
 export const UNDECIDED_RULE = 'color-contrast'
@@ -221,6 +221,25 @@ export function compareUndecidedText({ baseline, current }) {
 }
 
 /**
+ * 換一套西文字型會讓判不出的字數小幅變動(字寬不同,表格看得見的列與格就不同)。同一份建置用兩組字型各量 1,061 則(2026-12-25;
+ * 一組有 Inter,一組只有 DejaVu / Liberation / 文泉驛):不合格一則都沒變;判不出 15 則有變,全部本來就有判不出,最多差 8 個;
+ * 本來全部判得出的 807 則沒有一則變。
+ * CI 只釘了中文字型(ci-install-cjk-font.mjs),西文是哪一套由 runner 決定,所以這個範圍內只列出、不紅。
+ */
+export const UNDECIDED_FONT_DRIFT = 8
+/**
+ * 變多的那幾則分兩堆:increased = 紅;drifted = 可能只是字型,只列出。紅的三種:
+ *   1. 本來全部判得出,現在有判不出的;2. 比基線多超過 UNDECIDED_FONT_DRIFT 個;
+ *   3. 同一則的對比不合格變少、判不出變多(不論多少)—— 字是看不見了,不是修好了。
+ */
+export function splitUndecidedIncreases({ changes, baselineFingerprints, currentFingerprints }) {
+  const contrast = (fingerprints, storyId) => fingerprints[`${storyId}|${UNDECIDED_RULE}`] || 0
+  const more = changes.filter(({ base, now }) => now > base)
+  const isRed = ({ storyId, base, now }) => base === 0 || now - base > UNDECIDED_FONT_DRIFT || contrast(currentFingerprints, storyId) < contrast(baselineFingerprints, storyId)
+  return { increased: more.filter(isRed), drifted: more.filter((change) => !isRed(change)) }
+}
+
+/**
  * 寫基線時的 incomplete 那一欄。判不出多少跟字寬有關(字溢出框就被判成蓋住),別的平台量到的數字跟 CI 不同(同 applyA11yLinuxOnlyBaseline 的錨例),
  * 所以只有 Linux 寫這次量到的;別的平台保留原值,原本沒有這一欄 → 拒寫。
  */
@@ -267,7 +286,7 @@ function validateBaselineCorpus(baselineDocument) {
  * Compare real axe output with the immutable governance baseline.
  * shard({ k, n },可省):只判那一片 —— 基線先整份驗(digest 照舊對整份),再把基線的故事清單與指紋切成同一片來比;
  * 掃到的故事必須全在這一片(混進別片的 = 呼叫端切錯,fail closed)。
- * undecided = 對比判不出的字(collectUndecidedText 那一段):變多就不過;基線沒有那一欄 → missing、不過(不當成 0,否則每一則都算變多)。
+ * undecided = 對比判不出的字(collectUndecidedText 那一段):變多就不過(字型造成的小幅變動只列出,splitUndecidedIncreases);基線沒有那一欄 → missing、不過(不當成 0,否則每一則都算變多)。
  * platform 不是 linux 時只回報、不影響 ok(數字只在 Linux 可比,見 mergeA11yIncompleteBaseline)。
  */
 export function evaluateA11yRegressionGate({ violationsByStory, incompleteByStory, baselineDocument, scannedStoryIds, shard = null, platform = 'linux' }) {
@@ -320,7 +339,7 @@ export function evaluateA11yRegressionGate({ violationsByStory, incompleteByStor
   const undecided = {
     judged: platform === 'linux',
     missing: baselineIncomplete === null,
-    increased: changes.filter(({ base, now }) => now > base),
+    ...splitUndecidedIncreases({ changes, baselineFingerprints, currentFingerprints }),
     decreased: changes.filter(({ base, now }) => now < base),
   }
   return {

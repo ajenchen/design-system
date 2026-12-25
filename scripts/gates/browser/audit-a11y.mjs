@@ -8,9 +8,10 @@
  *
  * @gate-contract
  *   保證: 每一則 story 在渲染完成、版面靜止之後,axe 的 WCAG 2 A / AA 違規與「表單控制項沒有名稱」都不比進版控的基線多;
- *         axe 判不出對比的字(incomplete)也不比基線多 —— 判不出變多、違規變少,是看不見了,不是修好了(lib/a11y-gate.mjs collectUndecidedText)
+ *         axe 判不出對比的字(incomplete)也不比基線多 —— 判不出變多、違規變少,是看不見了,不是修好了(lib/a11y-gate.mjs collectUndecidedText);
+ *         本來就有判不出的範例多 8 個以內、不合格又沒變少,可能只是西文字型不同,只列出(splitUndecidedIncreases)
  *   紅: 任一則多一個違規的元素、判不出的字變多、少掃或多掃一則、有一則等不到渲染完成 → 指名 story 與規則(判不出的另寫原因與前幾個元素)並紅;
- *       基線沒有判不出那一欄 → 紅並說「先整份重掃」,不當成 0
+ *       基線沒有判不出那一欄 → 紅並說「先整份重掃」,不當成 0;中文字型前提不成立(lib/cjk-font-probe.mjs)→ 那一則算沒量到,紅
  *   綠: 與基線逐筆相同 → 綠;配對測試 test-audit-a11y.mjs 用寫死的違規資料加一筆 → 紅、還原 → 綠
  *
  * 2026-05-23 Decision 4 autonomous (per user verbatim「決策四你看怎樣世界級的做法就怎樣不以省工為前提，
@@ -75,8 +76,10 @@ import {
   planA11yBaselineDelta,
   parseA11yAuditArgs,
   readBaselineIncomplete,
+  UNDECIDED_FONT_DRIFT,
 } from '../../lib/a11y-gate.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { prepareRuntimeEvidenceFile, resolveRuntimeEvidencePath } from '../../lib/governance-runtime-evidence.mjs'
 
 const ROOT = process.cwd()
@@ -213,6 +216,8 @@ const describeNode = (n) => {
   }
 }
 
+/** 中文字型前提(BL-276):判不出多少跟字寬有關;第一則掃完時確認一次,不成立 = 那一則算沒量到(紅,也不准寫基線) */
+let cjkFont = null
 for (let i = 0; i < stories.length; i++) {
   const s = stories[i]
   const url = `${server.origin}/iframe.html?id=${encodeURIComponent(s.id)}&viewMode=story`
@@ -222,6 +227,11 @@ for (let i = 0; i < stories.length; i++) {
       .withTags(['wcag2a', 'wcag2aa'])
       .analyze()
     const { nodes: axNodes } = await cdp.send('Accessibility.getFullAXTree')
+    if (!cjkFont) {
+      cjkFont = await probeCjkFont(page, { within: '#storybook-root' })
+      if (!cjkFont.ok) throw new Error(`INSTRUMENT-FAIL: ${describeCjkFont(cjkFont)}`)
+      console.log(`  ${describeCjkFont(cjkFont)}`)
+    }
     const unnamedControls = findUnnamedFormControls(axNodes)
     if (unnamedControls.length > 0) {
       result.violations.push({
@@ -416,6 +426,10 @@ if (GATE) {
     if (undecided.increased.length > 30) console.error(`   … +${undecided.increased.length - 30} more`)
     console.error('修:先看是不是這次的樣式改動讓整塊字變成判不出(常見:祖先加了 isolation: isolate、蓋了一層看不見的框),改掉就會回來;'
       + '是範例多了字、逐一看過對比都夠,才跑 --baseline-write 並在 commit 說明理由。')
+  }
+  if (undecided.judged && undecided.drifted.length) {
+    console.log(`\nⓘ 判不出對比的字小幅變多 ${undecided.drifted.length} 則(每則 ≤ ${UNDECIDED_FONT_DRIFT} 個、不合格沒有變少;換一套西文字型也會差這麼多,只列出):`)
+    for (const change of undecided.drifted) printUndecided(change, console.log)
   }
   if (!decision.ok) {
     if (regressions.length) {

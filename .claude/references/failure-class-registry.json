@@ -4904,6 +4904,10 @@
     "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
+  "infra/governance/baseline/a11y-baseline.json#incomplete": {
+   "kind": "record",
+   "why": "axe 判不出對比的字數(字被蓋住、底是漸層或圖、只有一個字……),是量具看不見的範圍,不是違規,沒有「修掉就能刪」;變多由 audit-a11y.mjs --gate 自己擋"
+  },
   "infra/governance/visual-baseline-review-policy.json#human": {
    "kind": "record",
    "why": "視覺基準圖審查政策的設定(誰能核准),不是欠債名單"
