@@ -43,7 +43,7 @@
  *   紅: --selftest 逐一造壞(各自點名的格必須紅):改一處預設排法(新事件搬到檢視切換前面)、子項間距改 12、標題不再撐開、
  *       標題下限被壓成 40、檢視切換多出 40 的左外距(hook 量不到)、下拉選單少一項、「…」選單空了;
  *       收起的產品項仍留在列上(外框 hidden 被行內樣式蓋掉)、「…」選單裡少了收起的篩選、篩選的子選單少了「只看指派給我的」;
- *       工具列鍵盤:改前的每顆一站(每顆 tabindex 0、方向鍵不到工具列)→ TB2 / TB3;分段當巢狀組合元件(第一版:分段自己管 ← →,拿掉 data-toolbar-radios)→ TB3;
+ *       工具列鍵盤:改前的每顆一站(每顆 tabindex 0、方向鍵不到工具列)→ TB2 / TB3;分段上的 ← → 不到工具列(第一版:分段自己管 ← →)→ TB3;
  *       分段上 ↑ ↓ 不到工具列 → TB4;
  *       另以判定表(純函式 judgeNarrow / judgeFocusRoundtrip / judgeProductCollapse,拿正式量到的資料改一格)證明 NW3 / NW4 / NW5 / NW11 會紅,
  *       以及「改了 priority 收的順序沒跟著變」(PR1)、「篩選比新增晚收」(PO1-order)、「同時兩顆「…」」(PO1-single)會紅。
@@ -125,8 +125,9 @@ const MUTANTS = [
       if (bar) new MutationObserver(pin).observe(bar, { subtree: true, attributes: true, attributeFilter: ['tabindex'] })
       window.addEventListener('keydown', (e) => { if (['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) e.stopPropagation() }, true)
     } },
-  { name: '分段當巢狀組合元件(第一版:分段自己管 ← →,工具列跳過分段)', expect: ['TB3'], kbd: true,
-    dom: () => { document.querySelector('[data-calendar-toolbar] [data-toolbar-radios]')?.removeAttribute('data-toolbar-radios') } },
+  // 不能只拿掉 data-toolbar-radios:工具列換身分時 React 會把它寫回來(2026-12-25 實跑沒紅)
+  { name: '分段上的 ← → 不到工具列(第一版:分段自己管 ← →)', expect: ['TB3'], kbd: true,
+    dom: () => { window.addEventListener('keydown', (e) => { if (['ArrowRight', 'ArrowLeft'].includes(e.key) && e.target.closest?.('[data-toolbar-radios]')) e.stopPropagation() }, true) } },
   { name: '分段上 ↑ ↓ 不到工具列(沒有在組裡繞)', expect: ['TB4'], kbd: true,
     dom: () => { window.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') e.stopPropagation() }, true) } },
   { name: '改一處預設排法:新事件搬到檢視切換前面', expect: ['TP1', 'TP2'],
