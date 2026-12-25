@@ -18,6 +18,8 @@ import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/o
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
+import { ModalMask, ModalOpenProvider, ModalWheelScope } from "@/design-system/lib/modal-scroll-lock"
+import { useControllable } from "@/design-system/hooks/use-controllable"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { DescriptionPresenceContext, useDescriptionPresence, useRegisterDescription } from "@/design-system/lib/overlay-description"
@@ -56,13 +58,19 @@ type DialogRootProps = React.ComponentProps<typeof DialogPrimitive.Root> & {
   /** 並存區域(中性契約):這個對話框開著時仍然可用的節點。傳了就自動非模態。 */
   persistentElements?: () => Element[]
 }
-const Dialog = ({ persistentElements, modal, ...props }: DialogRootProps) => (
-  <DialogCoexistContext.Provider value={persistentElements}>
-    <DialogModalContext.Provider value={persistentElements ? false : (modal ?? true)}>
-      <DialogPrimitive.Root modal={persistentElements ? false : modal} {...props} />
-    </DialogModalContext.Provider>
-  </DialogCoexistContext.Provider>
-)
+const Dialog = ({ persistentElements, modal, open: openProp, defaultOpen, onOpenChange, ...props }: DialogRootProps) => {
+  // 開關狀態由這裡拿著、受控地交給 Radix(同 FileViewer):自己畫的遮罩要跟內容同一輪換成 closed,收起動畫才播得到(lib/modal-scroll-lock.tsx)
+  const [open, setOpen] = useControllable({ value: openProp, defaultValue: defaultOpen ?? false, onChange: onOpenChange })
+  return (
+    <DialogCoexistContext.Provider value={persistentElements}>
+      <DialogModalContext.Provider value={persistentElements ? false : (modal ?? true)}>
+        <ModalOpenProvider value={open}>
+          <DialogPrimitive.Root modal={persistentElements ? false : modal} open={open} onOpenChange={setOpen} {...props} />
+        </ModalOpenProvider>
+      </DialogModalContext.Provider>
+    </DialogCoexistContext.Provider>
+  )
+}
 Dialog.displayName = 'Dialog'
 const DialogTrigger = DialogPrimitive.Trigger
 const DialogPortal = createOverlayPortal(DialogPrimitive.Portal)
@@ -85,6 +93,13 @@ const DIALOG_BLOCK_WIDTH = '100%'
 // 並存捲動鎖的「沒有 shards」:同一個參照,預設路徑的 effect 設回它時 React 會 bail out,不多一次 render。
 const NO_SCROLL_SHARDS: Array<React.RefObject<Element>> = []
 
+// 遮罩的樣式:DialogContent 自己的遮罩(ModalMask)與公開的 DialogOverlay 同一份
+const DIALOG_MASK_CLASS = cn(
+  "fixed inset-0 z-50 bg-overlay",
+  // 遮罩與內容同一組時長 / 曲線(dialog.spec.md「動畫」表;2026-09-09 Codex R13 抓到規格寫 250ms、遮罩實際吃 tw-animate 預設 150ms/ease)
+  surfaceMotion,
+  "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0",
+)
 const DialogOverlay = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
@@ -94,13 +109,7 @@ const DialogOverlay = React.forwardRef<
     // 遮罩擋外部指標,畫在遮罩上面的(Toast、使用端疊在遮罩上的元素)照常可點:styles/base.css 認這個標記、不讓 body 變成點不到
     //(lib/overlay-modal-mask.ts;elevation.spec.md「疊放順序」「畫在遮罩上面的就能操作」,2026-12-16 BL-481)
     {...modalMaskProps}
-    className={cn(
-      "fixed inset-0 z-50 bg-overlay",
-      // 遮罩與內容同一組時長 / 曲線(dialog.spec.md「動畫」表;2026-09-09 Codex R13 抓到規格寫 250ms、遮罩實際吃 tw-animate 預設 150ms/ease)
-      surfaceMotion,
-      "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0",
-      className,
-    )}
+    className={cn(DIALOG_MASK_CLASS, className)}
     {...props}
   />
 ))
@@ -210,9 +219,9 @@ const DialogContent = React.forwardRef<
   // 這裡用 Radix 同款機制、同一個套件(react-remove-scroll,Radix 的相依,現列為 DS 直接相依、與 lock 同版):
   //   · Content 自己是鎖的根(`as={Slot}` 把 onWheelCapture / onTouchMoveCapture 與 ref 合進 Content,不多一層 DOM);
   //   · 常駐節點是 shards ——「鎖外、但准捲」:滾輪落在常駐區,react-remove-scroll 只擋它捲到底之後的溢出,自己的捲動照常;
-  //   · 其餘一切(舞台、遮罩)的 wheel / touchmove 被 preventDefault;上面再疊一個一般 modal 時,它的鎖成為 lockStack 最上層接手。
+  //   · 其餘一切(舞台、遮罩)的 wheel / touchmove 被 preventDefault;上面再疊一個一般 modal 時,它的鎖成為 lockStack 最上層接手(所以那一層照舊用 RemoveScroll,lib/modal-scroll-lock.tsx)。
   // shards 在 effect 內取(與上方 keep 同一個理由:ref 那時才有值),react-remove-scroll 在事件當下才讀它們;
-  // 沒傳 persistentElements 時 shards 恆為同一個空陣列、不掛 RemoveScroll,預設路徑一個位元不變(Radix 自己已鎖)。
+  // 沒傳 persistentElements 時 shards 恆為同一個空陣列、不掛 RemoveScroll,一般 modal 由 lib/modal-scroll-lock.tsx 鎖。
   // `removeScrollBar` 保留預設 true,與一般 modal 同款:body 有捲軸時拿掉並以 padding 補寬防跳版;並排佈局 body 沒捲軸 → gap 0,
   // 開關對話框常駐區 0px 位移(閘量)。
   // 常駐區自己開出來的浮層(下拉清單)portal 到 body,由 keptOverlayShard 在每次滾輪 / 觸控當下認出來,同樣是 shard。
@@ -385,7 +394,7 @@ const DialogContent = React.forwardRef<
           指到(consumer 的值蓋過 Radix 的預設)、hidden 不佔版面也不進無障礙樹;consumer 沒指定時不放(那時照 lib/overlay-description.ts 的判斷) */}
       {props['aria-describedby'] != null && <DialogPrimitive.Description hidden />}
       {/* 外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸不往對話框裡傳:對話框是 md(overlay-chrome-sizing.spec.md「Size canonical」;field-context.ts FieldSurfaceSizeBoundary) */}
-      <DescriptionPresenceContext.Provider value={descriptionPresence.register}><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></DescriptionPresenceContext.Provider>
+      <DescriptionPresenceContext.Provider value={descriptionPresence.register}><FieldSurfaceSizeBoundary><ModalWheelScope modal={modal} portalContainer={portalContainer}>{children}</ModalWheelScope></FieldSurfaceSizeBoundary></DescriptionPresenceContext.Provider>
     </DialogPrimitive.Content>
   )
 
@@ -396,9 +405,9 @@ const DialogContent = React.forwardRef<
   return (
     <DialogPortal container={portalContainer ?? undefined}>
       {/* 並存(modal={false})時 Radix 不畫 Overlay;user 2026-09-08 問為何 modal 沒有遮罩 —— 它仍是 modal,
-          宿主要被遮,只有保留節點挖洞。一般 modal 走 Radix 自己的 Overlay(z-50)。 */}
+          宿主要被遮,只有保留節點挖洞。一般 modal 的遮罩是 z-50(lib/modal-scroll-lock.tsx)。 */}
       {/* 洞只挖給常駐節點;Content 本來就在遮罩上層(z-40 > z-30),挖給它反而會留下開場動畫縮放中量到的錯位白框 */}
-      {persistentElements ? <CoexistenceMask keep={persistentElements} maskContainer={maskContainer} /> : <DialogOverlay />}
+      {persistentElements ? <CoexistenceMask keep={persistentElements} maskContainer={maskContainer} /> : <ModalMask modal={modal} portalContainer={portalContainer} {...modalMaskProps} className={DIALOG_MASK_CLASS} />}
       {/* 並存:Content 當捲動鎖的根、常駐節點當 shards(理由與限制見上方 scrollShards 註解);預設路徑直接渲染 Content,不多任何一層 */}
       {persistentElements ? (
         <RemoveScroll as={Slot} allowPinchZoom shards={scrollShards}>

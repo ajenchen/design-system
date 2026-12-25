@@ -336,7 +336,7 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 
   三條都以「**按下當時**」的目標判斷:觸控延到 click 才判框外,那時點下去的東西可能已被卸載,所以用 pointerdown 捕獲階段記下的傳遞路徑(`composedPath()`)判;焦點事件沒有按下,照此刻的祖先鏈判。
 - **捲動**:並存時**舞台鎖捲動**(它對宿主其餘部分仍然是 modal),**常駐區自己的捲動照常**。(2026-09-29 定,待辦總帳 OE13;user 原話「第二題照你建議」—— 建議由 AI 提出、user 採納)
-  - 機制 = Radix 同款 `RemoveScroll shards`:Content 是鎖的根、常駐節點是 shards(只擋它捲到底之後的溢出),其餘一切的 wheel / touchmove 被擋;疊上一般 modal 時由它的鎖接手。DS 要自己掛,是因為 Radix 只在 modal 分支鎖([dialog.tsx](https://github.com/radix-ui/primitives/blob/main/packages/react/dialog/src/dialog.tsx)),並存走 `modal={false}`;`react-remove-scroll` 因此是 DS 直接相依(exact `2.7.2`,與 Radix 相依同版)。
+  - 機制 = Radix 同款 `RemoveScroll shards`:Content 是鎖的根、常駐節點是 shards(只擋它捲到底之後的溢出),其餘一切的 wheel / touchmove 被擋;疊上一般 modal 時由它的鎖接手(那一層照舊用 `RemoveScroll`,見「效能」)。DS 要自己掛,是因為 Radix 只在 modal 分支鎖([dialog.tsx](https://github.com/radix-ui/primitives/blob/main/packages/react/dialog/src/dialog.tsx)),並存走 `modal={false}`;`react-remove-scroll` 因此是 DS 直接相依(exact `2.7.2`,與 Radix 相依同版)。
   - body 有捲軸才拿掉並補寬(`removeScrollBar` 保留預設),並排佈局開關對話框時常駐側欄不位移。
   - 常駐區**自己開出來的浮層**(下拉清單、它的面板裡再開的下拉)也照常可捲:它 portal 到 body,認法同上面「框外事件的守衛」第 2 條(`lib/overlay-coexistence.ts` `useKeptOverlayShard`)。
   - 四家預設都鎖背景捲動:[Radix](https://www.radix-ui.com/primitives/docs/components/dialog) `modal` 預設 `true`、[MUI](https://mui.com/material-ui/api/modal/) `disableScrollLock` 預設 `false`、[Ant Design](https://ant.design/components/modal) `scrollLock` 預設 `true`、[Chakra UI v2](https://v2.chakra-ui.com/docs/components/modal/props) `blockScrollOnMount` 預設 `true`。
@@ -365,8 +365,10 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 - **進出場動畫在合成器跑。** 規則與量測住 `../../tokens/motion/motion.spec.md`「進出場只動不透明度與位移,不動 filter」。
 - **關閉時多的那一次強制重算是刻意的。** 按下 Esc 那一刻就還焦點(`../../../ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」);關閉的樣式總量與裸 Radix 相同,不為了這一次改回「動畫播完才還焦點」。
 - **外部指標由遮罩擋,body 保持可點。** Radix 會把 body 設成點不到(`pointer-events` 會繼承,開、關各讓整頁重算一次),DS 蓋回去;看得見的規則見「A11y 預設」的「畫在遮罩上面的照常可操作」。這一步原本誤列成待 user 決定的題目(BL-481),查證是漂移,照修錯做。
-- **捲動鎖寫在 body 上會繼承的變數,平常值宣告在根元素。** `../../styles/base.css` 在根元素先宣告 `--removed-body-scroll-bar-size: 0px`;捲軸不佔寬(macOS / 手機預設)時鎖上寫的也是 0px,會繼承的值沒變,只重算 body。捲軸佔寬(Windows 傳統捲軸)時照舊多一次整頁重算,不為它換掉 Radix 的鎖、也不把變數登記成不繼承:換鎖要重做它的兩件事(對話框裡開的浮層登記進可捲區、遮罩登記成點了就關的表面),而且使用端讀這個變數補捲軸寬的固定定位元素,開對話框時會跳 17px。閘 `scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs`。
-- **量過、不要做的事:** 背景改用 `inert` 鎖住(比現在的 `aria-hidden` 慢,43ms 對 0ms);為 Windows 17px 捲軸改鎖法(撤鎖後那一次整頁重排是捲軸回來造成的,別家量到同一級,對標見本段開頭的研究檔);改 react-remove-scroll 的 wheel 監聽(每次處理最長 1.6ms)。
+- **捲動鎖寫在 body 上會繼承的變數,平常值宣告在根元素。** `../../styles/base.css` 在根元素先宣告 `--removed-body-scroll-bar-size: 0px`;捲軸不佔寬(macOS / 手機預設)時鎖上寫的也是 0px,會繼承的值沒變,只重算 body。捲軸佔寬(Windows 傳統捲軸)時照舊多一次整頁重算,不把變數登記成不繼承:使用端讀這個變數補捲軸寬的固定定位元素,開對話框時會跳 17px。閘 `scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs`。
+- **一般 modal 裡開始捲,不用等主執行緒**(Dialog / Sheet / FileViewer;2026-12-25,BL-911)。整頁不掛會攔的滾輪監聽:瀏覽器每次開始捲都要先問它,頁面正忙時框裡滾一下要等幾百毫秒。背景用 CSS 鎖:`body`,加上 `html` 自己會捲時的 `html`(只鎖 `body`,那種頁面的背景會被捲走)。遮罩由 DS 自己畫,登記成點了就關的表面。實作與別家做法的出處只住 `../../lib/modal-scroll-lock.tsx`;閘 `scripts/gates/browser/modal-scroll-lock-invariant.mjs`。
+  - 留在會攔滾輪那條的,頁面忙的時候照舊要等:手指為主的裝置(觸控要靠它擋背景)、並存(舞台要鎖、常駐區要能捲)、傳了 `portalContainer` 的(遮罩只蓋舞台,這次沒有動它)、打開時底下已經有上面這種鎖的(並存對話框、產品設成 `modal` 的選單;不照舊疊一個上去,上層會捲不動)。
+- **量過、不要做的事:** 背景改用 `inert` 鎖住(比現在的 `aria-hidden` 慢,43ms 對 0ms);為 Windows 17px 捲軸改鎖法(撤鎖後那一次整頁重排是捲軸回來造成的,別家量到同一級,對標見本段開頭的研究檔)。
 
 ---
 

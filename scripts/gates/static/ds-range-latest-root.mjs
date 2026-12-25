@@ -87,6 +87,7 @@ export const RANGE_LATEST_LANE = [
   { gate: 'bulk-action-bar-overflow-invariant.mjs', args: [], strict: true },
   { gate: 'data-table-panel-reset-clear-invariant.mjs', args: [], strict: true },
   { gate: 'escape-and-focus-contract-invariant.mjs', args: [], strict: true },
+  { gate: 'modal-scroll-lock-invariant.mjs', args: [], strict: true },
   { gate: 'form-validation-contract-invariant.mjs', args: [], strict: true },
   { gate: 'datepicker-range-active-underline-invariant.mjs', args: [], strict: CSS_ONLY },
   { gate: 'date-segment-format-invariant.mjs', args: [], strict: SERVER_RENDER },

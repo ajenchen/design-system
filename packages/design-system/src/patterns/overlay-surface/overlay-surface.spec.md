@@ -406,7 +406,7 @@ DatePicker **不是**例外 —— footer 對齊日曆第一格,寫法見 `../..
 overlay-surface 是 **layout pattern**,不持有互動行為;以下是各浮層元件(Dialog / Sheet / Popover / HoverCard,底層 Radix)共同的預設:
 
 - **Role + ARIA**:
-  - `Dialog.Content` / `Sheet.Content`(皆 wrap Radix Dialog)自帶 `role="dialog"` + `aria-labelledby`(連 DialogTitle id)+ `aria-describedby`(有說明時)。**modality 機制**:Radix 不發 `aria-modal` 屬性(各家 AT 支援不一致),而是用 `hideOthers`(把背景 sibling subtree 套 `aria-hidden`)+ `RemoveScroll` 達成 modal
+  - `Dialog.Content` / `Sheet.Content`(皆 wrap Radix Dialog)自帶 `role="dialog"` + `aria-labelledby`(連 DialogTitle id)+ `aria-describedby`(有說明時)。**modality 機制**:Radix 不發 `aria-modal` 屬性(各家 AT 支援不一致),而是用 `hideOthers`(把背景 sibling subtree 套 `aria-hidden`)+ 背景捲動鎖(`../../components/Dialog/dialog.spec.md`「效能」)達成 modal
   - `Popover.Content` 是 non-modal,也帶 `role="dialog"`;有 `<PopoverTitle>` 時 DS 自動接 `aria-labelledby`,沒有標題時 consumer 自傳 `aria-label`(`../../components/Popover/popover.spec.md`「A11y 預設」)
   - `HoverCard.Content` **無 role**(Radix react-hover-card 不發任何 role)
 - **Focus trap / Tab 走向**:
