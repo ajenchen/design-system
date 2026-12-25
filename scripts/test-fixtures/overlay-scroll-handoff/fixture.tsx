@@ -139,11 +139,20 @@ const pane = layer === 'leave'
   // 整頁直向捲、錨點住在只有橫向捲得動的區塊(寬表格)裡
   : place === 'document'
     ? <div style={{ height: 2400 }}><div id="pane" style={{ height: 420, overflowX: 'auto', backgroundColor: 'var(--surface-raised)' }}><div style={{ width: 1600 }}>{NOTES.slice(0, 2).map((n) => <p key={n} style={para}>{n}</p>)}{LAYERS[layer]}</div></div></div>
+    // 錨點外面沒有捲動區
+    : place === 'bare' ? <div id="pane" style={{ height: 420 }}>{LAYERS[layer]}</div>
     : <Pane>{LAYERS[layer]}</Pane>
 const root = createRoot(document.getElementById('fixture-root')!)
 Object.assign(window, { unmountFixture: () => root.unmount() })
 root.render(
   place === 'dialog'
     ? <Dialog open><DialogContent aria-describedby={undefined}><DialogTitle>逾時調查</DialogTitle>{pane}</DialogContent></Dialog>
+  // 對話框裡再開的對話框
+  : place === 'dialog-in-dialog'
+    ? (
+      <Dialog open><DialogContent aria-describedby={undefined}><DialogTitle>付款服務</DialogTitle>
+        <Dialog open><DialogContent aria-describedby={undefined}><DialogTitle>逾時調查</DialogTitle>{pane}</DialogContent></Dialog>
+      </DialogContent></Dialog>
+    )
     : <div style={{ width: 640 }}>{pane}</div>,
 )
