@@ -467,7 +467,7 @@ const src = readFileSync(srcArg ?? join(ROOT, 'packages/design-system/src/compon
 const must = [
   ['「之前」= 表格此刻的排序(TanStack v9 `table.store.state`,v8 名 `getState()`),交給 nextSorting 與播報的是同一個值', /const previous = table\.(?:getState\(\)|store\.state)\.sorting \?\? \[\]\s*\n\s*const next = nextSorting\(previous, columnId, action\)\s*\n\s*table\.setSorting\(next\)\s*\n\s*setSortAnnouncement\(sortChangeAnnouncement\(previous, next, columnId,/],
   ['additive 由 Shift + 表允許 + 欄允許多重排序算出,表頭點擊 / 鍵盤經 nextSorting', /const additive = shiftKey && enableMultiSort && header\.column\.getCanMultiSort\(\)\s*\n\s*applyHeaderSorting\(header\.column\.id, \{ kind: 'activate', additive \}\)/],
-  ['點擊帶 Shift', /onClick=\{canSort \? \(e\) => activateSort\(e\.shiftKey\)/],
+  ['點擊帶 Shift;落在標題自己的提示上不算', /onClick=\{canSort \? \(e\) => \{ if \(pressLandedInDom\(e\)\) activateSort\(e\.shiftKey\) \}/],
   ['Enter / Space 帶 Shift(與點擊同一支)', /if \(e\.key === 'Enter' \|\| e\.key === ' '\) \{ e\.preventDefault\(\); activateSort\(e\.shiftKey\) \}/],
   // ⌄ 選單(2026-11-27 H42 起項目清單只有一份):出不出經 columnMenuGroups(排序組 = columnMenuSortItems,內含 columnMenuShows… 兩支判定);
   // 觸發鈕與選單內容讀同一份 `columnMenu`;每一項做什麼在 runColumnMenuItem 的 switch,排序三項經 nextSorting
