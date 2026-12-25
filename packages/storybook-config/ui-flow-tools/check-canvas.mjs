@@ -85,6 +85,21 @@ try {
               }).filter(([, room]) => room < 10),
         )
         assert.deepEqual(covered, [], where + '動作名稱蓋住箭頭')
+        // 名稱會伸到前一張畫面的邊上，但不能蓋住任何一個起點。
+        const hidden = await p.evaluate(() =>
+          document.querySelector('.uf-world').dataset.overview === 'true'
+            ? []
+            : Array.from(document.querySelectorAll('[data-task]'), (task) => {
+                const dots = Array.from(task.querySelectorAll('.uf-dot:not(.uf-key)'), (dot) => [dot.dataset.source, dot.getBoundingClientRect()])
+                return Array.from(task.querySelectorAll('.uf-transition[data-kind="go"] .uf-action'), (label) => {
+                  const a = label.getBoundingClientRect()
+                  return dots
+                    .filter(([, r]) => Math.min(a.right, r.right) - Math.max(a.left, r.left) > 0 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 0)
+                    .map(([source]) => label.textContent + ' 蓋到 ' + source)
+                })
+              }).flat(2),
+        )
+        assert.deepEqual(hidden, [], where + '動作名稱蓋住起點')
       }
     }
     console.log(`${tasks.length} 條任務各一列，起點都和標題齊左`)
