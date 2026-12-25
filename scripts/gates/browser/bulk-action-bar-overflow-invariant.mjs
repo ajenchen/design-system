@@ -32,6 +32,7 @@
  *        no-loop-error 寬 300–620,計數從 9 變 5370、要收起按鈕時,頁面沒有多丟「ResizeObserver loop」錯誤;
  *        pickers     工具列裡有值的多選(1 項、放不下的 3 項)、單選、日期、時間:整條照舊一站,→ 逐顆走過裡面的移除 / 清除鈕到後面的按鈕,← 原路回來;
  *        custom      包了一層元件的動作照原樣留在列上(不收、不消失);
+ *        focus-kept  焦點停在「下載」、視窗變窄把它收進「⋯」→ 焦點交給「⋯」;停在沒被收的那一顆 → 不動;
  *        focus-back  從勾選框進列 → 開「⋯」→ 鍵盤選「封存」清掉選取 → 焦點回勾選框;
  *        no-grow     放在有剩餘高度的直排容器裡,列高不變;
  *        keys        兩個 Fragment 並排攤平後 key 不重複(lib/flatten-children.ts)。
@@ -55,7 +56,7 @@ const TOL = 0.5
 const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` })))
 const CHECK_IDS = [
   ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
-  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
+  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-kept', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
 ].sort()
 
 const HARNESS = `
@@ -290,6 +291,16 @@ async function runVariant(page, label, mutate) {
     const walked = [await active()]
     for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'Home', 'End']) { await d.press(key); walked.push(await active()) }
     add('one-stop', stops === 1 && same(walked, [CLEAR, NAMES[0], '⋯', '⋯', CLEAR, '⋯']), `停點 ${stops} 個;走過 ${walked.join(' → ')}`)
+
+    // 焦點所在的那一顆在變窄時被收走
+    const landed = []
+    for (const name of ['下載', NAMES[0]]) {
+      await show(1280, { scene: 'list', n: 6 })
+      await page.evaluate((text) => [...document.querySelectorAll('[data-bar] button')].find((b) => b.textContent === text).focus(), name)
+      await show(390, { scene: 'list', n: 6 }, true)
+      landed.push(await page.evaluate(() => document.activeElement === document.body) ? 'body' : await active())
+    }
+    add('focus-kept', same(landed, ['⋯', NAMES[0]]), `「下載」被收 → ${landed[0]};「${NAMES[0]}」沒被收 → ${landed[1]}`)
 
     const pair = await show(390, { scene: 'list', n: 1 })
     add('group', pair.role === 'group' && pair.controls.length === 2 && pair.controls.every((c) => c.tab === 0), `${pair.controls.length} 顆,role=${pair.role}`)
@@ -529,9 +540,9 @@ const tight = (id) => TIGHT.some((c) => id === `fit-${c}` || id === `steps-${c}`
 const MUTANTS = [
   { id: 'no-collapse', what: '按鈕不接收合(= BL-633 修前)', file: BAB,
     apply: (s) => replaceOnce(s, /collapsesToEnd && isPlainButton\(child\)/, 'false'),
-    redWhen: (id) => tight(id) || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
+    redWhen: (id) => tight(id) || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-kept', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
   { id: 'too-wide', what: '整列比畫面寬(每一種寬都超出)', file: BAB,
-    apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        size="md"\n        style={{ width: 1600 }}\n        {...(ariaLabelledby'), redWhen: (id) => id.startsWith('fit-') || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
+    apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        size="md"\n        style={{ width: 1600 }}\n        {...(ariaLabelledby'), redWhen: (id) => id.startsWith('fit-') || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-kept', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
   { id: 'always-trigger', what: '放得下也留著「⋯」', file: TOOLBAR,
     apply: (s) => replaceOnce(s, /const pinned = flattenChildren\(fixed\)\.length > 0/, 'const pinned = true'),
     redWhen: (id) => (id.startsWith('steps-') && !tight(id)) || id === 'group' || ['item-hidden', 'input-bulk', 'input-toolbar', 'pickers', 'segment'].includes(id) || GROWS.includes(id) },
@@ -564,6 +575,7 @@ const MUTANTS = [
   { id: 'group-not-remembered', what: '每顆一站時不記焦點在哪一顆', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /remembered\.current = control\n/, "if (roleRef.current === 'toolbar') remembered.current = control\n"), redWhen: (id) => id === 'segment' },
   { id: 'remount-on-role', what: '身分一變整條重掛', file: 'components/Calendar/calendar.tsx', apply: (s) => replaceOnce(s, /<ToolbarRadiosContext\.Provider value=/, '<ToolbarRadiosContext.Provider key={toolbarKeyboard.role} value='), redWhen: (id) => ['input-calendar', 'segment'].includes(id) },
   { id: 'toolbar-of-two', what: '2 顆也當工具列', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /(?<=const TOOLBAR_MIN_CONTROLS) = 3/, ' = 2'), redWhen: (id) => ['group', 'segment'].includes(id) },
+  { id: 'focus-dropped', what: '收起握著焦點的那一顆時不交給「⋯」', file: HOOK, apply: (s) => replaceOnce(s, /triggers\.current\.get\(decisionRef\.current\.groupOf\.get\(held\)[^\n]*/, 'void 0'), redWhen: (id) => id === 'focus-kept' },
   { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /\n {8}\{\.\.\.focusLayer\}/, '\n        ref={ref}'), redWhen: (id) => id === 'focus-back' },
   { id: 'dup-keys', what: '攤平後的 key 不加外層前綴', file: 'lib/flatten-children.ts', apply: (s) => replaceOnce(s, /React\.cloneElement\(inner, \{ key: `[^`]*` \}\)/, 'inner'), redWhen: (id) => id === 'keys' },
 ]

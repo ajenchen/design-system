@@ -616,6 +616,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
    *  記的是卸下的那個元素:React 也會對**同一個元素**先叫 ref(null) 再叫 ref(el)(元件把 ref 跟每次重繪都換新的 callback 合併時,
    *  例 Radix 的單選群組),那不是重掛、焦點也沒掉,不能動它 —— 2026-12-04 cal2:分段註冊進來後,方向鍵每換一格就被拉回外框、再被外框送回原處 */
   const refocus = React.useRef(new Map<number, HTMLElement>())
+  /** 量之前握著焦點的元素:按鈕一收起來瀏覽器就拿掉焦點,要先記(見 handOver) */
+  const holding = React.useRef<Element | null>(null)
   const [decision, setDecision] = React.useState<CollapseDecision>(EMPTY_COLLAPSE)
   /** 已送出的決定(setDecision 過的最後一個;可能還沒畫到畫面上):比「有沒有變」、收起的項目寫回 hidden 用 */
   const decisionRef = React.useRef<CollapseDecision>(EMPTY_COLLAPSE)
@@ -736,6 +738,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
 
   /** 攤開 → 量 → 決定 → 寫回;容器量不到寬(還沒排版 / 被藏起來)時照上一次的決定寫回、回 null */
   const decide = React.useCallback((): CollapseDecision | null => {
+    if (document.activeElement !== document.body) holding.current = document.activeElement
     const container = containerRef.current
     const mounted = [...items.current].filter(([, r]) => r.el.isConnected)
     if (!container) return null
@@ -929,6 +932,15 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     return { indices: [...collapsed].sort((a, b) => a - b), groupOf, iconOnly, menu, overflowsAfterCollapse }
   }, [apply, axis, orientation, registeredElements, watch])
 
+  /** 定案之後:握著焦點的那一顆被收起來 → 焦點交給收它的觸發鈕,不掉到 body;焦點還在、或已經在別處的不動 */
+  const handOver = React.useCallback(() => {
+    const el = holding.current
+    holding.current = null
+    const held = decisionRef.current.indices.find((i) => items.current.get(i)?.el.contains(el))
+    if (!el || held === undefined || (document.activeElement !== document.body && document.activeElement !== el)) return
+    triggers.current.get(decisionRef.current.groupOf.get(held) ?? DEFAULT_OVERFLOW_GROUP)?.focus({ preventScroll: true })
+  }, [])
+
   const commit = React.useCallback((next: CollapseDecision | null, sync: boolean) => {
     if (!next) return
     const prev = decisionRef.current
@@ -939,11 +951,11 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       && prev.iconOnly.every((v, i) => v === next.iconOnly[i])
       && prev.menu.length === next.menu.length
       && prev.menu.every((v, i) => v === next.menu[i])
-    if (same) return
+    if (same) return handOver()
     decisionRef.current = next
     if (sync) flushSync(() => setDecision(next))
     else setDecision(next)
-  }, [])
+  }, [handOver])
 
   // 掛載與註冊有變時:畫面更新前量、收、定案(layout effect 裡的 setState 在同一次畫面更新前同步重繪)
   React.useLayoutEffect(() => {
@@ -952,7 +964,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     // 換樣子重掛的那一顆在這之前(子項的 ref 先接上)已經拿回焦點;還留著的是真的卸載的項目,不留給之後同索引的新項目
     refocus.current.clear()
     // 剛送出 probe(另一種樣子畫好了)→ 一定重量,不看 version
-    if (decidedVersion.current === version.current && !pendingProbe.current) return
+    if (decidedVersion.current === version.current && !pendingProbe.current) return handOver()
     decidedVersion.current = version.current
     commit(decide(), false)
   })
