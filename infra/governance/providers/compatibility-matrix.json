@@ -17,7 +17,7 @@
         "registryPath": "infra/governance/providers/harness-registry.json",
         "registrySchemaVersion": 2,
         "registryKind": "provider-neutral-governance-harness-registry",
-        "registrySha256": "2bf0a0bdd5684b9e93c378c5b9e9c5b1857aaec0485e7f5ee364281b98c5af9d",
+        "registrySha256": "9b8ddabf6cd47bc0a32b05c6b2560701cbe7e108472455c92f4593561c83c6aa",
         "runnerCommand": [
           "node",
           "infra/governance/bin/run-harnesses.mjs"

@@ -117,7 +117,7 @@ const ScrollArea = React.forwardRef<
       tabIndex={tabIndex}
       {...(named && overflows ? { role: 'region', ...names } : undefined)}
       className={cn(
-        // @focus-suppress A — 焦點框只由外層畫:外框不裁之後,這裡直角的框會從圓角露出來;承擔者:scroll-area.tsx:98(has-[>[data-radix-scroll-area-viewport]:focus-visible]:after:focus-ring-inset)
+        // @focus-suppress A — 焦點框只由外層的 ::after 畫(同形同大、疊在內容上面):外框不裁之後,這裡直角的框會從圓角露出來;承擔者:scroll-area.tsx#ScrollArea
         'flex-1 min-h-0 w-full rounded-[inherit] corner-notch:rounded-none outline-none',
         fillX && '[&>div]:!block [&>div]:!w-full [&>div]:!min-w-0',
         // fillY:包層改單格 grid + 至少撐滿可視高 —— grid 在只有 min-height 時仍把 auto 列撐到那個高(CSS Grid「Stretch auto Tracks」:
@@ -127,7 +127,8 @@ const ScrollArea = React.forwardRef<
         fillY && '[&>div]:!grid [&>div]:!w-full [&>div]:!min-w-0 [&>div]:!min-h-full [&>div]:grid-cols-[minmax(0,1fr)]',
       )}
     >
-      {children}
+      {/* 貼到圓角外框時才成形的兩層(styles/base.css「圓角外框裡的捲動內容自己切角」);平常是 display: contents,版面跟沒有它們一樣 */}
+      <div data-corner-window=""><div data-corner-track="">{children}</div></div>
     </ScrollAreaPrimitive.Viewport>
     <ScrollBar />
     <ScrollAreaCorner />
@@ -188,6 +189,7 @@ const ScrollBar = React.forwardRef<
   <ScrollAreaScrollbar
     ref={ref}
     orientation={orientation}
+    data-corner-own="" // 自己照外框的圓角切(下面的 clip-path),浮層外框不用替它裁
     className={cn(
       // 不掛 transition-colors:hover 回饋不做過渡(motion.spec.md「hover 回饋不做過渡」);捲軸本體也沒有會變的顏色,
       // 2026-12-12 前掛著的 transition-colors 沒有作用(稽核 L-31)。滑塊 hover 加深即時

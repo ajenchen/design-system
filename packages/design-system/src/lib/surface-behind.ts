@@ -35,6 +35,13 @@ export function layersBehind(start: Element | null): { colors: string[]; image: 
   return { colors, image }
 }
 
+/** `start` 底下看起來的單一顏色;沒有(漸層、圖片、只有半透明)= '' */
+export function groundOf(start: Element | null): string {
+  const { colors, image } = layersBehind(start)
+  if (image || !colors.length || translucent(colors[0])) return ''
+  return colors.length === 1 ? colors[0] : flatten(colors) ?? ''
+}
+
 /** `root` 自己或外面任何一層的底色可能變了就叫 `sync`(可以叫很多次,由 `sync` 自己比有沒有變)。回傳收拾用的函式。 */
 export function watchSurfaces(root: Element, sync: () => void): () => void {
   // 自己與外面每一層的屬性(class、style、data-theme、`data-invalid` 這類狀態屬性)變了就重看;`sync` 自己寫的標記與顏色也會進來一次,看到沒變就停

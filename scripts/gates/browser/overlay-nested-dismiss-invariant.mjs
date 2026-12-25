@@ -419,7 +419,7 @@ const MUTANTS = [
     what: '對話框不畫自己的遮罩(下面那一層沒有被蓋住,捲動也沒鎖)',
     file: 'components/Dialog/dialog.tsx',
     expectRed: ['T-nested-cover', 'T-flat-cover'],
-    apply: (src) => replaceOnce(src, /(maskContainer=\{maskContainer\} \/> : )<DialogOverlay \/>\}/, '$1null}'),
+    apply: (src) => replaceOnce(src, /(maskContainer=\{maskContainer\} \/> : )<ModalMask [^>]*\/>\}/, '$1null}'),
   },
 ]
 

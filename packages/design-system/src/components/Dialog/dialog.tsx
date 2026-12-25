@@ -7,8 +7,8 @@ import { X as XIcon, ArrowLeft } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/design-system/components/Button/button"
 import { MODAL_AVAILABLE_HEIGHT, MODAL_VIEWPORT_INSET, capHeight } from "@/design-system/tokens/elevation/overlay-geometry" // 本行原是 ButtonDivider import 的佔位註解(分隔線 2026-11-10 移到 SurfaceHeader 右側按鈕位),2026-11-24 換成這個 import,行號不位移
-import { SurfaceHeader, SurfaceFooter, OverlayFrameInner, OVERLAY_FRAME_CLASS, type SurfaceHeaderProps } from "@/design-system/patterns/overlay-surface/overlay-surface"
-import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
+import { SurfaceHeader, SurfaceFooter, type SurfaceHeaderProps } from "@/design-system/patterns/overlay-surface/overlay-surface"
+import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"; import { useOverlayFrame, OVERLAY_FRAME_CLASS } from "@/design-system/lib/corner-notch"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { surfaceMotion, surfaceResizeMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
@@ -327,7 +327,7 @@ const DialogContent = React.forwardRef<
   const composedRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
     setContentEl(node)
     if (modal) attachExitFocus(node)
-  }, [modal, attachExitFocus]), ref)
+  }, [modal, attachExitFocus]), useOverlayFrame(), ref)
 
   const content = (
     <DialogPrimitive.Content
@@ -355,7 +355,7 @@ const DialogContent = React.forwardRef<
         // Dialog / Sheet)是 flex flex-col + max-h + overflow-hidden」)。Popover/HoverCard 一直有,
         // Dialog 與 Sheet 漏了 → 視窗變矮時內容直接畫到圓角容器外面(2026-09-12 user 截圖)。
         // 少了 min-h-0,dialog 自己在 flex 容器裡也收縮不到 max-height 以下。包著主體的中間層(例:標頭內含分頁的 <Tabs>)也要撐滿:那一層撐滿,DialogBody 的 flex-1 才吃得到剩下的高 —— 修前 fill 高度的分頁對話框主體只有內容高、頁尾浮在中間、下面一截空白,只放一個 Empty 也置中不了(2026-12-01 BL-151;dialog.spec.md「父層契約」)
-        OVERLAY_FRAME_CLASS, "flex flex-col min-h-0 bg-surface-raised rounded-lg border border-border",
+        OVERLAY_FRAME_CLASS, "flex flex-col min-h-0 bg-surface-raised rounded-lg border border-border [&>*:has(>[data-dialog-body])]:flex-1",
         // 2026-11-26(產品 canary 回報 C11):對話框裡沒有可聚焦控件時開啟落點退回殼本身,修前殼畫出 2px 焦點框(同族 Popover 早已抑制)。
         // @focus-suppress E — E 浮層程式落點;承擔者:對話框殼,body 與 footer 都沒有可聚焦控件時開啟落點退回殼本身(本檔 handleOpenAutoFocus);殼本身不可操作,內部控件各自有指示
         "outline-none",
@@ -395,10 +395,7 @@ const DialogContent = React.forwardRef<
           指到(consumer 的值蓋過 Radix 的預設)、hidden 不佔版面也不進無障礙樹;consumer 沒指定時不放(那時照 lib/overlay-description.ts 的判斷) */}
       {props['aria-describedby'] != null && <DialogPrimitive.Description hidden />}
       {/* 外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸不往對話框裡傳:對話框是 md(overlay-chrome-sizing.spec.md「Size canonical」;field-context.ts FieldSurfaceSizeBoundary) */}
-      {/* 內層:裁切怎麼做(overlay-surface.tsx OverlayFrameInner);包著主體的中間層撐滿 */}
-      <OverlayFrameInner className="relative [&>*:has(>[data-dialog-body])]:flex-1">
-        <DescriptionPresenceContext.Provider value={descriptionPresence.register}><FieldSurfaceSizeBoundary><ModalWheelScope modal={modal} portalContainer={portalContainer}>{children}</ModalWheelScope></FieldSurfaceSizeBoundary></DescriptionPresenceContext.Provider>
-      </OverlayFrameInner>
+      <DescriptionPresenceContext.Provider value={descriptionPresence.register}><FieldSurfaceSizeBoundary><ModalWheelScope modal={modal} portalContainer={portalContainer}>{children}</ModalWheelScope></FieldSurfaceSizeBoundary></DescriptionPresenceContext.Provider>
     </DialogPrimitive.Content>
   )
 

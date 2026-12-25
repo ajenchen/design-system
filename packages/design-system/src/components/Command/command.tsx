@@ -400,7 +400,7 @@ const CommandDialog = ({ children, title: titleProp, label: labelProp, ...props 
         {/* data-dialog-body:讓 DialogContent 的 onOpenAutoFocus 把焦點放進搜尋列(它只找 [data-dialog-body] 內
             第一個在 Tab 路上的控件,`lib/focus-after-trigger.ts` firstOpenFocusTarget)。2026-09-09 實測:沒有這個標記時焦點停在 dialog 殼上 —— 方向鍵到不了 cmdk(開了就是鍵盤死路,
             WCAG 2.1.1),而且殼在鍵盤模態下會被全域 :focus-visible 外描邊畫一圈(浮層殼不該畫框,focus-canonical E 類)。 */}
-        <Command label={label} data-dialog-body data-overlay-corners-clear="">
+        <Command label={label} data-dialog-body>
           <ListCapContext.Provider value={setListCap}>{children}</ListCapContext.Provider>
         </Command>
       </DialogContent>
@@ -427,7 +427,7 @@ const CommandInput = React.forwardRef<
   const inherited = useRowSize('md')
   const size = sizeProp ?? inherited
   return (
-  <div
+  <div data-corner-part=""
     className={cn(
       'flex shrink-0 items-center gap-2 px-3 py-1 border-b border-divider',
       size === 'lg' ? 'min-h-[calc(var(--field-height-lg)+8px)]'

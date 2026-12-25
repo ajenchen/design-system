@@ -73,9 +73,9 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { fieldChromeVariants, keepFieldFocusBeforeUnmount, pressFieldClear } from '@/design-system/components/Field/field-wrapper'
 import {
   SurfaceHeader, SurfaceEyebrow,
-  SurfaceFooter, OverlayFrameInner, OVERLAY_FRAME_CLASS,
+  SurfaceFooter,
   COMPACT_HEADER_SLOT,
-} from '@/design-system/patterns/overlay-surface/overlay-surface'
+} from '@/design-system/patterns/overlay-surface/overlay-surface'; import { useOverlayFrame, OVERLAY_FRAME_CLASS } from '@/design-system/lib/corner-notch'
 import {
   Popover,
   PopoverTrigger,
@@ -880,7 +880,7 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
               // SelectMenu 同一支);鍵盤收起與「改名 / 刪除開了對話框」照原本(交還 Radix / 不搶)
               onCloseAutoFocus={(e) => returnFocusToOpener(e, triggerRef.current)}
             >
-              <Command data-overlay-corners-clear="" label={historyLabel}>
+              <Command label={historyLabel}>
                 {/* 搜尋列幾何 = CommandInput SSOT(2026-09-08 刪掉這裡的第二份 py/h 覆寫) */}
                 <CommandInput
                   placeholder={historySearchPlaceholder}
@@ -1932,7 +1932,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     // 用版面效果的收尾:React 卸載時先跑它、再把 DOM 拿掉,這一刻卡片還在、還看得到焦點在不在裡面。
     // consumer 送出後不卸載卡片(例如換成讀取中)就不會跑,焦點照舊留在原處。2026-11-11 前送出 / × 之後焦點落在 body(r3 實測)。
     // 輸入框比卡片晚出現(consumer 卡片顯示時不畫輸入框)→ 記下欠一次,輸入框一登記就接手(handOffFocusToComposer;2026-11-15 前這條掉到 body)。
-    const composedRootRef = useComposedRefs<HTMLDivElement>(rootRef, ref)
+    const composedRootRef = useComposedRefs<HTMLDivElement>(rootRef, useOverlayFrame(), ref)
     const composer = React.useContext(AgentComposerContext)
     React.useLayoutEffect(
       () => () => handOffFocusToComposer(rootRef.current, composer),
@@ -2063,7 +2063,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
           className,
         )}
         {...props} data-corner-frame=""
-      ><OverlayFrameInner>
+      >
         {/* 標題列:N>1 時小標「n / N」(SurfaceEyebrow:字樣與距題目 2px 照 overlay-surface.spec.md「SurfaceHeader」)+ 題目 + ×(取消 = 不送答案,名字 / tooltip「取消」;另一個入口是 Esc;固定頂部、佔位 = 題目一行高);改寫:header 下無分隔線。 */}
         <SurfaceHeader
           className={cn(COMPACT_HEADER_SLOT, 'items-start justify-between border-b-0')}
@@ -2214,7 +2214,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
             )}
           </div>
         </SurfaceFooter>
-      </OverlayFrameInner></div>
+      </div>
     )
     // 定位交給外框:陰影自己一層時以它為準,才不會被卡片的 overflow 裁掉(styles/base.css「elevation-200-apart」)
     // 產品給了 className / style(可能改位置、層級、高度)→ 外框不佔位,定位與陰影都回到卡片本體,寫什麼就是什麼。外框還在,切換時卡片不重掛

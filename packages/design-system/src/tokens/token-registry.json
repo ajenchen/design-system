@@ -738,9 +738,19 @@
       "why": "橫的捲軸的外側兩個圓角(components/ScrollArea):由 lib/corner-notch.ts 量外框的圓角後寫進去,捲軸滑塊到底時才不會露出圓角外,沒有寫 = 不切。產品不讀也不寫它,不是設計數值"
     },
     {
+      "match": "--corner-w",
+      "class": "ignore",
+      "why": "圓角外框裡的捲動內容自己切角(styles/base.css)的內部變數:捲動區看得到的寬,由 lib/corner-notch.ts 量了寫進去。元件與產品不讀也不寫它,不是設計數值"
+    },
+    {
+      "match": "--corner-h",
+      "class": "ignore",
+      "why": "同 --corner-w,看得到的高"
+    },
+    {
       "match": "--corner-cover",
       "class": "ignore",
-      "why": "蓋住圓角外面的顏色(styles/base.css「貼到圓角的實底蓋住四個角」):值 = 圓角盒子後面看起來的底色,由 components/ScrollArea/use-scroll-ground.ts 讀出來寫進去,只在低倍率螢幕有。產品不讀也不寫它,不是設計數值"
+      "why": "頁面上的圓角外框蓋住四個角用的顏色(styles/base.css「頁面上的圓角外框」):由 lib/corner-cover.ts 算外框後面看起來的底色後寫進去,不是新的顏色。產品不讀也不寫它,不是設計數值"
     },
     {
       "match": "--corner-cap-inset",
@@ -755,7 +765,7 @@
     {
       "match": "--corner-line",
       "class": "ignore",
-      "why": "圓角外框的框線改由最上層一圈畫時的框線(styles/base.css「圓角外框的框線畫在最上面」):由 components/ScrollArea/use-scroll-ground.ts 讀外框自己的框線後寫進去,只在低倍率螢幕有。產品不讀也不寫它,不是設計數值"
+      "why": "圓角外框的框線改由最上層一圈畫時的框線(styles/base.css「頁面上的圓角外框」):由 lib/corner-cover.ts 讀外框自己的框線後寫進去。產品不讀也不寫它,不是設計數值"
     },
     {
       "match": "--corner-line-w",

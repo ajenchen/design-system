@@ -5,7 +5,7 @@
  * Radix 的捲軸只要在畫面上,就在**整份文件**掛一支會攔的(`passive: false`)滾輪監聽,只為了「滑鼠停在捲軸上滾」那一種情況
  * (`@radix-ui/react-scroll-area` 的 `ScrollAreaScrollbarImpl`)。瀏覽器因此每一次開始捲,不論捲的是哪裡,都要先等主執行緒;
  * 套件沒有開關能關。這裡把同一支監聽掛在軌道自己身上,別的地方不用等(規格 `scroll-area.spec.md`「捲軸」,
- * 閘 `scripts/gates/browser/scroll-area-scrollbar-invariant.mjs`)。
+ * 閘 `scripts/gates/static/scroll-area-scrollbar-invariant.mjs`)。
  *
  * ── 其餘照 Radix ────────────────────────────────────────────────────────
  * DOM、`data-*`、CSS 變數名、四種 `type` 的出現時機、延遲、最小長度、拖曳與點軌道的換算、右到左、離場動畫都與 Radix 相同
@@ -20,7 +20,7 @@ export type ScrollAreaType = 'auto' | 'always' | 'scroll' | 'hover'
 
 /** 量尺寸前等版面靜下來的時間;捲動停下、判定「這次捲完了」的時間(毫秒,同 Radix) */
 const RESIZE_SETTLE_MS = 10
-const SCROLL_END_MS = 100
+const BAR_SCROLL_END_MS = 100
 /** 滑塊最短(px,同 Radix):內容再長也抓得到 */
 const MIN_THUMB_PX = 18
 
@@ -188,7 +188,7 @@ function useScrolling(active: boolean, axis: Axis): [boolean, (over: boolean) =>
       const now = read()
       if (now !== last && !over.current) {
         setShown(true)
-        hideIn(SCROLL_END_MS + hideDelay)
+        hideIn(BAR_SCROLL_END_MS + hideDelay)
       }
       last = now
     }
@@ -307,7 +307,7 @@ const Track = React.forwardRef<HTMLDivElement, TrackProps>(function ScrollAreaTr
       : { content: viewport.scrollHeight, viewport: viewport.offsetHeight, track: bar.clientHeight, start: px(paddingTop), end: px(paddingBottom) })
   }, RESIZE_SETTLE_MS)
 
-  // 滑塊跟著捲動量走。捲動事件一幀最多一次、可能晚一幀 → 捲動期間自己逐幀讀,停下 SCROLL_END_MS 後放掉
+  // 滑塊跟著捲動量走。捲動事件一幀最多一次、可能晚一幀 → 捲動期間自己逐幀讀,停下 BAR_SCROLL_END_MS 後放掉
   const place = useLatest(() => {
     if (!viewport || !thumb) return
     const offset = thumbOffset(horizontal ? viewport.scrollLeft : viewport.scrollTop, sizes, horizontal && rtl)
@@ -322,7 +322,7 @@ const Track = React.forwardRef<HTMLDivElement, TrackProps>(function ScrollAreaTr
     const stop = () => { cancelAnimationFrame(frame); frame = 0 }
     const onScroll = () => {
       window.clearTimeout(timer)
-      timer = window.setTimeout(stop, SCROLL_END_MS)
+      timer = window.setTimeout(stop, BAR_SCROLL_END_MS)
       if (!frame) follow()
     }
     viewport.addEventListener('scroll', onScroll)

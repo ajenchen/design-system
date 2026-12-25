@@ -613,12 +613,12 @@ const OWN_MUTANTS = [
   { id: 'shadow-never-own', what: '本體變成定位基準、或 style 換陰影時不畫回本體(改動前)', file: 'lib/overlay-own-shadow.ts', red: ['H-card-force', 'H-card-when', 'H-card-style', 'H-card-blur', 'H-hint-force', 'H-hint-when', 'H-hint-style', 'H-hint-blur'], apply: (s) => replaceOnce(s, /return rebased \?/, 'return false && rebased ?') },
   { id: 'shadow-only-plain', what: '帶 ! 或帶條件的 shadow-none 認不出來', file: 'lib/overlay-own-shadow.ts', red: ['H-card-force', 'H-card-when', 'H-hint-force', 'H-hint-when'], apply: (s) => replaceOnce(s, /UNMERGED_SHADOW_CLASS\.test\(className \?\? ''\) \|\| /, '') },
 ].map((m) => ({ ...m, group: 'own' }))
-const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /rounded-\[inherit\] focus-visible/
+const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /corner-notch:rounded-none outline-none/
 const LAYER_MUTANTS = [
   { id: 'main-isolate', what: '主內容區恆 isolate(改動前)', file: 'components/AppShell/app-shell.tsx', red: ['G-main', 'G-area', 'G-main-focus', 'G-area-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto isolate focus-visible') },
   { id: 'main-isolate-on-focus', what: '主內容區只在聚焦時 isolate', file: 'components/AppShell/app-shell.tsx', red: ['G-main-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto focus-visible:isolate focus-visible') },
-  { id: 'area-isolate', what: 'ScrollArea 捲動區恆 isolate(改動前)', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area', 'G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'rounded-[inherit] isolate focus-visible') },
-  { id: 'area-isolate-on-focus', what: 'ScrollArea 捲動區只在聚焦時 isolate', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'rounded-[inherit] focus-visible:isolate focus-visible') },
+  { id: 'area-isolate', what: 'ScrollArea 捲動區恆 isolate(改動前)', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area', 'G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'corner-notch:rounded-none isolate outline-none') },
+  { id: 'area-isolate-on-focus', what: 'ScrollArea 捲動區只在聚焦時 isolate', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'corner-notch:rounded-none focus-visible:isolate outline-none') },
   { id: 'bar-no-z', what: '捲軸沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-bar'], apply: (s) => replaceOnce(s, /'z-\[1\] flex touch-none/, "'flex touch-none") },
   { id: 'ring-too-high', what: 'ScrollArea 的框圖層 z 20', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-header'], apply: (s) => replaceOnce(s, /after:z-\[1\] /, 'after:z-20 ') },
   { id: 'ring-no-z', what: 'ScrollArea 的框圖層沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-content'], apply: (s) => replaceOnce(s, /after:z-\[1\] /, '') },

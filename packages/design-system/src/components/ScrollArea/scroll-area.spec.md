@@ -88,12 +88,11 @@ ScrollArea 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、指標在�
 
 2026-12-25,BL-907。原因、量到的數字與檢查住 `../DataTable/data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」,這裡只寫怎麼用:
 
-- **圓角直接給 ScrollArea**(`className="rounded-md border border-divider"`):外層不裁圓角,內容自己切角。不用另外寫。
-- **圓角在外面的卡片上**:卡片寫 `data-corner-frame` 與 `overflow-hidden corner-notch:overflow-visible`,ScrollArea 貼到哪個角就切哪個角。卡片只寫 `rounded-* overflow-hidden` 也看不出差別,只是頁面正忙時開始捲要等。
-- **放在頁面上(不在浮層裡)的低倍率螢幕**:1.5 倍以下,瀏覽器不給透明底的捲動區自己一層,頁面正忙時每捲一格都要等。ScrollArea 自己墊一張跟底下看起來同色的實底(`use-scroll-ground.ts`),產品不用寫任何東西;主題切換、外層換底色(選取、滑過才變的也算)時會跟著換。貼到外面圓角盒子的角時(例如看板的欄),連角一起蓋好。
-- **不墊的情形**(畫面不變,只是低倍率螢幕上那一處照舊會等):底下是漸層或圖片;後面鋪著別的東西(畫在前面的兄弟元素);蓋得到外面盒子的框線;外面的盒子「圓角 + 裁切」或有陰影、又貼到它的角。要快就讓捲動區底下是單一顏色。
+- **圓角直接給 ScrollArea**(`className="rounded-md border border-divider"`):外層不裁圓角 —— 1.5 倍以上的螢幕與浮層裡由內容自己切角,頁面上的低倍率螢幕改成蓋住四個角(後面是漸層或圖片時蓋不了,照舊由外層裁,開始捲會等)。不用另外寫。
+- **圓角在外面的卡片上**:卡片寫 `data-corner-frame` 與 `overflow-hidden corner-notch:overflow-visible`,ScrollArea 貼到哪個角就切哪個角(低倍率螢幕同上一條)。卡片只寫 `rounded-* overflow-hidden` 也看不出差別,只是頁面正忙時開始捲要等。
+- **放在頁面上(不在浮層裡)的低倍率螢幕**:1.5 倍以下,瀏覽器不給透明底的捲動區自己一層,頁面正忙時每捲一格都要等。ScrollArea 自己墊一張跟底下看起來同色的實底(`use-scroll-ground.ts`),產品不用寫任何東西;主題切換、外層換底色(選取、滑過才變的也算)時會跟著換。貼到外面圓角盒子的角時(例如看板的欄),連角一起蓋好。不墊的情形(畫面不變,只是那一處照舊會等):底下是漸層或圖片;後面鋪著別的東西;蓋得到外面盒子的框線;外面的盒子會裁圓角、或貼到它的角而它有陰影。
 - **裡面還有另一個捲動區**(例如整張 DataTable):表格自己就會捲,不要再包 ScrollArea。一定要包、而且內容碰不到角時,標 `data-corner-clear`。
-- 內容要整個包在 ScrollArea 的內層裡:改內層高度時不要讓內容超出它(`calendar-month-grid.tsx` 給 `min-h`),不然切角會落在錯的位置。內容裡不要放 `fixed` 的整面遮罩,切角會連它一起切。
+- 內容要整個包在 ScrollArea 的內層裡:改內層高度時不要讓內容超出它(`calendar-month-grid.tsx` 給 `min-h`)。絕對定位、負邊距超出內層的東西照樣捲得到。內容裡不要放 `fixed` 的整面遮罩,切角會連它一起切。
 
 ## 視覺 token
 
@@ -118,7 +117,7 @@ ScrollArea 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、指標在�
 - **捲軸出現時,整份文件不掛會攔的滾輪監聽**;停在捲軸上滾要自己捲,那支監聽只掛在捲軸身上。Radix 的捲軸把它掛在整份文件(<https://github.com/radix-ui/primitives/blob/main/packages/react/scroll-area/src/scroll-area.tsx> `ScrollAreaScrollbarImpl`),套件沒有開關:只要有一條捲軸在畫面上,不論捲的是哪裡,每次開始捲都要先等主執行緒,頁面正忙時就是停一下才動。指標停在捲軸那 10px 上時仍要等。
 - **其餘照 Radix**:DOM、`data-orientation`、`data-state`、`--radix-scroll-area-*` 變數名、`type`、`scrollHideDelay`。預設指標進到捲動區才出現,離開後過 600 毫秒才收(有離場動畫就播完再收);滑塊最短 18px;拖滑塊照比例捲,點軌道時滑塊的中間到指標上;兩條都在時橫捲軸讓開角落;右到左時直捲軸在左。
 - **停在捲軸上滾**:還在中間 → 只捲這一區;捲到頭尾 → 往外接。外面的捲動區把捲軸捲到指標底下 → 裡面不動。在錨定浮層裡先照 `../../tokens/elevation/elevation.spec.md`「在浮層上捲動」判該捲誰。
-- **閘**:`scripts/gates/browser/scroll-area-scrollbar-invariant.mjs`。
+- **閘**:`scripts/gates/static/scroll-area-scrollbar-invariant.mjs`。
 
 ---
 

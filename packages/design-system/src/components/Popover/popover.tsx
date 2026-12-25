@@ -6,7 +6,7 @@ import { X as XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { INERT_SPREAD } from "@/design-system/lib/inert"
-import { SurfaceHeader, SurfaceBody, SurfaceFooter, OverlayFrameInner, OVERLAY_FRAME_CLASS, COMPACT_HEADER_SLOT, type SurfaceHeaderProps } from "@/design-system/patterns/overlay-surface/overlay-surface"
+import { SurfaceHeader, SurfaceBody, SurfaceFooter, COMPACT_HEADER_SLOT, type SurfaceHeaderProps } from "@/design-system/patterns/overlay-surface/overlay-surface"; import { useOverlayFrame, OVERLAY_FRAME_CLASS } from "@/design-system/lib/corner-notch"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { Button } from "@/design-system/components/Button/button"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_VIEWPORT_MAX_WIDTH, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COVER_AVAILABLE_HEIGHT, OVERLAY_COVER_PLACEMENT, OVERLAY_PREFERRED_PLACEMENT, capHeight, coverAnchorHidden, coverAnchorPosition } from "@/design-system/tokens/elevation/overlay-geometry"
@@ -425,7 +425,7 @@ const PopoverContent = React.forwardRef<
     attachSideFallback(node)
     // 蓋在錨點上:PopoverAnchor 的虛擬錨點在定位計算的那一刻讀這個節點的尺寸(見 PopoverAnchor 上方「蓋在錨點上」)
     if (anchorRegistry) anchorRegistry.coverContent.current = node && coverRef.current ? node : null
-  }, [attachExitFocus, attachLayer, attachDroppedPress, attachAnchorVisibility, attachSideFallback, anchorRegistry]), ref)
+  }, [attachExitFocus, attachLayer, attachDroppedPress, attachAnchorVisibility, attachSideFallback, anchorRegistry]), useOverlayFrame(), ref)
   // 開發期提醒:coverAnchor 的位置由 PopoverAnchor 的虛擬錨點算,沒有它就只是一般擺法(Anchor 的登記在 layout effect,這裡讀得到)
   React.useEffect(() => {
     if (process.env.NODE_ENV !== 'production' && coverAnchor && anchorRegistry && !anchorRegistry.virtualAnchor.current) {
@@ -506,7 +506,7 @@ const PopoverContent = React.forwardRef<
           {/* 欄位類選單的 align 規則只管這一層,不往浮層裡面的浮層傳(lib/overlay-placement.ts FieldMenuAlignScope);
               外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸也不往這一層傳(從 Popover 內文打開的另一個 Popover / 下拉用它自己的規格;field-context.ts FieldSurfaceSizeBoundary) */}
           <PageEdgeGuards />
-          <OverlayFrameInner><FieldMenuAlignContext.Provider value={false}><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></FieldMenuAlignContext.Provider></OverlayFrameInner>
+          <FieldMenuAlignContext.Provider value={false}><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></FieldMenuAlignContext.Provider>
         </PopoverPrimitive.Content>
       </PopoverPortal>
     </PopoverTitleContext.Provider>
@@ -539,7 +539,7 @@ interface PopoverSurfaceProps extends React.HTMLAttributes<HTMLDivElement> {
  */
 const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
   ({ open, availableHeight, maxHeight, className, style, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, children, ...props }, ref) => {
-    const titleId = React.useId()
+    const titleId = React.useId(); const frameRef = useComposedRefs(useOverlayFrame(), ref)
     const [hasTitle, setHasTitle] = React.useState(false)
     const titleContext = React.useMemo<PopoverTitleContextValue>(
       () => ({ titleId, onTitleMount: () => setHasTitle(true), onTitleUnmount: () => setHasTitle(false) }),
@@ -549,7 +549,7 @@ const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
       <PopoverTitleContext.Provider value={titleContext}>
         <PopoverPortal>
           <div
-            ref={ref}
+            ref={frameRef}
             role="dialog"
             // 鍵盤跳入時的程式落點(同 PopoverContent:FocusScope 給內容容器的 tabIndex -1)
             tabIndex={-1}
@@ -565,7 +565,7 @@ const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
             {...props}
           >
             {/* 同 PopoverContent:外面區域給的預設尺寸不往這一層傳(field-context.ts FieldSurfaceSizeBoundary) */}
-            <OverlayFrameInner><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></OverlayFrameInner>
+            <FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary>
           </div>
         </PopoverPortal>
       </PopoverTitleContext.Provider>

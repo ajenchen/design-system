@@ -1,6 +1,7 @@
 import * as React from 'react'
+import { coverCorners } from '@/design-system/lib/corner-cover'
 import { LOW_RESOLUTION, OVERLAY } from '@/design-system/lib/corner-notch'
-import { flatten, layersBehind, translucent, watchSurfaces } from '@/design-system/lib/surface-behind'
+import { groundOf, translucent, watchSurfaces } from '@/design-system/lib/surface-behind'
 
 const px = parseFloat
 
@@ -30,8 +31,8 @@ function fits(scroller: HTMLElement, frame: Element | null, ground: string): Cap
     if (clips && style.borderRadius !== '0px') return null
     if (buried) continue
     if (el === root || el === frame) {
-      // 只有外面是別的顏色或有陰影,露出來的角才看得到
-      if (pokesOut(inner, el, true) && (style.boxShadow !== 'none' || groundOf(el.parentElement) !== ground)) return null
+      // 四個角有東西蓋住(lib/corner-cover.ts)就露不出來;沒有的話,外面是別的顏色或有陰影才看得到
+      if (!el.hasAttribute('data-corner-cover') && pokesOut(inner, el, true) && (style.boxShadow !== 'none' || groundOf(el.parentElement) !== ground)) return null
     } else {
       const box = el.getBoundingClientRect(), over = (width: string, gap: number) => !clips && px(width) > 0 && gap < px(width) - 0.5
       if (over(style.borderLeftWidth, inner.left - box.left) || over(style.borderRightWidth, box.right - inner.right) || over(style.borderTopWidth, inner.top - box.top) || over(style.borderBottomWidth, box.bottom - inner.bottom)) return null
@@ -39,7 +40,7 @@ function fits(scroller: HTMLElement, frame: Element | null, ground: string): Cap
         const cover = groundOf(el.parentElement), line = [style.borderTopWidth, style.borderTopStyle, style.borderTopColor].join(' ')
         const even = [style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth].every((w) => w === style.borderTopWidth)
         const inside = inner.left > box.left - 0.5 && inner.right < box.right + 0.5 && inner.top > box.top - 0.5 && inner.bottom < box.bottom + 0.5
-        if (!inside || !cover || !even || style.boxShadow !== 'none' || '--corner-cover' in cap) return null
+        if (!inside || !cover || !even || style.boxShadow !== 'none' || '--corner-cover' in cap || root?.hasAttribute('data-corner-cover')) return null
         cap = { '--corner-cover': cover, '--corner-line': line, '--corner-cap-radius': style.borderRadius, '--corner-cap-inset': [box.top - inner.top, inner.right - box.right, inner.bottom - box.bottom, box.left - inner.left].map((v) => `${v}px`).join(' ') }
       }
     }
@@ -61,44 +62,28 @@ function paintedBehind(el: Element, inner: DOMRect): boolean {
   return false
 }
 
-/** `start` 底下看起來的單一顏色;沒有(漸層、圖片、只有半透明)= '' */
-export function groundOf(start: Element | null): string {
-  const { colors, image } = layersBehind(start)
-  if (image || !colors.length || translucent(colors[0])) return ''
-  return colors.length === 1 ? colors[0] : flatten(colors) ?? ''
-}
-
 /** 開始墊實底;回傳收掉用的函式 */
 function lay(scroller: HTMLElement): (() => void) | undefined {
   const root = scroller.parentElement
   if (!root || typeof window.matchMedia !== 'function' || root.closest(OVERLAY)) return
   const low = window.matchMedia(LOW_RESOLUTION)
   let stop: (() => void) | undefined, last = ''
-  // 有圓角的外框(捲動區自己,或外面標了 `data-corner-frame` 的那一層)框線的弧會被實底蓋掉,改由最上層一圈畫
+  const uncover = coverCorners(root) // 圓角外框的四個角與框線由它畫在最上層,實底蓋不到
   const frame = root.parentElement?.closest<HTMLElement>('[data-corner-frame]') ?? null
   const clear = () => {
     scroller.style.backgroundColor = ''
     root.removeAttribute('data-corner-cap')
-    for (const box of [root, frame]) box?.removeAttribute('data-corner-line')
   }
   const sync = () => {
     const color = groundOf(root), cap = color ? fits(scroller, frame, color) : null, ground = cap ? color : ''
     const key = [ground, ...Object.values(cap ?? {}), root.className, frame?.className].join('|')
     if (key === last) return
     last = key
-    clear() // 先拿掉再讀:有這個標記時本體的框線是透明的
+    clear()
     if (!ground) return
     scroller.style.backgroundColor = ground
     for (const [name, value] of Object.entries(cap ?? {})) root.style.setProperty(name, value)
     root.toggleAttribute('data-corner-cap', '--corner-cover' in (cap ?? {}))
-    for (const box of [root, frame]) {
-      if (!box) continue
-      const { borderRadius, borderTopWidth: width, borderTopStyle: style, borderTopColor: color } = getComputedStyle(box)
-      if (borderRadius === '0px' || px(width) === 0) continue
-      box.style.setProperty('--corner-line-w', width)
-      box.style.setProperty('--corner-line', `${width} ${style} ${color}`)
-      box.setAttribute('data-corner-line', '')
-    }
   }
   const apply = () => {
     stop?.()
@@ -111,7 +96,7 @@ function lay(scroller: HTMLElement): (() => void) | undefined {
   }
   apply()
   low.addEventListener('change', apply)
-  return () => { low.removeEventListener('change', apply); stop?.() }
+  return () => { low.removeEventListener('change', apply); stop?.(); uncover() }
 }
 
 /**
