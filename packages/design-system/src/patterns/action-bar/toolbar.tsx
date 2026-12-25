@@ -36,7 +36,7 @@
  *       <ToolbarItem priority menuItem>       一顆會收的項目(element 子項 = 直接接上;函式子項 = 拿到 iconOnly / menu 與 itemProps 自己接)
  *     <ToolbarOverflowMenu>                   末端「⋯」放固定項目時才需要放(放了 = 常駐);沒放 = 末端溢出模式下 Toolbar 自己接一顆,收了東西才出現
  * 沒包 ToolbarItem 的按鈕永遠不收(第七節「工具操作已是 icon-only,維持不變」:工具層不註冊給 hook)。
- * 工具列裡不放自己用 ← → 的控件(文字輸入、單選分段):W3C APG Toolbar「Avoid including controls whose operation requires the pair of
+ * 工具列裡有輸入框或滑桿 = `role="group"`、每顆一站(← → 留給它填值);其他自己用 ← → 的控件(Tabs 列、清單)不放:W3C APG Toolbar「Avoid including controls whose operation requires the pair of
  * arrow keys used for toolbar navigation.」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)—— 搜尋框放工具列外面(action-bar.spec.md 第七節「搜尋框 / 標題」)。
  *
  * ── 消費的 SSOT ──
@@ -241,7 +241,10 @@ export interface ToolbarItemProps {
    * `menu` = 換成一顆下拉鈕、不進選單(第七節「列裡有單選分段時」)。用了就要給函式子項,照 `iconOnly` / `menu` 畫。
    */
   fallback?: 'iconOnly' | 'menu'
-  /** 一個元素(直接接上,例 `<Button …/>`),或函式(拿到此刻的樣子與 itemProps,自己接到真正的元素上) */
+  /**
+   * 一個元素(直接接上,例 `<Button …/>`),或函式(拿到此刻的樣子與 itemProps,自己接到真正的元素上)。
+   * 暫時不要這一顆:元素子項在它身上寫 `hidden`;函式子項就整個 `ToolbarItem` 不畫(從外面看不到它裡面的 `hidden`)。
+   */
   children: React.ReactElement | ((state: ToolbarItemRenderState) => React.ReactNode)
 }
 
@@ -255,10 +258,12 @@ export function ToolbarItem({ priority, menuItem, fallback, children }: ToolbarI
   const [index] = React.useState(ctx.allocate)
   const register = ctx.collapse.registerItem(index, { priority, group, iconOnlyFallback: fallback === 'iconOnly', menuFallback: fallback === 'menu' })
   const elRef = React.useRef<HTMLElement | null>(null)
+  // 產品自己寫了 hidden 的不登記:收起時 hook 也寫 hidden,先收起、產品才藏的話,從 DOM 分不出是誰藏的,變寬時會把它打開
+  const hiddenByProduct = React.isValidElement<{ hidden?: boolean }>(children) && Boolean(children.props.hidden)
   const ref = React.useCallback((el: HTMLElement | null) => {
     elRef.current = el
-    register(el)
-  }, [register])
+    if (!hiddenByProduct) register(el)
+  }, [register, hiddenByProduct])
   // 每次畫完把最新的 menuItem 交給選單(開著時通知它重畫);卸下時拿掉 —— 同 CalendarToolbarItem
   React.useLayoutEffect(() => {
     ctx.entries.map.set(index, { el: elRef.current, menuItem, group, section })

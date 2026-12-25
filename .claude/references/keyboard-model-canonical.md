@@ -168,9 +168,10 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 
 - **控件 = 工具列裡此刻走得到的元素**(沒有原生停用、不在 inert / aria-hidden 裡、畫得出來;被收合藏起的不算)。給了原因的停用停得到(「一串裡停用、但說明原因的項目」)。
 - **至少 3 顆才是工具列**:少於 3 顆(例:批次操作列只有「清除」與一個動作)= `role="group"`、每顆一站、不接方向鍵。
-- **工具列裡不放自己用 `←` `→` 的控件**(文字輸入、`Tabs` 列、清單…):搜尋框放工具列外面(`action-bar.spec.md` 第七節「搜尋框 / 標題」)。真的避不開:**只放一個、放在最後**。
+- **裡面有自己要用 `←` `→` 填值的控件(打字的輸入框、滑桿)= 不當工具列**:跟少於 3 顆同一個做法(`role="group"`、每顆一站、不接方向鍵),後來才出現或收掉時跟著切換。點開來選的(下拉、不能打字的日期與時間選擇器)不算,← → 走得過去。搜尋框仍建議放工具列外面(`action-bar.spec.md` 第七節「搜尋框 / 標題」),其餘按鈕才能整條一站。
+- **工具列裡不放其他自己用 `←` `→` 的控件**(`Tabs` 列、清單…)。真的避不開:**只放一個、放在最後**。
   它整個算工具列的**一顆**控件:`→` / `End` 到得了它;進去以後方向鍵與 `Home` / `End` 歸它;`Tab` / `Shift+Tab` 從它裡面一下離開整條【AI 推導】。再進來仍停在它,**鍵盤回不到前面的按鈕**【AI 依 `src/lib/toolbar-keyboard.ts` 現況補,已知缺口】。
-  這種控件除了文字輸入,程式看根元素的角色認:`radiogroup` / `toolbar`(Radix ToggleGroup 多選的根元素就是 `role="toolbar"`)/ `tablist` / `listbox` / `menubar` / `grid` / `tree` / `treegrid` / `slider` / `spinbutton`;交給工具列管的單選分段除外(下一條)。
+  這種控件程式看根元素的角色認:`radiogroup` / `toolbar`(Radix ToggleGroup 多選的根元素就是 `role="toolbar"`)/ `tablist` / `listbox` / `menubar` / `grid` / `tree` / `treegrid`;交給工具列管的單選分段除外(下一條)。
 - **單選分段(`SegmentedControl`)放在工具列裡**(例:行事曆的檢視切換):分段的每一項是工具列的控件 —— `←` `→` / `Home` / `End` 照工具列走(分段最後一項按 `→` 到組外下一顆)、
   `↑` `↓` 在同一組裡移、到頭繞回,只移焦點、選取照舊是 `Enter` / 空白鍵;整條仍只有一個 Tab 停點。照 APG 工具列範例裡的 radio group,這跟要不要換成下拉鈕(`menuFallback`)無關,那件事照舊只看寬度【AI 推導】。
   控件不夠、變成 `role="group"` 時,分段照它自己的鍵盤(`../../src/components/SegmentedControl/segmented-control.spec.md`「Keyboard 行為」)。
@@ -254,7 +255,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 | 不是浮層、但自己會消失的區塊(`BulkActionBar`、`Alert`:按 ×、或裡面的動作讓它不見) | 焦點進來之前的那一顆;它停用了、或不見了 → 它原來位置的下一站,同上面那一列;跟這一塊整段換成別的內容 → 由產品放。在對話框 / `Popover` 裡,而一打開焦點就落在它上面、或整段換掉 → 那個浮層裡第一個接得住的控件。進來之前焦點不在任何一顆上(頁面一打開就選好,第一下就用滑鼠按)→ `BulkActionBar` 當成從它服務的清單進來:`DataTable` 是表格本身、`TreeView` 是選中的第一列(收在資料夾裡沒畫出來 → 樹的 `Tab` 停靠點)、產品自己組的清單是最近、勾起來的那一顆勾選框,那一項被移除就照「鍵盤移除接力」;本列消失後它還勾著 = 旁邊的篩選,不是這份清單的 → 不搬;`Alert` 不搬 |
 | consumer 要送去別處 | 在 `onCloseAutoFocus` 先 `preventDefault()` 再自己 focus |
 
-- 指標收起不畫鍵盤框(還焦點時帶 `focusVisible: false`);「鍵盤移除接力」把焦點交給落點時也一樣:滑鼠移除、搬走的不畫,鍵盤的要畫(同一支 `handFocusTo`)。還焦點也不捲動畫面:要還的那一列已經捲出去,清單停在使用者正在看的地方(`TreeView` 的列平常拿到焦點會自己捲進來,這時不捲)。
+- 指標收起不畫鍵盤框(還焦點時帶 `focusVisible: false`);「鍵盤移除接力」把焦點交給落點時也一樣:滑鼠移除、搬走的不畫,鍵盤的要畫(同一支 `handFocusTo`)。滑鼠收起還焦點不捲動畫面:要還的那一列已經捲出去,清單停在使用者正在看的地方(`TreeView` 的列平常拿到焦點會自己捲進來,這時不捲);鍵盤收起讓瀏覽器照常把開啟者捲進來(焦點不可被遮住,`lib/overlay-focus-return.ts` 檔頭同一條)。
 - 實作只有一份:`packages/design-system/src/lib/overlay-focus-return.ts`(`returnFocusToOpener`、`useExitStartFocusReturn`、`useTriggerlessFocusReturn`、`persistentOpenerOf`);Radix 有自己的觸發點時由 Radix 還。
 - 依據:`Esc` 那一列是 W3C 原文(上節 `#L153`),其餘三列與上表是 AI 推導;W3C dialog:開啟者不在了就給「another element that provides logical work flow」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/dialog-modal/dialog-modal-pattern.html#L96-L101>);React Aria 同樣替已不在 DOM 的節點找替代:往外最近、還在的那一層裡的第一個(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/focus/FocusScope.tsx#L1060-L1071>);Radix 與 MUI 兩種都沒處理、焦點會掉(<https://github.com/radix-ui/primitives/blob/d8b1ffadc6fe0bd2486816751953dfadf14b3357/packages/react/focus-scope/src/focus-scope.tsx>、<https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/Unstable_TrapFocus/FocusTrap.tsx>)。給「下一站」、停用也算,是 AI 照「鍵盤移除接力」的順序推導;停用的那一顆不像「按了之後自己變停用」留在原處,因為焦點在對話框裡時它已是原生停用,接不住。
 - 閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs`、`scripts/gates/browser/context-menu-invariant.mjs`。

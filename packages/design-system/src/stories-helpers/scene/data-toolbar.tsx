@@ -24,7 +24,7 @@ import { cn } from '@/lib/utils'
  * - 操作群 3 顆以上(數法照 `ds-canonical/references/keyboard-model-canonical.md`「工具列:整條一站 + ← →」:此刻走得到的控件)時,
  *   示範把操作群包成 `<Toolbar aria-label=…>`(`patterns/action-bar/toolbar.tsx`,action-bar.spec.md 七「預設接口」;2026-12-20 BL-633,
  *   DataTable WithBulkActions / Roadmap):整條一個 Tab 停點、← → / Home / End 在裡面走,末端「⋯」用 `ToolbarOverflowMenu`。
- *   搜尋框留在 Toolbar 外面(同一節「工具列裡不放自己用 ← → 的控件」),仍是本零件的左格;操作群外層 `data-toolbar-actions` 不變(上面幾何與機械閘照舊)。
+ *   搜尋框留在 Toolbar 外面(操作群才能整條一站),仍是本零件的左格;操作群外層 `data-toolbar-actions` 不變(上面幾何與機械閘照舊)。
  *   不到 3 顆的示範(AppShell 主側欄、AgentPanel、Tabs 原則頁)照舊直接放按鈕 —— 包了也只是 `role="group"`、每顆一站。
  * - 空間連下限都放不下時(操作鈕很多的列在約 400px 以下)本零件**不**收合搜尋框 —— 世界級的「收成放大鏡、點了展開」是另一個互動,
  *   尚未採用(user 2026-09-16 說目前先做到縮到下限就好);操作鈕的收合規則見 action-bar.spec.md 七。

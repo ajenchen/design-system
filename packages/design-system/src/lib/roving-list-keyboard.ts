@@ -220,7 +220,7 @@ export function resolveRovingKey(input: RovingKeyInput): RovingKeyAction {
 export interface ToolbarKeyInput {
   /** KeyboardEvent.key */
   key: string
-  /** 焦點所在的控件是文字輸入:方向鍵、Home / End 屬於插入點(本 DS 的工具列不放文字輸入,見下方按鍵表;保險起見照樣讓給它) */
+  /** 焦點所在的控件是文字輸入:方向鍵、Home / End 屬於插入點(有文字輸入時整條是 `group`、不會走到這裡,見 `usesArrowsForValue`;保險起見照樣讓給它) */
   controlIsTextEntry?: boolean
   /** 焦點在工具列裡另一個自己用方向鍵的組合元件裡(分頁列、清單…):方向鍵屬於它 */
   insideNestedComposite?: boolean
@@ -251,7 +251,7 @@ export interface ToolbarKeyInput {
  * | ↑ / ↓(在單選分段的一項上) | 同一組的上一項 / 下一項,到頭繞回(回 `control`,宿主的 controls = 那一組;APG Toolbar 範例的 radio group) |
  *
  * 文字輸入、工具列裡另一個用方向鍵的組合元件:方向鍵與 Home / End 屬於它們(APG「Avoid including controls whose operation requires
- * the pair of arrow keys used for toolbar navigation.」—— 本 DS 的工具列不放這兩種,搜尋框放在工具列外面,action-bar.spec.md 第七節;
+ * the pair of arrow keys used for toolbar navigation.」—— 有文字輸入時整條改 `group`(`usesArrowsForValue`),組合元件不放進工具列;
  * 避不開時照 APG「If unavoidable, include only one such control and make it the last element in the toolbar.」,組合元件整個算一顆控件,
  * `listToolbarControls`),Tab 從它裡面一下離開。帶 Cmd / Ctrl / Alt 的組合留給瀏覽器與輔助科技。回傳的動作沿用本檔的 `RovingKeyAction`,
  * 執行一律走 `applyRovingAction`(焦點宿主 = 那顆控件本身,沒有「項目裡的東西」)。
@@ -589,3 +589,11 @@ export function compositeTabbablesBesides(nested: Element, control: HTMLElement)
  * (https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。少於這個數(例:批次操作列只有「清除」與一個動作)= `role="group"`、每顆一站、方向鍵不接。
  */
 export const TOOLBAR_MIN_CONTROLS = 3
+
+/**
+ * 自己要用 ← → 填值的控件:打字的輸入框與滑桿;點開來選的(下拉、不能打字的日期與時間選擇器)不算。工具列裡有這種控件時不當工具列(`role="group"`、每顆一站)——
+ * 方向鍵從它走不出去,整條又只有一站的話,用過它之後鍵盤到不了其他按鈕(keyboard-model-canonical.md「工具列」)。
+ */
+export function usesArrowsForValue(el: Element): boolean {
+  return isTextEntryElement(el) || el.matches('input[type="range"], [role="slider"], [role="spinbutton"]')
+}

@@ -982,14 +982,25 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     const ro = new ResizeObserver((entries) => {
       // 每一筆都要看過(stale 會記下看到的寬),不能找到一筆就停
       if (!entries.filter(stale).length) return
+      // 變寬的是裡面的東西(「已選 N 項」、換字的按鈕)、容器沒變:當場收的是同一層的鄰居,瀏覽器這一輪送不出它們的變化,會往頁面丟
+      // 「ResizeObserver loop」錯誤。照樣畫面更新前收好,收之前先不看、下一格再接著看(接回來時每一個都會再比一次,漏不掉)
+      if (!entries.some((entry) => entry.target === container)) {
+        ro.disconnect()
+        observer.current = null
+        resume = requestAnimationFrame(observeAll)
+      }
       commit(decide(), true)
     })
-    observer.current = ro
-    ro.observe(container)
-    for (const [, r] of items.current) ro.observe(r.el, { box: 'border-box' })
-    for (const [, el] of triggers.current) ro.observe(el, { box: 'border-box' })
-    for (const [, el] of dividers.current) ro.observe(el, { box: 'border-box' })
-    for (const el of watched.current.keys()) ro.observe(el, { box: 'border-box' })
+    let resume = 0
+    const observeAll = () => {
+      observer.current = ro
+      ro.observe(container)
+      for (const [, r] of items.current) ro.observe(r.el, { box: 'border-box' })
+      for (const [, el] of triggers.current) ro.observe(el, { box: 'border-box' })
+      for (const [, el] of dividers.current) ro.observe(el, { box: 'border-box' })
+      for (const el of watched.current.keys()) ro.observe(el, { box: 'border-box' })
+    }
+    observeAll()
     // 直屬子項增減:多一顆沒註冊的自訂動作時沒有人的寬變、也沒有 registerItem;有註冊的由上面的 layout effect 量過了 → 版本相同就不重算
     const mo = new MutationObserver(() => {
       const now = Array.from(container.children)
@@ -1009,7 +1020,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       if (u && floorsChanged(u.floors, axis)) commit(decide(), true)
     }
     window.addEventListener('resize', onViewport)
-    return () => { ro.disconnect(); mo.disconnect(); observer.current = null; window.removeEventListener('resize', onViewport) }
+    return () => { cancelAnimationFrame(resume); ro.disconnect(); mo.disconnect(); observer.current = null; window.removeEventListener('resize', onViewport) }
   }, [axis, commit, decide, registeredElements])
 
   const overflowIndicesOf = React.useCallback(
