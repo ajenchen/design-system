@@ -19,6 +19,7 @@ import { useWindowedRowAttributes } from '@/design-system/lib/windowed-rows'
 import { MenuBody } from './dropdown-menu-rows'
 // 停用原因的接法(停得到、按了不做事、側邊 Tooltip、讀屏念原因)住在 dropdown-menu-disabled-reason.tsx(2026-12-08 拆檔,見該檔檔頭)
 import { disabledReasonItemProps, explainedDisabledClass, withDisabledReason } from './dropdown-menu-disabled-reason'
+import { useOwnElement, type OwnElementProps } from './dropdown-menu-own-element' // asChild
 // 鍵盤接線(開關狀態 / Tab 離開 / 子選單 Esc)住在 dropdown-menu-keyboard.ts —— 本檔只留視覺層(2026-09-26 拆檔,見該檔檔頭)
 import { DropdownMenuKeyboardProvider, DropdownMenuLevelProvider, useDropdownMenuRootKeyboard, useDropdownMenuSubKeyboard, useDropdownMenuOpenState,
   useMenuContentKeyboard, useMenuTriggerRef, triggerPointerFocusHandlers, useSubMenuContentKeyboard, useSubMenuTriggerRef } from './dropdown-menu-keyboard'
@@ -428,7 +429,7 @@ interface DisabledReasonProps {
 interface DropdownMenuItemProps
   extends Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item>, 'children'>,
     DropdownMenuPrefixProps, DropdownMenuReadingModeProps, DropdownMenuLineSlotProps,
-    DisabledReasonProps {
+    DisabledReasonProps, OwnElementProps {
   children: React.ReactNode
   /** 左側頭像資料（AvatarData），與 startIcon / startContent 互斥 */
   avatar?: AvatarData
@@ -449,11 +450,13 @@ interface DropdownMenuItemProps
 const DropdownMenuItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Item>,
   DropdownMenuItemProps
->(({ className, children, startIcon, startIconClassName, startContent, avatar, description, readingMode, labelEndContent, tag, badge, descriptionLineEndContent, endIcon, shortcut, selected, disabled, disabledReason, asChild, ...props }, ref) => {
+>(({ className, children, startIcon, startIconClassName, startContent, avatar, description, readingMode, labelEndContent, tag: tagProp, badge: badgeProp, descriptionLineEndContent, endIcon, shortcut, selected, disabled, disabledReason, asChild, ...props }, ref) => {
   // 虛擬游標的框只在鍵盤模態下畫(對齊 :focus-visible 啟發式;SSOT = hooks/use-input-modality.ts)
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const rowAttributes = useWindowedRowAttributes()
   const size = useRowSize()
+  // `badge={count && <Badge/>}` 數量是 0 時交進來的是 0:跟沒傳一樣,不留一個「0」(要顯示 0 就傳 `<Badge count={0} />`);`tag` 是空字串時不佔位,不把 badge 推到第二行
+  const [tag, badge] = [tagProp === '' ? undefined : tagProp, badgeProp || undefined]
   // badge 的位置(row-suffix.spec.md「一翻兩瞪眼」第 3 題):右邊只有它 → 列尾,對整列置中;同一列還有 `tag` → 有說明就放第二行行尾(跟聊天列表同一種:時間在上、未讀數在下),沒有說明就排在 `tag` 右邊;第二行行尾已經有別的東西 → 第一行行尾
   const badgeAtRowEnd = !hasSlotContent(tag) && !hasSlotContent(descriptionLineEndContent)
   const badgeAtSecondLine = hasSlotContent(badge) && hasSlotContent(tag) && Boolean(description) && !hasSlotContent(descriptionLineEndContent)
@@ -462,10 +465,8 @@ const DropdownMenuItem = React.forwardRef<
   const lineEnd = !badgeAtRowEnd && !badgeAtSecondLine && hasSlotContent(badge) ? (hasSlotContent(tag) ? <>{tag}{badge}</> : badge) : tag
   const reasonId = React.useId()
   const explained = Boolean(disabled && disabledReason)
-  // asChild(2026-12-18 修):選單項本身 = 消費者的元素(<a href> / router Link),Radix 的 role / 反白 / 鍵盤合併到它上面、列的視覺放進它裡面(同 BreadcrumbLink asChild);原本 Slot 合併到 MenuItem
-  //(role 被 presentation 蓋掉、整列 pointer-events-none),<a> 成了標籤裡的子元素,麵包屑收合選單的連結滑鼠點不到、Enter 不導航。child 不是元素時照一般選單項。
-  const ownElement = asChild && React.isValidElement<{ children?: React.ReactNode }>(children) ? children : null
-  const row = <MenuItem
+  const own = useOwnElement(asChild, children, disabled) // asChild:選單項怎麼接使用端的元素(./dropdown-menu-own-element.tsx)
+  const rowOf = (label: React.ReactNode) => <MenuItem
       size={size} startIcon={startIcon} startIconClassName={startIconClassName}
       startContent={startContent} avatar={avatar} description={description} readingMode={readingMode}
       labelEndContent={labelEndContent} tag={lineEnd} descriptionLineEndContent={badgeAtSecondLine ? badge : descriptionLineEndContent} endContent={endContent} disabled={disabled}
@@ -473,19 +474,19 @@ const DropdownMenuItem = React.forwardRef<
       role="presentation"
       className="!bg-transparent hover:!bg-transparent pointer-events-none"
     >
-      {ownElement ? ownElement.props.children : children}
+      {label}
     </MenuItem>
 
   return withDisabledReason(
     <DropdownMenuPrimitive.Item
       ref={ref}
-      asChild={ownElement != null}
+      asChild={own.isItem}
       // 2026-07-05:typeahead 只比對 label——children 為字串時 auto-forward textValue,避免 Radix
       // fallback 拿整段 textContent(label+description+badge+shortcut 串接)比對。consumer 顯式
       // textValue 在 {...props} 較後 spread,仍優先。
       textValue={typeof children === 'string' ? children : undefined}
       className={cn(
-        radixItemClass, ownElement && 'block', // 消費者的 <a> 是 inline:要跟 Radix 預設的 div 一樣 block,反白底色才是整列
+        radixItemClass, own.className,
         radixCursorClass(cursorByKeyboard),
         // 2026-07-04 Q2 拍板:selected bg 勝 hover/highlighted(bg 是唯一選中指示器,被 hover 洗掉
         // = 選中資訊消失)。對齊 MenuItem(menu-item.tsx selected 時關 hover bg)+ Ant Menu(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/menu/style/theme.ts#L100-L104)
@@ -498,13 +499,13 @@ const DropdownMenuItem = React.forwardRef<
         className,
       )}
       {...rowAttributes}
-      {...props}
+      {...own.itemProps(props)}
       {...disabledReasonItemProps(disabled, explained, reasonId, props)}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
       onPointerMove={touchAsHover(props.onPointerMove)}
       onPointerLeave={touchAsHover(props.onPointerLeave)}
     >
-      {ownElement ? React.cloneElement(ownElement, undefined, row) : row}
+      {own.fill(rowOf)}
     </DropdownMenuPrimitive.Item>,
     explained, reasonId, disabledReason,
   )
