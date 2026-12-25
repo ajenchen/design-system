@@ -32,7 +32,7 @@ function muddies(el: Element, s: CSSStyleDeclaration, inner: DOMRect, self: bool
     (!clips && (inner.left < box.left - 1 || inner.right > box.right + 1 || inner.top < box.top - 1 || inner.bottom > box.bottom + 1))
 }
 
-/** 自己不是方塊、裡面有沒有東西看不出來的元素:一律當作有畫 */
+/** 自己不是方塊、裡面有沒有東西看不出來的元素:一律當作有畫(自訂元素也是:它的 shadow 何時畫、畫什麼,外面看不到) */
 const OPAQUE_KIND = 'img, svg, canvas, video, picture, iframe, object, embed, input, textarea, select, progress, meter, audio'
 /** 看這麼多個還沒看完就當作看不準(= 不墊) */
 const LOOK_LIMIT = 3000
@@ -81,9 +81,11 @@ function somethingUnder(el: Element, inner: DOMRect, level: number, sealed: bool
       under = own < level || (own === level && before)
       if (!under && s.zIndex !== 'auto') return false // 整疊都在上面
     }
-    const r = node.getBoundingClientRect(), hit = overlaps(inner, r, spill(s.boxShadow))
-    if (hit && under && s.visibility !== 'hidden') {
-      if (draws(s) || node.shadowRoot || node.matches(OPAQUE_KIND) || pseudoUnder(node, '::before', level + 1) || pseudoUnder(node, '::after', level + 1)) return true
+    // 排在底下、又會自己移動的(絕對定位、有位移)與還看不見的,不管現在在哪都算碰得到:用 `el.animate()` 移進來、變可見時沒有事件可以聽
+    const roams = under && (s.position === 'absolute' || s.position === 'fixed' || s.transform !== 'none' || s.translate !== 'none')
+    const r = node.getBoundingClientRect(), hit = roams || overlaps(inner, r, spill(s.boxShadow))
+    if (hit && under) {
+      if (draws(s) || node.shadowRoot || node.localName.includes('-') || node.matches(OPAQUE_KIND) || pseudoUnder(node, '::before', level + 1) || pseudoUnder(node, '::after', level + 1)) return true
     }
     // 碰不到捲動區、自己又裁切的,裡面的也碰不到
     if (!hit && s.position !== 'static' && s.overflowX !== 'visible' && s.overflowY !== 'visible') return false
@@ -155,6 +157,32 @@ function drawnPseudo(el: Element, pseudo: '::before' | '::after'): boolean {
   return s.content !== 'none' && s.content !== 'normal' && s.display !== 'none' && (s.content !== '""' || draws(s))
 }
 
+/** 樣式檔晚一點才載入、換掉時要重看的:節點都沒動,畫面卻變了。整頁只聽一份,一個都不剩就收掉 */
+const restyled = new Set<() => void>()
+/** 最快多久重看一次(毫秒):有些產品邊打字邊產生樣式 */
+const RESTYLE_GAP = 200
+let styleTimer = 0, styledAt = -RESTYLE_GAP
+const onStyles = () => {
+  styleTimer ||= window.setTimeout(() => { styleTimer = 0; styledAt = performance.now(); for (const look of [...restyled]) look() }, Math.max(0, styledAt + RESTYLE_GAP - performance.now()))
+}
+const isStyle = (node: Node | null) => node instanceof HTMLStyleElement || node instanceof HTMLLinkElement
+/** 只看樣式:換標題、加 `<meta>`、`<script>` 不算 */
+const styleChanges = typeof MutationObserver === 'undefined' ? null : new MutationObserver((records) => {
+  if (records.some((r) => isStyle(r.target) || isStyle(r.target.parentNode) || [...r.addedNodes, ...r.removedNodes].some(isStyle))) onStyles()
+})
+const onStyleLoad = (e: Event) => { if (isStyle(e.target as Node)) onStyles() }
+function watchStyles(on: boolean): void {
+  if (on) {
+    styleChanges?.observe(document.head, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['media', 'disabled', 'href', 'rel'] })
+    document.head.addEventListener('load', onStyleLoad, true)
+    return
+  }
+  styleChanges?.disconnect()
+  document.head.removeEventListener('load', onStyleLoad, true)
+  window.clearTimeout(styleTimer)
+  styleTimer = 0
+}
+
 /**
  * 開始看著;回傳收掉用的函式。`grounded` 沒給 = 只蓋圓角外框的四個角,不墊底。
  * 背景可能晚一點才出現(打開後才插進來、才變看得見、才移過來),所以承接底色的那一層裡面、捲動內容以外的每一個變動都重看。
@@ -176,10 +204,13 @@ function lay(scroller: HTMLElement, grounded: boolean): (() => void) | undefined
     sync()
     if (seal?.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect instanceof KeyframeEffect && outside(a.effect.target))) look ||= requestAnimationFrame(() => { look = 0; follow() })
   }
+  /** 圖載完才有大小(`load` 不往外傳,用捕捉聽) */
+  const onLoad = (e: Event) => { if (outside(e.target)) again() }
   const attach = (next: Element | null) => {
     if (next === seal) return
     changes.disconnect()
     for (const type of ['transitionrun', 'animationstart']) { seal?.removeEventListener(type, onMove); next?.addEventListener(type, onMove) }
+    seal?.removeEventListener('load', onLoad, true); next?.addEventListener('load', onLoad, true)
     seal = next
     if (next) changes.observe(next, { subtree: true, childList: true, attributes: true, characterData: true })
   }
@@ -196,7 +227,10 @@ function lay(scroller: HTMLElement, grounded: boolean): (() => void) | undefined
     scroller.style.backgroundColor = ''
     if (!low.matches) return
     sync()
-    stop = watchSurfaces(root, sync)
+    const unwatch = watchSurfaces(root, sync)
+    restyled.add(sync)
+    if (restyled.size === 1) watchStyles(true)
+    stop = () => { unwatch(); restyled.delete(sync); if (restyled.size === 0) watchStyles(false) }
   }
   apply()
   low.addEventListener('change', apply)
