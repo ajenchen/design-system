@@ -430,6 +430,7 @@ async function runFlowCases() {
       ['沒有備註的畫布', () => runTool('check-canvas', [path.join(FLOW_TOOLS, 'check-canvas.mjs'), ...flow(PLAIN_FLOW_STORY)])],
       ['備註指錯元素時中止', checkNoteTargets],
       ['畫布文字的對比', () => checkContrast(server.origin)],
+      ['面板一開始收著，打開在右側', () => checkPanelStart(server.origin)],
       ['畫布手勢', () => runTool('check-gestures', [path.join(FLOW_TOOLS, 'check-gestures.mjs'), url, graph])],
       ['取景與原型交接', () => runTool('check-handoff', [path.join(FLOW_TOOLS, 'check-handoff.mjs'), url, graph])],
       ['面板的元件名稱', () => withFlow(server.origin, checkComponentNames)],
@@ -522,6 +523,95 @@ async function checkContrast(origin) {
   if (wrong.length) throw new AddonStepError(`對比不足:${wrong.join('；')}`)
 }
 
+/** 面板一開始收著，範例用整個寬高，換範例也不會自己打開。不管怎麼打開都在右側，換範例仍開著。移到下方的人照他放的。 */
+async function checkPanelStart(origin) {
+  const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查面板一開始的樣子。' })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    const button = (name) => page.getByRole('button', { name, exact: true })
+    const [show, hide, toRight, toBottom] = ['Show addon panel', 'Hide addon panel', 'Move addon panel to right', 'Move addon panel to bottom'].map(button)
+    const steps = page.frameLocator('#storybook-preview-iframe').locator('[data-step] img')
+    const seen = (what, target) => addonStep(what, target.waitFor({ timeout: STEP_TIMEOUT_MS }))
+    const open = async (story) => {
+      await page.goto(`${origin}/?path=/story/${encodeURIComponent(story)}`)
+      await instrumentStep('找不到開或收面板的按鈕', show.or(hide).first().waitFor({ timeout: STEP_TIMEOUT_MS }))
+    }
+    // 點目錄換到同一個元件的另一則，再換回來。
+    const others = [NAMED_STORY.replace(/--.*/, '--disabled'), NAMED_STORY]
+    for (const story of others) if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
+    const nextStory = async () => {
+      const [story] = others
+      others.reverse()
+      await instrumentStep(`目錄裡點不到「${story}」`, page.locator(`#storybook-explorer-tree a[href*="${story}"], #storybook-explorer-tree [data-item-id="${story}"] a`).first().click({ timeout: STEP_TIMEOUT_MS }))
+      await instrumentStep(`沒有換到「${story}」`, page.waitForURL((url) => url.searchParams.get('path') === `/story/${story}`, { timeout: STEP_TIMEOUT_MS }))
+      await instrumentStep('換範例後找不到開或收面板的按鈕', show.or(hide).first().waitFor({ timeout: STEP_TIMEOUT_MS }))
+    }
+    await open(FLOW_STORY)
+    if (await hide.isVisible()) throw new AddonStepError('第一次打開時面板應該收著')
+    await instrumentStep('畫布沒有出現', steps.nth(1).waitFor({ timeout: STEP_TIMEOUT_MS }))
+    const [first, second] = [await steps.nth(0).boundingBox(), await steps.nth(1).boundingBox()]
+    if (second.x < first.x + first.width) throw new AddonStepError('面板收著時，1440 寬的流程畫布應該橫排')
+    // 流程畫布那一則不在目錄裡，沒有下一則。換範例從一般範例開始。
+    await open(NAMED_STORY)
+    await nextStory()
+    if (await hide.isVisible()) throw new AddonStepError('換範例時面板自己打開了')
+    const inspect = page.locator(DEVMODE_TOGGLE).first()
+    const example = page.frameLocator('#storybook-preview-iframe').locator('#storybook-root button').first()
+    for (const [name, story, press] of [
+      ['「Show addon panel」', NAMED_STORY, () => show.click()],
+      ['Alt+A', NAMED_STORY, () => page.locator('body').press('Alt+a')],
+      ['開啟 Dev Mode', NAMED_STORY, () => inspect.click()],
+      ['Dev Mode 開著、面板收著時點範例裡的元素', NAMED_STORY, async () => {
+        await inspect.click()
+        await hide.click()
+        await seen('面板關不起來', show)
+        await example.click()
+      }],
+      ['點流程畫布上的畫面', FLOW_STORY, async () => {
+        await instrumentStep('畫布沒有出現', steps.nth(1).waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await steps.nth(1).click()
+      }],
+    ]) {
+      // 每一種都從沒開過面板的分頁開始。第二次打開時分頁列已經捲過，量不到第一次的樣子。
+      await page.evaluate(() => sessionStorage.clear())
+      await open(story)
+      if (story === NAMED_STORY) await instrumentStep('範例沒有出現', example.waitFor({ timeout: STEP_TIMEOUT_MS }))
+      await press()
+      await seen(`${name}，面板沒有在右側打開`, toBottom)
+      const { width } = await page.locator('#storybook-panel-root').boundingBox()
+      if (Math.abs(width - 400) > 2) throw new AddonStepError(`${name}，打開的面板應該寬 400 px，實得 ${width}`)
+      if (await inspect.getAttribute('aria-checked') === 'true') {
+        // 分頁列兩端的箭頭晚一點才出現，會再擠掉一截。連續兩次量到同一個位置才算數。
+        const tab = await page.waitForFunction(() => {
+          const el = [...document.querySelectorAll('[role="tab"]')].find((one) => one.textContent.trim() === 'DS Devmode')
+          const { x, y, width, height } = el.getBoundingClientRect(), spot = [x, y, width].join()
+          const still = window.tabSpot === spot
+          window.tabSpot = spot
+          const cut = [1, width / 2, width - 1].filter((at) => !el.contains(document.elementFromPoint(x + at, y + height / 2))).length
+          return still && { selected: el.ariaSelected === 'true', cut }
+        }, null, { polling: 500, timeout: STEP_TIMEOUT_MS }).then((handle) => handle.jsonValue())
+        if (!tab.selected || tab.cut) throw new AddonStepError(`${name}，DS Devmode 分頁${tab.selected ? '沒有整個露出來' : '沒有被選中'}`)
+      }
+      if (story !== NAMED_STORY) continue
+      await nextStory()
+      if (!await hide.isVisible()) throw new AddonStepError(`${name}打開後，換範例時面板自己關了`)
+      others.sort((a) => (a === NAMED_STORY ? 1 : -1))
+    }
+    await page.evaluate(() => sessionStorage.clear())
+    await open(NAMED_STORY)
+    await show.click()
+    await toBottom.click()
+    await seen('面板移不到下方', toRight)
+    // 另開分頁:Storybook 只留下永久記住的設定。
+    await page.evaluate(() => sessionStorage.clear())
+    await open(NAMED_STORY)
+    if (await show.isVisible()) await show.click()
+    await seen('讀者移到下方的面板，下次沒有留在下方', toRight)
+  } finally {
+    await browser.close()
+  }
+}
+
 async function withFlow(origin, run, prepare) {
   const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查流程畫布。' })
   try {
@@ -562,6 +652,15 @@ async function checkComponentNames(page, canvas) {
   const field = (await spec('form')).find((node) => node.tag === 'input')
   if (field?.within !== 'Input' || field.component) throw new AddonStepError(`輸入框的內層應標為位於 Input 內，實得 ${JSON.stringify([field?.component, field?.within])}`)
   // 點一下只有選取框與面板會變。畫面和連線要是跟著整批重算，慢電腦就要多等。
+  // 面板收著時，第一次點選會打開它，畫布變窄、整批重排是應該的。先打開，量的才是點選本身。
+  await page.getByRole('button', { name: 'Show addon panel', exact: true }).click()
+  await addonStep('面板沒有打開', page.getByRole('button', { name: 'Hide addon panel', exact: true }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+  await page.waitForFunction(() => {
+    const { width } = document.querySelector('#storybook-preview-iframe').getBoundingClientRect()
+    const steady = window.paneWidth === width
+    window.paneWidth = width
+    return steady
+  }, null, { polling: 300 })
   const redrawn = (keep) => screens.evaluateAll((images, keep) => {
     const props = images.map((image) => image[Object.keys(image).find((key) => key.startsWith('__reactProps$'))])
     if (keep) window.beforePick = props

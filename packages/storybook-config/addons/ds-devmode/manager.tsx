@@ -4,7 +4,7 @@
 // 專案另一份 React → 元素 $$typeof 不符 → Minified React error #31 整個故事檢視空白。
 // classic JSX 用已 externalize 的 React.createElement → 單一 React。(2026-05-29 fix:fork template 故事檢視空白 root cause)
 import React from 'react'
-import { addons, types } from 'storybook/manager-api'
+import { addons, types, useStorybookState } from 'storybook/manager-api'
 // 9.0 起 `@storybook/components` 併進 `storybook/internal/components`(MIGRATION.md「Dropped support for legacy packages」第二張表)。
 // 10.1 起 IconButton 棄用、Button 的 `active` 棄用,開關型按鈕改用 ToggleButton(`pressed` → role=switch + aria-checked;
 // MIGRATION.md「IconButton is deprecated」「Deprecated: active」)。
@@ -25,6 +25,10 @@ addons.setConfig({
       testOnly: (item) => !item.tags?.includes('test-only'),
     },
   },
+  // Storybook starts with its panel open below every example, where it takes 300 px of
+  // height. Start with it closed, and open it on the right, where a window has room
+  // to spare. Only the start: Storybook remembers what the reader does with it.
+  layout: { showPanel: false, panelPosition: 'right' },
 })
 
 // A state opened from the canvas is read on its own. Storybook has a mode for a
@@ -87,6 +91,24 @@ const ToolbarButton: React.FC<{ session: InspectionState }> = ({ session }) => {
   )
 }
 
+// On the right, the panel is too narrow for every tab, and Storybook leaves the selected
+// one behind its arrow. The title brings its own tab into view when the panel opens on it,
+// and once more when the arrows appear and take some of that room.
+const TabTitle: React.FC = () => {
+  const title = React.useRef<HTMLSpanElement>(null)
+  const selected = useStorybookState().selectedPanel === PANEL_ID
+  React.useEffect(() => {
+    const tab = title.current?.closest('[role="tab"]')
+    const room = tab?.closest('[role="tablist"]')?.parentElement
+    if (!selected || !tab || !room) return
+    const shown = new ResizeObserver(() => tab.scrollIntoView({ block: 'nearest', inline: 'center' }))
+    shown.observe(tab)
+    shown.observe(room)
+    return () => shown.disconnect()
+  }, [selected])
+  return <span ref={title}>DS Devmode</span>
+}
+
 addons.register(ADDON_ID, api => {
   const session = inspectionState(api)
   if (alone)
@@ -103,7 +125,7 @@ addons.register(ADDON_ID, api => {
 
   addons.add(PANEL_ID, {
     type: types.PANEL,
-    title: 'DS Devmode',
+    title: TabTitle,
     match: ({ viewMode }) => viewMode === 'story',
     render: ({ active }) => <DsDevmodePanel session={session} active={!!active} />,
   })
