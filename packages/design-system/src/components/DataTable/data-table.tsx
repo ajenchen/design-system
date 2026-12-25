@@ -4777,6 +4777,7 @@ function DataTableInner<TData extends RowData>(
       return
     }
     const all = [...container.querySelectorAll<HTMLElement>('[data-row-auto][data-row-index]')]
+    rowHeightWatchRef.current?.see(all)
     // 2026-09-08 增量:捲動只會讓**新進視窗**的列需要量,已量過的列高度不會因為捲動而變。
     // 原本每次都清掉所有列的 minHeight → 逐列 getBoundingClientRect → 寫回,一趟三次 layout,
     // 且掛在無依賴的 layoutEffect 上每次 render 都跑 —— 火焰圖裡 getBoundingClientRect 佔最大宗。
@@ -4810,6 +4811,7 @@ function DataTableInner<TData extends RowData>(
     els.forEach((el, i) => { el.style.minHeight = saved[i] })
     rowHeightWatchRef.current?.track(els, heights, next, rowHeightWatchInputRef.current.standard)
     if (next.size === prev.size && [...next].every(([k, v]) => Math.abs((prev.get(k) ?? -1) - v) < 0.5)) return
+    sharedRowHeightsRef.current = next // 同一次重畫裡後面再量一次的(離開編輯),接著這一份算,不蓋掉
     setSharedRowHeights(next)
   }, [rowsMayGrow, multiRegion])
 
@@ -4840,6 +4842,18 @@ function DataTableInner<TData extends RowData>(
   // 修前不重量:內容消失後列停在長高後的高(55.59 對自然 40)、固定高的表出現時三區錯開(55.59 / 40 / 40)。用「此刻宣告的列 id」當鍵,不拿函式身分(同 cellErrorsKey)。
   const extraContentKey = React.useMemo(() => (getRowHasExtraContent ? rows.filter((r) => getRowHasExtraContent(r.original) === true).map((r) => r.id).join('\u0000') : ''), [rows, getRowHasExtraContent])
   React.useLayoutEffect(() => { syncSharedRowHeights(true) }, [syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey])
+  // 離開編輯、資料沒換(按 Esc、沒改就離開):上面那條不會跑,編輯時撐高的列會停在撐高後的高。只重量那一列;有存檔的,資料換了照上面全量重量
+  const editedCellRef = React.useRef(editingCellId)
+  React.useLayoutEffect(() => {
+    const left = editedCellRef.current
+    editedCellRef.current = editingCellId
+    if (left == null || left === editingCellId) return
+    const known = sharedRowHeightsRef.current
+    const tall = editingRowIndexesOf(left, rows.map((r) => r.id), table.getAllLeafColumns().map((c) => c.id)).filter((idx) => (known.get(idx) ?? 0) > rowHeightWatchInputRef.current.standard + 0.5)
+    if (tall.length === 0) return
+    for (const idx of tall) known.delete(idx)
+    syncSharedRowHeights(false)
+  }, [editingCellId, rows, table, syncSharedRowHeights])
   // 置中的表裡「有一列比其他置中列高」的開發提醒(2026-12-11 BL-416、BL-428;規格「四、行高模式」垂直對齊):量此刻畫出來的置中列,
   // 某一列比其他置中列高(> 0.5px)、撐高它的格子不是 DS 自己負責置中的兩行格、也不是每一列都有 → 開發時提醒一次、逐一指名那幾列與欄。
   // 撐高的是換行欄 → `datatable/middle-row-height-varies`(明寫 middle 但列高會變,BL-428);其他欄 → `datatable/undeclared-extra-content`
@@ -4883,7 +4897,7 @@ function DataTableInner<TData extends RowData>(
     // 列容器的高 = 列高總和,列高一變(含這支自己寫回的 min-height、切密度)就會響,所以高變不直接重量(2026-12-14 規格核對 B-6:
     // 直接重量 = 每次列高變動都多一趟全量重量)。格子內容自己長高 / 變矮(不經 render)只在同一列各區高不一致時重量 ——
     // 判準住 lib/row-height-watch.ts(2026-12-24;修前只認寬,格子裡展開明細、圖片晚載入、輸入框自動長高時釘選區 / 勾選欄 / 列操作停在舊高)。
-    const watch = watchRowHeights(target, () => rowHeightWatchInputRef.current.useVirtual, () => syncSharedRowHeights())
+    const watch = watchRowHeights(target, () => rowHeightWatchInputRef.current.useVirtual, () => syncSharedRowHeights(), (idx) => { sharedRowHeightsRef.current.delete(idx) })
     rowHeightWatchRef.current = watch
     // 內容變動幾乎都經由 render(上面全量重量那條 layout effect 的依賴);**字型載入是例外** —— 它換掉字面尺寸卻不觸發 render,
     // 列容器的寬也不變、上面只認寬的觀察者不響。所以**每次有字型載完**(document.fonts 的 loadingdone)就全量重量一次,

@@ -12,9 +12,12 @@
  * 排版先到 → 先等通知,還不齊才量(還在載就只等兩個影格);通知先到、已經量過 → 等量到的高寫回畫面(兩個影格),還不齊才量(`hold`)。
  *
  * 一次回呼最多重量一次:瀏覽器每個畫面影格只送一次,連續變動(展開動畫)不會在同一影格重複量。
- * 虛擬捲動的表沒有第二條(容器高 = 估計總高,捲動中一直在變):標準列高的列自己長高仍不重量,同 0.1.0-beta.167。
+ * 虛擬捲動的表容器高 = 估計總高,捲動中一直在變,第二條改成看每一區掛著的列(`see`):列比寫回的 min-height 高 = 有一區自己長高,才重量。
+ * 自己長高的列捲出去就卸下來,格子裡展開的東西跟著收掉 —— 交回那一列量過的高(`forget`),捲回來重新量,不停在長高後的高(2026-12-25)。
  */
 export interface RowHeightWatch {
+  /** 每次對過此刻掛著的列之後呼叫;虛擬捲動的表從這裡開始看新掛上的列(看過的不重複)。 */
+  see: (rows: readonly HTMLElement[]) => void
   /** 每次重量之後呼叫:`rows[i]` 量到的自然高 `heights[i]`、那一列各區的最大值 `shared`、標準列高 `standard`。 */
   track: (rows: readonly HTMLElement[], heights: readonly number[], shared: ReadonlyMap<number, number>, standard: number) => void
   /** 「字型載完」重量之後呼叫:量到的高下一次重畫才寫回畫面,在那之前各區不齊是預期的,先不重量。 */
@@ -40,7 +43,7 @@ const lanesLevel = (container: HTMLElement): boolean => {
   return max - min <= 1 + count / 64
 }
 
-export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean, remeasure: () => void): RowHeightWatch {
+export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean, remeasure: () => void, forget: (rowIndex: number) => void): RowHeightWatch {
   let lastWidth = -1
   let lastHeight = -1
   let stopped = false
@@ -72,6 +75,22 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
       tall.chrome = tall.height - tallestBox(tall)
     }
   }
+  const seen = new WeakSet<Element>()
+  const grown = new WeakSet<Element>()
+  let arriving: HTMLElement[] = []
+  /** 虛擬捲動:掛著的一列變了大小。比寫回的 min-height 高 → 這一區自己長高,要重量 */
+  const rowGrew = (row: HTMLElement, height: number) => {
+    if (!row.isConnected) {
+      ro.unobserve(row)
+      // 刪掉、排序走的列不算:那個列號現在是別的列,資料換了已經全部重量過
+      const index = Number(row.dataset.rowIndex)
+      if (grown.has(row) && !container.querySelector(`:scope > [data-datatable-panel] [data-row-index="${index}"]`)) forget(index)
+      return false
+    }
+    if (height <= (parseFloat(row.style.minHeight) || 0) + 0.5) return false
+    grown.add(row)
+    return true
+  }
   const waiting = new Set<HTMLElement>()
   let queued = false
   // 還在載(可能很久):先看。已經載完:「字型載完」的通知還在路上,等它到了、重量過了再看
@@ -102,6 +121,11 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
         lastHeight = height
         continue
       }
+      if (seen.has(entry.target)) {
+        const row = entry.target as HTMLElement
+        if (rowGrew(row, entry.borderBoxSize?.[0]?.blockSize ?? row.offsetHeight)) stale = true
+        continue
+      }
       const box = entry.target as HTMLElement
       const row = rowOfBox.get(box)
       const tall = row && tallRows.get(row)
@@ -113,7 +137,7 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
         if (row.isConnected) observeBoxes(row, tall)
         continue
       }
-      // 編輯中的格沒有這個記號、盒撐滿整格:高不是內容的高,不看。編輯時撐高的列,按 Esc 離開後不縮回(同 0.1.0-beta.167)
+      // 編輯中的格沒有這個記號、盒撐滿整格:高不是內容的高,不看。離開編輯時由 data-table.tsx 重量那一列
       if (!box.hasAttribute('data-dt-cell-box')) continue
       tall.boxes.set(box, entry.contentRect.height)
       touched.add(row)
@@ -131,6 +155,21 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
   ro.observe(container)
 
   return {
+    see(rows) {
+      if (!isVirtual()) return
+      const wasIdle = arriving.length === 0
+      for (const row of rows) {
+        // 格子裡再放一張表時,裡面那張表的列由它自己看
+        if (seen.has(row) || row.closest('[data-datatable-rows]') !== container) continue
+        seen.add(row)
+        arriving.push(row)
+      }
+      // 下一個影格才開始看:理由同 observeBoxes
+      if (wasIdle && arriving.length > 0) requestAnimationFrame(() => {
+        for (const row of arriving) if (!stopped && row.isConnected) ro.observe(row)
+        arriving = []
+      })
+    },
     track(rows, heights, shared, standard) {
       rows.forEach((row, i) => {
         const height = heights[i]
