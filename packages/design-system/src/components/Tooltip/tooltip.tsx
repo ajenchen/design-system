@@ -8,7 +8,7 @@ import { MOTION_DELAY_PLAIN_MS, MOTION_DELAY_SKIP_MS } from "@/design-system/tok
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { composeRefs, useComposedRefs } from "@/design-system/lib/compose-refs"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
-import { hideFromRadixOpen, matchesFocusVisible } from "@/design-system/lib/radix-open-guard"
+import { hideFromRadixOpen, matchesFocusVisible, isMarkedFocusWithin } from "@/design-system/lib/radix-open-guard"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
 import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
@@ -309,16 +309,7 @@ export function markFocusAsHover(event: React.FocusEvent<HTMLElement>) {
   hoverFocusEvents.add(event.nativeEvent)
 }
 
-const focusWithinEvents = new WeakMap<Event, Element>()
 const focusOpenedEvents = new WeakSet<Event>()
-/**
- * @internal — 這一次聚焦落在觸發點**裡面**的連結 / 按鈕,提示照鍵盤聚焦開(在觸發點的 onFocus 裡呼叫;`TruncatedText`)。
- * 觸發點自己聚焦不了,看的是真正拿到焦點的那一個是不是看得見的焦點。預設不這樣做:包著整個欄位的提示,焦點進到欄位裡時不該冒出來。
- * 裡面那一個自己有提示 → 由它出,這一層讓位。
- */
-export function markFocusWithin(event: React.FocusEvent<HTMLElement>): void {
-  if (event.target !== event.currentTarget && matchesFocusVisible(event.target)) focusWithinEvents.set(event.nativeEvent, event.currentTarget)
-}
 
 /**
  * 觸發點的元素本身:收 Radix Trigger 交下來的全部 props(Radix 以 asChild 交給這一層),原樣畫成 consumer 的子元素(asChild)或 `<button>`
@@ -493,7 +484,7 @@ const TooltipTrigger = React.forwardRef<
         // 鍵盤 Tab / Esc 關浮層還焦點 = :focus-visible → 照開;滑過由 Radix 的指標事件照開,不受這裡影響。
         // 世界級:React Aria useTooltipTrigger 聚焦時只在 isFocusVisible() 才顯示(https://github.com/adobe/react-spectrum/blob/6dec77beccf0545a04318e6a01b8eb9cbe2dccc6/packages/react-aria/src/tooltip/useTooltipTrigger.ts#L118-L124)。
         // 壓住不開的提示(suppressed)任何聚焦都不進 Radix 的打開流程(見上方 TooltipSuppressedContext)。
-        const focused = matchesFocusVisible(event.currentTarget) || (focusWithinEvents.get(event.nativeEvent) === event.currentTarget && !focusOpenedEvents.has(event.nativeEvent))
+        const focused = matchesFocusVisible(event.currentTarget) || (isMarkedFocusWithin(event) && !focusOpenedEvents.has(event.nativeEvent))
         if (guardRef && (suppressed || !focused || hoverFocusEvents.has(event.nativeEvent) || yieldsToOuterTooltip(layer, event.currentTarget, "focus"))) hideFromRadixOpen(event)
         else focusOpenedEvents.add(event.nativeEvent)
         installScrollTracker()

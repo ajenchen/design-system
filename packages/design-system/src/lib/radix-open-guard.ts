@@ -44,3 +44,18 @@ export function hideFromRadixOpen(event: React.SyntheticEvent<HTMLElement>) {
   })
   queueMicrotask(restore)
 }
+
+const focusWithinEvents = new WeakMap<Event, Element>()
+/**
+ * @internal — 這一次聚焦落在觸發點**裡面**的連結 / 按鈕,提示照鍵盤聚焦開(在觸發點的 onFocus 裡呼叫;`TruncatedText`)。
+ * 觸發點自己聚焦不了,看的是真正拿到焦點的那一個是不是看得見的焦點。預設不這樣做:包著整個欄位的提示,焦點進到欄位裡時不該冒出來。
+ * 裡面那一個自己有提示 → 由它出,這一層讓位。
+ */
+export function markFocusWithin(event: React.FocusEvent<HTMLElement>): void {
+  if (event.target !== event.currentTarget && matchesFocusVisible(event.target)) focusWithinEvents.set(event.nativeEvent, event.currentTarget)
+}
+
+/** @internal — 觸發點這一次聚焦有沒有被 `markFocusWithin` 記過(Tooltip 的 onFocus 讀) */
+export function isMarkedFocusWithin(event: React.FocusEvent<HTMLElement>): boolean {
+  return focusWithinEvents.get(event.nativeEvent) === event.currentTarget
+}

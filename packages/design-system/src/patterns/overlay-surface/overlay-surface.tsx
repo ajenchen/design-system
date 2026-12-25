@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'; import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text' // 同一行:別處以行號引用本檔(見檔尾註)
 // W2 tabsSlot wrapper 契約 SSOT 在 header-canonical(跨家族 W-rule owner);SurfaceHeader 消費同一 const 不 hardcode。
-import { HEADER_TABS_SLOT_WRAPPER_CLASS, HeaderSizeRegion } from '@/design-system/patterns/header-canonical/chrome-header'; import { ButtonDivider } from '@/design-system/components/Button/button-group'; import { hasSlotContent } from '@/design-system/lib/slot-content' // 同一行(見檔尾註)
+import { HEADER_TABS_SLOT_WRAPPER_CLASS, HeaderSizeRegion } from '@/design-system/patterns/header-canonical/chrome-header'; import { ButtonDivider } from '@/design-system/components/Button/button-group'; import { hasSlotContent } from '@/design-system/lib/slot-content'; import { named } from '@/design-system/lib/named-component' // 同一行(見檔尾註)
 
 /**
  * @internal — DS-internal primitive(2026-05-23 per `packages/design-system/ds-canonical/rules/ui-development.md` Public vs Internal canonical)。
@@ -99,7 +99,7 @@ export interface SurfaceHeaderProps
   tabsSlot?: React.ReactNode
 }
 
-export const SurfaceHeader = React.forwardRef<
+export const SurfaceHeader = /* @__PURE__ */ named('SurfaceHeader', /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   SurfaceHeaderProps
 >(({ className, tabsSlot, children, actions, dismiss, back, ...props }, ref) => {
@@ -167,10 +167,9 @@ export const SurfaceHeader = React.forwardRef<
       {surfaceHeaderRow(children, actions, dismiss, back)}
     </div>
   )
-})
-SurfaceHeader.displayName = 'SurfaceHeader'
+}))
 
-export const SurfaceBody = React.forwardRef<
+export const SurfaceBody = /* @__PURE__ */ named('SurfaceBody', /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
@@ -197,10 +196,9 @@ export const SurfaceBody = React.forwardRef<
     )}
     {...props}
   />
-))
-SurfaceBody.displayName = 'SurfaceBody'
+)))
 
-export const SurfaceFooter = React.forwardRef<
+export const SurfaceFooter = /* @__PURE__ */ named('SurfaceFooter', /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
@@ -214,8 +212,7 @@ export const SurfaceFooter = React.forwardRef<
     )}
     {...props}
   />
-))
-SurfaceFooter.displayName = 'SurfaceFooter'
+)))
 
 // (本檔尾:別處以行號引用本檔前段,新增的常數放這裡不讓行號位移;module 層 const 在 render 時已初始化)
 // 關閉 × 對齊標題第一行(2026-10-27,OV-ga02):標題區有說明(DialogDescription,dialog.spec.md「Header 可成長」)時,`items-center` 把 ×
@@ -234,7 +231,7 @@ const DISMISS_FIRST_LINE = '[&>[data-dismiss]]:self-start'
  * 與標題的距離由小標自己帶(mb),同 DialogDescription 由說明自己帶 mt —— 標題元件不必知道上下有沒有東西。
  * × 不因小標而移動:× 的佔位是標題一行高、靠上(CHROME_UNBOUNDED_SLOT + DISMISS_FIRST_LINE),小標只把左欄撐高。
  */
-export const SurfaceEyebrow = React.forwardRef<
+export const SurfaceEyebrow = /* @__PURE__ */ named('SurfaceEyebrow', /* @__PURE__ */ React.forwardRef<
   HTMLSpanElement,
   React.HTMLAttributes<HTMLSpanElement>
 >(({ className, children, ...props }, ref) => (
@@ -246,8 +243,7 @@ export const SurfaceEyebrow = React.forwardRef<
   >
     <TruncatedText display="block">{children}</TruncatedText>
   </span>
-))
-SurfaceEyebrow.displayName = 'SurfaceEyebrow'
+)))
 
 
 /**
