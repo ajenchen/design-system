@@ -44,6 +44,7 @@ import { type DragItemKind, type DragOutcome, useDragAccessibility } from '@/des
 import { dragHandleCursorClass } from '@/design-system/lib/drag-visual'
 import { useSortableListItem, useSortableListSensors } from '@/design-system/lib/drag-sortable-list'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 /**
  * 可點的列裡另有自己動作的零件:看不見的鍵盤按鈕(自己呼叫 `onSelect`)、把手,以及 `endContent` 裡的控件
@@ -235,6 +236,8 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
       setNodeRef(el)
     }, [setNodeRef]), forwardedRef)
     const selectable = onSelect !== undefined
+    const { t } = useI18n()
+    const lockId = React.useId()
     return (
       <MenuItem
         ref={ref}
@@ -258,12 +261,14 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
                 data-row-focus-target=""
                 aria-label={selectLabel}
                 aria-current={selected ? 'true' : undefined}
+                aria-describedby={locked ? lockId : undefined}
                 // 冒到列上時列認得它(SORTABLE_LIST_ITEM_OWN_CLICK)、不再叫一次,不擋冒泡(BL-214)
                 onClick={() => onSelect()}
               />
             )}
             {locked ? (
-              <Lock size={16} className="text-fg-muted" aria-hidden />
+              // 「不能搬」只有這顆鎖頭在說,所以它有名稱;可點的列另由鍵盤按鈕的說明指到它,Tab 停上去也聽得到
+              <Lock size={16} className="text-fg-muted" role="img" id={lockId} aria-label={t('sortable-list', 'locked', '已鎖定')} />
             ) : (
               <ItemInlineActionButton
                 icon={GripVertical}
