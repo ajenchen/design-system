@@ -39,7 +39,6 @@ import { execFileSync, execSync, spawnSync } from 'node:child_process'
 import os from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { realMarkers } from '../../lib/real-marker.mjs'
-import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { changedFiles } from '../../lib/git-changed-files.mjs'
 
 const args = process.argv.slice(2)

@@ -48,7 +48,7 @@
  */
 import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
-import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 /**
@@ -56,15 +56,7 @@ const SELFTEST = process.argv.includes('--selftest')
  * 不值得分片;同一個 matrix 每格都跑 = 同一份原始碼、同一組列一次 CI 跑 n 次。由閘自己依 k 判斷、與 n 無關(不在 workflow 寫
  * `if: matrix.shard == …`:格數改了那種條件會讓步驟全被略過);matrix 必須剛好涵蓋 0..n−1,由 ci-workflow-scope.test.mjs 驗。不給 = 照常跑。
  */
-const SHARD = (() => {
-  const raw = process.argv.find((a) => a.startsWith('--shard='))?.slice('--shard='.length)
-  if (raw == null) return null
-  const m = /^(\d+)\/(\d+)$/.exec(raw)
-  const k = m ? Number(m[1]) : NaN
-  const n = m ? Number(m[2]) : NaN
-  if (!m || !(n >= 1) || !(k >= 0 && k < n)) { console.error(`✗ --shard=${raw} 寫法不對(要 <k>/<n>,0 ≤ k < n)`); process.exit(2) }
-  return { k, n }
-})()
+const SHARD = shardFromArgs()
 if (SHARD && SHARD.k !== 0) { console.log(`· overlay-cover-anchor:分片 ${SHARD.k}/${SHARD.n} 不跑(只在第 0 片跑;一趟數十秒,各片都跑 = 重複)`); process.exit(0) }
 const SOURCE_ROOT = resolveSourceRoot()
 const VIEWPORT = { width: 1280, height: 720 }

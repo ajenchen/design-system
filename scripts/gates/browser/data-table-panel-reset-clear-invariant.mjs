@@ -97,6 +97,7 @@ import {
   mutantFor,
   replaceOnce,
   resolveSourceRoot,
+  shardFromArgs,
 } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
@@ -106,15 +107,7 @@ const SELFTEST = process.argv.includes('--selftest')
  * 覆蓋率改成靜態驗 —— 每一條契約列都必須出現在某個突變的 expectRed(只在第 0 片驗)。
  * 基準 = 一趟完整判定,只在第 0 片跑(2026-11-26:每片都跑 = 同一趟判定一次 CI 跑 n 次);其他片的每個突變那一趟也量全部列、紅的列必須剛好等於 expectRed,所以現行原始碼哪一列退步,那幾片照樣紅,第 0 片的基準另印判定那一行。不給 = 一片跑全部(本機 `npm run test:data-table-panel-reset-clear`、meta-test)。
  */
-const SHARD = (() => {
-  const raw = process.argv.find((a) => a.startsWith('--shard='))?.slice('--shard='.length)
-  if (raw == null) return null
-  const m = /^(\d+)\/(\d+)$/.exec(raw)
-  const k = m ? Number(m[1]) : NaN
-  const n = m ? Number(m[2]) : NaN
-  if (!m || !(n >= 1) || !(k >= 0 && k < n)) { console.error(`✗ --shard=${raw} 寫法不對(要 <k>/<n>,0 ≤ k < n)`); process.exit(2) }
-  return { k, n }
-})()
+const SHARD = shardFromArgs()
 const SOURCE_ROOT = resolveSourceRoot()
 const TOL = 0.5
 const SORT = 'components/DataTable/data-table-sort-manager.tsx'

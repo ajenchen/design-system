@@ -389,6 +389,7 @@ import {
   mutantFor,
   replaceOnce,
   resolveSourceRoot,
+  shardFromArgs,
 } from '../../lib/ds-source-harness.mjs'
 
 /** T-truncated-link 的那一段字(harness 裡的 LONG_LINK 同一句) */
@@ -411,15 +412,7 @@ const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.
  * 基準 = 一趟完整判定,只在第 0 片跑(2026-11-26:每片都跑 = 同一趟判定一次 CI 跑 n 次);其他片的每個突變那一趟量它與鄰居突變該紅的列加固定抽樣列(見下方 rowsFor)、紅的列必須剛好等於 expectRed,所以現行原始碼哪一列退步,那幾片照樣紅,第 0 片的基準另印判定那一行。CI 不另跑判定(2026-11-26 拿掉 verify-browser-overlay 那一趟:它與這裡的基準是同一個 runVariant、同一個分頁設定)。
  * 不給 = 一片跑全部(本機 `npm run test:escape-and-focus-contract`、meta-test)。
  */
-const SHARD = (() => {
-  const raw = process.argv.find((a) => a.startsWith('--shard='))?.slice('--shard='.length)
-  if (raw == null) return null
-  const m = /^(\d+)\/(\d+)$/.exec(raw)
-  const k = m ? Number(m[1]) : NaN
-  const n = m ? Number(m[2]) : NaN
-  if (!m || !(n >= 1) || !(k >= 0 && k < n)) { console.error(`✗ --shard=${raw} 寫法不對(要 <k>/<n>,0 ≤ k < n)`); process.exit(2) }
-  return { k, n }
-})()
+const SHARD = shardFromArgs()
 
 // ─── 單一根因突變(--selftest;file 相對 packages/design-system/src;個數不抄進註解)──────────────────────
 const MUTANTS = [
