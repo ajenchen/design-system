@@ -671,8 +671,8 @@ try {
   {
     // (n) 修元件的 commit 要寫同類元件:提交當下(--commit-msg 看暫存區)與區間各一面
     const SRC = 'packages/design-system/src/', CHIP = `${SRC}components/Chip/chip.tsx`, TABS = `${SRC}components/Tabs/tabs.tsx`, LOCK = `${SRC}lib/scroll-lock.ts`
-    const STORY = `${SRC}components/Chip/chip.stories.tsx`, CHIP_SPEC = `${SRC}components/Chip/chip.spec.md`
-    const was = { [RULE_FILE]: '// SIBLING_SHAPE\n', [CHIP]: "// 籤\nconst chip = 'on:bg'\n", [TABS]: "const tabs = 1\n  className: 'on:bg off:fg'\n", [LOCK]: 'export const lock = 1\n', [STORY]: 'const a = 1\n', [CHIP_SPEC]: '# 籤\n' }
+    const BASE_CSS = `${SRC}styles/base.css`, STORY = `${SRC}components/Chip/chip.stories.tsx`, CHIP_SPEC = `${SRC}components/Chip/chip.spec.md`
+    const was = { [RULE_FILE]: '// SIBLING_SHAPE\n', [CHIP]: "// 籤\nconst chip = 'on:bg'\n", [TABS]: "const tabs = 1\n  className: 'on:bg off:fg'\n", [LOCK]: 'export const lock = 1\n', [BASE_CSS]: '.ring { outline: 1px }\n', [STORY]: 'const a = 1\n', [CHIP_SPEC]: '# 籤\n' }
     const fixed = { [CHIP]: "// 籤\nconst chip = 'on:bg off:fg'\n" }, FIX = 'fix(chip): 選中又停用看得出來'
     const ROW = `- Tabs — 選中又停用 — 沒有同樣的錯 — ${TABS}:2「className: 'on:bg off:fg'」`, OWN = `- Chip — 選中又停用 — 有同樣的錯 — ${CHIP}:2「const chip」`
     const withRows = (...rows) => `${FIX}\n\n說明。\n\n同類元件:\n${rows.join('\n')}\n\nCo-Authored-By: a <a@example.invalid>\n`
@@ -686,6 +686,8 @@ try {
     }
     commitMsg('修元件沒寫那一段 → 擋,並印出該補的樣子', fixed, `${FIX}\n`, 1, ['沒有「同類元件:」那一段', '- <元件> — <這次修的是哪一種情況', '- 沒有同類 — <怎麼找的'])
     commitMsg('改共用程式也算', { [LOCK]: 'export const lock = 2\n' }, 'fix(dialog): 捲得動\n', 1, ['沒有「同類元件:」那一段'])
+    commitMsg('改共用樣式也算', { [BASE_CSS]: '.ring { outline: 2px }\n' }, 'fix(base-css): 焦點框看得清楚\n', 1, ['沒有「同類元件:」那一段'])
+    commitMsg('共用樣式只改註解', { [BASE_CSS]: '/* 焦點框 */\n.ring { outline: 1px }\n' }, 'fix(base-css): 說明\n', 0)
     commitMsg('只列自己改的檔', fixed, withRows(OWN), 1, ['都是這次自己改的檔'])
     commitMsg('引的原文不在那一行(寫「有停用樣式」其實沒有)', fixed, withRows(ROW.replace('off:fg', 'off:bg')), 1, ['tabs.tsx:2 那一行不是'])
     commitMsg('行號超出檔尾', fixed, withRows(ROW.replace(':2「', ':99「')), 1, ['tabs.tsx:99 那一行不是'])

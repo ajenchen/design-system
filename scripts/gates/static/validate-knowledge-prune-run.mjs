@@ -699,7 +699,7 @@ function checkCommits(commits, { findingsPriority = new Map() } = {}) {
 }
 
 // (n) 修元件的 commit:底線開頭的是範例用的檔,不算元件程式
-const COMPONENT_CODE = /^packages\/design-system\/src\/(?:components|patterns|lib)\/(?!.*(?:\/_|\/stories-helpers\/|\.(?:stories|test|spec)\.)).+\.(?:tsx?|css)$/
+const COMPONENT_CODE = /^packages\/design-system\/src\/(?:components|patterns|lib|styles)\/(?!.*(?:\/_|\/stories-helpers\/|\.(?:stories|test|spec)\.)).+\.(?:tsx?|css)$/
 const SIBLING_SHAPE = `照這個樣子補一段(前後各空一行):
 
 同類元件:
