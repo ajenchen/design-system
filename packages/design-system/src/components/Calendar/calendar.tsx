@@ -761,6 +761,9 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   )
 })
 Calendar.displayName = "Calendar"
+// 畫格線的兩支內部元件。沒有匯出,產品放不出來,所以 Dev Mode 看到它們就確定格線是行事曆自己畫的
+//(讀的人:packages/storybook-config/addons/ds-devmode/utils/component.ts `partsOf`;畫面與行為不看它)。
+Object.assign(Calendar, { [Symbol.for('@qijenchen/design-system/parts')]: [CalendarMonthGrid, TimeGridView] })
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs

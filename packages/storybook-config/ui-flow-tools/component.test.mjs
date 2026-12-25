@@ -20,7 +20,10 @@ const { addComponentSource, componentNames, componentOf, componentsFailed, compo
 const a = () => {}
 const forward = { $$typeof: Symbol.for('react.forward_ref'), render: a }
 const [Field, Dialog, DialogTrigger, DataTable, Pagination] = Array.from({ length: 5 }, () => () => {})
-const exports = { Button: forward, Field, Dialog, DialogTrigger, SheetTrigger: DialogTrigger, DataTable, Pagination }
+// 行事曆的格線在裡面一層，由沒有匯出的內部元件畫，行事曆自己列出來。
+const MonthGrid = () => {}
+const Calendar = { $$typeof: Symbol.for('react.forward_ref'), render: a, [Symbol.for('@qijenchen/design-system/parts')]: [MonthGrid] }
+const exports = { Button: forward, Field, Dialog, DialogTrigger, SheetTrigger: DialogTrigger, DataTable, Pagination, Calendar }
 const Product = () => {}
 // 設計系統的 Storybook 同時有原始碼和安裝的套件兩份元件。
 const InstalledButton = () => {}
@@ -59,7 +62,7 @@ function tree(...items) {
 
 test('只收公開匯出的元件，同一實作的兩個名稱並列', () => {
   const names = componentNames({ ...exports, useField: () => {}, MAX: a, FieldContext: { $$typeof: Symbol.for('react.context') } })
-  assert.deepEqual([...names.values()], ['Button', 'Field', 'Dialog', 'DialogTrigger / SheetTrigger', 'DataTable', 'Pagination'])
+  assert.deepEqual([...names.values()], ['Button', 'Field', 'Dialog', 'DialogTrigger / SheetTrigger', 'DataTable', 'Pagination', 'Calendar'])
 })
 
 test('根元素顯示元件本身，內部元素顯示所屬元件，元件外的原生標籤不標', () => {
@@ -269,6 +272,24 @@ test('表格的列、表頭格和儲存格是表格自己的，照標；格子�
   // 格子自己借給提示當觸發點時，仍是這張表的格子。
   const own = element(DialogTrigger, { asChild: true, children: cell[1] })
   assert.deepEqual(identify(tree(table, role('section', 'grid'), cell[0], own, element('li', { ...cell[1].props, onFocus: a })).li), inside)
+})
+
+test('格線在裡面一層時，由元件列出的內部元件認出，照標；產品畫的表格仍不猜', () => {
+  const role = (tag, name) => element(tag, { role: name })
+  const calendar = element(Calendar, { renderEventTile: () => {}, shouldOpenDetail: () => true })
+  const grid = [MonthGrid, role('section', 'grid')]
+  const cell = [role('ul', 'row'), 'div', role('li', 'gridcell')]
+  const inside = { within: 'Calendar' }
+  const real = tree(calendar, 'main', ...grid, ...cell, 'span')
+  assert.deepEqual(['main', 'section', 'ul', 'li'].map((tag) => identify(real[tag])), [{ component: 'Calendar' }, inside, inside, inside])
+  // 沒有角色的外框與格子裡的事件，可能是函式畫的。
+  assert.deepEqual(['div', 'span'].map((tag) => identify(real[tag])), [{}, {}])
+  // 函式畫的表格放在格線外或格子裡，都不是這張格線的。
+  const table = [role('nav', 'table'), role('ol', 'row'), role('dd', 'cell')]
+  for (const around of [[calendar, 'main'], [calendar, 'main', ...grid, ...cell]])
+    assert.deepEqual(['nav', 'ol', 'dd'].map((tag) => identify(tree(...around, Product, ...table)[tag])), [{}, {}, {}])
+  // 格子裡用到的公開元件照標自己。
+  assert.deepEqual(identify(tree(calendar, 'main', ...grid, ...cell, forward, 'button').button), { component: 'Button' })
 })
 
 test('分不出觸發器是誰寫的時，跟旁邊的內部元素一樣不標', () => {
