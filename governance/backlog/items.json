@@ -1461,7 +1461,7 @@
                 },
                 {
                   "at": "packages/design-system/src/components/DataTable/data-table.spec.md:38",
-                  "anchor": "`@tanstack/react-table` ^9.3.1、`@tanstack/react-virtual` ^3.15.1"
+                  "anchor": "`@tanstack/react-table` ^9.3.7、`@tanstack/react-virtual` ^3.15.4"
                 },
                 {
                   "at": "packages/design-system/src/components/DataTable/data-table.spec.md:60",
@@ -1537,15 +1537,15 @@
               "landed": [
                 {
                   "at": "packages/design-system/src/components/DataTable/data-table.spec.md:38",
-                  "anchor": "`@tanstack/react-table` ^9.3.1、`@tanstack/react-virtual` ^3.15.1"
+                  "anchor": "`@tanstack/react-table` ^9.3.7、`@tanstack/react-virtual` ^3.15.4"
                 },
                 {
                   "at": "packages/design-system/package.json:111",
-                  "anchor": "\"@tanstack/react-table\": \"^9.3.1\""
+                  "anchor": "\"@tanstack/react-table\": \"^9.3.7\""
                 },
                 {
                   "at": "packages/design-system/package.json:112",
-                  "anchor": "\"@tanstack/react-virtual\": \"^3.15.1\""
+                  "anchor": "\"@tanstack/react-virtual\": \"^3.15.4\""
                 }
               ],
               "reason": "「所有我們有用的套件都要更新」:表格用的 @tanstack/react-table ^9.3.1、@tanstack/react-virtual ^3.15.1;dnd-kit 維持現版的理由在研究文件 §1"
@@ -1691,7 +1691,7 @@
                 },
                 {
                   "at": "packages/design-system/src/components/DataTable/data-table.spec.md:38",
-                  "anchor": "`@tanstack/react-table` ^9.3.1、`@tanstack/react-virtual` ^3.15.1"
+                  "anchor": "`@tanstack/react-table` ^9.3.7、`@tanstack/react-virtual` ^3.15.4"
                 }
               ]
             },
