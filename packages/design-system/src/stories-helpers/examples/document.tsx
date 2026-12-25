@@ -67,14 +67,16 @@ export interface DocTableProps {
   'aria-label'?: string
   /** 格子裡放的是元件範例(例:狀態 × 尺寸的對照)→ `middle`,標籤跟元件上下置中;說明文字的表用預設。 */
   align?: 'top' | 'middle'
+  /** 表格後面的底色,同 ScrollArea 的 `background`。預設 `canvas`(說明頁的底);表格放在別的底色上(深色示範區、卡片)→ `none`。 */
+  background?: React.ComponentProps<typeof ScrollArea>['background'] | 'none'
   /** `<thead>` / `<tbody>`,格子用 `Th` / `Td`。 */
   children: React.ReactNode
 }
 
 /** 說明用的表格:外框、格線、放不下時橫向捲動都在這裡,各頁不再包 ScrollArea。 */
-export function DocTable({ align = 'top', children, 'aria-label': ariaLabel }: DocTableProps) {
+export function DocTable({ align = 'top', background = 'canvas', children, 'aria-label': ariaLabel }: DocTableProps) {
   return (
-    <ScrollArea aria-label={ariaLabel} background="canvas" className="document-table-frame">
+    <ScrollArea aria-label={ariaLabel} background={background === 'none' ? undefined : background} className="document-table-frame">
       <table aria-label={ariaLabel} className={cn('document-table', align === 'middle' && '[&>*>tr>*]:align-middle')}>{children}</table>
       <ScrollBar orientation="horizontal" />
     </ScrollArea>
