@@ -321,5 +321,11 @@ export const LockedButClickable: Story = {
     const color = (name: string) => getComputedStyle(within(canvasElement).getByText(name)).color
     await expect(color('全部任務'), '可點的鎖定列與一般列同色').toBe(color('本週到期'))
     await expect(color('垃圾桶'), '不能點的鎖定列是停用色').not.toBe(color('本週到期'))
+    const canvas = within(canvasElement)
+    await expect(canvas.getAllByRole('img', { name: '已鎖定' }), '兩個鎖定的列,讀屏都聽得出鎖定').toHaveLength(2)
+    // toHaveAccessibleDescription 不採計 aria-label(瀏覽器採計),所以驗「說明指到的那個元素叫什麼」。
+    const described = canvas.getByRole('button', { name: '切到「全部任務」' }).getAttribute('aria-describedby')
+    await expect(document.getElementById(described ?? ''), 'Tab 停在可點的鎖定列也聽得到').toHaveAccessibleName('已鎖定')
+    await expect(canvas.getByRole('button', { name: '切到「本週到期」' }), '沒鎖定的列不念').not.toHaveAttribute('aria-describedby')
   },
 }

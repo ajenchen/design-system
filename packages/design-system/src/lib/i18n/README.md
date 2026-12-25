@@ -128,6 +128,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 | `sheet` | `close` |
 | `sidebar` | `overlayTitle` · `resizeHandle` · `toggleAriaLabel` · `trigger` |
 | `slider` | `maximum` · `minimum` · `thumb()` |
+| `sortable-list` | `locked` |
 | `split-button` | `more` |
 | `steps` | `statusCompleted` · `statusCurrent` · `statusError` · `statusReachable` · `statusUpcoming` · `stepPosition()` |
 | `tabs` | `overflowMenu()` · `scrollLeft` · `scrollRight` |

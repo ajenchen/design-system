@@ -585,6 +585,10 @@ export const EN_US_LABELS = {
     minimum: 'Minimum',
     thumb: (position, total) => `Value ${n(position)} of ${n(total)}`,
   },
+  'sortable-list': {
+    // 鎖定的列:把手位那顆鎖頭的名字【AI 推導】
+    locked: 'Locked',
+  },
   'split-button': {
     // 分割按鈕箭頭那一半的名字(產品沒傳 menuLabel 時)
     more: 'More options',

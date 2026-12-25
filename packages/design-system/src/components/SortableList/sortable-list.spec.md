@@ -106,7 +106,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 |---|---|---|
 | `id` | ✓ | 同 `items` 裡的值(鎖定的列不在 `items` 裡)。 |
 | `children` | ✓ | 名稱。 |
-| `dragHandleLabel` | ✓ | 把手的讀屏名稱(鎖定列型別上也要給,但那裡畫的是鎖頭、不會念到)。一排同名分不出哪一列時帶名稱(`拖曳重排「清單」`)。 |
+| `dragHandleLabel` | ✓ | 把手的讀屏名稱(鎖定列型別上也要給,但那裡畫的是鎖頭、念「已鎖定」)。一排同名分不出哪一列時帶名稱(`拖曳重排「清單」`)。 |
 | `startIcon` | | 名稱前的圖示(LucideIcon)。 |
 | `endContent` | | 列的右端後綴(例:眼睛鈕)。不傳 = 沒有後綴 —— **眼睛不是必帶的**。列自帶 hover 群組 `group/menu-item`(同 Sidebar 列 / AgentPanel 列),所以後綴用 `ItemSuffix hoverReveal`(預設群組 `menu-item`)就會滑過 / 鍵盤聚焦才出現、沒出現不佔位(BL-256)。 |
 | `locked` | | 鎖定(見「結構」)。 |
@@ -136,6 +136,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 | 對象 | 角色 / 屬性 |
 |---|---|
 | 列 | `role="presentation"`(外層不是 listbox / menu;列不宣告 option) |
+| 鎖定的列的鎖頭 | `role="img"`,名稱「已鎖定」(I18nProvider `sortable-list.locked`):不能搬只有它在說,沒有名稱讀屏就聽不出來([WCAG 1.1.1](https://www.w3.org/TR/WCAG22/#non-text-content));可點的列,鍵盤控件的 `aria-describedby` 指到它 |
 | 把手 | dnd-kit 給的 `role="button"` + `aria-roledescription="sortable"` + 操作說明(`aria-describedby`);拖曳中不加 `aria-pressed`(`forwardDragActivatorAttributes`) |
 | 可點的列的鍵盤控件 | 原生 `<button>`(看不見),`aria-label` = `selectLabel`,選中時 `aria-current="true"` |
 | 播報 | `role="status"` `aria-live="polite"`:提起 / 移過(「移到『X』之前 / 之後」)/ 放下(「已移動…『名稱』,第 n 項,共 m 項」)/ 取消;字經 I18nProvider `drag-announcements` |

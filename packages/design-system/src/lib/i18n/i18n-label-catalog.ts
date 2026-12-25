@@ -523,6 +523,9 @@ export interface I18nLabelCatalog {
     minimum: string
     thumb: (position: number, total: number) => string
   }
+  'sortable-list': {
+    locked: string
+  }
   'split-button': {
     more: string
   }
