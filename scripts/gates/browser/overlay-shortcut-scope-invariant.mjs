@@ -463,7 +463,11 @@ const MEDIA_ROWS = [
     const a = await viewerReady(page)
     await ctrlWheel(page)
     const seen = [a.zoom]
-    for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -50); await page.waitForTimeout(80); seen.push((await viewerState(page)).zoom) }
+    for (let i = 0; i < 3; i++) {
+      await page.mouse.wheel(0, -50)
+      await page.waitForTimeout(80) // 固定等待:被驗的情境就是連續滾、每下隔 80 毫秒;等畫面停下來再滾,置中動畫就吃不到下一下、改壞了也不紅
+      seen.push((await viewerState(page)).zoom)
+    }
     const up = await viewerReady(page)
     return [a.zoom === 65 && up.zoom >= 69 && up.zoom <= 70, `${seen.join(' → ')} → 停在 ${up.zoom}%`]
   } },
