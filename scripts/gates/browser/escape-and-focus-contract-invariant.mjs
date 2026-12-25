@@ -347,7 +347,7 @@
  *   批次動作列拿掉時不還焦點、把從確認框回來當成進來 → F-bulk-return / F-bulk-remove;Alert 拿掉時不還焦點 → F-alert-return,連經過提示列的兩列;從對話框外面進來也照記、停在對話框外框、進來之前的那一顆拿掉後不從所在的浮層往回找(接力、落點各一個)、一般頁面不找它的下一站、整段換掉也找、不交給確認框關閉那一步 → F-alert-return;一打開就選好時只認表格 → F-bulk-return / F-bulk-remove,樹只認畫出來的列、認成旁邊勾著的篩選、還給樹的那一列時自己捲 → F-bulk-return;登記的那一顆還在就當成沒有落點、清單不認得它是一層、只在列先拆掉時才算得出來、表格不認得勾選框那一格、表格不管停在「全選」的焦點、把停用的「全選」當成接得住、在對話框裡把清單接好的焦點再搬走、一打開就選好時不拿它服務的那張表格頂替進來之前的那一顆、拿到旁邊沒選的那一張(服務的是表格、是自組清單都算;連帶 F-bulk-return)→ F-bulk-remove;
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   背景判斷只看 aria-hidden → K-cmdb-live / K-cmddot-modal;把 Popover 當 modal → K-cmddot-popover;⌘. 不看 modal → K-cmddot-modal;右側面板不還焦點 → F-aside-*;
- *   不裁之後大小變了也不改回裁 → F-frame-still;決策卡沒有高度上限 → F-decision-short;「混合內容」範例取消收藏不換頁 / 不接焦點 → F-unfavorite-page / F-unfavorite-focus
+ *   不裁之後大小變了也不改回裁 → F-frame-still;決策卡沒有高度上限 → F-decision-short / F-frame-still;「混合內容」範例取消收藏不換頁 / 不接焦點 → F-unfavorite-page / F-unfavorite-focus
  *   結算 Enter 不 preventDefault → F-enter-commit;LinkInput Enter 一律 blur → F-link-enter-stay
  *   LinkInput 無效的 Enter 也記「要還焦點」、離開欄位不作廢 → F-link-enter-next;endAction 卸載不交焦點 → F-end-action;endAction 以名字當 key → F-end-action-keep
  *   輸入盒外框不留焦點 → C-composer-mouse;輸入盒不接力 → C-composer-keyboard
@@ -1759,7 +1759,8 @@ const MUTANTS = [
     id: 'decision-card-no-max-height',
     what: '決策卡沒有高度上限(2026-12-22 前:比面板高時題目與 × 被切在畫面外、捲不到)',
     file: 'components/AgentPanel/agent-decision-card-bounds.ts',
-    expectRed: ['F-decision-short'],
+    // 沒有上限就沒有「放不下」:外框不會改回裁,F-frame-still 必然跟著紅
+    expectRed: ['F-decision-short', 'F-frame-still'],
     apply: (src) => replaceOnce(src, /if \(!\(anchor instanceof HTMLElement\)\) return\n/, 'return\n'), // 量之前就停:寫在外層與寫在卡片上兩種上限都不設
   },
   {
