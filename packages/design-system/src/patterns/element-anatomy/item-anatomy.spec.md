@@ -383,7 +383,7 @@ DataTable 格子不照本節:頭像對整列中線、列高由表決定(`../../c
 |-----------|------|------|
 | ✅ 唯讀 metadata | Tag / Badge / time / count / value text | 補充 label 資訊,不搶 row click target |
 | ✅ 方向指示 | ChevronRight / ChevronDown | 純視覺提示,row 本身仍整列可點 |
-| ✅ Inline Action(單一副動作) | `ItemInlineAction`(⋯ 刪除、＋ 加入) | 明確點擊靶子 ≤ 24px,不搶 row click:列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效) |
+| ✅ Inline Action(單一副動作) | `ItemInlineAction`(⋯ 刪除、＋ 加入) | 明確點擊靶子 ≤ 24px,不搶 row click:列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)。列看的是**點到什麼**:按鈕、連結、開關、勾選框、欄位、可打分的評分、滑桿(連軌道)只做自己的事,停用或載入中的控件點了不做事(清單只有一份:`lib/pointer-press.ts` `ROW_OWN_CLICK`),旁邊的字、鈕之間的空隙照樣是點這一列 |
 | ✅ **互動 control(Switch / Checkbox / Select)** | 開關、勾選框 ≤ 24;欄位高的下拉也可以,對齊見 `row-suffix.spec.md` | 要處理點擊語義,見下「互動 control 在 suffix」 |
 
 ### 互動 control 在 suffix(Switch / Checkbox / Select)

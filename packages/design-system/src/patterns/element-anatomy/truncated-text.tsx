@@ -58,12 +58,13 @@ export function TruncatedText({ children, className, tooltip, display = 'inline'
   // 不用 pointerenter:指標不動、字從底下捲過去時瀏覽器也會補送它,捲動中每經過一段字就重畫一次(閘 data-table-scroll-cost R4 紅)。
   const [engaged, setEngaged] = React.useState(false)
   const { ref, isTruncated } = useTruncated<HTMLSpanElement>({ enabled: engaged, timing: 'layoutEffect' })
-  // 裡面有元素(例:連結)時可能由鍵盤聚焦進來,沒有指標可等 → 畫完就量
+  // 裡面有元素(例:連結)時可能由鍵盤聚焦進來,沒有指標可等 → 畫完就量。內容後來才換成連結也算,所以跟著 children 重看;
+  // 重看只問「裡面有沒有元素」、不碰版面,掛好(engaged)之後就不再看 —— 之後換字由 useTruncated 自己重量
   React.useEffect(() => {
-    if (!ref.current?.firstElementChild) return
+    if (engaged || !ref.current?.firstElementChild) return
     const raf = requestAnimationFrame(() => setEngaged(true))
     return () => cancelAnimationFrame(raf)
-  }, [ref])
+  }, [ref, engaged, children])
   return (
     <Tooltip open={isTruncated ? undefined : false}>
       {/* 裡面的連結拿到鍵盤焦點 → 一樣看得到全文(這個 span 自己聚焦不了) */}
