@@ -120,8 +120,8 @@ const measured = await page.evaluate((PAD) => {
   }
   return [...document.querySelectorAll('[data-placement]')].map((shell) => {
     const btn = shell.querySelector('button')
-    // 可視形狀 = 按鈕的內層(帶圓角、漸層環的那一片)。命中契約以它為準,不是以按鈕的 class 為準。
-    const visual = btn.firstElementChild
+    // 可視形狀 = 帶圓角、漸層環的那一片(2026-12-25 起畫在按鈕底下的同一個框,BL-949)。命中契約以它為準,不是以按鈕的 class 為準。
+    const visual = shell.querySelector('[data-agent-fab-face]')
     const stage = shell.offsetParent
     const st = stage.getBoundingClientRect()
     const v = visual.getBoundingClientRect()

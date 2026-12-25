@@ -34,7 +34,7 @@
  *   保證: DataTable 捲動時只建拆換進換出的列;舊列與表頭零重繪;1px 步進不做強制版面讀取
  *         (捲動引發的 getBoundingClientRect 每步 ≤ 12,已扣掉與捲動無關的背景速率);
  *         在表格上開始捲動時合成執行緒自己判得出捲哪個盒(S0:追蹤裡 PostingHitTestToMainThread 0 筆)。
- *         滑鼠停在列上、列首把手亮著時開始捲也一樣(S0b,在內嵌框裡量;S0c,螢幕倍率 0.9–1.5),表格上面疊了別的東西、放進外殼加入口鈕的整頁、從 Storybook 外殼裡看、旁邊開著提示泡泡、名片、AI 決策卡也一樣(S0d、S0e、S0f、S0g),而且捲動盒自己有不透明的純色底。
+ *         滑鼠停在列上、列首把手亮著時開始捲也一樣(S0b,在內嵌框裡量;S0c,螢幕倍率 0.9–1.5),表格上面疊了別的東西、放進外殼加入口鈕的整頁、從 Storybook 外殼裡看、旁邊開著提示泡泡、名片、AI 決策卡或有 AI 入口鈕也一樣(S0d、S0e、S0f、S0g),而且捲動盒自己有不透明的純色底。
  *         試算表模式用方向鍵把格游標移出可視範圍(每按一下捲一列)時只動換進來的那一列(S1:原本掛著的列節點增刪 0 筆、單次樣式重算 ≤ 300 個元素)。
  *   紅: 任一結構斷言 R0–R6 超預算(R6 = 勾一列 / 點一格進編輯 / 送出一格編輯只重算那一列的元素;試算表範例的方向鍵移格游標、Shift+方向鍵拉範圍、Shift+點格
  *        只重算答案變了的那幾列,同一趟的對照組(拿掉「格層級狀態」那一項每列依賴)必須紅)、1px 段超 12、或 1px 段開始前等不到穩態(儀器失效,不指控產品)
@@ -55,7 +55,7 @@
  *        少了表格 / 側欄 / 右側面板任一個捲動區、入口鈕沒出現、滾了沒動 = 儀器失效(紅);把入口鈕換成沒有自己一層的普通按鈕再滾,一樣要 0 筆;三個對照組各還原一個看不見的滿版框,任一個量不到 = 紅,--selftest 車道也紅。
  *        S0f:同一則從 Storybook 外殼裡看(1 倍),滑鼠停在表格上滾 2 次,有任何一筆回主執行緒 → 紅;外殼沒有地標、滾了沒動 = 儀器失效(紅);
  *        對照組(外殼的地標焦點框平常看得見)量不到 = 紅,--selftest 車道也紅。
- *        S0g:旁邊開著提示泡泡、名片、AI 決策卡時,滑鼠停在它的陰影底下滾一格(前兩個 1 倍、決策卡 1.5 倍),有任何一筆回主執行緒 → 紅;浮層沒開、停的地方不在陰影底下、滾了沒動 = 儀器失效(紅);
+ *        S0g:旁邊開著提示泡泡、名片、AI 決策卡或有收起的 AI 入口鈕時,滑鼠停在它的陰影底下滾一格(決策卡 1.5 倍,其餘 1 倍),有任何一筆回主執行緒 → 紅;浮層沒開、停的地方不在陰影底下、滾了沒動 = 儀器失效(紅);
  *        對照組(陰影畫回本體上)任一個量不到 = 紅,--selftest 車道也紅。
  *        S7:一列一列捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        對照組(每一步改骨架底的高度)量不到超標 = 紅,--selftest 車道也紅。
@@ -320,6 +320,9 @@ const PAGE_SCALES = [1, 1.5]
 const judgedAt = (scale, name) => scale > 1 || name.startsWith('表格')
 // 入口鈕自己有一層,不會併進另外兩個框;產品自己疊的小按鈕多半沒有。後兩個對照組先把鈕換成那種(裁切框藏起來、鈕看得見、都沒有自己的層),
 // 這個樣子本身也必須 0 次,再各還原一處。
+// 入口鈕看得見的整塊自己一層之後(BL-949),單獨還原一個框就量不到了;所以三個對照組都先把它併回鈕上。
+const FAB_BUTTON = '[data-agent-fab-zone] ~ * button'
+const FAB_MERGED_CSS = ':has(> [data-agent-fab-face]){pointer-events:auto !important;will-change:auto !important}'
 const PLAIN_BUTTON_CSS = ':has(> [data-agent-fab-zone]){will-change:auto !important;visibility:hidden}:has(> [data-agent-fab-zone]) > *{will-change:auto !important;visibility:visible}'
 const PAGE_CONTROLS = [
   ['入口鈕外面的裁切框沒有自己的層(agent-panel-fab.tsx)', ':has(> [data-agent-fab-zone]),[data-agent-fab-zone] ~ *{will-change:auto !important}'],
@@ -363,8 +366,8 @@ const pageScrollStart = async (page, browser, at, frame = page) => {
 }
 
 // ── S0g 旁邊開著浮層時開始捲(2026-12-23;同一節「旁邊的浮層,陰影自己一層」)──
-// 提示泡泡、名片、AI 決策卡的陰影往外暈 32–48px,滑鼠停在旁邊的內容上常常就落在陰影底下。陰影跟接指標的本體同一層就要等主執行緒;
-// 自己一層(styles/base.css `elevation-200-apart`)就不用。用到的三處各量一次,對照組把陰影畫回本體。
+// 提示泡泡、名片、AI 決策卡、AI 入口鈕的陰影往外暈 32–48px,滑鼠停在旁邊的內容上常常就落在陰影底下。陰影跟接指標的本體同一層就要等主執行緒;
+// 自己一層(styles/base.css `elevation-200-apart`;入口鈕是看得見的整塊自己一層,agent-panel-fab.tsx)就不用。用到的四處各量一次,對照組把陰影畫回本體。
 // 決策卡在 1.5 倍量:對話捲動區(ScrollArea)的底是透明的,1 倍時本來就要等(spec 同一節「已知限制」)。範例的對話不夠長,量測時補一塊讓它捲得動。
 const POPPER_SURFACE = '[data-radix-popper-content-wrapper] > [data-state]'
 const BESIDE_OVERLAYS = [
@@ -388,8 +391,10 @@ const BESIDE_OVERLAYS = [
     if (box && !box.querySelector('[data-s0g-filler]')) { const f = document.createElement('div'); f.setAttribute('data-s0g-filler', ''); f.style.height = '2000px'; box.firstElementChild.append(f) }
     return [box, box]
   }],
+  // 收起右側面板,入口鈕才疊在表格上(同 S0e)
+  ['AI 入口鈕', 1, PAGE_STORY, FAB_BUTTON, () => { const box = document.querySelector('[data-datatable-hscroll]'); return [box, box] }, (page) => page.click('aside button[aria-label="關閉"]')],
 ]
-const SHADOW_ON_BODY_CSS = '.elevation-200-apart{box-shadow:var(--elevation-200) !important}.elevation-200-apart::before{display:none !important}'
+const SHADOW_ON_BODY_CSS = `.elevation-200-apart{box-shadow:var(--elevation-200) !important}.elevation-200-apart::before{display:none !important}${FAB_MERGED_CSS}`
 const besideScrollStart = async (page, browser, surface, pick) => {
   const cdp = await page.context().newCDPSession(page)
   const top = () => page.evaluate(() => document.querySelector('[data-s0g-box]').scrollTop)
@@ -1223,7 +1228,7 @@ try {
           await page.evaluate(() => document.querySelector('#storybook-root').setAttribute('role', 'dialog')); await untilSettled(page)
           await judge('同上、外層是側邊面板那種 role="dialog"', alone)
           await page.evaluate(() => document.querySelector('#storybook-root').removeAttribute('role')); await untilSettled(page) }
-        const style = await page.evaluateHandle((text) => { const el = document.createElement('style'); el.textContent = text; document.head.append(el); return el }, css)
+        const style = await page.evaluateHandle((text) => { const el = document.createElement('style'); el.textContent = text; document.head.append(el); return el }, FAB_MERGED_CSS + css)
         await untilSettled(page)
         const ctrl = await pageScrollStart(page, scaled, alone[0])
         await style.evaluate((el) => el.remove()); await untilSettled(page)
@@ -1270,16 +1275,17 @@ try {
     } finally { await shell.close() }
   }
   // S0g:旁邊開著浮層
-  for (const [name, scale, story, surface, pick] of BESIDE_OVERLAYS) {
+  for (const [name, scale, story, surface, pick, prepare] of BESIDE_OVERLAYS) {
     const beside = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'], args: [`--force-device-scale-factor=${scale}`, '--window-size=1400,700'] })
     try {
       const page = await (await beside.newContext({ viewport: null })).newPage()
       await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { waitFor: surface === POPPER_SURFACE ? '[data-datatable-hscroll] [data-row-index]' : surface, settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
+      if (prepare) { await prepare(page); await untilSettled(page) }
       const real = await besideScrollStart(page, beside, surface, pick)
       if (real.error) { instrument('S0g', `:${name}:${real.error}`); continue }
       const ok = real.mainHitTests === 0
       if (!ok) failed++
-      console.log(`${ok ? '✓' : '✗'} S0g 旁邊開著${name}時滾一格:回主執行緒問捲動目標 ${real.mainHitTests} 次(要 0)${ok ? '' : ';先看它的陰影有沒有自己一層(styles/base.css「elevation-200-apart」)'}`)
+      console.log(`${ok ? '✓' : '✗'} S0g 旁邊有${name}時滾一格:回主執行緒問捲動目標 ${real.mainHitTests} 次(要 0)${ok ? '' : ';先看它的陰影有沒有自己一層(styles/base.css「elevation-200-apart」;入口鈕看 agent-panel-fab.tsx 看得見的整塊有沒有自己一層)'}`)
       await page.addStyleTag({ content: SHADOW_ON_BODY_CSS })
       const ctrl = await besideScrollStart(page, beside, surface, pick), ctrlOk = !ctrl.error && ctrl.mainHitTests > 0
       console.log(`${ctrlOk ? '✓' : '✗'} S0g 對照組(${name}的陰影畫回本體上):回主執行緒 ${ctrl.error ?? ctrl.mainHitTests} 次(要 > 0;量不到 = 這條的綠燈不構成證據)`)
