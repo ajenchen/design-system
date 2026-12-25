@@ -436,10 +436,14 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
   } else {
     await page.mouse.move(...at)
     if (c.input === 'shift') await page.keyboard.down('Shift')
+    await recordWheels(page)
     for (let i = 0; i < STEPS; i++) await page.mouse.wheel(0, STEP_PX)
     if (c.input === 'shift') await page.keyboard.up('Shift')
   }
   await settled()
+  // 要捲完整一次手勢的格子:兩下隔成兩次手勢時,後一次落在浮層外面、本來就不捲,整格重量
+  const gap = c.exact ? await longestGap(page) : 0
+  if (gap >= GESTURE_GAP_MS) return again(gap)
   const after = await page.evaluate(STATE)
   const moved = after.pane - before.pane
   const problems = []
