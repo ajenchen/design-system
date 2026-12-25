@@ -115,7 +115,10 @@ export const NOT_IN_LANE = {
   // 2026-12-22(0.1.0-beta.168 b168-ci2 包):七支閘開始借 ds-source-harness(原始碼段)卻沒歸類 → CI run 50999554373 在造樹前就紅
   'agent-panel-reopen-state.mjs': '主段要 storybook 建置(從 ds-source-harness 只借 replaceOnce 與 InstrumentError);原始碼段(W 列)量的是 AgentPanel 自己的拖曳調寬與寬度過渡,不經任何第三方依賴',
   'overflow-reveal-selected-invariant.mjs': '主段要 storybook 建置;原始碼段量的是 DS 自己呼叫 scrollTo 時選哪一種 behavior(減少動態),不經任何第三方依賴',
+  'layer-order-invariant.mjs': '主段要 storybook 建置;原始碼段(G)量的是 DS 自己的 z 值與 `isolate`(主內容區裡的全螢幕層蓋不蓋得過右側面板),不經任何第三方依賴',
   'pagination-narrow-ladder-invariant.mjs': '主段要 storybook 建置;打包原始碼的那一段量的是 Pagination 自己的收合門檻(資料後到),不經任何第三方依賴',
+  'dropdown-menu-keyboard-invariant.mjs': '主段要 storybook 建置,不認 --root,所以這條 lane 跑不到它。原始碼段(O1–O4)的樣子是 DS 自己的;按一次選一次靠 Radix 選單項怎麼看 defaultPrevented,換新版 Radix 時這裡量不到,只有鎖檔版本由一般那一趟量',
+  'test-line-anchor-utilities.mjs': 'node 端靜態渲染,只看 DS 自己合出來的 style(textarea.tsx 換底色時收掉底圖),不經任何依賴的版本相依行為;不認 --root',
 }
 
 /** 只跟「對照組怎麼跑」有關的參數:使用端開發模式那一趟不帶 */

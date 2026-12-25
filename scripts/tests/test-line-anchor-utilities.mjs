@@ -230,7 +230,10 @@ import { Textarea } from '@/design-system/components/Textarea/textarea'
 globalThis.__textareaStyles = [undefined, { backgroundColor: 'pink' }, { backgroundColor: 'pink', backgroundImage: 'url(dots.svg)' }, { background: 'pink' }, { color: 'red' }]
   .map((style) => renderToStaticMarkup(<Textarea style={style} />).match(/ style="([^"]*)"/)?.[1] ?? '')` })
   mutate?.assertApplied()
-  new Function(code)()
+  mkdirSync(join(ROOT, 'scripts/.gate-bundles'), { recursive: true })
+  writeFileSync(join(ROOT, 'scripts/.gate-bundles', mutate ? 'textarea-own-fill-mutant.mjs' : 'textarea-own-fill.mjs'), code)
+  // import() 只准字面字串(scripts/.gate-bundles/README.md)
+  await (mutate ? import('../.gate-bundles/textarea-own-fill-mutant.mjs') : import('../.gate-bundles/textarea-own-fill.mjs'))
   return globalThis.__textareaStyles
 }
 const OWN_FILLS = ['', 'background-color:pink;background-image:none', 'background-color:pink;background-image:url(dots.svg)', 'background:pink', 'color:red']
