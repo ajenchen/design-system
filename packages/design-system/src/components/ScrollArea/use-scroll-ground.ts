@@ -50,8 +50,19 @@ function fits(scroller: HTMLElement, frame: Element | null, ground: string): Cap
   return cap
 }
 
-/** `el` 前面的兄弟有沒有畫著東西、又跟捲動區重疊(例如鋪在訊息後面的花紋):實底會把它蓋掉 */
+/** 這個樣式有沒有畫底(底色或背景圖) */
+const filled = (style: CSSStyleDeclaration) => style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.backgroundImage !== 'none'
+
+/**
+ * 有沒有東西畫在捲動區底下、又跟它重疊(例如鋪在訊息後面的花紋):實底會把它蓋掉。
+ * 看三種:父層的 `::before`(排在捲動區前面)與負層級的 `::after`、前面的兄弟、後面但負層級的兄弟。
+ */
 function paintedBehind(el: Element, inner: DOMRect): boolean {
+  if (el.parentElement) for (const pseudo of ['::before', '::after']) {
+    const style = getComputedStyle(el.parentElement, pseudo)
+    if (style.content !== 'none' && style.content !== 'normal' && filled(style) && !(px(style.zIndex) > 0) && (pseudo === '::before' || px(style.zIndex) < 0)) return true
+  }
+  for (let other = el.nextElementSibling; other; other = other.nextElementSibling) if (px(getComputedStyle(other).zIndex) < 0) return true
   for (let other = el.previousElementSibling; other; other = other.previousElementSibling) {
     const r = other.getBoundingClientRect()
     if (Math.min(r.right, inner.right) - Math.max(r.left, inner.left) <= 1 || Math.min(r.bottom, inner.bottom) - Math.max(r.top, inner.top) <= 1) continue

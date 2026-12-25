@@ -65,6 +65,7 @@
  *        S0j:放不下的分頁列、標籤列(捲動與選單兩種),1 倍與 1.5 倍各橫向滾 2 次,有任何一筆回主執行緒 → 紅;捲動盒自己或祖先有遮罩 → 紅
  *             (Chromium 160 起一定要等,這裡跑的版本量不到,所以直接看);可視窗沒有淡出 → 紅;捲動中逐格看,兩端淡出不在位置上 → 紅;對照組(捲動盒加圓角、可視窗不跟著移)量不到 = 紅。
  *        S0k:產品自己放在頁面上的 ScrollArea(直向、橫向、兩個方向),1 倍與 1.25 倍:捲動內容沒有自己一層 → 紅(每捲一格都要主執行緒重畫);滾 2 次有任何一筆回主執行緒 → 紅;
+ *        捲動區底下有產品自己鋪的背景(父層的 ::before、負層級)還是墊實底 → 紅(背景會整片不見);
  *        沒有捲得動的區塊、滾了沒動 = 儀器失效(紅);對照組(拿掉墊的實底)仍然自己一層 = 紅,--selftest 車道也紅。
  *        S7:一列一列捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        對照組(每一步改骨架底的高度)量不到超標 = 紅,--selftest 車道也紅。
@@ -526,6 +527,12 @@ const fadeRowInk = async (page, at, animations = 'allow') => {
 }
 // ── S0k 產品自己放在頁面上的 ScrollArea,低倍率螢幕上自己一層(2026-12-25,BL-907;data-table-scroll-performance.spec.md 同一節「做法」)──
 // 回主執行緒幾次看不出這件事:直向那一則沒有自己一層時也是 0 次,但每捲一格都要主執行緒重畫(頁面持續忙時 300ms)。所以直接看有沒有一層跟整段捲動內容一樣大。
+// 產品鋪在捲動區底下的背景:這三種擺法一墊實底就整片不見(2026-12-25 核對時量到),所以不能墊
+const BEHIND_AREA = [
+  ['父層用 ::before 鋪花紋', '.s0k-behind { position: relative } .s0k-behind::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, #cde 0 6px, #fff 6px 12px) }'],
+  ['父層用負層級的 ::before', '.s0k-behind { position: relative; isolation: isolate } .s0k-behind::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #fcd }'],
+  ['寫在後面的負層級色塊', '.s0k-behind { position: relative; isolation: isolate } .s0k-behind > [data-s0k-block] { position: absolute; inset: 0; z-index: -1; background: #fcd }'],
+]
 const PAGE_AREA_STORIES = [
   ['直向', 'design-system-components-scrollarea-展示--sidebar-nav', 'y'],
   ['橫向', 'design-system-components-scrollarea-展示--horizontal-product-table', 'x'],
@@ -1574,6 +1581,22 @@ try {
       const ok = layered && real.mainHitTests === 0
       if (!ok) failed++
       console.log(`${ok ? '✓' : '✗'} S0k 頁面上的 ScrollArea,${label}:捲動內容${layered ? '自己一層' : '沒有自己一層(每捲一格都要主執行緒重畫)'};回主執行緒 ${real.mainHitTests} 次(要 0)${ok ? '' : ';看 components/ScrollArea/use-scroll-ground.ts 有沒有墊實底'}`)
+      // 底下有產品自己鋪的背景 → 不墊;拿掉背景又墊回來(墊不回來 = 這條的綠燈不構成證據)
+      if (axis === 'y' && scale === 1) for (const [what, css] of BEHIND_AREA) {
+        const seen = []
+        for (const on of [true, false]) {
+          await page.evaluate(([rule, add]) => {
+            const box = document.querySelector('[data-scroll-probe="0"]').parentElement.parentElement
+            document.querySelectorAll('#s0k-behind, [data-s0k-block]').forEach((n) => n.remove())
+            if (add) { const st = document.createElement('style'); st.id = 's0k-behind'; st.textContent = rule; document.head.append(st); const block = document.createElement('i'); block.dataset.s0kBlock = ''; box.append(block) }
+            box.classList.toggle('s0k-behind', add)
+          }, [css, on]); await untilSettled(page)
+          seen.push(await page.evaluate(() => document.querySelector('[data-scroll-probe="0"]').style.backgroundColor))
+        }
+        const kept = seen[0] === '' && seen[1] !== ''
+        if (!kept) { failed++; if (seen[1] === '') controlBad++ }
+        console.log(`${kept ? '✓' : '✗'} S0k ${name},${what}:有背景時${seen[0] ? '還是墊了(背景會整片不見)' : '不墊'}、拿掉背景後${seen[1] ? '又墊回來' : '沒有墊回來'}(要不墊、墊回來)`)
+      }
       await page.addStyleTag({ content: '[data-radix-scroll-area-viewport] { background-color: transparent !important }' }); await untilSettled(page)
       const bare = await contentsLayers(page), ctrlOk = bare !== null && bare < layered
       if (!ctrlOk) { failed++; controlBad++ }
