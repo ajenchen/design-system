@@ -463,7 +463,7 @@ const MEDIA_ROWS = [
     const a = await viewerReady(page)
     await ctrlWheel(page)
     const seen = [a.zoom]
-    for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -50); await page.waitForTimeout(80); seen.push((await viewerState(page)).zoom) }
+    for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -50); await page.waitForTimeout(80); seen.push((await viewerState(page)).zoom) } // 固定等待:手勢節奏:連續滾,每下隔 80ms
     const up = await viewerReady(page)
     return [a.zoom === 65 && up.zoom >= 69 && up.zoom <= 70, `${seen.join(' → ')} → 停在 ${up.zoom}%`]
   } },
@@ -738,7 +738,7 @@ const MEDIA_MUTANTS = [
   { id: 'chart-own-plain-prefix', group: 'chart', what: '前綴只收英數(容器查詢、min-[…] 認不出)', file: 'components/Chart/chart.tsx', red: ['chart-own-height'],
     apply: (s) => replaceOnce(s, /\(\?:\[\^\\s:\[\\\]\]\|\\\[\$\{IN_BRACKETS\}\\\]\)\+:/, '[\\w-]+:') },
   { id: 'chart-fill-with-siblings', group: 'chart', what: '旁邊還有標題也填滿', file: 'components/Chart/chart.tsx', red: ['chart-with-title'],
-    apply: (s) => { const m = s.replaceAll(':where(:only-child)', ''); if (m === s) throw new InstrumentError('突變沒套上'); return m } },
+    apply: (s) => replaceOnce(s, /&:where\(:only-child\)\]:aspect-auto ([^\n]*)&:where\(:only-child\)\]:h-full/, '&]:aspect-auto $1&]:h-full') },
   { id: 'viewer-ignores-load-error', group: 'viewer-failed', what: '圖片載入失敗沒有人接(留一張破圖)', file: IMAGE, red: ['viewer-image-failed', 'viewer-image-failed-locked', 'viewer-image-failed-fast'],
     apply: (s) => replaceOnce(s, /onError=\{onLoadError\}/, '') },
   { id: 'viewer-thumb-keeps-broken', group: 'viewer-failed', what: '縮圖載入失敗沒有人接(留一張破圖)', file: VIEWER, red: ['viewer-thumb-failed'],

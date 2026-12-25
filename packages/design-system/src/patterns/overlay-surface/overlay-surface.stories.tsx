@@ -86,7 +86,7 @@ export const ThreePartStructure: Story = {
 // 條款內文:讀者看的 Dialog 與測試專用的骨架共用一份。長度照真的條款更新寫,一般視窗高度放不下才看得到內文捲動
 const TERMS_UPDATES = [
   { title: '1. 資料保存期限', body: '工作區內容的保存期限由 30 天調整為 90 天。刪除的專案、留言與附件在這段期間內可以由管理員復原，到期後我們會將資料匿名化，之後就無法還原。' },
-  { title: '2. 資料存放區域', body: '新增亞太區域的資料中心。新建立的工作區可以在建立時選擇區域；既有工作區由管理員到「設定 › 資料區域」提出遷移，遷移期間可以照常使用，完成後會寄信通知。' },
+  { title: '2. 資料存放區域', body: '新增亞太區域的資料中心。新建立的工作區可以在建立時選擇區域；既有工作區由管理員到「設定 › 資料區域」提出遷移，過程中可以照常使用，完成後會寄信通知。' },
   { title: '3. API 使用額度', body: '免費方案的 API 呼叫額度調整為每月 10,000 次，超過的部分依實際用量計費。用量達到 80% 與 100% 時，我們會通知工作區的帳務聯絡人。' },
   { title: '4. 協助處理資料的廠商', body: '清單新增兩家內容傳遞服務廠商，負責加快圖片與附件的載入速度。它們只會處理檔案內容，不會取得成員的帳號資料。完整清單請見信任中心。' },
   { title: '5. 帳單爭議', body: '對帳單有疑問時，可以提出申訴的期限由收到帳單後 14 天延長為 30 天。申訴期間該筆費用暫緩收取，工作區的功能不受影響。' },
@@ -115,10 +115,10 @@ function BodyScrollDialog() {
             <DialogBody>
               <div className="flex flex-col gap-[var(--layout-space-loose)] text-body text-foreground">
                 {TERMS_UPDATES.map(({ title, body }) => (
-                  <section key={title}>
+                  <div key={title}>
                     <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">{title}</h3>
                     <p>{body}</p>
-                  </section>
+                  </div>
                 ))}
               </div>
             </DialogBody>
@@ -153,10 +153,10 @@ function BodyScrollFixture() {
       >
         <div className="flex flex-col gap-[var(--layout-space-loose)] text-body text-foreground">
           {TERMS_UPDATES.map(({ title, body }) => (
-            <section key={title}>
+            <div key={title}>
               <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">{title}</h3>
               <p>{body}</p>
-            </section>
+            </div>
           ))}
         </div>
       </SurfaceBody>

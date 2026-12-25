@@ -5,6 +5,7 @@
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「`Escape` 或選了項目 → 回觸發鈕;點外面 → 留在點的地方」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「列高、留白、整列寬與停用時按了不做事都跟一般項目一樣,不論那個元素原本怎麼排字。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「照一般項目畫、放在字的位置,點這一列或按 `Enter` 時替使用者按它。」
+ * @font-independent: 選單項包使用端元素那一段的 Range 只取每一列字的左緣與上緣,跟同一個選單裡的一般項目比相對位置;字都靠左排、同一個字級,換字型兩邊一起動
  * @gate-contract
  *   保證: 選單開著時真按鍵的結果符合待辦總帳 B10 / B11 —— 子選單 Esc 每按一次只少一層、焦點回上一層打開它的那一項;
  *         按 Tab / Shift+Tab 收起全部層、焦點落在「選單關著時在觸發鈕上按同一鍵」的落點;AI 浮鈕選單只有 Esc 把焦點還給浮鈕、點外面不搶;

@@ -1027,7 +1027,7 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
       const tips = () => page.evaluate(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper]')].map((n) => n.textContent))
       await page.waitForFunction((t) => [...document.querySelectorAll('[data-radix-popper-content-wrapper]')].some((n) => n.textContent.includes(t)), want, { timeout: WAIT_CAP_MS }).catch(() => {})
       // 兩個計時器差不多同時到期,晚到的那個會關掉先開的:再等 400 毫秒才讀,看留下來的是誰
-      await page.waitForTimeout(400)
+      await page.waitForTimeout(400) // 固定等待:被驗的情境:晚到的那個計時器會把先開的關掉,要等它到期
       const shown = await tips()
       await unmount(id)
       return { id, shown, ok: shown.length === 1 && shown[0].includes(want) }
