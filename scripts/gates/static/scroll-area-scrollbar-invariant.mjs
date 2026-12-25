@@ -3,6 +3,7 @@
  * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲軸 「捲軸出現時,整份文件不掛會攔的滾輪監聽」
  * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲軸 「預設指標進到捲動區才出現,離開後過 600 毫秒才收(有離場動畫就播完再收);滑塊最短 18px;拖滑塊照比例捲,點軌道時滑塊的中間到指標上;兩條都在時橫捲軸讓開角落;右到左時直捲軸在左」
  * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲軸 「還在中間 → 只捲這一區;捲到頭尾 → 往外接。外面的捲動區把捲軸捲到指標底下 → 裡面不動」
+ * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#禁止事項 「捲動區裡的第一層內容,父層標 `data-scroll-content`,樣式與檢查都指它」
  * @gate-contract
  *   保證: ScrollArea 的捲軸(scroll-area.spec.md「捲軸」):
  *         L  捲軸在畫面上(一條、兩條、`type="always"`)→ document 與 window 上沒有會攔的(`passive: false`)滾輪監聽,只掛在捲軸自己身上;
@@ -13,6 +14,7 @@
  *         R  右到左:直捲軸在左、橫滑塊從右邊起、往左拖內容往左捲;捲軸在畫面上時換方向,直捲軸與角落一起換邊;
  *         S  兩條都在時橫捲軸讓開角落、不鑽到直捲軸底下;內容再長滑塊也有 18px;內容變長滑塊跟著變短。
  *         P  捲軸在錨定浮層裡(elevation.spec.md「在浮層上捲動」):停在捲軸上捲到底、到頂的那一下只捲清單,再滾才捲錨點所在的捲動區;從外面開始的那次捲動,指標落到捲軸上照樣捲外面。
+ *         C  DS 的樣式與檢查指捲動內容時用 `data-scroll-content`,不從 viewport 往下數層數(數一層 = Radix 自己那一層,准;兩層以上 = 紅);不開瀏覽器,最先跑。
  *   紅: 任一格不符 → 指名那一格與量到的值,exit 1。
  *   綠: 全部相符。--selftest 逐一弄壞捲軸(監聽掛回 document、不自己捲、不攔、立刻收、不等動畫…),必須剛好紅指定的格;沒有任何弄壞法打得紅的格 = 零證據,也判紅。
  *   量法: DS 原始碼打包進空白頁(`scripts/lib/ds-source-rows.mjs`,不需要 storybook 建置),真的滑鼠移動、按住、滾輪;
@@ -20,6 +22,8 @@
  *
  *   node scripts/gates/static/scroll-area-scrollbar-invariant.mjs [--selftest]
  */
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 
@@ -304,5 +308,35 @@ const mutants = [
     apply: swap('onScrollbar(event.target) !== (event.eventPhase', 'false !== (event.eventPhase') },
   mutant('stale', 'size', '內容變長不重量', 'useOnResize(bar, viewport?.firstElementChild, () => {', 'useOnResize(bar, null, () => {', ['S-grow']),
 ]
+
+// ── C:從 viewport 數層數去指捲動內容 ──
+/** 選擇器:viewport 之後兩個以上的直接子層,或直接子層裡再用 `:has(>` 往下數;元素走訪:連取兩次第一個子元素 */
+const COUNTS_LAYERS = [
+  /data-radix-scroll-area-viewport\](?:\s*>\s*(?:\[[^\]]*\]|[\w*&.:-]|\((?!\s*>)[^()]*\))+){2}/,
+  /data-radix-scroll-area-viewport\]\s*>\s*[\w*]*:has\(\s*>/,
+  /\b(?:vp|viewport)\??\.firstElementChild\??\.(?:firstElementChild|children)\b/,
+]
+const countsLayers = (line) => COUNTS_LAYERS.some((pattern) => pattern.test(line.replaceAll('_', ' ')))
+/** 判定表:左邊的寫法准不准。真檔掃描與 --selftest 用同一支 countsLayers */
+const LAYER_SAMPLES = [
+  ['[data-radix-scroll-area-viewport] > * > [data-empty] { }', true],
+  ["'[[data-radix-scroll-area-viewport]>*>&]:mt-0'", true],
+  ['[data-radix-scroll-area-viewport] > div > div { }', true],
+  ['[data-radix-scroll-area-viewport] > :has(> [data-empty]) { }', true],
+  ['const content = vp.firstElementChild?.firstElementChild', true],
+  ["'[&>[data-radix-scroll-area-viewport]>div]:h-full'", false],
+  ['[data-radix-scroll-area-viewport] > :where(:not(:has([data-x]))):has([data-scroll-content] > [data-empty]) { }', false],
+  ['[data-radix-scroll-area-viewport] [data-scroll-content] > [data-empty] { }', false],
+  ['observer.observe(viewport.firstElementChild)', false],
+]
+const wrongSamples = LAYER_SAMPLES.filter(([line, red]) => countsLayers(line) !== red)
+const scanned = execFileSync('git', ['ls-files', 'packages/design-system/src/*.css', 'packages/design-system/src/*.ts', 'packages/design-system/src/*.tsx', 'scripts/*.mjs'], { encoding: 'utf8' }).trim().split('\n').filter((file) => !file.endsWith('/scroll-area-scrollbar-invariant.mjs'))
+const layered = scanned.flatMap((file) => readFileSync(file, 'utf8').split('\n').flatMap((line, at) => (countsLayers(line) ? [`${file}:${at + 1}`] : [])))
+const marked = /data-scroll-content=""[^>]*>\{children\}/.test(readFileSync('packages/design-system/src/components/ScrollArea/scroll-area.tsx', 'utf8'))
+for (const [line] of wrongSamples) console.error(`✗ C 判定表:這一種判錯了 → ${line}`)
+for (const at of layered) console.error(`✗ C ${at}:從 viewport 數層數去指捲動內容,中間多包一層就對不到 —— 改指 [data-scroll-content](scroll-area.spec.md「禁止事項」)`)
+if (!marked) console.error('✗ C scroll-area.tsx:包住 children 的那一層沒有標 data-scroll-content')
+if (wrongSamples.length || layered.length || !marked) process.exit(1)
+console.log(`✓ C 掃了 ${scanned.length} 個檔,沒有從 viewport 數層數的寫法;判定表 ${LAYER_SAMPLES.length} 種都對`)
 
 process.exit(await runSourceRows({ name: 'scroll-area-scrollbar', harness, rows, mutants, selftest: process.argv.includes('--selftest') }))

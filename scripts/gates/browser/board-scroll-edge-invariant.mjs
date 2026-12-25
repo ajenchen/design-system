@@ -459,7 +459,7 @@ const measurePage = (mode) => {
   if (!vp) return { missing: '找不到看板的捲動區' }
   const out = { loose, mainBottom, mainOverflow, bar, scrollerBottom: root.getBoundingClientRect().bottom, hOverflow: vp.scrollWidth - vp.clientWidth }
   if (mode === 'status') {
-    const content = vp.firstElementChild?.firstElementChild
+    const content = vp.querySelector('[data-scroll-content]')?.firstElementChild
     const cols = content ? [...content.children] : []
     const inner = cols.map((c) => c.querySelector('[data-radix-scroll-area-viewport]'))
     return {
@@ -472,7 +472,7 @@ const measurePage = (mode) => {
   const lanes = [...region.querySelectorAll('section')]
   // 欄頭列(sticky,含它自己帶的底 tight):捲到底時仍貼在捲動區頂、捲過去的卡片不畫在它上面 ——
   // 整條欄頭列(在捲動區看得到的範圍內)每 8px 取一點,點到的元素要在欄頭列裡
-  const content = vp.firstElementChild?.firstElementChild
+  const content = vp.querySelector('[data-scroll-content]')?.firstElementChild
   const header = content ? [...content.children].find((c) => getComputedStyle(c).position === 'sticky') : null
   const rr = root.getBoundingClientRect()
   // 這個捲動區自己的捲軸(認法同上面的 barEl,兩個方向都算):浮出時畫在所有捲動內容上面,不是「卡片蓋到欄頭列」
@@ -558,7 +558,7 @@ const HEADER_SCROLL_STEPS = [40, 90, 140], HEADER_PIXEL_DELTA = 2
 async function measureHeaderSolid() {
   const found = await pg.evaluateHandle((sel) => {
     const vp = document.querySelector(sel)?.querySelector('[data-radix-scroll-area-viewport]')
-    const header = [...(vp?.firstElementChild?.firstElementChild?.children ?? [])].find((c) => getComputedStyle(c).position === 'sticky') ?? null
+    const header = [...(vp?.querySelector('[data-scroll-content]')?.firstElementChild?.children ?? [])].find((c) => getComputedStyle(c).position === 'sticky') ?? null
     return { vp, header }
   }, REGION)
   const box = await found.evaluate(({ vp, header }) => {

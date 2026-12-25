@@ -127,6 +127,7 @@ ScrollArea 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、指標在�
 - ❌ **不用於單行 truncate**——`text-overflow: ellipsis` 就夠,用 ScrollArea 等於讓使用者水平捲動看一行字,UX 扭曲
 - ❌ **同一方向不巢狀 ScrollArea**(直向捲動區裡的寬表格、程式碼區塊,外包一層只橫向捲的 ScrollArea 可以;【AI 推導】)——使用者捲動時分不清是哪個 scope 捲動(外層還是內層?),焦點管理混亂。需要巢狀結構時重新設計 layout(如拆成 Tabs / Accordion)
 - ❌ **不把捲動那一段的留白放在捲動區外面**——祖先的內距、兄弟的外距、父層的 gap 都會讓內容捲到一半就在離邊界那段距離處被切掉;留白放進捲動內容(見「捲動區撐到邊界」)
+- ❌ **不用層數指捲動內容**——捲動區裡的第一層內容,父層標 `data-scroll-content`,樣式與檢查都指它。`viewport > * > …` 這種寫法,中間多包一層就對不到,而且不會報錯。
 - ❌ **不在 Viewport 直接設 overflow**——`ScrollArea` 照掛了哪幾條捲軸寫好 Viewport 的 overflow,手動設會讓捲軸認不出放不放得下、滑塊位置錯亂
 - ❌ **不用於極短內容**——內容不會溢出就不需要 wrapper,多包一層是視覺噪音 + DOM 浪費
 
