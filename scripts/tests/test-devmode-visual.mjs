@@ -163,23 +163,6 @@ const tests = [
     desc: 'Tag — has border-transparent 1px, expects Border 1/1/1/1',
   },
   {
-    // 陰影畫在 ::before 上的浮層(elevation-200-apart,2026-12-23):本體自己的 box-shadow 是 none,面板照樣要列出陰影與它的 token
-    name: 'shadow-on-before',
-    storyId: 'design-system-components-agentpanel-展示--decision-card-single',
-    targetSelector: '.elevation-200-apart',
-    desc: 'AI 決策卡 — 面板的陰影那一列標 --elevation-200',
-    tokens: { 'box-shadow': '--elevation-200' },
-  },
-  {
-    // 開合中陰影由本體自己畫(變數 --overlay-shadow-own):面板要標真正的 token,不是這個內部變數。收起的樣式是靜態的,停得住、量得準
-    name: 'shadow-while-closing',
-    storyId: 'design-system-components-agentpanel-展示--decision-card-single',
-    targetSelector: '.elevation-200-apart',
-    dataState: 'closed',
-    desc: 'AI 決策卡收起中 — 面板的陰影那一列照樣標 --elevation-200',
-    tokens: { 'box-shadow': '--elevation-200' },
-  },
-  {
     name: 'far-sibling',
     storyId: 'design-system-components-button-設計原則--variant-rule',
     targetSelector: 'button:has-text("新增")',
@@ -290,8 +273,6 @@ async function runCase(t) {
     })
     console.log(`  Element:`, JSON.stringify(measure))
 
-    if (t.dataState) await target.evaluate((el, state) => { el.dataset.state = state }, t.dataState)
-
     // 4. 釘選:等 iframe 裡真的畫出紅線 overlay
     await target.evaluate((el) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })))
     await addonStep('釘選後預覽裡沒有畫出紅線 overlay(#__ds_devmode_overlay__)',
@@ -352,11 +333,6 @@ async function runCase(t) {
 
     const panelScrollResult = await measurePanel(page)
     console.log(`  Panel scroll info: ${JSON.stringify(panelScrollResult)}`)
-    for (const [property, token] of Object.entries(t.tokens ?? {})) {
-      const shown = await page.locator(`.ds-devmode-root .key[title="${property}"] + .val .token`).allTextContents()
-      if (!shown.includes(token)) throw new AddonStepError(`面板的 ${property} 那一列要標 ${token},實得 ${shown.join('、') || '沒有這一列或沒有 token'}`)
-      console.log(`  Token: ${property} ${shown.join('、')}`)
-    }
 
     // 視窗拉高截完整面板:等兩個影格讓版面跟上新視窗(影格不是毫秒,慢的機器只會等久一點)
     await page.setViewportSize({ width: VIEWPORT.width, height: 1500 })

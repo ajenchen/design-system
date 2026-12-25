@@ -230,56 +230,6 @@
   }
 }
 
-/* 浮層陰影自己一層(2026-12-23)
-   為什麼:陰影往外暈 32–48px,滑鼠停在旁邊的內容上,常常就落在陰影底下。陰影跟接指標的本體同一層時,瀏覽器判不出
-   這一格要捲誰,每次開始捲都要等主執行緒(頁面忙 1.2 秒就等 1.2 秒)。拆成自己一層、不接指標,就直接捲。
-   什麼時候拆:上一層是浮層的定位外框(Radix 的外框,或自己標 `data-shadow-apart` 的定位框)才拆 —— 以那個框為準,才不會
-   被本體的 overflow 裁掉。用 `fixed` 不用 `absolute`:產品在本體加 `relative` 時,absolute 會改以本體為準而被裁掉;
-   fixed 只認有 transform / contain 的上層,Radix 的外框有 transform,自己標的定位框要帶 `[contain:layout]`。
-   直接套在一般元素上照舊畫在本體上。本體自己變成定位基準、或產品用 style 換陰影時也是(lib/overlay-own-shadow.ts)。
-   開合時不拆:本體有 transform,::before 會改以本體為準而被裁掉,所以那段時間本體自己畫。打開後再等一個動畫的長度才換手 ——
-   位移在合成執行緒上跑,結束的時間跟這裡差一兩格,同一刻換會有一格沒陰影或疊兩份。
-   誰來畫只看下面兩個變數:同一支動畫一起改,本體和 ::before 讀同一份,所以一定同一格換。::before 不可以另掛動畫,
-   它會從還沒定位好就開始計時。兩個變數先歸零,不吃外層浮層傳下來的。
-   用 `will-change: opacity`,不用 transform(分數倍率時線會落到別的裝置像素)。底色與 2px 內縮照抄本體,圓角邊才接得起來。 */
-@utility elevation-200-apart {
-  box-shadow: var(--elevation-200);
-  :is([data-radix-popper-content-wrapper], [data-shadow-apart]) > & {
-    --overlay-shadow-own: initial;
-    --overlay-shadow-apart: initial;
-    box-shadow: var(--overlay-shadow-own, none);
-    &::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      box-sizing: border-box;
-      padding: 2px;
-      border-radius: inherit;
-      background-color: inherit;
-      background-clip: content-box;
-      box-shadow: var(--elevation-200);
-      visibility: var(--overlay-shadow-apart, inherit);
-      pointer-events: none;
-      will-change: opacity;
-    }
-    &[data-state='closed'] {
-      --overlay-shadow-own: var(--elevation-200);
-      --overlay-shadow-apart: hidden;
-    }
-    /* 選擇器重複兩次:要贏過動畫工具類自己的 data-state 條件 */
-    @media (prefers-reduced-motion: no-preference) {
-      &:not([data-state='closed']):not([data-state='closed']) {
-        animation-name: overlay-enter, overlay-own-shadow;
-        animation-duration: var(--tw-animation-duration, var(--tw-duration, .15s)), calc(var(--tw-animation-duration, var(--tw-duration, .15s)) * 2);
-      }
-    }
-  }
-}
-@keyframes overlay-own-shadow {
-  from, to { --overlay-shadow-own: var(--elevation-200); --overlay-shadow-apart: hidden; }
-}
-
 /* 焦點框(填色元素上的內描邊)—— 第三種幾何,只給**底色就是主色**的元素(DateGrid 的選中日 / 區間端點、SplitButton 主色樣式的兩半)。
  *
  * SSOT:`ds-canonical/references/focus-canonical.md`「問題二」→「填色元素上的內描邊」(2026-09-23 user 拍板)。

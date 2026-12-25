@@ -31,7 +31,7 @@
 | 詞 | 怎麼量 |
 |----|--------|
 | 短邊 ≤ Npx | 元素外框 `getBoundingClientRect()` 的寬、高取小的那個 ≤ N。【AI 推導 2026-11-15】用短邊而不是「直徑」:CSS 會把圓角夾在短邊的一半以內,圓角與邊長的比例看的是短邊(下方「`rounded-sm` 為什麼只給 ≤ 10px」的算法) |
-| 浮層外殼 | 帶 `--elevation-200`(或 `-200-hover`)陰影、且沒有記號 class `lifted-item` 的元素 —— `../elevation/elevation.spec.md`「層級」:200 = 浮層。陰影畫在本體上,或畫在跟本體同一個框的 `::before` 上(陰影自己一層的浮層,`../elevation/elevation.spec.md`「浮層共用樣式」),都算。外殼裡面「四個圓角都跟外殼重合」的裁切層算外殼的一部分,照外殼判。`lifted-item` 沒有樣式,只標「帶浮層陰影、卻不是外殼」的單一元素(拖影 `../../lib/drag-visual.ts` `dragGhostClass`、圖表提示、跳過連結):它們跟著指標或焦點出現、裡面不放別的元件,照「其餘」判。量到 0px 的外殼不判(下方「`rounded-lg`」:貼齊視窗邊的外殼不圓角) |
+| 浮層外殼 | 帶 `--elevation-200`(或 `-200-hover`)陰影、且沒有記號 class `lifted-item` 的元素 —— `../elevation/elevation.spec.md`「層級」:200 = 浮層。外殼裡面「四個圓角都跟外殼重合」的裁切層算外殼的一部分,照外殼判。`lifted-item` 沒有樣式,只標「帶浮層陰影、卻不是外殼」的單一元素(拖影 `../../lib/drag-visual.ts` `dragGhostClass`、圖表提示、跳過連結):它們跟著指標或焦點出現、裡面不放別的元件,照「其餘」判。量到 0px 的外殼不判(下方「`rounded-lg`」:貼齊視窗邊的外殼不圓角) |
 | Tooltip 外殼 | 浮層外殼裡含 `role="tooltip"` 的那一個(Radix Tooltip 的朗讀節點)|
 | 其餘 | 不屬於上面任何一種的元素 |
 | 不限 | 任何元素都可以用(`full` 本身就決定了形狀是膠囊 / 圓形)|

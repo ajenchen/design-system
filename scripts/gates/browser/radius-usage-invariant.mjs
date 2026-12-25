@@ -3,7 +3,6 @@
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#radius-scale 「極小指示:圖表圖例色塊(8×8)這類短邊 ≤ 10px 的色塊 / 標記 | 短邊 ≤ 10px」
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#radius-scale 「浮層外殼:Dialog、Popover、DropdownMenu、HoverCard、Command、Toast | 浮層外殼(Tooltip 除外)」
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#四檔 「帶 `--elevation-200`(或 `-200-hover`)陰影、且沒有記號 class `lifted-item` 的元素」
- * @implements packages/design-system/src/tokens/radius/radius.spec.md#四檔 「陰影畫在本體上,或畫在跟本體同一個框的 `::before` 上(陰影自己一層的浮層,`../elevation/elevation.spec.md`「浮層共用樣式」),都算」
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#使用規則 「貼齊視窗邊的外殼不圓角」
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#使用規則 「其他短邊 ≤ 10px 的色塊、標記」
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#禁止事項 「照 Tailwind 習慣寫 `rounded-sm` 想拿 4px,會靜默拿到 2px —— 所以不要靠名字猜,照上表的用途選;寫錯了會被 `scripts/gates/browser/radius-usage-invariant.mjs` 量出來(短邊 > 10px 的元素用 2px = 紅;短邊 ≤ 10px 的元素用 4px 也是紅)」
@@ -248,14 +247,6 @@ export async function realBuildControls(server, contract, entries) {
     { what: '塞一個帶浮層陰影、記號 lifted-item、8px 的拖影', id: 'design-system-components-button-展示--default', inject: { cls: 'lifted-item', radius: '8px' }, rule: 'R3', tag: 'div' },
     { what: '同一個元素拿掉記號、改 4px(沒記號照外殼判)', id: 'design-system-components-button-展示--default', inject: { cls: '', radius: '4px' }, rule: 'R2', tag: 'div' },
     { what: '帶記號 lifted-item、4px(照「其餘」判 → 綠)', id: 'design-system-components-button-展示--default', inject: { cls: 'lifted-item', radius: '4px' }, rule: null, tag: 'div' },
-    // 外殼的陰影畫在 ::before 上(elevation-200-apart,2026-12-23):認得出是外殼 → 8px 不紅(注入前那一關)、4px 紅 R2;
-    // ::before 沒有陰影、跟本體不同框、或透明 → 不是外殼 → 8px 紅 R3。陰影在本體上的寫法由上面 Popover 那一格量
-    ...[
-      ['把外殼改 4px', '.elevation-200-apart { border-radius: 4px !important; }', 'R2'],
-      ['::before 拿掉陰影', '.elevation-200-apart::before { box-shadow: none !important; }', 'R3'],
-      ['::before 往內縮 4px(不同框)', '.elevation-200-apart::before { inset: 4px !important; }', 'R3'],
-      ['::before 平常透明(滑過才淡入)', '.elevation-200-apart::before { opacity: 0 !important; }', 'R3'],
-    ].map(([what, css, rule]) => ({ what: `AI 決策卡(陰影自己一層)${what}`, id: 'design-system-components-agentpanel-展示--decision-card-single', css, rule })),
     // 表單裡單選鈕的隱形同步欄位(原生 input):看不見 → 不判(注入前 0 個);變成看得見 → R0。
     // 原生單選鈕的圓角每版瀏覽器不同(Chromium 147 一律算成 0、159 是 50%),所以先拿掉原生外觀、明寫 50% 再量兩面,不靠瀏覽器給的值
     { what: '表單裡單選鈕的隱形同步欄位變成看得見', id: 'design-system-components-radiogroup-展示--state-contract', pre: 'form input[type="radio"][aria-hidden="true"] { appearance: none !important; border-radius: 50% !important; }', css: 'form input[type="radio"][aria-hidden="true"] { opacity: 1 !important; }', rule: 'R0', tag: 'input' },

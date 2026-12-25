@@ -695,16 +695,6 @@
       "why": "陰影刻度,共用刻度。住顏色原料檔:跟顏色共用同一段深色主題切換(token-system.spec.md「擺放」;拆檔條件「需要獨立的明暗切換」目前不成立)。產品可讀(README 舊表已列公開、產品已在用)"
     },
     {
-      "match": "--overlay-shadow-apart",
-      "class": "ignore",
-      "why": "工具類 elevation-200-apart(styles/base.css)自己傳給自己的內部變數:本體在畫陰影的那段時間 = hidden,把 ::before 那一份藏起來。元件只掛類名,不讀也不寫它,不是設計數值"
-    },
-    {
-      "match": "--overlay-shadow-own",
-      "class": "ignore",
-      "why": "工具類 elevation-200-apart(styles/base.css)自己傳給自己的內部變數:開合中與關閉時由本體自己畫,值就是 --elevation-200 那一顆;停穩後沒有值、改由 ::before 畫。元件只掛類名,不讀也不寫它,不是設計數值"
-    },
-    {
       "match": "--font-",
       "class": "shared",
       "owner": "typography",

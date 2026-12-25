@@ -7,7 +7,7 @@
 ### 8. AgentDecisionCard(決策卡)
 
 - 僅代理被阻擋、需人決策時出現;完全覆蓋輸入區、貼面板底。
-- **外觀**:借 Popover surface 的配方(rounded-lg、border、陰影、compact header)與 SurfaceFooter,改四處:無下圓角;陰影自己一層(`elevation-200-apart`,`../../tokens/elevation/elevation.spec.md`「浮層共用樣式」);header 下、footer 上無分隔線;body 上下無內距、左右 `--layout-space-loose`。它沒有用 Popover 的外殼(把間距鎖在標準密度的是那個外殼),間距跟頁面密度走【AI 推導 2026-11-13】(沒有小標時標題列高:標準密度 45 / 寬鬆密度 53)。
+- **外觀**:借 Popover surface 的配方(rounded-lg、border、陰影、compact header)與 SurfaceFooter,改三處:無下圓角;header 下、footer 上無分隔線;body 上下無內距、左右 `--layout-space-loose`。它沒有用 Popover 的外殼(把間距鎖在標準密度的是那個外殼),間距跟頁面密度走【AI 推導 2026-11-13】(沒有小標時標題列高:標準密度 45 / 寬鬆密度 53)。
 - **上下間距**:題目 → 第一張選項卡、最後一張選項卡(有錯誤時是錯誤訊息)→ 按鈕,兩段都 = `--layout-space-tight`(標準密度 12 / 寬鬆密度 16),只由標題列與 footer 自己的內距給,body 不再加。選項卡雖然有框,整組算一組輸入控件,所以照 `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 2 的「標頭 → element」、不走 `loose`;理由全文與量法住該檔規則 2「適用範圍與量法三點」(2)。【AI 推導 2026-11-13】閘:`scripts/gates/browser/header-first-gap-invariant.mjs`、`scripts/gates/browser/agent-decision-card-validation-invariant.mjs` 的 G 系列。
 - **Header**:`[小標「n / N」(僅 N>1)][題目 text-body font-medium][×=取消]`;× 的名字(aria-label;icon-only Button 自動帶出同字 tooltip)=「取消」(`labels.cancel`);小標字樣、距題目與 × 的位置照 `../../patterns/overlay-surface/overlay-surface.spec.md`「SurfaceHeader」標題區(`SurfaceEyebrow`)。
 - **選填題題目後加「(選填)」,必答題不變**(user 2026-11-10 選「標示:甲」):字由元件加(`labels.optionalSuffix`,DS 預設「(選填)」,consumer 可換英文),接在題目文字後、同一行同字級同色。只標少數那一邊,決策卡預設必答([GOV.UK](https://design-system.service.gov.uk/patterns/question-pages/)、[Carbon](https://carbondesignsystem.com/patterns/forms-pattern/) 同)。

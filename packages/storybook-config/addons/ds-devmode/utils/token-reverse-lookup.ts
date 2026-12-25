@@ -541,28 +541,6 @@ export function extractSourceVars(el: Element, decls = extractAllAuthorDecls(el)
   return map
 }
 
-// A shadow can be drawn by a ::before on the same box instead of by the element
-// (base.css `elevation-200-apart`). On screen it is still the element's shadow.
-export function apartShadow(el: Element): string | undefined {
-  const { content, position, inset, opacity, boxShadow } = getComputedStyle(el, '::before')
-  if (content !== 'none' && opacity !== '0' && /^(absolute|fixed)$/.test(position) && inset === '0px' && boxShadow !== 'none') return boxShadow
-}
-
-// Name its token from the rule that draws it, only when the element turned its own shadow off,
-// or draws that same shadow itself for now (while the overlay opens or closes).
-function apartShadowVar(el: Element, rules: MatchedStyle[], decls: Map<string, AuthorDecl>): SourceVar | undefined {
-  const resolved = decls.has('box-shadow') && apartShadow(el)
-  if (!resolved || !['none', resolved].includes(getComputedStyle(el).boxShadow)) return
-  const drawn = rules
-    .filter(({ fromSelector, style }) =>
-      style.getPropertyValue('box-shadow') &&
-      splitSelectors(fromSelector).some(part => part.endsWith('::before') && matches(el, part.slice(0, -8))))
-    .reduce<MatchedStyle | undefined>((last, rule) => (last && last.layer > rule.layer ? last : rule), undefined)
-  const rawValue = drawn?.style.getPropertyValue('box-shadow').trim() ?? ''
-  const tokens = boundTokens(rawValue, getComputedStyle(el))
-  return tokens.length ? { property: 'box-shadow', rawValue, tokens, resolved } : undefined
-}
-
 // Inspect the author rules once per selection. Only walk inherited properties
 // with a continuous, unobstructed path to an explicit declaration. A matching
 // color/size on its own never establishes provenance.
@@ -603,8 +581,6 @@ export function readSources(
 ) {
   const decls = extractAllAuthorDecls(el, rules, batch)
   const vars = extractSourceVars(el, decls)
-  const shadow = apartShadowVar(el, rules, decls)
-  if (shadow) vars.set('box-shadow', shadow)
   const cs = getComputedStyle(el)
   const pending = new Set(
     inherited.filter(k => !vars.has(k) && (!/^(fill|stroke)/.test(k) || el instanceof SVGElement)),
@@ -715,10 +691,9 @@ export function directTokenReferences(root: Element, candidates: Element[], name
     rule => rule.style.getPropertyValue('all') || keys.some(key => rule.style.getPropertyValue(key)),
   )
   return targets.filter(el => {
-    const decls = extractAllAuthorDecls(el, relevant)
-    for (const decl of decls.values()) {
+    for (const decl of extractAllAuthorDecls(el, relevant).values()) {
       if (!decl.projectedFrom && !decl.property.startsWith('--') && decl.tokens.includes(name)) return true
     }
-    return apartShadowVar(el, relevant, decls)?.tokens.includes(name) ?? false
+    return false
   })
 }

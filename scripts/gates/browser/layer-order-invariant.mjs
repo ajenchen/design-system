@@ -32,8 +32,8 @@
  *            這則 story 沒有 Toaster,所以用同值的一層代替真 Toast:比的是「拖影跟整頁比、在 Toast 那一層之上」,不是 sonner 本身(sonner 在整頁那一層由 A / B / C 量)。
  *          G 主內容區裡的全螢幕層(原始碼段,不需要 storybook;2026-12-24):層直接放 `<main>` 或放在主內容區的 ScrollArea 裡,
  *            沒聚焦與焦點停在捲動區時都蓋住右側面板與 AI 入口鈕;ScrollArea 的捲軸與焦點框圖層在 z 1 的黏頂列上面;ScrollArea 捲到外層頁面 z 2 的黏頂頁首底下時,框圖層不畫到頁首上。
- *          H 產品自己加的 class(原始碼段;2026-12-25):名片、提示、決策卡加自己的 class 時陰影還在、框外跟沒加的逐像素一樣,名片與提示寫 `shadow-none`(帶 `!`、帶條件也算)或 style 時拿得掉;決策卡的位置、`z-*`、`max-h-*` 有作用。
- *            AI 入口鈕的 `hidden` 與 `style`(藏起來、濾鏡、位置、間距、縮放)整顆有作用、看得到的地方點得到,`z-50` 與產品自己 CSS 的 z-index 都壓得過 z 30 的東西。
+ *          H 產品自己加的 class 與 style(原始碼段;2026-12-25):決策卡的 `max-h-*`、位置與 z 照產品寫的,標題列與按鈕都還在;
+ *            AI 入口鈕的 `hidden` 與 `style`(藏起來、濾鏡、縮放、內距)整顆有作用、看得到的地方點得到,`z-50` 與產品自己 CSS 的 z-index 都壓得過 z 30 的東西。
  *   紅: 任一條不符 → exit 1。`--selftest` 每個對照組都必須紅在它該紅的地方,少一個 = 量具沒在量它宣稱的東西 → exit 1:
  *       S:在原始碼注入未登記的值 / 在未登記的檔用已登記的值 / 拿掉一個成員 / 把 Toast 的值改到 Tooltip 之上 / 局部列塞 35 / 程式不再用某個登記值 /
  *         拖曳影像壓到 Tooltip 之下;同一個未登記值換六種非 utility 寫法注入(JSX 屬性、setProperty、cssText、樣板 CSS、簡寫、style['z-index'])、
@@ -404,35 +404,26 @@ import { AgentPanel, AgentPanelHeader, AgentConversation } from '@/design-system
 import { AgentPanelDock, AgentFabDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
-import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
 import { AgentPromptInput, AgentDecisionCard } from '@/design-system/components/AgentPanel/agent-panel'
 const Rows = () => <div><div className="sticky top-0 h-10 bg-surface" style={{ zIndex: 1 }}>需求單</div>{Array.from({ length: 60 }, (_, i) => <div key={i} className="h-10">需求 {i + 1}</div>)}</div>
-// 突變用的樣式要先編得到: focus-visible:isolate before:!absolute 
+// 突變用的樣式要先編得到: focus-visible:isolate bottom-0! z-10! 
 const Full = () => <div data-full="" className="bg-surface" style={{ position: 'fixed', inset: 0, zIndex: 46 }}>簡報模式</div>
 const Shell = ({ children }: any) => <AppShell asideOpen onAsideOpenChange={() => {}}
   aside={<AppShellAside title="ENG-1038">內容</AppShellAside>}
   agent={<AgentPanelDock defaultOpen={false}>{({ close }: any) => <AgentPanel onClose={close}><AgentPanelHeader title="對話" onClose={close} /><AgentConversation>你好</AgentConversation></AgentPanel>}</AgentPanelDock>}
 >{children}</AppShell>
 const inArea = (layer: boolean) => <Shell><div className="flex h-full flex-col"><ScrollArea data-area="" className="min-h-0 flex-1"><Rows />{layer && <Full />}</ScrollArea></div></Shell>
-// 產品自己加的 relative / max-h-*(H 段);左右兩份一樣,只差產品那個 class
-const Person = ({ own, style }: any) => <div className="p-20"><HoverCard open><HoverCardTrigger asChild><button type="button">林雅婷</button></HoverCardTrigger><HoverCardContent data-apart="" className={HOVER_CARD_SURFACE_CLASS + own} style={style}><div className="h-16 w-40">採購部</div></HoverCardContent></HoverCard></div>
-const Hint = ({ own, style }: any) => <div className="p-20"><Tooltip open><TooltipTrigger asChild><button type="button">匯出</button></TooltipTrigger><TooltipContent data-apart="" className={own} style={style}>匯出成試算表</TooltipContent></Tooltip></div>
+// 產品自己加的 max-h-* 與位置(H 段)
 const Ask = ({ own }: any) => <div style={{ height: 600, width: 400 }}><AgentPanel onClose={() => {}}><AgentPanelHeader title="發布公告" onClose={() => {}} /><AgentConversation>你好</AgentConversation>
   <div className="relative"><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} /><AgentDecisionCard data-apart="" className={own} onSubmit={() => {}} onCancel={() => {}}
     questions={[{ id: 'when', label: '什麼時候公布?', type: 'single', options: ['今天下午', '明天早上', '下週一'].map((label, i) => ({ value: 'o' + i, label, description: '寄給全公司' })) }] as any} /></div></AgentPanel></div>
 const Fab = ({ over, ...own }: any) => <div data-stage="" className="relative bg-surface" style={{ width: 400, height: 300 }}><AgentFabDock aria-label="開啟智慧代理" {...own} />{over && <div style={{ position: 'absolute', inset: 0, zIndex: 30 }} />}</div>
 const FABS: Record<string, any> = { plain: {}, 'opacity-0': { style: { opacity: 0 } }, invisible: { style: { visibility: 'hidden' } }, 'display-none': { style: { display: 'none' } }, hidden: { hidden: true }, gray: { style: { filter: 'grayscale(1)' } },
-  margin: { style: { margin: 20 } }, position: { style: { position: 'relative', left: -30 } }, move: { style: { transform: 'translateX(-40px)' } }, zoom: { style: { zoom: 1.5 } }, padding: { style: { padding: 8 } },
-  border: { style: { border: '3px solid red' } }, turn: { style: { transform: 'scale(1.4) rotate(30deg)' } } }
+  zoom: { style: { zoom: 1.5 } }, padding: { style: { padding: 8 } } }
 const CASES: Record<string, () => React.ReactNode> = {
   ...Object.fromEntries(Object.entries(FABS).map(([id, own]) => ['fab-' + id, () => <Fab {...own} />])),
   'fab-z-class': () => <Fab over className="z-50" />, 'fab-z-css': () => <><style>{'.product-fab { z-index: 50 }'}</style><Fab over className="product-fab" /></>,
-  card: () => <Person own="" />, 'card-own': () => <Person own=" relative" />,
-  hint: () => <Hint own="" />, 'hint-own': () => <Hint own="relative" />,
-  ask: () => <Ask own="" />, 'ask-own': () => <Ask own="z-10" />, 'ask-short': () => <Ask own="max-h-[200px]" />, 'ask-place': () => <Ask own="bottom-4 z-50" />,
-  'card-none': () => <Person own=" shadow-none" />, 'card-style': () => <Person own="" style={{ boxShadow: 'none' }} />, 'hint-none': () => <Hint own="shadow-none" />, 'hint-style': () => <Hint own="" style={{ boxShadow: 'none' }} />,
-  'card-force': () => <Person own=" !shadow-none" />, 'card-when': () => <Person own=" data-[state=open]:shadow-none" />, 'hint-force': () => <Hint own="shadow-none!" />, 'hint-when': () => <Hint own="data-[state]:shadow-none" />,
-  'card-blur': () => <Person own=" backdrop-blur-sm" />, 'hint-blur': () => <Hint own="backdrop-blur-sm" />,
+  'ask-short': () => <Ask own="max-h-[200px]" />, 'ask-place': () => <Ask own="bottom-4 z-50" />,
   main: () => <Shell><Rows /><Full /></Shell>,
   area: () => inArea(true),
   bar: () => inArea(false),
@@ -495,34 +486,7 @@ const LAYER_ROWS = [
     return [top === '捲軸', `最上面是「${top}」`]
   } },
 ]
-// ── H:浮層本體上產品自己加的 class(原始碼段;2026-12-25)──
-// 陰影自己一層的三處(名片、提示、決策卡):本體加 relative,陰影不能被本體裁掉 —— 外面真的有陰影,而且框外跟沒加的那一份逐像素一樣
-const around = async ({ page, d }, show) => {
-  await page.evaluate((id) => window.__show(id), show)
-  await page.waitForSelector(`[data-case="${show}"]`, { state: 'attached' })
-  await page.waitForSelector('[data-apart]')
-  await d.settle()
-  const b = await page.locator('[data-apart]').first().boundingBox()
-  const clip = { x: Math.max(0, b.x - 24), y: Math.max(0, b.y - 24), width: b.width + 48, height: b.height + 48 }
-  const box = { left: Math.floor(b.x - clip.x), top: Math.floor(b.y - clip.y), right: Math.ceil(b.x - clip.x + b.width), bottom: Math.ceil(b.y - clip.y + b.height) }
-  const lit = await page.screenshot({ clip })
-  const off = await page.addStyleTag({ content: '[data-apart], [data-apart]::before { box-shadow: none !important }' })
-  const flat = await page.screenshot({ clip })
-  await off.evaluate((el) => el.remove())
-  return { lit, box, shadow: outside(lit, flat, box) }
-}
-// 只比框外:relative 讓本體的 z 值生效,::before 改畫在半透明邊框上面,框內邊緣的像素差幾階、眼睛看不出來;陰影在框外,要一樣
-const outside = (own, plain, box) => {
-  const [p, q] = [own, plain].map((x) => PNG.sync.read(x))
-  if (p.width !== q.width || p.height !== q.height) return 255
-  let most = 0
-  for (let y = 0; y < p.height; y++) for (let x = 0; x < p.width; x++) {
-    if (x >= box.left - 1 && x <= box.right && y >= box.top - 1 && y <= box.bottom) continue
-    const k = (y * p.width + x) * 4
-    for (let c = 0; c < 3; c++) most = Math.max(most, Math.abs(p.data[k + c] - q.data[k + c]))
-  }
-  return most
-}
+// ── H:產品自己加的 class 與 style(原始碼段;2026-12-25)──
 /** 入口鈕那一角(右下 90×90)有幾個不是底色的像素、幾個有彩色 */
 const fabInk = async ({ page, d }, show) => {
   await page.evaluate((id) => window.__show(id), show)
@@ -551,34 +515,17 @@ const FAB_ROWS = [
     return [own.color === 0 && own.ink > 300, `彩色像素 ${own.color}(沒加的 ${plain.color}),有東西的 ${own.ink}`]
   } },
   // 看得見的那塊與按鈕一起動:兩個框同一處(padding 是那塊往內縮),看得到的地方點得到
-  ...[['margin', 'margin', 40, 0], ['position', 'position 與 left', 40, 0], ['move', 'transform', 40, 0], ['zoom', 'zoom', 60, 0], ['padding', 'padding', 40, 8]].map(([id, name, size, inset]) => ({
+  ...[['zoom', 'zoom', 60, 0], ['padding', 'padding', 40, 8]].map(([id, name, size, inset]) => ({
     id: `H-fab-${id}`, group: 'own', show: `fab-${id}`, what: `AI 入口鈕給 style ${name}:看得見的那塊跟按鈕一起動,點得到`, run: async ({ page, d }) => {
       await d.settle()
       const m = await page.evaluate(() => {
         const box = (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height] }
-        const b = document.querySelector('[data-stage] button'), f = document.querySelector('[data-agent-fab-face]'), [x, y, w, h] = box(f)
+        const b = document.querySelector('[data-stage] button'), f = b.querySelector('span'), [x, y, w, h] = box(f)
         return { button: box(b), face: [x, y, w, h], hit: b.contains(document.elementFromPoint(x + w / 2, y + h / 2)) }
       })
       const want = [m.button[0] + inset, m.button[1] + inset, size - 2 * inset, size - 2 * inset]
       return [m.hit && Math.abs(m.button[2] - size) < 0.6 && want.every((v, i) => Math.abs(v - m.face[i]) < 0.6), JSON.stringify(m)]
     } })),
-  { id: 'H-fab-border', group: 'own', show: 'fab-border', what: 'AI 入口鈕給 style border:邊框那一圈按得到', run: async ({ page, d }) => {
-    await d.settle()
-    const hit = await page.evaluate(() => { const b = document.querySelector('[data-stage] button'), f = document.querySelector('[data-agent-fab-face]').parentElement.parentElement, r = f.getBoundingClientRect(), y = r.y + r.height / 2, x = r.x + r.width / 2; return [[r.x + 1.5, y], [r.right - 1.5, y], [x, r.y + 1.5], [x, r.bottom - 1.5]].map(([px, py]) => b.contains(document.elementFromPoint(px, py))) })
-    return [hit.every(Boolean), `左右上下 ${hit.map((h) => (h ? '按得到' : '按不到')).join('、')}`]
-  } },
-  { id: 'H-fab-turn', group: 'own', show: 'fab-turn', what: 'AI 入口鈕給 style 放大加旋轉:跟不分層直接畫的一樣清楚', run: async ({ page, d }) => {
-    await page.mouse.move(0, 0)
-    await d.settle()
-    const clip = await page.locator('[data-stage]').boundingBox(), own = await page.screenshot({ clip })
-    const flat = await page.addStyleTag({ content: ':has(> [data-agent-fab-face]) { will-change: auto !important }' })
-    const plain = await page.screenshot({ clip })
-    await flat.evaluate((e) => e.remove())
-    const [a, b] = [own, plain].map((x) => PNG.sync.read(x))
-    let off = 0
-    for (let k = 0; k < a.data.length; k += 4) if ([0, 1, 2].some((c) => Math.abs(a.data[k + c] - b.data[k + c]) > 8)) off++
-    return [off === 0, `不同的像素 ${off}`]
-  } },
   ...[['z-class', 'z-50'], ['z-css', '產品自己 CSS 的 z-index: 50']].map(([id, name]) => ({
     id: `H-fab-${id}`, group: 'own', show: `fab-${id}`, what: `AI 入口鈕給 ${name}:在 z 30 的東西上面`, run: async ({ page, d }) => {
       await d.settle()
@@ -588,34 +535,12 @@ const FAB_ROWS = [
 ]
 const FAB_FILE = 'components/AgentPanel/agent-panel-fab.tsx'
 const FAB_MUTANTS = [
-  { id: 'fab-face-ignores-style', what: '產品的 style 只給透明的按鈕(改動前)', red: ['H-fab-opacity-0', 'H-fab-invisible', 'H-fab-display-none', 'H-fab-gray', 'H-fab-margin', 'H-fab-position', 'H-fab-move', 'H-fab-zoom', 'H-fab-padding'], apply: (s) => replaceOnce(replaceOnce(s, /\.\.\.styleWhere\(buttonProps\.style, \(key\) => !key\.startsWith\('outline'\) && !isBorderLine\(key\)\), /, ''), /style=\{styleWhere\(buttonProps\.style, \(key\) => isButtonStyle\(key\) \|\| isBorderLine\(key\)\)\}/, 'style={buttonProps.style}') },
-  { id: 'fab-face-ignores-hidden', what: 'hidden 只給透明的按鈕(改動前)', red: ['H-fab-hidden'], apply: (s) => replaceOnce(s, /<span\n\s*hidden=\{buttonProps\.hidden\}/, '<span') },
-  { id: 'fab-border-inside', what: '邊框線畫在外框上,按鈕只鋪滿內側', red: ['H-fab-border'], apply: (s) => replaceOnce(s, / && !isBorderLine\(key\)\)/, ')') },
-  { id: 'fab-turn-own-layer', what: '放大旋轉時看得見的那塊仍自己一層', red: ['H-fab-turn'], apply: (s) => replaceOnce(s, /!REDRAW_STYLE_KEYS\.some\([^\n]*? && 'will-change/, "'will-change") },
-  { id: 'fab-z-class-inside', what: 'z-* 只掛在裡面的殼', red: ['H-fab-z-class', 'H-fab-z-css'], apply: (s) => replaceOnce(replaceOnce(s, /, zClassesOf\(className\)\)\}>/, ')}>'), /layer\.style\.zIndex = productZ/, 'void productZ') },
-  { id: 'fab-z-css-inside', what: '產品自己 CSS 的 z-index 只管到裡面的殼(改動前)', red: ['H-fab-z-css'], apply: (s) => replaceOnce(s, /layer\.style\.zIndex = productZ/, 'void productZ') },
+  { id: 'fab-drops-style', what: '入口鈕不收產品的 style', red: ['H-fab-opacity-0', 'H-fab-invisible', 'H-fab-display-none', 'H-fab-gray', 'H-fab-zoom', 'H-fab-padding'], apply: (s) => replaceOnce(s, /style=\{\{ \.\.\.buttonProps\.style, width/, 'style={{ width') },
+  { id: 'fab-drops-hidden', what: '入口鈕不收產品的 hidden', red: ['H-fab-hidden'], apply: (s) => replaceOnce(s, /\{\.\.\.buttonProps\}\n/, '{...buttonProps} hidden={false}\n') },
+  { id: 'fab-z-trapped', what: '入口鈕外面的裁切框自成疊放層', red: ['H-fab-z-class', 'H-fab-z-css'], apply: (s) => replaceOnce(s, /pointer-events-none absolute inset-0 overflow-clip/, 'pointer-events-none absolute inset-0 isolate overflow-clip') },
 ].map((m) => ({ ...m, file: FAB_FILE }))
 const OWN_ROWS = [
   ...FAB_ROWS,
-  ...[['card', '名片'], ['hint', '提示'], ['ask', '決策卡']].map(([show, name]) => ({
-    id: `H-${show}`, group: 'own', show: `${show}-own`, what: `${name}加 ${show === 'ask' ? 'z-10' : 'relative'}:停穩後陰影還在,樣子跟沒加的一樣`,
-    run: async (ctx) => {
-      const own = await around(ctx, `${show}-own`), plain = await around(ctx, show)
-      if (!plain.shadow) throw new InstrumentError(`沒加 class 的${name}也沒有陰影,比不出來`)
-      const off = outside(own.lit, plain.lit, plain.box)
-      return [own.shadow === plain.shadow && off === 0, `框外的陰影最深 ${own.shadow} / 255(沒加的 ${plain.shadow}),兩份框外最多差 ${off}`]
-    },
-  })),
-  ...[['card', '名片'], ['hint', '提示']].flatMap(([show, name]) => [
-    ...[['none', 'shadow-none'], ['force', '帶 ! 的 shadow-none'], ['when', '帶條件的 shadow-none'], ['style', 'style 的 boxShadow none']].map(([way, text]) => ({ id: `H-${show}-${way}`, group: 'own', show: `${show}-${way}`, what: `${name}寫 ${text}:陰影拿得掉`, run: async (ctx) => {
-      const { shadow } = await around(ctx, `${show}-${way}`)
-      return [shadow === 0, `框外的陰影最深 ${shadow} / 255`]
-    } })),
-    { id: `H-${show}-blur`, group: 'own', show: `${show}-blur`, what: `${name}加 backdrop-blur-sm:陰影還在`, run: async (ctx) => {
-      const own = await around(ctx, `${show}-blur`), plain = await around(ctx, show)
-      return [own.shadow === plain.shadow && plain.shadow > 0, `框外的陰影最深 ${own.shadow} / 255(沒加的 ${plain.shadow})`]
-    } },
-  ]),
   { id: 'H-ask-place', group: 'own', show: 'ask-place', what: '決策卡自己的 bottom-4、z-50 有作用:離輸入區底 16,蓋在 z 30 的東西上面', run: async ({ page, d }) => {
     await d.settle()
     const m = await page.evaluate(() => {
@@ -636,15 +561,8 @@ const OWN_ROWS = [
 ]
 const OWN_MUTANTS = [
   ...FAB_MUTANTS,
-  ...[['H-card', '名片', 'components/HoverCard/hover-card.tsx', /rounded-lg elevation-200-apart'/, "rounded-lg elevation-200-apart before:!absolute'"],
-    ['H-hint', '提示', 'components/Tooltip/tooltip.tsx', /break-words elevation-200-apart"/, 'break-words elevation-200-apart before:!absolute"']].map(([row, name, file, from, to]) => (
-    { id: `shadow-by-body-${row.slice(2)}`, what: `${name}的陰影那一層以本體為準(改動前的 absolute)`, file, red: [row], apply: (s) => replaceOnce(s, from, to) })),
-  { id: 'ask-frame-apart', what: '決策卡有自己的 class 時陰影仍不畫回本體', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask'], apply: (s) => replaceOnce(s, /<div className="contents">\{card\}/, '<div data-shadow-apart="" className="contents">{card}') },
-  { id: 'ask-frame-stays', what: '決策卡有自己的 class 時外框仍佔位(改動前)', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask-place'], apply: (s) => replaceOnce(s, /const custom = .*\n/, 'const custom = false\n') },
+  { id: 'ask-place-fixed', what: '決策卡的位置與 z 產品改不動', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask-place'], apply: (s) => replaceOnce(s, /absolute inset-x-0 bottom-0 z-10 flex flex-col/, 'absolute inset-x-0 bottom-0! z-10! flex flex-col') },
   { id: 'limit-over-own', what: '高度上限蓋掉產品自己的', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-short'], apply: (s) => replaceOnce(s, /maxHeight === 'none' \? limit : .*\n/, 'limit\n') },
-  { id: 'shadow-not-a-shadow', what: 'tailwind-merge 不認得自己一層的陰影(改動前)', file: 'lib/utils.ts', red: ['H-card-none', 'H-hint-none'], apply: (s) => replaceOnce(s, /'shadow': \['elevation-200-apart'\],/, '') },
-  { id: 'shadow-never-own', what: '本體變成定位基準、或 style 換陰影時不畫回本體(改動前)', file: 'lib/overlay-own-shadow.ts', red: ['H-card-force', 'H-card-when', 'H-card-style', 'H-card-blur', 'H-hint-force', 'H-hint-when', 'H-hint-style', 'H-hint-blur'], apply: (s) => replaceOnce(s, /return rebased \?/, 'return false && rebased ?') },
-  { id: 'shadow-only-plain', what: '帶 ! 或帶條件的 shadow-none 認不出來', file: 'lib/overlay-own-shadow.ts', red: ['H-card-force', 'H-card-when', 'H-hint-force', 'H-hint-when'], apply: (s) => replaceOnce(s, /UNMERGED_SHADOW_CLASS\.test\(className \?\? ''\) \|\| /, '') },
 ].map((m) => ({ ...m, group: 'own' }))
 const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /rounded-\[inherit\] focus-visible/
 const LAYER_MUTANTS = [

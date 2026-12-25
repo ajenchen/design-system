@@ -75,7 +75,7 @@ export const VisualVariants: Story = {
     <ExampleStack>
       <ExampleSection
         title="跟隨主題的名片"
-        description={<><code>HOVER_CARD_SURFACE_CLASS</code> 提供 bg-surface-raised、text-foreground、border、rounded-lg 與 elevation-200-apart。ProfileCard 自帶寬度和內距。觸發點是頭像時，把 ProfileCard 傳給 Avatar 的 <code>hoverCard</code>，不必自己組外框。</>}
+        description={<><code>HOVER_CARD_SURFACE_CLASS</code> 提供 bg-surface-raised、text-foreground、border、rounded-lg 與 elevation-200。ProfileCard 自帶寬度和內距。觸發點是頭像時，把 ProfileCard 傳給 Avatar 的 <code>hoverCard</code>，不必自己組外框。</>}
       >
         <div className="flex items-center gap-6">
           <p className="text-body">
