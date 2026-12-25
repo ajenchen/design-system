@@ -17,6 +17,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table-known-defects.spec.md#六之二之零、單一 「改成一個捲動盒 + 兩條代理捲軸之後要自己補」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「列首把手、拖曳中的影子、兩條捲軸的交會方塊」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「外面的頁面不動,往回滾表格馬上動」
+ * @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「取消之後才放開滑鼠的那一下也不算點擊(例:拖欄取消不會把表排序)」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「**黏在捲動區邊上的東西蓋住的那幾條也算看不到**」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**同一個理由適用於每一個「量出來、寫回 CSS 長度」的地方**」
  * @gate-contract
@@ -84,6 +85,7 @@
  *     B15 焦點在捲動區停點,捲到底、頂、最右、最左之後再按同方向的鍵(方向鍵、PageUp / PageDown、空白鍵、Home / End 共 10 種),頁面接著捲;還沒到邊緣時只捲表格、一下 40px。
  *         修前(2026-12-24):到了邊緣按鍵還是被表格攔下,頁面不動(beta.167 會動)
  *   `--only=proxy` 只跑這一段。
+ *   C1 / C2 拖欄按 Esc 取消,隔 200ms 才在表頭上放開:表不得被排序;之後真的點一下照樣排序。修前(0.1.0-beta.167 也是):過了 20ms 才放開就被算成點表頭。對照組 = 放開前清掉「剛拖過」的旗標
  *
  * `--selftest`:不改產品,在頁面注入兩種破法,各自必須讓對應斷言變紅(儀器先證明它會紅,M32):
  *   (1) 把表頭內層的裁切拿掉(`overflow-x: visible`)→ overlay lane 的 H1 必紅;
@@ -1334,6 +1336,26 @@ async function runProxyLane(page, name, { touch = false } = {}) {
   check(`B8 ${lane}:點一下唯讀格之後 ↓ 捲得動整張表`, after.y > 0, `位移 ${after.y}px`)
 }
 
+/** C1 / C2:拖欄按 Esc 取消、隔一下才在表頭上放開,那一下不算點表頭;之後真的點一下照樣排序。對照組 = 放開之前把「剛拖過」的旗標清掉 */
+async function runColumnCancelLane(page) {
+  if (!(await open(page, 'roadmap-all-in-one'))) return
+  const head = await page.evaluate(() => { const r = [...document.querySelectorAll('[data-datatable-header-panel="center"] [role="columnheader"]')].find((n) => n.getBoundingClientRect().left > 300)?.querySelector('[role="button"]')?.getBoundingClientRect(); return r && r.width > 60 && { x: r.left + 8, y: r.top + r.height / 2 } })
+  const sorted = () => page.evaluate(() => [...document.querySelectorAll('[role="columnheader"]')].map((n) => n.getAttribute('aria-sort')).filter((v) => v && v !== 'none').join() || '沒排序')
+  const before = await sorted()
+  if (!head || before !== '沒排序') { instrument('C1', `要一張還沒排序、欄寬夠拖的表:${JSON.stringify(head)} / ${before}`); return }
+  await page.mouse.move(head.x, head.y); await page.mouse.down(); await page.mouse.move(head.x + 40, head.y + 2, { steps: 8 })
+  if (!(await page.waitForSelector('[data-drag-overlay-portal] > *', { state: 'attached', timeout: 3000 }).catch(() => null))) { instrument('C1', '欄沒有拖起來'); await page.mouse.up(); return }
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(200) // 固定等待:拖曳套件自己只擋取消後 50ms 內的 click,量的就是過了那段時間才放開
+  if (SELFTEST) await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), head)
+  await page.mouse.up(); await settle(page)
+  const after = await sorted()
+  check('C1:拖欄按 Esc 取消之後才放開,不算點表頭', after === before, `${before} → ${after}`)
+  if (SELFTEST) return
+  await page.mouse.click(head.x, head.y); await settle(page)
+  check('C2:之後點一下表頭照樣排序', (await sorted()) === 'ascending', `${after} → ${await sorted()}`)
+}
+
 let overlay, classic, coarse
 try {
   overlay = await launchBrowserOrSkip({}, { cleanup: () => server.stop() })
@@ -1354,7 +1376,7 @@ try {
   // 對照組的表頭破法只注入 overlay lane(證明儀器會紅一次就夠;classic lane 的對照由 7777b61c 建置實測:column-resize 也紅)
   await runProxyLane(c.page, 'classic')
   if (!SELFTEST && !ONLY_PROXY) await runSyncLane(c.context, c.page, { name: 'classic' })
-  if (!ONLY_PROXY) await runTransformLane(c.page)
+  if (!ONLY_PROXY) { await runTransformLane(c.page); await runColumnCancelLane(c.page) }
 } finally {
   await overlay?.close().catch(() => {})
   await classic?.close().catch(() => {})

@@ -2805,6 +2805,8 @@ function DataTableInner<TData extends RowData>(
   // 播報拿的「之前」就是交給 `nextSorting` 的同一個值(不另外推)。
   // 修前走 TanStack 內建 `getToggleSortingHandler`:一般點擊多重排序的最後一欄不清掉其他欄、數字 / 人員欄第一下是降冪(見 sort-cycle.ts 檔頭)。
   const [sortAnnouncement, setSortAnnouncement] = React.useState('')
+  // 拖過欄之後(放下,或按 Esc 取消後才放開)的那一下 click 不算點表頭;旗標由下一次按下清掉、不靠計時器,鍵盤合成的 click(detail 0)放行
+  const columnDraggedRef = React.useRef(false)
   const applyHeaderSorting = React.useCallback((columnId: string, action: SortAction) => {
     const previous = table.store.state.sorting ?? []
     const next = nextSorting(previous, columnId, action)
@@ -6150,9 +6152,9 @@ function DataTableInner<TData extends RowData>(
         <div
           role={canSort ? 'button' : undefined}
           tabIndex={canSort ? 0 : undefined}
-          onClick={canSort ? (e) => activateSort(e.shiftKey) : undefined}
+          onClick={canSort ? (e) => { if (!columnDraggedRef.current || e.detail === 0) activateSort(e.shiftKey) } : undefined}
           // Shift+點擊之後不畫焦點框(3f G-16;理由在 `lib/pointer-focus-guard.ts` 檔頭)
-          onPointerDown={canSort ? pointerFocusGuard.onPointerDown : undefined}
+          onPointerDown={canSort ? (e) => { columnDraggedRef.current = false; pointerFocusGuard.onPointerDown(e) } : undefined}
           onFocus={canSort ? pointerFocusGuard.onFocus : undefined}
           onBlur={canSort ? pointerFocusGuard.onBlur : undefined}
           // 鍵盤等價(WCAG 2.1.1「Shift+點擊做得到的,鍵盤也要做得到」;data-table.spec.md 鍵盤段):Enter / Space = 點擊、Shift+Enter / Shift+Space = Shift+點擊。
@@ -8099,6 +8101,7 @@ function DataTableInner<TData extends RowData>(
     const stillMarked = keep[0]?.dataset.rowIndex
     hoveredRowIdRef.current = stillMarked != null ? rowsRef.current[Number(stillMarked)]?.id ?? null : null
     if (type === 'column') {
+      columnDraggedRef.current = true
       // Column drag:snapshot header cell visual,strip transform/inline-styles
       const colId = e.active.data?.current?.columnId ?? id
       setActiveDragColId(colId)
