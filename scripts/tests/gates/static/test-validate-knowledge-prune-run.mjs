@@ -696,7 +696,7 @@ try {
     commitMsg('主旨寫「修正:」也算', fixed, '修正:選中又停用看得出來\n', 1, ['沒有「同類元件:」那一段'])
     commitMsg('只列自己改的檔', fixed, withRows(OWN), 1, ['都是這次自己改的檔'])
     commitMsg('引的原文不在那一行(寫「有停用樣式」其實沒有)', fixed, withRows(ROW.replace('off:fg', 'off:bg')), 1, ['tabs.tsx:2 那一行不是'])
-    commitMsg('行號超出檔尾', fixed, withRows(ROW.replace(':2「', ':99「')), 1, ['tabs.tsx:99 那一行不是'])
+    commitMsg('行號超出檔尾', fixed, withRows(ROW.replace(':2「', ':99「')), 1, ['tabs.tsx:99 那一行不是']) // @cite-fixture
     commitMsg('沒寫 檔:行', fixed, withRows('- Tabs — 選中又停用 — 沒有同樣的錯 — 看過了'), 1, ['沒有寫 檔:行'])
     commitMsg('一列對、一列錯', fixed, withRows(ROW, ROW.replace(':2「', ':1「')), 1, ['tabs.tsx:1 那一行不是'])
     commitMsg('列了別的元件、引得出原文', fixed, withRows(ROW), 0)
@@ -707,7 +707,7 @@ try {
     commitMsg('改 hook 也算', { [HOOK]: 'export const useFit = 2\n' }, 'fix(fit): 量得到\n', 1, ['沒有「同類元件:」那一段'])
     commitMsg('改 token 樣式也算', { [TOKEN]: ':root { --a: 2px }\n' }, 'fix(token): 大一號\n', 1, ['沒有「同類元件:」那一段'])
     // 最可疑的由檢查點名。was 裡:Textarea 與 LinkInput 寫 whitespace-pre-wrap 的那行都有 break-words、InlineEdit 沒有;Menu 自己也有一份 clampClass
-    const WRAP = { [CHIP]: "// 籤\nconst chip = 'on:bg break-words'\n" }, asInline = (state) => `- InlineEdit — 長網址 — ${state} — inline-edit.tsx:1「whitespace-pre-wrap」`
+    const WRAP = { [CHIP]: "// 籤\nconst chip = 'on:bg break-words'\n" }, asInline = (state) => `- InlineEdit — 長網址 — ${state} — inline-edit.tsx:1「whitespace-pre-wrap」` // @cite-fixture
     commitMsg('沒寫那一段,連點名的一起印', WRAP, `${FIX}\n`, 1, ['沒有「同類元件:」那一段', 'components/InlineEdit/inline-edit.tsx:1 寫了 whitespace-pre-wrap 卻沒有這次加的 break-words(全庫 3 行有 2 行兩個一起寫)'])
     commitMsg('只列了好的,漏了點名的', WRAP, withRows(ROW), 1, ['這 1 個檔很可能有同樣的錯', 'inline-edit.tsx:1 寫了 whitespace-pre-wrap'])
     commitMsg('寫「沒有同類」也要列點名的', WRAP, withRows('- 沒有同類 — 搜 break-words 都有'), 1, ['inline-edit.tsx:1 寫了 whitespace-pre-wrap'])
