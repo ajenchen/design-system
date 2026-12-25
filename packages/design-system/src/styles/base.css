@@ -46,6 +46,11 @@
   :root {
     --removed-body-scroll-bar-size: 0px;
   }
+  /* 一般 modal 開著、而整頁由 `html` 自己捲時,連它一起鎖(lib/modal-scroll-lock.tsx 掛標記;規則住 `components/Dialog/dialog.spec.md`「效能」)。
+     `!important`:使用端把 overflow 寫在 `html` 的行內樣式時也要鎖得住,同 react-remove-scroll-bar 鎖 body 的寫法 */
+  html[data-modal-scroll-lock] {
+    overflow: hidden !important;
+  }
 
   /* modal 開著時擋外部指標的是遮罩本身,不是整頁(2026-12-16,BL-481;規則 `tokens/elevation/elevation.spec.md`「疊放順序」
      「畫在遮罩上面的就能操作」,實作與世界級出處 `lib/overlay-modal-mask.ts`)。Radix modal 開著時把 body 設成 `pointer-events: none`
