@@ -3076,11 +3076,20 @@ function DataTableInner<TData extends RowData>(
   const [centerScrollable, setCenterScrollable] = useMeasuredState<boolean>(true)
   // 橫向單一寫入口(applyScrollX,宣告在下方三區那一段)的參照:量測這支是穩定的 callback,透過 ref 呼叫,不必把它掛進依賴
   const applyScrollXRef = React.useRef<(raw: number) => void>(() => {})
+  const wasHiddenRef = React.useRef(false)
   const measureScrollbarGutters = React.useCallback(() => {
     const body = centerBodyRef.current
     // 整張表藏起來(分頁籤 / 收合區塊切走、產品設 display:none):寬量到 0 不是真的 0。照著量會把最大橫捲量變成 0、橫向位置夾回最左邊,
     // 再打開就回不去;各欄寬與直向捲軸也會白算兩輪。留著藏之前的值,再出現時寬變回來,下面的觀察者會重量(2026-12-24)
-    if (!body || body.clientWidth === 0) return
+    if (!body) return
+    if (body.clientWidth === 0) { wasHiddenRef.current = true; return }
+    if (wasHiddenRef.current) {
+      wasHiddenRef.current = false
+      // 藏著時捲動位置也讀到 0:剛捲完就藏起來,虛擬化器在藏著的時候才讀那一次「停在哪」,記成停在最上面 → 再打開掛的是最上面那幾列,
+      // 看得到的那一段停在灰色佔位。瀏覽器還原位置不送捲動事件,對不上就補發一次,當場換成內容(同切密度那一段)
+      const known = virtualizerRef.current?.scrollOffset
+      if (known != null && Math.abs(known - body.scrollTop) > 1) body.dispatchEvent(new Event('scroll'))
+    }
     const centerHeader = centerHeaderRef.current
     const headerGroup = centerHeader?.parentElement ?? null
     const empty = isEmptyRef.current

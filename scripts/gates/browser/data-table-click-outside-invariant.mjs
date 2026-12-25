@@ -2,6 +2,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式 「Shift+點 = 從起點延伸區間(藍框留在起點)」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#六、Selection × filter / sort 互動 「filter 套用 → filtered-out 的 selected rows 預設清掉」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「**格子內容自己改高**(格子裡展開明細、圖片晚載入、多行輸入框打字)也不經 render」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「剛捲完就藏起來也一樣:再出現時照當下的位置畫列」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#六、Selection × filter / sort 互動 「收合父列、換頁也會讓列離開畫面,但那不是篩選,選取照留」
 /**
  * @gate-contract
@@ -50,6 +51,7 @@
  *   H-font-once              「字型載完」的通知比換好的排版先到(同一個影格裡列長高、接著發通知)→ 每張表只重量一次、三區等高
  *   P-hide-keeps-x           橫捲 200、直捲 100 → 藏起來 → 打開 → 橫向還在 200,橫向捲軸也在 200
  *   P-hide-keeps-y           同上 → 藏著時列高總和不變、直向還在 100
+ *   P-hide-mid-scroll        剛捲 1200 就藏起來(還沒判定停住)→ 打開 → 看得到的每一段都是內容,沒有停在灰色佔位
  *   E-url-tab-commits        網址格(原本有網址)按鉛筆進編輯 → 打新網址 → Tab → 存進去的是新網址
  *   C-text-tab-commits       [對照] 同一張表的文字格照樣做 → 存進去(修前就對;證明量具看得到「存了」)
  *   (K)(F)(Q)的列與突變在檔尾 SOURCE_ROWS / SOURCE_MUTANTS(共用跑法 lib/ds-source-rows.mjs)
@@ -64,6 +66,7 @@
  *   「字型載完」量過之後不等寫回畫面(2026-12-24 的寫法)→ H-font-once
  *   藏著時照樣量寬、把橫向夾回最左邊(2026-12-14 → 12-24 的寫法)→ P-hide-keeps-x
  *   藏著時把每一列量成 0 高 → P-hide-keeps-y
+ *   再打開時不對捲動位置(2026-12-25 前的寫法)→ P-hide-mid-scroll
  *   網址格不回報正在打的字(修前的寫法)→ E-url-tab-commits
  *   點外清除回到「按在任何一張表的外框裡都不是外面」(修前的寫法)→ T-a-range-click-b / T-b-range-click-a / T-inner-range-click-outer
  *   Shift+點格不擋瀏覽器的延伸選字(修前的寫法)→ X-shift-click-no-text
@@ -187,6 +190,13 @@ const MUTANTS = [
     file: DATA_TABLE,
     expectRed: ['P-hide-keeps-y'],
     apply: (src) => replaceOnce(src, /if \(size > 0 \|\| \(instance\.scrollElement\?\.clientWidth \?\? 0\) > 0\) return size/, 'return size'),
+  },
+  {
+    id: 'shown-keeps-hidden-offset',
+    what: '再打開時不對捲動位置:虛擬捲動還以為停在最上面(2026-12-25 前的寫法)',
+    file: DATA_TABLE,
+    expectRed: ['P-hide-mid-scroll'],
+    apply: (src) => replaceOnce(src, /if \(known != null && Math\.abs\(known - body\.scrollTop\) > 1\) body\.dispatchEvent\(new Event\('scroll'\)\)/, ''),
   },
   {
     id: 'url-no-draft',
@@ -724,6 +734,29 @@ async function runChecks(page, label) {
     check('P-hide-keeps-x', 'contract', '橫捲到一半 → 藏起來 → 打開 → 橫向與橫向捲軸都在原處', after.x === before.x && after.proxyX === before.proxyX, { before, after })
     // 藏著時的總高也要看:列被量成 0 高時,打開後往下推多少看當時量過哪些列,有的表剛好補回原位
     check('P-hide-keeps-y', 'contract', '直捲到一半 → 藏起來(列高總和不變)→ 打開 → 直向在原處', after.y === before.y && hidden.rows === before.rows && parseFloat(before.rows) > 0, { before, hidden, after })
+  }
+
+  // 剛捲完就藏起來:停住的判定要等 150ms,到的時候表已經藏著、捲動位置讀到 0
+  await fresh()
+  {
+    await page.evaluate(() => new Promise((done) => {
+      document.querySelector('[data-sheet="far"] [data-datatable-hscroll]').scrollTop = 1200
+      requestAnimationFrame(() => requestAnimationFrame(() => { window.__hideFar(true); done() }))
+    }))
+    await page.waitForTimeout(400) // 固定等待:停住的判定(150ms 的計時器加一個畫面更新)要在藏著的時候跑完
+    if ((await page.evaluate(() => document.querySelector('[data-sheet="far"]').offsetWidth)) !== 0) throw new InstrumentError('租金表沒有藏起來')
+    await page.evaluate(() => window.__hideFar(false))
+    await d.settle()
+    const seen = await page.evaluate(() => {
+      const box = document.querySelector('[data-sheet="far"] [data-datatable-hscroll]')
+      const top = box.querySelector('.dtHeaderRowGroup').getBoundingClientRect().bottom, bottom = box.getBoundingClientRect().bottom
+      const rows = [...box.querySelectorAll('[data-datatable-panel="center"] [data-row-index]')].map((row) => row.getBoundingClientRect())
+      let blank = 0
+      for (let y = top + 2; y < bottom - 2; y += 4) if (!rows.some((b) => y >= b.top - 1 && y <= b.bottom + 1)) blank += 4
+      return { y: Math.round(box.scrollTop), visible: Math.round(bottom - top), blank }
+    })
+    if (seen.y < 600 || seen.visible < 100) throw new InstrumentError(`租金表沒有捲下去、或看不到列:${JSON.stringify(seen)}`)
+    check('P-hide-mid-scroll', 'contract', '剛捲完就藏起來 → 打開 → 看得到的每一段都是內容', seen.blank === 0, seen)
   }
 
   // ── (E)打字的格按 Tab 離開 = 存檔 ──
