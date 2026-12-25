@@ -440,7 +440,8 @@ if (SELFTEST && !problems.length) {
   // 每一格紅 = 等滿提示的上限才判得出來,所以對照組不重跑整份:(e) 只跑浮層標題與欄位那一則,(f) 加唯讀的表格(t_string 在那裡)
   const INLINE_CASES = ['input-view', 'select-view', 'date-view', 'plain-in-block', 'plain-in-truncated', 't_string']
   for (const [name, css, isRed, pages] of [
-    ['tooltip 藏掉', '[data-radix-popper-content-wrapper]{display:none!important}', (rows) => rows.every((r) => (r.expect ? !r.ok : r.ok)), TOOLTIP_PAGES.slice(0, 1)],
+    ['tooltip 藏掉', '[data-radix-popper-content-wrapper]{display:none!important}', // 只准一個提示的那幾格要紅在「該出的沒出」:留在頁面上的舊提示也會讓它紅,那樣就算「看不看得見」判錯了也照樣紅(BL-943)
+      (rows) => rows.some((r) => r.kind === 'one-tooltip') && rows.every((r) => (r.kind === 'one-tooltip' ? r.reason === false : r.expect ? !r.ok : r.ok)), TOOLTIP_PAGES.slice(0, 1)],
     ['截斷字打回純行內', '.truncate.inline-block{display:inline!important}', (rows) => INLINE_CASES.every((c) => rows.some((r) => r.case === c && !r.ok)) && rows.every((r) => r.expect || r.ok), TOOLTIP_PAGES.slice(0, 2)],
   ]) {
     const run = await runTooltip(page, sv, css, pages)

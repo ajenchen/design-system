@@ -187,4 +187,44 @@ try {
 } finally {
   rmSync(docsCwd, { recursive: true, force: true })
 }
-console.log('✓ 跨頁連結能偵測更名、隱藏與移除;兩種連結都只接受可見範例的顯示名;文件頁會從側欄消失時指名第一則')
+// 說明文字的 Markdown 連結、內部頁的連結、沒有文件頁的說明、範例改名對照表:每一種先放一個弄壞的,要指名來源;改對就放行(BL-973)。
+const textCwd = mkdtempSync(join(tmpdir(), 'story-text-'))
+const textDir = join(textCwd, 'packages/design-system/src/components/Order')
+const orderStories = `export default { title: 'Design System/Components/Order/展示', tags: ['autodocs'] }
+export const Save = { name: '儲存變更' }
+export const Snapshot = { name: '開啟快照', tags: ['test-only'] }
+`
+const orderPage = 'design-system-components-order-展示'
+function guide({ target = 'save', kind = 'story', docs = '', tags = '', name = '儲存變更', story = '' } = {}) {
+  return `import { StoryLink } from './examples'
+export default { title: 'Design System/Internal/Guide', tags: [${tags}], parameters: { ${docs} } }
+export const Rule = { ${story} render: () => <p>{'看 [訂單範例](?path=/${kind}/${orderPage}--${target}) 的寫法'}<StoryLink kind="Design System/Components/Order/展示" name="${name}" /></p> }`
+}
+function checkText(page, moved, diagnostic) {
+  writeFileSync(join(textDir, 'guide.stories.tsx'), page)
+  writeFileSync(join(textCwd, 'packages/design-system/ds-story-moves.json'), JSON.stringify({ releases: { '1.0.0': { 'components/Order/order.stories.tsx#Old': `components/Order/order.stories.tsx#${moved}` } } }))
+  const { status, stdout, stderr } = spawnSync(process.execPath, ['--', gate, '--check'], { cwd: textCwd, encoding: 'utf8' })
+  assert.equal(status, diagnostic ? 1 : 0, stderr + stdout)
+  assert.ok(stdout.includes(`斷鏈: ${diagnostic ? 1 : 0}\n`), stdout)
+  if (diagnostic) assert.match(stdout, diagnostic)
+}
+try {
+  mkdirSync(textDir, { recursive: true })
+  writeFileSync(join(textDir, 'order.stories.tsx'), orderStories)
+  const description = "docs: { description: { component: '訂單的規則' } }"
+  checkText(guide(), 'Save')
+  checkText(guide({ kind: 'docs', target: 'docs' }), 'Save')
+  checkText(guide({ target: 'snapshot' }), 'Save', /guide\.stories\.tsx:3 .*--snapshot 讀者看不到/)
+  checkText(guide({ target: 'saved' }), 'Save', /guide\.stories\.tsx:3 .*--saved 找不到/)
+  // 內部頁(!dev)連到測試範例
+  checkText(guide({ tags: "'!dev'", name: '開啟快照' }), 'Save', /guide\.stories\.tsx:3 .*讀者看不到/)
+  // 測試範例自己可以連
+  checkText(guide({ name: '開啟快照', target: 'snapshot', story: "tags: ['test-only']," }), 'Save')
+  checkText(guide({ docs: description }), 'Save', /guide\.stories\.tsx:2  整頁 的 parameters\.docs\.description 沒有人看得到/)
+  checkText(guide({ docs: description, tags: "'autodocs'" }), 'Save')
+  checkText(guide({ story: `parameters: { ${description.replace('component', 'story')} },` }), 'Save', /guide\.stories\.tsx:3  Rule 的 parameters/)
+  checkText(guide(), 'Snapshot', /ds-story-moves\.json 1\.0\.0 .*#Old  新名 .*#Snapshot 只供測試/)
+} finally {
+  rmSync(textCwd, { recursive: true, force: true })
+}
+console.log('✓ 跨頁連結能偵測更名、隱藏與移除;兩種連結都只接受可見範例的顯示名;文件頁會從側欄消失時指名第一則;說明文字的連結、內部頁、沒有文件頁的說明、改名對照表都查')

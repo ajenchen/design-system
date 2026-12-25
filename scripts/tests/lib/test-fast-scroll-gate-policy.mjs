@@ -775,6 +775,16 @@ const CB = {
     if (want(r)) console.log(`✓ 行為:${name}`)
     else { console.log(`✗ 行為:${name} —— ${why}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-6).map((l) => '   ' + l).join('\n')}`); fail++ }
   }
+  // ── 呈現幀零空白:判最差一趟(BL-943)。改成看中位數,三趟裡白了一趟就會過 ──
+  const blankFrameRuns = (values) => values.map((n) => ({ build: 'branch', mode: 'gesture', g: { ...usableG, blankFrames: n, blankMaxBands: n ? 3 : 0, blankLongestMs: n * 16 }, frames: usableFrames, scrolled: GESTURE_PX, errors: [] }))
+  for (const [name, values, want] of [
+    ['三趟都沒有空白幀 → 綠', [0, 0, 0], (r) => r.status === 0 && /✓ branch\/gesture:\*\*目的地\*\*呈現幀零空白/.test(r.out)],
+    ['三趟裡一趟 1 幀空白 → 紅(判最差一趟,不判中位數)', [0, 1, 0], (r) => r.status === 1 && /✗ branch\/gesture:\*\*目的地\*\*呈現幀不得有空白,實測最差一趟 1 幀/.test(r.out)],
+  ]) {
+    const r = runGate(blankFrameRuns(values), ['--assert-max-blank-frames=0'])
+    if (want(r)) console.log(`✓ 行為:${name}`)
+    else { console.log(`✗ 行為:${name}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-6).map((l) => '   ' + l).join('\n')}`); fail++ }
+  }
   // ── 對參考的比值判定:呼叫端的行為(2026-10-14)────────────────────────────────────
   // 用「中央區最長連續空白」那一條(不受「零執行期差異就跳過」影響,判定結果與 git 狀態無關)。注入模式不能加量,灰區直接終判。
   // 白幀序列(lib longestBlankRun 讀它算「最長連續白幀張數」):前後各墊 2 張沒有空白的幀,中間連續 `run` 張有空白
@@ -1304,6 +1314,20 @@ for (const [name, series, want] of RUN_TABLE) { const got = longestBlankRun(seri
   const okCi = /--assert-max-blank-ms=\d+/.test(pinnedStep)
   if (!okCi) fail++
   console.log(`${okCi ? '✓' : '✗'} ci.yml|pinned 步驟有 --assert-max-blank-ms(${okCi ? '有' : '沒有'})`)
+  // 少了參數不會有別的東西紅(BL-943):gesture 步驟的零空白與零列殼;把手「靜止捲動」那一行不可以帶 --hover(帶了就變成量指標有動的情形)
+  const ciHolds = (yml) => {
+    const gesture = /node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=gesture --runs=3[^\n]*\\\n(?:[^\n]*\\\n)*[^\n]*/.exec(yml)?.[0] ?? ''
+    const still = yml.split('\n').map((l) => l.trim()).some((l) => /^node scripts\/gates\/browser\/data-table-handle-position\.mjs /.test(l) && !/--(?:hover|selftest)\b/.test(l))
+    return { blank: /--assert-max-blank-frames=0(?!\d)/.test(gesture), shell: /--assert-max-shell-frames=0(?!\d)/.test(gesture), still }
+  }
+  const holds = ciHolds(ciYml)
+  const broken = [
+    ['blank', ciYml.replaceAll('--assert-max-blank-frames=0', '')],
+    ['shell', ciYml.replace(/( +--assert-max-blank-frames=0) --assert-max-shell-frames=0/, '$1')],
+    ['still', ciYml.replace(/(data-table-handle-position\.mjs )(?![^\n]*--(?:hover|selftest))/g, '$1--hover=follow ')],
+  ].filter(([key, yml]) => yml === ciYml || ciHolds(yml)[key])
+  if (!holds.blank || !holds.shell || !holds.still || broken.length) fail++
+  console.log(`${holds.blank && holds.shell && holds.still && !broken.length ? '✓' : '✗'} ci.yml|gesture 步驟判零空白 ${holds.blank ? '是' : '否'}、判零列殼 ${holds.shell ? '是' : '否'};把手靜止捲動那一行不帶 --hover ${holds.still ? '是' : '否'}${broken.length ? `;弄壞了卻沒抓到:${broken.map(([k]) => k).join('、')}` : ''}`)
   // 覆核二 SF-R3:pinned 步驟在自己的 job(verify-browser-datatable-pinned),--trace 只留在它身上(gesture / mouse 的追蹤只是診斷)——
   // job 時間的估算以這兩件事為前提,哪一件被改回去,時間估算就不再成立
   const pinnedJob = ciYml.slice(ciYml.indexOf('\n  verify-browser-datatable-pinned:\n'), ciYml.indexOf('\n  verify-browser-datatable-perception:\n'))

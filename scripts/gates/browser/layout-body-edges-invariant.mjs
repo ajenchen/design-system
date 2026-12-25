@@ -539,7 +539,11 @@ export const probeContainer = ({ k, followStep, exSel }) => {
   }
   const lastFill = region ? null : fillOf(last.el)
   if (lastFill) last = { el: lastFill, f: K.feat(lastFill), boxed: true }
-  const lastCtl = region || lastFill ? null : ctlMarkOf(last.el)
+  // 標籤在左的欄位,名稱換行換得比值還低:最後一塊是整列,不是名稱那行字(字底下還有標籤自己的留白;BL-1069)。值比較低時照舊量值。
+  const labelRow = region || lastFill ? null : last.el.closest('[data-field-slot="label"]')?.closest('[data-field-orientation="horizontal"]')
+  const rowControl = labelRow && body.contains(labelRow) ? [...labelRow.querySelectorAll('[data-field-slot="control"]')].find((c) => K.vis(c)) : null
+  if (rowControl) last = { el: labelRow, f: K.feat(labelRow), boxed: true }
+  const lastCtl = region || lastFill || rowControl ? null : ctlMarkOf(last.el)
   if (lastCtl) last = { el: lastCtl, f: K.feat(lastCtl), boxed: true }
   // 標 bounded 的那一層裡並排的有框格子數(③ 第 2 條 (a) 格子 → 判的順序排在「一串」前面;單獨一塊有外框排在「一串」後面,第 4 條)
   const regionGrid = region && region.getAttribute('data-layout-region') === 'bounded' ? K.gridOf(region) : 0

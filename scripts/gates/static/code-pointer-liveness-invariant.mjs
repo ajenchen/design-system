@@ -33,6 +33,7 @@
  * 「0.1.0-beta.N」/ 原話 / 引了 commit);.md 那一行在名字之前有「歷史:」;.ts / .tsx / .css 的註解常斷成多行,看前一行到後兩行。
  *
  * 第四條(2026-12-22,BL-820):規格(packages/design-system/src 的 .md)提到的範例名稱必須真的存在 —— 範例改名後規格沒跟著改,讀的人在 Storybook 找不到。
+ *   名稱在、但那一則只供測試(test-only)而同一句沒講明 → 一樣紅(BL-973);「`元件名`「範例名」」的寫法只看這一點,因為它也可能是規格段名。
  * 查的形狀:「`某檔.stories.tsx`「名稱」」查那支檔;「範例「名稱」」「story「名稱」」「展示「名稱」」「設計原則「名稱」」「設計規格「名稱」」(後面緊接的
  * 「…」「…」也算)查全部範例檔。去掉空白、引號與反引號,全形標點換半形後,在範例檔(去掉註解)找得到這串字就算存在(名稱、段落標題、格子說明都可以引)。
  * 放行:那一句講明是歷史、是外部來源(網址 / 別家設計系統或規範)、名稱裡有「…」(刻意節錄),以及「刻意展示「…」」(在講示範什麼,不是範例名)。
@@ -57,6 +58,7 @@
  *
  * 用法:node scripts/gates/static/code-pointer-liveness-invariant.mjs [--selftest]
  */
+import { loadCsf } from 'storybook/internal/csf-tools'
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, dirname, resolve, basename, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -202,17 +204,48 @@ export function findRemovedNames(text, patterns, { isDoc }) {
 // ── 第四條:規格提到的範例名稱真的存在(BL-820)──
 const STORY_REF = /(?:([\w.-]+\.stories\.tsx)`?\s*(?:的\s*)?|(?<!刻意)(?:範例|story|展示頁?|設計原則|設計規格)\s*)((?:「[^」\n]{2,80}」[、與和]?)+)/g
 const STORY_EXTERNAL = new RegExp(EXTERNAL_SOURCE.source + '|W3C|APG|WAI|Shopify')
+const COMPONENT_STORY = /`([A-Z][A-Za-z]+)`\s*「([^」\n]{2,80})」/g
 const HALF_WIDTH = { '\uFF08': '(', '\uFF09': ')', '\uFF1A': ':', '\uFF0C': ',' }
 /** 比名稱用:去掉空白、引號與反引號,全形標點換半形 */
 const storyText = (t) => t.replace(/[\s`*"'“”‘’\\]/g, '').replace(/[\uFF08\uFF09\uFF1A\uFF0C]/g, (c) => HALF_WIDTH[c])
 /** 範例檔裡看得到的字(去掉註解) */
 export const storySourceText = (source) => storyText(maskComments(source))
 
-/** 核心判定(第四條):stories = Map(範例檔名 → storySourceText 的結果) */
-export function findMissingStoryNames(text, stories) {
+/** 範例檔(檔名 → 原始碼)→ 判定「這個名稱的範例是不是全部只供測試」。只解析真的提到那個名稱、又有 test-only 的檔。 */
+export function probeNames(sources) {
+  const parsed = new Map()
+  const storiesOf = (file) => {
+    if (!parsed.has(file)) parsed.set(file, loadCsf(sources.get(file), { fileName: file, makeTitle: (title) => title }).parse().indexInputs)
+    return parsed.get(file)
+  }
+  const text = new Map([...sources].map(([file, source]) => [file, storyText(source)]))
+  return (name, file) => {
+    const wanted = storyText(name)
+    const candidates = (file ? [file] : [...sources.keys()]).filter((f) => text.get(f).includes(wanted))
+    if (!candidates.some((f) => sources.get(f).includes('test-only'))) return false
+    const hits = candidates.flatMap((f) => storiesOf(f).filter((s) => storyText(s.name) === wanted))
+    return hits.length > 0 && hits.every((s) => s.tags.includes('test-only'))
+  }
+}
+
+/** 指到只供測試的範例時,同一句要講明(讀者在側欄找不到它) */
+const PROBE_NOTED = /test-only|測試|量測|驗證|夾具|閘|play/
+
+/**
+ * 核心判定(第四條):stories = Map(範例檔名 → storySourceText 的結果)。
+ * onlyProbe(名稱, 檔名 | null) = 這個名稱的範例全部是 test-only → 同一句要講明,不然讀者照著找不到(BL-973)。
+ */
+export function findMissingStoryNames(text, stories, onlyProbe = () => false) {
   const bad = []
   let checked = 0
   text.split('\n').forEach((line, i) => {
+    // 「`元件名`「範例名」」也可能是在講規格段名,所以只看它是不是只供測試的範例,不判名稱在不在
+    for (const m of line.matchAll(COMPONENT_STORY)) {
+      const sentence = sentenceAround(line, m.index, m.index + m[0].length)
+      if (PROBE_NOTED.test(sentence) || SYMBOL_HISTORY.test(sentence) || STORY_EXTERNAL.test(sentence)) continue
+      const file = `${m[1].replace(/([a-z\d])([A-Z])/g, '$1-$2').toLowerCase()}.stories.tsx`
+      if (stories.has(file) && onlyProbe(m[2], file)) bad.push({ line: i + 1, name: `\`${m[1]}\`「${m[2]}」只供測試、讀者看不到`, text: line.trim().slice(0, 160) })
+    }
     for (const m of line.matchAll(STORY_REF)) {
       const sentence = sentenceAround(line, m.index, m.index + m[0].length)
       if (SYMBOL_HISTORY.test(sentence) || STORY_EXTERNAL.test(sentence)) continue
@@ -221,6 +254,7 @@ export function findMissingStoryNames(text, stories) {
         if (name.includes('…')) continue
         checked += 1
         if (!sources.some((s) => s.includes(storyText(name)))) bad.push({ line: i + 1, name: `${m[1] ? `${m[1]} ` : ''}「${name}」`, text: line.trim().slice(0, 160) })
+        else if (!PROBE_NOTED.test(sentence) && onlyProbe(name, stories.has(m[1]) ? m[1] : null)) bad.push({ line: i + 1, name: `「${name}」只供測試、讀者看不到`, text: line.trim().slice(0, 160) })
       }
     }
   })
@@ -320,9 +354,22 @@ function selftest() {
     { why: '第四條:外部來源的範例 → 不判', text: '依據:W3C 單選下拉範例「Listbox Popup」表', expectBad: false },
     { why: '第四條:在講示範什麼,不是範例名 → 不判', text: '某個反例刻意展示「不該用 Tabs」的產品語意', expectBad: false },
   ]
+  const probeOf = probeNames(new Map([
+    ['command.stories.tsx', "export default { title: 'C' }\nexport const A = { name: '對話列的封存鈕', tags: ['test-only'] }\nexport const B = { name: '換頁' }"],
+    ['tabs.stories.tsx', "export default { title: 'T' }\nexport const A = { name: '換頁', tags: ['test-only'] }"],
+  ]))
+  stories.set('command.stories.tsx', storySourceText("'對話列的封存鈕' '換頁'"))
+  stories.set('tabs.stories.tsx', storySourceText("'換頁'"))
+  storyCases.push(
+    { why: '第四條:指到只供測試的範例又沒講明 → 必須紅', text: '範例「對話列的封存鈕」。', expectBad: true },
+    { why: '第四條:寫成「`元件名`「範例名」」也一樣 → 必須紅', text: '長相看 `Command`「對話列的封存鈕」。', expectBad: true },
+    { why: '第四條:同一句講明是 test-only → 放行', text: 'test-only 範例 `Command`「對話列的封存鈕」。', expectBad: false },
+    { why: '第四條:同名的有公開的一則 → 放行', text: '範例「換頁」。', expectBad: false },
+    { why: '第四條:寫明的那支檔裡只有測試的那一則 → 必須紅', text: '範例:`tabs.stories.tsx`「換頁」', expectBad: true },
+  )
   let ok = true
   for (const c of storyCases) {
-    const got = findMissingStoryNames(c.text, stories).bad.length > 0
+    const got = findMissingStoryNames(c.text, stories, probeOf).bad.length > 0
     const pass = got === c.expectBad
     if (!pass) ok = false
     console.log(`${pass ? '✓' : '✗'} 對照組:${c.why}(預期${c.expectBad ? '紅' : '綠'},實得${got ? '紅' : '綠'})`)
@@ -393,11 +440,12 @@ function main() {
     for (const b of r.bad) violations.push(`${relative(ROOT, file)}:${b.line} ${b.name} —— 帳本 ${b.id} 已移除,這裡卻寫成現行的(改成現行寫法,或在那一句講明是歷史)| ${b.text}`)
   }
   const stories = new Map(files.filter((f) => f.endsWith('.stories.tsx')).map((f) => [basename(f), storySourceText(read(f))]))
+  const onlyProbe = probeNames(new Map(files.filter((f) => f.endsWith('.stories.tsx')).map((f) => [basename(f), read(f)])))
   let storiesChecked = 0
   for (const file of files.filter((f) => f.endsWith('.md'))) {
-    const r = findMissingStoryNames(read(file), stories)
+    const r = findMissingStoryNames(read(file), stories, onlyProbe)
     storiesChecked += r.checked
-    for (const b of r.bad) violations.push(`${relative(ROOT, file)}:${b.line} ${b.name} —— 範例檔裡沒有這個名稱(改成現在的範例名稱,或在那一句講明是歷史 / 外部來源)| ${b.text}`)
+    for (const b of r.bad) violations.push(`${relative(ROOT, file)}:${b.line} ${b.name} —— 範例檔裡沒有這個名稱,或只供測試(改成現在的公開範例,或在那一句講明是歷史 / 外部來源 / test-only)| ${b.text}`)
   }
   if (storiesChecked === 0) {
     console.error('✗ code-pointer-liveness:規格裡一個範例名稱都沒讀到 —— 量具沒在讀(儀器失效,不是通過)')

@@ -750,8 +750,11 @@ if (SELFTEST && BREAK) {
   process.exit(ok ? 0 : 1)
 }
 if (SELFTEST) {
-  const ok = bad.length > 0
-  console.log(ok ? `✓ selftest:把 footer 左內距推 7px 之後,這支抓到 ${bad.length} 筆 —— 量具會紅` : '✗ selftest:推歪了卻沒抓到 —— 量具無效')
+  // 只推了左內距,所以紅的要包含「左緣」那一格,而且量到的差就是推的 7px(只看「有紅」的話,別格順帶紅也會過;BL-943)
+  const edge = bad.filter((b) => b.格 === '左緣')
+  const shifted = edge.filter((b) => Math.abs(Math.abs(b.細節?.delta ?? 0) - 7) <= 0.5)
+  const ok = shifted.length > 0
+  console.log(ok ? `✓ selftest:把 footer 左內距推 7px 之後,「左緣」抓到 ${edge.length} 筆、其中 ${shifted.length} 筆量到的差就是 7px —— 量具會紅` : `✗ selftest:推歪了卻沒在「左緣」量到 7px(紅 ${bad.length} 筆:${[...new Set(bad.map((b) => b.格))].join('、') || '無'})—— 量具無效`)
   if (ok && EXPECT_REF) {
     const kinds = [...new Set(bad.map((b) => b.細節 && b.細節.refKind))]
     const refOk = kinds.length === 1 && kinds[0] === EXPECT_REF

@@ -87,9 +87,13 @@ const ICON = { sm: 16, md: 16, lg: 20 }
 const CENTER_TOL = 1
 // 共識文案(消費端可覆寫;這裡只驗 DS 預設值出現的 story)
 const TEXT = { selectEmpty: '沒有選項', peopleEmpty: '沒有人員', loading: '載入選項中', hint: '輸入關鍵字搜尋', suggestions: '建議', loadError: '選項載入失敗，請重試', retry: '重試' }
-const EXPECT = SELFTEST
+// 對照組要證明每一個期望值各自讓某一條變紅,不是「有紅就好」(BL-943):記下每一條判定讀了哪幾個期望值,紅的那條讀過的才算
+const readSince = new Set()
+const wentRed = new Set()
+const EXPECT = new Proxy(SELFTEST
   ? { row: { sm: 0, md: 0, lg: 0 }, pad: 0, icon: { sm: 0, md: 0, lg: 0 }, tol: -1, hint: '不存在的提示', loadError: '不存在的失敗字', retries: '0', suggested: -1, suggestions: '不存在的標題', headingWeight: 9999, spinnerAbsent: false }
-  : { row: ROW_H, pad: GROUP_PAD, icon: ICON, tol: CENTER_TOL, hint: TEXT.hint, loadError: TEXT.loadError, retries: '1', suggested: 3, suggestions: TEXT.suggestions, headingWeight: 500, spinnerAbsent: true }
+  : { row: ROW_H, pad: GROUP_PAD, icon: ICON, tol: CENTER_TOL, hint: TEXT.hint, loadError: TEXT.loadError, retries: '1', suggested: 3, suggestions: TEXT.suggestions, headingWeight: 500, spinnerAbsent: true }, { get(values, key) { readSince.add(key); return values[key] } })
+const EXPECT_KEYS = Object.keys(EXPECT)
 const emptyH = (size) => EXPECT.pad * 2 + EXPECT.row[size]
 const listH = (size, n) => EXPECT.pad * 2 + EXPECT.row[size] * n
 
@@ -121,7 +125,7 @@ const near = (a, b, tol = 0.5) => typeof a === 'number' && typeof b === 'number'
 const fmt = (n) => (typeof n === 'number' ? +n.toFixed(2) : String(n))
 let failed = 0, broken = 0
 const measured = []
-const ck = (name, pass, detail = '') => { console.log(`${pass ? '✓' : '✗'} ${name}${detail ? ':' + detail : ''}`); if (!pass) failed++ }
+const ck = (name, pass, detail = '') => { console.log(`${pass ? '✓' : '✗'} ${name}${detail ? ':' + detail : ''}`); if (!pass) { failed++; for (const key of readSince) wentRed.add(key) } readSince.clear() }
 const bad = (name, detail = '') => { console.log(`✗ ${name}${detail ? ':' + detail : ''} —— 前提失敗(story 沒渲染出要量的東西),閘不能當「不適用」放行`); broken++ }
 
 // ── 靜態站(先於一切)──
@@ -727,10 +731,11 @@ if (instrumentFails.length) {
   if (SELFTEST) { console.log('✗ selftest:有 story 沒量到 —— 紅的不全是對照組造成的,不能宣稱「紅得對」'); process.exit(1) }
 }
 if (SELFTEST) {
-  const ok = failed > 0 && broken === 0 && alive
+  const silent = EXPECT_KEYS.filter((key) => !wentRed.has(key))
+  const ok = failed > 0 && broken === 0 && alive && silent.length === 0
   console.log(ok
     ? `✓ selftest:期望值改成不可能的值(列高 0 / 留白 0 / 轉圈 0 / 容差 −1 / 文案與標題改成不存在的字 / 「該沒有轉圈」翻成「該有」)後 ${failed} 條變紅,量測值都不是 0 —— 紅得對`
-    : `✗ selftest:${failed ? '' : '期望值不可能仍全綠;'}${broken ? `前提失敗 ${broken} 條(紅得不對);` : ''}${alive ? '' : '量測值有 0'}`)
+    : `✗ selftest:${failed ? '' : '期望值不可能仍全綠;'}${silent.length ? `改成不可能卻沒有任何一條紅的期望值:${silent.join('、')};` : ''}${broken ? `前提失敗 ${broken} 條(紅得不對);` : ''}${alive ? '' : '量測值有 0'}`)
   process.exit(ok ? 0 : 1)
 }
 if (!alive) { console.log('✗ 儀器對照失敗:M1 量測值有 0,綠燈不算數'); process.exit(1) }

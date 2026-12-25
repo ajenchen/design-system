@@ -437,9 +437,10 @@ try {
     const shifted = await scan(stories, { inject: 'shift', stopOnBad: true })
     if (shifted.instrumentFailures.length) { printInstrumentFailures(shifted.instrumentFailures, shifted.scanned, stories.length); exitCode = 1 }
     else {
-      const ok = shifted.bad.length > 0
+      // 推多少就要量到差多少:只看「有紅」的話,別的原因紅了也算抓到(BL-943)
+      const ok = shifted.bad.length > 0 && shifted.bad.every((b) => Math.abs(Math.abs(b.量到 - b.應為) - 6) <= 0.5)
       if (ok) console.log(`… 對照組 ① 在第 ${shifted.scanned} 支就抓到了,提早收工`)
-      verdicts.push([ok, `① 把左內距推 6px → ${ok ? `抓到偏離(例:${shifted.bad[0].story}「${shifted.bad[0].文字}」量到 ${shifted.bad[0].量到}px,應為 ${shifted.bad[0].應為}px)` : '沒抓到'}`])
+      verdicts.push([ok, `① 把左內距推 6px → ${ok ? `抓到偏離(例:${shifted.bad[0].story}「${shifted.bad[0].文字}」量到 ${shifted.bad[0].量到}px,應為 ${shifted.bad[0].應為}px)` : shifted.bad.length ? `紅了 ${shifted.bad.length} 筆,但量到的差不是 6px(例:量到 ${shifted.bad[0].量到}、應為 ${shifted.bad[0].應為})` : '沒抓到'}`])
     }
     const sample = spread(stories, CONTROL_STORIES)
     // ② 塞畫得出來的前置方塊 → 每一則抽到的 story 都必須被覆蓋清單點名「掉了」

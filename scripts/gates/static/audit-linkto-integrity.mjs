@@ -5,6 +5,8 @@
 // @gate-contract
 //   保證: 用 Storybook 的索引核對 DS 和 apps 的 LinkTo、StoryLink。公開來源不可指向 test-only 或 !dev。標頭量測及本輪畫面比對可使用測試範例，但 ID 必須存在。
 //         公開元件的自動文件頁在側欄找得到:第一則範例不可以是 test-only。
+//         說明文字裡用 Markdown 寫的 ?path= 連結、範例改名對照表(ds-story-moves.json)的新名,也不可以指到只供測試的範例;
+//         `!dev` 的內部頁連出去也一樣(內部頁彼此可以互連)。寫了 parameters.docs.description 就要有文件頁放得下它。
 //   紅: --check 遇到連結不完整、不能解析、目標消失或被隱藏，列出來源行號並 exit 1。
 //   綠: 每個目標都能解析時 exit 0。內部頁面之間可互連，仍須指向實際範例。
 import { existsSync, globSync, readFileSync } from 'node:fs'
@@ -15,6 +17,7 @@ import { basename } from 'node:path'
 import referenceRules from '../../../packages/design-system/ds-canonical/references/story-baseline-registry.json' with { type: 'json' }
 import { combineTags } from 'storybook/internal/csf'
 import { loadCsf } from 'storybook/internal/csf-tools'
+import { sanitize } from 'storybook/internal/csf'
 
 const files = globSync(['packages/design-system/src/**/*.stories.tsx', 'apps/**/*.stories.tsx'], {
   exclude: ['**/node_modules/**', '**/storybook-static/**', '**/dist/**'],
@@ -23,6 +26,10 @@ if (files.length === 0) throw new Error('找不到 *.stories.tsx，請在專案�
 const pages = new Map()
 const ids = new Set()
 const links = []
+const visibleIds = new Set() // 讀者在側欄看得到的範例與文件頁
+const markdownLinks = []
+const storyRefs = new Map() // <src 底下的路徑>#<匯出名> → 是不是測試範例以外的
+const STORY_MOVES = 'packages/design-system/ds-story-moves.json'
 const broken = []
 if (typeof referenceRules.additionalStoryReference !== 'string' || !referenceRules.additionalStoryReference.trim()) {
   throw new Error('story-baseline-registry 缺少 additionalStoryReference')
@@ -76,6 +83,7 @@ for (const fileName of files) {
   const code = readFileSync(fileName, 'utf8')
   const csf = loadCsf(code, { fileName, makeTitle: title => title }).parse()
   const hidden = new Set()
+  const probes = new Set()
   const exports = new Set()
   exportsByFile.set(fileName, exports)
   if (fileName.startsWith(root)) {
@@ -94,10 +102,13 @@ for (const fileName of files) {
     exports.add(exportName)
     const effective = combineTags('dev', ...tags)
     const visible = effective.includes('dev') && !effective.includes('test-only')
+    if (visible) visibleIds.add(__id)
+    if (fileName.startsWith(root)) storyRefs.set(`${fileName.slice(root.length)}#${exportName}`, !effective.includes('test-only'))
+    if (effective.includes('test-only')) probes.add(csf.getStoryExport(exportName))
     if (!visible) hidden.add(csf.getStoryExport(exportName))
     if (!pages.has(title)) pages.set(title, new Map())
     const page = pages.get(title)
-    page.set(name, page.has(name) ? null : visible)
+    page.set(name, page.has(name) ? null : visible ? 'public' : effective.includes('test-only') ? 'probe' : 'internal')
   }
 
   const internal = /^Design System\/Internal(?: Patterns)?\//.test(csf.meta.title)
@@ -108,6 +119,28 @@ for (const fileName of files) {
   if (!internal && lead && has(lead, 'test-only') && csf.indexInputs.some(story => has(story, 'autodocs'))) {
     broken.push(`${fileName}  第一則 ${lead.exportName} 是 test-only，「${lead.title}」的文件頁會跟著從側欄消失(文件頁的標籤只看第一則)。把 ${lead.exportName} 移到給讀者看的範例後面`)
   }
+
+  // 文件頁只列帶 autodocs 又不是 test-only 的範例;說明寫在別的地方,讀者看不到。
+  const hasDocs = csf.indexInputs.some(story => has(story, 'autodocs'))
+  if (hasDocs && lead && !has(lead, 'test-only')) visibleIds.add(`${sanitize(csf.meta.title)}--docs`)
+  csf._file.path.traverse({
+    ObjectProperty(path) {
+      if ((path.node.key.name ?? path.node.key.value) !== 'description') return
+      const docs = path.parentPath.parentPath
+      const parameters = docs?.parentPath?.parentPath
+      if ((docs?.node.key?.name ?? docs?.node.key?.value) !== 'docs' || (parameters?.node.key?.name ?? parameters?.node.key?.value) !== 'parameters') return
+      const story = csf.indexInputs.find(({ exportName }) => path.findParent(parent => parent.node === csf.getStoryExport(exportName)))
+      if (story ? has(story, 'test-only') || has(story, 'autodocs') : hasDocs) return
+      broken.push(`${fileName}:${path.node.loc.start.line}  ${story ? story.exportName : '整頁'} 的 parameters.docs.description 沒有人看得到(這一頁沒有文件頁)。把說明寫到畫面上`)
+    },
+    'StringLiteral|TemplateElement'(path) {
+      if (path.findParent(parent => probes.has(parent.node))) return
+      const text = path.isStringLiteral() ? path.node.value : path.node.value.cooked ?? path.node.value.raw
+      for (const [, id] of text.matchAll(/\]\(\s*[^)\s]*[?&]path=\/(?:story|docs)\/([^)&\s]+)/g)) {
+        markdownLinks.push({ at: `${fileName}:${path.node.loc.start.line}`, id: decodeURIComponent(id) })
+      }
+    },
+  })
 
   if (!/StoryLink|LinkTo|@storybook\/addon-links/.test(code)) continue
   const aliases = new Map([['StoryLink', 'StoryLink'], ['LinkTo', 'LinkTo']])
@@ -132,13 +165,15 @@ for (const fileName of files) {
       }
       const kind = values.get(tag === 'LinkTo' && values.has('title') ? 'title' : 'kind')
       const name = values.get(tag === 'LinkTo' && !values.has('name') ? 'story' : 'name')
-      const visible = !internal && !path.findParent(parent => hidden.has(parent.node))
-      links.push({ tag, at: fileName + ':' + path.node.loc.start.line, kind, name, visible })
+      // 內部頁(!dev)彼此可以互連;test-only 誰都看不到,只有測試範例自己可以指過去。
+      const from = path.findParent(parent => probes.has(parent.node)) ? 'probe'
+        : internal || path.findParent(parent => hidden.has(parent.node)) ? 'internal' : 'public'
+      links.push({ tag, at: fileName + ':' + path.node.loc.start.line, kind, name, from })
     },
   })
 }
 
-for (const { tag, at, kind, name, visible } of links) {
+for (const { tag, at, kind, name, from } of links) {
   const page = pages.get(kind)
   const label = `${at}  ${tag} name="${name ?? '?'}" kind="${kind ?? '?'}"`
   // addon-links 的 React LinkTo 只在標題與名稱俱全時導覽。
@@ -146,7 +181,20 @@ for (const { tag, at, kind, name, visible } of links) {
   else if (!page) broken.push(`${label} 找不到頁面`)
   else if (!page.has(name)) broken.push(`${label} 找不到範例`)
   else if (page.get(name) === null) broken.push(`${label} 存在同名範例，無法確定連結目標`)
-  else if (visible && !page.get(name)) broken.push(`${label} 讀者看不到此範例`)
+  else if (from !== 'probe' && page.get(name) !== 'public' && !(from === 'internal' && page.get(name) === 'internal')) broken.push(`${label} 讀者看不到此範例`)
+}
+
+for (const { at, id } of markdownLinks) {
+  if (visibleIds.has(id)) continue
+  broken.push(`${at}  說明文字的連結 ?path=…/${id} ${ids.has(id) ? '讀者看不到此範例' : '找不到這一頁或範例'}`)
+}
+// 新名不存在由 release-notes-coverage-invariant.mjs 擋;這裡只看讀者點過去看不看得到。
+if (existsSync(STORY_MOVES)) {
+  for (const [release, moves] of Object.entries(JSON.parse(readFileSync(STORY_MOVES, 'utf8')).releases)) {
+    for (const [old, to] of Object.entries(moves)) {
+      if (storyRefs.get(to) === false) broken.push(`${STORY_MOVES} ${release} ${old}  新名 ${to} 只供測試、讀者看不到,改指公開的範例`)
+    }
+  }
 }
 
 for (const { at, file, key } of baselines) {

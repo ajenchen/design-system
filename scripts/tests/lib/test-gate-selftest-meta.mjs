@@ -49,12 +49,19 @@ const LIB = libArg ? resolve(libArg) : join(REPO_ROOT, 'scripts/lib/gate-selftes
 const work = mkdtempSync(join(tmpdir(), 'gate-selftest-meta-'))
 let fail = 0
 
+/** 說明裡寫了 --selftest、程式卻不讀它的假閘 */
+function ignoringGate(name, code, out) {
+  const path = join(work, 'scripts', `${name}.mjs`)
+  writeFileSync(path, `// node ${name}.mjs --selftest\nconsole.log(${JSON.stringify(out)}); process.exit(${code})\n`)
+  return path
+}
+
 /**
  * 造一支假閘:baseline 與 --selftest 各自的退出碼與輸出都可指定。
  * `baseCode` / `selfCode` 可以是 'instrument'(用真實 StoryRenderInstrumentError 印訊息、exit 2 —— 十支閘的形狀)
  * 或 'missing-build'(呼叫真實 requireStorybookBuild)或 'snapshot-incomplete'(真實 snapshotStorybookStatic 拒絕)。
  */
-function fakeGate(name, { baseCode, baseOut = '', selfCode = 0, selfOut = '', requireArg = null }) {
+function fakeGate(name, { baseCode, baseOut = '', selfCode = 0, selfOut = '', requireArg = null, ignoresSelftest = false }) {
   mkdirSync(join(work, 'scripts', 'lib'), { recursive: true })
   const branch = (code, out) => {
     if (code === 'instrument') {
@@ -74,6 +81,7 @@ process.exit(0)`
     }
     return `console.log(${JSON.stringify(out)}); process.exit(${code})`
   }
+  if (ignoresSelftest) return ignoringGate(name, baseCode, baseOut)
   writeFileSync(join(work, 'scripts', `${name}.mjs`), `
 ${requireArg ? `if (!process.argv.includes(${JSON.stringify(requireArg)})) { console.log('✗ 沒收到 ${requireArg}'); process.exit(1) }` : ''}
 if (process.argv.includes('--selftest')) {
@@ -192,6 +200,10 @@ const CASES = [
    (r) => r.status === 1 && /exit 2 不是略過/.test(r.out) && !skipped(r),
    'agent-logo-brand-scale / agent-panel-fixed-anatomy 的內建自測失敗就是這個形狀,舊版把它略過'],
   // ── 真紅 / 假綠 / 正常 ──
+  ['閘的程式不讀 --selftest(照現況跑、結束碼 0)→ 紅,不得印「對照組被抓到」',
+   { baseCode: 0, baseOut: '✅ PASS', ignoresSelftest: true },
+   (r) => r.status === 1 && /沒有讀 --selftest/.test(r.out) && !/對照組被抓到/.test(r.out),
+   '不認得參數的閘會把它當沒看到,兩次都是綠的(BL-943)'],
   ['一切正常 → 綠',
    { baseCode: 0, baseOut: '✅ PASS', selfCode: 0, selfOut: '✓ selftest:合成違規被抓到' },
    (r) => r.status === 0 && /baseline PASS/.test(r.out) && /對照組被抓到/.test(r.out), '兩半都成立才算綠'],
