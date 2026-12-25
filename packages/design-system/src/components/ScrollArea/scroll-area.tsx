@@ -35,6 +35,13 @@ import { ScrollAreaCorner, ScrollAreaScrollbar, ScrollAreaScrollbarsProvider, us
  * - 極短內容(不會捲動 → 不需 wrapper)
  */
 
+/** `background` 的三種底色。半透明的顏色一律先鋪一層 `--canvas`,整塊不透明:捲動的那一層跟著鋪同一份也不會疊深 */
+const BACKGROUND = {
+  canvas: 'bg-canvas',
+  surface: 'bg-canvas bg-[image:linear-gradient(var(--surface),var(--surface))]',
+  muted: 'bg-canvas bg-[image:linear-gradient(var(--muted),var(--muted))]',
+} as const
+
 const ScrollArea = React.forwardRef<
   React.ElementRef<typeof ScrollAreaPrimitive.Root>,
   // asChild Omit(2026-07-18 決策2):Root 恆渲染固定三子節點(Viewport + ScrollBar + Corner)
@@ -49,6 +56,10 @@ const ScrollArea = React.forwardRef<
      *  給「內容少時也要用到整個可視高」的捲動區:DialogBody / SheetBody 開著 —— 主體只放一個 Empty 時才能在可視區正中(empty.spec.md「垂直定位」有框 → 垂直置中)。
      *  只改包層的高,內容仍從頂端排起、捲動量不變,其他畫面不變。水平捲動場景勿開(同 fillX 的理由)。 */
     fillY?: boolean
+    /** 這塊捲動區自己的底色,值 = 色彩 token 的名字(半透明的疊在 `--canvas` 上)。直接放在頁面上、後面是單一底色時給,填後面那個顏色:
+     *  低倍率螢幕(1.5 倍以下)上,頁面正忙時開始捲不用等。不傳 = 透明,看得到後面的東西(漸層、圖片、浮水印要這樣)。
+     *  給了就不要再用 `className` 寫 `bg-*`(scroll-area.spec.md「圓角與低倍率螢幕」)。 */
+    background?: keyof typeof BACKGROUND
     /** Viewport tabIndex。不傳 = 內容真的放不下(捲得動)時才是 0、放得下時不掛 tabindex
      *  (BL-042:短內容不是捲動區,不多一個 Tab 停點;scroll-area.spec.md「鍵盤捲動」)。
      *  傳 0 = 不論捲不捲得動都當 Tab 停點。內容已有自帶 focusable 元素(如 TimePicker
@@ -62,7 +73,7 @@ const ScrollArea = React.forwardRef<
     /** 同 `aria-label`,名稱由畫面上的標題提供時用。 */
     'aria-labelledby'?: string
   }
->(({ className, children, fillX, fillY, viewportTabIndex, role, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, type = 'hover', scrollHideDelay = 600, style, ...props }, ref) => {
+>(({ className, children, fillX, fillY, background, viewportTabIndex, role, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, type = 'hover', scrollHideDelay = 600, style, ...props }, ref) => {
   const scrollbars = useScrollAreaScrollbars(type, scrollHideDelay)
   const rootRef = useComposedRefs<HTMLDivElement>(scrollbars.setRoot, ref)
   // 捲動區的名稱(BL-781):掛在根層 = 名稱掛在不聚焦的 div 上,鍵盤停到 Viewport 時念不到;沒有 role 的 div 又不准有名稱(ARIA generic)
@@ -83,6 +94,7 @@ const ScrollArea = React.forwardRef<
     data-corner-frame=""
     // 產品自己用了 ::before / ::after(墊底色、色條、淡出):不接手圓角,照舊由外框裁,只是開始捲要等(lib/corner-notch.ts `productPseudo`)
     data-product-pseudo={/(?:^|[\s:])(?:before|after):/.test(className ?? '') ? '' : undefined}
+    data-scroll-background={background}
     className={cn(
       // 自己有圓角時(`data-own-radius`)不裁(BL-907):捲動內容自己切角,開始捲才不用等主執行緒(styles/base.css「圓角外框裡的捲動內容自己切角」)
       'relative flex flex-col overflow-hidden corner-notch:data-[own-radius]:overflow-visible corner-notch:data-[own-radius]:min-h-0 corner-notch:data-[own-radius]:min-w-0',
@@ -98,6 +110,7 @@ const ScrollArea = React.forwardRef<
       'after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-[inherit] [--corner-ring:initial] [--corner-bar-x:initial] [--corner-bar-y:initial]',
       // 放在頁面上時,沒聚焦這一層是藏起來的(styles/base.css「頁面上的捲動區,焦點框那一層沒聚焦時藏起來」)
       'has-[>[data-radix-scroll-area-viewport]:focus-visible]:after:focus-ring-inset',
+      background && BACKGROUND[background],
       className,
     )}
     style={{ ...scrollbars.rootStyle, ...style }}

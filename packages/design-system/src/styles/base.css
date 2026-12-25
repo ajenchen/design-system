@@ -431,6 +431,16 @@
    但後者會讓對比檢查(axe)把裡面的字全部判成「被別的元素蓋住」、量不到顏色。上面那一條同理。 */
 [data-corner-cover] [data-radix-scroll-area-viewport] > div:where(:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion'])))) { will-change: isolation; } /* fixed 的理由同上一條 */
 
+/* ScrollArea 明說底色(`background`)時,低倍率螢幕上真正在捲的那一層跟外框鋪同一份(2026-12-25,BL-907):瀏覽器只給不透明底的捲動區自己一層,
+   頁面忙的時候才捲得動。外框那一份不透明,疊兩次顏色不變。1.5 倍以上本來就自己一層;浮層裡走下一條。
+   圓角不會露出直角:低倍率螢幕上外框不是蓋住四個角(`[data-corner-cover]`),就是照舊自己裁。 */
+@media (max-resolution: 1.49dppx) {
+  [data-scroll-background]:not(:is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) *) > [data-radix-scroll-area-viewport] {
+    background: inherit;
+    background-attachment: local; /* 底圖要跟著內容捲,瀏覽器才把它算進捲動內容、認得是不透明的;單色,看起來沒差 */
+  }
+}
+
 /* 浮層裡的捲動區自己一層(2026-12-25,BL-907)
    為什麼:1.5 倍以下的螢幕,瀏覽器不給透明底的捲動區自己一層,每捲一格都要主執行緒重畫,頁面忙多久就等多久。
    浮層裡的字本來就不是次像素的,自己一層不會改到字;只有裡面自己有實底又會裁切的小塊(提示框、表格)會,見下一條。

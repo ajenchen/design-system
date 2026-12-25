@@ -58,7 +58,7 @@ export const Overview: Story = {
     <ExampleStack>
       <ExampleSection title="部位" description="外層決定可用尺寸，內容在內層捲動。將指標移入清單，右側會浮出捲軸，疊在內容上方，文字不會被推開。兩個方向的捲軸都固定 10px，不隨內容字級或頁面密度改變。">
         <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
-          <ScrollArea className="h-[200px] w-[320px] max-w-full border border-border rounded-md bg-surface">
+          <ScrollArea background="surface" className="h-[200px] w-[320px] max-w-full border border-border rounded-md">
             <PreviewList />
           </ScrollArea>
           <DocTable aria-label="ScrollArea 部位表">
@@ -154,7 +154,7 @@ export const OrientationBehavior: Story = {
   render: () => (
     <ExampleStack>
       <ExampleSection title="同一個區域內雙向捲動" description={<>ScrollArea 內建垂直捲軸，限制高度即可上下捲動。內容不能換行時，例如記錄或程式碼，再加入 <code>&lt;ScrollBar orientation="horizontal" /&gt;</code> 就能左右捲動。</>}>
-        <ScrollArea aria-label="匯入記錄" className="h-[180px] w-[460px] max-w-full border border-border rounded-md bg-surface">
+        <ScrollArea aria-label="匯入記錄" background="surface" className="h-[180px] w-[460px] max-w-full border border-border rounded-md">
           <pre className="m-0 w-max px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] font-mono text-body">{IMPORT_LOG.join('\n')}</pre>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>

@@ -159,7 +159,7 @@
 }
 /* 多行程式碼 / 純文字結構:外框與裡面的字分開寫,單頁的外框是 ScrollArea;自動文件頁的 <pre> 自己捲,底用 bg-scroller-*(scroll-area.spec.md「邊界案例」) */
 @utility document-pre-frame {
-  @apply document-measure rounded-md bg-muted;
+  @apply document-measure rounded-md;
 }
 @utility document-pre-text {
   @apply p-[var(--field-px)] font-mono text-body text-foreground;

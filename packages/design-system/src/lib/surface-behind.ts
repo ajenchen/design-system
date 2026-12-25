@@ -21,13 +21,19 @@ export function flatten(layers: string[]): string | null {
   return `rgb(${r} ${g} ${b})`
 }
 
+/** 兩端同色的漸層 = 一片單色(`bg-scroller-*`、ScrollArea 的 `background` 這樣疊半透明的底):回傳那個顏色 */
+const flatFill = (image: string) => /^linear-gradient\((.+), \1\)$/.exec(image)?.[1]
+
 /** 從 `start` 往外,到第一層不透明的底為止,由下往上列出每一層底色;`image` = 中間有漸層或圖片,沒有單一顏色 */
 export function layersBehind(start: Element | null): { colors: string[]; image: boolean } {
   const colors: string[] = []
   let image = false
   for (let el = start; el && !image; el = el.parentElement) {
     const { backgroundColor: color, backgroundImage } = getComputedStyle(el)
-    image = backgroundImage !== 'none'
+    const fill = flatFill(backgroundImage)
+    image = backgroundImage !== 'none' && !fill
+    if (fill) colors.unshift(fill)
+    if (fill && !translucent(fill)) break
     if (color === 'rgba(0, 0, 0, 0)') continue
     colors.unshift(color)
     if (!translucent(color)) break
