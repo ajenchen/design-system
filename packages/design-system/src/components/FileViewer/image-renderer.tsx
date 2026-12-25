@@ -79,6 +79,12 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
   const centeringRef = React.useRef(0)
   const centerOn = React.useCallback((scale: number) => {
     window.clearTimeout(centeringRef.current)
+    // 滾輪停下 100ms 後,套件會自己對齊一次邊界;這時正在置中的話,它會蓋掉置中動畫,圖停在半路的倍率
+    const lib = apiRef.current?.instance
+    if (lib?.wheelAnimationTimer) {
+      clearTimeout(lib.wheelAnimationTimer)
+      lib.wheelAnimationTimer = null
+    }
     // 標記 programmatic — onTransform 期間不要被誤標 manual mode
     programmaticZoomRef.current = true
     apiRef.current?.centerView(scale, 200)
@@ -218,8 +224,9 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
     const pickStep = (e: WheelEvent) => {
       const setup = apiRef.current?.instance.setup
       if (!setup) return
-      // 按完 + 馬上滾:套件會停掉置中動畫,這裡一起解掉「置中中」,不然這幾下的百分比不會回報、工具列停在按 + 的數字
-      if (centeringRef.current) {
+      // 按完 + 馬上滾:套件會停掉置中動畫,這裡一起解掉「置中中」,不然這幾下的百分比不會回報、工具列停在按 + 的數字。
+      // 橫滑(deltaY 0)套件不理、動畫照走:不能解,不然剩下的動畫會被當成使用者縮放,之後改大小就不再符合頁面
+      if (centeringRef.current && e.deltaY) {
         window.clearTimeout(centeringRef.current)
         centeringRef.current = 0
         programmaticZoomRef.current = false

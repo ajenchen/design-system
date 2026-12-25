@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "branch": "claude/funny-shannon-dh0ko6",
-  "reason": "合併前先跑一次夜間整套與打包試裝(packaging-canary.yml)",
-  "requestedAt": "2026-12-25T16:12:03.393Z"
+  "reason": "合併前先跑一次夜間整套與打包試裝(只在這條旁支)(packaging-canary.yml)",
+  "requestedAt": "2026-12-25T16:52:48.332Z"
 }
