@@ -389,7 +389,7 @@ export function dsSourceTexts(root) {
  * 量測頁上沒照片的頭像變方形(BL-394;閘 scripts/tools/ds-harness-theme-vars-invariant.mjs)。
  * 量具可信度由各閘的突變證明(會紅的突變 = 那幾條 class 真的有編進來);這裡不做 lightningcss 壓平 —— Chromium 原生支援巢狀,
  * 選擇器的權重與產出順序和 build:lib 相同(`:is()` 取最高權重)。
- * `entry`(相對 repo 根的樣式檔)= 改從那一支編起:量範例頁時給 `.storybook/storybook.css`,範例頁自己的樣式才在;`appendCss` 接在那一支的檔尾(對照組用)。
+ * `entry`(相對 repo 根的樣式檔)= 改從那一支編起:量範例頁時給 `.storybook/storybook.css`,範例頁自己的樣式才在;`appendCss` 接在那一支的檔尾,沒給 `entry` 就接在 DS 樣式後面(對照組用)。
  */
 export async function compileDsCss({ root, extraSources = [], cssVars = true, entry, appendCss = '' }) {
   const srcDir = dsSourceDir(root)
@@ -401,7 +401,7 @@ export async function compileDsCss({ root, extraSources = [], cssVars = true, en
   }
   const compiler = entryPath
     ? await compile(`@import "${entryPath}";\n`, { base: dirname(entryPath), loadStylesheet })
-    : await compile('@import "tailwindcss" source(none);\n@import "./tokens.css";\n', { base: join(srcDir, 'styles'), loadStylesheet })
+    : await compile(`@import "tailwindcss" source(none);\n@import "./tokens.css";\n${appendCss}`, { base: join(srcDir, 'styles'), loadStylesheet })
   return compiler.build([...candidates])
 }
 
