@@ -503,6 +503,46 @@ function returnsElsewhere(stranded: Element, surface: Element | null, target: HT
   return false
 }
 
+/** 最近那一下(滑鼠或鍵盤)按在哪一層裡、而且那一層正在收起或已經拿掉;按在 `surface` 裡、或不在任何一層裡 → null。層已經不在畫面上時,從那一下的事件路徑認。 */
+function closedLayerOfLastInput(surface: Element | null): Element | null {
+  const { target, path } = getLastUserInput()
+  if (target instanceof Node && surface?.contains(target)) return null
+  const layer = path.find(({ el }) => el.matches(OVERLAY_SELECTOR))?.el
+  if (!layer || layer === surface) return null
+  // 子選單跟著父選單收的那一刻,自己還寫著開著 → 看它的開啟者那一層
+  const closing = !layer.isConnected || layer.matches(CLOSING_LAYER_SELECTOR) || !!openerOfLayer(layer)?.closest(CLOSING_LAYER_SELECTOR)
+  return closing ? layer : null
+}
+
+/** 自己不還焦點的那一層(產品在 `onCloseAutoFocus` 擋掉、也沒送去別處) */
+const declinedReturn = new WeakSet<Element>()
+/** 讓給它還的那一層 → 它說不還時要補還的那一步 */
+const yieldedTo = new WeakMap<Element, () => void>()
+
+/** 一層的還焦點處理跑完之後記:擋掉了、焦點也還掉著 = 它不還 → 讓給它的那一層照舊還。 */
+function noteDeclinedReturn(event: Event): void {
+  const layer = event.currentTarget
+  if (!event.defaultPrevented || !(layer instanceof Element)) return
+  const active = layer.ownerDocument.activeElement
+  if (active && active !== layer.ownerDocument.body && !active.closest(CLOSING_LAYER_SELECTOR)) return
+  declinedReturn.add(layer)
+  yieldedTo.get(layer)?.()
+  yieldedTo.delete(layer)
+}
+
+/**
+ * @internal 把這一層關掉的那一下,按在從別處開的另一層裡(頁面上的「更多」把旁邊開著的說明一起關掉),而那一層自己會還焦點 → 這一層不還。
+ * 有觸發點的 Popover 走 Radix 的預設(直接還給觸發點),在那一步之前先問這一支;規則同 `returnFocusToOpener` 的 (a″)。
+ * 那一層的產品擋掉了還焦點、也沒送去別處 → 照舊由這一層還(兩層誰先跑不一定,所以先後兩種都接)。
+ */
+export function yieldToOtherLayer(event: Event, target: HTMLElement): void {
+  const surface = event.currentTarget instanceof Element ? event.currentTarget : null
+  const layer = event.defaultPrevented ? null : closedLayerOfLastInput(surface)
+  if (!layer || declinedReturn.has(layer) || !returnsElsewhere(layer, surface, target)) return
+  event.preventDefault()
+  yieldedTo.set(layer, () => { if (target.isConnected) target.focus() })
+}
+
 export interface ReturnFocusOptions {
   /** Radix 沒有觸發點可還(快捷鍵 / 普通按鈕 / 錨點 / 受控開啟):鍵盤收起也由這裡還。預設 false = Radix 有觸發點,只接手指標造成的收起。 */
   noTrigger?: boolean
@@ -542,7 +582,10 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
   //     那一層是從別處開的(頁面上的 ⋯ 選單關掉旁邊開著的說明)→ 它自己會還給它的開啟者,這一層不搶(2026-12-24;修前焦點跑到說明的開啟者)。
   const closingAround = active && active !== doc.body && !surface?.contains(active) ? active.closest(CLOSING_LAYER_SELECTOR) : null
   const strandedIn = closingAround && !returnsElsewhere(closingAround, surface instanceof Element ? surface : null, target) ? closingAround : null
-  const pointerInside = byPointer && last.target instanceof Node && (!!surface?.contains(last.target) || target.contains(last.target) || !!strandedIn?.contains(last.target))
+  // 按在從這一層開出來、已經拿掉的那一層裡(裡面的 ⋯ 選單把這一層關掉,選單先卸載)→ 也不算按在外面;焦點這時在 body,上面那一條看不出來
+  const pressedLayer = byPointer && surface instanceof Element ? closedLayerOfLastInput(surface) : null
+  const pointerInside = byPointer && last.target instanceof Node && (!!surface?.contains(last.target) || target.contains(last.target) || !!strandedIn?.contains(last.target)
+    || (!!pressedLayer && !returnsElsewhere(pressedLayer, surface instanceof Element ? surface : null, target)))
   // (a) 焦點已被別的東西接走 → 不搶(沒有觸發點時還要擋掉 Radix / FocusScope 的預設,它會把焦點拉去別處)。
   //     「接走」用本檔唯一的 isFocusLost 判(2026-12-04,b160 審查 N9 一併查到):握著焦點的節點先卸載、modal 的 FocusScope 把焦點停到
   //     **包著開啟者的外殼**(對話框外框)上,那是焦點掉了、不是被接走 —— 修前只認 body,Dialog 裡的可搜尋 Select 選定後
@@ -659,10 +702,13 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
         }
         run('ds.closeAutoFocusAtExitStart', (event) => {
           latest.current.onCloseAutoFocus?.(event)
+          noteDeclinedReturn(event)
           if (!event.defaultPrevented) latest.current.radixDefault(event)
         })
       } else if (!closed && handledRef.current) {
         handledRef.current = false
+        declinedReturn.delete(node)
+        yieldedTo.delete(node)
         node.inert = false
         for (const el of revealed) if (el.isConnected && el.hasAttribute('data-aria-hidden')) el.setAttribute('aria-hidden', 'true')
         revealed = []
@@ -688,6 +734,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
       }
     }
     latest.current.onCloseAutoFocus?.(event)
+    noteDeclinedReturn(event)
   }, [])
   return { ref, onCloseAutoFocus: handleCloseAutoFocus }
 }
