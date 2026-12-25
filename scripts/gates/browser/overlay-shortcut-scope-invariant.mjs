@@ -15,6 +15,7 @@
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「大圖與縮圖列的縮圖都墊」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「圖片載入後才墊,載入中不會先閃一塊白」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「**滑鼠滾一格約 3%**(原 10% 在連續滾動時跳幅過大)」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「鍵盤沒有真的按著 Ctrl、一下不到 50 的才算捏合(跟 Storybook 流程畫布同一套分法),按著 Ctrl 滾滑鼠照滾輪一格算」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#邊界狀態 「`outside` 一樣:兩顆箭頭收起,讓出的位置也一起收掉,投影片用滿整個寬度。」
  * 浮層快捷鍵的作用域必須限定在自己那一區(2026-09-08)
  *
@@ -40,7 +41,7 @@
  *   只有一張的輪播把放外側的箭頭與空位收掉、
  *   檢視器的圖片載入失敗時換成說明、縮圖換成那種檔案的圖示加副檔名,同一個檔案在工具列 / 中間 / 縮圖列與檔案清單是同一顆、
  *   看不到內容時檢視區不透明(背後頁面換顏色,畫面一個像素都不變)、點旁邊不關、圖後面載入後墊白底、
- *   滾輪一格 ≤ 5%、減少動態下輪播換張直接到位(一般設定照滑)、
+ *   滾輪一格 ≤ 5%(按著 Ctrl 滾也是)、觸控板捏合張開兩倍至少放大兩倍、減少動態下輪播換張直接到位(一般設定照滑)、
  *   數字軸的值(含 0)當提示標題、沒有軸時不把第幾筆當標題。
  *   --selftest 逐一把每個根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  *
@@ -185,6 +186,14 @@ async function viewerReady(page) {
   throw new InstrumentError('檢視器的縮放一直沒有停')
 }
 const viewerPress = async (page, ...keys) => { for (const k of keys) { await page.keyboard.press(k); await viewerReady(page) } return viewerReady(page) }
+/** 指標移到圖中央,回傳「送帶 ctrlKey 的捲動、但鍵盤沒按 Ctrl」:瀏覽器把觸控板捏合送成這樣(真的觸控板量不到) */
+const ctrlWheel = async (page) => {
+  const pane = await page.locator('.react-transform-wrapper').first().boundingBox()
+  const at = { x: pane.x + pane.width / 2, y: pane.y + pane.height / 2 }
+  await page.mouse.move(at.x, at.y)
+  const cdp = await page.context().newCDPSession(page)
+  return async (deltaY, times) => { for (let i = 0; i < times; i++) await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...at, deltaX: 0, deltaY, modifiers: 2 }) }
+}
 /** 送一個合成按鍵到目前焦點,回傳有沒有被接手(真的 Ctrl+F / Alt+← 會動到瀏覽器本身,不能真按) */
 const swallowed = (page, init) => page.evaluate((i) => {
   const e = new KeyboardEvent('keydown', { ...i, bubbles: true, cancelable: true })
@@ -398,6 +407,41 @@ const MEDIA_ROWS = [
     await page.mouse.wheel(0, 100); const back = await viewerReady(page)
     return [up.zoom > a.zoom && up.zoom - a.zoom <= 5 && up.scale === up.zoom && back.zoom === a.zoom, `${a.zoom}% → ${up.zoom}% → ${back.zoom}%`]
   } },
+  { id: 'viewer-pinch', group: 'wheel', show: 'viewer', what: '觸控板捏合:張開兩倍至少放大兩倍,捏回去回到原位', run: async ({ page }) => {
+    const a = await viewerReady(page)
+    const send = await ctrlWheel(page)
+    await send(-6.9, 10); const up = await viewerReady(page)
+    await send(6.9, 10); const back = await viewerReady(page)
+    return [up.zoom >= a.zoom * 2 && Math.abs(back.zoom - a.zoom) <= 1, `${a.zoom}% → ${up.zoom}% → ${back.zoom}%`]
+  } },
+  { id: 'viewer-ctrl-wheel', group: 'wheel', show: 'viewer', what: '按著 Ctrl 滾滑鼠一格 ≤ 5%(細滾輪的小步、頁面沒收到 Ctrl 鍵時也是)', run: async ({ page }) => {
+    const a = await viewerReady(page)
+    const send = await ctrlWheel(page)
+    await page.keyboard.down('Control')
+    await page.mouse.wheel(0, -100); const notch = await viewerReady(page)
+    for (let i = 0; i < 5; i++) await page.mouse.wheel(0, -10)
+    const fine = await viewerReady(page)
+    await page.keyboard.up('Control')
+    await send(-100, 1); const unseen = await viewerReady(page)
+    const steps = [notch.zoom - a.zoom, fine.zoom - notch.zoom, unseen.zoom - fine.zoom]
+    return [steps.every((n) => n > 0 && n <= 5), `一格 +${steps[0]}、小步 5 下 +${steps[1]}、沒收到鍵的一格 +${steps[2]}`]
+  } },
+  { id: 'viewer-two-finger', group: 'wheel', show: 'viewer', what: '兩指捲動(沒有 Ctrl)照捲動量算:合計 120 ≤ 5%', run: async ({ page }) => {
+    const a = await viewerReady(page)
+    await ctrlWheel(page)
+    for (let i = 0; i < 12; i++) await page.mouse.wheel(0, -10)
+    const up = await viewerReady(page)
+    return [up.zoom > a.zoom && up.zoom - a.zoom <= 5, `${a.zoom}% → ${up.zoom}%`]
+  } },
+  { id: 'viewer-wheel-half', group: 'wheel-half', show: 'viewer', what: '連續滾半格(每下剛好差 1.5%):每一下都算數,不會停在四捨五入的那一格', run: async ({ page }) => {
+    await page.setViewportSize({ width: 1040, height: 800 }) // 符合頁面 = 65%:66.5% 與回報的 67% 剛好差半格
+    const a = await viewerReady(page)
+    await ctrlWheel(page)
+    const seen = [a.zoom]
+    for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -50); await page.waitForTimeout(80); seen.push((await viewerState(page)).zoom) }
+    const up = await viewerReady(page)
+    return [a.zoom === 65 && up.zoom >= 69 && up.zoom <= 70, `${seen.join(' → ')} → 停在 ${up.zoom}%`]
+  } },
   ...motionRows({ id: 'carousel-motion', group: 'carousel-motion', show: 'carousel-button', what: '輪播換張', move: async ({ page }) => traceMove(page, '[data-case] [aria-roledescription="slide"]', 'left', () => page.evaluate(() => window.__api.scrollNext())) }),
   { id: 'carousel-arrows', group: 'carousel', show: 'carousel-button', control: true, what: '對照:焦點在一般按鈕上按 → 換張', run: async ({ page, d }) => {
     await d.focus('[data-t="target"]'); await d.press('ArrowRight')
@@ -598,8 +642,16 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /if \(centeringRef\.current\) \{\s*centerOn/, 'if (false) {\n centerOn') },
   { id: 'viewer-replays-fit', group: 'viewer', what: '換檔後把上一個檔的 fit 指令再跑一次', file: IMAGE, red: ['viewer-fit-width-next'],
     apply: (s) => replaceOnce(s, / \|\| handledFitRef\.current === fitRequest\) return/, ') return') },
-  { id: 'viewer-wheel-coarse', group: 'wheel', what: '滾輪步進當成每格 3%(套件其實會乘上捲動量)', file: IMAGE, red: ['viewer-wheel'],
-    apply: (s) => replaceOnce(s, /wheel=\{\{ step: 0\.0003 \}\}/, 'wheel={{ step: 0.03 }}') },
+  { id: 'viewer-wheel-coarse', group: 'wheel', what: '滾輪步進當成每格 3%(套件其實會乘上捲動量)', file: IMAGE, red: ['viewer-wheel', 'viewer-ctrl-wheel', 'viewer-two-finger'],
+    apply: (s) => replaceOnce(s, /(?<=WHEEL_STEP = )0\.0003/, '0.03') },
+  { id: 'viewer-pinch-as-wheel', group: 'wheel', what: '捏合照滾輪的步進算(幾乎不動)', file: IMAGE, red: ['viewer-pinch'],
+    apply: (s) => replaceOnce(s, /pinch \? PINCH_STEP : WHEEL_STEP/, 'WHEEL_STEP') },
+  { id: 'viewer-held-ctrl-as-pinch', group: 'wheel', what: '不看鍵盤有沒有真的按著 Ctrl', file: IMAGE, red: ['viewer-ctrl-wheel'],
+    apply: (s) => replaceOnce(s, / && !ctrlHeld/, '') },
+  { id: 'viewer-notch-as-pinch', group: 'wheel', what: '一下的量再大也當捏合', file: IMAGE, red: ['viewer-ctrl-wheel'],
+    apply: (s) => replaceOnce(s, / && Math\.hypot\(e\.deltaX, e\.deltaY\) < 50/, '') },
+  { id: 'viewer-recenters-rounded', group: 'wheel-half', what: '停在半個百分比時又置中到四捨五入的倍率', file: IMAGE, red: ['viewer-wheel-half'],
+    apply: (s) => replaceOnce(s, /if \(Math\.round\(currentScale \* 100\) === zoom\) return/, 'if (Math.abs(currentScale - zoom / 100) < 0.005) return') },
   { id: 'carousel-outside-keeps-room', group: 'carousel-outside', what: '只有一張時外側仍讓位', file: CAROUSEL, red: ['carousel-outside-one', 'carousel-outside-one-vertical'],
     apply: (s) => replaceOnce(s, / && scrollSnaps\.length !== 1 && \(orientation/, ' && (orientation') },
   { id: 'carousel-outside-keeps-arrows', group: 'carousel-outside', what: '只有一張時外側兩顆箭頭還在', file: CAROUSEL, red: ['carousel-outside-one', 'carousel-outside-one-vertical'],
