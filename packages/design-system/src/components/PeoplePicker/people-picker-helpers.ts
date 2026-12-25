@@ -94,30 +94,43 @@ export function isSamePerson(a: PersonValue, b: PersonValue): boolean {
   return x.id && y.id ? x.id === y.id : x.name === y.name
 }
 
-/** 值自己有寫的欄位照值,沒寫的才用記住的那一筆補:同一位改了名字,欄位與表單都是新名;產品只存編號與名字,照片仍在。 */
-export function withRemembered(value: PersonValue, remembered: PersonValue): PersonValue {
-  if (typeof value === 'string') return remembered
+/**
+ * 同一位的兩筆(值與名單裡的,或值與記住的)→ 欄位與表單用的那一筆:名字相同就用名單那一筆;名字不同時照值,值沒寫的才用名單的補
+ * (產品只存編號與名字,照片仍在)。
+ */
+export function mergeSamePerson(value: PersonValue, listed: PersonValue): PersonValue {
+  if (typeof value === 'string' || value.name === resolvePerson(listed).name) return listed
   const written = Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined))
-  return { ...resolvePerson(remembered), ...written }
+  return { ...resolvePerson(listed), ...written }
 }
 
 /**
  * 選單選項的識別值。平常就是姓名(表單送出、移除播報沿用);名單裡有兩位以上同名、`id` 不同的人時,那幾位改用 `id`,否則點第二位會選到第一位。
- * `unlisted` = 已選但不在這次名單裡的人:姓名沒被占用就留姓名;被同名的人占用了才改用 `id`。他的名字與頭像由 `unlistedCards`
+ * `unlisted` = 已選但不在這次名單裡的人:姓名沒被占用就留姓名;被同名的人占用了才改用 `id`。他的名字與頭像由 `selectedOptions`
  * 帶給欄位(選單沒有他那一列,Combobox / Select 查不到就會把識別值當名字畫出來、念出來,也沒有頭像)。
  * `isRemembered` = 這位在名單裡出現過、照 `id` 記住了:之後名單怎麼變都帶他本人的 —— 不看名單此刻有沒有同名的人,清單清空時就看不出來。
+ * `selected` = 已選的值:同一位(同 `id`)的名字跟名單寫的不同時,欄位與表單照值,選單那一列照名單(people-picker.spec.md「邊界案例」)。
  */
-export function indexPeople(listed: PersonValue[], unlisted: PersonValue[] = [], isRemembered: (person: PersonValue) => boolean = () => false) {
+export function indexPeople(listed: PersonValue[], unlisted: PersonValue[] = [], isRemembered: (person: PersonValue) => boolean = () => false, selected: PersonValue[] = []) {
+  // 名單裡的那一筆 → 欄位要用的那一筆;只放名字不同的
+  const renamed = new Map<PersonValue, PersonValue>()
+  for (const value of selected) {
+    for (const person of listed) {
+      const own = isSamePerson(person, value) ? mergeSamePerson(value, person) : person
+      if (own !== person) renamed.set(person, own)
+    }
+  }
   const idsByName = new Map<string, Set<string>>()
-  for (const { name, id } of listed.map(resolvePerson)) {
+  for (const { name, id } of [...listed, ...renamed.values()].map(resolvePerson)) {
     if (id) idsByName.set(name, (idsByName.get(name) ?? new Set()).add(id))
   }
   const byKey = new Map<string, PersonValue>()
   const keyOf = (person: PersonValue): string => {
-    const { name, id } = resolvePerson(person)
+    const { name, id } = resolvePerson(renamed.get(person) ?? person)
     return id && (idsByName.get(name)?.size ?? 0) > 1 ? id : name
   }
   for (const person of listed) if (!byKey.has(keyOf(person))) byKey.set(keyOf(person), person)
+  const renamedByKey = new Map([...renamed].map(([person, own]) => [keyOf(person), own]))
   const unlistedKeys = unlisted.map((person) => {
     const { name, id } = resolvePerson(person)
     const key = byKey.has(name) && id ? id : name
@@ -134,10 +147,22 @@ export function indexPeople(listed: PersonValue[], unlisted: PersonValue[] = [],
       const at = unlisted.findIndex((person) => isSamePerson(person, value))
       return at >= 0 ? unlistedKeys[at] : resolvePerson(value).name
     },
-    /** 已選、不在名單,而且記住過或有同名的別人(在名單裡,或同樣已選)→ `[識別值, 人]`;值自己帶的、從沒在名單出現過又沒有同名的人不算 */
-    unlistedCards: unlisted.map((person, i): [string, PersonValue] => [unlistedKeys[i], person])
-      .filter(([key, person]) => isRemembered(person) || key !== resolvePerson(person).name || listed.some((other) => resolvePerson(other).name === key)),
-    /** 識別值 → 人;找不到時就是那串字(值只給了姓名) */
-    personOf: (key: string): PersonValue => byKey.get(key) ?? key,
+    /**
+     * 已選的人自己帶給欄位的名字與頭像(識別值相同時勝過選單那一列):名字跟名單寫的不同的;不在名單,而且記住過或有同名的別人
+     * (在名單裡,或同樣已選)的。值自己帶的、從沒在名單出現過又沒有同名的人不算。停用與否照名單,不在名單的人拿得掉
+     */
+    selectedOptions: [
+      ...[...renamed].map(([person, own]) => {
+        const { disabled, disabledReason } = resolvePerson(person)
+        return { ...personToSelectOption(own, keyOf(person)), disabled, disabledReason }
+      }),
+      ...unlisted.map((person, i): [string, PersonValue] => [unlistedKeys[i], person])
+        .filter(([key, person]) => isRemembered(person) || key !== resolvePerson(person).name || listed.some((other) => resolvePerson(other).name === key))
+        .map(([key, person]) => ({ ...personToSelectOption(person, key), disabled: undefined, disabledReason: undefined })),
+    ],
+    /** 識別值 → 欄位與表單用的人;找不到時就是那串字(值只給了姓名) */
+    personOf: (key: string): PersonValue => renamedByKey.get(key) ?? byKey.get(key) ?? key,
+    /** 識別值 → 選單那一列的人(照名單) */
+    listedOf: (key: string): PersonValue => byKey.get(key) ?? key,
   }
 }
