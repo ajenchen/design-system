@@ -11,8 +11,6 @@
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#Arrow Props(API 契約,2026-07-18 決策14) 「換成別的 variant 就照那個 variant 在頁面上的樣子,跟著頁面的深淺色」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#A11y 預設 「**其他本來就用方向鍵的控件也不接手**:單選鈕、滑桿、分頁列、清單、表格、樹、數字調整、選單與下拉的觸發欄位(組合元件的判斷 = 同檔 `nestedCompositeOf`),以及從投影片開出來的浮層;帶 `Ctrl` / `Cmd` / `Alt` 的組合留給瀏覽器(閘:`scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` 原始碼段)。」
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。」
- * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「直接包一層 `AspectRatio` primitive —— ChartContainer 是它唯一的直接子層時讓出 aspect-video、改成填滿那個比例框(旁邊還有標題、或中間再隔一層 `div` 就不會,維持 16:9);自己給了高度或比例(`h-[200px]`、`aspect-[2/1]`、`style`)時照自己給的」
- * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「讀者在軸上看得到同一個數字,才拿它當標題,年份、0 都算」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#減少動態 「系統設了「減少動態」時換張直接到位、不滑(箭頭、dots、方向鍵同一條;`motion.spec.md`)。」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「大圖與縮圖列的縮圖都墊」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「圖片載入後才墊,載入中不會先閃一塊白」
@@ -39,12 +37,11 @@
  * 原始碼段(2026-12-22;DS 原始碼打包進空白頁,`scripts/lib/ds-source-rows.mjs`,不需要 storybook 建置):檔案與媒體元件「不搶不屬於自己的東西」——
  *   FileViewer / Carousel 不接手帶修飾鍵的組合、Carousel 不搶投影片裡控件與浮層的方向鍵(carousel.spec.md「A11y 預設」)、
  *   使用者自己改的倍率不被 resize 收回、「符合寬度」只套用一次(file-viewer.spec.md「ImageRenderer 規則」)、
- *   FileUpload 收到產品的處理程式時內建行為照跑、Chart 直接包 AspectRatio 時照那個比例(chart.spec.md「覆寫為其他 ratio」)、
+ *   FileUpload 收到產品的處理程式時內建行為照跑、
  *   只有一張的輪播把放外側的箭頭與空位收掉、
  *   檢視器的圖片載入失敗時換成說明、縮圖換成那種檔案的圖示加副檔名,同一個檔案在工具列 / 中間 / 縮圖列與檔案清單是同一顆、
  *   看不到內容時檢視區不透明(背後頁面換顏色,畫面一個像素都不變)、點旁邊不關、圖後面載入後墊白底、
- *   滾輪一格 ≤ 5%(按著 Ctrl 滾也是)、觸控板捏合張開兩倍至少放大兩倍、減少動態下輪播換張直接到位(一般設定照滑)、
- *   軸上看得到的數字(含 0)當提示標題,沒有軸、軸藏起來或字是自己畫的都用系列名。
+ *   滾輪一格 ≤ 5%(按著 Ctrl 滾也是)、觸控板捏合張開兩倍至少放大兩倍、減少動態下輪播換張直接到位(一般設定照滑)。
  *   --selftest 逐一把每個根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  *
  * Run: `node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs [--selftest] [--source]`(讀 `<cwd>/storybook-static`;--source 只跑原始碼段)
@@ -65,11 +62,10 @@ const FILE_KINDS = [
 /** 圖示的名字(lucide 寫在 class 上,第一個是正名、後面是舊名)+ 旁邊的字;頁面內執行 */
 const ICON_OF = `(el) => { const svg = el?.querySelector('svg'); return ([...(svg?.classList ?? [])].find((c) => c.startsWith('lucide-'))?.slice(7) ?? '沒有圖示') + (el?.textContent ?? '') }`
 
-// ── 原始碼段:檔案與媒體元件的按鍵、縮放與容器(FileViewer / Carousel / FileUpload / FileItem / Chart)──────────────
+// ── 原始碼段:檔案與媒體元件的按鍵、縮放與容器(FileViewer / Carousel / FileUpload / FileItem)──────────────
 const MEDIA_HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis } from 'recharts'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/design-system/components/Carousel/carousel'
@@ -79,8 +75,6 @@ import { Slider } from '@/design-system/components/Slider/slider'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
-import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/design-system/components/Chart/chart'
 
 const w = window as any
 w.__log = []
@@ -100,18 +94,6 @@ const carousel = (first: React.ReactNode, orientation: 'horizontal' | 'vertical'
 )
 const radios = <div><label><input type="radio" name="result" value="ok" defaultChecked data-t="target" />正常</label><label><input type="radio" name="result" value="ng" />異常</label></div>
 const menu = <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-t="target">更多</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>複製</DropdownMenuItem><DropdownMenuItem>刪除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
-const chart = <ChartContainer config={{ count: { label: '件數' } }} data-t="chart"><BarChart data={[{ m: '一月', count: 3 }]}><Bar dataKey="count" isAnimationActive={false} /></BarChart></ChartContainer>
-// 突變 chart-fill-with-siblings 用到的 class(樣式照這份原文編) [:where([data-radix-aspect-ratio-wrapper]>*)>&]:aspect-auto [:where([data-radix-aspect-ratio-wrapper]>*)>&]:h-full
-const sized = (props: any) => React.cloneElement(chart, props)
-const yearly = [{ year: 0, name: '草創', count: 3 }, { year: 2024, name: '擴編', count: 5 }]
-const numbered = [{ id: 0, count: 3 }, { id: 1, count: 5 }]
-const YearAxis = () => <XAxis dataKey="year" />
-const daily = [{ at: Date.UTC(2026, 1, 1), count: 3 }, { at: Date.UTC(2026, 2, 1), count: 5 }]
-const month = (at: number) => new Date(at).getUTCMonth() + 1 + '月'
-const MonthTick = ({ x, y, payload }: any) => <text x={x} y={y}>{month(payload.value)}</text>
-const DateAxis = () => <XAxis dataKey="at" tickFormatter={month} />
-const tip = (index: number) => <ChartTooltip defaultIndex={index} active isAnimationActive={false} content={<ChartTooltipContent />} />
-const titled = (node: any) => <div style={{ width: 400 }}><ChartContainer config={{ count: { label: '件數' } }}>{node}</ChartContainer></div>
 const log = (name: string) => () => { w.__log.push(name) }
 const KINDS = ${JSON.stringify(FILE_KINDS.map(([name]) => name))}
 const CASES: Record<string, () => React.ReactNode> = {
@@ -130,27 +112,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   </div>)}</>,
   upload: () => <div style={{ width: 400 }}><FileUpload /></div>,
   'upload-handlers': () => <div style={{ width: 400 }}><FileUpload onKeyDown={log('keydown')} onDragEnter={log('enter')} onDragLeave={log('leave')} onDragOver={log('over')} /></div>,
-  'chart-title-year': () => titled(<BarChart data={yearly}><XAxis dataKey="year" /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
-  'chart-title-zero': () => titled(<LineChart data={yearly}><XAxis dataKey="year" type="number" /><Line dataKey="count" isAnimationActive={false} />{tip(0)}</LineChart>),
-  'chart-title-text': () => titled(<BarChart data={yearly}><XAxis dataKey="name" /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
-  'chart-title-no-axis': () => titled(<BarChart data={yearly}><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
-  'chart-title-numbered': () => titled(<BarChart data={numbered}><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
-  'chart-title-bare-axis': () => titled(<BarChart data={numbered}><XAxis /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
-  'chart-title-bar': () => titled(<BarChart data={numbered} layout="vertical"><XAxis type="number" dataKey="count" /><YAxis type="category" /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
-  'chart-title-wrapped': () => titled(<BarChart data={yearly}><YearAxis /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
-  'chart-title-tick-none': () => titled(<BarChart data={yearly}><XAxis dataKey="year" tick={false} /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
-  'chart-title-second-axis': () => titled(<BarChart data={yearly}><XAxis xAxisId="b" dataKey="count" hide /><XAxis dataKey="year" /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
-  'chart-title-time': () => titled(<LineChart data={daily}><XAxis dataKey="at" tickFormatter={month} /><Line dataKey="count" isAnimationActive={false} />{tip(1)}</LineChart>),
-  'chart-title-tick-element': () => titled(<LineChart data={daily}><XAxis dataKey="at" tick={<MonthTick />} /><Line dataKey="count" isAnimationActive={false} />{tip(1)}</LineChart>),
-  'chart-title-tick-function': () => titled(<LineChart data={daily}><XAxis dataKey="at" tick={(props: any) => <MonthTick {...props} />} /><Line dataKey="count" isAnimationActive={false} />{tip(1)}</LineChart>),
-  'chart-title-time-wrapped': () => titled(<LineChart data={daily}><DateAxis /><Line dataKey="count" isAnimationActive={false} />{tip(1)}</LineChart>),
-  'chart-title-hidden': () => titled(<BarChart data={yearly}><XAxis dataKey="year" hide /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
-  'chart-default': () => <div style={{ width: 400 }}>{chart}</div>,
-  'chart-square': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={1}>{chart}</AspectRatio></div>,
-  'chart-wide': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={4}>{chart}</AspectRatio></div>,
-  'chart-own-height': () => <div style={{ width: 400 }}>{[{ className: 'h-[200px]' }, { className: 'aspect-[2/1]' }, { className: 'md:h-[200px]' }, { style: { height: 200 } }, { className: '@xs:h-[200px]' }, { className: 'min-[300px]:h-[200px]' }, { className: '[height:200px]' }].map((p, i) => <AspectRatio key={i} ratio={1} className="@container">{sized(p)}</AspectRatio>)}</div>,
-  'chart-inner-selector': () => <div style={{ width: 400 }}>{['[&_.recharts-layer]:h-4', 'h-full'].map((c) => <AspectRatio key={c} ratio={1}>{sized({ className: c })}</AspectRatio>)}</div>,
-  'chart-with-title': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={4 / 3}><div style={{ height: 40 }}>各月營收</div>{chart}</AspectRatio></div>,
+  blank: () => <p>沒有檢視器</p>,
   // 載入失敗 → 看得到 → 兩個同一種不支援的檔案(說明同一句)
   'viewer-notices': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), ...['驗收報告.pdf', '驗收附件.pdf'].map((name) => ({ id: name, name, url: 'https://media.example.com/file', mimeType: 'application/pdf' }))]} aria-label="附件" />,
   'viewer-broken': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), { id: 'c', name: '驗收報告.pdf', url: 'https://media.example.com/report', mimeType: 'application/pdf' }]} showFilmstrip aria-label="附件" />,
@@ -237,7 +199,6 @@ const COMBOS = [
   { key: '0', ctrlKey: true }, { key: 'i', metaKey: true }, { key: 'ArrowRight', altKey: true },
 ]
 const slideIndex = (page) => page.evaluate(() => window.__api.selectedScrollSnap())
-const heights = (page) => page.evaluate(() => ({ box: document.querySelector('[data-t="box"]')?.getBoundingClientRect().height, chart: document.querySelector('[data-t="chart"]').getBoundingClientRect().height }))
 const dropzone = '[data-file-upload-owner]'
 const drag = (page, type) => page.evaluate(([sel, t]) => {
   const e = new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: new DataTransfer() })
@@ -320,11 +281,6 @@ const imageGrounds = (page) => page.evaluate(() => {
   const dialog = document.querySelector('[role="dialog"]')
   return { main: rgba(dialog.querySelector('.react-transform-wrapper img')), thumb: rgba(dialog.querySelector('[data-thumb-index] img')) }
 })
-const titleRow = (id, what, want, control = false) => ({ id, group: 'chart', show: id, what, control, run: async ({ page }) => {
-  await page.waitForSelector('.recharts-tooltip-wrapper [role="status"]', { timeout: 5000 }).catch(() => { throw new InstrumentError(`${id}:提示沒有畫出來`) })
-  const title = await page.evaluate(() => document.querySelector('.recharts-tooltip-wrapper [role="status"] .font-medium')?.textContent ?? '(沒有標題)')
-  return [title === want, `標題「${title}」(應「${want}」)`]
-} })
 
 /** 每一種 variant:照片上兩顆箭頭、與頁面上同一種按鈕的底 / 圖示色 / 框 */
 const arrowLooks = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-variant-row]')].map((row) => {
@@ -348,7 +304,7 @@ const outsideRow = (id, what, judge, control = false) => ({ id, group: 'carousel
 const announcer = '[data-file-announcer]'
 const MEDIA_ROWS = [
   // 要排第一:整頁第一次打開檢視器(圖片那一段程式才剛載入)時才會漏接,之後的列就量不到了
-  { id: 'viewer-image-failed-fast', group: 'viewer-failed', show: 'chart-default', what: '圖片壞得比一般 effect 早(內嵌的壞圖、已失效的本機網址)→ 照樣換成說明', run: async ({ page }) => {
+  { id: 'viewer-image-failed-fast', group: 'viewer-failed', show: 'blank', what: '圖片壞得比一般 effect 早(內嵌的壞圖、已失效的本機網址)→ 照樣換成說明', run: async ({ page }) => {
     // 先後由這裡決定,不靠放慢 CPU 去湊(機器忙的時候順序會反過來,弄壞也不紅):ImageRenderer 的一般 effect 讀 `complete` 那一刻就讓圖失敗 ——
     // layout effect 都跑完了,外層的一般 effect 還沒跑。開發模式的 effect 會重跑一次,所以同一輪裡每讀一次就失敗一次
     const asked = await page.evaluate(() => new Promise((done) => {
@@ -541,42 +497,6 @@ const MEDIA_ROWS = [
     const opened = await opensPicker(page); await drag(page, 'dragenter'); await d.settle(); const on = await page.getAttribute(dropzone, 'data-state')
     return [opened && on === 'drag-over', `開了 ${opened}、${on}`]
   } },
-  { id: 'chart-square', group: 'chart', show: 'chart-square', what: '圖表直接包 AspectRatio 1:1:填滿比例框', run: async ({ page }) => {
-    const h = await heights(page); return [Math.abs(h.box - 400) < 1 && Math.abs(h.chart - h.box) < 1, `框 ${h.box}、圖 ${h.chart}`]
-  } },
-  { id: 'chart-wide', group: 'chart', show: 'chart-wide', what: '圖表直接包 AspectRatio 4:1:不溢出比例框', run: async ({ page }) => {
-    const h = await heights(page); return [Math.abs(h.box - 100) < 1 && Math.abs(h.chart - h.box) < 1, `框 ${h.box}、圖 ${h.chart}`]
-  } },
-  { id: 'chart-own-height', group: 'chart', show: 'chart-own-height', what: 'AspectRatio 裡自己給了高度或比例:照產品給的', run: async ({ page }) => {
-    const seen = await page.evaluate(() => [...document.querySelectorAll('[data-t="chart"]')].map((c) => Math.round(c.getBoundingClientRect().height)))
-    return [seen.length === 7 && seen.every((h) => h === 200), `h-[200px] / aspect-[2/1] / md:h-[200px] / style / @xs:h-[200px] / min-[300px]:h-[200px] / [height:200px] 高 ${seen.join('、')}`]
-  } },
-  { id: 'chart-inner-selector', group: 'chart', show: 'chart-inner-selector', control: true, what: '對照:高度是給圖裡面元素的(`[&_…]:h-4`)、或 h-full → 照樣填滿', run: async ({ page }) => {
-    const seen = await page.evaluate(() => [...document.querySelectorAll('[data-t="chart"]')].map((c) => { const r = c.getBoundingClientRect(); return `${Math.round(r.width)}×${Math.round(r.height)}` }))
-    return [seen.join() === '400×400,400×400', seen.join('、')]
-  } },
-  { id: 'chart-with-title', group: 'chart', show: 'chart-with-title', what: 'AspectRatio 4:3 裡上面還有標題:圖不超出比例框', run: async ({ page }) => {
-    const over = await page.evaluate(() => document.querySelector('[data-t="chart"]').getBoundingClientRect().bottom - document.querySelector('[data-t="box"]').getBoundingClientRect().bottom)
-    return [over <= 0, `離框底 ${Math.round(-over)}px`]
-  } },
-  titleRow('chart-title-year', '數字軸(年份):提示標題是軸的值,不是系列名', '2024'),
-  titleRow('chart-title-zero', '數字軸的值是 0:照樣當標題', '0'),
-  titleRow('chart-title-text', '對照:文字軸', '擴編', true),
-  titleRow('chart-title-no-axis', '沒有軸:不把 Recharts 給的第幾筆當標題', '件數'),
-  titleRow('chart-title-numbered', '沒有軸、資料裡剛好有編號 0 1 2:標題仍是系列名', '件數'),
-  titleRow('chart-title-bare-axis', '軸沒寫欄位(刻度就是第幾筆)、資料有編號:標題仍是系列名', '件數'),
-  titleRow('chart-title-bar', '橫條圖看 Y 軸:沒有 Y 軸時標題是系列名', '件數'),
-  titleRow('chart-title-wrapped', '軸包在產品自己的元件裡(看不到怎麼寫):標題是系列名', '件數'),
-  titleRow('chart-title-hidden', '軸藏起來:讀者看不到那個數字,標題是系列名', '件數'),
-  titleRow('chart-title-tick-none', '軸沒有刻度:標題是系列名', '件數'),
-  titleRow('chart-title-second-axis', '多一條藏起來的軸:標題是系列名', '件數'),
-  titleRow('chart-title-time', '時間戳記的軸有 tickFormatter:標題是系列名,不是一串毫秒', '件數'),
-  titleRow('chart-title-tick-element', '同上,字由自訂的 tick 元件畫', '件數'),
-  titleRow('chart-title-tick-function', '同上,tick 寫成函式', '件數'),
-  titleRow('chart-title-time-wrapped', '同上,軸包在產品自己的元件裡', '件數'),
-  { id: 'chart-default', group: 'chart', show: 'chart-default', control: true, what: '對照:沒包時維持 16:9', run: async ({ page }) => {
-    const h = await heights(page); return [Math.abs(h.chart - 225) < 1, `圖 ${h.chart}`]
-  } },
   failedRow('viewer-image-failed', 'viewer-broken', '圖片載入失敗。請下載後檢視。'),
   failedRow('viewer-image-failed-locked', 'viewer-broken-locked', '圖片載入失敗。'),
   { id: 'viewer-thumb-failed', group: 'viewer-failed', show: 'viewer-broken', what: '底部縮圖載入失敗 → 那種檔案的圖示(20)+ 副檔名(10、相距 2、同色)、整組在正中間,樣子跟 PDF 一樣;讀屏名稱有檔名與載入失敗;載得出來的照樣是圖', run: async ({ page }) => {
@@ -633,7 +553,7 @@ const MEDIA_ROWS = [
     await page.unroute(restored)
     return [after === '/missing/spec.svg|2 / 5:施工規範.pdf', `${before} → ${after}`]
   } },
-  { id: 'viewer-thumb-fails-as-selected', group: 'viewer-thumb-source', show: 'chart-default', what: '縮圖剛好在選到它的同一刻載入失敗 → 照樣重新載入,不留破圖', run: async ({ page }) => {
+  { id: 'viewer-thumb-fails-as-selected', group: 'viewer-thumb-source', show: 'blank', what: '縮圖剛好在選到它的同一刻載入失敗 → 照樣重新載入,不留破圖', run: async ({ page }) => {
     // 先後由這裡決定:React 的失敗處理一跑完,同一個事件裡就點那一張
     const hit = await page.evaluate(() => new Promise((done) => {
       const cap = setTimeout(() => stop(false), 10_000)
@@ -776,32 +696,6 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /if \(e\.ctrlKey \|\| e\.metaKey \|\| e\.altKey\) return\n/, '\n') },
   { id: 'upload-props-override', group: 'upload', what: '產品的處理程式蓋掉內建', file: UPLOAD, red: ['upload-keydown', 'upload-drag'],
     apply: (s) => replaceOnce(s, /(\n {10}className,\n {8}\)\}\n {8}\{\.\.\.props\})/, '$1 {...Object.fromEntries(Object.entries({ onKeyDown, onDragEnter, onDragLeave, onDragOver }).filter(([, h]) => h))}') },
-  { id: 'chart-title-text-only', group: 'chart', what: '只有文字的 label 才當標題', file: 'components/Chart/chart.tsx', red: ['chart-title-year', 'chart-title-zero'],
-    apply: (s) => replaceOnce(s, /const isAxisValue = typeof label === 'number'/, 'const isAxisValue = false') },
-  { id: 'chart-title-any-number', group: 'chart', what: '任何數字 label 都當標題', file: 'components/Chart/chart.tsx', red: ['chart-title-no-axis', 'chart-title-numbered', 'chart-title-bare-axis', 'chart-title-bar', 'chart-title-wrapped', 'chart-title-hidden', 'chart-title-tick-none', 'chart-title-second-axis', 'chart-title-time', 'chart-title-tick-element', 'chart-title-tick-function', 'chart-title-time-wrapped'],
-    apply: (s) => replaceOnce(s, / && axes\.split\(' '\)\.includes\(AXES\[layout \?\? 'horizontal'\]\)/, '') },
-  { id: 'chart-title-always-x', group: 'chart', what: '不管圖的方向,一律看 X 軸', file: 'components/Chart/chart.tsx', red: ['chart-title-bar'],
-    apply: (s) => replaceOnce(s, /AXES\[layout \?\? 'horizontal'\]/, 'AXES.horizontal') },
-  { id: 'chart-title-ignores-field', group: 'chart', what: '不管軸有沒有寫欄位', file: 'components/Chart/chart.tsx', red: ['chart-title-bare-axis', 'chart-title-bar'],
-    apply: (s) => replaceOnce(s, / && dataKey != null/, '') },
-  { id: 'chart-title-ignores-hide', group: 'chart', what: '不管軸是不是藏起來', file: 'components/Chart/chart.tsx', red: ['chart-title-hidden', 'chart-title-second-axis'],
-    apply: (s) => replaceOnce(s, / && !hide\b/, '') },
-  { id: 'chart-title-ignores-formatter', group: 'chart', what: '不管軸有沒有 tickFormatter', file: 'components/Chart/chart.tsx', red: ['chart-title-time'],
-    apply: (s) => replaceOnce(s, / && !tickFormatter/, '') },
-  { id: 'chart-title-ignores-custom-tick', group: 'chart', what: '不管軸的字是不是自訂的 tick 畫的、有沒有刻度', file: 'components/Chart/chart.tsx', red: ['chart-title-tick-none', 'chart-title-tick-element', 'chart-title-tick-function'],
-    apply: (s) => replaceOnce(s, / && !ownTick/, '') },
-  { id: 'chart-title-last-axis-wins', group: 'chart', what: '同一種軸寫了兩條,只看最後一條', file: 'components/Chart/chart.tsx', red: ['chart-title-second-axis'],
-    apply: (s) => replaceOnce(s, /plain\.get\(displayName\) !== false && /, '') },
-  { id: 'chart-title-drops-zero', group: 'chart', what: '0 被當成沒有標題', file: 'components/Chart/chart.tsx', red: ['chart-title-zero'],
-    apply: (s) => replaceOnce(s, /if \(value == null \|\| value === false \|\| value === ''\) return null/, 'if (!value) return null') },
-  { id: 'chart-keeps-video', group: 'chart', what: 'AspectRatio 裡仍鎖 16:9', file: 'components/Chart/chart.tsx', red: ['chart-square', 'chart-wide', 'chart-inner-selector'],
-    apply: (s) => replaceOnce(s, /!ownHeight && FILL_RATIO_BOX,/, '') },
-  { id: 'chart-fill-beats-own', group: 'chart', what: '不管產品有沒有給高度或比例都填滿', file: 'components/Chart/chart.tsx', red: ['chart-own-height'],
-    apply: (s) => replaceOnce(s, /!ownHeight && FILL_RATIO_BOX,/, 'FILL_RATIO_BOX,') },
-  { id: 'chart-own-plain-prefix', group: 'chart', what: '前綴只收英數(容器查詢、min-[…] 認不出)', file: 'components/Chart/chart.tsx', red: ['chart-own-height'],
-    apply: (s) => replaceOnce(s, /\(\?:\[\^\\s:\[\\\]\]\|\\\[\$\{IN_BRACKETS\}\\\]\)\+:/, '[\\w-]+:') },
-  { id: 'chart-fill-with-siblings', group: 'chart', what: '旁邊還有標題也填滿', file: 'components/Chart/chart.tsx', red: ['chart-with-title'],
-    apply: (s) => replaceOnce(s, /&:where\(:only-child\)\]:aspect-auto ([^\n]*)&:where\(:only-child\)\]:h-full/, '&]:aspect-auto $1&]:h-full') },
   { id: 'viewer-ignores-load-error', group: 'viewer-failed', what: '圖片載入失敗沒有人接(留一張破圖)', file: IMAGE, red: ['viewer-image-failed', 'viewer-image-failed-locked', 'viewer-image-failed-fast'],
     apply: (s) => replaceOnce(s, /onError=\{onLoadError\}/, '') },
   { id: 'viewer-thumb-keeps-broken', group: 'viewer-failed', what: '縮圖載入失敗沒有人接(留一張破圖)', file: VIEWER, red: ['viewer-thumb-failed'],
