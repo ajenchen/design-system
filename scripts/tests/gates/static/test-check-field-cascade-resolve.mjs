@@ -128,6 +128,8 @@ const sizeMutants = [
   // 只看解析結果 → 明寫 mode="edit" 又寫 readOnly 的開關與勾選框點得動
   { file: 'packages/design-system/src/components/Checkbox/checkbox.tsx', find: "const effectiveReadOnly = resolvedMode === 'readonly' || (readOnly && resolvedMode === 'edit' && !effectiveDisabled)", replace: "const effectiveReadOnly = resolvedMode === 'readonly'", named: 'Checkbox:standaloneReadOnlyExplicitEdit', what: 'Checkbox 明寫 edit 時不認 readOnly' },
   { file: 'packages/design-system/src/components/Switch/switch.tsx', find: "const effectiveReadOnly = resolvedMode === 'readonly' || (readOnly && resolvedMode === 'edit' && !effectiveDisabled)", replace: "const effectiveReadOnly = resolvedMode === 'readonly'", named: 'Switch:fieldReadOnlyExplicitEdit', what: 'Switch 明寫 edit 時不認 readOnly' },
+  // 明寫 edit 又寫 disabled:看起來可以編輯、讀屏卻念停用(修前)
+  { file: 'packages/design-system/src/components/TimePicker/time-picker.tsx', find: '            tabIndex={0}\n', replace: '            tabIndex={0}\n            aria-disabled={disabledProp || undefined}\n', named: 'TimePicker:fieldDisabledExplicitEdit', what: 'TimePicker 明寫 edit 時還標停用' },
   // FileUpload 只看自己的 disabled / 觸發元件不接 Field 的 id 與名稱
   { file: 'packages/design-system/src/components/FileUpload/file-upload.tsx', find: 'const disabled = useResolvedFieldDisabled(disabledProp)', replace: 'const disabled = disabledProp ?? false', named: 'FileUpload:dropzone:fieldDisabled: 期望 disabled', what: 'FileUpload 不跟 Field 停用' },
   { file: 'packages/design-system/src/components/FileUpload/file-upload.tsx', find: 'const fieldA11y = fieldCtx ? {', replace: 'const fieldA11y = false && fieldCtx ? {', named: 'FileUpload:button:fieldDefault: 觸發元件沒接到 Field 的', what: 'FileUpload 觸發元件不接 Field 的 id / 名稱' },

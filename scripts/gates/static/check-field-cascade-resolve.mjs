@@ -4,6 +4,7 @@
 // @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「Field 收了所在區域的預設尺寸)> 所在區域的預設尺寸(哪幾種區域、各給哪一檔只住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」;控件在那一區的 Field 裡時,Field 已先收了它)> 控件傳的 fallback」
 // @implements packages/design-system/src/components/Field/field-controls.spec.md#原生屬性與 mode 「**`readOnly` 與停用同時成立**:照上面的順序是 `'disabled'`(Checkbox / Switch 也一樣)。**唯一例外是 Rating**:仍畫唯讀的精簡版、整塊淡化,依據住 `../Rating/rating.spec.md` 的邊界案例段。」
 // @implements packages/design-system/src/components/Field/field-controls.spec.md#原生屬性與 mode 「Checkbox / Switch 照窄的那個 —— `readOnly` 鎖住、`disabled` 停用」
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#原生屬性與 mode 「打字與下拉的欄位(Input / Textarea / NumberInput / LinkInput / Select / Combobox / PeoplePicker / DatePicker / TimePicker)照 `mode`,可以編輯,也不標停用」
 // @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「收了也算明確指定、控件跟著」
 // @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「所在區域的預設尺寸 → md」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「HoverCard 內容的根本身就是區域(最近一層勝),外面的區域到不了卡片裡」
@@ -41,7 +42,7 @@
 //         有 'view' / 'readonly' 分支又讀 Field context 的都呼叫了 useResolvedFieldMode((Check 1b;2026-12-10 前正規式還寫舊名 'display');
 //         程式碼裡沒有任何一行直接讀 fieldCtx.size / fieldCtx.mode / fieldCtx.disabled(Check 2a / 2b,行註解與單行區塊註解先剝掉);
 //         mode 的解析照 field-controls.spec.md 表 mode 列與「原生屬性與 mode」(Check 3 判定表 MODE_TABLE:真的 <Field> 裡掛 useResolvedFieldMode
-//         的探針 12 格 + Input / Textarea / NumberInput / LinkInput 各 3 格、Checkbox / Switch 各 7 格,控件外框的 data-field-mode,Input / Textarea 唯讀時原生 readonly 也要在);
+//         的探針 12 格 + Input / Textarea / NumberInput / LinkInput 各 4 格、DatePicker 三種 / TimePicker / Select / Combobox / PeoplePicker 各 1 格、Checkbox / Switch 各 7 格,控件外框的 data-field-mode,Input / Textarea 唯讀時原生 readonly 也要在);
 //         FileUpload 兩種外觀的停用跟著 Field、觸發元件接上 Field 的 id / 名稱 / 錯誤狀態(MODE_TABLE 的 FileUpload 6 格);
 //         size 列裡 Check 1 看不到的 Slider 外高跟著 Field 的 size(SIZE_TABLE 5 格,根節點的 h-field-*;BL-381 M-02);
 //         size 列的「所在區域的預設尺寸」一層(REGION_SIZE_TABLE 12 格,2026-12-18:真的 PopoverBody / PopoverFooter 與
@@ -170,6 +171,10 @@ for (const control of ['Checkbox', 'Switch']) {
   MODE_TABLE[`${control}:fieldDisabledReadOnlyExplicitEdit`] = 'disabled'
   MODE_TABLE[`${control}:standaloneReadOnlyExplicitEdit`] = 'readonly'
   MODE_TABLE[`${control}:standaloneExplicitEdit`] = 'edit'
+}
+// 打字與下拉的欄位明寫 mode="edit" 又寫 disabled = 照 mode、可以編輯(2026-12-25):外框是可編輯的樣子,就不能再標停用(讀屏念停用、打不了字)
+for (const control of ['Input', 'Textarea', 'NumberInput', 'LinkInput', 'DatePicker', 'DatePickerTypeable', 'DatePickerRange', 'TimePicker', 'Select', 'Combobox', 'PeoplePicker']) {
+  MODE_TABLE[`${control}:fieldDisabledExplicitEdit`] = 'edit'
 }
 // 規格的唯一例外(BL-413):Rating 唯讀 + 停用同時成立仍是唯讀的精簡版、整塊淡化;沒寫 readOnly 的停用照舊畫五顆星
 MODE_TABLE['Rating:fieldDisabledReadOnly'] = 'readonly'
@@ -363,6 +368,11 @@ import { NumberInput } from '@/design-system/components/NumberInput/number-input
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Slider } from '@/design-system/components/Slider/slider'
+import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
+import { Select } from '@/design-system/components/Select/select'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Rating } from '@/design-system/components/Rating/rating'
@@ -475,6 +485,14 @@ for (const [name, C] of Object.entries(controls)) {
   cases[name + ':fieldDefaultReadOnly'] = field({}, C({ readOnly: true }))
   cases[name + ':fieldEditReadOnly'] = field({ mode: 'edit' }, C({ readOnly: true }))
 }
+const site = [{ value: 'tpe', label: '台北倉' }, { value: 'khh', label: '高雄倉' }], noop = () => {}
+const both = { mode: 'edit', disabled: true } as const
+for (const [name, el] of Object.entries({
+  ...Object.fromEntries(Object.entries(controls).map(([k, C]) => [k, C(both)])), DatePicker: <DatePicker value="2026-07-05" onChange={noop} {...both} />, DatePickerTypeable: <DatePicker typeable value="2026-07-05" onChange={noop} {...both} />,
+  DatePickerRange: <DatePicker.Range value={['2026-07-05', '2026-07-09']} onChange={noop} {...both} />, TimePicker: <TimePicker value="09:30" onChange={noop} {...both} />,
+  Select: <Select options={site} value="tpe" onChange={noop} {...both} />, Combobox: <Combobox options={site} value={['tpe']} onChange={noop} {...both} />,
+  PeoplePicker: <PeoplePicker people={[{ id: 'chen', name: '陳怡君' }]} value={{ id: 'chen', name: '陳怡君' }} onChange={noop} {...both} />,
+})) cases[name + ':fieldDisabledExplicitEdit'] = field({}, el)
 for (const [name, C] of Object.entries({ Checkbox, Switch })) {
   cases[name + ':fieldDefaultReadOnly'] = field({}, <C checked readOnly />)
   cases[name + ':fieldDisabledReadOnly'] = field({ disabled: true }, <C checked readOnly />)
@@ -524,8 +542,9 @@ for (const [key, el] of Object.entries(cases)) {
   const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
   const slot = html.indexOf('data-field-slot="control"')
   const mode = /^(?:Checkbox|Switch):standalone/.test(key) ? toggleMode(html) : slot < 0 ? null : (html.slice(slot).match(/data-field-mode="([^"]*)"/)?.[1] ?? (key.startsWith('Rating:') ? ratingMode(html) : toggleMode(html)))
+  const marked = /^(?!Checkbox|Switch).*:fieldDisabledExplicitEdit$/.test(key) && slot >= 0 && /\\saria-disabled="true"|\\sdisabled=""/.test(html.slice(slot))
   const upload = key.startsWith('FileUpload:') ? uploadTrigger(html) : null
-  out[key] = { mode, ...upload, nativeReadonly: /<(input|textarea)[^>]*\\sreadonly=""/.test(html), ...(key.startsWith('Slider:') ? { size: sliderSize(html) } : {}) }
+  out[key] = { mode: marked ? mode + ' 卻標成停用' : mode, ...upload, nativeReadonly: /<(input|textarea)[^>]*\\sreadonly=""/.test(html), ...(key.startsWith('Slider:') ? { size: sliderSize(html) } : {}) }
 }
 for (const [key, el] of Object.entries(sizeCases)) {
   const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
