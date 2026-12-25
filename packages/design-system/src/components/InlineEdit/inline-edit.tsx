@@ -454,8 +454,10 @@ function InlineEditImpl<T = string>(
         isEmpty && (editable ? 'text-fg-muted' : fieldEmptyColorClass('view')),
       )}
     >
-      {isEmpty || multiline
-        ? (isEmpty ? (editable ? placeholder : readonlyEmptyDisplay) : String(value))
+      {isEmpty
+        ? (editable ? placeholder : readonlyEmptyDisplay)
+        // 多行:字要包一層 min-w-0(同 Textarea 檢視、下方單行)。外層是 flex,直接放在裡面的字最窄只縮到最長的那個字,break-words 斷不了,長網址會畫出欄外
+        : multiline ? <span className="min-w-0">{String(value)}</span>
         // 單行 view 恆一行:溢出改 ellipsis(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」);
         // tooltip 掛在外層 view 容器(見 truncationRef 註解——隱形 Pressable 吞 hover)。
         : <span ref={truncationRef} className="truncate min-w-0">{String(value)}</span>}

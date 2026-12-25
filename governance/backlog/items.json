@@ -42935,7 +42935,7 @@
             },
             {
               "at": "packages/design-system/src/components/InlineEdit/inline-edit.tsx:458",
-              "anchor": "? (isEmpty ? (editable ? placeholder : readonlyEmptyDisplay) : String(value))"
+              "anchor": "? (editable ? placeholder : readonlyEmptyDisplay)"
             },
             {
               "at": "packages/design-system/src/components/Select/select.spec.md:32",

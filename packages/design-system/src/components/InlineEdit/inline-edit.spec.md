@@ -109,7 +109,7 @@ InlineEdit 本體只給:**對齊盒(左右外伸,依標籤位置)+ 委派 view �
 
 **在 `<Field>` 內也是 `sm`**(2026-07-28 user 拍板):Field 的預設 `md` 是「沒人決定過」的預設值,不得壓過本元件宣告的 `sm`(`InlineEdit.fieldPreferredSize = 'sm'`,包 wrapper / `React.memo` / HOC 也有效);**唯有 consumer 顯式 `size`(在 Field 或 InlineEdit 上)才覆寫**。怎麼解析、同組其他列怎麼跟,owner → `Field/field.spec.md`「Control 偏好尺寸（`fieldPreferredSize`）SSOT」。
 
-**單行 view 恆一行**(2026-07-28 原記 user 拍板〔UD-J13〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269):`multiline=false` 的 view 態溢出**不換行**,一律 ellipsis(例外:`renderRead` 放的內容要換行時,寫法見上方「多行」),且**截斷才顯 tooltip**顯示完整值(規則 owner:`Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容。」+ `truncated-text.spec.md`)。多行(`multiline`)維持 `pre-wrap` 忠實呈現。
+**單行 view 恆一行**(2026-07-28 原記 user 拍板〔UD-J13〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269):`multiline=false` 的 view 態溢出**不換行**,一律 ellipsis(例外:`renderRead` 放的內容要換行時,寫法見上方「多行」),且**截斷才顯 tooltip**顯示完整值(規則 owner:`Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容。」+ `truncated-text.spec.md`)。多行(`multiline`)維持 `pre-wrap` 忠實呈現;沒有空白的長字(網址、檔名、編號)放不下時在字中斷行,不畫出欄外,同編輯中的 `Textarea`(`../../patterns/element-anatomy/item-anatomy.spec.md`「可換行的字也一樣」)。
 - **提示掛在整個 view 容器上,不直接用 `<TruncatedText>`**:view 上疊著透明的 Pressable,會吞掉內層所有 hover,掛在裡面的提示永遠不開(truncated-text.spec 對「trigger 需自控」指定的寫法 = `useTruncated` 自組)。`renderRead` 委派的控件自帶的截斷提示(Input、Tag)同樣被吞,所以也由外層這一個負責:子樹裡任一 `.truncate` 元素溢出就算截斷,提示內容 = 當下畫出來的字(非 string 的 `T` 不可 `String(value)`)。
 - `editable=false` 沒有 Pressable,委派控件自己的提示到得了,外層就讓位、不重複顯示。
 
