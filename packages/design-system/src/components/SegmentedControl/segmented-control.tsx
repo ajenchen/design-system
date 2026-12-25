@@ -10,7 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/compone
 import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
-import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-keyboard'
+import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-radios-context'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 /**
@@ -164,8 +164,10 @@ const SegmentedControl = React.forwardRef<
       [resolvedSize, width, iconOnly, resolvedDisabled],
     )
     // 放在工具列裡(role="toolbar";Toolbar、Calendar 工具列):每一項改當工具列的控件 —— 停點與 ← → 歸工具列、↑ ↓ 在組裡繞,
-    // 自己的 roving 關掉(W3C APG Toolbar 範例的 radio group,https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/;spec「Keyboard 行為」在工具列裡那條、keyboard-model-canonical.md「工具列」)
-    const inToolbar = React.useContext(ToolbarRadiosContext)
+    // 自己的停點全部交出來:外框不停(`tabIndex: undefined` 蓋掉 Radix 給的 0)、每一項先 -1(下面 SegmentedControlButton)(W3C APG Toolbar 範例的 radio group,
+    // https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/;spec「Keyboard 行為」在工具列裡那條、keyboard-model-canonical.md「工具列」)。
+    // 不用 `rovingFocus={false}`:工具列會在「整條一站」與「每顆一站」之間換,Radix 開關 roving 畫的結構不同,一換整組重掛、焦點掉到頁面
+    const toolbarRole = React.useContext(ToolbarRadiosContext)
 
     // 純顯示 / 唯讀的欄位裡只顯示選中的文字(segmented-control.spec.md「狀態」)
     const mode = useResolvedFieldMode({ mode: undefined, disabled })
@@ -193,8 +195,8 @@ const SegmentedControl = React.forwardRef<
             onValueChange?.(v)
           }}
           disabled={resolvedDisabled}
-          rovingFocus={!inToolbar}
-          data-toolbar-radios={inToolbar ? '' : undefined}
+          data-toolbar-radios={toolbarRole === 'toolbar' ? '' : toolbarRole ?? undefined}
+          {...(toolbarRole === 'toolbar' ? { tabIndex: undefined } : {})}
           className={cn(segmentedControlVariants({ width }), className)}
           {...props}
           aria-labelledby={labelledBy}
@@ -328,7 +330,7 @@ const SegmentedControlButton = React.forwardRef<
   const { size, width, iconOnly: groupIconOnly, disabled: groupDisabled } = React.useContext(SegmentedControlContext)
   // 在工具列裡:停點由工具列給(先全部 -1,工具列的宿主挑一顆改 0);不在工具列裡由 Radix roving 管,連 tabIndex 這個鍵都不帶 ——
   // 帶 `tabIndex: undefined` 會在 Radix Slot 合併時蓋掉 roving 給的 -1(子元件的 props 後蓋),每一項都變成 Tab 停點
-  const inToolbar = React.useContext(ToolbarRadiosContext)
+  const inToolbar = React.useContext(ToolbarRadiosContext) === 'toolbar'
   const toolbarTabIndex = inToolbar ? { tabIndex: -1 } : {}
   const reasonId = React.useId()
   // 有原因的停用項:這一項停用、給了原因、整組沒停用(整組停用沒有原因可說,照舊全組跳過)

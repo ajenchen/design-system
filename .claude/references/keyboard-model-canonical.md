@@ -168,14 +168,12 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 
 - **控件 = 工具列裡此刻走得到的元素**(沒有原生停用、不在 inert / aria-hidden 裡、畫得出來;被收合藏起的不算)。給了原因的停用停得到(「一串裡停用、但說明原因的項目」)。
 - **至少 3 顆才是工具列**:少於 3 顆(例:批次操作列只有「清除」與一個動作)= `role="group"`、每顆一站、不接方向鍵。
-- **裡面有自己要用 `←` `→` 填值的控件(打字的輸入框、滑桿)= 不當工具列**:跟少於 3 顆同一個做法(`role="group"`、每顆一站、不接方向鍵),後來才出現或收掉時跟著切換。點開來選的(下拉、不能打字的日期與時間選擇器)不算,← → 走得過去。搜尋框仍建議放工具列外面(`action-bar.spec.md` 第七節「搜尋框 / 標題」),其餘按鈕才能整條一站。
-- **工具列裡不放其他自己用 `←` `→` 的控件**(`Tabs` 列、清單…)。真的避不開:**只放一個、放在最後**。
-  它整個算工具列的**一顆**控件:`→` / `End` 到得了它;進去以後方向鍵與 `Home` / `End` 歸它;`Tab` / `Shift+Tab` 從它裡面一下離開整條【AI 推導】。再進來仍停在它,**鍵盤回不到前面的按鈕**【AI 依 `src/lib/toolbar-keyboard.ts` 現況補,已知缺口】。
-  這種控件程式看根元素的角色認:`radiogroup` / `toolbar`(Radix ToggleGroup 多選的根元素就是 `role="toolbar"`)/ `tablist` / `listbox` / `menubar` / `grid` / `tree` / `treegrid`;交給工具列管的單選分段除外(下一條)。
+- **裡面有自己要用 `←` `→` 的控件(打字的輸入框、滑桿、單選鈕、頁籤、膠囊群組、清單…)= 不當工具列**:跟少於 3 顆同一個做法(`role="group"`、每顆一站、不接方向鍵),後來才出現或收掉時跟著切換。點開來選的(下拉、不能打字的日期與時間選擇器)不算,← → 走得過去。能不放就不放:搜尋框放工具列外面(`action-bar.spec.md` 第七節「搜尋框 / 標題」),其餘按鈕才能整條一站。
+  程式看原生的單選鈕與滑桿,以及元素的角色:`radiogroup` / `toolbar`(Radix ToggleGroup 多選的根元素就是 `role="toolbar"`)/ `tablist` / `listbox` / `menubar` / `grid` / `tree` / `treegrid` / `slider` / `spinbutton`;單選分段除外(下一條)。
 - **單選分段(`SegmentedControl`)放在工具列裡**(例:行事曆的檢視切換):分段的每一項是工具列的控件 —— `←` `→` / `Home` / `End` 照工具列走(分段最後一項按 `→` 到組外下一顆)、
   `↑` `↓` 在同一組裡移、到頭繞回,只移焦點、選取照舊是 `Enter` / 空白鍵;整條仍只有一個 Tab 停點。照 APG 工具列範例裡的 radio group,這跟要不要換成下拉鈕(`menuFallback`)無關,那件事照舊只看寬度【AI 推導】。
-  控件不夠、變成 `role="group"` 時,分段照它自己的鍵盤(`../../src/components/SegmentedControl/segmented-control.spec.md`「Keyboard 行為」)。
-- **實作只有一份**:判定 `resolveToolbarKey` 與落點 / 執行器在 `../../src/lib/roving-list-keyboard.ts`(同上一節);宿主 `useToolbarKeyboard` 與告訴分段「此刻是工具列」的 `ToolbarRadiosContext` 在 `../../src/lib/toolbar-keyboard.ts`。只處理 DOM 上真的在工具列裡的目標(React 事件會穿過 portal 冒上來,選單裡按的鍵不算)。判定表 `scripts/tests/test-roving-list-keyboard.mjs`「工具列」段。
+  整條變成 `role="group"` 時,分段照它自己的鍵盤(`../../src/components/SegmentedControl/segmented-control.spec.md`「Keyboard 行為」)。選了某一項讓整條換身分(別的按鈕停用、多出輸入框),焦點留在那一項。
+- **實作只有一份**:判定 `resolveToolbarKey` 與落點 / 執行器在 `../../src/lib/roving-list-keyboard.ts`(同上一節);宿主 `useToolbarKeyboard` 在 `../../src/lib/toolbar-keyboard.ts`、告訴分段宿主此刻身分的 `ToolbarRadiosContext` 在 `../../src/lib/toolbar-radios-context.ts`。只處理 DOM 上真的在工具列裡的目標(React 事件會穿過 portal 冒上來,選單裡按的鍵不算);從工具列打開的浮層裡的分段照它自己的鍵盤。判定表 `scripts/tests/test-roving-list-keyboard.mjs`「工具列」段。
 - **宣告了就要有**:`role="toolbar"` 也受「鐵律」管;產品端由 `scripts/audit-consumer-a11y.mjs` 量。
 
 ### 一手依據

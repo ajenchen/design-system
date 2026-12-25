@@ -15,6 +15,7 @@
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { recoverUnheardEscape } from "@/design-system/lib/overlay-escape"
+import { ToolbarRadiosContext } from "@/design-system/lib/toolbar-radios-context"
 
 /** `null` = 這裡只畫一份(沒有另一份會蓋住它)→ 傳送門原樣交給 Radix;`true` / `false` = 有兩份的區域,此刻這一份有沒有被蓋住 */
 const CoveredCopyContext = React.createContext<boolean | null>(null)
@@ -79,8 +80,11 @@ export function createOverlayPortal<P extends PortalProps>(Portal: React.Compone
     const covered = React.useContext(CoveredCopyContext)
     // 換手的空檔沒有任何一層接到 Esc 時補派一次(lib/overlay-escape.ts):所有浮層都經過這裡,掛一次就全部涵蓋
     React.useEffect(() => recoverUnheardEscape(document), [])
-    if (covered !== null) return <CopyAwarePortal Portal={Portal} covered={covered} portalProps={props} />
-    return <Portal {...props}>{mapChildren(props.children, (child) => onNextPass(child, props))}</Portal>
+    const portal = covered !== null
+      ? <CopyAwarePortal Portal={Portal} covered={covered} portalProps={props} />
+      : <Portal {...props}>{mapChildren(props.children, (child) => onNextPass(child, props))}</Portal>
+    // 從工具列打開的浮層不在工具列的 DOM 裡,裡面的單選分段照它自己的鍵盤(lib/toolbar-radios-context.ts)
+    return <ToolbarRadiosContext.Provider value={null}>{portal}</ToolbarRadiosContext.Provider>
   }
   OverlayPortal.displayName = Portal.displayName ?? "OverlayPortal"
   return OverlayPortal

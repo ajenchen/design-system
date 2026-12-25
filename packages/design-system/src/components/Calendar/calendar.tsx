@@ -78,7 +78,8 @@ import { CalendarMonthGrid } from './calendar-month-grid'
 import { TimeGridView, alwaysShown } from './calendar-time-grid'
 import { AgendaView } from './calendar-agenda'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
-import { ToolbarRadiosContext, useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
+import { useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
+import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-radios-context'
 
 /**
  * Calendar — 月事件檢視 canvas
@@ -617,7 +618,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
             唯讀月曆就沒這顆鈕 —— 已撤回,user 2026-09-29 原話見 CalendarCreateProps.onCreateEvent;hideCreate = user 2026-11-29 選「乙」,決策總帳 U1)。 */}
         <CalendarToolbarProvider value={toolbarContext}>
           {/* 檢視切換的分段改當工具列的控件(ToolbarRadiosContext;同 Toolbar) */}
-          <ToolbarRadiosContext.Provider value={toolbarKeyboard.role === 'toolbar'}>
+          <ToolbarRadiosContext.Provider value={toolbarKeyboard.role}>
             {toolbar ?? <CalendarDefaultToolbarContent />}
             {/* 末端「…」只有一顆(action-bar.spec.md 第六節「末端溢出」):產品放了 CalendarOverflowMenu 就用它,沒放才由這裡接上
                 (只有收了東西才出現;預設排法與沒放的產品工具列同一顆)。2026-12-05 前這裡一律接上,產品另有自己的「…」時窄寬會出現兩顆(BL-244) */}
