@@ -37,7 +37,7 @@
  *        同日下午(待辦總帳 N64 / N68 / N69 / OE29)加 `--root=<整棵原始碼>`:突變與對照組不再只限 hook —— Dialog / Popover / Button 的原始碼、
  *        三則表單 story 都打進 harness(scripts/lib/ds-source-harness.mjs);修改前的基準樹(git archive)跑 `--root=` 剛好紅下方十列新契約、舊列全綠(2026-10-07 加 T-dialog / T-sheet 後是十二列,同樣只紅新契約)。
  *        同日加規則 2 × 滑鼠 / 觸控那幾列(待辦總帳 N67):第一輪修好、還沒有延後的 hook 以 `--hook=` 跑,剛好紅 R2d-submit / R2d-touch /
- *        R2d-cancel / R2d-footer(實跑紀錄在待辦總帳 N67 列)。context 開 hasTouch 才點得了觸控;滑鼠與鍵盤照常。
+ *        R2d-cancel / R2d-footer(實跑紀錄在待辦總帳 N67 列)。context 開 hasTouch 才點得了觸控;滑鼠與鍵盤的格子把觸控模擬關掉再量。
  *        同日驗證抓到延後的第一版把原生拖曳卡成「一直按著」(R2d-drag):那一版以 `--hook=` 跑剛好只紅 R2d-drag。
  *        筆那兩段用 CDP `Input.dispatchMouseEvent` 的 pointerType 'pen'(Playwright 沒有筆的 API)。
  *
@@ -1547,6 +1547,7 @@ async function runChecks(page) {
     { shiftDuringPress: shift, submitClicks: c.submitClicks, name: c.name, ownerEmail: c.ownerEmail, active: c.active })
 
   // 觸控點一下:touch 的 pointerdown / pointerup 先發完,焦點在之後補發的 mousedown 才移動、接著 mouseup / click
+  await touchMode(page, true)
   await remount(page)
   await click(page, inputSel(CREATE, 'ownerEmail'))
   await type(page, 'abc')
@@ -1559,6 +1560,7 @@ async function runChecks(page) {
   check('R2d-touch', 'contract', '規則 2 × 觸控:Email 打 abc 後直接點一下「送出」→ 這一下落在送出鈕上、送出全驗(兩欄都報錯)、焦點落在這張表的名稱',
     c.submitClicks === 1 && shows(c.name, '專案名稱必填') && shows(c.ownerEmail, 'Email 格式不正確') && c.active === `${CREATE}/name`,
     { submitClicks: c.submitClicks, name: c.name, ownerEmail: c.ownerEmail, active: c.active })
+  await touchMode(page, false)
 
   await remount(page)
   await click(page, inputSel(CREATE, 'ownerEmail'))
@@ -2352,9 +2354,20 @@ async function runChecks(page) {
 
 // 全程只開一個 context / page:沙箱參數 --single-process 下關掉 context 會把整個瀏覽器帶走(2026-10-01 實測,
 // 第二個變體 newPage 就丟「browser has been closed」)。每個變體先導到 about:blank —— 新的 window,上一份 bundle 的全域不留。
+/**
+ * 開關觸控模擬。context 開 hasTouch 時瀏覽器報「手指為主」,對話框就走手機那條鎖背景的寫法(lib/modal-scroll-lock.tsx)——
+ * 滑鼠與鍵盤的格子要關掉,量的才是滑鼠電腦上的那條;只有 R2d-touch 那一下打開。讀回來不符 = 儀器失效。
+ */
+async function touchMode(page, on) {
+  const cdp = page.__touchCdp ??= await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setTouchEmulationEnabled', on ? { enabled: true, maxTouchPoints: 1 } : { enabled: false })
+  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches) !== on) throw new InstrumentError(`觸控模擬${on ? '開' : '關'}不起來`)
+}
+
 async function runVariant(page, label, mutate) {
   const code = await bundle(mutate)
   mutate?.assertApplied?.()
+  await touchMode(page, false)
   const { pageErrors, dispose } = await mountHarness(page, code, `main[data-mount="1"] ${formSel(CREATE)}`)
   try {
     const checks = await runChecks(page)
@@ -2382,7 +2395,7 @@ let browser
 const laneBrowsers = []
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-  // hasTouch:R2d-touch 要點得了觸控(page.touchscreen);滑鼠與鍵盤照常
+  // hasTouch:R2d-touch 要點得了觸控(page.touchscreen);其他格把觸控模擬關掉(touchMode)
   const CONTEXT = { viewport: VIEWPORT, hasTouch: true }
   const page = await (await browser.newContext(CONTEXT)).newPage()
   const hookOverride = HOOK_OVERRIDE ? resolve(process.cwd(), HOOK_OVERRIDE) : null
