@@ -223,7 +223,7 @@ const CASES: Record<string, any[]> = {
   aligned: [
     ['沒寫', group({})], ...classes(group, ['gap-2', 'relative p-4', 'w-80', 'max-w-[400px] bg-surface']), ...classes(row, ['w-full', 'min-w-0', 'md:pt-2 border-b']), ...styles(row, [{ minWidth: 0 }, { opacity: 0.5 }]),
     ...classes(item, ['self-start', 'self-center', 'self-end', 'flex justify-end gap-2', 'mt-4']),
-    ['按鈕 self-end', (G: any) => <G><F /><Phone /><Button data-m="" className="self-end">新增</Button></G>], ['內層組', (G: any) => <G><F /><G className="gap-2"><Phone /></G></G>], ['Fragment', (G: any) => <G><F /><><Phone /><Box /></></G>],
+    ['按鈕 self-end', (G: any) => <G><F /><Phone /><Button data-m="" className="self-end">新增</Button></G>], ['有原始大小的東西', (G: any) => <G><F /><Phone /><canvas data-m="" width={80} height={40} /></G>], ['內層組', (G: any) => <G><F /><G className="gap-2"><Phone /></G></G>], ['Fragment', (G: any) => <G><F /><><Phone /><Box /></></G>],
   ],
   group: [...classes(group, ['flex', 'md:flex', 'block', 'inline-flex', 'flex-row', 'flex-col-reverse', 'grid grid-cols-2', 'grid grid-flow-col', 'grid [grid-template-columns:1fr_1fr]', 'own-flex', 'own-two', 'items-end', 'h-[240px] justify-between', '[&>*]:w-1/2']),
     ...styles(group, [{ display: 'flex' }, { alignItems: 'flex-end' }]), ['grid 加 style 欄寬', group({ className: 'grid', style: { gridTemplateColumns: '1fr 1fr' } })],
@@ -234,7 +234,7 @@ const CASES: Record<string, any[]> = {
   item: [...classes(item, ['w-1/2', 'w-full md:w-auto', 'md:self-end', 'ms-auto', 'justify-self-end', 'col-start-2', 'order-first', 'own-half']), ...styles(item, [{ alignSelf: 'flex-end' }, { marginLeft: 'auto' }]),
     ...['flex-1', 'mt-auto', 'basis-40', 'min-h-0 overflow-auto'].map((c) => ['固定高 ' + c, item({ className: c }, TALL)]), ...['absolute inset-y-0', 'absolute right-0 top-0', 'absolute inset-x-0 bottom-0'].map((c) => [c, item({ className: c }, { className: 'relative p-4' })]),
     ['包一層 contents', (G: any) => <G><F /><div className="contents"><Phone /><F label="地址" /></div></G>], ['包一層 md:contents', (G: any) => <G><F /><div className="md:contents"><Phone /><Box /></div></G>]],
-  hidden: [...['basis-40', 'absolute right-0 top-0'].map((c) => [c, (G: any) => <G className="relative p-4"><F /><Phone /><Hidden look={c} /></G>]), ['contents', (G: any) => <G><F /><HiddenRows look="contents" /></G>]],
+  hidden: [...['basis-40', 'absolute right-0 top-0', 'md:self-end', 'justify-self-end'].map((c) => [c, (G: any) => <G className="relative p-4"><F /><Phone /><Hidden look={c} /></G>]), ['contents', (G: any) => <G><F /><HiddenRows look="contents" /></G>]],
 }
 const root = createRoot(document.getElementById('root')!)
 w.__show = (id: string) => root.render(<TooltipProvider key={id}><style>{'.own-flex{display:flex}.own-two{display:grid;grid-template-columns:1fr 1fr}.own-half{width:50%}'}</style><div data-case={id} style={{ width: 500 }}>
@@ -268,6 +268,7 @@ const columnsExit = sliderExit || await runSourceRows({
     { id: 'columns-any-row', group: 'field-columns', what: '不看列自己寫了什麼', file: COLUMNS, red: ['columns-row'], apply: (s) => replaceOnce(s, /(isPlainRow = \(own: OwnProps\) => )plain\(ROW, own\)/, '$1own !== null') },
     { id: 'columns-any-item', group: 'field-columns', what: '不看組裡其他東西寫了什麼', file: COLUMNS, red: ['columns-item'], apply: (s) => replaceOnce(s, /(\.every\(\(child\) => )/, '$1true || ') },
     { id: 'columns-prefix-ignored', group: 'field-columns', what: '帶斷點的寫法不看(w-full md:w-1/2 只看 w-full)', file: COLUMNS, red: ['columns-group', 'columns-row', 'columns-item'], apply: (s) => replaceOnce(s, /!name \|\| allowed/, "!name || name.includes('md:') || allowed") },
+    { id: 'columns-natural-size', group: 'field-columns', what: '有原始大小的東西不撐滿', red: ['columns-aligned'], css: '\n[data-field-columns] > canvas { justify-self: normal !important; }\n' },
     { id: 'columns-css-blind', group: 'field-columns', what: '樣式不接住看不到 class 的那一種', red: ['columns-hidden'],
       css: '\n[data-field-columns]:has(> :is(.basis-40, .absolute, .contents)) { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; column-gap: 12px !important; } [data-field-columns]:has(> :is(.basis-40, .absolute, .contents)) > * { grid-column: 1 / -1; }\n' },
   ],
