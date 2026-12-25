@@ -44,6 +44,7 @@
  *   H-actions-typing         列尾操作 + 列把手:多行輸入框打字變高 → 操作欄跟著長高,刪字縮回
  *   H-no-page-error          左右兩區同一列都展開過、再收起一邊 → 頁面沒有多丟「ResizeObserver loop」錯誤
  *   H-idle-cost              加一列 = 剛好重量一次(同修前),內容沒變時不重量;內容連續長高 10 個影格 → 重量不超過 10 次
+ *   H-font-once              「字型載完」的通知比換好的排版先到(同一個影格裡列長高、接著發通知)→ 每張表只重量一次、三區等高
  *   P-hide-keeps-x           橫捲 200、直捲 100 → 藏起來 → 打開 → 橫向還在 200,橫向捲軸也在 200
  *   P-hide-keeps-y           同上 → 藏著時列高總和不變、直向還在 100
  *   E-url-tab-commits        網址格(原本有網址)按鉛筆進編輯 → 打新網址 → Tab → 存進去的是新網址
@@ -56,6 +57,7 @@
  *   回呼裡當場觀察新的內容盒 → H-no-page-error
  *   不看長高過的列裡的內容盒 → H-pinned-collapse / H-actions-typing
  *   列容器高一變就重量(不先比各區齊不齊)→ H-idle-cost
+ *   「字型載完」量過之後不等寫回畫面(2026-12-24 的寫法)→ H-font-once
  *   藏著時照樣量寬、把橫向夾回最左邊(2026-12-14 → 12-24 的寫法)→ P-hide-keeps-x
  *   藏著時把每一列量成 0 高 → P-hide-keeps-y
  *   網址格不回報正在打的字(修前的寫法)→ E-url-tab-commits
@@ -166,6 +168,13 @@ const MUTANTS = [
     file: ROW_HEIGHT_WATCH,
     expectRed: ['H-idle-cost'],
     apply: (src) => replaceOnce(src, LANES_ANCHOR, ') stale = true'),
+  },
+  {
+    id: 'font-done-measures-twice',
+    what: '「字型載完」量過之後不等寫回畫面,下一次回呼看到各區不齊又量一次(2026-12-24 的寫法)',
+    file: DATA_TABLE,
+    expectRed: ['H-font-once'],
+    apply: (src) => replaceOnce(src, /syncSharedRowHeights\(\); watch\.hold\(\)/, 'syncSharedRowHeights()'),
   },
   {
     id: 'hidden-clamps-scroll-x',
@@ -651,6 +660,27 @@ async function runChecks(page, label) {
     const end = await settleZones('grow-pin', 'tall')
     const grown = await passes()
     check('H-idle-cost', 'contract', '加一列剛好重量一次;內容連續長高 10 個影格,重量不超過 10 次、最後等高', added === 1 && grown <= 10 && end.tallest > 60, { added, grown, z: end.z })
+  }
+
+  await fresh()
+  {
+    // 真的字型兩種先後都會發生、挑不了;這裡在影格開頭讓列長高、當場發通知,觀察者的回呼一定在同一個影格、寫回畫面之前到。
+    // 頁上每一張表都聽這則通知、計數共用,所以先空發一次數出「每張表各一次」是幾次
+    const fontDone = async (height) => {
+      await startCount()
+      await page.evaluate((h) => new Promise((done) => requestAnimationFrame(() => {
+        if (h) document.querySelector('[data-sheet="grow-pin"] [data-more="INV-2"]').parentElement.style.height = h
+        document.fonts.dispatchEvent(new Event('loadingdone'))
+        done()
+      })), height)
+      const z = height ? await settleZones('grow-pin', 'tall') : null
+      await d.settle()
+      return { z, count: await passes() }
+    }
+    const idle = await fontDone('')
+    const { z, count } = await fontDone('90px')
+    if (idle.count === 0) throw new InstrumentError('發了「字型載完」,一張表都沒有重量')
+    check('H-font-once', 'contract', '「字型載完」先到、換好的排版後到 → 每張表照樣只重量一次、三區等高', count === idle.count && z.level && z.tallest > 60, { count, idle: idle.count, z: z.z })
   }
 
   // ── (P)捲到一半藏起來再打開 → 停在原處 ──
