@@ -61,7 +61,7 @@
  *        對照組(陰影畫回本體上)任一個量不到 = 紅,--selftest 車道也紅。
  *        S0h:彈出面板、選單欄位的清單、日期面板開著停穩時,陰影不是剛好一份 → 紅;對照組(用 style 再傳一份)量不到 = 紅。
  *        S0i:每一種圓角外框(行事曆、自己有圓角的 ScrollArea、對話框、側邊面板、彈出面板、導覽卡、日期 / 時間面板、清單、動作選單)各一則,1 倍與 1.5 倍:捲動路徑上有圓角裁切、遮罩或 clip-path → 紅;
- *        滾 2 次有任何一筆回主執行緒 → 紅;沒有捲得動的區塊、滾了沒動 = 儀器失效(紅);對照組(外框自己裁圓角)兩種量法任一個看不到 = 紅,--selftest 車道也紅。
+ *        滾 2 次有任何一筆回主執行緒 → 紅;捲動中逐格看,貼到圓角的內容露出直角 → 紅;沒有捲得動的區塊、滾了沒動、一格都沒拍到 = 儀器失效(紅);對照組(外框自己裁圓角、角不跟著捲動走)任一個看不到 = 紅,--selftest 車道也紅。
  *        S0j:放不下的分頁列、標籤列(捲動與選單兩種),1 倍與 1.5 倍各橫向滾 2 次,有任何一筆回主執行緒 → 紅;捲動盒自己或祖先有遮罩 → 紅
  *             (Chromium 160 起一定要等,這裡跑的版本量不到,所以直接看);可視窗沒有淡出 → 紅;捲動中逐格看,兩端淡出不在位置上 → 紅;對照組(捲動盒加圓角、可視窗不跟著移)量不到 = 紅。
  *        S7:一列一列捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
@@ -406,6 +406,45 @@ const pathBlocker = (page, n) => page.evaluate((n) => {
   }
   return ''
 }, n)
+/**
+ * 捲動中逐格看四個角:捲動內容塗紅,外框圓弧外面(角往內 0.5px 那一點)要一直不是紅的。把切角的形狀綁在捲動上的寫法,停下來都對、
+ * 捲動中慢一格露出直角(2026-12-25 核對時量到),只看停住的畫面抓不到。只看捲動區真的貼到的角;一個都沒貼到回 corners 0(不適用)。
+ */
+const cornersWhileScrolling = async (page, at) => {
+  const cdp = await page.context().newCDPSession(page), shots = []
+  cdp.on('Page.screencastFrame', (e) => { shots.push(e.data); cdp.send('Page.screencastFrameAck', { sessionId: e.sessionId }).catch(() => {}) })
+  const box = await page.evaluate((n) => {
+    const e = document.querySelector(`[data-scroll-probe="${n}"]`), r = e.getBoundingClientRect(), points = [], style = document.createElement('style')
+    style.id = 's0i-red'
+    style.textContent = '[data-s0i-red], [data-s0i-red] * { background: rgb(255, 0, 0) !important; color: rgb(255, 0, 0) !important; border-color: rgb(255, 0, 0) !important; border-radius: 0 !important; box-shadow: none !important; opacity: 1 !important }'
+    document.head.append(style)
+    ;(e.querySelector(':scope > * > [data-corner-window] > [data-corner-track]') ?? e.firstElementChild).setAttribute('data-s0i-red', '')
+    for (let f = e.parentElement; f; f = f.parentElement) {
+      const c = getComputedStyle(f), b = f.getBoundingClientRect(), w = parseFloat(c.borderTopWidth)
+      if (parseFloat(c.borderBottomLeftRadius) - w < 2) continue
+      for (const [x, y, sx, sy, near] of [[b.left + w, b.top + w, 1, 1, [r.left, r.top]], [b.right - w, b.top + w, -1, 1, [r.right, r.top]], [b.left + w, b.bottom - w, 1, -1, [r.left, r.bottom]], [b.right - w, b.bottom - w, -1, -1, [r.right, r.bottom]]]) if (Math.abs(near[0] - x) < 1 && Math.abs(near[1] - y) < 1) points.push([x + sx * 0.5, y + sy * 0.5])
+      break
+    }
+    e.scrollTop = 40
+    return { points, x: r.left + r.width / 2, y: r.top + r.height / 2, width: innerWidth }
+  }, at.n)
+  try {
+    if (!box.points.length) return { corners: 0, frames: 0, bad: 0 }
+    await page.mouse.move(box.x, box.y); await untilSettled(page)
+    await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 })
+    for (let i = 0; i < 20; i++) { await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: box.x, y: box.y, deltaX: 0, deltaY: i < 10 ? 12 : -12 }); await new Promise((r) => setTimeout(r, 16)) }
+    await untilSettled(page)
+    await cdp.send('Page.stopScreencast')
+    const bad = shots.filter((data) => {
+      const png = PNG.sync.read(Buffer.from(data, 'base64')), scale = png.width / box.width
+      return box.points.some(([x, y]) => { const i = (Math.floor(y * scale) * png.width + Math.floor(x * scale)) * 4; return png.data[i] - png.data[i + 1] > 120 })
+    }).length
+    return { corners: box.points.length, frames: shots.length, bad }
+  } finally {
+    await page.evaluate(() => { document.getElementById('s0i-red')?.remove(); document.querySelector('[data-s0i-red]')?.removeAttribute('data-s0i-red') })
+    await cdp.detach().catch(() => {})
+  }
+}
 // ── S0j 兩端有淡出的橫向列,開始捲不回主執行緒(2026-12-25,BL-907)──
 const FADE_ROW_STORIES = [['分頁列(箭頭)', 'design-system-components-tabs-展示--overflow-scroll'], ['分頁列(⌄)', 'design-system-components-tabs-展示--overflow-menu'], ['標籤列', 'design-system-components-chip-設計原則--layout-rule']]
 /** 頁面函式:放不下的橫向列各自的位置,與「自己或祖先有沒有遮罩」「可視窗有沒有淡出」 */
@@ -1493,6 +1532,20 @@ try {
       const ok = !blocker && real.mainHitTests === 0
       if (!ok) failed++
       console.log(`${ok ? '✓' : '✗'} S0i ${label}:捲動路徑上${blocker ? `擋著${blocker}` : '沒有圓角裁切與遮罩'};2 次捲動開始,回主執行緒 ${real.mainHitTests} 次(要 0)${ok ? '' : ';外框要標 data-corner-frame、浮層用 overlay-frame(styles/base.css「浮層外框」「圓角外框裡的捲動內容自己切角」)'}`)
+      const live = await cornersWhileScrolling(page, at)
+      if (live.corners) {
+        if (!live.frames) instrument('S0i', `:${label}:捲動中一格都沒拍到`)
+        if (live.bad) failed++
+        console.log(`${live.bad ? '✗' : '✓'} S0i ${label}:捲動中 ${live.frames} 格,${live.corners} 個角露出直角 ${live.bad} 格(要 0)`)
+        // 外框照舊自己裁圓角的那幾種沒有東西可以停,不跑對照組
+        const moves = await page.evaluate((n) => { const e = document.querySelector(`[data-scroll-probe="${n}"]`); return !!e.closest('[data-corner-cover]') || !!e.querySelector(':scope > [data-corner-notch]') }, at.n)
+        // 對照組:圓角形狀不跟著捲動走(位移停掉),捲動中一定露角;蓋角的那一種把那一圈拿掉
+        if (moves) await page.evaluate(() => { const s = document.createElement('style'); s.id = 's0i-still'; s.textContent = '[data-corner-notch][data-corner-notch] > [data-corner-window], [data-corner-notch][data-corner-notch] > [data-corner-window] > [data-corner-track] { animation: none !important } [data-corner-cover]::before { display: none !important }'; document.head.append(s) }); await untilSettled(page)
+        const still = moves ? await cornersWhileScrolling(page, at) : null, stillOk = !still || still.bad > 0
+        await page.evaluate(() => document.getElementById('s0i-still')?.remove()); await untilSettled(page)
+        if (!stillOk) { failed++; controlBad++ }
+        if (still) console.log(`${stillOk ? '✓' : '✗'} S0i 對照組(${label},角不跟著捲動走):露出直角 ${still.bad}/${still.frames} 格(要 > 0)`)
+      }
       // 對照組:外框照舊由自己裁圓角,兩種量法都要看得到
       await page.evaluate((n) => { const e = document.querySelector(`[data-scroll-probe="${n}"]`); for (let f = e.parentElement; f; f = f.parentElement) if (parseFloat(getComputedStyle(f).borderTopLeftRadius) > 0) { f.style.setProperty('overflow', 'hidden', 'important'); return } e.parentElement.style.cssText += ';overflow:hidden !important;border-radius:8px !important' }, at.n); await untilSettled(page)
       const seen = await pathBlocker(page, at.n), ctrl = await pageScrollStart(page, shell, at), ctrlOk = !!seen && ctrl.measured && ctrl.mainHitTests > 0

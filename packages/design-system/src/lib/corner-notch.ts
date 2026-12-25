@@ -40,9 +40,11 @@ function clearsCorners(padded: Element | null, frames: HTMLElement[]): boolean {
 }
 
 /** 捲動區的四個角各貼到多圓的外框(px);沒貼到、或外框自己在裁圓角(浮層外框的條件不成立)= 0。外框的半徑扣掉框線 = 內緣的半徑;
- *  外框就是捲動區自己的外層(ScrollArea 的 Root)時不扣:原本裁內容的是捲動區照抄 Root 的那個半徑。 */
-function cornerRadii(scroller: HTMLElement, frames: HTMLElement[]): Record<string, number> {
+ *  外框就是捲動區自己的外層(ScrollArea 的 Root)時不扣:原本裁內容的是捲動區照抄 Root 的那個半徑。
+ *  `bare` = 有哪個角沒有東西蓋住(外框沒標 `data-corner-cover`),要由內容自己切。 */
+function cornerRadii(scroller: HTMLElement, frames: HTMLElement[]): { radii: Record<string, number>; bare: boolean } {
   const inner = scroller.getBoundingClientRect(), radii: Record<string, number> = {}
+  let bare = false
   for (const frame of frames) {
     const outer = frame.getBoundingClientRect(), style = getComputedStyle(frame)
     if (style.overflowX !== 'visible') continue
@@ -50,24 +52,26 @@ function cornerRadii(scroller: HTMLElement, frames: HTMLElement[]): Record<strin
       const wide = parseFloat(style[`border${x}Width`]), tall = parseFloat(style[`border${y}Width`])
       const near = (side: 'Left' | 'Right' | 'Top' | 'Bottom', border: number) => {
         const key = side.toLowerCase() as 'left' | 'right' | 'top' | 'bottom'
-        return Math.abs(Math.abs(inner[key] - outer[key]) - border) < 0.5
+        return Math.abs(Math.abs(inner[key] - outer[key]) - border) < 1 // 小數倍率時兩邊的邊緣各自捨入
       }
       const radius = parseFloat(style[`border${y}${x}Radius`]) - (frame === scroller.parentElement ? 0 : Math.max(wide, tall))
-      if (!radii[name] && radius > 0 && near(x, wide) && near(y, tall)) radii[name] = radius
+      if (radii[name] || radius <= 0 || !near(x, wide) || !near(y, tall)) continue
+      radii[name] = radius
+      bare ||= !frame.hasAttribute('data-corner-cover')
     }
   }
-  return radii
+  return { radii, bare }
 }
 
-const setVar = (element: HTMLElement, name: string, value: string) => { if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value) }
+export const setVar = (element: HTMLElement, name: string, value: string) => { if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value) }
 
 /** 貼到的角變了就重量:掛上、捲動區或外框大小改變(頁尾收起時捲動區大小不變,卻變成貼到下緣的角)、外框的屬性改變(只換圓角、大小沒變也算)。 */
-function watchCorners(scroller: HTMLElement, root: HTMLElement | null, onChange: (corners: [string, string][]) => void): (() => void) | undefined {
+function watchCorners(scroller: HTMLElement, root: HTMLElement | null, onChange: (corners: [string, string][], bare: boolean) => void): (() => void) | undefined {
   if (typeof ResizeObserver === 'undefined') return
   const frames = framesOf(scroller)
   const measure = () => {
-    const radii = cornerRadii(scroller, frames), corners = CORNERS.map(([name]): [string, string] => [name, `${radii[name] ?? 0}px`])
-    onChange(corners)
+    const { radii, bare } = cornerRadii(scroller, frames), corners = CORNERS.map(([name]): [string, string] => [name, `${radii[name] ?? 0}px`])
+    onChange(corners, bare)
     // `root` = ScrollArea 的 Root。焦點框圖層畫在它上面,外框不裁了,框的角要跟著外框圓;它自己有圓角時照它自己的
     const [tl, tr, br, bl] = corners.map(([, radius]) => radius)
     if (!root) return
@@ -83,16 +87,20 @@ function watchCorners(scroller: HTMLElement, root: HTMLElement | null, onChange:
   return () => { size.disconnect(); look.disconnect() }
 }
 
-/** 讓 `content` 照貼到的角切;`clear()` 為真 = 內容碰不到角、不切。 */
+/** 讓 `content` 照貼到的角切;`clear()` 為真 = 內容碰不到角、不切。四個角已經有東西蓋住(`data-corner-cover`)也不切。 */
 function notch(scroller: HTMLElement, root: HTMLElement | null, content: HTMLElement, clear: () => boolean): (() => void) | undefined {
-  return watchCorners(scroller, root, (corners) => {
-    content.toggleAttribute('data-corner-notch', !clear() && corners.some(([, radius]) => radius !== '0px'))
+  return watchCorners(scroller, root, (corners, bare) => {
+    if (!bare || clear()) content.removeAttribute('data-corner-notch')
+    else content.setAttribute('data-corner-notch', scroller.scrollWidth - scroller.clientWidth > 1 ? 'xy' : 'y')
     for (const [name, radius] of corners) setVar(content, `--corner-${name}`, radius)
+    const view = getComputedStyle(scroller)
+    setVar(content, '--corner-w', view.width)
+    setVar(content, '--corner-h', view.height)
   })
 }
 
 /**
- * 捲動區貼到圓角外框的角時,讓捲動內容(`scroller` 的第一個子元素,要包住全部內容)自己切掉那幾個角。
+ * 捲動區貼到圓角外框的角時,讓捲動內容(`scroller` 的第一個子元素,要包住全部內容,裡面是 `[data-corner-window] > [data-corner-track]` 兩層)自己切掉那幾個角。
  * 內容整個包在兩側有內距的一層裡(DialogBody)、或 ScrollArea 標了 `data-corner-clear` = 碰不到角、不切:內容一切角,裡面別的捲動區開始捲又要等。
  * 只量半徑與貼到哪幾個角;切角跟著捲動走是 CSS 的事,不聽捲動事件。
  */
@@ -100,7 +108,9 @@ export function useCornerNotch(scroller: HTMLElement | null) {
   React.useLayoutEffect(() => {
     const content = scroller?.firstElementChild
     if (!scroller || !(content instanceof HTMLElement)) return
-    return notch(scroller, scroller.parentElement, content, () => !!scroller.parentElement?.hasAttribute('data-corner-clear') || clearsCorners(content.childElementCount === 1 ? content.firstElementChild : null, framesOf(scroller)))
+    const track = content.querySelector(':scope > [data-corner-window] > [data-corner-track]')
+    if (!track) return
+    return notch(scroller, scroller.parentElement, content, () => !!scroller.parentElement?.hasAttribute('data-corner-clear') || clearsCorners(track.childElementCount === 1 ? track.firstElementChild : null, framesOf(scroller)))
   }, [scroller])
 }
 
