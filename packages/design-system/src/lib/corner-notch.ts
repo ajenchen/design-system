@@ -160,6 +160,7 @@ function paintsCorners(frame: HTMLElement, seen: Set<Element>): boolean {
   const walk = (parent: Element): boolean => [...parent.children].some((child) => {
     if (++looked > LOOK_CAP) return true
     const box = child.getBoundingClientRect(), own = child.matches(OWN_CORNERS)
+    if (box.width > 0 && box.width <= 1 && box.height <= 1) return false // 只給讀屏念的(sr-only):裁成 1×1,看不到
     const reached = box.width > 0 && box.height > 0 ? corners.filter(({ reaches }) => reaches(box)) : []
     if (reached.length > 0) {
       seen.add(child)
