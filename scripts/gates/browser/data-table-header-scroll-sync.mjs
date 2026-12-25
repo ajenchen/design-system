@@ -951,12 +951,25 @@ async function runProxyLane(page, name, { touch = false } = {}) {
     if (p.x || p.y) { leaked.push(`${label}往${dx ? '橫' : '直'}頁面走了 ${dx ? p.x : p.y}px`); await page.evaluate(() => scrollTo(0, 0)) }
     return dx ? z.x - a.x : z.y - a.y
   }
+  /** 指標停在那一列,等列首把手浮出來、接得到指標才回傳它的中心;等不到回傳 null。
+   *  捲動之後,指標真的再動一次把手才會出現(data-table.spec.md「捲動即藏、真實移動才顯」)。機器慢時,上一段捲動的事件會跟這次移動擠在同一格、
+   *  排在移動後面,把手剛出現就又藏起來 —— 同一次等得再久都等不到,所以每一輪都讓指標再動 1px 才等。 */
+  const rowHandle = async () => {
+    const up = () => { const e = [...document.querySelectorAll('[data-row-drag-handle]')].find((n) => getComputedStyle(n).pointerEvents !== 'none'); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }
+    for (let i = 0; i < 4; i++) {
+      await page.mouse.move(mid.x + (i % 2), mid.y)
+      if (!(await page.waitForFunction(up, null, { timeout: 1500 }).catch(() => null))) continue
+      await settle(page) // 停下來再讀:等的時候又來一個捲動事件,把手會再藏起來
+      const at = await page.evaluate(up)
+      if (at) return at
+    }
+    return null
+  }
   const outside = []
   // 把手:指標先停在那一列,把手浮出來再移上去。左半邊在表格外面
   for (const [part, off] of [['左半邊', -8], ['中心', 0], ['右半邊', 8]]) {
     await boxTo(page, 0, 300)
-    await page.mouse.move(mid.x, mid.y); await settle(page)
-    const h = await page.evaluate(() => { const e = [...document.querySelectorAll('[data-row-drag-handle]')].find((n) => getComputedStyle(n).pointerEvents !== 'none'); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
+    const h = await rowHandle()
     if (!h) { instrument(`B13 ${lane}`, '停在列上,把手沒有出現'); break }
     const pt = { x: h.x + off, y: h.y }
     await page.mouse.move(pt.x, pt.y, { steps: 2 }); await settle(page)
@@ -989,15 +1002,14 @@ async function runProxyLane(page, name, { touch = false } = {}) {
   // 拖著不放時滾:指標停在整數座標與半個像素各一次;再各拖到表格外面一次
   for (const [what, half, away] of [['列', 0], ['列', 0.5], ['欄', 0], ['欄', 0.5], ['列', 0.5, true], ['欄', 0.5, true]]) {
     await boxTo(page, 0, 300)
-    await page.mouse.move(mid.x, mid.y); await settle(page)
-    const from = await page.evaluate((row) => {
-      const e = row ? [...document.querySelectorAll('[data-row-drag-handle]')].find((n) => getComputedStyle(n).pointerEvents !== 'none')
-        : [...document.querySelectorAll('[data-datatable-header-panel="center"] [role="columnheader"]')].find((n) => n.getBoundingClientRect().left > 300)
-      const r = e?.getBoundingClientRect(); return r && { x: r.left + (row ? r.width / 2 : 24), y: r.top + r.height / 2 }
-    }, what === '列')
+    await page.mouse.move(mid.x, mid.y); await settle(page) // 拖欄之前也先回到表身
+    const from = what === '列' ? await rowHandle() : await page.evaluate(() => {
+      const r = [...document.querySelectorAll('[data-datatable-header-panel="center"] [role="columnheader"]')].find((n) => n.getBoundingClientRect().left > 300)?.getBoundingClientRect(); return r && { x: r.left + 24, y: r.top + r.height / 2 }
+    })
     if (!from) { instrument(`B13 ${lane}`, `找不到可以拖的${what}`); continue }
     from.x = Math.floor(from.x) + half; from.y = Math.floor(from.y) + half
-    await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(from.x + 40, from.y + (what === '列' ? 30 : 4), { steps: 8 }); await settle(page)
+    await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(from.x + 40, from.y + (what === '列' ? 30 : 4), { steps: 8 })
+    await page.waitForSelector('[data-drag-overlay-portal] > *', { state: 'attached', timeout: 3000 }).catch(() => null); await settle(page)
     const on = { x: from.x + 40, y: from.y + (what === '列' ? 30 : 4) }
     const ghost = await page.evaluate(({ x, y }) => ({ up: !!document.querySelector('[data-drag-overlay-portal] > *'), hit: !!document.elementFromPoint(x, y)?.closest('[data-drag-overlay-portal]') }), on)
     if (!ghost.up) instrument(`B13 ${lane}`, `拖${what}沒有拖起來`)
@@ -1013,7 +1025,8 @@ async function runProxyLane(page, name, { touch = false } = {}) {
       const label = `拖著一${what}${away ? '到表格外面' : ''}${half ? '、半個像素' : ''}${ghost.hit ? '(停在影子上)' : ''}`
       outside.push([label, axis, await push(label, dx, dy)])
     }
-    await page.keyboard.press('Escape'); await page.mouse.up(); await settle(page)
+    // 放開之前先離開表頭:Esc 之後隔了一下才放開,瀏覽器會把按下與放開算成在表頭上點一下,表就排序了、列也不能拖了
+    await page.keyboard.press('Escape'); await page.mouse.move(mid.x, mid.y); await page.mouse.up(); await settle(page)
   }
   const dead = outside.filter(([, , moved]) => !(moved > 60))
   check(`B13 ${lane}:停在捲動盒外面的零件上滾,直橫都捲得動(${outside.length} 種)`, dead.length === 0, dead.map(([k, axis, moved]) => `${k}往${axis}捲了 ${moved}px`).join('、') || '每一種都捲了')
@@ -1208,7 +1221,7 @@ async function runProxyLane(page, name, { touch = false } = {}) {
     // 表頭的「⌄」滑到欄頭上才出現:先把指標移到欄頭,再找按得到的那一顆
     const over = await page.evaluate((sel) => { const h = document.querySelector(sel)?.closest('[role="columnheader"]')?.getBoundingClientRect(); return h ? [h.left + 20, h.top + h.height / 2] : null }, find)
     if (over) { await page.mouse.move(...over); await settle(page) }
-    const at = await page.evaluate((sel) => { for (const b of document.querySelectorAll(sel)) { const r = b.getBoundingClientRect(), p = [r.left + r.width / 2, r.top + r.height / 2]; if (b.contains(document.elementFromPoint(...p))) return p } return null }, find)
+    const at = await page.waitForFunction((sel) => { for (const b of document.querySelectorAll(sel)) { const r = b.getBoundingClientRect(), p = [r.left + r.width / 2, r.top + r.height / 2]; if (b.contains(document.elementFromPoint(...p))) return p } return null }, find, { timeout: 3000 }).then((h) => h.jsonValue()).catch(() => null)
     if (!at) { instrument(`B10 ${lane}`, `找不到按得到的${what}按鈕`); continue }
     await page.mouse.click(...at)
     if (!(await page.waitForSelector('[role="menu"]', { timeout: 3000 }).catch(() => null))) { instrument(`B10 ${lane}`, `${what}沒有打開,這條沒量到東西`); continue }
