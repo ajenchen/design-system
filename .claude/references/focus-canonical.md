@@ -153,7 +153,7 @@ Material 3 的滑過底色與焦點框是兩個元素;有格游標的六家日�
 **蓋滿一塊、不接指標的框圖層,平常要看不見的就 `invisible`、要畫框時才 `visible`;一直看得見的要自己一個合成層,用 `will-change: opacity`,不用 `transform`(分數倍率時線會落到別的裝置像素)。**
 沒有顏色不等於看不見:瀏覽器照樣記一塊滿版的範圍,旁邊接指標的小東西一併進來,就判不出要捲哪一個盒,那一頁每次開始捲都要等主執行緒。
 同一條也管只用來裁切或定位、裡面放著東西的滿版容器:容器與裡面接指標的東西各自一層(`will-change: opacity`),不用「自己 `invisible`、裡面 `visible`」—— 讀屏快照會整塊略過,裡面的按鈕就不見了。框的樣子與出現時機不變。
-目前照做的:AppShell 主欄的 `::after`,入口鈕外面的裁切框(`agent-panel-fab.tsx`),DataTable 外框那一圈;不用改的:分頁列上方放動作的那一層(`tabs.tsx`);ScrollArea、SurfaceBody 的 `::after` —— 改成旁邊接指標的捲軸、調寬把手、箭頭各自一層(2026-12-25),框圖層不用動;藏起來要等的次數一樣多,對話框停在半個像素時還會讓裡面的線移位。AppShell 並存定位框本來就自己一層。Storybook 外殼自己的地標焦點框,由 `packages/storybook-config` 的 `managerHead` 藏起來。
+目前照做的:AppShell 主欄的 `::after`,入口鈕外面的裁切框(`agent-panel-fab.tsx`),DataTable 外框那一圈;不用改的:分頁列上方放動作的那一層(`tabs.tsx`)—— 改成旁邊的箭頭自己一層(2026-12-25);ScrollArea、SurfaceBody 的 `::after` —— 藏起來要等的次數一樣多,對話框停在半個像素時還會讓裡面的線移位。AppShell 並存定位框本來就自己一層。Storybook 外殼自己的地標焦點框,由 `packages/storybook-config` 的 `managerHead` 藏起來。
 原因與數字 → `../../src/components/DataTable/data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」;閘 `scripts/gates/browser/data-table-scroll-cost.mjs` S0d、S0e、S0f(Storybook 外殼)。
 
 ## 現行盤點(2026-09-06 實測)
