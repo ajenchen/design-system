@@ -383,6 +383,17 @@
   :where([data-corner-frame]) { min-width: 0; min-height: 0; }
 }
 
+/* 捲動區焦點框的圓角(2026-12-25,BL-907):ScrollArea 的 `::after` 平常跟它自己的圓角;外面的圓角外框不裁了,貼到哪幾個角就跟哪幾個角
+   (`--corner-ring` 由 lib/corner-notch.ts 量好寫在 ScrollArea 上)。 */
+[data-corner-frame]::after { border-radius: var(--corner-ring, inherit); }
+
+/* 頁面上的捲動區,焦點框那一層沒聚焦時藏起來(2026-12-25,BL-907):它蓋滿整塊,會跟旁邊或疊在上面、接指標的東西(工具列的按鈕、AI 決策卡)併成
+   同一層,每次開始捲都要等主執行緒。不改成自己一層(`will-change`):捲動內容裡疊得比它高的字會變灰階。浮層裡的不藏:停在半個像素的對話框,
+   裡面的線會移位(ds-canonical/references/focus-canonical.md「看不見的框圖層」)。 */
+[data-corner-frame]:has(> [data-radix-scroll-area-viewport]:not(:focus-visible)):not(:is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) *)::after {
+  visibility: hidden;
+}
+
 /* 頁面上的圓角外框:四個角用外框後面的底色蓋住(2026-12-25,BL-907)
    外框不裁,由最上層、不接指標的一圈畫框線,圓角外面用陰影填底色、只留外框範圍內 = 剛好四個角。它不動,所以不會落後,開始捲也不用等。
    低倍率螢幕上捲動區墊的直角實底會蓋掉框線的弧,也由這一圈補回來。標記與三個值由 lib/corner-cover.ts 寫;
@@ -407,12 +418,31 @@
   & > * { isolation: isolate; }
 }
 
+/* 貼到圓角的實底蓋住四個角(2026-12-25,BL-907):同一張實底貼到外面圓角盒子的角(例如看板的欄)時會露出圓角外。在 ScrollArea 上面照那個盒子的
+   位置、框線與圓角再畫一圈,圓角外面填盒子後面的顏色;ScrollArea 自己的直角裁切會切掉其餘的部分。值由同一支程式量好寫進來。 */
+[data-corner-cap]::before {
+  content: '';
+  position: absolute;
+  inset: var(--corner-cap-inset);
+  z-index: 1;
+  border: var(--corner-line);
+  border-radius: var(--corner-cap-radius);
+  box-shadow: 0 0 0 100vmax var(--corner-cover);
+  pointer-events: none;
+  will-change: opacity;
+}
+
 /* 浮層裡的捲動區自己一層(2026-12-25,BL-907)
    為什麼:1.5 倍以下的螢幕,瀏覽器不給透明底的捲動區自己一層,每捲一格都要主執行緒重畫,頁面忙多久就等多久。
    浮層裡的字本來就不是次像素的,自己一層不會改到字。頁面上的捲動區相反(字會變灰階),改成墊同色的實底:
    components/ScrollArea/use-scroll-ground.ts。1.5 倍以上本來就自己一層,這條沒有作用。 */
-:is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) [data-radix-scroll-area-viewport] {
+:is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) :is([data-radix-scroll-area-viewport], [data-slot='surface-body']) {
   will-change: scroll-position;
+}
+:is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) [data-radix-scroll-area-viewport] {
+  /* 自己一層之後,裡面自己有實底又會裁切的小塊(提示框、標籤)會被瀏覽器另開一層,字從灰階變成次像素的。內容加這一句,字就跟原本一樣是灰階;
+     用 `translate` 不用 `transform`:後者會丟掉位置的小數,1.25 倍螢幕上有幾列字會移 1 個裝置像素 */
+  & > div:not(:has([data-radix-popper-content-wrapper])) { will-change: translate; } /* 裡面直接開著子選單時不加,不然子選單會被捲動區裁掉 */
 }
 
 /* 焦點框(填色元素上的內描邊)—— 第三種幾何,只給**底色就是主色**的元素(DateGrid 的選中日 / 區間端點、SplitButton 主色樣式的兩半)。

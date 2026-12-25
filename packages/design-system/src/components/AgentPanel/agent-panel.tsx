@@ -120,7 +120,6 @@ import {
   DialogTitle,
 } from '@/design-system/components/Dialog/dialog'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
-import { useScrollGround } from '@/design-system/components/ScrollArea/use-scroll-ground'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
 import { overlayIndicatorMotion } from '@/design-system/tokens/motion/overlay-motion'
@@ -1083,7 +1082,6 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
     React.useImperativeHandle(ref, () => logRef.current as HTMLDivElement)
     const wasNearBottomRef = React.useRef(true)
     // 上次在「面板看得見」時停在哪 —— 用來在面板從隱藏回來時把位置補回去(spec E 條「閱讀位置保存」)。
-    const ground = useScrollGround()
     const savedTopRef = React.useRef<number | null>(null)
     React.useLayoutEffect(() => {
       const log = logRef.current
@@ -1123,7 +1121,7 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
     }, [])
     return (
       // 捲軸必用 ScrollArea(跨 OS 一致;Dialog body 同法)。
-      <ScrollArea fillX className="min-h-0 flex-1" ref={ground}>
+      <ScrollArea fillX className="min-h-0 flex-1">
         <div
           ref={logRef}
           role="log"

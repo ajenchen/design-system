@@ -753,6 +753,16 @@
       "why": "頁面上的圓角外框蓋住四個角用的顏色(styles/base.css「頁面上的圓角外框」):由 lib/corner-cover.ts 算外框後面看起來的底色後寫進去,不是新的顏色。產品不讀也不寫它,不是設計數值"
     },
     {
+      "match": "--corner-cap-inset",
+      "class": "ignore",
+      "why": "同一段的位置:外面圓角盒子相對 ScrollArea 的四邊距離,由 components/ScrollArea/use-scroll-ground.ts 量好寫進去。產品不讀也不寫它,不是設計數值"
+    },
+    {
+      "match": "--corner-cap-radius",
+      "class": "ignore",
+      "why": "同一段的圓角:值就是外面那個盒子自己的圓角,由 components/ScrollArea/use-scroll-ground.ts 讀出來寫進去。產品不讀也不寫它,不是設計數值"
+    },
+    {
       "match": "--corner-line",
       "class": "ignore",
       "why": "圓角外框的框線改由最上層一圈畫時的框線(styles/base.css「頁面上的圓角外框」):由 lib/corner-cover.ts 讀外框自己的框線後寫進去。產品不讀也不寫它,不是設計數值"
