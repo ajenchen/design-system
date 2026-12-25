@@ -29,8 +29,8 @@
  *            「只剩骨架底多久」只印不判:它含合成器自己先捲過去的那一段,長短跟著機器走;判的是下面 (d) 主執行緒送出的那幾幀。
  *        (d) 主執行緒送出的每一幀,可視範圍都有列(2026-12-22;lib `uncoveredMainFrames`):捲動中每一筆 rAF 取樣,掛著的列要蓋滿可視列帶,
  *            0 幀才過,與機器快慢無關(收到位置的那個畫面更新就畫完,就不會缺)。`--selftest` 每次另跑一趟「捲動事件晚一個畫面更新才到表格」,必須紅。
- *            例外(BL-905):捲得比重畫快時元件一次只補幾列,那幾幀改成要求至少看得到一列;另判「重畫落空」(lib `landingDecision`):掛出去的列到下一次重畫時
- *            一列都不在視窗裡的次數不得過半。`--selftest` 另跑一趟關掉分批、每次重畫多忙等的,必須紅。
+ *            例外(BL-905):捲得比重畫快時元件一次只補幾列,那幾幀改成要求至少看得到一列;另判「落後時一次換幾列」(lib `lagFreshDecision`):
+ *            一次重畫移動了一個視窗高以上時,新掛的列不得超過 8。`--selftest` 每次重畫多忙等 120 與 400ms 固定住落後,關掉分批每一次都要紅、開著每一次都要過。
  *        (e) 捲動時重算樣式的元素數不得超過參考的 1.5 倍(2026-12-22;lib `restyleDecision`;計分的追蹤趟在快捲量完之後,另外一次捲一列、捲 12 次量:
  *            快捲一次換十來列、本來就要重算大半個容器,規則寫壞只多三成;一次換一列時差好幾倍)。`--mode=pinned --selftest`
  *            另跑兩趟:原樣與注入一條「主體是 `*` 的相鄰兄弟規則」,後者必須超過。
@@ -169,7 +169,7 @@ function runtimeSourceDiffers(ref) {
   return splitNulPaths(run.stdout).some((f) => /^(packages|src)\/.*\.(tsx?|jsx?|css)$/.test(f))
 }
 import { attributeLongFrames, compareAttribution, cpuInLongFrames, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
-import { pinnedMechanismPlan, pinnedComparable, gpPointerLabels, aaMechanismCheck, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, landingDecision, LANDING_MIN_FRAMES, restyleDecision, RESTYLE_RATIO_LIMIT } from '../../lib/fast-scroll-gate-policy.mjs'
+import { pinnedMechanismPlan, pinnedComparable, gpPointerLabels, aaMechanismCheck, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, lagFreshDecision, LAG_FRESH_ROWS, restyleDecision, RESTYLE_RATIO_LIMIT } from '../../lib/fast-scroll-gate-policy.mjs'
 import { DEFAULT_GESTURE_PX, classifyRun, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, contentAtOf, stillPictureStats, stillOnDrawnClock, takeStillFrom, STILL_RETRIES, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -261,6 +261,9 @@ const ASSERT_SHELL_FRAMES = arg('assert-max-shell-frames', '')
 //     busy  60ms → 呈現 66 幀、空白 59 幀、最長 1134-1168ms
 // 15ms 已經拿到全部訊號,再加重只是增加餓死風險。保留 `--busy-ms` 旋鈕供實驗。
 const SCROLL_BUSY_MS = Number(arg('busy-ms', 15))
+// 「落後時一次換幾列」對照組每次重畫多忙等多久。兩個值夾住元件的停捲判定(150ms),都離它夠遠:120 = 光這一段就捲過大半個視窗高,快機器上也一定落後
+// (60 不夠,重畫快的機器追得上,沒得判);400 = 主執行緒卡住比停捲判定久,捲動中不得被當成停住而退回整窗(2026-12-25 抓到過)
+const LAG_CONTROL_BUSY_MS = [120, 400]
 // 第三階對照組(強制隱藏列內容)在 `--selftest` 裡**每次都驗**,不管前兩階有沒有紅 —— 快機器上前兩階就通過了,
 // 第三階平常跑不到,不驗就是另一個沒被證明會紅的綠燈(M32)。它只多跑一趟 runOnce(約 20-30 秒),
 // 不是再跑一整支 selftest:2026-09-15 曾用第二次呼叫(`--selftest-force-ink`)做這件事,
@@ -411,6 +414,7 @@ const START_SAMPLER = ({ sabotage, startPx, band }) => {
   }
   S.frames = []; S.on = true; S.t0 = performance.now()
   let lastCommits = S.commits, lastScroll = S.scrollEvents, lastT = performance.now()
+  let lastIds = new Set()
   const sample = () => {
     const t = performance.now()
     const cbRect = cb.getBoundingClientRect()
@@ -423,6 +427,11 @@ const START_SAMPLER = ({ sabotage, startPx, band }) => {
     if (real.length) { const a = real[0].getBoundingClientRect(), b = real[real.length - 1].getBoundingClientRect(); rTop = Math.min(a.top, b.top) - bandTop; rBot = Math.max(a.bottom, b.bottom) - bandTop }
     const iv = []
     for (const [a, b] of [...real].map((r) => { const q = r.getBoundingClientRect(); return [q.top - bandTop, q.bottom - bandTop] }).sort((x, y) => x[0] - y[0])) { const seg = iv[iv.length - 1]; if (seg && a - seg[1] <= 1) seg[1] = Math.max(seg[1], b); else iv.push([a, b]) }
+    // 這一格新掛了幾列
+    const ids = new Set(real.length ? [...real].map((r) => r.getAttribute('data-row-index')) : [])
+    let fresh = 0
+    for (const id of ids) if (!lastIds.has(id)) fresh++
+    lastIds = ids
     let visible = 0, missing = 0, empty = 0
     for (const r of leftRowList()) {
       const rr = r.getBoundingClientRect()
@@ -436,7 +445,7 @@ const START_SAMPLER = ({ sabotage, startPx, band }) => {
     }
     // 左面板落後量:修前它是自己的捲動盒(JS 同步 scrollTop);修後它在捲動盒裡(F2 的左面板、單盒結構 每列的左 lane 都是),結構上不可能落後(記成同一個值)。
     // 殼列數同樣查所有中央 lane / 面板(centerQ),不是只查第一個
-    S.frames.push({ t, dt: t - lastT, shells: centerQ('[data-row-shell]').length, st: cb.scrollTop, lst: left ? (cb.contains(left) ? cb.scrollTop : left.scrollTop) : null, H, visible, missing, empty, rTop, rBot, iv, batch: window.__dtRowRenderStats?.scrollBatch === true, rows: real.length, commits: S.commits - lastCommits, scrolls: S.scrollEvents - lastScroll })
+    S.frames.push({ t, dt: t - lastT, shells: centerQ('[data-row-shell]').length, st: cb.scrollTop, lst: left ? (cb.contains(left) ? cb.scrollTop : left.scrollTop) : null, H, visible, missing, empty, rTop, rBot, iv, fresh, batch: window.__dtRowRenderStats?.scrollBatch === true, rows: real.length, commits: S.commits - lastCommits, scrolls: S.scrollEvents - lastScroll })
     lastT = t; lastCommits = S.commits; lastScroll = S.scrollEvents
   }
   const loop = () => { if (!S.on) return; sample(); requestAnimationFrame(loop) }
@@ -723,7 +732,7 @@ const summarizeProfile = (profile, staticDir) => {
 }
 
 // ── 一次 run ──
-const runOnce = async ({ build, mode, base, server = null, sabotage, profile, busyMs = SCROLL_BUSY_MS, hideContent = false, pointer = 'pinned', trace = false, traceLayers = true, lateScroll = false, noBatch = false, css = '' }) => {
+const runOnce = async ({ build, mode, base, server = null, sabotage, profile, busyMs = SCROLL_BUSY_MS, hideContent = false, pointer = 'pinned', trace = false, traceLayers = true, lateScroll = false, noBatch = false, gesturePx = GESTURE_PX, css = '' }) => {
   const browser = await launchBrowser({ args: SMOOTH === 'off' ? ['--disable-smooth-scrolling'] : [] })
   try {
     const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: DPR })
@@ -815,7 +824,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
         if (busyMs > 0) await page.evaluate((ms) => { document.querySelector('[data-datatable-hscroll]').addEventListener('scroll', () => { const b = performance.now(); while (performance.now() - b < ms) { /* busy */ } }, { passive: true }) }, busyMs)
       }
       const t0 = Date.now()
-      await cdp.send('Input.synthesizeScrollGesture', { x: setup.cx, y: setup.cy, yDistance: -GESTURE_PX, speed: GESTURE_SPEED, gestureSourceType: 'mouse', preventFling: true })
+      await cdp.send('Input.synthesizeScrollGesture', { x: setup.cx, y: setup.cy, yDistance: -gesturePx, speed: GESTURE_SPEED, gestureSourceType: 'mouse', preventFling: true })
       const wallMs = Date.now() - t0
       const gestureEnd = await page.evaluate(() => performance.now())
       await page.waitForTimeout(SETTLE_MS) // 停手後的觀測窗:繼續取樣,看空白要多久才補回、停捲那一次重畫有沒有長工 —— 固定等待:停手後的觀測窗本身
@@ -1187,9 +1196,12 @@ const measureTrip = async ({ build, base, server, mode, i }) => {
     const late = await runOnce({ build, mode, base, server, sabotage: false, profile: false, pointer, lateScroll: true })
     const plain = await runOnce({ build, mode, base, server, sabotage: false, profile: false, pointer })
     r.coverControl = { late: uncoveredMainFrames(late.frames), plain: uncoveredMainFrames(plain.frames) }
-    // 每次重畫多忙等一段 + 關掉分批 = 捲得比重畫快、照舊整窗重畫:必須量得到「重畫落空」
-    const old = await runOnce({ build, mode, base, server, sabotage: true, profile: false, pointer, noBatch: true })
-    r.landingControl = landingDecision(old.frames)
+    // 每次重畫多忙等一段、捲兩倍遠 = 一定落後:開著分批必須過、關掉必須紅
+    r.lagControl = []
+    for (const busyMs of LAG_CONTROL_BUSY_MS) {
+      const lag = async (noBatch) => lagFreshDecision((await runOnce({ build, mode, base, server, sabotage: true, profile: false, pointer, noBatch, busyMs, gesturePx: GESTURE_PX * 2 })).frames)
+      r.lagControl.push({ busyMs, off: await lag(true), on: await lag(false) })
+    }
     if (mode === 'pinned') {
       const [a, b] = [await runOnce({ build, mode, base, server, sabotage: false, profile: false, pointer, trace: true, traceLayers: false }), await runOnce({ build, mode, base, server, sabotage: false, profile: false, pointer, trace: true, traceLayers: false, css: RESTYLE_ALL_CSS })]
       r.restyleControl = restyleDecision({ mine: [b.trace?.summary?.counts.restyledElements], ref: [a.trace?.summary?.counts.restyledElements] })
@@ -1504,10 +1516,9 @@ if (SELFTEST) {
       console.log(`${pass ? '✓' : '✗'} selftest 主執行緒每一幀都有列 ${r.build}/${r.mode}:捲動事件晚一個畫面更新才到 → ${late.uncovered}/${late.measured} 幀缺列(需 ≥ 1);原樣 → ${plain.uncovered}/${plain.measured} 幀(需 0)`)
       if (!pass) ok = false
     }
-    if (r.landingControl) {
-      const c = r.landingControl
-      const pass = c.verdict === 'fail'
-      console.log(`${pass ? '✓' : '✗'} selftest 重畫落空 ${r.build}/${r.mode}:關掉分批、每次重畫多忙等 → ${c.missed}/${c.measured} 次落空(需超過一半)`)
+    for (const { busyMs, off, on } of r.lagControl ?? []) {
+      const pass = off.verdict === 'fail' && off.over === off.lagged && on.verdict === 'pass'
+      console.log(`${pass ? '✓' : '✗'} selftest 落後時一次換幾列(每次重畫多忙等 ${busyMs}ms) ${r.build}/${r.mode}:關掉分批 → ${off.over}/${off.lagged} 次超過 ${LAG_FRESH_ROWS} 列、最多 ${off.worst}(需每一次都超過);開著 → ${on.over}/${on.lagged}、最多 ${on.worst}(需 0,且真的有落後)`)
       if (!pass) ok = false
     }
     if (r.restyleControl) {
@@ -1629,9 +1640,9 @@ if (ASSERTING) {
       console.log(`✗ ${k}:主執行緒每一幀都有列 —— **儀器失效**:有一趟沒有任何一筆捲動中的列座標(${text})(${INSTRUMENT_FAIL_MARKER})`); failed++
     } else if (cs.some((c) => c.uncovered > 0)) { console.log(`✗ ${k}:捲動中主執行緒送出的畫面有列沒掛上(缺列幀/捲動幀 各趟 ${text};最少只蓋到可視範圍的 ${pct(Math.min(...cs.map((c) => c.minCover)))})—— 重畫落在收到位置的那個畫面更新之後,或列範圍算少了`); failed++ }
     else console.log(`✓ ${k}:捲動中主執行緒送出的每一幀,可視範圍都有列;分批補列的幀至少看得到一列(缺列幀/捲動幀 各趟 ${text})`)
-    const ls = rs.map((r) => landingDecision(r.frames)), landText = ls.map((l) => `${l.missed}/${l.measured}`).join('、')
-    if (ls.some((l) => l.verdict === 'fail')) { console.log(`✗ ${k}:重畫落空 —— 掛出去的列到下一次重畫時一列都不在視窗裡(落空/重畫 各趟 ${landText};超過一半就紅):捲得比重畫快時沒有分批補列`); failed++ }
-    else console.log(`${ls.some((l) => l.verdict === 'pass') ? '✓' : '↷'} ${k}:重畫落空 ${landText}(往前捲的重畫不到 ${LANDING_MIN_FRAMES} 次的那一趟不判)`)
+    const ls = rs.map((r) => lagFreshDecision(r.frames)), lagText = ls.map((l) => `${l.over}/${l.lagged}(最多 ${l.worst} 列)`).join('、')
+    if (ls.some((l) => l.verdict === 'fail')) { console.log(`✗ ${k}:捲得比重畫快時一次換太多列(超過 ${LAG_FRESH_ROWS} 列的次數/落後的重畫 各趟 ${lagText}):整窗換新,畫完時早已捲過去,使用者只看得到骨架底`); failed++ }
+    else console.log(`${ls.some((l) => l.verdict === 'pass') ? '✓' : '↷'} ${k}:捲得比重畫快時一次最多換 ${LAG_FRESH_ROWS} 列(各趟 ${lagText};0/0 = 沒有落後,不判)`)
   }
   // 產品面的失敗看**全部**的趟,不只可用的那些。
   // 2026-09-21 我第一版把這段縮到 usableResults —— 那是回歸:頁面真的炸掉時

@@ -865,20 +865,21 @@ export function uncoveredMainFrames(frames) {
 const seenPx = (iv, H, shift = 0) => iv.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b - shift, H) - Math.max(a - shift, 0)), 0)
 
 /**
- * 重畫落空(BL-905):這一次掛出去的列,到下一次重畫開始時一列都不在視窗裡 = 使用者看到的是骨架底。捲得比重畫快時照舊整窗重畫,次次落空;
- * 分批補列就看得到。只看還在往前捲的幀(停住前最後一幀沒有下一次)。超過一半落空才紅:偶爾一次長工不算。
- * 往前捲的幀不到 LANDING_MIN_FRAMES 筆、或沒有列的位置 = 沒量到。
+ * 落後時一次只換幾列(BL-905):一次重畫真的移動了一個視窗高以上(整窗都得換新)時,這一次新掛的列不得超過 LAG_FRESH_ROWS。
+ * 照舊整窗重畫會一次換近二十列,畫完時早已捲過去。逐次判,不看比例:同樣的落後一定同一個答案。
+ * 第一次開始捲的那一次不算(還沒有上一次重畫可比)。`lagged` = 0 → 這一趟沒有落後,沒得判,不當通過。
+ * 上限 8 = 元件一次補 4 列 × 一個畫面更新最多兩次重畫。視窗高多留 10%:表頭那一段也算在元件的視窗高裡。
  */
-export const LANDING_MIN_FRAMES = 4
-export function landingDecision(frames) {
-  let measured = 0, missed = 0
-  for (let i = 1; i + 1 < (frames ?? []).length; i++) {
-    const f = frames[i], next = frames[i + 1]
-    if (!Array.isArray(f.iv) || !(f.H > 0) || f.st === frames[i - 1].st || next.st === f.st) continue
-    measured++
-    if (seenPx(f.iv, f.H, next.st - f.st) <= 0) missed++
+export const LAG_FRESH_ROWS = 8
+export function lagFreshDecision(frames) {
+  let lagged = 0, over = 0, worst = 0
+  for (let i = 2; i < (frames ?? []).length; i++) {
+    const f = frames[i], moved = Math.abs(f.st - frames[i - 1].st)
+    if (!Number.isFinite(f.fresh) || !(f.H > 0) || !(moved >= f.H * 1.1) || frames[i - 1].st === frames[i - 2].st) continue
+    lagged++; worst = Math.max(worst, f.fresh)
+    if (f.fresh > LAG_FRESH_ROWS) over++
   }
-  return { measured, missed, verdict: measured < LANDING_MIN_FRAMES ? 'not-measured' : missed * 2 > measured ? 'fail' : 'pass' }
+  return { lagged, over, worst, verdict: !lagged ? 'not-measured' : over ? 'fail' : 'pass' }
 }
 
 // ── 捲動時重算樣式的元素數(2026-12-22)──

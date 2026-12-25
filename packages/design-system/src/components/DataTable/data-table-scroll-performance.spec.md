@@ -427,7 +427,7 @@ CI 的參考那一欄(兩容器)只剩骨架底恆為 0:CI 的合成器跑不到
 
 **細節**(純函式 `components/DataTable/lib/scroll-outrun.ts` `nextScrollBatch` / `batchRowIndexes` / `nextRowCostMs`):速度與每列成本都從已提交的重畫量,被丟棄的重畫不算;每列成本只算那一次重畫真的在忙的時間,不拿兩次重畫的間隔(滾輪一格一格來時,間隔裡多半是閒著等下一格);判「停了沒」從下一個畫面更新才開始比,同一個畫面更新裡位置一定跟剛提交的一樣。
 
-**閘**:判定表與接線 `scripts/tests/test-data-table-scroll-outrun.mjs`(改壞的版本都要被抓到);瀏覽器 `scripts/gates/browser/data-table-fast-scroll.mjs` 判「重畫落空」—— 掛出去的列到下一次重畫時一列都不在視窗裡的次數,超過一半就紅(對照組:關掉分批、每次重畫多忙等,必須紅),全空照「零空白不變條件」判 0 張。
+**閘**:判定表與接線 `scripts/tests/test-data-table-scroll-outrun.mjs`(改壞的版本都要被抓到);瀏覽器 `scripts/gates/browser/data-table-fast-scroll.mjs` 判「落後時一次換幾列」—— 一次重畫移動了一個視窗高以上時,新掛的列不得超過 8(對照組:每次重畫多忙等 120 與 400ms 固定住落後,關掉分批每一次都要紅、開著每一次都要過),全空照「零空白不變條件」判 0 張。
 
 ### 收到位置的那個畫面更新就畫完(2026-12-22,BL-672 / BL-709)【AI 推導 2026-12-22,依同機實測】
 
@@ -435,7 +435,7 @@ CI 的參考那一欄(兩容器)只剩骨架底恆為 0:CI 的合成器跑不到
 
 - **收到捲動位置的那一個畫面更新裡就把列畫完、提交**(`useVirtualizer` 的 `useFlushSync: true`)。AG Grid 37 也是:捲動事件只記位置,同一個畫面更新的 rAF 裡用 `flushSync` 提交列清單(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-react/src/reactUi/rows/rowContainerComp.tsx#L72-L97)。交給 React 自己排(`false`)時,提交落在那個畫面更新之後,那一次送出的畫面就缺列。
 - **捲動中,反向那一側只留已經掛著的列、不新掛**(`components/DataTable/lib/scroll-outrun.ts` `trailingRowsToKeep`):那是使用者正在離開的方向,新掛的看不到,卻讓快捲的每一次重畫多畫 10 列。慢慢捲時結果不變(那些列本來就掛著,一路留到第 10 列);停下來那一次照常補滿。
-- **上一筆捲動處理完(含那一次重畫)之後安靜滿 150ms 才算停住**(`data-table.tsx` `observeRowOffset`)。虛擬化器的計時器從收到那一筆起算,重畫超過 150ms 時計時器比下一筆捲動事件先到:還在快捲卻被判成停住,在同一個位置把兩側緩衝補滿,多畫一次。
+- **上一筆捲動處理完(含那一次重畫)之後安靜滿 150ms 才算停住**(`data-table.tsx` `observeRowOffset`),到時再等一個畫面更新確認沒有新的捲動(2026-12-25,BL-905:主執行緒被卡住更久時,計時器會搶在下一筆捲動事件之前跑)。虛擬化器的計時器從收到那一筆起算,重畫超過 150ms 時計時器比下一筆捲動事件先到:還在快捲卻被判成停住,在同一個位置把兩側緩衝補滿,多畫一次。
 
 **為什麼**:2026-12-14 改成 `useFlushSync: false` 是因為當時同步畫的長工比較多;多出來的是後面兩件(同一個位置重掛緩衝、反向新掛),不是同步本身。那兩件拿掉之後,同步畫的主執行緒總忙碌與 0.1.0-beta.167 差 0–9%(長工合計仍較多,見證據檔 4-21)。
 
