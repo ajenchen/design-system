@@ -247,6 +247,7 @@ const ALLOW_HEADER = {
   setHeldColumnSizing: 'React.useState 的 setter,身分恆定;只在事件當下呼叫(2026-12-22)',
   headerCellCacheRef: 'useRef;逐格快取本體,不是 render 輸入 —— 每一格的鍵 = 欄陣列 + headerCellsEpoch(= 本閘驗的 headerEpochDeps)+ 位置 + 自己的寬(2026-12-22)',
   headerCellsEpoch: 'headerEpochDeps 每一項相同就回同一個號碼,是 deps 的摘要、不是另一個輸入(2026-12-22)',
+  columnDragRelease: 'React.useState(createDragReleaseGuard) 建一次、從不換的物件;只在事件當下讀寫(拖過欄之後放開的那一下點擊不算排序,2026-12-25)',
   prevColumnSizingRef: 'useRef;只在事件當下讀寫',
   tableRef: 'useRef;只在事件當下讀 .current',
   headerIdBase: ALLOW_ROW.headerIdBase,

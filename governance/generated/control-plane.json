@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:9932f194210cdf85322a0f7a3811ba4efe6d0507e9adeda05574bebd5f1b4823",
+      "hash": "sha256:82b7798465cb422ba727acb3e2abfd01d7cecc3b819fb9933c8f6ad5fdca44ac",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -166,7 +166,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:e38d17de4fb952e7c16d27a01fd70518a03e0d9a5f6eb265b7d4e4886eb33c24",
+      "hash": "sha256:4651cd8f7b6925583a47a02b2522d0371850bc0a9c1a2a6fe4428afd125d2cf0",
       "id": "canonical-rules",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -455,12 +455,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1eeeaf27fbb78887aee22abfd04a454da2ef49d6e8c8ce5dfdc5a3e3092a8716",
+      "hash": "sha256:c4421a75338095902150279928169d9447c70b88ea9b5cb52f819d83a0b1919a",
       "id": "deep-audit-coverage-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/tools/test-verify-deep-audit-coverage.mjs",
-      "size": 51244,
+      "size": 51288,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 870,
-      "hash": "sha256:706ad3be999982000c518407b6c3cdfc79e640636719c7ef9edef3028ec3c38f",
+      "hash": "sha256:45130f89c461b32a324e7b72b68c634da1c1234286bd20be0700492841ab164c",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

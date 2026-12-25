@@ -1,8 +1,8 @@
 # Meta-Pattern 預警(31 active M-rules)
 
-**mindset #6 的具體化**。每條吸收數十個具體 bug,是失敗記憶索引上游。任務前先過全部 M-rules(**權威清單 = 下面那張條文表**)。
+**mindset #6 的具體化**。每條吸收數十個 bug,是失敗記憶索引上游。任務前先過全部 M-rules(權威清單 = 下面的條文表)。
 
-**優先序**:M14／M19／M32 與「重犯就補強制面」(本檔「判斷 meta-principle 是否漏寫的 test」)的補閘、多層落地,只在 AGENTS.md「分診與預算」判為 ①②③ 且預算內時適用;衝突時分診優先(user 原話定的規則不在此限)。
+**優先序**:M14/M19/M32 與「重犯就補強制面」(本檔「判斷 meta-principle 是否漏寫的 test」)的補閘、多層落地,只在 AGENTS.md「分診與預算」判為 ①②③ 且預算內時適用;衝突時分診優先(user 原話定的規則不在此限)。
 
 `@watch` 標記怎麼判、規則分群表、歷次合併 / 降級的依據(整理規則時才用)→ `skills/knowledge-prune/references/`(`prune-dimensions-d5-d10.md`「D3 補充 — @watch 判法」、`meta-pattern-history.md`)。
 
