@@ -231,7 +231,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   // 2026-06-08 SSOT:mode/disabled/variant 統一經 helper;修 <Field disabled> 漏 cascade(原只讀 fieldCtx.mode)
   const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled })
   // 唯讀 / 停用自己畫外框,跟其他控件走同一支領 id(field.spec.md「一個 Field 放一組控件」);編輯中由內層 Select / Combobox 領、檢視不掛 id
-  const { id: controlId } = useFieldControlIdentity({ id: rest.id }, resolvedMode === 'readonly' || resolvedMode === 'disabled')
+  const { id: controlId, labelledBy } = useFieldControlIdentity({ id: rest.id, ariaLabel, ariaLabelledBy: rest['aria-labelledby'] }, resolvedMode === 'readonly' || resolvedMode === 'disabled')
   const resolvedVariant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
   const isMulti = Array.isArray(value)
   const isEmpty = !value || (isMulti && value.length === 0)
@@ -398,7 +398,11 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, width: fieldWidthVariant(width), size }), className)}
         data-field-mode={resolvedMode}
         aria-disabled={resolvedMode === 'disabled' ? true : undefined}
+        // 外框自己不收焦點、裡面是頭像與人名:有名字時是帶名字的群組(同 RadioGroup 唯讀灰框),讀屏念「負責人 群組 王小明」。
+        // 沒有角色的 div 掛名字,瀏覽器會忽略;沒有名字(例:表格格子)就不多一個沒名字的群組
+        role={ariaLabel || labelledBy ? 'group' : undefined}
         aria-label={ariaLabel}
+        aria-labelledby={labelledBy}
         {...rest}
         style={fieldWidthStyle(width, rest.style)}
       >

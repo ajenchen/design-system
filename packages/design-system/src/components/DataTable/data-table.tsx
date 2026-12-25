@@ -720,6 +720,9 @@ const cellAccessibleName = (column: { id: string; columnDef: { header?: unknown;
  *  欄 id 可能含空白(IDREF 以空白分隔)→ encodeURIComponent,一對一不撞名。欄頭與把手只從這一支取,不各寫一份。 */
 const columnHeaderDomId = (base: string, columnId: string): string => `${base}col-${encodeURIComponent(columnId)}`
 
+/** 格子錯誤訊息的 DOM id(格的 `aria-describedby` 指向它):同欄頭帶這張表自己的 `useId()` —— 同頁兩張表同一列同一欄都有錯時,讀屏才不會念到另一張表的。列 / 欄 id 可能含空白,一樣要編碼。 */
+const cellErrorDomId = (base: string, rowId: string, columnId: string): string => `${base}err-${encodeURIComponent(rowId)}-${encodeURIComponent(columnId)}`
+
 /**
  * 格裡自己能操作的東西(試算表模式 Enter / F2 把焦點放進格裡時,落在第一個;2026-10-13 待辦總帳 Q3c):
  * 連結格 = 網址連結 → 鉛筆;開關格 = 勾選框。W3C APG grid(https://www.w3.org/WAI/ARIA/apg/patterns/grid/)"Editing and Navigating Inside a Cell":
@@ -4741,7 +4744,7 @@ function DataTableInner<TData extends RowData>(
   // 藏起一欄、取消釘選也會改列的自然高度,修前都不在清單上(量到列被舊 min-height 撐住:107 對自然 83;或三區錯開 83 / 107 / 83)。
   // 用字串鍵、不用物件身分:產品常寫成行內物件 / 陣列,每次 render 都是新身分,拿身分當依賴會每次 render 全量重量(強制 reflow)。
   const cellErrorsKey = cellErrors ? Object.entries(cellErrors).map(([k, v]) => `${k}=${Array.isArray(v) ? v.join('\n') : v}`).join('\u0000') : ''
-  const { quietCells: quietErrorCells, liveRegion: cellErrorLiveRegion } = useCellErrorAnnouncement(cellErrors, cellErrorsKey, editingCellId, tableLabels.cellErrorCount)
+  const cellErrorLiveRegions = useCellErrorAnnouncement(cellErrors, cellErrorsKey, editingCellId, tableLabels.cellErrorCount)
   const columnVisibilityKey = Object.entries(columnVisibility ?? {}).filter(([, visible]) => visible === false).map(([id]) => id).sort().join(',')
   const columnPinningKey = `${(columnPinningState.start ?? []).join(',')}|${(columnPinningState.end ?? []).join(',')}`
   // 解析後的欄寬(非拖拉模式由 centerBodyWidth 分配,見 resolvedWidths):釘選 / 取消釘選後中段寬由 ResizeObserver 量到、下一次 render 才分配,
@@ -5421,9 +5424,9 @@ function DataTableInner<TData extends RowData>(
       return Array.isArray(rawCellError) ? rawCellError : [rawCellError]
     })()
     const hasCellError = cellErrorMessages != null && cellErrorMessages.length > 0
-    const cellErrorId = hasCellError ? `cell-err-${cellRowId}-${cellColId}` : undefined
-    // 跟別格一起出現的錯誤不各自打斷,由 polite 區唸一句「N 格有錯」(lib/cell-error-announcement.tsx)
-    const cellErrorQuiet = quietErrorCells.has(`${cellRowId}:${cellColId}`)
+    // 出錯那一刻由表格前面的播報區唸(lib/cell-error-announcement.tsx),格裡的訊息不掛 `alert`:捲出去再捲回來會重新掛上、又唸一次
+    // 格裡的訊息是 `note`:訊息已由 `aria-describedby` 念,沒有角色時瀏覽器又把它算進格的名稱,走到那一格會念兩次
+    const cellErrorId = hasCellError ? cellErrorDomId(headerIdBase, cellRowId, cellColId) : undefined
     // 對齊:照第一行規則靠上;這一列置中時(rowMiddle:整張表置中、而且這一列此刻沒有格子錯誤或宣告的額外內容;BL-159 / BL-168 (8)(9))整列置中。
     // 置中只換對齊,不換盒:第一行盒照樣套(列高 = 取大者(x, 內容 + 內距)跟對齊無關),盒從靠上(self-start)改成對到列中線(self-center)。
     // 列高只有一種(2026-12-04 BL-168 (3)(7)):原本固定表的列整格置中、錯誤列另切自動列(H1,2026-05-10),兩條都退場。
@@ -5592,7 +5595,7 @@ function DataTableInner<TData extends RowData>(
             </span>
             {/* 錯誤訊息一律從行首排(text-start),不跟欄位的靠右走(user 2026-12-05「A可以」= 丁;data-table.spec.md「Cell errors」):
                 靠右只為了資料之間比較位數,錯誤訊息不是資料 —— 跟「表頭一律靠左」同一個理由。 */}
-            <span key={cellErrorQuiet ? 'quiet' : 'alert'} id={cellErrorId} data-dt-cell-error="" className="text-body text-error-text break-words text-start" role={cellErrorQuiet ? undefined : 'alert'}>
+            <span id={cellErrorId} role="note" data-dt-cell-error="" className="text-body text-error-text break-words text-start">
               {cellErrorMessages!.length === 1 ? (
                 cellErrorMessages![0]
               ) : (
@@ -6480,7 +6483,7 @@ function DataTableInner<TData extends RowData>(
     // enableHiding / meta 等 table options 都從它來;TanStack 改 options 時 rows / cols / column 身分全不變,快取不會順便失效)、setSelection(只依 isControlled)。
     // 2026-12-18 BL-677:列清單(rows)不在這裡 —— 資料一換它就換身分,放這裡 = 送出一格編輯整張表掛著的列全部重算。
     // 每一列自己的資料、位置與子孫由 rowEl 的每列依賴比(row.original / rowStructureKey / siblingsCanExpand,lib/row-cache-key.ts)。
-    cellErrors, quietErrorCells, onCellCommit, rowColumnSizing, isResizingColumn, spreadsheetMode, size, bordered, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, toggleRow, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, rowHeight, tableStateForEpoch.sorting, tableOptionsEpoch, setSelection, enableMultiSort,
+    cellErrors, onCellCommit, rowColumnSizing, isResizingColumn, spreadsheetMode, size, bordered, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, toggleRow, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, rowHeight, tableStateForEpoch.sorting, tableOptionsEpoch, setSelection, enableMultiSort,
     // 2026-11-27(HB2 包尾):F3 起列拖曳把手讀 tableLabels(labels prop → I18nProvider → 預設中文),換字時舊列要重畫
     tableLabels,
     // 2026-12-01 BL-159:整列置中(選取格、內容格、列尾操作、展開箭頭的對齊都讀它)
@@ -8378,12 +8381,12 @@ function DataTableInner<TData extends RowData>(
   // (2026-11-03 實測:role=status 與無 role 的 aria-live div 都被判「children which are not allowed」)。放在**前面**而不是後面(拖曳播報區在後面):
   // Tailwind v4 的 `space-y-*` / `divide-y-*` 選的是 `:not(:last-child)`,放後面會讓表格不再是最後一個子元素、多出下方間距;
   // sr-only 是 absolute,不佔 flex / grid 的位置也不吃 gap。
-  // 兩個播報區(排序、格子錯誤)收在**同一個**隱藏外框:表格前面恆只多一個節點。使用端用相鄰選取器(`圖說 + .sr-only + *`)調間距時,
+  // 三個播報區(排序、格子錯誤的單格與多格)收在**同一個**隱藏外框:表格前面恆只多一個節點。使用端用相鄰選取器(`圖說 + .sr-only + *`)調間距時,
   // 多一個同層節點就對不上、整張表位移(2026-12-23 逐狀態對照量到:展示頁圖說離表格 4 → 12)。閘:data-table-invariants.mjs I62。
   const liveRegions = (
     <div className="sr-only">
       <div role="status" aria-live="polite" aria-atomic="true" data-sort-live-region="">{sortAnnouncement}</div>
-      {cellErrorLiveRegion}
+      {cellErrorLiveRegions}
     </div>
   )
   if (enabled && mode === 'single') {

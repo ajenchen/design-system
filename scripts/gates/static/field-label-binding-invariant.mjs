@@ -383,6 +383,8 @@ import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
 import { Select } from '@/design-system/components/Select/select'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { DatePickerRange } from '@/design-system/components/DatePicker/date-picker'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 const TOGGLES = {
   segmented: (props) => <SegmentedControl type="single" defaultValue="list" {...props}><SegmentedControlItem value="list">清單</SegmentedControlItem></SegmentedControl>,
   ...Object.fromEntries(['wrap', 'scroll', 'menu'].map((layout) => ['chip-' + layout,
@@ -401,6 +403,13 @@ const all = (props) => Object.fromEntries(Object.entries(CONTROLS).map(([name, c
 globalThis.__fieldControls = {
   plain: all({}), error: all({ invalid: true, required: true }), view: all({ mode: 'view' }), disabled: all({ disabled: true }),
   readonlyError: all({ mode: 'readonly', invalid: true, required: true }),
+  people: Object.fromEntries(['readonly', 'disabled'].map((mode) => [mode, {
+    field: inField(<PeoplePicker people={[]} value={{ name: '林怡君' }} />, { mode }),
+    named: inField(<PeoplePicker people={[]} value={{ name: '林怡君' }} aria-label="自訂名稱" />, { mode }),
+    alone: render(<PeoplePicker people={[]} value={{ name: '林怡君' }} mode={mode} />),
+  }])),
+  cellErrors: render(<>{['甲表', '乙表'].map((name) => <DataTable key={name} aria-label={name} data={[{ id: 'PO 1', qty: 1 }]} getRowId={(row) => row.id} columns={[{ id: 'qty', accessorKey: 'qty', header: '數量' }]} cellErrors={{ 'PO 1:qty': name + '的錯' }} />)}</>),
+  range: { plain: inField(<DatePickerRange value={['2026-07-08', '2026-07-01']} />), error: inField(<DatePickerRange value={['2026-07-08', '2026-07-01']} />, { invalid: true, required: true }) },
   sliderOne: inField(<Slider defaultValue={[60]} />), sliderAlone: render(<Slider defaultValue={[20, 80]} />),
   sliderThree: render(<Slider defaultValue={[20, 50, 80]} />), sliderNamed: render(<Slider aria-label="價格" defaultValue={[20, 80]} />),
   sliderDisabled: render(<Slider aria-label="音量" defaultValue={[60]} disabled />),
@@ -524,6 +533,25 @@ export function controlAriaProblems(cases) {
     names(html.alone, role, [''], `${name}(不在 Field)`)
   }
 
+  // 選人欄位的唯讀 / 停用外框裡是頭像與人名,外框是帶名字的群組;沒有名字(表格格子)就不多一個沒名字的群組
+  for (const [mode, html] of Object.entries(cases.people)) {
+    names(html.field, 'group', ['欄位'], `選人欄位 ${mode}(Field 內)`)
+    names(html.named, 'group', ['自訂名稱'], `選人欄位 ${mode}(自帶 aria-label)`)
+    if (/role="group"/u.test(html.alone)) problems.push(`(六)選人欄位 ${mode}(沒有名字)多了一個沒名字的群組`)
+  }
+  // 日期區間:外框是帶欄位名稱的群組,說明與錯誤接在收焦點的兩顆端點鈕上
+  names(cases.range.plain, 'group', ['欄位'], '日期區間(Field 內)')
+  for (const [where, html, want] of [['日期區間', cases.range.plain, 'f-description'], ['出錯的日期區間', cases.range.error, 'f-description f-error']]) {
+    const ends = html.match(/<button\b[^>]*data-range-end="[^>]*>/gu) ?? []
+    if (ends.length !== 2) throw new InstrumentError(`保證(六)${where} 沒有畫出兩顆端點鈕`)
+    for (const tag of ends) if (attrOf(tag, 'aria-describedby') !== want) problems.push(`(六)${where} 的端點鈕 aria-describedby 應為 ${want},實際 ${attrOf(tag, 'aria-describedby') ?? '未設定'}`)
+  }
+
+  // 同頁兩張表同一列同一欄都有錯:每一格指到自己那張表的訊息(訊息的 id 帶那張表自己的前綴、沒有空白)
+  const errorOf = Object.fromEntries([...cases.cellErrors.matchAll(/<span\b([^>]*data-dt-cell-error[^>]*)>([^<]*)/gu)].map((m) => [attrOf(`<span ${m[1]}>`, 'id'), m[2]]))
+  const pointed = (cases.cellErrors.match(/<div\b[^>]*aria-invalid="true"[^>]*>/gu) ?? []).map((tag) => errorOf[attrOf(tag, 'aria-describedby')] ?? '(指到不存在的)')
+  if (pointed.join() !== '甲表的錯,乙表的錯') problems.push(`(六)同頁兩張表的格子錯誤指到 ${pointed.join('、') || '(沒有)'},應各指自己那張`)
+
   // 停用 = 離開 Tab;可用的仍要停得到(不得兩頭都是 -1 而綠)
   const tabbable = (html, where) => roleTags(html, 'slider', where).filter((tag) => attrOf(tag, 'tabindex') === '0').length
   if (tabbable(cases.plain.slider, '可用的滑桿') !== 2) problems.push('(六)可用的範圍滑桿兩顆把手應各佔一個 Tab 停留點')
@@ -544,6 +572,7 @@ export function controlAriaProblems(cases) {
     ['唯讀的 Checkbox', cases.readonlyError.checkbox, 'checkbox', { ...ERROR, 'aria-required': 'true' }],
     ['唯讀的 Switch', cases.readonlyError.switch, 'switch', { ...ERROR, 'aria-required': 'true' }],
     ['唯讀的 RadioGroup', cases.readonlyError.radio, 'group', { 'aria-describedby': 'f-description', 'aria-invalid': 'true' }],
+    ['日期區間的外框', cases.range.error, 'group', { 'aria-invalid': 'true', 'aria-describedby': undefined, 'aria-errormessage': undefined, 'aria-required': undefined }],
     ['唯讀的評分', cases.readonlyError.rating, 'img', { 'aria-describedby': 'f-description' }],
     ['停用的評分', cases.disabled.rating, 'img', { 'aria-describedby': 'f-description' }],
     ['自己是選項的選單項', cases.menuItem.option, 'option', { 'aria-selected': 'true' }],
@@ -622,6 +651,12 @@ const CONTROL_MUTANTS = [
   ['CheckboxGroup 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Checkbox/checkbox-group.tsx', /props\['aria-label'\] \? undefined : fieldCtx\?\.labelId/u, 'fieldCtx?.labelId'), ['CheckboxGroup(Field 內自帶 aria-label)']],
   ['唯讀 Checkbox 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Checkbox/checkbox.tsx', /aria-labelledby=\{identity\.labelledBy\}/u, 'aria-labelledby={fieldCtx?.labelId}'), ['唯讀的 Checkbox(Field 內自帶 aria-label)']],
   ['唯讀 Switch 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Switch/switch.tsx', /aria-labelledby=\{identity\.labelledBy\}/u, 'aria-labelledby={fieldCtx?.labelId}'), ['唯讀的 Switch(Field 內自帶 aria-label)']],
+  ['選人欄位的唯讀 / 停用外框沒接欄位標籤', controlMutant('components/PeoplePicker/people-picker.tsx', / +aria-labelledby=\{labelledBy\}\n/u, ''), ['選人欄位 readonly(Field 內)', '選人欄位 disabled(Field 內)']],
+  ['選人欄位沒有名字也掛群組', controlMutant('components/PeoplePicker/people-picker.tsx', /role=\{ariaLabel \|\| labelledBy \? 'group' : undefined\}/u, 'role="group"'), ['選人欄位 readonly(沒有名字)', '選人欄位 disabled(沒有名字)']],
+  ['日期區間的說明與錯誤不接在端點鈕上', controlMutant('components/DatePicker/date-picker.tsx', /const endDescribedBy = [^\n]+/u, 'const endDescribedBy = undefined'), ['日期區間 的端點鈕', '出錯的日期區間 的端點鈕']],
+  ['日期區間的端點鈕不念錯誤', controlMutant('components/DatePicker/date-picker.tsx', /, error && \(ariaErrorMessageProp \?\? fieldCtx\?\.errorId\)\]/u, ']'), ['出錯的日期區間 的端點鈕']],
+  ['日期區間的外框照舊掛必填', controlMutant('components/DatePicker/date-picker.tsx', /( +)role="group"\n +aria-labelledby=\{labelledBy\}\n/u, '$&$1aria-required={fieldCtx?.required || undefined}\n'), ['日期區間的外框 的 aria-required']],
+  ['格子錯誤訊息的 id 沒帶這張表的前綴', controlMutant('components/DataTable/data-table.tsx', /`\$\{base\}err-/u, '`cell-err-'), ['同頁兩張表的格子錯誤']],
   ['唯讀半選輸出成否', controlMutant('components/Checkbox/checkbox.tsx', /aria-checked=\{resolvedChecked === 'indeterminate' \? 'mixed' : resolvedChecked\}/u, 'aria-checked={resolvedChecked === true}'), ['唯讀半選']],
 ]
 

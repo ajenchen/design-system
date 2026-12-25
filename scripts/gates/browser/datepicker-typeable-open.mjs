@@ -63,6 +63,7 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { EN_US_LABELS } from '@/design-system/lib/i18n/en-us'
@@ -80,6 +81,7 @@ function Case({ spec }) {
   // 產品怎麼收:沒寫 = 當下換值;late = 等 __accept() 才換成最後送的那個;reject = 不收;next = 當下換值、順手把焦點移到下一格
   const take = (next) => { window.__calls.push(next); if (!spec.take || spec.take === 'next') setValue(next); if (spec.take === 'next') document.getElementById('after').focus() }
   window.__accept = () => setValue(window.__calls.at(-1)); window.__setValue = setValue
+  if (spec.field) return <Field id="fd" invalid={spec.field === 'error'}><FieldLabel>到貨日</FieldLabel><Cmp {...spec.props} value={value} onChange={take} />{spec.field === 'error' && <FieldError>到貨日不能早於今天</FieldError>}</Field>
   const field = <Cmp {...spec.props} {...(spec.rule ? RULES[spec.rule] : null)} aria-label="欄位" value={value} onChange={take} />
   return spec.dict ? <I18nProvider labels={DICTS[spec.dict]}>{field}</I18nProvider> : field
 }
@@ -117,6 +119,14 @@ const H_ROWS={
     const bad=[]
     for(const [typed,want,props] of [['2026/08/09','2026-08-09'],['07/15/2026','2026-07-15'],['7/15/26','2026-07-15'],['Mar 12 2026','2026-03-12'],['Thu, 12 March 2026','2026-03-12'],['July 5, 2026, 2:30 PM','2026-07-05T14:30:00',{showTime:true,locale:'en-US'}]]){
       const s=await h.typed(typed,props); if(JSON.stringify(s.calls)!==JSON.stringify([want])||s.invalid) bad.push(`「${typed}」→ ${JSON.stringify(s.calls)}${s.invalid?' 標錯':''},要 ${want}`)
+    }
+    return bad.join(';')||null }},
+  'H-error-ref':{title:'打錯時錯誤訊息只指到真的有的那一行:欄位自己驗出格式錯不指、Field 標錯時指到它的錯誤說明',run:async(h)=>{
+    const bad=[]
+    for(const [field,want] of [['plain',null],['error','到貨日不能早於今天']]){
+      await h.show({kind:'date',field,props:{typeable:true}}); await h.d.focus('#field input'); await h.d.type('2026/99/99'); await h.d.press('Tab')
+      const s=await h.page.evaluate(()=>{ const e=document.querySelector('#field input'), id=e.getAttribute('aria-errormessage'); return {invalid:e.getAttribute('aria-invalid'),id,text:id?document.getElementById(id)?.textContent??'(沒有這個元素)':null} })
+      if(s.invalid!=='true'||s.text!==want) bad.push(`${field}:${JSON.stringify(s)}`)
     }
     return bad.join(';')||null }},
   'H-typed-shown':{title:'提交後框裡換成這個值的顯示寫法:重打同一天、換一天、帶時間、只剩空白',run:async(h)=>{
@@ -247,6 +257,7 @@ const H_ROWS={
 const H_DP='components/DatePicker/date-picker.tsx', H_TP='components/TimePicker/time-picker.tsx', H_TC='components/TimePicker/time-columns.tsx', H_NOWBTN='components/TimePicker/now-button.tsx'
 /** 每一條造回修前形狀(單一根因);`run` = 這一趟跑哪幾列(該紅的 + 不該紅的鄰居),必須剛好紅 `red` */
 const H_MUTANTS=[
+  {title:'格式錯就指到 Field 的錯誤說明(沒有那一行)',file:H_DP,red:['H-error-ref'],run:['H-error-border'],apply:(s)=>replaceOnce(s,/(不指過去\n +aria-errormessage=\{ariaErrorMessageProp \?\? \()error \?/,'$1(inputInvalid || error) ?')},
   {title:'字沒改也重新解析(只有給了 format 才擋)',file:H_DP,red:['H-unchanged','H-draft-blur'],run:['H-typed-ok','H-error-border'],apply:(s)=>replaceOnce(replaceOnce(s,/if \(raw === typedText\.current\.written\)/,'if (format && raw === displayLive)'),/const \{ iso, valid \} = raw === displayLive\n/,'const { iso, valid } = false\n')},
   {title:'拿目前值的寫法比,不是拿元件自己寫的字(產品晚換值時多送一次讀錯的日期)',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-shown'],apply:(s)=>replaceOnce(s,/if \(raw === typedText\.current\.written\)/,'if (raw === displayLive)')},
   {title:'先送值、再寫框(onChange 裡移走焦點就送兩次)',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-shown'],apply:(s)=>replaceOnce(replaceOnce(s,/      writeInput\(formatDateOrDateTime\(iso, .*\n/,''),/        setDraft\(iso\)\n      \}\n/,(m)=>`${m}      writeInput(formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format }))\n`)},

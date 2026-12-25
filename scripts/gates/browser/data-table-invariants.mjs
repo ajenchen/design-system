@@ -6591,35 +6591,41 @@ function i61Measure(scope) {
   }
 }
 
-// ── I62:格子錯誤怎麼唸 —— 一次只有一格 → 那一格 `role="alert"`;一次好幾格 → 只由 polite 區唸一句「N 格有錯」────────
+// ── I62:格子錯誤怎麼唸 —— 一次只有一格 → 立刻唸的播報區唸那一則;一次好幾格 → 只由 polite 區唸一句「N 格有錯」────────
 // 規格 data-table.spec.md「Cell errors」;實作 lib/cell-error-announcement.tsx。畫面不變,所以只量讀屏讀得到的東西:
-//   哪幾則訊息掛 `alert`(掛載當下與換錯誤之後新掛上的都算)、播報區的字、每一格的 aria-describedby 是否仍指向自己的訊息;
+//   兩個播報區唸過的字(換了幾次都記)、格裡的訊息都不掛 `alert`、每一格的 aria-describedby 是否仍指向自己的訊息、訊息 id 不跟別張表撞;
 //   以及表格前面只多一個不佔位的節點(多一個,使用端用相鄰選取器調間距的地方就整張表位移)。
-// 修前:一次出現幾格就掛幾個 alert。對照組:test-data-table-invariants.mjs 在建置複本把 alert 全掛回去 → 「一次好幾格」必紅。
+//   出錯的列還沒畫出來時也唸得到,捲到那一列、捲走再捲回來都不再唸(BL-1048:修前沒畫出來就不唸、捲回來又唸一次)。
+// 修前:一次出現幾格就掛幾個 alert。對照組:test-data-table-invariants.mjs 在建置複本把 alert 全掛回格裡 → 「一次好幾格」與「捲回來」必紅。
 // 顏色那一條是畫面:訊息的字色 = 同一個位置的 `--error-text`(表單欄位 FieldError 用的那個),不是 `--error`。兩個 token 算出來一樣就分不出對錯 → 記成儀器失效。
 //   對照組:同一支 meta-test 在建置複本把訊息染回 `--error` → 「顏色」那一條必紅。
 {
   const ERRS = { 'PRD-001:t_number': '數量必填', 'PRD-002:t_number': '數量不可小於 0', 'PRD-003:t_number': '格式不正確' }
   const ONE = { 'PRD-001:t_number': '數量必填' }
-  const cfg = (errorMap) => firstLineUrl({ size: 'md', hug: true, cols: ['c_span', 't_number'], rows: 'single', rowCount: 5, editable: true, inlineEdit: true, errorMap })
-  const load = async (errorMap) => {
-    await loadStory(cfg(errorMap), '[data-first-line-fixture] [role="row"][data-row-index]')
+  const cfg = (errorMap, more) => firstLineUrl({ size: 'md', hug: true, cols: ['c_span', 't_number'], rows: 'single', rowCount: 5, editable: true, inlineEdit: true, errorMap, ...more })
+  const load = async (errorMap, more = {}) => {
+    await loadStory(cfg(errorMap, more), '[data-first-line-fixture] [role="row"][data-row-index]')
     await page.evaluate(() => {
-      window.__alertsAdded = []
-      const add = (el) => { if (el.nodeType === 1) for (const a of [el, ...el.querySelectorAll('[role="alert"]')]) if (a.getAttribute('role') === 'alert') window.__alertsAdded.push(a.textContent) }
-      new MutationObserver((list) => list.forEach((m) => (m.type === 'attributes' ? add(m.target) : m.addedNodes.forEach(add))))
-        .observe(document.querySelector('[data-first-line-fixture]'), { childList: true, subtree: true, attributes: true, attributeFilter: ['role'] })
+      window.__alertsSaid = []
+      // 會打斷讀屏的每一次:立刻唸的播報區換字、或帶著字的 alert 掛上來
+      const LOUD = '[role="alert"], [data-cell-error-alert-region]'
+      const add = (el) => { if (el?.nodeType === 1) for (const a of new Set([el.closest(LOUD), ...el.querySelectorAll(LOUD)])) if (a?.textContent) window.__alertsSaid.push(a.textContent) }
+      new MutationObserver((list) => list.forEach((m) => (m.type === 'childList' ? m.addedNodes.forEach((n) => add(n.nodeType === 1 ? n : n.parentElement)) : add(m.type === 'attributes' ? m.target : m.target.parentElement))))
+        .observe(document.querySelector('[data-first-line-fixture]'), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['role'] })
     })
   }
   const read = () => page.evaluate(() => {
-    const errors = [...document.querySelectorAll('[data-first-line-fixture] [data-cell-id] [id^="cell-err-"]')]
+    const errors = [...document.querySelectorAll('[data-first-line-fixture] [data-cell-id] [data-dt-cell-error]')]
+    const text = (name) => document.querySelector(`[data-first-line-fixture] [${name}]`)?.textContent ?? null
     const region = document.querySelector('[data-first-line-fixture] [data-cell-error-live-region]')
     return {
-      errors: errors.length, alerts: errors.filter((e) => e.getAttribute('role') === 'alert').map((e) => e.textContent), added: window.__alertsAdded.splice(0),
-      region: region ? region.textContent : null, live: region?.getAttribute('aria-live') ?? null,
-      described: errors.every((e) => e.closest('[data-cell-id]').getAttribute('aria-describedby') === e.id),
+      errors: errors.length, cellAlerts: errors.filter((e) => e.getAttribute('role') === 'alert').length, said: window.__alertsSaid.splice(0),
+      region: text('data-cell-error-live-region'), live: region?.getAttribute('aria-live') ?? null,
+      described: errors.every((e) => e.closest('[data-cell-id]').getAttribute('aria-describedby') === e.id && document.querySelectorAll(`[id="${CSS.escape(e.id)}"]`).length === 1),
     }
   })
+  /** 播報晚一點才放進去:等到立刻唸的播報區出現這句(等不到照實讀回,由斷言判紅) */
+  const alerted = async (text) => { await page.waitForFunction((t) => document.querySelector('[data-first-line-fixture] [data-cell-error-alert-region]')?.textContent === t, text, { timeout: 3000 }).catch(() => {}); return read() }
   /** 播報晚一點才放進去:等到字出現(等不到照實讀回,由斷言判紅) */
   const said = async (text) => { await page.waitForFunction((t) => document.querySelector('[data-first-line-fixture] [data-cell-error-live-region]')?.textContent === t, text, { timeout: 3000 }).catch(() => {}); return read() }
   const patch = async (errorMap) => { await page.evaluate((errorMap) => window.__tblPatch({ errorMap }), errorMap); await settleAfterInteraction(page) }
@@ -6628,16 +6634,16 @@ function i61Measure(scope) {
   await load(ERRS)
   let m = await said('3 格有錯')
   check('一次出現好幾格(載入就有 3 格):沒有一格掛 alert,polite 區唸「3 格有錯」,每一格仍指向自己的訊息',
-    m.errors === 3 && m.alerts.length === 0 && m.region === '3 格有錯' && m.live === 'polite' && m.described, m)
+    m.errors === 3 && m.cellAlerts === 0 && m.said.length === 0 && m.region === '3 格有錯' && m.live === 'polite' && m.described, m)
   const tint = await page.evaluate(() => {
-    const errors = [...document.querySelectorAll('[data-first-line-fixture] [data-cell-id] [id^="cell-err-"]')]
+    const errors = [...document.querySelectorAll('[data-first-line-fixture] [data-cell-id] [data-dt-cell-error]')]
     const token = (name) => { const p = document.createElement('span'); p.style.color = `var(${name})`; errors[0].append(p); const c = getComputedStyle(p).color; p.remove(); return c }
     return { colors: [...new Set(errors.map((e) => getComputedStyle(e).color))], formError: token('--error-text'), error: token('--error') }
   })
   if (tint.formError === tint.error) record('I62', '錯誤訊息的顏色', false, `INSTRUMENT-FAIL:--error-text 與 --error 算出來同值(${tint.error}),這一條分不出對錯`)
   else check('錯誤訊息的顏色跟表單欄位的同一個(--error-text)', tint.colors.length === 1 && tint.colors[0] === tint.formError, tint)
   const before = await page.evaluate(() => {
-    const regions = [...document.querySelectorAll('[data-first-line-fixture] :is([data-sort-live-region], [data-cell-error-live-region])')]
+    const regions = [...document.querySelectorAll('[data-first-line-fixture] :is([data-sort-live-region], [data-cell-error-live-region], [data-cell-error-alert-region])')]
     const row = document.querySelector('[data-first-line-fixture] [role="row"]')
     let root = row
     while (root && !regions.some((r) => root.parentElement.contains(r))) root = root.parentElement
@@ -6645,29 +6651,50 @@ function i61Measure(scope) {
     for (let e = root?.previousElementSibling; e && getComputedStyle(e).position === 'absolute'; e = e.previousElementSibling) hidden.push(e.className)
     return { regions: regions.length, hidden, inTable: regions.some((r) => r.closest('[role="table"], [role="grid"]')) }
   })
-  check('排序與格子錯誤兩個播報區都在,表格前面只多一個不佔位的節點', before.regions === 2 && before.hidden.length === 1 && !before.inTable, before)
+  check('排序與格子錯誤三個播報區都在,表格前面只多一個不佔位的節點', before.regions === 3 && before.hidden.length === 1 && !before.inTable, before)
   await patch({ ...ERRS, 'PRD-002:t_number': '數量不可大於 999' })
-  m = await read()
-  check('好幾格之後只換一格的訊息:只唸那一格', m.errors === 3 && m.added.join() === '數量不可大於 999' && m.alerts.join() === '數量不可大於 999', m)
+  m = await alerted('數量不可大於 999')
+  check('好幾格之後只換一格的訊息:只唸那一格', m.errors === 3 && m.said.join() === '數量不可大於 999' && m.region === '3 格有錯', m)
   await page.click('[data-first-line-fixture] [data-cell-id="PRD-003:t_number"]')
   await page.waitForSelector('[data-first-line-fixture] [data-cell-id="PRD-003:t_number"] input', { timeout: 3000 }).catch(() => {})
   const editing = await read()
   await page.keyboard.press('Escape'); await settleAfterInteraction(page)
-  m = await read()
-  check('好幾格裡的一格改過、錯誤還在:回到那一格時照單格唸', editing.errors === 2 && m.errors === 3 && m.added.includes('格式不正確'), { editing, after: m })
+  m = await alerted('格式不正確')
+  check('好幾格裡的一格改過、錯誤還在:回到那一格時照單格唸', editing.errors === 2 && editing.said.length === 0 && m.errors === 3 && m.said.join() === '格式不正確', { editing, after: m })
   await patch({})
   m = await said('')
   check('錯誤都改好:播報區清空', m.errors === 0 && m.region === '', m)
 
-  await load(ONE)
-  m = await read()
-  check('只有一格出錯:那一格掛 alert,播報區沒有字', m.errors === 1 && m.alerts.join() === '數量必填' && m.region === '' && m.described, m)
+  await load({})
+  await patch(ONE)
+  m = await alerted('數量必填')
+  check('只有一格出錯:唸那一則訊息,不唸「N 格有錯」', m.errors === 1 && m.said.length > 0 && m.said.every((t) => t === '數量必填') && m.region === '' && m.described, m)
   await patch({ ...ONE, 'PRD-004:t_number': '格式不正確' })
-  m = await read()
-  check('再多一格:只唸新的那一格', m.errors === 2 && m.added.join() === '格式不正確' && m.region === '', m)
+  m = await alerted('格式不正確')
+  check('再多一格:只唸新的那一格', m.errors === 2 && m.said.join() === '格式不正確' && m.region === '', m)
   await patch({ ...ONE, 'PRD-004:t_number': '格式不正確', 'PRD-002:t_number': '數量不可小於 0', 'PRD-003:t_number': '數量必填' })
   m = await said('4 格有錯')
-  check('之後一次又多兩格:不再各自打斷,唸「4 格有錯」', m.errors === 4 && m.added.length === 0 && m.region === '4 格有錯', m)
+  check('之後一次又多兩格:不再各自打斷,唸「4 格有錯」', m.errors === 4 && m.said.length === 0 && m.region === '4 格有錯', m)
+
+  // 出錯的列在畫面外、還沒畫出來
+  const FAR = 'PRD-180:t_number'
+  await load({}, { rowCount: 200, maxHeight: 320 })
+  const scrollTo = async (row) => {
+    await page.evaluate((row) => {
+      const outer = document.querySelector('[data-first-line-fixture] [data-data-table-outer]')
+      const box = [...outer.querySelectorAll('*')].find((e) => e.scrollHeight > e.clientHeight + 400 && /auto|scroll/.test(getComputedStyle(e).overflowY))
+      box.scrollTop = row === 0 ? 0 : (box.scrollHeight * (row - 4)) / 200
+    }, row)
+    await settleAfterInteraction(page)
+  }
+  await patch({ [FAR]: '數量不可小於 0' })
+  const unseen = await alerted('數量不可小於 0')
+  await scrollTo(180); const shown = await read()
+  await scrollTo(0); const gone = await read()
+  await scrollTo(180); const again = await read()
+  check('出錯的列還沒畫出來也唸得到,捲到那一列、捲走再捲回來都不再唸',
+    unseen.errors === 0 && unseen.said.join() === '數量不可小於 0' && shown.errors === 1 && gone.errors === 0 && again.errors === 1 && !shown.said.length && !gone.said.length && !again.said.length,
+    { unseen, shown, gone, again })
   // 通過的也印:對照組要看得到「只有一格出錯」還是綠的(test-data-table-invariants.mjs)
   console.log([...passes, ...failures].filter((l) => l.includes(' I62 | ')).join('\n'))
 }

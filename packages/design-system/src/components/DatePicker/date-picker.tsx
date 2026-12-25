@@ -955,7 +955,8 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                     aria-labelledby={labelledBy}
                     aria-required={fieldCtx?.required || undefined}
                     aria-describedby={ariaDescribedByProp ?? fieldCtx?.descriptionId}
-                    aria-errormessage={ariaErrorMessageProp ?? ((inputInvalid || error) ? fieldCtx?.errorId : undefined)}
+                    // 自己驗出的格式錯沒有文字(說明由外層 Field 給,date-picker.spec.md「驗證時機」):Field 沒標錯就沒有錯誤那一行,不指過去
+                    aria-errormessage={ariaErrorMessageProp ?? (error ? fieldCtx?.errorId : undefined)}
                     disabled={disabled}
                     className={cn(bareInputStyles, 'truncate', !inputDraft && 'placeholder:text-fg-muted')}
                     value={inputDraft}
@@ -1348,6 +1349,9 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     // 沒值 = 端點名。`aria-label` 會蓋掉鈕的內容(accname 2D 先於 2F),修前一律只給端點名 → 讀屏念不到已選的日期
     const startAriaLabel = startIso ? labels.rangeEndpointValue(resolvedPlaceholder[0], startText) : resolvedPlaceholder[0]
     const endAriaLabel = endIso ? labels.rangeEndpointValue(resolvedPlaceholder[1], endText) : resolvedPlaceholder[1]
+    // 兩顆端點鈕念得到欄位的說明,出錯時再加錯誤訊息(date-picker.spec.md「A11y 預設」)。button 不准用 aria-errormessage / aria-required
+    // (WAI-ARIA 1.2),所以錯誤接在 aria-describedby(同 file-upload.tsx 的觸發鈕),必填靠標籤的 `*`(field.spec.md「驗證與 aria 屬性」)
+    const endDescribedBy = [ariaDescribedByProp ?? fieldCtx?.descriptionId, error && (ariaErrorMessageProp ?? fieldCtx?.errorId)].filter(Boolean).join(' ') || undefined
 
     // 截斷 tooltip(tooltip.spec.md:30 截斷 → 顯完整內容,僅實際截斷時):Range 兩端 edit
     // trigger button 各自截斷、各自量測顯示 — trigger = button 本體(interactive host,hover
@@ -1583,10 +1587,10 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
           <div
             ref={ref}
             id={controlId}
+            // 外框不收焦點:它是帶欄位名稱的群組,說明與錯誤接在真正收焦點的兩顆端點鈕上(下方 endDescribedBy)
+            role="group"
+            aria-labelledby={labelledBy}
             aria-invalid={error || undefined}
-            aria-required={fieldCtx?.required || undefined}
-            aria-describedby={ariaDescribedByProp ?? fieldCtx?.descriptionId}
-            aria-errormessage={ariaErrorMessageProp ?? (error ? fieldCtx?.errorId : undefined)}
             data-field-mode="edit"
             data-error={error ? '' : undefined}
             className={cn(
@@ -1641,6 +1645,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                   onBlur={pointerFocusGuard.onBlur}
                   data-active-end={open && activeEnd === 'start' ? 'true' : undefined}
                   aria-label={startAriaLabel}
+                  aria-describedby={endDescribedBy}
                   aria-haspopup="dialog"
                   aria-expanded={open && activeEnd === 'start'}
                   data-range-end="start"
@@ -1672,6 +1677,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                   onBlur={pointerFocusGuard.onBlur}
                   data-active-end={open && activeEnd === 'end' ? 'true' : undefined}
                   aria-label={endAriaLabel}
+                  aria-describedby={endDescribedBy}
                   aria-haspopup="dialog"
                   aria-expanded={open && activeEnd === 'end'}
                   data-range-end="end"
