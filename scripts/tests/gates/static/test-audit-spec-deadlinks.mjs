@@ -58,6 +58,10 @@ const sectionCases = [
   ['# 錨點不存在', '詳見 item-anatomy.spec.md#從來不存在的錨點段落。', false],
   ['真標題', '詳見 `../element-anatomy/item-anatomy.spec.md`「兩種閱讀模式」。', true],
   ['甲 › 乙', '詳見 `../element-anatomy/row-suffix.spec.md`「列尾移除:要不要先確認 › 什麼時候生效」。', true],
+  // 同名不只一份的檔(2026-12-25 BL-933):修前一律不判,斷了也綠
+  ['同名檔、只寫檔名,段名不存在', '詳見 AGENTS.md「這一段從來不存在的段落名」。', false],
+  ['同名檔、帶路徑,段名不存在', '詳見 `skills/bug-fix-rhythm/SKILL.md`「這一段從來不存在的段落名」。', false],
+  ['同名檔的真標題,只寫檔名、帶路徑、# 後面接引號', '詳見 AGENTS.md「自主執行 canonical」、`skills/bug-fix-rhythm/SKILL.md`「When to invoke」、AGENTS.md#canonical-decision-authority「Human-only boundaries」。', true],
 ]
 try {
   for (const [name, line, pass] of sectionCases) {
