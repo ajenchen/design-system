@@ -23,7 +23,6 @@ import {
   useScrollByPage,
   useRevealSelected,
   buildFadeMask,
-  fadeMaskStyle,
   useHorizontalOverflowLabels,
   ARROW_BUTTON_WIDTH_CSS,
   OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
@@ -322,7 +321,7 @@ const ScrollChipGroup = React.forwardRef<
       <div
         ref={scrollRef}
         className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={fadeMaskStyle(maskImage)}
+        style={{ maskImage, WebkitMaskImage: maskImage }}
       >
         <ToggleGroupPrimitive.Root
           ref={ref}
@@ -431,7 +430,7 @@ const MenuChipGroup = React.forwardRef<
       <div
         ref={scrollRef}
         className="flex-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={fadeMaskStyle(menuMaskImage)}
+        style={{ maskImage: menuMaskImage, WebkitMaskImage: menuMaskImage }}
       >
         <ToggleGroupPrimitive.Root
           ref={ref}

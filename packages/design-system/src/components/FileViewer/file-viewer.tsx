@@ -40,7 +40,6 @@ import { ARROW_BUTTON_WIDTH_CSS,
   useScrollByPage,
   useRevealSelected,
   buildFadeMask,
-  fadeMaskStyle,
   OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
   OverflowScrollArrow,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
@@ -725,7 +724,10 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
           'scrollbar-none overflow-x-auto overflow-y-hidden h-full py-2',
           'w-full',
         )}
-        style={fadeMaskStyle(maskImage)}
+        style={{
+          maskImage,
+          WebkitMaskImage: maskImage,
+        }}
       >
         {/* 內層 wrapper:mx-auto 讓 thumbs 在少量時水平置中,多量溢出時 mx-auto = 0 自然轉 scroll。
             gap-[var(--layout-space-tight)] 走 DS density-aware token(不用 raw gap-1)——

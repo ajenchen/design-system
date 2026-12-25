@@ -12,7 +12,6 @@ import {
   useRevealSelected,
   useHorizontalOverflowLabels,
   buildFadeMask,
-  fadeMaskStyle,
   ARROW_BUTTON_WIDTH_CSS,
   OverflowScrollArrow,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
@@ -474,7 +473,7 @@ const ScrollTabsList = React.forwardRef<
       <div
         ref={scrollRef}
         className={cn('overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_SCROLLER_FOCUS_ROOM_CLASS)}
-        style={fadeMaskStyle(maskImage)}
+        style={{ maskImage, WebkitMaskImage: maskImage }}
       >
         <TabsPrimitive.List
           ref={ref}
@@ -585,7 +584,7 @@ const MenuTabsList = React.forwardRef<
       <div
         ref={scrollRef}
         className={cn(hasEnd ? 'flex-[0_1_auto]' : 'flex-1', 'min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_MENU_SCROLLER_ROOM_CLASS)}
-        style={fadeMaskStyle(maskImage)}
+        style={{ maskImage, WebkitMaskImage: maskImage }}
       >
         <TabsPrimitive.List
           ref={ref}

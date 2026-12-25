@@ -67,7 +67,7 @@ export interface UseScrollEdgesResult<T extends HTMLElement> {
  *       black calc(100% - 16px),
  *       ${atEnd ? 'black' : 'transparent'} 100%)`
  *   : undefined
- * return <div ref={scrollRef} className="overflow-x-auto" style={fadeMaskStyle(maskImage)}>
+ * return <div ref={scrollRef} className="overflow-x-auto" style={{ maskImage, WebkitMaskImage: maskImage }}>
  *   {items}
  * </div>
  * ```
