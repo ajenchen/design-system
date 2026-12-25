@@ -524,7 +524,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
               Height 由 wrapper 控:216px 預設(扣 footer 後 list 約可見 5-6 items)。
               TimeColumns 本身 h-full,parent 控 height — 讓 DatePicker showTime / Range 可
               用 flex-row items-stretch 自動同 calendar 高。 */}
-          <div data-overlay-corners-clear="" className="flex flex-col h-[216px]">
+          <div className="flex flex-col h-[216px]">
             <TimeColumns
               value={draft}
               onChange={commitDraft}

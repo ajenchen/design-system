@@ -185,6 +185,7 @@ const ScrollBar = React.forwardRef<
   <ScrollAreaScrollbar
     ref={ref}
     orientation={orientation}
+    data-corner-own="" // 自己照外框的圓角切(下面的 clip-path),浮層外框不用替它裁
     className={cn(
       // 不掛 transition-colors:hover 回饋不做過渡(motion.spec.md「hover 回饋不做過渡」);捲軸本體也沒有會變的顏色,
       // 2026-12-12 前掛著的 transition-colors 沒有作用(稽核 L-31)。滑塊 hover 加深即時
