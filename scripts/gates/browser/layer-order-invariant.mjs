@@ -31,7 +31,7 @@
  *            body 底下放一層 Toast 列的值(表上讀,`z-[60]`)蓋住拖影,拖影盒子在視窗內的每個取樣點都打到拖影(含超出對話框的部分)。
  *            這則 story 沒有 Toaster,所以用同值的一層代替真 Toast:比的是「拖影跟整頁比、在 Toast 那一層之上」,不是 sonner 本身(sonner 在整頁那一層由 A / B / C 量)。
  *          G 主內容區裡的全螢幕層(原始碼段,不需要 storybook;2026-12-24):層直接放 `<main>` 或放在主內容區的 ScrollArea 裡,
- *            沒聚焦與焦點停在捲動區時都蓋住右側面板與 AI 入口鈕;ScrollArea 的捲軸與焦點框圖層在 z 1 的黏頂列上面;ScrollArea 捲到外層頁面 z 2 的黏頂頁首底下時,框圖層不畫到頁首上。
+ *            沒聚焦與焦點停在捲動區時都蓋住右側面板與 AI 入口鈕;ScrollArea 的捲軸與焦點框圖層在 z 1 的黏頂列上面;ScrollArea 捲到外層頁面 z 2 的黏頂頁首底下時,框圖層不畫到頁首上;動作選單的子選單(每一層)打得開、看得到字、點得到,打開後主選單的樣子不變。
  *          H 產品自己加的 class(原始碼段;2026-12-25):名片、提示、決策卡加自己的 class 時陰影還在、框外跟沒加的逐像素一樣,名片寫 `shadow-none`(帶 `!`、帶條件也算)或 style 時拿得掉,提示的陰影在行內、只有帶 `!` 或 style 拿得掉;任意沒列到的 class 都跟陰影沒拆開時逐像素一樣;決策卡的位置、`z-*`、`max-h-*` 有作用。
  *            AI 入口鈕的 `hidden` 與 `style`(藏起來、濾鏡、位置、間距、縮放)整顆有作用、看得到的地方點得到,`z-50` 與產品自己 CSS 的 z-index 都壓得過 z 30 的東西。
  *   紅: 任一條不符 → exit 1。`--selftest` 每個對照組都必須紅在它該紅的地方,少一個 = 量具沒在量它宣稱的東西 → exit 1:
@@ -406,6 +406,7 @@ import { AgentPanel, AgentPanelHeader, AgentConversation } from '@/design-system
 import { AgentPanelDock, AgentFabDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
+import * as Menus from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
 import { AgentPromptInput, AgentDecisionCard } from '@/design-system/components/AgentPanel/agent-panel'
 const Rows = () => <div><div className="sticky top-0 h-10 bg-surface" style={{ zIndex: 1 }}>需求單</div>{Array.from({ length: 60 }, (_, i) => <div key={i} className="h-10">需求 {i + 1}</div>)}</div>
@@ -428,7 +429,11 @@ const Fab = ({ over, ...own }: any) => <div data-stage="" className="relative bg
 const FABS: Record<string, any> = { plain: {}, 'opacity-0': { style: { opacity: 0 } }, invisible: { style: { visibility: 'hidden' } }, 'display-none': { style: { display: 'none' } }, hidden: { hidden: true }, gray: { style: { filter: 'grayscale(1)' } },
   margin: { style: { margin: 20 } }, position: { style: { position: 'relative', left: -30 } }, move: { style: { transform: 'translateX(-40px)' } }, zoom: { style: { zoom: 1.5 } }, padding: { style: { padding: 8 } },
   border: { style: { border: '3px solid red' } }, turn: { style: { transform: 'scale(1.4) rotate(30deg)' } } }
+// 子選單不經 Portal,fixed 直接放在主選單的捲動內容裡;主選單有一長串、捲到中間
+const Nested = ({ depth }: any) => <Menus.DropdownMenuSub open={depth > 0}><Menus.DropdownMenuSubTrigger>移到</Menus.DropdownMenuSubTrigger><Menus.DropdownMenuSubContent data-sub={depth}><Menus.DropdownMenuItem>採購部</Menus.DropdownMenuItem><Menus.DropdownMenuItem>總務部</Menus.DropdownMenuItem>{depth > 1 && <Nested depth={depth - 1} />}</Menus.DropdownMenuSubContent></Menus.DropdownMenuSub>
+const NestedMenu = ({ depth }: any) => <div className="p-20"><Menus.DropdownMenu open modal={false}><Menus.DropdownMenuTrigger asChild><button type="button">更多</button></Menus.DropdownMenuTrigger><Menus.DropdownMenuContent data-main="" maxHeight={240}><Menus.DropdownMenuItem>複製</Menus.DropdownMenuItem><Nested depth={depth} />{Array.from({ length: 20 }, (_, i) => <Menus.DropdownMenuItem key={i}>需求 {i + 1}</Menus.DropdownMenuItem>)}</Menus.DropdownMenuContent></Menus.DropdownMenu></div>
 const CASES: Record<string, () => React.ReactNode> = {
+  'menu-closed': () => <NestedMenu depth={0} />, 'menu-one': () => <NestedMenu depth={1} />, 'menu-two': () => <NestedMenu depth={2} />,
   ...Object.fromEntries(ANY.flatMap((own: string, i: number) => [
     ['card-any-' + i, () => <Person own={' ' + own} />], ['hint-any-' + i, () => <Hint own={own} />], ['ask-any-' + i, () => <Ask own={own} />],
   ])),
@@ -490,6 +495,32 @@ const ringRow = (id, show, scroll, want, what) => ({ id, group: 'layer', show, w
   return [m.at === want, `最上面${m.at ? '是' : '不是'}框圖層`]
 } })
 const LAYER_ROWS = [
+  ...[['menu-one', 1, '子選單'], ['menu-two', 2, '子選單裡的子選單']].map(([show, depth, name]) => ({ id: `G-${show}`, group: 'layer', show, what: `${name}:每一層看得到字、中心點得到,主選單的樣子跟沒打開時一樣`, run: async ({ page, d }) => {
+    const look = async (which) => {
+      await page.evaluate((id) => window.__show(id), which)
+      await page.waitForSelector('[data-main] [role="menuitem"]')
+      await page.mouse.move(0, 0)
+      await d.settle()
+      const b = await page.locator('[data-main]').boundingBox()
+      return PNG.sync.read(await page.screenshot({ clip: { x: b.x - 4, y: b.y - 4, width: b.width + 4, height: b.height + 8 } }))
+    }
+    const closed = await look('menu-closed'), open = await look(show)
+    const subs = page.locator('[data-sub]'), out = []
+    for (let i = 0; i < await subs.count(); i++) {
+      const b = await subs.nth(i).boundingBox(), img = PNG.sync.read(await page.screenshot({ clip: b }))
+      let ink = 0
+      for (let k = 0; k < img.data.length; k += 4) if (img.data[k] < 120) ink++
+      out.push({ hit: await subs.nth(i).evaluate((el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }), ink })
+    }
+    // 開著的那一列有底色,不比;比外框四周與其他列
+    let off = 0
+    for (let y = 0; y < closed.height; y++) for (let x = 0; x < closed.width; x++) {
+      if (y >= 40 && y < 84) continue
+      const k = (y * closed.width + x) * 4
+      if ([0, 1, 2].some((c) => Math.abs(closed.data[k + c] - open.data[k + c]) > 3)) off++
+    }
+    return [out.length === depth && out.every((o) => o.hit && o.ink > 100) && off === 0, `${JSON.stringify(out)},主選單不同的像素 ${off}`]
+  } })),
   ringRow('G-ring-content', 'bar', 0, true, 'ScrollArea 的焦點框圖層在 z 1 的黏頂列上面'),
   ringRow('G-ring-header', 'under', 30, false, 'ScrollArea 捲到外層 z 2 的黏頂頁首底下:焦點框圖層不畫到頁首上'),
   ...[false, true].flatMap((f) => [layerRow('main', '#app-shell-main', f), layerRow('area', AREA_VIEWPORT, f)]),
@@ -687,6 +718,7 @@ const OWN_MUTANTS = [
 ].map((m) => ({ ...m, group: 'own' }))
 const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /corner-notch:rounded-none outline-none/
 const LAYER_MUTANTS = [
+  { id: 'sub-inside-track', what: '捲動內容裡有開著的浮層時照樣加會動的位移(改動前)', red: ['G-menu-one', 'G-menu-two'], css: '[data-corner-notch] > [data-corner-window] > [data-corner-track] { display: block !important; transform: translateY(0) !important }' },
   { id: 'main-isolate', what: '主內容區恆 isolate(改動前)', file: 'components/AppShell/app-shell.tsx', red: ['G-main', 'G-area', 'G-main-focus', 'G-area-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto isolate focus-visible') },
   { id: 'main-isolate-on-focus', what: '主內容區只在聚焦時 isolate', file: 'components/AppShell/app-shell.tsx', red: ['G-main-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto focus-visible:isolate focus-visible') },
   { id: 'area-isolate', what: 'ScrollArea 捲動區恆 isolate(改動前)', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area', 'G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'corner-notch:rounded-none isolate outline-none') },
