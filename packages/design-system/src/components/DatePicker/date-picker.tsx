@@ -52,7 +52,7 @@ import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { afterFocusLands } from '@/design-system/lib/focus-landing'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { DEFAULT_DATE_LOCALE, resolveWeekStartsOn, type WeekStartsOn } from '@/design-system/lib/date-locale'
-import { FIELD_TRIGGER_OWN_CLICK, fieldClickToggles, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { FIELD_TRIGGER_OWN_CLICK, fieldClickToggles, keepFocusOnPointerPress, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { POINTER_FOCUS_ATTR, pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { resolveI18nLabels, useI18n, type I18nTranslate } from '@/design-system/lib/i18n/i18n-context'
 
@@ -851,11 +851,11 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const labels = resolveDatePickerLabels(t, labelsOverride)
 
     // 觸發欄位的點擊(規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」;preventDefault = Radix 不跑自己的開關):
-    // 按在一鍵清空 × 上不開關浮層(× 不擋冒泡 —— BL-214,擋了別的浮層「點外面關閉」會失效 —— 由這裡略過);
+    // 按在一鍵清空 × 或它的提示(畫在 body)上不開關浮層(× 不擋冒泡 —— BL-214,擋了別的浮層「點外面關閉」會失效 —— 由這裡略過);
     // 開著時點欄位(輸入框、日曆圖示、空白):可打字 = 只開不關,不可打字 = 切換(判準 lib/pointer-press.ts fieldClickToggles,SelectMenu 同一支;2026-12-09 dptype)。
     // 可打字時指標打開 → 日曆不拿焦點(上方 openFocusInGrid)
     const handleFieldClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-      if (pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK)) { e.preventDefault(); return }
+      if (!pressLandedInDom(e) || pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK)) { e.preventDefault(); return }
       if (open && !fieldClickToggles({ typeable: !!typeable, closesOnPick: true, hasTypedText: inputDraft !== '' })) { e.preventDefault(); return }
       if (!open && typeable) setOpenFocusInGrid(false)
     }
@@ -1602,9 +1602,10 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
             // 什麼都不發生 = 「亮著卻點不到」(hit-area-canonical.md 一-1)。同家族 Select / Combobox / TimePicker /
             // PeoplePicker 的外框本身就是點擊目標(field-wrapper.tsx「點外框 = 點輸入處」註解),這裡補齊:
             // 點在外框裡、不是任何控件上 → 開離指標最近的那一段(起訖兩顆鈕中線為界)。規則與出處住 date-picker.spec.md「結構」段。
+            // 點在兩端的全文提示、× 的提示上(畫在 body、照元件樹冒上來)不算點外框。
             // 用 mousedown + preventDefault 而非 click:click 之前焦點會先落到外框、再跳到按鈕,閃一下(同 field-wrapper.tsx 的理由)。
             onMouseDown={(e) => {
-              if (e.button !== 0) return
+              if (e.button !== 0 || !pressLandedInDom(e)) return
               const target = e.target as HTMLElement
               if (target.closest('button, a, input, [role="button"]')) return
               const s = startBtnRef.current?.getBoundingClientRect()

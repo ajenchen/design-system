@@ -545,9 +545,10 @@ export interface FieldLabelProps extends React.LabelHTMLAttributes<HTMLLabelElem
  * 同一個做法:React Aria(https://unpkg.com/react-aria@3.54.0/dist/private/select/useSelect.mjs `labelProps.onClick` → `ref.current?.focus()`)、
  * MUI(https://unpkg.com/@mui/material@9.6.0/Select/SelectInput.js:325–342,點標籤 → `displayRef.current.focus()`)、
  * Base UI(https://unpkg.com/@base-ui/react@1.10.0/internals/labelable-provider/useLabel.mjs `focusControl`)。
+ * 標籤裡的字自己跳出的提示(畫在 body)不算點標籤 —— 跟瀏覽器對原生欄位一樣,只認 DOM 上在標籤裡的。
  */
 function focusLabelledControl(label: HTMLLabelElement, pressed: EventTarget): void {
-  if (label.control || !(pressed instanceof Element) || isOwnPointerTarget(label, pressed)) return
+  if (label.control || !(pressed instanceof Element) || !label.contains(pressed) || isOwnPointerTarget(label, pressed)) return
   const control = label.ownerDocument.getElementById(label.htmlFor)
   if (!control || control.getAttribute('aria-disabled') === 'true' || focusFromPointer(control)) return
   const inner = control.querySelector<HTMLElement>(':is(button, input, select, textarea):enabled')

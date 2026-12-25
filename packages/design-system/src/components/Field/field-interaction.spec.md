@@ -21,7 +21,7 @@
 | 日期區間 | 開,換作用端 | 不關,換作用端(`../DatePicker/date-picker.spec.md`「Active-end 機制」) |
 
 - 點外面、`Esc` 一律關。
-- **操作項目只做自己的事**:Tag 的 ×、「+N」浮出清單裡的東西,按下不開不關、不搶焦點。一鍵清空 × 見下方二。
+- **操作項目只做自己的事**:Tag 的 ×、「+N」浮出清單裡的東西、欄位自己跳出的提示(放不下的全文、按鈕的名稱),按下不開不關、不搶焦點。一鍵清空 × 見下方二。
 - **按下不搶焦點**:能打字的欄位,按在欄位任何地方焦點都留在打字處、不先失焦(不觸發驗證、不 blur);關著時按外框 = 把焦點放進打字處。
 - **為什麼有字時整欄都不關**(多選):打字框撐滿那一列,點在字後面就是點在打字框上;關了會連打的字一起清掉(`../SelectMenu/select-menu.spec.md`「搜尋關鍵字何時保留、何時清空」表的「浮層關閉」列)。先例 MUI Autocomplete:點輸入框只在沒字時切換 <https://github.com/mui/material-ui/blob/7ee1d7b46a6648742a9fe65e0cec5711d474c453/packages/mui-material/src/useAutocomplete/useAutocomplete.js#L1406-L1461>。
 - **跟 Ant Design(主要對標)比**:單選可搜尋、能打字的日期、日期區間開著時點欄位都不關,同我們([rc-select](https://github.com/react-component/select/blob/f21e0bde/src/SelectInput/index.tsx#L184-L223)、[rc-picker](https://github.com/react-component/picker/blob/b92dd5b7/src/PickerInput/SinglePicker.tsx#L425-L434)、[區間](https://github.com/react-component/picker/blob/b92dd5b7/src/PickerInput/RangePicker.tsx#L471-L487))。已知不同:① 不能打字的日期欄位我們切換、Ant 只開;② 多選框裡有字時點空白 / Tag 本體 / 後綴圖示,Ant 會關,我們不關(理由見上一條);③ TimePicker 我們不能打字 → 切換,Ant 預設能打字 → 只開。
