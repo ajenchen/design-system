@@ -102,7 +102,7 @@ const filePositionLabel = (index: number, total: number, name: string): string =
 
 /**
  * 換檔的播報區(file-viewer.spec.md「A11y 預設」;不佔位、看不到)。← → 換檔時焦點留在檢視器本體上,對話框的名字換了讀屏也不會再念。
- * 打開那一刻對話框的名字已經念過檔名 → 換過檔才寫位置。看不到內容的說明由那一塊自己念(FileNotice)。
+ * 打開那一刻對話框的名字已經念過檔名 → 換過檔才寫位置。看不到內容的說明由那一句自己念(FileNotice)。
  * 三家同一種做法(不打斷的播報區念第幾張、共幾張):lightGallery `announceSlide`「Image X of Y, caption」(https://unpkg.com/lightgallery@3.0.0/lightgallery.es5.js)、
  * Swiper `slideLabelMessage`「{{index}} / {{slidesLength}}」+ 自己的播報區(https://unpkg.com/swiper@14.5.0/modules/a11y.mjs)、
  * yet-another-react-lightbox `Carousel` 的 `aria-live="polite"`(https://unpkg.com/yet-another-react-lightbox@3.33.2/dist/index.js)。
@@ -112,7 +112,7 @@ function FileAnnouncer({ position }: { position: string }) {
   const [moved, setMoved] = React.useState(false)
   if (!moved && position !== openedAt) setMoved(true)
   return (
-    <div role="status" aria-live="polite" className="sr-only" data-file-announcer="">{moved ? position : ''}</div>
+    <div role="status" className="sr-only" data-file-announcer="">{moved ? position : ''}</div>
   )
 }
 
@@ -120,13 +120,15 @@ function FileAnnouncer({ position }: { position: string }) {
 const NOTICE_ANNOUNCE_DELAY_MS = 100
 /** 看不到內容時的版面:圖示 + 檔名 + 一句說明。兩種情況共用:不支援的檔案類型(FallbackRenderer)、圖片載入失敗(ImageOrFailure) */
 const FileNotice: React.FC<Pick<FileRendererProps, 'file' | 'onCapabilitiesChange'> & { description: string }> = ({ file, onCapabilitiesChange, description }) => {
-  // 這一塊是換上來的,讀屏的焦點不在這裡,不念就只剩靜悄悄 → 它自己就是播報區,不另放一份看不到的字(逐段瀏覽會碰到兩次同一句)。
-  // 播報區要先在、字後來才進去,讀屏才會念;跟著字一起出現的不念 → 隔一下把同樣的字重放一次,畫面不變
-  const [round, setRound] = React.useState(0)
+  // 這一塊是換上來的,讀屏的焦點不在這裡,不念就只剩靜悄悄 → 說明那一句自己就是播報區,不另放一份看不到的字(逐段瀏覽會碰到兩次同一句)。
+  // 播報區要先在、字後來才進去,讀屏才會念 → 剛換上來、或換了檔還是同一句時,隔一下把字重放一次(元素不換、畫面不變);字真的變了它自己會念
+  const [round, replay] = React.useReducer((n: number) => n + 1, 0)
+  const last = React.useRef(description)
   React.useEffect(() => {
-    const timer = setTimeout(() => setRound(1), NOTICE_ANNOUNCE_DELAY_MS)
+    if (last.current !== description) { last.current = description; return }
+    const timer = setTimeout(replay, NOTICE_ANNOUNCE_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [])
+  }, [file.id, description])
 
   // Contract(file-viewer-types.ts `onCapabilitiesChange` doc):「第一個 renderer mount
   // 時必須 emit」。fallback 不支援 zoom → emit { zoom: false };不 emit 的話 shell 會沿用
@@ -143,15 +145,14 @@ const FileNotice: React.FC<Pick<FileRendererProps, 'file' | 'onCapabilitiesChang
   // 捲動區照 ScrollArea 預設:放不下時才是 Tab 停點(鍵盤捲得到),放得下時不多這一站(同 DialogBody;BL-042,scroll-area.spec.md「鍵盤捲動」)。
   return (
     // 看不到內容 → 整塊檢視區是不透明的內容,點哪裡都不關(file-viewer.spec.md「內容範圍」)
-    <ScrollArea role="status" aria-live="polite" aria-atomic="false" fillX fillY data-file-content="" className="w-full h-full bg-surface-raised">
+    <ScrollArea fillX fillY data-file-content="" className="w-full h-full bg-surface-raised">
       {/* @empty-placement-ok: p-8 是舞台四邊同值的內距(有框置中、上下同值,不改上下位置;empty.spec.md「垂直定位」有框那一列寫明 FileViewer 四邊 p-8) */}
       <Empty
-        key={round}
         placement="framed"
         className="p-8"
         icon={fileTypeIcon(file.name)}
         title={file.name}
-        description={description}
+        description={<span role="status"><React.Fragment key={round}>{description}</React.Fragment></span>}
       />
     </ScrollArea>
   )

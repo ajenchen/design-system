@@ -55,7 +55,7 @@ benchmark:
 
 - **Icon**(`icon?: LucideIcon | ReactElement`,預設無):LucideIcon 會自動包 48px neutral Avatar + 28px icon;ReactElement 原樣渲染(consumer 可自帶 Illustration、ColorAvatar、CircularProgress)
 - **Title**(`title?: string`,預設無):主要標題,foreground + medium 字重,居中;標籤預設 `span`,要 heading 時 `titleAs`(見「A11y 預設」Title slot heading level)
-- **Description**(`description: string`,必填且不得為空):說明「缺什麼／為何空／下一步」的文字,次要色、居中。Icon、title、action 都不能取代 description
+- **Description**(`description: ReactNode`,必填且不得為空;多半是一句字,要替那句字包一層時傳元素,例:FileViewer 看不到內容的說明包成播報區。不放按鈕、清單,動作放 `action`):說明「缺什麼／為何空／下一步」的文字,次要色、居中。Icon、title、action 都不能取代 description
 - **Action**(`action?: ReactNode`,預設無):CTA Button 或任何操作,居中;按鈕照預設 `md`(`../Button/button.spec.md`「Size（各檔用在哪）」)。同一個畫面已經有同一顆新增按鈕時,空狀態不再放一顆,說明寫出第一步和按鈕的位置(範例 `empty.stories.tsx#NoTasks`);沒有才放進 Action(範例 `data-table.stories.tsx#EmptyState`)【AI 推導,0.1.0-beta.168】。同類:GitLab 寫頁首那顆在空狀態出現時可能要藏起來(<https://design.gitlab.com/regions/empty-states>);Carbon 列的三種寫法,有一種就是用文字指向畫面上那個元件(<https://carbondesignsystem.com/patterns/empty-states-pattern/>);Primer 鼓勵放一個主要動作(<https://primer.style/product/ui-patterns/empty-states/>)
 
 ## 間距
