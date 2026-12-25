@@ -171,13 +171,15 @@ jobs:
           REF_SHA="$(git merge-base HEAD origin/main)"
           echo "reference = merge base $REF_SHA"
           git worktree add tmp/ref-src "$REF_SHA"
-          # lock 相同就共用候選已驗證的 node_modules(symlink),不再第二次安裝與稽核:不然 main 的供應鏈閘一紅,連修它的 PR 都過不了這一步,
+          # lock 相同就共用候選已驗證的 node_modules,不再第二次安裝與稽核:不然 main 的供應鏈閘一紅,連修它的 PR 都過不了這一步,
           # 而 main 只能經 PR 修 —— 自鎖(#153 第一輪)。lock 不同(候選改了相依)才走受管的 bootstrap 重裝參考樹。
           # 不用裸 `npm ci`:scripts/gates/static/audit-workflow-security.mjs 判 WF-LIFECYCLE / WF-SIGNATURE-AUDIT / WF-VULNERABILITY-AUDIT,
           # 那一行曾讓「Verify authority candidate without credentials」在每支 PR 都紅(#126 / #127)。
           if cmp -s package-lock.json tmp/ref-src/package-lock.json; then
             echo "reference lock == candidate lock → 共用已驗證的 node_modules"
-            ln -s "$PWD/node_modules" tmp/ref-src/node_modules
+            # 用硬連結(cp -al),不用 symlink:node_modules/@qijenchen/* 是相對連結,整個夾做成 symlink 會解到候選的 packages/(這裡沒建 dist)。
+            # 2026-12-22 起參考建置自成一個 job(以前同 job 先放回了候選的 dist)→ main 那一輪(參考 = 自己)紅在 TS2307(run 51838443221)。
+            cp -al "$PWD/node_modules" tmp/ref-src/node_modules
           else
             # 用**候選(HEAD)的**治理程式對參考樹安裝(`--root=`)。不能跑參考樹自己那份:它不認得後來的通報形狀,候選一改相依就死在安裝(ad442603),又是自鎖。
             # 弱點稽核走 report-render-only-reference:參考樹無憑證、用完即丟,只為建一份 Storybook 當分母(與 visual-regression.yml 重拍歷史參考樹同一套政策);
@@ -188,8 +190,7 @@ jobs:
           # build-info.json 的 commit 要是參考樹(REF_SHA),不是觸發這次 workflow 的合併提交:gen-build-info 先問那棵樹的 git HEAD,問不到才用 GITHUB_SHA → 這裡也給 REF_SHA。
           (cd tmp/ref-src && npm run build:lib && GITHUB_SHA="$REF_SHA" npm run build-storybook)
           mv tmp/ref-src/storybook-static tmp/ref-storybook
-          # 先解開 symlink 再移除 worktree:不讓任何遞迴刪除有機會跟著連結走到候選的 node_modules
-          [ -L tmp/ref-src/node_modules ] && rm tmp/ref-src/node_modules
+          # 硬連結刪掉的只是參考樹那一份名字,候選的 node_modules 不受影響
           git worktree remove --force tmp/ref-src
 
       - name: Pack the shared reference Storybook

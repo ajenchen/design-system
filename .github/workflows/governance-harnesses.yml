@@ -192,14 +192,14 @@ jobs:
           git worktree add tmp/ref-src "$REF_SHA"
           if cmp -s package-lock.json tmp/ref-src/package-lock.json; then
             echo "reference lock == candidate lock → 共用已驗證的 node_modules"
-            ln -s "$PWD/node_modules" tmp/ref-src/node_modules
+            # 硬連結而不是 symlink:理由同 ci.yml「Build the reference (main) Storybook」
+            cp -al "$PWD/node_modules" tmp/ref-src/node_modules
           else
             echo "reference lock != candidate lock → 用候選的治理程式對參考樹安裝(弱點只報告)"
             node "$GITHUB_WORKSPACE/scripts/gates/static/setup-authority-governance.mjs" --dependencies-only --root=tmp/ref-src --vulnerability-policy=report-render-only-reference
           fi
           (cd tmp/ref-src && npm run build:lib && GITHUB_SHA="$REF_SHA" npm run build-storybook)
           mv tmp/ref-src/storybook-static tmp/ref-storybook
-          [ -L tmp/ref-src/node_modules ] && rm tmp/ref-src/node_modules
           git worktree remove --force tmp/ref-src
 
       - name: Run one part of the governance harness suite

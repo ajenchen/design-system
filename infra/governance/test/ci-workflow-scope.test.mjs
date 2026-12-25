@@ -623,13 +623,17 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   assert.equal((commandLines.match(/\bnpm ci\b/g) ?? []).length, 0, 'ci.yml 不得出現裸 npm ci(參考建置也走 setup:dependencies;註解不算)')
   // 2026-09-23:參考建置(main)的 lock 與候選相同時共用候選已驗證的 node_modules,不再第二次安裝 ——
   // 否則「比 main」綁死在「main 裝得起來」,main 上的供應鏈閘一紅,連修它的 PR 都過不了(#153 第一輪)。
-  // lock 不同才重裝;symlink 必須在移除 worktree 前先解開。
+  // lock 不同才重裝。2026-12-25:共用改成硬連結 —— symlink 會讓參考樹的 @qijenchen/* 解到候選的 packages/(沒建 dist),
+  // 0.1.0-beta.168 合併後 main 那一輪(參考 = 自己)紅在 TS2307;夜間那份參考建置同一套,一起守。
   const referenceBuild = source.slice(source.indexOf('git worktree add tmp/ref-src'), source.indexOf('git worktree remove --force tmp/ref-src'))
-  assert.match(referenceBuild, /if cmp -s package-lock\.json tmp\/ref-src\/package-lock\.json; then\n\s+echo[^\n]*\n\s+ln -s "\$PWD\/node_modules" tmp\/ref-src\/node_modules\n\s+else\n(?:\s+#[^\n]*\n)*\s+echo[^\n]*\n\s+node "\$GITHUB_WORKSPACE\/scripts\/gates\/static\/setup-authority-governance\.mjs" --dependencies-only --root=tmp\/ref-src --vulnerability-policy=report-render-only-reference\n\s+fi/, '參考建置:lock 相同共用 node_modules,不同才用候選的治理程式對參考樹安裝(弱點只報告、完整性照擋),不得呼叫參考樹自己的 setup:dependencies')
+  assert.match(referenceBuild, /if cmp -s package-lock\.json tmp\/ref-src\/package-lock\.json; then\n\s+echo[^\n]*\n(?:\s+#[^\n]*\n)*\s+cp -al "\$PWD\/node_modules" tmp\/ref-src\/node_modules\n\s+else\n(?:\s+#[^\n]*\n)*\s+echo[^\n]*\n\s+node "\$GITHUB_WORKSPACE\/scripts\/gates\/static\/setup-authority-governance\.mjs" --dependencies-only --root=tmp\/ref-src --vulnerability-policy=report-render-only-reference\n\s+fi/, '參考建置:lock 相同共用 node_modules,不同才用候選的治理程式對參考樹安裝(弱點只報告、完整性照擋),不得呼叫參考樹自己的 setup:dependencies')
   assert.doesNotMatch(referenceBuild, /cd tmp\/ref-src && npm run --silent setup:dependencies/, '參考樹不得再跑自己那份 bootstrap(main 上的舊形狀會把候選鎖死)')
   // 2026-12-23:參考建置只有 build-reference-artifact 這一份(2026-11-16 到 12-22 有兩到三份,靠「逐字相同」這條守;現在不准再出現第二份)。
   assert.equal(source.split('git worktree add tmp/ref-src').length - 1, 1, '參考建置只在 build-reference-artifact 建一次')
-  assert.match(referenceBuild, /\[ -L tmp\/ref-src\/node_modules \] && rm tmp\/ref-src\/node_modules\n\s*$/, '移除 worktree 前必須先解開 symlink')
+  for (const file of ['ci.yml', 'governance-harnesses.yml']) {
+    const shared = readWorkflow(file).split('\n').filter((line) => !/^\s*#/.test(line) && /\bnode_modules"? tmp\/ref-src\/node_modules/.test(line)).map((line) => line.trim())
+    assert.deepEqual(shared, ['cp -al "$PWD/node_modules" tmp/ref-src/node_modules'], `${file}:參考樹共用 node_modules 只准硬連結(symlink 會讓 @qijenchen/* 解到候選那棵樹)`)
+  }
   // BL-340:fan-in 四步 = 簽出、Node、判定(--fan-in)、綠了才存「驗過的狀態」cache;不裝套件、不跑任何閘
   assert.deepEqual(workflow.jobs.verify.steps.map((step) => step.name), ['Checkout reviewed source', 'Setup Node', 'Every verify job must have succeeded', 'Remember the verified state for the next push of this PR'])
   // 瀏覽器閘的兩個 job 都要自己 build storybook 與裝 chromium(彼此平行,不共用 artifact):
