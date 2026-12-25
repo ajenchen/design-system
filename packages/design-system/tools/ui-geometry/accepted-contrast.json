@@ -9,13 +9,18 @@
     },
     {
       "id": "sidebar-group-label",
-      "selector": "[data-sidebar=\"group-label\"].text-fg-muted",
+      "selector": "[data-sidebar=\"group-label\"].text-fg-muted, [data-sidebar=\"group-label\"].text-fg-muted > span",
       "component": "SidebarGroupLabel 的分組標題"
     },
     {
       "id": "menu-line-end-text",
       "selector": "[data-line-end-text].text-fg-muted",
       "component": "MenuItem 行尾的弱化文字"
+    },
+    {
+      "id": "combobox-placeholder",
+      "selector": "[role=\"combobox\"][data-field-mode] > div > span.text-fg-muted",
+      "component": "Combobox 觸發區沒選值時的提示字"
     }
   ],
   "token": "--fg-muted",
