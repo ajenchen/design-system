@@ -1751,7 +1751,7 @@ const MUTANTS = [
     what: '決策卡沒有高度上限(2026-12-22 前:比面板高時題目與 × 被切在畫面外、捲不到)',
     file: 'components/AgentPanel/agent-decision-card-bounds.ts',
     expectRed: ['F-decision-short'],
-    apply: (src) => replaceOnce(src, /if \(anchor instanceof HTMLElement\) anchor\.style\.maxHeight/, 'if (false && anchor instanceof HTMLElement) anchor.style.maxHeight'),
+    apply: (src) => replaceOnce(src, /if \(!\(anchor instanceof HTMLElement\)\) return\n/, 'return\n'), // 量之前就停:寫在外層與寫在卡片上兩種上限都不設
   },
   {
     id: 'story-unfavorite-keeps-page',

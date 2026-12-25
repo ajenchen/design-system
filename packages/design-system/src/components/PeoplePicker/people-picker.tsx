@@ -37,6 +37,7 @@ import {
   personToSelectOption,
   indexPeople,
   isSamePerson,
+  withRemembered,
 } from './people-picker-helpers'
 import type { SelectMenuFilterOption } from '@/design-system/components/SelectMenu/select-menu-option'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
@@ -246,12 +247,12 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   const directory = React.useMemo(() => {
     if (resolvedMode !== 'edit') return indexPeople([]) // 只有編輯態要對照名單,檢視 / 唯讀直接畫值
     const base = suggestions?.length ? [...people, ...suggestions] : people
-    // 已選但不在名錄裡的人(遠端搜尋關閉後結果被清掉)從「看過的人」補回,先比編號;沒有編號才比名字,記得的是另一位時用值自己帶的
+    // 已選但不在名錄裡的人(遠端搜尋關閉後結果被清掉):值自己有寫的照值,缺的從「看過的人」補;先比編號、沒有才比名字,記得的是另一位時只用值自己帶的
     const missing = (Array.isArray(value) ? value : value ? [value] : [])
       .filter((v) => !base.some((p) => isSamePerson(p, v)))
       .map((v) => {
         const known = findKnownById(resolvePerson(v).id || null) ?? findKnownPerson(personKey(v))
-        return known && isSamePerson(known, v) ? known : resolvePerson(v).id ? v : undefined
+        return known && isSamePerson(known, v) ? withRemembered(v, known) : resolvePerson(v).id ? v : undefined
       })
       .filter((p): p is PersonValue => !!p)
     return indexPeople(base, missing, (p) => !!findKnownById(resolvePerson(p).id || null))

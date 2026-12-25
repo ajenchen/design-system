@@ -3,8 +3,8 @@ import { localPage, settle, storyUrl } from './local-storybook.mjs'
 import { readFile } from 'node:fs/promises'
 import { launchBrowser } from './browser.mjs'
 import assert from 'node:assert/strict'
-const [, , input, file] = process.argv
-assert.ok(input && file, 'node check-canvas.mjs <本機 iframe.html 含 id> <graph.json>')
+const [, , input, file, only] = process.argv
+assert.ok(input && file, 'node check-canvas.mjs <本機 iframe.html 含 id> <graph.json> [--rows]（只看每條任務各一列、起點和標題齊左）')
 const url = storyUrl(input)
 const id = url.searchParams.get('id')
 url.searchParams.delete('args')
@@ -33,19 +33,20 @@ try {
   for (const [to, node] of Object.entries(graph.nodes))
     if (to !== graph.start) expected.push(JSON.stringify([node.from, to, node.action]))
   expected.sort()
-  // 一打開的樣子。任務只排一欄時，整張流程圖放在畫布正中間，不超過 1440 視窗排版時的大小；並排時才照有東西的範圍放。
+  // 一打開的樣子。整張流程圖放在畫布正中間，不超過 1440 視窗排版時的大小。
   await p.setViewportSize({ width: 1140, height: 860 })
   await p.reload()
   await p.locator('[data-step] img').first().waitFor()
   await settle(p)
-  const [offset, lanes] = await p.evaluate(() => {
+  const offset = await p.evaluate(() => {
     const world = document.querySelector('.uf-world'), r = world.getBoundingClientRect(), v = document.querySelector('.uf-scroll').getBoundingClientRect()
     const width = Number(world.dataset.planeWidth), scale = r.width / world.offsetWidth
     const wanted = Math.min(1, v.width / width, v.height / world.offsetHeight)
-    const middle = [r.x + (width * scale) / 2 - v.x - v.width / 2, r.y + r.height / 2 - v.y - v.height / 2]
-    return [[(scale - wanted) * width, ...middle].map((n) => Math.abs(n)), getComputedStyle(world).gridTemplateColumns.split(' ').length]
+    const drawn = Math.max(...Array.from(document.querySelectorAll('.uf-plane'), (el) => el.offsetWidth))
+    const middle = [r.x + (drawn * scale) / 2 - v.x - v.width / 2, r.y + r.height / 2 - v.y - v.height / 2]
+    return [(scale - wanted) * width, ...middle].map((n) => Math.abs(n))
   })
-  if (lanes === 1) assert(Math.max(...offset) < 0.6, '一打開時流程圖沒有照原本的大小放在正中間，差 ' + offset.map((n) => n.toFixed(1)).join('、') + ' px')
+  assert(Math.max(...offset) < 0.6, '一打開時流程圖沒有照原本的大小放在正中間，差 ' + offset.map((n) => n.toFixed(1)).join('、') + ' px')
   await p.setViewportSize({ width: 1440, height: 935 })
   const returns = get('返回線')
   if (await returns.count()) {
@@ -54,6 +55,38 @@ try {
     await returns.click()
   }
   const tasks = graph.journeys.filter((j) => !j.branchOf)
+  // 每條任務自己一列，由上往下，順序和分頁一樣。第一張畫面和標題的編號方塊從同一條線開始，縮放到多大都一樣。
+  const checkRows = async () => {
+    for (const [width, height] of [[1620, 910], [1140, 860], [740, 860], [724, 728], [468, 984]]) {
+      await p.setViewportSize({ width, height })
+      for (const name of ['全圖', '適合視窗', '原尺寸', '放大']) {
+        await get(name).click()
+        await settle(p)
+        const rows = await p.evaluate(() =>
+          Array.from(document.querySelectorAll('.uf-journey'), (row) => {
+            const { top, bottom } = row.getBoundingClientRect()
+            const [number, screen] = ['.uf-summary h2 span', '[data-step] .uf-open'].map((part) => row.querySelector(part).getBoundingClientRect().left)
+            return { id: row.dataset.task, top, bottom, off: screen - number }
+          }),
+        )
+        const where = `${width}×${height} 按「${name}」後`
+        assert.deepEqual(rows.map((row) => row.id), tasks.map((t) => t.id), where + '任務的順序和分頁不一樣')
+        for (const [i, row] of rows.entries()) {
+          assert(Math.abs(row.off) < 0.1, `${where}任務「${row.id}」的第一張畫面和標題差 ${row.off.toFixed(1)} px`)
+          assert(!i || row.top > rows[i - 1].bottom - 0.5, `${where}任務「${row.id}」沒有自己一列`)
+        }
+      }
+    }
+    console.log(`${tasks.length} 條任務各一列，起點都和標題齊左`)
+  }
+  await checkRows()
+  if (only === '--rows') {
+    assert.deepEqual(errors, [])
+    process.exitCode = 0
+    await browser.close()
+    process.exit()
+  }
+  await p.setViewportSize({ width: 1440, height: 935 })
   // The size of the canvas moves the camera, never the diagram. Every screen, wire,
   // label and note keeps the very same place on the plane.
   const plane = () =>
@@ -364,7 +397,7 @@ try {
     await settle(p)
     same(await camera(), moved, `畫布變成 ${width}×${height} 後，自己移動過的位置跑掉了`)
   }
-  // 全圖和適合視窗照有東西的範圍放。任務並排時每一欄一樣寬，後面空著的那一段不算，不然畫面又小又偏一邊。
+  // 全圖照有東西的範圍放在正中間。
   const spread = (selector) =>
     p.evaluate((selector) => {
       const v = document.querySelector('.uf-scroll').getBoundingClientRect()
@@ -379,22 +412,21 @@ try {
     await settle(p)
     const plain = await spread('.uf-plane')
     assert(plain.off < 2, `${width}×${height} 的全圖左右差 ${plain.off.toFixed(1)} px`)
-    // 右邊多一欄空的，全圖要和沒有那一欄時一樣。
-    await p.evaluate(() => {
-      const world = document.querySelector('.uf-world'), { planeWidth } = world.dataset
-      window.oneColumn = [planeWidth, world.style.gridTemplateColumns]
-      world.dataset.planeWidth = planeWidth * 2
-      world.style.gridTemplateColumns += ' ' + planeWidth + 'px'
-    })
-    await resize(width, height - 1)
-    await get('全圖').click()
-    await settle(p)
-    const padded = await spread('.uf-plane')
-    await p.evaluate(() => {
-      const world = document.querySelector('.uf-world')
-      ;[world.dataset.planeWidth, world.style.gridTemplateColumns] = window.oneColumn
-    })
-    assert(padded.off < 2 && Math.abs(padded.size / plain.size - 1) < 0.01, `${width}×${height} 的全圖把右邊空的一欄也算進去：畫面 ${plain.size.toFixed(1)} → ${padded.size.toFixed(1)} px，左右差 ${padded.off.toFixed(1)} px`)
+  }
+  // 開了返回線再關掉，要回到原位。
+  if (await returns.count()) {
+    await resize(1140, 806)
+    if ((await returns.getAttribute('aria-pressed')) === 'true') await returns.click()
+    for (const [name, act] of looks.slice(0, 2)) {
+      await act()
+      await settle(p)
+      const start = await camera()
+      for (let i = 0; i < 2; i++) {
+        await returns.click()
+        await settle(p)
+      }
+      assert.deepEqual(await camera(), start, `「${name}」時開了返回線再關掉，沒有回到原位`)
+    }
   }
   // 視窗再大，全圖也要放滿，除非已經是原尺寸。
   for (const [width, height] of [[1620, 856], [2260, 1300]]) {
@@ -683,6 +715,20 @@ try {
     errors.push(...out.issues.map((t) => width + ' ' + t))
   }
 
+  // 剛打開、什麼都還沒動，畫面就要清楚。縮圖不夠大時換成原圖，夠大時不多載。用兩倍螢幕，需要的像素最多。
+  const seen = new Set()
+  for (const [width, height] of [[2260, 1300], [1620, 910], [1140, 860], [740, 774], [390, 700]]) {
+    const fresh = await localPage(browser, url, { viewport: { width, height }, deviceScaleFactor: 2, locale: 'zh-TW' }, errors)
+    await fresh.goto(url.href)
+    await fresh.locator('[data-step] img').first().waitFor()
+    await settle(fresh)
+    const [need, own, full] = await fresh.locator('[data-step] img').first().evaluate((img) => [img.getBoundingClientRect().width * devicePixelRatio, img.naturalWidth, img.getAttribute('src') === img.dataset.full])
+    const small = need > data.width / 3
+    seen.add(small)
+    assert.equal(full, small, `${width}×${height} 剛打開時，畫面要 ${Math.round(need)} px 寬，用的圖只有 ${own}`)
+    await fresh.close()
+  }
+  console.log('剛打開時的圖都夠清楚', seen.has(true) ? '' : '（這支流程在這幾種大小都不需要原圖）')
   assert.equal(await p.locator('.uf-stage, iframe[data-uf-viewport]').count(), 0, '一般瀏覽不應載入內嵌原型')
   assert.deepEqual(errors, [])
   console.log('PASS')

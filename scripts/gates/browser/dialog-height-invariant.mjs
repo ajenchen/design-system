@@ -17,7 +17,7 @@
  *   H5 所在區塊變矮(240)時「內容溢出走 body 捲動」(`dialog.spec.md`「父層契約」逐字)——**每一支 dialog story** 都要
  *      (所在區塊 = 上限公式 min(100svh, 所在區塊高) − inset×2 的那個區塊:一般是視窗;放在 portalContainer 舞台裡的 dialog
  *       把視窗調高到舞台高 = 240 再量、印出舞台高 —— 2026-11-29 前一律量視窗 240,舞台裡的 dialog 被量成更矮的區塊,M37)
- *      (a) 沒有任何後代畫到容器外(容器自己 `overflow: hidden`,對齊 `overlay-surface.tsx:174-176`
+ *      (a) 沒有任何後代畫到容器外(容器自己 `overflow: hidden`,對齊 `overlay-surface.tsx#SurfaceBody`
  *          明文要求的父層契約:「parent…是 flex flex-col + max-h + overflow-hidden」)
  *      (b) 內容搆得到:**每一個**捲動區 `scrollHeight > clientHeight` 時,各自捲到底之後,那個捲動區裡最後一個互動元素要完整可見
  *          (不超出捲動區與容器);捲動區外最後一個互動元素(頁腳按鈕)不超出容器。2026-11-26 前只捲第一個捲動區、量整個對話框最後一個
@@ -272,7 +272,7 @@ try {
       } catch (error) { recordInstrument(id, error); continue }
       // H5 的對照組:把 2026-09-12 的兩個修法同時還原 —— 容器 overflow 放開 + Tabs Root 退回裸 block。
       // 少了這一步,H5 的綠燈只證明「現在沒壞」,不證明「壞了會被抓到」。
-      if (SELFTEST_H5) await page.addStyleTag({ content: '[role="dialog"]{overflow:visible !important} [data-orientation][dir]{display:block !important}' })
+      if (SELFTEST_H5) await page.addStyleTag({ content: '[role="dialog"],[role="dialog"]>[data-overlay-frame-inner]{overflow:visible !important} [data-orientation][dir]{display:block !important}' })
       // 開啟:優先點 story 自己的觸發鈕(排除 Storybook 自身的控制項)
       // 只點 story 根容器裡的按鈕(Storybook 自己的控制項在根容器外),最多兩顆:
       // 原本掃全頁 4 顆 × 1.5s,在「這支沒有 dialog」時純粹是空等,整條 H5 從 1 分鐘變 6 分鐘。
@@ -346,12 +346,17 @@ try {
         const c = document.querySelector('[role="dialog"]')
         if (!c) return null
         const cr = c.getBoundingClientRect()
+        // 裁切住在外框,或外框的內層殼(捲動區碰不到四個角時,styles/base.css「浮層外框」):外框 visible 時改讀內層殼
+        const inner = c.querySelector(':scope > [data-overlay-frame-inner]')
+        const own = getComputedStyle(c).overflowY
+        const clip = own === 'visible' && inner && getComputedStyle(inner).display !== 'contents' ? getComputedStyle(inner).overflowY : own
         const outside = [...c.querySelectorAll('*')].filter((n) => {
           const b = n.getBoundingClientRect()
           if (b.height <= 0 || b.width <= 0) return false
           // 捲動區「裡面」的內容捲出視野是正常的,只算畫在**容器外**又沒有祖先在裁切的
           let p = n.parentElement
-          while (p && p !== c) { if (getComputedStyle(p).overflowY !== 'visible') return false; p = p.parentElement }
+          // 內層殼(overlay-surface.tsx「OverlayFrameInner」)是外框的替身,跟外框一樣不算「有祖先在裁切」—— 算進去的話每個元素都被它蓋掉,這條永遠判不出溢出
+          while (p && p !== c) { if (p !== inner && getComputedStyle(p).overflowY !== 'visible') return false; p = p.parentElement }
           return b.bottom > cr.bottom + 1 || b.top < cr.top - 1
         })
         // 每一個捲得動的捲動區各自捲到底,量「那個捲動區裡」最後一個互動元素(2026-11-26 起;兩欄 dialog 每欄自帶捲動區,
@@ -368,7 +373,7 @@ try {
         }
         const lastOverall = [...c.querySelectorAll(ITEMS)].pop()
         if (lastOverall && !lastOverall.closest('[data-radix-scroll-area-viewport]')) { const lb = lastOverall.getBoundingClientRect(); reachable = reachable && lb.bottom <= cr.bottom + 1 }
-        return { 溢出數: outside.length, 可達: reachable, 容器overflow: getComputedStyle(c).overflowY }
+        return { 溢出數: outside.length, 可達: reachable, 容器overflow: clip }
       }) } catch (error) {
         // 量測本身丟例外(頁面在量的途中換掉 / 崩潰)= 沒量到,不是「這支沒有 dialog」
         const detail = `H5 量測丟例外:${String(error?.message ?? error).split('\n')[0]}`

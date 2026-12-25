@@ -84,6 +84,16 @@ ScrollArea 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、指標在�
 
 **最容易放錯的一種**:捲動清單被兩條自帶上下外距(`my-2`)的分隔線夾住,8px 就落在捲動區外 → 組法見 `../DropdownMenu/dropdown-menu.spec.md`「上下固定、中間一段捲動」。
 
+## 圓角與低倍率螢幕(開始捲不等主執行緒)
+
+2026-12-25,BL-907。原因、量到的數字與檢查住 `../DataTable/data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」,這裡只寫怎麼用:
+
+- **圓角直接給 ScrollArea**(`className="rounded-md border border-divider"`):外層不裁圓角,內容自己切角。不用另外寫。
+- **圓角在外面的卡片上**:卡片寫 `data-corner-frame` 與 `overflow-hidden corner-notch:overflow-visible`,ScrollArea 貼到哪個角就切哪個角。卡片只寫 `rounded-* overflow-hidden` 也看不出差別,只是頁面正忙時開始捲要等。
+- **放在頁面上(不在浮層裡)的低倍率螢幕**:1.5 倍以下,瀏覽器不給透明底的捲動區自己一層,頁面正忙時每捲一格都要等。側欄、右側面板、AI agent、行事曆由元件自己掛 `use-scroll-ground.ts`:墊一張跟底下看起來同色的實底,主題切換、外層換底色(滑過才變的也算)時會跟著換;底下是漸層或圖片、或實底會蓋到外面盒子的框線與圓角時不墊。產品自己放在頁面上的 ScrollArea 目前沒有這一層,照舊會等。
+- **裡面還有另一個捲動區**(例如整張 DataTable):表格自己就會捲,不要再包 ScrollArea。一定要包、而且內容碰不到角時,標 `data-corner-clear`。
+- 內容要整個包在 ScrollArea 的內層裡:改內層高度時不要讓內容超出它(`calendar-month-grid.tsx` 給 `min-h`),不然切角會落在錯的位置。內容裡不要放 `fixed` 的整面遮罩,切角會連它一起切。
+
 ## 視覺 token
 
 | 元素 | Token | 值 |
@@ -91,7 +101,7 @@ ScrollArea 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、指標在�
 | Scrollbar 寬度 | 固定 10px(`w-2.5` / `h-2.5`;ScrollArea 自己畫的捲軸) | 跨 size、跨密度都不變——scrollbar 是「捲動機制」不是「內容尺寸」,不對齊內容字級。**不含 DataTable**(原生捲軸,見下段) |
 | Thumb 邊緣 inset | 1px(實作細節見 `.tsx`) | thumb 與容器邊緣保留 1px 視覺 inset,不貼死邊界 |
 | Track | 透明(無 bg) | overlay 浮層,不搶視覺 |
-| 圖層 | 捲軸自己一層(`will-change: opacity`) | 捲軸接指標,跟旁邊看不見的滿版框併成一層時,每次開始捲都要等主執行緒(`../DataTable/data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」);捲動區自己不宣告、也不墊底色:會改到字的邊緣與自動捲軸的深淺 |
+| 圖層 | 捲軸自己一層(`will-change: opacity`);捲動區在低倍率螢幕自己一層(見「圓角與低倍率螢幕」) | 捲軸接指標,跟旁邊看不見的滿版框併成一層時,每次開始捲都要等主執行緒(`../DataTable/data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」) |
 | Thumb bg | `--scrollbar-thumb` → hover `--scrollbar-thumb-hover`(semantic alias,resolves to `--border` / `--border-hover` = neutral-5/-6) | 靜態時低存在感,hover 加深反饋可抓握。獨立成別名,滑塊外觀日後改動才不會誤動 Field/Input/Checkbox border(DataTable 是原生捲軸,2026-12-23 起不吃這組) |
 | Thumb radius | `rounded-full` | 圓形 thumb 在垂直／水平方向都保持同一端點幾何 |
 | 過渡 | 無(滑塊 hover 加深即時) | hover 回饋不做過渡(`../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」) |
@@ -107,7 +117,7 @@ ScrollArea 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、指標在�
 - **捲軸出現時,整份文件不掛會攔的滾輪監聽**;停在捲軸上滾要自己捲,那支監聽只掛在捲軸身上。Radix 的捲軸把它掛在整份文件(<https://github.com/radix-ui/primitives/blob/main/packages/react/scroll-area/src/scroll-area.tsx> `ScrollAreaScrollbarImpl`),套件沒有開關:只要有一條捲軸在畫面上,不論捲的是哪裡,每次開始捲都要先等主執行緒,頁面正忙時就是停一下才動。指標停在捲軸那 10px 上時仍要等。
 - **其餘照 Radix**:DOM、`data-orientation`、`data-state`、`--radix-scroll-area-*` 變數名、`type`、`scrollHideDelay`。預設指標進到捲動區才出現,離開後過 600 毫秒才收(有離場動畫就播完再收);滑塊最短 18px;拖滑塊照比例捲,點軌道時滑塊的中間到指標上;兩條都在時橫捲軸讓開角落;右到左時直捲軸在左。
 - **停在捲軸上滾**:還在中間 → 只捲這一區;捲到頭尾 → 往外接。外面的捲動區把捲軸捲到指標底下 → 裡面不動。在錨定浮層裡先照 `../../tokens/elevation/elevation.spec.md`「在浮層上捲動」判該捲誰。
-- **閘**:`scripts/gates/browser/scroll-area-scrollbar-invariant.mjs`。
+- **閘**:`scripts/gates/static/scroll-area-scrollbar-invariant.mjs`。
 
 ---
 

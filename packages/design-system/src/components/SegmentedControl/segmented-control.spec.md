@@ -276,7 +276,7 @@ SegmentedControl 只有「選中 / 未選」兩種 **state**、沒有強調層�
 - ←/→ — 在 item 間移動 roving focus,到頭繞回(只移焦點,不切換選取)。對應 WAI-ARIA APG toolbar pattern 的水平導覽鍵(radio group pattern 的方向鍵會連同選取,本元件不採)([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/toolbar/toolbar-pattern.html#L33-L34))
 - ↑/↓ — 同 ←/→(Radix `toggle-group` 沿用雙軸 roving,APG toolbar pattern 允許上下鍵重複左右鍵的作用)
 - Enter / Space — 選取目前 focus 的 item(停在有原因的停用項上時不選、值不變;見「狀態 › disabled」)
-- **放在工具列裡**(`role="toolbar"` 的 `Toolbar`、行事曆工具列;2026-12-19 BL-633):上面四條換成工具列的 —— 每一項是工具列的控件,整條工具列只有一個 Tab 停點;`←` `→` / `Home` / `End` 照工具列走(最後一項按 `→` 到組外下一顆)、`↑` `↓` 在本組裡移、到頭繞回(只移焦點)、`Enter` / `Space` 照舊選取。依據(APG 工具列範例裡的 radio group)與跨元件規則 → `../../../ds-canonical/references/keyboard-model-canonical.md`「工具列:整條一站 + ← →」。實作:工具列宿主給 `ToolbarRadiosContext` = true,本元件關掉 Radix roving(`rovingFocus={false}`)、根標 `data-toolbar-radios`、每一項先 `tabIndex=-1`【AI 推導】
+- **放在工具列裡**(`role="toolbar"` 的 `Toolbar`、行事曆工具列;2026-12-19 BL-633):上面四條換成工具列的 —— 每一項是工具列的控件,整條工具列只有一個 Tab 停點;`←` `→` / `Home` / `End` 照工具列走(最後一項按 `→` 到組外下一顆)、`↑` `↓` 在本組裡移、到頭繞回(只移焦點)、`Enter` / `Space` 照舊選取。依據(APG 工具列範例裡的 radio group)與跨元件規則 → `../../../ds-canonical/references/keyboard-model-canonical.md`「工具列:整條一站 + ← →」。實作:工具列宿主用 `ToolbarRadiosContext` 給此刻的 role,是 `toolbar` 時本元件交出停點(根不帶 tabindex、每一項先 `tabIndex=-1`)、根標 `data-toolbar-radios`;不開關 Radix 的 `rovingFocus`,那會讓整組重掛、焦點掉到頁面【AI 推導】
 
 **Focus**:整組一個 Tab 停點,不困住焦點;焦點框見「focus-visible」段。
 

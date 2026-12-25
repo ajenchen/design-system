@@ -52,13 +52,13 @@
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { launchProvisionedChromium, PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, playwrightExecutableRelativePaths, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
 import { bundleDsHarness, REPO_ROOT } from '../lib/ds-source-harness.mjs'
+import { repoScratchDir } from '../lib/repo-scratch.mjs'
 import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift } from '../tools/ui-geometry-contract.mjs'
 import * as uiGeometryTargets from '../../packages/design-system/tools/ui-geometry/targets.mjs'
 import { TEXT_FIT_RULES, describeTextFit, measureTextFit, UI_GEOMETRY_PROBE, describeUiGeometryViolation, judgeCompressibleGap, judgeUiGeometry, loadAcceptedContrast, loadUiGeometryContract, validateUiGeometryContract } from '../../packages/design-system/tools/ui-geometry/index.mjs'
@@ -419,7 +419,7 @@ export async function runDebtDecisionTable() {
   assert.throws(() => parseConsumerA11yArgs(['--record', '--prune', '--by', 'x', '--reason', 'y']), /mutually exclusive/)
 
   // (2) 對照組:真的跑 runConsumerA11yAudit(假的伺服器 / axe),清單是磁碟上的檔
-  const root = mkdtempSync(join(tmpdir(), 'consumer-a11y-debt-'))
+  const root = repoScratchDir('consumer-a11y-debt-')
   try {
     const appsDir = join(root, 'apps')
     for (const app of ['chat', 'mail']) {
@@ -608,7 +608,7 @@ export async function runDevWarningDecisionTable() {
   }
 
   // (3) 經 runConsumerA11yAudit 的兩面對照:沒認領紅 → 認領綠且照印 → 拿掉認領紅;認領檔寫壞紅;讀不到登記表 = 儀器失效
-  const root = mkdtempSync(join(tmpdir(), 'consumer-dev-warning-'))
+  const root = repoScratchDir('consumer-dev-warning-')
   try {
     const appsDir = join(root, 'apps')
     mkdirSync(join(appsDir, 'workspace', 'dist'), { recursive: true })
@@ -703,7 +703,7 @@ export async function runDevWarningDecisionTable() {
 // 雲端映像那種別版的路徑),找不到丟和 Playwright 同一句。給了 executablePath → 記下來,newContext 丟一個帶路徑的哨兵(證明啟動拿到哪一份,
 // 之後的 openStory / axe 不在這張表的範圍)。
 export async function runBrowserLaunchDecisionTable() {
-  const work = realpathSync(mkdtempSync(join(tmpdir(), 'consumer-a11y-browser-')))
+  const work = realpathSync(repoScratchDir('consumer-a11y-browser-'))
   const layout = playwrightExecutableRelativePaths()
   const writeJson = (path, value) => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, `${JSON.stringify(value)}\n`) }
   const fakeRepo = (name) => {
@@ -914,7 +914,7 @@ async function runTextFitDecisionTable() {
   }
 
   // 經 runConsumerA11yAudit:登記的是一格一條,不是總數
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'consumer-a11y-text-')))
+  const root = realpathSync(repoScratchDir('consumer-a11y-text-'))
   try {
     const appsDir = join(root, 'apps')
     mkdirSync(join(appsDir, 'web', 'dist'), { recursive: true })
@@ -1111,7 +1111,7 @@ async function runTextFitBrowserProbe() {
 async function runMetaTest() {
   runAcceptedContrastCitation()
   await runTextFitDecisionTable()
-  const fixtureRoot = mkdtempSync(join(tmpdir(), 'consumer-a11y-meta-'))
+  const fixtureRoot = repoScratchDir('consumer-a11y-meta-')
   const appsDir = join(fixtureRoot, 'apps')
   const pagePath = join(appsDir, 'workspace', 'dist', 'index.html')
 
@@ -1447,7 +1447,7 @@ async function checkGeometryTargets() {
 
 async function runUiGeometryBrowserProbe() {
   await checkGeometryTargets()
-  const fixtureRoot = mkdtempSync(join(tmpdir(), 'consumer-geometry-browser-'))
+  const fixtureRoot = repoScratchDir('consumer-geometry-browser-')
   const appsDir = join(fixtureRoot, 'apps')
   try {
     mkdirSync(join(appsDir, 'roadmap', 'dist'), { recursive: true })
@@ -1803,7 +1803,7 @@ async function runUiGeometryBrowserProbe() {
  * 三種網址各一：# 路由、路徑路由(主機導回 index.html)、建出來的另一份 html。網址打錯退回首頁 → 儀器失效,不是綠。
  */
 async function runAuditPagesBrowserProbe() {
-  const fixtureRoot = mkdtempSync(join(tmpdir(), 'consumer-pages-browser-'))
+  const fixtureRoot = repoScratchDir('consumer-pages-browser-')
   const appsDir = join(fixtureRoot, 'apps')
   const appDir = join(appsDir, 'roadmap')
   try {
@@ -1913,7 +1913,7 @@ async function runDeclaredRestrictedDecisionTable() {
   assert.deepEqual(ids(VALID_PAGE.replace('<title>Consumer accessibility fixture</title>', '<title> </title>')), ['document-title'])
   assert.deepEqual(ids(VALID_PAGE.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="viewport" content="width=device-width, maximum-scale=1, user-scalable=no">')), ['meta-viewport'])
 
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'consumer-a11y-declared-')))
+  const root = realpathSync(repoScratchDir('consumer-a11y-declared-'))
   try {
     const appsDir = join(root, 'apps')
     mkdirSync(join(appsDir, 'web', 'dist'), { recursive: true })
@@ -2154,7 +2154,7 @@ async function runUiGeometryDecisionTable() {
   assert.deepEqual(auditBrowserLaunchOptions(null), { headless: true, args: ['--single-process', '--no-sandbox'] }, '鎖定版(chromium-headless-shell)照 SANDBOX_ARGS')
 
   // ── 經 runConsumerA11yAudit ──
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'consumer-a11y-geometry-')))
+  const root = realpathSync(repoScratchDir('consumer-a11y-geometry-'))
   try {
     const appsDir = join(root, 'apps')
     mkdirSync(join(appsDir, 'web', 'dist'), { recursive: true })

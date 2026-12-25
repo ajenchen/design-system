@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#E. 共享 SSOT 「互動:滑過 / 聚焦頭像只出名片,**不出移除 ×**」
- * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**`people` 清單變動(async fetch 後更新)**:已選 value 顯示不依賴 `people` 查找 — display 路徑直接渲染 value 自帶資料;edit 路徑回查 `people` 與 `suggestions`(兩邊都有 `id` 比 `id`,否則比姓名),查不到降級為值自己帶的資料或純名字 string(initials fallback),不報錯(`people-picker-helpers.ts#indexPeople`)。在名單裡出現過的人照 `id` 記住:選了他之後,清單清空、換成別人或換成同名的另一位,欄位都是他本人的名字與頭像。選單選項即時跟隨 props 重渲。」
+ * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**`people` 清單變動(async fetch 後更新)**:已選 value 顯示不依賴 `people` 查找 — display 路徑直接渲染 value 自帶資料;edit 路徑回查 `people` 與 `suggestions`(兩邊都有 `id` 比 `id`,否則比姓名),查不到降級為值自己帶的資料或純名字 string(initials fallback),不報錯(`people-picker-helpers.ts#indexPeople`)。在名單裡出現過的人照 `id` 記住:選了他之後,清單清空、換成別人或換成同名的另一位,欄位都是他本人的名字與頭像。值自己有寫的照值,記住的只補沒寫的:名單清掉後值換成同 `id` 的新名,欄位與表單都是新名,沒帶的照片用記住的。選單選項即時跟隨 props 重渲。」
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**同名的人**:名單裡有兩位以上同名時,每一位都要給 `PersonData.id`,才選得到、也才標得出已選的是哪一位;沒給 `id` 的同名項目無法分辨(比姓名,取第一位)。只有同名的那幾位改用 `id` 當選項的識別值,`name` 表單送出的也是它;其他人照舊是姓名。」
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**頭像堆疊放得下幾顆**:量的是頭像那一格分到的寬 —— 父層的內距、同排的標籤都已扣掉,`+N` 一定完整留在欄位裡;依內容寬(`width="hug"`)時改算容器分得給它的寬(`avatar-stack-overflow.ts` `measureStackAvailablePx`)。」
  * @gate-contract
@@ -29,7 +29,7 @@
  * 用法:node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs [--static=<storybook-static dir>] [--selftest]
  *   原始碼段(2026-12-22;DS 原始碼打包進空白頁,`scripts/lib/ds-source-rows.mjs`,不需要 storybook 建置;`--source` 只跑這段):
  *         同名、id 不同的人點到誰產品就收到誰、只有那一列打勾;已選的人不在名單、名單裡有同名的別人時,欄位與移除播報仍是名字(不是編號);
- *         從搜尋結果選過的人,之後清單清空、換成別人、換成同名的另一位再清空,欄位都是他本人的名字與照片(單選、頭像堆疊、標籤);頭像堆疊的「+N」不超出欄位(容器有內距 / 同排有標籤 / 固定寬 / 依內容寬)
+ *         從搜尋結果選過的人,之後清單清空、換成別人、換成同名的另一位再清空,欄位都是他本人的名字與照片(單選、頭像堆疊、標籤);名單清掉或換掉後值換成同編號的新名,畫面與表單都是新名、沒帶的照片用記住的;頭像堆疊的「+N」不超出欄位(容器有內距 / 同排有標籤 / 固定寬 / 依內容寬)
  *         (people-picker.spec.md「邊界案例」)。--selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
 import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
@@ -270,6 +270,7 @@ const SAME = [person('p-01', 'Alice Chen'), person('p-02', 'Alice Chen'), person
 const TEAM = ['Alice Chen', 'Bob Lin', 'Charlie Wu', 'Diana Hsu', 'Evan Lee', 'Fiona Ho', 'George Su', 'Helen Yu'].map((n, i) => person('t-0' + i, n))
 function Picker({ initial, people, keepIdOnly, ...rest }: any) {
   const [value, setValue] = React.useState(initial)
+  w.__setValue = setValue
   return <PeoplePicker aria-label="負責人" people={people} value={value} onChange={(next: any) => { w.__emitted.push(next.map((p: any) => (typeof p === 'string' ? p : p.id))); const kept = keepIdOnly ? next.map((p: any) => ({ id: p.id, name: p.name })) : next; setValue(rest.multiple ? kept : kept[0] ?? null) }} {...rest} />
 }
 // 遠端名錄:預設那一批有一位 Alice Chen,搜「legal」回來的是另一位
@@ -281,6 +282,8 @@ function Remote() {
 // 搜尋回來兩位同名、照片不同的人;選完由量測的人用 __setPeople 換清單
 const photo = (color: string) => "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='" + color + "'/%3E%3C/svg%3E"
 const TWINS = [{ ...person('p-21', 'Alice Chen'), avatarUrl: photo('red') }, { ...person('p-22', 'Alice Chen'), avatarUrl: photo('blue') }]
+// 同一位(編號不變)改了名字;後一筆連照片也自己帶
+w.__renamed = { name: person('p-21', 'Alice Wang'), photo: { ...person('p-21', 'Alice Wang'), avatarUrl: photo('blue') } }
 w.__lists = { twins: TWINS, first: [TWINS[0]], second: [TWINS[1]], other: [SAME[2]], none: [] }
 function Changing({ start = 'none', ...rest }: any) {
   const [people, setPeople] = React.useState<any[]>(w.__lists[start])
@@ -303,6 +306,9 @@ const CASES: Record<string, () => React.ReactNode> = {
   'picked-stack': () => <Changing start="twins" multiple keepIdOnly />,
   'picked-pill': () => <Changing start="twins" multiple multiDisplay="pill" keepIdOnly />,
   'picked-lone': () => <Changing start="first" keepIdOnly />,
+  'renamed-single': () => <Changing start="first" initial={TWINS[0]} name="owner" />,
+  'renamed-stack': () => <Changing start="first" multiple initial={[TWINS[0]]} />,
+  'renamed-pill': () => <Changing start="first" multiple multiDisplay="pill" initial={[TWINS[0]]} />,
   'own-photo': () => <Changing initial={TWINS[0]} />,
   'gone-unique': () => <Picker people={[SAME[2]]} initial={LEGAL} />,
   'padded-edit': () => box({ width: 200, padding: 24 }, stack()),
@@ -356,6 +362,24 @@ const pickedRow = (id, show, what, lists) => ({ id, group: 'gone', show, what, r
   }
   return [seen.every((s) => s.ok), seen.map((s) => s.say).join(';')]
 } })
+/** 名單裡出現過「Alice Chen」(紅色照片)之後清掉或換掉,值換成同編號的「Alice Wang」:畫面與表單都是新名,值沒帶照片就用記住的,帶了就用值的 */
+// 多選不送原生表單(combobox.tsx 的 name 只掛在觸發欄位上),只有單選比表單送出的字
+const renamedRow = (id, what, submits = false) => ({ id, group: 'gone', show: id, what, run: async ({ page, d }) => {
+  const read = async () => {
+    const s = await fieldState(page)
+    const more = await page.evaluate(() => ({ colors: [...document.querySelectorAll('[data-case] [data-field-mode] img')].map((i) => /fill='(\w+)'/.exec(decodeURIComponent(i.src))?.[1] ?? '?').join(), sent: [...document.querySelectorAll('[data-case] input[name="owner"]')].map((i) => i.value).join() }))
+    return { ...s, ...more }
+  }
+  const before = await read()
+  if (!before.text.endsWith('Alice Chen') || before.colors !== 'red' || before.sent !== (submits ? 'Alice Chen' : '')) throw new InstrumentError(`${id}:換值之前就不對(${JSON.stringify(before)})`)
+  const seen = []
+  for (const [list, value, color] of [['none', 'name', 'red'], ['other', 'name', 'red'], ['none', 'photo', 'blue']]) {
+    await page.evaluate(([key, next]) => { const v = window.__renamed[next]; window.__setPeople(key); window.__setValue((now) => (Array.isArray(now) ? [v] : v)) }, [list, value]); await d.settle()
+    const s = await read()
+    seen.push({ ok: s.text.endsWith('Alice Wang') && !s.text.includes('Alice Chen') && s.sent === (submits ? 'Alice Wang' : '') && s.avatars === 1 && s.colors === color, say: `${list} / ${value}:欄位寫「${s.text}」${submits ? `、表單送「${s.sent}」` : ''}、照片 ${s.colors || '沒有'}(要 ${color})` })
+  }
+  return [seen.every((s) => s.ok), seen.map((s) => s.say).join(';')]
+} })
 const goneMultiRow = (id, what) => ({ id, group: 'gone', show: id, what, run: async ({ page, d }) => {
   const at = await fieldState(page)
   await page.locator('[data-case] [role="combobox"]').first().focus(); await page.keyboard.press('Backspace'); await d.settle()
@@ -405,6 +429,9 @@ const SOURCE_ROWS = [
   pickedRow('picked-namesake', 'picked-lone', '單選:產品只存編號與名字,選完清單換成同名的另一位、再清空 → 還是他本人的照片', ['second', 'none']),
   pickedRow('picked-stack', 'picked-stack', '多選(頭像堆疊):產品只存編號與名字,選第一位後清空、換成另一位、再清空 → 同上', ['none', 'second', 'none']),
   pickedRow('picked-pill', 'picked-pill', '多選(標籤):同上', ['none', 'second', 'none']),
+  renamedRow('renamed-single', '單選:名單裡看過的人,名單清掉或換掉後值換成同編號的新名 → 畫面與表單都是新名,照片只在值沒帶時用記住的', true),
+  renamedRow('renamed-stack', '多選(頭像堆疊):同上,只比畫面'),
+  renamedRow('renamed-pill', '多選(標籤):同上,只比畫面'),
   { id: 'own-photo', group: 'gone', show: 'own-photo', control: true, what: '對照:從沒在清單出現過、值自己帶照片的單選 → 維持只有名字', run: async ({ page }) => {
     const s = await fieldState(page); return [s.text === 'Alice Chen' && s.avatars === 0, `欄位寫「${s.text}」、頭像 ${s.avatars} 顆`]
   } },
@@ -424,14 +451,18 @@ const byContainerWidth = (s) => replaceOnce(s, /containerRoomPx\(container, wrap
 const SOURCE_MUTANTS = [
   { id: 'key-is-name', group: 'same-name', what: '識別值一律用姓名', file: HELPERS, red: ['same-single', 'same-stack', 'same-pill'],
     apply: (s) => replaceOnce(s, /return id && \(idsByName\.get\(name\)\?\.size \?\? 0\) > 1 \? id : name/, 'return name') },
-  { id: 'unlisted-not-forwarded', group: 'gone', what: '不在名單的人沒把名字與頭像帶給欄位', file: PICKER, red: ['gone-single', 'gone-remote', 'gone-twins', 'gone-stack', 'gone-pill', 'picked-empty', 'picked-other', 'picked-namesake'],
+  { id: 'unlisted-not-forwarded', group: 'gone', what: '不在名單的人沒把名字與頭像帶給欄位', file: PICKER, red: ['gone-single', 'gone-remote', 'gone-twins', 'gone-stack', 'gone-pill', 'picked-empty', 'picked-other', 'picked-namesake', 'renamed-single'],
     apply: (s) => replaceOnce(s, /directory\.unlistedCards\.map/, '([] as typeof directory.unlistedCards).map') },
   { id: 'unlisted-forwarded-only-by-id', group: 'gone', what: '只帶識別值是編號的人(名單裡有兩位同名的別人時,他的識別值是姓名,欄位少了頭像)', file: 'components/PeoplePicker/people-picker-helpers.ts', red: ['gone-twins'],
     apply: (s) => replaceOnce(s, / \|\| listed\.some\(\(other\) => resolvePerson\(other\)\.name === key\)/, '') },
-  { id: 'memory-not-forwarded', group: 'gone', what: '記住的人只在名單此刻有同名的人時才帶給欄位(清單清空或換成別人,頭像就不見)', file: HELPERS, red: ['picked-empty', 'picked-other'],
+  { id: 'memory-not-forwarded', group: 'gone', what: '記住的人只在名單此刻有同名的人時才帶給欄位(清單清空或換成別人,頭像就不見)', file: HELPERS, red: ['picked-empty', 'picked-other', 'renamed-single'],
     apply: (s) => replaceOnce(s, /isRemembered\(person\) \|\| /, '') },
-  { id: 'remembered-by-name', group: 'gone', what: '看過的人只照名字記(同名的另一位出現過,就找不回他本人)', file: PICKER, red: ['picked-empty', 'picked-other', 'picked-namesake', 'picked-stack', 'picked-pill'],
+  { id: 'remembered-by-name', group: 'gone', what: '看過的人只照名字記(同名的另一位出現過,就找不回他本人)', file: PICKER, red: ['picked-empty', 'picked-other', 'picked-namesake', 'picked-stack', 'picked-pill', 'renamed-single', 'renamed-stack', 'renamed-pill'],
     apply: (s) => replaceOnce(s, /const findKnownById = useKnownOptions\(\[people, suggestions\], [^\n]*/, 'const findKnownById = (_id: string | null) => undefined as PersonValue | undefined') },
+  { id: 'remembered-wins', group: 'gone', what: '記住的整筆蓋掉值自己帶的(改了名字的人,畫面與表單還是舊名)', file: HELPERS, red: ['renamed-single', 'renamed-stack', 'renamed-pill'],
+    apply: (s) => replaceOnce(s, /return \{ \.\.\.resolvePerson\(remembered\), \.\.\.written \}/, 'return remembered') },
+  { id: 'missing-not-filled', group: 'gone', what: '值沒帶的欄位沒用記住的補(產品只存編號與名字,照片就不見)', file: HELPERS, red: ['picked-namesake', 'picked-stack', 'picked-pill', 'renamed-single', 'renamed-stack', 'renamed-pill'],
+    apply: (s) => replaceOnce(s, /return \{ \.\.\.resolvePerson\(remembered\), \.\.\.written \}/, 'return value') },
   { id: 'measure-container', group: 'fit', what: '每種寬都拿容器(含內距)減外框開銷', file: OVERFLOW, red: ['padded-edit', 'padded-readonly', 'labelled-row', 'fixed-width', 'hug-padded'],
     apply: (s) => byContainerWidth(replaceOnce(s, /return wrapper\?\.classList\.contains\('w-fit'\) \? wrapper : null/, 'return wrapper')) },
   { id: 'hug-ignores-padding', group: 'fit', what: '依內容寬時容器內距沒扣', file: OVERFLOW, red: ['hug-padded'], apply: byContainerWidth },

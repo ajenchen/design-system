@@ -304,6 +304,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
     return (
       <div
         ref={ref}
+        data-overlay-corners-clear="" // 上是名字、下是「查看更多」或捲動區;捲動區是 ScrollArea,貼到角會自己切(styles/base.css「浮層外框」)
         className={cn('w-[320px] flex flex-col overflow-hidden', className)}
         style={{ maxHeight: OVERLAY_AVAILABLE_HEIGHT, ...style }}
         {...props}

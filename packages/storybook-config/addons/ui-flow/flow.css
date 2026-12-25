@@ -253,8 +253,9 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   isolation: isolate;
 }
 .uf-summary {
-  transform-origin: left 19px;
-  padding: 0 calc(var(--layout-space-loose) + var(--uf-gutter)) calc(2 * var(--layout-space-loose));
+  /* The number of a task and its first screen start on one line, at any zoom. */
+  transform-origin: var(--uf-start) 19px;
+  padding: 0 calc(var(--layout-space-loose) + var(--uf-gutter)) calc(2 * var(--layout-space-loose)) var(--uf-start);
   gap: var(--layout-space-loose);
   flex-wrap: wrap;
 }
@@ -282,7 +283,6 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
 }
 .uf-plane {
   position: relative;
-  margin: auto;
 }
 .uf-frame {
   position: absolute;
@@ -802,9 +802,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
 .uf-scroll {
   min-height: 0;
 }
-/* The rule parts one task from the next. After the last there is nothing to part. */
 .uf-journey:last-child {
-  border-bottom-color: transparent;
   padding-bottom: var(--layout-space-bottom);
 }
 .uf-app .uf-key {

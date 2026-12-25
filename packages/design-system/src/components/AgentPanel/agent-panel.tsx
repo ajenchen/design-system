@@ -73,7 +73,7 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { fieldChromeVariants, keepFieldFocusBeforeUnmount, pressFieldClear } from '@/design-system/components/Field/field-wrapper'
 import {
   SurfaceHeader, SurfaceEyebrow,
-  SurfaceFooter,
+  SurfaceFooter, OverlayFrameInner, OVERLAY_FRAME_CLASS,
   COMPACT_HEADER_SLOT,
 } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import {
@@ -120,6 +120,7 @@ import {
   DialogTitle,
 } from '@/design-system/components/Dialog/dialog'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
+import { useScrollGround } from '@/design-system/components/ScrollArea/use-scroll-ground'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
 import { overlayIndicatorMotion } from '@/design-system/tokens/motion/overlay-motion'
@@ -875,12 +876,12 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
             <PopoverContent
               align="start"
               aria-label={historyLabel}
-              className="overflow-hidden p-0"
+              className="p-0"
               // 滑鼠挑一則對話收起 → 焦點回標題但不畫鍵盤框(打過字之後尤其會冒出來;規則與唯一實作住 lib/overlay-focus-return.ts,
               // SelectMenu 同一支);鍵盤收起與「改名 / 刪除開了對話框」照原本(交還 Radix / 不搶)
               onCloseAutoFocus={(e) => returnFocusToOpener(e, triggerRef.current)}
             >
-              <Command label={historyLabel}>
+              <Command data-overlay-corners-clear="" label={historyLabel}>
                 {/* 搜尋列幾何 = CommandInput SSOT(2026-09-08 刪掉這裡的第二份 py/h 覆寫) */}
                 <CommandInput
                   placeholder={historySearchPlaceholder}
@@ -1082,6 +1083,7 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
     React.useImperativeHandle(ref, () => logRef.current as HTMLDivElement)
     const wasNearBottomRef = React.useRef(true)
     // 上次在「面板看得見」時停在哪 —— 用來在面板從隱藏回來時把位置補回去(spec E 條「閱讀位置保存」)。
+    const ground = useScrollGround()
     const savedTopRef = React.useRef<number | null>(null)
     React.useLayoutEffect(() => {
       const log = logRef.current
@@ -1121,7 +1123,7 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
     }, [])
     return (
       // 捲軸必用 ScrollArea(跨 OS 一致;Dialog body 同法)。
-      <ScrollArea fillX className="min-h-0 flex-1" data-scroll-ground="">
+      <ScrollArea fillX className="min-h-0 flex-1" ref={ground}>
         <div
           ref={logRef}
           role="log"
@@ -2055,15 +2057,15 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
         onKeyDown={onCardKeyDown}
         className={cn(
           // 繼承 Popover surface:rounded-lg/border/陰影;改寫:無下圓角、貼底、陰影自己一層。
-          'flex flex-col overflow-hidden',
+          OVERLAY_FRAME_CLASS, 'flex flex-col',
           'rounded-t-lg rounded-b-none border border-b-0 border-border bg-surface-raised',
           'elevation-200-apart',
           custom && 'absolute inset-x-0 bottom-0 z-10',
           'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none',
           className,
         )}
-        {...props}
-      >
+        {...props} data-corner-frame=""
+      ><OverlayFrameInner>
         {/* 標題列:N>1 時小標「n / N」(SurfaceEyebrow:字樣與距題目 2px 照 overlay-surface.spec.md「SurfaceHeader」)+ 題目 + ×(取消 = 不送答案,名字 / tooltip「取消」;另一個入口是 Esc;固定頂部、佔位 = 題目一行高);改寫:header 下無分隔線。 */}
         <SurfaceHeader
           className={cn(COMPACT_HEADER_SLOT, 'items-start justify-between border-b-0')}
@@ -2214,7 +2216,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
             )}
           </div>
         </SurfaceFooter>
-      </div>
+      </OverlayFrameInner></div>
     )
     // 定位交給外框:陰影自己一層時以它為準,才不會被卡片的 overflow 裁掉(styles/base.css「elevation-200-apart」)
     // 產品給了 className / style(可能改位置、層級、高度)→ 外框不佔位,定位與陰影都回到卡片本體,寫什麼就是什麼。外框還在,切換時卡片不重掛

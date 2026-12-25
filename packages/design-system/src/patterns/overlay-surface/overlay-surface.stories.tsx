@@ -39,8 +39,9 @@ function Shell({ children, className, inert }: { children: ReactNode; className?
   return (
     <div
       {...(inert ? INERT_SPREAD : {})}
+      data-corner-frame="" // 圓角外框不裁,捲動內容自己切角(styles/base.css;真的浮層由元件自己帶)
       className={cn(
-        'overflow-hidden rounded-lg border border-border bg-surface-raised shadow-[var(--elevation-200)] [--surface-inner-radius:calc(var(--radius-lg)-1px)]',
+        'overflow-hidden corner-notch:overflow-visible rounded-lg border border-border bg-surface-raised shadow-[var(--elevation-200)] [--surface-inner-radius:calc(var(--radius-lg)-1px)]',
         className,
       )}
     >

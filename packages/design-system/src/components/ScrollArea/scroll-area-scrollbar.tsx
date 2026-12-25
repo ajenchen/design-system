@@ -5,7 +5,7 @@
  * Radix 的捲軸只要在畫面上,就在**整份文件**掛一支會攔的(`passive: false`)滾輪監聽,只為了「滑鼠停在捲軸上滾」那一種情況
  * (`@radix-ui/react-scroll-area` 的 `ScrollAreaScrollbarImpl`)。瀏覽器因此每一次開始捲,不論捲的是哪裡,都要先等主執行緒;
  * 套件沒有開關能關。這裡把同一支監聽掛在軌道自己身上,別的地方不用等(規格 `scroll-area.spec.md`「捲軸」,
- * 閘 `scripts/gates/browser/scroll-area-scrollbar-invariant.mjs`)。
+ * 閘 `scripts/gates/static/scroll-area-scrollbar-invariant.mjs`)。
  *
  * ── 其餘照 Radix ────────────────────────────────────────────────────────
  * DOM、`data-*`、CSS 變數名、四種 `type` 的出現時機、延遲、最小長度、拖曳與點軌道的換算、右到左、離場動畫都與 Radix 相同

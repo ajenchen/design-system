@@ -214,6 +214,8 @@
     @container style(--surface-inner-radius) {
       anchor-name: --focus-ring-scroller;
       anchor-scope: --focus-ring-scroller;
+      /* 上面那一圈畫了,自己就不畫:外框不照圓角裁時(下面「浮層外框」),自己這一圈的直角會露在圓角外 */
+      outline: none;
     }
     &::after {
       @container style(--surface-inner-radius) {
@@ -232,6 +234,52 @@
     }
     &:first-child:not([data-slot='surface-header'] ~ * > *)::after { --ring-clip-top: var(--surface-inner-radius, 0px); }
     &:last-child:not(:has(~ [data-slot='surface-footer']) > *)::after { --ring-clip-bottom: var(--surface-inner-radius, 0px); }
+  }
+}
+
+/* 浮層外框(2026-12-25,BL-907;overlay-surface.tsx「OverlayFrameInner」):下面「圓角外框裡的捲動內容自己切角」用在浮層上的寫法。
+   外框不裁圓角,內層做直角裁切(視窗很矮時頁尾仍不會畫到外框外),貼到角的捲動區自己切角。
+   什麼時候換:四個角上沒有別的東西會露出來 —— 內層的第一個是標題列或捲動主體、最後一個是頁尾或捲動主體(中間包一層 Tabs / form 也算;
+   捲動主體 = ScrollArea,或兩側有內距、或內距全 0 只有一個子元素的 SurfaceBody),
+   或直接子層標了 `data-overlay-corners-clear`(元件自己排的內容,角上是空的或是 ScrollArea)。
+   其餘(角上可能是圖片、有底色的東西)照舊由外框照圓角裁切,內層是 display: contents,版面跟沒有它一樣。
+   內容比外框還大、被內層裁掉一截時(`data-overlay-cut`,lib/corner-notch.ts 量)也改回由外框照圓角裁。
+   外框這兩條的權重是 0:使用端在 className 寫的 overflow-* 照樣蓋得過。
+   這時外框不照圓角裁,所以標題列與頁尾不可以有自己的底色、貼邊的滿版條,內文裡也不可以放 fixed 的整面遮罩,放了角上會露出來。
+   也不要給標題列與頁尾圓角 —— 對話框停在半個像素時,分隔線會變淡。
+   兩段的條件相同:`:has()` 裡不能再放 `:has()`,所以外框那一段從外面攤平寫一次。 */
+@utility overlay-frame {
+  :where(&) { overflow: hidden; }
+  @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
+    :where(&:not([data-overlay-cut]):is(
+      :has(> [data-overlay-frame-inner] > [data-overlay-corners-clear]),
+      :is(:has(> [data-overlay-frame-inner] > :is([data-slot='surface-header'], [data-corner-frame], [data-corner-own]):first-child), :has(> [data-overlay-frame-inner] > :first-child > :is([data-slot='surface-header'], [data-corner-frame], [data-corner-own]):first-child)):is(:has(> [data-overlay-frame-inner] > :is([data-slot='surface-footer'], [data-corner-frame], [data-corner-own]):last-child), :has(> [data-overlay-frame-inner] > :last-child > :is([data-slot='surface-footer'], [data-corner-frame], [data-corner-own]):last-child))
+    )) {
+      overflow: visible;
+    }
+  }
+}
+@utility overlay-frame-inner {
+  display: contents;
+  @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
+    &:is(
+      :has(> [data-overlay-corners-clear]),
+      :is(:has(> :is([data-slot='surface-header'], [data-corner-frame], [data-corner-own]):first-child), :has(> :first-child > :is([data-slot='surface-header'], [data-corner-frame], [data-corner-own]):first-child)):is(:has(> :is([data-slot='surface-footer'], [data-corner-frame], [data-corner-own]):last-child), :has(> :last-child > :is([data-slot='surface-footer'], [data-corner-frame], [data-corner-own]):last-child))
+    ) {
+      /* 外框上寫的排列與間距照樣管到子元素(inherit);自己撐滿外框,不跟著外框的對齊方式縮。
+         外框自己有定位的(Dialog)由元件把這一層也設成 relative:絕對定位的內容以前由外框裁,現在由這一層裁。 */
+      display: inherit;
+      flex: 1 1 auto;
+      flex-flow: inherit;
+      gap: inherit;
+      align-items: inherit;
+      align-content: inherit;
+      justify-content: inherit;
+      align-self: stretch;
+      min-width: 0;
+      min-height: 0;
+      overflow: clip;
+    }
   }
 }
 
@@ -315,35 +363,31 @@
     animation: notch-top linear both, notch-bottom linear both, notch-left linear both, notch-right linear both;
     animation-timeline: view(y), view(y), view(x), view(x);
     animation-range: exit-crossing 0% exit-crossing 100%, entry-crossing 0% entry-crossing 100%, exit-crossing 0% exit-crossing 100%, entry-crossing 0% entry-crossing 100%;
-    /* 沿內容外面走一圈(留 100vmax:超出內容盒的陰影、焦點框不能被裁),走到看得到的上、下緣時拐進去切一個角再原路退回外圈 */
+    /* 沿內容外面走一圈(留 100vmax:超出內容盒的陰影、焦點框不能被裁),走到看得到的上、下緣時拐進去切一個角再退回外圈。
+       角的外側多切 1px:捲動區停在半個像素時,瀏覽器會多露出一列裝置像素 */
     --far: 100vmax;
     clip-path: shape(from calc(-1 * var(--far)) calc(-1 * var(--far)), hline to calc(100% + var(--far)),
-      vline to var(--notch-top), hline to calc(100% - var(--notch-right) - var(--corner-tr)), arc by var(--corner-tr) var(--corner-tr) of var(--corner-tr) cw, vline to var(--notch-top), hline to calc(100% + var(--far)),
-      vline to calc(100% - var(--notch-bottom)), hline to calc(100% - var(--notch-right)), vline by calc(-1 * var(--corner-br)), arc by calc(-1 * var(--corner-br)) var(--corner-br) of var(--corner-br) cw, hline to calc(100% + var(--far)), vline to calc(100% + var(--far)), hline to calc(-1 * var(--far)),
-      vline to calc(100% - var(--notch-bottom)), hline to calc(var(--notch-left) + var(--corner-bl)), arc by calc(-1 * var(--corner-bl)) calc(-1 * var(--corner-bl)) of var(--corner-bl) cw, vline to calc(100% - var(--notch-bottom)), hline to calc(-1 * var(--far)),
-      vline to var(--notch-top), hline to var(--notch-left), vline by var(--corner-tl), arc by var(--corner-tl) calc(-1 * var(--corner-tl)) of var(--corner-tl) cw, hline to calc(-1 * var(--far)), close);
+      vline to calc(var(--notch-top) - 1px), hline to calc(100% - var(--notch-right) - var(--corner-tr)), vline by 1px, arc by var(--corner-tr) var(--corner-tr) of var(--corner-tr) cw, hline to calc(100% + var(--far)),
+      vline to calc(100% - var(--notch-bottom) - var(--corner-br)), hline to calc(100% - var(--notch-right)), arc by calc(-1 * var(--corner-br)) var(--corner-br) of var(--corner-br) cw, vline by 1px, hline to calc(100% + var(--far)), vline to calc(100% + var(--far)), hline to calc(-1 * var(--far)),
+      vline to calc(100% - var(--notch-bottom) + 1px), hline to calc(var(--notch-left) + var(--corner-bl)), vline by -1px, arc by calc(-1 * var(--corner-bl)) calc(-1 * var(--corner-bl)) of var(--corner-bl) cw, hline to calc(-1 * var(--far)),
+      vline to calc(var(--notch-top) + var(--corner-tl)), hline to var(--notch-left), arc by var(--corner-tl) calc(-1 * var(--corner-tl)) of var(--corner-tl) cw, vline by -1px, hline to calc(-1 * var(--far)), close);
   }
 }
 
 /* 圓角外框的框線畫在最上面(2026-12-25,BL-907):低倍率螢幕上,頁面的捲動區墊了一張直角的實底(components/ScrollArea/use-scroll-ground.ts),
-   貼到角時會蓋掉框線的弧。這時本體的框線留寬不畫,由最上層、不接指標的一圈畫。其他倍率沒有實底,框線照舊畫在本體上。 */
-@utility corner-line {
-  @media (max-resolution: 1.49dppx) {
-    @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
-      position: relative;
-      &::after {
-        content: '';
-        position: absolute;
-        inset: -1px;
-        z-index: 1;
-        border: 1px solid var(--divider);
-        border-radius: inherit;
-        pointer-events: none;
-        will-change: opacity;
-      }
-      /* 寫兩次:要贏過同一個元素上的 border-* 顏色類名 */
-      && { border-color: transparent; }
-    }
+   貼到角時會蓋掉框線的弧。這時本體的框線留寬不畫,由最上層、不接指標的一圈照原本的粗細與顏色畫;標記與那兩個值由同一支程式寫,其他倍率沒有。 */
+[data-corner-line] {
+  position: relative;
+  border-color: transparent !important; /* 要贏過同一個元素上的 border-* 顏色類名 */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--corner-line-w));
+    z-index: 1;
+    border: var(--corner-line);
+    border-radius: inherit;
+    pointer-events: none;
+    will-change: opacity;
   }
 }
 

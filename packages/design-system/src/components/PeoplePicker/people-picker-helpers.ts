@@ -94,6 +94,13 @@ export function isSamePerson(a: PersonValue, b: PersonValue): boolean {
   return x.id && y.id ? x.id === y.id : x.name === y.name
 }
 
+/** 值自己有寫的欄位照值,沒寫的才用記住的那一筆補:同一位改了名字,欄位與表單都是新名;產品只存編號與名字,照片仍在。 */
+export function withRemembered(value: PersonValue, remembered: PersonValue): PersonValue {
+  if (typeof value === 'string') return remembered
+  const written = Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined))
+  return { ...resolvePerson(remembered), ...written }
+}
+
 /**
  * 選單選項的識別值。平常就是姓名(表單送出、移除播報沿用);名單裡有兩位以上同名、`id` 不同的人時,那幾位改用 `id`,否則點第二位會選到第一位。
  * `unlisted` = 已選但不在這次名單裡的人:姓名沒被占用就留姓名;被同名的人占用了才改用 `id`。他的名字與頭像由 `unlistedCards`

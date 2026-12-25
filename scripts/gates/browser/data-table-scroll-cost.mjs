@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#外框的圓角由誰裁(2026-12-25,BL-907) 「外框只畫底色、框線、圓角、陰影,內層直角裁切,貼到角的 ScrollArea 自己切角」
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#圓角與低倍率螢幕(開始捲不等主執行緒) 「外層不裁圓角,內容自己切角」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「每次替那一邊寫位置都記住寫完讀回的值,事件到時停在那個值 = 自己寫的,不傳回去;不在那個值才帶動另一邊」
 // @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「指標進到那段字之前不量截斷、不掛提示的觸發層」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「內建的文字、數字格只有一層截斷提示」
@@ -34,7 +36,7 @@
  *   保證: DataTable 捲動時只建拆換進換出的列;舊列與表頭零重繪;1px 步進不做強制版面讀取
  *         (捲動引發的 getBoundingClientRect 每步 ≤ 12,已扣掉與捲動無關的背景速率);
  *         在表格上開始捲動時合成執行緒自己判得出捲哪個盒(S0:追蹤裡 PostingHitTestToMainThread 0 筆)。
- *         滑鼠停在列上、列首把手亮著時開始捲也一樣(S0b,在內嵌框裡量;S0c,螢幕倍率 0.9–1.5),表格上面疊了別的東西、放進外殼加入口鈕的整頁、從 Storybook 外殼裡看、旁邊開著提示泡泡、名片、彈出面板、AI 決策卡或有 AI 入口鈕也一樣(S0d、S0e、S0f、S0g),浮層的陰影只有一份(S0h),而且捲動盒自己有不透明的純色底。
+ *         滑鼠停在列上、列首把手亮著時開始捲也一樣(S0b,在內嵌框裡量;S0c,螢幕倍率 0.9–1.5),表格上面疊了別的東西、放進外殼加入口鈕的整頁、從 Storybook 外殼裡看、旁邊開著提示泡泡、名片、彈出面板、AI 決策卡或有 AI 入口鈕也一樣(S0d、S0e、S0f、S0g),浮層的陰影只有一份(S0h),圓角外框裡的捲動區也一樣(S0i),而且捲動盒自己有不透明的純色底。
  *         試算表模式用方向鍵把格游標移出可視範圍(每按一下捲一列)時只動換進來的那一列(S1:原本掛著的列節點增刪 0 筆、單次樣式重算 ≤ 300 個元素)。
  *   紅: 任一結構斷言 R0–R6 超預算(R6 = 勾一列 / 點一格進編輯 / 送出一格編輯只重算那一列的元素;試算表範例的方向鍵移格游標、Shift+方向鍵拉範圍、Shift+點格
  *        只重算答案變了的那幾列,同一趟的對照組(拿掉「格層級狀態」那一項每列依賴)必須紅)、1px 段超 12、或 1px 段開始前等不到穩態(儀器失效,不指控產品)
@@ -58,6 +60,8 @@
  *        S0g:旁邊開著提示泡泡、名片、彈出面板、AI 決策卡或有收起的 AI 入口鈕時,滑鼠停在它的陰影底下滾一格(決策卡 1.5 倍,其餘 1 倍),有任何一筆回主執行緒 → 紅;浮層沒開、停的地方不在陰影底下、滾了沒動 = 儀器失效(紅);
  *        對照組(陰影畫回本體上)任一個量不到 = 紅,--selftest 車道也紅。
  *        S0h:彈出面板、選單欄位的清單、日期面板開著停穩時,陰影不是剛好一份 → 紅;對照組(用 style 再傳一份)量不到 = 紅。
+ *        S0i:每一種圓角外框(行事曆、自己有圓角的 ScrollArea、對話框、側邊面板、彈出面板、導覽卡、日期 / 時間面板、清單、動作選單)各一則,1 倍與 1.5 倍:捲動路徑上有圓角裁切、遮罩或 clip-path → 紅;
+ *        滾 2 次有任何一筆回主執行緒 → 紅;沒有捲得動的區塊、滾了沒動 = 儀器失效(紅);對照組(外框自己裁圓角)兩種量法任一個看不到 = 紅,--selftest 車道也紅。
  *        S0j:放不下的分頁列、標籤列(捲動與選單兩種),1 倍與 1.5 倍各橫向滾 2 次,有任何一筆回主執行緒 → 紅;捲動盒自己或祖先有遮罩 → 紅
  *             (Chromium 160 起一定要等,這裡跑的版本量不到,所以直接看);可視窗沒有淡出 → 紅;捲動中逐格看,兩端淡出不在位置上 → 紅;對照組(捲動盒加圓角、可視窗不跟著移)量不到 = 紅。
  *        S7:一列一列捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
@@ -334,7 +338,8 @@ const PAGE_CONTROLS = [
   ['主欄的焦點框圖層平常看得見(app-shell.tsx `data-app-shell-main-column` 的 ::after)', '[data-app-shell-main-column]::after{visibility:visible !important}'],
 ]
 // 1 倍時側欄、右側面板的對照組(BL-907):把手與捲軸併回去,兩個都必須量得到。1.5 倍時捲動區自己一層,量不到這件事
-const PANEL_PARTS_MERGED_CSS = '[role="separator"],[data-radix-scroll-area-viewport] ~ *{will-change:auto !important}'
+// 低倍率時捲動區墊了實底、本來就自己一層(ScrollArea/use-scroll-ground.ts),併回去也量不到 —— 連實底一起拿掉才看得到這兩件的作用
+const PANEL_PARTS_MERGED_CSS = '[data-radix-scroll-area-viewport]{background:none !important}[role="separator"],[data-radix-scroll-area-viewport] ~ *{will-change:auto !important}'
 /** 頁面上每一個直向捲得動、滑鼠點得到的區塊 → [{ n, name, x, y }];順手在元素上記 data-scroll-probe */
 const pageScrollers = (page) => page.evaluate(() => {
   const can = (e) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 4
@@ -371,6 +376,36 @@ const pageScrollStart = async (page, browser, at, frame = page) => {
   } finally { await cdp.detach().catch(() => {}) }
 }
 
+// ── S0i 圓角外框裡的捲動區開始捲(2026-12-25,BL-907;data-table-scroll-performance.spec.md 同一節「做法」)──
+// 兩層一起驗:① 捲動路徑本身 —— 從捲動區往外走到頁面,任何一層有「圓角 + 裁切」、遮罩或 clip-path,或捲動區自己有圓角,就一定要等
+//(不靠瀏覽器版本:遮罩在 Chromium 159 以前量不到,160 起要等);② 真的捲,數回主執行緒幾次。
+// 每一種外框一則;視窗開矮,內容才捲得動。第 4 欄 = 要先點哪裡才打開。
+const FRAME_STORIES = [
+  ['行事曆週檢視', 'design-system-components-calendar-展示--team-week-view', 620],
+  ['行事曆議程', 'design-system-components-calendar-展示--team-agenda-view', 420],
+  ['自己有圓角的 ScrollArea', 'design-system-components-scrollarea-展示--sidebar-nav', 700],
+  ['對話框', 'design-system-components-dialog-展示--long-content-open', 620],
+  ['側邊面板', 'design-system-components-sheet-展示--open-snapshot', 320],
+  ['彈出面板(行事曆更多清單)', 'design-system-components-calendar-設計規格--more-list-open', 700],
+  ['功能導覽卡', 'design-system-components-coachmark-展示--long-content', 620],
+  ['日期時間面板', 'design-system-components-datepicker-展示--show-time-popover-open', 420],
+  ['時間面板', 'design-system-components-timepicker-展示--now-is-secondary-button', 620],
+  ['選單欄位的清單', 'design-system-components-select-展示--thousands-of-options', 420, '[role="combobox"]'],
+  ['動作選單', 'design-system-components-dropdownmenu-展示--open-snapshot', 160],
+]
+// 捲動路徑上擋路的東西;沒有 = 空字串
+const pathBlocker = (page, n) => page.evaluate((n) => {
+  const scroller = document.querySelector(`[data-scroll-probe="${n}"]`), name = (e) => `${e.tagName.toLowerCase()}${[...e.attributes].filter((a) => /^(role|data-(slot|corner|overlay|layout|radix-scroll))/.test(a.name)).slice(0, 2).map((a) => `[${a.name}]`).join('')}`
+  const round = (c) => [c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomRightRadius, c.borderBottomLeftRadius].some((v) => parseFloat(v) > 0)
+  if (round(getComputedStyle(scroller))) return `捲動區自己有圓角:${name(scroller)}`
+  for (let e = scroller; e; e = e.parentElement) {
+    const c = getComputedStyle(e)
+    if (round(c) && (c.overflowX !== 'visible' || c.overflowY !== 'visible')) return `圓角 + 裁切:${name(e)}`
+    if (c.maskImage !== 'none') return `遮罩:${name(e)}`
+    if (e !== scroller && c.clipPath !== 'none') return `clip-path:${name(e)}`
+  }
+  return ''
+}, n)
 // ── S0j 兩端有淡出的橫向列,開始捲不回主執行緒(2026-12-25,BL-907)──
 const FADE_ROW_STORIES = [['分頁列(箭頭)', 'design-system-components-tabs-展示--overflow-scroll'], ['分頁列(⌄)', 'design-system-components-tabs-展示--overflow-menu'], ['標籤列', 'design-system-components-chip-設計原則--layout-rule']]
 /** 頁面函式:放不下的橫向列各自的位置,與「自己或祖先有沒有遮罩」「可視窗有沒有淡出」 */
@@ -402,7 +437,7 @@ const fadeWhileScrolling = async (page, at) => {
     await page.mouse.move((box.left + box.right) / 2, box.y); await untilSettled(page)
     await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 })
     // 每 16 毫秒捲 4px,來回,不碰到兩端
-    for (let i = 0; i < 20; i++) { await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: (box.left + box.right) / 2, y: box.y, deltaX: i < 10 ? 4 : -4, deltaY: 0 }); await new Promise((r) => setTimeout(r, 16)) }
+    for (let i = 0; i < 20; i++) { await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: (box.left + box.right) / 2, y: box.y, deltaX: i < 10 ? 4 : -4, deltaY: 0 }); await new Promise((r) => setTimeout(r, 16)) } // 固定等待:手勢節奏,一格送一下(約一個影格)
     await untilSettled(page)
     await cdp.send('Page.stopScreencast')
     const off = frames.map((data) => {
@@ -1469,6 +1504,49 @@ try {
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailures.push('S0h'); console.log(`✗ ${error.message}`)
+    } finally { await shell.close() }
+  }
+  // S0i:圓角外框裡的捲動區
+  for (const [name, story, height, open] of FRAME_STORIES) for (const scale of [1, 1.5]) {
+    const shell = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'], args: [`--force-device-scale-factor=${scale}`, `--window-size=1280,${height}`] })
+    const label = `${name}(${scale} 倍)`
+    try {
+      const page = await (await shell.newContext({ viewport: null })).newPage()
+      await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { waitFor: open, settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
+      if (open) { await page.click(open); await page.waitForSelector('[role="dialog"], [role="listbox"]', { timeout: 5000 }); await untilSettled(page) }
+      let at = null
+      for (const a of await pageScrollers(page)) if (await page.evaluate((n) => { const e = document.querySelector(`[data-scroll-probe="${n}"]`); return !!e.closest('[role="dialog"], [role="menu"], [data-corner-frame], [data-layout-region="bounded"]') && !e.querySelector('[data-scroll-probe]') && e.scrollTop + e.clientHeight < e.scrollHeight - 4 }, a.n)) { at = a; break } // 最裡層的(滑鼠停的地方要捲的就是它)
+      if (!at) { instrument('S0i', `:${label}:外框裡沒有捲得動的區塊`); continue }
+      const blocker = await pathBlocker(page, at.n), real = await pageScrollStart(page, shell, at)
+      if (!real.measured) { instrument('S0i', `:${label}:滾了 2 次,動了 ${real.moved} 次、追蹤裡的捲動開始 ${real.begins} 次`); continue }
+      const ok = !blocker && real.mainHitTests === 0
+      if (!ok) failed++
+      console.log(`${ok ? '✓' : '✗'} S0i ${label}:捲動路徑上${blocker ? `擋著${blocker}` : '沒有圓角裁切與遮罩'};2 次捲動開始,回主執行緒 ${real.mainHitTests} 次(要 0)${ok ? '' : ';外框要標 data-corner-frame、浮層用 overlay-frame(styles/base.css「浮層外框」「圓角外框裡的捲動內容自己切角」)'}`)
+      // 對照組:外框照舊由自己裁圓角,兩種量法都要看得到
+      await page.evaluate((n) => { const e = document.querySelector(`[data-scroll-probe="${n}"]`); for (let f = e.parentElement; f; f = f.parentElement) if (parseFloat(getComputedStyle(f).borderTopLeftRadius) > 0) { f.style.setProperty('overflow', 'hidden', 'important'); return } e.parentElement.style.cssText += ';overflow:hidden !important;border-radius:8px !important' }, at.n); await untilSettled(page)
+      const seen = await pathBlocker(page, at.n), ctrl = await pageScrollStart(page, shell, at), ctrlOk = !!seen && ctrl.measured && ctrl.mainHitTests > 0
+      if (!ctrlOk) { failed++; controlBad++ }
+      console.log(`${ctrlOk ? '✓' : '✗'} S0i 對照組(${label},外框自己裁圓角):${seen || '沒看到擋路的'};回主執行緒 ${ctrl.mainHitTests} 次(要 > 0;量不到 = 這條的綠燈不構成證據)`)
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrumentFailures.push('S0i'); console.log(`✗ ${error.message}`)
+    } finally { await shell.close() }
+  }
+  // S0i 補:頁尾收起時捲動區大小不變,卻變成貼到下緣的角 —— 要跟著重切
+  {
+    const shell = await launchBrowser({ args: ['--window-size=1280,620'] })
+    try {
+      const page = await (await shell.newContext({ viewport: null })).newPage()
+      await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent('design-system-components-timepicker-展示--now-is-secondary-button')}&viewMode=story`, { waitFor: '[role="dialog"] [data-slot="surface-footer"]', settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
+      const bottom = () => page.evaluate(() => Math.max(...[...document.querySelectorAll('[role="dialog"] [data-radix-scroll-area-viewport] > div')].flatMap((e) => [parseFloat(e.style.getPropertyValue('--corner-bl')), parseFloat(e.style.getPropertyValue('--corner-br'))].map((v) => v || 0))))
+      const before = await bottom()
+      await page.evaluate(() => document.querySelector('[role="dialog"] [data-slot="surface-footer"]').remove()); await untilSettled(page)
+      const after = await bottom(), ok = before === 0 && after > 0
+      if (!ok) failed++
+      console.log(`${ok ? '✓' : '✗'} S0i 時間面板的頁尾拿掉後,捲動內容切掉下緣的角:切 ${before}px → ${after}px(有頁尾要 0,沒有頁尾要 > 0)`)
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrumentFailures.push('S0i'); console.log(`✗ ${error.message}`)
     } finally { await shell.close() }
   }
   if (!dndMeasured) instrument(STORIES.join('、'), ':R7 每一則都沒量到拖曳容器 —— 找不到可拖曳的列或把手沒出現,不是「不適用」')

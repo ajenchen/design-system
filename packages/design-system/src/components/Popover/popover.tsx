@@ -6,7 +6,7 @@ import { X as XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { INERT_SPREAD } from "@/design-system/lib/inert"
-import { SurfaceHeader, SurfaceBody, SurfaceFooter, COMPACT_HEADER_SLOT, type SurfaceHeaderProps } from "@/design-system/patterns/overlay-surface/overlay-surface"
+import { SurfaceHeader, SurfaceBody, SurfaceFooter, OverlayFrameInner, OVERLAY_FRAME_CLASS, COMPACT_HEADER_SLOT, type SurfaceHeaderProps } from "@/design-system/patterns/overlay-surface/overlay-surface"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { Button } from "@/design-system/components/Button/button"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_VIEWPORT_MAX_WIDTH, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COVER_AVAILABLE_HEIGHT, OVERLAY_COVER_PLACEMENT, OVERLAY_PREFERRED_PLACEMENT, capHeight, coverAnchorHidden, coverAnchorPosition } from "@/design-system/tokens/elevation/overlay-geometry"
@@ -334,7 +334,7 @@ const POPOVER_SURFACE_CLASS = [
   // 2026-05-04 viewport-aware 高度上限(從 ProfileCard 升 DS-wide):header/footer 永遠 in-viewport,body 壓縮 scroll。
   // 上限本身寫在各自的 style.maxHeight(2026-11-24 起讀 overlay-geometry 的 capHeight;class 讀不到 TS 常數)
   // 2026-05-05 audit dim 35 補:加 `min-h-0` 完成 M25 chain invariant(flex item default min-h: auto 阻 shrink)
-  "flex flex-col overflow-hidden min-h-0",
+  OVERLAY_FRAME_CLASS, "flex flex-col min-h-0",
   // 內圓角(圓角 − 1px 邊框):給了它,內文的焦點框才疊在捲動內容上面再畫一次,並照它裁角、不凸出外殼(styles/base.css 「focus-ring-inset-over-scroll」)
   "[--surface-inner-radius:calc(var(--radius-lg)-1px)]",
   overlayMotion,
@@ -472,6 +472,7 @@ const PopoverContent = React.forwardRef<
           aria-label={ariaLabel}
           // accessible name 自動接線:consumer 自傳優先;無 aria-label 且有 PopoverTitle 註冊才掛 titleId
           aria-labelledby={ariaLabelledBy ?? (ariaLabel == null && hasTitle ? titleId : undefined)}
+          data-corner-frame=""
           className={cn(
             // 外殼(底色 / 邊框 / 圓角 / 陰影 / 層級 / 版面鏈 / 進出場動畫)與 PopoverSurface 同一份(上方 POPOVER_SURFACE_CLASS)
             POPOVER_SURFACE_CLASS,
@@ -505,7 +506,7 @@ const PopoverContent = React.forwardRef<
           {/* 欄位類選單的 align 規則只管這一層,不往浮層裡面的浮層傳(lib/overlay-placement.ts FieldMenuAlignScope);
               外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸也不往這一層傳(從 Popover 內文打開的另一個 Popover / 下拉用它自己的規格;field-context.ts FieldSurfaceSizeBoundary) */}
           <PageEdgeGuards />
-          <FieldMenuAlignContext.Provider value={false}><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></FieldMenuAlignContext.Provider>
+          <OverlayFrameInner><FieldMenuAlignContext.Provider value={false}><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></FieldMenuAlignContext.Provider></OverlayFrameInner>
         </PopoverPrimitive.Content>
       </PopoverPortal>
     </PopoverTitleContext.Provider>
@@ -558,12 +559,13 @@ const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
             {...(open ? null : INERT_SPREAD)}
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledBy ?? (ariaLabel == null && hasTitle ? titleId : undefined)}
+            data-corner-frame=""
             className={cn(POPOVER_SURFACE_CLASS, className)}
             style={{ maxHeight: capHeight(availableHeight, maxHeight), ...style }}
             {...props}
           >
             {/* 同 PopoverContent:外面區域給的預設尺寸不往這一層傳(field-context.ts FieldSurfaceSizeBoundary) */}
-            <FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary>
+            <OverlayFrameInner><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></OverlayFrameInner>
           </div>
         </PopoverPortal>
       </PopoverTitleContext.Provider>

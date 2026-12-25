@@ -6,6 +6,7 @@ import { format, isSameDay, isSameMonth } from 'date-fns'
 import { cn } from '@/lib/utils'
 import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
+import { useScrollGround } from '@/design-system/components/ScrollArea/use-scroll-ground'
 import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { layoutDay, type CalendarEventSegment, type CalendarLayoutPiece, type CalendarMonthLayout, type NormalizedCalendarEvent } from './calendar-layout'
@@ -94,12 +95,13 @@ export function CalendarMonthGrid({
   focusedDate, onDayFocus: setFocusedDateState, focusedWeek, onWeekFocus, onGoToWeek, onDateClick, dayStopOf, dayStopByIso, eventText, eventModeOf, eventColorOf, barOf, renderEventTile,
   detailOpenIn, moreListDay, setMoreListDay, moreLabel, columnWidth, moreListMaxHeight, normalizedEvents, locale,
 }: CalendarMonthGridProps) {
+  const ground = useScrollGround()
   // 可點與否只看明示的 readOnlyDates(Calendar 本體傳 null);M23(f)
   const datesInteractive = onDateClick !== null
   return (
       <div
         ref={gridRef}
-        className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider corner-notch:overflow-visible corner-line')}
+        className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider corner-notch:overflow-visible')}
         data-layout-region={framed ? 'bounded' : 'unbounded'}
         data-corner-frame={framed ? '' : undefined}
         role="grid"
@@ -152,7 +154,7 @@ export function CalendarMonthGrid({
         <ScrollArea
           fillX
           viewportTabIndex={null}
-          data-scroll-ground=""
+          ref={ground}
           className="flex-1 min-h-0 [&>[data-radix-scroll-area-viewport]>div]:h-full [&>[data-radix-scroll-area-viewport]>div]:min-h-[var(--calendar-weeks-min-h)]"
           style={{ '--calendar-weeks-min-h': `calc(${weekCount} * var(--calendar-cell-min-h))` } as React.CSSProperties}
         >

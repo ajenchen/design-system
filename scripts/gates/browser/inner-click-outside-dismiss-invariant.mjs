@@ -7,6 +7,7 @@
  *   不再自己寫死「放列尾」(那一節的判斷表多了第 1 題);Inline Action 那一列一字未改,本閘判定不用改
  * @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「欄位自己跳出的提示(放不下的全文、按鈕的名稱),按下不開不關、不搶焦點。」
  * @implements packages/design-system/src/components/Input/input.spec.md#點外框 = 點輸入處(2026-09-26,待辦總帳 N53③) 「欄位自己跳出的提示(放不下的全文、動作鈕的名稱)、`endSlot` 裡的選單與彈出框不算外框:點它們,焦點不搬進來;正在這一欄打字的照舊留著。」
+ * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#Single-line + Overflow / 長路徑處理(2026-05-10 升級) 「連結是產品自己的元素時(`asChild`),點提示不算點連結:不換頁、不觸發它的 `onClick`」
  * @gate-contract
  *   保證: 頁面上有一個非 modal 浮層開著(例:行事曆工具列的「來源」)時,點元件裡「另有自己動作的零件」—— 欄位裡的 Tag / 頭像 ×、一鍵清空 ×、
  *        Combobox 欄位內的搜尋框(有字時)、LinkInput 的鉛筆、FileItem 的滑過動作鈕與 `actions`、FileUpload 的移除 ×、TreeView 的展開箭頭與列、列尾動作格、
@@ -37,6 +38,7 @@
  *   F-tip-typing                   LinkInput 打到一半,點 × 的提示 → 焦點留在打字處、不變紅框、不提交
  *   F-tip-date / F-tip-range / F-tip-time / F-tip-select   點 × 的提示 → 欄位浮層不開、不清空
  *   F-tip-label                    欄位標籤裡放不下的字:點它的提示 → 焦點不搬進欄位、選單不開
+ *   B-tip-element / B-tip-button   麵包屑放不下的名稱、連結是產品自己的元素(像 React Router 的 Link / 按鈕):點它的全文提示 → 不換頁、不動作
  *   F-slot-menu / F-slot-popover   Input `endSlot` 裡的選單、彈出框:滑鼠點選項 → 做 1 次、焦點回到那顆鈕;點裡面的按鈕 → 做 1 次、不收起
  *   L-link-edit                    LinkInput 檢視態的鉛筆 → 進編輯 1 次
  *   I-file-hover / I-file-action   FileItem 滑過動作(下載)/ `actions` 裡的鈕 → 該動作 1 次、整列 onClick 0 次
@@ -140,6 +142,10 @@ const ROWS = {
     title: 'Select:點 × 的提示 → 選單不開、不清空', ok: (s) => calls(s, 'tipOwner') === 0 && fieldQuiet(s) },
   'F-tip-label': { scene: 'tips', hover: { sel: '[data-gate-field="tip-label"] label [data-gate-long]' }, target: TIP,
     title: '欄位標籤裡放不下的字:點它的全文提示 → 焦點不搬進那個下拉、選單不開', ok: (s) => s.focusIn === null && calls(s, 'tipLabel') === 0 && fieldQuiet(s) },
+  'B-tip-button': { scene: 'crumbs', hover: { sel: '[data-gate-crumb="button"]' }, target: TIP,
+    title: '麵包屑用產品自己的按鈕:點全文提示 → 它的 onClick 不動作', ok: (s) => calls(s, 'crumb') === 0 },
+  'B-tip-element': { scene: 'crumbs', hover: { sel: '[data-gate-crumb="element"]' }, target: TIP,
+    title: '麵包屑用產品自己的連結元素:點全文提示 → 不換頁', ok: (s) => calls(s, 'crumb') === 0 },
   'F-slot-menu': { scene: 'tips', pre: 'open-slot', opener: '選比例', target: { sel: '[role="menu"] [role="menuitem"]' },
     title: 'Input `endSlot` 裡的選單:滑鼠點選項 → 做 1 次、焦點回到那顆鈕', ok: (s) => calls(s, 'slotMenu') === 1 && s.active === '選比例' },
   'F-slot-popover': { scene: 'tips', pre: 'open-slot', opener: '篩選說明', target: { sel: '[data-gate-slot-popover] button' },
@@ -226,6 +232,10 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(!pressLandedInDom\(event\)\) \{\n[^\n]*\n\s*return\n\s*\}/, '') },
   { id: 'chrome-tip-blurs', what: '點欄位的提示時,正在打字的那一欄也放掉焦點', file: 'components/Field/field-wrapper.tsx', expectRed: ['F-tip-typing'],
     apply: (src) => replaceOnce(src, /if \(!input\.readOnly\) keepFocusOnPointerPress\([^\n]*/, '') },
+  { id: 'crumb-tip-navigates', what: '點麵包屑的全文提示也算點連結', file: 'components/Breadcrumb/breadcrumb.tsx', expectRed: ['B-tip-button', 'B-tip-element'],
+    apply: (src) => replaceOnce(src, /if \(pressLandedInDom\(event\)\) handler\?\.\(event\)\n\s*else event\.preventDefault\(\)/, 'handler?.(event)') },
+  { id: 'crumb-tip-router', what: '點全文提示時沒有 preventDefault(React Router 的 Link 照樣換頁)', file: 'components/Breadcrumb/breadcrumb.tsx', expectRed: ['B-tip-element'],
+    apply: (src) => replaceOnce(src, /\n\s*else event\.preventDefault\(\)/, '') },
   { id: 'label-tip-jumps', what: '點欄位標籤的提示也算點標籤(焦點搬進下拉)', file: 'components/Field/field.tsx', expectRed: ['F-tip-label'],
     apply: (src) => replaceOnce(src, /!label\.contains\(pressed\) \|\| isOwnPointerTarget/, 'isOwnPointerTarget') },
   { id: 'datepicker-tip-toggles', what: 'DatePicker 把點 × 的提示當成點欄位', file: 'components/DatePicker/date-picker.tsx', expectRed: ['F-tip-date'],
@@ -309,6 +319,7 @@ import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { Input } from '@/design-system/components/Input/input'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink } from '@/design-system/components/Breadcrumb/breadcrumb'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
 import { ItemInlineAction, ItemInlineActionButton, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -399,6 +410,17 @@ function TreeEnd(props) {
   )
 }
 // 欄位自己跳出的提示:值放不下的唯讀欄、打到一半的網址、有值的四種可清空欄位(列距留給提示)
+// 跟 React Router 的 Link 同一種寫法:先跑傳進來的 onClick,沒有被 preventDefault 才換頁
+const RouterLink = React.forwardRef(({ onClick, ...props }, ref) => <a ref={ref} href="#northern" {...props} onClick={(e) => { onClick?.(e); if (e.defaultPrevented) return; e.preventDefault(); log('crumb', 'router') }} />)
+function Crumbs() {
+  const name = '北區經銷商二〇二六年第四季銷售與庫存調整專案'
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '220px', gap: 80, paddingTop: 80 }}>
+      <Breadcrumb aria-label="產品的按鈕"><BreadcrumbList><BreadcrumbItem><BreadcrumbLink asChild><button type="button" data-gate-crumb="button" onClick={() => log('crumb', 'button')}>{name}</button></BreadcrumbLink></BreadcrumbItem></BreadcrumbList></Breadcrumb>
+      <Breadcrumb aria-label="產品的連結元素"><BreadcrumbList><BreadcrumbItem><BreadcrumbLink asChild><RouterLink data-gate-crumb="element">{name}</RouterLink></BreadcrumbLink></BreadcrumbItem></BreadcrumbList></Breadcrumb>
+    </div>
+  )
+}
 function Tips() {
   const rec = (k) => (v) => log(k, v)
   return (
@@ -428,6 +450,7 @@ function Tips() {
 const SCENES = {
   fields: () => <Fields />,
   tips: () => <Tips />,
+  crumbs: () => <Crumbs />,
   link: () => <div data-gate="link" style={{ width: 320 }}><LinkInput mode="view" aria-label="規格文件" value="https://example.com/spec" viewEditAction={{ onClick: () => log('linkEdit', 1) }} /></div>,
   sortable: () => {
     const archive = (name) => <Button variant="text" size="xs" iconOnly startIcon={Trash2} aria-label={'封存 ' + name} onClick={() => log('archive', name)} />

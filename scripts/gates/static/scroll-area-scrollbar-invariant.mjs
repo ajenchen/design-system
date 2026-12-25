@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲軸 「捲軸出現時,整份文件不掛會攔的滾輪監聽」
+ * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲軸 「預設指標進到捲動區才出現,離開後過 600 毫秒才收(有離場動畫就播完再收);滑塊最短 18px;拖滑塊照比例捲,點軌道時滑塊的中間到指標上;兩條都在時橫捲軸讓開角落;右到左時直捲軸在左」
+ * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲軸 「還在中間 → 只捲這一區;捲到頭尾 → 往外接。外面的捲動區把捲軸捲到指標底下 → 裡面不動」
  * @gate-contract
  *   保證: ScrollArea 的捲軸(scroll-area.spec.md「捲軸」):
  *         L  捲軸在畫面上(一條、兩條、`type="always"`)→ document 與 window 上沒有會攔的(`passive: false`)滾輪監聽,只掛在捲軸自己身上;
@@ -16,7 +18,7 @@
  *   量法: DS 原始碼打包進空白頁(`scripts/lib/ds-source-rows.mjs`,不需要 storybook 建置),真的滑鼠移動、按住、滾輪;
  *         監聽清單由頁面在掛 React 之前包一層 add / removeEventListener 記下。只有「瀏覽器已經在捲外面」造不出穩定的真事件,用不能取消的合成滾輪事件。
  *
- *   node scripts/gates/browser/scroll-area-scrollbar-invariant.mjs [--selftest]
+ *   node scripts/gates/static/scroll-area-scrollbar-invariant.mjs [--selftest]
  */
 import { replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
@@ -32,12 +34,11 @@ const HIDE_DELAY_MS = 600
 const MIN_THUMB_PX = 18
 // @value-source: packages/design-system/src/components/ScrollArea/scroll-area.spec.md 「固定 10px」
 const BAR_PX = 10
-// @value-role: fixture — 一格滾輪、拖多遠
-const WHEEL_PX = 30
-const DRAG_PX = 25
-// @value-source: packages/design-system/src/lib/overlay-scroll-handoff.ts 「const WHEEL_GESTURE_GAP_MS = 200」(接手的監聽放掉 = 兩倍,再加餘裕)
-const GESTURE_OVER_MS = 450
-// @value-role: noise-floor — 捲動量與座標的小數捨入
+/** 滾一格、拖一段都用一列的高 */
+const STEP_PX = BOX.row
+// @value-source: packages/design-system/src/lib/overlay-scroll-handoff.ts 「const WHEEL_GESTURE_GAP_MS = 200」
+const WHEEL_GESTURE_GAP_MS = 200
+// @value-source: packages/design-system/src/components/ScrollArea/scroll-area.tsx 「1px 以內當放得下 = 小數像素捨入」
 const TOL_PX = 1
 
 const harness = `
@@ -126,18 +127,18 @@ const rows = [
     const at = await middle(page, BAR.y)
     await page.mouse.move(at.x, at.y)
     await frames(page)
-    await wheel(page, 0, WHEEL_PX)
+    await wheel(page, 0, STEP_PX)
     const { y, outer } = await scrolls(page)
-    return [near(y, WHEEL_PX) && outer === 0, `內容 ${y}、外面 ${outer}`]
+    return [near(y, STEP_PX) && outer === 0, `內容 ${y}、外面 ${outer}`]
   } },
   { id: 'W-x', group: 'wheel', show: 'outer', what: '停在橫捲軸上橫滾:內容捲、外面不動', run: async ({ page }) => {
     await enter(page, ['x', 'y'])
     const at = await middle(page, BAR.x)
     await page.mouse.move(at.x, at.y)
     await frames(page)
-    await wheel(page, WHEEL_PX, 0)
+    await wheel(page, STEP_PX, 0)
     const { x, outer } = await scrolls(page)
-    return [near(x, WHEEL_PX) && outer === 0, `內容 ${x}、外面 ${outer}`]
+    return [near(x, STEP_PX) && outer === 0, `內容 ${x}、外面 ${outer}`]
   } },
   { id: 'W-end', group: 'wheel', show: 'outer', control: true, what: '對照:內容已經到底,停在捲軸上再滾 → 往外接', run: async ({ page }) => {
     await enter(page, ['x', 'y'])
@@ -145,7 +146,7 @@ const rows = [
     const at = await middle(page, BAR.y)
     await page.mouse.move(at.x, at.y)
     await frames(page)
-    await wheel(page, 0, WHEEL_PX)
+    await wheel(page, 0, STEP_PX)
     const { y, maxY, outer } = await scrolls(page)
     return [near(y, maxY) && outer > 0, `內容 ${y} / ${maxY}、外面 ${outer}`]
   } },
@@ -154,11 +155,11 @@ const rows = [
     const read = (cancelable) => page.evaluate(([bar, area, delta, can]) => {
       document.querySelector(bar).dispatchEvent(new WheelEvent('wheel', { deltaY: delta, bubbles: true, cancelable: can }))
       return document.querySelector(area).scrollTop
-    }, [BAR.y, AREA, WHEEL_PX, cancelable])
+    }, [BAR.y, AREA, STEP_PX, cancelable])
     const foreign = await read(false)
     const own = await read(true)
     const kept = await read(false)
-    return [foreign === 0 && near(own, WHEEL_PX) && near(kept, 2 * WHEEL_PX), `外面開始的 ${foreign};自己開始的 ${own} → ${kept}`]
+    return [foreign === 0 && near(own, STEP_PX) && near(kept, 2 * STEP_PX), `外面開始的 ${foreign};自己開始的 ${own} → ${kept}`]
   } },
   { id: 'V-hover', group: 'show', show: 'long', what: `指標進來才出現,離開後還在,過 ${HIDE_DELAY_MS} 毫秒才收`, run: async ({ page }) => {
     const before = await page.locator(BAR.y).count()
@@ -184,14 +185,14 @@ const rows = [
     await page.mouse.move(at.x, at.y)
     await page.mouse.down()
     const pressed = await scrolls(page)
-    await page.mouse.move(at.x, at.y + DRAG_PX)
+    await page.mouse.move(at.x, at.y + STEP_PX)
     await frames(page)
     const { y } = await scrolls(page)
     const held = await page.evaluate(() => document.body.style.webkitUserSelect)
     await page.mouse.up()
     const after = await page.evaluate(() => document.body.style.webkitUserSelect)
-    const want = (DRAG_PX / (track.height - 2 - thumb.height)) * maxY
-    return [pressed.y <= TOL_PX && Math.abs(y - want) <= maxY / (track.height - thumb.height) && held === 'none' && after === '', `按下 ${pressed.y};拖 ${DRAG_PX}px → ${y}(應 ${Math.round(want)});拖著時 ${held || '可選'},放開後 ${after || '可選'}`]
+    const want = (STEP_PX / (track.height - 2 - thumb.height)) * maxY
+    return [pressed.y <= TOL_PX && Math.abs(y - want) <= maxY / (track.height - thumb.height) && held === 'none' && after === '', `按下 ${pressed.y};拖 ${STEP_PX}px → ${y}(應 ${Math.round(want)});拖著時 ${held || '可選'},放開後 ${after || '可選'}`]
   } },
   { id: 'D-track', group: 'drag', show: 'outer', what: '點軌道:滑塊的中間到指標上', run: async ({ page }) => {
     await enter(page, ['x', 'y'])
@@ -208,12 +209,12 @@ const rows = [
     const at = await middle(page, `${BAR.x} > *`)
     await page.mouse.move(at.x, at.y)
     await page.mouse.down()
-    await page.mouse.move(at.x - DRAG_PX, at.y)
+    await page.mouse.move(at.x - STEP_PX, at.y)
     await frames(page)
     const { x } = await scrolls(page)
     const moved = await thumbBox(page, 'x')
     await page.mouse.up()
-    return [near(bar.x, area.x) && near(track.x + track.width - 1, thumb.x + thumb.width) && x < 0 && near(moved.x, thumb.x - DRAG_PX), `直捲軸左緣 ${bar.x}(捲動區 ${area.x});橫滑塊右緣 ${thumb.x + thumb.width}(軌道 ${track.x + track.width});拖後捲到 ${Math.round(x)}、滑塊移 ${moved.x - thumb.x}`]
+    return [near(bar.x, area.x) && near(track.x + track.width - 1, thumb.x + thumb.width) && x < 0 && near(moved.x, thumb.x - STEP_PX), `直捲軸左緣 ${bar.x}(捲動區 ${area.x});橫滑塊右緣 ${thumb.x + thumb.width}(軌道 ${track.x + track.width});拖後捲到 ${Math.round(x)}、滑塊移 ${moved.x - thumb.x}`]
   } },
   { id: 'R-turn', group: 'rtl', show: 'turning', what: '捲軸在畫面上時換成右到左:直捲軸與角落一起換邊', run: async ({ page }) => {
     await enter(page, ['x', 'y'])
@@ -250,20 +251,21 @@ const rows = [
 rows.push(
   { id: 'P-end', group: 'layer', show: 'layer', what: '浮層裡:捲到底、到頂的那一下只捲清單,再滾才捲外面', run: async ({ page, d }) => {
     await page.waitForSelector(`${BAR.y} > *`)
-    const from = await page.evaluate((y) => { const o = document.querySelector('[data-outer]'); o.scrollTop = y; return o.scrollTop }, 2 * WHEEL_PX)
+    const from = await page.evaluate((y) => { const o = document.querySelector('[data-outer]'); o.scrollTop = y; return o.scrollTop }, 2 * STEP_PX)
     await d.settle()
     const at = await middle(page, BAR.y)
     await page.mouse.move(at.x, at.y)
     const { maxY } = await scrolls(page)
     const read = []
-    for (const [dy, y] of [[2 * maxY, maxY], [WHEEL_PX, maxY], [-2 * maxY, 0], [-WHEEL_PX, 0]]) {
+    for (const [dy, y] of [[2 * maxY, maxY], [STEP_PX, maxY], [-2 * maxY, 0], [-STEP_PX, 0]]) {
       await wheel(page, 0, dy)
-      await page.waitForTimeout(GESTURE_OVER_MS) // 固定等待:讓這一次手勢結束,下一下才是新的一次
+      await page.waitForTimeout(2 * WHEEL_GESTURE_GAP_MS) // 固定等待:讓這一次手勢結束、接手的監聽放掉(一次手勢間隔的兩倍),下一下才是新的一次
+      await frames(page)
       const now = await scrolls(page)
       read.push({ outer: now.outer - from, ok: near(now.y, y) })
     }
     const outer = read.map((x) => x.outer)
-    return [read.every((x) => x.ok) && outer.join() === [0, WHEEL_PX, WHEEL_PX, 0].join(), `捲到底、再往下、捲到頂、再往上:清單${read.every((x) => x.ok) ? '都到位' : '沒有到位'},外面離起點 ${outer.join('、')}`]
+    return [read.every((x) => x.ok) && outer.join() === [0, STEP_PX, STEP_PX, 0].join(), `捲到底、再往下、捲到頂、再往上:清單${read.every((x) => x.ok) ? '都到位' : '沒有到位'},外面離起點 ${outer.join('、')}`]
   } },
   { id: 'P-outside', group: 'layer', show: 'layer', what: '從外面開始捲、浮層移過來時指標落在它的捲軸上 → 仍捲外面', run: async ({ page }) => {
     await page.waitForSelector(`${BAR.y} > *`)
@@ -274,10 +276,10 @@ rows.push(
       // 浮層移到指標底下時,瀏覽器會先送這一個
       document.querySelector(bar).firstElementChild.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }))
       for (let i = 0; i < 3; i++) send(document.querySelector(bar).firstElementChild)
-    }, [BAR.y, WHEEL_PX])
+    }, [BAR.y, STEP_PX])
     await frames(page)
     const { y, outer } = await scrolls(page)
-    return [y === 0 && outer === 3 * WHEEL_PX, `清單 ${y}、外面 ${outer}`]
+    return [y === 0 && outer === 3 * STEP_PX, `清單 ${y}、外面 ${outer}`]
   } },
 )
 
