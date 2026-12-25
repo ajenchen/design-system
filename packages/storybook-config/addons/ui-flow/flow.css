@@ -755,21 +755,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
     padding: var(--uf-inset) var(--uf-icon-gap);
   }
 }
-@container uf (max-width:874px) {
-  .uf-summary {
-    padding-inline: var(--layout-space-loose);
-    gap: var(--uf-compact) var(--layout-space-tight);
-  }
-  .uf-summary h2 {
-    font-size: var(--font-h5-size);
-  }
-  .uf-summary p {
-    font-size: var(--font-body-size);
-  }
-  .uf-transition .uf-action {
-    max-width: 140px;
-  }
-}
 @container uf (max-width:620px) {
   .uf-toolbar {
     gap: var(--uf-icon-gap) var(--layout-space-tight);
@@ -791,15 +776,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
   }
   .uf-toolbar nav button[aria-pressed='true']:after {
     inset-inline: 4px;
-  }
-  .uf-summary {
-    padding-bottom: var(--layout-space-tight);
-  }
-  .uf-summary p {
-    width: 100%;
-  }
-  .uf-frame h3 {
-    font-size: var(--font-body-size);
   }
 }
 @container uf (max-width:530px) {
@@ -826,7 +802,9 @@ html:not([data-uf-pointer]) .uf-action:focus {
 .uf-scroll {
   min-height: 0;
 }
+/* The rule parts one task from the next. After the last there is nothing to part. */
 .uf-journey:last-child {
+  border-bottom-color: transparent;
   padding-bottom: var(--layout-space-bottom);
 }
 .uf-app .uf-key {
@@ -845,16 +823,14 @@ html:not([data-uf-pointer]) .uf-action:focus {
 .uf-transition[data-kind='resume'] .uf-action {
   max-width: 136px;
 }
-@container uf (min-width:875px) {
-  .uf-transition[data-kind='go'] .uf-action {
-    max-width: 86px;
-    padding-inline: var(--uf-icon-gap);
-  }
-  /* The arrow takes 16px beside the words. Six characters still fit on one
-     line, as they do on the labels without an arrow. */
-  .uf-transition[data-kind='branch'] .uf-action {
-    max-width: 108px;
-  }
+.uf-transition[data-kind='go'] .uf-action {
+  max-width: 86px;
+  padding-inline: var(--uf-icon-gap);
+}
+/* The arrow takes 16px beside the words. Six characters still fit on one
+   line, as they do on the labels without an arrow. */
+.uf-transition[data-kind='branch'] .uf-action {
+  max-width: 108px;
 }
 .uf-map {
   display: flex;

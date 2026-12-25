@@ -188,7 +188,7 @@ try {
     async ({ page, image, button }) => {
       for (const [width, wait] of [...late.map((wait) => [1440, wait]), [320, {}]]) {
         await page.setViewportSize({ width, height: 860 })
-        await page.waitForFunction((w) => document.querySelector('.uf-world').offsetWidth === w, width)
+        await page.waitForFunction((w) => document.querySelector('.uf-scroll').clientWidth === w, width)
         await button('全圖').click()
         const probe = await image.evaluate(async (img, wait) => {
           const pane = img.closest('.uf-scroll'),
@@ -517,6 +517,9 @@ try {
           swaps.push({ ready: el.complete && el.naturalWidth > 0, decoding: el.decoding })
       }).observe(document.querySelector('.uf-world'), { subtree: true, attributeFilter: ['src'] })
     })
+    // Wires, labels and notes stay sharp and would pass for the picture. Hide them
+    // before the zoom. Later, that alone could repaint a blurred layer.
+    await page.addStyleTag({ content: '.uf-wires, .uf-transition, .uf-notes-of, .uf-frame h3 { visibility: hidden !important }' })
     // Zoom in on the busiest part of the picture. An empty part looks the same
     // sharp or blurred.
     const { x, y } = await image.evaluate((img) => {
@@ -524,13 +527,13 @@ try {
       const v = img.closest('.uf-scroll').getBoundingClientRect()
       const w = Math.round(r.width),
         h = Math.round(r.height),
-        cell = 40
+        cell = 16 // Once enlarged, all of it lies within the part compared below.
       const surface = new OffscreenCanvas(w, h).getContext('2d')
       surface.drawImage(img, 0, 0, w, h)
       const { data } = surface.getImageData(0, 0, w, h)
       let best = { sum: -1 }
-      for (let top = 0; top + cell <= h; top += cell)
-        for (let left = 0; left + cell <= w; left += cell) {
+      for (let top = 0; top + cell <= h; top += cell / 2)
+        for (let left = 0; left + cell <= w; left += cell / 2) {
           const x = Math.round(r.left + left + cell / 2),
             y = Math.round(r.top + top + cell / 2)
           if (document.elementFromPoint(x, y)?.closest('.uf-open')?.contains(img) !== true) continue
@@ -568,13 +571,15 @@ try {
     await page.mouse.move(x + 1, y)
     const picture = await frame
     await session.send('Page.stopScreencast')
-    const [shown, source] = await image.evaluate(async (img, picture) => {
+    // Compare the busy part around the pointer. All of the screen in view is mostly
+    // empty, which hides the difference.
+    const [shown, source] = await image.evaluate(async (img, { picture, x, y }) => {
       const box = img.getBoundingClientRect()
       const pane = img.closest('.uf-scroll').getBoundingClientRect()
-      const left = Math.max(box.left, pane.left) + 8,
-        top = Math.max(box.top, pane.top) + 8
-      const w = Math.floor(Math.min(box.right, pane.right) - left - 8),
-        h = Math.floor(Math.min(box.bottom, pane.bottom) - top - 8)
+      const left = Math.max(box.left + 8, pane.left + 8, x - 160),
+        top = Math.max(box.top + 8, pane.top + 8, y - 160)
+      const w = Math.floor(Math.min(box.right - 8, pane.right - 8, x + 160) - left),
+        h = Math.floor(Math.min(box.bottom - 8, pane.bottom - 8, y + 160) - top)
       const edges = (draw) => {
         const surface = new OffscreenCanvas(w, h).getContext('2d')
         surface.imageSmoothingQuality = 'high'
@@ -589,7 +594,7 @@ try {
         edges((c) => c.drawImage(bitmap, -left, -top, innerWidth, innerHeight)),
         edges((c) => c.drawImage(img, box.left - left, box.top - top, box.width, box.height)),
       ]
-    }, picture)
+    }, { picture, x, y })
     console.log('畫面銳利度', shown.toFixed(2), '原圖', source.toFixed(2))
     assert(source > 0.2, '量到的是空白，比不出清楚或模糊')
     assert(shown > source * 0.7, '停下後的畫面仍是放大的舊貼圖')
