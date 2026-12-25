@@ -600,7 +600,7 @@
     },
     {
       "path": ".agents/skills/visual-audit/references/audit-architecture.md",
-      "sha256": "dd4de88c97c1d23aa58e52d7401e70722805daf4e5365863510d1a95b9081e6d",
+      "sha256": "e6da009e16295639e9a3a3f2d0bb69be290dcbae6314c690acc44cc6b2cfd8cf",
       "mode": "644"
     },
     {
@@ -1210,7 +1210,7 @@
     },
     {
       "path": ".claude/skills/visual-audit/references/audit-architecture.md",
-      "sha256": "dd4de88c97c1d23aa58e52d7401e70722805daf4e5365863510d1a95b9081e6d",
+      "sha256": "e6da009e16295639e9a3a3f2d0bb69be290dcbae6314c690acc44cc6b2cfd8cf",
       "mode": "644"
     },
     {
@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "d90ead92da891381fc42ab04d6e178df5eb2b381f51109e234f8e597b60c22d3",
+      "sha256": "f3cb87157c81a11b2fe29924f946c16f4b09fac313abd34c9874f046d6de19d3",
       "mode": "644"
     },
     {

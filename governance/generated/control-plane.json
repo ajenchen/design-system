@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 152,
-      "hash": "sha256:c178d4a482f4c269962d96c88ec5d266304bac5908aa82b056f916ae39cb5d83",
+      "hash": "sha256:f9bd50fe8391ebf6ab7d59815ac4c76d5bef5ef730b781a0c2cf5b56a173dca3",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1488,7 +1488,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 16,
-      "hash": "sha256:0619f371e872521fb71e576d710bfd4527e5d87d6e5fb29c9b547615520188e1",
+      "hash": "sha256:ab1d881e1f7cfd8770074dbfce790d8317d0724386eb26f3c47ac2cd490ca496",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1606,7 +1606,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:50e85fad4ba6d38e168ce29395d5732c8174ded5fc5dbb3d72992b589833ae37",
+      "hash": "sha256:f99d7ff8b8822646c4a8201153bccf648ae1694c04bc5784fc819bd5aa3c4616",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1894,12 +1894,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0b54d5cf7f7e434258fd4cc1061bb51f0d522f525ab08b30948078385206ef43",
+      "hash": "sha256:99f1fd4ccb74d95998c8d15403e2860949b3dd3573efc85e13280f0b0983062c",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 40755,
+      "size": 40911,
       "type": "file"
     },
     {
@@ -2865,8 +2865,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 868,
-      "hash": "sha256:e2e1e1fea468f95ac6eda3c38ddbbbd1f4c5fbdb43426029e06ebebc05a015b8",
+      "files": 869,
+      "hash": "sha256:28f55aaae4153665ff6c58239951d8bf572e0f2bd2ee002e30a8de649dfc7042",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3336,10 +3336,10 @@
           "targetDigest": "sha256:afd0c1474b10a2b0bf8b641d127eeda96fbe92a382f70712584597b25ea84fe8"
         },
         {
-          "expectedTargetDigest": "sha256:d8ef9c84a17cca145b47b64ad73592f5a72151f7a206edfe13e90d0c7c138b9f",
+          "expectedTargetDigest": "sha256:0c0f253181d31153494be42a9ad4f4bcebe317eec26d7625774d693ab311af09",
           "name": "visual-audit",
-          "sourceDigest": "sha256:941a3a74b048eb2e58a34d8a28c96e29e58132e32d32103b66696614660e41b8",
-          "targetDigest": "sha256:d8ef9c84a17cca145b47b64ad73592f5a72151f7a206edfe13e90d0c7c138b9f"
+          "sourceDigest": "sha256:8cca9686ac30a09412e3f28814eaa7c00150f48748c1674e6e01d5243df457fb",
+          "targetDigest": "sha256:0c0f253181d31153494be42a9ad4f4bcebe317eec26d7625774d693ab311af09"
         }
       ],
       "sourceDirectory": "packages/design-system/ds-canonical/skills",
@@ -3559,10 +3559,10 @@
           "targetDigest": "sha256:87ad995213fef2f91d59ce09c2f729a2685457be1237480127f11331f77d8c1f"
         },
         {
-          "expectedTargetDigest": "sha256:72a839f9323948a1f868cb719b8f0d749d82a4308ea8fca58519ab3bfbaf3f07",
+          "expectedTargetDigest": "sha256:58931563b0682afb48e23ed68f07a580105147c42a60b8f36298a1c8e93d9fa1",
           "name": "visual-audit",
-          "sourceDigest": "sha256:941a3a74b048eb2e58a34d8a28c96e29e58132e32d32103b66696614660e41b8",
-          "targetDigest": "sha256:72a839f9323948a1f868cb719b8f0d749d82a4308ea8fca58519ab3bfbaf3f07"
+          "sourceDigest": "sha256:8cca9686ac30a09412e3f28814eaa7c00150f48748c1674e6e01d5243df457fb",
+          "targetDigest": "sha256:58931563b0682afb48e23ed68f07a580105147c42a60b8f36298a1c8e93d9fa1"
         }
       ],
       "sourceDirectory": "packages/design-system/ds-canonical/skills",

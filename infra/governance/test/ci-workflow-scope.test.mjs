@@ -319,6 +319,8 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       '本機的 test:overlay-footer-gutter 必須仍是兩段都跑(CI 兩格各跑一段)')
     // 選項列前緣對齊標題併在這支閘裡(2026-12-23):全掃 = 上面兩片,對照組 = -breaks 裡的 --break=rows;少了對照組 = 那一格的綠燈沒有證據
     assert.match(pkgScripts['test:overlay-footer-gutter-breaks'], /(?:^|&& )node scripts\/gates\/browser\/overlay-footer-gutter-invariant\.mjs --selftest --break=rows --story=\S+(?: &&|$)/, '-breaks 必須帶列前緣那一格的對照組')
+    // 範例不印錯誤同一個道理(2026-12-25 BL-936)
+    assert.match(pkgScripts['test:overlay-footer-gutter-breaks'], /(?:^|&& )node scripts\/gates\/browser\/overlay-footer-gutter-invariant\.mjs --selftest --break=console --story=\S+(?: &&|$)/, '-breaks 必須帶範例不印錯誤那一格的對照組')
     assert.equal(pkgScripts['test:action-bar-toolbar'], 'npm run test:action-bar-toolbar-scan && npm run test:action-bar-toolbar-selftest-1 && npm run test:action-bar-toolbar-selftest-2',
       '本機的 test:action-bar-toolbar 必須仍是正常量測 + 對照組兩半全跑(CI 三格各跑一段)')
     // 2026-12-06(BL-046,0.1.0-beta.161):verify-browser-tree-navigation(七輪 65–93% / 上限 15,PR #189 47627429168 15.3 分撞上限被取消)同一做法拆兩格,切法照 job 日誌逐支時間戳:
