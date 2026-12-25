@@ -44,6 +44,8 @@ import * as React from 'react'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 import { type ComposableRef, useComposedRefs } from '@/design-system/lib/compose-refs'
 import { firstOpenFocusTarget, tabbableOrder } from '@/design-system/lib/focus-after-trigger'
+import { isKeyboardModalityKey } from '@/design-system/lib/pointer-focus-guard'
+import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
 import { handBackToastFocus, inToastList } from '@/design-system/lib/toast-focus'
 
 /**
@@ -68,8 +70,39 @@ export function isFocusLost(now: Element | null, host: Element | null): boolean 
  * (2026-12-24 實測 Chromium 147:滑鼠從 ⋯ 選單移除一列、把一項移出到上一層,接到焦點的按鈕都畫出框)。
  */
 export function handFocusTo(target: HTMLElement, options?: FocusOptions): void {
+  if (getLastUserInput().kind !== 'pointer') return target.focus(options)
   // focusVisible 還不在本 repo 的 TypeScript DOM 型別裡(HTML 標準已有,見檔頭出處)
-  target.focus({ ...options, ...(getLastUserInput().kind === 'pointer' ? { focusVisible: false } : null) } as FocusOptions)
+  target.focus({ ...options, focusVisible: false } as FocusOptions)
+  showFocusOnNextKey(target)
+}
+
+const FOCUS_EVENTS = ['blur', 'focusout', 'focus', 'focusin'] as const
+
+/**
+ * 明說不畫框而還回去的焦點,之後真的按了鍵要畫(focus-canonical.md「什麼時候畫(真焦點)」;跟用滑鼠直接點它一樣)。
+ * Chromium 147 實測:`focusVisible: false` 聚焦的元素,之後按方向鍵也不再判 `:focus-visible`,已經聚焦時再呼叫 `focus()` 也改不了 ——
+ * 只有離開再回來才會重判。所以按下第一個鍵時在同一刻離開又回來;這一趟對畫面上的東西不是真的離開,四種焦點事件在 window 就攔下,誰都不會收到。
+ * 文字輸入恆判要畫框、離開再回來會打斷輸入法,不做。
+ */
+function showFocusOnNextKey(target: HTMLElement): void {
+  if (target.ownerDocument.activeElement !== target || target.matches(':focus-visible') || isTextEntryElement(target)) return
+  const stop = () => { target.removeEventListener('keydown', onKeyDown, true); target.removeEventListener('blur', stop) }
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (!isKeyboardModalityKey(event)) return
+    stop()
+    if (target.ownerDocument.activeElement !== target) return
+    const view = target.ownerDocument.defaultView
+    const swallow = (e: Event) => e.stopImmediatePropagation()
+    for (const type of FOCUS_EVENTS) view?.addEventListener(type, swallow, true)
+    try {
+      target.blur()
+      target.focus({ preventScroll: true })
+    } finally {
+      for (const type of FOCUS_EVENTS) view?.removeEventListener(type, swallow, true)
+    }
+  }
+  target.addEventListener('keydown', onKeyDown, true)
+  target.addEventListener('blur', stop)
 }
 
 /** 最近一次因為滑鼠而還回去的那一顆,和造成它的是哪一下 */

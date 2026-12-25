@@ -141,6 +141,9 @@
  *                      在外層對話框裡只在那裡面找;跟自己那一層一起消失的(Alert 裡的;對話框裡的按鈕關掉自己、同一下打開下一個)→ 進那一層之前的那一顆;
  *                      連頁面外殼一起換掉 → 不搬,不冒出「跳到主要內容」、側欄開關按得到;只換 `main` → 新內容的第一站
  *   E-menu-footer-enter 多選 SelectMenu 開著、焦點走到底部按鈕(全選、產品的 footer 按鈕)按 Enter → 按到那顆按鈕,不勾 / 不取消反白的那一列
+ *   E-menu-footer-space 單選 SelectMenu 開著、焦點在底部產品放的按鈕上按空白鍵 → 按到那顆按鈕,不選反白的那一項、清單不收(BL-1048)
+ *   F-return-ring-key  用滑鼠關掉對話框、焦點還給開啟者(不畫框)→ 之後按方向鍵畫鍵盤框(單按 Shift 不算);產品的 onFocus / onBlur 沒有多收到一次(BL-1048)
+ *   T-truncated-link   截斷的字裡面是連結:Tab 到連結 → 提示顯示全文;包著輸入框的提示,Tab 進輸入框不冒出來(BL-1048)
  *   F-remove           FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 焦點接到下一顆 ×(不是上傳鈕)
  *   F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(2026-11-29,下游工作區 H15 / H19)產品自組清單
  *                      (ul 三列、列尾 DS Button × 掛 data-collection-remove、列後面一份量寬用的隱形 ×,退路 fallback = 上方「新增成員」輸入框)用公開做法
@@ -381,6 +384,8 @@ import {
   resolveSourceRoot,
 } from '../../lib/ds-source-harness.mjs'
 
+/** T-truncated-link 的那一段字(harness 裡的 LONG_LINK 同一句) */
+const LONG_LINK_TEXT = '二〇二六年第三季供應商對帳明細與差異說明'
 const SELFTEST = process.argv.includes('--selftest')
 const SOURCE_ROOT = resolveSourceRoot()
 /**
@@ -916,15 +921,36 @@ const MUTANTS = [
     what: '程式放焦點時不說是滑鼠造成的(接力的落點、還給開啟者都畫出鍵盤框)',
     file: 'lib/overlay-focus-return.ts',
     // F-bulk-remove 連帶:滑鼠移除後落在輸入框的那一種 —— 瀏覽器對輸入框一律畫鍵盤框,不明說就會畫
-    expectRed: ['F-remove-ring-mouse', 'F-bulk-remove'],
-    apply: (src) => replaceOnce(src, /, \.\.\.\(getLastUserInput\(\)\.kind === 'pointer' \? \{ focusVisible: false \} : null\) \}/, ' }'),
+    expectRed: ['F-remove-ring-mouse', 'F-bulk-remove', 'F-return-ring-key'],
+    apply: (src) => replaceOnce(src, /  if \(getLastUserInput\(\)\.kind !== 'pointer'\) return target\.focus\(options\)\n/, '  if (target) return target.focus(options)\n'),
   },
   {
     id: 'relay-ring-hides-keyboard',
     what: '程式放焦點時一律說不畫框(鍵盤移除後看不到焦點在哪)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-remove-ring-key', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-opener-gone'],
-    apply: (src) => replaceOnce(src, /, \.\.\.\(getLastUserInput\(\)\.kind === 'pointer' \? \{ focusVisible: false \} : null\) \}/, ', focusVisible: false }'),
+    apply: (src) => replaceOnce(src, /  if \(getLastUserInput\(\)\.kind !== 'pointer'\) return target\.focus\(options\)\n/, ''),
+  },
+  {
+    id: 'return-ring-never-back',
+    what: '滑鼠還回去的焦點之後按了鍵也不畫框(BL-1048 修前:`focusVisible: false` 之後瀏覽器不再重判)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-return-ring-key'],
+    apply: (src) => replaceOnce(src, /  showFocusOnNextKey\(target\)\n/, ''),
+  },
+  {
+    id: 'single-menu-space-picks-row',
+    what: '單選清單底部的按鈕上按空白鍵 = 選反白那一項(BL-1048 修前)',
+    file: 'components/SelectMenu/select-menu-keyboard.ts',
+    expectRed: ['E-menu-footer-space'],
+    apply: (src) => replaceOnce(src, /if \(pressed && \(p\.multiple \|\| pressed !== triggerRef\.current\)\) return/, 'if (pressed && p.multiple) return'),
+  },
+  {
+    id: 'truncated-link-no-tip',
+    what: '截斷的字裡的連結拿到鍵盤焦點時不出提示(BL-1048 修前)',
+    file: 'patterns/element-anatomy/truncated-text.tsx',
+    expectRed: ['T-truncated-link'],
+    apply: (src) => replaceOnce(src, / onFocus=\{markFocusWithin\}/, ''),
   },
   {
     id: 'table-relay-plain-focus',
@@ -1982,7 +2008,8 @@ const MUTANTS = [
 const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetBody, SheetFooter } from '@/design-system/components/Sheet/sheet'
 import { Popover, PopoverTrigger, PopoverAnchor, PopoverContent, PopoverHeader, PopoverTitle, PopoverBody } from '@/design-system/components/Popover/popover'
@@ -2400,6 +2427,42 @@ function MenuSelectScene() {
           <DialogBody><label>名稱<input /></label></DialogBody>
         </DialogContent>
       </Dialog>
+    </div>
+  )
+}
+// 單選、底部有產品的按鈕(footer)
+function MenuSelectSingleScene() {
+  const [value, setValue] = React.useState('')
+  const [added, setAdded] = React.useState(0)
+  window.__menuSingle = { value, added }
+  return (
+    <SelectMenu aria-label="倉庫" value={value} onValueChange={setValue} options={[{ value: 'taipei', label: '台北倉' }, { value: 'kaohsiung', label: '高雄倉' }]}
+      footer={<Button variant="tertiary" size="sm" data-menu-add onClick={() => setAdded((n) => n + 1)}>新增倉庫</Button>}>
+      <Button data-menu-trigger>倉庫</Button>
+    </SelectMenu>
+  )
+}
+// 滑鼠打開、滑鼠關掉的對話框;開啟者記自己收到幾次聚焦 / 失焦
+function ReturnRingScene() {
+  const count = (name) => () => { window.__focusSeen.push(name) }
+  window.__focusSeen ??= []
+  return (
+    <Dialog>
+      <DialogTrigger asChild><Button data-ring-opener onFocus={count('focus')} onBlur={count('blur')}>設定</Button></DialogTrigger>
+      <DialogContent id="scene-dialog" height="hug" width={440}>
+        <DialogHeader><DialogTitle>設定</DialogTitle></DialogHeader>
+        <DialogBody><DialogClose asChild><Button data-ring-close>完成</Button></DialogClose></DialogBody>
+      </DialogContent>
+    </Dialog>
+  )
+}
+const LONG_LINK = ${JSON.stringify(LONG_LINK_TEXT)}
+function TruncatedLinkScene() {
+  return (
+    <div>
+      <button data-trunc-before>前</button>
+      <div style={{ width: 120, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}><TruncatedText display="block" className="[overflow:hidden] [white-space:nowrap] [text-overflow:ellipsis]"><a href="#report" data-trunc-link>{LONG_LINK}</a></TruncatedText></div>
+      <Tooltip><TooltipTrigger asChild><div><input data-trunc-input aria-label="備註" /></div></TooltipTrigger><TooltipContent>整個欄位的補充說明</TooltipContent></Tooltip>
     </div>
   )
 }
@@ -3883,6 +3946,9 @@ const SCENES = {
   viewerDescription: () => <ViewerDescriptionScene />,
   viewerZoom: () => <ViewerZoomScene />,
   menuSelect: () => <MenuSelectScene />,
+  menuSelectSingle: () => <MenuSelectSingleScene />,
+  returnRing: () => <ReturnRingScene />,
+  truncatedLink: () => <TruncatedLinkScene />,
   popoverOpensDialog: () => <PopoverOpensDialogScene />,
   popoverNamedByHeading: () => <PopoverOpensDialogScene heading />,
   ...Object.fromEntries(['disabled', 'trigger', 'removed', 'row', 'pair', 'menu', 'boxed', 'vanish', 'alert'].map((how) => ['openerGone-' + how, () => <OpenerGoneScene how={how} />])),
@@ -4957,6 +5023,48 @@ async function runChecks(page, only, claim = () => true) {
   if (footerFocus[0] !== '全選' || footerFocus[1] !== '新增來源') throw new InstrumentError(`Tab 沒有依序走到「全選」「新增來源」:${JSON.stringify(footerFocus)}`)
   check('E-menu-footer-enter', 'contract', '多選 SelectMenu 底部的按鈕按 Enter = 按那顆按鈕:「全選」→ 兩項都勾;「新增來源」→ 對話框打開、勾選不變(修前:沒反應,反白的「團隊會議」被切換)',
     afterSelectAll === 'meetings,tasks' && footerDialog.dialog && footerDialog.value === 'meetings,tasks', { footerFocus, afterSelectAll, ...footerDialog })
+  })
+
+  await part(async () => {
+  // ── E-menu-footer-space ──(反白停在第一列「台北倉」)
+  await scene('menuSelectSingle')
+  await d.click('[data-menu-trigger]')
+  await waitSel('[data-menu-add]', '倉庫選單沒開')
+  await d.focus('[data-menu-add]')
+  await d.press('Space')
+  const single = await page.evaluate(() => ({ ...window.__menuSingle, open: !!document.querySelector('[data-menu-add]'), focus: document.activeElement.textContent }))
+  check('E-menu-footer-space', 'contract', '單選 SelectMenu 底部的按鈕按空白鍵 = 按那顆按鈕:按到一次、值不變、清單留著(修前:選到反白的「台北倉」、收起)',
+    single.added === 1 && single.value === '' && single.open && single.focus === '新增倉庫', single)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-return-ring-key ──
+  await scene('returnRing')
+  await d.click('[data-ring-opener]')
+  await waitSel('[data-ring-close]', '對話框沒開')
+  await d.click('[data-ring-close]')
+  await page.waitForFunction(() => !document.querySelector('#scene-dialog'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('對話框收不掉') })
+  await d.focusStable()
+  const ringOf = () => page.evaluate(() => ({ on: document.activeElement?.hasAttribute('data-ring-opener') ?? false, ring: getComputedStyle(document.activeElement).outlineStyle }))
+  const ring = { back: await ringOf() }
+  await page.evaluate(() => { window.__focusSeen = [] })
+  await d.press('Shift'); ring.shift = await ringOf()
+  await d.press('ArrowRight'); ring.arrow = await ringOf()
+  ring.seen = await page.evaluate(() => window.__focusSeen.join())
+  needs(ring.back.on, '對話框關閉後焦點沒回開啟者(量不到框)', ring)
+  check('F-return-ring-key', 'contract', '滑鼠關掉對話框、焦點還給開啟者 → 不畫框,單按 Shift 也不畫;按方向鍵才畫,焦點留在同一顆、開啟者的 onFocus / onBlur 沒有多收到(修前:按了鍵也一直沒有框)',
+    ring.back.ring === 'none' && ring.shift.ring === 'none' && ring.arrow.on && ring.arrow.ring === 'solid' && ring.seen === '', ring)
+
+  // ── T-truncated-link ──
+  await scene('truncatedLink')
+  await d.focus('[data-trunc-before]')
+  await d.press('Tab')
+  const tip = () => page.evaluate(() => ({ on: document.activeElement?.textContent || document.activeElement?.getAttribute('aria-label'), tip: document.querySelector('[role="tooltip"]')?.textContent ?? null }))
+  const onLink = await tip()
+  await d.press('Tab'); const onInput = await tip()
+  needs(onLink.on === LONG_LINK_TEXT && onInput.on === '備註', 'Tab 沒有依序走到連結與輸入框', { onLink, onInput })
+  check('T-truncated-link', 'contract', '截斷的連結拿到鍵盤焦點 → 提示顯示全文;包著輸入框的提示,Tab 進輸入框不冒出來(修前:連結也不出提示)',
+    onLink.tip === LONG_LINK_TEXT && onInput.tip === null, { onLink, onInput })
   })
 
   await part(async () => {

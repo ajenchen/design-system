@@ -294,10 +294,11 @@ export function useSelectMenuPopupKeys(params: SelectMenuPopupKeysParams) {
     // in the listbox. / Closes the listbox. / Sets visual focus on the combobox.」
     // (https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/combobox/examples/combobox-select-only.html#L177-L186)。
     // 多選 2026-12-22 起也收:W3C 多選清單「Space: changes the selection state of the focused option.」(https://www.w3.org/WAI/ARIA/apg/patterns/listbox/);清單不收起(commit = handleSelect 的多選分支)。
-    // 可打字(焦點在搜尋框)時空白鍵是打字,不動;焦點在面板裡的按鈕(全選)、或載入失敗那一列的「重試」時是按那顆按鈕,不動。cmdk 自己不處理空白鍵,所以不會重複觸發。
+    // 可打字(焦點在搜尋框)時空白鍵是打字,不動;焦點在面板裡的按鈕(全選、`footer` 放的)、或載入失敗那一列的「重試」時是按那顆按鈕,不動 —— 單選、多選一樣(select-menu.spec.md「A11y 預設」Enter / Space 那一條;單選修前選到反白那一項,BL-1048)。單選的觸發欄位自己是按鈕時不算(清單開著,空白鍵照樣選)。cmdk 自己不處理空白鍵,所以不會重複觸發。
     if (e.key === ' ') {
       if (isTextEntryTarget(e.target)) return
-      if (e.target instanceof Element && e.target.closest(p.multiple ? 'button' : RETRY_LINK_SELECTOR)) return
+      const pressed = e.target instanceof Element ? e.target.closest(`button, a[href], ${RETRY_LINK_SELECTOR}`) : null
+      if (pressed && (p.multiple || pressed !== triggerRef.current)) return
       e.preventDefault()
       const value = highlightedOptionValue(content, p.resolveOptionValue)
       // 與 Enter 同一個動作(cmdk Enter → CommandItem onSelect → handleSelect):單選選定 + 收起,焦點由 Radix 還給觸發欄位;多選切換勾選、清單留著
