@@ -11,10 +11,10 @@ import {
   useScrollByPage,
   useRevealSelected,
   useHorizontalOverflowLabels,
-  OverflowFadeScroller,
   ARROW_BUTTON_WIDTH_CSS,
   OverflowScrollArrow,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
+import { OverflowFadeScroller } from '@/design-system/patterns/horizontal-overflow/overflow-fade-scroller'
 import {
   TABS_TRAILING_CONTROL_CLASS,
   TABS_TRAILING_GAP_CLASS,
