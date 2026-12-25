@@ -108,6 +108,7 @@ const numbered = [{ id: 0, count: 3 }, { id: 1, count: 5 }]
 const YearAxis = () => <XAxis dataKey="year" />
 const daily = [{ at: Date.UTC(2026, 1, 1), count: 3 }, { at: Date.UTC(2026, 2, 1), count: 5 }]
 const month = (at: number) => new Date(at).getUTCMonth() + 1 + '月'
+const MonthTick = ({ x, y, payload }: any) => <text x={x} y={y}>{month(payload.value)}</text>
 const DateAxis = () => <XAxis dataKey="at" tickFormatter={month} />
 const tip = (index: number) => <ChartTooltip defaultIndex={index} active isAnimationActive={false} content={<ChartTooltipContent />} />
 const titled = (node: any) => <div style={{ width: 400 }}><ChartContainer config={{ count: { label: '件數' } }}>{node}</ChartContainer></div>
@@ -138,6 +139,8 @@ const CASES: Record<string, () => React.ReactNode> = {
   'chart-title-bar': () => titled(<BarChart data={numbered} layout="vertical"><XAxis type="number" dataKey="count" /><YAxis type="category" /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
   'chart-title-wrapped': () => titled(<BarChart data={yearly}><YearAxis /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
   'chart-title-time': () => titled(<LineChart data={daily}><XAxis dataKey="at" tickFormatter={month} /><Line dataKey="count" isAnimationActive={false} />{tip(1)}</LineChart>),
+  'chart-title-tick-element': () => titled(<LineChart data={daily}><XAxis dataKey="at" tick={<MonthTick />} /><Line dataKey="count" isAnimationActive={false} />{tip(1)}</LineChart>),
+  'chart-title-tick-function': () => titled(<LineChart data={daily}><XAxis dataKey="at" tick={(props: any) => <MonthTick {...props} />} /><Line dataKey="count" isAnimationActive={false} />{tip(1)}</LineChart>),
   'chart-title-time-wrapped': () => titled(<LineChart data={daily}><DateAxis /><Line dataKey="count" isAnimationActive={false} />{tip(1)}</LineChart>),
   'chart-title-hidden': () => titled(<BarChart data={yearly}><XAxis dataKey="year" hide /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
   'chart-default': () => <div style={{ width: 400 }}>{chart}</div>,
@@ -562,6 +565,8 @@ const MEDIA_ROWS = [
   titleRow('chart-title-wrapped', '軸包在產品自己的元件裡:標題照樣是軸的值', '2024'),
   titleRow('chart-title-hidden', '軸藏起來:標題照樣是軸的值', '2024'),
   titleRow('chart-title-time', '時間戳記的軸有 tickFormatter:標題是系列名,不是一串毫秒', '件數'),
+  titleRow('chart-title-tick-element', '同上,字由自訂的 tick 元件畫', '件數'),
+  titleRow('chart-title-tick-function', '同上,tick 寫成函式', '件數'),
   titleRow('chart-title-time-wrapped', '同上,軸包在產品自己的元件裡', '件數'),
   { id: 'chart-default', group: 'chart', show: 'chart-default', control: true, what: '對照:沒包時維持 16:9', run: async ({ page }) => {
     const h = await heights(page); return [Math.abs(h.chart - 225) < 1, `圖 ${h.chart}`]
@@ -749,7 +754,7 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /(\n {10}className,\n {8}\)\}\n {8}\{\.\.\.props\})/, '$1 {...Object.fromEntries(Object.entries({ onKeyDown, onDragEnter, onDragLeave, onDragOver }).filter(([, h]) => h))}') },
   { id: 'chart-title-text-only', group: 'chart', what: '只有文字的 label 才當標題', file: 'components/Chart/chart.tsx', red: ['chart-title-year', 'chart-title-zero', 'chart-title-wrapped', 'chart-title-hidden'],
     apply: (s) => replaceOnce(s, / \|\| isAxisValue\)/, ')') },
-  { id: 'chart-title-any-number', group: 'chart', what: '任何數字 label 都當標題', file: 'components/Chart/chart.tsx', red: ['chart-title-no-axis', 'chart-title-numbered', 'chart-title-bare-axis', 'chart-title-bar', 'chart-title-time', 'chart-title-time-wrapped'],
+  { id: 'chart-title-any-number', group: 'chart', what: '任何數字 label 都當標題', file: 'components/Chart/chart.tsx', red: ['chart-title-no-axis', 'chart-title-numbered', 'chart-title-bare-axis', 'chart-title-bar', 'chart-title-time', 'chart-title-tick-element', 'chart-title-tick-function', 'chart-title-time-wrapped'],
     apply: (s) => replaceOnce(s, / \|\| isAxisValue\)/, " || typeof label === 'number')") },
   { id: 'chart-title-guesses-from-data', group: 'chart', what: '不看圖上有沒有軸,只看那一筆資料裡找不找得到這個值', file: 'components/Chart/chart.tsx', red: ['chart-title-numbered', 'chart-title-bare-axis', 'chart-title-bar'],
     apply: (s) => replaceOnce(replaceOnce(s, /return !!ticks\?\.length &&/, 'return true &&'), /written\.includes\(`-\$\{axis\}`\)/, 'false') },
@@ -761,6 +766,8 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /return !!ticks\?\.length &&/, 'return false &&') },
   { id: 'chart-title-ignores-formatter', group: 'chart', what: '不管軸有沒有 tickFormatter', file: 'components/Chart/chart.tsx', red: ['chart-title-time'],
     apply: (s) => replaceOnce(s, / \|\| node\.props\.tickFormatter/, '') },
+  { id: 'chart-title-ignores-custom-tick', group: 'chart', what: '不管軸的字是不是自訂的 tick 畫的', file: 'components/Chart/chart.tsx', red: ['chart-title-tick-element', 'chart-title-tick-function'],
+    apply: (s) => replaceOnce(s, / \|\| typeof node\.props\.tick === 'function' \|\| React\.isValidElement\(node\.props\.tick\)/, '') },
   { id: 'chart-title-wrapped-any-size', group: 'chart', what: '軸包在產品元件裡時不擋時間戳記', file: 'components/Chart/chart.tsx', red: ['chart-title-time-wrapped'],
     apply: (s) => replaceOnce(s, / && Math\.abs\(label\) < 1e11/, '') },
   { id: 'chart-title-drops-zero', group: 'chart', what: '0 被當成沒有標題', file: 'components/Chart/chart.tsx', red: ['chart-title-zero'],
