@@ -407,7 +407,7 @@ const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes=
 /** 除錯用:`--only=<突變 id>[,<id>…]` 只跑這幾個突變(不檢查覆蓋率 —— 這一趟不算 selftest 通過,結尾會明說) */
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').filter(Boolean) ?? null
 /**
- * `--shard=<k>/<n>`(selftest):只跑 MUTANTS 裡索引 % n === k 的那一片。CI 把對照組拆成 n 片平行跑(ci.yml
+ * `--shard=<k>/<n>`(selftest):只跑第 k 片突變,照要量的列數平均分(下方 shardOf)。CI 把對照組拆成 n 片平行跑(ci.yml
  * verify-browser-escape-focus-control 的 matrix;2026-10-21 加 B-leave / N-esc-tab 之後整趟估 1.3–1.5 倍,單一 job 會貼到 25 分上限):
  * 各片各自驗「每個突變剛好紅它的 expectRed」;覆蓋率改成靜態驗 —— 每一條契約列都必須出現在某個突變的 expectRed(各片都證明了自己的突變
  * 剛好紅 expectRed,所有片合起來 = 動態覆蓋;靜態覆蓋只在第 0 片驗)。
@@ -4282,6 +4282,25 @@ const SAMPLE_ROWS = ['CTRL-clean', 'CTRL-button', 'E-link-edit', 'F-enter-commit
 const FULL = process.argv.includes('--full')
 const neighboursOf = (m) => MUTANTS.filter((o) => o.file === m.file || o.expectRed.some((id) => m.expectRed.includes(id)))
 const rowsFor = (m) => FULL ? null : new Set([...SAMPLE_ROWS, ...neighboursOf(m).flatMap((o) => o.expectRed)])
+/**
+ * 每個突變分到第幾片:大的先放、每次放進目前最輕的那一片。輕重 = 它要量幾列(rowsFor);第 0 片先算進一趟基準,第一個用到某個依賴環境的那片多算一趟乾淨基準。
+ * 為什麼不照索引輪流(2026-12-25 前):改同一支檔的突變要量的列多、又寫在一起,輪流分的結果第 11 片 22.6 分、輕的只有它的六成(run 51783001560,上限 25)。
+ * 只看列數、不存秒數:本機量過 104 段的秒數回頭算(同一算法估舊的第 11 片 21.6 分,跟實測差一分),最長的那片:輪流分 21.6 分、照列數分 17.1 分、照秒數分 16.3 分。
+ */
+const shardOf = (n) => {
+  const whole = new Set([...SAMPLE_ROWS, ...MUTANTS.flatMap((m) => m.expectRed)]).size
+  const weight = (m) => rowsFor(m)?.size ?? whole
+  const shards = Array.from({ length: n }, (_, k) => ({ k, load: k === 0 ? whole : 0, envs: new Set() }))
+  const picked = new Map()
+  for (const m of [...MUTANTS].sort((a, b) => weight(b) - weight(a))) {
+    const loadWith = (shard) => shard.load + weight(m) + (m.env && !shard.envs.has(m.env) ? whole : 0)
+    const lightest = shards.reduce((best, shard) => (loadWith(shard) < loadWith(best) ? shard : best))
+    lightest.load = loadWith(lightest)
+    if (m.env) lightest.envs.add(m.env)
+    picked.set(m, lightest.k)
+  }
+  return picked
+}
 /** `part` 的第一個參數:這一段要真的 DS 樣式(量長相、版面、收起動畫),量完拿掉 */
 const STYLED = { styled: true }
 
@@ -7246,8 +7265,11 @@ try {
     const withBaseline = !SHARD || SHARD.k === 0
     if (!withBaseline) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟量它與鄰居突變該紅的列加固定抽樣列,紅的列必須剛好等於 expectRed`)
     const covered = new Set()
+    const picked = SHARD && shardOf(SHARD.n)
     const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : MUTANTS)
-      .filter((m) => !SHARD || MUTANTS.indexOf(m) % SHARD.n === SHARD.k)
+      .filter((m) => !picked || picked.get(m) === SHARD.k)
+      // 要量的列多的先跑,免得最長的那一個留到最後、其他 lane 空等
+      .sort((a, b) => (rowsFor(b)?.size ?? 0) - (rowsFor(a)?.size ?? 0))
     if (!RUN.length) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
     if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
     // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)
