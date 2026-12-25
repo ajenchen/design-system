@@ -1084,6 +1084,11 @@ function measureNaturalWidth(els: HTMLElement[], host: HTMLElement, cap: number)
 const SYSTEM_COL_IDS = new Set([SELECT_COL_ID, '__drag__', '__actions__'])
 const isSystemColumn = (colId: string) => SYSTEM_COL_IDS.has(colId)
 
+/** 看得見的欄,照畫面由左到右:左凍結 → 中間 → 右凍結。要「第幾欄」「旁邊那一欄」一律讀這一份:`getVisibleLeafColumns()` 只照欄序,
+ *  凍結的欄在欄序裡夾在中間時跟畫面不同(方向鍵會跳過幾欄、播報念錯第幾項)。 */
+const columnsOnScreen = <C,>(table: Record<`get${'Start' | 'Center' | 'End'}VisibleLeafColumns`, () => C[]>): C[] =>
+  [...table.getStartVisibleLeafColumns(), ...table.getCenterVisibleLeafColumns(), ...table.getEndVisibleLeafColumns()]
+
 /** 欄位內容的水平對齊:`meta.align` 優先,否則照欄型預設(`column-types.ts` `columnTypeDefaults`)。
  *  表身的格子與骨架的色條(`unmountedSkeletonStyle`)讀這同一份,骨架才會跟資料到了之後的內容同一側(BL-723 規格核對 N1)。 */
 const resolveColumnAlign = (meta: unknown): 'left' | 'right' | 'center' | undefined => {
@@ -4420,7 +4425,7 @@ function DataTableInner<TData extends RowData>(
     const a = parseCell(rangeAnchor)
     const f = parseCell(rangeFocus)
     const allRows = table.getRowModel().rows.map((r) => r.id)
-    const allCols = table.getVisibleLeafColumns().map((c) => c.id).filter((id) => id !== SELECT_COL_ID)
+    const allCols = columnsOnScreen(table).map((c) => c.id).filter((id) => id !== SELECT_COL_ID)
     const aRowIdx = allRows.indexOf(a.rowId)
     const fRowIdx = allRows.indexOf(f.rowId)
     const aColIdx = allCols.indexOf(a.colId)
@@ -5860,7 +5865,7 @@ function DataTableInner<TData extends RowData>(
       if (spreadsheetMode && !targetIsEmbeddedControl && selectedCellId == null && editingCellId == null
         && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
         const allRows = table.getRowModel().rows.map((r) => r.id)
-        const allCols = table.getVisibleLeafColumns().map((c) => c.id).filter((id) => id !== SELECT_COL_ID)
+        const allCols = columnsOnScreen(table).map((c) => c.id).filter((id) => id !== SELECT_COL_ID)
         if (allRows.length > 0 && allCols.length > 0) {
           e.preventDefault()
           const firstCellId = `${allRows[0]}:${allCols[0]}`
@@ -5894,7 +5899,7 @@ function DataTableInner<TData extends RowData>(
         const curRowId = selectedCellId.slice(0, lastColon)
         const curColId = selectedCellId.slice(lastColon + 1)
         const allRows = table.getRowModel().rows.map((r) => r.id)
-        const allCols = table.getVisibleLeafColumns().map((c) => c.id).filter((id) => id !== SELECT_COL_ID)
+        const allCols = columnsOnScreen(table).map((c) => c.id).filter((id) => id !== SELECT_COL_ID)
         const curRowIdx = allRows.indexOf(curRowId)
         const curColIdx = allCols.indexOf(curColId)
         if (curRowIdx < 0 || curColIdx < 0) return
@@ -7489,7 +7494,7 @@ function DataTableInner<TData extends RowData>(
         if (!e.currentTarget.matches(':focus-visible')) return
         const first = e.currentTarget.querySelector<HTMLElement>('[data-cell-id]')
         const id = first?.dataset.cellId
-        if (id) setSelectedCellId(id)
+        if (id) { setSelectedCellId(id); setRangeAnchor(id) }
       } : enabled ? (e) => { pointerFocusGuard.onFocus(e); yieldRootToScrollStop(e) } : undefined}
       // 焦點離開格線區(到表頭控件、表外、或瀏覽器視窗失焦)→ 格游標框收起;在格線區內換位置由下一個 onFocus 決定。
       onBlur={spreadsheetMode ? (e) => {
@@ -7817,7 +7822,7 @@ function DataTableInner<TData extends RowData>(
             e.stopPropagation()
             const direction: 'next' | 'prev' = e.shiftKey ? 'prev' : 'next'
             const allRows = table.getRowModel().rows.map((r) => r.id)
-            const allCols = table.getVisibleLeafColumns().map((c) => c.id).filter((id) => id !== SELECT_COL_ID)
+            const allCols = columnsOnScreen(table).map((c) => c.id).filter((id) => id !== SELECT_COL_ID)
             const curRowIdx = allRows.indexOf(rowId)
             const curColIdx = allCols.indexOf(colId)
             if (curRowIdx < 0 || curColIdx < 0) return
@@ -8224,10 +8229,9 @@ function DataTableInner<TData extends RowData>(
   // **v14.10 fix**:之前用 columnsWithSelection 的 declaration order,user 控的 columnOrder
   // state(tableOptions.state.columnOrder)被忽略 → side('before'/'after')算錯 → drop 落
   // 在錯誤位置(user 報:Stock 移不到 Category/Price 之間(轉述)root cause)。
-  // 順序 = 畫面上由左到右:左凍結 → 中間 → 右凍結,三區各自取。`table.getVisibleLeafColumns()` 只照 columnOrder、不把凍結欄移到兩端,
-  // 凍結的欄夾在欄序中間時,「前一個已經整欄拖過的那一欄」會算到凍結欄 —— 欄只在自己那一區換位(ds-canonical/references/drag-canonical.md「欄的落點」)。
+  // 順序照畫面(columnsOnScreen):照欄序時,「前一個已經整欄拖過的那一欄」會算到夾在中間的凍結欄 —— 欄只在自己那一區換位(ds-canonical/references/drag-canonical.md「欄的落點」)。
   const reorderableColumnIds = React.useMemo(() => {
-    return [...table.getStartVisibleLeafColumns(), ...table.getCenterVisibleLeafColumns(), ...table.getEndVisibleLeafColumns()]
+    return columnsOnScreen(table)
       .map(c => c.id)
       .filter(id => id && !isSystemColumn(id))
       .filter(id => {
@@ -8252,7 +8256,7 @@ function DataTableInner<TData extends RowData>(
   const describeDragItem = React.useCallback((item: DragItemRef): DragItemInfo & { count: number } => {
     const id = String(item.id)
     if (item.data?.current?.type === 'column') {
-      const ids = table.getVisibleLeafColumns().map((c) => c.id).filter((colId) => !isSystemColumn(colId))
+      const ids = columnsOnScreen(table).map((c) => c.id).filter((colId) => !isSystemColumn(colId))
       const column = table.getColumn(id)
       const index = ids.indexOf(id)
       return { name: column ? resolveColumnName(column.columnDef.header, column.columnDef.meta, '') || undefined : undefined, position: index >= 0 ? index + 1 : undefined, count: ids.length }
