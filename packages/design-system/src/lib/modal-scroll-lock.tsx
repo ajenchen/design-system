@@ -177,7 +177,7 @@ function useKeptOverscroll(active: boolean, keep: () => Element[]) {
       release()
       window.removeEventListener("resize", arm)
     }
-  }, [active])
+  }, [active, keep])
 }
 
 /** 並存對話框的捲動鎖,包在本體外面、不多一層 DOM。`shards` 只有走 RemoveScroll 時用得到(鎖外、但准捲的常駐區)。 */
