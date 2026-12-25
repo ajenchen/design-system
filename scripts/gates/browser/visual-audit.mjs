@@ -108,7 +108,7 @@ import {
   readGeometryInPage,
   storybookGlobalsQuery,
 } from '../../lib/visual-audit-geometry.mjs'
-import { CATEGORY_HUES, describeTextContrast, judgeTextContrast, readTextContrastInPage } from '../../lib/visual-audit-contrast.mjs'
+import { CATEGORY_HUES, describeTextContrast, judgeTextContrast, KNOWN_CONTRAST_PATH, readTextContrastInPage } from '../../lib/visual-audit-contrast.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { EXAMPLE_BLOCKS_FILE, EXAMPLE_BLOCKS_KIND } from '../../lib/caption-only-change.mjs'
 import { EXAMPLE_ROOTS_PROBE, docLayoutChunkPaths } from '../../lib/example-roots-probe.mjs'
@@ -256,8 +256,9 @@ async function waitForStorybook(url, maxWaitMs = 120_000) {
 }
 
 // ── Contrast scan:讀值與判定都住 lib/visual-audit-contrast.mjs ────────────────
-async function scanContrast(page) {
-  return judgeTextContrast(await page.evaluate(readTextContrastInPage, { categoryHues: CATEGORY_HUES }))
+const KNOWN_CONTRAST = JSON.parse(readFileSync(join(PROJECT_ROOT, KNOWN_CONTRAST_PATH), 'utf8')).rows
+async function scanContrast(page, story) {
+  return judgeTextContrast(await page.evaluate(readTextContrastInPage, { categoryHues: CATEGORY_HUES }), { known: KNOWN_CONTRAST, story })
 }
 
 // ── Geometry assertions ──────────────────────────────────────────────────────
@@ -554,7 +555,7 @@ async function auditScenario(browser, scenario, opts = {}) {
     // 重拍基準圖時同樣記一份,綁這張圖的位元組(寫進 example-blocks.json,不進 report.json)
     if (UPDATE_BASELINE) exampleBlocks.set(scenario.file, { pngSha256: createHash('sha256').update(readFileSync(screenshotPath)).digest('hex'), ...(await readExampleRoots(page, { chunks: layoutChunks() })) })
 
-    const contrast = await scanContrast(page)
+    const contrast = await scanContrast(page, scenario.id ?? null)
     // 矩陣模式:寫死期望值的斷言只在它寫給的那一格驗(lib/visual-audit-geometry.mjs assertionsForMatrixCell);其他格略過的寫進 report
     const cellAssertions = assertionsForMatrixCell(scenario, opts.matrixCell)
     const geometry = await runGeometryAssertions(page, cellAssertions.applied)

@@ -38,7 +38,7 @@ import {
   readGeometryInPage,
   storybookGlobalsQuery,
 } from '../../../lib/visual-audit-geometry.mjs'
-import { CATEGORY_HUES, describeTextContrast, judgeTextContrast, readTextContrastInPage } from '../../../lib/visual-audit-contrast.mjs'
+import { CATEGORY_HUES, describeTextContrast, judgeTextContrast, KNOWN_CONTRAST_PATH, readTextContrastInPage } from '../../../lib/visual-audit-contrast.mjs'
 import { maskComments } from '../../../lib/source-comments.mjs'
 
 let checks = 0
@@ -252,10 +252,12 @@ try {
   // 文字對比(2026-12-25 K169):修前只認 rgb() 字串,oklch 的字跳過卻算進量過的字數
   await page.setContent(`
     <style>
-      :root { --color-green-1: oklch(0.97 0.03 150); --color-green-7: oklch(0.6 0.13 150); --color-green-6: oklch(0.62 0.17 150); --fg-disabled: oklch(0 0 0 / 0.25); --on-emphasis: #fff; --on-emphasis-dark: oklch(0 0 0 / 0.85) }
+      :root { --color-green-1: oklch(0.97 0.03 150); --color-green-7: oklch(0.6 0.13 150); --color-green-6: oklch(0.62 0.17 150); --color-blue-6: oklch(0.54 0.22 258); --fg-disabled: oklch(0 0 0 / 0.25); --on-emphasis: #fff; --on-emphasis-dark: oklch(0 0 0 / 0.85) }
       p { margin: 0; font-size: 14px }
     </style>
     <p id="weak" style="color: oklch(0.75 0 0)">不足的字</p>
+    <p id="large" style="color: oklch(0.65 0 0); font-size: 20px">20px 不算大字</p>
+    <p id="huge" style="color: oklch(0.65 0 0); font-size: 24px">24px 是大字</p>
     <p id="fine" style="color: oklch(0.3 0 0)">夠的字</p>
     <p id="muted" style="color: oklch(0 0 0 / 0.45)">淡灰字</p>
     <p id="subtle" style="color: var(--color-green-7); background: var(--color-green-1)">淡綠底的綠字</p>
@@ -263,6 +265,7 @@ try {
     <p id="solid-low" style="color: oklch(0.8 0.1 150); background: var(--color-green-6)">綠底上比白字還淡的字</p>
     <p id="disabled" style="color: var(--fg-disabled)">停用色的字</p>
     <div data-theme="dark" style="--color-green-6: oklch(0.7 0.23 142)"><p id="island" style="color: var(--on-emphasis); background: var(--color-green-6)">另一個主題的綠底白字</p></div>
+    <div style="background: var(--color-blue-6)"><p id="banner" data-theme="dark" style="--color-blue-6: oklch(0.63 0.22 258); color: oklch(1 0 0 / 0.85)">底在外層主題、字在深色那一塊</p></div>
     <p id="reader" style="position: absolute; width: 1px; height: 1px; overflow: hidden; color: #fff">只給讀屏的字</p>
     <p id="layered" style="color: oklch(0.3 0 0); background: oklch(0 0 0 / 0.7)">疊了半透明深底的深字</p>
     <p id="gradient" style="color: oklch(0.75 0 0); background: linear-gradient(red, blue)">漸層上的字</p>
@@ -273,15 +276,22 @@ try {
     <p id="deco" aria-hidden="true" style="color: rgb(200, 200, 200)">裝飾的字</p>`)
   const text = judgeTextContrast(await page.evaluate(readTextContrastInPage, { categoryHues: CATEGORY_HUES }))
   const names = (list) => list.map((item) => item.selector.split('#')[1]).join()
-  ok(text.sampled === 13 && text.measured === 11 && Object.values(text.unmeasured).reduce((sum, nodes) => sum + nodes, 0) === 2, `看到 13 個字(標了停用、裝飾、只給讀屏的不算)、量了 ${text.measured} 個、沒量 2 個`)
+  ok(text.sampled === 16 && text.measured === 14 && Object.values(text.unmeasured).reduce((sum, nodes) => sum + nodes, 0) === 2, `看到 16 個字(標了停用、裝飾、只給讀屏的不算)、量了 ${text.measured} 個、沒量 2 個`)
   ok(text.unmeasured['底是漸層或圖'] === 1 && text.unmeasured['整塊半透明(opacity)'] === 1, `沒量到的寫得出原因(${JSON.stringify(text.unmeasured)})`)
-  ok(names(text.insufficient) === 'weak,solid-low,layered,see-through', `oklch 不足、實心底上比白配綠還淡、疊在半透明底上才不足、半透明的字 → 都列出(${names(text.insufficient)})`)
+  ok(names(text.insufficient) === 'weak,large,solid-low,disabled,layered,see-through', `oklch 不足、20px 的字照 4.5 判、實心底上比白配綠還淡、停用色卻沒標停用、疊在半透明底上才不足、半透明的字 → 都列出(${names(text.insufficient)})`)
   ok(names(text.violations) === 'rgb', `修前就會紅的那一種(兩邊都是 rgb)照舊紅,新量到的不進 violations(${names(text.violations)})`)
-  ok(text.settled['淺色的淡灰字'] === 1 && text.settled['類別色淡底上的第 7 階字'] === 1 && text.settled['類別色實心底上的前景'] === 2 && text.settled['停用色的字'] === 1, `規格已定案的四種都認得(實心底那種含頁面裡另一個主題的一塊)、不列(${JSON.stringify(text.settled)})`)
+  ok(text.settled['淺色的淡灰字'] === 1 && text.settled['類別色淡底上的第 7 階字'] === 1 && text.settled['類別色實心底上的前景'] === 3, `規格已定案的三種都認得(實心底那種含頁面裡另一個主題的一塊)、不列(${JSON.stringify(text.settled)})`)
   const weak = text.insufficient[0]
   ok(weak.fg === '#aeaeae' && weak.bg === '#ffffff' && weak.ratio === 2.22, `讀到的就是畫面上的顏色(${weak.fg} / ${weak.bg} = ${weak.ratio})`)
+  // 已知清單:同一種字色 / 底色才認;寫了 stories 就只認那幾則;真的清單每一列都要有理由
+  const samples = await page.evaluate(readTextContrastInPage, { categoryHues: CATEGORY_HUES })
+  const row = { fg: weak.fg, bg: weak.bg, why: '對照' }
+  const listed = (known, story) => judgeTextContrast(samples, { known, story }).insufficient.map((item) => item.fg).includes(weak.fg)
+  ok(!listed([row], '甲') && listed([{ ...row, bg: '#000000' }], '甲') && !listed([{ ...row, stories: ['甲'] }], '甲') && listed([{ ...row, stories: ['甲'] }], '乙'), '登記過的不再列;底色不同、不是登記的那一則 → 照列')
+  const knownRows = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../..', KNOWN_CONTRAST_PATH), 'utf8')).rows
+  ok(knownRows.length > 0 && knownRows.every((item) => /^#[0-9a-f]{6}$/.test(item.fg) && /^#[0-9a-f]{6}$/.test(item.bg) && item.why?.length >= 12 && (!item.stories || item.stories.length > 0)) && new Set(knownRows.map((item) => `${item.fg}/${item.bg}`)).size === knownRows.length, `已知清單 ${knownRows.length} 列都有顏色與理由、沒有重複`)
   const lines = describeTextContrast([{ name: '甲', contrast: text }, { name: '乙', contrast: text }])
-  ok(/看到 26 個字,量了 22 個、沒量 4 個/.test(lines[0]) && lines.some((line) => /#aeaeae \/ #ffffff {2}對比 2\.22\(要 4\.5\)× 2,例:甲「不足的字」/.test(line)), '整趟合計印得出量了幾個、沒量幾個與不足的清單')
+  ok(/看到 32 個字,量了 28 個、沒量 4 個/.test(lines[0]) && lines.some((line) => /#aeaeae \/ #ffffff {2}對比 2\.22\(要 4\.5\)× 2,例:甲「不足的字」/.test(line)), '整趟合計印得出量了幾個、沒量幾個與不足的清單')
 } finally {
   await browser.close()
 }

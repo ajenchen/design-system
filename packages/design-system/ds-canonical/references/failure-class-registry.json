@@ -5043,6 +5043,14 @@
     "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
+  "scripts/data/visual-contrast-known.json#rows": {
+   "kind": "shrink-only",
+   "why": "文字對比不足、看過而照規格維持的字色 / 底色(visual-audit.mjs 讀);規格改色或改底才清得掉",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
+   }
+  },
   "scripts/gates/static/code-quality-audit.mjs#FILE_SIZE_FROZEN": {
    "kind": "shrink-only",
    "why": "超過檔案行數上限的三支元件檔(BL-279 把 scope=all 搬進 PR CI 時記下;「名單只准縮」),拆檔才清得掉",
@@ -5430,6 +5438,12 @@
   },
   "scripts/lib/implements-trace.mjs": {
    "why": "提到 ruleCoveragePending 這份名單(scripts/data/gate-reachability-baseline.json,已宣告),自己不住名單"
+  },
+  "scripts/lib/visual-audit-contrast.mjs": {
+   "why": "讀已登記的不足對比清單;名單住 scripts/data/visual-contrast-known.json",
+   "lists": [
+    "scripts/data/visual-contrast-known.json#rows"
+   ]
   },
   "scripts/lib/workflow-invocation-surface.mjs": {
    "why": "提到可達性棘輪(scripts/data/gate-reachability-baseline.json,已宣告),自己不住名單"
