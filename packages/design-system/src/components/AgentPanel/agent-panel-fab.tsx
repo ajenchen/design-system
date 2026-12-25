@@ -66,12 +66,13 @@ const RING_GRADIENT = `conic-gradient(from 220deg, ${AGENT_BRAND.blue}, ${AGENT_
 const zClassesOf = (className?: string) => className?.split(/\s+/).filter((c) => /(?:^|:)!?-?z-[^:\s]+$/.test(c)).join(' ')
 
 /**
- * 產品寫在按鈕 `style` 上、管「整顆看不看得到、長什麼樣」的那幾種 → `AgentFabDock` 看得見的那塊也要跟:它畫在按鈕底下、不是按鈕的子元素,
- * 只給按鈕的話鈕藏不掉、也調不淡(`hidden` 同理)。尺寸、底色、間距不跟:那塊的框、底色自己有。
+ * `AgentFabDock` 產品給的 `style` 整份落在外框上(看得見的那塊與按鈕都在裡面,所以一起藏、一起移、一起淡);只有下面這幾種是按鈕自己的事:
+ * 接不接指標、焦點框(外框不重畫)、點得到的形狀。不能反過來列「哪些要給看得見的那塊」:一個一個加會一直漏(margin、position、padding、mask…)。
  */
-const FACE_STYLE_KEYS = ['display', 'visibility', 'opacity', 'filter', 'transform', 'scale', 'rotate', 'translate', 'transformOrigin', 'clipPath', 'transition', 'animation'] as const satisfies readonly (keyof React.CSSProperties)[]
-const faceStyleOf = (style?: React.CSSProperties): React.CSSProperties | undefined =>
-  style && Object.fromEntries(FACE_STYLE_KEYS.filter((key) => style[key] !== undefined).map((key) => [key, style[key]]))
+const BUTTON_STYLE_KEYS = ['pointerEvents', 'touchAction', 'outline', 'outlineColor', 'outlineStyle', 'outlineWidth', 'outlineOffset', 'borderRadius', 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'] as const satisfies readonly (keyof React.CSSProperties)[]
+const isButtonStyle = (key: string) => (BUTTON_STYLE_KEYS as readonly string[]).includes(key)
+const styleWhere = (style: React.CSSProperties | undefined, keep: (key: string) => boolean): React.CSSProperties =>
+  Object.fromEntries(Object.entries(style ?? {}).filter(([key]) => keep(key)))
 
 export interface AgentFabProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'disabled'> { // 不停用:沒有停用的樣子(agent-panel-fab.spec.md「不停用」)
@@ -710,12 +711,23 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
           // 靜止位置全由 CSS 對舞台錨定(right / clamp),量到舞台尺寸之前就已正確;`ready` 只管要不要開過渡。
           style={posStyle}
         >
+          {/* 外框:產品的 style 與 hidden 落在這裡,尺寸也由它給;看得見的那塊與按鈕都在裡面。`isolate`:那塊的 -z-1 只沉到外框的底色上面。
+              看得見的那塊排在內容裡(產品給 padding / border 時跟著縮,同 0.1.0-beta.167),按鈕鋪滿外框。 */}
+          <span
+            hidden={buttonProps.hidden}
+            className={cn(
+              'isolate relative inline-flex items-center justify-center',
+              spec.radius,
+              'transition-[width,height,transform] duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)] motion-reduce:transition-none',
+            )}
+            style={{ ...styleWhere(buttonProps.style, (key) => !key.startsWith('outline')), width: spec.px, height: spec.px }}
+          >
           {/* 看得見的整塊(環、標誌、陰影):自己一層、不接指標,畫在透明的按鈕底下(BL-949)。陰影往外暈一大圈,跟接指標的東西同一層時,
               滑鼠停在鈕旁邊開始捲要等主執行緒(elevation.spec.md「陰影自己一層」)。
               **自己一層的是不放大的外框,放大的是裡面那個**:反過來(自己一層的放在會放大的元素裡)整顆鈕滑過會糊。
               也不只把陰影拆出來:圓的邊貼到圖層邊,會差幾階。
               漸層環 = 自己的 2px padding,內層只負責面色。大小跟著外框(= 按鈕),圓角在兩態間過渡 150ms;放大與陰影升級跟按鈕同一組值、同一刻。 */}
-          <span aria-hidden hidden={buttonProps.hidden} className="pointer-events-none absolute inset-0 -z-1 will-change-[opacity] transition-[transform] duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)] motion-reduce:transition-none" style={faceStyleOf(buttonProps.style)}>
+          <span aria-hidden className="pointer-events-none -z-1 h-full w-full will-change-[opacity]">
             <span
               data-agent-fab-face=""
               className={cn(
@@ -731,12 +743,6 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
               </span>
             </span>
           </span>
-          {/* 招喚態光圈:與獨立 AgentFab 同一顆元件;貼邊態省略(半圓貼邊,波會被切一半)。 */}
-          {logoState === 'attract' && !reduced && spec.glow && (
-            <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <FabGlow />
-            </span>
-          )}
           {/* 右鍵選單只由右鍵 / 長按 / Shift+F10 / 選單鍵開(左鍵 = 開面板);ContextMenuTrigger 包在下面的按鈕上 */}
           <ContextMenu onOpenChange={setMenuOpen}>
           <ContextMenuContent id={menuId}>
@@ -781,9 +787,9 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
                   // (2026-09-03 曾記錄「貼邊態 dy=±12 時最左 1–3px 點不到」並歸因於圓角命中 ——
                   //  複核幾何後那是誤判:D 形在 dy=±12 的高度上,左緣本來就在 x≈6.8 而不是 x=0,
                   //  那幾個點原本就在**視覺之外**,不該算死區。)
-                  'pointer-events-auto inline-flex touch-none cursor-[inherit] items-center justify-center border-none bg-transparent p-0',
+                  'pointer-events-auto absolute inset-0 h-full w-full touch-none cursor-[inherit] border-none bg-transparent p-0',
                   spec.radius,
-                  'transition-[width,height,transform] duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)] motion-reduce:transition-none',
+                  'transition-[transform] duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)] motion-reduce:transition-none',
                   // 懸停微放大掛在**按鈕**上:命中盒與可視形狀一起放大,兩者永遠同步
                   // (看得見的那塊畫在按鈕底下,`group-hover/dock` 同一刻放大同一個值)。值與獨立 AgentFab 同一組。
                   !dragging && 'hover:scale-[1.04] motion-reduce:hover:scale-100',
@@ -794,12 +800,8 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
                   // (原本 ring-offset-2 的間隙寫死白色,深色主題會露一圈白)。
                 )}
                 {...buttonProps}
-                // **尺寸寫在 spread 之後**:可視形狀改成 `h-full w-full` 之後,寬高的唯一住所就是這裡;
-                // 若排在 `{...buttonProps}` 之前,consumer 傳一個 `style` 就會整個蓋掉 width/height,
-                // 按鈕塌成 0×0、內層 100% of 0 也是 0 → 整顆鈕消失(2026-09-04 稽核抓到)。
-                // consumer 的其他 style 屬性照樣保留,只有尺寸由本元件擁有。
-                // 底色不給按鈕:按鈕畫在看得見的那塊上面,有底色會整塊蓋掉。
-                style={{ ...buttonProps.style, background: 'none', width: spec.px, height: spec.px }}
+                // 產品的 style 在外框上;這裡只收按鈕自己的那幾種(BUTTON_STYLE_KEYS)。尺寸由外框給:產品傳 `style` 也蓋不掉(2026-09-04 稽核:蓋掉的話整顆塌成 0×0)。
+                style={styleWhere(buttonProps.style, isButtonStyle)}
                 ref={buttonRef}
                 aria-label={buttonLabel}
                 aria-haspopup="menu"
@@ -817,6 +819,13 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
             <TooltipContent side={spec.tooltipSide}>{isDock ? text.tooltipDock : text.tooltip}</TooltipContent>
           </Tooltip>
           </ContextMenu>
+          </span>
+          {/* 招喚態光圈:與獨立 AgentFab 同一顆元件;貼邊態省略(半圓貼邊,波會被切一半)。 */}
+          {logoState === 'attract' && !reduced && spec.glow && (
+            <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <FabGlow />
+            </span>
+          )}
         </div>
       </div>
     )

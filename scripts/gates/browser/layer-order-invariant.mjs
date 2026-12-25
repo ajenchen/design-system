@@ -33,7 +33,7 @@
  *          G 主內容區裡的全螢幕層(原始碼段,不需要 storybook;2026-12-24):層直接放 `<main>` 或放在主內容區的 ScrollArea 裡,
  *            沒聚焦與焦點停在捲動區時都蓋住右側面板與 AI 入口鈕;ScrollArea 的捲軸與焦點框圖層在 z 1 的黏頂列上面;ScrollArea 捲到外層頁面 z 2 的黏頂頁首底下時,框圖層不畫到頁首上。
  *          H 產品自己加的 class(原始碼段;2026-12-25):名片、提示、決策卡加 `relative` 時陰影還在、框外跟沒加的逐像素一樣;決策卡的 `max-h-*` 有作用;
- *            AI 入口鈕的 `hidden` 與藏起來、調濾鏡的 `style` 整顆有作用,`z-50` 與產品自己 CSS 的 z-index 都壓得過 z 30 的東西。
+ *            AI 入口鈕的 `hidden` 與 `style`(藏起來、濾鏡、位置、間距、縮放)整顆有作用、看得到的地方點得到,`z-50` 與產品自己 CSS 的 z-index 都壓得過 z 30 的東西。
  *   紅: 任一條不符 → exit 1。`--selftest` 每個對照組都必須紅在它該紅的地方,少一個 = 量具沒在量它宣稱的東西 → exit 1:
  *       S:在原始碼注入未登記的值 / 在未登記的檔用已登記的值 / 拿掉一個成員 / 把 Toast 的值改到 Tooltip 之上 / 局部列塞 35 / 程式不再用某個登記值 /
  *         拖曳影像壓到 Tooltip 之下;同一個未登記值換六種非 utility 寫法注入(JSX 屬性、setProperty、cssText、樣板 CSS、簡寫、style['z-index'])、
@@ -421,7 +421,8 @@ const Ask = ({ own }: any) => <div style={{ height: 600, width: 400 }}><AgentPan
   <div className="relative"><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} /><AgentDecisionCard data-apart="" className={own} onSubmit={() => {}} onCancel={() => {}}
     questions={[{ id: 'when', label: '什麼時候公布?', type: 'single', options: ['今天下午', '明天早上', '下週一'].map((label, i) => ({ value: 'o' + i, label, description: '寄給全公司' })) }] as any} /></div></AgentPanel></div>
 const Fab = ({ over, ...own }: any) => <div data-stage="" className="relative bg-surface" style={{ width: 400, height: 300 }}><AgentFabDock aria-label="開啟智慧代理" {...own} />{over && <div style={{ position: 'absolute', inset: 0, zIndex: 30 }} />}</div>
-const FABS: Record<string, any> = { plain: {}, 'opacity-0': { style: { opacity: 0 } }, invisible: { style: { visibility: 'hidden' } }, 'display-none': { style: { display: 'none' } }, hidden: { hidden: true }, gray: { style: { filter: 'grayscale(1)' } } }
+const FABS: Record<string, any> = { plain: {}, 'opacity-0': { style: { opacity: 0 } }, invisible: { style: { visibility: 'hidden' } }, 'display-none': { style: { display: 'none' } }, hidden: { hidden: true }, gray: { style: { filter: 'grayscale(1)' } },
+  margin: { style: { margin: 20 } }, position: { style: { position: 'relative', left: -30 } }, move: { style: { transform: 'translateX(-40px)' } }, zoom: { style: { zoom: 1.5 } }, padding: { style: { padding: 8 } } }
 const CASES: Record<string, () => React.ReactNode> = {
   ...Object.fromEntries(Object.entries(FABS).map(([id, own]) => ['fab-' + id, () => <Fab {...own} />])),
   'fab-z-class': () => <Fab over className="z-50" />, 'fab-z-css': () => <><style>{'.product-fab { z-index: 50 }'}</style><Fab over className="product-fab" /></>,
@@ -545,6 +546,18 @@ const FAB_ROWS = [
     if (plain.color < 100) throw new InstrumentError(`沒加的入口鈕沒有彩色(${plain.color} 個像素)`)
     return [own.color === 0 && own.ink > 300, `彩色像素 ${own.color}(沒加的 ${plain.color}),有東西的 ${own.ink}`]
   } },
+  // 看得見的那塊與按鈕一起動:兩個框同一處(padding 是那塊往內縮),看得到的地方點得到
+  ...[['margin', 'margin', 40, 0], ['position', 'position 與 left', 40, 0], ['move', 'transform', 40, 0], ['zoom', 'zoom', 60, 0], ['padding', 'padding', 40, 8]].map(([id, name, size, inset]) => ({
+    id: `H-fab-${id}`, group: 'own', show: `fab-${id}`, what: `AI 入口鈕給 style ${name}:看得見的那塊跟按鈕一起動,點得到`, run: async ({ page, d }) => {
+      await d.settle()
+      const m = await page.evaluate(() => {
+        const box = (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height] }
+        const b = document.querySelector('[data-stage] button'), f = document.querySelector('[data-agent-fab-face]'), [x, y, w, h] = box(f)
+        return { button: box(b), face: [x, y, w, h], hit: b.contains(document.elementFromPoint(x + w / 2, y + h / 2)) }
+      })
+      const want = [m.button[0] + inset, m.button[1] + inset, size - 2 * inset, size - 2 * inset]
+      return [m.hit && Math.abs(m.button[2] - size) < 0.6 && want.every((v, i) => Math.abs(v - m.face[i]) < 0.6), JSON.stringify(m)]
+    } })),
   ...[['z-class', 'z-50'], ['z-css', '產品自己 CSS 的 z-index: 50']].map(([id, name]) => ({
     id: `H-fab-${id}`, group: 'own', show: `fab-${id}`, what: `AI 入口鈕給 ${name}:在 z 30 的東西上面`, run: async ({ page, d }) => {
       await d.settle()
@@ -554,8 +567,8 @@ const FAB_ROWS = [
 ]
 const FAB_FILE = 'components/AgentPanel/agent-panel-fab.tsx'
 const FAB_MUTANTS = [
-  { id: 'fab-face-ignores-style', what: '產品的 style 只給透明的按鈕(改動前)', red: ['H-fab-opacity-0', 'H-fab-invisible', 'H-fab-display-none', 'H-fab-gray'], apply: (s) => replaceOnce(s, / style=\{faceStyleOf\(buttonProps\.style\)\}/, '') },
-  { id: 'fab-face-ignores-hidden', what: 'hidden 只給透明的按鈕(改動前)', red: ['H-fab-hidden'], apply: (s) => replaceOnce(s, /<span aria-hidden hidden=\{buttonProps\.hidden\}/, '<span aria-hidden') },
+  { id: 'fab-face-ignores-style', what: '產品的 style 只給透明的按鈕(改動前)', red: ['H-fab-opacity-0', 'H-fab-invisible', 'H-fab-display-none', 'H-fab-gray', 'H-fab-margin', 'H-fab-position', 'H-fab-move', 'H-fab-zoom', 'H-fab-padding'], apply: (s) => replaceOnce(replaceOnce(s, /\.\.\.styleWhere\(buttonProps\.style, \(key\) => !key\.startsWith\('outline'\)\), /, ''), /style=\{styleWhere\(buttonProps\.style, isButtonStyle\)\}/, 'style={buttonProps.style}') },
+  { id: 'fab-face-ignores-hidden', what: 'hidden 只給透明的按鈕(改動前)', red: ['H-fab-hidden'], apply: (s) => replaceOnce(s, /<span\n\s*hidden=\{buttonProps\.hidden\}/, '<span') },
   { id: 'fab-z-class-inside', what: 'z-* 只掛在裡面的殼', red: ['H-fab-z-class', 'H-fab-z-css'], apply: (s) => replaceOnce(replaceOnce(s, /, zClassesOf\(className\)\)\}>/, ')}>'), /layer\.style\.zIndex = productZ/, 'void productZ') },
   { id: 'fab-z-css-inside', what: '產品自己 CSS 的 z-index 只管到裡面的殼(改動前)', red: ['H-fab-z-css'], apply: (s) => replaceOnce(s, /layer\.style\.zIndex = productZ/, 'void productZ') },
 ].map((m) => ({ ...m, file: FAB_FILE }))
