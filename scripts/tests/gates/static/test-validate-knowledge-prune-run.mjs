@@ -672,7 +672,11 @@ try {
     // (n) 修元件的 commit 要寫同類元件:提交當下(--commit-msg 看暫存區)與區間各一面
     const SRC = 'packages/design-system/src/', CHIP = `${SRC}components/Chip/chip.tsx`, TABS = `${SRC}components/Tabs/tabs.tsx`, LOCK = `${SRC}lib/scroll-lock.ts`
     const BASE_CSS = `${SRC}styles/base.css`, STORY = `${SRC}components/Chip/chip.stories.tsx`, CHIP_SPEC = `${SRC}components/Chip/chip.spec.md`
-    const was = { [RULE_FILE]: '// SIBLING_SHAPE\n', [CHIP]: "// 籤\nconst chip = 'on:bg'\n", [TABS]: "const tabs = 1\n  className: 'on:bg off:fg'\n", [LOCK]: 'export const lock = 1\n', [BASE_CSS]: '.ring { outline: 1px }\n', [STORY]: 'const a = 1\n', [CHIP_SPEC]: '# 籤\n' }
+    const HOOK = `${SRC}hooks/use-fit.ts`, TOKEN = `${SRC}tokens/ui-size.css`, UTILS = `${SRC}lib/utils.ts`, INLINE = `${SRC}components/InlineEdit/inline-edit.tsx`, PAIR = `${SRC}lib/pair.ts`, ONE = `${SRC}lib/one.ts`
+    const was = { [RULE_FILE]: '// SIBLING_SHAPE\n', [CHIP]: "// 籤\nconst chip = 'on:bg'\n", [TABS]: "const tabs = 1\n  className: 'on:bg off:fg'\n", [LOCK]: 'export const lock = 1\n', [BASE_CSS]: '.ring { outline: 1px }\n', [STORY]: 'const a = 1\n', [CHIP_SPEC]: '# 籤\n',
+      [HOOK]: 'export const useFit = 1\n', [TOKEN]: ':root { --a: 1px }\n', [UTILS]: 'export function clampClass(n) {\n  return n\n}\n', [INLINE]: "const view = 'pre-wrap'\n", [PAIR]: "export const pair = 'clamp-1 clamp-2'\n", [ONE]: "export const one = 'clamp-1'\n",
+      [`${SRC}components/Textarea/textarea.tsx`]: "const a = 'pre-wrap break-words'\n", [`${SRC}components/LinkInput/link-input.tsx`]: "const b = 'pre-wrap break-words'\n",
+      [`${SRC}components/Menu/menu.tsx`]: "function clampClass(n) {\n  return n > 1 ? 'clamp-1' : 'clamp-2'\n}\n" }
     const fixed = { [CHIP]: "// 籤\nconst chip = 'on:bg off:fg'\n" }, FIX = 'fix(chip): 選中又停用看得出來'
     const ROW = `- Tabs — 選中又停用 — 沒有同樣的錯 — ${TABS}:2「className: 'on:bg off:fg'」`, OWN = `- Chip — 選中又停用 — 有同樣的錯 — ${CHIP}:2「const chip」`
     const withRows = (...rows) => `${FIX}\n\n說明。\n\n同類元件:\n${rows.join('\n')}\n\nCo-Authored-By: a <a@example.invalid>\n`
@@ -699,6 +703,19 @@ try {
     commitMsg('一次修好幾個元件,自己的列與別的列都有', { ...fixed, [LOCK]: 'export const lock = 2\n' }, withRows(OWN, ROW), 0)
     commitMsg('沒有同類,寫了怎麼找', fixed, withRows('- 沒有同類 — 搜 on:bg,只有 Chip 用'), 0)
     commitMsg('標題下面空一行再列', fixed, withRows('', ROW), 0)
+    commitMsg('改 hook 也算', { [HOOK]: 'export const useFit = 2\n' }, 'fix(fit): 量得到\n', 1, ['沒有「同類元件:」那一段'])
+    commitMsg('改 token 樣式也算', { [TOKEN]: ':root { --a: 2px }\n' }, 'fix(token): 大一號\n', 1, ['沒有「同類元件:」那一段'])
+    // 最可疑的由檢查點名。was 裡:Textarea 與 LinkInput 寫 pre-wrap 的那行都有 break-words、InlineEdit 沒有;Menu 自己也有一份 clampClass
+    const WRAP = { [CHIP]: "// 籤\nconst chip = 'on:bg break-words'\n" }, asInline = (state) => `- InlineEdit — 長網址 — ${state} — inline-edit.tsx:1「pre-wrap」`
+    commitMsg('沒寫那一段,連點名的一起印', WRAP, `${FIX}\n`, 1, ['沒有「同類元件:」那一段', 'components/InlineEdit/inline-edit.tsx:1 寫了 pre-wrap 卻沒有這次加的 break-words(全庫 3 行有 2 行兩個一起寫)'])
+    commitMsg('只列了好的,漏了點名的', WRAP, withRows(ROW), 1, ['這 1 個檔很可能有同樣的錯', 'inline-edit.tsx:1 寫了 pre-wrap'])
+    commitMsg('寫「沒有同類」也要列點名的', WRAP, withRows('- 沒有同類 — 搜 break-words 都有'), 1, ['inline-edit.tsx:1 寫了 pre-wrap'])
+    commitMsg('點名的列了', WRAP, withRows(asInline('沒有同樣的錯')), 0)
+    commitMsg('點名的這次一起修了', { ...WRAP, [INLINE]: "const view = 'pre-wrap break-words'\n" }, withRows(ROW), 0)
+    commitMsg('改到的函式別的檔也有一份', { [UTILS]: was[UTILS].replace('return n', 'return n + 1') }, withRows(ROW), 1, ['components/Menu/menu.tsx:1 自己也有一份 clampClass'])
+    commitMsg('同一組名字,別的檔少了這次加的', { [PAIR]: "export const pair = 'clamp-1 clamp-2 z-[3]'\n" }, withRows(ROW), 1, ['components/Menu/menu.tsx:2 寫了 clamp-1 卻沒有這次加的 z-[3]'])
+    commitMsg('只有一個名字一樣不點名,並說清楚沒點名不代表沒有', { [ONE]: "export const one = 'clamp-1 z-[3]'\n" }, withRows(ROW), 0, ['沒有點名到可疑的檔,不代表沒有'])
+    commitMsg('修好的寫法只在註解裡,不點名', { [CHIP]: "// break-words\nconst chip = 'on:bg off:fg'\n" }, withRows(ROW), 0, ['沒有點名到可疑的檔'])
     commitMsg('只多一句 JSX 註解', { [TABS]: was[TABS].replace("const tabs = 1\n", "const tabs = 1\n{/* 說明 */}\n") }, `${FIX}\n`, 0)
     commitMsg('只改註解', { [CHIP]: was[CHIP].replace('籤', '可以點的籤') }, `${FIX}\n`, 0)
     commitMsg('只改範例與規格', { [STORY]: 'const a = 2\n', [CHIP_SPEC]: '# 籤 2\n' }, `${FIX}\n`, 0)
