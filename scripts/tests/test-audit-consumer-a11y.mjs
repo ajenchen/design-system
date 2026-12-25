@@ -53,11 +53,13 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { launchProvisionedChromium, PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, playwrightExecutableRelativePaths, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
+import { bundleDsHarness, REPO_ROOT } from '../lib/ds-source-harness.mjs'
 import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift } from '../tools/ui-geometry-contract.mjs'
 import * as uiGeometryTargets from '../../packages/design-system/tools/ui-geometry/targets.mjs'
 import { TEXT_FIT_RULES, describeTextFit, measureTextFit, UI_GEOMETRY_PROBE, describeUiGeometryViolation, judgeCompressibleGap, judgeUiGeometry, loadAcceptedContrast, loadUiGeometryContract, validateUiGeometryContract } from '../../packages/design-system/tools/ui-geometry/index.mjs'
@@ -825,6 +827,60 @@ function runAcceptedContrastCitation() {
   assert.ok(start > 0, 'accepted-contrast.json 引的標題不在規格裡')
   const section = spec.slice(start, spec.indexOf('\n#', start))
   for (const words of [list.basis.quote, list.token, `${list.minContrast}:1`]) assert.ok(section.includes(words), `規格那一節沒有「${words}」`)
+}
+
+// 清單上每一種都用 DS 原始碼畫出來:字所在的那一層要對得到選擇器(axe 報的就是那一層)。元件把字多包一層、名單沒跟上時,產品會無故變紅。
+// 依據 packages/design-system/src/tokens/color/color.spec.md「已定案(禁再問):`--fg-muted` 在淺色主題未達 WCAG AA —— 維持現狀」。
+const ACCEPTED_HARNESS = `
+import { renderToStaticMarkup } from 'react-dom/server'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { Empty } from '@/design-system/components/Empty/empty'
+import { MenuItem } from '@/design-system/components/Menu/menu-item'
+import { SidebarGroup, SidebarGroupLabel, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
+const option = [{ value: 'finance', label: 'Finance' }]
+module.exports = Object.fromEntries(Object.entries({
+  'empty-description': <Empty description="Accepted text" />,
+  'sidebar-group-label': <SidebarProvider><SidebarGroup><SidebarGroupLabel>Accepted text</SidebarGroupLabel></SidebarGroup></SidebarProvider>,
+  'menu-line-end-text': <MenuItem tag="Accepted text">Open order</MenuItem>,
+  'combobox-placeholder': <Combobox aria-label="Space" options={option} value={[]} onChange={() => {}} placeholder="Accepted text" />,
+}).map(([id, node]) => [id, renderToStaticMarkup(node)]))`
+
+/** 靜態 HTML 裡直接包住那段字的元素,由裡到外 */
+function chainAround(html, text) {
+  const stack = []
+  for (const [, close, tag, attrs, words] of html.matchAll(/<(\/)?([a-z][\w-]*)((?:\s+[\w:-]+(?:="[^"]*")?)*)\s*\/?>|([^<]+)/gi)) {
+    if (words !== undefined) { if (words === text) return stack.reverse() } else if (close) stack.pop()
+    else if (!/^(area|br|col|hr|img|input|link|meta|path|circle|line|rect|polyline|polygon|source|wbr)$/.test(tag) || html.includes(`</${tag}>`)) stack.push({ tag, attrs: Object.fromEntries([...attrs.matchAll(/([\w:-]+)(?:="([^"]*)")?/g)].map(([, name, value]) => [name, value ?? ''])) })
+  }
+  return null
+}
+
+/** 清單只用得到的選擇器寫法:標籤、.class、[屬性]、[屬性="值"]、父 > 子;別種寫法丟錯,不當成對不到 */
+function chainMatches(chain, selector) {
+  return selector.split(',').some((one) => one.trim().split(/\s*>\s*/).reverse().every((part, depth) => {
+    const rest = part.replace(/^[a-z][\w-]*|\.[\w-]+|\[[\w-]+(?:="[^"]*")?\]/g, '')
+    if (rest) throw new Error(`accepted-contrast.json 的選擇器有這支測試看不懂的寫法:「${part}」`)
+    const node = chain[depth]
+    return Boolean(node) && [...part.matchAll(/^[a-z][\w-]*|\.[\w-]+|\[([\w-]+)(?:="([^"]*)")?\]/g)].every(([whole, name, value]) =>
+      name ? name in node.attrs && (value === undefined || node.attrs[name] === value) : whole[0] === '.' ? node.attrs.class?.split(/\s+/).includes(whole.slice(1)) : node.tag === whole)
+  }))
+}
+
+async function runAcceptedContrastMarkup() {
+  const { elements } = JSON.parse(readFileSync(new URL('../../packages/design-system/tools/ui-geometry/accepted-contrast.json', import.meta.url), 'utf8'))
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: ACCEPTED_HARNESS, harnessName: 'accepted-contrast.harness.tsx', platform: 'node', format: 'cjs' })
+  const mod = { exports: {} }
+  new Function('module', 'exports', 'require', code)(mod, mod.exports, createRequire(import.meta.url))
+  assert.deepEqual(Object.keys(mod.exports).sort(), elements.map(({ id }) => id).sort(), 'accepted-contrast.json 加了一種,這裡也要畫一個出來')
+  for (const { id, selector } of elements) {
+    const chain = chainAround(mod.exports[id], 'Accepted text')
+    assert.ok(chain, `${id}:畫不出那段字(儀器失效):${mod.exports[id].slice(0, 300)}`)
+    assert.ok(chainMatches(chain, selector), `${id}:字在 <${chain[0].tag} class="${chain[0].attrs.class ?? ''}"> 裡,名單的「${selector}」對不到這一層`)
+  }
+  // 對照組:字多包一層就要對不到;同色的產品文字也不可以對到
+  const label = elements.find(({ id }) => id === 'sidebar-group-label').selector
+  assert.equal(chainMatches(chainAround('<div data-sidebar="group-label" class="text-fg-muted"><span><b>x</b></span></div>', 'x'), label), false)
+  for (const { selector } of elements) assert.equal(chainMatches(chainAround('<div role="dialog"><span class="text-fg-muted">x</span></div>', 'x'), selector), false)
 }
 
 // 截字與撐破:每條規則引的句子在規格裡找得到;併進欠債清單的代號與計數;少量一種寬度、不認得的規則都是沒量到
@@ -1698,7 +1754,9 @@ async function runUiGeometryBrowserProbe() {
     rmSync(stateFile)
     const muted = '<style>:root{--fg-muted:rgb(140,140,140)}.text-fg-muted{color:var(--fg-muted)}</style>'
     writeDiv(`${muted}<div data-empty=""><span class="text-fg-muted">No orders</span></div>
-      <div data-sidebar="group-label" class="text-fg-muted">Orders</div><span data-line-end-text="" class="text-fg-muted">Ctrl K</span>`)
+      <div data-sidebar="group-label" class="text-fg-muted">Orders</div><span data-line-end-text="" class="text-fg-muted">Ctrl K</span>
+      <div data-sidebar="group-label" class="text-fg-muted"><span>Sections</span></div>
+      <div role="combobox" aria-label="Space" aria-controls="spaces" aria-expanded="false" data-field-mode="edit" tabindex="0"><div><span class="text-fg-muted">All spaces</span></div></div><div id="spaces" role="listbox" aria-label="Spaces" hidden></div>`)
     const accepted = runFixture(appsDir)
     assert.equal(accepted.status, 0, accepted.stdout + accepted.stderr)
     for (const own of [
@@ -2349,6 +2407,7 @@ if (process.argv[2] === CHILD_FLAG) {
   process.exitCode = await runFixtureChild(process.argv[3], process.argv[4])
 } else if (process.argv[2] === '--decision-table') {
   runAcceptedContrastCitation()
+  await runAcceptedContrastMarkup()
   await runTextFitDecisionTable()
   await runDebtDecisionTable()
   await runDevWarningDecisionTable()
