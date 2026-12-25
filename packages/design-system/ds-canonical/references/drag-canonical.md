@@ -89,7 +89,7 @@ TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,�
    後兩種的提起句只念放開放下、Esc 取消。字只有一份:`lib/drag-announcements.ts` `KEYBOARD_WORDING`。
    **分工**:鍵位判定(`lib/roving-list-keyboard.ts` `resolveRovingKey`,先判搬移、再判不帶修飾鍵的方向鍵)、每按即 commit 的語意、播報都在共用程式;元件只供給目前是哪一項、它的合法鄰居、寫回的回呼。
    TreeView 的 `planReorder` 與同層重排的播報句還是它私有的:第二個元件要用時,先搬進共用程式再消費,不得各寫一份。
-8. **拖曳中的 `Esc` 只取消拖曳,不關外層浮層、不動容器自己的 `Esc`**【AI 推導】(跨元件規則住 `keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」表的「拖曳中」列)。
+8. **拖曳中的 `Esc` 只取消拖曳,不關外層浮層、不動容器自己的 `Esc`**【AI 推導】(跨元件規則住 `keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」表的「拖曳中」列)。取消之後才放開滑鼠的那一下也不算點擊(例:拖欄取消不會把表排序)。
    每個 `DndContext` 一律把 `useDragAccessibility().escapeLayer` spread 到容器;不加,同一下 `Esc` 會連 Popover / Dialog 一起關掉、連表格的格游標一起清掉。
    **範圍 = 焦點在拖曳中可能停的地方全部**:清單放在面板裡時掛在**面板根**,不是清單上(`SortableList` 的 `escapeLayerElement`)—— 指標拖曳時焦點可能還在清單外的搜尋框或按鈕上。
    閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` E-drag / E-drag-table / E-drag-pointer。
