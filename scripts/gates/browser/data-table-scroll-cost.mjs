@@ -378,8 +378,8 @@ const fadeRowsPage = () => [...document.querySelectorAll('[data-overflow-scrolle
   if (e.scrollWidth <= e.clientWidth + 1) return []
   let masked = false
   for (let a = e; a; a = a.parentElement) if (getComputedStyle(a).maskImage !== 'none') masked = true
-  const layer = e.querySelector(':scope > [data-overflow-fade-window]'), r = e.getBoundingClientRect()
-  return [{ n, x: r.x + r.width / 2, y: r.y + r.height / 2, masked, faded: !!layer && getComputedStyle(layer).maskImage !== 'none' }]
+  const win = e.querySelector(':scope > [data-overflow-fade-window]'), r = e.getBoundingClientRect()
+  return [{ n, x: r.x + r.width / 2, y: r.y + r.height / 2, masked, faded: !!win && getComputedStyle(win).maskImage !== 'none' }]
 })
 /**
  * 捲動中逐格讀兩端的淡出:項目塗黑,邊緣第一個像素要是淡的(列底)、中間要是黑的。把漸層位置綁在捲動上的寫法,
@@ -405,12 +405,12 @@ const fadeWhileScrolling = async (page, at) => {
     for (let i = 0; i < 20; i++) { await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: (box.left + box.right) / 2, y: box.y, deltaX: i < 10 ? 4 : -4, deltaY: 0 }); await new Promise((r) => setTimeout(r, 16)) }
     await untilSettled(page)
     await cdp.send('Page.stopScreencast')
-    const bad = frames.filter((data) => {
+    const off = frames.map((data) => {
       const png = PNG.sync.read(Buffer.from(data, 'base64')), scale = png.width / width
       const at = (x) => png.data[(Math.round(box.y * scale) * png.width + Math.round(x * scale)) * 4]
       return at(box.left + 1) < 128 || at(box.right - 2) < 128
-    }).length
-    return { frames: frames.length, bad }
+    })
+    return { frames: frames.length, bad: off.filter(Boolean).length }
   } finally {
     await page.evaluate(() => { document.getElementById('s0j-black')?.remove(); document.querySelector('[data-s0j]')?.removeAttribute('data-s0j') })
     await cdp.detach().catch(() => {})
@@ -1408,7 +1408,7 @@ try {
           if (bad === null) { instrument('S0j', `:${name}:捲動中拍不到足夠的畫面`); continue }
           if (bad) failed++
           console.log(`${bad ? '✗' : '✓'} S0j ${name}:捲動中逐格看,兩端淡出不在位置上的 ${bad} 格(要 0)`)
-          await page.addStyleTag({ content: '[data-overflow-fade-window] { animation: none !important }' })
+          await page.addStyleTag({ content: '[data-overflow-fade-window], [data-overflow-fade-track] { animation: none !important }' })
           const loose = judge(await fadeWhileScrolling(page, first))
           if (!loose) { failed++; controlBad++ }
           console.log(`${loose ? '✓' : '✗'} S0j ${name} 對照組(可視窗不跟著捲動移):${loose} 格不在位置上(要 > 0;量不到 = 這條的綠燈不構成證據)`)

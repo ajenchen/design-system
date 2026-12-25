@@ -147,7 +147,8 @@ export interface OverflowFadeScrollerProps extends BuildFadeMaskArgs {
  * 淡出不掛在捲動盒上:Chromium 160 起,捲動區自己或祖先有遮罩時,每次開始捲都要等主執行緒(頁面忙的時候就是頓一下)。
  * 改成捲動盒 → 可視窗(寬 = 捲動盒,掛淡出)→ 內容軌道。可視窗跟著捲動往前移、軌道再移回來,所以淡出停在原位、內容照常捲;
  * 兩個位移都由瀏覽器跟捲動同一格算,頁面忙的時候淡出也不會慢一格(styles/base.css `overflow-fade-scroller`)。
- * 不支援捲動時間軸的瀏覽器退回掛在捲動盒上,畫面相同。閘:`data-table-scroll-cost.mjs` S0j。
+ * 不支援捲動時間軸的瀏覽器、右到左的頁面,退回掛在捲動盒上,畫面相同。
+ * 捲動盒上要有 `useRevealSelected`(或任何一個 passive 的 wheel 監聽):一個都沒有時,Chromium 160 的合成捲動手勢會停住、等下一次輸入才動。閘:`data-table-scroll-cost.mjs` S0j。
  */
 export function OverflowFadeScroller({
   scrollRef,

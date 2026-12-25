@@ -416,23 +416,31 @@
  * 捲動區自己或祖先有遮罩時,每次開始捲都要等主執行緒。改掛在裡面的可視窗上:可視窗移 +捲動量、內容軌道移 −捲動量,
  * 都是捲動時間軸上的 transform,瀏覽器跟捲動同一格算好;漸層本身不隨捲動變,頁面忙的時候淡出也停在原位。
  * 行程固定 131072px(2 的 17 次方,夠長的列也走不完),不用量寬;寫成百分比會有極小的誤差,整列的字會糊一點。只在捲得動時套這個 class。
- * 不支援的瀏覽器:遮罩照舊掛在捲動盒上。 */
-@keyframes overflow-fade-window { to { transform: translateX(calc(var(--overflow-fade-dir, 1) * 131072px)); } }
-@keyframes overflow-fade-track { to { transform: translateX(calc(var(--overflow-fade-dir, 1) * -131072px)); } }
+ * 不支援的瀏覽器、右到左的頁面(位移會反過來把捲動量推回 0):遮罩照舊掛在捲動盒上。 */
+@keyframes overflow-fade-window { to { transform: translateX(131072px); } }
+@keyframes overflow-fade-track { to { transform: translateX(-131072px); } }
 @utility overflow-fade-scroller {
-  @supports not (animation-timeline: view(inline)) { mask-image: var(--overflow-fade, none); }
+  mask-image: var(--overflow-fade, none);
   @supports (animation-timeline: view(inline)) {
-    /* 自己一層:少了這一層,1 倍螢幕上還是要等。isolation:照舊畫在尾端插槽之後,插槽的字才不會變灰階 */
-    will-change: scroll-position;
-    isolation: isolate;
-    &:dir(rtl) { --overflow-fade-dir: -1; }
-    /* 左右箭頭自己一層:跟分頁列的灰線併成同一層時照樣要等。用 opacity:分數倍率時才不會落到別的裝置像素 */
-    & ~ [data-overflow-arrow] { will-change: opacity; }
-    & > [data-overflow-fade-window] { mask-image: var(--overflow-fade, none); animation-name: overflow-fade-window; }
-    & > [data-overflow-fade-window] > [data-overflow-fade-track] { animation-name: overflow-fade-track; }
-    & > [data-overflow-fade-window], & > [data-overflow-fade-window] > [data-overflow-fade-track] {
-      animation-timing-function: linear; animation-fill-mode: both; animation-duration: auto;
-      animation-timeline: view(inline); animation-range: exit-crossing 0px exit-crossing 131072px;
+    &:dir(ltr) {
+      mask-image: none;
+      /* 自己一層:少了這一層,1 倍螢幕上還是要等。isolation:照舊畫在尾端插槽之後,插槽的字才不會變灰階 */
+      will-change: scroll-position;
+      isolation: isolate;
+      /* 左右箭頭自己一層:跟分頁列的灰線併成同一層時照樣要等。用 opacity:分數倍率時才不會落到別的裝置像素 */
+      & ~ [data-overflow-arrow] { will-change: opacity; }
+      /* no-clip:Chromium 160 起遮罩也擋點擊,範圍照上一格的位移算,不放開的話剛捲完那一下會點不到項目 */
+      & > [data-overflow-fade-window] { mask: var(--overflow-fade, none) no-repeat no-clip; animation-name: overflow-fade-window; }
+      & > [data-overflow-fade-window] > [data-overflow-fade-track] { animation-name: overflow-fade-track; }
+      & > [data-overflow-fade-window], & > [data-overflow-fade-window] > [data-overflow-fade-track] {
+        animation-timing-function: linear; animation-fill-mode: both; animation-duration: auto;
+        animation-timeline: view(inline); animation-range: exit-crossing 0px exit-crossing 131072px;
+      }
+      /* 選中的標籤有自己的實底,淺色、1.5 倍以下時字的邊緣是次像素的;併在會位移的軌道裡會變灰階,自己一層才保得住。
+         深色與 1.5 倍以上本來就是灰階,加了反而會變 */
+      @media (max-resolution: 1.49dppx) {
+        :root:not([data-theme='dark']) & [data-overflow-fade-track] :is([aria-pressed='true'], [aria-checked='true'], [data-state='on']) { will-change: opacity; }
+      }
     }
   }
 }
