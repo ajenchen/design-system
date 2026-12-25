@@ -4,7 +4,7 @@
 
 | 層 | 做什麼 | 誰做 |
 |---|---|---|
-| 第一層(Layer A,機器量) | 每個場景截圖、掃文字與圖示的對比、判等高／內距／間距／顏色斷言 | `scripts/gates/browser/visual-audit.mjs`,設定住 `scripts/data/visual-assertions.json`(兩個都是 DS repo 專用;使用端用自己的截圖流程加 `npm run audit:a11y`) |
+| 第一層(Layer A,機器量) | 每個場景截圖、掃文字的對比(圖示不掃;印出量了幾個、沒量幾個)、判等高／內距／間距／顏色斷言 | `scripts/gates/browser/visual-audit.mjs`,設定住 `scripts/data/visual-assertions.json`(兩個都是 DS repo 專用;使用端用自己的截圖流程加 `npm run audit:a11y`) |
 | 第二層(Layer B,看圖判斷) | 第一層沒有斷言的部分:徽章、箭頭、浮層擺得對不對,跨元件一不一致 | 本技能 |
 
 第二層抓到、而且寫得成數字的,在報告裡列出來,由接手修的人補成第一層的斷言,下次由機器抓。

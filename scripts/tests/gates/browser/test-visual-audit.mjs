@@ -4,7 +4,8 @@
  *   保證: scripts/gates/browser/visual-audit.mjs 的幾何 / 顏色斷言引擎(契約 + 讀值 + 判定都住 lib/visual-audit-geometry.mjs)在該紅的時候會紅、該放的時候會放:
  *         padding4Sided 認得 symmetric(all / horizontal / vertical);gap 逐軸讀 row-gap / column-gap,computed `normal` 讀成 0、不再是 parseFloat NaN → 0 的假讀值;
  *         equalHeight / padding4Sided / gap / color / sharesRow 都對選到的全部元素判;選不到 = selectorMissing;場景的 globals(theme / density)與斷言契約壞了在載入時就 throw;
- *         sharesRow(2026-09-30):元素單獨佔一列 / 找不到 peers → 紅,與 peers 同列 → 綠
+ *         sharesRow(2026-09-30):元素單獨佔一列 / 找不到 peers → 紅,與 peers 同列 → 綠;
+ *         文字對比(2026-12-25,lib/visual-audit-contrast.mjs)任何顏色寫法都量得到、量不到的寫得出原因、規格已定案的不列
  *   紅: (判定表)Field 控件水平內距 {0,12,0,12} 用 symmetric:'all' 判 → 紅;column-gap 12 的 grid(row 是 normal)用 axis:'both' 判 expected 12 → 紅;
  *        expected 對不上 / 第二顆矮 4px / 選不到元素 / 期望色不是合法顏色 / 第三顆顏色不同 → 紅;
  *        未知 type、未知欄位、symmetric 亂寫、axis 亂寫、globals 用 hc / rtl → 載入即 throw
@@ -37,6 +38,7 @@ import {
   readGeometryInPage,
   storybookGlobalsQuery,
 } from '../../../lib/visual-audit-geometry.mjs'
+import { CATEGORY_HUES, describeTextContrast, judgeTextContrast, readTextContrastInPage } from '../../../lib/visual-audit-contrast.mjs'
 import { maskComments } from '../../../lib/source-comments.mjs'
 
 let checks = 0
@@ -246,6 +248,40 @@ try {
   ok(judge({ name: 'r', type: 'sharesRow', selector: '#row-alone input', peers: '[data-tag-root]', scope: '[role="combobox"]' }, rowAlone).length === 1, '→ 紅')
   const rowScoped = await read('#row-alone input', { name: 'r', type: 'sharesRow', selector: '#row-alone input', peers: '#row-ok [data-tag-root]' })
   ok(rowScoped.elements[0].peers === 2, 'sharesRow 沒給 scope → 整頁找 peers(給了 scope 才限在同一個欄位裡)')
+
+  // 文字對比(2026-12-25 K169):修前只認 rgb() 字串,oklch 的字跳過卻算進量過的字數
+  await page.setContent(`
+    <style>
+      :root { --color-green-1: oklch(0.97 0.03 150); --color-green-7: oklch(0.6 0.13 150); --color-green-6: oklch(0.62 0.17 150); --fg-disabled: oklch(0 0 0 / 0.25); --on-emphasis: #fff; --on-emphasis-dark: oklch(0 0 0 / 0.85) }
+      p { margin: 0; font-size: 14px }
+    </style>
+    <p id="weak" style="color: oklch(0.75 0 0)">不足的字</p>
+    <p id="fine" style="color: oklch(0.3 0 0)">夠的字</p>
+    <p id="muted" style="color: oklch(0 0 0 / 0.45)">淡灰字</p>
+    <p id="subtle" style="color: var(--color-green-7); background: var(--color-green-1)">淡綠底的綠字</p>
+    <p id="solid" style="color: var(--on-emphasis); background: var(--color-green-6)">綠底白字</p>
+    <p id="solid-low" style="color: oklch(0.8 0.1 150); background: var(--color-green-6)">綠底上比白字還淡的字</p>
+    <p id="disabled" style="color: var(--fg-disabled)">停用色的字</p>
+    <div data-theme="dark" style="--color-green-6: oklch(0.7 0.23 142)"><p id="island" style="color: var(--on-emphasis); background: var(--color-green-6)">另一個主題的綠底白字</p></div>
+    <p id="reader" style="position: absolute; width: 1px; height: 1px; overflow: hidden; color: #fff">只給讀屏的字</p>
+    <p id="layered" style="color: oklch(0.3 0 0); background: oklch(0 0 0 / 0.7)">疊了半透明深底的深字</p>
+    <p id="gradient" style="color: oklch(0.75 0 0); background: linear-gradient(red, blue)">漸層上的字</p>
+    <p id="faded" style="opacity: 0.4"><span>半透明的字</span></p>
+    <p id="rgb" style="color: rgb(200, 200, 200)">rgb 不足</p>
+    <p id="see-through" style="color: rgba(0, 0, 0, 0.3)">rgb 半透明不足</p>
+    <p id="off" aria-disabled="true" style="color: rgb(200, 200, 200)">停用的字</p>
+    <p id="deco" aria-hidden="true" style="color: rgb(200, 200, 200)">裝飾的字</p>`)
+  const text = judgeTextContrast(await page.evaluate(readTextContrastInPage, { categoryHues: CATEGORY_HUES }))
+  const names = (list) => list.map((item) => item.selector.split('#')[1]).join()
+  ok(text.sampled === 13 && text.measured === 11 && Object.values(text.unmeasured).reduce((sum, nodes) => sum + nodes, 0) === 2, `看到 13 個字(標了停用、裝飾、只給讀屏的不算)、量了 ${text.measured} 個、沒量 2 個`)
+  ok(text.unmeasured['底是漸層或圖'] === 1 && text.unmeasured['整塊半透明(opacity)'] === 1, `沒量到的寫得出原因(${JSON.stringify(text.unmeasured)})`)
+  ok(names(text.insufficient) === 'weak,solid-low,layered,see-through', `oklch 不足、實心底上比白配綠還淡、疊在半透明底上才不足、半透明的字 → 都列出(${names(text.insufficient)})`)
+  ok(names(text.violations) === 'rgb', `修前就會紅的那一種(兩邊都是 rgb)照舊紅,新量到的不進 violations(${names(text.violations)})`)
+  ok(text.settled['淺色的淡灰字'] === 1 && text.settled['類別色淡底上的第 7 階字'] === 1 && text.settled['類別色實心底上的前景'] === 2 && text.settled['停用色的字'] === 1, `規格已定案的四種都認得(實心底那種含頁面裡另一個主題的一塊)、不列(${JSON.stringify(text.settled)})`)
+  const weak = text.insufficient[0]
+  ok(weak.fg === '#aeaeae' && weak.bg === '#ffffff' && weak.ratio === 2.22, `讀到的就是畫面上的顏色(${weak.fg} / ${weak.bg} = ${weak.ratio})`)
+  const lines = describeTextContrast([{ name: '甲', contrast: text }, { name: '乙', contrast: text }])
+  ok(/看到 26 個字,量了 22 個、沒量 4 個/.test(lines[0]) && lines.some((line) => /#aeaeae \/ #ffffff {2}對比 2\.22\(要 4\.5\)× 2,例:甲「不足的字」/.test(line)), '整趟合計印得出量了幾個、沒量幾個與不足的清單')
 } finally {
   await browser.close()
 }
@@ -327,4 +363,4 @@ try {
     ok(text !== source && problems(text).length > 0, `對照組「${name}」被抓到(${problems(text).join('、') || '沒抓到 —— 查法壞了'})`)
   }
 }
-console.log(`\n✅ test-visual-audit:${checks} 題全過(判定表 + 合成 DOM 讀值兩面 + CLI base 解析 + 截圖路徑無固定睡眠 + 狀態圖檔名)`)
+console.log(`\n✅ test-visual-audit:${checks} 題全過(判定表 + 合成 DOM 讀值兩面(幾何、文字對比)+ CLI base 解析 + 截圖路徑無固定睡眠 + 狀態圖檔名)`)
