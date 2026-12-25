@@ -660,6 +660,7 @@ const ALLOWED_STOPS = {
   'components/ContextMenu/context-menu.tsx': { n: 1, why: '長按開出選單後吞掉放開那一下 click(handleClickCapture):同上,那一下是長按' },
   'components/Button/button.tsx': { n: 1, why: '停用 / 忙碌的鈕(aria-disabled,可聚焦)擋掉 click = 同原生 disabled 的控件不派發 click(HTML 規格 form-control-infrastructure「disabled」)' },
   'lib/focusable-disabled.ts': { n: 1, why: '同上(blockActivation,可聚焦的停用控件)' },
+  'components/DropdownMenu/dropdown-menu-own-element.tsx': { n: 2, why: '選單項包使用端自己的連結或按鈕:停用時擋掉裡面那一顆的 click(同上);按在裡面那一顆時改由選單項按一次(relay 對那一列再派一次會冒泡的 click,document 照樣收得到),不擋就選兩次' },
   'patterns/resize-handle/resize-handle.tsx': { n: 2, why: 'pointerdown 隔離只在 consumer 開 isolatePointerDown(DataTable 欄寬:不讓 dnd-kit 欄位拖曳搶到;拖把手不是點擊)+ 鍵盤(←/→ 不冒泡到排序 / 欄位拖曳)' },
   'components/SelectMenu/select-menu-load-error.tsx': { n: 1, why: '鍵盤(清單寫著載入失敗時的 Tab / Shift+Tab,routeTabToRetry:不讓 Radix FocusScope 再繞回第一格):不是 click' },
   'components/Calendar/calendar-event-piece.tsx': { n: 1, why: '鍵盤(onKeyDown):不是 click' },
