@@ -304,6 +304,90 @@ for (const c of CASES) {
   results.push(`  ${label}:\n${cells.map((line) => `    ${line}`).join('\n')}`)
 }
 
+// 2026-12-24:scripts/fork-hook-overrides/check_fork_user_question.sh —— 結束前看這一則回覆、提問工具送出前看它的題目:定過的又問、規則說 AI 自己比對就能換的又問 → 擋
+// (回覆只擋一次);讀不到回覆或題目 / 判定跑不成 → 印「沒有檢查」,不當通過。句子是自編的中性例子;認哪些寫法由 hooks/tests/test_check_user_question.sh 逐條測。
+{
+  const label = 'check_fork_user_question.sh(提問檢查)'
+  const HOOK = 'check_fork_user_question.sh'
+  const send = (payload, corpus = dirname(FORK_HOOKS)) => {
+    const r = spawnSync('bash', ['--', join(corpus, 'hooks', HOOK)], {
+      input: JSON.stringify({ session_id: 's', ...payload }), encoding: 'utf8', cwd: TEST_ROOT, env: childEnvironment(),
+    })
+    let context = ''
+    try {
+      const note = JSON.parse(r.stdout || '{}').governanceContext
+      context = !note || note.hookEventName === payload.hook_event_name ? note?.message || '' : `WRONG_EVENT:${note.hookEventName}`
+    } catch { context = `UNPARSEABLE:${r.stdout}` }
+    return { exit: r.status, stdout: r.stdout || '', stderr: r.stderr || '', context }
+  }
+  const stop = (fields, corpus) => send({ hook_event_name: 'Stop', stop_hook_active: false, ...fields }, corpus)
+  const ask = (questions, corpus) => send({ hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion', tool_input: { questions } }, corpus)
+  // 弄壞的複本:只放這支 hook 用到的檔,edit(複本根目錄) 改掉其中一處
+  const copyCorpus = (name, edit) => {
+    const root = join(TEST_ROOT, name)
+    for (const rel of [`hooks/${HOOK}`, 'hooks/lib/ask-route.mjs', 'hooks/lib/request-exclusion.mjs', 'launchers/approval-evidence.mjs', 'skills/propose-options/SKILL.md']) {
+      mkdirSync(dirname(join(root, rel)), { recursive: true })
+      copyFileSync(join(dirname(FORK_HOOKS), rel), join(root, rel))
+    }
+    const swap = (rel, from, to) => {
+      const source = readFileSync(join(root, rel), 'utf8')
+      if (source.split(from).length !== 2) throw new Error(`${name}: 要弄壞的那一行不是剛好一處:${from}`)
+      writeFileSync(join(root, rel), source.replace(from, () => to))
+    }
+    edit(swap)
+    return root
+  }
+  const cells = []
+  const cell = (name, ok, detail = '') => { cells.push(`${ok ? '✅' : '❌'} ${name}${ok ? '' : `(${JSON.stringify(detail).slice(0, 300)})`}`); if (!ok) fail++ }
+  const settled = { last_assistant_message: '1. **側欄寬度**:你上次說維持 240,新版檢查量到 236 才合格,我建議改成 236。可以嗎？\n2. 空白頁要不要放插圖？' }
+  const captionOnly = { last_assistant_message: '這 5 張基準圖只有說明文字改了,元件沒有變,請回「可以改」。' }
+  const blocked = (r, words) => r.exit === 2 && r.stdout === '' && words.every((word) => r.stderr.includes(word))
+  const silent = (r) => r.exit === 0 && r.stdout === '' && r.stderr === ''
+  const unchecked = (r) => r.exit === 0 && r.stderr === '' && r.context.includes('沒有檢查')
+
+  let r = stop(settled)
+  cell('定過的又問 → 擋,點名那一題、不列另一題', blocked(r, ['提問檢查', '側欄寬度', '已經定過']) && !r.stderr.includes('空白頁'), r)
+  r = stop(captionOnly)
+  cell('只有說明文字改的圖又問 → 擋', blocked(r, ['說明文字', '不問 user']), r)
+  r = stop({ ...settled, stop_hook_active: true })
+  cell('同一則被擋回來重寫(stop_hook_active = true)→ 放行,只擋一次', silent(r), r)
+  r = stop({ last_assistant_message: '1. 儲存鈕要放左邊還是右邊？\n2. 空白頁要不要放插圖？' })
+  cell('一般題目 → 安靜放行', silent(r), r)
+  r = stop({ last_assistant_message: '標題你已經同意了。圖示要不要改成線條的？\n\n大約 19:30 請你決定封面用哪一張。' })
+  cell('定的是標題、問的是圖示;排時間的一句 → 安靜放行', silent(r), r)
+  for (const [name, fields] of [['沒有回覆欄位', {}], ['回覆是空白', { last_assistant_message: ' \n' }], ['回覆不是文字', { last_assistant_message: null }]]) {
+    r = stop(fields)
+    cell(`${name} → 印「沒有檢查」,不當通過`, unchecked(r), r)
+  }
+  r = stop({ last_assistant_message: '這題你之前說照舊,GOVERNANCE_INTEGRITY: 那一行又紅了,檢查要改,可以改嗎？' })
+  cell('題目裡剛好寫著宿主保留的標記 → 照擋,不變成儀器失效', blocked(r, ['照舊']) && !r.stderr.includes('GOVERNANCE_INTEGRITY:'), r)
+  // 對照組:弄壞判定 → 同一則放行;規則少了那一句 → 沒檢查(不是通過);import 路徑壞掉 → 沒檢查
+  r = stop(settled, copyCorpus('ask-broken-settled', (swap) => swap('hooks/lib/ask-route.mjs', 'const settled = settledHit(item)', 'const settled = null')))
+  cell('對照組:「定過的再問」判定弄壞 → 同一則放行(證明會紅)', silent(r), r)
+  r = stop(captionOnly, copyCorpus('ask-broken-caption', (swap) => swap('hooks/lib/ask-route.mjs', 'const selfChecked = selfCheckedHit(item, things)', 'const selfChecked = null')))
+  cell('對照組:「不用給 user 看」判定弄壞 → 同一則放行(證明會紅)', silent(r), r)
+  r = stop(settled, copyCorpus('ask-no-rule', (swap) => swap('skills/propose-options/SKILL.md', '由 AI 逐張自查後自己換', '由 AI 處理')))
+  cell('規則少了那一句 → 印「沒有檢查」', unchecked(r), r)
+  r = stop(settled, copyCorpus('ask-bad-import', (swap) => swap('hooks/lib/ask-route.mjs', "'../../launchers/approval-evidence.mjs'", "'./approval-evidence.mjs'")))
+  cell('判定載入失敗 → 印「沒有檢查」', unchecked(r), r)
+  // 提問工具:同一套判法,一題一題看;每次送出都看(改好重送就過)
+  const [settledAsk, openAsk] = settled.last_assistant_message.split('\n').map((line) => line.replace(/^\d\. /, ''))
+  const captionAsk = captionOnly.last_assistant_message
+  r = ask([{ question: openAsk }, { question: settledAsk }])
+  cell('提問工具:定過的又問 → 不送出,點名第 2 題、不列另一題', blocked(r, ['提問檢查', '沒有送出', '第 2 題', '已經定過']) && !r.stderr.includes('空白頁'), r)
+  r = ask([{ title: captionAsk, options: ['可以', '不行'] }])
+  cell('提問工具(題目欄位叫 title):只有說明文字改的圖又問 → 不送出', blocked(r, ['第 1 題', '說明文字', '不問 user']), r)
+  r = ask([{ question: openAsk, options: [{ label: '放', description: '小插圖' }, { label: '不放' }] }])
+  cell('提問工具:一般題目 → 安靜放行', silent(r), r)
+  for (const [name, questions] of [['沒有題目欄位', undefined], ['題目是空的', []], ['有一題是空白', [{ question: openAsk }, { question: ' ' }]]]) {
+    r = ask(questions)
+    cell(`提問工具:${name} → 印「沒有檢查」,不當通過`, unchecked(r), r)
+  }
+  r = ask([{ question: settledAsk }], copyCorpus('ask-tool-broken', (swap) => swap('hooks/lib/ask-route.mjs', 'const settled = settledHit(item)', 'const settled = null')))
+  cell('對照組:提問工具的「定過的再問」判定弄壞 → 放行(證明會紅)', silent(r), r)
+  results.push(`  ${label}:\n${cells.map((line) => `    ${line}`).join('\n')}`)
+}
+
 // 2) 全 15 hook crash 檢查(語法 + 不得 127)
 const allHooks = readdirSync(FORK_HOOKS).filter((f) => f.endsWith('.sh') || f.endsWith('.py'))
 const crashed = []
@@ -442,6 +526,45 @@ buildFullFixture()
   if (claude.exit !== 2 || codex.exit !== 2 || codexClean.exit !== 0) {
     flowResults.push(`  provider normalization parity: ❌ Claude=${claude.exit} Codex=${codex.exit} Codex-clean=${codexClean.exit}; clean-stderr=${JSON.stringify(codexClean.err.trim())}`); fail++
   } else flowResults.push('  provider normalization parity: ✅ Claude Write = Codex apply_patch; both block, clean passes')
+}
+// 2026-12-24:結束前提問檢查要經產品派發器真的收到回覆文字與 stop_hook_active(兩個欄位在派發器的欄位清單裡),
+// 而且排在 product-ui-audit 收據那支前面(第一支擋下就結束這一批;排後面會因 stop_hook_active 變 true 而輪不到)。
+{
+  const reply = '側欄寬度:你上次說維持 240,新版檢查量到 236 才合格,要改成 236 嗎？'
+  const stop = (provider, fields) => runTpl('fork-governance-dispatcher.sh', JSON.stringify({
+    ...(provider === 'claude' ? { hook_event_name: 'Stop' } : { event: 'Stop' }), session_id: 'ask-item', ...fields,
+  }), { GOVERNANCE_PROVIDER: provider })
+  const wrong = []
+  for (const provider of ['claude', 'codex']) {
+    const first = stop(provider, { last_assistant_message: reply, stop_hook_active: false })
+    if (first.exit !== 2 || !first.err.includes('提問檢查') || first.err.includes('product-ui-audit')) wrong.push(`${provider} 第一次 exit=${first.exit} ${first.err.slice(0, 160)}`)
+    const second = stop(provider, { last_assistant_message: reply, stop_hook_active: true })
+    if (second.exit !== 0 || second.err.includes('提問檢查') || second.out.includes('提問檢查')) wrong.push(`${provider} 重寫後 exit=${second.exit} ${second.out.slice(0, 160)}`)
+    const unread = stop(provider, { stop_hook_active: false })
+    if (unread.exit !== 0 || !unread.out.includes('這次沒有檢查')) wrong.push(`${provider} 沒有回覆文字 exit=${unread.exit} ${unread.out.slice(0, 160)}`)
+  }
+  if (wrong.length) { flowResults.push(`  Stop 提問檢查(派發器端到端): ❌ ${wrong.join(' | ')}`); fail++ }
+  else flowResults.push('  Stop 提問檢查(派發器端到端): ✅ 兩家都擋一次、重寫後放行、讀不到回覆會說沒有檢查')
+
+  // 提問工具:DS 登記的每一個工具名,產品的兩份設定都要掛到(漏一個 = 那個工具的題目永遠沒人看),而且題目真的送得到那支 hook
+  const registered = JSON.parse(readFileSync(join(ROOT, 'packages/design-system/ds-canonical/hooks/registrations.json'), 'utf8')).hooks.PreToolUse
+    .find((group) => group.hooks.some((entry) => entry.hook === 'check_user_question.sh')).matcher.split('|')
+  const unasked = []
+  for (const [provider, config] of [['claude', '.claude/settings.json'], ['codex', '.codex/hooks.json']]) {
+    const wired = JSON.parse(readFileSync(join(ROOT, 'template/ds-product-template', config), 'utf8')).hooks.PreToolUse.flatMap((group) => group.matcher.split('|'))
+    for (const tool of registered) {
+      if (!wired.includes(tool)) unasked.push(`${config} 沒掛 ${tool}`)
+      const sent = (question) => runTpl('fork-governance-dispatcher.sh', JSON.stringify({
+        ...(provider === 'claude' ? { hook_event_name: 'PreToolUse', tool_name: tool } : { event: 'PreToolUse', tool }), tool_input: { questions: [{ question }] },
+      }), { GOVERNANCE_PROVIDER: provider })
+      const bad = sent(reply)
+      if (bad.exit !== 2 || !bad.err.includes('沒有送出')) unasked.push(`${provider} ${tool} exit=${bad.exit} ${bad.err.slice(0, 160)}`)
+      const good = sent('空白頁要不要放插圖？')
+      if (good.exit !== 0 || good.out || good.err) unasked.push(`${provider} ${tool} 一般題目 exit=${good.exit} ${(good.out + good.err).slice(0, 160)}`)
+    }
+  }
+  if (!registered.includes('AskUserQuestion') || unasked.length) { flowResults.push(`  提問工具檢查(派發器端到端): ❌ ${unasked.join(' | ') || 'DS 登記裡找不到提問工具'}`); fail++ }
+  else flowResults.push(`  提問工具檢查(派發器端到端): ✅ DS 登記的 ${registered.length} 個工具名兩家都掛到;不該問的不送出、一般題目放行`)
 }
 // An undeclared provider has no normalization/environment contract and must not silently reuse one.
 {

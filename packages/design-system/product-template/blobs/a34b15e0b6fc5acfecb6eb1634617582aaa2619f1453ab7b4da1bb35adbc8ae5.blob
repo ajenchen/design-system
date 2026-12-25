@@ -3959,7 +3959,8 @@ if (!manifest?.hooks || typeof manifest.hooks !== 'object' || Array.isArray(mani
         && hook.sourceHook.length > 0
         && ['SHIP_AS_IS', 'SHIP_REWRITTEN', 'REPLACE'].includes(hook.bucket)
         && typeof hook.matcher === 'string'
-        && matcherTools.every((tool) => /^[A-Za-z][A-Za-z0-9]*$/.test(tool))
+        // 工具名的字元跟 hooks/registrations.schema.json、product-provider-wiring.schema.json 的 matcher 同一條(Codex 的提問工具叫 functions.request_user_input)
+        && matcherTools.every((tool) => /^[A-Za-z0-9_.:-]+$/.test(tool))
         && replayInterpreters.has(hook.runtime)
         && replayOutputModes.has(hook.outputMode)
         && replayInputContracts.has(hook.inputContract)

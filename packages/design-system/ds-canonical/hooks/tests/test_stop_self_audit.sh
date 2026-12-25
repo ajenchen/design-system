@@ -1245,8 +1245,10 @@ fi
 # 防漂移對照:在暫存複本把正本改掉,hook 判定跟著翻 —— 證明 hook 每次讀正本、沒有自己的清單。
 ssot_copy() {
   # $1 = 複本目錄;複本是自己的 Git repo,hook 的 governance_corpus_root 解析到它
-  mkdir -p "$1/packages/design-system/ds-canonical" "$1/infra/governance"
+  mkdir -p "$1/packages/design-system/ds-canonical/skills/propose-options" "$1/infra/governance"
   cp -R "$REPO_ROOT/packages/design-system/ds-canonical/hooks" "$1/packages/design-system/ds-canonical/hooks"
+  # lib/ask-route.mjs 另讀這一份:哪些改動 AI 自己比對就能換、不用給 user 看(Test 192)
+  cp "$REPO_ROOT/packages/design-system/ds-canonical/skills/propose-options/SKILL.md" "$1/packages/design-system/ds-canonical/skills/propose-options/SKILL.md"
   cp "$REPO_ROOT/AGENTS.md" "$1/AGENTS.md"
   cp "$REPO_ROOT/infra/governance/release-workflow.json" "$1/infra/governance/release-workflow.json"
   git -C "$1" init -q
@@ -2444,6 +2446,25 @@ if [ -n "$SCOPE_MUT" ] && [ -n "$SCOPE_GAP" ]; then
   ask_instrument_case "Test 181h: 複本的正本少寫一類 → 儀器失效 70" "$SCOPE_GAP"
 else
   echo "  FAIL  Test 181g-181h: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
+fi
+# ── Tests 192a-192d:題目自己寫了「user 已經定過」又再問一次 → 有合法 scope 與出處也擋(2026-12-24)──
+# 句子是自編的中性例子。判定認哪些寫法、哪些相似句要放行 → tests/test_check_user_question.sh;這裡只證明 Mechanism 13 接到了。
+AGAIN_TAIL="要你決定${SCOPE_CITE}。${ASK_DS_CHECKED}${ASK_SPEC_CHANGED}"
+AGAIN_REPLY="標題列高度新版量到 44。這題你上次定過 48,但檢查變紅了,要不要改成 44${AGAIN_TAIL}"
+ask_case "Test 192a: 定過的事又問(scope、出處、規格都寫了)→ block" 1 "$AGAIN_REPLY"
+ask_case "Test 192b: 同一題拿掉「你上次定過 48」→ no block" 0 "標題列高度新版量到 44。檢查變紅了,要不要改成 44${AGAIN_TAIL}"
+AGAIN_MUT=$(bl330_mutant "$TMPDIR/ask-again" lib/ask-route.mjs 's/, \.\.\.questionItemProblems(draft, things)\]/]/' '...questionItemProblems(draft, things)]')
+for spec in packages/design-system/src/components/Dialog/dialog.spec.md packages/design-system/src/components/Toast/toast.spec.md; do
+  mkdir -p "$TMPDIR/ask-again/$(dirname "$spec")" && cp "$REPO_ROOT/$spec" "$TMPDIR/ask-again/$spec"
+done
+AGAIN_GAP="$TMPDIR/ask-again-gap"
+ssot_copy "$AGAIN_GAP"
+sed -i.bak 's/由 AI 逐張自查後自己換/由 AI 處理/' "$AGAIN_GAP/packages/design-system/ds-canonical/skills/propose-options/SKILL.md"
+if [ -n "$AGAIN_MUT" ]; then
+  ask_case "Test 192c: 複本不接這條判定 → 192a 不再擋(對照組)" 0 "$AGAIN_REPLY" "$AGAIN_MUT"
+  ask_instrument_case "Test 192d: 複本的規則少了那一句(讀不到哪些不用給 user 看)→ 儀器失效 70" "$AGAIN_GAP/packages/design-system/ds-canonical/hooks/stop_self_audit.sh"
+else
+  echo "  FAIL  Test 192c-192d: 突變沒有生效(該行不是剛好一行)"; FAIL=$((FAIL+1))
 fi
 # ── Tests 172a-172g:Mechanism 11b 額度當砍範圍的理由(2026-12-20,BL-664)──
 # 錨例 = 0.1.0-beta.168 協調者 session 4bd070fa 2026-12-18T02:57:53Z 的回覆(逐字取「省額度的做法」那一段;「讓你決定表格 B」

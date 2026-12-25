@@ -1311,6 +1311,16 @@
         "transcriptRequirement": "none"
       },
       {
+        "file": "hooks/check_fork_user_question.sh",
+        "sourceHook": "check_user_question.sh",
+        "bucket": "REPLACE",
+        "matcher": "AskUserQuestion|request_user_input|request_user_input_async|functions.request_user_input|functions.request_user_input_async",
+        "runtime": "bash",
+        "outputMode": "governance-context-or-block",
+        "inputContract": "event-v1",
+        "transcriptRequirement": "none"
+      },
+      {
         "file": "hooks/check_fork_product_quality.sh",
         "sourceHook": "check_substantive_edit_approval_preflight.sh",
         "bucket": "REPLACE",
@@ -1322,6 +1332,16 @@
       }
     ],
     "Stop": [
+      {
+        "file": "hooks/check_fork_user_question.sh",
+        "sourceHook": "stop_self_audit.sh",
+        "bucket": "REPLACE",
+        "matcher": "",
+        "runtime": "bash",
+        "outputMode": "governance-context-or-block",
+        "inputContract": "event-v1",
+        "transcriptRequirement": "none"
+      },
       {
         "file": "hooks/check_fork_product_quality.sh",
         "sourceHook": "check_substantive_edit_approval_preflight.sh",

@@ -7,17 +7,17 @@
     "tally": {
       "SHIP_AS_IS": 11,
       "SHIP_REWRITTEN": 6,
-      "REPLACE": 1,
-      "DROP": 35
+      "REPLACE": 3,
+      "DROP": 33
     },
     "known_coverage_gaps": [],
     "buckets_def": {
       "SHIP_AS_IS": "已 fork-aware(scope apps/** 或 layout-agnostic,DS 內部路徑乾淨 exit 0)→ 原樣 ship 進 fork settings。註(2026-06-18):build emit() 對【所有】bucket(含 SHIP_AS_IS)套一個 universal display-path 改寫 `#*/my-project/`→`$CLAUDE_PROJECT_DIR`(純 soft-warn 訊息路徑顯示、不動 exit/BLOCKER 邏輯)→ SHIP_AS_IS 行為語意仍 verbatim,只 display path 適配 fork",
       "SHIP_REWRITTEN": "fork 有價值但含 DS-repo-only 或 legacy provider-local 路徑 → 機械改寫(packages/design-system/src→exact npm corpus；runtime evidence→Git-owned neutral evidence root)。禁止用 existence guard 保留 provider home 作 optional read authority",
-      "REPLACE": "意圖對 fork 重要但現形式有害(hard-block apps/** = 鎖死)→ 換 quality-positive soft inject(exit 0)",
+      "REPLACE": "意圖對 fork 重要,但現形式有害(hard-block apps/** = 鎖死)或只讀得了 DS 自己的檔 → 換產品端版本:寫入只 quality-positive soft inject(exit 0),結束前檢查最多擋一次,提問送出前只擋不該問的題",
       "DROP": "DS-author-only,fork 無意義(governance/audit/codex/solo-dev/component-SSOT 維護)→ 不註冊進 fork settings"
     },
-    "harness_must_verify": "每條 SHIP_AS_IS / SHIP_REWRITTEN 對合成 fork 跑:該擋的擋(exit 2)、該放的放(exit 0)、絕不靜默 no-op(false-green)。REPLACE 換後不得 exit 2 brick。DROP 不出現在 fork settings。"
+    "harness_must_verify": "每條 SHIP_AS_IS / SHIP_REWRITTEN 對合成 fork 跑:該擋的擋(exit 2)、該放的放(exit 0)、絕不靜默 no-op(false-green)。REPLACE 換後不得 exit 2 brick(寫入一律 exit 0;結束前檢查只擋一次;提問送出前擋下的,改好題目就能重送)。DROP 不出現在 fork settings。"
   },
   "SHIP_AS_IS": [
     {
@@ -99,6 +99,28 @@
     }
   ],
   "REPLACE": [
+    {
+      "hook": "stop_self_audit.sh",
+      "replaceWith": "check_fork_user_question.sh — 只接 Mechanism 13「該不該問」在產品端用得上的部分:結束前看這一則回覆裡在問 user 的題目,定過的又問、規則說 AI 自己比對就能換的又問 → 擋一次(stop_hook_active = true 放行);讀不到回覆就印「沒有檢查」,不當通過。放在 check_fork_product_quality.sh 前面:第一支擋下就結束這一批,排後面會因 stop_hook_active 變 true 而永遠輪不到。",
+      "replacementRuntimeContract": {
+        "runtime": "bash",
+        "outputMode": "governance-context-or-block",
+        "inputContract": "event-v1",
+        "transcriptRequirement": "none"
+      },
+      "reason": "其餘各項(claim-verify / cross-provider / solo-dev / completeness,讀 neutral evidence root)全 DS-author-only,不出貨。"
+    },
+    {
+      "hook": "check_user_question.sh",
+      "replaceWith": "check_fork_user_question.sh — 同一支檔、同一套判法,在提問工具送出前看它的題目:有不該問的題就不送出(user 還沒看到),改好重送會再看一次;讀不到題目就印「沒有檢查」。哪些算提問工具沿用這支 hook 在 hooks/registrations.json 的登記,這裡不另抄。",
+      "replacementRuntimeContract": {
+        "runtime": "bash",
+        "outputMode": "governance-context-or-block",
+        "inputContract": "event-v1",
+        "transcriptRequirement": "none"
+      },
+      "reason": "合法類別與出處那一半要讀 DS 的決策區塊、發版流程與規格樹,產品端沒有,不出貨。"
+    },
     {
       "hook": "check_substantive_edit_approval_preflight.sh",
       "replaceWith": "check_fork_product_quality.sh — apps/** 的 PreToolUse 改成 quality-positive soft inject(exit 0):提醒『改 X 元件前先讀 DS spec/story』+ 跑 primitive-misuse 提示;絕不 exit 2、絕不 approval gate。DS-internal packages/design-system/src branch 不進 fork(那是 DS-author 用)。",
@@ -204,10 +226,6 @@
       "reason": "DS-author one-branch/one-PR + protected-main + required checks/readback + release-attestation workflow；工程 merge 依 Standing Authorization 自主執行。"
     },
     {
-      "hook": "check_user_question.sh",
-      "reason": "提問前沿用 DS-author Stop M13 的決策來源。產品端沒有 DS 的發版流程和規格樹。"
-    },
-    {
       "hook": "record_release_consent.sh",
       "reason": "DS-author 發版同意收據(UserPromptSubmit 讀 user 原話「發版」→ .git/governance-runtime/release-consent/<headSha>.json;release:auto merge 前必檢查)。fork consumer 不跑 DS release 五步機器,無此閘。"
     },
@@ -246,10 +264,6 @@
     {
       "hook": "stop_passive_logging.sh",
       "reason": "DS-author stop-hook passive logging + infra score。"
-    },
-    {
-      "hook": "stop_self_audit.sh",
-      "reason": "DS-author claim-verify/cross-provider/solo-dev/completeness gate(讀 neutral evidence root)= 全 DS-author-only。"
     },
     {
       "hook": "stop_repository_text_checks.sh",
