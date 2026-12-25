@@ -1668,7 +1668,7 @@ try {
     } finally { await rowShell.close() }
   }
   // S0k:DS 點名的捲動區。倍率要用啟動參數給,一則開一個(同 S0i)
-  for (const [name, story, told] of PAGE_AREA_STORIES) for (const scale of [1, 1.25]) {
+  if (runs('surface')) for (const [name, story, told] of PAGE_AREA_STORIES) for (const scale of [1, 1.25]) {
     const shell = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`, '--window-size=1280,900'] }), label = `${name}(${scale} 倍)`
     try {
       const page = await (await shell.newContext({ viewport: null })).newPage()
