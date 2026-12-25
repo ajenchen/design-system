@@ -43,63 +43,78 @@ addons: sharedAddons.map((addon) =>
 
 ## 從產品原型建立流程
 
-用 `createUiFlow` 建立一則流程 story。開啟時先看全圖，按任務名稱聚焦該段，再按「全圖」回到完整流程。點畫面標題，那張畫面就放到最適合畫布的大小。按標題後方的外開按鈕，在新分頁操作原型。點畫面則直接開啟 Dev Mode，原地看元件規格。點畫布留白即可取消選取。把產品放在 `loadPrototype` 內動態匯入，操作檔也避免在頂層載入產品。既有 `prototype` 參數仍可使用，兩者擇一。
+用 `createUiFlow` 建立流程 story。開啟時先看全圖，按任務名稱聚焦該段，再按「全圖」回到完整流程。點畫面標題，那張畫面就放到最適合畫布的大小。按標題後方的外開按鈕，在新分頁操作原型。點畫面則直接開啟 Dev Mode，原地看元件規格。點畫布留白即可取消選取。把產品放在 `loadPrototype` 內動態匯入，操作檔也避免在頂層載入產品。既有 `prototype` 參數仍可使用，兩者擇一。
 
 ```tsx
 import { composeStories, type Meta } from '@storybook/react-vite'
 import { createUiFlow } from '@qijenchen/storybook-config/ui-flow'
-import { sections } from './sections'
+import { orders } from './order-flow'
 
 export default {
-  title: 'Apps/chat/流程',
-  id: 'apps-chat-flow',
+  // 商店和訂單都是舉例，標題照專案自己的目錄寫
+  title: 'Apps/shop/訂單',
+  id: 'shop-orders',
   tags: ['ui-flow'],
   globals: { theme: 'light', density: 'md' },
 } satisfies Meta
 
-async function home() {
-  const { default: meta, ClientVersion } = await import('./Chat.stories')
-  return composeStories({ default: meta, ClientVersion }).ClientVersion
+async function orderPage() {
+  const { default: meta, OrderPage } = await import('./Orders.stories')
+  return composeStories({ default: meta, OrderPage }).OrderPage
 }
 
 const flow = createUiFlow({
-  ...sections,
-  loadPrototype: home,
+  ...orders,
+  loadPrototype: orderPage,
   checkpoint: {
-    roots: ['home', 'list'],
+    roots: ['list', 'form'],
     load: async (root) => {
-      if (root === 'home') return home()
-      const { default: meta, ManageChatsAndSections } = await import('./ManageChatsDialog.stories')
-      return composeStories({ default: meta, ManageChatsAndSections }).ManageChatsAndSections
+      if (root === 'list') return orderPage()
+      const { default: meta, OrderForm } = await import('./OrderForm.stories')
+      return composeStories({ default: meta, OrderForm }).OrderForm
     },
     locate: async (doc, root) => (await import('./enter')).locate(doc, root),
     enter: async (doc, target, root) => (await import('./enter')).enter(doc, target, root),
   },
 })
-export const Manage = { ...flow, name: '管理聊天室區段', play: flow.play }
+export const Manage = { ...flow, name: '管理訂單', play: flow.play }
 ```
+
+### 放在哪裡、怎麼分
+
+- **放哪裡**　專案已有目錄規則就照它。沒有規則時，放進讀者找這個功能時會先打開的那一組。工具靠 `ui-flow` 標記找到流程，不看資料夾名稱，不必為流程另開一層。
+- **怎麼命名**　標題用讀者平常對這個功能的叫法。`name` 寫讀者要完成的事，和流程的 `title` 相同。
+- **怎麼分**　同一條流程的各個狀態是同一張畫布上的節點，不各開一則 story。已經有 story 就更新它。一則可以放好幾條任務，看主題清不清楚、讀者好不好找、好不好懂。主題不同就分開。
 
 ### 讓流程跟著產品更新
 
-沿用產品的狀態、操作與測試資料。在功能 story 的預設匯出加上 `tags: ['ui-flow']`，再把產品已定義的轉移交給 `defineUiFlow`。每個狀態的 `from` 指向前一個狀態，`run(doc)` 操作真實原型，回傳證明結果已出現的元素。所有操作只用本機測試資料。建置會真的執行這些步驟。
+沿用產品的狀態、操作與測試資料。在流程 story 的預設匯出加上 `tags: ['ui-flow']`，再把產品已定義的轉移交給 `defineUiFlow`。每個狀態的 `from` 指向前一個狀態，`run(doc)` 操作真實原型，回傳證明結果已出現的元素。所有操作只用本機測試資料。建置會真的執行這些步驟。
 
 ```tsx
 import { defineUiFlow } from '@qijenchen/storybook-config/ui-flow'
 
-// openList、openOrder 和 viewOrderLabel 取自產品的測試步驟和文字。
+// openList、openForm 和 saveEmpty 操作真實原型，沿用產品的測試步驟。
 export const orders = defineUiFlow({
-  title: '查看訂單',
+  title: '管理訂單',
   start: 'list',
   nodes: {
-    list: { title: '訂單清單', detail: '列出可查看的訂單。', run: openList },
-    order: {
+    list: { title: '訂單清單', detail: '列出處理中的訂單。', run: openList },
+    form: {
       from: 'list',
-      action: '查看明細',
-      trigger: { role: 'button', name: viewOrderLabel },
-      title: '訂單明細',
-      detail: '核對這筆訂單的收件地址。',
-      run: openOrder,
-      links: [{ action: '關閉', trigger: { role: 'button', name: '關閉' }, to: 'list' }],
+      action: '新增訂單',
+      trigger: { role: 'button', name: '新增訂單' },
+      title: '填寫訂單',
+      detail: '收件地址必填。',
+      run: openForm,
+      links: [{ action: '取消', trigger: { role: 'button', name: '取消' }, to: 'list' }],
+    },
+    invalid: {
+      from: 'form',
+      action: '儲存',
+      trigger: { role: 'button', name: '儲存' },
+      title: '地址沒填',
+      detail: '指出缺少的收件地址，訂單還沒儲存。',
+      run: saveEmpty,
     },
   },
 })
@@ -107,13 +122,13 @@ export const orders = defineUiFlow({
 
 在 story 傳入 `createUiFlow({ ...orders, loadPrototype })`。未另行命名的終點會自動成為任務。需要主線和分支時，在對應狀態指定 `journey` 的 `id`、`title`、`goal` 和可選的 `displayFrom`、`branchOf`。路徑由來源關係推導。移除狀態時也要處理指向它的回跳。新增 JSX 按鈕本身無法說明使用者的目的，請從產品的轉移表產生節點，或在產品增加任務時補上對應的操作。
 
-在已安裝 Playwright 與相符 Chromium 的產品加入以下 npm scripts。目錄請換成專案實際使用的路徑。保留既有建置參數。
+在已安裝 Playwright 與相符 Chromium 的產品加入以下 npm scripts。最後一行的 `src` 換成專案實際的原始碼目錄，可以列好幾個。保留既有建置參數。
 
 ```json
 {
   "build-storybook": "storybook build -o storybook-static && node node_modules/@qijenchen/storybook-config/ui-flow-tools/sync.mjs storybook-static --write",
   "flow:check": "node node_modules/@qijenchen/storybook-config/ui-flow-tools/sync.mjs storybook-static --check",
-  "flow:watch": "node node_modules/@qijenchen/storybook-config/ui-flow-tools/watch.mjs build-storybook apps/chat/src packages/platform-ui/src .storybook"
+  "flow:watch": "node node_modules/@qijenchen/storybook-config/ui-flow-tools/watch.mjs build-storybook src .storybook"
 }
 ```
 
@@ -156,11 +171,11 @@ notes: [
 
 ### 直接進入任一畫面
 
-每個功能只建一則 story。預設顯示流程，狀態由 [Storybook args](https://storybook.js.org/docs/10.6/writing-stories/args#setting-args-through-the-url) 指定。標題後方的外開按鈕是原生連結，可從瀏覽器選單複製網址，部署於子目錄也會保留對應位置。工具列換過主題或密度時，新分頁照著開，和 Storybook 自己的「Open in isolation mode」相同。
+開啟 story 先看到流程，狀態由 [Storybook args](https://storybook.js.org/docs/10.6/writing-stories/args#setting-args-through-the-url) 指定。標題後方的外開按鈕是原生連結，可從瀏覽器選單複製網址，部署於子目錄也會保留對應位置。工具列換過主題或密度時，新分頁照著開，和 Storybook 自己的「Open in isolation mode」相同。
 
-- `?path=/story/apps-chat-flow--manage` 開啟畫布。目錄不會多出各節點的 story。
-- `?path=/story/apps-chat-flow--manage&args=node:invalid&singleStory=true&uf=play` 在 Storybook 開啟名稱驗證狀態。`singleStory` 是 Storybook 內建的單一範例模式，新分頁只有工具列和這個畫面，沒有其他範例的目錄，電腦寬度時也沒有「Show addon panel」的按鈕，其餘和開啟一般 story 相同。Storybook 切換範例的快速鍵（如 Alt+→）在這裡停用，免得換到別的範例又沒有目錄可以回來。帶 `uf` 的舊連結會自動改用這個模式。重新整理回到指定狀態。避免讓不同分頁共用示範草稿。
-- `iframe.html?id=apps-chat-flow--manage&viewMode=story&args=node:invalid&uf=play` 只開預覽，沒有 Storybook 工具列。取景和正式重播仍使用沒有快速入口的網址。
+- `?path=/story/shop-orders--manage` 開啟畫布。目錄不會多出各節點的 story。
+- `?path=/story/shop-orders--manage&args=node:invalid&singleStory=true&uf=play` 在 Storybook 開啟地址沒填的狀態。`singleStory` 是 Storybook 內建的單一範例模式，新分頁只有工具列和這個畫面，沒有其他範例的目錄，電腦寬度時也沒有「Show addon panel」的按鈕，其餘和開啟一般 story 相同。Storybook 切換範例的快速鍵（如 Alt+→）在這裡停用，免得換到別的範例又沒有目錄可以回來。帶 `uf` 的舊連結會自動改用這個模式。重新整理回到指定狀態。避免讓不同分頁共用示範草稿。
+- `iframe.html?id=shop-orders--manage&viewMode=story&args=node:invalid&uf=play` 只開預覽，沒有 Storybook 工具列。取景和正式重播仍使用沒有快速入口的網址。
 
 將要重用的原型傳給 `composeStories` 時，帶入預設設定和對應 story，保留原型裝飾器。每次開啟都會執行產品程式及操作，只能使用隔離的本機測試資料。畫布不再掛載背景原型，舊的 `warmup` 選項已停用。Storybook 仍可能預取鄰近故事的程式碼。
 

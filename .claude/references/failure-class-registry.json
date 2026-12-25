@@ -612,7 +612,7 @@
     "when": "requested",
     "source": {
      "file": "packages/design-system/ds-canonical/skills/ui-flow/SKILL.md",
-     "quote": "把已完成的互動原型整理成一則可操作、可檢閱的 Storybook 流程。"
+     "quote": "把已完成的互動原型整理成可操作、可檢閱的 Storybook 流程。"
     }
    },
    "retire": "原型已能直接呈現並驗證完整操作流程時退場"
@@ -3176,7 +3176,7 @@
   {"ref":"packages/design-system/ds-canonical/skills/performance-audit/SKILL.md#Phase 3 — Bundle size","sha":"174ee0d796e6","reason":"三項與工具都在;「可 `React.lazy` 減首屏」改白話。上限檔那一條把「排程 size-limit 量的含相依 gzip 上限」改成同一個 job 也量:ci.yml 的 `verify-static` 每個 PR 都跑 size-limit(BL-290 起),排程只是再量一次。"},
   {"ref":"packages/design-system/ds-canonical/skills/scan-similar-bugs/SKILL.md#/scan-similar-bugs — Fix-time DS-wide Exhaustive Scan","sha":"825f5d41ff73","reason":"「對齊 IDE「find similar / find references」」等類比沒有出處、不影響怎麼做,拿掉;跟其他稽核的界線搬到「When to invoke」最後一句。"},
   {"ref":"packages/design-system/ds-canonical/skills/scan-similar-bugs/SKILL.md#When to invoke","sha":"642074e85e43","reason":"「session 內 ≥ 2 fix commit 觸發批次 root-pattern scan」與機械觸發是同一條,併成一條;掃完要在 commit 訊息記的那一行照留。拿掉「**Surgical visual bug**」那一列是刻意不照 main,不要再放回來:它是 2026-05-17 AI 寫的,沒有 user 原話;user 2026-12-17 看到選單捲動區的邊距被切掉時問的正是「整個ds到底有多少這樣的情況？root cause是什麼？」(BL-632)。M10 也沒有這個例外,scripts/lib/defense-health.mjs 的到期判定不分視覺;它引的共同 bootstrap 小修分類只說不開稽核報告,沒說不掃同類。它要求「沒有跨元件」,但沒掃過就不會知道有沒有。改成寫明「純視覺的修正也算」。另補「這一行寫「不適用」和原因」:提醒只看標題,只改文件的修正也會列到期,原本沒寫怎麼結掉;`recordsSimilarBugsScan` 認得這種寫法,判定沒有改。"},
-  {"ref":"packages/design-system/ds-canonical/skills/ui-flow/SKILL.md#交付","sha":"a7a5c0a78adb","reason":"點標題放大與外開單一範例由 packages/storybook-config/ui-flow-tools/check-gestures.mjs、story-url.test.mjs 量,流程結構與畫布由 check-flow.mjs、check-canvas.mjs 量。交付者還要依實際原型判斷主要任務、哪些分支會改變決定、重播結果是否符合產品規格,這些工具判不出是否漏掉產品情境。"},
+  {"ref":"packages/design-system/ds-canonical/skills/ui-flow/SKILL.md#交付","sha":"64f7c1d05230","reason":"點標題放大與外開單一範例由 packages/storybook-config/ui-flow-tools/check-gestures.mjs、story-url.test.mjs 量,流程結構與畫布由 check-flow.mjs、check-canvas.mjs 量。交付者還要依實際原型判斷主要任務、哪些分支會改變決定、重播結果是否符合產品規格,這些工具判不出是否漏掉產品情境。 / 2026-12-25 流程 story 放哪裡、怎麼命名、一則放多少,改成指向 storybook-config README「放在哪裡、怎麼分」;拿掉特定專案的目錄,「整理成一則」「提供一則畫布」不再寫成一則。由各專案自己的目錄規則與讀者好不好找判斷,沒有檢查在判,仍是文字"},
   {"ref":"packages/design-system/ds-canonical/skills/ux-audit/SKILL.md#相關","sha":"038407f78b5d","reason":"「本 skill 是 D4 補位」與三支互指改成一行「同一個問題誰報」;效能與元件關卡兩個指標留著。"},
   {"ref":"packages/design-system/ds-canonical/skills/visual-audit/SKILL.md#Phase 0 — Setup + evidence gate","sha":"1ba2c4b9a4cc","reason":"「5. Create TaskList entries(13 個 checklist item 各一)」等五步併成三步,內容不變。"},
   {"ref":"packages/design-system/ds-canonical/skills/visual-audit/SKILL.md#Phase 2 — 輸出 report(固定格式)","sha":"07cb7808cd20","reason":"寫檔前那條指令一字未改,只把 DS repo 與使用端分成兩點。「**檔名規則**:同一天同元件多次跑」併進路徑那一句。計數改成五種,另有一節寫 13 項以外的。先修哪幾項照原文「1 → 3 → 4」寫成「先修第 1、3、4 項,再修其他項」,拿掉沒說是哪幾項的「文字類」。"},
