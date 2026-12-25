@@ -182,6 +182,8 @@ const PARTS = "[data-slot='surface-header'], [data-slot='surface-footer'], [data
 const BANNER = '[data-corner-banner]'
 /** 要替哪個元素寫什麼 style 才不會露角 */
 type Fixes = Map<HTMLElement, Map<string, string>>
+/** 看的時候記下來的:`corner` 貼到角的元素(變色也要重看);`closed` 沒往裡看的元素,它們裡面怎麼變都不影響角 */
+type Seen = { corner: Set<Element>; closed: Set<Element> }
 /** 內容有沒有比外框還大(視窗很矮,或有東西擺到外框外)。 */
 const overflowsFrame = (frame: HTMLElement) => frame.scrollHeight - frame.clientHeight > 1 || frame.scrollWidth - frame.clientWidth > 1
 /**
@@ -201,13 +203,13 @@ const radiusName = { tl: 'border-top-left-radius', tr: 'border-top-right-radius'
 
 /**
  * 外框不裁圓角時,裡面會不會有東西露出來。一個一個看捲動區以外的元素;回 null = 會,照舊由外框裁。
- * - 沒貼到角的:放什麼都可以,只要不畫到外框外(陰影、濾鏡、超出外框)。
+ * - 沒貼到角的:放什麼都可以,只要不畫到外框外(陰影、濾鏡、超出外框)。自己裁得住的(DataTable 的捲動層)不看裡面。
  * - 貼到角的:ScrollArea 與兩側有內距的 SurfaceBody 自己會處理;標題列、頁尾與容器要只有排版類名、沒畫東西。
  *   滑過才上色的列、產品自己的類名現在看不出來,一律當成會露。
  * - 例外兩種,回傳要替它寫的 style:自己有底色、裡面是捲動區的欄(例:對話框右欄 `border-l bg-*`)加上同一個圓角 —— 圓角不是裁切,開始捲不用等;
  *   DS 的滿版提示條裡面沒有捲動區,直接裁它自己。
  */
-function whatToFix(frame: HTMLElement, watched: Set<Element>): Fixes | null {
+function whatToFix(frame: HTMLElement, seen: Seen): Fixes | null {
   const outer = frame.getBoundingClientRect(), edge = getComputedStyle(frame), fixes: Fixes = new Map()
   const corners = CORNERS.map(([name, x, y]) => {
     const wide = parseFloat(edge[`border${x}Width`]), tall = parseFloat(edge[`border${y}Width`]), radius = parseFloat(edge[`border${y}${x}Radius`]) - Math.max(wide, tall)
@@ -222,21 +224,34 @@ function whatToFix(frame: HTMLElement, watched: Set<Element>): Fixes | null {
     }
   })
   let looked = 0
+  // 自己裁得住的元素裡,有沒有東西的定位跳出它:往下找到第一層有定位的為止
+  const escapes = (parent: Element): boolean => [...parent.children].some((child) => {
+    if (++looked > LOOK_CAP) return true
+    const { position, display, width } = getComputedStyle(child)
+    return display !== 'none' && (position === 'absolute' || position === 'fixed' ? parseFloat(width) > 1 : position === 'static' && escapes(child))
+  })
   const safe = (element: Element): boolean => {
     if (++looked > LOOK_CAP) return false
     const box = element.getBoundingClientRect()
     if (box.width > 0 && box.width <= 1 && box.height <= 1) return true // 只給讀屏念的(sr-only):裁成 1×1,看不到
+    // 現在是 0 寬、0 高或縮到 0,但有顏色(進度條、展開動畫):會長到裝它的那一塊那麼大,那一塊貼到角就當成會露
+    if (box.width === 0 || box.height === 0) {
+      const { display, position } = getComputedStyle(element), holder = position === 'absolute' && element instanceof HTMLElement ? element.offsetParent : element.parentElement
+      if (display !== 'none' && display !== 'contents' && holder && corners.some(({ reaches }) => reaches(holder.getBoundingClientRect())) && paintsAnyCorner(element)) return false
+    }
     // 離外框四邊超過最大那一級陰影的範圍:自己畫什麼都出不去,不用讀樣式(讀樣式最花時間)
     if (box.top - outer.top > SHADOW_REACH && box.left - outer.left > SHADOW_REACH && outer.right - box.right > SHADOW_REACH && outer.bottom - box.bottom > SHADOW_REACH) return element instanceof SVGElement || children(element)
     const style = getComputedStyle(element)
     if (style.display === 'none') return true
     const own = element.matches(OWN_CORNERS), area = !own && !!element.querySelector(':scope > [data-radix-scroll-area-viewport]')
     if (box.width > 0 && box.height > 0 && style.visibility !== 'hidden') {
-      if (style.boxShadow !== 'none' || style.filter !== 'none' || SPILLS_LATER.test(element.getAttribute('class') ?? '')) { watched.add(element); return false }
+      if (style.boxShadow !== 'none' || style.filter !== 'none' || SPILLS_LATER.test(element.getAttribute('class') ?? '')) { seen.corner.add(element); return false }
       if (box.top < outer.top - 1 || box.left < outer.left - 1 || box.right > outer.right + 1 || box.bottom > outer.bottom + 1) return false
       const reached = corners.filter(({ reaches }) => reaches(box))
+      // 自己裁得住(DataTable 的捲動層、產品的 `overflow-auto`)又沒貼到角:裡面的東西畫不出它的範圍
+      if (reached.length === 0 && !own && !area && style.overflowX !== 'visible' && style.overflowY !== 'visible' && (style.position !== 'static' || !escapes(element))) { seen.closed.add(element); return true }
       if (reached.length > 0) {
-        watched.add(element)
+        seen.corner.add(element)
         const scrolls = /auto|scroll/.test(style.overflowX + style.overflowY)
         if (scrolls && !own) return false
         const painted = reached.filter(({ name }) => paintsItself(element, name))
@@ -260,19 +275,22 @@ function whatToFix(frame: HTMLElement, watched: Set<Element>): Fixes | null {
         } else if (pseudo || !classes.every(layoutOnly)) return false
       }
     }
-    return own || area || element instanceof SVGElement || children(element)
+    if (own || area) { seen.closed.add(element); return true }
+    return element instanceof SVGElement || children(element)
   }
   const children = (parent: Element) => [...parent.children].every(safe)
   if (!frame.querySelector(SCROLLERS) || frameDraws(frame, outer) || !children(frame)) return null
   return fixes
 }
 
+const SETTLED = ['transitionend', 'transitioncancel', 'animationend', 'animationcancel']
+
 /** 浮層外框的 class(取代 `overflow-hidden`)。跟 `data-corner-frame`、`useOverlayFrame()` 的 ref 三個一起用;浮層裡的捲動區開始捲要不要等主執行緒,由這三個決定。 */
 export const OVERLAY_FRAME_CLASS = 'overlay-frame'
 
 /**
  * 浮層外框的 ref(Dialog / Popover / HoverCard / DropdownMenu / 決策卡)。不裁圓角也不會有東西露出來時標 `data-corners-free`,
- * 外框就不裁(styles/base.css「浮層外框」)。大小、捲動區以外的元素增減、角上那些元素的 class / style 變了就重看。
+ * 外框就不裁(styles/base.css「浮層外框」)。大小、捲動區以外的元素增減、它們的 class / style / hidden 變了、漸變或動畫停下來,就重看。
  * 打開時先照舊裁,第一格畫出來之後、瀏覽器閒下來才看:點下去到看得到不會變慢。已經不裁的,一有變動就在畫出來之前重看,不會先露一下。
  */
 export function useOverlayFrame() {
@@ -287,15 +305,16 @@ export function useOverlayFrame() {
       for (const [element, styles] of wanted) for (const [name, value] of styles) setVar(element, name, value)
       given = wanted
     }
+    let seen: Seen = { corner: new Set(), closed: new Set() }
     const measure = () => {
       cancel()
       look.disconnect()
       apply(new Map()) // 先收回再看:看的是元素本來的樣子
-      const watched = new Set<Element>(), wanted = overflowsFrame(frame) ? null : whatToFix(frame, watched)
+      seen = { corner: new Set(), closed: new Set() }
+      const wanted = overflowsFrame(frame) ? null : whatToFix(frame, seen)
       apply(wanted ?? new Map())
       frame.toggleAttribute('data-corners-free', wanted !== null)
-      look.observe(frame, { attributeFilter: ['class', 'style'] })
-      for (const element of watched) look.observe(element, { attributeFilter: ['class', 'style', 'hidden', 'data-corner-own'] })
+      look.observe(frame, { subtree: true, attributeFilter: ['class', 'style', 'hidden', 'data-corner-own'] })
     }
     let waiting = 0, next = 0
     const idle = typeof requestIdleCallback === 'function'
@@ -306,12 +325,24 @@ export function useOverlayFrame() {
       if (frame.hasAttribute('data-corners-free')) measure()
       else if (!waiting) next ||= requestAnimationFrame(wait)
     }
-    const size = new ResizeObserver(changed), look = new MutationObserver(changed)
+    // 捲動區裡面怎麼變都不用看(虛擬清單每捲一下都在換)。捲動區自己:ScrollArea 的 style 是切角與捲軸在寫,也不用看
+    const matters = (target: Element, attribute?: string | null) => {
+      if (attribute === 'style' && (target.matches(OWN_CORNERS) || seen.closed.has(target)) && !target.matches('[data-corner-own]')) return false
+      for (let up = target === frame ? null : target.parentElement; up && up !== frame; up = up.parentElement) if (seen.closed.has(up) || up.matches(OWN_CORNERS)) return false
+      return true
+    }
+    const size = new ResizeObserver(changed)
+    const look = new MutationObserver((records) => { if (records.some(({ target, attributeName }) => matters(target as Element, attributeName))) changed() })
     const watch = () => { size.disconnect(); for (const box of [frame, ...frame.children]) size.observe(box) }
-    // 換掉的東西在捲動區裡就不用看(虛擬清單每捲一下都在換,捲軸滑過才出現)
-    const tree = new MutationObserver((records) => { if (records.some(({ target }) => !(target as Element).closest(`${OWN_CORNERS}, :has(> [data-radix-scroll-area-viewport])`))) watch() })
+    const tree = new MutationObserver((records) => { if (records.some(({ target }) => !seen.closed.has(target as Element) && !(target as Element).matches(OWN_CORNERS) && matters(target as Element))) watch() })
+    // 漸變、動畫從中間滑到角上時,過程中沒有屬性改變可以聽;停下來再看一次。只換顏色的,只有本來就貼到角的才要看
+    const settled = (event: Event) => {
+      const target = event.target as Element, property = (event as TransitionEvent).propertyName
+      if (target !== frame && (!property || !/color|fill|stroke|opacity|shadow/.test(property) || seen.corner.has(target)) && matters(target)) changed()
+    }
+    for (const name of SETTLED) frame.addEventListener(name, settled)
     watch()
     tree.observe(frame, { childList: true, subtree: true })
-    stop.current = () => { cancel(); size.disconnect(); look.disconnect(); tree.disconnect(); apply(new Map()) }
+    stop.current = () => { cancel(); size.disconnect(); look.disconnect(); tree.disconnect(); for (const name of SETTLED) frame.removeEventListener(name, settled); apply(new Map()) }
   }, [])
 }
