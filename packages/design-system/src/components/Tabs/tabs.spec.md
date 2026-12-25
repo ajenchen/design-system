@@ -356,7 +356,7 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 
 ### 目前的分頁被停用時
 
-例:工作區設定停在「帳單」,身分被改成一般成員。協調者提案三點,使用者 2026-12-25 同意並要求這一版做:
+例:工作區設定停在「帳單」,身分被改成一般成員。協調者提案三點,使用者 2026-12-25 同意並要求這一版做,原話「在這版改好，並確保所有修正都不會改壞既有原本好的東西且確保是最佳實務」:
 
 1. **還有別的可用 → 自動換到畫面上第一個可用的分頁**,同一格畫面就換好。一開始 `defaultValue` 就停用時,第一次畫就是換好的那一頁。
 2. **產品自己控制(傳 `value`)時不替產品換**,只在開發模式提醒一次(`tabs/controlled-value-disabled`)。產品要在停用它的同時改 `value`。產品還沒換的那段時間,停用的那一頁照第 3 點的樣子:字與底線都是灰的,不是藍底線。
@@ -375,10 +375,10 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 
 | 誰 | 一開始就停用 | 選中之後才停用 |
 |---|---|---|
-| WordPress `TabPanel`(@wordpress/components 45.2.1 `src/tab-panel/index.tsx`,註解「Handle the currently selected tab becoming disabled.」那一段) | 換到第一個可用的 | **換到第一個可用的**,會通知產品 |
-| WordPress `Tabs`(同一個套件,較新) | 沒指定預設頁時,選第一個可用的 | 不換。27.6.0 的 `src/tabs/index.tsx` 有同一句註解那一段:會換,受控時不替產品選;45.2.1 已拿掉 |
-| React Stately 3.52.0(Spectrum 的狀態套件,npm `react-stately`)`useTabListState` | 沒指定預設頁時,選第一個可用的 | 不換 |
-| Ariakit 0.4.19 `tab-store` | 沒指定預設頁時,選第一個可用的 | 不換 |
+| WordPress `TabPanel`([@wordpress/components 45.2.1 原始碼](https://unpkg.com/@wordpress/components@45.2.1/src/tab-panel/index.tsx),註解「Handle the currently selected tab becoming disabled.」那一段) | 換到第一個可用的 | **換到第一個可用的**,會通知產品 |
+| WordPress `Tabs`(同一個套件,較新) | 沒指定預設頁時,選第一個可用的 | 不換。[27.6.0 的原始碼](https://unpkg.com/@wordpress/components@27.6.0/src/tabs/index.tsx)有同一句註解那一段:會換,受控時不替產品選;45.2.1 已拿掉 |
+| React Stately 3.52.0 [`useTabListState` 原始碼](https://unpkg.com/react-stately@3.52.0/dist/private/tabs/useTabListState.js) | 沒指定預設頁時,選第一個可用的 | 不換 |
+| Ariakit 0.4.19 [`tab-store` 原始碼](https://unpkg.com/@ariakit/core@0.4.19/esm/tab/tab-store.js) | 沒指定預設頁時,選第一個可用的 | 不換 |
 | Radix Tabs(本元件的底) | 不處理 | 不換 |
 
 「選中之後才停用就換」查到的只有 WordPress 一家,不是各家一致;採用它的依據是上面那三點。
