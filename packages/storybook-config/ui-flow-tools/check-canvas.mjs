@@ -33,6 +33,20 @@ try {
   for (const [to, node] of Object.entries(graph.nodes))
     if (to !== graph.start) expected.push(JSON.stringify([node.from, to, node.action]))
   expected.sort()
+  // 一打開的樣子。任務只排一欄時，整張流程圖放在畫布正中間，不超過 1440 視窗排版時的大小；並排時才照有東西的範圍放。
+  await p.setViewportSize({ width: 1140, height: 860 })
+  await p.reload()
+  await p.locator('[data-step] img').first().waitFor()
+  await settle(p)
+  const [offset, lanes] = await p.evaluate(() => {
+    const world = document.querySelector('.uf-world'), r = world.getBoundingClientRect(), v = document.querySelector('.uf-scroll').getBoundingClientRect()
+    const width = Number(world.dataset.planeWidth), scale = r.width / world.offsetWidth
+    const wanted = Math.min(1, v.width / width, v.height / world.offsetHeight)
+    const middle = [r.x + (width * scale) / 2 - v.x - v.width / 2, r.y + r.height / 2 - v.y - v.height / 2]
+    return [[(scale - wanted) * width, ...middle].map((n) => Math.abs(n)), getComputedStyle(world).gridTemplateColumns.split(' ').length]
+  })
+  if (lanes === 1) assert(Math.max(...offset) < 0.6, '一打開時流程圖沒有照原本的大小放在正中間，差 ' + offset.map((n) => n.toFixed(1)).join('、') + ' px')
+  await p.setViewportSize({ width: 1440, height: 935 })
   const returns = get('返回線')
   if (await returns.count()) {
     assert(links.length, '沒有可見返回線時不應顯示開關')
@@ -40,11 +54,32 @@ try {
     await returns.click()
   }
   const tasks = graph.journeys.filter((j) => !j.branchOf)
-  const wide = [1440, 1180, 980, 860, 768].map((width) => [width, 935])
+  // The size of the canvas moves the camera, never the diagram. Every screen, wire,
+  // label and note keeps the very same place on the plane.
+  const plane = () =>
+    p.evaluate(() => {
+      const world = document.querySelector('.uf-world')
+      const at = (el) => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight].join(' ')
+      const all = (selector, read) =>
+        Array.from(world.querySelectorAll(selector), (el, i) => `${selector} ${i} ${el.textContent.slice(0, 20)}: ${read(el)}`)
+      return [
+        'plane ' + [world.dataset.planeWidth, world.dataset.base, world.dataset.noteScale, world.offsetHeight].join(' '),
+        ...all('.uf-journey, .uf-summary, .uf-summary > *, .uf-plane, .uf-frame', at),
+        ...all('.uf-wires path[data-wire]', (el) => el.getAttribute('d')),
+        ...all('.uf-dot, .uf-action, .uf-pin, .uf-card', (el) => `${el.getAttribute('style').replace(/(?:^|;)\s*scale:[^;]*/, '')} ${el.offsetWidth} ${el.offsetHeight}`),
+      ]
+    })
+  let drawn
+  const wide = [1920, 1440, 1180, 1024, 980, 860, 768].map((width) => [width, 935])
   // The short ones show the whole flow at its smallest. One is a phone on its side.
   for (const [width, height] of [...wide, [402, 844], [402, 460], [844, 390], [320, 844]]) {
     await p.setViewportSize({ width, height })
     await get('全圖').click()
+    await settle(p)
+    const now = await plane()
+    drawn ??= now
+    assert.deepEqual(now.filter((line, i) => line !== drawn[i]).slice(0, 5), [], `${width}×${height} 的流程圖和 ${wide[0].join('×')} 排得不一樣`)
+    assert.equal(now.length, drawn.length)
     const overview = await p.locator('.uf-scroll').evaluate((el) => {
       const v = el.getBoundingClientRect()
       return Array.from(el.querySelectorAll('[data-step]'))
@@ -112,7 +147,7 @@ try {
   // Centering a destination can leave the previous task visible above
   // it. Wait for the scroll handler and then exercise Fit on that route.
   await p.setViewportSize({ width: 1440, height: 935 })
-  await p.waitForFunction(() => document.querySelector('.uf-world').offsetWidth === 1440)
+  await p.waitForFunction(() => document.querySelector('.uf-scroll').clientWidth === 1440)
   for (const t of tasks) {
     const tab = p.getByRole('navigation').getByRole('button', { name: t.title, exact: true })
     await tab.click()
@@ -146,7 +181,7 @@ try {
   }
   for (const t of tasks) {
     await p.setViewportSize({ width: 320, height: 480 })
-    await p.waitForFunction(() => document.querySelector('.uf-world').offsetWidth === 320)
+    await p.waitForFunction(() => document.querySelector('.uf-scroll').clientWidth === 320)
     await p.getByRole('navigation').getByRole('button', { name: t.title, exact: true }).click()
     await get('適合視窗').click()
     await settle(p)
@@ -159,10 +194,10 @@ try {
   }
 
   // Zoom reveals errors hidden by a small preview. Measure every path after
-  // panning on a landscape, fractional-height and single-column layout.
+  // panning on a landscape, fractional-height and phone-sized canvas.
   for (const width of [1440, 1180, 390]) {
     await p.setViewportSize({ width, height: 900 })
-    await p.waitForFunction((w) => document.querySelector('.uf-world').offsetWidth === w, width)
+    await p.waitForFunction((w) => document.querySelector('.uf-scroll').clientWidth === w, width)
     await get('原尺寸').click()
     for (const ratio of [100, 400]) {
       if (ratio === 400) for (let i = 0; i < 7; i++) await get('放大').click()
@@ -178,7 +213,7 @@ try {
   // 下方面板開著或收起。矮的視窗放大得少，元素擠在一起，編號最容易壓到流程的起點。
   for (const [width, height] of [[1140, 560], [1140, 860], [980, 680], [1440, 900]]) {
     await p.setViewportSize({ width, height })
-    await p.waitForFunction((w) => document.querySelector('.uf-world').offsetWidth === w, width)
+    await p.waitForFunction((w) => document.querySelector('.uf-scroll').clientWidth === w, width)
     for (const id of Object.keys(graph.nodes).filter((id) => graph.nodes[id].notes?.length)) {
       await p.locator(`[data-step="${id}"] h3 > .uf-title`).first().click()
       await settle(p)
@@ -246,7 +281,7 @@ try {
   }
   const resize = async (width, height) => {
     await p.setViewportSize({ width, height })
-    await p.waitForFunction((w) => document.querySelector('.uf-world').offsetWidth === w, width)
+    await p.waitForFunction((w) => document.querySelector('.uf-scroll').clientWidth === w, width)
   }
   for (const [width, height] of [[1140, 506], [1440, 900], [1600, 900], [1920, 1080]]) {
     await resize(width, height)
@@ -280,9 +315,104 @@ try {
   assert(stops.size > 20, '縮放沒有一檔一檔停下來，只量到 ' + [...stops].join(' '))
   console.log(`標題列從 ${[...stops][0]} 到 ${[...stops].at(-1)} 停了 ${stops.size} 檔，圖示都對齊畫面右緣`)
 
+  // 面板打開、收起、拉寬，側欄收合，都只是畫布變大變小。正在看什麼就繼續看什麼：
+  // 全圖仍看得到全部，適合視窗仍剛好放滿，放大的那張仍放到最大，自己移動過的，畫布正中間仍是同一點。
+  const camera = () =>
+    p.evaluate(() => {
+      const pane = document.querySelector('.uf-scroll'), v = pane.getBoundingClientRect()
+      const img = document.querySelector('[data-step] img'), r = img.getBoundingClientRect(), k = img.offsetWidth / r.width
+      return {
+        size: r.width,
+        middle: [(v.x + v.width / 2 - r.x) * k, (v.y + v.height / 2 - r.y) * k],
+        on: Array.from(document.querySelectorAll('.uf-toolbar nav button[aria-pressed="true"]'), (el) => el.textContent).join(),
+      }
+    })
+  const same = (a, b, where) => {
+    const off = Math.max(Math.abs(a.size / b.size - 1) * 100, ...a.middle.map((n, i) => Math.abs(n - b.middle[i])))
+    assert(off < 1.5 && a.on === b.on, `${where}：${JSON.stringify([a, b])}`)
+  }
+  const [task] = tasks
+  const tab = p.getByRole('navigation').getByRole('button', { name: task.title, exact: true })
+  const looks = [
+    ['全圖', () => get('全圖').click()],
+    ['適合視窗', async () => { await tab.click(); await get('適合視窗').click() }],
+    ['點標題放大', () => p.locator('[data-step] h3 > .uf-title').first().click()],
+  ]
+  const rooms = [[740, 774], [1620, 856], [324, 700], [1140, 806]]
+  for (const [name, act] of looks) {
+    await act()
+    await settle(p)
+    for (const [width, height] of rooms) {
+      await resize(width, height)
+      await settle(p)
+      const kept = await camera()
+      await act()
+      await settle(p)
+      same(kept, await camera(), `畫布變成 ${width}×${height} 後，「${name}」沒有跟著重新放好`)
+    }
+  }
+  await get('全圖').click()
+  await get('放大').click()
+  await get('放大').click()
+  await settle(p)
+  await p.locator('.uf-scroll').hover()
+  await p.mouse.wheel(60, 40)
+  await settle(p)
+  const moved = await camera()
+  for (const [width, height] of rooms) {
+    await resize(width, height)
+    await settle(p)
+    same(await camera(), moved, `畫布變成 ${width}×${height} 後，自己移動過的位置跑掉了`)
+  }
+  // 全圖和適合視窗照有東西的範圍放。任務並排時每一欄一樣寬，後面空著的那一段不算，不然畫面又小又偏一邊。
+  const spread = (selector) =>
+    p.evaluate((selector) => {
+      const v = document.querySelector('.uf-scroll').getBoundingClientRect()
+      const all = Array.from(document.querySelectorAll(selector), (el) => el.getBoundingClientRect())
+      const left = Math.min(...all.map((r) => r.left)) - v.left, right = v.right - Math.max(...all.map((r) => r.right))
+      return { off: Math.abs(left - right), size: document.querySelector('[data-step] img').getBoundingClientRect().width }
+    }, selector)
+  const five = [[1920, 856], [1140, 806], [740, 774], [724, 642], [390, 700]]
+  for (const [width, height] of five) {
+    await resize(width, height)
+    await get('全圖').click()
+    await settle(p)
+    const plain = await spread('.uf-plane')
+    assert(plain.off < 2, `${width}×${height} 的全圖左右差 ${plain.off.toFixed(1)} px`)
+    // 右邊多一欄空的，全圖要和沒有那一欄時一樣。
+    await p.evaluate(() => {
+      const world = document.querySelector('.uf-world'), { planeWidth } = world.dataset
+      window.oneColumn = [planeWidth, world.style.gridTemplateColumns]
+      world.dataset.planeWidth = planeWidth * 2
+      world.style.gridTemplateColumns += ' ' + planeWidth + 'px'
+    })
+    await resize(width, height - 1)
+    await get('全圖').click()
+    await settle(p)
+    const padded = await spread('.uf-plane')
+    await p.evaluate(() => {
+      const world = document.querySelector('.uf-world')
+      ;[world.dataset.planeWidth, world.style.gridTemplateColumns] = window.oneColumn
+    })
+    assert(padded.off < 2 && Math.abs(padded.size / plain.size - 1) < 0.01, `${width}×${height} 的全圖把右邊空的一欄也算進去：畫面 ${plain.size.toFixed(1)} → ${padded.size.toFixed(1)} px，左右差 ${padded.off.toFixed(1)} px`)
+  }
+  // 視窗再大，全圖也要放滿，除非已經是原尺寸。
+  for (const [width, height] of [[1620, 856], [2260, 1300]]) {
+    await resize(width, height)
+    await get('全圖').click()
+    await settle(p)
+    const room = await p.evaluate(() => {
+      const r = document.querySelector('.uf-world').getBoundingClientRect(), v = document.querySelector('.uf-scroll').getBoundingClientRect()
+      return Math.max(r.width / v.width, r.height / v.height)
+    })
+    const full = (await camera()).size >= data.width - 1
+    assert(full || Math.abs(room - 1) < 0.01, `${width}×${height} 的全圖沒有放滿畫布，只佔 ${room.toFixed(2)}`)
+  }
+  console.log('畫布變大變小時，全圖、適合視窗、點標題放大與自己移動的位置都照舊')
+
   // 下方面板拉到最上面會把畫布整個蓋住。收下來之後，要回到剛才放大的那張畫面。
   await p.setViewportSize({ width: 1140, height: 560 })
-  await p.waitForFunction(() => document.querySelector('.uf-world').offsetWidth === 1140)
+  await p.waitForFunction(() => document.querySelector('.uf-scroll').clientWidth === 1140)
   await p.locator('[data-step] h3 > .uf-title').first().click()
   await settle(p)
   const zoomed = () =>

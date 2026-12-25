@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { bindGestures, distance, type Point } from './gestures'
 import { maxLabelScale } from './scene'
 
@@ -95,6 +95,10 @@ function camera(
     base = 1
   let modelWidth = 0,
     modelHeight = 0
+  // From the first to the last thing drawn, for all tasks and for each one. Tasks side
+  // by side get columns of equal width, so a short one leaves the end of its column empty.
+  let drawn = { left: 0, width: 1 }
+  const spans = new Map<HTMLElement, typeof drawn>()
   // The transform carries subpixel offsets. Native scrolling stays available
   // for keyboard focus, but its finite integer range never clips a gesture.
   let translation = { x: 0, y: 0 }
@@ -330,7 +334,10 @@ function camera(
       arrow.size = size
     }
   }
-  const overviewScale = () => Math.min(1, (2 * lastCenter.x) / modelWidth, (2 * lastCenter.y) / modelHeight)
+  // The diagram has one size for every window. In a large one, enlarge it to fill the
+  // canvas, but never beyond the prototype's own size, where it would only turn blurry.
+  const overviewScale = () =>
+    Math.min(1 / base, (2 * lastCenter.x) / drawn.width, (2 * lastCenter.y) / modelHeight)
   // A whole flow on a narrow display can be smaller than the usual 6%.
   // Reversing a gesture must still reach the original overview.
   const minimum = () => Math.min(0.06 / base, overviewScale())
@@ -546,6 +553,24 @@ function camera(
     const height = world.offsetHeight
     modelWidth = width
     modelHeight = height
+    // Never closer than one plain window, so a short task stays in the middle of it.
+    const span = (parts: number[][], from: number, to: number) => {
+      const first = Math.min(...parts.map(([left]) => left))
+      const last = Math.max(...parts.map(([, right]) => right))
+      const wide = Math.max(last - first, Math.min(world.offsetWidth, to - from))
+      return { left: clamp((first + last - wide) / 2, from, to - wide), width: wide }
+    }
+    const every: number[][] = []
+    spans.clear()
+    for (const section of Array.from(world.querySelectorAll<HTMLElement>('[data-task]'))) {
+      const at = (el: Element) => (el.getBoundingClientRect().left - worldBox.left) / unit
+      const plane = section.querySelector<HTMLElement>('.uf-plane')!
+      const title = section.querySelector<HTMLElement>('.uf-summary h2')!
+      const parts = [plane, title].map((el) => [at(el), at(el) + el.offsetWidth])
+      every.push(...parts)
+      spans.set(section, span(parts, at(section), at(section) + section.offsetWidth))
+    }
+    drawn = span(every, 0, width)
     base = ratio
     lastCenter = mid
     if (mode === 'fit') return fit(active)
@@ -575,20 +600,22 @@ function camera(
     if (!mid.x || !mid.y || !modelWidth || !modelHeight) return
     const value = overviewScale()
     draw(value)
-    pan((modelWidth * value) / 2 - mid.x, (modelHeight * value) / 2 - mid.y)
+    pan((drawn.left + drawn.width / 2) * value - mid.x, (modelHeight * value) / 2 - mid.y)
     framing = 'initial'
   }
   function fit(section: HTMLElement, moving = false) {
+    const span = spans.get(section)
+    if (!span) return
     const value = Math.min(
-      1,
-      pane.clientWidth / section.offsetWidth,
+      1 / base,
+      pane.clientWidth / span.width,
       pane.clientHeight / section.offsetHeight,
     )
     // A long journey in a short viewport can require less than the
     // manual 6% limit. A subsequent pan must not snap it back to 6%.
     if (!(value > 0)) return
     draw(value)
-    jump(section, null, moving)
+    pan((span.left + span.width / 2) * value - center().x, section.offsetTop * value, moving)
     framing = 'fit'
   }
   return {
@@ -623,11 +650,9 @@ export function useViewport(active: string) {
   const scroll = useRef<HTMLDivElement>(null)
   const world = useRef<HTMLDivElement>(null)
   const cameraRef = useRef<Camera | undefined>(undefined)
-  const measureRef = useRef<() => void>(undefined)
   const travelRef = useRef<(el: HTMLElement) => void>(undefined)
   const latest = useRef({ active })
   latest.current = { active }
-  const [width, setWidth] = useState(0)
   const ratio = useRef(0)
   const zoomBar = useRef<((value: number, min: boolean) => void) | null>(null)
   const atMin = useRef(true)
@@ -671,11 +696,9 @@ export function useViewport(active: string) {
       if (size.join() === measured) return
       measured = size.join()
       gestures.interrupt()
-      setWidth(pane.clientWidth)
       const img = canvas.querySelector('[data-step]')
       const section = activeSection()
-      if (img && section && canvas.offsetWidth === pane.clientWidth)
-        lens.layout(Number(canvas.dataset.base), section)
+      if (img && section) lens.layout(Number(canvas.dataset.base), section)
     }
     const observer = new ResizeObserver(update)
     const controls = new MutationObserver(lens.refreshLabels)
@@ -684,10 +707,8 @@ export function useViewport(active: string) {
     pane.addEventListener('uf-viewend', lens.sharpen)
     observer.observe(pane)
     observer.observe(canvas)
-    measureRef.current = update
     update()
     return () => {
-      measureRef.current = undefined
       travelRef.current = undefined
       gestures.dispose()
       lens.cancel()
@@ -701,10 +722,8 @@ export function useViewport(active: string) {
   return {
     scroll,
     world,
-    width,
     ratio,
     zoomBar,
-    measure: () => measureRef.current?.(),
     all: () => cameraRef.current?.all(),
     isFitted: () => cameraRef.current?.isFitted() ?? false,
     isAll: () => cameraRef.current?.isAll() ?? true,

@@ -8,7 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
-import { ExternalLink, Workflow, Minus, Plus, Scan, ScanSearch, Undo2, ArrowDown, ArrowUp, MessageSquareText } from 'lucide-react'
+import { ExternalLink, Workflow, Minus, Plus, Scan, ScanSearch, Undo2, ArrowDown, MessageSquareText } from 'lucide-react'
 import { ButtonDivider, TruncatedText } from '@qijenchen/design-system'
 import { Magnifier } from './Magnifier'
 import { Waiting } from './Waiting'
@@ -57,6 +57,8 @@ export async function loadMap(base: string, signal?: AbortSignal): Promise<MapDa
 }
 // The graph is already in the CSF module. Preserve every native destination
 // even if the capture service is slow, stale or offline.
+// The room a canvas has in a 1440 window beside Storybook's list. Every plane is drawn for it.
+const planeWidth = 1140
 const pending: MapData = { width: 1440, height: 900, edges: [] }
 type Wire = ReturnType<typeof scene>['lines'][number]
 
@@ -171,7 +173,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
   const [magnify, setMagnify] = useState(true)
   const [picked, setPicked] = useState('')
   const view = useViewport(active)
-  const { world, scroll, width } = view
+  const { world, scroll } = view
   const inspect = useCanvasMode(root, open, close)
   const [noted, setNoted] = useState(true)
   const annotated = useMemo(() => hasNotes(graph), [graph])
@@ -217,29 +219,25 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
     if (!inspect && visit) close()
   }, [inspect, visit, close])
 
-  // One logical width for every frame; changing magnification never reflows the graph.
-  const narrow = width < 875 && tasks.length === 1
-  const columns = narrow
-    ? 1
-    : Math.min(
-        width < 1270 ? 3 : 4,
-        Math.max(
-          ...tasks.map((t) => t.path.length - Math.max(0, t.path.indexOf(t.displayFrom ?? graph.start))),
-        ),
-      )
+  // One logical width for every frame, whatever the size of the canvas. A window or a
+  // panel that changes size moves the camera, never the diagram.
+  const columns = Math.min(
+    3,
+    Math.max(...tasks.map((t) => t.path.length - Math.max(0, t.path.indexOf(t.displayFrom ?? graph.start)))),
+  )
   const baseWidth = Math.floor(
-    Math.min(710, Math.max(narrow ? 218 : 260, (width - (narrow ? 38 : 84) - (columns - 1) * 110) / columns)),
+    Math.min(710, Math.max(260, (planeWidth - 84 - (columns - 1) * 110) / columns)),
   )
   // Looking at a link does not change the diagram.
   const scenes = useMemo(
-    () => (width ? tasks.map((t) => scene(graph, layout, t, baseWidth, narrow, returns)) : []),
-    [graph, layout, width, tasks, baseWidth, narrow, returns],
+    () => tasks.map((t) => scene(graph, layout, t, baseWidth, returns)),
+    [graph, layout, tasks, baseWidth, returns],
   )
   const firstNote = useMemo(() => noteNumbers(graph, scenes), [graph, scenes])
   // A single plane, shared by the overview, focused journeys and inspection.
   // Keep the order of journeys in the DOM identical to the toolbar order.
-  const lanes = width >= 1050 && tasks.length >= 4 ? Math.max(2, Math.round(Math.sqrt(tasks.length / 2))) : 1
-  const track = Math.max(width, ...scenes.map((g) => g.width))
+  const lanes = tasks.length >= 4 ? Math.max(2, Math.round(Math.sqrt(tasks.length / 2))) : 1
+  const track = Math.max(planeWidth, ...scenes.map((g) => g.width))
   function triggerFor(edge: Wire['edge']) {
     const destination = graph.nodes[edge.to]
     const trigger =
@@ -356,8 +354,6 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
     pane.addEventListener('uf-viewend', onScroll)
     return () => pane.removeEventListener('uf-viewend', onScroll)
   })
-  // The camera is ready as soon as the screens exist, not a paint later.
-  useLayoutEffect(() => view.measure(), [width])
   const latest = useRef({ go, focus, readNote })
   useLayoutEffect(() => {
     latest.current = { go, focus, readNote }
@@ -366,7 +362,6 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
   // so a pick never walks every screen and wire again.
   const planes = useMemo(
     () =>
-      !!width &&
       tasks.map((t, ti) => {
         const g = scenes[ti]
         const { w, h } = g
@@ -518,14 +513,12 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
                     />
                   </g>
                 ))}
-                {/* Every arrow goes on top. In one column a wire on its way to a farther screen
-                    passes the others' ends and would cut through them, so there the bit of
-                    wire below goes along. Returns are drawn last anyway and keep their dashes. */}
+                {/* Every arrow goes on top, or a wire on its way to a farther screen could cut
+                    through it. */}
                 {g.lines.map((l, i) => (
                   <g key={'end' + i} fill="none">
                     <path
                       d={l.end}
-                      stroke={narrow && l.kind !== 'return' ? 'var(--uf-' + l.kind + ')' : undefined}
                       markerEnd={'url(#' + tag + l.kind + ')'}
                     />
                   </g>
@@ -575,15 +568,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
                       data-route={e.from + '-' + e.to}
                     >
                       {e.action}
-                      {narrow ? (
-                        l.dst.y > l.src.y ? (
-                          <ArrowDown size={12} />
-                        ) : (
-                          <ArrowUp size={12} />
-                        )
-                      ) : l.kind === 'branch' ? (
-                        <ArrowDown size={12} />
-                      ) : null}
+                      {l.kind === 'branch' && <ArrowDown size={12} />}
                     </Control>
                   </div>
                 )
@@ -618,12 +603,10 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
         )
       }),
     [
-      width,
       tasks,
       scenes,
       track,
       columns,
-      narrow,
       graph,
       storyId,
       prefix,
@@ -742,7 +725,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
               data-base={baseWidth / layout.width}
               data-note-scale={scenes[0]?.noteScale}
               style={{
-                width,
+                width: planeWidth,
                 display: 'grid',
                 gridTemplateColumns: 'repeat(' + lanes + ', ' + track + 'px)',
                 alignItems: 'start',

@@ -123,7 +123,6 @@ type Line = {
 
 // Every link names its action. The step that leads to a screen takes it from that screen.
 type Path = { from: string; to: string; kind: Line['kind']; action?: string }
-const isStep = (p: Path) => p.kind === 'go' && !p.action
 
 // Only optional links depend on the keyboard demo. A declared primary
 // transition is part of the path required to reach its destination.
@@ -169,12 +168,9 @@ export function noteNumbers(graph: Flow, scenes: { frames: Frame[] }[]) {
 
 export const hasNotes = (graph: Flow) => Object.values(graph.nodes).some((node) => node.notes?.length)
 
-// The strip above a frame that holds its counter-scaled title.
-const titleHeight = 51
 // Labels counter-scale up to this ratio, so reserve their largest height.
-// They wrap at 140px on narrow canvases, which leaves 104px beside the arrow.
-// On wide canvases there is no arrow: a way forward leaves 76px, a way back to
-// the main route 126px. Wide glyphs take about twice the room of a Latin letter.
+// They wrap where their words run out of room: 76px on a way forward, 126px on a
+// way back to the main route. Wide glyphs take about twice the room of a Latin letter.
 export const maxLabelScale = 2.35
 export function labelHeight(action = '', room = 104) {
   const text = Array.from(action).reduce((sum, c) => sum + (c.codePointAt(0)! > 0x2e7f ? 13 : 7.5), 0)
@@ -186,29 +182,27 @@ export function scene(
   data: MapData,
   task: Journey,
   w: number,
-  narrow: boolean,
   returns: boolean,
 ) {
   // Every column of a flow with notes gets the same gap, wide enough for text.
-  const noted = !narrow && hasNotes(graph)
-  const gap = narrow ? 156 : noted ? noteGap(w) : 110
-  const pad = narrow ? 19 : noted ? gap : 42
+  const noted = hasNotes(graph)
+  const gap = noted ? noteGap(w) : 110
+  const pad = noted ? gap : 42
   const { keys, branches, links } = routes(graph, task)
-  const main = keys.length
   // Every wire is anchored to the same unrounded image as the live preview.
   // A fixed gap in scene space becomes a large visible miss at 400%.
   const h = (w * data.height) / data.width
   const scale = w / data.width
   const dx = w + gap
-  const dy = h + (narrow ? gap : 164)
+  const dy = h + 164
   const frames: Frame[] = []
   const paths: Path[] = []
   const number = (i: number) => String(i + 1).padStart(2, '0')
   for (const [i, id] of keys.entries()) {
     frames.push({
       id,
-      x: pad + (narrow ? 0 : dx * i),
-      y: 40 + (narrow ? dy * i : 0),
+      x: pad + dx * i,
+      y: 40,
       number: number(i),
       alternate: false,
       notes: [],
@@ -216,7 +210,6 @@ export function scene(
     if (i) paths.push({ from: keys[i - 1], to: id, kind: 'go' })
   }
   let row = 1
-  let rows = main
   for (const tail of branches) {
     if (!tail.length) continue
     const from = graph.nodes[tail[0]].from!
@@ -226,8 +219,8 @@ export function scene(
       if (frames.some((frame) => frame.id === id)) continue
       frames.push({
         id,
-        x: narrow ? pad : root.x + dx * i,
-        y: 40 + dy * (narrow ? rows++ : row),
+        x: root.x + dx * i,
+        y: 40 + dy * row,
         number: root.number + String.fromCharCode(96 + row) + (i ? String(i + 1) : ''),
         alternate: true,
         notes: [],
@@ -255,45 +248,23 @@ export function scene(
   const pairKey = (p: Path) => JSON.stringify([p.from, p.to])
   const actionOf = (p: { to: string; action?: string }): string | undefined =>
     p.action ?? graph.nodes[p.to].action
-  if (narrow) {
-    // One column has a single gutter below each frame, and at overview size
-    // any two labels there share the same width. Give each its own row, then
-    // the label of the main route, then the next title. Move the rest down.
-    let shift = 0
-    for (const f of [...frames].sort((a, b) => a.y - b.y)) {
-      f.y += shift
-      let bottom = 0
-      for (const p of every) {
-        if (p.from !== f.id || isStep(p)) continue
-        const height = labelHeight(actionOf(p))
-        const center = bottom ? bottom + height / 2 : Math.max(31, height / 2)
-        laneOf.set(laneKey(p), center)
-        bottom = center + height / 2
-      }
-      const next = every.find((p) => p.from === f.id && isStep(p))
-      // Whole pixels only. Layout snaps fractions, which a 26x zoom reveals.
-      const need = bottom + (next ? labelHeight(actionOf(next)) : 0) + titleHeight
-      shift += Math.ceil(Math.max(0, need - gap))
-    }
-  } else {
-    const used = new Map<string, number>()
-    for (const p of every) {
-      if (p.kind !== 'return') continue
-      const lane = used.get(p.from) ?? 0
-      used.set(p.from, lane + 1)
-      laneOf.set(laneKey(p), lane)
-    }
-    // Two controls on one screen can lead to the same screen. Each later wire
-    // runs below the label of the one before it.
-    for (const p of every) {
-      if (p.kind !== 'resume' && p.kind !== 'go') continue
-      const last = lastOf.get(pairKey(p))
-      const half = labelHeight(actionOf(p), p.kind === 'go' ? 76 : 126) / 2
-      const drop = last ? last.bottom + half : 0
-      const own = { lane: last ? last.lane + 1 : 0, drop, bottom: drop + half }
-      lastOf.set(pairKey(p), own)
-      dropOf.set(laneKey(p), own)
-    }
+  const used = new Map<string, number>()
+  for (const p of every) {
+    if (p.kind !== 'return') continue
+    const lane = used.get(p.from) ?? 0
+    used.set(p.from, lane + 1)
+    laneOf.set(laneKey(p), lane)
+  }
+  // Two controls on one screen can lead to the same screen. Each later wire
+  // runs below the label of the one before it.
+  for (const p of every) {
+    if (p.kind !== 'resume' && p.kind !== 'go') continue
+    const last = lastOf.get(pairKey(p))
+    const half = labelHeight(actionOf(p), p.kind === 'go' ? 76 : 126) / 2
+    const drop = last ? last.bottom + half : 0
+    const own = { lane: last ? last.lane + 1 : 0, drop, bottom: drop + half }
+    lastOf.set(pairKey(p), own)
+    dropOf.set(laneKey(p), own)
   }
   const width = Math.max(...frames.map((f) => f.x + w)) + pad
   // Keep the frames and their links available while anchors are loading.
@@ -341,14 +312,14 @@ export function scene(
     const start = 'M ' + sx + ' ' + sy + ' ' + (step?.path ?? '')
     // Where the wire runs down from.
     const run = step?.x ?? sx
-    if ((narrow && isStep(p)) || (!narrow && p.kind === 'branch')) {
+    if (p.kind === 'branch') {
       // The entire strip above a frame belongs to its independently scaled
       // Play link. Use the existing gutter and enter the side of the image.
-      const lane = dst.x - (narrow ? 18 : 34)
+      const lane = dst.x - 34
       const ty = dst.y + h * 0.44
       lx = dst.x + w / 2
-      ly = dst.y - (narrow ? titleHeight + labelHeight(action) / 2 : 84)
-      if (!narrow && dst.y > src.y + dy + 1) {
+      ly = dst.y - 84
+      if (dst.y > src.y + dy + 1) {
         // Another branch already occupies the row below this source.
         // Bypass it on the right before crossing in the destination row gap.
         const bypass = src.x + w + 30
@@ -361,17 +332,6 @@ export function scene(
           `Q ${lx} ${ly} ${lx - 12} ${ly} `
       }
       path += `H ${lane + 12} Q ${lane} ${ly} ${lane} ${ly + 12} V ${ty} H ${dst.x}`
-    } else if (narrow) {
-      const right = p.kind !== 'return',
-        rx = right ? src.x + w + 12 : src.x - 12
-      const ex = right ? dst.x + w : dst.x,
-        ey = dst.y + h * 0.58
-      lx = src.x + (right ? 0.74 : 0.26) * w
-      ly = src.y + h + laneOf.get(laneKey(p))!
-      path =
-        start +
-        `L ${run} ${ly - 14} Q ${run} ${ly} ${run + (right ? 12 : -12)} ${ly} ` +
-        `H ${rx} V ${ey} H ${ex}`
     } else if (p.kind === 'go') {
       const tx = dst.x,
         // Move up only when the last of several wires would miss the image.
@@ -513,19 +473,6 @@ export function scene(
         }
       })
     }
-  } else if (data.notes) {
-    // One column has no room beside a frame. The numbers alone point at the elements.
-    for (const frame of frames)
-      if (data.notes[frame.id])
-        frame.notes = badges(frame).map((badge, index) => ({
-          index,
-          side: 'right' as const,
-          at: badge.at,
-          px: badge.x,
-          py: badge.y,
-          badge,
-          beside: badge,
-        }))
   }
   return {
     width,
