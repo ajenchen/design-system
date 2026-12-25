@@ -610,7 +610,7 @@
     },
     {
       "path": ".claude/settings.json",
-      "sha256": "015d61d1fdcaacdd62f0f9fb923cf3951f305f19946750c87c849f32d9409eb8",
+      "sha256": "c77294149d5fbefa0f9a5b8bb00ecfcb563a0c13cbc48a85511f19091b189d1a",
       "mode": "644"
     },
     {
@@ -1220,7 +1220,7 @@
     },
     {
       "path": ".codex/hooks.json",
-      "sha256": "b2498784afac6640bdb37fd3608c1789f15420b136b9f895a3eceaf23832bc51",
+      "sha256": "684f6dfb4978014184da22416ab567efe108530eb9a68cfdf67f295f0fd47a88",
       "mode": "644"
     },
     {
@@ -1465,7 +1465,7 @@
     },
     {
       "path": "governance/bin/product-hook-dispatch-runtime.mjs",
-      "sha256": "11410c585c51258c15c6a7c54634561a359dfcc514d5974bfa82a652be83fa11",
+      "sha256": "fb466f5d0d5d4a71325bec9dd94f7ace277b9abd85e9926f16569875d124ffd0",
       "mode": "644"
     },
     {
@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "b591e7eda750635b5fafe8f4ec27ae0fa17ece8959bf31267afc83d6c0a1bba4",
+      "sha256": "99aaaf6db6308c6d22f900c11e45bd9bce50e956d157f2f327159878ad341c36",
       "mode": "644"
     },
     {
@@ -1590,7 +1590,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "b3b6096dcf359e9bbc12e825314e19f06f96bee61b616a4ec7e5103d8864206d",
+      "sha256": "a34b15e0b6fc5acfecb6eb1634617582aaa2619f1453ab7b4da1bb35adbc8ae5",
       "mode": "755"
     },
     {

@@ -1633,7 +1633,10 @@ export function buildCorpus({
     const outPath = join(outDir, 'hooks', outName)
     writeFileSync(outPath, content)
     const sha = createHash('sha256').update(content).digest('hex')
-    lockEntries.push({ file: `hooks/${outName}`, sha256: sha, sourceHook, bucket })
+    // 一支取代版可以接好幾支 DS hook(2026-12-24:check_fork_user_question.sh 接 stop_self_audit.sh 與 check_user_question.sh):檔只有一份,鎖檔只列一次
+    const locked = lockEntries.find((entry) => entry.file === `hooks/${outName}`)
+    if (!locked) lockEntries.push({ file: `hooks/${outName}`, sha256: sha, sourceHook, bucket })
+    else if (locked.sha256 !== sha) throw new Error(`fork hook ${outName} is emitted twice with different bytes:${locked.sourceHook},${sourceHook}`)
     if (!runtimeContracts.length) {
       throw new Error(`shipped fork hook has no canonical runtime contract:${sourceHook}`)
     }
@@ -1700,7 +1703,8 @@ export function buildCorpus({
   mkdirSync(join(outDir, 'hooks/lib'), { recursive: true })
   // _comment_mask.sh(2026-11-27 上游判定 E16 + E14):opacity / layout-space / consumer 品質三支出貨 hook 共用的註解遮罩。
   // _css_utility_view.sh / _story_baseline_target.sh(2026-12-19 BL-713 / BL-715):.css 換算成等價 utility、@story-baseline 目標存在。
-  for (const helper of ['_hook_integrity.sh', '_provider_paths.sh', '_micro_geometry.sh', '_comment_mask.sh', '_ds_removed_names.sh', '_css_utility_view.sh', '_story_baseline_target.sh', 'tsx-governance-analysis.mjs']) {
+  // ask-route.mjs / request-exclusion.mjs(2026-12-24):check_fork_user_question.sh 只用 ask-route.mjs 的 --items。
+  for (const helper of ['_hook_integrity.sh', '_provider_paths.sh', '_micro_geometry.sh', '_comment_mask.sh', '_ds_removed_names.sh', '_css_utility_view.sh', '_story_baseline_target.sh', 'tsx-governance-analysis.mjs', 'ask-route.mjs', 'request-exclusion.mjs']) {
     const helperPath = assertRegularSource(
       join(canonicalSources.hooksDir, 'lib', helper),
       `canonical fork hook helper ${helper}`,
@@ -1713,6 +1717,12 @@ export function buildCorpus({
         throw new Error('fork helper _ds_removed_names.sh: removed-names list path transform did not apply')
       }
       helperBody = Buffer.from(rewritten)
+    }
+    if (helper === 'ask-route.mjs') {
+      // 它 import 的 approval-evidence.mjs 已經隨包放在 launchers/(同一份正本),不另放一份;沒改到 = 產品端一載入就失敗,直接擋建置
+      const parts = helperBody.toString('utf8').split("'./approval-evidence.mjs'")
+      if (parts.length !== 2) throw new Error('fork helper ask-route.mjs: approval-evidence.mjs import path transform did not apply')
+      helperBody = Buffer.from(parts.join("'../../launchers/approval-evidence.mjs'"))
     }
     writeFileSync(join(outDir, 'hooks/lib', helper), helperBody)
     lockEntries.push({

@@ -1,24 +1,29 @@
 #!/usr/bin/env node
 /**
  * @gate-contract
- *   保證: 只有兩種新圖會被寫進 curated/,而且 sha256 都與核准清單寫的那張完全相同:
+ *   保證: 只有三種新圖會被寫進 curated/,而且 sha256 都與核准清單寫的那張完全相同:
  *        (1) user 逐張說了「可以改」的那張;
  *        (2) 一則已拍板的 UI/UX 決定(待辦項 done、user 原話逐字在該項 source)造成的那張 —— 審核包歸因裡它的變動
- *            只來自訊息列了該項編號的 commit,拍照區間裡也沒有別的 commit 改過決定畫面的檔(BL-310)。
+ *            只來自訊息列了該項編號的 commit,拍照區間裡也沒有別的 commit 改過決定畫面的檔(BL-310);
+ *        (3) 歸因逐像素證出「元件那一塊沒變、只有說明字那一塊變」的那張(BL-1033)—— 不用 user 看,證不出來的走 (1) 或 (2)。
  *        沒被核准的、核准的不是這張的、審核後已提交基準或「拍的那棵樹的預覽內容」又變了的、歸因原因沒查出來的 —— 一張都不動
  *   紅: scripts/tests/tools/test-apply-approved-baselines.mjs 在隔離的 git 夾具裡逐面驗:不認得的檔名 / after sha256 對不上 / 審核包裡的圖被換過 /
  *       審核後已提交基準又變了 / 核准沒有變動的圖 / 原話是問句、否定或沒有「可以改」/ 時間沒有時區或在未來 / suspicious 沒寫原因 /
  *       拍完之後預覽看得見的檔又改了(已提交或工作區)/ 重複條目 / 一批裡混一筆壞的;決定路另驗:區間裡混一個沒列編號、改了決定畫面
  *       的檔的 commit(歸因範圍內或外)/ 依賴版本變了 / 待辦項不是 done / 原話不在 source(含只在 evidence 引號裡)/ 原話是問句 /
  *       參考重拍 → 新圖 逐像素沒變 / 已提交基準
- *       落後參考樹 / 歸因與本機 git 或 manifest 對不上 → 全部拒絕(exit 1)、指名是哪一張哪一條,且 curated/ 一個位元組都不動
+ *       落後參考樹 / 歸因與本機 git 或 manifest 對不上;說明字那一路另驗:歸因說元件變了 / 沒有這一欄(舊版歸因、沒量到)/
+ *       報告與 manifest 對不上 / 已提交基準落後參考樹 / 歸因判 suspicious / captionOnly 不是 true / 跟另外兩種混寫
+ *       → 全部拒絕(exit 1)、指名是哪一張哪一條,且 curated/ 一個位元組都不動
  *   綠: 合格核准只換被核准的那幾張、寫完逐張讀回 sha256 相等、未核准的圖位元組不變;--dry-run 什麼都不寫;
  *       決定路只由那則決定的 commit 改出來的圖照樣套用(版號升級只動 workspace 版號的鎖檔不算依賴變動),收據記決定出處;
+ *       說明字那一路只換證得出的那張,收據記每一塊元件移了多少、哪幾段說明字變了;
  *       判定只比 sha256 與 git 樹,不碰網路、不依機器速度,重跑結果相同(meta-test 的「合格 → 只換兩張」面)
  *
  * @implements AGENTS.md#自主執行 canonical 「**Visual baseline**:user 對 exact image set／UI／UX 語意說「可以改」即拍板;Agent 自動 apply/generate/test/commit/PR/CI/merge,禁再核准或簽章。」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「已拍板決定造成、歸因只來自該決定 commit 的圖,AI 依決定自動套用,不放進審核頁」
- * 把核准過的重拍圖套進 curated 基準(2026-10-14,待辦總帳 R3;2026-12-07 BL-310 加「已拍板決定」那一路)。
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只有說明字變的圖,逐像素確認元件本身沒變就不出題,比圖工具要一句「可以改」也一樣」
+ * 把核准過的重拍圖套進 curated 基準(2026-10-14,待辦總帳 R3;2026-12-07 BL-310 加「已拍板決定」那一路;BL-1033 加「只有說明字變」那一路)。
  *
  * AGENTS.md「Visual baseline」:user 對 exact image set／UI／UX 語意說「可以改」即拍板,agent 自動套用,禁再要求核准或簽章。
  * 所以這支不是另一道人關,而是保證「套進去的就是核准的那張」—— 核准綁**圖的內容**(sha256),
@@ -43,7 +48,11 @@
  *       { "file": "dropdownmenu-basic.png",                       ← 第二種:綁一則已拍板的 UI/UX 決定(沒有 userVerbatim / approvedAt)
  *         "reviewedAfterSha256": "<審核包這張的 afterSha256>",
  *         "reviewedBeforeSha256": "<審核包這張的 beforeSha256;新增場景為 null>",
- *         "decision": { "backlogId": "BL-270", "userVerbatim": "<user 拍板那句,逐字,與待辦項 source[].quote 裡的一字不差>" } } ] }
+ *         "decision": { "backlogId": "BL-270", "userVerbatim": "<user 拍板那句,逐字,與待辦項 source[].quote 裡的一字不差>" } },
+ *       { "file": "combobox-searchable.png",                      ← 第三種:只有說明字變(沒有 userVerbatim / approvedAt / decision)
+ *         "reviewedAfterSha256": "<審核包這張的 afterSha256>",
+ *         "reviewedBeforeSha256": "<審核包這張的 beforeSha256>",
+ *         "captionOnly": true } ] }
  *   --dry-run          只驗證、印出會換哪幾張,不寫任何檔
  *
  * 「已拍板決定」那一路(BL-310)多驗三件事,任一不過 → 拒絕並指名原因,那張照舊要 user 逐張說「可以改」:
@@ -63,6 +72,13 @@
  *       依賴圖,範圍外的改動證不出「沒碰到這張」,一律當成可能碰到(寧可多給 user 看,不可少給)。
  *   commit 的檔案清單用 git log --cc(合併 commit 只算解衝突時多改的檔;其餘由被合進來的那些 commit 各自負責)。
  *
+ * 「只有說明字變」那一路(BL-1033):證明由歸因那一步算好、寫在這一列的 captionOnly(怎麼算 = lib/caption-only-change.mjs:
+ *   每一塊元件的框逐像素相同、說明字以外的地方逐像素相同,移動也只由說明字解釋)。這裡驗它講的就是這兩張圖:
+ *   歸因列與 manifest 相同、歸因比的新圖 = 審核包的新圖、參考重拍 = 已提交基準(都比像素指紋)、歸因判定同決定路收的那三種,
+ *   而且 captionOnly.proven === true。任一不過 → 拒絕並寫原因,那張照舊要 user 逐張說「可以改」。這一路不看也不需要 user 原話。
+ *   舊圖早就跟不上(差異低於門檻、沒人換)的也走這一路:重拍請求檔的 reference_ref 指到那張舊圖當時的版本,參考重拍就等於
+ *   已提交基準,證的正是「舊圖 → 新圖」。範例自己變了的證不出來,照規則放上給 user 看的頁。
+ *
  * 拒絕的條件(任一筆不合格 → 整批不寫,印出全部問題):
  *   · 檔名不在審核包、或狀態不是 changed / added(沒有變動就沒有東西可核准)、或同一張出現兩次
  *   · reviewedAfterSha256 ≠ manifest 的 afterSha256,或審核包裡的 new/ 與 changes/ 那張位元組對不上 manifest(包被換過)
@@ -72,13 +88,15 @@
  *   · 逐張原話那一路:approvedAt 不是帶時區的 ISO,或在未來
  *   · 逐張原話那一路:歸因判 suspicious / unmapped 卻沒有 attributionCause;判 dimension-mismatch / missing-new(量不到)一律拒絕
  *   · 已拍板決定那一路:上面 (a)(b)(c) 任一不過
+ *   · 說明字那一路:歸因沒證出「只有說明字變」、或證的不是這兩張圖
  *   · 拍照那個 commit 到現在的 HEAD(與工作區)之間,決定畫面的檔有變 —— 這批圖已經不代表現在的產品,要重拍:
  *     預覽看得見的檔(release-orchestrator.mjs 的 PRODUCT_VISIBLE)、scripts/data/visual-assertions.json、package-lock.json
  *     (playwright / pngjs / pixelmatch / axe 與整個建置的依賴版本),以及截圖程式本身 —— scripts/gates/browser/visual-audit.mjs 與它
  *     遞移 import 的每一支 scripts/lib/*.mjs(從拍照那個 commit 的原始碼機械算出,不手抄;見 captureProgramClosure)
  *
  * 套用後:逐張讀回 sha256;收據寫到 .git/governance-runtime/evidence/visual/baseline-apply/(含原話、時間、前後 sha256、來源 run;
- * 決定路另記決定出處:待辦項編號、原話與它在該項的位置、改出這張的 commit 清單)。
+ * 決定路另記決定出處:待辦項編號、原話與它在該項的位置、改出這張的 commit 清單;說明字那一路另記每一塊元件的框與移動量、
+ * 變了的說明字框)。
  * 收據與 CLI 把這次沒套用的可核准圖分兩類:repo 裡現在的基準已經就是那張新圖 → 「已套用」(先前那次套用的);其餘 → 「未核准」。
  * 不 commit、不 push —— 那是呼叫端的事。
  *
@@ -113,6 +131,8 @@ const ENTRY_OPTIONAL = Object.freeze(['attributionCause'])
 /** 第二種核准(BL-310):綁一則已拍板的 UI/UX 決定。帶 decision 欄的條目一律照這一份驗,不收 userVerbatim / approvedAt / attributionCause。 */
 const DECISION_ENTRY_REQUIRED = Object.freeze(['decision', 'file', 'reviewedAfterSha256', 'reviewedBeforeSha256'])
 const DECISION_REQUIRED = Object.freeze(['backlogId', 'userVerbatim'])
+/** 第三種(BL-1033):歸因證出只有說明字變。帶 captionOnly 欄的條目一律照這一份驗,不收 userVerbatim / approvedAt / attributionCause / decision。 */
+const CAPTION_ENTRY_REQUIRED = Object.freeze(['captionOnly', 'file', 'reviewedAfterSha256', 'reviewedBeforeSha256'])
 /** 決定在案的正本:讀 git HEAD 那一版(已提交的紀錄),不讀工作區。 */
 export const BACKLOG_PATH = 'governance/backlog/items.json'
 const BACKLOG_ID = /^BL-\d+$/
@@ -297,14 +317,20 @@ function lockDependenciesChanged(repoRoot, commit) {
   return JSON.stringify(before) !== JSON.stringify(after)
 }
 
-/** 決定路共用的資料:審核包的歸因報告、HEAD 的待辦正本、區間內每個改到決定畫面的檔的 commit。只在有決定條目時讀一次。 */
-function decisionContext(repoRoot, packageDir, manifest) {
+/** 審核包的歸因報告(決定路與說明字那一路共用)。 */
+function attributionContext(packageDir) {
   const context = { errors: [] }
   const reportPath = join(packageDir, 'attribution', 'report.json')
-  if (!existsSync(reportPath)) context.errors.push('審核包沒有 attribution/report.json(歸因報告)—— 證不出變動來自哪些 commit')
+  if (!existsSync(reportPath)) context.errors.push('審核包沒有 attribution/report.json(歸因報告)—— 證不出這張為什麼變')
   else {
     try { context.report = JSON.parse(readFileSync(reportPath, 'utf8')) } catch (error) { context.errors.push(`審核包的 attribution/report.json 不是合法 JSON:${error.message}`) }
   }
+  return context
+}
+
+/** 決定路共用的資料:審核包的歸因報告、HEAD 的待辦正本、區間內每個改到決定畫面的檔的 commit。只在有決定條目時讀一次。 */
+function decisionContext(repoRoot, packageDir, manifest) {
+  const context = attributionContext(packageDir)
   const sinceRef = context.report?.sinceRef
   if (context.report && !FULL_SHA.test(sinceRef || '')) context.errors.push(`歸因報告沒有完整 40 碼的參考 commit(sinceRef=${sinceRef})—— 區間不明`)
   else if (context.report && manifest.attribution?.sinceRef !== sinceRef) context.errors.push(`歸因報告的參考 commit ${String(sinceRef).slice(0, 12)} ≠ manifest 的 ${String(manifest.attribution?.sinceRef).slice(0, 12)}(審核包被換過)`)
@@ -353,47 +379,30 @@ export function decisionScope({ commits, backlogId, componentDir = null }) {
 const commitList = (commits) => commits.map((commit) => `${commit.sha.slice(0, 8)} 「${commit.subject}」(${commit.picture.join(', ')})`).join(';')
 
 /**
- * 決定路的一張圖(BL-310 (a)(b)(c))。不過的每一條都推進 errors、指名原因;全過回傳收據要記的決定出處。
+ * 歸因報告裡這一張的列,先證它講的就是審核包這兩張圖(決定路與說明字那一路共用):
+ * 與 manifest 相同、歸因判定在收的三種、參考重拍 → 新圖逐像素有變、歸因比的新圖 = after.png、已提交基準 before.png = 參考重拍。
+ * 不過的每一條都呼叫 fail;回 { row, ok }(row 為 null = 後面沒得驗)。
  */
-function checkDecisionEntry({ repoRoot, packageDir, label, entry, image, manifest, context, errors }) {
-  const fail = (message) => errors.push(`${label}:${message} → 這張照舊要 user 逐張說「${APPROVAL_PHRASE}」`)
-  if (!exactKeys(entry.decision, DECISION_REQUIRED, [], `${label} 的 decision`, errors)) return null
-  const { backlogId, userVerbatim } = entry.decision
-  if (typeof backlogId !== 'string' || !BACKLOG_ID.test(backlogId)) { fail(`decision.backlogId 必須是待辦編號(BL-數字),得到 ${JSON.stringify(backlogId)}`); return null }
-  if (context.errors.length) { for (const message of context.errors) fail(message); return null }
-  let ok = true
-  // (a) 決定在案
-  const item = context.items.get(backlogId)
-  let where = null
-  if (!item) { fail(`git HEAD 的待辦正本裡沒有 ${backlogId}`); ok = false }
-  else {
-    if (item.status !== 'done') { fail(`${backlogId} 狀態是 ${item.status},不是 done(決定還沒落地)`); ok = false }
-    if (typeof userVerbatim !== 'string' || !userVerbatim.trim()) { fail('decision.userVerbatim 是空的'); ok = false }
-    else if (isQuestion(userVerbatim)) { fail(`原話「${userVerbatim}」是問句,不算拍板(M36:問句 ≠ 同意)`); ok = false }
-    else {
-      const record = verbatimOnRecord(item, userVerbatim)
-      if (!record.ok) { fail(`${backlogId}:${record.reason}`); ok = false }
-      else where = record.where
-    }
-  }
-  // (b) 這張的變動只來自那則決定
+function attributionRowOf({ packageDir, image, context, fail }) {
   const row = (Array.isArray(context.report.scenarios) ? context.report.scenarios : []).find((candidate) => candidate?.file === image.file)
-  if (!row) { fail('審核包的歸因報告(attribution/report.json)沒有這一張'); return null }
+  if (!row) { fail('審核包的歸因報告(attribution/report.json)沒有這一張'); return { row: null, ok: false } }
   const mine = image.attribution || {}
   const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
   if (!same(row.verdict, mine.verdict) || !same(row.pct, mine.pct) || !same(row.componentDir, mine.componentDir)
     || !same(row.exactChangedPixels, mine.exactChangedPixels) || !same(row.oldRgbaSha256, mine.oldRgbaSha256) || !same(row.newRgbaSha256, mine.newRgbaSha256)
+    || !same(row.captionOnly, mine.captionOnly)
     || !same(row.componentCommits ?? [], mine.componentCommits) || !same(row.sharedLayerCommits ?? [], mine.sharedLayerCommits)) {
     fail('審核包的 attribution/report.json 與 manifest 這一張的歸因對不上(包被換過)')
-    return null
+    return { row: null, ok: false }
   }
   if (!DECISION_VERDICTS.includes(row.verdict)) {
-    fail(`歸因判 ${row.verdict}:決定路只收 ${DECISION_VERDICTS.join(' / ')}(new-scenario 沒有參考可比;其餘量不到或原因不明)`)
-    return null
+    fail(`歸因判 ${row.verdict}:這一路只收 ${DECISION_VERDICTS.join(' / ')}(new-scenario 沒有參考可比;其餘量不到或原因不明)`)
+    return { row: null, ok: false }
   }
+  let ok = true
   // 逐像素有變:參考重拍 → 新圖 門檻 0 的變動像素數 > 0(identical 只代表感知門檻下 0,不代表沒變)
   if (!Number.isInteger(row.exactChangedPixels) || row.exactChangedPixels <= 0) {
-    fail(`歸因列的逐像素變動數(參考重拍 → 新圖,門檻 0)是 ${JSON.stringify(row.exactChangedPixels ?? null)}:區間內的 commit 沒有改出任何像素(或舊版歸因沒有這一欄),證不出這張的變動是這個決定造成的`)
+    fail(`歸因列的逐像素變動數(參考重拍 → 新圖,門檻 0)是 ${JSON.stringify(row.exactChangedPixels ?? null)}:區間內的 commit 沒有改出任何像素(或舊版歸因沒有這一欄),證不出這張的變動是區間內的改動造成的`)
     ok = false
   }
   // 直接比像素指紋(M37:不拿感知差異% 當代理):
@@ -419,9 +428,55 @@ function checkDecisionEntry({ repoRoot, packageDir, label, entry, image, manifes
     fail(`審核包缺 changes/${reviewStem(image.file)}/before.png 或它不是 manifest 的舊圖:比不了已提交基準有沒有落後參考樹`)
     ok = false
   } else if (committedDigest !== row.oldRgbaSha256) {
-    fail('已提交基準與參考重拍不是逐像素相同:已提交基準本身落後參考樹,那一段不是這個決定造成的(門檻下的落後也算)')
+    fail('已提交基準與參考重拍不是逐像素相同:已提交基準本身落後參考樹,那一段不在這份歸因裡(門檻下的落後也算)。先把重拍請求檔的 reference_ref 指到這張舊圖當時的版本(git log -1 -- <這張圖>)再重拍;還是證不出來')
     ok = false
   }
+  return { row, ok }
+}
+
+/** 說明字那一路的一張圖(BL-1033)。全過回傳收據要記的證明(每一塊元件的框與移動量、變了的說明字框)。 */
+function checkCaptionEntry({ packageDir, label, entry, image, context, errors }) {
+  const fail = (message) => errors.push(`${label}:${message} → 這張照舊要 user 逐張說「${APPROVAL_PHRASE}」`)
+  if (entry.captionOnly !== true) { fail(`captionOnly 只收 true,得到 ${JSON.stringify(entry.captionOnly)}`); return null }
+  if (context.errors.length) { for (const message of context.errors) fail(message); return null }
+  const { row } = attributionRowOf({ packageDir, image, context, fail })
+  if (!row) return null
+  if (row.captionOnly?.proven !== true) {
+    fail(`歸因沒有證出「只有說明字變」:${row.captionOnly?.reason ?? '沒有這一欄(舊版歸因)'}`)
+    return null
+  }
+  if (!Array.isArray(row.captionOnly.blocks) || row.captionOnly.blocks.length === 0) { fail('歸因的說明字證明沒有列出任何一塊元件(0 塊不是「元件沒變」)'); return null }
+  return row.captionOnly
+}
+
+/**
+ * 決定路的一張圖(BL-310 (a)(b)(c))。不過的每一條都推進 errors、指名原因;全過回傳收據要記的決定出處。
+ */
+function checkDecisionEntry({ repoRoot, packageDir, label, entry, image, manifest, context, errors }) {
+  const fail = (message) => errors.push(`${label}:${message} → 這張照舊要 user 逐張說「${APPROVAL_PHRASE}」`)
+  if (!exactKeys(entry.decision, DECISION_REQUIRED, [], `${label} 的 decision`, errors)) return null
+  const { backlogId, userVerbatim } = entry.decision
+  if (typeof backlogId !== 'string' || !BACKLOG_ID.test(backlogId)) { fail(`decision.backlogId 必須是待辦編號(BL-數字),得到 ${JSON.stringify(backlogId)}`); return null }
+  if (context.errors.length) { for (const message of context.errors) fail(message); return null }
+  let ok = true
+  // (a) 決定在案
+  const item = context.items.get(backlogId)
+  let where = null
+  if (!item) { fail(`git HEAD 的待辦正本裡沒有 ${backlogId}`); ok = false }
+  else {
+    if (item.status !== 'done') { fail(`${backlogId} 狀態是 ${item.status},不是 done(決定還沒落地)`); ok = false }
+    if (typeof userVerbatim !== 'string' || !userVerbatim.trim()) { fail('decision.userVerbatim 是空的'); ok = false }
+    else if (isQuestion(userVerbatim)) { fail(`原話「${userVerbatim}」是問句,不算拍板(M36:問句 ≠ 同意)`); ok = false }
+    else {
+      const record = verbatimOnRecord(item, userVerbatim)
+      if (!record.ok) { fail(`${backlogId}:${record.reason}`); ok = false }
+      else where = record.where
+    }
+  }
+  // (b) 這張的變動只來自那則決定:先證歸因列講的就是這兩張圖,再看區間裡是誰改的
+  const { row, ok: pictured } = attributionRowOf({ packageDir, image, context, fail })
+  if (!row) return null
+  if (!pictured) ok = false
   const componentDir = row.componentDir ?? null
   if (componentDir !== null && (typeof componentDir !== 'string' || !/^(?:packages|apps)\/[^\0]+[^/]$/.test(componentDir) || componentDir.includes('..'))) {
     fail(`歸因的元件目錄不合格:${JSON.stringify(componentDir)}`)
@@ -493,11 +548,15 @@ export function planApprovedBaselines({ repoRoot, packageDir, approvals, now = n
   const plan = []
   const seen = new Set()
   let context = null // 決定路的共用資料:只在清單裡真的有決定條目時才讀(git log / 待辦正本)
+  let captionContext = null // 說明字那一路只要歸因報告
   approvals.approvals.forEach((entry, index) => {
     const label = `第 ${index + 1} 筆(${entry?.file ?? '?'})`
     // 帶 decision 欄 = 第二種核准(已拍板決定,BL-310);兩種的欄位各自封閉,混用一律是不認得的欄位
     const byDecision = Boolean(entry) && typeof entry === 'object' && !Array.isArray(entry) && Object.hasOwn(entry, 'decision')
-    if (!exactKeys(entry, byDecision ? DECISION_ENTRY_REQUIRED : ENTRY_REQUIRED, byDecision ? [] : ENTRY_OPTIONAL, label, errors)) return
+    // 帶 captionOnly 欄 = 第三種(只有說明字變,BL-1033);兩個都帶 → 照決定路的欄位驗,captionOnly 就是不認得的欄位
+    const byCaption = !byDecision && Boolean(entry) && typeof entry === 'object' && !Array.isArray(entry) && Object.hasOwn(entry, 'captionOnly')
+    const required = byDecision ? DECISION_ENTRY_REQUIRED : byCaption ? CAPTION_ENTRY_REQUIRED : ENTRY_REQUIRED
+    if (!exactKeys(entry, required, byDecision || byCaption ? [] : ENTRY_OPTIONAL, label, errors)) return
     const { file } = entry
     if (seen.has(file)) { errors.push(`${label}:同一張圖出現兩次`); return }
     seen.add(file)
@@ -515,7 +574,11 @@ export function planApprovedBaselines({ repoRoot, packageDir, approvals, now = n
       return
     }
     let decision = null
-    if (byDecision) {
+    let captionOnly = null
+    if (byCaption) {
+      captionContext ??= attributionContext(packageDir)
+      captionOnly = checkCaptionEntry({ packageDir, label, entry, image, context: captionContext, errors })
+    } else if (byDecision) {
       context ??= decisionContext(repoRoot, packageDir, manifest)
       decision = checkDecisionEntry({ repoRoot, packageDir, label, entry, image, manifest, context, errors })
     } else {
@@ -554,7 +617,7 @@ export function planApprovedBaselines({ repoRoot, packageDir, approvals, now = n
         : `${label}:repo 裡現在的基準 ${String(current).slice(0, 12)} ≠ user 看到的舊圖 ${String(expectedBefore).slice(0, 12)}(審核之後被改過,前後對照已失效)`)
       return
     }
-    plan.push({ file, bytes, image, entry, decision })
+    plan.push({ file, bytes, image, entry, decision, captionOnly })
   })
 
   const changed = captureInputsChangedSince(repoRoot, commit)
@@ -585,6 +648,9 @@ export function classifyUnplanned({ repoRoot, manifest, plan }) {
   return { alreadyApplied, notApproved }
 }
 
+/** 這一張靠哪一種核准套用(收據與 visual-approved-baselines.mjs 共用)。 */
+export const approvedByOf = ({ decision, captionOnly }) => decision ? 'decision' : captionOnly ? 'caption-only' : 'user-verbatim'
+
 /** 驗完才寫;寫完逐張讀回。dryRun 只回傳計畫。 */
 export function applyApprovedBaselines({ repoRoot = ROOT, packageDir, approvals, dryRun = false, now = new Date() }) {
   const { manifest, plan } = planApprovedBaselines({ repoRoot, packageDir, approvals, now })
@@ -604,18 +670,20 @@ export function applyApprovedBaselines({ repoRoot = ROOT, packageDir, approvals,
     kind: 'visual-baseline-apply-receipt',
     appliedAt: now.toISOString(),
     package: { manifestSha256: sha256(readFileSync(join(packageDir, 'manifest.json'))), source: manifest.source },
-    applied: plan.map(({ file, image, entry, decision }) => ({
+    applied: plan.map(({ file, image, entry, decision, captionOnly }) => ({
       file,
       beforeSha256: image.beforeSha256 ?? null,
       afterSha256: image.afterSha256,
       status: image.status,
       attributionVerdict: image.attribution?.verdict ?? null,
       attributionCause: entry.attributionCause ?? null,
-      // approvedBy:user-verbatim = user 逐張說「可以改」;decision = 已拍板的 UI/UX 決定造成(BL-310),decision 欄記出處
-      approvedBy: decision ? 'decision' : 'user-verbatim',
-      userVerbatim: decision ? decision.userVerbatim : entry.userVerbatim,
-      approvedAt: decision ? null : entry.approvedAt,
+      // approvedBy:user-verbatim = user 逐張說「可以改」;decision = 已拍板的 UI/UX 決定造成(BL-310),decision 欄記出處;
+      // caption-only = 逐像素證出元件沒變、只有說明字變(BL-1033),captionOnly 欄記證明,沒有 user 原話
+      approvedBy: approvedByOf({ decision, captionOnly }),
+      userVerbatim: decision ? decision.userVerbatim : entry.userVerbatim ?? null,
+      approvedAt: decision ? null : entry.approvedAt ?? null,
       decision,
+      captionOnly,
     })),
     ...classifyUnplanned({ repoRoot, manifest, plan }),
   }
@@ -633,8 +701,10 @@ function main(argv) {
   const result = applyApprovedBaselines({ repoRoot: ROOT, packageDir, approvals, dryRun: argv.includes('--dry-run') })
   const verb = result.dryRun ? '會換' : '已換'
   console.log(`✓ ${verb} ${result.plan.length} 張(拍照 commit ${result.manifest.source.commit.slice(0, 12)},run ${result.manifest.source.runId ?? '?'}):`)
-  for (const { file, image, entry, decision } of result.plan) {
-    const why = decision
+  for (const { file, image, entry, decision, captionOnly } of result.plan) {
+    const why = captionOnly
+      ? `只有說明字變:${captionOnly.blocks.length} 塊元件逐像素沒變`
+      : decision
       ? `已拍板決定 ${decision.backlogId}「${decision.userVerbatim}」(${decision.verbatimFoundIn};commit ${decision.commits.map((c) => c.sha.slice(0, 8)).join(' ')})`
       : `「${entry.userVerbatim}」${entry.approvedAt}`
     console.log(`  ${file}  ${String(image.beforeSha256 ?? '(新增)').slice(0, 12)} → ${image.afterSha256.slice(0, 12)}  ${why}`)

@@ -991,7 +991,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/hooks.json",
-      "sha256": "b2498784afac6640bdb37fd3608c1789f15420b136b9f895a3eceaf23832bc51",
+      "sha256": "684f6dfb4978014184da22416ab567efe108530eb9a68cfdf67f295f0fd47a88",
       "source": "providers/codex/hook-config.json",
       "classification": null,
       "destination": null
@@ -1015,7 +1015,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "b3b6096dcf359e9bbc12e825314e19f06f96bee61b616a4ec7e5103d8864206d",
+      "sha256": "a34b15e0b6fc5acfecb6eb1634617582aaa2619f1453ab7b4da1bb35adbc8ae5",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1671,8 +1671,16 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_fork_product_quality.sh",
-      "sha256": "abf080e522fbddeee92f65b3091e1bd17114162a1fdc2d8c15b9fbf737381702",
+      "sha256": "aecc2ba9c4be6f09d2255cabf415e7a56390e330a1405eb202f7ce6da2e0e34b",
       "source": "check_substantive_edit_approval_preflight.sh",
+      "classification": "REPLACE",
+      "destination": null
+    },
+    {
+      "schemaVersion": 1,
+      "file": "hooks/check_fork_user_question.sh",
+      "sha256": "b6194129eafcfea283aee9f2735af55b7367ce26bbfea702d19fe9fe26a1429a",
+      "source": "stop_self_audit.sh",
       "classification": "REPLACE",
       "destination": null
     },
@@ -1814,6 +1822,22 @@
     },
     {
       "schemaVersion": 1,
+      "file": "hooks/lib/ask-route.mjs",
+      "sha256": "04436af6dd256a21ea98c23f997594c97e9699cb9f7ef058915e37c33dec8248",
+      "source": "lib/ask-route.mjs",
+      "classification": "HELPER",
+      "destination": null
+    },
+    {
+      "schemaVersion": 1,
+      "file": "hooks/lib/request-exclusion.mjs",
+      "sha256": "8f225fb4e99f04f83cf1b99625fb369fff796274683873416492cb76073018dc",
+      "source": "lib/request-exclusion.mjs",
+      "classification": "HELPER",
+      "destination": null
+    },
+    {
+      "schemaVersion": 1,
       "file": "hooks/lib/tsx-governance-analysis.mjs",
       "sha256": "f8723606ff61ca533e956b07d26ca69ce36f71be15bd0f16882e6060e4c7a320",
       "source": "lib/tsx-governance-analysis.mjs",
@@ -1887,7 +1911,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/product-hook-dispatch-runtime.mjs",
-      "sha256": "11410c585c51258c15c6a7c54634561a359dfcc514d5974bfa82a652be83fa11",
+      "sha256": "fb466f5d0d5d4a71325bec9dd94f7ace277b9abd85e9926f16569875d124ffd0",
       "source": "packages/design-system/ds-canonical/templates/product-launchers/product-hook-dispatch-runtime.mjs",
       "classification": null,
       "destination": null
@@ -1911,7 +1935,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/settings-hooks.json",
-      "sha256": "b76f35cdeffcc5b5ea39f21bcf5f753ff1c2ec980029a2111695313cf75a60f2",
+      "sha256": "5d9a4aeee9570cd60a27ff943e042232be77625128daefc398458f2dd5ad164e",
       "source": "packages/design-system/ds-canonical/templates/product-provider-wiring.json + packages/governance/canonical/providers.json",
       "classification": null,
       "destination": null
@@ -1919,7 +1943,7 @@
     {
       "schemaVersion": 1,
       "file": "manifest.json",
-      "sha256": "9ca003c4db42242a4e375e385c32834be46a4ba5c16c23f6772a9d38807fb307",
+      "sha256": "80192329acf1ba7d91d6d1c4156cea2f15b203102b903deeabb3d11fd7aeeb9a",
       "source": null,
       "classification": null,
       "destination": null
@@ -1927,7 +1951,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/hook-config.json",
-      "sha256": "015d61d1fdcaacdd62f0f9fb923cf3951f305f19946750c87c849f32d9409eb8",
+      "sha256": "c77294149d5fbefa0f9a5b8bb00ecfcb563a0c13cbc48a85511f19091b189d1a",
       "source": "packages/design-system/ds-canonical/templates/product-provider-wiring.json + providers.json:claude",
       "classification": null,
       "destination": null
@@ -2911,7 +2935,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/hook-config.json",
-      "sha256": "b2498784afac6640bdb37fd3608c1789f15420b136b9f895a3eceaf23832bc51",
+      "sha256": "684f6dfb4978014184da22416ab567efe108530eb9a68cfdf67f295f0fd47a88",
       "source": "packages/design-system/ds-canonical/templates/product-provider-wiring.json + providers.json:codex",
       "classification": null,
       "destination": null

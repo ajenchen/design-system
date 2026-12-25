@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "27dc4659717e15a16d6ad13f6b5676d98df00771a311077e6ae9995dd5e0ef98",
+    "forkCorpusLockSha256": "9e8c5dd7f453f86eb28099978dc063dfa0d9b96835cf56bf2e7fe90a5435b1ce",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -52,13 +52,13 @@
     "providerArtifactDigests": {
       "claude": {
         "instructionSha256": "6b7a991ec643aea50295b80a16d29cd1cf3a4079ad41c07c2326a809ccf10f23",
-        "hookSha256": "015d61d1fdcaacdd62f0f9fb923cf3951f305f19946750c87c849f32d9409eb8",
+        "hookSha256": "c77294149d5fbefa0f9a5b8bb00ecfcb563a0c13cbc48a85511f19091b189d1a",
         "skillsSha256": "1a7e0310bf6e60a6772868494de3e95e26cdbe191a1e118f623b5a26fb9ecd31",
         "treeDigests": {}
       },
       "codex": {
         "instructionSha256": "3461f9095941c8e00e260b5717eb164f7c7f1a4d8630c211f349ef80ff8d09ca",
-        "hookSha256": "b2498784afac6640bdb37fd3608c1789f15420b136b9f895a3eceaf23832bc51",
+        "hookSha256": "684f6dfb4978014184da22416ab567efe108530eb9a68cfdf67f295f0fd47a88",
         "skillsSha256": "df29184eefaa83f5318777df68135264504bdd6b0c9a595d6d7e65be88eefb77",
         "treeDigests": {}
       },
@@ -70,9 +70,9 @@
       }
     },
     "mergeSurfaceDigests": {
-      "claude": "015d61d1fdcaacdd62f0f9fb923cf3951f305f19946750c87c849f32d9409eb8"
+      "claude": "c77294149d5fbefa0f9a5b8bb00ecfcb563a0c13cbc48a85511f19091b189d1a"
     },
-    "governanceCheckSha256": "b3b6096dcf359e9bbc12e825314e19f06f96bee61b616a4ec7e5103d8864206d",
+    "governanceCheckSha256": "a34b15e0b6fc5acfecb6eb1634617582aaa2619f1453ab7b4da1bb35adbc8ae5",
     "utilityRegistrySha256": "2d4b40e7f693a8340d831252e03caa39e6723ca3e4a8c1e0f4fc6b6deafcb095",
     "sharedSkillsSha256": "1cc80af5b620dedb01a8211e05eb6e188e2257aa89c12ab750ce455873e8040d",
     "sharedSkillCount": 13,

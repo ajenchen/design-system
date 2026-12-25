@@ -33,7 +33,7 @@ Claude 每個 prompt（包含 `Hi`）都在送出前顯示 `TRANSCRIPT_SIZE_OR_T
 | `lib/tsx-governance-analysis.mjs` | 從 consumer project 解析 pinned TypeScript，執行三個 TSX AST governance analyzer |
 | `lib/benchmark-citation.mjs` | M22 世界級對照來源判定的唯一實作(關鍵字 / 網域 / 逐家比對 / 段落切法 / tsx 只看註解與 note= / md 跳過程式碼框);`check_benchmark_citation.sh` 與 `scripts/gates/static/benchmark-citation-invariant.mjs` 共用 |
 | `lib/benchmark-citation-sources.json` | 上一列讀的名稱 / 網域資料表(2026-11-05 K8 盤點的名稱對網域表) |
-| `lib/ask-route.mjs` | `stop_self_audit.sh` Mechanism 13「該不該問」的判定;合法集合與每一類要指名的東西每次從 AGENTS.md 決策區塊、`lib/approval-evidence.mjs` 的 `humanOnlyAuthorityScopes()` / `humanOnlyScopeContents()`、`infra/governance/release-workflow.json` 讀,本檔與 hook 都不帶清單 |
+| `lib/ask-route.mjs` | `stop_self_audit.sh` Mechanism 13「該不該問」的判定;合法集合與每一類要指名的東西每次從 AGENTS.md 決策區塊、`lib/approval-evidence.mjs` 的 `humanOnlyAuthorityScopes()` / `humanOnlyScopeContents()`、`infra/governance/release-workflow.json` 讀,本檔與 hook 都不帶清單;`--items` 只看題目本身(定過的又問 / 規則說 AI 自己比對就能換的又問,清單讀 propose-options 技能那一句),產品 repo 也能跑,隨包給 `check_fork_user_question.sh` 用(結束前看回覆;提問工具送出前看題目,加 `--questions`) |
 | `lib/request-exclusion.mjs` | 「排除詞要緊貼請求才放行」的唯一判法(fail-closed;`headExcludes` / `narrowHeadExcludes`);`lib/ask-route.mjs`(Mechanism 13)與 `scripts/tools/release-self-audit.mjs`(Mechanism 12)共用 |
 | `tests/registration-output-contracts.mjs` | registration output contract 的固定測試程式 |
 | `lib/spec-default-alignment.mjs` | `check_canonical_propagation.sh` E.3 的判定:spec 這次寫進的「`prop` 預設 `值`」與同資料夾 tsx 的 cva `defaultVariants` / 解構預設值 / `?? 字面值` 不一致才列出;TypeScript 從專案解析(同 `lib/tsx-governance-analysis.mjs`) |

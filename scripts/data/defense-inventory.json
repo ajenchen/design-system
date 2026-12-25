@@ -284,6 +284,7 @@
     "fork-hook:check_escape_marker_abuse.sh": "downstream",
     "fork-hook:check_field_family_invariants.sh": "downstream",
     "fork-hook:check_fork_product_quality.sh": "downstream",
+    "fork-hook:check_fork_user_question.sh": "downstream",
     "fork-hook:check_item_list_gap.sh": "downstream",
     "fork-hook:check_layout_space_magic_numbers.sh": "downstream",
     "fork-hook:check_opacity_token_usage.sh": "downstream",

@@ -330,6 +330,8 @@ jobs:
           node scripts/gates/browser/visual-audit.mjs --static --scope=all --update-baseline 2>&1 | node "$GITHUB_WORKSPACE/scripts/gates/static/ci-tail-keep-annotations.mjs" 40
           mkdir -p "$RUNNER_TEMP/reference-baseline"
           cp infra/governance/baseline/visual/curated/*.png "$RUNNER_TEMP/reference-baseline/"
+          # 參考版每一張的範例框與說明字框(BL-1033):歸因那一步拿它跟 HEAD 那一份證「只有說明字變」
+          cp .git/governance-runtime/evidence/visual/visual-audit/example-blocks.json "$RUNNER_TEMP/reference-example-blocks.json"
           echo "reference baseline: $(ls "$RUNNER_TEMP/reference-baseline" | wc -l) files"
       - name: Recapture curated baselines(update_baseline)
         if: ${{ env.UPDATE_BASELINE == 'true' }}
@@ -348,6 +350,8 @@ jobs:
           node scripts/gates/static/visual-baseline-diff-report.mjs --selftest
           node scripts/gates/static/visual-baseline-diff-report.mjs \
             --old-dir "$RUNNER_TEMP/reference-baseline" \
+            --old-blocks "$RUNNER_TEMP/reference-example-blocks.json" \
+            --new-blocks .git/governance-runtime/evidence/visual/visual-audit/example-blocks.json \
             --since-ref "$REFERENCE_REF" \
             --out .git/governance-runtime/evidence/visual/baseline-diff
           sed -n 1,60p .git/governance-runtime/evidence/visual/baseline-diff/summary.md

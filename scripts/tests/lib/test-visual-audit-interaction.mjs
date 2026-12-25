@@ -2,16 +2,18 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import test from 'node:test'
+import { PNG } from 'pngjs'
 // 啟動一律走 lib/launch-browser.mjs 的 launchBrowser(2026-09-25):原本三處各自 `chromium.launch()`,少了本 repo 沙箱必要的
 // `--single-process --no-sandbox`,在沙箱裡三個瀏覽器測試全部在啟動就 FATAL(mach_port_rendezvous Permission denied),
 // 一條斷言都沒跑到(M17:同一個啟動參數散在各處,漏寫的那支就靜靜地什麼都沒驗)。
 // 起不來照樣讓測試紅(不走 launchBrowserOrSkip):這是 harness 成員測試,沒有「這個環境略過」的語意。
-import { launchBrowser } from '../../lib/launch-browser.mjs'
+import { launchBrowser, untilSettled } from '../../lib/launch-browser.mjs'
 import {
   executeVisualInteraction,
   normalizeVisualInteraction,
 } from '../../lib/visual-audit-interaction.mjs'
 import { EXAMPLE_ROOTS_PROBE } from '../../lib/example-roots-probe.mjs'
+import { proveCaptionOnly } from '../../lib/caption-only-change.mjs'
 import { examplesKept } from '../../lib/example-kept.mjs'
 import {
   createRenderHealthMonitor,
@@ -270,6 +272,58 @@ test('review example outline:示範文字、說明字、位移不改骨架;元�
   for (const [paint, a, b] of [['box-shadow', '0 1px 2px #000', '0 4px 8px #000'], ['background-image', 'linear-gradient(red,blue)', 'linear-gradient(red,green)'], ['outline', '2px solid red', '2px solid blue']]) assert.equal(examplesKept(await swatch(a, paint), await swatch(b, paint)).kept, false, `說明表格裡範例檔自己畫的樣本換了 ${paint}`)
   assert.equal(examplesKept(spec, await table({ size: 14 })).kept, true, '說明表格的字變大')
   assert.equal(examplesKept(spec, await table({ color: 'rgb(0, 0, 200)' })).kept, false, '說明表格裡的按鈕換色')
+})
+
+test('review example pixels:只有說明字變才證得出,元件動一點、少一塊、兩塊對調、距離變都證不出來(BL-1033)', async (t) => {
+  const browser = await launchBrowser()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 480, height: 320 } })
+  // doc = 說明字用文件樣式;不用 = 上一版手寫的說明字(認不出哪一段是說明)。list = 說明寫成清單(前面有圓點);wrap = 元件外面多包一層看不見的框
+  const shoot = async ({ doc = true, intro = '在選單搜尋，勾選後保留關鍵字', list = null, size = 12, name = '前端工程', color = 'rgb(0, 0, 255)', pad = 8, gap = 8, swatch = 'rgb(200, 200, 200)', spacing = 16, extra = '', wrap = false } = {}) => {
+    const button = `<button>${name}</button>${extra}`
+    await page.setContent(`<style>body { margin: 16px; background: #fff; font-family: sans-serif } .caption, ul { margin: 0 0 ${gap}px; font-size: ${size}px; line-height: 1.5; color: #555 } ul { padding-left: 20px }
+      button { display: inline-flex; border: 0; border-radius: 4px; padding: ${pad}px; background: ${color}; color: #fff; font-size: 14px } .swatch { width: 40px; height: 12px; margin-top: ${spacing}px; background: ${swatch} }</style>
+      <div id="storybook-root"><div data-story>${list ? `<ul class="document-list">${list.map((line) => `<li>${line}</li>`).join('')}</ul>` : `<p class="caption${doc ? ' document-caption' : ''}">${intro}</p>`}${wrap ? `<div>${button}</div>` : button}<div class="swatch"></div></div></div>`)
+    await page.evaluate(() => {
+      const story = { tag: 0, type: () => null, return: null }
+      const own = { tag: 0, type: () => null, return: story }
+      for (const el of document.querySelectorAll('#storybook-root *')) el.__reactFiber$x = { tag: 5, return: el.closest('button') ? own : story }
+    })
+    await untilSettled(page, '換測試頁', { frames: 3, pendingTimers: false }) // 剛開的瀏覽器還沒畫出第一格就截圖會截不到(2026-12-24 量:不等 488 次有 21 次,等過 254 次 0 次)
+    return { png: PNG.sync.read(await page.screenshot()), measure: await page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks: ['data:text/javascript,export const none = 1'] }) }
+  }
+  const proof = async (before, after) => proveCaptionOnly(await shoot(before), await shoot(after))
+  const shorter = { intro: '搜尋後保留關鍵字', size: 10 }
+  const list = ['第一點', '第二點']
+  const below = (name) => `<p class="caption document-caption">第二組</p><button>${name}</button>` // 下面再接一組:說明字 + 一顆元件
+  for (const [what, before, after, movedY] of [
+    ['說明字改短變小、元件往上移', {}, shorter, -3],
+    ['上一版的說明字是手寫的', { doc: false }, shorter, -3],
+    ['說明字一個字沒改,只是離元件遠了', {}, { gap: 12 }, 4],
+    ['元件外面多包一層看不見的框', {}, { ...shorter, wrap: true }, -3],
+    ['說明是清單,圓點跟著字變小、往上移', { list }, { list, size: 10 }, -6],
+    ['上下兩組,說明字都變小', { extra: below('後端工程') }, { ...shorter, extra: below('後端工程') }, -3],
+  ]) {
+    const result = await proof(before, after)
+    assert.equal(result.proven, true, `${what}:${result.reason}`)
+    assert.equal(result.blocks[0].movedY, movedY, `${what}:收據看得出元件移了多少`)
+  }
+  const GONE = /找不到逐像素相同的一塊/
+  for (const [what, before, after, reason] of [
+    ['元件顏色差 1', {}, { ...shorter, color: 'rgb(0, 0, 254)' }, GONE],
+    ['元件內距差 1', {}, { ...shorter, pad: 9 }, GONE],
+    ['示範文字換了', {}, { ...shorter, name: '後端工程' }, GONE],
+    ['多一顆元件', {}, { ...shorter, extra: '<button>多一顆</button>' }, GONE],
+    ['上下兩組的元件對調,說明字沒動', { extra: below('後端工程') }, { name: '後端工程', extra: below('前端工程') }, /範例的排法變了/],
+    ['元件被拿掉一顆', { extra: '<button>多一顆</button>' }, shorter, /說明字與範例以外的地方也變了/],
+    ['這一頁自己畫的色樣換色', {}, { ...shorter, swatch: 'rgb(190, 190, 190)' }, GONE],
+    ['兩塊元件的距離變了(中間沒有說明字)', {}, { ...shorter, spacing: 17 }, /跟上面那一塊之間沒有說明字/],
+    ['手寫說明那一頁少了一段範例自己的字', { doc: false, extra: '<p class="caption">共 3 筆</p>' }, shorter, /分不出是說明字改了還是範例自己的字被拿掉/],
+  ]) {
+    const result = await proof(before, after)
+    assert.equal(result.proven, false, `${what}:不該證得出`)
+    assert.match(result.reason, reason, what)
+  }
 })
 
 test('Storybook render health rejects empty canvases and critical asset failures', async (t) => {

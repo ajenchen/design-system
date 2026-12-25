@@ -35,6 +35,8 @@
 //
 // 用法:node ask-route.mjs --root <repo>            回覆從 stdin;印一行 JSON。0 通過 / 2 有問題 / 66 量不到 / 64 用法錯
 //       node ask-route.mjs --root <repo> --ssot     印讀到的集合與出處
+//       node ask-route.mjs --items                 只看題目本身:定過的再問、規則說不用給 user 看的(questionItemProblems)。
+//                                                  不需要 --root、決策區塊、發版流程檔,產品 repo 也能跑;結束碼同上
 //       --user-text-stdin(可省)= 標準輸入是「回覆 NUL 本回合 user 原話」,原話只給「小標題在複述 user 的問題」那條判定用(BL-330)。
 //       不走環境變數或參數:單一字串上限 128 KiB,user 貼一大段(約 4 萬多個中文字)就起不了 node,整支結束前自檢跟著失效
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
@@ -616,28 +618,293 @@ export function draftProblems(draft, ssot, options = {}) {
   return problems
 }
 
+const trimmed = value => typeof value === 'string' ? value.trim() : ''
+// 提問工具的一題:Claude 的欄位叫 question,Codex 叫 title
+const promptOf = item => trimmed(item?.question ?? item?.title)
+
 // Evaluate prompts separately. A different question or a suggested reply
 // must never supply the authority for the decision in this question.
-function checkQuestions(input, ssot) {
+function checkQuestions(input, ssot, things) {
   const questions = input?.tool_input?.questions
   if (!Array.isArray(questions) || !questions.length) return '缺少 questions，無法核對提問'
-  const text = value => typeof value === 'string' ? value.trim() : ''
   for (const [i, item] of questions.entries()) {
     const id = '第 ' + (i + 1) + ' 題'
-    const prompt = text(item?.question ?? item?.title)
+    const prompt = promptOf(item)
     if (!prompt) return id + ' 缺少題目'
     const [problem] = draftProblems(prompt, ssot, { explicitQuestion: true })
     if (problem) return id + ' ' + problem.why
+    const [again] = questionItemProblems(prompt, things, { explicitQuestion: true })
+    if (again) return id + ' ' + again.why
     const options = item.options ?? []
     if (!Array.isArray(options)) return id + ' 選項格式有誤'
     const related = [item.header, ...options.flatMap(o =>
       typeof o === 'string' ? [o] : [o?.label, o?.description])]
     for (const part of related) {
-      const [extra] = draftProblems(text(part), ssot)
+      const [extra] = draftProblems(trimmed(part), ssot)
       if (extra) return id + ' ' + extra.why
     }
   }
   return null
+}
+
+// ───────────── 只看題目本身:定過的再問、規則說不用給 user 看的(2026-12-24)─────────────
+// 上面的判定看整則回覆有沒有 scope 與出處,只在 DS repo 用得上;這一段只看「在問 user 的那幾題」自己寫了什麼,不讀 AGENTS.md 的決策區塊、
+// 不讀發版流程檔,產品 repo 也能跑(出貨的 check_fork_user_question.sh:結束前看回覆,提問工具送出前看題目)。兩種情形擋:
+//   定過的再問 = 同一題自己寫著 user 已經決定過(你上次說維持 240 / 上次你選了甲 / 你已經同意),又再問一次。檢查變紅、量到新數字不算新事實。
+//   不用給 user 看 = 同一題寫的改動只有規則列的那幾樣(說明文字、規格頁間距…)。清單每次讀 propose-options 技能那一句,本檔不另抄;讀不到 = 儀器失效。
+// 題目 = 一個編號項(含它底下的行)或一段。自己有問句、有「回「可以改」」這種請求,或別處的問句用編號指到它(「第 2 題可以照建議做嗎?」)、
+// 前一段說「請你回這幾題:」,都算在問。排時間(「大約 19:30 請你挑一張封面」)、指路(「那兩題等你回」)、「不對再跟我說」不算。
+// 字串比對輔助,只認得寫得很直接的(「你上次說維持 240,要改成 200 嗎？」「這 5 張基準圖只有說明字改了,要不要換？」)。換個說法(「八月那次你選的是 240」
+// 「這題你其實答過兩次」)、寫在上一段、根本沒寫的,都看不出來 —— 所以它不能代替「出題前先查定案」,那一步 AI 仍要做。2026-12-24 量的:沒看過程式的人照規則
+// 另寫 100 則,該擋的 50 則擋到 4 則、該放的 50 則誤擋 2 則;沒看過的真回覆 273 則誤擋 0 則,該擋的 5 題也沒擋到。
+// 別再加字句,也別改成比「跟以前問過的題像不像」,同一天都試過:多認幾十種說法,看過的 17 則擋到 16 則,沒看過的 33 則只擋到 4 則(原本 2 則);比像不像,
+// 認出 22 題,只有 1 題真的不該問。要再擋多一點,得換成看動作、不看字句的做法:問之前有沒有先查過。
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#token 只花在 user 要的任務上(原 Sub-rule 9) 「新檢查或新量到的數字跟 user 已定的事衝突 → 照定案登記成已知,不重問(檢查變紅不算新事實);有新事實才問,題目第一句寫「你之前定過…」,不擴大原定的範圍。」
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「Storybook 說明文字、規格頁間距、舊基準圖落後、字型邊緣差異由 AI 逐張自查後自己換,不放上頁、不問 user、也不請 user 順便一起答應。」
+const SELF_CHECKED_RULE = fileURLToPath(new URL('../../skills/propose-options/SKILL.md', import.meta.url))
+const SELF_CHECKED_SENTENCE_RE = /([^。\n]+?)由 AI 逐張自查後自己換/u
+
+/** 規則那一句列的「AI 自己比對、不問 user」的幾樣(只留中文字);那一句不在 → AskRouteInstrumentError。 */
+export function readSelfCheckedThings(path = SELF_CHECKED_RULE) {
+  const things = (SELF_CHECKED_SENTENCE_RE.exec(readText(path))?.[1] ?? '').split('、')
+    .map((thing) => thing.replace(/[^\p{Script=Han}]/gu, '')).filter((thing) => thing.length >= 3)
+  if (things.length < 2) throw new AskRouteInstrumentError(`${path} 找不到「…由 AI 逐張自查後自己換」那一句,讀不到哪些改動不用問 user`)
+  return things
+}
+
+// 這個子句有沒有講到清單裡的東西:7 成的字照順序出現在一小段裡就算(「說明字」「說明的文字」= 說明文字;「按鈕文字」不算)。
+function namesSelfChecked(clause, things) {
+  const inOrder = (text, thing) => {
+    const row = new Array(thing.length + 1).fill(0)
+    for (const char of text) {
+      let diagonal = 0
+      for (let at = 1; at <= thing.length; at += 1) {
+        const above = row[at]
+        row[at] = char === thing[at - 1] ? diagonal + 1 : Math.max(row[at], row[at - 1])
+        diagonal = above
+      }
+    }
+    return row[thing.length]
+  }
+  return things.some((thing) => {
+    const need = Math.max(3, Math.ceil(thing.length * 0.66))
+    return [...clause].some((_, from) => inOrder(clause.slice(from, from + thing.length + 3), thing) >= need)
+  })
+}
+
+const NUMERAL = '(?:\\d{1,2}|[一二兩三四五六七八九十])'
+const HAN_NUMBERS = { 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 }
+const toNumber = (text) => HAN_NUMBERS[text] ?? Number(text)
+const NUMBERED_LINE_RE = new RegExp(`^\\s{0,3}(?:[-*•+]\\s+)?(?:#{1,6}\\s+)?(?:\\*\\*)?(?:第\\s*(${NUMERAL})\\s*[題件項]\\s*(?:\\*\\*)?\\s*[:：、,，]|(\\d{1,2})\\s*[.、)）](?!\\d))`)
+
+/** 回覆拆成一題一題:[{ number, start, text }];number = null 是沒編號的一段。引用行(>)與程式碼區塊不算。 */
+function replyItems(text) {
+  const items = []
+  let item = null
+  let offset = 0
+  let fenced = false
+  let blank = true
+  for (const line of text.split('\n')) {
+    const start = offset
+    offset += line.length + 1
+    if (/^\s*(?:```|~~~)/.test(line)) { fenced = !fenced; continue }
+    if (fenced || /^\s*>/.test(line)) continue
+    if (!line.trim()) { blank = true; continue }
+    const numbered = NUMBERED_LINE_RE.exec(line)
+    const under = item?.number && /^\s*[-*•+]\s|^\s{2,}\S/.test(line)
+    if (numbered || !item || (blank && !under)) items.push(item = { number: numbered ? toNumber(numbered[1] ?? numbered[2]) : null, start, text: line })
+    else item.text += `\n${line}`
+    blank = false
+  }
+  return items
+}
+
+// 「回「可以改」」這種請求;「你上次回「可以」之後」是在講過去
+const CONSENT_REQUEST_RE = /(?<!你(?:已經|之前|剛才|剛剛|上次)?)回(?:覆)?(?:我)?(?:一次|一句|一聲)?\s*[「『][^」』\n]{0,14}(?:可以|照建議|同意)[^」』\n]{0,8}[」』](?!\s*(?:的時候|時|之後|後|過|了))/u
+// 沒寫「你 / 可以 / 要不要」的問句(「要改成 4 嗎？」「照第二張排嗎？」「要用哪一種？」)也是在問 user;askSpans 只認有對著 user 說的字
+const WANT_QUESTION_RE = /[要照][^,，。？?！!「」\n]{1,20}[嗎呢]\s*[？?]?[\s*]*$|要[^,，。？?！!「」\n]{0,8}哪一?[種個張款案條][^,，。？?！!「」\n]{0,6}[？?][\s*]*$/
+// 「檢查會擋,要不要改要你決定」:askSpans 看到同句有「會擋」就當成在講檢查本身
+const YOURS_TO_DECIDE_RE = /(?:要不要|該不該|可不可以|是否)[^。？?！!\n]{0,20}(?:請|要|由|給|等)你[^,，。\n]{0,4}(?:決定|選|挑|拍板|確認)/
+const DECISION_REQUESTS = new Set(['需要user決定', '交user', '對user的請求', '給user決定', '請/問user', '要你/請你/等你/麻煩你', '請回覆/請確認'])
+const DECISION_WORD_RE = /決定|選|挑|拍板|裁決|定奪|點頭|同意|核准|確認/
+// 排時間、預告、收尾:現在沒有在問
+const NOT_NOW_RE = /\d{1,2}[:：]\d{2}|到時|之後|好了|做好|(?:會|才|再)[^,，。\n]{0,8}(?:請|給|讓|問)你|發版|發布|答完|不會再問|都定了|定案了/
+const REQUEST_HEADER_RE = new RegExp(`(?:要|請|等|麻煩)你[^。\\n]{0,10}(?:回|選|決定|確認|點頭|拍板)[^。\\n]*[:：]\\s*\\**\\s*$|${NUMERAL}\\s*[題件項]\\s*(?:事)?(?:要|請|等|麻煩)你|(?:要|請|等|麻煩)你[^。\\n]{0,10}(?:回|選|決定|確認|點頭)[^。\\n]{0,8}${NUMERAL}\\s*[題件項]`, 'u')
+const POINTER_RE = new RegExp(`第\\s*(${NUMERAL}(?:\\s*(?:[、,，和與跟及到至~–-]\\s*)(?:第\\s*)?${NUMERAL})*)\\s*[題件項]|(?<![\\d.:：「])(\\d{1,2}(?:\\s*[、,，]\\s*\\d{1,2})+)(?=\\s*(?:題|件|項|如果|都|照|可以))`, 'gu')
+const ALL_ABOVE_RE = new RegExp(`(?:以上|上面|這)\\s*(?:這)?\\s*${NUMERAL}\\s*[題件項]|都照(?:我的?)?建議`)
+
+function pointedNumbers(sentence) {
+  const numbers = new Set()
+  for (const match of sentence.matchAll(POINTER_RE)) {
+    const listed = [...(match[1] ?? match[2]).matchAll(new RegExp(`${NUMERAL}|[到至~–-]`, 'gu'))].map((part) => part[0])
+    listed.forEach((part, at) => {
+      if (!/[到至~–-]/.test(part)) numbers.add(toNumber(part))
+      else for (let number = toNumber(listed[at - 1]); number < toNumber(listed[at + 1]); number += 1) numbers.add(number)
+    })
+  }
+  return numbers
+}
+
+// 同一個空白或 * _ - 連著很多個(對齊表格、分隔線)先收成 8 個:下面的比對碰到上萬個會反覆回頭,慢到幾十秒。換行不動,第幾段不變
+const squeeze = (text) => text.replace(/([^\S\n]|[*_-])\1{8,}/gu, (run) => run.slice(0, 8))
+
+/** 在問 user 的那幾題:[{ number, start, text, asks: 問句們, pointed: 是別處的問句或開頭那一段指過來的 }]。 */
+export function questionItems(reply, { explicitQuestion = false } = {}) {
+  const items = replyItems(squeeze(reply || ''))
+  for (const item of items) {
+    const spans = askSpans(item.text, null).filter((span) => span.kind === 'decide')
+    const quoted = quotedRanges(item.text)
+    item.asks = sentences(item.text).filter(([from, to]) => {
+      const sentence = item.text.slice(from, to)
+      const here = spans.filter((span) => from <= span.start && span.start < to)
+      return here.some((span) => span.name === '問句交user') || CONSENT_REQUEST_RE.test(sentence)
+        || (WANT_QUESTION_RE.test(sentence) && !quoted.some(([open, close]) => open < to - 1 && to - 1 <= close))
+        || ((YOURS_TO_DECIDE_RE.test(sentence) || here.some((span) => DECISION_REQUESTS.has(span.name))) && DECISION_WORD_RE.test(sentence) && !NOT_NOW_RE.test(sentence) && !REQUEST_HEADER_RE.test(sentence.trim()))
+    }).map(([from, to]) => item.text.slice(from, to))
+  }
+  items.forEach((item, index) => {
+    const numbers = new Set(item.asks.flatMap((sentence) => [...pointedNumbers(sentence)]))
+    const all = !numbers.size && !item.number && item.asks.some((sentence) => ALL_ABOVE_RE.test(sentence))
+    items.forEach((other, at) => { if (other !== item && other.number && (numbers.has(other.number) || (all && at < index))) other.pointed = true })
+    if (item.number || !REQUEST_HEADER_RE.test(item.text.trim()) || NOT_NOW_RE.test(item.text)) return
+    for (let at = index + 1; items[at]?.number; at += 1) items[at].pointed = true
+  })
+  if (explicitQuestion && !items.some((item) => item.asks.length)) for (const item of items) item.pointed = true  // 提問工具的題目不一定寫成問句
+  return items.filter((item) => item.asks.length || item.pointed)
+}
+
+// ── 定過的再問 ──
+const PAST_WORD = '(?:之前|先前|早先|稍早|上次|上一次|上回|那時|當時|剛才|剛剛|早就|已經?|昨天|昨晚|前天|上週)'
+const WHEN_RULED = `(?:(?:${PAST_WORD}|今天|早上|上午|中午|下午|晚上|\\d{1,2}\\s*[/／月]\\s*\\d{1,2}\\s*日?)(?:\\s*就)?\\s*)+`
+const RULED_ADVERB = '(?:(?:也|就|都|有|自己|親口|明確|在[^,，。;；\\n]{1,10}?)\\s*){0,3}'
+const RULED_VERB = '(?:(?<rule>決定|選定|選擇|選|挑|定案|定|拍板|裁決|核准|同意|答應|點頭|否決|拒絕|指定|交代|要求)|(?<say>說|講|回覆|回答|回(?!我)|答))'
+/** 「你之前說…」「上次你選了…」「你定過…」「這題已經定案」 */
+const RULED_RES = [
+  new RegExp(`(?:${WHEN_RULED}你\\s*${RULED_ADVERB}|你\\s*${RULED_ADVERB}${WHEN_RULED}${RULED_ADVERB})${RULED_VERB}(?:過|了|好)?`, 'gu'),
+  new RegExp(`你\\s*${RULED_ADVERB}${RULED_VERB}(?:過|了)`, 'gu'),
+  /(?<!還沒|尚未)(?:早就|已經?)\s*(?<rule>定案|拍板)/gu,
+]
+// 「說 / 回」後面要是一個決定才算(「你上次說列表會閃」是在講看到什麼)
+const DECISION_SAID_RE = /不動|先不|不要|不用|不改|不做|不加|不換|不必|維持|照舊|保留|留著|先留|留到|改成|改用|換成|先用|就好|可以|同意|沒問題|\bOK\b|照[^,，。]{0,4}建議|拿掉|刪掉|待辦|忽略|下一?版|要(?:改|做|留|用|放|加)/iu
+const KEEP_AS_IS_RE = /不動|先不|不改|不用|不要|不做|不加|不換|不必|維持|照舊|保留|留著|先留|留到|待辦|忽略|下一?版/
+const REOPEN_RE = /改成|改回|換成|換回|改用|(?:這次|這版|現在)(?:就)?(?:改|換)|要(?:不要)?改|再(?:跟你|向你|請你)?\s*(?:問|確認|選|回)|重新(?:選|決定|問|確認)|還要不要|仍要/
+const THIS_QUESTION_RE = /這(?:一)?[題件項點張段]|此題|本題/
+// 拿決定當依據往下做(「你說過標題先不動,所以我改成縮小圖示」)不是重問;「所以我沒改,但檢查會擋。要改嗎?」仍是
+const BASIS_AFTER_RE = /(?:所以|因此|於是)(?!\s*我?\s*(?:還|先|就|才|也|都)?\s*(?:沒|不))/
+// 照決定做好了、拿成品來問(「你之前說要加搜尋框。加好了,圖在上面。可以嗎?」)不是重問
+const CARRIED_OUT_RE = /(?:做|改|加|換|畫|修|補)(?:好|完)|做出來|圖在(?:上|下)|成品|照做|照(?:你|這個|那個|[甲乙丙丁A-D])/
+// 照著做 / 拿來比的依據(「照你之前說的改」「跟你同意的那張一樣」)、條件(「等你決定了」)不是「定過又再問」
+const BASIS_BEFORE_RE = /(?:照著?|依照?|按照?|根據|遵照|跟|和|與|同|像|如|符合|違反|如果|若|等|要是|只要|一旦|除非|假如)\s*$/
+const NOT_COVERED_RE = /剩下|其餘|還沒(?:有)?(?:定|決定|選|問|說|講|看|給)|沒(?:有)?(?:定|講|說|提|問)到|之外|以外|(?:這次|這題)要?(?:問|選|決定)的/
+const NEW_FACT_RE = /新(?:的)?(?:事實|情況|狀況|資訊)|後來(?:才|發現)|當時(?:還)?(?:沒有|不知道|沒看到)/
+const CHECK_RESULT_RE = /檢查|檢測|閘|門檻|\bCI\b|lint|掃描|測試|比對|工具|量到|量測|數字|變紅|過不了|不合格|擋/i
+/** 「你說過「沒問題」的那幾張,請再回一次」:已經答應的東西又放進同一題 */
+const AGREED_AGAIN_RE = /你[^,，。;；\n]{0,12}?(?:說|回|講|答|同意|點)(?:過|了)[^,，。;；\n]{0,4}「[^」\n]{0,10}(?:可以|OK|沒問題|同意|照建議)[^」\n]{0,6}」\s*的(?!\s*(?:時候|意思|話))[^,，。;；\n]{0,14}/iu
+// 問句沒有自己的主詞(「可以改嗎?」「這樣可以嗎?」「請再回一次「可以改」」)= 問的就是這一題
+const BARE_ASK_RE = /^[\s*_\-–•\d.、)）]*(?:那|所以)?\s*(?:(?:這樣|照這樣|就這樣|這次|照[^,，。]{0,3}建議)?\s*[,，]?\s*(?:都|還)?(?:可以|行|好|OK|要)(?:改|換|做|收|這樣)?(?:嗎|呢)|[^「]{0,8}請?(?:再)?回[^「]{0,4}「[^」]*」[^「]{0,8})\s*[？?。！]?[\s*]*$/iu
+
+// 問的是不是同一件事:問句沒有自己的主詞(「要改成 44 嗎？」「你同意嗎？」),或主詞在 about(定過的那一句與這一題的標題)裡出現過。
+// 「標題你已經同意了,圖示要不要一起換？」問的是圖示,不是重問標題。
+const ASKING_RE = /^(.*?)(?:要不要|可不可以|能不能|該不該|是不是|是否|還要|要|可以|能|請|回|照(?![片相明])|還是|哪|怎麼|你(?:同意|決定|覺得|想)|[嗎呢？?])/
+const SUBJECT_FILLER_RE = /用(?=\s*[\d甲乙丙丁])|[甲乙丙丁]案?|\d+|是|這次|這版|這樣|這[題件項點張個些]|那[題件項點張個些]|現在|今天|所以|那麼|[那它你我]|我?建議|直接|一起|先|就|也|都|再|還|[^\p{Script=Han}A-Za-z0-9]/gu
+const TOPIC_ONLY_RE = /^[^改換變量會有是在說定選要過了擋紅收做加看補比合我你請再,，]{2,12}$/u
+function asksAbout(sentence, about) {
+  const clauses = sentence.split(/[,，、;；:：]/).map((clause) => clause.trim())
+  return clauses.some((clause, at) => {
+    const asking = /要不要|可不可以|能不能|該不該|是否|還是|哪|怎麼|[嗎呢？?]|(?:請|要|由)你|回[^「]{0,4}「/.test(clause) && ASKING_RE.exec(clause)
+    if (!asking) return false
+    const topic = at && TOPIC_ONLY_RE.test(clauses[at - 1]) && !CHECK_RESULT_RE.test(clauses[at - 1]) ? clauses[at - 1] : ''
+    const subject = `${topic}${asking[1]}`.replace(SUBJECT_FILLER_RE, '')
+    return subject.length < 2 || [...subject].slice(1).every((_, from) => about.includes(subject.slice(from, from + 2)))
+  })
+}
+const CHANGE_ASK_RE = /(?:要|可以|能)[^,，]{0,4}(?:改|換|動|加|調|拿掉)/
+
+function settledHit(item) {
+  const { text } = item
+  const quoted = quotedRanges(text)
+  const agreed = AGREED_AGAIN_RE.exec(text)
+  if (agreed && !NOT_COVERED_RE.test(agreed[0])) return agreed[0].trim()
+  for (const re of RULED_RES) for (const match of text.matchAll(re)) {
+    if (quoted.some(([from, to]) => from < match.index && match.index < to)) continue
+    const before = text.slice(0, match.index)
+    const after = text.slice(match.index + match[0].length)
+    const rest = `${before} ${after}`
+    const said = after.split(/[。;；\n？?！!]/)[0].replace(ANOTA_RE, '··')
+    const past = new RegExp(PAST_WORD, 'u').test(match[0])
+    if (BASIS_BEFORE_RE.test(before) || (match[0].startsWith('之前') && /[一-鿿]$/.test(before))) continue
+    // 「你選的那張」「你說得對」「你決定了嗎」「你選了我才改」都不是在講已經定的事
+    if (/^\s*(?:「[^」]*」)?\s*的(?!是)|^(?:得|的)?對|^\s*(?:嗎|沒|哪|什麼)/.test(after)) continue
+    if (!past && /^[^,，。;；\n]{0,8}[,，]?\s*我?(?:才|再|就(?!好|可以)|之後|以後|後)/.test(after)) continue
+    if (match.groups.rule && !past && !/[過了]$|拍板$/.test(match[0])) continue
+    if (match.groups.say && !DECISION_SAID_RE.test(said)) continue
+    const keep = KEEP_AS_IS_RE.test(said)
+    const lead = before.split(/[。;；\n？?！!]/).at(-1)
+    const title = /^([^:：。！？!?\n]{0,40})[:：]/.exec(text)?.[1] ?? ''
+    if (item.asks.length && !item.asks.some((sentence) => asksAbout(sentence.includes(match[0]) ? sentence.slice(sentence.indexOf(match[0]) + match[0].length).replace(/^[^,，]*[,，]?/, '') : sentence, `${title} ${lead} ${said.split(/[,，]/)[0]}`))) continue
+    // 跟定過的事衝突才算:指名這一題 / 說要重開 / 別處指過來;只問「可以嗎」「要改嗎」的,要看得出是檢查、工具要它再問一次(或定的是先不動)
+    const lastClauses = item.asks.map((sentence) => sentence.split(/[,，:：]/).at(-1))
+    const checked = CHECK_RESULT_RE.test(rest)
+    if (!(THIS_QUESTION_RE.test(lead + said.split(/[,，]/)[0]) || REOPEN_RE.test(text) || (item.pointed && !item.asks.length)
+      || (checked && (keep || lastClauses.some((clause) => BARE_ASK_RE.test(clause))))
+      || (keep && lastClauses.some((clause) => CHANGE_ASK_RE.test(clause))))) continue
+    if (NOT_COVERED_RE.test(rest) || BASIS_AFTER_RE.test(after) || (!keep && CARRIED_OUT_RE.test(rest))) continue
+    if (sentences(text).some(([from, to]) => NEW_FACT_RE.test(text.slice(from, to)) && !CHECK_RESULT_RE.test(text.slice(from, to)))) continue
+    const chosen = match.groups.rule && /^\s*([甲乙丙丁A-D])(?![a-z])/.exec(after)?.[1]
+    if (chosen && new RegExp(`${chosen}\\s*案?(?:的|有|要|裡|這|底下)`).test(after.slice(after.indexOf(chosen) + 1))) continue
+    return `${match[0]}${after.split(/[。;；\n？?！!]/)[0]}`.trim()
+  }
+  return null
+}
+
+// ── 只有規則列的那幾樣變 ──
+const CHANGED_RE = /改|變|換|拿掉|刪|移|調|新增|加上|縮|放大|不同|不一樣/
+const UNCHANGED_RE = /(?:沒有?|不會?|未)(?:再|被)?(?:改|變|動|換)|不變|一樣|照舊|維持/
+const ONLY_RE = /只有|只是|只剩|只差|只改|只動|只在|僅/
+// 規則講的是 Storybook 的說明文字:同一題要看得出在講圖 / 規格頁;產品畫面上的字是內容,照樣問 user
+const PICTURE_RE = /標準圖|基準圖|比對圖|規格頁|說明頁|storybook|範例/i
+const PRODUCT_COPY_RE = /產品(?:畫面|頁面|上|的字|文案)|文案|使用者(?:會)?看(?:到|得到)/
+// 「可以改嗎」「標準圖要不要換」「請回「可以改」」= 問的就是這一題;「按鈕要換顏色嗎」是問別的東西
+const PICTURES = '(?:[這那]?\\s*(?:些|幾|\\d+|[一二兩三四五六七八九十])?\\s*張?\\s*[新舊]?的?(?:標準圖|基準圖|比對圖|圖))?'
+const BARE_CHANGE_RE = new RegExp(`^[\\s*_]*(?:這次|這版|這樣|照這樣|所以|那)?\\s*${PICTURES}\\s*都?\\s*(?:可不可以|可以|能不能|要不要|要)?\\s*(?:一起|直接|先|都)?\\s*(?:改|換|更新|存|收|行|好)?(?:掉|成新的|新的|過去)?\\s*${PICTURES}\\s*[嗎呢]?\\s*(?:[請要由]你[^,，。]{0,6})?[\\s*_]*$|回[^「]{0,4}「|可以的話`)
+
+function selfCheckedHit(item, things) {
+  if (!PICTURE_RE.test(item.text) || PRODUCT_COPY_RE.test(item.text)) return null
+  let hit = null
+  let only = false
+  for (const clause of item.text.split(/[,，、。;；:：!！?？\n()（）]/)) {
+    if (!clause.trim() || BARE_CHANGE_RE.test(clause)) continue
+    if (namesSelfChecked(clause, things) && !UNCHANGED_RE.test(clause)) {
+      // 「說明字和按鈕顏色改了」:並列的另一樣不在清單裡 → 不是只有這幾樣
+      if (clause.split(/和|與|跟|及|還有|加上|連同/).some((part) => part.trim() && !namesSelfChecked(part, things))) return null
+      hit ??= clause.trim()
+      only ||= ONLY_RE.test(clause)
+    } else if (UNCHANGED_RE.test(clause)) only = true
+    else if (CHANGED_RE.test(clause) || /[嗎呢]|要不要|還是|哪/.test(clause)) return null
+  }
+  return only ? hit : null
+}
+
+/** 不該再問 user 的題目:[{ paragraph, sentence, hit, why }](與 draftProblems 同一種形狀)。things = readSelfCheckedThings()。 */
+export function questionItemProblems(reply, things, options = {}) {
+  const problems = []
+  const text = squeeze(reply)
+  for (const item of questionItems(text, options)) {
+    const where = { paragraph: (text.slice(0, item.start).match(/\n\s*\n/g) ?? []).length + 1, sentence: item.text.trim() }
+    const settled = settledHit(item)
+    if (settled) problems.push({ ...where, hit: settled, why: '這一題自己寫了 user 已經定過,又再問一次 —— 照定案做、登記成已知,不重問;檢查變紅、量到新數字不算新事實。真的有新事實才問:第一句寫「你之前定過…」,再寫「新事實:…」' })
+    const selfChecked = selfCheckedHit(item, things)
+    if (selfChecked) problems.push({ ...where, hit: selfChecked, why: `這一題的改動只有 AI 自己比對就能換的那幾樣(${things.join('、')})—— 逐張比對、確認元件本身沒變就換,不問 user。說的是產品畫面上的字(不是範例頁、規格頁的說明)才問,寫明是產品畫面` })
+  }
+  return problems
+}
+
+/** 提問工具一次送出的題目,一題一題看(選項不看):[{ paragraph: 第幾題, … }];讀不到題目 → AskRouteInstrumentError。 */
+export function toolQuestionProblems(input, things) {
+  const questions = input?.tool_input?.questions
+  if (!Array.isArray(questions) || !questions.length || !questions.every(promptOf)) throw new AskRouteInstrumentError('提問工具的輸入讀不到題目')
+  return questions.flatMap((item, at) => questionItemProblems(promptOf(item), things, { explicitQuestion: true })
+    .map((problem) => ({ ...problem, paragraph: at + 1 })))
 }
 
 function argument(name) {
@@ -654,15 +921,32 @@ function invokedAsCli() {
   }
 }
 
-if (invokedAsCli()) {
+if (invokedAsCli() && process.argv.includes('--items')) {
+  // 標準輸入 = 一則回覆;加 --questions = 提問工具的事件 JSON。asked = 看了幾題
+  let result
+  try {
+    const stdin = readFileSync(0, 'utf8')
+    const things = readSelfCheckedThings()
+    const byTool = process.argv.includes('--questions')
+    const input = byTool ? JSON.parse(stdin) : stdin
+    const problems = byTool ? toolQuestionProblems(input, things) : questionItemProblems(input, things)
+    result = { ok: problems.length === 0, asked: byTool ? input.tool_input.questions.length : questionItems(input).length, problems }
+  } catch (error) {
+    result = { ok: false, instrument: true, error: error.message }
+  }
+  process.stdout.write(`${JSON.stringify(result)}\n`)
+  process.exitCode = result.ok ? 0 : result.instrument ? 66 : 2  // 不用 process.exit():結果很長時,還沒寫完的會被切掉
+} else if (invokedAsCli()) {
   const root = argument('--root')
   if (!root) {
     process.stdout.write(`${JSON.stringify({ ok: false, error: 'usage: ask-route.mjs --root <repo> [--ssot]' })}\n`)
     process.exit(64)
   }
   let ssot
+  let things
   try {
     ssot = readAskRouteSsot(root)
+    things = readSelfCheckedThings()
   } catch (error) {
     process.stdout.write(`${JSON.stringify({ ok: false, instrument: true, error: error.message })}\n`)
     process.exit(66)
@@ -691,11 +975,11 @@ if (invokedAsCli()) {
       console.error('無法讀取提問工具輸入')
       process.exit(2)
     }
-    const failure = checkQuestions(input, ssot)
+    const failure = checkQuestions(input, ssot, things)
     if (failure) console.error(failure)
     process.exit(failure ? 2 : 0)
   }
-  const problems = draftProblems(draft, ssot, { userText })
+  const problems = [...draftProblems(draft, ssot, { userText }), ...questionItemProblems(draft, things)]
   process.stdout.write(`${JSON.stringify({ ok: problems.length === 0, problems, ...view })}\n`)
   process.exit(problems.length === 0 ? 0 : 2)
 }

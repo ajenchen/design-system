@@ -61,7 +61,8 @@
       { "matcher": "", "launcher": "inject_fork_governance_preamble.sh" }
     ],
     "PreToolUse": [
-      { "matcher": "Edit|Write|MultiEdit", "launcher": "fork-governance-dispatcher.sh" }
+      { "matcher": "Edit|Write|MultiEdit", "launcher": "fork-governance-dispatcher.sh" },
+      { "matcher": "AskUserQuestion|request_user_input|request_user_input_async|functions.request_user_input|functions.request_user_input_async", "launcher": "fork-governance-dispatcher.sh" }
     ],
     "PostToolUse": [
       { "matcher": "Edit|Write|MultiEdit|Bash", "launcher": "fork-governance-dispatcher.sh" }

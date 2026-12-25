@@ -298,6 +298,13 @@ if [ "$name" = "One.tsx" ]; then
 fi
 `
   await writeFile(resolve(fork, 'hooks/policy-first.sh'), policyFirstGate)
+  const stopPayloadGate = `#!/bin/bash
+set -uo pipefail
+cat > "$GOVERNANCE_TEST_STATE.payload"
+jq -c '{governanceContext:{hookEventName:.hook_event_name,message:"earlier note"}}' "$GOVERNANCE_TEST_STATE.payload"
+`
+  await writeFile(resolve(fork, 'hooks/stop-payload.sh'), stopPayloadGate)
+  chmodSync(resolve(fork, 'hooks/stop-payload.sh'), 0o755)
   chmodSync(resolve(fork, 'hooks/policy-first.sh'), 0o755)
   const laterSideEffectGate = `#!/bin/bash
 set -uo pipefail
@@ -498,6 +505,7 @@ printf 'authenticated bytes replaced after launch\\n' > "$root/hooks/bash-siblin
     'hooks/snapshot-tamper.sh',
     'hooks/stop-first.sh',
     'hooks/stop-later.sh',
+    'hooks/stop-payload.sh',
     'manifest.json',
   ]
   await writeFile(resolve(fork, 'governance.lock'), `${JSON.stringify({
@@ -1214,6 +1222,58 @@ test('product runtime preserves descriptor-to-file context order and short-circu
     assert.equal(result.status, 2, `${provider}:${result.stderr}`)
     assert.match(result.stderr, /first policy block/)
     assert.deepEqual((await readFile(orderLog, 'utf8')).trim().split('\n'), ['policy:One.tsx'])
+  }
+})
+
+// 2026-12-24:結束前檢查要看的是這一則回覆(last_assistant_message)與「是不是被擋回來重寫的」(stop_hook_active);清單外的欄位照舊不轉給 hook。
+// 前一支印的提示(例:「這次沒有檢查」)在後一支擋下時跟著理由一起給,不會不見。
+test('product Stop hooks receive the reply text and the continued flag, and a later block keeps the earlier note', async (t) => {
+  const { root, localHooks } = await productFixture(t)
+  const descriptor = (file, outputMode) => ({
+    file: `hooks/${file}`, matcher: '', runtime: 'bash', outputMode, inputContract: 'event-v1', transcriptRequirement: 'none',
+  })
+  await setFixtureEventHooks(root, 'Stop', [
+    descriptor('stop-payload.sh', 'governance-context-or-block'),
+    descriptor('stop-first.sh', 'governance-decision'),
+  ])
+  const state = resolve(root, '.git/stop-fields.log')
+  const reply = '第一行「引號」\n第二行 $HOME `x` \\ "雙引號"'
+  for (const [provider, event] of [['claude', { hook_event_name: 'Stop' }], ['codex', { event: 'Stop' }], ['future', { kind: 'stop', verb: 'stop' }]]) {
+    for (const active of [false, true]) {
+      await writeFile(state, '')
+      const result = run(root, localHooks, 'fork-governance-dispatcher.sh', provider, {
+        ...event, session_id: 'stop-fields', last_assistant_message: reply, stop_hook_active: active, unlisted_field: 'dropped',
+      }, { GOVERNANCE_TEST_STATE: state })
+      const payload = JSON.parse(await readFile(`${state}.payload`, 'utf8'))
+      assert.equal(payload.last_assistant_message, reply, provider)
+      assert.equal(payload.stop_hook_active, active, provider)
+      assert.equal(Object.hasOwn(payload, 'unlisted_field'), false, provider)
+      const reason = 'earlier note\n\nfirst stop'
+      if (provider === 'future') {
+        assert.equal(result.status, 23, result.stderr)
+        assert.ok(result.stderr.includes(reason), result.stderr)
+      } else {
+        assert.equal(result.status, 0, `${provider}:${result.stderr}`)
+        assert.deepEqual(JSON.parse(result.stdout), provider === 'claude' ? { decision: 'block', reason } : { continue: false, stopReason: reason })
+      }
+    }
+  }
+})
+
+// 2026-12-24:提問工具送出前要看的是題目(tool_input.questions);工具輸入裡清單外的欄位照舊不轉給 hook。
+test('product question-tool hooks receive the questions exactly as sent, and nothing else from the tool input', async (t) => {
+  const { root, localHooks } = await productFixture(t)
+  await setFixtureEventHooks(root, 'PreToolUse', [{
+    file: 'hooks/stop-payload.sh', matcher: 'AskUserQuestion|request_user_input', runtime: 'bash', outputMode: 'governance-context-or-block', inputContract: 'event-v1', transcriptRequirement: 'none',
+  }])
+  const state = resolve(root, '.git/question-fields.log')
+  const questions = [{ question: '第一行「引號」\n第二行 $HOME `x`', options: [{ label: '甲' }, { label: '乙' }] }, { title: '第二題' }]
+  for (const [provider, event] of [['claude', { hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion' }], ['codex', { event: 'PreToolUse', tool: 'request_user_input' }]]) {
+    await writeFile(`${state}.payload`, '')
+    const result = run(root, localHooks, 'fork-governance-dispatcher.sh', provider, { ...event, tool_input: { questions, unlisted_field: 'dropped' } }, { GOVERNANCE_TEST_STATE: state })
+    assert.equal(result.status, 0, `${provider}:${result.stderr}`)
+    assert.ok(result.stdout.includes('earlier note'), `${provider}:${result.stdout}`)
+    assert.deepEqual(JSON.parse(await readFile(`${state}.payload`, 'utf8')).tool_input, { questions }, provider)
   }
 })
 

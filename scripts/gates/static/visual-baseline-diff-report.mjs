@@ -7,10 +7,12 @@
  *        approved-change-candidate + commit / suspicious / unmapped / new-scenario / missing-new),沒有一張可以默默被接受。
  *   紅: --selftest 在 200×200 的合成圖上驗門檻兩面:201 個差異像素(> 0.5%)必判 content-change、199 個必判 within-budget;
  *       尺寸不同必判 dimension-mismatch;story title → 元件目錄的對應五格(精確 / 最長前綴 / 對不到回 null)任一格錯即 throw。
+ *       「只有說明字變」的證明(BL-1033):元件差 1/255、變高或左右移 1 像素、多一塊少一塊、兩塊上下對調、兩塊之間的距離沒來由變了、色樣變了、
+ *       看不到的那一段骨架不同、量測不是這張圖的 —— 每一種必須證不出來。
  *       正式跑時 suspicious / unmapped / missing-new 出現即 exit 1。(真實資料的對照組 2026-09-22 手動跑過:複製 curated
  *       一份 = 124 張 identical、塗黑一張 = 只指名那一張;那不在 selftest 裡,以免 PR 閘扛 124 張 PNG 的比對。)
  *   綠: 分類比的是 pixelmatch 的差異像素數 —— 同一份 old/new 逐張恆同,不是抽籤;selftest 的相同圖必判 identical,
- *       門檻邊界兩側各驗一次,重複跑結果相同。
+ *       門檻邊界兩側各驗一次,重複跑結果相同;「只有說明字變」的證明只比像素與量測好的框,說明字改短、換字、拿掉、挪位置都證得出。
  *
  * 視覺 baseline 重拍的歸因報告 —— 「新拍的圖」不等於「對的圖」。
  *
@@ -33,8 +35,11 @@
  *   unmapped                  story id 對不到元件目錄 → 列出來,不得默默歸類
  *   new-scenario / missing-new 參考沒有這張 / 新圖缺
  *
+ * 每一列另記 captionOnly = 這張是不是「只有說明字變、元件一個像素都沒變」(lib/caption-only-change.mjs;BL-1033)。要帶兩份重拍時寫的
+ * example-blocks.json(--old-blocks 參考版、--new-blocks 這一版);沒帶、對不上那張圖、量不到 → proven: false 並寫原因,不當成沒變。
+ *
  * 用法:node scripts/gates/static/visual-baseline-diff-report.mjs --old-dir <參考重拍目錄> --since-ref <參考 commit> --out <dir>
- *      [--new-dir <dir>] [--selftest]
+ *      [--new-dir <dir>] [--old-blocks <json> --new-blocks <json>] [--selftest]
  *   沒給 --old-dir 時退回 git <old-ref>(預設 HEAD)的 curated 圖 —— 只適合「同渲染器」的情況(例如重拍後驗證穩定性)。
  */
 import { createHash } from 'node:crypto'
@@ -46,6 +51,7 @@ import { PNG } from 'pngjs'
 import pixelmatch from 'pixelmatch'
 import { runClosedGit } from '../../../packages/governance/src/closed-tool-execution.mjs'
 import { resolveRuntimeEvidencePath } from '../../lib/governance-runtime-evidence.mjs'
+import { EXAMPLE_BLOCKS_KIND, proveCaptionOnly } from '../../lib/caption-only-change.mjs'
 import { PIXEL_DIFF_PCT_BUDGET } from '../../lib/visual-audit-exit-policy.mjs'
 
 // 用 fileURLToPath,不用 URL.pathname:本 repo 路徑含中文,pathname 會留著百分號編碼(2026-09-22 實測 ENOENT)
@@ -60,6 +66,8 @@ const outDirectory = () => arg('--out') ?? resolveRuntimeEvidencePath({ repoRoot
 const NEW_DIR = arg('--new-dir', null)
 const OLD_DIR = arg('--old-dir', null)
 const SINCE_REF = arg('--since-ref', null)
+const OLD_BLOCKS = arg('--old-blocks', null)
+const NEW_BLOCKS = arg('--new-blocks', null)
 // 預算只住 lib/visual-audit-exit-policy.mjs(與 visual-audit.mjs 同一份);這裡轉出,審核包 visual-baseline-review-package.mjs 照舊從這裡讀
 export { PIXEL_DIFF_PCT_BUDGET }
 // 檢視頁的範例框逐塊比(user-review-page.mjs rootsTouched)也用這一個,不另寫一份
@@ -109,6 +117,25 @@ export function exactChangedPixels(oldPng, newPng) {
     if (oldPng.data[i] !== newPng.data[i] || oldPng.data[i + 1] !== newPng.data[i + 1] || oldPng.data[i + 2] !== newPng.data[i + 2] || oldPng.data[i + 3] !== newPng.data[i + 3]) changed += 1
   }
   return changed
+}
+
+/** 讀 visual-audit.mjs --update-baseline 寫的量測檔;沒帶 → null。帶了卻讀不到或格式不對 → 丟出(不當成「沒帶」)。 */
+export function readExampleBlocks(path) {
+  if (!path) return null
+  const doc = JSON.parse(readFileSync(path, 'utf8'))
+  if (doc?.kind !== EXAMPLE_BLOCKS_KIND || doc.schemaVersion !== 1 || !doc.scenarios || typeof doc.scenarios !== 'object') throw new Error(`${path} 不是範例框量測檔(kind=${doc?.kind} schemaVersion=${doc?.schemaVersion})`)
+  return doc.scenarios
+}
+
+/** 純函式:一張圖是不是只有說明字變。side = { bytes, png, blocks }(blocks = 量測檔的 scenarios,可為 null)。量測要綁這張圖的位元組。 */
+export function captionOnlyOf(file, old, head) {
+  for (const [name, side] of [['參考版', old], ['這一版', head]]) {
+    if (!side.blocks) return { proven: false, reason: `沒有${name}的範例框量測` }
+    const measure = side.blocks[file]
+    if (!measure) return { proven: false, reason: `${name}的量測裡沒有這一張` }
+    if (measure.pngSha256 !== createHash('sha256').update(side.bytes).digest('hex')) return { proven: false, reason: `${name}的量測不是這張圖的(sha256 對不上)` }
+  }
+  return proveCaptionOnly({ png: old.png, measure: old.blocks[file] }, { png: head.png, measure: head.blocks[file] })
 }
 
 /** 純函式:兩張同尺寸 PNG 的差異比例與分類(不含 git,好測)。同渲染器前提下,> 門檻 = 內容變了。 */
@@ -161,6 +188,116 @@ function collectStoryFiles(rootDir) {
   return out
 }
 
+/**
+ * 「只有說明字變」的兩面(BL-1033)。畫一頁:說明字一行、下面一塊元件(裡面一段字)、右邊說明頁畫的色樣。
+ * 每一面只弄壞一件事:元件差一個像素、換大小、左右移、換結構、少一顆、色樣變、說明字沒變、量測不是這張圖的 … 都必須證不出來。
+ */
+function selftestCaptionOnly() {
+  const W = 120
+  const H = 100
+  // 一頁 = 說明字(said)+ 範例(blocks)+ 說明頁自己畫的東西(drawn:色樣、線)。byHand = 說明字是手寫的那種舊頁:整頁量成一塊、認不出哪一段是說明
+  const page = ({ said = [{}], blocks = [{}], drawn = [[100, 5, 10, 10, 200]], own = [], byHand = false, floor = H } = {}) => {
+    const png = new PNG({ width: W, height: H })
+    png.data.fill(255)
+    const fill = (x, y, w, h, value) => { for (let v = Math.max(0, y); v < Math.min(H, y + h); v++) for (let u = Math.max(0, x); u < Math.min(W, x + w); u++) { const i = (v * W + u) * 4; png.data[i] = png.data[i + 1] = png.data[i + 2] = value } }
+    for (const box of drawn) fill(...box)
+    const texts = said.map(({ x = 10, y = 5, w = 40, ink = 60 }) => { fill(x, y, w, 10, ink); return { doc: !byHand, lines: [[x, y, w, 10]] } })
+    const roots = blocks.map(({ x = 10, y = 30, w = 60, h = 20, shade = 200, dot = null, kind = 'field', floating = false, text = true }) => {
+      fill(x, y, w, h, shade)
+      if (text) fill(x + 5, y + 5, 20, 6, 20)
+      if (dot !== null) fill(x + 2, y + 2, 1, 1, dot)
+      if (text) texts.push({ doc: false, lines: [[x + 5, y + 5, 20, 6]] })
+      return { x, y, w, h, tag: 'div', part: { s: kind, same: `${kind}+` }, ...(floating ? { floating: true } : {}) }
+    })
+    for (const [x, y, w] of own) { fill(x, y, w, 8, 120); texts.push({ doc: false, lines: [[x, y, w, 8]] }) }
+    const outline = [['page', roots.length + 1, 'page+'], ...roots.map(({ part }) => [part.s, 1, part.same])]
+    return { png, measure: { roots: byHand ? [{ x: 0, y: 0, w: W, h: floor, tag: 'div', part: { s: 'page', same: 'page+' } }] : roots, outline, texts, census: { textbox: roots.length }, docText: byHand ? 0 : said.length } }
+  }
+  const old = page()
+  const shorter = { said: [{ w: 25, ink: 69 }], blocks: [{ y: 22 }] }
+  const twins = [page({ said: [{}, { y: 55 }], blocks: [{}, { y: 70 }] }), page({ said: [{}, { y: 43 }], blocks: [{ y: 22 }, { y: 54 }] })]
+  const proven = [
+    ['說明字改短、元件往上推 8 像素', old, page(shorter)],
+    ['只有說明字換了字、元件沒移', old, page({ said: [{ ink: 69 }] })],
+    ['只有說明字往下挪、元件沒移', old, page({ said: [{ y: 8 }] })],
+    ['說明字一個字沒改,只是離元件近了', old, page({ blocks: [{ y: 22 }] })],
+    ['說明字拿掉了,元件往上移', old, page({ said: [], blocks: [{ y: 5 }] })],
+    ['多加一段說明字,元件往下移', page({ said: [], blocks: [{ y: 5 }] }), old],
+    ['上一版的說明字是手寫的,每一段的位置都對得上', page({ byHand: true }), page(shorter)],
+    ['兩塊長得一樣的元件,中間各有說明字,各移各的', ...twins],
+    ['兩塊元件中間沒有說明字,一起移', page({ blocks: [{}, { y: 60, shade: 180 }] }), page({ ...shorter, blocks: [{ y: 22 }, { y: 52, shade: 180 }] })],
+    ['元件裡面多了看不見的一層(骨架變了),像素全同', old, page({ ...shorter, blocks: [{ y: 22, kind: 'other' }] })],
+    ['元件左邊超出畫面,骨架一樣', page({ blocks: [{ x: -10 }] }), page({ ...shorter, blocks: [{ x: -10, y: 22 }] })],
+    ['元件被畫面下緣切到、沒移,骨架一樣', page({ blocks: [{ y: 85 }] }), page({ said: [{ ink: 69 }], blocks: [{ y: 85 }] })],
+    ['元件往下移到被畫面下緣切到,骨架一樣', page({ blocks: [{ y: 75 }] }), page({ said: [{ w: 50 }], blocks: [{ y: 85 }] })],
+    ['浮層疊在元件上,一起往上移', page({ blocks: [{}, { x: 40, y: 40, shade: 180, floating: true }] }), page({ ...shorter, blocks: [{ y: 22 }, { x: 40, y: 32, shade: 180, floating: true }] })],
+    ['字的筆畫超出行框 1 像素', old, page({ ...shorter, drawn: [[100, 5, 10, 10, 200], [9, 8, 1, 1, 240]] })],
+  ]
+  for (const [name, a, b] of proven) {
+    const result = proveCaptionOnly(a, b)
+    if (!result.proven) throw new Error(`selftest 只有說明字變:「${name}」應證得出,得到 ${result.reason}`)
+  }
+  const first = proveCaptionOnly(old, page(shorter))
+  if (first.blocks.length !== 1 || first.blocks[0].movedY !== -8 || !(first.changedPixels > 0) || first.captions.old[0].w !== 40 || first.captions.new[0].w !== 25) throw new Error(`selftest 只有說明字變:證明要列元件移了多少、說明字從多寬變多寬,得到 ${JSON.stringify(first)}`)
+  const paired = proveCaptionOnly(...twins)
+  if (JSON.stringify(paired.blocks.map((block) => block.movedY)) !== '[-8,-16]') throw new Error(`selftest 只有說明字變:長得一樣的兩塊要照順序各配各的,得到 ${JSON.stringify(paired.blocks)}`)
+  const GONE = /找不到逐像素相同的一塊/
+  const REARRANGED = /範例的排法變了.*\(兩塊對調,或多了一塊\)/
+  const ELSEWHERE = /說明字與範例以外的地方也變了/
+  const refused = [
+    ['元件裡一個像素不同(差 1/255)', old, page({ ...shorter, blocks: [{ y: 22, dot: 199 }] }), GONE],
+    ['元件變高 1 像素', old, page({ ...shorter, blocks: [{ y: 22, h: 21 }] }), GONE],
+    ['元件左右移 1 像素', old, page({ ...shorter, blocks: [{ y: 22, x: 11 }] }), GONE],
+    ['這一版多一顆元件', old, page({ ...shorter, blocks: [{ y: 22 }, { y: 60 }] }), REARRANGED],
+    ['這一版多一顆元件,長得跟原本那塊的上半一樣', page({ blocks: [{ h: 30 }] }), page({ said: [{}, { y: 64 }], blocks: [{ h: 30 }, { y: 78, h: 14 }] }), REARRANGED],
+    ['這一版多一顆元件,長得跟左欄那塊的一部分一樣(緊接在前面的是右欄)', page({ blocks: [{ w: 40, h: 40, text: false }, { x: 60, w: 30, h: 10, shade: 180, text: false }] }), page({ said: [{}, { y: 74 }], blocks: [{ w: 40, h: 40, text: false }, { x: 60, w: 30, h: 10, shade: 180, text: false }, { y: 86, w: 40, h: 12, text: false }] }), REARRANGED],
+    ['兩塊元件上下對調,說明字一個字都沒動', page({ said: [{}, { y: 52 }], blocks: [{}, { y: 66, shade: 180 }] }), page({ said: [{}, { y: 52 }], blocks: [{ shade: 180 }, { y: 66 }] }), REARRANGED],
+    ['大小不同的兩塊上下對調', page({ said: [{}, { y: 52 }], blocks: [{}, { y: 66, h: 30, shade: 180 }] }), page({ said: [{}, { y: 62 }], blocks: [{ h: 30, shade: 180 }, { y: 76 }] }), REARRANGED],
+    ['左右兩欄一高一低,這一版反過來', page({ said: [{ w: 30 }, { x: 60, w: 30 }, { x: 60, y: 56, w: 30 }], blocks: [{ w: 30 }, { x: 60, y: 70, w: 30, shade: 180 }] }), page({ said: [{ w: 30 }, { x: 60, w: 30 }, { y: 56, w: 30 }], blocks: [{ x: 60, w: 30, shade: 180 }, { y: 70, w: 30 }] }), REARRANGED],
+    ['上一版多一顆有字的元件,這一版拿掉了', page({ blocks: [{}, { y: 60 }] }), page(shorter), /分不出是說明字改了還是範例自己的字被拿掉/],
+    ['上一版多一塊沒有字的元件,這一版拿掉了', page({ blocks: [{}, { y: 60, text: false }] }), page(shorter), ELSEWHERE],
+    ['說明頁自己畫的色樣變了', old, page({ ...shorter, drawn: [[100, 5, 10, 10, 190]] }), ELSEWHERE],
+    ['說明字旁邊 2 像素的地方變了', old, page({ ...shorter, drawn: [[100, 5, 10, 10, 200], [8, 8, 1, 1, 240]] }), ELSEWHERE],
+    ['說明字底下藏著一條線,縮短才露出來', old, page({ ...shorter, blocks: [{}], drawn: [[100, 5, 10, 10, 200], [40, 14, 8, 1, 90]] }), /騰出來的地方不是底色/],
+    ['上一版的一條線拿掉了,位置被往上推的元件蓋住(別處還有同色的線)', page({ drawn: [[0, 95, 120, 1, 190], [10, 24, 60, 1, 190]] }), page({ ...shorter, drawn: [[0, 95, 120, 1, 190]] }), /騰出來的地方不是底色/],
+    ['兩塊元件緊接著、中間沒有說明字,距離變了', page({ blocks: [{}, { y: 60, shade: 180 }] }), page({ ...shorter, blocks: [{ y: 22 }, { y: 50, shade: 180 }] }), /跟上面那一塊之間沒有說明字/],
+    ['同上,說明字在別欄', page({ said: [{}, { x: 80, y: 52, w: 20 }], blocks: [{}, { y: 60, shade: 180 }] }), page({ said: [{ w: 25 }, { x: 80, y: 43, w: 20 }], blocks: [{ y: 22 }, { y: 50, shade: 180 }] }), /跟上面那一塊之間沒有說明字/],
+    ['上面沒有任何說明字,元件自己移了', page({ said: [{ y: 80 }] }), page({ said: [{ y: 80 }], blocks: [{ y: 26 }] }), /跟上面那一塊之間沒有說明字/],
+    ['手寫說明的那一頁少了一段範例自己的字', page({ byHand: true, own: [[10, 88, 30]] }), page(shorter), /有 2 段\(2 段認不出.*有 1 段,分不出/],
+    ['同上,但上面多了一段說明字(總段數一樣)', page({ byHand: true, own: [[10, 88, 30]] }), page({ ...shorter, said: [{ w: 25 }, { x: 60, w: 30 }] }), /有 2 段\(2 段認不出.*有 2 段,分不出/],
+    ['認得出說明字的那一頁少了一段範例自己的字,同一個位置換成說明字', page({ own: [[10, 88, 30]] }), page({ ...shorter, said: [{ w: 25 }, { y: 88, w: 30 }] }), /有 2 段\(1 段認不出.*有 2 段,分不出/],
+    ['浮層跟觸發它的元件的距離變了', page({ said: [{}, { y: 52 }], blocks: [{}, { x: 40, y: 64, shade: 180, floating: true }] }), page({ said: [{ w: 25 }, { y: 44 }], blocks: [{ y: 22 }, { x: 40, y: 60, shade: 180, floating: true }] }), /浮層/],
+    ['元件往上移,多露出原本在畫面下緣外的一段', page({ said: [{}, { y: 60 }], blocks: [{}, { y: 85, shade: 180 }] }), page({ said: [{ w: 25 }, { y: 58 }], blocks: [{ y: 28 }, { y: 83, shade: 180 }] }), GONE],
+    ['元件往下移到被畫面下緣切到,骨架不同', page({ blocks: [{ y: 75 }] }), page({ said: [{ w: 50 }], blocks: [{ y: 85, kind: 'other' }] }), /看不到的那一段要靠骨架證,但是.*樣子或結構跟舊版不同/],
+    ['元件有一段在畫面外,骨架不同(看得到的一樣)', page({ blocks: [{ x: -10 }] }), page({ ...shorter, blocks: [{ x: -10, y: 22, kind: 'other' }] }), /看不到的那一段要靠骨架證,但是.*樣子或結構跟舊版不同/],
+    ['上一版在畫面外還有一塊範例,這一版拿掉了', page({ byHand: true, floor: 300, blocks: [{}, { y: 200 }] }), page(shorter), /看不到的那一段要靠骨架證,但是舊版有的範例少了/],
+    ['圖裡看不到任何範例', page({ blocks: [{ y: 200 }] }), page({ said: [{ w: 25 }], blocks: [{ y: 200 }] }), /看不到任何範例/],
+    ['兩張圖一樣', old, page(), /沒有東西變/],
+    ['兩張圖大小不同', old, { ...page(shorter), png: new PNG({ width: W, height: H - 1 }) }, /兩張圖大小不同/],
+    ['量不到範例框', old, { png: page(shorter).png, measure: { roots: null, docText: 0, problem: '頁上找不到 React 渲染的內容' } }, /這一版沒有量到.*React/],
+  ]
+  for (const [name, a, b, pattern] of refused) {
+    const result = proveCaptionOnly(a, b)
+    if (result.proven || !pattern.test(result.reason)) throw new Error(`selftest 只有說明字變:「${name}」應證不出來(${pattern}),得到 ${JSON.stringify(result)}`)
+  }
+  // 量測綁那張圖:沒帶、少這一張、量的是另一張圖 → 都不當成證得出
+  const bytes = { old: PNG.sync.write(old.png), head: PNG.sync.write(page(shorter).png) }
+  const head = page(shorter)
+  const blocks = (measure, png) => ({ 'x.png': { pngSha256: createHash('sha256').update(png).digest('hex'), ...measure } })
+  const side = (which, over = {}) => ({ bytes: bytes[which], png: which === 'old' ? old.png : head.png, blocks: blocks(which === 'old' ? old.measure : head.measure, bytes[which]), ...over })
+  if (!captionOnlyOf('x.png', side('old'), side('head')).proven) throw new Error('selftest 只有說明字變:量測與圖對得上時應證得出')
+  const unbound = [
+    ['沒帶參考版的量測', side('old', { blocks: null }), side('head'), /沒有參考版的範例框量測/],
+    ['這一版的量測裡沒有這一張', side('old'), side('head', { blocks: {} }), /這一版的量測裡沒有這一張/],
+    ['量測是另一張圖的', side('old'), side('head', { blocks: blocks(head.measure, bytes.old) }), /sha256 對不上/],
+  ]
+  for (const [name, a, b, pattern] of unbound) {
+    const result = captionOnlyOf('x.png', a, b)
+    if (result.proven || !pattern.test(result.reason)) throw new Error(`selftest 只有說明字變:「${name}」應證不出來,得到 ${JSON.stringify(result)}`)
+  }
+  return proven.length + refused.length + unbound.length + 3
+}
+
 function selftest() {
   const mk = (paint) => { const p = new PNG({ width: 200, height: 200 }); p.data.fill(255); paint?.(p); return p }
   const ink = (p, x, y) => { const i = (y * 200 + x) * 4; p.data[i] = p.data[i + 1] = p.data[i + 2] = 0 }
@@ -196,7 +333,8 @@ function selftest() {
     ['design-system-components-doesnotexist-展示--x', null],
   ]
   for (const [id, want] of cases) { const got = componentDirForStoryId(id, index); if (got !== want) throw new Error(`selftest:${id} 應對到 ${want},得到 ${got}`) }
-  console.log('✓ visual-baseline-diff-report selftest:門檻兩面(199/201 像素) / identical / mismatch / 門檻下有變 ≠ 逐像素相同(逐像素數 + 指紋)/ title 對應五面')
+  const captionFaces = selftestCaptionOnly()
+  console.log(`✓ visual-baseline-diff-report selftest:門檻兩面(199/201 像素) / identical / mismatch / 門檻下有變 ≠ 逐像素相同(逐像素數 + 指紋)/ title 對應五面 / 只有說明字變 ${captionFaces} 面`)
 }
 
 function main() {
@@ -206,6 +344,8 @@ function main() {
   const OUT = outDirectory()
   mkdirSync(OUT, { recursive: true })
   const oldDir = mkdtempSync(join(tmpdir(), 'baseline-old-'))
+  const oldBlocks = readExampleBlocks(OLD_BLOCKS)
+  const newBlocks = readExampleBlocks(NEW_BLOCKS)
   const rows = []
   for (const scenario of scenarios) {
     const rel = `${CURATED}/${scenario.file}`
@@ -215,7 +355,8 @@ function main() {
     else { try { oldBuf = gitBuffer(['show', `${OLD_REF}:${rel}`]) } catch { /* 舊圖不存在 */ } }
     if (!oldBuf) { rows.push({ file: scenario.file, id: scenario.id, verdict: 'new-scenario', note: `${OLD_DIR || OLD_REF} 沒有這張` }); continue }
     if (!existsSync(newPath)) { rows.push({ file: scenario.file, id: scenario.id, verdict: 'missing-new', note: '工作區沒有新圖(重拍失敗?)' }); continue }
-    const oldPng = PNG.sync.read(oldBuf), newPng = PNG.sync.read(readFileSync(newPath))
+    const newBuf = readFileSync(newPath)
+    const oldPng = PNG.sync.read(oldBuf), newPng = PNG.sync.read(newBuf)
     const c = classifyDiff(oldPng, newPng)
     const dir = componentDirForStoryId(scenario.id, index)
     // 歸因區間:給了 --since-ref 就用 ref..HEAD(精確);沒給就退回舊圖 blob 的最後 commit 日期
@@ -227,7 +368,10 @@ function main() {
     if (c.verdict === 'content-change') verdict = !dir ? 'unmapped' : componentCommits.length ? 'approved-change-candidate' : 'suspicious'
     if (c.diff && c.verdict !== 'identical') writeFileSync(join(OUT, `${scenario.file.replace(/\.png$/, '')}.diff.png`), PNG.sync.write(c.diff))
     // exactChangedPixels / oldRgbaSha256:感知門檻下判 identical 的列也記逐像素變動數與參考圖指紋(BL-310 決定路要分出「門檻下有變」與「逐像素相同」)
-    rows.push({ file: scenario.file, id: scenario.id, verdict, pct: c.pct, exactChangedPixels: exactChangedPixels(oldPng, newPng), oldRgbaSha256: rgbaDigest(oldPng), newRgbaSha256: rgbaDigest(newPng), componentDir: dir, sinceRef: SINCE_REF, baselineDate, componentCommits: componentCommits.slice(0, 8), sharedLayerCommits: sharedCommits.slice(0, 8) })
+    const changed = exactChangedPixels(oldPng, newPng)
+    // 逐像素相同的那張沒有東西要證
+    const captionOnly = changed === 0 ? null : captionOnlyOf(scenario.file, { bytes: oldBuf, png: oldPng, blocks: oldBlocks }, { bytes: newBuf, png: newPng, blocks: newBlocks })
+    rows.push({ file: scenario.file, id: scenario.id, verdict, pct: c.pct, exactChangedPixels: changed, oldRgbaSha256: rgbaDigest(oldPng), newRgbaSha256: rgbaDigest(newPng), captionOnly, componentDir: dir, sinceRef: SINCE_REF, baselineDate, componentCommits: componentCommits.slice(0, 8), sharedLayerCommits: sharedCommits.slice(0, 8) })
   }
   const counts = rows.reduce((acc, r) => { acc[r.verdict] = (acc[r.verdict] || 0) + 1; return acc }, {})
   const report = { generatedAt: new Date().toISOString(), oldSource: OLD_DIR || OLD_REF, sinceRef: SINCE_REF, budgetPct: PIXEL_DIFF_PCT_BUDGET, counts, scenarios: rows }
@@ -236,6 +380,8 @@ function main() {
     '| 分類 | 圖 | 差異% | 元件 | 元件 commit(區間內) | 共用層 commit(區間內) |', '|---|---|---|---|---|---|',
     ...rows.filter((r) => r.verdict !== 'identical').sort((a, b) => (b.pct || 0) - (a.pct || 0)).map((r) =>
       `| ${r.verdict} | ${r.file} | ${r.pct ?? '-'} | ${r.componentDir || '(對不到)'} | ${(r.componentCommits || []).length ? r.componentCommits.map((c) => `\`${c.slice(0, 8)}\``).join(' ') : '(無)'} | ${(r.sharedLayerCommits || []).length ? r.sharedLayerCommits.map((c) => `\`${c.slice(0, 8)}\``).join(' ') : '(無)'} |`)]
+  const captions = rows.filter((r) => r.captionOnly?.proven)
+  md.push('', `只有說明字變、元件逐像素沒變(AI 自己看過就換,核准清單寫 captionOnly: true):${captions.length ? captions.map((r) => r.file).join('、') : '沒有'}`)
   writeFileSync(join(OUT, 'summary.md'), md.join('\n') + '\n')
   console.log(`✓ 歸因報告:${JSON.stringify(counts)} → ${OUT}/summary.md`)
   // 檔頭寫「正式跑時 suspicious / unmapped / missing-new 出現即 exit 1」,但 2026-09-23 之前這裡只印警告、結束碼永遠 0 ——

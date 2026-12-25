@@ -21,7 +21,7 @@
 #   收據 = governance/product-ui-audit/receipt.json:{"fingerprint":"<指紋>","report":"<稽核報告的相對路徑>"};
 #     報告要存在,而且逐一寫出每個改到的檔的路徑(稽核範圍真的蓋到這些檔)。
 #   沒有收據 / 指紋對不上 / 報告缺檔名 → governanceDecision block(結束前先跑 /product-ui-audit 再寫收據);
-#   同一個指紋只擋一次(product launcher 沒有把 stop_hook_active 轉給 hook,不記的話會一路擋到平台上限):
+#   同一個指紋只擋一次(不看 stop_hook_active:同一輪可能先被別支結束前檢查擋過;不記指紋的話會一路擋到平台上限):
 #     記在 git 目錄的 governance-runtime/product-ui-audit-asked/<指紋>,之後同一份改動再停就放行 —— 改動再變(指紋變)就再擋一次。
 # 已知看不到:沒有 git / 不在工作樹裡(放行);只改 .ts(邏輯檔,不在畫面檔範圍);base 退回 HEAD 時已 commit 的改動;
 #   收據是 AI 自己寫的(與 DS 端 defense-health --record-run 同一種記一筆的做法,rule-placement.md T1;稽核內容由報告本身負責)。

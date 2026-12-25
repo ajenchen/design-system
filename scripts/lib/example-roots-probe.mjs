@@ -8,7 +8,7 @@
 // 怎麼分「說明」與「範例」:
 //   頁上有文件樣式(stories-helpers/document.css,2026-12-22 起說明字一律用它,story-layer-drift-invariant.mjs 擋各頁自己套)→ 認樣式名:
 //   一段字自己、或同一個 React 元件(或說明頁小工具 Th / Td)畫出來的上層帶文字類樣式名(DOC_TEXT)→「說明」。中間隔著別的元件(說明句裡夾的 Button)或版面的 div → 不算。
-//   頁上沒有文件樣式(那之前的建置)→ 認模組:說明頁的版面元件只住 user-review-page.mjs DOC_LAYOUT_MODULES 那幾個模組,呼叫端從建置的
+//   頁上沒有文件樣式(那之前的建置)→ 認模組:說明頁的版面元件只住下面 DOC_LAYOUT_MODULES 那幾個模組,呼叫端從建置的
 //   assets/ 找出各自的 chunk 傳進來;頁面裡 import 那幾個 chunk(同一個網址 = 同一份模組實體),取它們匯出的元件,
 //   往上找到的第一個 React 元件是其中之一 → 「說明」。模組被併進別的 chunk、或元件沒匯出(DocumentHeading)時認不出,所以有樣式名就不走這條。
 // 「範例」= 從頁面往下找,子樹裡沒有任何說明字的最大一塊(DS 元件、範例自己的外框與場景都算;說明句裡夾的 DS 元件也自成一塊);說明表格的格子不算,往裡面找。
@@ -22,6 +22,10 @@
 // outline = 整頁每個元素照文件順序的 [指紋, 這一棵有幾個元素, 連字與量到的寬度也算的指紋];兩種指紋有一種相同就是沒變。
 // part = 這一塊範例的指紋,外面那幾層只管排列的 div(範例檔自己寫的)另列子節點。
 //
+// texts = 頁上每一段字:{ doc: 認得出是說明字, lines: 每一行字的框 [x, y, w, h] };roots[].floating = 掛在 story 外面的浮層。
+// 只取字的行框,不取整格 —— 同一格裡說明頁畫的色樣不能算成字;帶底色的字塊(行內程式碼除外)與用行內 style 指定樣子的字是示範,不列。
+// 這兩樣給 caption-only-change.mjs 證「只有說明字變」用(BL-1033)。
+//
 // 量不到(說明模組載不進來、頁上沒有 React)→ roots = null 並寫原因;判定端把 null 當「量不到元件框」,不當成沒變。
 // 這是 page.evaluate 的函式本體:不准引用模組裡的其他東西(Playwright 只送函式原始碼進頁面)。
 //
@@ -31,7 +35,21 @@
 // 會開浮層 / 開合的排前面,其餘照文件順序;每塊最多 maxClicksPerRoot 種、整張最多 maxClicks 種。被選中的標 data-review-click="r<塊>-<種的雜湊>",
 // 同一份建置重開同一則 story 再跑一次 = 同一組標記(呼叫端每點一個都重開,點完的狀態不帶到下一個);改前改後兩份建置照這個鍵配對。
 
-/** 頁面裡跑(async):回 { roots: [{ x, y, w, h, tag, part }] | null, outline, census, docText, problem?, targets?(mark 時)}。docChunks = 說明版面模組 chunk 的網址(絕對)。 */
+/** 說明頁排版用的模組。為什麼只收這幾個見 user-review-page.mjs docHelperNames 上面那一段;檢視頁、它的同機量測與 visual-audit.mjs 重拍標準圖都讀這一份。 */
+export const DOC_LAYOUT_MODULES = /(^|\/)stories-helpers\/(anatomy\/[^/'"]+|examples\/(document|section-heading|example-captions|tutorial-page))(\.tsx?)?$/
+
+/**
+ * 純函式:說明版面模組在一份建置裡的 chunk。modulePaths = 原始碼裡 stories-helpers 的檔;assetNames = 建置 assets/ 的檔名。
+ * chunk = assets/<檔名>-<8 碼雜湊>.js(只比開頭會把 document-theme-….js 當成 document 的)。
+ */
+export function docLayoutChunkPaths(modulePaths, assetNames) {
+  return modulePaths.filter((path) => DOC_LAYOUT_MODULES.test(path)).flatMap((path) => {
+    const stem = path.split('/').pop().replace(/\.tsx?$/, '')
+    return assetNames.filter((name) => name.startsWith(`${stem}-`) && /^[A-Za-z0-9_-]+\.js$/.test(name.slice(stem.length + 1)) && name.length === stem.length + 12).map((name) => `/assets/${name}`)
+  })
+}
+
+/** 頁面裡跑(async):回 { roots: [{ x, y, w, h, tag, part, floating? }] | null, outline, texts, census, docText, problem?, targets?(mark 時)}。docChunks = 說明版面模組 chunk 的網址(絕對)。 */
 export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPerRoot = 6, maxClicks = 12, maxFocusRoots = 6 }) => {
   if (!Array.isArray(docChunks) || !docChunks.length) return { roots: null, docText: 0, problem: '沒有說明版面模組的 chunk 可以載(建置裡找不到 DOC_LAYOUT_MODULES 那幾個)' }
   const doc = new Set()
@@ -80,11 +98,12 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
   const SKIP = new Set(['SCRIPT', 'STYLE', 'LINK', 'META', 'TEMPLATE', 'NOSCRIPT'])
   const hidden = (el) => { const cs = getComputedStyle(el); return cs.display === 'none' || cs.visibility === 'hidden' }
   const memo = new Map()
+  const docEls = new Set()
   let docText = 0
   const hasDoc = (el) => {
     if (memo.has(el)) return memo.get(el)
     let found = false
-    if (isDocText(el)) { found = true; docText += 1 }
+    if (isDocText(el)) { found = true; docText += 1; docEls.add(el) }
     for (const child of el.children) if (hasDoc(child)) found = true
     memo.set(el, found)
     return found
@@ -124,7 +143,22 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
     const grow = cs.display === 'inline' && !el.ownerSVGElement ? parseFloat(cs.lineHeight) - (el.getClientRects()[0]?.height ?? NaN) : NaN
     return Number.isFinite(grow) ? { top: b.top - grow / 2, left: b.left, right: b.right, width: b.width, height: b.height + grow } : b
   }
+  const story = document.getElementById('storybook-root')
+  const CLEAR = /^rgba\(.*, 0\)$|^transparent$/
   const outline = []
+  const texts = []
+  // 一段字的行框:行內、裡面只有字的那種(行內程式碼、連結)連自己的底色與內距一起算;其餘只取字。清單的圓點不是文字節點,另加清單左緣到字之間那一格
+  const linesOf = (el, cs) => {
+    if (el.hasAttribute('style') || (!['CODE', 'KBD'].includes(el.tagName) && (!CLEAR.test(cs.backgroundColor) || cs.backgroundImage !== 'none'))) return []
+    const rects = cs.display === 'inline' && !el.children.length ? [...el.getClientRects()]
+      : [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).flatMap((node) => { const range = document.createRange(); range.selectNodeContents(node); return [...range.getClientRects()] })
+    if (rects.length && cs.display === 'list-item' && cs.listStyleType !== 'none' && cs.listStylePosition === 'outside') {
+      const left = el.parentElement.getBoundingClientRect().left
+      const { top, bottom, height } = rects[0]
+      rects.push({ left, right: el.getBoundingClientRect().left, top, bottom, width: el.getBoundingClientRect().left - left, height })
+    }
+    return rects.filter((b) => b.width > 1 && b.height > 1).map((b) => { const x = Math.floor(b.left); const y = Math.floor(b.top); return [x, y, Math.ceil(b.right) - x, Math.ceil(b.bottom) - y] })
+  }
   const info = new Map()
   // 每個元素的骨架;看不見的不列。回 { s: 指紋, n: 元素數, text: 這一棵有沒有字 } | null
   // moving = 外層正在動;clip = 外層會切掉內容的右緣(被切掉的長字不算凸出去);outer = 上層的外框
@@ -137,6 +171,8 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
     if (b.width <= 1 && b.height <= 1 && !el.children.length) return null
     const at = outline.length
     outline.push(null)
+    const lines = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) ? linesOf(el, cs) : []
+    if (lines.length) texts.push({ el, lines })
     const down = { moving: moving || Boolean(el.getAnimations?.().length), clip: cs.overflowX === 'visible' ? clip : Math.min(clip, b.right), outer: b }
     const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)
     const kids = [...el.children].map((child) => outlineOf(child, down)).filter(Boolean)
@@ -175,7 +211,6 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
   const pageTop = [...document.body.querySelectorAll('*')].find((el) => fiberOf(el) && doc.has(writer(el))) ?? document.querySelector('#storybook-root > *') ?? document.body
   for (let f = fiberOf(pageTop)?.return; f; f = f.return) if (COMPONENT.has(f.tag) && !doc.has(f.type)) pageTypes.add(f.type)
   const byPage = (el) => { const type = writer(el); return Boolean(type) && (pageTypes.has(type) || doc.has(type)) }
-  const CLEAR = /^rgba\(.*, 0\)$|^transparent$/
   const arranges = (el) => ['DIV', 'SECTION'].includes(el.tagName) && !el.getAttribute('role') && byPage(el) && CLEAR.test(getComputedStyle(el).backgroundColor) && ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
   const partOf = (el) => { const it = info.get(el); return it ? { s: it.s, same: it.same, ...(arranges(el) ? { kids: it.kids.map((k) => partOf(k.el)).filter(Boolean) } : {}) } : null }
   // 說明版面自己的底色與框線(表格格子、行內程式碼、引文、說明字)不數:新舊兩版說明字的寫法不同,數了會把「說明換樣式」當成範例少一塊
@@ -191,7 +226,7 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
   const visit = (el) => {
     if (SKIP.has(el.tagName) || hidden(el)) return
     if (!hasDoc(el) && drawnByDoc(el)) return
-    if (!hasDoc(el) && !docCell(el)) { const box = boxOf(el); if (box) { roots.push({ ...box, tag: el.tagName.toLowerCase(), part: partOf(el) }); rootEls.push(el) } return }
+    if (!hasDoc(el) && !docCell(el)) { const box = boxOf(el); if (box) { roots.push({ ...box, tag: el.tagName.toLowerCase(), part: partOf(el), ...(story?.contains(el) ? {} : { floating: true }) }); rootEls.push(el) } return }
     for (const child of el.children) visit(child)
   }
   for (const child of document.body.children) visit(child)
@@ -207,7 +242,8 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
     const key = el.matches(PIECE) ? (el.getAttribute('role') ?? el.tagName.toLowerCase()) : painted ? 'painted' : null
     if (key) census[key] = (census[key] ?? 0) + 1
   }
-  if (!mark) return { roots, outline, census, docText }
+  const said = texts.map(({ el, lines }) => ({ doc: docEls.has(el), lines }))
+  if (!mark) return { roots, outline, texts: said, census, docText }
 
   for (const n of document.querySelectorAll('[data-review-root], [data-review-click]')) { n.removeAttribute('data-review-root'); n.removeAttribute('data-review-click') }
   const CLICKABLE = 'button, summary, input[type="checkbox"], input[type="radio"], a[href^="#"], [role="button"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="checkbox"], [role="switch"], [role="radio"], [role="treeitem"], [role="combobox"], [aria-haspopup]:not([aria-haspopup="false"]), [aria-expanded]'
