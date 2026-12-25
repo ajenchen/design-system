@@ -336,7 +336,7 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
   }
 
   if (c.input === 'free-start' || c.input === 'up') {
-    const wait = (ms) => page.evaluate((t) => new Promise((done) => setTimeout(done, t)), ms)
+    const wait = (ms) => page.evaluate((t) => new Promise((done) => setTimeout(done, t)), ms) // 固定等待:手勢之間的間隔,各處要等多久寫在呼叫的地方
     const put = async (pane, own) => { await page.evaluate(([p, o]) => { document.getElementById('pane').scrollTop = p; const el = document.getElementById('own'); if (el) el.scrollTop = o }, [pane, own]); await settled() }
     const firsts = () => page.evaluate(() => window.waits)
     await page.evaluate(() => addEventListener('wheel', (event) => { (window.waits ??= []).push(event.cancelable) }, { capture: true, passive: true }))

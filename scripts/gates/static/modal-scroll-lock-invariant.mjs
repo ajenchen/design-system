@@ -13,7 +13,7 @@
  *   紅: 任一列不符 → exit 1;`--selftest` 每個突變剛好紅它該紅的列(見 MUTANTS)。
  *   綠: 每一列都是先記起點、真的送滾輪,再等版面靜止才讀;情境沒造出來(背景本來就不能捲、浮層沒開)= 儀器失效,不算過。
  * 原始碼段(lib/ds-source-rows.mjs),不需要 storybook 建置。`--root=<樹>` 量別棵樹(前後對照、範圍內最新依賴)。
- * 用法:node scripts/gates/browser/modal-scroll-lock-invariant.mjs [--root=<dir>] [--selftest]
+ * 用法:node scripts/gates/static/modal-scroll-lock-invariant.mjs [--root=<dir>] [--selftest]
  */
 import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'

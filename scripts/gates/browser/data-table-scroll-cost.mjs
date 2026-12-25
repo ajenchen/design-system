@@ -437,7 +437,7 @@ const fadeWhileScrolling = async (page, at) => {
     await page.mouse.move((box.left + box.right) / 2, box.y); await untilSettled(page)
     await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 })
     // 每 16 毫秒捲 4px,來回,不碰到兩端
-    for (let i = 0; i < 20; i++) { await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: (box.left + box.right) / 2, y: box.y, deltaX: i < 10 ? 4 : -4, deltaY: 0 }); await new Promise((r) => setTimeout(r, 16)) }
+    for (let i = 0; i < 20; i++) { await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: (box.left + box.right) / 2, y: box.y, deltaX: i < 10 ? 4 : -4, deltaY: 0 }); await new Promise((r) => setTimeout(r, 16)) } // 固定等待:手勢節奏,一格送一下(約一個影格)
     await untilSettled(page)
     await cdp.send('Page.stopScreencast')
     const bad = frames.filter((data) => {

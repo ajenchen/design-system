@@ -18,7 +18,7 @@
  *   量法: DS 原始碼打包進空白頁(`scripts/lib/ds-source-rows.mjs`,不需要 storybook 建置),真的滑鼠移動、按住、滾輪;
  *         監聽清單由頁面在掛 React 之前包一層 add / removeEventListener 記下。只有「瀏覽器已經在捲外面」造不出穩定的真事件,用不能取消的合成滾輪事件。
  *
- *   node scripts/gates/browser/scroll-area-scrollbar-invariant.mjs [--selftest]
+ *   node scripts/gates/static/scroll-area-scrollbar-invariant.mjs [--selftest]
  */
 import { replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
