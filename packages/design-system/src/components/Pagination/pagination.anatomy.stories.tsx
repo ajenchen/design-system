@@ -92,7 +92,7 @@ export const NarrowLadder: Story = {
   render: () => (
     <ExampleSection description="容器愈窄，先隱藏每頁筆數選單，再減少相鄰頁碼、隱藏筆數資訊，最後收起首尾頁碼。目前頁和翻頁箭頭始終可見，不用另外做窄版。">
       {/* 前兩格要比換階的寬度多出 30 px 以上:各台機器的字寬不同,留得剛好就會提早收掉一階。最寬那一格 = 完整形態,第二格 = 只收每頁筆數選單 */}
-      {[640, 520, 400, 300, 200].map((w) => (
+      {[640, 520, 450, 300, 200].map((w) => (
         <ExampleGroup key={w}>
           <ExampleCaption>容器 {w}px</ExampleCaption>
           {/* @layout-space-magic-ok: 量測框內距 8px(外寬 = 標示的容器寬,內距固定每一格的可用寬才可預期)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值;2026-12-23 隨範例搬進設計規格時複查) */}
