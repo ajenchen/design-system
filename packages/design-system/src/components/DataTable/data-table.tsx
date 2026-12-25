@@ -7107,18 +7107,22 @@ function DataTableInner<TData extends RowData>(
   // 不另存一份「被聚焦的格」:試算表模式寫的就是格游標(selectedCellId,同點一下那一格),一般模式直接把 DOM 焦點放到那一格的
   // Tab 停靠點 / 格裡第一個控件(同 Tab 走到那裡)。請求放在 state,等這一輪 commit 完再放焦點 —— 試算表模式根節點的 onFocus
   // 要看到已經寫好的格游標(否則它會把游標設成第一格);虛擬捲動時那一格還沒掛上,逐幀等它掛上(上限 30 幀,掛不上就放棄)。
+  // 一次請求只放一次焦點:放好或放棄就記下(handledCellFocusRef)。之後換尺寸、換密度讓這個 effect 重跑時,不再把焦點從別處搶回來。
   const [cellFocusRequest, setCellFocusRequest] = React.useState<{ cellId: string; rowIndex: number } | null>(null)
+  const handledCellFocusRef = React.useRef<typeof cellFocusRequest>(null)
   React.useEffect(() => {
-    if (!cellFocusRequest) return
+    if (!cellFocusRequest || handledCellFocusRef.current === cellFocusRequest) return
     const { cellId, rowIndex } = cellFocusRequest
     let frames = 0
     let raf = 0
     const attempt = () => {
       const root = tableRef.current
       if (!root) return
+      const cell = spreadsheetMode ? null : scrollCellIntoView(cellId, rowIndex)
+      if (!spreadsheetMode && !cell && ++frames < 30) { raf = requestAnimationFrame(attempt); return }
+      handledCellFocusRef.current = cellFocusRequest
       if (spreadsheetMode) { root.focus({ preventScroll: true }); return }  // 捲動由上方游標格那個 layout effect 負責
-      const cell = scrollCellIntoView(cellId, rowIndex)
-      if (!cell) { if (++frames < 30) raf = requestAnimationFrame(attempt); return }
+      if (!cell) return
       const target = cell.tabIndex >= 0 ? cell : cell.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
       target?.focus({ preventScroll: true })
     }

@@ -15,6 +15,7 @@
  *        而且平常不多量(data-table.spec.md「三、三區域架構」三區等高);
  *        (P)捲到一半的表格藏起來(分頁籤 / 收合區塊切走)再打開 → 橫向、直向都停在原處(data-table.spec.md「三、三區域架構」代理捲軸那一段);
  *        (K)格子裡放單選鈕群組 / 分段控制,Shift+Tab 走得出去;列上的選單開著按 Tab / Shift+Tab,到的那一站跟關著時一樣(data-table.spec.md「A11y 預設」);
+ *        (F)產品呼叫過 `focusCell` 之後換表格尺寸,不把焦點從別處搶回來(一次請求只放一次焦點);
  *        (Q)有列尾操作、填滿高度、釘選欄放不下的表藏起來再打開 → 位置、高度、釘選欄數都不變(同(P));
  *        (E)網址格打完字按 Tab 離開 = 存檔,跟文字格一樣(data-table.spec.md「A11y 預設」編輯的 Tab)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
@@ -50,7 +51,7 @@
  *   P-hide-keeps-y           同上 → 藏著時列高總和不變、直向還在 100
  *   E-url-tab-commits        網址格(原本有網址)按鉛筆進編輯 → 打新網址 → Tab → 存進去的是新網址
  *   C-text-tab-commits       [對照] 同一張表的文字格照樣做 → 存進去(修前就對;證明量具看得到「存了」)
- *   (K)(Q)的列與突變在檔尾 SOURCE_ROWS / SOURCE_MUTANTS(共用跑法 lib/ds-source-rows.mjs)
+ *   (K)(F)(Q)的列與突變在檔尾 SOURCE_ROWS / SOURCE_MUTANTS(共用跑法 lib/ds-source-rows.mjs)
  *
  * ── 突變 → 該紅的列(--selftest;MUTANTS 是單一來源)──
  *   清選取改回比「此刻畫出來的列」(分頁後、收合後;修前的寫法)→ S-collapse-keeps-child / S-page-keeps-selection
@@ -810,13 +811,20 @@ const Radio = (c: any) => <RadioGroup aria-label={'通知方式 ' + c.row.id} de
 const Seg = (c: any) => <SegmentedControl aria-label={'通知方式 ' + c.row.id} defaultValue="mail"><SegmentedControlItem value="mail">郵件</SegmentedControlItem><SegmentedControlItem value="sms">簡訊</SegmentedControlItem></SegmentedControl>
 const Menu = ({ id }: any) => <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-menu={id}>⋯</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>複製</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
 const actions = (r: any) => <Menu id={'end-' + r.id} />
-const RADIO = cols({ 1: Radio }), SEG = cols({ 1: Seg }), PLAIN = cols(), MENUS = cols({ 0: (c: any) => <Menu id={'start-' + c.row.id} /> })
+const RADIO = cols({ 1: Radio }), SEG = cols({ 1: Seg }), PLAIN = cols(), LINKS = cols({ 1: (c: any) => <button type="button">查看 {c.row.id}</button> }), MENUS = cols({ 0: (c: any) => <Menu id={'start-' + c.row.id} /> })
 const NO_SORT = { enableSorting: false }
 const PINS = ['c0'], PINS3 = ['c0', 'c1', 'c2']
 const Around = ({ wide, children }: any) => <div style={{ width: wide ? 1500 : 700 }}><button type="button" id="before">前</button>{children}<button type="button" id="after">後</button></div>
 const T = React.memo((p: any) => <DataTable getRowId={rowId} {...p} />)
 function Hide({ style, children }: any) { const [hidden, setHidden] = React.useState(false); (window as any).__hide = setHidden; return <div data-hide style={{ ...style, display: hidden ? 'none' : 'block' }}>{children}</div> }
+function Focus({ sheet }: any) {
+  const api = React.useRef<any>(null), [size, setSize] = React.useState<any>('md')
+  Object.assign(window, { __focusCell: () => api.current.focusCell('r1', 'c1'), __size: setSize })
+  return <Around><input id="search" aria-label="搜尋" /><T columns={LINKS} data={R8} size={size} maxHeight={200} spreadsheetMode={sheet} apiRef={api} /></Around>
+}
 const CASES: any = {
+  focus: () => <Focus />,
+  'focus-sheet': () => <Focus sheet />,
   radio: () => <Around><T columns={RADIO} data={R3} /></Around>,
   first: () => <Around wide><T columns={RADIO} data={R3} tableOptions={NO_SORT} enableColumnMenu={false} /></Around>,
   segmented: () => <Around><T columns={SEG} data={R3} /></Around>,
@@ -899,11 +907,32 @@ const hideRow = (id, show, what, prepare, read) => ({
     return [before > 0 && bad.length === 0, `藏之前 ${before},打開後 ${[...new Set(seen)].join(' → ')}`]
   },
 })
+/** focusCell 真的把焦點放進表格 → 使用者改去搜尋欄打字 → 換尺寸 → 接著打的字還在搜尋欄 */
+const focusOnceRow = (show, what) => ({
+  id: `F-${show}-once`, group: 'focus', show, what,
+  run: async ({ page, d }) => {
+    await page.evaluate(() => window.__focusCell())
+    await d.settle()
+    if (!(await page.evaluate(() => !!document.activeElement?.closest('[data-data-table-outer]')))) throw new InstrumentError('focusCell 沒有把焦點放進表格')
+    await page.locator('#search').click()
+    await page.keyboard.type('a')
+    const height = () => page.evaluate(() => document.querySelector('[data-row-index="0"]').offsetHeight)
+    const before = await height()
+    await page.evaluate(() => window.__size('lg'))
+    await d.settle()
+    if ((await height()) === before) throw new InstrumentError('尺寸沒有換成 lg')
+    await page.keyboard.type('b')
+    const typed = await page.inputValue('#search')
+    return [typed === 'ab', `搜尋欄 ${typed}`]
+  },
+})
 const noop = () => {}
 const SOURCE_ROWS = [
   groupRow('radio'), groupRow('segmented'), groupRow('first', 'r0'),
   menuRow('K-menu-last-tab', 'end-r7', 'Tab'), menuRow('K-menu-first-back', 'end-r0', 'Shift+Tab'),
   menuRow('K-menu-to-scroll-stop', 'start-r7', 'Tab'),
+  focusOnceRow('focus', 'focusCell 之後回搜尋欄打字,換尺寸 → 焦點留在搜尋欄'),
+  focusOnceRow('focus-sheet', '同上,試算表模式'),
   hideRow('Q-actions-keep-x', 'actions', '有列尾操作的表捲到最右 → 藏 → 打開 → 還在最右',
     () => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollLeft = 1e6 },
     () => Math.round(document.querySelector('[data-datatable-hscroll]').scrollLeft)),
@@ -921,6 +950,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /return stop === scrollStopRef\.current \? \{ preventScroll: true \} : undefined/, 'return undefined') },
   { id: 'menu-landing-rerouted', group: 'menu', what: '把選單算好的那一站當成從表外走進來,再轉一次', file: DATA_TABLE, red: ['K-menu-first-back'],
     apply: (src) => replaceOnce(src, /tabKeyRef\.current = null \/\/ 這一站/, '// 這一站') },
+  { id: 'focus-request-kept', group: 'focus', what: 'focusCell 的請求用完沒記下,換尺寸時再放一次', file: DATA_TABLE, red: ['F-focus-once', 'F-focus-sheet-once'],
+    apply: (src) => replaceOnce(src, / \|\| handledCellFocusRef\.current === cellFocusRequest\) return/, ') return') },
   { id: 'hidden-actions-zero', group: 'actions', what: '藏著時把操作欄寬記成 0', file: DATA_TABLE, red: ['Q-actions-keep-x'],
     apply: (src) => replaceOnce(src, /if \(w === 0 && !tableRef\.current\?\.offsetWidth\) return/, '') },
   { id: 'hidden-fill-zero', group: 'fill', what: '藏著時把可用高度記成 0', file: DATA_TABLE, red: ['Q-fill-keep-height'],
