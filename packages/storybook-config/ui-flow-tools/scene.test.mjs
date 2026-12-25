@@ -763,3 +763,30 @@ test('同一格分出的兩條支線，在畫面上至少隔一個分道', () =>
   )
   for (const line of straight) assert.equal(down(line), line.sx)
 })
+
+test('長的動作名稱貼著箭頭往前一張畫面伸，不蓋住任何一個起點', () => {
+  const steps = (action, spots) => {
+    const names = [action, ...spots.slice(1).map((_, i) => '另一個動作' + i)]
+    const nodes = { list: {}, form: { from: 'list', action, trigger: { name: action } } }
+    const links = names.slice(1).map((name) => ({ from: 'list', to: 'form', action: name, trigger: { name } }))
+    const edges = names.map((name, i) => ({ from: 'list', to: 'form', action: name, width: 80, height: 32, ...spots[i] }))
+    return scene({ start: 'list', journeys: [journey], nodes, links }, { width: 1440, height: 900, edges }, journey, 473, true)
+  }
+  const usual = steps('新增工作項目', [{ x: 40, y: 400 }]).lines[0]
+  let moved = 0
+  for (const count of [1, 2])
+    for (let y = 0; y <= 868; y += 31)
+      for (const x of [1000, 1200, 1300, 1350]) {
+        const { lines } = steps('新增工作項目', [{ x, y }, { x: 1340, y: 868 - y }].slice(0, count))
+        for (const { ly, dst, hang, edge } of lines) {
+          assert.ok(hang < dst.x && ly > dst.y && ly < dst.y + (473 * 900) / 1440, edge.action + ' 要指進下一張畫面')
+          // 名稱與圓點在還看得到名稱的最小縮放最佔位置。
+          const left = hang - (12 * Array.from(edge.action).length + 18 - 11) / 0.62
+          for (const { sx, sy } of lines)
+            assert.ok(sx + 9 / 0.62 < left || Math.abs(sy - ly) >= (14 + 9) / 0.62, `${edge.action} 蓋住起點（${x}, ${y}）`)
+        }
+        if (count === 1 && lines[0].ly !== usual.ly) moved++
+      }
+  assert.ok(moved > 0 && moved < 40, '只有會蓋到時才移動，移了 ' + moved)
+  assert.equal(steps('封存', [{ x: 1350, y: 400 }]).lines[0].hang, undefined)
+})

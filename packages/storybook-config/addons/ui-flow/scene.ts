@@ -306,6 +306,42 @@ export function scene(
       stepOf.set(p, step)
     }
   }
+  // Labels keep their size while the gap shrinks with the plane, to 68px before they
+  // are hidden. Centered there, anything over two wide glyphs would cover the arrow. It
+  // hangs next to the arrow instead and may reach over the edge of the screen before.
+  const smallest = 0.62
+  const hangs = (p: Path) => p.kind === 'go' && !noted && textWidth(actionOf(p)) > 28
+  // Where the wires between two screens arrive, clear of every control a label could cover.
+  const arrive = (p: Path, dst: Frame) => {
+    // Move up only when the last of several wires would miss the image.
+    const usual = Math.min(h * 0.47, h - 14 - lastOf.get(pairKey(p))!.drop)
+    const wires = wired.filter((o) => o.p.kind === 'go' && pairKey(o.p) === pairKey(p))
+    // Covers the label and the dot, both as large as they get on the plane.
+    const covers = (o: (typeof wired)[number], at: number) => {
+      const left = dst.x - 36 - (Math.min(92, textWidth(o.action) + 18) - 11) / smallest
+      const reach = (labelHeight(o.action, 76) / maxLabelScale / 2 + 11) / smallest
+      return wired.some(
+        ({ sx, sy }) => sx > left - 11 / smallest && sx < dst.x && Math.abs(sy - dst.y - at) < reach,
+      )
+    }
+    const from = (start: number) => {
+      const places = new Map<string, number>()
+      let shift = 0
+      for (const o of wires) {
+        const { drop } = dropOf.get(laneKey(o.p))!
+        while (hangs(o.p) && covers(o, start + drop + shift) && start + drop + shift <= h - 14) shift++
+        if (start + drop + shift > h - 14) return
+        places.set(laneKey(o.p), start + drop + shift)
+      }
+      return places
+    }
+    for (let step = 0; step < h; step++)
+      for (const start of [usual + step, usual - step]) {
+        const places = start >= 14 && from(start)
+        if (places) return places.get(laneKey(p))!
+      }
+    return usual + dropOf.get(laneKey(p))!.drop
+  }
   const lines: Line[] = []
   for (const { p, src, dst, action, edge, sx, sy } of wired) {
     let path = '',
@@ -337,9 +373,7 @@ export function scene(
       path += `H ${lane + 12} Q ${lane} ${ly} ${lane} ${ly + 12} V ${ty} H ${dst.x}`
     } else if (p.kind === 'go') {
       const tx = dst.x,
-        // Move up only when the last of several wires would miss the image.
-        first = Math.min(h * 0.47, h - 14 - lastOf.get(pairKey(p))!.drop),
-        ty = dst.y + first + dropOf.get(laneKey(p))!.drop
+        ty = dst.y + arrive(p, dst)
       lx = dst.x - gap / 2
       ly = ty
       path =
@@ -432,9 +466,7 @@ export function scene(
     const [fx, fy, tx, ty] = segments(path).at(-1)!
     const part = Math.min(1, 23 / (Math.hypot(tx - fx, ty - fy) || 1))
     const end = `M ${tx - (tx - fx) * part} ${ty - (ty - fy) * part} L ${tx} ${ty}`
-    // Labels keep their size while the gap shrinks with the plane, to 68px before they
-    // are hidden. Centered there, anything over two wide glyphs would cover the arrow.
-    const hang = p.kind === 'go' && !noted && textWidth(edge.action) > 28 ? dst.x - 36 : undefined
+    const hang = hangs(p) ? dst.x - 36 : undefined
     lines.push({ edge, path, end, sx, sy, lx, ly, hang, src, dst, kind: p.kind })
   }
   const shown = returns ? lines : lines.filter((line) => line.kind !== 'return')
