@@ -38316,7 +38316,9 @@
         "defense-health/overlap/Verify static(tsc + tests + build) › Focus and drag invariants (static)",
         "2026-12-25 上一條:這一對 2026-12-22 判過留、12-24 重做過一次弄壞對照(governance/defense-verdicts/verdicts.json),這一步的內容之後又改過,判定要再重做一次",
         "defense-health/unmeasured/merge-points/055d937b7be0",
-        "上一鍵:最後一次推送之後合回的幾包(到 055d937b7be0),合回點紀錄要等這一次推送、GitHub 讀回之後才寫得出讀數,寫了這一鍵就不再列"
+        "上一鍵:最後一次推送之後合回的幾包(到 055d937b7be0),合回點紀錄要等這一次推送、GitHub 讀回之後才寫得出讀數,寫了這一鍵就不再列",
+        "defense-health/false-red/Verify browser(overlay + theme gates)",
+        "2026-12-25 上一條:CI run 51824891255 第 1 次,「Verify browser(overlay + theme gates) (b)」(job 160220694005)的 theme-switch --selftest 沒量到(INSTRUMENT-FAIL:管理介面 undeclared-probe 等 30 秒沒等到渲染完成,最後看到的狀態卻是 finished);換機器重跑的第 2 次整輪綠。原因還沒證實"
       ],
       "verifiedAt": "2f991b841"
     },
