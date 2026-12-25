@@ -14,11 +14,28 @@ function framesOf(scroller: HTMLElement): HTMLElement[] {
   return frames
 }
 
-/** 兩側內距不小於外框的半徑 = 裡面的內容碰不到角(上下捲到邊也一樣)。 */
+const transparent = (color: string) => color === 'transparent' || /(?:,|\/) ?0(?:\.0+)?%?\)$/.test(color)
+const SIDES = { tl: ['Top', 'Left'], tr: ['Top', 'Right'], br: ['Bottom', 'Right'], bl: ['Bottom', 'Left'] } as const
+type Corner = keyof typeof SIDES
+const PAINTED_TAGS = new Set(['IMG', 'VIDEO', 'CANVAS', 'svg', 'IFRAME', 'EMBED', 'OBJECT'])
+
+/** 這個元素自己(不含子元素)在那個角的兩邊有沒有畫東西:底色、底圖、框線、圖片。偽元素有底色也算(它在哪裡讀不到,寧可當成有)。 */
+function paintsItself(element: Element, corner: Corner): boolean {
+  const style = getComputedStyle(element)
+  if (PAINTED_TAGS.has(element.tagName) || !transparent(style.backgroundColor) || style.backgroundImage !== 'none') return true
+  if (SIDES[corner].some((side) => parseFloat(style[`border${side}Width`]) > 0 && !transparent(style[`border${side}Color`]))) return true
+  return ['::before', '::after'].some((pseudo) => {
+    const drawn = getComputedStyle(element, pseudo)
+    return drawn.content !== 'none' && drawn.content !== 'normal' && (!transparent(drawn.backgroundColor) || drawn.backgroundImage !== 'none')
+  })
+}
+const paintsAnyCorner = (element: Element) => CORNERS.some(([corner]) => paintsItself(element, corner))
+
+/** 兩側內距不小於外框的半徑、自己也沒有畫東西 = 裡面的內容碰不到角(上下捲到邊也一樣)。 */
 function clearsCorners(padded: Element | null, frames: HTMLElement[]): boolean {
   if (!padded) return false
   const style = getComputedStyle(padded), radius = Math.max(0, ...frames.map((frame) => parseFloat(getComputedStyle(frame).borderBottomLeftRadius)))
-  return Math.min(parseFloat(style.paddingLeft), parseFloat(style.paddingRight)) >= radius
+  return Math.min(parseFloat(style.paddingLeft), parseFloat(style.paddingRight)) >= radius && !paintsAnyCorner(padded)
 }
 
 /** 捲動區的四個角各貼到多圓的外框(px);沒貼到、或外框自己在裁圓角(浮層外框的條件不成立)= 0。外框的半徑扣掉框線 = 內緣的半徑;
@@ -113,20 +130,66 @@ export function useBodyCorners(body: HTMLElement | null) {
   }, [body])
 }
 
+/** 內容有沒有比外框還大(視窗很矮、或有東西擺到外框外)。往上、往左超出的不算進 scrollHeight / scrollWidth,只看直接子元素。 */
+function overflowsFrame(frame: HTMLElement): boolean {
+  if (frame.scrollHeight - frame.clientHeight > 1 || frame.scrollWidth - frame.clientWidth > 1) return true
+  const { top, left } = frame.getBoundingClientRect()
+  return [...frame.children].some((child) => { const box = child.getBoundingClientRect(); return box.width > 0 && box.height > 0 && (box.top < top - 1 || box.left < left - 1) })
+}
+
 /**
- * 內容比浮層外框還大、被內層直角裁掉一截時(視窗很矮),貼到角的是被裁到一半的東西,不是捲動區的邊,切角對不到 ——
- * 在外框標 `data-overlay-cut`,外框改回照圓角裁(styles/base.css「浮層外框」);放得下就拿掉。
+ * 那個角的圓弧外側有沒有畫東西。從外框往下只走伸進圓弧外側的元素,走過的記進 `seen`。
+ * ScrollArea 的捲動層、標了 `data-corner-own` 的 SurfaceBody 自己會處理裡面的內容,不往裡看;別的捲動層裡面會變,一律當成有。
  */
-export function useOverlayCut(inner: HTMLElement | null) {
-  React.useLayoutEffect(() => {
-    const frame = inner?.parentElement
-    if (!inner || !frame || typeof ResizeObserver === 'undefined') return
-    const measure = () => { frame.toggleAttribute('data-overlay-cut', inner.scrollHeight - inner.clientHeight > 1 || inner.scrollWidth - inner.clientWidth > 1) }
+function paintsCorner(parent: Element, corner: Corner, edge: { x: number; y: number }, radius: number, seen: Set<Element>): boolean {
+  const right = corner === 'tr' || corner === 'br', bottom = corner === 'br' || corner === 'bl'
+  return [...parent.children].some((child) => {
+    const box = child.getBoundingClientRect()
+    if (box.width === 0 || box.height === 0) return false
+    const reach = (inset: { x: number; y: number }) => {
+      const dx = Math.max(0, inset.x + (right ? edge.x - box.right : box.left - edge.x)), dy = Math.max(0, inset.y + (bottom ? edge.y - box.bottom : box.top - edge.y))
+      return dx < radius && dy < radius && Math.hypot(radius - dx, radius - dy) > radius + 0.3
+    }
+    if (!reach({ x: 0, y: 0 })) return false
+    seen.add(child)
+    const style = getComputedStyle(child)
+    if (style.visibility === 'hidden') return false
+    if (paintsItself(child, corner)) return true
+    if (child.matches('[data-radix-scroll-area-viewport], [data-corner-own]')) return false
+    if (/auto|scroll/.test(style.overflowY + style.overflowX)) return true
+    const text = [...child.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())
+    if (text && reach({ x: parseFloat(right ? style.paddingRight : style.paddingLeft), y: parseFloat(bottom ? style.paddingBottom : style.paddingTop) })) return true
+    return paintsCorner(child, corner, edge, radius, seen)
+  })
+}
+
+/**
+ * 浮層外框的 ref(Dialog / Popover / HoverCard / DropdownMenu / 決策卡)。四個角上沒有畫東西、內容也沒有比外框大時標 `data-corners-free`,
+ * 外框就不裁圓角(styles/base.css「浮層外框」)。大小、直接子元素、角上那幾個元素的 class / style 變了就重看;滑過才出現的底色看不到。
+ */
+export function useOverlayFrame() {
+  const stop = React.useRef<(() => void) | null>(null)
+  return React.useCallback((frame: HTMLElement | null) => {
+    stop.current?.()
+    stop.current = null
+    if (!frame || typeof ResizeObserver === 'undefined') return
+    const measure = () => {
+      const box = frame.getBoundingClientRect(), style = getComputedStyle(frame), seen = new Set<Element>()
+      const painted = CORNERS.some(([corner, x, y]) => {
+        const wide = parseFloat(style[`border${x}Width`]), tall = parseFloat(style[`border${y}Width`])
+        const edge = { x: x === 'Left' ? box.left + wide : box.right - wide, y: y === 'Top' ? box.top + tall : box.bottom - tall }
+        return paintsCorner(frame, corner, edge, parseFloat(style[`border${y}${x}Radius`]) - Math.max(wide, tall), seen)
+      })
+      frame.toggleAttribute('data-corners-free', !painted && !overflowsFrame(frame))
+      look.disconnect()
+      look.observe(frame, { childList: true, attributeFilter: ['class', 'style'] })
+      for (const element of seen) look.observe(element, { childList: true, attributeFilter: ['class', 'style', 'hidden', 'data-state', 'data-corner-own'] })
+    }
     const size = new ResizeObserver(measure)
-    const watch = () => { size.disconnect(); for (const box of [inner, ...inner.children]) size.observe(box) }
+    const watch = () => { size.disconnect(); for (const box of [frame, ...frame.children]) size.observe(box) }
+    const look = new MutationObserver((records) => { if (records.some(({ target, type }) => target === frame && type === 'childList')) watch(); else measure() })
     watch()
-    const look = new MutationObserver(watch)
-    look.observe(inner, { childList: true })
-    return () => { size.disconnect(); look.disconnect() }
-  }, [inner])
+    look.observe(frame, { childList: true })
+    stop.current = () => { size.disconnect(); look.disconnect() }
+  }, [])
 }

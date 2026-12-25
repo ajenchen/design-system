@@ -237,49 +237,16 @@
   }
 }
 
-/* 浮層外框(2026-12-25,BL-907;overlay-surface.tsx「OverlayFrameInner」):下面「圓角外框裡的捲動內容自己切角」用在浮層上的寫法。
-   外框不裁圓角,內層做直角裁切(視窗很矮時頁尾仍不會畫到外框外),貼到角的捲動區自己切角。
-   什麼時候換:四個角上沒有別的東西會露出來 —— 內層的第一個是標題列或捲動主體、最後一個是頁尾或捲動主體(中間包一層 Tabs / form 也算;
-   捲動主體 = ScrollArea,或兩側有內距、或內距全 0 只有一個子元素的 SurfaceBody),
-   或直接子層標了 `data-overlay-corners-clear`(元件自己排的內容,角上是空的或是 ScrollArea)。
-   其餘(角上可能是圖片、有底色的東西)照舊由外框照圓角裁切,內層是 display: contents,版面跟沒有它一樣。
-   內容比外框還大、被內層裁掉一截時(`data-overlay-cut`,lib/corner-notch.ts 量)也改回由外框照圓角裁。
-   外框這兩條的權重是 0:使用端在 className 寫的 overflow-* 照樣蓋得過。
-   這時外框不照圓角裁,所以標題列與頁尾不可以有自己的底色、貼邊的滿版條,內文裡也不可以放 fixed 的整面遮罩,放了角上會露出來。
-   也不要給標題列與頁尾圓角 —— 對話框停在半個像素時,分隔線會變淡。
-   兩段的條件相同:`:has()` 裡不能再放 `:has()`,所以外框那一段從外面攤平寫一次。 */
+/* 浮層外框(2026-12-25,BL-907):下面「圓角外框裡的捲動內容自己切角」用在浮層上的寫法。外框標 `data-corner-frame`,ref 掛 `useOverlayFrame`(lib/corner-notch.ts)。
+   什麼時候不裁圓角:四個角上沒有畫東西,或貼到角的是會自己切角的捲動區 —— `useOverlayFrame` 看過之後標 `data-corners-free`。
+   其餘照舊由外框照圓角裁:標題列或頁尾有底色、貼邊的滿版條、圖片,以及內容比外框還大(視窗很矮;`hidden` 讓 Tab 到看不見的按鈕時會自動捲出來)。
+   不要給標題列與頁尾圓角 —— 對話框停在半個像素時,分隔線會變淡。
+   不多包一層:多一層,使用端寫在外框上管直接子元素的 class(`space-y-4`、`divide-y`、`[&>*]:p-2`)就管不到。
+   兩條的權重都是 0:使用端在 className 寫的 overflow-* 照樣蓋得過。 */
 @utility overlay-frame {
   :where(&) { overflow: hidden; }
   @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
-    :where(&:not([data-overlay-cut]):is(
-      :has(> [data-overlay-frame-inner] > [data-overlay-corners-clear]),
-      :is(:has(> [data-overlay-frame-inner] > :is([data-slot='surface-header'], [data-corner-frame], [data-corner-own]):first-child), :has(> [data-overlay-frame-inner] > :first-child > :is([data-slot='surface-header'], [data-corner-frame], [data-corner-own]):first-child)):is(:has(> [data-overlay-frame-inner] > :is([data-slot='surface-footer'], [data-corner-frame], [data-corner-own]):last-child), :has(> [data-overlay-frame-inner] > :last-child > :is([data-slot='surface-footer'], [data-corner-frame], [data-corner-own]):last-child))
-    )) {
-      overflow: visible;
-    }
-  }
-}
-@utility overlay-frame-inner {
-  display: contents;
-  @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
-    &:is(
-      :has(> [data-overlay-corners-clear]),
-      :is(:has(> :is([data-slot='surface-header'], [data-corner-frame], [data-corner-own]):first-child), :has(> :first-child > :is([data-slot='surface-header'], [data-corner-frame], [data-corner-own]):first-child)):is(:has(> :is([data-slot='surface-footer'], [data-corner-frame], [data-corner-own]):last-child), :has(> :last-child > :is([data-slot='surface-footer'], [data-corner-frame], [data-corner-own]):last-child))
-    ) {
-      /* 外框上寫的排列與間距照樣管到子元素(inherit);自己撐滿外框,不跟著外框的對齊方式縮。
-         外框自己有定位的(Dialog)由元件把這一層也設成 relative:絕對定位的內容以前由外框裁,現在由這一層裁。 */
-      display: inherit;
-      flex: 1 1 auto;
-      flex-flow: inherit;
-      gap: inherit;
-      align-items: inherit;
-      align-content: inherit;
-      justify-content: inherit;
-      align-self: stretch;
-      min-width: 0;
-      min-height: 0;
-      overflow: clip;
-    }
+    :where(&[data-corners-free]) { overflow: visible; }
   }
 }
 

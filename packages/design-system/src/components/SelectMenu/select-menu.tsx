@@ -606,7 +606,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
         }}
       >
         <Command
-          data-overlay-corners-clear="" // 上是搜尋列或清單、下是頁尾或清單;清單是 ScrollArea,貼到角會自己切(styles/base.css「浮層外框」)
+          // 上是搜尋列或清單、下是頁尾或清單;清單是 ScrollArea,貼到角會自己切(styles/base.css「浮層外框」)
           ref={commandRef}
           // 觸發欄位內輸入框的 aria-activedescendant(反白 id 由 Command 根讀,見 onActiveOptionChange prop)
           onActiveOptionChange={onActiveOptionChange}

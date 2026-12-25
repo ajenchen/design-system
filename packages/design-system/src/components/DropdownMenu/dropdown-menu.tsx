@@ -18,7 +18,7 @@ import { markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input
 import { treatTouchAsHover } from '@/design-system/lib/touch-hover'
 import { useWindowedRowAttributes } from '@/design-system/lib/windowed-rows'
 import { MenuBody } from './dropdown-menu-rows'; import { withOwnShadow } from '@/design-system/lib/overlay-own-shadow'
-import { OverlayFrameInner, OVERLAY_FRAME_CLASS } from '@/design-system/patterns/overlay-surface/overlay-surface'
+import { OVERLAY_FRAME_CLASS } from '@/design-system/patterns/overlay-surface/overlay-surface'; import { useOverlayFrame } from '@/design-system/lib/corner-notch'
 // 停用原因的接法(停得到、按了不做事、側邊 Tooltip、讀屏念原因)住在 dropdown-menu-disabled-reason.tsx(2026-12-08 拆檔,見該檔檔頭)
 import { disabledReasonItemProps, explainedDisabledClass, withDisabledReason } from './dropdown-menu-disabled-reason'
 import { useOwnElement, type OwnElementProps } from './dropdown-menu-own-element' // asChild
@@ -268,11 +268,11 @@ const DropdownMenuContent = React.forwardRef<
   })
   const attachPlacement = overlayPlacement.attach
   const placement = overlayPlacement.placement
-  const visibilityRef = React.useCallback((node: React.ElementRef<typeof DropdownMenuPrimitive.Content> | null) => {
+  const frameRef = useOverlayFrame(); const visibilityRef = React.useCallback((node: React.ElementRef<typeof DropdownMenuPrimitive.Content> | null) => {
     attachAnchorVisibility(node)
     attachPlacement(node)
-    layerRef(node)
-  }, [attachAnchorVisibility, attachPlacement, layerRef])
+    layerRef(node); frameRef(node)
+  }, [attachAnchorVisibility, attachPlacement, layerRef, frameRef])
   // 觸發點那一區的兩軸檔位(lib/overlay-density.tsx;內容根元素掛上去才讀、關著不讀)
   const { attrs: regionDensity, ref: contentRef } = useTriggerRegionDensity("dropdown-menu", visibilityRef)
   return (
@@ -316,7 +316,7 @@ const DropdownMenuContent = React.forwardRef<
       {...menuKeyboard.escapeProps}
       onInteractOutside={menuKeyboard.onInteractOutside}
     >
-      <OverlayFrameInner><FieldMenuAlignContext.Provider value={false}><MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody></FieldMenuAlignContext.Provider></OverlayFrameInner>
+      <FieldMenuAlignContext.Provider value={false}><MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody></FieldMenuAlignContext.Provider>
     </DropdownMenuPrimitive.Content>
   </DropdownMenuPortal>
   )
@@ -347,10 +347,10 @@ const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /
   })
   const attachPlacement = overlayPlacement.attach
   const placement = overlayPlacement.placement
-  const contentRef = React.useCallback((node: React.ElementRef<typeof DropdownMenuPrimitive.SubContent> | null) => {
+  const frameRef = useOverlayFrame(); const contentRef = React.useCallback((node: React.ElementRef<typeof DropdownMenuPrimitive.SubContent> | null) => {
     attachPlacement(node)
-    layerRef(node)
-  }, [attachPlacement, layerRef])
+    layerRef(node); frameRef(node)
+  }, [attachPlacement, layerRef, frameRef])
   return (
     <DropdownMenuPrimitive.SubContent
       ref={contentRef}
@@ -376,7 +376,7 @@ const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /
       onKeyDown={subKeyboard.onKeyDown}
       {...subKeyboard.escapeProps}
     >
-      <OverlayFrameInner><MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody></OverlayFrameInner>
+      <MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody>
     </DropdownMenuPrimitive.SubContent>
   )
 }))

@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { cn } from '@/lib/utils'; import { useComposedRefs } from '@/design-system/lib/compose-refs'; import { useBodyCorners, useOverlayCut } from '@/design-system/lib/corner-notch'; import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text' // 同一行:別處以行號引用本檔(見檔尾註)
+import { cn } from '@/lib/utils'; import { useComposedRefs } from '@/design-system/lib/compose-refs'; import { useBodyCorners } from '@/design-system/lib/corner-notch'; import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text' // 同一行:別處以行號引用本檔(見檔尾註)
 // W2 tabsSlot wrapper 契約 SSOT 在 header-canonical(跨家族 W-rule owner);SurfaceHeader 消費同一 const 不 hardcode。
 import { HEADER_TABS_SLOT_WRAPPER_CLASS, HeaderSizeRegion } from '@/design-system/patterns/header-canonical/chrome-header'; import { ButtonDivider } from '@/design-system/components/Button/button-group'; import { hasSlotContent } from '@/design-system/lib/slot-content' // 同一行(見檔尾註)
 
@@ -316,16 +316,6 @@ function surfaceHeaderRow(children: React.ReactNode, actions: React.ReactNode, d
  */
 export const EDITABLE_TITLE_HEADER_SLOT = '[--surface-chrome-slot-h:var(--field-height-sm)] [--surface-title-bleed:var(--field-bleed)]'
 
-/** 浮層外框的 class(取代 `overflow-hidden`):裁切怎麼做由裡面的 `OverlayFrameInner` 決定,兩個一起用;外框同時標 `data-corner-frame`(裡面的 ScrollArea 才量得到要切多圓)。 */
+/** 浮層外框的 class(取代 `overflow-hidden`)。跟 `data-corner-frame`、`useOverlayFrame()`(lib/corner-notch.ts)的 ref 三個一起用;
+ *  唯一住處:浮層裡的捲動區開始捲要不要等主執行緒,由這裡決定。什麼時候不裁圓角、為什麼 → styles/base.css「浮層外框」。 */
 export const OVERLAY_FRAME_CLASS = 'overlay-frame'
-
-/**
- * 浮層外框的內層(Dialog / Popover / HoverCard / DropdownMenu 共用;Coachmark、DatePicker 等經 Popover)。唯一住處:裡面的捲動區開始捲要不要等主執行緒,由這裡決定。
- * 上緣是標題列或捲動主體、下緣是頁尾或捲動主體,或直接子層標了 `data-overlay-corners-clear`(元件自己排的內容,角上是空的或是 ScrollArea)→ 外框不裁圓角、這一層直角裁切、ScrollArea 自己切角,不用等;
- * 其餘照舊由外框裁圓角,這一層不佔版面。做法與理由 → styles/base.css「浮層外框」。
- */
-export const OverlayFrameInner = ({ className, children }: { className?: string; children?: React.ReactNode }) => {
-  const [inner, setInner] = React.useState<HTMLDivElement | null>(null)
-  useOverlayCut(inner)
-  return <div ref={setInner} data-overlay-frame-inner="" className={cn('overlay-frame-inner', className)}>{children}</div>
-}
