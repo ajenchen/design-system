@@ -13,6 +13,7 @@ import {
 import { CircularProgress } from "@/design-system/components/CircularProgress/circular-progress"
 import { blockActivation, stripActivationHandlers } from "@/design-system/lib/focusable-disabled"
 import { useTruncated } from "@/design-system/hooks/use-truncated"
+import { named } from "@/design-system/lib/named-component"
 import { fieldRowPaddingY } from "@/design-system/components/Field/field-wrapper"
 import { ICON_SIZE, type RowSize } from "@/design-system/tokens/uiSize/icon-size"
 
@@ -335,7 +336,7 @@ export function useRowEndTall(ref: React.RefObject<HTMLElement | null>, enabled:
  * asChild 的 consumer(例如 `<SidebarMenuButton asChild>`)**必須自己**用這個 wrapper
  * 包 prefix,不能省略。
  */
-export const ItemPrefix = React.forwardRef<
+export const ItemPrefix = /* @__PURE__ */ named("ItemPrefix", /* @__PURE__ */ React.forwardRef<
   HTMLSpanElement,
   React.HTMLAttributes<HTMLSpanElement> & {
     /**
@@ -366,8 +367,7 @@ export const ItemPrefix = React.forwardRef<
     )}
     {...props}
   />
-))
-ItemPrefix.displayName = "ItemPrefix"
+)))
 
 /**
  * `itemPrefixAlignVariants` — Prefix 對齊高度的 cva SSOT(for 複雜 prefix 結構)。
@@ -462,7 +462,7 @@ const measureSingleLineClipped = (el: HTMLElement): boolean => {
  * <ItemLabel>{label}</ItemLabel>
  * ```
  */
-export const ItemLabel = React.forwardRef<
+export const ItemLabel = /* @__PURE__ */ named("ItemLabel", /* @__PURE__ */ React.forwardRef<
   HTMLSpanElement,
   React.HTMLAttributes<HTMLSpanElement>
 >(({ className, children, ...props }, forwardedRef) => {
@@ -491,8 +491,7 @@ export const ItemLabel = React.forwardRef<
       <TooltipContent>{children}</TooltipContent>
     </Tooltip>
   )
-})
-ItemLabel.displayName = "ItemLabel"
+}))
 
 /**
  * `<ItemContent>` — Row primitive 的 label + optional description 內容區(SSOT)。
@@ -882,7 +881,7 @@ export interface ItemIconProps
  * `<ItemIcon icon={Folder} />` — 自動查 `ICON_SIZE[rowSize]`,包在 `ItemPrefix` 內。
  * 永遠對齊第一行 label(item-layout 的 icon 永遠 inline)。
  */
-export const ItemIcon = React.forwardRef<SVGSVGElement, ItemIconProps>(
+export const ItemIcon = /* @__PURE__ */ named("ItemIcon", /* @__PURE__ */ React.forwardRef<SVGSVGElement, ItemIconProps>(
   ({ icon: Icon, className, ...props }, ref) => {
     const size = useRowSize()
     return (
@@ -899,8 +898,7 @@ export const ItemIcon = React.forwardRef<SVGSVGElement, ItemIconProps>(
       </ItemPrefix>
     )
   }
-)
-ItemIcon.displayName = "ItemIcon"
+))
 
 export interface ItemAvatarProps extends Omit<AvatarProps, "size"> {
   /**
@@ -974,7 +972,7 @@ function clearTallWrite(written: TallWrite) {
  * 不可能硬寫錯誤尺寸。
  */
 // code-quality-allow: long-function — forwardRef body 含 size×color×hoverCard 三正交 prop 渲染分流,拆出 sub-fn 反增 prop drilling
-export const ItemAvatar = React.forwardRef<HTMLDivElement, ItemAvatarProps>(
+export const ItemAvatar = /* @__PURE__ */ named("ItemAvatar", /* @__PURE__ */ React.forwardRef<HTMLDivElement, ItemAvatarProps>(
   ({ mode = "inline", size: sizeOverride, ...props }, ref) => {
     const rowSize = useRowSize()
     const prefixRef = React.useRef<HTMLSpanElement>(null)
@@ -1039,8 +1037,7 @@ export const ItemAvatar = React.forwardRef<HTMLDivElement, ItemAvatarProps>(
       </ItemPrefix>
     )
   }
-)
-ItemAvatar.displayName = "ItemAvatar"
+))
 
 // ── Inline action (suffix slot) ───────────────────────────────────────────
 //
