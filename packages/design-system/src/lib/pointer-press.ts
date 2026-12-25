@@ -79,6 +79,15 @@ export function pressLandedOnInner(event: DomPressEvent, selector: string): bool
 }
 
 /**
+ * 整列可點的列裡另有自己動作的控件:按鈕、連結、開關、勾選框、欄位(可編輯、唯讀、停用的都連外框一起算)、可打分的評分、滑桿(連軌道一起算:點軌道時落點
+ * 不在 `role="slider"` 那顆把手上)、停用或載入中的控件(點了什麼都不做,也不算點這一列)。列用 `pressLandedOnInner` 略過落在它們上面的點擊;看的是「點到什麼」,不是「點在列尾那一格裡」——
+ * 列尾只給人看的東西(筆數、時間、標記)與鈕之間的空隙照樣是點這一列(patterns/element-anatomy/item-anatomy.spec.md「suffix 可以塞什麼」)。
+ * 宿主:FileItem 整列、TreeView 的列尾、SortableList 可點的列。Calendar 的格子不用這份:它要略過的是事件、日期鈕、「+N」(`CALENDAR_OWN_CLICK`)。
+ */
+export const ROW_OWN_CLICK =
+  'button, a[href], input, textarea, select, label, [role="button"], [role="link"], [role="switch"], [role="checkbox"], [role="combobox"], [role="slider"], [data-orientation]:has([role="slider"]), [contenteditable="true"], [data-field-mode="edit"], [data-field-mode="readonly"], [data-field-mode="disabled"], [aria-disabled="true"], [aria-busy="true"]'
+
+/**
  * 拖過之後(放下,或按 Esc 取消後才放開)的那一下 click 不算點擊(ds-canonical/references/drag-canonical.md「共同 invariant」第 8 點)。
  * 拖曳套件只擋結束後 50ms 內的 click,過了才放開,瀏覽器照樣算成點一下。旗標由下一次按下清掉、不靠計時器;鍵盤與讀屏合成的 click(detail 0)放行。
  */

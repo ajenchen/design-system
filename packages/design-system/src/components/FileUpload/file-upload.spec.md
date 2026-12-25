@@ -160,7 +160,7 @@ const openRef = React.useRef<(() => void) | null>(null)
 |---|---|---|
 | 位置 | 產品動作在前、移除鈕在列的最尾端;都是 FileItem `actions` 插槽的直接子元素(多顆用 Fragment 並列,不另包一層 —— 包了 FileItem 的間距與 24 收進一行高就對不上),間距 `gap-2` | `../FileItem/file-item.tsx` `actions` 那一層(`inline-flex items-center gap-2`);`../../patterns/element-anatomy/inline-action.spec.md`「多個 Inline Action 並排」間距 |
 | 尺寸與類別 | 每一顆 `Button iconOnly variant="text" size="xs"`(24),與移除鈕同一類 | `../FileItem/file-item.spec.md`「Actions」表(兩 mode 都是 Button xs);inline-action.spec.md「Row action 絕對值 cap」≤ 24、「Same-row consistency rule」同一列不混用 |
-| 點了不搶整列 | FileItem 整列略過落在 `actions` 那一層上的點擊,產品不必自己擋(也不擋冒泡:擋了別的浮層「點外面關閉」會失效,BL-214) | `../FileItem/file-item.tsx` `FILE_ITEM_OWN_CLICK` |
+| 點了不搶整列 | FileItem 整列略過落在 `actions` 裡那幾顆鈕上的點擊(鈕之間的空隙照樣開檔),產品不必自己擋(也不擋冒泡:擋了別的浮層「點外面關閉」會失效,BL-214) | `../../lib/pointer-press.ts` `ROW_OWN_CLICK` |
 | 讀屏名稱 | `aria-label` 帶檔名(「下載 report.pdf」),多列才分得出是哪一個檔 | `../FileItem/file-item.spec.md`「A11y 預設」Action button labels |
 | 鍵盤 | 有任何一列有產品動作,清單就是一個 Tab 停靠點(與有 `onRemove` 時相同);`→` 依序走這一列的產品動作、再到移除鈕 | 本檔「A11y 預設 › 檔案清單鍵盤」 |
 | 焦點框 | compact 清單裡有進度條(傳送中 / 失敗;傳完的沒有)、只有檔名一行的列(鈕緊貼進度條上方 3.09px),產品動作與移除鈕的焦點框往內;其餘照全域往外。由 FileItem 的列尾承擔,產品不必自己寫(BL-179) | `../FileItem/file-item.spec.md`「焦點框 × 貼著列底的進度條」→「列尾按鈕」 |

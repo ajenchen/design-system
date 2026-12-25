@@ -45,15 +45,19 @@
  *   F-slot-menu / F-slot-popover   Input `endSlot` 裡的選單、彈出框:滑鼠點選項 → 做 1 次、焦點回到那顆鈕;點裡面的按鈕 → 做 1 次、不收起
  *   L-link-edit                    LinkInput 檢視態的鉛筆 → 進編輯 1 次
  *   I-file-hover / I-file-action   FileItem 滑過動作(下載)/ `actions` 裡的鈕 → 該動作 1 次、整列 onClick 0 次
+ *   I-file-text / I-file-gap   `actions` 裡只給人看的字、兩顆鈕中間的空隙 → 開檔 1 次(BL-1048)
+ *   I-file-disabled / I-file-loading / I-file-field-off / I-file-field-read   同一處停用的評分、載入中的評分、停用與唯讀欄位的外框 → 不開檔(BL-1048)
  *   U-remove                       FileUpload 清單的移除 × → onRemove 1 次
  *   T-chevron / T-row              TreeView 展開箭頭 → 展開(callback 1 次)、不選列;點列 → 選那一列 1 次(--react19-strict 那一趟抓得到「callback 寫在 updater 裡、叫兩次」)
  *   T-end-count / T-end-gap / T-end-expand   TreeView 列尾動作格裡只給人看的東西:點筆數、點兩顆鈕中間的空隙(多選)、點了要展開的樹點筆數 → 選那一列 1 次、不展開
  *   T-end-button / T-end-field     同一格裡的鈕、輸入框外框 → 只做它自己的事、不選那一列(2026-12-24:只看「點在動作格裡」的寫法,筆數與空隙點了沒反應)
+ *   T-end-star / T-end-track / T-end-drag   列尾放可打分的評分、滑桿:點星星、點軌道、拖把手拖到滑桿外面放開 → 值變、不選那一列(BL-1048)
  *   T-null                         TreeView 的 expandedIds / selectedIds 傳 null = 沒傳:樹畫得出來、點展開箭頭照樣展開(2026-12-24)
  *   D-check / D-cell / D-header / D-radio   DataTable 勾選框 / 選取格空白處 / 表頭全選框 / 單選鈕 → 選取剛好變一次
  *   D-expander-edit / D-expander-sheet      巢狀列展開箭頭 → 展開;點格即編輯的表不進編輯、試算表不放格游標
  *   A-rename / A-delete            AgentPanel 歷史列的改名 / 刪除 → 開對應對話框、不選那一段對話
  *   S-sortable-end / S-sortable-hover   SortableList 可點的列:點列尾的鈕(一直在的 / 滑過才出現的)→ 該動作 1 次、不選那一列
+ *   S-sortable-star / S-sortable-track   同一種列的列尾放評分、滑桿 → 值變、不選那一列(BL-1048)
  *   C-sortable-row                 [對照] 點 SortableList 的列名 → 選那一列 1 次
  *   C-file-row / C-agent-row / C-dt-edit-cell   [對照] 點整列開檔 1 次 / 點歷史列選對話 1 次 / 點一般資料格進編輯(修前就對;證明量具看得到「關」與宿主動作)
  *
@@ -110,6 +114,9 @@ const fieldQuiet = (s) => s.fieldOpen === 0 && s.poppers === 0
 
 /** 滑過 `hover` 那一點之後跳出來的提示本身(提示延遲才開,runChecks 等到它畫出來才找) */
 const TIP = { sel: '[data-radix-popper-content-wrapper]:has([role="tooltip"]) > *', tip: true }
+
+/** 滑桿的軌道(把手停在 20,點靠右那一端 = 落點不在把手上) */
+const SLIDER_TRACK = '[data-orientation]:has([role="slider"]) > [data-orientation]:has(> [data-orientation])'
 
 const ROWS = {
   'F-tag-x': { scene: 'fields', target: { sel: '[data-gate-field="tags"] [data-collection-remove]' },
@@ -171,12 +178,28 @@ const ROWS = {
     title: 'FileItem:點滑過出現的下載鈕 → 下載 1 次、不開檔', ok: (s) => calls(s, 'download') === 1 && calls(s, 'open') === 0 },
   'I-file-action': { scene: 'file', target: { sel: '[data-gate="file"] [data-file-item-actions] button' },
     title: 'FileItem:點 actions 裡的刪除鈕 → 刪除 1 次、不開檔', ok: (s) => calls(s, 'del') === 1 && calls(s, 'open') === 0 },
+  'I-file-text': { scene: 'file-end', target: { text: '待簽核', within: '[data-gate="file"]' },
+    title: 'FileItem:點 actions 裡只給人看的字 → 開檔 1 次', ok: (s) => calls(s, 'open') === 1 && calls(s, 'del') === 0 },
+  'I-file-gap': { scene: 'file-end', target: { sel: '[data-gate="file"] [data-file-item-actions]', pick: 'gap', avoid: 'button' },
+    title: 'FileItem:點 actions 裡兩顆鈕中間的空隙 → 開檔 1 次', ok: (s) => calls(s, 'open') === 1 && calls(s, 'del') === 0 },
+  'I-file-disabled': { scene: 'file-end', target: { sel: '[data-gate="file"] [role="img"][aria-disabled="true"]' },
+    title: 'FileItem:點 actions 裡停用的評分 → 不開檔', ok: (s) => calls(s, 'open') === 0 },
+  'I-file-loading': { scene: 'file-end', target: { sel: '[data-gate="file"] [role="img"][aria-busy="true"]' },
+    title: 'FileItem:點 actions 裡載入中的評分 → 不開檔', ok: (s) => calls(s, 'open') === 0 },
+  'I-file-field-off': { scene: 'file-end', target: { sel: '[data-gate="file"] [data-field-mode="disabled"]', pick: 'edge', avoid: 'input' },
+    title: 'FileItem:點 actions 裡停用欄位的外框 → 不開檔', ok: (s) => calls(s, 'open') === 0 },
+  'I-file-field-read': { scene: 'file-end', target: { sel: '[data-gate="file"] [data-field-mode="readonly"]', pick: 'edge', avoid: 'input' },
+    title: 'FileItem:點 actions 裡唯讀欄位的外框 → 不開檔', ok: (s) => calls(s, 'open') === 0 },
   'C-file-row': { scene: 'file', control: true, target: { text: 'Q3-財報.pdf', within: '[data-gate="file"]' },
     title: 'FileItem:點整列(檔名)→ 開檔 1 次', ok: (s) => calls(s, 'open') === 1 && calls(s, 'download') === 0 && calls(s, 'del') === 0 },
   'S-sortable-end': { scene: 'sortable', target: { sel: '[data-gate="sortable"] button[aria-label="封存 看板"]' },
     title: 'SortableList:點列尾的鈕 → 封存 1 次、不選那一列', ok: (s) => calls(s, 'archive') === 1 && calls(s, 'pick') === 0 },
   'S-sortable-hover': { scene: 'sortable', hover: { text: '時間軸', within: '[data-gate="sortable"]' }, target: { sel: '[data-gate="sortable"] button[aria-label="封存 時間軸"]' },
     title: 'SortableList:點滑過才出現的列尾鈕 → 封存 1 次、不選那一列', ok: (s) => calls(s, 'archive') === 1 && calls(s, 'pick') === 0 },
+  'S-sortable-star': { scene: 'sortable-score', target: { sel: '[data-gate="sortable"] [aria-label="評分"] > *', index: 3 },
+    title: 'SortableList:點列尾評分的星星 → 打分 1 次、不選那一列', ok: (s) => calls(s, 'rate') === 1 && calls(s, 'pick') === 0 },
+  'S-sortable-track': { scene: 'sortable-score', noMouse: true, target: { sel: SLIDER_TRACK, pick: 'end' },
+    title: 'SortableList:點列尾滑桿的軌道 → 值變、不選那一列', ok: (s) => calls(s, 'slide') >= 1 && calls(s, 'pick') === 0 },
   'C-sortable-row': { scene: 'sortable', control: true, target: { text: '看板', within: '[data-gate="sortable"]' },
     title: 'SortableList:點列名 → 選那一列 1 次', ok: (s) => calls(s, 'pick') === 1 && last(s, 'pick') === 'board' && calls(s, 'archive') === 0 },
   'U-remove': { scene: 'upload', target: { sel: '[data-gate="upload"] [data-collection-remove]' },
@@ -195,6 +218,12 @@ const ROWS = {
     title: 'TreeView 列尾:點刪除鈕 → 刪除 1 次、不選那一列', ok: (s) => calls(s, 'endAct') === 1 && calls(s, 'treeSel') === 0 },
   'T-end-field': { scene: 'tree-end', target: { sel: '[data-gate="tree-end"] [data-field-mode="edit"]', pick: 'edge', avoid: 'input' },
     title: 'TreeView 列尾:點輸入框的外框 → 焦點進輸入框、不選那一列', ok: (s) => s.focused === '金額' && calls(s, 'treeSel') === 0 },
+  'T-end-star': { scene: 'tree-score', target: { sel: '[data-gate="tree-score"] [aria-label="評分"] > *', index: 3 },
+    title: 'TreeView 列尾:點評分的星星 → 打分 1 次、不選那一列', ok: (s) => calls(s, 'rate') === 1 && calls(s, 'treeSel') === 0 },
+  'T-end-track': { scene: 'tree-score', noMouse: true, target: { sel: SLIDER_TRACK, pick: 'end' },
+    title: 'TreeView 列尾:點滑桿的軌道 → 值變、不選那一列', ok: (s) => calls(s, 'slide') >= 1 && calls(s, 'treeSel') === 0 },
+  'T-end-drag': { scene: 'tree-score', noMouse: true, target: { sel: '[data-gate="tree-score"] [role="slider"][aria-valuemax="100"]', drag: [24, 12] },
+    title: 'TreeView 列尾:拖滑桿的把手,拖到滑桿外面、同一列裡放開 → 值變、不選那一列', ok: (s) => calls(s, 'slide') >= 1 && calls(s, 'treeSel') === 0 },
   'T-null': { scene: 'tree-null', target: { sel: '[data-gate="tree"] [data-tree-chevron]' },
     title: 'TreeView:expandedIds / selectedIds 傳 null = 沒傳,點展開箭頭 → 展開', ok: (s) => s.treeExpanded === 'true' && calls(s, 'treeExp') === 1 && calls(s, 'treeSel') === 0 },
   'D-check': { scene: 'dt-multi', target: { sel: '[data-gate="dt-multi"] [role="cell"] [role="checkbox"]' },
@@ -221,7 +250,10 @@ const ROWS = {
 const FIELD_TRIGGER_ROWS = ['F-tag-x', 'F-people-x', 'F-combobox-clear', 'F-select-clear']
 /** 都點展開箭頭:箭頭自己壞了,兩列一起紅 */
 const TREE_CHEVRON_ROWS = ['T-chevron', 'T-null']
-const TREE_END_ROWS = ['T-end-count', 'T-end-gap', 'T-end-expand', 'T-end-button', 'T-end-field']
+const FILE_OFF_ROWS = ['I-file-disabled', 'I-file-loading', 'I-file-field-off', 'I-file-field-read']
+const TREE_SCORE_ROWS = ['T-end-star', 'T-end-track', 'T-end-drag']
+const SORTABLE_SCORE_ROWS = ['S-sortable-star', 'S-sortable-track']
+const TREE_END_ROWS = ['T-end-count', 'T-end-gap', 'T-end-expand', 'T-end-button', 'T-end-field', ...TREE_SCORE_ROWS]
 const FIELD_CLEAR_ROWS = ['F-combobox-clear', 'F-select-clear', 'F-date-clear', 'F-range-clear', 'F-time-clear']
 
 /** 在某一行後面插一句擋冒泡(e = 該 handler 的事件參數) */
@@ -273,10 +305,18 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /onClick=\{\(\) => viewEditAction\.onClick\(\)\}/, 'onClick={(e) => { e.stopPropagation(); viewEditAction.onClick() }}') },
   { id: 'file-hover-stop', what: 'FileItem 滑過動作鈕擋冒泡(2026-12-04 前的寫法)', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-hover'],
     apply: (src) => replaceOnce(src, /onClick=\{\(\) => hoverAction\.onClick\(\)\}/, 'onClick={(e) => { e.stopPropagation(); hoverAction.onClick() }}') },
-  { id: 'file-actions-stop', what: 'FileItem `actions` 那一層擋冒泡(2026-12-04 前的寫法;FileUpload 的 × 也在這一層)', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-action', 'U-remove'],
+  { id: 'file-actions-stop', what: 'FileItem `actions` 那一層擋冒泡(2026-12-04 前的寫法;FileUpload 的 × 也在這一層)', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-action', 'I-file-text', 'I-file-gap', ...FILE_OFF_ROWS, 'U-remove'],
     apply: (src) => replaceOnce(src, /data-file-item-actions=""/, 'data-file-item-actions="" onClick={(e) => e.stopPropagation()}') },
-  { id: 'file-row-no-skip', what: 'FileItem 整列不略過落在列裡按鈕 / actions 上的點擊', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-action', 'I-file-hover'],
-    apply: (src) => replaceOnce(src, /if \(pressLandedInDom\(e\) && !pressLandedOnInner\(e, FILE_ITEM_OWN_CLICK\)\) onClick\(\)/, 'if (pressLandedInDom(e)) onClick()') },
+  { id: 'file-row-no-skip', what: 'FileItem 整列不略過落在列裡按鈕 / actions 上的點擊', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-action', 'I-file-hover', ...FILE_OFF_ROWS],
+    apply: (src) => replaceOnce(src, /if \(pressLandedInDom\(e\) && !pressLandedOnInner\(e, ROW_OWN_CLICK\)\) onClick\(\)/, 'if (pressLandedInDom(e)) onClick()') },
+  { id: 'file-actions-whole', what: 'FileItem 整塊 actions 都當按鈕(0.1.0-beta.167:點裡面的字、鈕中間的空隙不開檔)', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-text', 'I-file-gap'],
+    apply: (src) => replaceOnce(src, /pressLandedOnInner\(e, ROW_OWN_CLICK\)/, "pressLandedOnInner(e, ROW_OWN_CLICK + ', [data-file-item-actions]')") },
+  { id: 'row-own-no-slider', what: '整列可點的共用清單不認評分與滑桿(0.1.0-beta.167:點星星、點軌道順便選那一列)', file: 'lib/pointer-press.ts', expectRed: [...TREE_SCORE_ROWS, ...SORTABLE_SCORE_ROWS],
+    apply: (src) => replaceOnce(src, / \[role="slider"\], \[data-orientation\]:has\(\[role="slider"\]\),/, '') },
+  { id: 'row-own-no-track', what: '共用清單只認滑桿的把手、不認軌道', file: 'lib/pointer-press.ts', expectRed: ['T-end-track', 'S-sortable-track'],
+    apply: (src) => replaceOnce(src, / \[data-orientation\]:has\(\[role="slider"\]\),/, '') },
+  { id: 'row-own-no-disabled', what: '共用清單不認停用、載入中的控件與唯讀欄位(點停用的評分、欄位外框會開檔)', file: 'lib/pointer-press.ts', expectRed: FILE_OFF_ROWS,
+    apply: (src) => replaceOnce(src, /, \[data-field-mode="readonly"\], \[data-field-mode="disabled"\], \[aria-disabled="true"\], \[aria-busy="true"\]'/, "'") },
   { id: 'upload-remove-stop', what: 'FileUpload 移除 × 擋冒泡(2026-12-04 前的寫法)', file: 'components/FileUpload/file-upload.tsx', expectRed: ['U-remove'],
     apply: (src) => replaceOnce(src, /onClick=\{\(e\) => \{\n(\s*)focusAfterFileRemoval\(e\.currentTarget\)/, (m, indent) => `onClick={(e) => {\n${indent}e.stopPropagation()\n${indent}focusAfterFileRemoval(e.currentTarget)`) },
   { id: 'tree-chevron-stop', what: 'TreeView 展開箭頭擋冒泡(2026-12-04 前的寫法)', file: 'components/TreeView/tree-view.tsx', expectRed: TREE_CHEVRON_ROWS,
@@ -287,9 +327,9 @@ const MUTANTS = [
   { id: 'tree-row-no-skip', what: 'TreeView 列不略過落在展開箭頭上的點擊', file: 'components/TreeView/tree-view.tsx', expectRed: TREE_CHEVRON_ROWS,
     apply: (src) => replaceOnce(src, /\n\s*if \(pressLandedOnInner\(e, '\[data-tree-chevron\]'\)\) return/, '') },
   { id: 'tree-end-whole-cell', what: 'TreeView 列尾整個動作格都當按鈕(點筆數、空隙不選那一列)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-end-count', 'T-end-gap', 'T-end-expand'],
-    apply: (src) => replaceOnce(src, /\n\s*if \(selectable && !pressLandedOnInner\(e, TREE_ITEM_OWN_CLICK\)\) select\(id\)/, '') },
-  { id: 'tree-end-no-skip', what: 'TreeView 列不略過落在列尾的鈕、欄位上的點擊(按鈕順便選那一列)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-end-button', 'T-end-field'],
-    apply: (src) => replaceOnce(src, /if \(selectable && !pressLandedOnInner\(e, TREE_ITEM_OWN_CLICK\)\) select\(id\)/, 'if (selectable) select(id)') },
+    apply: (src) => replaceOnce(src, /\n\s*if \(selectable && !pressLandedOnInner\(e, ROW_OWN_CLICK\)\) select\(id\)/, '') },
+  { id: 'tree-end-no-skip', what: 'TreeView 列不略過落在列尾的鈕、欄位上的點擊(按鈕順便選那一列)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-end-button', 'T-end-field', ...TREE_SCORE_ROWS],
+    apply: (src) => replaceOnce(src, /if \(selectable && !pressLandedOnInner\(e, ROW_OWN_CLICK\)\) select\(id\)/, 'if (selectable) select(id)') },
   { id: 'tree-null-expanded', what: 'TreeView 的 expandedIds 傳 null 當成受控(整棵樹畫不出來)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-null'],
     apply: (src) => replaceOnce(src, /controlledExpanded \?\? undefined/, 'controlledExpanded') },
   { id: 'tree-null-selected', what: 'TreeView 的 selectedIds 傳 null 當成受控(整棵樹畫不出來)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-null'],
@@ -316,8 +356,8 @@ const MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(src, /onClick: \(\) => onRename\(\),/, 'onClick: (e) => { e?.stopPropagation(); onRename() },'), /onClick: \(\) => onDelete\(\),/, 'onClick: (e) => { e?.stopPropagation(); onDelete() },') },
   { id: 'agent-row-no-skip', what: 'AgentPanel 歷史列選取不略過落在改名 / 刪除上的點擊', file: 'components/AgentPanel/agent-panel.tsx', expectRed: ['A-delete', 'A-rename'],
     apply: (src) => replaceOnce(src, /onSelect=\{\(\) => \{ if \(pressedRowActionRef\.current\) pressedRowActionRef\.current = false; else onSelect\(\) \}\}/, 'onSelect={onSelect}') },
-  { id: 'sortable-end-no-skip', what: 'SortableList 可點的列不略過落在列尾後綴上的點擊', file: 'components/SortableList/sortable-list.tsx', expectRed: ['S-sortable-end', 'S-sortable-hover'],
-    apply: (src) => replaceOnce(src, /, button, a\[href\], input, textarea, select, label, [^']*'/, "'") },
+  { id: 'sortable-end-no-skip', what: 'SortableList 可點的列不略過落在列尾後綴上的點擊', file: 'components/SortableList/sortable-list.tsx', expectRed: ['S-sortable-end', 'S-sortable-hover', ...SORTABLE_SCORE_ROWS],
+    apply: (src) => replaceOnce(src, /pressLandedInDom\(event\) && !pressLandedOnInner\(event, ROW_OWN_CLICK\)/, 'pressLandedInDom(event)') },
   { id: 'popover-dropped-press-unguarded', what: 'PopoverContent 不補新版 Radix 弄丟的點外關閉(同一下點擊掛上蓋全頁的對話框 → 「來源」不關)', file: 'components/Popover/popover.tsx',
     // 只有延到 click 才判點外的 Radix + React 19 分得出來:popover 1.1.15 在按下那一刻就判完、React 18 上 1.3.2 也不丟那一下,同一個突變一列都不紅;
     // 範圍內最新版那棵樹(scripts/gates/static/ds-range-latest-root.mjs,popover 1.3.2 / dismissable-layer 1.2.2)上紅這兩列(2026-12-05 BL-261 本機實測);
@@ -347,6 +387,8 @@ import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
 import { ItemInlineAction, ItemInlineActionButton, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Rating } from '@/design-system/components/Rating/rating'
+import { Slider } from '@/design-system/components/Slider/slider'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
@@ -419,6 +461,9 @@ class Caught extends React.Component {
   static getDerivedStateFromError() { return { broken: true } }
   render() { return this.state.broken ? <div data-gate="tree"><button data-tree-chevron="">畫不出來</button></div> : this.props.children }
 }
+// 列尾的評分與滑桿:各記自己的值變了幾次
+const Score = () => <Rating size="sm" defaultValue={1} aria-label="評分" onChange={(v) => log('rate', v)} />
+const Volume = () => <div style={{ width: 120 }}><Slider defaultValue={[20]} max={100} aria-label="占比" onValueChange={(v) => log('slide', v)} /></div>
 // 列尾動作格同時放只給人看的筆數與真的控件:同一格裡看「點到什麼」,不是看「點在動作格裡」
 function TreeEnd(props) {
   const act = (icon, verb) => <ItemInlineAction action={{ icon, label: verb + ' 設計', onClick: () => log('endAct', verb) }} />
@@ -515,6 +560,29 @@ const SCENES = {
         actions={<Button variant="text" size="xs" iconOnly startIcon={Trash2} aria-label="刪除 Q3-財報.pdf" onClick={() => log('del', 1)} />} />
     </div>
   ),
+  // actions 裡同時放只給人看的字、兩顆鈕、停用的評分
+  'file-end': () => (
+    <div data-gate="file" style={{ width: 860 }}>
+      <FileItem name="Q3-財報.pdf" onClick={() => log('open', 1)}
+        actions={<><span>待簽核</span><Button variant="text" size="xs" iconOnly startIcon={Copy} aria-label="複製 Q3-財報.pdf" onClick={() => log('del', 1)} /><Button variant="text" size="xs" iconOnly startIcon={Trash2} aria-label="刪除 Q3-財報.pdf" onClick={() => log('del', 1)} /><Rating size="sm" disabled value={3} aria-label="評分" /><Rating size="sm" loading value={3} aria-label="評分" /><div style={{ width: 90 }}><Input size="sm" mode="disabled" aria-label="金額" value="1200" /></div><div style={{ width: 90 }}><Input size="sm" mode="readonly" aria-label="單號" value="A-120" /></div></>} />
+    </div>
+  ),
+  'sortable-score': () => (
+    <div data-gate="sortable" style={{ width: 420 }}>
+      <SortableList items={['board', 'timeline']} onReorder={() => {}} getItemName={(id) => id}>
+        <SortableListItem id="board" dragHandleLabel="拖曳重排" onSelect={() => log('pick', 'board')} endContent={<Score />}>看板</SortableListItem>
+        <SortableListItem id="timeline" dragHandleLabel="拖曳重排" onSelect={() => log('pick', 'timeline')} endContent={<Volume />}>時間軸</SortableListItem>
+      </SortableList>
+    </div>
+  ),
+  'tree-score': () => (
+    <div data-gate="tree-score" style={{ width: 420 }}>
+      <TreeView aria-label="團隊資料夾" onSelectedChange={(s) => log('treeSel', [...s])}>
+        <TreeItem id="design" label="設計" actionsReveal={false} inlineActionsSlot={<Score />} />
+        <TreeItem id="quote" label="報價單" actionsReveal={false} inlineActionsSlot={<Volume />} />
+      </TreeView>
+    </div>
+  ),
   upload: () => <Upload />,
   tree: () => <Tree />,
   'tree-null': () => <Caught><Tree expandedIds={null} selectedIds={null} /></Caught>,
@@ -578,7 +646,7 @@ window.__locate = (spec) => {
   // 'gap' = 目標裡頭兩顆鈕中間的空隙
   const [first, second] = spec.pick === 'gap' ? [...el.querySelectorAll('button')].map((n) => n.getBoundingClientRect()) : []
   if (spec.pick === 'gap' && !(second && second.left > first.right)) return { why: '找不到兩顆鈕中間的空隙 ' + spec.sel }
-  const [x, y] = spec.pick === 'edge' ? [r.left + 3, r.top + r.height / 2] : spec.pick === 'gap' ? [(first.right + second.left) / 2, first.top + first.height / 2] : center(r)
+  const [x, y] = spec.pick === 'edge' ? [r.left + 3, r.top + r.height / 2] : spec.pick === 'end' ? [r.right - 8, r.top + r.height / 2] : spec.pick === 'gap' ? [(first.right + second.left) / 2, first.top + first.height / 2] : center(r)
   const hit = document.elementFromPoint(x, y)
   if (!hit || !(el === hit || el.contains(hit))) return { why: '目標被蓋住:' + (spec.sel ?? spec.text) + ' 那一點最上層是 ' + (hit?.outerHTML.slice(0, 160) ?? 'null') }
   if (spec.avoid && hit.closest(spec.avoid)) return { why: '點到了不該點的零件(' + spec.avoid + ')' }
@@ -690,7 +758,12 @@ async function runChecks(page) {
       }
     })
     if (row.target.tip) await page.mouse.move(at.x, at.y, { steps: 4 }) // 沿路移進提示(一步跳過去,提示會先收掉)
-    await page.mouse.click(at.x, at.y)
+    if (row.target.drag) {
+      await page.mouse.move(at.x, at.y)
+      await page.mouse.down()
+      await page.mouse.move(at.x + row.target.drag[0], at.y + row.target.drag[1], { steps: 4 })
+      await page.mouse.up()
+    } else await page.mouse.click(at.x, at.y)
     // 新版要等 click 之後的 setTimeout 0 才關;等到「來源」關了,或 1 秒內沒關(沒關就是結果,不是儀器失效)
     await page.waitForFunction(() => !document.querySelector('#sources[data-state="open"]'), null, { timeout: 1000 }).catch(() => {})
     // 宿主「不該做的事」(開選單、選列、切兩次)都在這一下 click 的同步派發與下一次 render 裡發生 —— 等畫面停下(含排隊中的計時器)再看;
@@ -699,9 +772,10 @@ async function runChecks(page) {
     if (row.then) { await page.keyboard.type(row.then); await untilSettled(page, `${id}:接著打字`) }
     let s = await page.evaluate(() => window.__snap())
     for (const end = Date.now() + 3_000; !(row.ok(s) && s.closed) && Date.now() < end;) { await page.waitForTimeout(50); s = await page.evaluate(() => window.__snap()) } // 固定等待:輪詢間隔,等的是「外層收了、裡層照規格」
-    const reachedAll = ['click', 'mousedown', 'mouseup', 'pointerup'].every((t) => s.reached.includes(t))
+    // 滑桿按下時擋瀏覽器預設(@radix-ui/react-slider onPointerDown 的 preventDefault),瀏覽器就不派 mousedown / mouseup —— 不是被攔下
+    const reachedAll = ['click', ...(row.noMouse ? [] : ['mousedown', 'mouseup']), 'pointerup'].every((t) => s.reached.includes(t))
     const pass = s.closed && reachedAll && row.ok(s)
-    checks.push({ id, kind: row.control ? 'control' : 'contract', title: `${row.title};「來源」關、四個事件到 document`, pass, detail: s })
+    checks.push({ id, kind: row.control ? 'control' : 'contract', title: `${row.title};「來源」關、${row.noMouse ? 'pointerup 與 click' : '四個事件'}到 document`, pass, detail: s })
   }
   return checks
 }

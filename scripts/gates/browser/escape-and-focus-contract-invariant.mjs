@@ -145,6 +145,7 @@
  *   E-menu-footer-enter 多選 SelectMenu 開著、焦點走到底部按鈕(全選、產品的 footer 按鈕)按 Enter → 按到那顆按鈕,不勾 / 不取消反白的那一列
  *   E-menu-footer-space 單選 SelectMenu 開著、焦點在底部產品放的按鈕上按空白鍵 → 按到那顆按鈕,不選反白的那一項、清單不收(BL-1048)
  *   F-return-ring-key  用滑鼠關掉對話框、焦點還給開啟者(不畫框)→ 之後按方向鍵畫鍵盤框(單按 Shift 不算);產品的 onFocus / onBlur 沒有多收到一次(BL-1048)
+ *   T-truncated-late-link   同一段先是短字、之後才換成連結:Tab 到連結 → 一樣顯示全文(BL-1048)
  *   T-truncated-link   截斷的字裡面是連結:Tab 到連結 → 提示顯示全文;包著輸入框的提示,Tab 進輸入框不冒出來(BL-1048)
  *   F-remove           FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 焦點接到下一顆 ×(不是上傳鈕)
  *   F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(2026-11-29,下游工作區 H15 / H19)產品自組清單
@@ -953,8 +954,15 @@ const MUTANTS = [
     id: 'truncated-link-no-tip',
     what: '截斷的字裡的連結拿到鍵盤焦點時不出提示(BL-1048 修前)',
     file: 'patterns/element-anatomy/truncated-text.tsx',
-    expectRed: ['T-truncated-link'],
+    expectRed: ['T-truncated-link', 'T-truncated-late-link'],
     apply: (src) => replaceOnce(src, / onFocus=\{markFocusWithin\}/, ''),
+  },
+  {
+    id: 'truncated-late-link-unseen',
+    what: '截斷的字只在掛載當下看一次裡面有沒有連結(0.1.0-beta.167:之後才換成連結的不出提示)',
+    file: 'patterns/element-anatomy/truncated-text.tsx',
+    expectRed: ['T-truncated-late-link'],
+    apply: (src) => replaceOnce(src, /\[ref, engaged, children\]/, '[ref]'),
   },
   {
     id: 'table-relay-plain-focus',
@@ -2535,11 +2543,14 @@ function ReturnRingScene() {
 }
 const LONG_LINK = ${JSON.stringify(LONG_LINK_TEXT)}
 function TruncatedLinkScene() {
+  const [ready, setReady] = React.useState(false)
   return (
     <div>
       <button data-trunc-before>前</button>
       <div style={{ width: 120, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}><TruncatedText display="block" className="[overflow:hidden] [white-space:nowrap] [text-overflow:ellipsis]"><a href="#report" data-trunc-link>{LONG_LINK}</a></TruncatedText></div>
       <Tooltip><TooltipTrigger asChild><div><input data-trunc-input aria-label="備註" /></div></TooltipTrigger><TooltipContent>整個欄位的補充說明</TooltipContent></Tooltip>
+      <button data-trunc-load onClick={() => setReady(true)}>載入</button>
+      <div style={{ width: 120 }}><TruncatedText display="block" className="[overflow:hidden] [white-space:nowrap] [text-overflow:ellipsis]">{ready ? <a href="#late" data-trunc-late>{LONG_LINK}</a> : '載入中'}</TruncatedText></div>
     </div>
   )
 }
@@ -5239,6 +5250,15 @@ async function runChecks(page, only, claim = () => true) {
   needs(onLink.on === LONG_LINK_TEXT && onInput.on === '備註', 'Tab 沒有依序走到連結與輸入框', { onLink, onInput })
   check('T-truncated-link', 'contract', '截斷的連結拿到鍵盤焦點 → 提示顯示全文;包著輸入框的提示,Tab 進輸入框不冒出來(修前:連結也不出提示)',
     onLink.tip === LONG_LINK_TEXT && onInput.tip === null, { onLink, onInput })
+
+  // ── T-truncated-late-link ──(按鈕用 Enter 按,焦點留在按鈕上,再 Tab 到剛換上的連結)
+  await d.focus('[data-trunc-load]')
+  await d.press('Enter')
+  await waitSel('[data-trunc-late]', '短字沒有換成連結')
+  await d.settle()
+  await d.press('Tab'); const onLate = await tip()
+  needs(onLate.on === LONG_LINK_TEXT, 'Tab 沒有走到後來才換上的連結', onLate)
+  check('T-truncated-late-link', 'contract', '截斷的字先是短字、之後才換成連結:Tab 到連結 → 提示顯示全文(修前:不出提示)', onLate.tip === LONG_LINK_TEXT, onLate)
   })
 
   await part(async () => {
