@@ -10,11 +10,14 @@
 import { isSettledMutedText } from './a11y-gate.mjs'
 
 /**
- * primitives.css 的類別色。規格已定案、不拿 4.5 當改色理由的(color.spec.md「對比門檻」的「判準」與「例外」)認四種:
- *   淺色的淡灰字(isSettledMutedText);停用中的(「停用中的控件不算」,認停用色);類別色淡底(第 1 階)上的第 7 階字;類別色實心底(第 6 階)上的前景,只要不低於同主題白字配綠底。
+ * primitives.css 的類別色。規格已定案、不拿 4.5 當改色理由的(color.spec.md「對比門檻」的「例外」)認三種:
+ *   淺色的淡灰字(isSettledMutedText);類別色淡底(第 1 階)上的第 7 階字;類別色實心底(第 6 階)上的前景,只要不低於同主題白字配綠底。
  * 選哪個前景色對不對由 categorical-color-invariants.mjs 判。剩下一種「主色連結在滑過的底色上」只在滑過時出現,這裡量不到。
  */
 export const CATEGORY_HUES = Object.freeze(['blue', 'indigo', 'purple', 'magenta', 'red', 'deep-orange', 'orange', 'amber', 'yellow', 'lime', 'green', 'turquoise'])
+
+/** 看過、照規格維持的不足對比:一列 = 一種字色 / 底色(給 stories 就只認那幾則)+ 理由。只准縮:多一列要先有人判過 */
+export const KNOWN_CONTRAST_PATH = 'scripts/data/visual-contrast-known.json'
 
 /** 瀏覽器端:每一段看得見的字 → 疊好的字色 / 底色,或判不出的原因。settled = 這一對顏色是規格已定案的哪一種(比 token 算出來的顏色,不比數字) */
 export function readTextContrastInPage({ categoryHues }) {
@@ -36,7 +39,8 @@ export function readTextContrastInPage({ categoryHues }) {
   const opaque = (color) => same(paint('#000', [color]), paint('#fff', [color]))
   const clear = (color) => same(paint('#000', [color]), [0, 0, 0]) && same(paint('#fff', [color]), [255, 255, 255])
 
-  // token 算出來的顏色跟著主題走,同一頁可以有另一個主題的一塊(data-theme):照字所在的那一塊讀,讀過的記著
+  // token 算出來的顏色跟著主題走,同一頁可以有另一個主題的一塊(data-theme;例:實心提示條的底在外層主題、字在深色那一塊):
+  // 字色照字所在的那一塊讀、底色照底所在的那一塊讀,讀過的記著
   const palettes = new Map()
   const paletteAt = (el) => {
     const scope = el.closest('[data-theme]:not(html)') ?? document.body
@@ -44,9 +48,9 @@ export function readTextContrastInPage({ categoryHues }) {
     const probe = scope.appendChild(document.createElement('span'))
     const token = (name) => { probe.style.color = `var(${name})`; return getComputedStyle(probe).color }
     const palette = {
-      subtle: categoryHues.map((hue) => [token(`--color-${hue}-7`), token(`--color-${hue}-1`)]),
+      inks: categoryHues.map((hue) => token(`--color-${hue}-7`)), subtles: categoryHues.map((hue) => token(`--color-${hue}-1`)),
       solids: new Set(categoryHues.map((hue) => token(`--color-${hue}-6`))),
-      green: token('--color-green-6'), disabled: token('--fg-disabled'),
+      green: token('--color-green-6'),
     }
     probe.remove()
     palettes.set(scope, palette)
@@ -75,14 +79,14 @@ export function readTextContrastInPage({ categoryHues }) {
     if (invisible || rect.width < 1 || rect.height < 1 || (rect.width <= 1 && rect.height <= 1) || style.visibility !== 'visible') continue
 
     const layers = []
-    let nearest = null // 最近一個有底色的祖先(字串);判不出時報告仍寫得出它
+    let nearest = null, groundAt = document.body // 最近一個有底色的祖先(底色字串、那個元素);判不出時報告仍寫得出它
     let reason = faded ? '整塊半透明(opacity)' : style.backgroundClip === 'text' ? '字用底圖填色' : null
     for (let el = parent; el; el = el.parentElement) {
       const ground = getComputedStyle(el)
       if (ground.backgroundImage !== 'none') reason ??= '底是漸層或圖'
       if (paint('#000', [ground.backgroundColor]) === null) reason ??= '讀不懂的底色'
       else if (clear(ground.backgroundColor)) continue
-      nearest ??= ground.backgroundColor
+      if (!nearest) [nearest, groundAt] = [ground.backgroundColor, el]
       layers.unshift(ground.backgroundColor)
       if (reason || opaque(ground.backgroundColor)) break
     }
@@ -94,8 +98,9 @@ export function readTextContrastInPage({ categoryHues }) {
     if (!reason && paint('#000', [style.color]) === null) reason = '讀不懂的字色'
     if (reason) { samples.push({ ...base, reason }); continue }
     if (clear(style.color)) continue // 字是透明的:畫面上沒有字
-    const { subtle, solids, green, disabled } = paletteAt(parent)
-    const settled = style.color === disabled ? '停用色的字' : subtle.some(([ink, ground]) => ink && style.color === ink && base.bg === ground) ? '類別色淡底上的第 7 階字'
+    const { subtles, solids, green } = paletteAt(groundAt)
+    const hue = subtles.indexOf(base.bg)
+    const settled = hue >= 0 && style.color === paletteAt(parent).inks[hue] ? '類別色淡底上的第 7 階字'
       : solids.has(base.bg) ? '類別色實心底上的前景' : null
     samples.push({
       ...base, fg: paint('#fff', [...layers, style.color]), ground: paint('#fff', layers), ...(settled ? { settled } : {}),
@@ -123,28 +128,32 @@ const plainRgb = (color) => { const parts = /^rgba?\(([^)]+)\)$/.exec(color)?.[1
  *   sampled 看到幾個字、measured 量了幾個、unmeasured 原因 → 幾個(measured + unmeasured 合計 = sampled);
  *   settled 已定案的例外 → 幾個(不足但不列);
  *   violations = 修前就會紅的那一種(字色、底色都是 rgb 寫法,不足),照舊紅;
- *   insufficient = 其餘不足的,只印不紅:一次量出很多從沒量過的字,清單逐處判完才決定哪些要紅(K169)。
+ *   known = 看過、登記在 scripts/data/visual-contrast-known.json 的(理由在清單裡;只准縮);
+ *   insufficient = 其餘不足的,只印不紅。
  */
-export function judgeTextContrast(samples) {
-  const out = { sampled: samples.length, measured: 0, unmeasured: {}, settled: {}, violations: [], insufficient: [] }
+export function judgeTextContrast(samples, { known = [], story = null } = {}) {
+  const out = { sampled: samples.length, measured: 0, unmeasured: {}, settled: {}, known: {}, violations: [], insufficient: [] }
   const count = (map, key) => { map[key] = (map[key] || 0) + 1 }
   for (const sample of samples) {
-    // WCAG 1.4.3 AA:一般字 4.5、大字 3.0;18 / 粗體 14 沿用本檔原本的寫法
-    const large = sample.fontSize >= 18 || (sample.fontSize >= 14 && sample.fontWeight >= 700)
-    const threshold = large ? 3 : 4.5
-    const record = (fg, bg, ratio) => ({ text: sample.text, fg, bg, ratio: Math.round(ratio * 100) / 100, threshold, fontSize: sample.fontSize, selector: sample.selector })
+    // 字 4.5、大字 3(color.spec.md「對比門檻」:24px 以上,或 19px 以上的粗體)。會紅的那一種沿用原本的 18 / 粗體 14,不在這裡收緊
+    const large = (size, bold) => sample.fontSize >= size || (sample.fontSize >= bold && sample.fontWeight >= 700)
+    const threshold = large(24, 19) ? 3 : 4.5
+    const plainThreshold = large(18, 14) ? 3 : 4.5
+    const record = (fg, bg, ratio, need) => ({ text: sample.text, fg, bg, ratio: Math.round(ratio * 100) / 100, threshold: need, fontSize: sample.fontSize, selector: sample.selector })
     const [plainInk, plainGround] = [plainRgb(sample.color), plainRgb(sample.bg)]
     const plainRatio = plainInk && plainGround ? contrastRatio(plainInk, plainGround) : Infinity
     if (sample.reason) count(out.unmeasured, sample.reason)
     else out.measured += 1
     const ratio = sample.reason ? plainRatio : contrastRatio(sample.fg, sample.ground)
-    if (ratio >= threshold) continue
-    if (plainRatio < threshold) { out.violations.push(record(sample.color, sample.bg, ratio)); continue }
+    if (plainRatio < plainThreshold && ratio < plainThreshold) { out.violations.push(record(sample.color, sample.bg, ratio, plainThreshold)); continue }
+    if (sample.reason || ratio >= threshold) continue
     const [fg, bg] = [hex(sample.fg), hex(sample.ground)]
     const settled = isSettledMutedText({ ruleId: 'color-contrast', fg, bg }) ? '淺色的淡灰字'
       : sample.green && ratio < contrastRatio([255, 255, 255], sample.green) ? null : sample.settled
+    const row = known.find((entry) => entry.fg === fg && entry.bg === bg && (!entry.stories || entry.stories.includes(story)))
     if (settled) count(out.settled, settled)
-    else out.insufficient.push(record(fg, bg, ratio))
+    else if (row) count(out.known, `${fg} / ${bg}`)
+    else out.insufficient.push(record(fg, bg, ratio, threshold))
   }
   return out
 }
@@ -155,6 +164,7 @@ export function describeTextContrast(scenarios, { limit = 30 } = {}) {
   const merge = (pick) => { const out = {}; for (const { contrast } of scenarios) for (const [key, nodes] of Object.entries(pick(contrast))) out[key] = (out[key] || 0) + nodes; return Object.entries(out).sort((a, b) => b[1] - a[1]).map(([key, nodes]) => `${key} ${nodes}`).join('、') }
   const lines = [`文字對比:看到 ${sum((c) => c.sampled)} 個字,量了 ${sum((c) => c.measured)} 個、沒量 ${sum((c) => c.sampled - c.measured)} 個${merge((c) => c.unmeasured) && `(${merge((c) => c.unmeasured)})`}`]
   if (merge((c) => c.settled)) lines.push(`  不足、規格已定案維持的:${merge((c) => c.settled)}(color.spec.md)`)
+  if (merge((c) => c.known)) lines.push(`  不足、已登記的(scripts/data/visual-contrast-known.json,理由在清單裡):${merge((c) => c.known)}`)
   const pairs = new Map()
   for (const { name, contrast } of scenarios) for (const item of contrast.insufficient) {
     const key = `${item.fg} / ${item.bg}`

@@ -2036,7 +2036,7 @@
   {"ref":"packages/design-system/ds-canonical/skills/visual-audit/references/audit-architecture.md#當前覆蓋 vs Gap","sha":"56511ec9a66b","rest":true,"reason":"「| **Focus-visible**(ring / outline) | ✗ 不抓 |」等列已過時(已有這些場景),改成去場景清單查。沒有場景時在報告裡寫缺哪個,由接手修的人補,跟只讀不改一致。滑過那一格被引用的句子一字未改,後面補一句選哪一種。story-rules.md 第一次寫完整路徑,後面兩處只寫檔名:「(`story-rules.md`「示範時的焦點」)」。改成報告怎麼寫:「報告寫明這個狀態沒有驗到,不拿第一層的綠燈當依據」;原句「補上之前不算驗過」會把整份報告都擋下。test-visual-audit-interaction.mjs 測的是互動判定,不讀報告。"},
   {"ref":"packages/design-system/ds-canonical/skills/visual-audit/references/audit-architecture.md#Layer A interactive state coverage canonical","sha":"7374640152ae","reason":"「2026-09-25 起取代固定睡;M32 第四問」這類經過拿掉,只留:預設拍靜止畫面,操作後的狀態要場景有寫才拍得到。"},
   {"ref":"packages/design-system/ds-canonical/skills/visual-audit/references/audit-architecture.md#指令與輸出","sha":"5924bf74f02d","reason":"「# 全跑(建議 release / 大改)」配的指令其實只跑改到的元件,註解改對;補上 PR 已經跑過就讀結果。"},
-  {"ref":"packages/design-system/ds-canonical/skills/visual-audit/references/audit-architecture.md#兩層各做什麼","sha":"38822e3860d2","reason":"「Mechanical 能抓的事(對比度、等高、padding 數字)讓 script 做」等理由由表格表達。看得出又寫得成數字的仍回填成斷言,並寫明是誰補:「由接手修的人補成第一層的斷言」。"},
+  {"ref":"packages/design-system/ds-canonical/skills/visual-audit/references/audit-architecture.md#兩層各做什麼","sha":"dedc67be5301","reason":"「掃文字與圖示的對比」改成「掃文字的對比(圖示不掃;印出量了幾個、沒量幾個)」:只把那支腳本實際量的範圍講對,仍是說明兩層分工的文字,沒有可以判對錯的條件"},
   {"ref":"packages/design-system/ds-canonical/skills/visual-audit/SKILL.md#Phase 1 — 逐項量(13 項)","sha":"f42e56d4761b","reason":"拿掉 13 列摘要表,跟清單重複。「**不推測 code**」等提醒併成三點。結果從三種變五種,多了規格缺口與「這個畫面上沒有要量的東西」;PASS、FAIL、無法判定的判法不變。"},
   {"ref":"packages/design-system/ds-canonical/skills/visual-audit/SKILL.md#Evidence preflight(硬規則)","sha":"52154ad86ef8","reason":"四件事都在。「不能用 blanket user checkpoint 取代」改成拿不到圖時怎麼記:寫無法判定與缺哪張圖,結論不寫通過。規格沒寫的值寫明誰補:「由接手修的人補進該寫它的那份規格」;原文「交 canonical owner」沒說是誰。使用端缺的是 DS 規格時回報 DS repo。「這一項記「規格缺口」」補回要附的東西:「附上至少一家世界級系統怎麼做(寫出來源;只當參考,不取代規格)」。查了哪一家、寫得對不對要讀內容,機器看不出來。拿不到圖分兩種:「沒有瀏覽器這種工程問題自己解決」,只有本人能做的事才交出去;規格缺口補「附上至少一家世界級系統怎麼做」。哪一種要讀當下狀況。"},
   {"ref":"packages/design-system/ds-canonical/skills/visual-audit/SKILL.md#要不要跑","sha":"5e77982d33c5","reason":"承接「When to invoke」與三級稽核。兩列都符合時用哪一列寫清楚:「已經上線的畫面只改字或小修 → 用第三列」,新畫面或版面有改才看誰會看到。「內部 UI」可縮窄第二層的規則從 product-ui-audit Phase 5 搬來,只留這一份。"},
@@ -5015,6 +5015,14 @@
   "scripts/data/benchmark-citation-baseline.json#files": {
    "kind": "shrink-only",
    "why": "世界級對照段缺逐家一手來源的既有段數(benchmark-citation-invariant 棘輪,只准往下)",
+   "reader": {
+    "path": "scripts/lib/defense-health.mjs",
+    "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
+   }
+  },
+  "scripts/data/visual-contrast-known.json#rows": {
+   "kind": "shrink-only",
+   "why": "文字對比不足、看過而照規格維持的字色 / 底色(visual-audit.mjs 讀);規格改色或改底才清得掉",
    "reader": {
     "path": "scripts/lib/defense-health.mjs",
     "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
