@@ -1,11 +1,14 @@
 import * as React from 'react'
 import * as ScrollAreaPrimitive from '@radix-ui/react-scroll-area'
 import { cn } from '@/lib/utils'
+import { useCornerNotch } from '@/design-system/lib/corner-notch'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { ScrollAreaCorner, ScrollAreaScrollbar, ScrollAreaScrollbarsProvider, useScrollAreaScrollbars } from './scroll-area-scrollbar'
 
 /**
- * ScrollArea — 自訂樣式的捲動區(Radix ScrollArea primitive 包裝)
+ * ScrollArea — 自訂樣式的捲動區
  *
- * 實作 = Radix ScrollArea primitive 的包裝。
+ * 實作 = Radix ScrollArea primitive 的 Root 與 Viewport,加上自己的捲軸(`scroll-area-scrollbar.tsx`;為什麼不用 Radix 的寫在它的檔頭)。
  *
  * ── 為什麼需要 ScrollArea ──
  * Native scrollbar 跨 OS 不一致:
@@ -15,8 +18,8 @@ import { cn } from '@/lib/utils'
  * 結果:同一個 DataTable / Sheet / Dialog 內容在 macOS 看起來對齊,在 Windows
  * 右側被吃 17px 跑版(「Left pinned + Row Actions」那張圖的問題)。
  *
- * ScrollArea 用 Radix 包裝自建 overlay 捲軸 → **跨 OS 一致不吃寬度**,
- * 指標在捲動區上時浮現(含滾輪捲動;只用鍵盤捲動時不浮現 —— Radix type="hover" 只聽 pointerenter / pointerleave)。
+ * ScrollArea 自建 overlay 捲軸 → **跨 OS 一致不吃寬度**,
+ * 指標在捲動區上時浮現(含滾輪捲動;只用鍵盤捲動時不浮現 —— type="hover" 只聽 pointerenter / pointerleave)。
  *
  * ── 何時用 ──
  * - 寬內容橫向捲動(寬表格類 demo / 程式碼區塊;例外:DataTable 表身走 native
@@ -58,20 +61,27 @@ const ScrollArea = React.forwardRef<
     /** 同 `aria-label`,名稱由畫面上的標題提供時用。 */
     'aria-labelledby'?: string
   }
->(({ className, children, fillX, fillY, viewportTabIndex, role, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, ...props }, ref) => {
+>(({ className, children, fillX, fillY, viewportTabIndex, role, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, type = 'hover', scrollHideDelay = 600, style, ...props }, ref) => {
+  const scrollbars = useScrollAreaScrollbars(type, scrollHideDelay)
+  const rootRef = useComposedRefs<HTMLDivElement>(scrollbars.setRoot, ref)
   // 捲動區的名稱(BL-781):掛在根層 = 名稱掛在不聚焦的 div 上,鍵盤停到 Viewport 時念不到;沒有 role 的 div 又不准有名稱(ARIA generic)
   const ownRole = role !== undefined && role !== 'region'
   const named = !ownRole && !!(ariaLabel || ariaLabelledby)
+  const { viewport } = scrollbars.context
+  useRoundedRoot(viewport)
+  useCornerNotch(viewport)
   // 不傳 viewportTabIndex、或有名稱時才量(量的是 viewport 本身捲不捲得動);其餘照傳的值,不掛觀察器
-  const [viewport, setViewport] = React.useState<HTMLDivElement | null>(null)
   const overflows = useViewportOverflows(viewportTabIndex === undefined || named ? viewport : null)
   const tabIndex = viewportTabIndex === undefined ? (overflows ? 0 : undefined) : (viewportTabIndex ?? undefined)
   const names = { 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby }
   return (
+  <ScrollAreaScrollbarsProvider value={scrollbars.context}>
   <ScrollAreaPrimitive.Root
-    ref={ref}
+    ref={rootRef}
+    data-corner-frame=""
     className={cn(
-      'relative flex flex-col overflow-hidden',
+      // 自己有圓角時(`data-rounded`)不裁(BL-907):捲動內容自己切角,開始捲才不用等主執行緒(styles/base.css「圓角外框裡的捲動內容自己切角」)
+      'relative flex flex-col overflow-hidden corner-notch:data-[rounded]:overflow-visible corner-notch:data-[rounded]:min-h-0 corner-notch:data-[rounded]:min-w-0',
       // 焦點框圖層(2026-12-16,BL-510;focus-canonical.md「框怎麼畫」捲動區列):Viewport 聚焦時,在 Root 上與 Viewport 同形同大、
       // 疊在捲動內容上面的 ::after 再畫一次 `focus-ring-inset`。框只畫在 Viewport 自己身上時,貼邊的內容(有定位的格、溢出的字、
       // 被瀏覽器提成獨立圖層的捲動內容)都畫在它上面,框缺一段;這一層 z 1(與捲軸同層,同值時後畫的在上)
@@ -81,10 +91,11 @@ const ScrollArea = React.forwardRef<
       // Root 自己也不加(2026-12-17):捲軸是 Root 的子代,consumer 給它的 z 值要能跟 Root 外面的鄰居比 —— 側欄直捲軸 `z-[2]`
       // 疊在右緣調寬把手 `z-[1]` 上面、重疊那段由捲軸收(elevation.spec.md「疊放順序」第 1 列;閘 sidebar-handle-scrollbar-hit-invariant.mjs H1)。
       // Root 一圈住,捲軸的 z 值出不去,那一段就變成把手收(加了 isolate 的那一版 H1 實測 x235–239 打到把手)。
-      'after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-[inherit]',
+      'after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-[inherit] [--corner-ring:initial] [--corner-bar-x:initial] [--corner-bar-y:initial] corner-notch:after:rounded-[var(--corner-ring,inherit)]',
       'has-[>[data-radix-scroll-area-viewport]:focus-visible]:after:focus-ring-inset',
       className,
     )}
+    style={{ ...scrollbars.rootStyle, ...style }}
     {...(ownRole ? { role, ...names } : undefined)}
     {...props}
   >
@@ -98,11 +109,13 @@ const ScrollArea = React.forwardRef<
         tabIndex=0 才能 keyboard focus(Safari 不自動把 scroll container 標 focusable);放得下時不是捲動區
         (ACT 0ssw9k 只適用 scroll distance > 0 的元素),不多一個 Tab 停點。focus-visible:outline 用 DS focus ring。 */}
     <ScrollAreaPrimitive.Viewport
-      ref={setViewport}
+      ref={scrollbars.setViewport}
+      style={scrollbars.viewportStyle}
       tabIndex={tabIndex}
       {...(named && overflows ? { role: 'region', ...names } : undefined)}
       className={cn(
-        'flex-1 min-h-0 w-full rounded-[inherit] focus-visible:focus-ring-inset',
+        // @focus-suppress A — 焦點框畫在 Root 的 ::after(同形同大、疊在內容上面),這裡不再畫一份:外框不裁之後,直角的框會從圓角露出來
+        'flex-1 min-h-0 w-full rounded-[inherit] corner-notch:rounded-none outline-none',
         fillX && '[&>div]:!block [&>div]:!w-full [&>div]:!min-w-0',
         // fillY:包層改單格 grid + 至少撐滿可視高 —— grid 在只有 min-height 時仍把 auto 列撐到那個高(CSS Grid「Stretch auto Tracks」:
         // 「If the free space is indefinite, but the grid container has a definite min-width/height, use that size」,
@@ -114,8 +127,9 @@ const ScrollArea = React.forwardRef<
       {children}
     </ScrollAreaPrimitive.Viewport>
     <ScrollBar />
-    <ScrollAreaPrimitive.Corner />
+    <ScrollAreaCorner />
   </ScrollAreaPrimitive.Root>
+  </ScrollAreaScrollbarsProvider>
   )
 })
 ScrollArea.displayName = 'ScrollArea'
@@ -150,12 +164,25 @@ function useViewportOverflows(viewport: HTMLElement | null) {
   return overflows
 }
 
+/** Root 自己有沒有圓角(使用端用 className 給的)。跟切角一樣等 ResizeObserver 的回呼再讀,不在掛載當下同步讀;class 換了也重看。 */
+function useRoundedRoot(viewport: HTMLElement | null) {
+  React.useLayoutEffect(() => {
+    const root = viewport?.parentElement
+    if (!root || typeof ResizeObserver === 'undefined') return
+    const sync = () => root.toggleAttribute('data-rounded', getComputedStyle(root).borderRadius !== '0px')
+    const size = new ResizeObserver(sync), look = new MutationObserver(sync)
+    size.observe(root)
+    look.observe(root, { attributeFilter: ['class', 'style'] })
+    return () => { size.disconnect(); look.disconnect() }
+  }, [viewport])
+}
+
 const ScrollBar = React.forwardRef<
   React.ElementRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>,
   // asChild Omit(BL-705):子固定是滑塊,傳了合併到的是滑塊、軌道整個不見
   Omit<React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>, 'asChild'>
 >(({ className, orientation = 'vertical', ...props }, ref) => (
-  <ScrollAreaPrimitive.ScrollAreaScrollbar
+  <ScrollAreaScrollbar
     ref={ref}
     orientation={orientation}
     className={cn(
@@ -166,24 +193,20 @@ const ScrollBar = React.forwardRef<
       // 自己一層(BL-907):捲軸接指標,跟旁邊看不見的滿版框併成同一層時,瀏覽器判不出要捲誰,每次開始捲都要等主執行緒。
       // 用 opacity 不用 transform:分數倍率時線才不會落到別的裝置像素(focus-canonical.md「看不見的框圖層」)
       'z-[1] flex touch-none select-none will-change-[opacity]',
-      orientation === 'vertical' && 'h-full w-2.5 border-l border-l-transparent p-[1px]',
-      orientation === 'horizontal' && 'h-2.5 flex-col border-t border-t-transparent p-[1px]',
+      orientation === 'vertical' && 'h-full w-2.5 border-l border-l-transparent p-[1px] [clip-path:inset(0_round_var(--corner-bar-y,0px))]',
+      orientation === 'horizontal' && 'h-2.5 flex-col border-t border-t-transparent p-[1px] [clip-path:inset(0_round_var(--corner-bar-x,0px))]',
       className,
     )}
     {...props}
-    asChild={false}
-  >
-    {/* Thumb 用 scrollbar-thumb / -hover semantic alias(2026-05-09 抽 SSOT;DataTable 是原生捲軸、
-         不吃這組,scroll-area.spec.md「視覺 token」Thumb bg 列)。Token 值仍 = `--border` / `--border-hover`(neutral-5/-6)— 世界級 SaaS
-         scrollbar thumb 要「很淡、幾乎看不見,hover 略深」。
-         前身直接 `bg-border` borrowing(2026-04 ship)→ semantic alias 收斂 SSOT(避免 thumb 視覺
-         未來演化時誤動 Field/Input/Checkbox border 視覺)。 */}
-    <ScrollAreaPrimitive.ScrollAreaThumb
-      className={cn('relative flex-1 rounded-full bg-[var(--scrollbar-thumb)] hover:bg-[var(--scrollbar-thumb-hover)]')}
-    />
-  </ScrollAreaPrimitive.ScrollAreaScrollbar>
+    // 滑塊用 scrollbar-thumb / -hover semantic alias(2026-05-09 抽 SSOT;DataTable 是原生捲軸、
+    // 不吃這組,scroll-area.spec.md「視覺 token」Thumb bg 列)。Token 值仍 = `--border` / `--border-hover`(neutral-5/-6)— 世界級 SaaS
+    // scrollbar thumb 要「很淡、幾乎看不見,hover 略深」。
+    // 前身直接 `bg-border` borrowing(2026-04 ship)→ semantic alias 收斂 SSOT(避免 thumb 視覺
+    // 未來演化時誤動 Field/Input/Checkbox border 視覺)。
+    thumbClassName="relative flex-1 rounded-full bg-[var(--scrollbar-thumb)] hover:bg-[var(--scrollbar-thumb-hover)]"
+  />
 ))
-ScrollBar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName
+ScrollBar.displayName = 'ScrollBar'
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs

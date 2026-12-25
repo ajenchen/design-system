@@ -221,7 +221,7 @@ const MUTANTS = [
     what: 'PopoverContent 外殼拿掉 flex 鏈(標題列跟著內容一起捲走 / 內文區不自己捲)',
     file: 'components/Popover/popover.tsx',
     expectRed: ['H-over-viewport'],
-    apply: (src) => replaceOnce(src, /"flex flex-col overflow-hidden min-h-0",/, '"",'),
+    apply: (src) => replaceOnce(src, /OVERLAY_FRAME_CLASS, "flex flex-col min-h-0",/, '"",'),
   },
 ]
 

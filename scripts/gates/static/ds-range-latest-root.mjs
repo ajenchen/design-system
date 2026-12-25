@@ -87,6 +87,7 @@ export const RANGE_LATEST_LANE = [
   { gate: 'bulk-action-bar-overflow-invariant.mjs', args: [], strict: true },
   { gate: 'data-table-panel-reset-clear-invariant.mjs', args: [], strict: true },
   { gate: 'escape-and-focus-contract-invariant.mjs', args: [], strict: true },
+  { gate: 'modal-scroll-lock-invariant.mjs', args: [], strict: true },
   { gate: 'form-validation-contract-invariant.mjs', args: [], strict: true },
   { gate: 'datepicker-range-active-underline-invariant.mjs', args: [], strict: CSS_ONLY },
   { gate: 'date-segment-format-invariant.mjs', args: [], strict: SERVER_RENDER },
@@ -104,6 +105,8 @@ export const RANGE_LATEST_LANE = [
   { gate: 'people-picker-sole-person-parity-invariant.mjs', args: ['--source'], strict: true },
   // 原始碼段(G)量 ScrollArea 裡的層蓋不蓋得過右側面板、捲軸在不在黏頂列上面:捲動區與捲軸的定位樣式是 Radix 給的(2026-12-25)
   { gate: 'layer-order-invariant.mjs', args: ['--source'], strict: true },
+  // Root 與 Viewport 還是 Radix 的,捲軸接在它們的 DOM 與 `dir` 上
+  { gate: 'scroll-area-scrollbar-invariant.mjs', args: [], strict: true },
 ]
 /** 用到 ds-source-harness、但不在 lane 裡的檔(理由必填) */
 export const NOT_IN_LANE = {

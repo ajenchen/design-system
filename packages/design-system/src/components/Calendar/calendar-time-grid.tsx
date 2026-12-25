@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils'
 import { isEscapeForControl } from '@/design-system/lib/overlay-escape'
 import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
+import { useScrollGround } from '@/design-system/components/ScrollArea/use-scroll-ground'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
@@ -154,6 +156,7 @@ export function TimeGridView({
   // ── 量欄寬(並排上限依欄寬算,calendar-views.spec.md「重疊與「+N」」)與字型(「+N」寬 = 內容寬)──
   const bodyRef = React.useRef<HTMLDivElement | null>(null)
   const scrollRef = React.useRef<HTMLDivElement | null>(null)
+  const scrollRootRef = useComposedRefs(scrollRef, useScrollGround())
   const [column, setColumn] = React.useState<{ inner: number; outer: number } | null>(null)
   const [font, setFont] = React.useState<string | null>(null)
   React.useLayoutEffect(() => {
@@ -392,8 +395,9 @@ export function TimeGridView({
   return (
     <div
       ref={gridRef}
-      className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider')}
+      className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider corner-notch:overflow-visible')}
       data-layout-region={framed ? 'bounded' : 'unbounded'}
+      data-corner-frame={framed ? '' : undefined}
       data-calendar-view={view}
       role="grid"
       aria-label={gridName}
@@ -401,6 +405,8 @@ export function TimeGridView({
       onKeyDown={handleKeyDown}
       onPointerDown={handlePointerDown}
     >
+      {/* 直角裁切:外框的圓角不裁內容(styles/base.css「圓角外框裡的捲動內容自己切角」),太窄太矮時由這一層擋住 */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {/* 星期列(D5):字樣同月 —— 不畫底色、字 text-fg-secondary(星期與日期都是;今天的實心底照舊 text-on-emphasis)、字重 500、
           不畫直線、底線保留【WEEKDAY-HEAD-PLAIN(定)】(calendar-views.spec.md「星期列」);每欄 =「星期 + 日期框」整組水平置中
           (同月格星期列置中 C10)。週檢視有開日檢視時日期框是按鈕(D19)。
@@ -533,7 +539,7 @@ export function TimeGridView({
 
       {/* 時間格:48 格半小時、格高 29 = 2 + 事件列 24 + 2 + 格線 1(一小時 58)【SLOT-29(定)】;整點實線、半點同色虛線(研究 Q6 乙)【AI 推導】;只有這一塊捲(D23);
           有方塊畫過 24:00 時底下多留那一段(pastMidnightPx)、24:00 線照畫【MIDNIGHT-EXTEND(定)】 */}
-      <ScrollArea ref={scrollRef} fillX viewportTabIndex={null} className="flex-1 min-h-0">
+      <ScrollArea ref={scrollRootRef} fillX viewportTabIndex={null} className="flex-1 min-h-0">
         <div
           ref={bodyRef}
           className="grid text-body"
@@ -681,6 +687,7 @@ export function TimeGridView({
           })}
         </div>
       </ScrollArea>
+      </div>
     </div>
   )
 }

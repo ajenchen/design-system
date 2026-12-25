@@ -93,6 +93,7 @@ import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { claimLanding, isFocusLost } from '@/design-system/lib/overlay-focus-return'
+import { useNativeWheelInModal } from '@/design-system/lib/modal-scroll-lock'
 import { isOwnPointerTarget, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 
 // 格的 click 略過落在格裡「另有自己動作」的零件上的點擊(2026-12-04 BL-214 同族:零件不擋冒泡 —— 擋了,頁面上別的非 modal 浮層「點外面關閉」會失效)。
@@ -4259,10 +4260,12 @@ function DataTableInner<TData extends RowData>(
   // 浮層宿主裡會接指標的只有列首把手,掛一次就涵蓋每一列
   const overlayHostBind = React.useCallback((el: HTMLDivElement | null) => { handleBind(el); setOverlayHost(el) }, [handleBind])
   // 對話框裡 Shift+滾輪橫捲(2026-12-23):對話框鎖住背景捲動的那一層(react-remove-scroll,在 document 上攔滾輪)只看 `deltaY`,Shift+滾輪被當成直向、
-  // 表格直向捲不動就整個擋掉。這裡自己橫捲。只在對話框裡掛 —— 那裡的滾輪本來就等主執行緒,不多花;頁面上的表格照舊由瀏覽器原生捲。
+  // 表格直向捲不動就整個擋掉。這裡自己橫捲。只在滾輪會先被攔的對話框裡掛(哪幾種見 lib/modal-scroll-lock.tsx)—— 那裡本來就等主執行緒,
+  // 不多花;一般對話框與頁面上的表格由瀏覽器原生捲,掛了反而每次開始捲都要等它。
+  const nativeWheel = useNativeWheelInModal()
   React.useEffect(() => {
     const root = tableRef.current
-    if (!root?.closest('[role="dialog"], [role="alertdialog"]')) return
+    if (nativeWheel || !root?.closest('[role="dialog"], [role="alertdialog"]')) return
     const onWheel = (e: WheelEvent) => {
       const cb = centerBodyRef.current
       if (!cb || !e.shiftKey || e.ctrlKey || e.deltaX !== 0 || e.defaultPrevented) return
@@ -4272,7 +4275,7 @@ function DataTableInner<TData extends RowData>(
     }
     root.addEventListener('wheel', onWheel, { passive: false })
     return () => root.removeEventListener('wheel', onWheel)
-  }, [])
+  }, [nativeWheel])
   /**
    * 滑鼠停在釘選欄(左 / 右面板)上時在捲動盒標 `data-pinned-pointer`:滾輪捲到頂或底不帶動外面的頁面,跟 beta.167 一樣(規則與理由在 data-table.css)。
    * - 只認滑鼠 —— 手指每滑一次都重新決定要捲誰,沒有「被外面那層佔住」的問題,到底照舊輪到頁面。

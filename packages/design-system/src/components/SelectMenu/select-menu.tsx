@@ -574,9 +574,8 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
         // canonical(select-menu.spec.md「架構」的「視覺 vs 語意」)。minWidth = max(trigger-width, 240px sensible-min)
         // select dropdown 共識(2026-05-04 D1 verify SelectMenu spec implementation)。
         // maxWidth(2026-11-28 R93):視窗不夠寬時照浮層通則縮(overlay-geometry.ts OVERLAY_VIEWPORT_MAX_WIDTH);下限仍優先(CSS min-width 勝 max-width)
-        className={cn('p-0 w-auto rounded-lg border border-border bg-surface-raised overflow-hidden', className)}
+        className={cn('p-0 w-auto rounded-lg border border-border bg-surface-raised', className)}
         style={{
-          boxShadow: 'var(--elevation-200)',
           minWidth: minWidth != null
             ? `max(var(--radix-popover-trigger-width), 15rem, ${minWidth}px)`
             : 'max(var(--radix-popover-trigger-width), 15rem)',
@@ -607,6 +606,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
         }}
       >
         <Command
+          data-overlay-corners-clear="" // 上是搜尋列或清單、下是頁尾或清單;清單是 ScrollArea,貼到角會自己切(styles/base.css「浮層外框」)
           ref={commandRef}
           // 觸發欄位內輸入框的 aria-activedescendant(反白 id 由 Command 根讀,見 onActiveOptionChange prop)
           onActiveOptionChange={onActiveOptionChange}

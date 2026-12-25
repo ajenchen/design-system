@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { cn } from '@/lib/utils'; import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text' // 同一行:別處以行號引用本檔(見檔尾註)
+import { cn } from '@/lib/utils'; import { useComposedRefs } from '@/design-system/lib/compose-refs'; import { useBodyCorners, useOverlayCut } from '@/design-system/lib/corner-notch'; import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text' // 同一行:別處以行號引用本檔(見檔尾註)
 // W2 tabsSlot wrapper 契約 SSOT 在 header-canonical(跨家族 W-rule owner);SurfaceHeader 消費同一 const 不 hardcode。
 import { HEADER_TABS_SLOT_WRAPPER_CLASS, HeaderSizeRegion } from '@/design-system/patterns/header-canonical/chrome-header'; import { ButtonDivider } from '@/design-system/components/Button/button-group'; import { hasSlotContent } from '@/design-system/lib/slot-content'; import { named } from '@/design-system/lib/named-component' // 同一行(見檔尾註)
 
@@ -172,7 +172,7 @@ export const SurfaceHeader = /* @__PURE__ */ named('SurfaceHeader', /* @__PURE__
 export const SurfaceBody = /* @__PURE__ */ named('SurfaceBody', /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
+>(({ className, ...props }, ref) => { const [body, setBody] = React.useState<HTMLDivElement | null>(null); useBodyCorners(body); const bodyRef = useComposedRefs(setBody, ref); return (
   // 2026-05-04 viewport-aware scroll canonical:
   //   parent(PopoverContent / HoverCardContent / Dialog / Sheet)是 flex flex-col + max-h + overflow-hidden
   //   header / footer shrink-0;Body flex-1 min-h-0 overflow-y-auto → 視窗太小時 body 內 scroll
@@ -184,11 +184,11 @@ export const SurfaceBody = /* @__PURE__ */ named('SurfaceBody', /* @__PURE__ */ 
   //   外殼給了 --surface-inner-radius 就在捲動內容上面再畫一次框,捲到上下緣的有定位的內容蓋不掉它(「focus-ring-inset-over-scroll」,styles/base.css)。
   //   只有這一個 div,外面不多包:使用端寫的版面 class 要管得到 body 自己佔多大(隱藏、絕對定位、固定寬、跨欄、順序…)。
   <div
-    ref={ref}
+    ref={bodyRef}
     data-slot="surface-body"
     data-layout-body="hug"
     className={cn(
-      'flex-1 min-h-0 overflow-y-auto', // @native-overflow-ok: 浮層主體自己就是捲動層(overlay-surface.spec.md「SurfaceBody」恆套 overflow-y-auto)
+      'flex-1 min-h-0 overflow-y-auto will-change-scroll', // @native-overflow-ok: 浮層主體自己就是捲動層(overlay-surface.spec.md「SurfaceBody」恆套 overflow-y-auto)
       'focus-visible:focus-ring-inset-over-scroll',
       // 這一層已給兩側 loose → 裡面的 WidthContainer 不再加自己的一層(width-container.spec.md「版面規則」,BL-630;PopoverBody 等包 SurfaceBody 的一併生效)
       'px-[var(--layout-space-loose)] [--width-container-px:0px]',
@@ -196,7 +196,7 @@ export const SurfaceBody = /* @__PURE__ */ named('SurfaceBody', /* @__PURE__ */ 
     )}
     {...props}
   />
-)))
+)}))
 
 export const SurfaceFooter = /* @__PURE__ */ named('SurfaceFooter', /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
@@ -311,3 +311,17 @@ function surfaceHeaderRow(children: React.ReactNode, actions: React.ReactNode, d
  * 消費的 SSOT:`--field-height-sm`(tokens/uiSize/uiSize.css)、`--field-bleed`(同檔衍生值段)、`--layout-space-tight`(SurfaceHeader 上下內距)、SurfaceHeader。
  */
 export const EDITABLE_TITLE_HEADER_SLOT = '[--surface-chrome-slot-h:var(--field-height-sm)] [--surface-title-bleed:var(--field-bleed)]'
+
+/** 浮層外框的 class(取代 `overflow-hidden`):裁切怎麼做由裡面的 `OverlayFrameInner` 決定,兩個一起用;外框同時標 `data-corner-frame`(裡面的 ScrollArea 才量得到要切多圓)。 */
+export const OVERLAY_FRAME_CLASS = 'overlay-frame'
+
+/**
+ * 浮層外框的內層(Dialog / Popover / HoverCard / DropdownMenu 共用;Coachmark、DatePicker 等經 Popover)。唯一住處:裡面的捲動區開始捲要不要等主執行緒,由這裡決定。
+ * 上緣是標題列或捲動主體、下緣是頁尾或捲動主體,或直接子層標了 `data-overlay-corners-clear`(元件自己排的內容,角上是空的或是 ScrollArea)→ 外框不裁圓角、這一層直角裁切、ScrollArea 自己切角,不用等;
+ * 其餘照舊由外框裁圓角,這一層不佔版面。做法與理由 → styles/base.css「浮層外框」。
+ */
+export const OverlayFrameInner = ({ className, children }: { className?: string; children?: React.ReactNode }) => {
+  const [inner, setInner] = React.useState<HTMLDivElement | null>(null)
+  useOverlayCut(inner)
+  return <div ref={setInner} data-overlay-frame-inner="" className={cn('overlay-frame-inner', className)}>{children}</div>
+}

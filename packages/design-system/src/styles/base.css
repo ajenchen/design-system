@@ -46,6 +46,11 @@
   :root {
     --removed-body-scroll-bar-size: 0px;
   }
+  /* 一般 modal 開著、而整頁由 `html` 自己捲時,連它一起鎖(lib/modal-scroll-lock.tsx 掛標記;規則住 `components/Dialog/dialog.spec.md`「效能」)。
+     `!important`:使用端把 overflow 寫在 `html` 的行內樣式時也要鎖得住,同 react-remove-scroll-bar 鎖 body 的寫法 */
+  html[data-modal-scroll-lock] {
+    overflow: hidden !important;
+  }
 
   /* modal 開著時擋外部指標的是遮罩本身,不是整頁(2026-12-16,BL-481;規則 `tokens/elevation/elevation.spec.md`「疊放順序」
      「畫在遮罩上面的就能操作」,實作與世界級出處 `lib/overlay-modal-mask.ts`)。Radix modal 開著時把 body 設成 `pointer-events: none`
@@ -209,6 +214,8 @@
     @container style(--surface-inner-radius) {
       anchor-name: --focus-ring-scroller;
       anchor-scope: --focus-ring-scroller;
+      /* 上面那一圈畫了,自己就不畫:外框不照圓角裁時(下面「浮層外框」),自己這一圈的直角會露在圓角外 */
+      outline: none;
     }
     &::after {
       @container style(--surface-inner-radius) {
@@ -227,6 +234,52 @@
     }
     &:first-child:not([data-slot='surface-header'] ~ * > *)::after { --ring-clip-top: var(--surface-inner-radius, 0px); }
     &:last-child:not(:has(~ [data-slot='surface-footer']) > *)::after { --ring-clip-bottom: var(--surface-inner-radius, 0px); }
+  }
+}
+
+/* 浮層外框(2026-12-25,BL-907;overlay-surface.tsx「OverlayFrameInner」):下面「圓角外框裡的捲動內容自己切角」用在浮層上的寫法。
+   外框不裁圓角,內層做直角裁切(視窗很矮時頁尾仍不會畫到外框外),貼到角的捲動區自己切角。
+   什麼時候換:四個角上沒有別的東西會露出來 —— 內層的第一個是標題列或捲動主體、最後一個是頁尾或捲動主體(中間包一層 Tabs / form 也算;
+   捲動主體 = ScrollArea,或兩側有內距、或內距全 0 只有一個子元素的 SurfaceBody),
+   或直接子層標了 `data-overlay-corners-clear`(元件自己排的內容,角上是空的或是 ScrollArea)。
+   其餘(角上可能是圖片、有底色的東西)照舊由外框照圓角裁切,內層是 display: contents,版面跟沒有它一樣。
+   內容比外框還大、被內層裁掉一截時(`data-overlay-cut`,lib/corner-notch.ts 量)也改回由外框照圓角裁。
+   外框這兩條的權重是 0:使用端在 className 寫的 overflow-* 照樣蓋得過。
+   這時外框不照圓角裁,所以標題列與頁尾不可以有自己的底色、貼邊的滿版條,內文裡也不可以放 fixed 的整面遮罩,放了角上會露出來。
+   也不要給標題列與頁尾圓角 —— 對話框停在半個像素時,分隔線會變淡。
+   兩段的條件相同:`:has()` 裡不能再放 `:has()`,所以外框那一段從外面攤平寫一次。 */
+@utility overlay-frame {
+  :where(&) { overflow: hidden; }
+  @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
+    :where(&:not([data-overlay-cut]):is(
+      :has(> [data-overlay-frame-inner] > [data-overlay-corners-clear]),
+      :is(:has(> [data-overlay-frame-inner] > :is([data-slot='surface-header'], [data-corner-frame], [data-corner-own]):first-child), :has(> [data-overlay-frame-inner] > :first-child > :is([data-slot='surface-header'], [data-corner-frame], [data-corner-own]):first-child)):is(:has(> [data-overlay-frame-inner] > :is([data-slot='surface-footer'], [data-corner-frame], [data-corner-own]):last-child), :has(> [data-overlay-frame-inner] > :last-child > :is([data-slot='surface-footer'], [data-corner-frame], [data-corner-own]):last-child))
+    )) {
+      overflow: visible;
+    }
+  }
+}
+@utility overlay-frame-inner {
+  display: contents;
+  @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
+    &:is(
+      :has(> [data-overlay-corners-clear]),
+      :is(:has(> :is([data-slot='surface-header'], [data-corner-frame], [data-corner-own]):first-child), :has(> :first-child > :is([data-slot='surface-header'], [data-corner-frame], [data-corner-own]):first-child)):is(:has(> :is([data-slot='surface-footer'], [data-corner-frame], [data-corner-own]):last-child), :has(> :last-child > :is([data-slot='surface-footer'], [data-corner-frame], [data-corner-own]):last-child))
+    ) {
+      /* 外框上寫的排列與間距照樣管到子元素(inherit);自己撐滿外框,不跟著外框的對齊方式縮。
+         外框自己有定位的(Dialog)由元件把這一層也設成 relative:絕對定位的內容以前由外框裁,現在由這一層裁。 */
+      display: inherit;
+      flex: 1 1 auto;
+      flex-flow: inherit;
+      gap: inherit;
+      align-items: inherit;
+      align-content: inherit;
+      justify-content: inherit;
+      align-self: stretch;
+      min-width: 0;
+      min-height: 0;
+      overflow: clip;
+    }
   }
 }
 
@@ -278,6 +331,72 @@
 }
 @keyframes overlay-own-shadow {
   from, to { --overlay-shadow-own: var(--elevation-200); --overlay-shadow-apart: hidden; }
+}
+
+/* 圓角外框裡的捲動內容自己切角(2026-12-25,BL-907)
+   為什麼:捲動區的祖先(或自己)有「圓角 + 裁切」時,瀏覽器判不出這一格要捲誰,每次開始捲都要等主執行緒(頁面忙多久就等多久);
+   遮罩也一樣(Chromium 160 起)。所以外框只畫圓角、不裁,捲動區是直角,由捲動的內容切掉目前看得到的四個角。
+   怎麼跟著捲動走:內容自己的 view() 時間軸 —— 上、左緣捲出去多少,下、右緣還有多少沒捲到;只切角,看不到的內容不切,
+   主執行緒忙的時候新捲進來的列照樣畫得出來。貼到哪幾個角、多圓由 lib/corner-notch.ts 量好寫進 `--corner-*`,沒貼到 = 0 = 不切。
+   不支援的瀏覽器:外框照舊裁圓角(下面的 `corner-notch:` 變體不成立),畫面一樣,只是還會等。
+   用法:外框寫 `data-corner-frame` 與 `overflow-hidden corner-notch:overflow-visible`;捲動區用 ScrollArea。 */
+@custom-variant corner-notch {
+  @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
+    @slot;
+  }
+}
+@property --notch-top { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
+@property --notch-bottom { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
+@property --notch-left { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
+@property --notch-right { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
+@property --corner-tl { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --corner-tr { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --corner-br { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --corner-bl { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes notch-top { from { --notch-top: 0%; } to { --notch-top: 100%; } }
+@keyframes notch-bottom { from { --notch-bottom: 100%; } to { --notch-bottom: 0%; } }
+@keyframes notch-left { from { --notch-left: 0%; } to { --notch-left: 100%; } }
+@keyframes notch-right { from { --notch-right: 100%; } to { --notch-right: 0%; } }
+[data-corner-notch] {
+  @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
+    min-height: 100%;
+    animation: notch-top linear both, notch-bottom linear both, notch-left linear both, notch-right linear both;
+    animation-timeline: view(y), view(y), view(x), view(x);
+    animation-range: exit-crossing 0% exit-crossing 100%, entry-crossing 0% entry-crossing 100%, exit-crossing 0% exit-crossing 100%, entry-crossing 0% entry-crossing 100%;
+    /* 沿內容外面走一圈(留 100vmax:超出內容盒的陰影、焦點框不能被裁),走到看得到的上、下緣時拐進去切一個角再退回外圈。
+       角的外側多切 1px:捲動區停在半個像素時,瀏覽器會多露出一列裝置像素 */
+    --far: 100vmax;
+    clip-path: shape(from calc(-1 * var(--far)) calc(-1 * var(--far)), hline to calc(100% + var(--far)),
+      vline to calc(var(--notch-top) - 1px), hline to calc(100% - var(--notch-right) - var(--corner-tr)), vline by 1px, arc by var(--corner-tr) var(--corner-tr) of var(--corner-tr) cw, hline to calc(100% + var(--far)),
+      vline to calc(100% - var(--notch-bottom) - var(--corner-br)), hline to calc(100% - var(--notch-right)), arc by calc(-1 * var(--corner-br)) var(--corner-br) of var(--corner-br) cw, vline by 1px, hline to calc(100% + var(--far)), vline to calc(100% + var(--far)), hline to calc(-1 * var(--far)),
+      vline to calc(100% - var(--notch-bottom) + 1px), hline to calc(var(--notch-left) + var(--corner-bl)), vline by -1px, arc by calc(-1 * var(--corner-bl)) calc(-1 * var(--corner-bl)) of var(--corner-bl) cw, hline to calc(-1 * var(--far)),
+      vline to calc(var(--notch-top) + var(--corner-tl)), hline to var(--notch-left), arc by var(--corner-tl) calc(-1 * var(--corner-tl)) of var(--corner-tl) cw, vline by -1px, hline to calc(-1 * var(--far)), close);
+  }
+}
+
+/* 圓角外框的框線畫在最上面(2026-12-25,BL-907):低倍率螢幕上,頁面的捲動區墊了一張直角的實底(components/ScrollArea/use-scroll-ground.ts),
+   貼到角時會蓋掉框線的弧。這時本體的框線留寬不畫,由最上層、不接指標的一圈照原本的粗細與顏色畫;標記與那兩個值由同一支程式寫,其他倍率沒有。 */
+[data-corner-line] {
+  position: relative;
+  border-color: transparent !important; /* 要贏過同一個元素上的 border-* 顏色類名 */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--corner-line-w));
+    z-index: 1;
+    border: var(--corner-line);
+    border-radius: inherit;
+    pointer-events: none;
+    will-change: opacity;
+  }
+}
+
+/* 浮層裡的捲動區自己一層(2026-12-25,BL-907)
+   為什麼:1.5 倍以下的螢幕,瀏覽器不給透明底的捲動區自己一層,每捲一格都要主執行緒重畫,頁面忙多久就等多久。
+   浮層裡的字本來就不是次像素的,自己一層不會改到字。頁面上的捲動區相反(字會變灰階),改成墊同色的實底:
+   components/ScrollArea/use-scroll-ground.ts。1.5 倍以上本來就自己一層,這條沒有作用。 */
+:is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) [data-radix-scroll-area-viewport] {
+  will-change: scroll-position;
 }
 
 /* 焦點框(填色元素上的內描邊)—— 第三種幾何,只給**底色就是主色**的元素(DateGrid 的選中日 / 區間端點、SplitButton 主色樣式的兩半)。
