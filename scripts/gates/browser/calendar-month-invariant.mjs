@@ -4252,7 +4252,7 @@ function swallowPress(sel) {
 
 const MUTANTS = [
   { name: '星期列搬出格陣', block: 'layout', expect: ['H1'], dom: () => { const g = document.querySelector('[role="grid"]'); const row = g?.querySelector('[role="row"]'); if (g && row) g.parentElement.insertBefore(row, g) } },
-  { name: '週列高改 auto', block: 'layout', expect: ['W1'], css: '[role="grid"] [data-radix-scroll-area-viewport] > div > div { grid-template-rows: none !important; }' },
+  { name: '週列高改 auto', block: 'layout', expect: ['W1'], css: '[role="grid"] [data-scroll-content] > div { grid-template-rows: none !important; }' },
   { name: '最後一週留底線', block: 'layout', expect: ['W2'], css: '[role="gridcell"] { border-bottom-width: 1px !important; }' },
   { name: '格子內距 6(p-1.5)', block: 'layout', expect: ['D1'], css: '[role="gridcell"] { padding: 6px !important; }' },
   { name: '工具列改回內距撐高', block: 'layout', expect: ['T1-md', 'T1-lg'], css: '[role="grid"] { } [data-calendar-toolbar] { height: auto !important; padding-block: 12px !important; }' },
@@ -4691,7 +4691,7 @@ const MUTANTS = [
   { name: '格陣多一個 Tab 停靠點(另一格 tabindex 0)', block: 'views', expect: ['V8'], dom: () => document.querySelector('[data-calendar-slot="2026-07-12|0"]')?.setAttribute('tabindex', '0') },
   // 2026-11-29(R154-CAL):時間欄 8、方塊下縫、星期列置中、議程框跟著內容長 —— 每一格一個突變
   { name: '時間欄三塊改回左右 4(2026-11-29 前)', block: 'views', expect: ['V1', 'V9'],
-    css: '[role="grid"][data-calendar-view] [role="rowheader"], [role="grid"][data-calendar-view] > [role="row"]:first-child > :first-child { padding-inline: 4px !important; }' },
+    css: '[role="grid"][data-calendar-view] [role="rowheader"], [role="grid"][data-calendar-view] [role="row"]:has(> [role="columnheader"]) > :first-child { padding-inline: 4px !important; }' },
   // 2026-12-09(BL-356 同包):刻度字壓在整點線上【HOUR-LABEL-ON-LINE(定)】—— 改回改前的位置、0 時寫回字,各一個
   { name: '刻度字改回整點線下 4、24 高的框置中(2026-12-09 前)', block: 'views', expect: ['V14'],
     css: '[role="grid"][data-calendar-view] [data-radix-scroll-area-viewport] [role="rowheader"] > span[aria-hidden]:not(.invisible) { top: 4px !important; translate: none !important; }' },
@@ -4711,7 +4711,7 @@ const MUTANTS = [
   { name: '「+N」方塊下緣貼線(高多 1)', block: 'views', expect: ['V2b'],
     css: '[data-calendar-more-day][data-calendar-start] { box-sizing: content-box !important; padding-bottom: 1px !important; }' },
   { name: '週 / 日星期列改回靠左(2026-11-29 前)', block: 'views', expect: ['V10-week', 'V10-day'],
-    css: '[role="grid"][data-calendar-view] > [role="row"]:first-child > [role="columnheader"] { justify-content: flex-start !important; }' },
+    css: '[role="grid"][data-calendar-view] [role="row"] > [role="columnheader"] { justify-content: flex-start !important; }' },
   { name: '議程有框時框撐滿容器(2026-11-29 前)', block: 'views', expect: ['V11', 'V11-empty'], css: '[data-calendar-view="agenda"] { flex: 1 1 0% !important; }' },
   { name: '議程框放不下也不縮(框超出容器、框裡不捲)', block: 'views', expect: ['V11-overflow'], css: '[data-calendar-view="agenda"] { flex-shrink: 0 !important; }' },
   // 四種檢視 × 貼邊 / 不貼邊(viewShell 區塊,【FRAME-FLUSH(定)】)
