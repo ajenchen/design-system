@@ -26,7 +26,6 @@ AspectRatio 是**固定長寬比容器** primitive——確保內部 children(�
 - **圖片載入前保留比例**:src 尚未 ready 時先保留已知 media geometry，降低 cumulative layout shift
 - **Coachmark / Tour media 區**:onboarding 截圖 / illustration 統一 ratio
 - **Carousel item 圖像**:輪播各張圖保持一致高度
-- **Chart / 圖表 preview**:圖表要 16:9 以外的比例時可以包它,也可以直接給圖表 `className`,兩種都行(預設已自帶 16:9;寫法住 `../Chart/chart.spec.md`「定位」)
 
 ## 何時不用
 
@@ -34,6 +33,7 @@ AspectRatio 是**固定長寬比容器** primitive——確保內部 children(�
 |------|------|------|
 | content 高度需隨內容變 | 不包 AspectRatio | AspectRatio 鎖死,無法 hug content |
 | 圖片已固定 width + height 屬性 | 直接 `<img>` 即可 | AspectRatio 是給 responsive(width 100%)場景 |
+| 圖表要 16:9 以外的比例 | 直接給圖表 `className`,例 `aspect-[2/1]` | 圖表自帶 16:9,包起來仍照 16:9 畫,會超出或留空(`../Chart/chart.spec.md`「定位」) |
 | Flex/Grid 子元素高度由父層控 | 不包 | 父層已規定高度,包 AspectRatio 多餘。圖要跟旁邊那一欄一樣高時,圖脫離排版:外層 `relative`、圖 `absolute inset-0 w-full h-full object-cover`(只寫 `h-full` 圖會反過來把整列撐高)。窄到改成上下排時,那一格沒有別人給高度了 → 那時才用 AspectRatio 給比例【AI 推導】 |
 
 ## 近親元件分界
@@ -43,7 +43,7 @@ AspectRatio 是純結構 layout 元件:只建立比例 box,不擁有 media styli
 | vs | 差異 |
 |---|---|
 | **Card / 自訂 wrapper** | Card 一般 hug content;要保證 width:height 固定比才用 AspectRatio |
-| **Skeleton** | Skeleton 是載入中的佔位、有預設尺寸;AspectRatio 裝載入好的 image / chart |
+| **Skeleton** | Skeleton 是載入中的佔位、有預設尺寸;AspectRatio 裝載入好的圖片 |
 | **Empty(image slot)** | Empty 表達頁面狀態;AspectRatio 跟內容狀態無關 |
 
 ---
