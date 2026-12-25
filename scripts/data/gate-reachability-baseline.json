@@ -65,7 +65,7 @@
     "packages/design-system/src/components/DescriptionList/description-list.spec.md": 11,
     "packages/design-system/src/components/Dialog/dialog.spec.md": 2,
     "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md": 2,
-    "packages/design-system/src/components/Empty/empty.spec.md": 4,
+    "packages/design-system/src/components/Empty/empty.spec.md": 3,
     "packages/design-system/src/components/Field/field-controls.spec.md": 8,
     "packages/design-system/src/components/Field/field.spec.md": 2,
     "packages/design-system/src/components/Field/form-validation.spec.md": 2,
