@@ -377,7 +377,7 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 |---|---|---|
 | WordPress `TabPanel`(@wordpress/components 45.2.1 `src/tab-panel/index.tsx`,註解「Handle the currently selected tab becoming disabled.」那一段) | 換到第一個可用的 | **換到第一個可用的**,會通知產品 |
 | WordPress `Tabs`(同一個套件,較新) | 沒指定預設頁時,選第一個可用的 | 不換。27.6.0 的 `src/tabs/index.tsx` 有同一句註解那一段:會換,受控時不替產品選;45.2.1 已拿掉 |
-| React Stately 3.52.0 `useTabListState` | 沒指定預設頁時,選第一個可用的 | 不換 |
+| React Stately 3.52.0(Spectrum 的狀態套件,npm `react-stately`)`useTabListState` | 沒指定預設頁時,選第一個可用的 | 不換 |
 | Ariakit 0.4.19 `tab-store` | 沒指定預設頁時,選第一個可用的 | 不換 |
 | Radix Tabs(本元件的底) | 不處理 | 不換 |
 
