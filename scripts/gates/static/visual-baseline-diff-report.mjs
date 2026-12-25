@@ -202,16 +202,16 @@ function selftestCaptionOnly() {
     const fill = (x, y, w, h, value) => { for (let v = Math.max(0, y); v < Math.min(H, y + h); v++) for (let u = Math.max(0, x); u < Math.min(W, x + w); u++) { const i = (v * W + u) * 4; png.data[i] = png.data[i + 1] = png.data[i + 2] = value } }
     for (const box of drawn) fill(...box)
     const texts = said.map(({ x = 10, y = 5, w = 40, ink = 60 }) => { fill(x, y, w, 10, ink); return { doc: !byHand, lines: [[x, y, w, 10]] } })
-    const roots = blocks.map(({ x = 10, y = 30, w = 60, h = 20, shade = 200, dot = null, kind = 'field', floating = false, text = true }) => {
+    const roots = blocks.map(({ x = 10, y = 30, w = 60, h = 20, shade = 200, dot = null, kind = 'field', floating = false, text = true, drop = 0 }) => {
       fill(x, y, w, h, shade)
-      if (text) fill(x + 5, y + 5, 20, 6, 20)
+      if (text) fill(x + 5, y + 5 + drop, 20, 6, 20)
       if (dot !== null) fill(x + 2, y + 2, 1, 1, dot)
-      if (text) texts.push({ doc: false, lines: [[x + 5, y + 5, 20, 6]] })
+      if (text) texts.push({ doc: false, lines: [[x + 5, y + 5 + drop, 20, 6]] })
       return { x, y, w, h, tag: 'div', part: { s: kind, same: `${kind}+` }, ...(floating ? { floating: true } : {}) }
     })
     for (const [x, y, w] of own) { fill(x, y, w, 8, 120); texts.push({ doc: false, lines: [[x, y, w, 8]] }) }
     const outline = [['page', roots.length + 1, 'page+'], ...roots.map(({ part }) => [part.s, 1, part.same])]
-    return { png, measure: { roots: byHand ? [{ x: 0, y: 0, w: W, h: floor, tag: 'div', part: { s: 'page', same: 'page+' } }] : roots, outline, texts, census: { textbox: roots.length }, docText: byHand ? 0 : said.length } }
+    return { png, measure: { roots: byHand ? [{ x: 0, y: 0, w: W, h: floor, tag: 'div', part: { s: 'page', same: 'page+' } }] : roots, boxes: roots.map(({ x, y, w, h }) => ({ x, y, w, h })), outline, texts, census: { textbox: roots.length }, docText: byHand ? 0 : said.length } }
   }
   const old = page()
   const shorter = { said: [{ w: 25, ink: 69 }], blocks: [{ y: 22 }] }
@@ -246,11 +246,12 @@ function selftestCaptionOnly() {
   const ELSEWHERE = /說明字與範例以外的地方也變了/
   const refused = [
     ['元件裡一個像素不同(差 1/255)', old, page({ ...shorter, blocks: [{ y: 22, dot: 199 }] }), GONE],
+    ['沒有框線與底色的元件,裡面的字往下掉 4 像素(整塊往上錯開看就一樣)', page({ blocks: [{ shade: 255 }] }), page({ said: [{ ink: 69 }], blocks: [{ shade: 255, drop: 4 }] }), GONE],
     ['元件變高 1 像素', old, page({ ...shorter, blocks: [{ y: 22, h: 21 }] }), GONE],
     ['元件左右移 1 像素', old, page({ ...shorter, blocks: [{ y: 22, x: 11 }] }), GONE],
     ['這一版多一顆元件', old, page({ ...shorter, blocks: [{ y: 22 }, { y: 60 }] }), REARRANGED],
-    ['這一版多一顆元件,長得跟原本那塊的上半一樣', page({ blocks: [{ h: 30 }] }), page({ said: [{}, { y: 64 }], blocks: [{ h: 30 }, { y: 78, h: 14 }] }), REARRANGED],
-    ['這一版多一顆元件,長得跟左欄那塊的一部分一樣(緊接在前面的是右欄)', page({ blocks: [{ w: 40, h: 40, text: false }, { x: 60, w: 30, h: 10, shade: 180, text: false }] }), page({ said: [{}, { y: 74 }], blocks: [{ w: 40, h: 40, text: false }, { x: 60, w: 30, h: 10, shade: 180, text: false }, { y: 86, w: 40, h: 12, text: false }] }), REARRANGED],
+    ['這一版多一顆元件,長得跟原本那塊的上半一樣', page({ blocks: [{ h: 30 }] }), page({ said: [{}, { y: 64 }], blocks: [{ h: 30 }, { y: 78, h: 14 }] }), GONE],
+    ['這一版多一顆元件,長得跟左欄那塊的一部分一樣(緊接在前面的是右欄)', page({ blocks: [{ w: 40, h: 40, text: false }, { x: 60, w: 30, h: 10, shade: 180, text: false }] }), page({ said: [{}, { y: 74 }], blocks: [{ w: 40, h: 40, text: false }, { x: 60, w: 30, h: 10, shade: 180, text: false }, { y: 86, w: 40, h: 12, text: false }] }), GONE],
     ['兩塊元件上下對調,說明字一個字都沒動', page({ said: [{}, { y: 52 }], blocks: [{}, { y: 66, shade: 180 }] }), page({ said: [{}, { y: 52 }], blocks: [{ shade: 180 }, { y: 66 }] }), REARRANGED],
     ['大小不同的兩塊上下對調', page({ said: [{}, { y: 52 }], blocks: [{}, { y: 66, h: 30, shade: 180 }] }), page({ said: [{}, { y: 62 }], blocks: [{ h: 30, shade: 180 }, { y: 76 }] }), REARRANGED],
     ['左右兩欄一高一低,這一版反過來', page({ said: [{ w: 30 }, { x: 60, w: 30 }, { x: 60, y: 56, w: 30 }], blocks: [{ w: 30 }, { x: 60, y: 70, w: 30, shade: 180 }] }), page({ said: [{ w: 30 }, { x: 60, w: 30 }, { y: 56, w: 30 }], blocks: [{ x: 60, w: 30, shade: 180 }, { y: 70, w: 30 }] }), REARRANGED],

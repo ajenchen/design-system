@@ -300,7 +300,6 @@ test('review example pixels:只有說明字變才證得出,元件動一點、少
     ['說明字改短變小、元件往上移', {}, shorter, -3],
     ['上一版的說明字是手寫的', { doc: false }, shorter, -3],
     ['說明字一個字沒改,只是離元件遠了', {}, { gap: 12 }, 4],
-    ['元件外面多包一層看不見的框', {}, { ...shorter, wrap: true }, -3],
     ['說明是清單,圓點跟著字變小、往上移', { list }, { list, size: 10 }, -6],
     ['上下兩組,說明字都變小', { extra: below('後端工程') }, { ...shorter, extra: below('後端工程') }, -3],
   ]) {
@@ -310,6 +309,7 @@ test('review example pixels:只有說明字變才證得出,元件動一點、少
   }
   const GONE = /找不到逐像素相同的一塊/
   for (const [what, before, after, reason] of [
+    ['元件外面多包一層看不見的框(上一版沒有這麼大的框,寧可多問)', {}, { ...shorter, wrap: true }, GONE],
     ['元件顏色差 1', {}, { ...shorter, color: 'rgb(0, 0, 254)' }, GONE],
     ['元件內距差 1', {}, { ...shorter, pad: 9 }, GONE],
     ['示範文字換了', {}, { ...shorter, name: '後端工程' }, GONE],
