@@ -191,11 +191,11 @@ const ctrlWheel = async (page) => {
 }
 /**
  * 在頁面裡對圖中央連捏(合成事件;跟畫面更新的先後要排死,從外面送、或放慢 CPU 去撞都不一定撞得到)。
- * afterPaint:下一下落在「新的百分比剛畫上工具列、React 的 effect 還沒跑」那一刻 = 頁面忙時的捏合;不給就全部擠在同一格。
+ * afterPaint:下一下落在「新的百分比剛畫上工具列、React 的 effect 還沒跑」那一刻 = 頁面忙時的捏合;不給就全部擠在同一格。thenKey:捏完同一刻按這個鍵。
  * 回傳捏完的狀態;left = 工具列不再更新、沒捏完的下數。
  */
-async function pinchInPage(page, deltas, { afterPaint = false } = {}) {
-  const left = await page.evaluate(async ({ deltas, afterPaint }) => {
+async function pinchInPage(page, deltas, { afterPaint = false, thenKey } = {}) {
+  const left = await page.evaluate(async ({ deltas, afterPaint, thenKey }) => {
     const pane = document.querySelector('.react-transform-wrapper'), r = pane.getBoundingClientRect()
     const at = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }
     const pinch = () => pane.querySelector('img').dispatchEvent(new WheelEvent('wheel', { ...at, deltaY: deltas.shift(), ctrlKey: true, bubbles: true, cancelable: true }))
@@ -206,8 +206,9 @@ async function pinchInPage(page, deltas, { afterPaint = false } = {}) {
       setTimeout(() => { watch.disconnect(); done() }, 3000)
       pinch()
     })
+    if (thenKey) (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: thenKey, bubbles: true, cancelable: true }))
     return deltas.length
-  }, { deltas, afterPaint })
+  }, { deltas, afterPaint, thenKey })
   return { ...await viewerReady(page), left }
 }
 /** 送一個合成按鍵到目前焦點,回傳有沒有被接手(真的 Ctrl+F / Alt+← 會動到瀏覽器本身,不能真按) */
@@ -454,6 +455,11 @@ const MEDIA_ROWS = [
     if (mid <= a.zoom / 100) throw new InstrumentError('按 + 之後置中動畫沒有開始')
     const after = await pinchInPage(page, [-6.9])
     return [after.zoom > a.zoom && after.scale === after.zoom, `${a.zoom}% → ${after.zoom}%(實際 ${after.scale}%)`]
+  } },
+  { id: 'viewer-key-after-pinch', group: 'wheel', show: 'viewer', what: '捏完馬上按 0:停在 100%、回到中央(套件停下後的對齊不蓋掉置中)', run: async ({ page }) => {
+    const a = await viewerReady(page)
+    const after = await pinchInPage(page, [-6.9], { thenKey: '0' })
+    return [after.zoom === 100 && after.scale === 100 && Math.abs(after.offX) <= 2, `${a.zoom}% → ${after.zoom}%(實際 ${after.scale}%),中心偏 ${after.offX}px`]
   } },
   { id: 'viewer-ctrl-wheel', group: 'wheel', show: 'viewer', what: '按著 Ctrl 滾滑鼠一格 ≤ 5%(細滾輪的小步、頁面沒收到 Ctrl 鍵時也是)', run: async ({ page }) => {
     const a = await viewerReady(page)
@@ -728,6 +734,8 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /nextZoom !== \(reported && reported !== handledGestureRef\.current \? reported\.zoom : zoom\)/, 'nextZoom !== zoom') },
   { id: 'viewer-deaf-while-centering', group: 'wheel', what: '置中動畫期間的滾動不回報', file: IMAGE, red: ['viewer-pinch-while-centering'],
     apply: (s) => replaceOnce(s, /(?<=centeringRef\.current = 0\n\s*)programmaticZoomRef\.current = false(?=\n\s*\})/, '') },
+  { id: 'viewer-wheel-end-beats-centering', group: 'wheel', what: '滾輪停下後套件自己的對齊蓋掉置中', file: IMAGE, red: ['viewer-key-after-pinch'],
+    apply: (s) => replaceOnce(s, /if \(lib\?\.wheelAnimationTimer\)/, 'if (false && lib?.wheelAnimationTimer)') },
   { id: 'viewer-held-ctrl-as-pinch', group: 'wheel', what: '不看鍵盤有沒有真的按著 Ctrl', file: IMAGE, red: ['viewer-ctrl-wheel'],
     apply: (s) => replaceOnce(s, / && !ctrlHeld/, '') },
   { id: 'viewer-notch-as-pinch', group: 'wheel', what: '一下的量再大也當捏合', file: IMAGE, red: ['viewer-ctrl-wheel'],

@@ -79,6 +79,12 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
   const centeringRef = React.useRef(0)
   const centerOn = React.useCallback((scale: number) => {
     window.clearTimeout(centeringRef.current)
+    // 滾輪停下 100ms 後,套件會自己對齊一次邊界;這時正在置中的話,它會蓋掉置中動畫,圖停在半路的倍率
+    const lib = apiRef.current?.instance
+    if (lib?.wheelAnimationTimer) {
+      clearTimeout(lib.wheelAnimationTimer)
+      lib.wheelAnimationTimer = null
+    }
     // 標記 programmatic — onTransform 期間不要被誤標 manual mode
     programmaticZoomRef.current = true
     apiRef.current?.centerView(scale, 200)
