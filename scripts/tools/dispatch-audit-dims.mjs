@@ -57,7 +57,7 @@ for (const line of lines) {
   }
 }
 
-// Extract heavy dim list(per SKILL.md「Heavy dim(`--deep` mode 各必獨立 sub-agent 跑,不可 batch)」note)
+// Extract heavy dim list(per SKILL.md「Heavy dim」那一段;怎麼派代理也照那一段)
 const heavyMatch = content.match(/Heavy dim[^:]*[:：][^0-9]*([\d\s\/]+)/)
 let heavyDims = []
 if (heavyMatch) {
@@ -142,7 +142,7 @@ if (!argv.includes('--check')) {
 if (argv.includes('--summary') || argv.includes('-s')) {
   console.log(`=== Audit Dim Dispatch Plan(SSOT-driven)===`)
   console.log(`Total dims: ${output.total}`)
-  console.log(`Heavy dims(独立 sub-agent): [${output.heavyDims.join(', ')}]`)
+  console.log(`Heavy dims(要讀大量檔案;怎麼派照 SKILL): [${output.heavyDims.join(', ')}]`)
   console.log(`Suggested 3 batches:`)
   for (const b of output.dispatchPlan.suggestedBatches) {
     console.log(`  Batch ${b.range}(${b.count} dims,Groups ${b.groupSpan},heavy: ${b.heavyDimsInBatch.join(',') || 'none'})`)

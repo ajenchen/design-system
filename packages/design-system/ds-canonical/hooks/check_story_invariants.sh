@@ -12,7 +12,7 @@
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/src/components/CircularProgress/circular-progress.spec.md#Do / Don't 「不要在本元件外包 `absolute inset-0 flex items-center justify-center`」
 # @implements packages/design-system/ds-canonical/skills/story-writing/SKILL.md#套用寫法 「命中 `antiPatterns` 一律攔下。」
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Hook `check_story_invariants.sh R8` write-time enforce(antiPattern 命中 = P0 BLOCKER,2026-06-02 升級;2026-12-20 BL-760 起 registry 只收 severity block,原本只出聲的 warn 兩條升擋),本 dim batch verify。」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Hook `check_story_invariants.sh R8` write-time enforce(antiPattern 命中 = P0 BLOCKER;registry 只收 severity block),本 dim batch verify。」
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「寫 stories / UI composition wrap 既有 primitive 前必先 grep + Read primitive 的「完整佈局」production canonical story」
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「**手刻 `<div px-loose border-b border-divider>` header 或 `<div rounded bg-surface shadow-elevation>` 殼 = drift**,必消費 primitive」
 # @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M23 「R8 **+ R9 hand_craft_overlay_header(零誤判 px-loose+border-divider 簽名,BLOCKER)**」
@@ -1178,7 +1178,7 @@ rule_handcraft_overlay_header() {
 
 # ─────────────────────────────────────────────────────────────────────────────
 # R10 — link_canonical(2026-06-22 codify per user;color.spec.md「Action — Primary」)
-# canonical 文字連結 = text-primary + hover:text-primary-hover(hover 換色,無底線);
+# canonical 文字連結 = text-primary + hover:text-primary-hover(hover 只換色,底線不增不減);
 # 禁 `text-primary hover:underline`(用底線取代換色)。真元件(Breadcrumb / LinkInput /
 # Button / RadioGroup)已遵循;本 rule 防 story LinkTo 導覽連結復發 drift(曾累積 232 處)。
 # P0 BLOCKER(2026-12-20 BL-760 由只提醒升級;hooks/README.md 第 5 條)。註解裡的字不算(lib/_comment_mask.sh 先遮再判)。
@@ -1215,7 +1215,7 @@ rule_link_canonical() {
       echo "[P0 BLOCKER] ${FILE_PATH}"
       printf '%s' "$out"
       echo "  偵測到 'text-primary hover:underline' = 用底線取代換色,偏離 canonical。"
-      echo "  canonical(color.spec.md「Action — Primary」)= text-primary + hover:text-primary-hover(換色,無底線)。"
+      echo "  canonical(color.spec.md「Action — Primary」)= text-primary + hover:text-primary-hover(滑過只換色,底線不增不減;平常有沒有底線看 button.spec.md「連結的三種樣子」)。"
       echo "  修:hover:underline → hover:text-primary-hover。真例外:該行或上一行寫 // @link-style-allow: <理由>"
     } >&2
     record_worst 2

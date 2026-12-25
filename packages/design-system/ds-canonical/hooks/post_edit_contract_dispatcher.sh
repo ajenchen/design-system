@@ -22,7 +22,7 @@
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#Trigger display SSOT canonical table 「**改 PeoplePicker 視覺前必查本表,動 trigger render / placeholder / overflowShape / tagWrapperClassName 前先 cite 對應 row。**」
 # @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「Audit 必驗 `rect.top / .left / .height` numeric pixel」
-# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M32 「Hook `post_edit_contract_dispatcher.sh`(lib `_pixel_quantified_audit.sh`)在編輯 `scripts/visual-audit*.mjs` 時擋」
+# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M32 「Hook `post_edit_contract_dispatcher.sh`(lib `_pixel_quantified_audit.sh`)在編輯 `scripts/gates/browser/visual-audit*.mjs` 時擋」
 # @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract 「**(b) Placeholder vocabulary**(3 props 對 3 UI state,**不可混用**)」
 # @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract 「rich display(avatar+name/icon+label)元件**必**提供 consumer renderer slot,**view/readonly/disabled/edit** 4 mode 共享同一 renderer(禁 edit-only)」
 
@@ -47,7 +47,7 @@ if ! printf '%s' "$INPUT" | jq -e '
 fi
 
 # 預篩(0.1.0-beta.167)= 4 支 helper 各自 scope-filter 的聯集:_peoplepicker_ssot_drift / _field_controls_contracts(.tsx)、
-# _pixel_quantified_audit(scripts/visual-audit*.mjs|.js)、_select_all_canonical(DS src 的 .ts/.tsx/.js/.jsx/.mjs)。
+# _pixel_quantified_audit(scripts/gates/browser/ 或 scripts/ 底下的 visual-audit*.mjs|.js)、_select_all_canonical(DS src 的 .ts/.tsx/.js/.jsx/.mjs)。
 # 其餘路徑 4 支本來都安靜退出,在這裡先退;CI 重播(governance-check)照同一行預篩,不為它們起子行程(同 chrome_header_dispatcher,BL-506)。
 FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path')
 # @replay-path-suffixes: .ts .tsx .js .jsx .mjs

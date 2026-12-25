@@ -151,7 +151,7 @@ Phase 0 只建表、不判決。只讀一份規格就判,一定漏掉跨規格�
 
 針對含 **decision tree + example 表 / real case 表 / category 分類** 的 spec
 (item-anatomy.spec.md 的 Predicate、button.spec.md 的 variant 選擇、field-controls.spec.md
-的 mode 選擇等),跑 4 題 coherence check。任一題失敗 → P0 violation(絕對不可忽略)。
+的 mode 選擇等),跑 4 題 coherence check。任一題失敗 → P0 violation。
 
 ```
 1. Example → decision tree 回跑驗證:
@@ -209,7 +209,7 @@ Ant Design / Carbon / Apple HIG / VS Code / Figma。對每個 example,至少查 
     - Surface:「bg flush 還是 inset」(bg-edge layer,是 variance)
     - Root invariant:「content 必在 bg 內有 padding」(content-vs-bg relationship,是 invariant)
     - 這兩 layer 的規則彼此 orthogonal:bg 邊可以 flush 也可以 inset,**content-inside-bg padding 跟 bg 邊位置無關**,但都必要
-  - **AI 必自己跑此 check,不該靠 user 提醒**:rule 寫「必 / 禁」的瞬間就要觸發 M12 self-check。user 提醒第 3 次還沒 trigger = meta-loop 完全 bypass,違反「自我升級機制」
+  - **寫完「必 / 禁」類規則就跑 M12 自測**,不等 user 提醒
 
 ---
 

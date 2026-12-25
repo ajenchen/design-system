@@ -338,7 +338,7 @@ FILE_PATH="$BLOCKED_PATH"
 REL_PATH=${FILE_PATH#*/my-project/}
 
 # 2026-05-15 upgrade per user verbatim:「上述的問題請你務必確實確保永遠他媽不要再給我犯了」
-# (memory/feedback_ship_then_revert_anti_pattern.md SSOT)
+# (governance/memory/feedback_ship_then_revert_anti_pattern.md SSOT)
 # Soft warn → P0 BLOCKER on packages/design-system/src/**/*.tsx production substantive without approval。
 # BLOCKER:stderr + exit 2 = halt PreToolUse(Edit/Write/MultiEdit)
 echo "🚨 BLOCKER: Pre-action gate(check_substantive_edit_approval_preflight,2026-05-15 P0 升級)" >&2
@@ -353,7 +353,7 @@ if [ "$APPROVAL_DOMAIN" = "engineering-remediation" ]; then
   exit 2
 fi
 echo "→ SSOT-affecting UI/UX edit without verbatim approval = ship-then-revert anti-pattern" >&2
-echo "  (memory/feedback_ship_then_revert_anti_pattern.md SSOT)" >&2
+echo "  (governance/memory/feedback_ship_then_revert_anti_pattern.md SSOT)" >&2
 echo "" >&2
 echo "修法:" >&2
 echo "  - 產品／UI／UX 真取捨:先取得 exact target + exact choice，再由可驗證 transcript 重送。" >&2

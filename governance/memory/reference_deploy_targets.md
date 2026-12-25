@@ -19,7 +19,7 @@ current runtime 是地端還是雲端,不得從 provider 專屬環境變數、�
 
 **依序試,第一個有結果的算數**:
 1. Netlify CLI 連過的:`.netlify/state.json` 的 siteSlug(`scripts/deploy-url.mjs`)。
-2. Netlify Dashboard 連的(有 `netlify.toml`、沒有 state.json):per-user override 永遠優先(`GOVERNANCE_DEPLOY_TARGETS_FILE` > `${XDG_CONFIG_HOME:-$HOME/.config}/qijenchen-governance/deploy-targets.json`,不進版控、每台機器各一份);沒設才猜 `<repo>.netlify.app` → `<owner>-<repo>.netlify.app`。`origin` 不是 github.com 就不猜。
+2. Netlify Dashboard 連的(有 `netlify.toml`、沒有 state.json):per-user override 永遠優先(`GOVERNANCE_DEPLOY_TARGETS_FILE` > `${XDG_CONFIG_HOME:-$HOME/.config}/qijenchen-governance/deploy-targets.json`,不進版控、每台機器各一份);沒設才猜 `<owner>-<package.json 的 name>.netlify.app` → `<owner>-<repo>.netlify.app` → `<repo>.netlify.app`。`origin` 不是 github.com 就不猜。
 3. GitHub Pages(workflow 有 deploy-pages / gh-pages):`<owner>.github.io/<repo>/`,只在推 main 時報。
 
 **怎麼讀結果**:

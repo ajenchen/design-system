@@ -3,9 +3,9 @@ name: visual-audit
 description: Pixel-level audit of a rendered screen — uneven padding, overlay position, gaps eaten by hover backgrounds, icon/text misalignment, covered content, zoom jumps, dark-mode contrast. Needs an image: the user's screenshot, or one it captures first. Invoke via /visual-audit when user says「視覺對齊不對」「排版有問題」「gap 好像錯了」「看起來歪了」or uploads a screenshot asking「這樣對嗎」,auto-invoked by `/component-quality-gate` Ship phase (D5) and `/design-system-audit` Phase 3.5. Not for keyboard/focus (/ux-audit) or code (/product-ui-audit).
 ---
 
-<!-- _generated: canonical provider skill projection; source: skills/visual-audit/SKILL.md; provider: codex; do not edit this adapter view. -->
+<!-- _generated: canonical provider skill projection; source: skills/visual-audit/SKILL.md; provider: claude; do not edit this adapter view. -->
 
-<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=2; assumptionFingerprint=sha256:c5b5780cf03810b7c2802a0afb5060f924c54a02fa1601c246b885ed35f226ce; evidence=packages/governance/canonical/providers.json#codex -->
+<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=claude; strategy=generated-binding-header; assumptionCount=2; assumptionFingerprint=sha256:c5b5780cf03810b7c2802a0afb5060f924c54a02fa1601c246b885ed35f226ce; evidence=packages/governance/canonical/providers.json#claude -->
 
 ## Provider binding contract
 
@@ -53,7 +53,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 1. 讀 `node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md`「建立 UI 前必讀」,再讀這個元件的 `{name}.spec.md`,記下它宣告的內距、間距、高度當對照值。
 2. 照「Evidence preflight(硬規則)」定目標、拿到圖。
-3. 13 項各開一個待辦,逐項記結果,不跳項。
+3. 13 項逐項記結果,不跳項。
 
 ### Phase 1 — 逐項量(13 項)
 

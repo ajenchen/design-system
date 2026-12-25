@@ -291,7 +291,10 @@ expect_block "P-6g. 正式入口形狀(content + old_string,沒有 new_string)�
 
 # ─────────────────────────────────────────────────────────────────────────────
 echo "--- X: M32 pixel-quantified(lib/_pixel_quantified_audit.sh)---"
-VA=scripts/visual-audit-fixture.mjs
+VA=scripts/gates/browser/visual-audit-fixture.mjs
+
+run_write scripts/visual-audit-fixture.mjs "const s = el.getAttribute('data-state');"
+expect_block "X-0. 舊位置(scripts/ 底下)照樣擋" "M32 pixel-quantified verify gap"
 
 run_write "$VA" "const s = el.getAttribute('data-state');
 const r = el.getBoundingClientRect();"

@@ -33,7 +33,7 @@
   "ruleCoveragePendingCount": 85,
   "ruleCoveragePending": {
     "packages/design-system/ds-canonical/rules/README.md": 1,
-    "packages/design-system/ds-canonical/skills/canonical-reviewer/SKILL.md": 4,
+    "packages/design-system/ds-canonical/skills/canonical-reviewer/SKILL.md": 3,
     "packages/design-system/ds-canonical/skills/codify-corrections/SKILL.md": 1,
     "packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md": 4,
     "packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md": 2,

@@ -17,4 +17,4 @@
 | **M25** | Hook `check_pattern_invariants.sh` C.1(原 check_overlay_panel_scroll_chain folded,2026-11-21 起 P0 擋)。 |
 | **M29** | Hook `check_ds_anchor_preflight.sh` P0 BLOCKER(exit 2,2026-07-07 升級;bypass `GOVERNANCE_BYPASS_DS_ANCHOR=1` 會寫稽核紀錄 `governance-bypass.jsonl`,功能狀態、不需遙測)。 |
 | **M30** | Hook `check_wrapper_primitive_schema_drift.sh` 機械強制(P0 BLOCKER):grep `export interface .*Option \{` cross components/,同名 ≥ 2 處且未 `extends` primitive → BLOCK。 |
-| **M32** | Hook `post_edit_contract_dispatcher.sh`(lib `_pixel_quantified_audit.sh`)在編輯 `scripts/visual-audit*.mjs` 時擋(scans `getAttribute(` without paired `getBoundingClientRect(`;檔首 `// @pixel-quantified-allow: <理由>` 豁免)。 |
+| **M32** | Hook `post_edit_contract_dispatcher.sh`(lib `_pixel_quantified_audit.sh`)在編輯 `scripts/gates/browser/visual-audit*.mjs` 時擋(scans `getAttribute(` without paired `getBoundingClientRect(`;檔首 `// @pixel-quantified-allow: <理由>` 豁免)。 |

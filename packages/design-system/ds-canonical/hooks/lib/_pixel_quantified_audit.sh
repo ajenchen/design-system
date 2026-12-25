@@ -5,7 +5,7 @@
 # 規則住處:packages/design-system/ds-canonical/rules/meta-patterns.md M32 主句 —— audit 必驗 `rect.top / .left / .height`
 #   這類數字像素位置,不可只驗 `getAttribute('data-state')` 之類的屬性存在(DOM 對 ≠ 畫面對)。
 # 判定(看寫入之後磁碟上的整支檔):
-#   檔案 = scripts/visual-audit*.mjs 或 scripts/visual-audit*.js(現役只有 scripts/gates/browser/visual-audit.mjs;
+#   檔案 = scripts/gates/browser/ 或 scripts/ 底下的 visual-audit*.mjs、visual-audit*.js(現役只有 scripts/gates/browser/visual-audit.mjs;
 #   舊的 visual-audit-<target>.mjs 家族 2026-05-30 a2360e99 整批退役),
 #   檔內有 `getAttribute(` / `.hasAttribute(`,卻一個 `getBoundingClientRect(` / `.offsetTop` / `.offsetHeight` /
 #   `.offsetLeft` / `.offsetWidth` 都沒有 → 擋(exit 2),列出還沒豁免的 getAttribute / hasAttribute 那幾行。
@@ -40,6 +40,7 @@ FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""') \
 case "$FILE_PATH" in /*) MATCH_PATH="$FILE_PATH" ;; *) MATCH_PATH="/$FILE_PATH" ;; esac
 
 case "$MATCH_PATH" in
+  */scripts/gates/browser/visual-audit*.mjs|*/scripts/gates/browser/visual-audit*.js) ;;
   */scripts/visual-audit*.mjs|*/scripts/visual-audit*.js) ;;
   *) exit 0 ;;
 esac

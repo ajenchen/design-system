@@ -18,9 +18,9 @@ description: Clean code 量化稽核 — `any`、沒人用的 export、檔案太
 | 1 | `any` 使用 | P0 | grep `: any` / `as any` / `<any>` / `any[]` / `Record<X, any>`;支援 `// any-allow: {rationale}` 逃生口(同行或上一行) |
 | 2 | File size(.tsx)| P0 > 800 / P1 > 500 | `wc -l`;budget 500 / transition cap 800(數字住 `scripts/gates/static/code-quality-audit.mjs` 的 `FILE_SIZE_BUDGET_TSX` / `FILE_SIZE_TRANSITION_CAP`;`check_file_size_budget.sh` 只管治理 md,是另一條政策)|
 | 3 | Long function | P1 > 80 行 | 從 `function` / `const` 宣告那一行,數到同縮排的 `}` |
-| 4 | Dead export | P1 | `export` 名稱在其他 src/ 檔無出現;exempt `*Props/Options/Config/Args/Context/Variants/Value` 型別 API 慣例 |
+| 4 | Dead export | P1 | `export` 名稱在其他 src/ 檔無出現;exempt `*Props/Options/Config/Args/Context/Variants/Value` 型別 API 慣例,與複合元件零件、狀態型別的字尾(DS repo 專用:完整清單在程式 `checkDeadExports`);免查的沒列出來不代表有人用 |
 | 5 | Circular dep | P0 | DFS import graph,找 cycle |
-| 6 | Magic number | P1 | 寫死的顏色、陰影、間距由 token 檢查判,這裡不重查 |
+| 6 | Magic number | P1 | 這裡不查。DS repo:寫死的色值與間距沒有程式判,由 `/design-system-audit` 第 9 維逐檔讀元件時一起判;使用端:由出貨的寫入檢查擋,`npm run governance:check` 會再判一次 |
 
 ## When to run
 
@@ -28,7 +28,7 @@ description: Clean code 量化稽核 — `any`、沒人用的 export、檔案太
   - DS repo 專用:看 `ci.yml` 的 `governance-control-plane` 工作,名稱以「Deterministic checks」開頭的那一步。綠燈時也會印 P1,但每一類只印前 10 條;要看完整的 P1,在本機縮小範圍跑一次。
   - 使用端:看 `Verify consumer`。它只判第 1 項與第 2 項的 P0(超過 800 行);第 3、4、5 項沒有機器判,照上表「如何判定」自己查。
 - **還沒推上去**:在本機跑。
-  - DS repo 專用:`node scripts/gates/static/code-quality-audit.mjs --scope=changed`;只看一支元件用 `--scope=component:<Name>`。加 `--check` 時有 P0 就結束碼 1。
+  - DS repo 專用:`node scripts/gates/static/code-quality-audit.mjs --scope=changed`(跟 `origin/main` 的共同起點之後改到的檔,含還沒 commit、還沒 `git add` 的;找不到起點會紅);只看一支元件用 `--scope=component:<Name>`。加 `--check` 時有 P0 就結束碼 1。範圍都不含範例檔,跟 CI 一樣。
   - 使用端:`npm run governance:check`,判的範圍同 `Verify consumer`。
 
 ## Workflow

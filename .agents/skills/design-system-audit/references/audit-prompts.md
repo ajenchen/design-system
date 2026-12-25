@@ -81,13 +81,13 @@ For each component in packages/design-system/src/components/ with a `defaultVari
 Report ONLY mismatches. Format:
 - `ComponentName: cva says X='A', spec.md:N says ★B, anatomy:M says C`
 
-End: `N components checked, M mismatches.` Under 400 words. Don't fix.
+End: `N components checked, M mismatches.` Report only this end line and every finding's file:line in full; do not paste raw command output. Don't fix.
 ```
 
 ## 2. SSOT dead link
 
 **Type**: Absolute
-**Canonical source**: `packages/design-system/ds-canonical/rules/spec-rules.md` SSOT anchors list; every pointer must resolve to an actual `##`/`###` heading OR actual filesystem path
+**Canonical source**: `packages/design-system/ds-canonical/references/spec-rules.md`「SSOT 結構規則」; every pointer must resolve to an actual `##`/`###` heading OR actual filesystem path
 **Rationale home**: N/A — dead link is never acceptable
 **另外兩種指標**:同一行裡反引號包住的檔名(`.ts` / `.tsx` / `.mjs`)緊接反引號包住的識別字 = 程式符號指標,那個符號必須真的定義在那支檔裡,只在註解提到不算(閘 `scripts/gates/static/code-pointer-liveness-invariant.mjs`)。規格提到的範例名稱必須在範例檔裡找得到,寫明是舊名或外部來源的不算(同一支閘)。治理文件提到的 hook 檔名必須真的存在於 canonical hook 樹,不在就要在同一行寫明已不存在 / 未實作,或直接改寫成現在的檔名(閘 `scripts/gates/static/check-dangling-infra-ref.mjs`)。兩支閘都是 DS repo 專用,消費端照下面 Part A 逐一查檔案在不在。
 
@@ -102,7 +102,7 @@ Part A — 裸檔路徑:只看設計系統自己的路徑(`packages/design-syste
 
 Part B — 規格自稱的位置:開頭段落寫「放 / 住 / 位於」某處,但檔案實際在別處(對照 packages/design-system/src/README.md)→ self-placement drift。
 
-End: `N files checked, K path-dead, L self-placement drift.` Under 400 words. Don't fix.
+End: `N files checked, K path-dead, L self-placement drift.` Report only this end line and every finding's file:line in full; do not paste raw command output. Don't fix.
 ```
 
 ## 4. Tailwind v4 / tailwind-merge grep
@@ -124,7 +124,7 @@ Check 2 — Unused Swatch / TokenCell helper after past edits:
 
 Report: `file:line — violation type — suggested fix`
 
-End: `N .tsx files checked, M violations.` Under 400 words. Don't fix.
+End: `N .tsx files checked, M violations.` Report only this end line and every finding's file:line in full; do not paste raw command output. Don't fix.
 ```
 
 ## 5. Token 消費紀律
@@ -152,7 +152,7 @@ Don't flag:
 
 Report: `file:line — hardcoded value — likely token replacement`
 
-End: `N component .tsx files checked, M violations.` Under 500 words. Don't fix.
+End: `N component .tsx files checked, M violations.` Report only this end line and every finding's file:line in full; do not paste raw command output. Don't fix.
 ```
 
 ---
@@ -183,7 +183,7 @@ Don't flag:
 - 跨規格整段重複:同一條規則在 ≥ 2 份規格都寫完整(超過 5 行雷同,不是指標)→ 選一份當正本,其餘改指標
 
 Report: `file:line — 違規句 — 替換方向`
-End: `N specs checked, V violations, top offenders: [list]` Under 500 words. Don't fix.
+End: `N specs checked, V violations, top offenders: [list]` Report only this end line and every finding's file:line in full; do not paste raw command output. Don't fix.
 ```
 
 ## 7. Spec Rule B 邊界案例
@@ -206,9 +206,9 @@ Scope defaults (do NOT flag if):
 - Pure wrappers (Separator/Skeleton/CircularProgress/ProgressBar) claiming "無互動狀態"
 - Dark mode handled by semantic token
 
-Report GENUINE gaps only: `ComponentName — missing: X / Y` + why not N/A
+Report every GENUINE gap: `ComponentName — missing: X / Y` + why not N/A. Also list every accepted exception as `deviation ✓` with the location of its rationale.
 
-End: `N specs checked, M genuine gaps, L scope-N/A accepted.` Under 500 words. Don't fix.
+End: `N specs checked, M genuine gaps, L scope-N/A accepted.` Report only this end line, every gap and every accepted exception in full; do not paste raw command output. Don't fix.
 ```
 
 ## 8. 7-維度 對標覆蓋
@@ -224,7 +224,7 @@ List which dimensions are missing that should be present (apply judgment — pur
 
 Report: `ComponentName — covered: [list] | missing: [list]`
 
-End: `N specs checked. Specs needing most attention: [top 5]`. Under 600 words. Don't fix.
+End: `N specs checked. Specs needing most attention: [top 5]`. Report only this end line and every finding's file:line in full; do not paste raw command output. Don't fix.
 ```
 
 ---
@@ -260,7 +260,7 @@ Exclude (shadcn completeness only):
 - Internal-only helpers (SelectionItem, anatomy-utils)
 - Simple function components that aren't the main export
 
-Report: `N components checked, M with holes.` Under 500 words. Don't fix.
+Report: `N components checked, M with holes.` Report only this end line and every finding's file:line in full; do not paste raw command output. Don't fix.
 ```
 
 ## 10. a11y 基本覆蓋
@@ -285,7 +285,7 @@ DON'T flag:
 
 Report: `file:line — missing: aria-label / role / keyboard`
 
-End: `N files checked, M a11y gaps, top offenders: [list]`. Under 500 words. Don't fix.
+End: `N files checked, M a11y gaps, top offenders: [list]`. Report only this end line and every finding's file:line in full; do not paste raw command output. Don't fix.
 ```
 
 ---
@@ -339,7 +339,7 @@ Repository hygiene(程式判完後的人工層):
 
 Report: `path — violation — suggested correction`
 
-End: `N files checked, M violations across C categories.` Under 600 words. Don't fix.
+End: `N files checked, M violations across C categories.` Report only this end line and every finding's file:line in full; do not paste raw command output. Don't fix.
 ```
 
 ## 15. Cross-doc 一致性(canonical governance + spec.md + tsx docblock 互相對得上)
@@ -389,10 +389,7 @@ Report: `file:line — issue — affected files — suggestion`
 ```
 Your job: find cross-component prop value collisions that create cognitive dissonance (`packages/design-system/ds-canonical/references/naming-conventions.md` test #3).
 
-Grep approach:
-1. Extract all cva variant values + type prop values from every component .tsx
-2. Group by literal string (e.g., all components using value `'text'`)
-3. For each duplicate, compare semantic meaning
+Cover every cva variant value and type prop value in every component .tsx. Wherever two components share the same literal, judge whether it means the same thing in both.
 
 Flag collisions where same string has materially different semantics:
 - Example: `Button variant="text"` (text-style button, no chrome) vs hypothetical `FileItem mode="text"` (text-based presentation) — same `'text'`, different concept
@@ -401,7 +398,7 @@ Flag collisions where same string has materially different semantics:
 
 Report: `ComponentA.prop="value" = 語義A | ComponentB.prop="value" = 語義B — 建議改其中一個`
 
-End: `N cva/prop definitions scanned, M genuine collisions found.` Under 500 words. Don't fix.
+End: `N cva/prop definitions scanned, M genuine collisions found.` Report only this end line and every finding's file:line in full; do not paste raw command output. Don't fix.
 ```
 
 # Group G — Home governance
@@ -437,7 +434,7 @@ Also flag "layout" word collisions:
 
 Report: `F: scope "..." vs name "..." — rename candidate: Z`
 
-End: `N folders audited, M rename candidates, top 3: [list]`. Under 400 words. Don't rename.
+End: `N folders audited, M rename candidates, top 3: [list]`. Report only this end line and every finding's file:line in full; do not paste raw command output. Don't rename.
 ```
 
 ## 20. Spec 硬寫機械化值檢查
@@ -466,7 +463,7 @@ Don't flag:
 - `patterns/element-anatomy/inline-action.spec.md`(documents why 16/20 size tiers — pattern rationale, belongs here)
 - Historical bug anchors(「曾發生 padding 8px 錯位」is narrative, not instruction)
 
-End: `N specs checked, M hardcoded violations, top 5: [list]`. Under 400 words. Don't fix.
+End: `N specs checked, M hardcoded violations, top 5: [list]`. Report only this end line and every finding's file:line in full; do not paste raw command output. Don't fix.
 ```
 
 ---
@@ -518,7 +515,7 @@ Report format:
 - `path/to/story.stories.tsx:L42 [signal A] — 手刻 Input + absolute CircularProgress,改用 <Input loading/>`
 - `path/to/explorations/x.tsx:L88 [signal C] — 手刻全頁 overlay,改用 <Skeleton> 或 role="status" 包 <CircularProgress>`
 
-End: `N files checked, V violations by signal: A=?, B=?, C=?, D=?, E=?. Top 5 worst: [list]`. Under 700 words. Don't fix.
+End: `N files checked, V violations by signal: A=?, B=?, C=?, D=?, E=?. Top 5 worst: [list]`. Report only this end line and every finding's file:line in full; do not paste raw command output. Don't fix.
 ```
 
 ---
@@ -551,7 +548,7 @@ Report format:
   SSOT: {元件 spec「List wrapper canonical」}
 ```
 
-End: `N wrappers scanned, M violations, top 3: [list]`. Under 300 words. Don't fix.
+End: `N wrappers scanned, M violations, top 3: [list]`. Report only this end line and every finding's file:line in full; do not paste raw command output. Don't fix.
 
 ---
 
@@ -574,8 +571,7 @@ Scan consumer 自建的視覺邊界容器(非 chrome primitive 消費)是否有 
 
 **排除**:
 - Chrome primitive(SurfaceHeader / SurfaceBody / SurfaceFooter / Field wrapper / Button / Input)= 自帶 canonical padding
-- `@breathing-exempt:` / `@breathing-exempt-next` 標記
-- Specific justification in spec (e.g. SheetBody variant="list" 刻意 `py-2 no px`)
+- Specific justification in spec (例:浮層 body 放清單,body `!px-0`、清單外框 `py-2` 並標 `data-layout-region="unbounded"`;`overlay-surface.spec.md`「List-as-region in overlay body」)
 
 對每個 violation 報:
 - file:line
@@ -591,7 +587,7 @@ Report format:
   SSOT: `patterns/element-anatomy/element-anatomy.spec.md`「視覺容器 breathing invariant」
 ```
 
-End: `N containers scanned, M violations, top 3: [list]`. Under 300 words. Don't fix.
+End: `N containers scanned, M violations, top 3: [list]`. Report only this end line and every finding's file:line in full; do not paste raw command output. Don't fix.
 
 ---
 
@@ -605,10 +601,10 @@ End: `N containers scanned, M violations, top 3: [list]`. Under 300 words. Don't
 
 掃所有 form-like + overlay-like 元件的 dual-mode prop 配對,確認不會混用造成 undefined behaviour。
 
-**Scan 對象**(`packages/design-system/src/components/**/*.tsx`):
-1. Form controls:`Input / Textarea / Select / Combobox / Checkbox / Radio / Switch / DatePicker / Slider / RadioGroup / CheckboxGroup`
+**Scan 對象**(`packages/design-system/src/components/**/*.tsx`;以實際資料夾為準,下面只是例):
+1. Form controls:`Input / Textarea / Select / Combobox / Checkbox / Switch / DatePicker / Slider / RadioGroup / CheckboxGroup`
 2. Overlay:`Dialog / Sheet / Popover / DropdownMenu / Tooltip / HoverCard / FileViewer`
-3. Tab-like:`Tabs / Accordion / Collapsible`
+3. Tab-like:`Tabs / Accordion`
 
 **Pair 對照表**(每 pair 必同時支援 controlled + uncontrolled,且互斥):
 
@@ -633,11 +629,7 @@ End: `N containers scanned, M violations, top 3: [list]`. Under 300 words. Don't
 
 **Radix primitive 元件(DropdownMenu / Popover / Dialog 等)**:Radix 內建支援 dual-mode,我們 wrap 時必 forward `open / defaultOpen / onOpenChange` 3 個 prop — 漏任何一個 = V1/V2/V3。
 
-**檢查法**(per file):
-1. Grep tsx interface / type for `value / defaultValue / open / defaultOpen / checked / defaultChecked`
-2. Cross-check 對應 pair 是否都在
-3. 檢查 internal `useState` 有無正確 mirror controlled prop(`useControllableState` pattern or manual sync)
-4. 若缺 pair → check spec.md 有無 rationale → 無 = violation
+**檢查法**(per file):內部 `useState` 有跟著 controlled prop 更新(`useControllableState` 或手動同步)就不算 V4。缺 pair 但 spec.md 寫了 rationale 的,不算違反。
 
 Report format:
 ```
@@ -647,7 +639,7 @@ Report format:
   fix: 加 {prop} + pair + `onXChange` 並 forward 到 Radix primitive / internal state
 ```
 
-End: `N components scanned, M violations, by type: V1=X V2=Y V3=Z V4=W`. Under 400 words. Don't fix.
+End: `N components scanned, M violations, by type: V1=X V2=Y V3=Z V4=W`. Report only this end line and every finding's file:line in full; do not paste raw command output. Don't fix.
 
 ## 29. 規格宣告的能力
 
@@ -775,7 +767,7 @@ Your job: audit Header W1-W6 for every chrome / overlay header:`packages/design-
 Report ONLY violations。Format:
 - `<Component>: W<N> violation — file:line — actual vs canonical`
 
-End: `N header surfaces checked, M violations.` Under 400 words. Don't fix.
+End: `N header surfaces checked, M violations.` Report only this end line and every finding's file:line in full; do not paste raw command output. Don't fix.
 ```
 
 ## 53. Code-to-spec reverse drift check
@@ -793,7 +785,7 @@ Your job: for each component in `packages/design-system/src/components/*/`:
 Report ONLY violations。Format:
 - `<Component>: spec.md L<N> 寫「<規格那一句的原字>」 vs <X>.tsx L<M> 已 token-ified `<actual className>`(spec 漏改)`
 
-End: `N components checked, M reverse drift gaps.` Under 400 words. Don't fix.
+End: `N components checked, M reverse drift gaps.` Report only this end line and every finding's file:line in full; do not paste raw command output. Don't fix.
 ```
 
 ## 55. Token cross-namespace mapping integrity(PURE-JUDGMENT)
@@ -851,7 +843,7 @@ Your job(NO-SAMPLE 全 component):per-component review 公開 API surface 是否
 export interface。Report over-broad / mis-named API with file:line + 建議 tighten 方向(propose only,不自動改 = SSOT-UI/UX)。
 End:`N components, M API-surface concerns`。Don't fix。
 
-【internal-vs-public(2026-06-05 dim-72 SSOT,已落地,勿再 flag 為 over-broad）】internal 怎麼標、為什麼不進根入口
+【internal-vs-public】標成 internal 的元件不算 over-broad。internal 怎麼標、為什麼不進根入口
 → `packages/design-system/ds-canonical/rules/ui-development.md`「Root barrel front-door 排除」。
 判定 PASS 條件:該 internal 不在 `packages/design-system/src/index.ts`(機械:CI 重新產生這份檔
 再比對,`.github/workflows/ci.yml`「產生器產物必須與來源同步」)。**只在**「internal 卻仍出現在 root barrel」或「marking 不一致(frontmatter internal 但

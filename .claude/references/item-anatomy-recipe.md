@@ -6,7 +6,7 @@
 
 ## Recipe:7 步建立新的 row primitive
 
-要做一個跟 SidebarMenuButton / TreeItem / MenuItem / DropdownMenuItem 同套規格的全新 row primitive,**永遠按這 7 步**。
+要做一個跟 SidebarMenuButton / TreeItem / MenuItem / DropdownMenuItem 同套規格的全新 row primitive,照下面 7 步做(標「如需」的用不到就略過)。
 
 ### Step 1 — Container 提供 `RowSizeContext`
 

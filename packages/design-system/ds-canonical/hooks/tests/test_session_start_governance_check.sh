@@ -525,7 +525,7 @@ teardown_proj
 #   (j) prune commit 在,第四格不是數字 → 「量不到」,點名第四格讀不出
 #   (k) release squash 合回:一個 commit、樹裡 MAX−1 條(整版收尾),訊息裡 prune 那段記 MAX−2 → 響,點名基準 MAX−2
 #       (0.1.0-beta.161 規格核對必修 1:改前讀那個 commit 的樹 = MAX−1,同版 prune 之後才加的條目被吃進基準 → 靜默)
-#   (l) 本規則之前的三格 prune commit(沒有第四格)、現在 MAX−1 條 → 照舊響「建議排程」(沒有基準 = 不放行)
+#   (l) 本規則之前的三格 prune commit(沒有第四格)、現在 MAX−1 條 → 照舊響、要跑 prune(沒有基準 = 不放行)
 echo "Test 16: Check 8 counts MEMORY.md index entries against contract maxIndexEntries"
 REPO_ROOT_16="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"
 MAX_16=$(jq -r '.maxIndexEntries' "$REPO_ROOT_16/governance/memory/contract.json")
@@ -600,7 +600,7 @@ Phase0-After: 5/0/100/$((MAX_16 - 2))
   case "$I_16" in *BLOCKER*) CHECK_16="${CHECK_16} i" ;; "0|"*"Memory index entries $((MAX_16 - 1))"*"增量基準量不到"*"shallow clone"*) ;; *) CHECK_16="${CHECK_16} i" ;; esac
   case "$J_16" in *BLOCKER*) CHECK_16="${CHECK_16} j" ;; "0|"*"Memory index entries $((MAX_16 - 1))"*"增量基準量不到"*"第四格讀不出"*) ;; *) CHECK_16="${CHECK_16} j" ;; esac
   case "$K_16" in *BLOCKER*) CHECK_16="${CHECK_16} k" ;; "0|"*"Memory index entries $((MAX_16 - 1))(soft $((MAX_16 - 2)) trigger,${MAX_16} = hard cap)> 上次 prune 記下的 $((MAX_16 - 2)) 條"*) ;; *) CHECK_16="${CHECK_16} k" ;; esac
-  case "$L_16" in *BLOCKER*|*"上次 prune"*) CHECK_16="${CHECK_16} l" ;; "0|"*"Memory index entries $((MAX_16 - 1))(soft $((MAX_16 - 2)) trigger,${MAX_16} = hard cap). /knowledge-prune 建議排程"*) ;; *) CHECK_16="${CHECK_16} l" ;; esac
+  case "$L_16" in *BLOCKER*|*"上次 prune"*) CHECK_16="${CHECK_16} l" ;; "0|"*"Memory index entries $((MAX_16 - 1))(soft $((MAX_16 - 2)) trigger,${MAX_16} = hard cap):沒有上次的條數可比,當成變多. /knowledge-prune 評估要收掉哪幾條"*) ;; *) CHECK_16="${CHECK_16} l" ;; esac
   if [ -z "$CHECK_16" ]; then
     echo "  PASS  Test 16 index entries vs contract cap (a)–(l)"; PASS=$((PASS+1))
   else
@@ -972,6 +972,7 @@ run_hook_input '{"hook_event_name":"SessionStart","source":"compact"}'
 { [ "$EXIT" = "0" ] && [ -z "$STDOUT_TEXT" ]; } || CHECK_22="${CHECK_22} compact-without-blocker-not-silent"
 run_hook_input '{"hook_event_name":"SessionStart","source":"resume"}'
 printf '%s' "$STDOUT_TEXT" | grep -qF 'AUTO-RUN /knowledge-prune' || CHECK_22="${CHECK_22} resume-lost-prune-directive"
+printf '%s' "$STDOUT_TEXT" | grep -qF '只有寫到 /knowledge-prune 的那幾行' || CHECK_22="${CHECK_22} resume-prune-directive-unscoped"
 teardown_proj
 echo "Test 22: SessionStart output only for the coordinator(subagent silent / compact keeps only BLOCKERS)"
 if [ -z "$CHECK_22" ]; then

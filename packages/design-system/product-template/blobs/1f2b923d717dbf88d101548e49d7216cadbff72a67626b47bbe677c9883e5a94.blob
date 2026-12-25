@@ -3,9 +3,9 @@ name: propose-options
 description: Auto-invoke when listing options / 建議 / 候選方案,或做給 user 看的決策頁、檢視頁、待辦視圖之前。每個選項先過自檢(問題真的存在 / DS 既有寫法 / ≥ 3 家世界級 / SSOT 住處 / 下游 / 議題全對應),沒過的不當選項給。不適用:user 已明說要做什麼、純說明現況、直接修 bug。
 ---
 
-<!-- _generated: canonical provider skill projection; source: skills/propose-options/SKILL.md; provider: claude; do not edit this adapter view. -->
+<!-- _generated: canonical provider skill projection; source: skills/propose-options/SKILL.md; provider: codex; do not edit this adapter view. -->
 
-<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=claude; strategy=generated-binding-header; assumptionCount=2; assumptionFingerprint=sha256:13927565dd57d3bc827a95fa37ab32fbc265c7e50194ff8cb8b634f3d4c87118; evidence=packages/governance/canonical/providers.json#claude -->
+<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=2; assumptionFingerprint=sha256:13927565dd57d3bc827a95fa37ab32fbc265c7e50194ff8cb8b634f3d4c87118; evidence=packages/governance/canonical/providers.json#codex -->
 
 ## Provider binding contract
 
@@ -199,7 +199,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 ## Self-improvement capture
 
-用完自問一次有沒有哪一題該抓沒抓到;user 仍質疑提案品質 → 一定要找出該抓沒抓到的是哪一題,改那一題的判準(本檔;跨題的改 `node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md` M18)。
+提案送出前,逐題對一次上面幾題的結果,漏答的補上;user 質疑提案品質時,找出該抓沒抓到的是哪一題,改那一題的判準(本檔;跨題的改 `node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md` M18)。
 
 ## 機械面
 

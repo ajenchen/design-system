@@ -33,7 +33,9 @@ description: user 要某件事永遠照規矩發生(「確保 X」「一定要�
 
 ## Workflow
 
-### Phase 0 — Parse user rule(必跑)
+Phase 0 到 Phase 7 與 Phase F 依序全做。
+
+### Phase 0 — Parse user rule
 
 從 user prompt 抽出:
 - **Subject**: 「什麼事」(e.g. story splitting principle)
@@ -50,25 +52,25 @@ Output:
 - **類型**:一定成立(機器驗得出)/ 要對照才判得出(跨檔比對)/ 只能靠判斷。前兩種 Phase 4 才排 hook 或閘;第三種寫清楚判準,不硬做機械檢查。
 - **解讀**:原則文字有多種合理解讀、而且會改產品／UI／UX SSOT,才請 user 釐清;範圍、類型、住處、要不要 hook 是工程判斷,自己定。
 
-### Phase 1 — M8 World-class benchmark(必跑)
+### Phase 1 — M8 World-class benchmark
 
 ≥ 3 家對照(Polaris / Material / Atlassian / Ant / Carbon / Apple HIG / VS Code / Figma / Storybook 官方 / Spotify Backstage;純治理規則沒有對應的設計系統,對照工程組織的做法)。每家寫具體實作名與網址或來源,看不到原始碼的標 closed,不寫沒查到的來源。跟對照做法不同的地方要寫理由。
 
 不到 3 家 → 繼續查一手來源;仍不足就不立這條,Phase 5 收據的 `Benchmark:` 寫明缺哪幾家;user 親口定的原則照立,對照不足就在規則旁寫明缺口【AI 推導 2026-12-23】。只有「要不要採用沒有對照的原創產品／UI／UX 原則」才交 user。
 
-### Phase 2 — M17 SSOT 識別(必跑)
+### Phase 2 — M17 SSOT 識別
 
 照 `packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md` 選住處,答三題:
 - 這條規則的正本住哪一份檔?這次要寫的是正本,還是指向正本的一行?
 - 能不能做成程式用得到的東西(token / 共用元件 / utility class)?
 - 只能寫成文字 → 在 Phase 5 收據標明「只有文字」
 
-### Phase 3 — Rule-of-3 + M10 下游檢查(必跑)
+### Phase 3 — Rule-of-3 + M10 下游檢查
 
 - 搜 `packages/design-system/ds-canonical/`、各 spec、`governance/memory/` 有沒有同一個概念;已有 ≥ 3 處 → 選一處當正本,其他改一行指標
 - 新規則落地後,哪些既有 spec / memory / 案例變多餘?明寫「可刪 X」或「無下游」
 
-### Phase 4 — 5-Layer enforcement plan(必跑)
+### Phase 4 — 5-Layer enforcement plan
 
 五層照 M14 那一份,**至少 3 層真落地**。下面的「落地後驗證」不算層數,不能湊數:
 
@@ -88,7 +90,7 @@ Output:
 - 規則本身 → 必加 canonical rule / owning spec.md,寫四樣:規則、為什麼、怎麼套用、世界級依據;像能力宣告的(例:可不可以多選)寫進 spec 檔頭的 `traits`
 - 上面三條沒要求的層:它能擋的那種錯 user 從沒反映過 → 不做;跳過後不到 3 層就補一層
 
-### Phase 5 — Authority classification + plan receipt(必跑但非 blanket stop)
+### Phase 5 — Authority classification + plan receipt(不是 blanket stop)
 
 產出並回報:
 ```
@@ -131,7 +133,7 @@ Substantive 動議: <工程 → evidence/review/rollback；產品 UI/UX 真取�
 
 任一 fail → 回 Phase 6 修。
 
-### Phase F — Self-improvement capture(必跑)
+### Phase F — Self-improvement capture
 
 最後回報新發現的觸發字、新確立的做法、這次的 user 糾正(沒有就寫「無」),並回填:
 - 新觸發字 → 本檔「When to run」

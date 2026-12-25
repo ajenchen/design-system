@@ -301,7 +301,7 @@ if ! grep -q '@command-empty-handcraft-ok:[[:space:]]*[^[:space:]*]' <<<"$NEW_CO
 $SUSPECT_C7
 
 空狀態的長相由 CommandEmpty own:MenuGroup 包一列 MenuItem message(非互動、次要色、字級同選項、置中),
-不經 Empty、沒有任何最小高度(舊 minRows / getMenuListMinHeight 已退役,0 筆與 1 筆結果等高);
+不經 Empty、沒有任何最小高度(0 筆與 1 筆結果等高);
 consumer 只傳文案:<CommandEmpty size={size}>{emptyText}</CommandEmpty>
 loading 放 <CommandLoading label=…/> 當 children(同一種訊息列 + 前綴轉圈)。SSOT:select-menu.spec.md「Empty state」「Loading」。
 例外:行尾 \`// @command-empty-handcraft-ok: <reason>\`
@@ -609,7 +609,7 @@ case "$FILE_PATH" in
 偵測自刻 row-layout slot:\`<span class="h-[1lh] shrink-0 flex items-center...">\` 或 \`<span class="line-slot shrink-0">\`
 M1+M17 違反 — 該消費 L1 primitive。
 
-⚠️  M19 canonical(2026-05-05 v8):row prefix/suffix slot 必走 patterns/element-anatomy:
+⚠️  規則:row prefix/suffix slot 必走 patterns/element-anatomy:
   import { ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
   <ItemPrefix><StartIcon /></ItemPrefix>
   <ItemSuffix>{chevron}</ItemSuffix>

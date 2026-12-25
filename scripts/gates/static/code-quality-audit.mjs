@@ -11,18 +11,18 @@
  *   3. `.tsx` file size budget (≤ 500 lines default, 800 transition cap)
  *   4. Long functions (naive: any function body > 80 lines flagged)
  *   5. Circular-dep hints (import cycles detected via static scan)
- *   6. Magic numbers in .tsx (pixel literals / hex not in var() — delegated to existing hook, we re-verify here as audit layer)
+ *   6. Magic numbers in .tsx — not checked here (code-quality-audit SKILL「6 個 check」says who does)
  *
  * Usage:
  *   node scripts/gates/static/code-quality-audit.mjs             # report all
  *   node scripts/gates/static/code-quality-audit.mjs --check     # exit 1 if P0 violations (CI gate)
  *   node scripts/gates/static/code-quality-audit.mjs --scope=component:Button
- *   node scripts/gates/static/code-quality-audit.mjs --scope=changed  # git diff only
- *   node scripts/gates/static/code-quality-audit.mjs --selftest  # 對照組:同一棵樹有沒有建置產物,dead-export 筆數都一樣(BL-799)
+ *   node scripts/gates/static/code-quality-audit.mjs --scope=changed  # 跟 origin/main 的共同起點之後改到的檔(已提交、工作樹、暫存、還沒 git add 的新檔)
+ *   node scripts/gates/static/code-quality-audit.mjs --selftest  # 對照組:同一棵樹有沒有建置產物,dead-export 筆數都一樣(BL-799);scope=changed 看得到哪些檔、範例檔不算
  *
  * Exit codes:
  *   0 = no P0 violations
- *   1 = P0 violations present
+ *   1 = P0 violations present(要 --check),或 scope=changed 找不到比對的基準(INSTRUMENT-FAIL)
  *
  * @gate-contract
  *   保證: (PR CI 跑 --scope=all --check,BL-279)設計系統原始碼沒有新的 P0:未豁免的 any、超過 800 行過渡上限的 tsx
@@ -35,14 +35,17 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { globSync } from 'node:fs'
-import { execFileSync, execSync } from 'node:child_process'
+import { execFileSync, execSync, spawnSync } from 'node:child_process'
 import os from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { realMarkers } from '../../lib/real-marker.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
+import { changedFiles } from '../../lib/git-changed-files.mjs'
 
 const args = process.argv.slice(2)
 if (args.includes('--selftest')) {
+  // 從 git hook 裡跑時帶著的 GIT_DIR 會讓下面的提交落到真的 repo
+  for (const name of Object.keys(process.env)) if (name.startsWith('GIT_')) delete process.env[name]
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'code-quality-'))
   const write = (file, text) => { fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true }); fs.writeFileSync(path.join(dir, file), text) }
   const count = () => Number(/\[dead-export\] (\d+)/.exec(execFileSync(process.execPath, [fileURLToPath(import.meta.url), '--scope=component:Card'], { cwd: dir, encoding: 'utf-8' }))?.[1] ?? 0)
@@ -57,7 +60,32 @@ if (args.includes('--selftest')) {
     write('packages/design-system/src/components/Card/other.ts', "import { lonelyHelper } from './card'\nconsole.log(lonelyHelper)\n")
     const used = count()
     if (clean !== 1 || built !== clean || used !== 0) { console.error(`❌ selftest:沒建 ${clean}、建過 ${built}、真的有人用 ${used}(要 1、1、0)`); process.exit(1) }
-    console.log('✅ selftest:沒建 1、建過 1(產物不算有人用)、真的有人用 0')
+    // scope=changed:看得到哪些檔。每一格一支放了 any 的新檔,P0 有指名它才算看到
+    const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...a], { cwd: dir, stdio: 'pipe' })
+    const audit = (scopeValue) => { const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), `--scope=${scopeValue}`, '--check'], { cwd: dir, encoding: 'utf-8' }); return { code: r.status, out: r.stdout + r.stderr } }
+    const card = 'packages/design-system/src/components/Card'
+    const long = Array.from({ length: 900 }, (_, i) => `// ${i}`).join('\n')
+    const wrong = []
+    const want = (what, ok, r) => { if (!ok) wrong.push(`${what}:結束碼 ${r.code}\n${r.out.trim()}`) }
+    git('checkout', '-q', '-b', 'work'); git('add', '-A'); git('commit', '-qm', 'base')
+    let r = audit('changed')
+    want('找不到共同起點要 INSTRUMENT-FAIL、不准印 0 findings', r.code !== 0 && r.out.includes('INSTRUMENT-FAIL') && !r.out.includes('0 findings'), r)
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    r = audit('changed')
+    want('沒有改動是 0 findings', r.code === 0 && r.out.includes('0 findings'), r)
+    write(`${card}/pushed-later.ts`, 'const a: any = 1\nconsole.log(a)\n'); git('add', '-A'); git('commit', '-qm', 'not pushed')
+    r = audit('changed')
+    want('已提交還沒推的要看到', r.code === 1 && r.out.includes('pushed-later.ts'), r)
+    write(`${card}/brand-new.ts`, 'const b: any = 1\nconsole.log(b)\n')
+    r = audit('changed')
+    want('還沒 git add 的新檔要看到', r.code === 1 && r.out.includes('brand-new.ts'), r)
+    write(`${card}/card.stories.tsx`, long); write(`${card}/card-long.tsx`, long)
+    for (const scopeValue of ['changed', 'component:Card']) {
+      r = audit(scopeValue)
+      want(`${scopeValue}:超長的範例檔不報、超長的元件檔照報`, r.code === 1 && !r.out.includes('card.stories.tsx') && r.out.includes('card-long.tsx'), r)
+    }
+    if (wrong.length) { console.error(`❌ selftest:${wrong.length} 格不對\n${wrong.join('\n')}`); process.exit(1) }
+    console.log('✅ selftest:沒建 1、建過 1(產物不算有人用)、真的有人用 0;scope=changed 看得到已提交與新檔、找不到起點會紅、範例檔不算')
     process.exit(0)
   } finally { fs.rmSync(dir, { recursive: true, force: true }) }
 }
@@ -87,28 +115,28 @@ const seenFrozen = new Set()
 // ── Resolve target files ────────────────────────────────────────────────────
 
 function resolveTargets() {
+  // 範例檔不判:三種範圍同一條,本機才不會報出 CI 沒有的 P0
+  const isSource = (f) => !['.stories.', '.anatomy.', '.principles.'].some((part) => f.includes(part))
   if (scope === 'changed') {
     try {
-      const diff = execSync('git diff --name-only -z HEAD', { encoding: 'utf-8' })
-      return splitNulPaths(diff)
+      return changedFiles({ cwd: process.cwd(), untracked: true }).files
         .filter((l) => l.endsWith('.tsx') || l.endsWith('.ts'))
         .filter((l) => l.startsWith('src/') || l.startsWith('packages/'))
         .filter((l) => fs.existsSync(l))
-    } catch {
-      return []
+        .filter(isSource)
+    } catch (e) {
+      console.error(`[code-quality-audit] INSTRUMENT-FAIL:${e.message}`)
+      process.exit(1)
     }
   }
   if (scope.startsWith('component:')) {
     const name = scope.slice('component:'.length)
     return globSync(`${DS_ROOT}/components/${name}/*.tsx`).concat(
       globSync(`${DS_ROOT}/components/${name}/*.ts`),
-    )
+    ).filter(isSource)
   }
   // all
-  return globSync(`${DS_ROOT}/**/*.{tsx,ts}`)
-    .filter((f) => !f.includes('.stories.'))
-    .filter((f) => !f.includes('.anatomy.'))
-    .filter((f) => !f.includes('.principles.'))
+  return globSync(`${DS_ROOT}/**/*.{tsx,ts}`).filter(isSource)
 }
 
 const TARGETS = resolveTargets()

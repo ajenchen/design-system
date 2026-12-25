@@ -88,7 +88,7 @@ traits: [hasVariants, hasSizes]  # 可用的值見 `packages/design-system/ds-ca
 照 `packages/design-system/ds-canonical/rules/ui-development.md`「shadcn 元件規範」「元件 Props 命名」「Tailwind 5 條核心」。下面是最常漏的:
 
 1. **變體寫法**:照 `packages/design-system/ds-canonical/references/cva-patterns.md`「變體 × 實作模式對照」。
-2. **關閉類的命名**:`onDismiss`、`onClose`、`onClear`、`onRemove` 意思不同(`packages/design-system/ds-canonical/references/props-naming.md`)。
+2. **關閉類的命名**:`onDismiss`、`onClose`、`onCancel`、`onRemove` 意思不同;清空欄位的值用 `clearable`,沒有自己的 callback(`packages/design-system/ds-canonical/references/props-naming.md`)。
 3. **內距與圖示尺寸**:照 `packages/design-system/ds-canonical/references/ui-dev-rules.md`「Padding source 分層規則(三層各自 canonical)」「Icon size 來源分層規則」。
 4. **Field 家族**:預設 `size="md"`(`packages/design-system/src/tokens/uiSize/uiSize.spec.md`「Field Height」)。
 5. **改了 `defaultVariants`**:規格、檔頭註解、設計規格頁一起改。
