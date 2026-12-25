@@ -40,7 +40,7 @@ function Shell({ children, className, inert }: { children: ReactNode; className?
     <div
       {...(inert ? INERT_SPREAD : {})}
       className={cn(
-        'overflow-hidden rounded-lg border border-border bg-surface-raised shadow-[var(--elevation-200)] [--surface-inner-radius:calc(var(--radius-lg)-1px)]',
+        'overflow-hidden rounded-lg border border-border bg-surface-raised shadow-[var(--elevation-200)]',
         className,
       )}
     >
@@ -191,28 +191,6 @@ export const BodyScrollKeyboard: Story = {
     scrollRegion.focus()
     await expect(scrollRegion).toHaveFocus()
   },
-}
-
-// test-only:捲動層焦點框四邊都畫得出來(閘 scripts/gates/browser/scroll-area-tab-stop-invariant.mjs (C) 量;BL-510)。
-// 列是 relative(產品常見:列上掛角標 / 浮出操作),內容放不下、捲到底緣時列壓在框的底邊上 —— 框只畫在捲動層自己身上時被列蓋掉一段,
-// SurfaceBody 自己的 `::after` 把同一圈框再畫在列上面(overlay-surface.spec.md「SurfaceBody」)。只服務量測,不是給讀者看的範例。
-const NOTIFY_ROWS = ['新留言提到你', '指派給你的工單有更新', '你追蹤的專案改了截止日', '每週摘要', '帳單與付款通知', '登入新裝置提醒', '整合服務斷線', '團隊成員加入或離開']
-export const BodyScrollRing: Story = {
-  name: '內文捲動(焦點框量測)',
-  tags: ['test-only'],
-  // @example-basis: overlay-surface.spec.md「Focus ownership」放不下時使用端傳 tabIndex={0} + role="region" + aria-label
-  render: () => (
-    <Shell className="flex h-[240px] w-[360px] flex-col">
-      <SurfaceHeader {...INERT_SPREAD}>
-        <h2 className="flex-1 min-w-0 text-body-lg font-medium text-foreground"><TruncatedText display="block">通知設定</TruncatedText></h2>
-      </SurfaceHeader>
-      <SurfaceBody tabIndex={0} role="region" aria-label="通知項目">
-        {NOTIFY_ROWS.map((label) => (
-          <div key={label} className="relative flex items-center bg-surface py-[var(--layout-space-tight)] text-body text-foreground">{label}</div>
-        ))}
-      </SurfaceBody>
-    </Shell>
-  ),
 }
 
 // test-only:標題區幾何夾具(閘 scripts/gates/browser/overlay-header-title-area-invariant.mjs 量)。

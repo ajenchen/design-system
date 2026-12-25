@@ -180,16 +180,13 @@ export const SurfaceBody = /* @__PURE__ */ named('SurfaceBody', /* @__PURE__ */ 
   // 上下內距由容器自己給(2026-11-17 A102):data-layout-body="hug" = 不擋頁面、高度貼內容(layoutSpace.spec.md 規則 4 第 4 列),
   //   上依第一個東西的邊緣(一般元素 tight、有框的一塊 loose、清單 0,規則 2);底依最後一個東西的邊緣與後面接不接 SurfaceFooter(2026-11-27 起接 footer 的一般元素 = bottom 48),值只住規則 4 表。
   //   實作 tokens/layoutSpace/layoutSpace.css(本檔不寫上下內距的值);consumer 的 !py-* / 「!pb-0」 照樣蓋得過。
-  // 焦點框(2026-12-24 改,BL-510):捲動層被聚焦(使用端照 overlay-surface.spec.md「Focus ownership」在放不下時傳 tabIndex={0})時,
-  //   外殼給了 --surface-inner-radius 就在捲動內容上面再畫一次框,捲到上下緣的有定位的內容蓋不掉它(「focus-ring-inset-over-scroll」,styles/base.css)。
-  //   只有這一個 div,外面不多包:使用端寫的版面 class 要管得到 body 自己佔多大(隱藏、絕對定位、固定寬、跨欄、順序…)。
   <div
     ref={ref}
     data-slot="surface-body"
     data-layout-body="hug"
     className={cn(
       'flex-1 min-h-0 overflow-y-auto', // @native-overflow-ok: 浮層主體自己就是捲動層(overlay-surface.spec.md「SurfaceBody」恆套 overflow-y-auto)
-      'focus-visible:focus-ring-inset-over-scroll',
+      'focus-visible:focus-ring-inset',
       // 這一層已給兩側 loose → 裡面的 WidthContainer 不再加自己的一層(width-container.spec.md「版面規則」,BL-630;PopoverBody 等包 SurfaceBody 的一併生效)
       'px-[var(--layout-space-loose)] [--width-container-px:0px]',
       className,
