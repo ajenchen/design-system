@@ -324,7 +324,8 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
     await page.mouse.move(...(await centre('#own'))); await settled()
     await page.evaluate((shrink) => {
       const own = document.getElementById('own')
-      if (shrink) [...(own.querySelector(':scope > * > [data-corner-window] > [data-corner-track]') ?? own.firstElementChild).children].slice(1).forEach((row) => { row.style.display = 'none' })
+      // 列 = 沒有子元素的那些;ScrollArea 在外面包幾層都一樣
+      if (shrink) [...own.querySelectorAll('div')].filter((row) => !row.childElementCount).slice(1).forEach((row) => { row.style.display = 'none' })
       else own.scrollTop = own.scrollHeight
     }, c.id === 'A-shrink')
     await settled(); const from = (await page.evaluate(STATE)).pane
