@@ -111,6 +111,8 @@ Field 家族 = **一個 `fieldWrapperStyles` cva + 兩條正交軸**;`InlineEdit
 | Slider | 數值 |
 | Rating(**例外:不包灰框**) | 精簡版「★ 4.7 (12,843)」:一顆實心星 + 數值 + 選填評論數,`role="img"`(user 2026-09-26「唯讀直接一律給精簡版」,`../Rating/rating.spec.md`「整顆與精簡版」規則 2) |
 
+**原生表單送出**:可以改的時候送得出值的控件(給了 `name`),唯讀時照舊送同一個值;停用的不送【AI 推導:HTML 的 `readonly` 照送、`disabled` 不送,<https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-the-form-data-set>】。沒勾的勾選框與開關、沒選的單選不送,跟可以改時一樣。唯讀時原本的輸入框換成一塊文字,由 `field-wrapper.tsx` `ReadonlyFormValue` 補一個看不見的;DatePicker、TimePicker、Combobox、LinkInput、多選的 PeoplePicker 可以改時就不隨原生表單送,唯讀也不送。
+
 ### Loading state(這個值在讀取 / 驗證 / 儲存)
 
 Loading **不是第四個 mode**,是 `edit` 的子狀態:**仍可輸入** —— 這段期間 user 常要接著改,凍結這一格反而打斷(Ant Input.Search 同:只有搜尋鈕轉圈,[Search.tsx#L167-L172](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/input/Search.tsx#L167-L172))。例外:Rating、FileUpload 的 `loading` 期間不能操作,長相見各自規格。
@@ -177,6 +179,7 @@ Field 經 context 給的 key 是 `invalid`(**非 `error`**);各控件以 `useRes
 
 - **承載欄位值的互動控件** → 完整 cascade（disabled + 有 view 態者含 mode）：Input / NumberInput / Textarea / LinkInput / Select / Combobox / DatePicker / TimePicker / PeoplePicker / Switch / Checkbox / RadioGroup / Slider / SegmentedControl / Rating / FileUpload。
 - **欄位內的展示元素**（Avatar）→ 跟隨 `<Field disabled>` / `<Field mode="disabled">` **變淡**（視覺一致），用 fieldCtx 存在性 scope（DataTable cell 無 fieldCtx → 不影響）。
+- **從欄位裡打開的面板**(Popover、Dialog、Sheet)裡的這些控件 → 一樣跟著:唯讀或停用的欄位裡打開的面板,勾選、上傳、滑桿、分段都不能改。user 2026-12-25 在前後對照裡選「面板跟著不能改」。
 - **獨立 action 元件**（Button）→ **不**自動 cascade；由 consumer 自控 `disabled`（MUI Button 同樣不讀 FormControl([Button.js](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/Button/Button.js))）。
 
 注：第一類都響應 `<Field mode="view"/"readonly">` 與 `<Field disabled>`；沒有輸入框的那幾種顯示什麼見上方「Mode」。**group 控件（Checkbox/RadioGroup/Switch/SegmentedControl）平常不畫欄位外框，仍一律經 resolver hook 解析**（gate Check 1b/2 強制）。

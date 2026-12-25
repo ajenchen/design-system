@@ -4,8 +4,8 @@ import { useKnownOptions } from '@/design-system/hooks/use-known-options'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
-import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, nakedCellRowModeAlign, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
-import { useFieldControlIdentity, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { fieldWrapperStyles, ReadonlyFormValue, fieldWidthVariant, fieldWidthStyle, nakedCellRowModeAlign, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
+import { useFieldContext, useFieldControlIdentity, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { useFieldSurface, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant } from '@/design-system/components/Field/field-context'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
@@ -233,6 +233,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled })
   // 唯讀 / 停用自己畫外框,跟其他控件走同一支領 id(field.spec.md「一個 Field 放一組控件」);編輯中由內層 Select / Combobox 領、檢視不掛 id
   const { id: controlId, labelledBy } = useFieldControlIdentity({ id: rest.id, ariaLabel, ariaLabelledBy: rest['aria-labelledby'] }, resolvedMode === 'readonly' || resolvedMode === 'disabled')
+  const fieldCtx = useFieldContext()
   const resolvedVariant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
   const isMulti = Array.isArray(value)
   const isEmpty = !value || (isMulti && value.length === 0)
@@ -244,8 +245,10 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   const personKey = (p: PersonValue) => (typeof p === 'string' ? p : p.name)
   const findKnownPerson = useKnownOptions([people, suggestions], personKey)
   const findKnownById = useKnownOptions([people, suggestions], (p) => resolvePerson(p).id ?? '') // 同名的人各記各的
+  const submitsReadonly = resolvedMode === 'readonly' && !disabled && !isMulti && !!name
   const directory = React.useMemo(() => {
-    if (resolvedMode !== 'edit') return indexPeople([]) // 只有編輯態要對照名單,檢視 / 唯讀直接畫值
+    // 檢視 / 唯讀直接畫值,不用對照名單;唯讀的單選要隨表單送值時照編輯態對(名單有同名的人時送的是編號)
+    if (resolvedMode !== 'edit' && !submitsReadonly) return indexPeople([])
     const base = suggestions?.length ? [...people, ...suggestions] : people
     // 已選但不在名錄裡的人(遠端搜尋關閉後結果被清掉):從「看過的人」補回,名字不同時照值(`mergeSamePerson`);先比編號、沒有才比名字,記得的是另一位時只用值自己帶的
     const selected = Array.isArray(value) ? value : value ? [value] : []
@@ -253,11 +256,10 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       .filter((v) => !base.some((p) => isSamePerson(p, v)))
       .map((v) => {
         const known = findKnownById(resolvePerson(v).id || null) ?? findKnownPerson(personKey(v))
-        return known && isSamePerson(known, v) ? mergeSamePerson(v, known) : resolvePerson(v).id ? v : undefined
+        return known && isSamePerson(known, v) ? mergeSamePerson(v, known) : v
       })
-      .filter((p): p is PersonValue => !!p)
-    return indexPeople(base, missing, (p) => !!findKnownById(resolvePerson(p).id || null), selected)
-  }, [resolvedMode, people, suggestions, value, findKnownPerson, findKnownById])
+    return indexPeople(base, missing, selected)
+  }, [resolvedMode, submitsReadonly, people, suggestions, value, findKnownPerson, findKnownById])
   const toOption = (p: PersonValue) => personToSelectOption(p, directory.keyOf(p))
   const optionFilter: SelectMenuFilterOption = typeof filterOption === 'function' ? (opt, search) => filterOption(directory.listedOf(opt.value), search) : filterOption
 
@@ -391,6 +393,8 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
 
   // ── readonly / disabled — Field wrapper chrome,Avatar 視覺保留 ───────────
   if (resolvedMode !== 'edit') {
+    // 有名字的群組才接說明與錯誤;必填這個角色不准用,靠標籤的 `*`
+    const groupAria = ariaLabel || labelledBy ? { 'aria-describedby': fieldCtx?.descriptionId, 'aria-invalid': fieldCtx?.invalid || undefined, 'aria-errormessage': fieldCtx?.invalid ? fieldCtx.errorId : undefined } : undefined
     return (
       <div
         ref={ref}
@@ -403,6 +407,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         role={ariaLabel || labelledBy ? 'group' : undefined}
         aria-label={ariaLabel}
         aria-labelledby={labelledBy}
+        {...groupAria}
         {...rest}
         style={fieldWidthStyle(width, rest.style)}
       >
@@ -415,6 +420,8 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
               ? <MultiPersonDisplay value={value as PersonValue[]} size={size} measured disabled={resolvedMode === 'disabled'} />
               : <PersonDisplay value={value as PersonValue} size={size} disabled={resolvedMode === 'disabled'} />}
         </span>
+        {/* 只有單選可以改時送得出值(背後是 Select);多選的 `name` 只用來定位錯誤欄位 */}
+        {!isMulti && <ReadonlyFormValue mode={resolvedMode} disabled={disabled} name={name} value={selectedKeys[0] ?? ''} />}
         {/* 2026-06-26 類型身份 indicator:edit 顯示 / readonly 不顯示 / disabled 保留(fg-disabled,對齊原生 <select disabled>);naked cell 依 showDisplayEndIcon */}
         {(resolvedVariant === 'naked' ? showDisplayEndIcon : resolvedMode === 'disabled') && (
           <ItemSuffix className="pointer-events-none">

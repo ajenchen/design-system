@@ -114,7 +114,7 @@ Checkbox、RadioGroup、Switch 都照這一段;各自的色彩表與開關軌道
 
 ### 唯讀
 
-- **在 Field 裡、沒有自己的標籤**(單一 Checkbox、Switch,以及整個 RadioGroup):改畫唯讀灰框 + 值,跟 Input 唯讀同一種樣子。值 = 勾 / 叉 / 橫槓;單選 = 選中那一項的名稱。可以 Tab 到。唯讀時它是一筆資料,所以不畫成一顆鎖住的控件(正本與出處 → `../Field/field-controls.spec.md`「Mode — 表單三態」)。
+- **在 Field 裡、沒有自己的標籤**(單一 Checkbox、Switch,以及整個 RadioGroup):改畫唯讀灰框 + 值,跟 Input 唯讀同一種樣子。值 = 勾 / 叉 / 橫槓;單選 = 選中那一項的名稱(選項包在產品自己的元件裡也一樣)。可以 Tab 到。唯讀時它是一筆資料,所以不畫成一顆鎖住的控件(正本與出處 → `../Field/field-controls.spec.md`「Mode — 表單三態」)。
 - **單獨用、或帶自己的標籤**(含 CheckboxGroup 的選項):顏色照平常,只鎖互動 —— 點控件、點文字都不變,不在 Tab 順序。滑過也不變色:指標停在文字上時,`<label for>` 會讓控件一起進入 `:hover`,所以每個狀態另外釘回自己的靜止值。游標在控件與文字上都是一般箭頭,不是手形。
 - 只傳 `checked` 不傳 `onCheckedChange` 不是唯讀:值鎖住了,仍可聚焦、可點。唯讀一律傳 `readOnly`。
 

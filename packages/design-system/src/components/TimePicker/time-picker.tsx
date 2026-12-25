@@ -5,7 +5,7 @@ import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import {
-  readonlyTabStopProps,
+  readonlyTabStopProps, readonlyFieldAria,
   fieldWrapperStyles,
   fieldWidthVariant,
   fieldWidthStyle,
@@ -371,7 +371,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           data-field-mode={resolvedMode}
           aria-disabled={resolvedMode === 'disabled' ? true : undefined}
           // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段)
-          {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: props['aria-label'], labelledBy, id: controlId })}
+          {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: props['aria-label'], labelledBy, id: controlId, aria: readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error }) })}
           {...(props as React.HTMLAttributes<HTMLDivElement>)}
           style={fieldWidthStyle(width, props.style)}
         >

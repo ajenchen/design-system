@@ -272,7 +272,7 @@ interface PersonData {
 - **readonly**：顯示選中人員（Avatar + Name），無 dropdown trigger、無搜尋；avatar hover ProfileCard 保留（純展示仍可查閱人員資訊）
 - **readonly 的焦點**:外框本身不是 tab stop,頭像才是(開名片卡)—— 鍵盤聚焦頭像 = 頭像自己的全域 2px 外描邊,**欄位邊框不亮**(一個 tab stop 一個指示器);滑鼠點頭像兩者都不畫(規則 `../Field/field-controls.spec.md`「Focus 行為」readonly 段)
 - **disabled**：灰化整個 field，不可互動——含 avatar dim（host-controlled opacity）,也不出 avatar 的 ProfileCard（無 HoverCard wrapper / 無 tab stop）
-- **讀屏**:兩種的外框都是帶名字的 `role="group"`,名字 = 欄位標籤(自己給了 `aria-label` / `aria-labelledby` 照自己的),念得到「負責人」是哪一欄、不只念人名;做法同 `../RadioGroup/radio-group.spec.md`「A11y 預設」唯讀灰框。沒有名字(例:表格格子)就不掛群組。閘 `scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)
+- **讀屏**:兩種的外框都是帶名字的 `role="group"`,名字 = 欄位標籤(自己給了 `aria-label` / `aria-labelledby` 照自己的),念得到「負責人」是哪一欄、不只念人名;欄位的說明與錯誤也接在外框上;做法同 `../RadioGroup/radio-group.spec.md`「A11y 預設」唯讀灰框。沒有名字(例:表格格子)就不掛群組。閘 `scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)
 
 ---
 
@@ -328,7 +328,7 @@ PeoplePicker 是 **composite 元件**(包 `<Select>` / `<Combobox>`),主 API 是
 - **Loading(async people fetch)**:用 `optionsLoading`,見「Loading」段。
 - **Empty(no search results)**:`emptyText`,見「搜尋」段;只在真的沒有任何可選時 —— 遠端搜尋還沒打字是建議群組或「輸入關鍵字搜尋」;無 creatable mode(人員不可建立)。
 - **Empty(no value selected)**:trigger 顯 placeholder「請選擇人員」(多選 `value=[]` 同,不畫頭像堆疊);詳「Trigger display SSOT canonical table」B-D 段。
-- **`people` 清單變動(async fetch 後更新)**:已選 value 顯示不依賴 `people` 查找 — display 路徑直接渲染 value 自帶資料;edit 路徑回查 `people` 與 `suggestions`(兩邊都有 `id` 比 `id`,否則比姓名),查不到降級為值自己帶的資料或純名字 string(initials fallback),不報錯(`people-picker-helpers.ts#indexPeople`)。在名單裡出現過的人照 `id` 記住:選了他之後,清單清空、換成別人或換成同名的另一位,欄位都是他本人的名字與頭像。同一位的名字在值與名單(或記住的)不同時,欄位、表單與移除播報照值,值沒寫的頭像等用名單的補;選單那一列照名單、照樣打勾,點它就換成名單那一筆。選單選項即時跟隨 props 重渲。
+- **`people` 清單變動(async fetch 後更新)**:已選 value 顯示不依賴 `people` 查找 — display 路徑直接渲染 value 自帶資料;edit 路徑回查 `people` 與 `suggestions`(兩邊都有 `id` 比 `id`,否則比姓名),查不到就用值自己帶的資料(頭像加名字;沒有照片用姓名縮寫),不報錯(`people-picker-helpers.ts#indexPeople`)。在名單裡出現過的人照 `id` 記住:選了他之後,清單清空、換成別人或換成同名的另一位,欄位都是他本人的名字與頭像。同一位的名字在值與名單(或記住的)不同時,欄位、表單與移除播報照值,值沒寫的頭像等用名單的補;選單那一列照名單、照樣打勾,點它就換成名單那一筆。選單選項即時跟隨 props 重渲。
 - **同名的人**:名單裡有兩位以上同名時,每一位都要給 `PersonData.id`,才選得到、也才標得出已選的是哪一位;沒給 `id` 的同名項目無法分辨(比姓名,取第一位)。只有同名的那幾位改用 `id` 當選項的識別值,`name` 表單送出的也是它;其他人照舊是姓名。`id` 管的是選得到;讓人看得出是哪一位,清單裡靠 `description`(名字下的部門、職稱)、欄位上靠 `avatarUrl`【AI 推導】。依據(顯示的字會重複時,由使用端給唯一的識別值):[MUI Autocomplete](https://github.com/mui/material-ui/blob/b38a4ad20d69ca9ab4a9f9e8630eb5fbe33000f8/packages/mui-material/src/useAutocomplete/useAutocomplete.d.ts#L197-L198)「This can be useful when the labels of options are not unique (since labels are used as keys by default).」;[Fluent UI Option](https://github.com/microsoft/fluentui/blob/5c5f85992e8ceef8187f985a5d7fe58bd1ddc024/packages/react-components/react-combobox/library/src/components/Option/Option.types.ts#L23-L25)「Defines a unique identifier for the option.」「Defaults to `text` if not provided.」;[cmdk](https://github.com/pacocoursey/cmdk/blob/dd2250ed608443e8f32bafc5fa2d1d07a3746aa3/README.md#L214)「You should provide a unique `value` for each item」。(user 沒有拍板過這一條。)閘:`scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs` 原始碼段。
 - **頭像堆疊放得下幾顆**:量的是頭像那一格分到的寬 —— 父層的內距、同排的標籤都已扣掉,`+N` 一定完整留在欄位裡;依內容寬(`width="hug"`)時改算容器分得給它的寬(`avatar-stack-overflow.ts` `measureStackAvailablePx`)。
 - **RTL**:不支援；全域 LTR-only compatibility contract 見 `packages/design-system/README.md#compatibility-matrix`。avatar overlap / inset 不在本檔另立支援決策。

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant } from '@/design-system/components/Field/field-types'
 import { fieldFramelessValueProps, useFieldContext, useFieldControlIdentity, useFieldSurface, useOwnFieldLabelId, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
-import { fieldRowPaddingY, fieldWrapperStyles } from '@/design-system/components/Field/field-wrapper'
+import { fieldRowPaddingY, fieldWrapperStyles, ReadonlyFormValue } from '@/design-system/components/Field/field-wrapper'
 import { BooleanValueIcon, useBooleanValueLabel } from '@/design-system/components/SelectionControl/boolean-value'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
@@ -176,8 +176,9 @@ const Switch = React.forwardRef<
     // RadioGroup 同修);edit 主路徑不受影響(rootEl 仍 spread 完整 props)。
     const {
       required: _required,
-      name: _name,
-      value: _value,
+      name,
+      form,
+      value,
       asChild: _asChild,
       children: _children,
       ...restDomProps
@@ -261,6 +262,7 @@ const Switch = React.forwardRef<
           )}
         >
           <BooleanValueIcon checked={isChecked} size={boxSize} />
+          {isChecked && <ReadonlyFormValue mode="readonly" disabled={effectiveDisabled} name={name} form={form} value={String(value ?? 'on')} />}
         </div>
       )
     }

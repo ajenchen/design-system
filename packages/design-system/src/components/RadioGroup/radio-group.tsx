@@ -7,11 +7,12 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 import type { FieldMode, FieldVariant } from "@/design-system/components/Field/field-types"
 import { useFieldContext, useResolvedFieldMode, useResolvedFieldDisabled, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
+import { ReportSelectedItemText, SelectedItemText, useShowsSelectedText } from "@/design-system/components/SelectionControl/selected-item-text"
 import { SelectionItem, selectionItemStyles, selectionGroupLayoutClass } from "@/design-system/components/SelectionControl/selection-item"
 import { RowAvatarScope, type RowTextKind } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import type { LucideIcon } from "lucide-react"
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
-import { fieldWrapperStyles, fieldDisplayTextClass } from "@/design-system/components/Field/field-wrapper"
+import { fieldWrapperStyles, ReadonlyFormValue, fieldDisplayTextClass } from "@/design-system/components/Field/field-wrapper"
 import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
@@ -57,7 +58,8 @@ const RadioGroupReadonlyContext = React.createContext(false)
 // 對齊本檔 RadioGroupReadonlyContext 既有模式 + spec「Disabled」邊界案例(Group-level disabled 視覺繼承 SelectionItem SSOT text-fg-disabled)。
 const RadioGroupDisabledContext = React.createContext(false)
 
-// walk children 找 control.value === selectedValue 的 SelectionItem label(view / readonly-in-Field 共用)
+// walk children 找 control.value === selectedValue 的 SelectionItem label(view / readonly-in-Field 共用)。
+// 選項包在產品自己的元件裡時從外面找不到 → 或只看到同名的 `value`、沒有字 → 回 null,改由選項自己畫(SelectedItemText)
 function findSelectedRadioLabel(children: React.ReactNode, selectedValue: string | undefined): React.ReactNode {
   let selectedLabel: React.ReactNode = null
   flattenChildren(children).forEach((child) => {
@@ -65,7 +67,7 @@ function findSelectedRadioLabel(children: React.ReactNode, selectedValue: string
     const cProps = child.props as { control?: unknown; label?: React.ReactNode; value?: unknown }
     // 形狀 1:<RadioGroupItem value label>(主用法)— value/label 直掛 props
     if (cProps.value === selectedValue && cProps.value !== undefined) {
-      selectedLabel = cProps.label ?? selectedValue
+      selectedLabel = cProps.label ?? null
       return
     }
     // 形狀 2:<SelectionItem control={<RadioGroupItem value/>} label>(組合用法)
@@ -73,7 +75,7 @@ function findSelectedRadioLabel(children: React.ReactNode, selectedValue: string
     if (React.isValidElement(control)) {
       const controlValue = (control.props as { value?: unknown }).value
       if (controlValue === selectedValue) {
-        selectedLabel = cProps.label ?? selectedValue
+        selectedLabel = cProps.label ?? null
       }
     }
   })
@@ -86,6 +88,7 @@ const RadioGroup = React.forwardRef<
 >(({ className, mode, variant: _chrome, value, defaultValue, onValueChange, children, ...props }, ref) => {
   // 2026-06-08 SSOT cascade:resolvedMode 經 resolver hook 讀 fieldCtx(原 root 完全不讀 → <Field disabled>/<Field mode> 失效)
   const resolvedMode = useResolvedFieldMode({ mode, disabled: (props as { disabled?: boolean }).disabled })
+  const resolvedDisabled = useResolvedFieldDisabled((props as { disabled?: boolean }).disabled)
   const emptyDisplay = useFieldEmptyDisplay()
   const fieldCtx = useFieldContext()
   // readonly 灰框 size:走 SSOT resolver(RadioGroup 無 size prop → ctx > 'md')
@@ -126,7 +129,7 @@ const RadioGroup = React.forwardRef<
     onValueChange: _onValueChange,
     disabled: _disabled,
     required: _required,
-    name: _name,
+    name,
     orientation: _orientation,
     dir: _dir,
     loop: _loop,
@@ -152,7 +155,7 @@ const RadioGroup = React.forwardRef<
     const selectedLabel = findSelectedRadioLabel(children, selectedValue)
     return (
       <div aria-labelledby={labelledBy} {...restDomProps} ref={setRef} role="group" className={cn('grid', className)}>
-        <span className={cn(viewRowClass, viewTextClass, 'text-foreground')}>{selectedLabel ?? selectedValue}</span>
+        <span className={cn(viewRowClass, viewTextClass, 'text-foreground')}>{selectedLabel ?? <SelectedItemText selected={selectedValue}>{children}</SelectedItemText>}</span>
       </div>
     )
   }
@@ -197,8 +200,9 @@ const RadioGroup = React.forwardRef<
         )}
       >
         {selectedValue
-          ? <span className="text-foreground">{selectedLabel ?? selectedValue}</span>
+          ? <span className="text-foreground">{selectedLabel ?? <SelectedItemText selected={selectedValue}>{children}</SelectedItemText>}</span>
           : <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>}
+        {selectedValue && <ReadonlyFormValue mode="readonly" disabled={resolvedDisabled} name={name} value={selectedValue} />}
       </div>
     )
   }
@@ -355,8 +359,7 @@ const RadioGroupItem = React.forwardRef<
     const dotPx = dotSize[sizeKey]
 
     // 注意:RadioGroup mode='view' 的純文字渲染由 RadioGroup 本體 walk-children 處理
-    // (見上方 RadioGroup forwardRef 的 mode === 'view' 分支),RadioGroupItem 在 view
-    // mode 下不會被獨立 render,故此處無 view 分支。
+    // (見上方 RadioGroup forwardRef 的 mode === 'view' 分支);選項包在產品自己的元件裡、從外面找不到時才畫到這裡(下方 showsSelectedText)。
 
     // 注意：Radio 的 label 語意與 Checkbox/Switch 不同——
     // Checkbox/Switch 的 label 就是該 control 的唯一 label（被 Field context 接管），
@@ -371,6 +374,7 @@ const RadioGroupItem = React.forwardRef<
     const groupReadonly = React.useContext(RadioGroupReadonlyContext)
     const effectiveReadonly = readOnly || groupReadonly
 
+    const showsSelectedText = useShowsSelectedText()
     const generatedId = React.useId()
     const inputId = idProp ?? generatedId
 
@@ -412,6 +416,8 @@ const RadioGroupItem = React.forwardRef<
         </RadioGroupPrimitive.Indicator>
       </RadioGroupPrimitive.Item>
     )
+
+    if (showsSelectedText) return <ReportSelectedItemText value={props.value} text={label} />
 
     // 無 label → 只渲染 radio 本體
     if (!hasSlotContent(label)) return rootEl

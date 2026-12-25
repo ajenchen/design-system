@@ -276,6 +276,7 @@ label 文字後可帶 info icon(ℹ)hover 出 tooltip 補充說明:`<FieldLabel 
 - `errorId` 讓 Control 自動 `aria-errormessage`;`<FieldError>` 自帶 `role="alert"` 並有 id = `errorId`,無 children 時不渲染、不佔位
 - `descriptionId` 讓 Control 自動 `aria-describedby`;開了字數計數時再接 `countId`(說明在前、計數在後;`./field-controls.spec.md`「字數計數」),「超過上限」那一行出現時再接 `errorId`
 - 控件自己驗出來的錯誤(LinkInput 的網址格式、Input / Textarea 的超過字數上限)經 `registerControlError` 由 Field 畫在同一個錯誤區、同一個 `errorId`;使用端的 `<FieldError>` 有字時只畫使用端那行(一個欄位只有一行錯誤)
+- 唯讀時換成一塊文字的控件,外殼接同一組說明、錯誤、必填(Select、Combobox、DatePicker、DatePickerRange、TimePicker、NumberInput、PeoplePicker);PeoplePicker 的外殼是群組,不准用必填,靠標籤的 `*`
 
 ### 產品自己寫的控件怎麼接 aria-*(2026-11-26)
 
