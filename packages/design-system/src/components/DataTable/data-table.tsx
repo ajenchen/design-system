@@ -965,6 +965,14 @@ const HEADER_PANEL = 'bg-muted'
  */
 const OVERLAY_HSCROLL_PX = 16
 /**
+ * 右側釘選面板(表頭、表身兩塊)的 `right` 要少這一點(px)= 往外挪一點。
+ * 面板右緣剛好落在半個裝置像素時(1.25 / 1.5 倍的整數寬、1 倍下置中的半像素位置),瀏覽器把 sticky 的位置往左取整、捲動盒的裁切往右取整,
+ * 中間那一個裝置像素沒有面板蓋住,從底下捲過去的字就露出來。往外挪最小的一格,兩邊就往同一個方向取整。
+ * 為什麼是 1/32:瀏覽器的版面座標以 1/64 個裝置像素為單位、不足一格捨去;1/64px 在縮小檢視(低於 100%)時會被捨成 0,
+ * 1/32px 到縮小 50% 都還有一格。挪動遠小於一個裝置像素,可捲範圍不變。取整仍對不齊的零星位置由 data-table.css「右側釘選面板外側」那一層蓋住。
+ */
+const PINNED_RIGHT_OUTSET_PX = 1 / 32
+/**
  * overlay 捲軸時,最後一次捲動之後代理捲軸還看得見、接指標多久(ms)。照 AG Grid 37.0.0:停止捲動判定 150ms
  * (https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L34)
  * 之後再等 `SCROLLING_CSS_HIDE_DELAY` 400ms 才拿掉 `ag-scrollbar-scrolling`
@@ -2973,6 +2981,7 @@ function DataTableInner<TData extends RowData>(
    * (https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/gridBodyComp/centerWidthFeature.ts#L48-L53)。
    */
   const [vScrollbarSpacer, setVScrollbarSpacer] = useMeasuredState<number>(0)
+  const pinnedRight = vScrollbarSpacer - PINNED_RIGHT_OUTSET_PX
   /** 單盒結構:表頭(在捲動盒裡黏頂)的高 —— 盒高要加上它、直向代理捲軸從它下緣開始(AG `.ag-body-vertical-scroll-start-spacer`)。 */
   const [agHeaderH, setAgHeaderH] = useMeasuredState<number>(0)
   /** 單盒結構:捲動盒直向捲得動(有才畫直向代理)、以及直向代理內層要多高(= 捲動盒內容高 − 表頭高)。 */
@@ -7172,7 +7181,7 @@ function DataTableInner<TData extends RowData>(
             2026-12-23 前沒有這層,選中 / 編輯中的格浮在釘選欄上面(以前三區各自裁切,擋得住)。 */}
         <div data-datatable-panel="center" className="relative" style={{ isolation: 'isolate', flex: '1 0 auto', minWidth: centerColsWidth + vT }}>{panelRows('center', centerCols, C)}</div>
         {hasRight && (
-          <div ref={pinnedRightBind} data-datatable-panel="right" className="dtStickyLane" style={{ position: 'sticky', right: vT, zIndex: 3, width: rightWidth, flex: '0 0 auto' }}>{panelRows('right', rightCols, R)}</div>
+          <div ref={pinnedRightBind} data-datatable-panel="right" className="dtStickyLane" style={{ position: 'sticky', right: pinnedRight, zIndex: 3, width: rightWidth, flex: '0 0 auto' }}>{panelRows('right', rightCols, R)}</div>
         )}
       </div>
     )
@@ -7668,7 +7677,7 @@ function DataTableInner<TData extends RowData>(
                   // 單盒結構下它的外層寬 = 左 + 中 + 右,而「右」就是這裡量出來的:不寫的話,樣式還沒到(或沒載入)時它是佔滿外層的區塊,
                   // 量到的是整條外層寬 → 右 = 外層寬 → 外層再變寬,每一幀多一個中間區寬、停不下來(2026-12-17 escape-focus 閘的無樣式 harness 重現;
                   // main 的三容器沒有這條回饋:右面板的外層寬不含它自己)。
-                  style={{ width: hasRowActions ? 'max-content' : rightWidth || undefined, position: 'sticky', right: vScrollbarSpacer, zIndex: 3 }}
+                  style={{ width: hasRowActions ? 'max-content' : rightWidth || undefined, position: 'sticky', right: pinnedRight, zIndex: 3 }}
                 >
                   {renderHeaderRow(rightCols, true)}
                 </div>

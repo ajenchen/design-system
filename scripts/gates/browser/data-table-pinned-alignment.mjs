@@ -7,6 +7,9 @@
  *   紅: 任何一幀裡,釘選欄的列號跟中央區對不上(含三個獨立容器 + JS 同步 scrollTop 時,合成器先捲中央區、主執行緒下一幀才同步
  *       釘選欄的那種落後;也含中央區只剩骨架底、釘選欄還停在捲動前的舊列 —— 有字,但字是錯的)
  *   綠: 釘選欄與中央區由同一個捲動盒一起捲(瀏覽器在同一幀位移),或由任何機制做到每一幀都對齊
+ *   另保證(2026-12-25): 右側釘選面板的右緣落在半個裝置像素時,面板跟捲動盒的裁切之間不露出底下捲過去的中央區(露出的點 = 0;1 倍與 1.25 倍)
+ *   紅: 表頭或表身的右面板外側看得到中央區的任何一點
+ *   綠: 兩種倍率、每一種寬度都 0 點;同一頁把面板的 `right` 改回整數、拿掉外側那 1px 底(對照組)每種倍率都要看得到(量不到 = 儀器失效)
  *   現況(2026-12-13 BL-011 第 2 步落地後):CI 對分支斷言 0(`--assert-zero=branch`,三種手勢);main 只量不判(三容器結構下本來就會錯位,
  *       留作「儀器看得到錯位」的動態對照)。只量不判的那一份仍會紅的只有儀器失效(對照組不成立、手勢沒捲動、可量的幀不夠)。
  *
@@ -267,6 +270,62 @@ try {
   }
 } finally { await browser.close() }
 
+// 右緣(檔頭「另保證」):中央區的格整片塗桃紅,右面板左緣內 3 點起到捲動盒右緣外 2 點之間不該有桃紅。面板右緣要真的落過半個裝置像素才算量到
+const EDGE_SCALES = [1, 1.25], EDGE_WIDTHS = 8, EDGE_STORY = 'design-system-components-datatable-展示--row-actions'
+const EDGE_PAINT = ':is([data-datatable-panel="center"],[data-datatable-header-panel="center"]) :is([role="cell"],[role="gridcell"],[role="columnheader"]){background:rgb(255,0,255) !important;color:rgb(255,0,255) !important}'
+const EDGE_CONTROL = ':is([data-datatable-panel="right"],[data-datatable-header-panel="right"]){right:var(--table-vscroll-w,0px) !important;box-shadow:none !important}'
+async function pinnedEdge(base, notFound, scale) {
+  const scaled = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`, '--window-size=1200,900'] })
+  try {
+    const page = await (await scaled.newContext({ viewport: null })).newPage()
+    await openStory(page, `${base}/iframe.html?id=${encodeURIComponent(EDGE_STORY)}&viewMode=story`, { waitFor: '[data-datatable-panel="right"] [data-row-index]', notFound })
+    await page.addStyleTag({ content: EDGE_PAINT })
+    const sweep = async () => {
+      const out = { half: 0, leaked: [] }
+      for (let i = 0; i < EDGE_WIDTHS; i++) {
+        const g = await page.evaluate(async (width) => {
+          document.querySelector('#storybook-root').style.width = `${width}px`
+          for (let n = 0; n < 6; n++) await new Promise((r) => requestAnimationFrame(r))
+          const box = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect()
+          const rect = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { left: r.left, top: r.top, bottom: Math.min(r.bottom, innerHeight, box.bottom) } }
+          return { dpr: devicePixelRatio, right: box.right, lanes: { 表頭: rect('[data-datatable-header-panel="right"]'), 表身: rect('[data-datatable-panel="right"]') } }
+        }, 700 + i / (2 * scale))
+        if (Math.abs(g.dpr - scale) > 0.01) return { error: `頁面讀到的倍率是 ${g.dpr}` }
+        if (Math.abs((g.right * scale) % 1 - 0.5) < 0.03) out.half++
+        const { data } = await (await page.context().newCDPSession(page)).send('Page.captureScreenshot', { format: 'png' })
+        const hits = await page.evaluate(async ({ data, g, scale }) => {
+          const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob())
+          const ctx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d'); ctx.drawImage(bmp, 0, 0)
+          return Object.entries(g.lanes).flatMap(([name, r]) => {
+            const x = Math.round(r.left * scale) + 3, y = Math.ceil(r.top * scale) + 2, w = Math.min(bmp.width, Math.ceil(g.right * scale) + 2) - x, h = Math.floor(r.bottom * scale) - 2 - y
+            const px = ctx.getImageData(x, y, w, h).data
+            let n = 0
+            for (let j = 0; j < px.length; j += 4) if (px[j] - px[j + 1] > 60 && px[j + 2] - px[j + 1] > 60) n++
+            return n ? [`${name} ${n} 點`] : []
+          })
+        }, { data, g, scale })
+        if (hits.length) out.leaked.push(`寬 ${(700 + i / (2 * scale)).toFixed(1)}:${hits.join('、')}`)
+      }
+      return out
+    }
+    const real = await sweep()
+    await page.addStyleTag({ content: EDGE_CONTROL })
+    return { real, control: await sweep() }
+  } finally { await scaled.close() }
+}
+const edgeBad = []
+for (const build of instrumentFail ? [] : BUILDS.filter((b) => ASSERT_ZERO.has(b.label))) {
+  const server = await startA11yStaticServer({ rootDirectory: build.dir, defaultFile: 'iframe.html' })
+  try {
+    for (const scale of EDGE_SCALES) {
+      const { real, control } = await pinnedEdge(server.origin, server.notFound, scale)
+      if (real.error || !real.half || !control?.leaked.length) { instrumentFail = `${build.label}/右緣 ${scale} 倍:${real.error ?? `右緣落在半個裝置像素 ${real.half} 次、對照組看到 ${control?.leaked.length} 次(都要 > 0)`}`; break }
+      console.log(`  ${build.label} 右面板外側 ${scale} 倍:${EDGE_WIDTHS} 種寬度(${real.half} 種右緣在半個裝置像素)露出中央區 ${real.leaked.length} 種;對照組 ${control.leaked.length} 種`)
+      edgeBad.push(...real.leaked.map((l) => `${build.label} ${scale} 倍 ${l}`))
+    }
+  } finally { await server.stop() }
+}
+
 if (JSON_OUT) { mkdirSync(dirname(resolve(JSON_OUT)), { recursive: true }); writeFileSync(resolve(JSON_OUT), JSON.stringify({ viewport: [VW, VH], story: STORY, report }, null, 1)) }
 console.log('\n建置 / 手勢 / 錯位幀合計(可量幀):')
 const totals = new Map()
@@ -276,4 +335,5 @@ if (instrumentFail) { console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrumentFai
 if (!ASSERT_ZERO.size) { console.log('· data-table-pinned-alignment:只量不判(--assert-zero 沒指定任何建置)'); process.exit(0) }
 const failing = report.filter((r) => ASSERT_ZERO.has(r.build) && r.misaligned > 0)
 if (failing.length) { console.log(`✗ data-table-pinned-alignment:${[...ASSERT_ZERO].join(',')} 釘選欄的列號跟中央區對不上(${failing.map((r) => `${r.mode}#${r.run} ${r.misaligned} 幀、最多差 ${Math.max(...r.rowsOff.map(Math.abs))} 列`).join(';')})`); process.exit(1) }
+if (edgeBad.length) { console.log(`✗ data-table-pinned-alignment:右側釘選面板外側露出底下的中央區(data-table.tsx `+'`pinnedRight`'+`):${edgeBad.join(';')}`); process.exit(1) }
 console.log(`✓ data-table-pinned-alignment:${[...ASSERT_ZERO].join(',')} 每一幀釘選欄的列號都跟中央區同一列`)
