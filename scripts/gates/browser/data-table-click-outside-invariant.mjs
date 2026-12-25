@@ -6,6 +6,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「虛擬捲動的表看掛著的列:列比寫回的 min-height 高才重量,捲動中只量新掛上的列」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「只重量那一列,編輯時撐高的列縮回」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#六、Selection × filter / sort 互動 「收合父列、換頁也會讓列離開畫面,但那不是篩選,選取照留」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag(v3 已 ship) 「上下從表頭下緣量起,黏住的表頭不算在範圍裡」
 /**
  * @gate-contract
  *   保證: DataTable 試算表模式(`spreadsheetMode`)的「點外清除」認的是**這一張表**:滑鼠按在本表以外 —— 頁面空白、同一頁的另一張試算表、
@@ -20,6 +21,7 @@
  *        (K)格子裡放單選鈕群組 / 分段控制,Shift+Tab 走得出去;列上的選單開著按 Tab / Shift+Tab,到的那一站跟關著時一樣(data-table.spec.md「A11y 預設」);
  *        (F)產品呼叫過 `focusCell` 之後換表格尺寸,不把焦點從別處搶回來(一次請求只放一次焦點);
  *        (Q)有列尾操作、填滿高度、釘選欄放不下的表藏起來再打開 → 位置、高度、釘選欄數都不變(同(P));
+ *        (D)拖列、拖欄到邊緣時自動捲動的範圍與速度(data-table.spec.md「Row drag」);
  *        (E)網址格打完字按 Tab 離開 = 存檔,跟文字格一樣(data-table.spec.md「A11y 預設」編輯的 Tab)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *        契約列每一條都要被某個突變弄紅過。`--root=<修改前的整棵原始碼>` = 天然對照組(108a736f 基準樹:三條「另一張表」列紅,其餘綠)。
@@ -63,7 +65,11 @@
  *   P-hide-mid-scroll        剛捲 1200 就藏起來(還沒判定停住)→ 打開 → 看得到的每一段都是內容,沒有停在灰色佔位
  *   E-url-tab-commits        網址格(原本有網址)按鉛筆進編輯 → 打新網址 → Tab → 存進去的是新網址
  *   C-text-tab-commits       [對照] 同一張表的文字格照樣做 → 存進去(修前就對;證明量具看得到「存了」)
- *   (K)(F)(Q)的列與突變在檔尾 SOURCE_ROWS / SOURCE_MUTANTS(共用跑法 lib/ds-source-rows.mjs)
+ *   D-row-edges / -sides     拖列停在上下左右 → 每一下捲多少照公式,上下從表身算起(2026-12-25;修前從捲動盒頂端算,往上只剩四成)
+ *   D-column-sideways-only   拖欄 → 只捲左右(修前指標在表頭上,整張表一直往上跑)
+ *   D-pinned-order           在釘選欄之間換順序 → 中間那一塊的橫向位置不動
+ *   D-outer-first / D-stops  外層頁面要捲時表不動;放開、取消、拿掉都停下來
+ *   (K)(F)(Q)(D)的列與突變在檔尾 SOURCE_ROWS / SOURCE_MUTANTS(共用跑法 lib/ds-source-rows.mjs)
  *
  * ── 突變 → 該紅的列(--selftest;MUTANTS 是單一來源)──
  *   清選取改回比「此刻畫出來的列」(分頁後、收合後;修前的寫法)→ S-collapse-keeps-child / S-page-keeps-selection
@@ -136,6 +142,7 @@ const GRACE_MS = EXPECTED_CHANGE_CAP_MS
 const SOURCE_ROOT = resolveSourceRoot()
 const CLICK_OUTSIDE_ANCHOR = /if \(!tableRef\.current\?\.contains\(target\)\) \{/
 const DATA_TABLE = 'components/DataTable/data-table.tsx'
+const DRAG_SCROLL = 'components/DataTable/lib/drag-auto-scroll.ts'
 const FILTERED_IDS_ANCHOR = /JSON\.stringify\(filteredFlatRows\.map\(r => r\.id\)\), \[filteredFlatRows\]/
 const FILTER_CLEAR_ANCHOR = /if \(!enabled \|\| preserveSelectionOnFilter\) return/
 const ROW_HEIGHT_WATCH = 'components/DataTable/lib/row-height-watch.ts'
@@ -1047,7 +1054,8 @@ import { SegmentedControl, SegmentedControlItem } from '@/design-system/componen
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 const names = ['工單', '通知方式', '負責人', '地區', '狀態', '更新日']
 const mk = (n: number) => Array.from({ length: n }, (_, r) => ({ id: 'r' + r, ...Object.fromEntries(names.map((h, i) => ['c' + i, h + (r + 1)])) }))
-const R3 = mk(3), R8 = mk(8), R40 = mk(40)
+const R3 = mk(3), R8 = mk(8), R40 = mk(40), R400 = mk(400)
+const noop = () => {}
 const rowId = (r: any) => r.id
 const cols = (cells: any = {}, size = 220): any => names.map((h, i) => ({ id: 'c' + i, accessorKey: 'c' + i, header: h, size, ...(cells[i] ? { cell: cells[i] } : {}) }))
 const Radio = (c: any) => <RadioGroup aria-label={'通知方式 ' + c.row.id} defaultValue="mail"><RadioGroupItem value="mail" label="郵件" /><RadioGroupItem value="sms" label="簡訊" /></RadioGroup>
@@ -1056,7 +1064,7 @@ const Menu = ({ id }: any) => <DropdownMenu><DropdownMenuTrigger asChild><button
 const actions = (r: any) => <Menu id={'end-' + r.id} />
 const RADIO = cols({ 1: Radio }), SEG = cols({ 1: Seg }), PLAIN = cols(), LINKS = cols({ 1: (c: any) => <button type="button">查看 {c.row.id}</button> }), MENUS = cols({ 0: (c: any) => <Menu id={'start-' + c.row.id} /> })
 const NO_SORT = { enableSorting: false }
-const PINS = ['c0'], PINS3 = ['c0', 'c1', 'c2']
+const PINS = ['c0'], PINS2 = ['c0', 'c1'], PINS3 = ['c0', 'c1', 'c2']
 const Around = ({ wide, children }: any) => <div style={{ width: wide ? 1500 : 700 }}><button type="button" id="before">前</button>{children}<button type="button" id="after">後</button></div>
 const T = React.memo((p: any) => <DataTable getRowId={rowId} {...p} />)
 function Hide({ style, children }: any) { const [hidden, setHidden] = React.useState(false); (window as any).__hide = setHidden; return <div data-hide style={{ ...style, display: hidden ? 'none' : 'block' }}>{children}</div> }
@@ -1075,6 +1083,9 @@ const CASES: any = {
   actions: () => <Hide style={{ width: 700 }}><T columns={PLAIN} data={R3} rowActions={actions} /></Hide>,
   fill: () => <Hide style={{ width: 700, height: 420 }}><div style={{ display: 'flex', flexDirection: 'column', height: 420 }}><div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' }}><T columns={PLAIN} data={R40} maxHeight="100%" /></div></div></Hide>,
   pins: () => <Hide style={{ width: 420 }}><T columns={PLAIN} data={R3} pinnedLeftColumns={PINS3} /></Hide>,
+  drag: () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={400} enableRowDrag onRowReorder={noop} enableColumnReorder onColumnReorder={noop} /></Around>,
+  'drag-pins': () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS2} maxHeight={400} enableColumnReorder onColumnReorder={noop} /></Around>,
+  'drag-page': () => <div id="page" style={{ height: 500, width: 760, overflow: 'auto' }}><div style={{ height: 600 }} /><T columns={PLAIN} data={R400} maxHeight={400} enableRowDrag onRowReorder={noop} /><div style={{ height: 600 }} /></div>,
 }
 const root = createRoot(document.getElementById('root')!)
 let n = 0
@@ -1169,8 +1180,114 @@ const focusOnceRow = (show, what) => ({
     return [typed === 'ab', `搜尋欄 ${typed}`]
   },
 })
+/** 拖起中間一列(或某一欄),停在 at(幾何) 算出的位置;記下這之後每一下 scrollBy 給了誰、多少 */
+const startDrag = async (page, d, at, column) => {
+  await page.evaluate(() => {
+    window.__scrollMiddle = () => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollTop = 8000; box.scrollLeft = 300 }
+    if (!window.__by) {
+      const native = Element.prototype.scrollBy
+      window.__by = []
+      Element.prototype.scrollBy = function (x, y) { window.__by.push({ to: this.hasAttribute('data-datatable-hscroll') ? 'box' : this.id || this.tagName, x, y }); return native.call(this, x, y) }
+    }
+    window.__scrollMiddle()
+  })
+  await d.settle()
+  const g = await page.evaluate(() => {
+    const q = (s) => document.querySelector(s)?.getBoundingClientRect(), box = q('[data-datatable-hscroll]'), head = q('[data-datatable-header-panel="center"]')
+    return { head: head.top, top: head.bottom, bottom: box.bottom, left: box.left, right: box.right, center: q('[data-datatable-header-panel="left"]')?.right ?? box.left, outer: q('#page')?.top ?? 0 }
+  })
+  const middle = (g.top + g.bottom) / 2
+  if (!column) { await page.mouse.move(g.center + 60, middle); await d.settle() }
+  const from = await page.evaluate(([y, name]) => {
+    const seen = [...document.querySelectorAll(name ? '[role="columnheader"]' : '[data-row-drag-handle]')].filter((e) => !name || e.dataset.columnId === name).map((e) => e.getBoundingClientRect())
+    const r = seen.find((r) => r.width > 0 && (name || Math.abs(r.y + r.height / 2 - y) < 30))
+    return r && [r.x + Math.min(40, r.width / 2), r.y + r.height / 2]
+  }, [middle, column])
+  if (!from) throw new InstrumentError(column ? `找不到欄頭 ${column}` : '找不到列把手')
+  const to = at(g)
+  await page.mouse.move(...from)
+  await page.mouse.down()
+  // 先往反方向走一小段再過去:四個方向都算「真的往那邊移過」
+  await page.mouse.move(from[0] + 12, from[1] + (column ? 4 : 12), { steps: 3 })
+  await page.mouse.move(from[0] - 12, from[1] - (column ? 4 : 12), { steps: 3 })
+  await page.mouse.move(to.x ?? from[0], to.y ?? from[1], { steps: 6 }) // 之後不等靜止:等到靜止時已經捲到底了
+  if (!(await page.evaluate(() => document.querySelector('[aria-pressed="true"], [data-dnd-dragging], .lifted-item')))) throw new InstrumentError('沒有拖起來')
+  return g
+}
+/** 指標停好之後,每一下捲多少(停著不動時每一下都一樣);0.15 秒內一下都沒有 = 沒有在捲,回 null */
+const stepNow = (page) => page.evaluate(async () => {
+  const frame = () => new Promise(requestAnimationFrame)
+  await frame(); await frame()
+  window.__by.length = 0
+  for (const end = performance.now() + 150; performance.now() < end && window.__by.length < 2;) await new Promise((ok) => setTimeout(ok, 5))
+  return window.__by.at(-1) ?? null
+})
+const near = (step, x, y) => (x === 0 && y === 0 ? step === null : step?.to === 'box' && Math.abs(step.x - x) < 0.05 && Math.abs(step.y - y) < 0.05)
+const say = (step) => (step ? `${step.to} ${step.x.toFixed(2)},${step.y.toFixed(2)}` : '不捲')
+/** dnd-kit 的公式;上下的範圍從表頭下緣量起,左右是整個捲動盒:離邊緣 20% 以內開始捲,到邊緣時每一下 10,超出去更快 */
+const expected = (at, start, end) => { const zone = (end - start) * 0.2; return at <= start + zone ? (-10 * (start + zone - at)) / zone : at >= end - zone ? (10 * (at - end + zone)) / zone : 0 }
+const dragRow = (id, what, column, places) => ({
+  id, group: 'drag', show: 'drag', what,
+  run: async ({ page, d }) => {
+    const out = []
+    let ok = true
+    const g = await startDrag(page, d, (geo) => places(geo)[0], column)
+    const middleX = (g.left + g.right) / 2
+    for (const place of places(g)) {
+      await page.evaluate(() => window.__scrollMiddle())
+      await page.mouse.move(place.x ?? middleX, place.y ?? (g.head + g.top) / 2, { steps: 2 })
+      const want = [place.x == null ? 0 : expected(place.x, g.left, g.right), column || place.y == null ? 0 : expected(place.y, g.top, g.bottom)]
+      const step = await stepNow(page)
+      if (!near(step, ...want)) ok = false
+      out.push(`${place.at} ${say(step)}(要 ${want.map((v) => v.toFixed(2)).join()})`)
+    }
+    await page.mouse.up()
+    return [ok, out.join(';')]
+  },
+})
 const noop = () => {}
 const SOURCE_ROWS = [
+  dragRow('D-row-edges', '拖列停在上下緣 → 觸發區與每一下的量從表身算起(表頭不算在內)', undefined, (g) => [
+    { at: '表頭正中', y: (g.head + g.top) / 2 }, { at: '表頭下 24', y: g.top + 24 }, { at: '表頭下 60', y: g.top + 60 }, { at: '中間', y: (g.top + g.bottom) / 2 }, { at: '底上 24', y: g.bottom - 24 }]),
+  dragRow('D-row-sides', '拖列停在左右 → 捲左右;斜著停,上下左右一起捲', undefined, (g) => [
+    { at: '左緣內 10', x: g.left + 10, y: (g.top + g.bottom) / 2 }, { at: '右上', x: g.right - 10, y: g.top + 24 }]),
+  dragRow('D-column-sideways-only', '拖欄(指標就在表頭上)→ 只捲左右,列不會往上跑', 'c2', (g) => [{ at: '中間' }, { at: '左緣內 10', x: g.left + 10 }]),
+  { id: 'D-pinned-order', group: 'drag', show: 'drag-pins', what: '把第二個釘選欄拖到第一個前面 → 中間那一塊的橫向位置不動',
+    run: async ({ page, d }) => {
+      await startDrag(page, d, (g) => ({ x: g.left + 170 }), 'c1')
+      const step = await stepNow(page)
+      const left = await page.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollLeft)
+      await page.mouse.up()
+      return [step === null && left === 300, `${say(step)},橫向 300 → ${left}`]
+    } },
+  { id: 'D-outer-first', group: 'drag', show: 'drag-page', what: '拖列停在外層頁面的上緣 → 捲的是頁面,表不動;回到表裡才換表捲',
+    run: async ({ page, d }) => {
+      await page.evaluate(() => { document.getElementById('page').scrollTop = 560 })
+      const g = await startDrag(page, d, (geo) => ({ y: geo.outer + 10 }))
+      const outside = await stepNow(page)
+      await page.evaluate(() => { document.getElementById('page').scrollTop = 560 })
+      await page.mouse.move(g.left + 60, g.outer + 130, { steps: 3 })
+      const inside = await stepNow(page)
+      await page.mouse.up()
+      return [outside?.to === 'page' && outside.y < 0 && inside?.to !== 'page', `頁面上緣 ${say(outside)};往下 120 ${say(inside)}`]
+    } },
+  { id: 'D-stops', group: 'drag', show: 'drag', what: '放開、按 Esc 取消、表格整張拿掉 → 都停下來',
+    run: async ({ page, d }) => {
+      const out = []
+      for (const [how, end] of [['放開', () => page.mouse.up()], ['Esc', () => page.keyboard.press('Escape')], ['拿掉', () => page.evaluate(() => window.__show('radio'))]]) {
+        await page.evaluate(() => window.__show('drag'))
+        await d.settle()
+        await startDrag(page, d, (g) => ({ y: g.top + 24 }))
+        const during = await stepNow(page)
+        if (during?.to !== 'box') throw new InstrumentError(`${how}之前沒有在捲`)
+        await end()
+        await page.evaluate(() => new Promise((ok) => setTimeout(ok, 50)))
+        const after = await stepNow(page)
+        await page.mouse.up()
+        out.push([after === null, `${how} ${say(after)}`])
+      }
+      return [out.every(([ok]) => ok), out.map(([, text]) => text).join(';')]
+    } },
   groupRow('radio'), groupRow('segmented'), groupRow('first', 'r0'),
   menuRow('K-menu-last-tab', 'end-r7', 'Tab'), menuRow('K-menu-first-back', 'end-r0', 'Shift+Tab'),
   menuRow('K-menu-to-scroll-stop', 'start-r7', 'Tab'),
@@ -1201,5 +1318,15 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(!tableRef\.current \|\| tableRef\.current\.offsetWidth === 0\) return/, 'if (!tableRef.current) return') },
   { id: 'hidden-frame-zero', group: 'pins', what: '藏著時把表格框寬記成 0', file: DATA_TABLE, red: ['Q-pins-keep'],
     apply: (src) => replaceOnce(src, /if \(w > 0\) setFrameWidth\(w\)/, 'setFrameWidth(w)') },
+  { id: 'drag-scroll-whole-box', group: 'drag', what: '自動捲動整個交回 dnd-kit(從捲動盒四邊量;2026-12-25 前的寫法)', file: DRAG_SCROLL, red: ['D-row-edges', 'D-row-sides', 'D-column-sideways-only', 'D-pinned-order', 'D-stops'],
+    apply: (src) => replaceOnce(src, /if \(!area \|\| element !== area\.box\) return true/, 'if (area || !area) return true') },
+  { id: 'drag-scroll-column-vertical', group: 'drag', what: '拖欄時也捲上下', file: DRAG_SCROLL, red: ['D-column-sideways-only', 'D-pinned-order'],
+    apply: (src) => replaceOnce(src, /pointer && !sideways \?/, 'pointer ?') },
+  { id: 'drag-scroll-minus-pins', group: 'drag', what: '左邊扣掉釘選欄:整塊釘選欄都算過了邊緣', file: DRAG_SCROLL, red: ['D-row-sides', 'D-column-sideways-only', 'D-pinned-order'],
+    apply: (src) => replaceOnce(src, /pointer\.x, rect\.left, rect\.right/, "pointer.x, rect.left + (box.querySelector<HTMLElement>('[data-datatable-header-panel=\"left\"]')?.offsetWidth ?? 0), rect.right") },
+  { id: 'drag-scroll-blocks-page', group: 'drag', what: '拖曳時外層頁面也不准捲', file: DRAG_SCROLL, red: ['D-outer-first'],
+    apply: (src) => replaceOnce(src, /if \(!area \|\| element !== area\.box\) return true/, 'if (!area) return true\n      if (element !== area.box) return false') },
+  { id: 'drag-scroll-never-stops', group: 'drag', what: '放開、取消、拿掉時沒有停', file: DRAG_SCROLL, red: ['D-stops'],
+    apply: (src) => replaceOnce(src, /stop\(\) \{\n/, 'stop() {\n      if (timer !== undefined) return\n') },
 ]
 if (OWNER && await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST, lanes: LANES })) process.exitCode = 1
