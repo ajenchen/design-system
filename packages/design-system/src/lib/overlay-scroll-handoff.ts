@@ -160,7 +160,7 @@ function onHeld(event: WheelEvent): void {
 function take(event: WheelEvent, gesture: WheelGesture, scroller: Element, axis: Axis, raw: number): void {
   hold(scroller.ownerDocument, gesture, scroller, axis)
   event.preventDefault()
-  // Radix 在 document 上把捲軸上的滾輪轉給它的 viewport,而且不看 defaultPrevented → 接手了就別讓它也收到(不然兩邊同一下一起動)
+  // ScrollArea 的捲軸自己把停在它上面的滾輪轉給它的 viewport,而且不看 defaultPrevented → 接手了就別讓它也收到(不然兩邊同一下一起動)
   if (event.target instanceof Element && onScrollbar(event.target)) event.stopPropagation()
   scrollAxis(scroller, axis, raw * wheelUnit(event, scroller, axis))
 }
@@ -307,9 +307,13 @@ function watchPointer(root: HTMLElement, box: HTMLElement, gesture: WheelGesture
   const doc = root.ownerDocument
   let target: Element | null = null
   let later: ReturnType<typeof setTimeout> | undefined
-  // 同一支重複掛不會變成兩支
-  const listen = (type: 'wheel' | 'touchmove', on: boolean, handler: EventListener) =>
-    on ? box.addEventListener(type, handler, { passive: false }) : box.removeEventListener(type, handler)
+  // 同一支重複掛不會變成兩支。滾輪兩個階段都掛,由 `onWheel` 挑一個(停在 ScrollArea 的捲軸上時要搶在捲軸前面判)
+  const listen = (type: 'wheel' | 'touchmove', on: boolean, handler: EventListener) => {
+    for (const capture of type === 'wheel' ? [true, false] : [false]) {
+      if (on) box.addEventListener(type, handler, { passive: false, capture })
+      else box.removeEventListener(type, handler, { capture })
+    }
+  }
   const judge = () => {
     clearTimeout(later)
     const rest = WHEEL_GESTURE_GAP_MS - (performance.now() - gesture.at)
@@ -351,6 +355,9 @@ export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Elem
   if (known) { pointers.get(root)?.judge(); return release }
 
   const onWheel = (event: WheelEvent) => {
+    // 停在 ScrollArea 的捲軸上 → 捕獲階段判:捲軸自己的監聽排在冒泡階段前面,等它捲完才判會把「剛捲到底」看成「沒得捲」,同一下連外面一起動。
+    // 其餘 → 冒泡階段判:等裡面的元件先處理,再看有沒有人接
+    if (event.target instanceof Element && onScrollbar(event.target) !== (event.eventPhase === Event.CAPTURING_PHASE)) return
     // 不能取消 = 瀏覽器可能正在捲這次手勢鎖定的捲動區,再捲就是兩倍
     if (!event.cancelable) return
     // ctrlKey = 縮放(觸控板捏合也是它);defaultPrevented = 裡面的元件自己處理了,或這次手勢已經由 onHeld 接著捲

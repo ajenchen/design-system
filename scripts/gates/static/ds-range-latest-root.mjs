@@ -99,6 +99,8 @@ export const RANGE_LATEST_LANE = [
   { gate: 'drag-runtime-contract.mjs', args: ['--sortable-only'], strict: true },
   { gate: 'overlay-shortcut-scope-invariant.mjs', args: ['--source'], strict: true },
   { gate: 'people-picker-sole-person-parity-invariant.mjs', args: ['--source'], strict: true },
+  // Root 與 Viewport 還是 Radix 的,捲軸接在它們的 DOM 與 `dir` 上
+  { gate: 'scroll-area-scrollbar-invariant.mjs', args: [], strict: true },
 ]
 /** 用到 ds-source-harness、但不在 lane 裡的檔(理由必填) */
 export const NOT_IN_LANE = {
