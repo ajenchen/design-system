@@ -125,8 +125,6 @@ export const panelStyles = `
   & .props {align-items:baseline}
   & .key {color:var(--sub)}
   & .note {color:var(--sub);font-size:12px}
-  /* Paragraphs to read stand on their own. A short remark beside a label, a button or a title stays small. */
-  & section > .note, & details > .note, & .help {font-size:14px;line-height:21px;text-wrap:pretty}
   & .val {padding:4px 0;display:flex;align-items:center;flex-wrap:wrap;gap:3px 7px}
   & .val code {font-weight:550}
   & .inherit {font-size:11px;color:var(--sub)}
@@ -149,7 +147,7 @@ export const panelStyles = `
   & .rules > div {border-left:2px solid var(--line);padding-left:10px}
   & .rules small {display:block;color:var(--sub);font:11px/1.5 var(--mono)}
   & .rules strong {display:block;font:500 12px/1.6 var(--mono);color:var(--token)}
-  & .help {display:grid;gap:8px;padding-bottom:6px}
+  & .help {display:grid;gap:8px;line-height:1.6;padding-bottom:6px}
   & kbd {display:inline-block;background:var(--tint);border:1px solid var(--line);border-radius:4px;padding:1px 4px;font:11px/1.4 var(--mono)}
   & pre {background:var(--tint);padding:14px;border-radius:8px;margin:0 0 9px;line-height:1.75}
   & .syntax {color:var(--token)}
