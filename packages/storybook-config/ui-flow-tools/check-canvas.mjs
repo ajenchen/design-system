@@ -75,6 +75,16 @@ try {
           assert(Math.abs(row.off) < 0.1, `${where}任務「${row.id}」的第一張畫面和標題差 ${row.off.toFixed(1)} px`)
           assert(!i || row.top > rows[i - 1].bottom - 0.5, `${where}任務「${row.id}」沒有自己一列`)
         }
+        // 畫布窄時空隙跟著縮小，標籤的字不縮。看得到名稱的時候，後面的箭頭也要看得到。
+        const covered = await p.evaluate(() =>
+          document.querySelector('.uf-world').dataset.overview === 'true'
+            ? []
+            : Array.from(document.querySelectorAll('.uf-transition[data-kind="go"] .uf-action'), (label) => {
+                const target = label.closest('[data-task]').querySelector(`[data-step="${JSON.parse(label.dataset.ufEdge)[1]}"] .uf-open`)
+                return [label.textContent, target.getBoundingClientRect().left - label.getBoundingClientRect().right]
+              }).filter(([, room]) => room < 10),
+        )
+        assert.deepEqual(covered, [], where + '動作名稱蓋住箭頭')
       }
     }
     console.log(`${tasks.length} 條任務各一列，起點都和標題齊左`)

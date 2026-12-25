@@ -458,6 +458,11 @@ html:not([data-uf-pointer]) .uf-title:focus,
   translate: calc(var(--x) - 50%) calc(var(--y) - 50%);
   z-index: 3;
 }
+/* Pinned 11px in from its right edge, so whatever the zoom the arrow stays in view. */
+.uf-action[data-hang] {
+  translate: calc(var(--x) - 100% + 11px) calc(var(--y) - 50%);
+  transform-origin: calc(100% - 11px) 50%;
+}
 .uf-dot {
   /* The trigger often sits directly over a small button in the product.
      Its marker must never steal the first inspection click. */
