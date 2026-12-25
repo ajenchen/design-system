@@ -99,7 +99,7 @@ export function CalendarMonthGrid({
   return (
       <div
         ref={gridRef}
-        className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider corner-notch:overflow-visible')}
+        className={cn('relative flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider corner-notch:overflow-visible')}
         data-layout-region={framed ? 'bounded' : 'unbounded'}
         data-corner-frame={framed ? '' : undefined}
         role="grid"
@@ -152,6 +152,7 @@ export function CalendarMonthGrid({
         <ScrollArea
           fillX
           viewportTabIndex={null}
+          data-scroll-ground=""
           className="flex-1 min-h-0 [&>[data-radix-scroll-area-viewport]>div]:h-full [&>[data-radix-scroll-area-viewport]>div]:min-h-[var(--calendar-weeks-min-h)]"
           style={{ '--calendar-weeks-min-h': `calc(${weekCount} * var(--calendar-cell-min-h))` } as React.CSSProperties}
         >

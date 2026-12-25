@@ -420,24 +420,10 @@
   & > :where(:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed']))) { isolation: isolate; } /* 有 fixed 的東西時不加:它要跟外面的東西比高低,不然整頁遮罩會被旁邊的面板壓住 */
 }
 
-/* 貼到圓角的實底蓋住四個角(2026-12-25,BL-907):同一張實底貼到外面圓角盒子的角(例如看板的欄)時會露出圓角外。在 ScrollArea 上面照那個盒子的
-   位置、框線與圓角再畫一圈,圓角外面填盒子後面的顏色;ScrollArea 自己的直角裁切會切掉其餘的部分。值由同一支程式量好寫進來。 */
-[data-corner-cap]::before {
-  content: '';
-  position: absolute;
-  inset: var(--corner-cap-inset);
-  z-index: 1;
-  border: var(--corner-line);
-  border-radius: var(--corner-cap-radius);
-  box-shadow: 0 0 0 100vmax var(--corner-cover);
-  pointer-events: none;
-  will-change: opacity;
-}
-
 /* 最上層有那一圈時,捲動內容自成一疊:裡面有 z 的東西(行事曆的事件、頭像的「+1」)才不會疊到那一圈上面 ——
    疊上去會從圓角露出來,字也會從次像素變成灰階。寫 `will-change: isolation` 不寫 `isolation: isolate`:一樣自成一疊、也不會變成 absolute / fixed 的
    定位基準,差在後者會讓對比檢查(axe)把裡面的字全部判成「被別的元素蓋住」、量不到顏色。 */
-:is([data-corner-cover], [data-corner-cap]) [data-radix-scroll-area-viewport] > div:where(:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed']))) { will-change: isolation; } /* fixed 的理由同上一條 */
+[data-corner-cover] [data-radix-scroll-area-viewport] > div:where(:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed']))) { will-change: isolation; } /* fixed 的理由同上一條 */
 
 /* 浮層裡的捲動區自己一層(2026-12-25,BL-907)
    為什麼:1.5 倍以下的螢幕,瀏覽器不給透明底的捲動區自己一層,每捲一格都要主執行緒重畫,頁面忙多久就等多久。
