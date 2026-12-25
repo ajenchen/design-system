@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:bb7f6c6f04c04fe779b9eecd3f7c2774c340383f1bb3f8c8a43eb8967968cc11",
+      "hash": "sha256:feaa80f2d82c1ca604b0fad875f50de764135846dee06afeb12ea399df8a21c1",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 152,
-      "hash": "sha256:aff0abd0cacd25b5fe1c68b551b227a60db9c919f0f525298ff630e792e342ad",
+      "hash": "sha256:97c0235e1abb1fd8b0524500519980023cb2c1a11c96532fecdcd5a7e7872133",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3210,10 +3210,10 @@
           "targetDigest": "sha256:3c664ad3b61370883aebb6ea007a766b956b296c4c4a53890ceac7f75dcfbffb"
         },
         {
-          "expectedTargetDigest": "sha256:0dcb04e1c47d62410d55f31d816923ecc111d187471b4d37701059394ffae00e",
+          "expectedTargetDigest": "sha256:e6f02a5dc9eed5e97c8313639cfe20e207d9759f9df500b85b2f630f45e3b880",
           "name": "codify-corrections",
-          "sourceDigest": "sha256:0e7cbc76d846006d9513d14750fd9b08fe4d2d82f6fa491e002c9fbbff84b395",
-          "targetDigest": "sha256:0dcb04e1c47d62410d55f31d816923ecc111d187471b4d37701059394ffae00e"
+          "sourceDigest": "sha256:d5dd06ee3e59017402d48a11c291d9b2ef192f2e1a724f2a2a62fad7b81447b1",
+          "targetDigest": "sha256:e6f02a5dc9eed5e97c8313639cfe20e207d9759f9df500b85b2f630f45e3b880"
         },
         {
           "expectedTargetDigest": "sha256:ca6a655f2aaddd43625012de2fcc26d70a9e7a6c7b9c751d89bc94842fadb27a",
@@ -3433,10 +3433,10 @@
           "targetDigest": "sha256:2b799f3f7766d0c3df567d4e1fe6a485a12daff8279c5af3b9b97f13f52b65b6"
         },
         {
-          "expectedTargetDigest": "sha256:22ad2371cccd374b24fd09d52cd70e06f25e1ecdf3eca5f16a010a23c31b05b5",
+          "expectedTargetDigest": "sha256:9bbe69089ececa60d5d6a8fe7b9f3f79ec43f3c57db3da37e7908ec2ed571f38",
           "name": "codify-corrections",
-          "sourceDigest": "sha256:0e7cbc76d846006d9513d14750fd9b08fe4d2d82f6fa491e002c9fbbff84b395",
-          "targetDigest": "sha256:22ad2371cccd374b24fd09d52cd70e06f25e1ecdf3eca5f16a010a23c31b05b5"
+          "sourceDigest": "sha256:d5dd06ee3e59017402d48a11c291d9b2ef192f2e1a724f2a2a62fad7b81447b1",
+          "targetDigest": "sha256:9bbe69089ececa60d5d6a8fe7b9f3f79ec43f3c57db3da37e7908ec2ed571f38"
         },
         {
           "expectedTargetDigest": "sha256:56137e56b6aeb5ef4348de00e33c6752cab3bd070e9b95d1fdb1a8565fbfad8b",
