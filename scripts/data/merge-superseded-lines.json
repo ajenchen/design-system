@@ -150,7 +150,7 @@
       "reason": "缺的五行是「捲動區墊實底會蓋掉背後的背景」的測試擺法;墊實底的做法整批退回(BL-907),沒有東西可測,改記成已知限制",
       "replacedBy": {
         "file": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md",
-        "includes": "表格以外的捲動區,放在「圓角 + 裁切」的外框裡時(彈出面板、對話框、卡片、有圓角的 ScrollArea),開始捲仍回主執行緒一次"
+        "includes": "放在「圓角 + 裁切」的外框裡時(彈出面板、對話框、卡片、有圓角的 ScrollArea)跟螢幕倍率無關"
       }
     },
     {
@@ -160,7 +160,7 @@
       "reason": "缺的兩行是「墊實底前先看背後有沒有別的背景」;墊實底的做法連同這個檔整批退回(BL-907),改記成已知限制",
       "replacedBy": {
         "file": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md",
-        "includes": "表格以外的捲動區,放在「圓角 + 裁切」的外框裡時(彈出面板、對話框、卡片、有圓角的 ScrollArea),開始捲仍回主執行緒一次"
+        "includes": "放在「圓角 + 裁切」的外框裡時(彈出面板、對話框、卡片、有圓角的 ScrollArea)跟螢幕倍率無關"
       }
     }
   ]
