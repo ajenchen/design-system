@@ -2,6 +2,7 @@
 /**
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**連續手勢與平滑捲動的滑鼠滾輪,送出的任何一幀,中央捲動區都不得有任何一帶是空的** —— 而且**不得為了達成它而讓幀距或長工變差**。」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「主執行緒每一次送出畫面,表身可視範圍內的列都已經掛上」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#快滾時分批補列 「一次重畫移動了一個視窗高以上時,新掛的列不得超過 8」
  * @gate-contract
  *   保證: 快速捲動時使用者看得到的畫面不會塌(中央區不出現空白帶、不出列殼),
  *         以及相對 main 沒有真實的效能回歸

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「沒補到的地方看得到骨架底,不得全空」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#快滾時分批補列 「沒補到的地方看得到骨架底,不得全空」
  * @gate-contract
  *   保證: 用使用者那種開法(有視窗的瀏覽器、多程序)與視窗系統送的真滑鼠滾輪快滾表格,直接讀螢幕,一張全空的畫面都沒有
  *   紅: 任何一趟、任何一張畫面,表身有連續 40px 的橫帶什麼都沒畫(沒有字、也沒有骨架底)
