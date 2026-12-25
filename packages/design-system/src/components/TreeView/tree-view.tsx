@@ -2148,7 +2148,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
                 actionsReveal=false 常駐顯示的視覺暗示,必須 render 層 guard。 */}
             {/* 動作格的 hover-reveal 另加 `group-focus-visible/tree-item`:ItemSuffix 內建的
                 group-has-[:focus-visible] 只看**子孫**,列自己拿到鍵盤焦點時抓不到(總帳 B9:
-                滑過才出現的按鈕,焦點在這一列裡時必須看得到)。掛的是 `hover-reveal-expanded`(出現 = 回到內容寬 + 不透明;
+                滑過才出現的按鈕,焦點在這一列裡時必須看得到)。掛的是 「hover-reveal-expanded」(出現 = 回到內容寬 + 不透明;
                 收起時寬 0、不佔位,BL-221),只掛 opacity-100 會是一顆寬 0 的透明鈕。 */}
             {hasActionCell && (
               <ItemSuffix

@@ -132,7 +132,7 @@ interface SheetContentProps
    * 側板寬(px;2026-11-15,`ds-canonical/references/props-naming.md`「尺寸參數」= user「尺寸:甲」)。不傳 = 預設
    * 視窗 75%、640px 以上最寬 28rem(`w-3/4 sm:max-w-md`,畫面不變)。傳了 = 這個寬,但仍不超過畫布的 75%
    * (與預設同一條「旁邊永遠留得出點得到的遮罩」)。只作用在 `side="right"` / `"left"`(上 / 下側板的寬恆是整條)。
-   * 2026-11-15 前只能用 `className="sm:max-w-lg"` 改(沒有型別;className 仍可用,但改寬走這個參數)。
+   * 2026-11-15 前只能用 `className="「sm:max-w-lg」"` 改(沒有型別;className 仍可用,但改寬走這個參數)。
    */
   width?: number
 }

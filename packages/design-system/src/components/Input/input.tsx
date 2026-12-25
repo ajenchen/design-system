@@ -82,7 +82,7 @@ export interface InputProps
    *   縮放比例:輸入「100%」自動縮到三位數寬)、Tag / Chip 內 inline rename。**不要用在**表單 Field(欄寬要對齊,不該隨值跳動)。
    *   **fallback**:不支援 `field-sizing` 的瀏覽器退化為 `w-auto`(外框縮到內容尺寸,input 為 min-w-0,依 content/placeholder 撐寬)。
    * - 數字 — 固定寬(px;窄容器裡不超出容器)。工具列裡的搜尋框、篩選列的條件欄這類「要固定寬」的地方用它,
-   *   不要再用 `className="!w-[…]"` 硬蓋。
+   *   不要再用 `className="「!w-[…]」"` 硬蓋。
    */
   width?: FieldWidth
   /**

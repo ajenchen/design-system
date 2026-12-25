@@ -445,7 +445,7 @@ const CarouselDots = React.forwardRef<
       // (https://www.w3.org/WAI/ARIA/apg/patterns/carousel/)+ Embla 官方 Accessibility plugin
       // 同採 plain button + label、無 tab roles(https://www.embla-carousel.com/docs/plugins/accessibility)。
       // 為何不用完整 tabs 模型(slide=tabpanel + dot aria-controls):
-      // (1) Embla snap ≠ slide — basis-1/3 多張並排時 1 dot 控多張,tab↔tabpanel 1:1 不成立
+      // (1) Embla snap ≠ slide — 「basis-1/3」 多張並排時 1 dot 控多張,tab↔tabpanel 1:1 不成立
       // (2) tabs 鍵盤契約(方向鍵移 tablist 內 focus)與根容器方向鍵=切張(本檔 handleKeyDown)衝突
       // (3) compound API 下 CarouselItem 不知 index,aria-controls id 接線需額外 registration
       // 舊實作 role="tablist"/"tab" + aria-selected 是半套 tabs(無 aria-controls、slide 非 tabpanel)= 非法混血。

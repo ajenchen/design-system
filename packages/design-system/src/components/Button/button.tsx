@@ -127,7 +127,7 @@ const buttonVariants = cva(
     // 2026-05-12 fix v2(playwright pixel-quantified verify 抓 opacity=1 不生效):
     // `opacity-disabled` 是 custom Tailwind v4 `@utility`(opacity.css:21),variant prefix
     // `aria-disabled:` 跟 custom @utility 不 compose(`aria-disabled:cursor-not-allowed` 標準
-    // utility 能 work,custom 不行)。改 arbitrary value `opacity-[var(--opacity-disabled)]`
+    // utility 能 work,custom 不行)。改 arbitrary value 「opacity-[var(--opacity-disabled)]」
     // 繞 custom @utility 限制(Tailwind v4 arbitrary value 直接生 `opacity: var(--opacity-disabled)`)。
     'aria-disabled:opacity-[var(--opacity-disabled)]', // @token-registry-ok: aria-disabled 變體不與自訂 @utility opacity-disabled 組合,理由見上面這段註解(2026-12-22)
     'rounded-md',
@@ -323,7 +323,7 @@ const buttonVariants = cva(
       // secondary(白底)× neutral:底留 `bg-surface`,已按下三階用疊層 utility(semantic.css `bg-interaction-selected` 家族 =
       // 把 --neutral-selected / -hover / -active 畫成 background-image,在底色之上、內容之下;配對總則第 2 列「底不換,疊一層」)。
       // 淺色疊層結果與換底相同(#F5F5F5 / #F0F0F0 / #E8E8E8),深色才分得出來(#303030 / #37 / #3D)。逐條鏡像上一組;
-      // 停用態拿掉疊層(`bg-none`)而不是把底換成透明 —— 白底鈕停用仍是白底。
+      // 停用態拿掉疊層(「bg-none」)而不是把底換成透明 —— 白底鈕停用仍是白底。
       {
         variant: 'secondary',
         pressedTone: 'neutral',

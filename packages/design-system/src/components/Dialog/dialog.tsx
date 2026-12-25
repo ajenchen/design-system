@@ -351,7 +351,7 @@ const DialogContent = React.forwardRef<
         "outline-none",
         // 進出場 = 從中心淡入 + 輕微縮放,**不位移**(dialog.spec.md「動畫」段;何時播 / 時長 / 曲線 / 收尾 / reduced-motion 由
         // surfaceMotion 消費 --motion-duration-surface / --motion-easing-enter / --motion-easing-exit,這裡只寫幾何)。
-        // 2026-09-09 user 抓到 dialog 從左上角飛到中間:shadcn v3 時代的 `slide-in-from-left-1/2 slide-in-from-top-[48%]`
+        // 2026-09-09 user 抓到 dialog 從左上角飛到中間:shadcn v3 時代的 `「slide-in-from-left-1/2」 「slide-in-from-top-[48%]」`
         // (https://github.com/shadcn-ui/ui/blob/shadcn@2.3.0/apps/www/registry/new-york/ui/dialog.tsx#L41)
         // 是為了在 keyframe 的 `transform` 裡重寫置中位移(v3 的 -translate-x-1/2 也走 transform,會被 keyframe 蓋掉);
         // Tailwind v4 的 -translate-x-1/2 改寫進獨立的 `translate` 屬性,不再被 keyframe 蓋掉,兩者相加 = 第一幀
@@ -477,7 +477,7 @@ DialogHeader.displayName = "DialogHeader"
 // 不再提供 `flush` variant(2026-05-01 移除,先前曾叫 `variant="list"`)。
 // **canonical pattern** = `className="!px-0"` 撤掉左右 chrome padding + 清單(`Command` 根傳 `gutter="surface"`:列的左右內距在容器設一次,
 // 單列不寫 className 改內距;CommandList 自帶 unbounded 標記)。上下由容器自己判:清單在最前面 → 頂 0、在最後面 → 底 0
-// (layoutSpace.css;2026-11-27 起頂部也自判,不再寫 !pt-0 / !pb-0)。規則住 overlay-surface.spec.md「List-as-region in overlay body」,
+// (layoutSpace.css;2026-11-27 起頂部也自判,不再寫 「!pt-0」 / 「!pb-0」)。規則住 overlay-surface.spec.md「List-as-region in overlay body」,
 // 範例 = dialog.stories.tsx「選擇標籤」(2026-12-11 前這裡的範例把 px-loose rounded-md 寫在單列 MenuItem,BL-410 同族)。
 // **rationale**:flush 只為 list-only body 省一行 className,但 (a) 多一個 row(search / banner)
 // 就破功 → 保留 chrome padding 反而更穩,(b) 加新 variant 不解決底層脆弱(consumer 仍要管 list py

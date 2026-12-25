@@ -105,7 +105,7 @@ import { pointerFocusGuard, pointerPressActive, POINTER_FOCUS_ATTR } from '@/des
 import { Button } from '@/design-system/components/Button/button'
 
 // ── 版面尺寸一律用不受 transform 影響的值(2026-10-13,待辦總帳 Q2c)────────────────────
-// `getBoundingClientRect()` 量的是**畫面上**的大小:祖先有 `transform: scale()` 時(Dialog / Popover 的 `zoom-in-95` 進場動畫、
+// `getBoundingClientRect()` 量的是**畫面上**的大小:祖先有 `transform: scale()` 時(Dialog / Popover 的 「zoom-in-95」 進場動畫、
 // Storybook 工具列縮放)量到的是縮放後的值,拿去寫成 CSS 的寬 / 高 / 上限就永遠差 1–10px(實測 scale 0.8:操作欄表頭 48 / 表身 38、
 // 填滿高度上限 690 → 552、多區自動行高三區 66 / 83 / 66)。凡是「量出來 → 寫回 CSS 長度」的地方一律量版面盒;
 // 要小數(列高三區比對)用 computed `height`(版面值、保留小數),只要整數用 `offsetWidth` / `offsetHeight`。
@@ -2001,7 +2001,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
   // dnd-kit 在拖曳中會送 `aria-pressed="true"`(`@dnd-kit/core` core.esm.js:3436:
   //   `'aria-pressed': isDragging && role === defaultRole ? true : undefined`),
   // 而本 DS 的 Button 把 `aria-pressed` 當成 **toggle 按下**(button.tsx `buttonVariants` 基底的
-  // `aria-pressed:bg-primary-subtle / text-primary / border-transparent`,2026-05-21 e58576a6
+  // 「aria-pressed:bg-primary-subtle」 / `text-primary / border-transparent`,2026-05-21 e58576a6
   // 為 Radix overlay trigger 加的 fallback)。**拖曳把手不是 toggle**,語意與視覺都不該套那組。
   // 用 CSS 反壓會連 `:active` 一起蓋掉(違反 user 2026-09-06「其餘不變,然後壓著那顆鈕的時候狀態應該是active吧？」),
   // 所以在來源就把這個屬性擋掉,讓 Button 完全照它平常的 initial / hover / active 走。
@@ -2038,7 +2038,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
         // 2026-12-01 前寫死 50(第 7 列一般 modal 與錨定浮層)—— 表格在頁面裡、並存對話框打開時,把手畫在並存遮罩 z-30 與並存本體 z-40 上面
         // (BL-099,workspace 觸控點列後開並存對話框重現)。表格在 Dialog / Sheet / AgentPanel 浮層裡時,宿主跟著表格在那一層的疊放脈絡裡,照樣蓋在表格內容(第 1 列,≤ 20)之上。
         // 2026-05-12 fix v2(user 抓:drag column sort 啟用時 button 不是 disable 視覺(轉述)):
-        // 前 Round 4.5 加 `aria-disabled:opacity-[var(--opacity-disabled)]` 在 Button cva
+        // 前 Round 4.5 加 `「aria-disabled:opacity-[var(--opacity-disabled)]」` 在 Button cva
         // 沒生效 — 因為 inline style `opacity` 永遠 win over Tailwind class。Fix:把 disabled
         // state opacity 也 compute 進 inline style。
         //
@@ -2064,10 +2064,10 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
       }}
       className={cn(
         // 2026-05-12 debug fix(user 抓:hover 還是透明(轉述))— Round 4.5 我未授權加
-        // `border / shadow / hover:bg-neutral-hover` = over-design + hover override 讓
+        // `border / 陰影 / hover:bg-neutral-hover` = over-design + hover override 讓
         // drag button hover bg 變 neutral-hover 跟 row hover bg 同色 → 視覺融入 row = 透明。
         // 撤回:**只保 bg-surface-raised(idle + hover + 所有 state 都同 bg)**,
-        // border / shadow / hover override 全 retire(user verbatim「我有叫你加 elevation 嗎」)。
+        // border / 陰影 / hover override 全 retire(user verbatim「我有叫你加 elevation 嗎」)。
         // 對所有 state(idle / hover / aria-disabled / data-state)套同 bg-surface-raised — 跟
         // row 任何 state 視覺都有 token-level 對比(在 token 差異存在的 mode;light mode --surface-raised
         // 等於 --surface 是 design token semantic,非本 fix scope)。
@@ -4566,7 +4566,7 @@ function DataTableInner<TData extends RowData>(
     if (!el) return
     const measure = () => {
       // 版面寬(offsetWidth,整數),不是畫面寬:祖先縮放中量 getBoundingClientRect 會把縮放後的值寫給表身面板,
-      // 操作欄表頭 / 表身永久錯開(Dialog zoom-in-95 進場後差 1px、Storybook 縮放 1.25 時 48 / 60)。見檔頭 layoutBoxHeight 說明。
+      // 操作欄表頭 / 表身永久錯開(Dialog 「zoom-in-95」 進場後差 1px、Storybook 縮放 1.25 時 48 / 60)。見檔頭 layoutBoxHeight 說明。
       const w = el.offsetWidth
       if (w === 0 && !tableRef.current?.offsetWidth) return // 整張表藏著:不是真的 0,留著藏之前的(同 measureScrollbarGutters)
       setMeasuredRightWidth(w)
@@ -5551,7 +5551,7 @@ function DataTableInner<TData extends RowData>(
           // a11y(2026-07-14 dim-10 修):非 spreadsheet inlineEdit cell 可 Tab 聚焦(見下方
           // tabIndex/onKeyDown)— focus-visible ring 對齊本檔 expand button / sortable header canonical。
           cellIsTabStop && 'focus-visible:focus-ring-inset',
-          // z-10 raise inline-edit cell;portal mode 不需(layer z-3 already on top)。
+          // z-10 raise inline-edit cell;portal mode 不需(layer 「z-3」 already on top)。
           isEditingThisCell && !experimentalActiveEditorController && 'z-10',
         )}
         style={{
@@ -6184,7 +6184,7 @@ function DataTableInner<TData extends RowData>(
               row-actions)自動 false(永遠固定寬)。
             - 視覺:1px line `bg-divider` 在 showDivider 時 paint
             - Hot zone:absolute 7px 兩側,讓 mouse 容易 hit(在 isResizable 時 render)
-            - Hover/Active:`bg-border-hover` / `bg-primary`(hot zone 內 1px line 變色)
+            - Hover/Active:「bg-border-hover」 / `bg-primary`(hot zone 內 1px line 變色)
             - role="separator" + aria-orientation="vertical" 對齊 WAI-ARIA(isResizable 時)*/}
         {(() => {
           const colId = header.column.id

@@ -88,7 +88,7 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLDivElemen
    * Loading 狀態(async 上傳 / 伺服器處理中)。
    * - 2026-06-03 **deferred**:其唯一用途(無清單單檔 / 頭像替換)場景尚未定義,故已從 3-state showcase
    *   移除、不作為當前 feature 呈現;prop 保留供未來該場景。有清單的上傳進度走 FileItem 自身 progress bar(status=uploading）。
-   * - 顯示 CircularProgress 取代預設 Empty 內容;`cursor-progress`;互動由 handleClick/handlers 的 isBlocked guard 擋
+   * - 顯示 CircularProgress 取代預設 Empty 內容;「cursor-progress」;互動由 handleClick/handlers 的 isBlocked guard 擋
    * - 宣告 `aria-busy="true"` 讓 screen reader 感知處理中
    */
   loading?: boolean
@@ -211,7 +211,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     const ownFieldLabelId = useOwnFieldLabelId() // 放在 Field 裡的表格、從 Field 裡打開的浮層:不是這個 Field 的控件,不領 id 也不接標籤,念自己的字
     const { id: triggerId } = useFieldControlIdentity({ id: isButton ? undefined : props.id }, !displayOnly && ownFieldLabelId != null)
     // 名稱 = 欄位標籤 + 觸發外觀自己的字;說明 = 欄位說明,出錯時再加錯誤訊息。按鈕的字是本元件畫的,指到包著它的那一層。
-    // 拖放區指回自己(WCAG 技術 ARIA7,同 slider.tsx 的把手),內容外面不包一層:多一層,產品寫給直接子元素的樣式(`*:mb-10`)就套不到(spec「children 插槽」)
+    // 拖放區指回自己(WCAG 技術 ARIA7,同 slider.tsx 的把手),內容外面不包一層:多一層,產品寫給直接子元素的樣式(「*:mb-10」)就套不到(spec「children 插槽」)
     const ownTextId = React.useId()
     const fieldA11y = fieldCtx ? {
       id: ownFieldLabelId ? triggerId : isButton ? undefined : props.id,
@@ -546,7 +546,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           // 寬度 w-full 填滿 consumer 容器(user 明示「寬度填滿」);高度由 padding + 內容物決定(不固定 h)
           'flex flex-col items-center justify-center gap-2 text-center w-full',
           // 對稱 padding p-[var(--layout-space-loose)]:四邊等距,density-aware(md=16px / lg=24px),對齊 DS chrome padding canonical。
-          // 不再硬寫 px-6 py-10(不對稱+非 token)。內容物(icon + title + description)垂直堆疊由 gap-2 控制
+          // 不再硬寫 「px-6」 py-10(不對稱+非 token)。內容物(icon + title + description)垂直堆疊由 gap-2 控制
           'rounded-md border-2 border-dashed p-[var(--layout-space-loose)]',
           // 滑過 / 拖進來的邊框變色瞬間切換,不做過渡(2026-09-26 待辦總帳 L9「全部瞬間」延伸到外框,user:「確定這樣才是一致設計語言就做」;
           // 同一次滑過底色瞬間、外框卻 0.15 秒 = 兩套手感;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」)
@@ -565,10 +565,10 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           invalid
             ? 'data-[state=idle]:hover:border-error-hover data-[state=drag-over]:border-error-hover'
             : 'data-[state=idle]:hover:border-drop-target-border data-[state=drag-over]:border-drop-target-border',
-          // loading(2026-06-03 Q4:移除 pointer-events-none — 它會讓 cursor-progress 失效;
+          // loading(2026-06-03 Q4:移除 pointer-events-none — 它會讓 「cursor-progress」 失效;
           // 互動已由 handleClick + drag/key handlers 的 isBlocked guard 擋,不需 pointer-events-none)
           'data-[state=loading]:cursor-progress',
-          // disabled(2026-06-03 Q3:語意 token 非 opacity — dashed outline surface 走 DS outline-disabled 慣例;
+          // disabled(2026-06-03 Q3:語意 token 非 opacity — dashed outline surface 走 DS 「outline-disabled」 慣例;
           // bg→disabled,border 不變色,文字/icon 由 Empty disabled 控;cursor-not-allowed 現在生效)
           'data-[state=disabled]:bg-disabled data-[state=disabled]:cursor-not-allowed',
           className,

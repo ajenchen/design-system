@@ -3,6 +3,7 @@ import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu"
 import { ChevronRight, type LucideIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { named } from '@/design-system/lib/named-component'
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { MenuItem, type MenuItemProps } from "@/design-system/components/Menu/menu-item"; import { hasSlotContent } from "@/design-system/lib/slot-content" // 同一行:本檔超過 800 行上限,只准不變長
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
@@ -45,7 +46,7 @@ import { DropdownMenuKeyboardProvider, DropdownMenuLevelProvider, useDropdownMen
  *   - 不會在 click 後留殘影(Radix 內部已處理)
  *   - 跨瀏覽器一致(不依賴 `:focus-visible` 的 heuristic)
  *
- * 曾經用過 `focus-visible:bg-neutral-hover` 的理由:避免 click 後殘影。但實測:mouse hover
+ * 曾經用過 「focus-visible:bg-neutral-hover」 的理由:避免 click 後殘影。但實測:mouse hover
  * 觸發 Radix 程式化 `.focus()`,Chromium / Safari / Firefox 對 programmatic focus 是否 fire
  * `:focus-visible` 行為不一致,導致 mouse hover 有時無 bg。改用 `data-[highlighted]:` 後行為
  * 一致 —— Radix 用 `data-highlighted` 標記目前項目,滑鼠移過與鍵盤移動共用同一個狀態,比 `:focus` 可靠(shadcn 現行版反而是 `focus:bg-accent`,本 DS 刻意不同)。(來源:https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/dropdown-menu.tsx#L76)
@@ -321,7 +322,7 @@ const DropdownMenuContent = React.forwardRef<
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName
 
 // ── SubContent ──
-const DropdownMenuSubContent = React.forwardRef<
+const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /* @__PURE__ */ React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.SubContent>,
   // asChild Omit(BL-705;同 DropdownMenuContent):子固定是 DS 的 provider + ScrollArea,傳了合併到的是內部包裝
   Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>, 'asChild'> & Pick<DropdownMenuContentProps, 'virtualScroll'>
@@ -375,8 +376,7 @@ const DropdownMenuSubContent = React.forwardRef<
       <MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody>
     </DropdownMenuPrimitive.SubContent>
   )
-})
-DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayName
+}))
 
 /** 子選單的 SubTrigger(Radix 寫在子選單上的 aria-labelledby):浮層疊的錨點、擺放判定的錨點都是它 */
 function subTriggerOf(node: Element): HTMLElement | null {
@@ -525,7 +525,7 @@ interface DropdownMenuSubTriggerProps
   badge?: React.ReactNode
 }
 
-const DropdownMenuSubTrigger = React.forwardRef<
+const DropdownMenuSubTrigger = /* @__PURE__ */ named('DropdownMenuSubTrigger', /* @__PURE__ */ React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.SubTrigger>,
   DropdownMenuSubTriggerProps
 >(({ className, children, startIcon, startIconClassName, startContent, value, badge, ...props }, ref) => {
@@ -576,8 +576,7 @@ const DropdownMenuSubTrigger = React.forwardRef<
       </MenuItem>
     </DropdownMenuPrimitive.SubTrigger>
   )
-})
-DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayName
+}))
 
 // ── CheckboxItem ──
 // 兩種外觀、同一種行為(2026-11-27 H41;判準 SSOT = checkbox.spec.md「與 Switch 的分界」的「選單裡」):
@@ -609,7 +608,7 @@ type DropdownMenuCheckboxItemProps =
       }
   )
 
-const DropdownMenuCheckboxItem = React.forwardRef<
+const DropdownMenuCheckboxItem = /* @__PURE__ */ named('DropdownMenuCheckboxItem', /* @__PURE__ */ React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.CheckboxItem>,
   DropdownMenuCheckboxItemProps
 >(({ className, children, startIcon, startIconClassName, startContent, description, readingMode, checked, checkboxColor, disabled, disabledReason, indicator = 'checkbox', ...props }, ref) => {
@@ -655,8 +654,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
     </DropdownMenuPrimitive.CheckboxItem>,
     explained, reasonId, disabledReason,
   )
-})
-DropdownMenuCheckboxItem.displayName = DropdownMenuPrimitive.CheckboxItem.displayName
+}))
 
 // ── Label（群組標題）──
 const DropdownMenuLabel = React.forwardRef<
@@ -714,7 +712,7 @@ interface DropdownMenuRadioItemProps
   description?: React.ReactNode
 }
 
-const DropdownMenuRadioItem = React.forwardRef<
+const DropdownMenuRadioItem = /* @__PURE__ */ named('DropdownMenuRadioItem', /* @__PURE__ */ React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.RadioItem>,
   DropdownMenuRadioItemProps
 >(({ className, children, startIcon, startIconClassName, startContent, description, readingMode, disabled, disabledReason, ...props }, ref) => {
@@ -758,8 +756,7 @@ const DropdownMenuRadioItem = React.forwardRef<
     </DropdownMenuPrimitive.RadioItem>,
     explained, reasonId, disabledReason,
   )
-})
-DropdownMenuRadioItem.displayName = DropdownMenuPrimitive.RadioItem.displayName
+}))
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs

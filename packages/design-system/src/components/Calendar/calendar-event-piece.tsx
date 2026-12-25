@@ -30,7 +30,7 @@ import type { CalendarEvent } from './calendar-props'
 //   色條永遠代表來源(user 2026-12-01 定 CLICKUP-BAR,calendar-decision-ledger.spec.md;calendar.spec.md 同表「前綴」列):
 //   色條的顏色 = 來源色(沒有來源 → 事件的顏色),底色 = 類別色 → 來源色 → blue;屬於某個來源的事件,有底色的長相(長條、時間格方塊)
 //   也在字前面畫一條來源色條(寬 2、離方塊左 / 上 / 下各 2,與有時段列的色條同一套 CALENDAR_BAR_GEOMETRY【BAR-2PX(定)】;判斷 calendar-layout.ts calendarEventBar)。
-// 2026-11-25 前全天事件是淡底 + 左側 3px 實心邊框(CAT_ACCENT 當時是 `border-l-[3px]`),有時段是淡底。
+// 2026-11-25 前全天事件是淡底 + 左側 3px 實心邊框(CAT_ACCENT 當時是 「border-l-[3px]」),有時段是淡底。
 // 色條的幾何【BAR-2PX(定),user 2026-12-02「…所以有事件沒事件只差在底色」→「都改這個樣式」;calendar.spec.md「事件的兩種長相」】:
 // 有底色的長相(來源色條 data-calendar-source-bar)與只有色條的有時段列(data-calendar-accent)同一份 class —— 寬 --calendar-accent-w(2)、
 // 離方塊左 / 上 / 下各 --calendar-accent-inset(2)、高 = 方塊高 − 4(flex 子項 self-stretch + 上下外距)、圓角 rounded-sm(寬 2 時兩端半圓)。

@@ -23,7 +23,7 @@ installReadonlyPointerFocusGuard()
 // 2 種視覺外殼(variant;2026-07-09 `bare` 退役後):
 //   default — 完整 chrome(form input 場景);view×default = edit 幾何減 chrome 與左內距(留 py 與右側)
 //   naked   — cell-as-input substrate(DataTable);**edit×naked 自畫 border-based state machine**
-//              (border-border → hover:border-border-hover → focus-within:border-primary → error 紅框);
+//              (border-border → hover:border-border-hover → 「focus-within:border-primary」 → error 紅框);
 //              view×naked = bare(host TD 給 padding;只留上下透明框)。**view×default ≠ view×naked**(不 collapse)。兩態的字都在格子左右緣往內 --table-cell-px(= 表頭字,2026-11-25)。
 //              (2026-07-16 cell disabled 態廢除 → readonly×naked/disabled×naked 死格已移除)
 //
@@ -39,7 +39,7 @@ installReadonlyPointerFocusGuard()
  * **滑鼠點不變,鍵盤進來才畫**(2026-11-11 user,逐字:「確認 polaris真的就是這樣的話那就照你建議」;Shopify Polaris 現行
  * `s-text-field` 唯讀滑鼠點 0 變化、Tab 才出藍環,它自己有唯讀專屬的 `.input-wrapper.read-only:has(input:focus, textarea:focus)
  * { box-shadow: none; }` —— https://shopify.dev/docs/api/app-home/latest/web-components/forms/text-field 官方範例「Store URL」實機讀
- * shadow root 樣式)。唯讀的靜止外框是一條 `--field-border-width`(1px)透明邊框(盒子在、只是看不見),轉主色不會有位移。
+ * 「shadow root」樣式)。唯讀的靜止外框是一條 `--field-border-width`(1px)透明邊框(盒子在、只是看不見),轉主色不會有位移。
  * 判斷「這次焦點是不是滑鼠給的」= 瀏覽器 `:focus-visible` + `lib/pointer-focus-guard.ts` 的 `data-pointer-focus`(唯讀文字框滑鼠點
  * 瀏覽器也判成立,只有那一個差異由 guard 補);規則 owner = `ds-canonical/references/focus-canonical.md` 規則二「唯讀的 Field 控件」列。
  * 歷程:2026-09-07 的 `ring-*` idiom 隨 R1/R2 退役,0cad81e8 刪掉時沒補替代品 → readonly 一度**零指示**(WCAG 2.4.7);
@@ -187,7 +187,7 @@ export const fieldWrapperStyles = cva(
         // default — 完整 Field wrapper chrome(bg-surface、明顯 border、hover/focus 回饋)
         default: '',
         // naked — cell-as-input。**edit×naked 自畫** border +
-        // hover:border-border-hover + focus-within:border-primary + error 紅框(v14 border-based state
+        // hover:border-border-hover + 「focus-within:border-primary」 + error 紅框(v14 border-based state
         // machine,見下方 compoundVariants);view×naked 只留上下 transparent
         // border(行高契約),左右不畫,由 host cell 提供視覺邊框與左右內距,內部 input 純文字承載。
         // (2026-07-09 `bare` variant 已退役 — 見 field-types.ts FieldVariant 註解;
@@ -237,19 +237,19 @@ export const fieldWrapperStyles = cva(
       // naked variant — cell-as-input substrate
       //
       // ── 2026-05-06 v14:revert v12 → v9 baseline + keep v13.3 ──
-      // v12 `!absolute -inset-px` 跟 DataTable 列高跟內容長(當時要寫 rowHeight="hug",0.1.0-beta.160 起每一列都是)不相容(Field 抽 layout flow → cell 塌 42px;
+      // v12 `「!absolute」 「-inset-px」` 跟 DataTable 列高跟內容長(當時要寫 rowHeight="hug",0.1.0-beta.160 起每一列都是)不相容(Field 抽 layout flow → cell 塌 42px;
       // user production 回報 Field 沒撐滿 cell、比改之前還糟)→ revert。
       //
       // v14 = v9 baseline border-based state machine + v13.3 focus !important。
       // 暫接受視覺:Field.border-l 跟 prev cell.border-r 視覺 2px 雙線(待另案研究 seamless
       // 方案,約束:SSOT 留 Field state machine + ring 顏色自動跟 border state 同步)。
       // Phase 9 Issue 5 fix(2026-05-10 user 撞 + codex 重比稿 verdict ADOPT):
-      //   Field naked variant 之前全寫 `!gap-0` strip Field family slot gap → indicator(chevron /
+      //   Field naked variant 之前全寫 「!gap-0」 strip Field family slot gap → indicator(chevron /
       //   calendar / clock)緊連 value 沒間距。違反 item-anatomy slot SSOT。
       //   Codex verdict:「naked 把 chrome stripping 跟 slot anatomy stripping 混在一起。
       //   chrome stripping 合理(去 padding / border / rounded);slot anatomy stripping 不合理
       //   (prefix / content / suffix gap 仍是 item anatomy slot canonical `gap-2`)」
-      //   Fix:移除 `!gap-0`,讓 Field family base `gap-2`(field-wrapper.tsx#fieldWrapperStyles)透出來。
+      //   Fix:移除 「!gap-0」,讓 Field family base `gap-2`(field-wrapper.tsx#fieldWrapperStyles)透出來。
       //   Cite:item-anatomy.spec.md L46-50 / L113-122 partial consumer canonical;
       //   field-controls.spec.md「Layout Family」那一段:視覺對齊 Family 1 Menu item layout。
       //   特殊 stack / multi-pill 場景若需 zero-gap,該 component spec 明文例外,不全域 strip。
@@ -290,7 +290,7 @@ export const fieldWrapperStyles = cva(
         //              sitting at top,inside items-center default → text center = top+15 ≠ top。
         //              即使 `group-data-[row-mode=auto]/cell:!items-start` 加進來,Field height
         //              還是 32 → text 在 Field 內 top,但 Field 自己 height ≠ 0,offset 13~32px。
-        //   Q3 fix layer?:root-layer fix = Field 在 autoRow context 必 `h-auto` 才能讓 text 真正
+        //   Q3 fix layer?:root-layer fix = Field 在 autoRow context 必 「h-auto」 才能讓 text 真正
         //                  flush 到 cell.top + padding。前 v1 只 remove `!h-full` 是 surface-fix
         //                  (沒解決 h-field-md 32px persistence)。v2 真根因 fix:加 `!h-auto`
         //                  override h-field-md → Field intrinsic line-height → cell items-start
@@ -518,7 +518,7 @@ export const nakedCellRowModeAlign = 'group-data-[row-mode=auto]/cell:items-star
  * - 檢視(`View`):第一行 = 格子的第一行盒 `--table-first-line`(一行字 + 2 × 框寬;DataTable 在每一格算好的長度)。
  * - 編輯(`Edit`):第一行 = 編輯框框內那一行字 = 盒高 − 2 × 框寬 → 編輯框跟其他欄型一樣高,進編輯不位移、列不長高。
  * 只在自動行高的格裡生效(`group-data-[row-mode=auto]/cell:`);固定行高與表格外的欄位不受影響。Tag 高讀 `--tag-height-*`(Tag/tag.css)。
- * 寫法 = styles/base.css `line-bleed-[子層高]/[錨線]`(element-anatomy.spec.md「第一行中線」):Tag 列會換成多排,沒有格子可包,才用溢出這一份。
+ * 寫法 = styles/base.css 「line-bleed-[子層高]/[錨線]」(element-anatomy.spec.md「第一行中線」):Tag 列會換成多排,沒有格子可包,才用溢出這一份。
  * 消費者:Select 標籤顯示(檢視 / 編輯)、Combobox 的 Tag 列(檢視 / 編輯;PeoplePicker 多人經 Combobox)。
  */
 export const nakedCellTagAreaInsetView: Record<'sm' | 'md' | 'lg', string> = {
@@ -645,12 +645,12 @@ export const fieldDisplayTextClass = (size: 'sm' | 'md' | 'lg'): string =>
  *
  * 回傳「edit 幾何減 chrome」的排版盒:
  *   - 左右:`px-[var(--field-px)]`(= edit 內距;垂直排靠 InlineEdit 外伸 `--field-bleed`(框寬 + 內距)拉回欄左緣後,值落標籤左緣)
- *   - 高度下限(單行 / 多行共用):`min-h-[calc(var(--field-height-N)_-_2_*_var(--field-border-width))]` N∈{sm,md,lg}。扣兩個框寬 = InlineEdit 靜止外框
+ *   - 高度下限(單行 / 多行共用):「min-h-[calc(var(--field-height-N)_-_2_*_var(--field-border-width))]」 N∈{sm,md,lg}。扣兩個框寬 = InlineEdit 靜止外框
  *     上下各一條透明邊框(inline-edit.tsx view 外框 `border-[length:var(--field-border-width)] border-transparent`;min-h 給在內層、邊框在外層)→ 外框含邊框
  *     = --field-height-N = edit `<Input>` 的外框高,view↔edit 零跳(inline-edit.spec.md「純文字 view↔edit 零跳」)。同一個邊框修正:
  *     uiSize.css --field-control-py-* 的 −1px、本檔 tagPadding 的 −2px。2026-11-25 前沒扣 → 靜止 30 / 編輯 28(sm)。
  *   - 單行:`items-center`(垂直置中於 field 高度,= edit 單行)
- *   - 多行:`items-start` + `py-[var(--field-control-py-N)]`(頂對齊 + 上下內距,**= Textarea edit 同一 token**,textarea.tsx;
+ *   - 多行:`items-start` + 「py-[var(--field-control-py-N)]」(頂對齊 + 上下內距,**= Textarea edit 同一 token**,textarea.tsx;
  *     read↔edit 零跳)。⚠️ 與 Textarea 同值 = SSOT 契約,`scripts/gates/static/inline-edit-view-geometry-invariant.mjs`
  *     機械鎖(Textarea py 一改即紅;min-h 的 −2px 同一支鎖)。
  *

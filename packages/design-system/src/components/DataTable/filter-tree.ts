@@ -403,7 +403,7 @@ function matchOperator(op: string, cellValue: unknown, filterValue: unknown, dat
     }
   }
 
-  // (date 精度 helper 已提升為 top-level `toDateMs`;文字 ops 的 filterValue lowercase 消費
+  // (date 精度 helper 已提升為 top-level `toDateMs`;文字 ops 的 filterValue 「lowercase」 消費
   //  prepared 快取,快取裡沒有該欄位時 inline 算 — D3 perf)
 
   switch (op) {

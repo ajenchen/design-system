@@ -6,7 +6,7 @@
  * Radix modal(Dialog / Sheet / FileViewer 都是 `@radix-ui/react-dialog`)開著時把 `body` 設成 `pointer-events: none`
  *(`DialogContentModal` 在展開 props 之後才寫 `disableOutsidePointerEvents: context.open`,DS 傳參數關不掉;
  * `@radix-ui/react-dismissable-layer` 1.2.4 `dist/index.mjs` 那段 effect 直接寫 `body.style.pointerEvents`)。
- * `pointer-events` 會繼承:畫在遮罩上面的 Toast(`z-[60]`,sonner 就地渲染、不是 Radix 浮層)與使用端疊在遮罩上的元素跟著點不到、
+ * `pointer-events` 會繼承:畫在遮罩上面的 Toast(「z-[60]」,sonner 就地渲染、不是 Radix 浮層)與使用端疊在遮罩上的元素跟著點不到、
  * 滑過也不暫停倒數 —— 畫在最上層卻不能操作,與層級表「Toast 在所有 modal 之上」的意思不一致(user 2026-12-16 問「我們ds有漂移還是我有誤會你的意思？？？？」,查證是漂移,依 toast.spec.md「層級」;使用端元素同一條,依據 dialog.spec.md「並存」遮罩那一條「洞裡沒有遮罩像素也沒有命中區,常駐區域照常可見可點」與 toast.spec.md「落點」〔UD-H31〕)。
  * 另一個代價:開、關各讓整頁每個元素重算一次樣式(背景 2000 列約 120ms / 次)。
  *

@@ -305,7 +305,7 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
     onColumnOrderChange(next)
   }
 
-  // 2026-07-18 決策16 錯誤史(明記以免再犯):原本這個 panel 是 Fragment + fixed `ScrollArea max-h-72`,
+  // 2026-07-18 決策16 錯誤史(明記以免再犯):原本這個 panel 是 Fragment + fixed `ScrollArea 「max-h-72」`,
   //   與 sibling FilterPanel/SortManager(root-div + viewport-aware SurfaceBody)不一致。我給過**兩個都錯**
   //   的辯護理由 —— (1)「PopoverHeader 用 -mx 負邊距、包 root 會破壞」= 錯(SurfaceHeader 用正 px-loose+border-b,
   //   無 -mx);(2)「sibling 自刻 header 不用 primitive」= 錯(三 panel 皆消費 SurfaceHeader/PopoverHeader primitive)。
@@ -314,7 +314,7 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   return (
     // 決策16 定案(2026-07-18,SSOT consistency 稽核後):對齊 sibling FilterPanel/SortManager 的
     //   overlay-surface canonical shape —— root `<div flex flex-col h-full min-h-0>`(M25 viewport-aware
-    //   scroll chain)+ viewport-adaptive `PopoverBody`(取代原 fixed `ScrollArea max-h-72`)。三個
+    //   scroll chain)+ viewport-adaptive `PopoverBody`(取代原 fixed `ScrollArea 「max-h-72」`)。三個
     //   DataTable state-panel 收斂成同一形狀,body 隨視窗高度自適應(高螢幕多欄不再硬卡 288px)。
     //   預設寬仍由 consumer 的 `<PopoverContent w-72>` 提供(panel root w-full 撐滿,畫面不變);產品要指定寬走 `width`
     //   (外層 PopoverContent 改 `width="hug"`,同排序 / 篩選面板)+ `minWidth` / `maxWidth`,下限 15.5rem、視窗夾限恆在(lib/panel-width.ts;2026-11-15)。
@@ -357,7 +357,7 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
         />
       </div>
       {/* viewport-adaptive body(List-as-region idiom:PopoverBody !px-0 !py-0 撤 chrome padding,
-          內層 py-2 給垂直呼吸、row 自帶 px-loose 水平 padding)。取代原 fixed ScrollArea max-h-72。
+          內層 py-2 給垂直呼吸、row 自帶 px-loose 水平 padding)。取代原 fixed ScrollArea 「max-h-72」。
           拖曳排序:固定零件、恆可用(鎖定欄除外;2026-11-15 前要傳 columnOrder + onColumnOrderChange 才有)。
           每一列的前綴是 16px 的拖曳把手或 16px 的鎖頭圖示,兩種前綴同寬、字起點同一條線(2026-12-04 前另設 --item-prefix-slot = 16px
           給私有 VisibilityRow 的 ItemPrefix;改用 SortableListItem 後前綴不經 ItemPrefix,不再需要)。 */}

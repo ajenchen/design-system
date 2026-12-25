@@ -214,7 +214,7 @@ const Slider = React.forwardRef<
             // 問題一「可操作 → 必須畫」,而且它不屬「明確不用畫框」四類的任何一類。
             // 改法是**拿掉 outline-none**,讓全域外描邊畫上去(元件不需要自己寫任何東西)。
             //
-            // 2026-09-07 再修:連 `focus-visible:border-primary-hover` 一起刪。
+            // 2026-09-07 再修:連 「focus-visible:border-primary-hover」 一起刪。
             // 留著的話同一顆把手上會有**兩個**焦點指示(外描邊 + 邊框變色),
             // 違反 focus-canonical「一個項目只有一個指示器」;而且那個變色與 hover 同色,
             // 反而讓「鍵盤在這裡」與「滑鼠經過」看起來一樣。

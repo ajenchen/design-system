@@ -385,9 +385,9 @@ const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels })
             Tailwind 條件 class + CSS variable 都要一起帶) */}
         <DropdownMenuContent
           align="end"
-          sideOffset={OVERLAY_SIDE_OFFSET}  // 2026-07-04:M17 — elevation.spec「primitive default 必 import 該 const」
-          // 最小寬照 DropdownMenuContent 自己的規則(行內 max(180px, 觸發元件寬);dropdown-menu.spec.md「浮層規格」最小寬度列)—— 修前這裡的 min-w-[9rem] 被行內 minWidth 蓋掉、
-          // 沒有作用(BL-735,已拿掉);w-auto 照舊讓選單依內容寬
+          sideOffset={OVERLAY_SIDE_OFFSET}  // elevation.spec「primitive default 必 import 該 const」
+          // 最小寬照 DropdownMenuContent 自己的規則(行內 max(180px, 觸發元件寬);dropdown-menu.spec.md「浮層規格」最小寬度列);
+          // w-auto 讓選單依內容寬
           className="w-auto bg-surface-raised text-foreground border-divider"
           data-theme="dark"
         >
@@ -790,17 +790,17 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
               className={cn(
                 // 底色不掛在按鈕上:`bg-muted` 是「靜態非互動 surface」(color.spec.md「能不能當可互動元素的靜止底」:
                 // `--muted` 不可以),縮圖鈕是可點的;它只當**佔位層**(沒有預覽圖時的檔案圖示 + 副檔名)的底,
-                // 有圖時圖填滿整格、看不到底(待辦總帳 A9③,2026-09-29;畫面不變)。
+                // 有圖時圖填滿整格、看不到底。
                 'shrink-0 rounded-md overflow-hidden',
                 // 2026-09-07 C14:選中與鍵盤焦點原本都是 `ring-2` + `--ring: var(--primary)`
                 // (`semantic.css#--ring` 是全 repo 唯一定義)→ 已選中的縮圖被聚焦時 **0 像素變化**,
                 // 看不出焦點在哪(選中與焦點指示必須在視覺上分得開)。
                 // 解法:兩者走不同通道 + 不同位置 —— 選中留在 ring(box-shadow,貼著圖),
-                // 焦點改走 outline 並**往內**畫。往內的理由(2026-09-10 重量後改寫):
+                // 焦點改走 outline 並**往內**畫。往內的理由:
                 //   縱向**不是**理由 —— 縮圖列 `h-full py-2 items-center`,縮圖上下各有 15.5px,往外的 4px 放得下。
-                //   真正的理由是**橫向捲到邊**:視窗窄到膠卷溢出時(實測 420px 寬:scrollWidth 444 > clientWidth 388),
+                //   真正的理由是**橫向捲到邊**:視窗窄到膠卷溢出時(420px 寬),
                 //   貼在左緣(或右緣)那張的淨空是 **0.00px**,往外的 4px 會被 `overflow-x-auto`(:605)切掉;
-                //   (BL-632 起左右 loose 在捲動內容裡:捲到最左 / 最右時邊上那張離邊一份 loose,捲到一半時貼邊那張照樣被切;往內畫維持不變,本項不改焦點外觀)
+                //   (BL-632 起左右 loose 在捲動內容裡:捲到最左 / 最右時邊上那張離邊一份 loose,捲到一半時貼邊那張照樣被切)
                 //   邊緣另有 48px 漸層遮罩會再淡掉一截。依 focus-canonical「問題二」規格允許的位置裡有貼邊的 → 整個元件往內。
                 // 不可寫 `outline-none`(它把 --tw-outline-style 設成 none,會讓下面三條靜默失效,
                 // 見 steps.tsx 同款事故)。
@@ -1070,8 +1070,8 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
     focusReturn.onCloseAutoFocus(event)
   }
   // 還焦點的時機 = 關閉的那一刻,不等收起動畫(keyboard-model-canonical.md「關了之後焦點去哪」;待辦總帳 R1b-FN1b),跟 DialogContent /
-  // SheetContent 接同一支(lib/overlay-focus-return.ts useExitStartFocusReturn `modal: true`):修前 Esc 之後在收起動畫期間按 Tab,
-  // Tab 在淡出的檢視器裡走掉、動畫播完焦點才回開啟者(Tab 被吃掉);同一支也撤掉這次開啟加上的 aria-hidden、淡出中的內容 inert。
+  // SheetContent 接同一支(lib/overlay-focus-return.ts useExitStartFocusReturn `modal: true`):等動畫播完才還的話,
+  // 這段期間按的 Tab 會被吃掉;同一支也撤掉這次開啟加上的 aria-hidden、淡出中的內容 inert。
   // 只接 Radix modal:並存(persistentElements → Root 走 modal={false})的宿主 inert 綁在內容卸載(lib/overlay-coexistence.ts),
   // 提早還會還進 inert 的區域 → 照舊卸載時還(同 DialogContent)。radixDefault 同 DialogContent;FileViewer 由受控 open 開、沒有 Radix 觸發點,
   // 這一步什麼都不做,開啟者由 focusReturn 還。
@@ -1320,7 +1320,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
             // Edge-to-edge fullscreen,無 inset / 無 radius(與一般 Dialog 差別的所在)
             // @focus-suppress E — E 浮層程式落點;承擔者:dialog 殼,開啟時程式聚焦;內部工具列/縮圖各自有指示
             // 並存(有 persistentElements)降到並存 modal 的 z-40,與 Dialog 同一格(dialog.spec.md「並存」層級句):AI agent 浮層 z-[45]
-            // 要蓋在它上面;一般(modal)維持 z-50。2026-10-14 前並存時仍是 z-50,會蓋住 AI agent 浮層(層級表記為已知不一致,本次對齊)。
+            // 要蓋在它上面;一般(modal)維持 z-50。
             // 層級表 tokens/elevation/elevation.spec.md「疊放順序」第 4 / 6 列;閘 scripts/gates/browser/layer-order-invariant.mjs E(真建置量 z)。
             persistentElements ? 'fixed inset-0 z-40 outline-none' : 'fixed inset-0 z-50 outline-none',
             surfaceMotion,
@@ -1397,7 +1397,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                     className={cn(
                       'absolute left-[var(--layout-space-loose)] top-1/2 -translate-y-1/2 z-10',
                       'transition-opacity duration-150 motion-reduce:duration-0',
-                      // armVisible state 控制,或鍵盤聚焦時 a11y 強制顯示 —— 用 has-[:focus-visible] 不用 focus-within(2026-10-21,r1b DT-06 同族):
+                      // armVisible state 控制,或鍵盤聚焦時 a11y 強制顯示 —— 用 has-[:focus-visible] 不用 focus-within:
                       // 滑鼠點箭頭 focus-within 就成立,2.5 秒沒動滑鼠也不淡出(file-viewer.spec.md「Prev/Next 檔案切換」;理由的住所 = item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc)
                       armVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
                       'has-[:focus-visible]:opacity-100 has-[:focus-visible]:pointer-events-auto',

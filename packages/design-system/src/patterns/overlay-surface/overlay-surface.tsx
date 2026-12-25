@@ -180,9 +180,9 @@ export const SurfaceBody = React.forwardRef<
   //   非 flex-col parent 內 flex-1/min-h-0 不起作用(放在任何容器都安全)【AI 推導 2026-11-16:讀 CSS 行為推出來的說法,原註解只寫了相容】
   // 上下內距由容器自己給(2026-11-17 A102):data-layout-body="hug" = 不擋頁面、高度貼內容(layoutSpace.spec.md 規則 4 第 4 列),
   //   上依第一個東西的邊緣(一般元素 tight、有框的一塊 loose、清單 0,規則 2);底依最後一個東西的邊緣與後面接不接 SurfaceFooter(2026-11-27 起接 footer 的一般元素 = bottom 48),值只住規則 4 表。
-  //   實作 tokens/layoutSpace/layoutSpace.css(本檔不寫上下內距的值);consumer 的 !py-* / !pb-0 照樣蓋得過。
+  //   實作 tokens/layoutSpace/layoutSpace.css(本檔不寫上下內距的值);consumer 的 !py-* / 「!pb-0」 照樣蓋得過。
   // 焦點框(2026-12-24 改,BL-510):捲動層被聚焦(使用端照 overlay-surface.spec.md「Focus ownership」在放不下時傳 tabIndex={0})時,
-  //   外殼給了 --surface-inner-radius 就在捲動內容上面再畫一次框,捲到上下緣的有定位的內容蓋不掉它(`focus-ring-inset-over-scroll`,styles/base.css)。
+  //   外殼給了 --surface-inner-radius 就在捲動內容上面再畫一次框,捲到上下緣的有定位的內容蓋不掉它(「focus-ring-inset-over-scroll」,styles/base.css)。
   //   只有這一個 div,外面不多包:使用端寫的版面 class 要管得到 body 自己佔多大(隱藏、絕對定位、固定寬、跨欄、順序…)。
   <div
     ref={ref}
@@ -221,7 +221,7 @@ SurfaceFooter.displayName = 'SurfaceFooter'
 // 關閉 × 對齊標題第一行(2026-10-27,OV-ga02):標題區有說明(DialogDescription,dialog.spec.md「Header 可成長」)時,`items-center` 把 ×
 // 放在「標題 + 說明」兩行塊的正中(實測比標題第一行低 11.5px)。× 經 CHROME_UNBOUNDED_SLOT 的縮位佔位 = 標題行高(slot),所以只要它靠上,
 // 就落在第一行;單行標題時兩者等高,位置不變。規則照列尾的同一條:row-suffix.spec.md「列後面的東西:三個位置」
-//(沒有大前綴的列,列尾對第一行)。世界級(2026-10-28 讀原始碼):shadcn(Radix)Dialog 關閉鈕 `absolute top-4 right-4`
+//(沒有大前綴的列,列尾對第一行)。世界級(2026-10-28 讀原始碼):shadcn(Radix)Dialog 關閉鈕 `absolute 「top-4」 「right-4」`
 //(https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/dialog.tsx)、Carbon modal `.cds--modal-close-button`
 // `inset-block-start: 0`(https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/modal/_modal.scss)、
 // Primer Dialog `.HeaderInner { display: flex }` 不置中、關閉鈕是固定高度 → 靠上(https://github.com/primer/react/blob/main/packages/react/src/Dialog/Dialog.module.css)。

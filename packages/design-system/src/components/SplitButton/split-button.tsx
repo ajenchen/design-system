@@ -111,7 +111,7 @@ const halfClassName = (variant: SplitButtonVariant, disabled: boolean | undefine
 )
 /**
  * secondary / tertiary 的主鈕:交接處那一條框兩半共用、只畫一次 —— 深色的框是半透明,兩條疊在一起會比外框亮。
- * 那一條是箭頭鈕的左框,主鈕自己不畫右框;滑過主鈕時,主鈕把自己的框色(`border-inherit`,按住時跟著變)補畫在那一條上面。
+ * 那一條是箭頭鈕的左框,主鈕自己不畫右框;滑過主鈕時,主鈕把自己的框色(「border-inherit」,按住時跟著變)補畫在那一條上面。
  * 用補畫的線,不用「疊 1px + 滑過才長出右框」:主鈕有最小寬(Button `min-w-*`),短字時多一條框會讓箭頭鈕跳 1px;
  * 也不用 `clip-path` 裁掉重疊:字寬常是小數,裁切不對齊像素、會漏出一截(2026-12-22 實量:外框 85、接縫 96–111)。
  */

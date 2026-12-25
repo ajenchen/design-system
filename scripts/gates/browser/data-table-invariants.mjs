@@ -6048,7 +6048,19 @@ await loadStory(FRAME_URL, '[role="row"]')
     const again = slip ? setInterval(() => { root.toggleAttribute('data-own-frame'); root.toggleAttribute('data-own-frame') }, 80) : 0
     setTimeout(() => { clearInterval(again); marks.disconnect(); done(n) }, 300)
   }), slip)
-  const fadeAt = await page.locator('[data-data-table-outer]').first().boundingBox(); await page.mouse.move(fadeAt.x + 60, fadeAt.y + 60); await page.waitForTimeout(300); const fadeOver = await nowLook(); await page.mouse.move(1, 1); await page.waitForTimeout(600) // 固定等待:量的是漸變走完之後有沒有自己停下來;修前永遠停不下來,等畫面靜止會等不到
+  const fadeAt = await page.locator('[data-data-table-outer]').first().boundingBox(); await page.mouse.move(fadeAt.x + 60, fadeAt.y + 60)
+  // 等到框色對了(滑過 = 紅,離開 = 不紅)、漸變走完、標記連續 15 格沒動;一直停不下來的最多等 180 格就往下走,由下面兩列照實判紅
+  const fadeDone = (red) => page.evaluate((red) => new Promise((done) => {
+    const root = document.querySelector('[data-data-table-outer]'); let quiet = 0; let writes = 0; let frames = 0
+    const marks = new MutationObserver((list) => { writes += list.length }); marks.observe(root, { attributeFilter: ['data-own-frame'] })
+    const step = () => {
+      const still = !writes && !root.getAnimations().length && (getComputedStyle(root).borderTopColor === 'rgb(200, 0, 0)') === red
+      writes = 0; quiet = still ? quiet + 1 : 0
+      if (quiet >= 15 || ++frames > 180) { marks.disconnect(); done(quiet >= 15) } else requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+  }), red)
+  await fadeDone(true); const fadeOver = await nowLook(); await page.mouse.move(1, 1); await fadeDone(false)
   const idle = await idleWrites(false); const looped = await idleWrites(true)
   if (!fadeOver.own || fadeOver.line !== '1px rgb(200, 0, 0)') record('I66', '外框帶漸變:離開後標記停下來', false, `INSTRUMENT-FAIL 滑過時外框沒換成產品的顏色(${JSON.stringify(fadeOver)})`)
   else record('I66', '外框帶漸變:離開後標記停下來', idle === 0, `靜止 300 毫秒內寫了 ${idle} 次(應為 0)`)

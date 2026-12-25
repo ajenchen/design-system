@@ -19,7 +19,7 @@ export const WORKSPACE_MEDIA = {
  * - `bg-black/30` overlay 均勻壓暗:某些 DS primitive 色 lightness 較高
  *   (如 `--color-yellow-6` OKLCH L=0.87),白字直接疊上去會失去 AA 對比。
  *   壓暗 overlay 保證 icon+label 在任何 gradient 色上都 ≥ 4.5:1。
- * - 文字走 `text-on-emphasis`(DS emphasis-surface token)而非半透明 `text-white/90`,
+ * - 文字走 `text-on-emphasis`(DS emphasis-surface token)而非半透明 「text-white/90」,
  *   對齊 DS typography tier + 確保對比。
  */
 export const MediaGradient = ({

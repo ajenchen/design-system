@@ -194,7 +194,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // 換上什麼色依「平常底色」配對(tokens/color/color.spec.md「Hover 換色配對總則」),直接寫在下方各 mode 的 cn() 裡、
     // 跟靜止底同一次呼叫 —— scripts/gates/static/hover-own-pair-invariant.mjs 才看得到這一對:
     //   rich + form 卡片 bg-surface(「底」)→ 底不換,疊一層 bg-interaction-hover
-    //   compact 小膠囊 bg-secondary → 換成自己的下一階 bg-secondary-hover
+    //   compact 小膠囊 bg-secondary → 換成自己的下一階 「bg-secondary-hover」
     //   透明的列(compact 有進度條、upload-manager 的列)→ 換成 bg-neutral-hover
     // 不加按住(active:)那一階:列按下不深一階(user 2026-09-25「不用吧？通常只有按鈕才這樣做吧？」,待辦總帳 N4;規則在 file-item.spec.md「滑過」)。
     // 列內按鈕(刪除、✓→下載)滑過時換上自己的 neutral-hover(半透明),自然疊在列的滑過色上,不寫特例
@@ -286,7 +286,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           // 公式仍只住 item-anatomy.tsx(PREFIX_BLOCK_FORMULA);列高不變(說明存在時內容本來就 ≥ 這個高)
           isRich && ROW_END_BLOCK_WHEN_DESCRIBED,
           // 24 的鈕(Button xs)不另加負外距:ItemSuffix 已是一行高格子(styles/base.css `line-slot`),鈕置中溢出、不撐高列
-          //(element-anatomy.spec.md「第一行中線」;0.1.0-beta.168 前這裡多寫一份 `my-[calc((1lh-…)/2)]`,拿掉前後實量 0 差)。
+          //(element-anatomy.spec.md「第一行中線」;0.1.0-beta.168 前這裡多寫一份 「my-[calc((1lh-…)/2)]」,拿掉前後實量 0 差)。
           // 緊貼進度條的那一行 → 列尾每一顆鈕的焦點框往內(見上方 rowEndAboveBar;外層元件承擔往內的決定,
           // 鈕本身維持預設往外 —— focus-canonical.md「同一個底層元件被另一個元件放進貼邊的位置」,寫法同 tag.tsx 頭像槽)
           rowEndAboveBar && '[&_*:focus-visible]:focus-ring-inset',
@@ -380,8 +380,8 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
             // 原本裸寫 `has-[:focus-visible]` 不分對象,trailing action 的 <Button> 被聚焦時整列也跟著畫 →
             // 一次互動兩個焦點框,違反 focus-canonical「一個項目只有一個指示器」。當時 <Button> 自帶
             // ring;2026-09-16 a7b2be94 起它不再自帶焦點 class、改吃全域外描邊,但限定的理由不變。
-            // 幾何(2026-09-24 user 拍板「可以照你建議內描邊」):**內描邊**。原本寫的 `ring-2 ring-ring`
-            // 是 2026-09-07 就退役的第二套機制,只因閘的舊 regex 只認裸寫的 `focus-visible:ring-2`、
+            // 幾何(2026-09-24 user 拍板「可以照你建議內描邊」):**內描邊**。原本寫的 `ring-2 「ring-ring」`
+            // 是 2026-09-07 就退役的第二套機制,只因閘的舊 regex 只認裸寫的 「focus-visible:ring-2」、
             // 不認這裡的 `has-[…:focus-visible]:` 括號變體才活到今天(該洞同日已補,見
             // scripts/gates/static/focus-geometry-invariant.mjs R2)。
             // **理由是結構性的**:拿到焦點的是下面那顆 `opacity-0` 的隱形整列鈕,它自己畫不出框,

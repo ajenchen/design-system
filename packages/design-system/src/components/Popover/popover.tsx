@@ -35,7 +35,7 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
  * 2026-11-11 起從「跟整頁」改成「跟觸發點」—— user「浮層密度:跟按鈕」,lib/overlay-density.tsx）。
  *
  * ── 結構 ──
- * PopoverContent：外殼（bg / border / radius / shadow / density），無內距。
+ * PopoverContent：外殼（bg / border / radius / 陰影 / density），無內距。
  * PopoverHeader / PopoverBody / PopoverFooter：消費 overlay-surface pattern
  * 共用的 SurfaceHeader / SurfaceBody / SurfaceFooter primitives(padding SSOT)。
  *
@@ -335,7 +335,7 @@ const POPOVER_SURFACE_CLASS = [
   // 上限本身寫在各自的 style.maxHeight(2026-11-24 起讀 overlay-geometry 的 capHeight;class 讀不到 TS 常數)
   // 2026-05-05 audit dim 35 補:加 `min-h-0` 完成 M25 chain invariant(flex item default min-h: auto 阻 shrink)
   "flex flex-col overflow-hidden min-h-0",
-  // 內圓角(圓角 − 1px 邊框):給了它,內文的焦點框才疊在捲動內容上面再畫一次,並照它裁角、不凸出外殼(styles/base.css focus-ring-inset-over-scroll)
+  // 內圓角(圓角 − 1px 邊框):給了它,內文的焦點框才疊在捲動內容上面再畫一次,並照它裁角、不凸出外殼(styles/base.css 「focus-ring-inset-over-scroll」)
   "[--surface-inner-radius:calc(var(--radius-lg)-1px)]",
   overlayMotion,
   // 何時播 / 收尾 / 減少動態由 overlayMotion 負責(tokens/motion/overlay-motion.ts);這裡只寫幾何

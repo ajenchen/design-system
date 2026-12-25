@@ -33,7 +33,7 @@ const GAP = TAG_ROW_GAP_PX
 
 // 非-wrap tag 列 clip SSOT(3-path 共用:OverflowTagList base / readonly / custom edit;native edit 2026-09-18 隨原生觸控路徑移除):
 // 2026-05-18 F2 以 overflow-hidden 修「窄容器 tags 水平越界蓋 chevron / +N」,但雙軸 hidden 副作用
-// 是垂直同裁 — PeoplePicker stack hover 的 AvatarDismissOverlay(`-top-px` + 2px ring,
+// 是垂直同裁 — PeoplePicker stack hover 的 AvatarDismissOverlay(「-top-px」 + 2px ring,
 // person-display.tsx v15.15,早於 F2)上緣被切(user 2026-08-05 指出曾經沒有這問題 = F2 前確實沒有)。
 // 雙贏 = overflow-x-clip:水平維持 clip(F2 bug 不回歸;`clip` 不建 scroll container),垂直 visible
 // (overlay / avatar ring 完整)。**不可**改 overflow-x-hidden:單軸 hidden 令另一軸 visible 計算成
@@ -111,7 +111,7 @@ function ComboboxTagStack({
   const content = (
     <OverflowTagList items={items} size={tagSize} wrap={wrap}
       // 2026-05-18 7B' fix(per user 拍板「執行」+ Codex Round 3 共識)— 移除 `unbounded`,Tag 回預設
-      // `max-w-40` cap(160px)+ 內建 `[data-tag-text] truncate min-w-0` 自帶 ellipsis。原 unbounded 是
+      // 「max-w-40」 cap(160px)+ 內建 `[data-tag-text] truncate min-w-0` 自帶 ellipsis。原 unbounded 是
       // 「cell-as-input narrow cell < 160px」設計(`tag.tsx:87-92`),但 generic Combobox tag display
       // 應走 Tag canonical cap-with-ellipsis(per `data-table.spec.md`「十一、Cell 單行截斷原則」「Tag 文字內部 truncate;
       // multiSelect 動態 +N」+ `data-table.spec.md`「禁止事項」「Tag 不可被外層 overflow-hidden 裁掉邊框」)。
@@ -131,7 +131,7 @@ function ComboboxTagStack({
   // view 必對稱才 SSOT。
   // 2026-05-15 F1 Q3 fix(per user round 3 指出單人選取時 Tag 越界蓋住 indicator):
   // `overflow-visible` → `overflow-hidden` 讓 narrow cell width 強制 clip(Tag 內建 truncate
-  // 處理 text ellipsis,stack `-ml-0.5` 負 margin 在 wrapper 內不受影響)。對齊
+  // 處理 text ellipsis,stack 「-ml-0.5」 負 margin 在 wrapper 內不受影響)。對齊
   // `data-table.spec.md`「十一、Cell 單行截斷原則」(空間不足一律 ellipsis,不硬裁)。
   // (2026-05-14 nakedCellRowModeAlign 同保留 — DataTable 比一行高的列裡的 cell first-line align canonical。)
   // TAG_ROW_CONTAINER_CLASS:`relative` =「+N」量尺的定位容器、`isolate` = Tag 的疊放值只在這一列裡比(OverflowTagList 檔頭)
@@ -299,7 +299,7 @@ export interface ComboboxProps {
    * @internal PeoplePicker stack wrapper 內部協議 — end-user 勿用(measurement-layer hook)。
    *
    * Optional class merged into each tag's outer measurement wrapper (2026-05-07 v15.13)。
-   * Stack avatar 模式用此 hook point 達成 sibling-level overlap (`-ml-0.5`) + group selector
+   * Stack avatar 模式用此 hook point 達成 sibling-level overlap (「-ml-0.5」) + group selector
    * (`group/avatar`)— 既保留 Combobox 必要 measurement wrapper,又讓 dismiss/overlap 視覺生效。
    */
   tagWrapperClassName?: string
@@ -315,7 +315,7 @@ export interface ComboboxProps {
   unlistedSelected?: ComboboxOption[]
   /** @internal PeoplePicker stack wrapper 內部協議 — end-user 勿用(measurement-layer hook)。
    *  2026-05-16:overflow chip wrapper 套此 class(對齊 tagWrapperClassName)。Stack 模式
-   *  pass `-ml-0.5 first:ml-0` 讓 chip 跟 avatar 同 overlap step,物理上 chip = 1 個 slot 不
+   *  pass `「-ml-0.5」 first:ml-0` 讓 chip 跟 avatar 同 overlap step,物理上 chip = 1 個 slot 不
    *  外加 24px。Default undefined = chip 不 overlap(text-tag mode 等)。*/
   overflowWrapperClassName?: string
   /**
