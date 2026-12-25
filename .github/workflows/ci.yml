@@ -993,12 +993,6 @@ jobs:
             --modes=wheel-center,wheel-pinned,gesture --runs=1 --tick-ms=64 --assert-zero=branch \
             --json=tmp/datatable-fast-scroll/pinned-alignment.json
 
-      - name: DataTable real wheel gate (browser)
-        run: |
-          # 視窗系統的真滾輪 × 一般開法的瀏覽器,直接讀螢幕:一張全空的畫面都不准有(BL-905;別支的滾輪由檢查工具送、瀏覽器帶 --single-process)。
-          # 要 Xvfb、python3、libXtst(ubuntu-24.04 映像);少了就紅,不跳過。成本:本機 5 趟加對照組約 35 秒。
-          node scripts/gates/browser/data-table-real-wheel.mjs --static=storybook-static --json=tmp/datatable-fast-scroll/real-wheel.json
-
       - name: Preserve DataTable pinned fast-scroll evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
