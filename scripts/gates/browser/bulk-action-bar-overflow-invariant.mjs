@@ -447,10 +447,12 @@ async function runVariant(page, label, mutate) {
       const next = await walk('Tab', 1)
       const off = await pick('本週')
       const leave = await walk('Tab', 1)
+      // 再來回一次:第一次還原時記錯的 tabindex 到這裡才看得到
+      const again = await pick('自訂')
       // 分段一站,加上輸入框與「套用」;「套用」停用那種只剩分段
       const stops = effect === 'fewer' ? 1 : 3
-      seg[`${host}/${effect}`] = { ok: same(start, { role: 'toolbar', stops: 1 }) && same(on, { role: 'group', stops, kept: true }) && same(inGroup, ['本週', '自訂']) && next[0] === (effect === 'fewer' ? 'after' : '天數')
-        && same(off, { role: 'toolbar', stops: 1, kept: true }) && !['本週', '自訂', '套用', 'body'].includes(leave[0]), text: `起初 ${JSON.stringify(start)};選自訂 ${JSON.stringify(on)};→ ${inGroup.join(' → ')};Tab ${next[0]};選回 ${JSON.stringify(off)};Tab ${leave[0]}` }
+      seg[`${host}/${effect}`] = { ok: same(start, { role: 'toolbar', stops: 1 }) && same(on, { role: 'group', stops, kept: true }) && same(again, on) && same(inGroup, ['本週', '自訂']) && next[0] === (effect === 'fewer' ? 'after' : '天數')
+        && same(off, { role: 'toolbar', stops: 1, kept: true }) && !['本週', '自訂', '套用', 'body'].includes(leave[0]), text: `起初 ${JSON.stringify(start)};選自訂 ${JSON.stringify(on)};→ ${inGroup.join(' → ')};Tab ${next[0]};選回 ${JSON.stringify(off)};Tab ${leave[0]};再選自訂 ${JSON.stringify(again)}` }
     }
     add('segment', Object.values(seg).every((o) => o.ok), Object.entries(seg).map(([k, o]) => `${k}${o.ok ? '' : ' ✗'}:${o.text}`).join(' | '))
     // React 的 context 會穿過傳送門:浮層裡的分段不能以為自己還在工具列裡
@@ -532,7 +534,7 @@ const MUTANTS = [
     apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        size="md"\n        style={{ width: 1600 }}\n        {...(ariaLabelledby'), redWhen: (id) => id.startsWith('fit-') || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
   { id: 'always-trigger', what: '放得下也留著「⋯」', file: TOOLBAR,
     apply: (s) => replaceOnce(s, /const pinned = flattenChildren\(fixed\)\.length > 0/, 'const pinned = true'),
-    redWhen: (id) => (id.startsWith('steps-') && !tight(id)) || id === 'group' || ['item-hidden', 'input-bulk', 'input-toolbar', 'pickers', 'own-arrows', 'segment'].includes(id) || GROWS.includes(id) },
+    redWhen: (id) => (id.startsWith('steps-') && !tight(id)) || id === 'group' || ['item-hidden', 'input-bulk', 'input-toolbar', 'pickers', 'segment'].includes(id) || GROWS.includes(id) },
   { id: 'trigger-sm', what: '「⋯」用 Toolbar 預設的 sm', file: BAB, apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        {...(ariaLabelledby'), redWhen: (id) => id === 'size' },
   { id: 'menu-dead', what: '選單項按了沒接到按鈕', file: BAB, apply: (s) => replaceOnce(s, /onSelect=\{\(\) => elRef\.current\?\.click\(\)\}/, ''), redWhen: (id) => ['press', 'focus-back'].includes(id) },
   { id: 'menu-enabled', what: '選單項不帶停用', file: BAB, apply: (s) => replaceOnce(s, /disabled=\{Boolean\(disabled \|\| loading\)\}/, ''), redWhen: (id) => id === 'menu' },
@@ -560,8 +562,8 @@ const MUTANTS = [
   { id: 'segment-old-tabindex', what: '還原成 Radix 換掉前的 tabindex', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /if \(el\.closest\(HOSTED_RADIOS_SELECTOR\)\) original\.current\.set\(el, '-1'\)\n\s*else if/, 'if'), redWhen: (id) => id === 'segment' },
   { id: 'stop-not-regiven', what: '身分換了不重給停點', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /React\.useLayoutEffect\(sync, \[role, sync\]\)/, ''), redWhen: (id) => id === 'segment' },
   { id: 'group-not-remembered', what: '每顆一站時不記焦點在哪一顆', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /remembered\.current = control\n/, "if (roleRef.current === 'toolbar') remembered.current = control\n"), redWhen: (id) => id === 'segment' },
-  { id: 'remount-on-role', what: '身分一變整條重掛', file: 'components/Calendar/calendar.tsx', apply: (s) => replaceOnce(s, /<ToolbarRadiosContext\.Provider value=/, '<ToolbarRadiosContext.Provider key={toolbarKeyboard.role} value='), redWhen: (id) => id === 'input-calendar' },
-  { id: 'toolbar-of-two', what: '2 顆也當工具列', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /(?<=const TOOLBAR_MIN_CONTROLS) = 3/, ' = 2'), redWhen: (id) => id === 'group' },
+  { id: 'remount-on-role', what: '身分一變整條重掛', file: 'components/Calendar/calendar.tsx', apply: (s) => replaceOnce(s, /<ToolbarRadiosContext\.Provider value=/, '<ToolbarRadiosContext.Provider key={toolbarKeyboard.role} value='), redWhen: (id) => ['input-calendar', 'segment'].includes(id) },
+  { id: 'toolbar-of-two', what: '2 顆也當工具列', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /(?<=const TOOLBAR_MIN_CONTROLS) = 3/, ' = 2'), redWhen: (id) => ['group', 'segment'].includes(id) },
   { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /\n {8}\{\.\.\.focusLayer\}/, '\n        ref={ref}'), redWhen: (id) => id === 'focus-back' },
   { id: 'dup-keys', what: '攤平後的 key 不加外層前綴', file: 'lib/flatten-children.ts', apply: (s) => replaceOnce(s, /React\.cloneElement\(inner, \{ key: `[^`]*` \}\)/, 'inner'), redWhen: (id) => id === 'keys' },
 ]
