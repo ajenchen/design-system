@@ -209,6 +209,7 @@ Semantic token 按**畫的是什麼**分家,**不同家的 token 不能互借**,
 | **Border**(邊框 / 分隔)| `--border`、`--border-hover`、`--divider` | 分隔線、容器邊框;灰階停用時的中層填充也用 `bg-border` |
 | **Ring**(聚焦環)| `--ring` | `focus-visible` 的聚焦環 |
 | **接縫**(不是顏色,跟著主題切換)| `--seam-yield` | 相連的兩格共用一條線時,被蓋住的那格裁掉多寬。深色的 `--surface` 與 `--border` 半透明,兩格各畫一條會疊亮,所以深色 = 一個欄位框寬;淺色不透明、蓋得住,沒有值(不裁)。只有 FieldControlGroup 與 SegmentedControl 用(`../../styles/base.css` `seam-yield-left` / `seam-yield-right`),產品不讀 |
+| **會捲的框的底**(顏色 = `--surface`,跟著主題換畫法)| `--surface-scroller` | 元素自己會捲又用 `--surface` 當底時怎麼畫:淺色不透明 → 一般底色;深色半透明 → 同一個顏色的底圖。為什麼 → `../../components/ScrollArea/scroll-area.spec.md`「邊界案例」。只經 `bg-scroller-surface` 用(`semantic.css`),產品寫 class、不讀這顆 |
 
 - **沒有合適的 token 就新增語意名字,不要借**。例:Slider 停用時的填充段用 `bg-border`,不用剛好同樣灰的 `bg-fg-disabled` —— 後者是停用文字的顏色,哪天為了好讀而調深,不是文字的填充段會被連帶改到。
 - 看到 `bg-fg-*`、`bg-foreground`、`text-surface`、`border-fg-*` 這類組合就是借用。反色的面用 `--tooltip` / `--inverse-*`,不用 `bg-foreground`。
