@@ -23,7 +23,7 @@
  *        → / ← 換控件、Home / End、Tab / Shift+Tab 一下離開、↑↓ / Enter / 空白鍵 / 修飾鍵不處理、文字輸入與巢狀組合元件讓出方向鍵);
  *        同段自帶對照組 = 改前的工具列(沒有任何按鍵處理,每顆一站)必須被抓到 ≥ 4 格;宿主(Toolbar、Calendar 工具列;BulkActionBar 的根就是 Toolbar)真的接
  *        共用的 useToolbarKeyboard、而 useToolbarKeyboard 真的呼叫 resolveToolbarKey;3 顆門檻 = APG 原文的 3。
- *   0.1.0-beta.168 起 useToolbarKeyboard / ToolbarRadiosContext 住 lib/toolbar-keyboard.ts(用到 React 的部分搬出判定檔,
+ *   0.1.0-beta.168 起 useToolbarKeyboard 住 lib/toolbar-keyboard.ts、ToolbarRadiosContext 住 lib/toolbar-radios-context.ts(用到 React 的部分搬出判定檔,
  *        Dialog 等只 import 判定函式的元件不再帶 React import 進打包):宿主 import 與 hook 本體讀那一支;判定與 DOM 小工具照舊讀 lib/roving-list-keyboard.ts,
  *        另加一格「判定檔不 import React」。
  *
@@ -319,8 +319,6 @@ const TOOLBAR_TABLE = [
   ['文字輸入裡的 → 歸它自己', tb('ArrowRight', { controlIsTextEntry: true }), 'none'],
   ['文字輸入裡的 Home 歸它自己', tb('Home', { controlIsTextEntry: true }), 'none'],
   ['文字輸入裡 Tab 仍一下離開', tb('Tab', { controlIsTextEntry: true }), 'leave'],
-  ['巢狀組合元件(分頁列)裡的 → 歸它自己', tb('ArrowRight', { insideNestedComposite: true }), 'none'],
-  ['巢狀組合元件裡 Tab 仍一下離開', tb('Tab', { insideNestedComposite: true }), 'leave'],
   // 單選分段(交給工具列管,data-toolbar-radios):每一項是工具列的控件 —— APG Toolbar 範例的 radio group
   // 「because Left Arrow and Right Arrow are needed by the parent toolbar, they are not captured by the radio group.」;↑ ↓ 在組裡繞
   ['單選分段一項上 → 照工具列走(下一顆控件,可能是同組下一項或組外下一顆)', tb('ArrowRight', { radioIndex: 3, radioCount: 4 }), 'item-next'],
@@ -342,10 +340,10 @@ if (SELFTEST_CONSUMERS) {
   // 對照組:改前的工具列 = 沒有任何按鍵處理(每顆一站、← → 不動)。判定表必須認得出它是錯的
   const caught = runToolbar(() => ({ type: 'none' })).filter((r) => !r.ok).length
   ck(`selftest:改前「每顆一站、沒有方向鍵」的工具列被判定表抓到 ${caught} 格(期望 ≥ 4)`, caught >= 4)
-  // 對照組:單選分段當成巢狀組合元件(分段自己管 ← →、工具列不碰;2026-12-19 第一版的寫法)—— 單選分段那幾格必須被抓到
-  const nestedRadios = (input) => resolveToolbarKey(input.radioIndex !== undefined ? { ...input, radioIndex: undefined, radioCount: 0, insideNestedComposite: true } : input)
+  // 對照組:單選分段自己管(分段自己管 ← →、工具列不碰;2026-12-19 第一版的寫法)—— 單選分段那幾格必須被抓到
+  const nestedRadios = (input) => input.radioIndex !== undefined && input.key !== 'Tab' ? { type: 'none' } : resolveToolbarKey(input)
   const caughtRadios = runToolbar(nestedRadios).filter((r) => !r.ok).length
-  ck(`selftest:單選分段當巢狀組合元件(← → 歸分段)被判定表抓到 ${caughtRadios} 格(期望 ≥ 5)`, caughtRadios >= 5)
+  ck(`selftest:單選分段自己管(← → 歸分段)被判定表抓到 ${caughtRadios} 格(期望 ≥ 5)`, caughtRadios >= 5)
 }
 // 宿主真的接共用的工具列鍵盤,共用的那一份真的呼叫判定(否則判定表驗的是沒人用的函式,M37)
 const libSrc = readFileSync(join(ROOT, 'packages/design-system/src/lib/toolbar-keyboard.ts'), 'utf8')
@@ -371,21 +369,20 @@ for (const host of [
   // 2026-12-24:找表格的勾選框用到 `[role="checkbox"]`,被當成另寫 role
   ck('對照組:另寫 role 抓得到,選擇器字串裡的 [role=…] 不算', !rootIsToolbar('return (\n  <Toolbar role="group" />)') && !rootIsToolbar('return (\n  <Toolbar\n    role={role} />)') && rootIsToolbar(`${root}\nconst checked = '[role="checkbox"]'`))
 }
-// 會放單選分段的工具列宿主把「此刻是工具列」交給分段;分段收到就關掉自己的 roving(否則 ← → 被分段與工具列搶,M37:有宣告沒接上)
+// 會放單選分段的工具列宿主把此刻的 role 交給分段;是 toolbar 時分段交出自己的停點(否則 ← → 被分段與工具列搶,M37:有宣告沒接上)
 for (const host of [
   'packages/design-system/src/patterns/action-bar/toolbar.tsx',
   'packages/design-system/src/components/Calendar/calendar.tsx',
 ]) {
   const src = readFileSync(join(ROOT, host), 'utf8')
-  const provides = /<ToolbarRadiosContext\.Provider value=\{(?:keyboard|toolbarKeyboard)\.role === 'toolbar'\}>/.test(src)
-  ck(`${host} 把 role === 'toolbar' 交給裡面的單選分段(ToolbarRadiosContext)`, provides)
+  const provides = /<ToolbarRadiosContext\.Provider value=\{(?:keyboard|toolbarKeyboard)\.role\}>/.test(src)
+  ck(`${host} 把此刻的 role 交給裡面的單選分段(ToolbarRadiosContext)`, provides)
 }
-// 巢狀組合元件(避不開時只放一個、放最後):整個算一顆控件、在它裡面按 Tab 從焦點處離開(不先搬回前面的停點 —— 那樣瀏覽器會再走回它裡面,
-// 2026-12-19 規格核對實測的鍵盤陷阱);Radix ToggleGroup 多選的根元素是 role="toolbar",同族。DOM 行為的兩面對照是瀏覽器實測
-//(BL-633、commit ce9bb1dae;862c14681 / 2869f87d5 / 修後三份建置同一支探針)
+// 自己用 ← → 的控件在工具列裡 → 整條不當工具列、每顆一站;Radix ToggleGroup 多選的根元素是 role="toolbar",同族。
+// DOM 行為與弄壞對照在 scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs 的 own-arrows / segment / slider / input-* 各格
 const rovSrc = readFileSync(join(ROOT, 'packages/design-system/src/lib/roving-list-keyboard.ts'), 'utf8')
-ck('巢狀組合元件整個算一顆控件、role="toolbar"(ToggleGroup 多選)也算、在它裡面按 Tab 從焦點處離開',
-  /const NESTED_COMPOSITE_SELECTOR = '[^']*\[role="toolbar"\]/.test(rovSrc) && /out\.push\(compositeControl\(nested, el\)\)/.test(rovSrc) && /const item = insideNestedComposite \? target :/.test(hookBody))
+ck('自己用 ← → 的控件(role="toolbar" 的 ToggleGroup 多選也算)讓整條不當工具列',
+  /const NESTED_COMPOSITE_SELECTOR = '[^']*\[role="toolbar"\]/.test(rovSrc) && /controls\.some\(\(el\) => usesOwnArrows\(root, el\)\)/.test(hookBody))
 // 判定檔不 import React:Dialog 等元件只為了 isTextEntryElement / pickRovingTabStop import 它,React import 與頂層 createContext 會跟著進它們的打包
 //(0.1.0-beta.168 size-limit「Dialog(modal overlay)」超出上限的成因;對照組 = 改前 BL-633 那一版有 `import * as React`,這格必紅)
 ck('判定檔(lib/roving-list-keyboard.ts)不 import React、沒有頂層 createContext', !/from ['"]react['"]/.test(rovSrc) && !/createContext\(/.test(rovSrc))
@@ -393,8 +390,8 @@ const segSrc = readFileSync(join(ROOT, 'packages/design-system/src/components/Se
 // 項目的 tabIndex 只在工具列裡才帶:不在工具列裡連鍵都不能帶 —— `tabIndex={inToolbar ? -1 : undefined}` 會在 Radix Slot 合併時(子元件的 props 後蓋)
 // 把 roving 給的 -1 蓋成沒有,工具列以外的每一項都變成 Tab 停點(2026-12-19 2869f87d5 的回歸,逐狀態對照 view-switcher 抓到;
 // 兩面對照是瀏覽器實測(BL-633、commit 231dc1f3a):862c14681 與修後每項 tabindex=-1、Tab 只停一次,修前 tabindex 沒有、Tab 停兩次)
-ck('SegmentedControl 在工具列裡關掉自己的 roving、外框標 data-toolbar-radios;項目的 tabIndex 只在工具列裡才帶(不在工具列裡不帶這個鍵)',
-  /useContext\(ToolbarRadiosContext\)/.test(segSrc) && /rovingFocus=\{!inToolbar\}/.test(segSrc) && /data-toolbar-radios=\{inToolbar \? '' : undefined\}/.test(segSrc)
+ck('SegmentedControl 在工具列裡交出外框的停點、外框標 data-toolbar-radios、不開關 rovingFocus(一開關整組重掛);項目的 tabIndex 只在工具列裡才帶(不在工具列裡不帶這個鍵)',
+  /useContext\(ToolbarRadiosContext\)/.test(segSrc) && !/\brovingFocus=/.test(segSrc.replace(/^\s*\/\/.*$/gm, '')) && /data-toolbar-radios=\{toolbarRole === 'toolbar' \? '' : toolbarRole \?\? undefined\}/.test(segSrc) && /toolbarRole === 'toolbar' \? \{ tabIndex: undefined \} : \{\}/.test(segSrc)
   && /inToolbar \? \{ tabIndex: -1 \} : \{\}/.test(segSrc) && !/tabIndex=\{inToolbar \? -1 : undefined\}/.test(segSrc))
 
 if (failed) { console.log(`\n✗ ${failed} 格不符`); process.exit(1) }

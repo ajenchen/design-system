@@ -3,7 +3,7 @@
  * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「**寬度邊界**:放不下時,`actions` 裡的 `<Button>` 從最後一顆起收進末端「⋯」」
  * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「全部放得下時一顆都不收、沒有「⋯」,畫面與沒有收合時一模一樣」
  * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**產品自己藏起來的不放出來**」
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **裡面有自己要用 `←` `→` 填值的控件(打字的輸入框、滑桿)= 不當工具列**」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **裡面有自己要用 `←` `→` 的控件(打字的輸入框、滑桿、單選鈕、頁籤、膠囊群組、清單…)= 不當工具列**」
  * @gate-contract
  *   保證: 批次操作列在窄畫面每一顆動作都按得到(BL-633)。真的 DS 原始碼 + 用 tailwindcss 原始碼編出的 DS 樣式塞進空白頁(不需要 storybook),
  *        情境 = 議題清單選了 3 筆,`actions` 直接給 4 / 6 顆 `<Button>`(產品既有寫法),視窗 390 / 768 / 1280:
@@ -25,6 +25,10 @@
  *        input-<宿主> BulkActionBar / Toolbar / Calendar 工具列裡有搜尋框:role=group、Tab 與 Shift+Tab 每顆都走得到、打完字往後走按得到「套用」;
  *                    搜尋框收掉 → 整條一站、再出現 → 每顆一站,焦點都留在原來那一顆;
  *        slider      工具列裡有滑桿:同上,走得到滑桿後面的按鈕;
+ *        own-arrows  工具列裡有單選群組、頁籤、膠囊(單選與多選)、原生單選鈕:role=group,用過之後 Tab 走得到後面的按鈕、Shift+Tab 走得回前面;收掉 → 整條一站;
+ *        segment     工具列裡有單選分段,選了之後別的按鈕停用、或多出輸入框(身分從 toolbar 變 group):焦點留在同一顆(同一個節點),分段仍是一站、← → 在組裡繞;
+ *                    選回來 → 整條一站,停點 = 焦點那一顆,Tab 一下離開;
+ *        segment-overlay 從工具列打開的浮窗與對話框裡的單選分段:Tab 走得到、← → 在組裡、再 Tab 到下一顆;
  *        no-loop-error 寬 300–620,計數從 9 變 5370、要收起按鈕時,頁面沒有多丟「ResizeObserver loop」錯誤;
  *        pickers     工具列裡有值的多選(1 項、放不下的 3 項)、單選、日期、時間:整條照舊一站,→ 逐顆走過裡面的移除 / 清除鈕到後面的按鈕,← 原路回來;
  *        custom      包了一層元件的動作照原樣留在列上(不收、不消失);
@@ -51,7 +55,7 @@ const TOL = 0.5
 const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` })))
 const CHECK_IDS = [
   ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
-  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'no-loop-error', 'pickers',
+  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
 ].sort()
 
 const HARNESS = `
@@ -66,6 +70,12 @@ import { Calendar, CalendarNavigation, CalendarNextButton, CalendarPrevButton, C
 import { Input } from '@/design-system/components/Input/input'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { Select } from '@/design-system/components/Select/select'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
+import { Popover, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/design-system/components/Dialog/dialog'
+import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
+import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
@@ -113,9 +123,45 @@ const PICKERS = {
   date: <DatePicker aria-label="到期日" onChange={() => {}} value="2026-07-08" clearable className="w-44" />,
   time: <TimePicker aria-label="時間" onChange={() => {}} value="09:00" clearable className="w-40" />,
 }
+// 自己要用 ← → 的一組:兩個選項「待處理」「已完成」
+const OWN_ARROWS = {
+  radio: <RadioGroup aria-label="範圍" defaultValue="a" className="flex flex-row"><RadioGroupItem value="a" label="待處理" /><RadioGroupItem value="b" label="已完成" /></RadioGroup>,
+  tabs: <Tabs defaultValue="a"><TabsList aria-label="範圍"><TabsTrigger value="a">待處理</TabsTrigger><TabsTrigger value="b">已完成</TabsTrigger></TabsList></Tabs>,
+  chipOne: <ChipGroup type="single" aria-label="範圍" defaultValue="a"><Chip value="a">待處理</Chip><Chip value="b">已完成</Chip></ChipGroup>,
+  chipMany: <ChipGroup type="multiple" aria-label="範圍" defaultValue={['a']}><Chip value="a">待處理</Chip><Chip value="b">已完成</Chip></ChipGroup>,
+  native: <fieldset className="flex"><label><input type="radio" name="scope" defaultChecked />待處理</label><label><input type="radio" name="scope" />已完成</label></fieldset>,
+}
+// 單選分段:選「自訂」之後多出一個輸入框(custom),或「套用」停用、整條剩 2 顆(fewer)
+function Range({ host, effect }) {
+  const [range, setRange] = React.useState('week')
+  const custom = range === 'custom'
+  const seg = <SegmentedControl aria-label="期間" value={range} onValueChange={setRange}><SegmentedControlItem value="week">本週</SegmentedControlItem><SegmentedControlItem value="custom">自訂</SegmentedControlItem></SegmentedControl>
+  const rest = <>{seg}{effect === 'custom' && custom && <Input aria-label="天數" defaultValue="30" className="w-24" />}<Button variant="tertiary" disabled={effect === 'fewer' && custom}>套用</Button></>
+  return (
+    <TooltipProvider>
+      <button id="before">前</button>
+      {host === 'toolbar' && <div data-bar><Toolbar aria-label="訂單工具列" data-host>{rest}</Toolbar></div>}
+      {host === 'calendar' && <div data-bar data-host style={{ height: 500 }}><Calendar defaultReferenceDate={new Date(2026, 6, 8)} today={new Date(2026, 6, 8)} events={[]} readOnlyDates hideCreate eventDetail={{ onEventChange: () => {} }} toolbar={<><CalendarTitle />{rest}</>} /></div>}
+      <button id="after">後</button>
+    </TooltipProvider>
+  )
+}
+// 從工具列打開的浮層裡有單選分段
+function Opened({ overlay }) {
+  const inside = <><Button>第一欄</Button><SegmentedControl aria-label="密度" defaultValue="normal"><SegmentedControlItem value="normal">標準</SegmentedControlItem><SegmentedControlItem value="loose">寬鬆</SegmentedControlItem></SegmentedControl><Button>儲存</Button></>
+  const trigger = <Button variant="tertiary">顯示設定</Button>
+  return (
+    <TooltipProvider>
+      <div data-bar><Toolbar aria-label="訂單工具列" data-host><Button variant="tertiary">匯出</Button>
+        {overlay === 'popover' && <Popover><PopoverTrigger asChild>{trigger}</PopoverTrigger><PopoverContent aria-label="顯示設定"><PopoverBody>{inside}</PopoverBody></PopoverContent></Popover>}
+        {overlay === 'dialog' && <Dialog><DialogTrigger asChild>{trigger}</DialogTrigger><DialogContent><DialogHeader><DialogTitle>顯示設定</DialogTitle></DialogHeader><DialogBody>{inside}</DialogBody></DialogContent></Dialog>}
+        <Button variant="tertiary">套用</Button></Toolbar></div>
+    </TooltipProvider>
+  )
+}
 // 工具列裡有輸入框 / 滑桿:三個宿主(BulkActionBar、Toolbar、Calendar 工具列)同一組
 function Inputs({ host, field }) {
-  const input = PICKERS[field] ?? (field === 'slider' ? <Slider aria-label="門檻" defaultValue={[50]} className="w-24" /> : field ? <Input aria-label="搜尋" defaultValue="急件" className="w-24" /> : null)
+  const input = PICKERS[field] ?? OWN_ARROWS[field] ?? (field === 'slider' ? <Slider aria-label="門檻" defaultValue={[50]} className="w-24" /> : field ? <Input aria-label="搜尋" defaultValue="急件" className="w-24" /> : null)
   const apply = <Button key="apply" variant="tertiary" onClick={press('套用')}>套用</Button>
   const cancel = <Button key="cancel" variant="tertiary">取消</Button>
   return (
@@ -131,7 +177,7 @@ function Inputs({ host, field }) {
 }
 const root = createRoot(document.getElementById('root'))
 let key = 0
-window.__show = (props, keep) => { if (!keep) key++; window.__hits = []; root.render(props.host ? <Inputs key={key} {...props} /> : <App key={key} {...props} />) }
+window.__show = (props, keep) => { if (!keep) key++; window.__hits = []; root.render(props.overlay ? <Opened key={key} {...props} /> : props.effect ? <Range key={key} {...props} /> : props.host ? <Inputs key={key} {...props} /> : <App key={key} {...props} />) }
 window.__keys = flatten.flattenChildren
   ? flatten.flattenChildren([<React.Fragment key="a">{plain(0)}<i /></React.Fragment>, <React.Fragment key="b"><i /><i /></React.Fragment>, <React.Fragment key="c"><i /></React.Fragment>]).map((c) => String(c.key))
   : null
@@ -370,6 +416,56 @@ async function runVariant(page, label, mutate) {
     await d.focus('#before')
     const slid = [(await barState()).role, ...await walk('Tab', 4)]
     add('slider', slid[0] === 'group' && slid.at(-1) === '取消' && slid.includes('套用'), slid.join(' → '))
+    // 自己要用 ← → 的一組:用過之後照樣走得到前後的按鈕
+    const own = {}
+    for (const [host, field] of [...Object.keys(FIRST).map((h) => [h, 'tabs']), ...['radio', 'chipOne', 'chipMany', 'native'].map((f) => ['toolbar', f])]) {
+      await mount({ host, field })
+      const shape = await barState()
+      const used = page.locator('[data-host]').getByText('已完成', { exact: true }).first()
+      if (!await used.count()) { own[`${host}/${field}`] = { ok: false, text: '看不到「已完成」' }; continue }
+      await used.click()
+      const forth = await walk('Tab', 2)
+      const back = await walk('Shift+Tab', 3)
+      await mount({ host }, true)
+      const gone = await barState()
+      own[`${host}/${field}`] = { ok: shape.role === 'group' && same(forth, ['套用', '取消']) && back[0] === '套用' && back[2] === FIRST[host].at(-1) && same(gone, { role: 'toolbar', stops: 1 }), text: `role=${shape.role};Tab ${forth.join(' → ')};Shift+Tab ${back.join(' → ')};收掉 ${JSON.stringify(gone)}` }
+    }
+    add('own-arrows', Object.values(own).every((o) => o.ok), Object.entries(own).filter(([, o]) => !o.ok).map(([k, o]) => `${k}:${o.text}`).join(';') || `${Object.keys(own).length} 種都走得到`)
+    // 單選分段選了之後整條換身分:焦點留在同一個節點
+    const seg = {}
+    const pick = async (name) => {
+      const el = await page.locator('[data-host]').getByRole('radio', { name, exact: true }).elementHandle()
+      await el.click()
+      await d.settle()
+      return { ...await barState(), kept: await el.evaluate((n) => document.activeElement === n) }
+    }
+    for (const [host, effect] of [['toolbar', 'fewer'], ['toolbar', 'custom'], ['calendar', 'custom']]) {
+      await mount({ host, effect })
+      const start = await barState()
+      const on = await pick('自訂')
+      const inGroup = await walk('ArrowRight', 2)
+      const next = await walk('Tab', 1)
+      const off = await pick('本週')
+      const leave = await walk('Tab', 1)
+      // 分段一站,加上輸入框與「套用」;「套用」停用那種只剩分段
+      const stops = effect === 'fewer' ? 1 : 3
+      seg[`${host}/${effect}`] = { ok: same(start, { role: 'toolbar', stops: 1 }) && same(on, { role: 'group', stops, kept: true }) && same(inGroup, ['本週', '自訂']) && next[0] === (effect === 'fewer' ? 'after' : '天數')
+        && same(off, { role: 'toolbar', stops: 1, kept: true }) && !['本週', '自訂', '套用', 'body'].includes(leave[0]), text: `起初 ${JSON.stringify(start)};選自訂 ${JSON.stringify(on)};→ ${inGroup.join(' → ')};Tab ${next[0]};選回 ${JSON.stringify(off)};Tab ${leave[0]}` }
+    }
+    add('segment', Object.values(seg).every((o) => o.ok), Object.entries(seg).map(([k, o]) => `${k}${o.ok ? '' : ' ✗'}:${o.text}`).join(' | '))
+    // React 的 context 會穿過傳送門:浮層裡的分段不能以為自己還在工具列裡
+    const opened = {}
+    for (const overlay of ['popover', 'dialog']) {
+      await mount({ overlay })
+      await page.locator('[data-host]').getByText('顯示設定', { exact: true }).click()
+      await d.settle()
+      await page.getByRole('button', { name: '第一欄' }).focus()
+      const path = [...await walk('Tab', 1), ...await walk('ArrowRight', 1), ...await walk('Tab', 1)]
+      opened[overlay] = { ok: same(path, ['標準', '寬鬆', '儲存']), path }
+      await d.press('Escape')
+      await d.settle()
+    }
+    add('segment-overlay', Object.values(opened).every((o) => o.ok), Object.entries(opened).map(([k, o]) => `${k}:${o.path.join(' → ')}`).join(';'))
     // 「已選 N 項」變寬、要收起一顆:頁面不多丟 ResizeObserver loop 錯誤(收得對不對由 count-grows 量)
     await show(1280, { scene: 'list', n: 4, total: 9 })
     const grown = await page.evaluate(async () => {
@@ -436,13 +532,13 @@ const MUTANTS = [
     apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        size="md"\n        style={{ width: 1600 }}\n        {...(ariaLabelledby'), redWhen: (id) => id.startsWith('fit-') || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
   { id: 'always-trigger', what: '放得下也留著「⋯」', file: TOOLBAR,
     apply: (s) => replaceOnce(s, /const pinned = flattenChildren\(fixed\)\.length > 0/, 'const pinned = true'),
-    redWhen: (id) => (id.startsWith('steps-') && !tight(id)) || id === 'group' || ['item-hidden', 'input-bulk', 'input-toolbar', 'pickers'].includes(id) || GROWS.includes(id) },
+    redWhen: (id) => (id.startsWith('steps-') && !tight(id)) || id === 'group' || ['item-hidden', 'input-bulk', 'input-toolbar', 'pickers', 'own-arrows', 'segment'].includes(id) || GROWS.includes(id) },
   { id: 'trigger-sm', what: '「⋯」用 Toolbar 預設的 sm', file: BAB, apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        {...(ariaLabelledby'), redWhen: (id) => id === 'size' },
   { id: 'menu-dead', what: '選單項按了沒接到按鈕', file: BAB, apply: (s) => replaceOnce(s, /onSelect=\{\(\) => elRef\.current\?\.click\(\)\}/, ''), redWhen: (id) => ['press', 'focus-back'].includes(id) },
   { id: 'menu-enabled', what: '選單項不帶停用', file: BAB, apply: (s) => replaceOnce(s, /disabled=\{Boolean\(disabled \|\| loading\)\}/, ''), redWhen: (id) => id === 'menu' },
   { id: 'mount-order', what: '收合先後靠掛載先後(priority 一律 0)', file: BAB, apply: (s) => replaceOnce(s, /priority=\{-order \/ 1000\}/, 'priority={0}'), redWhen: (id) => id === 'order-later' },
   { id: 'plain-first', what: '沒宣告的排在產品宣告的後面收', file: BAB, apply: (s) => replaceOnce(s, /priority=\{-order \/ 1000\}/, 'priority={100 - order}'), redWhen: (id) => ['priority', 'item-hidden'].includes(id) },
-  { id: 'drop-custom', what: '認不得的內容不畫', file: BAB, apply: (s) => replaceOnce(s, /order=\{i\} \/> : child/, 'order={i} /> : null'), redWhen: (id) => ['custom', 'priority', 'action-added', 'item-hidden', 'late-hidden', 'input-bulk'].includes(id) },
+  { id: 'drop-custom', what: '認不得的內容不畫', file: BAB, apply: (s) => replaceOnce(s, /order=\{i\} \/> : child/, 'order={i} /> : null'), redWhen: (id) => ['custom', 'priority', 'action-added', 'item-hidden', 'late-hidden', 'input-bulk', 'own-arrows'].includes(id) },
   { id: 'own-hidden-listed', what: '產品寫了 hidden 的按鈕照樣登記去收', file: BAB, apply: (s) => replaceOnce(s, /!asChild && !hidden &&/, '!asChild &&'), redWhen: (id) => id === 'own-hidden' },
   { id: 'late-listed', what: 'ToolbarItem 不認產品藏的,照樣登記', file: 'patterns/action-bar/toolbar.tsx', apply: (s) => replaceOnce(s, /if \(!hiddenByProduct\) register\(el\)/, 'register(el)'), redWhen: (id) => id === 'late-hidden' },
   { id: 'reveal-hidden', what: '量寬時把產品藏的打開', file: HOOK, apply: (s) => replaceOnce(s, /if \(r\.el\.hidden && !hiddenByHook\.current\.has\(r\.el\)\) absent/, 'if (false) absent'), redWhen: (id) => id === 'item-hidden' },
@@ -451,11 +547,19 @@ const MUTANTS = [
   { id: 'no-watch', what: '沒註冊的子項變寬不重量', file: HOOK, apply: (s) => replaceOnce(s, /watch\(asIs, registered\)/, ''), redWhen: (id) => id === 'count-grows' },
   { id: 'no-child-list', what: '直屬子項增減不重量', file: HOOK, apply: (s) => replaceOnce(s, /mo\.observe\(container, \{ childList: true \}\)/, ''), redWhen: (id) => id === 'action-added' },
   { id: 'grow', what: '列搶剩餘高度(Toolbar 給橫排用的 flex-1)', file: BAB, apply: (s) => replaceOnce(s, /'flex-initial flex-nowrap'/, "'flex-nowrap'"), redWhen: (id) => id === 'no-grow' },
-  { id: 'many-stops', what: '每一顆都是 Tab 停點', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /setRovingTabIndex\(el, el === stop \? 0 : -1\)/, 'setRovingTabIndex(el, 0)'), redWhen: (id) => ['one-stop', 'pickers'].includes(id) || INPUTS.includes(id) },
-  { id: 'input-in-toolbar', what: '有輸入框也當工具列(= 0.1.0-beta.168 修前)', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /&& !controls\.some\(usesArrowsForValue\) /, ''), redWhen: (id) => id === 'slider' || INPUTS.includes(id) },
+  { id: 'many-stops', what: '每一顆都是 Tab 停點', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /setRovingTabIndex\(el, el === stop \? 0 : -1\)/, 'setRovingTabIndex(el, 0)'), redWhen: (id) => ['one-stop', 'pickers', 'own-arrows', 'segment'].includes(id) || INPUTS.includes(id) },
+  { id: 'input-in-toolbar', what: '有輸入框也當工具列(= 0.1.0-beta.168 修前)', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /&& !controls\.some\(\(el\) => usesOwnArrows\(root, el\)\) /, ''), redWhen: (id) => ['slider', 'own-arrows', 'segment'].includes(id) || INPUTS.includes(id) },
   { id: 'collapse-while-observing', what: '裡面的東西變寬時,一邊看一邊收同一層的按鈕(0.1.0-beta.168 修前)', file: HOOK, apply: (s) => replaceOnce(s, /if \(!entries\.some\(\(entry\) => entry\.target === container\)\) \{/, 'if (!entries.length) {'), redWhen: (id) => id === 'no-loop-error' },
   { id: 'picker-frame-first', what: '焦點在裡面的移除 / 清除鈕時,認成外框(0.1.0-beta.168 修前)', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /controls\.filter\(\(el\) => el\.contains\(target\)\)\.pop\(\)/, 'controls.find((el) => el.contains(target))'), redWhen: (id) => id === 'pickers' },
-  { id: 'slider-in-toolbar', what: '只認文字輸入、不認滑桿', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /return isTextEntryElement\(el\) \|\| el\.matches\([^)]*\)/, 'return isTextEntryElement(el)'), redWhen: (id) => id === 'slider' },
+  { id: 'slider-in-toolbar', what: '不認滑桿', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /, \[role="slider"\], /, ', '), redWhen: (id) => id === 'slider' },
+  { id: 'group-in-toolbar', what: '單選群組、頁籤、膠囊也當工具列的一顆(0.1.0-beta.168 修前)', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /return nested !== null && !nested\.matches\(HOSTED_RADIOS_SELECTOR\)/, 'return Boolean(nested?.matches(\'[role="slider"]\'))'), redWhen: (id) => id === 'own-arrows' },
+  { id: 'native-radio-in-toolbar', what: '不認原生單選鈕', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /, input\[type="radio"\]/, ''), redWhen: (id) => id === 'own-arrows' },
+  { id: 'segment-remount', what: '身分一變,分段開關 Radix 的 roving、整組重掛(0.1.0-beta.168 修前)', file: 'components/SegmentedControl/segmented-control.tsx', apply: (s) => replaceOnce(s, /\n {10}data-toolbar-radios=/, "\n          rovingFocus={toolbarRole !== 'toolbar'}\n          data-toolbar-radios="), redWhen: (id) => id === 'segment' },
+  { id: 'context-through-portal', what: '浮層裡照樣拿到工具列的身分(0.1.0-beta.168 修前)', file: 'lib/overlay-portal.tsx', apply: (s) => replaceOnce(s, /<ToolbarRadiosContext\.Provider value=\{null\}>\{portal\}<\/ToolbarRadiosContext\.Provider>/, 'portal'), redWhen: (id) => id === 'segment-overlay' },
+  { id: 'segment-unmarked', what: '每顆一站時分段不標記,變不回整條一站', file: 'components/SegmentedControl/segmented-control.tsx', apply: (s) => replaceOnce(s, /toolbarRole \?\? undefined\}/, 'undefined}'), redWhen: (id) => id === 'segment' },
+  { id: 'segment-old-tabindex', what: '還原成 Radix 換掉前的 tabindex', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /if \(el\.closest\(HOSTED_RADIOS_SELECTOR\)\) original\.current\.set\(el, '-1'\)\n\s*else if/, 'if'), redWhen: (id) => id === 'segment' },
+  { id: 'stop-not-regiven', what: '身分換了不重給停點', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /React\.useLayoutEffect\(sync, \[role, sync\]\)/, ''), redWhen: (id) => id === 'segment' },
+  { id: 'group-not-remembered', what: '每顆一站時不記焦點在哪一顆', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /remembered\.current = control\n/, "if (roleRef.current === 'toolbar') remembered.current = control\n"), redWhen: (id) => id === 'segment' },
   { id: 'remount-on-role', what: '身分一變整條重掛', file: 'components/Calendar/calendar.tsx', apply: (s) => replaceOnce(s, /<ToolbarRadiosContext\.Provider value=/, '<ToolbarRadiosContext.Provider key={toolbarKeyboard.role} value='), redWhen: (id) => id === 'input-calendar' },
   { id: 'toolbar-of-two', what: '2 顆也當工具列', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /(?<=const TOOLBAR_MIN_CONTROLS) = 3/, ' = 2'), redWhen: (id) => id === 'group' },
   { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /\n {8}\{\.\.\.focusLayer\}/, '\n        ref={ref}'), redWhen: (id) => id === 'focus-back' },

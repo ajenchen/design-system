@@ -36,14 +36,14 @@
  *       <ToolbarItem priority menuItem>       一顆會收的項目(element 子項 = 直接接上;函式子項 = 拿到 iconOnly / menu 與 itemProps 自己接)
  *     <ToolbarOverflowMenu>                   末端「⋯」放固定項目時才需要放(放了 = 常駐);沒放 = 末端溢出模式下 Toolbar 自己接一顆,收了東西才出現
  * 沒包 ToolbarItem 的按鈕永遠不收(第七節「工具操作已是 icon-only,維持不變」:工具層不註冊給 hook)。
- * 工具列裡有輸入框或滑桿 = `role="group"`、每顆一站(← → 留給它填值);其他自己用 ← → 的控件(Tabs 列、清單)不放:W3C APG Toolbar「Avoid including controls whose operation requires the pair of
+ * 工具列裡有自己要用 ← → 的控件(輸入框、滑桿、單選鈕、頁籤、膠囊群組…)= `role="group"`、每顆一站;能不放就不放:W3C APG Toolbar「Avoid including controls whose operation requires the pair of
  * arrow keys used for toolbar navigation.」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)—— 搜尋框放工具列外面(action-bar.spec.md 第七節「搜尋框 / 標題」)。
  *
  * ── 消費的 SSOT ──
  * - components: [Button(text iconOnly:觸發鈕、⋯;尺寸 = `size`,預設 sm), ButtonGroup + ButtonDivider(分隔線幾何 = action-bar.spec.md「分隔線幾何」唯一實作),
  *   DropdownMenu(Content / Separator;選單鍵盤與浮層由它 own)]
  * - hooks: [useOverflowCollapse(registerItem / registerTrigger / registerDivider / overflowIndicesOf / iconOnlyIndices / menuIndices / overflowsAfterCollapse)]
- * - lib: [toolbar-keyboard(useToolbarKeyboard、ToolbarRadiosContext;判定在 roving-list-keyboard)、flatten-children(攤平 children)、i18n(`toolbar.more` = 末端 ⋯ 的讀屏名稱,預設「更多操作」同 Calendar `labels.toolbarMore`)]
+ * - lib: [toolbar-keyboard(useToolbarKeyboard;判定在 roving-list-keyboard)、flatten-children(攤平 children)、i18n(`toolbar.more` = 末端 ⋯ 的讀屏名稱,預設「更多操作」同 Calendar `labels.toolbarMore`)]
  * - patterns: [action-bar(第五、六、七節), header-canonical(ChromeHeader 只排版、不收合)]
  * - Overflow 圖示 = MoreVertical(ui-development.md「Icon canonical」Overflow)
  */
@@ -57,7 +57,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuT
 import { useOverflowCollapse, type UseOverflowCollapseResult } from '@/design-system/hooks/use-overflow-items'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
-import { ToolbarRadiosContext, useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
+import { useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
+import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-radios-context'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 
 // ── i18n ──
@@ -163,7 +164,7 @@ export const Toolbar = React.forwardRef<HTMLDivElement, ToolbarProps>(function T
         {...props}
       >
         {/* 裡面的單選分段(SegmentedControl)改當工具列的控件(W3C APG Toolbar 範例的 radio group https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/ ;ToolbarRadiosContext) */}
-        <ToolbarRadiosContext.Provider value={keyboard.role === 'toolbar'}>
+        <ToolbarRadiosContext.Provider value={keyboard.role}>
           {content}
           {mode === 'end' && !hasProductMenu && <EndOverflowMenu />}
         </ToolbarRadiosContext.Provider>
