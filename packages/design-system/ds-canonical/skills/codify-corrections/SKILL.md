@@ -13,7 +13,7 @@ description: 把累積的 user 糾正紀錄(user-corrections.jsonl)去重、分�
 
 ## When to run
 
-- `session_start_governance_check.sh` Check 3 擋下(> 40 筆;只有這一個門檻,沒有提醒、沒有季度觸發)
+- `session_start_governance_check.sh` Check 3 擋下(> 40 筆;開場只有這一個門檻,沒有提醒、沒有季度觸發)。`/knowledge-prune` 進行中另以 10 筆為準(`knowledge-prune` SKILL「When to run」)
 - user 說「處理 correction / codify / 看一下 log」
 - `/knowledge-prune` Phase 0.5 讀到還沒處理的糾正時接著跑
 

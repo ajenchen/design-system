@@ -288,7 +288,7 @@ EOF
       collect_unspecific_escape_reasons
       [ -z "$UNSPECIFIC" ] && exit 0
       cat >&2 << EOF
-🚨 ESCAPE-MARKER-REPO-RATCHET BLOCKER(P0,2026-07-08 WM 戰役 R4;2026-11-27 r72 起超過額度改要求具體理由)
+🚨 ESCAPE-MARKER-REPO-RATCHET BLOCKER(P0;超過額度時,每個豁免都要寫具體理由)
 
   $SCAN_LABEL escape marker 存量已 $REPO_TOTAL 個(額度每個 app $REPO_CAP),本次內容有 $EDIT_ADDS_MARKER 個,其中理由不夠具體的:
 $(echo "$UNSPECIFIC" | sed 's/^/    /')

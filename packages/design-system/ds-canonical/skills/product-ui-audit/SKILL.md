@@ -25,7 +25,7 @@ description: Audit product UI code (not the design system itself) for correct de
 
 ## Preconditions
 
-- 目標是用 DS 的程式:`src/app/**`、`src/pages/**`、`src/features/**`、`apps/**`(create-app 產物;DS repo 專用:DS repo 自家的 `apps/template` 也算)。**不掃 `packages/design-system/src/`**。
+- 目標是用 DS 的程式:`src/app/**`、`src/pages/**`、`src/features/**`、`apps/**`(create-app 產物;DS repo 專用:DS repo 自家的 `apps/template` 也算)、`governance/shared-workspaces.json` 已登記的共用層。**不掃 `packages/design-system/src/`**。
 - 7 維都以開場就載入的共同規則為準。
 
 ---

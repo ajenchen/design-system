@@ -203,7 +203,7 @@ if [ "${EVENT:-}" != "PostToolUse" ]; then
     exit 2
   fi
   if [ -z "$BUDGET_FOUR" ]; then
-    printf '🚨 派工預算四項沒寫齊(BL-760;AGENTS.md「分診與預算」:「派工先寫預算(代理數/花費/牆鐘/治理佔比)」;改前只提醒):\n' >&2
+    printf '🚨 派工預算四項沒寫齊(BL-760;AGENTS.md「分診與預算」:「派工先寫預算(代理數/花費/牆鐘/治理佔比)」):\n' >&2
     budget_show_lines
     printf '\n  代理數與牆鐘有寫,花費或治理佔比沒寫出數字:花費沒上限就判不了這包超支沒有,治理佔比沒寫就對不了治理花了多少。\n' >&2
     printf '  %s確實不適用時,在那一行加 @dispatch-budget-skip: <理由>(只管花費 / 治理佔比)。%s\n' "$BUDGET_HOWTO" "$BUDGET_QUALITY_CLAUSE" >&2

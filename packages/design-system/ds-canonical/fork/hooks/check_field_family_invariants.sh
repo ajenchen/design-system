@@ -128,7 +128,7 @@ case "$FILE_PATH" in
 偵測到此檔消費 \`variant="naked"\` + 內部 wrapper hardcode \`items-center\`,
 但**未** import / apply \`nakedCellRowModeAlign\` SSOT。
 
-⚠️  M19 canonical:naked variant 元件所有內部 wrapper 必 propagate host cell
+⚠️  規則(field.spec.md 的 L2 Align 列):naked variant 元件所有內部 wrapper 必 propagate host cell
     \`data-row-mode\`(autoRow→items-start / fixed→items-center)。
 
 修法:

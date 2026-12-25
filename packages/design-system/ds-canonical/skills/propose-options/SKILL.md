@@ -186,7 +186,7 @@ description: Auto-invoke when listing options / 建議 / 候選方案,或做給 
 
 ## Self-improvement capture
 
-用完自問一次有沒有哪一題該抓沒抓到;user 仍質疑提案品質 → 一定要找出該抓沒抓到的是哪一題,改那一題的判準(本檔;跨題的改 `packages/design-system/ds-canonical/rules/meta-patterns.md` M18)。
+提案送出前,逐題對一次上面幾題的結果,漏答的補上;user 質疑提案品質時,找出該抓沒抓到的是哪一題,改那一題的判準(本檔;跨題的改 `packages/design-system/ds-canonical/rules/meta-patterns.md` M18)。
 
 ## 機械面
 

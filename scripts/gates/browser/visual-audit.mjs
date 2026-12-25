@@ -72,7 +72,7 @@
  */
 
 import { describeDeterministicImageFailures, INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, prepareStableScreenshot, StoryRenderInstrumentError, trackImageRequests, waitForImages } from '../../lib/launch-browser.mjs'
-import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
+import { changedFiles } from '../../lib/git-changed-files.mjs'
 import { installShiftedDate } from '../../lib/shifted-date.mjs'
 import { AxeBuilder } from '@axe-core/playwright'
 import pixelmatch from 'pixelmatch'
@@ -777,50 +777,20 @@ async function auditScenario(browser, scenario, opts = {}) {
 // 本地 `main`(只有 `origin/main`)→ 指令失敗被 `|| echo ""` 吞掉 → 靜默落回「只看工作樹」→ 乾淨 checkout 算出 0 個元件 → exit 0
 // 假綠(M37「沒觀察到被當成沒發生」)。現在 base 一律明確解析並 `rev-parse --verify`,解析不到就 INSTRUMENT-FAIL 紅,不猜。
 const CHANGED_BASE = ARGS_KV['--base'] // 明確指定(CI 傳 PR base sha / push 的前一個 head)
-const ZERO_SHA = /^0{40}$/
-
-function resolveChangedBase() {
-  const refExists = (ref) => {
-    const r = spawnSync('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { cwd: PROJECT_ROOT, encoding: 'utf-8' })
-    return r.status === 0
-  }
-  // 明確指定的 base 打錯 = 錯,不准退回別的 ref(退回就是拿 origin/main 當「user 要比的那個」的代理);
-  // 只有全零 sha(首推 / force-push 的 event.before)視同「沒指定」走預設鏈。
-  if (CHANGED_BASE && !ZERO_SHA.test(CHANGED_BASE)) {
-    if (refExists(CHANGED_BASE)) return CHANGED_BASE
-    console.error(`[visual-audit] INSTRUMENT-FAIL:--base=${CHANGED_BASE} 不是這個 repo 裡存在的 commit;scope=changed 拒絕猜別的 base`)
-    process.exit(1)
-  }
-  const candidates = [process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : null, 'origin/main', 'main'].filter(Boolean)
-  const base = candidates.find(refExists)
-  if (!base) {
-    console.error(`[visual-audit] INSTRUMENT-FAIL:scope=changed 找不到可比對的 base(試過:${candidates.join(', ')});傳 --base=<ref> 或 fetch origin/main`)
-    process.exit(1)
-  }
-  return base
-}
 
 function getChangedComponents() {
-  // 讀 git diff 找動到的 packages/design-system/src/components/<Name>/ 目錄:已提交(相對 base 的 merge-base)+ 工作樹 + 暫存
-  const base = resolveChangedBase()
-  const run = (args) => {
-    const r = spawnSync('git', args, { cwd: PROJECT_ROOT, encoding: 'utf-8' })
-    if (r.status !== 0) {
-      console.error(`[visual-audit] INSTRUMENT-FAIL:git ${args.join(' ')} 失敗:${(r.stderr || '').trim()}`)
-      process.exit(1)
-    }
-    return splitNulPaths(r.stdout)
+  // 動到的 packages/design-system/src/components/<Name>/ 目錄:哪些檔算改到、基準怎麼找,只住 lib/git-changed-files.mjs
+  let changed
+  try { changed = changedFiles({ cwd: PROJECT_ROOT, base: CHANGED_BASE }) } catch (e) {
+    console.error(`[visual-audit] INSTRUMENT-FAIL:${e.message}`)
+    process.exit(1)
   }
-  const committedFiles = run(['diff', '--name-only', '-z', `${base}...HEAD`])
-  const workingFiles = run(['diff', '--name-only', '-z', 'HEAD'])
-  const stagedFiles = run(['diff', '--cached', '--name-only', '-z'])
-  const all = new Set([...committedFiles, ...workingFiles, ...stagedFiles])
   const components = new Set()
-  for (const f of all) {
+  for (const f of changed.files) {
     const m = /^packages\/design-system\/src\/components\/([^/]+)\//.exec(f)
     if (m) components.add(m[1])
   }
-  console.log(`[visual-audit] scope=changed base=${base}(${committedFiles.length} 個已提交檔 + ${workingFiles.length + stagedFiles.length} 個工作樹/暫存檔)`)
+  console.log(`[visual-audit] scope=changed base=${changed.base}(${changed.committed.length} 個已提交檔 + ${changed.working.length} 個工作樹/暫存檔)`)
   return components
 }
 

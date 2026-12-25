@@ -13,7 +13,7 @@ paths:
 - 回答設計問題前必先讀相關 spec.md,不憑記憶
 - 編輯 spec 或建新元件時必對照 **Polaris / Material / Ant / Atlassian / Carbon / Apple HIG** 的 7 維度:何時用與何時不用 / 近親分界 / 常見誤解 / 相關 links / 空值 / 驗證 / Loading 與 a11y 預設。SegmentedControl spec 是本專案 template
 - 編輯 spec 必交叉比對相關 spec + Storybook,確認無矛盾 / 術語一致 / 無重複
-- 與既有 spec 有邏輯衝突 / 概念混淆 → 主動提出討論,不默默改 / 不迴避
+- 與既有 spec 有邏輯衝突 / 概念混淆 → 不默默改 / 不迴避:先用 owner、證據與測試收斂,唯一工程解自己做並寫明;產品／UI／UX 真取捨才停下問(分法同 `rules/self-verify.md` Mid-edit)
 - 所有元件遵循 shadcn 框架(forwardRef / Slot / data-* / cva),不從零重寫。「框架」指寫法,不是 shadcn 目錄裡的每個元件都要用;它後來新增的元件 vs DS 既有的 → 見 ui-development.md「shadcn 目錄後續新增元件 vs DS 既有」
 - 每個元件 spec「定位」段必明確宣告實作基礎:`基於 Radix X` / `基於 cmdk / sonner` / native / `自建 + 理由`(自建必說明為何不用現有 primitive)
 - Spec 文字品質:不描述視覺形狀 / 實作細節(「窄長形」「會變寬」「zero layout shift」屬 story 不進 spec);術語一致;「禁止事項(❌)」列所有常見誤用

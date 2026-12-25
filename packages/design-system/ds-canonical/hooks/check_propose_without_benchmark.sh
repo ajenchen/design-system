@@ -177,20 +177,14 @@ fi
 
 # P0-directive inject(exit 0 by design — 見檔頭 fail-closed 設計約束)
 MSG=$(cat <<EOF
-🚨 M26 Propose-without-benchmark gate(P0 directive — 未 fetch 就 propose = M26 違規,非建議)
+M26 Propose-without-benchmark:這則訊息要你提方案,但過去約 20 輪 WebFetch / WebSearch 合計只有 $HAS_FETCH 次。
 
-→ User prompt 含 propose / visual / behavior decision trigger keyword,但過去 ~20 turns
-  Web fetch / WebSearch tool_use count = $HAS_FETCH(< 2)。
+視覺 / 行為的方案先查 ≥ 3 個來源再提(Atlassian / Material / Polaris / Ant / Carbon / Apple HIG / shadcn / Radix),因為憑印象提的方案曾經多輪被反覆糾正:
+  1. WebFetch 3 家世界級來源。
+  2. 全部 403 → 改用 WebSearch 的摘要,並標明「search-only confidence」。
+  3. 兩種都查不到 → 先不提方案,告訴 user「無法 verify,要看 screenshot / 實機」。
 
-M26 要求:visual / behavior canonical decision 前必跑 WebFetch + WebSearch 取 ≥ 3 source
-  (Atlassian / Material / Polaris / Ant / Carbon / Apple HIG / shadcn / Radix),不可憑印象。
-
-Pipeline(propose 前 inline 跑):
-  1. WebFetch 3 家世界級 source
-  2. 全 403 → WebSearch fallback 用 snippet,明示「search-only confidence」
-  3. WebFetch + WebSearch 都失敗 → STOP propose,告知 user「無法 verify,要看 screenshot / 實機」
-
-對應:meta-patterns.md M26 / propose-options/SKILL.md「Q1 — M8 World-class benchmark」。
+規則:meta-patterns.md M26 / propose-options/SKILL.md「Q1 — M8 World-class benchmark」。
 EOF
 )
 M26_CONTEXT="$MSG"

@@ -378,7 +378,7 @@ ANSWERED_TEXT_JQ='def sentence_count: [splits("[。！？!?\n]+") | select(test(
 # ── Mechanism 10: 自鎖後把動作推給 user(M36(b),2026-09-19)────────────────
 # SSOT = meta-patterns M36(b)/(b') + governance/memory/reference_auto_mode_sandbox_boundaries.md(第三節分類器、第六節對照表)。
 #
-# 為什麼要機械化:規則寫過三次仍再犯 —— `git branch -D` 被 classifier 擋下,沒走等價的 `git update-ref -d`(plumbing,只寫 .git 可寫區),
+# 為什麼要機械化:規則寫過三次仍再犯 —— `git branch -D` 被 classifier 擋下,沒有停在那裡寫進完成報告(換 `git update-ref -d` 也是繞過),
 # 就寫「你要清的話在終端機打 `! git branch -D ...` 就行」。一般 session 的 `!` 在沙箱外,背景 session 仍在沙箱內(M36(b')(4))。M36(a) 由 Mechanism 8b 擋。
 #
 # 判準:本 turn 有工具被擋(denied / EPERM / not permitted),且 reply 把一個**具體指令**交給
@@ -1497,11 +1497,11 @@ PY
       # 你他媽這個不是有定義在工作流程嗎?換言之不管是現在未來還是在任何環節任何 session,
       # 你他媽都應該要按照工作流程規範運行才對啊」)。
       # 原本只是 WARNING → 漏 call 時不擋 turn，於是同一條規則被反覆違反。
-      # 依 memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md「SSOT canonical = 必 P0
+      # 依 governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md「SSOT canonical = 必 P0
       # BLOCKER 機械強制；禁 P1 WARN soft signal」升級。**只要求 call**，harness 自行決定要不要
       # 真的送出(terminal 有焦點時它會回「Not sent — redundant」，那仍算已 call)。
       CRITICAL_PUSH_GAP=1
-      WARNINGS="${WARNINGS}\n  • PushNotification gap:current adapter 已宣告 push-notification capability，但本 turn substantive output 無 tool call trace。per memory/feedback_push_always_call.md，有能力時必 call；terminal-focused suppression 由 harness 自決。"
+      WARNINGS="${WARNINGS}\n  • PushNotification gap:current adapter 已宣告 push-notification capability，但本 turn substantive output 無 tool call trace。per governance/memory/feedback_push_always_call.md，有能力時必 call；terminal-focused suppression 由 harness 自決。"
     fi
   fi
 fi
@@ -1569,7 +1569,7 @@ if [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ]; then
 
   if [ "$TRIGGER_COUNT" -ge "$TRIGGER_THRESHOLD" ] && [ "$M3_FRESH_HUMAN" = "1" ] \
     && grep -qiE "$TRIGGER_RE" <<< "$M3_LATEST_HUMAN"; then
-    WARNINGS="${WARNINGS}\n  • User trigger-phrase 累計 ${TRIGGER_COUNT} 次(門檻 ${TRIGGER_THRESHOLD};M19 strong signal)。確認 /ensure-canonical 5-layer 全做完;若有任一 layer skip = 違反 M19。"
+    WARNINGS="${WARNINGS}\n  • User trigger-phrase 累計 ${TRIGGER_COUNT} 次(門檻 ${TRIGGER_THRESHOLD};M19 strong signal)。確認 /ensure-canonical 已照 M19 落地至少 3 層;不到 3 層 = 違反 M19。"
   fi
 
   # Same-topic repetition(quick keyword overlap heuristic)
@@ -1670,7 +1670,7 @@ stop_block_allowed() { # <id> <text> <最多擋幾次>;0 = 可以擋(並記一�
 if [ "${CRITICAL_CLAIM_VERIFY:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
   if stop_block_allowed M1 "$LAST_ASSISTANT" 1; then
     REASON=$(printf '%s' \
-      "🚨 CLAIM-VERIFY GAP BLOCKER:你 claim「verified / all pass / 0 errors / done.」之類,但本 turn 沒跑任何真驗證(型別 / 測試 / 閘 / 稽核 / 視覺)。立刻 (a) 跑對應驗證(型別證明 = npm run build:lib;本 repo 的 tsc -b 不檢查 DS 原始碼,不算),OR (b) 在本 turn 明確撤回 claim(打「撤回 claim」/「未驗證」)。否則 turn 不結束。" \
+      "CLAIM-VERIFY GAP BLOCKER:你 claim「verified / all pass / 0 errors / done.」之類,但本 turn 沒跑任何真驗證(型別 / 測試 / 閘 / 稽核 / 視覺)。結束前二選一:(a) 跑對應驗證(型別證明 = npm run build:lib;本 repo 的 tsc -b 不檢查 DS 原始碼,不算);(b) 在本 turn 明確撤回 claim(打「撤回 claim」/「未驗證」)。" \
       "本機制 = M20 100+ 次 failure mode 升 BLOCKER(原 silent inject → block)。")
     governance_stop_block M1 "$REASON"
   fi
@@ -1685,7 +1685,7 @@ if { [ "${CRITICAL_SELF_LOCK_HANDOFF:-0}" = "1" ] || [ "${CRITICAL_PEER_RELAY:-0
     [ "${SELF_LOCK_DIRECT:-0}" = "1" ] && SELF_LOCK_LEAD="你在回覆、推播或提問選項裡把 git / npm / node / sh 指令交給 user 在自己的終端機或 '!' 跑 —— 不論本輪有沒有工具被擋,寫了 scope id 或「登入」字樣也不算豁免;唯一豁免是交出去的每一條都是互動登入 / 授權(gh auth login / gh auth refresh / npm login / npm adduser / gcloud auth login / claude 的 /login);請 user 把接手訊息貼進新 session 不算。user 要做的只有產品／UI／UX 真取捨、視覺基準「可以改」、發版同意與真 human-only(登入 / 付費 / 帳號權限);被平台鎖住的路徑先查 governance/memory/reference_auto_mode_sandbox_boundaries.md 第一節的等價做法(例:主資料夾切分支 / 同步 main 用兩樹更新自己做、被鎖的檔 skip-worktree;平台鎖住寫不進的 provider view 缺檔 → 報缺哪些與正本位置 packages/design-system/ds-canonical/<類>/<名稱>,不交指令 —— 與 session_start_governance_check.sh Check 13 / 14 同一個說法,BL-282)。"
     REASON=""
     [ "${CRITICAL_SELF_LOCK_HANDOFF:-0}" = "1" ] && REASON=$(printf '%s' \
-      "🚨 SELF-LOCK HANDOFF BLOCKER(M36(b)):${SELF_LOCK_LEAD}先答 M36(b') 四問 — (1) 憑證真的缺嗎?(2) 體檢測的是真實需要的能力嗎?(3) 這條傳輸不通,有沒有已驗證可通的等價傳輸?(4) 鎖的主人是誰?自家 policy/schema/settings 有列 → 解自己的鎖走正常 PR;自家清單沒列卻仍 EPERM = 平台內建安全邊界,不試圖解鎖,改找不碰被鎖路徑的等價機制:git plumbing(update-ref -d / update-index --cacheinfo,只寫 .git 可寫區)、harness 檔案工具、index-authoritative generator。分類器擋下不是沙箱鎖:換一個指令做出同一個結果就是繞過 —— 停在該處,在完成報告寫明擋在哪一步與理由,也不轉交 user 代打。git / npm / node / sh 指令一律不交給 user 跑(不論 '!' 在不在沙箱外、不論本輪有沒有被擋);只有互動登入 / 授權例外。真 human-only 只有 AGENTS.md#canonical-decision-authority「Human-only boundaries」列的那幾類。做到了,或確認是真 human-only 邊界,才可結束 turn。" \
+      "🚨 SELF-LOCK HANDOFF BLOCKER(M36(b)):${SELF_LOCK_LEAD}先答 M36(b') 四問 — (1) 憑證真的缺嗎?(2) 體檢測的是真實需要的能力嗎?(3) 這條傳輸不通,有沒有已驗證可通的等價傳輸?(4) 鎖的主人是誰?自家 policy/schema/settings 有列 → 解自己的鎖走正常 PR;自家清單沒列卻仍 EPERM = 平台內建安全邊界,不試圖解鎖,改找不碰被鎖路徑的等價機制:git plumbing(例:update-index --cacheinfo,只寫 .git 可寫區;拿它做出被擋的那個結果 = 繞過,不算)、harness 檔案工具、index-authoritative generator。分類器擋下不是沙箱鎖:換一個指令做出同一個結果就是繞過 —— 停在該處,在完成報告寫明擋在哪一步與理由,也不轉交 user 代打。git / npm / node / sh 指令一律不交給 user 跑(不論 '!' 在不在沙箱外、不論本輪有沒有被擋);只有互動登入 / 授權例外。真 human-only 只有 AGENTS.md#canonical-decision-authority「Human-only boundaries」列的那幾類。做到了,或確認是真 human-only 邊界,才可結束 turn。" \
       "本機制 = M36(b) 從純散文升為 mechanical BLOCKER(2026-09-19;規則 2026-08-08 就立、2026-08-28 已明文禁指路 '!',仍於 2026-09-19 再犯且是 user 反問才發現;2026-11-28 擴充成交出 git / npm / node / sh 指令不論有沒有被擋都擋 —— 那次沒先試就交給 user,user:「我的工作不是用來幫你在終端機下指令的欸」)。")
     [ "${CRITICAL_PEER_RELAY:-0}" = "1" ] && REASON="${REASON}${REASON:+ }${PEER_RELAY_REASON}"
     governance_stop_block M10 "$REASON"
@@ -1757,9 +1757,9 @@ if [ "${CRITICAL_PUSH_GAP:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
   # 改成:同一段回覆最多擋 3 次(改寫也照擋),第 4 次才降 warn 防死鎖。
   if stop_block_allowed M6 "$LAST_ASSISTANT" 3; then
     REASON=$(printf '%s' \
-      "🚨 PUSH-NOTIFICATION BLOCKER(M6):本 turn 是 substantive output 但沒有 PushNotification tool call trace。" \
-      "工作流程規範(memory/feedback_push_always_call.md):registered runtime 具 push-notification capability 時,substantive turn 結尾**必 call**。" \
-      "立刻 call PushNotification(一行、200 字內、講對方現在會想知道的事)。harness 若因 terminal 有焦點回「Not sent — redundant」仍算已 call,不必重試。否則 turn 不結束。" \
+      "PUSH-NOTIFICATION BLOCKER(M6):本 turn 是 substantive output 但沒有 PushNotification tool call trace。" \
+      "工作流程規範(governance/memory/feedback_push_always_call.md):registered runtime 具 push-notification capability 時,substantive turn 結尾必 call。" \
+      "結束前 call PushNotification(一行、200 字內、講對方現在會想知道的事)。harness 若因 terminal 有焦點回「Not sent — redundant」仍算已 call,不必重試。" \
       "你的工具清單若真的沒有 PushNotification:照樣呼叫一次,平台回「No such tool available」就是這個 runtime 沒有它的直接證據,之後不再要求(BL-533 A#3)。")
     governance_stop_block M6 "$REASON"
   fi
@@ -1769,7 +1769,7 @@ fi
 if [ "${CRITICAL_COMPLETENESS:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
   if stop_block_allowed M7 "$LAST_ASSISTANT" 1; then
     REASON=$(printf '%s' \
-      "🚨 COMPLETENESS-CLAIM-WITHOUT-SCAN BLOCKER(M7,2026-06-03 user-authorized):你宣告「全做完/全部完成」+ 本 turn 實質多檔改動,但無「全庫掃描」證據。per self-verify.md Pre-final + M10「改一處看三處」+ mindset #6:宣告全做完前必先自己跑 (1) DS-wide stale-ref grep(對你改的東西掃連帶 reference)(2) claim-verify 表(每『done』對應證據)。立刻補跑 OR 把『全做完』改成『核心做完,完整性掃描待跑』。否則 turn 不結束。" \
+      "COMPLETENESS-CLAIM-WITHOUT-SCAN BLOCKER(M7,2026-06-03 user-authorized):你宣告「全做完/全部完成」+ 本 turn 實質多檔改動,但無「全庫掃描」證據。per self-verify.md Pre-final + M10「改一處看三處」+ mindset #6:宣告全做完前必先自己跑 (1) DS-wide stale-ref grep(對你改的東西掃連帶 reference)(2) claim-verify 表(每『done』對應證據)。結束前二選一:補跑,或把『全做完』改成『核心做完,完整性掃描待跑』。" \
       "本機制起因:重複 failure — user 每次問『真的全做完?』我才補掃出 loose end(CF model 漏 3 ref / iceberg)。觸發器改成『宣告完成』本身,非 user pushback。")
     governance_stop_block M7 "$REASON"
   fi
@@ -1781,7 +1781,7 @@ if [ "${CRITICAL_DEEPAUDIT_COVERAGE:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; th
     COVERAGE_OUTPUT=$(run_deep_audit_coverage_verify 2>/dev/null || true)
     GAPLINE=$(awk '/個 dim-證據缺口/ && !found { print; found=1 }' <<< "$COVERAGE_OUTPUT")
     REASON=$(printf '%s' \
-      "🚨 DEEP-AUDIT-COVERAGE BLOCKER(M7c,2026-07-12 user-authorized「不抽樣不偷懶…現在和未來可以確保嗎」):你宣告 deep audit 完成,但 neutral evidence verifier 未通過 — ${GAPLINE:-immutable run 的 91 dim / component 證據未閉合}。禁宣稱 done。跑 node scripts/tools/verify-deep-audit-coverage.mjs --self-provider ${SELF_PROVIDER} 看缺哪些；provider set 與本次 second-opinion disposition 只由 active immutable manifest 決定。填完 Git-owned governance-runtime/evidence/deep-audit 內的 judgment / deterministic / hook-residue / ci-enforced / component-a1b 證據才可宣稱；OR 明寫『核心做完,dim 覆蓋待補』。否則 turn 不結束。" \
+      "DEEP-AUDIT-COVERAGE BLOCKER(M7c,2026-07-12 user-authorized「不抽樣不偷懶…現在和未來可以確保嗎」):你宣告 deep audit 完成,但 neutral evidence verifier 未通過 — ${GAPLINE:-immutable run 的 91 dim / component 證據未閉合}。這時不可宣稱 done。跑 node scripts/tools/verify-deep-audit-coverage.mjs --self-provider ${SELF_PROVIDER} 看缺哪些；provider set 與本次 second-opinion disposition 只由 active immutable manifest 決定。填完 Git-owned governance-runtime/evidence/deep-audit 內的 judgment / deterministic / hook-residue / ci-enforced / component-a1b 證據才可宣稱；或明寫『核心做完,dim 覆蓋待補』。" \
       "本機制起因:本 session AI 漏跑 91 dim 裡 deterministic 24 + judgment 26 + hook 39 + CI 2 四層,只做 claim-vs-code + 反應式補,user 憤怒。觸發器 = 宣告 deep audit 完成本身。")
     governance_stop_block M7c "$REASON"
   fi

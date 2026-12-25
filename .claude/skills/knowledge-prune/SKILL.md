@@ -21,7 +21,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 **目的**:讓下一個人或另一個 AI 讀最少的字就找到唯一正確的規則,遇到沒寫過的情境也推得出同一個答案。照 `design-system-audit/references/rule-placement.md` 的 Level 1–9 與 provider registry 枚舉規則的住處,找出重複、矛盾、過期、太長的,逐項處置;`.claude/**` / `.agents/**` 是產生的檢視,不參與判斷。
 
-**🔒 核心前提(每次必遵,不需 user 提醒 — mindset #6「tell me once」)**:prune 唯一目的是**移除噪音以銳化 signal、提升遵循正確率**,**絕不以犧牲品質換行數 / 條目下降**。每次跑同時必滿足:(a) 品質不可因 prune 打折;(b) 以**提升品質**(清晰度↑ / drift 風險↓ / recall 精度↑)為目標。故:① 只 retire 真冗餘 / stale / 已被上游完整吸收的條目(這類本身是噪音,清掉反提升正確率);② consolidate 重複(同概念多 home → 選 SSOT + pointer);③ **每條真實 invariant / 機械防線必完整保留 — retire 前必 grep 確認保護已被別處覆蓋,否則不動**;④ distinct 條目強合成大條目會降 recall 精度 = 反 pattern,不做;⑤ **使用者原話不刪、不改寫**,搬家時跟著走;⑥ 不得靠放寬檢查、調高上限或更新基準來變少;⑦ 會改到 user 已核准的畫面或行為就從本輪拆出去,記明是規格誤記、實作缺陷還是未決的取捨【AI 推導 2026-12-23】。②③⑤⑥ 的做法住 references/scope-and-proof.md。**retire rate 是結果指標非目標**:湊 % 傷品質 = 違本前提;寧可 retire rate < 5% + report 明寫「成熟無冗餘」rationale,也不強刪真保護。本前提 override 下方所有 Phase / Checkpoint 的數值 target。
+**🔒 核心前提(每次必遵,不需 user 提醒 — mindset #6「tell me once」)**:prune 唯一目的是**移除噪音以銳化 signal、提升遵循正確率**,**絕不以犧牲品質換行數 / 條目下降**。每次跑同時必滿足:(a) 品質不可因 prune 打折;(b) 以**提升品質**(清晰度↑ / drift 風險↓ / recall 精度↑)為目標。故:① 只 retire 真冗餘 / stale / 已被上游完整吸收的條目(這類本身是噪音,清掉反提升正確率);② consolidate 重複(同概念多 home → 選 SSOT + pointer);③ **每條真實 invariant / 機械防線必完整保留 — retire 前必 grep 確認保護已被別處覆蓋,否則不動**;④ distinct 條目強合成大條目會降 recall 精度 = 反 pattern,不做;⑤ **使用者原話不刪、不改寫**,搬家時跟著走;⑥ 不得靠放寬檢查、調高上限或更新基準來變少;⑦ 會改到 user 已核准的畫面或行為就從本輪拆出去,記明是規格誤記、實作缺陷還是未決的取捨【AI 推導 2026-12-23】。②③⑤⑥ 的做法住 references/scope-and-proof.md。**retire rate 是結果指標非目標**:湊 % 傷品質 = 違本前提;寧可 retire rate < 5% + report 明寫「成熟無冗餘」rationale,也不強刪真保護。本前提 override 下方所有 Phase 的數值 target。
 
 **對齊 `AGENTS.md` `# 治理 canonical`**:本 skill 是 L3(Periodic deep);L1 是寫入前 hook,L2 是觸發紀錄(預設關,見 D2「遙測前提」)。
 
@@ -32,7 +32,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 範圍照觸發的原因決定,不是每次十維全跑。局部輪怎麼收尾、沒有原生 hook 或讀不到 GitHub 時怎麼做:references/scope-and-proof.md。
 
 - **全盤(D1–D10,寫 Phase 5 報告)**:使用者要求全盤、`/design-system-audit --deep` Phase 4.5 收尾、上次 prune 超過 180 天(`session_start_governance_check.sh` Check 2 出 BLOCKER)。
-- **超標的那一類檔(D1–D4;memory 再加 D8)**:Bootstrap instructions(`AGENTS.md` + provider import shell)超過 `session_start_governance_check.sh` Check 1 的上限、hook 數比上次多(Check 7)、memory 條數到上限減 2 而且比上次多(Check 8)、memory 索引條數超過 `governance/memory/contract.json` 的 `maxIndexEntries`(`scripts/tools/validate-memory-contract.mjs`,CI 會紅)、單檔超過 `check_file_size_budget.sh` 的上限表(寫入當下判:超過預算只警告;寫完超過過渡上限而且這次變長才擋)。
+- **超標的那一類檔(D1–D4;memory 再加 D8)**:Bootstrap instructions(`AGENTS.md` + provider import shell)超過 `session_start_governance_check.sh` Check 1 的上限、hook 數比上次多(Check 7)、memory 條數到上限減 2 而且比上次多(上次沒記下條數時當成變多;Check 8)、memory 索引條數超過 `governance/memory/contract.json` 的 `maxIndexEntries`(`scripts/tools/validate-memory-contract.mjs`,CI 會紅)、單檔超過 `check_file_size_budget.sh` 的上限表(寫入當下判:超過預算只警告;寫完超過過渡上限而且這次變長才擋)。
 - **只判列出來的那幾支(D1「檢查版」與 D6)**:`npm run release:status`「防線健康」(DS repo 專用,使用端不裝這支技能)有下面任一種時:
   - 列出零捕獲退場候選時:CI 步驟在最近 3 個 PR 的 CI 裡一次都沒擋過、而且在失敗或被取代的 run 裡至少跑完 3 次。跑完不到 3 次的是「量不到」、不列候選(沒觀察到 ≠ 沒擋過)。3 個 PR 與 3 次是 AI 推導的初值(BL-482);`scripts/lib/defense-health.mjs` 這兩個常數的 `@value-source` 是本句,數字只住這裡。
   - 列出檢查重疊候選時(鍵 `defense-health/overlap/<步驟>`):兩道檢查在驗同一件事。
@@ -40,7 +40,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
   - 列出 CI 貴又零捕獲的 job 時(鍵 `defense-health/ci-cost`):機器分鐘在所有 job 的中位數以上、而且零捕獲;依牆鐘影響排序(BL-526)。
   - 判完每一支記一列:`node scripts/lib/defense-health.mjs --record-verdict=<zero-catch|overlap|ci-cost> --key=<鍵> --verdict=<keep|merge|retire|move|remind> --reason=<理由> --prs=<窗的 PR 數> --runs=<窗的 run 數>`(寫進 `governance/defense-verdicts/verdicts.json`,commit 與指令指紋由程式算;BL-490 (1));判 keep 而指令沒變的,下次不再列。
 - **D1、D4,只回報不處置**:`/design-system-audit` 沒帶 `--deep` 時 Phase 4.5 串來的。
-- **只跑對到的那一維**:這次動了 Meta-Pattern → D3;hook 六個月 0 fire → D2(先過「遙測前提」);這次新增稽核項、或 `audit-prompts.md` 沒涵蓋全部維度 → D1;待處理的糾正超過 10 筆 → 先跑 `/codify-corrections`【觸發條件原本就有,對到哪一維是 AI 推導 2026-12-23】。
+- **只跑對到的那一維**:這次動了 Meta-Pattern → D3;hook 六個月 0 fire → D2(先過「遙測前提」);這次新增稽核項、或 `audit-prompts.md` 沒涵蓋全部維度 → D1;待處理的糾正超過 10 筆 → 先跑 `/codify-corrections`(這是 prune 進行中的門檻;平常開場以 40 筆為準,見 `codify-corrections` SKILL「When to run」)【觸發條件原本就有,對到哪一維是 AI 推導 2026-12-23】。
   - **這一版有 user 拍板而改過的規格、規則、範例或檢查** → 推最後一輪前跑 D1、D4,只看那些改動(清單 = 待辦正本裡這一版做完、有 user 原話的項,加 `ds-changes.json` 這一版的條目)。每一處問四件:舊說法有沒有留在別處(規格、範例、註解、檢查訊息、對照表、登記簿;用那件事的詞搜,例:「關閉」「載入失敗」,不用整句舊話搜,別處常換了說法);同一條規則有沒有寫兩份;答不答得出 references/scope-and-proof.md「合併後的規則要答得出四件事」;新加的檢查或範例有沒有既有的可以併。會動到程式行為或範例長相的只列出來,不在這一輪改。【user 2026-12-24 問「所有要我決策包括此次發版前的所有要我決策的部分且又有異動的部分看是否一律也要再針對該部分做 prune knowledge?看你建議」;要做、時間點與這四件是 AI 推導】
 - **只做「整理 goals」**:防線健康列出 `defense-health/skill-due/knowledge-prune/goals-<句數>`(`governance/backlog/goal-coverage.json` 現行目標句超過 `goalLimit`),照 references/prune-dimensions-d5-d10.md「整理 goals」。
 
@@ -85,9 +85,9 @@ hooks             N scripts      數法 = hooks/lib/_hook_count.sh
 
 **Output**:外部 signal 摘要(送 Phase 3 judging)
 
-### Phase 1 — 10 維 scan(D1–D10,並行 sub-agent)
+### Phase 1 — 10 維 scan(D1–D10)
 
-候選由 Phase 0 的 `--inventory` 與各維指名的指令列,AI 只判候選;各維共用那一份,不各自重讀。**先判「常讀的大塊」與「叫到才讀的大塊」**,逐段問「少了這一段,做這類任務的人會做錯什麼」,答不出就是候選;再判其餘【AI 推導 2026-12-23】。能平行時才分 sub-agent,不能就依序做(D5–D10 細節在 references/prune-dimensions-d5-d10.md);全盤輪**每一維都要回報「有候選 / 無候選 / 儀器全盲」三選一**,不得因本節只展開 D1–D4 就略過 D5–D10:
+候選由 Phase 0 的 `--inventory` 與各維指名的指令列,AI 只判候選;各維共用那一份,不各自重讀。**先判「常讀的大塊」與「叫到才讀的大塊」**,逐段問「少了這一段,做這類任務的人會做錯什麼」,答不出就是候選;再判其餘【AI 推導 2026-12-23】。只有彼此獨立、又各要讀大量檔案的維度才分 sub-agent,其餘依序做(D5–D10 細節在 references/prune-dimensions-d5-d10.md);全盤輪**每一維都要回報「有候選 / 無候選 / 儀器全盲」三選一**,不得因本節只展開 D1–D4 就略過 D5–D10:
 
 #### D1 — Duplicate across homes(Rule-of-3)
 <!-- @implements AGENTS.md#治理 canonical 「(2) **Rule-of-3**:同概念 ≥ 3 處 → 選 SSOT 其他 pointer」 -->
@@ -126,7 +126,7 @@ Scan:Meta-Pattern / spec / memory 條目是「單次 bug 敘述」而非「meta 
 
 #### D4 — Cross-home contradiction
 <!-- @implements packages/design-system/ds-canonical/rules/spec-rules.md#核心原則 「編輯 spec 必交叉比對相關 spec + Storybook,確認無矛盾 / 術語一致 / 無重複」 -->
-<!-- @implements packages/design-system/ds-canonical/rules/spec-rules.md#核心原則 「與既有 spec 有邏輯衝突 / 概念混淆 → 主動提出討論,不默默改 / 不迴避」 -->
+<!-- @implements packages/design-system/ds-canonical/rules/spec-rules.md#核心原則 「與既有 spec 有邏輯衝突 / 概念混淆 → 不默默改 / 不迴避:先用 owner、證據與測試收斂,唯一工程解自己做並寫明;產品／UI／UX 真取捨才停下問(分法同 `rules/self-verify.md` Mid-edit)」 -->
 
 Scan:`AGENTS.md` canonical vs spec.md vs skill reference 描述同概念時**語義衝突**(非表達差異)?
 
@@ -180,7 +180,7 @@ Execution receipt:P0/P1/P2E 的分組、evidence、review binding、rollback；P
 
 ### Phase 5 — Final report + **quantified retire rate** + baseline update
 
-**Retire rate 計算公式**(從 aspirational 轉 quantified,2026-04-24):
+**Retire rate 計算公式**:
 
 ```
 total_governance_items_before =
@@ -224,7 +224,7 @@ Update `${GOVERNANCE_STATE_DIR}/metric-snapshots.jsonl`(provider-neutral Git tel
 |------|-----------------|
 | Hook | 6 月 0 fire + 無 future-planned consumer(先過 D2「遙測前提」)。改名 / 合併過的 hook:fire log 以 hook 名當鍵,舊名的紀錄不算到新名,改名後未滿 6 個月的零筆也不是證據 |
 | Hook 判定收窄 | 加豁免、縮小比對範圍 = 放掉一部分保護,照退場審:(1) commit 寫出「收窄後哪一種真違規會被放行」;(2) 附一格「同樣寫法、放在違規情境」的測試(預期判違規),這格在收窄後的版本要紅 —— hook 照樣擋或警告;收窄後這格若放行,代表拿寫法當情境的代理(M37),不准合。錨例:8671e55c 收窄 `check_story_determinism` 只測誤報那幾行,連初次渲染資料的 id 一起放行;7c95b095 撤回並補上這種格(拿到 8671e55c 版會失敗) |
-| Skill | 3 月 0 invoke + 非 rare-event skill(release-cut 類可例外;先過 D2「遙測前提」) |
+| Skill | 3 月 0 invoke + 非 rare-event skill(很少用到是正常的技能,例 `delivery-handoff`,不算;先過 D2「遙測前提」) |
 | Meta-Pattern 條目 | 被新上游 meta 完全吸收 + grep 無引用 |
 | Memory file | 現況已不符,或已被規則完整吸收;檔與 `MEMORY.md` 那一列同一個 commit 拿掉(索引契約要求每檔恰好一列)。久沒更新只是線索,不是理由 |
 | Spec 段落 | 被 SSOT pointer 取代 + grep 無外部引用 |

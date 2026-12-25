@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// scripts/tests/test-2-scenario-architecture.mjs — 20 test cases for 2-scenario monorepo architecture
+// scripts/tests/test-2-scenario-architecture.mjs — test cases for 2-scenario monorepo architecture
 //
 // Per canonical `packages/design-system/ds-canonical/references/scenario-definition.md`
 // SSOT(2026-05-29 codex synthesize verdict)。Provider homes are checked only as registry-declared

@@ -165,7 +165,7 @@ $(printf '%b' "$ANTIPATTERN")
 
   + package.json exports["./addons/<name>/preset"] 指向編譯後的 dist/addons/<name>/preset.js
 
-  SSOT:governance/memory/feedback_storybook_addon_preset_esm.md(含 2026-11-25 .cjs / ESM 兩面實測;8.x 的 .cjs 五連敗是歷史)
+  依據與實測:governance/memory/feedback_storybook_addon_preset_esm.md(含 2026-11-25 .cjs / ESM 兩面實測;8.x 的 .cjs 五連敗是歷史)
 
   Escape(極罕見):add \`// @preset-cjs-skip: <rationale>\` to content
 EOF2

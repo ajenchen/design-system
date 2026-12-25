@@ -53,7 +53,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 1. 讀 `node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md`「建立 UI 前必讀」,再讀這個元件的 `{name}.spec.md`,記下它宣告的內距、間距、高度當對照值。
 2. 照「Evidence preflight(硬規則)」定目標、拿到圖。
-3. 13 項各開一個待辦,逐項記結果,不跳項。
+3. 13 項逐項記結果,不跳項。
 
 ### Phase 1 — 逐項量(13 項)
 

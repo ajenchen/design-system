@@ -48,7 +48,7 @@ description: Pre-merge gate for a new or heavily refactored design-system compon
 | 看什麼 | 本機指令 | 沒過 |
 |---|---|---|
 | 元件中繼資料跟規格檔頭對得上 | `node scripts/gates/static/compile-stories.mjs {Name} --check` | 補 `*Meta` 匯出或規格檔頭(寫法見 `/new-component` Phase 3、Phase 4) |
-| 程式整潔 | `node scripts/gates/static/code-quality-audit.mjs --scope=component:{Name} --check` | P0 必修;P1 列出來,不擋 |
+| 程式整潔 | `node scripts/gates/static/code-quality-audit.mjs --scope=component:{Name} --check`(不含範例檔,跟 CI 一樣) | P0 必修;P1 列出來,不擋 |
 | 第一層視覺稽核 | `npm run visual-audit -- --scope=component:{Name}` | 有違規就修到沒有 |
 
 ### Phase 4.5 — 進階稽核 6 維(強制 chain,對齊 shared governance `# 稽核 canonical` M6)

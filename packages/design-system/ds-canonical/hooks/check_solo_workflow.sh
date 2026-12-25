@@ -5,7 +5,7 @@
 # @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「**禁止**:direct push main / 同 chat 多 branch 或多 PR」
 set -uo pipefail
 # PreToolUse hook: enforce protected-main solo-work canonical (M28)
-# SSOT: governance/memory/feedback_solo_dev_workflow.md + AGENTS.md # Git / release canonical
+# 規則:AGENTS.md「# Git / release canonical」
 #
 # Blocks 3 violations:
 #   R1. A second working branch in this project's repo in the same session(checkout -b or switch -c).
@@ -313,7 +313,7 @@ EOF
 本 session ($SESSION_ID) 已有 working branch:
   → $EXISTING
 
-❌ 1 session = 1 working branch (SSOT: governance/memory/feedback_solo_dev_workflow.md)。
+❌ 1 session = 1 working branch (規則:AGENTS.md「# Git / release canonical」)。
    即使既有 branch 已 merged + deleted,本 session 內**不再開新 branch**。
 
 修法:

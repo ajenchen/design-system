@@ -162,19 +162,19 @@ fi
 DIRECTIVE=""
 if grep -q "trigger-phrase 累計" <<<"${WARNINGS_BEHAVIORAL}${WARNINGS_SCORE}"; then
   DIRECTIVE="${DIRECTIVE}
-🚨 **DIRECTIVE — M19 trigger phrase auto-pipeline 啟動**:
-  當 user 反覆問「確保 / 一定 / 不會 / 是否能 / 永遠 / 是否符合原則」之類問題時(本 case 已累計多次),你**必須立刻 invoke \`/ensure-canonical\` skill** 跑 5-layer pipeline,不可只給 verbal 答覆 / 不可只 quote score / 不可只「下次承諾」。
+M19 trigger phrase:
+  當 user 反覆問「確保 / 一定 / 不會 / 是否能 / 永遠 / 是否符合原則」之類問題時(本 case 已累計多次),先 invoke \`/ensure-canonical\` skill 跑 5-layer pipeline 再回答。只給 verbal 答覆、只 quote score、只「下次承諾」都不算,因為 user 重複問就是前幾次的口頭答覆沒有落地。
   不確定主題 → 就用最近 user 提到的關鍵字當 ensure-canonical args。"
 fi
 if grep -q "Topic.*repeated" <<<"${WARNINGS_BEHAVIORAL}${WARNINGS_SCORE}"; then
   DIRECTIVE="${DIRECTIVE}
-🚨 **DIRECTIVE — M10 proactive exhaustive scan**:
-  Topic 重複表示 prior turns 落地不徹底。**必須 grep DS-wide 同 pattern 批量修**(不只 user 點到的那個 case),否則持續 reactive。"
+M10 proactive exhaustive scan:
+  Topic 重複表示 prior turns 落地不徹底。grep DS-wide 同 pattern 批量修,不只 user 點到的那個 case。"
 fi
 if grep -q "Claim-verify gap" <<<"${WARNINGS_BEHAVIORAL}${WARNINGS_SCORE}"; then
   DIRECTIVE="${DIRECTIVE}
-🚨 **DIRECTIVE — Claim-verify gap**:
-  你說 done / verified / 通過 但本 turn 沒跑真驗證(型別證明 = \`npm run build:lib\`,本 repo 的 \`tsc -b\` 不算;hook test / 閘 / 稽核)。**現在立刻跑驗證**或在回答中明撤回 claim。"
+Claim-verify gap:
+  你說 done / verified / 通過 但本 turn 沒跑真驗證(型別證明 = \`npm run build:lib\`,本 repo 的 \`tsc -b\` 不算;hook test / 閘 / 稽核)。先跑驗證,或在回答中明撤回 claim。"
 fi
 ADDITIONAL_CONTEXT=$(printf '⚠️ 來自上 turn(s) 的 governance self-audit warnings — M14/M20 auto-inject:
 

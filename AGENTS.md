@@ -7,7 +7,7 @@
 
 # 每次任務前的 6 條 mindset(世界級設計系統的工作底色)
 
-這 6 條是所有規則背後的**態度**,接到任務先複習再看規則。
+這 6 條是所有規則背後的**態度**。
 
 1. **對標世界級 + 不取巧省工**——每個設計決策都要能回答「Polaris / Material / Atlassian / Ant / Carbon / Apple HIG 怎麼做?」沒對齊又說不出理由 = 設計 bug。**禁以「較簡單」「省 N edits」選 shortcut**;說「快速修」「省工程」是 yellow flag,停下重想。
 2. **不憑直覺發明 / 優先消費既有**——新增任何值／名／pattern／variant／layout primitive 前先 `grep` 既有。**強制 `# SSOT 消費 canonical` 清單**:寫視覺 code 前列出消費的 components/patterns/tokens/spec。提建議也算定 pattern,給 option 必對照 DS canonical + ≥3 家世界級,**禁憑印象列部分家**。

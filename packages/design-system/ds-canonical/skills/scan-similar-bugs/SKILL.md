@@ -31,7 +31,7 @@ description: 一批 bug 修完後跑一次:從每個修正 commit 抽出根因�
 ```bash
 # 這條分支還沒掃過的每一個修正 commit,不是只看最後一個(標題含「修」或 fix)
 git fetch -q origin main
-git log origin/main..HEAD --format='%h %s' | grep -iE '修|\bfix\b'
+git log origin/main..HEAD --format='%h %s' | grep -iE '修|\bfix(e[sd])?\b'
 git show <每一個 hash>
 ```
 
