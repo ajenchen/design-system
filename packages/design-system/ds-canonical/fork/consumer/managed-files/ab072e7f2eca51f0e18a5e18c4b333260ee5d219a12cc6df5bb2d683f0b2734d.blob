@@ -57,7 +57,7 @@ import {
   assertClosedGitLocalConfiguration,
   runClosedGit,
 } from './lib/closed-tool-execution.mjs'
-import { compareUtf8Bytes } from './lib/provider-lifecycle.mjs'
+import { compareUtf8Bytes, compareVersionParts, parseVersion } from './lib/provider-lifecycle.mjs'
 import { discoverWorkspaceManifestPaths } from './lib/exact-workspace-dependencies.mjs'
 
 const repoRoot = canonicalRepositoryRoot(process.cwd())
@@ -1647,28 +1647,10 @@ const DRY_RUN = !APPLY
 const sharedTarget = parsedOptions.get('--to')
 const dsTarget = parsedOptions.get('--design-system') || sharedTarget
 const storybookTarget = parsedOptions.get('--storybook') || sharedTarget
-const exactVersion = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?(?:\+[0-9A-Za-z][0-9A-Za-z.-]*)?$/
-const parseVersion = (value) => {
-  const match = String(value || '').match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/)
-  if (!match) return null
-  return { core: match.slice(1, 4).map(Number), pre: match[4]?.split('.') ?? null }
-}
+/** 不是完整版號 = null。 */
 const compareVersion = (a, b) => {
-  const left = parseVersion(a); const right = parseVersion(b)
-  if (!left || !right) return null
-  for (let i = 0; i < 3; i += 1) if (left.core[i] !== right.core[i]) return left.core[i] - right.core[i]
-  if (left.pre === null || right.pre === null) return left.pre === right.pre ? 0 : left.pre === null ? 1 : -1
-  for (let i = 0; i < Math.max(left.pre.length, right.pre.length); i += 1) {
-    if (left.pre[i] === undefined || right.pre[i] === undefined) return left.pre[i] === undefined ? -1 : 1
-    if (left.pre[i] === right.pre[i]) continue
-    const ln = /^\d+$/.test(left.pre[i]); const rn = /^\d+$/.test(right.pre[i])
-    if (ln && rn) return Number(left.pre[i]) - Number(right.pre[i])
-    if (ln !== rn) return ln ? -1 : 1
-    // SemVer prerelease identifiers are ASCII-only. UTF-8 byte order is therefore the exact
-    // locale-independent ASCII lexical order required for non-numeric identifiers.
-    return compareUtf8Bytes(left.pre[i], right.pre[i])
-  }
-  return 0
+  const [left, right] = [parseVersion(a), parseVersion(b)]
+  return left && right ? compareVersionParts(left, right) : null
 }
 
 const project = JSON.parse(readFileSync('package.json', 'utf8'))
@@ -1814,7 +1796,7 @@ const transactionFailureMessage = (error) => {
 }
 
 for (const [name, version] of [['design-system', dsTarget], ['storybook', storybookTarget]]) {
-  if (version && !exactVersion.test(version)) {
+  if (version && !parseVersion(version)) {
     report.ok = false
     report.syntaxValid = false
     report.diagnostics.push({

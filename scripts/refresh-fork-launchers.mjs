@@ -23,12 +23,20 @@ import { closeSync, existsSync, fchmodSync, fsyncSync, lstatSync, mkdirSync, ope
 import { createHash, randomUUID } from 'node:crypto'
 import { join, dirname, resolve, sep, isAbsolute, relative } from 'node:path'
 import {
+  DISCOVERY_KEYS,
+  PROTECTED_PRODUCT_INSTRUCTIONS,
   compareUtf8Bytes,
+  compareVersionParts,
+  discoveryReservesPath,
+  parseVersion,
   portableRepositoryPathKey,
   repositoryPathsOverlap,
+  sortedUniqueStrings,
   validateAuthenticatedProviderLifecycle,
+  validateDiscovery,
+  validateDiscoveryEntries,
 } from './lib/provider-lifecycle.mjs'
-import { assertNoRootNpmShrinkwrap } from './lib/governance-dependency-bootstrap.mjs'
+import { assertNoRootNpmShrinkwrap, stableVersionAtLeast } from './lib/governance-dependency-bootstrap.mjs'
 import { isRegistryTarballForPolicy, readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
 import { SKIPPED_RELEASE_RULE, skippedReleaseUpgradeMessage } from './lib/consumer-control-plane-policy.mjs'
 import { fileURLToPath } from 'node:url'
@@ -478,30 +486,6 @@ const safeRelative = (root, value) => {
 }
 
 const SHA256 = /^[a-f0-9]{64}$/
-const EXACT_SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?(?:\+[0-9A-Za-z.-]+)?$/
-const stableVersionAtLeast = (value, minimum) => {
-  const parse = version => typeof version === 'string'
-    ? version.match(/^(\d+)\.(\d+)\.(\d+)(?:\+[0-9A-Za-z.-]+)?$/)?.slice(1, 4).map(Number)
-    : null
-  const observed = parse(value)
-  const required = parse(minimum)
-  if (!observed || !required) return false
-  for (let index = 0; index < 3; index += 1) {
-    if (observed[index] !== required[index]) return observed[index] > required[index]
-  }
-  return true
-}
-const DISCOVERY_KEYS = Object.freeze([
-  'providerRootNames', 'instructionNames', 'instructionOverrideNames', 'configPaths', 'pluginRootNames',
-])
-const DISCOVERY_PATTERNS = Object.freeze({
-  providerRootNames: /^\.(?!git(?:hub)?$)[A-Za-z0-9][A-Za-z0-9_-]*$/,
-  instructionNames: /^[A-Za-z0-9][A-Za-z0-9_.@-]*\.md$/,
-  instructionOverrideNames: /^[A-Za-z0-9][A-Za-z0-9_.@-]*\.md$/,
-  configPaths: /^\.(?:[A-Za-z0-9][A-Za-z0-9_.@-]*|[A-Za-z0-9][A-Za-z0-9_-]*\/[A-Za-z0-9_.@/-]+)$/,
-  pluginRootNames: /^\.(?!git(?:hub)?$)[A-Za-z0-9][A-Za-z0-9_-]*$/,
-})
-const PROTECTED_PRODUCT_DOCUMENTS = new Set(['CHANGELOG.md', 'CODE_OF_CONDUCT.md', 'CONTRIBUTING.md', 'LICENSE.md', 'README.md', 'SECURITY.md'].map((path) => portableRepositoryPathKey(path)))
 const sha256 = (content) => createHash('sha256').update(content).digest('hex')
 const fileSha256 = (path) => sha256(readFileSync(path))
 const exactKeys = (value, keys, label) => {
@@ -611,7 +595,7 @@ const validateSurface = (surface, label) => {
   const normalized = normalizeRepositoryRelative(surface.path, `${label}.path`)
   const portable = portableRepositoryPathKey(normalized)
   if (['.git', '.github'].includes(portable.split('/')[0])) throw new Error(`${label}.path addresses a protected Git root`)
-  if (PROTECTED_PRODUCT_DOCUMENTS.has(portable)) throw new Error(`${label}.path addresses a protected product document`)
+  if (PROTECTED_PRODUCT_INSTRUCTIONS.has(portable)) throw new Error(`${label}.path addresses a protected product document`)
   return { path: normalized, kind: surface.kind }
 }
 const validateRetiredSurface = (surface, label) => {
@@ -644,30 +628,6 @@ export function providerSurfaceDigest(projectDir, surface) {
   visit(target)
   return sha256(rows.join('\n') + '\n')
 }
-const sortedUniqueStrings = (values, label) => {
-  if (!Array.isArray(values) || values.some((value) => typeof value !== 'string')) throw new Error(`${label} must be a string array`)
-  if (JSON.stringify(values) !== JSON.stringify([...new Set(values)].sort())) throw new Error(`${label} must be sorted and unique`)
-  return values
-}
-const validateDiscovery = (discovery, label) => {
-  exactKeys(discovery, DISCOVERY_KEYS, label)
-  for (const key of DISCOVERY_KEYS) validateDiscoveryEntries(discovery[key], key, `${label}.${key}`)
-  return discovery
-}
-const validateDiscoveryEntries = (values, key, label) => {
-  const entries = sortedUniqueStrings(values, label)
-  const portable = new Set()
-  for (const [index, entry] of entries.entries()) {
-    const normalized = normalizeRepositoryRelative(entry, `${label}[${index}]`)
-    if (normalized !== entry || !DISCOVERY_PATTERNS[key].test(entry)) {
-      throw new Error(`${label}[${index}] is not a canonical ${key} discovery path`)
-    }
-    const alias = portableRepositoryPathKey(normalized)
-    if (portable.has(alias)) throw new Error(`${label} contains a portable alias:${entry}`)
-    portable.add(alias)
-  }
-  return entries
-}
 const validateDiscoveryPolicy = (policy, label) => {
   exactKeys(policy, ['schemaVersion', ...DISCOVERY_KEYS], label)
   if (policy.schemaVersion !== 1) throw new Error(`${label}.schemaVersion is unsupported`)
@@ -690,16 +650,7 @@ const snapshotActiveSurfaceView = (snapshot) => snapshot.providers.map((provider
   id: provider.id,
   surfaces: provider.surfaces.map(({ path, kind }) => ({ path, kind })),
 }))
-const discoveryPolicyReservesPath = (policy, path) => {
-  const pathKey = portableRepositoryPathKey(normalizeRepositoryRelative(path, 'discovery-reserved path'))
-  const treeRoots = [...policy.providerRootNames, ...policy.pluginRootNames].map(portableRepositoryPathKey)
-  if (treeRoots.some((root) => pathKey === root || pathKey.startsWith(`${root}/`))) return true
-  return [
-    ...policy.instructionNames,
-    ...policy.instructionOverrideNames,
-    ...policy.configPaths,
-  ].some((candidate) => portableRepositoryPathKey(candidate) === pathKey)
-}
+const discoveryPolicyReservesPath = (policy, path) => discoveryReservesPath(policy, normalizeRepositoryRelative(path, 'discovery-reserved path'))
 // 消費端 manifest(ds-canonical/fork/manifest.json)裡 hookViews 每個 engine 的欄位,也就是每一個已發布版本的這支程式都收的形狀。
 // 這份 manifest 是資料,讀它的是「消費端已安裝的上一版程式」:升級交易只跑 consumer protected base 上的 scripts/**
 // (scripts/verify-upgrade-evidence.mjs reconstructExpectedUpgrade 在沙箱裡以舊程式 validateInstalledForkCorpus 新套件;
@@ -832,25 +783,9 @@ const resolveManifestMaterializer = (manifest, group, id, label) => {
   return catalog[group][id]
 }
 const compareVersion = (leftValue, rightValue) => {
-  const parse = (value) => {
-    const match = String(value || '').match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/)
-    return match ? { core: match.slice(1, 4).map(Number), pre: match[4]?.split('.') ?? null } : null
-  }
-  const left = parse(leftValue)
-  const right = parse(rightValue)
+  const [left, right] = [parseVersion(leftValue), parseVersion(rightValue)]
   if (!left || !right) throw new Error(`provider transition releases must be exact semver:${leftValue}:${rightValue}`)
-  for (let index = 0; index < 3; index += 1) if (left.core[index] !== right.core[index]) return left.core[index] - right.core[index]
-  if (left.pre === null || right.pre === null) return left.pre === right.pre ? 0 : left.pre === null ? 1 : -1
-  for (let index = 0; index < Math.max(left.pre.length, right.pre.length); index += 1) {
-    if (left.pre[index] === undefined || right.pre[index] === undefined) return left.pre[index] === undefined ? -1 : 1
-    if (left.pre[index] === right.pre[index]) continue
-    const leftNumeric = /^\d+$/.test(left.pre[index])
-    const rightNumeric = /^\d+$/.test(right.pre[index])
-    if (leftNumeric && rightNumeric) return Number(left.pre[index]) - Number(right.pre[index])
-    if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1
-    return compareUtf8Bytes(left.pre[index], right.pre[index])
-  }
-  return 0
+  return compareVersionParts(left, right)
 }
 
 export function validateForkManifestProviderSurfaces(manifest, label = 'installed manifest') {
@@ -1170,7 +1105,7 @@ export function validateInstalledForkCorpus(projectDir) {
     || !SHA256.test(bom.upgradeProtocol.schemaSha256 || '')
     || !SHA256.test(bom.upgradeProtocol.implementationSha256 || '')
   ) throw new Error('installed consumer BOM lacks the protected-base reconstruction v2 boundary; use the reviewed full-snapshot bootstrap path')
-  if (!EXACT_SEMVER.test(dsPackage.version || '') || bom?.release?.designSystem !== dsPackage.version) {
+  if (!parseVersion(dsPackage.version || '') || bom?.release?.designSystem !== dsPackage.version) {
     throw new Error('installed consumer BOM is not bound to the installed design-system release')
   }
   if (!SHA256.test(bom?.payload?.forkCorpusLockSha256 || '') || bom.payload.forkCorpusLockSha256 !== fileSha256(corpusLockPath)) {
@@ -1348,7 +1283,7 @@ export function validateInstalledForkCorpus(projectDir) {
     || !Array.isArray(lifecycle.retiredProviders)
   ) throw new Error('installed provider lifecycle identity is invalid')
   exactKeys(lifecycle.immutableHead, ['providerInventorySha256', 'releaseVersion', 'snapshotSha256'], 'installed provider lifecycle immutable head')
-  if (!EXACT_SEMVER.test(lifecycle.immutableHead.releaseVersion || '') || !SHA256.test(lifecycle.immutableHead.snapshotSha256 || '') || !SHA256.test(lifecycle.immutableHead.providerInventorySha256 || '')) {
+  if (!parseVersion(lifecycle.immutableHead.releaseVersion || '') || !SHA256.test(lifecycle.immutableHead.snapshotSha256 || '') || !SHA256.test(lifecycle.immutableHead.providerInventorySha256 || '')) {
     throw new Error('installed provider lifecycle immutable head is invalid')
   }
   validateAuthenticatedProviderLifecycle(lifecycle, { allowLegacyV3: true })
@@ -1442,8 +1377,8 @@ export function validateInstalledForkCorpus(projectDir) {
     const transfers = retirement.transfers || []
     if (
       !/^[a-z][a-z0-9-]*$/.test(retirement.id || '')
-      || !EXACT_SEMVER.test(retirement.priorReleaseVersion || '')
-      || !EXACT_SEMVER.test(retirement.retiredInVersion || '')
+      || !parseVersion(retirement.priorReleaseVersion || '')
+      || !parseVersion(retirement.retiredInVersion || '')
       || !SHA256.test(retirement.priorSnapshotSha256 || '')
       || !SHA256.test(retirement.priorProviderSha256 || '')
       || !Array.isArray(retirement.surfaces)
@@ -1916,7 +1851,7 @@ export function validateInstalledProviderTransition(previousCorpus, currentCorpu
         'providerLifecycleSha256', 'releaseVersion',
       ], label)
       if (
-        !EXACT_SEMVER.test(evidence.releaseVersion || '')
+        !parseVersion(evidence.releaseVersion || '')
         || evidence.releaseVersion !== currentLifecycle.releaseVersion
         || ![
           evidence.consumerBomSha256,

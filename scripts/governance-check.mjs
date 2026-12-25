@@ -2120,24 +2120,26 @@ const lifecyclePathValid = (value) => (
   && value.split('/').every((segment) => segment && segment !== '.' && segment !== '..')
   && !['.git', '.github'].includes(lifecyclePathKey(value.split('/')[0]))
 )
-const lifecycleSemverParts = (value) => {
-  const match = String(value || '').match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/)
-  return match ? { core: match.slice(1, 4).map(Number), pre: match[4]?.split('.') ?? null } : null
-}
+/** 完整版號的先後(-1 / 0 / 1;SemVer 2.0.0 §11);任一個不是完整版號 = null。本檔單檔出貨,規則自己留一份,跟 scripts/lib/provider-lifecycle.mjs compareVersionParts 逐筆一樣(scripts/tests/lib/test-provider-lifecycle.mjs)。 */
 const compareLifecycleSemver = (leftValue, rightValue) => {
-  const left = lifecycleSemverParts(leftValue)
-  const right = lifecycleSemverParts(rightValue)
+  const [left, right] = [leftValue, rightValue].map((value) => {
+    const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+(?:[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/.exec(String(value ?? ''))
+    return match && { core: match.slice(1, 4), pre: match[4]?.split('.') ?? null }
+  })
   if (!left || !right) return null
-  for (let index = 0; index < 3; index += 1) if (left.core[index] !== right.core[index]) return left.core[index] - right.core[index]
-  if (left.pre === null || right.pre === null) return left.pre === right.pre ? 0 : left.pre === null ? 1 : -1
+  const numeric = (a, b) => (BigInt(a) === BigInt(b) ? 0 : BigInt(a) < BigInt(b) ? -1 : 1)
+  for (let index = 0; index < 3; index += 1) {
+    const order = numeric(left.core[index], right.core[index])
+    if (order) return order
+  }
+  if (!left.pre || !right.pre) return left.pre ? -1 : right.pre ? 1 : 0
   for (let index = 0; index < Math.max(left.pre.length, right.pre.length); index += 1) {
-    if (left.pre[index] === undefined || right.pre[index] === undefined) return left.pre[index] === undefined ? -1 : 1
-    if (left.pre[index] === right.pre[index]) continue
-    const leftNumeric = /^\d+$/.test(left.pre[index])
-    const rightNumeric = /^\d+$/.test(right.pre[index])
-    if (leftNumeric && rightNumeric) return Number(left.pre[index]) - Number(right.pre[index])
-    if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1
-    return compareUtf8Bytes(left.pre[index], right.pre[index])
+    const [a, b] = [left.pre[index], right.pre[index]]
+    if (a === undefined || b === undefined) return a === undefined ? -1 : 1
+    const [aNumeric, bNumeric] = [a, b].map((part) => /^\d+$/.test(part))
+    if (aNumeric !== bNumeric) return aNumeric ? -1 : 1
+    const order = aNumeric ? numeric(a, b) : compareUtf8Bytes(a, b)
+    if (order) return order
   }
   return 0
 }
@@ -5255,27 +5257,11 @@ if (pathEntryExists(productBacklogFile)) {
     add('GOV-BACKLOG-001', 'BLOCKER', `${PRODUCT_BACKLOG_PATH} is invalid (format: governance/consumer-governance.md, Backlog and handoff)`, problems.slice(0, 8).join(' | '))
   }
 }
-/** 兩個版號的先後(-1 / 0 / 1);不是 semver → 丟錯。 */
-const parseReleaseVersion = (value) => /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(String(value))
+/** 兩個發布版號的先後(-1 / 0 / 1);不是完整版號、或帶 `+build` → 丟錯。 */
 const compareReleaseVersions = (left, right) => {
-  const a = parseReleaseVersion(left)
-  const b = parseReleaseVersion(right)
-  if (!a || !b) throw new Error(`not a semver version:${a ? right : left}`)
-  for (let index = 1; index <= 3; index += 1) if (Number(a[index]) !== Number(b[index])) return Number(a[index]) < Number(b[index]) ? -1 : 1
-  if (!a[4] || !b[4]) return a[4] === b[4] ? 0 : a[4] ? -1 : 1
-  const x = a[4].split('.')
-  const y = b[4].split('.')
-  for (let index = 0; index < Math.max(x.length, y.length); index += 1) {
-    if (index >= x.length) return -1
-    if (index >= y.length) return 1
-    if (x[index] === y[index]) continue
-    const xn = /^\d+$/.test(x[index])
-    const yn = /^\d+$/.test(y[index])
-    if (xn && yn) return Number(x[index]) < Number(y[index]) ? -1 : 1
-    if (xn !== yn) return xn ? -1 : 1
-    return x[index] < y[index] ? -1 : 1
-  }
-  return 0
+  const order = [left, right].some((value) => String(value).includes('+')) ? null : compareLifecycleSemver(left, right)
+  if (order === null) throw new Error(`not a semver version:${left} / ${right}`)
+  return order
 }
 // ── 升版逐條交代 ──
 // 只讀紀錄,不重算哪些要交代(那要掃全部程式,由 `account` 做)。

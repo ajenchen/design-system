@@ -1342,7 +1342,7 @@ const chainResults = []
 const consumerDocResults = []
 {
   const {
-    DS_REPO_ONLY_MARK, PENDING_CONSUMER_POINTERS, checkShippedDsDocuments, findConsumerUnrunnableLines, localizeForkSkillPointers, packageFilesShip,
+    DS_REPO_ONLY_MARK, PENDING_CONSUMER_POINTERS, checkShippedDsDocuments, findConsumerUnrunnableLines, localizeForkSkillPointers,
     rewriteForkHookMessagePaths, GENERATED_HEADER, retargetSkillEntryPointers, skillFileOf, skillRootOf, markedSpans, pathGlobRegExp, managedMarkdownSurfaces,
   } = await import('../generators/build-fork-governance.mjs')
   const { markdownRange } = await import('../lib/implements-trace.mjs')
@@ -1499,10 +1499,12 @@ const consumerDocResults = []
     'skills/visual-audit/references/x.md', new Set(['ux-audit', 'visual-audit']))
   record('指到也出貨的技能文件 → 改指出貨面自己那一份;指令與沒出貨的技能不動',
     localized === 'a `../../ux-audit/SKILL.md` b `node node_modules/@qijenchen/design-system/ds-canonical/skills/ux-audit/scripts/t.mjs` c `node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/SKILL.md`', localized)
-  const files = JSON.parse(readFileSync(join(ROOT, 'packages/design-system/package.json'), 'utf8')).files
-  record('套件出貨範圍照 package.json files(src 的 spec 有、README 沒有;ds-canonical/.claude 排除)',
-    packageFilesShip(files, 'src/tokens/radius/radius.spec.md') && !packageFilesShip(files, 'src/tokens/README.md')
-      && packageFilesShip(files, 'ds-canonical/rules/work-process.md') && !packageFilesShip(files, 'ds-canonical/.claude/x.md'))
+  // 出貨說明指到套件裡的檔:照 npm 真的會放進去的算(README / LICENSE / package.json 不管 `files` 寫什麼都在;BL-935),資料夾看底下有沒有出貨的檔
+  const shipped = (pointer) => checkShippedDsDocuments([{ rel: '.claude/skills/seeded/SKILL.md', body: `看 \`packages/${pointer}\`\n` }], { pending: [] }).length === 0
+  const inPackage = ['design-system/README.md', 'design-system/package.json', 'design-system/src/tokens/README.md', 'design-system/src/tokens/radius/radius.spec.md', 'design-system/src/tokens', 'storybook-config/addons/ui-flow', 'storybook-config/ui-flow-tools']
+  const notInPackage = ['design-system/vite.config.ts', 'design-system/tools/eslint-plugin/tests', 'storybook-config/tsconfig.json', 'storybook-config/addons/ds-devmode']
+  record('指到套件裡的檔與資料夾:npm 會放進去的 → 綠,不會放的 → 紅', inPackage.every(shipped) && !notInPackage.some(shipped),
+    `該綠卻紅 ${inPackage.filter((pointer) => !shipped(pointer)).join('、') || '無'};該紅卻綠 ${notInPackage.filter(shipped).join('、') || '無'}`)
   // 真實接線:現行出貨面全綠;同一份真實接線，加一個指到 work-process.md(DS 專用工具滿檔)而沒標記的出貨行 → 紅;那一行標「DS repo 專用」→ 綠
   const templateDir = join(ROOT, 'template/ds-product-template')
   const surfaces = []

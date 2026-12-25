@@ -96,6 +96,7 @@ import {
 import { buildRepositoryHookLaunchArgv, providerHookCommandLine } from '../lib/provider-hook-output-transport.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 import { isManagedScriptPath } from '../lib/script-placement.mjs'
+import { npmShippedDirectoryMatcher, npmShippedPathMatcher } from '../lib/npm-shipped-paths.mjs'
 import { markdownRange } from '../lib/implements-trace.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -793,7 +794,7 @@ export function rewriteForkHookMessagePaths(content, { file = 'hook', ships = de
     return `node_modules/@qijenchen/design-system/${path}`
   }))).join('\n')
 }
-const designSystemShips = (path) => packageFilesShip(JSON.parse(readFileSync(DS_PACKAGE_PATH, 'utf8')).files || [], path)
+const designSystemShips = (path) => npmShippedPathMatcher(JSON.parse(readFileSync(DS_PACKAGE_PATH, 'utf8')).files)(path)
   && existsSync(join(ROOT, 'packages/design-system', path))
 
 // fork skill 自動加註(2026-06-18 beta.74 adversarial-audit 補):fork-shipped skill 若引用 DS-author 機械工具
@@ -924,21 +925,6 @@ const CONSUMER_POINTER = /(?:node_modules\/|(?<![A-Za-z0-9_./@~-]))@qijenchen\/d
 const DS_REPO_PATH = /(?<![A-Za-z0-9_./@~-])(?:\.\/)?((?:scripts|governance|infra|packages|apps|template|docs|tools|generated|hooks|\.github|\.claude|\.claude-plugin|\.codex|\.agents|\.storybook|\.changeset|\.husky|\.devcontainer)\/[A-Za-z0-9_./*<>{}@-]*[A-Za-z0-9_*>}/-])/g
 export const NPM_RUN = /npm run(?:-script)? ([\w:-]+)/g
 const RELATIVE_MD = /(?<![A-Za-z0-9_./-])((?:\.\.?\/)+[A-Za-z0-9_./-]*?\.md)(?![A-Za-z0-9_-])/g
-const globToRegExp = (glob) => new RegExp(`^${glob
-  .replace(/[.+^$()|[\]\\]/g, '\\$&')
-  .replace(/\{([^}]+)\}/g, (_, alts) => `(?:${alts.split(',').join('|')})`)
-  .replace(/\*\*\/?/g, '\u0000')
-  .replace(/\*/g, '[^/]*')
-  .replace(/\u0000/g, '(?:.*/)?')}(?:/.*)?$`)
-/** 套件 package.json `files` 是否出貨 `rel`(相對套件根;資料夾只看第一層是否在出貨根，排除項照判)。 */
-export function packageFilesShip(files, rel) {
-  const include = files.filter((f) => !f.startsWith('!'))
-  const exclude = files.filter((f) => f.startsWith('!')).map((f) => f.slice(1))
-  const isDirectory = !/\.[A-Za-z0-9]+$/.test(rel.split('/').pop())
-  const shipped = include.some((pattern) => globToRegExp(pattern).test(rel))
-    || (isDirectory && include.some((pattern) => /[*{]/.test(pattern) && pattern.split('/')[0] === rel.split('/')[0]))
-  return shipped && !exclude.some((pattern) => globToRegExp(pattern).test(rel))
-}
 const cleanToken = (token) => token.replace(/#.*$/, '').replace(/:\d.*$/, '')
 const pathBase = (token) => {
   const clean = cleanToken(token).replace(/\/+$/, '')
@@ -1338,12 +1324,13 @@ const managedHas = (path) => MANAGED_DESTINATIONS.some((destination) => destinat
 /** 真實 repo 版:讀套件裡的 DS 文件、範本與 DS repo 的檔案樹(findConsumerUnrunnableLines 的接線)。 */
 export function checkShippedDsDocuments(surfaces, { root = ROOT, templateDir = join(ROOT, 'template/ds-product-template'), pending = PENDING_CONSUMER_POINTERS } = {}) {
   const packageDir = join(root, 'packages/design-system')
-  const packageFiles = (dir) => JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8')).files || []
+  const packageFiles = (dir) => JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8')).files
   const shippedPackages = Object.fromEntries(['packages/design-system', 'packages/storybook-config']
     .filter((dir) => existsSync(join(root, dir, 'package.json'))).map((dir) => [dir, packageFiles(dir)]))
   const templateScripts = new Set(Object.keys(JSON.parse(readFileSync(join(templateDir, 'package.json'), 'utf8')).scripts || {}))
+  const isDirectory = (path) => lstatSync(join(root, path), { throwIfNoEntry: false })?.isDirectory() ?? path.endsWith('/')
   const shippedHas = (path) => Object.entries(shippedPackages)
-    .some(([dir, files]) => path.startsWith(`${dir}/`) && packageFilesShip(files, path.slice(dir.length + 1)))
+    .some(([dir, files]) => path.startsWith(`${dir}/`) && (isDirectory(path) ? npmShippedDirectoryMatcher : npmShippedPathMatcher)(files)(path.slice(dir.length + 1)))
   const globCache = new Map()
   // 使用端用範本的 `npm run create-app` 自己建 apps/<名>:`apps/*/package.json` 這類「apps 底下任一個」的萬用字元是使用端自己的版面;
   // 寫死名字的 `apps/template` 照判(那是 DS repo 自家的那一個)
@@ -1368,7 +1355,7 @@ export function checkShippedDsDocuments(surfaces, { root = ROOT, templateDir = j
     surfaces,
     readTarget: (target) => {
       const file = join(packageDir, target)
-      return packageFilesShip(shippedPackages['packages/design-system'], target) && existsSync(file) && lstatSync(file).isFile() ? readFileSync(file, 'utf8') : null
+      return npmShippedPathMatcher(shippedPackages['packages/design-system'])(target) && existsSync(file) && lstatSync(file).isFile() ? readFileSync(file, 'utf8') : null
     },
     dsRepoHas: (path) => existsSync(join(root, path)),
     consumerHas: (path) => existsSync(join(templateDir, path)) || managedHas(path) || shippedHas(path),

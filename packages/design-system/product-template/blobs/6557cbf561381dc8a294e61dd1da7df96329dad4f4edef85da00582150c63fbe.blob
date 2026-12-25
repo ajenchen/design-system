@@ -174,6 +174,9 @@ export function normalizeProviderEventPayload({
       ...(record.content
         ? { content: record.content, new_string: record.content }
         : {}),
+      // 換掉的那一段也要轉:少了它,自己算「寫完的樣子」的 hook 看不出這次刪了什麼;少了 replace_all 只會換掉第一處
+      ...(typeof record.source?.old_string === 'string' ? { old_string: record.source.old_string } : {}),
+      ...(record.source?.replace_all === true ? { replace_all: true } : {}),
     }
   })
   if (changedFiles.length > dispatchLimits.maxChangedFileCount) {

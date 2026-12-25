@@ -144,7 +144,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:67fd07fffddd1379746df3ec19ea70166862adc221a19489c158dcdda7a3cb0b",
+      "hash": "sha256:3c69d90354e43e8c59b5a9af3468e6c395c25893947cabe357b4f5b9b0f8d6a8",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -284,21 +284,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0fc5c33dc20a67377c65d025585dac7c144c559e574cbd7ecc0e805524b3ef6a",
+      "hash": "sha256:639d352bbcf3c898978ac77f42fd6f711041fe6f519e0d629846ef18eb7a2caf",
       "id": "consumer-control-plane-cli",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/bin/consumerctl.mjs",
-      "size": 116459,
+      "size": 115382,
       "type": "file"
     },
     {
-      "hash": "sha256:55929035ea710e9ffd5651a046087e05b33d86f3f73c309badf6d4afba9e3e4e",
+      "hash": "sha256:5f87b9eea4b83f13289215ea8e475b0e233d08f6e137f94808f9450edc70fb4c",
       "id": "consumer-control-plane-policy-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/consumer-control-plane-policy.mjs",
-      "size": 11090,
+      "size": 10160,
       "type": "file"
     },
     {
@@ -891,12 +891,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:daada755bcb7751754a8ac0a60cfa94820d78ef2d449707b0c80243bfc968c0f",
+      "hash": "sha256:24f6ad08b7de3eb3fe874cf79ae092269c953b068f674a23a647a8db1ecb972a",
       "id": "exact-fork-governance-builder",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/generators/build-fork-governance.mjs",
-      "size": 168412,
+      "size": 167750,
       "type": "file"
     },
     {
@@ -909,12 +909,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1a85f2d14ded036df6f9b1f719234feb91fa5866a883c477154b0d547ddb8128",
+      "hash": "sha256:b742820ab5c47b2faf0aa0ce84c2eac29dca1e605bda5654ae9b430103a1a0dc",
       "id": "exact-fork-launcher-refresher",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/refresh-fork-launchers.mjs",
-      "size": 157277,
+      "size": 153523,
       "type": "file"
     },
     {
@@ -990,12 +990,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:87dae5666b44e3bd8b10c33114104481e60b9328f7bde0b4e0609ed582bbc34d",
+      "hash": "sha256:e364d3b077ebd846cf2699d4623f72ba751c4e8965097d785a6461820318f2ce",
       "id": "exact-governance-dependency-bootstrap-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "size": 156101,
+      "size": 154864,
       "type": "file"
     },
     {
@@ -1332,12 +1332,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:a19901f731ca5ce5638dcd0537d940725626cfae111f6bb4ab405a35398c32b7",
+      "hash": "sha256:8ec8e4b753bb2333ec8f355f3b432a2602d702525be02a6fa342797da3726c13",
       "id": "exact-sync-all",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/sync-all.mjs",
-      "size": 134261,
+      "size": 133117,
       "type": "file"
     },
     {
@@ -1573,7 +1573,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 8,
-      "hash": "sha256:758064057a33fad6394d7829a6f95d9c776b1200d019122efa168f25518373ed",
+      "hash": "sha256:0e0dd745b3644d471184ffdc321097088302605dbf711f267b6a3ad88a4bd044",
       "id": "governance-control-plane-clis",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1584,7 +1584,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 26,
-      "hash": "sha256:34cf2d577b63a1e890aa260c752eab4808b1d68c268dd27d06adfcbe7b980dd4",
+      "hash": "sha256:3b900e6a2dfc7e9a8e7d67f1780d873424cd4b7b4d04e5617c442964449fd507",
       "id": "governance-control-plane-libraries",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1850,7 +1850,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 18,
-      "hash": "sha256:054a007f322a1151b1f3a4efb727eccc4004abf2b094b69f7d222956cfe0e0ec",
+      "hash": "sha256:b6e8d3c8134b40974d6ed16a27fd7980ab807d503bd0fd7517ecb8d4a0ce224d",
       "id": "governance-package-test-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2060,12 +2060,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c70e02db8b855abbde85c5a2327a0dbfd4d8cb7d040838f9b599d38773746afe",
+      "hash": "sha256:3babfa3b8cd525391e797d3a06d80e496585dd40022a5e62275234706a9ff496",
       "id": "managed-host-verifier-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/lib/managed-host-assurance.mjs",
-      "size": 126456,
+      "size": 124972,
       "type": "file"
     },
     {
@@ -2514,12 +2514,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:b32166f916dda54a07556690c3a058eae0fdc2182bbc093d67bc9b296e314a30",
+      "hash": "sha256:d62ba2d9048f44f8f75ba03ea7684b036c4949743217669082430e4b090922a3",
       "id": "provider-lifecycle-validator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/provider-lifecycle.mjs",
-      "size": 36675,
+      "size": 37729,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 868,
-      "hash": "sha256:320e9dc3155a115ae0fdb436821241c4931727f7939f05a58a8ad9203452f2b1",
+      "hash": "sha256:d70aad29218ca8cff0dad19801b5b24b2753ad81980a2a0c42ebf7648f484e4d",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3037,12 +3037,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:8e12bf2d73fc5e1200ddc6cc8437b27433fcd71f7d85d79b56756dcaac667305",
+      "hash": "sha256:b974c96acdc7f53296b22a41275fc5d0625c959c9949f561c97a8a22d9df0f00",
       "id": "workflow-static-validation-helper",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/workflow-static-validation.mjs",
-      "size": 10163,
+      "size": 9306,
       "type": "file"
     },
     {

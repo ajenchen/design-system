@@ -485,6 +485,10 @@ printf 'authenticated bytes replaced after launch\\n' > "$root/hooks/bash-siblin
       },
     },
   }, null, 2)}\n`)
+  await writeFile(resolve(fork, 'hooks/echo-edit.sh'), `#!/bin/bash
+jq -c '"EDIT:" + (.tool_input | {old_string, new_string, replace_all} | tojson)' -r >&2
+exit 2
+`)
   const lockFiles = [
     'hooks/aggregate-context.sh',
     'hooks/bash-path-gate.sh',
@@ -493,6 +497,7 @@ printf 'authenticated bytes replaced after launch\\n' > "$root/hooks/bash-siblin
     'hooks/context-first.sh',
     'hooks/context-second.sh',
     'hooks/diagnostic-gate.sh',
+    'hooks/echo-edit.sh',
     'hooks/gate.sh',
     'hooks/later-side-effect.sh',
     'hooks/orphan-tree.sh',
@@ -1560,6 +1565,22 @@ test('product dispatcher materializes exact trusted proposed state for Claude, C
     'export const Existing = () => <ChromeHeader mode="old" />\n',
     'proposed materialization must never write the checkout',
   )
+})
+
+test('product dispatcher hands an Edit to event-v1 hooks with the replaced text and replace_all, like the DS runner', async (t) => {
+  const { root, localHooks } = await productFixture(t)
+  await setFixtureEventHooks(root, 'PreToolUse', [{
+    file: 'hooks/echo-edit.sh', matcher: 'Edit', runtime: 'bash', outputMode: 'blocking', inputContract: 'event-v1', transcriptRequirement: 'none',
+  }])
+  const edit = { file_path: 'apps/demo/src/Existing.tsx', old_string: 'mode="old"', new_string: 'mode="new"' }
+  for (const [label, toolInput, expected] of [
+    ['one', edit, { old_string: 'mode="old"', new_string: 'mode="new"', replace_all: null }],
+    ['all', { ...edit, replace_all: true }, { old_string: 'mode="old"', new_string: 'mode="new"', replace_all: true }],
+  ]) {
+    const result = run(root, localHooks, 'fork-governance-dispatcher.sh', 'claude', { hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: toolInput })
+    assert.match(result.stderr, /EDIT:/, `${label}:${result.stderr}`)
+    assert.deepEqual(JSON.parse(result.stderr.match(/EDIT:(.*)/)[1]), expected, label)
+  }
 })
 
 test('product dispatcher distinguishes policy denial from child integrity failure', async (t) => {

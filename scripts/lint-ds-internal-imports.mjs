@@ -154,21 +154,12 @@ function uiExemptions(ts, source) {
 // 「有分隔線」= 外層元素 divide-y,或這一列自己有上 / 下框線。看不到外層(列是元件的最外層)= 當作沒有。
 const ROW_PARTS = new Set(['ItemAvatar', 'ItemContent', 'ItemLabel'])
 const ROW_VERTICAL_PADDING = /^-?(?:p|py|pt|pb)-(?!0$)\S+$/
-const ROW_TIGHT = /^(?:py|pt|pb)-(?:\[var\(--layout-space-tight\)\]|\(--layout-space-tight\))$/
-const ROW_FIELD_PX = /^-?(?:p|px|pl|pr|ps|pe)-\[var\(--field-px\)\]$/
+const ROW_TIGHT = /^(?:py|pt|pb)-(?:\[var\(--layout-space-tight\)\]|\((?:length:)?--layout-space-tight\))$/
+const ROW_FIELD_PX = /^-?(?:p|px|pl|pr|ps|pe)-(?:\[var\(--field-px\)\]|\((?:length:)?--field-px\))$/
 const ROW_FORMULA = /^ROW_(?:TEXT_PADDING|PADDING_BY_SIZE)$/
 
 /** 去掉 `!`(前綴或 Tailwind v4 的後綴)與 variant 前綴(md: / hover: / [&>*]:),回 utility 本體。 */
-export function utilityBase(word) {
-  let depth = 0
-  let cut = 0
-  for (let i = 0; i < word.length; i++) {
-    if (word[i] === '[') depth++
-    else if (word[i] === ']') depth--
-    else if (word[i] === ':' && depth === 0) cut = i + 1
-  }
-  return word.slice(cut).replace(/^!|!$/g, '')
-}
+export const utilityBase = word => splitVariants(word).utility.replace(/^!|!$/g, '')
 
 /** node 是一列 → 它的問題 [{ kind, token, at }](at = 指名位置的節點)。tagOf(元素) = 元件名;產品端傳認得匯入別名的版本。 */
 export function rowPartIssues(ts, node, tagOf) {
@@ -1257,7 +1248,7 @@ const overlayContent = /^(?:Dialog|Sheet|Popover|HoverCard|DropdownMenu|Dropdown
 const overlayPart = /^(?:Dialog|Sheet|Popover|HoverCard|DropdownMenu|ContextMenu|Tooltip)(?:Pane)?(?:Content|Header|Body|Footer|Title|Description|Close|Group|Label|Separator|Item|CheckboxItem|RadioGroup|RadioItem|Sub|SubTrigger|SubContent)$/
 const overlayProps = /^Coachmark$/
 const stacks = /^(?:isolate|fixed|sticky|z-.+|transform(?:-gpu)?|-?(?:translate|scale|rotate)-.+|opacity-(?!100$).+|(?:backdrop-)?(?:blur|filter).*|mix-blend-.+|will-change-.+|contain-(?:layout|paint|strict|content)|\[(?:isolation:isolate|contain:.+|transform:.+)\])$/
-/** `md:hover:[&>*:hover]:!z-50` → variants `md`, `hover`, `[&>*:hover]` and the class `z-50`. Only a colon outside brackets ends a variant. */
+/** `md:hover:[&>*:hover]:!z-50` → variants `md`, `hover`, `[&>*:hover]` and the utility `!z-50`. Only a colon outside `[ ]` and `( )` ends a variant. */
 function splitVariants(token) {
   const variants = []
   let depth = 0, cut = 0
@@ -1266,9 +1257,9 @@ function splitVariants(token) {
     else if (token[i] === ']' || token[i] === ')') depth--
     else if (token[i] === ':' && depth === 0) { variants.push(token.slice(cut, i)); cut = i + 1 }
   }
-  return { variants, name: token.slice(cut).replace(/^[!-]+|!$/g, '') }
+  return { variants, utility: token.slice(cut) }
 }
-const bare = token => splitVariants(token).name
+const bare = token => splitVariants(token).utility.replace(/^[!-]+|!$/g, '')
 /** `after:`, `*:`, `[&>img]:` style something inside this element, so the element's own stacking context holds it. */
 const paintsInside = token => splitVariants(token).variants.some(variant => {
   if (/^(?:before|after|placeholder|marker|file|first-letter|first-line|selection|\*{1,2})$/.test(variant)) return true
