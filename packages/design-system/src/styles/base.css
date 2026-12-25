@@ -248,7 +248,8 @@
 @utility overlay-frame {
   :where(&) { overflow: hidden; }
   @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
-    :where(&[data-corners-free]:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [aria-live])), :has([data-corner-wait]))) { overflow: visible; }
+    /* fixed 的東西只在會切角的捲動內容裡面才要緊(位移會帶著它走);放在外面的(表格的定位探針、拖曳把手)不管 */
+    :where(&[data-corners-free]:not(:has([data-corner-notch] :is([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion'])), [data-corner-wait]))) { overflow: visible; }
   }
 }
 
@@ -316,12 +317,13 @@
    整片糊掉半個像素,之後也不會自己重畫(1.1、1.25、1.75 倍,時有時無)。
    DS 自己放在裡面、自己會換算位置或看不見的不算(表格列的拖曳把手、量定位的探針、拖曳用的讀屏播報區),不然放表格的對話框又要等。
    認 Radix 浮層的外層、`fixed` 類名、行內 `position: fixed`;寫在產品自己樣式表裡的認不出來。清單每一處都一樣(lib/corner-notch.ts 也有一份)。
+   拖曳套件(dnd-kit)給讀屏念的 `DndLiveRegion` 也是行內 fixed,但只有 1×1、看不到,排除;不排除的話,可以拖曳的清單與表格放進浮層都要等。
    用法:外框寫 `data-corner-frame` 與 `overflow-hidden corner-notch:overflow-visible`;捲動區用 ScrollArea。 */
 /* 成立 = 外框不用自己裁:1.5 倍以上、在浮層裡、或四個角已經有東西蓋住 */
 @custom-variant corner-notch {
   @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
-    @media (min-resolution: 1.5dppx) { &:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [aria-live])), :has([data-corner-wait])) { @slot; } }
-    :is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) &:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [aria-live])), :has([data-corner-wait])) { @slot; }
+    @media (min-resolution: 1.5dppx) { &:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion'])), :has([data-corner-wait])) { @slot; } }
+    :is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) &:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion'])), :has([data-corner-wait])) { @slot; }
   }
   &[data-corner-cover] { @slot; }
   [data-corner-cover] > & { @slot; }
@@ -339,7 +341,7 @@
 @keyframes corner-window-x { from { translate: -100% -100%; } to { translate: calc(1048576px - 100%) -100%; } }
 @keyframes corner-track-x { from { translate: 100% 100%; } to { translate: calc(100% - 1048576px) 100%; } }
 [data-corner-window], [data-corner-track] { display: contents; }
-[data-corner-notch]:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [aria-live]))) {
+[data-corner-notch]:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion']))) {
   @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
     min-height: 100%;
     & > [data-corner-window], & > [data-corner-window] > [data-corner-track] {
@@ -374,7 +376,7 @@
   }
 }
 
-[data-corner-notch='xy']:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [aria-live]))) {
+[data-corner-notch='xy']:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion']))) {
   @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
     & > [data-corner-window], & > [data-corner-window] > [data-corner-track] { animation-timeline: view(y), view(x) !important; }
     & > [data-corner-window] { translate: -100% -100%; animation-name: corner-window-y, corner-window-x !important; --notch-left: 100%; --notch-right: calc(-1 * var(--corner-w)); }
@@ -395,7 +397,7 @@
 /* 頁面上的捲動區,焦點框那一層沒聚焦時藏起來(2026-12-25,BL-907):它蓋滿整塊,會跟旁邊或疊在上面、接指標的東西(工具列的按鈕、AI 決策卡)併成
    同一層,每次開始捲都要等主執行緒。不改成自己一層(`will-change`):捲動內容裡疊得比它高的字會變灰階。浮層裡的不藏:停在半個像素的對話框,
    裡面的線會移位(ds-canonical/references/focus-canonical.md「看不見的框圖層」)。 */
-[data-corner-frame]:has(> [data-radix-scroll-area-viewport]:not(:focus-visible)):not(:is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) *)::after {
+[data-corner-frame]:not([data-product-pseudo]):has(> [data-radix-scroll-area-viewport]:not(:focus-visible)):not(:is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) *)::after {
   visibility: hidden;
 }
 
@@ -421,7 +423,7 @@
   }
   /* 內容自成堆疊,裡面 z 比那一圈大的東西(行事曆的現在時間線是 2)才不會畫到圈的上面:畫上去會蓋掉角,也會被拆到另一張透明圖層,
      低倍率螢幕上那幾段字的次像素邊緣就變灰階。外框原本就裁掉外面,裡面的東西不會跟外框外的比高低。 */
-  & > :where(:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [aria-live])))) { will-change: isolation; } /* 有 fixed 的東西時不加:它要跟外面的東西比高低,不然整頁遮罩會被旁邊的面板壓住 */
+  & > :where(:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion'])))) { will-change: isolation; } /* 有 fixed 的東西時不加:它要跟外面的東西比高低,不然整頁遮罩會被旁邊的面板壓住 */
 }
 
 /* 貼到圓角的實底蓋住四個角(2026-12-25,BL-907):同一張實底貼到外面圓角盒子的角(例如看板的欄)時會露出圓角外。在 ScrollArea 上面照那個盒子的
@@ -441,7 +443,7 @@
 /* 最上層有那一圈時,捲動內容自成一疊:裡面有 z 的東西(行事曆的事件、頭像的「+1」)才不會疊到那一圈上面 ——
    疊上去會從圓角露出來,字也會從次像素變成灰階。寫 `will-change: isolation`,不寫 `isolation: isolate`:一樣自成一疊、也不會變成定位基準,
    但後者會讓對比檢查(axe)把裡面的字全部判成「被別的元素蓋住」、量不到顏色。上面那一條同理。 */
-:is([data-corner-cover], [data-corner-cap]) [data-radix-scroll-area-viewport] > div:where(:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [aria-live])))) { will-change: isolation; } /* fixed 的理由同上一條 */
+:is([data-corner-cover], [data-corner-cap]) [data-radix-scroll-area-viewport] > div:where(:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion'])))) { will-change: isolation; } /* fixed 的理由同上一條 */
 
 /* 浮層裡的捲動區自己一層(2026-12-25,BL-907)
    為什麼:1.5 倍以下的螢幕,瀏覽器不給透明底的捲動區自己一層,每捲一格都要主執行緒重畫,頁面忙多久就等多久。

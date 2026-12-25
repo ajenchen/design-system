@@ -11,7 +11,7 @@ export const LOW_RESOLUTION = '(max-resolution: 1.49dppx)'
 /** 浮層:裡面的字本來就不是次像素的(同 styles/base.css「浮層裡的捲動區自己一層」) */
 export const OVERLAY = '[data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"], [data-shadow-apart]'
 /** 裡面有 `position: fixed` 的東西(styles/base.css「圓角外框裡的捲動內容自己切角」同一份清單) */
-const HOLDS_FIXED = "[data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [aria-live])"
+const HOLDS_FIXED = "[data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion'])"
 /** 裡面有這些時外框暫時自己裁:fixed 的東西,或內容還沒接手切角(下面 `notch`) */
 const CLIPS_FOR_NOW = `${HOLDS_FIXED}, [data-corner-wait]`
 const CORNERS = [['tl', 'Left', 'Top'], ['tr', 'Right', 'Top'], ['br', 'Right', 'Bottom'], ['bl', 'Left', 'Bottom']] as const
@@ -37,6 +37,12 @@ function paintsItself(element: Element, corner: Corner): boolean {
     const drawn = getComputedStyle(element, pseudo)
     return drawn.content !== 'none' && drawn.content !== 'normal' && (!transparent(drawn.backgroundColor) || drawn.backgroundImage !== 'none')
   })
+}
+/** 產品在這個外框上自己用了 `::before` / `::after`(墊底色、色條、淡出):一律不接手,外框照舊自己裁圓角。要在我們畫上去之前問:我們自己也用這兩層。 */
+export function productPseudo(box: Element): boolean {
+  if (box.hasAttribute('data-product-pseudo')) return true
+  const { content } = getComputedStyle(box, '::before')
+  return !box.matches('[data-corner-cover], [data-corner-cap]') && content !== 'none' && content !== 'normal'
 }
 const paintsAnyCorner = (element: Element) => CORNERS.some(([corner]) => paintsItself(element, corner))
 
@@ -89,7 +95,7 @@ function cornerRadii(scroller: HTMLElement, frames: HTMLElement[]): { radii: Rec
   for (const frame of frames) {
     const outer = frame.getBoundingClientRect(), style = getComputedStyle(frame)
     // 外框只是暫時自己裁時量法不變:讓它改回來的那一刻,沒有東西會叫這裡重量
-    if (style.overflowX !== 'visible' && !frame.querySelector(CLIPS_FOR_NOW)) continue
+    if (style.overflowX !== 'visible' && !((!frame.classList.contains(OVERLAY_FRAME_CLASS) || frame.hasAttribute('data-corners-free')) && frame.querySelector(CLIPS_FOR_NOW))) continue
     for (const [name, x, y] of CORNERS) {
       const wide = parseFloat(style[`border${x}Width`]), tall = parseFloat(style[`border${y}Width`])
       const near = (side: 'Left' | 'Right' | 'Top' | 'Bottom', border: number) => {
@@ -181,7 +187,10 @@ export function useCornerNotch(scroller: HTMLElement | null) {
     if (!scroller || !(content instanceof HTMLElement)) return
     const track = content.querySelector(':scope > [data-corner-window] > [data-corner-track]')
     if (!track) return
-    return notch(scroller, scroller.parentElement, content, () => !!scroller.parentElement?.hasAttribute('data-corner-clear') || staysClear(track.childElementCount === 1 ? track.firstElementChild : null, framesOf(scroller), scroller))
+    const root = scroller.parentElement
+    // 產品自己用了偽元素的:浮層外框會照舊裁(`whatToFix`),內容就不切,疊放順序才跟原本一樣
+    const leftAlone = () => !!root && productPseudo(root) && !!root.parentElement?.closest(CORNER_FRAME)?.classList.contains(OVERLAY_FRAME_CLASS)
+    return notch(scroller, root, content, () => !!root?.hasAttribute('data-corner-clear') || leftAlone() || staysClear(track.childElementCount === 1 ? track.firstElementChild : null, framesOf(scroller), scroller))
   }, [scroller])
 }
 
@@ -315,6 +324,7 @@ function whatToFix(frame: HTMLElement, seen: Seen): Fixes | null {
         if (scrolls && !own) return false
         const painted = reached.filter(({ name }) => paintsItself(element, name))
         // 捲動區自己有底色時不加圓角:它的外層一圓,就變成「圓角 + 裁切」
+        if (area && productPseudo(element)) return false
         if (own || area) return painted.length === 0 && !(element.matches(BODY) && bleeds(element, box, Math.max(...corners.map(({ radius }) => radius))))
         if ([...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) && reached.some(({ x, y, reaches }) => reaches(box, parseFloat(style[`padding${x}`]), parseFloat(style[`padding${y}`])))) return false
         const edges = element instanceof HTMLElement && reached.every(({ fills }) => fills(box))
