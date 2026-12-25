@@ -190,7 +190,8 @@ function onlyKnownParts(frame: HTMLElement, watched: Map<Element, boolean>): boo
     const part = element.matches(PARTS)
     watched.set(element, part)
     if (!plain(element, box)) return false
-    if (element.matches(OWN_CORNERS)) return true
+    // ScrollArea 的外層:裡面只有捲動層與滑過才出現的捲軸,都是 DS 自己的,不用再往裡看
+    if (element.matches(OWN_CORNERS) || element.querySelector(':scope > [data-radix-scroll-area-viewport]')) return true
     if (part) return tame(element)
     // 別的捲動層自己會裁內容,沒貼到角就沒事;貼到角的裡面會變,當成不行
     const { overflowX, overflowY } = getComputedStyle(element)
@@ -225,8 +226,8 @@ export function useOverlayFrame() {
     }
     const size = new ResizeObserver(measure), look = new MutationObserver(measure)
     const watch = () => { size.disconnect(); for (const box of [frame, ...frame.children]) size.observe(box) }
-    // 換掉的東西在捲動區裡就不用看(虛擬清單每捲一下都在換)
-    const tree = new MutationObserver((records) => { if (records.some(({ target }) => !(target as Element).closest(OWN_CORNERS))) watch() })
+    // 換掉的東西在捲動區裡就不用看(虛擬清單每捲一下都在換,捲軸滑過才出現)
+    const tree = new MutationObserver((records) => { if (records.some(({ target }) => !(target as Element).closest(`${OWN_CORNERS}, :has(> [data-radix-scroll-area-viewport])`))) watch() })
     watch()
     tree.observe(frame, { childList: true, subtree: true })
     stop.current = () => { size.disconnect(); look.disconnect(); tree.disconnect() }
