@@ -35,7 +35,7 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 
 - **三種輸入都要走得到**:鍵盤方向鍵、觸控板兩指橫滑、滑鼠。滑鼠滾輪要按住 `Shift` 才橫捲,不易發現,所以一定要有箭頭(`scroll`)或 ⌄(`menu`)。
 - **淡出用遮罩(`mask-image`),不用漸層色塊蓋在上面**:遮罩淡化內容本身,放在任何背景上都對;色塊要寫死背景色,換底色就露出來。
-- **開始捲要不要等主執行緒,各元件自己決定**(BL-907;2026-12-25):Tabs 的捲動區與箭頭各自一層,不用等;標籤列與縮圖列沒有給,因為圓角邊緣會差幾階。理由與數字 → `../../components/DataTable/data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」已知限制。
+- **捲動區與箭頭各自一層**(BL-907;2026-12-25):捲動區的 `style` 一律經過 `fadeMaskStyle`,箭頭由 `OverflowScrollArrow` 自己帶;少一個,每次開始捲都要等主執行緒(`../../components/DataTable/data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」;閘 `scripts/gates/browser/data-table-scroll-cost.mjs` S0h)。
 - **`menu` 不藏任何一項**:項目照舊排在同一個捲動容器裡、可以橫滑;⌄ 只在放不下時出現,列出**全部**(不是只列看不到的)、標出目前選中的。底層要是真的捲動容器(不用 `overflow-hidden`、不套 `invisible`):置中靠 `scrollLeft`,觸控板橫滑也靠它;捲軸用 CSS 藏。
 - **鍵盤兩條路並存**:方向鍵走過整排,或 Tab 到 ⌄ 開選單直接跳。
 
@@ -80,6 +80,7 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 
 - `buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth, reserveEndWidth })`:預留寬收 px 數字或 CSS 長度(`OverflowReserve`,例 `ARROW_BUTTON_WIDTH_CSS`);`reserveEndWidth` 是尾端預留,不傳就同 `reserveArrowWidth`
   回傳 `linear-gradient` 字串。`reserveArrowWidth` > 0 時,箭頭底下那一段全透明、淡出從箭頭內緣開始(箭頭是透明底的圖示鈕,底下露字會疊在一起);= 0 時直接從邊緣淡出。
+- `fadeMaskStyle(maskImage)`:捲動區的 `style`。有遮罩時同時給捲動區自己一層;沒有遮罩時不給 —— 那時字可能是次像素的,自己一層會變灰階。
 - `useScrollByPage(scrollRef)` → `(direction: 'left' | 'right') => void`
   點一次滑動 `clientWidth × SCROLL_PAGE_RATIO`,含 `behavior: 'smooth'`(減少動態時改瞬間,同下方「選到就露出來」那一條)。
 
@@ -171,7 +172,7 @@ return (
     <div
       ref={scrollRef}
       className="overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      style={{ maskImage, WebkitMaskImage: maskImage }}
+      style={fadeMaskStyle(maskImage)}
     >
       {/* border-b 只留透明的 1px 列給選中底線疊合(TABS_OVERFLOW_LIST_CLASS = min-w-full border-transparent) */}
       <TabsPrimitive.List className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS)}>...</TabsPrimitive.List>
@@ -205,7 +206,7 @@ return (
   <div className="relative flex items-stretch">   {/* items-stretch:⌄ 容器與捲動區同高;relative 給分隔線定位 */}
     {/* 分隔線一條畫到底(橫跨捲動區與 ⌄ 底下),在遮罩外、排在捲動容器前面;⌄ 容器不再自帶 border-b */}
     <div aria-hidden data-tabs-baseline className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-divider" />
-    <div ref={scrollRef} className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden ..." style={{ maskImage, WebkitMaskImage: maskImage }}>
+    <div ref={scrollRef} className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden ..." style={fadeMaskStyle(maskImage)}>
       <TabsPrimitive.List className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, canScroll && 'pr-[var(--layout-space-loose)]')}>...</TabsPrimitive.List>
     </div>
     {canScroll && (

@@ -130,6 +130,17 @@ export function buildFadeMask({
 }
 
 /**
+ * 橫向捲動區的淡出遮罩樣式(Tabs / Chip / FileViewer 縮圖列共用;傳 `buildFadeMask` 的結果)。
+ * 有遮罩 = 捲得動 → 捲動區同時自己一層(`will-change: scroll-position`;BL-907):沒有的話,每次開始捲都要等主執行緒。
+ * 只在有遮罩時給:遮罩底下的字本來就是灰階,自己一層不會改字的邊緣;沒有遮罩時字可能是次像素的,給了會變灰階。
+ * 另一半在 `OverflowScrollArrow`:箭頭疊在捲動區上面、會接指標,也要自己一層。
+ * @internal Tabs / Chip / FileViewer 共用的內部零件。
+ */
+export function fadeMaskStyle(maskImage: string | undefined): React.CSSProperties {
+  return { maskImage, WebkitMaskImage: maskImage, willChange: maskImage ? 'scroll-position' : undefined }
+}
+
+/**
  * Scroll by page helper。接收 scrollRef 回傳一個 `scrollByPage(direction)` 函式,
  * 呼叫後以 smooth 動畫(減少動態時直接到位)橫向滑動 `clientWidth × SCROLL_PAGE_RATIO`。
  *
@@ -420,7 +431,8 @@ export const OverflowScrollArrow: React.FC<OverflowScrollArrowProps> = ({
     <div
       data-overflow-arrow={direction}
       className={cn(
-        'absolute top-0 bottom-0 flex items-center pointer-events-none z-10',
+        // 自己一層:見 fadeMaskStyle
+        'absolute top-0 bottom-0 flex items-center pointer-events-none z-10 will-change-[opacity]',
         direction === 'left' ? 'left-0' : 'right-0',
       )}
     >

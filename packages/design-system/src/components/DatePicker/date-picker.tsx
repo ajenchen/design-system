@@ -1041,7 +1041,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
         <PopoverContent
           id={popupId}
           {...fieldFocus.popup}
-          className="w-auto p-0"
+          className="w-auto p-0 overflow-visible" // 內容全是日曆自己的、四邊都有內距,碰不到角:外框不裁圓角,開始捲才不用等主執行緒(data-table-scroll-performance.spec.md「捲動開始不回主執行緒」)
           align={OVERLAY_PREFERRED_PLACEMENT.fieldMenu.align}
           aria-label={labels.panelLabel}
           // 可打字時觸發點(外層 div)不可聚焦,Radix 關閉時還給它 = 什麼都沒還 → 鍵盤開日曆(焦點進日曆)再按 Esc 收起,焦點掉到 body
@@ -1707,7 +1707,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
         <PopoverContent
           id={popupId}
           {...fieldFocus.popup}
-          className="w-auto p-0"
+          className="w-auto p-0 overflow-visible" // 內容全是日曆自己的、四邊都有內距,碰不到角:外框不裁圓角,開始捲才不用等主執行緒(data-table-scroll-performance.spec.md「捲動開始不回主執行緒」)
           align={OVERLAY_PREFERRED_PLACEMENT.fieldMenu.align}
           aria-label={labels.rangePanelLabel}
           // 2026-07-05 D4 focus 回復(機制詳 startBtnRef 上方註解):Esc / 確定 / 選完自動關 → 回焦 active 端 button
