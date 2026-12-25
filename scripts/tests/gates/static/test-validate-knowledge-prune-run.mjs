@@ -674,7 +674,7 @@ try {
     const BASE_CSS = `${SRC}styles/base.css`, STORY = `${SRC}components/Chip/chip.stories.tsx`, CHIP_SPEC = `${SRC}components/Chip/chip.spec.md`
     const HOOK = `${SRC}hooks/use-fit.ts`, TOKEN = `${SRC}tokens/ui-size.css`, UTILS = `${SRC}lib/utils.ts`, INLINE = `${SRC}components/InlineEdit/inline-edit.tsx`, PAIR = `${SRC}lib/pair.ts`, ONE = `${SRC}lib/one.ts`
     const was = { [RULE_FILE]: '// SIBLING_SHAPE\n', [CHIP]: "// 籤\nconst chip = 'on:bg'\n", [TABS]: "const tabs = 1\n  className: 'on:bg off:fg'\n", [LOCK]: 'export const lock = 1\n', [BASE_CSS]: '.ring { outline: 1px }\n', [STORY]: 'const a = 1\n', [CHIP_SPEC]: '# 籤\n',
-      [HOOK]: 'export const useFit = 1\n', [TOKEN]: ':root { --a: 1px }\n', [UTILS]: 'export function clampClass(n) {\n  return n\n}\n', [INLINE]: "const view = 'pre-wrap'\n", [PAIR]: "export const pair = 'clamp-1 clamp-2'\n", [ONE]: "export const one = 'clamp-1'\n",
+      [HOOK]: 'export const useFit = 1\n', [TOKEN]: ':root { --a: 1px }\n', [UTILS]: 'export function clampClass(n) {\n  return n\n}\n', [INLINE]: "const view = 'pre-wrap'\n", [`${SRC}components/Badge/badge.tsx`]: '// pre-wrap 只在註解裡,不算寫了\nconst badge = 1\n', [PAIR]: "export const pair = 'clamp-1 clamp-2'\n", [ONE]: "export const one = 'clamp-1'\n",
       [`${SRC}components/Textarea/textarea.tsx`]: "const a = 'pre-wrap break-words'\n", [`${SRC}components/LinkInput/link-input.tsx`]: "const b = 'pre-wrap break-words'\n",
       [`${SRC}components/Menu/menu.tsx`]: "function clampClass(n) {\n  return n > 1 ? 'clamp-1' : 'clamp-2'\n}\n" }
     const fixed = { [CHIP]: "// 籤\nconst chip = 'on:bg off:fg'\n" }, FIX = 'fix(chip): 選中又停用看得出來'
