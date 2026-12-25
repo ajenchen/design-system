@@ -772,7 +772,7 @@ jobs:
           # 範圍內最新依賴 lane 的歸類(BL-323):verify-browser-range-latest 的 --run 也先驗這一項,但那一行帶 $RUNNER_TEMP,本機清單工具標「只在 CI」不列;
           # 放在必過的靜態 job,本機清單才列得到。--check 不造樹、不連網。
           node scripts/gates/static/ds-range-latest-root.mjs --check
-          # 同一支的 npm audit signatures 重試分類(BL-344):只有拿不到公鑰(EMISSINGSIGNATUREKEY)那一型重試,簽章不符與其他錯照紅。對照組不連網;真的 npm 那一步在 verify-browser-range-latest。
+          # 同一支的 npm audit signatures 重試分類(BL-344):只有拿不到公鑰(EMISSINGSIGNATUREKEY 或取金鑰的網路錯)那一型重試,簽章不符與其他錯照紅。對照組不連網;真的 npm 那一步在 verify-browser-range-latest。
           node scripts/gates/static/ds-range-latest-root.mjs --selftest
           # GitHub Release 說明自動標出「這一版改到受管 workflow 檔」(BL-254):改了才出段,讀不到前一版一律丟錯。要讀 tag,本 job 是 fetch-depth: 0。
           node scripts/tests/tools/test-release-github-release.mjs

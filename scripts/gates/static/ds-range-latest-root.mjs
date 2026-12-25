@@ -244,7 +244,7 @@ const KEY_FETCH_TUF = /\bTUF_(?:REFRESH_METADATA|DOWNLOAD_TARGET)_ERROR\b/
 const NETWORK_ERROR = /\b(?:ECONNRESET|ETIMEDOUT|ESOCKETTIMEDOUT|EAI_AGAIN|ENOTFOUND|ECONNREFUSED|EPIPE|E50[0234])\b|socket hang up|request to \S+ failed/
 const KEY_ENDPOINT = /\/-\/npm\/v1\/keys\b|tuf-repo-cdn\.sigstore\.dev/
 const SIGNATURE_VERDICT = /\b(?:invalid|missing) registry signatures?\b|\binvalid attestations?\b|\b(?:EINTEGRITYSIGNATURE|EATTESTATIONVERIFY|EEXPIREDSIGNATUREKEY)\b/
-/** 'missing-key'(拿不到金鑰,可重試一次)/ 'signature'(簽章 / 證明對不上)/ 'other'(其他錯誤)。簽章判定優先:同一份輸出兩者都有就照真紅。 */
+/** 'missing-key'(拿不到金鑰,可重試)/ 'signature'(簽章 / 證明對不上)/ 'other'(其他錯誤)。簽章判定優先:同一份輸出兩者都有就照真紅。 */
 export function classifyAuditSignaturesFailure(output = '') {
   if (SIGNATURE_VERDICT.test(output)) return 'signature'
   if (MISSING_KEY.test(output)) return 'missing-key'
