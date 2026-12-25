@@ -742,6 +742,7 @@ try {
   await lens.waitFor({ state: 'detached' })
   await embedded.first().waitFor({ state: 'detached' })
   await checkNotes()
+  await checkUndisturbed()
   await checkPageZoom()
   await checkLoadingHold()
   await checkLoadingZoom()
@@ -909,6 +910,32 @@ try {
   }
 
   // 點備註要選到它說的那個元素，面板同時讀得到全部備註。用鍵盤走一遍，不必先看到記號。
+  // 分頁自動走步驟時，讀的人點一下畫面會把對話框關掉、把焦點搶走，步驟就停在中間。
+  async function checkUndisturbed() {
+    const depth = (key) => (graph.nodes[key].from ? 1 + depth(graph.nodes[key].from) : 0)
+    const deepest = Object.keys(graph.nodes).reduce((a, b) => (depth(b) > depth(a) ? b : a))
+    if (!depth(deepest)) return console.log('略過', '流程只有一張畫面')
+    const page = await localPage(b, url, { viewport: { width: 1440, height: 900 }, locale: 'zh-TW' }, errors)
+    const link = new URL(url.href)
+    link.searchParams.set('args', 'node:' + deepest)
+    link.searchParams.set('uf', 'play')
+    await page.addInitScript(() => {
+      window.held = window.reached = 0
+      const walking = () => document.documentElement.hasAttribute('data-uf-walking')
+      window.addEventListener('pointerdown', () => walking() && window.held++, true)
+      document.addEventListener('pointerdown', (e) => walking() && e.isTrusted && window.reached++, true)
+    })
+    await page.goto(link.href, { waitUntil: 'commit' })
+    const ready = page.locator('[data-flow-ready="' + deepest + '"]')
+    for (let i = 0; i < 400 && !(await ready.count()); i++) await page.mouse.click(40 + (i % 5) * 20, 860)
+    await ready.waitFor({ timeout: 21000 }).catch(() => assert.fail(deepest + ' 走步驟時點一下畫面就停在中間'))
+    const { held, reached } = await page.evaluate(() => ({ held: window.held, reached: window.reached }))
+    assert(held > 0, '沒有一下點在走步驟的途中，量不到')
+    assert.equal(reached, 0, '走步驟的途中，點的那一下傳到了畫面')
+    assert.equal(await page.locator('html[data-uf-walking]').count(), 0, '走到了仍不能操作')
+    console.log('PASS 走步驟途中點了', held, '下仍走到', deepest)
+    await page.context().close()
+  }
   async function checkNotes() {
     const panel = p.locator('.ds-devmode-root .notes')
     let count = 0
@@ -935,6 +962,23 @@ try {
           .waitFor()
           .catch(() => assert.fail(`${node} 備註 ${i + 1} 的面板內容不符`))
         assert.equal(await panel.locator('[data-on]').count(), notes.length, node + ' 面板應列出這張畫面的全部備註')
+        // 選取框和距離數字畫在畫布上面一層，遇到編號要讓開，不然讀不出是幾號。
+        const bare = await main.evaluate((app, node) => {
+          const layer = app.querySelector('[data-uf-measures]')
+          const zone = layer.getBoundingClientRect()
+          const kept = new Path2D(layer.style.clipPath.match(/"(.*)"/)?.[1])
+          const paint = document.createElement('canvas').getContext('2d')
+          const labels = [...layer.querySelectorAll('[data-mark=value]')].map((el) => el.getBoundingClientRect())
+          const wrong = []
+          for (const el of app.querySelectorAll(`[data-of="${node}"] .uf-note:not([data-open]) .uf-pin > .uf-number`)) {
+            const r = el.getBoundingClientRect()
+            const spots = [r.left, (r.left + r.right) / 2, r.right].flatMap((x) => [r.top, (r.top + r.bottom) / 2, r.bottom].map((y) => [x - zone.x, y - zone.y]))
+            if (spots.some(([x, y]) => paint.isPointInPath(kept, x, y, 'evenodd'))) wrong.push('框劃過編號 ' + el.textContent)
+            if (labels.some((l) => l.left < r.right && l.right > r.left && l.top < r.bottom && l.bottom > r.top)) wrong.push('距離蓋住編號 ' + el.textContent)
+          }
+          return wrong
+        }, node)
+        assert.deepEqual(bare, [], node + ' 選取備註 ' + (i + 1) + ' 後')
         for (const link of await panel.locator('a').all())
           assert.deepEqual(
             [await link.getAttribute('target'), await link.getAttribute('rel')],

@@ -3,9 +3,10 @@ import { bindGestures, distance, type Point } from './gestures'
 import { maxLabelScale } from './scene'
 
 export type View = Point & { scale: number }
-/** The label the reader points at, and the point of the plane it hangs from.
- * A note shows its number there, or only a dot while its text is in view. */
-export type Grip = Point & { el: HTMLElement; notes?: string }
+/** The label the reader points at, the point of the plane it hangs from, and how
+ * it looks there. A note shows its number, or only a dot while its text is in view.
+ * A title has smaller letters from afar. `part` is its text or one of its icons. */
+export type Grip = Point & { el: HTMLElement; look?: string; part?: HTMLElement }
 type Bounds = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>
 /** For what keeps its size while the plane grows. `left` and `top` snap to whole
  * plane pixels first, which is far off the wire once the plane is enlarged. */
@@ -203,38 +204,52 @@ function camera(
       if (el.matches('.uf-dot')) continue
       // A heading's box is much wider than its words.
       // From afar its description is there but hidden, and nobody points at that.
-      if (!(el.matches('.uf-summary, h3') ? Array.from(el.children) : [el]).some((part) => under(part) && visible(part)))
-        continue
-      return hang(el)
+      const parts = el.matches('.uf-summary, h3') ? Array.from(el.children as HTMLCollectionOf<HTMLElement>) : [el]
+      const part = parts.find((one) => under(one) && visible(one))
+      if (part) return hang(el, el.matches('h3') ? part : undefined)
     }
   }
   // A note shows its number, the same number in a place of its own once texts
-  // unfold, or a dot.
-  const form = (el: Element) =>
-    !el.matches('.uf-pin') ? undefined : el.closest('.uf-note[data-open]') ? 'dot' : world.dataset.notes
+  // unfold, or a dot. A title changes its letters and the room of its icons.
+  const form = (el: Element) => {
+    if (el.matches('h3')) return world.dataset.overview! + world.dataset.far
+    if (!el.matches('.uf-pin')) return
+    return el.closest('.uf-note[data-open]') ? 'dot' : world.dataset.notes
+  }
   // Where a label hangs, read off the picture on display.
-  function hang(el: HTMLElement): Grip {
+  function hang(el: HTMLElement, part?: HTMLElement): Grip {
     const r = el.getBoundingClientRect()
     const css = getComputedStyle(el)
     const [left, top] = css.transformOrigin.split(' ').map(parseFloat)
     // A number that steps aside for a line keeps that distance at any scale.
     const { e, f } = new DOMMatrix(css.transform)
+    // The icons of a title keep to the other end of the row, over the screen's right edge.
+    const across = part && part !== el.firstElementChild ? r.width : ((left - e) * r.width) / el.offsetWidth
     return {
       el,
-      notes: form(el),
-      x: (r.left - seen.left + ((left - e) * r.width) / el.offsetWidth + stable.x) / scale,
+      part,
+      look: form(el),
+      x: (r.left - seen.left + across + stable.x) / scale,
       y: (r.top - seen.top + ((top - f) * r.height) / el.offsetHeight + stable.y) / scale,
     }
   }
   // The last label zoomed on, for as long as nothing else moves the view.
   let pointed: { at: Point; held: Grip; view: View } | undefined
-  /** Once the number and the dot of a note have traded places, how far the view
-   * must pan to bring the one on display to the pointer. */
-  function trade(held: Grip, at: Point, rests = true): Point | undefined {
-    pointed = rests ? { at, held, view: stable } : undefined
-    if (!held.notes || held.notes === form(held.el) || !held.el.isConnected) return
-    Object.assign(held, hang(held.el))
-    const r = held.el.getBoundingClientRect()
+  /** The number and the dot of a note trade places, and a title changes its letters.
+   * Bring the one on display to the pointer before anybody sees it anywhere else. */
+  function trade(held: Grip, at: Point, rests = true) {
+    const keep = () => (pointed = rests ? { at, held, view: stable } : undefined)
+    keep()
+    const gap = strayed(held, at)
+    if (!gap) return
+    pan(stable.x + gap.x, stable.y + gap.y, true)
+    keep()
+  }
+  function strayed(held: Grip, at: Point): Point | undefined {
+    if (!held.look || held.look === form(held.el) || !held.el.isConnected) return
+    Object.assign(held, hang(held.el, held.part))
+    const r = (held.part ?? held.el).getBoundingClientRect()
+    if (!r.width) return
     const x = r.left - seen.left
     const y = r.top - seen.top
     if (at.x >= x && at.x <= x + r.width && at.y >= y && at.y <= y + r.height) return
@@ -435,8 +450,6 @@ function camera(
     const at = pointer ?? center()
     const held = pointer && grip(pointer)
     move(view(), at, at, multiple, held)
-    const gap = held && trade(held, at)
-    if (gap) pan(stable.x + gap.x, stable.y + gap.y, true)
     if (held) trade(held, at)
   }
   // One screen with its title, as large as the canvas allows but never blown up

@@ -9,6 +9,12 @@ html[data-uf-pointer]:not([data-uf-keyboard-demo])
   }
 }
 
+/* A tab of its own is still on its way to the screen it was asked for. */
+html[data-uf-walking],
+html[data-uf-walking] * {
+  cursor: progress !important;
+}
+
 .uf-app {
   --uf-bg: color-mix(in srgb, var(--canvas), var(--foreground) 4%);
   --uf-blue: var(--primary);

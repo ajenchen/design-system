@@ -238,6 +238,23 @@ export function placeBadges(
   })
 }
 
+/** A leader leaves its mark, turns once and runs level to the text. Inside the
+ * screen it is drawn for a light picture, outside for the canvas. */
+function leader(
+  { x, y, turn, cy }: { x: number; y: number; turn: number; cy: number },
+  { edge, mouth, over }: { edge: number; mouth: number; over: boolean },
+  frame: { y: number },
+  h: number,
+) {
+  const start = `M ${x} ${y} H ${turn} `
+  // A line that leaves the screen before it turns belongs to the canvas.
+  if (over) return { inside: '', outside: start + `V ${cy} H ${mouth}` }
+  // A text above or below the screen takes its line out over that edge.
+  const level = Math.max(frame.y, Math.min(frame.y + h, cy))
+  if (level !== cy) return { inside: start + `V ${level}`, outside: `M ${turn} ${level} V ${cy} H ${mouth}` }
+  return { inside: start + `V ${cy} H ${edge}`, outside: `M ${edge} ${cy} H ${mouth}` }
+}
+
 /** The leader of a number that moved away from its mark. */
 export function lead(
   { x, y, at, skip }: Badge,
@@ -250,16 +267,8 @@ export function lead(
   const out = (14 + skip) / noteScale(w)
   const turn = at === 'left' ? x - out : at === 'right' ? x + out : x
   const edge = side === 'left' ? frame.x : frame.x + w
-  const start = `M ${x} ${y} H ${turn} V ${card.cy} H `
   const over = side === 'left' ? turn < edge : turn > edge
-  // A text above or below the screen takes its line out over that edge.
-  const level = Math.max(frame.y, Math.min(frame.y + h, card.cy))
-  if (!over && level !== card.cy)
-    return { inside: `M ${x} ${y} H ${turn} V ${level}`, outside: `M ${turn} ${level} V ${card.cy} H ${card.x}` }
-  return {
-    inside: over ? '' : start + edge,
-    outside: over ? start + card.x : `M ${edge} ${card.cy} H ${card.x}`,
-  }
+  return leader({ x, y, turn, cy: card.cy }, { edge, mouth: card.x, over }, frame, h)
 }
 
 type Input = {
@@ -372,12 +381,12 @@ export function placeNotes({ frame, w, h, ratio, notes, wires, taken }: Input): 
           // halfway to the card instead.
           const beyond = side === 'left' ? x < column.edge + 3 : x > column.edge - 3
           const turn = spot.at === side && beyond ? (column.edge + mouth) / 2 : x
-          const leader: Segment[] = [
+          const route: Segment[] = [
             [x, y, turn, y],
             [turn, y, turn, cy],
             [turn, cy, mouth, cy],
           ]
-          for (const [x1, y1, x2, y2] of leader)
+          for (const [x1, y1, x2, y2] of route)
             for (let k = 1; k <= 12; k++) {
               const px = x1 + ((x2 - x1) * k) / 12
               const py = y1 + ((y2 - y1) * k) / 12
@@ -385,14 +394,12 @@ export function placeNotes({ frame, w, h, ratio, notes, wires, taken }: Input): 
               if (crowded(px, py, drawn, 3)) cost += 10
             }
           cost += across(spot, side, cy, item.top, item.bottom)
-          return { ...spot, turn, cy, leader, cost }
+          return { ...spot, turn, cy, route, cost }
         })
-        const { at, px, py, x, y, turn, cy, leader, cost } = options.reduce((a, b) => (b.cost < a.cost ? b : a))
+        const { at, px, py, x, y, turn, cy, route, cost } = options.reduce((a, b) => (b.cost < a.cost ? b : a))
         total += cost
         // The mark itself takes room too, even when its line is straight.
-        drawn.push(...leader, [x - half, y, x + half, y])
-        const start = `M ${px} ${py} ${at === side ? 'H ' + turn : ''} V ${cy} H `
-        // A line that leaves the frame before it turns belongs to the canvas.
+        drawn.push(...route, [x - half, y, x + half, y])
         const over = side === 'left' ? turn < column.edge : turn > column.edge
         out.push({
           index: item.index,
@@ -404,8 +411,7 @@ export function placeNotes({ frame, w, h, ratio, notes, wires, taken }: Input): 
             x: mouth,
             y: top,
             cy,
-            inside: over ? '' : start + column.edge,
-            outside: over ? start + mouth : `M ${column.edge} ${cy} H ${mouth}`,
+            ...leader({ x: px, y: py, turn: at === side ? turn : px, cy }, { edge: column.edge, mouth, over }, frame, h),
           },
         })
       }

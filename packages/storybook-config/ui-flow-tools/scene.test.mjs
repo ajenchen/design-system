@@ -11,7 +11,7 @@ const notesUrl = load && code(strip('./notes.ts').replace('../ds-devmode/utils/n
 const { validMap, scene, hasReturnPaths, labelHeight, maxLabelScale, noteNumbers } = load
   ? await import(code(strip('./scene.ts').replace('./notes.js', notesUrl)))
   : await import('../dist/addons/ui-flow/scene.js')
-const { segments, noteHeight, noteWidth } = load ? await import(notesUrl) : await import('../dist/addons/ui-flow/notes.js')
+const { segments, noteHeight, noteWidth, placeNotes } = load ? await import(notesUrl) : await import('../dist/addons/ui-flow/notes.js')
 
 const journey = { id: 'edit', path: ['list', 'form'] }
 const graph = {
@@ -543,6 +543,23 @@ test('流程線從元素出發時，備註記號讓到旁邊，引導線不穿�
     assert.ok(shared < 12, i + ' 引導線和流程線重疊 ' + shared)
   }
   assert.equal(form.notes[1].at, 'below')
+})
+
+test('備註的文字排得比畫面高時，引導線在畫面上緣換成畫布上的畫法', () => {
+  const frame = { x: 200, y: 100 }
+  const [w, h] = [302, 189]
+  // 兩側只剩上緣旁邊一小格，元素卻在畫面中間，引導線一定往上越過上緣。
+  const taken = [0, 502].map((left) => ({ left, right: left + 200, top: frame.y + 7, bottom: frame.y + h + 80 }))
+  const notes = [{ text: '重送', box: { x: 700, y: 400, width: 120, height: 32 } }]
+  const [{ card }] = placeNotes({ frame, w, h, ratio: w / 1440, notes, wires: [], taken })
+  assert.ok(card.cy < frame.y, '文字沒有排到上緣外，量不到')
+  const inside = segments(card.inside)
+  const outside = segments(card.outside)
+  for (const [, y1, , y2] of inside) assert.ok(Math.min(y1, y2) >= frame.y, '畫面外的線用了畫面裡的畫法')
+  // 兩段接得起來，外面那一段走到文字旁邊。
+  assert.deepEqual(outside[0].slice(0, 2), inside.at(-1).slice(2))
+  assert.equal(outside[0][1], frame.y)
+  assert.deepEqual(outside.at(-1).slice(2), [card.x, card.cy])
 })
 
 test('沒有備註的流程維持原來的間距', () => {

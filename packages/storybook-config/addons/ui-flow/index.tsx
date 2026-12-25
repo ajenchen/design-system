@@ -3,7 +3,7 @@ import type { StoryObj } from '@storybook/react-vite'
 import { useFlowFocus } from './focus'
 import { FlowCanvas, loadMap } from './FlowCanvas'
 import { replayFailed, signalReady, usePrototypeGuard } from './inspect'
-import { checkpointRoots, pathTo, replay, type Flow } from './replay'
+import { checkpointRoots, pathTo, replay, undisturbed, type Flow } from './replay'
 import { pickedLook } from './storyUrl'
 
 export type { Flow, FlowNote } from './replay'
@@ -178,7 +178,7 @@ export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }>
         if (!active.aborted && canvasElement.isConnected) signalReady(node)
       }
       try {
-        if (standalone) await timedEntry(abortSignal, enter)
+        if (standalone) await undisturbed(canvasElement.ownerDocument, () => timedEntry(abortSignal, enter))
         else await enter(abortSignal)
       } catch (error) {
         if (loaded.start && !abortSignal.aborted && canvasElement.isConnected) {
