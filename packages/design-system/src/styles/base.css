@@ -248,7 +248,7 @@
 @utility overlay-frame {
   :where(&) { overflow: hidden; }
   @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
-    :where(&[data-corners-free]:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed']))) { overflow: visible; }
+    :where(&[data-corners-free]:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed'], [data-corner-wait]))) { overflow: visible; }
   }
 }
 
@@ -312,13 +312,15 @@
    動畫都寫 `!important`:產品整頁關動畫(`* { animation: none !important }`)時,角才不會停在開頭那一屏;兩層的位移本來就互相抵銷,內容不會不見。
    捲動內容裡有 `position: fixed` 的東西時整段不用(選單的子選單沒有另外的傳送層,直接長在裡面;產品自己寫的整頁遮罩、浮層也是):
    會動的位移會讓 fixed 改以內容為準,被捲動區裁掉。這段時間外框照舊裁圓角,樣子一樣,只是開始捲要等。
+   剛掛上時先等 0.15 秒才換手(`data-corner-wait`,這段時間外框照舊裁):浮層沒有打開動畫時(減少動態),一開始就跟著走會讓停在半個裝置像素的字
+   整片糊掉半個像素,之後也不會自己重畫(1.1、1.25、1.75 倍,時有時無)。
    認 Radix 浮層的外層、`fixed` 類名、行內 `position: fixed`;寫在產品自己樣式表裡的認不出來。清單每一處都一樣(lib/corner-notch.ts 也有一份)。
    用法:外框寫 `data-corner-frame` 與 `overflow-hidden corner-notch:overflow-visible`;捲動區用 ScrollArea。 */
 /* 成立 = 外框不用自己裁:1.5 倍以上、在浮層裡、或四個角已經有東西蓋住 */
 @custom-variant corner-notch {
   @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
-    @media (min-resolution: 1.5dppx) { &:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed'])) { @slot; } }
-    :is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) &:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed'])) { @slot; }
+    @media (min-resolution: 1.5dppx) { &:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed'], [data-corner-wait])) { @slot; } }
+    :is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) &:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed'], [data-corner-wait])) { @slot; }
   }
   &[data-corner-cover] { @slot; }
   [data-corner-cover] > & { @slot; }

@@ -12,6 +12,8 @@ export const LOW_RESOLUTION = '(max-resolution: 1.49dppx)'
 export const OVERLAY = '[data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"], [data-shadow-apart]'
 /** 裡面有 `position: fixed` 的東西(styles/base.css「圓角外框裡的捲動內容自己切角」同一份清單) */
 const HOLDS_FIXED = "[data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed']"
+/** 裡面有這些時外框暫時自己裁:fixed 的東西,或內容還沒接手切角(下面 `notch`) */
+const CLIPS_FOR_NOW = `${HOLDS_FIXED}, [data-corner-wait]`
 const CORNERS = [['tl', 'Left', 'Top'], ['tr', 'Right', 'Top'], ['br', 'Right', 'Bottom'], ['bl', 'Left', 'Bottom']] as const
 
 function framesOf(scroller: HTMLElement): HTMLElement[] {
@@ -82,8 +84,8 @@ function cornerRadii(scroller: HTMLElement, frames: HTMLElement[]): { radii: Rec
   let bare = false
   for (const frame of frames) {
     const outer = frame.getBoundingClientRect(), style = getComputedStyle(frame)
-    // 裡面有 fixed 的東西時外框暫時改回自己裁,量法不變:那個東西拿掉的那一刻沒有東西會叫這裡重量
-    if (style.overflowX !== 'visible' && !frame.querySelector(HOLDS_FIXED)) continue
+    // 外框只是暫時自己裁時量法不變:讓它改回來的那一刻,沒有東西會叫這裡重量
+    if (style.overflowX !== 'visible' && !frame.querySelector(CLIPS_FOR_NOW)) continue
     for (const [name, x, y] of CORNERS) {
       const wide = parseFloat(style[`border${x}Width`]), tall = parseFloat(style[`border${y}Width`])
       const near = (side: 'Left' | 'Right' | 'Top' | 'Bottom', border: number) => {
@@ -123,16 +125,29 @@ function watchCorners(scroller: HTMLElement, root: HTMLElement | null, content: 
   return () => { size.disconnect(); look.disconnect() }
 }
 
-/** 讓 `content` 照貼到的角切;`clear()` 為真 = 內容碰不到角、不切。四個角已經有東西蓋住(`data-corner-cover`)也不切。 */
+/** 換手前等多久(為什麼要等:styles/base.css「圓角外框裡的捲動內容自己切角」) */
+const HANDOVER_MS = 150
+/** 讓 `content` 照貼到的角切;`clear()` 為真 = 內容碰不到角、不切。四個角已經有東西蓋住(`data-corner-cover`)也不切。
+ *  剛要切的時候先標 `data-corner-wait`,外框照舊裁;等畫面停下來才換手,中間沒有一刻是兩邊都不裁的。 */
 function notch(scroller: HTMLElement, root: HTMLElement | null, content: HTMLElement, clear: () => boolean): (() => void) | undefined {
-  return watchCorners(scroller, root, content, (corners, bare) => {
-    if (!bare || clear()) content.removeAttribute('data-corner-notch')
-    else content.setAttribute('data-corner-notch', scroller.scrollWidth - scroller.clientWidth > 1 ? 'xy' : 'y')
+  let axes = 'y', frame = 0, timer = 0
+  const settle = () => { cancelAnimationFrame(frame); window.clearTimeout(timer); frame = 0; content.removeAttribute('data-corner-wait') }
+  const wait = () => {
+    if (frame) return
+    content.setAttribute('data-corner-wait', '')
+    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { timer = window.setTimeout(() => { settle(); content.setAttribute('data-corner-notch', axes) }, HANDOVER_MS) }) })
+  }
+  const unwatch = watchCorners(scroller, root, content, (corners, bare) => {
+    axes = scroller.scrollWidth - scroller.clientWidth > 1 ? 'xy' : 'y'
     for (const [name, radius] of corners) setVar(content, `--corner-${name}`, radius)
     const view = getComputedStyle(scroller)
     setVar(content, '--corner-w', view.width)
     setVar(content, '--corner-h', view.height)
+    if (!bare || clear()) { settle(); content.removeAttribute('data-corner-notch') }
+    else if (content.hasAttribute('data-corner-notch')) content.setAttribute('data-corner-notch', axes)
+    else wait()
   })
+  return () => { unwatch?.(); settle() }
 }
 
 /**
