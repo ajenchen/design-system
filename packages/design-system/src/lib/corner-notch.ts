@@ -135,8 +135,17 @@ export function useBodyCorners(body: HTMLElement | null) {
 const OWN_CORNERS = '[data-radix-scroll-area-viewport], [data-corner-own]'
 /** 標題列、頁尾,以及元件自己畫的固定一列(CommandInput 的搜尋列、ProfileCard 的上下兩段,標 `data-corner-part`) */
 const PARTS = "[data-slot='surface-header'], [data-slot='surface-footer'], [data-corner-part]"
-/** 只管排版與文字的類名。這張表以外的(底色、陰影、位移、產品自己的類名)一律當成不認得 */
-const LAYOUT_CLASS = /^(?:flex|inline-flex|block|grid|contents|hidden|relative|static|truncate|sr-only|outline-none|tabular-nums|shrink|grow|transition|group|peer|lucide|border-0|border-divider|border-border|border-[trblxy](?:-0)?|(?:flex|grid|items|justify|content|self|place|gap|space|[pm][trblxyse]?|[wh]|size|min|max|shrink|grow|basis|order|col|row|z|text|font|leading|tracking|whitespace|break|line|align|select|cursor|pointer-events|overflow|rounded|scroll|will-change|touch|opacity|transition|duration|ease|focus-ring-inset|lucide)-.*|(?:group|peer)\/.*|\[--.*\])$/
+/** 只管排版與文字的類名。這張表以外的(底色、陰影、位移、產品自己的類名)一律當成不認得;值也要對得上,`my-header` 不是外距 */
+const LENGTH = String.raw`(?:\d[\d./]*|px|auto|full|screen|fit|min|max|none|\[.*\]|\(.*\))`
+const LAYOUT_CLASS = new RegExp(`^(?:${[
+  'flex|inline-flex|block|grid|contents|hidden|relative|static|truncate|sr-only|outline-none|tabular-nums|shrink|grow|focus-ring-inset(?:-over-scroll)?|isolate',
+  'border-divider|border-0|border-[trblxy](?:-0)?|rounded(?:-.*)?|(?:group|peer)(?:/.*)?|lucide(?:-.*)?|\\[--.*\\]',
+  `(?:gap|gap-[xy]|space-[xy]|[pm][trblxyse]?|[wh]|size|(?:min|max)-[wh]|basis|flex|shrink|grow|order|z|leading|line-(?:clamp|bleed))-${LENGTH}(?:/.*)?`,
+  'flex-(?:row|col|wrap|nowrap|row-reverse|col-reverse|initial)|grid-(?:cols|rows|flow)-.*|(?:col|row)-(?:span|start|end)-.*',
+  '(?:items|justify|content|self|place)-(?:(?:items|self|content)-)?(?:start|end|center|between|around|evenly|baseline|stretch|normal|auto)',
+  'overflow-(?:[xy]-)?(?:hidden|auto|scroll|clip|visible)|pointer-events-(?:none|auto)|select-(?:none|text|all|auto)|cursor-.*|touch-.*|will-change-.*',
+  'whitespace-(?:normal|nowrap|pre.*)|break-(?:words|all|normal|keep)|text-.*|font-.*|leading-.*|tracking-.*',
+].join('|')})$`)
 /** 偽元素上的焦點框圖層(ScrollArea、SurfaceBody)多用到這兩個 */
 const PSEUDO_LAYOUT_CLASS = /^(?:absolute|inset-0)$/
 
