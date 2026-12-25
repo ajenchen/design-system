@@ -291,7 +291,7 @@ type WorkspaceRole = 'owner' | 'member'
 export const PermissionChange: Story = {
   name: '權限改變後換到可用的分頁',
   parameters: {
-    docs: { description: { story: '工作區設定停在「帳單」時，把預覽身分改成一般成員：「帳單」不能用，畫面會自動換到「成員」。原本那一頁的內容會收掉，裡面有還沒存的內容時，請改由產品傳 value 控制。改回擁有者後「帳單」可以再點，不會自己跳回去。' } },
+    docs: { description: { story: '工作區設定停在「帳單」時，把預覽身分改成一般成員：「帳單」不能用，畫面會自動換到第一個可用的分頁「成員」，原本那一頁的內容會移除。裡面有還沒存的內容時，請改由產品傳 value 控制：元件不會自己換頁，產品先存好或先問，再改 value。改回擁有者後「帳單」可以再點，不會自己跳回去。' } },
   },
   render: function PermissionChangeStory() {
     const [role, setRole] = React.useState<WorkspaceRole>('owner')
