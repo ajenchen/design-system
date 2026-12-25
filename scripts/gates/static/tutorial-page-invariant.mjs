@@ -69,6 +69,8 @@
  *        其他形狀(gap / 帶前綴 / 容器混了非按鈕 / className 不是字面字串 / 包的是 ButtonGroup 而非按鈕)照紅。
  *        (三)(2026-12-23)範例畫面裡**上下疊的幾塊,每一塊都以自己的標題(h1–h6)開頭**:`flex flex-col gap-[calc(var(--layout-space-loose)*2)]`。
  *        這就是規則 3「組 ↔ 組」的不畫線寫法。拿同一個形狀在教學頁手刻段落 / 規則,由 R4、R12 紅(「≥ 2 塊以標題開頭的區塊」),不靠 R7。
+ *        顯示數值的不算寫間距(2026-12-25):`<LivePx length="calc(2 * var(--layout-space-loose))" />` 只把這個長度現在幾 px 印成字(anatomy-utils.tsx),
+ *        只認從 anatomy-utils 匯入的 LivePx、而且只認 `length` 那一個字面字串;同一個標籤的其他屬性、別的元件照紅。
  *   (R8) 共用元件的骨架:頁根 = `document-flow`(不收別的 class)、段落 = <section data-document-level> + 照級數的 DocumentHeading、
  *        級數 1–4 → 標籤 h1–h4 → 樣式名 document-h1–h4 逐一對上(標籤與樣子不會各走各的)、標題底下的說明 = document-text、不出現 --layout-space-bottom;
  *        (2026-10-20)使用指引三段段名 = 何時用 / 何時不用 / 和相近元件怎麼選、沒有 noteTone、
@@ -798,12 +800,18 @@ const isTitledBlocks = (sf, el, words) => {
   return kids.length >= 2 && kids.every((k) => leadingHeading(sf, k, NOT_TUTORIAL)) && !el.children.some((c) => ts.isJsxText(c) && c.text.trim())
 }
 const NOT_TUTORIAL = { isTutorialTag: (t) => /^(?:Tutorial|Usage)/.test(t), isStackHelper: () => false }
-/** 放行範圍:表單按鈕列的 className 是字面字串,且裡面每個含 loose × 2 的 class 都正好是 FORM_ACTION_TOP */
+/** 放行範圍:LivePx 的 length(印成字,不排版);表單按鈕列的 className 是字面字串,且裡面每個含 loose × 2 的 class 都正好是 FORM_ACTION_TOP */
 function looseTimesTwoAllowedRanges(file, text) {
   if (!file.endsWith('.tsx')) return []
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const ranges = []
+  const livePx = sf.statements.some((s) => ts.isImportDeclaration(s) && /(?:^|\/)anatomy-utils$/.test(s.moduleSpecifier.text)
+    && s.importClause?.namedBindings && ts.isNamedImports(s.importClause.namedBindings) && s.importClause.namedBindings.elements.some((e) => !e.propertyName && e.name.text === 'LivePx'))
   const walk = (n) => {
+    if (livePx && isJsx(n) && tagName(sf, n) === 'LivePx') {
+      const length = attrs(n).find((p) => ts.isJsxAttribute(p) && p.name.getText() === 'length')?.initializer
+      if (length && ts.isStringLiteral(length)) ranges.push([length.getStart(sf), length.end])
+    }
     if (isJsx(n)) {
       const a = attrs(n).find((p) => ts.isJsxAttribute(p) && p.name.getText() === 'className')
       if (a?.initializer && ts.isStringLiteral(a.initializer)) {
@@ -1475,6 +1483,16 @@ export function runSelftest(root = SCRIPT_ROOT) {
       [`grid grid-cols-[1fr_1fr_320px] ${G2}`, '三欄'], [`grid grid-cols-[1fr_320px] mt-[calc(var(--layout-space-loose)*2)]`, '兩欄上的上外距'], [`grid-cols-[1fr_320px] flex ${G2}`, '沒有 grid']]) {
       expect(n(cls) === 1, `R7 紅:${why}`)
     }
+  }
+  // R7 不算:LivePx 的 length 是把長度印成字;真的拿 loose × 2 排版仍紅
+  {
+    const at = `${SRC}/components/Demo/demo.anatomy.stories.tsx`
+    const L2 = 'calc(2 * var(--layout-space-loose))'
+    const n = (jsx, from = "import { DocTable, LivePx } from '@/design-system/stories-helpers/anatomy/anatomy-utils'") => checkLooseTimesTwo(at, `${from}\nconst V = () => ${jsx}\n`).length
+    expect(n(`<p>目前是 <LivePx length="${L2}" /></p>`) === 0, 'R7 不算:LivePx 印出 loose × 2 現在幾 px')
+    for (const [jsx, why, from] of [[`<LivePx length="${L2}" className="mt-[calc(var(--layout-space-loose)*2)]" />`, 'LivePx 自己的 className 拿來排版'],
+      [`<div style={{ marginTop: '${L2}' }}><LivePx length="--layout-space-loose" /></div>`, '外層用 inline style 排版'], [`<Spacer length="${L2}" />`, '別的元件的 length'],
+      [`<LivePx length="${L2}" />`, '自己寫的同名元件', "import { LivePx } from './live-px'"]]) expect(n(jsx, from) === 1, `R7 紅:${why}`)
   }
   // R7 放行:範例畫面裡上下疊的幾塊,每一塊都以自己的標題開頭(layoutSpace 規則 3「組 ↔ 組」)—— 兩面都要成立
   {
