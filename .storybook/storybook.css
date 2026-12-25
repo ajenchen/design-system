@@ -10,3 +10,6 @@
 @source "../packages/storybook-config/**/*.{ts,tsx,jsx,js}";
 @source "../.storybook/**/*.{ts,tsx,jsx,js}";
 @source "../apps/**/*.{ts,tsx,jsx,js}";
+/* 根進入點排除掉的範例與範例用的零件,在這裡加回來 —— 兩邊的樣式要一樣,漏一個範例的 class 就會從畫面消失。 */
+@source "../packages/design-system/src/**/*.stories.tsx";
+@source "../packages/design-system/src/stories-helpers/**/*.{ts,tsx}";
