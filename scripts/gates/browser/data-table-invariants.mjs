@@ -6041,6 +6041,21 @@ await loadStory(FRAME_URL, '[role="row"]')
   }
   const RED = 'rgb(200, 100, 0)'; const tint = await frameRead({ backgroundColor: RED }, null, look)
   record('I66', '底色:表身、釘選欄、黏頂表頭都疊產品的顏色', tint.body === RED && tint.lane.includes(RED) && tint.head.includes(RED) && tint.ring !== 'none', JSON.stringify(tint))
+  // 底換成漸層:表身不墊實底、骨架底收起來、黏頂表頭畫同一張漸層的最上面那一段(大小照整張表);拿掉就還原(2026-12-25)
+  const GRADIENT = 'linear-gradient(rgb(200, 100, 0), rgb(0, 100, 200))'
+  const lookImage = (root) => {
+    const css = (sel) => getComputedStyle(root.querySelector(sel)); const clear = 'rgba(0, 0, 0, 0)'
+    const covers = [...root.querySelectorAll('[data-datatable-hscroll], .dtScrollBackdrop, .dtMountedGround')].filter((el) => { const own = getComputedStyle(el); return own.visibility !== 'hidden' && (own.backgroundColor !== clear || own.backgroundImage !== 'none' || own.boxShadow !== 'none') }).length
+    const head = css('.dtHeaderBand'), over = getComputedStyle(root.querySelector('.dtHeaderBand'), '::before')
+    return { covers, head: over.backgroundImage, size: over.backgroundSize, whole: `${root.clientWidth}px ${root.clientHeight}px`, stays: over.position === 'sticky' && over.left === '0px', solid: head.backgroundColor !== clear, base: head.backgroundImage }
+  }
+  const picture = await frameRead({ backgroundImage: GRADIENT }, null, lookImage); const plainAgain = await frameRead({}, null, lookImage)
+  record('I66', '底換成漸層:表身沒有東西蓋住它,表頭畫同一張的最上面那一段、照舊擋住底下的列;拿掉就還原', picture.covers === 0 && picture.head === GRADIENT && picture.size === picture.whole && picture.stays && picture.solid && plainAgain.covers > 0 && plainAgain.head === 'none', JSON.stringify({ picture, plainAgain }))
+  // 底是圖片:表頭照舊單一顏色,疊的層跟沒換底時一樣(多疊一層半透明的 surface,深色會變亮)
+  const photo = await frameRead({ backgroundImage: 'url("data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=")' }, null, lookImage)
+  record('I66', '底換成圖片:表身沒有東西蓋住它,表頭的底跟沒換時一樣', photo.covers === 0 && photo.head === 'none' && photo.solid && photo.base === plainAgain.base, JSON.stringify({ photo, plainAgain }))
+  const covered = await frameRead({ backgroundImage: GRADIENT }, '[data-own-image] .dtScrollBackdrop { background-color: rgb(255, 255, 255) !important }', lookImage)
+  record('I66', '對照:表身照舊墊實底,量得到', covered.covers > 0, JSON.stringify(covered))
   // class 沒變、樣式卻變的兩種:視窗先寬後窄(斷點)、滑過
   const sheet = await page.addStyleTag({ content: '@media (max-width: 1200px) { [data-data-table-outer] { border-inline-width: 0 !important; background-color: rgb(0, 100, 200) !important } } [data-data-table-outer]:hover { border-color: rgb(200, 0, 0) !important }' })
   const nowLook = () => page.evaluate((read) => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r((0, eval)(`(${read})`)(document.querySelector('[data-data-table-outer]')))))), String(look))
