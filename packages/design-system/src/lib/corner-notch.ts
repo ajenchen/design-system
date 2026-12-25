@@ -10,7 +10,7 @@ export const CORNER_FRAME = '[data-corner-frame]'
 export const LOW_RESOLUTION = '(max-resolution: 1.49dppx)'
 /** 浮層:裡面的字本來就不是次像素的(同 styles/base.css「浮層裡的捲動區自己一層」) */
 export const OVERLAY = '[data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"], [data-shadow-apart]'
-/** 裡面有 `position: fixed` 的東西(styles/base.css「圓角外框裡的捲動內容自己切角」同一份清單) */
+/** 裡面有 `position: fixed` 的東西(styles/base.css「圓角外框裡的捲動內容自己切角」同一份清單;拖曳套件給讀屏念的那一塊 1×1、看不到,不算) */
 const HOLDS_FIXED = "[data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion'])"
 /** 裡面有這些時外框暫時自己裁:fixed 的東西,或內容還沒接手切角(下面 `notch`) */
 const CLIPS_FOR_NOW = `${HOLDS_FIXED}, [data-corner-wait]`
@@ -153,14 +153,16 @@ const HANDOVER_MS = 150
 /** 打開動畫已經播完的外框:字早就畫好了,不用再等上面那一段 */
 const arrived = new WeakSet<Element>()
 /** 讓 `content` 照貼到的角切;`clear()` 為真 = 內容碰不到角、不切。四個角已經有東西蓋住(`data-corner-cover`)也不切。
- *  剛要切的時候先標 `data-corner-wait`,外框照舊裁;等畫面停下來才換手,中間沒有一刻是兩邊都不裁的。 */
+ *  剛要切的時候先標 `data-corner-wait`,外框照舊裁;等畫面停下來才換手,換手時兩邊疊兩格,中間沒有一刻是兩邊都不裁的。 */
 function notch(scroller: HTMLElement, root: HTMLElement | null, content: HTMLElement, clear: () => boolean): (() => void) | undefined {
   let axes = 'y', frame = 0, timer = 0
   const settle = () => { cancelAnimationFrame(frame); window.clearTimeout(timer); frame = 0; if (content.hasAttribute('data-corner-wait')) content.removeAttribute('data-corner-wait') }
+  // 先切好,外框多裁兩格再放手:剛掛上的位移要下一格才跟得上捲動,同一刻放手的話,正在捲時會有一格露出直角
+  const take = () => { content.setAttribute('data-corner-notch', axes); frame = requestAnimationFrame(() => { frame = requestAnimationFrame(settle) }) }
   const wait = () => {
     if (frame) return
     content.setAttribute('data-corner-wait', '')
-    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { timer = window.setTimeout(() => { settle(); content.setAttribute('data-corner-notch', axes) }, framesOf(scroller).some((outer) => arrived.has(outer)) ? 0 : HANDOVER_MS) }) })
+    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { timer = window.setTimeout(take, framesOf(scroller).some((outer) => arrived.has(outer)) ? 0 : HANDOVER_MS) }) })
   }
   const unwatch = watchCorners(scroller, root, content, (corners, bare) => {
     const cut = bare && !clear(), axis = cut && scroller.scrollWidth - scroller.clientWidth > 1 ? 'xy' : 'y', view = getComputedStyle(scroller), size = [['w', view.width], ['h', view.height]]
