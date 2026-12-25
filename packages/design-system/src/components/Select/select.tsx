@@ -21,7 +21,7 @@ import { RemovalStatus, useRemovalAnnouncement } from '@/design-system/component
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useKnownOptions } from '@/design-system/hooks/use-known-options'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
-import { keepFocusOnPointerPress } from '@/design-system/lib/pointer-press'
+import { keepFieldFocusOnPointerPress } from '@/design-system/lib/pointer-press'
 import { fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { CATEGORICAL_HUES, type CategoricalColor } from '@/design-system/tokens/categorical-color'
@@ -874,7 +874,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         {...fieldOpenProps(open)}
         // 觸發欄位內的搜尋框握著焦點時,按欄位上的其他東西(清除 ×、選中值疊字、空白處、箭頭)焦點不離開搜尋框,click 照常動作
         // (2026-09-30;判準共用 lib/pointer-press.ts,Combobox 觸發區同一支;規則 select-menu.spec.md「A11y 預設」Focus 段的焦點表)
-        onMouseDown={(e) => keepFocusOnPointerPress(e, e.currentTarget, searchable ? inputRef.current : null)}
+        onMouseDown={(e) => keepFieldFocusOnPointerPress(e, searchable ? inputRef.current : null)}
         onKeyDown={(e) => {
           // passthrough(dim-9):consumer onKeyDown 先跑 —— 對齊 native path(<select> 上
           // consumer handler 同樣最先收到);component 導覽邏輯照舊在後。

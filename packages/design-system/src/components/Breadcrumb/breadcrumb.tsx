@@ -464,8 +464,7 @@ interface BreadcrumbLinkProps extends React.ComponentPropsWithoutRef<'a'> {
 }
 
 /**
- * `asChild`:只有真的點在連結元素上才算點它。全名提示畫在 body,但元件樹上是連結的子孫,點提示也會冒到連結的 onClick(`../../lib/pointer-press.ts` `pressLandedInDom`)。
- * 0.1.0-beta.167 沒有這一下;一般連結寫法那一版就會觸發,照舊。
+ * 只有真的點在連結上才算點它,兩種寫法(`href`、`asChild`)同一條。全名提示畫在 body,但元件樹上是連結的子孫,點提示也會冒到連結的 onClick(`../../lib/pointer-press.ts` `pressLandedInDom`)。
  * 點提示時 `preventDefault`:React Router 的 `Link` 看到就不換頁。不擋冒泡(同檔說明)。
  */
 function onlyOwnPress(handler?: React.MouseEventHandler<HTMLAnchorElement>): React.MouseEventHandler<HTMLAnchorElement> {
@@ -520,7 +519,7 @@ const BreadcrumbLink = React.forwardRef<HTMLAnchorElement, BreadcrumbLinkProps>(
       )
     }
     return (
-      <LinkElement ref={ref} className={sharedClassName} {...props}>
+      <LinkElement ref={ref} className={sharedClassName} {...props} onClick={props.onClick && onlyOwnPress(props.onClick)}>
         {icon}
         {truncateLabel(children)}
       </LinkElement>

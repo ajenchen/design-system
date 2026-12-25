@@ -415,7 +415,8 @@ SelectMenu 是 **composite**(觸發點 + 搜尋框 + 捲動清單 + 浮動面),�
 **延伸到清單與欄位的其他位置**(AI 推導):搜尋框握著焦點時,按同一個 combobox 的零件只做動作、不換焦點。零件是:
 
 - 清單裡不是控件的地方:建立列、「不限」列、群組標題、訊息列、選項裡的頭像、清單捲軸(Command 根做)。
-- 觸發欄位上的東西:Tag ×、一鍵清空 ×、Tag 本體、欄位空白處、箭頭(觸發欄位的 `onMouseDown`,判準 `../../lib/pointer-press.ts` `keepFocusOnPointerPress`)。
+- 觸發欄位上的東西:Tag ×、一鍵清空 ×、Tag 本體、欄位空白處、箭頭(觸發欄位的 `onMouseDown`,判準 `../../lib/pointer-press.ts` `keepFieldFocusOnPointerPress`)。
+- 欄位自己跳出的提示(清除 × 的名稱、放不下的全文):畫在 body,一樣算欄位上的零件(同檔 `keepFieldFocusOnPointerPress`)。
 - Combobox「+N」浮出清單裡的 Tag × 與卡片本身:它是隱藏的那幾個 Tag,只是掛在另一個 portal(卡片上掛同一支判準,`onContentMouseDown`)。按卡片本身**選單也不關、關鍵字不動**。卡片裡的名片頭像另開的名片(ProfileCard)是別的控件:焦點照原生,但按它同樣不關選單。
 - 搜尋框在觸發欄位內時,浮層底部的按鈕。
 

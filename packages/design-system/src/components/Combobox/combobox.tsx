@@ -22,7 +22,7 @@ import { RemovalStatus, removalValueKey, useRemovalAnnouncement } from '@/design
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { applyListboxRelation, type CommandActiveOption } from '@/design-system/components/Command/command'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
-import { keepFocusOnPointerPress } from '@/design-system/lib/pointer-press'
+import { keepFieldFocusOnPointerPress } from '@/design-system/lib/pointer-press'
 import { fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
@@ -605,7 +605,7 @@ function CustomCombobox({
   // 按 +N 浮出清單裡的 × → 浮層內搜尋時焦點落到觸發區、PeoplePicker 落到 body(實測)。
   const keepSearchFocus = (e: React.MouseEvent<HTMLElement>) => {
     const holder = !searchable ? null : inlineSearch ? inputRef.current : document.getElementById(listboxId)?.querySelector('[cmdk-input]')
-    keepFocusOnPointerPress(e, e.currentTarget, holder)
+    keepFieldFocusOnPointerPress(e, holder)
   }
 
   // 關閉時清搜尋:由 SelectMenu 做(下方受控 `search` + `onSearchChange = setSearch`;全 DS 一份,select-menu.tsx「浮層關閉 → 清空」)

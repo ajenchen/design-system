@@ -7,7 +7,7 @@
  *   不再自己寫死「放列尾」(那一節的判斷表多了第 1 題);Inline Action 那一列一字未改,本閘判定不用改
  * @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「欄位自己跳出的提示(放不下的全文、按鈕的名稱),按下不開不關、不搶焦點。」
  * @implements packages/design-system/src/components/Input/input.spec.md#點外框 = 點輸入處(2026-09-26,待辦總帳 N53③) 「欄位自己跳出的提示(放不下的全文、動作鈕的名稱)、`endSlot` 裡的選單與彈出框不算外框:點它們,焦點不搬進來;正在這一欄打字的照舊留著。」
- * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#Single-line + Overflow / 長路徑處理(2026-05-10 升級) 「連結是產品自己的元素時(`asChild`),點提示不算點連結:不換頁、不觸發它的 `onClick`」
+ * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#Single-line + Overflow / 長路徑處理(2026-05-10 升級) 「點提示不算點連結(`href` 與 `asChild` 同一條):不換頁、不觸發它的 `onClick`」
  * @gate-contract
  *   保證: 頁面上有一個非 modal 浮層開著(例:行事曆工具列的「來源」)時,點元件裡「另有自己動作的零件」—— 欄位裡的 Tag / 頭像 ×、一鍵清空 ×、
  *        Combobox 欄位內的搜尋框(有字時)、LinkInput 的鉛筆、FileItem 的滑過動作鈕與 `actions`、FileUpload 的移除 ×、TreeView 的展開箭頭與列、列尾動作格、
@@ -38,7 +38,10 @@
  *   F-tip-typing                   LinkInput 打到一半,點 × 的提示 → 焦點留在打字處、不變紅框、不提交
  *   F-tip-date / F-tip-range / F-tip-time / F-tip-select   點 × 的提示 → 欄位浮層不開、不清空
  *   F-tip-label                    欄位標籤裡放不下的字:點它的提示 → 焦點不搬進欄位、選單不開
- *   B-tip-element / B-tip-button   麵包屑放不下的名稱、連結是產品自己的元素(像 React Router 的 Link / 按鈕):點它的全文提示 → 不換頁、不動作
+ *   F-tip-search-one / F-tip-search-many   可搜尋的 Select / Combobox 打字到一半:點 × 的提示 → 焦點留在搜尋框,接著打的字進得去、不清空
+ *   F-tip-prompt                   助理輸入盒打字到一半:點 + 的提示 → 焦點留在輸入盒
+ *   D-tip-sort / N-tip-item        可排序的表頭、側欄項目,字放不下:點它的全文提示 → 不排序 / 不執行那一項
+ *   B-tip-element / B-tip-button / B-tip-link   麵包屑放不下的名稱(產品自己的元素,像 React Router 的 Link / 按鈕;一般連結):點它的全文提示 → 不換頁、不動作
  *   F-slot-menu / F-slot-popover   Input `endSlot` 裡的選單、彈出框:滑鼠點選項 → 做 1 次、焦點回到那顆鈕;點裡面的按鈕 → 做 1 次、不收起
  *   L-link-edit                    LinkInput 檢視態的鉛筆 → 進編輯 1 次
  *   I-file-hover / I-file-action   FileItem 滑過動作(下載)/ `actions` 裡的鈕 → 該動作 1 次、整列 onClick 0 次
@@ -142,6 +145,18 @@ const ROWS = {
     title: 'Select:點 × 的提示 → 選單不開、不清空', ok: (s) => calls(s, 'tipOwner') === 0 && fieldQuiet(s) },
   'F-tip-label': { scene: 'tips', hover: { sel: '[data-gate-field="tip-label"] label [data-gate-long]' }, target: TIP,
     title: '欄位標籤裡放不下的字:點它的全文提示 → 焦點不搬進那個下拉、選單不開', ok: (s) => s.focusIn === null && calls(s, 'tipLabel') === 0 && fieldQuiet(s) },
+  'F-tip-search-one': { scene: 'searches', pre: { type: '[data-gate-field="search-one"] [role="combobox"]' }, hover: { sel: '[data-gate-field="search-one"] [data-field-clear] button' }, target: TIP, then: 'b',
+    title: '可搜尋的 Select 打字到一半:點 × 的提示 → 焦點留在搜尋框、接著打的字進得去、不清空', ok: (s) => s.focusIn === 'search-one' && s.typed === 'ab' && calls(s, 'searchOne') === 0 },
+  'F-tip-search-many': { scene: 'searches', pre: { type: '[data-gate-field="search-many"] [role="combobox"]' }, hover: { sel: '[data-gate-field="search-many"] [data-field-clear] button' }, target: TIP, then: 'b',
+    title: 'Combobox 在欄位裡打字到一半:點 × 的提示 → 焦點留在搜尋框、接著打的字進得去、不清空', ok: (s) => s.focusIn === 'search-many' && s.typed === 'ab' && calls(s, 'searchMany') === 0 },
+  'F-tip-prompt': { scene: 'searches', pre: { type: '[data-gate-field="prompt"] textarea' }, hover: { sel: '[data-gate-field="prompt"] button[aria-label]' }, target: TIP, then: 'b',
+    title: '助理輸入盒打字到一半:點按鈕的提示 → 焦點留在輸入盒、接著打的字進得去', ok: (s) => s.focusIn === 'prompt' && s.typed === 'ab' },
+  'D-tip-sort': { scene: 'dt-sort', hover: { sel: '[data-gate="dt-sort"] [role="columnheader"] [role="button"] span' }, target: TIP,
+    title: '可排序的表頭標題放不下:點全文提示 → 不排序', ok: (s) => s.dtSort === 'none' },
+  'N-tip-item': { scene: 'nav', hover: { sel: '[data-gate="nav"] [data-sidebar="menu-label"]' }, target: TIP,
+    title: '側欄項目名稱放不下:點全文提示 → 不執行那一項、選中的不換', ok: (s) => calls(s, 'nav') === 0 && s.navActive === 'home' },
+  'B-tip-link': { scene: 'crumbs', hover: { sel: '[data-gate-crumb="link"]' }, target: TIP,
+    title: '麵包屑一般連結:點全文提示 → 它的 onClick 不動作', ok: (s) => calls(s, 'crumb') === 0 },
   'B-tip-button': { scene: 'crumbs', hover: { sel: '[data-gate-crumb="button"]' }, target: TIP,
     title: '麵包屑用產品自己的按鈕:點全文提示 → 它的 onClick 不動作', ok: (s) => calls(s, 'crumb') === 0 },
   'B-tip-element': { scene: 'crumbs', hover: { sel: '[data-gate-crumb="element"]' }, target: TIP,
@@ -232,10 +247,18 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(!pressLandedInDom\(event\)\) \{\n[^\n]*\n\s*return\n\s*\}/, '') },
   { id: 'chrome-tip-blurs', what: '點欄位的提示時,正在打字的那一欄也放掉焦點', file: 'components/Field/field-wrapper.tsx', expectRed: ['F-tip-typing'],
     apply: (src) => replaceOnce(src, /if \(!input\.readOnly\) keepFocusOnPointerPress\([^\n]*/, '') },
-  { id: 'crumb-tip-navigates', what: '點麵包屑的全文提示也算點連結', file: 'components/Breadcrumb/breadcrumb.tsx', expectRed: ['B-tip-button', 'B-tip-element'],
+  { id: 'crumb-tip-navigates', what: '點麵包屑的全文提示也算點連結', file: 'components/Breadcrumb/breadcrumb.tsx', expectRed: ['B-tip-button', 'B-tip-element', 'B-tip-link'],
     apply: (src) => replaceOnce(src, /if \(pressLandedInDom\(event\)\) handler\?\.\(event\)\n\s*else event\.preventDefault\(\)/, 'handler?.(event)') },
   { id: 'crumb-tip-router', what: '點全文提示時沒有 preventDefault(React Router 的 Link 照樣換頁)', file: 'components/Breadcrumb/breadcrumb.tsx', expectRed: ['B-tip-element'],
     apply: (src) => replaceOnce(src, /\n\s*else event\.preventDefault\(\)/, '') },
+  { id: 'crumb-link-tip-navigates', what: '一般連結寫法不過濾(0.1.0-beta.167:點全文提示就觸發那一項)', file: 'components/Breadcrumb/breadcrumb.tsx', expectRed: ['B-tip-link'],
+    apply: (src) => replaceOnce(src, /(<LinkElement [^\n]*) onClick=\{props\.onClick && onlyOwnPress\(props\.onClick\)\}/, '$1') },
+  { id: 'header-tip-sorts', what: '點表頭的全文提示也算點標題', file: 'components/DataTable/data-table.tsx', expectRed: ['D-tip-sort'],
+    apply: (src) => replaceOnce(src, /if \(pressLandedInDom\(e\)\) activateSort/, 'activateSort') },
+  { id: 'nav-tip-activates', what: '點側欄項目的全文提示也算點那一項', file: 'components/Sidebar/sidebar.tsx', expectRed: ['N-tip-item'],
+    apply: (src) => replaceOnce(src, /if \(!pressLandedInDom\(e\)\) return\n/, '\n') },
+  { id: 'search-tip-blurs', what: '打字到一半按自己的提示,不算按在同一個控件上(焦點掉到頁面,接著打的字沒進去)', file: 'lib/pointer-press.ts', expectRed: ['F-tip-prompt', 'F-tip-search-many', 'F-tip-search-one'],
+    apply: (src) => replaceOnce(src, /return !!layer\?\.querySelector\([^\n]*/, 'return false') },
   { id: 'label-tip-jumps', what: '點欄位標籤的提示也算點標籤(焦點搬進下拉)', file: 'components/Field/field.tsx', expectRed: ['F-tip-label'],
     apply: (src) => replaceOnce(src, /!label\.contains\(pressed\) \|\| isOwnPointerTarget/, 'isOwnPointerTarget') },
   { id: 'datepicker-tip-toggles', what: 'DatePicker 把點 × 的提示當成點欄位', file: 'components/DatePicker/date-picker.tsx', expectRed: ['F-tip-date'],
@@ -327,7 +350,8 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
-import { AgentPanelHeader } from '@/design-system/components/AgentPanel/agent-panel'
+import { AgentPanelHeader, AgentPromptInput } from '@/design-system/components/AgentPanel/agent-panel'
+import { SidebarProvider, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/design-system/components/Sidebar/sidebar'
 import { Copy, Trash2, ChevronDown } from 'lucide-react'
 
 window.__log = {}
@@ -416,6 +440,7 @@ function Crumbs() {
   const name = '北區經銷商二〇二六年第四季銷售與庫存調整專案'
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '220px', gap: 80, paddingTop: 80 }}>
+      <Breadcrumb aria-label="一般連結"><BreadcrumbList><BreadcrumbItem><BreadcrumbLink href="#contract" data-gate-crumb="link" onClick={() => log('crumb', 'link')}>{name}</BreadcrumbLink></BreadcrumbItem></BreadcrumbList></Breadcrumb>
       <Breadcrumb aria-label="產品的按鈕"><BreadcrumbList><BreadcrumbItem><BreadcrumbLink asChild><button type="button" data-gate-crumb="button" onClick={() => log('crumb', 'button')}>{name}</button></BreadcrumbLink></BreadcrumbItem></BreadcrumbList></Breadcrumb>
       <Breadcrumb aria-label="產品的連結元素"><BreadcrumbList><BreadcrumbItem><BreadcrumbLink asChild><RouterLink data-gate-crumb="element">{name}</RouterLink></BreadcrumbLink></BreadcrumbItem></BreadcrumbList></Breadcrumb>
     </div>
@@ -447,7 +472,28 @@ function Tips() {
     </div>
   )
 }
+function Searches() {
+  const [draft, setDraft] = React.useState('')
+  const rec = (k) => (v) => log(k, v)
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '240px', gap: 72, paddingTop: 40 }}>
+      <div data-gate-field="search-one"><Select aria-label="負責人" searchable options={OWNERS} value="alice" onChange={rec('searchOne')} clearable /></div>
+      <div data-gate-field="search-many"><Combobox aria-label="標籤" searchable searchIn="trigger" options={TAGS} value={['a']} onChange={rec('searchMany')} clearable /></div>
+      <div data-gate-field="prompt" style={{ width: 360 }}><AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} onAddAttachment={() => {}} onRemoveAttachment={() => {}} /></div>
+    </div>
+  )
+}
 const SCENES = {
+  searches: () => <Searches />,
+  'dt-sort': () => <div data-gate="dt-sort" style={{ width: 320, paddingTop: 80 }}><DataTable columns={[{ ...DT_COLS[0], header: '採購部門年度設備汰換與維護合約明細表', enableSorting: true, meta: { type: 'string', width: 140 } }, DT_COLS[1]]} data={DT_ROWS} maxHeight="none" getRowId={(r) => r.id} /></div>,
+  nav: () => (
+    <SidebarProvider className="min-h-0" defaultActiveId="home">
+      <div data-gate="nav" style={{ width: 200, paddingTop: 80 }}><SidebarMenu>
+        <SidebarMenuItem><SidebarMenuButton id="contract" onClick={() => log('nav', 'contract')}>採購部門年度設備汰換與維護合約明細表</SidebarMenuButton></SidebarMenuItem>
+        <SidebarMenuItem><SidebarMenuButton id="home">首頁</SidebarMenuButton></SidebarMenuItem>
+      </SidebarMenu></div>
+    </SidebarProvider>
+  ),
   fields: () => <Fields />,
   tips: () => <Tips />,
   crumbs: () => <Crumbs />,
@@ -552,6 +598,9 @@ window.__snap = () => {
     dtEditors: document.querySelectorAll('[data-gate^="dt-"] input, [data-gate^="dt-"] textarea').length,
     dtCursor: q('[data-gate^="dt-"] [data-data-table-outer]')?.getAttribute('data-escape-layer') === 'self',
     active: document.activeElement?.getAttribute('aria-label') ?? null,
+    typed: document.activeElement?.value ?? null,
+    dtSort: q('[data-gate="dt-sort"] [role="columnheader"]')?.getAttribute('aria-sort') ?? null,
+    navActive: [...document.querySelectorAll('[data-gate="nav"] [data-active="true"]')].map((n) => n.textContent === '首頁' ? 'home' : 'contract').join(),
     slotPopover: !!document.querySelector('[data-gate-slot-popover]'),
     focusIn: document.activeElement?.closest('[data-gate-field]')?.dataset.gateField ?? null, // 焦點在哪一格欄位裡(不看讀屏名稱:Field 裡的控件名字在標籤上)
     fieldErrors: document.querySelectorAll('[data-gate-field] [data-error]').length,
@@ -612,6 +661,16 @@ async function runChecks(page) {
       await waitSourcesOpen(page, id)
       await frames(page)
     }
+    if (row.pre?.type) {
+      // 前置:先打一個字,焦點握在打字的地方(「來源」因此關),再把「來源」打開
+      await page.click(row.pre.type)
+      await page.keyboard.type('a')
+      await page.waitForFunction(() => document.activeElement?.value === 'a', null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:前置打的字沒進去`) })
+      await untilSettled(page, `${id}:打了字`)
+      await page.evaluate(() => window.__openSources())
+      await waitSourcesOpen(page, id)
+      await frames(page)
+    }
     // Radix 在浮層打開後的下一個 timer 才開始聽 document 的 pointerdown(dismissable-layer 原始碼 setTimeout 0)—— 等影格再點(上方 frames)
     if (row.hover) {
       const h = await page.evaluate((spec) => window.__locate(spec), row.hover)
@@ -637,6 +696,7 @@ async function runChecks(page) {
     // 宿主「不該做的事」(開選單、選列、切兩次)都在這一下 click 的同步派發與下一次 render 裡發生 —— 等畫面停下(含排隊中的計時器)再看;
     // 「該做的事」若是延後出現(對話框),最多再等 1 秒
     await untilSettled(page, `${id}:點一下`)
+    if (row.then) { await page.keyboard.type(row.then); await untilSettled(page, `${id}:接著打字`) }
     let s = await page.evaluate(() => window.__snap())
     for (const end = Date.now() + 3_000; !(row.ok(s) && s.closed) && Date.now() < end;) { await page.waitForTimeout(50); s = await page.evaluate(() => window.__snap()) } // 固定等待:輪詢間隔,等的是「外層收了、裡層照規格」
     const reachedAll = ['click', 'mousedown', 'mouseup', 'pointerup'].every((t) => s.reached.includes(t))
