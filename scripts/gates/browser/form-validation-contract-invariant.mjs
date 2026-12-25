@@ -464,7 +464,8 @@ const MUTANTS = [
     id: 'field-id-for-every-control',
     what: 'Field 的 id 每個控件都給(2026-12-22 前:同一格第二個輸入框沒有名字、上傳按鈕念成前面輸入框的)',
     file: 'components/Field/field.tsx',
-    expectRed: ['G-one-id', 'G-first'],
+    // G-popup:浮層裡的控件跟外面的輸入框排同一個隊;每個都給,Field 的 id 就也掛到浮層裡那幾個上(名稱照舊都對,紅的是「id 留在自己的輸入框」那一半)
+    expectRed: ['G-one-id', 'G-first', 'G-popup'],
     apply: (src) => replaceOnce(src, /setTaken\(controlIdQueue\.current\[0\] !== claim\)/, 'setTaken(false)'),
   },
   {

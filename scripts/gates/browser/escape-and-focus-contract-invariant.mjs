@@ -208,7 +208,8 @@
  *   F-inner-still-open(2026-12-24)Popover(有標題 / 沒標題)裡的按鈕打開對話框 / 側板 / 檔案檢視器,按 Esc 或用滑鼠關掉、Popover 還開著 → 焦點回那顆按鈕,不跳到最外面;
  *                      從確認框移除 Popover 裡的一列 → 下一列的按鈕
  *   F-datatable-person-landing(2026-12-24)人員欄、多人欄就地編輯收起名單 → 焦點回那一格(試算表模式:表格根),不停在格裡重新畫出來的大頭貼、名片不自己打開
- *   CTRL-menu-closes-side(對照)同樣三種「更多」放在說明裡面、把說明一起關掉 → 回「打開說明」(兩種差在從哪裡開的,不是一律不接手)
+ *   F-menu-closes-host(2026-12-24)同樣三種「更多」放在說明裡面、把說明一起關掉 → 回「打開說明」(跟上一列差在從哪裡開的,不是一律不接手;
+ *                      2026-12-25 前登記成對照列,但它量的是焦點去哪、弄壞接手的那一步就會落 body,是契約)
  *   F-open-landing-list(2026-12-22)沒有搜尋框的勾選清單放在 Popover / Dialog / Sheet:鍵盤開啟 → 焦點在清單、↓ 換列、空白鍵 / Enter 勾選、
  *                      Tab 走得出去也走得回來;有搜尋框的對照:清單不另佔一站(修前清單 tabindex=-1、開啟落到底部按鈕,鍵盤完全到不了)
  *   F-list-one-stop(2026-12-24)同一種清單長到要捲:還是只有清單這一站(修前前面多一站沒有名字的捲動區,空白鍵只會捲、不會選);
@@ -319,8 +320,8 @@
  *   SortableList 的 Esc 層只掛在清單根(不掛到呼叫端給的面板根)→ E-drag-pointer
  *   Combobox 丟掉 name / data-* → E-combobox / C-combobox-focus / C-people-focus;PeoplePicker 解構了 name 卻不轉下去 → C-people-focus;表單 Esc 不看 Radix 已用掉 → E-combobox-popup(+ 接著量的 E-combobox;也不認領 → F-rename)
  *   複合欄位的 blur 一律轉呼叫 → B-popup / B-overflow / B-leave-* / N-esc-tab;彈出層關掉的那一下不補量 → B-leave-blank / -next / -tab;
- *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal / F-alert-return;
- *   焦點困在另一層收起中的浮層裡仍當成「已被接走」、對話框收完也不再還 → F-confirm-close-parent / F-menu-delete-parent;只認已 inert 的那一層 → F-menu-delete-parent;
+ *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal / F-menu-delete-parent / F-menu-closes-host;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal / F-alert-return;
+ *   焦點困在另一層收起中的浮層裡仍當成「已被接走」、對話框收完也不再還 → F-confirm-close-parent / F-menu-delete-parent / F-menu-closes-host;只認已 inert 的那一層 → F-menu-delete-parent / F-menu-closes-host;
  *   焦點困在別處開的那一層裡也接手 / 找它是誰開的只看名字 → F-menu-closes-side;關掉時不看哪一層還開著、一律還給最外面 → F-inner-still-open;表格不先說好編輯結束的落點 → F-datatable-person-landing;
  *   沒有搜尋框的清單不在 Tab 路上(連 F-list-one-stop)/ 開啟落點不認它 → F-open-landing-list;長到要捲時外面的捲動區不讓開 / 連有搜尋框的也讓開 → F-list-one-stop;
  *   沒有一列可選的清單照樣佔一站(連 F-list-stop-follows)/ 開啟落點認它 / 帶原因的停用列不算停得到 → F-open-landing-no-option;只在掛上時判一次 → F-list-stop-follows;
@@ -416,7 +417,8 @@ const MUTANTS = [
     what: '「焦點掉了」只認 null / body / 已卸載,不認浮層外框接住的那種(= 2026-11-27 前 DataTable 兩條分支的寫法;workspace H 組 H16)',
     file: 'lib/overlay-focus-return.ts',
     // F-select-pick-in-dialog:2026-12-04 起 returnFocusToOpener 也經 isFocusLost 判「焦點掉了沒」(Dialog 裡可搜尋 Select 選定後停在外框)
-    expectRed: ['F-datatable-edit-in-dialog', 'F-select-pick-in-dialog', 'F-bulk-remove'],
+    // F-datatable-person-landing:那一列的表格也放在對話框裡,名單收起、握著焦點的搜尋框卸載後焦點同樣停在對話框外框
+    expectRed: ['F-datatable-edit-in-dialog', 'F-datatable-person-landing', 'F-select-pick-in-dialog', 'F-bulk-remove'],
     apply: (src) => replaceOnce(src, /return !!host && now !== host && now\.contains\(host\)/, 'return false'),
   },
   {
@@ -1286,7 +1288,8 @@ const MUTANTS = [
     id: 'confirm-parent-stranded-as-taken',
     what: '焦點困在另一層收起中(inert)的浮層裡時,仍當成「已被別的東西接走」不還(2026-12-11 BL-430 前的判準:疊在對話框上的確認框關掉整個外層後焦點落 body);對話框收完再還一次的那一步也一起拿掉(只拿前一道,那一步會接回來)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-confirm-close-parent', 'F-menu-delete-parent'],
+    // F-menu-closes-host:「更多」從說明裡開出來、兩層一起收,焦點困在「更多」裡;不算困住,說明就不接手
+    expectRed: ['F-confirm-close-parent', 'F-menu-delete-parent', 'F-menu-closes-host'],
     apply: (src) => replaceOnce(
       replaceOnce(src, /const strandedIn = closingAround && !returnsElsewhere\([^\n]+ \? closingAround : null/, 'const strandedIn: Element | null = null'),
       /if \(!\(latest\.current\.modal && lost\)\) \{/, 'if (true) {'),
@@ -1309,7 +1312,8 @@ const MUTANTS = [
     id: 'closing-layer-inert-only',
     what: '焦點困在另一層收起中的浮層裡,只認已設成 inert 的(2026-12-22 前:詳情標題列 ⋯ → 刪除,詳情先還焦點那一刻選單還沒 inert,被當成「已被接走」、焦點落 body)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-menu-delete-parent'],
+    // F-menu-closes-host:同一個時機 ——「更多」跟說明一起收,說明先還焦點那一刻「更多」還沒 inert
+    expectRed: ['F-menu-delete-parent', 'F-menu-closes-host'],
     apply: (src) => replaceOnce(src, /active\.closest\(CLOSING_LAYER_SELECTOR\)/, "active.closest('[inert]')"),
   },
   {
@@ -1375,7 +1379,8 @@ const MUTANTS = [
     what: '收起動畫期間不提早還焦點(等內容卸載才由 Radix 還;T11 之後 2026-10-21 r1b fields N1 前的形狀;Dialog / Sheet 到 2026-10-27 都是這樣)',
     file: 'lib/overlay-focus-return.ts',
     // F-menu-delete-parent(2026-12-22):詳情與選單一起收,靠的就是收起那一刻還焦點;等內容卸載才還時選單已經把焦點帶走
-    expectRed: ['F-menu-delete-parent', 'N-esc-tab', 'N-esc-tab-modal'],
+    // F-menu-closes-host:同一種 ——「更多」跟說明一起收
+    expectRed: ['F-menu-delete-parent', 'F-menu-closes-host', 'N-esc-tab', 'N-esc-tab-modal'],
     apply: (src) => replaceOnce(src, /if \(closed && !handledRef\.current && node\.isConnected\) \{/, 'if (false) {'),
   },
   {
@@ -5918,7 +5923,7 @@ async function runChecks(page, only, claim = () => true) {
   const sideAll = (where, name) => Object.entries(sideRows).every(([key, active]) => !key.startsWith(where) || active === `BUTTON:${name}`)
   check('F-menu-closes-side', 'contract', '頁面上的「更多」(選單 / Popover / 對話框)把旁邊開著的說明一起關掉 → 焦點回「更多」(它自己的觸發鈕),不是「打開說明」;鍵盤與滑鼠各一次',
     sideAll('apart', '更多'), sideRows)
-  check('CTRL-menu-closes-side', 'control', '對照:同樣三種「更多」放在說明裡面、把說明一起關掉 → 焦點回「打開說明」(從說明裡開出來的,說明要接手)',
+  check('F-menu-closes-host', 'contract', '同樣三種「更多」放在說明裡面、把說明一起關掉 → 焦點回「打開說明」(從說明裡開出來的,說明要接手)',
     sideAll('inside', '打開說明'), sideRows)
 
   // ── F-inner-still-open(Popover 裡開的那一層關掉、Popover 還開著 → 回裡面那顆;同一節)──
