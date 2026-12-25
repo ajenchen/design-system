@@ -13,7 +13,7 @@
  *         D  拖滑塊:內容照比例走、放開後整頁選得了字;點軌道:滑塊的中間到指標上;
  *         R  右到左:直捲軸在左、橫滑塊從右邊起、往左拖內容往左捲;捲軸在畫面上時換方向,直捲軸與角落一起換邊;
  *         S  兩條都在時橫捲軸讓開角落、不鑽到直捲軸底下;內容再長滑塊也有 18px;內容變長滑塊跟著變短。
- *         P  捲軸在錨定浮層裡(elevation.spec.md「在浮層上捲動」):停在捲軸上捲到底、到頂的那一下只捲清單,再滾才捲錨點所在的捲動區;從外面開始的那次捲動,指標落到捲軸上照樣捲外面。
+ *         P  捲軸在錨定浮層裡(elevation.spec.md「在浮層上捲動」):停在捲軸上捲到底、到頂 → 清單停住,再滾外面也不動;從外面開始的那次捲動,指標落到捲軸上照樣捲外面。
  *         C  DS 的樣式與檢查指捲動內容時用 `data-scroll-content`,不從 viewport 往下數層數(數一層 = Radix 自己那一層,准;兩層以上 = 紅);不開瀏覽器,最先跑。
  *   紅: 任一格不符 → 指名那一格與量到的值,exit 1。
  *   綠: 全部相符。--selftest 逐一弄壞捲軸(監聽掛回 document、不自己捲、不攔、立刻收、不等動畫…),必須剛好紅指定的格;沒有任何弄壞法打得紅的格 = 零證據,也判紅。
@@ -253,7 +253,7 @@ const rows = [
 ]
 
 rows.push(
-  { id: 'P-end', group: 'layer', show: 'layer', what: '浮層裡:捲到底、到頂的那一下只捲清單,再滾才捲外面', run: async ({ page, d }) => {
+  { id: 'P-end', group: 'layer', show: 'layer', what: '浮層裡:捲到底、到頂就停住,再滾外面也不動', run: async ({ page, d }) => {
     await page.waitForSelector(`${BAR.y} > *`)
     const from = await page.evaluate((y) => { const o = document.querySelector('[data-outer]'); o.scrollTop = y; return o.scrollTop }, 2 * STEP_PX)
     await d.settle()
@@ -269,7 +269,7 @@ rows.push(
       read.push({ outer: now.outer - from, ok: near(now.y, y) })
     }
     const outer = read.map((x) => x.outer)
-    return [read.every((x) => x.ok) && outer.join() === [0, STEP_PX, STEP_PX, 0].join(), `捲到底、再往下、捲到頂、再往上:清單${read.every((x) => x.ok) ? '都到位' : '沒有到位'},外面離起點 ${outer.join('、')}`]
+    return [read.every((x) => x.ok) && outer.every((moved) => moved === 0), `捲到底、再往下、捲到頂、再往上:清單${read.every((x) => x.ok) ? '都到位' : '沒有到位'},外面離起點 ${outer.join('、')}`]
   } },
   { id: 'P-outside', group: 'layer', show: 'layer', what: '從外面開始捲、浮層移過來時指標落在它的捲軸上 → 仍捲外面', run: async ({ page }) => {
     await page.waitForSelector(`${BAR.y} > *`)
@@ -304,7 +304,9 @@ const mutants = [
   mutant('turn', 'rtl', '角落不跟著換邊', '...(rtl ? { left: 0 } : { right: 0 })', 'right: 0', ['R-turn']),
   mutant('corner', 'size', '角落不讓開', '    setCorner(next)\n', '', ['S-corner']),
   mutant('sliver', 'size', '滑塊沒有最短長度', ', MIN_THUMB_PX)', ', 1)', ['S-min', 'S-grow']),
-  { id: 'late', group: 'layer', what: '浮層等捲軸捲完才判該捲誰', file: HANDOFF, red: ['P-end', 'P-outside'],
+  { id: 'chain', group: 'layer', what: '清單到底就往外接', file: HANDOFF, red: ['P-end'],
+    apply: swap("if (overflows(el, 'y') || overflows(el, axis)) return true", 'if (overflows(el, axis) && canScroll(el, axis, 1)) return true') },
+  { id: 'late', group: 'layer', what: '浮層等捲軸捲完才判該捲誰', file: HANDOFF, red: ['P-outside'],
     apply: swap('onScrollbar(event.target) !== (event.eventPhase', 'false !== (event.eventPhase') },
   mutant('stale', 'size', '內容變長不重量', 'useOnResize(bar, viewport?.firstElementChild, () => {', 'useOnResize(bar, null, () => {', ['S-grow']),
 ]
