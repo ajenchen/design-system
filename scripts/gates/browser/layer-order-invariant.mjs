@@ -470,9 +470,9 @@ const layerRow = (show, scroller, focused) => ({
     return [Object.values(m.at).every((v) => v === '蓋住'), JSON.stringify(m.at)]
   },
 })
-/** 框圖層平常不接指標;量的時候讓它接,點到的是 ScrollArea 外層 = 框圖層在最上面 */
+/** 框圖層平常不接指標、沒聚焦時藏起來;量的時候讓它看得見、接指標,點到的是 ScrollArea 外層 = 框圖層在最上面 */
 const ringOnTop = async (page, d, scroll) => {
-  const style = await page.addStyleTag({ content: '[data-area]::after { pointer-events: auto !important }' })
+  const style = await page.addStyleTag({ content: '[data-area]::after { pointer-events: auto !important; visibility: visible !important }' })
   await page.evaluate((y) => { const o = document.querySelector('[data-outer]'); if (o) o.scrollTop = y }, scroll)
   await d.settle()
   const m = await page.evaluate((y) => {
@@ -491,7 +491,7 @@ const ringRow = (id, show, scroll, want, what) => ({ id, group: 'layer', show, w
 const LAYER_ROWS = [
   { id: 'G-fixed-list', group: 'layer', show: 'fixed-none', what: '「裡面有 fixed」的清單,樣式與程式每一處都一樣', run: async () => {
     const lists = ['styles/base.css', 'lib/corner-notch.ts'].flatMap((file) => [...fs.readFileSync(path.join(DS_SRC, file), 'utf8').matchAll(/(?::has\(|")(\[data-radix-popper-content-wrapper\], [^)"]*)/g)].map((m) => m[1]))
-    return [lists.length === 6 && new Set(lists).size === 1, `${lists.length} 處、${new Set(lists).size} 種`]
+    return [lists.length === 7 && new Set(lists).size === 1, `${lists.length} 處、${new Set(lists).size} 種`]
   } },
   ...[['class', '自己寫的浮層(fixed 類名)'], ['inline', '整頁遮罩(行內 position: fixed)']].map(([way, name]) => ({ id: `G-fixed-${way}`, group: 'layer', show: `fixed-${way}`, what: `圓角捲動區裡放${name}:照視窗定位、整塊點得到`, run: async ({ page, d }) => {
     await d.settle()

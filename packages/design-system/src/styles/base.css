@@ -447,7 +447,7 @@
 :is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) [data-radix-scroll-area-viewport] {
   /* 自己一層之後,裡面自己有實底又會裁切的小塊(提示框、標籤)會被瀏覽器另開一層,字從灰階變成次像素的。內容加這一句,字就跟原本一樣是灰階;
      用 `translate` 不用 `transform`:後者會丟掉位置的小數,1.25 倍螢幕上有幾列字會移 1 個裝置像素 */
-  & > div:not(:has([data-radix-popper-content-wrapper])) { will-change: translate; } /* 裡面直接開著子選單時不加,不然子選單會被捲動區裁掉 */
+  & > div:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed'])) { will-change: translate; } /* 裡面有 fixed 時不加,同上面那份清單:加了會改以內容定位、被捲動區裁掉 */
 }
 
 /* 焦點框(填色元素上的內描邊)—— 第三種幾何,只給**底色就是主色**的元素(DateGrid 的選中日 / 區間端點、SplitButton 主色樣式的兩半)。
