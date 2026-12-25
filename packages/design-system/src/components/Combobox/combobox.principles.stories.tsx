@@ -128,7 +128,7 @@ export const WrapRule: Story = {
           title="表格要方便逐列掃讀，保留單行"
           note="滑過 +N 可查看收起的分類。若每項都要直接看見，只讓該欄換行，列高會隨內容增加。"
         >
-          {/* 表格寬 = 窄欄位(DataTable 預設各欄均分剩餘寬度;max-w-sm 讓 Categories 欄放不下三個 Tag → 看得到 +N) */}
+          {/* 表格寬 = 窄欄位(DataTable 預設各欄均分剩餘寬度;max-w-sm 讓「分類」欄放不下三個 Tag → 看得到 +N) */}
           <div className="w-full max-w-sm">
             <DataTable columns={WRAP_COLUMNS} data={WRAP_ROWS} getRowId={(r) => r.name} maxHeight="none" />
           </div>
