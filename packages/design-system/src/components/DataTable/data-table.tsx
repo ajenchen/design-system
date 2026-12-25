@@ -6570,10 +6570,11 @@ function DataTableInner<TData extends RowData>(
     // 2026-12-19:產品的逐列函式(isRowSelectable / getRowAriaLabel / getRowHasExtraContent / getRowCanDrag / getRowDragDisabledReason)
     // 不在這裡 —— 產品多半傳行內函式,比身分 = 產品每重畫一次整張表掛著的列全部重算。rowEl 的每列依賴比每一列的答案。
   ]
-  // 診斷(閘設 window.__dtRowRenderStats 才計):記 epoch 是被哪一個依賴換掉的
+  // 診斷:記 epoch 是被哪一個依賴換掉的
   const prevEpochDepsRef = React.useRef<unknown[] | null>(null)
   {
-    const stats = typeof window !== 'undefined' ? (window as unknown as { __dtRowRenderStats?: { epochIdx?: Record<number, number>; renders?: number } }).__dtRowRenderStats : undefined
+    // 閘用的計數器,只有 scripts/gates/browser/data-table-scroll-cost.mjs 設了 window.__dtRowRenderStats 才計
+    const stats = typeof window !== 'undefined' ? (window as Window & { __dtRowRenderStats?: { epochIdx?: Record<number, number>; renders?: number } }).__dtRowRenderStats : undefined
     if (stats) stats.renders = (stats.renders ?? 0) + 1 // 這個元件函式跑了幾次(含最後沒有更新畫面的空跑,commit 數看不到;同閘 S4)
     if (stats && prevEpochDepsRef.current) epochDeps.forEach((d, i) => { if (!Object.is(d, prevEpochDepsRef.current![i])) { stats.epochIdx ??= {}; stats.epochIdx[i] = (stats.epochIdx[i] ?? 0) + 1 } })
     prevEpochDepsRef.current = epochDeps

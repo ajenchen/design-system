@@ -142,6 +142,26 @@
         "file": "packages/design-system/ds-canonical/references/failure-class-registry.json",
         "includes": "\"ref\":\"packages/design-system/src/components/Combobox/combobox.spec.md#停用而已選的那一項\",\"sha\":\"2f607f245f66\""
       }
+    },
+    {
+      "merge": "9a395e2d96d9d687354b90659f0f0e554c90ba76",
+      "path": "scripts/gates/browser/data-table-scroll-cost.mjs",
+      "missingDigest": "3535afe15d73038b",
+      "reason": "缺的五行是「捲動區墊實底會蓋掉背後的背景」的測試擺法;墊實底的做法整批退回(BL-907),沒有東西可測,改記成已知限制",
+      "replacedBy": {
+        "file": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md",
+        "includes": "表格以外的捲動區,放在「圓角 + 裁切」的外框裡時(彈出面板、對話框、卡片、有圓角的 ScrollArea),開始捲仍回主執行緒一次"
+      }
+    },
+    {
+      "merge": "805a4e9fe3ec63e5a5a9a3e080b9b7a361920d6f",
+      "path": "packages/design-system/src/components/ScrollArea/use-scroll-ground.ts",
+      "missingDigest": "24b4a9b8f77fcb3e",
+      "reason": "缺的兩行是「墊實底前先看背後有沒有別的背景」;墊實底的做法連同這個檔整批退回(BL-907),改記成已知限制",
+      "replacedBy": {
+        "file": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md",
+        "includes": "表格以外的捲動區,放在「圓角 + 裁切」的外框裡時(彈出面板、對話框、卡片、有圓角的 ScrollArea),開始捲仍回主執行緒一次"
+      }
     }
   ]
 }
