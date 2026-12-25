@@ -1625,6 +1625,8 @@ const sidebarMenuButtonVariants = cva(
     // 代價是游標由外層決定(箭頭)。要拿掉這裡的 pointer-events-none,得先在 asChild 宿主補 click guard(另案)。
     "aria-disabled:pointer-events-none aria-disabled:text-fg-disabled",
     "data-[active=true]:bg-neutral-selected data-[active=true]:text-foreground",
+    // 停用 × 目前這頁:字照停用色(item-anatomy.spec.md「Icon 色彩原則」disabled 列)。少了這行,同特異度、排在後面的上一行會蓋掉停用色,滑過才變灰
+    "disabled:data-[active=true]:text-fg-disabled aria-disabled:data-[active=true]:text-fg-disabled",
     // 2026-08-11 user 拍板(SSOT = item-anatomy「選中 × 互動疊加」):滑鼠 hover 當前項釘住不變
     //(先前無規則,靠編譯順序運氣;現寫成顯式,釘住 (0,3,0) > hover (0,2,0))。
     // 鍵盤游標停在當前項 = 框疊在選中底色上(框由上方 focus-visible:focus-ring-inset 統一畫,不分當前與否;

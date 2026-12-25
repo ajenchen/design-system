@@ -382,6 +382,8 @@ const MenuChipGroup = React.forwardRef<
     [children]
   )
 
+  // 整排停用:可見的 chip 由 Radix 群組停用;選單項在群組外、收不到,自己接(chip.spec.md「menu」段)
+  const groupDisabled = props.disabled
   const groupType = (props as { type?: 'single' | 'multiple' }).type ?? 'single'
   const groupValue = (props as { value?: string | string[] }).value
   const groupOnValueChange = (
@@ -460,7 +462,7 @@ const MenuChipGroup = React.forwardRef<
                   <DropdownMenuItem
                     key={chipValue}
                     selected={isSelected(chipValue)}
-                    disabled={chipProps.disabled}
+                    disabled={groupDisabled || chipProps.disabled}
                     onSelect={() => toggleFromMenu(chipValue)}
                   >
                     {chipProps.children}
@@ -471,7 +473,7 @@ const MenuChipGroup = React.forwardRef<
                 <DropdownMenuCheckboxItem
                   key={chipValue}
                   checked={isSelected(chipValue)}
-                  disabled={chipProps.disabled}
+                  disabled={groupDisabled || chipProps.disabled}
                   onCheckedChange={() => toggleFromMenu(chipValue)}
                 >
                   {chipProps.children}
