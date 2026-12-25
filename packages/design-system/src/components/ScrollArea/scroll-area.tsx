@@ -1,7 +1,7 @@
 import * as React from 'react'
 import * as ScrollAreaPrimitive from '@radix-ui/react-scroll-area'
 import { cn } from '@/lib/utils'
-import { useCornerNotch } from '@/design-system/lib/corner-notch'
+import { productPseudo, useCornerNotch } from '@/design-system/lib/corner-notch'
 import { useScrollGround } from './use-scroll-ground'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { ScrollAreaCorner, ScrollAreaScrollbar, ScrollAreaScrollbarsProvider, useScrollAreaScrollbars } from './scroll-area-scrollbar'
@@ -81,6 +81,8 @@ const ScrollArea = React.forwardRef<
   <ScrollAreaPrimitive.Root
     ref={rootRef}
     data-corner-frame=""
+    // 產品自己用了 ::before / ::after(墊底色、色條、淡出):不接手圓角,照舊由外框裁,只是開始捲要等(lib/corner-notch.ts `productPseudo`)
+    data-product-pseudo={/(?:^|[\s:])(?:before|after):/.test(className ?? '') ? '' : undefined}
     className={cn(
       // 自己有圓角時(`data-own-radius`)不裁(BL-907):捲動內容自己切角,開始捲才不用等主執行緒(styles/base.css「圓角外框裡的捲動內容自己切角」)
       'relative flex flex-col overflow-hidden corner-notch:data-[own-radius]:overflow-visible corner-notch:data-[own-radius]:min-h-0 corner-notch:data-[own-radius]:min-w-0',
@@ -174,7 +176,7 @@ function useRoundedRoot(viewport: HTMLElement | null) {
   React.useLayoutEffect(() => {
     const root = viewport?.parentElement
     if (!root || typeof ResizeObserver === 'undefined') return
-    const sync = () => root.toggleAttribute('data-own-radius', getComputedStyle(root).borderRadius !== '0px')
+    const sync = () => root.toggleAttribute('data-own-radius', getComputedStyle(root).borderRadius !== '0px' && !productPseudo(root))
     const size = new ResizeObserver(sync), look = new MutationObserver(sync)
     size.observe(root)
     look.observe(root, { attributeFilter: ['class', 'style'] })

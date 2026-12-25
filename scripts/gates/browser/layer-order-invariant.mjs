@@ -439,7 +439,7 @@ const Nested = ({ depth }: any) => <Menus.DropdownMenuSub open={depth > 0}><Menu
 const NestedMenu = ({ depth }: any) => <div className="p-20"><Menus.DropdownMenu open modal={false}><Menus.DropdownMenuTrigger asChild><button type="button">更多</button></Menus.DropdownMenuTrigger><Menus.DropdownMenuContent data-main="" maxHeight={240}><Menus.DropdownMenuItem>複製</Menus.DropdownMenuItem><Nested depth={depth} />{Array.from({ length: 20 }, (_, i) => <Menus.DropdownMenuItem key={i}>需求 {i + 1}</Menus.DropdownMenuItem>)}</Menus.DropdownMenuContent></Menus.DropdownMenu></div>
 const CASES: Record<string, () => React.ReactNode> = {
   // 圓角外框裡的捲動區放產品自己寫的 fixed:整頁遮罩、自己寫的浮層(類名與行內各一)
-  ...Object.fromEntries([['none', null], ['own', <><button type="button" data-row-drag-handle="" style={{ position: 'fixed', left: 0, top: 0 }} /><span data-fixed-origin-probe="" style={{ position: 'fixed' }} /><div role="status" aria-live="assertive" style={{ position: 'fixed', width: 1, height: 1 }} /></>], ['class', <div data-own="" className="fixed left-[420px] top-[40px] h-10 w-40 bg-surface">自己寫的浮層</div>], ['bang', <div data-own="" className="fixed! left-[420px] top-[40px] h-10 w-40 bg-surface">自己寫的浮層</div>], ['inline', <div data-own="" style={{ position: 'fixed', inset: 0, background: 'rgb(0 0 0 / .4)' }}>整頁遮罩</div>]].map(([way, own]: any) => ['fixed-' + way, () => (
+  ...Object.fromEntries([['none', null], ['own', <><button type="button" data-row-drag-handle="" style={{ position: 'fixed', left: 0, top: 0 }} /><span data-fixed-origin-probe="" style={{ position: 'fixed' }} /><div id="DndLiveRegion-0" role="status" aria-live="assertive" style={{ position: 'fixed', width: 1, height: 1 }} /></>], ['class', <div data-own="" className="fixed left-[420px] top-[40px] h-10 w-40 bg-surface">自己寫的浮層</div>], ['bang', <div data-own="" className="fixed! left-[420px] top-[40px] h-10 w-40 bg-surface">自己寫的浮層</div>], ['inline', <div data-own="" style={{ position: 'fixed', inset: 0, background: 'rgb(0 0 0 / .4)' }}>整頁遮罩</div>]].map(([way, own]: any) => ['fixed-' + way, () => (
     <div className="p-20" data-shadow-apart=""><ScrollArea className="h-[200px] w-[240px] rounded-lg border border-divider"><Rows />{own}</ScrollArea></div>)])),
   'cover-absolute': () => <div className="relative h-[400px] w-[500px] bg-surface"><div data-corner-frame="" data-card="" className="absolute right-[60px] top-[40px] flex h-[200px] w-[240px] flex-col overflow-hidden rounded-lg border border-divider corner-notch:overflow-visible"><ScrollArea className="min-h-0 flex-1"><Rows /></ScrollArea></div></div>,
   'menu-closed': () => <NestedMenu depth={0} />, 'menu-one': () => <NestedMenu depth={1} />, 'menu-two': () => <NestedMenu depth={2} />,
@@ -514,8 +514,8 @@ const LAYER_ROWS = [
   { id: 'G-fixed-list', group: 'layer', control: true, show: 'fixed-none', what: '「裡面有 fixed」的清單,樣式與程式每一處都一樣', run: async () => {
     const [css, code] = ['styles/base.css', 'lib/corner-notch.ts'].map((file) => fs.readFileSync(path.join(DS_SRC, file), 'utf8'))
     const list = code.match(/HOLDS_FIXED = "([^"]+)"/)?.[1]
-    const same = (text) => { const all = text.split(':has([data-radix-popper-content-wrapper]').length - 1; return !!list && all === 7 && text.split(`:has(${list})`).length - 1 === all }
-    return [same(css) && !same(css.replace(':has([data-radix-popper-content-wrapper], .fixed', ':has([data-radix-popper-content-wrapper]')), `樣式裡 ${css.split(`:has(${list})`).length - 1} 處跟程式一樣`]
+    const same = (text) => { const all = text.split('[data-radix-popper-content-wrapper], .fixed').length - 1; return !!list && all === 7 && text.split(`(${list})`).length - 1 === all }
+    return [same(css) && !same(css.replace(', .fixed', '')), `樣式裡 ${css.split(`(${list})`).length - 1} 處跟程式一樣`]
   } },
   { id: 'G-fixed-own', group: 'layer', show: 'fixed-own', what: '圓角捲動區裡只有 DS 自己的 fixed(拖曳把手、探針、讀屏播報區):照樣切角、外框不裁,開始捲不用等', run: async ({ page, d }) => {
     await d.settle()

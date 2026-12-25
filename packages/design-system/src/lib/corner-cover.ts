@@ -4,7 +4,7 @@
  * 浮層裡不用:浮層後面是頁面內容,沒有單一顏色。AI 決策卡收到產品的 class 時外面沒有定位框,看不出在浮層裡,所以浮層外框一律認 class 跳過。
  */
 
-import { OVERLAY_FRAME_CLASS, setVar } from './corner-notch'
+import { OVERLAY_FRAME_CLASS, productPseudo, setVar } from './corner-notch'
 import { flatten, groundOf, layersBehind, watchSurfaces } from './surface-behind'
 
 /** 蓋住 `box` 的四個角;後面不是單一顏色就拿掉記號,外框照舊自己裁圓角。 */
@@ -12,7 +12,7 @@ function cover(box: HTMLElement): void {
   const behind = groundOf(box.parentElement)
   box.removeAttribute('data-corner-cover') // 先拿掉再讀:有這個記號時本體的框線是透明的
   const { borderRadius, borderTopWidth: width, borderTopStyle: style, borderTopColor: color } = getComputedStyle(box)
-  if (!behind || borderRadius === '0px') return
+  if (!behind || borderRadius === '0px' || productPseudo(box)) return
   setVar(box, '--corner-line-w', width)
   // 框線疊上外框自己的底,變成不透明:半透明的框線蓋不住弧底下的內容,捲動時弧上會透出一點內容的顏色
   const own = layersBehind(box)
