@@ -62,6 +62,9 @@ const HOLD = '0 0 1 1'
 /** 環向漸層(同 AgentLogo 兩緞帶代表色;藍在左下 = 220° 起點)。 */
 const RING_GRADIENT = `conic-gradient(from 220deg, ${AGENT_BRAND.blue}, ${AGENT_BRAND.purple}, ${AGENT_BRAND.blue})`
 
+/** className 裡的 `z-*` 類名(含 `md:z-50` 這類變體、`-z-1`、`!z-50`)。AgentFabDock 把它們也掛到最外層。 */
+const zClassesOf = (className?: string) => className?.split(/\s+/).filter((c) => /(?:^|:)!?-?z-[^:\s]+$/.test(c)).join(' ')
+
 export interface AgentFabProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   /**
@@ -646,8 +649,8 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
       // 圖層自己 `pointer-events-none`,按鈕仍是 `pointer-events-auto`,命中不受影響。
       // `will-change: opacity`(2026-12-23):這一層蓋滿整塊,不自己一層的話瀏覽器會把旁邊接指標的東西併進來,每次開始捲都要等主執行緒
       // (focus-canonical.md「看不見的框圖層」)。下面放鈕的外框也自己一層,鈕才不會併回這一層。不用「自己 invisible、裡面 visible」:讀屏快照會整塊略過,入口鈕就不見了。
-      // `z-20`:有了 will-change 就自成疊放層,裡面的 z 出不去,所以把鈕原本對外的 z 掛在這裡。
-      <div className="pointer-events-none absolute inset-0 z-20 overflow-clip will-change-[opacity]">
+      // `z-20`:有了 will-change 就自成疊放層,裡面的 z 出不去,所以把鈕原本對外的 z 掛在這裡;產品寫在 className 的 `z-*` 也掛過來,才調得動(同 0.1.0-beta.167)。
+      <div className={cn('pointer-events-none absolute inset-0 z-20 overflow-clip will-change-[opacity]', zClassesOf(className))}>
         {/* 磁吸區底色:矩形直接來自區域表(邏輯與視覺同一份);淡入淡出 150ms、減動作直接落定;不攔指標。 */}
         {SNAP_ZONES.map((zone, i) => {
           const r = zone.rect(stage)
@@ -689,6 +692,27 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
           // 靜止位置全由 CSS 對舞台錨定(right / clamp),量到舞台尺寸之前就已正確;`ready` 只管要不要開過渡。
           style={posStyle}
         >
+          {/* 看得見的整塊(環、標誌、陰影):自己一層、不接指標,畫在透明的按鈕底下(BL-949)。陰影往外暈一大圈,跟接指標的東西同一層時,
+              滑鼠停在鈕旁邊開始捲要等主執行緒(elevation.spec.md「陰影自己一層」)。
+              **自己一層的是不放大的外框,放大的是裡面那個**:反過來(自己一層的放在會放大的元素裡)整顆鈕滑過會糊。
+              也不只把陰影拆出來:圓的邊貼到圖層邊,會差幾階。
+              漸層環 = 自己的 2px padding,內層只負責面色。大小跟著外框(= 按鈕),圓角在兩態間過渡 150ms;放大與陰影升級跟按鈕同一組值、同一刻。 */}
+          <span aria-hidden className="pointer-events-none absolute inset-0 -z-1 will-change-[opacity]">
+            <span
+              data-agent-fab-face=""
+              className={cn(
+                'flex h-full w-full items-center justify-center p-[2px] shadow-[var(--elevation-200)]',
+                'transition-[border-radius,box-shadow] duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)] motion-reduce:transition-none',
+                spec.radius,
+                !dragging && 'group-hover/dock:scale-[1.04] group-hover/dock:shadow-[var(--elevation-200-hover)] motion-reduce:group-hover/dock:scale-100',
+              )}
+              style={{ background: RING_GRADIENT }}
+            >
+              <span className={cn('flex h-full w-full items-center justify-center bg-surface-raised', spec.innerRadius)}>
+                <AgentLogo state={logoState} ripple={false} size={spec.logo} />
+              </span>
+            </span>
+          </span>
           {/* 招喚態光圈:與獨立 AgentFab 同一顆元件;貼邊態省略(半圓貼邊,波會被切一半)。 */}
           {logoState === 'attract' && !reduced && spec.glow && (
             <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -715,7 +739,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
                   「按鈕的視覺 = 觸發事件的範圍 = 會觸發 tooltip 的範圍」)。
                   作法:語意 `<button>` 的尺寸與圓角**都等於可視形狀**(貼邊 28 + `rounded-l-full`、
                   在家 40 + `rounded-full`);漸層環是這一層自己的 2px padding,內層 span 只負責面色,
-                  所以按鈕的 border box 邊緣就是使用者看到的邊緣。
+                  所以按鈕的 border box 邊緣就是使用者看到的邊緣。(2026-12-25 起這一塊畫在按鈕底下的同一個框,見上方「看得見的整塊」。)
                   DOM 盒 / 無障礙 target / 命中區 / Radix 錨點四者是同一個形狀。
 
                   **不外推**(2026-09-03 曾外推到 40×40,已撤回):外推會生出隱形帶,搶走底下內容的點擊,
@@ -739,11 +763,11 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
                   // (2026-09-03 曾記錄「貼邊態 dy=±12 時最左 1–3px 點不到」並歸因於圓角命中 ——
                   //  複核幾何後那是誤判:D 形在 dy=±12 的高度上,左緣本來就在 x≈6.8 而不是 x=0,
                   //  那幾個點原本就在**視覺之外**,不該算死區。)
-                  'group/fab pointer-events-auto inline-flex touch-none cursor-[inherit] items-center justify-center border-none bg-transparent p-0',
+                  'pointer-events-auto inline-flex touch-none cursor-[inherit] items-center justify-center border-none bg-transparent p-0',
                   spec.radius,
                   'transition-[width,height,transform] duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)] motion-reduce:transition-none',
                   // 懸停微放大掛在**按鈕**上:命中盒與可視形狀一起放大,兩者永遠同步
-                  // (掛在內層的話,放大後可視會比命中盒大一圈)。值與獨立 AgentFab 同一組。
+                  // (看得見的那塊畫在按鈕底下,`group-hover/dock` 同一刻放大同一個值)。值與獨立 AgentFab 同一組。
                   !dragging && 'hover:scale-[1.04] motion-reduce:hover:scale-100',
                   // 2026-09-07:拿掉 `focus-visible:outline-none` + 內層 span 的 group-ring。
                   // 舊註解說「焦點圈要畫在可視形狀上,不是那個沒有圓角的按鈕盒」——
@@ -768,27 +792,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
                 onKeyDown={onKeyDown}
                 onClickCapture={onClickCapture}
                 onClick={onClick}
-              >
-                {/* 可視形狀:漸層環 = 這一層自己的 2px padding,內層 span 只負責面色。
-                    寬高與圓角在兩態間過渡 150ms,拖曳中當場變形 = 所見即所得。
-                    看得見的整塊(環、標誌、陰影)自己一層、不接指標,指標由透明的按鈕接(BL-949):陰影往外暈一大圈,跟接指標的東西同一層時,
-                    滑鼠停在鈕旁邊開始捲要等主執行緒(elevation.spec.md「陰影自己一層」)。不把陰影單獨拆出來:圓的邊貼到圖層邊,會差幾階。 */}
-                <span
-                  aria-hidden
-                  className={cn(
-                    'pointer-events-none flex h-full w-full items-center justify-center p-[2px] shadow-[var(--elevation-200)] will-change-[opacity]',
-                    'transition-[border-radius,box-shadow] duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)] motion-reduce:transition-none',
-                    spec.radius,
-                    // 陰影升一級(微放大由按鈕負責,見上)。與獨立 AgentFab 同一組 token。
-                    !dragging && 'group-hover/fab:shadow-[var(--elevation-200-hover)]',
-                  )}
-                  style={{ background: RING_GRADIENT }}
-                >
-                  <span className={cn('flex h-full w-full items-center justify-center bg-surface-raised', spec.innerRadius)}>
-                    <AgentLogo state={logoState} ripple={false} size={spec.logo} />
-                  </span>
-                </span>
-              </button>
+              />
               </ContextMenuTrigger>
             </TooltipTrigger>
             <TooltipContent side={spec.tooltipSide}>{isDock ? text.tooltipDock : text.tooltip}</TooltipContent>

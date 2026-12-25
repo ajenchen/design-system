@@ -322,7 +322,7 @@ const judgedAt = (scale, name) => scale > 1 || name.startsWith('表格')
 // 這個樣子本身也必須 0 次,再各還原一處。
 // 入口鈕看得見的整塊自己一層之後(BL-949),單獨還原一個框就量不到了;所以三個對照組都先把它併回鈕上。
 const FAB_BUTTON = '[data-agent-fab-zone] ~ * button'
-const FAB_MERGED_CSS = `${FAB_BUTTON}>span{pointer-events:auto !important;will-change:auto !important}`
+const FAB_MERGED_CSS = ':has(> [data-agent-fab-face]){pointer-events:auto !important;will-change:auto !important}'
 const PLAIN_BUTTON_CSS = ':has(> [data-agent-fab-zone]){will-change:auto !important;visibility:hidden}:has(> [data-agent-fab-zone]) > *{will-change:auto !important;visibility:visible}'
 const PAGE_CONTROLS = [
   ['入口鈕外面的裁切框沒有自己的層(agent-panel-fab.tsx)', ':has(> [data-agent-fab-zone]),[data-agent-fab-zone] ~ *{will-change:auto !important}'],

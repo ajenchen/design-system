@@ -217,7 +217,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 陰影往外暈 32–48px,滑鼠停在旁邊的內容上常常就落在陰影底下;陰影跟接指標的本體同一層時,瀏覽器判不出要捲誰,每次開始捲都要等主執行緒。
 上一層要是定位框才會拆開:Radix 浮層本來就有;自己寫的在外面包一層標 `data-shadow-apart` 的定位框。直接套在一般元素上,陰影照舊畫在本體上。
 開合時陰影由本體自己畫,停穩後才換手(比進場晚一個動畫的長度),而且兩邊只看同一支動畫:同一刻換,慢一點的機器會有一格沒陰影或疊兩份。
-AI 入口鈕同一條(2026-12-25),做法不同:看得見的整塊(環、標誌、陰影)自己一層、不接指標,指標由透明的按鈕接(`agent-panel-fab.tsx`)。只把陰影拆出來的話,圓的邊貼到圖層邊,會差 2 個像素。
+AI 入口鈕同一條(2026-12-25),做法不同:看得見的整塊(環、標誌、陰影)自己一層、不接指標,畫在透明的按鈕底下(`agent-panel-fab.tsx`)。自己一層的是不放大的外框、放大的在裡面:反過來的話滑過會糊。
 做法與理由 → `../../styles/base.css`「浮層陰影自己一層」;數字 → `../../components/DataTable/data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」。
 
 ## 疊放順序(z-index 層級表)
@@ -235,7 +235,7 @@ AI 入口鈕同一條(2026-12-25),做法不同:看得見的整塊(環、標誌�
 
 | 序 | 範圍 | 層 | 值 | 成員(`packages/design-system/src/` 之下) | 說明 |
 |---|---|---|---|---|---|
-| 1 | 局部 | 元件內局部疊放 | `-1` `z-0` `z-1` `z-2` `z-[1]` `z-[2]` `z-[3]` `z-[4]` `z-[5]` `z-10` `z-20` `z-[var(--avatar-stack-z)]` `z-[var(--avatar-stack-z-focus)]` `z-[var(--overflow-tag-stack-z)]` `z-[var(--overflow-tag-stack-z-focus)]` `ring.zIndex` | `components/AgentPanel/agent-panel.tsx` `components/AppShell/_board-card.tsx` `components/AppShell/_board-view.tsx` `components/AppShell/app-shell.tsx` `components/Avatar/avatar.tsx` `components/Calendar/` `components/Carousel/` `components/Combobox/` `components/DataTable/data-table.tsx` `components/DataTable/data-table-interaction-layer.tsx` `components/DataTable/data-table.css` `components/DateGrid/` `components/FieldControlGroup/` `components/FileViewer/file-viewer.tsx` `components/OverflowIndicator/overflow-tag-list.tsx` `components/PeoplePicker/person-display.tsx` `components/ScrollArea/scroll-area.tsx` `components/SegmentedControl/` `components/Select/` `components/Sidebar/sidebar.tsx` `components/SplitButton/split-button.tsx` `components/Tabs/` `lib/drag-visual.ts` `patterns/horizontal-overflow/` `patterns/overlay-surface/overlay-surface.tsx` `patterns/resize-handle/` `styles/base.css` | 元件內的兄弟,只在自己那一塊裡比;各處在疊什麼、變數值由哪一列圈住 → 表下「第 1 列在疊什麼」 |
+| 1 | 局部 | 元件內局部疊放 | `-1` `-z-1` `z-0` `z-1` `z-2` `z-[1]` `z-[2]` `z-[3]` `z-[4]` `z-[5]` `z-10` `z-20` `z-[var(--avatar-stack-z)]` `z-[var(--avatar-stack-z-focus)]` `z-[var(--overflow-tag-stack-z)]` `z-[var(--overflow-tag-stack-z-focus)]` `ring.zIndex` | `components/AgentPanel/agent-panel-fab.tsx` `components/AgentPanel/agent-panel.tsx` `components/AppShell/_board-card.tsx` `components/AppShell/_board-view.tsx` `components/AppShell/app-shell.tsx` `components/Avatar/avatar.tsx` `components/Calendar/` `components/Carousel/` `components/Combobox/` `components/DataTable/data-table.tsx` `components/DataTable/data-table-interaction-layer.tsx` `components/DataTable/data-table.css` `components/DateGrid/` `components/FieldControlGroup/` `components/FileViewer/file-viewer.tsx` `components/OverflowIndicator/overflow-tag-list.tsx` `components/PeoplePicker/person-display.tsx` `components/ScrollArea/scroll-area.tsx` `components/SegmentedControl/` `components/Select/` `components/Sidebar/sidebar.tsx` `components/SplitButton/split-button.tsx` `components/Tabs/` `lib/drag-visual.ts` `patterns/horizontal-overflow/` `patterns/overlay-surface/overlay-surface.tsx` `patterns/resize-handle/` `styles/base.css` | 元件內的兄弟,只在自己那一塊裡比;各處在疊什麼、變數值由哪一列圈住 → 表下「第 1 列在疊什麼」 |
 | 2 | 局部 | 舞台常駐框架 | `z-10` `z-20` | `components/AgentPanel/agent-panel-fab.tsx` `components/DataTable/data-table.tsx` | 浮在頁面內容上、在所有浮層之下。代理入口鈕(`z-20`)與拖曳時的磁吸區(`z-10`);DataTable 列拖曳把手(`z-20`,`position: fixed`,portal 到表格旁的浮層宿主):在表格內容(第 1 列)之上、在並存遮罩之下,表格在 Dialog / Sheet / AgentPanel 浮層裡時跟著那一層(閘 `scripts/gates/browser/data-table-handle-layer-invariant.mjs`) |
 | 3 | 全域 | 並存遮罩 | `z-30` | `lib/overlay-coexistence.ts` | `CoexistenceMask` 的預設層級:並存 Dialog、並存 FileViewer。AI agent 浮層的遮罩用同一支元件、層級在第 5 列 |
 | 4 | 全域 | 並存 modal | `z-40` | `components/Dialog/dialog.tsx` `components/FileViewer/file-viewer.tsx` `components/AppShell/app-shell-coexistence.tsx` | Dialog 與 FileViewer 傳 `persistentElements` 時的本體;AppShell 的並存定位框(`useAppShell().coexistence.portalContainer`)也在這一列 —— 框帶 transform 自成疊放脈絡,傳進去的本體在這一層。並存遮罩分兩段、都是第 3 列:框裡那段在本體之下,框外的宿主由 `maskContainer` 那一層的另一段蓋(一張遮罩傳到宿主時,宿主與框之間只要有帶 transform 的容器就會疊到本體上,`../../components/Dialog/dialog.spec.md`「並存」`maskContainer`、`../../components/AppShell/app-shell.spec.md`「Dialog / Sheet / Popover 互動」) |
@@ -257,6 +257,7 @@ AI 入口鈕同一條(2026-12-25),做法不同:看得見的整塊(環、標誌�
 - 行事曆週 / 日時間格:事件方塊與「+N」方塊(`z-1`,後面的時段格不蓋住從前面畫下來的方塊)、現在時間線(`z-2`,疊在方塊上、不擋點擊;`../../components/Calendar/calendar-views.spec.md`)。
 - 看板範例:卡片的負責人頭像疊在整張卡的點擊範圍(標題鈕的 `::after`)上、黏頂的欄頭列疊在捲過去的卡片上(都是 `z-[1]`)。
 - 捲動區的焦點框圖層(ScrollArea 外層、AppShell 主欄的 `::after` = `z-20`;SurfaceBody 外層的 = `z-[1]`,它的捲動層 `isolate`;都不接指標):疊在捲動內容上面,框四邊都畫得出來。ScrollArea 與 AppShell 主內容區**不圈住**捲動內容:放在裡面的全螢幕層(`fixed`)要蓋得過右側面板與 AI 入口鈕;ScrollArea 外層也不圈住,捲軸的 z 值照舊跟外面的鄰居比(`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」捲動區列)。
+- AI 入口鈕看得見的那一塊(`components/AgentPanel/agent-panel-fab.tsx`,`-1`:畫在透明的按鈕底下、不接指標):鈕的外框自成疊放脈絡,不會沉到頁面底下。產品在 `className` 寫 `z-*` 調整入口鈕時,元件把它也掛到最外層,照樣有效。
 - 浮層陰影自己那一層(`styles/base.css` `elevation-200-apart` 的 `::before`,`-1`:畫在浮層本體底下、不接指標):只在上一層是定位框時才拆開,而那個框自成疊放脈絡(Radix 的框 `position: fixed` 加 transform、AI 決策卡的框 `z-10`),所以不會沉到頁面底下(「浮層共用樣式」)。
 
 **逐對裁示**(要保證的關係;閘逐條量):
@@ -345,6 +346,7 @@ AI 入口鈕同一條(2026-12-25),做法不同:看得見的整塊(環、標誌�
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `agent-decision-card.spec.md`
+- `agent-panel-fab.spec.md`
 - `agent-panel.spec.md`
 - `app-shell.spec.md`
 - `coachmark.spec.md`
