@@ -32,7 +32,7 @@ RadioGroup 是**互斥單選且全選項可見**的表單控件——從 2-5 個
 
 尺寸、標籤、停用、唯讀、錯誤的共用規則 → `../SelectionControl/selection-item.spec.md`「三個元件共用」;色彩表 → `../Checkbox/checkbox.spec.md`「Radio」。本檔只寫 RadioGroup 的差異。
 
-**排列方向**:`orientation` 同時決定版面與方向鍵,版面照 `../Checkbox/checkbox.spec.md`「Orientation」(與 CheckboxGroup 同一張表),不要在 `className` 另寫 `flex` / `gap-*`。
+**排列方向**:`orientation` 只決定版面,不影響方向鍵(「A11y 預設」);版面照 `../Checkbox/checkbox.spec.md`「Orientation」(與 CheckboxGroup 同一張表),不要在 `className` 另寫 `flex` / `gap-*`。
 
 ---
 
@@ -121,12 +121,12 @@ RadioGroup 是**互斥單選且全選項可見**的表單控件——從 2-5 個
 **Keyboard 行為**:
 
 - Tab — 進入 group
-- ↑/↓ 與 ←/→ — 切 option,到頭繞回(Radix roving focus,焦點移動即選取;設 `orientation` 時限對應軸向)
+- ↑/↓ 與 ←/→ — 四個方向鍵都切 option,直排橫排都一樣(同瀏覽器原生單選鈕與 W3C APG Radio Group);到頭繞回(Radix roving focus,焦點移動即選取)
 - Space — 選擇
 
 **Focus**:Radix primitive 以 roving tabindex 管理群組內焦點(整組只佔一個 Tab 停留點,方向鍵在選項間移動);**非** focus trap,Tab 仍會離開群組、跳到下一個表單欄位。焦點框 = 全域 `:focus-visible` 外描邊(往外,`ds-canonical/references/focus-canonical.md`「框怎麼畫」;radio-group.tsx 不寫任何焦點 class)。`RadioGroupItem` 不可明寫 `tabIndex={undefined}`:會蓋掉 Radix 的 roving,每個圓各佔一個停留點。
 
-**驗證**:`scripts/gates/browser/radio-group-tab-stop-invariant.mjs` 真按 Tab / Shift+Tab 量「整組只佔一個停留點、停在已選 / 第一個可用的圓」,並量橫排在同一列、間距同 Checkbox「水平排列」、直排列距 0。
+**驗證**:`scripts/gates/browser/radio-group-tab-stop-invariant.mjs` 真按 Tab / Shift+Tab 量「整組只佔一個停留點、停在已選 / 第一個可用的圓」,真按四個方向鍵量「直排橫排都換選項」,並量橫排在同一列、間距同 Checkbox「水平排列」、直排列距 0。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

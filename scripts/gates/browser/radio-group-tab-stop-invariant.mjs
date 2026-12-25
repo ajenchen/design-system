@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#A11y 預設 「整組只佔一個 Tab 停留點,方向鍵在選項間移動」
+ * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#A11y 預設 「四個方向鍵都切 option,直排橫排都一樣」
  * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#Orientation 「`horizontal` | `flex flex-wrap gap-4` | 短 label 並排(Email / Push / SMS)」
  * @gate-contract
  *   保證: 每一個可操作的 RadioGroup(role="radiogroup",至少一個圓沒停用)整組只佔一個 Tab 停留點 ——
@@ -23,6 +24,11 @@
  *        實量值並 exit 1;`--selftest` 另以頁面層樣式注入三種病(橫排變直排 / 橫排間距改 8 / 直排加 8 列距)各自必須被指名紅。
  *        Checkbox 參考組量不到、或量到的橫排群組 / 直排選項對少於下限 = 儀器失效(exit 2),不當通過。
  *        AgentPanel 決策卡的單選題是卡片式選項(卡片間距屬該元件),直排列距只量 RadioGroup 自己的 story。
+ *
+ *   保證(方向鍵,2026-12-25 加): RadioGroup 自己的 story 裡至少兩個圓可用的群組,不論 orientation,↓ → 各到下一個可用的圓、↑ ← 各到上一個
+ *        (到頭繞回),而且焦點到的那一個就被選起來;唯讀的群組焦點照走、選取不變。
+ *   紅: 任一鍵沒換、換錯一個、焦點到了卻沒選、或唯讀的被改掉 → 指名 story、第幾組、哪一鍵並 exit 1;`--selftest` 另以頁面層把橫排的 ↑ ↓ 吃掉
+ *        (@radix-ui/react-radio-group 1.5.5 前的行為)必須被指名紅。
  *
  * ── 為什麼有這支 ──
  *
@@ -127,6 +133,11 @@ const FAULTS = {
     what: '④ 橫排群組被排成直排(2026-11-26 前的實況:根節點寫死 grid,orientation 只改方向鍵)',
     script: STYLE('[role="radiogroup"][aria-orientation="horizontal"] { display: grid !important }'),
   },
+  horizontalOneAxis: {
+    expect: ['arrow-keys'],
+    what: '⑦ 橫排只認 ← →,按 ↑ ↓ 不動(@radix-ui/react-radio-group 1.5.5 前的行為)',
+    script: `window.addEventListener('keydown', (e) => { if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target instanceof Element && e.target.closest('[role="radiogroup"][aria-orientation="horizontal"]')) { e.preventDefault(); e.stopImmediatePropagation() } }, true)`,
+  },
   horizontalGap: {
     layoutOnly: true,
     expect: ['horizontal-gap'],
@@ -212,9 +223,10 @@ const listGroups = () => page.evaluate((sel) => {
     const enabled = radios.map((r, i) => (!r.disabled && r.getAttribute('aria-disabled') !== 'true' ? i : -1)).filter((i) => i >= 0)
     const checked = radios.findIndex((r) => r.getAttribute('aria-checked') === 'true' && !r.disabled)
     const visible = g.checkVisibility() && g.getBoundingClientRect().width > 0
+    const readOnly = radios.some((r) => r.getAttribute('aria-readonly') === 'true') || g.getAttribute('aria-readonly') === 'true'
     const name = g.getAttribute('aria-label') || (g.getAttribute('aria-labelledby') && document.getElementById(g.getAttribute('aria-labelledby').split(' ')[0])?.textContent?.trim()) || ''
     const otherFocusables = [...g.querySelectorAll('input, textarea, select, button, a[href], [tabindex]')].filter((el) => el.getAttribute('role') !== 'radio' && !el.disabled).length
-    return { gi, radios: radios.length, enabled, checked, visible, otherFocusables, name: name.slice(0, 30) }
+    return { gi, radios: radios.length, enabled, checked, visible, readOnly, otherFocusables, name: name.slice(0, 30) }
   })
 }, RADIO_GROUP)
 
@@ -266,6 +278,29 @@ async function walk(gi, key, cap) {
   return { stops, exitedTo: last?.el ?? null, stuck: true }
 }
 
+/** 四個方向鍵各按一次:從目前該停的圓出發,回傳每一鍵之後焦點在哪、那一個有沒有被選起來。每一鍵都從同一個起點量(按完用反向鍵不可靠,直接把焦點與選取放回起點) */
+async function arrowResults(id, g, tag) {
+  const results = []
+  for (const [key, step] of [['ArrowDown', 1], ['ArrowRight', 1], ['ArrowUp', -1], ['ArrowLeft', -1]]) {
+    const from = await page.evaluate(({ gi, sel }) => {
+      const group = document.querySelectorAll(`#storybook-root ${sel}`)[gi]
+      const radios = [...group.querySelectorAll('[role="radio"]')].filter((r) => r.closest('[role="radiogroup"]') === group)
+      const at = radios.findIndex((r) => r.getAttribute('aria-checked') === 'true' && !r.disabled)
+      const start = at >= 0 ? at : radios.findIndex((r) => !r.disabled)
+      radios[start].focus()
+      return start
+    }, { gi: g.gi, sel: RADIO_GROUP })
+    const want = g.enabled[(g.enabled.indexOf(from) + step + g.enabled.length) % g.enabled.length]
+    // 按住一下再放:Radix 靠「方向鍵還按著」分辨是不是方向鍵帶來的焦點,放太快就只移焦點不選
+    await page.keyboard.press(key, { delay: 40 })
+    await flush()
+    const got = await where(g.gi)
+    const checked = (await listGroups()).find((x) => x.gi === g.gi)?.checked
+    results.push({ id: 'arrow-keys', story: id, pass: got.radio === want && checked === (g.readOnly ? g.checked : want), label: `${tag} 按 ${key} 到第 ${want + 1} 個圓${g.readOnly ? ',唯讀的選取不變' : '並選起來'}`, detail: `從第 ${from + 1} 個圓出發,焦點在${got.radio >= 0 ? `第 ${got.radio + 1} 個圓` : got.el}、選中第 ${(checked ?? -1) + 1} 個` })
+  }
+  return results
+}
+
 async function runStory(id, fault) {
   const f = fault ? FAULTS[fault] : null
   const beforeSettle = f ? async (p) => { await p.addScriptTag({ content: f.script }) } : null
@@ -295,6 +330,8 @@ async function runStory(id, fault) {
         results.push({ id: 'forward-target', story: id, pass: w.stops[0] === expectTarget, label: `${tag} Tab 進群組停在${g.checked >= 0 ? '已選的圓' : '第一個可用的圓'}(第 ${expectTarget + 1} 個)`, detail: seq })
       }
     }
+    // 方向鍵最後量:會改選取
+    if (OWN.includes(id) && g.enabled.length >= 2) results.push(...await arrowResults(id, g, tag))
   }
   return results
 }
@@ -376,4 +413,4 @@ if (failed.length) {
   console.error(`\n✗ RadioGroup Tab 停留點 / 排列方向:${failed.length} / ${results.length} 格失敗(${new Set(failed.map((r) => r.story)).size} / ${STORIES.length} 則 story)`)
   process.exit(1)
 }
-console.log(`✓ RadioGroup Tab 停留點與排列方向全過:${STORIES.length} 則 story、${results.length} 格(每組 Tab / Shift+Tab 各停一次,停在已選 / 第一個可用的圓;橫排同一列、間距 = Checkbox 橫排 ${checkboxGap}px;直排列距 0)`)
+console.log(`✓ RadioGroup Tab 停留點與排列方向全過:${STORIES.length} 則 story、${results.length} 格(每組 Tab / Shift+Tab 各停一次,停在已選 / 第一個可用的圓;四個方向鍵都換選項;橫排同一列、間距 = Checkbox 橫排 ${checkboxGap}px;直排列距 0)`)

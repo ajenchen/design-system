@@ -210,7 +210,7 @@ const RadioGroup = React.forwardRef<
       <RadioGroupDisabledContext.Provider value={resolvedMode === 'disabled'}>
         <RadioGroupPrimitive.Root
           // 版面跟 orientation 走,字串與 CheckboxGroup 同一支(selectionGroupLayoutClass;checkbox.spec.md「Orientation」,Radio 共用):
-          // 直排 grid 零外部間距、橫排 flex flex-wrap gap-4。orientation 本身照常經下方 {...props} 交給 Radix(方向鍵 + aria-orientation)。
+          // 直排 grid 零外部間距、橫排 flex flex-wrap gap-4。orientation 本身照常經下方 {...props} 交給 Radix(只設 aria-orientation;方向鍵四個都認,不看它)。
           // 2026-11-26 前這裡寫死 grid → orientation="horizontal" 版面照樣直排(閘 scripts/gates/browser/radio-group-tab-stop-invariant.mjs 量橫排與間距)。
           className={cn(selectionGroupLayoutClass(props.orientation), className)}
           value={resolvedValue}
