@@ -27,7 +27,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:f8723606ff61ca533e956b07d26ca69ce36f71be15bd0f16882e6060e4c7a320` |
 | canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:6f7674e5fd94f2cccbe12c3054a9c90cf423654c88aa332e5f81c2a2355c2560` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:3c69d90354e43e8c59b5a9af3468e6c395c25893947cabe357b4f5b9b0f8d6a8` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:49fb06177db7977dbdf3dfa91898e5eb673de0649f39ac959feeea5600516d95` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:5e9ca422d79c61a25fb5816f3611fa5d0af96c74f48ab864243c1d694e684e3d` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:63762250da017fafdaef69a760ca3b1c5b503a8cdc3aa27f46a7056306df6212` |
 | canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:f9bd50fe8391ebf6ab7d59815ac4c76d5bef5ef730b781a0c2cf5b56a173dca3` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
@@ -174,11 +174,11 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | gate-meta-test-inventory-tests | `scripts/tests/test-gate-meta-test-exclusion-inventory.mjs` | `sha256:cf56f04e68ea59ecfc0fb5180388916fce6d3994b910b5e6c90113f938606982` |
 | gate-meta-test-isolation-tests | `scripts/tests/test-run-gate-meta-tests-isolation.mjs` | `sha256:9762a5de02c2d4b885578a58f6959f69b224a787a3e2dfad223da74a1e67e376` |
 | gate-meta-test-runner | `scripts/tools/run-gate-meta-tests.mjs` | `sha256:f9ab2343a9df37435f4e49a42a97716ba5cfd916ad387ad5db041fe6e0bcadce` |
-| github-repository-governance | `.github/` | `sha256:ab1d881e1f7cfd8770074dbfce790d8317d0724386eb26f3c47ac2cd490ca496` |
+| github-repository-governance | `.github/` | `sha256:90e8efdd27f00aed69cf497325469c5d91980f5e2d4670d213e93d6bbb5035c5` |
 | governance-audit-coverage-metadata | `generated/governance/audit-coverage-matrix.json` | `sha256:6c9e2b903f486f48dcb894737505dd3f3d397828132f49cac62494b1018bb06b` |
 | governance-authority-setup-cli | `scripts/gates/static/setup-authority-governance.mjs` | `sha256:ea7c36f16ea3415690d851bfd275518db0656d6fc367cc77ffcf8b7f347512b4` |
 | governance-authority-setup-tests | `infra/governance/test/authority-setup.test.mjs` | `sha256:e9a7a2abe1a33cf910f74861897d85358a81c3a88af0eb9bbea97e33c60e1be8` |
-| governance-baseline-authority | `infra/governance/baseline/` | `sha256:d96d347968a6f4acc1b644c2c8c70c9980d8623d1f861c82849f383567c3003b` |
+| governance-baseline-authority | `infra/governance/baseline/` | `sha256:87742d8091a86e81ddaaa3c1af800d39746379dab09aa4f91e6d569837a8c57e` |
 | governance-build-graph-definition | `scripts/data/governance-build-graph.json` | `sha256:898036eac9c4d8feaa74320c074914ff446df269a90717a7f4a83b2a1cccde61` |
 | governance-build-graph-runner | `scripts/gates/static/governance-build-graph.mjs` | `sha256:7e261546dd878cb6f2ccadc2fa59bdd720fdecb432c8c4462391e03b04c417da` |
 | governance-build-graph-schema | `scripts/schemas/governance-build-graph.schema.json` | `sha256:76a37adaa8d2076bab67447c36b412c5480d652269732b37659f473b3c05a239` |
