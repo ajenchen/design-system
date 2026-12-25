@@ -1070,7 +1070,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
     focusReturn.onCloseAutoFocus(event)
   }
   // 還焦點的時機 = 關閉的那一刻,不等收起動畫(keyboard-model-canonical.md「關了之後焦點去哪」;待辦總帳 R1b-FN1b),跟 DialogContent /
-  // SheetContent 接同一支(lib/overlay-focus-return.ts useExitStartFocusReturn `modal: true`):等動畫播完才還,
+  // SheetContent 接同一支(lib/overlay-focus-return.ts useExitStartFocusReturn `modal: true`):等動畫播完才還的話,
   // 這段期間按的 Tab 會被吃掉;同一支也撤掉這次開啟加上的 aria-hidden、淡出中的內容 inert。
   // 只接 Radix modal:並存(persistentElements → Root 走 modal={false})的宿主 inert 綁在內容卸載(lib/overlay-coexistence.ts),
   // 提早還會還進 inert 的區域 → 照舊卸載時還(同 DialogContent)。radixDefault 同 DialogContent;FileViewer 由受控 open 開、沒有 Radix 觸發點,
