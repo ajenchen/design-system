@@ -24,6 +24,7 @@ import {
   formatHandinLines, formatHookDebtLines, handinsAwaitingReview, HOOK_REPLAY_BASELINE_FILE, hookDebtCounts, readHandinFolders,
   contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir,
 } from '../../lib/defense-health.mjs'
+import { recordCompletedAudit } from '../../tools/verify-deep-audit-coverage.mjs'
 import {
   alignmentRowLines, mergePointCounts, formatMergePointCounts, promiseReadings, PROMISE_NOTICE_MINUTES, currentSessionFile, formatHookLoadLines, formatVersionProgressLines, readReleaseCadence, hookLoadOf, hookLoadState, startLoadsHooks, versionProgress,
   ciJobCost, ciRedUnread, claudeProjectTranscriptDir, describeUnreadJobLists, formatCiCostLines, formatCiRedUnreadLines, formatHookLatencyLines, governanceCostFindings, governanceTimeText,
@@ -527,25 +528,24 @@ test('到期的 T5 技能:2 個修正 commit 沒掃 → /scan-similar-bugs 到�
   assert.equal(audit(null), 'unmeasured')
 })
 
-test('/design-system-audit 的「上次跑」讀寫入端真正寫的那個資料夾(governance-runtime-evidence 解析的 evidence/deep-audit)', () => {
+test('/design-system-audit 的「上次跑」只認驗證器判過「齊」的那一筆,不看證據資料夾裡檔案的時間(BL-1048)', async () => {
   const repo = mkdtempSync(join(tmpdir(), 'defense-health-deep-audit-'))
   assert.ok(repo && repo.length > 5, 'mkdtemp 沒拿到目錄')
   try {
     assert.equal(spawnSync('git', ['init', '-q'], { cwd: repo }).status, 0)
     const gitDirectory = spawnSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: repo, encoding: 'utf8' }).stdout.trim()
     assert.equal(newestDeepAuditEvidence(gitDirectory), null, '還沒有證據 = null(量不到)')
-    // 寫入端的路徑由它自己算(deep-audit-evidence-contract 經 governance-runtime-evidence),不是本測試手寫
+    // 開了頭沒做完:資料夾裡有剛寫的檔(路徑由寫入端自己算,不是本測試手寫)→ 不算稽核過
     ensureRuntimeEvidenceDirectory({ repoRoot: repo, relativePath: 'deep-audit/runs/r1' })
-    const manifest = resolveRuntimeEvidencePath({ repoRoot: repo, relativePath: 'deep-audit/runs/r1/run-manifest.json' })
-    writeFileSync(manifest, '{}')
+    writeFileSync(resolveRuntimeEvidencePath({ repoRoot: repo, relativePath: 'deep-audit/runs/r1/run-manifest.json' }), '{}')
+    assert.equal(newestDeepAuditEvidence(gitDirectory), null, '不完整的紀錄不算數')
+    // 驗證器:不齊不記、看的是別處的證據不記;齊了才記,時間 = 驗齊那一刻
+    assert.equal(await recordCompletedAudit({ coverageStatus: 'incomplete' }, { repoRoot: repo }), null)
+    assert.equal(await recordCompletedAudit({ coverageStatus: 'complete' }, { repoRoot: repo, explicitRoot: '/elsewhere' }), null)
+    assert.equal(newestDeepAuditEvidence(gitDirectory), null)
+    await recordCompletedAudit({ coverageStatus: 'complete' }, { repoRoot: repo })
     const at = newestDeepAuditEvidence(gitDirectory)
-    assert.ok(at instanceof Date && Date.now() - at.getTime() < 60000, `寫入端放的證據要讀得到(實得 ${at})`)
-    // 反面:只放在舊的錯路徑(少一層 evidence/)→ 讀不到
-    const other = mkdtempSync(join(tmpdir(), 'defense-health-deep-audit-wrong-'))
-    mkdirSync(join(other, 'governance-runtime', 'deep-audit', 'runs', 'r1'), { recursive: true })
-    writeFileSync(join(other, 'governance-runtime', 'deep-audit', 'runs', 'r1', 'run-manifest.json'), '{}')
-    assert.equal(newestDeepAuditEvidence(other), null)
-    rmSync(other, { recursive: true, force: true })
+    assert.ok(at instanceof Date && Math.abs(Date.now() - at.getTime()) < 60000, `驗齊的那一筆要讀得到(實得 ${at})`)
   } finally {
     rmSync(repo, { recursive: true, force: true })
   }

@@ -2450,24 +2450,17 @@ export function pushedMergePointGap({ ledger, git, version = null, tip = 'HEAD',
   return { ok: false, instrument: merges === null || !Array.isArray(ledger?.merges), pushed, merges, reason: verdict.reason, reading: verdict.reading }
 }
 
+/** 「這一輪深度稽核的證據齊了」的紀錄名(skill-runs/ 底下;寫入端 = scripts/tools/verify-deep-audit-coverage.mjs,只在 coverageStatus = complete 時寫) */
+export const DEEP_AUDIT_COMPLETE_RECORD = 'deep-audit-complete'
+
 /**
- * 本機 deep audit 證據的最新時間(寫入端 = deep-audit-evidence-contract 經 governance-runtime-evidence 寫在
- * `<git rev-parse --absolute-git-dir>/governance-runtime/evidence/deep-audit` 底下)。沒有 = null。
+ * 最近一次**證據齊全**的 deep audit 是什麼時候;沒有 = null(量不到)。
+ * 讀驗證器判過「齊」才寫的那一筆,不看證據資料夾裡檔案的時間:開了頭沒做完、只放一份不完整的紀錄,檔案時間一樣是新的(BL-1048)。
  * gitDirectory 必須是寫入端用的同一個(--absolute-git-dir,不是 --git-common-dir:linked worktree 兩者不同)。
  */
 export function newestDeepAuditEvidence(gitDirectory) {
-  const root = join(gitDirectory, 'governance-runtime', 'evidence', 'deep-audit')
-  if (!existsSync(root)) return null
-  let newest = 0
-  const walk = (dir, depth) => {
-    for (const name of readdirSync(dir)) {
-      const path = join(dir, name)
-      const stat = statSync(path)
-      if (stat.isDirectory()) { if (depth < 3) walk(path, depth + 1) } else newest = Math.max(newest, stat.mtimeMs)
-    }
-  }
-  walk(root, 0)
-  return newest ? new Date(newest) : null
+  const record = lastSkillRun(gitDirectory, DEEP_AUDIT_COMPLETE_RECORD)
+  return record.state === 'read' ? record.at : null
 }
 
 /**
@@ -3744,7 +3737,7 @@ export function readBacklogItems(root) {
 }
 
 /**
- * 寫技能的執行紀錄(技能跑完那一步呼叫;目前只有 /governance-health 的 Phase 5)。路徑經 governance-runtime-evidence 的
+ * 寫技能的執行紀錄(技能跑完那一步呼叫:/governance-health 的 Phase 5、深度稽核證據驗齊的那一次)。路徑經 governance-runtime-evidence 的
  * 安全解析(只准寫在真實 Git 目錄的 governance-runtime/evidence 底下,拒絕 symlink / hard link)。回傳寫入的檔案路徑。
  */
 export async function recordSkillRun({ repoRoot, skill, now = new Date() }) {
