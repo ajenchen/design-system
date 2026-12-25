@@ -19,7 +19,7 @@ export function columnDropSide(order: readonly string[], sourceId: string, targe
  * 放開會換到哪一欄旁邊;不會換 = null。
  * - `pointerX` = 指標停在 `overId` 那一欄的欄頭上時的位置:過了那一欄的一半 → 換到它旁邊;還沒過 → 換到前一個已經整欄拖過的那一欄旁邊
  *   (那一欄就是自己 = 還沒拖過任何一欄的一半 → 不換)。
- * - `pointerX` = null(鍵盤沒有指標;指標不在任何一個可放的欄頭上):`overId` 是拖影碰到的那一欄,拖影的中心過了它的一半才換。
+ * - `pointerX` = null:鍵盤沒有指標,`overId` 是中心離拖影中心最近的那一欄;指標不在任何一個可放的欄頭上時,`overId` 是拖影碰到的那一欄。都是拖影的中心過了它的一半才換。
  */
 export function resolveColumnDropTarget({ order, sourceId, overId, overRect, pointerX, ghostRect }: {
   /** 可以換位的欄,照畫面上由左到右的順序(左凍結 → 中間 → 右凍結);照欄序給的話,前一欄可能是別區的凍結欄 */

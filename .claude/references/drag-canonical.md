@@ -115,7 +115,7 @@ TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,�
 | 目標 | 用什麼 |
 |---|---|
 | 緊密的小清單,永遠要選最近的一項(每一項都畫在頁面上;放在會捲動的面板裡也是這一列) | `closestCenter` |
-| 目標之間有空隙、或會跨範圍(表格的欄頭也是這一種) | 先用 `pointerWithin`;指標底下沒有目標時改看拖影碰到誰(`rectIntersection`,下面的範例)。鍵盤沒有指標座標,也走這一步 |
+| 目標之間有空隙、或會跨範圍(表格的欄頭也是這一種) | 先用 `pointerWithin`;指標底下沒有目標時改看拖影碰到誰(`rectIntersection`,下面的範例)。鍵盤沒有指標座標,也走這一步;表格的欄例外,看中心(「欄的落點」) |
 | 虛擬捲動的列、樹(看不見的列不能被選中) | 看畫面找落點(invariant 5);指標不在任何一列上 → 沒有落點;沒有指標座標才用 `rectIntersection`。例:`data-table.tsx` `rowDropCollisionDetection`。TreeView 多一步:指標在樹的空白處或外緣時改看拖影(上面矩陣),放哪裡照指標算(在那一列上方 = 之前,下方 = 之後;比資料夾更靠右 = 放進去,比一般項目更靠左 = 放到上一層)。只有 TreeView 這樣做;新元件照自己的業務語意決定 |
 
 ```ts
@@ -135,14 +135,15 @@ const collisionDetection = (args) => {
 | 某一欄的欄頭上,過了那一欄的一半 | 換到那一欄的另一邊(往右拖 = 它之後,往左拖 = 它之前) |
 | 某一欄的欄頭上,還沒過一半 | 換到前一個已經整欄拖過的那一欄的另一邊;一欄都還沒拖過 = 不換 |
 | 自己的欄頭上 | 不換 |
-| 不在任何一個可放的欄頭上(離開欄頭列、停在鎖定的欄或別區的欄上);鍵盤沒有指標也走這一列 | 看拖影碰到哪一欄,拖影的中心過了那一欄的一半才換 |
+| 不在任何一個可放的欄頭上(離開欄頭列、停在鎖定的欄或別區的欄上) | 看拖影碰到哪一欄,拖影的中心過了那一欄的一半才換 |
+| 鍵盤(沒有指標) | 按一下 = 拖影的中心對到下一欄的中心 → 換到中心離拖影中心最近的那一欄;不看拖影蓋到誰:搬很寬的欄時會一次蓋住好幾欄,選到旁邊最寬的那一欄(閘 `drag-runtime-contract.mjs` `key-wide-one` / `key-wide-two`) |
 
 - **線畫在哪裡,放開就換到哪裡;沒有線,放開就不換。** 落點判定把答案當成 dnd-kit 的 `over`,落點線、讀屏播報、放開寫回都讀它,元件不在畫線或放開時另外再判一次。
 - 欄只在自己那一區(左凍結 / 中間 / 右凍結)裡換位:凍結區的順序由釘選清單決定,換到別區畫面不會動,所以別區的欄不是落點,鍵盤也不會停上去。
 - 比指標、不比拖影的中心:拖影的左上角貼著指標(invariant 1),中心永遠在指標右邊半欄 —— 比中心的話,往左拖要多拖半欄才換,往右拖一碰到就換。
 - 閘:`scripts/gates/browser/drag-runtime-contract.mjs` C5b。
 
-`closestCenter` 不可用於需要 gap/cross-scope cancel 的 DataTable canvas drag。閘:`scripts/gates/browser/data-table-invariants.mjs` G1–G7。
+`closestCenter` 不可用於需要 gap/cross-scope cancel 的 DataTable canvas drag(用滑鼠拖的);鍵盤搬欄每一下都對準一欄的中心、沒有空隙,用它。閘:`scripts/gates/browser/data-table-invariants.mjs` G1–G7。
 
 ## Future-reserved（保留，不是現行承諾）
 

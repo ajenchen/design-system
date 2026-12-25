@@ -416,6 +416,7 @@ DatePicker 套 `React.forwardRef` + `displayName`;`DatePickerProps` extends `Omi
 - Trigger 鍵盤:`Space` / `Enter` / `↓` 開啟(可不可以打字都一樣),`Esc` 關閉並回焦。單日的 `<div role="combobox">` 由元件**自建 `onKeyDown`** 補開啟;Range 是原生 `<button>`
 - **關閉後焦點回哪**:鍵盤收起、或在日曆裡挑了日期 → 不可打字回觸發欄位、可打字回輸入框(指標挑的不畫鍵盤框)、Range 回作用端那顆鈕;點外面收起不搶焦點。可打字與 Range 經 `../../lib/overlay-focus-return.ts` `returnFocusToOpener`(可打字這條【AI 推導,同 Range 的既有做法】);閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-date-return
 - Range 雙 trigger:`activeEnd` state 指向當前編輯端,`aria-expanded` 對應只當該 trigger active 時 true
+- **Range 的欄位名稱、說明、錯誤**:外框是帶欄位名稱的 `role="group"`(出錯時帶 `aria-invalid`;沒有名字就不掛),它不收焦點;說明與錯誤訊息由兩顆端點鈕的 `aria-describedby` 接,走到哪一顆都念得到(同 React Aria 的 [`useDateRangePicker`](https://unpkg.com/react-aria@3.54.0/dist/private/datepicker/useDateRangePicker.mjs):外框 `role="group"`、兩端各接 `aria-describedby`)。按鈕不准用 `aria-errormessage` / `aria-required`(WAI-ARIA 1.2),必填靠標籤的 `*`(`../Field/field.spec.md`「驗證與 aria 屬性」)。閘 `scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)
 - **Range 端點鈕的讀屏名稱要含已選的值**:有值 = 端點名 + 鈕上看得到的那串值(`labels.rangeEndpointValue(端點名, 值)`,預設「{端點名},{值}」,例「開始日期,2026/07/08」;I18nProvider `date-picker.rangeEndpointValue` 可換),沒值 = 端點名。理由:`aria-label` 蓋過鈕的內容([accname 1.2](https://www.w3.org/TR/accname-1.2/) 步驟 2D 先於 2F),只給端點名就念不到日期;同 [WAI-ARIA APG 日期選擇對話框](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/),選了日期就把日期寫進按鈕名稱
   - 端點名 = 消費端的 `placeholder`,沒傳 = `labels.rangeStartPlaceholder` / `rangeEndPlaceholder`(帶時間 `rangeStartDateTimePlaceholder` / `rangeEndDateTimePlaceholder`),預設「開始日期 / 結束日期」、帶時間同字,英文字表 `EN_US_LABELS` 是 Start date / End date【AI 推導;同 [Ant zh_TW](https://github.com/ant-design/ant-design/blob/6.7.2/components/date-picker/locale/zh_TW.ts#L14)、[MUI X zhTW](https://github.com/mui/mui-x/blob/v9.18.1/packages/x-date-pickers/src/locales/zhTW.ts#L26-L28)】
   - 閘 `scripts/tools/date-segment-format-invariant.mjs` EP-VALUE / EP-EMPTY / EP-I18N
@@ -428,7 +429,7 @@ DatePicker 套 `React.forwardRef` + `displayName`;`DatePickerProps` extends `Omi
 
 - `required` + `value=null` → submit 時 trigger error,`aria-invalid="true"` + error border
 - Range:起日晚於迄日 = invalid。面板端先把順序不合的日子設成不可選(見「不可選日期」),但只擋日期:同一天時間先後(15:00 → 10:00)面板不擋,由表單送出驗證報錯。另一端不跟著移;行事曆事件詳情改開始整筆移是事件專屬的例外,理由與範圍見 `../Calendar/calendar.spec.md`「事件詳情浮層」內文欄位「開始」列(DT-START-SHIFT(定))
-- Typed input(`typeable=true`):`parseDateInput` 失敗 → `aria-invalid` + error border(欄位自己掛;說明文字由外層 Field 給),blur 觸發;解析成功但落在 `disabledDate` 回 `true` 的日子,同樣處理(見「不可選日期」)
+- Typed input(`typeable=true`):`parseDateInput` 失敗 → `aria-invalid` + error border(欄位自己掛;說明文字由外層 Field 給,Field 沒標錯時不寫 `aria-errormessage`,免得指到沒有的那一行),blur 觸發;解析成功但落在 `disabledDate` 回 `true` 的日子,同樣處理(見「不可選日期」)
 - Validation timing:typed input → blur + submit;picker pick → onChange 即時(已選有效日期不需延遲)
 
 ## 邊界案例

@@ -365,8 +365,8 @@ try {
     + '})()</script>'
   // I61 只縮短第一行夾具的骨架帶，分頁與限高範例不受影響。共用這次反例執行。
   const shortLoading = '<style>[data-first-line-fixture] [data-row-shell-band="loading"]{height:90%!important}</style>'
-  // I62:第一行夾具的每一則格子錯誤都掛回 alert = 修前「一次出現幾格就打斷幾次」。
-  const everyErrorAlerts = '<script>if(/first-line-matrix/.test(decodeURIComponent(location.search)))new MutationObserver(function(){document.querySelectorAll("[id^=\\"cell-err-\\"]:not([role])").forEach(function(e){e.setAttribute("role","alert")});var w=document.querySelector("[data-cell-error-live-region]");w=w&&w.closest(".sr-only");if(w&&!document.querySelector("[data-extra-hidden]")){var x=document.createElement("div");x.className="sr-only";x.setAttribute("data-extra-hidden","");w.before(x)}}).observe(document.documentElement,{childList:true,subtree:true})</script>'
+  // I62:第一行夾具的每一則格子錯誤都掛回 alert = 修前「一次出現幾格就打斷幾次」「捲回來又唸一次」。
+  const everyErrorAlerts = '<script>if(/first-line-matrix/.test(decodeURIComponent(location.search)))new MutationObserver(function(){document.querySelectorAll("[data-dt-cell-error]:not([role=\\"alert\\"])").forEach(function(e){e.setAttribute("role","alert")});var w=document.querySelector("[data-cell-error-live-region]");w=w&&w.closest(".sr-only");if(w&&!document.querySelector("[data-extra-hidden]")){var x=document.createElement("div");x.className="sr-only";x.setAttribute("data-extra-hidden","");w.before(x)}}).observe(document.documentElement,{childList:true,subtree:true})</script>'
   // I62:格子錯誤染回 --error(表單的錯誤訊息是 --error-text)。
   const oldErrorTint = '<style>[data-first-line-fixture] [data-dt-cell-error]{color:var(--error)!important}</style>'
   writeFileSync(iframeHtml, readFileSync(iframeHtml, 'utf8').replace('<head>', '<head>' + INJECT_28 + shortLoading + everyErrorAlerts + oldErrorTint))
@@ -376,8 +376,8 @@ try {
   else if (/INSTRUMENT-FAIL/.test(text)) { console.error('✗ 注入違規後的紅是儀器失效(沒量到),不是偵測到違規 —— 不能算被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I6 \|/.test(text)) { console.error('✗ 注入違規後有紅,但不是 I6 抓到的 —— 不能證明 I6 會紅\n' + text.slice(-1500)); ok = false }
   else if (!text.includes('✗ I61 | 無分頁且無高度上限的骨架應有 10 列，實測 9 列')) { console.error('✗ 縮短骨架後 I61 沒有量到 9 列'); ok = false }
-  else if (!/✗ I62 \| 一次出現好幾格/.test(text) || !/✗ I62 \| 之後一次又多兩格/.test(text)) { console.error('✗ 每一格錯誤都掛 alert 後 I62「一次出現好幾格」「之後一次又多兩格」沒有都紅\n' + text.slice(-1500)); ok = false }
-  else if (!/✗ I62 \| 排序與格子錯誤兩個播報區都在/.test(text)) { console.error('✗ 表格前面多塞一個隱藏節點後 I62「只多一個不佔位的節點」沒有紅\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I62 \| 一次出現好幾格/.test(text) || !/✗ I62 \| 之後一次又多兩格/.test(text) || !/✗ I62 \| 出錯的列還沒畫出來/.test(text)) { console.error('✗ 每一格錯誤都掛 alert 後 I62「一次出現好幾格」「之後一次又多兩格」「出錯的列還沒畫出來」沒有都紅\n' + text.slice(-1500)); ok = false }
+  else if (!/✗ I62 \| 排序與格子錯誤三個播報區都在/.test(text)) { console.error('✗ 表格前面多塞一個隱藏節點後 I62「只多一個不佔位的節點」沒有紅\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I62 \| 錯誤訊息的顏色跟表單欄位的同一個/.test(text)) { console.error('✗ 格子錯誤染回 --error 後 I62「錯誤訊息的顏色」沒有紅\n' + text.slice(-1500)); ok = false }
   else if (!/✓ I62 \| 只有一格出錯/.test(text)) { console.error('✗ 只動好幾格的注入卻讓 I62「只有一格出錯」也紅'); ok = false }
   else if (!/✗ I34 \| 勾選格空白處/.test(text)) { console.error('✗ 勾選格容器不接指標後 I34「空白處點下去」那條沒有紅 —— 不能證明 I34 會紅\n' + text.slice(-1500)); ok = false }

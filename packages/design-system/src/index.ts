@@ -861,6 +861,7 @@ export type {
 //   - components/Toast:ToastSurfaceProps
 //   - components/Tooltip:hideFromRadixOpen
 //   - components/Tooltip:markFocusAsHover
+//   - components/Tooltip:markFocusWithin
 //   - components/Tooltip:matchesFocusVisible
 //   - hooks/use-input-modality.ts:dispatchRelayedKey(subpath 仍有)
 //   - hooks/use-input-modality.ts:getCursorMover(subpath 仍有)

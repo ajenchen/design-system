@@ -2,7 +2,7 @@ import * as React from 'react'
 import { flushSync } from 'react-dom'
 
 import { cn } from '@/lib/utils'
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
+import { Tooltip, TooltipTrigger, TooltipContent, markFocusWithin } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 
 // ── 消費的 SSOT ──
@@ -65,7 +65,8 @@ export function TruncatedText({ children, className, tooltip, display = 'inline'
   }, [ref])
   return (
     <Tooltip open={isTruncated ? undefined : false}>
-      <TooltipTrigger asChild>
+      {/* 裡面的連結拿到鍵盤焦點 → 一樣看得到全文(這個 span 自己聚焦不了) */}
+      <TooltipTrigger asChild onFocus={markFocusWithin}>
         {/* 行內那一種只裁左右、不裁上下(overflow-x: clip + overflow-y: visible):行內方塊上下也裁的話基線會改到盒底,跟同一行的字錯開、
             把那一行撐高(CSS 2 visudet「inline-block 的基線」)。父層是 flex 時它本來就是區塊子項,長相不變 */}
         <span ref={ref} onPointerMoveCapture={engaged ? undefined : () => flushSync(() => setEngaged(true))} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>

@@ -96,16 +96,18 @@ export function ConfirmAction({
   title, body, confirmLabel, doneTitle, danger = true, children,
 }: { title: string; body: string; confirmLabel: string; doneTitle: string; danger?: boolean; children: (open: () => void) => React.ReactNode }) {
   const [open, setOpen] = React.useState(false)
+  // 後果那一句寫在主體裡 → 綁成對話框的說明,讀屏打開時連同標題一起念(dialog.spec.md「確認框的後果句要綁成說明」)
+  const bodyId = React.useId()
   return (
     <>
       {children(() => setOpen(true))}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent height="hug" width="sm">
+        <DialogContent height="hug" width="sm" aria-describedby={bodyId}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
           </DialogHeader>
           <DialogBody>
-            <p className="text-body">{body}</p>
+            <p id={bodyId} className="text-body">{body}</p>
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>

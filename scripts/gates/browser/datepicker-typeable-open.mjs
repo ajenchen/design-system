@@ -9,7 +9,7 @@
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「Partial input allow;`Enter`/`Blur` commit(字沒改就不解析、不送 `onChange`,不論語系寫法;`needConfirm` 時框裡是面板的草稿,離開欄位不等於按「確定」;提交後框裡換成這個值的顯示寫法,重打同一天也一樣 —— 修前值沒變就停在打的樣子,2026-12-22);`Esc` reset(**草稿 ≠ 顯示值或格式錯時,那一下 Esc 歸輸入框還原草稿、不關外層浮層**:放在 Dialog 裡第一下只還原草稿、第二下才輪到表單回復 / 關對話框;日曆開著時日曆才是最內層 —— 只關日曆、草稿不動,2026-10-01 前同一下又關日曆又還原;`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」);接 `useFormValidation` 時 consumer 的 `onKeyDown` / `onBlur` 先跑再走元件的、`name` 掛在這個 `<input>`(規則 8 聚焦),輸入框 + 日曆浮層算同一個欄位(`../../lib/composite-field-focus.ts`:焦點搬進日曆不算離開,2026-10-01 待辦總帳 N83;哪些情形算離開一次只住 `../Field/form-validation.spec.md`「可執行層:`useFormValidation`」v1 邊界 (a);不可打字的觸發欄位、區間欄的起訖兩顆鈕同一條);IME 組字中不誤觸發(鍵盤 `Enter` / `Esc` / `↓` 走全 DS 一支 `../../lib/ime-composition.ts` `isImeComposing` —— 2026-09-30 前這裡只看 `compositionstart/end` 記的旗標,Safari 注音按 `Enter` 選字時 `compositionend` 先到,那一下被當成提交;失焦不是鍵盤事件,仍靠那個旗標)。」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#不可選日期 「不帶時間的「今天」(單日 `needConfirm`、`DatePicker.Range` 不帶時間 —— 區間的「不可選」照上面 Range 那條,順序不合也算)同樣停用、同一個原因(`DatePicker.Range` 也收 `labels`):同一顆鈕、同一個停用規則(`../Tooltip/tooltip.spec.md`「觸發點是停用的控件」),修前按下會把不可選的今天寫進值(bug 修正,不是 user 原話)。」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#不可選日期 「還沒選日就先選時間、而今天不可選時,時間先記著等選日,不拿今天湊成值(同一個 bug 的時間欄那一側)。」
-// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#驗證時機 「- Typed input(`typeable=true`):`parseDateInput` 失敗 → `aria-invalid` + error border(欄位自己掛;說明文字由外層 Field 給),blur 觸發;解析成功但落在 `disabledDate` 回 `true` 的日子,同樣處理(見「不可選日期」)」
+// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#驗證時機 「- Typed input(`typeable=true`):`parseDateInput` 失敗 → `aria-invalid` + error border(欄位自己掛;說明文字由外層 Field 給,Field 沒標錯時不寫 `aria-errormessage`,免得指到沒有的那一行),blur 觸發;解析成功但落在 `disabledDate` 回 `true` 的日子,同樣處理(見「不可選日期」)」
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#鍵盤 「| Esc | 關 Panel(已選的值留著 —— 選取當下就送出了,不是放棄) |」
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#鍵盤 「| ↑ / ↓ | 欄內上下選(每次移動即 commit,無 highlight 中間態);目前的值不在步進上時,到上 / 下一個列得出來的值(分 37、步進 15:↓ 45、↑ 30) |」
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#驗證時機 「- `disabledTime` 在 Panel 開啟時套用(selected hour 改變會重算 disabledMinutes);停用的時刻不寫進值:換了時之後原本的分變成不可選、或空值的起點 00:00 不可選時,落到第一個可選的(同切上下午那條),「此刻」落在停用的時刻時按不得,滑過 / 聚焦顯示原因「現在的時間不可選」」
@@ -65,6 +65,7 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { EN_US_LABELS } from '@/design-system/lib/i18n/en-us'
@@ -85,6 +86,7 @@ function Case({ spec }) {
   // 產品怎麼收:沒寫 = 當下換值;late = 等 __accept() 才換成最後送的那個;reject = 不收;next = 當下換值、順手把焦點移到下一格
   const take = (next) => { window.__calls.push(next); if (!spec.take || spec.take === 'next') setValue(next); if (spec.take === 'next') document.getElementById('after').focus() }
   window.__accept = () => setValue(window.__calls.at(-1)); window.__setValue = setValue
+  if (spec.field) return <Field id="fd" invalid={spec.field === 'error'}><FieldLabel>到貨日</FieldLabel><Cmp {...spec.props} value={value} onChange={take} />{spec.field === 'error' && <FieldError>到貨日不能早於今天</FieldError>}</Field>
   const field = <Cmp {...spec.props} {...(spec.rule ? RULES[spec.rule] : null)} aria-label="欄位" value={value} onChange={take} />
   return spec.dict ? <I18nProvider labels={DICTS[spec.dict]}>{field}</I18nProvider> : field
 }
@@ -122,6 +124,14 @@ const H_ROWS={
     const bad=[]
     for(const [typed,want,props] of [['2026/08/09','2026-08-09'],['07/15/2026','2026-07-15'],['7/15/26','2026-07-15'],['Mar 12 2026','2026-03-12'],['Thu, 12 March 2026','2026-03-12'],['July 5, 2026, 2:30 PM','2026-07-05T14:30:00',{showTime:true,locale:'en-US'}]]){
       const s=await h.typed(typed,props); if(JSON.stringify(s.calls)!==JSON.stringify([want])||s.invalid) bad.push(`「${typed}」→ ${JSON.stringify(s.calls)}${s.invalid?' 標錯':''},要 ${want}`)
+    }
+    return bad.join(';')||null }},
+  'H-error-ref':{title:'打錯時錯誤訊息只指到真的有的那一行:欄位自己驗出格式錯不指、Field 標錯時指到它的錯誤說明',run:async(h)=>{
+    const bad=[]
+    for(const [field,want] of [['plain',null],['error','到貨日不能早於今天']]){
+      await h.show({kind:'date',field,props:{typeable:true}}); await h.d.focus('#field input'); await h.d.type('2026/99/99'); await h.d.press('Tab')
+      const s=await h.page.evaluate(()=>{ const e=document.querySelector('#field input'), id=e.getAttribute('aria-errormessage'); return {invalid:e.getAttribute('aria-invalid'),id,text:id?document.getElementById(id)?.textContent??'(沒有這個元素)':null} })
+      if(s.invalid!=='true'||s.text!==want) bad.push(`${field}:${JSON.stringify(s)}`)
     }
     return bad.join(';')||null }},
   'H-typed-shown':{title:'提交後框裡換成這個值的顯示寫法:重打同一天、換一天、帶時間、只剩空白',run:async(h)=>{
@@ -264,6 +274,7 @@ const H_ROWS={
 const H_DP='components/DatePicker/date-picker.tsx', H_TP='components/TimePicker/time-picker.tsx', H_TC='components/TimePicker/time-columns.tsx', H_NOWBTN='components/TimePicker/now-button.tsx'
 /** 每一條造回修前形狀(單一根因);`run` = 這一趟跑哪幾列(該紅的 + 不該紅的鄰居),必須剛好紅 `red` */
 const H_MUTANTS=[
+  {title:'格式錯就指到 Field 的錯誤說明(沒有那一行)',file:H_DP,red:['H-error-ref'],run:['H-error-border'],apply:(s)=>replaceOnce(s,/(不指過去\n +aria-errormessage=\{ariaErrorMessageProp \?\? \()error \?/,'$1(inputInvalid || error) ?')},
   {title:'字沒改也重新解析(只有給了 format 才擋)',file:H_DP,red:['H-unchanged','H-draft-blur'],run:['H-typed-ok','H-error-border'],apply:(s)=>replaceOnce(replaceOnce(s,/if \(raw === typedText\.current\.written\)/,'if (format && raw === displayLive)'),/const \{ iso, valid \} = raw === displayLive\n/,'const { iso, valid } = false\n')},
   {title:'拿目前值的寫法比,不是拿元件自己寫的字(產品晚換值時多送一次讀錯的日期)',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-shown'],apply:(s)=>replaceOnce(s,/if \(raw === typedText\.current\.written\)/,'if (raw === displayLive)')},
   {title:'先送值、再寫框(onChange 裡移走焦點就送兩次)',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-shown'],apply:(s)=>replaceOnce(replaceOnce(s,/      writeInput\(formatDateOrDateTime\(iso, .*\n/,''),/        setDraft\(iso\)\n      \}\n/,(m)=>`${m}      writeInput(formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format }))\n`)},

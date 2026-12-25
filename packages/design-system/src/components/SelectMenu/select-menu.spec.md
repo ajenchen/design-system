@@ -366,7 +366,7 @@ SelectMenu 是 **composite**(觸發點 + 搜尋框 + 捲動清單 + 浮動面),�
 - 字母鍵、空白鍵(可打字時)— 打進搜尋框
 - Space(menu 開啟 + **單選、不可打字**)— **選這一項**,與 Enter 相同:選定反白那一項 → 收起 → 焦點回觸發欄位
 - Space(menu 開啟 + **多選、不可打字**)— **勾選 / 取消反白的那一項**,與 Enter 相同,清單不收起;焦點在全選按鈕時是按那顆按鈕(2026-12-22)
-- Enter / Space(focus 在全選按鈕,或 `footer` 放的按鈕)— 按那一顆按鈕,不會動到反白的那一項(閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` `E-menu-footer-enter`)
+- Enter / Space(focus 在全選按鈕,或 `footer` 放的按鈕)— 按那一顆按鈕,不會動到反白的那一項,單選、多選都一樣(閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` `E-menu-footer-enter` / `E-menu-footer-space`)
 - Tab(清單寫著「選項載入失敗，請重試」)— 先到「重試」,見「載入失敗」
 - Tab / Shift+Tab(menu 開啟 + **單選**)— **選定反白那一項** → **收起** → 焦點落到**觸發欄位的下一個 / 上一個**可 Tab 元素,也就是選單關著時從觸發欄位按會到的同一格(往下、開了 `clearable` 而且有值時,就是清除 ×;這一下 Tab 剛選定的也算有值)。收起時不回觸發欄位:`onCloseAutoFocus` 擋掉 Radix 還焦點那一步
   - 反白的已是目前值 → 不重發 `onValueChange`;反白在建立列、或沒有反白 → 只收起(Tab 不替使用者建立新選項)

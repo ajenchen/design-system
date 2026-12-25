@@ -272,6 +272,7 @@ interface PersonData {
 - **readonly**：顯示選中人員（Avatar + Name），無 dropdown trigger、無搜尋；avatar hover ProfileCard 保留（純展示仍可查閱人員資訊）
 - **readonly 的焦點**:外框本身不是 tab stop,頭像才是(開名片卡)—— 鍵盤聚焦頭像 = 頭像自己的全域 2px 外描邊,**欄位邊框不亮**(一個 tab stop 一個指示器);滑鼠點頭像兩者都不畫(規則 `../Field/field-controls.spec.md`「Focus 行為」readonly 段)
 - **disabled**：灰化整個 field，不可互動——含 avatar dim（host-controlled opacity）,也不出 avatar 的 ProfileCard（無 HoverCard wrapper / 無 tab stop）
+- **讀屏**:兩種的外框都是帶名字的 `role="group"`,名字 = 欄位標籤(自己給了 `aria-label` / `aria-labelledby` 照自己的),念得到「負責人」是哪一欄、不只念人名;做法同 `../RadioGroup/radio-group.spec.md`「A11y 預設」唯讀灰框。沒有名字(例:表格格子)就不掛群組。閘 `scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)
 
 ---
 

@@ -122,11 +122,13 @@ function Fields({ names, locked = [], height }) {
 // 每欄 160px 的小表格。pinned = 前兩欄凍結(換位時釘選清單與欄序一起跟著改:凍結區的順序由釘選清單決定);wide = 放在 600px 裡,會橫捲
 const PINNED_TABLE_IDS = ['number', 'task', 'owner', 'status', 'due']
 const WIDE_TABLE_IDS = ['number', 'task', 'owner', 'status', 'due', 'priority', 'hours', 'team', 'updated', 'note']
-function SmallTable({ initial, initialPins, initialEndPins = NO_PINS }) {
+const NO_WIDTHS = {}
+const WIDE_FIRST = { number: 420, task: 100, owner: 100, status: 100, due: 180 }
+function SmallTable({ initial, initialPins, initialEndPins = NO_PINS, widths = NO_WIDTHS }) {
   const [ids, setIds] = React.useState(initial)
   const [pins, setPins] = React.useState(initialPins)
   const [endPins, setEndPins] = React.useState(initialEndPins)
-  const columns = React.useMemo(() => initial.map((id) => ({ id, accessorKey: id, header: id, meta: { width: 160 } })), [initial])
+  const columns = React.useMemo(() => initial.map((id) => ({ id, accessorKey: id, header: id, meta: { width: widths[id] ?? 160 } })), [initial, widths])
   const state = React.useMemo(() => ({ state: { columnOrder: ids } }), [ids])
   const place = (list, source, target, side) => {
     if (!list.includes(source) || !list.includes(target)) return list
@@ -155,6 +157,7 @@ const SCENES = {
   'mid-right': () => <SmallTable initial={PINNED_TABLE_IDS} initialPins={NO_PINS} initialEndPins={['owner']} />,
   'mid-both': () => <SmallTable initial={PINNED_TABLE_IDS} initialPins={['task']} initialEndPins={['status']} />,
   'pins-own-order': () => <SmallTable initial={PINNED_TABLE_IDS} initialPins={['status', 'number']} />,
+  'wide-source': () => <div style={{ width: 1000 }}><SmallTable initial={PINNED_TABLE_IDS} initialPins={NO_PINS} widths={WIDE_FIRST} /></div>,
   wide: () => <div style={{ width: 600 }}><SmallTable initial={WIDE_TABLE_IDS} initialPins={NO_PINS} /></div>,
 }
 function Root() {
@@ -246,6 +249,7 @@ const COLUMN_ORDER = {
   'mid-right': ['number', 'task', 'status', 'due', 'owner'],
   'mid-both': ['task', 'number', 'owner', 'due', 'status'],
   'pins-own-order': ['status', 'number', 'task', 'owner', 'due'],
+  'wide-source': ['number', 'task', 'owner', 'status', 'due'],
   wide: ['number', 'task', 'owner', 'status', 'due', 'priority', 'hours', 'team', 'updated', 'note'],
 }
 const COLUMN_ROWS = [
@@ -272,6 +276,8 @@ const COLUMN_ROWS = [
   { id: 'mid-both-past', scene: 'mid-both', what: '兩邊都有凍結,往左過一半', source: 'due', over: 'owner', at: 0.25, line: 'owner before', want: ['task', 'number', 'due', 'owner', 'status'] },
   { id: 'pins-own-order', scene: 'pins-own-order', what: '凍結區的順序跟欄序相反,凍結的欄往右換', source: 'status', over: 'number', at: 0.75, line: 'number after', want: ['number', 'status', 'task', 'owner', 'due'] },
   { id: 'mid-key', scene: 'mid-left', what: '左凍結夾在中間,鍵盤往右移一格', source: 'task', key: 'ArrowRight', scrollLeft: null, line: 'status after', want: ['owner', 'number', 'status', 'task', 'due'] },
+  { id: 'key-wide-one', scene: 'wide-source', what: '被搬的欄比旁邊寬很多,鍵盤往右移一格', source: 'number', key: 'ArrowRight', scrollLeft: null, line: 'task after', want: ['task', 'number', 'owner', 'status', 'due'] },
+  { id: 'key-wide-two', scene: 'wide-source', what: '被搬的欄比旁邊寬很多,鍵盤往右連按兩下移兩格', source: 'number', key: 'ArrowRight', times: 2, gap: 300, scrollLeft: null, line: 'owner after', want: ['task', 'owner', 'number', 'status', 'due'] },
   { id: 'key-right', scene: 'wide', what: '會橫捲的表格,鍵盤往右移一格', source: 'owner', key: 'ArrowRight', scrollLeft: 0, line: 'status after', want: ['number', 'task', 'status', 'owner', 'due', 'priority', 'hours', 'team', 'updated', 'note'] },
   { id: 'key-left', scene: 'wide', what: '會橫捲的表格,鍵盤往左移一格', source: 'hours', key: 'ArrowLeft', scrollLeft: 640, line: 'priority before', want: ['number', 'task', 'owner', 'status', 'due', 'hours', 'priority', 'team', 'updated', 'note'] },
   ...[300, 120, 30].map((gap) => ({ id: `key-fast-${gap}`, scene: 'wide', what: `會橫捲的表格,每 ${gap}ms 按一下、連按三下移三格`, source: 'owner', key: 'ArrowRight', times: 3, gap, scrollLeft: 0, line: 'priority after', want: ['number', 'task', 'status', 'due', 'priority', 'owner', 'hours', 'team', 'updated', 'note'] })),
@@ -283,6 +289,8 @@ const COLUMN_MUTANTS = [
   { id: 'native-scroll', what: '方向鍵不擋瀏覽器預設(表格自己又橫捲 40px,快按時打斷換欄)', rows: ['key-fast-30'], make: makeNativeScroll },
   { id: 'smooth-scroll', what: '平滑捲過去(還沒停就再按,從半路算下一格)', rows: ['key-fast-120', 'key-fast-30'],
     make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /scrollBehavior: 'auto' as const/, "scrollBehavior: 'smooth' as const")) },
+  { id: 'key-largest-cover', what: '鍵盤也比誰被拖影蓋到最多(寬欄一次蓋住好幾欄,選到最寬的那一欄)', rows: ['key-wide-one'],
+    make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /\(args\.pointerCoordinates \? rectIntersection : closestCenter\)/, 'rectIntersection')) },
   { id: 'ghost-centre', what: '比拖影的中心,不比指標(修前放開的比法)', rows: ['left-past', 'left-wide', 'right-short'],
     make: () => mutantFor(SORTABLE_ROOT, COLUMN_LIB, (src) => replaceOnce(src, /pointerX \?\? ghostRect\.left/, 'ghostRect.left')) },
   { id: 'no-midline', what: '碰到就換,不用過一半(修前畫線的條件)', rows: ['left-short', 'right-short'],
