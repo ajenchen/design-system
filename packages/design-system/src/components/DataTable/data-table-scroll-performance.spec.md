@@ -12,7 +12,7 @@
 >
 > **Layout Family**:同 `data-table.spec.md`(composite / multi-section);本檔不另立 family(sub-spec,Dim 16 豁免)。
 
-### 預掛緩衝(overscan)— 隨機器能力自適應(2026-09-12)
+### 預掛緩衝(overscan)— 固定 10 列(2026-12-14)
 
 **現況(2026-12-14 起,BL-011;結構照 AG Grid 37.0.0,見 `data-table.spec.md`「三、三區域架構」)**:緩衝改成固定 AG `rowBuffer` 10(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/entities/gridOptions.ts#L1047-L1049),不低於 consumer 的 overscan(下表的 10 都是「10 與 consumer 的 overscan 取大」)。兩側各掛幾列,看表格正在做什麼:
 

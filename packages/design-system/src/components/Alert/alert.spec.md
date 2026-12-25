@@ -145,7 +145,7 @@ Subtle vs Solid 的完整 variant × theme class 對照見 anatomy `ColorMatrix`
 
 ## Placement
 
-- **`inline`(預設)**:頁面內嵌,圓角 + 邊框,像一張 card 嵌在內容區塊裡
+- **`inline`(預設)**:頁面內嵌,圓角;淺底另有 1px 邊框,實色底沒有。像一張 card 嵌在內容區塊裡
 - **`fixed`**:頂部全域警告,無圓角無邊框,橫跨頁面寬度
 
 **為什麼兩種 placement 的圓角不同**:inline 是 content-level card(rounded-md = 4px,對齊 Alert 的 inline 容器身份,與 Card 同 tier — 見 `tokens/radius/radius.spec.md`「一般元件」;Dialog 屬浮層走 rounded-lg);fixed 是 page-level bar(無 radius,橫跨畫面形成整條)。Toast 是浮層用 `rounded-lg`(8px,浮層慣例),跟 Alert 區分。

@@ -104,7 +104,7 @@
     "packages/design-system/src/components/Tooltip/tooltip.spec.md": 3,
     "packages/design-system/src/components/TreeView/tree-view.spec.md": 5,
     "packages/design-system/src/patterns/action-bar/action-bar.spec.md": 11,
-    "packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md": 3,
+    "packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md": 2,
     "packages/design-system/src/patterns/element-anatomy/inline-action.spec.md": 2,
     "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md": 2,
     "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md": 2,

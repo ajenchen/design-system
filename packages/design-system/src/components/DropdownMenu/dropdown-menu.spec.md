@@ -242,7 +242,7 @@ user 附條件同意的三句原話、逐家出處,與「Radix 按 `Tab` 不動�
 
 ## StateBehavior(DropdownMenu 層級特有)
 
-列的 default / hover / focused / selected / disabled **色彩**由 MenuItem 擁有(`patterns/element-anatomy/item-anatomy.spec.md`「選擇 / 狀態視覺規則」),對照看 Menu 設計規格的 `ColorMatrix`;本元件的 `ColorMatrix` 放一般、勾選與危險項目(其他選單連到這裡查),以及列尾、群組標題與浮層的顏色。
+列的 default / hover / focused / selected / disabled **色彩**由 MenuItem 擁有(`patterns/element-anatomy/item-anatomy.spec.md`「選擇 / 狀態視覺規則」),對照看本元件設計規格的 `ColorMatrix`:放一般、勾選與危險項目(其他選單連到這裡查),以及列尾、群組標題與浮層的顏色。
 
 **反白(Radix `data-highlighted`)是選單裡唯一的游標**,長相看是誰搬來的(owner `../../../ds-canonical/references/focus-canonical.md` 規則一「兩類元件」+ 規則二;跟選中疊在一起時的 owner = `item-anatomy.spec.md`「選中 × 互動疊加」格):
 
