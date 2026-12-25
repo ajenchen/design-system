@@ -1,3 +1,11 @@
+/**
+ * @internal — 橫向捲動區 + 兩端淡出的共用零件,只給 Tabs / ChipGroup / FileViewer 用。
+ *
+ * ── 消費的 SSOT ──
+ * - `horizontal-overflow.spec.md`「`scroll` 與 `menu` 共用的做法」(遮罩不掛在捲動盒上)
+ * - `horizontal-overflow.tsx` 的 `buildFadeMask`(兩端淡出的寬與算法)
+ * - `styles/base.css` 的 `overflow-fade-scroller`(可視窗與內容軌道的位移)
+ */
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { buildFadeMask } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
