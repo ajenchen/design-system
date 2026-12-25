@@ -142,6 +142,19 @@ function sameScale(before, after) {
   if (drift) console.log('倍率不變', before.basis, '尺寸差', drift, 'px')
 }
 
+// A flow of few screens opens large, and a check that zooms far would reach 400% before it is done:
+// what it turns after that no longer counts, so the way back ends too small. Start from smaller then.
+async function leaveRoom({ page, box, pane }, growth) {
+  const scale = async () => (await box()).basis[0]
+  await pane.focus()
+  for (let at = await scale(); at * Math.exp(growth) > 3.9; ) {
+    await page.keyboard.press('-')
+    const next = await scale()
+    if (next >= at) throw new NotMeasured('縮到最小仍不夠放大，量不到')
+    at = next
+  }
+}
+
 function anchor(a, b, x, y) {
   assert.ok(b.width > a.width, '未放大畫布')
   near(b.x + ((x - a.x) * b.width) / a.width - x, b.y + ((y - a.y) * b.height) / a.height - y, '縮放錨點')
@@ -185,11 +198,13 @@ try {
   late.push({ 11: 250, 12: 60, rests: true }, { 12: 250, rests: true })
   await test(
     '跨全圖和細節的縮放只移動畫布，來回保持錨點',
-    async ({ page, image, button }) => {
+    async ({ page, image, button, box, pane }) => {
       for (const [width, wait] of [...late.map((wait) => [1440, wait]), [320, {}]]) {
         await page.setViewportSize({ width, height: 860 })
         await page.waitForFunction((w) => document.querySelector('.uf-scroll').clientWidth === w, width)
         await button('全圖').click()
+        // Twelve notches in, at most a quarter each.
+        await leaveRoom({ page, box, pane }, 12 * 0.25)
         const probe = await image.evaluate(async (img, wait) => {
           const pane = img.closest('.uf-scroll'),
             world = pane.querySelector('.uf-world')
@@ -656,7 +671,27 @@ try {
     ['Linux 觸控板兩指捲動', swipe, '', { fingers: true, per: 1 }],
   ]
   for (const [name, samples, key, { fingers, hold = Infinity, busy = 0, per = 3, enlarged = 1 } = {}] of devices)
-    await test(name + (key ? '縮放' : '') + '：連續、跟手、不倒退，游標下的位置不動', async ({ page, box }) => {
+    await test(name + (key ? '縮放' : '') + '：連續、跟手、不倒退，游標下的位置不動', async ({ page, box, pane }) => {
+      // One paint of a wheel covers part of a notch. Fingers already move in small steps.
+      const pinched = (v) => Math.min(v * 0.01, 0.14 + v * 0.003, 0.5)
+      const slid = (v) => Math.min(v * 0.003, 0.1 + v * 0.001, 0.4)
+      // Whatever the system makes of a notch, each zooms by about the same.
+      const stepped = (steps) => Math.min(steps * 0.25, 0.22 + steps * 0.03, 0.32)
+      let last = { steps: 0, by: 0 }
+      const steps = samples.map(([wait, , , count = 120], i) => {
+        const shared = i ? Math.max(0, 1 - wait / 30) : 0
+        const steps = last.steps * shared + (count * enlarged) / 120
+        const by = stepped(steps) - last.by * shared
+        last = { steps, by: stepped(steps) }
+        return by
+      })
+      const wanted = !key
+        ? samples.map(([, , v]) => v)
+        : fingers
+          ? samples.map(([, , v]) => (key === 'metaKey' ? slid : pinched)(v))
+          : steps
+      const total = wanted.reduce((sum, v) => sum + v)
+      if (key) await leaveRoom({ page, box, pane }, total)
       const a = await box()
       const at = { x: Math.round(a.x + a.width * 0.4), y: Math.round(a.y + a.height * 0.45) }
       await page.mouse.move(at.x, at.y)
@@ -745,25 +780,6 @@ try {
         { at, samples, key, fingers, hold, busy, per },
       )
       if (held) await page.keyboard.up('Control')
-      // One paint of a wheel covers part of a notch. Fingers already move in small steps.
-      const pinched = (v) => Math.min(v * 0.01, 0.14 + v * 0.003, 0.5)
-      const slid = (v) => Math.min(v * 0.003, 0.1 + v * 0.001, 0.4)
-      // Whatever the system makes of a notch, each zooms by about the same.
-      const stepped = (steps) => Math.min(steps * 0.25, 0.22 + steps * 0.03, 0.32)
-      let last = { steps: 0, by: 0 }
-      const steps = samples.map(([wait, , , count = 120], i) => {
-        const shared = i ? Math.max(0, 1 - wait / 30) : 0
-        const steps = last.steps * shared + (count * enlarged) / 120
-        const by = stepped(steps) - last.by * shared
-        last = { steps, by: stepped(steps) }
-        return by
-      })
-      const wanted = !key
-        ? samples.map(([, , v]) => v)
-        : fingers
-          ? samples.map(([, , v]) => (key === 'metaKey' ? slid : pinched)(v))
-          : steps
-      const total = wanted.reduce((sum, v) => sum + v)
       const turning = run.steps.filter((s) => s.turning).map((s) => s.step)
       // What one paint in time covers of one notch. A paint that skips one covers twice as
       // much, and notches that arrive at once after a hang are caught up together.
