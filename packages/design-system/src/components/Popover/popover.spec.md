@@ -192,6 +192,12 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 
 ---
 
+## 焦點離開網頁也收
+
+焦點不在面板裡時,從頁面第一格按 Shift+Tab、從最後一格按 Tab 走到瀏覽器的工具列,浮層跟著收起,不留在畫面上(DS 覆寫,BL-911)。內容掛著的期間在頁首與頁尾各放一個看不見的護欄;沒打開的 Popover 不多放任何東西。
+
+---
+
 ## Inspector
 
 `Inspector` 切換 PopoverContent 六個關鍵維度:`side` / `align`(12 種定位組合;撞到視窗邊自動翻到另一側)、`sideOffset`(與 trigger 距離)、`width`(288 / 320 / 384)、`showHeader` / `showFooter`。浮層內容 = 範例共用的「依狀態篩選」(`../../stories-helpers/scene/status-filter-popover.tsx`,展示 / 設計規格 / 設計原則同一份)。Header / Body / Footer padding 屬 `overlay-surface`,由 `ColorMatrix` 的 token 表 + 該 pattern spec 覆蓋。

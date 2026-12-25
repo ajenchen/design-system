@@ -1,5 +1,6 @@
 import * as React from "react"
 import * as PopoverPrimitive from "@radix-ui/react-popover"
+import { useFocusGuards } from "@radix-ui/react-focus-guards"
 import { X as XIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -341,6 +342,17 @@ const POPOVER_SURFACE_CLASS = [
   "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0 data-[state=closed]:zoom-out-95 not-data-[state=closed]:zoom-in-95",
 ]
 
+/**
+ * 內容掛著的期間,頁首與頁尾各放一個看不見的護欄(Radix 自己的 `useFocusGuards`,跟 Dialog / DropdownMenu 共用同一組、最後一層卸載才拿掉;BL-911)。
+ * 為什麼要有:焦點離開網頁(頁首 Shift+Tab、頁尾 Tab)時,瀏覽器只送一個沒有去處的 `focusout`,浮層不知道焦點走了、留在畫面上;先落在護欄上,
+ * Radix 才收到「焦點到外面」→ 收起。`@radix-ui/react-popover` 1.3.4 每一種 Popover 都放,1.4.0 起只剩 modal 才放,所以由 DS 放回去。
+ * 掛在內容裡面 = 沒打開的 Popover 不多放任何東西。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-leave-page-*。
+ */
+function PageEdgeGuards() {
+  useFocusGuards()
+  return null
+}
+
 const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
   PopoverContentProps
@@ -492,6 +504,7 @@ const PopoverContent = React.forwardRef<
         >
           {/* 欄位類選單的 align 規則只管這一層,不往浮層裡面的浮層傳(lib/overlay-placement.ts FieldMenuAlignScope);
               外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸也不往這一層傳(從 Popover 內文打開的另一個 Popover / 下拉用它自己的規格;field-context.ts FieldSurfaceSizeBoundary) */}
+          <PageEdgeGuards />
           <FieldMenuAlignContext.Provider value={false}><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></FieldMenuAlignContext.Provider>
         </PopoverPrimitive.Content>
       </PopoverPortal>
