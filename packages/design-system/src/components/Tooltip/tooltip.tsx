@@ -15,7 +15,7 @@ import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { attachOverlayScrollHandoff } from "@/design-system/lib/overlay-scroll-handoff"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
-import { needsOwnShadow } from "@/design-system/lib/overlay-own-shadow"
+import { inlineOwnShadow } from "@/design-system/lib/overlay-own-shadow"
 import { accessibleNameOf, flatText } from "./tooltip-trigger-name"
 
 // ── 外層完全沒有 TooltipProvider 時就地補一份(2026-12-22,BL-816;tooltip.spec.md「邊界狀態」)──
@@ -613,7 +613,7 @@ const TooltipContentImpl = React.forwardRef<
   }, [densityRef, attachAnchorVisibility, attachPlacement, compareWithTriggerName, registry])
   React.useLayoutEffect(compareWithTriggerName)
   if (isEmptyTooltipContent(children)) return null
-  const ownShadow = needsOwnShadow(className, style)
+  const shadow = inlineOwnShadow(className, style)
   return (
   // collisionPadding default 8px:避免 tooltip 貼 viewport 邊(Radix avoidCollisions 預設 true 但 padding 0 會貼邊)
   // 消費 OVERLAY_COLLISION_PADDING overlay 家族 canonical(與 Popover / DropdownMenu / HoverCard 同一個值,elevation.spec.md「擺放」)避免 viewport edge clipping
@@ -660,7 +660,7 @@ const TooltipContentImpl = React.forwardRef<
         // 層級表與理由的唯一住所 → tokens/elevation/elevation.spec.md「疊放順序」(user 2026-10-13 採納:所有提示都蓋在 Toast 上面)。
         // @layout-space-magic-ok: 內距 px-3 py-2(12 / 8)是已發布版同值(ec7466f5 同一串 class,F-S8),規格沒寫這兩個值(放行章 (d));本行在 PR 只多了 z-[70]
         "z-[70] overflow-hidden rounded-md px-3 py-2 text-body font-normal text-on-emphasis bg-tooltip max-w-[280px] break-words",
-        !ownShadow && 'elevation-200-apart',
+        shadow.className,
         overlayMotion,
         // 何時播 / 收尾 / 減少動態由 overlayMotion 負責(tokens/motion/overlay-motion.ts);這裡只寫幾何。
         // 進場幾何用「不是 closed」當打開判準:Radix Tooltip 打開時是 delayed-open / instant-open,從來不是 open
@@ -672,8 +672,7 @@ const TooltipContentImpl = React.forwardRef<
         ANCHOR_VISIBILITY_CLASS,
         className
       )}
-      // 產品改過樣子時陰影寫在行內:產品的陰影類 class(`ring-*`、`shadow-*`)跟上一版一樣沒有作用,`style` 才蓋得過
-      style={ownShadow ? { boxShadow: 'var(--elevation-200)', ...style } : style}
+      style={{ ...shadow.style, ...style }}
       {...props}
       // 正在淡出的提示不收 Esc,交給下一層(lib/overlay-escape.ts;overlay-surface.spec.md「A11y 預設」)
       {...withOverlayEscape(props.onEscapeKeyDown, () => contentNodeRef.current)}
