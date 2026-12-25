@@ -73,7 +73,7 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { fieldChromeVariants, keepFieldFocusBeforeUnmount, pressFieldClear } from '@/design-system/components/Field/field-wrapper'
 import {
   SurfaceHeader, SurfaceEyebrow,
-  SurfaceFooter,
+  SurfaceFooter, OverlayFrameInner, OVERLAY_FRAME_CLASS,
   COMPACT_HEADER_SLOT,
 } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import {
@@ -2055,15 +2055,15 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
         onKeyDown={onCardKeyDown}
         className={cn(
           // 繼承 Popover surface:rounded-lg/border/陰影;改寫:無下圓角、貼底、陰影自己一層。
-          'flex flex-col overflow-hidden',
+          OVERLAY_FRAME_CLASS, 'flex flex-col',
           'rounded-t-lg rounded-b-none border border-b-0 border-border bg-surface-raised',
           'elevation-200-apart',
           custom && 'absolute inset-x-0 bottom-0 z-10',
           'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none',
           className,
         )}
-        {...props}
-      >
+        {...props} data-corner-frame=""
+      ><OverlayFrameInner>
         {/* 標題列:N>1 時小標「n / N」(SurfaceEyebrow:字樣與距題目 2px 照 overlay-surface.spec.md「SurfaceHeader」)+ 題目 + ×(取消 = 不送答案,名字 / tooltip「取消」;另一個入口是 Esc;固定頂部、佔位 = 題目一行高);改寫:header 下無分隔線。 */}
         <SurfaceHeader
           className={cn(COMPACT_HEADER_SLOT, 'items-start justify-between border-b-0')}
@@ -2214,7 +2214,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
             )}
           </div>
         </SurfaceFooter>
-      </div>
+      </OverlayFrameInner></div>
     )
     // 定位交給外框:陰影自己一層時以它為準,才不會被卡片的 overflow 裁掉(styles/base.css「elevation-200-apart」)
     // 產品給了 className / style(可能改位置、層級、高度)→ 外框不佔位,定位與陰影都回到卡片本體,寫什麼就是什麼。外框還在,切換時卡片不重掛

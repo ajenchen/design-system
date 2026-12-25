@@ -1061,10 +1061,10 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
               2026-05-06 v9.1:`flex flex-col flex-1 min-h-0` 完成 M25 chain — viewport
               壓縮時 dialog 縮 + 內 calendar/footer 排序;原無 chain 致 calendar 末行被
               overflow-hidden 切掉、footer 推出 popover(user 回報位置改變就壞掉的根因)。 */}
-          <div className="flex flex-col flex-1 min-h-0">
+          <div data-overlay-corners-clear="" className="flex flex-col flex-1 min-h-0">
             {/* Calendar 區包 ScrollArea(2026-08-12 自 raw overflow-y-auto 遷移,跨 OS 一致 overlay 捲軸;M25 chain 由 flex-1 min-h-0 照傳):viewport 壓縮時 calendar 內滾。
                 footer 永遠 in-view(SurfaceFooter shrink-0)。 */}
-            <ScrollArea className="flex-1 min-h-0">
+            <ScrollArea className="flex-1 min-h-0" data-corner-clear="">
               <CalendarTimeContainer
                 showTime={showTime}
                 showSeconds={showSeconds}
@@ -1739,8 +1739,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
           {/* a11y(2026-07-14 dim-10 修):accessible name 收斂到外層 PopoverContent(Radix 自帶
               role="dialog")— 原內層第二個 role="dialog" 移除,避免 nested dialog 且外層 dialog 無名。
               2026-05-06 v9.1 M25 chain — 同 single DatePicker 修法,viewport 壓縮 calendar 內滾 + footer 永遠 in-view */}
-          <div className="flex flex-col flex-1 min-h-0">
-            <ScrollArea className="flex-1 min-h-0">
+          <div data-overlay-corners-clear="" className="flex flex-col flex-1 min-h-0">
+            <ScrollArea className="flex-1 min-h-0" data-corner-clear="">
             <CalendarTimeContainer
               showTime={showTime}
               showSeconds={showSeconds}

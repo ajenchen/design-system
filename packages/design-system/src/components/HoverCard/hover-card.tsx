@@ -6,6 +6,7 @@ import * as React from "react"
 import * as HoverCardPrimitive from "@radix-ui/react-hover-card"
 
 import { cn } from "@/lib/utils"
+import { OverlayFrameInner, OVERLAY_FRAME_CLASS } from "@/design-system/patterns/overlay-surface/overlay-surface"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { MOTION_DELAY_RICH_MS, MOTION_DELAY_CLOSE_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
@@ -154,13 +155,14 @@ const HoverCardContent = React.forwardRef<
       data-side-fallback={placement?.fallbackSide}
       // 錨點失去版面時不畫(同 Tooltip;詳 tokens/elevation/overlay-geometry.ts)
       hideWhenDetached={hideWhenDetached}
+      data-corner-frame=""
       className={withOwnShadow(cn(
         // @focus-suppress E — E 浮層程式落點;承擔者:浮層開啟時的程式落點
         "z-50 outline-none",
         // 2026-05-04 viewport-aware 高度上限(對齊 Popover):header/footer 永遠 in-viewport,body 壓縮 scroll。
         // 上限本身寫在下方 style.maxHeight(2026-11-24 起讀 overlay-geometry 的 capHeight;class 讀不到 TS 常數)
         // 2026-05-05 audit dim 35 fix:加 `min-h-0` 完成 M25 chain invariant
-        "flex flex-col overflow-hidden min-h-0",
+        OVERLAY_FRAME_CLASS, "flex flex-col min-h-0",
         // 何時播 / 時長 / 曲線 / 收尾 / 減少動態 = overlayMotion(tokens/motion/overlay-motion.ts;與 Popover / DropdownMenu / Tooltip 同一份);
         // 這裡只寫幾何。(2026-07-05 曾在此補 motion-reduce 豁免,但那條守衛的權重輸給 data-[state=…]:animate-*,
         // 從來沒生效 —— 2026-10-07 改由 overlayMotion 只在 motion-safe 下宣告動畫,待辦總帳 T7)
@@ -185,7 +187,7 @@ const HoverCardContent = React.forwardRef<
       onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}
     >
       {/* 卡片內容是一個區域:沒寫 size 的欄位控件與按鈕 = 表上 HoverCard 列的 sm、明寫的優先;最近一層勝,外面的區域本身就擋掉(BL-688;規則只住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」) */}
-      <FieldInnerLayerProvider><FieldSurfaceSizeProvider size={HOVER_CARD_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider></FieldInnerLayerProvider>
+      <OverlayFrameInner><FieldInnerLayerProvider><FieldSurfaceSizeProvider size={HOVER_CARD_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider></FieldInnerLayerProvider></OverlayFrameInner>
     </HoverCardPrimitive.Content>
   </HoverCardPortal>
   )

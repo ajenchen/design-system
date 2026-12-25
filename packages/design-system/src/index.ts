@@ -912,6 +912,7 @@ export type {
 // 出口全部是 @internal 的 tokens / hooks / lib 模組整個不進 front-door(2026-10-07;檔頭標模組層 @internal,或每個出口都標):
 //   - lib/compose-refs.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/content-block-width.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/corner-notch.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/date-locale.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/dev-warnings.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/drag-overlay-portal.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -945,6 +946,7 @@ export type {
 //   - lib/roving-list-keyboard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/scroll-behavior.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/slot-content.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/surface-behind.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/toast-focus.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/toggle-under-tooltip.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/toolbar-keyboard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -984,7 +986,9 @@ export * from './lib/i18n/en-us'
 export { I18nProvider, useI18n } from './lib/i18n/i18n-context'
 export type { I18nHookResult, I18nLabelValue, I18nLabels, I18nProviderProps, I18nTranslate } from './lib/i18n/i18n-context'
 export * from './lib/i18n/i18n-label-catalog'
+export * from './lib/modal-scroll-lock'
 export * from './lib/multi-select-ordering'
 export { CoexistenceMask, createPersistentGuard, useOverlayCoexistence } from './lib/overlay-coexistence'
 export type { CoexistenceTargets } from './lib/overlay-coexistence'
+export * from './lib/overlay-own-shadow'
 export * from './lib/utils'

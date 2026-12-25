@@ -18,6 +18,7 @@ import { markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input
 import { treatTouchAsHover } from '@/design-system/lib/touch-hover'
 import { useWindowedRowAttributes } from '@/design-system/lib/windowed-rows'
 import { MenuBody } from './dropdown-menu-rows'
+import { OverlayFrameInner, OVERLAY_FRAME_CLASS } from '@/design-system/patterns/overlay-surface/overlay-surface'
 // 停用原因的接法(停得到、按了不做事、側邊 Tooltip、讀屏念原因)住在 dropdown-menu-disabled-reason.tsx(2026-12-08 拆檔,見該檔檔頭)
 import { disabledReasonItemProps, explainedDisabledClass, withDisabledReason } from './dropdown-menu-disabled-reason'
 import { useOwnElement, type OwnElementProps } from './dropdown-menu-own-element' // asChild
@@ -56,7 +57,8 @@ const DROPDOWN_MENU_MIN_WIDTH_PX = 180 // 動作選單最小寬度地板(px;主�
 // ── Floating layer 共用樣式 ──
 /** @internal — menu 形浮層共用 class(DropdownMenu/SelectMenu/Command 內部);consumer 不 hand-craft menu surface,用元件本身。root barrel 排除(subpath 仍可 wrap 後用)。 */
 const floatingLayerClass = [
-  'z-50 overflow-hidden rounded-lg border border-border bg-surface-raised',
+  OVERLAY_FRAME_CLASS,
+  'z-50 rounded-lg border border-border bg-surface-raised',
   // 何時播 / 收尾 / 減少動態由 overlayMotion 負責(tokens/motion/overlay-motion.ts);這裡只寫幾何
   overlayMotion,
   'data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0',
@@ -285,6 +287,7 @@ const DropdownMenuContent = React.forwardRef<
       avoidCollisions={avoidCollisions}
       collisionPadding={collisionPadding}
       data-side-fallback={placement?.fallbackSide}
+      data-corner-frame=""
       // 錨點失去版面時不畫(同 Tooltip;詳 tokens/elevation/overlay-geometry.ts)
       hideWhenDetached={hideWhenDetached}
       align={placement?.align ?? align}
@@ -314,7 +317,7 @@ const DropdownMenuContent = React.forwardRef<
       {...menuKeyboard.escapeProps}
       onInteractOutside={menuKeyboard.onInteractOutside}
     >
-      <FieldMenuAlignContext.Provider value={false}><MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody></FieldMenuAlignContext.Provider>
+      <OverlayFrameInner><FieldMenuAlignContext.Provider value={false}><MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody></FieldMenuAlignContext.Provider></OverlayFrameInner>
     </DropdownMenuPrimitive.Content>
   </DropdownMenuPortal>
   )
@@ -362,6 +365,7 @@ const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /
       // 碰撞邊距與主選單同一個值(2026-12-08 BL-352 前沒傳 = Radix 預設 0,子選單可以貼死視窗邊)
       collisionPadding={collisionPadding}
       data-side-fallback={placement?.fallbackSide}
+      data-corner-frame=""
       // 高度上限與捲動同主選單(2026-11-24;elevation.spec.md「浮層高度上限」):修前子選單沒有任何上限、也沒有 ScrollArea,
       // 比可用高還高時超出視窗被切掉而且捲不到。現在夾到可用高、超過就在 ScrollArea 裡捲;
       // 短子選單 flex-1 貼內容,畫面與修前相同(py-2 搬到捲動區內層,跟 DropdownMenuContent 同一套)。
@@ -373,7 +377,7 @@ const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /
       onKeyDown={subKeyboard.onKeyDown}
       {...subKeyboard.escapeProps}
     >
-      <MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody>
+      <OverlayFrameInner><MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody></OverlayFrameInner>
     </DropdownMenuPrimitive.SubContent>
   )
 }))

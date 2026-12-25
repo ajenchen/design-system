@@ -93,7 +93,7 @@ const ScrollArea = React.forwardRef<
       // Root 自己也不加(2026-12-17):捲軸是 Root 的子代,consumer 給它的 z 值要能跟 Root 外面的鄰居比 —— 側欄直捲軸 `z-[2]`
       // 疊在右緣調寬把手 `z-[1]` 上面、重疊那段由捲軸收(elevation.spec.md「疊放順序」第 1 列;閘 sidebar-handle-scrollbar-hit-invariant.mjs H1)。
       // Root 一圈住,捲軸的 z 值出不去,那一段就變成把手收(加了 isolate 的那一版 H1 實測 x235–239 打到把手)。
-      'after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-[inherit] [--corner-ring:initial] corner-notch:after:rounded-[var(--corner-ring,inherit)]',
+      'after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-[inherit] [--corner-ring:initial] [--corner-bar-x:initial] [--corner-bar-y:initial] corner-notch:after:rounded-[var(--corner-ring,inherit)]',
       'has-[>[data-radix-scroll-area-viewport]:focus-visible]:after:focus-ring-inset',
       className,
     )}
@@ -195,8 +195,8 @@ const ScrollBar = React.forwardRef<
       // 自己一層(BL-907):捲軸接指標,跟旁邊看不見的滿版框併成同一層時,瀏覽器判不出要捲誰,每次開始捲都要等主執行緒。
       // 用 opacity 不用 transform:分數倍率時線才不會落到別的裝置像素(focus-canonical.md「看不見的框圖層」)
       'z-[1] flex touch-none select-none will-change-[opacity]',
-      orientation === 'vertical' && 'h-full w-2.5 border-l border-l-transparent p-[1px]',
-      orientation === 'horizontal' && 'h-2.5 flex-col border-t border-t-transparent p-[1px]',
+      orientation === 'vertical' && 'h-full w-2.5 border-l border-l-transparent p-[1px] [clip-path:inset(0_round_var(--corner-bar-y,0px))]',
+      orientation === 'horizontal' && 'h-2.5 flex-col border-t border-t-transparent p-[1px] [clip-path:inset(0_round_var(--corner-bar-x,0px))]',
       className,
     )}
     {...props}
