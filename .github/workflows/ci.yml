@@ -1948,6 +1948,8 @@ jobs:
     #   c = 捲動區停點 36 / InlineEdit 空值 32 / 右鍵選單 41 / 滑過列尾選單開著 33 / 滑過後綴不佔位 132 / 點擊不畫框 145 / 首次掛上 33 / 看板捲動 9 / 分頁拖曳 38 / 訊息溢出 38 / Aside 底部 5
     # datepicker-typeable-open 的 --selftest 不要改回每一流程開一個新瀏覽器(41 次):a 格那樣跑到 968 秒(2026-12-11 CI,約上限 65%)。
     # 現在每一組(現況 + 4 個對照組)用一個、組內換新文件,CI 讀回已低於目標 750 秒(BL-404);閘尾印「計時:…」= 慢在哪。再超過就把它單獨切一格,不調高上限。
+    # 2026-12-25:原始碼段的列與對照組加到五十幾項,CI 跑到 1197–1454 秒、a 格撞 25 分上限被取消。時間幾乎都在等版面靜止(一個瀏覽器用不到一成 CPU),
+    # 改成分給幾個瀏覽器同時做(scripts/lib/browser-lanes.mjs,照核心數、最多 4):同一台本機 714 → 170 秒,列與順序逐行相同。
     name: Verify browser(focus, drag, date picker and link input gates)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
