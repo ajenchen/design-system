@@ -277,6 +277,10 @@ try {
   await p.keyboard.press('Tab')
   assert(await title.evaluate((el) => el.ownerDocument.activeElement === el), 'Tab 先到第一張畫面的標題')
   await p.keyboard.press('Tab')
+  // Drawn large enough, a title has an ⓘ before the link.
+  const info = card.locator('button.uf-info')
+  if ((await info.count()) && (await info.evaluate((el) => el.ownerDocument.activeElement === el)))
+    await p.keyboard.press('Tab')
   assert(await origin.evaluate((a) => a.ownerDocument.activeElement === a), 'tab to first frame')
   const cue = (el) =>
     el === el.ownerDocument.activeElement &&
