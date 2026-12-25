@@ -629,7 +629,8 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
     // 2026-05-31 #11:size 從 Field context cascade(對齊 Input/NumberInput)
     const size = useResolvedFieldSize(sizeProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode(prop > 有效 disabled > fieldCtx.mode > 'edit');修 <Field mode="view"> 漏 cascade
-    const resolvedMode = useResolvedFieldMode({ mode, disabled: useResolvedFieldDisabled(disabledProp) })
+    const disabled = useResolvedFieldDisabled(disabledProp)
+    const resolvedMode = useResolvedFieldMode({ mode, disabled })
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
     const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel }, resolvedMode !== 'view')
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
