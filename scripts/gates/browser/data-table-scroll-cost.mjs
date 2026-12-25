@@ -1171,13 +1171,17 @@ try {
       }
       await judge('右側面板開著', areas)
       if (scale === 1) {
+        // 沒有入口鈕的頁面:入口鈕自己的層剛好會把側欄、右側面板跟把手隔開,疊著它就量不到把手與捲軸那一層有沒有用
+        const panels = areas.filter((a) => a.name === '側欄' || a.name === '右側面板')
+        const noFab = await page.addStyleTag({ content: ':has(> [data-agent-fab-zone]){display:none !important}' }); await untilSettled(page)
+        await judge('右側面板開著、沒有入口鈕', panels)
         const merged = await page.addStyleTag({ content: PANEL_PARTS_MERGED_CSS }); await untilSettled(page)
-        for (const at of areas.filter((a) => a.name === '側欄' || a.name === '右側面板')) {
+        for (const at of panels) {
           const ctrl = await pageScrollStart(page, scaled, at), ctrlOk = ctrl.measured && ctrl.mainHitTests > 0
           console.log(`${ctrlOk ? '✓' : '✗'} S0e 螢幕倍率 ${scale} 對照組(${at.name}的把手與捲軸沒有自己的層):回主執行緒 ${ctrl.mainHitTests} 次(要 > 0;量不到 = 這條的綠燈不構成證據)`)
           if (!ctrlOk) { failed++; controlBad++ }
         }
-        await merged.evaluate((el) => el.remove()); await untilSettled(page)
+        await merged.evaluate((el) => el.remove()); await noFab.evaluate((el) => el.remove()); await untilSettled(page)
       }
       // 收起右側面板:入口鈕疊在表格上面(任務頁平常的樣子)
       await page.click('aside button[aria-label="關閉"]'); await page.waitForFunction(() => { const a = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect(), f = document.querySelector('[data-agent-fab-zone]').parentElement.querySelector('button').getBoundingClientRect(); return a.right > f.left }, null, { timeout: 5000 })
