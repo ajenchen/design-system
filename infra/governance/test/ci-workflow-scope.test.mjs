@@ -2252,6 +2252,18 @@ test('排程監看在分支上合併前就跑、合併後立刻讀回:push 只�
   }
 })
 
+test('捲動成本深掃的分片:檢查自己列的每一片剛好在一格跑一次,每一格都有事做;cost 帶對照組', () => {
+  const job = loadYaml(readWorkflow('focus-deep-gates.yml')).jobs['focus-deep-gates']
+  const source = readFileSync(resolve(ROOT, 'scripts/gates/browser/data-table-scroll-cost.mjs'), 'utf8')
+  const parts = [...(/^const PARTS = \[([^\]]+)\]/m.exec(source)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1])
+  assert.ok(parts.length >= 2, '讀不到檢查自己的分片名單 PARTS')
+  const cells = job.steps.flatMap((step) => String(step.run ?? '').split('\n').filter((line) => /^\s*node .*data-table-scroll-cost\.mjs/.test(line)).map((line) => ({ line: line.trim(), cell: /matrix\.part == '(\w)'/.exec(step.if ?? '')?.[1] })))
+  assert.deepEqual(cells.map(({ line }) => /--part=(\w+)/.exec(line)?.[1]).sort(), [...parts].sort(), '每一片剛好跑一次,而且一定帶 --part(不帶 = 全跑,會撞時間上限)')
+  assert.equal(new Set(cells.map(({ cell }) => cell)).size, parts.length, '一片一格')
+  assert.deepEqual(cells.filter(({ line }) => line.includes('--selftest')).map(({ line }) => /--part=(\w+)/.exec(line)?.[1]), ['cost'], '只有 cost 有預算可以歸零')
+  for (const cell of job.strategy.matrix.part) assert.ok(job.steps.some((step) => step.run && String(step.if ?? '').includes(`matrix.part == '${cell}'`)), `第 ${cell} 格沒有自己的步驟`)
+})
+
 test('滑鼠點出框的全 DS 掃描拆成四格:--only 正規式恰好分完所有 story、同一 title 落同一格、對照組只跑一次', () => {
   const job = loadYaml(readWorkflow('focus-deep-gates.yml')).jobs['pointer-focus-ring-sweep']
   const shards = job.strategy.matrix.include

@@ -15,6 +15,7 @@
  *             空隙 = 4、文字內距 = 2 × 空隙、格線 = 1(Tailwind `border` 預設寬;本閘禁數字型邊框寬,格子的 `border-b` 只可能是它)、
  *             格最小高 = 3 × 空隙 + 2 × 列高 + 格線(格子是 border-box、底線在格高裡;算出來比對,Tag 盒高從 tag.tsx 讀);
  *         (2) class 裡讀到的每一個 `var(--calendar-*)` 都在 `CALENDAR_GEOMETRY_STYLE` 有設值(沒設值的 var 讓整條宣告靜默失效);
+ *             要看當下資料才算得出來的(月格陣「週數 × 格最小高」),同一個元素的 `style` 直接設也算,但值一定要從別的 `var(--calendar-*)` 算,寫死不算;
  *         (3) calendar.tsx 的根節點(展開 `{...props}`、接住 consumer props 的那個元素)真的把 `CALENDAR_GEOMETRY_STYLE` 設在 style 上
  *             —— 別的檔有設不算(2026-11-26 起「+N」清單浮層 calendar-more-list.tsx 在 Portal 上也設一次,只問「任一檔有設」會漏掉根節點);
  *         (4) 有時段事件的色條(calendar.spec.md「事件的兩種長相」「間距」有時段的色條列;2026-11-25 事件長相那一包):
@@ -24,7 +25,7 @@
  *             類別色表(tokens/categorical-color.ts 的 `CAT_ACCENT` 12 色相 + `CAT_EVENT_NEUTRAL.accent`)只給顏色 —— 每個 class 都是
  *             `bg-[var(--color-…)]`,不得含寬度、邊框或任何尺寸(2026-11-25 前是 `border-l-[3px] border-[var(--color-X-6)]`)。
  *   紅: --selftest(與配對測試 scripts/tests/gates/static/test-calendar-geometry-invariant.mjs 的實檔突變)逐一注入 `p-1.5`、`gap-0.5`、`min-h-28`、
- *       `border-l-[3px]`、把列高改成 20、格最小高沒算格線、把 `gap-2` 搬到非 `<nav>` 的元素、class 讀一個沒設值的 `--calendar-*`、拿掉根節點的 style、
+ *       `border-l-[3px]`、把列高改成 20、格最小高沒算格線、把 `gap-2` 搬到非 `<nav>` 的元素、class 讀一個沒設值的 `--calendar-*`、週列最小高拿掉 / 寫死 / 設在裡面那一層、拿掉根節點的 style、
  *       色表 CAT_ACCENT 恢復 `border-l-[3px]`、色條寬寫死 `w-1`、色條寬常數改成 3、色條離左常數改成 0,每一個都必須被指名(檔:行 + 該 class / 常數)並 exit 1。
  *   綠: 現況 0 命中時 exit 0;註解裡提到的舊 class(例「2026-11-25 前是 p-1.5」)不算 —— 只看 TypeScript 語法樹裡的字串字面值。
  *       純靜態讀檔、不讀時間,重複跑結果相同。掃描母體 0 個檔(路徑錯)、讀不到 CAT_ACCENT = 儀器失效 exit 2,不讀成通過。
@@ -129,7 +130,7 @@ export function scanComponentSource(file, text, { microGaps }) {
     if (literal) {
       const host = classNameHost(node)
       const line = lineOf(sf, node)
-      for (const m of node.text.matchAll(/var\((--calendar-[a-z0-9-]+)/g)) calendarVars.push({ file, line, name: m[1] })
+      for (const m of node.text.matchAll(/var\((--calendar-[a-z0-9-]+)/g)) calendarVars.push({ file, line, name: m[1], own: setOnSameElement(node, m[1]) })
       if (node.text.split(/\s+/).includes(ACCENT_WIDTH_CLASS)) readsAccentWidth = true
       for (const token of node.text.split(/\s+/).filter(Boolean)) {
         const reason = hardcodedReason(token)
@@ -257,6 +258,20 @@ export function checkGeometryModule(text, tagHeights) {
   return { problems, styleKeys, values: { row: rowPx, gap, inset, line, minH, accent } }
 }
 
+/** class 裡這個字所在的元素,自己的 style 有沒有設這個變數,而且值是從別的 `var(--calendar-*)` 算的 */
+function setOnSameElement(node, name) {
+  let element = node
+  while (element && !ts.isJsxOpeningElement(element) && !ts.isJsxSelfClosingElement(element)) element = element.parent
+  const style = element?.attributes.properties.find((a) => ts.isJsxAttribute(a) && a.name.getText() === 'style')?.initializer
+  let set = false
+  const visit = (n) => {
+    if (ts.isPropertyAssignment(n) && ts.isStringLiteral(n.name) && n.name.text === name && /var\(--calendar-/.test(n.initializer.getText())) set = true
+    else ts.forEachChild(n, visit)
+  }
+  if (style) visit(style)
+  return set
+}
+
 /** 整體判定(純函式;輸入 = 各檔內容) */
 export function evaluateCalendarGeometry({ components, geometry, tag, microGaps, categorical }) {
   const problems = []
@@ -269,7 +284,7 @@ export function evaluateCalendarGeometry({ components, geometry, tag, microGaps,
   for (const [file, text] of Object.entries(components)) {
     const r = scanComponentSource(file, text, { microGaps })
     for (const v of r.violations) problems.push(`${v.file}:${v.line}:\`${v.token}\` ${v.reason} —— 改讀 token 或 --calendar-* 元件內變數(calendar.spec.md「間距」)`)
-    for (const v of r.calendarVars) if (!defined.has(v.name)) problems.push(`${v.file}:${v.line}:class 讀 var(${v.name}),但 CALENDAR_GEOMETRY_STYLE 沒有設它(整條宣告會靜默失效)`)
+    for (const v of r.calendarVars) if (!defined.has(v.name) && !v.own) problems.push(`${v.file}:${v.line}:class 讀 var(${v.name}),但 CALENDAR_GEOMETRY_STYLE 沒有設它,同一個元素的 style 也沒有從別的 --calendar-* 算出來(整條宣告會靜默失效)`)
     if (file === main && r.setsGeometryStyleOnRoot) rootSetsStyle = true
     if (r.readsAccentWidth) readsAccent = true
   }
@@ -313,6 +328,10 @@ export const MUTANTS = [
   // 工具列那一列只放行微距那幾個(gap-1 / gap-2),其他數字照擋(2026-11-27 那一列加進放行時的對照組)
   ['工具列那一列子項間距寫成 gap-3', 'components', (s) => s.replace('className="flex items-center gap-2 shrink-0 min-w-0', 'className="flex items-center gap-3 shrink-0 min-w-0')],
   ['class 讀一個沒設值的 --calendar-*', 'components', (s) => s.replace('px-[var(--calendar-text-inset)]', 'px-[var(--calendar-txt-inset)]')],
+  // 看資料才算得出來的那一個:整行拿掉、寫死數字、設在別的元素上,都要紅
+  ['週列最小高沒設', 'components', (s) => s.replace("style={{ '--calendar-weeks-min-h': `calc(${weekCount} * var(--calendar-cell-min-h))` } as React.CSSProperties}", '')],
+  ['週列最小高寫死', 'components', (s) => s.replace("'--calendar-weeks-min-h': `calc(${weekCount} * var(--calendar-cell-min-h))`", "'--calendar-weeks-min-h': '366px'")],
+  ['週列最小高設在裡面那一層', 'components', (s) => s.replace("style={{ '--calendar-weeks-min-h': `calc(${weekCount} * var(--calendar-cell-min-h))` } as React.CSSProperties}", '').replace('style={{ gridTemplateColumns, gridTemplateRows:', "style={{ '--calendar-weeks-min-h': 'var(--calendar-cell-min-h)', gridTemplateColumns, gridTemplateRows:")],
   ['根節點沒設元件內變數', 'components', (s) => s.replace('style={{ ...CALENDAR_GEOMETRY_STYLE, ...style }}', 'style={style}')],
   // 根節點沒設、改設在別的元素上(只問「有元素設了」抓不到這一格)
   ['元件內變數從根節點搬到工具列', 'components', (s) => s.replace('style={{ ...CALENDAR_GEOMETRY_STYLE, ...style }}', 'style={style}').replace('<div data-calendar-toolbar=""', '<div style={CALENDAR_GEOMETRY_STYLE} data-calendar-toolbar=""')],
