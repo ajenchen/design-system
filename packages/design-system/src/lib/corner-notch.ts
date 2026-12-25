@@ -38,11 +38,40 @@ function paintsItself(element: Element, corner: Corner): boolean {
 }
 const paintsAnyCorner = (element: Element) => CORNERS.some(([corner]) => paintsItself(element, corner))
 
+/** 裡面自己就是一個捲動區的:超出它的東西由它裁掉,不用往下看 */
+const CLIPS_INSIDE = '[data-radix-scroll-area-viewport], [data-datatable-hscroll]'
+/** 內容有沒有伸進兩側的內距(負外距、滿版的列),而且畫得出東西。`view` = 捲動區的範圍;只看左右,上下捲著捲著就會到邊。 */
+function bleeds(padded: Element, view: DOMRect, radius: number): boolean {
+  const left = view.left + radius - 0.5, right = view.right - radius + 0.5
+  const outside = (box: DOMRect) => box.width > 1 && box.height > 1 && (box.left < left || box.right > right)
+  const clippedBy = (parent: Element): boolean => parent !== padded && ((getComputedStyle(parent).overflowX !== 'visible' && !outside(parent.getBoundingClientRect())) || (!!parent.parentElement && clippedBy(parent.parentElement)))
+  const draws = (element: Element) => getComputedStyle(element).visibility !== 'hidden' && (paintsAnyCorner(element)
+    || [...element.classList].some((token) => !layoutOnly(token)) || [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()))
+  const inside = (parent: Element): boolean => {
+    let clipped: boolean | undefined
+    for (const child of parent.children) {
+      if (outside(child.getBoundingClientRect())) {
+        clipped ??= clippedBy(parent)
+        if (clipped) return false
+        if (draws(child)) return true
+      }
+      if (!(child instanceof SVGElement) && !child.matches(CLIPS_INSIDE) && inside(child)) return true
+    }
+    return false
+  }
+  return inside(padded)
+}
+
 /** 兩側內距不小於外框的半徑、自己也沒有畫東西 = 裡面的內容碰不到角(上下捲到邊也一樣)。 */
 function clearsCorners(padded: Element | null, frames: HTMLElement[]): boolean {
   if (!padded) return false
-  const style = getComputedStyle(padded), radius = Math.max(0, ...frames.map((frame) => parseFloat(getComputedStyle(frame).borderBottomLeftRadius)))
-  return Math.min(parseFloat(style.paddingLeft), parseFloat(style.paddingRight)) >= radius && !paintsAnyCorner(padded)
+  const style = getComputedStyle(padded)
+  return Math.min(parseFloat(style.paddingLeft), parseFloat(style.paddingRight)) >= largestRadius(frames) && !paintsAnyCorner(padded)
+}
+const largestRadius = (frames: HTMLElement[]) => Math.max(0, ...frames.map((frame) => parseFloat(getComputedStyle(frame).borderBottomLeftRadius)))
+/** 同上,再加「捲過去也碰不到」:不能橫著捲(捲過去內距就不在邊上了)、裡面也沒有伸進內距的東西。 */
+function staysClear(padded: Element | null, frames: HTMLElement[], scroller: HTMLElement): boolean {
+  return scroller.scrollWidth - scroller.clientWidth <= 1 && clearsCorners(padded, frames) && !!padded && !bleeds(padded, scroller.getBoundingClientRect(), largestRadius(frames))
 }
 
 /** 捲動區的四個角各貼到多圓的外框(px);沒貼到、或外框自己在裁圓角(浮層外框的條件不成立)= 0。外框的半徑扣掉框線 = 內緣的半徑;
@@ -73,7 +102,7 @@ function cornerRadii(scroller: HTMLElement, frames: HTMLElement[]): { radii: Rec
 export const setVar = (element: HTMLElement, name: string, value: string) => { if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value) }
 
 /** 貼到的角變了就重量:掛上、捲動區或外框大小改變(頁尾收起時捲動區大小不變,卻變成貼到下緣的角)、外框的屬性改變(只換圓角、大小沒變也算)。 */
-function watchCorners(scroller: HTMLElement, root: HTMLElement | null, onChange: (corners: [string, string][], bare: boolean) => void): (() => void) | undefined {
+function watchCorners(scroller: HTMLElement, root: HTMLElement | null, content: HTMLElement, onChange: (corners: [string, string][], bare: boolean) => void): (() => void) | undefined {
   if (typeof ResizeObserver === 'undefined') return
   const frames = framesOf(scroller)
   const measure = () => {
@@ -89,14 +118,14 @@ function watchCorners(scroller: HTMLElement, root: HTMLElement | null, onChange:
     setVar(root, '--corner-bar-x', `0px 0px ${br} ${bl}`)
   }
   const size = new ResizeObserver(measure), look = new MutationObserver(measure)
-  for (const box of [scroller, ...frames]) size.observe(box)
+  for (const box of [scroller, content, ...frames]) size.observe(box) // 內容:變寬到可以橫著捲、多出滿版的一列時,碰不碰得到角會變
   for (const frame of frames) look.observe(frame, { attributes: true })
   return () => { size.disconnect(); look.disconnect() }
 }
 
 /** 讓 `content` 照貼到的角切;`clear()` 為真 = 內容碰不到角、不切。四個角已經有東西蓋住(`data-corner-cover`)也不切。 */
 function notch(scroller: HTMLElement, root: HTMLElement | null, content: HTMLElement, clear: () => boolean): (() => void) | undefined {
-  return watchCorners(scroller, root, (corners, bare) => {
+  return watchCorners(scroller, root, content, (corners, bare) => {
     if (!bare || clear()) content.removeAttribute('data-corner-notch')
     else content.setAttribute('data-corner-notch', scroller.scrollWidth - scroller.clientWidth > 1 ? 'xy' : 'y')
     for (const [name, radius] of corners) setVar(content, `--corner-${name}`, radius)
@@ -108,7 +137,7 @@ function notch(scroller: HTMLElement, root: HTMLElement | null, content: HTMLEle
 
 /**
  * 捲動區貼到圓角外框的角時,讓捲動內容(`scroller` 的第一個子元素,要包住全部內容,裡面是 `[data-corner-window] > [data-corner-track]` 兩層)自己切掉那幾個角。
- * 內容整個包在兩側有內距的一層裡(DialogBody)、或 ScrollArea 標了 `data-corner-clear` = 碰不到角、不切:內容一切角,裡面別的捲動區開始捲又要等。
+ * 內容整個包在兩側有內距的一層裡、捲到哪裡都碰不到角(DialogBody)、或 ScrollArea 標了 `data-corner-clear` = 碰不到角、不切:內容一切角,裡面別的捲動區開始捲又要等。
  * 只量半徑與貼到哪幾個角;切角跟著捲動走是 CSS 的事,不聽捲動事件。
  */
 export function useCornerNotch(scroller: HTMLElement | null) {
@@ -117,7 +146,7 @@ export function useCornerNotch(scroller: HTMLElement | null) {
     if (!scroller || !(content instanceof HTMLElement)) return
     const track = content.querySelector(':scope > [data-corner-window] > [data-corner-track]')
     if (!track) return
-    return notch(scroller, scroller.parentElement, content, () => !!scroller.parentElement?.hasAttribute('data-corner-clear') || clearsCorners(track.childElementCount === 1 ? track.firstElementChild : null, framesOf(scroller)))
+    return notch(scroller, scroller.parentElement, content, () => !!scroller.parentElement?.hasAttribute('data-corner-clear') || staysClear(track.childElementCount === 1 ? track.firstElementChild : null, framesOf(scroller), scroller))
   }, [scroller])
 }
 
@@ -131,6 +160,8 @@ export function useBodyCorners(body: HTMLElement | null) {
 
 /** 自己會處理角、也不會畫到外面的捲動區:ScrollArea 的捲動層、標了 `data-corner-own` 的 SurfaceBody 與捲軸 */
 const OWN_CORNERS = '[data-radix-scroll-area-viewport], [data-corner-own]'
+/** 自己就是捲動層的主體:沒有內容包層可以切角,裡面有滿版的東西時由外框裁 */
+const BODY = "[data-slot='surface-body']"
 /** 裡面有這些才需要不裁;沒有捲動區的浮層不裁也沒有好處,一律照舊 */
 const SCROLLERS = "[data-radix-scroll-area-viewport], [data-slot='surface-body'], [data-datatable-hscroll], textarea"
 /** 滑過、選取這類條件成立才畫到盒子外(陰影、位移、縮放、濾鏡),現在的樣子看不出來:`hover:shadow-lg`、`data-[state=open]:scale-105` */
@@ -234,7 +265,7 @@ function whatToFix(frame: HTMLElement, watched: Set<Element>): Fixes | null {
         if (scrolls && !own) return false
         const painted = reached.filter(({ name }) => paintsItself(element, name))
         // 捲動區自己有底色時不加圓角:它的外層一圓,就變成「圓角 + 裁切」
-        if (own || area) return painted.length === 0
+        if (own || area) return painted.length === 0 && !(element.matches(BODY) && bleeds(element, box, Math.max(...corners.map(({ radius }) => radius))))
         if ([...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) && reached.some(({ x, y, reaches }) => reaches(box, parseFloat(style[`padding${x}`]), parseFloat(style[`padding${y}`])))) return false
         const edges = element instanceof HTMLElement && reached.every(({ fills }) => fills(box))
         if (edges && element.matches(BANNER)) {
