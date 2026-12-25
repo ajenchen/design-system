@@ -393,8 +393,8 @@
     },
     {
       "key": "stories|design-system-components-combobox-設計原則--wrap-rule",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 467 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 297 → 302、幾何 85、class 73、style 52、像素 473、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + 範例說明改寫",
+      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 467 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 6 點 2 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 297 → 302、幾何 85、class 73、style 52、像素 473、最大差 7;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變;2026-12-25 這一則的商品名、欄名與分類改成中文(原本中英夾雜),一開始多選一個分類;表格程式沒改"
     },
     {
       "key": "stories|design-system-components-datatable-設計規格--row-height-matrix",
@@ -518,8 +518,8 @@
     },
     {
       "key": "stories-lg|design-system-components-datatable-設計規格--overview",
-      "change": "0.1.0-beta.168 DataTable 範例收斂",
-      "reason": "【DataTable 範例收斂】範例內容換了,不是表格變了:原本最上面放一張示範表,跟元件檢閱器同一種表;改成只留「表格結構」說明表,實際的表到檢閱器看,這一則不再畫資料表。實量(對 2f991b841):元素 345 → 146、幾何 53、class 46、style 27、像素 154767"
+      "change": "0.1.0-beta.168 DataTable 範例收斂 + 範例說明改寫",
+      "reason": "【DataTable 範例收斂】範例內容換了,不是表格變了:原本最上面放一張示範表,跟元件檢閱器同一種表;改成只留「表格結構」說明表,實際的表到檢閱器看,這一則不再畫資料表。實量(對 2f991b841):元素 345 → 146、幾何 53、class 46、style 27、像素 154767;2026-12-25 總覽上方的說明換字(哪幾項可以在檢閱器切換、欄位類型看哪一則);表格沒改"
     },
     {
       "key": "stories-lg|design-system-components-datatable-設計原則--virtual-scroll-rule",
@@ -753,8 +753,8 @@
     },
     {
       "key": "stories|design-system-components-datatable-設計規格--overview",
-      "change": "0.1.0-beta.168 DataTable 範例收斂",
-      "reason": "【DataTable 範例收斂】範例內容換了,不是表格變了:原本最上面放一張示範表,跟元件檢閱器同一種表;改成只留「表格結構」說明表,實際的表到檢閱器看,這一則不再畫資料表。實量(對 2f991b841):元素 345 → 146、幾何 53、class 46、style 27、像素 157421"
+      "change": "0.1.0-beta.168 DataTable 範例收斂 + 範例說明改寫",
+      "reason": "【DataTable 範例收斂】範例內容換了,不是表格變了:原本最上面放一張示範表,跟元件檢閱器同一種表;改成只留「表格結構」說明表,實際的表到檢閱器看,這一則不再畫資料表。實量(對 2f991b841):元素 345 → 146、幾何 53、class 46、style 27、像素 157421;2026-12-25 總覽上方的說明換字(哪幾項可以在檢閱器切換、欄位類型看哪一則);表格沒改"
     },
     {
       "key": "stories|design-system-components-datatable-設計原則--virtual-scroll-rule",
@@ -858,8 +858,8 @@
     },
     {
       "key": "stories-lg|design-system-components-datatable-設計規格--inspector",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 3329 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 9 點 3 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 319 → 333、幾何 222、class 204、style 112、像素 3338、最大差 8;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + 範例說明改寫",
+      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 3329 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 9 點 3 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 319 → 333、幾何 222、class 204、style 112、像素 3338、最大差 8;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變;2026-12-25 起檢閱器的初值改成元件預設:不釘選左欄、沒設高度上限(五列放得下,畫面上只差釘選),說明多一句「與釘選」;表格程式沒改"
     },
     {
       "key": "stories-lg|design-system-components-datatable-設計原則--empty-state-rule",
@@ -1113,8 +1113,8 @@
     },
     {
       "key": "stories|design-system-components-datatable-設計規格--inspector",
-      "change": "0.1.0-beta.168 BL-011 B 單盒結構",
-      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 2736 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 9 點 3 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 319 → 333、幾何 222、class 204、style 112、像素 2745、最大差 8;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變"
+      "change": "0.1.0-beta.168 BL-011 B 單盒結構 + 範例說明改寫",
+      "reason": "【B 單盒結構,看起來一樣】差 1–2 共 2736 點(表頭 / lane 實底兩層疊的抖色,data-table.css:259–265);差 3–8 共 9 點 3 塊、每塊 ≤ 3 點(字形 / 圖示 / 圓角邊緣抗鋸齒)。實量(對 ff73b1e2):元素 319 → 333、幾何 222、class 204、style 112、像素 2745、最大差 8;2026-12-17 起有外框的表外框那一圈改由根節點最上層畫(捲動開始不回主執行緒,data-table-scroll-performance.spec.md「捲動開始不回主執行緒」):四角各 2–3 個像素另差 1–8 階,其餘不變;2026-12-25 起檢閱器的初值改成元件預設:不釘選左欄、沒設高度上限(五列放得下,畫面上只差釘選),說明多一句「與釘選」;表格程式沒改"
     },
     {
       "key": "stories|design-system-components-datatable-設計原則--empty-state-rule",

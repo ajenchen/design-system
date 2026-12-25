@@ -21,7 +21,7 @@ const sampleFiles: FileInfo[] = [
   { id: 'doc-3', url: 'https://picsum.photos/seed/demo-129/1600/1000', name: '機身側面.jpg', mimeType: 'image/jpeg', size: 392_000 },
 ]
 
-// ─── 1. Overview ─────────────────────────────────────────────────────────────
+// ─── Overview ─────────────────────────────────────────────────────────────
 
 // 檢閱器的開關一律用 DS 的 SegmentedControl(之前是瀏覽器原生 checkbox / <select>,長相跟 DS 不同,
 // 滑鼠開原生選單還會吃到全域焦點框;同批 DropdownMenu / Select 規格頁檢閱器都用 SegmentedControl)。
@@ -154,13 +154,13 @@ export const Overview: Story = {
   ),
 }
 
-// ─── 2. Inspector ────────────────────────────────────────────────────────────
+// ─── Inspector ────────────────────────────────────────────────────────────
 
 export const Inspector: Story = {
   name: '元件檢閱器',
   decorators: [(Story) => (<><Story /><Toaster /></>)],
   render: () => {
-    const [showFilmstrip, setShowFilmstrip] = React.useState(true)
+    const [showFilmstrip, setShowFilmstrip] = React.useState(false) // 一開始 = 元件預設:不顯示縮圖列
     const [readOnly, setReadOnly] = React.useState(false)
     const [allowDownload, setAllowDownload] = React.useState(true)
     const [filesCount, setFilesCount] = React.useState(3)
@@ -209,7 +209,7 @@ export const Inspector: Story = {
   },
 }
 
-// ─── 3. ColorMatrix ──────────────────────────────────────────────────────────
+// ─── ColorMatrix ──────────────────────────────────────────────────────────
 
 export const ColorMatrix: Story = {
   name: '色彩對照表',
@@ -324,7 +324,7 @@ export const ColorMatrix: Story = {
   ),
 }
 
-// ─── 4. SizeMatrix ───────────────────────────────────────────────────────────
+// ─── SizeMatrix ───────────────────────────────────────────────────────────
 
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
@@ -444,7 +444,7 @@ export const SizeMatrix: Story = {
   ),
 }
 
-// ─── 5. StateBehavior ────────────────────────────────────────────────────────
+// ─── StateBehavior ────────────────────────────────────────────────────────
 
 export const StateBehavior: Story = {
   name: '狀態行為',
@@ -657,7 +657,21 @@ export const StateBehavior: Story = {
   ),
 }
 
-// ─── 6. Extras:Renderer Registry ─────────────────────────────────────────────
+// ── Accessibility ─────────────────────────────────────────────────────────
+// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
+// 出處(不給讀者看):file-viewer.spec.md「A11y 預設」
+export const Accessibility = {
+  name: '無障礙與鍵盤',
+  render: () => (
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText>開啟時，焦點預設落在檢視器本身。螢幕閱讀器會讀出對話框標題和檔名。一般模式下焦點留在檢視器內，按 Esc 關閉後回到開啟位置。</DocText>
+      <DocText>縮圖列用 <code>role="group"</code> 標示，每個按鈕都有位置與檔名，目前檔案以 <code>aria-current</code> 標記。資訊面板是有名稱的側欄，圖示按鈕也各有可讀名稱。</DocText>
+      <DocText>指定常駐區域後，焦點可移到該區域。在那裡按方向鍵不會切換檔案。</DocText>
+    </ExampleSection>
+  ),
+}
+
+// ─── Extras:Renderer Registry ─────────────────────────────────────────────
 
 export const RendererRegistry: Story = {
   name: '延伸機制（registerFileRenderer）',
@@ -709,19 +723,5 @@ registerFileRenderer({
         </DocText>
       </ExampleSection>
     </ExampleStack>
-  ),
-}
-
-// ── Accessibility ─────────────────────────────────────────────────────────
-// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
-// 出處(不給讀者看):file-viewer.spec.md「A11y 預設」
-export const Accessibility = {
-  name: '無障礙與鍵盤',
-  render: () => (
-    <ExampleSection title="無障礙設計" paragraph>
-      <DocText>開啟時，焦點預設落在檢視器本身。螢幕閱讀器會讀出對話框標題和檔名。一般模式下焦點留在檢視器內，按 Esc 關閉後回到開啟位置。</DocText>
-      <DocText>縮圖列用 <code>role="group"</code> 標示，每個按鈕都有位置與檔名，目前檔案以 <code>aria-current</code> 標記。資訊面板是有名稱的側欄，圖示按鈕也各有可讀名稱。</DocText>
-      <DocText>指定常駐區域後，焦點可移到該區域。在那裡按方向鍵不會切換檔案。</DocText>
-    </ExampleSection>
   ),
 }

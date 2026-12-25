@@ -101,10 +101,10 @@
 
 ### Pure-wrapper(純行為 wrapper,無自己視覺)
 
-CheckboxGroup / RadioGroup / FieldGroup(若建)
+CheckboxGroup / RadioGroup / FieldGroup
 
 **共同約束**:
-- 自己**無視覺 chrome**(無 bg / border / radius)——僅渲染 `role="group"` layout 容器 + 提供 context(`CheckboxGroupContext` 等)給 descendant 同步 state;視覺由 descendant(Checkbox / RadioGroupItem / SelectionItem)承載
+- 自己**無視覺 chrome**(無 bg / border / radius)——只渲染排版容器(CheckboxGroup 是 `group`;RadioGroup 可編輯時是 `radiogroup`,唯讀與純顯示是 `group`;FieldGroup 不帶角色)+ 提供 context(`CheckboxGroupContext` 等)給 descendant 同步 state;視覺由 descendant(Checkbox / RadioGroupItem / SelectionItem)承載
 - RadioGroup 註記:兼任 Field 家族「承載欄位值的互動控件」(見 `field-controls.spec.md`「哪些元件吃 `<Field disabled>` cascade」),有 display / empty mode 內容渲染,其 anatomy story 因此含 ColorMatrix / SizeMatrix
 - spec 應明文「本元件無自有視覺 chrome」;純 wrapper 的 anatomy story 最小集 = `Overview` + `Inspector`
 

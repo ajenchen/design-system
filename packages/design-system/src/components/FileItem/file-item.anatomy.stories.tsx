@@ -75,12 +75,13 @@ export const Overview: Story = {
 
 export const Inspector: Story = {
   name: '元件檢閱器',
+  // 設定的初值 = 元件預設
   args: {
     name: 'Alan Profile.png',
-    mode: 'rich',
-    status: 'uploading',
-    progress: 60,
-    description: '7.5 MB · 上傳中',
+    mode: 'compact',
+    status: undefined,
+    progress: 0,
+    description: '7.5 MB',
     thumbnailSrc: ALAN_PROFILE_PNG,
   },
   argTypes: {
@@ -92,7 +93,7 @@ export const Inspector: Story = {
     thumbnailSrc: { control: 'text' },
   },
   render: (args) => (
-    <ExampleSection title="切換樣式與狀態" description="在 Controls 切換顯示模式和上傳狀態，再調整進度。完成時無論輸入多少，進度條都會填滿。">
+    <ExampleSection title="切換樣式與狀態" description={<>在 Controls 將 <code>mode</code> 改成 <code>rich</code>，查看縮圖和說明。再切換上傳狀態、調整進度。完成時無論輸入多少，進度條都會填滿。</>}>
       <div className="max-w-lg">
         <FileItem {...args} />
       </div>
@@ -177,7 +178,7 @@ export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="兩種模式的尺寸" description="兩種模式共用檔名字級，差異在縮圖、進度條和內距。">
+      <ExampleSection title="兩種模式的尺寸" description={<>兩種模式共用檔名字級，差異在縮圖、進度條和內距。下表的內距是表單用的（<code>surface="form"</code>，預設）。上傳管理器（<code>surface="upload-manager"</code>）的左右內距改用 <code>--layout-space-loose</code>，跟面板標題對齊，上下內距也跟著密度調整。</>}>
         <DocTable>
             <thead>
               <tr>

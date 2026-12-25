@@ -37,18 +37,14 @@ function LiveDatePickerRange({ value: initial, ...rest }: React.ComponentProps<t
 /* ── 基本用法 ── */
 export const Default: Story = {
   name: '設定專案截止日',
-  args: { mode: 'edit', needConfirm: false, clearable: false, size: 'md' },
-  argTypes: {
-    mode: { options: ['edit', 'view', 'readonly', 'disabled'], control: 'inline-radio' },
-    size: { options: ['sm', 'md', 'lg'], control: 'inline-radio' },
-  },
+  args: { needConfirm: false, clearable: false },
   parameters: {
-    controls: { include: ['mode', 'needConfirm', 'clearable', 'size'] },
-    docs: { description: { story: '選好日期就套用並關閉月曆。開啟 needConfirm，要核對後按「確定」才套用。在 Controls 切換 mode，比較可編輯、純顯示、唯讀與停用。開啟 clearable 可清除期限，切換 size 可比較欄位大小。' } },
+    controls: { include: ['needConfirm', 'clearable'] },
+    docs: { description: { story: '選好日期就套用並關閉月曆。開啟 needConfirm，要核對後按「確定」才套用。開啟 clearable 可清除期限。' } },
   },
-  render: ({ mode, needConfirm, clearable, size }) => (
+  render: ({ needConfirm, clearable }) => (
     <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
-      <LiveDatePicker mode={mode} value="2026-04-02" size={size} needConfirm={needConfirm} clearable={clearable} aria-label="專案截止日" />
+      <LiveDatePicker value="2026-04-02" needConfirm={needConfirm} clearable={clearable} aria-label="專案截止日" />
     </div>
   ),
 }
@@ -56,7 +52,7 @@ export const Default: Story = {
 /* ── 可直接輸入日期 ── */
 export const TypedInput: Story = {
   name: '可直接輸入日期',
-  parameters: { docs: { description: { story: '預設只能從月曆選日期，要不要開放直接輸入由產品依情境決定。記得日期的人可以直接打，要對照星期就點圖示開月曆。按 Enter 或離開欄位才檢查，少了年份或日期不存在就標成錯誤，原文留著讓人修改，按 Esc 回到原本的日期。' } } },
+  parameters: { docs: { description: { story: '預設只能從月曆選日期，要不要開放直接輸入由產品依情境決定。記得日期的人可以直接打，要對照星期就點圖示開月曆。按 Enter 或離開欄位才檢查，少了年份或日期不存在就標成錯誤，原文留著讓人修改。按 Esc 回到原本的日期，月曆開著時第一下先關月曆。' } } },
   render: () => {
     const [value, setValue] = React.useState('2026-04-02')
     const [showTimeValue, setShowTimeValue] = React.useState('2026-04-02T14:30:00')
@@ -95,7 +91,7 @@ export const TypedInput: Story = {
   },
 }
 
-// 量測依據:readonly-focus-pointer-invariant、field-view-font-size-invariant、field-text-left-edge;讀者看的在「設定專案截止日」的 mode 與設計規格「元件總覽」。
+// 量測依據:readonly-focus-pointer-invariant、field-view-font-size-invariant、field-text-left-edge;讀者看設計規格「元件檢閱器」的模式切換。
 export const Modes: Story = {
   name: '四模式',
   tags: ['test-only'],

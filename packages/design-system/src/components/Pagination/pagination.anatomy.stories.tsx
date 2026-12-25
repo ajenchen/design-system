@@ -76,6 +76,17 @@ export const Inspector: InspectorStory = {
   },
 }
 
+export const Accessibility: Story = {
+  name: '無障礙與鍵盤',
+  render: () => (
+    <TutorialList>
+      <li>用 Tab 逐一聚焦按鈕，按 Enter 或空白鍵翻頁。到<StoryLink kind="Design System/Components/Pagination/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>就能照著按。</li>
+      <li>導覽區預設名稱為「分頁」，可用 <code>aria-label</code> 區分同頁的多份清單。箭頭預設讀作「上一頁」和「下一頁」。</li>
+      <li>目前頁標記 <code>aria-current="page"</code>。省略號設為 <code>aria-hidden</code>，無法點選。</li>
+    </TutorialList>
+  ),
+}
+
 export const NarrowLadder: Story = {
   name: '容器變窄時先收什麼',
   render: () => (
@@ -91,16 +102,5 @@ export const NarrowLadder: Story = {
         </ExampleGroup>
       ))}
     </ExampleSection>
-  ),
-}
-
-export const Accessibility: Story = {
-  name: '無障礙與鍵盤',
-  render: () => (
-    <TutorialList>
-      <li>用 Tab 逐一聚焦按鈕，按 Enter 或空白鍵翻頁。到<StoryLink kind="Design System/Components/Pagination/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>就能照著按。</li>
-      <li>導覽區預設名稱為「分頁」，可用 <code>aria-label</code> 區分同頁的多份清單。箭頭預設讀作「上一頁」和「下一頁」。</li>
-      <li>目前頁標記 <code>aria-current="page"</code>。省略號設為 <code>aria-hidden</code>，無法點選。</li>
-    </TutorialList>
   ),
 }

@@ -124,6 +124,21 @@ export const Inspector: InspectorStory = {
   },
 }
 
+// ── Accessibility ─────────────────────────────────────────────────────────
+// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
+export const Accessibility = {
+  name: '無障礙與鍵盤',
+  render: () => (
+    <ExampleSection title="無障礙設計" paragraph>
+      <TutorialList>
+        <li>整頁 404、403 或載入失敗用 <code>titleAs="h1"</code>，頁面區段可用 <code>titleAs="h2"</code>。需要區域名稱時，替外層 section 加上 aria-label。</li>
+        <li>搜尋或篩選讓結果變空時，替結果外層加上 <code>aria-live="polite"</code>，並在標題寫出搜尋詞。</li>
+        <li>空狀態本身不取得焦點，按 Tab 可以移到操作按鈕。</li>
+      </TutorialList>
+    </ExampleSection>
+  ),
+}
+
 export const ScenarioMatrix: Story = {
   name: '上下位置',
   render: () => (
@@ -158,20 +173,5 @@ export const ScenarioMatrix: Story = {
         />
       </ExampleSection>
     </ExampleStack>
-  ),
-}
-
-// ── Accessibility ─────────────────────────────────────────────────────────
-// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
-export const Accessibility = {
-  name: '無障礙與鍵盤',
-  render: () => (
-    <ExampleSection title="無障礙設計" paragraph>
-      <TutorialList>
-        <li>整頁 404、403 或載入失敗用 <code>titleAs="h1"</code>，頁面區段可用 <code>titleAs="h2"</code>。需要區域名稱時，替外層 section 加上 aria-label。</li>
-        <li>搜尋或篩選讓結果變空時，替結果外層加上 <code>aria-live="polite"</code>，並在標題寫出搜尋詞。</li>
-        <li>空狀態本身不取得焦點，按 Tab 可以移到操作按鈕。</li>
-      </TutorialList>
-    </ExampleSection>
   ),
 }

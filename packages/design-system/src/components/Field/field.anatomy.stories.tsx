@@ -12,7 +12,7 @@ import { Switch } from '@/design-system/components/Switch/switch'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
-import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, LivePx, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -99,11 +99,12 @@ interface InspectorArgs {
 
 export const Inspector: Story = {
   name: '元件檢閱器',
+  // 設定的初值 = 元件預設
   args: {
     orientation: 'vertical',
     size: 'md',
     mode: 'edit',
-    required: true,
+    required: false,
     invalid: false,
     disabled: false,
     labelWidth: '100px',
@@ -164,89 +165,115 @@ export const Inspector: Story = {
   },
 }
 
-export const OrientationMatrix: Story = {
-  name: '方向與控制元件對照',
+const CONTROL_COLOR_ROWS = [
+  { state: 'default', bg: '--surface', text: '--foreground', border: '--border', icon: '--fg-muted', props: {} },
+  { state: 'hover', bg: '--surface', text: '--foreground', border: '--border-hover', icon: '--fg-muted', props: {} },
+  { state: 'focus', bg: '--surface', text: '--foreground', border: '--primary', icon: '--fg-muted', props: {} },
+  { state: 'error', bg: '--surface', text: '--foreground', border: '--error', icon: '--fg-muted', props: { error: true } },
+  { state: 'error:hover', bg: '--surface', text: '--foreground', border: '--error-hover', icon: '--fg-muted', props: { error: true } },
+  { state: 'readonly', bg: '--bg-readonly', text: '--foreground', border: 'transparent', icon: '--fg-muted', props: { mode: 'readonly' } },
+  { state: 'disabled', bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent', icon: '--fg-disabled', props: { mode: 'disabled' } },
+] as const
+
+export const ColorMatrix: Story = {
+  name: '色彩對照表',
   render: () => (
     <ExampleStack>
       <ExampleSection
-        title="垂直排列（預設）"
-        description={<>標籤在輸入區上方，兩者相隔 4 px。欄位之間用 <code>--layout-space-loose</code> 隔開，密度 md 為 16 px，lg 為 24 px。</>}
+        title="輸入框"
+        description={<>滑過 hover 列、聚焦 focus 列，對照右側的邊框色。選單、月曆或時間面板開著時，欄位邊框也維持 focus 列的 <code>--primary</code>。有錯誤時，邊框維持 <code>--error</code>，鍵盤停在關著的下拉類欄位，外面才多一圈焦點框。唯讀欄位只有用鍵盤聚焦時，邊框才轉為 <code>--primary</code>。提示文字和圖示同色。</>}
       >
-        <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2 max-w-4xl">
-          <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
-            <FieldGroup>
-              <Field required>
-                <FieldLabel>姓名</FieldLabel>
-                <Input placeholder="請輸入姓名" />
-              </Field>
-              <Field>
-                <FieldLabel>年齡</FieldLabel>
-                <NumberInput placeholder="0" />
-              </Field>
-            </FieldGroup>
-          </div>
-          <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
-            <FieldGroup>
-              <Field>
-                <FieldLabel>簡介</FieldLabel>
-                <Textarea placeholder="簡單介紹自己..." rows={2} />
-              </Field>
-              <Field>
-                <FieldLabel>音量</FieldLabel>
-                <Slider defaultValue={[60]} />
-              </Field>
-            </FieldGroup>
-          </div>
-        </div>
+        <DocTable aria-label="輸入框色彩對照表" align="middle">
+          <thead>
+            <tr>
+              <Th>狀態</Th>
+              <Th>預覽</Th>
+              <Th>底色</Th>
+              <Th>文字</Th>
+              <Th>邊框</Th>
+              <Th>圖示</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {CONTROL_COLOR_ROWS.map(({ state, bg, text, border, icon, props }) => (
+              <tr key={state}>
+                <Td mono>{state}</Td>
+                <Td><SearchField {...props} width={176} aria-label={`搜尋商品（${state}）`} /></Td>
+                <Td><TokenCell token={bg} /></Td>
+                <Td><TokenCell token={text} /></Td>
+                <Td><TokenCell token={border} /></Td>
+                <Td><TokenCell token={icon} /></Td>
+              </tr>
+            ))}
+          </tbody>
+        </DocTable>
+      </ExampleSection>
+
+      <ExampleSection title="尾端操作" description="例如清除和顯示密碼。唯讀與停用時不顯示。">
+        <DocTable aria-label="尾端操作色彩對照表">
+          <thead><tr><Th>元素</Th><Th>default</Th><Th>hover</Th><Th>active</Th></tr></thead>
+          <tbody>
+            <tr>
+              <Td>圖示</Td>
+              <Td><TokenCell token="--fg-muted" /></Td>
+              <Td><TokenCell token="--fg-secondary" /></Td>
+              <Td><TokenCell token="--fg-secondary" /></Td>
+            </tr>
+            <tr>
+              <Td>底色</Td>
+              <Td><TokenCell token="transparent" /></Td>
+              <Td><TokenCell token="--neutral-hover" /></Td>
+              <Td><TokenCell token="--neutral-active" /></Td>
+            </tr>
+          </tbody>
+        </DocTable>
       </ExampleSection>
 
       <ExampleSection
-        title="水平排列"
-        description={<>標籤在輸入區左側，兩者相隔 12 px。說明和錯誤訊息對齊輸入框，不放到標籤下方。放進同一個 <code>FieldGroup</code>，標籤就等寬；要指定寬度用 <code>labelWidth</code>。有好幾行選項時，標籤對齊第一行。切換後立刻生效的設定用開關，跟表單一起送出的用勾選框。</>}
+        title="標籤和訊息"
+        description={<>一般表單的標籤用 <code>--foreground</code>。整組欄位含就地編輯或 Field 設為 <code>mode="view"</code> 時，標籤改用 <code>--fg-secondary</code>。</>}
       >
-        <div className="border border-dashed border-divider rounded-md p-[var(--layout-space-loose)] max-w-2xl">
-          <FieldGroup labelWidth={120}>
-            <Field orientation="horizontal" required>
-              <FieldLabel>電子郵件</FieldLabel>
-              <Input type="email" defaultValue="user@example.com" />
-            </Field>
-            <Field orientation="horizontal" invalid>
-              <FieldLabel>公司網址</FieldLabel>
-              <Input defaultValue="acme" />
-              <FieldError>請輸入完整網址，例如 https://acme.com</FieldError>
-            </Field>
-            <Field orientation="horizontal">
-              <FieldLabel>時區</FieldLabel>
-              <Select
-                options={[
-                  { value: 'tw', label: '台北 (UTC+8)' },
-                  { value: 'jp', label: '東京 (UTC+9)' },
-                ]}
-                defaultValue="tw"
-              />
-            </Field>
-            <Field orientation="horizontal">
-              <FieldLabel>發票寄送方式</FieldLabel>
-              <RadioGroup defaultValue="email">
-                <RadioGroupItem value="email" label="電子郵件" />
-                <RadioGroupItem value="post" label="郵寄" />
-              </RadioGroup>
-            </Field>
-            <Field orientation="horizontal">
-              <FieldLabel>自動儲存</FieldLabel>
-              {/* 混合表單(Input/Select 同列)= Form-edit 情境 → Switch 跟其他控件同起點
-                  (switch.spec.md「設定列 vs 水平 Field」;2026-10-21 起是預設,不再需要 ml-0 覆寫) */}
-              <Switch defaultChecked />
-            </Field>
-            <Field orientation="horizontal">
-              <FieldLabel>允許搜尋引擎索引</FieldLabel>
-              {/* 單一布林欄位只用 FieldLabel,不再給 Checkbox 傳 label —— field.spec.md 禁止事項
-                  「不得同時放 FieldLabel 和 primitive label」(Field context 會抑制 primitive label,
-                  傳了不生效且重複宣告);與上方 Switch 列同款 pattern */}
-              <Checkbox />
-            </Field>
-          </FieldGroup>
-        </div>
+        <DocTable aria-label="標籤和訊息色彩對照表">
+            <thead>
+              <tr>
+                <Th>元素</Th>
+                <Th>預設</Th>
+                <Th>錯誤</Th>
+                <Th>唯讀</Th>
+                <Th>停用</Th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <Td mono>FieldLabel</Td>
+                <Td><TokenCell token="--foreground" display="foreground" /></Td>
+                <Td><TokenCell token="--foreground" display="foreground" /></Td>
+                <Td><TokenCell token="--foreground" display="foreground" /></Td>
+                <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
+              </tr>
+              <tr>
+                <Td mono>必填星號</Td>
+                <Td><TokenCell token="--fg-muted" display="fg-muted" /></Td>
+                <Td><TokenCell token="--fg-muted" display="fg-muted" /></Td>
+                <Td><TokenCell token="--fg-muted" display="fg-muted" /></Td>
+                <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
+              </tr>
+              <tr>
+                <Td mono>FieldDescription</Td>
+                <Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td>
+                <Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td>
+                <Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td>
+                <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
+              </tr>
+              <tr>
+                <Td mono>FieldError</Td>
+                <Td>無訊息時隱藏</Td>
+                <Td><TokenCell token="--error-text" display="error-text" /></Td>
+                <Td>無訊息時隱藏</Td>
+                <Td><TokenCell token="--error-text" display="error-text" /></Td>
+              </tr>
+            </tbody>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -384,115 +411,103 @@ export const StateBehavior: Story = {
   ),
 }
 
-const CONTROL_COLOR_ROWS = [
-  { state: 'default', bg: '--surface', text: '--foreground', border: '--border', icon: '--fg-muted', props: {} },
-  { state: 'hover', bg: '--surface', text: '--foreground', border: '--border-hover', icon: '--fg-muted', props: {} },
-  { state: 'focus', bg: '--surface', text: '--foreground', border: '--primary', icon: '--fg-muted', props: {} },
-  { state: 'error', bg: '--surface', text: '--foreground', border: '--error', icon: '--fg-muted', props: { error: true } },
-  { state: 'error:hover', bg: '--surface', text: '--foreground', border: '--error-hover', icon: '--fg-muted', props: { error: true } },
-  { state: 'readonly', bg: '--bg-readonly', text: '--foreground', border: 'transparent', icon: '--fg-muted', props: { mode: 'readonly' } },
-  { state: 'disabled', bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent', icon: '--fg-disabled', props: { mode: 'disabled' } },
-] as const
+// ── Accessibility ─────────────────────────────────────────────────────────
+// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
+export const Accessibility = {
+  name: '無障礙與鍵盤',
+  render: () => (
+    <TutorialList>
+      <li>Tab 依序移到可操作的元件。點標籤可聚焦對應的輸入框，標籤旁的說明與動作可獨立操作。</li>
+      <li>Enter 和 Escape 的行為由輸入元件或表單決定。展開選單時，先按 Escape 收起選單。</li>
+      <li>必填欄位標籤前的星號只供視覺辨識，輸入元件用 <code>aria-required</code> 告知讀屏軟體。</li>
+      <li>欄位出錯時，輸入元件設定 <code>aria-invalid</code>，錯誤訊息用 <code>role="alert"</code> 播報。</li>
+    </TutorialList>
+  ),
+}
 
-export const ColorMatrix: Story = {
-  name: '色彩對照表',
+export const OrientationMatrix: Story = {
+  name: '方向與控制元件對照',
   render: () => (
     <ExampleStack>
       <ExampleSection
-        title="輸入框"
-        description={<>滑過 hover 列、聚焦 focus 列，對照右側的邊框色。有錯誤時，邊框維持 <code>--error</code>，鍵盤停在關著的下拉類欄位，外面才多一圈焦點框。唯讀欄位只有用鍵盤聚焦時，邊框才轉為 <code>--primary</code>。提示文字和圖示同色。</>}
+        title="垂直排列（預設）"
+        description={<>標籤在輸入區上方，兩者相隔 4 px。欄位之間用 <code>--layout-space-loose</code> 隔開，目前密度是 <LivePx length="--layout-space-loose" />。</>}
       >
-        <DocTable aria-label="輸入框色彩對照表" align="middle">
-          <thead>
-            <tr>
-              <Th>狀態</Th>
-              <Th>預覽</Th>
-              <Th>底色</Th>
-              <Th>文字</Th>
-              <Th>邊框</Th>
-              <Th>圖示</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {CONTROL_COLOR_ROWS.map(({ state, bg, text, border, icon, props }) => (
-              <tr key={state}>
-                <Td mono>{state}</Td>
-                <Td><SearchField {...props} width={176} aria-label={`搜尋商品（${state}）`} /></Td>
-                <Td><TokenCell token={bg} /></Td>
-                <Td><TokenCell token={text} /></Td>
-                <Td><TokenCell token={border} /></Td>
-                <Td><TokenCell token={icon} /></Td>
-              </tr>
-            ))}
-          </tbody>
-        </DocTable>
-      </ExampleSection>
-
-      <ExampleSection title="尾端操作" description="例如清除和顯示密碼。唯讀與停用時不顯示。">
-        <DocTable aria-label="尾端操作色彩對照表">
-          <thead><tr><Th>元素</Th><Th>default</Th><Th>hover</Th><Th>active</Th></tr></thead>
-          <tbody>
-            <tr>
-              <Td>圖示</Td>
-              <Td><TokenCell token="--fg-muted" /></Td>
-              <Td><TokenCell token="--fg-secondary" /></Td>
-              <Td><TokenCell token="--fg-secondary" /></Td>
-            </tr>
-            <tr>
-              <Td>底色</Td>
-              <Td><TokenCell token="transparent" /></Td>
-              <Td><TokenCell token="--neutral-hover" /></Td>
-              <Td><TokenCell token="--neutral-active" /></Td>
-            </tr>
-          </tbody>
-        </DocTable>
+        <div className="grid grid-cols-1 gap-[var(--layout-space-loose)] md:grid-cols-2 max-w-4xl">
+          <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+            <FieldGroup>
+              <Field required>
+                <FieldLabel>姓名</FieldLabel>
+                <Input placeholder="請輸入姓名" />
+              </Field>
+              <Field>
+                <FieldLabel>年齡</FieldLabel>
+                <NumberInput placeholder="0" />
+              </Field>
+            </FieldGroup>
+          </div>
+          <div className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+            <FieldGroup>
+              <Field>
+                <FieldLabel>簡介</FieldLabel>
+                <Textarea placeholder="簡單介紹自己..." rows={2} />
+              </Field>
+              <Field>
+                <FieldLabel>音量</FieldLabel>
+                <Slider defaultValue={[60]} />
+              </Field>
+            </FieldGroup>
+          </div>
+        </div>
       </ExampleSection>
 
       <ExampleSection
-        title="標籤和訊息"
-        description={<>一般表單的標籤用 <code>--foreground</code>。整組欄位含就地編輯或 Field 設為 <code>mode="view"</code> 時，標籤改用 <code>--fg-secondary</code>。</>}
+        title="水平排列"
+        description={<>標籤在輸入區左側，兩者相隔 12 px。說明和錯誤訊息對齊輸入框，不放到標籤下方。放進同一個 <code>FieldGroup</code>，標籤就等寬；要指定寬度用 <code>labelWidth</code>。有好幾行選項時，標籤對齊第一行。切換後立刻生效的設定用開關，跟表單一起送出的用勾選框。</>}
       >
-        <DocTable aria-label="標籤和訊息色彩對照表">
-            <thead>
-              <tr>
-                <Th>元素</Th>
-                <Th>預設</Th>
-                <Th>錯誤</Th>
-                <Th>唯讀</Th>
-                <Th>停用</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <Td mono>FieldLabel</Td>
-                <Td><TokenCell token="--foreground" display="foreground" /></Td>
-                <Td><TokenCell token="--foreground" display="foreground" /></Td>
-                <Td><TokenCell token="--foreground" display="foreground" /></Td>
-                <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
-              </tr>
-              <tr>
-                <Td mono>必填星號</Td>
-                <Td><TokenCell token="--fg-muted" display="fg-muted" /></Td>
-                <Td><TokenCell token="--fg-muted" display="fg-muted" /></Td>
-                <Td><TokenCell token="--fg-muted" display="fg-muted" /></Td>
-                <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
-              </tr>
-              <tr>
-                <Td mono>FieldDescription</Td>
-                <Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td>
-                <Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td>
-                <Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td>
-                <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
-              </tr>
-              <tr>
-                <Td mono>FieldError</Td>
-                <Td>無訊息時隱藏</Td>
-                <Td><TokenCell token="--error-text" display="error-text" /></Td>
-                <Td>無訊息時隱藏</Td>
-                <Td><TokenCell token="--error-text" display="error-text" /></Td>
-              </tr>
-            </tbody>
-          </DocTable>
+        <div className="border border-dashed border-divider rounded-md p-[var(--layout-space-loose)] max-w-2xl">
+          <FieldGroup labelWidth={120}>
+            <Field orientation="horizontal" required>
+              <FieldLabel>電子郵件</FieldLabel>
+              <Input type="email" defaultValue="user@example.com" />
+            </Field>
+            <Field orientation="horizontal" invalid>
+              <FieldLabel>公司網址</FieldLabel>
+              <Input defaultValue="acme" />
+              <FieldError>請輸入完整網址，例如 https://acme.com</FieldError>
+            </Field>
+            <Field orientation="horizontal">
+              <FieldLabel>時區</FieldLabel>
+              <Select
+                options={[
+                  { value: 'tw', label: '台北 (UTC+8)' },
+                  { value: 'jp', label: '東京 (UTC+9)' },
+                ]}
+                defaultValue="tw"
+              />
+            </Field>
+            <Field orientation="horizontal">
+              <FieldLabel>發票寄送方式</FieldLabel>
+              <RadioGroup defaultValue="email">
+                <RadioGroupItem value="email" label="電子郵件" />
+                <RadioGroupItem value="post" label="郵寄" />
+              </RadioGroup>
+            </Field>
+            <Field orientation="horizontal">
+              <FieldLabel>自動儲存</FieldLabel>
+              {/* 混合表單(Input/Select 同列)= Form-edit 情境 → Switch 跟其他控件同起點
+                  (switch.spec.md「設定列 vs 水平 Field」;2026-10-21 起是預設,不再需要 ml-0 覆寫) */}
+              <Switch defaultChecked />
+            </Field>
+            <Field orientation="horizontal">
+              <FieldLabel>允許搜尋引擎索引</FieldLabel>
+              {/* 單一布林欄位只用 FieldLabel,不再給 Checkbox 傳 label —— field.spec.md 禁止事項
+                  「不得同時放 FieldLabel 和 primitive label」(Field context 會抑制 primitive label,
+                  傳了不生效且重複宣告);與上方 Switch 列同款 pattern */}
+              <Checkbox />
+            </Field>
+          </FieldGroup>
+        </div>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -531,11 +546,13 @@ function CustomControlWiringDemo() {
   const [reply, setReply] = React.useState('')
   const [touched, setTouched] = React.useState(false)
   const invalid = touched && reply.trim() === ''
+  // 改了就清掉錯誤,離開再驗(form-validation.spec.md)
+  const change = (text: string) => { setReply(text); setTouched(false) }
   return (
     <div className="max-w-md">
       <Field required invalid={invalid}>
         <FieldLabel>回覆客戶</FieldLabel>
-        <ThirdPartyEditor onChange={setReply} onBlur={() => setTouched(true)} />
+        <ThirdPartyEditor onChange={change} onBlur={() => setTouched(true)} />
         <FieldDescription>會連同工單編號寄到客戶的信箱</FieldDescription>
         <FieldError>{invalid ? '回覆內容必填' : undefined}</FieldError>
       </Field>
@@ -552,19 +569,5 @@ export const CustomControlWiring: Story = {
     >
       <CustomControlWiringDemo />
     </ExampleSection>
-  ),
-}
-
-// ── Accessibility ─────────────────────────────────────────────────────────
-// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
-export const Accessibility = {
-  name: '無障礙與鍵盤',
-  render: () => (
-    <TutorialList>
-      <li>Tab 依序移到可操作的元件。點標籤可聚焦對應的輸入框，標籤旁的說明與動作可獨立操作。</li>
-      <li>Enter 和 Escape 的行為由輸入元件或表單決定。展開選單時，先按 Escape 收起選單。</li>
-      <li>必填欄位標籤前的星號只供視覺辨識，輸入元件用 <code>aria-required</code> 告知讀屏軟體。</li>
-      <li>欄位出錯時，輸入元件設定 <code>aria-invalid</code>，錯誤訊息用 <code>role="alert"</code> 播報。</li>
-    </TutorialList>
   ),
 }

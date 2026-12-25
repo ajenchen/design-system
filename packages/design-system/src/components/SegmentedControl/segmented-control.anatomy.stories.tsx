@@ -66,12 +66,13 @@ export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="四種尺寸" description={<>sm、md、lg 的高度和字級跟輸入欄位相同，數值看 Field 的<StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>。xs 留給空間很小的工具列，以純圖示為主。選項有文字時從 sm 開始選。</>}>
+      <ExampleSection title="四種尺寸" description={<>sm、md、lg 的高度、字級和圖示跟輸入欄位相同，數值看 Field 的<StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>。xs 留給空間很小的工具列，以純圖示為主。選項有文字時從 sm 開始選。</>}>
         <DocTable>
             <thead><tr><Th>屬性</Th><Th>xs</Th><Th>sm / md ★default / lg</Th></tr></thead>
             <tbody>
               <tr><Td>高度</Td><Td mono>--field-height-xs(固定)</Td><Td>跟輸入欄位相同，隨密度切換</Td></tr>
               <tr><Td>字級</Td><Td mono>text-caption</Td><Td>跟輸入欄位相同</Td></tr>
+              <tr><Td>圖示</Td><Td>16 px</Td><Td>跟輸入欄位相同</Td></tr>
               <tr><Td>左右內距</Td><Td mono>px-2</Td><Td mono>px-3</Td></tr>
               <tr><Td>圖示、文字和計數之間</Td><Td mono>gap-0</Td><Td mono>gap-1</Td></tr>
               <tr><Td>純圖示</Td><Td>正方形，沒有內距</Td><Td>正方形，沒有內距</Td></tr>

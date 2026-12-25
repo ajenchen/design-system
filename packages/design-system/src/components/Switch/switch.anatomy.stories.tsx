@@ -50,9 +50,10 @@ export const Overview: Story = {
 
 export const Inspector: InspectorStory = {
   name: '元件檢閱器',
+  // 設定的初值 = 元件預設
   args: {
     size: 'md',
-    defaultChecked: true,
+    defaultChecked: false,
     disabled: false,
     readOnly: false,
     label: '啟用通知',
@@ -81,7 +82,8 @@ export const Inspector: InspectorStory = {
       title="元件檢閱器"
       description={<>在 Controls 切換尺寸和模式。填了 <code>label</code> 就是一整列設定：開關靠右、對齊標題那一行，點整列都能切換。多列相疊時，列距用 <code>--layout-space-loose</code>。四種模式是欄位共用的，對照見<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}
     >
-      <div className="max-w-sm"><Switch {...args} /></div>
+      {/* defaultChecked 只在掛上時讀:換了就重新掛上,預覽才跟著變 */}
+      <div className="max-w-sm"><Switch key={String(args.defaultChecked)} {...args} /></div>
     </ExampleSection>
   ),
 }
@@ -122,8 +124,8 @@ export const StateBehavior: Story = {
       <DocTable align="middle">
         <thead><tr><Th>State</Th><Th>預覽</Th><Th>Track</Th><Th>Thumb</Th><Th>Check icon</Th></tr></thead>
         <tbody>
-          <tr><Td>OFF</Td><Td><Switch checked={false} aria-label="關閉" /></Td><Td><TokenCell token="--border" display="bg-border(neutral-5)" /></Td><Td>白色，外圈 2px 透出軌道色</Td><Td>—</Td></tr>
-          <tr><Td>ON</Td><Td><Switch checked aria-label="開啟" /></Td><Td><TokenCell token="--primary" display="bg-primary" /></Td><Td>白色，外圈 2px 透出軌道色</Td><Td><TokenCell token="--primary" display="primary check" /></Td></tr>
+          <tr><Td>OFF</Td><Td><Switch aria-label="關閉" /></Td><Td><TokenCell token="--border" display="bg-border(neutral-5)" /></Td><Td>白色，外圈 2px 透出軌道色</Td><Td>—</Td></tr>
+          <tr><Td>ON</Td><Td><Switch defaultChecked aria-label="開啟" /></Td><Td><TokenCell token="--primary" display="bg-primary" /></Td><Td>白色，外圈 2px 透出軌道色</Td><Td><TokenCell token="--primary" display="primary check" /></Td></tr>
           <tr><Td>Disabled OFF</Td><Td><Switch disabled checked={false} aria-label="停用，關閉" /></Td><Td>opacity-disabled 套於整體</Td><Td>同 OFF(顏色保留)</Td><Td>—</Td></tr>
           <tr><Td>Disabled ON</Td><Td><Switch disabled checked aria-label="停用，開啟" /></Td><Td>opacity-disabled 套於整體</Td><Td>同 ON(顏色保留)</Td><Td>同 ON</Td></tr>
           <tr><Td>Readonly(standalone)</Td><Td><span className="inline-flex gap-2"><Switch readOnly checked={false} aria-label="唯讀，關閉" /><Switch readOnly checked aria-label="唯讀，開啟" /></span></Td><Td>正常顏色</Td><Td>正常視覺</Td><Td>視 on/off</Td></tr>

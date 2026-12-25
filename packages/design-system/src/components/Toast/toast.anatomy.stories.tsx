@@ -81,12 +81,13 @@ interface InspectorArgs {
 
 export const Inspector: Story = {
   name: '元件檢閱器',
+  // 設定的初值 = 元件預設:沒有動作時停留 4 秒
   args: {
-    variant: 'success',
+    variant: 'neutral',
     title: '已刪除 3 則訊息',
     description: '訊息已移至「已刪除」資料夾',
-    duration: 10000,
-    withAction: true,
+    duration: 4000,
+    withAction: false,
   },
   argTypes: {
     variant: {
@@ -105,7 +106,7 @@ export const Inspector: Story = {
   render: (args) => {
     const { variant, title, description, duration, withAction } = args as InspectorArgs
     return (
-      <ExampleSection title="調整通知" description="在 Controls 換語意、文字、停留時間或拿掉動作，再按「顯示通知」，看右下角的結果。">
+      <ExampleSection title="調整通知" description="在 Controls 換語意、文字、停留時間或加上動作，再按「顯示通知」，看右下角的結果。">
         <Button
           variant="tertiary"
           onClick={() =>

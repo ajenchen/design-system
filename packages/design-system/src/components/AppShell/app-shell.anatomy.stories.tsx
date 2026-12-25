@@ -130,6 +130,36 @@ export const ShellSnapshot: Story = {
   },
 }
 
+// Size matrix:各區寬度設定的對照(DS 預設 vs 產品設定 + 可拉上限算例)。
+// 間距(A4,layoutSpace.spec.md 規則 3):兩組(寬度設定 / 可拉上限算例)有標題、上下疊 → 組之間 = loose × 2(ExampleStack,Q2 ①);每組標題 → 它下面的清單 = tight
+// (清單是純文字,內容之間是 tight);最後一句註記 ↔ 它說的算例 = tight。原本寫死 space-y-3 = 12(不跟密度)
+export const SizeMatrix: Story = {
+  name: '尺寸對照表',
+  render: () => (
+    <div className="px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
+        <ExampleStack>
+        <ExampleSection title="各區寬度（最小、初始、最大，單位 px）" paragraph>
+          <TutorialList>
+            <li>主內容只指定最小寬 <code>mainMinWidth</code>，其餘空間自動填滿。</li>
+            <li>側欄最小與初始寬預設為 240，初始值取自 <code>--sidebar-width</code>。最大寬由產品指定。</li>
+            <li>詳情面板的 <code>widthRange</code> 預設為 240、320、640。</li>
+            <li>任務助理預設為 360、400、640，依序對應 <code>AGENT_PANEL_WIDTH_MIN</code>、<code>AGENT_PANEL_WIDTH_DEFAULT</code>、<code>AGENT_PANEL_WIDTH_MAX</code>。</li>
+            <li>細列寬度由 <code>--sidebar-width-icon</code> 決定，標準密度 48、寬鬆密度 64。側欄使用 <code>size="lg"</code> 時各加 4。細列無法拖寬。</li>
+          </TutorialList>
+        </ExampleSection>
+        <ExampleSection title="拖曳時最多能拉多寬？" paragraph>
+          <DocText>假設主內容至少 600，側欄 200 至 240、詳情 250 至 500、助理 350 至 700。剩餘寬度由還能拉寬的面板均分，上限保留小數。</DocText>
+          <TutorialList>
+            <li>視窗寬 1,600 時，剩下的 200 先分 40 給側欄到上限，其餘各分 80 給詳情與助理。三區最多可拉到 240、330、430。</li>
+            <li>視窗寬 2,200 時，三區都能拉到上限，主內容還有 760。</li>
+            <li>浮層要在另一側留出至少 48。視窗寬 320 時，即使最小寬是 300，也只會暫時顯示 272，保留先前記住的寬度。</li>
+          </TutorialList>
+        </ExampleSection>
+        </ExampleStack>
+    </div>
+  ),
+}
+
 // ── 狀態行為:四區版面規則(user 2026-10-14 規格的數字)────────────────────────────
 
 /** 「版面規則」示範頁的設定(args;URL `&args=` 也吃得到,機械閘用它換成規格裡的另一組數字)。 */
@@ -391,36 +421,6 @@ export const Accessibility: Story = {
           <li>用 <code>&lt;nav aria-label="主要導覽"&gt;</code> 包住側欄導覽群組。詳情面板用必填的 <code>title</code> 為 <code>aside</code> 命名。</li>
         </TutorialList>
       </ExampleSection>
-    </div>
-  ),
-}
-
-// Size matrix:各區寬度設定的對照(DS 預設 vs 產品設定 + 可拉上限算例)。
-// 間距(A4,layoutSpace.spec.md 規則 3):兩組(寬度設定 / 可拉上限算例)有標題、上下疊 → 組之間 = loose × 2(ExampleStack,Q2 ①);每組標題 → 它下面的清單 = tight
-// (清單是純文字,內容之間是 tight);最後一句註記 ↔ 它說的算例 = tight。原本寫死 space-y-3 = 12(不跟密度)
-export const SizeMatrix: Story = {
-  name: '尺寸對照表',
-  render: () => (
-    <div className="px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
-        <ExampleStack>
-        <ExampleSection title="各區寬度（最小、初始、最大，單位 px）" paragraph>
-          <TutorialList>
-            <li>主內容只指定最小寬 <code>mainMinWidth</code>，其餘空間自動填滿。</li>
-            <li>側欄最小與初始寬預設為 240，初始值取自 <code>--sidebar-width</code>。最大寬由產品指定。</li>
-            <li>詳情面板的 <code>widthRange</code> 預設為 240、320、640。</li>
-            <li>任務助理預設為 360、400、640，依序對應 <code>AGENT_PANEL_WIDTH_MIN</code>、<code>AGENT_PANEL_WIDTH_DEFAULT</code>、<code>AGENT_PANEL_WIDTH_MAX</code>。</li>
-            <li>細列寬度由 <code>--sidebar-width-icon</code> 決定，標準密度 48、寬鬆密度 64。側欄使用 <code>size="lg"</code> 時各加 4。細列無法拖寬。</li>
-          </TutorialList>
-        </ExampleSection>
-        <ExampleSection title="拖曳時最多能拉多寬？" paragraph>
-          <DocText>假設主內容至少 600，側欄 200 至 240、詳情 250 至 500、助理 350 至 700。剩餘寬度由還能拉寬的面板均分，上限保留小數。</DocText>
-          <TutorialList>
-            <li>視窗寬 1,600 時，剩下的 200 先分 40 給側欄到上限，其餘各分 80 給詳情與助理。三區最多可拉到 240、330、430。</li>
-            <li>視窗寬 2,200 時，三區都能拉到上限，主內容還有 760。</li>
-            <li>浮層要在另一側留出至少 48。視窗寬 320 時，即使最小寬是 300，也只會暫時顯示 272，保留先前記住的寬度。</li>
-          </TutorialList>
-        </ExampleSection>
-        </ExampleStack>
     </div>
   ),
 }

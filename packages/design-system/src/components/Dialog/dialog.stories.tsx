@@ -81,7 +81,7 @@ function NotificationSettings() {
  * - description = 「職稱｜ID｜員工編號」(full-width 「｜」separator;世界級成員卡以職稱辨識工作身份)
  */
 const MEMBER_ROLES = ['Design', 'Engineering', 'Product', 'Research'] as const
-// 照片走照片名冊(stories-helpers/data/people.ts):這份清單 25 人,一人一張臉,合格的臉只有 26 張;「設定」對話框的四人來自 scene/project-members.tsx,各跟這份清單裡一人同臉(閘 demo-people-roster-invariant 看不到從別的模組來的名字),還沒換。
+// 照片走照片名冊(stories-helpers/data/people.ts):這份清單 25 人,一人一張臉,合格的臉只有 26 張;「設定」對話框的四人(scene/project-members.tsx)也在這份清單裡,同一個人同一張臉。
 // 2026-11-15 前 30 人;名冊重篩後合格的臉只剩 29 張,拿掉 Peggy Qin;2026-11-17 再剔除 3 張 → 剩 26 張,拿掉 Mark Tseng / Sophia Fei / Tom Liang;2026-12-24「設定」對話框當時的一位候選人用了同一張臉 → 拿掉 Elena Xu(候選人後來換了,清單維持 25 人)
 // (理由見 people.ts DEMO_FACE_UNUSABLE 檔頭;清單只需「長到要捲」,不讓人改顯示縮寫)
 const MEMBERS: { name: DemoPersonName; empId: string; empNum: string }[] = [
@@ -90,8 +90,8 @@ const MEMBERS: { name: DemoPersonName; empId: string; empNum: string }[] = [
   { name: 'Charlie Lee', empId: 'D-0127', empNum: 'EMP-1003' },
   { name: 'Diana Kim', empId: 'M-0055', empNum: 'EMP-1004' },
   { name: 'Ethan Park', empId: 'E-0210', empNum: 'EMP-1005' },
-  { name: 'Fiona Lin', empId: 'D-0098', empNum: 'EMP-1006' },
-  { name: 'George Ho', empId: 'E-0271', empNum: 'EMP-1007' },
+  { name: 'Ada Chen', empId: 'D-0098', empNum: 'EMP-1006' },
+  { name: 'Dave Lin', empId: 'E-0271', empNum: 'EMP-1007' },
   { name: 'Hana Yu', empId: 'M-0019', empNum: 'EMP-1008' },
   { name: 'Ivan Sun', empId: 'D-0145', empNum: 'EMP-1009' },
   { name: 'Julia Shen', empId: 'E-0302', empNum: 'EMP-1010' },
@@ -106,10 +106,10 @@ const MEMBERS: { name: DemoPersonName; empId: string; empNum: string }[] = [
   { name: 'Xavier Ma', empId: 'E-0296', empNum: 'EMP-1023' },
   { name: 'Yuki Du', empId: 'D-0081', empNum: 'EMP-1024' },
   { name: 'Zach Feng', empId: 'M-0024', empNum: 'EMP-1025' },
-  { name: 'Amy Zhao', empId: 'D-0163', empNum: 'EMP-1026' },
+  { name: 'Carol Lee', empId: 'D-0163', empNum: 'EMP-1026' },
   { name: 'Brad Fan', empId: 'E-0207', empNum: 'EMP-1027' },
   { name: 'Cathy Miao', empId: 'M-0102', empNum: 'EMP-1028' },
-  { name: 'Derek Qu', empId: 'D-0140', empNum: 'EMP-1029' },
+  { name: 'Bob Wang', empId: 'D-0140', empNum: 'EMP-1029' },
 ]
 
 // 名片的狀態與狀態訊息成對(線上卻寫「休假中」是自相矛盾,profile-card.spec.md「Status 區」;2026-10-20 前四種狀態全用同一句 OOO,獨立驗證 OV-V01)
@@ -508,7 +508,7 @@ const IMPORT_PREVIEW_ROWS: ImportPreviewRow[] = [
   { id: 'r3', title: '付款失敗重試流程', assignee: 'Charlie Lee', status: '進行中', due: '2026-07-29' },
   { id: 'r4', title: '訂單確認信改版', assignee: 'Diana Kim', status: '待處理', due: '2026-08-05' },
   { id: 'r5', title: '購物車數量上限提示', assignee: 'Ethan Park', status: '待處理', due: '2026-08-08' },
-  { id: 'r6', title: '結帳流程漏斗埋點', assignee: 'Fiona Lin', status: '待處理', due: '2026-08-12' },
+  { id: 'r6', title: '結帳流程漏斗埋點', assignee: 'Ada Chen', status: '待處理', due: '2026-08-12' },
 ]
 // 欄位型別 string:純文字格走 DataTable 的單行截斷(data-table.spec.md「Cell 單行截斷原則」);每欄給保留寬(meta.width,同 data-table.stories 的 Product 欄),
 // 合計 576 放得進 lg 的內容寬(md 密度 608、lg 密度 592)—— 選檔規則「內容不得橫向捲動」(dialog.spec.md「寬度檔位」);多出來的寬由欄自己長滿

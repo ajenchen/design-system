@@ -30,7 +30,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: 'Field 把標籤、輸入區、說明與錯誤訊息放在一起。點標籤即可移到對應的欄位。' } },
+    docs: { description: { component: 'Field 把標籤、輸入區、說明與錯誤訊息放在一起。點標籤即可移到對應的欄位。整塊資料都不會編輯時，用 DescriptionList。' } },
   },
 }
 export default meta

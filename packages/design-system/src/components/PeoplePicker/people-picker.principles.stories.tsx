@@ -67,7 +67,7 @@ export const UsageGuidance: Story = {
               value={assignee}
               onChange={(v) => setAssignee(Array.isArray(v) ? v[0] : v)}
               people={team}
-              aria-label="task 負責人"
+              aria-label="任務負責人"
             />
           </TutorialRule>
 
@@ -81,7 +81,7 @@ export const UsageGuidance: Story = {
               ]}
               value={tags}
               onChange={setTags}
-              aria-label="技術 stack(多選 Combobox)"
+              aria-label="專案標籤"
             />
           </TutorialRule>
         </UsageSection>

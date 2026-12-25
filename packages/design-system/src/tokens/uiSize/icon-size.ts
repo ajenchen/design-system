@@ -33,7 +33,7 @@
  * ── 防漂移 ──
  * 1. uiSize.spec.md「Icon 尺寸 Tier」段 codify 16/16/16/20 tier(text-based canonical)
  * 2. 本 const 程式化 SSOT(type-safe Record<RowSize, number>)
- * 3. DS 自己的檔案用了別的檔位(含省略 `size` = lucide 預設 24)→ `scripts/lint-ds-internal-imports.mjs` 的 `icon-off-scale` 紅;產品不受這條管
+ * 3. DS 自己的檔案寫 18 或 21–31(含省略 `size` = lucide 預設 24)→ `scripts/lint-ds-internal-imports.mjs` 的 `icon-off-scale` 紅,奇數 → 同檔 `icon-odd-size` 紅;10 / 12 / 14 與 32 以上不擋,要自己核對。產品不受這兩條管
  *
  * ── Carve-out(不適用本 SSOT)──
  * - `rating.spec.md` Rating 可以點的星 20/24/24(identity scale;出處 Ant 20 / MUI 24 在該 spec「為什麼不完全對齊 icon tier」;唯讀精簡版「★ 數值」的星走本 tier)

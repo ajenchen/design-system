@@ -34,7 +34,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '逐層展開資料夾、文件或分類。可選取項目，也可以用鍵盤或拖曳重新排列。' } },
+    docs: { description: { component: '逐層展開資料夾、文件或分類。可選取項目，也可以用鍵盤或拖曳重新排列。資料只有一層、以後也不會再分時用清單，要比較金額、日期等欄位時用 DataTable。' } },
   },
 }
 export default meta

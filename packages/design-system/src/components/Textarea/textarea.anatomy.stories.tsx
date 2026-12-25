@@ -2,7 +2,7 @@
 //   StateBehavior N/A — 跟所有輸入欄位相同:唯讀、停用看 Field 規格 StateBehavior 與 Field 展示 ValueInsteadOfControl,聚焦、錯誤看 Field 規格 ColorMatrix;多行唯讀填灰底、保留內距,寫在 Inspector。
 //   ColorMatrix N/A — 各狀態的底色、邊框、文字色跟所有輸入欄位相同,看 Field 規格 ColorMatrix。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Textarea } from './textarea'
+import { Textarea, type TextareaProps } from './textarea'
 import { Input } from '@/design-system/components/Input/input'
 import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -73,7 +73,8 @@ export const Inspector: Story = {
       className="max-w-md"
       description={<>切換 <code>mode</code>，看同一段兩行文字怎麼呈現。唯讀時換成灰底、沒有外框，內距不變，標出整段文字的範圍，文字可以選取、複製。什麼情況用哪一種，見 Field 的<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">四種模式怎麼選</StoryLink>。字級和外框色跟其他輸入欄位相同，見 <StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">Field 設計規格</StoryLink>。</>}
     >
-      <Textarea {...args} />
+      {/* defaultValue 只在掛上時讀:換了就重新掛上,預覽才跟著變 */}
+      <Textarea key={String((args as TextareaProps).defaultValue)} {...args} />
     </ExampleSection>
   ),
 }
@@ -148,6 +149,19 @@ export const ModeMatrix: Story = {
   ),
 }
 
+// ── Accessibility ─────────────────────────────────────────────────────────
+// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
+export const Accessibility = {
+  name: '無障礙與鍵盤',
+  render: () => (
+    <TutorialList>
+      <li>用 <code>FieldLabel</code> 連結原生 <code>&lt;textarea&gt;</code>。單獨使用時，另提供可辨識的名稱。</li>
+      <li>按 Tab 進出欄位，按 Enter 換行。唯讀欄位有值時，按 Tab 可聚焦並複製文字。</li>
+      <li>用 <code>aria-describedby</code> 連結說明，<code>aria-invalid</code> 標示錯誤，<code>aria-errormessage</code> 指向修正方法。</li>
+    </TutorialList>
+  ),
+}
+
 export const RowsResizeMatrix: Story = {
   name: '行數與縮放',
   render: () => (
@@ -165,18 +179,5 @@ export const RowsResizeMatrix: Story = {
         description={<>對話框裡的大量文字用 <code>height="fill"</code> <StoryLink kind="Design System/Components/Textarea/展示" name="撐滿對話框的高度">撐滿剩下的高度</StoryLink>，優先於 <code>autoSize</code>。最少保留 <code>rows</code> 行，右下角沒有拖曳把手。</>}
       />
     </ExampleStack>
-  ),
-}
-
-// ── Accessibility ─────────────────────────────────────────────────────────
-// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
-export const Accessibility = {
-  name: '無障礙與鍵盤',
-  render: () => (
-    <TutorialList>
-      <li>用 <code>FieldLabel</code> 連結原生 <code>&lt;textarea&gt;</code>。單獨使用時，另提供可辨識的名稱。</li>
-      <li>按 Tab 進出欄位，按 Enter 換行。唯讀欄位有值時，按 Tab 可聚焦並複製文字。</li>
-      <li>用 <code>aria-describedby</code> 連結說明，<code>aria-invalid</code> 標示錯誤，<code>aria-errormessage</code> 指向修正方法。</li>
-    </TutorialList>
   ),
 }

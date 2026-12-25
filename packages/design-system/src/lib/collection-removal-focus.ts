@@ -5,7 +5,7 @@
  * 焦點會跟著被移除的東西一起消失(焦點在被移除的那一項裡,或在清單容器裡別的東西上)→ 下一項的落點 → 上一項的落點 → 退路 `fallback`
  * (Combobox:欄位內搜尋框或觸發區;FileUpload:上傳鈕 / 拖放區;AgentPanel 輸入盒:textarea;產品自組清單:清單上方的新增 / 搜尋欄位);
  * 焦點不在這些地方(浮層內搜尋框握著焦點、Safari 點按鈕不給焦點、焦點已被別處接走)→ **不搶**。焦點不可因 DOM unmount 掉到 `body`。
- * 順序判斷只有一支 `removalRelayTarget`:本檔的公開做法、浮層關閉時的延後接力(下段)、DataTable 內建(`components/DataTable/data-table-removal-focus.ts`)、TreeView 的列(`components/TreeView/tree-view.tsx`)都呼叫它。
+ * 順序判斷只有一支 `removalRelayTarget`:本檔的公開做法、浮層關閉時的延後接力(下段)、DataTable 內建(`components/DataTable/data-table-removal-focus.ts`)、TreeView 的列(`components/TreeView/tree-view.tsx`)、行事曆議程的列(`components/Calendar/calendar-detail-state.ts`)都呼叫它。
  *
  * 落點 = 容器裡符合 `selector` 的元素,每一項一個。預設是每一項的移除鈕(`data-collection-remove` 記號):DS 的 Tag ×、PeoplePicker 頭像 ×、
  * FileUpload 檔案列 ×、AgentPanel 輸入盒附件 ×,以及產品自組清單的列尾 ×、DataTable `rowActions` 裡的 × 都掛這個記號。

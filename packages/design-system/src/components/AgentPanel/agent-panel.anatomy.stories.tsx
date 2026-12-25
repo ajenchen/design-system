@@ -112,6 +112,40 @@ export const Inspector: Story = {
   render: () => <InspectorView />,
 }
 
+/** 入口鈕、訊息和面板的色彩。 */
+export const ColorMatrix: Story = {
+  name: '色彩對照表',
+  render: () => (
+    // 兩段有標題的對照上下疊:距離由標題級數決定(ExampleStack;typography.spec.md「文件樣式」)
+    <div className="p-12">
+      <ExampleStack>
+        <ExampleSection title="入口鈕外框與光圈" description="外框和光圈共用這兩種顏色，切換深淺主題時維持不變。">
+          <DocTable>
+            <thead><tr><Th /><Th>值</Th><Th>色階</Th></tr></thead>
+            <tbody>
+              <tr><Td><Swatch value={AGENT_BRAND.blue} /> 藍</Td><Td mono>{AGENT_BRAND.blue}</Td><Td><TokenCell token="--color-blue-4" /></Td></tr>
+              <tr><Td><Swatch value={AGENT_BRAND.purple} /> 紫</Td><Td mono>{AGENT_BRAND.purple}</Td><Td><TokenCell token="--color-purple-4" /></Td></tr>
+            </tbody>
+          </DocTable>
+        </ExampleSection>
+        <ExampleSection title="面與訊息">
+          <DocTable>
+            <thead><tr><Th>用途</Th><Th>Token</Th></tr></thead>
+            <tbody>
+              <tr><Td>並排面板</Td><Td><TokenCell token="--surface" /></Td></tr>
+              <tr><Td>浮層面板與入口鈕</Td><Td><TokenCell token="--surface-raised" /></Td></tr>
+              <tr><Td>我方氣泡</Td><Td><TokenCell token="--secondary" /></Td></tr>
+              <tr><Td>代理內文連結</Td><Td><TokenCell token="--primary" display="--primary / hover --primary-hover" /></Td></tr>
+              <tr><Td>左緣分隔線</Td><Td><TokenCell token="--divider" /></Td></tr>
+              <tr><Td>停靠帶底 / 邊框</Td><Td><TokenCell token="--drop-target" display="--drop-target / --drop-target-border" /></Td></tr>
+            </tbody>
+          </DocTable>
+        </ExampleSection>
+      </ExampleStack>
+    </div>
+  ),
+}
+
 const INSPECTOR_REPLY = '「付款重試」和「對帳報表」都同時指派給小安與小林。'
 
 const InspectorView = () => {
@@ -230,44 +264,37 @@ export const SizeMatrix: Story = {
   ),
 }
 
-/** 入口鈕、訊息和面板的色彩。 */
-export const ColorMatrix: Story = {
-  name: '色彩對照表',
-  render: () => (
-    // 兩段有標題的對照上下疊:距離由標題級數決定(ExampleStack;typography.spec.md「文件樣式」)
-    <div className="p-12">
-      <ExampleStack>
-        <ExampleSection title="入口鈕外框與光圈" description="外框和光圈共用這兩種顏色，切換深淺主題時維持不變。">
-          <DocTable>
-            <thead><tr><Th /><Th>值</Th><Th>色階</Th></tr></thead>
-            <tbody>
-              <tr><Td><Swatch value={AGENT_BRAND.blue} /> 藍</Td><Td mono>{AGENT_BRAND.blue}</Td><Td><TokenCell token="--color-blue-4" /></Td></tr>
-              <tr><Td><Swatch value={AGENT_BRAND.purple} /> 紫</Td><Td mono>{AGENT_BRAND.purple}</Td><Td><TokenCell token="--color-purple-4" /></Td></tr>
-            </tbody>
-          </DocTable>
-        </ExampleSection>
-        <ExampleSection title="面與訊息">
-          <DocTable>
-            <thead><tr><Th>用途</Th><Th>Token</Th></tr></thead>
-            <tbody>
-              <tr><Td>並排面板</Td><Td><TokenCell token="--surface" /></Td></tr>
-              <tr><Td>浮層面板與入口鈕</Td><Td><TokenCell token="--surface-raised" /></Td></tr>
-              <tr><Td>我方氣泡</Td><Td><TokenCell token="--secondary" /></Td></tr>
-              <tr><Td>代理內文連結</Td><Td><TokenCell token="--primary" display="--primary / hover --primary-hover" /></Td></tr>
-              <tr><Td>左緣分隔線</Td><Td><TokenCell token="--divider" /></Td></tr>
-              <tr><Td>停靠帶底 / 邊框</Td><Td><TokenCell token="--drop-target" display="--drop-target / --drop-target-border" /></Td></tr>
-            </tbody>
-          </DocTable>
-        </ExampleSection>
-      </ExampleStack>
-    </div>
-  ),
-}
-
 /** 代理處理中和完成後，思考過程與輸入盒會一同切換。 */
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => <StateBehaviorView />,
+}
+
+/** 家族 ARIA 角色與鍵盤約定一覽。 */
+// 規格出處:agent-panel.spec.md「Loading / 無障礙預設」(檔名指標不放進 docs 說明;讀者在 Storybook 打不開 spec)
+export const Accessibility: Story = {
+  name: '無障礙與鍵盤',
+  render: () => (
+    <div className="p-12">
+      <ExampleSection title="各部位的角色與鍵盤">
+        <DocTable>
+          <thead><tr><Th>元件</Th><Th>角色 / 屬性</Th><Th>鍵盤</Th></tr></thead>
+          <tbody>
+            <tr><Td>AgentPanel</Td><Td>role=complementary，aria-label</Td><Td>開啟時焦點移入輸入框，並排與浮層相同；頁面載入時就開著的不會搶焦點。並排時 Esc 不會收起面板。浮層有內層時先關閉內層，再按 Esc 關面板並回到入口鈕。</Td></tr>
+            <tr><Td>調寬把手</Td><Td>role=separator，aria-controls</Td><Td>← / → 每次 16 px，Home 調到最窄，End 調到最寬。</Td></tr>
+            <tr><Td>AgentPanelHeader</Td><Td>aria-haspopup=dialog，aria-expanded</Td><Td>Enter 或空白鍵開啟歷史。↑ / ↓ 選對話，游標在字尾時按 → 進入改名或刪除，← 返回。這兩個操作不在 Tab 順序內。</Td></tr>
+            <tr><Td>AgentConversation</Td><Td>role=log，aria-live=polite</Td><Td>—</Td></tr>
+            <tr><Td>AgentThinking</Td><Td>button，aria-expanded。內文不重複播報。</Td><Td>Enter 或空白鍵展開、收合。</Td></tr>
+            <tr><Td>AgentToolbar</Td><Td>各按鈕有 aria-label</Td><Td>按 Tab 逐一移動焦點，焦點在工具列內時持續顯示。</Td></tr>
+            <tr><Td>AgentPromptInput</Td><Td>輸入框名為「訊息」，停止鈕名為「停止生成」</Td><Td>Enter 送出，Shift+Enter 換行。輸入法組字時，Enter 只選字。</Td></tr>
+            <tr><Td>AgentDecisionCard</Td><Td>role=group，aria-labelledby。必答單選有 aria-required，選填題會讀出「選填」。</Td><Td>方向鍵切換單選，空白鍵勾選複選。在卡內按 Esc 取消整張卡，不送出答案，焦點回到輸入框。</Td></tr>
+            <tr><Td>AgentLogo / AgentFab</Td><Td>標誌有名稱時為 role=img，否則 aria-hidden。入口鈕名為「開啟智慧代理」。</Td><Td>Enter 或空白鍵開啟面板。</Td></tr>
+            <tr><Td>AgentFabDock</Td><Td>button，aria-label，aria-haspopup=menu，aria-expanded</Td><Td>→ 貼邊，↑ / ↓ 每次移動 16 px，← 或 Home 回右下角。Shift+F10 開選單，拖曳時按 Esc 取消。</Td></tr>
+          </tbody>
+        </DocTable>
+      </ExampleSection>
+    </div>
+  ),
 }
 
 const EARLIER_REPLY = '48 筆待辦中有 6 筆同時指派給兩個人。'
@@ -377,32 +404,5 @@ export const FabPlacements: Story = {
         </div>
       </ExampleGroup>
     </ExampleStack>
-  ),
-}
-
-/** 家族 ARIA 角色與鍵盤約定一覽。 */
-// 規格出處:agent-panel.spec.md「Loading / 無障礙預設」(檔名指標不放進 docs 說明;讀者在 Storybook 打不開 spec)
-export const Accessibility: Story = {
-  name: '無障礙與鍵盤',
-  render: () => (
-    <div className="p-12">
-      <ExampleSection title="各部位的角色與鍵盤">
-        <DocTable>
-          <thead><tr><Th>元件</Th><Th>角色 / 屬性</Th><Th>鍵盤</Th></tr></thead>
-          <tbody>
-            <tr><Td>AgentPanel</Td><Td>role=complementary，aria-label</Td><Td>開啟時焦點移入輸入框，並排與浮層相同；頁面載入時就開著的不會搶焦點。並排時 Esc 不會收起面板。浮層有內層時先關閉內層，再按 Esc 關面板並回到入口鈕。</Td></tr>
-            <tr><Td>調寬把手</Td><Td>role=separator，aria-controls</Td><Td>← / → 每次 16 px，Home 調到最窄，End 調到最寬。</Td></tr>
-            <tr><Td>AgentPanelHeader</Td><Td>aria-haspopup=dialog，aria-expanded</Td><Td>Enter 或空白鍵開啟歷史。↑ / ↓ 選對話，游標在字尾時按 → 進入改名或刪除，← 返回。這兩個操作不在 Tab 順序內。</Td></tr>
-            <tr><Td>AgentConversation</Td><Td>role=log，aria-live=polite</Td><Td>—</Td></tr>
-            <tr><Td>AgentThinking</Td><Td>button，aria-expanded。內文不重複播報。</Td><Td>Enter 或空白鍵展開、收合。</Td></tr>
-            <tr><Td>AgentToolbar</Td><Td>各按鈕有 aria-label</Td><Td>按 Tab 逐一移動焦點，焦點在工具列內時持續顯示。</Td></tr>
-            <tr><Td>AgentPromptInput</Td><Td>輸入框名為「訊息」，停止鈕名為「停止生成」</Td><Td>Enter 送出，Shift+Enter 換行。輸入法組字時，Enter 只選字。</Td></tr>
-            <tr><Td>AgentDecisionCard</Td><Td>role=group，aria-labelledby。必答單選有 aria-required，選填題會讀出「選填」。</Td><Td>方向鍵切換單選，空白鍵勾選複選。在卡內按 Esc 取消整張卡，不送出答案，焦點回到輸入框。</Td></tr>
-            <tr><Td>AgentLogo / AgentFab</Td><Td>標誌有名稱時為 role=img，否則 aria-hidden。入口鈕名為「開啟智慧代理」。</Td><Td>Enter 或空白鍵開啟面板。</Td></tr>
-            <tr><Td>AgentFabDock</Td><Td>button，aria-label，aria-haspopup=menu，aria-expanded</Td><Td>→ 貼邊，↑ / ↓ 每次移動 16 px，← 或 Home 回右下角。Shift+F10 開選單，拖曳時按 Esc 取消。</Td></tr>
-          </tbody>
-        </DocTable>
-      </ExampleSection>
-    </div>
   ),
 }

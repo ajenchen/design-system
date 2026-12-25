@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「緩衝改成固定 AG `rowBuffer` 10」
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「不低於 consumer 的 overscan」
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 隨機器能力自適應 「**捲動中,捲動方向那一側也是 10 列**」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 固定 10 列 「緩衝改成固定 AG `rowBuffer` 10」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 固定 10 列 「不低於 consumer 的 overscan」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 固定 10 列 「**捲動中,捲動方向那一側也是 10 列**」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「這一次重畫捲動方向那一側只掛 2 列、反向那一側不掛」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「停下的那一次重畫把兩側補回基本緩衝」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「上一筆捲動處理完(含那一次重畫)之後安靜滿 150ms 才算停住」
- * 預掛緩衝必須隨機器能力自適應(2026-09-12)
+ * 預掛緩衝固定 10 列(2026-12-14;檔名沿用 2026-09-12 隨機器能力調整的做法)
  *
  * ## 背景
  *

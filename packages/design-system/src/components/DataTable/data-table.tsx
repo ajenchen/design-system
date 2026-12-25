@@ -542,8 +542,8 @@ export interface DataTableProps<TData extends RowData>
    * **v2(2026-05-05)修正**:
    * - Virtualizer × transform:被拖 row 略過 `measureElement`(透過 SortableRowCtx 廣播 active id),避免 transform 干擾測量;
    *   其他列拖曳中照常量(2026-12-02 BL-175:v2 的「drag 期整個略過」防的是 useSortable 套在列上的 transform,v10 / v15 起已沒有)
-   * - 3-panel mirror sync:primary region 呼叫 `useDraggable` + `useDroppable`;mirror region 不掛 dnd-kit hook(v15.4 split;2026-12-04 起連 `useDroppable` 也拿掉),isDragging 由父層傳 → 三 region 視覺一致
-   * - Cross-parent drop:nested 全 row 各自 `useDroppable`,只傳 `onRowReorder` 時落點過濾出「同 parent siblings」;要跨上層傳 `onRowMove`
+   * - 3-panel mirror sync:primary region 呼叫 `useDraggable`,有一趟列拖曳時才加掛 `useDroppable`(`RowDropTarget`);mirror region 不掛 dnd-kit hook(v15.4 split;2026-12-04 起連 `useDroppable` 也拿掉),isDragging 由父層傳 → 三 region 視覺一致
+   * - Cross-parent drop:拖曳中 nested 全 row 各自 `useDroppable`,只傳 `onRowReorder` 時落點過濾出「同 parent siblings」;要跨上層傳 `onRowMove`
    *
    * 每一列的 ⋯ 選單有「上移 / 下移」(樹狀模式另有「移到…」)= 拖曳的單指標替代路徑:沒傳 `rowActions` 時 DS 自動補一顆 ⋯;
    * 傳了 `rowActions` 就在自己的 ⋯ 選單裡放 `DataTableRowMoveItems`。
@@ -1356,7 +1356,7 @@ function SortableRowProvider(props: {
 }) {
   // **v15.4 final architectural split**:multi-instance same-id 是 dnd-kit anti-pattern。
   // 必須完全分離 component 讓 hook mount tree 不衝突:
-  //   - primary 走 SourceRowProvider(useDraggable + useDroppable)— 唯一 source
+  //   - primary 走 SourceRowProvider(useDraggable;拖曳中才加掛 useDroppable,見 RowDropTarget)— 唯一 source
   //   - mirror 走 MirrorRowProvider(不掛 dnd-kit hook)— 不當 drag source,也不註冊 droppable
   //     (落點照指標底下的列找 id、拿 center 那份 droppable;同 id 的 droppable 註冊兩份會讓自動捲動找錯容器,2026-12-04)
   // 之前 v15.2/15.3 同 component 内 conditional setNodeRef/disabled 仍讓 mirror instance 進入
@@ -3478,7 +3478,7 @@ function DataTableInner<TData extends RowData>(
     S.ahead = useVirtual && activeDragId == null && cannotDrawViewport && renderOffsetPrev != null && Math.abs(offsetNow - renderOffsetPrev) >= jumpThreshold
     // 只有「這次 commit 是捲動造成的」或「上一輪還有殼要補」才算捲動 commit;初次載入、換頁、靜止時的資料變動一律照舊全畫
     // (Codex R9 反例:第一版把配額套到新列,初次載入 15 列只畫 2 列)。
-    // 「還在捲」= scrollTop 變了 **或** 虛擬化器仍在 isScrolling(最後一個 scroll 事件後 250ms 內)。只比 scrollTop 不夠:長 commit 之後
+    // 「還在捲」= scrollTop 變了 **或** 虛擬化器仍在 isScrolling(最後一個 scroll 事件後 `SCROLL_END_MS` 內)。只比 scrollTop 不夠:長 commit 之後
     // 下一次 render 常常讀到還沒更新的 scrollTop,會被誤判成「停捲」而一次升級全部可見殼、又不前掛,視窗早捲過去(v4 在 4× 節流 871–1327ms 白)。
     const offsetChanged = S.lastOffset != null && offsetNow !== S.lastOffset
     // isScrolling 直接讀實例當下的值(不是上一次 commit effect 的快照 —— 快照晚一個 commit,停捲後多等一次 150ms 的 commit 才開始補)
@@ -3542,7 +3542,7 @@ function DataTableInner<TData extends RowData>(
     S.budgeted = S.scrollCommit && cannotDrawViewport && (S.slow || S.pendingBehind > SHELL_BEHIND_ENTER)
     // 這一幀畫得完幾列真列 =(幀預算 − 每次 commit 的固定成本)÷ 每列成本(至少 1 列,上限 64)。停捲後只剩補殼時放寬到 4 幀:
     // 每次 commit 的固定成本在慢機器很貴(4× 節流 ≈ 100ms),一次多補幾列比每幀補 1 列快得多(6× 節流補齊 1.3s → 目標 < 1s)。
-    // 沒有新列進窗(scrollTop 沒變,只是還在 250ms 的 isScrolling 尾巴)的 commit 放寬到 4 幀:可能真的停了(多補幾列補得快),
+    // 沒有新列進窗(scrollTop 沒變,只是還在 isScrolling 的尾巴(`SCROLL_END_MS`))的 commit 放寬到 4 幀:可能真的停了(多補幾列補得快),
     // 也可能只是讀到還沒更新的 scrollTop(6× 節流實測 8 幀會讓一次 commit ~250ms、視窗移動超過前掛殼覆蓋 → 白 534ms),4 幀是折衷。
     // 停捲後(旗標也掉了)可見殼一律當次全升級(見預排隊),預算只管視窗外。
     const frameBudget = !scrolling || !offsetChanged ? SHELL_FRAME_BUDGET_MS * 4 : SHELL_FRAME_BUDGET_MS

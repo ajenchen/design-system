@@ -39,7 +39,7 @@ const LONG_PRESS_MS = 700
 /** 能拿焦點的元素(還焦點的對象;tabindex=-1 的列 / 格也算 —— 程式聚焦得到) */
 const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]'
 
-/** 這一次打開的錨點:`point` = 指標位置(0×0);`element` = 焦點元素的起始邊(0 寬 × 元素高)`trigger` = 整個觸發區(`anchor="trigger"`),選單開在它下方 */
+/** 這一次打開的錨點:`point` = 指標位置(0×0);`element` = 焦點元素的起始邊(0 寬 × 元素高);`trigger` = 整個觸發區(`anchor="trigger"`)。後兩種選單都開在它下方 */
 interface AnchorPlace {
   by: 'point' | 'element' | 'trigger'
   left: number

@@ -233,7 +233,7 @@ DescriptionList 是**唯讀 label / value 資料呈現**(非互動 / 非 variant
 - **無 ColorMatrix**:固定 semantic token(label `text-fg-secondary` / value `text-foreground`),無自己的色彩變體(DL 是資訊展示,非狀態載體)。
 - **無 SizeMatrix**:無 size prop——垂直間距隨 `layout-space` token 感知 density,typography 固定。
 
-實際 4 個 anatomy story:`Overview`(anatomy + typography + 間距)、`Inspector`(切 `cols` / `orientation` / `divided`)、`StateBehavior`(空值 `-` / 長值 / 多行 / ReactNode value)、`Accessibility`。
+實際 4 個 anatomy story:`Overview`(anatomy + typography + 間距)、`Inspector`(切 `cols` / `orientation` / `divided`)、`StateBehavior`(空值 `-` / 數字 0 / 長文字換行;拿元件當值看展示「工單詳情」)、`Accessibility`。
 
 ---
 

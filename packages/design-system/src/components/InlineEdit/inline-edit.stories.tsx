@@ -20,7 +20,7 @@ const meta: Meta<typeof InlineEdit> = {
   component: InlineEdit,
   tags: ['autodocs'],
   parameters: {
-    docs: { description: { component: '任務標題或狀態平常以內容呈現，點一下就能修改。每次只改一欄，離開欄位就提交變更。' } },
+    docs: { description: { component: '任務標題或狀態平常以內容呈現，點一下就能修改。每次只改一欄，離開欄位就提交變更。要一起檢查多個欄位時，用整張表單。' } },
   },
 }
 export default meta

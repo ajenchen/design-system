@@ -83,7 +83,7 @@ export interface SelectGroupConfig {
  * - `id` / `className` / `style` — 觸發欄位外框(`id` 沒給時用 `fieldCtx.id`)
  * - `name` / `form` / `required` — hidden input mirror(見 hiddenInputEl docblock)
  * - `disabled` — `useResolvedFieldDisabled` cascade → mode 分流
- * - `onFocus` / `onBlur` — rest spread 到可聚焦的觸發欄位;`onKeyDown` — consumer handler 先跑再走元件導覽
+ * - `onFocus` — rest spread 到可聚焦的觸發欄位;`onBlur` — 拆出來交給 SelectMenu 的 `onFieldBlur`,離開整個欄位(含清單)才跑一次;`onKeyDown` — consumer handler 先跑再走元件導覽
  * - `aria-label` / `aria-describedby` / `aria-errormessage` — 顯式接線(fieldCtx fallback)
  * - `data-*` — spread passthrough(index signature 顯式承諾,見下)
  *

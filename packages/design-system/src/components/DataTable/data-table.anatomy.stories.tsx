@@ -57,7 +57,7 @@ export const Overview: Story = {
   render: () => (
     <ExampleSection
       title="表格結構"
-      description={<>表格分成四個區域，各由右欄的設定控制。逐項切換設定，看<StoryLink kind="Design System/Components/DataTable/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>。</>}
+      description={<>表格分成四個區域，各由右欄的設定控制。列高、釘選與高度可以在<StoryLink kind="Design System/Components/DataTable/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>切換，各欄位類型的樣子看<StoryLink kind="Design System/Components/DataTable/設計規格" name="欄位類型">欄位類型</StoryLink>。</>}
     >
       <DocTable>
         <thead><tr><Th>區域</Th><Th>行為</Th><Th>相關設定</Th></tr></thead>
@@ -80,18 +80,19 @@ interface InspectorArgs {
   pinnedLeft: boolean
   pinnedRight: boolean
   inlineEdit: boolean
-  maxHeight: 'none' | 120
+  maxHeight: undefined | 'none' | 120
 }
 
 export const Inspector: Story = {
   name: '元件檢閱器',
+  // 設定的初值 = 元件預設
   args: {
     size: 'md',
     bordered: true,
-    pinnedLeft: true,
+    pinnedLeft: false,
     pinnedRight: false,
     inlineEdit: false,
-    maxHeight: 'none',
+    maxHeight: undefined,
   },
   argTypes: {
     size: {
@@ -106,8 +107,8 @@ export const Inspector: Story = {
     inlineEdit: { control: 'boolean', description: '顯示欄間分隔線。範例各欄仍為唯讀，編輯權限由 meta.editable 決定。' },
     maxHeight: {
       control: 'select',
-      options: ['none', 120],
-      description: 'none 顯示全部五列。選 120 後可上下捲動表身，表頭固定在上方，高度另計。',
+      options: [undefined, 'none', 120],
+      description: '不設時，表身最高 400px。none 不設上限，全部列都顯示。選 120 後可上下捲動表身，表頭固定在上方，高度另計。',
     },
   },
   render: (args) => {
@@ -123,7 +124,7 @@ export const Inspector: Story = {
     ]
     return (
       // 設計規格沒有文件頁,說明要寫在畫面上,讀者才看得到
-      <ExampleSection description="在 Controls 調整列高與外框。縮窄預覽區再橫向捲動，比較釘選前後哪些欄位會保持可見。">
+      <ExampleSection description="在 Controls 調整列高、外框與釘選。縮窄預覽區再橫向捲動，比較釘選前後哪些欄位會保持可見。">
         <DataTable
           columns={columns}
           data={SAMPLE_DATA}
@@ -134,88 +135,6 @@ export const Inspector: Story = {
           pinnedLeftColumns={pinnedLeft ? ['name'] : undefined}
           pinnedRightColumns={pinnedRight ? ['launchDate'] : undefined}
         />
-      </ExampleSection>
-    )
-  },
-}
-
-export const ColumnTypes: Story = {
-  name: '欄位類型',
-  render: () => {
-    const col = createDataTableColumnHelper<Product>()
-    const columns = [
-      col.accessor('name', { header: 'string', meta: { type: 'string', width: 200 } }),
-      col.accessor('price', { header: 'currency', meta: { type: 'currency', prefix: '$', width: 120 } }),
-      col.accessor((row) => GROSS_MARGIN[row.name], { id: 'grossMargin', header: 'number', meta: { type: 'number', suffix: '%', width: 100 } }),
-      // display:'tag' opt-in 讓 demo 與 header「select(Tag)」名實相符(SelectCell 預設 plain 純文字)
-      col.accessor('stock', { header: 'select(Tag)', meta: { type: 'select', options: STATUS_OPTIONS, width: 140, display: 'tag' } }),
-      col.accessor('available', { header: 'boolean', meta: { type: 'boolean', width: 100 } }),
-      col.accessor('launchDate', { header: 'date', meta: { type: 'date', width: 140 } }),
-    ]
-
-    return (
-      <ExampleStack>
-        <ExampleSection
-          title="同一列的六種格式"
-          description={<>用 <code>meta.type</code> 指定欄位類型。幣別寫在 <code>meta.prefix</code>，單位寫在 <code>meta.suffix</code>，例如毛利率的 %。庫存欄另設 <code>meta.display="tag"</code>，以顏色區分缺貨與有貨。</>}
-        >
-          <DataTable columns={columns} data={SAMPLE_DATA} maxHeight="none" />
-        </ExampleSection>
-
-        <ExampleSection
-          title="欄位類型與檢視元件"
-          description={<>數量與金額靠右，方便逐列比較大小。其他欄位靠左，方便從頭閱讀。要調整某一欄時，用 <code>meta.align</code> 指定對齊方式。</>}
-        >
-          <DocTable>
-              <thead><tr><Th>meta.type</Th><Th>檢視元件</Th><Th>預設對齊</Th><Th>用途</Th></tr></thead>
-              <tbody>
-                <tr><Td mono>string</Td><Td>Input，換行時用 Textarea</Td><Td>靠左</Td><Td>品名、備註</Td></tr>
-                <tr><Td mono>title</Td><Td>可開啟詳情時用 LinkInput，否則同 string</Td><Td>靠左</Td><Td>任務標題</Td></tr>
-                <tr><Td mono>number</Td><Td>NumberInput</Td><Td>靠右</Td><Td>數量、百分比</Td></tr>
-                <tr><Td mono>currency</Td><Td>NumberInput，預設加上 $</Td><Td>靠右</Td><Td>單價、金額</Td></tr>
-                <tr><Td mono>date</Td><Td>DatePicker</Td><Td>靠左</Td><Td>上架日期</Td></tr>
-                <tr><Td mono>time</Td><Td>TimePicker</Td><Td>靠左</Td><Td>提醒時間</Td></tr>
-                <tr><Td mono>boolean</Td><Td>Checkbox，唯讀時顯示勾或叉</Td><Td>靠左</Td><Td>是否供貨</Td></tr>
-                <tr><Td mono>select</Td><Td>Select</Td><Td>靠左</Td><Td>庫存狀態</Td></tr>
-                <tr><Td mono>multiSelect</Td><Td>Combobox</Td><Td>靠左</Td><Td>商品標籤</Td></tr>
-                <tr><Td mono>person</Td><Td>PeoplePicker</Td><Td>靠左</Td><Td>負責人</Td></tr>
-                <tr><Td mono>multiPerson</Td><Td>PeoplePicker</Td><Td>靠左</Td><Td>多位審核人</Td></tr>
-                <tr><Td mono>url</Td><Td>LinkInput</Td><Td>靠左</Td><Td>供應商網站</Td></tr>
-              </tbody>
-            </DocTable>
-        </ExampleSection>
-      </ExampleStack>
-    )
-  },
-}
-
-export const RowHeightMatrix: Story = {
-  name: '尺寸與列高',
-  render: () => {
-    const col = createDataTableColumnHelper<Product>()
-    const columns = [
-      col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 } }),
-      col.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, width: 140 } }),
-      col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 120 } }),
-    ]
-    return (
-      <ExampleSection title="標準列高" description={<><code>size</code> 決定這張表的尺寸。切換全頁密度時，同一尺寸的列高也會改變。</>}>
-        <DocTable>
-            <thead><tr><Th>size</Th><Th>列高 token</Th><Th>標準密度</Th><Th>寬鬆密度</Th><Th>字級</Th><Th>用途</Th></tr></thead>
-            <tbody>
-              <tr><Td mono>sm</Td><Td mono>--table-row-sm</Td><Td>32px</Td><Td>40px</Td><Td>text-body</Td><Td>快速比對交易紀錄</Td></tr>
-              <tr><Td mono>md（預設）</Td><Td mono>--table-row-md</Td><Td>40px</Td><Td>48px</Td><Td>text-body</Td><Td>一般商品清單</Td></tr>
-              <tr><Td mono>lg</Td><Td mono>--table-row-lg</Td><Td>48px</Td><Td>56px</Td><Td>text-body-lg</Td><Td>查看詳細資料</Td></tr>
-            </tbody>
-          </DocTable>
-        <div className="flex flex-col gap-[var(--layout-space-loose)]">
-          {(['sm', 'md', 'lg'] as const).map(size => (
-            <ExampleGroup key={size}>
-              <SpecLabel as="div" mono>size="{size}"</SpecLabel>
-              <DataTable size={size} columns={columns} data={SAMPLE_DATA.slice(0, 3)} maxHeight="none" />
-            </ExampleGroup>
-          ))}
-        </div>
       </ExampleSection>
     )
   },
@@ -369,4 +288,86 @@ export const Accessibility = {
       </ExampleSection>
     </ExampleStack>
   ),
+}
+
+export const ColumnTypes: Story = {
+  name: '欄位類型',
+  render: () => {
+    const col = createDataTableColumnHelper<Product>()
+    const columns = [
+      col.accessor('name', { header: 'string', meta: { type: 'string', width: 200 } }),
+      col.accessor('price', { header: 'currency', meta: { type: 'currency', prefix: '$', width: 120 } }),
+      col.accessor((row) => GROSS_MARGIN[row.name], { id: 'grossMargin', header: 'number', meta: { type: 'number', suffix: '%', width: 100 } }),
+      // display:'tag' opt-in 讓 demo 與 header「select(Tag)」名實相符(SelectCell 預設 plain 純文字)
+      col.accessor('stock', { header: 'select(Tag)', meta: { type: 'select', options: STATUS_OPTIONS, width: 140, display: 'tag' } }),
+      col.accessor('available', { header: 'boolean', meta: { type: 'boolean', width: 100 } }),
+      col.accessor('launchDate', { header: 'date', meta: { type: 'date', width: 140 } }),
+    ]
+
+    return (
+      <ExampleStack>
+        <ExampleSection
+          title="同一列的六種格式"
+          description={<>用 <code>meta.type</code> 指定欄位類型。幣別寫在 <code>meta.prefix</code>，單位寫在 <code>meta.suffix</code>，例如毛利率的 %。庫存欄另設 <code>meta.display="tag"</code>，以顏色區分缺貨與有貨。</>}
+        >
+          <DataTable columns={columns} data={SAMPLE_DATA} maxHeight="none" />
+        </ExampleSection>
+
+        <ExampleSection
+          title="欄位類型與檢視元件"
+          description={<>數量與金額靠右，方便逐列比較大小。其他欄位靠左，方便從頭閱讀。要調整某一欄時，用 <code>meta.align</code> 指定對齊方式。</>}
+        >
+          <DocTable>
+              <thead><tr><Th>meta.type</Th><Th>檢視元件</Th><Th>預設對齊</Th><Th>用途</Th></tr></thead>
+              <tbody>
+                <tr><Td mono>string</Td><Td>Input，換行時用 Textarea</Td><Td>靠左</Td><Td>品名、備註</Td></tr>
+                <tr><Td mono>title</Td><Td>可開啟詳情時用 LinkInput，否則同 string</Td><Td>靠左</Td><Td>任務標題</Td></tr>
+                <tr><Td mono>number</Td><Td>NumberInput</Td><Td>靠右</Td><Td>數量、百分比</Td></tr>
+                <tr><Td mono>currency</Td><Td>NumberInput，預設加上 $</Td><Td>靠右</Td><Td>單價、金額</Td></tr>
+                <tr><Td mono>date</Td><Td>DatePicker</Td><Td>靠左</Td><Td>上架日期</Td></tr>
+                <tr><Td mono>time</Td><Td>TimePicker</Td><Td>靠左</Td><Td>提醒時間</Td></tr>
+                <tr><Td mono>boolean</Td><Td>Checkbox，唯讀時顯示勾或叉</Td><Td>靠左</Td><Td>是否供貨</Td></tr>
+                <tr><Td mono>select</Td><Td>Select</Td><Td>靠左</Td><Td>庫存狀態</Td></tr>
+                <tr><Td mono>multiSelect</Td><Td>Combobox</Td><Td>靠左</Td><Td>商品標籤</Td></tr>
+                <tr><Td mono>person</Td><Td>PeoplePicker</Td><Td>靠左</Td><Td>負責人</Td></tr>
+                <tr><Td mono>multiPerson</Td><Td>PeoplePicker</Td><Td>靠左</Td><Td>多位審核人</Td></tr>
+                <tr><Td mono>url</Td><Td>LinkInput</Td><Td>靠左</Td><Td>供應商網站</Td></tr>
+              </tbody>
+            </DocTable>
+        </ExampleSection>
+      </ExampleStack>
+    )
+  },
+}
+
+export const RowHeightMatrix: Story = {
+  name: '尺寸與列高',
+  render: () => {
+    const col = createDataTableColumnHelper<Product>()
+    const columns = [
+      col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 } }),
+      col.accessor('category', { header: 'Category', meta: { type: 'select', options: CATEGORY_OPTIONS, width: 140 } }),
+      col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 120 } }),
+    ]
+    return (
+      <ExampleSection title="標準列高" description={<><code>size</code> 決定這張表的尺寸。切換全頁密度時，同一尺寸的列高也會改變。</>}>
+        <DocTable>
+            <thead><tr><Th>size</Th><Th>列高 token</Th><Th>標準密度</Th><Th>寬鬆密度</Th><Th>字級</Th><Th>用途</Th></tr></thead>
+            <tbody>
+              <tr><Td mono>sm</Td><Td mono>--table-row-sm</Td><Td>32px</Td><Td>40px</Td><Td>text-body</Td><Td>快速比對交易紀錄</Td></tr>
+              <tr><Td mono>md（預設）</Td><Td mono>--table-row-md</Td><Td>40px</Td><Td>48px</Td><Td>text-body</Td><Td>一般商品清單</Td></tr>
+              <tr><Td mono>lg</Td><Td mono>--table-row-lg</Td><Td>48px</Td><Td>56px</Td><Td>text-body-lg</Td><Td>查看詳細資料</Td></tr>
+            </tbody>
+          </DocTable>
+        <div className="flex flex-col gap-[var(--layout-space-loose)]">
+          {(['sm', 'md', 'lg'] as const).map(size => (
+            <ExampleGroup key={size}>
+              <SpecLabel as="div" mono>size="{size}"</SpecLabel>
+              <DataTable size={size} columns={columns} data={SAMPLE_DATA.slice(0, 3)} maxHeight="none" />
+            </ExampleGroup>
+          ))}
+        </div>
+      </ExampleSection>
+    )
+  },
 }

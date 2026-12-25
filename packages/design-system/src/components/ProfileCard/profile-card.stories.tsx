@@ -46,6 +46,7 @@ export const Default = {
 
 // 名片上個別停用一顆動作並說明原因(2026-12-04,BL-185;下游回報「名片的 Chat / 通話 / View more 不能單獨停用或加提示」;
 // 規則 keyboard-model-canonical.md「單獨的按鈕與 assist chip」)。名片照樣走 buildPersonProfileCard,停用狀態由 PersonData.actionStates 帶進去。
+// 讀者看 Button 展示「停用」,以及設計規格「元件總覽」屬性表的 actions。
 // 開著的樣子直接放在浮層外殼裡(同設計規格頁的外殼寫法:HOVER_CARD_SURFACE_CLASS,不另加內距或框),截圖看得到(M15)。
 export const ActionDisabledWithReason = {
   name: '暫時不能通話(說明原因)',

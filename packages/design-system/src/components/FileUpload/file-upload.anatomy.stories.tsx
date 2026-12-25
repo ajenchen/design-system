@@ -8,7 +8,7 @@ import { LiveFileUpload } from './_file-upload-demo'
 import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { DocTable, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, LivePx, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -129,7 +129,7 @@ export const Inspector: Story = {
                 </div>
                 <div className="flex items-center gap-1.5 max-md:flex-wrap">
                   icon glyph: <TokenCell token={state === 'disabled' ? '--fg-disabled' : '--foreground'} />
-                  <SpecLabel mono>(via Empty→Avatar neutral;disabled 時 glyph → fg-disabled)</SpecLabel>
+                  <SpecLabel mono>(圖示和 Empty 相同，停用時改用 <code>--fg-disabled</code>)</SpecLabel>
                 </div>
                 <div className="flex items-center gap-1.5 max-md:flex-wrap">
                   icon bg circle: <TokenCell token="--muted" />
@@ -153,7 +153,7 @@ export const Inspector: Story = {
           <DocTable>
             <thead><tr><Th>項目</Th><Th>Token</Th><Th>尺寸</Th></tr></thead>
             <tbody>
-              <tr><Td>四周內距</Td><Td mono>--layout-space-loose</Td><Td>標準密度 16 px，寬鬆密度 24 px</Td></tr>
+              <tr><Td>四周內距</Td><Td mono>--layout-space-loose</Td><Td><LivePx length="--layout-space-loose" /></Td></tr>
               <tr><Td>圓角</Td><Td mono>rounded-md</Td><Td>4 px</Td></tr>
               <tr><Td>框線</Td><Td mono>border-2 border-dashed</Td><Td>2 px 虛線</Td></tr>
               <tr><Td>圖示</Td><Td mono>Avatar neutral</Td><Td>48 px，沿用 Empty</Td></tr>

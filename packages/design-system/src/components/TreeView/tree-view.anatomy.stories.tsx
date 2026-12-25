@@ -152,43 +152,6 @@ export const Inspector: Story = {
   },
 }
 
-export const SizeMatrix: Story = {
-  name: '尺寸對照表',
-  render: () => (
-    <ExampleSection title="尺寸與縮排" description="整棵樹共用一種尺寸，列高、字級、圖示大小與縮排一起變。每往下一層，向右縮排一個箭頭的寬度加 8px 間距。沒有子項的列也保留箭頭的位置，所以同一層的 Resume.pdf 和 Photos 名稱齊左。">
-        <DocTable aria-label="尺寸與縮排對照表">
-            <thead>
-              <tr>
-                <Th>Size</Th>
-                <Th>每層縮排</Th>
-                <Th>適合放在哪裡</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><Td mono>sm</Td><Td>24px（箭頭 16 + 間距 8）</Td><Td>側欄、對話框裡較緊的樹</Td></tr>
-              <tr><Td mono>md（預設）</Td><Td>24px（箭頭 16 + 間距 8）</Td><Td>一般檔案瀏覽器、設定樹</Td></tr>
-              <tr><Td mono>lg</Td><Td>28px（箭頭 20 + 間距 8）</Td><Td>需要舒適閱讀的樹，例如文件大綱</Td></tr>
-            </tbody>
-          </DocTable>
-        <div className="flex flex-col gap-[var(--layout-space-loose)]">
-          {(['sm', 'md', 'lg'] as const).map(size => (
-            <ExampleGroup key={size} className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
-              <SpecLabel as="div" mono>size="{size}"</SpecLabel>
-              <TreeView aria-label={`${size} 尺寸文件樹`} size={size} defaultExpandedIds={['docs', 'photos']}>
-                <TreeItem id="docs" label="Documents" icon={Folder}>
-                  <TreeItem id="resume" label="Resume.pdf" icon={FileText} />
-                  <TreeItem id="photos" label="Photos" icon={Folder}>
-                    <TreeItem id="beach" label="beach.jpg" icon={Image} />
-                  </TreeItem>
-                </TreeItem>
-              </TreeView>
-            </ExampleGroup>
-          ))}
-        </div>
-    </ExampleSection>
-  ),
-}
-
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
@@ -282,6 +245,43 @@ export const ColorMatrix: Story = {
             </DocTable>
         </ExampleSection>
       </ExampleStack>
+  ),
+}
+
+export const SizeMatrix: Story = {
+  name: '尺寸對照表',
+  render: () => (
+    <ExampleSection title="尺寸與縮排" description="整棵樹共用一種尺寸，列高、字級、圖示大小與縮排一起變。每往下一層，向右縮排一個箭頭的寬度加 8px 間距。沒有子項的列也保留箭頭的位置，所以同一層的 Resume.pdf 和 Photos 名稱齊左。">
+        <DocTable aria-label="尺寸與縮排對照表">
+            <thead>
+              <tr>
+                <Th>Size</Th>
+                <Th>每層縮排</Th>
+                <Th>適合放在哪裡</Th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><Td mono>sm</Td><Td>24px（箭頭 16 + 間距 8）</Td><Td>側欄、對話框裡較緊的樹</Td></tr>
+              <tr><Td mono>md（預設）</Td><Td>24px（箭頭 16 + 間距 8）</Td><Td>一般檔案瀏覽器、設定樹</Td></tr>
+              <tr><Td mono>lg</Td><Td>28px（箭頭 20 + 間距 8）</Td><Td>需要舒適閱讀的樹，例如文件大綱</Td></tr>
+            </tbody>
+          </DocTable>
+        <div className="flex flex-col gap-[var(--layout-space-loose)]">
+          {(['sm', 'md', 'lg'] as const).map(size => (
+            <ExampleGroup key={size} className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
+              <SpecLabel as="div" mono>size="{size}"</SpecLabel>
+              <TreeView aria-label={`${size} 尺寸文件樹`} size={size} defaultExpandedIds={['docs', 'photos']}>
+                <TreeItem id="docs" label="Documents" icon={Folder}>
+                  <TreeItem id="resume" label="Resume.pdf" icon={FileText} />
+                  <TreeItem id="photos" label="Photos" icon={Folder}>
+                    <TreeItem id="beach" label="beach.jpg" icon={Image} />
+                  </TreeItem>
+                </TreeItem>
+              </TreeView>
+            </ExampleGroup>
+          ))}
+        </div>
+    </ExampleSection>
   ),
 }
 

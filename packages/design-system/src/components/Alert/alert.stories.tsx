@@ -21,7 +21,7 @@ const meta: Meta = {
 }
 export default meta
 
-// 有新版本可用:文案同設計規格「狀態行為」那一則;重新整理後頁面就是新版,通知不會再出現
+// 有新版本可用:重新整理後頁面就是新版,通知不會再出現
 function NewVersionAlert() {
   const [shown, setShown] = useState(true)
   if (!shown) return null

@@ -77,7 +77,7 @@ function DraftArchiveNotice({
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   1. Overview
+   Overview
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const Overview: Story = {
@@ -196,7 +196,7 @@ export const Overview: Story = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   2. Inspector
+   Inspector
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const Inspector: Story = {
@@ -206,10 +206,25 @@ export const Inspector: Story = {
   },
 }
 
+// ── Accessibility ─────────────────────────────────────────────────────────
+// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
+export const Accessibility = {
+  name: '無障礙與鍵盤',
+  render: () => (
+    <ExampleSection title="無障礙設計" paragraph>
+      <TutorialList>
+        <li>由外層的 Alert 或 Toast 設定朗讀區域，避免重複朗讀。</li>
+        <li>按 Tab 先到右側動作，再到「關閉通知」。按 Enter 或空白鍵執行。Notice 本身不處理 Esc。</li>
+        <li>鍵盤焦點框為 2px 實線，使用 <code>--ring</code>。文字對比至少 4.5:1，介面元素至少 3:1。</li>
+      </TutorialList>
+    </ExampleSection>
+  ),
+}
+
 function NoticeInspector() {
-  const [variant, setVariant] = useState<NoticeVariant>('warning')
-  const [hasDescription, setHasDescription] = useState(true)
-  const [hasEndContent, setHasEndContent] = useState(true)
+  const [variant, setVariant] = useState<NoticeVariant>('neutral') // 一開始 = 元件預設:沒有圖示、說明和右側動作
+  const [hasDescription, setHasDescription] = useState(false)
+  const [hasEndContent, setHasEndContent] = useState(false)
   const [dismissible, setDismissible] = useState(true)
   const [longText, setLongText] = useState(false)
 
@@ -284,7 +299,7 @@ function NoticeInspector() {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   3. VariantIconMap — 元件特有(取代 ColorMatrix,見 spec「為何無 ColorMatrix」)
+   VariantIconMap — 元件特有(取代 ColorMatrix,見 spec「為何無 ColorMatrix」)
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const VariantIconMap: Story = {
@@ -347,21 +362,6 @@ export const VariantIconMap: Story = {
             })}
           </tbody>
         </DocTable>
-    </ExampleSection>
-  ),
-}
-
-// ── Accessibility ─────────────────────────────────────────────────────────
-// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
-export const Accessibility = {
-  name: '無障礙與鍵盤',
-  render: () => (
-    <ExampleSection title="無障礙設計" paragraph>
-      <TutorialList>
-        <li>由外層的 Alert 或 Toast 設定朗讀區域，避免重複朗讀。</li>
-        <li>按 Tab 先到右側動作，再到「關閉通知」。按 Enter 或空白鍵執行。Notice 本身不處理 Esc。</li>
-        <li>鍵盤焦點框為 2px 實線，使用 <code>--ring</code>。文字對比至少 4.5:1，介面元素至少 3:1。</li>
-      </TutorialList>
     </ExampleSection>
   ),
 }

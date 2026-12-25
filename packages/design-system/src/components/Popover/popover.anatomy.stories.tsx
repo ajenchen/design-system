@@ -178,40 +178,6 @@ export const StateBehavior: Story = {
   ),
 }
 
-// ── 可編輯標題的標題列 ─────────────────────────────────────────────────────
-// 規則住 patterns/overlay-surface/overlay-chrome-sizing.spec.md「可編輯標題的標題列」;× 讀屏名稱的取值順序住 popover.spec.md「A11y 預設」。
-// 看板卡片的任務預覽:標題可以就地改(InlineEdit sm),所以沒有 PopoverTitle 可以自動接浮層名字 → PopoverContent 自己傳 aria-label = 標題本身。
-// probe = 只給下方 test-only 量測用:兩個浮層同時開著(不搶焦點、點另一個不關),其餘與展示這則相同。
-function TaskQuickViewPopover({ defaultOpen = false, probeCase, closeAriaLabel }: { defaultOpen?: boolean; probeCase?: 'md' | 'lg'; closeAriaLabel?: string }) {
-  const [title, setTitle] = useState('結帳頁信用卡分期金額顯示錯誤')
-  const keepBothOpen = probeCase ? { 'data-probe-case': probeCase, onOpenAutoFocus: (e: Event) => e.preventDefault(), onInteractOutside: (e: Event) => e.preventDefault() } : null
-  return (
-    <Popover defaultOpen={defaultOpen}>
-      <PopoverTrigger asChild>
-        <Button variant="tertiary">WM-142 任務預覽</Button>
-      </PopoverTrigger>
-      <PopoverContent align="start" aria-label={title} {...keepBothOpen}>
-        <PopoverHeader className={EDITABLE_TITLE_HEADER_SLOT} closeAriaLabel={closeAriaLabel}>
-          {/* 清空後提交 = 維持原標題(任務一定要有標題) */}
-          <InlineEdit as="h2" size="sm" readClassName="font-medium" label="任務標題" value={title} onCommit={(next) => { if (next.trim() !== '') setTitle(next) }} />
-        </PopoverHeader>
-        <PopoverBody>
-          <p className="text-fg-secondary">指派給陳大明 · 11月28日到期</p>
-        </PopoverBody>
-      </PopoverContent>
-    </Popover>
-  )
-}
-
-export const EditableTitleHeader: Story = {
-  name: '可編輯標題的標題列',
-  render: () => (
-    <ExampleSection title="標題可以就地修改時" description={<>用 <code>InlineEdit</code>（sm、font-medium）取代標題，並在 <code>PopoverHeader</code> 套用 <code>EDITABLE_TITLE_HEADER_SLOT</code>，讓關閉按鈕對齊欄位且不與編輯區重疊。把標題傳給面板的 <code>aria-label</code>。</>}>
-      <TaskQuickViewPopover />
-    </ExampleSection>
-  ),
-}
-
 // ── Accessibility ─────────────────────────────────────────────────────────
 // 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
 export const Accessibility = {
@@ -323,4 +289,38 @@ export const EditableTitleHeaderProbe: Story = {
       await waitFor(() => { if (!header.querySelector('[data-editing="false"]')) throw new Error(`${probeCase}:沒有回到 view`) })
     }
   },
+}
+
+// ── 可編輯標題的標題列 ─────────────────────────────────────────────────────
+// 規則住 patterns/overlay-surface/overlay-chrome-sizing.spec.md「可編輯標題的標題列」;× 讀屏名稱的取值順序住 popover.spec.md「A11y 預設」。
+// 看板卡片的任務預覽:標題可以就地改(InlineEdit sm),所以沒有 PopoverTitle 可以自動接浮層名字 → PopoverContent 自己傳 aria-label = 標題本身。
+// probe = 只給下方 test-only 量測用:兩個浮層同時開著(不搶焦點、點另一個不關),其餘與展示這則相同。
+function TaskQuickViewPopover({ defaultOpen = false, probeCase, closeAriaLabel }: { defaultOpen?: boolean; probeCase?: 'md' | 'lg'; closeAriaLabel?: string }) {
+  const [title, setTitle] = useState('結帳頁信用卡分期金額顯示錯誤')
+  const keepBothOpen = probeCase ? { 'data-probe-case': probeCase, onOpenAutoFocus: (e: Event) => e.preventDefault(), onInteractOutside: (e: Event) => e.preventDefault() } : null
+  return (
+    <Popover defaultOpen={defaultOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="tertiary">WM-142 任務預覽</Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" aria-label={title} {...keepBothOpen}>
+        <PopoverHeader className={EDITABLE_TITLE_HEADER_SLOT} closeAriaLabel={closeAriaLabel}>
+          {/* 清空後提交 = 維持原標題(任務一定要有標題) */}
+          <InlineEdit as="h2" size="sm" readClassName="font-medium" label="任務標題" value={title} onCommit={(next) => { if (next.trim() !== '') setTitle(next) }} />
+        </PopoverHeader>
+        <PopoverBody>
+          <p className="text-fg-secondary">指派給陳大明 · 11月28日到期</p>
+        </PopoverBody>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+export const EditableTitleHeader: Story = {
+  name: '可編輯標題的標題列',
+  render: () => (
+    <ExampleSection title="標題可以就地修改時" description={<>用 <code>InlineEdit</code>（sm、font-medium）取代標題，並在 <code>PopoverHeader</code> 套用 <code>EDITABLE_TITLE_HEADER_SLOT</code>，讓關閉按鈕對齊欄位且不與編輯區重疊。把標題傳給面板的 <code>aria-label</code>。</>}>
+      <TaskQuickViewPopover />
+    </ExampleSection>
+  ),
 }

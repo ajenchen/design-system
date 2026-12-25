@@ -157,6 +157,55 @@ export const Inspector: Story = {
   },
 }
 
+export const ColorMatrix: Story = {
+  name: '色彩對照表',
+  render: () => (
+    <ExampleStack>
+      <ExampleSection title="TabsTrigger 四態色彩" description="未選取時滑過只改變文字色。選中項目另有一條 2px 的主色底線。切換分頁不影響計數徽章，它維持自身的強調程度。">
+        <ExampleGroup>
+        <DocTable>
+            <thead>
+              <tr>
+                <Th>狀態</Th>
+                <Th>Text</Th>
+                <Th>Background</Th>
+                <Th>Underline(::after)</Th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <Td mono>default(未選)</Td>
+                <Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td>
+                <Td>—(transparent)</Td>
+                <Td>—</Td>
+              </tr>
+              <tr>
+                <Td mono>hover(未選)</Td>
+                <Td><TokenCell token="--foreground" display="foreground" /></Td>
+                <Td>—(transparent)</Td>
+                <Td>—</Td>
+              </tr>
+              <tr>
+                <Td mono>selected</Td>
+                <Td><TokenCell token="--foreground" display="foreground" /></Td>
+                <Td>—(transparent)</Td>
+                <Td><TokenCell token="--primary" display="2px primary" /></Td>
+              </tr>
+              <tr>
+                <Td mono>disabled</Td>
+                <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
+                <Td>—</Td>
+                <Td>—</Td>
+              </tr>
+            </tbody>
+          </DocTable>
+        <ExampleCaption>選取底線覆蓋 1px 的分隔線，兩者底部對齊。</ExampleCaption>
+        </ExampleGroup>
+      </ExampleSection>
+    </ExampleStack>
+  ),
+}
+
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
@@ -202,55 +251,6 @@ export const SizeMatrix: Story = {
               <tr><Td>分頁列和內容之間</Td><Td mono>--layout-space-tight</Td><Td>隨密度切換，TabsContent 內建</Td></tr>
             </tbody>
           </DocTable>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-export const ColorMatrix: Story = {
-  name: '色彩對照表',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="TabsTrigger 四態色彩" description="未選取時滑過只改變文字色。選中項目另有一條 2px 的主色底線。切換分頁不影響計數徽章，它維持自身的強調程度。">
-        <ExampleGroup>
-        <DocTable>
-            <thead>
-              <tr>
-                <Th>狀態</Th>
-                <Th>Text</Th>
-                <Th>Background</Th>
-                <Th>Underline(::after)</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <Td mono>default(未選)</Td>
-                <Td><TokenCell token="--fg-secondary" display="fg-secondary" /></Td>
-                <Td>—(transparent)</Td>
-                <Td>—</Td>
-              </tr>
-              <tr>
-                <Td mono>hover(未選)</Td>
-                <Td><TokenCell token="--foreground" display="foreground" /></Td>
-                <Td>—(transparent)</Td>
-                <Td>—</Td>
-              </tr>
-              <tr>
-                <Td mono>selected</Td>
-                <Td><TokenCell token="--foreground" display="foreground" /></Td>
-                <Td>—(transparent)</Td>
-                <Td><TokenCell token="--primary" display="2px primary" /></Td>
-              </tr>
-              <tr>
-                <Td mono>disabled</Td>
-                <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
-                <Td>—</Td>
-                <Td>—</Td>
-              </tr>
-            </tbody>
-          </DocTable>
-        <ExampleCaption>選取底線覆蓋 1px 的分隔線，兩者底部對齊。</ExampleCaption>
-        </ExampleGroup>
       </ExampleSection>
     </ExampleStack>
   ),

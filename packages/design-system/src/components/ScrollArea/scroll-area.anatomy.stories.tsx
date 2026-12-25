@@ -49,7 +49,7 @@ const IMPORT_LOG = [
 ]
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   1. 元件總覽
+   元件總覽
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const Overview: Story = {
@@ -137,6 +137,18 @@ export const ColorMatrix: Story = {
   ),
 }
 
+// ── Accessibility ─────────────────────────────────────────────────────────
+// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
+export const Accessibility = {
+  name: '無障礙與鍵盤',
+  render: () => (
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText>任一方向溢出超過 1px 時，可視區預設加入 Tab 順序。聚焦後會出現向內 2px 的焦點框，可用方向鍵、Page Up、Page Down、Home 和 End 捲動。滑塊不另占一個焦點，滑鼠可拖曳滑塊或點選軌道。</DocText>
+      <DocText>若內容已有鍵盤導覽，可用 <code>viewportTabIndex=&#123;-1&#125;</code> 略過可視區。由外層複合元件管理焦點時，可用 <code>null</code> 省略此屬性。有名稱的區域（例如「留言列表」）直接在 ScrollArea 設定 <code>aria-label</code>，可以捲動時會連同 <code>role="region"</code> 一起生效。</DocText>
+    </ExampleSection>
+  ),
+}
+
 export const OrientationBehavior: Story = {
   name: '方向行為',
   render: () => (
@@ -160,17 +172,5 @@ export const OrientationBehavior: Story = {
         </DocTable>
       </ExampleSection>
     </ExampleStack>
-  ),
-}
-
-// ── Accessibility ─────────────────────────────────────────────────────────
-// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
-export const Accessibility = {
-  name: '無障礙與鍵盤',
-  render: () => (
-    <ExampleSection title="無障礙設計" paragraph>
-      <DocText>任一方向溢出超過 1px 時，可視區預設加入 Tab 順序。聚焦後會出現向內 2px 的焦點框，可用方向鍵、Page Up、Page Down、Home 和 End 捲動。滑塊不另占一個焦點，滑鼠可拖曳滑塊或點選軌道。</DocText>
-      <DocText>若內容已有鍵盤導覽，可用 <code>viewportTabIndex=&#123;-1&#125;</code> 略過可視區。由外層複合元件管理焦點時，可用 <code>null</code> 省略此屬性。有名稱的區域（例如「留言列表」）直接在 ScrollArea 設定 <code>aria-label</code>，可以捲動時會連同 <code>role="region"</code> 一起生效。</DocText>
-    </ExampleSection>
   ),
 }

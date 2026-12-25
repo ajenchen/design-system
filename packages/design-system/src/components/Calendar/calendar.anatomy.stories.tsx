@@ -88,7 +88,7 @@ const OVERVIEW_PARTS: [string, string][] = [
 const OVERVIEW_PROPS: [string, string][] = [
   ['events', '提供事件清單。每筆的結束時間 end 不包含在事件範圍內。'],
   ['onDateClick / readOnlyDates', '選擇點日期新增事件，或讓日期格唯讀。'],
-  ['eventDetail / onEventClick', '事件都點得開：用內建詳情，或自訂點擊動作。用 shouldOpenDetail 決定哪些事件開啟內建詳情。'],
+  ['eventDetail / onEventClick', '事件都點得開：用內建詳情，或自訂點擊動作。用 shouldOpenDetail 決定哪些事件開啟內建詳情：回傳 true 才開，回傳 false 的交給 onEventClick。'],
   ['onCreateEvent / hideCreate', '設定「新事件」的動作。頁面已有新增入口時可隱藏按鈕。'],
   ['renderEventTile', '自訂事件外觀，高度維持一列。'],
   ['loading', '載入時在格內顯示骨架，預設關閉。'],

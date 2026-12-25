@@ -59,7 +59,11 @@ function GlobalHeaderWithAccount({ user }: { user: React.ComponentProps<typeof A
 
 /** 英文產品的選單用字:整個 app 根包一次 I18nProvider(這裡只包這一則),沒給的維持中文 */
 const ENGLISH_MENU: I18nLabels = {
-  'account-menu': { triggerAriaLabel: 'Account and settings', profile: 'Profile', settings: 'Settings', signOut: 'Sign out' },
+  'account-menu': {
+    triggerAriaLabel: 'Account and settings', profile: 'Profile', settings: 'Settings', signOut: 'Sign out',
+    triggerWithStatus: (label, status) => `${label}, ${status}`,
+  },
+  'profile-card': { statusOnline: 'Online' },
 }
 
 export const GlobalHeaderEntry: StoryObj<{ showStatus: boolean; english: boolean }> = {

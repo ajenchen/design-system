@@ -24,7 +24,8 @@ type Story = StoryObj
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 const Page = ({ mode, keepSize = false }: { mode: 'md' | 'lg'; keepSize?: boolean }) => (
-  <div data-density={mode} data-ui-size={keepSize ? 'md' : undefined} className="min-w-0 border border-border rounded-md overflow-hidden">
+  // 兩軸同檔用 data-density;要分開就只寫兩個單軸屬性(density.spec.md「解耦用法」)
+  <div {...(keepSize ? { 'data-layout-space': mode, 'data-ui-size': 'md' } : { 'data-density': mode })} className="min-w-0 border border-border rounded-md overflow-hidden">
     <div
       className="border-b border-border bg-surface flex items-center"
       style={{ paddingLeft: 'var(--layout-space-loose)', paddingRight: 'var(--layout-space-loose)', paddingTop: 'var(--layout-space-tight)', paddingBottom: 'var(--layout-space-tight)' }}
@@ -59,7 +60,7 @@ export const Overview: Story = {
             <Page mode="lg" keepSize />
             <Page mode="lg" />
           </div>
-          <DocText>只增加間距時，用 <code>data-density="lg"</code> 搭配 <code>data-ui-size="md"</code>。欄位和按鈕維持原高，<StoryLink kind="Design System/Tokens/LayoutSpace" name="總覽">頁面留白</StoryLink>依寬鬆密度調整。</DocText>
+          <DocText>只增加間距時，用 <code>data-layout-space="lg"</code> 搭配 <code>data-ui-size="md"</code>。欄位和按鈕維持原高，<StoryLink kind="Design System/Tokens/LayoutSpace" name="總覽">頁面留白</StoryLink>依寬鬆密度調整。</DocText>
           <DocText>各尺寸在兩種密度下的實際高度，見<StoryLink kind="Design System/Tokens/UiSize" name="總覽">共用尺寸對照表</StoryLink>。</DocText>
         </TutorialSection>
       </TutorialPage>
