@@ -182,7 +182,7 @@ if (sectionRefs === 0) {
 if (deadSections.length) {
   console.log(`\n❌ ${deadSections.length} 個段落指標指到目標檔找不到的段(標題與內文都沒有):\n`)
   for (const d of deadSections) console.log(`  ${d.from}:${d.line} → ${d.target}「${d.quote}」`)
-  console.log('\n修法:改指那段現在的標題(段落搬家 / 改名後漏改的指標);或同行 / 上一行加 @deadlink-allow: 理由。')
+  console.log('\n修法:改指那段現在的標題(段落搬家 / 改名後漏改的指標);只寫檔名、指的是別處同名的那一份 → 寫出完整路徑;或同行 / 上一行加 @deadlink-allow: 理由。')
 }
 if (deadLinks.length === 0) {
   if (deadSections.length === 0) console.log('✅ 0 死連結 — 所有 spec.md pointer 都指向存在的檔、段落指標都找得到段')
