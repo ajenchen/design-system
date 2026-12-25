@@ -1015,7 +1015,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "eaf0c4b6dbf2111b5dec35c4c7e612729f7a1dc2714be365469c3b54ec05907c",
+      "sha256": "b3b6096dcf359e9bbc12e825314e19f06f96bee61b616a4ec7e5103d8864206d",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null

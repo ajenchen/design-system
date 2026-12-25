@@ -1111,7 +1111,7 @@ suite: try {
   withFocusScope({ [rootCopy]: '1.3.4', [nestedCopy]: '1.3.5' })
   const copiesBlocked = expectFailure('GOV-WORKSPACE-VERSION-002')
   if (!copiesBlocked.report.diagnostics.some((d) => d.ruleId === 'GOV-WORKSPACE-VERSION-002'
-    && d.message.includes(`1.3.4 at ${rootCopy}`) && d.message.includes(`1.3.5 at ${nestedCopy}`))) {
+    && d.message.includes(`1.3.4 at ${rootCopy}`) && d.message.includes(`1.3.5 at ${nestedCopy}`) && d.message.includes(`pin ${focusScope} `) && d.message.includes('"overrides"'))) {
     throw new Error(`two copies of a Radix internal were not named:${JSON.stringify(copiesBlocked.report.diagnostics)}`)
   }
   withFocusScope({ [nestedCopy]: '1.3.5' })
