@@ -210,14 +210,14 @@ jobs:
     name: Verify static(tsc + tests + build)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # 上限 15 分、分 a / b 兩格:一格跑全部時跑滿 15 分被取消(PR #190,run 49024810131)。再逼近上限就再拆平行,不調高 timeout-minutes
-    #(release-orchestrator.mjs「CI 時間餘裕」)。
-    # 第 b 格只跑「焦點與拖曳(靜態)」:最重的一步,慢機器 7.5 分;全是靜態閘,不讀 storybook-static、不用 tsc 產物,所以能單獨一格。
-    # 第 a 格跑其餘每一步。估慢機器第 a 格約 10 分、第 b 格約 9.5 分(含準備)。
+    # 上限 15 分、分 a / b / c 三格:一格跑全部時跑滿 15 分被取消(PR #190,run 49024810131),兩格時第 b 格又跑滿(job 160151833895)。
+    # 再逼近上限就再拆平行,不調高 timeout-minutes(release-orchestrator.mjs「CI 時間餘裕」)。
+    # 第 b 格 = 焦點、拖曳與元件的靜態閘,第 c 格 = 治理紀錄、公開介面與升版說明的靜態閘;兩格都不讀 storybook-static、不用 tsc 產物,
+    # 所以能單獨一格。第 a 格跑其餘每一步。
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b']
+        part: ['a', 'b', 'c']
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -282,6 +282,28 @@ jobs:
       - name: Focus and drag invariants (static)
         if: matrix.part == 'b'
         run: |
+          # 先依序跑這幾支,不能跟別支同時:產生器會重寫 index.ts、緊接著比對差異;色相色票與「名字 + 說明」的測試會把 DS 原始碼暫時改壞再改回來;
+          # 帶 GOVERNANCE_BROWSER_REQUIRED=1 的那三行,平行工具不收 `env …` 開頭的寫法。
+          # 產生器產物必須與來源同步(root barrel 與各元件 index.ts)。只靠 write-time hook 不夠:漏 stage 就長期漂移(錨:2026-09-10 root barrel 少了 6 個匯出,沒有閘會紅)。
+          node scripts/gates/static/gen-component-indexes.mjs
+          node scripts/gates/static/gen-design-system-barrel.mjs
+          git diff --exit-code -- packages/design-system/src/index.ts 'packages/design-system/src/**/index.ts' \
+            || { echo '✗ 產生器產物與來源不同步:請在本機跑 gen-component-indexes.mjs + gen-design-system-barrel.mjs 並 commit'; exit 1; }
+          # 色相色票:名實一致 / 完整性 / token 存在 / 實心字對比 / 色階順序「號碼 = 離所在底色多遠」。
+          npm run test:categorical-color
+          # 名字 + 說明兩行字(BL-409):DS 內手寫、沒用 ItemContent 也沒用 --item-gap-label-desc-* 間距 token 就紅(錨:DataTableCellContent 自己手寫一份 0px,規範 2px)。
+          node scripts/gates/static/item-content-leading-coherence.mjs --selftest
+          node scripts/tests/gates/static/test-item-content-leading-coherence.mjs
+          # DS 內建文字一律可換(BL-087,workspace 回報「為何思考過程是中文?」;lib/i18n/README.md「全部可換的鍵」):出貨原始碼不得寫死中文;
+          # 鍵清單與型別要跟原始碼一致(紅了跑 scripts/gates/static/i18n-label-catalog.mjs --write 重產)。
+          # 這兩行與下面 en-US 那一行帶 GOVERNANCE_BROWSER_REQUIRED=1:缺建置或環境而略過 = 失敗。
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/static/i18n-hardcoded-cjk-invariant.mjs
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/static/i18n-label-catalog.mjs
+          # DS 提供的英文字表 EN_US_LABELS(BL-128;lib/i18n/en-us.ts):每個鍵都有英文、畫面與讀屏沒有中文;
+          # 篩選運算子逐字照 AG Grid(user 定整套照一家),AG Grid 沒有、DS 自補的只准兩個鍵。
+          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/browser/i18n-en-us-labels-invariant.mjs
+          # 以下彼此獨立,同時跑 3 支(4 核的機器;規則:scripts/lib/ci-parallel-lines.mjs)。會改到工作樹裡的檔的,放標記前面。
+          # ci-parallel: 3
           npm run test:focus-suppression
           node scripts/gates/static/focus-geometry-invariant.mjs
           node scripts/gates/static/focus-geometry-invariant.mjs --selftest
@@ -313,30 +335,6 @@ jobs:
           # 浮層擺放只有一份(BL-352,elevation.spec.md「擺放」):side / align / sideOffset / collisionPadding 只從 overlay-geometry.ts 來。
           node scripts/gates/browser/overlay-placement-ssot-invariant.mjs --selftest
           node scripts/gates/browser/overlay-placement-ssot-invariant.mjs
-          # hook 測試暫存資料夾防護:每個 mktemp -d 必須緊接防護。
-          # 這支與下一支不能只留在夜間 harness:「紅面只在排程跑的配對名單只准變短」棘輪(scripts/gates/static/audit-gate-meta-test-coverage.mjs)會紅。
-          node scripts/gates/static/hook-test-fixture-guard-invariant.mjs --selftest
-          # knowledge-prune 收尾驗證器:報告段落 / 數字 / Prune-Items 交叉比對;沒有 --selftest,紅綠對照就是這支 meta-test。
-          node scripts/tests/gates/static/test-validate-knowledge-prune-run.mjs
-          # 同一支的主判定:這支 PR 帶進來的 prune commit 都要有 Prune-Items(只准 ID 清單)與 Phase0-After;標記 b0296c96 與它之前的不檢查(理由見檔內 COMMITS_ONLY_MARKER)。
-          # 這支、下面的 auto / --base 與讀上一個發布 tag 的閘都要完整歷史:本 job 的 checkout 不能拿掉 fetch-depth: 0。
-          node scripts/gates/static/validate-knowledge-prune-run.mjs --commits-only auto
-          # 待辦回寫(governance/backlog/README.md 第 7 條):這個 PR 的 commit 提到的未結 BL 編號,同一個 PR 必須回寫正本;改過的未結項 verifiedAt 必須在 main 上。
-          # 錨:0.1.0-beta.154 發版訊息寫了 BL-004,正本沒回寫,下個 session 把做完的當沒做。
-          node scripts/gates/static/backlog-reconcile.mjs --selftest
-          node scripts/gates/static/backlog-reconcile.mjs auto
-          # 合回點工具(BL-321;work-process.md「合回點」):共用檔草稿形狀與套用前檢查、帳本共用排版、合回解衝突。
-          # 下面的 --resolutions auto:這個 PR 的 merge commit 解衝突時,非生成檔整份取一邊、蓋掉另一邊沒衝突的改動 → 紅。
-          node scripts/gates/static/merge-point.mjs --selftest
-          # 使用者對每一台說的話都對到待辦(BL-839);這裡只驗工具本身,用合成的對話紀錄。
-          node scripts/lib/session-asks.mjs --selftest
-          node scripts/gates/static/merge-point.mjs --resolutions auto
-          # 排程不得往後移(目標缺口 G5;governance/backlog/README.md 第 13 條):待辦正本相對 origin/main,某一項預定版本往後移或從這一版拿掉,
-          # orderReason 必須帶驗得過的延後理由;合格的理由見 scripts/lib/schedule-deferral.mjs 檔頭。
-          node scripts/gates/static/schedule-deferral-gate.mjs --selftest
-          node scripts/gates/static/schedule-deferral-gate.mjs --base=origin/main
-          # 待辦正本自己的對照組(BL-314;governance/backlog/README.md 第 8 / 10 / 11 條的判定表);判真實正本的 --check 在 governance:check 跑。
-          node scripts/generators/backlog.mjs --selftest
           # 對外彙總檔 styles/tokens.css 必須等於產生器的輸出(錨:2026-11-11 盤點抓到被手加兩行、零訊號)。
           # 上面 token 的 C6 只管元件樣式檔有沒有進彙總檔或被程式匯入,不管這件事。
           node scripts/gates/static/gen-figma-make-artifacts.mjs --check
@@ -344,8 +342,6 @@ jobs:
           # 容器自判上下內距的 :has() 選擇器(layoutSpace.css)由產生器依穿層上限寫出(BL-037);css 與規格裡「最多穿過 N 層」的 N 要跟它一致。
           node scripts/gates/static/gen-layout-space-edge-selectors.mjs --check
           node scripts/gates/static/gen-layout-space-edge-selectors.mjs --selftest
-          # 色相色票:名實一致 / 完整性 / token 存在 / 實心字對比 / 色階順序「號碼 = 離所在底色多遠」。
-          npm run test:categorical-color
           # 同一個值 CSS 與 JS 各有一份的 token(例:遮罩幾何要在 JS 算):只改一邊就紅。哪幾對見 scripts/tools/token-twin-invariant.mjs 檔頭。
           npm run test:token-twin
           # Rating 的尺寸解析(rating.spec.md「Size」)。錨:2026-07-29 改 useResolvedFieldSize 優先序後,Field 內沒指定 size 的評分靜默變 24px 兩個月沒人看見。
@@ -354,11 +350,6 @@ jobs:
           npm run test:link-input-url-display
           # spec 之間的「被引用」段要等於重生的結果;紅了就跑 `node scripts/gates/static/add-reciprocal-pointers.mjs`(無 --check)重生後 commit。
           npm run test:reciprocal-pointers
-          # AGENTS.md / CLAUDE.md bootstrap 完整性(A1 指令鏈 ≤ 32KiB,其餘見檔頭)。
-          npm run check:agents-bootstrap
-          # 多包 / 多步工作流程只有一個住處(rules/work-process.md):每次載入、啟動面都指向、別處不重述、退場說法不回流、依據數字有證據檔。
-          node scripts/gates/static/work-process-ssot-invariant.mjs --selftest
-          node scripts/gates/static/work-process-ssot-invariant.mjs
           # 分頁 inlineAction 的幾何(錨:2026-09-10 抓到它對活的 DOMRect 做物件展開 → 永遠回 null,那顆鈕從 2026-07-18 起一次都沒渲染過)。
           # render-level 那一半在 test:header-tabs-slot-invariants(W3)。
           npm run check:tabs-inline-action-geometry
@@ -370,11 +361,6 @@ jobs:
           node --test scripts/tests/test-slot-content-false.mjs
           # 「第一行中線」兩份底層寫法(styles/base.css line-slot / line-bleed,BL-599):展開值與 tailwind-merge 登記。
           node scripts/tests/test-line-anchor-utilities.mjs
-          # 產生器產物必須與來源同步(root barrel 與各元件 index.ts)。只靠 write-time hook 不夠:漏 stage 就長期漂移(錨:2026-09-10 root barrel 少了 6 個匯出,沒有閘會紅)。
-          node scripts/gates/static/gen-component-indexes.mjs
-          node scripts/gates/static/gen-design-system-barrel.mjs
-          git diff --exit-code -- packages/design-system/src/index.ts 'packages/design-system/src/**/index.ts' \
-            || { echo '✗ 產生器產物與來源不同步:請在本機跑 gen-component-indexes.mjs + gen-design-system-barrel.mjs 並 commit'; exit 1; }
           # 上面那道只驗「index.ts = 產生器輸出」,產生器的規則錯了照樣綠;這支守規則本身(@internal 不從 npm root 對外)。
           npm run test:design-system-barrel
           # hover 底色一律瞬間(user 2026-09-10 拍板「全部瞬間」);現行範圍(字色、外框、滑過淡入也算)見 motion.spec.md「hover 回饋不做過渡」。
@@ -395,19 +381,6 @@ jobs:
           npm run test:story-layer-drift
           # 共用流程資料與本機讀取規則(純 Node)。瀏覽器取景、畫布與 Dev Mode 由 verify-browser-cursor 的 devmode:test 量。
           npm run --workspace @qijenchen/storybook-config test:ui-flow
-          # 名字 + 說明兩行字(BL-409):DS 內手寫、沒用 ItemContent 也沒用 --item-gap-label-desc-* 間距 token 就紅(錨:DataTableCellContent 自己手寫一份 0px,規範 2px)。
-          node scripts/gates/static/item-content-leading-coherence.mjs --selftest
-          node scripts/tests/gates/static/test-item-content-leading-coherence.mjs
-          # DS 內建文字一律可換(BL-087,workspace 回報「為何思考過程是中文?」;lib/i18n/README.md「全部可換的鍵」):出貨原始碼不得寫死中文;
-          # 鍵清單與型別要跟原始碼一致(紅了跑 scripts/gates/static/i18n-label-catalog.mjs --write 重產)。
-          # 這兩行與下面 en-US 那一行帶 GOVERNANCE_BROWSER_REQUIRED=1:缺建置或環境而略過 = 失敗。
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/static/i18n-hardcoded-cjk-invariant.mjs
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/static/i18n-label-catalog.mjs
-          # DS 提供的英文字表 EN_US_LABELS(BL-128;lib/i18n/en-us.ts):每個鍵都有英文、畫面與讀屏沒有中文;
-          # 篩選運算子逐字照 AG Grid(user 定整套照一家),AG Grid 沒有、DS 自補的只准兩個鍵。
-          env GOVERNANCE_BROWSER_REQUIRED=1 node scripts/lib/gate-selftest-meta.mjs scripts/gates/browser/i18n-en-us-labels-invariant.mjs
-          # 以下彼此獨立,同時跑 3 支(4 核的機器;規則:scripts/lib/ci-parallel-lines.mjs)
-          # ci-parallel: 3
           # 教學頁共用元件(user 2026-10-07 拍板段落層級 ②;待辦總帳 P7):設計原則頁與 Patterns 教學框一律由 stories-helpers/examples/tutorial-page.tsx 組成。
           npm run test:tutorial-page
           # 按鈕列的順序與對齊(action-bar.spec.md 第二、三節;教學頁稽核 XF-01):列裡有標題 → 按鈕靠右、primary 最右;沒標題 → 靠左、primary 最左。
@@ -419,20 +392,6 @@ jobs:
           # 範例人員照片只走照片名冊 stories-helpers/data/people.ts(2026-11-11,user「此外avatar的部分是否可以盡量都用真實圖片？…希望除了 avatar 本身元件與範例之外的範例可以美觀一點」):
           # 不准再手寫 ?u= 網址,範本不帶照片網址。
           npm run test:demo-people-roster
-          # owner 文件說的與程式一致:color.spec 的 bg-muted / bg-secondary 消費者登記簿、lib/README 的出口狀態、Button loading、三階字重、story 裡 <Steps> 的名字等,各條見檔頭。
-          npm run test:owner-claims
-          # 公開介面比對(user 2026-11-15「主要其實也是讓要更新的消費者，通常會是 AI ，可以很清楚明確知道新版增刪改了什麼」):
-          # 跟上一個發布 tag 比,每個破壞性差異都要寫進變更帳本 packages/design-system/ds-changes.json「下一版」那一節;已發布的節逐位元不改。
-          npm run test:public-surface
-          # 發版說明涵蓋(ds-canonical/references/props-naming.md「相容政策」):上面那支只保證破壞性變更(beta.149 的說明因此只有那一段);
-          # 這支要求改到預覽看得見的檔與新增的公開出口,每一個都被帳本「下一版」那一節某一條涵蓋。
-          npm run test:release-notes-coverage
-          # 給 user 的檢視頁(2026-12-07,user:「確認有按照工作規範確保不需要我看的就不要給我看？」;規則正本 ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁」)。
-          # 這一步只守帳本 reviewPage 欄的形狀 + 判定的兩面對照;頁面本身由 hook check_review_page_publish.sh 在發布當下比 manifest。
-          npm run test:review-page
-          # 相容政策(2026-11-15,user:「我認為還是 beta 的狀況下都不要再顧及所有向後相容的部分」;ds-canonical/references/props-naming.md「相容政策」):
-          # 0.x / 預發布版 DS 原始碼不得有 @deprecated、不得拿「向後相容 / 保留一版」當理由。
-          npm run test:compat-policy
           # token 允許集合單一來源(2026-11-15,user:「確保ssot 難道不是我們的 token 變成只有sm(2px),md(4px),lg(8px)和full,然後其他不准用？」):
           # 每一類只住該類規格框起來的那一段,utility-registry、fork 副本、CSS 宣告必須與它一致;不在集合裡的 Tailwind 預設名字必須被 hook 擋下。
           npm run test:token-allowlist
@@ -497,7 +456,54 @@ jobs:
           node scripts/tests/test-native-custom-renderer-parity.mjs
           # 間距說明頁手寫的 md / lg 數字要等於 layoutSpace.css(錨:2026-06-15 說明頁 tight 寫 8/12、bottom 寫 24/32,實際是 12/16、48/48)。
           node scripts/tests/tools/test-layout-space-story-coherence.mjs
-
+      - name: Governance records, public surface and release notes invariants (static)
+        if: matrix.part == 'c'
+        run: |
+          # 治理紀錄、公開介面與升版說明的靜態閘,彼此獨立、都不改工作樹裡的檔,同時跑 3 支(規則:scripts/lib/ci-parallel-lines.mjs)。
+          # ci-parallel: 3
+          # hook 測試暫存資料夾防護:每個 mktemp -d 必須緊接防護。
+          # 這支與下一支不能只留在夜間 harness:「紅面只在排程跑的配對名單只准變短」棘輪(scripts/gates/static/audit-gate-meta-test-coverage.mjs)會紅。
+          node scripts/gates/static/hook-test-fixture-guard-invariant.mjs --selftest
+          # knowledge-prune 收尾驗證器:報告段落 / 數字 / Prune-Items 交叉比對;沒有 --selftest,紅綠對照就是這支 meta-test。
+          node scripts/tests/gates/static/test-validate-knowledge-prune-run.mjs
+          # 同一支的主判定:這支 PR 帶進來的 prune commit 都要有 Prune-Items(只准 ID 清單)與 Phase0-After;標記 b0296c96 與它之前的不檢查(理由見檔內 COMMITS_ONLY_MARKER)。
+          # 這支、下面的 auto / --base 與讀上一個發布 tag 的閘都要完整歷史:本 job 的 checkout 不能拿掉 fetch-depth: 0。
+          node scripts/gates/static/validate-knowledge-prune-run.mjs --commits-only auto
+          # 待辦回寫(governance/backlog/README.md 第 7 條):這個 PR 的 commit 提到的未結 BL 編號,同一個 PR 必須回寫正本;改過的未結項 verifiedAt 必須在 main 上。
+          # 錨:0.1.0-beta.154 發版訊息寫了 BL-004,正本沒回寫,下個 session 把做完的當沒做。
+          node scripts/gates/static/backlog-reconcile.mjs --selftest
+          node scripts/gates/static/backlog-reconcile.mjs auto
+          # 合回點工具(BL-321;work-process.md「合回點」):共用檔草稿形狀與套用前檢查、帳本共用排版、合回解衝突。
+          # 下面的 --resolutions auto:這個 PR 的 merge commit 解衝突時,非生成檔整份取一邊、蓋掉另一邊沒衝突的改動 → 紅。
+          node scripts/gates/static/merge-point.mjs --selftest
+          # 使用者對每一台說的話都對到待辦(BL-839);這裡只驗工具本身,用合成的對話紀錄。
+          node scripts/lib/session-asks.mjs --selftest
+          node scripts/gates/static/merge-point.mjs --resolutions auto
+          # 排程不得往後移(目標缺口 G5;governance/backlog/README.md 第 13 條):待辦正本相對 origin/main,某一項預定版本往後移或從這一版拿掉,
+          # orderReason 必須帶驗得過的延後理由;合格的理由見 scripts/lib/schedule-deferral.mjs 檔頭。
+          node scripts/gates/static/schedule-deferral-gate.mjs --selftest
+          node scripts/gates/static/schedule-deferral-gate.mjs --base=origin/main
+          # 待辦正本自己的對照組(BL-314;governance/backlog/README.md 第 8 / 10 / 11 條的判定表);判真實正本的 --check 在 governance:check 跑。
+          node scripts/generators/backlog.mjs --selftest
+          # AGENTS.md / CLAUDE.md bootstrap 完整性(A1 指令鏈 ≤ 32KiB,其餘見檔頭)。
+          npm run check:agents-bootstrap
+          # 多包 / 多步工作流程只有一個住處(rules/work-process.md):每次載入、啟動面都指向、別處不重述、退場說法不回流、依據數字有證據檔。
+          node scripts/gates/static/work-process-ssot-invariant.mjs --selftest
+          node scripts/gates/static/work-process-ssot-invariant.mjs
+          # owner 文件說的與程式一致:color.spec 的 bg-muted / bg-secondary 消費者登記簿、lib/README 的出口狀態、Button loading、三階字重、story 裡 <Steps> 的名字等,各條見檔頭。
+          npm run test:owner-claims
+          # 公開介面比對(user 2026-11-15「主要其實也是讓要更新的消費者，通常會是 AI ，可以很清楚明確知道新版增刪改了什麼」):
+          # 跟上一個發布 tag 比,每個破壞性差異都要寫進變更帳本 packages/design-system/ds-changes.json「下一版」那一節;已發布的節逐位元不改。
+          npm run test:public-surface
+          # 發版說明涵蓋(ds-canonical/references/props-naming.md「相容政策」):上面那支只保證破壞性變更(beta.149 的說明因此只有那一段);
+          # 這支要求改到預覽看得見的檔與新增的公開出口,每一個都被帳本「下一版」那一節某一條涵蓋。
+          npm run test:release-notes-coverage
+          # 給 user 的檢視頁(2026-12-07,user:「確認有按照工作規範確保不需要我看的就不要給我看？」;規則正本 ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁」)。
+          # 這一步只守帳本 reviewPage 欄的形狀 + 判定的兩面對照;頁面本身由 hook check_review_page_publish.sh 在發布當下比 manifest。
+          npm run test:review-page
+          # 相容政策(2026-11-15,user:「我認為還是 beta 的狀況下都不要再顧及所有向後相容的部分」;ds-canonical/references/props-naming.md「相容政策」):
+          # 0.x / 預發布版 DS 原始碼不得有 @deprecated、不得拿「向後相容 / 保留一版」當理由。
+          npm run test:compat-policy
       - name: Registered test scripts nothing was running
         if: matrix.part == 'a'
         run: |
