@@ -274,6 +274,10 @@ function buildColumn(key: string, editable: boolean, opts: { wrapMaxLines?: numb
     case 'c_fnnum': return { id: key, header: 'C fn number', meta: { width: 148, align: 'right' }, cell: ({ row }) => row.original.price * 1234567890 }
     // 只寫 accessorKey、沒寫 cell(TanStack 的預設 cell 也是函式,BL-512 修前同樣永不截斷):純文字,單行截斷(I63)
     case 'c_acc': return { id: key, accessorKey: 'note', header: 'C accessor', meta: { width: 148 } }
+    // 讀整張表的自訂格:第幾 / 共幾、佔比、父列名稱(別列變了這一格要跟著更新;data-table-invariants I67)
+    case 'c_pos': return { id: key, header: 'C position', meta: { width: 110 }, cell: ({ row, table }) => { const all = table.getRowModel().rows; return `${all.indexOf(row) + 1} / ${all.length}` } }
+    case 'c_share': return { id: key, header: 'C share', meta: { width: 110 }, cell: ({ row, table }) => { const total = table.getRowModel().rows.reduce((sum, r) => sum + r.original.qty, 0); return `${Math.round((row.original.qty / total) * 100)}%` } }
+    case 'c_parent': return { id: key, header: 'C parent', meta: { width: 170 }, cell: ({ row }) => row.getParentRow()?.original.name ?? '-' }
     // 同一段字、cell 回傳元素(使用端自己排版,DataTable 不截斷):字型較寬時自己換成兩行、把列撐高(I63 ③);
     // 也是「表格畫好之後才載入的字型」換上時列高要重量的那一格(BL-513;data-table-invariants I15「字型晚到」)
     case 'c_fnel': return { id: key, header: 'C fn element', meta: { width: 148 }, cell: () => <span>2026/11/23 09:20</span> }
@@ -355,6 +359,8 @@ declare global {
     __tblSet?: (c: FirstLineFixtureConfig) => void
     /** 執行期改組合、**不重新掛載**(量「掛載後改輸入」的閘用;__tblSet 會換 key 整張重掛) */
     __tblPatch?: (p: Partial<FirstLineFixtureConfig>) => void
+    /** 執行期換資料、不重新掛載(量「別列變了」的閘用) */
+    __tblData?: (update: (rows: FixtureRow[]) => FixtureRow[]) => void
     __tblReady?: number
   }
 }
@@ -409,6 +415,7 @@ function FixtureTable({ cfg }: { cfg: FirstLineFixtureConfig }) {
     const rows = cfg.longValues ? made.map((r) => ({ ...r, name: LONG_NAME, qty: r.qty * 12_345_678, price: r.price * 12_345 })) : made
     return long.size ? rows.map((r) => (long.has(r.id) ? { ...r, note: LONG_NOTE_ROW } : r)) : rows
   })
+  React.useEffect(() => { window.__tblData = setData }, [])
   const [expanded, setExpanded] = React.useState<Record<string, boolean> | true>(true)
   const actions = cfg.actions ?? 0
   const rowActions = actions > 0 ? () => (

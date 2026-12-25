@@ -162,9 +162,13 @@ const ROW_IDENTITY_DEPS = {
 }
 const ROW_IDENTITY_SHAPES = [
   ['同層可展開旗標在 rowEl 算一次、緊接著放進每列依賴', /const siblingExpand = siblingsCanExpand\(row\)\n\s*const deps: unknown\[\] = \[/],
-  ['同一個旗標交給 renderRowFresh(畫出來的與依賴比的是同一個值)', /renderRowFresh\(row, idx, opts, siblingExpand\)/],
-  ['命中時再比第一層欄位值(就地改欄位再傳新陣列也要重畫)', /if \(hit && depsSame && \(hit\.row === row \|\| sameRowData\(hit\.data, row\.original\)\)\)/],
-  ['快取存這一次的列物件與第一層欄位值快照', /rowElCacheRef\.current\.set\(cacheKey, \{[^}\n]*\brow, data: rowDataSnapshot\(row\.original\) \}\)/],
+  ['同一個旗標交給 renderRowFresh(畫出來的與依賴比的是同一個值)', /renderRowFresh\(row, idx, opts, siblingExpand, reads\)/],
+  ['命中時再比第一層欄位值(就地改欄位再傳新陣列也要重畫)', /if \(hit && depsSame && !tableStale && \(hit\.row === row \|\| sameRowData\(hit\.data, row\.original\)\)\)/],
+  ['快取存這一次的列物件與第一層欄位值快照', /rowElCacheRef\.current\.set\(cacheKey, \{[^}\n]*\brow, data: rowDataSnapshot\(row\.original\), rows, reads \}\)/],
+  ['自訂格讀過整張表的列,列清單換了就重畫(2026-12-25)', /const tableStale = hit != null && wholeTableStale\(hit\.reads, hit\.rows, rows\)\n\s*if \(hit && depsSame && !tableStale/],
+  ['沿用的列記下這一代列清單', /hit\.row = row\n\s*hit\.rows = rows/],
+  ['自訂格(cell 函式)拿到的是會記一筆的 context', /<ConsumerCell key=\{consumerCellKey\(template\)\}[^\n]* reads=\{reads\} \/>/],
+  ['自訂格(class / memo 元件)拿到的是會記一筆的 context', /flexRender\(template, trackCellContext\(cell\.getContext\(\), \{ current: reads \}\)/],
 ]
 /** 這兩支每一代(列清單換身分)重算一次的 helper 必須讀到的外層變數:少讀一個 = 那件事變了還拿上一代的答案 */
 const ROW_IDENTITY_HELPERS = [
@@ -216,6 +220,16 @@ const ROW_DATA_TABLE = [
   ['就地刪一個欄位 → 不同', () => ({ a: 1, b: 'x' }), (o) => { delete o.b }, false],
   ['欄位值是 NaN、沒動 → 同', () => ({ a: NaN }), () => {}, true],
   ['欄位裡的物件就地改(更深一層)→ 同(比不到;lib 檔頭與規格寫明:改到的列請給新物件)', () => ({ a: { deep: 1 } }), (o) => { o.a.deep = 2 }, true],
+]
+/** 自訂格讀了什麼才算「讀過整張表」(2026-12-25):[說明, 父列 id, 讀法, 期望記一筆嗎] */
+const WHOLE_TABLE_TABLE = [
+  ['只讀這一列的資料與值', undefined, (c) => [c.row.original, c.getValue(), c.renderValue(), c.row.getValue('a'), c.column, c.cell], false],
+  ['取用 ctx.table', undefined, (c) => c.table.getRowModel().rows.length, true],
+  ['拿自己在整張表的位置', undefined, (c, row) => c.table.getRowModel().rows.indexOf(row), true],
+  ['展開整包 context 往下傳', undefined, (c) => ({ ...c }), true],
+  ['子列讀父列', 'p', (c) => c.row.getParentRow(), true],
+  ['子列讀每一層父列', 'p', (c) => c.row.getParentRows(), true],
+  ['子列只讀自己', 'p', (c) => c.row.original, false],
 ]
 /** `rowCellStateKey`(格層級狀態的每列代表)本體必須讀到的狀態:少讀一個 = 那個狀態變了沒有任何一列重畫 */
 const CELL_STATE_KEY = { fn: 'rowCellStateKey', reads: ['editingCellId', 'selectedCellId', 'rangeCellIdSet'] }
@@ -436,6 +450,20 @@ function checkRowKey(impl) {
   for (const [label, a, b, expectSame] of ROW_STRUCTURE_TABLE) { const same = impl.sameRowStructure(impl.rowStructureSignature(a), impl.rowStructureSignature(b)); if (same !== expectSame) bad.push(`列位置判定表「${label}」:期望${expectSame ? '同' : '不同'},得到${same ? '同' : '不同'}`) }
   for (const [label, make, mutate, expectSame] of ROW_DATA_TABLE) { const o = make(); const snap = impl.rowDataSnapshot(o); mutate(o); const same = impl.sameRowData(snap, o); if (same !== expectSame) bad.push(`列資料判定表「${label}」:期望${expectSame ? '同' : '不同'},得到${same ? '同' : '不同'}`) }
   if (impl.sameRowData(impl.rowDataSnapshot('文字'), '文字') !== true) bad.push('列資料判定表「列資料不是物件 → 只比身分,視為同」不成立')
+  for (const [label, parentId, read, expectUsed] of WHOLE_TABLE_TABLE) {
+    const parent = { original: dP }
+    const row = { index: 0, depth: parentId ? 1 : 0, parentId, original: dA, subRows: [], getValue: () => 1, getParentRow: () => parent, getParentRows: () => [parent] }
+    const table = { getRowModel: () => ({ rows: [row] }) }
+    const reads = { used: false }
+    const ctx = impl.trackCellContext({ table, row, column: {}, cell: {}, getValue: () => 1, renderValue: () => 1 }, { current: reads })
+    impl.runCellRenderer((c) => read(c, row), ctx, reads)
+    if (reads.used !== expectUsed) bad.push(`讀整張表判定表「${label}」:期望${expectUsed ? '記' : '不記'},得到${reads.used ? '記' : '不記'}`)
+    if (ctx.row !== row || ctx.table !== table) bad.push(`讀整張表判定表「${label}」:交出去的列或表不是同一個物件(產品會拿它去 indexOf)`)
+    reads.used = false; row.getParentRow()
+    if (reads.used) bad.push(`讀整張表判定表「${label}」:DS 自己查父列也被記了`)
+  }
+  const listA = []; const listB = []
+  for (const [label, used, drawn, now, expected] of [['讀過、列清單換了 → 重畫', true, listA, listB, true], ['讀過、列清單沒換 → 沿用', true, listA, listA, false], ['沒讀過、列清單換了 → 沿用', false, listA, listB, false]]) if (impl.wholeTableStale({ used }, drawn, now) !== expected) bad.push(`讀整張表判定表「${label}」不成立`)
   return bad
 }
 
@@ -566,8 +594,10 @@ if (SELFTEST) {
   const identityMutants = [
     ['rowEl deps 拿掉 rowStructureKey(row)', (t) => t.replace(', rowStructureKey(row), siblingExpand,', ', siblingExpand,'), 'rowStructureKey(row)'],
     ['rowEl deps 拿掉 siblingExpand', (t) => t.replace(', rowStructureKey(row), siblingExpand,', ', rowStructureKey(row),'), 'siblingExpand'],
-    ['命中時不比第一層欄位值', (t) => t.replace('if (hit && depsSame && (hit.row === row || sameRowData(hit.data, row.original)))', 'if (hit && depsSame)'), '命中時再比第一層欄位值'],
-    ['renderRowFresh 自己另掃同層(不收 rowEl 算好的旗標)', (t) => t.replace('renderRowFresh(row, idx, opts, siblingExpand)', 'renderRowFresh(row, idx, opts, siblingsCanExpand(row))'), '同一個旗標交給 renderRowFresh'],
+    ['命中時不比第一層欄位值', (t) => t.replace('if (hit && depsSame && !tableStale && (hit.row === row || sameRowData(hit.data, row.original)))', 'if (hit && depsSame && !tableStale)'), '命中時再比第一層欄位值'],
+    ['renderRowFresh 自己另掃同層(不收 rowEl 算好的旗標)', (t) => t.replace('renderRowFresh(row, idx, opts, siblingExpand, reads)', 'renderRowFresh(row, idx, opts, siblingsCanExpand(row), reads)'), '同一個旗標交給 renderRowFresh'],
+    ['讀過整張表的列也照樣沿用(改前)', (t) => t.replace('wholeTableStale(hit.reads, hit.rows, rows)', 'false'), '自訂格讀過整張表的列'],
+    ['交給 cell 函式時不記', (t) => t.replace(' reads={reads} />', ' reads={{ used: false }} />'), 'cell 函式'],
     ['列清單放回全表依賴(改前)', (t) => t.replace('    cellErrors, onCellCommit, ', '    rows, cellErrors, onCellCommit, '), 'rows:列在 epochDeps'],
     ['siblingsCanExpand 不看列清單換了沒', (t) => t.replace('if (S.rows !== rows || S.epoch !== rowRenderEpoch || S.canExpandFn !== canExpandFn) { S.rows = rows; ', 'if (S.epoch !== rowRenderEpoch || S.canExpandFn !== canExpandFn) { '), 'siblingsCanExpand 沒有讀 rows'],
     ['rowStructureKey 不看列清單換了沒', (t) => t.replace('if (S.rows !== rows) { S.rows = rows; S.prev = S.cur; S.cur = new Map() }', ''), 'rowStructureKey 沒有讀 rows'],
@@ -611,6 +641,9 @@ if (SELFTEST) {
     ['簽章不看父列 id', { ...rowKey, rowStructureSignature: (row) => { const sig = rowKey.rowStructureSignature(row); return typeof sig === 'number' ? sig : sig.filter((_, i) => i !== 2) } }],
     ['子樹不記層級', { ...rowKey, rowStructureSignature: (row) => { const sig = rowKey.rowStructureSignature(row); return typeof sig === 'number' ? sig : [...sig.slice(0, 3), ...sig.slice(3).filter((_, i) => i % 2 === 0)] } }],
     ['欄位值一律算相同', { ...rowKey, sameRowData: () => true }],
+    ['取用 ctx.table 不記', { ...rowKey, trackCellContext: (context) => ({ ...context }) }],
+    ['只要是自訂格就記(省下的又沒了)', { ...rowKey, runCellRenderer: (render, context, reads) => { reads.used = true; return render(context) } }],
+    ['不比列清單換了沒', { ...rowKey, wholeTableStale: () => false }],
     ['不比欄位數(少了欄位看不出來)', { ...rowKey, sameRowData: (snap, o) => snap === null || Object.keys(o).every((k) => Object.is(snap[k], o[k])) }],
   ]
   for (const [label, impl] of rowKeyControls) { if (checkRowKey(impl).length) console.log(`✓ selftest:列快取鍵對照組「${label}」→ 紅`); else { console.log(`✗ selftest:列快取鍵對照組「${label}」沒紅`); bad++ } }

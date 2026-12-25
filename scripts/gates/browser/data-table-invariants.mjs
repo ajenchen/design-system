@@ -3381,6 +3381,43 @@ await page.addInitScript({ content: `(${fontProbeInit})(${JSON.stringify(WIDE_FO
   console.log([...passes, ...failures].filter((l) => l.includes(' I63 | ')).join('\n'))
 }
 
+// ── I67(2026-12-25):自訂格讀整張表的資料,別列變了這一格要跟著更新;沒讀的列不多畫 ──────────────────────────────
+// 規則:data-table-scroll-performance.spec.md「六之三」的「產品端怎麼給,才只重畫該重畫的列」。
+// 量法:第一行夾具,c_pos(第幾 / 共幾)、c_share(佔比)從 cell 拿到的 table 讀,c_parent 讀父列;__tblData 換資料、不重新掛載。
+//   ① 加一列 → 每一列的共幾、佔比都跟著變;② 改最後一列的數量 → 其他列的佔比跟著變;③ 父列改名 → 子列那一格跟著變;
+//   ④ 同一張表拿掉讀整張表的欄,改一列只重算那一列(__dtRowRenderStats.fresh = 1;BL-677 省下的還在);有讀的表同一個動作每一列都重算(計數器活著)。
+{
+  const colText = (col) => page.evaluate((c) => [...document.querySelectorAll(`[data-first-line-fixture] :is([role="cell"],[role="gridcell"])[data-column-id="${c}"]`)].map((e) => e.textContent.trim()), col)
+  const update = async (fn) => {
+    await page.evaluate((body) => { window.__dtRowRenderStats = { fresh: 0, missIdx: {} }; window.__tblData(new Function('rows', body)) }, fn)
+    await settleAfterInteraction(page)
+    return page.evaluate(() => { const n = window.__dtRowRenderStats.fresh; delete window.__dtRowRenderStats; return n })
+  }
+  const same = (got, want) => JSON.stringify(got) === JSON.stringify(want)
+  const EDIT_LAST = "return rows.map((r, i) => (i === rows.length - 1 ? { ...r, qty: r.qty + 1000 } : r))"
+  const base = { size: 'md', rows: 'single', rowCount: 4, width: 900 }
+  await loadStory(firstLineUrl({ ...base, cols: ['t_string', 't_number', 'c_pos', 'c_share'] }), '[data-first-line-fixture] [role="row"][data-row-index="3"]')
+  const before = await colText('c_pos')
+  record('I67', `儀器|四列、還沒動:第幾 / 共幾 = ${before.join('、')}`, same(before, ['1 / 4', '2 / 4', '3 / 4', '4 / 4']))
+  await update("return [...rows, { ...rows[0], id: 'PRD-NEW', name: 'New', qty: 528 }]")
+  const pos = await colText('c_pos'); const share = await colText('c_share')
+  record('I67', `① 加一列:第幾 / 共幾 = ${pos.join('、')}`, same(pos, ['1 / 5', '2 / 5', '3 / 5', '4 / 5', '5 / 5']))
+  record('I67', `① 加一列:佔比 = ${share.join('、')}`, same(share, ['10%', '11%', '12%', '14%', '53%']))
+  const readers = await update(EDIT_LAST)
+  const share2 = await colText('c_share')
+  record('I67', `② 改最後一列的數量:佔比 = ${share2.join('、')}`, same(share2, ['5%', '6%', '6%', '7%', '76%']))
+  record('I67', `④ 對照組|每一列都讀整張表:改一列,五列都重算(重算 ${readers})`, readers === 5)
+  await loadStory(firstLineUrl({ ...base, cols: ['t_string', 'c_parent'], nested: true, rowCount: 1 }), '[data-first-line-fixture] [role="row"][data-row-index="2"]')
+  await update("return rows.map((r) => ({ ...r, name: 'Renamed' }))")
+  const parent = await colText('c_parent')
+  record('I67', `③ 父列改名:子列那一格 = ${parent.join('、')}`, same(parent, ['-', 'Renamed', 'Renamed']))
+  await loadStory(firstLineUrl({ ...base, cols: ['t_string', 't_number', 'c_num', 'c_acc'] }), '[data-first-line-fixture] [role="row"][data-row-index="3"]')
+  const plain = await update(EDIT_LAST)
+  record('I67', `④ 沒讀整張表的自訂格:改一列只重算那一列(重算 ${plain})`, plain === 1)
+  console.log('\n--- I67 自訂格讀整張表 ---')
+  console.log([...passes, ...failures].filter((l) => l.includes(' I67 | ')).join('\n'))
+}
+
 // ── I1–I4 擴(2026-11-28,BL-045):自動行高進入編輯,第一行不位移、列高不變 —— 12 種可進編輯的註冊格 × 單行列 / 多行列 × 三尺寸 ──
 // 上面 checkDisplayEditStability 只量格盒(寬 / 高),自動行高只量 4 種;這裡量「字」:檢視的第一行中線 vs 編輯框裡的第一行中線
 // (輸入框 = 框內內容盒中線;多行輸入框 = 框內第一行;Tag / 頭像區 = 第一顆的中線),與這一列的列高。

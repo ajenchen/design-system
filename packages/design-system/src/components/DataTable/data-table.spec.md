@@ -282,7 +282,7 @@ DataTable 有三種尺寸（`sm`、`md`、`lg`），透過 `size` prop 控制。
 | select / multiSelect | **選項順序**(欄的 `meta.options` 陣列順序 = 下拉選單裡的順序;例:未開始 → 進行中 → 受阻 → 完成 → 取消);multiSelect 照格上順序逐項比,前面都相同時項目少的在前;不在選項裡的值排在所有選項之後、彼此照原始值文字比;沒給 `options` 照原始值 | **AI 依規格推導、不是 user 拍板**:DS 欄型對齊 Notion / Airtable(`column-types.ts` 的 `type` 欄註解),兩家都照選項順序([Airtable](https://support.airtable.com/articles/8716174546-sorting-records-in-airtable-views)、[Notion](https://www.notion.com/help/views-filters-and-sorts)),順序產品控制得了;不照原始值(MUI X v7 `singleSelect` 的[做法](https://github.com/mui/mui-x/blob/v7.29.0/packages/x-data-grid/src/colDef/gridSingleSelectColDef.tsx#L22)):使用者看不到原始值,看不出規則 |
 
 - **空值**:`undefined` 由 TanStack `sortUndefined`(預設 1,升冪排最後)先處理;`null`、空字串、空陣列在各型比法裡當最小。
-- **給資料時**:改到的列給新物件;自訂格只讀這一列的資料,要用別列的先算進這一列(不然別列變了這一格不更新;`data-table-scroll-performance.spec.md`)。
+- **給資料時**:改到的列給新物件;自訂格要用別列或整張表的資料(合計、排名),從 cell 拿到的 `table` 讀,資料換了這一格會跟著更新(`data-table-scroll-performance.spec.md`)。
 - 閘:判定表 `scripts/tests/test-data-table-column-sorting.mjs`(真的用 TanStack 排、≤ 10 列與 > 10 列同序、呼叫端有掛)+ 瀏覽器 `scripts/gates/browser/data-table-column-sorting-invariant.mjs`(專案排程 500 列捲過一遍逐列比;含狀態欄照選項順序)。
 
 ### 八、Row 狀態

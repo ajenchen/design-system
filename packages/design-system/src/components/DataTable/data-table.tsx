@@ -68,7 +68,7 @@ import { cellEditId, editingRowIndexesOf } from './lib/editing-rows'
 import { useMeasuredState } from './lib/use-measured-state'
 import { useTableUnderlay } from './lib/use-table-underlay'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
-import { rowDataSnapshot, rowStructureSignature, sameRowData, sameRowStructure } from './lib/row-cache-key'
+import { rowDataSnapshot, rowStructureSignature, runCellRenderer, sameRowData, sameRowStructure, trackCellContext, wholeTableStale, type WholeTableReads } from './lib/row-cache-key'
 import { nextScrollOutrun, trailingRowsToKeep } from './lib/scroll-outrun'
 import { canStartColumnFilter, resolveColumnName } from './lib/column-meta'
 import { sortFnForColumnType } from './lib/column-sorting'
@@ -2302,9 +2302,15 @@ interface ConsumerCellProps {
   context: unknown
   /** 回傳字串 / 數字時要不要包單行截斷(編輯中、換行欄、已知自帶排版的格 = false;判斷在 renderCellContent) */
   truncate: boolean
+  /** 這一份列元素的記號:cell 讀了整張表就記一筆(lib/row-cache-key.ts 第 3 項) */
+  reads: WholeTableReads
 }
-function ConsumerCell({ render, context, truncate }: ConsumerCellProps) {
-  const out = render(context) as React.ReactNode
+function ConsumerCell({ render, context, truncate, reads }: ConsumerCellProps) {
+  // 記號跟著列元素換、交給產品的 context 不跟著換:同一格重畫時 context 的身分跟以前一樣穩定
+  const readsRef = React.useRef(reads)
+  readsRef.current = reads
+  const tracked = React.useMemo(() => trackCellContext(context as object, readsRef), [context])
+  const out = runCellRenderer(render, tracked, reads) as React.ReactNode
   if (truncate && (typeof out === 'string' || typeof out === 'number')) return <TruncatedText>{out}</TruncatedText>
   return <>{out}</>
 }
@@ -4900,7 +4906,7 @@ function DataTableInner<TData extends RowData>(
   // ── Cell render(Phase C 2026-05-05 — type-keyed registry SSOT)──
   // 命中 columnType → 走 cellRegistry(view / edit mode 同元件 with `mode` prop);
   // 無 columnType → consumer 自訂 cell.columnDef.cell。
-  const renderCellContent = (cell: ReturnType<typeof rows[number]['getVisibleCells']>[number]) => {
+  const renderCellContent = (cell: ReturnType<typeof rows[number]['getVisibleCells']>[number], reads: WholeTableReads) => {
     const meta = cell.column.columnDef.meta
     const colType = meta?.type as ColumnType | undefined
     // title 格有字前的前置節點(BL-201)= 前置槽在欄位外框裡(Input / Textarea / LinkInput 自己截斷)→ 不包文字截斷;
@@ -4963,8 +4969,8 @@ function DataTableInner<TData extends RowData>(
       // 這一層拿到的永遠是 ConsumerCell 元素,下面不再包;字串 template(`cell: '—'`)flexRender 原樣回字串,照純文字包。
       const template = cell.column.columnDef.cell
       content = isCallableCellRenderer(template)
-        ? <ConsumerCell key={consumerCellKey(template)} render={template} context={cell.getContext()} truncate={!isEditingThisCell && !wrap && !isKnownCompound} />
-        : flexRender(template, cell.getContext())
+        ? <ConsumerCell key={consumerCellKey(template)} render={template} context={cell.getContext()} truncate={!isEditingThisCell && !wrap && !isKnownCompound} reads={reads} />
+        : flexRender(template, trackCellContext(cell.getContext(), { current: reads }) as ReturnType<typeof cell.getContext>)
     }
     // Consumer 自訂 cell(無 colType)回傳 React element = compound — consumer 自己處理
     // 對齊與截斷。回傳 primitive(string / number)才走 TruncatedText(判斷在 ConsumerCell,看回傳值、不看 flexRender 的結果)。
@@ -5163,7 +5169,7 @@ function DataTableInner<TData extends RowData>(
   })
   const inFirstLineSlot = (node: React.ReactNode) => <span className={FIRST_LINE_SLOT}>{node}</span>
   // rowMiddle = 這一列實際置不置中(呼叫端 renderRowFresh 由 rowVerticalAlign 算一次傳進來;格子不另推導)
-  const cellEl = (cell: ReturnType<typeof rows[number]['getVisibleCells']>[number], isLastInRegionCell: boolean, rowMiddle: boolean, siblingExpand: boolean) => {
+  const cellEl = (cell: ReturnType<typeof rows[number]['getVisibleCells']>[number], isLastInRegionCell: boolean, rowMiddle: boolean, siblingExpand: boolean, reads: WholeTableReads) => {
     // L2 selection:__select__ 欄自訂 render
     // multi 模式 → Checkbox(可多選)
     // single 模式 → Radio(單選 visual)
@@ -5596,7 +5602,7 @@ function DataTableInner<TData extends RowData>(
                 firstLineBox ? firstLineBoxClass : cellTopAligned ? 'items-start' : 'items-center',
                 align === 'right' && 'justify-end',
               )}>
-                {renderCellContent(cell)}
+                {renderCellContent(cell, reads)}
               </span>
             </span>
             {/* 錯誤訊息一律從行首排(text-start),不跟欄位的靠右走(user 2026-12-05「A可以」= 丁;data-table.spec.md「Cell errors」):
@@ -5625,7 +5631,7 @@ function DataTableInner<TData extends RowData>(
               firstLineBox ? firstLineBoxClass : cn('self-stretch', cellTopAligned ? 'items-start' : 'items-center'),
               align === 'right' && 'justify-end',
             )}>
-              {renderCellContent(cell)}
+              {renderCellContent(cell, reads)}
             </span>
           </>
         )}
@@ -6472,7 +6478,7 @@ function DataTableInner<TData extends RowData>(
     }
     return known
   }
-  const rowElCacheRef = React.useRef<Map<string, { deps: unknown[]; tick: number; el: React.ReactElement; row: unknown; data: Record<string, unknown> | null }>>(new Map())
+  const rowElCacheRef = React.useRef<Map<string, { deps: unknown[]; tick: number; el: React.ReactElement; row: unknown; data: Record<string, unknown> | null; rows: unknown; reads: WholeTableReads }>>(new Map())
   const rowRenderTickRef = React.useRef(0)
   rowRenderTickRef.current += 1
   // 注意:不能拿整份表格狀態當依賴 —— 我們每次 render 都重組 state 物件(columnPinning 等),它永遠是新身分,
@@ -6590,9 +6596,12 @@ function DataTableInner<TData extends RowData>(
       const hit = rowElCacheRef.current.get(cacheKey)
       const depsSame = hit != null && hit.deps.length === deps.length && hit.deps.every((d, i) => Object.is(d, deps[i]))
       // 列物件換了(資料陣列換過)而列資料是同一個物件:再比第一層欄位值 —— 產品就地改欄位再傳新陣列時,這一列照樣重畫(lib/row-cache-key.ts)
-      if (hit && depsSame && (hit.row === row || sameRowData(hit.data, row.original))) {
+      // 自訂格讀過整張表(合計、排名、第幾 / 共幾)的列:列清單換了就重畫,其他列照舊沿用(lib/row-cache-key.ts 第 3 項)
+      const tableStale = hit != null && wholeTableStale(hit.reads, hit.rows, rows)
+      if (hit && depsSame && !tableStale && (hit.row === row || sameRowData(hit.data, row.original))) {
         hit.tick = rowRenderTickRef.current
         hit.row = row
+        hit.rows = rows
         return hit.el
       }
       // 閘用的計數器(scripts/gates/browser/data-table-scroll-cost.mjs 設 window.__dtRowRenderStats 後才計;正常執行零成本)。
@@ -6602,12 +6611,13 @@ function DataTableInner<TData extends RowData>(
         stats.fresh += 1
         if (hit) deps.forEach((d, i) => { if (!Object.is(d, hit.deps[i])) stats.missIdx[i] = (stats.missIdx[i] ?? 0) + 1 })
         // 每列依賴都沒變、只有第一層欄位值變了(就地改欄位)→ 記在第 0 項(列資料)
-        if (hit && depsSame) stats.missIdx[0] = (stats.missIdx[0] ?? 0) + 1
+        if (hit && depsSame && !tableStale) stats.missIdx[0] = (stats.missIdx[0] ?? 0) + 1
       }
-      const inner = shell ? renderShellRow(row, idx, opts) : renderRowFresh(row, idx, opts, siblingExpand)
+      const reads: WholeTableReads = { used: false }
+      const inner = shell ? renderShellRow(row, idx, opts) : renderRowFresh(row, idx, opts, siblingExpand, reads)
       // 虛擬捲動的列(indexAttr)外面包一層 RowScrollGate:畫過完整版的列不因為開始捲動而降回輕量版(見 RowScrollGate)
       const el = opts?.indexAttr ? <RowScrollGate key={row.id} rowId={row.id}>{inner}</RowScrollGate> : inner
-      rowElCacheRef.current.set(cacheKey, { deps, tick: rowRenderTickRef.current, el, row, data: rowDataSnapshot(row.original) })
+      rowElCacheRef.current.set(cacheKey, { deps, tick: rowRenderTickRef.current, el, row, data: rowDataSnapshot(row.original), rows, reads })
       return el
     }
     // 列殼(快速捲動時的佔位列;見 shellRef 段):跟真列同一個 wrapper 幾何(高度 / 分隔線 / 欄寬),格子裡只有一條 Skeleton。
@@ -6655,7 +6665,7 @@ function DataTableInner<TData extends RowData>(
       )
     }
     // siblingExpand = 同層有沒有可展開的列(rowEl 算、同時放進每列依賴;這裡只收結果,不自己掃同層 —— 畫出來的與依賴比的是同一個值)
-    const renderRowFresh = (row: typeof rows[number], idx: number, opts: { isLast?: boolean; indexAttr?: boolean } | undefined, siblingExpand: boolean) => {
+    const renderRowFresh = (row: typeof rows[number], idx: number, opts: { isLast?: boolean; indexAttr?: boolean } | undefined, siblingExpand: boolean, reads: WholeTableReads) => {
       const showBorder = bordered !== false ? !opts?.isLast : true
       // 子列也各自掛 useDraggable/useDroppable;把手只看 showDragHandle(子列要 enableSubRowDrag),
       // 落點由 rowDropCollisionDetection 判:沒有 onRowMove = 只接受同一層,有 = 判斷回呼 + 結構(自己 / 子孫 / 原位)
@@ -6748,7 +6758,7 @@ function DataTableInner<TData extends RowData>(
           {dropIndicator?.type === 'row' && dropIndicator.id === row.id && dropIndicator.side === 'before' && (
             <div className={dropIndicatorRow.before} aria-hidden />
           )}
-          {getRegionCells(row, cols).map((cell, ci, arr) => cellEl(cell, isLastInRegion(ci, arr.length, isRight), rowMiddle, siblingExpand))}
+          {getRegionCells(row, cols).map((cell, ci, arr) => cellEl(cell, isLastInRegion(ci, arr.length, isRight), rowMiddle, siblingExpand, reads))}
           {isRight && hasRowActions && (
             // 操作鈕放進第一行槽(24px 鈕在一行字 + 2 框寬的盒裡置中、上下各溢出一點,不把列撐高);靠上 / 置中跟著整列。
             // 補字級 = 資料格同一份,盒高裡的「一行字」才不會取到別的行高(lg 修前取到 21 而不是 24)。
