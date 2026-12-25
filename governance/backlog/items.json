@@ -26593,7 +26593,8 @@
         "2026-12-20 fable-scope 包 BL-720 (a)(commit 1123332be):merge-point selftest 拿本項 source[2]「開雲端測試的部分先不用」當草稿加暫緩(userHoldAdd)的用例,只在 selftest 的記憶體裡套、正本沒有加暫緩;要不要真的替本項加暫緩由協調者寫草稿;本項狀態不變",
         "0.1.0-beta.168 合回點 coord-mpalign 草稿加上暫緩(userHold):依 source[2] user 原話「開雲端測試的部分先不用」",
         "2026-12-22 ci 包:雲端那一半順手量到(4 核心、同機有別的工作、平均負載 5–20;不是控制過的對照):governance:generate 45–91 秒、governance:check 17–25 秒、gate-reachability 22 秒、npm ci 15 秒、merge-point --selftest 108 秒、test-ci-steps-for-changes 23–24 秒。repo 裡既有的本機實測:generate 約 69 秒、check 約 16–25 秒、merge-point --selftest 16–26 秒、test-ci-steps-for-changes 47–55 秒。輕的檢查兩邊差不多;瀏覽器閘與 Storybook 建置雲端這一半沒量到。要不要搬由 user 定,暫緩照舊。",
-        "2026-12-22 目標核對:本項是本機與雲端怎麼分工,而且使用者說先不用,不產生「如期」讀數,對應的組成由 speed-ontime 改為 speed-local;G-09 不再列本項"
+        "2026-12-22 目標核對:本項是本機與雲端怎麼分工,而且使用者說先不用,不產生「如期」讀數,對應的組成由 speed-ontime 改為 speed-local;G-09 不再列本項",
+        "2026-12-25 雲端實測:release:auto 合併 PR 做得到;publish 步驟建 tag 前要讀 repos/<repo>/immutable-releases,雲端的 GitHub App 身分讀寫都是 403(缺庫的管理權限),停在那裡、沒有建 tag"
       ],
       "source": [
         {
@@ -38318,7 +38319,8 @@
         "defense-health/unmeasured/merge-points/055d937b7be0",
         "上一鍵:最後一次推送之後合回的幾包(到 055d937b7be0),合回點紀錄要等這一次推送、GitHub 讀回之後才寫得出讀數,寫了這一鍵就不再列",
         "defense-health/false-red/Verify browser(overlay + theme gates)",
-        "2026-12-25 上一條:CI run 51824891255 第 1 次,「Verify browser(overlay + theme gates) (b)」(job 160220694005)的 theme-switch --selftest 沒量到(INSTRUMENT-FAIL:管理介面 undeclared-probe 等 30 秒沒等到渲染完成,最後看到的狀態卻是 finished);換機器重跑的第 2 次整輪綠。原因還沒證實"
+        "2026-12-25 上一條:CI run 51824891255 第 1 次,「Verify browser(overlay + theme gates) (b)」(job 160220694005)的 theme-switch --selftest 沒量到(INSTRUMENT-FAIL:管理介面 undeclared-probe 等 30 秒沒等到渲染完成,最後看到的狀態卻是 finished);換機器重跑的第 2 次整輪綠。原因還沒證實",
+        "2026-12-25:合併後 main 的 CI run 51838443221「Build reference artifact」每次必紅(lock 相同時參考樹的 node_modules 是整個 symlink,@qijenchen/* 解到候選的 packages/、沒有 dist → TS2307;2026-12-22 起參考建置自成一個 job、候選在那裡沒有 dist;PR 上參考是上一版、lock 不同走重裝,所以合併前看不到);改用硬連結,ci.yml 與 governance-harnesses.yml 兩處,本機重現舊寫法 rc=2、新寫法 build:lib 與 build-storybook rc=0"
       ],
       "verifiedAt": "2f991b841"
     },
