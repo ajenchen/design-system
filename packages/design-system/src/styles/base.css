@@ -348,6 +348,8 @@
       animation-timeline: view(y) !important;
       animation-range: exit-crossing 0px exit-crossing 1048576px !important;
     }
+    /* fillY 的捲動區靠單格 grid 把內容拉滿;多出來的兩層也要是同一種 grid,不然內容拉不滿、底色只畫到字的下面 */
+    & > [data-corner-window='fill'], & > [data-corner-window='fill'] > [data-corner-track] { display: grid; grid-template-columns: minmax(0, 1fr); }
     & > [data-corner-window] > [data-corner-track] { translate: 0 100%; animation-name: corner-track-y !important; }
     & > [data-corner-window] {
       translate: 0 -100%;
