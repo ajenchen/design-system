@@ -593,9 +593,12 @@ function radixReadsPerEvent(source, component, handler, seen = new Set()) {
  *  找不到元件 = null(表過期)。純函式(註解先剝掉)。 */
 function dsReadsPerEvent(source, component, handler) {
   const { code } = blankComments(source)
-  const start = code.indexOf(`const ${component} = React.forwardRef<`)
+  // 兩種宣告都認:直接 `React.forwardRef<…`,或名字與元件一起包進 `named('X', React.forwardRef<…`(lib/named-component.ts;註解已剝成空白)。
+  // 終點 = 下一個頂格的宣告:named 的沒有 `X.displayName` 那一行可以當終點,拿不到終點會把後面元件的補法算進來
+  const start = code.search(new RegExp(String.raw`^(?:export )?const ${component} =\s*(?:named\(\s*'${component}',\s*)?React\.forwardRef<`, 'm'))
   if (start < 0) return null
-  const end = code.indexOf(`${component}.displayName`, start)
+  const next = code.slice(start + 1).search(/^(?:export |const |function |[A-Z]\w*\.displayName)/m)
+  const end = next < 0 ? -1 : start + 1 + next
   const segment = code.slice(start, end < 0 ? undefined : end)
   const helperCalls = [...code.matchAll(/const (\w+) = ([^\n]*\btreatTouchAsHover\([^\n]*)/g)].map((m) => [m[1], (m[2].match(/\btreatTouchAsHover\(/g) ?? []).length])
   const m = new RegExp(String.raw`\b${handler}=\{`).exec(segment)
@@ -690,9 +693,13 @@ function treatTouchAsHoverBefore20261220(event) {
     "A.displayName = 'A'",
     'const B = React.forwardRef<X>((props) => <P onPointerMove={once(props.onPointerMove)} />)',
     "B.displayName = 'B'",
+    // named 的寫法:C 補一次、D 一次都沒補(少補 = 讀到 0,不可以把後面 E 的那一次算給它)、E 補兩次
+    "const C = /* @__PURE__ */ named('C', /* @__PURE__ */ React.forwardRef<X>((props) => <P onPointerMove={once(props.onPointerMove)} />))",
+    "export const D = /* @__PURE__ */ named('D', /* @__PURE__ */ React.forwardRef<X>((props) => <P {...props} />))",
+    "const E = /* @__PURE__ */ named('E', /* @__PURE__ */ React.forwardRef<X>((props) => <P onPointerMove={twice(props.onPointerMove)} />))",
   ].join('\n')
-  const perEvent = ['A', 'B'].map((c) => dsReadsPerEvent(fakePerEvent, c, 'onPointerMove'))
-  if (perEvent.join() !== '2,1') instrument.push(`假包裝處每顆事件補幾次應是 A 2、B 1,實得 ${perEvent.join('、')}`)
+  const perEvent = ['A', 'B', 'C', 'D', 'E', 'F'].map((c) => dsReadsPerEvent(fakePerEvent, c, 'onPointerMove') ?? '找不到')
+  if (perEvent.join() !== '2,1,1,0,2,找不到') instrument.push(`假包裝處每顆事件補幾次應是 A 2、B 1、C 1、D 0、E 2、F 找不到,實得 ${perEvent.join('、')}`)
   // 真資料讀得到:套件目錄存在、表上每個套件都在
   const radixDir = join(ROOT, 'node_modules/@radix-ui')
   let pkgs = []
