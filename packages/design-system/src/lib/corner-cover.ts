@@ -5,11 +5,27 @@
  */
 
 import { OVERLAY_FRAME_CLASS, setVar } from './corner-notch'
-import { flatten, groundOf, layersBehind, watchSurfaces } from './surface-behind'
+import { flatten, groundOf, layersBehind, translucent, watchSurfaces } from './surface-behind'
+
+/**
+ * `box` 四個角外面看得到的單一底色;沒有(漸層、圖片)或 `box` 超出給底色的那一層(負邊距、位移、fixed:角外面其實是更外層的東西)= ''。
+ * 根元素的底鋪滿整個視窗,不用比大小。
+ */
+function behindCorners(box: Element): string {
+  const color = groundOf(box.parentElement), b = box.getBoundingClientRect()
+  for (let el = box.parentElement; color && el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+    const { backgroundColor } = getComputedStyle(el)
+    if (backgroundColor === 'rgba(0, 0, 0, 0)') continue
+    const r = el.getBoundingClientRect()
+    if (b.left < r.left - 1 || b.right > r.right + 1 || b.top < r.top - 1 || b.bottom > r.bottom + 1) return ''
+    if (!translucent(backgroundColor)) break
+  }
+  return color
+}
 
 /** 蓋住 `box` 的四個角;後面不是單一顏色就拿掉記號,外框照舊自己裁圓角。 */
 function cover(box: HTMLElement): void {
-  const behind = groundOf(box.parentElement)
+  const behind = behindCorners(box)
   box.removeAttribute('data-corner-cover') // 先拿掉再讀:有這個記號時本體的框線是透明的
   const { borderRadius, borderTopWidth: width, borderTopStyle: style, borderTopColor: color } = getComputedStyle(box)
   if (!behind || borderRadius === '0px') return
@@ -26,7 +42,7 @@ export function coverCorners(root: HTMLElement): () => void {
   const boxes = [root, root.parentElement?.closest<HTMLElement>('[data-corner-frame]')].filter((box): box is HTMLElement => !!box && !box.classList.contains(OVERLAY_FRAME_CLASS))
   let last = ''
   const sync = () => {
-    const key = boxes.map((box) => { const { borderRadius, borderTopWidth } = getComputedStyle(box); return [groundOf(box.parentElement), box.className, borderRadius, borderTopWidth].join() }).join('|')
+    const key = boxes.map((box) => { const { borderRadius, borderTopWidth } = getComputedStyle(box); return [behindCorners(box), box.className, borderRadius, borderTopWidth].join() }).join('|')
     if (key === last) return
     last = key
     boxes.forEach(cover)
