@@ -104,6 +104,7 @@
  *     **2026-09-21 改成機器無關**:判定值 = 捲動窗口每幀平均 − 同長度不捲動窗口每幀平均,
  *     量測前先等「每幀增量連續 3 幀相同」代表掛載暫態結束。舊法(固定 2 幀 + 窗口總數)在
  *     2026-09-18 與 09-21 各假紅一次,兩次都是同一個 154.1、前一跑 0.1、零產品改動。
+ * 分片:`--part=cost|start|surface`,三片合起來 = 不給 `--part` 時跑的全部(`focus-deep-gates.yml` 一片一格;`cost` 配 `--selftest`,另外兩片用一般模式)。
  * 對照組:`--selftest` 把預算全設 0 必紅(證明三個計數器都在數);**每一趟**另跑 1px 儀器三面對照
  *   (A 掛載暫態:舊法假紅 / 新法 0 · B 捲動引發的真回歸:仍紅且呼叫點指名 · C 與捲動無關的背景噪音:不誤報),
  *   跑在同一個 page 的合成頁上(single-process sandbox 開第二個 page 會 SIGTRAP)。
@@ -128,6 +129,13 @@ import { dtVisibleBand } from '../../lib/data-table-visible-band.mjs'
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const STATIC = process.env.DT_STATIC || join(REPO, 'storybook-static')
 const SELFTEST = process.argv.includes('--selftest')
+/** 分片(`--part=`;不給 = 全跑):cost = 逐步的捲動成本與 S1–S6、1px 儀器;start = 表格與整頁的開始捲(S0b / S0c / S0e / S0f)與骨架底 S7;surface = 浮層、淡出列、圓角外框(S0g–S0j)。 */
+const PARTS = ['cost', 'start', 'surface']
+const PART = process.argv.find((a) => a.startsWith('--part='))?.slice('--part='.length) ?? null
+if (PART !== null && !PARTS.includes(PART)) { console.error(`✗ --part=${PART} 不認得(要 ${PARTS.join(' / ')})`); process.exit(2) }
+// 預算只有 cost 在用;另外兩片的對照組每一趟都跑,一般模式就會紅。selftest 在那兩片會變成「有違規反而算過」,不給跑
+if (SELFTEST && PART !== null && PART !== 'cost') { console.error(`✗ --selftest 只能配 --part=cost;${PART} 的對照組在一般模式就會跑`); process.exit(2) }
+const runs = (part) => PART === null || PART === part
 const KEY_SCROLL_STYLE_BUDGET = 300
 const BUDGET = SELFTEST
   ? { attrPerRow: 0, nodesPerRow: 0, nodesBase: 0, commits: 0, gbcrFine: 0, touchedOld: 0, renderedHeader: 0, rowOpFresh: 0, commitHeader: -1, keyScrollStyle: 0, dndRuns: -1, scrollLost: -1, truncReads: -1, nestedTrunc: -1, restBuffer: 0, dragFresh: -1, dragRuns: 0, dragRunsPinned: 0 }
@@ -1001,7 +1009,7 @@ try {
 
   const rowOps = []
   let dndMeasured = 0
-  for (const id of STORIES) {
+  if (runs('cost')) for (const id of STORIES) {
     try {
       await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, {
         waitFor: '[data-datatable-hscroll]', settleFrames: SETTLE_FRAMES, notFound: server.notFound,
@@ -1248,7 +1256,7 @@ try {
     }
   }
   // S0b:在內嵌框裡、滑鼠停在列上(把手亮著)開始捲
-  {
+  if (runs('start')) {
     let frame = null
     try {
       const story = `${BASE}/iframe.html?id=${encodeURIComponent(STORIES[0])}&viewMode=story`
@@ -1281,7 +1289,7 @@ try {
     }
   }
   // S7:換列時骨架底不重畫、蓋片剛好蓋住掛著的列
-  {
+  if (runs('start')) {
     let opened = true
     try {
       await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(STORIES[0])}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
@@ -1327,7 +1335,7 @@ try {
     }
   }
   // S0c:各種螢幕倍率(每個倍率一個瀏覽器:倍率是啟動參數)
-  for (const scale of SCALE_FACTORS) {
+  if (runs('start')) for (const scale of SCALE_FACTORS) {
     const scaled = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'], args: [`--force-device-scale-factor=${scale}`, '--window-size=1400,900'] })
     try {
       const page = await (await scaled.newContext({ viewport: null })).newPage()
@@ -1352,7 +1360,7 @@ try {
     } finally { await scaled.close() }
   }
   // S0e:整頁組合
-  for (const scale of PAGE_SCALES) {
+  if (runs('start')) for (const scale of PAGE_SCALES) {
     const scaled = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'], args: [`--force-device-scale-factor=${scale}`, '--window-size=1400,520'] })
     try {
       const page = await (await scaled.newContext({ viewport: null })).newPage()
@@ -1404,7 +1412,7 @@ try {
     } finally { await scaled.close() }
   }
   // S0f:同一則從 Storybook 外殼裡看。外殼的地標焦點框是 Storybook 自己畫的,藏起來的那一句在 packages/storybook-config 的 managerHead
-  {
+  if (runs('start')) {
     const shell = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--force-device-scale-factor=1', '--window-size=1600,900'] })
     try {
       const page = await (await shell.newContext({ viewport: null })).newPage()
@@ -1437,7 +1445,7 @@ try {
     } finally { await shell.close() }
   }
   // S0g:旁邊開著浮層
-  for (const [name, scale, story, surface, pick, prepare] of BESIDE_OVERLAYS) {
+  if (runs('surface')) for (const [name, scale, story, surface, pick, prepare] of BESIDE_OVERLAYS) {
     const beside = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'], args: [`--force-device-scale-factor=${scale}`, '--window-size=1400,700'] })
     try {
       const page = await (await beside.newContext({ viewport: null })).newPage()
@@ -1458,7 +1466,7 @@ try {
     } finally { await beside.close() }
   }
   // S0j:兩端有淡出的橫向列。倍率要用啟動參數給(同 S0e),所以一個倍率一個瀏覽器
-  for (const scale of [1, 1.5]) {
+  if (runs('surface')) for (const scale of [1, 1.5]) {
     const rowShell = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`] })
     try {
       const page = await (await rowShell.newContext({ viewport: null })).newPage()
@@ -1498,7 +1506,7 @@ try {
     } finally { await rowShell.close() }
   }
   // S0h:陰影自己一層的浮層,停穩時陰影只有一份(瀏覽器是單一行程,放不下第二頁,一則開一個)
-  for (const [name, story] of SHADOW_STORIES) {
+  if (runs('surface')) for (const [name, story] of SHADOW_STORIES) {
     const shell = await launchBrowser()
     try {
       const page = await shell.newPage()
@@ -1517,7 +1525,7 @@ try {
     } finally { await shell.close() }
   }
   // S0i:圓角外框裡的捲動區
-  for (const [name, story, height, open] of FRAME_STORIES) for (const scale of [1, 1.5]) {
+  if (runs('surface')) for (const [name, story, height, open] of FRAME_STORIES) for (const scale of [1, 1.5]) {
     const shell = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'], args: [`--force-device-scale-factor=${scale}`, `--window-size=1280,${height}`] })
     const label = `${name}(${scale} 倍)`
     try {
@@ -1557,7 +1565,7 @@ try {
     } finally { await shell.close() }
   }
   // S0i 補:頁尾收起時捲動區大小不變,卻變成貼到下緣的角 —— 要跟著重切
-  {
+  if (runs('surface')) {
     const shell = await launchBrowser({ args: ['--window-size=1280,620'] })
     try {
       const page = await (await shell.newContext({ viewport: null })).newPage()
@@ -1573,9 +1581,9 @@ try {
       instrumentFailures.push('S0i'); console.log(`✗ ${error.message}`)
     } finally { await shell.close() }
   }
-  if (!dndMeasured) instrument(STORIES.join('、'), ':R7 每一則都沒量到拖曳容器 —— 找不到可拖曳的列或把手沒出現,不是「不適用」')
+  if (runs('cost') && !dndMeasured) instrument(STORIES.join('、'), ':R7 每一則都沒量到拖曳容器 —— 找不到可拖曳的列或把手沒出現,不是「不適用」')
   // R6 三項的下限(每一趟都驗)+ 對照組:選擇器全部對不到 → 三項都要被指名;有一則量到就不報
-  {
+  if (runs('cost')) {
     for (const label of unmeasuredRowOps(rowOps)) instrument(STORIES.join('、'), `:R6 ${label}在每一則都找不到可操作的對象 —— 選擇器對不到(欄名或屬性改了),不是「不適用」`)
     const none = { toggle: null, edit: null, commit: null }
     const ctrlOk = unmeasuredRowOps([none, none]).length === ROW_OPS.length && unmeasuredRowOps([]).length === ROW_OPS.length
@@ -1587,7 +1595,7 @@ try {
   // 每一步量「真的重算的列元素」:上限 = 答案變了的那幾列 × 段數(答案 = 這一列哪幾格在範圍裡、格游標在不在這一列,前後各從畫面讀一次);
   // 下限 = 畫面真的到了這一步該有的樣子(游標到下一列 / 範圍蓋到該蓋的格)。最後跑對照組:把「格層級狀態」那一項每列依賴拿掉
   // (data-table.tsx rowCellStateKey 的量測開關),同一步必須被判紅 —— 拿掉之後列不重畫,範圍底色停在舊的樣子。
-  {
+  if (runs('cost')) {
     const short = 'spreadsheet-cursor-contract'
     let opened = true
     try {
@@ -1652,7 +1660,7 @@ try {
     }
   }
   // ── S1 鍵盤捲一列只動換進來的那一列:受測一次 + 兩個對照組(同一則 story、同一個 page,接著往下按)──
-  {
+  if (runs('cost')) {
     const short = 'spreadsheet-cursor-contract'
     let opened = true
     try {
@@ -1702,7 +1710,7 @@ try {
     }
   }
   // ── S2 名片開著時開始捲動只換那一列 ──
-  {
+  if (runs('cost')) {
     const short = 'roadmap-all-in-one'
     let opened = true
     try {
@@ -1752,7 +1760,7 @@ try {
     }
   }
   // ── S5 同樣的捲動輸入要捲滿 ──
-  {
+  if (runs('cost')) {
     const short = 'roadmap-all-in-one'
     let opened = true
     try {
@@ -1793,7 +1801,7 @@ try {
     }
   }
   // ── S6 沒有人滑過的字不量截斷 ──
-  {
+  if (runs('cost')) {
     const short = 'roadmap-all-in-one'
     let opened = true
     try {
@@ -1837,7 +1845,7 @@ try {
   }
   // ── S5 換行欄的表一次捲到底:列掛上才量到真高,內容比「寫捲軸位置那一刻」長,長完兩邊要再對齊 ──
   // 另開一個顯示傳統捲軸的瀏覽器:捲軸佔版面時舊寫法每次都差(6 趟 6 趟差 21px);預設把捲軸藏起來時要看時機,量不穩
-  {
+  if (runs('cost')) {
     const classic = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'] })
     const page = await classic.newPage({ viewport: { width: 1400, height: 800 } })
     const short = 'row-auto-height'
@@ -1869,7 +1877,7 @@ try {
     await classic.close()
   }
   // ── S4 停住時掛幾列、拖欄寬重畫幾列 ──
-  {
+  if (runs('cost')) {
     const short = 'roadmap-all-in-one'
     let opened = true
     try {
@@ -1968,7 +1976,7 @@ try {
   // 因此驗的是 addInitScript 注入的**那一套真正的儀器**,不是複製品。
   // 用合成頁而不是 DataTable:合成頁能精準造出「先吵一陣然後安靜」與「一直吵」兩種訊號,
   // DataTable 造不出可控的暫態,拿它當對照組等於沒有對照組。
-  {
+  if (runs('cost')) {
     // 合成頁是一份沒有腳本的靜態 HTML(不是 story):load 事件就是它完整可用的訊號
     await page.goto(`${probeServer.origin}/__gbcr-probe.html`, { waitUntil: 'load' })
     const control = await page.evaluate(async () => {
@@ -2050,5 +2058,5 @@ if (instrumentFailures.length) {
 }
 if (SELFTEST) { const ok = failed > 0 && controlBad === 0 && controlSeen > 0; console.log(ok ? '✓ selftest:預算 0 時計數器讓閘變紅,且正向對照組(全選)有量到表頭與舊列 render' : `✗ selftest:${failed ? '' : '預算 0 仍綠;'}${controlBad ? '對照組沒量到;' : ''}${controlSeen ? '' : '沒有任何 story 跑到對照組'}`); if (!ok) printNotFound(); process.exit(ok ? 0 : 1) }
 if (failed) printNotFound()
-console.log(failed ? `✗ ${failed} 條超出捲動成本預算` : '✓ 捲動成本:舊列不重繪、只建拆換進換出的列')
+console.log(failed ? `✗ ${failed} 條超出捲動成本預算` : `✓ 捲動成本${PART ? `(${PART} 這一片)` : ':舊列不重繪、只建拆換進換出的列'}`)
 process.exit(failed ? 1 : 0)

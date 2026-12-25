@@ -93,11 +93,14 @@ jobs:
     # 2026-12-05 拆兩格(不調高上限):PR run 47514808297 本 job 30 分撞上限被取消(上一輪 66a59e02 同一 job 24 分)。逐步實測(上一輪 / 這輪,秒):
     # 焦點幾何 319 / 352、DataTable 三支 584 / 776、選單訊息列 — / 70、「+N」溢出 399 / 463 起被取消;準備與建置約 2.5 分。
     # 第 a 格 = 焦點幾何 + 選單訊息列 +「+N」溢出(估 17 分);第 b 格 = DataTable 三支(估 13–16 分)。
-    # 第 b 格在這次沒改到 DataTable 時(PART_ACTIVE=0)整格只印原因、不裝不建。
+    # 2026-12-25 再拆成五格(不調高上限):第 b 格跑到 30 分撞上限被取消,捲動成本那一支加了表格、整頁、浮層、圓角外框的開始捲。
+    # 那一支自己分三片(--part=,檔頭「分片」):第 c 格 = 逐步成本 + 預算歸零的對照組;第 d 格 = 表格與整頁的開始捲;第 e 格 = 浮層、淡出列、圓角外框。
+    # 第 b 格留捲軸露出與列快取兩支。加新情境先看該放哪一片,每片留在 15 分以內。
+    # 第 b–e 格在這次沒改到 DataTable 時(PART_ACTIVE=0)整格只印原因、不裝不建。
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b']
+        part: ['a', 'b', 'c', 'd', 'e']
 
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -151,11 +154,11 @@ jobs:
           fi
           echo "SCOPE=${scope}"; echo "  ${reason}"
           if [ "$scope" = none ]; then echo "  四類閘全部不適用"; else echo "  焦點幾何:${focus_args:-(全部)};DataTable 三支:${run_datatable};選單訊息列:${run_menu};「+N」溢出:${run_overflow}"; fi
-          # 這一格有沒有事做:第 a 格跟著 SCOPE;第 b 格只跑 DataTable 三支,沒改到 DataTable 就整格不裝不建
+          # 這一格有沒有事做:第 a 格跟著 SCOPE;第 b–e 格只跑 DataTable 三支,沒改到 DataTable 就整格不裝不建
           part_active=1
           if [ "$scope" = none ]; then part_active=0; fi
-          if [ "$MATRIX_PART" = b ] && [ "$run_datatable" != 1 ]; then part_active=0; fi
-          echo "  第 ${MATRIX_PART} 格(a = 焦點幾何 / 選單訊息列 /「+N」溢出;b = DataTable 三支):PART_ACTIVE=${part_active}"
+          if [ "$MATRIX_PART" != a ] && [ "$run_datatable" != 1 ]; then part_active=0; fi
+          echo "  第 ${MATRIX_PART} 格(a = 焦點幾何 / 選單訊息列 /「+N」溢出;b–e = DataTable 三支):PART_ACTIVE=${part_active}"
           {
             echo "PART_ACTIVE=${part_active}"
             echo "SCOPE=${scope}"
@@ -215,15 +218,23 @@ jobs:
           # shellcheck disable=SC2086
           node scripts/gates/browser/focus-geometry-browser-audit.mjs --selftest-inset $FOCUS_ARGS
 
-      - name: DataTable scrollbar / scroll-cost / row-cache deep gates + control groups
+      - name: DataTable scrollbar / row-cache deep gates + control groups
         if: ${{ env.SCOPE != 'none' && env.RUN_DATATABLE == '1' && matrix.part == 'b' }}
         run: |
           node scripts/gates/browser/data-table-scrollbar-visibility.mjs
           node scripts/gates/browser/data-table-scrollbar-visibility.mjs --selftest
-          node scripts/gates/browser/data-table-scroll-cost.mjs --selftest
           node scripts/gates/static/data-table-row-cache-deps-invariant.mjs --selftest
+      - name: DataTable scroll-cost deep gates(逐步成本 + 預算歸零的對照組)
+        if: ${{ env.SCOPE != 'none' && env.RUN_DATATABLE == '1' && matrix.part == 'c' }}
+        run: node scripts/gates/browser/data-table-scroll-cost.mjs --selftest --part=cost
+      - name: DataTable scroll-start deep gates(表格與整頁開始捲)
+        if: ${{ env.SCOPE != 'none' && env.RUN_DATATABLE == '1' && matrix.part == 'd' }}
+        run: node scripts/gates/browser/data-table-scroll-cost.mjs --part=start
+      - name: DataTable scroll-start deep gates(浮層、淡出列、圓角外框)
+        if: ${{ env.SCOPE != 'none' && env.RUN_DATATABLE == '1' && matrix.part == 'e' }}
+        run: node scripts/gates/browser/data-table-scroll-cost.mjs --part=surface
       - name: Skip DataTable deep gates(這次沒改到 DataTable)
-        if: ${{ env.SCOPE == 'changed' && env.RUN_DATATABLE != '1' && matrix.part == 'b' }}
+        if: ${{ env.SCOPE == 'changed' && env.RUN_DATATABLE != '1' && matrix.part != 'a' }}
         run: echo "↷ 沒改到 components/DataTable/,三支 DataTable 深掃不適用"
 
       - name: Menu message row control group
