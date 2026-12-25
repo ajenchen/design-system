@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import type { FieldMode, FieldVariant } from "@/design-system/components/Field/field-types"
 import { fieldFramelessValueProps, useFieldContext, useFieldControlIdentity, useFieldSurface, useOwnFieldLabelId, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
 import { useControllable } from "@/design-system/hooks/use-controllable"
-import { fieldWrapperStyles } from "@/design-system/components/Field/field-wrapper"
+import { fieldWrapperStyles, ReadonlyFormValue } from "@/design-system/components/Field/field-wrapper"
 import { SelectionItem } from "@/design-system/components/SelectionControl/selection-item"
 import type { RowTextKind } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { BooleanValueIcon, useBooleanValueLabel } from "@/design-system/components/SelectionControl/boolean-value"
@@ -178,8 +178,9 @@ const Checkbox = React.forwardRef<
     //  asChild/children 已從 CheckboxProps 型別 Omit — 固定 anatomy 非 Slot host,見型別註解。)
     const {
       required: _required,
-      name: _name,
-      value: _value,
+      name,
+      form,
+      value,
       ...restDomProps
     } = props
 
@@ -272,6 +273,7 @@ const Checkbox = React.forwardRef<
           )}
         >
           <BooleanValueIcon checked={resolvedChecked} size={boxSize} />
+          {resolvedChecked === true && <ReadonlyFormValue mode="readonly" name={name} form={form} value={String(value ?? 'on')} />}
         </div>
       )
     }

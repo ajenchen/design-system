@@ -26,6 +26,7 @@
 //         (10) 2026-12-22:FileUpload 改回只看自己的 disabled / 觸發元件不接 Field,閘必須 exit 1 且指名 FileUpload 那幾格
 //         (11) 2026-12-24:浮層邊界不清掉組給的排法 / Field 不看組給的排法,閘必須 exit 1 且指名 orientation:overlayInside / orientation:group
 //         (12) 2026-12-24:滑桿唯讀時不放隱形 input / 區間的名稱少了 [],閘必須 exit 1 且指名 submit: 那幾格;分段選擇不讓選項自己畫字,指名 text:segmentedWrapped
+//         (13) 2026-12-25:唯讀時不補隱形 input,閘必須 exit 1 且指名勾選那一格;單選不讓選項自己畫字,指名 text:radioWrapped
 //   紅: 現況就紅(repo 已有真違規)、任一注入後閘仍 exit 0 或沒指名該指名的格(偵測失效)、突變錨點沒命中剛好一次、或還原後不綠
 //       → 印出是哪一步並 exit 1
 //   綠: 每一步都照預期時 exit 0;注入的檔在 finally 寫回原文,跑完 git status 不變;只讀寫上面那幾個檔,不讀時間,重複跑結果相同
@@ -139,6 +140,9 @@ const sizeMutants = [
   { file: 'packages/design-system/src/components/Slider/slider.tsx', find: "text={<>{currentValue.join(' – ')}{formInputs}</>}", replace: "text={currentValue.join(' – ')}", named: 'submit:sliderReadonly: 期望「progress=30」,實際「」', what: '滑桿唯讀時不放隱形 input' },
   { file: 'packages/design-system/src/components/Slider/slider.tsx', find: 'currentValue.length > 1 ? `${name}[]` : name', replace: 'name', named: 'submit:sliderRangeReadonly', what: '滑桿區間的名稱少了 []' },
   { file: 'packages/design-system/src/components/SegmentedControl/segmented-control.tsx', find: 'text={resolvedValue ? <SelectedItemText selected={resolvedValue}>{children}</SelectedItemText> : null}', replace: 'text={resolvedValue || null}', named: 'text:segmentedWrapped: 期望「看板」,實際「board」', what: '分段選擇唯讀時只顯示值' },
+  // 2026-12-25:可以改時送得出的控件,唯讀照送;單選的選項包在產品自己的元件裡時照樣顯示選項的字
+  { file: 'packages/design-system/src/components/Field/field-wrapper.tsx', find: "return mode === 'readonly' && name ?", replace: 'return false && name ?', named: 'submit:checkboxReadonly: 期望「agree=on」,實際「」', what: '唯讀時不補隱形 input' },
+  { file: 'packages/design-system/src/components/RadioGroup/radio-group.tsx', find: 'if (showsSelectedText) return <ItemTextWhenSelected value={props.value} text={label} />', replace: 'if (showsSelectedText) return null', named: 'text:radioWrapped: 期望「電子郵件」', what: '單選的選項不自己畫字' },
   { file: 'packages/design-system/src/components/Dialog/dialog.tsx', find: '<FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary>', replace: '{children}', named: 'Dialog/dialog.tsx', what: 'DialogContent 沒掛邊界' },
   // 2026-12-20(BL-689 / BL-688):標頭不再給區域 → 判定表的標頭格紅;HoverCard 內容根不再是區域 → 區域處數紅
   { file: 'packages/design-system/src/patterns/header-canonical/chrome-header.tsx', find: '<FieldSurfaceSizeProvider size={HEADER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>', replace: '<>{children}</>', named: 'header:surfaceProbe', what: 'HeaderSizeRegion 不給預設尺寸' },

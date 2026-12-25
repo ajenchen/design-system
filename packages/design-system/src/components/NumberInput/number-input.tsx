@@ -3,7 +3,7 @@ import { type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import type { InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { readonlyTabStopProps, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
+import { readonlyTabStopProps, ReadonlyFormValue, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
 import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
 import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -183,6 +183,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           >
             {value == null ? emptyDisplay : formatNumber(value, { precision, prefix, suffix, locale })}
           </TruncatedText>
+          <ReadonlyFormValue mode={resolvedMode} name={props.name} form={props.form} value={value == null ? '' : String(value)} />
         </div>
       )
     }

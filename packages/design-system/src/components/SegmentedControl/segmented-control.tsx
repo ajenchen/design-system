@@ -4,6 +4,7 @@ import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useOwnFieldLabelId, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode } from '@/design-system/components/Field/field-context'
+import { ItemTextWhenSelected, SelectedItemText, useShowsSelectedText } from '@/design-system/components/SelectionControl/selected-item-text'
 import { FieldValueDisplay } from '@/design-system/components/Field/field-value-display'
 import type { SizingMode } from '@/design-system/components/Field/field-types'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
@@ -89,41 +90,6 @@ export interface SegmentedControlProps
   value?: string
   defaultValue?: string
   onValueChange?: (value: string) => void
-}
-
-/** 純顯示 / 唯讀:選項不畫按鈕,自己是選中的才畫字。`onShown` = 告訴外層「有一項畫了字」,回傳收回的函式 */
-const SegmentedControlDisplayContext = React.createContext<{ selected: string; onShown: () => () => void } | null>(null)
-
-/**
- * 目前選中那一項的字(純顯示 / 唯讀用)。children 照樣畫、由每一項自己認:選項包在產品自己的元件裡時,
- * 從外面看 children 只看得到那個元件,找不到裡面的值與字。沒有任何一項是這個值 → 顯示值本身。
- */
-function SelectedItemText({ selected, children }: { selected: string; children: React.ReactNode }) {
-  const [shown, setShown] = React.useState(0)
-  const [checked, setChecked] = React.useState(false)
-  const onShown = React.useCallback(() => {
-    setShown((n) => n + 1)
-    return () => setShown((n) => n - 1)
-  }, [])
-  // 子項的 layout effect 先跑:到這裡時選中的那一項已經報過了,換成值本身也在瀏覽器畫出來之前
-  React.useLayoutEffect(() => setChecked(true), [])
-  const ctx = React.useMemo(() => ({ selected, onShown }), [selected, onShown])
-  return (
-    <SegmentedControlDisplayContext.Provider value={ctx}>
-      {children}
-      {checked && shown === 0 && selected}
-    </SegmentedControlDisplayContext.Provider>
-  )
-}
-
-/** 一項在純顯示 / 唯讀時的樣子:有文字用文字,只有圖示用它的 aria-label */
-function SegmentedControlItemText({ value, children, 'aria-label': ariaLabel }: Pick<SegmentedControlItemProps, 'value' | 'children' | 'aria-label'>) {
-  const display = React.useContext(SegmentedControlDisplayContext)
-  const isSelected = display?.selected === value
-  const onShown = display?.onShown
-  React.useLayoutEffect(() => (isSelected ? onShown?.() : undefined), [isSelected, onShown])
-  if (!isSelected) return null
-  return hasSlotContent(children) ? children : ariaLabel ?? value
 }
 
 const SegmentedControl = React.forwardRef<
@@ -427,8 +393,8 @@ const SegmentedControlItem = React.forwardRef<
   React.ElementRef<typeof ToggleGroupPrimitive.Item>,
   SegmentedControlItemProps
 >((props, ref) => {
-  const display = React.useContext(SegmentedControlDisplayContext)
-  if (display) return <SegmentedControlItemText value={props.value} aria-label={props['aria-label']}>{props.children}</SegmentedControlItemText>
+  // 純顯示 / 唯讀:不畫按鈕,有文字用文字,只有圖示用它的 aria-label
+  if (useShowsSelectedText()) return <ItemTextWhenSelected value={props.value} text={hasSlotContent(props.children) ? props.children : props['aria-label'] ?? props.value} />
   return <SegmentedControlButton {...props} ref={ref} />
 })
 SegmentedControlItem.displayName = 'SegmentedControlItem'

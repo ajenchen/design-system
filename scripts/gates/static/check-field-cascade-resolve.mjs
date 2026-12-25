@@ -53,7 +53,8 @@
 //         HoverCard 內容根 2026-12-20 起是區域,用 Portal 靜態渲染量不到,像素由 overlay-density-follows-trigger-invariant.mjs 的自組人員卡兩種量)
 //         2026-12-24 組給的排法(ORIENTATION_TABLE 6 格,真的 FieldGroup / Field:沒寫的跟著組、自己寫的優先、內層組沿用外層、從組裡打開的浮層不跟著變);
 //         2026-12-24 只顯示值的滑桿照舊隨原生表單送出(VALUE_TABLE 的 submit: 5 格:唯讀 / 純顯示、一個值 / 區間、自己停用的不送、沒給 name 的不多放 input)、
-//         分段選擇顯示選中那一項的字(text: 4 格:直接寫、包在產品自己的元件裡、只有圖示、沒選);
+//         可以改時送得出的六種控件,唯讀照送、停用不送(submit: 10 格);
+//         分段選擇與單選顯示選中那一項的字(text: 7 格:直接寫、包在產品自己的元件裡、只有圖示、沒選);
 //   紅: Check 1 / 1b / 2 任一有命中 → 印出「檔案: 該行 / 缺哪個 hook」並 exit 1;Check 3 任一格不符 → 指名那一格(期望 / 實際)並 exit 1;
 //       打包不起來、探針沒輸出、某格沒量到 = 儀器失效,印 INSTRUMENT-FAIL 並 exit 2(不讀成通過)。
 //       配對測試兩個突變:Badge 末尾注入一行 `fieldCtx.size` 直讀 → 必須非 0;field-context.ts 第 3 步改回收 Field 的 'edit'(BL-364 前)→
@@ -269,10 +270,23 @@ export const VALUE_TABLE = {
   'submit:sliderView': 'progress=30',
   'submit:sliderReadonlyDisabled': '',
   'submit:sliderReadonlyNoName': '',
+  'submit:checkboxReadonly': 'agree=on',
+  'submit:checkboxOffReadonly': '',
+  'submit:switchReadonly': 'notify=on',
+  'submit:radioReadonly': 'way=mail',
+  'submit:numberReadonly': 'count=3',
+  'submit:selectReadonly': 'country=tw',
+  'submit:selectTagReadonly': 'country=tw',
+  'submit:personReadonly': 'owner=陳美玲',
+  'submit:checkboxDisabled': '',
+  'submit:selectDisabled': '',
   'text:segmentedDirect': '看板',
   'text:segmentedWrapped': '看板',
   'text:segmentedIconOnly': '看板',
   'text:segmentedNoValue': '-',
+  'text:radioDirect': '電子郵件',
+  'text:radioWrapped': '電子郵件',
+  'text:radioWrappedRow': '電子郵件',
 }
 
 /** 純函式:每格量到的值 → 不符的格 */
@@ -365,6 +379,10 @@ import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
+import { SelectionItem } from '@/design-system/components/SelectionControl/selection-item'
+import { Select } from '@/design-system/components/Select/select'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 import { Rating } from '@/design-system/components/Rating/rating'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
@@ -454,19 +472,38 @@ const valueField = (fieldProps: Record<string, unknown>, child: React.ReactNode)
 // 產品把選項包成自己的元件(字由自己的對照表給)
 const VIEW_NAMES: Record<string, string> = { list: '清單', board: '看板' }
 const ViewOption = ({ value }: { value: string }) => <SegmentedControlItem value={value}>{VIEW_NAMES[value]}</SegmentedControlItem>
+const COUNTRIES = [{ value: 'tw', label: '台灣' }, { value: 'jp', label: '日本' }]
+const WAY_NAMES: Record<string, string> = { mail: '電子郵件', sms: '簡訊' }
+const WayOption = ({ value }: { value: string }) => <RadioGroupItem value={value} label={WAY_NAMES[value]} />
+const WayRow = ({ value }: { value: string }) => <SelectionItem label={WAY_NAMES[value]} control={<RadioGroupItem value={value} />} />
 const valueCases: Record<string, React.ReactNode> = {
   'submit:sliderReadonly': valueField({ mode: 'readonly' }, <Slider name="progress" defaultValue={[30]} />),
   'submit:sliderRangeReadonly': valueField({ mode: 'readonly' }, <Slider name="price" value={[20, 60]} />),
   'submit:sliderView': valueField({ mode: 'view' }, <Slider name="progress" value={[30]} />),
   'submit:sliderReadonlyDisabled': valueField({ mode: 'readonly' }, <Slider name="progress" value={[30]} disabled />),
   'submit:sliderReadonlyNoName': valueField({ mode: 'readonly' }, <Slider value={[30]} />),
+  // 可以改時送得出的,唯讀照送、停用不送
+  'submit:checkboxReadonly': valueField({ mode: 'readonly' }, <Checkbox name="agree" defaultChecked />),
+  'submit:checkboxOffReadonly': valueField({ mode: 'readonly' }, <Checkbox name="agree" />),
+  'submit:switchReadonly': valueField({ mode: 'readonly' }, <Switch name="notify" defaultChecked />),
+  'submit:radioReadonly': valueField({ mode: 'readonly' }, <RadioGroup name="way" defaultValue="mail"><RadioGroupItem value="mail" label="電子郵件" /></RadioGroup>),
+  'submit:numberReadonly': valueField({ mode: 'readonly' }, <NumberInput name="count" value={3} onChange={() => {}} />),
+  'submit:selectReadonly': valueField({ mode: 'readonly' }, <Select name="country" value="tw" options={COUNTRIES} />),
+  'submit:selectTagReadonly': valueField({ mode: 'readonly' }, <Select name="country" display="tag" value="tw" options={COUNTRIES} />),
+  'submit:personReadonly': valueField({ mode: 'readonly' }, <PeoplePicker name="owner" people={[{ name: '陳美玲' }]} value="陳美玲" />),
+  'submit:checkboxDisabled': valueField({ disabled: true }, <Checkbox name="agree" defaultChecked />),
+  'submit:selectDisabled': valueField({ disabled: true }, <Select name="country" value="tw" options={COUNTRIES} />),
+  // 單選的選項直接寫、包在產品自己的元件裡、包的是 SelectionItem 那一種
+  'text:radioDirect': valueField({ mode: 'readonly' }, <RadioGroup value="mail"><RadioGroupItem value="mail" label="電子郵件" /><RadioGroupItem value="sms" label="簡訊" /></RadioGroup>),
+  'text:radioWrapped': valueField({ mode: 'readonly' }, <RadioGroup value="mail"><WayOption value="mail" /><WayOption value="sms" /></RadioGroup>),
+  'text:radioWrappedRow': valueField({ mode: 'readonly' }, <RadioGroup value="mail"><WayRow value="mail" /><WayRow value="sms" /></RadioGroup>),
   'text:segmentedDirect': valueField({ mode: 'readonly' }, <SegmentedControl value="board"><SegmentedControlItem value="list">清單</SegmentedControlItem><SegmentedControlItem value="board">看板</SegmentedControlItem></SegmentedControl>),
   'text:segmentedWrapped': valueField({ mode: 'readonly' }, <SegmentedControl value="board"><ViewOption value="list" /><ViewOption value="board" /></SegmentedControl>),
   'text:segmentedIconOnly': valueField({ mode: 'view' }, <SegmentedControl iconOnly value="board"><SegmentedControlItem value="list" startIcon={List} aria-label="清單" /><SegmentedControlItem value="board" startIcon={Columns3} aria-label="看板" /></SegmentedControl>),
   'text:segmentedNoValue': valueField({ mode: 'readonly' }, <SegmentedControl><ViewOption value="list" /></SegmentedControl>),
 }
-// 送出去的內容:只顯示值的那一格(data-field-mode)沒畫出來 = 沒量到
-const submitted = (html: string) => !/data-field-slot="control".*data-field-mode="(?:readonly|view)"/s.test(html) ? null : [...html.matchAll(/<input[^>]*>/g)].map((m) => m[0]).filter((tag) => !/\\sdisabled=""/.test(tag))
+// 送出去的內容:只顯示值或停用的那一格沒畫出來 = 沒量到
+const submitted = (html: string) => !/data-field-slot="control".*(?:data-field-mode="(?:readonly|view|disabled)"|role="checkbox")/s.test(html) ? null : [...html.matchAll(/<input[^>]*>/g)].map((m) => m[0]).filter((tag) => !/\\sdisabled=""/.test(tag))
   .map((tag) => (tag.match(/\\sname="([^"]*)"/)?.[1] ?? '(沒有名稱)') + '=' + (tag.match(/\\svalue="([^"]*)"/)?.[1] ?? '')).join('&')
 // 看得到的字:只顯示值的那一格到結尾,標籤剝掉(標籤文字在它前面)
 const shownText = (html: string) => { const slot = html.indexOf('data-field-slot="control"'); const at = slot < 0 ? -1 : html.indexOf('data-field-mode=', slot); return at < 0 ? null : html.slice(html.indexOf('>', at) + 1).replace(/<[^>]*>/g, '') }
