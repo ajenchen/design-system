@@ -23,7 +23,7 @@ Chart 把一組數列(時間、類別、比例)畫成折線 / 柱狀 / 圓餅 / 
 
 **高度**:`ChartContainer` **預設 `aspect-video`(16:9)**,寬跟著容器走、高由比例算,使用端不必每張圖給高度。外層沒有高度時 Recharts 會塌掉([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/chart.tsx#L67))。
 
-**覆寫為其他 ratio**:用 `className` 換掉預設比例(如下);或直接包一層 `AspectRatio` primitive —— ChartContainer 是它的直接子層時讓出 aspect-video、改成填滿那個比例框(中間再隔一層 `div` 就不會,高度由那一層決定):
+**覆寫為其他 ratio**:用 `className` 換掉預設比例(如下);或直接包一層 `AspectRatio` primitive —— ChartContainer 是它唯一的直接子層時讓出 aspect-video、改成填滿那個比例框(旁邊還有標題、或中間再隔一層 `div` 就不會,維持 16:9);自己給了高度或比例(`h-[200px]`、`aspect-[2/1]`、`style`)時照自己給的:
 
 ```tsx
 {/* 2:1 寬 stat tile */}
@@ -134,6 +134,7 @@ const config = {
 
 - **空資料 / 空 series**:`ChartContainer` 照常渲染(`aspect-video` 高度保留,不坍塌);無內建 empty state——「無資料」提示由 consumer 外層處理(見 `Empty` 元件)
 - **Loading(資料抓取中)**:沒有內建的載入樣子,跟空資料一樣由使用端在外層處理(用哪一種見 `../CircularProgress/circular-progress.spec.md`「定位 + 姊妹元件分界(SSOT)」)
+- **提示標題是數字**:圖上有那條軸(直向圖的 X、橫條圖的 Y、雷達的角度)才拿軸的值當標題,年份、0、隱藏的軸都算;沒有那條軸時 Recharts 給的是第幾筆,標題用系列名,資料裡剛好有編號 0、1、2 也一樣
 - **Tooltip / Legend 無 payload**:不渲染(return null),不留空殼
 - **ChartConfig 項目缺 `color` / `theme`**:不注入該 key 的 `--color-{key}` variable(`ChartStyle` 過濾)
 - **系列名不要跟原料色同名**:系列名會變成 `--color-{key}`(照 shadcn 的慣例,[chart.tsx#L104](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/chart.tsx#L104)),而原料色的名字也是 `--color-*`。會出事的只有兩種,`ChartContainer` 在開發期都會印警告(不改行為),請換一個系列名:
