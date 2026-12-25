@@ -1,6 +1,6 @@
 ---
 name: scan-similar-bugs
-description: 一批 bug 修完後跑一次:從每個修正 commit 抽出根因寫法,全庫找同樣寫法、一起修並驗證。release:status「防線健康」列出它(這條分支 ≥ 2 個修正 commit 還沒掃),或 user 說「掃同類 bug」「看其他元件有沒有」時用。不適用:單一小修、純重構、只改文件;修的過程照 bug-fix-rhythm。
+description: 一批 bug 修完後跑一次:從每個修正 commit 抽出根因寫法,全庫找同樣寫法、一起修並驗證。release:status「防線健康」列出它(這條分支 ≥ 2 個修正 commit 還沒掃),或 user 說「掃同類 bug」「看其他元件有沒有」時用。只有一個修正時照 self-verify 的 Post-edit(改檔後)做,不用跑整支。不適用:純重構、只改文件;修的過程照 bug-fix-rhythm。
 ---
 
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/scan-similar-bugs/SKILL.md; provider: claude; do not edit this adapter view. -->
