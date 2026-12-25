@@ -99,8 +99,8 @@
     & > * {
       grid-column: 1 / -1;
     }
-    /* 絕對定位的以組的外框為準,不以欄線為準(欄線在內距裡面,會差一個內距) */
-    & > :is(.absolute, .fixed) {
+    /* 寫了左右位置的絕對定位以組的外框為準,不以欄線為準(欄線在內距裡面,會差一個內距);沒寫左右的留在原處,不用改 */
+    & > :is(.absolute, .fixed):is([class*="left-"], [class*="right-"], [class*="inset-"], [class*="start-"], [class*="end-"]) {
       grid-column: auto;
     }
     & > :is([data-field-label-auto], [data-field-group]:has(> [data-field-label-auto])) {
