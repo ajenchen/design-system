@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url'
 import { countCallSites } from '../../lib/gate-reachability.mjs'
 import { attributeLongFrames, chunkKey, compareAttribution, cpuInLongFrames, invokerKey, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
 import { castDrawTimes } from '../../lib/cdp-trace-summary.mjs'
-import { DEFAULT_GESTURE_PX, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, contentAtOf, stillPictureStats, stillOnDrawnClock, takeStillFrom, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, landingDecision, restyleDecision, pinnedRowStats, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
+import { DEFAULT_GESTURE_PX, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, contentAtOf, stillPictureStats, stillOnDrawnClock, takeStillFrom, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, lagFreshDecision, restyleDecision, pinnedRowStats, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const gateSrc0 = readFileSync(new URL('../../gates/browser/data-table-fast-scroll.mjs', import.meta.url), 'utf8')
 const BLANK_MS_LIMIT = 400 // CI 的 --assert-max-blank-ms
@@ -1706,15 +1706,18 @@ for (const row of AA_TABLE) {
     ['沒在捲的也算', (fs) => each(fs, false, (f) => f.rTop > 1 || f.rBot < f.H - 1)],
     ['一點取整差都不容', (fs) => each(fs, true, (f) => f.rTop > 0 || f.rBot < f.H)],
   ]) { const n = runCover(fn).length; if (!n) fail++; console.log(`${n ? '✓' : '✗'} 對照組(主執行緒每一幀都有列)|${name} → ${n} 列不符(必須 ≥ 1)`) }
-  const I = (st, ...iv) => ({ st, H: 700, iv }), steps = (n, px, iv) => Array.from({ length: n }, (_, i) => I(i * px, ...iv))
-  for (const [name, frames, want] of [
-    ['每次整窗重畫、下一次已經捲過 1200px → 次次落空,紅', steps(8, 1200, [[0, 780]]), 'fail'],
-    ['每次補幾列在前方、下一次捲 300px → 看得到,過', steps(8, 300, [[350, 510]]), 'pass'],
-    ['一般速度整窗重畫 → 過', steps(8, 120, [[-400, 1100]]), 'pass'],
-    ['偶爾一次長工落空 → 過', [I(0, [0, 780]), I(100, [0, 780]), I(200, [0, 780]), I(1500, [0, 780]), I(1600, [0, 780]), I(1700, [0, 780]), I(1800, [0, 780])], 'pass'],
-    ['往前捲的重畫太少 → 沒量到,不當通過', steps(4, 1200, [[0, 780]]), 'not-measured'],
-    ['沒有列的位置 → 沒量到', Array.from({ length: 8 }, (_, i) => F(i * 1200, 0, 780)), 'not-measured'],
-  ]) { const got = landingDecision(frames).verdict, ok = got === want; if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 重畫落空|${name} → ${got}(期望 ${want})`) }
+  const lagRun = (px, fresh, n = 8) => Array.from({ length: n }, (_, i) => ({ st: i * px, H: 690, fresh }))
+  const LAG = [
+    ['每次走 1200px、一次換 19 列 → 紅', lagRun(1200, 19), 'fail'],
+    ['每次走 1200px、一次換 4 列 → 過', lagRun(1200, 4), 'pass'],
+    ['一個畫面更新兩次重畫、共 8 列 → 過', lagRun(1200, 8), 'pass'],
+    ['9 列 → 紅', lagRun(1200, 9), 'fail'],
+    ['只有一次換太多也紅(不看比例)', [...lagRun(1200, 4), { st: 9600, H: 690, fresh: 19 }], 'fail'],
+    ['追得上(每次走 584px)一次換 15 列 → 沒有落後,不判', lagRun(584, 15), 'not-measured'],
+    ['剛開始捲的那一次跳很遠 → 不算', [{ st: 0, H: 690, fresh: 0 }, { st: 0, H: 690, fresh: 0 }, { st: 5000, H: 690, fresh: 19 }], 'not-measured'],
+    ['沒有列數 → 沒量到', lagRun(1200, undefined), 'not-measured'],
+  ]
+  for (const [name, frames, want] of LAG) { const got = lagFreshDecision(frames).verdict, ok = got === want; if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 落後時一次換幾列|${name} → ${got}(期望 ${want})`) }
   const RESTYLE = [
     ['同機實測:修好的寫法 9312 對 beta.167 的 8465(1.10 倍)→ 過', { mine: [9312], ref: [8465] }, 'pass'],
     ['同機實測:主體是 * 的相鄰兄弟規則 38815 對 8465(4.6 倍)→ 紅', { mine: [38815], ref: [8465] }, 'fail'],

@@ -3770,18 +3770,27 @@ function DataTableInner<TData extends RowData>(
   // (試過「落地時整批在畫面外就先不畫」:慢機器的長工少,但主執行緒送出的畫面會有一段沒有列;數字在 data-table-scroll-performance.spec.md「收到位置的那個畫面更新就畫完」)。
   const observeRowOffset = React.useCallback((instance: Virtualizer<HTMLDivElement, Element>, cb: (offset: number, isScrolling: boolean) => void) => {
     let quietTimer = 0
+    let confirmFrame = 0
     let handledAt = 0
     const wallMs = () => (typeof performance !== 'undefined' ? performance.now() : 0)
+    // 時間到了再等一個畫面更新才算停(BL-905):主執行緒被別的工作卡住超過 150ms 時,計時器會搶在下一筆捲動事件之前跑,還在捲卻被當成停住。
+    // 捲動事件排在同一個畫面更新的 rAF 之前 —— 還在捲的話那一筆先到,這裡就作廢。分頁在背景時沒有畫面更新,當場算停。
+    const settle = (offset: number) => {
+      if (document.visibilityState === 'hidden') { cb(offset, false); return }
+      confirmFrame = requestAnimationFrame(() => { confirmFrame = 0; cb(instance.scrollElement?.scrollTop ?? offset, false) })
+    }
     const stop = observeElementOffset(instance, (offset, isScrolling) => {
       if (quietTimer) { window.clearTimeout(quietTimer); quietTimer = 0 }
+      if (confirmFrame) { cancelAnimationFrame(confirmFrame); confirmFrame = 0 }
       if (isScrolling) { cb(offset, true); handledAt = wallMs(); return }
       const remaining = instance.isScrolling ? handledAt + SCROLL_END_MS - wallMs() : 0
-      if (remaining <= 1) { cb(offset, false); return }
-      quietTimer = window.setTimeout(() => { quietTimer = 0; cb(instance.scrollElement?.scrollTop ?? offset, false) }, remaining)
+      if (remaining <= 1) { settle(offset); return }
+      quietTimer = window.setTimeout(() => { quietTimer = 0; settle(offset) }, remaining)
     })
     return () => {
       stop?.()
       if (quietTimer) window.clearTimeout(quietTimer)
+      if (confirmFrame) cancelAnimationFrame(confirmFrame)
     }
   }, [])
 
