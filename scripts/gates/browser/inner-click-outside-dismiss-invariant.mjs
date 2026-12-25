@@ -46,7 +46,7 @@
  *   L-link-edit                    LinkInput 檢視態的鉛筆 → 進編輯 1 次
  *   I-file-hover / I-file-action   FileItem 滑過動作(下載)/ `actions` 裡的鈕 → 該動作 1 次、整列 onClick 0 次
  *   I-file-text / I-file-gap   `actions` 裡只給人看的字、兩顆鈕中間的空隙 → 開檔 1 次(BL-1048)
- *   I-file-disabled / I-file-loading / I-file-field-off   同一處停用的評分、載入中的評分、停用欄位的外框 → 不開檔(BL-1048)
+ *   I-file-disabled / I-file-loading / I-file-field-off / I-file-field-read   同一處停用的評分、載入中的評分、停用與唯讀欄位的外框 → 不開檔(BL-1048)
  *   U-remove                       FileUpload 清單的移除 × → onRemove 1 次
  *   T-chevron / T-row              TreeView 展開箭頭 → 展開(callback 1 次)、不選列;點列 → 選那一列 1 次(--react19-strict 那一趟抓得到「callback 寫在 updater 裡、叫兩次」)
  *   T-end-count / T-end-gap / T-end-expand   TreeView 列尾動作格裡只給人看的東西:點筆數、點兩顆鈕中間的空隙(多選)、點了要展開的樹點筆數 → 選那一列 1 次、不展開
@@ -188,6 +188,8 @@ const ROWS = {
     title: 'FileItem:點 actions 裡載入中的評分 → 不開檔', ok: (s) => calls(s, 'open') === 0 },
   'I-file-field-off': { scene: 'file-end', target: { sel: '[data-gate="file"] [data-field-mode="disabled"]', pick: 'edge', avoid: 'input' },
     title: 'FileItem:點 actions 裡停用欄位的外框 → 不開檔', ok: (s) => calls(s, 'open') === 0 },
+  'I-file-field-read': { scene: 'file-end', target: { sel: '[data-gate="file"] [data-field-mode="readonly"]', pick: 'edge', avoid: 'input' },
+    title: 'FileItem:點 actions 裡唯讀欄位的外框 → 不開檔', ok: (s) => calls(s, 'open') === 0 },
   'C-file-row': { scene: 'file', control: true, target: { text: 'Q3-財報.pdf', within: '[data-gate="file"]' },
     title: 'FileItem:點整列(檔名)→ 開檔 1 次', ok: (s) => calls(s, 'open') === 1 && calls(s, 'download') === 0 && calls(s, 'del') === 0 },
   'S-sortable-end': { scene: 'sortable', target: { sel: '[data-gate="sortable"] button[aria-label="封存 看板"]' },
@@ -248,7 +250,7 @@ const ROWS = {
 const FIELD_TRIGGER_ROWS = ['F-tag-x', 'F-people-x', 'F-combobox-clear', 'F-select-clear']
 /** 都點展開箭頭:箭頭自己壞了,兩列一起紅 */
 const TREE_CHEVRON_ROWS = ['T-chevron', 'T-null']
-const FILE_OFF_ROWS = ['I-file-disabled', 'I-file-loading', 'I-file-field-off']
+const FILE_OFF_ROWS = ['I-file-disabled', 'I-file-loading', 'I-file-field-off', 'I-file-field-read']
 const TREE_SCORE_ROWS = ['T-end-star', 'T-end-track', 'T-end-drag']
 const SORTABLE_SCORE_ROWS = ['S-sortable-star', 'S-sortable-track']
 const TREE_END_ROWS = ['T-end-count', 'T-end-gap', 'T-end-expand', 'T-end-button', 'T-end-field', ...TREE_SCORE_ROWS]
@@ -313,8 +315,8 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, / \[role="slider"\], \[data-orientation\]:has\(\[role="slider"\]\),/, '') },
   { id: 'row-own-no-track', what: '共用清單只認滑桿的把手、不認軌道', file: 'lib/pointer-press.ts', expectRed: ['T-end-track', 'S-sortable-track'],
     apply: (src) => replaceOnce(src, / \[data-orientation\]:has\(\[role="slider"\]\),/, '') },
-  { id: 'row-own-no-disabled', what: '共用清單不認停用、載入中的控件(點停用的評分、欄位外框會開檔)', file: 'lib/pointer-press.ts', expectRed: FILE_OFF_ROWS,
-    apply: (src) => replaceOnce(src, /, \[data-field-mode="disabled"\], \[aria-disabled="true"\], \[aria-busy="true"\]'/, "'") },
+  { id: 'row-own-no-disabled', what: '共用清單不認停用、載入中的控件與唯讀欄位(點停用的評分、欄位外框會開檔)', file: 'lib/pointer-press.ts', expectRed: FILE_OFF_ROWS,
+    apply: (src) => replaceOnce(src, /, \[data-field-mode="readonly"\], \[data-field-mode="disabled"\], \[aria-disabled="true"\], \[aria-busy="true"\]'/, "'") },
   { id: 'upload-remove-stop', what: 'FileUpload 移除 × 擋冒泡(2026-12-04 前的寫法)', file: 'components/FileUpload/file-upload.tsx', expectRed: ['U-remove'],
     apply: (src) => replaceOnce(src, /onClick=\{\(e\) => \{\n(\s*)focusAfterFileRemoval\(e\.currentTarget\)/, (m, indent) => `onClick={(e) => {\n${indent}e.stopPropagation()\n${indent}focusAfterFileRemoval(e.currentTarget)`) },
   { id: 'tree-chevron-stop', what: 'TreeView 展開箭頭擋冒泡(2026-12-04 前的寫法)', file: 'components/TreeView/tree-view.tsx', expectRed: TREE_CHEVRON_ROWS,
@@ -560,9 +562,9 @@ const SCENES = {
   ),
   // actions 裡同時放只給人看的字、兩顆鈕、停用的評分
   'file-end': () => (
-    <div data-gate="file" style={{ width: 760 }}>
+    <div data-gate="file" style={{ width: 860 }}>
       <FileItem name="Q3-財報.pdf" onClick={() => log('open', 1)}
-        actions={<><span>待簽核</span><Button variant="text" size="xs" iconOnly startIcon={Copy} aria-label="複製 Q3-財報.pdf" onClick={() => log('del', 1)} /><Button variant="text" size="xs" iconOnly startIcon={Trash2} aria-label="刪除 Q3-財報.pdf" onClick={() => log('del', 1)} /><Rating size="sm" disabled value={3} aria-label="評分" /><Rating size="sm" loading value={3} aria-label="評分" /><div style={{ width: 90 }}><Input size="sm" mode="disabled" aria-label="金額" value="1200" /></div></>} />
+        actions={<><span>待簽核</span><Button variant="text" size="xs" iconOnly startIcon={Copy} aria-label="複製 Q3-財報.pdf" onClick={() => log('del', 1)} /><Button variant="text" size="xs" iconOnly startIcon={Trash2} aria-label="刪除 Q3-財報.pdf" onClick={() => log('del', 1)} /><Rating size="sm" disabled value={3} aria-label="評分" /><Rating size="sm" loading value={3} aria-label="評分" /><div style={{ width: 90 }}><Input size="sm" mode="disabled" aria-label="金額" value="1200" /></div><div style={{ width: 90 }}><Input size="sm" mode="readonly" aria-label="單號" value="A-120" /></div></>} />
     </div>
   ),
   'sortable-score': () => (
