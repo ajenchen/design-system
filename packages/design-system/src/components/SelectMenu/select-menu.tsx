@@ -576,7 +576,6 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
         // maxWidth(2026-11-28 R93):視窗不夠寬時照浮層通則縮(overlay-geometry.ts OVERLAY_VIEWPORT_MAX_WIDTH);下限仍優先(CSS min-width 勝 max-width)
         className={cn('p-0 w-auto rounded-lg border border-border bg-surface-raised overflow-hidden', className)}
         style={{
-          boxShadow: 'var(--elevation-200)',
           minWidth: minWidth != null
             ? `max(var(--radix-popover-trigger-width), 15rem, ${minWidth}px)`
             : 'max(var(--radix-popover-trigger-width), 15rem)',

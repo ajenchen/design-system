@@ -693,6 +693,31 @@
       "why": "工具類 elevation-200-apart(styles/base.css)自己傳給自己的內部變數:開合中與關閉時由本體自己畫,值就是 --elevation-200 那一顆;停穩後沒有值、改由 ::before 畫。元件只掛類名,不讀也不寫它,不是設計數值"
     },
     {
+      "match": "--corner-tl",
+      "class": "ignore",
+      "why": "圓角外框裡的捲動內容自己切角(styles/base.css)的內部變數:由 lib/corner-notch.ts 量外框的圓角後寫進去,值就是外框那個圓角,沒貼到角 = 0。元件與產品不讀也不寫它,不是設計數值(左上)"
+    },
+    {
+      "match": "--corner-tr",
+      "class": "ignore",
+      "why": "圓角外框裡的捲動內容自己切角(styles/base.css)的內部變數:由 lib/corner-notch.ts 量外框的圓角後寫進去,值就是外框那個圓角,沒貼到角 = 0。元件與產品不讀也不寫它,不是設計數值(右上)"
+    },
+    {
+      "match": "--corner-br",
+      "class": "ignore",
+      "why": "圓角外框裡的捲動內容自己切角(styles/base.css)的內部變數:由 lib/corner-notch.ts 量外框的圓角後寫進去,值就是外框那個圓角,沒貼到角 = 0。元件與產品不讀也不寫它,不是設計數值(右下)"
+    },
+    {
+      "match": "--corner-bl",
+      "class": "ignore",
+      "why": "圓角外框裡的捲動內容自己切角(styles/base.css)的內部變數:由 lib/corner-notch.ts 量外框的圓角後寫進去,值就是外框那個圓角,沒貼到角 = 0。元件與產品不讀也不寫它,不是設計數值(左下)"
+    },
+    {
+      "match": "--corner-ring",
+      "class": "ignore",
+      "why": "捲動區焦點框圖層的四個圓角(components/ScrollArea、styles/base.css):由 lib/corner-notch.ts 量外框的圓角後寫進去,沒有寫 = 跟捲動區自己的圓角。產品不讀也不寫它,不是設計數值"
+    },
+    {
       "match": "--font-",
       "class": "shared",
       "owner": "typography",
