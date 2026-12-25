@@ -60,10 +60,12 @@
  *        S0g:旁邊開著提示泡泡、名片、彈出面板、AI 決策卡或有收起的 AI 入口鈕時,滑鼠停在它的陰影底下滾一格(決策卡 1.5 倍,其餘 1 倍),有任何一筆回主執行緒 → 紅;浮層沒開、停的地方不在陰影底下、滾了沒動 = 儀器失效(紅);
  *        對照組(陰影畫回本體上)任一個量不到 = 紅,--selftest 車道也紅。
  *        S0h:彈出面板、選單欄位的清單、日期面板開著停穩時,陰影不是剛好一份 → 紅;對照組(用 style 再傳一份)量不到 = 紅。
- *        S0i:每一種圓角外框(行事曆、自己有圓角的 ScrollArea、對話框、側邊面板、彈出面板、導覽卡、日期 / 時間面板、清單、動作選單)各一則,1 倍與 1.5 倍:捲動路徑上有圓角裁切、遮罩或 clip-path → 紅;
+ *        S0i:每一種圓角外框(行事曆、外面再包一層捲動區的行事曆、自己有圓角的 ScrollArea、對話框、側邊面板、彈出面板、導覽卡、日期 / 時間面板、清單、動作選單)各一則,1 倍與 1.5 倍:捲動路徑上有圓角裁切、遮罩或 clip-path → 紅;
  *        滾 2 次有任何一筆回主執行緒 → 紅;沒有捲得動的區塊、滾了沒動 = 儀器失效(紅);對照組(外框自己裁圓角)兩種量法任一個看不到 = 紅,--selftest 車道也紅。
  *        S0j:放不下的分頁列、標籤列(捲動與選單兩種),1 倍與 1.5 倍各橫向滾 2 次,有任何一筆回主執行緒 → 紅;捲動盒自己或祖先有遮罩 → 紅
  *             (Chromium 160 起一定要等,這裡跑的版本量不到,所以直接看);可視窗沒有淡出 → 紅;捲動中逐格看,兩端淡出不在位置上 → 紅;對照組(捲動盒加圓角、可視窗不跟著移)量不到 = 紅。
+ *        S0k:產品自己放在頁面上的 ScrollArea(直向、橫向、兩個方向),1 倍與 1.25 倍:捲動內容沒有自己一層 → 紅(每捲一格都要主執行緒重畫);滾 2 次有任何一筆回主執行緒 → 紅;
+ *        沒有捲得動的區塊、滾了沒動 = 儀器失效(紅);對照組(拿掉墊的實底)仍然自己一層 = 紅,--selftest 車道也紅。
  *        S7:一列一列捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        對照組(每一步改骨架底的高度)量不到超標 = 紅,--selftest 車道也紅。
  *        一次滾 6,000px,任何一張截圖的表身有一整帶(40px)露出底色 → 紅;沒捲到、沒有截圖 = 儀器失效(紅);
@@ -356,17 +358,18 @@ const pageScrollers = (page) => page.evaluate(() => {
   return out
 })
 // frame:捲動盒在內嵌頁裡時給那一頁(S0f);座標一律是整個視窗的
-const pageScrollStart = async (page, browser, at, frame = page) => {
+const pageScrollStart = async (page, browser, at, frame = page, axis = 'y') => {
   const cdp = await page.context().newCDPSession(page)
-  const top = () => frame.evaluate((n) => document.querySelector(`[data-scroll-probe="${n}"]`).scrollTop, at.n)
+  const edge = axis === 'x' ? 'scrollLeft' : 'scrollTop'
+  const top = () => frame.evaluate(([n, key]) => document.querySelector(`[data-scroll-probe="${n}"]`)[key], [at.n, edge])
   let moved = 0, begins = 0, mainHitTests = 0
   try {
-    for (const deltaY of [120, -120]) {
+    for (const delta of [120, -120]) {
       await page.mouse.move(at.x - 6, at.y); await page.mouse.move(at.x, at.y); await untilSettled(frame)
       const before = await top()
       const tracer = await startTrace(browser, { categories: ['input', 'cc', 'latencyInfo'] })
-      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.x, y: at.y, deltaX: 0, deltaY })
-      if (await frame.waitForFunction(([n, prev]) => document.querySelector(`[data-scroll-probe="${n}"]`).scrollTop !== prev, [at.n, before], { timeout: 5000, polling: 'raf' }).then(() => true).catch(() => false)) moved++
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.x, y: at.y, deltaX: axis === 'x' ? delta : 0, deltaY: axis === 'x' ? 0 : delta })
+      if (await frame.waitForFunction(([n, prev, key]) => document.querySelector(`[data-scroll-probe="${n}"]`)[key] !== prev, [at.n, before, edge], { timeout: 5000, polling: 'raf' }).then(() => true).catch(() => false)) moved++
       await untilSettled(frame)
       const events = await tracer.stop()
       begins += events.filter((e) => e.name === 'InputHandler::ScrollBegin').length
@@ -383,6 +386,7 @@ const pageScrollStart = async (page, browser, at, frame = page) => {
 const FRAME_STORIES = [
   ['行事曆週檢視', 'design-system-components-calendar-展示--team-week-view', 620],
   ['行事曆議程', 'design-system-components-calendar-展示--team-agenda-view', 420],
+  ['外面再包一層捲動區的行事曆', 'design-system-components-calendar-設計規格--late-night-short-events', 620],
   ['自己有圓角的 ScrollArea', 'design-system-components-scrollarea-展示--sidebar-nav', 700],
   ['對話框', 'design-system-components-dialog-展示--long-content-open', 620],
   ['側邊面板', 'design-system-components-sheet-展示--open-snapshot', 320],
@@ -450,6 +454,25 @@ const fadeWhileScrolling = async (page, at) => {
     await page.evaluate(() => { document.getElementById('s0j-black')?.remove(); document.querySelector('[data-s0j]')?.removeAttribute('data-s0j') })
     await cdp.detach().catch(() => {})
   }
+}
+// ── S0k 產品自己放在頁面上的 ScrollArea,低倍率螢幕上自己一層(2026-12-25,BL-907;data-table-scroll-performance.spec.md 同一節「做法」)──
+// 回主執行緒幾次看不出這件事:直向那一則沒有自己一層時也是 0 次,但每捲一格都要主執行緒重畫(頁面持續忙時 300ms)。所以直接看有沒有一層跟整段捲動內容一樣大。
+const PAGE_AREA_STORIES = [
+  ['直向', 'design-system-components-scrollarea-展示--sidebar-nav', 'y'],
+  ['橫向', 'design-system-components-scrollarea-展示--horizontal-product-table', 'x'],
+  ['兩個方向', 'design-system-components-scrollarea-設計規格--orientation-behavior', 'y'],
+]
+/** 捲動內容有沒有自己一層:LayerTree 裡有一層跟捲動內容一樣大(捲動內容比可視範圍大,撞不到別的層) */
+const contentsLayered = async (page) => {
+  const cdp = await page.context().newCDPSession(page); let layers = null
+  cdp.on('LayerTree.layerTreeDidChange', (e) => { if (e.layers) layers = e.layers })
+  try {
+    await cdp.send('DOM.enable'); await cdp.send('LayerTree.enable')
+    await page.evaluate(() => { const nudge = document.createElement('i'); nudge.style.cssText = 'position:fixed;width:3px;height:3px;will-change:transform'; document.body.append(nudge); setTimeout(() => nudge.remove(), 0) })
+    await untilSettled(page)
+    const size = await page.evaluate(() => { const e = document.querySelector('[data-scroll-probe="0"]'); return [e.scrollWidth * devicePixelRatio, e.scrollHeight * devicePixelRatio] }) // 圖層的大小是裝置像素
+    return layers ? layers.some((l) => Math.abs(l.width - size[0]) <= 2 && Math.abs(l.height - size[1]) <= 2) : null
+  } finally { await cdp.detach().catch(() => {}) }
 }
 const fadeRowScrollStart = async (page, browser, at) => {
   const cdp = await page.context().newCDPSession(page), left = () => page.evaluate((n) => document.querySelectorAll('[data-overflow-scroller]')[n].scrollLeft, at.n)
@@ -1458,6 +1481,32 @@ try {
       instrumentFailures.push('S0j'); console.log(`✗ ${error.message}`)
     } finally { await rowShell.close() }
   }
+  // S0k:產品自己放在頁面上的 ScrollArea。倍率要用啟動參數給,一則開一個(同 S0i)
+  for (const [name, story, axis] of PAGE_AREA_STORIES) for (const scale of [1, 1.25]) {
+    const shell = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`, '--window-size=1280,900'] }), label = `${name}(${scale} 倍)`
+    try {
+      const page = await (await shell.newContext({ viewport: null })).newPage()
+      await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { waitFor: '[data-radix-scroll-area-viewport]', settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
+      const at = await page.evaluate((ax) => {
+        const e = [...document.querySelectorAll('[data-radix-scroll-area-viewport]')].find((v) => (ax === 'x' ? v.scrollWidth > v.clientWidth + 4 : v.scrollHeight > v.clientHeight + 4)); if (!e) return null
+        e.dataset.scrollProbe = '0'; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { n: 0, x: r.x + r.width / 2, y: r.y + r.height / 2 }
+      }, axis)
+      if (!at) { instrument('S0k', `:${label}:沒有捲得動的 ScrollArea`); continue }
+      const layered = await contentsLayered(page), real = await pageScrollStart(page, shell, at, page, axis)
+      if (layered === null || !real.measured) { instrument('S0k', `:${label}:圖層 ${layered === null ? '讀不到' : '讀得到'};滾了 2 次,動了 ${real.moved} 次`); continue }
+      const ok = layered && real.mainHitTests === 0
+      if (!ok) failed++
+      console.log(`${ok ? '✓' : '✗'} S0k 頁面上的 ScrollArea,${label}:捲動內容${layered ? '自己一層' : '沒有自己一層(每捲一格都要主執行緒重畫)'};回主執行緒 ${real.mainHitTests} 次(要 0)${ok ? '' : ';看 components/ScrollArea/use-scroll-ground.ts 有沒有墊實底'}`)
+      await page.addStyleTag({ content: '[data-radix-scroll-area-viewport] { background-color: transparent !important }' }); await untilSettled(page)
+      // 橫向那一則裡面的表格自己有一層一樣大的,拿掉實底後改看回主執行緒
+      const bare = await contentsLayered(page), ctrl = bare ? await pageScrollStart(page, shell, at, page, axis) : null, ctrlOk = bare === false || (ctrl?.mainHitTests ?? 0) > 0
+      if (!ctrlOk) { failed++; controlBad++ }
+      console.log(`${ctrlOk ? '✓' : '✗'} S0k 對照組(${label},拿掉實底):${bare ? `回主執行緒 ${ctrl.mainHitTests} 次(要 > 0` : '捲動內容沒有自己一層(要沒有'};看不出來 = 這條的綠燈不構成證據)`)
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrumentFailures.push('S0k'); console.log(`✗ ${error.message}`)
+    } finally { await shell.close() }
+  }
   // S0h:陰影自己一層的浮層,停穩時陰影只有一份(瀏覽器是單一行程,放不下第二頁,一則開一個)
   for (const [name, story] of SHADOW_STORIES) {
     const shell = await launchBrowser()
@@ -1486,7 +1535,7 @@ try {
       await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { waitFor: open, settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
       if (open) { await page.click(open); await page.waitForSelector('[role="dialog"], [role="listbox"]', { timeout: 5000 }); await untilSettled(page) }
       let at = null
-      for (const a of await pageScrollers(page)) if (await page.evaluate((n) => { const e = document.querySelector(`[data-scroll-probe="${n}"]`); return !!e.closest('[role="dialog"], [role="menu"], [data-corner-frame], [data-layout-region="bounded"]') && !e.querySelector('[data-scroll-probe]') && e.scrollTop + e.clientHeight < e.scrollHeight - 4 }, a.n)) { at = a; break } // 最裡層的(滑鼠停的地方要捲的就是它)
+      for (const a of await pageScrollers(page)) if (await page.evaluate((n) => { const e = document.querySelector(`[data-scroll-probe="${n}"]`); return !!e.closest('[role="dialog"], [role="menu"], [data-corner-frame], [data-layout-region="bounded"]') && !e.querySelector('[data-scroll-probe]') && (e.scrollTop = Math.min(e.scrollTop, Math.max(0, e.scrollHeight - e.clientHeight - 200)), true) }, a.n)) { at = a; break } // 開場就停在底的(深夜事件)先往上移,才有得捲。最裡層的(滑鼠停的地方要捲的就是它)
       if (!at) { instrument('S0i', `:${label}:外框裡沒有捲得動的區塊`); continue }
       const blocker = await pathBlocker(page, at.n), real = await pageScrollStart(page, shell, at)
       if (!real.measured) { instrument('S0i', `:${label}:滾了 2 次,動了 ${real.moved} 次、追蹤裡的捲動開始 ${real.begins} 次`); continue }

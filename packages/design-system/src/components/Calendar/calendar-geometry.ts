@@ -236,6 +236,8 @@ export const CALENDAR_GEOMETRY_STYLE = {
   '--calendar-gap': `${CALENDAR_GAP_PX}px`,
   '--calendar-text-inset': `${CALENDAR_TEXT_INSET_PX}px`,
   '--calendar-cell-min-h': `${CALENDAR_CELL_MIN_HEIGHT_PX}px`,
+  // 月檢視整個格陣至少多高 = 週數 × 格最小高;這裡是最多的六週,格陣照當月的週數蓋掉(calendar-month-grid.tsx)
+  '--calendar-weeks-min-h': 'calc(6 * var(--calendar-cell-min-h))',
   // 色條寬與色條離方塊左 / 上 / 下的距離(CALENDAR_ACCENT_WIDTH_PX / CALENDAR_ACCENT_INSET_PX;有底色與有時段兩種長相同一套)
   '--calendar-accent-w': `${CALENDAR_ACCENT_WIDTH_PX}px`,
   '--calendar-accent-inset': `${CALENDAR_ACCENT_INSET_PX}px`,

@@ -5,7 +5,6 @@ import { format, startOfDay } from 'date-fns'
 import { cn } from '@/lib/utils'
 import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
-import { useScrollGround } from '@/design-system/components/ScrollArea/use-scroll-ground'
 import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
 import { layoutDay, type CalendarEventSegment, type CalendarLayoutPiece, type NormalizedCalendarEvent } from './calendar-layout'
 import { MonthEventPiece, type EventPieceMode } from './calendar-event-piece'
@@ -51,7 +50,6 @@ interface AgendaViewProps {
 const AGENDA_LOADING_DAYS = 3
 
 export function AgendaView({ gridRef, days, events, locale, labels, listName, framed, loading, todayMs, dayTitle, rowText, eventModeOf, eventColorOf, barOf, renderEventTile, detailOpenIn }: AgendaViewProps) {
-  const ground = useScrollGround()
   // 只列有事件的日子(D16);跨日事件在涵蓋的每一天各列一次(calendar-layout.ts layoutDay:順序同格內排序、這一天之前 / 之後還有的那一端直角)
   const dayRows = React.useMemo(
     () => (loading ? days.slice(0, AGENDA_LOADING_DAYS).map((day) => ({ day, rows: [] })) : days.map((day) => ({ day, rows: layoutDay({ day, events, locale }) })).filter((d) => d.rows.length > 0)),
@@ -69,7 +67,7 @@ export function AgendaView({ gridRef, days, events, locale, labels, listName, fr
       data-corner-frame={framed ? '' : undefined}
       data-calendar-view="agenda"
     >
-      <ScrollArea fillX viewportTabIndex={null} ref={ground} className={cn('min-h-0', !framed && 'flex-1')}>
+      <ScrollArea fillX viewportTabIndex={null} className={cn('min-h-0', !framed && 'flex-1')}>
         {dayRows.length === 0 ? (
           // 整段沒有事件【Q11(定)】
           <p className="p-[var(--layout-space-loose)] text-body text-fg-secondary">{labels.agendaEmpty}</p>
