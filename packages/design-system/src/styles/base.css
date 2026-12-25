@@ -399,8 +399,9 @@
    外框不裁,由最上層、不接指標的一圈畫框線,圓角外面用陰影填底色、只留外框範圍內 = 剛好四個角。它不動,所以不會落後,開始捲也不用等。
    低倍率螢幕上捲動區墊的直角實底會蓋掉框線的弧,也由這一圈補回來。標記與三個值由 lib/corner-cover.ts 寫;
    外框後面是漸層、圖片時不標,外框照舊裁圓角。框線粗細讀外框算好的值:1px 在 1.5 倍螢幕是 0.667px,寫死會偏。 */
+/* 那一圈以外框為準;放在最弱的那一層,外框自己寫的 `absolute` / `fixed` / `sticky` 照樣有效 */
+@layer base { :where([data-corner-cover]) { position: relative; } }
 [data-corner-cover] {
-  position: relative;
   border-color: transparent !important; /* 要贏過同一個元素上的 border-* 顏色類名 */
   &::before {
     content: '';
@@ -416,7 +417,7 @@
   }
   /* 內容自成堆疊,裡面 z 比那一圈大的東西(行事曆的現在時間線是 2)才不會畫到圈的上面:畫上去會蓋掉角,也會被拆到另一張透明圖層,
      低倍率螢幕上那幾段字的次像素邊緣就變灰階。外框原本就裁掉外面,裡面的東西不會跟外框外的比高低。 */
-  & > * { isolation: isolate; }
+  & > :where(:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed']))) { isolation: isolate; } /* 有 fixed 的東西時不加:它要跟外面的東西比高低,不然整頁遮罩會被旁邊的面板壓住 */
 }
 
 /* 貼到圓角的實底蓋住四個角(2026-12-25,BL-907):同一張實底貼到外面圓角盒子的角(例如看板的欄)時會露出圓角外。在 ScrollArea 上面照那個盒子的
@@ -435,7 +436,7 @@
 
 /* 最上層有那一圈時,捲動內容自成一疊:裡面有 z 的東西(行事曆的事件、頭像的「+1」)才不會疊到那一圈上面 ——
    疊上去會從圓角露出來,字也會從次像素變成灰階。 */
-:is([data-corner-cover], [data-corner-cap]) [data-radix-scroll-area-viewport] > div { isolation: isolate; }
+:is([data-corner-cover], [data-corner-cap]) [data-radix-scroll-area-viewport] > div:where(:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed']))) { isolation: isolate; } /* fixed 的理由同上一條 */
 
 /* 浮層裡的捲動區自己一層(2026-12-25,BL-907)
    為什麼:1.5 倍以下的螢幕,瀏覽器不給透明底的捲動區自己一層,每捲一格都要主執行緒重畫,頁面忙多久就等多久。
@@ -447,7 +448,7 @@
 :is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) [data-radix-scroll-area-viewport] {
   /* 自己一層之後,裡面自己有實底又會裁切的小塊(提示框、標籤)會被瀏覽器另開一層,字從灰階變成次像素的。內容加這一句,字就跟原本一樣是灰階;
      用 `translate` 不用 `transform`:後者會丟掉位置的小數,1.25 倍螢幕上有幾列字會移 1 個裝置像素 */
-  & > div:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed'])) { will-change: translate; } /* 裡面有 fixed 時不加,同上面那份清單:加了會改以內容定位、被捲動區裁掉 */
+  & > div:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed'])) { will-change: translate; } /* 裡面有 fixed 的東西(子選單、產品自己的遮罩)時不加,不然會被捲動區裁掉 */
 }
 
 /* 焦點框(填色元素上的內描邊)—— 第三種幾何,只給**底色就是主色**的元素(DateGrid 的選中日 / 區間端點、SplitButton 主色樣式的兩半)。
