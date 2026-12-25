@@ -439,7 +439,7 @@ const Nested = ({ depth }: any) => <Menus.DropdownMenuSub open={depth > 0}><Menu
 const NestedMenu = ({ depth }: any) => <div className="p-20"><Menus.DropdownMenu open modal={false}><Menus.DropdownMenuTrigger asChild><button type="button">更多</button></Menus.DropdownMenuTrigger><Menus.DropdownMenuContent data-main="" maxHeight={240}><Menus.DropdownMenuItem>複製</Menus.DropdownMenuItem><Nested depth={depth} />{Array.from({ length: 20 }, (_, i) => <Menus.DropdownMenuItem key={i}>需求 {i + 1}</Menus.DropdownMenuItem>)}</Menus.DropdownMenuContent></Menus.DropdownMenu></div>
 const CASES: Record<string, () => React.ReactNode> = {
   // 圓角外框裡的捲動區放產品自己寫的 fixed:整頁遮罩、自己寫的浮層(類名與行內各一)
-  ...Object.fromEntries([['none', null], ['class', <div data-own="" className="fixed left-[420px] top-[40px] h-10 w-40 bg-surface">自己寫的浮層</div>], ['inline', <div data-own="" style={{ position: 'fixed', inset: 0, background: 'rgb(0 0 0 / .4)' }}>整頁遮罩</div>]].map(([way, own]: any) => ['fixed-' + way, () => (
+  ...Object.fromEntries([['none', null], ['class', <div data-own="" className="fixed left-[420px] top-[40px] h-10 w-40 bg-surface">自己寫的浮層</div>], ['bang', <div data-own="" className="fixed! left-[420px] top-[40px] h-10 w-40 bg-surface">自己寫的浮層</div>], ['inline', <div data-own="" style={{ position: 'fixed', inset: 0, background: 'rgb(0 0 0 / .4)' }}>整頁遮罩</div>]].map(([way, own]: any) => ['fixed-' + way, () => (
     <div className="p-20" data-shadow-apart=""><ScrollArea className="h-[200px] w-[240px] rounded-lg border border-divider"><Rows />{own}</ScrollArea></div>)])),
   'cover-absolute': () => <div className="relative h-[400px] w-[500px] bg-surface"><div data-corner-frame="" data-card="" className="absolute right-[60px] top-[40px] flex h-[200px] w-[240px] flex-col overflow-hidden rounded-lg border border-divider corner-notch:overflow-visible"><ScrollArea className="min-h-0 flex-1"><Rows /></ScrollArea></div></div>,
   'menu-closed': () => <NestedMenu depth={0} />, 'menu-one': () => <NestedMenu depth={1} />, 'menu-two': () => <NestedMenu depth={2} />,
@@ -516,11 +516,11 @@ const LAYER_ROWS = [
     const same = (all) => all.length === 9 && new Set(all).size === 1
     return [same(lists) && !same([`${lists[0]}, .x`, ...lists.slice(1)]) && !same(lists.slice(1)), `${lists.length} 處、${new Set(lists).size} 種`]
   } },
-  ...[['class', '自己寫的浮層(fixed 類名)'], ['inline', '整頁遮罩(行內 position: fixed)']].map(([way, name]) => ({ id: `G-fixed-${way}`, group: 'layer', show: `fixed-${way}`, what: `圓角捲動區裡放${name}:照視窗定位、整塊點得到`, run: async ({ page, d }) => {
+  ...[['class', '自己寫的浮層(fixed 類名)'], ['bang', '自己寫的浮層(帶 ! 的 fixed 類名)'], ['inline', '整頁遮罩(行內 position: fixed)']].map(([way, name]) => ({ id: `G-fixed-${way}`, group: 'layer', show: `fixed-${way}`, what: `圓角捲動區裡放${name}:照視窗定位、整塊點得到`, run: async ({ page, d }) => {
     await d.settle()
     const m = await page.evaluate((id) => {
       const el = document.querySelector('[data-own]'), r = el.getBoundingClientRect(), at = [[2, 2], [r.width / 2, r.height / 2], [r.width - 2, r.height - 2]]
-      return { box: [r.x, r.y, r.width, r.height], want: id === 'class' ? [420, 40, 160, 40] : [0, 0, innerWidth, innerHeight], hit: at.map(([x, y]) => el.contains(document.elementFromPoint(r.x + x, r.y + y))) }
+      return { box: [r.x, r.y, r.width, r.height], want: id !== 'inline' ? [420, 40, 160, 40] : [0, 0, innerWidth, innerHeight], hit: at.map(([x, y]) => el.contains(document.elementFromPoint(r.x + x, r.y + y))) }
     }, way)
     return [m.box.every((v, i) => Math.abs(v - m.want[i]) < 0.6) && m.hit.every(Boolean), JSON.stringify(m)]
   } })),
@@ -757,7 +757,7 @@ const OWN_MUTANTS = [
 const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /corner-notch:rounded-none outline-none/
 const LAYER_MUTANTS = [
   { id: 'cover-relative', what: '蓋角把外框一律改成 relative(改動前)', red: ['G-cover-absolute'], css: '[data-corner-cover] { position: relative !important }' },
-  { id: 'sub-inside-track', what: '捲動內容裡有開著的浮層時照樣加會動的位移(改動前)', red: ['G-menu-one', 'G-menu-two', 'G-fixed-class', 'G-fixed-inline'], css: '[data-corner-notch] > [data-corner-window] > [data-corner-track] { display: block !important; transform: translateY(0) !important }' },
+  { id: 'sub-inside-track', what: '捲動內容裡有開著的浮層時照樣加會動的位移(改動前)', red: ['G-menu-one', 'G-menu-two', 'G-fixed-class', 'G-fixed-bang', 'G-fixed-inline'], css: '[data-corner-notch] > [data-corner-window] > [data-corner-track] { display: block !important; transform: translateY(0) !important }' },
   { id: 'main-isolate', what: '主內容區恆 isolate(改動前)', file: 'components/AppShell/app-shell.tsx', red: ['G-main', 'G-area', 'G-main-focus', 'G-area-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto isolate focus-visible') },
   { id: 'main-isolate-on-focus', what: '主內容區只在聚焦時 isolate', file: 'components/AppShell/app-shell.tsx', red: ['G-main-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto focus-visible:isolate focus-visible') },
   { id: 'area-isolate', what: 'ScrollArea 捲動區恆 isolate(改動前)', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area', 'G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'corner-notch:rounded-none isolate outline-none') },
