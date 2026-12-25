@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { AspectRatio } from './aspect-ratio'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 /**
  * AspectRatio 設計規格——固定長寬比容器 primitive。
@@ -33,7 +33,7 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <ExampleSection title="比例框的尺寸" description="外框寬度跟隨父層，高度等於寬度除以 ratio。例如寬 320px、比例 16:9 時，高度是 180px。">
+    <ExampleSection title="比例框的尺寸" description={<>外框寬度跟隨父層，高度等於寬度除以 ratio。例如寬 320px、比例 16:9 時，高度是 180px。畫面見<StoryLink kind="Design System/Components/AspectRatio/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>。</>}>
       <DocTable>
           <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設值</Th><Th>作用</Th></tr></thead>
           <tbody>

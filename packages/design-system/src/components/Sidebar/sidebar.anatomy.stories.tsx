@@ -21,7 +21,7 @@ import {
 import { ItemAvatar, ItemLabel } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
-import { DocPre, DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocPre, DocTable, DocText, LivePx, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { MAIN_NAV, navLabel } from '@/design-system/stories-helpers/data/sidebar-nav'
@@ -515,46 +515,40 @@ export const SizeMatrix: Story = {
         </div>
       </ExampleSection>
 
-      <ExampleSection title="側欄自己的寬與高" description={<>收合寬是左右各一個 <code>--layout-space-loose</code>，中間放一個圖示，所以展開和收合時圖示停在原位。在 AppShell 裡，最窄、一開始與最寬由 <code>widthRange</code> 設定，最寬一定要給。</>}>
+      <ExampleSection title="側欄自己的寬與高" description={<>收合寬是左右各一個 <code>--layout-space-loose</code>，中間放一個圖示，所以展開和收合時圖示停在原位。在 AppShell 裡，最窄、一開始與最寬由 <code>widthRange</code> 設定，最寬一定要給。下表是目前密度的數值。</>}>
         <DocTable aria-label="側欄寬與高的設計變數表">
           <thead>
             <tr>
               <Th>項目</Th>
               <Th>設計變數</Th>
-              <Th>標準密度</Th>
-              <Th>寬鬆密度</Th>
+              <Th>數值</Th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <Td>展開寬（產品沒設時的初始寬）</Td>
               <Td mono>--sidebar-width</Td>
-              <Td mono>240px</Td>
-              <Td mono>240px</Td>
+              <Td mono><LivePx length="--sidebar-width" /></Td>
             </tr>
             <tr>
               <Td>收合寬（sm、md）</Td>
               <Td mono>--sidebar-width-icon</Td>
-              <Td mono>48px</Td>
-              <Td mono>64px</Td>
+              <Td mono><LivePx length="--sidebar-width-icon" /></Td>
             </tr>
             <tr>
               <Td>收合寬（lg，圖示大 4px）</Td>
               <Td mono>--sidebar-width-icon</Td>
-              <Td mono>52px</Td>
-              <Td mono>68px</Td>
+              <Td mono><LivePx length="calc(var(--sidebar-width-icon) + 4px)" /></Td>
             </tr>
             <tr>
               <Td>頁首高（跟主內容的頁首同高，不隨 size 變）</Td>
               <Td mono>--chrome-header-height</Td>
-              <Td mono>48px</Td>
-              <Td mono>56px</Td>
+              <Td mono><LivePx length="--chrome-header-height" /></Td>
             </tr>
             <tr>
               <Td>列的左右內距</Td>
               <Td mono>--layout-space-loose</Td>
-              <Td mono>16px</Td>
-              <Td mono>24px</Td>
+              <Td mono><LivePx length="--layout-space-loose" /></Td>
             </tr>
           </tbody>
         </DocTable>

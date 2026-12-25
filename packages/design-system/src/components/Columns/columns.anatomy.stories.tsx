@@ -10,7 +10,7 @@ import { CONTENT_BLOCK_WIDTH_MIN as MIN } from '@/design-system/lib/content-bloc
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
-import { DocTable, DocText, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, DocText, LivePx, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -107,20 +107,20 @@ export const Overview: Story = {
     <ExampleStack>
       <ExampleSection
         title="結構"
-        description={<>並排時每欄至少 {MIN}px，中間留 <code>--layout-space-loose</code>。放得下幾欄就排幾欄，放不下的換到下一列，欄寬和上一列對齊。同一列的幾組等高，矮的會被撐高，不想撐高的那一組加 <code>self-start</code>。兩組的可用寬度小於 {2 * MIN + 16}px 時（寬鬆密度是 {2 * MIN + 24}px），每組各占一行。</>}
+        description={<>並排時每欄至少 {MIN} px，中間留 <code>--layout-space-loose</code>。放得下幾欄就排幾欄，放不下的換到下一列，欄寬和上一列對齊。同一列的幾組等高，矮的會被撐高，不想撐高的那一組加 <code>self-start</code>。兩組的可用寬度小於 <LivePx length={thresholdWidth(2)} />（目前密度）時，每組各占一行。</>}
       >
         <Region width="560px" count={3}>通知設定</Region>
       </ExampleSection>
       <ExampleSection
         title="間距"
-        description={<>左右用 <code>columnGap</code>，上下用 <code>rowGap</code>，兩個方向各設各的。先從三個建議值裡選，它們會跟著密度變。真的需要別的距離時才填數字（px）或 CSS 長度，這兩種不會跟著密度變。左右間距越大，需要越寬才並排。</>}
+        description={<>左右用 <code>columnGap</code>，上下用 <code>rowGap</code>，兩個方向各設各的。先從三個建議值裡選，它們會跟著密度變，下表是目前密度的數值。真的需要別的距離時才填數字（px）或 CSS 長度，這兩種不會跟著密度變。左右間距越大，需要越寬才並排。</>}
       >
         <DocTable>
-          <thead><tr><Th>建議值</Th><Th>標準密度</Th><Th>寬鬆密度</Th><Th>什麼時候用</Th></tr></thead>
+          <thead><tr><Th>建議值</Th><Th>間距</Th><Th>什麼時候用</Th></tr></thead>
           <tbody>
-            <tr><Td mono>tight</Td><Td>12px</Td><Td>16px</Td><Td>互相配合的兩塊，例如切換和它控制的圖</Td></tr>
-            <tr><Td mono>loose（預設）</Td><Td>16px</Td><Td>24px</Td><Td>並列的欄位或卡片</Td></tr>
-            <tr><Td mono>loose-2x</Td><Td>32px</Td><Td>48px</Td><Td>主題不同、各有標題的區塊</Td></tr>
+            <tr><Td mono>tight</Td><Td><LivePx length="--layout-space-tight" /></Td><Td>互相配合的兩塊，例如切換和它控制的圖</Td></tr>
+            <tr><Td mono>loose（預設）</Td><Td><LivePx length="--layout-space-loose" /></Td><Td>並列的欄位或卡片</Td></tr>
+            <tr><Td mono>loose-2x</Td><Td><LivePx length="calc(2 * var(--layout-space-loose))" /></Td><Td>主題不同、各有標題的區塊</Td></tr>
           </tbody>
         </DocTable>
       </ExampleSection>
