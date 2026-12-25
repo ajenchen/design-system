@@ -3,7 +3,6 @@
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#格內滑過才出現的鈕 「**一格最多兩顆**」
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **成組切換**(0.1.0-beta.168,BL-370):大前綴 + 說明的列,列尾只放一顆滑過才出現的 `<ItemSuffix hoverReveal>` 時,它出現(滑過 / 鍵盤走到)那一刻同一列的行尾(兩行都是)藏起、不佔位,列高不變;它收起時行尾回來。」
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「藏起 = 寬 0 + 透明,讀屏照樣念得到。」
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「小前綴或沒有說明的列,列尾在第一行、和行尾並存(「一條限制」第一列),不藏。」
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「MenuItem:有 `tag` 或第二行行尾、`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 時(不論前綴),`tag` 進內容欄的行尾、那一顆直接當列尾(第 2 題),不排進第一行行尾 —— 第 1 題只管同時看得到的操作;也不包後綴容器 —— 包著的話它收起時容器的補距與 gap 仍佔位(下一節「沒出現時不佔位」;BL-370 規格核對 B-7)。」
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「大前綴 + 說明的列它出現時行尾藏起,小前綴的列並存。」
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **行尾怎麼藏**:寬 0 + 透明 + 裁掉,不佔位,名字 / 說明用滿那一行;列高不變。」
