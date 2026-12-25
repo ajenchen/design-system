@@ -432,7 +432,7 @@ const cornersWhileScrolling = async (page, at) => {
     if (!box.points.length) return { corners: 0, frames: 0, bad: 0 }
     await page.mouse.move(box.x, box.y); await untilSettled(page)
     await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 })
-    for (let i = 0; i < 20; i++) { await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: box.x, y: box.y, deltaX: 0, deltaY: i < 10 ? 12 : -12 }); await new Promise((r) => setTimeout(r, 16)) }
+    for (let i = 0; i < 20; i++) { await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: box.x, y: box.y, deltaX: 0, deltaY: i < 10 ? 12 : -12 }); await new Promise((r) => setTimeout(r, 16)) } // 固定等待:手勢節奏,一格送一下(約一個影格)
     await untilSettled(page)
     await cdp.send('Page.stopScreencast')
     const bad = shots.filter((data) => {

@@ -375,7 +375,7 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
     await page.mouse.move(...(await centre('#own'))); await settled()
     await page.evaluate((shrink) => {
       const own = document.getElementById('own')
-      if (shrink) [...own.firstElementChild.children].slice(1).forEach((row) => { row.style.display = 'none' })
+      if (shrink) [...(own.querySelector(':scope > * > [data-corner-window] > [data-corner-track]') ?? own.firstElementChild).children].slice(1).forEach((row) => { row.style.display = 'none' })
       else own.scrollTop = own.scrollHeight
     }, c.id === 'A-shrink')
     await settled(); const from = (await page.evaluate(STATE)).pane
