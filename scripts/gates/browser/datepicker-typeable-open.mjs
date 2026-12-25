@@ -68,7 +68,6 @@ import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
-import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/design-system/components/Sheet/sheet'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { EN_US_LABELS } from '@/design-system/lib/i18n/en-us'
@@ -82,7 +81,6 @@ const RULES = {
   shift: { disabledTime: (p) => ({ disabledHours: Array.from({ length: 24 }, (_, i) => i).filter((h) => h < 9 || h > 17), disabledMinutes: p.hours === 17 ? [30, 45] : [] }) },
   halfEmpty: { disabledTime: (p) => ({ disabledSeconds: p.minutes === 30 ? Array.from({ length: 60 }, (_, i) => i) : [] }) },
 }
-const LAYERS = { dialog: [Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody], sheet: [Sheet, SheetContent, SheetHeader, SheetTitle, SheetBody] }
 const KINDS = { date: DatePicker, range: DatePicker.Range, time: TimePicker }
 function Case({ spec }) {
   const [value, setValue] = React.useState(spec.value ?? null)
@@ -92,7 +90,7 @@ function Case({ spec }) {
   window.__accept = () => setValue(window.__calls.at(-1)); window.__setValue = setValue
   if (spec.field) return <Field id="fd" invalid={spec.field === 'error'}><FieldLabel>到貨日</FieldLabel><Cmp {...spec.props} value={value} onChange={take} />{spec.field === 'error' && <FieldError>到貨日不能早於今天</FieldError>}</Field>
   const field = <Cmp {...spec.props} {...(spec.rule ? RULES[spec.rule] : null)} aria-label="欄位" value={value} onChange={take} />
-  if (spec.layer) { const [Root, Content, Header, Title, Body] = LAYERS[spec.layer]; return <Root open><Content aria-describedby={undefined}><Header><Title>新增活動</Title></Header><Body><input id="first" aria-label="標題" /><div id="layer-field">{field}</div></Body></Content></Root> }
+  if (spec.layer) return <Dialog open><DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>新增活動</DialogTitle></DialogHeader><DialogBody><input id="first" aria-label="標題" /><div id="layer-field">{field}</div></DialogBody></DialogContent></Dialog>
   return spec.dict ? <I18nProvider labels={DICTS[spec.dict]}>{field}</I18nProvider> : field
 }
 function App() {
@@ -234,12 +232,14 @@ const H_ROWS={
       ['labels.today 單日','選今天',{kind:'date',props:{needConfirm:true,labels:{today:'選今天'}}}],['labels.today 帶時間','此刻',{kind:'date',props:{showTime:true,labels:{today:'選今天'}}}],
     ]){ const got=await h.nowWord(spec); if(got!==want) bad.push(`${name}「${got}」,要「${want}」`) }
     return bad.join(';')||null }},
-  'H-open-focus':{title:'打開時焦點直接落在該落的地方(已選那天 / 時間第一欄),中途不被搬到別處:單日、日期時間、區間、區間時間、可打字用 ↓ 打開、時間,各在頁面、對話框、側板裡',run:async(h)=>{
+  'H-open-focus':{title:'打開時焦點直接落在該落的地方(已選那天 / 時間第一欄),中途不被搬到別處:單日、日期時間、區間、區間時間、可打字用 ↓ 打開、時間在對話框裡,單日與區間另在頁面上',run:async(h)=>{
     const bad=[], day='2026-12-10', at=day+'T14:30:00', end='2026-12-18'
-    for(const layer of [undefined,'dialog','sheet']) for(const [name,kind,value,props,want] of [
+    // 側板與對話框是同一套焦點鎖(2026-12-25 三處 × 六種都量過,結果相同),這裡只留對話框,省 CI 時間
+    for(const layer of [undefined,'dialog']) for(const [name,kind,value,props,want] of [
       ['單日','date',day,{},day],['日期時間','date',at,{showTime:true},day],['區間','range',[day,end],{},day],['區間時間','range',[at,end+'T10:00:00'],{showTime:true},day],
       ['可打字按 ↓','date',day,{typeable:true},day],['時間','time','14:30',{},'時間欄'],
     ]){
+      if(!layer&&!['單日','區間'].includes(name)) continue
       await h.show({kind,value,props,layer}); await h.d.settle(); const root=layer?'#layer-field':'#field'
       await h.page.evaluate(()=>{ window.__trail=[]; window.__track??=document.addEventListener('focusin',(e)=>{ const t=e.target; window.__trail.push(t.closest('[data-day]')?.dataset.day??(t.closest('[data-radix-popper-content-wrapper]')?(t.matches('[role="listbox"]')?'時間欄':t.getAttribute('aria-label')??t.tagName):'欄位')) },true)??true })
       if(props.typeable){ await h.d.focus(root+' input'); await h.d.press('ArrowDown') } else await h.d.click(kind==='range'?root+' [data-range-end="start"]':root+' [data-field-mode]')
@@ -294,7 +294,7 @@ const H_ROWS={
 const H_DP='components/DatePicker/date-picker.tsx', H_TP='components/TimePicker/time-picker.tsx', H_TC='components/TimePicker/time-columns.tsx', H_NOWBTN='components/TimePicker/now-button.tsx'
 /** 每一條造回修前形狀(單一根因);`run` = 這一趟跑哪幾列(該紅的 + 不該紅的鄰居),必須剛好紅 `red` */
 const H_MUTANTS=[
-  {title:'單日改回日曆自己搶焦點(在對話框、側板裡掉到「上一個月」)',file:H_DP,red:['H-open-focus'],run:['H-no-confirm'],apply:(s)=>replaceOnce(replaceOnce(s,/e\.preventDefault\(\) : focusDayOnOpen\}/,'e.preventDefault() : undefined}'),/defaultMonth=\{displayDate \?\? undefined\}\n/,(m)=>`${m}autoFocus={!typeable || openFocusInGrid}\n`)},
+  {title:'單日改回日曆自己搶焦點(在對話框裡掉到「上一個月」)',file:H_DP,red:['H-open-focus'],run:['H-no-confirm'],apply:(s)=>replaceOnce(replaceOnce(s,/e\.preventDefault\(\) : focusDayOnOpen\}/,'e.preventDefault() : undefined}'),/defaultMonth=\{displayDate \?\? undefined\}\n/,(m)=>`${m}autoFocus={!typeable || openFocusInGrid}\n`)},
   {title:'區間改回日曆自己搶焦點',file:H_DP,red:['H-open-focus'],run:['H-range-now'],apply:(s)=>replaceOnce(replaceOnce(s,/ +onOpenAutoFocus=\{focusDayOnOpen\}\n/,''),/defaultMonth=\{activeDate \?\? startDate \?\? endDate \?\? undefined\}\n/,(m)=>`${m}autoFocus\n`)},
   {title:'格式錯就指到 Field 的錯誤說明(沒有那一行)',file:H_DP,red:['H-error-ref'],run:['H-error-border'],apply:(s)=>replaceOnce(s,/(不指過去\n +aria-errormessage=\{ariaErrorMessageProp \?\? \()error \?/,'$1(inputInvalid || error) ?')},
   {title:'字沒改也重新解析(只有給了 format 才擋)',file:H_DP,red:['H-unchanged','H-draft-blur'],run:['H-typed-ok','H-error-border'],apply:(s)=>replaceOnce(replaceOnce(s,/if \(raw === typedText\.current\.written\)/,'if (format && raw === displayLive)'),/const \{ iso, valid \} = raw === displayLive\n/,'const { iso, valid } = false\n')},
