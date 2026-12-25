@@ -6404,6 +6404,7 @@ async function runChecks(page, only, claim = () => true) {
   const long = {}
   const longStyle = await page.addStyleTag({ content: STYLE })
   try {
+    await away() // 游標停在清單上時,捲動會讓選單把焦點換到別列(前一段把游標留在哪不一定)
     for (const [mode, sceneName] of [['on', 'longList'], ['off', 'longListOff']]) {
       await scene(sceneName)
       for (const kind of ['menu', 'select']) {
@@ -6447,9 +6448,9 @@ async function runChecks(page, only, claim = () => true) {
     { menu: long['on-menu'].middle, select: long['on-select'].middle, scrollable: Object.fromEntries(Object.entries(long).map(([key, g]) => [key, g.opened.scrollable])) })
   check('V-virtual-position', 'contract', '開了 virtualScroll:每一列都標「第幾項、共 600 項」(aria-posinset / aria-setsize)',
     everyLong('on', (g) => g.opened.placed && g.end.placed && g.middle.placed), { menu: long['on-menu'].middle, select: long['on-select'].middle })
-  // 選單的焦點停在 E590(打字跳到的)、Select 的反白停在 B2(按過 Home)
-  const keepsRow = (mode) => [['menu', 'E590 貨位', 'D589 貨位'], ['select', 'B2 貨位', 'N30 貨位']]
-    .every(([kind, row, previous]) => long[`${mode}-${kind}`].middle.active === row && long[`${mode}-${kind}`].added.active === row && long[`${mode}-${kind}`].addedUp.active === previous)
+  // 停在哪一筆都算(那是 V-virtual-keys / V-virtual-typeahead 的事),只看多出 30 筆之後還是不是同一筆;那一筆要在畫面外,不然怎麼記都留得住
+  const previousOf = (row) => { const n = Number(row.match(/\d+/)[0]); return n > 2 ? `${'ABCDE'[(n - 2) % 5]}${n - 1} 貨位` : 'N30 貨位' }
+  const keepsRow = (mode) => everyLong(mode, ({ middle, added, addedUp }) => middle.active !== null && !middle.activeSeen && added.active === middle.active && addedUp.active === previousOf(middle.active))
   check('V-virtual-data', 'contract', '開了 virtualScroll、清單開著時前面多出 30 筆:焦點 / 反白留在同一筆,↑ 走到它的前一筆',
     keepsRow('on'), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, { before: long[key].middle.active, added: long[key].added.active, up: long[key].addedUp.active }])))
   check('CTRL-virtual-off', 'control', '對照:不開 → 600 列都在 DOM、沒有 aria-posinset / aria-setsize,同一組按鍵與捲動同樣成立(量具認得出兩種)',
@@ -6473,7 +6474,7 @@ async function runChecks(page, only, claim = () => true) {
     await page.evaluate((to) => window.__foldWidth(to), narrow); await d.settle()
     folded[kind + '-' + pick] = await page.evaluate(() => ({
       gone: !window.__folded.getClientRects().length, kept: document.activeElement === window.__folded,
-      at: document.activeElement === document.body ? 'body' : document.activeElement.textContent.trim().slice(0, 12), more: /\+\d+$/.test(document.activeElement.textContent.trim()),
+      at: document.activeElement === document.body ? 'body' : document.activeElement.textContent.trim().slice(0, 12), more: document.activeElement !== document.body && /\+\d+$/.test(document.activeElement.textContent.trim()),
     }))
   }
   needs(['tags', 'people', 'readonly'].every((kind) => folded[kind + '-last'].gone && !folded[kind + '-first'].gone), 'foldedTag:變窄後最後一顆沒有被收、或第一顆也被收了', folded)
