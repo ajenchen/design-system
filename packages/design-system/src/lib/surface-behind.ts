@@ -1,4 +1,7 @@
-/** 一塊東西底下看起來是什麼顏色:往外找到第一層不透明的底,把中間半透明的疊上去。表格的實底與捲動區的實底共用(2026-12-25 由 use-table-underlay.ts 搬出來)。 */
+/**
+ * @internal — 一塊東西底下看起來是什麼顏色:往外找到第一層不透明的底,把中間半透明的疊上去。表格的實底與捲動區的實底共用
+ * (2026-12-25 由 use-table-underlay.ts 搬出來)。
+ */
 
 const STATE_EVENTS = ['pointerenter', 'pointerleave', 'focusin', 'focusout', 'transitionend'] as const
 /** 計算後的顏色字串帶不帶透明度(CSSOM 序列化:不透明一律寫成沒有斜線的形式,`rgba(` 只用在半透明) */

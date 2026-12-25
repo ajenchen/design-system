@@ -284,6 +284,28 @@
   }
 }
 
+/* 圓角外框的框線畫在最上面(2026-12-25,BL-907):低倍率螢幕上,頁面的捲動區墊了一張直角的實底(components/ScrollArea/use-scroll-ground.ts),
+   貼到角時會蓋掉框線的弧。這時本體的框線留寬不畫,由最上層、不接指標的一圈畫。其他倍率沒有實底,框線照舊畫在本體上。 */
+@utility corner-line {
+  @media (max-resolution: 1.49dppx) {
+    @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
+      position: relative;
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -1px;
+        z-index: 1;
+        border: 1px solid var(--divider);
+        border-radius: inherit;
+        pointer-events: none;
+        will-change: opacity;
+      }
+      /* 寫兩次:要贏過同一個元素上的 border-* 顏色類名 */
+      && { border-color: transparent; }
+    }
+  }
+}
+
 /* 浮層裡的捲動區自己一層(2026-12-25,BL-907)
    為什麼:1.5 倍以下的螢幕,瀏覽器不給透明底的捲動區自己一層,每捲一格都要主執行緒重畫,頁面忙多久就等多久。
    浮層裡的字本來就不是次像素的,自己一層不會改到字。頁面上的捲動區相反(字會變灰階),改成墊同色的實底:

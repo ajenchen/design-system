@@ -87,7 +87,7 @@ const ScrollArea = React.forwardRef<
       // Root 自己也不加(2026-12-17):捲軸是 Root 的子代,consumer 給它的 z 值要能跟 Root 外面的鄰居比 —— 側欄直捲軸 `z-[2]`
       // 疊在右緣調寬把手 `z-[1]` 上面、重疊那段由捲軸收(elevation.spec.md「疊放順序」第 1 列;閘 sidebar-handle-scrollbar-hit-invariant.mjs H1)。
       // Root 一圈住,捲軸的 z 值出不去,那一段就變成把手收(加了 isolate 的那一版 H1 實測 x235–239 打到把手)。
-      'after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-[inherit] corner-notch:after:rounded-[var(--corner-ring,inherit)]',
+      'after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-[inherit] [--corner-ring:initial] corner-notch:after:rounded-[var(--corner-ring,inherit)]',
       'has-[>[data-radix-scroll-area-viewport]:focus-visible]:after:focus-ring-inset',
       className,
     )}
@@ -108,7 +108,8 @@ const ScrollArea = React.forwardRef<
       tabIndex={tabIndex}
       {...(named && overflows ? { role: 'region', ...names } : undefined)}
       className={cn(
-        'flex-1 min-h-0 w-full rounded-[inherit] corner-notch:rounded-none focus-visible:focus-ring-inset corner-notch:focus-visible:outline-none',
+        // @focus-suppress A — 焦點框畫在 Root 的 ::after(同形同大、疊在內容上面),這裡不再畫一份:外框不裁之後,直角的框會從圓角露出來
+        'flex-1 min-h-0 w-full rounded-[inherit] corner-notch:rounded-none outline-none',
         fillX && '[&>div]:!block [&>div]:!w-full [&>div]:!min-w-0',
         // fillY:包層改單格 grid + 至少撐滿可視高 —— grid 在只有 min-height 時仍把 auto 列撐到那個高(CSS Grid「Stretch auto Tracks」:
         // 「If the free space is indefinite, but the grid container has a definite min-width/height, use that size」,
