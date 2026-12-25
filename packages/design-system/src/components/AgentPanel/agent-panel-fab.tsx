@@ -65,6 +65,14 @@ const RING_GRADIENT = `conic-gradient(from 220deg, ${AGENT_BRAND.blue}, ${AGENT_
 /** className 裡的 `z-*` 類名(含 「md:z-50」 這類變體、`-z-1`、「!z-50」)。AgentFabDock 把它們也掛到最外層。 */
 const zClassesOf = (className?: string) => className?.split(/\s+/).filter((c) => /(?:^|:)!?-?z-[^:\s]+$/.test(c)).join(' ')
 
+/**
+ * 產品寫在按鈕 `style` 上、管「整顆看不看得到、長什麼樣」的那幾種 → `AgentFabDock` 看得見的那塊也要跟:它畫在按鈕底下、不是按鈕的子元素,
+ * 只給按鈕的話鈕藏不掉、也調不淡(`hidden` 同理)。尺寸、底色、間距不跟:那塊的框、底色自己有。
+ */
+const FACE_STYLE_KEYS = ['display', 'visibility', 'opacity', 'filter', 'transform', 'scale', 'rotate', 'translate', 'transformOrigin', 'clipPath', 'transition', 'animation'] as const satisfies readonly (keyof React.CSSProperties)[]
+const faceStyleOf = (style?: React.CSSProperties): React.CSSProperties | undefined =>
+  style && Object.fromEntries(FACE_STYLE_KEYS.filter((key) => style[key] !== undefined).map((key) => [key, style[key]]))
+
 export interface AgentFabProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'disabled'> { // 不停用:沒有停用的樣子(agent-panel-fab.spec.md「不停用」)
   /**
@@ -600,6 +608,16 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
     React.useEffect(() => {
       if (size.w > 0) setReady(true)
     }, [size.w])
+    // 產品自己的 CSS class 給殼的 z-index(不是 `z-*` 類名)→ 照算出來的值掛到外層,跟 0.1.0-beta.167 一樣調得動。
+    // 只在 className 換的時候重看;同一個 class 之後由媒體查詢換值的不會跟,那時用 `z-*`(例 `max-md:z-50`)。
+    const layerRef = React.useRef<HTMLDivElement>(null)
+    React.useLayoutEffect(() => {
+      const layer = layerRef.current
+      if (!layer || !shellRef.current) return
+      layer.style.zIndex = ''
+      const productZ = getComputedStyle(shellRef.current).zIndex
+      if (productZ !== 'auto' && productZ !== getComputedStyle(layer).zIndex) layer.style.zIndex = productZ
+    }, [className])
     const inset = readPx(shellRef.current, '--layout-space-loose', 16)
     const stage: Stage = { w: size.w, h: size.h, inset }
     const { drag, onPointerDown, onClickCapture } = useSnapDrag({ host, inset, placement, commit: setPlacement })
@@ -649,7 +667,8 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
       // `will-change: opacity`(2026-12-23):這一層蓋滿整塊,不自己一層的話瀏覽器會把旁邊接指標的東西併進來,每次開始捲都要等主執行緒
       // (focus-canonical.md「看不見的框圖層」)。下面放鈕的外框也自己一層,鈕才不會併回這一層。不用「自己 invisible、裡面 visible」:讀屏快照會整塊略過,入口鈕就不見了。
       // `z-20`:有了 will-change 就自成疊放層,裡面的 z 出不去,所以把鈕原本對外的 z 掛在這裡;產品寫在 className 的 `z-*` 也掛過來,才調得動(同 0.1.0-beta.167)。
-      <div className={cn('pointer-events-none absolute inset-0 z-20 overflow-clip will-change-[opacity]', zClassesOf(className))}>
+      // 產品自己的 CSS class 寫的 z-index 從類名看不出來,由上面 layerRef 那段照殼算出來的值補。
+      <div ref={layerRef} className={cn('pointer-events-none absolute inset-0 z-20 overflow-clip will-change-[opacity]', zClassesOf(className))}>
         {/* 磁吸區底色:矩形直接來自區域表(邏輯與視覺同一份);淡入淡出 150ms、減動作直接落定;不攔指標。 */}
         {SNAP_ZONES.map((zone, i) => {
           const r = zone.rect(stage)
@@ -695,7 +714,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
               滑鼠停在鈕旁邊開始捲要等主執行緒(elevation.spec.md「陰影自己一層」)。
               **自己一層的是不放大的外框,放大的是裡面那個**:反過來(自己一層的放在會放大的元素裡)整顆鈕滑過會糊。也不只把陰影拆出來:圓的邊貼到圖層邊,會差幾階。
               漸層環 = 自己的 2px padding,內層只負責面色。大小跟著外框(= 按鈕),圓角在兩態間過渡 150ms;放大與陰影升級跟按鈕同一組值、同一刻。 */}
-          <span aria-hidden className="pointer-events-none absolute inset-0 -z-1 will-change-[opacity]">
+          <span aria-hidden hidden={buttonProps.hidden} className="pointer-events-none absolute inset-0 -z-1 will-change-[opacity] transition-[transform] duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)] motion-reduce:transition-none" style={faceStyleOf(buttonProps.style)}>
             <span
               data-agent-fab-face=""
               className={cn(
@@ -774,7 +793,8 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
                 // 若排在 `{...buttonProps}` 之前,consumer 傳一個 `style` 就會整個蓋掉 width/height,
                 // 按鈕塌成 0×0、內層 100% of 0 也是 0 → 整顆鈕消失(2026-09-04 稽核抓到)。
                 // consumer 的其他 style 屬性照樣保留,只有尺寸由本元件擁有。
-                style={{ ...buttonProps.style, width: spec.px, height: spec.px }}
+                // 底色不給按鈕:按鈕畫在看得見的那塊上面,有底色會整塊蓋掉。
+                style={{ ...buttonProps.style, background: 'none', width: spec.px, height: spec.px }}
                 ref={buttonRef}
                 aria-label={buttonLabel}
                 aria-haspopup="menu"
