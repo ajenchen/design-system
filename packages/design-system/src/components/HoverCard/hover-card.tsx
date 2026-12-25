@@ -173,7 +173,7 @@ const HoverCardContent = React.forwardRef<
         // 錨點看不到 → 藏;只露一小條、Radix 卻藏了外殼 → 蓋回可見(lib/overlay-anchor-visibility.ts)
         ANCHOR_VISIBILITY_CLASS,
         className,
-      ), className, style)}
+      ), className, style, HOVER_CARD_SURFACE_CLASS + ' ' + HOVER_CARD_TOOLTIP_SURFACE_CLASS)}
       // 高度上限 = capHeight(可用高, maxHeight)(與 Popover / DropdownMenu / Dialog 同一條公式);consumer 的 style 最後展開,仍可蓋
       style={{ maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight), ...style }}
       {...props}

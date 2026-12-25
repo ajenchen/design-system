@@ -10,15 +10,15 @@
  * (4) Badge / OverflowIndicator 的 10px 數字:leading-none 寫在字級後面,行高不隨產品裝到哪一版 tailwind-merge 而變。
  * (5) 同一條用在全部元件:cn / cva 裡字級(text-body 等)那一串前面已寫過 leading-* 的,字級自己那一串要把 leading-* 寫在後面(2026-12-22,Steps 步驟名稱)。
  * (6) 自己會捲的元素的底(tokens/color/semantic.css `@utility bg-scroller-*`,BL-896):展開 = 透明底色 + 同一個顏色的底圖;
- *     Textarea 三種底(編輯 / 唯讀 / 停用)後面接產品自己的 `bg-*` 時整個被取代,不留一層底圖蓋在產品的底色上;用 `style` 只換底色時收掉底圖;
- *     寫帶條件的 `bg-*`(`hover:bg-…`)或帶 `!` 的時改用一般底色,底圖一張都不留。
+ *     Textarea 三種底(編輯 / 唯讀 / 停用)後面接產品自己的 `bg-*` 時整個被取代,不留一層底圖蓋在產品的底色上;用 `style` 動到底、
+ *     寫帶條件的 `bg-*`(`hover:bg-…`)、帶 `!` 的或 `bg-none` 時改用一般底色,底圖一張都不留。
  *
  * 對照組:
  *   (a) 沒有擴充的 tailwind-merge(套件預設)跑 (3) 的第一格必紅(兩個都留)—— 證明是登記讓它過,不是預設行為剛好對;
  *   (b) 把 base.css 的 line-bleed 改成少除 2 的式子再展開,(1) 必紅 —— 證明 (1) 真的在比式子,不是比空字串;
  *   (c) leading-none 寫在字級前面或拆成另一串,(4) 必紅;
  *   (d) leading-compact 與字級拆成前後兩串,(5) 必紅;
- *   (e) 底直接寫成 `bg-transparent bg-[image:…]` 兩個 class,(6) 必紅(底圖留著,產品的底色被蓋住);(f) `style` 換底色時不收底圖,(6) 必紅;(g) 有 `hover:bg-*` 仍畫底圖,(6) 必紅。
+ *   (e) 底直接寫成 `bg-transparent bg-[image:…]` 兩個 class,(6) 必紅(底圖留著,產品的底色被蓋住);(f) `style` 換底色時仍畫底圖,(6) 必紅;(g) 有 `hover:bg-*` 仍畫底圖,(6) 必紅。
  * 純運算(esbuild + Tailwind 編譯器),不開瀏覽器。
  *
  * @gate-contract
@@ -230,29 +230,31 @@ const runBundle = async (file, code, load) => {
   writeFileSync(join(ROOT, 'scripts/.gate-bundles', file), code)
   await load()
 }
-// 使用端用 style 只換底色:底圖要收掉,不然蓋在它上面(class 由上一格的 tailwind-merge 取代);沒換底色的不多寫 style
+// 使用端用 style 動到底(底色、底圖、大小):改用一般底色,style 照原樣;沒動到底的照舊畫底圖
 const styleOf = async (mutate) => {
   const code = await bundleDsHarness({ root: ROOT, harnessName: 'textarea-own-fill-harness.tsx', mutate, harness: `
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
-globalThis.__textareaStyles = [undefined, { backgroundColor: 'pink' }, { backgroundColor: 'pink', backgroundImage: 'url(dots.svg)' }, { background: 'pink' }, { color: 'red' }]
-  .map((style) => renderToStaticMarkup(<Textarea style={style} />).match(/ style="([^"]*)"/)?.[1] ?? '')` })
+globalThis.__textareaStyles = [undefined, { backgroundColor: 'pink' }, { backgroundImage: 'url(dots.svg)' }, { background: 'pink' }, { backgroundSize: '50% 50%' }, { color: 'red' }].map((style) => {
+  const html = renderToStaticMarkup(<Textarea aria-label="備註" style={style} />)
+  return html.match(/bg-[a-z-]*surface/)?.[0] + ' ' + (html.match(/ style="([^"]*)"/)?.[1] ?? '')
+})` })
   mutate?.assertApplied()
   await (mutate
     ? runBundle('textarea-own-fill-mutant.mjs', code, () => import('../.gate-bundles/textarea-own-fill-mutant.mjs'))
     : runBundle('textarea-own-fill.mjs', code, () => import('../.gate-bundles/textarea-own-fill.mjs')))
   return globalThis.__textareaStyles
 }
-const OWN_FILLS = ['', 'background-color:pink;background-image:none', 'background-color:pink;background-image:url(dots.svg)', 'background:pink', 'color:red']
+const OWN_FILLS = ['bg-scroller-surface ', 'bg-surface background-color:pink', 'bg-surface background-image:url(dots.svg)', 'bg-surface background:pink', 'bg-surface background-size:50% 50%', 'bg-scroller-surface color:red']
 const ownFills = await styleOf()
-check('(6) Textarea 用 style 只換底色 → 底圖收掉;自己另給底圖、寫 background 簡寫、沒換底色的照原樣', () => assert.deepEqual(ownFills, OWN_FILLS))
+check('(6) Textarea 用 style 動到底(底色、底圖、簡寫、大小)→ 改用一般底色,style 照原樣;沒動到底的照舊畫底圖', () => assert.deepEqual(ownFills, OWN_FILLS))
 
 // 使用端寫帶條件的 bg-*(hover: / data-[…]:)或帶 ! 的:底圖一直在就永遠蓋住那一刻的底色 → 三種狀態都改用同一個顏色的一般底色;沒寫條件的照舊畫底圖
 const fillsOf = async (mutate) => {
   const code = await bundleDsHarness({ root: ROOT, harnessName: 'textarea-conditional-fill-harness.tsx', mutate, harness: `
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
-const CLASSES = [undefined, 'w-60', 'hover:bg-muted', 'data-[invalid=true]:!bg-muted', '!bg-muted', 'bg-muted!', 'bg-[color:var(--muted)]']
+const CLASSES = [undefined, 'w-60', 'hover:bg-muted', 'data-[invalid=true]:!bg-muted', '!bg-muted', 'bg-muted!', 'bg-none', 'bg-[color:var(--muted)]']
 globalThis.__textareaFills = CLASSES.flatMap((className) => ['edit', 'readonly', 'disabled'].map((mode) =>
   (renderToStaticMarkup(<Textarea aria-label="備註" defaultValue="已出貨" mode={mode as any} className={className} />).match(/class="([^"]*\\bbg-[^"]*)"/)?.[1] ?? '').split(' ').filter((c) => c.includes('bg-')).join(' ')))` })
   mutate?.assertApplied()
@@ -262,15 +264,15 @@ globalThis.__textareaFills = CLASSES.flatMap((className) => ['edit', 'readonly',
   return globalThis.__textareaFills
 }
 const each = (rest, prefix) => ['surface', 'readonly', 'disabled'].map((name) => [`${prefix}${name}`, rest].filter(Boolean).join(' '))
-const CONDITIONAL_FILLS = [...each('', 'bg-scroller-'), ...each('', 'bg-scroller-'), ...each('hover:bg-muted', 'bg-'), ...each('data-[invalid=true]:!bg-muted', 'bg-'), ...each('!bg-muted', 'bg-'), ...each('bg-muted!', 'bg-'), ...Array(3).fill('bg-[color:var(--muted)]')]
+const CONDITIONAL_FILLS = [...each('', 'bg-scroller-'), ...each('', 'bg-scroller-'), ...each('hover:bg-muted', 'bg-'), ...each('data-[invalid=true]:!bg-muted', 'bg-'), ...each('!bg-muted', 'bg-'), ...each('bg-muted!', 'bg-'), ...each('bg-none', 'bg-'), ...Array(3).fill('bg-[color:var(--muted)]')]
 const fills = await fillsOf()
-check('(6) Textarea 寫 hover:bg-* / data-[…]:bg-* / 帶 ! 的 bg-* → 改用一般底色,那一刻換得了;沒寫條件的照舊畫底圖', () => assert.deepEqual(fills, CONDITIONAL_FILLS))
+check('(6) Textarea 寫 hover:bg-* / data-[…]:bg-* / 帶 ! 的 bg-* / bg-none → 改用一般底色,那一刻換得了;沒動到底的照舊畫底圖', () => assert.deepEqual(fills, CONDITIONAL_FILLS))
 
 // ── 對照組 ──
-const stillImage = await fillsOf(mutantFor(ROOT, 'components/Textarea/textarea.tsx', (src) => replaceOnce(src, /const plainFill = .*\n/, 'const plainFill = (classes: string) => classes\n')))
+const stillImage = await fillsOf(mutantFor(ROOT, 'components/Textarea/textarea.tsx', (src) => replaceOnce(src, /bg-\|\\\[background\//, 'no-such-class/')))
 check('對照組 (g):寫了 hover:bg-* 仍畫底圖 → (6) 必紅(滑過看不到產品的底色)', () => assert.notDeepEqual(stillImage, CONDITIONAL_FILLS))
-const keptImage = await styleOf(mutantFor(ROOT, 'components/Textarea/textarea.tsx', (src) => replaceOnce(src, /backgroundColor && background === undefined \?/, 'false ?')))
-check('對照組 (f):style 換底色時不收底圖 → (6) 必紅(產品的底色被蓋住)', () => assert.notDeepEqual(keptImage, OWN_FILLS))
+const keptImage = await styleOf(mutantFor(ROOT, 'components/Textarea/textarea.tsx', (src) => replaceOnce(src, /key\.startsWith\('background'\)/, 'false')))
+check('對照組 (f):style 換底色時仍畫底圖 → (6) 必紅(產品的底色被蓋住)', () => assert.notDeepEqual(keptImage, OWN_FILLS))
 check('對照組 (e):底寫成 bg-transparent + bg-[image:…] 兩個 class → (6) 必紅(底圖留著)', () => {
   assert.deepEqual(backgroundsLeft('bg-transparent bg-[image:linear-gradient(var(--surface),var(--surface))]'), ['bg-[image:linear-gradient(var(--surface),var(--surface))]', 'bg-muted'])
 })
