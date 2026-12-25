@@ -21,9 +21,6 @@ import { cn } from '@/lib/utils'
  * - react-resizable-panels PanelResizeHandle(role=separator + 鍵盤 step)
  * - APG Window Splitter:Left/Right Arrow 移動垂直 splitter、Home/End 到極限(來源:https://github.com/microsoft/vscode/blob/d1a91b3af8869c37d4757aa959f0859b59c33265/src/vs/workbench/contrib/sash/browser/sash.contribution.ts#L36-L41 https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/windowsplitter/windowsplitter-pattern.html#L54-L67 https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/windowsplitter/windowsplitter-pattern.html#L92-L95)
  *
- * 面板邊緣的把手(選單、右側面板、AI agent)由使用端給 `will-change-[opacity]`(BL-907):把手接指標,跟旁邊看不見的滿版框併成同一層時,
- * 面板裡的捲動區每次開始捲都要等主執行緒(focus-canonical.md「看不見的框圖層」)。欄寬把手一張表有幾十個,不逐一給,由表格外框自己一層擋。
- *
  * 方向語意:`position` 決定把手貼哪一緣,拖拉 delta 與方向鍵正負隨之——「箭頭往哪、邊緣就往哪」:
  * `end`(右緣/下緣)→ 往右/下 = 變大;`start`(左緣/上緣)→ 往左/上 = 變大。
  */

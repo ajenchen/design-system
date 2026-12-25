@@ -55,7 +55,6 @@ benchmark:
 - **方向語意「箭頭往哪、邊緣就往哪」**:`end` 把手往右/下拖或按 →/↓ = 變大;`start` 把手往左/上拖或按 ←/↑ = 變大(AgentPanel 左緣把手:← 變寬)。
 - **元件擁有的**:`role / tabIndex / aria-value* / onKeyDown`,consumer 不可覆寫。
 - **pointer**:`onPointerDownCapture` + `preventDefault` + pointer capture;`touch-action: none`。
-- **面板邊緣的把手自己一層**(BL-907;2026-12-25):選單、右側面板、AI agent 的把手由使用端給 `className="will-change-[opacity]"`,面板裡的捲動區開始捲才不用等主執行緒(`../../components/DataTable/data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」)。欄寬把手不給:一張表幾十個。
 - **`isolatePointerDown`**(這時才做 `stopPropagation`):祖先另有 pointerdown 手勢、會把這一下搶走的 consumer 才打開 —— DataTable 欄寬(表頭格掛 dnd-kit 欄位拖曳,不擋的話拉欄寬變成拖欄位)。預設不擋:擋下的 pointerdown 到不了 document,住在 Radix 浮層裡的把手(AppShell 的 Menu 浮層)按過之後,DismissableLayer 判斷「按在層裡」的旗標不會歸零,下一次點浮層外被當成點在裡面、浮層收不起來。閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` S14(拖過 / 只按過浮層把手後點外面必收)。
 
 **direction**:

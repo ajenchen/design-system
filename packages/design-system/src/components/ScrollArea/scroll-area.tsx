@@ -163,9 +163,7 @@ const ScrollBar = React.forwardRef<
       // 2026-12-12 前掛著的 transition-colors 沒有作用(稽核 L-31)。滑塊 hover 加深即時
       // z 1:捲軸疊在 z 1 以內的捲動內容(黏頂列)上面;不給更大,否則捲軸會穿出外層頁面 z 2 以上的黏頂列;
       // 外層那一列剛好 z 1 時同值、捲軸在上,仍會穿出(scroll-area.spec.md「A11y 預設」)
-      // 自己一層(BL-907):捲軸接指標,跟旁邊看不見的滿版框併成同一層時,瀏覽器判不出要捲誰,每次開始捲都要等主執行緒。
-      // 用 opacity 不用 transform:分數倍率時線才不會落到別的裝置像素(focus-canonical.md「看不見的框圖層」)
-      'z-[1] flex touch-none select-none will-change-[opacity]',
+      'z-[1] flex touch-none select-none',
       orientation === 'vertical' && 'h-full w-2.5 border-l border-l-transparent p-[1px]',
       orientation === 'horizontal' && 'h-2.5 flex-col border-t border-t-transparent p-[1px]',
       className,

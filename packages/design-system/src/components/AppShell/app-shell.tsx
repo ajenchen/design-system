@@ -777,7 +777,7 @@ const AppShellAside = React.forwardRef<HTMLElement, AppShellAsideProps>(
         <AsideFocusReturn asideId={asideId} openerRef={registry?.asideOpenerRef} />
         {/* 分隔線只有一個 owner:左緣把手的 1px line(DataTable 欄間 / AgentPanel 同款);2026-10-14 前是 `border-l border-divider` */}
         <ResizeHandle
-          direction="horizontal" className="will-change-[opacity]" // 自己一層,旁邊的捲動區開始捲才不用等主執行緒(resize-handle.tsx 檔頭)
+          direction="horizontal"
           position="start"
           value={panel.width}
           min={panel.range.min}

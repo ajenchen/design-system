@@ -91,7 +91,6 @@ ScrollArea 用 Radix 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、
 | Scrollbar 寬度 | 固定 10px(`w-2.5` / `h-2.5`;ScrollArea 自繪的 Radix 拇指) | 跨 size、跨密度都不變——scrollbar 是「捲動機制」不是「內容尺寸」,不對齊內容字級。**不含 DataTable**(原生捲軸,見下段) |
 | Thumb 邊緣 inset | 1px(實作細節見 `.tsx`) | thumb 與容器邊緣保留 1px 視覺 inset,不貼死邊界 |
 | Track | 透明(無 bg) | overlay 浮層,不搶視覺 |
-| 圖層 | 捲軸自己一層(`will-change: opacity`) | 捲軸接指標,跟旁邊看不見的滿版框併成一層時,每次開始捲都要等主執行緒(`../DataTable/data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」);捲動區自己不宣告、也不墊底色:會改到字的邊緣與自動捲軸的深淺 |
 | Thumb bg | `--scrollbar-thumb` → hover `--scrollbar-thumb-hover`(semantic alias,resolves to `--border` / `--border-hover` = neutral-5/-6) | 靜態時低存在感,hover 加深反饋可抓握。獨立成別名,滑塊外觀日後改動才不會誤動 Field/Input/Checkbox border(DataTable 是原生捲軸,2026-12-23 起不吃這組) |
 | Thumb radius | `rounded-full` | 圓形 thumb 在垂直／水平方向都保持同一端點幾何 |
 | 過渡 | 無(滑塊 hover 加深即時) | hover 回饋不做過渡(`../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」) |
