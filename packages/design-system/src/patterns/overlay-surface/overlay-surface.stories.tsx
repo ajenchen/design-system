@@ -83,18 +83,22 @@ export const ThreePartStructure: Story = {
   ),
 }
 
-// 條款內文:讀者看的 Dialog 與測試專用的骨架共用一份
+// 條款內文:讀者看的 Dialog 與測試專用的骨架共用一份。長度照真的條款更新寫,一般視窗高度放不下才看得到內文捲動
 const TERMS_UPDATES = [
-  '1. 資料保存期限由 30 天調整為 90 天，到期後自動匿名化。',
-  '2. 新增歐盟區域資料中心選項，既有工作區可在設定頁遷移。',
-  '3. API 免費額度調整為每月 10,000 次呼叫，超額部分依用量計費。',
-  '4. 子處理商清單新增兩家 CDN 供應商，完整清單見信任中心。',
-  '5. 帳單爭議申訴窗口由 14 天延長為 30 天。',
-  '6. 本次更新於 2026 年 8 月 1 日生效，繼續使用即視為同意。',
+  { title: '1. 資料保存期限', body: '工作區內容的保存期限由 30 天調整為 90 天。刪除的專案、留言與附件在這段期間內可以由管理員復原，到期後我們會將資料匿名化，之後就無法還原。' },
+  { title: '2. 資料存放區域', body: '新增亞太區域的資料中心。新建立的工作區可以在建立時選擇區域；既有工作區由管理員到「設定 › 資料區域」提出遷移，遷移期間可以照常使用，完成後會寄信通知。' },
+  { title: '3. API 使用額度', body: '免費方案的 API 呼叫額度調整為每月 10,000 次，超過的部分依實際用量計費。用量達到 80% 與 100% 時，我們會通知工作區的帳務聯絡人。' },
+  { title: '4. 協助處理資料的廠商', body: '清單新增兩家內容傳遞服務廠商，負責加快圖片與附件的載入速度。它們只會處理檔案內容，不會取得成員的帳號資料。完整清單請見信任中心。' },
+  { title: '5. 帳單爭議', body: '對帳單有疑問時，可以提出申訴的期限由收到帳單後 14 天延長為 30 天。申訴期間該筆費用暫緩收取，工作區的功能不受影響。' },
+  { title: '6. 帳號安全', body: '管理員可以要求所有成員開啟兩步驟驗證。未在期限內完成設定的成員，下次登入時需要先完成設定才能繼續使用。' },
+  { title: '7. AI 功能', body: '工作區內容不會用來訓練模型。使用 AI 摘要與改寫時，內容只用來產生當次的結果，管理員可以在設定頁關閉整個工作區的 AI 功能。' },
+  { title: '8. 服務中斷的補償', body: '付費方案每月可用率低於 99.9% 時，可以在次月底前申請費用折抵。預先公告的維護時間不列入計算。' },
+  { title: '9. 終止服務', body: '取消訂閱後，工作區會保留到當期結束。結束前可以匯出全部內容；結束後 90 天內重新訂閱，仍可以恢復原本的資料。' },
+  { title: '10. 生效日期', body: '這次更新於 2027 年 2 月 1 日生效。生效後繼續使用服務，表示你同意更新後的條款；不同意的話，可以在生效前取消訂閱並匯出資料。' },
 ]
 
 // 內文捲動:標題列與操作列固定、內文自己捲。讀者看的用真的 Dialog,按了才開(story-rules「預設開啟的模態浮層 story」);
-// maxHeight 壓低上限,讓條款在一般視窗高度也放不下。
+// 條款是固定文案 → height="hug"(dialog.spec.md「高度軸」),長到視窗上限才由內文捲,不另外壓低高度。
 function BodyScrollDialog() {
   return (
     <>
@@ -104,13 +108,18 @@ function BodyScrollDialog() {
           <DialogTrigger asChild>
             <Button variant="tertiary">查看服務條款更新</Button>
           </DialogTrigger>
-          <DialogContent height="hug" maxHeight={280}>
+          <DialogContent height="hug">
             <DialogHeader>
               <DialogTitle>服務條款更新</DialogTitle>
             </DialogHeader>
             <DialogBody>
-              <div className="flex flex-col gap-[var(--layout-space-tight)] text-body text-foreground">
-                {TERMS_UPDATES.map((term) => <p key={term}>{term}</p>)}
+              <div className="flex flex-col gap-[var(--layout-space-loose)] text-body text-foreground">
+                {TERMS_UPDATES.map(({ title, body }) => (
+                  <section key={title}>
+                    <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">{title}</h3>
+                    <p>{body}</p>
+                  </section>
+                ))}
               </div>
             </DialogBody>
             <DialogFooter>
@@ -142,9 +151,13 @@ function BodyScrollFixture() {
         role="region"
         aria-label="服務條款更新內容"
       >
-        {/* @layout-space-magic-ok: 條款逐條之間 12px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
-        <div className="flex flex-col gap-3 text-body text-foreground">
-          {TERMS_UPDATES.map((term) => <p key={term}>{term}</p>)}
+        <div className="flex flex-col gap-[var(--layout-space-loose)] text-body text-foreground">
+          {TERMS_UPDATES.map(({ title, body }) => (
+            <section key={title}>
+              <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">{title}</h3>
+              <p>{body}</p>
+            </section>
+          ))}
         </div>
       </SurfaceBody>
       <SurfaceFooter {...INERT_SPREAD}>
