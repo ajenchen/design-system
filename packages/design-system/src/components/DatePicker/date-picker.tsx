@@ -848,7 +848,11 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
 
     const commitDraft = (next: string | null) => {
       if (needConfirm) setDraft(next)
-      else onChange?.(next ?? '')
+      else {
+        // 產品沒收下打的日期,又點回目前那一天:值沒變、上方的同步不會跑,框裡自己換回來(2026-12-25)
+        if (next === value) writeInput(displayLive)
+        onChange?.(next ?? '')
+      }
     }
     const handleConfirm = () => { onChange?.(draft ?? ''); setOpen(false) }
     const handleNow = () => {

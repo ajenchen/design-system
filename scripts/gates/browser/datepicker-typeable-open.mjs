@@ -155,7 +155,7 @@ const H_ROWS={
   'H-commit-late':{title:'產品晚換值、不收、或在 onChange 裡移走焦點:一次輸入只送一次,離開欄位不把元件自己寫的字當成使用者打的',run:async(h)=>{
     const bad=[]; const A='2026-03-01', B='2026-07-05', gb={locale:'en-GB'}, long={formatOptions:{year:'numeric',month:'long',day:'numeric'}}
     const type=async(text)=>{ await h.d.focus('#field input'); await h.d.press('ControlOrMeta+a'); await h.d.press('Delete'); if(text) await h.d.type(text) }
-    const act={Enter:()=>h.d.press('Enter'),Tab:()=>h.d.press('Tab'),Escape:()=>h.d.press('Escape'),back:()=>h.d.focus('#field input'),clear:()=>h.d.click('#field [data-field-clear]'),
+    const act={Enter:()=>h.d.press('Enter'),Tab:()=>h.d.press('Tab'),Escape:()=>h.d.press('Escape'),back:()=>h.d.focus('#field input'),clear:()=>h.d.click('#field [data-field-clear]'),pickCurrent:async()=>{ await h.d.click('#field input'); await h.d.click('[data-radix-popper-content-wrapper] [data-day] button[aria-selected="true"],[data-radix-popper-content-wrapper] [data-day][aria-selected="true"] button') },
       accept:async()=>{ await h.page.evaluate(()=>window.__accept()); await h.d.settle() },outside:async()=>{ await h.page.evaluate(()=>window.__setValue('2026-09-10')); await h.d.settle() }}
     // [情境, 怎麼收, 原本的值, props, 步驟(= 開頭是打字,其餘見 act), 送出的值, 最後框裡的字]
     for(const [name,take,value,props,steps,calls,text] of [
@@ -171,6 +171,7 @@ const H_ROWS={
       ['晚換值,原本是空的、打完又刪光','late',null,gb,['='+B,'Enter','=','Tab','accept'],[B,''],''],
       ['晚換值,原本有值、打完又刪光','late',A,gb,['='+B,'Enter','=','Tab','accept'],[B,''],''],
       ['晚換值,原本是空的、打完按 ×','late',null,{...gb,clearable:true},['='+B,'Enter','clear','accept'],[B,''],''],
+      ['不收,在日曆點回目前那一天','reject',A,gb,['='+B,'Enter','pickCurrent'],[B,A],'01/03/2026'],
       ['當下換值,onChange 移走焦點','next',A,gb,['='+B,'Enter'],[B],'05/07/2026'],
     ]){
       await h.show({kind:'date',value,take,props:{typeable:true,...props}})
@@ -301,6 +302,7 @@ const H_MUTANTS=[
   {title:'拿目前值的寫法比,不是拿元件自己寫的字(產品晚換值時多送一次讀錯的日期)',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-shown'],apply:(s)=>replaceOnce(s,/if \(raw === typedText\.current\.written\)/,'if (raw === displayLive)')},
   {title:'先送值、再寫框(onChange 裡移走焦點就送兩次)',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-shown'],apply:(s)=>replaceOnce(replaceOnce(s,/      writeInput\(formatDateOrDateTime\(iso, .*\n/,''),/        setDraft\(iso\)\n      \}\n/,(m)=>`${m}      writeInput(formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format }))\n`)},
   {title:'× 只看產品目前的值(產品晚換值時,剛清掉的日期又回來)',file:H_DP,red:['H-commit-late'],run:['H-clear-focus','H-unchanged'],apply:(s)=>replaceOnce(s,/if \(value \|\| unsettledRef\.current\)/,'if (value)')},
+  {title:'點回目前那一天,框裡還留著產品沒收下的日期(修前)',file:H_DP,red:['H-commit-late'],run:['H-clear-focus','H-unchanged'],apply:(s)=>replaceOnce(s,/if \(next === value\) writeInput\(displayLive\)/,'')},
   {title:'打回目前值的寫法也拿去解析',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-ok'],apply:(s)=>replaceOnce(s,/const \{ iso, valid \} = raw === displayLive\n/,'const { iso, valid } = false\n')},
   {title:'提交後不把框裡換成顯示寫法(值沒變時字停在打的樣子)',file:H_DP,red:['H-typed-shown'],run:['H-typed-ok','H-unchanged'],apply:(s)=>replaceOnce(s,/writeInput\(formatDateOrDateTime\(iso, showTime, showSeconds, \{ formatOptions, locale, format \}\)\)\n/,'typedText.current.written = raw; setInputInvalid(false)\n')},
   {title:'框清空就立刻收 ×(焦點正要去 × 時掉到頁面)',file:H_DP,red:['H-clear-focus'],run:['H-typed-shown'],apply:(s)=>replaceOnce(s,/ \|\| clearHeld\)/,')')},
