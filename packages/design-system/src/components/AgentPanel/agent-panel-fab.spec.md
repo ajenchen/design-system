@@ -10,6 +10,7 @@
 - **動畫**:待機 = 靜止(標誌 still 態,全家族同一條,user 原話見 `./agent-panel-logo.spec.md`);懸停 = 陰影升一級 + 微放大;點擊 = 開面板。
   有新訊 = 招喚態:標誌蓄勢,漣漪由邊框光圈代位 —— 0–35% 貼邊聚亮至 .35(swell)→ 35% 呼氣起點自邊框射出 r 21→27(settle)→ 90% 散盡 → 靜止空拍;寬 2.5;與標誌同 dur / keyTimes / 曲線、同一 commit 掛載故同相;光圈漸層 = 環同兩極同方位。
 - **減動作**:光圈屬位移 loop → 全停(標誌內部自回靜止)。
+- **沒有停用**:不要傳 `disabled`(`AgentFabDock` 的型別已經擋掉;`AgentFab` 收得到,是原生按鈕屬性帶進來的)。鈕沒有停用的樣子,傳了只會看起來一樣、按了沒反應。代理現在不能用 → 入口鈕照常打開面板,原因寫在面板裡;這個頁面沒有代理 → 不畫入口鈕【AI 推導,依 `agent-panel-fab.tsx` `FabOwnedButtonProps` 的既有判斷】。
 - **標誌狀態跟著面板裡的代理走**(prop `logoState`,與 `AgentPanelHeader.logoState` 同名,產品端同一個變數餵兩邊):入口鈕 = 那個對話**收起來的樣子**。代理在回覆時即使面板關著,標誌照樣轉(`think`);有新訊 = 招喚(`attract`,標誌蓄勢 + 邊框光圈);閒置 = 靜止(`still`)。兩種形態(40 圓 / 28 貼邊)都跟,尺寸變、狀態不變。
   光圈只給招喚態:思考態的訊號是標誌自己在轉,再加光圈會變成兩個 loop 互相打架。(2026-09-03 落地,依據是 user 在 artifact 的留言,原話未留存;對照 [Android Bubbles 收合後仍以圖示承載該對話的動態](https://developer.android.com/develop/ui/views/notifications/bubbles))
 - **放置與互斥**(user 2026-09-02 拍板,原話(逐字)「agent panel 跟 fab 不會同時出現」「第十題，位置的定義我覺得可以」):FAB 為 opt-in 浮動入口,固定於舞台右下、內距 `--layout-space-loose`(16/24;Material FAB 最小邊距同值);**面板開 → FAB 隱藏、面板關 → FAB 回來**,開面板的入口與關面板的 × 不並存。
