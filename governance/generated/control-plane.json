@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:004a5c1f2205387dcd798ac8eefc9a1ec6bc9e96ed1a431c69c1af6c57ecafc8",
+      "hash": "sha256:b7114d12e97ee751b4c55990b2d60535a10be0c2549579c9ee657825991d84d1",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 152,
-      "hash": "sha256:ac065ed075f32ce43b8b9072dfc0cc8b6d0b3405113bc34f5ef60230d3ea3ec1",
+      "hash": "sha256:d89e1f2c8bacf266a770935c6ba175eccc2fb7ac1b814b858810b83a130dd4a4",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3324,10 +3324,10 @@
           "targetDigest": "sha256:32715a360fc1ec0ef7085fb9f3217341d405ee835887e3d517fe98ce1ac879f8"
         },
         {
-          "expectedTargetDigest": "sha256:2a7ede2141cd9fb2be4bfda78232973cbd1616f211b2d4df0697ad5e813aabd4",
+          "expectedTargetDigest": "sha256:0f5c138d3bcd8c6be7a79382ff36d3c8ce35fda48489f2ed2d29a009813eafee",
           "name": "ui-flow",
-          "sourceDigest": "sha256:08a7bf62fd9bf80c9e3b7267cab95e27de4acf533b57b56b461891a26a444330",
-          "targetDigest": "sha256:2a7ede2141cd9fb2be4bfda78232973cbd1616f211b2d4df0697ad5e813aabd4"
+          "sourceDigest": "sha256:1356c897c0be067befb74f05d129ea0dbedfcd0322c896be05206b1b08c63028",
+          "targetDigest": "sha256:0f5c138d3bcd8c6be7a79382ff36d3c8ce35fda48489f2ed2d29a009813eafee"
         },
         {
           "expectedTargetDigest": "sha256:afd0c1474b10a2b0bf8b641d127eeda96fbe92a382f70712584597b25ea84fe8",
@@ -3547,10 +3547,10 @@
           "targetDigest": "sha256:6d4619668bdc1f8102ae2dc9831ebd12a865dd0b6157b6046488c70340bf467d"
         },
         {
-          "expectedTargetDigest": "sha256:2faa2e9cca8959e3769147fb21fde8fa5f24b843aee71e2089252983917660f7",
+          "expectedTargetDigest": "sha256:25798f6045ad3f80d4c5d81d6d8e0df839c19369f41e3666ad65119c58ff85b3",
           "name": "ui-flow",
-          "sourceDigest": "sha256:08a7bf62fd9bf80c9e3b7267cab95e27de4acf533b57b56b461891a26a444330",
-          "targetDigest": "sha256:2faa2e9cca8959e3769147fb21fde8fa5f24b843aee71e2089252983917660f7"
+          "sourceDigest": "sha256:1356c897c0be067befb74f05d129ea0dbedfcd0322c896be05206b1b08c63028",
+          "targetDigest": "sha256:25798f6045ad3f80d4c5d81d6d8e0df839c19369f41e3666ad65119c58ff85b3"
         },
         {
           "expectedTargetDigest": "sha256:87ad995213fef2f91d59ce09c2f729a2685457be1237480127f11331f77d8c1f",

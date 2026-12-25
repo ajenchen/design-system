@@ -53,7 +53,7 @@ async function timedEntry<T>(signal: AbortSignal, run: (active: AbortSignal) => 
   }
 }
 
-/** One CSF story per feature. The app owns the states and the operations that reach them. */
+/** States are nodes on one canvas, not stories of their own. The app owns the states and the operations that reach them. */
 export function createUiFlow(options: UiFlowOptions): StoryObj<{ node: string }> {
   const { graph, prototype, loadPrototype, steps, status, checkpoint } = options
   const roots = checkpoint && checkpointRoots(graph, checkpoint.roots)
