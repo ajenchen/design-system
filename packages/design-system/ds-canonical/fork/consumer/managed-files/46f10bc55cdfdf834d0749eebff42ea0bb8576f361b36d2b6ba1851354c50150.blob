@@ -37,6 +37,7 @@ import {
   redactNpmRegistryCredential,
   resolveNpmRegistryCredential,
 } from './npm-registry-mirror.mjs'
+import { compareVersionParts, parseVersion } from './provider-lifecycle.mjs'
 
 export const GOVERNANCE_DEPENDENCY_REGISTRY = 'https://registry.npmjs.org/'
 export const GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION = '22.13.0'
@@ -158,7 +159,7 @@ function invariant(condition, message, prefix = 'GOV-DEPENDENCY-BOOTSTRAP-001') 
   if (!condition) throw new Error(`${prefix}:${message}`)
 }
 
-function stableVersionAtLeast(value, minimum) {
+export function stableVersionAtLeast(value, minimum) {
   const parse = (version) => typeof version === 'string'
     ? version.match(/^(\d+)\.(\d+)\.(\d+)(?:\+[0-9A-Za-z.-]+)?$/)?.slice(1, 4).map(Number)
     : null
@@ -820,48 +821,15 @@ function describeFindingShape(finding) {
 // npm 那筆的 range 是 registry 依 npm 的版本清單算的,上游一發版就變:不釘字串,只驗治理版仍被列為受影響(M37)。
 // 只接受 npm 產生 metavuln range 時會用到的子句形狀(`<=X` `<X` `>=X` `>X` `=X` `X` `A - B` `*`,子句間以 `||`
 // 相接,子句內以空白相接),其他形狀一律 fail closed —— 這不是通用 semver,是這一筆稽核用得到的最小子集。
-const GOVERNED_VERSION_PATTERN = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/
 const GOVERNED_COMPARATOR_PATTERN = /^(<=|>=|<|>|=)?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/
 
-export function parseGovernedVersion(text) {
-  const match = GOVERNED_VERSION_PATTERN.exec(String(text).trim())
-  invariant(match, `unsupported version in npm audit range:${String(text).slice(0, 40)}`)
-  return {
-    core: [Number(match[1]), Number(match[2]), Number(match[3])],
-    prerelease: match[4] === undefined ? null : match[4].split('.'),
-  }
+function parseGovernedVersion(text) {
+  const version = parseVersion(String(text).trim())
+  invariant(version && !version.build, `unsupported version in npm audit range:${String(text).slice(0, 40)}`)
+  return version
 }
 
-function comparePrereleaseIdentifiers(left, right) {
-  const length = Math.max(left.length, right.length)
-  for (let index = 0; index < length; index += 1) {
-    if (left[index] === undefined) return -1
-    if (right[index] === undefined) return 1
-    const leftNumeric = /^\d+$/.test(left[index])
-    const rightNumeric = /^\d+$/.test(right[index])
-    if (leftNumeric && rightNumeric) {
-      const delta = Number(left[index]) - Number(right[index])
-      if (delta !== 0) return delta < 0 ? -1 : 1
-    } else if (leftNumeric !== rightNumeric) {
-      return leftNumeric ? -1 : 1
-    } else if (left[index] !== right[index]) {
-      return left[index] < right[index] ? -1 : 1
-    }
-  }
-  return 0
-}
-
-export function compareGovernedVersions(leftText, rightText) {
-  const left = parseGovernedVersion(leftText)
-  const right = parseGovernedVersion(rightText)
-  for (let index = 0; index < 3; index += 1) {
-    if (left.core[index] !== right.core[index]) return left.core[index] < right.core[index] ? -1 : 1
-  }
-  if (left.prerelease === null && right.prerelease === null) return 0
-  if (left.prerelease === null) return 1
-  if (right.prerelease === null) return -1
-  return comparePrereleaseIdentifiers(left.prerelease, right.prerelease)
-}
+export const compareGovernedVersions = (left, right) => compareVersionParts(parseGovernedVersion(left), parseGovernedVersion(right))
 
 function comparatorCovers(comparator, version) {
   const match = GOVERNED_COMPARATOR_PATTERN.exec(comparator)

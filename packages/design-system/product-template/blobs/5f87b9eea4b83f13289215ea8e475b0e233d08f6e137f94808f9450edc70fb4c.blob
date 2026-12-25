@@ -1,4 +1,4 @@
-import { compareUtf8Bytes } from './provider-lifecycle.mjs'
+import { compareUtf8Bytes, compareVersionParts, parseVersion } from './provider-lifecycle.mjs'
 
 const invariant = (condition, message) => {
   if (!condition) throw new Error(message)
@@ -116,35 +116,14 @@ export function nextConsumerVersion(installed, releaseTagsDesc, currentVersion, 
   return ascending[index + 1] || currentVersion
 }
 
-const RELEASE_VERSION = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/
-// SemVer 2.0.0 §11 的先後(https://semver.org/#spec-item-11):主次修補數字比大小;有 prerelease 的排在同號正式版之前;
-// prerelease 逐段比,純數字段以數值比、數字段排在文字段之前、段數少的在前。不認得的字串排到最後。
+/** 發布版號的先後(-1 / 0 / 1;規則只有 provider-lifecycle.mjs compareVersionParts 那一份)。收 `v` 開頭;不是版號、或帶 `+build` 的排到最後。 */
 export function compareReleaseVersions(left, right) {
-  const a = RELEASE_VERSION.exec(String(left))
-  const b = RELEASE_VERSION.exec(String(right))
+  const [a, b] = [left, right].map((value) => {
+    const version = parseVersion(String(value).replace(/^v/, ''))
+    return version?.build ? null : version
+  })
   if (!a || !b) return a ? -1 : b ? 1 : 0
-  for (let index = 1; index <= 3; index += 1) {
-    const delta = Number(a[index]) - Number(b[index])
-    if (delta) return Math.sign(delta)
-  }
-  if (!a[4] || !b[4]) return a[4] ? -1 : b[4] ? 1 : 0
-  const left4 = a[4].split('.')
-  const right4 = b[4].split('.')
-  for (let index = 0; index < Math.max(left4.length, right4.length); index += 1) {
-    if (left4[index] === undefined) return -1
-    if (right4[index] === undefined) return 1
-    const leftNumeric = /^\d+$/.test(left4[index])
-    const rightNumeric = /^\d+$/.test(right4[index])
-    if (leftNumeric && rightNumeric) {
-      const delta = Number(left4[index]) - Number(right4[index])
-      if (delta) return Math.sign(delta)
-    } else if (leftNumeric !== rightNumeric) {
-      return leftNumeric ? -1 : 1
-    } else if (left4[index] !== right4[index]) {
-      return left4[index] < right4[index] ? -1 : 1
-    }
-  }
-  return 0
+  return compareVersionParts(a, b)
 }
 
 /** 跳版時的訊息。next 不知道(讀不到 tag 清單)時只說「<installed> 之後的那一版」,不猜版號;手上是退出版本時改指 withdrawnReleaseMessage。 */

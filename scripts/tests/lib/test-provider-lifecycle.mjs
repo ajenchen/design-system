@@ -15,11 +15,15 @@ import {
   deriveProviderProductManagedInventory,
   deriveProviderRepositoryManagedInventory,
   lifecycleSnapshotSha256,
+  parseVersion,
   providerInventorySha256,
   repositoryPathsOverlap,
   validateAuthenticatedProviderLifecycle,
+  validateDiscoveryEntries,
   validateProviderLifecycleLedger,
 } from '../../lib/provider-lifecycle.mjs'
+import { compareReleaseVersions } from '../../lib/consumer-control-plane-policy.mjs'
+import { compareVersions as compareLedgerVersions } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import {
   authorizeDisposableProviderRefreshTransaction,
   authorizeProviderRefreshTransaction,
@@ -1420,5 +1424,36 @@ try {
 } finally {
   rmSync(retirementRoot, { recursive: true, force: true })
 }
+
+// 版號先後:共用那份(compareVersionParts,經升級政策的入口量)照 SemVer §11 的順序;單檔出貨、各留一份的檢查器與帳本要跟它逐筆一樣(BL-934)。
+// npm 不收的寫法(前導零、空段)不猜先後、也不當平手:共用與檢查器認不得,升級政策排最後
+const ascending = ['0.0.9', '0.0.10', '0.1.0-beta.9', '0.1.0-beta.96', '0.1.0-beta.167', '0.1.0-beta.168', '0.1.0-beta.168.1', '0.1.0', '1.0.0-1', '1.0.0-2', '1.0.0-10', '1.0.0-Beta.1', '1.0.0-alpha', '1.0.0-alpha.1', '1.0.0-alpha.beta', '1.0.0-beta', '1.0.0-beta.2', '1.0.0-beta.11', '1.0.0-rc.1', '1.0.0', '1.0.1', '1.10.0', '2.0.0']
+const unreadable = ['1.0.0-01', '1.0.0-beta.007', '01.0.0', '1.0.0-a..b', '1.0', '^1.0.0', '']
+const versionPairs = [...ascending.flatMap((left) => ascending.map((right) => [left, right])), ...unreadable.map((left) => [left, '1.0.0'])]
+// 檢查器是直接執行的單檔,匯入就會跑起來:取它那一段原始碼、另開一個程序量
+const checkerOrder = readFileSync(new URL('../../governance-check.mjs', import.meta.url), 'utf8').match(/^const compareLifecycleSemver = [^]*?\n}\n/m)?.[0]
+assert.ok(checkerOrder, 'governance-check.mjs 的 compareLifecycleSemver 找不到(改名或搬走了)')
+const checkerOrderRoot = mkdtempSync(join(tmpdir(), 'checker-version-order-'))
+try {
+  const probe = join(checkerOrderRoot, 'probe.mjs')
+  writeFileSync(probe, `const compareUtf8Bytes = (left, right) => Buffer.compare(Buffer.from(left), Buffer.from(right))\n${checkerOrder}console.log(JSON.stringify(${JSON.stringify(versionPairs)}.map(([left, right]) => compareLifecycleSemver(left, right))))\n`)
+  const result = spawnSync(process.execPath, ['--', probe], { encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  const checkerOrders = JSON.parse(result.stdout)
+  for (const [k, [left, right]] of versionPairs.entries()) {
+    const expected = unreadable.includes(left) ? null : Math.sign(ascending.indexOf(left) - ascending.indexOf(right))
+    assert.equal(checkerOrders[k], expected, `檢查器:${left} 對 ${right}`)
+    assert.equal(compareReleaseVersions(left, right), expected ?? 1, `共用:${left} 對 ${right}`)
+    if (expected !== null) assert.equal(compareLedgerVersions(left, right), expected, `帳本:${left} 對 ${right}`)
+    else assert.equal(parseVersion(left), null, left)
+  }
+} finally {
+  rmSync(checkerOrderRoot, { recursive: true, force: true })
+}
+// 供應商檔案分類:共用那份跟以前升級程式自己那份一樣嚴
+for (const path of ['.alpha//hooks.json', '.alpha/hooks/', '.alpha/./hooks.json', '.alpha/../hooks.json', '.git/config']) {
+  assert.throws(() => validateDiscoveryEntries([path], 'configPaths', 'discovery.configPaths'), /contains an invalid discovery path/, path)
+}
+assert.deepEqual(validateDiscoveryEntries(['.alpha/hooks.json', '.mcp.json'], 'configPaths', 'discovery.configPaths'), ['.alpha/hooks.json', '.mcp.json'])
 
 console.log('✓ provider lifecycle transition: additions, deletion/transfer partition, pure rename, certified retirement, immutable predecessor, append-only history')

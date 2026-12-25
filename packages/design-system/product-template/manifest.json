@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "99aaaf6db6308c6d22f900c11e45bd9bce50e956d157f2f327159878ad341c36",
+      "sha256": "bad556867291a9bee98d1c67417b62a45c008faffd8711eb8597e3726812d591",
       "mode": "644"
     },
     {
@@ -1590,7 +1590,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "a34b15e0b6fc5acfecb6eb1634617582aaa2619f1453ab7b4da1bb35adbc8ae5",
+      "sha256": "61707eb3c4582de8261978a209b73082564d352a9a4145a1ac4f8f861e9ad2d3",
       "mode": "755"
     },
     {
@@ -1615,7 +1615,7 @@
     },
     {
       "path": "scripts/lib/consumer-control-plane-policy.mjs",
-      "sha256": "55929035ea710e9ffd5651a046087e05b33d86f3f73c309badf6d4afba9e3e4e",
+      "sha256": "5f87b9eea4b83f13289215ea8e475b0e233d08f6e137f94808f9450edc70fb4c",
       "mode": "644"
     },
     {
@@ -1635,7 +1635,7 @@
     },
     {
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "sha256": "87dae5666b44e3bd8b10c33114104481e60b9328f7bde0b4e0609ed582bbc34d",
+      "sha256": "e364d3b077ebd846cf2699d4623f72ba751c4e8965097d785a6461820318f2ce",
       "mode": "644"
     },
     {
@@ -1660,7 +1660,7 @@
     },
     {
       "path": "scripts/lib/provider-lifecycle.mjs",
-      "sha256": "b32166f916dda54a07556690c3a058eae0fdc2182bbc093d67bc9b296e314a30",
+      "sha256": "d62ba2d9048f44f8f75ba03ea7684b036c4949743217669082430e4b090922a3",
       "mode": "644"
     },
     {
@@ -1740,7 +1740,7 @@
     },
     {
       "path": "scripts/refresh-fork-launchers.mjs",
-      "sha256": "1a85f2d14ded036df6f9b1f719234feb91fa5866a883c477154b0d547ddb8128",
+      "sha256": "b742820ab5c47b2faf0aa0ce84c2eac29dca1e605bda5654ae9b430103a1a0dc",
       "mode": "644"
     },
     {
@@ -1785,7 +1785,7 @@
     },
     {
       "path": "scripts/sync-all.mjs",
-      "sha256": "a19901f731ca5ce5638dcd0537d940725626cfae111f6bb4ab405a35398c32b7",
+      "sha256": "8ec8e4b753bb2333ec8f355f3b432a2602d702525be02a6fa342797da3726c13",
       "mode": "644"
     },
     {
@@ -1815,7 +1815,7 @@
     },
     {
       "path": "scripts/workflow-static-validation.mjs",
-      "sha256": "8e12bf2d73fc5e1200ddc6cc8437b27433fcd71f7d85d79b56756dcaac667305",
+      "sha256": "b974c96acdc7f53296b22a41275fc5d0625c959c9949f561c97a8a22d9df0f00",
       "mode": "644"
     },
     {

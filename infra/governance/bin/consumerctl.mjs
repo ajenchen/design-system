@@ -76,6 +76,7 @@ import {
   verifyMaterializedConsumerBootstrapSnapshot,
   verifyContextualConsumerControlPlaneUpdateSnapshot,
 } from '../lib/consumer-bootstrap.mjs'
+import { compareVersionParts, parseVersion } from '../../../scripts/lib/provider-lifecycle.mjs'
 
 const DEFAULT_INVENTORY = resolve(GOVERNANCE_ROOT, 'inventory/managed-repos.json')
 const DEFAULT_MATRIX = resolve(GOVERNANCE_ROOT, 'providers/compatibility-matrix.json')
@@ -1280,37 +1281,6 @@ function gitRead(root, args) {
   return { ok: true, value: result.stdout.trim() }
 }
 
-function parseVersion(value) {
-  const match = String(value).match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z][0-9A-Za-z.-]*))?(?:\+[0-9A-Za-z][0-9A-Za-z.-]*)?$/)
-  if (!match) return null
-  return {
-    major: Number(match[1]),
-    minor: Number(match[2]),
-    patch: Number(match[3]),
-    prerelease: match[4]?.split('.').map(part => /^\d+$/.test(part) ? Number(part) : part) ?? [],
-  }
-}
-
-function compareVersion(left, right) {
-  for (const key of ['major', 'minor', 'patch']) {
-    if (left[key] !== right[key]) return left[key] < right[key] ? -1 : 1
-  }
-  if (left.prerelease.length === 0 && right.prerelease.length > 0) return 1
-  if (right.prerelease.length === 0 && left.prerelease.length > 0) return -1
-  const length = Math.max(left.prerelease.length, right.prerelease.length)
-  for (let index = 0; index < length; index += 1) {
-    const a = left.prerelease[index]
-    const b = right.prerelease[index]
-    if (a === undefined) return -1
-    if (b === undefined) return 1
-    if (a === b) continue
-    if (typeof a === 'number' && typeof b === 'string') return -1
-    if (typeof a === 'string' && typeof b === 'number') return 1
-    return a < b ? -1 : 1
-  }
-  return 0
-}
-
 export function checkPackageCompatibility(packageJson, repo, matrix) {
   const findings = []
   const requirements = matrix.upgradeCompatibility?.packages ?? {}
@@ -1338,7 +1308,7 @@ export function checkPackageCompatibility(packageJson, repo, matrix) {
     const minimum = parseVersion(requirement.minimumVersion)
     if (!current) {
       findings.push({ severity: 'error', code: 'floating-package-channel', message: `${packageName} must use one exact immutable semver; got ${spec}` })
-    } else if (minimum && compareVersion(current, minimum) < 0) {
+    } else if (minimum && compareVersionParts(current, minimum) < 0) {
       findings.push({ severity: 'error', code: 'package-below-minimum', message: `${packageName} ${spec} is below ${requirement.minimumVersion}` })
     } else if (accepted) {
       findings.push({ severity: 'info', code: 'package-compatible', message: `${packageName} ${spec} satisfies protocol ${matrix.upgradeCompatibility.governanceProtocol}` })

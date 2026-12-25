@@ -10,6 +10,7 @@ import {
   materializeClaudeSandbox,
   readClaudePermissionPolicy,
 } from '../../../scripts/lib/claude-permission-policy.mjs'
+import { compareVersionParts, parseVersion } from '../../../scripts/lib/provider-lifecycle.mjs'
 
 const SHA1 = /^[a-f0-9]{40}$/
 const SHA256 = /^[a-f0-9]{64}$/
@@ -64,50 +65,13 @@ function pointerGet(value, pointer, label) {
 }
 
 function semver(value, label) {
-  const match = String(value || '').match(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*))?$/)
-  invariant(match, `${label} is not a supported semantic version`)
-  return {
-    core: match.slice(1, 4),
-    prerelease: match[4] ? match[4].split('.').map(token => (/^\d+$/.test(token)
-      ? { kind: 'numeric', value: token }
-      : { kind: 'text', value: token })) : [],
-  }
-}
-
-function compareNumericToken(left, right) {
-  if (left.length !== right.length) return left.length > right.length ? 1 : -1
-  return compareUtf8Bytes(left, right)
-}
-
-function comparePrerelease(left, right) {
-  if (left.length === 0 || right.length === 0) {
-    if (left.length === right.length) return 0
-    return left.length === 0 ? 1 : -1
-  }
-  const count = Math.max(left.length, right.length)
-  for (let index = 0; index < count; index += 1) {
-    const leftToken = left[index]
-    const rightToken = right[index]
-    if (leftToken === undefined || rightToken === undefined) {
-      if (leftToken === rightToken) return 0
-      return leftToken === undefined ? -1 : 1
-    }
-    if (leftToken.kind !== rightToken.kind) return leftToken.kind === 'numeric' ? -1 : 1
-    if (leftToken.value === rightToken.value) continue
-    if (leftToken.kind === 'numeric') return compareNumericToken(leftToken.value, rightToken.value)
-    return compareUtf8Bytes(leftToken.value, rightToken.value)
-  }
-  return 0
+  const version = parseVersion(value)
+  invariant(version && !version.build, `${label} is not a supported semantic version`)
+  return version
 }
 
 export function managedHostVersionAtLeast(actual, minimum) {
-  const left = semver(actual, 'observed provider version')
-  const right = semver(minimum, 'minimum provider version')
-  for (let index = 0; index < 3; index += 1) {
-    const compared = compareNumericToken(left.core[index], right.core[index])
-    if (compared !== 0) return compared > 0
-  }
-  return comparePrerelease(left.prerelease, right.prerelease) >= 0
+  return compareVersionParts(semver(actual, 'observed provider version'), semver(minimum, 'minimum provider version')) >= 0
 }
 
 function safeRelativePath(path, label) {

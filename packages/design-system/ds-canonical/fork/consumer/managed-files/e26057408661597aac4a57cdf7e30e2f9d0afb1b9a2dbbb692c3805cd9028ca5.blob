@@ -8,6 +8,7 @@
 import { lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { compareVersionParts } from './lib/provider-lifecycle.mjs'
 
 const MAX_MANIFEST_BYTES = 1024 * 1024
 const ALLOWED_DEPENDENCIES = new Set([
@@ -17,14 +18,6 @@ const ALLOWED_DEPENDENCIES = new Set([
 
 function invariant(condition, message) {
   if (!condition) throw new Error(`WF-STATIC-VALIDATION-001:${message}`)
-}
-
-function compareAscii(left, right) {
-  return left === right ? 0 : left < right ? -1 : 1
-}
-
-function compareNumericIdentifier(left, right) {
-  return left.length - right.length || compareAscii(left, right)
 }
 
 function isNonCanonicalNumericIdentifier(identifier) {
@@ -69,24 +62,7 @@ export function compareExactSemver(leftValue, rightValue, {
     allowBuild: false,
     allowLegacyPrefix: rightAllowsLegacyPrefix,
   })
-  for (let index = 0; index < 3; index += 1) {
-    if (left.core[index] !== right.core[index]) {
-      return compareNumericIdentifier(left.core[index], right.core[index])
-    }
-  }
-  const x = left.prerelease
-  const y = right.prerelease
-  if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1
-  for (let index = 0; index < Math.max(x.length, y.length); index += 1) {
-    if (x[index] === undefined || y[index] === undefined) return x[index] === undefined ? -1 : 1
-    if (x[index] === y[index]) continue
-    const leftNumeric = /^\d+$/.test(x[index])
-    const rightNumeric = /^\d+$/.test(y[index])
-    if (leftNumeric && rightNumeric) return compareNumericIdentifier(x[index], y[index])
-    if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1
-    return compareAscii(x[index], y[index])
-  }
-  return 0
+  return compareVersionParts({ core: left.core, pre: left.prerelease }, { core: right.core, pre: right.prerelease })
 }
 
 function regularManifest(pathValue) {
