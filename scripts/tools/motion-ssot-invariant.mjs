@@ -272,7 +272,7 @@ const ssot = exported.map((e) => ({ ...e, raw: consts.get(e.name), value: expand
 }
 
 // ── M3 / M3b 共用:DS 播的進出場 keyframes 只動 opacity / transform(BL-481)────────────────────────────
-// tw-animate-css 1.4.0 的 enter / exit 帶 `filter: blur(var(--tw-*-blur,0))`;keyframes 有 filter,Chromium 就不把動畫交給合成器
+// tw-animate-css 1.5.0 的 enter / exit 帶 `filter: blur(var(--tw-*-blur))`;keyframes 有 filter,Chromium 就不把動畫交給合成器
 // (compositeFailed 4096 = kFilterRelatedPropertyMayMovePixels)。DS 播 motion.css 自己那份 overlay-enter / overlay-exit:與外掛那份逐字相同、
 // 只少 filter;外掛的 enter / exit 不動 —— 同名覆寫會改到消費端自己寫的 `animate-in blur-in`(模糊靠的就是那行 filter)。
 // 「逐字相同、只少 filter」用比對寫死:外掛哪天改了 enter / exit 的其他值,這裡比對不相等 → M3b 紅,DS 那份要跟著重抄。

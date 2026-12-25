@@ -8,7 +8,7 @@
  *    Floating UI `hide` referenceHidden 任一邊 overflow ≥ 0 即藏,<https://floating-ui.com/docs/hide>)。
  * 2. **裁切祖先與版面**:DS 的錨點(`anchorOf`)沒有版面(0×0),或整個在某一層裁切祖先(那一軸 overflow 不是 visible)的可見範圍外
  *    = 看不到,**不扣邊距**(`tokens/elevation/overlay-geometry.ts` `coverAnchorHidden`)—— 錨點在捲動區裡只露一小條照畫,= 升版前
- *    (1.2.8 不看裁切祖先);整個被捲動區裁掉才藏,= 現行鎖檔 1.4.3 的行為(1.2.8 照畫),依 `components/ContextMenu/context-menu.spec.md`
+ *    (1.2.8 不看裁切祖先);整個被捲動區裁掉才藏,= 現行鎖檔 1.5.1 的行為(1.4.3 起)(1.2.8 照畫),依 `components/ContextMenu/context-menu.spec.md`
  *    「DS 的錨定浮層在錨點不在畫面上時藏起來、不指著別處」。
  *
  * ── 為什麼不全交給 Radix 的 `hideWhenDetached` ──────────────────────────────────────────
@@ -102,7 +102,7 @@ type Registry = NonNullable<ReturnType<typeof useOverlayAnchorRegistry>>
 
 /**
  * Radix 量到的錨點大小 = popper 外殼上的 `--radix-popper-anchor-width` / `--radix-popper-anchor-height`:react-popper 的 `size` 中介層每次定位
- * 把 floating-ui 的 `rects.reference` 寫進去(<https://unpkg.com/@radix-ui/react-popper@1.4.3/dist/index.mjs> 159–167 行),
+ * 把 floating-ui 的 `rects.reference` 寫進去(<https://unpkg.com/@radix-ui/react-popper@1.5.1/dist/index.mjs> 186–193 行),
  * 跟同一次定位算出的 `transform` 與 `hide` 的 `visibility` 是同一個錨點。還沒定位過(外殼上沒有這兩個值)→ null。
  */
 function radixAnchorSize(wrapper: HTMLElement | null): { width: number; height: number } | null {
@@ -146,8 +146,8 @@ function anchorOf(registry: Registry): { rect: DOMRect; element: Element | null 
 /**
  * 第 1 關判的參考 = Radix 定位用的那一個:Popover 有 PopoverAnchor 就是它(元素或 virtualRef),否則 Trigger;
  * DropdownMenu / HoverCard / Tooltip 是 Trigger(右鍵選單的 Trigger = 按下那一點,見 `anchorOf`)。
- * 這裡讀的是登記處,**不是** Radix 的 context(它不外露)—— 平常兩者一致由各浮層保證(Popover 同時有 Anchor 與 Trigger 時靠
- * `components/Popover/popover.tsx`「重新接上 = 也換一個包裝」);不一致時不蓋回可見由 `watchAnchorVisibility` 直接量(`radixAnchorLost`)。
+ * 這裡讀的是登記處,**不是** Radix 的 context(它不外露)—— 平常兩者一致(Popover 同時有 Anchor 與 Trigger 時,
+ * react-popper 1.5.1 起每次重畫把錨點交回 Anchor);不一致時不蓋回可見由 `watchAnchorVisibility` 直接量(`radixAnchorLost`)。
  */
 export function positionRectOf(registry: Registry, family: OverlayFamily): DOMRect | null {
   if (family === "popover") {

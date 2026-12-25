@@ -2732,7 +2732,7 @@ function DataTableInner<TData extends RowData>(
     (id: string) => (columnPinningState.start.includes(id) ? 'start' : columnPinningState.end.includes(id) ? 'end' : 'center'),
     [columnPinningState],
   )
-  // v9:`useTable` 每次 render 回傳一個新的包裝物件(`{ ...table, options, state }`,@tanstack/react-table 9.3.1 `useTable.js`),
+  // v9:`useTable` 每次 render 回傳一個新的包裝物件(`{ ...table, options, state }`,@tanstack/react-table 9.3.7 `useTable.js`),
   // 方法與 `store` 指向同一個核心表格。本檔的 memo 與列元素快取把 `table` 當依賴(v8 的表格身分固定),所以改拿第一次的那一份當穩定把手
   // (下方 `table`);讀狀態一律走 `table.store.state`(即時值,render 中讀到的就是這次 render 的受控 state),
   // 不讀包裝上的 `state` / `options` 快照(第一次的包裝物件上那兩個欄位是舊值,本檔不讀)。

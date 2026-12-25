@@ -3,9 +3,8 @@
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**2. Align 對齊(align 跟著觸發點在容器中的位置,不是自由選擇)**」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「同一組有 `PopoverAnchor`(`virtualRef` 或元素錨點,元素錨點寫在 `PopoverTrigger` 前面或後面都一樣)時,浮層貼 PopoverAnchor 定位、Trigger 只管開關」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「蓋回可見只限 DS 判的就是 Radix 定位用的那一個」
- * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「Radix 寫在 popper 外殼上的錨點大小(`--radix-popper-anchor-width` / `--radix-popper-anchor-height`,<https://unpkg.com/@radix-ui/react-popper@1.4.3/dist/index.mjs> 158–167 行)寬高**都是** 0、DS 判的那一個卻有大小 → 兩者不是同一個(例:錨點停在已脫離的舊觸發鈕;浮層開著時 consumer 只改 `virtualRef.current`、沒有重畫,舊節點又已脫離 —— Radix 只在 PopoverAnchor 重畫時讀它),DS 不把 Radix 藏起的浮層蓋回可見,不畫在視窗左上角 `(0, sideOffset)`;寬或高只有一邊是 0 的游標錨點(文字裡 @ 提及的位置)照 ①② 判、不誤藏」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「Radix 寫在 popper 外殼上的錨點大小(`--radix-popper-anchor-width` / `--radix-popper-anchor-height`,<https://unpkg.com/@radix-ui/react-popper@1.5.1/dist/index.mjs> 186–193 行)寬高**都是** 0、DS 判的那一個卻有大小 → 兩者不是同一個(例:錨點停在已脫離的舊觸發鈕;浮層開著時 consumer 只改 `virtualRef.current`、沒有重畫,舊節點又已脫離 —— Radix 只在 PopoverAnchor 重畫時讀它),DS 不把 Radix 藏起的浮層蓋回可見,不畫在視窗左上角 `(0, sideOffset)`;寬或高只有一邊是 0 的游標錨點(文字裡 @ 提及的位置)照 ①② 判、不誤藏」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「元素 `<PopoverAnchor asChild>` 寫在 `<PopoverTrigger>` 前面時」
- * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「DS 的 `PopoverAnchor` 每次接上之後(掛上、React 19 開發模式的 StrictMode 重放、`<Activity>` 由藏到顯)再把元素交給 Radix 一次,所以消費端照範圍裝到哪一版都貼元素錨點、寫的順序不限」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「同一組有 `PopoverAnchor virtualRef` 時,React 19 開發模式(StrictMode 掛載重放)與 `<Activity>` 由藏到顯之後也一樣貼 PopoverAnchor,不得停在已卸下的第一顆觸發鈕上(量成 0×0,浮層畫在視窗左上角 `(0, sideOffset)`)」
  * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態 「提示照樣能用、畫面不壞。`Tooltip` 在外層一份都沒有時就地補一份」
  * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態 「外層有就一律用外層的,不另包」
@@ -56,11 +55,10 @@
  *            A-anchor-mismatch-hidden = Radix 定位用的錨點量不到(外殼上 --radix-popper-anchor-width / height 都是 0px)、DS 判的錨點看得到時,浮層藏著、
  *            不畫在別處(lib/overlay-anchor-visibility.ts「蓋回可見的前提」;popover.spec.md「錨點只露一小條」③):編輯器換節點只改 ref(浮層開著時
  *            virtualRef.current 改指新節點、沒有重畫,舊節點已脫離 —— 每個 popper 版本都不一致)+ 元素 PopoverAnchor 寫在 PopoverTrigger 前面(BL-667;
- *            交回修正拿掉、popper 又不把錨點交回自己時不一致)+ StrictMode / Activity 兩格(交錨修正拿掉時不一致)看得到就要貼在錨點;對照列 C-anchor-mismatch-exists 證明
+ *            popper 不把錨點交回自己時不一致)+ StrictMode / Activity 兩格(同上)看得到就要貼在錨點;對照列 C-anchor-mismatch-exists 證明
  *            換節點那一格真的不一致(Radix 0px × 0px、外殼被藏、DS 錨點有大小)—— 鎖檔與範圍內最新依賴兩棵樹上守門都不空轉。
  *            A-anchor-element-before-trigger(2026-12-19 BL-667;取代 C-anchor-order-by-radix)= 元素 PopoverAnchor 寫在 PopoverTrigger 前面,一般模式 /
- *            StrictMode 重放 / Activity 由藏到顯三格:不論這棵樹的 popper 會不會把錨點交回自己(1.4.3 / 1.5.0 不會、1.5.1 起會),Radix 外殼上的錨點 = 元素錨點的大小、看得到、貼在錨點下方隔 8
- *            (popover.tsx「元素錨點交回自己」;突變 popover-anchor-no-element-handoff 在鎖檔樹上只紅這一條)。A-caret-anchor-shown = 游標錨點(寬 0、高 20)在裁切容器裡靠邊 4px、Radix 藏了外殼,
+ *            StrictMode 重放 / Activity 由藏到顯三格:Radix 外殼上的錨點 = 元素錨點的大小、看得到、貼在錨點下方隔 8。A-caret-anchor-shown = 游標錨點(寬 0、高 20)在裁切容器裡靠邊 4px、Radix 藏了外殼,
  *            DS 照「只露一小條」蓋回可見、貼在游標下方 —— 寬 0 不是「量不到」;對照列 C-caret-radix-hides 證明 Radix 真的藏了、量到 0 × 20。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;對照列(C:撐滿右欄的 Select —— 選單與欄位等寬,start / end 都對齊;首選側放得下的 Popover 照 Radix
@@ -71,18 +69,13 @@
  *       (一般模式與 StrictMode 各自紅在哪一掛,印在實得);現行原始碼綠;e39736fe(BL-481 之前)的樹 T 列也綠(修前本來就正常)。
  *       T-focus-on-mount 兩面對照(2026-12-15):`--root=` 指到 pkg/b163 83af2bcb 的樹(修這一格之前)→ 紅;main 17543fe9 的樹與現行原始碼綠。
  *       A 列兩面對照(2026-12-18,BL-665):`--root=` 指到 1b557ff3 的樹(git archive,修前)→ A-virtual-anchor-trigger 紅(StrictMode 與 Activity 兩掛都在 (0, 8)、
- *       看得到),兩條對照綠;現行原始碼綠;突變 popover-anchor-no-reconnect-wrap 只紅 A-virtual-anchor-trigger。
+ *       看得到),兩條對照綠;現行原始碼綠。
  *       可見判定的守門(同日):修前樹 A-anchor-mismatch-hidden 也紅(三格都看得到、在 (0, 8),Radix 外殼上錨點 0px × 0px、data-anchor-shown);
- *       突變 anchor-visibility-no-radix-size-guard(拿掉守門)只紅 A-anchor-mismatch-hidden;popover-anchor-no-reconnect-wrap(拿掉交錨修正、守門還在)
- *       A-anchor-mismatch-hidden 照綠 = 浮層藏著、不在 (0, 8);anchor-visibility-lost-either-axis(寬或高一邊 0 就判量不到)只紅 A-caret-anchor-shown。
- *       換節點那一格與 C-anchor-order-by-radix(2026-12-18,0.1.0-beta.168 合回點 CI 讀回:範圍內最新依賴 popover 1.4.1 / popper 1.5.1 上,
- *       元素錨點寫在前面那一格已經一致,原本拿它當對照的 C-anchor-mismatch-exists 紅):鎖檔樹(popper 1.4.3)完整 selftest 19 個突變全過;
- *       只套 anchor-visibility-no-radix-size-guard 時,鎖檔樹換節點與元素錨點兩格都畫在 (0, 8)、範圍內最新依賴的樹(popper 1.5.1)只剩換節點那一格畫在 (0, 8)
- *       —— 兩棵樹上 A-anchor-mismatch-hidden 都紅;C-anchor-order-by-radix 的期望故意反過來時,鎖檔樹與範圍內最新依賴的樹都紅;
- *       釘 popover 1.4.0(popper 1.5.0)的樹:元素錨點那一格不一致、C-anchor-order-by-radix 走「不交回」那一面綠。
- *       元素錨點交回(2026-12-19,BL-667):C-anchor-order-by-radix 換成契約列 A-anchor-element-before-trigger(兩棵樹都要貼錨點);鎖檔樹(popper 1.4.3)
- *       修前(2bd58714)該列紅(Radix 錨點 0px × 0px、外殼被藏)、修後綠;突變 popover-anchor-no-element-handoff(拿掉交回次數)只紅它,
- *       A-anchor-mismatch-hidden 照綠(浮層藏著、不畫在別處)。範圍內最新依賴的樹(popper 1.5.1)修前修後都綠(popper 自己交回),所以突變只在鎖檔樹的 selftest 量。
+ *       突變 anchor-visibility-no-radix-size-guard(拿掉守門)只紅 A-anchor-mismatch-hidden;
+ *       anchor-visibility-lost-either-axis(寬或高一邊 0 就判量不到)只紅 A-caret-anchor-shown。
+ *       2026-12-24(BL-911):相依範圍下緣升到 popover 1.4.1(popper 1.5.1),錨點由 Radix 自己交回,DS 為舊版寫的兩段補救連同它們的突變拿掉;
+ *       改由突變 popper-anchor-no-reassert(把 popper 那一段改回 1.5.0 的寫法)只紅 A-virtual-anchor-trigger 與 A-anchor-element-before-trigger,
+ *       A-anchor-mismatch-hidden 照綠(浮層藏著、不畫在 (0, 8))。
  *   綠: 現行原始碼每列都量到且符合。harness 載不起來 / 浮層打不開 / 位置等不到靜止 / 前提不成立(例:該寬的選單不比欄位寬)= 儀器失效
  *       (INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *   註: 不需要 storybook(DS 原始碼打包進空白頁,`scripts/lib/ds-source-harness.mjs`;樣式用同一棵樹編出來的 DS CSS)。認 `--root=`,
@@ -99,7 +92,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
-import { InstrumentError, REACT19_TEMPLATE, REACT_DEV_ENV, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, POPPER_NO_REASSERT_ENV, REACT19_TEMPLATE, REACT_DEV_ENV, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 const SHOTS = process.argv.find((a) => a.startsWith('--shots='))?.slice('--shots='.length) ?? null
@@ -289,20 +282,11 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /for \(const inner of layer\.waiting\) inner\.dismiss\(\)/, 'void 0'),
   },
   {
-    id: 'popover-anchor-no-reconnect-wrap',
-    what: 'PopoverAnchor 重新接上時不換包裝(BL-665 修前):React 19 StrictMode 重放 / Activity 由藏到顯時 Trigger 外層把 Radix 的錨點改成按鈕、'
-      + '虛擬錨點的 effect 看到同一個物件不通知 → 錨點停在已脫離的第一顆按鈕,浮層在 (0, 8)',
-    file: 'components/Popover/popover.tsx',
-    expectRed: ['A-virtual-anchor-trigger'],
-    apply: (src) => replaceOnce(src, /if \(next !== source \|\| wrappedAt !== connection\.current\) \{/, 'if (next !== source) {'),
-  },
-  {
-    id: 'popover-anchor-no-element-handoff',
-    what: '元素 PopoverAnchor 接上之後不再交回(BL-667 修前):寫在 PopoverTrigger 前面時 Trigger 外層最後接上、蓋掉元素錨點,Trigger 拿掉外層、按鈕重掛,'
-      + 'popper 1.4.3 / 1.5.0 的錨點停在已脫離的舊按鈕(0×0、外殼被藏)—— 只在不把錨點交回自己的 popper(鎖檔樹)上紅',
-    file: 'components/Popover/popover.tsx',
-    expectRed: ['A-anchor-element-before-trigger'],
-    apply: (src) => replaceOnce(src, /    if \(enabled\) setRound\(\(n\) => n \+ 1\)\n/, ''),
+    id: 'popper-anchor-no-reassert',
+    what: 'Radix 不把錨點交回自己(react-popper 1.5.0 以前的寫法;BL-911):React 19 StrictMode 重放 / Activity 由藏到顯、元素錨點寫在 Trigger 前面時,'
+      + '錨點停在已脫離的第一顆按鈕(BL-665、BL-667 回報的樣子)',
+    depEnv: POPPER_NO_REASSERT_ENV,
+    expectRed: ['A-anchor-element-before-trigger', 'A-virtual-anchor-trigger'],
   },
   {
     id: 'anchor-visibility-no-radix-size-guard',
@@ -517,7 +501,7 @@ createRoot(document.getElementById('root')).render(<TooltipProvider><main id="re
 
 /**
  * A 列的 React(2026-12-18,BL-665):要 **React 19**。StrictMode 掛載重放「拔掉再掛回 ref」與 `<Activity>` 由藏到顯重掛 ref 是 React 19 才有的,
- * React 18 的重放只重跑 effect —— 錨點被 Trigger 外層蓋掉那一步(popover.tsx「重新接上 = 也換一個包裝」③)在 React 18 不發生,量了也是綠。
+ * React 18 的重放只重跑 effect —— Trigger 外層的 ref 不會再掛一次、不會蓋掉錨點,量了也是綠。
  * 這棵樹從 DS 原始碼解析到的 react 已經 ≥ 19(範圍內最新依賴的樹)→ 照用;否則(DS 鎖檔 React 18)改用 `apps/template` 照範本裝的 React 19
  * (根目錄 `npm ci` 一起裝,版本照鎖檔)。有沒有真的是 React 19、StrictMode 有沒有真的重掛 ref,由對照列 C-anchor-react19-replay 在頁面上量。
  */
@@ -563,8 +547,7 @@ function LinkForm({ id }) {
 }
 // 元素錨點寫在 Trigger 前面(BL-667 的寫法):子樹的 ref 依序接上,Trigger 外層最後接上、把 Radix 的錨點換成觸發鈕,
 // 接著 Trigger 拿掉外層、按鈕重掛 → Radix 的錨點停在已脫離的舊按鈕(0×0),DS 登記處的錨點是選取範圍 —— 兩者不一致(lib/overlay-anchor-visibility.ts「蓋回可見的前提」)。
-// 只在 PopperAnchor 不把錨點交回自己的 popper 上(1.4.3 / 1.5.0);1.5.1 起 PopperAnchor 的 effect 每次重畫都把錨點交回元素錨點。
-// DS 的 PopoverAnchor 每次接上之後再交一次(popover.tsx「元素錨點交回自己」,BL-667)→ 兩種 popper 都一致、貼錨點(A-anchor-element-before-trigger)
+// 1.5.1 起 PopperAnchor 的 effect 每次重畫都把錨點交回元素錨點 → 貼錨點(A-anchor-element-before-trigger);舊行為由突變 popper-anchor-no-reassert 重現
 function OrderForm({ id }) {
   const probe = React.useCallback((el) => { if (el) window.__aRefAttach[id] = (window.__aRefAttach[id] ?? 0) + 1 }, [id])
   return (
@@ -747,17 +730,17 @@ async function runAnchorChecks(page, code) {
       strict.ok && activity.ok, [strict, activity].map(brief))
     check('C-anchor-trigger-normal', 'control', `同一組在一般模式(= 正式建置的路徑,沒有重放):浮層貼在虛擬錨點下方隔 ${GAP}、左緣對齊 —— 修法不改這條路`, normal.ok, brief(normal))
     // 錨點不一致時不畫在別處(lib/overlay-anchor-visibility.ts「蓋回可見的前提」):看得到就要貼在錨點,不然就藏著 —— 不得看得到又不在錨點(畫在 (0, 8))。
-    // 四格:編輯器換節點只改 ref(每個 popper 版本都不一致)、元素錨點寫在 Trigger 前面(交回修正拿掉、popper 又不把錨點交回自己時不一致)、
-    // StrictMode / Activity 的 virtualRef(交錨修正拿掉時不一致;突變 popover-anchor-no-reconnect-wrap 下這條要照綠)
+    // 四格:編輯器換節點只改 ref(每個 popper 版本都不一致)、元素錨點寫在 Trigger 前面、
+    // StrictMode / Activity 的 virtualRef(popper 不把錨點交回自己時不一致;突變 popper-anchor-no-reassert 下這條要照綠)
     const mismatchCells = [retarget, order, strict, activity]
     check('A-anchor-mismatch-hidden', 'contract', 'Radix 定位用的錨點量不到(0×0)、DS 判的錨點看得到時,浮層藏著、不畫在別處:四格(編輯器換節點只改 ref / 元素 PopoverAnchor 寫在 PopoverTrigger 前面 / StrictMode / Activity)看得到就貼在錨點(2026-12-18;修前 translate(0px, 8px)、看得到)',
       mismatchCells.every((c) => (!c.visible || c.atAnchor) && c.errors.length === 0), mismatchCells.map(brief))
     const isMismatch = (c) => px(c.radixAnchor.w) === 0 && px(c.radixAnchor.h) === 0 && c.wrapperVisibility === 'hidden' && c.anchor.w > 0 && c.anchor.h > 0
     check('C-anchor-mismatch-exists', 'control', '編輯器換節點只改 ref 那一格真的不一致(每個 popper 版本都是):Radix 外殼上的錨點 0px × 0px、Radix 藏了外殼,DS 的錨點(新節點)有大小 —— 上一條不是空轉',
       isMismatch(retarget), brief(retarget))
-    // 元素錨點寫在 Trigger 前面(BL-667):不論這棵樹的 popper 會不會把錨點交回自己,DS 的 PopoverAnchor 每次接上之後再交一次 → Radix 的錨點 = 元素錨點
+    // 元素錨點寫在 Trigger 前面(BL-667):Radix 每次重畫把錨點交回自己 → Radix 的錨點 = 元素錨點
     // (popover.spec.md「PopoverAnchor 與 PopoverTrigger 並存」;popper 版本與發行檔性質只記進實得,不分兩種期望)
-    // 三格:一般模式(= 正式建置的路徑)、StrictMode 重放、Activity 由藏到顯 —— 規格「每次接上之後」那三種接上
+    // 三格:一般模式(= 正式建置的路徑)、StrictMode 重放、Activity 由藏到顯
     const orderCells = [order, orderStrict, orderActivity]
     const anchored = (c) => px(c.radixAnchor.w) === c.anchor.w && px(c.radixAnchor.h) === c.anchor.h && c.visible && c.atAnchor && c.errors.length === 0
     check('A-anchor-element-before-trigger', 'contract', `元素 PopoverAnchor 寫在 PopoverTrigger 前面(BL-667;這棵樹 popper ${RADIX_TREE.popper};一般模式 / StrictMode / Activity 由藏到顯三格):Radix 的錨點 = 選取範圍的大小、看得到、貼在錨點下方隔 ${GAP}、左緣對齊(修前在 popper 1.4.3 / 1.5.0 上 Radix 錨點 0px × 0px、外殼被藏)`,
@@ -1223,13 +1206,13 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
   return checks
 }
 
-async function runVariant(page, label, mutate, opts) {
+async function runVariant(page, label, mutate, opts, anchorDepEnv) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-placement-harness.tsx', mutate })
   // T、A 兩支 harness 自己掛一般 / StrictMode(/ Activity)對照:ownsReactMode,--react19-strict 那一趟不再包一層(ds-source-harness.mjs REACT19_STRICT)
   const triggerCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV })
   // DS 鎖檔是 React 18 時,T 列再用產品範本的 React 19 跑一趟;整棵樹已是 React 19 → 上面那一趟就是
   const triggerCode19 = REACT19_FROM ? await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV, resolveFrom: REACT19_FROM }) : null
-  const anchorCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: ANCHOR_HARNESS, harnessName: 'popover-virtual-anchor-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV, resolveFrom: REACT19_FROM ?? undefined })
+  const anchorCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: ANCHOR_HARNESS, harnessName: 'popover-virtual-anchor-harness.tsx', ownsReactMode: true, mutate, depEnv: anchorDepEnv ? [REACT_DEV_ENV, anchorDepEnv] : REACT_DEV_ENV, resolveFrom: REACT19_FROM ?? undefined })
   mutate?.assertApplied?.()
   const { pageErrors, dispose } = await mountHarness(page, code, '#ready')
   let checks
@@ -1296,7 +1279,7 @@ try {
     const skipped = (m) => m.react18Only && !REACT19_FROM
     await runLanes({
       items: MUTANTS, lanes: LANES, ...mutantLanes,
-      run: (m, { page: lanePage }) => (skipped(m) ? null : runVariant(lanePage, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))),
+      run: (m, { page: lanePage }) => (skipped(m) ? null : runVariant(lanePage, `突變 ${m.id}:${m.what}`, m.depEnv ? null : mutantFor(SOURCE_ROOT, m.file, m.apply), undefined, m.depEnv)),
       onResult: (result, m) => {
         if (skipped(m)) {
           console.log(`\n── 突變 ${m.id}:不跑 —— 這棵樹是 React ${RADIX_TREE.react},這個根因只在 React 18 發生 ──`)
