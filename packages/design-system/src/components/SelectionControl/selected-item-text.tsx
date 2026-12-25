@@ -4,6 +4,7 @@
  * 由選中的那一項把自己的字交上來。產品自己畫的外框、小標題、分開寫的標籤都不會出現在欄位裡。
  */
 import * as React from 'react'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 /** 有值 = 在純顯示 / 唯讀裡。`report` = 選中的那一項把字交給外層,回傳收回的函式 */
 const SelectedItemContext = React.createContext<{ selected: string; report: (text: React.ReactNode) => () => void } | null>(null)
@@ -33,7 +34,7 @@ export const useShowsSelectedText = () => React.useContext(SelectedItemContext) 
 /** 一項在純顯示 / 唯讀時:自己是選中的就把字交給外層,自己不畫東西;`text` 沒有 = 這一項說不出自己叫什麼 */
 export function ReportSelectedItemText({ value, text }: { value: unknown; text: React.ReactNode }) {
   const display = React.useContext(SelectedItemContext)
-  const selected = display?.selected === value && text != null
+  const selected = display?.selected === value && hasSlotContent(text)
   const report = display?.report
   React.useLayoutEffect(() => (selected ? report?.(text) : undefined), [selected, report, text])
   return null
