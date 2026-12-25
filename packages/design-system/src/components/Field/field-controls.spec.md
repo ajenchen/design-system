@@ -453,7 +453,7 @@ Input / Textarea 開 `showCount` 時顯示字數(`../Input/input.spec.md`、`../
 
 | 情境 | 選值 `value` | 浮層 `open` |
 |---|---|---|
-| Combobox、DatePicker 單日、TimePicker | 外層持有，編輯時成對傳 `value` 與 `onChange` | 控件管理，`defaultOpen` 設初始值，`onOpenChange` 通知 |
+| Combobox、PeoplePicker、DatePicker 單日、TimePicker | 外層持有，編輯時成對傳 `value` 與 `onChange` | 控件管理，`defaultOpen` 設初始值，`onOpenChange` 通知 |
 | DatePicker.Range | 同上 | 只收 `defaultOpen`，兩端焦點與開關由控件協調 |
 | Select | 可由外層持有，也可用 `defaultValue` 初始化 | 同第一列 |
 | SelectMenu | 外層持有，回呼名為 `onValueChange` | 可傳 `open` 控制，也可只給 `defaultOpen`，兩種都能接 `onOpenChange` |

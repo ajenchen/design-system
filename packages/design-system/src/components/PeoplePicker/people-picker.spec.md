@@ -25,6 +25,10 @@ PeoplePicker 是**人員選擇器**——專為「從人員清單中選一個或
 
 本元件採 **controlled-only**:`value` + `onChange`,不支援 `defaultValue`。多選跟隨內部的 `Combobox`(理由見其 spec「Controlled-only rationale(Dim 26)」段);單選包的 `Select` 雖然兩種都支援,本元件刻意不開放 `defaultValue`,讓單選與多選的用法一致。未來要改 dual-mode 需自 primitive 層引入 `useControllable`(`hooks/use-controllable.ts`),屬 major API 擴充。
 
+### 選單的開關:`defaultOpen` + `onOpenChange`,沒有受控 `open`
+
+跟內部的 Select、Combobox 一樣:開關由控件自己管,產品只給一開始開不開、收開關通知。理由與什麼時候用哪一個見 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」,不能從外面控制是因為搜尋字、鍵盤與焦點要跟著開關一起處理(`../Combobox/combobox.spec.md`「Open-pair rationale」)【AI 推導】。
+
 **Layout Family**：本元件是 `components/Field/field-controls.spec.md` 所擁有的 **Family 4（Field control layout）** 消費者。結構繼承其 `fieldWrapperStyles + [startIcon?] [<editable>] [endAction?]` 規格,視覺對齊 Family 1（Menu item）讓 SelectMenu trigger + options 連續一致。
 
 ---
