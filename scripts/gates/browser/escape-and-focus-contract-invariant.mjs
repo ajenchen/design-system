@@ -209,11 +209,12 @@
  *   F-menu-delete-parent(2026-12-22)月曆事件詳情標題列「⋯」→「刪除」(選單與詳情同一次一起收)→ 焦點留在月曆裡;鍵盤與滑鼠各一次
  *                      (修前落 body:詳情先還焦點那一刻選單已進收起、還沒 inert,被當成「已被接走」)。同樣要有收起動畫才量得到
  *   F-menu-closes-side(2026-12-24)頁面上的「更多」(選單 / Popover / 對話框)把旁邊開著的說明一起關掉 → 焦點回「更多」,不是「打開說明」;鍵盤與滑鼠各一次
- *                      (修前說明先還焦點,看到焦點困在收起中的選單裡就接手)。同樣要有收起動畫才量得到
+ *                      (修前說明先還焦點,看到焦點困在收起中的選單裡就接手)。同樣要有收起動畫才量得到。說明有自己觸發鈕的那一種 2026-12-25 加(修前照 Radix 預設搶回自己的觸發鈕)
+ *   F-menu-opened-side(2026-12-25)「更多」選單選一項、程式打開有自己觸發鈕的說明,之後沒有再按、程式關掉它 → 焦點回「打開說明」
  *   F-inner-still-open(2026-12-24)Popover(有標題 / 沒標題)裡的按鈕打開對話框 / 側板 / 檔案檢視器,按 Esc 或用滑鼠關掉、Popover 還開著 → 焦點回那顆按鈕,不跳到最外面;
  *                      從確認框移除 Popover 裡的一列 → 下一列的按鈕
  *   F-datatable-person-landing(2026-12-24)人員欄、多人欄就地編輯收起名單 → 焦點回那一格(試算表模式:表格根),不停在格裡重新畫出來的大頭貼、名片不自己打開
- *   F-menu-closes-host(2026-12-24)同樣三種「更多」放在說明裡面、把說明一起關掉 → 回「打開說明」(跟上一列差在從哪裡開的,不是一律不接手;
+ *   F-menu-closes-host(2026-12-24)同樣三種「更多」放在說明裡面、把說明一起關掉 → 回「打開說明」(說明是不擋頁面的對話框、側板的 2026-12-25 加:修前滑鼠那幾種掉到頁面。跟上一列差在從哪裡開的,不是一律不接手;
  *                      2026-12-25 前登記成對照列,但它量的是焦點去哪、弄壞接手的那一步就會落 body,是契約)
  *   F-open-landing-list(2026-12-22)沒有搜尋框的勾選清單放在 Popover / Dialog / Sheet:鍵盤開啟 → 焦點在清單、↓ 換列、空白鍵 / Enter 勾選、
  *                      Tab 走得出去也走得回來;有搜尋框的對照:清單不另佔一站(修前清單 tabindex=-1、開啟落到底部按鈕,鍵盤完全到不了)
@@ -1325,6 +1326,27 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-menu-closes-side'],
     apply: (src) => replaceOnce(src, /const strandedIn = closingAround && !returnsElsewhere\([^\n]+ \? closingAround : null/, 'const strandedIn = closingAround'),
+  },
+  {
+    id: 'own-trigger-grabs',
+    what: '有自己觸發鈕的 Popover 被別處開的那一層一起關掉,照 Radix 預設直接還給自己的觸發鈕(0.1.0-beta.167 起就這樣:該回「更多」卻回「打開說明」)',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['F-menu-closes-side'],
+    apply: (src) => replaceOnce(src, /else yieldToOtherLayer\([^\n]+/, ''),
+  },
+  {
+    id: 'opening-press-counts-as-closing',
+    what: '打開這一層的那一下也當成關掉它的(選單選一項打開說明,程式再關掉說明:讓給早就收好的選單還,沒有人還)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-menu-opened-side'],
+    apply: (src) => replaceOnce(src, /if \(surface && inputAtOpen\.get\(surface\) === last\) return null\n/, '\n'),
+  },
+  {
+    id: 'pressed-child-layer-is-outside',
+    what: '裡面的選單 / Popover 用滑鼠把不擋頁面的對話框、側板關掉,按的那一顆先不見了就當成按在外面、不還(0.1.0-beta.167 起就這樣:焦點掉到頁面)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-menu-closes-host'],
+    apply: (src) => replaceOnce(src, /const pressedLayer = byPointer && [^\n]+/, 'const pressedLayer: Element | null = null'),
   },
   {
     id: 'stranded-trigger-by-label-only',
@@ -3556,7 +3578,8 @@ function ConfirmParentScene({ kind, prevent }) {
 }
 // F-menu-closes-side(2026-12-24):旁邊開著一塊說明(錨點開的 Popover,按旁邊不關),「更多」裡的那一項把它跟自己一起關掉。
 // inside = 「更多」就在說明裡(對照)。觸發鈕寫了自己的 id = 選單的名字指不到它
-function MenuClosesSideScene({ kind, inside }) {
+// host = 說明是哪一種:anchor 錨點開的 Popover;own 有自己觸發鈕的 Popover;dialog / sheet = 不擋頁面(modal={false})的對話框、側板
+function MenuClosesSideScene({ kind, inside, host = 'anchor' }) {
   const [side, setSide] = React.useState(false)
   const [own, setOwn] = React.useState(false)
   window.__closeScene = () => { setOwn(false); setSide(false) }
@@ -3568,12 +3591,38 @@ function MenuClosesSideScene({ kind, inside }) {
     : kind === 'popover'
       ? <Popover open={own} onOpenChange={setOwn}><PopoverTrigger asChild>{trigger}</PopoverTrigger><PopoverContent aria-label="版面"><PopoverBody>{go}</PopoverBody></PopoverContent></Popover>
       : <Dialog open={own} onOpenChange={setOwn}><DialogTrigger asChild>{trigger}</DialogTrigger><DialogContent width="sm" height="hug"><DialogHeader><DialogTitle>版面</DialogTitle></DialogHeader><DialogBody>{go}</DialogBody></DialogContent></Dialog>
+  const step = <><p>第一步:選日期</p>{inside ? more : <button type="button">下一步</button>}</>
+  const stay = { 'data-side-probe': '', onInteractOutside: (e) => e.preventDefault() }
+  const opener = <button data-side-opener type="button">打開說明</button>
   return (
     <div style={{ display: 'flex', gap: 400, padding: 16 }}>
       {inside ? null : more}
+      {host === 'dialog' ? (
+        <Dialog modal={false} open={side} onOpenChange={setSide}><DialogTrigger asChild>{opener}</DialogTrigger><DialogContent {...stay} width="sm" height="hug"><DialogHeader><DialogTitle>說明</DialogTitle></DialogHeader><DialogBody>{step}</DialogBody></DialogContent></Dialog>
+      ) : host === 'sheet' ? (
+        <Sheet modal={false} open={side} onOpenChange={setSide}><SheetTrigger asChild>{opener}</SheetTrigger><SheetContent {...stay}><SheetHeader><SheetTitle>說明</SheetTitle></SheetHeader><SheetBody>{step}</SheetBody></SheetContent></Sheet>
+      ) : (
+        <Popover open={side} onOpenChange={setSide}>
+          {host === 'own'
+            ? <PopoverTrigger asChild>{opener}</PopoverTrigger>
+            : <PopoverAnchor asChild><button data-side-opener type="button" onClick={() => setSide(true)}>打開說明</button></PopoverAnchor>}
+          <PopoverContent {...stay} aria-label="說明"><PopoverBody>{step}</PopoverBody></PopoverContent>
+        </Popover>
+      )}
+    </div>
+  )
+}
+// F-menu-opened-side(2026-12-25):「更多」選單選一項 → 程式打開有自己觸發鈕的說明,之後沒有再按任何東西、程式把它關掉。那一下是打開它的、不是關掉它的
+function MenuOpensSideScene() {
+  const [side, setSide] = React.useState(false)
+  window.__closeScene = () => setSide(false)
+  window.__closeSide = () => setSide(false)
+  return (
+    <div style={{ display: 'flex', gap: 400, padding: 16 }}>
+      <DropdownMenu><DropdownMenuTrigger asChild><Button data-side-more variant="tertiary">更多</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem data-side-go onSelect={() => setSide(true)}>看說明</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
       <Popover open={side} onOpenChange={setSide}>
-        <PopoverAnchor asChild><button data-side-opener type="button" onClick={() => setSide(true)}>打開說明</button></PopoverAnchor>
-        <PopoverContent data-side-probe aria-label="說明" onInteractOutside={(e) => e.preventDefault()}><PopoverBody><p>第一步:選日期</p>{inside ? more : <button type="button">下一步</button>}</PopoverBody></PopoverContent>
+        <PopoverTrigger asChild><button data-side-opener type="button">打開說明</button></PopoverTrigger>
+        <PopoverContent data-side-probe aria-label="說明" onInteractOutside={(e) => e.preventDefault()}><PopoverBody><p>第一步:選日期</p><button type="button">下一步</button></PopoverBody></PopoverContent>
       </Popover>
     </div>
   )
@@ -3988,6 +4037,14 @@ const SCENES = {
   sideCloseInsideMenu: () => <MenuClosesSideScene kind="menu" inside />,
   sideCloseInsidePopover: () => <MenuClosesSideScene kind="popover" inside />,
   sideCloseInsideDialog: () => <MenuClosesSideScene kind="dialog" inside />,
+  sideOpenedByMenu: () => <MenuOpensSideScene />,
+  sideCloseOwnMenu: () => <MenuClosesSideScene kind="menu" host="own" />,
+  sideCloseOwnPopover: () => <MenuClosesSideScene kind="popover" host="own" />,
+  sideCloseOwnDialog: () => <MenuClosesSideScene kind="dialog" host="own" />,
+  sideCloseFreeDialogMenu: () => <MenuClosesSideScene kind="menu" host="dialog" inside />,
+  sideCloseFreeDialogPopover: () => <MenuClosesSideScene kind="popover" host="dialog" inside />,
+  sideCloseFreeSheetMenu: () => <MenuClosesSideScene kind="menu" host="sheet" inside />,
+  sideCloseFreeSheetPopover: () => <MenuClosesSideScene kind="popover" host="sheet" inside />,
   drag: () => <DragScene />,
   combo: () => <ComboScene />,
   popup: () => <PopupScene />,
@@ -6104,9 +6161,11 @@ async function runChecks(page, only, claim = () => true) {
   await part(STYLED, async () => {
   // ── F-menu-closes-side(「更多」把旁邊開著的說明一起關掉 → 焦點回「更多」;keyboard-model-canonical.md「關了之後焦點去哪」)──
   const sideRows = {}
-  for (const where of ['apart', 'inside']) for (const kind of ['menu', 'popover', 'dialog']) for (const how of ['keyboard', 'mouse']) {
+  // apart = 「更多」在頁面上、inside = 在說明裡;apartOwn = 說明有自己的觸發鈕;insideFree* = 說明是不擋頁面的對話框 / 側板
+  const SIDE_SCENES = { apart: '', apartOwn: 'Own', inside: 'Inside', insideFreeDialog: 'FreeDialog', insideFreeSheet: 'FreeSheet' }
+  for (const [where, prefix] of Object.entries(SIDE_SCENES)) for (const kind of where.startsWith('insideFree') ? ['menu', 'popover'] : ['menu', 'popover', 'dialog']) for (const how of ['keyboard', 'mouse']) {
     const key = `${where}:${kind}:${how}`
-    await scene(`sideClose${where === 'inside' ? 'Inside' : ''}${kind[0].toUpperCase()}${kind.slice(1)}`)
+    await scene(`sideClose${prefix}${kind[0].toUpperCase()}${kind.slice(1)}`)
     const act = async (sel) => { if (how === 'keyboard') { await d.focus(sel); await d.press('Enter') } else await d.click(sel) }
     await act('[data-side-opener]')
     await waitSel('[data-side-probe][data-state="open"]', `${key}:說明沒開`)
@@ -6119,10 +6178,27 @@ async function runChecks(page, only, claim = () => true) {
     await d.settle(); await d.focusStable()
     sideRows[key] = (await snap()).active
   }
+  const openedRows = {}
+  for (const how of ['keyboard', 'mouse']) {
+    await scene('sideOpenedByMenu')
+    const act = async (sel) => { if (how === 'keyboard') { await d.focus(sel); await d.press('Enter') } else await d.click(sel) }
+    await act('[data-side-more]')
+    await waitSel('[data-side-go]', `opened:${how}:「更多」沒開`)
+    await act('[data-side-go]')
+    await waitSel('[data-side-probe][data-state="open"]', `opened:${how}:說明沒開`)
+    await page.waitForFunction(() => !document.querySelector('[data-side-go]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`opened:${how}:「更多」收不掉`) })
+    await d.settle()
+    await page.evaluate(() => window.__closeSide())
+    await page.waitForFunction(() => !document.querySelector('[data-side-probe]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`opened:${how}:說明收不掉`) })
+    await d.settle(); await d.focusStable()
+    openedRows[how] = (await snap()).active
+  }
+  check('F-menu-opened-side', 'contract', '「更多」選單選一項、程式打開有自己觸發鈕的說明,之後沒有再按、程式把它關掉 → 焦點回「打開說明」,不掉到頁面;鍵盤與滑鼠各一次',
+    Object.values(openedRows).every((active) => active === 'BUTTON:打開說明'), openedRows)
   const sideAll = (where, name) => Object.entries(sideRows).every(([key, active]) => !key.startsWith(where) || active === `BUTTON:${name}`)
-  check('F-menu-closes-side', 'contract', '頁面上的「更多」(選單 / Popover / 對話框)把旁邊開著的說明一起關掉 → 焦點回「更多」(它自己的觸發鈕),不是「打開說明」;鍵盤與滑鼠各一次',
+  check('F-menu-closes-side', 'contract', '頁面上的「更多」(選單 / Popover / 對話框)把旁邊開著的說明(錨點開的、有自己觸發鈕的)一起關掉 → 焦點回「更多」(它自己的觸發鈕),不是「打開說明」;鍵盤與滑鼠各一次',
     sideAll('apart', '更多'), sideRows)
-  check('F-menu-closes-host', 'contract', '同樣三種「更多」放在說明裡面、把說明一起關掉 → 焦點回「打開說明」(從說明裡開出來的,說明要接手)',
+  check('F-menu-closes-host', 'contract', '同樣的「更多」放在說明(Popover、不擋頁面的對話框與側板)裡面、把說明一起關掉 → 焦點回「打開說明」(從說明裡開出來的,說明要接手)',
     sideAll('inside', '打開說明'), sideRows)
 
   // ── F-inner-still-open(Popover 裡開的那一層關掉、Popover 還開著 → 回裡面那顆;同一節)──
