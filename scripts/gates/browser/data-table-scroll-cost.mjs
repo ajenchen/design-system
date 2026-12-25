@@ -534,7 +534,7 @@ const PAGE_AREA_STORIES = [
   ['行事曆月檢視', 'design-system-components-calendar-設計原則--color-semantic'],
   ['明說底色:畫布', 'design-system-components-scrollarea-展示--vertical-issue-list', true],
   ['明說底色:卡片底', 'design-system-components-scrollarea-設計規格--overview', true],
-  ['明說底色:看板欄的灰底', 'design-system-components-appshell-展示--board-view-by-status', true],
+  ['明說底色:看板欄的灰底', 'design-system-components-appshell-展示--board-view-by-status', true, 640], // 視窗矮一點,欄才捲得動
 ]
 /** 一般的 ScrollArea:底下是產品的東西,不准墊 */
 const PLAIN_AREA_STORY = 'design-system-components-scrollarea-展示--sidebar-nav'
@@ -1566,8 +1566,8 @@ try {
     } finally { await rowShell.close() }
   }
   // S0k:DS 點名的捲動區。倍率要用啟動參數給,一則開一個(同 S0i)
-  for (const [name, story, told] of PAGE_AREA_STORIES) for (const scale of [1, 1.25]) {
-    const shell = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`, '--window-size=1280,900'] }), label = `${name}(${scale} 倍)`
+  for (const [name, story, told, height = 900] of PAGE_AREA_STORIES) for (const scale of [1, 1.25]) {
+    const shell = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`, `--window-size=1280,${height}`] }), label = `${name}(${scale} 倍)`
     try {
       const page = await (await shell.newContext({ viewport: null })).newPage()
       await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { waitFor: '[data-radix-scroll-area-viewport]', settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
