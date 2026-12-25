@@ -693,7 +693,7 @@ const BASELINE_CONTROLS = [
   // 前提沒等到就量,這一組會量到整條線而判綠(2026-11-17 CI 5f0c05f8 對照組 A 該紅沒紅的成因)。
   {
     tag: '〔對照 C:遮罩沒掛上〕',
-    css: '[data-tabs-baseline]{display:none!important}[data-slot="tabs-list"]{border-bottom-color:var(--divider)!important}[data-overflow-scroller]{mask-image:none!important;-webkit-mask-image:none!important}',
+    css: '[data-tabs-baseline]{display:none!important}[data-slot="tabs-list"]{border-bottom-color:var(--divider)!important}[data-overflow-scroller],[data-overflow-fade-window]{mask-image:none!important;-webkit-mask-image:none!important}',
     expectInstrument: true,
   },
 ]
@@ -709,15 +709,16 @@ const INSET_CONTROL = {
 
 /**
  * `--selftest` 的對照組 G(2026-12-17 BL-632):menu 模式的捲動區退回修前(左邊只推焦點框位置、⌄ / 尾端插槽左邊一份 loose、tablist 尾端不留)
- * → menu 那一則的 W2-溢出「撐到頁首邊 / 撐到 ⌄」與 W4 menu 格的 W4-距離 都必須紅。選擇器:menu 模式的捲動容器是分頁列那一層的直接子層、直接包著 tablist
+ * → menu 那一則的 W2-溢出「撐到頁首邊 / 撐到 ⌄」與 W4 menu 格的 W4-距離 都必須紅。選擇器:menu 模式的捲動容器是分頁列那一層的直接子層
  * (scroll 模式中間多一層箭頭定位框,選不到)。
  */
-const MENU_EDGE_SCROLLER = '[data-tabs-inset]>div:has(>[data-slot="tabs-list"])'
+const MENU_EDGE_SCROLLER = '[data-tabs-inset]>div:has(>[data-overflow-fade-window] [data-slot="tabs-list"])'
 const menuEdgeControlMisses = []
 const MENU_EDGE_CONTROL = {
   tag: '〔對照 G:捲動區退回修前〕',
-  css: `${MENU_EDGE_SCROLLER}{margin-left:calc(-1*var(--tab-focus-room))!important;padding-left:var(--tab-focus-room)!important}`
-    + `${MENU_EDGE_SCROLLER}>[data-slot="tabs-list"]{padding-right:0!important}`
+  css: `${MENU_EDGE_SCROLLER}{margin-left:calc(-1*var(--tab-focus-room))!important}`
+    + `${MENU_EDGE_SCROLLER} [data-overflow-fade-track]{padding-left:var(--tab-focus-room)!important}`
+    + `${MENU_EDGE_SCROLLER} [data-slot="tabs-list"]{padding-right:0!important}`
     + `${MENU_EDGE_SCROLLER}~div{padding-left:var(--layout-space-loose)!important}`,
 }
 

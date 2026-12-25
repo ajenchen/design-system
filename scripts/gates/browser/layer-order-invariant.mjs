@@ -441,6 +441,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   // 圓角外框裡的捲動區放產品自己寫的 fixed:整頁遮罩、自己寫的浮層(類名與行內各一)
   ...Object.fromEntries([['none', null], ['class', <div data-own="" className="fixed left-[420px] top-[40px] h-10 w-40 bg-surface">自己寫的浮層</div>], ['inline', <div data-own="" style={{ position: 'fixed', inset: 0, background: 'rgb(0 0 0 / .4)' }}>整頁遮罩</div>]].map(([way, own]: any) => ['fixed-' + way, () => (
     <div className="p-20" data-shadow-apart=""><ScrollArea className="h-[200px] w-[240px] rounded-lg border border-divider"><Rows />{own}</ScrollArea></div>)])),
+  'cover-absolute': () => <div className="relative h-[400px] w-[500px] bg-surface"><div data-corner-frame="" data-card="" className="absolute right-[60px] top-[40px] flex h-[200px] w-[240px] flex-col overflow-hidden rounded-lg border border-divider corner-notch:overflow-visible"><ScrollArea className="min-h-0 flex-1"><Rows /></ScrollArea></div></div>,
   'menu-closed': () => <NestedMenu depth={0} />, 'menu-one': () => <NestedMenu depth={1} />, 'menu-two': () => <NestedMenu depth={2} />,
   ...Object.fromEntries(ANY.flatMap((own: string, i: number) => [
     ['card-any-' + i, () => <Person own={' ' + own} />], ['hint-any-' + i, () => <Hint own={own} />], ['panel-any-' + i, () => <Panel own={own} />], ['menu-any-' + i, () => <Menu own={own} />], ['sub-any-' + i, () => <Sub own={own} />], ['ask-any-' + i, () => <Ask own={own} />],
@@ -490,9 +491,9 @@ const layerRow = (show, scroller, focused) => ({
     return [Object.values(m.at).every((v) => v === '蓋住'), JSON.stringify(m.at)]
   },
 })
-/** 框圖層平常不接指標;量的時候讓它接,點到的是 ScrollArea 外層 = 框圖層在最上面 */
+/** 框圖層平常不接指標、沒聚焦時藏起來;量的時候讓它接、看得見,點到的是 ScrollArea 外層 = 框圖層在最上面 */
 const ringOnTop = async (page, d, scroll) => {
-  const style = await page.addStyleTag({ content: '[data-area]::after { pointer-events: auto !important }' })
+  const style = await page.addStyleTag({ content: '[data-area]::after { pointer-events: auto !important; visibility: visible !important }' })
   await page.evaluate((y) => { const o = document.querySelector('[data-outer]'); if (o) o.scrollTop = y }, scroll)
   await d.settle()
   const m = await page.evaluate((y) => {
@@ -509,9 +510,11 @@ const ringRow = (id, show, scroll, want, what) => ({ id, group: 'layer', show, w
   return [m.at === want, `最上面${m.at ? '是' : '不是'}框圖層`]
 } })
 const LAYER_ROWS = [
-  { id: 'G-fixed-list', group: 'layer', show: 'fixed-none', what: '「裡面有 fixed」的清單,樣式與程式每一處都一樣', run: async () => {
-    const lists = ['styles/base.css', 'lib/corner-notch.ts'].flatMap((file) => [...fs.readFileSync(path.join(DS_SRC, file), 'utf8').matchAll(/(?::has\(|")(\[data-radix-popper-content-wrapper\], [^)"]*)/g)].map((m) => m[1]))
-    return [lists.length === 6 && new Set(lists).size === 1, `${lists.length} 處、${new Set(lists).size} 種`]
+  // 讀檔比字,改原始碼的突變碰不到它(control);自己先拿一份改過一處的證明認得出不同
+  { id: 'G-fixed-list', group: 'layer', control: true, show: 'fixed-none', what: '「裡面有 fixed」的清單,樣式與程式每一處都一樣', run: async () => {
+    const lists = ['styles/base.css', 'lib/corner-notch.ts'].flatMap((file) => [...fs.readFileSync(path.join(DS_SRC, file), 'utf8').matchAll(/(?::has\(|HOLDS_FIXED = ")(\[data-radix-popper-content-wrapper\][^)"]*)/g)].map((m) => m[1]))
+    const same = (all) => all.length === 9 && new Set(all).size === 1
+    return [same(lists) && !same([`${lists[0]}, .x`, ...lists.slice(1)]) && !same(lists.slice(1)), `${lists.length} 處、${new Set(lists).size} 種`]
   } },
   ...[['class', '自己寫的浮層(fixed 類名)'], ['inline', '整頁遮罩(行內 position: fixed)']].map(([way, name]) => ({ id: `G-fixed-${way}`, group: 'layer', show: `fixed-${way}`, what: `圓角捲動區裡放${name}:照視窗定位、整塊點得到`, run: async ({ page, d }) => {
     await d.settle()
@@ -521,6 +524,12 @@ const LAYER_ROWS = [
     }, way)
     return [m.box.every((v, i) => Math.abs(v - m.want[i]) < 0.6) && m.hit.every(Boolean), JSON.stringify(m)]
   } })),
+  { id: 'G-cover-absolute', group: 'layer', show: 'cover-absolute', what: '頁面上圓角的卡片寫 absolute、裡面放 ScrollArea:四個角蓋住時位置照寫的', run: async ({ page, d }) => {
+    await d.settle()
+    const m = await page.evaluate(() => { const a = document.querySelector('[data-card]'), r = a.getBoundingClientRect(), o = a.parentElement.getBoundingClientRect(); return { covered: a.hasAttribute('data-corner-cover'), position: getComputedStyle(a).position, at: [o.right - r.right, r.y - o.y] } })
+    if (!m.covered) throw new InstrumentError(`情境沒造出來,四個角沒有蓋住:${JSON.stringify(m)}`)
+    return [m.position === 'absolute' && m.at[0] === 60 && m.at[1] === 40, JSON.stringify(m)]
+  } },
   ...[['menu-one', 1, '子選單'], ['menu-two', 2, '子選單裡的子選單']].map(([show, depth, name]) => ({ id: `G-${show}`, group: 'layer', show, what: `${name}:每一層看得到字、中心點得到,主選單的樣子跟沒打開時一樣`, run: async ({ page, d }) => {
     const look = async (which) => {
       await page.evaluate((id) => window.__show(id), which)
@@ -746,6 +755,7 @@ const OWN_MUTANTS = [
 ].map((m) => ({ ...m, group: 'own' }))
 const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /corner-notch:rounded-none outline-none/
 const LAYER_MUTANTS = [
+  { id: 'cover-relative', what: '蓋角把外框一律改成 relative(改動前)', red: ['G-cover-absolute'], css: '[data-corner-cover] { position: relative !important }' },
   { id: 'sub-inside-track', what: '捲動內容裡有開著的浮層時照樣加會動的位移(改動前)', red: ['G-menu-one', 'G-menu-two', 'G-fixed-class', 'G-fixed-inline'], css: '[data-corner-notch] > [data-corner-window] > [data-corner-track] { display: block !important; transform: translateY(0) !important }' },
   { id: 'main-isolate', what: '主內容區恆 isolate(改動前)', file: 'components/AppShell/app-shell.tsx', red: ['G-main', 'G-area', 'G-main-focus', 'G-area-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto isolate focus-visible') },
   { id: 'main-isolate-on-focus', what: '主內容區只在聚焦時 isolate', file: 'components/AppShell/app-shell.tsx', red: ['G-main-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto focus-visible:isolate focus-visible') },
