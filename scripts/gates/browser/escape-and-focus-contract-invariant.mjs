@@ -330,7 +330,7 @@
  *   SortableList 的 Esc 層只掛在清單根(不掛到呼叫端給的面板根)→ E-drag-pointer
  *   Combobox 丟掉 name / data-* → E-combobox / C-combobox-focus / C-people-focus;PeoplePicker 解構了 name 卻不轉下去 → C-people-focus;表單 Esc 不看 Radix 已用掉 → E-combobox-popup(+ 接著量的 E-combobox;也不認領 → F-rename)
  *   複合欄位的 blur 一律轉呼叫 → B-popup / B-overflow / B-leave-* / N-esc-tab;彈出層關掉的那一下不補量 → B-leave-blank / -next / -tab;
- *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal / F-menu-delete-parent / F-menu-closes-host;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal / F-alert-return;
+ *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal / F-alert-return;
  *   焦點困在另一層收起中的浮層裡仍當成「已被接走」、對話框收完也不再還 → F-confirm-close-parent / F-menu-delete-parent / F-menu-closes-host;只認已 inert 的那一層 → F-menu-delete-parent / F-menu-closes-host;
  *   焦點困在別處開的那一層裡也接手 / 找它是誰開的只看名字 → F-menu-closes-side;關掉時不看哪一層還開著、一律還給最外面 → F-inner-still-open;表格不先說好編輯結束的落點 → F-datatable-person-landing;
  *   沒有搜尋框的清單不在 Tab 路上(連 F-list-one-stop)/ 開啟落點不認它 → F-open-landing-list;長到要捲時外面的捲動區不讓開 / 連有搜尋框的也讓開 → F-list-one-stop;
@@ -1253,7 +1253,7 @@ const MUTANTS = [
     what: 'AgentPanel 輸入盒外框不留焦點(按 × 時焦點被瀏覽器交給那顆 ×)',
     file: 'components/AgentPanel/agent-panel.tsx',
     expectRed: ['C-composer-mouse'],
-    apply: (src) => replaceOnce(src, /onMouseDown=\{\(e\) => \{ props\.onMouseDown\?\.\(e\); keepFocusOnPointerPress\(e, e\.currentTarget, textareaRef\.current\) \}\}/, 'onMouseDown={props.onMouseDown}'),
+    apply: (src) => replaceOnce(src, /onMouseDown=\{\(e\) => \{ props\.onMouseDown\?\.\(e\); keepFieldFocusOnPointerPress\(e, textareaRef\.current\) \}\}/, 'onMouseDown={props.onMouseDown}'),
   },
   // ── 2026-10-07(獨立驗證抓到的四件)──
   {
@@ -1362,7 +1362,7 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     // F-menu-closes-host:同一個時機 ——「更多」跟說明一起收,說明先還焦點那一刻「更多」還沒 inert
     expectRed: ['F-menu-delete-parent', 'F-menu-closes-host'],
-    apply: (src) => replaceOnce(src, /active\.closest\(CLOSING_LAYER_SELECTOR\)/, "active.closest('[inert]')"),
+    apply: (src) => replaceOnce(src, /\? active\.closest\(CLOSING_LAYER_SELECTOR\) : null/, "? active.closest('[inert]') : null"),
   },
   {
     id: 'list-without-search-not-a-stop',
@@ -1454,9 +1454,8 @@ const MUTANTS = [
     id: 'exit-start-focus-return-off',
     what: '收起動畫期間不提早還焦點(等內容卸載才由 Radix 還;T11 之後 2026-10-21 r1b fields N1 前的形狀;Dialog / Sheet 到 2026-10-27 都是這樣)',
     file: 'lib/overlay-focus-return.ts',
-    // F-menu-delete-parent(2026-12-22):詳情與選單一起收,靠的就是收起那一刻還焦點;等內容卸載才還時選單已經把焦點帶走
-    // F-menu-closes-host:同一種 ——「更多」跟說明一起收
-    expectRed: ['F-menu-delete-parent', 'F-menu-closes-host', 'N-esc-tab', 'N-esc-tab-modal'],
+    // F-menu-delete-parent、F-menu-closes-host 2026-12-25 起不紅:等內容卸載才還時,也認得按的那一層是從這一層開出來的(closedLayerOfLastInput),焦點照樣還得到,只是晚一點
+    expectRed: ['N-esc-tab', 'N-esc-tab-modal'],
     apply: (src) => replaceOnce(src, /if \(closed && !handledRef\.current && node\.isConnected\) \{/, 'if (false) {'),
   },
   {
@@ -1822,7 +1821,8 @@ const MUTANTS = [
     id: 'popover-anchor-no-return',
     what: 'PopoverContent 沒有觸發點時不記開啟者、不還焦點(2026-11-27 前:只還給 PopoverTrigger,錨點型浮層 Esc / 選完收起焦點掉到 body;產品 canary 回報 H20)',
     file: 'components/Popover/popover.tsx',
-    expectRed: ['F-popover-anchor', 'F-toast-shortcut'],
+    // F-menu-closes-host:說明是錨點開的那一種也靠這一支還;F-menu-opened-side:打開時的最後一下由這一支記,沒記就把打開它的那一下當成關掉它的
+    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-toast-shortcut'],
     apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false\)/, 'const focusReturn = { onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
   },
   {
