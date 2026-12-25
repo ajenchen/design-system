@@ -87,7 +87,7 @@ export const SidebarNav: Story = {
             SidebarProvider 只為了列元件需要的 context(作用中項目 / 列尺寸);它預設撐滿視窗高(min-h-svh,app 外殼用),這裡高度交給 ScrollArea */}
         <SidebarProvider activeId={activeId} onActiveChange={setActiveId} className="min-h-0">
           {/* 內容是一串自帶方向鍵的 SidebarMenu,捲動區本身不當 Tab 停靠點(scroll-area.spec.md「A11y 預設」,同 SidebarContent) */}
-          <ScrollArea className="h-[400px] w-full border border-border rounded-md bg-canvas" viewportTabIndex={-1}>
+          <ScrollArea className="h-[400px] w-full border border-border rounded-md bg-canvas" viewportTabIndex={-1} data-scroll-ground="">
             {NOTION_NAV.map((group) => (
               <SidebarGroup key={group.section}>
                 <SidebarGroupLabel>{group.section}</SidebarGroupLabel>
@@ -116,7 +116,7 @@ export const VerticalIssueList: Story = {
   render: () => (
     <div className="max-w-xl">
       {/* 議題清單直接用 DataTable(稽核 M090:原本每一列都是手刻 div + 手刻狀態圓點);捲動由外層 ScrollArea 擁有 */}
-      <ScrollArea className="h-[320px] border border-border rounded-md">
+      <ScrollArea className="h-[320px] border border-border rounded-md" data-scroll-ground="">
         <DataTable columns={ISSUE_COLUMNS} data={LINEAR_ISSUES} getRowId={(issue) => issue.id} maxHeight="none" bordered={false} />
       </ScrollArea>
     </div>
@@ -128,7 +128,7 @@ export const HorizontalProductTable: Story = {
   name: '水平捲動 — Stripe 寬欄位商品表',
   render: () => (
     <div className="max-w-[640px]">
-      <ScrollArea className="border border-border rounded-md">
+      <ScrollArea className="border border-border rounded-md" data-scroll-ground="">
         <div className="min-w-max">
           <DataTable columns={PRODUCT_COLUMNS} data={STRIPE_PRODUCTS} getRowId={(p) => p.sku} maxHeight="none" bordered={false} />
         </div>

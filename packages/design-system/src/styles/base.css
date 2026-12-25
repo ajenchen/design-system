@@ -375,24 +375,19 @@
 }
 
 /* 圓角外框的框線畫在最上面(2026-12-25,BL-907):低倍率螢幕上,頁面的捲動區墊了一張直角的實底(components/ScrollArea/use-scroll-ground.ts),
-   貼到角時會蓋掉框線的弧。這時本體的框線留寬不畫,由最上層、不接指標的一圈畫。其他倍率沒有實底,框線照舊畫在本體上。 */
-@utility corner-line {
-  @media (max-resolution: 1.49dppx) {
-    @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
-      position: relative;
-      &::after {
-        content: '';
-        position: absolute;
-        inset: -1px;
-        z-index: 1;
-        border: 1px solid var(--divider);
-        border-radius: inherit;
-        pointer-events: none;
-        will-change: opacity;
-      }
-      /* 寫兩次:要贏過同一個元素上的 border-* 顏色類名 */
-      && { border-color: transparent; }
-    }
+   貼到角時會蓋掉框線的弧。這時本體的框線留寬不畫,由最上層、不接指標的一圈照原本的粗細與顏色畫;標記與那兩個值由同一支程式寫,其他倍率沒有。 */
+[data-corner-line] {
+  position: relative;
+  border-color: transparent !important; /* 要贏過同一個元素上的 border-* 顏色類名 */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--corner-line-w));
+    z-index: 1;
+    border: var(--corner-line);
+    border-radius: inherit;
+    pointer-events: none;
+    will-change: opacity;
   }
 }
 

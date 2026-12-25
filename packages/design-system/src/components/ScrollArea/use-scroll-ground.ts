@@ -15,18 +15,33 @@ export function useScrollGround(scroller: HTMLElement | null, enabled: boolean) 
     if (!scroller || !root || !enabled || typeof window.matchMedia !== 'function') return
     const low = window.matchMedia(LOW_RESOLUTION)
     let stop: (() => void) | undefined, last = ''
+    // 實底是直角的:有圓角的外框(捲動區自己,或外面標了 `data-corner-frame` 的那一層)框線的弧會被它蓋掉,改由最上層一圈畫
+    const frame = root.parentElement?.closest<HTMLElement>('[data-corner-frame]') ?? null
+    const clear = () => {
+      scroller.style.backgroundColor = ''
+      for (const box of [root, frame]) box?.removeAttribute('data-corner-line')
+    }
     const sync = () => {
-      const { colors, image } = layersBehind(root), key = `${image}|${colors.join('|')}`
+      const { colors, image } = layersBehind(root), key = [image, ...colors, root.className, frame?.className].join('|')
       if (key === last) return
       last = key
-      const solid = !image && colors.length > 0 && !translucent(colors[0])
-      scroller.style.backgroundColor = solid ? (colors.length === 1 ? colors[0] : flatten(colors) ?? '') : ''
+      clear() // 先拿掉再讀:有這個標記時本體的框線是透明的
+      if (image || !colors.length || translucent(colors[0])) return
+      scroller.style.backgroundColor = colors.length === 1 ? colors[0] : flatten(colors) ?? ''
+      for (const box of [root, frame]) {
+        if (!box) continue
+        const { borderRadius, borderTopWidth: width, borderTopStyle: style, borderTopColor: color } = getComputedStyle(box)
+        if (borderRadius === '0px' || parseFloat(width) === 0) continue
+        box.style.setProperty('--corner-line-w', width)
+        box.style.setProperty('--corner-line', `${width} ${style} ${color}`)
+        box.setAttribute('data-corner-line', '')
+      }
     }
     const apply = () => {
       stop?.()
       stop = undefined
       last = ''
-      scroller.style.backgroundColor = ''
+      clear()
       if (!low.matches) return
       sync()
       stop = watchSurfaces(root, sync)

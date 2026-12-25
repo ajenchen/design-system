@@ -62,7 +62,7 @@ export function AgendaView({ gridRef, days, events, locale, labels, listName, fr
   return (
     <div
       ref={gridRef}
-      className={cn('flex flex-col min-h-0 bg-surface overflow-hidden', framed ? 'rounded-md border border-divider corner-notch:overflow-visible corner-line' : 'flex-1')}
+      className={cn('flex flex-col min-h-0 bg-surface overflow-hidden', framed ? 'rounded-md border border-divider corner-notch:overflow-visible' : 'flex-1')}
       data-layout-region={framed ? 'bounded' : 'unbounded'}
       data-corner-frame={framed ? '' : undefined}
       data-calendar-view="agenda"

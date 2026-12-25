@@ -728,6 +728,16 @@
       "why": "橫的捲軸的外側兩個圓角(components/ScrollArea):由 lib/corner-notch.ts 量外框的圓角後寫進去,捲軸滑塊到底時才不會露出圓角外,沒有寫 = 不切。產品不讀也不寫它,不是設計數值"
     },
     {
+      "match": "--corner-line",
+      "class": "ignore",
+      "why": "圓角外框的框線改由最上層一圈畫時的框線(styles/base.css「圓角外框的框線畫在最上面」):由 components/ScrollArea/use-scroll-ground.ts 讀外框自己的框線後寫進去,只在低倍率螢幕有。產品不讀也不寫它,不是設計數值"
+    },
+    {
+      "match": "--corner-line-w",
+      "class": "ignore",
+      "why": "同 --corner-line,只有粗細(那一圈要往外推多少)。產品不讀也不寫它,不是設計數值"
+    },
+    {
       "match": "--font-",
       "class": "shared",
       "owner": "typography",

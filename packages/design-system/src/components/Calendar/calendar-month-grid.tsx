@@ -99,7 +99,7 @@ export function CalendarMonthGrid({
   return (
       <div
         ref={gridRef}
-        className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider corner-notch:overflow-visible corner-line')}
+        className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider corner-notch:overflow-visible')}
         data-layout-region={framed ? 'bounded' : 'unbounded'}
         data-corner-frame={framed ? '' : undefined}
         role="grid"
