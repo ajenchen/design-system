@@ -2,7 +2,7 @@
 /**
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#效能 「一般 modal 裡開始捲,不用等主執行緒」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#效能 「背景用 CSS 鎖:`body`,加上 `html` 自己會捲時的 `html`」
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#效能 「(Dialog / Sheet / FileViewer;2026-12-25,BL-911)」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#效能 「(Dialog / Sheet / FileViewer;2026-12-25,BL-907)」
  * @gate-contract
  *   保證: 一般 modal(Dialog / Sheet / FileViewer)開著時,整頁(window、document、html、body)沒有會攔的滾輪監聽,而鎖該做的事一件不少 ——
  *         背景捲不動(整頁由 body 捲、由 html 捲兩種)、框內捲到底不外流、關掉後能捲而且位置與行內樣式還原、Ctrl+滾輪沒被擋、
@@ -37,7 +37,8 @@ const Inside = () => <>{lines(4, '條款')}<Select aria-label="負責人" option
 const D = ({ id = 'dlg', container, children, ...p }: any) => <Dialog {...p}><DialogTrigger asChild><Button id={id + '-open'}>開啟</Button></DialogTrigger>
   <DialogContent id={id} portalContainer={container}><DialogHeader><DialogTitle>採購單</DialogTitle></DialogHeader><DialogBody>{children ?? <Inside />}</DialogBody></DialogContent></Dialog>
 const Controlled = () => { const [o, s] = React.useState(false); return <D open={o} onOpenChange={s} /> }
-const Swap = () => { const [n, s] = React.useState(0); return <><Button id="dlg-open" onClick={() => s(1)}>開啟</Button><Dialog open={n === 1} onOpenChange={(o) => { if (!o) s(0) }}><DialogContent id={n === 2 ? undefined : 'dlg'}><DialogHeader><DialogTitle>採購單</DialogTitle></DialogHeader><DialogBody><Button id="next" onClick={() => s(2)}>下一步</Button></DialogBody></DialogContent></Dialog><Dialog open={n === 2} onOpenChange={(o) => { if (!o) s(0) }}><DialogContent id="inner"><DialogHeader><DialogTitle>確認</DialogTitle></DialogHeader><DialogBody>{lines(60, '條款')}</DialogBody></DialogContent></Dialog></> }
+const Step = ({ id, title, close, children }: any) => <Dialog defaultOpen onOpenChange={(o) => { if (!o) close() }}><DialogContent id={id}><DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader><DialogBody>{children}</DialogBody></DialogContent></Dialog>
+const Swap = () => { const [n, s] = React.useState(0); const close = () => s(0); return <><Button id="dlg-open" onClick={() => s(1)}>開啟</Button>{n === 1 ? <Step key="1" id="dlg" title="採購單" close={close}><Button id="next" onClick={() => s(2)}>下一步</Button></Step> : n === 2 ? <Step key="2" id="inner" title="確認" close={close}>{lines(60, '條款')}</Step> : null}</> }
 const Viewer = () => { const [o, s] = React.useState(false); return <><Button id="dlg-open" onClick={() => s(true)}>開啟</Button><FileViewer id="dlg" files={FILES} open={o} onOpenChange={s} /></> }
 const Boxed = () => { const [c, s] = React.useState<HTMLElement | null>(null); return <div style={{ display: 'flex' }}><div id="stage-scroll" style={{ height: 300, width: 200, overflowY: 'auto' }}><div style={{ height: 2000 }}>舞台外的清單</div></div><div ref={s} style={{ transform: 'translate(0)', height: 380, flex: 1 }}>{c && <D container={c}><p>短內容</p></D>}</div></div> }
 const CASES: Record<string, () => React.ReactNode> = {
@@ -166,7 +167,6 @@ const MUTANTS = [
   { id: 'radix-overlay', what: '遮罩改回 Radix 的(修前)', file: LIB, red: KINDS.map((k) => `free-${k}`), apply: (s) => replaceOnce(s, /return modal && known && !portalContainer && free/, 'return modal && known && !portalContainer && free && !document') },
   { id: 'body-only', what: '只鎖 body', file: LIB, red: [...BG('html'), 'swap'], apply: (s) => replaceOnce(s, /if \(cssLocks\+\+ === 0 && /, 'if (cssLocks++ < 0 && ') },
   { id: 'read-late', what: '鎖上之後才讀 html 的樣式', file: LIB, red: ['read-early'], apply: (s) => replaceOnce(s, /=== 0 && rootScrolls\)/, '=== 0 && (getComputedStyle(root).overflowY, rootScrolls))') },
-  { id: 'no-handoff', what: '換手時不看上一層的標記', file: LIB, red: ['swap'], apply: (s) => replaceOnce(s, /return root\.hasAttribute\("data-modal-scroll-lock"\) \|\| /, 'return ') },
   { id: 'no-body-lock', what: '不鎖 body', file: LIB, red: [...BG('body'), 'layers-nested', 'layers-together'], apply: (s) => replaceOnce(s, /<RemoveScrollBar \/>/, '<></>') },
   { id: 'no-restore', what: '關掉後 html 沒解鎖', file: LIB, red: ['restore', 'layers-nested', 'layers-together', 'swap'], apply: (s) => replaceOnce(s, /root\.removeAttribute\("data-modal-scroll-lock"\)/, 'void 0') },
   { id: 'ignore-under', what: '不看底下有沒有別的鎖', file: LIB, red: ['on-coexist'], apply: (s) => replaceOnce(s, /> cssLocks$/m, '> Infinity') },

@@ -1,5 +1,5 @@
 /**
- * @internal — 一般 modal(Dialog / Sheet / FileViewer)的遮罩與背景捲動鎖(2026-12-25,BL-911;規則住 `components/Dialog/dialog.spec.md`「效能」)。
+ * @internal — 一般 modal(Dialog / Sheet / FileViewer)的遮罩與背景捲動鎖(2026-12-25,BL-907;規則住 `components/Dialog/dialog.spec.md`「效能」)。
  *
  * ── 為什麼不用 Radix 的 Overlay ────────────────────────────────────────
  * Radix 的遮罩一定包 `react-remove-scroll`(2.7.2),它掛上時在 document 掛 `passive: false` 的滾輪監聽,沒有參數能關。瀏覽器每次開始捲都要先等它
