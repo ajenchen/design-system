@@ -317,6 +317,8 @@ const scaledScrollStart = async (page, browser) => {
 // 三個對照組各還原一處,每一個都必須量得到。視窗開矮,讓側欄與右側面板也捲得動。
 // 1 倍螢幕只判表格:側欄與右側面板(ScrollArea)的底是透明的,1 倍時 Chromium 不給一層,跟旁邊的把手、捲軸併在一起,開始捲會回主執行緒。
 // 把手與捲軸各自一層可以變 0 次,但頁面忙時沒有明顯變快(2026-12-25 量過、拿掉;spec 同一節「已知限制」),這裡照量照印、不判。1.5 倍沒有這件事,每一個都判。
+const PAGE_STORY = 'design-system-components-appshell-展示--long-table-with-agent-entry'
+const PAGE_SCALES = [1, 1.5]
 const judgedAt = (scale, name) => scale > 1 || name.startsWith('表格')
 // 入口鈕自己有一層,不會併進另外兩個框;產品自己疊的小按鈕多半沒有。後兩個對照組先把鈕換成那種(裁切框藏起來、鈕看得見、都沒有自己的層),
 // 這個樣子本身也必須 0 次,再各還原一處。
