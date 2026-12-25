@@ -357,6 +357,7 @@ const NS_UTILS = {
   color: ['bg', 'text', 'border', 'border-t', 'border-b', 'border-l', 'border-r', 'border-x', 'border-y', 'border-s', 'border-e', 'ring', 'ring-offset', 'outline', 'fill', 'stroke', 'divide', 'from', 'via', 'to', 'caret', 'accent', 'decoration', 'shadow', 'placeholder', 'inset-ring'],
   radius: ['rounded', 'rounded-t', 'rounded-b', 'rounded-l', 'rounded-r', 'rounded-s', 'rounded-e', 'rounded-tl', 'rounded-tr', 'rounded-bl', 'rounded-br', 'rounded-ss', 'rounded-se', 'rounded-es', 'rounded-ee'],
   font: ['font'], text: ['text'], opacity: ['opacity'], shadow: ['shadow'], ease: ['ease'], animate: ['animate'],
+  scroller: ['bg-scroller'], // semantic.css 的 `@utility bg-scroller-*`:`--scroller-surface` ↔ `bg-scroller-surface`
 }
 
 export function buildModel(files) {

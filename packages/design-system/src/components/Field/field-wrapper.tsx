@@ -55,7 +55,7 @@ export type FieldChromeHost =
    * 底色用 `bg-scroller-*`(畫成底圖、`background-color` 留透明;tokens/color/semantic.css):這個元素自己會捲,而自動隱藏的捲軸(macOS 預設)滑塊要黑要白,Chromium 看的是**會捲的那個元素自己的**
    * `background-color` —— 不是全透明就只看亮度、不管透明度(`third_party/blink/renderer/core/scroll/scrollable_area.cc`
    * `RecalculateOverlayScrollbarColorScheme`)。深色的 `--surface` / `--bg-readonly` / `--bg-disabled` 都是半透明白,會被當成淺底、畫出黑滑塊;
-   * 底圖不算,瀏覽器改看 `color-scheme` → 深色白滑塊、淺色照舊。畫面顏色不變。外框宿主自己不捲,照舊用底色。
+   * 底圖不算,瀏覽器改看 `color-scheme` → 深色白滑塊、淺色照舊(淺色的 `--surface` 不透明,`bg-scroller-surface` 照舊是底色)。畫面顏色不變。外框宿主自己不捲,照舊用底色。
    * 防線:scripts/gates/browser/color-scheme-invariant.mjs C4。 */
   | 'control'
 
