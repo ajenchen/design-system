@@ -224,6 +224,12 @@ check('(6) Textarea 三種底:後面接產品的 bg-* 只剩產品那一個', ()
   for (const s of strings) assert.deepEqual(backgroundsLeft(s), ['bg-muted'], s)
 })
 
+// 打包好的 harness 寫成固定檔名再載入;`load` 的 import() 只准字面字串(scripts/.gate-bundles/README.md)
+const runBundle = async (file, code, load) => {
+  mkdirSync(join(ROOT, 'scripts/.gate-bundles'), { recursive: true })
+  writeFileSync(join(ROOT, 'scripts/.gate-bundles', file), code)
+  await load()
+}
 // 使用端用 style 只換底色:底圖要收掉,不然蓋在它上面(class 由上一格的 tailwind-merge 取代);沒換底色的不多寫 style
 const styleOf = async (mutate) => {
   const code = await bundleDsHarness({ root: ROOT, harnessName: 'textarea-own-fill-harness.tsx', mutate, harness: `
@@ -232,10 +238,9 @@ import { Textarea } from '@/design-system/components/Textarea/textarea'
 globalThis.__textareaStyles = [undefined, { backgroundColor: 'pink' }, { backgroundColor: 'pink', backgroundImage: 'url(dots.svg)' }, { background: 'pink' }, { color: 'red' }]
   .map((style) => renderToStaticMarkup(<Textarea style={style} />).match(/ style="([^"]*)"/)?.[1] ?? '')` })
   mutate?.assertApplied()
-  mkdirSync(join(ROOT, 'scripts/.gate-bundles'), { recursive: true })
-  writeFileSync(join(ROOT, 'scripts/.gate-bundles', mutate ? 'textarea-own-fill-mutant.mjs' : 'textarea-own-fill.mjs'), code)
-  // import() 只准字面字串(scripts/.gate-bundles/README.md)
-  await (mutate ? import('../.gate-bundles/textarea-own-fill-mutant.mjs') : import('../.gate-bundles/textarea-own-fill.mjs'))
+  await (mutate
+    ? runBundle('textarea-own-fill-mutant.mjs', code, () => import('../.gate-bundles/textarea-own-fill-mutant.mjs'))
+    : runBundle('textarea-own-fill.mjs', code, () => import('../.gate-bundles/textarea-own-fill.mjs')))
   return globalThis.__textareaStyles
 }
 const OWN_FILLS = ['', 'background-color:pink;background-image:none', 'background-color:pink;background-image:url(dots.svg)', 'background:pink', 'color:red']
@@ -251,7 +256,9 @@ const CLASSES = [undefined, 'w-60', 'hover:bg-muted', 'data-[invalid=true]:!bg-m
 globalThis.__textareaFills = CLASSES.flatMap((className) => ['edit', 'readonly', 'disabled'].map((mode) =>
   (renderToStaticMarkup(<Textarea aria-label="備註" defaultValue="已出貨" mode={mode as any} className={className} />).match(/class="([^"]*\\bbg-[^"]*)"/)?.[1] ?? '').split(' ').filter((c) => c.includes('bg-')).join(' ')))` })
   mutate?.assertApplied()
-  new Function(code)()
+  await (mutate
+    ? runBundle('textarea-conditional-fill-mutant.mjs', code, () => import('../.gate-bundles/textarea-conditional-fill-mutant.mjs'))
+    : runBundle('textarea-conditional-fill.mjs', code, () => import('../.gate-bundles/textarea-conditional-fill.mjs')))
   return globalThis.__textareaFills
 }
 const each = (rest, prefix) => ['surface', 'readonly', 'disabled'].map((name) => [`${prefix}${name}`, rest].filter(Boolean).join(' '))
