@@ -6,6 +6,7 @@ import { ChevronRight, MoreHorizontal, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { pressLandedInDom } from '@/design-system/lib/pointer-press'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import {
   DropdownMenu,
@@ -462,6 +463,18 @@ interface BreadcrumbLinkProps extends React.ComponentPropsWithoutRef<'a'> {
   startIcon?: LucideIcon
 }
 
+/**
+ * `asChild`:只有真的點在連結元素上才算點它。全名提示畫在 body,但元件樹上是連結的子孫,點提示也會冒到連結的 onClick(`../../lib/pointer-press.ts` `pressLandedInDom`)。
+ * 0.1.0-beta.167 沒有這一下;一般連結寫法那一版就會觸發,照舊。
+ * 點提示時 `preventDefault`:React Router 的 `Link` 看到就不換頁。不擋冒泡(同檔說明)。
+ */
+function onlyOwnPress(handler?: React.MouseEventHandler<HTMLAnchorElement>): React.MouseEventHandler<HTMLAnchorElement> {
+  return (event) => {
+    if (pressLandedInDom(event)) handler?.(event)
+    else event.preventDefault()
+  }
+}
+
 const BreadcrumbLink = React.forwardRef<HTMLAnchorElement, BreadcrumbLinkProps>(
   ({ asChild, className, children, startIcon: StartIcon, ...props }, ref) => {
     const { size } = React.useContext(BreadcrumbContext)
@@ -495,12 +508,14 @@ const BreadcrumbLink = React.forwardRef<HTMLAnchorElement, BreadcrumbLinkProps>(
     // 改為 Slot 合併到消費者的連結元素,截斷層放進它的子節點 → DOM 與非 asChild 相同:
     // <a class="inline-flex …"><span class="truncate block">…</span></a>。只在真的包了截斷層或有圖示時才 clone,其餘原樣交出。
     const icon = StartIcon && <StartIcon size={BREADCRUMB_ICON_SIZE[size]} aria-hidden className="shrink-0" />
-    if (asChild && React.isValidElement<{ children?: React.ReactNode }>(children)) {
+    if (asChild && React.isValidElement<{ children?: React.ReactNode; onClick?: React.MouseEventHandler<HTMLAnchorElement> }>(children)) {
       const label = children.props.children
       const wrappedLabel = truncateLabel(label)
       return (
-        <Slot ref={ref} className={sharedClassName} {...props}>
-          {!icon && wrappedLabel === label ? children : React.cloneElement(children, undefined, icon, wrappedLabel)}
+        <Slot ref={ref} className={sharedClassName} {...props} onClick={props.onClick && onlyOwnPress(props.onClick)}>
+          {!icon && wrappedLabel === label
+            ? React.cloneElement(children, { onClick: onlyOwnPress(children.props.onClick) })
+            : React.cloneElement(children, { onClick: onlyOwnPress(children.props.onClick) }, icon, wrappedLabel)}
         </Slot>
       )
     }
