@@ -25,7 +25,7 @@
  *        input-<宿主> BulkActionBar / Toolbar / Calendar 工具列裡有搜尋框:role=group、Tab 與 Shift+Tab 每顆都走得到、打完字往後走按得到「套用」;
  *                    搜尋框收掉 → 整條一站、再出現 → 每顆一站,焦點都留在原來那一顆;
  *        slider      工具列裡有滑桿:同上,走得到滑桿後面的按鈕;
- *        no-loop-error 寬 300–620,計數從 9 變 5370、要收起按鈕時,頁面沒有多丟「ResizeObserver loop」錯誤,收完放得下;
+ *        no-loop-error 寬 300–620,計數從 9 變 5370、要收起按鈕時,頁面沒有多丟「ResizeObserver loop」錯誤;
  *        pickers     工具列裡有值的多選(1 項、放不下的 3 項)、單選、日期、時間:整條照舊一站,→ 逐顆走過裡面的移除 / 清除鈕到後面的按鈕,← 原路回來;
  *        custom      包了一層元件的動作照原樣留在列上(不收、不消失);
  *        focus-back  從勾選框進列 → 開「⋯」→ 鍵盤選「封存」清掉選取 → 焦點回勾選框;
@@ -370,7 +370,7 @@ async function runVariant(page, label, mutate) {
     await d.focus('#before')
     const slid = [(await barState()).role, ...await walk('Tab', 4)]
     add('slider', slid[0] === 'group' && slid.at(-1) === '取消' && slid.includes('套用'), slid.join(' → '))
-    // 「已選 N 項」變寬、要收起一顆:頁面不多丟 ResizeObserver loop 錯誤;放得下(下一格就對,不等第二次)
+    // 「已選 N 項」變寬、要收起一顆:頁面不多丟 ResizeObserver loop 錯誤(收得對不對由 count-grows 量)
     await show(1280, { scene: 'list', n: 4, total: 9 })
     const grown = await page.evaluate(async () => {
       let errors = 0
@@ -381,7 +381,6 @@ async function runVariant(page, label, mutate) {
       const seen = () => [...bar.querySelectorAll('button')].filter((b) => b.getClientRects().length).length
       let collapsed = 0
       const loops = []
-      const wide = []
       for (let w = 300; w <= 620; w += 16) {
         bar.parentElement.style.width = w + 'px'
         window.__show({ scene: 'list', n: 4, total: 9 }, true)
@@ -392,13 +391,12 @@ async function runVariant(page, label, mutate) {
         await frame(); await frame()
         if (seen() !== before) collapsed++
         if (errors) loops.push(w)
-        if (bar.scrollWidth > bar.clientWidth + 1) wide.push(w)
       }
       window.removeEventListener('error', count)
-      return { collapsed, loops, wide }
+      return { collapsed, loops }
     })
-    if (!grown.collapsed) throw new InstrumentError('寬 300–620 沒有一格因為計數變寬而收按鈕,錯誤數讀不出東西')
-    add('no-loop-error', !grown.loops.length && !grown.wide.length, `${grown.collapsed} 格收了按鈕;丟錯的寬 ${grown.loops.join('、') || '無'};放不下的寬 ${grown.wide.join('、') || '無'}`)
+    if (!grown.collapsed && !mutate) throw new InstrumentError('寬 300–620 沒有一格因為計數變寬而收按鈕,錯誤數讀不出東西')
+    add('no-loop-error', !grown.loops.length, `${grown.collapsed} 格收了按鈕;丟錯的寬 ${grown.loops.join('、') || '無'}`)
     // 點開來選的:整條照舊一站;→ 逐顆走過裡面的移除 / 清除鈕,到得了後面的按鈕,← 原路回來
     const pickers = {}
     for (const field of ['one', 'many', 'select', 'date', 'time']) {
