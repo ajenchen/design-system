@@ -69,7 +69,7 @@ import { useMeasuredState } from './lib/use-measured-state'
 import { useTableUnderlay } from './lib/use-table-underlay'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
 import { rowDataSnapshot, rowStructureSignature, sameRowData, sameRowStructure } from './lib/row-cache-key'
-import { nextScrollOutrun, trailingRowsToKeep } from './lib/scroll-outrun'
+import { batchRowIndexes, nextRowCostMs, nextScrollBatch, nextScrollOutrun, trailingRowsToKeep } from './lib/scroll-outrun'
 import { canStartColumnFilter, resolveColumnName } from './lib/column-meta'
 import { sortFnForColumnType } from './lib/column-sorting'
 import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRowVerticalAlign, resolveVerticalAlign, rowHeightVariesWarning, splitExtraContentHits, undeclaredExtraContentRows, undeclaredExtraContentWarning } from './lib/vertical-align'
@@ -3393,6 +3393,10 @@ function DataTableInner<TData extends RowData>(
   // 「捲得比重畫快」時捲動方向那一側只掛幾列(2026-12-22;在那之前是基本緩衝 10 列)。這時掛出去的列落地前就被捲過去,少掛 8 列 = 每一次重畫短一截。
   // 為什麼是 2:同機交錯 0 / 2 / 5 / 10 列,2 列在滑鼠、連續手勢、釘選欄三種快捲的每一項讀數都最好或分不出(數字 → BL-011 證據「4-21」)。
   const SCROLL_OUTRUN_ROW_BUFFER = 2
+  // 快到畫滿一個視窗會落後一整個視窗時,一次補幾列(BL-905;規格「快滾時分批補列」)
+  const SCROLL_BATCH_ROWS = 4
+  // 分批中位置多久沒變才算停(ms):比滾輪兩格之間的空檔長,比停捲判定短
+  const SCROLL_BATCH_STILL_MS = 60
   // 停止捲動判定(ms):照 AG 37 `SCROLL_END_TIMEOUT` 150(出處見下方 virtualizer 的註解)。虛擬化器的 isScrollingResetDelay 與停捲判定(observeRowOffset)用同一個數
   const SCROLL_END_MS = 150
   const SHELL_BEHIND_ENTER = 2
@@ -3400,6 +3404,7 @@ function DataTableInner<TData extends RowData>(
   const shellRef = React.useRef({
     lastOffset: null as number | null, renderOffset: null as number | null, committedRenderOffset: null as number | null, committedRenderStart: 0, lastRows: null as unknown, renderStart: 0, lastCommitAt: 0, commitCost: 0, pendingBehind: 0, behind: 0, offsetChanged: false, slow: false, scrollCommit: false, aheadRows: 0, scrolling: false,
     promoted: 0, newFull: 0, costPerRow: 3, costPeak: 0, fixedCost: 2, overscan: 5, promoteLeft: 0, budgetRows: 64, budgeted: false, ahead: false, hasShell: false, wasScrolling: false, aheadDir: 1, lead: 0, trail: 0, outrun: false, outrunNext: false, outran: 0,
+    batch: false, batchNext: false, batchStop: false, batchRaf: 0, speed: 0, speedNext: 0, rowMs: 8, rowMsNext: 8, paintedRows: 0,
     decided: new Map<string, boolean>(), full: new Set<string>(), fullNow: new Set<string>(), wide: false, prevShells: new Set<string>(), shellsNow: new Set<string>(), raf: 0,
     needsHeightSync: false, viewportTop: 0, viewportBottom: 0,
   })
@@ -3513,6 +3518,23 @@ function DataTableInner<TData extends RowData>(
       viewportPx: viewportHeight,
       leadPx: SCROLL_LEAD_ROW_BUFFER * resolvedEstimate,
     })
+    // 快滾時分批補列(BL-905;判定與選列在 lib/scroll-outrun.ts,規格「快滾時分批補列」)。這一次 render 只寫 …Next,commit 後才提升。
+    {
+      const elapsed = now - prevRenderStart
+      const moved = renderOffsetPrev != null ? Math.abs(offsetNow - renderOffsetPrev) : 0
+      const sampled = S.wasScrolling && moved > 0 && elapsed > 4
+      // 位置沒變的重畫不是樣本:分批中沿用上一次的速度;已經停住、或還沒進入分批就歸零
+      S.speedNext = sampled ? moved / elapsed : S.batch && !S.batchStop ? S.speed : 0
+      S.rowMsNext = sampled ? nextRowCostMs(S.rowMs, elapsed, S.paintedRows) : S.rowMs
+      // 閘用開關(data-table-fast-scroll.mjs (d) 的對照組;正常執行沒有這個物件):設了 = 落後時照舊整窗重畫,用來證明那條檢查會紅
+      const batchOff = typeof window !== 'undefined' && (window as unknown as { __dtRowRenderStats?: { noScrollBatch?: boolean } }).__dtRowRenderStats?.noScrollBatch === true
+      S.batchNext = nextScrollBatch(S.batch, {
+        scrolling: scrolling && useVirtual && activeDragId == null && !S.batchStop && !batchOff,
+        movedPx: sampled ? moved : 0, speed: S.speedNext, rowMs: S.rowMsNext, visibleRows: visibleRowCount, viewportPx: viewportHeight,
+      })
+      // 退出分批的那一次只畫看得到的,其餘等停捲那一次補
+      if (S.batch && !S.batchNext && scrolling) S.outrunNext = true
+    }
     S.offsetChanged = offsetChanged
     if (renderOffsetPrev != null && offsetNow !== renderOffsetPrev) S.aheadDir = offsetNow > renderOffsetPrev ? 1 : -1
     // rows identity 變了(排序 / 篩選 / 換資料)那一次不算捲動 commit:跟初次載入一樣全畫真列(Codex R20 修法 A)
@@ -3619,12 +3641,21 @@ function DataTableInner<TData extends RowData>(
   // **捲動中,反向那一側只留已經掛著的列、不新掛**(2026-12-22,`trailingRowsToKeep`):那是使用者正在離開的方向,新掛的列看不到,卻讓快捲的每一次重畫多畫 10 列(38 對 28)。
   // 慢慢捲時結果不變(那些列本來就掛著,一路留到第 10 列);停下來那一次照常補滿。
   const outrunNow = shellRef.current.outrunNext
+  const batchNow = shellRef.current.batchNext
   // 停下來那一次要把反向那一側補滿:停捲也要讓範圍當場重算
   const scrollingNow = shellRef.current.scrolling
   // 表頭在捲動盒裡黏頂,虛擬化器的可視高含表頭那一段:最下面有幾列其實在可視窗下緣之外(被表頭頂下去),它們本來就是緩衝,從緩衝裡扣掉。
   const rowsBelowFold = Math.floor(agHeaderH / Math.max(1, resolvedEstimate))
   const laneRangeExtractor = React.useMemo(() => (range: { startIndex: number; endIndex: number; overscan: number; count: number }) => {
     const S = shellRef.current
+    if (batchNow) {
+      S.lead = 0; S.trail = 0
+      return batchRowIndexes({
+        startIndex: range.startIndex, endIndex: range.endIndex, count: range.count, down: S.aheadDir >= 0,
+        aheadRows: Math.round((S.speedNext * (SCROLL_BATCH_ROWS * S.rowMsNext + 16)) / Math.max(1, resolvedEstimate)),
+        batchRows: SCROLL_BATCH_ROWS, mounted: mountedRowIndexesRef.current, always: editingRowIndexes,
+      })
+    }
     const lead = !scrollingNow ? range.overscan : outrunNow ? Math.min(range.overscan, SCROLL_OUTRUN_ROW_BUFFER) : Math.max(range.overscan, SCROLL_LEAD_ROW_BUFFER)
     const down = S.aheadDir >= 0
     const trailMax = scrollingNow && outrunNow ? 0 : range.overscan
@@ -3641,7 +3672,7 @@ function DataTableInner<TData extends RowData>(
     for (let i = from; i <= to; i++) out.push(i)
     for (const i of editingRowIndexes) if (i > to && i < range.count) out.push(i)
     return out
-  }, [editingRowIndexes, outrunNow, scrollingNow, rowsBelowFold])
+  }, [editingRowIndexes, outrunNow, scrollingNow, rowsBelowFold, batchNow, resolvedEstimate])
   React.useLayoutEffect(() => {
     const S = shellRef.current
     const cost = (typeof performance !== 'undefined' ? performance.now() : 0) - S.renderStart
@@ -3685,6 +3716,26 @@ function DataTableInner<TData extends RowData>(
     S.lastOffset = centerBodyRef.current?.scrollTop ?? 0
     if (S.outrunNext && !S.outrun) S.outran += 1
     S.outrun = S.outrunNext
+    S.batch = S.batchNext; S.batchStop = false
+    const stats = typeof window !== 'undefined' ? (window as unknown as { __dtRowRenderStats?: { scrollBatch?: boolean } }).__dtRowRenderStats : undefined
+    if (stats) stats.scrollBatch = S.batch
+    S.speed = S.speedNext; S.rowMs = S.rowMsNext; S.paintedRows = S.newFull
+    // 分批中位置滿 SCROLL_BATCH_STILL_MS 沒變就把看得到的補滿,不等停捲判定的 150ms。
+    // 從下一個畫面更新才開始比:同一個畫面更新裡 rAF 排在捲動事件之後,位置一定跟剛提交的一樣。
+    if (S.batch && !S.batchRaf) {
+      let seen = S.committedRenderOffset
+      let since = 0
+      const watch = () => {
+        S.batchRaf = 0
+        if (!S.batch) return
+        const top = centerBodyRef.current?.scrollTop ?? 0
+        const at = performance.now()
+        if (top !== seen || since === 0) { seen = top; since = at }
+        else if (at - since >= SCROLL_BATCH_STILL_MS) { S.batchStop = true; bumpShellTick(); return }
+        S.batchRaf = requestAnimationFrame(watch)
+      }
+      S.batchRaf = requestAnimationFrame(() => { S.batchRaf = requestAnimationFrame(watch) })
+    }
     // 捲動造成的 commit:指標底下可能已經換了一列,瀏覽器不會派 mouseover(見 syncHoverUnderPointer 註解)。
     // 2026-09-12 補 `renderedAtNewOffset`:原本只在「捲動中」或「上一輪有殼」時同步,
     // 但**捲動停下後還會再重畫一次**(虛擬視窗收斂 / 量測回填),那一次同樣會換掉指標底下那一列,
@@ -3704,7 +3755,7 @@ function DataTableInner<TData extends RowData>(
     S.prevShells = S.shellsNow
     if (S.hasShell && !S.raf) S.raf = requestAnimationFrame(() => { S.raf = 0; bumpShellTick() })
   })
-  React.useEffect(() => () => { if (shellRef.current.raf) cancelAnimationFrame(shellRef.current.raf) }, [])
+  React.useEffect(() => () => { const S = shellRef.current; if (S.raf) cancelAnimationFrame(S.raf); if (S.batchRaf) cancelAnimationFrame(S.batchRaf); S.batchRaf = 0 }, [])
 
   // **停捲 = 上一筆捲動處理完(含那一次重畫)之後,安靜滿 SCROLL_END_MS**(2026-12-22)。虛擬化器的計時器從「收到那一筆」起算,重畫佔住主執行緒超過 150ms 時
   // 計時器比下一筆捲動事件先到:還在快捲卻被判成停住,在同一個位置把兩側緩衝補滿(多畫 10 列、100ms 以上),下一刻才發現還在捲。
@@ -6935,7 +6986,8 @@ function DataTableInner<TData extends RowData>(
     // 最底下另墊一塊(`under`):跟可視範圍一樣高、黏在可視範圍上、不隨捲動換內容,所以隨時都是畫好的 ——
     // 上面那幾帶前緣的磚還沒畫好時,看到的是它,不是底色(2026-12-24;檔頭「墊底的那一塊」)
     const bands: { key: string; top: number; height: number | string }[] = []
-    let mounted: { top: number; height: number } | null = null
+    // 一段連續的列一塊:分批補列(BL-905)與捲出範圍還留著的編輯列會讓中間空一截,整條蓋到底會把那一截的骨架也蓋掉、變成全空
+    const mounted: { top: number; height: number }[] = []
     // 蓋住已掛載那一段的底:整條的表要蓋滿(底下那條的列底線到邊);有列長高的表左右各讓 1px,分數倍率時邊上的線才不會多疊一層底
     let coverX = 'inset-x-px'
     if (useVirtual && rowVirtualItems.length > 0) {
@@ -6943,7 +6995,11 @@ function DataTableInner<TData extends RowData>(
       const first = rowVirtualItems[0]
       const last = rowVirtualItems[rowVirtualItems.length - 1]
       const end = last.start + last.size
-      mounted = { top: first.start, height: end - first.start }
+      rowVirtualItems.forEach((item, i) => {
+        const seg = mounted[mounted.length - 1]
+        if (seg && rowVirtualItems[i - 1].index === item.index - 1) seg.height = item.start + item.size - seg.top
+        else mounted.push({ top: item.start, height: item.size })
+      })
       bands.push({ key: 'under', top: agHeaderH, height: Math.max(0, Math.min(total, (virtualizer.scrollRect?.height ?? 0) - agHeaderH)) })
       if (first.start % pitch === 0 && end % pitch === 0 && total % pitch === 0) {
         bands.push({ key: 'all', top: 0, height: total })
@@ -7001,7 +7057,7 @@ function DataTableInner<TData extends RowData>(
     const panelRows = (side: 'left' | 'center' | 'right', cols: typeof leftCols, out: Map<number, React.ReactNode>) => (
       <>
         {skeletonBands(cols)}
-        {mounted && <div aria-hidden="true" data-row-shell-cover="" className={cn('dtMountedGround absolute', coverX)} style={{ ...mounted, pointerEvents: 'none' }} />}
+        {mounted.map((seg, i) => <div key={`cover-${i}`} aria-hidden="true" data-row-shell-cover="" className={cn('dtMountedGround absolute', coverX)} style={{ ...seg, pointerEvents: 'none' }} />)}
         {list.map((vr) => (
           <div
             key={rows[vr.index].id}

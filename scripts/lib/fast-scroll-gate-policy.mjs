@@ -844,6 +844,7 @@ export const COVER_SLACK_PX = 1
  * 捲動中(捲動位置與前一筆不同)的每一筆 rAF 取樣,掛著的列有沒有蓋滿可視列帶。取樣在 rAF 裡:捲動事件已經派發完、這一次畫面還沒送出,
  * 所以這裡缺的列就是這一次送出的畫面缺的列;合成器自己先捲過去的那一段不在這裡(那要看截圖)。
  * 讀 `rTop` / `rBot`(第一列上緣、最後一列下緣,相對列帶上緣)與 `H`(列帶高);缺任何一個的那一筆不算量到。
+ * 分批補列的那幾幀(`batch`,BL-905)不要求蓋滿,要求**看得到至少一列**;一列都看不到照樣算缺。有 `iv`(每一段連續的列)時照段算,中間的缺口也算缺。
  * @returns {{ measured:number, uncovered:number, minCover:number }} measured = 0 → 沒量到(呼叫端當儀器失效,不當 0)
  */
 export function uncoveredMainFrames(frames) {
@@ -852,11 +853,32 @@ export function uncoveredMainFrames(frames) {
     const f = frames[i]
     if (![f.rTop, f.rBot, f.H, f.st, frames[i - 1].st].every(Number.isFinite) || !(f.H > 0) || f.st === frames[i - 1].st) continue
     measured++
-    const covered = Math.max(0, Math.min(f.rBot, f.H) - Math.max(f.rTop, 0))
+    const covered = seenPx(f.iv ?? [[f.rTop, f.rBot]], f.H)
+    if (f.batch) { if (covered <= 0) uncovered++; continue }
     minCover = Math.min(minCover, covered / f.H)
     if (f.H - covered > COVER_SLACK_PX) uncovered++
   }
   return { measured, uncovered, minCover }
+}
+
+/** 幾段 [上緣, 下緣](相對列帶上緣)落在列帶 0–H 裡的高度合計;`shift` = 視窗又往前捲了多少 */
+const seenPx = (iv, H, shift = 0) => iv.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b - shift, H) - Math.max(a - shift, 0)), 0)
+
+/**
+ * 重畫落空(BL-905):這一次掛出去的列,到下一次重畫開始時一列都不在視窗裡 = 使用者看到的是骨架底。捲得比重畫快時照舊整窗重畫,次次落空;
+ * 分批補列就看得到。只看還在往前捲的幀(停住前最後一幀沒有下一次)。超過一半落空才紅:偶爾一次長工不算。
+ * 往前捲的幀不到 LANDING_MIN_FRAMES 筆、或沒有列的位置 = 沒量到。
+ */
+export const LANDING_MIN_FRAMES = 4
+export function landingDecision(frames) {
+  let measured = 0, missed = 0
+  for (let i = 1; i + 1 < (frames ?? []).length; i++) {
+    const f = frames[i], next = frames[i + 1]
+    if (!Array.isArray(f.iv) || !(f.H > 0) || f.st === frames[i - 1].st || next.st === f.st) continue
+    measured++
+    if (seenPx(f.iv, f.H, next.st - f.st) <= 0) missed++
+  }
+  return { measured, missed, verdict: measured < LANDING_MIN_FRAMES ? 'not-measured' : missed * 2 > measured ? 'fail' : 'pass' }
 }
 
 // ── 捲動時重算樣式的元素數(2026-12-22)──
