@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:4d15479c448ac04aa5eab9c972482507ed4ea8fcf29a2b8908bd072b98115077",
+      "hash": "sha256:f10bb45384ec184df7777bbf54a2ef85cbf65c4d31cbfdcdaf87207c304ddc64",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:4f45252dda8d218c1e68140ed8dccbd0e8b1e2b81a98039854627a77ba322abf",
+      "hash": "sha256:2cd268fd0ab7b3fa321d17003b11d080f369d18cdb1bdbf6a1bac9f2795c753e",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132575,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:bc5292b65e035b65d1cfb05918fe44004969dabff55ee1db76329e0caeef0ad3",
+  "inputDigest": "sha256:8077fa421e3a8f2764df10ae2ba99c373aa1754383ceb8401fe209b9ce11b1da",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:52ef61817a385af5aa67483285f020a3d286ebb04ff4fbd3f7a8238896e9f212",
+  "snapshotDigest": "sha256:e802fdd2aadbc4ff439d2e601c743e0df2e4d096387a14b405a9b7e4c51dc749",
   "sources": [
     {
       "hash": "sha256:a77806f9c7bef41e77e8e79a4b322a1f06170fba639a6b026a87b02f571b2bf9",
@@ -1999,8 +1999,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 18,
-      "hash": "sha256:aa0c020ec6a0ac8dcd612c702b33c93f869febe66e45bc11769c19549b45cfa4",
+      "files": 16,
+      "hash": "sha256:814e668bfa80b135ad43ba74d175bc315e58845c0848711f0a3d114e03d0bf83",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2037,8 +2037,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 169,
-      "hash": "sha256:87742d8091a86e81ddaaa3c1af800d39746379dab09aa4f91e6d569837a8c57e",
+      "files": 168,
+      "hash": "sha256:d96d347968a6f4acc1b644c2c8c70c9980d8623d1f861c82849f383567c3003b",
       "id": "governance-baseline-authority",
       "mode": "0755",
       "ownerRepo": "design-system",

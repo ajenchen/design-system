@@ -1,6 +1,0 @@
-{
-  "schemaVersion": 1,
-  "branch": "pkg/b168",
-  "reason": "0.1.0-beta.168 合併前先跑一整輪,不等合併後才知道紅不紅(packaging-canary.yml)",
-  "requestedAt": "2026-12-25T12:07:38Z"
-}
