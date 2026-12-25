@@ -7,7 +7,7 @@
       "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md(元件與範例的母集)",
       "產品端:@qijenchen/design-system/ds-story-manifest.json(範本 README「Before composing a DS component」)"
     ],
-    "generatedAt": "2026-12-24T16:12:21.348Z"
+    "generatedAt": "2026-12-25T06:08:45.494Z"
   },
   "components": {
     "accordion": {
@@ -1930,7 +1930,9 @@
       "tiers": {
         "展示": [
           "design-system-internal-uiflow-展示--manage-orders",
-          "design-system-internal-uiflow-展示--view-orders"
+          "design-system-internal-uiflow-展示--view-orders",
+          "design-system-internal-uiflow-展示--two-tasks",
+          "design-system-internal-uiflow-展示--four-tasks"
         ],
         "設計規格": [],
         "設計原則": []
@@ -1940,5 +1942,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 991
+  "totalStories": 993
 }

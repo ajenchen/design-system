@@ -118,6 +118,63 @@ const plain = createUiFlow({
   prototype: OrderFlow,
 })
 
+// 兩條和四條任務。每條任務各一列，起點和標題齊左。
+const several = (title: string, ids: string[]) => {
+  const archive = (id: string, order: string) => ({
+    title: `封存 ${order}`,
+    detail: '確認要封存的訂單',
+    from: 'list',
+    action: `封存 ${order}`,
+    trigger: { ...button(`封存 ${order}`), scope: list, hoverText: order },
+    journey: { id, title: `封存 ${order}`, goal: '移出處理中的清單' },
+    run: async (doc: Document) => {
+      await press(doc, `封存 ${order}`)
+      return see(doc, 'dialog', `封存 ${order}`)
+    },
+  })
+  const all = {
+    form: {
+      title: '新增訂單',
+      detail: '輸入訂單名稱',
+      from: 'list',
+      action: '新增訂單',
+      trigger: button('新增訂單'),
+      journey: { id: 'form', title: '新增訂單', goal: '打開表單' },
+      run: async (doc: Document) => {
+        await press(doc, '新增訂單')
+        return see(doc, 'dialog', '新增訂單')
+      },
+    },
+    cancelled: {
+      title: '取消新增',
+      detail: '回到訂單清單',
+      from: 'form',
+      action: '取消',
+      trigger: button('取消'),
+      journey: { id: 'cancelled', title: '取消新增', goal: '不留下訂單' },
+      run: async (doc: Document) => {
+        await press(doc, '取消')
+        return see(doc, 'heading', '訂單')
+      },
+    },
+    first: archive('first', 'A-1024'),
+    second: archive('second', 'A-1025'),
+  }
+  return createUiFlow({
+    ...defineUiFlow({
+      title,
+      start: 'list',
+      nodes: {
+        list: { title: '訂單清單', detail: '查看處理中的訂單', run: (doc) => see(doc, 'heading', '訂單') },
+        ...Object.fromEntries(Object.entries(all).filter(([id]) => ids.includes(id))),
+      },
+    }),
+    prototype: OrderFlow,
+  })
+}
+const two = several('兩條任務', ['first', 'second'])
+const four = several('四條任務', ['form', 'cancelled', 'first', 'second'])
+
 export default {
   title: 'Design System/Internal/UiFlow/展示',
   parameters: { layout: 'fullscreen' },
@@ -135,4 +192,18 @@ export const ViewOrders = {
   name: '查看訂單',
   tags: ['ui-flow', 'test-only'],
   play: plain.play,
+}
+
+export const TwoTasks = {
+  ...two,
+  name: '兩條任務',
+  tags: ['ui-flow', 'test-only'],
+  play: two.play,
+}
+
+export const FourTasks = {
+  ...four,
+  name: '四條任務',
+  tags: ['ui-flow', 'test-only'],
+  play: four.play,
 }

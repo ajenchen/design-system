@@ -396,6 +396,7 @@ async function runCase(t) {
 // 取景寫在建置的暫存副本，不改動共用的 storybook-static。
 const FLOW_STORY = 'design-system-internal-uiflow-展示--manage-orders'
 const PLAIN_FLOW_STORY = 'design-system-internal-uiflow-展示--view-orders'
+const TASK_FLOW_STORIES = ['design-system-internal-uiflow-展示--two-tasks', 'design-system-internal-uiflow-展示--four-tasks']
 const FLOW_TOOLS = path.resolve('packages/storybook-config/ui-flow-tools')
 
 function runTool(label, args) {
@@ -415,7 +416,7 @@ function runTool(label, args) {
 }
 
 async function runFlowCases() {
-  for (const story of [FLOW_STORY, PLAIN_FLOW_STORY]) if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
+  for (const story of [FLOW_STORY, PLAIN_FLOW_STORY, ...TASK_FLOW_STORIES]) if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-ui-flow-'))
   let server
   try {
@@ -428,6 +429,9 @@ async function runFlowCases() {
     const cases = [
       ['畫布版面', () => runTool('check-canvas', [path.join(FLOW_TOOLS, 'check-canvas.mjs'), url, graph])],
       ['沒有備註的畫布', () => runTool('check-canvas', [path.join(FLOW_TOOLS, 'check-canvas.mjs'), ...flow(PLAIN_FLOW_STORY)])],
+      ['兩條與四條任務各一列', async () => {
+        for (const story of TASK_FLOW_STORIES) await runTool('check-canvas --rows', [path.join(FLOW_TOOLS, 'check-canvas.mjs'), ...flow(story), '--rows'])
+      }],
       ['備註指錯元素時中止', checkNoteTargets],
       ['畫布文字的對比', () => checkContrast(server.origin)],
       ['畫布手勢', () => runTool('check-gestures', [path.join(FLOW_TOOLS, 'check-gestures.mjs'), url, graph])],

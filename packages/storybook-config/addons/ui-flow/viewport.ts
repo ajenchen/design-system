@@ -95,10 +95,8 @@ function camera(
     base = 1
   let modelWidth = 0,
     modelHeight = 0
-  // From the first to the last thing drawn, for all tasks and for each one. Tasks side
-  // by side get columns of equal width, so a short one leaves the end of its column empty.
-  let drawn = { left: 0, width: 1 }
-  const spans = new Map<HTMLElement, typeof drawn>()
+  // The widest task, with the same margin on both sides. Every task starts at its left.
+  let drawn = 1
   // The transform carries subpixel offsets. Native scrolling stays available
   // for keyboard focus, but its finite integer range never clips a gesture.
   let translation = { x: 0, y: 0 }
@@ -337,7 +335,7 @@ function camera(
   // The diagram has one size for every window. In a large one, enlarge it to fill the
   // canvas, but never beyond the prototype's own size, where it would only turn blurry.
   const overviewScale = () =>
-    Math.min(1 / base, (2 * lastCenter.x) / drawn.width, (2 * lastCenter.y) / modelHeight)
+    Math.min(1 / base, (2 * lastCenter.x) / modelWidth, (2 * lastCenter.y) / modelHeight)
   // A whole flow on a narrow display can be smaller than the usual 6%.
   // Reversing a gesture must still reach the original overview.
   const minimum = () => Math.min(0.06 / base, overviewScale())
@@ -493,8 +491,10 @@ function camera(
     const box = el.getBoundingClientRect(),
       origin = world.getBoundingClientRect()
     const k = (world.offsetWidth * scale) / origin.width
+    // A task that is wider than the canvas is read from its start.
+    const own = frame ? 0 : section.querySelector<HTMLElement>('.uf-plane')!.offsetWidth * scale
     pan(
-      (box.left - origin.left + box.width / 2) * k - center().x,
+      frame ? (box.left - origin.left + box.width / 2) * k - center().x : Math.min(0, own / 2 - center().x),
       (box.top - origin.top) * k + (frame ? (box.height * k) / 2 - center().y : 0),
       moving,
     )
@@ -553,32 +553,7 @@ function camera(
     const height = world.offsetHeight
     modelWidth = width
     modelHeight = height
-    // Never closer than one plain window, so a short task stays in the middle of it.
-    const span = (parts: number[][], from: number, to: number) => {
-      const first = Math.min(...parts.map(([left]) => left))
-      const last = Math.max(...parts.map(([, right]) => right))
-      const wide = Math.max(last - first, Math.min(world.offsetWidth, to - from))
-      return { left: clamp((first + last - wide) / 2, from, to - wide), width: wide }
-    }
-    const every: number[][] = []
-    spans.clear()
-    for (const section of Array.from(world.querySelectorAll<HTMLElement>('[data-task]'))) {
-      const at = (el: Element) => (el.getBoundingClientRect().left - worldBox.left) / unit
-      const plane = section.querySelector<HTMLElement>('.uf-plane')!
-      const title = section.querySelector<HTMLElement>('.uf-summary h2')!
-      // A caption grows from its left edge as the plane shrinks, and its padding with it.
-      // Add up the unscaled offsets, or this zoom would feed into the next fit.
-      let inset = 0
-      for (let el: HTMLElement | null = title; el && el !== section; el = el.offsetParent as HTMLElement | null)
-        inset += el.offsetLeft
-      const parts = [
-        [at(plane), at(plane) + plane.offsetWidth],
-        [at(section) + inset, at(section) + inset + title.offsetWidth],
-      ]
-      every.push(...parts)
-      spans.set(section, span(parts, at(section), at(section) + section.offsetWidth))
-    }
-    drawn = span(every, 0, width)
+    drawn = Math.max(...Array.from(world.querySelectorAll<HTMLElement>('.uf-plane'), (el) => el.offsetWidth))
     base = ratio
     lastCenter = mid
     if (mode === 'fit') return fit(active)
@@ -608,22 +583,21 @@ function camera(
     if (!mid.x || !mid.y || !modelWidth || !modelHeight) return
     const value = overviewScale()
     draw(value)
-    pan((drawn.left + drawn.width / 2) * value - mid.x, (modelHeight * value) / 2 - mid.y)
+    pan((drawn * value) / 2 - mid.x, (modelHeight * value) / 2 - mid.y)
     framing = 'initial'
   }
   function fit(section: HTMLElement, moving = false) {
-    const span = spans.get(section)
-    if (!span) return
+    const own = section.querySelector<HTMLElement>('.uf-plane')!.offsetWidth
     const value = Math.min(
       1 / base,
-      pane.clientWidth / span.width,
+      pane.clientWidth / Math.max(own, world.offsetWidth),
       pane.clientHeight / section.offsetHeight,
     )
     // A long journey in a short viewport can require less than the
     // manual 6% limit. A subsequent pan must not snap it back to 6%.
     if (!(value > 0)) return
     draw(value)
-    pan((span.left + span.width / 2) * value - center().x, section.offsetTop * value, moving)
+    pan((own * value) / 2 - center().x, section.offsetTop * value, moving)
     framing = 'fit'
   }
   return {
