@@ -4232,6 +4232,7 @@ const rowsFor = (m) => FULL ? null : new Set([...SAMPLE_ROWS, ...neighboursOf(m)
 /** `part` 的第一個參數:這一段要真的 DS 樣式(量長相、版面、收起動畫),量完拿掉 */
 const STYLED = { styled: true }
 /** 裁與不裁:變一次大小,最多「先照舊、再改定」兩次 */
+// @value-source: packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md 「大小變一次,外框最多換 2 次(先照舊裁,再定)」
 const MAX_FLIPS = 2
 
 /**
