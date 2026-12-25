@@ -710,6 +710,9 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // Sync input draft from committed displayLive(value change from outside)— 不要在 user
     // 打字期間覆寫。透過 ref 比較:committed vs current draft 是否從相同 source。
     const lastDisplayLiveRef = React.useRef(displayLive)
+    // 打字送出、產品還沒收下的日期:值還是空的時按 ×,也要送一次清除,不然產品晚一點存完,剛清掉的日期又回來(2026-12-25)
+    const unsettledRef = React.useRef<string | null>(null)
+    React.useEffect(() => { unsettledRef.current = null }, [value])
     React.useEffect(() => {
       if (lastDisplayLiveRef.current !== displayLive) {
         writeInput(displayLive)
@@ -738,6 +741,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       }
       // 框裡換成這個值的顯示寫法:重打同一天(或只剩空白)時值沒變、上方的同步不會跑,字會停在打的樣子。先寫框、再送值
       writeInput(formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format }))
+      unsettledRef.current = iso
       if (iso === null) {
         // empty input = clear value
         onChange?.('')
@@ -1022,7 +1026,8 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                     // 連輸入框裡打的字一起清(修前靠「值變了 → 同步輸入框」,值本來就空時打的字清不掉);沒有值、只清打的字時不送 onChange;
                     // 單日 / 日期加時間清完一律收起(修前是 × 隨清空卸載、Radix 誤判成點外面才關,不是規則)
                     onClear={() => {
-                      if (value) onChange?.('')
+                      if (value || unsettledRef.current) onChange?.('')
+                      unsettledRef.current = null
                       setDraft(null)
                       writeInput('')
                       if (open) setOpen(false)

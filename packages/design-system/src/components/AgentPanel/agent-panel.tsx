@@ -313,6 +313,8 @@ function isTypingInPage(): boolean {
   if (!active || !isTextEntryElement(active)) return false
   const last = getLastUserInput()
   if (last.kind === 'pointer') return !(last.target instanceof Element && last.target.closest('button, a[href], [role="button"], [role^="menuitem"]'))
+  // 那一鍵按在指令面板的搜尋框(Enter 選了一項):它收掉後焦點回到原欄位,不是在這一欄打字(2026-12-25)
+  if (last.target !== active && last.target instanceof Element && last.target.closest('[cmdk-root]')) return false
   return !last.shortcut
 }
 
