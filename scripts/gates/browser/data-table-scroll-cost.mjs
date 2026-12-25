@@ -531,8 +531,8 @@ const PAGE_AREA_STORIES = [
   ['橫向', 'design-system-components-scrollarea-展示--horizontal-product-table', 'x'],
   ['兩個方向', 'design-system-components-scrollarea-設計規格--orientation-behavior', 'y'],
 ]
-/** 捲動內容有沒有自己一層:LayerTree 裡有一層跟捲動內容一樣大(捲動內容比可視範圍大,撞不到別的層) */
-const contentsLayered = async (page) => {
+/** 跟捲動內容一樣大的圖層有幾層;讀不到 = null。內容自己一層時多一層(裡面的表格可能本來就有一層一樣大的,所以要跟拿掉實底後比) */
+const contentsLayers = async (page) => {
   const cdp = await page.context().newCDPSession(page); let layers = null
   cdp.on('LayerTree.layerTreeDidChange', (e) => { if (e.layers) layers = e.layers })
   try {
@@ -540,7 +540,7 @@ const contentsLayered = async (page) => {
     await page.evaluate(() => { const nudge = document.createElement('i'); nudge.style.cssText = 'position:fixed;width:3px;height:3px;will-change:transform'; document.body.append(nudge); setTimeout(() => nudge.remove(), 0) })
     await untilSettled(page)
     const size = await page.evaluate(() => { const e = document.querySelector('[data-scroll-probe="0"]'); return [e.scrollWidth * devicePixelRatio, e.scrollHeight * devicePixelRatio] }) // 圖層的大小是裝置像素
-    return layers ? layers.some((l) => Math.abs(l.width - size[0]) <= 2 && Math.abs(l.height - size[1]) <= 2) : null
+    return layers ? layers.filter((l) => Math.abs(l.width - size[0]) <= 2 && Math.abs(l.height - size[1]) <= 2).length : null
   } finally { await cdp.detach().catch(() => {}) }
 }
 const fadeRowScrollStart = async (page, browser, at) => {
@@ -1569,16 +1569,15 @@ try {
         e.dataset.scrollProbe = '0'; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { n: 0, x: r.x + r.width / 2, y: r.y + r.height / 2 }
       }, axis)
       if (!at) { instrument('S0k', `:${label}:沒有捲得動的 ScrollArea`); continue }
-      const layered = await contentsLayered(page), real = await pageScrollStart(page, shell, at, page, axis)
+      const layered = await contentsLayers(page), real = await pageScrollStart(page, shell, at, page, axis)
       if (layered === null || !real.measured) { instrument('S0k', `:${label}:圖層 ${layered === null ? '讀不到' : '讀得到'};滾了 2 次,動了 ${real.moved} 次`); continue }
       const ok = layered && real.mainHitTests === 0
       if (!ok) failed++
       console.log(`${ok ? '✓' : '✗'} S0k 頁面上的 ScrollArea,${label}:捲動內容${layered ? '自己一層' : '沒有自己一層(每捲一格都要主執行緒重畫)'};回主執行緒 ${real.mainHitTests} 次(要 0)${ok ? '' : ';看 components/ScrollArea/use-scroll-ground.ts 有沒有墊實底'}`)
       await page.addStyleTag({ content: '[data-radix-scroll-area-viewport] { background-color: transparent !important }' }); await untilSettled(page)
-      // 橫向那一則裡面的表格自己有一層一樣大的,拿掉實底後改看回主執行緒
-      const bare = await contentsLayered(page), ctrl = bare ? await pageScrollStart(page, shell, at, page, axis) : null, ctrlOk = bare === false || (ctrl?.mainHitTests ?? 0) > 0
+      const bare = await contentsLayers(page), ctrlOk = bare !== null && bare < layered
       if (!ctrlOk) { failed++; controlBad++ }
-      console.log(`${ctrlOk ? '✓' : '✗'} S0k 對照組(${label},拿掉實底):${bare ? `回主執行緒 ${ctrl.mainHitTests} 次(要 > 0` : '捲動內容沒有自己一層(要沒有'};看不出來 = 這條的綠燈不構成證據)`)
+      console.log(`${ctrlOk ? '✓' : '✗'} S0k 對照組(${label},拿掉實底):跟捲動內容一樣大的圖層 ${layered} → ${bare} 層(要變少;沒變 = 實底沒有作用,或這條看不出來)`)
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailures.push('S0k'); console.log(`✗ ${error.message}`)
