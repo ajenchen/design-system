@@ -14,6 +14,8 @@
  *            其餘補預設時間、自己寫了時間就不補、自己寫 month: 'numeric' 就不補零)各一格;呼叫端注入的 formatter 工廠真的被用到。
  *            區間裡的上下午字跟單一時刻同一個(zh-TW「下午9:00至10:00」,不是 ICU 的「晚上9:00至10:00」;BL-1059):zh-TW 晚上 / 凌晨 / 跨中午、
  *            產品給日期段寫法各一格,另有 38 個語系 × 每一對整點的性質(只有 zh-TW / zh-HK / zh-MO 跟 ICU 原樣不同);Calendar 的區間經同一支(C7)。
+ *            兩端共用一個字、而兩端單獨寫的字不同(產品傳 dayPeriod: 'long',en-US 12:00 noon → 13:30 in the afternoon)時留 ICU 原樣:
+ *            en-US / zh-TW / ja-JP 各一格,另有 38 個語系 × 每一對整點的性質。
  *        (b) 合併不了而退回兩段時,每一端(formatDateRangeEndpoint)用合併的同一套寫法:zh-TW / en-US / en-GB × 有時段、
  *            zh-TW / en-US × 只有日期、showTime 但這一端沒時間、沒開 showTime、有秒、個位數月日、沒值 / Invalid Date 回 null、
  *            consumer dateStyle、注入的工廠被用到,各一格。
@@ -142,20 +144,36 @@ function roundTrip(lib) {
 /** 量區間上下午字的語系:DS 有字表的、繁簡中文各地區,再加各大語族(含右到左與沒有上下午的 24 小時語系) */
 const DAY_PERIOD_LOCALES = ['zh-TW', 'zh-HK', 'zh-MO', 'zh-CN', 'zh-SG', 'ja-JP', 'ko-KR', 'en-US', 'en-GB', 'en-IN', 'de-DE', 'fr-FR', 'fr-CA', 'es-ES', 'es-MX', 'pt-BR', 'it-IT', 'nl-NL', 'pl-PL',
   'ru-RU', 'uk-UA', 'tr-TR', 'el-GR', 'he-IL', 'ar-EG', 'fa-IR', 'hi-IN', 'bn-BD', 'ta-IN', 'te-IN', 'th-TH', 'vi-VN', 'id-ID', 'ms-MY', 'fil-PH', 'am-ET', 'my-MM', 'mn-MN']
-function dayPeriodsMatch(lib) {
+/** 產品要時段名稱(noon / 中午 / 夕方)時傳的選項;12 小時制才寫得出來,所以 ja-JP 要明寫 */
+const LONG_PERIOD = { year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit', hour12: true, dayPeriod: 'long' }
+/** Intl 自己寫的字(每個語系 × 每一對整點):跟受測的程式無關,每一種寫法只算一次,對照組共用 */
+const intlHours = new Map()
+function intlByHour(options) {
+  const key = JSON.stringify(options)
+  if (!intlHours.has(key)) intlHours.set(key, DAY_PERIOD_LOCALES.map((locale) => {
+    const formatter = new Intl.DateTimeFormat(locale, options)
+    const at = Array.from({ length: 24 }, (_, hour) => d(2026, 7, 15, hour))
+    const pairs = at.flatMap((start, from) => at.slice(from + 1).map((end, step) => ({ start, end, from, to: from + 1 + step, raw: formatter.formatRangeToParts(start, end) })))
+    return { locale, formatter, single: at.map((date) => formatter.formatToParts(date).find((part) => part.type === 'dayPeriod')?.value), pairs }
+  }))
+  return intlHours.get(key)
+}
+/** 應得的字:屬於一端的照那一端;兩端共用的,兩端單獨寫的字相同才用它,不同就是 ICU 原樣。`kept` = 有「留原樣」的語系(證明這一格真的走到那一條) */
+function dayPeriodsMatch(lib, options = lib.DEFAULT_TIME_FORMAT_OPTIONS) {
   const bad = []
   const changed = new Set()
-  for (const locale of DAY_PERIOD_LOCALES) {
-    const formatter = new Intl.DateTimeFormat(locale, lib.DEFAULT_TIME_FORMAT_OPTIONS)
-    const single = (date) => formatter.formatToParts(date).find((part) => part.type === 'dayPeriod')?.value
-    for (let from = 0; from < 24; from++) for (let to = from + 1; to < 24; to++) {
-      const [start, end] = [d(2026, 7, 15, from), d(2026, 7, 15, to)]
-      const parts = lib.matchRangeDayPeriods(formatter.formatRangeToParts(start, end), formatter, start, end)
-      for (const { type, value, source } of parts) if (type === 'dayPeriod' && value !== single(source === 'endRange' ? end : start)) bad.push(`${locale} ${from}–${to} ${value}`)
-      if (parts.map((part) => part.value).join('') !== formatter.formatRange(start, end)) changed.add(locale)
+  const kept = new Set()
+  for (const { locale, formatter, single, pairs } of intlByHour(options)) for (const { start, end, from, to, raw } of pairs) {
+    const parts = lib.matchRangeDayPeriods(raw, formatter, start, end)
+    for (const [index, { type, value, source }] of parts.entries()) {
+      if (value !== raw[index].value) changed.add(locale)
+      if (type !== 'dayPeriod') continue
+      const differ = source === 'shared' && single[from] !== single[to]
+      if (differ) kept.add(locale)
+      if (value !== (differ ? raw[index].value : single[source === 'endRange' ? to : from])) bad.push(`${locale} ${from}–${to} ${value}`)
     }
   }
-  return JSON.stringify({ bad: bad.slice(0, 5), changed: [...changed] })
+  return { bad: bad.slice(0, 5), changed: [...changed], kept: [...kept] }
 }
 const ROWS = [
   // 規格表的情況 × 三個語系:日期一律兩位數月日、時間 12 / 24 跟語系
@@ -224,7 +242,15 @@ const ROWS = [
   ['D2', 'zh-TW 凌晨的區間 → 上午2:00至3:00(ICU 原樣是「凌晨2:00至3:00」)', (lib) => lib.formatDateRange(timed(d(2026, 7, 15, 2), d(2026, 7, 15, 3))), '2026/07/15 上午2:00至3:00'],
   ['D3', 'zh-TW 上午到中午 → 上午11:00至下午12:00(兩端各照自己那一刻)', (lib) => lib.formatDateRange(timed(d(2026, 7, 15, 11), d(2026, 7, 15, 12))), '2026/07/15 上午11:00至下午12:00'],
   ['D4', 'zh-TW 產品給日期段寫法(函式)→ 時間段同一套', (lib) => lib.formatDateRange(timed(d(2026, 7, 15, 21), d(2026, 7, 15, 22), { format: () => '7/15' })), `7/15 下午9:00至10:00`],
-  ['D5', '性質:每個語系 × 每一對整點,區間寫的上下午字 = 單一時刻的字;只有繁體中文跟 ICU 原樣不同', (lib) => dayPeriodsMatch(lib), JSON.stringify({ bad: [], changed: ['zh-TW', 'zh-HK', 'zh-MO'] })],
+  ['D5', '性質:每個語系 × 每一對整點,區間寫的上下午字 = 單一時刻的字;只有繁體中文跟 ICU 原樣不同', (lib) => JSON.stringify(dayPeriodsMatch(lib)), JSON.stringify({ bad: [], changed: ['zh-TW', 'zh-HK', 'zh-MO'], kept: [] })],
+  // 兩端共用一個字、而兩端單獨寫的字不同:留 ICU 原樣(en-US 挑終點的字,zh-TW / ja-JP 挑起點的字,所以固定拿哪一端都會有語系寫錯)
+  ['D6', "en-US dayPeriod: 'long' 中午到下午 → 1:30 in the afternoon(不是 noon)", (lib) => lib.formatDateRange(timed(d(2026, 7, 15, 12), d(2026, 7, 15, 13, 30), { ...EN, formatOptions: LONG_PERIOD })), `07/15/2026, 12:00${R}1:30 in the afternoon`],
+  ['D7', "zh-TW dayPeriod: 'long' 中午到下午 → 中午12:00–1:30", (lib) => lib.formatDateRange(timed(d(2026, 7, 15, 12), d(2026, 7, 15, 13, 30), { formatOptions: LONG_PERIOD })), `2026/07/15 中午12:00${NDASH}1:30`],
+  ['D8', "ja-JP dayPeriod: 'long' 傍晚到晚上 → 夕方5:00～7:00", (lib) => lib.formatDateRange(timed(d(2026, 7, 15, 17), d(2026, 7, 15, 19), { locale: 'ja-JP', formatOptions: LONG_PERIOD })), '2026/07/15 夕方5:00～7:00'],
+  ['D9', "性質:dayPeriod: 'long' 時每個語系 × 每一對整點,共用的字只在兩端單獨寫的字相同時才換", (lib) => {
+    const { bad, kept } = dayPeriodsMatch(lib, LONG_PERIOD)
+    return JSON.stringify({ bad, kept: ['zh-TW', 'ja-JP', 'en-US'].filter((locale) => kept.includes(locale)) })
+  }, JSON.stringify({ bad: [], kept: ['zh-TW', 'ja-JP', 'en-US'] })],
   // 打字解析的時間段(parseTimeText):顯示跟語系之後輸入框裡的寫法要打得回去
   ['Q1', 'zh-TW「下午2:30」→ 14:30', (lib) => parsed(lib, '下午2:30', 'zh-TW'), '14:30:0'],
   ['Q2', 'zh-TW「上午12:00」→ 0:00(午夜)', (lib) => parsed(lib, '上午12:00', 'zh-TW'), '0:0:0'],
@@ -557,6 +583,8 @@ const MUTANTS = [
   ['區間不補零(拿掉 padRangeDateParts 的補回)', (s, n) => replaceOnce(s, 'padded.has(part.type) && /^[0-9]$/.test(part.value)', 'false && /^[0-9]$/.test(part.value)', n), ['T2zh', 'T2en', 'X2', 'X3', 'X4', 'P1']],
   ['區間的上下午字照 ICU 原樣(同一個時間兩種說法)', (s, n) => replaceOnce(s, "    if (part.type !== 'dayPeriod') return part\n", '    if (part) return part\n', n), ['D1', 'D2', 'D3', 'D4', 'D5']],
   ['區間兩端的上下午字都照起點', (s, n) => replaceOnce(s, "part.source === 'endRange' ? end : start", 'start', n), ['D3', 'D5']],
+  ['兩端共用的字不同時照起點(「12:00 – 1:30 noon」)', (s, n) => replaceOnce(s, 'first !== undefined && first === last ?', 'first !== undefined ?', n), ['D6', 'D9']],
+  ['兩端共用的字不同時照終點', (s, n) => replaceOnce(s, 'first !== undefined && first === last ? { ...part, value: first }', 'last !== undefined ? { ...part, value: last }', n), ['D7', 'D8', 'D9']],
   ['產品給日期段寫法時,時間段照 ICU 原樣', (s, n) => replaceOnce(s, 'matchRangeDayPeriods(capable.formatRangeToParts(start, end), formatter, start, end)', 'capable.formatRangeToParts(start, end)', n), ['D4']],
   ['補零不看請求(consumer 寫 numeric 也補)', (s, n) => replaceOnce(s, "options[field] === '2-digit'", 'true', n), ['X17']],
   ['時間寫死 24 小時(h23,不跟語系)', (s, n) => replaceOnce(s, "  hour: 'numeric',\n  minute: '2-digit',\n})", "  hour: 'numeric',\n  minute: '2-digit',\n  hourCycle: 'h23',\n})", n), ['T1zh', 'T1en', 'H1zh', 'H1en', 'F1zh']],
