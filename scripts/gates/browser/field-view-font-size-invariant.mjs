@@ -6,6 +6,7 @@
  * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#Mode / disabled / readonly / 驗證 / a11y 「與 edit 選項 label 同字級」
  * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#`mode` prop(Field mode,正交於 size) 「**部分勾選(`checked="indeterminate"`)在 `view` 與 Field 內的 `readonly` 畫橫槓**」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#Mode — 表單三態 (view 見下方 View 段) 「Checkbox 部分勾選 = Minus 橫槓」
+ * @implements packages/design-system/src/components/SelectionControl/selection-item.spec.md#唯讀 「游標在控件與文字上都是一般箭頭,不是手形」
  * @implements packages/design-system/src/components/Slider/slider.spec.md#鍵盤操作 「**Home / End**:把**正在操作的那一顆**(焦點所在的把手)移到 `min` / `max`」
  * @implements packages/design-system/src/components/Field/field-group.spec.md#標籤欄寬 「**有一個自己寫了排法或寬,整組就照一般直欄**:位置與大小照它寫的,標籤各算各的寬;要對齊就寫死 `labelWidth`。」
  * @gate-contract
@@ -16,6 +17,7 @@
  *        展示頁的「四模式」範例(MODES_STORIES)原樣從原始碼畫出來,連同範例頁自己的樣式(.storybook/storybook.css):檢視段的值 = 編輯段的值 ——
  *        範例或範例頁的樣式另外蓋掉元件的字級,只有這幾列會紅。
  *        Checkbox / Switch 的檢視與唯讀只有圖示、沒有文字。
+ *        自己帶文字的勾選框、單選、開關(原始碼段 cursor-on-text):文字上的游標,唯讀是一般箭頭、停用是禁止符號、可以改是手形。
  *        Field 裡的檢視態放在兩種外層裡量:頁面預設(= body 的字級,住在 base.css、吃 `--font-body-size`,
  *        現為 14px;使用者實際看到的情形)與故意設成 23px 的外層 —— 值的字級是元件自己給的,不是從外面繼承的(規格值剛好等於頁面預設的
  *        size —— 現在是 sm / md —— 在頁面預設外層裡分不出「自己給」與「繼承」,只有 23px 外層分得出;lg 兩種外層都分得出)。
@@ -73,10 +75,19 @@ import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
+import { SelectionItem } from '@/design-system/components/SelectionControl/selection-item'
 const w = window as any
 const root = createRoot(document.getElementById('root')!)
 const CELLS = { mixed: <Checkbox checked="indeterminate" />, on: <Checkbox checked />, off: <Checkbox checked={false} />, 'switch-on': <Switch checked />, 'switch-off': <Switch checked={false} /> }
-w.__show = (id: string) => root.render(<TooltipProvider key={id}><div data-case={id}>{Object.entries(CELLS).map(([k, control]) => <div key={k} data-v={k}><Field mode={id as any}><FieldLabel>專案通知</FieldLabel>{control}</Field></div>)}</div></TooltipProvider>)
+// 不在 Field 裡、自己帶文字的那一種:控件照畫,只鎖互動
+const OWN_LABEL: Record<string, any> = { readonly: { readOnly: true }, disabled: { disabled: true }, edit: {} }
+const Ways = () => <>{Object.entries(OWN_LABEL).map(([way, own]) => <section key={way} data-way={way}>
+  <div data-kind="Checkbox"><Checkbox checked label="每週寄送摘要" {...own} /></div>
+  <div data-kind="Radio"><RadioGroup value="mail" mode={way as any}><SelectionItem htmlFor={way + '-mail'} label="電子郵件" disabled={way === 'disabled'} control={<RadioGroupItem id={way + '-mail'} value="mail" />} /></RadioGroup></div>
+  <div data-kind="Switch"><Switch checked label="到期前提醒" {...own} /></div>
+</section>)}</>
+w.__show = (id: string) => root.render(<TooltipProvider key={id}><div data-case={id}>{id === 'cursor' ? <Ways /> : Object.entries(CELLS).map(([k, control]) => <div key={k} data-v={k}><Field mode={id as any}><FieldLabel>專案通知</FieldLabel>{control}</Field></div>)}</div></TooltipProvider>)
 root.render(<p data-harness-ready="">ready</p>)
 `
 /** 每一格 = 圖示 + 讀屏念的值 + 標籤以外的文字(應該沒有) */
@@ -88,16 +99,24 @@ const booleanRow = (id, mode, what, want) => ({ id: `${id}-${mode}`, group: 'boo
   const got = await page.evaluate(readBooleans)
   return [Object.entries(want).every(([cell, value]) => got[cell] === value), JSON.stringify(Object.fromEntries(Object.keys(want).map((cell) => [cell, got[cell]])))]
 } })
+/** 自己帶文字的勾選框、單選、開關:文字上的游標(唯讀 = 一般箭頭、停用 = 禁止、可以改 = 手形) */
+const cursorRow = { id: 'cursor-on-text', group: 'boolean', show: 'cursor', what: '自己帶文字的勾選框、單選、開關,文字上的游標:唯讀是一般箭頭、停用是禁止符號、可以改是手形', run: async ({ page }) => {
+  const got = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-way]')].map((way) => [way.dataset.way, Object.fromEntries([...way.querySelectorAll('[data-kind]')].map((kind) => [kind.dataset.kind, getComputedStyle(kind.querySelector('label')).cursor]))])))
+  const want = { readonly: 'default', disabled: 'not-allowed', edit: 'pointer' }
+  return [Object.entries(want).every(([way, cursor]) => ['Checkbox', 'Radio', 'Switch'].every((kind) => got[way]?.[kind] === cursor)), JSON.stringify(got)]
+} }
 const booleanExit = await runSourceRows({
   name: 'field-view-boolean', harness: BOOLEAN_HARNESS, selftest: SELFTEST,
-  rows: ['view', 'readonly'].flatMap((mode) => {
+  rows: [cursorRow, ...['view', 'readonly'].flatMap((mode) => {
     const [mixed, yes, no] = mode === 'view' ? ['部分勾選', '是', '否'] : ['mixed', 'true', 'false']
     return [
       booleanRow('mixed', mode, `Checkbox ${mode}:部分勾選 = 橫槓、有勾 = 勾、沒勾 = 叉;讀屏分得出三種;沒有文字`, { mixed: `minus ${mixed}`, on: `check ${yes}`, off: `x ${no}` }),
       booleanRow('switch', mode, `Switch ${mode}:開 = 勾、關 = 叉;讀屏分得出兩種;沒有文字`, { 'switch-on': `check ${yes}`, 'switch-off': `x ${no}` }),
     ]
-  }),
+  })],
   mutants: [
+    { id: 'readonly-text-pointer', group: 'boolean', what: '唯讀的選項文字上仍是手形(修前)', file: 'components/SelectionControl/selection-item.tsx', red: ['cursor-on-text'],
+      apply: (s) => replaceOnce(s, / group-has-\[\[data-readonly=true\]\]\/selection-item:cursor-default/, '') },
     { id: 'mixed-as-false', group: 'boolean', what: '部分勾選畫成叉(修前)', file: 'components/SelectionControl/boolean-value.tsx', red: ['mixed-view', 'mixed-readonly'],
       apply: (s) => replaceOnce(s, /checked === 'indeterminate' \? Minus : checked \? Check : X/, 'checked === true ? Check : X') },
     { id: 'switch-view-no-icon', group: 'boolean', what: 'Switch 檢視態沒有圖示', file: 'components/Switch/switch.tsx', red: ['switch-view'],
