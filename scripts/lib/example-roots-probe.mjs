@@ -23,6 +23,7 @@
 // part = 這一塊範例的指紋,外面那幾層只管排列的 div(範例檔自己寫的)另列子節點。
 //
 // texts = 頁上每一段字:{ doc: 認得出是說明字, lines: 每一行字的框 [x, y, w, h] };roots[].floating = 掛在 story 外面的浮層。
+// boxes = 頁上每個元素的框(跟 roots 同一種量法):上一版的說明字是手寫的時,roots 分不出範例在哪裡,靠它知道元件原本的位置。
 // 只取字的行框,不取整格 —— 同一格裡說明頁畫的色樣不能算成字;帶底色的字塊(行內程式碼除外)與用行內 style 指定樣子的字是示範,不列。
 // 這兩樣給 caption-only-change.mjs 證「只有說明字變」用(BL-1033)。
 //
@@ -243,7 +244,8 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
     if (key) census[key] = (census[key] ?? 0) + 1
   }
   const said = texts.map(({ el, lines }) => ({ doc: docEls.has(el), lines }))
-  if (!mark) return { roots, outline, texts: said, census, docText }
+  const boxes = [...info.keys()].map(boxOf).filter(Boolean)
+  if (!mark) return { roots, boxes, outline, texts: said, census, docText }
 
   for (const n of document.querySelectorAll('[data-review-root], [data-review-click]')) { n.removeAttribute('data-review-root'); n.removeAttribute('data-review-click') }
   const CLICKABLE = 'button, summary, input[type="checkbox"], input[type="radio"], a[href^="#"], [role="button"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="checkbox"], [role="switch"], [role="radio"], [role="treeitem"], [role="combobox"], [aria-haspopup]:not([aria-haspopup="false"]), [aria-expanded]'

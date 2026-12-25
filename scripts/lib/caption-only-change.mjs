@@ -4,12 +4,12 @@
 //(propose-options SKILL「給 user 的決策頁」第 5 點「逐像素確認元件本身沒變就不出題」),換圖工具原本只認 user 的「可以改」或一則已拍板的決定,
 // 沒有地方放這個證明。這一支就是那個證明;證不出來一律回 proven: false,呼叫端照原路問 user。
 //
-// 資料由 example-roots-probe.mjs 在頁面裡量(兩份建置各量一次,拍照那一刻):roots = 範例在哪幾塊、texts = 每一段字的行框。
+// 資料由 example-roots-probe.mjs 在頁面裡量(兩份建置各量一次,拍照那一刻):roots = 範例在哪幾塊、boxes = 頁上每個元素的框、texts = 每一段字的行框。
 //
 // 五件事全部成立才算(任一件不成立 → proven: false,reason 指名是哪一件):
 //   1. 兩邊都量得到,兩張圖一樣大。
 //   2. 這一版的每一塊範例,在上一版的圖裡同一個左右位置找得到 RGBA 逐像素相同的一塊(門檻 0,不用 pixelmatch 的感知門檻),只准上下移。
-//      元件的樣子、大小、裡面的字差一個像素就找不到。這一版看得到的那一段,上一版要整段都看得到(往上移、多露出一段的證不了);
+//      元件的樣子、大小、裡面的字差一個像素就找不到;找到的那一塊還要正好是上一版某個元素的框(boxes)。這一版看得到的那一段,上一版要整段都看得到(往上移、多露出一段的證不了);
 //      有任何一塊超出畫面,看不到的那一段另靠骨架證(examplesKept)。
 //      任兩塊的上下順序、有沒有疊在一起也要跟上一版一樣:兩塊對調、多放一塊跟別塊的一部分長得一樣,每一塊單看都找得到,照樣不算。
 //   3. 說明字 = 範例以外、認得出是說明字的字。上一版整頁都認不出(手寫的說明字)時,每兩塊範例之間的段數要跟這一版一樣;
@@ -46,9 +46,10 @@ const relation = (m, n) => `${Math.sign(m.y - n.y)}${m.x < n.x + n.w && n.x < m.
 
 /**
  * B 圖裡這一塊,在 A 圖同一個左右位置哪裡有逐像素相同的一塊 → 那一塊的 y;沒有 → null。
- * 長得一樣的不只一塊(同一種欄位排好幾個)時:先看跟上一塊移一樣多的那個位置,再從上往下找。fits(y) 不成立的位置不算。
+ * 只看 measured(上一版量到有東西的框)裡一樣大的那幾處:元件裡的字往下掉一點、四周又沒有框線與底色時,整塊往上錯開來看也逐像素相同
+ *(numberinput-modes.png 的純顯示,2026-12-25 弄壞對照抓到)。長得一樣的不只一塊(同一種欄位排好幾個)時:先看跟上一塊移一樣多的那個位置,再從上往下找。fits(y) 不成立的位置不算。
  */
-function findSame(A, B, box, { movedY = 0, fits = () => true }) {
+function findSame(A, B, box, { measured, movedY = 0, fits = () => true }) {
   const seen = visible(box, B)
   const top = seen.y0 - box.y
   const bottom = seen.y1 - box.y
@@ -61,7 +62,8 @@ function findSame(A, B, box, { movedY = 0, fits = () => true }) {
     }
     return true
   }
-  const places = [box.y - movedY, ...Array.from({ length: A.height - bottom + top + 1 }, (_, row) => row - top)]
+  const spots = measured.filter((one) => one.x === box.x && one.w === box.w && one.h === box.h).map((one) => one.y).sort((m, n) => m - n)
+  const places = spots.includes(box.y - movedY) ? [box.y - movedY, ...spots] : spots
   return places.find((y) => y + top >= 0 && y + bottom <= A.height && fits(y) && same(y)) ?? null
 }
 /** 每個像素屬於誰:0 = 都不是、1 = 說明字或範例。 */
@@ -83,6 +85,7 @@ export function proveCaptionOnly(old, head) {
   const b = head?.measure
   if (!A || !B) return refuse('缺圖')
   for (const [side, m] of [['上一版', a], ['這一版', b]]) if (!Array.isArray(m?.roots) || !Array.isArray(m.texts)) return refuse(`${side}沒有量到範例與說明字的框${m?.problem ? `(${m.problem})` : ''}`)
+  if (!Array.isArray(a.boxes)) return refuse('上一版沒有量到每個元素的框')
   if (A.width !== B.width || A.height !== B.height) return refuse(`兩張圖大小不同(${A.width}×${A.height} → ${B.width}×${B.height})`)
 
   // 每一塊範例(由上而下)在上一版的圖裡是哪一塊
@@ -90,10 +93,10 @@ export function proveCaptionOnly(old, head) {
   for (const root of [...b.roots].sort((m, n) => m.y - n.y || m.x - n.x)) {
     if (!visible(root, B)) continue
     const fits = (at) => blocks.every((one) => relation(one.old, { ...root, y: at }) === relation(one.new, root))
-    const y = findSame(A, B, root, { movedY: blocks.at(-1)?.movedY, fits })
+    const y = findSame(A, B, root, { measured: a.boxes, movedY: blocks.at(-1)?.movedY, fits })
     if (y === null) {
       const name = `這一版的範例(${root.tag},x ${root.x}、y ${root.y},${root.w}×${root.h})`
-      return refuse(findSame(A, B, root, {}) === null ? `元件變了:${name}在上一版的圖裡找不到逐像素相同的一塊` : `範例的排法變了:${name}在上一版有一樣的,可是跟別塊的上下順序不同、或跟別塊是同一處(兩塊對調,或多了一塊)`)
+      return refuse(findSame(A, B, root, { measured: a.boxes }) === null ? `元件變了:${name}在上一版的圖裡找不到逐像素相同的一塊` : `範例的排法變了:${name}在上一版有一樣的,可是跟別塊的上下順序不同、或跟別塊是同一處(兩塊對調,或多了一塊)`)
     }
     blocks.push({ old: { ...boxOf(root), y }, new: boxOf(root), movedY: root.y - y, floating: root.floating === true })
   }
