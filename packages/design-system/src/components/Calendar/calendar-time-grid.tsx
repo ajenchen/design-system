@@ -392,7 +392,7 @@ export function TimeGridView({
   return (
     <div
       ref={gridRef}
-      className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider corner-notch:overflow-visible')}
+      className={cn('relative flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider corner-notch:overflow-visible')}
       data-layout-region={framed ? 'bounded' : 'unbounded'}
       data-corner-frame={framed ? '' : undefined}
       data-calendar-view={view}
@@ -536,7 +536,7 @@ export function TimeGridView({
 
       {/* 時間格:48 格半小時、格高 29 = 2 + 事件列 24 + 2 + 格線 1(一小時 58)【SLOT-29(定)】;整點實線、半點同色虛線(研究 Q6 乙)【AI 推導】;只有這一塊捲(D23);
           有方塊畫過 24:00 時底下多留那一段(pastMidnightPx)、24:00 線照畫【MIDNIGHT-EXTEND(定)】 */}
-      <ScrollArea ref={scrollRef} fillX viewportTabIndex={null} className="flex-1 min-h-0">
+      <ScrollArea ref={scrollRef} fillX viewportTabIndex={null} data-scroll-ground="" className="flex-1 min-h-0">
         <div
           ref={bodyRef}
           className="grid text-body"

@@ -42,7 +42,7 @@ function paintsItself(element: Element, corner: Corner): boolean {
 export function productPseudo(box: Element): boolean {
   if (box.hasAttribute('data-product-pseudo')) return true
   const { content } = getComputedStyle(box, '::before')
-  return !box.matches('[data-corner-cover], [data-corner-cap]') && content !== 'none' && content !== 'normal'
+  return !box.matches('[data-corner-cover]') && content !== 'none' && content !== 'normal'
 }
 const paintsAnyCorner = (element: Element) => CORNERS.some(([corner]) => paintsItself(element, corner))
 

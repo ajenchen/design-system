@@ -1121,7 +1121,7 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
     }, [])
     return (
       // 捲軸必用 ScrollArea(跨 OS 一致;Dialog body 同法)。
-      <ScrollArea fillX className="min-h-0 flex-1">
+      <ScrollArea fillX className="min-h-0 flex-1" data-scroll-ground="">
         <div
           ref={logRef}
           role="log"
