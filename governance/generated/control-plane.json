@@ -1488,7 +1488,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 18,
-      "hash": "sha256:802df029b67f4c27e10c64068d000c37763a7f5bcdc3140f7ea785aa422b2ae4",
+      "hash": "sha256:50016389192d9edc59ec8562d2d22fde0c59900d105d8497e700840a21621255",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1672,7 +1672,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d2607844d6ad207b18bf1da8c80db0599a720a790c0ca27967539140bfa89790",
+      "hash": "sha256:b4656ed9d89f11256668bb08c3ad28379cdc2eaba2d929f4084542d43af27bde",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1735,7 +1735,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2b967292246ee661b14a950324a1f66df9393308068a05d12ebd390212f227e0",
+      "hash": "sha256:f35858ac6360f3946e956d35fe1546eb9503d7c3113de71d3f3c03cf6011897d",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2415,7 +2415,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:8786e49d8bf7d4a3efea7da19cad45ac478702d2e4b105f44cc93ef0ce334f7c",
+      "hash": "sha256:b419133547a2c70f7c63eab16560435b6881e5a9de65ed68b8a3643d528a2bfc",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 870,
-      "hash": "sha256:1bbf2795788ec3e6e74d9122015a56eddb284514b5ffd8f2a6710e7aeb46b8fa",
+      "hash": "sha256:fbcbd170858a4b043527b6427cc563d6bfff724c576d00fdd82e38bc9a9e71fa",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
