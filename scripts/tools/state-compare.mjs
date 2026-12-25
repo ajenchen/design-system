@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @takes-over packages/design-system/ds-canonical/rules/work-process.md#每一包 「(到「紅」為止 DS repo 專用;使用端照「本機檢查」5 項)改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔、只改註解的與新元件不算)時,交件另附逐狀態對照收據:`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因,收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅。」
+ * @takes-over packages/design-system/ds-canonical/rules/work-process.md#每一包 「(到「紅」為止 DS repo 專用;使用端照「本機檢查」5 項)改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔、只改註解的與新元件不算)時,交件另附逐狀態對照收據(在本機拍,CI 沒有這一步;「要瀏覽器的交 CI」不含它):`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因,收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅。」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因」
  * @gate-contract
  *   保證: 同一套動作在「起點」與「修後」兩份 Storybook 建置上各做一次(靜止 / 逐格滑過 / 逐格點擊或進編輯後 Esc / 從頁首按 Tab 的焦點落點;
