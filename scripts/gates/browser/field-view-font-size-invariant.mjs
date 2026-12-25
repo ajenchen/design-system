@@ -208,7 +208,7 @@ const w = window as any
 const F = ({ label = '姓名', ...p }: any) => <Field data-m="" {...p}><FieldLabel>{label}</FieldLabel><Input /></Field>
 const Phone = (p: any) => <F label="聯絡電話" {...p} />
 const Box = (p: any) => <div data-m="" {...p}>說明</div>
-const Hidden = ({ look }: any) => <div data-m="" className={look}>包在產品元件裡</div>
+const Hidden = ({ look, css }: any) => <div data-m="" className={look} style={css}>包在產品元件裡</div>
 const HiddenPhone = ({ look }: any) => <Phone className={look} />
 const HiddenRows = ({ look }: any) => <div className={look}><Phone /><F label="地址" /></div>
 const Real = (p: any) => <FieldGroup data-m="" orientation="horizontal" {...p} />
@@ -234,7 +234,7 @@ const CASES: Record<string, any[]> = {
   item: [...classes(item, ['w-1/2', 'w-full md:w-auto', 'md:self-end', 'ms-auto', 'justify-self-end', 'col-start-2', 'order-first', 'own-half']), ...styles(item, [{ alignSelf: 'flex-end' }, { marginLeft: 'auto' }]),
     ...['flex-1', 'mt-auto', 'basis-40', 'min-h-0 overflow-auto'].map((c) => ['固定高 ' + c, item({ className: c }, TALL)]), ...['absolute inset-y-0', 'absolute right-0 top-0', 'absolute inset-x-0 bottom-0'].map((c) => [c, item({ className: c }, { className: 'relative p-4' })]),
     ['包一層 contents', (G: any) => <G><F /><div className="contents"><Phone /><F label="地址" /></div></G>], ['包一層 md:contents', (G: any) => <G><F /><div className="md:contents"><Phone /><Box /></div></G>]],
-  hidden: [...['basis-40', 'absolute right-0 top-0', 'md:self-end', 'justify-self-end'].map((c) => [c, (G: any) => <G className="relative p-4"><F /><Phone /><Hidden look={c} /></G>]), ['contents', (G: any) => <G><F /><HiddenRows look="contents" /></G>]],
+  hidden: [...['basis-40', 'absolute right-0 top-0', 'md:self-end', 'self-end!', 'justify-self-end'].map((c) => [c, (G: any) => <G className="relative p-4"><F /><Phone /><Hidden look={c} /></G>]), ['style alignSelf', (G: any) => <G><F /><Phone /><Hidden css={{ alignSelf: 'flex-end' }} /></G>], ['contents', (G: any) => <G><F /><HiddenRows look="contents" /></G>]],
 }
 const root = createRoot(document.getElementById('root')!)
 w.__show = (id: string) => root.render(<TooltipProvider key={id}><style>{'.own-flex{display:flex}.own-two{display:grid;grid-template-columns:1fr 1fr}.own-half{width:50%}'}</style><div data-case={id} style={{ width: 500 }}>

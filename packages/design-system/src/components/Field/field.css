@@ -91,7 +91,7 @@
   [data-field-label-auto] {
     grid-template-columns: var(--group-label-column, auto) minmax(0, 1fr);
   }
-  [data-field-columns]:has(> [data-field-label-auto]):not(:has(> :is([data-field-fill], [data-field-own-layout], [data-field-group]:not([data-field-columns=""]), .absolute, .fixed, .contents, [style*="contents"], .flex-1, .flex-2, .flex-3, .flex-auto, [class*="flex-["], .grow, [class*="grow-"]:not(.grow-0), [class*="basis-"], .mt-auto, .mb-auto, .my-auto, .m-auto, .h-full, .min-h-full, .size-full, [class*="h-1/"], [class*="h-2/"], [class*="h-3/"], [class*=":self-"], [class*="justify-self-"], [class*="place-self-"], [class*="col-span-"], [class*="col-start-"]))) {
+  [data-field-columns]:has(> [data-field-label-auto]):not(:has(> :is([data-field-fill], [data-field-own-layout], [data-field-group]:not([data-field-columns=""]), .absolute, .fixed, .contents, [style*="contents"], .flex-1, .flex-2, .flex-3, .flex-auto, [class*="flex-["], .grow, [class*="grow-"]:not(.grow-0), [class*="basis-"], .mt-auto, .mb-auto, .my-auto, .m-auto, .h-full, .min-h-full, .size-full, [class*="h-1/"], [class*="h-2/"], [class*="h-3/"], [class*=":self-"], [class*="justify-self-"], [class*="place-self-"], [class*="col-span-"], [class*="col-start-"], [class*="row-start-"], [class*="!self-"], [class*="self-start!"], [class*="self-center!"], [class*="self-end!"], [class*="align-self:"], [style*="align-self:"], [style*="justify-self:"], [style*="grid-"], [class*=":flex-1"]))) {
     display: grid;
     grid-template-columns: var(--group-label-column, auto) minmax(0, 1fr);
     align-content: start;
@@ -124,6 +124,6 @@
   }
 }
 /* 這一組的 gap 只管欄位與欄位的上下距離;欄距固定 12。不放 @layer:要蓋過 FieldGroup 自己的 gap class */
-[data-field-columns]:has(> [data-field-label-auto]):not(:has(> :is([data-field-fill], [data-field-own-layout], [data-field-group]:not([data-field-columns=""]), .absolute, .fixed, .contents, [style*="contents"], .flex-1, .flex-2, .flex-3, .flex-auto, [class*="flex-["], .grow, [class*="grow-"]:not(.grow-0), [class*="basis-"], .mt-auto, .mb-auto, .my-auto, .m-auto, .h-full, .min-h-full, .size-full, [class*="h-1/"], [class*="h-2/"], [class*="h-3/"], [class*=":self-"], [class*="justify-self-"], [class*="place-self-"], [class*="col-span-"], [class*="col-start-"]))) {
+[data-field-columns]:has(> [data-field-label-auto]):not(:has(> :is([data-field-fill], [data-field-own-layout], [data-field-group]:not([data-field-columns=""]), .absolute, .fixed, .contents, [style*="contents"], .flex-1, .flex-2, .flex-3, .flex-auto, [class*="flex-["], .grow, [class*="grow-"]:not(.grow-0), [class*="basis-"], .mt-auto, .mb-auto, .my-auto, .m-auto, .h-full, .min-h-full, .size-full, [class*="h-1/"], [class*="h-2/"], [class*="h-3/"], [class*=":self-"], [class*="justify-self-"], [class*="place-self-"], [class*="col-span-"], [class*="col-start-"], [class*="row-start-"], [class*="!self-"], [class*="self-start!"], [class*="self-center!"], [class*="self-end!"], [class*="align-self:"], [style*="align-self:"], [style*="justify-self:"], [style*="grid-"], [class*=":flex-1"]))) {
   column-gap: calc(var(--spacing) * 3);
 }
