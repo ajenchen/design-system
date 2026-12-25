@@ -26,7 +26,7 @@
  *        AgentPanel 決策卡的單選題是卡片式選項(卡片間距屬該元件),直排列距只量 RadioGroup 自己的 story。
  *
  *   保證(方向鍵,2026-12-25 加): RadioGroup 自己的 story 裡至少兩個圓可用的群組,不論 orientation,↓ → 各到下一個可用的圓、↑ ← 各到上一個
- *        (到頭繞回),而且焦點到的那一個就被選起來;唯讀的群組焦點照走、選取不變。
+ *        (到頭繞回),而且焦點到的那一個就被選起來;唯讀的群組焦點照走、選取不變。鍵一律按到選起來才放,不量「很快點一下」。
  *   紅: 任一鍵沒換、換錯一個、焦點到了卻沒選、或唯讀的被改掉 → 指名 story、第幾組、哪一鍵並 exit 1;`--selftest` 另以頁面層把橫排的 ↑ ↓ 吃掉
  *        (@radix-ui/react-radio-group 1.5.5 前的行為)必須被指名紅;再讓焦點晚 300ms 才移(機器很忙)→ 不得紅。
  *
@@ -344,8 +344,8 @@ async function runStory(id, fault) {
         results.push({ id: 'forward-target', story: id, pass: w.stops[0] === expectTarget, label: `${tag} Tab 進群組停在${g.checked >= 0 ? '已選的圓' : '第一個可用的圓'}(第 ${expectTarget + 1} 個)`, detail: seq })
       }
     }
-    // 方向鍵最後量:會改選取
-    if (OWN.includes(id) && g.enabled.length >= 2) results.push(...await arrowResults(id, g, tag))
+    // 方向鍵最後量:會改選取。自我測試只有要量方向鍵的情形才按(別的病按了只是逐鍵等滿上限,夜間那格會逾時)
+    if (OWN.includes(id) && g.enabled.length >= 2 && (!f || f.clean || f.expect.includes('arrow-keys'))) results.push(...await arrowResults(id, g, tag))
   }
   return results
 }
