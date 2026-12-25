@@ -416,6 +416,28 @@ const fadeWhileScrolling = async (page, at) => {
     await cdp.detach().catch(() => {})
   }
 }
+/** 捲過之後,項目塗黑,列中線上深色像素的比例。內容被遮光時是 0 */
+const fadeRowInk = async (page, at) => {
+  const box = await page.evaluate((n) => {
+    const e = document.querySelectorAll('[data-overflow-scroller]')[n], style = document.createElement('style')
+    style.id = 's0j-black'
+    style.textContent = '[data-s0j] * { background: rgb(0, 0, 0) !important; border-radius: 0 !important }'
+    document.head.append(style)
+    e.firstElementChild.firstElementChild.setAttribute('data-s0j', '')
+    e.scrollLeft = e.scrollWidth
+    const r = e.getBoundingClientRect()
+    return { x: r.left, y: Math.floor(r.top + r.height / 2), width: r.width, height: 1 }
+  }, at.n)
+  try {
+    await untilSettled(page)
+    const png = PNG.sync.read(await page.screenshot({ clip: box }))
+    let dark = 0
+    for (let x = 0; x < png.width; x++) if (png.data[x * 4] < 128) dark++
+    return dark / png.width
+  } finally {
+    await page.evaluate(() => { document.getElementById('s0j-black')?.remove(); document.querySelector('[data-s0j]')?.removeAttribute('data-s0j') })
+  }
+}
 const fadeRowScrollStart = async (page, browser, at) => {
   const cdp = await page.context().newCDPSession(page), left = () => page.evaluate((n) => document.querySelectorAll('[data-overflow-scroller]')[n].scrollLeft, at.n)
   let moved = 0, begins = 0, mainHitTests = 0
@@ -1408,7 +1430,14 @@ try {
           if (bad === null) { instrument('S0j', `:${name}:捲動中拍不到足夠的畫面`); continue }
           if (bad) failed++
           console.log(`${bad ? '✗' : '✓'} S0j ${name}:捲動中逐格看,兩端淡出不在位置上的 ${bad} 格(要 0)`)
-          await page.addStyleTag({ content: '[data-overflow-fade-window], [data-overflow-fade-track] { animation: none !important }' })
+          // 動畫被整個關掉時內容要照樣在:產品常寫的全域樣式,與測試工具拍圖時直接取消動畫
+          const off = await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important }' })
+          const styled = await fadeRowInk(page, first)
+          await off.evaluate((el) => el.remove())
+          await page.evaluate((n) => { for (const a of document.querySelectorAll('[data-overflow-scroller]')[n].getAnimations({ subtree: true })) a.cancel() }, first.n)
+          const cancelled = await fadeRowInk(page, first), kept = styled > 0.5 && cancelled > 0.5
+          if (!kept) failed++
+          console.log(`${kept ? '✓' : '✗'} S0j ${name}:捲過之後關掉動畫,列中線有內容的比例 = 全域樣式關 ${styled.toFixed(2)}、直接取消 ${cancelled.toFixed(2)}(要 > 0.5)`)
           const loose = judge(await fadeWhileScrolling(page, first))
           if (!loose) { failed++; controlBad++ }
           console.log(`${loose ? '✓' : '✗'} S0j ${name} 對照組(可視窗不跟著捲動移):${loose} 格不在位置上(要 > 0;量不到 = 這條的綠燈不構成證據)`)
