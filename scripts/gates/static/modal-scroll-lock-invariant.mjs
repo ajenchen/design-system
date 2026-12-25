@@ -51,8 +51,8 @@ const Coexist = ({ id = 'dlg', inScroller, plain, narrow, start, children }: any
     {frame && host && <D id={id} defaultOpen={start} container={plain ? undefined : frame} maskContainer={plain ? undefined : host} persistentElements={() => [aside.current].filter(Boolean)}>{children}</D>}
   </div></> }
 // 頁面自己的捲動區:常駐區(與 stage 時的定位框)在它裡面,內容可以在打開之後才變長、再變短(window.__grow)
-const Inner = ({ stage }: any) => { const [h, setH] = React.useState(0); const [box, setBox] = React.useState<HTMLElement | null>(null); const aside = React.useRef<HTMLElement | null>(null); w.__grow = setH
-  return <div id="stage-scroll" style={{ height: 480, overflowY: 'auto', position: 'relative' }}><p>頁首</p><aside ref={aside} id="aside-list" style={{ width: 260, height: 160, overflowY: 'auto', marginLeft: 'auto' }}>{lines(40, '留言')}</aside>
+const Inner = ({ stage, late }: any) => { const [h, setH] = React.useState(0); const [shown, setShown] = React.useState(!late); w.__showAside = () => setShown(true); const [box, setBox] = React.useState<HTMLElement | null>(null); const aside = React.useRef<HTMLElement | null>(null); w.__grow = setH
+  return <div id="stage-scroll" style={{ height: 480, overflowY: 'auto', position: 'relative' }}><p>頁首</p>{shown && <aside ref={aside} id="aside-list" style={{ width: 260, height: 160, overflowY: 'auto', marginLeft: 'auto' }}>{lines(40, '留言')}</aside>}
     <div ref={setBox} style={{ position: 'relative', height: 280, transform: 'translate(0)' }}>{box && <D container={stage ? box : undefined} persistentElements={stage ? undefined : () => [aside.current].filter(Boolean)}><D id="inner"><p>內層</p>{lines(60, '內層條款')}</D>{lines(60, '條款')}</D>}</div><div style={{ height: h }} /></div> }
 const Boxed = () => { const [c, s] = React.useState<HTMLElement | null>(null); return <div style={{ display: 'flex' }}><div id="stage-scroll" style={{ height: 300, width: 200, overflowY: 'auto' }}><div style={{ height: 2000 }}>舞台外的清單</div></div><div ref={s} style={{ transform: 'translate(0)', height: 380, flex: 1 }}>{c && <D container={c}><p>短內容</p></D>}</div></div> }
 const CASES: Record<string, () => React.ReactNode> = {
@@ -67,6 +67,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   swap: () => <Swap />,
   inner: () => <Inner />,
   innerStage: () => <Inner stage />,
+  innerLate: () => <Inner late />,
   menu: () => <DropdownMenu modal defaultOpen><DropdownMenuTrigger asChild><Button>更多</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>複製</DropdownMenuItem></DropdownMenuContent></DropdownMenu>,
   panel: () => <Popover modal defaultOpen><PopoverTrigger asChild><Button>說明</Button></PopoverTrigger><PopoverContent><p>核准後不能改</p></PopoverContent></Popover>,
   over: () => <><Coexist id="under" start inScroller><p>並存</p></Coexist><D /></>,
@@ -201,6 +202,10 @@ const ROWS = [
     if (!(await page.evaluate(() => { const e = document.getElementById('stage-scroll'); return e.scrollHeight > e.clientHeight + 1000 }))) throw new InstrumentError('頁面沒有變長')
     return [seen.every(([, ok]) => ok), seen.map(([label, , at]) => `${label} ${at}`).join('、')]
   } },
+  { id: 'coexist-late', group: 'coexist', show: 'innerLate', what: '常駐區在對話框打開之後才掛上(開著時才叫出 AI 面板):捲得動,捲到底不帶動頁面', run: async (ctx) => {
+    await open(ctx, 'body', 0); await ctx.page.evaluate(() => { window.__grow(3000); window.__showAside() }); await ctx.d.settle(); await wheelAt(ctx, ...(await middle(ctx.page, '#aside-list')), 900, 8); const z = await read(ctx.page)
+    return [z.aside > 0 && z.stage === 0 && z.y === 0, `常駐區捲到 ${z.aside}、頁面 ${z.stage}`]
+  } },
   { id: 'stage-grow', group: 'coexist', show: 'innerStage', what: '傳了 portalContainer、容器在頁面自己的捲動區裡:打開後頁面才變長,對話框捲到底不帶動頁面', run: async (ctx) => {
     await open(ctx, 'body', 0); await ctx.page.evaluate(() => window.__grow(3000)); await ctx.d.settle(); const { x, y } = await ctx.page.locator('#stage-scroll').boundingBox(); await wheelAt(ctx, x + 6, y + 220, 600); const z = await read(ctx.page)
     return [z.stage === 0 && z.y === 0 && (await blockingWheel(ctx.page)).includes('document'), `頁面 ${z.stage}`]
@@ -257,10 +262,11 @@ const MUTANTS = [
   ...both({ id: 'no-restore', what: '關掉後 html 沒解鎖', file: LIB, red: { page: ['restore', 'layers-nested', 'layers-together', 'swap'], coexist: ['coexist-close'] }, apply: (s) => replaceOnce(s, /root\.removeAttribute\("data-modal-scroll-lock"\)/, 'void 0') }),
   { id: 'ignore-under', group: 'coexist', what: '不看底下有沒有別的鎖', file: LIB, red: ['on-coexist'], apply: (s) => replaceOnce(s, /> cssLocks$/m, '> Infinity') },
   { id: 'ignore-scroller', group: 'coexist', what: '不看在不在頁面內部的捲動區裡', file: LIB, red: ['stage-grow', 'coexist-in-scroller'], apply: (s) => replaceOnce(s, / && !within\?\.\(\)\.some\(\(el\) => el && insideScroller\(el\)\)/, '') },
-  { id: 'no-kept-guard', group: 'coexist', what: '常駐區外面的捲動區不守', file: LIB, red: ['coexist-narrow', 'coexist-grow', 'coexist-nested', 'coexist-touch'], apply: (s) => replaceOnce(s, /^    arm\(\)$/m, '    void arm') },
+  { id: 'no-kept-guard', group: 'coexist', what: '常駐區外面的捲動區不守', file: LIB, red: ['coexist-narrow', 'coexist-grow', 'coexist-late', 'coexist-nested', 'coexist-touch'], apply: (s) => replaceOnce(s, /^    arm\(\)$/m, '    void arm') },
   { id: 'guard-on-scroller', group: 'free', what: '監聽掛在常駐區外面的捲動區上', file: LIB, red: ['free-coexist', 'free-coexistPlain', 'free-narrow'], apply: (s) => replaceOnce(s, /keepRef\.current\(\)\.filter\(\(el\): el is HTMLElement => insideScroller\(el\.parentElement\)\)/, 'keepRef.current().map((el) => el.closest("#shell") as HTMLElement)') },
   { id: 'live-overflow', group: 'coexist', what: '只看打開那一刻有沒有東西可捲', file: LIB, red: ['coexist-grow', 'stage-grow', 'coexist-nested', 'coexist-touch'], apply: (s) => replaceOnce(s, /if \(\/auto\|scroll\/\.test\(overflowX \+ overflowY\)\) return true/, 'if (/auto|scroll/.test(overflowX + overflowY) && (cur.scrollHeight > cur.clientHeight || cur.scrollWidth > cur.clientWidth)) return true') },
   { id: 'inert-mask', group: 'coexist', what: '並存遮罩不進保留集合(被標成 inert)', file: 'components/Dialog/dialog.tsx', red: ['coexist-grow', 'coexist-nested', 'coexist-touch'], apply: (s) => replaceOnce(s, /\[contentEl, maskRef\.current, \.\.\.persistentElements\(\)\]/, '[contentEl, ...persistentElements()]') },
+  { id: 'arm-once', group: 'coexist', what: '守衛只在打開時掛一次', file: LIB, red: ['coexist-late'], apply: (s) => replaceOnce(s, /\}, \[active, keep\]\)/, '}, [active])') },
   { id: 'no-touch-guard', group: 'coexist', what: '常駐區只擋滾輪不擋手指', file: LIB, red: ['coexist-touch'], apply: (s) => replaceOnce(s, /el\.addEventListener\("touchmove", touch, \{ passive: false \}\)/, 'void 0') },
   { id: 'no-surface', group: 'close', what: '遮罩不登記成點了就關的表面', file: LIB, red: ['mask-stopped'], apply: (s) => replaceOnce(s, /useComposedRefs<HTMLDivElement>\(ref, useDismissableLayerSurface\(\)\)/, '(useDismissableLayerSurface(), useComposedRefs<HTMLDivElement>(ref))') },
   { id: 'state-stuck', group: 'close', what: '遮罩的 data-state 不跟著關', file: LIB, red: ['exit-dialog', 'exit-controlled', 'exit-sheet', 'exit-viewer'], apply: (s) => replaceOnce(s, /data-state=\{open \? "open" : "closed"\}/, 'data-state={open === null ? "closed" : "open"}') },
