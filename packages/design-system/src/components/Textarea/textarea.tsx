@@ -350,10 +350,10 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const sizingStyle: React.CSSProperties | undefined = fill ? { minHeight: rowsHeight(rows) } : autoSizeStyle
     // 框的底畫成底圖(`bg-scroller-*`;ScrollArea/scroll-area.spec.md「邊界案例」),會蓋住使用端用 style 只換的底色 → 那時收掉底圖。
     // class 的 `bg-*` 由 tailwind-merge 整個取代、`background` 簡寫自己會收底圖,都不用管;CSS 檔裡的 `background-color` 這裡看不到,要寫成 `background`。
-    // 帶條件的 `bg-*`(`hover:bg-…`、`data-[…]:bg-…`)只在那一刻換底色,底圖一直在就永遠蓋住 → 這一顆整個改用一般底色(顏色一樣)
+    // 帶條件的 `bg-*`(`hover:bg-…`、`data-[…]:bg-…`)只在那一刻換底色,帶 `!` 的 tailwind-merge 當成另一組、不會取代 —— 底圖一直在就永遠蓋住 → 這一顆整個改用一般底色(顏色一樣)
     const { background, backgroundColor, backgroundImage } = props.style ?? {}
     const ownFillStyle = backgroundColor && background === undefined ? { backgroundImage: backgroundImage ?? 'none' } : undefined
-    const plainFill = /\S:!?bg-/.test(className ?? '') ? (classes: string) => classes.replace(/(^|\s)bg-scroller-/g, '$1bg-') : (classes: string) => classes
+    const plainFill = /[:!]bg-|bg-\S*!/.test(className ?? '') ? (classes: string) => classes.replace(/(^|\s)bg-scroller-/g, '$1bg-') : (classes: string) => classes
 
     const control = (
       <textarea
