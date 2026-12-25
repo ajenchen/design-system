@@ -891,6 +891,7 @@ const slotStyle = getUniformPrefixSlotStyle(size)
 - `file-item.spec.md`
 - `header-canonical.spec.md`
 - `inline-action.spec.md`
+- `inline-edit.spec.md`
 - `layoutSpace.spec.md`
 - `link-input.spec.md`
 - `menu-item.spec.md`

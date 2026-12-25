@@ -47,10 +47,10 @@
       "merge": "cefa1b3af8f0132cd95866f6dbf690d7a5e2813d",
       "path": "packages/design-system/src/components/InlineEdit/inline-edit.tsx",
       "missingDigest": "3f80153ed1064c19",
-      "reason": "只差註解裡的行號,現在的 485 才是對的",
+      "reason": "只差註解裡的行號;行號後來整個拿掉,改成只寫那一段樣式",
       "replacedBy": {
         "file": "packages/design-system/src/components/InlineEdit/inline-edit.tsx",
-        "includes": "見上方 inline-edit.tsx:485 的"
+        "includes": "指示器在外層 div(上方的"
       }
     },
     {
