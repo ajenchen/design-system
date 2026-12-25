@@ -638,6 +638,18 @@
       "why": "語意色:用途名字包著原料色、隨明暗主題切換;拿掉任何一個元件都還有意義 → 共用刻度。產品可讀(現況,token-mapping 不動組)"
     },
     {
+      "match": "--surface-scroller",
+      "class": "shared",
+      "owner": "color",
+      "home": "tokens/color/semantic.css",
+      "target": "tokens/color/semantic.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "scale": "--surface",
+      "why": "元素自己會捲又用 --surface 當底時怎麼畫,顏色就是 --surface:隨明暗主題切換(淺色不透明,一般底色;深色半透明,同一個顏色的底圖,瀏覽器才不會把自動隱藏的捲軸畫成黑滑塊)。經 semantic.css 的 bg-scroller-surface 用,產品寫 class、不讀這顆"
+    },
+    {
       "match": "--surface-",
       "class": "shared",
       "owner": "color",

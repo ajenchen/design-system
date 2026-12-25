@@ -361,6 +361,9 @@
   /* 相連的兩格(FieldControlGroup / SegmentedControl)共用一條線時,被蓋住的那格要裁掉多寬。淺色的 --surface 不透明,上面那格蓋得住 → 不裁
      (initial = 沒有值,讀它的 mask 整條失效;styles/base.css `seam-yield-*`);深色的 --surface 與 --border 都半透明,兩格各畫一條會疊亮 → 裁一個欄位框寬。 */
   --seam-yield:           initial;
+  /* 自己會捲又用 --surface 的框(`bg-scroller-surface`)怎麼畫底:淺色不透明 → 一般底色(瀏覽器判得對滑塊的黑白,直角的框開始捲動也不用等網頁程式);
+     深色半透明 → 底圖。為什麼 → components/ScrollArea/scroll-area.spec.md「邊界案例」。 */
+  --surface-scroller:     var(--surface);
   --divider:              var(--color-neutral-4);  /* 分隔線，比 border 更淡 */
   --ring:                 var(--primary);           /* focus ring */
 
@@ -487,6 +490,7 @@
   --canvas:               var(--color-neutral-1-opaque);
   --surface:              var(--white-a08);
   --seam-yield:           var(--field-border-width);  /* 為什麼只有深色有值:見 ② 的同名說明 */
+  --surface-scroller:     linear-gradient(var(--surface), var(--surface));  /* 為什麼跟淺色不同寫法:見 ② 的同名說明 */
   --border-on-disabled:   var(--color-neutral-5);  /* 為什麼跟淺色不同值:見 ② 的同名說明 */
   --surface-raised:       var(--color-neutral-3-opaque);
   /* --surface-strong:dark mode 跟 light 同 step —— 靜止 neutral-6-opaque、滑過 neutral-7-opaque(深色 #737373 → #A6A6A6 變亮;2026-12-04 更正:原寫「同 step(neutral-7-opaque)」把滑過那階寫成靜止) */
@@ -712,11 +716,16 @@
   background-image: linear-gradient(var(--neutral-selected-active), var(--neutral-selected-active));
 }
 
-/* ── 自己會捲的元素(原生捲軸)的底:`bg-scroller-surface` = 顏色跟 `bg-surface` 一樣,畫成底圖、background-color 留透明 ──
+/* ── 自己會捲的元素(原生捲軸)的底:`bg-scroller-surface` = 顏色跟 `bg-surface` 一樣,半透明的顏色畫成底圖、background-color 留透明 ──
    為什麼:自動隱藏的捲軸(macOS 預設)要黑要白,瀏覽器看會捲的那個元素自己的 background-color,而且不管透明度;
    規則住 components/ScrollArea/scroll-area.spec.md「邊界案例」。
+   `surface` 淺色不透明、深色半透明,兩個主題畫法不同(--surface-scroller):第三行只有它生得出來,其他顏色沒有對應的名字,Tailwind 會拿掉那一行。
    tailwind-merge 把它當底色:產品寫在後面的 `bg-*` 會整個取代它,不會留一層底圖蓋在上面(scripts/tests/test-line-anchor-utilities.mjs (6))。帶條件的(`hover:bg-*`)取代不了,Textarea 那時改用一般底色(textarea.tsx)。 */
+@theme inline {
+  --scroller-surface: var(--surface-scroller);
+}
 @utility bg-scroller-* {
   background-color: transparent;
   background-image: linear-gradient(--value(--color-*), --value(--color-*));
+  background: --value(--scroller-*);
 }
