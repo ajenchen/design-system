@@ -2820,7 +2820,7 @@ jobs:
       - name: BulkActionBar overflow collapse (browser, DS source harness)
         if: matrix.part == 'b'
         run: |
-          # 批次操作列放不下就收進末端「⋯」(BL-633;bulk-action-bar.spec.md「寬度邊界」)。DS 原始碼 harness(不需要 storybook),本機約 45 秒;
+          # 批次操作列放不下就收進末端「⋯」(BL-633;bulk-action-bar.spec.md「寬度邊界」)。DS 原始碼 harness(不需要 storybook),八個瀏覽器同時跑,本機約 6 分;
           # --selftest 開頭的基準就是一趟完整判定。
           npm run test:bulk-action-bar-overflow
 

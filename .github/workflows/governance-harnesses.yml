@@ -112,6 +112,8 @@ jobs:
           # 2026-12-24(夜間 run 51604487385 與前三輪讀回):用到單支上限八成以上、之後也沒有改快的三支,照實測 × 1.5 重訂。表單驗證契約的第 0 片逾時
           # 20 分:同一個 commit 在分支請求上這一片 1,164 秒,夜間前面還先跑一趟判定(約 105 秒),合計 1,269 秒 → 32 分;出錯欄位的外框 596 秒 → 15 分;
           # 表格點外面 199 秒 → 5 分。browser-11、browser-5、core-3 的 lane 與這裡跟著改。
+          # 2026-12-25(夜間 run 51782991888):browser-10 的工具列與批次操作列兩支檢查共用 16 分預算,後面那支跑不完被停。批次操作列拆成自己一支(15 分);
+          # 它一趟約 70 秒、共 36 趟,改成八個瀏覽器同時跑後本機 738 → 362 秒(對照組那一趟),夜間另跑一趟判定約 72 秒。browser-10 的 lane 與這裡跟著改。
           - { part: browser-1, timeout: 126 }
           - { part: browser-2, timeout: 137 }
           - { part: browser-3, timeout: 135 }
@@ -121,7 +123,7 @@ jobs:
           - { part: browser-7, timeout: 100 }
           - { part: browser-8, timeout: 87 }
           - { part: browser-9, timeout: 84 }
-          - { part: browser-10, timeout: 83 }
+          - { part: browser-10, timeout: 98 }
           - { part: browser-11, timeout: 88 }
           - { part: browser-12, timeout: 77 }
           - { part: browser-13, timeout: 77 }

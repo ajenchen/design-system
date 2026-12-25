@@ -1728,6 +1728,7 @@
      "test-authority-decision-evidence.mjs",
      "test-avatar-anchor-box-invariant.mjs",
      "test-benchmark-citation-invariant.mjs",
+     "test-bulk-action-bar-overflow-invariant.mjs",
      "test-browser-lanes.mjs",
      "test-build-fork-filesystem-safety.mjs",
      "test-button-variant-invariant.mjs",

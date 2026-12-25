@@ -515,13 +515,18 @@
             "timeoutMs": 960000
           },
           {
+            "path": "scripts/tests/gates/browser/test-bulk-action-bar-overflow-invariant.mjs",
+            "timeoutMs": 900000
+          },
+          {
             "path": "scripts/tests/gates/browser/test-data-table-invariants.mjs",
             "timeoutMs": 2340000
           }
         ],
-        "totalTimeoutMs": 4020000,
+        "totalTimeoutMs": 4920000,
         "members": [
           "scripts/tests/gates/browser/test-action-bar-toolbar-invariant.mjs",
+          "scripts/tests/gates/browser/test-bulk-action-bar-overflow-invariant.mjs",
           "scripts/tests/gates/browser/test-data-table-invariants.mjs"
         ]
       },
