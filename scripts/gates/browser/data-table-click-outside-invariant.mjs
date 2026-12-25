@@ -179,10 +179,10 @@ const MUTANTS = [
   },
   {
     id: 'hidden-clamps-scroll-x',
-    what: '藏著(寬 0)時照樣量,最大橫捲量變 0、橫向位置夾回最左邊(2026-12-14 → 12-24 的寫法)',
+    what: '藏著(寬 0)時最大橫捲量照量到的變 0、橫向位置夾回最左邊(2026-12-14 → 12-24 的寫法)',
     file: DATA_TABLE,
     expectRed: ['P-hide-keeps-x'],
-    apply: (src) => replaceOnce(src, / \|\| body\.clientWidth === 0\) return/, ') return'),
+    apply: (src) => replaceOnce(src, /(wasHiddenRef\.current = true; )return \}/, '$1maxScrollXRef.current = 0; applyScrollXRef.current(0); return }'),
   },
   {
     id: 'hidden-rows-measured-zero',
