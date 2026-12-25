@@ -2281,9 +2281,7 @@ async function selftestBrowser(browser, server, ex) {
         for (const name of ['Ada Chen', 'Ben Lin']) { const row = document.createElement('div'); row.textContent = name; list.appendChild(row) }
         body.prepend(list)
         // 2026-11-27:三段範例有 SurfaceFooter,後面接 footer 的底 = 48(T6 乙)—— 這一格驗的是「沒有 footer 時底不跟著頂部變 0」,拿掉 footer
-        // SurfaceBody 的主體包在焦點框圖層裡(data-surface-body-frame,BL-510):跟 footer 同層的是那一層
-        const host = body.parentElement?.matches('[data-surface-body-frame]') ? body.parentElement.parentElement : body.parentElement
-        for (const ft of host?.querySelectorAll(':scope > [data-slot="surface-footer"]') ?? []) ft.remove()
+        for (const ft of body.parentElement?.querySelectorAll(':scope > [data-slot="surface-footer"]') ?? []) ft.remove()
       })
     }
     // ξ(2026-11-27 user 定 T4;BL-082 C2 / C3 2026-12-06 起容器自判):同一個 hug 容器拿掉標頭與 footer,把 footer 裡 DS 的兩顆有框按鈕
@@ -2293,13 +2291,12 @@ async function selftestBrowser(browser, server, ex) {
       await p.evaluate((stripMark) => {
         const body = document.querySelector('[data-layout-body="hug"]')
         if (!body) return
-        const host = body.parentElement?.matches('[data-surface-body-frame]') ? body.parentElement.parentElement : body.parentElement // 同上(BL-510 焦點框圖層)
-        const btns = [...(host?.querySelectorAll(':scope > [data-slot="surface-footer"] button') ?? [])]
+        const btns = [...(body.parentElement?.querySelectorAll(':scope > [data-slot="surface-footer"] button') ?? [])]
         if (btns.length < 2) return
         if (stripMark) for (const b of btns) b.classList.remove('framed-control')
         body.prepend(btns[0])
         body.append(btns[btns.length - 1])
-        for (const x of host?.querySelectorAll(':scope > [data-slot="surface-footer"], :scope > [data-slot="surface-header"]') ?? []) x.remove()
+        for (const x of body.parentElement?.querySelectorAll(':scope > [data-slot="surface-footer"], :scope > [data-slot="surface-header"]') ?? []) x.remove()
       }, stripMark)
     }
     for (const density of DENSITIES) {

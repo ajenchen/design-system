@@ -384,12 +384,8 @@ async function measureEnd(page, body) {
     while (shell && !shell.querySelector(sel)) shell = shell.parentElement
     const h = shell?.querySelector(sel) ?? null
     const nth = h ? [...document.querySelectorAll(sel)].filter((el) => K.vis(el)).indexOf(h) : -1
-    // SurfaceBody 的捲動層包在焦點框圖層裡(data-surface-body-frame,BL-510;overlay-surface.tsx#SurfaceBody):標頭的下一塊是那一層,
-    // 那一層只包這個 body、同形同大、不帶內距 —— 算同一塊;包的是別的東西照舊判儀器失效。probeSides 從那一層往下量時捲動層的內距
-    // 照 chain 算進去(讀碼推得;姊妹閘 header-content-sides 在 CI 50642017465 對同一個外層量是綠的)
     const found = nth >= 0 ? K.findBody(K.findHeader(sel, null, nth)) : null
-    const frameOf = (el) => (el?.matches('[data-surface-body-frame]') && el.children.length === 1 ? el.firstElementChild : el)
-    return { nth, same: nth >= 0 && frameOf(found) === b }
+    return { nth, same: nth >= 0 && found === b }
   }, SURFACE_HEADER)
   if (at.nth < 0) return { err: '找不到巢狀面板的標題列(SurfaceHeader)' }
   if (!at.same) return { err: `從第 ${at.nth} 個 SurfaceHeader 往下找到的那一塊不是巢狀面板的 body` }

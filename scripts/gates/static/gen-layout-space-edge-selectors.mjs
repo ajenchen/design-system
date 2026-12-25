@@ -56,8 +56,7 @@ const FRAMED = `.${FRAMED_CONTROL_CLASS}`
 //        容器、它的父、祖父三層(容器是那一層第一個佔版面的子元素才往上一層看)前面有標頭就不算,同閘 headerOf 的三層
 const HEAD = ':is(header, [data-slot="surface-header"])'
 const FIRST_KID = `:nth-child(1 of :not(${SKIP}))`
-// 第二個 :not:SurfaceBody 的主體包在焦點框圖層裡(overlay-surface.tsx data-surface-body-frame,BL-510),跟 footer 同層的是那一層(layoutSpace.css「後面接 footer」同一組)
-const HUG_NO_FOOTER = '[data-layout-body="hug"]:not(:has(~ [data-slot="surface-footer"])):not(:where([data-surface-body-frame]):has(~ [data-slot="surface-footer"]) > *)'
+const HUG_NO_FOOTER = '[data-layout-body="hug"]:not(:has(~ [data-slot="surface-footer"]))'
 const HUG_NO_HEADER = `[data-layout-body="hug"]:not(${HEAD} ~ *, ${HEAD} ~ * > ${FIRST_KID}, ${HEAD} ~ * > ${FIRST_KID} > ${FIRST_KID})`
 // 撐滿剩下高度的欄位(BL-775):Field 根在控件登記撐滿時帶 data-field-fill(field.tsx;登記入口 useFieldFillHeight,field-context.ts)
 export const FILL_FIELD_ATTR = 'data-field-fill'

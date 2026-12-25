@@ -378,6 +378,8 @@ const POPOVER_SURFACE_CLASS = [
   // 上限本身寫在各自的 style.maxHeight(2026-11-24 起讀 overlay-geometry 的 capHeight;class 讀不到 TS 常數)
   // 2026-05-05 audit dim 35 補:加 `min-h-0` 完成 M25 chain invariant(flex item default min-h: auto 阻 shrink)
   "flex flex-col overflow-hidden min-h-0",
+  // 內圓角(圓角 − 1px 邊框):給了它,內文的焦點框才疊在捲動內容上面再畫一次,並照它裁角、不凸出外殼(styles/base.css focus-ring-inset-over-scroll)
+  "[--surface-inner-radius:calc(var(--radius-lg)-1px)]",
   overlayMotion,
   // 何時播 / 收尾 / 減少動態由 overlayMotion 負責(tokens/motion/overlay-motion.ts);這裡只寫幾何
   "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0 data-[state=closed]:zoom-out-95 not-data-[state=closed]:zoom-in-95",
