@@ -62,6 +62,7 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs' // (本行原
 import type { FieldMode, FieldVariant, FieldOrientation, FieldSize, FieldControlLayout, FieldContextValue, NestedFieldDescription } from './field-context'
 import { FieldContext, FieldDirectDescriptionContext, FieldGroupOrientationContext, useFieldContext, useFieldDescriptionIdentity, useFieldRegionSize, resolveGroupPreferredSize, FIELD_TEXT_CLASS } from './field-context'
 import { FieldDescriptionRow, useFieldCountRegistry } from './field-count'
+import { groupColumns, isPlainRow } from './field-columns'
 
 // ── Internal helpers ────────────────────────────────────────────────────────
 
@@ -246,6 +247,9 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
 
     // mode=disabled 與 disabled prop 任一為 true 即視為 disabled
     const disabled = disabledProp || mode === 'disabled'
+
+    // 在組裡、自己寫了排法或寬 → 整組照一般直欄,不合成兩欄(./field-columns.ts)
+    const ownLayout = scope && !isPlainRow({ className, style }) ? '' : undefined
 
     // 把 children 依 slot 類型分組
     const labelNodes: React.ReactNode[] = []
@@ -467,6 +471,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
               ...style,
             }}
             data-field-label-auto={effectiveLabelWidth == null ? '' : undefined}
+            data-field-own-layout={ownLayout}
             data-field-orientation="horizontal"
             data-field-scope={scope ? undefined : ''}
             data-field-mode={mode}
@@ -496,6 +501,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
           // 撐滿:根在所在的 flex 直欄裡長高(控件那一層再往下長,見上方 controlArea)
           className={cn('flex flex-col gap-1 min-w-0', fillsHeight && 'grow', className)}
           style={style}
+          data-field-own-layout={ownLayout}
           data-field-orientation="vertical"
           data-field-scope={scope ? undefined : ''}
           data-field-mode={mode}
@@ -903,6 +909,7 @@ const FieldGroup = /* @__PURE__ */ named('FieldGroup', /* @__PURE__ */ React.for
             className={cn('min-w-0 gap-[var(--layout-space-loose)]', fillsHeight && 'grow', className)}
             style={isContentSizedLabel(labelWidth) ? { '--group-label-column': labelWidth, ...style } as React.CSSProperties : style}
             data-field-group=""
+            data-field-columns={groupColumns({ className, style }, props.children)}
             data-field-scope={parent.scope ? undefined : ''}
             {...props}
           />

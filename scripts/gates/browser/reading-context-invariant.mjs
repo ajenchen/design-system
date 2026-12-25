@@ -69,8 +69,7 @@
  *                 焦點放在上一列能改的值、真按 Tab → 焦點落在這一列的 ⓘ(跳過鎖定的值),浮出的說明 = ⓘ 的讀屏名稱
  *         G12 標籤欄寬(field-group.spec.md「標籤欄寬」):給了 labelWidth 的組 = 那個寬(RH / ONE / WRAP / LK / FH);
  *             沒給的組(AU 閱讀情境、AF 一般表單)整組同寬,寬 = 最長的標籤,不截短也不蓋到值(共用的組沒有上限;上限由用的元件自己定,行事曆見 calendar-month 的 DT-lang-*)
- *             組裡不是欄位的東西跟放在一般直欄裡同位置、同大小(self-* / items-* / justify-* / 組有內距時的 absolute,標籤欄照樣同寬;mt-auto / flex-1 / grow-2 / h-full … 退回直欄)
- *             列自己的樣子:組自己寫了排法(flex / block / style)、一列自己寫了寬或靠法、幾列包在 contents 裡,每一列的位置與大小跟一般直欄一樣
+ *             (組、列、組裡其他東西自己寫了排法時照一般直欄:field-view-font-size-invariant.mjs 的原始碼段 field-columns)
  *   紅: --selftest 逐一注入(每個都必須讓預期的格紅;清單與預期紅的格 = 下方 STATIC_MUTANTS / MUTANTS,本段不寫個數):
  *       靜態段(裸 border、補位寫死、屬性名不同、判斷寫兩處、field.css 兩條判斷不一致、bleed 公式、標題讓位讀 --field-px、
  *       內縮那條也認純顯示、標籤那條漏了不在組裡的純顯示、純顯示的判斷多寫一份在 field.tsx、檢視態按鈕那條改認範圍、按鈕記號改名),
@@ -526,72 +525,6 @@ const FORM = ['FH', 'FV', 'AF']
 // G12 標籤欄:給了 labelWidth 的組(夾具與真實情境都寫 112;N2 的內層組自己沒給,不列)、沒給的組
 const FIXED_LABEL = { sets: ['RH', 'ONE', 'WRAP', 'LK', 'FH'], px: 112 }
 const AUTO_LABEL = ['AU', 'AF']
-// G12 其他東西:AF 那一組複製一份(真的 FieldGroup 與 Field 根),加一塊帶 class 的東西;對照 = 同一份東西放在一般直欄(行內 display: flex)。
-// shared = 標籤欄照樣同寬;要吃掉剩下的高的那幾種退回直欄,不看;
-// anyTop = 不比上緣(一般直欄裡 items-end 也把欄位縮窄、折行,上面幾列變高;欄位照規格撐滿整組)
-const GROUP_OTHERS = [
-  { name: 'self-start', child: 'self-start', shared: true }, { name: 'self-center', child: 'self-center', shared: true }, { name: 'self-end', child: 'self-end', shared: true },
-  { name: '沒寫', child: '', shared: true }, { name: '組寫items-end', group: 'items-end', child: '', shared: true, anyTop: true }, { name: '組寫justify-between', group: 'justify-between', child: '', shared: true },
-  { name: '組寫justify-around', group: 'justify-around', child: '', shared: true }, { name: '組寫justify-evenly', group: 'justify-evenly', child: '', shared: true },
-  { name: '組有內距的absolute', group: 'relative p-4', child: 'absolute top-0 right-0', shared: true }, { name: '組有內距的absolute只管上下', group: 'relative p-4', child: 'absolute inset-y-0', shared: true },
-  ...['mt-auto', 'm-auto', 'flex-1', 'flex-2', 'flex-[2]', 'grow', 'grow-2', 'basis-40', 'h-full', 'h-1/2'].map((child) => ({ name: child, child })),
-]
-function measureGroupOthers(cases) {
-  // 這幾個 class 沒有範例用到時 Storybook 不會產生它們的樣式:照 Tailwind 的定義補上,兩邊都吃得到
-  const utilities = document.head.appendChild(document.createElement('style'))
-  utilities.textContent = `@layer utilities { .self-start { align-self: flex-start } .self-center { align-self: center } .self-end { align-self: flex-end } .items-end { align-items: flex-end }
-    .justify-between { justify-content: space-between } .justify-around { justify-content: space-around } .justify-evenly { justify-content: space-evenly }
-    .relative { position: relative } .p-4 { padding: 16px } .absolute { position: absolute } .top-0 { top: 0 } .right-0 { right: 0 } .inset-y-0 { inset-block: 0 } .mt-auto { margin-top: auto } .m-auto { margin: auto }
-    .flex-1 { flex: 1 } .flex-2, .flex-\\[2\\] { flex: 2 } .grow { flex-grow: 1 } .grow-2 { flex-grow: 2 } .basis-40 { flex-basis: 160px } .h-full { height: 100% } .h-1\\/2 { height: 50% } }`
-  const source = document.querySelector('[data-reading-set="AF"] [data-field-group]')
-  const build = ({ group = '', child }, plain) => {
-    const box = source.cloneNode(true)
-    box.className += ` ${group}`
-    box.style.height = '480px'
-    if (plain) { box.style.display = 'flex'; box.style.flexDirection = 'column' } else box.setAttribute('data-probe-group', '')
-    const other = document.createElement('div')
-    other.className = child
-    other.textContent = '新增'
-    box.append(other)
-    source.after(box)
-    const at = box.getBoundingClientRect(), b = other.getBoundingClientRect()
-    const lines = [...box.querySelectorAll(':scope > * [data-field-slot="control"]')].map((e) => e.getBoundingClientRect().left)
-    box.remove()
-    return { rect: [b.left - at.left, b.top - at.top, b.width, b.height], lines }
-  }
-  const measured = cases.map((c) => { const real = build(c, false); return { ...c, got: real.rect, want: build(c, true).rect, lines: [real.lines[0], real.lines.at(-1)] } })
-  utilities.remove()
-  return measured
-}
-// G12 列自己的樣子:同樣複製 AF 那一組,改組的 class / style、最後一列的 class,或把後面幾列包進 contents;每一列的左、上、寬、高跟放在一般直欄一樣。
-// line = 'own':標籤各算各的(控件左緣也跟一般直欄一樣);'shared':控件照樣同一條線;'last':只有最後一列自己算
-const GROUP_ROWS = [
-  ...['flex flex-col', 'md:flex', 'block', 'flex-col-reverse'].map((group) => ({ name: `組寫${group}`, group, line: 'own' })), { name: '組的style寫flex', style: 'flex', line: 'own' },
-  ...['max-w-[200px]', 'w-1/2', 'size-64', 'self-start', 'mx-auto', 'ml-auto'].map((row) => ({ name: `列寫${row}`, row, line: 'last' })),
-  { name: '列的style寫minWidth', rowStyle: 'min-width: 0px', line: 'shared' }, { name: '列寫w-full', row: 'w-full', line: 'shared' }, { name: '包一層contents', wrap: 'class', line: 'shared' }, { name: '包一層style的contents', wrap: 'style', line: 'shared' },
-]
-function measureGroupRows(cases) {
-  const utilities = document.head.appendChild(document.createElement('style'))
-  utilities.textContent = `@layer utilities { .flex, .md\\:flex { display: flex } .flex-col { flex-direction: column } .flex-col-reverse { flex-direction: column-reverse } .size-64 { width: 256px; height: 256px } .mx-auto { margin-inline: auto } .ml-auto { margin-left: auto } .block { display: block } .contents { display: contents } .max-w-\\[200px\\] { max-width: 200px } .w-1\\/2 { width: 50% } .w-full { width: 100% } .self-start { align-self: flex-start } }`
-  const source = document.querySelector('[data-reading-set="AF"] [data-field-group]')
-  const build = ({ group = '', row = '', rowStyle = '', style = '', wrap }, plain) => {
-    const box = source.cloneNode(true)
-    box.className += ` ${group}`
-    const rows = [...box.children].filter((e) => e.hasAttribute('data-field-label-auto'))
-    if (row) rows.at(-1).className += ` ${row}`
-    if (rowStyle) rows.at(-1).style.cssText += rowStyle
-    if (wrap) { const outer = document.createElement('div'); if (wrap === 'class') outer.className = 'contents'; else outer.style.display = 'contents'; rows[1].before(outer); outer.append(...rows.slice(1)) }
-    if (plain) { box.removeAttribute('data-field-group'); if (group !== 'block') box.style.cssText = `display: flex; flex-direction: ${group === 'flex-col-reverse' ? 'column-reverse' : 'column'}` } else { box.setAttribute('data-probe-rows', ''); box.style.display = style }
-    source.after(box)
-    const at = box.getBoundingClientRect()
-    const read = rows.map((e) => { const b = e.getBoundingClientRect(); return { rect: [b.left - at.left, b.top - at.top, b.width, b.height], line: e.querySelector('[data-field-slot="control"]').getBoundingClientRect().left - at.left } })
-    box.remove()
-    return read
-  }
-  const measured = cases.map((c) => ({ ...c, got: build(c, false), want: build(c, true) }))
-  utilities.remove()
-  return measured
-}
 // Field 層純顯示的組(閱讀情境只動標籤色;不進 READING —— 值線、同組同高是就地編輯的效果,純顯示不套)
 const VIEW_GROUP = ['VG']
 const RUNS = [
@@ -1021,19 +954,6 @@ const FIXTURE_TEXT = ['ONE:備註', 'WRAP:備註', 'S1:標題']
 // 閱讀(就地編輯那列、開關那列、鎖定的開關那列)與表單(標籤在左 / 在上、停用列)各取幾列;其餘列不套,當同一頁的對照
 // (2026-12-08 前閱讀那一半取的是停用列 DIS:同步到客服系統;BL-355 起閱讀範圍裡沒有停用列,換成同名的鎖定列)
 const THEME_NEST_ROWS = ['ONE:備註', 'ONE:公開', 'LK:同步到客服系統', 'FH:專案名稱', 'FH:專案代號', 'FV:專案名稱']
-/** G12 其他東西:頁面還停在邊界夾具時量(judgeStatic 只看讀回的列,這一段要再放東西進頁面) */
-async function judgeGroupOthers(run) {
-  const tag = `${run.theme}/${run.size}`
-  for (const o of await page.evaluate(measureGroupOthers, GROUP_OTHERS)) {
-    check(`G12:其他東西:${o.name}`, o.got.every((n, i) => (o.anyTop && i === 1) || near(n, o.want[i])), `${tag} 左、上、寬、高 ${o.got.map(f2).join(' / ')};一般直欄裡 ${o.want.map(f2).join(' / ')}`)
-    if (o.shared) check(`G12:其他東西:${o.name}:標籤欄`, near(o.lines[0], o.lines[1]), `${tag} 兩列控件左緣 ${o.lines.map(f2).join(' / ')}(旁邊有別的東西,標籤欄照樣同寬)`)
-  }
-  for (const o of await page.evaluate(measureGroupRows, GROUP_ROWS)) {
-    const say = (rows) => rows.map((r) => `${r.rect.map(f2).join(' / ')}(控件 ${f2(r.line)})`).join(' | ')
-    if (o.got.length < 2) { instrumentFails.push({ cell: `G12 列 ${o.name}`, detail: `${tag} 只有 ${o.got.length} 列` }); continue }
-    check(`G12:列:${o.name}`, o.got.every((r, i) => r.rect.every((n, k) => near(n, o.want[i].rect[k])) && near(r.line, o.line === 'own' || (o.line === 'last' && i === o.got.length - 1) ? o.want[i].line : o.got[0].line)), `${tag} 左、上、寬、高 ${say(o.got)};一般直欄 ${say(o.want)}`)
-  }
-}
 const BLOCKS = {
   async themeNest({ css, runs = [{ theme: 'light', size: 'unset' }, { theme: 'dark', size: 'unset' }] } = {}) {
     for (const run of runs) {
@@ -1053,7 +973,6 @@ const BLOCKS = {
     for (const run of runs) for (const id of [STORY.detail, STORY.fixture]) {
       const p = await open(id, { ...run, label: `${id === STORY.detail ? '真實情境' : '邊界夾具'} ${run.theme}/${run.size}`, css, dom, flags: id === STORY.detail && run.size === 'unset' ? `&rcFirstFrame=1${flags}` : flags })
       if (p) judgeStatic(p, run, { only })
-      if (p && id === STORY.fixture && (!only || only.includes('G12'))) await judgeGroupOthers(run)
       // G11 (a):停用 / 直接寫的 view 與主題、尺寸無關,每頁只在第一個 run 掃一次
       if (p && (!only || only.includes('G11')) && run === runs[0]) await judgeLockScan(id === STORY.detail ? '真實情境' : '邊界夾具')
     }
@@ -1340,30 +1259,6 @@ const MUTANTS = [
     css: ':is([data-reading-set="AU"], [data-reading-set="AF"]) [data-field-orientation="horizontal"] { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; }' },
   { name: '標籤欄比最長的標籤窄(字蓋到值上)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:最長:AU', 'G12:不截短:AF'], greenToo: ['G12:等寬:AU', 'G12:等寬:AF'],
     css: ':is([data-reading-set="AU"], [data-reading-set="AF"]) [data-field-orientation="horizontal"] { display: grid !important; grid-template-columns: 30px minmax(0, 1fr) !important; } [data-reading-set="AF"] [data-field-slot="label"] { white-space: nowrap; }' },
-  { name: '組裡的按鈕撐成整組寬(self-* 沒補)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:其他東西:self-start', 'G12:其他東西:self-end'], greenToo: ['G12:其他東西:沒寫', 'G12:其他東西:self-start:標籤欄'],
-    css: '[data-probe-group] > .self-start, [data-probe-group] > .self-end { width: 100% !important; }' },
-  { name: '組裡有 mt-auto / flex-1 也合成兩欄(推不到底、撐不高)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:其他東西:mt-auto', 'G12:其他東西:flex-1'], greenToo: ['G12:其他東西:self-start'],
-    css: '[data-probe-group]:has(> :is(.mt-auto, .flex-1)) { display: grid !important; align-content: start !important; } [data-probe-group]:has(> :is(.mt-auto, .flex-1)) > * { grid-column: 1 / -1 !important; }' },
-  { name: '組的 justify-around / justify-evenly 沒補', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:其他東西:組寫justify-around', 'G12:其他東西:組寫justify-evenly'], greenToo: ['G12:其他東西:組寫justify-between'],
-    css: '[data-probe-group]:is(.justify-around, .justify-evenly) { align-content: start !important; }' },
-  { name: '絕對定位的以欄線為準(差一個內距)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:其他東西:組有內距的absolute'], greenToo: ['G12:其他東西:self-end'],
-    css: '[data-probe-group] > .absolute { grid-column: 1 / -1 !important; }' },
-  { name: '只管上下的絕對定位也以組的外框為準', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:其他東西:組有內距的absolute只管上下'], greenToo: ['G12:其他東西:組有內距的absolute'],
-    css: '[data-probe-group] > .inset-y-0 { grid-column: auto !important; }' },
-  { name: '組自己寫 flex / block 時列上的 subgrid 還在(標籤、控件各佔一半)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:列:組寫flex flex-col', 'G12:列:組寫md:flex', 'G12:列:組寫block', 'G12:列:組的style寫flex'], greenToo: ['G12:列:列寫max-w-[200px]', 'G12:列:包一層contents'],
-    css: '[data-probe-rows]:is([class*="flex"], .block, [style*="flex"]) > [data-field-label-auto] { grid-template-columns: subgrid !important; }' },
-  { name: '自己寫了寬的列照樣接 subgrid(寬失效)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:列:列寫max-w-[200px]', 'G12:列:列寫w-1/2', 'G12:列:列寫size-64', 'G12:列:列寫self-start', 'G12:列:列寫mx-auto', 'G12:列:列寫ml-auto'], greenToo: ['G12:列:列寫w-full', 'G12:列:包一層contents'],
-    css: '[data-probe-rows] > :is(.self-start, .mx-auto, .ml-auto, .size-64, [class*="max-w-"], [class*="w-1/2"]) { grid-template-columns: subgrid !important; }' },
-  { name: '組寫 flex-col-reverse 也合成兩欄(沒有顛倒)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:列:組寫flex-col-reverse'], greenToo: ['G12:列:列寫w-full'],
-    css: '[data-probe-rows].flex-col-reverse { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; } [data-probe-rows].flex-col-reverse > * { grid-column: 1 / -1 !important; }' },
-  { name: 'style 只寫 min-width 也當成自己寫了寬(標籤不對齊)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:列:列的style寫minWidth'], greenToo: ['G12:列:列寫w-full'],
-    css: '[data-probe-rows] > [style*="min-width"] { grid-template-columns: auto minmax(0, 1fr) !important; }' },
-  { name: 'contents 裡的列沒有橫跨兩欄(擠成並排)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:列:包一層contents', 'G12:列:包一層style的contents'], greenToo: ['G12:列:列寫w-full'],
-    css: '[data-probe-rows] > :is(.contents, [style*="contents"]) > * { grid-column: auto !important; }' },
-  { name: 'grow-2 / flex-[2] / basis-40 / h-full 不算吃剩下的高', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:其他東西:grow-2', 'G12:其他東西:flex-2', 'G12:其他東西:flex-[2]', 'G12:其他東西:basis-40', 'G12:其他東西:h-full', 'G12:其他東西:h-1/2', 'G12:其他東西:m-auto'], greenToo: ['G12:其他東西:flex-1'],
-    css: ':is([data-probe-group]:has(> :is(.grow-2, .flex-2, .basis-40, .h-full, .m-auto)), [data-probe-group]:has(> [class="flex-[2]"], > [class="h-1/2"])) { display: grid !important; align-content: start !important; } [data-probe-group]:has(> :is(.grow-2, .flex-2, .basis-40, .h-full, .m-auto), > [class="flex-[2]"], > [class="h-1/2"]) > * { grid-column: 1 / -1 !important; }' },
-  { name: '旁邊有按鈕就不共用標籤欄', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:其他東西:self-start:標籤欄'], greenToo: ['G12:其他東西:self-start', 'G12:等寬:AF'],
-    css: '[data-probe-group] { display: flex !important; flex-direction: column !important; } [data-probe-group] > [data-field-label-auto] { grid-template-columns: auto minmax(0, 1fr) !important; }' },
   { name: '標籤改成放不下就截短', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:不截短:AU'], greenToo: ['G12:等寬:AU'],
     css: '[data-reading-set] [data-field-slot="label"] { display: block !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }' },
   { name: '給了 labelWidth 的組也改成自動寬', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:給了寬:RH', 'G12:給了寬:FH'], greenToo: ['G12:等寬:AF'],

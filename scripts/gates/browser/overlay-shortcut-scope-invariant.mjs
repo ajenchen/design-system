@@ -12,7 +12,7 @@
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#A11y 預設 「**其他本來就用方向鍵的控件也不接手**:單選鈕、滑桿、分頁列、清單、表格、樹、數字調整、選單與下拉的觸發欄位(組合元件的判斷 = 同檔 `nestedCompositeOf`),以及從投影片開出來的浮層;帶 `Ctrl` / `Cmd` / `Alt` 的組合留給瀏覽器(閘:`scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` 原始碼段)。」
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「直接包一層 `AspectRatio` primitive —— ChartContainer 是它唯一的直接子層時讓出 aspect-video、改成填滿那個比例框(旁邊還有標題、或中間再隔一層 `div` 就不會,維持 16:9);自己給了高度或比例(`h-[200px]`、`aspect-[2/1]`、`style`)時照自己給的」
- * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「沒有那條軸時 Recharts 給的是第幾筆,標題用系列名,資料裡剛好有編號 0、1、2 也一樣」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「讀者在軸上看得到同一個數字,才拿它當標題,年份、0 都算」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#減少動態 「系統設了「減少動態」時換張直接到位、不滑(箭頭、dots、方向鍵同一條;`motion.spec.md`)。」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「大圖與縮圖列的縮圖都墊」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「圖片載入後才墊,載入中不會先閃一塊白」
@@ -44,7 +44,7 @@
  *   檢視器的圖片載入失敗時換成說明、縮圖換成那種檔案的圖示加副檔名,同一個檔案在工具列 / 中間 / 縮圖列與檔案清單是同一顆、
  *   看不到內容時檢視區不透明(背後頁面換顏色,畫面一個像素都不變)、點旁邊不關、圖後面載入後墊白底、
  *   滾輪一格 ≤ 5%(按著 Ctrl 滾也是)、觸控板捏合張開兩倍至少放大兩倍、減少動態下輪播換張直接到位(一般設定照滑)、
- *   數字軸的值(含 0)當提示標題、沒有軸時不把第幾筆當標題。
+ *   軸上看得到的數字(含 0)當提示標題,沒有軸、軸藏起來或字是自己畫的都用系列名。
  *   --selftest 逐一把每個根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  *
  * Run: `node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs [--selftest] [--source]`(讀 `<cwd>/storybook-static`;--source 只跑原始碼段)
@@ -138,6 +138,8 @@ const CASES: Record<string, () => React.ReactNode> = {
   'chart-title-bare-axis': () => titled(<BarChart data={numbered}><XAxis /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
   'chart-title-bar': () => titled(<BarChart data={numbered} layout="vertical"><XAxis type="number" dataKey="count" /><YAxis type="category" /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
   'chart-title-wrapped': () => titled(<BarChart data={yearly}><YearAxis /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
+  'chart-title-tick-none': () => titled(<BarChart data={yearly}><XAxis dataKey="year" tick={false} /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
+  'chart-title-second-axis': () => titled(<BarChart data={yearly}><XAxis xAxisId="b" dataKey="count" hide /><XAxis dataKey="year" /><Bar dataKey="count" isAnimationActive={false} />{tip(1)}</BarChart>),
   'chart-title-time': () => titled(<LineChart data={daily}><XAxis dataKey="at" tickFormatter={month} /><Line dataKey="count" isAnimationActive={false} />{tip(1)}</LineChart>),
   'chart-title-tick-element': () => titled(<LineChart data={daily}><XAxis dataKey="at" tick={<MonthTick />} /><Line dataKey="count" isAnimationActive={false} />{tip(1)}</LineChart>),
   'chart-title-tick-function': () => titled(<LineChart data={daily}><XAxis dataKey="at" tick={(props: any) => <MonthTick {...props} />} /><Line dataKey="count" isAnimationActive={false} />{tip(1)}</LineChart>),
@@ -564,8 +566,10 @@ const MEDIA_ROWS = [
   titleRow('chart-title-numbered', '沒有軸、資料裡剛好有編號 0 1 2:標題仍是系列名', '件數'),
   titleRow('chart-title-bare-axis', '軸沒寫欄位(刻度就是第幾筆)、資料有編號:標題仍是系列名', '件數'),
   titleRow('chart-title-bar', '橫條圖看 Y 軸:沒有 Y 軸時標題是系列名', '件數'),
-  titleRow('chart-title-wrapped', '軸包在產品自己的元件裡:標題照樣是軸的值', '2024'),
-  titleRow('chart-title-hidden', '軸藏起來:標題照樣是軸的值', '2024'),
+  titleRow('chart-title-wrapped', '軸包在產品自己的元件裡(看不到怎麼寫):標題是系列名', '件數'),
+  titleRow('chart-title-hidden', '軸藏起來:讀者看不到那個數字,標題是系列名', '件數'),
+  titleRow('chart-title-tick-none', '軸沒有刻度:標題是系列名', '件數'),
+  titleRow('chart-title-second-axis', '多一條藏起來的軸:標題是系列名', '件數'),
   titleRow('chart-title-time', '時間戳記的軸有 tickFormatter:標題是系列名,不是一串毫秒', '件數'),
   titleRow('chart-title-tick-element', '同上,字由自訂的 tick 元件畫', '件數'),
   titleRow('chart-title-tick-function', '同上,tick 寫成函式', '件數'),
@@ -772,24 +776,22 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /if \(e\.ctrlKey \|\| e\.metaKey \|\| e\.altKey\) return\n/, '\n') },
   { id: 'upload-props-override', group: 'upload', what: '產品的處理程式蓋掉內建', file: UPLOAD, red: ['upload-keydown', 'upload-drag'],
     apply: (s) => replaceOnce(s, /(\n {10}className,\n {8}\)\}\n {8}\{\.\.\.props\})/, '$1 {...Object.fromEntries(Object.entries({ onKeyDown, onDragEnter, onDragLeave, onDragOver }).filter(([, h]) => h))}') },
-  { id: 'chart-title-text-only', group: 'chart', what: '只有文字的 label 才當標題', file: 'components/Chart/chart.tsx', red: ['chart-title-year', 'chart-title-zero', 'chart-title-wrapped', 'chart-title-hidden'],
-    apply: (s) => replaceOnce(s, / \|\| isAxisValue\)/, ')') },
-  { id: 'chart-title-any-number', group: 'chart', what: '任何數字 label 都當標題', file: 'components/Chart/chart.tsx', red: ['chart-title-no-axis', 'chart-title-numbered', 'chart-title-bare-axis', 'chart-title-bar', 'chart-title-time', 'chart-title-tick-element', 'chart-title-tick-function', 'chart-title-time-wrapped'],
-    apply: (s) => replaceOnce(s, / \|\| isAxisValue\)/, " || typeof label === 'number')") },
-  { id: 'chart-title-guesses-from-data', group: 'chart', what: '不看圖上有沒有軸,只看那一筆資料裡找不找得到這個值', file: 'components/Chart/chart.tsx', red: ['chart-title-numbered', 'chart-title-bare-axis', 'chart-title-bar'],
-    apply: (s) => replaceOnce(replaceOnce(s, /return !!ticks\?\.length &&/, 'return true &&'), /written\.includes\(`-\$\{axis\}`\)/, 'false') },
+  { id: 'chart-title-text-only', group: 'chart', what: '只有文字的 label 才當標題', file: 'components/Chart/chart.tsx', red: ['chart-title-year', 'chart-title-zero'],
+    apply: (s) => replaceOnce(s, /const isAxisValue = typeof label === 'number'/, 'const isAxisValue = false') },
+  { id: 'chart-title-any-number', group: 'chart', what: '任何數字 label 都當標題', file: 'components/Chart/chart.tsx', red: ['chart-title-no-axis', 'chart-title-numbered', 'chart-title-bare-axis', 'chart-title-bar', 'chart-title-wrapped', 'chart-title-hidden', 'chart-title-tick-none', 'chart-title-second-axis', 'chart-title-time', 'chart-title-tick-element', 'chart-title-tick-function', 'chart-title-time-wrapped'],
+    apply: (s) => replaceOnce(s, / && axes\.split\(' '\)\.includes\(AXES\[layout \?\? 'horizontal'\]\)/, '') },
   { id: 'chart-title-always-x', group: 'chart', what: '不管圖的方向,一律看 X 軸', file: 'components/Chart/chart.tsx', red: ['chart-title-bar'],
-    apply: (s) => replaceOnce(s, /TOOLTIP_AXIS\[layout \?\? 'horizontal'\]/, "'xAxis' as keyof typeof AXES") },
-  { id: 'chart-title-ticks-only', group: 'chart', what: '只認有畫出刻度的軸', file: 'components/Chart/chart.tsx', red: ['chart-title-hidden'],
-    apply: (s) => replaceOnce(s, /if \(written\.includes\(axis\)\) return true/, '') },
-  { id: 'chart-title-written-only', group: 'chart', what: '只認直接寫在圖裡的軸', file: 'components/Chart/chart.tsx', red: ['chart-title-wrapped'],
-    apply: (s) => replaceOnce(s, /return !!ticks\?\.length &&/, 'return false &&') },
+    apply: (s) => replaceOnce(s, /AXES\[layout \?\? 'horizontal'\]/, 'AXES.horizontal') },
+  { id: 'chart-title-ignores-field', group: 'chart', what: '不管軸有沒有寫欄位', file: 'components/Chart/chart.tsx', red: ['chart-title-bare-axis', 'chart-title-bar'],
+    apply: (s) => replaceOnce(s, / && dataKey != null/, '') },
+  { id: 'chart-title-ignores-hide', group: 'chart', what: '不管軸是不是藏起來', file: 'components/Chart/chart.tsx', red: ['chart-title-hidden', 'chart-title-second-axis'],
+    apply: (s) => replaceOnce(s, / && !hide\b/, '') },
   { id: 'chart-title-ignores-formatter', group: 'chart', what: '不管軸有沒有 tickFormatter', file: 'components/Chart/chart.tsx', red: ['chart-title-time'],
-    apply: (s) => replaceOnce(s, / \|\| node\.props\.tickFormatter/, '') },
-  { id: 'chart-title-ignores-custom-tick', group: 'chart', what: '不管軸的字是不是自訂的 tick 畫的', file: 'components/Chart/chart.tsx', red: ['chart-title-tick-element', 'chart-title-tick-function'],
-    apply: (s) => replaceOnce(s, / \|\| typeof node\.props\.tick === 'function' \|\| React\.isValidElement\(node\.props\.tick\)/, '') },
-  { id: 'chart-title-wrapped-any-size', group: 'chart', what: '軸包在產品元件裡時不擋時間戳記', file: 'components/Chart/chart.tsx', red: ['chart-title-time-wrapped'],
-    apply: (s) => replaceOnce(s, / && Math\.abs\(label\) < 1e11/, '') },
+    apply: (s) => replaceOnce(s, / && !tickFormatter/, '') },
+  { id: 'chart-title-ignores-custom-tick', group: 'chart', what: '不管軸的字是不是自訂的 tick 畫的、有沒有刻度', file: 'components/Chart/chart.tsx', red: ['chart-title-tick-none', 'chart-title-tick-element', 'chart-title-tick-function'],
+    apply: (s) => replaceOnce(s, / && !ownTick/, '') },
+  { id: 'chart-title-last-axis-wins', group: 'chart', what: '同一種軸寫了兩條,只看最後一條', file: 'components/Chart/chart.tsx', red: ['chart-title-second-axis'],
+    apply: (s) => replaceOnce(s, /plain\.get\(displayName\) !== false && /, '') },
   { id: 'chart-title-drops-zero', group: 'chart', what: '0 被當成沒有標題', file: 'components/Chart/chart.tsx', red: ['chart-title-zero'],
     apply: (s) => replaceOnce(s, /if \(value == null \|\| value === false \|\| value === ''\) return null/, 'if (!value) return null') },
   { id: 'chart-keeps-video', group: 'chart', what: 'AspectRatio 裡仍鎖 16:9', file: 'components/Chart/chart.tsx', red: ['chart-square', 'chart-wide', 'chart-inner-selector'],

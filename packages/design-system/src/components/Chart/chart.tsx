@@ -35,7 +35,7 @@ export type ChartConfig = {
   )
 }
 
-/** `axes`:圖上寫了哪幾種有欄位的軸(`readAxes`),提示標題用 */
+/** `axes`:圖上哪幾種軸畫的就是資料的值(`readAxes`),提示標題用 */
 type ChartContextProps = { config: ChartConfig; axes: string }
 
 const ChartContext = React.createContext<ChartContextProps | null>(null)
@@ -55,41 +55,28 @@ function useChart() {
 // 原料色名的色相清單消費 CATEGORICAL_HUES(加上 neutral 與 white / black),不另寫一份。
 const RAW_COLOR_KEY = new RegExp(`^(?:white|black|(?:neutral|${CATEGORICAL_HUES.join('|')})-\\d+(?:-opaque)?)$`)
 
-// ── 提示標題的軸(chart.spec.md「提示標題」)─────────────────────────────
-// 圖上沒有軸時 Recharts 照樣給一個 label:第幾筆(0、1、2…)。從 label 或資料都分不出來(資料裡的編號可能剛好也是 0、1、2),
-// 所以看圖上到底有沒有那條軸。隱藏的軸也算:它有欄位,只是不畫。
+// ── 提示標題的軸(chart.spec.md「提示標題是數字」)─────────────────────────
+// 圖上沒有軸時 Recharts 照樣給一個 label:第幾筆(0、1、2…);軸上的字是自己畫的、或根本沒畫時,label 是讀者沒看過的原始數字(時間戳記)。
+// 所以反過來判:讀者在軸上看得到同一個數字,才拿它當標題,其餘一律系列名。包在產品自己元件裡的軸看不到怎麼寫,也算其餘。
 // 認 Recharts 元件的 displayName、不引用元件本身:引用了,沒用到軸的產品也會把四種軸打包進去(+19 kB)。
-const AXES = { xAxis: 'XAxis', yAxis: 'YAxis', angleAxis: 'PolarAngleAxis', radiusAxis: 'PolarRadiusAxis' }
-const TOOLTIP_AXIS: Record<string, keyof typeof AXES> = { horizontal: 'xAxis', vertical: 'yAxis', centric: 'angleAxis', radial: 'radiusAxis' }
+const AXES: Record<string, string> = { horizontal: 'XAxis', vertical: 'YAxis', centric: 'PolarAngleAxis', radial: 'PolarRadiusAxis' }
+type AxisProps = { children?: React.ReactNode; dataKey?: unknown; hide?: boolean; tick?: unknown; tickFormatter?: unknown }
 
-/** 圖的子元素(含 Fragment)裡寫了哪幾種軸:值能直接當標題的記名字;沒帶 `dataKey`、或軸上的字是自己畫的(`tickFormatter`、自訂 `tick`:原始值不是給人看的)的前面加 `-`(`'-yAxis xAxis'`)。包在產品自己元件裡的看不到,由畫出來的刻度補(`useIsAxisValue`) */
+/** 圖的子元素(含 Fragment)裡,哪幾種軸畫的就是資料的值:有欄位、看得到、有刻度、字不是自己畫的;同一種寫了好幾條要每一條都是 */
 function readAxes(chart: React.ReactNode): string {
-  const found = new Set<string>()
+  const plain = new Map<string, boolean>()
   const walk = (nodes: React.ReactNode) => React.Children.forEach(nodes, (node) => {
-    if (!React.isValidElement<{ children?: React.ReactNode; dataKey?: unknown; tickFormatter?: unknown; tick?: unknown }>(node)) return
+    if (!React.isValidElement<AxisProps>(node)) return
     if (node.type === React.Fragment) walk(node.props.children)
     if (typeof node.type === 'string') return
-    const { displayName } = node.type as { displayName?: string }
-    for (const [name, type] of Object.entries(AXES)) if (displayName === type) found.add(node.props.dataKey == null || node.props.tickFormatter || typeof node.props.tick === 'function' || React.isValidElement(node.props.tick) ? `-${name}` : name)
+    const { displayName = '' } = node.type as { displayName?: string }
+    if (!Object.values(AXES).includes(displayName)) return
+    const { dataKey, hide, tick, tickFormatter } = node.props
+    const ownTick = tick === false || typeof tick === 'function' || React.isValidElement(tick)
+    plain.set(displayName, plain.get(displayName) !== false && dataKey != null && !hide && !ownTick && !tickFormatter)
   })
-  if (React.isValidElement<{ children?: React.ReactNode }>(chart)) walk(chart.props.children)
-  return [...found].sort().join(' ')
-}
-
-/** 數字的 label 是不是軸上的值(年份、時數,含 0):直向圖看 X 軸、橫條圖看 Y 軸、雷達看角度軸 */
-function useIsAxisValue(axes: string, label: unknown, payload: RechartsTooltipPayloadItem[] | undefined): boolean {
-  const layout = RechartsPrimitive.useChartLayout()
-  const xTicks = RechartsPrimitive.useXAxisTicks()
-  const yTicks = RechartsPrimitive.useYAxisTicks()
-  if (typeof label !== 'number') return false
-  const axis = TOOLTIP_AXIS[layout ?? 'horizontal']
-  const written = axes.split(' ')
-  if (written.includes(axis)) return true
-  if (written.includes(`-${axis}`)) return false
-  // 軸包在產品自己的元件裡:有畫出刻度,而且那一筆資料真的有這個值。看不到它有沒有 tickFormatter,所以時間戳記(毫秒)不當標題
-  const ticks = axis === 'xAxis' ? xTicks : axis === 'yAxis' ? yTicks : undefined
-  return !!ticks?.length && Math.abs(label) < 1e11 &&
-    Object.entries(payload?.[0]?.payload ?? {}).some(([field, v]) => v === label && !payload?.some((p) => p.dataKey === field))
+  if (React.isValidElement<AxisProps>(chart)) walk(chart.props.children)
+  return [...plain].filter(([, ok]) => ok).map(([name]) => name).sort().join(' ')
 }
 
 // ── ChartContainer ─────────────────────────────────────────────────────────
@@ -297,7 +284,9 @@ const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContent
     ref,
   ) => {
     const { config, axes } = useChart()
-    const isAxisValue = useIsAxisValue(axes, label, payload)
+    const layout = RechartsPrimitive.useChartLayout()
+    // 數字的 label(年份、時數,含 0):直向圖看 X 軸、橫條圖看 Y 軸、雷達看角度軸
+    const isAxisValue = typeof label === 'number' && axes.split(' ').includes(AXES[layout ?? 'horizontal'])
 
     const tooltipLabel = React.useMemo(() => {
       if (hideLabel || !payload?.length) return null
