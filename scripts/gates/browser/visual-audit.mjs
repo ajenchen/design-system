@@ -60,6 +60,8 @@
  *                                   寫進 report.json 的 scenarios[].review。靜態那張的對比 / 斷言 / 基準比對都在滑過之前做完,不受影響。
  *                                   JSON 的 interact 列出的場景(檔名)另拍點擊與鍵盤聚焦的狀態圖:每塊範例用鍵盤 Tab 進去一次(--focus-r<塊>)、
  *                                   每一種可點的東西各點一次(--click-r<塊>-<種>,每點一個都重開 story,點完的狀態不帶到下一個)
+ *   --update-baseline               把這次拍的圖寫成基準圖;另寫 example-blocks.json(每一張的範例框、說明字框與骨架,綁那張圖的 sha256),
+ *                                   歸因報告拿參考版與這一版的兩份證「只有說明字變」(BL-1033)。量不到只記原因,不影響拍照
  *
  * ── 使用 ──
  *   npm run visual-audit               # 自動啟 storybook + 跑 Layer A + 關閉(headless)
@@ -77,8 +79,9 @@ import { installShiftedDate } from '../../lib/shifted-date.mjs'
 import { AxeBuilder } from '@axe-core/playwright'
 import pixelmatch from 'pixelmatch'
 import { PNG } from 'pngjs'
+import { createHash } from 'node:crypto'
 import { writeFile, readFile } from 'node:fs/promises'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
@@ -105,7 +108,8 @@ import {
   storybookGlobalsQuery,
 } from '../../lib/visual-audit-geometry.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { EXAMPLE_ROOTS_PROBE } from '../../lib/example-roots-probe.mjs'
+import { EXAMPLE_BLOCKS_FILE, EXAMPLE_BLOCKS_KIND } from '../../lib/caption-only-change.mjs'
+import { EXAMPLE_ROOTS_PROBE, docLayoutChunkPaths } from '../../lib/example-roots-probe.mjs'
 import { HOVER_REVEAL_PROBE } from '../../lib/hover-reveal-probe.mjs'
 import { createRenderHealthMonitor } from '../../lib/storybook-render-health.mjs'
 import { visualAuditExitCode, emptyScopeVerdict, PIXEL_DIFF_PCT_BUDGET, VISUAL_AUDIT_JUDGEMENTS } from '../../lib/visual-audit-exit-policy.mjs'
@@ -407,14 +411,29 @@ const reviewStateFile = (file, kind, key) => {
 }
 
 /** 這一刻畫面裡範例本身的框(lib/example-roots-probe.mjs);量不到 → { roots: null, problem }。mark = 另標範例塊與要點的東西(回 targets)。 */
-async function readExampleRoots(page, { mark = false } = {}) {
-  const docChunks = REVIEW_STATES.docChunks.map((p) => new URL(p, storybookUrl).href)
+async function readExampleRoots(page, { mark = false, chunks = REVIEW_STATES.docChunks } = {}) {
+  const docChunks = chunks.map((p) => new URL(p, storybookUrl).href)
   try {
     return await page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks, mark })
   } catch (error) {
     return { roots: null, docText: 0, problem: `範例框量測丟例外:${String(error?.message ?? error).split('\n')[0]}` }
   }
 }
+
+/** 重拍基準圖用:這份建置的說明版面模組在哪幾個 chunk(建置與原始碼同一棵樹)。--storybook-url 指到別處時讀不到建置目錄 → [],量測記「分不出說明字」。 */
+let layoutChunkCache = null
+function layoutChunks() {
+  if (layoutChunkCache) return layoutChunkCache
+  const staticDirectory = AUTO_START || STATIC_STORYBOOK ? STATIC_DIR ?? join(PROJECT_ROOT, 'storybook-static') : null
+  const helpers = join(PROJECT_ROOT, 'packages/design-system/src/stories-helpers')
+  const assets = staticDirectory ? join(staticDirectory, 'assets') : null
+  layoutChunkCache = assets && existsSync(assets) && existsSync(helpers)
+    ? docLayoutChunkPaths(readdirSync(helpers, { recursive: true }).map((path) => `stories-helpers/${String(path)}`), readdirSync(assets))
+    : []
+  return layoutChunkCache
+}
+/** 重拍基準圖時每一張的量測:檔名 → { pngSha256, …EXAMPLE_ROOTS_PROBE 的回傳 }。 */
+const exampleBlocks = new Map()
 
 /** 拍一張狀態圖:等反應停、畫面健康、截圖前的確定性,再記那一刻的範例框。 */
 async function shootReviewState(page, health, label, file) {
@@ -644,6 +663,8 @@ async function auditScenario(browser, scenario, opts = {}) {
     await page.screenshot({ path: screenshotPath, fullPage: false })
     // 檢視頁同機量測:這一張的範例框(說明字以外的那幾塊),在任何滑過之前讀
     const staticRoots = REVIEW_STATES ? await readExampleRoots(page) : null
+    // 重拍基準圖時同樣記一份,綁這張圖的位元組(寫進 example-blocks.json,不進 report.json)
+    if (UPDATE_BASELINE) exampleBlocks.set(scenario.file, { pngSha256: createHash('sha256').update(readFileSync(screenshotPath)).digest('hex'), ...(await readExampleRoots(page, { chunks: layoutChunks() })) })
 
     const contrast = await scanContrast(page)
     // 矩陣模式:寫死期望值的斷言只在它寫給的那一格驗(lib/visual-audit-geometry.mjs assertionsForMatrixCell);其他格略過的寫進 report
@@ -1008,6 +1029,10 @@ async function main() {
       }
     }
     console.log(`[visual-audit] Baseline updated(${copied} files copied to neutral governance baseline authority)`)
+    const blocksPath = prepareRuntimeEvidenceFile({ repoRoot: PROJECT_ROOT, explicitRoot: OUT_DIR, relativePath: EXAMPLE_BLOCKS_FILE })
+    await writeFile(blocksPath, JSON.stringify({ schemaVersion: 1, kind: EXAMPLE_BLOCKS_KIND, scenarios: Object.fromEntries(exampleBlocks) }))
+    const unmeasured = [...exampleBlocks.values()].filter((m) => !m.roots).length
+    console.log(`[visual-audit] 範例框與說明字框:量到 ${exampleBlocks.size - unmeasured} 張、量不到 ${unmeasured} 張 → ${blocksPath}`)
   }
 
   await stopStorybook()

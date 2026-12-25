@@ -1024,6 +1024,9 @@ test('visual-regression 的渲染器釘死在與 lock 相同版本的 Playwright
   const attribute = source.slice(attributeIdx, source.indexOf('name: Upload recaptured baselines'))
   assert.match(attribute, /visual-baseline-diff-report\.mjs --selftest/, '歸因腳本要先跑自己的對照組')
   assert.match(attribute, /--old-dir "\$RUNNER_TEMP\/reference-baseline"/, '歸因必須比對「參考 commit 在同一個容器重拍」的圖')
+  // BL-1033:「只有說明字變」要兩份建置各量一次的範例框;少接任何一份,歸因每一張都寫「證不出來」,說明字的圖又回去問 user
+  assert.ok(referenceRecapture.indexOf('cp .git/governance-runtime/evidence/visual/visual-audit/example-blocks.json "$RUNNER_TEMP/reference-example-blocks.json"') > refRecapture, '參考樹重拍後要留下它量的範例框')
+  assert.match(attribute, /--old-blocks "\$RUNNER_TEMP\/reference-example-blocks\.json" \\\n\s+--new-blocks \.git\/governance-runtime\/evidence\/visual\/visual-audit\/example-blocks\.json/, '歸因要帶兩份範例框')
   assert.match(attribute, /--since-ref "\$REFERENCE_REF"/, '歸因區間必須是 REFERENCE_REF..HEAD(引號包住的 shell 變數,不直接內插)')
   // 2026-10-14(R3):artifact 的根目錄 = 審核包(新圖全部 + 相對已提交基準的 before / after / diff + 歸因報告原樣),
   // 審核包由歸因的輸出建出 —— 沒有歸因就沒有審核包(版面與判定見 scripts/gates/static/visual-baseline-review-package.mjs)。

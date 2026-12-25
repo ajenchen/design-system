@@ -155,6 +155,7 @@ import { mayContainTestOnlyStory, readerVisibleStorySource } from '../../lib/rea
 import { hasAnswerClause, verbatimOnRecord } from '../../lib/user-verbatim.mjs'
 import { beforeAskingProblems, readAskFiles } from '../../lib/session-asks.mjs'
 import { examplesKept } from '../../lib/example-kept.mjs'
+import { DOC_LAYOUT_MODULES, docLayoutChunkPaths } from '../../lib/example-roots-probe.mjs'
 import { decisionScope, pictureCommits } from '../../tools/apply-approved-baselines.mjs'
 import { PIXEL_DIFF_PCT_BUDGET, PIXELMATCH_THRESHOLD, CURATED, buildStoryTitleIndex, classifyDiff, componentDirForStoryId } from './visual-baseline-diff-report.mjs'
 import pixelmatch from 'pixelmatch'
@@ -1509,15 +1510,11 @@ export function interactFilesFrom({ candidates, readBase, readHead, shots }) {
 
 /**
  * 說明版面模組在這份建置裡的 chunk(給 lib/example-roots-probe.mjs 分「說明字」與「範例」):範圍 = DOC_LAYOUT_MODULES
- *(與 docs-only 判「說明頁排版標籤」同一份),檔名取 head 的 stories-helpers,chunk = assets/<檔名>-<8 碼雜湊>.js(只比開頭會把 document-theme-….js 當成 document 的)。
+ *(與 docs-only 判「說明頁排版標籤」同一份),檔名取 head 的 stories-helpers(docLayoutChunkPaths)。
  */
 function docLayoutChunks(staticDir, headSha) {
-  const files = splitNulPaths(mustGit(['ls-tree', '-r', '-z', '--name-only', headSha, '--', `${PKG}/src/stories-helpers`], 'stories-helpers')).filter((p) => DOC_LAYOUT_MODULES.test(p))
-  const assets = readdirSync(join(staticDir, 'assets'))
-  return files.flatMap((p) => {
-    const stem = p.split('/').pop().replace(/\.tsx?$/, '')
-    return assets.filter((a) => a.startsWith(`${stem}-`) && /^[A-Za-z0-9_-]+\.js$/.test(a.slice(stem.length + 1)) && a.length === stem.length + 12).map((a) => `/assets/${a}`)
-  })
+  const files = splitNulPaths(mustGit(['ls-tree', '-r', '-z', '--name-only', headSha, '--', `${PKG}/src/stories-helpers`], 'stories-helpers'))
+  return docLayoutChunkPaths(files, readdirSync(join(staticDir, 'assets')))
 }
 
 /** 儀器指紋:供檔方式 + visual-audit.mjs + 斷言檔 + scripts/lib 全部 .mjs(任何一項變了 = 不同儀器;多算只會讓排除驗不過,不會漏給)。 */
@@ -1635,15 +1632,15 @@ export function componentTagLineSet(text, docHelpers = new Set()) {
   return lines
 }
 
+/** examples/ 裡的真實範例場景元件(不是說明排版)。新檔兩邊都沒列 → 自測紅:漏列會讓說明文字被當成範例(2026-12-22 漏了 document、section-heading)。 */
+export const SCENE_MODULES = /(^|\/)stories-helpers\/examples\/(demo-actions)(\.tsx?)?$/
 /**
  * 說明頁排版用的標籤名:只收說明頁版面模組匯入的(anatomy-utils 的 SpecLabel / Td / Th、document、section-heading、example-captions、tutorial-page 的
  * StoryLink / ExampleSection …)—— 說明頁的版面,不是元件也不是範例(user 原話「說明頁上非元件也非真實範例的內容」);
  * 它們裡面包的 DS 元件標籤照樣算元件。stories-helpers 的 scene/(DemoConversation、DataToolbar …)與 examples/demo-actions
  *(DemoToggle、ConfirmDelete …)是真實範例的場景元件,不收(收了會把範例改動當成說明、少給;規格核對 N8)。
+ * 清單正本 = lib/example-roots-probe.mjs DOC_LAYOUT_MODULES。
  */
-export const DOC_LAYOUT_MODULES = /(^|\/)stories-helpers\/(anatomy\/[^/'"]+|examples\/(document|section-heading|example-captions|tutorial-page))(\.tsx?)?$/
-/** examples/ 裡的真實範例場景元件(不是說明排版)。新檔兩邊都沒列 → 自測紅:漏列會讓說明文字被當成範例(2026-12-22 漏了 document、section-heading)。 */
-export const SCENE_MODULES = /(^|\/)stories-helpers\/examples\/(demo-actions)(\.tsx?)?$/
 export function docHelperNames(text) {
   const names = new Set()
   for (const m of String(text ?? '').matchAll(/import\s+(?:type\s+)?([^;]*?)\s+from\s+['"]([^'"]+)['"]/g)) {

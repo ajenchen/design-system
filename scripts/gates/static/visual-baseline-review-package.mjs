@@ -28,8 +28,8 @@
  *   attribution/                   visual-baseline-diff-report.mjs 的輸出原樣(report.json / summary.md / *.diff.png)
  * 只有 changed / added 會進 changes/ 並可被核准;unchanged 與 pixel-identical(位元組不同、像素全同)不需要換。
  *
- * 套用:scripts/tools/apply-approved-baselines.mjs(只換核准、且 sha256 對得上的那幾張:user 逐張說「可以改」,或已拍板的 UI/UX 決定
- * 造成、歸因只來自該決定 commit 的圖 —— BL-310)。
+ * 套用:scripts/tools/apply-approved-baselines.mjs(只換核准、且 sha256 對得上的那幾張:user 逐張說「可以改」、已拍板的 UI/UX 決定
+ * 造成而歸因只來自該決定 commit 的圖(BL-310),或歸因證出只有說明字變的圖(BL-1033))。
  *
  * 用法(workflow 內,重拍 + 歸因之後):
  *   node scripts/gates/static/visual-baseline-review-package.mjs --attribution <歸因輸出目錄> --out <審核包目錄>
@@ -188,6 +188,7 @@ function writeReviewPackage({ scenarios, readCommitted, readNew, committedFiles,
         exactChangedPixels: a.exactChangedPixels ?? null, // 參考重拍 → 新圖 逐像素變動數(門檻 0)
         oldRgbaSha256: a.oldRgbaSha256 ?? null, //           參考重拍圖的像素指紋(BL-310 決定路比「已提交基準 = 參考重拍」)
         newRgbaSha256: a.newRgbaSha256 ?? null, //           歸因比的新圖的像素指紋(BL-310 決定路比「= 審核包的新圖」)
+        captionOnly: a.captionOnly ?? null, //               參考重拍 → 新圖 是不是只有說明字變(BL-1033 說明字那一路讀它)
         componentDir: a.componentDir ?? null,
         componentCommits: a.componentCommits ?? [],
         sharedLayerCommits: a.sharedLayerCommits ?? [],
@@ -248,11 +249,11 @@ function renderReadme(manifest) {
     '- `changes/<主檔名>/diff.png`:逐像素差異(紅 = 有變;尺寸不同時沒有)',
     '- `attribution/`:同渲染器歸因(參考 commit 重拍 vs 這次重拍;`scripts/gates/static/visual-baseline-diff-report.mjs`)',
     '',
-    '只有下表的圖可以被核准;核准綁的是 after 的 sha256(核准清單寫的那張),套用用 `scripts/tools/apply-approved-baselines.mjs`(user 逐張說「可以改」,或已拍板決定造成、歸因只來自該決定 commit 的圖)。',
+    '只有下表的圖可以被核准;核准綁的是 after 的 sha256(核准清單寫的那張),套用用 `scripts/tools/apply-approved-baselines.mjs`(user 逐張說「可以改」、已拍板決定造成而歸因只來自該決定 commit 的圖,或歸因欄標「只有說明字變」的圖 —— 後兩種不問 user)。',
     '',
     '| 狀態 | 圖 | 變動像素(%) | 感知差異% | 歸因 | after sha256 |',
     '|---|---|---|---|---|---|',
-    ...approvable.map((image) => `| ${image.status}${image.dimensionChange ? '(尺寸變)' : ''} | ${image.file} | ${image.exactChangedPixels ?? '-'}(${image.exactChangedPct ?? '-'}) | ${image.perceptualPct ?? '-'} | ${image.attribution.verdict}${image.attribution.componentCommits.length ? ` ${image.attribution.componentCommits.map((c) => `\`${c.slice(0, 8)}\``).join(' ')}` : ''} | \`${image.afterSha256.slice(0, 12)}…\` |`),
+    ...approvable.map((image) => `| ${image.status}${image.dimensionChange ? '(尺寸變)' : ''} | ${image.file} | ${image.exactChangedPixels ?? '-'}(${image.exactChangedPct ?? '-'}) | ${image.perceptualPct ?? '-'} | ${image.attribution.verdict}${image.attribution.componentCommits.length ? ` ${image.attribution.componentCommits.map((c) => `\`${c.slice(0, 8)}\``).join(' ')}` : ''}${image.attribution.captionOnly?.proven === true ? ' · 只有說明字變' : ''} | \`${image.afterSha256.slice(0, 12)}…\` |`),
     '',
     manifest.orphans.length ? `已提交但沒有任何場景指到的基準(只列出,不會被動):${manifest.orphans.join(', ')}` : '',
     '',
@@ -298,7 +299,7 @@ function selftest() {
     const fresh = { 'a.png': base, 'b.png': onePixel, 'c.png': base, 'd.png': sameDifferentBytes }
     const attributionDir = join(tmp, 'attr')
     mkdirSync(attributionDir)
-    const report = { oldSource: 'ref', sinceRef: 'f'.repeat(40), counts: { identical: 2, 'approved-change-candidate': 1, 'new-scenario': 1 }, scenarios: scenarios.map((s) => ({ file: s.file, id: s.id, verdict: s.file === 'b.png' ? 'approved-change-candidate' : s.file === 'c.png' ? 'new-scenario' : 'identical', componentCommits: s.file === 'b.png' ? ['abcdef12 fix'] : [] })) }
+    const report = { oldSource: 'ref', sinceRef: 'f'.repeat(40), counts: { identical: 2, 'approved-change-candidate': 1, 'new-scenario': 1 }, scenarios: scenarios.map((s) => ({ file: s.file, id: s.id, verdict: s.file === 'b.png' ? 'approved-change-candidate' : s.file === 'c.png' ? 'new-scenario' : 'identical', componentCommits: s.file === 'b.png' ? ['abcdef12 fix'] : [], ...(s.file === 'b.png' ? { captionOnly: { proven: true, blocks: [{}] } } : s.file === 'c.png' ? { captionOnly: { proven: false, reason: '元件變了' } } : {}) })) }
     writeFileSync(join(attributionDir, 'report.json'), JSON.stringify(report))
     const args = (out, overrides = {}) => ({ scenarios, readCommitted: (f) => committed[f] ?? null, readNew: (f) => fresh[f] ?? null, committedFiles: Object.keys(committed), attribution: { dir: attributionDir, report }, source: { commit: 'e'.repeat(40) }, outDir: out, generatedAt: '2026-10-14T00:00:00.000Z', ...overrides })
     const out1 = join(tmp, 'pkg1')
@@ -314,6 +315,9 @@ function selftest() {
     }
     const b = manifest.images.find((image) => image.file === 'b.png')
     if (sha256(readFileSync(join(out1, 'changes/b/after.png'))) !== b.afterSha256 || sha256(readFileSync(join(out1, 'new/b.png'))) !== b.afterSha256) throw new Error('selftest:manifest 的 afterSha256 與包裡的圖不同')
+    // 「只有說明字變」的證明原樣帶進 manifest(套圖工具讀它),README 只標證得出的那一張
+    const marked = readFileSync(join(out1, 'README.md'), 'utf8').split('\n').filter((line) => line.includes('· 只有說明字變'))
+    if (b.attribution.captionOnly?.proven !== true || marked.length !== 1 || !marked[0].includes('| b.png |')) throw new Error(`selftest:只有說明字變只該標 b,得到 ${JSON.stringify(marked)}`)
     if (JSON.stringify(manifest.orphans) !== JSON.stringify(['orphan.png'])) throw new Error('selftest:沒有場景指到的已提交基準應列為 orphan')
     // 決定性:同一組輸入再建一次,manifest 逐位元組相同
     const out2 = join(tmp, 'pkg2')

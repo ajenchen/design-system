@@ -27,7 +27,7 @@
  * 流程(推上分支之後):
  *   1. 分支提交重拍請求(scripts/gates/static/visual-rebake-request.mjs 的 REBAKE_REQUEST_PATH,update_baseline: true)→ Visual Regression 重拍、
  *      建審核包、上傳 `visual-baselines-recaptured`,並以 `--table` 把變動表印成註解(標題「審核包變動表 i/n」)。
- *   2. 協調者讀那一輪的註解(GET /repos/<o>/<r>/check-runs/<id>/annotations),逐張決定核准路(已拍板決定 / user 逐張說「可以改」),
+ *   2. 協調者讀那一輪的註解(GET /repos/<o>/<r>/check-runs/<id>/annotations),逐張決定核准路(只有說明字變 = 表上 captionOnly 是 y,不問 user / 已拍板決定 / user 逐張說「可以改」),
  *      寫成核准清單提交到 APPROVALS_PATH(格式 = apply-approved-baselines.mjs 檔頭;sha256 照抄變動表那一列)。
  *   3. 推上去(APPROVALS_PATH 也在 push 的 paths 裡;rebake-gate 仍以請求檔的 branch 判定)→ 同一條 workflow 再重拍一次、
  *      以 `--apply` 拿這一輪的審核包驗 → 綠:上傳 `visual-baselines-approved`(本目錄版面見 writeApprovedOutput);紅:註解逐條指名。
@@ -56,7 +56,7 @@ import { PNG } from 'pngjs'
 import { runClosedGit } from '../../../packages/governance/src/closed-tool-execution.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { ANNOTATION_MESSAGE_LIMIT, ANNOTATION_TITLE_LIMIT, escapeData, escapeProperty, messageBytes } from './ci-tail-keep-annotations.mjs'
-import { APPROVALS_KIND, ApprovalRefused, applyApprovedBaselines } from '../../tools/apply-approved-baselines.mjs'
+import { APPROVALS_KIND, ApprovalRefused, applyApprovedBaselines, approvedByOf } from '../../tools/apply-approved-baselines.mjs'
 import { rgbaDigest } from './visual-baseline-diff-report.mjs'
 import { APPROVABLE_STATUSES, CURATED_DIR, REVIEW_PACKAGE_KIND, REVIEW_PACKAGE_SCHEMA_VERSION, buildReviewPackage, reviewStem, sha256 } from './visual-baseline-review-package.mjs'
 import { APPROVALS_PATH, APPROVED_KIND, APPROVED_SCHEMA_VERSION, CURATED_DIR as WRITE_BACK_CURATED_DIR, FLAT_PNG, SHA256, verifyWriteBack } from './visual-approved-write-back.mjs'
@@ -125,7 +125,8 @@ const backlogIdsOf = (image) => [...new Set([...(image.attribution?.componentCom
 
 /**
  * 已提交基準(changes/<主檔名>/before.png)與參考重拍是否逐像素相同(歸因列 oldRgbaSha256)。
- * 決定路(BL-310 (b))要求相同;不同 = 已提交基準落後參考樹,這張只能走 user 逐張說「可以改」。y / n / -(新增或量不到)。
+ * 決定路(BL-310 (b))與說明字那一路都要求相同;不同 = 已提交基準落後參考樹:先把重拍請求檔的 reference_ref 指到那張舊圖當時的
+ * 版本再重拍,還是證不出來才走 user 逐張說「可以改」。y / n / -(新增或量不到)。
  */
 function beforeIsReference(packageDir, image) {
   const expected = image.attribution?.oldRgbaSha256
@@ -137,7 +138,10 @@ function beforeIsReference(packageDir, image) {
   try { return rgbaDigest(PNG.sync.read(bytes)) === expected ? 'y' : 'n' } catch { return '-' }
 }
 
-export const TABLE_COLUMNS = 'file status reviewedBeforeSha256 reviewedAfterSha256 verdict exactChangedPixels beforeIsReference backlogIdsInAttribution'
+/** 歸因有沒有證出「只有說明字變、元件逐像素沒變」(BL-1033):y = 核准清單寫 captionOnly: true 就好,不問 user;n = 證不出來;- = 沒有這一欄。 */
+const captionOnlyMark = (image) => (image.attribution?.captionOnly ? (image.attribution.captionOnly.proven === true ? 'y' : 'n') : '-')
+
+export const TABLE_COLUMNS = 'file status reviewedBeforeSha256 reviewedAfterSha256 verdict exactChangedPixels beforeIsReference captionOnly backlogIdsInAttribution'
 
 /** 純函式(讀審核包):變動表的註解。每一張 changed / added 一行,欄位見 TABLE_COLUMNS。 */
 export function changeTableAnnotations(packageDir) {
@@ -156,6 +160,7 @@ export function changeTableAnnotations(packageDir) {
     image.attribution?.verdict ?? '?',
     image.attribution?.exactChangedPixels ?? '-',
     beforeIsReference(packageDir, image),
+    captionOnlyMark(image),
     backlogIdsOf(image).join(',') || '-',
   ].join(' '))
   const title = rows.length ? '審核包變動表(核准清單照抄這裡的 sha256)' : '審核包變動表:相對已提交基準沒有要換的圖'
@@ -331,7 +336,7 @@ function writeApprovedOutput({ repoRoot, outDir, manifest, read, head, landed, r
       file: item.file,
       beforeSha256: item.image.beforeSha256 ?? null,
       afterSha256: item.image.afterSha256,
-      approvedBy: item.decision ? 'decision' : 'user-verbatim',
+      approvedBy: approvedByOf(item),
       backlogId: item.decision?.backlogId ?? null,
     })
   }
@@ -482,7 +487,7 @@ function selftest() {
     const approvalsDoc = (...entries) => `${JSON.stringify({ schemaVersion: 1, kind: APPROVALS_KIND, approvals: entries }, null, 2)}\n`
     let counter = 0
     /** 夾具:提交基準(+ 核准清單)→ 以 HEAD 為拍照 commit 建審核包 → 把重拍的新圖寫進 curated/ 工作區(= CI 重拍之後的狀態)。 */
-    const fixture = ({ approvals = null, curated = committed, sourceCommit = null } = {}) => {
+    const fixture = ({ approvals = null, curated = committed, sourceCommit = null, captionOnly = {} } = {}) => {
       const repo = join(base, `repo-${++counter}`)
       mkdirSync(repo)
       gitIn(repo, ['init', '-q'])
@@ -497,7 +502,7 @@ function selftest() {
       const commit = gitIn(repo, ['rev-parse', 'HEAD'])
       const attributionDir = join(base, `attr-${counter}`)
       mkdirSync(attributionDir)
-      const report = { oldSource: 'reference', sinceRef: 'f'.repeat(40), counts: {}, scenarios: scenarios.map((s) => ({ file: s.file, id: s.id, verdict: verdicts[s.file], componentCommits: s.file === 'b.png' ? ['abc1234 修下拉箭頭(BL-270)'] : [], oldRgbaSha256: s.file === 'b.png' ? rgbaDigest(PNG.sync.read(committed['b.png'])) : null })) }
+      const report = { oldSource: 'reference', sinceRef: 'f'.repeat(40), counts: {}, scenarios: scenarios.map((s) => ({ file: s.file, id: s.id, verdict: verdicts[s.file], componentCommits: s.file === 'b.png' ? ['abc1234 修下拉箭頭(BL-270)'] : [], oldRgbaSha256: s.file === 'b.png' ? rgbaDigest(PNG.sync.read(committed['b.png'])) : null, ...(captionOnly[s.file] ? { captionOnly: captionOnly[s.file] } : {}) })) }
       for (const row of report.scenarios) report.counts[row.verdict] = (report.counts[row.verdict] || 0) + 1
       writeFileSync(join(attributionDir, 'report.json'), JSON.stringify(report))
       const packageDir = join(base, `pkg-${counter}`)
@@ -621,7 +626,10 @@ function selftest() {
       for (const file of ['b.png', 'c.png', 'd.png']) expect(text.includes(`${file} `), `變動表缺 ${file}`)
       expect(!/^a\.png /m.test(text), '沒變的 a 不該列')
       expect(text.includes(`b.png changed ${sha256(committed['b.png'])} ${sha256(fresh['b.png'])} approved-change-candidate`), `b 那一列不對:${text}`)
-      expect(/^b\.png .* y BL-270$/m.test(text), `b 的已提交基準 = 參考重拍應標 y、提示 BL-270:${text}`)
+      expect(/^b\.png .* y - BL-270$/m.test(text), `b 的已提交基準 = 參考重拍應標 y、沒有說明字證明標 -、提示 BL-270:${text}`)
+      const proven = fixture({ captionOnly: { 'b.png': { proven: true, blocks: [{}] }, 'd.png': { proven: false, reason: '元件變了' } } })
+      const marks = changeTableAnnotations(proven.packageDir).annotations.map((a) => a.message).join('\n')
+      expect(/^b\.png .* y y BL-270$/m.test(marks) && /^d\.png .* n -$/m.test(marks), `證得出只有說明字變的標 y、證不出來的標 n:${marks}`)
       expect(/^c\.png added null /m.test(text), `新增的 c 舊圖應寫 null:${text}`)
       for (const a of annotations) expect(messageBytes(a.message) <= ANNOTATION_MESSAGE_LIMIT, '每則不超過 4096 位元組')
     })
