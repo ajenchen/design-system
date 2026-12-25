@@ -1487,8 +1487,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 18,
-      "hash": "sha256:50016389192d9edc59ec8562d2d22fde0c59900d105d8497e700840a21621255",
+      "files": 19,
+      "hash": "sha256:83d264de5e43eba019d7a1e27735451cc7346070c77a1817d5e8ce804fef7623",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2865,8 +2865,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 870,
-      "hash": "sha256:e9ab3120b61a99223f9e9e3c299bb562d8a0c071b78c36d9d293a6896d3aa092",
+      "files": 871,
+      "hash": "sha256:f8d6e69a9c3ed1e81b570e61e3135057511e116cc88304fba72b0f4626f2a341",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
