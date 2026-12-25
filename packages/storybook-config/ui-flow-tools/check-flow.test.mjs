@@ -110,6 +110,16 @@ test('共用前段只匯出一次，保留不同操作回到同一畫面的連�
   n2 -.->|"儲存"| n1`)
 })
 
+test('兩顆不同的按鈕可以寫一樣的動作，各自通往不同畫面', () => {
+  const graph = structuredClone(sample)
+  const row = text => ({ ...button('修改'), hoverText: text })
+  graph.nodes.edit.trigger = row('甲')
+  graph.links.push({ from: 'item', to: 'list', action: '修改', trigger: row('乙') })
+  assert.match(checkFlow(graph), /修改/)
+  graph.links.at(-1).trigger = row('甲')
+  assert.throws(() => checkFlow(graph), /同時通往 edit 與 list/)
+})
+
 test('支線可以共用起點，也可以跨支線或回到原狀態', () => {
   const graph = structuredClone(sample)
   graph.nodes.edit.from = 'list'
@@ -249,6 +259,7 @@ for (const [name, mutate, error] of [
   ['連線起點不存在', g => { g.links[0].from = 'missing' }, /links/],
   ['連線終點不存在', g => { g.links[0].to = 'missing' }, /links/],
   ['重複回跳', g => { g.links[1].action = ' 取消 ' }, /操作重複/],
+  ['同一顆按鈕的同一個動作通往兩張畫面', g => { g.links.push({ from: 'item', to: 'list', action: '修改', trigger: button('修改') }) }, /節點 item 按同一顆按鈕的「修改」同時通往 edit 與 list/],
   ['重複重播邊', g => { g.links.push({ from: 'item', to: 'edit', action: '修改', trigger: button('修改') }) }, /操作重複/],
 ]) {
   test(`拒絕${name}`, () => {
