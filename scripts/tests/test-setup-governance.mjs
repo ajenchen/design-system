@@ -2661,6 +2661,27 @@ test('consumer documentation describes the release mirror gate without the retir
   assert.doesNotMatch(documentation, /(?:禁止|do not) (?:改用|replace)[^\n]*(?:Writer App|GitHub App)/i)
 })
 
+// 2026-12-24:範本升級說明寫「補 11 個字」,這一版後來又加了 5 個、拿掉 1 個,產品照抄會編不過。帳本每個鍵各有一條,拿它對照
+test('the upgrade guide lists every label a complete catalog must add or drop', () => {
+  const [version, release] = Object.entries(JSON.parse(readFileSync('packages/design-system/ds-changes.json', 'utf8')).releases).at(-1)
+  const rows = release.changes.map((row) => ({ change: row.change, at: /^I18nLabelCatalog\.([\w-]+)(?:\.(\w+))?$/.exec(row.target) })).filter((row) => row.at)
+  if (!rows.length) return
+  const guide = readFileSync('template/ds-product-template/docs/04-ds-upgrade.md', 'utf8').split(`### Changes your product makes for ${version}\n`)[1]?.split('\n### ')[0]
+  assert.ok(guide, `04-ds-upgrade.md has no section for ${version}, but the release changes the label catalog`)
+  const catalog = readFileSync('packages/design-system/src/lib/i18n/i18n-label-catalog.ts', 'utf8')
+  const body = (text, head) => text.match(new RegExp(`^${head} \\{\\n([\\s\\S]*?)^ {${head.search(/\S/)}}\\}`, 'm'))?.[1] ?? ''
+  // 整個元件都是新的那幾條(例 slider)帳本只寫元件名,鍵從字表的型別讀
+  const required = rows.filter((row) => row.change === 'required').flatMap(({ at: [, component, key] }) => (key ? [key] : [...body(catalog, `  '?${component}'?:`).matchAll(/^ {4}(\w+):/gm)].map((m) => m[1])).map((k) => [component, k]))
+  const removed = rows.filter((row) => row.change === 'removed').map(({ at: [, component, key] }) => [component, key])
+  assert.match(guide, new RegExp(`Add ${required.length} labels${removed.length ? ` and remove ${removed.length}` : ''} if you maintain a complete label catalog`))
+  for (const [component, key] of removed) assert.ok(guide.includes(`Delete \`${key}\` from \`${component}\``), `${component}.${key} is gone and the guide does not say so`)
+  for (const language of ['zhHant', 'zhHans', 'ja', 'de']) {
+    const lines = body(guide, `export const ${language} =`).split('\n')
+    const missing = required.filter(([component, key]) => !lines.some((line) => new RegExp(`^  '?${component}'?: \\{.*[ {]${key}: `).test(line))).map((pair) => pair.join('.'))
+    assert.deepEqual(missing, [], `${language}: labels the guide leaves out`)
+  }
+})
+
 test('template onboarding docs only tell a product to do what works there', () => {
   const root = 'template/ds-product-template'
   const docs = readdirSync(`${root}/docs`).map(name => [`${root}/docs/${name}`, readFileSync(`${root}/docs/${name}`, 'utf8')])
