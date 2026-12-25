@@ -142,8 +142,10 @@ function watchCorners(scroller: HTMLElement, root: HTMLElement | null, content: 
   return () => { due.delete(measure); size.disconnect(); look.disconnect() }
 }
 
-/** 換手前等多久(為什麼要等:styles/base.css「圓角外框裡的捲動內容自己切角」) */
+/** 沒有打開動畫時,換手前等多久(為什麼要等:styles/base.css「圓角外框裡的捲動內容自己切角」) */
 const HANDOVER_MS = 150
+/** 打開動畫已經播完的外框:字早就畫好了,不用再等上面那一段 */
+const arrived = new WeakSet<Element>()
 /** 讓 `content` 照貼到的角切;`clear()` 為真 = 內容碰不到角、不切。四個角已經有東西蓋住(`data-corner-cover`)也不切。
  *  剛要切的時候先標 `data-corner-wait`,外框照舊裁;等畫面停下來才換手,中間沒有一刻是兩邊都不裁的。 */
 function notch(scroller: HTMLElement, root: HTMLElement | null, content: HTMLElement, clear: () => boolean): (() => void) | undefined {
@@ -152,7 +154,7 @@ function notch(scroller: HTMLElement, root: HTMLElement | null, content: HTMLEle
   const wait = () => {
     if (frame) return
     content.setAttribute('data-corner-wait', '')
-    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { timer = window.setTimeout(() => { settle(); content.setAttribute('data-corner-notch', axes) }, HANDOVER_MS) }) })
+    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { timer = window.setTimeout(() => { settle(); content.setAttribute('data-corner-notch', axes) }, framesOf(scroller).some((outer) => arrived.has(outer)) ? 0 : HANDOVER_MS) }) })
   }
   const unwatch = watchCorners(scroller, root, content, (corners, bare) => {
     const cut = bare && !clear(), axis = cut && scroller.scrollWidth - scroller.clientWidth > 1 ? 'xy' : 'y', view = getComputedStyle(scroller), size = [['w', view.width], ['h', view.height]]
@@ -348,7 +350,7 @@ export const OVERLAY_FRAME_CLASS = 'overlay-frame'
 /**
  * 浮層外框的 ref(Dialog / Popover / HoverCard / DropdownMenu / 決策卡)。不裁圓角也不會有東西露出來時標 `data-corners-free`,
  * 外框就不裁(styles/base.css「浮層外框」)。大小、捲動區以外的元素增減、它們的 class / style / hidden 變了、漸變或動畫停下來,就重看。
- * 打開時先照舊裁,第一格畫出來之後、瀏覽器閒下來才看:點下去到看得到不會變慢。已經不裁的,一有變動就在畫出來之前重看,不會先露一下。
+ * 打開時先照舊裁,打開動畫播完、瀏覽器閒下來才看:點下去到看得到不會變慢;動畫途中換的話,量到的是縮小的大小,字也會停在途中的高低(1.25 倍、頁面忙的時候差一個像素)。已經不裁的,一有變動就在畫出來之前重看,不會先露一下。
  */
 export function useOverlayFrame() {
   const stop = React.useRef<(() => void) | null>(null)
@@ -376,8 +378,16 @@ export function useOverlayFrame() {
     let waiting = 0, next = 0
     const idle = typeof requestIdleCallback === 'function'
     const cancel = () => { cancelAnimationFrame(next); if (waiting) (idle ? cancelIdleCallback : clearTimeout)(waiting); waiting = next = 0 }
+    // 正在進場的動畫;無限循環的、只管陰影換手的那一條(比進場長一倍)不等
+    const entering = () => frame.getAnimations().filter((animation) => animation.playState === 'running' && animation.effect?.getComputedTiming().endTime !== Infinity && (animation as CSSAnimation).animationName !== 'overlay-own-shadow')
+    let gone = false
+    const whenStill = () => {
+      const playing = entering()
+      if (playing.length === 0) return measure()
+      void Promise.allSettled(playing.map(({ finished }) => finished)).then(() => { waiting = 0; arrived.add(frame); if (!gone) changed() })
+    }
     // 先等一格:閒置的空檔可能排在第一格畫出來之前
-    const wait = () => { next = 0; waiting ||= idle ? requestIdleCallback(measure, { timeout: 500 }) : window.setTimeout(measure, 200) }
+    const wait = () => { next = 0; waiting ||= idle ? requestIdleCallback(whenStill, { timeout: 500 }) : window.setTimeout(whenStill, 200) }
     const changed = () => {
       if (frame.hasAttribute('data-corners-free')) measure()
       else if (!waiting) next ||= requestAnimationFrame(wait)
@@ -403,6 +413,6 @@ export function useOverlayFrame() {
     for (const name of SETTLED) frame.addEventListener(name, settled)
     watch()
     tree.observe(frame, { childList: true, subtree: true })
-    stop.current = () => { cancel(); size.disconnect(); look.disconnect(); tree.disconnect(); for (const name of SETTLED) frame.removeEventListener(name, settled); apply(new Map()) }
+    stop.current = () => { gone = true; cancel(); size.disconnect(); look.disconnect(); tree.disconnect(); for (const name of SETTLED) frame.removeEventListener(name, settled); apply(new Map()) }
   }, [])
 }
