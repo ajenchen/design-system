@@ -718,7 +718,12 @@ function invocationForFile({ normalized, changedFile, projectRoot, writeState = 
             new_string: content,
             edits: [{ ...materializedFile, new_string: content }],
           }
-        : { ...materializedFile, new_string: content }
+        : {
+            ...materializedFile,
+            ...(typeof changedFile.old_string === 'string' ? { old_string: changedFile.old_string } : {}),
+            new_string: content,
+            ...(changedFile.replace_all === true ? { replace_all: true } : {}),
+          }
   invocation.governance_normalized.paths = [changedFile.path]
   invocation.tool_input = {
     ...pathLocalToolInput,

@@ -1903,7 +1903,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/normalize-provider-event.mjs",
-      "sha256": "80e2c063beb8f406b9417ac6108b518c06a7543119c531c4558d607b18228eaa",
+      "sha256": "6557cbf561381dc8a294e61dd1da7df96329dad4f4edef85da00582150c63fbe",
       "source": "packages/design-system/ds-canonical/templates/product-launchers/normalize-provider-event.mjs",
       "classification": null,
       "destination": null
@@ -1911,7 +1911,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/product-hook-dispatch-runtime.mjs",
-      "sha256": "fb466f5d0d5d4a71325bec9dd94f7ace277b9abd85e9926f16569875d124ffd0",
+      "sha256": "18772552691e6fc04b00feeaeee9ac4594ab6c9e44726e0e48de96a7f46862dd",
       "source": "packages/design-system/ds-canonical/templates/product-launchers/product-hook-dispatch-runtime.mjs",
       "classification": null,
       "destination": null
