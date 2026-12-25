@@ -79,7 +79,8 @@ import { FileItem } from '@/design-system/components/FileItem/file-item'
 
 const w = window as any
 w.__log = []
-const image = (id: string, name: string, size: string) => ({ id, name, url: 'https://media.example.com/' + size + '/' + id + '-' + (w.__n ?? 0) + '.svg', mimeType: 'image/svg+xml', size: 2048 })
+// w.__slowRead 打開時,每讀一次檔名空轉那麼多毫秒(pinchInPage 的 afterPaint 用)
+const image = (id: string, name: string, size: string) => ({ id, get name() { for (const end = performance.now() + (w.__slowRead ?? 0); performance.now() < end;); return name }, url: 'https://media.example.com/' + size + '/' + id + '-' + (w.__n ?? 0) + '.svg', mimeType: 'image/svg+xml', size: 2048 })
 const viewer = () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', '1600x900'), image('b', '設備立面圖.svg', '1000x1600')]} aria-label="附件" />
 const slide = (label: string, child?: React.ReactNode) => <CarouselItem key={label}><p>{label}</p>{child}</CarouselItem>
 const outside = (count: number, orientation: 'horizontal' | 'vertical' = 'horizontal') => (
@@ -191,7 +192,9 @@ const ctrlWheel = async (page) => {
 }
 /**
  * 在頁面裡連捏(合成事件,游標在檢視區由左算起 at 的位置;跟畫面更新的先後要排死,從外面送、或放慢 CPU 去撞都不一定撞得到)。
- * afterPaint:第一下照常,其餘全部落在「第一下的百分比剛畫上工具列、React 的 effect 還沒跑」那一刻 = 頁面忙時的捏合;不給就全部擠在同一格。
+ * afterPaint:下一下落在「這次畫好了、React 的 effect 還沒跑」中間 = 頁面忙時的捏合;不給就全部擠在同一格。
+ *   先後由這裡排死:檔名每讀一次空轉 3 毫秒,每次畫都超過 React 排程器一輪的 5 毫秒,effect 一定留到下一則訊息才跑;捏合一則訊息一下,就排在兩者中間。
+ *   不能等工具列的數字變才捏:那個數字是輸入框自己的 effect 抄上去的,變的時候這一次的 effect 早就跑完了(等它的寫法 20 次只抓到 4 次)。
  * thenKey:捏完同一刻按這個鍵。
  * 回傳捏完的狀態;left = 工具列不再更新、沒捏完的下數。
  */
@@ -203,10 +206,10 @@ async function pinchInPage(page, deltas, { afterPaint = false, at = 0.5, thenKey
     const rest = () => { while (deltas.length) pinch() }
     if (!afterPaint) rest()
     else await new Promise((done) => {
-      const watch = new MutationObserver(() => { watch.disconnect(); rest(); done() })
-      watch.observe(document.querySelector('[role="dialog"] input'), { attributes: true })
-      setTimeout(() => { watch.disconnect(); done() }, 3000)
-      pinch()
+      window.__slowRead = 3
+      const turn = new MessageChannel()
+      turn.port1.onmessage = () => { if (deltas.length) { pinch(); turn.port2.postMessage(0) } else { window.__slowRead = 0; done() } }
+      turn.port2.postMessage(0)
     })
     if (thenKey) (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: thenKey, bubbles: true, cancelable: true }))
     return deltas.length
