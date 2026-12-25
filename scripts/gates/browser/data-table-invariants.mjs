@@ -1969,7 +1969,7 @@ const perRowErrorVerdict = (m0, m1, m2) => {
 }
 {
   const patch = async (p) => { await page.evaluate((p) => window.__tblPatch(p), p); await settleAfterInteraction(page); await settleAfterInteraction(page) }
-  const alerts = () => page.evaluate((id) => document.querySelectorAll(`[data-first-line-fixture] [data-cell-id="${id}"] li, [data-first-line-fixture] [data-cell-id="${id}"] [role="alert"]`).length, PER_ROW_ERR.cell)
+  const alerts = () => page.evaluate((id) => document.querySelectorAll(`[data-first-line-fixture] [data-cell-id="${id}"] li, [data-first-line-fixture] [data-cell-id="${id}"] [data-dt-cell-error]`).length, PER_ROW_ERR.cell)
   const run = async (cfg) => {
     await loadStory(firstLineUrl(cfg), '[data-first-line-fixture] [role="row"][data-row-index]')
     if (!(await page.evaluate(() => typeof window.__tblPatch === 'function'))) return { instrument: '夾具沒有 __tblPatch' }
@@ -3754,7 +3754,7 @@ const measureSharedInvariant = () => page.evaluate(() => {
   const countIn = (sel) => page.evaluate((sel) => document.querySelectorAll(sel).length, sel)
   for (const [label, steps, landed] of [
     ['執行期改 standardRowHeight(改大到 64)', [{ standardRowHeight: 64 }], async () => Math.abs((await probeStd()) - 64) <= 0.5],
-    ['cellErrors 內容變(多一條,仍非空)', [{ errorMap: { 'PRD-002:t_number': '此欄位必填', 'PRD-004:t_number': '格式不正確' } }], async () => (await countIn('[data-first-line-fixture] [data-cell-id="PRD-004:t_number"] [role="alert"], [data-first-line-fixture] [data-cell-id="PRD-004:t_number"] [data-field-error]')) > 0 || (await page.evaluate(() => /格式不正確/.test(document.querySelector('[data-first-line-fixture]')?.textContent ?? '')))],
+    ['cellErrors 內容變(多一條,仍非空)', [{ errorMap: { 'PRD-002:t_number': '此欄位必填', 'PRD-004:t_number': '格式不正確' } }], async () => (await countIn('[data-first-line-fixture] [data-cell-id="PRD-004:t_number"] [data-dt-cell-error], [data-first-line-fixture] [data-cell-id="PRD-004:t_number"] [data-field-error]')) > 0 || (await page.evaluate(() => /格式不正確/.test(document.querySelector('[data-first-line-fixture]')?.textContent ?? '')))],
     ['藏起長欄(t_wrap)', [{ hide: ['t_wrap'] }], async () => (await countIn('[data-first-line-fixture] [data-column-id="t_wrap"]')) === 0],
     ['取消釘選(先把長欄釘到左邊、再拿掉)', [{ pinLeft: ['c_span', 't_wrap'] }, { pinLeft: ['c_span'] }], async () => (await countIn('[data-first-line-fixture] [data-datatable-panel="center"] [data-column-id="t_wrap"]')) > 0 && (await countIn('[data-first-line-fixture] [data-datatable-panel="left"] [data-column-id="t_wrap"]')) === 0],
   ]) {

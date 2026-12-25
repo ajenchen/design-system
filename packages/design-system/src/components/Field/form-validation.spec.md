@@ -64,8 +64,6 @@
 
 **整張表單送出失敗、說不出是哪一欄**(例:伺服器錯誤、沒有權限):在表單最上方放 `Alert`(`variant="error"`),不寫進任何一欄;表單太長、提示在畫面外時,把畫面捲到提示那裡【AI 推導】。hook 不代做:`onSubmit` 拋出的錯由使用端接住,放提示、捲動都在那裡寫。為什麼用 Alert 不用 Toast → `../Alert/alert.spec.md`「與 Toast / Notice 的分界」。
 
-**停用、唯讀的欄位不該擋送出**:使用者改不了的欄位報了錯,他沒有辦法修,表單就送不出去。字數超過上限只算可以編輯的框(`./field-controls.spec.md`「字數計數」),元件自己處理好了。`validate` 由產品跳過:hook 不知道哪一欄現在停用或唯讀,裡面的每一欄都會跑,所以由那一欄的函式自己回 `undefined`,用決定它停用的同一個條件:`validate: { taxId: (v, values) => values.buyer === 'company' && !v ? '請填統一編號' : undefined }`(第二個參數讀別欄只為了跳過;比較兩欄的值仍照規則 9 放 `onSubmit`)。不該送出的值在 `onSubmit` 裡拿掉。同瀏覽器原生:停用與唯讀的欄位都不參加驗證([HTML「barred from constraint validation」](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#barred-from-constraint-validation))【AI 推導】。
-
 ### 驗證分層
 
 | 層級 | 負責者 | 時機 | 範例 |

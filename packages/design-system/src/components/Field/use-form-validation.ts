@@ -84,7 +84,6 @@ export interface UseFormValidationOptions<T extends FieldValues> {
    * 格式驗證(blur 層,規則 2):single-field 純 syntax(email 格式 / 必填 / URL)。
    * 回傳 error 訊息字串 = 不合法;undefined = 合法。
    * 業務 / async / 跨欄位驗證**不要**放這裡——放 onSubmit 回傳(規則 9)。
-   * 每一欄都會跑,停用、唯讀的也是:那一欄的函式自己跳過(form-validation.spec.md「Submit 驗證」)。
    */
   validate?: Partial<Record<keyof T, (value: T[keyof T], values: T) => string | undefined>>
   /**

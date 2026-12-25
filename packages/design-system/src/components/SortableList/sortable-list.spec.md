@@ -162,10 +162,6 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 - 清單 → `PopoverBody className="!px-0 !py-0"` 裡放 `SortableList`,內距由預設的 `gutter="surface"` 給(見「結構」);放不下時只有它捲動。
 - **底部的「新增」**(例:「新增檢視」)→ `PopoverFooter` 放 `Button variant="tertiary" size="sm" startIcon={Plus}`,固定在底部、不跟著捲;不做成清單的最後一列(本元件沒有「建立列」)。形狀照 `../Tabs/tabs.spec.md`「⌄ 面板內容」,按鈕的 variant 與字照 DS 面板「加一筆」的寫法(`../DataTable/data-table.spec.md`「CTA 位置」);位置不照它:篩選面板那顆緊貼最後一條、跟著捲,清單這顆固定在底部。完整範例:Tabs 展示「專案檢視分頁」。
 
-## 載入中
-
-本元件沒有載入狀態,也不接 `loading`:清單還沒抓到時不畫它,第一次載入在同一個位置放 `<Skeleton>` 骨架列,形狀照列(`../CircularProgress/circular-progress.spec.md`「定位 + 姊妹元件分界(SSOT)」:第一次載入、知道版面長怎樣的清單;超過 3 秒怎麼換也在那裡),抓到再換成清單。放在浮層裡時由面板的主體負責畫(`../Popover/popover.spec.md` 的「空內容 / loading / error / validation ownership」)。不先傳 `items={[]}` 佔位:空陣列什麼都不畫,看起來像真的沒有資料【AI 推導】。
-
 ## 空值
 
 `items` 是空陣列、沒有列 → 清單不畫任何列(只剩不佔版面的讀屏區域)。要不要顯示「還沒有任何…」由面板決定(排序面板的做法:沒有條件時不畫清單,只留「加排序」)。

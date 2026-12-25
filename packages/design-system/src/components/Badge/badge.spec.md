@@ -88,7 +88,6 @@ Badge 是通知計數指示器，用於未讀數量、待辦計數、狀態紅�
 |------|-------|--------|
 | Inbox 總數、Archive / Trash 數量 | `low` | 參考數字,不用採取動作 |
 | Email / 聊天的**未讀**訊息 | `critical` | 錯過就錯過溝通 |
-| 收件匣(側欄的 Inbox)的未讀數 | `high` 或 `critical` | 看裡面裝什麼,不看名字:待辦、通知 → `high`(上面第 3 步);信件、私訊 → `critical`(第 4 步)。DS 範例的 Inbox 點開是「今日待處理議題」,所以用 `high`【AI 推導】 |
 | Active toggle 的套用數（Filter [3]、Bold pressed 的套用數） | `high`（或 `medium`） | 補充「目前套用了幾個」,不是急迫 |
 | 新功能提示(dot) | `high` | 重要但可以延後 |
 | 通知中心 bell icon 的數字 | `high` 或 `critical` | 看裡面的通知,全是急迫才 critical |

@@ -295,12 +295,6 @@ PeoplePicker 是 **composite Field Control**(Field shell + Avatar + SelectMenu),
 
 ---
 
-### Open-pair rationale:defaultOpen + onOpenChange,無 controlled open
-
-同 `../Combobox/combobox.spec.md` 的「Open-pair rationale」:單選包 Select、多選包 Combobox,兩個都由控件自己協調開關,才能一併處理搜尋字與鍵盤,所以都不收受控 `open`,這裡也沒有可以轉的。要一掛上就開著(例:就地編輯)用 `defaultOpen`,要知道開了還是關了用 `onOpenChange`。
-
----
-
 ## ref / props 轉發例外說明
 
 PeoplePicker 是 **composite 元件**(包 `<Select>` / `<Combobox>`),主 API 是宣告式的(value / onChange / size / mode / people...),同時收 ref 與其餘 HTML 屬性(`people-picker.tsx#PeoplePicker` 的 `forwardRef` 與 `...rest`):
