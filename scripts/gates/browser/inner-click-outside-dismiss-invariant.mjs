@@ -254,7 +254,7 @@ const MUTANTS = [
   { id: 'crumb-link-tip-navigates', what: '一般連結寫法不過濾(0.1.0-beta.167:點全文提示就觸發那一項)', file: 'components/Breadcrumb/breadcrumb.tsx', expectRed: ['B-tip-link'],
     apply: (src) => replaceOnce(src, /(<LinkElement [^\n]*) onClick=\{props\.onClick && onlyOwnPress\(props\.onClick\)\}/, '$1') },
   { id: 'header-tip-sorts', what: '點表頭的全文提示也算點標題', file: 'components/DataTable/data-table.tsx', expectRed: ['D-tip-sort'],
-    apply: (src) => replaceOnce(src, /if \(pressLandedInDom\(e\) && (?=\(!columnDraggedRef)/, 'if (') },
+    apply: (src) => replaceOnce(src, /pressLandedInDom\(e\) && (?=[^\n]*activateSort\()/, '') },
   { id: 'nav-tip-activates', what: '點側欄項目的全文提示也算點那一項', file: 'components/Sidebar/sidebar.tsx', expectRed: ['N-tip-item'],
     apply: (src) => replaceOnce(src, /if \(!pressLandedInDom\(e\)\) return\n/, '\n') },
   { id: 'search-tip-blurs', what: '打字到一半按自己的提示,不算按在同一個控件上(焦點掉到頁面,接著打的字沒進去)', file: 'lib/pointer-press.ts', expectRed: ['F-tip-prompt', 'F-tip-search-many', 'F-tip-search-one'],
